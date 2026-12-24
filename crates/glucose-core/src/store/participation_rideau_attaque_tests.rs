@@ -85,15 +85,13 @@ fn attaque_une_copie_d_avant_ne_defait_pas_la_reprise() {
     assert_eq!(textes(&alice, &t), mots(&["ferme", "seule"]));
 }
 
-/// **La copie d'un document où mon rideau est ouvert, sur un autre appareil** : la demande reste sur le mien ; au retour, elle ne retire pas ce qu'elle n'a pas
-/// ouvert, si elle n'est pas du même propriétaire.
+/// **La copie d'un document où mon rideau est ouvert, sur un autre appareil** : au retour, elle ne retire
+/// pas ce qu'elle n'a pas ouvert.
 #[test]
 fn attaque_la_copie_d_un_autre_ne_reprend_pas_mon_rideau() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     let vu = salle.lettres.len();
     let mut copie = ferme(&alice);
-    assert!(ouvrir(&mut copie, &t, Ouverture::MoiSeul));
-    copie.reprises.clear();
     (copie.appareil, copie.proprietaire) = ("ailleurs00".into(), Some("Eve".into()));
     rentrer(&salle, &mut copie, vu, "e1");
     for _ in 0..2 {

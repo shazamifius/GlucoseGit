@@ -12,7 +12,7 @@ use crate::curtain_model::CurtainOwner;
 use crate::hasard::Hasard;
 use crate::store::noms_de_tableaux::{est_d_ici, ouvert_par, rideau_dit, rideaux_dits};
 use crate::store::Ouverture;
-use crate::types::Annotation;
+use crate::types::{Annotation, CanvasFolder};
 use std::collections::BTreeMap;
 
 /// **Un pas de la partie** : rien n'y dépend d'un pas voisin, on peut en retirer.
@@ -48,7 +48,7 @@ const MEMBRANES: [&str; 2] = ["membrane-1", "membrane-2"];
 fn tirer(h: &mut Hasard, n: usize, r: Regle) -> Pas {
     Pas {
         qui: h.sous(r.joueurs),
-        choix: h.sous(18),
+        choix: h.sous(20),
         lequel: h.sous(1000),
         n,
         poste: h.sous(3) > 0,
@@ -319,6 +319,8 @@ impl Joueur {
                 self.couper(!self.coupe);
                 format!("réseau coupé : {}", self.coupe)
             }
+            18 => self.dossier(p, parmi(&siens)),
+            19 => self.dedans(p, parmi(&siens)),
             _ => "ne fait rien".to_string(),
         }
     }
@@ -344,6 +346,34 @@ impl Joueur {
         format!("écrit {id} dans {t}")
     }
 
+    /// Un dossier dans ce rideau, et un mot dedans.
+    fn dossier(&mut self, p: &Pas, ou: Option<String>) -> String {
+        let nom = format!("dossier-{}{}", MARQUES[p.qui], p.n);
+        let mut elle = CanvasFolder::new(&nom, "Dossier", "");
+        elle.x = 5000.0 + 1000.0 * p.n as f64;
+        let Some(t) = ou else {
+            return "n'a rien où poser un dossier".into();
+        };
+        let _ = self.s.create_folder(&t, elle);
+        let b = self.s.project.boards.iter().find(|b| b.id == t);
+        let ouvre = b.and_then(|b| b.folders.iter().find(|f| f.id == nom));
+        let Some(dedans) = ouvre.map(|f| f.child_board_id.clone()) else {
+            return format!("aucun dossier dans {t}");
+        };
+        format!("un dossier : {}", self.ecrire(p, Some(dedans)))
+    }
+
+    /// Une membrane dans ce rideau, et un rideau à lui dedans.
+    fn dedans(&mut self, p: &Pas, ou: Option<String>) -> String {
+        let nom = format!("dedans-{}{}", MARQUES[p.qui], p.n);
+        let Some(t) = ou else {
+            return "n'a rien où poser une membrane".into();
+        };
+        let elle = Annotation::membrane(&nom, -5000.0, 1000.0 * p.n as f64, 300.0, 300.0);
+        self.s.add_annotation(&t, elle);
+        format!("dans {t}, un rideau dans {nom} : {}", self.creer(&nom))
+    }
+
     /// Glisse un de ces textes, ou le retire.
     fn toucher(&mut self, p: &Pas, ou: Option<String>, retirer: bool) -> String {
         let t = ou.unwrap_or_default();
@@ -365,7 +395,9 @@ impl Joueur {
 
     /// Après son geste : un mot de ses rideaux ouverts n'est plus à lui seul. Rend ce qui a bougé chez un autre appareil.
     fn apres_son_geste(&mut self, avant: &[(String, BTreeMap<String, String>)]) -> Option<String> {
-        for t in rideaux(&self.s, true).iter().filter(|t| !est_d_ici(t)) {
+        // Ses dossiers compris : leurs tableaux portent le nom du rideau.
+        let tableaux = self.s.project.boards.iter().map(|b| &b.id);
+        for t in tableaux.filter(|t| rideau_dit(t).is_some_and(|r| !est_d_ici(r))) {
             let part = textes(&self.s, t);
             self.seule.retain(|mot| !part.contains_key(mot));
         }

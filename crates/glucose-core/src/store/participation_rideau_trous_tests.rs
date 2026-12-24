@@ -2,7 +2,8 @@
 //! remède : un mot écrit ne disparaît pas, un rideau repris ou retiré ne se rouvre pas de lui-même.
 
 use super::partager_tests::{
-    a_alice, a_qui, avec_un_rideau, avec_un_rideau_partage, dedans, ecrire, nomme, ouvrir, textes,
+    a_alice, a_qui, avec_un_rideau, avec_un_rideau_partage, dedans, ecrire, nomme, ouvrir,
+    reprendre_sans_reponse, textes,
 };
 use super::retour_tests::{ferme, rentrer, revenir};
 use super::rideau_retour::{deux_tours, dit_a_la_salle, dit_ici, rien_sans_porte};
@@ -42,10 +43,10 @@ fn trou_1_un_titre_croise_n_ecarte_pas_tout_le_retour() {
     }
 }
 
-/// **2. Un rideau né dans un onglet que le passé commun n'a pas, repris loin de la salle** : après le retour, il est repris, ou
+/// **2. Un rideau né dans un onglet que le passé commun n'a pas, repris, et la réponse perdue** : après le retour, il est repris, ou
 /// peut l'être.
 #[test]
-fn trou_2_une_reprise_faite_loin_reste_possible() {
+fn trou_2_une_reprise_sans_reponse_reste_possible() {
     let (mut salle, mut alice, mut bob, _) = avec_un_rideau();
     let borne = salle.lettres.len();
     let onglet = alice.add_board("Neuf");
@@ -55,8 +56,7 @@ fn trou_2_une_reprise_faite_loin_reste_possible() {
     assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     assert!(dit_ici(&bob, "dedans"), "aveugle");
-    let mut alice = ferme(&alice);
-    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    let mut alice = reprendre_sans_reponse(&mut salle, &mut alice, &t);
     revenir(&salle, &mut alice, borne, "a8");
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     if a_qui(&alice, &t) != Some(Ouverture::MoiSeul) {
@@ -67,14 +67,13 @@ fn trou_2_une_reprise_faite_loin_reste_possible() {
     assert!(!dit_ici(&bob, "dedans"), "il est encore chez Bob");
 }
 
-/// **3. Repris loin de la salle, écrit, revenu** : `Ctrl+Z` n'efface pas ce qui a été écrit fermé, et ne l'envoie pas.
+/// **3. Repris, la réponse perdue, revenu, écrit** : `Ctrl+Z` n'efface pas ce qui a été écrit fermé, et ne l'envoie pas.
 #[test]
 fn trou_3_annuler_apres_le_retour_garde_ce_qui_est_ecrit_ferme() {
-    let (mut salle, alice, mut bob, t) = avec_un_rideau_partage();
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     let vu = salle.lettres.len();
-    let mut alice = ferme(&alice);
     let main = alice.project.boards[0].id.clone();
-    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    let mut alice = reprendre_sans_reponse(&mut salle, &mut alice, &t);
     rentrer(&salle, &mut alice, vu, "a8");
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     ecrire(&mut alice, &t, "seule");
@@ -90,14 +89,11 @@ fn trou_3_annuler_apres_le_retour_garde_ce_qui_est_ecrit_ferme() {
 /// pas.
 #[test]
 fn trou_4_annuler_ne_rouvre_pas_un_rideau_repris_puis_retire() {
-    let (mut salle, alice, mut bob, t) = avec_un_rideau_partage();
-    let vu = salle.lettres.len();
-    let mut alice = ferme(&alice);
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     let main = alice.project.boards[0].id.clone();
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
     alice.remove_annotations(&main, &["m"]);
     assert!(textes(&alice, &t).is_some(), "il attend");
-    rentrer(&salle, &mut alice, vu, "a8");
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     alice.remove_annotations(&main, &["m"]);
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);

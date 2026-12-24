@@ -54,6 +54,13 @@ pub(super) fn ouvrir(s: &mut Store, tableau: &str, a_qui: Ouverture) -> bool {
     }
 }
 
+/// **Elle reprend, la salle le reçoit, et la réponse se perd** : Glucose fermé, ou le réseau tombé. Rien ne s'est fermé ici.
+pub(super) fn reprendre_sans_reponse(salle: &mut Salle, s: &mut Store, tableau: &str) -> Store {
+    assert!(ouvrir(s, tableau, Ouverture::MoiSeul));
+    salle.poster(s);
+    ferme(s)
+}
+
 pub(super) fn a_qui(s: &Store, tableau: &str) -> Option<Ouverture> {
     s.mon_rideau(&nomme(s, tableau))
 }
@@ -144,54 +151,36 @@ fn partager_4_un_rideau_repris_se_retire_des_autres() {
     assert_eq!(salle.lettres.len(), lettres, "il ne part plus rien");
 }
 
-/// **Repris loin de la salle, il attend** : il est toujours ouvert et ne se lit plus que ; rentrée, il l'est pour tous.
+/// **Loin de la salle, un rideau ouvert ne se reprend pas**, et c'est dit : il reste ouvert, et s'écrit. Rentrée, elle le reprend :
+/// d'ici au retour de la lettre il ne se lit plus que, puis il n'est plus chez personne d'autre.
 #[test]
-fn reduite_1_repris_loin_de_la_salle_il_attend_et_ne_se_lit_plus_que() {
+fn reduite_1_reprendre_se_fait_relie() {
     let (mut salle, alice, mut bob, t) = avec_un_rideau_partage();
     let vu = salle.lettres.len();
     let mut alice = ferme(&alice);
+    assert!(!ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    let retenu = alice.rideau_retenu.take();
+    assert_eq!(retenu, Some(Retenue::ReprendreLoinDeLaSalle));
+    ecrire(&mut alice, &t, "loin");
+    revenir(&salle, &mut alice, vu, "a8");
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(textes(&bob, &t), mots(&["ferme", "loin"]));
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre), "pas encore");
     let avant = alice.project.clone();
     ecrire(&mut alice, &t, "a-moi");
     assert_eq!(alice.project, avant, "rien ne s'y écrit");
     assert_eq!(alice.rideau_retenu.take(), Some(Retenue::RepriseDemandee));
-    // Glucose fermé entre-temps : la demande est sur le disque.
-    let mut alice = ferme(&alice);
-    revenir(&salle, &mut alice, vu, "a8");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
-    assert!(alice.reprises.is_empty(), "elle est faite");
     ecrire(&mut alice, &t, "a-moi");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert_eq!(textes(&alice, &t), mots(&["ferme", "a-moi"]));
+    assert_eq!(textes(&alice, &t), mots(&["ferme", "loin", "a-moi"]));
     assert_eq!(textes(&bob, &t), None);
     assert!(bob.rideaux_montrables("m").is_empty());
     let carole = salle.rejoindre("z9", true);
     assert_eq!(textes(&carole, &t), None, "qui arrive ne le voit pas");
     assert!(!format!("{:?}", salle.lettres).contains("a-moi"));
-}
-
-/// **Tant que la demande n'est pas partie, un second appui la retire, et `Ctrl+Z` aussi** ; on y écrit de nouveau, et rien n'est
-/// repris au retour.
-#[test]
-fn reduite_2_une_demande_se_retire() {
-    for par_la_pile in [false, true] {
-        let (mut salle, alice, mut bob, t) = avec_un_rideau_partage();
-        let vu = salle.lettres.len();
-        let mut alice = ferme(&alice);
-        ecrire(&mut alice, &t, "avant");
-        assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-        match par_la_pile {
-            true => assert!(alice.undo()),
-            false => assert!(!ouvrir(&mut alice, &t, Ouverture::MoiSeul)),
-        }
-        ecrire(&mut alice, &t, "apres");
-        revenir(&salle, &mut alice, vu, "a8");
-        echanger(&mut salle, &mut [&mut alice, &mut bob]);
-        assert_eq!(textes(&bob, &t), mots(&["ferme", "avant", "apres"]));
-        assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre));
-    }
 }
 
 /// **Partie, elle ne se retire plus** : le rideau se ferme au retour de la lettre, et pas avant. Il se rouvre ensuite, sous un nom
@@ -201,11 +190,10 @@ fn reduite_3_il_se_ferme_quand_la_salle_l_a_recu() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
     assert!(alice.reprise_demandee(&nomme(&alice, &t)));
-    assert!(
-        ouvrir(&mut alice, &t, Ouverture::MoiSeul),
-        "elle est partie"
-    );
-    assert!(!ouvrir(&mut alice, &t, Ouverture::Montre));
+    for encore in [Ouverture::MoiSeul, Ouverture::Montre] {
+        assert!(!ouvrir(&mut alice, &t, encore), "elle est déjà en route");
+        assert_eq!(alice.rideau_retenu.take(), Some(Retenue::RepriseDemandee));
+    }
     let retires = salle.lettres.len();
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(salle.lettres.len(), retires + 1, "une seule lettre");
@@ -217,7 +205,8 @@ fn reduite_3_il_se_ferme_quand_la_salle_l_a_recu() {
     assert_eq!(textes(&bob, &t), mots(&["ferme"]));
 }
 
-/// **La lettre qui reprend se perd, ou son retour** : la demande repart ; et le rideau que la salle n'a plus se ferme au retour.
+/// **La lettre qui reprend se perd** : il est toujours ouvert, il s'écrit, et se redemande. **Son retour se perd**, et elle y écrit
+/// sans réseau avant de rentrer : la salle ne l'a plus, il se ferme, avec ces mots, qui ne sont partis chez personne.
 #[test]
 fn reduite_4_la_reprise_ou_son_retour_se_perd() {
     for recue in [false, true] {
@@ -230,26 +219,37 @@ fn reduite_4_la_reprise_ou_son_retour_se_perd() {
         }
         let mut alice = ferme(&alice);
         assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre));
+        assert!(!alice.reprise_demandee(&nomme(&alice, &t)));
+        ecrire(&mut alice, &t, "entre-temps");
         revenir(&salle, &mut alice, vu, "a8");
         echanger(&mut salle, &mut [&mut alice, &mut bob]);
+        assert_eq!(textes(&alice, &t), mots(&["ferme", "entre-temps"]));
+        let dit = format!("{:?}", salle.lettres).contains("entre-temps");
+        assert_eq!(dit, !recue, "reçue : {recue}");
+        if !recue {
+            assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre));
+            assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+            echanger(&mut salle, &mut [&mut alice, &mut bob]);
+        }
         assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul), "{recue}");
-        assert_eq!(textes(&alice, &t), mots(&["ferme"]));
-        assert_eq!(textes(&bob, &t), None);
-        assert!(alice.reprises.is_empty(), "{recue}");
+        assert_eq!(textes(&bob, &t), None, "{recue}");
     }
 }
 
-/// **Une lettre qui reprend, sautée par la salle, repart** : la suivante revient avant elle.
+/// **Une lettre qui reprend, sautée par la salle** (la suivante revient avant elle) : l'attente finit, le rideau est toujours ouvert,
+/// et se redemande.
 #[test]
-fn reduite_5_la_reprise_sautee_repart() {
+fn reduite_5_la_reprise_sautee_se_redemande() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
     assert_eq!(alice.prendre_les_sortants().len(), 1);
     let main = alice.project.boards[0].id.clone();
     ecrire(&mut alice, &main, "ailleurs");
-    for _ in 0..2 {
-        echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    }
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(alice.reprises_en_route().is_empty(), "elle attend encore");
+    assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre));
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
     assert_eq!(textes(&bob, &t), None);
 }
@@ -265,19 +265,22 @@ fn trou_6_sans_reseau_un_rideau_ne_s_ouvre_pas() {
     assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
 }
 
-/// **Le réseau tombe au milieu d'une séance** : la demande attend, et part quand il revient.
+/// **Le réseau tombe au milieu d'une séance** : reprendre ne se fait pas, c'est dit, et rien n'attend.
 #[test]
-fn reduite_6_la_demande_attend_le_reseau() {
+fn reduite_6_sans_reseau_un_rideau_ne_se_reprend_pas() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     alice.relier_a_la_salle(false);
-    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    let la = nomme(&alice, &t);
+    let retenue = Some(Retenue::ReprendreLoinDeLaSalle);
+    assert_eq!(alice.ce_qui_retient_sa_reprise(&la), retenue);
+    assert!(!ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    assert_eq!(alice.rideau_retenu.take(), retenue);
     let lettres = salle.lettres.len();
-    echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert_eq!(salle.lettres.len(), lettres, "rien ne part");
     alice.relier_a_la_salle(true);
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
-    assert_eq!(textes(&bob, &t), None);
+    assert_eq!(salle.lettres.len(), lettres, "rien ne part de soi-même");
+    assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre));
+    assert_eq!(textes(&bob, &t), mots(&["ferme"]));
 }
 
 /// **Ce qui retient un rideau de s'ouvrir se dit** : une marque inconnue, un code qui ne fait que regarder, une porte que
@@ -495,41 +498,33 @@ fn partager_4_ce_qu_une_salle_neuve_en_sait_s_ecrit_dans_le_fichier() {
     assert_eq!(dite(&fichier), jamais_ouvert);
 }
 
-/// **`Ctrl+Z` après « Reprendre »** : pas encore partie, la demande se retire ; partie, ou le rideau repris, rien ne se rouvre,
-/// aucun autre geste ne se défait à sa place, et l'interface sait quoi dire.
+/// **`Ctrl+Z` après « Reprendre »** ne rouvre rien : il défait le geste d'avant, que la reprise soit reçue ou en route. Dans le rideau
+/// qui attend sa réponse, un pas est refusé, dit, et reste dans la pile : il se défait une fois le rideau fermé.
 #[test]
 fn partager_4_annuler_une_reprise_ne_rouvre_jamais() {
-    for (relie, recue) in [(false, false), (true, false), (true, true)] {
+    for (dedans, recue) in [(false, false), (false, true), (true, false), (true, true)] {
+        let cas = format!("dans le rideau : {dedans}, reçue : {recue}");
         let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
         let main = alice.project.boards[0].id.clone();
-        ecrire(&mut alice, &main, "avant");
-        alice.partager_les_gestes();
-        alice.relier_a_la_salle(relie);
-        ouvrir(&mut alice, &t, Ouverture::MoiSeul);
+        let ou = if dedans { t.clone() } else { main };
+        ecrire(&mut alice, &ou, "avant");
+        echanger(&mut salle, &mut [&mut alice, &mut bob]);
+        assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
         if recue {
             echanger(&mut salle, &mut [&mut alice, &mut bob]);
         }
-        assert!(alice.undo(), "il s'en est occupé");
-        let dit = match (relie, recue) {
-            (false, _) => None,
-            (_, false) => Some(Retenue::RepriseDemandee),
-            (_, true) => Some(Retenue::DejaRepris),
-        };
-        assert_eq!(
-            alice.rideau_retenu.take(),
-            dit,
-            "relié {relie}, reçue {recue}"
-        );
-        assert_eq!(alice.reprise_demandee(&nomme(&alice, &t)), relie && !recue);
-        let la = textes(&alice, &main).unwrap();
-        assert!(la.contains(&"avant".into()), "un autre geste s'est défait");
-        alice.relier_a_la_salle(true);
-        for _ in 0..2 {
-            echanger(&mut salle, &mut [&mut alice, &mut bob]);
+        let refuse = dedans && !recue;
+        assert_eq!(alice.undo(), !refuse, "{cas}");
+        let la = |s: &Store| textes(s, &ou).unwrap().contains(&"avant".to_string());
+        assert_eq!(la(&alice), refuse, "{cas}");
+        let dit = refuse.then_some(Retenue::RepriseDemandee);
+        assert_eq!(alice.rideau_retenu.take(), dit, "{cas}");
+        echanger(&mut salle, &mut [&mut alice, &mut bob]);
+        assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul), "{cas}");
+        assert_eq!(textes(&bob, &t), None, "{cas}");
+        if refuse {
+            assert!(alice.undo(), "{cas} : le pas est perdu");
+            assert!(!la(&alice), "{cas}");
         }
-        let voit = textes(&bob, &t).is_some();
-        assert_eq!(voit, !relie, "relié {relie}, reçue {recue} : chez Bob");
-        assert!(alice.undo(), "le suivant défait le geste d'avant");
-        assert!(!textes(&alice, &main).unwrap().contains(&"avant".into()));
     }
 }

@@ -2,7 +2,8 @@
 //! Par chaque chemin qui touche au passé : annuler, refaire, remonter le temps, fermer, revenir d'une coupure.
 
 use super::partager_tests::{
-    a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, nomme, ouvrir, textes,
+    a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, nomme, ouvrir,
+    reprendre_sans_reponse, textes,
 };
 use super::retour_tests::{ferme, rentrer};
 use super::rideau_scenes::remonter;
@@ -22,16 +23,16 @@ struct Scene {
 }
 
 impl Scene {
-    /// Le rideau repris, et « prive » écrit dedans. `au_loin` : repris loin de la salle, et fermé en y rentrant.
+    /// Le rideau repris, et « prive » écrit dedans. `au_loin` : la réponse perdue, il se ferme en y rentrant.
     fn reprise(au_loin: bool) -> Self {
         let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
         let partage = alice.project.clone();
         if au_loin {
-            alice = ferme(&alice);
-        }
-        assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-        if au_loin {
-            rentrer(&salle, &mut alice, salle.lettres.len(), "a4");
+            let vu = salle.lettres.len();
+            alice = reprendre_sans_reponse(&mut salle, &mut alice, &t);
+            rentrer(&salle, &mut alice, vu, "a4");
+        } else {
+            assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
         }
         echanger(&mut salle, &mut [&mut alice, &mut bob]);
         ecrire(&mut alice, &t, "prive");

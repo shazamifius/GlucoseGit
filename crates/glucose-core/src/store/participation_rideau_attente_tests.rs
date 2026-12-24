@@ -54,24 +54,34 @@ fn attente_1_un_rideau_n_est_jamais_sa_propre_porte() {
     }
 }
 
-/// **2. Alice change de nom pendant que sa reprise attend** : le rideau fermé porte son nom d'aujourd'hui, et se montre.
-#[test]
-fn attente_2_changer_de_nom_pendant_la_reprise_garde_le_rideau() {
-    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
-    alice.relier_a_la_salle(false);
-    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-    let neuf = CurtainOwner {
+fn alix() -> CurtainOwner {
+    CurtainOwner {
         id: "Alix".into(),
         name: "Alix".into(),
         color: "#00ff00".into(),
-    };
-    alice.changer_le_proprietaire("Alice", &neuf);
+    }
+}
+
+/// **2. Alice change de nom pendant que sa reprise est en route** : ce rideau, celui qui est ouvert dedans et celui qui vit ailleurs
+/// portent tous son nom d'aujourd'hui, et se montrent.
+#[test]
+fn attente_2_changer_de_nom_pendant_la_reprise_garde_les_rideaux() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    let main = alice.project.boards[0].id.clone();
+    let dedans = avec_un_rideau_dedans(&mut alice, &t);
+    assert!(ouvrir(&mut alice, &dedans, Ouverture::Montre));
+    alice.add_annotation(&main, Annotation::membrane("m3", 500.0, 0.0, 200.0, 200.0));
+    alice.creer_un_rideau("m3", a_alice(), 3).unwrap();
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    alice.changer_le_proprietaire("Alice", &alix());
     alice.proprietaire = Some("Alix".into());
-    alice.relier_a_la_salle(true);
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
-    assert_eq!(alice.rideaux_montrables("m").len(), 1, "il ne se voit plus");
-    assert_eq!(alice.rideaux_de("m")[0].owner_name, "Alix");
+    for m in ["m", "m2", "m3"] {
+        assert_eq!(alice.rideaux_montrables(m).len(), 1, "{m} : il se cache");
+        assert_eq!(alice.rideaux_de(m)[0].owner_name, "Alix", "{m}");
+    }
 }
 
 /// **3. Un rideau fermé, supprimé, un autre ouvert depuis ; Alice remonte avant, puis `Ctrl+Z`** : le second revient.
@@ -94,51 +104,38 @@ fn attente_3_remonter_puis_annuler_rend_le_rideau_ouvert_depuis() {
     assert!(dit_ici(&alice, "depuis"), "Ctrl+Z ne le rend pas");
 }
 
-/// **4. Ouvrir un rideau posé dans un rideau dont la reprise attend** : refusé, et dit ; rien de lui ne part, ni ne naît chez Bob.
+/// **4. Ouvrir un rideau posé dans un rideau dont la reprise est en route** : refusé, et dit ; rien de lui ne part, ni ne naît chez
+/// Bob.
 #[test]
 fn attente_4_rien_ne_s_ouvre_dans_un_rideau_qu_on_reprend() {
-    for relie in [true, false] {
-        let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
-        let dedans = avec_un_rideau_dedans(&mut alice, &t);
-        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
-        alice.relier_a_la_salle(relie);
-        assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-        let la = nomme(&alice, &dedans);
-        if relie {
-            assert_eq!(alice.ce_qui_le_retient(&la), Some(Retenue::RepriseDemandee));
-        }
-        assert!(!ouvrir(&mut alice, &dedans, Ouverture::Montre));
-        alice.relier_a_la_salle(true);
-        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
-        assert!(!dit_a_la_salle(&salle, "au-fond"), "relié {relie} : parti");
-        assert_eq!(
-            bob.onglets().count(),
-            1,
-            "relié {relie} : un onglet de plus"
-        );
-        assert!(dit_ici(&alice, "au-fond"));
-    }
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    let dedans = avec_un_rideau_dedans(&mut alice, &t);
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    let la = nomme(&alice, &dedans);
+    assert_eq!(alice.ce_qui_le_retient(&la), Some(Retenue::RepriseDemandee));
+    assert!(!ouvrir(&mut alice, &dedans, Ouverture::Montre));
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(!dit_a_la_salle(&salle, "au-fond"), "parti");
+    assert_eq!(bob.onglets().count(), 1, "un onglet de plus");
+    assert!(dit_ici(&alice, "au-fond"));
 }
 
 /// **5. Un rideau ouvert dans le rideau qu'on reprend** ne s'écrit plus non plus : ce qu'on y écrirait partirait.
 #[test]
 fn attente_5_la_reprise_vaut_pour_ce_que_le_rideau_contient() {
-    for relie in [true, false] {
-        let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
-        let dedans = avec_un_rideau_dedans(&mut alice, &t);
-        assert!(ouvrir(&mut alice, &dedans, Ouverture::Montre));
-        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
-        assert!(dit_ici(&bob, "au-fond"), "aveugle");
-        alice.relier_a_la_salle(relie);
-        assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-        assert!(alice.reprise_demandee(&nomme(&alice, &dedans)));
-        ecrire(&mut alice, &dedans, "pendant");
-        assert_eq!(alice.rideau_retenu.take(), Some(Retenue::RepriseDemandee));
-        alice.relier_a_la_salle(true);
-        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
-        assert!(!dit_a_la_salle(&salle, "pendant"), "relié {relie}");
-        assert!(!dit_ici(&bob, "au-fond"), "relié {relie}");
-    }
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    let dedans = avec_un_rideau_dedans(&mut alice, &t);
+    assert!(ouvrir(&mut alice, &dedans, Ouverture::Montre));
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(dit_ici(&bob, "au-fond"), "aveugle");
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    assert!(alice.reprise_demandee(&nomme(&alice, &dedans)));
+    ecrire(&mut alice, &dedans, "pendant");
+    assert_eq!(alice.rideau_retenu.take(), Some(Retenue::RepriseDemandee));
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(!dit_a_la_salle(&salle, "pendant"));
+    assert!(!dit_ici(&bob, "au-fond"));
 }
 
 /// **6. La salle dit « lecture seule » pendant qu'une ouverture attend son numéro** : le rideau se referme ici, entier.
@@ -153,16 +150,104 @@ fn attente_6_une_ouverture_refusee_se_referme() {
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
 }
 
-/// **7. Ouvrir, perdre le réseau, `Ctrl+Z`, `Ctrl+Z`** : le premier demande la reprise, le second la retire. Aucun ne se tait.
+/// **7. Ouvrir, perdre le réseau, `Ctrl+Z`** : il dit pourquoi il ne reprend pas, autant de fois qu'on appuie, et le pas reste. Relié
+/// de nouveau, il reprend.
 #[test]
-fn attente_7_la_demande_de_ctrl_z_se_retire_par_ctrl_z() {
-    let (_salle, mut alice, _bob, t) = avec_un_rideau_partage();
+fn attente_7_sans_reseau_ctrl_z_ne_reprend_pas_et_garde_son_pas() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     alice.relier_a_la_salle(false);
+    for _ in 0..2 {
+        assert!(!alice.undo());
+        let retenu = alice.rideau_retenu.take();
+        assert_eq!(retenu, Some(Retenue::ReprendreLoinDeLaSalle));
+    }
+    alice.relier_a_la_salle(true);
     assert!(alice.undo());
-    let la = nomme(&alice, &t);
-    assert!(alice.reprise_demandee(&la));
-    assert!(alice.undo());
-    assert!(!alice.reprise_demandee(&la));
-    ecrire(&mut alice, &t, "encore");
-    assert!(dit_ici(&alice, "encore"), "il s'écrit de nouveau");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
+    assert!(!dit_ici(&bob, "ferme"));
+}
+
+/// Avant sa reprise, au même tour : elle ouvre le rideau du dedans, ou y pose un dossier ; sa propre lettre le crée chez les autres.
+fn juste_avant(alice: &mut Store, t: &str, un_rideau: bool) {
+    if un_rideau {
+        let dedans = avec_un_rideau_dedans(alice, t);
+        assert!(ouvrir(alice, &dedans, Ouverture::Montre));
+        return;
+    }
+    let la = nomme(alice, t);
+    let dossier = alice.create_folder(&la, CanvasFolder::new("f", "Dossier", ""));
+    assert!(dossier.is_some());
+    ecrire(alice, &super::partager_tests::dedans(alice, t), "au-fond");
+}
+
+/// **8. Un dossier, ou un rideau ouvert, posé juste avant la reprise**, et la lettre d'un autre numérotée avant les deux ; tout revient
+/// au même tour. Rien ne se refait sous un nom ouvert, rien ne devient un onglet, rien ne se perd chez Alice.
+#[test]
+fn attente_8_une_lettre_partie_juste_avant_ne_se_rejoue_pas_apres() {
+    for (un_rideau, un_autre) in [(true, true), (true, false), (false, true), (false, false)] {
+        let cas = format!("rideau : {un_rideau}, Bob écrit : {un_autre}");
+        let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+        let main = bob.project.boards[0].id.clone();
+        if un_autre {
+            ecrire(&mut bob, &main, "de-bob");
+        }
+        juste_avant(&mut alice, &t, un_rideau);
+        assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul), "{cas}");
+        salle.poster(&mut bob);
+        salle.poster(&mut alice);
+        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+        assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul), "{cas}");
+        assert!(dit_ici(&alice, "au-fond"), "{cas} : perdu chez elle");
+        assert!(!dit_ici(&bob, "au-fond"), "{cas} : encore chez Bob");
+        let carole = salle.rejoindre("z9", true);
+        assert!(!dit_ici(&carole, "au-fond"), "{cas} : chez qui arrive");
+        for (s, qui) in [(&alice, "Alice"), (&bob, "Bob")] {
+            assert_eq!(s.onglets().count(), 1, "{cas} : un onglet de plus, {qui}");
+        }
+        let ouverts = (alice.project.boards.iter()).filter(|b| {
+            crate::store::noms_de_tableaux::ouvert_dit(&b.id).is_some()
+        });
+        assert_eq!(ouverts.count(), 0, "{cas} : resté sous un nom ouvert");
+    }
+}
+
+/// **9. La salle refuse d'écrire pendant qu'une reprise est en route** : l'attente finit.
+#[test]
+fn attente_9_le_refus_de_la_salle_finit_l_attente() {
+    let (_salle, mut alice, _bob, t) = avec_un_rideau_partage();
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    alice.prendre_les_sortants();
+    alice.la_salle_refuse_d_ecrire();
+    assert!(!alice.reprise_demandee(&nomme(&alice, &t)));
+}
+
+/// **10. Un rideau né dans celui qu'elle a ouvert, puis elle remonte avant sa naissance** : fermé, il n'est à personne d'autre, et
+/// `Ctrl+Z` le rend.
+#[test]
+fn attente_10_remonter_avant_un_rideau_du_dedans_se_defait() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    let alors = alice.project.clone();
+    avec_un_rideau_dedans(&mut alice, &t);
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    remonter(&mut alice, &alors);
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    if !dit_ici(&alice, "au-fond") {
+        assert!(alice.undo());
+        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    }
+    assert!(dit_ici(&alice, "au-fond"), "Ctrl+Z ne le rend pas");
+    assert!(!dit_a_la_salle(&salle, "au-fond"));
+    assert_eq!(alice.onglets().count(), 1, "un onglet de plus");
+}
+
+/// **11. Elle ne fait que lire ce canevas, et change de nom** (🐞 315) : ses rideaux fermés se montrent toujours.
+#[test]
+fn attente_11_un_lecteur_qui_change_de_nom_garde_ses_rideaux() {
+    let (_salle, mut alice, _bob, _) = avec_un_rideau();
+    alice.la_salle_refuse_d_ecrire();
+    alice.changer_le_proprietaire("Alice", &alix());
+    alice.proprietaire = Some("Alix".into());
+    assert_eq!(alice.rideaux_montrables("m").len(), 1);
+    assert!(alice.prendre_les_sortants().is_empty(), "rien ne part");
 }

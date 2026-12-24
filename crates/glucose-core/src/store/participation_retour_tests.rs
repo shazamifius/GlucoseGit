@@ -16,7 +16,6 @@ pub(super) fn ferme(s: &Store) -> Store {
     loin.load_project(s.project.clone());
     loin.proprietaire.clone_from(&s.proprietaire);
     loin.appareil.clone_from(&s.appareil);
-    loin.reprises.clone_from(&s.reprises);
     loin.rideaux_retires.clone_from(&s.rideaux_retires);
     loin
 }

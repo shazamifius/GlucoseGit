@@ -3,10 +3,9 @@
 
 use super::partager_tests::{
     a_alice, a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, mots, nomme, ouvrir,
-    textes,
+    reprendre_sans_reponse, textes,
 };
 use super::retour_tests::{ferme, rentrer, revenir_sans_passe};
-use super::rideaux::poster_sauf;
 use super::tests::Salle;
 use super::*;
 use crate::store::Ouverture;
@@ -38,7 +37,7 @@ pub(super) fn rien_sans_porte(s: &Store, qui: &str) {
     }
 }
 
-/// **1. Un rideau ouvert dans un rideau ouvert** : Alice reprend celui du dehors, loin de la salle ou non, et plus rien des deux
+/// **1. Un rideau ouvert dans un rideau ouvert** : Alice reprend celui du dehors, que la réponse lui revienne ou se perde, et plus rien des deux
 /// n'est chez Bob. `Ctrl+Z` n'en rouvre aucun.
 #[test]
 fn retour_1_reprendre_reprend_aussi_le_rideau_du_dedans() {
@@ -53,11 +52,10 @@ fn retour_1_reprendre_reprend_aussi_le_rideau_du_dedans() {
         assert!(dit_ici(&bob, "au-fond"), "aveugle");
         let vu = salle.lettres.len();
         if loin {
-            alice = ferme(&alice);
-        }
-        assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-        if loin {
+            alice = reprendre_sans_reponse(&mut salle, &mut alice, &t);
             rentrer(&salle, &mut alice, vu, "a8");
+        } else {
+            assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
         }
         deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
         ecrire(&mut alice, &dedans, "seule");
@@ -90,16 +88,15 @@ fn retour_2_le_rideau_d_un_autre_est_tel_que_dans_la_salle() {
     assert_eq!(textes(&alice, &t), mots(&["depuis"]));
 }
 
-/// **3. Une lettre refusée retient la borne avant l'ouverture** : la reprise faite loin de la salle vaut quand même, et ce
-/// qu'elle contient reste.
+/// **3. Une lettre refusée retient la borne avant l'ouverture** : la reprise dont la réponse s'est perdue vaut quand même, et
+/// ce qu'elle contient reste.
 #[test]
 fn retour_3_une_borne_basse_ne_defait_pas_la_reprise() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
     let borne = salle.lettres.len();
     assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
-    let mut alice = ferme(&alice);
-    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    let mut alice = reprendre_sans_reponse(&mut salle, &mut alice, &t);
     rentrer(&salle, &mut alice, borne, "a8");
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     ecrire(&mut alice, &t, "a-elle");
@@ -107,26 +104,6 @@ fn retour_3_une_borne_basse_ne_defait_pas_la_reprise() {
     let la = textes(&alice, &t).expect("il est chez elle");
     assert_eq!(la, ["ferme", "a-elle"]);
     assert!(!dit_a_la_salle(&salle, "a-elle"));
-}
-
-/// **5. La lettre du retour se perd deux fois** : la reprise finit quand même par arriver, entière.
-#[test]
-fn retour_5_la_reprise_perdue_deux_fois_arrive_entiere() {
-    let (mut salle, alice, mut bob, t) = avec_un_rideau_partage();
-    let vu = salle.lettres.len();
-    let main = alice.project.boards[0].id.clone();
-    let mut alice = ferme(&alice);
-    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-    rentrer(&salle, &mut alice, vu, "a8");
-    for id in ["un", "deux"] {
-        alice.partager_les_gestes();
-        ecrire(&mut alice, &main, id);
-        poster_sauf(1, &mut salle, &mut alice);
-        salle.livrer(&mut alice);
-    }
-    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
-    assert_eq!(bob.project.boards.len(), 1, "son tableau");
-    assert!(bob.rideaux_de("m").is_empty(), "sa fiche");
 }
 
 /// **4. Même borne, et le rideau est resté ouvert** : ce qu'elle y a changé loin de la salle part, sans rien poser à côté.
@@ -210,7 +187,6 @@ fn retour_7_une_ouverture_pas_ecrite_n_est_pas_une_reprise() {
 fn retour_7_bis_une_vieille_copie_garde_la_reouverture() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     let mut loin = ferme(&alice);
-    assert!(ouvrir(&mut loin, &t, Ouverture::MoiSeul));
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
