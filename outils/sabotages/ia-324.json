@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "Rouvrir ne prévient plus",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/appareils.rs",
+  "avant": "            NOUVEAUX if quelqu_un_est_dehors(cp) => {",
+  "apres": "            NOUVEAUX if false => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_324"
+  ]
+ },
+ {
+  "nom": "Rouvrir prévient pour rien",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/appareils.rs",
+  "avant": "            NOUVEAUX if quelqu_un_est_dehors(cp) => {",
+  "apres": "            NOUVEAUX => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_324"
+  ]
+ }
+]

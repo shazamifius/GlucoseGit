@@ -101,7 +101,8 @@ fn fermer_la_porte_demande_d_abord_puis_vise_le_bon_appareil() {
     assert_eq!(parti(&confies), [r#"{"t":"bannir","i":"lea"}"#]);
     assert!(app.repondre_a_qui_entre(Reponse::Choix(ROUVRIR_A + 2)));
     assert_eq!(parti(&confies), [r#"{"t":"pardonner","i":"bob"}"#]);
-    assert!(app.repondre_a_qui_entre(NOUVEAUX));
+    // Bob est dehors : la question d'abord (324).
+    assert!(app.repondre_a_qui_entre(OUVRIR_QUAND_MEME));
     assert_eq!(parti(&confies), [r#"{"t":"nouveaux","ouvert":true}"#]);
 }
 
@@ -263,4 +264,31 @@ fn ia_319_une_photo_ne_part_pas_quand_les_ia_sont_refusees() {
     app.suivre_les_agents();
     let dit = recue.try_recv().expect("répondu");
     assert!(dit.contains("l'administrateur de ce canevas"), "{dit}");
+}
+
+/// 🐞 324 — **rouvrir aux nouveaux prévient, si quelqu'un est dehors** : il reviendrait sous un autre nom. Sinon, rien ne se demande.
+#[test]
+fn ia_324_rouvrir_aux_nouveaux_previent_si_quelqu_un_est_dehors() {
+    for dehors in [false, true] {
+        let mut app = GlucoseApp::new();
+        let confies = dedans(&mut app, Code::neuf_administre([5; 32]));
+        let mut l = liste();
+        l.nouveaux = false;
+        l.appareils.iter_mut().for_each(|a| a.banni = false);
+        l.appareils[1].banni = dehors;
+        let cp = app.lancement.agents.partage.as_mut().expect("dedans");
+        cp.qui_entre.liste = Some(l);
+        assert!(app.repondre_a_qui_entre(NOUVEAUX));
+        if dehors {
+            assert!(
+                parti(&confies).is_empty(),
+                "rien ne s'ouvre avant sa réponse"
+            );
+            let (q, _) = app.ui.question.as_ref().expect("la question");
+            assert!(q.texte.contains("revenir sous un autre nom"), "{}", q.texte);
+            assert_eq!(q.choix[0].1, crate::app::collaborer::changer::CHANGER);
+            assert!(app.repondre_a_qui_entre(OUVRIR_QUAND_MEME));
+        }
+        assert_eq!(parti(&confies).len(), 1, "la porte s'ouvre une fois");
+    }
 }
