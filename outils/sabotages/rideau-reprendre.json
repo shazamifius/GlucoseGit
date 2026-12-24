@@ -104,8 +104,8 @@
  {
   "nom": "au retour, mon rideau que la salle n'a plus reste ouvert",
   "fichier": "crates/glucose-core/src/store/revenir/rideaux.rs",
-  "avant": "if a(&self.project, &nom) && !a(la_bas, &nom) {",
-  "apres": "if a(&self.project, &nom) && !a(la_bas, &nom) && nom.is_empty() {",
+  "avant": "            if ouvert_par(&nom, &self.appareil) {\n                if a(&self.project, &nom) && !a(la_bas, &nom) {",
+  "apres": "            if ouvert_par(&nom, &self.appareil) {\n                if a(&self.project, &nom) && !a(la_bas, &nom) && nom.is_empty() {",
   "cmd": [
    "cargo",
    "test",

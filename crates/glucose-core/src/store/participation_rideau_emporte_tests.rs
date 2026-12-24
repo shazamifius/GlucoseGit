@@ -120,7 +120,8 @@ fn emporte_4_repris_sans_savoir_ou_sa_membrane_est_allee() {
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     for (s, qui) in [(&alice, "Alice"), (&bob, "Bob")] {
-        let ouvertes = fiches(&s.project).filter(|c| c.board_id.as_deref().and_then(ouvert_dit).is_some());
+        let ouvertes =
+            fiches(&s.project).filter(|c| c.board_id.as_deref().and_then(ouvert_dit).is_some());
         assert_eq!(ouvertes.count(), 0, "une fiche sans rideau, {qui}");
     }
     assert!(dit_ici(&alice, "ferme"));
