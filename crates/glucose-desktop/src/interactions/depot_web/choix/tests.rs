@@ -507,3 +507,62 @@ fn choix_523_la_barre_reste_a_l_ecran() {
     app.store.set_viewport(&board, loin);
     assert!(barre(&app).is_empty());
 }
+
+/// Colle l'adresse, et se met à écrire dans son lien avant que la page n'arrive : `ecrit` à la place de ce qu'il dit.
+fn ecrire_dans_le_lien(app: &mut GlucoseApp, choix: Choix, ecrit: Option<&str>) -> String {
+    coller(app);
+    app.ui.pages[0].voulu = Some(choix);
+    let texte = app.ui.pages[0].texte.clone();
+    app.start_text_edit(texte.clone(), compte(app).1.remove(0));
+    if let (Some(s), Some(ecrit)) = (&mut app.editing_session, ecrit) {
+        s.buffer = ecrit.into();
+    }
+    attendre(app);
+    texte
+}
+
+/// **Il écrit dans le lien pendant que sa page arrive** (🐞 276) : ses mots restent, et la suite de sa frappe a où aller —
+/// pour une page comme pour une adresse qui se révèle être celle d'une image.
+#[test]
+fn choix_276_ecrire_dans_le_lien_pendant_que_sa_page_arrive() {
+    for recherche in [riche, une_seule] {
+        for choix in [Choix::Photo, Choix::Page, Choix::Toutes] {
+            for ecrit in [Some("mes mots"), Some("")] {
+                let mut app = app(recherche);
+                let texte = ecrire_dans_le_lien(&mut app, choix, ecrit);
+                let quoi = format!("{choix:?}, {ecrit:?}");
+                assert_eq!(compte(&app).0, 0, "{quoi} : rien ne prend sa place");
+                let board = app.store.project.active_board_id.clone();
+                assert!(app.store.project.annotation(&board, &texte).is_some());
+                let session = app.editing_session.as_ref().expect("il écrit encore");
+                assert_eq!(
+                    (&session.ann_id, session.buffer.as_str()),
+                    (&texte, ecrit.unwrap())
+                );
+                app.commit_editing();
+                let attendu: Vec<String> = (ecrit.into_iter())
+                    .filter(|e| !e.is_empty())
+                    .map(String::from)
+                    .collect();
+                assert_eq!(compte(&app), (0, attendu, 0), "{quoi}");
+            }
+        }
+    }
+}
+
+/// **Il n'a fait qu'ouvrir le lien** : la page attend à portée de la barre, et s'y pose quand il la choisit.
+#[test]
+fn choix_276_un_lien_seulement_ouvert_garde_sa_barre() {
+    let mut app = app(riche);
+    let texte = ecrire_dans_le_lien(&mut app, Choix::Photo, None);
+    assert_eq!(compte(&app).0, 0, "rien sous ses doigts");
+    app.commit_editing();
+    app.store.clear_selection();
+    app.store.select_annotation(texte, false);
+    assert_eq!(
+        barre(&app),
+        ["Aperçu", "Photo", "Toutes les photos", "[Lien]"]
+    );
+    toucher(&mut app, Choix::Photo);
+    assert_eq!(compte(&app), (1, vec![], 0));
+}

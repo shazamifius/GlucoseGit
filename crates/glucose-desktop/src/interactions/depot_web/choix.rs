@@ -119,6 +119,8 @@ impl GlucoseApp {
         if let Err(e) = retenir(&self.lancement.reglages, choix) {
             crate::dire_erreur!("[Glucose] le choix d'une adresse n'a pas pu être retenu : {e}");
         }
+        // Choisir finit la frappe : ce qui est écrit dans la page se garde, et rien ne s'y pose plus.
+        self.commit_editing();
         let page = &mut self.ui.pages[rang];
         page.voulu = Some(choix);
         match (choix, &page.lue) {
@@ -126,7 +128,9 @@ impl GlucoseApp {
             (Choix::Toutes, Some(l)) if l.toutes.is_empty() => {
                 self.chercher_pour_la_page(rang, Voulu::Toutes);
             }
-            _ => self.poser_le_choix(rang, choix),
+            _ => {
+                self.poser_le_choix(rang, choix);
+            }
         }
         self.sonder();
     }
@@ -193,10 +197,13 @@ impl GlucoseApp {
         let voulu = Some(voulu).filter(|c| page.possible(*c));
         match voulu.unwrap_or(Choix::Page) {
             Choix::Toutes => {
-                self.poser_le_choix(rang, Choix::Page);
-                self.chercher_pour_la_page(rang, Voulu::Toutes);
+                if self.poser_le_choix(rang, Choix::Page) {
+                    self.chercher_pour_la_page(rang, Voulu::Toutes);
+                }
             }
-            choix => self.poser_le_choix(rang, choix),
+            choix => {
+                self.poser_le_choix(rang, choix);
+            }
         }
         true
     }
@@ -222,8 +229,7 @@ impl GlucoseApp {
         }
         let n = toutes.len();
         lue.toutes = toutes;
-        if voulu.is_none_or(|v| v == Choix::Toutes) {
-            self.poser_le_choix(rang, Choix::Toutes);
+        if voulu.is_none_or(|v| v == Choix::Toutes) && self.poser_le_choix(rang, Choix::Toutes) {
             let manquent = match moisson.illisibles {
                 0 => String::new(),
                 m => format!(", {m} introuvable(s)"),
@@ -232,14 +238,23 @@ impl GlucoseApp {
         }
     }
 
-    /// **Pose ce choix à la place de ce qui est posé**, dans le même geste pour `Ctrl+Z`.
-    fn poser_le_choix(&mut self, rang: usize, choix: Choix) {
+    /// **Il écrit dans l'un de ces nœuds** : le remplacer lui prendrait le texte sous les doigts.
+    pub(super) fn on_ecrit_dans(&self, noeuds: &[&str]) -> bool {
+        (self.editing_session.as_ref()).is_some_and(|s| noeuds.contains(&s.ann_id.as_str()))
+    }
+
+    /// **Pose ce choix à la place de ce qui est posé**, dans le même geste pour `Ctrl+Z`. Rend `false` si rien ne se
+    /// pose : la page n'est plus là, ou il y écrit — ce qui est venu reste alors à portée de la barre.
+    fn poser_le_choix(&mut self, rang: usize, choix: Choix) -> bool {
         let page = self.ui.pages[rang].clone();
         let Some((pose, noeuds)) = page.etat(&self.store) else {
-            return;
+            return false;
         };
+        if self.on_ecrit_dans(&noeuds.iter().map(String::as_str).collect::<Vec<_>>()) {
+            return false;
+        }
         if pose == choix {
-            return;
+            return true;
         }
         let suivie = page_choisie(&self.store, std::slice::from_ref(&page)).is_some();
         let selection = (
@@ -252,7 +267,6 @@ impl GlucoseApp {
             Choix::Photo | Choix::Toutes => page.mots.as_ref().map(|m| m.poses.clone()),
         };
         let proportion = self.proportion_de_l_ecran();
-        self.poser_ce_qui_est_ecrit();
         self.store.begin_live_edit();
         let kit = (&self.renderer.typography, &self.renderer.math);
         let ecriture = Ecriture {
@@ -268,7 +282,7 @@ impl GlucoseApp {
                 self.store.cancel_live_edit();
                 crate::dire_erreur!("[Glucose] page : ce choix ne se pose pas : {refus}");
                 self.dire_le_depot("Ce choix ne se pose pas ici : rien n'a changé".to_string());
-                return;
+                return false;
             }
         };
         self.store
@@ -294,6 +308,7 @@ impl GlucoseApp {
             self.ui.pages[rang].rassemblees = Some((m, neufs));
         }
         self.sonder();
+        true
     }
 
     /// Le clic sur la barre du choix.

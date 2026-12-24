@@ -13,5 +13,65 @@
    "--",
    "choix_"
   ]
+ },
+ {
+  "nom": "276 — la frappe n'entre pas au document avant la page",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/relance.rs",
+  "avant": "        self.poser_ce_qui_est_ecrit();\n        if self.livrer",
+  "apres": "        if self.livrer",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_"
+  ]
+ },
+ {
+  "nom": "276 — la page remplace le lien où l'on écrit",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "if self.on_ecrit_dans(&noeuds.iter().map(String::as_str).collect::<Vec<_>>()) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_"
+  ]
+ },
+ {
+  "nom": "276 — l'image remplace le lien où l'on écrit",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/relance.rs",
+  "avant": "if self.on_ecrit_dans(&[&id]) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_"
+  ]
+ },
+ {
+  "nom": "276 — choisir laisse la frappe ouverte",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "        self.commit_editing();\n        let page",
+  "apres": "        let page",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_"
+  ]
  }
 ]

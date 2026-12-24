@@ -42,7 +42,7 @@
  {
   "nom": "202 — la page venue ne remplace pas le lien",
   "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
-  "avant": "choix => self.poser_le_choix(rang, choix),",
+  "avant": "            choix => {\n                self.poser_le_choix(rang, choix);\n            }",
   "apres": "choix => drop(choix),",
   "cmd": [
    "bash",

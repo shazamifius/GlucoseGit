@@ -200,6 +200,8 @@ impl GlucoseApp {
         else {
             return false;
         };
+        // Ce qu'il est en train d'écrire entre d'abord au document : écrit dans ce lien, il ne se remplace plus.
+        self.poser_ce_qui_est_ecrit();
         if self.livrer_a_la_page((&board, &id), voulu, moisson) {
             return true;
         }
@@ -214,6 +216,12 @@ impl GlucoseApp {
             self.dire_le_depot(format!(
                 "Image toujours introuvable ({raison}) : le lien reste"
             ));
+            return true;
+        }
+        if self.on_ecrit_dans(&[&id]) {
+            self.dire_le_depot(
+                "L'image est là, mais tu écris dans son lien : il reste".to_string(),
+            );
             return true;
         }
         // Un seul geste : le lien part, l'image arrive à son coin. Une image qui se voit à sa
