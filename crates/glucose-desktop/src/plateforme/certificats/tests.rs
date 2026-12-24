@@ -311,3 +311,24 @@ fn mandataire_530_le_fichier_du_systeme_se_trouve() {
     }
     assert_eq!(trouver(None, &lieux[..1]), None);
 }
+
+/// **La seconde poignée de main suit la même piste** (🐞 285) : elle redemande le nom, qui dit maintenant « maison ».
+/// Rien n'y va, et rien ne se propose.
+#[test]
+fn mandataire_285_la_seconde_poignee_de_main_n_ouvre_pas_la_maison() {
+    use crate::plateforme::piste::tests::{mettre_dehors, nommer, questions};
+    let _poste = Poste::neuf("autorite.pem");
+    let (port, vus) = serveur("serveur.pem");
+    let site = format!("127.0.0.1:{port}");
+    mettre_dehors(&format!("http://{site}"));
+    let maison = TcpListener::bind(("127.0.0.1", 0)).expect("un port");
+    maison.set_nonblocking(true).expect("réglé");
+    let nas = maison.local_addr().expect("son adresse").to_string();
+    let url = "https://change-285-tls.invalid/";
+    nommer(url, &[&[&site], &[&nas]]);
+    assert!(crate::plateforme::telecharger(Sortie::MisesAJour, url, 1 << 10).is_err());
+    assert_eq!(vu(&vus), "refus");
+    assert_eq!(questions(url), 2, "elle a bien voulu se faire");
+    assert!(maison.accept().is_err(), "la maison n'a rien reçu");
+    assert!(!a_demander());
+}

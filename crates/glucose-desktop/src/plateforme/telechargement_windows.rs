@@ -12,18 +12,23 @@
 //! dit le reste. Ce module ne décide de rien : il reçoit une adresse déjà découpée et jugée
 //! par [`super::sources`], et rend des octets ou la raison de n'en pas rendre.
 
-use super::piste::{redirige, Etape};
+use super::piste::{redirige, Etape, Piste};
 use super::politique::Passe;
 use super::sources::Adresse;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Networking::WinHttp::{
     WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryDataAvailable,
-    WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest,
-    WinHttpSetOption, WinHttpSetTimeouts, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
-    WINHTTP_DECOMPRESSION_FLAG_DEFLATE, WINHTTP_DECOMPRESSION_FLAG_GZIP, WINHTTP_FLAG_SECURE,
-    WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_OPTION_DECOMPRESSION, WINHTTP_OPTION_REDIRECT_POLICY,
+    WinHttpQueryHeaders, WinHttpQueryOption, WinHttpReadData, WinHttpReceiveResponse,
+    WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    WINHTTP_CONNECTION_INFO, WINHTTP_DECOMPRESSION_FLAG_DEFLATE, WINHTTP_DECOMPRESSION_FLAG_GZIP,
+    WINHTTP_FLAG_SECURE, WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_OPTION_CONNECTION_INFO,
+    WINHTTP_OPTION_DECOMPRESSION, WINHTTP_OPTION_REDIRECT_POLICY,
     WINHTTP_OPTION_REDIRECT_POLICY_NEVER, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_LOCATION,
     WINHTTP_QUERY_STATUS_CODE,
+};
+use windows::Win32::Networking::WinSock::{
+    AF_INET, AF_INET6, SOCKADDR_IN, SOCKADDR_IN6, SOCKADDR_STORAGE,
 };
 
 use super::{DELAI, NAVIGATEUR};
@@ -57,11 +62,16 @@ impl Poignee {
 ///
 /// Seul un `200` compte : une redirection se rend à [`super::piste`], qui juge où elle mène (🐞 220), et tout le reste —
 /// une page introuvable, un refus — n'est pas une image.
+///
+/// `piste` juge deux fois : le nom, avant que rien ne parte ; puis **qui a répondu** ([`juger_qui_repond`]), avant que
+/// rien ne soit lu.
 pub(super) fn telecharger(
     adresse: &Adresse,
     limite: usize,
+    piste: &Piste,
     passe: &Passe,
 ) -> Result<Etape, super::Refus> {
+    piste.juger_le_nom(adresse, passe)?;
     let requete = ouvrir(adresse, "GET", passe)?;
     let jamais = WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_ne_bytes();
     unsafe {
@@ -76,6 +86,7 @@ pub(super) fn telecharger(
         WinHttpReceiveResponse(requete.requete.0, core::ptr::null_mut())
             .map_err(|e| raison("reponse", &e))?;
     }
+    juger_qui_repond(&requete.requete, adresse, piste)?;
     let statut = u16::try_from(statut(&requete.requete)?).unwrap_or(u16::MAX);
     if redirige(statut) {
         if let Some(vers) = renvoi(&requete.requete) {
@@ -86,6 +97,53 @@ pub(super) fn telecharger(
         return Err(super::Refus::Statut(statut));
     }
     Ok(Etape::Octets(lire_le_corps(&requete.requete, limite)?))
+}
+
+/// **Qui a répondu, jugé avant que rien ne soit lu** (🐞 285). WinHTTP résout le nom lui-même, après nous : un serveur de
+/// noms malveillant peut lui dire autre chose. La demande est alors déjà partie ; la réponse, elle, ne sort pas d'ici.
+///
+/// En direct, celui qui répond est au port demandé. À un autre port, c'est le mandataire du poste, souvent de la maison :
+/// c'est lui qui a résolu, et il ne se juge pas.
+fn juger_qui_repond(requete: &Poignee, adresse: &Adresse, piste: &Piste) -> Result<(), String> {
+    let mut taille = core::mem::size_of::<WINHTTP_CONNECTION_INFO>() as u32;
+    let mut infos = WINHTTP_CONNECTION_INFO {
+        cbSize: taille,
+        ..Default::default()
+    };
+    // SAFETY : la requête est ouverte, sa réponse reçue, et `infos` fait la taille dite.
+    unsafe {
+        WinHttpQueryOption(
+            requete.0,
+            WINHTTP_OPTION_CONNECTION_INFO,
+            Some((&raw mut infos).cast()),
+            &mut taille,
+        )
+    }
+    .map_err(|e| raison("qui repond", &e))?;
+    let pair = lire_l_adresse(infos.RemoteAddress).ok_or("on ne sait pas qui a répondu")?;
+    if pair.port() != adresse.port {
+        return Ok(());
+    }
+    piste.admettre(&[pair])
+}
+
+/// L'adresse que Windows a écrite là ; ni IPv4 ni IPv6 : aucune.
+fn lire_l_adresse(brute: SOCKADDR_STORAGE) -> Option<SocketAddr> {
+    let ou = &raw const brute;
+    let (ip, port) = match brute.ss_family {
+        AF_INET => {
+            // SAFETY : sa famille dit ce qu'elle porte, et un `SOCKADDR_STORAGE` les contient toutes.
+            let v4 = unsafe { ou.cast::<SOCKADDR_IN>().read() };
+            (IpAddr::V4(Ipv4Addr::from(v4.sin_addr)), v4.sin_port)
+        }
+        AF_INET6 => {
+            // SAFETY : comme ci-dessus.
+            let v6 = unsafe { ou.cast::<SOCKADDR_IN6>().read() };
+            (IpAddr::V6(Ipv6Addr::from(v6.sin6_addr)), v6.sin6_port)
+        }
+        _ => return None,
+    };
+    Some(SocketAddr::new(ip, u16::from_be(port)))
 }
 
 /// Où la réponse renvoie : son en-tête `Location`. WinHTTP dit d'abord sa taille, en octets, puis l'écrit.
@@ -341,8 +399,27 @@ fn lire_le_corps(requete: &Poignee, limite: usize) -> Result<Vec<u8>, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::raison;
+    use super::{lire_l_adresse, raison};
+    use std::net::SocketAddr;
     use windows::core::{Error, HRESULT};
+    use windows::Win32::Networking::WinSock::{SOCKADDR_INET, SOCKADDR_STORAGE};
+
+    /// L'adresse de qui a répondu se relit telle que Windows l'écrit ; une famille inconnue n'en est pas une (🐞 285).
+    #[test]
+    fn piste_285_l_adresse_de_qui_repond_se_relit() {
+        for ecrite in ["192.168.1.9:8080", "[fd00::1]:443"] {
+            let ecrite: SocketAddr = ecrite.parse().expect("une adresse");
+            let mut brute = SOCKADDR_STORAGE::default();
+            // SAFETY : un `SOCKADDR_STORAGE` contient toute adresse, à son alignement.
+            unsafe {
+                (&raw mut brute)
+                    .cast::<SOCKADDR_INET>()
+                    .write(ecrite.into())
+            };
+            assert_eq!(lire_l_adresse(brute), Some(ecrite));
+        }
+        assert_eq!(lire_l_adresse(SOCKADDR_STORAGE::default()), None);
+    }
 
     /// L'erreur que WinHTTP rend pour ce code Win32, telle qu'elle remonte d'un appel.
     fn erreur(win32: u32) -> Error {

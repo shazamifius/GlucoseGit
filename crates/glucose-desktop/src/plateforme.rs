@@ -143,7 +143,7 @@ pub fn telecharger_sur(
 ) -> Result<Vec<u8>, Refus> {
     let passe = politique::demander(sortie)?;
     let adresse = sources::decouper(url).ok_or_else(|| format!("adresse refusee : {url}"))?;
-    piste::suivre(adresse, piste, &passe, |a| voie(a, limite, &passe))
+    piste::suivre(adresse, piste, |a| voie(a, limite, piste, &passe))
 }
 
 /// **Où mène une adresse courte**, sans télécharger ce qu'il y a au bout ([`piste::reconnaitre`]).
@@ -157,7 +157,7 @@ pub fn reconnaitre<T>(
     const PEU: usize = 64 * 1024;
     let passe = politique::demander(sortie).ok()?;
     let adresse = sources::decouper(url)?;
-    piste::reconnaitre(adresse, piste, &passe, juger, |a| voie(a, PEU, &passe))
+    piste::reconnaitre(adresse, piste, juger, |a| voie(a, PEU, piste, &passe))
 }
 
 #[cfg(not(windows))]

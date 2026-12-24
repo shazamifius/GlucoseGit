@@ -12,10 +12,12 @@
 //! jugée par [`super::sources`], et rend des octets ou la raison de n'en pas rendre.
 
 use super::mandataire::{self, Mandataire};
-use super::piste::{redirige, Etape};
+use super::piste::{redirige, Etape, Piste};
 use super::politique::Passe;
 use super::sources::Adresse;
 use super::{DELAI, NAVIGATEUR};
+use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver};
+use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 
 /// **Les octets que cette adresse rend**, au plus `limite`, ou la raison de n'en pas rendre.
 ///
@@ -24,15 +26,28 @@ use super::{DELAI, NAVIGATEUR};
 pub(super) fn telecharger(
     adresse: &Adresse,
     limite: usize,
+    piste: &Piste,
     passe: &Passe,
 ) -> Result<Etape, super::Refus> {
-    let mut reponse = agent(adresse, DELAI, passe)?
+    let par = mandataire::pour(adresse)?;
+    telecharger_par(par.as_ref(), adresse, limite, piste, passe)
+}
+
+/// [`telecharger`], le mandataire donné.
+pub(super) fn telecharger_par(
+    par: Option<&Mandataire>,
+    adresse: &Adresse,
+    limite: usize,
+    piste: &Piste,
+    passe: &Passe,
+) -> Result<Etape, super::Refus> {
+    let mut reponse = agent_de_la_piste(par, adresse, piste, passe)?
         .get(&url(adresse))
         .config()
         .max_redirects(0)
         .build()
         .call()
-        .map_err(|e| raison(&e, adresse, passe))?;
+        .map_err(|e| raison(&e, adresse, Some(piste), passe))?;
     let statut = reponse.status().as_u16();
     let vers = reponse.headers().get("location");
     if let (true, Some(vers)) = (redirige(statut), vers) {
@@ -85,7 +100,76 @@ fn agent(
     _: &Passe,
 ) -> Result<ureq::Agent, String> {
     let par = mandataire::pour(adresse)?;
-    let config = ureq::Agent::config_builder()
+    Ok(ureq::Agent::new_with_config(reglages(
+        par.as_ref(),
+        attente,
+    )?))
+}
+
+/// **Un agent qui ne va que là où cette piste peut aller** (🐞 285).
+fn agent_de_la_piste(
+    par: Option<&Mandataire>,
+    adresse: &Adresse,
+    piste: &Piste,
+    passe: &Passe,
+) -> Result<ureq::Agent, String> {
+    let reglages = reglages(par, DELAI)?;
+    if par.is_some() {
+        // Le seul nom que la bibliothèque résout alors est celui du mandataire, souvent de la maison : lui ne se juge pas.
+        piste.juger_le_nom(adresse, passe)?;
+        return Ok(ureq::Agent::new_with_config(reglages));
+    }
+    let noms = Noms(piste.clone());
+    Ok(ureq::Agent::with_parts(
+        reglages,
+        DefaultConnector::default(),
+        noms,
+    ))
+}
+
+/// **Le résolveur d'une piste** : il juge ce qu'il rend, et la bibliothèque se connecte à ce qu'il rend. Un nom qui
+/// change de réponse d'une question à l'autre n'y gagne rien : il n'y en a qu'une.
+#[derive(Debug)]
+struct Noms(Piste);
+
+impl Resolver for Noms {
+    fn resolve(
+        &self,
+        uri: &ureq::http::Uri,
+        config: &ureq::config::Config,
+        delai: NextTimeout,
+    ) -> Result<ResolvedSocketAddrs, ureq::Error> {
+        let ou = demander_le_nom(uri, config, delai)?;
+        let juge = self.0.admettre(&ou);
+        juge.map_err(|refus| ureq::Error::Other(refus.into()))?;
+        Ok(ou)
+    }
+}
+
+/// Ce que le système répond à ce nom, dans ce délai.
+fn demander_le_nom(
+    uri: &ureq::http::Uri,
+    config: &ureq::config::Config,
+    delai: NextTimeout,
+) -> Result<ResolvedSocketAddrs, ureq::Error> {
+    let systeme = DefaultResolver::default();
+    #[cfg(test)]
+    if let (Some(hote), Some(port)) = (uri.host(), uri.port_u16()) {
+        if let Some(faux) = super::piste::tests::repondre(hote, port) {
+            let mut ou = systeme.empty();
+            faux?.into_iter().for_each(|a| ou.push(a));
+            return Ok(ou);
+        }
+    }
+    systeme.resolve(uri, config, delai)
+}
+
+/// Par où passer, et les délais de chaque étape.
+fn reglages(
+    par: Option<&Mandataire>,
+    attente: std::time::Duration,
+) -> Result<ureq::config::Config, String> {
+    Ok(ureq::Agent::config_builder()
         .timeout_resolve(Some(DELAI))
         .timeout_connect(Some(DELAI))
         .timeout_send_request(Some(DELAI))
@@ -93,10 +177,9 @@ fn agent(
         .user_agent(NAVIGATEUR)
         .http_status_as_error(false)
         // Toujours dit, même sans mandataire : sinon la bibliothèque relit l'environnement à sa façon.
-        .proxy(par.as_ref().map(relayer).transpose()?)
+        .proxy(par.map(relayer).transpose()?)
         .tls_config(confiance())
-        .build();
-    Ok(ureq::Agent::new_with_config(config))
+        .build())
 }
 
 /// **Qui l'on croit** : Mozilla ; sous Linux, les certificats de cet ordinateur s'il l'a choisi. Relu à chaque demande.
@@ -112,14 +195,18 @@ fn confiance() -> ureq::tls::TlsConfig {
     ureq::tls::TlsConfig::default()
 }
 
-/// **Pourquoi la demande n'a pas abouti** ; une autorité inconnue se signale d'abord.
-fn raison(e: &ureq::Error, adresse: &Adresse, passe: &Passe) -> String {
+/// **Pourquoi la demande n'a pas abouti** ; une autorité inconnue se signale d'abord, sur la même piste.
+fn raison(e: &ureq::Error, adresse: &Adresse, piste: Option<&Piste>, passe: &Passe) -> String {
     #[cfg(target_os = "linux")]
     if autorite_inconnue(e) {
-        super::certificats::signaler(adresse, passe);
+        super::certificats::signaler(adresse, piste, passe);
     }
     #[cfg(not(target_os = "linux"))]
-    let _ = (adresse, passe);
+    let _ = (adresse, piste, passe);
+    // Le refus de [`Noms`] est déjà une phrase.
+    if let ureq::Error::Other(refus) = e {
+        return refus.to_string();
+    }
     format!("requete : {e}")
 }
 
@@ -147,7 +234,7 @@ pub(super) fn echanger(
         "POST" => avec(agent.post(&url), requete.en_tetes).send(requete.corps),
         autre => return Err(format!("verbe inconnu : {autre}")),
     }
-    .map_err(|e| raison(&e, adresse, passe))?;
+    .map_err(|e| raison(&e, adresse, None, passe))?;
     let statut = reponse.status().as_u16();
     let corps = reponse
         .body_mut()
@@ -185,6 +272,6 @@ pub(super) fn envoyer(
         "DELETE" => agent(adresse, DELAI, passe)?.delete(&url(adresse)).call(),
         autre => return Err(format!("verbe inconnu : {autre}")),
     }
-    .map_err(|e| raison(&e, adresse, passe))?;
+    .map_err(|e| raison(&e, adresse, None, passe))?;
     Ok(reponse.status().as_u16())
 }

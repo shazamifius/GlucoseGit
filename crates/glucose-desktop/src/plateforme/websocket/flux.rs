@@ -8,11 +8,12 @@
 use super::trames::{self, Decodeur, Trame};
 use super::Canal;
 use crate::plateforme::mandataire;
+use crate::plateforme::piste::{self, Piste};
 use crate::plateforme::politique::Passe;
 use crate::plateforme::sources::Adresse;
 use crate::plateforme::DELAI;
 use std::io::{ErrorKind, Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::TcpStream;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -56,7 +57,7 @@ impl Manque {
         #[cfg(target_os = "linux")]
         if let Self::Chiffrement(e) = &self {
             if crate::plateforme::certificats::autorite_inconnue(e) {
-                crate::plateforme::certificats::signaler(adresse, passe);
+                crate::plateforme::certificats::signaler(adresse, None, passe);
             }
         }
         #[cfg(not(target_os = "linux"))]
@@ -72,7 +73,7 @@ pub(super) fn ouvrir(
     passe: &Passe,
 ) -> Result<Box<dyn Canal>, String> {
     let config = configuration()?;
-    let (flux, tcp) = joindre(adresse, &config, passe).map_err(|m| m.dire(adresse, passe))?;
+    let (flux, tcp) = joindre(adresse, &config, None, passe).map_err(|m| m.dire(adresse, passe))?;
     let mut f = Flux {
         flux,
         tcp,
@@ -83,22 +84,25 @@ pub(super) fn ouvrir(
     Ok(Box::new(f))
 }
 
-/// **La seule poignée de main**, sous ces racines et par le même chemin : rien d'autre ne part.
+/// **La seule poignée de main**, sous ces racines, par le même chemin et sur la même piste : rien d'autre ne part.
 #[cfg(target_os = "linux")]
 pub(in crate::plateforme) fn saluer(
     adresse: &Adresse,
     config: &Arc<rustls::ClientConfig>,
+    piste: Option<&Piste>,
     passe: &Passe,
 ) -> Result<(), String> {
-    joindre(adresse, config, passe)
+    joindre(adresse, config, piste, passe)
         .map(drop)
         .map_err(String::from)
 }
 
-/// La connexion jusqu'à cette adresse, chiffrée s'il le faut, et de quoi régler son délai.
+/// La connexion jusqu'à cette adresse, chiffrée s'il le faut, et de quoi régler son délai. Sans `piste`, c'est
+/// l'utilisateur qui a choisi l'adresse.
 fn joindre(
     adresse: &Adresse,
     config: &Arc<rustls::ClientConfig>,
+    piste: Option<&Piste>,
     passe: &Passe,
 ) -> Result<(Box<dyn LireEcrire>, TcpStream), Manque> {
     // Le mandataire de l'entreprise, s'il y en a un : la connexion va jusqu'à lui, il perce un tunnel, et le
@@ -108,7 +112,9 @@ fn joindre(
         Some(m) => (m.hote.as_str(), m.port),
         None => (adresse.hote.as_str(), adresse.port),
     };
-    let tcp = connecter(hote, port, passe)?;
+    // Le mandataire, souvent de la maison, ne se juge pas.
+    let piste = piste.filter(|_| mandataire.is_none());
+    let tcp = connecter(hote, port, piste, passe)?;
     let horloge = tcp.try_clone().map_err(|e| format!("connexion : {e}"))?;
     // Qui se tait pendant qu'on se présente ne retient pas le fil sans fin.
     horloge.set_read_timeout(Some(DELAI)).ok();
@@ -142,13 +148,19 @@ fn chiffrer(
     Ok(Box::new(rustls::StreamOwned::new(client, flux)))
 }
 
-/// La première adresse du nom qui réponde, dans le délai de chaque étape.
-fn connecter(hote: &str, port: u16, _: &Passe) -> Result<TcpStream, String> {
+/// La première adresse du nom qui réponde, dans le délai de chaque étape ; `piste` juge celles qu'on va joindre.
+fn connecter(
+    hote: &str,
+    port: u16,
+    piste: Option<&Piste>,
+    passe: &Passe,
+) -> Result<TcpStream, String> {
+    let ou = piste::resoudre(hote, port, passe).map_err(|e| format!("{hote} : {e}"))?;
+    if let Some(piste) = piste {
+        piste.admettre(&ou)?;
+    }
     let mut derniere = format!("{hote} : aucune adresse");
-    for a in (hote, port)
-        .to_socket_addrs()
-        .map_err(|e| format!("{hote} : {e}"))?
-    {
+    for a in ou {
         match TcpStream::connect_timeout(&a, DELAI) {
             Ok(tcp) => {
                 // Un message part dès qu'il est écrit : rien ne le retient pour en grouper d'autres.

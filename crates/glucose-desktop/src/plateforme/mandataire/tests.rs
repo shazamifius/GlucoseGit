@@ -215,3 +215,48 @@ fn mandataire_523_les_demandes_web_suivent_la_meme_loi() {
     assert!(p.password().is_some_and(|m| m == "m@t" || m == "m%40t"));
     assert!(!p.is_from_env());
 }
+
+/// **Derrière un mandataire, c'est lui qui résout** (🐞 285) : un nom inconnu ici lui est donné tel quel, et lui-même peut
+/// être de la maison. Un nom que ce poste sait être de la maison ne lui est pas demandé.
+#[test]
+fn mandataire_285_il_resout_et_ne_se_juge_pas() {
+    use crate::plateforme::piste::{tests::nommer, Etape, Piste};
+    use crate::plateforme::politique::{demander, Sortie};
+    let ecoute = std::net::TcpListener::bind("127.0.0.1:0").expect("un port libre");
+    let ici = ecoute.local_addr().expect("son adresse").to_string();
+    let m = lire_une_adresse(&ici).expect("lu");
+    let passe = demander(Sortie::ImagesDuWeb).expect("rien n'est coupé");
+    let lire = |url: &str| {
+        let piste = Piste::d_un_inconnu();
+        crate::plateforme::telechargement::telecharger_par(Some(&m), &a(url), 100, &piste, &passe)
+    };
+
+    nommer("http://nas-285.invalid", &[&["192.168.1.9:80"]]);
+    assert!(lire("http://nas-285.invalid/i.gif").is_err());
+    ecoute.set_nonblocking(true).expect("réglé");
+    assert!(ecoute.accept().is_err(), "il n'a rien reçu");
+    ecoute.set_nonblocking(false).expect("réglé");
+
+    let lui = std::thread::spawn(move || {
+        let (mut client, _) = ecoute.accept().expect("un client");
+        ["", "Content-Length: 5\r\nConnection: close\r\n"].map(|entetes| {
+            let (mut recu, mut un) = (Vec::new(), [0u8; 1]);
+            while !recu.ends_with(b"\r\n\r\n") && client.read(&mut un).is_ok_and(|n| n == 1) {
+                recu.push(un[0]);
+            }
+            let corps = if entetes.is_empty() { "" } else { "GIF89" };
+            let reponse = format!("HTTP/1.1 200 OK\r\n{entetes}\r\n{corps}");
+            client.write_all(reponse.as_bytes()).expect("répondu");
+            String::from_utf8_lossy(&recu).into_owned()
+        })
+    });
+    nommer("http://ailleurs-285.invalid", &[&[]]);
+    let Ok(Etape::Octets(octets)) = lire("http://ailleurs-285.invalid/i.gif") else {
+        panic!("le mandataire connaît ce nom");
+    };
+    assert_eq!(octets, b"GIF89");
+    let [tunnel, demande] = lui.join().expect("le mandataire");
+    let attendu = "CONNECT ailleurs-285.invalid:80 ";
+    assert!(tunnel.starts_with(attendu), "{tunnel}");
+    assert!(demande.starts_with("GET /i.gif "), "{demande}");
+}

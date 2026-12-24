@@ -11,6 +11,7 @@
 //! Linux seulement : Windows le fait par WinHTTP, un certificat du trousseau du Mac n'est pas forcément cru, et Android
 //! demande du Kotlin.
 
+use super::piste::Piste;
 use super::politique::Passe;
 use super::sources::Adresse;
 use super::websocket;
@@ -197,15 +198,15 @@ pub(super) fn autorite_inconnue(erreur: &(dyn std::error::Error + 'static)) -> b
 
 /// **Une autorité inconnue a signé cette adresse** : refait la seule poignée de main avec les certificats du système,
 /// sans rien envoyer. Ils l'acceptent : la question attend la boucle. Ils la refusent aussi : quelqu'un d'autre écoute,
-/// et rien ne se propose. Sur le fil qui parlait au réseau.
-pub(super) fn signaler(adresse: &Adresse, passe: &Passe) {
+/// et rien ne se propose. Sur le fil qui parlait au réseau. Elle redemande le nom : `piste` juge où il mène (🐞 285).
+pub(super) fn signaler(adresse: &Adresse, piste: Option<&Piste>, passe: &Passe) {
     if avec(|e| e.choisis || e.proposes) {
         return;
     }
     let Ok(racines) = lues() else {
         return;
     };
-    if let Err(e) = websocket::saluer(adresse, &racines.configuration, passe) {
+    if let Err(e) = websocket::saluer(adresse, &racines.configuration, piste, passe) {
         crate::dire!(
             "[Glucose] {} : les certificats de cet ordinateur n'en veulent pas non plus ({e})",
             adresse.hote
