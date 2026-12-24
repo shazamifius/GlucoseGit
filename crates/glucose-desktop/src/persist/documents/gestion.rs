@@ -179,25 +179,20 @@ impl GlucoseApp {
         if self.project_path.as_deref() != Some(cible) {
             return Err("sa copie n'a pas pu prendre ce nom".into());
         }
-        // Il ne s'écrivait plus sur place : le neuf n'a que ce qu'on voit, lui garde tout le reste.
-        if self.disque.intouchable.as_deref() == Some(chemin) {
-            return Ok(Some(
-                "L'ancien reste, entier : il garde ce qui n'a pas pu se montrer.",
-            ));
-        }
-        self.oublier_la_salle(chemin);
+        // Il ne s'efface que s'il était encore le nôtre : ce qui ne s'écrivait plus sur place garde ce qui n'a pas pu se montrer
+        // (🐞 100), et un autre programme a pu y poser sa version (🐞 281). Il garde alors sa salle aussi.
         match quitte.filter(|q| q == chemin) {
             Some(q) => {
                 std::fs::remove_file(q).map_err(|e| format!("l'ancien fichier reste : {e}"))?
             }
-            // Un autre programme y a posé sa version : elle n'est pas à nous d'effacer (🐞 281).
             None if chemin.exists() => {
                 return Ok(Some(
-                    "Un autre programme a posé son fichier sous l'ancien nom : il y reste.",
+                    "L'ancien fichier reste, entier : tu n'écrivais plus dedans.",
                 ))
             }
             None => {}
         }
+        self.oublier_la_salle(chemin);
         Ok(None)
     }
 
