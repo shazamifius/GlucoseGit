@@ -51,7 +51,7 @@ pub(crate) fn oublier_le_sien() {
 }
 
 /// **Le presse-papiers à soi de ce fil tombe en panne** : la lecture de `forme` (« texte »,
-/// « image », « fichiers », « lot » ; `None` : de chacune) échoue de cette cause.
+/// « image », « fichiers », « lot » ; `None` : de chacune) échoue de cette cause ; « écriture », celle d'un texte.
 #[cfg(test)]
 pub(crate) fn tomber_en_panne(forme: Option<&'static str>, cause: &str) {
     A_SOI.with(|c| c.borrow_mut().panne = Some((forme, cause.to_string())));
@@ -124,6 +124,7 @@ impl Acces {
         match self {
             Acces::Systeme => crate::plateforme::presse_papiers::ecrire_le_texte(texte),
             Acces::ASoi => {
+                panne("écriture")?;
                 A_SOI.with(|c| {
                     *c.borrow_mut() = Contenu {
                         texte: Some(texte),

@@ -88,5 +88,20 @@
    "--",
    "trou_24"
   ]
+ },
+ {
+  "nom": "Un texte de rideau fermé continue sur le tableau de tous",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "if !encore && est_d_ici(&sien) {",
+  "apres": "if false && est_d_ici(&sien) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
  }
 ]

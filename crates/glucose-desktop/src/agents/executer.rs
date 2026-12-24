@@ -136,6 +136,7 @@ impl GlucoseApp {
             _ => Err(format!("Glucose n'a pas d'outil « {nom} »")),
         };
         self.store.hauteurs_montrees.clear();
+        self.suivre_la_saisie_delogee();
         // Ce qu'un agent pose apparaît à l'image suivante, sans attendre un geste de la main.
         self.sonder();
         issue

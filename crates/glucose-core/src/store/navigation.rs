@@ -70,6 +70,12 @@ impl Store {
         self.project.boards.iter().find(|b| b.id == id)
     }
 
+    /// **Le tableau du document où est ce nœud** : un texte, une flèche, une membrane.
+    pub fn tableau_du_noeud(&self, id: &str) -> Option<&Board> {
+        let porte = |b: &&Board| b.annotations.iter().any(|a| a.id() == id);
+        self.project.boards.iter().find(porte)
+    }
+
     /// **L'identifiant du tableau du document qu'on regarde.**
     pub fn active_board_id(&self) -> &str {
         &self.project.active_board_id

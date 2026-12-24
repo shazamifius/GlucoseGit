@@ -226,6 +226,7 @@ impl GlucoseApp {
                 self.suivre_un_reglage(&suite, reponse)
             }
             Suite::Certificats => self.suivre_un_reglage(&suite, reponse),
+            Suite::TexteDeloge(texte) => self.repondre_au_texte_deloge(texte, reponse),
             Suite::Canevas => self.repondre_au_canevas(reponse),
             Suite::Sujets => self.repondre_aux_sujets(reponse, champ),
             Suite::Reparer => self.repondre_a_la_reparation(reponse),

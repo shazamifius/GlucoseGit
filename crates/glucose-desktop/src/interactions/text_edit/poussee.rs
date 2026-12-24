@@ -27,7 +27,11 @@ pub struct Poussee {
     /// Le numéro de la saisie, l'étiquette de ses pas : il ne revient jamais en arrière.
     numero: u64,
     /// Le tableau où la saisie s'est ouverte : elle y écrit, même quand on en regarde un autre.
-    tableau: String,
+    pub(super) tableau: String,
+    /// Ce que le document disait du nœud à l'ouverture, et où il était : si un autre le supprime, on sait s'il y avait
+    /// quelque chose de tapé, et où le rendre.
+    pub(super) depart: String,
+    pub(super) place: Option<(f64, f64)>,
     /// La boîte d'origine de ce que la saisie a touché : le nœud écrit, puis chaque voisin poussé.
     origines: Vec<(String, Rect)>,
     /// Leurs boîtes telles que le dernier pas les a laissées. En retrouver une autre, c'est qu'une
@@ -42,8 +46,12 @@ pub struct Poussee {
 impl GlucoseApp {
     /// Une saisie s'ouvre : un numéro neuf, rien de touché. L'origine du nœud écrit se prend à son
     /// premier pas, telle qu'on la trouve alors.
-    pub(super) fn ouvrir_la_poussee(&mut self) {
+    pub(super) fn ouvrir_la_poussee(&mut self, id: &str) {
+        let noeud = (self.store.project).annotation(&self.store.project.active_board_id, id);
+        let place = noeud.and_then(Annotation::rect).map(|r| (r.left, r.top));
+        let depart = noeud.and_then(Annotation::own_text).unwrap_or_default();
         let p = &mut self.poussee;
+        (p.depart, p.place) = (depart, place);
         p.numero += 1;
         p.tableau.clone_from(&self.store.project.active_board_id);
         p.origines.clear();

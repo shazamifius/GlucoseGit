@@ -236,3 +236,24 @@ fn trou_24_un_rideau_ne_s_ouvre_a_la_salle_qu_une_fois_sur_le_disque() {
     app.faire_partir();
     assert!(!app.store.une_ouverture_part(), "elle attend sans fin");
 }
+
+/// **Le rideau fermé où l'on tape disparaît** : le texte se rend à l'écran, jamais dans une carte que les autres liraient.
+#[test]
+fn delogee_330_un_texte_de_rideau_ne_va_pas_sur_le_tableau_de_tous() {
+    use crate::interactions::text_edit::keys::Command;
+    let mut app = dans_mon_rideau(true);
+    let t = ici(&app);
+    (app.store).add_annotation(&t, Annotation::text("mot", 0.0, 0.0, "vu"));
+    app.start_text_edit("mot".into(), "vu".into());
+    app.apply_text_command(Command::Insert(" et tapé".into()), false);
+    let main = app.store.project.boards[0].id.clone();
+    assert_ne!(main, t, "aveugle");
+    app.store.project.boards.retain(|b| b.id != t);
+    app.store.set_active_board_id(main);
+    app.suivre_la_saisie_delogee();
+    assert!(app.editing_session.is_none());
+    let notes = app.store.project.boards.iter().flat_map(|b| &b.annotations);
+    assert!({ notes }.all(|a| a.own_text().is_none_or(|t| !t.contains("tapé"))));
+    let (question, _) = app.ui.question.as_ref().expect("il l'apprend");
+    assert!(question.texte.contains("et tapé"), "{}", question.texte);
+}
