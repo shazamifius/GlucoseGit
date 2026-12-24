@@ -318,7 +318,7 @@ fn appareil_retirer_la_membrane_d_un_rideau_qui_s_ouvre_la_rend() {
         }
         assert_eq!(a_qui(&alice, &t), Some(vers), "{cas}");
         for s in [&alice, &bob] {
-            assert!(s.membrane_du_rideau(&nomme(&s, &t)).is_some(), "{cas}");
+            assert!(s.membrane_du_rideau(&nomme(s, &t)).is_some(), "{cas}");
             assert_eq!(s.onglets().count(), 1, "{cas}");
             assert_eq!(textes(s, &t), mots(&["secret"]), "{cas}");
         }

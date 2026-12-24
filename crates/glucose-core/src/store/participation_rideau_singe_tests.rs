@@ -287,7 +287,7 @@ fn un_pas(p: &Pas, j: &mut Joueur, salle: &mut Salle, r: Regle) -> (String, Stri
         let phrase = j.sortir_ou_rentrer(salle, &format!("{}{}", ["a", "k", "m"][p.qui], p.n));
         return (phrase, t);
     }
-    if r.perdre && p.choix == 10 && p.lequel % 4 == 0 && !est_alice(&j.s) {
+    if r.perdre && p.choix == 10 && p.lequel.is_multiple_of(4) && !est_alice(&j.s) {
         let main = j.s.project.boards[0].id.clone();
         j.s.remove_annotations(&main, &["m"]);
         return ("retire la membrane".into(), t);

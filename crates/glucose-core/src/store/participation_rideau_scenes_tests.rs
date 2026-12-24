@@ -59,7 +59,7 @@ fn scene_1_le_carnet_de_bob_dans_le_rideau_d_alice_reste_a_bob() {
     assert_eq!(bob.partage.as_ref().unwrap().portes_reposees.len(), 1);
     let ouvre = |bob: &Store| {
         let (_, membrane) = bob
-            .membrane_du_rideau(&nomme(&bob, &carnet))
+            .membrane_du_rideau(&nomme(bob, &carnet))
             .expect("il a une porte");
         assert_eq!(bob.rideaux_montrables(membrane).len(), 1);
         assert_eq!(textes(bob, &carnet), mots(&["mon-carnet"]));
@@ -254,7 +254,7 @@ pub(super) fn a_part(alice: &Store, t: &str, attendus: &[&str]) {
         .filter_map(|c| c.board_id.clone())
         .find(|b| *b != nomme(alice, t));
     let autre = autre.expect("un rideau à part");
-    assert_eq!(a_qui(&alice, &autre), Some(Ouverture::MoiSeul));
+    assert_eq!(a_qui(alice, &autre), Some(Ouverture::MoiSeul));
     let mut la = textes(alice, &autre).unwrap();
     la.sort();
     assert_eq!(la, attendus);

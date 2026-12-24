@@ -108,7 +108,7 @@ impl NomsMorts {
 fn trier_par(geste: &GestePartage, mort: ATaire) -> (GestePartage, GestePartage) {
     let (mut vivant, mut tardif) = (GestePartage::default(), GestePartage::default());
     for e in &geste.editions {
-        if dans_quel_tableau(e).is_some_and(|t| mort(t)) {
+        if dans_quel_tableau(e).is_some_and(mort) {
             tardif.editions.push(e.clone());
             continue;
         }
