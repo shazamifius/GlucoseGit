@@ -327,6 +327,17 @@ NVIDIA : *Graphiques → Glucose* (ou *Paramètres du programme*), puis désacti
 **RTX Dynamic Vibrance** et la **netteté d'image** (*Image Sharpening*). Nous cherchons un moyen de
 l'éviter sans réglage de votre part : aucun n'est documenté par NVIDIA à ce jour.
 
+### Donner votre porte à une IA d'internet
+
+Une IA qui travaille chez elle (Claude, Mistral…) ne peut pas joindre votre ordinateur directement. Ce qu'elle lit et écrit
+dans Glucose passe donc par un **relais**, un petit serveur tenu par l'auteur. **Il voit passer ce contenu, et n'en garde
+rien.** Rien n'y passe tant que vous n'ouvrez pas la porte vous-même, et une IA n'y entre qu'après votre accord. Un canevas
+partagé passe par le même relais, mais chiffré : là, il ne peut pas lire.
+
+Une école, une entreprise, peut avoir le sien : le code est dans `outils/porte`, et la variable d'environnement
+`GLUCOSE_RELAIS` donne son adresse, en `https://`. Une adresse qui ne convient pas laisse la porte fermée ; Glucose ne
+prend jamais un autre relais à la place.
+
 ### Réseau fermé, ou machine gérée : couper la recherche de mises à jour
 
 Au lancement, Glucose demande à GitHub s'il existe une version plus récente (rien d'autre ne part sans

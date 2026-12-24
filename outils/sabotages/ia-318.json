@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "Un relais en clair passe",
+  "fichier": "crates/glucose-desktop/src/agents/publique.rs",
+  "avant": "        a.securise || matches!(",
+  "apres": "        true || matches!(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_318"
+  ]
+ },
+ {
+  "nom": "Refusé, le nôtre prend sa place",
+  "fichier": "crates/glucose-desktop/src/agents/publique.rs",
+  "avant": "    match sur && !racine.contains(['?', '#']) {\n        true => Ok(racine.to_string()),",
+  "apres": "    let sur = sur && !racine.contains(['?', '#']);\n    match true {\n        true => Ok(if sur { racine } else { RELAIS }.to_string()),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_318"
+  ]
+ }
+]

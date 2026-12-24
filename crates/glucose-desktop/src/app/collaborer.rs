@@ -250,7 +250,7 @@ impl GlucoseApp {
             crate::plateforme::hasard::octets::<32>().map(|h| (m, Code::neuf_administre(h)))
         });
         let (marque, code) = prepare.map_err(|e| format!("Partager : {e}."))?;
-        let lien = self.relier(code.clone(), 0).ok_or(PAS_DE_RESEAU)?;
+        let lien = self.relier(code.clone(), 0)?;
         Ok((marque, code, lien))
     }
 
@@ -284,8 +284,9 @@ impl GlucoseApp {
             Ok(m) => m,
             Err(e) => return self.montrer_collaborer_avec(Some(format!("Rejoindre : {e}."))),
         };
-        let Some(lien) = self.relier(code.clone(), 0) else {
-            return self.montrer_collaborer_avec(Some(PAS_DE_RESEAU.into()));
+        let lien = match self.relier(code.clone(), 0) {
+            Ok(lien) => lien,
+            Err(raison) => return self.montrer_collaborer_avec(Some(raison)),
         };
         self.quitter_le_canevas_partage();
         self.adopter_un_document_vierge();

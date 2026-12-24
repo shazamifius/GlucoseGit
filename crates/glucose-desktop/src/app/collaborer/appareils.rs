@@ -213,15 +213,11 @@ impl GlucoseApp {
     }
 
     /// Le fil vers la salle de ce code, depuis ce numéro.
-    pub(super) fn relier(&self, code: Code, depuis: u64) -> Option<Lien> {
-        let boite = self.lancement.agents.boite.clone()?;
-        let racine = self
-            .lancement
-            .agents
-            .relais
-            .clone()
-            .unwrap_or_else(crate::agents::publique::relais);
-        Some(lien::lancer(
+    pub(super) fn relier(&self, code: Code, depuis: u64) -> Result<Lien, String> {
+        let boite = self.lancement.agents.boite.clone();
+        let boite = boite.ok_or(super::PAS_DE_RESEAU)?;
+        let racine = (self.le_relais()).map_err(|raison| format!("Pas de partage : {raison}."))?;
+        Ok(lien::lancer(
             &racine,
             code,
             depuis,
