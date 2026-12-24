@@ -206,7 +206,19 @@ impl GlucoseApp {
             return;
         }
         let ferme = self.close_with(CloseChoice::de(reponse));
+        if let (false, Some(question)) = (ferme, self.refuse_encore(reponse)) {
+            self.demander(question, Suite::Fermer(apres));
+            return;
+        }
         self.apres_la_fermeture(ferme, apres);
+    }
+
+    /// **« Réessayer », et le disque refuse encore** : la question revient, avec ses trois réponses. Un message seul laissait
+    /// chercher comment quitter (🐞 298).
+    fn refuse_encore(&self, reponse: Reponse) -> Option<Question> {
+        (reponse == Reponse::Oui)
+            .then(|| self.refus_du_disque())
+            .flatten()
     }
 
     /// **L'enregistrement fait, ce qui suit** — si le document est écrit. Sinon, rien ne part :
@@ -315,6 +327,8 @@ impl GlucoseApp {
         }
         if self.laisser_avec(CloseChoice::de(reponse)) {
             self.poursuivre(ensuite);
+        } else if let Some(question) = self.refuse_encore(reponse) {
+            self.demander(question, Suite::Laisser(ensuite));
         }
     }
 
