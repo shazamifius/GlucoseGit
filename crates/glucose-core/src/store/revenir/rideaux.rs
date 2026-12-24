@@ -16,9 +16,10 @@ use super::super::noms_de_tableaux::{
     est_d_ici, est_sous, noms_sous, oter, racine, renommer_partout, rideau_dit, rideau_seul,
     rideaux_dits, vivant, Neufs,
 };
-use super::super::rideau_ouvert::fiches;
+use super::super::rideau_ouvert::{fiches, fiches_de};
 use super::super::Store;
 use crate::types::{Annotation, MembraneCurtain, Project};
+use std::collections::HashSet;
 
 /// Ce qu'il reste à faire une fois rentré.
 #[derive(Default)]
@@ -55,35 +56,38 @@ impl Store {
         let mut accord = Accord::default();
         let la: Vec<String> = rideaux_dits(&self.project).map(str::to_string).collect();
         for nom in la {
-            if d.la_bas.morts.est_mort(&nom) {
-                self.accorder_un_repris(&nom, d, &mut accord);
-            } else if !d.la_bas.projet.boards.iter().any(|b| b.id == nom)
-                || est_sous(&nom, d.marques)
-            {
-                self.accorder_le_mien(&nom, d, &mut accord);
+            match d.la_bas.morts.est_mort(&nom) {
+                true => self.accorder_un_repris(&nom, d, &mut accord),
+                false => self.accorder_un_vivant(&nom, d, &mut accord),
             }
+        }
+        if range_autrement(&self.project, &d.la_bas.projet) {
+            self.changer_d_un_bloc(|p| ranger_comme(p, &d.la_bas.projet));
         }
         accord
     }
 
-    /// Un nom que la salle ignore, ou que j'ai donné depuis ce qu'elle m'a dit : sous tout autre nom que je lui connais, elle l'a encore
-    /// d'avant une reprise.
-    fn accorder_le_mien(&mut self, nom: &str, d: &mut Documents, accord: &mut Accord) {
+    /// Tout autre nom de cette racine que la salle a, que je lui connais et qui n'est plus ici : je l'ai repris, elle ne le sait
+    /// pas.
+    fn accorder_un_vivant(&mut self, nom: &str, d: &mut Documents, accord: &mut Accord) {
         let Some(r) = racine(nom).map(str::to_string) else {
             return;
         };
         let ferme = est_d_ici(nom);
         // Sans passé commun, un nom qui a déjà changé dit que je l'ai repris.
         let repris = |n: &str| d.connu(n) || d.passe.is_none() && ferme && nom.contains('~');
+        let ici: HashSet<String> = rideaux_dits(&self.project).map(str::to_string).collect();
         let autres = |p: &Project| -> Vec<String> {
-            let noms = rideaux_dits(p).filter(|n| *n != nom && racine(n) == Some(&r));
+            let noms = rideaux_dits(p).filter(|n| !ici.contains(*n) && racine(n) == Some(&r));
             noms.map(str::to_string).collect()
         };
         let (a_reprendre, d_un_autre): (Vec<String>, Vec<String>) =
             (autres(&d.la_bas.projet).into_iter()).partition(|n| repris(n));
         (accord.lettres).extend(a_reprendre.iter().map(|n| reprise(n, &d.la_bas.projet)));
         let mut a_lire = autres(&d.la_bas.repris);
-        a_lire.retain(|n| d.connu(n));
+        // Rouvert avant mon passé avec elle, ce qui s'y disait est déjà dans ce qu'elle a.
+        let inconnu = !rideaux_dits(&d.la_bas.projet).any(|n| n == nom);
+        a_lire.retain(|n| (inconnu || est_sous(nom, d.marques)) && d.connu(n));
         a_lire.extend(a_reprendre);
         for n in &a_lire {
             self.prendre_ce_qui_s_y_est_ecrit(n, nom, d.la_bas, d.passe);
@@ -231,6 +235,33 @@ impl Rebati {
         let ou = if vit { &self.projet } else { &self.repris };
         rideau_seul(&ou.boards, nom, neuf)
     }
+}
+
+/// **Les rideaux d'une membrane sont dans l'ordre de la salle** : posés loin d'elle, ou leurs lettres croisées, ils pouvaient
+/// l'être dans un autre, et une membrane qui ne diffère que par là passerait pour changée.
+fn ranger_comme(ici: &mut Project, la_bas: &Project) {
+    for a in ici.boards.iter_mut().flat_map(|b| &mut b.annotations) {
+        let la = la_bas.boards.iter().find_map(|b| b.annotation(a.id()));
+        let (Some(la), Annotation::Membrane { curtains, .. }) = (la, a) else {
+            continue;
+        };
+        let rang = |c: &MembraneCurtain| fiches_de(la).iter().position(|l| l.id == c.id);
+        let places: Vec<usize> = (0..curtains.len())
+            .filter(|i| rang(&curtains[*i]).is_some())
+            .collect();
+        let mut connus: Vec<MembraneCurtain> =
+            places.iter().map(|i| curtains[*i].clone()).collect();
+        connus.sort_by_key(rang);
+        for (i, c) in places.into_iter().zip(connus) {
+            curtains[i] = c;
+        }
+    }
+}
+
+fn range_autrement(ici: &Project, la_bas: &Project) -> bool {
+    let mut range = ici.clone();
+    ranger_comme(&mut range, la_bas);
+    range != *ici
 }
 
 fn sans_fiche(p: &mut Project, nom: &str) {
