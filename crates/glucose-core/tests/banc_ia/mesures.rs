@@ -91,7 +91,7 @@ pub fn precision_rappel(
         .values()
         .map(|&c| c * c.saturating_sub(1) / 2)
         .sum();
-    let part = |a: u64, b: u64| (b > 0).then(|| a as f64 / b as f64);
+    let part = |a: u64, b: u64| (b > 0).then_some(a as f64 / b as f64);
     (
         part(justes, reunies - ambigues),
         part(justes, reunies),

@@ -41,7 +41,7 @@ impl Mouvement {
     /// bougé. Une mesure (la chronique le compare au curseur) : rien ne s'en sert pour bouger.
     pub fn point_fixe(&self) -> Option<(f64, f64)> {
         let k = 1.0 - self.echelle;
-        (k != 0.0).then(|| (self.decalage.0 / k, self.decalage.1 / k))
+        (k != 0.0).then_some((self.decalage.0 / k, self.decalage.1 / k))
     }
 
     /// **Le zoom l'emporte-t-il à l'écran ?** — pour compter, et seulement pour compter : un coin

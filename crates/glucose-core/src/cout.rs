@@ -104,7 +104,7 @@ impl Debit {
         if self.dernier > 0.0 {
             return Some(self.dernier);
         }
-        (self.unites > 0).then(|| self.nanos as f64 / self.unites as f64)
+        (self.unites > 0).then_some(self.nanos as f64 / self.unites as f64)
     }
 }
 

@@ -203,7 +203,7 @@ impl Chronique {
     /// où la vignette a manqué.
     pub fn part_par_vignette(&self) -> Option<f64> {
         (self.photos_posees > 0)
-            .then(|| self.photos_par_vignette as f64 / self.photos_posees as f64)
+            .then_some(self.photos_par_vignette as f64 / self.photos_posees as f64)
     }
 
     /// Le rapport entre ce que le modèle avait prévu et ce que les images ont coûté.
@@ -215,18 +215,16 @@ impl Chronique {
     /// un travail qui n'a pas été exécuté.
     pub fn justesse_du_modele(&self) -> Option<f64> {
         (self.prevues > 0 && self.mesure_us > 0)
-            .then(|| self.prevu_us as f64 / self.mesure_us as f64)
+            .then_some(self.prevu_us as f64 / self.mesure_us as f64)
     }
 
     /// La part des images qui se sont **pixelisées** pour tenir le budget, entre 0 et 1.
     /// La part des images dont la scene s'est rendue plus petite, et le facteur moyen.
     pub fn part_reduite(&self) -> Option<(f64, f64)> {
-        (self.rendues > 0).then(|| {
-            (
-                self.reduites as f64 / self.rendues as f64,
-                self.reductions as f64 / self.rendues as f64,
-            )
-        })
+        (self.rendues > 0).then_some((
+            self.reduites as f64 / self.rendues as f64,
+            self.reductions as f64 / self.rendues as f64,
+        ))
     }
 
     /// Combien d'images ont dépassé ce budget, sur **toutes** celles de la session.
@@ -244,7 +242,7 @@ impl Chronique {
     /// Proche de zéro, elle veut dire que quelque chose salit tout à chaque image — et le
     /// coût d'une image ne dira jamais laquelle.
     pub fn part_evitee(&self) -> Option<f64> {
-        (self.rendues > 0).then(|| self.evitees as f64 / self.rendues as f64)
+        (self.rendues > 0).then_some(self.evitees as f64 / self.rendues as f64)
     }
 
     /// Combien d'images ont refait un panneau, raison par raison (DOCKS-1).
@@ -269,7 +267,7 @@ impl Chronique {
     }
 
     pub fn part_pixelisee(&self) -> Option<f64> {
-        (self.rendues > 0).then(|| self.pixelisees as f64 / self.rendues as f64)
+        (self.rendues > 0).then_some(self.pixelisees as f64 / self.rendues as f64)
     }
 
     /// La part des tuiles qui ont servi telles quelles, entre 0 et 1 — le travail épargné.
@@ -278,7 +276,7 @@ impl Chronique {
     /// l'arrêt, par exemple.
     pub fn part_de_tuiles_reprises(&self) -> Option<f64> {
         let total = self.tuiles_peintes + self.tuiles_reprises;
-        (total > 0).then(|| self.tuiles_reprises as f64 / total as f64)
+        (total > 0).then_some(self.tuiles_reprises as f64 / total as f64)
     }
 
     /// Ce que le tempo a visé : `(balayages, images)` du plus fréquent au moins, et ce que
@@ -314,7 +312,7 @@ impl Chronique {
     /// Proche de 1, elle dit que la table est vidée entre deux images : une entrée recréée
     /// naît sans vignette, donc rien de ce que l'atelier construit ne peut jamais servir.
     pub fn part_recreee(&self) -> Option<f64> {
-        (self.photos_posees > 0).then(|| self.noeuds_recrees as f64 / self.photos_posees as f64)
+        (self.photos_posees > 0).then_some(self.noeuds_recrees as f64 / self.photos_posees as f64)
     }
 
     pub fn nouvelle() -> Self {

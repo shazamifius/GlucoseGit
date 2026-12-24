@@ -14,12 +14,10 @@ use std::collections::{HashMap, HashSet};
 fn vrai_dans(m: &SpaceItem, rm: &ResolvedItem, vu: (f64, f64)) -> Option<(f64, f64)> {
     let k = rm.scale * rm.content_scale.unwrap_or(1.0);
     let (pm, s) = (super::MARGE_DE_MEMBRANE, rm.scale);
-    (k > 0.0).then(|| {
-        (
-            m.x + pm + (vu.0 - rm.x - pm * s) / k,
-            m.y + pm + (vu.1 - rm.y - pm * s) / k,
-        )
-    })
+    (k > 0.0).then_some((
+        m.x + pm + (vu.0 - rm.x - pm * s) / k,
+        m.y + pm + (vu.1 - rm.y - pm * s) / k,
+    ))
 }
 
 /// Ce que chaque nœud doit se voir ajouter à sa place vraie, `(id, dx, dy)`, pour que ceux qui
