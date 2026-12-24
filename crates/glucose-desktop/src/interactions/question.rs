@@ -212,6 +212,8 @@ impl GlucoseApp {
             Suite::Agent(client) => self.repondre_a_l_agent(client, reponse),
             Suite::OublierLesAgents => self.repondre_aux_agents(reponse),
             Suite::Collaborer => self.repondre_a_collaborer(reponse),
+            Suite::OuvrirMonRideau(tableau) => self.ouvrir_mon_rideau(&tableau, reponse),
+            Suite::ReprendreIci(tableau) => self.reprendre_le_rideau_ici(&tableau, oui),
             Suite::CopieMd | Suite::MisesAJour | Suite::Minicarte | Suite::Reglages => {
                 self.suivre_un_reglage(&suite, reponse)
             }
@@ -252,11 +254,7 @@ impl GlucoseApp {
             }
             Suite::ArreterLExport => self.arreter_l_export(reponse),
             Suite::RemplacerUnSignet => self.remplacer_le_signet(reponse),
-            Suite::Ajouter(chemins) => {
-                if let Some(chemin) = reponse_choisie(reponse).and_then(|i| chemins.get(i)) {
-                    self.ajouter_un_document(chemin);
-                }
-            }
+            Suite::Ajouter(chemins) => self.ajouter_le_choisi(&chemins, reponse),
             Suite::EcrireLaCase { board, case, texte } => {
                 self.repondre_a_la_case((&board, &case, texte), champ.filter(|_| oui))
             }
@@ -286,6 +284,13 @@ impl GlucoseApp {
 }
 
 impl GlucoseApp {
+    /// Le document choisi dans la liste s'ajoute à celui qui est ouvert.
+    fn ajouter_le_choisi(&mut self, chemins: &[std::path::PathBuf], reponse: Reponse) {
+        if let Some(chemin) = reponse_choisie(reponse).and_then(|i| chemins.get(i)) {
+            self.ajouter_un_document(chemin);
+        }
+    }
+
     /// Le texte d'une case s'écrit, si la réponse était oui.
     fn repondre_a_la_case(
         &mut self,

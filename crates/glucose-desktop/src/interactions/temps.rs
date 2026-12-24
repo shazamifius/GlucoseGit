@@ -288,12 +288,7 @@ impl GlucoseApp {
                     self.store.laisser_a_dire(ramenes);
                     format!("État du geste {k} restauré — Ctrl+Z pour revenir à celui d'avant")
                 } else {
-                    let raison = if self.store.lecteur() {
-                        "ton code ne fait que regarder"
-                    } else {
-                        "un geste de l'histoire ne se défait pas"
-                    };
-                    format!("Cet état ne se restaure pas : {raison} — le document est inchangé")
+                    self.pourquoi_pas_restaure()
                 }
             }
             None => "L'histoire du document ne se relit pas — le document est inchangé".to_string(),

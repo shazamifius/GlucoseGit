@@ -35,7 +35,7 @@ impl GlucoseApp {
             return;
         };
         if matches!(cp.entree, Entree::Dedans | Entree::Partage) && cp.salle.is_empty() {
-            if cp.remplit && cp.marque != marque {
+            if cp.remplit && cp.qui.marque != marque {
                 let code = cp.code.clone();
                 self.lancement.agents.partage = None;
                 self.store.quitter_le_partage();

@@ -170,7 +170,7 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
         .expect("il revient");
     assert_eq!(cp.entree, Entree::Revient);
     assert!(cp.code.peut_ecrire());
-    assert_ne!(cp.marque, "a1b2", "une marque neuve");
+    assert_ne!(cp.qui.marque, "a1b2", "une marque neuve");
     assert_eq!(cp.borne.retenue, 2);
     assert!(relance.store.partage.is_none(), "pas avant la salle");
     assert_eq!(souvenir(&d, &chemin), Some(attendu));

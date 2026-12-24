@@ -190,7 +190,8 @@ impl GlucoseApp {
     /// Exécute une intention sur la saisie en cours.
     pub(crate) fn apply_text_command(&mut self, command: Command, extend: bool) {
         // Un lecteur choisit et copie ; il n'écrit pas (LECTEUR-1, fiche 193).
-        if command.ecrit() && self.store.lecteur_refuse_un_geste() {
+        let tableau = self.store.project.active_board_id.clone();
+        if command.ecrit() && self.store.refuse_un_geste_sur(&tableau) {
             return;
         }
         let Some(command) = self.dans_le_code(self.au_titre_entree_valide(command)) else {

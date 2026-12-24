@@ -20,6 +20,7 @@
 //! son geste avant d'être encodée. **Il ne lit que le registre** : jamais un chemin qu'une clé
 //! nommerait, sans quoi n'importe qui demanderait `~/.ssh/…` et le recevrait.
 
+use super::signature::Qui;
 use crate::app::GlucoseApp;
 use crate::persist::objets::{Objets, Source};
 use crate::salle::lien::Passe;
@@ -76,9 +77,6 @@ enum Course {
     /// **Son nom ou sa couleur ont changé** (IDENTITE-2) : ses lettres suivantes les portent.
     Signer(Qui),
 }
-
-/// Qui signe les lettres du facteur : marque, nom, couleur.
-pub(super) type Qui = (String, String, u8);
 
 impl Photos {
     /// Le facteur part, avec le registre où lire et le fil où confier ses lettres ; il s'arrête
@@ -190,16 +188,9 @@ fn porter(
                 continue;
             }
         };
-        let lettre = Lettre {
-            marque: qui.0.clone(),
-            nom: qui.1.clone(),
-            couleur: qui.2,
-            main: Main::Humain,
-            corps,
-        };
         let passe = Passe {
-            id: format!("{}-p{n}", qui.0),
-            clair: lettre.ecrire(),
+            id: format!("{}-p{n}", qui.marque),
+            clair: qui.lettre(Main::Humain, corps).ecrire(),
             photo,
             a,
         };

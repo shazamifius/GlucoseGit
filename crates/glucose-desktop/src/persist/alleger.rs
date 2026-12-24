@@ -1,6 +1,6 @@
 //! **« Alléger », du côté de l'application** (fiche 331) : le bouton de la Time Machine, sur la ligne de son titre,
 //! confie l'allègement au scribe, sans attendre ; un fil réveille la boucle quand il a fini, et
-//! elle dit sa réponse — avant, après, et où l'ancien fichier est gardé, avec son poids : alléger ne libère
+//! elle dit sa réponse — ce qui est gagné, et où l'ancien fichier est gardé, avec son poids : alléger ne libère
 //! rien du disque tant que cette copie reste.
 //!
 //! Un document qui ne s'écrit pas sur place (lecture seule, tenu par une autre fenêtre, un geste
@@ -86,20 +86,19 @@ impl GlucoseApp {
     }
 }
 
-/// **Ce que l'allègement dit**, en français simple : avant, après, et où l'ancien fichier est
-/// gardé, avec son poids — ou pourquoi rien n'a changé.
+/// **Ce que l'allègement dit**, en français simple : ce qu'il a gagné, et où l'ancien fichier est gardé, avec son
+/// poids — ou pourquoi rien n'a changé. Le gain se dit lui-même : deux poids arrondis peuvent se lire pareils.
 pub(super) fn dire_l_allegement(nom: &str, fait: &Result<Allege, String>) -> String {
     match fait {
         Ok(Allege {
             recrit,
             copie: Some(copie),
         }) => format!(
-            "« {nom} » est allégé : {} → {}, sans rien perdre. L'ancien fichier est gardé dans \
-             {} : {}.",
-            mo(recrit.avant),
+            "« {nom} » est allégé de {} : {}, sans rien perdre. L'ancien fichier ({}) est gardé dans {}.",
+            mo(recrit.avant.saturating_sub(recrit.apres)),
             mo(recrit.apres),
-            copie.display(),
-            mo(recrit.avant)
+            mo(recrit.avant),
+            copie.display()
         ),
         Ok(Allege {
             recrit,
@@ -119,4 +118,19 @@ pub(super) fn mo(octets: u64) -> String {
     } else {
         format!("{} Ko", octets.div_ceil(1000))
     }
+}
+
+#[cfg(test)]
+#[test]
+fn alleger_331_un_petit_gain_se_lit() {
+    let fait = Ok(Allege {
+        recrit: glucose_core::persist::histoire::Recrit {
+            avant: 2_585_684,
+            apres: 2_501_757,
+            ..Default::default()
+        },
+        copie: Some("copie".into()),
+    });
+    let dit = dire_l_allegement("a", &fait);
+    assert!(dit.contains("est allégé de 84 Ko : 3 Mo"), "{dit}");
 }

@@ -320,14 +320,14 @@ impl GlucoseApp {
     /// retire, là où l'on ne fait que regarder : la copie, elle, est bien prise.
     fn apres_la_copie(&mut self, copie: &Copie, prise: Prise) {
         let a_retirer = copie.a_retirer.as_ref();
-        let reste = a_retirer.is_some() && self.store.lecteur();
-        let coupe = a_retirer.filter(|_| !reste);
+        let reste = a_retirer.and_then(|(board, ..)| self.pourquoi_rien_ne_se_retire(board));
+        let coupe = a_retirer.filter(|_| reste.is_none());
         let mut dit = dire_la_copie(copie.compte, coupe.is_some(), prise);
-        if reste {
-            dit.push_str(". Rien n'est retiré : ton code ne fait que regarder");
+        if let Some(raison) = &reste {
+            dit = format!("{dit}. Rien n'est retiré : {raison}");
         }
         match (prise, reste) {
-            (Prise::Entiere, false) => self.ui.show_toast(dit),
+            (Prise::Entiere, None) => self.ui.show_toast(dit),
             _ => self.ui.show_toast_a_lire(dit),
         }
         if let Some((board, images, annotations)) = coupe {
@@ -336,6 +336,15 @@ impl GlucoseApp {
             self.store.delete_selected(board);
         }
         self.sonder();
+    }
+
+    /// `None` si l'on peut retirer d'ici.
+    fn pourquoi_rien_ne_se_retire(&self, board: &str) -> Option<String> {
+        if self.store.lecteur() {
+            return Some("ton code ne fait que regarder".into());
+        }
+        let qui = self.store.montre_par_un_autre(board)?;
+        Some(format!("seul le propriétaire de ce rideau y écrit : {qui}"))
     }
 
     /// La copie en route, prise en entier par un presse-papiers qui n'existe pas.

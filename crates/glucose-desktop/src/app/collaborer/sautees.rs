@@ -11,7 +11,7 @@ const REFUS_DU_LECTEUR: &str = "ce code ne fait que lire";
 
 /// Ce que l'écran dit d'une membrane revenue.
 const PORTE_REPOSEE: &str =
-    "Un autre avait retiré la membrane où vit ton rideau personnel : elle est revenue.";
+    "Un autre avait retiré la membrane où vit ton rideau : elle est revenue.";
 
 impl GlucoseApp {
     /// **La salle refuse** : la raison se dit ; si c'est qu'on ne peut plus écrire, ce Glucose
@@ -48,7 +48,11 @@ impl GlucoseApp {
 
     /// **Ce que les autres viennent de changer ici** : une membrane revenue parce qu'un de mes rideaux personnels y vit,
     /// puis ce qui n'a pas tenu. D'elle, la rencontre dirait qu'on l'a remplacée : elle se tait.
-    pub(super) fn dire_les_croisements(&mut self, mut croises: Vec<Croisement>, defaits: usize) {
+    pub(in crate::app) fn dire_les_croisements(
+        &mut self,
+        mut croises: Vec<Croisement>,
+        defaits: usize,
+    ) {
         let p = self.store.partage.as_mut();
         let revenues = p.map_or_else(Vec::new, |p| std::mem::take(&mut p.portes_reposees));
         croises.retain(
@@ -56,7 +60,8 @@ impl GlucoseApp {
         );
         let porte = (!revenues.is_empty()).then(|| PORTE_REPOSEE.to_string());
         let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits);
-        let phrases: Vec<String> = porte.into_iter().chain(reste).collect();
+        let rideaux = self.dire_les_rideaux();
+        let phrases: Vec<String> = (porte.into_iter().chain(reste)).chain(rideaux).collect();
         if !phrases.is_empty() {
             self.ui.show_toast_a_lire(phrases.join("\n"));
         }

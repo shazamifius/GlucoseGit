@@ -28,7 +28,7 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        if lettre.marque == cp.marque {
+        if lettre.marque == cp.qui.marque {
             return;
         }
         let pair = cp.pairs.entry(lettre.marque.clone()).or_insert(Pair {

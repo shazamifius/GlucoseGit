@@ -186,5 +186,9 @@ impl GlucoseApp {
     }
 }
 
+mod partager;
+
+#[cfg(test)]
+mod partager_tests;
 #[cfg(test)]
 mod tests;

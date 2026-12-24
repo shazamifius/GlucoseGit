@@ -13,7 +13,7 @@ use crate::agents::json::Json;
 use crate::app::GlucoseApp;
 use crate::boite_noire::sondes::maintenant_ms;
 use crate::salle::lien::Ordre;
-use glucose_core::salle::lettre::{Corps, Lettre};
+use glucose_core::salle::lettre::Corps;
 use glucose_core::store::journal::Main;
 
 /// **Ce qu'un appareil a choisi en dernier** : le tableau, les nœuds dans l'ordre du choix (ceux
@@ -94,19 +94,13 @@ impl GlucoseApp {
         let public = |r: &&Regard| !self.derriere_un_rideau_personnel(&r.tableau);
         let ici = agents.regards.ici.as_ref().filter(public);
         let r = ici.unwrap_or(&rien);
-        let lettre = Lettre {
-            marque: cp.marque.clone(),
-            nom: cp.nom.clone(),
-            couleur: cp.couleur,
-            main: Main::Humain,
-            corps: Corps::Selection {
-                tableau: r.tableau.clone(),
-                ids: r.ids.clone(),
-                en_tout: r.en_tout,
-                age: maintenant_ms().saturating_sub(r.quand_ms) / 1000,
-            },
+        let corps = Corps::Selection {
+            tableau: r.tableau.clone(),
+            ids: r.ids.clone(),
+            en_tout: r.en_tout,
+            age: maintenant_ms().saturating_sub(r.quand_ms) / 1000,
         };
-        let lettre = lettre.tenir_dans_un_curseur();
+        let lettre = cp.qui.lettre(Main::Humain, corps).tenir_dans_un_curseur();
         // Jusqu'où je lis, juste avant : qui reçoit ma sélection sans elle sait que je suis une
         // version d'avant (🐞 99, fiche 329).
         cp.lien

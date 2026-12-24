@@ -52,7 +52,7 @@ fn un_code_qui_mene_a_une_salle_vide_se_dit() {
         crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})),
         Default::default(),
     );
-    let qui = ("b0b".into(), "Bob".into(), 0);
+    let qui = app.qui_je_suis("b0b".into());
     let objets = std::sync::Arc::clone(&app.disque.objets);
     app.lancement.agents.partage = Some(CanevasPartage::neuf(
         lien,
@@ -109,17 +109,17 @@ fn porte_260_la_membrane_revenue_se_dit_une_fois() {
     };
     let dit = |app: &GlucoseApp| app.ui.toast_message().unwrap_or_default().to_string();
     app.dire_les_croisements(vec![rencontre("m", "le tout")], 0);
-    assert!(!dit(&app).contains("rideau personnel"), "{}", dit(&app));
+    assert!(!dit(&app).contains("ton rideau"), "{}", dit(&app));
     assert!(dit(&app).contains("le tout"), "{}", dit(&app));
     if let Some(p) = app.store.partage.as_mut() {
         p.portes_reposees = vec!["m".into()];
     }
     app.dire_les_croisements(vec![rencontre("m", "le tout"), rencontre("f", "color")], 0);
-    assert!(dit(&app).contains("rideau personnel"), "{}", dit(&app));
+    assert!(dit(&app).contains("ton rideau"), "{}", dit(&app));
     assert!(!dit(&app).contains("le tout"), "{}", dit(&app));
     assert!(dit(&app).contains("la couleur"), "{}", dit(&app));
     app.dire_les_croisements(vec![rencontre("f", "color")], 0);
-    assert!(!dit(&app).contains("rideau personnel"), "{}", dit(&app));
+    assert!(!dit(&app).contains("ton rideau"), "{}", dit(&app));
 }
 
 /// **🐞 42 : revenir dans une salle VIDE la remplit** (un autre serveur, une salle effacée) : celui

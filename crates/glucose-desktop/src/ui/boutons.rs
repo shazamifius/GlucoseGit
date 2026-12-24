@@ -127,7 +127,7 @@ impl<'a> Regle<'a> {
         let cote = 30.0 * s;
         let haut_action = 28.0 * s;
         Self {
-            lecteur: ui.synchro == Some(super::Synchro::Regarde),
+            lecteur: regarde(ui),
             boutons: Vec::new(),
             separateurs: Vec::new(),
             x: 100.0 * s,
@@ -283,7 +283,12 @@ fn ecrit(action: &UiAction) -> bool {
 /// **Ce bouton est-il éteint ?** Pour un lecteur, ceux qui écrivent : il les voit, pâles, et un
 /// clic lui dit pourquoi au lieu de choisir un outil dont chaque geste serait refusé.
 pub(crate) fn eteint(ui: &UiState, action: &UiAction) -> bool {
-    ui.synchro == Some(super::Synchro::Regarde) && ecrit(action)
+    regarde(ui) && ecrit(action)
+}
+
+/// Ne fait-on que regarder ce qui est à l'écran ? Tout le canevas, ou le rideau qu'un autre montre.
+fn regarde(ui: &UiState) -> bool {
+    ui.synchro == Some(super::Synchro::Regarde) || ui.montre_par.is_some()
 }
 
 /// **Ce qu'un bouton de la barre fait lui-même**, avant que l'application n'en reçoive
@@ -292,7 +297,10 @@ pub(crate) fn eteint(ui: &UiState, action: &UiAction) -> bool {
 pub(crate) fn effet_du_bouton(ui: &mut UiState, action: UiAction) -> Option<UiAction> {
     // Un bouton éteint dit pourquoi, et ne fait rien.
     if eteint(ui, &action) {
-        ui.show_toast("Tu regardes seulement : ce canevas ne se modifie pas d'ici");
+        ui.show_toast(match &ui.montre_par {
+            Some(qui) => format!("Seul le propriétaire de ce rideau y écrit : {qui}"),
+            None => "Tu regardes seulement : ce canevas ne se modifie pas d'ici".into(),
+        });
         return None;
     }
     match action {

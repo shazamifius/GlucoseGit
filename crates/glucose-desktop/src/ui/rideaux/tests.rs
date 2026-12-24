@@ -209,7 +209,7 @@ fn rideau_85_la_languette_survolee_dit_son_nom_et_son_effet() {
         .unwrap()
         .languettes
         .iter()
-        .map(|(g, _)| infobulle::dire(g))
+        .map(|(g, _)| infobulle::dire(g, None))
         .collect();
     for (nom, phrase) in &dits {
         assert!(
@@ -218,7 +218,7 @@ fn rideau_85_la_languette_survolee_dit_son_nom_et_son_effet() {
         );
     }
     let noms: std::collections::HashSet<_> = dits.iter().map(|d| d.0).collect();
-    assert_eq!(noms.len(), dits.len(), "quatre languettes, quatre noms");
+    assert_eq!(noms.len(), dits.len(), "autant de noms que de languettes");
     assert_eq!(dits[2].0, "Minimiser");
     assert!(dits[2].1.contains("rapetisse"), "{}", dits[2].1);
     assert_eq!(dits[3].0, "Étirer");

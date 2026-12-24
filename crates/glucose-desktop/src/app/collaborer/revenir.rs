@@ -8,7 +8,7 @@
 
 use super::croisements::ce_qui_n_a_pas_tenu;
 use super::reprise::Souvenir;
-use super::{identite, nouvelle_marque, reprise, CanevasPartage, Entree};
+use super::{nouvelle_marque, reprise, CanevasPartage, Entree};
 use super::{PARTAGER, PAS_DE_RESEAU, REJOINDRE, SALLE_VIDE};
 use crate::app::GlucoseApp;
 use crate::ui::question::Reponse;
@@ -54,8 +54,7 @@ impl GlucoseApp {
         let Some(lien) = self.relier(code.clone(), 0) else {
             return false;
         };
-        let moi = identite::Identite::la_sienne(&self.disque.identite);
-        let qui = (marque, moi.nom, moi.couleur as u8);
+        let qui = self.qui_je_suis(marque);
         let objets = std::sync::Arc::clone(&self.disque.objets);
         let mut cp = CanevasPartage::neuf(lien, code, qui, Entree::Revient, objets);
         cp.borne = reprise::Borne::depuis(retenu);
@@ -203,7 +202,7 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        let (marque, ecrivain) = (cp.marque.clone(), cp.code.peut_ecrire());
+        let (marque, ecrivain) = (cp.qui.marque.clone(), cp.code.peut_ecrire());
         let Some(retour) = cp.retour.take() else {
             return;
         };

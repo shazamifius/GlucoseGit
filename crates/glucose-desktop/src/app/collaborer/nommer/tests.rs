@@ -170,7 +170,7 @@ fn identite_2_dans_un_partage_la_couleur_prise_se_dit_et_le_nom_part() {
     ecrire_le_nom(&mut app, "Alice");
     repondre(&mut app, Reponse::Oui);
     let cp = app.lancement.agents.partage.as_ref().expect("le partage");
-    assert_eq!((cp.nom.as_str(), cp.couleur), ("Alice", 2));
+    assert_eq!((cp.qui.nom.as_str(), cp.qui.couleur), ("Alice", 2));
 }
 
 /// **🐞 82 — changer son nom et sa couleur met à jour la bande de ses rideaux** : le rideau garde

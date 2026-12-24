@@ -34,7 +34,7 @@ impl GlucoseApp {
     /// revenu de la salle, y est déjà attaché.
     pub(super) fn un_ecrit_venu(&mut self, marque: &str, main: Main, geste: String, texte: String) {
         let partage = self.lancement.agents.partage.as_ref();
-        if partage.is_none_or(|cp| cp.marque == marque) {
+        if partage.is_none_or(|cp| cp.qui.marque == marque) {
             return;
         }
         // Son geste, arrivé avec lui, va s'écrire : le fichier qui le recevra existe dès maintenant.

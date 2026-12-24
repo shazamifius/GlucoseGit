@@ -24,7 +24,7 @@ impl GlucoseApp {
         let proportion = self.proportion_de_l_ecran();
         let quoi = self.store.a_disposer();
         // Un lecteur l'apprend une fois, et sa vue ne bouge pas (LECTEUR-1).
-        if quoi != ADisposer::Rien && self.store.lecteur_refuse_un_geste() {
+        if quoi != ADisposer::Rien && self.store.refuse_un_geste_sur(&board) {
             return;
         }
         self.store.begin_live_edit();

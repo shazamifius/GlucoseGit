@@ -13,6 +13,8 @@ use crate::renderer::scale::fill_crisp;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use crate::ui::UiState;
+use glucose_core::store::Ouverture;
+use glucose_core::types::MembraneCurtain;
 use tiny_skia::{Color, PixmapMut, Rect};
 
 /// La hauteur d'un onglet (points d'interface).
@@ -22,6 +24,16 @@ const TITRE: f32 = 30.0;
 
 /// Un onglet : le tableau du rideau, son nom, la couleur de son propriétaire.
 pub type Onglet = (String, String, Couleur);
+
+/// **Comment un rideau se nomme** : par son propriétaire, et à qui il est ouvert — on sait, avant d'y
+/// écrire, si les autres le liront.
+pub fn nom_de(c: &MembraneCurtain) -> String {
+    match Ouverture::de(c) {
+        Ouverture::MoiSeul => c.owner_name.clone(),
+        Ouverture::Montre => format!("{} · montré", c.owner_name),
+        Ouverture::Partage => format!("{} · partagé", c.owner_name),
+    }
+}
 
 /// **Les onglets d'une membrane**, nommés par leur propriétaire ; deux rideaux du même
 /// propriétaire se distinguent par leur rang (« Lina », « Lina · 2 »).

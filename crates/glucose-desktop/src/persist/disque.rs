@@ -120,6 +120,8 @@ pub struct Disque {
     pub porte_publique: PathBuf,
     /// **Son nom et sa couleur** dans un canevas partagé (fiche 117).
     pub identite: PathBuf,
+    /// La marque de cet appareil (PARTAGE-4).
+    pub appareil: PathBuf,
     /// **Les canevas partagés, retenus d'un lancement à l'autre** (PARTAGE-SURVIT, fiche 131) :
     /// leur code et le numéro que leur fichier contient. Le vrai lancement seul y met le dossier
     /// de l'utilisateur.
@@ -177,6 +179,7 @@ impl Disque {
             preset_choisi: crate::presets::Preset::de_glucose(),
             porte_publique: PathBuf::new(),
             identite: PathBuf::new(),
+            appareil: PathBuf::new(),
             canevas: PathBuf::new(),
             miroirs: PathBuf::new(),
             videos_posees: PathBuf::new(),
@@ -209,6 +212,7 @@ impl Disque {
         self.presets = dossier.join(c::PRESETS);
         self.porte_publique = dossier.join(c::PORTE_PUBLIQUE);
         self.identite = dossier.join(c::IDENTITE);
+        self.appareil = dossier.join(c::APPAREIL);
         self.canevas = dossier.join(c::CANEVAS);
         self.miroirs = dossier.join(c::MIROIRS);
         self.videos_posees = dossier.join(c::VIDEOS_POSEES);

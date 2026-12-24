@@ -26,6 +26,7 @@ mod rejoindre;
 pub mod reprise;
 mod revenir;
 mod sautees;
+pub mod signature;
 mod videos_arrivee;
 pub mod videos_posees;
 pub mod videos_venues;
@@ -97,9 +98,8 @@ pub struct Pair {
 pub struct CanevasPartage {
     pub lien: Lien,
     pub code: Code,
-    pub marque: String,
-    pub nom: String,
-    pub couleur: u8,
+    /// Ce qui signe mes lettres.
+    pub qui: signature::Qui,
     pub entree: Entree,
     /// Les autres, par leur marque.
     pub pairs: BTreeMap<String, Pair>,
@@ -128,18 +128,15 @@ impl CanevasPartage {
     fn neuf(
         lien: Lien,
         code: Code,
-        qui: photos::Qui,
+        qui: signature::Qui,
         entree: Entree,
         objets: std::sync::Arc<crate::persist::objets::Objets>,
     ) -> Self {
         let photos = photos::Photos::lancer(objets, lien.expediteur(), qui.clone());
-        let (marque, nom, couleur) = qui;
         Self {
             lien,
             code,
-            marque,
-            nom,
-            couleur,
+            qui,
             entree,
             pairs: BTreeMap::new(),
             curseur_parti: None,
@@ -260,8 +257,7 @@ impl GlucoseApp {
         if !self.store.partager_ce_canevas(&marque) {
             return self.dire_ce_qui_arrive_au_canevas(PAS_PARTAGE.into());
         }
-        let moi = identite::Identite::la_sienne(&self.disque.identite);
-        let qui = (marque, moi.nom, moi.couleur as u8);
+        let qui = self.qui_je_suis(marque);
         let objets = std::sync::Arc::clone(&self.disque.objets);
         self.lancement.agents.partage = Some(CanevasPartage::neuf(
             lien,
@@ -288,8 +284,7 @@ impl GlucoseApp {
         };
         self.quitter_le_canevas_partage();
         self.adopter_un_document_vierge();
-        let moi = identite::Identite::la_sienne(&self.disque.identite);
-        let qui = (marque, moi.nom, moi.couleur as u8);
+        let qui = self.qui_je_suis(marque);
         let objets = std::sync::Arc::clone(&self.disque.objets);
         self.lancement.agents.partage = Some(CanevasPartage::neuf(
             lien,
@@ -336,7 +331,7 @@ impl GlucoseApp {
             return;
         }
         let version = self.store.version;
-        let croises = self.store.appliquer_les_arrivees();
+        let croises = self.appliquer_ce_qui_arrive();
         // Ce que les autres écrivent n'est pas à enregistrer ici (fiche 530).
         if rien_d_ici {
             self.saved_version = self.store.version;
@@ -480,7 +475,7 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        if self.store.rejoindre(&cp.marque, cp.code.peut_ecrire(), n) {
+        if self.store.rejoindre(&cp.qui.marque, cp.code.peut_ecrire(), n) {
             cp.entree = Entree::Dedans;
             cp.salle = id;
             self.garder_le_canevas_partage();
@@ -506,7 +501,7 @@ impl GlucoseApp {
 
     /// **Ce qui part** : les gestes du magasin, écrits et confiés au fil ; son curseur, s'il a bougé.
     /// Rend combien de gestes d'un lecteur se sont défaits.
-    fn faire_partir(&mut self) -> usize {
+    pub(in crate::app) fn faire_partir(&mut self) -> usize {
         let sortants = self.store.prendre_les_sortants();
         let defaits = self
             .store
@@ -533,27 +528,16 @@ impl GlucoseApp {
                 }
                 Envoi::Ecrit { geste, texte } => Corps::Ecrit { geste, texte },
             };
-            let lettre = Lettre {
-                marque: cp.marque.clone(),
-                nom: cp.nom.clone(),
-                couleur: cp.couleur,
-                main: s.main,
-                corps,
-            };
+            let lettre = cp.qui.lettre(s.main, corps);
             lecture::envoyer(cp, s.id, &lettre);
         }
         if let Some((tableau, x, y)) = curseur {
-            let lettre = Lettre {
-                marque: cp.marque.clone(),
-                nom: cp.nom.clone(),
-                couleur: cp.couleur,
-                main: Main::Humain,
-                corps: Corps::Curseur {
-                    tableau: tableau.clone(),
-                    x,
-                    y,
-                },
+            let corps = Corps::Curseur {
+                tableau: tableau.clone(),
+                x,
+                y,
             };
+            let lettre = cp.qui.lettre(Main::Humain, corps);
             cp.lien.envoyer(Ordre::Curseur(lettre.ecrire()));
             cp.curseur_parti = Some((Instant::now(), tableau, x, y));
         }

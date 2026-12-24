@@ -98,6 +98,19 @@ fn lire_le_nom(nom: &str) -> Option<(String, Raison, i64)> {
     })
 }
 
+/// Ce document, dans une phrase : un brouillon n'a pour nom que des chiffres, qui ne disent rien à personne.
+fn nom_a_dire(document: &str) -> String {
+    let mut morceaux = document.split('-');
+    let chiffres = |m: &str| !m.is_empty() && m.bytes().all(|b| b.is_ascii_digit());
+    if morceaux.clone().count() == 3
+        && morceaux.all(chiffres)
+        && document.len() > "2026-12-24".len()
+    {
+        return "un document sans nom".into();
+    }
+    format!("« {document} »")
+}
+
 /// Le fichier qui dit quand redemander cette copie.
 fn garde(copie: &Path) -> PathBuf {
     let mut nom = copie.as_os_str().to_owned();
@@ -256,10 +269,10 @@ impl GlucoseApp {
             Raison::Reparation => "de réparer",
         };
         let etat = format!(
-            "Avant {avant} « {} », Glucose en a gardé une copie entière{quand} : {poids}. Ton \
+            "Avant {avant} {}, Glucose en a gardé une copie entière{quand} : {poids}. Ton \
              document n'en a pas besoin pour s'ouvrir. Gardée, elle te sera redemandée dans 3 \
              jours ; supprimée, elle ne revient pas.",
-            copie.document
+            nom_a_dire(&copie.document)
         );
         // Au téléphone, la feuille de partage tient lieu de sélecteur (PARTAGE-2).
         let ailleurs = match crate::plateforme::partager::disponible() {

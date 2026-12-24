@@ -48,15 +48,10 @@ pub(super) fn envoyer(cp: &mut CanevasPartage, id: String, lettre: &Lettre) {
 
 /// **Jusqu'où je lis**, annoncé juste avant ma sélection, sur le même fil (fiche 329).
 pub(super) fn mon_annonce(cp: &CanevasPartage) -> Lettre {
-    Lettre {
-        marque: cp.marque.clone(),
-        nom: cp.nom.clone(),
-        couleur: cp.couleur,
-        main: glucose_core::store::journal::Main::Humain,
-        corps: Corps::Lecture {
-            jusqu_au_schema: DOCUMENT_VERSION,
-        },
-    }
+    let corps = Corps::Lecture {
+        jusqu_au_schema: DOCUMENT_VERSION,
+    };
+    (cp.qui).lettre(glucose_core::store::journal::Main::Humain, corps)
 }
 
 /// Chaque présent qui ne lit pas — sûrement ou peut-être — une lettre de ce schéma, et qu'on n'a

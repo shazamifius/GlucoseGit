@@ -12,7 +12,7 @@ use crate::renderer::scale::fill_crisp;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::report::Melange;
-use glucose_core::store::Store;
+use glucose_core::store::{Ouverture, Store};
 use glucose_core::types::MembraneMode;
 use tiny_skia::{Color, Pixmap, PixmapMut, Rect};
 
@@ -31,6 +31,9 @@ pub type Couleur = Option<(u8, u8, u8)>;
 pub enum Geste {
     /// Ouvrir ce rideau (l'identifiant de son tableau).
     Ouvrir(String),
+    /// **Un des siens, repris depuis un autre de ses appareils** (PARTAGE-4) : il s'ouvre là-bas ; un clic propose de le
+    /// reprendre ici.
+    Ailleurs(String),
     /// Créer un rideau à la membrane du focus.
     Creer,
     /// Revenir du rideau à sa membrane.
@@ -38,6 +41,8 @@ pub enum Geste {
     /// **Le mode de la membrane du focus** (fiche 278) : minimisée ou étirée. L'enfoncée est
     /// celle du mode présent ; on passe de l'une à l'autre, jamais vers classique.
     Mode(MembraneMode),
+    /// **À qui ce rideau est ouvert** (PARTAGE-4) : enfoncée quand d'autres le voient.
+    Partager,
 }
 
 /// **Ce qui se montre**, décidé par l'application à chaque changement de focus ou de tableau.
@@ -57,6 +62,8 @@ pub struct Rideaux {
     /// Le tableau de l'autre espace, et la membrane qu'on y cadre (dans un rideau : la membrane
     /// du tableau qui la porte) : ce que la bande dessine, vivant.
     pub tableau: Option<(String, Option<String>)>,
+    /// À qui est ouvert le rideau où l'on est, s'il est à soi, dans un canevas partagé.
+    pub ouvert: Option<Ouverture>,
     /// **Un onglet par rideau** en haut de la bande, quand la membrane en a plusieurs (🐞 88).
     pub onglets: Vec<onglets::Onglet>,
 }
@@ -86,11 +93,29 @@ impl Rideaux {
         }
     }
 
+    /// Avec, sous le retour, de quoi l'ouvrir aux autres : `Some` si l'on peut en décider.
+    pub fn ouvert_a(mut self, ouvert: Option<Ouverture>) -> Self {
+        if ouvert.is_some() {
+            self.languettes.push((Geste::Partager, None));
+        }
+        self.ouvert = ouvert;
+        self
+    }
+
+    /// Avec ceux des siens qu'un autre de ses appareils tient, juste avant le « + ».
+    pub fn avec_ceux_d_ailleurs(mut self, ailleurs: Vec<(String, Couleur)>) -> Self {
+        let plus = self.languettes.iter().position(|(g, _)| *g == Geste::Creer);
+        let place = plus.unwrap_or(self.languettes.len());
+        let ailleurs = ailleurs.into_iter().map(|(t, c)| (Geste::Ailleurs(t), c));
+        self.languettes.splice(place..place, ailleurs);
+        self
+    }
+
     /// Y a-t-il un autre espace à montrer ? Sans rideau (le seul « + »), pas de bande.
     pub fn a_un_autre_espace(&self) -> bool {
         self.languettes
             .iter()
-            .any(|(g, _)| !matches!(g, Geste::Creer | Geste::Mode(_)))
+            .any(|(g, _)| matches!(g, Geste::Ouvrir(_) | Geste::Revenir))
     }
 
     /// Avec le tableau de l'autre espace.
@@ -113,14 +138,21 @@ impl Rideaux {
     }
 }
 
-/// Ce qui a décidé les languettes : le tableau actif, la membrane du focus, la version du document.
-pub(super) type Vu = (Option<String>, Option<String>, u64);
+/// Ce qui a décidé les languettes : le tableau actif, la membrane du focus, la version du document,
+/// et si l'on y écrit à plusieurs.
+pub(super) type Vu = (Option<String>, Option<String>, u64, bool);
 
 /// **Décide les languettes** — seulement quand le tableau, le focus ou le document changent : dans
 /// un rideau, le retour ; en focus sur une membrane, ses rideaux et « + » ; sinon rien.
 pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
     let actif = store.active_board().map(|b| b.id.clone());
-    let vu = (actif, membrane.map(str::to_string), store.version);
+    let a_plusieurs = store.partage.is_some() && !store.lecteur();
+    let vu = (
+        actif,
+        membrane.map(str::to_string),
+        store.version,
+        a_plusieurs,
+    );
     if ui.rideaux_vus.as_ref() == Some(&vu) {
         return;
     }
@@ -128,6 +160,11 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
     let montre = match (dans_un_rideau, membrane) {
         (Some((porteur, m)), _) => Some(
             Rideaux::d_un_rideau()
+                .ouvert_a(
+                    (vu.0.as_deref())
+                        .and_then(|t| store.mon_rideau(t))
+                        .filter(|o| a_plusieurs || *o != Ouverture::MoiSeul),
+                )
                 .avec_la_part(m, store.part_des_rideaux(m))
                 .avec_l_autre(la_membrane_nommee(store, m))
                 .avec_le_tableau(Some((porteur.to_string(), Some(m.to_string())))),
@@ -139,6 +176,9 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
         )),
         _ => None,
     };
+    ui.montre_par = (vu.0.as_deref())
+        .and_then(|t| store.montre_par_un_autre(t))
+        .map(str::to_string);
     ui.rideaux_vus = Some(vu);
     // **La main tient la bande** (🐞 86) : un changement du document en cours de tirage ne rend
     // pas la part du noyau — la bande sautait en arrière par paliers. La part tirée reste, et le
@@ -166,20 +206,24 @@ fn d_une_membrane(store: &Store, m: &str, choisi: Option<&str>) -> Rideaux {
     let tableaux = (rideaux.iter())
         .filter_map(|c| Some((c.board_id.clone()?, parse_hex_rgb(&c.owner_color))))
         .collect();
+    let ailleurs = (store.repris_ailleurs_dans(m).into_iter())
+        .filter_map(|c| Some((c.board_id.clone()?, parse_hex_rgb(&c.owner_color))))
+        .collect();
     let onglets = onglets::nommer(
         (rideaux.iter())
             .filter_map(|c| {
                 let couleur = parse_hex_rgb(&c.owner_color);
-                Some((c.board_id.clone()?, c.owner_name.clone(), couleur))
+                Some((c.board_id.clone()?, onglets::nom_de(c), couleur))
             })
             .collect(),
     );
     Rideaux {
         onglets,
         ..Rideaux::d_une_membrane(tableaux, store.mode_de(m).unwrap_or_default())
+            .avec_ceux_d_ailleurs(ailleurs)
             .avec_la_part(m, store.part_des_rideaux(m))
             .avec_l_autre(montre.map(|c| {
-                let nom = format!("rideau de {}", c.owner_name);
+                let nom = format!("rideau de {}", onglets::nom_de(c));
                 (nom, parse_hex_rgb(&c.owner_color))
             }))
             .avec_le_tableau(montre.and_then(|c| c.board_id.clone()).map(|t| (t, None)))
@@ -257,8 +301,10 @@ pub fn dire_les_places(ui: &UiState, ecran: (f32, f32)) {
     for ((geste, _), (x, y, w, h)) in r.languettes.iter().zip(places(ui, ecran)) {
         let (nx, ny) = match geste {
             Geste::Ouvrir(_) => ("languette_ouvrir_x", "languette_ouvrir_y"),
+            Geste::Ailleurs(_) => ("languette_ailleurs_x", "languette_ailleurs_y"),
             Geste::Creer => ("languette_creer_x", "languette_creer_y"),
             Geste::Revenir => ("languette_revenir_x", "languette_revenir_y"),
+            Geste::Partager => ("languette_partager_x", "languette_partager_y"),
             Geste::Mode(MembraneMode::Minimized) => {
                 ("languette_minimiser_x", "languette_minimiser_y")
             }
@@ -307,9 +353,11 @@ pub fn clic((x, y): (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<UiAct
     };
     Some(match &r.languettes[i].0 {
         Geste::Ouvrir(tableau) => UiAction::OuvrirLeRideau(tableau.clone()),
+        Geste::Ailleurs(tableau) => UiAction::ReprendreIci(tableau.clone()),
         Geste::Creer => UiAction::CreerUnRideau,
         Geste::Revenir => UiAction::RevenirALaMembrane,
         Geste::Mode(mode) => UiAction::ChangerLeMode(*mode),
+        Geste::Partager => UiAction::AQuiEstLeRideau,
     })
 }
 
@@ -332,7 +380,7 @@ fn clic_dans_la_bande(p: (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<
             (r.tableau.as_ref()).map_or_else(|| t.clone(), |(montre, _)| montre.clone()),
         )),
         Geste::Revenir => Some(UiAction::RevenirALaMembrane),
-        Geste::Creer | Geste::Mode(_) => None,
+        Geste::Ailleurs(_) | Geste::Creer | Geste::Mode(_) | Geste::Partager => None,
     }
 }
 
@@ -399,7 +447,11 @@ pub(super) fn tenir(ui: &mut UiState, typo: &Typography, theme: &Theme, ecran: (
     }
     for ((geste, couleur), b) in r.languettes.iter().zip(&boites) {
         let boite = (b.0 - origine.0, b.1 - origine.1, b.2, b.3);
-        let enfoncee = matches!(geste, Geste::Mode(m) if Some(*m) == r.mode);
+        let enfoncee = match geste {
+            Geste::Mode(m) => Some(*m) == r.mode,
+            Geste::Partager => r.ouvert != Some(Ouverture::MoiSeul),
+            _ => false,
+        };
         dessiner(
             &mut tampon.as_mut(),
             boite,
@@ -477,7 +529,11 @@ fn dessiner(
         fill_crisp(tampon, r, theme.border_subtle);
     }
     if let Geste::Mode(mode) = geste {
-        signe_du_mode(tampon, (x, y, w, h), (*mode, enfoncee, theme), s);
+        signes::signe_du_mode(tampon, (x, y, w, h), (*mode, enfoncee, theme), s);
+        return;
+    }
+    if *geste == Geste::Partager {
+        signes::globe(tampon, (x, y, w, h), (enfoncee, theme), s);
         return;
     }
     if let Some(r) = Rect::from_xywh(x, y, s.max(1.0), h) {
@@ -486,15 +542,18 @@ fn dessiner(
     if let (Some((cr, cg, cb)), Some(r)) = (couleur, Rect::from_xywh(x, y, LISERE * s, h)) {
         fill_crisp(tampon, r, Color::from_rgba8(cr, cg, cb, 255));
     }
+    if matches!(geste, Geste::Ailleurs(_)) {
+        signes::cadenas(tampon, (x, y, w, h), theme, s);
+        return;
+    }
     if *geste == Geste::Creer {
-        croix(tampon, (x, y, w, h), theme, s);
+        signes::croix(tampon, (x, y, w, h), theme, s);
         return;
     }
     let signe = match geste {
         Geste::Ouvrir(_) => "‹",
-        Geste::Creer => return,
         Geste::Revenir => "›",
-        Geste::Mode(_) => return,
+        Geste::Ailleurs(_) | Geste::Creer | Geste::Mode(_) | Geste::Partager => return,
     };
     let style = TextStyle {
         size: SIGNE * s,
@@ -505,85 +564,9 @@ fn dessiner(
     typo.draw_text(tampon, signe, x + (w - lw) / 2.0, y + (h - lh) / 2.0, style);
 }
 
-/// **« + », tracé** (🐞 85) : à la police, il sortait mince et gris à côté des signes des modes ;
-/// tracé, il a leur trait et leur blanc.
-fn croix(tampon: &mut PixmapMut, (x, y, w, h): Boite, theme: &Theme, s: f32) {
-    let (cx, cy) = (x + w / 2.0, y + h / 2.0);
-    let (bras, filet) = (12.0 * s, (1.5 * s).max(1.0));
-    for (rx, ry, rw, rh) in [
-        (cx - bras / 2.0, cy - filet / 2.0, bras, filet),
-        (cx - filet / 2.0, cy - bras / 2.0, filet, bras),
-    ] {
-        if let Some(r) = Rect::from_xywh(rx, ry, rw, rh) {
-            fill_crisp(tampon, r, theme.text_primary);
-        }
-    }
-}
-
-/// **Le signe d'un mode**, dessiné (aucune police ne le porte), d'un seul trait (🐞 85) :
-/// « minimiser » est une petite boîte dans un cadre qui garde sa taille — le contenu rapetisse
-/// dans le sien ; « étirer » est une boîte entre quatre coins tirés vers le dehors — elle grandit
-/// pour contenir, le signe connu de « s'agrandir ».
-fn signe_du_mode(
-    tampon: &mut PixmapMut,
-    (x, y, w, h): Boite,
-    (mode, allumee, theme): (MembraneMode, bool, &Theme),
-    s: f32,
-) {
-    let (cx, cy) = (x + w / 2.0, y + h / 2.0);
-    let filet = (1.5 * s).max(1.0);
-    let cadre = |tampon: &mut PixmapMut, (lw, lh): (f32, f32)| {
-        for (rx, ry, rw, rh) in [
-            (cx - lw / 2.0, cy - lh / 2.0, lw, filet),
-            (cx - lw / 2.0, cy + lh / 2.0 - filet, lw, filet),
-            (cx - lw / 2.0, cy - lh / 2.0, filet, lh),
-            (cx + lw / 2.0 - filet, cy - lh / 2.0, filet, lh),
-        ] {
-            if let Some(r) = Rect::from_xywh(rx, ry, rw, rh) {
-                fill_crisp(tampon, r, theme.text_primary);
-            }
-        }
-    };
-    // **L'état se dit à la forme** (ordre, 09/12) : le mode présent a son signe plein ;
-    // l'autre n'est qu'un contour. La couleur du fond n'est qu'un renfort.
-    let plein = |tampon: &mut PixmapMut, (lw, lh): (f32, f32)| {
-        if let Some(r) = Rect::from_xywh(cx - lw / 2.0, cy - lh / 2.0, lw, lh) {
-            fill_crisp(tampon, r, theme.text_primary);
-        }
-    };
-    // Les quatre coins d'un carré de côté `c`, chacun deux bras de longueur `b`.
-    let coins = |tampon: &mut PixmapMut, c: f32, b: f32| {
-        for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
-            let (px, py) = (cx + sx * c / 2.0, cy + sy * c / 2.0);
-            let gauche = if sx < 0.0 { px } else { px - b };
-            let haut = if sy < 0.0 { py } else { py - b };
-            let (fx, fy) = (
-                if sx < 0.0 { px } else { px - filet },
-                if sy < 0.0 { py } else { py - filet },
-            );
-            for (rx, ry, rw, rh) in [(gauche, fy, b, filet), (fx, haut, filet, b)] {
-                if let Some(r) = Rect::from_xywh(rx, ry, rw, rh) {
-                    fill_crisp(tampon, r, theme.text_primary);
-                }
-            }
-        }
-    };
-    let dedans = if mode == MembraneMode::Minimized {
-        cadre(tampon, (20.0 * s, 20.0 * s));
-        (10.0 * s, 10.0 * s)
-    } else {
-        coins(tampon, 22.0 * s, 6.0 * s);
-        (12.0 * s, 12.0 * s)
-    };
-    if allumee {
-        plein(tampon, dedans);
-    } else {
-        cadre(tampon, dedans);
-    }
-}
-
 pub mod infobulle;
 pub mod onglets;
+mod signes;
 
 #[cfg(test)]
 mod tests;

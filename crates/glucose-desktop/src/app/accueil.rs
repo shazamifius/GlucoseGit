@@ -136,6 +136,8 @@ impl super::GlucoseApp {
         // Qui je suis, pour mes rideaux (PARTAGE-3, 🐞 137) : seuls les miens n'écoutent que moi.
         let moi = crate::app::collaborer::identite::Identite::la_sienne(&self.disque.identite);
         self.store.proprietaire = Some(moi.nom);
+        self.store.appareil =
+            crate::app::collaborer::signature::de_l_appareil(&self.disque.appareil);
         // Une image vue une fois s'ouvrira ensuite déjà montrée (ETAGES-4).
         self.renderer
             .magasin

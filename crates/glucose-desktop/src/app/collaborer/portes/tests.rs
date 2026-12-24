@@ -38,7 +38,7 @@ fn partager(app: &mut GlucoseApp, code: Code, gens: &[&str]) {
         boite,
         Default::default(),
     );
-    let qui = ("b0b".into(), "Bob".into(), 0);
+    let qui = app.qui_je_suis("b0b".into());
     let objets = Arc::clone(&app.disque.objets);
     let mut cp = CanevasPartage::neuf(lien, code, qui, Entree::Dedans, objets);
     for (i, nom) in gens.iter().enumerate() {

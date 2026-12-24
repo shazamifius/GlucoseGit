@@ -38,6 +38,8 @@ pub const PRESETS: &str = "presets";
 pub const PORTE_PUBLIQUE: &str = "porte-publique.json";
 /// Son nom et sa couleur dans un canevas partagé (fiche 117).
 pub const IDENTITE: &str = "identite.txt";
+/// La marque de cet appareil (PARTAGE-4) : elle dit quels rideaux il a ouverts.
+pub const APPAREIL: &str = "appareil.txt";
 /// Les canevas partagés retenus d'un lancement à l'autre (PARTAGE-SURVIT, fiche 131).
 pub const CANEVAS: &str = "canevas-partages.json";
 /// Ce que chaque dossier miroir a vu (DISQUE-2, fiche 164 § 9) : un fichier par miroir.

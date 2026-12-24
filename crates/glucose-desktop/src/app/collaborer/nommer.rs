@@ -139,10 +139,9 @@ impl GlucoseApp {
             .changer_le_proprietaire(&avant.nom, &proprietaire);
         self.store.proprietaire = Some(moi.nom.clone());
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
-            cp.nom.clone_from(&moi.nom);
-            cp.couleur = moi.couleur as u8;
-            cp.photos
-                .signer((cp.marque.clone(), moi.nom.clone(), cp.couleur));
+            cp.qui.nom.clone_from(&moi.nom);
+            cp.qui.couleur = moi.couleur as u8;
+            cp.photos.signer(cp.qui.clone());
         }
         match puis {
             Some(Puis::Partager) => self.partager_ce_canevas(),

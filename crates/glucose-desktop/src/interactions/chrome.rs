@@ -299,6 +299,8 @@ impl GlucoseApp {
                 self.voler_vers_le_noeud(&mur);
             }
             UiAction::CreerUnRideau => self.creer_un_rideau(),
+            UiAction::AQuiEstLeRideau => self.demander_a_qui_est_le_rideau(),
+            UiAction::ReprendreIci(tableau) => self.demander_a_le_reprendre_ici(tableau),
             UiAction::ChangerLeMode(mode) => self.changer_le_mode_du_focus(mode),
             UiAction::PrendreLaBande => self.ui.bande_tenue = true,
             UiAction::RevenirALaMembrane => {
@@ -358,6 +360,7 @@ fn se_fait_dans_le_passe(action: &UiAction) -> bool {
         A::RevenirALaMembrane | A::PrendreLaBande | A::MinimapPan(..) | A::MiseAJour => true,
         A::ListeDesOnglets | A::DireLeTemoin(_) => true,
         A::SelectTool(_) | A::AddImages | A::ExportMenu | A::CreerUnRideau => false,
-        A::ChangerLeMode(_) | A::CloseBoard(_) | A::AddBoard => false,
+        A::ChangerLeMode(_) | A::CloseBoard(_) | A::AddBoard | A::AQuiEstLeRideau => false,
+        A::ReprendreIci(_) => false,
     }
 }

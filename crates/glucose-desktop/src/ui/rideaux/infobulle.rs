@@ -8,6 +8,7 @@ use crate::renderer::scale::fill_crisp;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::report::Melange;
+use glucose_core::store::Ouverture;
 use glucose_core::types::MembraneMode;
 use tiny_skia::{Pixmap, Rect};
 
@@ -21,7 +22,7 @@ const ENTRE: f32 = 6.0;
 const ECART: f32 = 8.0;
 
 /// **Le nom d'un geste, et ce qu'il fait** — en toutes lettres, sans jargon.
-pub fn dire(geste: &Geste) -> (&'static str, &'static str) {
+pub fn dire(geste: &Geste, ouvert: Option<Ouverture>) -> (&'static str, &'static str) {
     match geste {
         Geste::Ouvrir(_) => (
             "Ouvrir le rideau",
@@ -35,6 +36,24 @@ pub fn dire(geste: &Geste) -> (&'static str, &'static str) {
             "Revenir à la membrane",
             "retour à la membrane que ce rideau accompagne",
         ),
+        Geste::Ailleurs(_) => (
+            "Repris sur un autre de tes appareils",
+            "c'est là-bas que tu le retrouves ; un clic pour le reprendre ici",
+        ),
+        Geste::Partager => match ouvert {
+            Some(Ouverture::Partage) => (
+                "Rideau partagé",
+                "tous ceux de ce canevas le voient et y écrivent ; un clic pour en décider",
+            ),
+            Some(Ouverture::Montre) => (
+                "Rideau montré",
+                "tous ceux de ce canevas le voient, toi seul y écris ; un clic pour en décider",
+            ),
+            _ => (
+                "Rideau à toi seul",
+                "les autres ne le voient pas ; un clic pour en décider",
+            ),
+        },
         Geste::Mode(MembraneMode::Minimized) => (
             "Minimiser",
             "le contenu rapetisse, la membrane garde sa taille",
@@ -77,10 +96,10 @@ pub(in crate::ui) fn tenir(
         ui.infobulle_cache = None;
         return;
     };
-    let Some(geste) = ui.rideaux.as_ref().map(|r| r.languettes[i].0.clone()) else {
+    let Some(r) = ui.rideaux.as_ref() else {
         return;
     };
-    let (nom, phrase) = dire(&geste);
+    let (nom, phrase) = dire(&r.languettes[i].0, r.ouvert);
     let s = ui.scale();
     let cle = (i, nom.to_string(), s.to_bits(), theme.empreinte());
     if ui.infobulle_cache.as_ref().is_some_and(|c| c.cle == cle) {

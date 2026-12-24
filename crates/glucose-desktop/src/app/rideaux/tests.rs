@@ -7,7 +7,7 @@ use glucose_core::types::{Annotation, MembraneMode};
 const ECRAN: (u32, u32) = (1440, 900);
 
 /// Un tableau, la membrane « M », et l'application en focus dessus.
-fn en_focus_sur_m() -> (GlucoseApp, String) {
+pub(super) fn en_focus_sur_m() -> (GlucoseApp, String) {
     let mut app = GlucoseApp::new();
     let b = app.store.project.active_board_id.clone();
     if let Some(board) = app.store.active_board_mut() {
@@ -22,14 +22,14 @@ fn en_focus_sur_m() -> (GlucoseApp, String) {
     (app, b)
 }
 
-fn gestes(app: &GlucoseApp) -> Vec<Geste> {
+pub(super) fn gestes(app: &GlucoseApp) -> Vec<Geste> {
     (app.ui.rideaux.iter())
         .flat_map(|r: &Rideaux| r.languettes.iter().map(|(g, _)| g.clone()))
         .collect()
 }
 
 /// **Un clic, par le vrai chemin de la souris, au centre de la languette de ce geste.**
-fn cliquer(app: &mut GlucoseApp, geste: &Geste) {
+pub(super) fn cliquer(app: &mut GlucoseApp, geste: &Geste) {
     let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
     let i = gestes(app)
         .iter()
@@ -480,7 +480,8 @@ fn rideau_88_un_onglet_par_rideau_montre_celui_qu_on_choisit() {
     let montre = |app: &GlucoseApp| app.ui.rideaux.as_ref().and_then(|r| r.tableau.clone());
     let r = app.ui.rideaux.clone().expect("la bande");
     let noms: Vec<_> = r.onglets.iter().map(|o| o.1.as_str()).collect();
-    assert_eq!(noms, ["Lina", "Paul"], "un onglet par rideau, à son nom");
+    let attendus = ["Lina · montré", "Paul · montré"];
+    assert_eq!(noms, attendus, "un onglet par rideau, à son nom");
     assert_eq!(
         montre(&app),
         Some((lina.clone(), None)),
@@ -508,7 +509,7 @@ fn rideau_88_un_onglet_par_rideau_montre_celui_qu_on_choisit() {
             .as_ref()
             .and_then(|r| r.autre.clone())
             .map(|a| a.0),
-        Some("rideau de Paul".into())
+        Some("rideau de Paul · montré".into())
     );
     assert_eq!(app.store.project.active_board_id, porteur, "sans quitter");
     assert_eq!(app.focus.membrane(), Some("M"));

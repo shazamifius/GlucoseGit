@@ -161,6 +161,10 @@ pub enum UiAction {
     /// L'étiquette d'une étirée arrêtée : voler jusqu'à la photo qui l'arrête (fiche 314).
     VolerVersLeMur(String),
     CreerUnRideau,
+    /// Demander à qui est ouvert le rideau où l'on est (PARTAGE-4).
+    AQuiEstLeRideau,
+    /// Demander si l'on reprend ici ce rideau, repris depuis un autre de ses appareils (PARTAGE-4).
+    ReprendreIci(String),
     RevenirALaMembrane,
     /// Le mode de la membrane du focus : minimisée ou étirée (fiche 278).
     ChangerLeMode(glucose_core::types::MembraneMode),
@@ -306,6 +310,8 @@ pub struct UiState {
     /// Le bord de la bande tenu : la part suit la main, le noyau la reçoit au relâchement.
     pub bande_tenue: bool,
     rideaux_vus: Option<rideaux::Vu>,
+    /// **Le propriétaire du rideau où l'on est, quand lui seul y écrit** : les outils qui posent sont éteints.
+    pub montre_par: Option<String>,
     /// Les étirées arrêtées par un mur, lues une fois par version (l'avertissement).
     pub arrets: Option<arret::Vus>,
     /// Le rideau que la bande montre, par membrane, quand un onglet l'a choisi (🐞 88) : un regard.
@@ -406,6 +412,7 @@ impl UiState {
             bande_vivante: Default::default(),
             bande_tenue: false,
             rideaux_vus: None,
+            montre_par: None,
             arrets: None,
             rideaux_choisis: Default::default(),
             marges: Default::default(),

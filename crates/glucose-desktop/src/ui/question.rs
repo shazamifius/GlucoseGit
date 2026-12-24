@@ -105,6 +105,10 @@ pub enum Suite {
     OublierLesAgents,
     /// **« Collaborer »** : partager ce canevas, le rejoindre, ses codes (fiche 117).
     Collaborer,
+    /// À qui ce rideau (son tableau) est ouvert (PARTAGE-4).
+    OuvrirMonRideau(String),
+    /// Reprendre ici ce rideau, repris depuis un autre appareil.
+    ReprendreIci(String),
     /// La fenêtre de la copie de secours en `.md`.
     CopieMd,
     /// La fenêtre « Mises à jour… ».

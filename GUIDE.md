@@ -259,6 +259,24 @@ dessus pour la renommer.
 **Le mode Focus** : zoomez sur une membrane jusqu'à ce qu'elle remplisse presque l'écran, et il ne
 reste plus qu'elle et son contenu, sur un fond à sa couleur. Dézoomez pour en sortir.
 
+**Les rideaux** : dans le mode Focus, le `+` du bord droit crée un **rideau**, un espace à vous à côté de la
+membrane, sans toucher à son contenu. Il reste visible sur le bord, à la largeur que vous tirez à la
+souris ; un clic passe de l'un à l'autre, `Échap` ramène à la membrane. Dans un canevas partagé, un rideau
+**n'est que chez vous** : ni les autres, ni le serveur ne le reçoivent. Le globe, sous la flèche de retour,
+décide de qui le voit : vous seul, tout le monde sans pouvoir y écrire, ou tout le monde. Repris, il disparaît
+de chez les autres dès qu'ils sont reliés, ce qu'ils y ont écrit reste chez vous, et ce que vous y écrivez
+ensuite ne part plus. Ce qu'ils en avaient reçu, ils ont pu le garder ; et un appareil resté à une version de
+Glucose qui ne connaît pas encore ce globe garde le rideau à l'écran : mettez-les tous à jour.
+
+Vous avez plusieurs appareils dans ce canevas ? Un rideau repris ne vit plus que sur **celui où vous l'avez
+repris**. Sur les autres, un cadenas au bord de la membrane propose de **le reprendre ici** : vous y retrouvez
+ce que tout le monde en avait reçu, et chaque appareil garde ce qu'il y écrit ensuite. Un rideau ne s'ouvre
+aux autres que relié au canevas.
+
+**Dans un canevas partagé, retirer n'est pas effacer.** Le serveur garde, chiffré, chaque geste envoyé : avec le
+code, une personne qui rejoint plus tard peut techniquement relire ce qui a été écrit avant elle, même retiré
+ou repris depuis. N'y écrivez pas un secret en comptant l'enlever.
+
 Un **dossier** est une porte vers un autre canevas. Posé par-dessus des éléments, il les
 **emporte** à l'intérieur. Double-clic pour y entrer : la vue plonge dedans. Le **fil
 d'Ariane**, en haut, permet de remonter. Un clic pendant la plongée la termine aussitôt.

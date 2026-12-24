@@ -199,7 +199,7 @@ impl GlucoseApp {
         };
         let photos = self.photos_en_attente();
         let avec = avec(cp);
-        format!("{lien} Tu es « {} ».\n\n{avec}{photos}{pouvoir}", cp.nom)
+        format!("{lien} Tu es « {} ».\n\n{avec}{photos}{pouvoir}", cp.qui.nom)
     }
 
     fn photos_en_attente(&self) -> String {
