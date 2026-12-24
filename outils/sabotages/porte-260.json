@@ -71,8 +71,8 @@
   {
     "nom": "son dossier retiré, elle ne revient pas",
     "fichier": "crates/glucose-core/src/store/participation/portes.rs",
-    "avant": "position(|b| b.id == tableau).unwrap_or(0);",
-    "apres": "position(|b| b.id == tableau).unwrap_or(usize::MAX);",
+    "avant": "            None => {\n",
+    "apres": "            None => return Vec::new(),\n            #[allow(unreachable_patterns)]\n            None => {\n",
     "cmd": [
       "cargo",
       "test",

@@ -18,6 +18,19 @@ impl GlucoseApp {
         self.depot.remarques.extend(remarques);
         Some(self.carte_de_markdown(path, markdown, ou))
     }
+
+    /// **Un fichier reçu que Glucose ne lit pas ne devient pas une tuile** : au téléphone, elle mènerait dans le dossier privé
+    /// de Glucose, que personne ne peut ouvrir. Sa copie se retire, et le compte-rendu dit son nom avant tout le reste.
+    /// Rend `false` si ce fichier n'est pas une copie reçue.
+    pub(super) fn refuser_une_copie_recue(&mut self, path: &Path, name: &str) -> bool {
+        if !self.est_recue(path) {
+            return false;
+        }
+        crate::interactions::video::retirer(path);
+        let refus = format!("« {name} » n'est ni un texte, ni une image, ni une vidéo");
+        self.depot.remarques.insert(0, refus);
+        true
+    }
 }
 
 #[cfg(test)]

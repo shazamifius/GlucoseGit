@@ -48,10 +48,10 @@ fn video_android_2_une_video_se_copie_sur_le_disque() {
 }
 
 /// **Une source** qui donne `tete`, puis `zeros` octets nuls, puis se tait — ou échoue.
-struct Source {
-    tete: Vec<u8>,
-    zeros: u64,
-    echoue: bool,
+pub(super) struct Source {
+    pub tete: Vec<u8>,
+    pub zeros: u64,
+    pub echoue: bool,
 }
 
 impl Read for Source {

@@ -335,7 +335,11 @@ impl GlucoseApp {
     }
 
     /// **Ce que le fichier attend** : son allègement, sa réparation, leurs copies de secours.
-    fn suivre_le_fichier(&mut self) {
+    pub(crate) fn suivre_le_fichier(&mut self) {
+        // Un brouillon qui n'a pas pu naître se réessaie, sans attendre une image (🐞 279).
+        if self.disque.sans_fichier.attente().is_some() {
+            self.consigner();
+        }
         // L'allègement du fichier, dont le fil a réveillé la boucle (fiche 331).
         self.suivre_l_allegement();
         self.suivre_la_reparation();
@@ -355,6 +359,9 @@ impl GlucoseApp {
         self.suivre_les_agents();
         self.suivre_la_porte_publique();
         self.suivre_la_copie_md();
+        // Une connexion que seuls les certificats de cet ordinateur ouvriraient (fiche 530 § 5).
+        #[cfg(target_os = "linux")]
+        self.suivre_les_certificats();
         // Le canevas partagé : ce qui arrive entre, ce qui part s'en va (fiche 117).
         self.suivre_le_canevas_partage();
     }

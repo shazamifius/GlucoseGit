@@ -313,3 +313,30 @@ fn opacite_216_seule_une_image_transparente_fait_monter_au_schema_15() {
         BoardImage::OPACITE_MINIMALE
     );
 }
+
+/// **La page publique du format dit le schéma d'aujourd'hui** : un schéma de plus sans une ligne de plus la rend fausse,
+/// et quelqu'un la lira pour relire ses documents sans nous.
+#[test]
+fn la_page_du_format_dit_le_schema_d_aujourd_hui() {
+    let page = include_str!("../../../../FORMAT.md");
+    let annonce = format!(
+        "Conteneur {} à {}, schéma {} à {}.",
+        container::MIN_READABLE_VERSION,
+        container::ENTETE_QUI_DIT_SON_SCHEMA,
+        MIN_READABLE_DOCUMENT_VERSION,
+        DOCUMENT_VERSION
+    );
+    assert!(
+        page.contains(&annonce),
+        "FORMAT.md ne dit pas « {annonce} »"
+    );
+}
+
+/// Le document d'exemple de la page s'ouvre, et n'a rien perdu.
+#[test]
+fn l_exemple_de_la_page_du_format_s_ouvre() {
+    let lu =
+        decode(include_bytes!("../../../../outils/format/exemple.glucose")).expect("l'exemple");
+    let tableau = &lu.project.boards[0];
+    assert_eq!((tableau.annotations.len(), tableau.images.len()), (6, 1));
+}

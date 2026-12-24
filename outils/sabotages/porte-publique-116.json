@@ -168,8 +168,8 @@
   {
     "nom": "PUBLIQUE-1 — Inscription : un retour en clair hors de cette machine",
     "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
-    "avant": "        .all(|r| (r.starts_with(\"https://\") && hote_de(r).is_some()) || boucle_locale(r));",
-    "apres": "        .all(|_| true);",
+    "avant": "    if retours.is_empty() || !retours.iter().all(|r| retour_valable(r)) {",
+    "apres": "    if retours.is_empty() {",
     "cmd": [
       "cargo",
       "test",
@@ -379,9 +379,9 @@
   },
   {
     "nom": "PUBLIQUE-1 — Retirer : l'IA garde sa clé",
-    "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
-    "avant": "            g.etat.accords.remove(i);",
-    "apres": "            let _ = i;",
+    "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+    "avant": "        Some(self.accords.remove(rang))",
+    "apres": "        self.accords.get(rang).cloned()",
     "cmd": [
       "cargo",
       "test",

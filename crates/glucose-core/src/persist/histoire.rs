@@ -53,7 +53,7 @@ pub use recrire::{comparer, recrire, Recrit};
 pub use saisie::Saisie;
 pub use vue::Vue;
 
-use super::bytes::{Reader, Writer};
+use super::bytes::{Reader, Reste, Writer};
 use super::container::{ENTRY_LEN, HEADER_LEN};
 use crate::error::{CoreError, CoreResult};
 use crate::hash::sha256;
@@ -452,22 +452,29 @@ fn lire_lien(r: &mut Reader<'_>) -> CoreResult<(String, [u8; 32])> {
 
 /// Relit le schéma, puis le geste : chaque état qu'il porte est ramené dans le monde (fiche 436).
 pub fn lire_geste(contenu: &[u8]) -> CoreResult<Geste> {
-    lire_geste_en_notant(contenu, &mut Ramenes::default())
+    lire_geste_en_notant(contenu, &mut Ramenes::default(), &mut Reste::entier())
 }
 
-/// Relit un geste, et note ce qui en a été ramené.
-pub(crate) fn lire_geste_en_notant(contenu: &[u8], notes: &mut Ramenes) -> CoreResult<Geste> {
-    let mut g = lire_geste_tel_quel(contenu)?;
+/// Relit un geste, et note ce qui en a été ramené. `reste` est ce que les gestes d'avant ont laissé à celui-ci : ils
+/// vont au même document.
+pub(crate) fn lire_geste_en_notant(
+    contenu: &[u8],
+    notes: &mut Ramenes,
+    reste: &mut Reste,
+) -> CoreResult<Geste> {
+    let mut r = Reader::avec(contenu, *reste);
+    let lu = lire_geste_tel_quel(&mut r);
+    *reste = r.reste();
+    let mut g = lu?;
     g.transaction.ramener(notes);
     Ok(g)
 }
 
 /// Le geste tel que ses octets le disent : à ramener avant de s'en servir.
-fn lire_geste_tel_quel(contenu: &[u8]) -> CoreResult<Geste> {
-    let mut r = Reader::new(contenu);
+fn lire_geste_tel_quel(r: &mut Reader<'_>) -> CoreResult<Geste> {
     let version = r.u16()?;
     super::check_document_version(version)?;
-    let g = geste::lire(&mut r, version)?;
+    let g = geste::lire(r, version)?;
     r.finish()?;
     Ok(g)
 }

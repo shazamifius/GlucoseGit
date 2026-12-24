@@ -2,16 +2,32 @@
   {
     "nom": "VIDEO-ANDROID-2 — une vidéo jamais reconnue",
     "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-    "avant": "(dossier, signature::extension(&octets))",
-    "apres": "(dossier.filter(|_| false), signature::extension(&octets))",
-    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "video_android_2"]
+    "avant": "let video = signature::extension(&octets);",
+    "apres": "let video = signature::extension(&octets).filter(|_| false);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "video_android_2"
+    ]
   },
   {
     "nom": "VIDEO-ANDROID-2 — une image copiée aussi",
     "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-    "avant": "(dossier, signature::extension(&octets))",
-    "apres": "(dossier, signature::extension(&octets).or(Some(\"png\")))",
-    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "video_android_2"]
+    "avant": "|| !signature::est_image(&octets);",
+    "apres": "|| signature::est_image(&octets);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "video_android_2"
+    ]
   },
   {
     "nom": "VIDEO-ANDROID-2 — la tête de la vidéo perdue",
@@ -36,8 +52,8 @@
   {
     "nom": "VIDEO-ANDROID-2 — la copie bornée comme une lecture",
     "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-    "avant": "std::io::copy(&mut fichier, sortie)",
-    "apres": "std::io::copy(&mut (&mut fichier).take(OCTETS_MAX as u64), sortie)",
+    "avant": "let borne = if video.is_some() { u64::MAX } else { reste };",
+    "apres": "let borne = reste;",
     "cmd": [
       "bash",
       "outils/borne.sh",

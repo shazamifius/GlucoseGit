@@ -9,12 +9,15 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 /// Une fenêtre à −32 000 pixels, jamais montrée.
 fn fenetre_cachee() -> HWND {
+    // SAFETY: l'appel ne prend que le mode de ce fil ; s'il en a déjà un, il le dit, sans rien casser.
     let _ = unsafe {
         windows::Win32::System::Com::CoInitializeEx(
             None,
             windows::Win32::System::Com::COINIT_APARTMENTTHREADED,
         )
     };
+    // SAFETY: « STATIC » est une classe du système, les deux textes sont constants et terminés par un zéro ;
+    // ni parent, ni menu, ni donnée à faire vivre.
     unsafe {
         CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
@@ -45,6 +48,8 @@ fn pave_cache() -> (HWND, PaveWindows) {
 
 /// La procédure de la fenêtre, et le fil que la fenêtre garde pour le pavé.
 fn sous_classement(fenetre: HWND) -> (isize, usize) {
+    // SAFETY: la fenêtre de l'épreuve, encore vivante ; les deux appels ne font que lire, et l'adresse du
+    // fil n'est pas suivie.
     unsafe {
         (
             GetWindowLongPtrW(fenetre, GWLP_WNDPROC),
@@ -80,6 +85,8 @@ fn test_le_pave_s_installe_dort_et_se_retire() {
     // Un contact qui n'est pas celui d'un pavé suit son chemin, jusqu'à la procédure d'origine,
     // et ne laisse aucun signe : il n'a pas été confié au système.
     let _ = pave.signes();
+    // SAFETY: la fenêtre est de ce fil : l'appel passe droit par sa procédure, qui ne lit aucun pointeur
+    // dans ces deux nombres.
     let _ = unsafe {
         SendMessageW(
             fenetre,
@@ -99,6 +106,7 @@ fn test_le_pave_s_installe_dort_et_se_retire() {
         (d_origine, 0),
         "la procédure d'origine reprend sa place, et plus rien ne pointe sur le fil"
     );
+    // SAFETY: la fenêtre créée plus haut par ce fil, détruite une seule fois, le pavé déjà retiré.
     let _ = unsafe { DestroyWindow(fenetre) };
 }
 
@@ -113,6 +121,7 @@ fn test_le_pave_s_installe_dort_et_se_retire() {
 fn test_la_chaine_rend_le_geste_puis_se_remet_sans_le_defaire() {
     let _seule = crate::plateforme::une_fenetre_a_la_fois();
     let (fenetre, mut pave) = pave_cache();
+    // SAFETY: `pave` tient le viewport, sur le fil qui l'a créé ; l'appel ne prend que des nombres.
     unsafe { pave.fil.viewport.ZoomToRect(0.0, 0.0, 500.0, 500.0, false) }.expect("le zoom");
     let mut rendus = Vec::new();
     for _ in 0..4 {
@@ -143,6 +152,7 @@ fn test_la_chaine_rend_le_geste_puis_se_remet_sans_le_defaire() {
         "chaque changement d'état laisse un signe : {signes:?}"
     );
     drop(pave);
+    // SAFETY: la fenêtre créée plus haut par ce fil, détruite une seule fois, le pavé déjà retiré.
     let _ = unsafe { DestroyWindow(fenetre) };
 }
 
@@ -153,12 +163,14 @@ fn test_le_viewport_suit_la_fenetre() {
     let _seule = crate::plateforme::une_fenetre_a_la_fois();
     let (fenetre, mut pave) = pave_cache();
     pave.cadrer(1600, 900);
+    // SAFETY: `pave` tient le viewport, sur son fil ; le rectangle revient par valeur.
     let rect = unsafe { pave.fil.viewport.GetViewportRect() }.expect("le rectangle");
     assert_eq!(
         (rect.left, rect.top, rect.right, rect.bottom),
         (0, 0, 1600, 900)
     );
     // Le même zoom de deux, vers le coin : rendu, puis remis à l'identité sur 1600 × 900.
+    // SAFETY: le même viewport ; l'appel ne prend que des nombres.
     unsafe { pave.fil.viewport.ZoomToRect(0.0, 0.0, 800.0, 450.0, false) }.expect("le zoom");
     let mut rendus = Vec::new();
     for _ in 0..4 {
@@ -172,6 +184,7 @@ fn test_le_viewport_suit_la_fenetre() {
     );
     assert_eq!(transformation(&pave), [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
     drop(pave);
+    // SAFETY: la fenêtre créée plus haut par ce fil, détruite une seule fois, le pavé déjà retiré.
     let _ = unsafe { DestroyWindow(fenetre) };
 }
 
@@ -226,9 +239,11 @@ fn test_chaque_signe_a_un_nom_connu() {
 
 /// La transformation du contenu, telle que le système la tient.
 fn transformation(pave: &PaveWindows) -> [f32; 6] {
+    // SAFETY: `pave` tient le viewport, sur son fil ; l'appel vérifie le type du contenu qu'il rend.
     let contenu: IDirectManipulationContent =
         unsafe { pave.fil.viewport.GetPrimaryContent() }.expect("le contenu");
     let mut m = [0f32; 6];
+    // SAFETY: le contenu vit ici ; `m` a les six nombres d'une matrice 3 × 2, et passe avec sa longueur.
     unsafe { contenu.GetContentTransform(&mut m) }.expect("la transformation");
     m
 }
@@ -239,7 +254,9 @@ fn pomper() {
         DispatchMessageW, PeekMessageW, TranslateMessage, MSG, PM_REMOVE,
     };
     let mut m = MSG::default();
+    // SAFETY: `m` est local, et l'appel ne lit que la file de ce fil.
     while unsafe { PeekMessageW(&mut m, None, 0, 0, PM_REMOVE) }.as_bool() {
+        // SAFETY: `m` est le message que `PeekMessageW` vient de remplir, sorti de la file.
         unsafe {
             let _ = TranslateMessage(&m);
             DispatchMessageW(&m);

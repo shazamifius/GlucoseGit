@@ -32,7 +32,7 @@ fn test_fin_session_1_un_sigterm_reveille_la_boucle_sans_tuer() {
     });
     let demande = ecouter_les_signaux(reveil).expect("le tuyau et le fil");
     assert!(!demande.faite());
-    // SAFETY : un signal envoyé à ce processus, que le gestionnaire vient de prendre.
+    // SAFETY: un signal envoyé à ce processus, que le gestionnaire vient de prendre.
     unsafe { libc::raise(libc::SIGTERM) };
     reveils
         .recv_timeout(std::time::Duration::from_secs(5))
@@ -70,11 +70,11 @@ fn bug_213_le_second_signal_part_sans_les_adieux() {
 #[ignore = "lancé par bug_213_le_second_signal_part_sans_les_adieux"]
 fn bug_213_le_processus_qui_recoit_deux_signaux() {
     extern "C" fn adieu() {
-        // SAFETY : `_exit` ne lit que ce nombre.
+        // SAFETY: `_exit` ne lit que ce nombre.
         unsafe { libc::_exit(ADIEU) }
     }
     let _demande = ecouter_les_signaux(Arc::new(|| {})).expect("le tuyau et le fil");
-    // SAFETY : un adieu sans argument, et deux signaux que le gestionnaire vient de prendre.
+    // SAFETY: un adieu sans argument, et deux signaux que le gestionnaire vient de prendre.
     unsafe {
         assert_eq!(libc::atexit(adieu), 0);
         libc::raise(libc::SIGTERM);
@@ -121,7 +121,7 @@ mod temoin {
     /// Une fenêtre à −32 000 pixels, jamais montrée, sous la procédure témoin.
     pub(crate) fn fenetre_temoin() -> isize {
         VU.with(|v| *v.borrow_mut() = Temoin::default());
-        // SAFETY : une fenêtre de ce fil, dont on remplace la procédure avant tout message
+        // SAFETY: une fenêtre de ce fil, dont on remplace la procédure avant tout message
         // qu'on lui envoie.
         unsafe {
             let fenetre = CreateWindowExW(
@@ -164,7 +164,7 @@ mod temoin {
                 if message == WM_NCDESTROY {
                     VU.with(|v| v.borrow_mut().marquee_a_la_destruction = Some(marquee));
                 }
-                // SAFETY : la procédure par défaut, pour tout ce que le témoin ne note pas.
+                // SAFETY: la procédure par défaut, pour tout ce que le témoin ne note pas.
                 unsafe { DefWindowProcW(fenetre, message, wparam, lparam) }
             }
         }
@@ -181,7 +181,7 @@ mod windows_seulement {
     use windows::Win32::UI::WindowsAndMessaging::{DestroyWindow, SendMessageW, WM_ENDSESSION};
 
     pub(crate) fn envoyer_la_fin(fenetre: isize, finit: bool) {
-        // SAFETY : une fenêtre témoin de ce fil ; le message est traité avant le retour.
+        // SAFETY: une fenêtre témoin de ce fil ; le message est traité avant le retour.
         unsafe {
             SendMessageW(
                 HWND(fenetre as *mut _),
@@ -193,7 +193,7 @@ mod windows_seulement {
     }
 
     pub(crate) fn detruire(fenetre: isize) {
-        // SAFETY : la fenêtre témoin, de ce fil.
+        // SAFETY: la fenêtre témoin, de ce fil.
         let _ = unsafe { DestroyWindow(HWND(fenetre as *mut _)) };
     }
 

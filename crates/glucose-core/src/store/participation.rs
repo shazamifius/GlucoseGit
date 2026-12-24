@@ -238,24 +238,18 @@ impl Participation {
             // fait de ce Glucose un lecteur : `la_salle_refuse_d_ecrire`), c'est une panne :
             // l'état d'ici reste, et repart comme un geste neuf, sous un nom neuf.
             //
-            // Un tableau qu'elle pose repart tel qu'il est maintenant : ce qu'on y a écrit depuis est dans une lettre que
-            // la salle numérote avant lui, et n'y trouve pas sa place.
-            let (id, g, part) = match self.renvoyees.insert(id.clone()) {
-                true if !pose_un_tableau(&part) => (id, g, part),
-                une_fois => {
-                    let id = match une_fois {
-                        true => id,
-                        false => {
-                            self.renvoyees.remove(&id);
-                            self.nouvel_id()
-                        }
-                    };
-                    let g = sans_ceux_des_autres(etat_present_de(&g, projet), appareil);
-                    let ici = tableaux_d_ici(projet, None);
-                    let mut neuve = pour_la_salle(&g, &ici, moi);
-                    neuve.editions.extend(retraits_en_squelette(part, projet));
-                    (id, pour_la_file(&g, &ici, moi), neuve)
-                }
+            // Un tableau qu'elle pose repart ainsi dès la première fois : ce qu'on y a mis depuis est dans une lettre que
+            // la salle numérote avant lui, et n'y trouverait pas sa place.
+            let premiere = self.renvoyees.insert(id.clone());
+            let (id, g, part) = if premiere && !pose_un_tableau(&part) {
+                (id, g, part)
+            } else {
+                self.renvoyees.remove(&id);
+                let g = sans_ceux_des_autres(etat_present_de(&g, projet), appareil);
+                let ici = tableaux_d_ici(projet, None);
+                let mut neuve = pour_la_salle(&g, &ici, moi);
+                neuve.editions.extend(retraits_en_squelette(part, projet));
+                (self.nouvel_id(), pour_la_file(&g, &ici, moi), neuve)
             };
             self.sortants.push(Sortant {
                 id: id.clone(),

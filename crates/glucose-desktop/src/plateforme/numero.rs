@@ -17,6 +17,7 @@
 //! numéro. La liste ne s'y fie donc que pour un document introuvable, et seulement vers un autre
 //! document de Glucose.
 
+use std::fs::File;
 use std::path::Path;
 
 /// **Le numéro de ce fichier**, écrit en texte (`disque-numéro`) ; `None` s'il n'existe pas, ou si
@@ -25,33 +26,54 @@ pub fn de(chemin: &Path) -> Option<String> {
     systeme(chemin)
 }
 
+/// **Celui du fichier qu'on tient ouvert**, quel que soit le nom qu'il porte encore (🐞 281).
+pub fn du_fichier(fichier: &File) -> Option<String> {
+    tenu(fichier)
+}
+
 #[cfg(unix)]
 fn systeme(chemin: &Path) -> Option<String> {
+    Some(numero(&std::fs::metadata(chemin).ok()?))
+}
+
+#[cfg(unix)]
+fn tenu(fichier: &File) -> Option<String> {
+    Some(numero(&fichier.metadata().ok()?))
+}
+
+#[cfg(unix)]
+fn numero(m: &std::fs::Metadata) -> String {
     use std::os::unix::fs::MetadataExt;
-    let m = std::fs::metadata(chemin).ok()?;
     let numero = format!("{}-{}", m.dev(), m.ino());
     // Un système qui ne note pas les naissances n'a que l'inode à donner.
     let ne = m
         .created()
         .ok()
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
-    Some(match ne {
+    match ne {
         Some(ne) => format!("{numero}-{}", ne.as_nanos()),
         None => numero,
-    })
+    }
+}
+
+/// Ouvert en lecture, partagé : un document que Glucose écrit en ce moment s'ouvre aussi.
+#[cfg(windows)]
+fn systeme(chemin: &Path) -> Option<String> {
+    use std::os::windows::fs::OpenOptionsExt;
+    // Sans rien y lire : un antivirus relit un fichier qu'on ouvre en lecture juste après l'avoir écrit.
+    let ouvert = std::fs::OpenOptions::new().access_mode(0).open(chemin);
+    tenu(&ouvert.ok()?)
 }
 
 #[cfg(windows)]
-fn systeme(chemin: &Path) -> Option<String> {
+fn tenu(fichier: &File) -> Option<String> {
     use std::os::windows::io::AsRawHandle;
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::Storage::FileSystem::{
         GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
     };
-    // Ouvert en lecture, partagé : un document que Glucose écrit en ce moment s'ouvre aussi.
-    let fichier = std::fs::File::open(chemin).ok()?;
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
-    // SAFETY : la poignée vient d'un fichier ouvert, vivant jusqu'à la fin de cette fonction ;
+    // SAFETY: la poignée vient d'un fichier ouvert, vivant jusqu'à la fin de cette fonction ;
     // l'appel n'écrit que dans `info`, qui nous appartient.
     unsafe { GetFileInformationByHandle(HANDLE(fichier.as_raw_handle()), &mut info) }.ok()?;
     let index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
@@ -60,6 +82,11 @@ fn systeme(chemin: &Path) -> Option<String> {
 
 #[cfg(not(any(unix, windows)))]
 fn systeme(_: &Path) -> Option<String> {
+    None
+}
+
+#[cfg(not(any(unix, windows)))]
+fn tenu(_: &File) -> Option<String> {
     None
 }
 
@@ -81,6 +108,8 @@ mod tests {
         std::fs::write(&avant, b"un").expect("le fichier");
         std::fs::write(&autre, b"deux").expect("l'autre");
         let numero = de(&avant).expect("un numéro");
+        let poignee = File::open(&avant).expect("ouvert");
+        assert_eq!(du_fichier(&poignee), Some(numero.clone()), "tenu ou nommé");
         crate::persist::atomic::renommer_sans_ecraser(&avant, &apres).expect("déplacé");
         assert_eq!(de(&apres), Some(numero.clone()), "il le garde");
         assert_ne!(
@@ -89,6 +118,8 @@ mod tests {
             "un autre fichier, un autre numéro"
         );
         assert_eq!(de(&avant), None, "plus rien à son ancienne place");
+        assert_eq!(du_fichier(&poignee), de(&apres), "et sa poignée le suit");
+        drop(poignee);
         #[cfg(unix)]
         {
             use std::os::unix::fs::MetadataExt;

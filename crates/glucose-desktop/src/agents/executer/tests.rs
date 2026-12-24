@@ -457,6 +457,18 @@ fn une_page_se_pose_avec_sa_capture_et_le_double_clic_l_ouvre() {
 }
 
 #[test]
+fn capture_299_un_chemin_de_reseau_se_refuse_et_dit_quoi_faire() {
+    let mut app = GlucoseApp::new();
+    let refus = app.executer_pour_un_agent(
+        "glucose_poser_page",
+        &args(r#"{"id":"q","adresse":"https://exemple.fr","capture":"//machine/partage/a.png"}"#),
+    );
+    let refus = refus.expect_err("refusée");
+    assert!(refus.contains("copie-la d'abord ici"), "{refus}");
+    assert!(texte_de(&app, "q-texte").is_none(), "rien à moitié");
+}
+
+#[test]
 fn une_page_sans_capture_n_est_qu_un_texte_et_une_adresse_douteuse_est_refusee() {
     let mut app = GlucoseApp::new();
     let r = appeler(

@@ -153,7 +153,7 @@ impl GlucoseApp {
     pub(super) fn repondre_aux_portes(&mut self, reponse: Reponse) {
         match reponse {
             IA => self.montrer_les_ia_de_collaborer(),
-            acces::ACCES => self.montrer_les_acces(None),
+            acces::ACCES => self.montrer_les_acces(),
             autre if self.repondre_a_qui_entre(autre) => {}
             autre if self.retirer_l_ia_des_acces(autre) => {}
             changer::CHANGER => self.demander_de_changer_les_codes(),

@@ -26,10 +26,21 @@ impl GlucoseApp {
     /// s'abandonne ici — le toast l'a dit — plutôt que de retenir le suivant. Ses objets (images,
     /// vidéos) ne sont plus à personne.
     pub(crate) fn quitter_le_document(&mut self) {
+        if std::mem::take(&mut self.disque.sans_le_garder) {
+            // Ce qui n'est pas encore confié l'est d'abord : resté dans la file, il ferait naître un brouillon.
+            self.terminer_les_gestes_en_cours();
+            self.consigner();
+            self.abandonner_le_brouillon();
+        }
         if !self.fermer_le_document() {
             self.disque.ecriture = None;
         }
         self.le_partage_s_arrete_avec_son_document();
+        self.disque.sans_fichier.oublier();
+        self.disque.intouchable = None;
+        // Sa vignette se refait sur un autre fil, du fichier qu'il vient de laisser (RECENTS-3).
+        let document = self.project_path.as_deref();
+        self.disque.recents.vignettes.quitter(document);
         // Ses pixels s'en vont avec lui (🐞 223) : le suivant peut nommer un même chemin.
         for cle in self.disque.objets.vider() {
             self.renderer.magasin.quitter(&cle);

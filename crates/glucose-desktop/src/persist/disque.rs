@@ -63,8 +63,11 @@ pub struct Disque {
     /// brouillon ainsi abîmé se range dès que son remplaçant naît, au lieu d'en faire naître un
     /// à chaque lancement.
     pub abime: Abime,
-    /// Des octets d'images à sceller dès qu'un fichier existera — les images en base64 d'un
-    /// vieux document Tauri.
+    /// Les gestes qu'aucun fichier n'a encore pris (🐞 279).
+    pub sans_fichier: sans_fichier::SansFichier,
+    /// Il a dit de le quitter sans l'enregistrer : fait quand un autre document prendra sa place.
+    pub sans_le_garder: bool,
+    /// Des images à sceller dès qu'un fichier existera : celles, en base64, d'un vieux document Tauri.
     pub a_sceller: Vec<(String, Arc<Vec<u8>>)>,
     /// Le passé qu'on regarde dans la Time Machine, et ce qu'on a mis de côté pour revenir.
     pub voyage: Option<crate::interactions::temps::Voyage>,
@@ -72,6 +75,10 @@ pub struct Disque {
     pub allegement: Option<super::alleger::EnCours>,
     /// **La réparation qui demande** (fiche 334) : celle en cours, puis celle faite, que `Ctrl+Z` défait.
     pub reparation: super::reparer::Reparations,
+    /// Ce que le disque avait refusé, et que l'ouverture vient de rendre (🐞 278).
+    pub rendu: super::ecriture::attente::Rendu,
+    /// Il les refuse encore, et pourquoi : le document se montre, et ne s'écrit pas sur place.
+    pub refuse_encore: Option<String>,
     /// **Les copies de secours à demander** (fiche 455).
     pub copies: super::copies::Copies,
     /// **Le canevas d'Obsidian qu'on importe** (fiche 503).
@@ -148,6 +155,7 @@ pub struct Disque {
     pub recenseur: crate::recensement::Recenseur,
     /// **Les documents jamais ouverts de ce PC**, cherchés quand on demande la liste (RECENTS-1).
     pub fouille: crate::persist::recents::fouille::Fouille,
+    pub recents: crate::persist::recents::epingles::Recents,
 }
 
 impl Disque {
@@ -158,10 +166,14 @@ impl Disque {
             depart: Some(depart),
             intouchable: None,
             abime: Abime::Intact,
+            sans_fichier: Default::default(),
+            sans_le_garder: false,
             a_sceller: Vec::new(),
             voyage: None,
             allegement: None,
             reparation: Default::default(),
+            rendu: Default::default(),
+            refuse_encore: None,
             copies: Default::default(),
             canevas_importe: Default::default(),
             imports: Default::default(),
@@ -191,6 +203,7 @@ impl Disque {
             attention: crate::persist::attention::Attention::nouveau(PathBuf::new()),
             recenseur: crate::recensement::Recenseur::default(),
             fouille: Default::default(),
+            recents: Default::default(),
         };
         disque.habiter(&crate::chemins::dossier_hors_lancement());
         disque
@@ -222,6 +235,7 @@ impl Disque {
         self.anciens_fichiers = dossier.join(c::ANCIENS_FICHIERS);
         self.videos_recues = dossier.join(c::VIDEOS_RECUES);
         self.attention.dossier = dossier.join(c::ATTENTION);
+        self.recents.habiter(dossier);
     }
 }
 
@@ -233,7 +247,12 @@ impl GlucoseApp {
         }
         // Ce qui part à un canevas partagé part d'abord (CLIENT-1) : rien ne quitte la file sans.
         let transactions = self.store.ecrits_a_consigner();
-        if !transactions.is_empty() {
+        if !transactions.is_empty()
+            || self
+                .disque
+                .sans_fichier
+                .c_est_l_heure(self.disque.ecriture.is_some())
+        {
             self.ecrire_les_gestes(transactions);
         }
         if let Some(e) = self.disque.ecriture.as_mut() {
@@ -255,9 +274,12 @@ impl GlucoseApp {
     fn ecrire_les_gestes(&mut self, transactions: Vec<glucose_core::store::journal::Ecrit>) {
         let instant = now_millis();
         if let Err(e) = self.s_assurer_d_un_fichier() {
-            self.dire_l_echec(&e);
+            if self.disque.sans_fichier.garder(transactions) {
+                self.dire_l_echec(&e);
+            }
             return;
         }
+        let transactions = self.disque.sans_fichier.rendre(transactions);
         let document = self.nom_du_document();
         connu::suivre(&self.disque.accords_des_scripts, &document, &transactions);
         // RECTIF-1 : ce que ces gestes de l'humain rectifient, lu avant que l'IA ne se refasse.
@@ -339,10 +361,11 @@ impl GlucoseApp {
             Ok(e) => {
                 self.disque.ecriture = Some(e);
                 self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());
-                self.sceller_ce_qui_attend();
+                // Rangé d'abord : le neuf lit ses photos là où il est rangé, pas là d'où il part.
                 if brouillon {
                     self.ranger_le_brouillon_abime();
                 }
+                self.sceller_ce_qui_attend();
                 Ok(())
             }
             Err(err) => {
@@ -378,62 +401,11 @@ impl GlucoseApp {
     /// refusée, une fermeture qui n'aboutit pas : c'est la même nouvelle pour l'utilisateur,
     /// et la même chose à faire.
     pub(crate) fn dire_l_echec(&mut self, cause: &str) {
+        let ailleurs = self.dire_enregistrer_ailleurs();
         self.ui.show_toast(format!(
             "L'enregistrement a échoué : {cause} — le document est intact en mémoire, \
-             Ctrl+Maj+S pour l'enregistrer ailleurs"
+             {ailleurs} pour l'enregistrer ailleurs"
         ));
-    }
-
-    /// Écrit une dernière fois — ce qui reste, et la vue — puis ferme le fichier.
-    ///
-    /// Un brouillon qui a quelque chose reste sur le disque : c'est du travail sans nom, que
-    /// le prochain lancement rouvrira. Rend `false` si le disque a refusé : l'appelant qui
-    /// fermait la fenêtre la garde ouverte (SAVE-3).
-    pub fn fermer_le_document(&mut self) -> bool {
-        self.terminer_les_gestes_en_cours();
-        self.consigner();
-        // Le dernier numéro que le fichier contient, lu avant que rien d'autre ne s'applique : une
-        // borne, jamais plus haut (REVENIR-2). Mes gestes en attente sont dans le fichier, et le
-        // retour dans la salle les rejoint : rien ne les attend plus ici.
-        let partage = self.souvenir_du_canevas();
-        let Some(mut e) = self.disque.ecriture.take() else {
-            return true;
-        };
-        e.vue(&self.store.project);
-        match e.synchroniser() {
-            Ok(()) => {
-                // Un geste refusé en chemin : le souvenir d'avant reste, qui ne promet pas ce geste (🐞 270).
-                self.retenir_le_canevas(partage.filter(|_| e.entiere()));
-                // Le partage suit son document : fermé, plus rien de la salle ne s'y applique —
-                // sinon un geste arrivé entre la croix et la fin du programme ferait naître un
-                // brouillon, que le lancement suivant rouvrirait avant le document (BROUILLON-1).
-                self.le_partage_s_arrete_avec_son_document();
-                true
-            }
-            Err(err) => {
-                self.dire_l_echec(&err);
-                self.disque.ecriture = Some(e);
-                false
-            }
-        }
-    }
-
-    /// **Ce qui est en cours se termine avant qu'on quitte un document** : l'aperçu du passé
-    /// revient au présent, la carte en édition se valide — comme un clic ailleurs. Sans cela,
-    /// fermer la fenêtre pendant une frappe perdait le texte (le document passait pour
-    /// propre), et ouvrir un document pendant un aperçu laissait l'écriture suspendue.
-    pub(crate) fn terminer_les_gestes_en_cours(&mut self) {
-        self.revenir_au_present();
-        self.commit_editing();
-    }
-
-    /// Oublie le document sans nom qu'on ferme sans l'enregistrer : son brouillon s'efface.
-    pub fn abandonner_le_brouillon(&mut self) {
-        if let Some(e) = self.disque.ecriture.take() {
-            if e.brouillon {
-                e.abandonner();
-            }
-        }
     }
 
     /// Fait d'un fichier ouvert le document courant : ses images, son état, son écriture —
@@ -463,6 +435,7 @@ impl GlucoseApp {
         let reprise = self.reprendre_l_ecriture(ouvert, chemin, &saisies);
         match reprise {
             Ok((mut e, saisie)) => {
+                e.reprendre_ses_images(ouvert, &saisies, &self.disque.objets);
                 e.partir_de(&ouvert.projet, &self.store.project);
                 let mise_de_cote = e.mise_de_cote().map(std::path::Path::to_path_buf);
                 let repare = e.repare().map(std::path::Path::to_path_buf);
@@ -487,7 +460,7 @@ impl GlucoseApp {
                 // tenu par une autre fenêtre — s'ouvre quand même : ce qu'on y change part
                 // dans un brouillon, qui commence à l'état lu. Le fichier, lui, n'est pas
                 // touché.
-                self.disque.depart = Some(self.store.project.clone());
+                self.partir_de_ce_qu_on_voit();
                 self.disque.intouchable = Some(lieu);
                 self.suivre_le_document();
                 Adoption {
@@ -515,6 +488,12 @@ impl GlucoseApp {
         // Une copie de secours se regarde, elle ne s'écrit pas (fiche 455).
         if super::copies::est_une_copie(&chemin) {
             return Err("c'est une copie de secours".to_string());
+        }
+        if let Some(e) = &self.disque.refuse_encore {
+            return Err(format!(
+                "des changements attendent d'y être écrits, et le disque les refuse encore ({e}) : ils sont à l'abri, et \
+                 reviendront quand tu le rouvriras, la place faite"
+            ));
         }
         match ouvert.geste_en_echec {
             Some(rang) => Err(format!(
@@ -587,6 +566,7 @@ mod copies_455_tests;
 #[cfg(test)]
 #[path = "disque/en_tete_330_tests.rs"]
 mod en_tete_330_tests;
+mod fermer;
 #[cfg(test)]
 #[path = "disque/fil_326_tests.rs"]
 mod fil_326_tests;
@@ -614,11 +594,15 @@ mod note_204_tests;
 #[path = "disque/passe_31_tests.rs"]
 mod passe_31_tests;
 #[cfg(test)]
+#[path = "disque/plein_278_tests.rs"]
+mod plein_278_tests;
+#[cfg(test)]
 #[path = "disque/promesse_tests.rs"]
 mod promesse_tests;
 #[cfg(test)]
 #[path = "disque/reparer_334_tests.rs"]
 mod reparer_334_tests;
+pub mod sans_fichier;
 #[cfg(test)]
 #[path = "disque/saute_328_tests.rs"]
 mod saute_328_tests;

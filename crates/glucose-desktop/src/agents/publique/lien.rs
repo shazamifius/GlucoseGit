@@ -84,6 +84,12 @@ impl Lien {
         }
     }
 
+    /// Réessayer tout de suite, sans attendre la fin de la pause.
+    #[cfg(target_os = "linux")]
+    pub fn eprouver(&self) {
+        self.signaux.presser();
+    }
+
     pub fn etat(&self) -> EtatDuLien {
         self.etat
             .lock()

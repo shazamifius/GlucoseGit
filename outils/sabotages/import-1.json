@@ -122,8 +122,8 @@
   {
     "nom": "IMPORT-1 — un chemin relatif accepté",
     "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
-    "avant": "        if path.is_absolute()\n            && path.is_file()",
-    "apres": "        if path.is_file()",
+    "avant": "        if path.is_absolute()\n            && si_c_est_ici(path, Path::is_file)",
+    "apres": "        if si_c_est_ici(path, Path::is_file)",
     "cmd": [
       "bash",
       "outils/borne.sh",

@@ -246,8 +246,10 @@ impl GlucoseApp {
         let rendu = compte_rendu(placed - demandees, attendus - placed);
         let rendu = avec_les_remarques(rendu, &std::mem::take(&mut self.depot.remarques));
         let message = avec_l_echec(rendu, echec, des_liens);
-        if !message.is_empty() {
-            self.dire_le_depot(message);
+        match placed < attendus {
+            true => self.dire_ce_qui_manque(message),
+            false if message.is_empty() => {}
+            false => self.dire_le_depot(message),
         }
         self.sonder();
         posees
@@ -300,12 +302,6 @@ impl GlucoseApp {
             }
         }
         placed
-    }
-
-    /// **Le seul message d'un dépôt**, quel qu'il soit : posé, raté, ou remplacé ; et d'un départ qui
-    /// change un fichier.
-    pub(crate) fn dire_le_depot(&mut self, message: String) {
-        self.ui.show_toast(message);
     }
 
     /// **Une adresse déposée, posée en carte et cliquable** (DEPOT-WEB-1).
@@ -380,6 +376,9 @@ impl GlucoseApp {
                 || self.poser_une_video(board, path, (x, y)))
         {
             return true;
+        }
+        if self.refuser_une_copie_recue(path, &name) {
+            return false;
         }
         // 3. Le reste — un dossier qu'on ne lit pas compris : une tuile qui mène au fichier.
         self.place_launcher(board, path, &name, (x, y));
@@ -458,6 +457,7 @@ impl GlucoseApp {
             return false;
         };
         self.retenir_un_script_pose(&card, path);
+        self.depot.posees.push(card.id().to_string());
         self.store.add_annotation(board, card);
         true
     }

@@ -236,7 +236,7 @@ impl Veille {
     /// portable. Rien quand aucun intervalle sans main n'a été observé.
     pub fn images_sans_la_main(&self) -> Option<f64> {
         let secondes = Duration::from_micros(self.endormi.0).as_secs_f64();
-        (secondes > 0.0).then(|| self.rendues_sans_la_main as f64 / secondes)
+        (secondes > 0.0).then_some(self.rendues_sans_la_main as f64 / secondes)
     }
 
     /// Ce qu'il a donné pendant qu'on s'en servait.

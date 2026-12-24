@@ -214,8 +214,14 @@ impl GlucoseApp {
         }
         self.terminer_les_gestes_en_cours();
         self.consigner();
-        if let Some(ecriture) = &self.disque.ecriture {
-            let _ = ecriture.synchroniser();
+        let ecrit = (self.disque.ecriture.as_ref()).is_none_or(|e| e.synchroniser().is_ok());
+        // L'installateur est déjà chez Android : on ne peut plus que prévenir.
+        if !ecrit || self.disque.sans_fichier.combien() > 0 {
+            return self.ui.show_alerte(
+                "Tout n'est pas enregistré : le disque refuse. Avant d'accepter la mise à jour, libère de la place, et \
+                 attends que « pas enregistré » s'efface."
+                    .to_string(),
+            );
         }
         self.dire_la_mise_a_jour("Android l'installe à la place de ce Glucose".into());
     }
@@ -304,9 +310,21 @@ fn ligne_d_android(etat: &crate::plateforme::installation::Etat) -> MiseAJour {
 
 /// Ce qu'on demande : la version, ce qu'elle apporte, et ce qui va se passer.
 fn question(p: &Proposition) -> String {
-    let suite = "L'installer maintenant ? Ton travail s'enregistre, Glucose se ferme, s'installe, \
-                 puis se rouvre.";
-    annonce(p, suite)
+    annonce(p, ce_qui_va_se_passer(cfg!(target_os = "android")))
+}
+
+/// Android ferme l'application qu'il remplace, et ne la laisse pas se rouvrir elle-même (🐞 312).
+fn ce_qui_va_se_passer(au_telephone: bool) -> &'static str {
+    match au_telephone {
+        true => {
+            "L'installer maintenant ? Ton travail s'enregistre, puis Android ferme Glucose et l'installe. \
+             Rouvre-le ensuite toi-même."
+        }
+        false => {
+            "L'installer maintenant ? Ton travail s'enregistre, Glucose se ferme, s'installe, \
+             puis se rouvre."
+        }
+    }
 }
 
 /// **Sous Nix, quoi taper** (fiche 530) : Glucose n'y installe rien.

@@ -20,10 +20,14 @@ impl GlucoseApp {
     /// texte tapé est du travail, comme un geste.
     pub(crate) fn garder_la_saisie(&mut self) {
         if self.disque.ecriture.is_none() {
-            if !self.la_frappe_a_change() {
+            // Des gestes attendent déjà un fichier : ils y entrent les premiers, la frappe derrière eux. Avant eux, elle
+            // tiendrait à un geste d'avant, et se croirait périmée à la réouverture (🐞 279).
+            if self.disque.sans_fichier.attente().is_some() || !self.la_frappe_a_change() {
                 return;
             }
             if let Err(e) = self.s_assurer_d_un_fichier() {
+                // Dit une fois ; l'essai suivant est celui des gestes, à son heure.
+                self.disque.sans_fichier.garder(Vec::new());
                 self.dire_l_echec(&e);
                 return;
             }

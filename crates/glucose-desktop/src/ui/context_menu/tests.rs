@@ -62,6 +62,7 @@ fn test_sur_le_vide_le_menu_ne_propose_que_ce_qui_a_du_sens() {
             MenuAction::Entourer,
             MenuAction::Annuler,
             MenuAction::AjouterDesImages,
+            MenuAction::AjouterDesFichiers,
             MenuAction::DossierDuDisque,
             MenuAction::Paste,
             MenuAction::SelectAll,
@@ -406,6 +407,7 @@ fn test_acces_1_chaque_geste_du_clavier_a_son_entree() {
         MenuAction::EnregistrerSous,
         MenuAction::Exporter,
         MenuAction::AjouterDesImages,
+        MenuAction::AjouterDesFichiers,
         MenuAction::DossierDuDisque,
     ] {
         assert!(

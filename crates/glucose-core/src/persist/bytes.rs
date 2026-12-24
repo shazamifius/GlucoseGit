@@ -20,6 +20,10 @@
 
 use crate::error::{CoreError, CoreResult};
 
+mod dilatation;
+pub(crate) use dilatation::trop_grand;
+pub use dilatation::{Reste, DILATATION_MAX};
+
 /// Nombre maximal d'éléments pré-alloués d'après un compteur lu sur le disque.
 ///
 /// INVARIANT PERSIST-2 — un compteur corrompu peut annoncer 2^64 éléments. Pré-allouer sans
@@ -214,11 +218,17 @@ impl Writer {
 pub struct Reader<'a> {
     data: &'a [u8],
     pos: usize,
+    /// Ce que cette lecture peut encore faire naître de plus que ce que ses octets portent ([`Self::payer`]).
+    reste: Reste,
 }
 
 impl<'a> Reader<'a> {
     pub fn new(data: &'a [u8]) -> Self {
-        Self { data, pos: 0 }
+        Self {
+            data,
+            pos: 0,
+            reste: Reste::entier(),
+        }
     }
 
     pub fn remaining(&self) -> usize {

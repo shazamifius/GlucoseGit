@@ -52,7 +52,7 @@ mod windows_seulement {
             cb: size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
             ..Default::default()
         };
-        // Sûr : la structure est locale et dimensionnée par son propre champ.
+        // SAFETY: la structure est locale et dimensionnée par son propre champ.
         let _ = unsafe { GetProcessMemoryInfo(GetCurrentProcess(), &mut c, c.cb) };
         c.PeakWorkingSetSize as f64 / (1024.0 * 1024.0)
     }

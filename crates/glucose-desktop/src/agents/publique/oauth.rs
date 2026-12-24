@@ -20,6 +20,7 @@
 use super::accords::{empreinte, Accord, Droits, Duree, Etat, Passage};
 use super::Adresses;
 use crate::agents::json::Json;
+use crate::plateforme::sources::{decouper, Adresse};
 use glucose_core::encodage::{base64, base64_adresse};
 use glucose_core::hash::sha256;
 use std::time::{Duration, Instant};
@@ -27,11 +28,13 @@ use std::time::{Duration, Instant};
 /// La vie d'une demande d'accès et d'un code d'autorisation : dix minutes au plus (RFC 6749
 /// § 4.1.2).
 pub const DUREE: Duration = Duration::from_secs(600);
-/// Les demandes qui attendent en même temps ; au-delà, la plus vieille cède sa place — une
-/// page qu'on recharge sans fin ne remplit rien.
+/// Les demandes qui attendent en même temps. Au-delà, la plus vieille **de celles que l'utilisateur n'a pas encore vues** cède
+/// sa place : un flot de fausses demandes ne chasse jamais celle qu'il lit, et n'empêche pas la vraie d'entrer (🐞 308).
 const ATTENTES_MAX: usize = 8;
 /// Le nom qu'un client se donne, au plus : il s'affiche dans une question.
 const NOM_MAX: usize = 60;
+/// Ce que lit une IA dont l'adresse de retour ne convient pas.
+const RETOURS: &str = "des adresses de retour https://, ou de cet ordinateur";
 
 /// **Qui demande**, vérifié autant qu'on le peut.
 #[derive(Debug, Clone, PartialEq)]
@@ -42,6 +45,19 @@ pub struct Client {
     pub hote: String,
     /// L'adresse de retour de cette demande.
     pub retour: String,
+}
+
+impl Client {
+    /// **Glucose a-t-il vérifié d'où elle vient ?** Son document d'identité a été lu à son domaine ; une inscription,
+    /// c'est l'IA qui l'écrit, son nom compris.
+    pub fn verifiee(&self) -> bool {
+        self.id.starts_with("https://")
+    }
+
+    /// L'accord ira-t-il à un programme de l'ordinateur d'où l'utilisateur le demande ?
+    pub fn sur_place(&self) -> bool {
+        boucle_locale(&self.retour)
+    }
 }
 
 /// Ce que l'utilisateur a répondu.
@@ -108,6 +124,15 @@ impl Guichet {
         }
     }
 
+    /// **Retire la porte à cette IA**, et ce qu'elle tient en route : un accord donné, pas encore
+    /// échangé, lui rendrait une clé.
+    pub fn retirer(&mut self, client_id: &str) -> Option<Accord> {
+        self.autorisations
+            .retain(|a| a.client.id != client_id || !matches!(a.issue, Issue::Accordee(..)));
+        self.codes.retain(|c| c.client.id != client_id);
+        self.etat.retirer(client_id)
+    }
+
     fn oublier_le_perime(&mut self, maintenant: Instant) {
         self.autorisations
             .retain(|a| maintenant.duration_since(a.nee) < DUREE);
@@ -116,36 +141,42 @@ impl Guichet {
     }
 }
 
+/// **Une adresse qu'une IA donne**, d'elle-même ou de son retour, lue comme le navigateur la suivra ; rien, si elle peut
+/// mener ailleurs que là où elle le dit (`https://claude.ai:443@ailleurs.exemple/`, 🐞 307). Un fragment n'y a pas sa
+/// place (RFC 6749 § 3.1.2), et un nom de domaine s'y écrit en ASCII : le « с » cyrillique ne passe pas pour un « c ».
+fn adresse_d_une_ia(adresse: &str) -> Option<Adresse> {
+    let propre = |o: u8| o.is_ascii_graphic() && !b"\\#".contains(&o);
+    let d_un_hote = |o: u8| o.is_ascii_alphanumeric() || b"-._[:]".contains(&o);
+    let lue = adresse.bytes().all(propre).then(|| decouper(adresse))??;
+    lue.hote.bytes().all(d_un_hote).then_some(lue)
+}
+
 /// Le domaine d'une adresse `http(s)://domaine[:port]/…`.
-pub fn hote_de(adresse: &str) -> Option<String> {
-    let reste = adresse
-        .strip_prefix("https://")
-        .or_else(|| adresse.strip_prefix("http://"))?;
-    let autorite = reste.split(['/', '?', '#']).next()?;
-    let hote = match autorite.strip_prefix('[') {
-        Some(v6) => format!("[{}]", v6.split(']').next()?),
-        None => autorite.split(':').next()?.to_string(),
-    };
-    (!hote.is_empty()).then(|| hote.to_ascii_lowercase())
+fn hote_de(adresse: &str) -> Option<String> {
+    adresse_d_une_ia(adresse).map(|a| a.hote)
 }
 
 /// Une adresse de retour sur cet ordinateur (RFC 8252 § 7.3) : `http`, un hôte de boucle.
 fn boucle_locale(adresse: &str) -> bool {
-    adresse.starts_with("http://")
-        && matches!(
-            hote_de(adresse).as_deref(),
-            Some("localhost" | "127.0.0.1" | "[::1]")
-        )
+    adresse_d_une_ia(adresse).is_some_and(|a| {
+        !a.securise && matches!(a.hote.as_str(), "localhost" | "127.0.0.1" | "[::1]")
+    })
+}
+
+/// **Où un accord a le droit d'aller** : à une adresse chiffrée, ou à cet ordinateur. L'inscription le vérifie, et chaque
+/// demande de nouveau : c'est l'IA qui écrit son inscription, elle ne prouve rien.
+fn retour_valable(adresse: &str) -> bool {
+    adresse_d_une_ia(adresse).is_some_and(|a| a.securise) || boucle_locale(adresse)
+}
+
+fn exiger_un_retour_valable(adresse: &str) -> Result<(), Refus> {
+    let bon = retour_valable(adresse).then_some(());
+    bon.ok_or_else(|| refus(400, "invalid_request", RETOURS))
 }
 
 /// L'adresse sans son port : deux retours de boucle locale se comparent ainsi.
-fn sans_port(adresse: &str) -> String {
-    let Some(reste) = adresse.strip_prefix("http://") else {
-        return adresse.to_string();
-    };
-    let (autorite, chemin) = reste.split_at(reste.find('/').unwrap_or(reste.len()));
-    let hote = hote_de(adresse).unwrap_or_else(|| autorite.to_string());
-    format!("http://{hote}{chemin}")
+fn sans_port(adresse: &str) -> Option<(String, String)> {
+    adresse_d_une_ia(adresse).map(|a| (a.hote, a.chemin))
 }
 
 /// **Le retour demandé est-il celui que le client a déclaré ?** Exactement — ou, sur cet
@@ -157,9 +188,19 @@ fn retour_permis(declare: &str, demande: &str) -> bool {
             && sans_port(declare) == sans_port(demande))
 }
 
+/// **Le nom qu'une IA se donne**, tel qu'il s'affiche : ni guillemet, qui le ferait finir avant l'heure et continuer la
+/// phrase de Glucose, ni caractère invisible, qui la ferait lire à l'envers.
 fn nom_borne(nom: &str) -> String {
+    const INVISIBLES: [std::ops::RangeInclusive<char>; 5] = [
+        '\u{ad}'..='\u{ad}',
+        '\u{200b}'..='\u{200f}',
+        '\u{2028}'..='\u{202e}',
+        '\u{2060}'..='\u{206f}',
+        '\u{feff}'..='\u{feff}',
+    ];
+    let invisible = |c: char| INVISIBLES.iter().any(|r| r.contains(&c));
     nom.chars()
-        .filter(|c| !c.is_control())
+        .filter(|c| !c.is_control() && !"«»".contains(*c) && !invisible(*c))
         .take(NOM_MAX)
         .collect::<String>()
         .trim()
@@ -180,6 +221,7 @@ pub fn client_de(
             "client_id et redirect_uri sont requis",
         ));
     };
+    exiger_un_retour_valable(retour)?;
     let (nom, hote, retours) = if id.starts_with("https://") {
         // La raison ne repart pas : l'adresse vient du client, et ce que Glucose a vu en la
         // suivant ne le regarde pas.
@@ -260,15 +302,8 @@ fn textes(j: Option<&Json>) -> Vec<String> {
 /// fois ne remplit rien.
 pub fn inscrire(corps: &Json) -> Result<Json, Refus> {
     let retours = textes(corps.get("redirect_uris"));
-    let valables = retours
-        .iter()
-        .all(|r| (r.starts_with("https://") && hote_de(r).is_some()) || boucle_locale(r));
-    if retours.is_empty() || !valables {
-        return Err(refus(
-            400,
-            "invalid_redirect_uri",
-            "des adresses de retour https://, ou de cet ordinateur",
-        ));
+    if retours.is_empty() || !retours.iter().all(|r| retour_valable(r)) {
+        return Err(refus(400, "invalid_redirect_uri", RETOURS));
     }
     let nom = nom_borne(
         corps
@@ -306,14 +341,9 @@ fn au_hasard<const N: usize>() -> Result<String, Refus> {
         .map_err(|e| refus(500, "server_error", e))
 }
 
-/// **Une demande d'accès arrive** de la page : elle attendra la réponse de l'utilisateur.
-pub fn demander(
-    g: &mut Guichet,
-    params: &Json,
-    client: Client,
-    adresses: &Adresses,
-    maintenant: Instant,
-) -> Result<Json, Refus> {
+/// **Tout ce qui se juge sans aller nulle part** : avant de lire le document d'identité, que la demande fait chercher sur le
+/// réseau (🐞 308).
+pub fn juger(params: &Json, adresses: &Adresses) -> Result<(), Refus> {
     let texte = |c: &str| params.get(c).and_then(Json::as_str);
     if texte("response_type") != Some("code") {
         return Err(refus(
@@ -341,10 +371,31 @@ pub fn demander(
             "cette ressource n'est pas ce Glucose",
         ));
     }
+    Ok(())
+}
+
+/// **Une demande d'accès arrive** de la page : elle attendra la réponse de l'utilisateur.
+pub fn demander(
+    g: &mut Guichet,
+    params: &Json,
+    client: Client,
+    adresses: &Adresses,
+    maintenant: Instant,
+) -> Result<Json, Refus> {
+    juger(params, adresses)?;
     g.oublier_le_perime(maintenant);
     if g.autorisations.len() >= ATTENTES_MAX {
-        g.autorisations.remove(0);
+        let pas_vue = |a: &Autorisation| !a.posee && a.issue == Issue::Attente;
+        let cedee = g.autorisations.iter().position(pas_vue).ok_or_else(|| {
+            refus(
+                503,
+                "temporarily_unavailable",
+                "d'autres demandes attendent déjà une réponse dans ce Glucose : réessaie dans un instant",
+            )
+        })?;
+        g.autorisations.remove(cedee);
     }
+    let texte = |c: &str| params.get(c).and_then(Json::as_str);
     let tirage =
         crate::plateforme::hasard::octets::<2>().map_err(|e| refus(500, "server_error", e))?;
     let code_affiche = format!("{:03}", u16::from_be_bytes(tirage) % 1000);
@@ -364,7 +415,7 @@ pub fn demander(
         demande,
         code_affiche,
         client,
-        defi: defi.to_string(),
+        defi: texte("code_challenge").unwrap_or_default().to_string(),
         etat_client: texte("state").map(str::to_string),
         posee: false,
         issue: Issue::Attente,

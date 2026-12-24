@@ -7,8 +7,8 @@ use crate::interactions::text_edit::keys::Command;
 use crate::persist::close::Ensuite;
 use crate::ui::question::Suite;
 
-/// Glucose, son travail d'avant rangé sous un nom, qui vient d'entrer dans la salle par son code.
-fn entre(d: &Path) -> GlucoseApp {
+/// Glucose, son travail d'avant rangé sous un nom, qui a donné le code d'une salle et attend sa base ; et cette base.
+fn attend_la_base(d: &Path) -> (GlucoseApp, glucose_core::types::Project) {
     let mut app = lancer(d);
     noter(&mut app, "c1", "le document d'avant");
     app.save_to(d.join("avant.glucose"));
@@ -30,8 +30,37 @@ fn entre(d: &Path) -> GlucoseApp {
     let t = salle.project.active_board_id.clone();
     let texte = glucose_core::types::Annotation::text("s1", 0.0, 0.0, "dans la salle");
     salle.add_annotation(&t, texte);
-    app.entrer_par_la_base(3, "base".into(), salle.project.clone());
+    (app, salle.project.clone())
+}
+
+/// Le même, qui vient d'y entrer.
+fn entre(d: &Path) -> GlucoseApp {
+    let (mut app, base) = attend_la_base(d);
+    app.entrer_par_la_base(3, "base".into(), base);
     app
+}
+
+/// 🐞 279 — **ce qu'on écrit en attendant la salle ne cède pas sa place à la base** : dans un brouillon que le disque prend,
+/// dans un brouillon qu'il refuse ensuite, la question vient d'abord, et tout est encore là.
+#[test]
+fn naissance_279_la_base_d_une_salle_ne_remplace_pas_ce_qu_on_ecrit() {
+    for refuse in [false, true] {
+        let d = dossier(&format!("naissance-279-salle-{refuse}"));
+        let (mut app, base) = attend_la_base(&d);
+        noter(&mut app, "un", "un");
+        app.consigner();
+        let brouillon = app.disque.ecriture.as_ref().expect("un brouillon");
+        assert!(brouillon.synchroniser().is_ok());
+        if refuse {
+            brouillon.laisser_la_place(Some(0));
+        }
+        noter(&mut app, "deux", "deux");
+        app.entrer_par_la_base(3, "base".into(), base);
+        assert!(app.ui.question.is_some(), "la question vient d'abord");
+        assert_eq!(texte_de(&app, "un").as_deref(), Some("un"));
+        assert_eq!(texte_de(&app, "deux").as_deref(), Some("deux"));
+        assert_eq!(texte_de(&app, "s1"), None);
+    }
 }
 
 fn texte_de(app: &GlucoseApp, id: &str) -> Option<String> {
@@ -185,7 +214,7 @@ fn range_puis_quitte(d: &Path) -> (GlucoseApp, PathBuf) {
     app.disque.documents = d.join("documents");
     noter(&mut app, "m1", "un mot");
     app.laisser_puis(Ensuite::Ouvrir(d.join("avant.glucose")));
-    let range = d.join("documents/Canevas 1.glucose");
+    let range = d.join("documents").join("Canevas 1.glucose");
     assert!(souvenir(d, &range).is_some_and(|s| s.dedans));
     (app, range)
 }
@@ -196,7 +225,7 @@ fn rejoint_269_renommer_un_document_ferme_garde_sa_salle() {
     let d = dossier("canevas-269-ferme");
     let (mut app, range) = range_puis_quitte(&d);
     app.renommer_le_document(&range, "Chez Bob");
-    let cible = d.join("documents/Chez Bob.glucose");
+    let cible = d.join("documents").join("Chez Bob.glucose");
     assert!(souvenir(&d, &cible).is_some_and(|s| s.dedans));
     assert_eq!(souvenir(&d, &range), None);
 }

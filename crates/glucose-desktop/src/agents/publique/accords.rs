@@ -7,7 +7,8 @@
 //! recevrait les demandes adressées à ce Glucose — pas son canevas, que personne d'autre ne tient.
 
 use crate::agents::json::Json;
-use crate::plateforme::heure::date_locale;
+use crate::dock::temps::il_y_a;
+use crate::plateforme::heure::{date_locale, jours_entre};
 use glucose_core::encodage::{base64, base64_adresse};
 use glucose_core::hash::{hex_of, sha256};
 
@@ -77,7 +78,14 @@ impl Accord {
     }
 
     /// **Cet accès, en une ligne** : qui, ce qu'il permet, jusqu'à quand, et s'il sert encore.
-    pub fn en_mots(&self) -> String {
+    pub fn en_mots(&self, maintenant: u64) -> String {
+        let (permis, visite) = (self.permis(maintenant), self.visite(maintenant));
+        format!("{} : {permis} ; {visite}", self.signature())
+    }
+
+    /// **Ce que cet accès permet**, jusqu'à quand — et, tant qu'aucune visite n'est notée, quand il
+    /// a été donné : c'est ce qui le range parmi les autres ([`Self::dernier_signe`]).
+    pub fn permis(&self, maintenant: u64) -> String {
         let droits = match self.droits {
             Droits::Ecrire => "lire et écrire",
             Droits::Lire => "lire seulement",
@@ -86,15 +94,40 @@ impl Accord {
             Duree::CetteFois => "pour cette fois",
             Duree::JusquAuRetrait => "jusqu'à ce que tu la retires",
         };
-        let servi = match self.servi {
-            Passage::Inconnu => "dernier passage inconnu".to_string(),
-            Passage::Jamais => "pas encore venue".to_string(),
-            Passage::Le(t) => date_locale(t).map_or_else(
-                || "déjà venue".to_string(),
-                |jour| format!("dernier passage le {jour}"),
-            ),
+        let donne = match self.servi {
+            Passage::Inconnu | Passage::Jamais if self.depuis > 0 => {
+                format!(", accordé {}", le_jour(self.depuis, maintenant))
+            }
+            _ => String::new(),
         };
-        format!("{} : {droits}, {duree} ; {servi}", self.signature())
+        format!("{droits}, {duree}{donne}")
+    }
+
+    /// **Sa dernière visite**, au jour près : le disque ne garde que le jour ([`Etat::passer`]), une
+    /// heure relue d'hier mentirait.
+    pub fn visite(&self, maintenant: u64) -> String {
+        match self.servi {
+            Passage::Inconnu => "visite inconnue".to_string(),
+            Passage::Jamais => "jamais venue".to_string(),
+            Passage::Le(t) => format!("vue {}", le_jour(t, maintenant)),
+        }
+    }
+
+    /// **La dernière fois qu'on sait qu'elle était là** : sa dernière visite ; à défaut, le jour de
+    /// son accord.
+    pub fn dernier_signe(&self) -> u64 {
+        match self.servi {
+            Passage::Le(t) => t,
+            Passage::Inconnu | Passage::Jamais => self.depuis,
+        }
+    }
+}
+
+/// « aujourd'hui », ou les mots de la maison pour un jour passé : « il y a 3 j ».
+fn le_jour(quand: u64, maintenant: u64) -> String {
+    match jours_entre(quand, maintenant) {
+        0 => "aujourd'hui".to_string(),
+        jours => il_y_a(jours as i64 * 86_400_000, 0),
     }
 }
 
@@ -148,6 +181,12 @@ impl Etat {
     pub fn accorder(&mut self, accord: Accord) {
         self.accords.retain(|a| a.client_id != accord.client_id);
         self.accords.push(accord);
+    }
+
+    /// **Retire la porte** à cette IA : sa clé ne vaut plus rien. Rend l'accord retiré.
+    pub fn retirer(&mut self, client_id: &str) -> Option<Accord> {
+        let rang = self.accords.iter().position(|a| a.client_id == client_id)?;
+        Some(self.accords.remove(rang))
     }
 
     pub fn lire(texte: &str) -> Option<Etat> {

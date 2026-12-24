@@ -1,0 +1,152 @@
+[
+ {
+  "nom": "L'inscription prend une adresse trompeuse",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "if retours.is_empty() || !retours.iter().all(|r| retour_valable(r)) {",
+  "apres": "if retours.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_307"
+  ]
+ },
+ {
+  "nom": "La demande croit l'inscription sur parole",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "    exiger_un_retour_valable(retour)?;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_307"
+  ]
+ },
+ {
+  "nom": "Un antislash ou un fragment passe",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "o.is_ascii_graphic() && !b\"\\\\#\".contains(&o)",
+  "apres": "o.is_ascii_graphic()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_307"
+  ]
+ },
+ {
+  "nom": "Un domaine s'écrit avec n'importe quoi",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "lue.hote.bytes().all(d_un_hote).then_some(lue)",
+  "apres": "(lue.hote.bytes().all(d_un_hote) || true).then_some(lue)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_307"
+  ]
+ },
+ {
+  "nom": "Un identifiant devant le domaine passe",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources.rs",
+  "avant": "let trompeur = |c: char| \"@\\\\\".contains(c)",
+  "apres": "let trompeur = |c: char| \"\\\\\".contains(c)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_une_adresse_se_decoupe"
+  ]
+ },
+ {
+  "nom": "Un antislash dans le domaine passe",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources.rs",
+  "avant": "let trompeur = |c: char| \"@\\\\\".contains(c)",
+  "apres": "let trompeur = |c: char| \"@\".contains(c)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_une_adresse_se_decoupe"
+  ]
+ },
+ {
+  "nom": "Une inscription passe pour vérifiée",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "        self.id.starts_with(\"https://\")\n    }",
+  "apres": "        !self.id.is_empty()\n    }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_307"
+  ]
+ },
+ {
+  "nom": "Un programme d'ici passe pour le site",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "        boucle_locale(&self.retour)\n",
+  "apres": "        self.retour.is_empty()\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_307"
+  ]
+ },
+ {
+  "nom": "Un nom ferme ses guillemets",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": " && !\"«»\".contains(*c)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_307"
+  ]
+ },
+ {
+  "nom": "Un nom porte des signes invisibles",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": " && !invisible(*c)",
+  "apres": " && (!invisible(*c) || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_307"
+  ]
+ }
+]

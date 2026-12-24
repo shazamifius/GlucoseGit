@@ -144,7 +144,7 @@ impl GlucoseApp {
     }
 
     /// Ce fichier est-il une copie reçue, à Glucose seul ?
-    fn est_recue(&self, chemin: &Path) -> bool {
+    pub(crate) fn est_recue(&self, chemin: &Path) -> bool {
         (self.depot.recues.as_deref()).is_some_and(|dossier| chemin.starts_with(dossier))
     }
 
@@ -276,11 +276,11 @@ impl GlucoseApp {
 }
 
 /// Retire une copie reçue ; déjà partie, rien à dire.
-fn retirer(chemin: &Path) {
+pub(crate) fn retirer(chemin: &Path) {
     match std::fs::remove_file(chemin) {
-        Ok(()) => crate::dire!("[video] copie reçue retirée : {}", chemin.display()),
+        Ok(()) => crate::dire!("[Glucose] copie reçue retirée : {}", chemin.display()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => crate::dire_erreur!("[video] copie reçue gardée ({e}) : {}", chemin.display()),
+        Err(e) => crate::dire_erreur!("[Glucose] copie reçue gardée ({e}) : {}", chemin.display()),
     }
 }
 

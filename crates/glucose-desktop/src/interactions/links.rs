@@ -218,7 +218,7 @@ pub(crate) fn confier_a_windows(cible: &str, verbe: &str) -> bool {
         nShow: SW_SHOWNORMAL.0,
         ..Default::default()
     };
-    // SAFETY : `info` est entièrement initialisée, sa taille dite ; les deux chaînes vivent
+    // SAFETY: `info` est entièrement initialisée, sa taille dite ; les deux chaînes vivent
     // jusqu'à la fin de l'appel, qui ne les garde pas (`SEE_MASK_NOASYNC`).
     unsafe { ShellExecuteExW(&mut info) }.is_ok()
 }

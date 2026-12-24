@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "Une adresse collée s'ouvre sans être jugée",
+  "fichier": "android/app/src/main/java/com/glucose/app/MainActivity.java",
+  "avant": "if (a == null || !adresseAdmise(a.getScheme(), a.getAuthority(), getPackageName())) {",
+  "apres": "if (a == null) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_313"
+  ]
+ },
+ {
+  "nom": "Le collage ouvre lui-même, à côté de la porte",
+  "fichier": "android/app/src/main/java/com/glucose/app/MainActivity.java",
+  "avant": "        List<Uri> ouvertes = ouvrir ? adresses : new ArrayList<>();",
+  "apres": "        getContentResolver().openInputStream(adresses.get(0));\n        List<Uri> ouvertes = ouvrir ? adresses : new ArrayList<>();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_313"
+  ]
+ }
+]

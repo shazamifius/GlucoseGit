@@ -1,0 +1,154 @@
+[
+  {
+    "nom": "Les gestes sans fichier sont jetés",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "        self.gestes.extend(gestes);\n",
+    "apres": "        drop(gestes);\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_le_brouillon"
+    ]
+  },
+  {
+    "nom": "Né ailleurs, le fichier ne les reçoit pas",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "|quand| la || Instant",
+    "apres": "|quand| la && false || Instant",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_le_brouillon"
+    ]
+  },
+  {
+    "nom": "Ce qui attendait passe dans un autre document",
+    "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+    "avant": "        self.disque.sans_fichier.oublier();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_ce_qui_attend"
+    ]
+  },
+  {
+    "nom": "Au repos, rien ne réveille la boucle",
+    "fichier": "crates/glucose-desktop/src/app/reveil.rs",
+    "avant": "        self.disque.sans_fichier.attente()\n",
+    "apres": "        None\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_la_place"
+    ]
+  },
+  {
+    "nom": "Réveillée, la boucle n'essaie rien",
+    "fichier": "crates/glucose-desktop/src/app/evenements.rs",
+    "avant": "self.disque.sans_fichier.attente().is_some() {",
+    "apres": "self.disque.sans_fichier.combien() > 99 {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_la_place"
+    ]
+  },
+  {
+    "nom": "La frappe passe devant ses gestes",
+    "fichier": "crates/glucose-desktop/src/persist/frappe.rs",
+    "avant": "self.disque.sans_fichier.attente().is_some() || !self",
+    "apres": "!self",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_la_frappe"
+    ]
+  },
+  {
+    "nom": "Un brouillon libéré s'ouvre par-dessus",
+    "fichier": "crates/glucose-desktop/src/persist/reprise/liberes.rs",
+    "avant": "            && self.disque.sans_fichier.attente().is_none()\n            && !self.is_dirty()",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_rien"
+    ]
+  },
+  {
+    "nom": "La base de la salle remplace ce qu'on écrit",
+    "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+    "avant": "        if self.is_dirty() {\n            let code",
+    "apres": "        if self.disque.sans_fichier.combien() > 0 {\n            let code",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_la_base"
+    ]
+  }
+]

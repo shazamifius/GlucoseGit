@@ -3,6 +3,7 @@
 use crate::app::GlucoseApp;
 use crate::error::DesktopError;
 use crate::interactions::presse_papiers;
+use crate::plateforme::disque_d_ici::si_c_est_ici;
 use glucose_core::types::BoardImage;
 use std::path::{Path, PathBuf};
 
@@ -72,15 +73,34 @@ impl GlucoseApp {
         // **Sous Android, le sélecteur de photos du système** (fiche 56) : ce qu'on y choisit
         // revient comme un partage, par le même chemin qu'une image envoyée de la galerie.
         #[cfg(target_os = "android")]
-        if !crate::plateforme::partage::choisir_des_images() {
-            crate::dire_erreur!("[Glucose] images : aucun selecteur de photos n'est branche");
-        }
+        self.choisir_au_telephone(crate::plateforme::partage::Choix::Photos);
         #[cfg(not(target_os = "android"))]
         self.demander_un_fichier(
             filtre_de_l_import(),
             crate::dialogue::Mode::Plusieurs,
             crate::persist::choix::Demande::ImporterDesImages,
         );
+    }
+
+    /// **« Ajouter des fichiers… »** : n'importe lesquels, plusieurs à la fois. Ils se posent comme s'ils étaient déposés ;
+    /// au téléphone, où l'on ne dépose rien, c'est la seule porte avec « Partager ».
+    pub(crate) fn choisir_des_fichiers(&mut self) {
+        #[cfg(target_os = "android")]
+        self.choisir_au_telephone(crate::plateforme::partage::Choix::Fichiers);
+        #[cfg(not(target_os = "android"))]
+        self.demander_un_fichier(
+            crate::dialogue::fichier(),
+            crate::dialogue::Mode::Plusieurs,
+            crate::persist::choix::Demande::ImporterDesImages,
+        );
+    }
+
+    /// Le sélecteur d'Android : ce qu'on y choisit revient comme un partage.
+    #[cfg(target_os = "android")]
+    fn choisir_au_telephone(&mut self, quoi: crate::plateforme::partage::Choix) {
+        if !crate::plateforme::partage::choisir(quoi) {
+            crate::dire_erreur!("[Glucose] aucun selecteur n'est branche : {quoi:?}");
+        }
     }
 
     /// **Pose les fichiers choisis au dialogue d'import**, comme s'ils étaient déposés sous le
@@ -241,12 +261,13 @@ impl GlucoseApp {
     /// Tout fichier existant passait pour une image : « Cargo.toml », relatif au dossier d'où
     /// Glucose est parti, n'était plus collé, et une erreur le remplaçait. Un texte qui n'est pas
     /// une image ni une vidéo reste un texte : rien de ce qu'on colle ne se perd. Un fichier
-    /// copié dans l'explorateur arrive par sa propre forme (1 bis), pas par ici.
+    /// copié dans l'explorateur arrive par sa propre forme (1 bis), pas par ici. Un chemin qui
+    /// mène à une autre machine reste un texte aussi, sans qu'on aille y voir (🐞 299).
     pub(crate) fn coller_un_texte(&mut self, board: &str, (wx, wy): (f64, f64), text: &str) {
         let trimmed = text.trim();
         let path = Path::new(trimmed);
         if path.is_absolute()
-            && path.is_file()
+            && si_c_est_ici(path, Path::is_file)
             && (self.place_image_file(board, path, (wx, wy)).is_ok()
                 || self.poser_une_video(board, path, (wx, wy)))
         {

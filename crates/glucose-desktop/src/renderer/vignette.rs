@@ -440,7 +440,7 @@ impl Vignettes {
 
 /// Ce qu'un pixel de vignette a coûté jusqu'ici, ou `None` tant que rien n'a été produit.
 fn nanos_par_pixel(pixels: u64, nanos: u64) -> Option<f64> {
-    (pixels > 0).then(|| nanos as f64 / pixels as f64)
+    (pixels > 0).then_some(nanos as f64 / pixels as f64)
 }
 
 /// Combien de lignes tiennent dans `reste`, et **jamais moins d'une**.

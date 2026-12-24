@@ -47,7 +47,7 @@ pub fn dossier() -> Option<PathBuf> {
 fn du_systeme() -> Option<PathBuf> {
     use windows::Win32::System::Com::CoTaskMemFree;
     use windows::Win32::UI::Shell::{FOLDERID_Downloads, SHGetKnownFolderPath, KNOWN_FOLDER_FLAG};
-    // SAFETY : l'appel ne lit que ses arguments ; la chaîne qu'il rend est à nous, et se rend
+    // SAFETY: l'appel ne lit que ses arguments ; la chaîne qu'il rend est à nous, et se rend
     // au système par `CoTaskMemFree`, une fois copiée.
     unsafe {
         let chaine = SHGetKnownFolderPath(&FOLDERID_Downloads, KNOWN_FOLDER_FLAG(0), None).ok()?;

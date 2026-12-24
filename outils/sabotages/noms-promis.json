@@ -1,0 +1,40 @@
+[
+ {
+  "nom": "Le reste d'un bloc passe pour des fichiers promis",
+  "fichier": "crates/glucose-desktop/src/plateforme/noms_promis.rs",
+  "avant": "        .take(u32::from_le_bytes(*combien) as usize)\n",
+  "apres": "        .take((u32::from_le_bytes(*combien) as usize).max(9))\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "noms_promis"
+  ]
+ },
+ {
+  "nom": "Une fiche coupée passe pour entière",
+  "fichier": "crates/glucose-desktop/src/plateforme/noms_promis.rs",
+  "avant": "    let (fiches, _) = fiches.as_chunks::<FICHE>();\n",
+  "apres": "    let mut pleins = fiches.to_vec();\n    pleins.resize(fiches.len().next_multiple_of(FICHE), 0);\n    let (fiches, _) = pleins.as_chunks::<FICHE>();\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "noms_promis"
+  ]
+ }
+]

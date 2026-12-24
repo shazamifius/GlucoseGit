@@ -42,7 +42,7 @@
  {
   "nom": "HISTOIRE-OUVERTE — le rejeu continue après un échec",
   "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
-  "avant": "    if o.geste_en_echec.is_some() {\n        return;\n    }\n",
+  "avant": "    if o.geste_en_echec.is_some() {\n        return Ok(());\n    }\n",
   "apres": "",
   "cmd": [
    "bash",

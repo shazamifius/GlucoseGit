@@ -1,0 +1,21 @@
+[
+ {
+  "nom": "Un schéma de plus, sans un mot dans la page du format",
+  "fichier": "FORMAT.md",
+  "avant": "schéma 1 à 16. Vérifiée",
+  "apres": "schéma 1 à 15. Vérifiée",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "la_page_du_format"
+  ]
+ }
+]

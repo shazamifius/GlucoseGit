@@ -97,19 +97,57 @@ fn un_accord_d_avant_se_relit_et_dit_ce_qu_il_ignore() {
         .collect::<String>()
         .replace("\"depuis\": 3,", "\"depuis\": 3");
     let relu = Etat::lire(&avant).expect("lisible");
+    let mut a = relu.accords[0].clone();
+    a.depuis = MIDI - 10 * UN_JOUR;
+    let durable = "Claude (claude.ai) : lire seulement, jusqu'à ce que tu la retires";
     assert_eq!(
-        relu.accords[0].en_mots(),
-        "Claude (claude.ai) : lire seulement, jusqu'à ce que tu la retires ; dernier passage inconnu"
+        a.en_mots(MIDI),
+        format!("{durable}, accordé il y a 10 j ; visite inconnue")
     );
-    let mut a = etat.accords[0].clone();
-    assert!(a.en_mots().ends_with("pas encore venue"));
+    // Le jour de l'accord manque : il ne s'invente pas.
+    a.depuis = 0;
+    assert_eq!(a.en_mots(MIDI), format!("{durable} ; visite inconnue"));
+    (a.servi, a.depuis) = (Passage::Jamais, MIDI);
+    let dit = format!("{durable}, accordé aujourd'hui ; jamais venue");
+    assert_eq!(a.en_mots(MIDI + 5), dit);
     (a.servi, a.duree) = (Passage::Le(MIDI), Duree::CetteFois);
-    let jour = crate::plateforme::heure::date_locale(MIDI).expect("une date");
-    let dit = a.en_mots();
-    assert!(
-        dit.ends_with(&format!("pour cette fois ; dernier passage le {jour}")),
-        "{dit}"
-    );
+    let une_fois = "Claude (claude.ai) : lire seulement, pour cette fois";
+    let dit = format!("{une_fois} ; vue il y a 3 j");
+    assert_eq!(a.en_mots(MIDI + 3 * UN_JOUR), dit);
+}
+
+/// **Une IA retirée ne revient pas par ce qu'elle avait en route** : un accord donné que sa page n'a
+/// pas encore lu, un code qu'elle n'a pas encore échangé. Une demande sans réponse, elle, attend
+/// toujours l'utilisateur.
+#[test]
+fn acces_56_une_ia_retiree_perd_aussi_ce_qu_elle_a_en_route() {
+    let b = Banc::nouveau("retiree-en-route");
+    let cle = b.obtenir_une_cle(Droits::Lire);
+    let demander = || {
+        let (_, d) = b.demander(CLAUDE, RETOUR);
+        let demande = d.get("demande").and_then(Json::as_str).expect("demande");
+        demande.to_string()
+    };
+    let accorder = || {
+        let demande = demander();
+        b.repondre(Issue::Accordee(Droits::Lire, Duree::JusquAuRetrait));
+        demande
+    };
+    let lu = b.attendre(&accorder());
+    let redirection = lu.get("redirection").and_then(Json::as_str);
+    let code = code_de(redirection.expect("redirection"));
+    let pas_lu = accorder();
+    let sans_reponse = demander();
+
+    let retiree = b.guichet.lock().expect("guichet").retirer(CLAUDE);
+    assert_eq!(retiree.map(|a| a.nom).as_deref(), Some("Claude"));
+    assert_eq!(b.mcp(&cle, &ancien(1, "tools/list", "")).0, 401);
+    let corps = formulaire(&code, VERIFICATEUR);
+    let (statut, j, _) = b.requete("POST", "/token", &[], &corps);
+    assert_eq!(statut, 400, "{j:?}");
+    assert!(b.attendre(&pas_lu).get("redirection").is_none());
+    let etat = b.attendre(&sans_reponse);
+    assert_eq!(etat.get("etat").and_then(Json::as_str), Some("attente"));
 }
 
 /// Une date qui ne s'écrit pas ne ferme pas la porte à une IA accordée.

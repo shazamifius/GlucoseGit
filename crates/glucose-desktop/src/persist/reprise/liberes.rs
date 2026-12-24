@@ -102,7 +102,11 @@ impl GlucoseApp {
         if !chemin.exists() {
             return;
         }
-        let intact = self.disque.ecriture.is_none() && self.project_path.is_none();
+        // Un travail qu'aucun fichier n'a encore pris n'en a pas non plus : lui aussi est là (🐞 279).
+        let intact = self.disque.ecriture.is_none()
+            && self.project_path.is_none()
+            && self.disque.sans_fichier.attente().is_none()
+            && !self.is_dirty();
         let dit = if !intact {
             "Un brouillon s'est libéré : il se rouvrira au prochain lancement".to_string()
         } else {

@@ -144,7 +144,7 @@ mod imp {
         engagee: usize,
     }
 
-    // Sûr : les pages appartiennent à ce seul bloc, comme les octets d'un `Vec` ; le déplacer
+    // SAFETY: les pages appartiennent à ce seul bloc, comme les octets d'un `Vec` ; le déplacer
     // vers un autre fil ne partage rien.
     unsafe impl Send for Pages {}
 
@@ -153,7 +153,7 @@ mod imp {
         static PAGE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
         *PAGE.get_or_init(|| {
             let mut info = windows::Win32::System::SystemInformation::SYSTEM_INFO::default();
-            // Sûr : `info` est local et du type que l'appel remplit.
+            // SAFETY: `info` est local et du type que l'appel remplit.
             unsafe { windows::Win32::System::SystemInformation::GetSystemInfo(&mut info) };
             (info.dwPageSize as usize).max(1)
         })
@@ -177,7 +177,7 @@ mod imp {
 
         pub fn octets(&self) -> &[u8] {
             match self {
-                // Sûr : les pages sont engagées pour `longueur` octets et vivent autant que le
+                // SAFETY: les pages sont engagées pour `longueur` octets et vivent autant que le
                 // bloc ; seule une `Tenue` y donne accès, jamais une région offerte.
                 Self::Pages(p) => unsafe {
                     std::slice::from_raw_parts(p.debut.as_ptr(), p.longueur)
@@ -188,7 +188,7 @@ mod imp {
 
         pub fn octets_mut(&mut self) -> &mut [u8] {
             match self {
-                // Sûr : comme `octets`, et l'emprunt exclusif interdit toute autre vue.
+                // SAFETY: comme `octets`, et l'emprunt exclusif interdit toute autre vue.
                 Self::Pages(p) => unsafe {
                     std::slice::from_raw_parts_mut(p.debut.as_ptr(), p.longueur)
                 },
@@ -202,7 +202,7 @@ mod imp {
 
         pub fn offrir(&mut self) -> bool {
             match self {
-                // Sûr : des pages entières, engagées par ce bloc, désignées par pointeur.
+                // SAFETY: des pages entières, engagées par ce bloc, désignées par pointeur.
                 Self::Pages(p) => unsafe {
                     OfferVirtualMemory(p.debut.as_ptr().cast(), p.engagee, VmOfferPriorityNormal.0)
                         == 0
@@ -213,7 +213,7 @@ mod imp {
 
         pub fn reprendre(&mut self) -> bool {
             match self {
-                // Sûr : les pages que `offrir` a offertes, désignées par pointeur et jamais
+                // SAFETY: les pages que `offrir` a offertes, désignées par pointeur et jamais
                 // par une tranche tant qu'elles ne sont pas reprises. Tout autre code que le
                 // succès — la mémoire jetée, ou un refus — se lit comme un contenu perdu : le
                 // refaire est toujours juste, s'en servir ne le serait pas.
@@ -235,12 +235,12 @@ mod imp {
 
     impl Pages {
         fn nouvelles(longueur: usize) -> Option<Self> {
-            // Sûr : une allocation neuve, rendue dans `drop`.
+            // SAFETY: une allocation neuve, rendue dans `drop`.
             let p =
                 unsafe { VirtualAlloc(None, longueur, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) };
             let debut = std::ptr::NonNull::new(p.cast::<u8>())?;
             let mut info = MEMORY_BASIC_INFORMATION::default();
-            // Sûr : `info` est local et du type que l'appel remplit.
+            // SAFETY: `info` est local et du type que l'appel remplit.
             let lu = unsafe {
                 VirtualQuery(
                     Some(p.cast_const()),
@@ -263,7 +263,7 @@ mod imp {
 
     impl Drop for Pages {
         fn drop(&mut self) {
-            // Sûr : l'adresse vient de `VirtualAlloc` ; `MEM_RELEASE` veut une taille nulle.
+            // SAFETY: l'adresse vient de `VirtualAlloc` ; `MEM_RELEASE` veut une taille nulle.
             let _ = unsafe { VirtualFree(self.debut.as_ptr().cast(), 0, MEM_RELEASE) };
         }
     }

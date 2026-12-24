@@ -84,6 +84,7 @@ mod cadre;
 mod entree_du_rideau;
 mod etirer;
 mod modes;
+mod noeud_voisin;
 mod rapatrier;
 mod reprendre;
 mod resize;

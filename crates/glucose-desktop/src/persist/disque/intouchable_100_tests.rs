@@ -161,3 +161,47 @@ fn un_brouillon_abime_rouvert_deux_fois() {
         .collect();
     assert!(ranges.contains(&avant), "rangé entier, jamais effacé");
 }
+
+/// **Rangé, un brouillon abîmé garde ses photos lisibles**, et le neuf les prend : il se rangeait pendant que le neuf y lisait.
+#[test]
+fn un_brouillon_abime_se_range_avec_ses_photos() {
+    use super::tests::{cle_posee, png};
+    let d = dossier("intouchable-100-photos");
+    let photo = png(&d, "photo.png", 90);
+    let octets = std::fs::read(&photo).unwrap();
+    let mut app = application(&d);
+    app.importer_des_fichiers(std::slice::from_ref(&photo));
+    image_suivante(&mut app);
+    let cle = cle_posee(&app, &photo);
+    let abime = app.disque.ecriture.as_ref().unwrap().chemin.clone();
+    assert!(app.fermer_le_document());
+    drop(app);
+    std::fs::remove_file(&photo).unwrap();
+    abimer(&abime);
+    let mut app = application(&d);
+    app.retrouver_le_travail(None);
+    poser(&mut app, "neuf", false);
+    image_suivante(&mut app);
+    assert!(!abime.exists(), "rangé");
+    assert_eq!(app.disque.objets.lire(&cle).as_ref(), Some(&octets));
+    let neuf = app.disque.ecriture.as_ref().unwrap().chemin.clone();
+    assert!(app.fermer_le_document());
+    let mut o = std::fs::File::open(&neuf).unwrap();
+    let o = histoire::ouvrir(&mut o).unwrap();
+    assert!(o.liens.contains_key(&cle), "et dans le neuf");
+}
+
+/// **Renommer un document qui ne s'écrit pas sur place n'efface pas l'ancien** : lui seul a ce qui ne se montre pas.
+#[test]
+fn renommer_un_document_abime_garde_l_ancien() {
+    let d = dossier("intouchable-100-renommer");
+    let chemin = document(&d);
+    abimer(&chemin);
+    let avant = empreinte(&chemin);
+    let mut app = rouvrir(&d, &chemin);
+    poser(&mut app, "neuf", false);
+    app.consigner();
+    app.renommer_le_document(&chemin, "Autre");
+    assert_eq!(empreinte(&chemin), avant);
+    assert!(d.join("Autre.glucose").exists());
+}

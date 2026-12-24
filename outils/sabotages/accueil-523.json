@@ -151,7 +151,7 @@
  },
  {
   "nom": "523 — relier prend l'outil d'à côté",
-  "fichier": "crates/glucose-desktop/src/ui/context_menu.rs",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/commande.rs",
   "avant": "MenuAction::Relier => Commande::Outil(ActiveTool::Arrow)",
   "apres": "MenuAction::Relier => Commande::Outil(ActiveTool::Sticky)",
   "cmd": [

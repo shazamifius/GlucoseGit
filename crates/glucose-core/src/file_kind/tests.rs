@@ -46,6 +46,8 @@ fn test_markdown_stays_raw_and_the_rest_is_fenced() {
     assert_eq!(readable("notes.md"), Some(Readable::Markdown));
     assert_eq!(readable("README.markdown"), Some(Readable::Markdown));
     assert_eq!(readable("main.rs"), Some(Readable::Fenced("rust")));
+    assert_eq!(readable("0001-un.patch"), Some(Readable::Fenced("diff")));
+    assert_eq!(readable("deux.diff"), Some(Readable::Fenced("diff")));
     assert_eq!(readable("script.ps1"), Some(Readable::Fenced("powershell")));
     assert_eq!(readable("en-tete.h"), Some(Readable::Fenced("c")));
 }

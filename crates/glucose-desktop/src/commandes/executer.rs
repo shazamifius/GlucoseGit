@@ -42,8 +42,9 @@ impl GlucoseApp {
             // Les documents, puis ses couches, faits à part (le cliquet des 80 lignes).
             C::NouveauDocument | C::OuvrirUnDocument => self.sur_les_documents(commande),
             C::Enregistrer | C::EnregistrerSous | C::Exporter => self.sur_les_documents(commande),
-            C::ImporterDesImages | C::DossierDuDisque => self.sur_les_documents(commande),
-            C::NouvelOnglet | C::ImporterUnDocument => self.sur_les_documents(commande),
+            C::ImporterDesImages | C::ImporterDesFichiers => self.sur_les_documents(commande),
+            C::DossierDuDisque | C::NouvelOnglet => self.sur_les_documents(commande),
+            C::ImporterUnDocument => self.sur_les_documents(commande),
             C::ChangerUnRaccourci | C::RetablirLesRaccourcis => self.sur_ses_couches(commande),
             C::RemettreLesTiroirs
             | C::ChoisirUnPreset
@@ -57,7 +58,7 @@ impl GlucoseApp {
             C::Copier | C::Couper | C::Coller => self.sur_le_presse_papiers(commande),
             Commande::Grouper => return self.grouper_la_selection(),
             C::ToutChoisir | C::ChoisirLesRelies => self.sur_la_selection(commande),
-            C::Dupliquer | C::Supprimer => self.sur_la_selection(commande),
+            C::Dupliquer | C::Supprimer | C::Empiler => self.sur_la_selection(commande),
             Commande::PremierPlan => self.restack(StackMove::Front),
             Commande::ArrierePlan => self.restack(StackMove::Back),
             // Les gestes sur les images choisies, faits à part (le cliquet des 80 lignes).
@@ -74,7 +75,7 @@ impl GlucoseApp {
             // La vue, faite à part (le cliquet des 80 lignes).
             C::ToutCadrer | C::CadrerLaSelection | C::Zoomer => return self.sur_la_vue(commande),
             C::Dezoomer | C::ZoomCent | C::VuePrecedente => return self.sur_la_vue(commande),
-            C::VueSuivante => return self.sur_la_vue(commande),
+            C::VueSuivante | C::NoeudVoisin(_) => return self.sur_la_vue(commande),
             C::ImageSuivante | C::ImagePrecedente => return self.sur_la_vue(commande),
             Commande::SuivreLeLien => return self.suivre_le_lien_choisi(),
             Commande::RedresserLaFleche => self.redresser_les_fleches_choisies(),
@@ -98,9 +99,8 @@ impl GlucoseApp {
             Commande::Repondre => self.repondre_au_noeud_choisi(),
             Commande::QuoiDeNeuf => self.montrer_ce_qui_est_neuf(),
             Commande::OuvrirLEmplacement => self.ouvrir_l_emplacement(),
-            Commande::StoryboardDeLaSelection => self.storyboard_de_la_selection(),
-            Commande::LireLeStoryboard => self.lire_depuis_la_case_choisie(),
-            Commande::ExporterLesPlanches => self.exporter_les_planches(),
+            C::StoryboardDeLaSelection | C::LireLeStoryboard => self.sur_le_storyboard(commande),
+            C::ExporterLesPlanches => self.sur_le_storyboard(commande),
             Commande::Signets => self.montrer_les_signets(),
             Commande::JournalTechnique => self.revoir_la_telemetrie(),
             Commande::VoirCeQuiPart => self.voir_ce_qui_part(),
@@ -123,7 +123,17 @@ impl GlucoseApp {
             Commande::ToutChoisir => self.select_all(),
             Commande::ChoisirLesRelies => _ = self.store.choisir_les_relies(),
             Commande::Dupliquer => self.duplicate_selection(),
+            Commande::Empiler => self.ordonner(commande),
             _ => self.delete_selection(),
+        }
+    }
+
+    /// **Le storyboard** : le faire, le lire, en exporter les planches.
+    fn sur_le_storyboard(&mut self, commande: Commande) {
+        match commande {
+            Commande::StoryboardDeLaSelection => self.storyboard_de_la_selection(),
+            Commande::LireLeStoryboard => self.lire_depuis_la_case_choisie(),
+            _ => self.exporter_les_planches(),
         }
     }
 
@@ -172,6 +182,7 @@ impl GlucoseApp {
             Commande::ZoomCent => self.zoomer_au_clavier(Zoom::Cent),
             Commande::ImageSuivante => self.regarder_l_image_voisine(Voisine::Suivante),
             Commande::ImagePrecedente => self.regarder_l_image_voisine(Voisine::Precedente),
+            Commande::NoeudVoisin(vers) => self.aller_au_voisin(vers),
             Commande::TimeMachine => self.basculer_la_machine(),
             Commande::Frise => self.basculer_la_frise(),
             Commande::Arbre => self.basculer_l_arbre(),
@@ -210,6 +221,7 @@ impl GlucoseApp {
             Commande::EnregistrerSous => self.enregistrer_sous_depuis_le_menu(),
             Commande::Exporter => self.export_board(),
             Commande::ImporterDesImages => self.pick_and_import_images(),
+            Commande::ImporterDesFichiers => self.choisir_des_fichiers(),
             Commande::DossierDuDisque => self.choisir_un_dossier_du_disque(),
             Commande::NouvelOnglet => self.ajouter_un_onglet(),
             Commande::ImporterUnDocument => self.choisir_un_document_a_ajouter(),

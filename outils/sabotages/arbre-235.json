@@ -2,8 +2,8 @@
  {
   "nom": "ARBRE — l'ordre de lecture ne trie plus par le haut",
   "fichier": "crates/glucose-core/src/store/arbre.rs",
-  "avant": ".total_cmp(&b.haut)",
-  "apres": ".total_cmp(&a.haut)",
+  "avant": "a.boite.top.total_cmp(&b.boite.top)",
+  "apres": "a.boite.top.total_cmp(&a.boite.top)",
   "cmd": [
    "cargo",
    "test",
@@ -17,7 +17,7 @@
  {
   "nom": "ARBRE — la gauche ne départage plus",
   "fichier": "crates/glucose-core/src/store/arbre.rs",
-  "avant": ".then(a.gauche.total_cmp(&b.gauche))",
+  "avant": ".then(a.boite.left.total_cmp(&b.boite.left))",
   "apres": "",
   "cmd": [
    "cargo",
@@ -32,8 +32,8 @@
  {
   "nom": "ARBRE — le contenu n'est plus indenté",
   "fichier": "crates/glucose-core/src/store/arbre.rs",
-  "avant": "enfants_de(board, Some(&n.id), profondeur + 1,",
-  "apres": "enfants_de(board, Some(&n.id), profondeur,",
+  "avant": "enfants_de(par_mere, Some(n.id), profondeur + 1, suite);",
+  "apres": "enfants_de(par_mere, Some(n.id), profondeur, suite);",
   "cmd": [
    "cargo",
    "test",
@@ -47,8 +47,8 @@
  {
   "nom": "ARBRE — la boucle de membranes n'est plus gardée",
   "fichier": "crates/glucose-core/src/store/arbre.rs",
-  "avant": "vues.insert(n.id.clone())",
-  "apres": "true",
+  "avant": "par_mere.remove(&mere) else",
+  "apres": "par_mere.get(&mere).cloned() else",
   "cmd": [
    "cargo",
    "test",
@@ -62,8 +62,8 @@
  {
   "nom": "ARBRE — une flèche entre dans l'arbre",
   "fichier": "crates/glucose-core/src/store/arbre.rs",
-  "avant": "Annotation::Arrow { .. } => continue,",
-  "apres": "Annotation::Arrow { .. } => (SorteDeLigne::Texte, String::new()),",
+  "avant": "Annotation::Arrow { .. } => return None,",
+  "apres": "Annotation::Arrow { .. } => (SorteDeLigne::Texte, \"\"),",
   "cmd": [
    "cargo",
    "test",
@@ -92,8 +92,8 @@
  {
   "nom": "ARBRE — « contient » ne se dit plus",
   "fichier": "crates/glucose-core/src/store/arbre.rs",
-  "avant": "lignes.len() > rang + 1",
-  "apres": "false",
+  "avant": "|s| s.profondeur > n.profondeur",
+  "apres": "|s| s.profondeur < n.profondeur",
   "cmd": [
    "cargo",
    "test",
@@ -212,7 +212,7 @@
  {
   "nom": "ARBRE — le clic ne choisit plus le nœud",
   "fichier": "crates/glucose-desktop/src/app/arbre.rs",
-  "avant": "SorteDeLigne::Image => self.store.select_image(ligne.id, false),",
+  "avant": "SorteDeLigne::Image => self.store.select_image(id, false),",
   "apres": "SorteDeLigne::Image => {}",
   "cmd": [
    "cargo",

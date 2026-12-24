@@ -375,8 +375,8 @@ fn bug_115_dupliquer_s_arrete_si_le_scribe_echoue() {
 }
 
 /// **🐞 120 — une écriture ratée ne passe pas pour faite** : refusée (un disque plein), la
-/// synchronisation qui suit le dit — une fois, à qui l'attend ; la suivante repart d'un disque
-/// à jour. Et la duplication, qui s'y fie (🐞 115), s'arrête.
+/// synchronisation le dit à qui l'attend, jusqu'à ce que ce soit écrit. Et la duplication, qui s'y fie
+/// (🐞 115), s'arrête.
 #[test]
 fn bug_120_une_ecriture_ratee_ne_passe_pas_pour_faite() {
     let bac = Bac::neuf("ecriture-ratee");
@@ -387,7 +387,7 @@ fn bug_120_une_ecriture_ratee_ne_passe_pas_pour_faite() {
             .ecriture
             .as_ref()
             .expect("une écriture")
-            .faire_rater();
+            .laisser_la_place(Some(0));
         let t = Annotation::text(id, 0.0, 200.0, "refusé par le disque");
         app.store.add_annotation(&board, t);
         app.consigner();
@@ -398,7 +398,12 @@ fn bug_120_une_ecriture_ratee_ne_passe_pas_pour_faite() {
         ecriture.synchroniser().is_err(),
         "l'échec se dit à qui attend"
     );
-    assert!(ecriture.synchroniser().is_ok(), "dit une fois");
+    assert!(
+        ecriture.synchroniser().is_err(),
+        "à chaque fois, tant que rien n'est écrit"
+    );
+    ecriture.laisser_la_place(None);
+    assert!(ecriture.synchroniser().is_ok(), "la place revenue");
     geste(&mut app, "t-refuse-2");
     app.dupliquer_le_document(&chemin);
     assert!(

@@ -43,14 +43,14 @@ pub struct Pages {
     temoins: Vec<Option<usize>>,
 }
 
-// Sûr : les pages appartiennent à ce seul bloc, comme les octets d'un `Vec`.
+// SAFETY: les pages appartiennent à ce seul bloc, comme les octets d'un `Vec`.
 unsafe impl Send for Pages {}
 
 /// La taille d'une page de ce système, lue une fois : 4 Kio, mais 16 ou 64 Kio sur certains ARM.
 fn page() -> usize {
     static PAGE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    // Sûr : une question au système, sans argument à valider.
     *PAGE.get_or_init(|| {
+        // SAFETY: une question au système, sans argument à valider.
         usize::try_from(unsafe { libc::sysconf(libc::_SC_PAGESIZE) })
             .unwrap_or(4096)
             .max(1)
@@ -75,7 +75,7 @@ impl Bloc {
 
     pub fn octets(&self) -> &[u8] {
         match self {
-            // Sûr : les pages sont obtenues pour `engagee` octets et vivent autant que le bloc ;
+            // SAFETY: les pages sont obtenues pour `engagee` octets et vivent autant que le bloc ;
             // seule une `Tenue` y donne accès.
             Self::Pages(p) => unsafe { std::slice::from_raw_parts(p.debut.as_ptr(), p.longueur) },
             Self::Tas(v) => v,
@@ -84,7 +84,7 @@ impl Bloc {
 
     pub fn octets_mut(&mut self) -> &mut [u8] {
         match self {
-            // Sûr : comme `octets`, et l'emprunt exclusif interdit toute autre vue.
+            // SAFETY: comme `octets`, et l'emprunt exclusif interdit toute autre vue.
             Self::Pages(p) => unsafe {
                 std::slice::from_raw_parts_mut(p.debut.as_ptr(), p.longueur)
             },
@@ -114,7 +114,7 @@ impl Bloc {
 impl Pages {
     fn nouvelles(longueur: usize) -> Option<Self> {
         let engagee = longueur.div_ceil(page()) * page();
-        // Sûr : une projection anonyme neuve, rendue dans `drop` ; le système la met à zéro.
+        // SAFETY: une projection anonyme neuve, rendue dans `drop` ; le système la met à zéro.
         let p = unsafe {
             libc::mmap(
                 std::ptr::null_mut(),
@@ -142,12 +142,12 @@ impl Pages {
         let base = self.debut.as_ptr();
         self.temoins = (0..self.engagee / taille)
             .map(|k| {
-                // Sûr : la page `k` est dans la projection, tenue, et personne d'autre n'y écrit.
+                // SAFETY: la page `k` est dans la projection, tenue, et personne d'autre n'y écrit.
                 let page = unsafe { std::slice::from_raw_parts(base.add(k * taille), taille) };
                 page.iter().position(|&o| o != 0)
             })
             .collect();
-        // Sûr : des pages entières de cette projection, désignées par pointeur.
+        // SAFETY: des pages entières de cette projection, désignées par pointeur.
         let offertes = unsafe { libc::madvise(base.cast(), self.engagee, libc::MADV_FREE) } == 0;
         if !offertes {
             self.temoins.clear();
@@ -162,7 +162,7 @@ impl Pages {
         let temoins = std::mem::take(&mut self.temoins);
         temoins.iter().enumerate().all(|(k, temoin)| {
             temoin.is_none_or(|i| {
-                // Sûr : l'octet est dans la projection, aligné (un octet l'est toujours), et
+                // SAFETY: l'octet est dans la projection, aligné (un octet l'est toujours), et
                 // l'emprunt exclusif du bloc interdit tout autre accès pendant l'opération.
                 let octet = unsafe { AtomicU8::from_ptr(base.add(k * taille + i)) };
                 // L'écriture, même d'une valeur inchangée, retire la page de l'offre ; l'ordre
@@ -175,7 +175,7 @@ impl Pages {
 
 impl Drop for Pages {
     fn drop(&mut self) {
-        // Sûr : la projection vient de `mmap`, avec cette taille.
+        // SAFETY: la projection vient de `mmap`, avec cette taille.
         let _ = unsafe { libc::munmap(self.debut.as_ptr().cast(), self.engagee) };
     }
 }
@@ -197,7 +197,7 @@ mod tests {
         let mut b = pages_de(4, 7);
         assert!(b.offrir(), "le noyau accepte l'offre");
         if let Bloc::Pages(p) = &b {
-            // Sûr : la troisième page de la projection.
+            // SAFETY: la troisième page de la projection.
             unsafe { std::ptr::write_bytes(p.debut.as_ptr().add(2 * page()), 0, page()) };
         }
         assert!(

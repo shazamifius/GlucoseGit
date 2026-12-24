@@ -264,6 +264,7 @@ impl GlucoseApp {
             (Raison::Commande, Self::attente_des_miroirs),
             (Raison::Commande, Self::attente_des_echanges),
             (Raison::Commande, Self::attente_d_une_reprise),
+            (Raison::Commande, Self::attente_d_un_fichier),
             (Raison::Pave, Self::attente_du_pave),
             (Raison::Appui, Self::attente_de_l_appui),
             (Raison::Defile, Self::attente_du_bord),
@@ -357,6 +358,12 @@ impl GlucoseApp {
         self.suivre_les_echanges(false);
         self.suivre_le_plugin();
         self.echanges.en_cours().then_some(4)
+    }
+
+    /// **Des gestes attendent qu'un brouillon naisse** (🐞 279) : on revient l'essayer, même si personne ne touche à rien.
+    /// L'essai se fait au tour de la boucle, pas ici.
+    fn attente_d_un_fichier(&mut self) -> Option<u64> {
+        self.disque.sans_fichier.attente()
     }
 
     /// Le curseur d'édition de texte clignote à la demi-seconde.

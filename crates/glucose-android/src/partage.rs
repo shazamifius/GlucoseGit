@@ -48,7 +48,7 @@ pub extern "system" fn Java_com_glucose_app_MainActivity_recevoirUnPartage<'l>(
     let ouverts = fichiers.into_iter().zip(debuts).zip(longueurs);
     for (((fd, debut), longueur), nom) in ouverts.zip(noms) {
         let ouvert = (fd >= 0).then(|| {
-            // SAFETY : Java a détaché ce descripteur pour nous (`detachFd`) : il est à
+            // SAFETY: Java a détaché ce descripteur pour nous (`detachFd`) : il est à
             // Rust seul, et `File` le fermera.
             let fichier = unsafe { std::fs::File::from_raw_fd(fd) };
             let longueur = u64::try_from(longueur).ok();
@@ -68,6 +68,26 @@ pub extern "system" fn Java_com_glucose_app_MainActivity_recevoirUnPartage<'l>(
         }
     );
     recevoir(partage);
+}
+
+/// `MainActivity.adresseAdmise` : Glucose ouvre-t-il cette adresse pour une autre application ? Au moindre doute, non.
+#[no_mangle]
+pub extern "system" fn Java_com_glucose_app_MainActivity_adresseAdmise<'l>(
+    mut env: EnvUnowned<'l>,
+    _classe: JClass<'l>,
+    schema: JString<'l>,
+    autorite: JString<'l>,
+    paquet: JString<'l>,
+) -> jni::sys::jboolean {
+    env.with_env(|env| -> jni::errors::Result<_> {
+        let schema = texte_ou_rien(env, &schema)?.unwrap_or_default();
+        let autorite = texte_ou_rien(env, &autorite)?.unwrap_or_default();
+        let paquet = paquet.try_to_string(env)?;
+        Ok(glucose_desktop::plateforme::partage::admise(
+            &schema, &autorite, &paquet,
+        ))
+    })
+    .resolve::<jni::errors::LogErrorAndDefault>()
 }
 
 /// `MainActivity.connaitreLeDossier`, avant que le fil de Glucose naisse (VIDEO-ANDROID-2,

@@ -5,6 +5,11 @@
 //! qu'on regardait en dernier, entier. Rien ne s'ajoute au format : une image rangée dans le fichier
 //! l'alourdirait à chaque enregistrement.
 //!
+//! La liste des documents montre la même ([`super::recents::vignettes`], RECENTS-3).
+//!
+//! **Un rideau personnel ne s'y voit pas** : c'est un carnet, et une miniature se regarde par-dessus
+//! l'épaule. Si l'on y était en dernier, elle montre le premier onglet.
+//!
 //! # MINIATURE-2 — un document inconnu, que personne n'a demandé d'ouvrir
 //!
 //! * **Le document seul se lit.** Le registre des photos ne reçoit que les octets que le document
@@ -23,6 +28,7 @@ use super::objets::{Objets, Source};
 use crate::renderer::Renderer;
 use glucose_core::persist::histoire;
 use glucose_core::persist::tauri::{self, projet::Provenance};
+use glucose_core::store::journal::reste_ici::tableaux_d_ici;
 use glucose_core::store::Store;
 use glucose_core::types::Project;
 use std::io::{BufReader, Read};
@@ -40,7 +46,7 @@ const DUREE: u32 = 10;
 
 /// **Le temps laissé aux photos** : la moitié de sa durée. Celles qui n'y sont pas gardent leur cadre,
 /// et l'autre moitié suffit à dessiner.
-const PHOTOS: Duration = Duration::from_secs(DUREE as u64 / 2);
+pub(super) const PHOTOS: Duration = Duration::from_secs(DUREE as u64 / 2);
 
 /// Le plus grand côté qu'un explorateur demande (« xx-large », la norme des miniatures).
 const COTE_MAX: u32 = 1024;
@@ -97,10 +103,13 @@ pub(crate) fn du_projet(
     Some(png)
 }
 
-/// Le tableau qu'on regardait en dernier ; vide, le premier onglet qui montre quelque chose.
+/// Le tableau qu'on regardait en dernier ; vide ou personnel, le premier onglet qui montre quelque
+/// chose.
 fn a_montrer(store: &Store) -> Option<String> {
+    let personnels = tableaux_d_ici(&store.project, None);
     std::iter::once(store.active_board_id())
         .chain(store.onglets().map(|(id, ..)| id))
+        .filter(|id| !personnels.contains(*id))
         .find(|id| store.content_bounds(id).is_some())
         .map(str::to_owned)
 }

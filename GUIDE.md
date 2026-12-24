@@ -78,6 +78,7 @@ déjà sélectionné : tapez pour le remplacer.
 | Pour… | Faites… |
 |---|---|
 | **Choisir des images sur le disque** | `Ctrl+I`, ou le bouton `Images` |
+| **Ajouter des fichiers** | clic droit dans le vide (deux touchers au téléphone), **Ajouter des fichiers…** : textes, scripts, images, plusieurs à la fois |
 | **Déposer depuis l'explorateur** | glissez un ou plusieurs fichiers sur la feuille |
 | **Déposer depuis un navigateur** *(Windows, Linux)* | glissez l'image depuis la page : Glucose la **télécharge** lui-même. Une épingle Pinterest arrive dans sa pleine résolution d'origine |
 | **Un tableau Pinterest entier** | collez son adresse, ou glissez-la depuis la barre du navigateur ; l'adresse courte de l'application, `pin.it/…`, marche aussi : ses épingles les plus récentes (Pinterest n'en publie qu'environ 25) arrivent rangées dans une membrane à son nom, chacune ouvrant sa page. Le tableau doit être public |
@@ -100,7 +101,10 @@ Déposer autre chose qu'une image marche aussi :
 - un **lien** glissé depuis la barre d'adresse *(Windows)* devient une carte qui porte
   l'adresse, cliquable ;
 - **au téléphone** *(Android)*, **Partager → Glucose** depuis une autre application pose l'image, la vidéo,
-  le lien ou le **texte** qu'elle donne : une phrase choisie dans une page garde l'adresse de sa page.
+  le lien ou le **texte** qu'elle donne : une phrase choisie dans une page garde l'adresse de sa page. Des
+  **fichiers** aussi : partagés à plusieurs, ils se rangent dans une membrane « Fichiers reçus », et `Ctrl+Z`
+  les retire tous. Un fichier qui n'est ni un texte, ni une image, ni une vidéo ne se pose pas : Glucose dit
+  son nom.
 
 ---
 
@@ -119,8 +123,10 @@ Déposer autre chose qu'une image marche aussi :
 | **Déplacer au clavier** | les flèches `← ↑ → ↓` ; avec `Maj`, dix fois plus loin |
 | **Aligner** | `Ctrl` + une flèche : chaque élément choisi vient sur le bord le plus avancé de la sélection, de ce côté ; une membrane emporte son contenu |
 | **Distribuer** | `Ctrl+Maj+→` : côte à côte en ligne, dans l'ordre où ils se tiennent ; `Ctrl+Maj+↓` : en colonne. L'écart est celui du tiroir Ordonner |
+| **Empiler en éventail** | `Ctrl+Maj+←` : les images choisies se posent les unes sur les autres, chacune un peu décalée ; on voit combien il y en a, et un clic attrape celle du dessous. `Ctrl+Maj+→` les remet côte à côte |
 | **Arbre des membranes** | la palette (`Ctrl+Maj+P`, « Arbre des membranes ») ouvre une liste : les membranes et ce qu'elles contiennent, dans l'ordre de lecture ; un clic sur une ligne choisit le nœud et la vue le cadre |
 | **Image suivante, précédente** | `Page bas`, `Page haut` : l'image d'après, ou d'avant, dans l'ordre d'ajout, devient la sélection et la vue la cadre ; au bout, on repart de l'autre bout |
+| **Aller d'un nœud à l'autre** | `Tab`, `Maj+Tab` : le nœud suivant, ou le précédent, devient la sélection — de haut en bas, puis de gauche à droite, ce qu'une membrane contient juste après elle (l'ordre de l'Arbre des membranes). La vue ne bouge que s'il n'est pas à l'écran, ou s'il y est trop petit. Rien de sélectionné, on part de ce que l'écran montre. Touche tenue, on avance |
 | **Ouvrir l'emplacement** | Palette (`Ctrl+Maj+P`) : « Ouvrir l'emplacement du document » ouvre le dossier du fichier, dans l'explorateur ; pas pour un brouillon |
 | **Normaliser** | dans la palette : « Normaliser la hauteur », « la largeur », « la taille » (le plus grand côté), « l'aire », « l'échelle » (autant de pixels de l'original par unité) — les images choisies prennent la même mesure, leur moyenne ; chacune garde sa forme et son centre |
 | **Redimensionner** | tirer l'une des huit poignées. Les coins d'une image gardent ses proportions, `Maj` les libère. `Ctrl` tenu, le côté d'en face suit en miroir : le nœud grandit depuis son centre (un groupe aussi). `Échap` pendant le geste rend la taille de départ |
@@ -322,7 +328,8 @@ un `.glucose` montre le tableau que vous regardiez en dernier. Votre document es
 sur internet ; un document abîmé garde son icône.
 
 **Les mises à jour** arrivent d'elles-mêmes : Glucose propose la nouvelle version au lancement,
-vérifie sa signature, et se relance.
+vérifie sa signature, et se relance. Au téléphone, Android ferme Glucose pour l'installer : rouvrez-le ensuite
+vous-même.
 
 ### La fenêtre
 

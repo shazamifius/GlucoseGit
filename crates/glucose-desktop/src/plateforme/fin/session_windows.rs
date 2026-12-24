@@ -47,7 +47,7 @@ fn poignee(fenetre: isize) -> HWND {
 /// procédure doit toujours trouver à qui rendre la main. Rend `false` si Windows refuse.
 pub(super) fn veiller(fenetre: isize) -> bool {
     let fenetre = poignee(fenetre);
-    // SAFETY : `fenetre` est une fenêtre vivante de ce fil (celle de `winit`, ou une fenêtre
+    // SAFETY: `fenetre` est une fenêtre vivante de ce fil (celle de `winit`, ou une fenêtre
     // d'épreuve) ; la procédure posée ne lit que des propriétés qu'elle retire avec elle.
     unsafe {
         let actuelle = GetWindowLongPtrW(fenetre, GWLP_WNDPROC);
@@ -60,7 +60,7 @@ pub(super) fn veiller(fenetre: isize) -> bool {
 
 /// **La fenêtre porte-t-elle la marque ?**
 pub(super) fn la_session_finit(fenetre: isize) -> bool {
-    // SAFETY : lire une propriété n'exige qu'une poignée ; morte, elle ne porte rien.
+    // SAFETY: lire une propriété n'exige qu'une poignée ; morte, elle ne porte rien.
     !unsafe { GetPropW(poignee(fenetre), FINIT) }.0.is_null()
 }
 
@@ -73,17 +73,22 @@ unsafe extern "system" fn procedure(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    // SAFETY: lire une propriété de la fenêtre vivante à qui Windows adresse ce message.
     let brute = unsafe { GetPropW(fenetre, ANCIENNE) }.0;
-    // SAFETY : la propriété porte la procédure qui était là avant nous ; elle n'en part qu'au
+    // SAFETY: la propriété porte la procédure qui était là avant nous ; elle n'en part qu'au
     // dernier message, après lequel plus rien n'arrive.
     let ancienne: WNDPROC =
         unsafe { std::mem::transmute::<*mut core::ffi::c_void, WNDPROC>(brute) };
     match message {
         // `wParam` faux : l'extinction est annulée, rien ne finit.
+        // SAFETY: la fenêtre vit pendant ce message ; la marque n'est jamais suivie comme un pointeur, on
+        // regarde seulement si elle est là. `WM_CLOSE` ne lit pas ses deux arguments.
         WM_ENDSESSION if wparam.0 != 0 => unsafe {
             let _ = SetPropW(fenetre, FINIT, Some(HANDLE(std::ptr::dangling_mut())));
             CallWindowProcW(ancienne, fenetre, WM_CLOSE, WPARAM(0), LPARAM(0));
         },
+        // SAFETY: la fenêtre vit jusqu'au retour de ce message ; `brute` a été lue avant que la propriété
+        // parte.
         WM_NCDESTROY => unsafe {
             if GetWindowLongPtrW(fenetre, GWLP_WNDPROC) == procedure as *const () as isize {
                 SetWindowLongPtrW(fenetre, GWLP_WNDPROC, brute as isize);
@@ -93,5 +98,7 @@ unsafe extern "system" fn procedure(
         },
         _ => {}
     }
+    // SAFETY: `ancienne` était posée avant notre procédure, et lue avant que la propriété parte ; les
+    // arguments sont ceux que Windows nous donne.
     unsafe { CallWindowProcW(ancienne, fenetre, message, wparam, lparam) }
 }

@@ -51,7 +51,7 @@ pub fn en_poseur(arguments: &[String]) -> i32 {
 }
 
 fn poser_en_administrateur(arguments: &[String]) -> Result<(), String> {
-    // SAFETY : `geteuid` ne lit que l'identité du processus ; elle ne peut pas échouer.
+    // SAFETY: `geteuid` ne lit que l'identité du processus ; elle ne peut pas échouer.
     if unsafe { libc::geteuid() } != 0 {
         return Err("seul l'administrateur pose un paquet".into());
     }
@@ -127,6 +127,10 @@ fn dossier_a_soi(temporaire: &Path) -> Result<PathBuf, String> {
 }
 
 /// Écrit un fichier qui n'existait pas, que seul ce compte lit.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ce programme tourne en administrateur, sous Linux : il n'atteint que sa liste"
+)]
 fn ecrire_neuf(chemin: &Path, octets: &[u8]) -> Result<(), String> {
     use std::io::Write;
     use std::os::unix::fs::OpenOptionsExt;

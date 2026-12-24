@@ -102,8 +102,8 @@
  {
   "nom": "PRESSE-ANDROID — un illisible ne se compte pas",
   "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-  "avant": "None => self.illisibles += 1,",
-  "apres": "None => {}",
+  "avant": "                self.illisibles += 1;\n",
+  "apres": "",
   "cmd": [
    "cargo",
    "test",

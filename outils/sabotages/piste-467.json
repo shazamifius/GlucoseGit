@@ -2,7 +2,7 @@
  {
   "nom": "467 — rien ne se refuse",
   "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
-  "avant": "!(sortie && ou.iter().any(|ip| est_de_la_maison(*ip)))",
+  "avant": "!(sortie && ou.iter().any(chez_nous))",
   "apres": "sortie || !sortie",
   "cmd": [
    "nix",
@@ -196,6 +196,36 @@
   "fichier": "crates/glucose-desktop/src/agents/publique/lien.rs",
   "avant": "&Piste::d_un_inconnu()",
   "apres": "&Piste::neuve()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "identite_une_ia"
+  ]
+ },
+ {
+  "nom": "inconnu — un nom n'est jugé que s'il est écrit en chiffres",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": "        let juge = self.0.admettre(&ou);\n",
+  "apres": "        let chiffres = uri.host().is_some_and(|h| h.parse::<std::net::IpAddr>().is_ok());\n        let juge = if chiffres { self.0.admettre(&ou) } else { Ok(()) };\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "identite_une_ia"
+  ]
+ },
+ {
+  "nom": "inconnu — le refus dit pourquoi à l'IA",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": ".map_err(|_| refus(400, \"invalid_client\", \"document d'identité introuvable\"))?;",
+  "apres": ".map_err(|e| refus(400, \"invalid_client\", e))?;",
   "cmd": [
    "cargo",
    "test",

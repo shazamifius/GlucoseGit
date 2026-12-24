@@ -144,30 +144,56 @@ impl GlucoseApp {
             self.demander_un_nom(chemin.to_path_buf(), nom, pourquoi);
             return;
         }
-        let arrive = match self.changer_de_nom(chemin, &cible) {
-            Ok(()) => format!("Renommé « {nom} »."),
+        let fait = self.changer_de_nom(chemin, &cible);
+        if fait.is_ok() {
+            self.disque.recents.suivre(chemin, &cible);
+        }
+        let arrive = match fait {
+            Ok(None) => format!("Renommé « {nom} »."),
+            Ok(Some(reste)) => format!("Renommé « {nom} ». {reste}"),
             Err(e) => format!("« {} » n'a pas pu être renommé : {e}", nom_de(chemin)),
         };
         self.montrer_les_documents(Some(arrive));
     }
 
-    /// Le fichier change de nom ; s'il est ouvert, son écriture le suit.
-    fn changer_de_nom(&mut self, chemin: &Path, cible: &Path) -> Result<(), String> {
+    /// Le fichier change de nom ; s'il est ouvert, son écriture le suit. Rend ce qu'il faut dire si l'ancien reste.
+    fn changer_de_nom(
+        &mut self,
+        chemin: &Path,
+        cible: &Path,
+    ) -> Result<Option<&'static str>, String> {
         if self.project_path.as_deref() != Some(chemin) {
+            let frappe = crate::persist::scribe::chemin_de_saisie(&self.disque.brouillons, chemin);
+            if crate::persist::scribe::abri::chemin_des_textes(&frappe).exists() {
+                // Ce que son disque avait refusé l'attend sous ce nom-là.
+                return Err("des changements attendent d'y être écrits, ouvre-le d'abord".into());
+            }
             crate::persist::atomic::renommer_sans_ecraser(chemin, cible)
                 .map_err(|e| e.to_string())?;
             self.ce_qui_est_pose_suit(&chemin.to_string_lossy(), &cible.to_string_lossy());
             self.la_salle_suit(Some(&chemin.display().to_string()), cible);
             self.oublier_la_salle(chemin);
-            return Ok(());
+            return Ok(None);
         }
-        self.changer_le_nom_du_document(cible.to_path_buf());
+        let quitte = self.changer_le_nom_du_document(cible.to_path_buf());
         if self.project_path.as_deref() != Some(cible) {
             return Err("sa copie n'a pas pu prendre ce nom".into());
         }
-        std::fs::remove_file(chemin).map_err(|e| format!("l'ancien fichier reste : {e}"))?;
+        // Il ne s'efface que s'il était encore le nôtre : ce qui ne s'écrivait plus sur place garde ce qui n'a pas pu se montrer
+        // (🐞 100), et un autre programme a pu y poser sa version (🐞 281). Il garde alors sa salle aussi.
+        match quitte.filter(|q| q == chemin) {
+            Some(q) => {
+                std::fs::remove_file(q).map_err(|e| format!("l'ancien fichier reste : {e}"))?
+            }
+            None if chemin.exists() => {
+                return Ok(Some(
+                    "L'ancien fichier reste, entier : tu n'écrivais plus dedans.",
+                ))
+            }
+            None => {}
+        }
         self.oublier_la_salle(chemin);
-        Ok(())
+        Ok(None)
     }
 
     /// **Duplique ce document** sous « X copie », rangé à côté.
@@ -225,9 +251,12 @@ impl GlucoseApp {
         let arrive = if self.project_path.as_deref() == Some(chemin) {
             format!("« {nom} » est encore ouvert : il n'est pas supprimé.")
         } else {
+            let frappe = crate::persist::scribe::chemin_de_saisie(&self.disque.brouillons, chemin);
             match std::fs::remove_file(chemin) {
                 Ok(()) => {
+                    crate::persist::scribe::abri::oublier(&frappe);
                     self.oublier_la_salle(chemin);
+                    self.disque.recents.oublier(chemin);
                     format!("« {nom} » est supprimé.")
                 }
                 Err(e) => format!("« {nom} » n'a pas pu être supprimé : {e}"),

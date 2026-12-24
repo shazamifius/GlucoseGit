@@ -3,10 +3,11 @@
 # (A) y entre. Le téléphone range ce canevas (« Canevas 1 »), le fichier est effacé, un document privé se range sous le même nom :
 # relancé, il reste privé. Puis le vrai fichier est remplacé par le privé : pareil, et Glucose le dit. A ne doit jamais lire « secret ».
 # Lance et coupe lui-même une salle locale (port 8799, ou SALLE_PORT). Efface les données de Glucose sur ce téléphone.
+# Une application publiée ne prend pas de réglage au lancement : `EN_LIGNE=1` l'essaie par le vrai relais, dans une salle neuve.
 #
 #   GLUCOSE_EXE=<binaire du bureau> GLUCOSE_TELEPHONE=… [GLUCOSE_ANDROID=…] bash outils/android/essai_nom_repris_270.sh <dossier>
 set -u
-[ $# -eq 1 ] && [ -n "${GLUCOSE_TELEPHONE:-}" ] || { sed -n '2,8p' "$0"; exit 2; }
+[ $# -eq 1 ] && [ -n "${GLUCOSE_TELEPHONE:-}" ] || { sed -n '2,9p' "$0"; exit 2; }
 D=$1; mkdir -p "$D/salle"; ICI=$(cd "$(dirname "$0")" && pwd); PORT=${SALLE_PORT:-8799}; A=com.glucose.app
 T() { bash "$ICI/telephone_virtuel.sh" "$@"; }
 sh_() { T adb shell "$@" 2>/dev/null | tr -d '\r'; }
@@ -32,23 +33,25 @@ la() { sh_ "ls '$1' 2>/dev/null" | grep -q .; }
 nouveau() { sh_ input keycombination 113 42; sleep 1.5; T capture "$D/nouveau-$1.png"; sh_ input keyevent 66; sleep 2; }
 ecrire() { sh_ input keyevent 48; sleep 0.5; sh_ input tap 300 1300; sleep 2; sh_ input text "$1"; sleep 1.5; T capture "$D/ecrit-$1.png"; sh_ input keyevent 4; sleep 1; sh_ input tap 1000 700; sleep 1; }
 
+if [ -z "${EN_LIGNE:-}" ]; then
 # Dans sa propre session : la couper ne touche qu'elle.
 setsid bash -c 'echo $$ > "$1"; cd "$2" && exec npx wrangler dev --ip 127.0.0.1 --port "$3" --inspector-port "$(($3 + 1000))" --persist-to "$4"' \
   _ "$D/relais.pid" "$ICI/../porte" "$PORT" "$D/salle" > "$D/relais.txt" 2>&1 &
+fi
 # Le réglage du lancement s'efface aussi : resté sur le téléphone, il fait planter en boucle l'application publiée, et cache
 # à Android comment Glucose a fini.
-export GLUCOSE_EXE; trap 'A arreter; pkill -s "$(cat "$D/relais.pid")"; sh_ "setprop wrap.$A \"\""' EXIT
-for _ in $(seq 60); do curl -s -m1 -o /dev/null http://127.0.0.1:$PORT && break; sleep 0.5; done
-curl -s -m1 -o /dev/null http://127.0.0.1:$PORT || { echo "la salle locale ne répond pas : $D/relais.txt"; exit 2; }
+export GLUCOSE_EXE; trap 'A arreter; [ -n "${EN_LIGNE:-}" ] || pkill -s "$(cat "$D/relais.pid")"; sh_ "setprop wrap.$A \"\""' EXIT
+[ -n "${EN_LIGNE:-}" ] || for _ in $(seq 60); do curl -s -m1 -o /dev/null http://127.0.0.1:$PORT && break; sleep 0.5; done
+[ -n "${EN_LIGNE:-}" ] || curl -s -m1 -o /dev/null http://127.0.0.1:$PORT || { echo "la salle locale ne répond pas : $D/relais.txt"; exit 2; }
 T adb root > /dev/null; sleep 3; T adb wait-for-device
 tuer; sh_ pm clear $A > /dev/null
-sh_ "setprop wrap.$A 'GLUCOSE_RELAIS=http://10.0.2.2:$PORT'"
+[ -n "${EN_LIGNE:-}" ] || sh_ "setprop wrap.$A 'GLUCOSE_RELAIS=http://10.0.2.2:$PORT'"
 lance; sh_ input tap 540 1665; sleep 1
 
 
 collaborer; sh_ input tap 540 1232; sleep 2.5; entree; sleep 4; sh_ input keyevent 4; sleep 1
 CODE=$(sh_ cat $R | grep -o 'glucose-[a-z]*-[A-Za-z0-9_-]*' | head -1); [ -n "$CODE" ] || { echo "pas de code"; exit 2; }
-A demarrer "$D/a" "$D/a1" GLUCOSE_RELAIS="http://127.0.0.1:$PORT" DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null; sleep 5
+A demarrer "$D/a" "$D/a1" GLUCOSE_RELAIS="$([ -n "${EN_LIGNE:-}" ] || echo "http://127.0.0.1:$PORT")" DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null; sleep 5
 A presse-ecrire "$CODE"; A ctrlmaj p; sleep 0.8; A taper collaborer; sleep 0.8; A touche Return; sleep 1.5; A touche Tab; sleep 0.3; A touche Return
 sleep 1.5; A touche Return; sleep 1.5; A touche Return; sleep 4; A touche Escape; sleep 1; A capture "$D/a.png" moitie
 ecrire commun; juge "$(attendre a_lit commun)" "A est dans la salle : il lit ce que le téléphone y écrit"

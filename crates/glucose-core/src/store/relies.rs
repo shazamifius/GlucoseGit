@@ -37,7 +37,8 @@ fn liens<'a>(b: &'a Board) -> Vec<Lien<'a>> {
 }
 
 impl Store {
-    fn est_choisi(&self, id: &str) -> bool {
+    /// Ce nœud, ou cette flèche, est-il choisi ?
+    pub fn est_choisi(&self, id: &str) -> bool {
         self.selected_annotation_ids.contains(id)
             || self.selected_image_ids.contains(id)
             || self.selected_folder_ids.contains(id)

@@ -2,6 +2,7 @@
 
 use super::{Annotation, Board, Domain, Id};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PresetSlot {
@@ -52,7 +53,8 @@ impl BoardZone {
 /// Les octets bruts des images ne polluent plus jamais les snapshots de la pile d'undo.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct AssetStore {
-    pub blobs: HashMap<String, Vec<u8>>,
+    /// Deux clés d'une même image tiennent les mêmes octets, une seule fois en mémoire (🐞 302).
+    pub blobs: HashMap<String, Arc<Vec<u8>>>,
 }
 
 impl AssetStore {
@@ -62,12 +64,17 @@ impl AssetStore {
         }
     }
 
-    pub fn insert(&mut self, id: impl Into<String>, bytes: Vec<u8>) {
-        self.blobs.insert(id.into(), bytes);
+    pub fn insert(&mut self, id: impl Into<String>, bytes: impl Into<Arc<Vec<u8>>>) {
+        self.blobs.insert(id.into(), bytes.into());
     }
 
     pub fn get(&self, id: &str) -> Option<&[u8]> {
         self.blobs.get(id).map(|v| v.as_slice())
+    }
+
+    /// Les mêmes octets, à garder sans les recopier.
+    pub fn partager(&self, id: &str) -> Option<Arc<Vec<u8>>> {
+        self.blobs.get(id).cloned()
     }
 
     pub fn len(&self) -> usize {

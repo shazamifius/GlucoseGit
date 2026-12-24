@@ -521,6 +521,8 @@ fn partage_survit_la_base_recue_ne_coupe_pas_le_partage_qu_on_rejoint() {
         app.lancement.agents.boite.clone().unwrap(),
         Default::default(),
     );
+    // Rejoindre part toujours d'un document vierge (`commencer_a_rejoindre`).
+    app.adopter_un_document_vierge();
     let objets = Arc::clone(&app.disque.objets);
     let qui = crate::app::collaborer::signature::Qui::d_epreuve("c0c", "Carla", 1);
     app.lancement.agents.partage = Some(CanevasPartage::neuf(

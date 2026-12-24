@@ -181,8 +181,8 @@
  },
  {
   "nom": "VS Code, Windows — un lecteur réseau se touche",
-  "fichier": "crates/glucose-desktop/src/plateforme/depot_windows/editeur.rs",
-  "avant": "sur_un_disque_d_ici(chemin) && regarder(chemin)",
+  "fichier": "crates/glucose-desktop/src/plateforme/disque_d_ici.rs",
+  "avant": "est_ici(chemin) && regarder(chemin)",
   "apres": "regarder(chemin)",
   "cmd": [
    "bash",

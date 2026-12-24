@@ -16,6 +16,8 @@ use std::time::Duration;
 
 #[cfg(not(windows))]
 mod flux;
+#[cfg(target_os = "linux")]
+pub(super) use flux::{configurer, saluer};
 pub mod relance;
 pub mod trames;
 #[cfg(windows)]

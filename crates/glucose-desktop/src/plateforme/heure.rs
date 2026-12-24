@@ -36,6 +36,28 @@ pub fn date_locale(secondes: u64) -> Option<String> {
     Some(format!("{:02}/{:02}/{}", h.jour, h.mois, h.annee))
 }
 
+/// Un jour, en secondes.
+const JOUR: u64 = 86_400;
+
+/// **Combien de fois minuit a sonné** de l'instant `avant` à l'instant `apres` (secondes depuis
+/// 1970), à l'horloge de l'utilisateur : hier soir est à un jour de ce matin. Sans fuseau connu,
+/// le minuit du temps universel.
+pub fn jours_entre(avant: u64, apres: u64) -> u64 {
+    let minuit = |t: u64| {
+        let ici = i64::try_from(t).ok().and_then(|s| s.checked_mul(1000));
+        let ecoulees = ici.and_then(heure_locale).map_or(t % JOUR, |h| {
+            u64::from(h.heure) * 3600 + u64::from(h.minute) * 60 + t % 60
+        });
+        t.saturating_sub(ecoulees)
+    };
+    jours_ronds(minuit(apres).saturating_sub(minuit(avant)))
+}
+
+/// Les jours entre deux minuits : celui où l'heure change dure 23 ou 25 heures.
+fn jours_ronds(secondes: u64) -> u64 {
+    (secondes + JOUR / 2) / JOUR
+}
+
 /// L'heure locale de l'instant `instant_ms` (millisecondes Unix), ou `None` si le système ne
 /// la donne pas.
 pub fn heure_locale(instant_ms: i64) -> Option<HeureLocale> {
@@ -63,7 +85,7 @@ mod imp {
         };
         let mut utc = SYSTEMTIME::default();
         let mut local = SYSTEMTIME::default();
-        // SAFETY : les deux appels lisent et écrivent des structures possédées ici, vivantes
+        // SAFETY: les deux appels lisent et écrivent des structures possédées ici, vivantes
         // pendant l'appel ; `None` demande le fuseau courant du système.
         unsafe {
             FileTimeToSystemTime(&ft, &mut utc).ok()?;
@@ -87,9 +109,10 @@ mod imp {
 
     pub(super) fn heure_locale(instant_ms: i64) -> Option<HeureLocale> {
         let secondes = libc::time_t::try_from(instant_ms.div_euclid(1000)).ok()?;
-        // SAFETY : `tm` est une structure de nombres, valide à zéro ; `localtime_r` n'écrit que
+        // SAFETY: `tm` est une structure de nombres, valide à zéro ; `localtime_r` n'écrit que
         // dans elle, et ne garde aucun des deux pointeurs.
         let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+        // SAFETY: `secondes` et `tm` sont locales et vivent pendant l'appel.
         if unsafe { libc::localtime_r(&secondes, &mut tm) }.is_null() {
             return None;
         }
@@ -119,6 +142,21 @@ mod imp {
 mod tests {
     use super::*;
 
+    /// **Hier soir est à un jour de ce matin**, même à une heure d'écart — compter les secondes
+    /// dirait zéro jour ; deux instants d'une même journée sont à zéro, une horloge reculée aussi.
+    #[test]
+    fn acces_56_les_jours_se_comptent_a_minuit() {
+        const MIDI: u64 = 1_798_027_200;
+        let h = heure_locale(MIDI as i64 * 1000).expect("une heure locale");
+        let minuit = MIDI - u64::from(h.heure) * 3600 - u64::from(h.minute) * 60;
+        assert_eq!(jours_entre(minuit - 1800, minuit + 1800), 1);
+        assert_eq!(jours_entre(minuit, minuit + JOUR - 1), 0);
+        assert_eq!(jours_entre(MIDI, MIDI + 40 * JOUR), 40);
+        assert_eq!(jours_entre(MIDI + 40 * JOUR, MIDI), 0);
+        // Le jour où l'heure change dure 23 ou 25 heures.
+        assert_eq!((jours_ronds(23 * 3600), jours_ronds(25 * 3600)), (1, 1));
+    }
+
     /// Le format est celui de Tauri, zéros compris.
     #[test]
     fn test_une_heure_s_ecrit_au_style_court_francais() {
@@ -144,7 +182,7 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .expect("apres 1970")
             .as_millis() as i64;
-        // SAFETY : l'appel ne fait que rendre une structure par valeur.
+        // SAFETY: l'appel ne fait que rendre une structure par valeur.
         let horloge = unsafe { GetLocalTime() };
         let converti = heure_locale(maintenant).expect("Windows connaît son fuseau");
         let minutes = |h: u16, m: u16| i32::from(h) * 60 + i32::from(m);

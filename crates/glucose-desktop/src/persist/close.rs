@@ -92,7 +92,84 @@ fn question_du_travail(label: &str) -> Question {
     }
 }
 
+/// **La question du disque qui refuse** (🐞 280) : le quitter perdrait ce qui n'est pas écrit — sauf si un autre disque le
+/// garde. « Réessayer » d'abord : la seule réponse qui ne perde rien.
+fn question_du_disque(label: &str, combien: usize, a_l_abri: bool, ailleurs: &str) -> Question {
+    let quoi = match combien {
+        0 | 1 => "un changement n'est pas écrit".to_string(),
+        n => format!("{n} changements ne sont pas écrits"),
+    };
+    let sinon = match a_l_abri {
+        true => "Si tu quittes quand même, Glucose les garde à l'abri, et te les rendra quand tu le rouvriras",
+        false => "Si tu quittes quand même, ils seront perdus",
+    };
+    Question {
+        titre: "Le disque refuse d'enregistrer".into(),
+        texte: format!(
+            "« {label} » : {quoi}, le disque est plein ou débranché. Libère de la place, puis réessaie ; ou annule, et \
+             enregistre-le ailleurs ({ailleurs}). {sinon}."
+        ),
+        choix: vec![
+            ("Réessayer".into(), Reponse::Oui),
+            ("Quitter quand même".into(), Reponse::Non),
+            ("Annuler".into(), Reponse::Annuler),
+        ],
+        ..Default::default()
+    }
+}
+
+/// **Un autre programme a remplacé ou effacé le fichier** (🐞 281) : ce qu'on y écrit n'est plus sous ce nom, ni nulle part une
+/// fois la fenêtre fermée. `reste` : un fichier, le leur, porte encore ce nom.
+fn question_du_nom_pris(label: &str, reste: bool) -> Question {
+    let (fait, perdu) = match reste {
+        true => (
+            "remplacé",
+            "ce que tu y as écrit, et que l'autre version n'a pas, sera perdu",
+        ),
+        false => ("effacé", "le document entier sera perdu"),
+    };
+    Question {
+        titre: "Ce fichier n'est plus le tien".into(),
+        texte: format!(
+            "Un autre programme a {fait} « {label} » pendant que tu y travaillais, une synchronisation peut-être. Ta version \
+             n'est plus que dans cette fenêtre. Si tu quittes sans la garder, {perdu}."
+        ),
+        choix: vec![
+            ("Enregistrer sous…".into(), Reponse::Oui),
+            ("Quitter sans garder".into(), Reponse::Non),
+            ("Annuler".into(), Reponse::Annuler),
+        ],
+        ..Default::default()
+    }
+}
+
 impl GlucoseApp {
+    /// Un autre programme a-t-il pris le nom du document ouvert ? (🐞 281)
+    pub(crate) fn son_nom_est_pris(&self) -> bool {
+        (self.disque.ecriture.as_ref()).is_some_and(|e| e.son_nom_est_pris())
+    }
+
+    /// **Le disque refuse-t-il ce document ?** (🐞 280) Un document nommé se dit enregistré dès que ses gestes sont confiés :
+    /// ici, on attend sa réponse. Rend alors la question.
+    pub(super) fn refus_du_disque(&self) -> Option<Question> {
+        // Un travail sans nom a déjà sa question, qui l'enregistre ailleurs ; un canevas partagé où l'on n'a rien écrit n'en a
+        // pas, et la croix ne le fermait plus.
+        let ecriture = self.disque.ecriture.as_ref();
+        let e = ecriture.filter(|e| !e.brouillon || !self.is_dirty())?;
+        e.synchroniser().err()?;
+        let label = self.document_label();
+        if e.son_nom_est_pris() {
+            return Some(question_du_nom_pris(&label, e.chemin.exists()));
+        }
+        let ailleurs = self.dire_enregistrer_ailleurs();
+        Some(question_du_disque(
+            &label,
+            e.en_attente(),
+            e.a_l_abri(),
+            &ailleurs,
+        ))
+    }
+
     /// **La croix, ou la mise à jour prête** : le document se ferme, puis `apres`.
     ///
     /// INVARIANT SAVE-3 — la fermeture ne perd jamais de travail (R-48). Un document propre
@@ -108,6 +185,10 @@ impl GlucoseApp {
             self.demander(question, Suite::Fermer(apres));
             return;
         }
+        if let Some(question) = self.refus_du_disque() {
+            self.demander(question, Suite::Fermer(apres));
+            return;
+        }
         let ferme = self.fermer_le_document();
         self.apres_la_fermeture(ferme, apres);
     }
@@ -115,8 +196,13 @@ impl GlucoseApp {
     /// La réponse à la question de la fermeture. « Enregistrer » sur un travail sans nom
     /// choisit d'abord où : la fermeture attend ce choix ([`Self::apres_l_enregistrement`]).
     pub(crate) fn repondre_a_la_fermeture(&mut self, reponse: Reponse, apres: Apres) {
-        if reponse == Reponse::Oui && self.project_path.is_none() {
-            self.enregistrer_puis(Puis::Fermer(apres));
+        let pris = self.son_nom_est_pris();
+        if reponse == Reponse::Oui && (pris || self.project_path.is_none()) {
+            // Rien à soi dedans, et le disque refusait : « Réessayer », pas lui donner un nom.
+            match pris || self.is_dirty() {
+                true => self.enregistrer_puis(Puis::Fermer(apres)),
+                false => self.fermer_puis(apres),
+            }
             return;
         }
         let ferme = self.close_with(CloseChoice::de(reponse));
@@ -134,7 +220,9 @@ impl GlucoseApp {
                 let ferme = ecrit && self.fermer_le_document();
                 self.apres_la_fermeture(ferme, apres);
             }
-            Puis::Laisser(ensuite) if ecrit => self.poursuivre(ensuite),
+            Puis::Laisser(ensuite) if ecrit && self.refus_du_disque().is_none() => {
+                self.poursuivre(ensuite)
+            }
             Puis::Laisser(_) => {}
         }
     }
@@ -191,6 +279,10 @@ impl GlucoseApp {
         }
         self.terminer_les_gestes_en_cours();
         self.consigner();
+        if let Some(question) = self.refus_du_disque() {
+            self.demander(question, Suite::Laisser(ensuite));
+            return;
+        }
         let sans_nom = (self.disque.ecriture.as_ref()).is_some_and(|e| e.brouillon);
         let laisse = if !self.is_dirty() && !sans_nom {
             true
@@ -213,8 +305,12 @@ impl GlucoseApp {
     /// La réponse à la question du départ : le document laissé, `ensuite` part — après le
     /// choix de l'endroit, pour un travail sans nom qu'on enregistre.
     pub(crate) fn repondre_au_depart(&mut self, reponse: Reponse, ensuite: Ensuite) {
-        if reponse == Reponse::Oui && self.project_path.is_none() {
-            self.enregistrer_puis(Puis::Laisser(ensuite));
+        let pris = self.son_nom_est_pris();
+        if reponse == Reponse::Oui && (pris || self.project_path.is_none()) {
+            match pris || self.is_dirty() {
+                true => self.enregistrer_puis(Puis::Laisser(ensuite)),
+                false => self.laisser_puis(ensuite),
+            }
             return;
         }
         if self.laisser_avec(CloseChoice::de(reponse)) {
@@ -228,21 +324,24 @@ impl GlucoseApp {
             Ensuite::Vierge => self.adopter_un_document_vierge(),
             Ensuite::Rejoindre(code) => self.commencer_a_rejoindre(code),
         }
+        // Rien n'a pris sa place : il reste, et se garde comme avant la question.
+        self.disque.sans_le_garder = false;
     }
 
     /// La réponse appliquée avant d'ouvrir l'autre document — séparée de la question pour se
-    /// vérifier sans elle. Rien n'est fermé ici : si l'ouverture échoue ensuite, le document
-    /// reste celui qu'on regarde, et continue de s'écrire.
+    /// vérifier sans elle. **Rien n'est fermé ni lâché ici**, « Quitter quand même » compris : si
+    /// l'ouverture échoue ensuite, le document reste celui qu'on regarde, et continue de s'écrire.
+    /// C'est l'autre document, une fois lu, qui prend sa place ([`Self::quitter_le_document`]).
     pub(crate) fn laisser_avec(&mut self, choix: CloseChoice) -> bool {
         match choix {
             CloseChoice::Cancel => false,
             CloseChoice::Discard => {
-                self.abandonner_le_brouillon();
+                self.disque.sans_le_garder = true;
                 true
             }
             CloseChoice::Save => {
                 self.save_project();
-                !self.is_dirty()
+                !self.is_dirty() && self.refus_du_disque().is_none()
             }
         }
     }

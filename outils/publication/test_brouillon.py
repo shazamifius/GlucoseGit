@@ -1,5 +1,10 @@
 """Les épreuves de `brouillon.py` : une étiquette perdue, un fichier manquant, et il n'est pas prêt."""
+import os
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from brouillon import manques, retouche
 
@@ -48,6 +53,18 @@ class Brouillon(unittest.TestCase):
 
     def test_une_retouche_redit_toujours_l_etiquette(self):
         self.assertEqual(retouche("1.0.0", "texte"), {"tag_name": "v1.0.0", "body": "texte"})
+
+    @unittest.skipIf(os.name == "nt", "le faux gh est un script")
+    def test_une_reponse_accentuee_se_lit_quel_que_soit_l_alphabet_du_systeme(self):
+        with tempfile.TemporaryDirectory() as d:
+            faux = Path(d, "gh")
+            faux.write_text("#!/bin/sh\nprintf 'pr\\303\\252t \\305\\215'\n")
+            faux.chmod(0o755)
+            lire = "import sys; sys.path.insert(0, sys.argv[1]); import brouillon; print(ascii(brouillon.gh('x')))"
+            ici = str(Path(__file__).parent)
+            sans_utf8 = {"PATH": f"{d}:{os.environ['PATH']}", "LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+            dit = subprocess.run([sys.executable, "-c", lire, ici], env=sans_utf8, capture_output=True, text=True)
+        self.assertEqual(dit.stdout.strip(), ascii("prêt \u014d"), dit.stderr)
 
 
 if __name__ == "__main__":

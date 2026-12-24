@@ -2,8 +2,8 @@
  {
   "nom": "RECU-2 — le nom reçu oublié",
   "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-  "avant": "let nom = nom_de_la_copie(nom, extension);",
-  "apres": "let nom = nom_de_la_copie(None, extension);",
+  "avant": "Some(extension) => nom_de_la_copie(nom, extension),",
+  "apres": "Some(extension) => nom_de_la_copie(None, extension),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -42,8 +42,8 @@
  {
   "nom": "RECU-2 — le nom jamais coupé",
   "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-  "avant": "let mut fin = souche.len().min(place);",
-  "apres": "let mut fin = souche.len();",
+  "avant": "let souche = match couper(souche, place) {",
+  "apres": "let _ = place;\n    let souche = match souche {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -62,8 +62,8 @@
  {
   "nom": "RECU-2 — coupé au milieu d'un caractère",
   "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-  "avant": "        fin -= 1;\n",
-  "apres": "        break;\n",
+  "avant": "file_kind::truncate_on_char_boundary(nom, place).trim_end()",
+  "apres": "nom[..nom.len().min(place)].trim_end()",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -102,8 +102,8 @@
  {
   "nom": "RECU-2 — le nom reçu non assaini",
   "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-  "avant": ".map(super::moisson::nom_sur)",
-  "apres": ".map(str::to_string)",
+  "avant": "(nom.map(str::trim).filter(|n| !n.is_empty())).map(super::moisson::nom_sur)",
+  "apres": "(nom.map(str::trim).filter(|n| !n.is_empty())).map(str::to_string)",
   "cmd": [
    "bash",
    "outils/borne.sh",

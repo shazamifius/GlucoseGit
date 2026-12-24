@@ -26,6 +26,7 @@ mod etat;
 mod operations;
 
 use crate::error::CoreError;
+pub use crate::persist::bytes::DILATATION_MAX;
 use crate::persist::tauri::{illisible, Valeur};
 use colonnes::Curseur;
 use operations::{Colonnes, Forme, Op};
@@ -33,15 +34,6 @@ use std::collections::HashMap;
 
 /// La signature d'un morceau Automerge.
 pub const MAGIE: [u8; 4] = [0x85, 0x6f, 0x4a, 0x83];
-
-/// **Ce qu'une importation peut faire naître en mémoire, en tout** (🐞 156 et 159, fiche 391).
-/// DEFLATE dilate jusqu'à mille fois, et le RLE des colonnes sans limite : sans borne, quelques
-/// mégaoctets forgés demandaient des gigaoctets, et l'application tombait faute de mémoire.
-/// 512 Mio, c'est des dizaines de millions d'opérations, au-delà des dix millions de nœuds de la
-/// charte qu'aucun document de Glucose Tauri n'a approchés ; et une machine de 4 Go y survit.
-/// Ce qu'une lecture décompresse et chaque opération qu'elle annonce s'y comptent, **avant**
-/// d'être réservés : beaucoup de petites bombes ne font pas une grande.
-pub const DILATATION_MAX: usize = 512 << 20;
 
 /// **Le reste de [`DILATATION_MAX`] pour une lecture** : chaque décompression et chaque
 /// opération le consomment, et ce qui le dépasserait est refusé avant de naître. Un refus se

@@ -27,7 +27,7 @@ Aucun port n'est ouvert : Glucose n'écoute pas sur le réseau. Il se connecte d
 | **Le journal technique** | **éteint** : une question, une fois | à la fin d'une session, ou au lancement suivant | des mesures et les plantages, jamais un document ni un nom ([`TELEMETRIE.md`](TELEMETRIE.md)) ; gardés 90 jours | `glucose-boite-noire.telemetrie.workers.dev`, chez Cloudflare, au compte de l'auteur |
 | **Le canevas partagé** | **éteint** | quand on partage ou qu'on rejoint ; il se relie de nouveau au lancement suivant, tant qu'on ne l'a pas quitté | les gestes, les curseurs et les photos, chiffrés par une clé que le relais n'a pas (ChaCha20-Poly1305) | `glucose-porte.telemetrie.workers.dev`, au même compte |
 | **La porte aux IA du nuage** | **éteinte** | quand on l'ouvre ; elle se rouvre au lancement suivant, tant qu'on ne l'a pas fermée | ce que l'IA autorisée lit du document ouvert. Le relais le voit passer **en clair** ; son code n'en garde rien | le même relais, puis le fournisseur de l'IA |
-| **L'identité d'une IA** | **éteinte**, avec la porte | quand une IA demande à entrer, **avant** la question à l'utilisateur | une demande de la page où cette IA dit qui elle est | l'adresse `https://` que l'IA donne |
+| **L'identité d'une IA** | **éteinte**, avec la porte | quand une IA demande à entrer, **avant** la question à l'utilisateur | une demande de la page où cette IA dit qui elle est | l'adresse `https://` que l'IA donne, refusée si elle mène à ce poste ou au réseau local ; aucun renvoi n'est suivi. Derrière un mandataire, c'est lui qui joint l'adresse, et ses règles valent |
 | **L'API de Google** | **éteinte** : il faut donner une clé | à chaque message | la conversation, et ce que le modèle lit du document ouvert | `generativelanguage.googleapis.com` |
 | **Une image venue du web** | à chaque geste | quand on dépose ou partage une image dont on n'a que l'adresse, ou dont le site a une plus grande copie | une demande de l'image, ou de sa page | le site de l'image |
 | **Un plugin** | **éteint** | quand on en installe un par son adresse | des demandes de trois fichiers de réglages, jamais du code | `api.github.com`, `raw.githubusercontent.com` |
@@ -50,7 +50,8 @@ rien ne sort sans le lui demander. `crates/glucose-desktop/src/plateforme.rs` es
   s'écrivent dans l'adresse : `http://nom:motdepasse@mandataire.exemple.fr:3128`.
 - **Il doit laisser passer un tunnel** (`CONNECT`) vers le port 443 des adresses du tableau. Le chiffrement se fait
   dedans, avec le serveur : le mandataire ne lit rien. S'il ouvre lui-même le chiffrement pour l'inspecter, Glucose
-  refuse la connexion, car il ne reconnaît que les autorités publiques.
+  refuse la connexion. Sous Linux, il demande alors à l'utilisateur s'il croit le certificat ajouté à l'ordinateur, et
+  lui dit qui pourra lire quoi ; les canevas partagés restent chiffrés de bout en bout.
 - **Ce que Glucose ne sait pas suivre, il le dit et ne sort pas** : un mandataire SOCKS, une identité NTLM ou Kerberos.
   Il ne lit pas les réglages du bureau (GNOME, KDE, macOS), ceux d'Android, ni un fichier de configuration automatique (PAC).
 
@@ -161,13 +162,21 @@ avertissement. Sur un parc, vérifiez le fichier une fois, puis distribuez-le pa
 
 ## Ce que nous ne garantissons pas
 
-- **La stabilité** : c'est une bêta. Un document écrit par une version récente est refusé par une plus
+- **La stabilité** : c'est une bêta. Ses défauts, d'abord ceux qui peuvent perdre un texte ou le montrer, sont
+  écrits dans [Défauts connus](DEFAUTS-CONNUS.md). Un document écrit par une version récente est refusé par une plus
   ancienne, donc tout le parc se met à jour ensemble. Le format gelé et un canal stable viendront avec la 2.0,
   pas avant : d'ici là, le format change encore, et appeler une version « stable » serait faux.
 - **La continuité** : une seule personne tient le projet, et ses serveurs. Si elle s'arrête, il reste le code,
   sous licence [MIT](LICENSE), et les documents, qui vivent sur vos disques et s'exportent en Markdown, en SVG
   et en PNG.
-- **Un regard extérieur** : personne d'extérieur n'a audité le code, ni le chiffrement du partage.
+- **Un regard extérieur** : personne d'extérieur n'a audité le code, ni le chiffrement du partage. Ce
+  chiffrement (ChaCha20-Poly1305) est écrit par nous. Nos épreuves le comparent, octet pour octet, à la norme
+  (RFC 8439) et à une bibliothèque connue, `ring`, sur des centaines de messages tirés au hasard
+  (`crates/glucose-desktop/tests/chiffre_contre_ring.rs`). Le calcul d'empreintes (SHA-256), qui tire les clés d'un
+  canevas de son code d'invitation, est écrit par nous aussi, et comparé à `ring` au même endroit. Cela attrape une
+  erreur ; ce n'est pas un audit.
+- **L'accessibilité** : un lecteur d'écran ne lit rien de Glucose, et aucune norme (RGAA, WCAG) n'a été
+  vérifiée. Une personne aveugle ne peut pas s'en servir.
 - **Un cadre juridique** : aucun accord de sous-traitance des données (RGPD), aucun délai de réponse promis.
 - **Un délai d'effacement d'un canevas partagé** : le relais garde ses gestes chiffrés tant que celui qui l'a
   partagé ne les efface pas (Collaborer › « Effacer ce canevas du relais… »), ou n'en change pas les codes.

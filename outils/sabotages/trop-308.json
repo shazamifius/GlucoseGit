@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "La plus vieille cède sa place, même affichée",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "        let pas_vue = |a: &Autorisation| !a.posee && a.issue == Issue::Attente;",
+  "apres": "        let pas_vue = |a: &Autorisation| a.issue == Issue::Attente;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "trop_308"
+  ]
+ },
+ {
+  "nom": "Le document d'identité se cherche avant de juger",
+  "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
+  "avant": "let client = juge.and_then(|()| oauth::client_de(&params, c.chercher));",
+  "apres": "let client = oauth::client_de(&params, c.chercher).and_then(|x| juge.map(|()| x));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "trop_308"
+  ]
+ }
+]

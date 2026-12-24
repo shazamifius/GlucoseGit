@@ -134,7 +134,7 @@ impl Lecteur {
                 revents: 0,
             };
             let ms = i32::try_from(reste.as_millis()).unwrap_or(i32::MAX).max(1);
-            // Sûr : un seul descripteur, celui de notre connexion, vivant le temps de l'appel.
+            // SAFETY: un seul descripteur, celui de notre connexion, vivant le temps de l'appel.
             if unsafe { libc::poll(&mut veille, 1, ms) } < 0
                 && std::io::Error::last_os_error().kind() != std::io::ErrorKind::Interrupted
             {

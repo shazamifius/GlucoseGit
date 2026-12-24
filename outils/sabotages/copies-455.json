@@ -438,5 +438,45 @@
    "--",
    "test_334_jamais"
   ]
+ },
+ {
+  "nom": "455 — un brouillon se nomme par ses chiffres",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "        return \"un document sans nom\".into();",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — une date passe pour un document sans nom",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": " && document.len() > \"2026-12-24\".len()",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
  }
 ]

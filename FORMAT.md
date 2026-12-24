@@ -1,0 +1,260 @@
+# Le format des fichiers `.glucose`
+
+Cette page décrit un document Glucose assez précisément pour le relire **sans notre code**. Si Glucose s'arrêtait
+demain, elle suffirait à retrouver vos textes, vos images, leurs places et leurs liens.
+
+*Conteneur 2 à 4, schéma 1 à 16. Vérifiée sur le code du 24 décembre 2026.*
+
+À côté : [`exemple.glucose`](outils/format/exemple.glucose), un petit document écrit par Glucose, et
+[`lire_glucose.py`](outils/format/lire_glucose.py), un lecteur en Python écrit d'après cette page seule. Il n'a besoin que de
+Python : `python3 lire_glucose.py exemple.glucose` écrit le document en JSON, et `--images DOSSIER` en sort les images.
+
+## En bref
+
+Un fichier a deux parties, à la suite :
+
+1. **la base** : un document entier, à un moment donné, et ses images ;
+2. **la queue** : tout ce qui a été fait depuis, geste après geste. Glucose n'écrit qu'à la fin du fichier.
+
+Pour retrouver le document : lire la base, puis rejouer la queue dans l'ordre. **La base seule est périmée**, parfois
+presque vide : ne vous y arrêtez pas.
+
+Rien n'est chiffré, ni compressé (une image garde ses propres octets : PNG, JPEG…).
+
+## Les briques
+
+| écrit ici | sur le disque |
+|---|---|
+| `u8`, `u16`, `u32`, `u64`, `i32`, `i64` | petit-boutiste (l'octet le plus léger d'abord) |
+| `f64` | 8 octets, IEEE 754, petit-boutiste ; jamais `NaN` ni l'infini |
+| `compte` | entier sans signe en LEB128 : 7 bits par octet, le plus léger d'abord ; le bit 0x80 dit « encore un octet » |
+| `texte` | un `compte` d'octets, puis de l'UTF-8 |
+| `oui/non` | un octet, 0 ou 1 |
+| `T?` | un octet : 0, absent ; 1, suivi de `T` |
+| `[T]` | un `compte`, puis autant de `T` |
+| `empreinte` | 32 octets, un SHA-256 |
+
+Un instant est un `i64`, en millisecondes depuis le 1ᵉʳ janvier 1970 (UTC). Une place est en unités du canevas,
+l'origine en haut à gauche, `y` vers le bas. Une couleur est un texte (`#3b82f6`).
+
+## La base
+
+```text
+EN-TÊTE, 16 octets
+   0..8    « GLUCOSE » puis 0x1a
+   8..10   u16   version du conteneur : 2, 3 ou 4
+  10..12   u16   si la version est 4 : le plus haut schéma écrit dans ce fichier ; sinon 0
+  12..16   u32   N, le nombre de sections
+
+TABLE, N fois 56 octets
+   0..1    u8    nature : 1 manifeste, 2 document, 3 image, 4 réservée
+   1..8          zéros
+   8..16   u64   où commence le contenu, depuis le début du fichier
+  16..24   u64   sa longueur
+  24..56         son empreinte
+
+CONTENUS, à la suite
+```
+
+Une nature inconnue se saute. **La base finit** là où finit la section qui va le plus loin : la queue commence là.
+
+**Refusez** un conteneur plus récent que 4, ou un schéma plus récent que 16 : le fichier dit alors des choses que
+cette page ne connaît pas.
+
+**Le manifeste** :
+
+```text
+schéma du document   u16
+nom du projet        texte
+écrit le             i64
+images               [ clé: texte, empreinte, taille: u64 ]
+```
+
+Une image du document porte une **clé** (son `source`). Le manifeste, puis la queue, relient chaque clé à une empreinte ;
+l'empreinte mène aux octets : une section de nature 3, ou un objet de la queue. Deux clés peuvent mener aux mêmes octets.
+
+## La queue
+
+Des entrées, l'une derrière l'autre, jusqu'à la fin du fichier :
+
+```text
+   0..1    u8    nature
+   1..4          zéros
+   4..8    u32   longueur L du contenu
+   8..16         la somme, 8 octets
+  16..16+L       le contenu
+```
+
+**La somme enchaîne chaque entrée à la précédente** :
+
+```text
+somme(0) = les 8 premiers octets de SHA-256( la table de la base, ses N × 56 octets )
+somme(k) = les 8 premiers octets de SHA-256( somme(k−1) ‖ nature ‖ L en u32 ‖ H )
+```
+
+`H` est le SHA-256 du contenu ; pour un objet (nature 1), c'est l'empreinte que ses 32 premiers octets annoncent.
+
+Une entrée dont la somme est fausse marque la fin : une écriture a été coupée là. Ce qui précède est intact. *(Glucose
+sait aussi enjamber une entrée abîmée au milieu : si la suivante se vérifie avec la somme **écrite** dans l'entrée
+abîmée, seule celle-ci est perdue. Un lecteur simple peut s'en passer.)*
+
+| nature | nom | contenu |
+|---|---|---|
+| 1 | objet | `empreinte`, puis les octets de l'image |
+| 2 | geste | `schéma: u16`, `instant: i64`, `auteur: u64`, `[édition]` |
+| 3 | instantané | `schéma: u16`, puis un **document** entier |
+| 4 | jalon | `instant: i64`, `genre: u8` (0 nommé, 1 enregistrement), `nom: texte` |
+| 5 | lien | `clé: texte`, `empreinte` |
+| 6 | vue | `tableau actif: texte`, `[ tableau: texte, caméra, signets ]` |
+| 0x81 | auteur | `auteur: u64`, `est une IA: oui/non`, `nom: texte` |
+| 0x82 | note | `instant: i64`, `auteur: u64`, `rang du geste: u64`, `texte`, puis, s'il reste des octets, `[nœud: texte]` |
+| 0x83 | retrait | `instant: i64`, `auteur: u64`, `rang du geste: u64`, `instant de la note: i64`, `retirée: u8` |
+
+**Une nature inconnue de 0x80 ou plus se saute** : elle ne change pas le document. Une nature inconnue plus petite
+interdit d'aller plus loin.
+
+**Rejouer** : partir du document de la base ; un **instantané** le remplace entier ; un **geste** applique ses éditions
+dans l'ordre ; une **vue** pose la caméra et les signets de chaque tableau qu'elle nomme, et le tableau actif. Pour aller
+vite, on part du dernier instantané. Pour l'état d'hier, on s'arrête au geste voulu.
+
+Un auteur que rien ne déclare est l'utilisateur, sur un de ses lancements de Glucose. Le nom d'un auteur est ce qu'il a
+dit de lui : une attribution, pas une signature.
+
+### Les éditions d'un geste
+
+Un `u8` dit la sorte, puis :
+
+| | sorte | contenu |
+|---|---|---|
+| 0 | image | `tableau: texte`, case de **image** |
+| 1 | annotation | `tableau: texte`, case de **annotation** |
+| 2 | dossier | `tableau: texte`, case de **dossier** |
+| 3 | case de storyboard | `tableau: texte`, case de **panneau** |
+| 4 | zones | `tableau: texte`, `[zone]` avant, `[zone]` après |
+| 5 | nom d'un tableau | `tableau: texte`, avant: `texte`, après: `texte` |
+| 6 | déplacement | voir plus bas |
+| 7 | tableau | case de **tableau** |
+| 8 | domaine | case de **domaine** |
+| 9 | preset | case de **preset** |
+| 10 | nom du projet | avant: `texte`, après: `texte` |
+| 11 | tableau actif | avant: `texte`, après: `texte` |
+| 12 | ordre des tableaux | `[texte]` avant, `[texte]` après : les identifiants |
+| 13 | storyboard | `tableau: texte`, case de **storyboard** (aux schémas 3 et 4 : l'avant et l'après sans rang ; c'est le rang 0) |
+
+**Une case** : `rang: compte`, `avant: T?`, puis l'après. Le rang est une place dans la liste du tableau, à partir de zéro,
+au moment du geste.
+
+* pas d'avant, un après : insérer à ce rang ;
+* un avant, pas d'après : retirer ;
+* les deux : remplacer.
+
+**L'après** commence par un octet : 0, absent ; 1, un `T` entier ; **2, une différence** (schéma 16) : la longueur de
+l'après en octets (`compte`), puis des pas jusqu'à l'atteindre. Un pas est un `compte` `p`, et `n = p >> 1` :
+
+* `p` pair : `n` octets neufs suivent ;
+* `p` impair : un `compte` suit, le décalage d'où copier `n` octets **dans les octets de l'avant**, tels qu'ils
+  sont écrits juste devant (sans leur octet « présent »).
+
+Les octets ainsi refaits se lisent comme un `T`.
+
+**Un déplacement** : `tableau: texte`, `dx: f64`, `dy: f64`, les rangs des images, des annotations et des dossiers
+(trois `[compte]`), puis `[ rang: compte, bouts: u8 ]` pour les flèches dont un seul bout bouge (1 : l'origine, 2 : la
+cible, 3 : les deux). Une flèche citée parmi les annotations bouge entière, ses points de passage compris.
+
+## Le document
+
+Les champs se suivent, sans nom ni séparateur, dans cet ordre exact. **« dès 7 »** : le champ n'existe que si le schéma
+est 7 ou plus. Le schéma est celui du manifeste pour la base, et celui que porte chaque geste ou instantané pour lui.
+
+**document** : `version: texte`, `nom: texte`, `[tableau]`, `tableau actif: texte`, `[preset]`, `[domaine]`,
+`adresse de partage: texte?`, `adresse des images: texte?`, `créé: i64`, `changé: i64`
+
+**tableau** : `id: texte`, `nom: texte`, `[image]`, `[annotation]`, `[dossier]`, `[panneau]`, `[zone]`, `caméra`,
+`signets`, `créé: i64`, `changé: i64`, puis ses storyboards : `[storyboard]` dès 5 ; `storyboard?` aux schémas 3 et 4 ;
+rien avant
+
+**caméra** : `x: f64`, `y: f64`, `échelle: f64` · **signets** : `[ nom: texte, caméra ]`
+
+**image** — `x` et `y` sont son **centre** :
+`id: texte`, `membrane: texte?`, `référence?`, `source: texte?`, `x`, `y`, `largeur`, `hauteur`, `rotation` (cinq `f64`,
+la rotation en radians), `verrouillée: oui/non`, `étiquettes: [texte]`, `case: texte?`, `adresse web: texte?`,
+`largeur d'origine: f64`, `hauteur d'origine: f64`, `vidéo: oui/non`, dès 2 : le recadrage, quatre `f64` (gauche, haut,
+droite, bas : la part de l'original retirée à chaque bord, de 0 à 1), `ajustement: texte?`, `[poids]`, `miroir de: texte?`, `date?`,
+dès 6 : `retournée: oui/non`, dès 7 : `joue seule: oui/non`, `gardée à côté: oui/non`, dès 8 : `affiche: texte?` (la clé
+d'une autre image), dès 13 : `pixels nets: oui/non`, dès 14 : `en gris: oui/non`, dès 15 : `opacité: u8`
+
+**référence** : un `u8` ; 0 : `sha256: texte`, `type: texte`, `taille: u64?` ; 1 : `adresse: texte`, `sha256: texte?`,
+`taille: u64?`
+
+**annotation** : un `u8` dit laquelle.
+
+* **0, un texte** (Markdown) : `id: texte`, `x: f64`, `y: f64`, `largeur: f64?`, `hauteur: f64?`, `texte`, `corps: f64?`,
+  `couleur: texte?`, `curseur: compte?`, `fichier d'origine: texte?`, `membrane: texte?`, `[poids]`, `miroir de: texte?`,
+  `date?`, dès 9 : `largeur libre: oui/non`
+* **1, un post-it** : `id: texte`, `x: f64`, `y: f64`, `largeur: f64?`, `hauteur: f64?`, `texte`, `corps: f64?`,
+  `couleur: texte?`, `fond: texte?`, `curseur: compte?`, `opérateur: u8?` (0 et, 1 ou, 2 mais, 3 parce que),
+  `fichier d'origine: texte?`, `membrane: texte?`, `[poids]`, `miroir de: texte?`, `date?`
+* **2, une flèche** : `id: texte`, `x`, `y`, `x2`, `y2` (quatre `f64`), `texte?`, `corps: f64?`, `couleur: texte?`,
+  `forme: texte?`, `double: oui/non`, `relation: u8?` (0 est précurseur, 1 contredit, 2 hérite de, 3 inspire, 4 dépend de,
+  5 illustre), `épaisseur: f64?`, `points de passage: [ x: f64, y: f64 ]`, `origine: texte?`, `cible: texte?` (les `id`
+  des deux nœuds), `bloc d'origine: texte?`, `bloc cible: texte?`, `passage d'origine?`, `passage cible?`,
+  `texte long: texte?`, `tableau de la cible: texte?`, `membrane: texte?`, `[poids]`, `miroir de: texte?`, `date?`
+* **3, une membrane** : `id: texte`, `x`, `y`, `largeur`, `hauteur` (quatre `f64`), `couleur: texte?`, `titre: texte?`,
+  `état: u8` (0 ouverte, 1 minimisée, 2 étirée), `[rideau]`, `membrane: texte?`, `[poids]`, `miroir de: texte?`, `date?`
+
+**passage** : un `u8` ; 0 : `texte` ; 1 : `[ début: i64, fin: i64, citation: texte, avant: texte?, après: texte? ]`. Début et
+fin comptent des octets du texte ; s'ils ne tombent pas sur la citation, c'est elle qu'il faut chercher.
+
+**poids** (un domaine posé sur un nœud) : `domaine: texte`, `poids: f64`, de 0 à 1
+
+**date** (la place d'un nœud dans le temps, telle que l'utilisateur la donne) : `début: i64`, `fin: i64`, `nom: texte?`
+
+**rideau** : `id: texte`, `propriétaire: texte`, `son nom: texte`, `sa couleur: texte`, `visible: u8` (0 de lui seul, 1 de
+tous), `modifiable: u8` (0 par lui, 1 par tous), `replié: f64?`, `déplié: f64?`, `tableau: texte?`,
+`[ id: texte, texte, créé: i64 ]`, `créé: i64`
+
+**dossier** : `id: texte`, `nom: texte`, `couleur: texte`, `x`, `y`, `largeur`, `hauteur` (quatre `f64`),
+`tableau qu'il ouvre: texte`, `miroir de: texte?`, `miroir du disque?`
+
+**miroir du disque** : `dossier: texte`, `mode: texte`, `lu le: i64`, `filtre: texte?`, `sous-dossiers: oui/non`,
+`ordre: u8?`, `à relire: oui/non`
+
+**panneau** (une case de storyboard) : `id: texte`, `rang: i32`, `description: texte`, `x`, `y`, `largeur`, `hauteur` (quatre
+`f64`), dès 4 : `durée en ms: compte?`, `plan: u8?`, `textes: [texte]`, dès 5 : `storyboard: texte`
+
+**storyboard** : `format: u8`, `largeur: f64`, `colonnes: compte`, `écart: f64`, dès 4 : `durée d'une case en ms: compte`,
+`champs: [texte]`, dès 5 : `id: texte`, dès 10 : `papier: u8`, dès 11 : `place du numéro: u8`, `numérotation: u8`, dès 12 :
+un `oui/non` par champ (écrit sous les cases ; sans compte devant)
+
+**zone** : `case: texte`, `x`, `y`, `largeur`, `hauteur` (quatre `f64`)
+
+**preset** : `id: texte`, `nom: texte`, `description: texte`,
+`[ id: texte, nom: texte, couleur: texte, description: texte, rang: i32 ]`, `fourni: oui/non`, `créé: i64`
+
+**domaine** : `id: texte`, `nom: texte`, `couleur: texte`, `icône: texte`, `défini le: i64`
+
+## Lire sans se tromper
+
+* Un octet de trop ou de moins dans un document, un geste ou un manifeste dit une erreur de lecture : le contenu doit
+  tomber juste.
+* Un champ que le schéma n'a pas encore vaut ce qu'il était avant d'exister : non, rien, ou 255 pour une opacité. Un même
+  document peut donc mêler des gestes de schémas différents.
+* Glucose ramène ce qui sort de son monde (± 8 388 608) : un nombre plus grand vient d'un fichier abîmé.
+* Un nœud est dans la membrane que nomme son champ `membrane`, pas dans celle qui l'entoure à l'écran.
+* Une image « gardée à côté » n'est pas dans le fichier : sa `source` est un chemin sur le disque de son auteur.
+
+## Ce qui n'est pas dans ce fichier
+
+Le texte en cours de frappe, les réglages, les codes d'un canevas partagé et les accès donnés aux IA vivent dans le
+dossier de Glucose. Le fichier porte en revanche **son histoire** : un texte effacé s'y trouve encore. Pour donner
+un document sans son passé, exportez-le.
+
+## Ce qui changera d'ici la 2.0
+
+**Le format n'est pas gelé.** Jusqu'à la 2.0, un schéma nouveau peut arriver avec une version ; cette page le suivra.
+
+* Ce qui est écrit reste lisible : une version nouvelle ouvre tous les schémas d'avant, depuis le 1.
+* Un numéro donné (une nature, une édition, une relation) ne change jamais de sens.
+* Un champ nouveau s'ajoute avec un numéro de schéma de plus, et un document ne prend ce numéro que s'il s'en sert.
+* **À la 2.0, le format sera gelé** ([pour une institution](INSTITUTION.md#ce-que-nous-ne-garantissons-pas)), et cette
+  page avec lui.

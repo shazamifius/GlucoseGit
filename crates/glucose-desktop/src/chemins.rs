@@ -59,12 +59,25 @@ pub const VIDEOS_POSEES: &str = "videos-posees.txt";
 pub const VIDEOS_RECUES: &str = "videos-recues";
 /// Qui frappe à la porte de ce document (🐞 56, fiche 289) : le guet des autres fenêtres.
 pub const ATTENTION: &str = "attention";
+/// Les documents épinglés en tête de la liste (RECENTS-3).
+pub const EPINGLES: &str = "documents-epingles.txt";
+/// Les vignettes de cette liste (RECENTS-3), chacune nommée par [`nom_d_une_vignette`].
+pub const VIGNETTES: &str = "vignettes";
 
-/// **Le nom de fichier d'une vidéo reçue**, pour une clé (un chemin d'un autre appareil) :
-/// FNV-1a, qui ne change jamais d'une exécution à l'autre — la reprise en dépend.
-pub fn nom_d_une_video_recue(cle: &str) -> String {
-    let h = cle.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+/// L'empreinte d'un chemin : FNV-1a, qui ne change jamais d'une exécution à l'autre.
+fn empreinte(cle: &str) -> u64 {
+    cle.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-    });
-    format!("{h:016x}.video")
+    })
+}
+
+/// **Le nom de fichier d'une vidéo reçue**, pour une clé (un chemin d'un autre appareil) : la
+/// reprise dépend de ce qu'il ne change jamais.
+pub fn nom_d_une_video_recue(cle: &str) -> String {
+    format!("{:016x}.video", empreinte(cle))
+}
+
+/// **Le nom de fichier d'une vignette**, pour le chemin de son document.
+pub fn nom_d_une_vignette(document: &str) -> String {
+    format!("{:016x}.png", empreinte(document))
 }

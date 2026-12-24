@@ -11,6 +11,8 @@ const COPIE: Reponse = Reponse::Choix(1);
 const REDEMANDER: Reponse = Reponse::Choix(2);
 pub(crate) const MINICARTE: Reponse = Reponse::Choix(3);
 const SORTIR: Reponse = Reponse::Choix(4);
+#[cfg(target_os = "linux")]
+pub(super) const CERTIFICATS: Reponse = Reponse::Choix(5);
 
 impl GlucoseApp {
     /// **Au lancement** : le dossier des réglages, et ceux que l'image lit.
@@ -61,13 +63,18 @@ impl GlucoseApp {
                 "\nTes documents vivent dans Glucose : Android les efface s'il est désinstallé.";
             choix.push(("Garder mes documents hors de Glucose…".to_string(), SORTIR));
         }
+        // Derrière un mandataire qui ouvre le chiffrement, et là seulement.
+        #[cfg(target_os = "linux")]
+        let certificats = super::certificats_reglage::dans_les_reglages(&mut choix);
+        #[cfg(not(target_os = "linux"))]
+        let certificats = "";
         choix.push(("Fermer".to_string(), Reponse::Annuler));
         let version = crate::mise_a_jour::origine::dite();
         let gere = politique.annonce().map(|a| a + "\n\n").unwrap_or_default();
         let question = Question {
             titre: "Réglages".into(),
             texte: format!(
-                "{gere}{version}.\nMinicarte : {minicarte} % de sa taille d'origine.\n{maj}\n{copie}\n{reparer}{documents}"
+                "{gere}{version}.\nMinicarte : {minicarte} % de sa taille d'origine.\n{maj}\n{copie}\n{reparer}{certificats}{documents}"
             ),
             choix,
             ..Default::default()
@@ -82,6 +89,8 @@ impl GlucoseApp {
             COPIE => self.montrer_la_copie_md(None),
             MINICARTE => self.montrer_la_minicarte(None),
             SORTIR => self.sortir_tous_les_documents(),
+            #[cfg(target_os = "linux")]
+            CERTIFICATS => self.changer_les_certificats(),
             // La fenêtre revient : sa ligne dit le choix retenu (pas de message de plus).
             REDEMANDER => {
                 let reglages = self.lancement.reglages.clone();

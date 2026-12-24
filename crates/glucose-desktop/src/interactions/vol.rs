@@ -142,6 +142,16 @@ impl Vol {
         });
     }
 
+    /// **Arrive** à cette destination dès la prochaine image, sans voler : le système demande moins
+    /// de mouvement. C'est un départ dont le temps est déjà passé — le lieu quitté se retient de même
+    /// (`Alt+Z`).
+    pub fn arriver(&mut self, cible: Viewport) {
+        self.voler_vers(cible);
+        if let Some(depart) = self.depart.as_mut() {
+            depart.ecoule = f64::INFINITY;
+        }
+    }
+
     /// Abandonne le vol en cours : la vue reste où elle est.
     ///
     /// Appelé dès que la main reprend la navigation — un vol est une intention passée, et
@@ -253,13 +263,20 @@ pub fn ecart_max_en_pixels(a: Viewport, b: Viewport, ecran: ScreenSize) -> f64 {
 /// l'identité —, centrée ; réduite seulement si la boîte ne tient pas. C'est la vue d'une
 /// carte qu'on reprend en édition : lisible comme quand on l'écrivait.
 pub fn vue_sur(boite: Rect, ecran: ScreenSize, bandeau: f64) -> Viewport {
+    vue_a(boite, 1.0, ecran, bandeau)
+}
+
+/// **La vue qui montre une boîte à cette échelle**, centrée ; réduite seulement si la boîte ne tient
+/// pas.
+pub fn vue_a(boite: Rect, echelle: f64, ecran: ScreenSize, bandeau: f64) -> Viewport {
     let cadre = cadrage_du_contenu(boite, ecran, bandeau);
-    if cadre.scale >= 1.0 {
+    if cadre.scale >= echelle {
         let utile = (ecran.height - bandeau).max(1.0);
+        let centre = boite.center();
         Viewport {
-            scale: 1.0,
-            x: ecran.width / 2.0 - (boite.left + boite.width / 2.0),
-            y: bandeau + utile / 2.0 - (boite.top + boite.height / 2.0),
+            scale: echelle,
+            x: ecran.width / 2.0 - centre.x * echelle,
+            y: bandeau + utile / 2.0 - centre.y * echelle,
         }
     } else {
         cadre
@@ -346,26 +363,36 @@ impl crate::app::GlucoseApp {
     /// emprise, flèches comprises) : un résultat de `Ctrl+F`, une place d'un domaine, l'étape d'un
     /// ancrage. Rend faux si le tableau actif ne le porte pas — la vue reste alors où elle est.
     pub fn voler_vers_le_noeud(&mut self, id: &str) -> bool {
-        // Là où l'œil le voit : dans le passé que la Time Machine montre, s'il le montre.
-        let Some(boite) = self
-            .vu()
-            .active_board()
-            .and_then(|b| glucose_core::arrow::emprise(b, id))
-        else {
+        let Some(boite) = self.emprise_vue(id) else {
             return false;
         };
+        let (ecran, bandeau) = self.ecran_du_vol();
+        self.vol.voler_vers(vue_sur(boite, ecran, bandeau));
+        self.sonder();
+        true
+    }
+
+    /// **L'emprise d'un nœud du tableau actif, là où l'œil le voit** : dans le passé que la Time
+    /// Machine montre, s'il le montre. `None` si le tableau ne le porte pas.
+    pub(crate) fn emprise_vue(&self, id: &str) -> Option<Rect> {
+        let boite = self
+            .vu()
+            .active_board()
+            .and_then(|b| glucose_core::arrow::emprise(b, id))?;
         // Un nœud d'une minimisée se voit dans sa boîte, à l'échelle réduite (fiche 278) : c'est
         // là que l'œil le cherche — voler à sa place vraie, à 1 600, emmenait dans le vide.
         let boite = self.renderer.reduites.montree(id, boite);
+        Some(boite)
+    }
+
+    /// L'écran d'un vol, et ce que le bandeau en couvre.
+    pub(crate) fn ecran_du_vol(&self) -> (ScreenSize, f64) {
         let (l, h) = self.taille_de_la_fenetre();
         let ecran = ScreenSize {
             width: f64::from(l),
             height: f64::from(h),
         };
-        let bandeau = f64::from(self.ui.header_height());
-        self.vol.voler_vers(vue_sur(boite, ecran, bandeau));
-        self.sonder();
-        true
+        (ecran, f64::from(self.ui.header_height()))
     }
 
     /// Vise le point du monde que la minimap désigne, en gardant l'échelle courante.

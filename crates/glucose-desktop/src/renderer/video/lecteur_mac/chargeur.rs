@@ -36,14 +36,17 @@ pub(super) struct Source {
 }
 
 define_class!(
-    // SAFETY : `NSObject` n'exige rien d'une sous-classe ; `Chargeur` n'implémente pas `Drop`.
+    // SAFETY: `NSObject` n'exige rien d'une sous-classe ; `Chargeur` n'implémente pas `Drop`.
     #[unsafe(super(NSObject))]
     #[name = "GlucoseChargeurDeVideo"]
     #[ivars = Source]
     pub(super) struct Chargeur;
 
+    // SAFETY: `NSObject`, sa classe mère, tient déjà tout ce protocole.
     unsafe impl NSObjectProtocol for Chargeur {}
 
+    // SAFETY: la méthode a le sélecteur et la signature du protocole ; elle ne fait que lire ses
+    // variables, et la file série du lecteur la sert une demande à la fois.
     unsafe impl AVAssetResourceLoaderDelegate for Chargeur {
         /// Toute demande se sert ici, sur la file du chargeur : AVFoundation attend la réponse.
         #[unsafe(method(resourceLoader:shouldWaitForLoadingOfRequestedResource:))]
@@ -61,7 +64,7 @@ define_class!(
 impl Chargeur {
     pub(super) fn new(octets: Octets, uti: &'static str) -> Retained<Self> {
         let this = Self::alloc().set_ivars(Source { octets, uti });
-        // SAFETY : l'`init` de `NSObject`, après les variables d'instance.
+        // SAFETY: l'`init` de `NSObject`, après les variables d'instance.
         unsafe { msg_send![super(this), init] }
     }
 }
@@ -70,7 +73,7 @@ impl Chargeur {
 /// voulue, morceau par morceau, tant qu'elle n'est pas annulée.
 fn servir(source: &Source, demande: &AVAssetResourceLoadingRequest) {
     let octets = &source.octets;
-    // SAFETY : la demande vit pendant l'appel ; chaque réponse est copiée par `NSData`.
+    // SAFETY: la demande vit pendant l'appel ; chaque réponse est copiée par `NSData`.
     unsafe {
         if let Some(info) = demande.contentInformationRequest() {
             info.setContentType(Some(&NSString::from_str(source.uti)));

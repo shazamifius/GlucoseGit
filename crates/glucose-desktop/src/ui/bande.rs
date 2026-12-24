@@ -53,8 +53,7 @@ pub struct BandeKey {
     porte: bool,
     /// Combien d'agents attendent sa réponse : le petit nombre de « Collaborer ».
     attend: usize,
-    synchro: Option<super::Synchro>,
-    /// Le mot du témoin du partage : sa phrase entière ou sa forme courte (🐞 198).
+    /// Le mot du témoin : sa phrase entière ou sa forme courte (🐞 198). Il dit aussi son état, donc sa couleur.
     temoin: Option<String>,
     /// La ligne de la mise à jour (🐞 189), par ses mots : ils disent tout ce qu'elle montre.
     mise_a_jour: Option<String>,
@@ -221,7 +220,6 @@ fn cle_de(
         smart_align: ui.smart_align,
         porte: ui.porte_ouverte,
         attend: ui.agent_attend,
-        synchro: ui.synchro,
         temoin: temoin.map(|t| t.mot.clone()),
         mise_a_jour: ui
             .mise_a_jour

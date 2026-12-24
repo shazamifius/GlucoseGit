@@ -40,6 +40,7 @@ fn en_pixels((largeur, hauteur): (u32, u32)) -> Precision {
         introuvable: false,
         eclats: Vec::new(),
         rails: Vec::new(),
+        tuile: None,
     }
 }
 

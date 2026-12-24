@@ -58,6 +58,8 @@ enum Reglage {
 }
 
 fn un_cran_dessous() {
+    // SAFETY: la pseudo-poignée du fil courant, toujours valide et jamais à fermer ; seule sa
+    // priorité change.
     #[cfg(windows)]
     unsafe {
         use windows::Win32::System::Threading::{

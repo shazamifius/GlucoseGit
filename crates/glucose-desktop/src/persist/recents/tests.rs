@@ -146,6 +146,7 @@ fn recents_1_la_precision_dit_le_dossier_et_le_temps() {
         chemin: PathBuf::from(chemin),
         sorte,
         touche: Some(maintenant - std::time::Duration::from_secs(il_y_a)),
+        epingle: false,
     };
     let moi = Some(Path::new("/home/lui"));
     let dire = |doc: &Document| precision(doc, Some(dossier_court(&doc.chemin, moi)), maintenant);

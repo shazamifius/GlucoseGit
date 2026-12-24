@@ -1,0 +1,501 @@
+[
+ {
+  "nom": "NŒUD VOISIN — au bout, on ne repart pas de l'autre bout",
+  "fichier": "crates/glucose-core/src/store/noeud_voisin.rs",
+  "avant": "Some(r) => (r + 1) % suite.len(),",
+  "apres": "Some(r) => (r + 1).min(dernier),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — avant le premier, on ne repart pas de la fin",
+  "fichier": "crates/glucose-core/src/store/noeud_voisin.rs",
+  "avant": "r.checked_sub(1).unwrap_or(dernier)",
+  "apres": "r.saturating_sub(1)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — de plusieurs choisis, on repart du premier",
+  "fichier": "crates/glucose-core/src/store/noeud_voisin.rs",
+  "avant": "suite.iter().rposition(choisi)",
+  "apres": "suite.iter().position(choisi)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — rien de choisi, on part du début du tableau",
+  "fichier": "crates/glucose-core/src/store/noeud_voisin.rs",
+  "avant": "suite.iter().position(se_voit).unwrap_or(0)",
+  "apres": "suite.iter().position(|n| se_voit(n) && false).unwrap_or(0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — rien de choisi, « précédent » part de la fin du tableau",
+  "fichier": "crates/glucose-core/src/store/noeud_voisin.rs",
+  "avant": "suite.iter().rposition(se_voit).unwrap_or(dernier)",
+  "apres": "suite.iter().rposition(|n| se_voit(n) && false).unwrap_or(dernier)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — on sort de la membrane où l'on est entré",
+  "fichier": "crates/glucose-core/src/store/noeud_voisin.rs",
+  "avant": "self.focus.as_deref()",
+  "apres": "None",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — une flèche est une étape",
+  "fichier": "crates/glucose-core/src/store/arbre.rs",
+  "avant": "Annotation::Arrow { .. } => return None,",
+  "apres": "Annotation::Arrow { .. } => (SorteDeLigne::Texte, \"\"),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — en plein vol, c'est la vue d'avant qui compte",
+  "fichier": "crates/glucose-desktop/src/interactions/noeud_voisin.rs",
+  "avant": "self.vol.cible().unwrap_or_else(|| self.store.viewport())",
+  "apres": "self.store.viewport()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — un nœud à demi hors de l'écran passe pour vu",
+  "fichier": "crates/glucose-desktop/src/interactions/noeud_voisin.rs",
+  "avant": "canevas.contains_rect(self.vue.boite_a_l_ecran(boite)) && self.anneau_visible(boite)",
+  "apres": "self.anneau_visible(boite)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — un anneau trop petit passe pour vu",
+  "fichier": "crates/glucose-desktop/src/interactions/noeud_voisin.rs",
+  "avant": "canevas.contains_rect(self.vue.boite_a_l_ecran(boite)) && self.anneau_visible(boite)",
+  "apres": "canevas.contains_rect(self.vue.boite_a_l_ecran(boite))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — la vue revient toujours à l'échelle 1",
+  "fichier": "crates/glucose-desktop/src/interactions/noeud_voisin.rs",
+  "avant": "let echelle = if self.anneau_visible(boite) {",
+  "apres": "let echelle = if self.anneau_visible(boite) && self.vue.scale == 1.0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — à l'échelle de lecture, un petit nœud fait bouger la vue",
+  "fichier": "crates/glucose-desktop/src/interactions/noeud_voisin.rs",
+  "avant": "self.vue.scale >= 1.0 || handle_side_px(petit_cote).is_some()",
+  "apres": "handle_side_px(petit_cote).is_some_and(|cote| cote > 8.0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — la vue ne suit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/noeud_voisin.rs",
+  "avant": "            Some(vue) => self.vol.voler_vers(vue),\n",
+  "apres": "            Some(_) => {}\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — elle vole malgré le mouvement réduit",
+  "fichier": "crates/glucose-desktop/src/interactions/noeud_voisin.rs",
+  "avant": "self.vol.arriver(vue)",
+  "apres": "self.vol.voler_vers(vue)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — la touche s'offre quand il n'y a nulle part où aller",
+  "fichier": "crates/glucose-desktop/src/interactions/noeud_voisin.rs",
+  "avant": "(!deja || vue.is_some())",
+  "apres": "(!deja || vue.is_some() || deja)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — elle change le choix pendant un geste ouvert",
+  "fichier": "crates/glucose-desktop/src/interactions/noeud_voisin.rs",
+  "avant": "if self.store.in_live_edit() {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — la zone choisie le reste",
+  "fichier": "crates/glucose-desktop/src/app/arbre.rs",
+  "avant": "        self.ui.zones.choisie = None;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — la case choisie le reste",
+  "fichier": "crates/glucose-desktop/src/app/arbre.rs",
+  "avant": "        self.ui.storyboard.choisie = None;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — la touche tenue n'avance pas",
+  "fichier": "crates/glucose-desktop/src/commandes.rs",
+  "avant": "                | Commande::NoeudVoisin(_)\n        )\n",
+  "apres": "        )\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — elle se fait dans le passé, sans anneau",
+  "fichier": "crates/glucose-desktop/src/commandes.rs",
+  "avant": "            C::NoeudVoisin(_) => false,\n",
+  "apres": "            C::NoeudVoisin(_) => true,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — Tab ne mène plus nulle part",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Tab             noeud.suivant\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — Maj+Tab avance",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Maj+Tab         noeud.precedent\n",
+  "apres": "Maj+Tab         noeud.suivant\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — le texte qu'on écrit laisse passer la touche",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "        // Avalée dans tous les cas : une carte en édition a la main sur le clavier.\n        true\n",
+  "apres": "        // Avalée dans tous les cas : une carte en édition a la main sur le clavier.\n        !matches!(key, Key::Named(NamedKey::Tab))\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "NŒUD VOISIN — la vue visée n'est pas à l'échelle demandée",
+  "fichier": "crates/glucose-desktop/src/interactions/vol.rs",
+  "avant": "            scale: echelle,\n",
+  "apres": "            scale: 1.0,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noeud_voisin"
+  ]
+ },
+ {
+  "nom": "Tab traverse le nom qu'on tape",
+  "fichier": "crates/glucose-desktop/src/interactions/text_entry.rs",
+  "avant": "        if matches!(key, Key::Named(NamedKey::Tab)) {\n            return true;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "noeud_voisin_laisse_tab_aux_noms"
+  ]
+ }
+]

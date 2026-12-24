@@ -3,9 +3,11 @@ package com.glucose.app;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
@@ -26,6 +28,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
@@ -192,10 +195,7 @@ public class MainActivity extends GameActivity {
      * autoriser Glucose à installer des applications ; 2, Android demande la confirmation ;
      * 3, l'installation a échoué, et `detail` dit pourquoi. Rust choisit les mots.
      */
-    private static native void recevoirLInstallation(int etat, String detail);
-
-    /** L'action de l'intention par laquelle Android dit où en est l'installation. */
-    private static final String INSTALLATION = "com.glucose.app.INSTALLATION";
+    static native void recevoirLInstallation(int etat, String detail);
 
     /** L'APK qui attend que l'utilisateur autorise Glucose à installer : il repart au retour. */
     private String apkEnAttente;
@@ -229,6 +229,29 @@ public class MainActivity extends GameActivity {
                                 .setMediaType(
                                         ActivityResultContracts.PickVisualMedia.ImageAndVideo.INSTANCE)
                                 .build()));
+    }
+
+    /** **Le sélecteur de fichiers du système** : l'appareil, Drive, une clé ; plusieurs à la fois. Ce
+     *  qu'on y choisit suit le chemin d'un partage. */
+    private final ActivityResultLauncher<String[]> selecteurDeFichiers =
+            registerForActivityResult(
+                    new ActivityResultContracts.OpenMultipleDocuments(),
+                    choisis -> {
+                        if (!choisis.isEmpty()) {
+                            new Thread(() -> ouvrir(choisis, null), "selecteur").start();
+                        }
+                    });
+
+    /** Ouvre le sélecteur de fichiers. Appelé par Rust, du fil de Glucose. */
+    public void choisirDesFichiers() {
+        runOnUiThread(() -> {
+            try {
+                selecteurDeFichiers.launch(new String[] {"*/*"});
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, "Ce téléphone n'a pas de sélecteur de fichiers", Toast.LENGTH_LONG)
+                        .show();
+            }
+        });
     }
 
     /**
@@ -324,7 +347,14 @@ public class MainActivity extends GameActivity {
                     droits.addItem(new ClipData.Item(autre));
                 }
                 envoi.setClipData(droits);
-                startActivity(Intent.createChooser(envoi, null));
+                Intent feuille = Intent.createChooser(envoi, null);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    // Glucose reçoit tout fichier, mais n'ouvre pas les siens : il ne se propose pas.
+                    feuille.putExtra(
+                            Intent.EXTRA_EXCLUDE_COMPONENTS,
+                            new ComponentName[] {new ComponentName(this, MainActivity.class)});
+                }
+                startActivity(feuille);
             } catch (Exception e) {
                 android.util.Log.e("Glucose", "partage impossible : " + e);
             }
@@ -465,13 +495,13 @@ public class MainActivity extends GameActivity {
                     }
                     session.fsync(ecrit);
                 }
-                Intent retour = new Intent(this, MainActivity.class).setAction(INSTALLATION);
+                Intent retour = new Intent(this, SuivreLInstallation.class);
                 int drapeaux = PendingIntent.FLAG_UPDATE_CURRENT;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     // Le système écrit l'état dans l'intention : elle doit pouvoir changer.
                     drapeaux |= PendingIntent.FLAG_MUTABLE;
                 }
-                PendingIntent suite = PendingIntent.getActivity(this, 0, retour, drapeaux);
+                PendingIntent suite = PendingIntent.getBroadcast(this, 0, retour, drapeaux);
                 session.commit(suite.getIntentSender());
             }
         } catch (Exception e) {
@@ -479,24 +509,40 @@ public class MainActivity extends GameActivity {
         }
     }
 
-    /** Ce qu'Android dit de l'installation : demander, ou dire pourquoi elle a échoué. */
-    private void suivreLInstallation(Intent intention) {
-        int etat = intention.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-        if (etat == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            Intent demande = IntentCompat.getParcelableExtra(intention, Intent.EXTRA_INTENT, Intent.class);
-            if (demande != null) {
-                recevoirLInstallation(2, null);
-                startActivity(demande);
-            }
-        } else if (etat != PackageInstaller.STATUS_SUCCESS) {
-            recevoirLInstallation(3, intention.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+    /** L'activité à l'écran, s'il y en a une ; et la confirmation qui attend qu'elle y revienne. Fil de l'interface. */
+    private static MainActivity devant;
+    private static Intent aConfirmer;
+
+    /**
+     * **La confirmation d'Android s'ouvre par-dessus Glucose**, donnée par {@link SuivreLInstallation}. Depuis
+     * l'arrière-plan, Android refuse d'ouvrir une page : elle attend alors le retour ({@link #onResume}).
+     */
+    static void confirmer(Intent demande) {
+        recevoirLInstallation(2, null);
+        if (devant == null) {
+            aConfirmer = demande;
+        } else {
+            devant.startActivity(demande);
         }
     }
 
-    /** De retour de la page qui autorise Glucose à installer : l'APK en attente repart. */
+    @Override
+    protected void onPause() {
+        devant = null;
+        super.onPause();
+    }
+
+    /** De retour à l'écran : la confirmation en attente s'ouvre ; et si l'utilisateur vient d'autoriser Glucose à
+     *  installer, l'APK en attente repart. */
     @Override
     protected void onResume() {
         super.onResume();
+        devant = this;
+        if (aConfirmer != null) {
+            Intent demande = aConfirmer;
+            aConfirmer = null;
+            startActivity(demande);
+        }
         if (apkEnAttente != null
                 && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O
                         || getPackageManager().canRequestPackageInstalls())) {
@@ -590,10 +636,6 @@ public class MainActivity extends GameActivity {
     @Override
     protected void onNewIntent(Intent intention) {
         super.onNewIntent(intention);
-        if (INSTALLATION.equals(intention.getAction())) {
-            suivreLInstallation(intention);
-            return;
-        }
         setIntent(intention);
         recevoir(intention);
     }
@@ -621,6 +663,10 @@ public class MainActivity extends GameActivity {
         // de l'interface. La permission de lire vaut tant que l'activité vit.
         new Thread(() -> ouvrir(adresses, leTexte), "partage").start();
     }
+
+    /** Glucose ouvre-t-il cette adresse pour une autre application ? Rust décide : jamais un chemin
+     *  (`file://`), jamais un fichier de Glucose lui-même. */
+    private static native boolean adresseAdmise(String schema, String autorite, String paquet);
 
     /** Ouvre chaque fichier comme `openInputStream` l'ouvrirait, et confie le tout à Rust. */
     private void ouvrir(List<Uri> adresses, String texte) {
@@ -659,14 +705,19 @@ public class MainActivity extends GameActivity {
 
     /**
      * **Ouvre ces adresses** : trois nombres chacune — le descripteur, détaché pour Rust (-1 si
-     * le système refuse), son début et sa longueur, ceux de l'`AssetFileDescriptor`.
+     * le système refuse, ou Glucose), son début et sa longueur, ceux de l'`AssetFileDescriptor`.
+     * **La seule porte par où une adresse venue d'ailleurs s'ouvre** : un partage, un choix, un
+     * collage (🐞 313) y sont jugés de la même façon.
      */
     private long[] ouvrirLesAdresses(List<Uri> adresses) {
         long[] ouverts = new long[adresses.size() * 3];
         for (int i = 0; i < adresses.size(); i++) {
             ouverts[i * 3] = -1;
-            try (AssetFileDescriptor afd =
-                    getContentResolver().openAssetFileDescriptor(adresses.get(i), "r")) {
+            Uri a = adresses.get(i);
+            if (a == null || !adresseAdmise(a.getScheme(), a.getAuthority(), getPackageName())) {
+                continue;
+            }
+            try (AssetFileDescriptor afd = getContentResolver().openAssetFileDescriptor(a, "r")) {
                 if (afd != null) {
                     ouverts[i * 3 + 1] = afd.getStartOffset();
                     ouverts[i * 3 + 2] = afd.getDeclaredLength();

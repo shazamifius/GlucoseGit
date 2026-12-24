@@ -281,23 +281,21 @@ fn test_a_single_unreadable_file_says_so() {
     );
 }
 
-/// **« Ajouter des images… » ouvre le sélecteur branché**, et dit quand il n'y en a pas.
+/// **Chaque bouton ouvre son sélecteur**, celui des photos ou celui des fichiers.
 #[test]
-fn test_the_photo_picker_opens_when_plugged() {
-    use std::sync::atomic::{AtomicUsize, Ordering};
+fn test_each_button_opens_its_picker() {
     use std::sync::Arc;
-    let ouvertures = Arc::new(AtomicUsize::new(0));
-    let compte = ouvertures.clone();
-    installer_le_selecteur(Box::new(move || {
-        compte.fetch_add(1, Ordering::Relaxed);
-    }));
-    assert!(choisir_des_images(), "un sélecteur est branché");
-    assert_eq!(
-        ouvertures.load(Ordering::Relaxed),
-        1,
-        "il s'est ouvert, une fois"
+    let ouverts = Arc::new(Mutex::new(Vec::new()));
+    let note = ouverts.clone();
+    installer_le_selecteur(Box::new(move |quoi| note.lock().unwrap().push(quoi)));
+    assert!(
+        choisir(Choix::Photos) && choisir(Choix::Fichiers),
+        "branché"
     );
+    assert_eq!(*ouverts.lock().unwrap(), [Choix::Photos, Choix::Fichiers]);
 }
+
+mod fichiers;
 
 mod video;
 

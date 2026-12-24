@@ -1,6 +1,21 @@
 //! **Ce qu'un dépôt dit**, en une phrase pour tout le lot.
 
+use crate::app::GlucoseApp;
 use crate::plateforme::moisson::Moisson;
+
+impl GlucoseApp {
+    /// **Le seul message d'un dépôt**, quel qu'il soit : posé, raté, ou remplacé ; et d'un départ qui
+    /// change un fichier.
+    pub(crate) fn dire_le_depot(&mut self, message: String) {
+        self.ui.show_toast(message);
+    }
+
+    /// **Un dépôt dont une part n'est pas là** : son message reste jusqu'au geste suivant. Un partage au téléphone ramène
+    /// Glucose à l'écran ; en deux secondes, le nom du fichier refusé passait avant d'être lu.
+    pub(super) fn dire_ce_qui_manque(&mut self, message: String) {
+        self.ui.show_toast_a_lire(message);
+    }
+}
 
 /// Ce qu'un lot déposé a donné, en une phrase.
 ///

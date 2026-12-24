@@ -1,0 +1,109 @@
+[
+ {
+  "nom": "Une copie de plus ne se paie pas",
+  "fichier": "crates/glucose-core/src/persist/histoire/difference.rs",
+  "avant": "            r.payer(paye)?;",
+  "apres": "            let _ = paye;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "302"
+  ]
+ },
+ {
+  "nom": "L'avant recopié une fois se paie",
+  "fichier": "crates/glucose-core/src/persist/histoire/difference.rs",
+  "avant": "    let mut gratuit = avant.len();",
+  "apres": "    let mut gratuit = 0usize;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "302"
+  ]
+ },
+ {
+  "nom": "Rejoué, chaque geste repart d'un budget entier",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+  "avant": "lire_geste_en_notant(&contenu, ramenes, &mut o.reste)",
+  "apres": "lire_geste_en_notant(&contenu, ramenes, &mut Reste::entier())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "302"
+  ]
+ },
+ {
+  "nom": "Deux sections se recouvrent",
+  "fichier": "crates/glucose-core/src/persist/container.rs",
+  "avant": "    if start < *fin {",
+  "apres": "    if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "persist_container_suite",
+   "--",
+   "302"
+  ]
+ },
+ {
+  "nom": "Chaque clé d'une image la recopie",
+  "fichier": "crates/glucose-core/src/persist.rs",
+  "avant": "            store.insert(cle.clone(), Arc::clone(deja));",
+  "apres": "            store.insert(cle.clone(), deja.to_vec());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "persist_container_suite",
+   "--",
+   "duplicated"
+  ]
+ },
+ {
+  "nom": "Une longueur que rien ne porte se copie jusqu'à la borne",
+  "fichier": "crates/glucose-core/src/persist/histoire/difference.rs",
+  "avant": "    r.pouvoir_payer(longueur.saturating_sub(gratuit + r.remaining()))?;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "302"
+  ]
+ },
+ {
+  "nom": "Un document trop grand s'ouvre comme un document abîmé",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+  "avant": "                if o.reste.depasse() {",
+  "apres": "                if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "deploye_302"
+  ]
+ }
+]

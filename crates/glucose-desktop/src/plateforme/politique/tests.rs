@@ -96,7 +96,7 @@ fn test_politique_5_un_fichier_qui_ne_se_lit_pas_ferme_tout() {
         .expect("fermé");
     symlink(dossier.join("nulle-part"), dossier.join("rompu")).expect("un lien");
     let mut illisibles = vec!["un-dossier", "octets", "rompu", "juste/dessous"];
-    // SAFETY : `geteuid` ne lit que l'identité du processus. L'administrateur, lui, lit tout.
+    // SAFETY: `geteuid` ne lit que l'identité du processus. L'administrateur, lui, lit tout.
     if unsafe { libc::geteuid() } != 0 {
         illisibles.push("interdit");
     }

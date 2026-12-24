@@ -93,6 +93,9 @@ impl GlucoseApp {
         appuyee: bool,
         texte: Option<&str>,
     ) -> bool {
+        if !appuyee {
+            self.lacher_l_epingle();
+        }
         // La palette prend ses flèches et ses pages : sa fenêtre suit l'évidence (fiche 72).
         if appuyee && self.touche_de_la_palette(touche, self.modifiers.shift_key()) {
             return true;
@@ -190,6 +193,11 @@ impl GlucoseApp {
             self.defiler_la_palette(rangees);
             return;
         }
+        // Épingler non plus (RECENTS-3).
+        if let Some(Reponse::Epingler(rang)) = reponse {
+            self.epingler_dans_la_palette(rang);
+            return;
+        }
         let Some((question, suite)) = self.ui.question.take() else {
             return;
         };
@@ -217,6 +225,7 @@ impl GlucoseApp {
             Suite::CopieMd | Suite::MisesAJour | Suite::Minicarte | Suite::Reglages => {
                 self.suivre_un_reglage(&suite, reponse)
             }
+            Suite::Certificats => self.suivre_un_reglage(&suite, reponse),
             Suite::Canevas => self.repondre_au_canevas(reponse),
             Suite::Sujets => self.repondre_aux_sujets(reponse, champ),
             Suite::Reparer => self.repondre_a_la_reparation(reponse),
@@ -284,7 +293,7 @@ impl GlucoseApp {
 }
 
 impl GlucoseApp {
-    /// Le document choisi dans la liste s'ajoute à celui qui est ouvert.
+    /// Le document choisi dans cette liste entre dans celui-ci.
     fn ajouter_le_choisi(&mut self, chemins: &[std::path::PathBuf], reponse: Reponse) {
         if let Some(chemin) = reponse_choisie(reponse).and_then(|i| chemins.get(i)) {
             self.ajouter_un_document(chemin);
@@ -322,6 +331,8 @@ impl GlucoseApp {
             Suite::CopieMd => self.repondre_a_la_copie_md(reponse),
             Suite::MisesAJour => self.repondre_aux_mises_a_jour(reponse),
             Suite::Minicarte => self.repondre_a_la_minicarte(reponse),
+            #[cfg(target_os = "linux")]
+            Suite::Certificats => self.repondre_aux_certificats(reponse),
             _ => self.repondre_aux_reglages(reponse),
         }
     }

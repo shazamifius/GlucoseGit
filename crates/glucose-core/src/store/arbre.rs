@@ -5,7 +5,9 @@
 //! membrane dans sa mère ; une flèche n'y figure pas (elle se lit sur le canevas).
 
 use super::Store;
+use crate::geometry::Rect;
 use crate::types::{Annotation, Board};
+use std::collections::HashMap;
 
 /// Ce qu'une ligne de l'arbre est.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,22 +38,55 @@ const PROFONDEUR_MAX: usize = 32;
 impl Store {
     /// **L'arbre du tableau** `tableau`, dans l'ordre de lecture ; vide si le tableau n'existe pas.
     pub fn arbre(&self, tableau: &str) -> Vec<LigneArbre> {
-        let Some(board) = self.project.boards.iter().find(|b| b.id == tableau) else {
-            return Vec::new();
+        let suite = self.suite_de_lecture(tableau, None);
+        let ligne = |(k, n): (usize, &NoeudLu<'_>)| LigneArbre {
+            id: n.id.to_string(),
+            sorte: n.sorte,
+            profondeur: n.profondeur,
+            libelle: n.libelle(),
+            contient: (suite.get(k + 1)).is_some_and(|s| s.profondeur > n.profondeur),
         };
-        let mut lignes = Vec::new();
-        let mut vues = std::collections::HashSet::new();
-        enfants_de(board, None, 0, &mut vues, &mut lignes);
-        lignes
+        suite.iter().enumerate().map(ligne).collect()
+    }
+
+    /// **La suite de lecture** : les nœuds de ce tableau, un par un, dans l'ordre de l'arbre — ce
+    /// qu'une membrane contient juste après elle. `dans` une membrane, son contenu seul.
+    ///
+    /// Un parcours du tableau et un tri, quel que soit le nombre de membranes, et aucun libellé :
+    /// une touche tenue la relit à chaque répétition (fiche 538).
+    pub fn suite_de_lecture<'a>(
+        &'a self,
+        tableau: &str,
+        dans: Option<&'a str>,
+    ) -> Vec<NoeudLu<'a>> {
+        let mut suite = Vec::new();
+        if let Some(board) = self.project.boards.iter().find(|b| b.id == tableau) {
+            enfants_de(&mut par_mere(board), dans, 0, &mut suite);
+        }
+        suite
     }
 }
 
-struct Noeud {
-    id: String,
-    sorte: SorteDeLigne,
-    haut: f64,
-    gauche: f64,
-    libelle: String,
+/// **Un nœud de la suite de lecture** ([`Store::suite_de_lecture`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct NoeudLu<'a> {
+    pub id: &'a str,
+    pub sorte: SorteDeLigne,
+    /// Sa boîte, à sa place vraie.
+    pub boite: Rect,
+    profondeur: usize,
+    /// Ce qui le nomme, tel que le document le porte.
+    ecrit: &'a str,
+}
+
+impl NoeudLu<'_> {
+    fn libelle(&self) -> String {
+        match self.sorte {
+            SorteDeLigne::Texte => en_clair(self.ecrit),
+            SorteDeLigne::Membrane => self.ecrit.trim().to_string(),
+            SorteDeLigne::Image | SorteDeLigne::Dossier => self.ecrit.to_string(),
+        }
+    }
 }
 
 /// **La première phrase d'un texte, sans les marques du Markdown** : « # Titre » se lit « Titre »,
@@ -68,84 +103,71 @@ fn en_clair(texte: &str) -> String {
         .to_string()
 }
 
-/// Les nœuds que `mere` contient directement (la racine quand `None`), sans ordre.
-fn noeuds_de(board: &Board, mere: Option<&str>) -> Vec<Noeud> {
-    let mut noeuds: Vec<Noeud> = Vec::new();
-    for a in board.annotations.iter().filter(|a| a.membrane_id() == mere) {
-        let (sorte, libelle) = match a {
-            Annotation::Membrane { text, .. } => (
-                SorteDeLigne::Membrane,
-                text.clone().unwrap_or_default().trim().to_string(),
-            ),
-            Annotation::Text { text, .. } | Annotation::Sticky { text, .. } => {
-                (SorteDeLigne::Texte, en_clair(text))
+/// Les nœuds d'un tableau, par la membrane qui les contient — la racine quand `None` —, sans ordre.
+type ParMere<'a> = HashMap<Option<&'a str>, Vec<NoeudLu<'a>>>;
+
+fn par_mere(board: &Board) -> ParMere<'_> {
+    let lu = |id, sorte, boite, ecrit| NoeudLu {
+        id,
+        sorte,
+        boite,
+        profondeur: 0,
+        ecrit,
+    };
+    let annotations = board.annotations.iter().filter_map(|a| {
+        let (sorte, ecrit) = match a {
+            Annotation::Membrane { text, .. } => {
+                (SorteDeLigne::Membrane, text.as_deref().unwrap_or_default())
             }
-            Annotation::Arrow { .. } => continue,
+            Annotation::Text { text, .. } | Annotation::Sticky { text, .. } => {
+                (SorteDeLigne::Texte, text.as_str())
+            }
+            Annotation::Arrow { .. } => return None,
         };
-        let r = a.bounds();
-        noeuds.push(Noeud {
-            id: a.id().to_string(),
-            sorte,
-            haut: r.top,
-            gauche: r.left,
-            libelle,
-        });
-    }
-    for i in board
-        .images
-        .iter()
-        .filter(|i| i.membrane_id.as_deref() == mere)
-    {
+        Some((a.membrane_id(), lu(a.id(), sorte, a.bounds(), ecrit)))
+    });
+    let images = board.images.iter().map(|i| {
         let nom = i.src.as_deref().and_then(|s| s.rsplit(['/', '\\']).next());
-        noeuds.push(Noeud {
-            id: i.id.clone(),
-            sorte: SorteDeLigne::Image,
-            haut: i.rect().top,
-            gauche: i.rect().left,
-            libelle: nom.unwrap_or(i.id.as_str()).to_string(),
-        });
+        let ecrit = nom.unwrap_or(i.id.as_str());
+        let n = lu(i.id.as_str(), SorteDeLigne::Image, i.rect(), ecrit);
+        (i.membrane_id.as_deref(), n)
+    });
+    let dossiers = board.folders.iter().map(|d| {
+        let n = lu(
+            d.id.as_str(),
+            SorteDeLigne::Dossier,
+            d.rect(),
+            d.name.as_str(),
+        );
+        (None, n)
+    });
+    let mut par_mere = ParMere::new();
+    for (mere, n) in annotations.chain(images).chain(dossiers) {
+        par_mere.entry(mere).or_default().push(n);
     }
-    if mere.is_none() {
-        for d in &board.folders {
-            noeuds.push(Noeud {
-                id: d.id.clone(),
-                sorte: SorteDeLigne::Dossier,
-                haut: d.y,
-                gauche: d.x,
-                libelle: d.name.clone(),
-            });
-        }
-    }
-    noeuds
+    par_mere
 }
 
-fn enfants_de(
-    board: &Board,
-    mere: Option<&str>,
+/// Pose à la suite ce que `mere` contient, chaque membrane suivie de son contenu. Le contenu d'une
+/// membrane **se prend** : une boucle, ou deux membranes de même nom, ne le lisent qu'une fois.
+fn enfants_de<'a>(
+    par_mere: &mut ParMere<'a>,
+    mere: Option<&'a str>,
     profondeur: usize,
-    vues: &mut std::collections::HashSet<String>,
-    lignes: &mut Vec<LigneArbre>,
+    suite: &mut Vec<NoeudLu<'a>>,
 ) {
-    let mut noeuds = noeuds_de(board, mere);
+    let Some(mut noeuds) = par_mere.remove(&mere) else {
+        return;
+    };
     noeuds.sort_by(|a, b| {
-        a.haut
-            .total_cmp(&b.haut)
-            .then(a.gauche.total_cmp(&b.gauche))
-            .then_with(|| a.id.cmp(&b.id))
+        (a.boite.top.total_cmp(&b.boite.top))
+            .then(a.boite.left.total_cmp(&b.boite.left))
+            .then_with(|| a.id.cmp(b.id))
     });
     for n in noeuds {
-        let rang = lignes.len();
-        let membrane = n.sorte == SorteDeLigne::Membrane;
-        lignes.push(LigneArbre {
-            id: n.id.clone(),
-            sorte: n.sorte,
-            profondeur,
-            libelle: n.libelle,
-            contient: false,
-        });
-        if membrane && profondeur < PROFONDEUR_MAX && vues.insert(n.id.clone()) {
-            enfants_de(board, Some(&n.id), profondeur + 1, vues, lignes);
-            lignes[rang].contient = lignes.len() > rang + 1;
+        suite.push(NoeudLu { profondeur, ..n });
+        if n.sorte == SorteDeLigne::Membrane && profondeur < PROFONDEUR_MAX {
+            enfants_de(par_mere, Some(n.id), profondeur + 1, suite);
         }
     }
 }

@@ -1,5 +1,5 @@
 //! **Ce qui bouge sans la main glisse** (🐞 57 et 59, fiche 292) : la poussée d'une saisie, Aligner,
-//! Distribuer, Normaliser. La photo des places avant, celle d'après : ce qui a bougé se voit
+//! Distribuer, Normaliser, Empiler. La photo des places avant, celle d'après : ce qui a bougé se voit
 //! encore où on le voyait, puis glisse — le document, lui, a déjà sa place vraie. Ce que la main
 //! fait directement (glisser, flèches, Ctrl+Alt) ne passe jamais ici : la réponse à une main
 //! est immédiate. Les annotations et les photos glissent (🐞 80) ; les dossiers, non.

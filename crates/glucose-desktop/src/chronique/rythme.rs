@@ -545,7 +545,7 @@ impl Rythme {
     /// parfaitement régulière donne zéro, quelle que soit cette cadence — y compris une image
     /// sur trois. Ce qui se voit n'est pas la lenteur, c'est l'irrégularité.
     pub fn irregularite(&self) -> Option<f64> {
-        (self.comparees > 0).then(|| self.changements as f64 / self.comparees as f64)
+        (self.comparees > 0).then_some(self.changements as f64 / self.comparees as f64)
     }
 
     /// Combien d'images ont occupé chaque nombre de balayages, du plus fréquent au moins.

@@ -18,7 +18,7 @@ use std::path::Path;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
     let (de, vers) = (chaine_c(source)?, chaine_c(path)?);
-    // Sûr : deux chaînes C terminées par un zéro, qui vivent pendant tout l'appel ; AT_FDCWD
+    // SAFETY: deux chaînes C terminées par un zéro, qui vivent pendant tout l'appel ; AT_FDCWD
     // fait lire les chemins tels quels.
     let fait = unsafe {
         libc::renameat2(
@@ -35,7 +35,7 @@ pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
 #[cfg(target_os = "macos")]
 pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
     let (de, vers) = (chaine_c(source)?, chaine_c(path)?);
-    // Sûr : deux chaînes C terminées par un zéro, qui vivent pendant tout l'appel.
+    // SAFETY: deux chaînes C terminées par un zéro, qui vivent pendant tout l'appel.
     let fait = unsafe { libc::renamex_np(de.as_ptr(), vers.as_ptr(), libc::RENAME_EXCL) };
     sinon_par_un_lien(fait, &[libc::ENOTSUP, libc::EINVAL], source, path)
 }
@@ -57,7 +57,7 @@ pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
         HSTRING::from(source.as_os_str()),
         HSTRING::from(path.as_os_str()),
     );
-    // Sûr : deux chaînes larges terminées par un zéro, qui vivent pendant tout l'appel ; sans
+    // SAFETY: deux chaînes larges terminées par un zéro, qui vivent pendant tout l'appel ; sans
     // MOVEFILE_REPLACE_EXISTING, un nom pris est refusé (ERROR_ALREADY_EXISTS).
     unsafe { MoveFileExW(&de, &vers, MOVEFILE_WRITE_THROUGH) }
         .map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xFFFF))

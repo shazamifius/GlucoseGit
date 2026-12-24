@@ -16,11 +16,12 @@ use super::super::container::{
     version_et_schema, ENTRY_LEN, HEADER_LEN, KIND_ASSET, KIND_DOCUMENT, KIND_MANIFEST, MAGIC,
 };
 use super::super::manifest::{self, Manifest};
-use super::{lire_auteur, lire_geste, lire_instantane, lire_jalon, lire_lien, lire_note};
+use super::{lire_auteur, lire_geste_en_notant, lire_instantane, lire_jalon, lire_lien, lire_note};
 use super::{nature, suivante, vue, Auteur, Chaine, Jalon, Note, NoteVisee, Vue, ENTETE};
 use crate::error::{CoreError, CoreResult};
 use crate::hash::sha256;
-use crate::persist::bytes::Reader;
+use crate::monde::Ramenes;
+use crate::persist::bytes::{trop_grand, Reader, Reste};
 use crate::store::journal::{suivre_l_ecriture, suivre_les_mains, Provenances};
 use crate::types::Project;
 use enjamber::Enjambee;
@@ -109,6 +110,8 @@ pub struct Ouvert {
     /// Le document de la base, et son schéma : le point de départ du temps.
     pub base: Tranche,
     pub version_de_la_base: u16,
+    /// Ce que cette lecture peut encore recopier au-delà de ce que le fichier porte (🐞 302).
+    reste: Reste,
 }
 
 /// Lit un document entier depuis un lecteur à accès direct.
@@ -154,6 +157,7 @@ pub fn ouvrir<R: Read + Seek>(r: &mut R) -> CoreResult<Ouvert> {
         geste_en_echec: None,
         abimees: Vec::new(),
         en_tetes_refaits: Vec::new(),
+        reste: Reste::entier(),
     };
     lire_jusqu_au_bout(r, &mut ouvert)?;
     Ok(ouvert)
@@ -184,9 +188,10 @@ fn lire_jusqu_au_bout<R: Read + Seek>(r: &mut R, o: &mut Ouvert) -> CoreResult<(
     if taille < o.fin {
         return Err(super::tronque("l'histoire déjà lue"));
     }
+    o.reste = Reste::entier();
     let a_rejouer = lire_la_queue(r, taille, o)?;
-    rejouer(o, a_rejouer);
-    Ok(())
+    o.reste = Reste::entier();
+    rejouer(o, a_rejouer)
 }
 
 fn io(e: std::io::Error) -> CoreError {
@@ -428,7 +433,7 @@ fn ranger_un_geste(
     // Qui a écrit quoi (MCP-AUTEUR) : chaque geste se relit — ~25 ms pour les 2 793 gestes de
     // son document (19 Mo, mesuré le 26/11). La provenance de MAIN-1 : le geste d'un agent la
     // change ; celui de l'humain, seulement s'il reste quelque chose à un agent.
-    if let Ok(g) = lire_geste(&contenu) {
+    if let Ok(g) = lire_geste_en_notant(&contenu, &mut Ramenes::default(), &mut o.reste) {
         let qui = o.auteurs.get(&auteur);
         let agent = qui.is_some_and(|a| a.agent);
         if agent || !o.des_agents.is_empty() {
@@ -512,28 +517,34 @@ fn ranger(
 
 /// Applique, dans l'ordre, ce qui suit le dernier instantané — rien, si un geste a déjà
 /// échoué depuis : l'état reste le dernier cohérent, quoi qu'on ait écrit après.
-fn rejouer(o: &mut Ouvert, a_rejouer: Vec<ARejouer>) {
+/// Un geste qui se déploie trop n'est pas abîmé (🐞 302) : le document ne s'ouvre pas, et rien ne s'écrit derrière lui.
+fn rejouer(o: &mut Ouvert, a_rejouer: Vec<ARejouer>) -> CoreResult<()> {
     if o.geste_en_echec.is_some() {
-        return;
+        return Ok(());
     }
     for entree in a_rejouer {
         match entree {
             ARejouer::Vue(v) => v.poser(&mut o.projet),
             ARejouer::Abime(rang) => {
                 o.geste_en_echec = Some(rang);
-                return;
+                return Ok(());
             }
             ARejouer::Geste(rang, contenu) => {
-                let applique = super::lire_geste_en_notant(&contenu, &mut o.projet.ramenes)
+                let ramenes = &mut o.projet.ramenes;
+                let applique = lire_geste_en_notant(&contenu, ramenes, &mut o.reste)
                     .map(|g| g.transaction.apply(&mut o.projet))
                     .unwrap_or(false);
+                if o.reste.depasse() {
+                    return Err(trop_grand());
+                }
                 if !applique {
                     o.geste_en_echec = Some(rang);
-                    return;
+                    return Ok(());
                 }
             }
         }
     }
+    Ok(())
 }
 
 // ── Le retour dans le temps ─────────────────────────────────────────────────
@@ -562,10 +573,11 @@ pub fn etat_au_geste<R: Read + Seek>(r: &mut R, o: &Ouvert, k: usize) -> CoreRes
             0,
         ),
     };
+    let mut reste = Reste::entier();
     for (rang, repere) in o.gestes.iter().enumerate().take(k).skip(premier) {
         enjamber::abime(o, rang)?;
         let contenu = lire_la_tranche(r, repere.tranche)?;
-        let g = super::lire_geste_en_notant(&contenu, &mut projet.ramenes)?;
+        let g = lire_geste_en_notant(&contenu, &mut projet.ramenes, &mut reste)?;
         if !g.transaction.apply(&mut projet) {
             return Err(CoreError::DeserializationError(
                 "un geste de l'histoire ne se rejoue pas : ce point du passé est inaccessible"

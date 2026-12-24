@@ -137,7 +137,7 @@ mod plateforme {
     };
 
     pub(super) fn lire(brut: *const c_void) {
-        // Sûr : `winit` documente ce pointeur comme un `MSG` valide le temps de l'appel, et
+        // SAFETY: `winit` documente ce pointeur comme un `MSG` valide le temps de l'appel, et
         // la lecture se limite à deux entiers dont la position dans la structure est fixée
         // par l'ABI de Win32.
         let message = unsafe { &*(brut.cast::<Message>()) };

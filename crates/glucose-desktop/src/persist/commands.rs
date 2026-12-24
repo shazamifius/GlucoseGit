@@ -56,6 +56,14 @@ impl GlucoseApp {
         )
     }
 
+    /// Le même, pour l'enregistrer ailleurs.
+    pub(crate) fn dire_enregistrer_ailleurs(&self) -> String {
+        crate::commandes::dire_la_commande(
+            &self.ui.clavier,
+            crate::commandes::Commande::EnregistrerSous,
+        )
+    }
+
     /// Nom du document affiché : celui du fichier s'il en a un, sinon celui du projet.
     pub fn document_label(&self) -> String {
         self.project_path
@@ -99,9 +107,11 @@ impl GlucoseApp {
     /// **Enregistre, puis ce qui suit** : tout de suite s'il a un chemin ; sinon, le sélecteur
     /// demande où, et la suite attend son choix (DIAL-2).
     pub(crate) fn enregistrer_puis(&mut self, puis: super::close::Puis) {
-        // Un document qui ne s'écrit pas sur place n'a pas de chemin où enregistrer (🐞 100).
+        // Un document qui ne s'écrit pas sur place n'a pas de chemin où enregistrer (🐞 100), ni celui dont un autre
+        // programme a pris le nom (🐞 281).
         let sur_place = self.project_path.clone();
-        match sur_place.filter(|p| self.disque.intouchable.as_ref() != Some(p)) {
+        let pris = self.son_nom_est_pris();
+        match sur_place.filter(|p| !pris && self.disque.intouchable.as_ref() != Some(p)) {
             Some(path) => {
                 self.save_to(path);
                 self.apres_l_enregistrement(puis);
@@ -116,6 +126,11 @@ impl GlucoseApp {
     }
 
     fn enregistrer_sous_puis(&mut self, puis: super::close::Puis) {
+        // Au téléphone, aucun sélecteur : notre version se range parmi les documents, sous un nom libre (🐞 281).
+        if self.ui.documents_ranges && self.son_nom_est_pris() {
+            self.ranger_dans_les_documents();
+            return self.apres_l_enregistrement(puis);
+        }
         let sous = ou_enregistrer(&self.document_label());
         let demande = super::choix::Demande::Enregistrer(puis);
         self.demander_un_fichier(sous, crate::dialogue::Mode::Enregistrer, demande);
@@ -131,24 +146,33 @@ impl GlucoseApp {
 
     /// Le chemin est connu : enregistrer, confirmer ou dire pourquoi ça a échoué.
     pub(crate) fn save_to(&mut self, path: PathBuf) {
-        self.enregistrer_a(path, true);
+        let _ = self.enregistrer_a(path, true);
     }
 
     /// **Le document ouvert prend ce nom, sans jamais écraser ce qui le porte** (🐞 119) : un nom
     /// pris entre la question et la copie est refusé dans le geste même.
-    pub(crate) fn changer_le_nom_du_document(&mut self, path: PathBuf) {
-        self.enregistrer_a(path, false);
+    /// Rend l'ancien fichier, si son nom est encore le nôtre.
+    pub(crate) fn changer_le_nom_du_document(&mut self, path: PathBuf) -> Option<PathBuf> {
+        self.enregistrer_a(path, false)
     }
 
-    fn enregistrer_a(&mut self, path: PathBuf, ecraser: bool) {
-        let message = match self.try_save(&path, ecraser) {
+    fn enregistrer_a(&mut self, path: PathBuf, ecraser: bool) -> Option<PathBuf> {
+        let mut quitte = None;
+        let message = match self.try_save(&path, ecraser, &mut quitte) {
             Ok(report) => {
                 self.retenir_le_document(&path);
                 self.project_path = Some(path);
                 self.saved_version = self.store.version;
                 save_message(&report, &self.document_label())
             }
-            Err(err) => err.to_string(),
+            Err(err) => {
+                // Copié là, mais ce disque refuse aussi la suite : c'est là qu'il continue, et le témoin le dit (🐞 278).
+                if (self.disque.ecriture.as_ref()).is_some_and(|e| !e.brouillon && e.chemin == path)
+                {
+                    self.project_path = Some(path);
+                }
+                err.to_string()
+            }
         };
         self.ui.show_toast(message);
         // Ctrl+S pose un jalon : la Time Machine ouverte le montre aussitôt.
@@ -157,6 +181,7 @@ impl GlucoseApp {
         }
         self.sync_window_title();
         self.sonder();
+        quitte
     }
 
     /// **Enregistrer ne réécrit plus rien** (HISTOIRE-1). Le document s'écrit déjà, geste
@@ -167,12 +192,20 @@ impl GlucoseApp {
     ///   tel quel, histoire comprise, et continuer dans la copie ;
     /// * pour un document qui n'a encore aucun fichier — l'écrire là : sa base, ses gestes,
     ///   ses images.
-    fn try_save(&mut self, path: &Path, ecraser: bool) -> DesktopResult<SaveReport> {
+    ///
+    /// `quitte` reçoit l'ancien fichier, si son nom est encore le nôtre.
+    fn try_save(
+        &mut self,
+        path: &Path,
+        ecraser: bool,
+        quitte: &mut Option<PathBuf>,
+    ) -> DesktopResult<SaveReport> {
         let echec = |reason: String| DesktopError::SaveFailed {
             path: path.display().to_string(),
             reason,
         };
-        if self.disque.intouchable.as_deref() == Some(path) {
+        let protege = self.disque.intouchable.as_deref();
+        if protege.is_some_and(|p| super::verrou::meme_fichier(p, path)) {
             // 🐞 100 : le brouillon copié par-dessus recouvrait ce que le fichier gardait après
             // le geste qui ne se rejoue pas.
             return Err(echec(
@@ -181,15 +214,15 @@ impl GlucoseApp {
         }
         let instant = now_millis();
         let ancien = self.disque.ecriture.as_ref().map(|e| e.chemin.clone());
-        match self.disque.ecriture.as_ref().map(|e| e.chemin == path) {
+        // Effacé par un autre, il peut reprendre son nom : rien n'y est, et c'est notre version qui s'y pose (🐞 281).
+        let efface = self.son_nom_est_pris() && !path.exists();
+        match (self.disque.ecriture.as_ref()).map(|e| e.chemin == path && !efface) {
             Some(true) => {}
             Some(false) => {
                 // Ce qui attend s'écrit d'abord dans l'ancien fichier : la copie l'emporte.
                 self.consigner();
                 let avant = self.nom_du_document();
-                self.disque
-                    .ecriture
-                    .as_mut()
+                *quitte = (self.disque.ecriture.as_mut())
                     .ok_or_else(|| echec("aucun fichier ouvert".to_string()))?
                     .deplacer(path.to_path_buf(), ecraser)
                     .map_err(echec)?;
@@ -271,7 +304,10 @@ impl GlucoseApp {
                 self.project_path = Some(path);
                 self.saved_version = self.store.version;
                 alerte = report.abime != Abime::Intact || report.refus.is_some();
-                open_message(&self.store.project, &report, &self.dire_enregistrer())
+                let message = open_message(&self.store.project, &report, &self.dire_enregistrer());
+                let (message, de_plus) = self.dire_ce_qui_est_rendu(message);
+                alerte |= de_plus;
+                message
             }
             Ok(Ouverture::Tauri(importe)) => {
                 message_d_import(&self.store.project.name, &importe, &self.dire_enregistrer())
@@ -317,6 +353,10 @@ impl GlucoseApp {
         // Relu à part : sous Windows, une poignée de lecture que celle-ci garderait ouverte
         // pendant la question « un autre l'écrit-il ? » ferait répondre oui pour tout fichier
         // en lecture seule — c'était elle qui le tenait.
+        if ecrit_ici && (self.disque.ecriture.as_ref()).is_some_and(|e| e.en_attente() > 0) {
+            self.lacher_son_fichier(path);
+        }
+        self.rendre_ce_qui_attendait(path);
         let f = std::fs::File::open(path).map_err(ouvrir_err)?;
         let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(f))?;
         let adoption = self.adopter_un_ouvert(&ouvert, path.to_path_buf());

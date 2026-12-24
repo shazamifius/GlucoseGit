@@ -405,9 +405,8 @@ impl GlucoseApp {
         self.sonder();
     }
 
-    /// **Aligne, distribue ou normalise la sélection** (ALIGNER, DISTRIBUER et NORMALISER, fiches
-    /// 223 à 226), en un seul geste ; la distribution prend l'écart du tiroir Ordonner, que la main
-    /// y règle.
+    /// **Aligne, distribue, normalise ou empile la sélection** (fiches 223 à 226, et EMPILER), en un
+    /// seul geste ; la distribution prend l'écart du tiroir Ordonner, que la main y règle.
     pub(crate) fn ordonner(&mut self, commande: Commande) {
         let board = self.store.project.active_board_id.clone();
         let ecart = self.dock_manager.organize.gap;
@@ -416,6 +415,7 @@ impl GlucoseApp {
             Commande::Aligner(sens) => app.store.aligner_la_selection(&board, sens.bord()),
             Commande::Distribuer(r) => app.store.distribuer_la_selection(&board, r, ecart),
             Commande::Normaliser(mesure) => app.store.normaliser_la_selection(&board, mesure),
+            Commande::Empiler => app.store.empiler_la_selection(&board),
             _ => 0,
         });
         if bouges > 0 {

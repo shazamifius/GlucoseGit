@@ -7,8 +7,11 @@ use super::super::{
     nature, Auteur, Chaine, Genre, Geste, Jalon, Note, Vue,
 };
 use super::{ouvrir, prolonger, Ouvert};
+use crate::persist::annotation::write_annotation;
+use crate::persist::bytes::Writer;
+use crate::persist::APRES_EN_DIFFERENCE_DEPUIS;
 use crate::store::Store;
-use crate::types::{AssetStore, BoardImage};
+use crate::types::{Annotation, AssetStore, BoardImage};
 use std::io::Cursor;
 
 /// Le fichier en mémoire, et la fin de chacune de ses entrées.
@@ -192,4 +195,121 @@ fn une_vue_dont_le_tableau_actif_n_existe_plus_ne_le_pose_pas() {
     vue.tableau_actif = "disparu".into();
     vue.poser(&mut projet);
     assert_eq!(projet.active_board_id, actif);
+}
+
+/// Un geste qui répète le texte d'un nœud, réécrit comme l'écrirait un document piégé : chaque répétition n'est qu'une copie de
+/// l'avant. Glucose, lui, ne l'écrit jamais ainsi.
+fn piege(contenu: &[u8], (avant, apres): (&Annotation, &Annotation), texte: &str) -> Vec<u8> {
+    let encoder = |a: &Annotation| {
+        let mut w = Writer::au_schema(APRES_EN_DIFFERENCE_DEPUIS);
+        write_annotation(&mut w, a);
+        w.into_bytes()
+    };
+    let ou = |dans: &[u8], quoi: &[u8]| {
+        let mut fenetres = dans.windows(quoi.len());
+        fenetres.position(|f| f == quoi).expect("là")
+    };
+    let (avant, apres) = (encoder(avant), encoder(apres));
+    let (source, debut) = (ou(&avant, texte.as_bytes()), ou(&apres, texte.as_bytes()));
+    let fois = apres[debut..].chunks(texte.len());
+    let fois = fois.take_while(|m| *m == texte.as_bytes()).count();
+    let fin = debut + fois * texte.len();
+    let mut w = Writer::new();
+    w.raw(&contenu[..ou(contenu, &avant) + avant.len()]);
+    w.u8(2);
+    w.uvarint(apres.len() as u64);
+    let neuf = |w: &mut Writer, octets: &[u8]| {
+        w.uvarint((octets.len() as u64) << 1);
+        w.raw(octets);
+    };
+    neuf(&mut w, &apres[..debut]);
+    for _ in 0..fois {
+        w.uvarint((texte.len() as u64) << 1 | 1);
+        w.uvarint(source as u64);
+    }
+    neuf(&mut w, &apres[fin..]);
+    w.into_bytes()
+}
+
+/// 🐞 302 — **les gestes d'une ouverture paient ensemble** : beaucoup de petites bombes n'en font pas une grande.
+#[test]
+fn dilatation_302_les_gestes_paient_ensemble() {
+    let mut texte = "Un texte assez long pour que sa copie se dise. ".repeat(8);
+    let mut store = Store::new("x");
+    let b = store.project.active_board_id.clone();
+    store.add_annotation(&b, Annotation::text("t", 0.0, 0.0, texte.clone()));
+    store.journal.prendre_les_ecrits();
+    let octets = crate::persist::encode(&store.project, &AssetStore::new(), 0);
+    let mut f = Fichier {
+        chaine: Chaine::de_la_base(&octets).expect("une base neuve a sa table"),
+        octets,
+        bornes: Vec::new(),
+    };
+    let paye = [(); 2].map(|()| {
+        let noeud = |s: &Store| s.project.annotation(&b, "t").cloned().expect("le nœud");
+        let avant = noeud(&store);
+        store.ecrire_le_texte(&b, "t", &texte.repeat(4));
+        for transaction in store.journal.prendre_les_ecrits() {
+            let (instant, auteur) = (1, 7);
+            let g = Geste {
+                instant,
+                auteur,
+                transaction,
+            };
+            let contenu = piege(&contenu_geste(&g), (&avant, &noeud(&store)), &texte);
+            f.ajouter(nature::GESTE, &contenu);
+        }
+        let avant = texte.len();
+        texte = texte.repeat(4);
+        let o = lu(&f.octets);
+        assert!(o.geste_en_echec.is_none() && o.projet == store.project);
+        (avant, o.reste.paye())
+    });
+    // Quatre fois le texte, dont une est dans le fichier : trois se paient, à quelques octets près.
+    assert!(paye[0].1.abs_diff(3 * paye[0].0) < 256, "{paye:?}");
+    let ensemble = 3 * (paye[0].0 + paye[1].0);
+    assert!(paye[1].1.abs_diff(ensemble) < 512, "{paye:?}");
+}
+
+/// 🐞 302 — **un document honnête ne paie presque rien** : deux cents photos copiées cinq fois, un long texte recopié dans son
+/// nœud, retourné, coupé, recollé. La borne ne doit jamais fermer son document à quelqu'un.
+#[test]
+fn dilatation_302_un_grand_document_honnete_s_ouvre() {
+    let mut store = Store::new("x");
+    let b = store.project.active_board_id.clone();
+    let octets = crate::persist::encode(&store.project, &AssetStore::new(), 0);
+    let mut f = Fichier {
+        chaine: Chaine::de_la_base(&octets).expect("une base neuve a sa table"),
+        octets,
+        bornes: Vec::new(),
+    };
+    for copie in 0..6 {
+        for i in 0..200 {
+            let mut photo = image(&format!("p{i}-{copie}"), f64::from(i) * 210.0);
+            photo.src = Some(format!("objet:p{i}"));
+            store.add_image(&b, photo);
+        }
+        f.gestes(&mut store, 7);
+    }
+    let page: String = (0..2_000)
+        .map(|i| format!("ligne {i}, {}\n", i * 7919 % 1013))
+        .collect();
+    let (debut, fin) = page.split_at(page.len() / 3);
+    store.add_annotation(&b, Annotation::text("t", 0.0, 0.0, page.clone()));
+    f.gestes(&mut store, 7);
+    for texte in [
+        page.repeat(5),
+        format!("{fin}{debut}{page}"),
+        format!("Avant.\n{fin}{debut}{fin}{debut}"),
+        page.clone(),
+        format!("{page}Au milieu.{page}Encore.{page}"),
+        debut.into(),
+        page.repeat(3),
+    ] {
+        store.ecrire_le_texte(&b, "t", &texte);
+        f.gestes(&mut store, 7);
+    }
+    let o = lu(&f.octets);
+    assert!(o.geste_en_echec.is_none() && o.projet.boards == store.project.boards);
+    assert!(o.reste.paye() < f.octets.len(), "{} payés", o.reste.paye());
 }

@@ -20,7 +20,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 fn fenetres_du_processus() -> Vec<HWND> {
     unsafe extern "system" fn une(fenetre: HWND, liste: LPARAM) -> BOOL {
         let mut processus = 0u32;
-        // SAFETY : `liste` est le vecteur prêté par l'appelant, vivant pendant l'énumération.
+        // SAFETY: `liste` est le vecteur prêté par l'appelant, vivant pendant l'énumération.
         unsafe {
             GetWindowThreadProcessId(fenetre, Some(&mut processus));
             if processus == std::process::id() {
@@ -30,7 +30,7 @@ fn fenetres_du_processus() -> Vec<HWND> {
         BOOL(1)
     }
     let mut liste: Vec<HWND> = Vec::new();
-    // SAFETY : le rappel ne garde rien au-delà de l'appel.
+    // SAFETY: le rappel ne garde rien au-delà de l'appel.
     let _ = unsafe { EnumWindows(Some(une), LPARAM(&mut liste as *mut Vec<HWND> as isize)) };
     liste
 }
@@ -41,7 +41,7 @@ fn sourdes() -> Vec<HWND> {
         .into_iter()
         .filter(|&fenetre| {
             let mut rendu = 0usize;
-            // SAFETY : un message vide, attendu au plus 500 ms.
+            // SAFETY: un message vide, attendu au plus 500 ms.
             let repondu = unsafe {
                 SendMessageTimeoutW(
                     fenetre,

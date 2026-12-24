@@ -22,6 +22,8 @@ pub mod administrateur;
 pub mod batterie;
 pub mod bornes;
 pub mod cadre;
+#[cfg(target_os = "linux")]
+pub mod certificats;
 pub mod charge;
 pub mod clavier;
 /// Les images d'une copie en fichiers : là où un système les prend ainsi.
@@ -34,6 +36,7 @@ pub mod copies;
 pub mod dbus;
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
 pub mod devant;
+pub mod disque_d_ici;
 pub mod doigt;
 pub mod ecran;
 pub mod empreinte;
@@ -50,6 +53,8 @@ mod mandataire;
 pub mod marges;
 pub mod moisson;
 pub mod mouvement;
+#[cfg(any(windows, test))]
+mod noms_promis;
 pub mod numero;
 pub mod nvidia;
 pub mod offre;
@@ -141,7 +146,7 @@ pub fn telecharger_sur(
 ) -> Result<Vec<u8>, Refus> {
     let passe = politique::demander(sortie)?;
     let adresse = sources::decouper(url).ok_or_else(|| format!("adresse refusee : {url}"))?;
-    piste::suivre(adresse, piste, &passe, |a| voie(a, limite, &passe))
+    piste::suivre(adresse, piste, |a| voie(a, limite, piste, &passe))
 }
 
 /// **Où mène une adresse courte**, sans télécharger ce qu'il y a au bout ([`piste::reconnaitre`]).
@@ -155,7 +160,7 @@ pub fn reconnaitre<T>(
     const PEU: usize = 64 * 1024;
     let passe = politique::demander(sortie).ok()?;
     let adresse = sources::decouper(url)?;
-    piste::reconnaitre(adresse, piste, &passe, juger, |a| voie(a, PEU, &passe))
+    piste::reconnaitre(adresse, piste, juger, |a| voie(a, PEU, piste, &passe))
 }
 
 #[cfg(not(windows))]

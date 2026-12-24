@@ -342,8 +342,8 @@ fn restaurer_283_la_lettre_ne_dit_pas_le_chemin() {
     assert!(alice.project.boards[0].annotations.is_empty());
     salle.poster(&mut alice);
     let parti = format!("{:?}", salle.lettres);
-    for secret in ["efface-avant", "photo-retiree", "mot-de-passe", "brouillon"] {
-        assert!(!parti.contains(secret), "{secret} est parti");
+    for mot in ["efface-avant", "photo-retiree", "mot-de-passe", "brouillon"] {
+        assert!(!parti.contains(mot), "{mot} est parti");
     }
     salle.livrer(&mut bob);
     assert_eq!(bob.project.boards, alice.project.boards);

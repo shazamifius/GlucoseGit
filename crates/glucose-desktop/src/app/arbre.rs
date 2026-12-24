@@ -32,14 +32,20 @@ impl GlucoseApp {
                 return;
             }
         };
-        match ligne.sorte {
-            SorteDeLigne::Image => self.store.select_image(ligne.id, false),
-            SorteDeLigne::Dossier => self.store.select_folder(ligne.id, false),
-            SorteDeLigne::Membrane | SorteDeLigne::Texte => {
-                self.store.select_annotation(ligne.id, false)
-            }
-        }
+        self.choisir_la_ligne(ligne.id, ligne.sorte);
         self.cadrer(true);
         self.sonder();
+    }
+
+    /// **Ce nœud devient le seul choisi.** Une zone de gabarit ou une case de storyboard choisie ne
+    /// l'est plus : `Suppr` la retirerait à sa place.
+    pub(crate) fn choisir_la_ligne(&mut self, id: String, sorte: SorteDeLigne) {
+        self.ui.zones.choisie = None;
+        self.ui.storyboard.choisie = None;
+        match sorte {
+            SorteDeLigne::Image => self.store.select_image(id, false),
+            SorteDeLigne::Dossier => self.store.select_folder(id, false),
+            SorteDeLigne::Membrane | SorteDeLigne::Texte => self.store.select_annotation(id, false),
+        }
     }
 }

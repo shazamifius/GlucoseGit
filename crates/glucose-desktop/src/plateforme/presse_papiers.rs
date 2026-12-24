@@ -264,6 +264,7 @@ mod imp {
     };
 
     pub(super) fn format() -> Result<u32, String> {
+        // SAFETY: le nom est une `HSTRING`, finie par un zéro, qui vit jusqu'au retour de l'appel.
         match unsafe { RegisterClipboardFormatW(&HSTRING::from(FORMAT)) } {
             0 => Err("le format de Glucose n'a pas pu être enregistré".into()),
             f => Ok(f),
@@ -277,6 +278,7 @@ mod imp {
         /// Un autre logiciel peut le tenir un instant : on réessaie, brièvement, comme arboard.
         fn prendre() -> Result<Self, String> {
             for _ in 0..10 {
+                // SAFETY: sans fenêtre, l'appel ne prend rien ; `Ouvert` ne naît que s'il a réussi, et referme.
                 if unsafe { OpenClipboard(None) }.is_ok() {
                     return Ok(Self);
                 }
@@ -288,6 +290,7 @@ mod imp {
 
     impl Drop for Ouvert {
         fn drop(&mut self) {
+            // SAFETY: `Ouvert` n'existe que si ce fil a ouvert le presse-papiers ; il le referme une fois.
             let _ = unsafe { CloseClipboard() };
         }
     }
@@ -297,6 +300,8 @@ mod imp {
     }
 
     pub(super) fn bloc_global(octets: &[u8]) -> Result<HGLOBAL, String> {
+        // SAFETY: le bloc vient d'être réservé, d'au moins `octets.len()` octets, et n'est écrit que
+        // verrouillé, à une adresse non nulle ; il ne se libère que si on ne le rend pas.
         unsafe {
             let bloc =
                 GlobalAlloc(GMEM_MOVEABLE, octets.len().max(1)).map_err(|e| e.to_string())?;
@@ -314,6 +319,8 @@ mod imp {
     pub fn lire_un_lot() -> super::Lu<super::LotALire> {
         let format = format()?;
         let _ouvert = Ouvert::prendre()?;
+        // SAFETY: le presse-papiers est ouvert jusqu'à la fin de la fonction (`_ouvert`) : son bloc reste
+        // vivant, n'est lu que verrouillé, et le lot en est copié avant de le déverrouiller.
         unsafe {
             // Le format absent : le presse-papiers ne porte pas de lot, il n'a pas échoué.
             let Ok(donnee) = GetClipboardData(format) else {
@@ -325,7 +332,7 @@ mod imp {
             if ou.is_null() {
                 return Err("le lot du presse-papiers ne se lit pas".into());
             }
-            // Sûr : le système garantit `taille` octets lisibles tant que le bloc est verrouillé.
+            // SAFETY: le système garantit `taille` octets lisibles tant que le bloc est verrouillé.
             let lot = super::deballer_le_lot(std::slice::from_raw_parts(ou, taille));
             let _ = GlobalUnlock(bloc);
             lot.map(|l| Some(super::lot_deja_la(l)))

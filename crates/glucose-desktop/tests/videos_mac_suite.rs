@@ -27,7 +27,7 @@ fn main() {
         std::process::exit(i32::from(!tombees.is_empty()));
     });
     loop {
-        // SAFETY : la boucle du fil principal, qui sert sa file ; elle ne rend la main que vide.
+        // SAFETY: la boucle du fil principal, qui sert sa file ; elle ne rend la main que vide.
         unsafe { CFRunLoopRun() };
         std::thread::sleep(std::time::Duration::from_millis(1));
     }

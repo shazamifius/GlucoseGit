@@ -4,6 +4,7 @@ use super::super::lire_geste_tel_quel;
 use super::{enjamber, lire_la_tranche, Ouvert};
 use crate::error::CoreResult;
 use crate::monde::Ramenes;
+use crate::persist::bytes::{Reader, Reste};
 use crate::store::journal::Transaction;
 use std::io::{Read, Seek};
 
@@ -18,9 +19,13 @@ pub fn retour_au_geste<R: Read + Seek>(
     k: usize,
 ) -> CoreResult<(Transaction, Ramenes)> {
     let mut retour = Transaction::default();
+    let mut reste = Reste::entier();
     for (rang, repere) in o.gestes.iter().enumerate().skip(k).rev() {
         enjamber::abime(o, rang)?;
-        let g = lire_geste_tel_quel(&lire_la_tranche(r, repere.tranche)?)?;
+        let contenu = lire_la_tranche(r, repere.tranche)?;
+        let mut lecture = Reader::avec(&contenu, reste);
+        let g = lire_geste_tel_quel(&mut lecture)?;
+        reste = lecture.reste();
         retour.edits.extend(g.transaction.inverse().edits);
     }
     // Ramené une fois retourné : le dernier état lu est celui où l'on revient, et lui seul se dit.

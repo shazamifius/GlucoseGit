@@ -21,6 +21,7 @@ mod verifier;
 use super::json::Json;
 use crate::app::GlucoseApp;
 use crate::interactions::page::{legende_d_une_page, poser_une_page, Mise, Page};
+use crate::plateforme::disque_d_ici::est_ici;
 use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::card::text_card_fit_height;
 use crate::renderer::richtext::TextMode;
@@ -481,6 +482,14 @@ impl GlucoseApp {
                         peut pas — pose la page sans capture"
                     .into(),
             );
+        }
+        // L'IA a pu lire ce chemin dans une page : ouvert, il dirait à une autre machine quel compte est ici.
+        let entier = std::path::absolute(chemin).unwrap_or_else(|_| chemin.into());
+        if !est_ici(&entier) {
+            return Err(format!(
+                "la capture « {chemin} » n'est pas sur un disque de cet ordinateur : copie-la \
+                 d'abord ici, puis donne ce chemin-là"
+            ));
         }
         let octets = std::fs::read(chemin)
             .map_err(|e| format!("la capture « {chemin} » ne se lit pas : {e}"))?;

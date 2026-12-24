@@ -208,5 +208,25 @@
    "--",
    "331"
   ]
+ },
+ {
+  "nom": "331 — le gain ne se dit plus",
+  "fichier": "crates/glucose-desktop/src/persist/alleger.rs",
+  "avant": "            mo(recrit.avant.saturating_sub(recrit.apres)),",
+  "apres": "            mo(recrit.avant),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "alleger_331_un_petit"
+  ]
  }
 ]

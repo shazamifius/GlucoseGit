@@ -28,6 +28,8 @@ fn remplir(tampon: &mut [u8]) -> Result<(), String> {
     use windows::Win32::Security::Cryptography::{
         BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG,
     };
+    // SAFETY: la tranche est à nous seuls et passe avec sa longueur ; sans fournisseur, le drapeau dit
+    // d'employer celui du système.
     unsafe { BCryptGenRandom(None, tampon, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }
         .ok()
         .map_err(|e| format!("hasard du système : {e}"))
