@@ -128,7 +128,7 @@ resvg = { version = "0.46", default-features = false, features = ["raster-images
 # (`plateforme::journal`), et une autre ouvre une fenêtre cachée pour voir ce que sa file de
 # messages attend (`plateforme::glisser_windows`) : des recoins de `windows`, pour les épreuves
 # seulement.
-# L'oracle de notre ChaCha20-Poly1305 (`glucose_core::chiffre`) : `ring`, déjà compilé hors Windows
+# L'oracle de notre ChaCha20-Poly1305 (`glucose_core::chiffre`) et de notre SHA-256 (`glucose_core::hash`) : `ring`, déjà compilé hors Windows
 # par `rustls` (même version) — aucune caisse de plus, dans les épreuves seulement (decisions/27).
 [target.'cfg(not(windows))'.dev-dependencies]
 ring = "0.17"

@@ -1,6 +1,9 @@
 //! SHA-256 (FIPS 180-4), sans dépendance et **sans copie du message** — et SHA-1, pour la seule
 //! poignée de main des WebSockets (fiche 116).
 //!
+//! Notre SHA-256 est comparé à `ring`, octet pour octet (`glucose-desktop/tests/chiffre_contre_ring.rs`).
+//! Personne d'extérieur ne l'a audité.
+//!
 //! L'empreinte d'un contenu est son adresse : elle nomme chaque actif du conteneur `.glucose`
 //! et vérifie chaque section à la relecture (fiche 09 § 3.1 et § 4.2). Elle est donc calculée
 //! sur des mégaoctets d'image à chaque import, et sur le document entier à chaque `Ctrl+S`.

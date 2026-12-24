@@ -3,10 +3,15 @@
 //! `ring` (issu de BoringSSL), et ouvrir ce que `ring` scelle — sur des centaines de clés, nonces,
 //! données associées et longueurs tirés d'une graine fixe. `ring` n'entre jamais dans l'application
 //! (decisions/27) ; hors Windows seulement, où `rustls` le compile déjà.
+//!
+//! **Et notre SHA-256** (`glucose_core::hash`), d'un seul coup comme par morceaux : il tire les clés d'un canevas
+//! partagé de son code d'invitation, et garde l'empreinte de celles des IA.
 #![cfg(not(windows))]
 
 use glucose_core::chiffre::{ouvrir, sceller, CLE, NONCE};
+use glucose_core::hash::{sha256, Sha256Flux};
 use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, CHACHA20_POLY1305};
+use ring::digest::{digest, SHA256};
 
 /// SplitMix64 : un hasard rejouable, sans caisse.
 struct Hasard(u64);
@@ -92,5 +97,46 @@ fn ce_que_ring_refuse_nous_le_refusons() {
             .is_ok();
         assert!(!ring_ouvre, "ring refuse un bit changé");
         assert_eq!(ouvrir(&cle, &nonce, &associees, &scelle), None, "bit {bit}");
+    }
+}
+
+fn empreinte_de_ring(message: &[u8]) -> [u8; 32] {
+    let empreinte = digest(&SHA256, message);
+    let octets: &[u8] = empreinte.as_ref();
+    octets.try_into().expect("trente-deux octets")
+}
+
+/// Donne le message par morceaux de tailles tirées au hasard, du plus petit au message entier.
+fn par_morceaux(h: &mut Hasard, message: &[u8]) -> [u8; 32] {
+    let mut flux = Sha256Flux::new();
+    let mut reste = message;
+    while !reste.is_empty() {
+        let n = 1 + (h.suivant() % reste.len() as u64) as usize;
+        let (morceau, suite) = reste.split_at(n);
+        flux.donner(morceau);
+        reste = suite;
+    }
+    flux.finir()
+}
+
+/// Un SHA-256 fait main se trompe au bord d'un bloc de 64 octets : sa longueur s'écrit sur les huit derniers, et déborde
+/// dans un second bloc dès le cinquante-sixième. Chaque bord est essayé jusqu'à 4 096 octets, puis de longs messages.
+#[test]
+fn notre_sha256_est_celui_de_ring() {
+    let mut h = Hasard(0x0073_6861_2d32_3536);
+    let mut tailles = longueurs(&mut h);
+    for bloc in 1..=64 {
+        tailles.extend(bloc * 64 - 10..=bloc * 64 + 1);
+    }
+    tailles.extend([65_535, 65_536, 65_537, 1_000_000]);
+    for n in tailles {
+        let message = h.octets(n);
+        let attendue = empreinte_de_ring(&message);
+        assert_eq!(sha256(&message), attendue, "longueur {n}");
+        assert_eq!(
+            par_morceaux(&mut h, &message),
+            attendue,
+            "par morceaux, longueur {n}"
+        );
     }
 }

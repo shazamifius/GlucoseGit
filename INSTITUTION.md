@@ -171,7 +171,9 @@ avertissement. Sur un parc, vérifiez le fichier une fois, puis distribuez-le pa
 - **Un regard extérieur** : personne d'extérieur n'a audité le code, ni le chiffrement du partage. Ce
   chiffrement (ChaCha20-Poly1305) est écrit par nous. Nos épreuves le comparent, octet pour octet, à la norme
   (RFC 8439) et à une bibliothèque connue, `ring`, sur des centaines de messages tirés au hasard
-  (`crates/glucose-desktop/tests/chiffre_contre_ring.rs`). Cela attrape une erreur ; ce n'est pas un audit.
+  (`crates/glucose-desktop/tests/chiffre_contre_ring.rs`). Le calcul d'empreintes (SHA-256), qui tire les clés d'un
+  canevas de son code d'invitation, est écrit par nous aussi, et comparé à `ring` au même endroit. Cela attrape une
+  erreur ; ce n'est pas un audit.
 - **L'accessibilité** : un lecteur d'écran ne lit rien de Glucose, et aucune norme (RGAA, WCAG) n'a été
   vérifiée. Une personne aveugle ne peut pas s'en servir.
 - **Un cadre juridique** : aucun accord de sous-traitance des données (RGPD), aucun délai de réponse promis.
