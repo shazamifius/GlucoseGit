@@ -4,9 +4,13 @@
 //! **L'ouvrir ou le reprendre change son nom** (`noms_de_tableaux`), et sa fiche en prend un aussi. Ouvert, il part entier,
 //! comme un tableau qui naît. Repris, son nom ouvert meurt chez tous (`journal/noms_morts`) et ce qu'il contient reste ici.
 
+use super::journal::fusion_projet::fondre_le_document;
 use super::journal::partage::{EditionPartagee, GestePartage};
 use super::journal::Edit;
-use super::noms_de_tableaux::{est_d_ici, racine, rideau_dit, vivant, Neufs};
+use super::noms_de_tableaux::{
+    est_d_ici, noms_sous, oter, ouvert_dit, racine, renommer_partout, rideau_dit, rideau_seul,
+    vivant, Neufs,
+};
 use super::Store;
 use crate::types::{Annotation, CurtainEditable, CurtainVisibility, MembraneCurtain, Project};
 
@@ -73,7 +77,7 @@ impl Store {
         let nom = (tableaux.get(tableau)).map_or_else(|| tableau.to_string(), String::clone);
         let avant = self.project.boards.iter().any(|b| b.id == nom);
         self.changer_d_un_bloc(|p| {
-            super::noms_de_tableaux::renommer_partout(p, &tableaux, &fiches);
+            renommer_partout(p, &tableaux, &fiches);
             for c in fiches_mut(p).filter(|c| c.board_id.as_deref() == Some(&*nom)) {
                 (c.visibility, c.editable) = a_qui.en_fiche();
             }
@@ -94,21 +98,30 @@ impl Store {
     }
 
     /// **Mon rideau fermé cède sa racine** : un autre de mes appareils a rouvert le sien, et une racine n'est qu'à un rideau. Ce
-    /// que j'ai écrit seul, ici, reste à moi, dans un rideau à part.
-    pub(super) fn ceder_la_racine(&mut self, la_racine: &str) -> bool {
-        let Some(mien) = (self.project.boards.iter().map(|b| &b.id))
-            .find(|id| est_d_ici(id) && rideau_dit(id) == Some(id) && racine(id) == Some(la_racine))
-            .cloned()
+    /// que j'ai écrit seul, ici, reste à moi, dans un rideau à part ; si je n'ai rien écrit, celui de `rouvert` suffit.
+    pub(super) fn ceder_la_racine(&mut self, la_racine: &str, rouvert: &Project) {
+        let d_ici = |id: &&str| est_d_ici(id) && rideau_dit(id) == Some(id);
+        let Some(mien) = (self.project.boards.iter().map(|b| b.id.as_str()))
+            .filter(d_ici)
+            .find(|id| racine(id) == Some(la_racine))
+            .map(str::to_string)
         else {
-            return false;
+            return;
         };
+        let le_leur = (rouvert.boards.iter())
+            .find(|b| ouvert_dit(&b.id) == Some(&b.id) && racine(&b.id) == Some(la_racine));
+        let pareil = le_leur.is_some_and(|b| {
+            let leur = rideau_seul(&rouvert.boards, &b.id, &mien);
+            let ici = rideau_seul(&self.project.boards, &mien, &mien);
+            fondre_le_document(&leur, &ici, &leur).a_envoyer.is_empty()
+        });
         let neuf = self.nommer_un_rideau();
-        let neufs: Neufs = (self.project.boards.iter())
-            .filter(|b| rideau_dit(&b.id) == Some(&mien))
-            .map(|b| (b.id.clone(), format!("{neuf}{}", &b.id[mien.len()..])))
-            .collect();
-        self.hors_de_la_pile(|s| s.changer_les_noms(&neufs, &Neufs::new()));
-        true
+        self.hors_de_la_pile(|s| {
+            s.changer_d_un_bloc(|p| match pareil {
+                true => oter(p, &mien),
+                false => renommer_partout(p, &noms_sous(p, &mien, &neuf), &Neufs::new()),
+            });
+        });
     }
 }
 

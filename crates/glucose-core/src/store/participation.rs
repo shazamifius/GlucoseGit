@@ -33,6 +33,7 @@ mod arrivees;
 mod file;
 mod pile;
 pub(super) mod portes;
+mod repris;
 
 use super::journal::noms_morts::NomsMorts;
 use super::journal::partage::{GestePartage, Rencontre};

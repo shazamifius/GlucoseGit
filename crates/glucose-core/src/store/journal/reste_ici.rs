@@ -321,11 +321,7 @@ pub(in crate::store) type ATaire<'a> = &'a dyn Fn(&str) -> bool;
 /// Rien si l'édition ne disait que cela.
 ///
 /// `fiches_apres` : les fiches attendent [`fiches_pour_la_salle`], qui en dit le retrait à qui les aurait.
-pub(in crate::store) fn sans_ces_noms(
-    edit: Edit,
-    taire: ATaire,
-    fiches_apres: bool,
-) -> Option<Edit> {
+fn sans_ces_noms(edit: Edit, taire: ATaire, fiches_apres: bool) -> Option<Edit> {
     let sans = |a: Option<Box<Annotation>>| {
         a.map(|a| Box::new(note_sans_ces_noms(*a, taire, fiches_apres)))
     };
@@ -359,7 +355,11 @@ pub(in crate::store) fn tableau_sans_ces_noms(b: &mut Board, taire: ATaire, fich
         .collect();
 }
 
-fn note_sans_ces_noms(mut a: Annotation, taire: ATaire, fiches_apres: bool) -> Annotation {
+pub(super) fn note_sans_ces_noms(
+    mut a: Annotation,
+    taire: ATaire,
+    fiches_apres: bool,
+) -> Annotation {
     let a_taire = |t: &Option<String>| t.as_deref().is_some_and(taire);
     match &mut a {
         Annotation::Arrow {

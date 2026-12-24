@@ -2,14 +2,15 @@
 
 use super::file::rebaser;
 use super::{portes, Croisement, Participation};
-use crate::store::journal::partage::{EditionPartagee, GestePartage};
-use crate::store::journal::{Edit, Transaction};
+use crate::store::journal::noms_morts::{dans_quel_tableau, NomsMorts};
+use crate::store::journal::partage::{EditionPartagee, GestePartage, Nomme};
+use crate::store::journal::{Edit, Slot, Transaction};
 use crate::store::noms_de_tableaux::{
-    au_present, est_d_ici, ouvert_dit, racine, renommer_l_edition,
+    au_present_sans, est_d_ici, ouvert_dit, racine, renommer_l_edition,
 };
 use crate::store::rideau_ouvert::fiches;
 use crate::store::Store;
-use crate::types::Project;
+use crate::types::{Board, Project};
 
 impl Store {
     /// **Applique ce qui est arrivé**, dans l'ordre de la salle — sauf pendant un geste ouvert. Rend
@@ -61,6 +62,7 @@ impl Store {
                     let mes_portes = portes.iter().map(|(_, membrane)| membrane);
                     let (vivant, tardif, neufs) = p.morts.lire(&a.geste, project);
                     p.retenir_qui_reprend(&neufs, project);
+                    let vivant = p.tenir(vivant, &neufs, project);
                     let geste = super::super::journal::reste_ici::ce_qui_arrive(
                         &vivant, project, mes_portes, moi,
                     );
@@ -97,12 +99,17 @@ impl Store {
     /// Une racine n'est qu'à un rideau : le mien, fermé, cède la sienne à celui qu'un autre de mes appareils a rouvert. Et ce
     /// que j'avais écrit dans un rideau avant de le savoir repris se redit dans celui d'aujourd'hui.
     fn apres_les_arrivees(&mut self) {
+        self.retirer_les_repris();
         let ouvertes: Vec<String> = (self.project.boards.iter())
             .filter(|b| ouvert_dit(&b.id) == Some(&b.id))
             .filter_map(|b| racine(&b.id).map(str::to_string))
             .collect();
-        for racine in ouvertes {
-            self.ceder_la_racine(&racine);
+        for r in ouvertes {
+            let fermee = |b: &Board| est_d_ici(&b.id) && racine(&b.id) == Some(&r);
+            if self.project.boards.iter().any(fermee) {
+                let la = self.project.clone();
+                self.ceder_la_racine(&r, &la);
+            }
         }
         let a_redire = (self.partage.as_mut()).map(|p| std::mem::take(&mut p.a_redire));
         for geste in a_redire.into_iter().flatten() {
@@ -120,10 +127,10 @@ impl Participation {
         tardif: &GestePartage,
         projet: &mut Project,
     ) -> Transaction {
-        let mot = dans_le_vivant(tardif, projet);
+        let mot = dans_le_vivant(tardif, &self.morts, projet);
         let (mut ici, mut a_dire) = (GestePartage::default(), GestePartage::default());
         for e in mot.editions {
-            let Some(tableau) = crate::store::journal::noms_morts::dans_quel_tableau(&e) else {
+            let Some(tableau) = dans_quel_tableau(&e) else {
                 continue;
             };
             if est_d_ici(tableau) {
@@ -142,12 +149,12 @@ impl Participation {
     fn redire_le_mien(&mut self, geste: &GestePartage, projet: &Project) {
         let (_, mut tardif) = self.morts.trier(geste);
         tardif.editions.retain(|e| {
-            let nom = crate::store::journal::noms_morts::dans_quel_tableau(e).and_then(ouvert_dit);
+            let nom = dans_quel_tableau(e).and_then(ouvert_dit);
             nom.is_some_and(|n| !self.mes_reprises.contains(n))
         });
-        let mut mot = dans_le_vivant(&tardif, projet);
+        let mut mot = dans_le_vivant(&tardif, &self.morts, projet);
         mot.editions.retain(|e| {
-            let tableau = crate::store::journal::noms_morts::dans_quel_tableau(e);
+            let tableau = dans_quel_tableau(e);
             tableau.is_some_and(|t| !est_d_ici(t) && !self.attend_de_s_ouvrir(t))
         });
         if !mot.editions.is_empty() {
@@ -179,26 +186,50 @@ impl Participation {
     }
 }
 
-/// **Un mot tardif, dans le rideau tel qu'il vit aujourd'hui.** Il ajoute et il change ; il ne retire rien : ce que son
-/// propriétaire a écrit depuis n'est pas à lui.
-fn dans_le_vivant(tardif: &GestePartage, projet: &Project) -> GestePartage {
-    let retire = |e: &EditionPartagee| match e {
-        EditionPartagee::Telle(Edit::Image { slot, .. }) => slot.after.is_none(),
-        EditionPartagee::Telle(Edit::Annotation { slot, .. }) => slot.after.is_none(),
-        EditionPartagee::Telle(Edit::Folder { slot, .. }) => slot.after.is_none(),
-        EditionPartagee::Telle(Edit::Panel { slot, .. }) => slot.after.is_none(),
-        EditionPartagee::Telle(Edit::Storyboard { slot, .. }) => slot.after.is_none(),
-        // Le rideau lui-même ne se repose pas : seul un dossier né dedans.
-        EditionPartagee::Telle(Edit::Board { slot }) => (slot.after.as_ref())
-            .is_none_or(|b| slot.before.is_some() || ouvert_dit(&b.id) == Some(&b.id)),
-        _ => false,
-    };
+/// **Un mot tardif, dans le rideau tel qu'il vit aujourd'hui.** Il ajoute et il change ; il ne retire rien, et ne recouvre pas
+/// ce qui est déjà là : ce que son propriétaire a écrit depuis n'est pas à lui.
+fn dans_le_vivant(tardif: &GestePartage, morts: &NomsMorts, projet: &Project) -> GestePartage {
+    let vivant = |nom: &str| au_present_sans(projet, nom, &|n| morts.est_mort(n));
     let mut editions: Vec<EditionPartagee> = (tardif.editions.iter())
-        .filter(|e| !retire(e))
+        .filter(|e| match e {
+            // Le rideau lui-même ne se repose pas : seul un dossier né dedans.
+            EditionPartagee::Telle(Edit::Board { slot }) => (slot.after.as_ref())
+                .is_some_and(|b| slot.before.is_none() && ouvert_dit(&b.id) != Some(&b.id)),
+            EditionPartagee::Telle(edit) => !edit.retire(),
+            EditionPartagee::Deplacement(_) => true,
+        })
+        .filter(|e| dans_quel_tableau(e).and_then(vivant).is_some())
         .cloned()
         .collect();
     for e in &mut editions {
-        renommer_l_edition(e, &|nom| au_present(projet, nom));
+        renommer_l_edition(e, &vivant);
     }
+    editions.retain(|e| !recouvre(e, projet));
     GestePartage { editions }
+}
+
+/// Cette édition pose ce qui est déjà là.
+fn recouvre(e: &EditionPartagee, projet: &Project) -> bool {
+    let EditionPartagee::Telle(edit) = e else {
+        return false;
+    };
+    if let Edit::Board { slot } = edit {
+        return (slot.after.iter()).any(|b| projet.boards.iter().any(|la| la.id == b.id));
+    }
+    let Some(la) = (edit.board_id()).and_then(|id| projet.boards.iter().find(|b| b.id == id))
+    else {
+        return false;
+    };
+    fn pris<T: Nomme>(slot: &Slot<T>, liste: &[T]) -> bool {
+        let pose = slot.after.as_ref().filter(|_| slot.before.is_none());
+        pose.is_some_and(|x| liste.iter().any(|y| y.nom() == x.nom()))
+    }
+    match edit {
+        Edit::Image { slot, .. } => pris(slot, &la.images),
+        Edit::Annotation { slot, .. } => pris(slot, &la.annotations),
+        Edit::Folder { slot, .. } => pris(slot, &la.folders),
+        Edit::Panel { slot, .. } => pris(slot, &la.panels),
+        Edit::Storyboard { slot, .. } => pris(slot, &la.storyboards),
+        _ => false,
+    }
 }

@@ -63,7 +63,7 @@ pub(super) fn rebaser(
     for (id, _, g, _) in a_refaire.iter() {
         let Some(g) = g else { continue };
         // Un rideau repris pendant qu'elle attendait : ce qu'elle y disait ne se refait pas.
-        let a = morts.trier(g).0.appliquer(projet);
+        let a = morts.a_refaire(g, projet).appliquer(projet);
         realises.insert(id.clone(), a.realisee.a_partager(projet));
         tx.edits.extend(a.realisee.edits);
         les_miens.extend(a.rencontres);

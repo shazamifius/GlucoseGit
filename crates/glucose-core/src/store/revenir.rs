@@ -9,9 +9,10 @@
 
 pub(super) mod appartient;
 mod garde;
+mod rideaux;
 
 use super::images::ECART_D_UNE_COPIE;
-use super::journal::fusion_projet::{fondre_le_document, rebatir, sans_ancetre};
+use super::journal::fusion_projet::{fondre_le_document, rebatir_avec_les_repris, sans_ancetre};
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Slot};
@@ -93,11 +94,16 @@ impl Store {
         if self.journal.is_open() {
             return None;
         }
-        let mut la_bas = rebatir(salle.base, salle.gestes, salle.n, Lecture::ParChamp);
-        let mut ancetre = match retenu {
-            Some((n, lecture)) => rebatir(salle.base, salle.gestes, n, lecture),
-            None => sans_ancetre(&self.project, &la_bas),
+        let mut salle_d_ici =
+            rebatir_avec_les_repris(salle.base, salle.gestes, salle.n, Lecture::ParChamp);
+        let passe = retenu
+            .map(|(n, lecture)| rebatir_avec_les_repris(salle.base, salle.gestes, n, lecture));
+        let mut ancetre = match &passe {
+            Some(p) => p.projet.clone(),
+            None => sans_ancetre(&self.project, &salle_d_ici.projet),
         };
+        let accord = self.accorder_mes_rideaux(&mut salle_d_ici, &mut ancetre, passe.as_ref());
+        let (mut la_bas, morts) = (salle_d_ici.projet, salle_d_ici.morts);
         // Un rideau d'avant les noms en prend un, loin de la salle ; ceux qu'elle connaît, une fois rentré.
         let connus = self.noms_connus_de(&[&la_bas, &ancetre]);
         self.nommer_selon_le_lieu(&connus);
@@ -112,6 +118,11 @@ impl Store {
         let pris_entiers = self.devenir_la_salle(&la_bas);
         self.resync_next_id();
         let entre = self.rentrer(marque, ecrivain, salle.n);
+        if let Some(p) = self.partage.as_mut() {
+            p.morts = morts;
+            p.rideaux_repris.extend(accord.repris);
+            accord.lettres.into_iter().for_each(|l| p.dire(l));
+        }
         let mut voulu = fusion.projet;
         let a_cote_poses = self.poser_a_cote(versions, &mut voulu);
         let mut edits = fusion.a_envoyer;
@@ -123,6 +134,7 @@ impl Store {
         }
         self.reposer_mes_portes(portes);
         let rapatries = self.rapatrier_mes_rideaux(&partis);
+        self.retirer_les_repris();
         entre.then_some(Revenu {
             conflits: fusion.conflits,
             croises: fusion.croises,

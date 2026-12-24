@@ -13,6 +13,7 @@ use super::par_propriete::Lecture;
 use super::partage::{GestePartage, Nomme};
 use super::reste_ici::{sans_ici, sans_un_nom_d_ici};
 use super::{Edit, Slot, Whole};
+use crate::store::noms_de_tableaux::ouvert_dit;
 use crate::types::{Board, Project};
 use std::collections::HashSet;
 
@@ -74,25 +75,41 @@ pub fn rebatir(
     jusqu_a: u64,
     lecture: Lecture,
 ) -> Project {
-    rebatir_et_ses_morts(base, gestes, jusqu_a, lecture).0
+    rebatir_avec_les_repris(base, gestes, jusqu_a, lecture).projet
+}
+
+/// **La salle rebâtie**, et ce qu'elle a repris.
+pub struct Rebati {
+    pub projet: Project,
+    pub morts: NomsMorts,
+    /// Les rideaux repris, tels qu'à cet instant, plus ce qui s'y est écrit ensuite : leur propriétaire l'attend.
+    pub repris: Project,
 }
 
 /// La même, et les rideaux qu'on y a repris.
-pub fn rebatir_et_ses_morts(
+pub fn rebatir_avec_les_repris(
     base: &Project,
     gestes: &[(u64, GestePartage)],
     jusqu_a: u64,
     lecture: Lecture,
-) -> (Project, NomsMorts) {
+) -> Rebati {
     let (mut projet, mut morts) = (base.clone(), NomsMorts::default());
+    let mut repris = Project::sans_tableau();
     sans_un_nom_d_ici(&mut projet);
     let rien = HashSet::new();
     for (_, geste) in gestes.iter().filter(|(n, _)| *n <= jusqu_a) {
-        let (geste, ..) = morts.lire(geste, &projet);
+        let (geste, tardif, neufs) = morts.lire(geste, &projet);
+        let meurt = |b: &&Board| ouvert_dit(&b.id).is_some_and(|r| neufs.iter().any(|n| n == r));
+        (repris.boards).extend(projet.boards.iter().filter(meurt).cloned());
+        let _ = tardif.appliquer_lu(&mut repris, lecture);
         // Un geste venu trop tard pour ce qu'il touchait ne fait rien chez personne : c'est ainsi que la salle l'a lu.
         let _ = sans_ici(&geste, &rien, false).appliquer_lu(&mut projet, lecture);
     }
-    (projet, morts)
+    Rebati {
+        projet,
+        morts,
+        repris,
+    }
 }
 
 /// **Revenir dans sa salle** (fiche 146 § 4, le 2) : la salle rebâtie au numéro `retenu`, le dernier

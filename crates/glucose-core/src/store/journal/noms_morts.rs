@@ -7,7 +7,7 @@
 //! La liste ne fait que grandir et se déduit des lettres, dans l'ordre de la salle : la même pour tous.
 
 use super::partage::{EditionPartagee, GestePartage, Nomme};
-use super::reste_ici::sans_ces_noms;
+use super::reste_ici::{note_sans_ces_noms, tableau_sans_ces_noms, ATaire};
 use super::{Edit, Slot};
 use crate::store::noms_de_tableaux::ouvert_dit;
 use crate::types::Project;
@@ -36,22 +36,20 @@ impl NomsMorts {
 
     /// **Ce geste, sans ce qui nomme un mort** ; et ce qu'il disait dans un rideau repris — un mot écrit avant de le savoir.
     pub fn trier(&self, geste: &GestePartage) -> (GestePartage, GestePartage) {
-        let (mut vivant, mut tardif) = (GestePartage::default(), GestePartage::default());
-        for e in &geste.editions {
-            if dans_quel_tableau(e).is_some_and(|t| self.est_mort(t)) {
-                tardif.editions.push(e.clone());
-                continue;
-            }
-            let reste = match e {
-                EditionPartagee::Telle(edit) => {
-                    sans_ces_noms(edit.clone(), &|nom| self.est_mort(nom), false)
-                        .map(EditionPartagee::Telle)
-                }
-                EditionPartagee::Deplacement(_) => Some(e.clone()),
-            };
-            vivant.editions.extend(reste);
-        }
-        (vivant, tardif)
+        trier_par(geste, &|nom| self.est_mort(nom))
+    }
+
+    /// Le même geste, refait dans `projet` : un rideau repris y est encore tant que mes mots n'en sont pas partis.
+    pub(in crate::store) fn a_refaire(
+        &self,
+        geste: &GestePartage,
+        projet: &Project,
+    ) -> GestePartage {
+        let la = |r: &str| projet.boards.iter().any(|b| b.id == r);
+        trier_par(geste, &|nom| {
+            self.est_mort(nom) && !ouvert_dit(nom).is_some_and(la)
+        })
+        .0
     }
 
     /// **Ce geste, tel que la salle le lit** : sans les morts d'avant lui, et ceux qu'il tue emportent tout ce qui porte leur
@@ -74,6 +72,48 @@ impl NomsMorts {
             }
         }
         (vivant, tardif, neufs)
+    }
+}
+
+/// Le geste sans ce qui nomme un tableau que `mort` dit repris, et ce qu'il y disait.
+fn trier_par(geste: &GestePartage, mort: ATaire) -> (GestePartage, GestePartage) {
+    let (mut vivant, mut tardif) = (GestePartage::default(), GestePartage::default());
+    for e in &geste.editions {
+        if dans_quel_tableau(e).is_some_and(|t| mort(t)) {
+            tardif.editions.push(e.clone());
+            continue;
+        }
+        let reste = match e {
+            EditionPartagee::Telle(edit) => {
+                sans_reposer(edit.clone(), mort).map(EditionPartagee::Telle)
+            }
+            EditionPartagee::Deplacement(_) => Some(e.clone()),
+        };
+        vivant.editions.extend(reste);
+    }
+    (vivant, tardif)
+}
+
+/// **Un mort ne se repose pas, mais se retire encore** : la fiche d'un rideau que deux appareils ont repris part avec le second
+/// comme avec le premier. Rien si l'édition ne posait que cela.
+fn sans_reposer(mut edit: Edit, mort: ATaire) -> Option<Edit> {
+    match &mut edit {
+        Edit::Folder { slot, .. } => {
+            slot.after = slot.after.take().filter(|f| !mort(&f.child_board_id));
+            (slot.before.is_some() || slot.after.is_some()).then_some(edit)
+        }
+        Edit::Annotation { slot, .. } => {
+            let change = slot.before != slot.after;
+            slot.after = (slot.after.take()).map(|a| Box::new(note_sans_ces_noms(*a, mort, false)));
+            (!change || slot.before != slot.after).then_some(edit)
+        }
+        Edit::Board { slot } => {
+            if let Some(b) = &mut slot.after {
+                tableau_sans_ces_noms(b, mort, false);
+            }
+            Some(edit)
+        }
+        _ => Some(edit),
     }
 }
 

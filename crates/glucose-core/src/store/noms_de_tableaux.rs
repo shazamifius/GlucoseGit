@@ -16,7 +16,7 @@
 //! un document ajouté, un état restauré, un fichier d'avant cette règle portent des noms qui ne disent rien.
 
 use super::journal::partage::EditionPartagee;
-use super::journal::reste_ici::rideaux_personnels;
+use super::journal::reste_ici::{rideaux_personnels, tableau_sans_ces_noms};
 use super::journal::{difference, Edit, Transaction};
 use super::rideaux::rideaux_du_tableau;
 use super::Store;
@@ -60,8 +60,19 @@ pub(super) fn vivant<'a>(projet: &'a Project, racine_dite: &str) -> Option<&'a s
 
 /// Ce nom, tel que le rideau s'appelle aujourd'hui dans ce document ; `None` s'il n'y est plus, ou n'a pas changé.
 pub(super) fn au_present(projet: &Project, nom: &str) -> Option<String> {
-    let rideau = rideau_dit(nom)?;
-    let la = vivant(projet, racine(nom)?).filter(|la| *la != rideau)?;
+    au_present_sans(projet, nom, &|_| false)
+}
+
+/// Le même, sans ceux que `sauf` écarte : un rideau repris est encore là tant que mes mots n'en sont pas partis.
+pub(super) fn au_present_sans(
+    projet: &Project,
+    nom: &str,
+    sauf: &dyn Fn(&str) -> bool,
+) -> Option<String> {
+    let (rideau, r) = (rideau_dit(nom)?, racine(nom)?);
+    let la = (projet.boards.iter().map(|b| b.id.as_str()))
+        .filter(|id| rideau_dit(id) == Some(id) && racine(id) == Some(r))
+        .find(|id| *id != rideau && !sauf(id))?;
     Some(format!("{la}{}", &nom[rideau.len()..]))
 }
 
@@ -394,6 +405,35 @@ fn renommer_une_note(a: &mut Annotation, tableaux: &Neufs, fiches: &Neufs) {
 fn changer(nom: &mut String, neufs: &Neufs) {
     if let Some(neuf) = neufs.get(nom) {
         nom.clone_from(neuf);
+    }
+}
+
+/// Ce rideau et ce qu'on ouvre depuis lui, seuls, sous le nom `neuf`.
+pub(super) fn rideau_seul(boards: &[Board], nom: &str, neuf: &str) -> Project {
+    let mut p = Project::sans_tableau();
+    p.boards = (boards.iter())
+        .filter(|b| rideau_dit(&b.id) == Some(nom))
+        .cloned()
+        .collect();
+    let neufs = noms_sous(&p, nom, neuf);
+    renommer_partout(&mut p, &neufs, &Neufs::new());
+    p
+}
+
+/// Ce rideau et ce qu'on ouvre depuis lui, sous un autre nom.
+pub(super) fn noms_sous(p: &Project, nom: &str, neuf: &str) -> Neufs {
+    (p.boards.iter().map(|b| &b.id))
+        .filter(|id| rideau_dit(id) == Some(nom))
+        .map(|id| (id.clone(), format!("{neuf}{}", &id[nom.len()..])))
+        .collect()
+}
+
+/// Ce rideau et ce qu'on ouvre depuis lui s'en vont, avec tout ce qui les nomme.
+pub(super) fn oter(p: &mut Project, nom: &str) {
+    let sien = |id: &str| rideau_dit(id) == Some(nom);
+    p.boards.retain(|b| !sien(&b.id));
+    for b in &mut p.boards {
+        tableau_sans_ces_noms(b, &sien, false);
     }
 }
 

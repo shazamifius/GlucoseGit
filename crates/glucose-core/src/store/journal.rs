@@ -134,7 +134,7 @@ pub use pas::Etiquette;
 pub mod noms_morts;
 mod provenance;
 pub mod reste_ici;
-mod rideaux_par_id;
+pub(in crate::store) mod rideaux_par_id;
 mod signataires;
 pub use provenance::{suivre_l_ecriture, Provenance, Provenances, HUMAIN};
 pub(crate) use signataires::Signer;
