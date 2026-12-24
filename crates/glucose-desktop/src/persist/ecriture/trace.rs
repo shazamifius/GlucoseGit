@@ -48,11 +48,16 @@ impl Trace {
     }
 
     /// **Ce fichier est-il ce document, au moins aussi avancé ?**
+    ///
+    /// Ce geste abîmé depuis (un octet du disque) ne dit plus ni quand ni qui, mais il tient encore sa place : le
+    /// fichier va bien jusque-là, et sa naissance le reconnaît.
     pub fn est_dans(&self, ouvert: &Ouvert) -> bool {
+        let abime = |rang| ouvert.abimees.iter().any(|a| a.geste == Some(rang));
         let geste = match self.gestes.checked_sub(1) {
             None => true,
-            Some(rang) => (ouvert.gestes.get(rang))
-                .is_some_and(|g| (g.instant, g.auteur) == (self.instant, self.auteur)),
+            Some(rang) => (ouvert.gestes.get(rang)).is_some_and(|g| {
+                (g.instant, g.auteur) == (self.instant, self.auteur) || abime(rang)
+            }),
         };
         geste && ouvert.manifeste.saved_at == self.naissance
     }
@@ -82,9 +87,17 @@ impl Trace {
 }
 
 impl Ecriture {
-    /// La trace du document, tout ce qu'on a confié au scribe compris : sûre une fois synchronisé.
+    /// La trace du document, tout ce qu'on a confié au scribe compris : sûre une fois synchronisé, et si
+    /// [`Self::entiere`].
     pub fn trace(&self) -> Trace {
         self.trace
+    }
+
+    /// **Le fichier a reçu tout ce qu'on lui a confié.** Sinon — un disque plein, un instant — ni la trace ni le numéro de
+    /// la salle ne se retiennent plus : ils promettraient un geste que le fichier n'a pas, et au retour la salle le
+    /// croirait effacé d'ici. Ceux d'avant restent vrais.
+    pub fn entiere(&self) -> bool {
+        self.scribe.entier()
     }
 
     /// Le même document, sans dire jusqu'où il va : vrai dès que son fichier existe.

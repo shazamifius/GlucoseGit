@@ -29,6 +29,7 @@ impl GlucoseApp {
         if !self.fermer_le_document() {
             self.disque.ecriture = None;
         }
+        self.le_partage_s_arrete_avec_son_document();
         // Ses pixels s'en vont avec lui (🐞 223) : le suivant peut nommer un même chemin.
         for cle in self.disque.objets.vider() {
             self.renderer.magasin.quitter(&cle);

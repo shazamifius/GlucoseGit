@@ -94,6 +94,19 @@ impl GlucoseApp {
         true
     }
 
+    /// **Un partage appartient au document d'où il est parti** (🐞 272) : on y participe, ou l'on attend encore d'y revenir —
+    /// longtemps, sans réseau. Ce document laisse sa place : le partage s'arrête. La salle arrivait sinon pour celui du
+    /// moment : privé, il partait chez les autres, et tout ce qu'il n'avait pas s'y effaçait. Le souvenir, lui, reste
+    /// « dedans » : rouvert, il y revient.
+    ///
+    /// Qui rejoint attend sa base : ce partage-là n'est parti d'aucun document, il en amène un. Il reste.
+    pub(crate) fn le_partage_s_arrete_avec_son_document(&mut self) {
+        let partage = self.lancement.agents.partage.as_ref();
+        if partage.is_some_and(|cp| cp.entree != Entree::AttendLaBase) {
+            self.quitter_le_canevas_partage();
+        }
+    }
+
     /// **Collaborer, seul** : partager ce canevas — ou, s'il a gardé sa salle en la quittant,
     /// **y revenir** (fiche 148 § 3, le 1) : le bouton dit ce qu'il fera, sous les mêmes codes —,
     /// ou rejoindre. Rend ce qu'en dit la fenêtre, et ses deux boutons.

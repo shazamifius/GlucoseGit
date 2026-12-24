@@ -120,6 +120,12 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
     crate::ia::cles::ecrire_secret(fichier, Json::Objet(tous).ecrire().as_bytes())
 }
 
+/// Ce document n'est pas celui de cette salle : son souvenir se garde à côté, et ne le vise plus.
+fn mettre_de_cote(fichier: &Path, document: &str, s: &Souvenir) -> Result<(), String> {
+    retenir(fichier, &format!("{document}{DE_COTE}"), Some(s))?;
+    retenir(fichier, document, None)
+}
+
 /// **La borne du partage, tenue sur le disque** : la dernière retenue, et la synchronisation en vol
 /// avec le numéro qu'elle rendra sûr. Une seule à la fois : le disque donne son propre rythme.
 /// Avec elle, la lecture sous laquelle le fichier la contient : celle d'ici, une fois revenu.
@@ -276,8 +282,7 @@ impl GlucoseApp {
             Some(s) if le_sien(&s) => return,
             Some(s) => {
                 dire = s.dedans;
-                retenir(&canevas, &de_cote, Some(&s))
-                    .and_then(|()| retenir(&canevas, &document, None))
+                mettre_de_cote(&canevas, &document, &s)
             }
             None => match lire(&canevas, &de_cote).filter(|s| s.trace.is_some() && le_sien(s)) {
                 Some(s) => retenir(&canevas, &document, Some(&s))
@@ -295,12 +300,17 @@ impl GlucoseApp {
     }
 
     /// **Le contenu dit que ce document n'est pas de cette salle** (🐞 270), et son souvenir, d'une
-    /// version d'avant, ne disait rien : on en sort sans y avoir rien mis.
+    /// version d'avant, ne disait rien : on en sort sans y avoir rien mis. Son code reste de côté, lui aussi : c'est
+    /// peut-être celui qui administre la salle.
     pub(super) fn ne_pas_entrer(&mut self) {
         self.lancement.agents.partage = None;
         self.ui.porte_ouverte = self.lancement.agents.publique.is_some();
-        if let Some(document) = self.disque.objets.document() {
-            self.oublier_la_salle(&document);
+        if let Some(document) = self.document_du_canevas() {
+            let canevas = &self.disque.canevas;
+            let fait = lire(canevas, &document).map(|s| mettre_de_cote(canevas, &document, &s));
+            if let Some(Err(e)) = fait {
+                crate::dire_erreur!("[Glucose] canevas partagé : souvenir pas mis à jour ({e})");
+            }
         }
         self.montrer_collaborer_avec(Some(PAS_LE_MEME.into()));
         self.sonder();
@@ -372,15 +382,16 @@ impl GlucoseApp {
     /// d'abord, pour que la borne soit la plus haute possible.
     pub(crate) fn laisser_le_canevas(&mut self) {
         self.consigner();
-        let sur = (self.disque.ecriture.as_ref()).is_some_and(|e| e.synchroniser().is_ok());
+        let sur = (self.disque.ecriture.as_ref())
+            .is_some_and(|e| e.synchroniser().is_ok() && e.entiere());
         let Some(document) = self.document_du_canevas() else {
             return;
         };
-        let souvenir = if sur {
-            self.souvenir_du_canevas().map(|(_, s)| s)
-        } else {
-            lire(&self.disque.canevas, &document)
-        };
+        // Pas encore revenu (sans réseau, une salle fermée), rien ne se calcule : celui du disque dit la salle, et c'est lui
+        // qu'il faut mettre dehors. Sans cela, on y retournait au lancement suivant (fiche 530).
+        let souvenir = (sur.then(|| self.souvenir_du_canevas()).flatten())
+            .map(|(_, s)| s)
+            .or_else(|| lire(&self.disque.canevas, &document));
         if let Some(s) = souvenir {
             let dehors = Souvenir { dedans: false, ..s };
             self.retenir_le_canevas(Some((document, dehors)));
@@ -417,21 +428,23 @@ impl GlucoseApp {
             };
             match revenue {
                 Err(TryRecvError::Empty) => return,
-                Ok(Ok(())) => {
+                Ok(Ok(())) if (self.disque.ecriture.as_ref()).is_some_and(Ecriture::entiere) => {
                     cp.borne.retenue = cp.borne.retenue.max(*n);
                     cp.borne.trace = Some(*trace);
                     cp.borne.en_vol = None;
                     self.retenir_le_canevas_en_cours();
                     return;
                 }
-                Ok(Err(_)) | Err(TryRecvError::Disconnected) => cp.borne.en_vol = None,
+                Ok(_) | Err(TryRecvError::Disconnected) => cp.borne.en_vol = None,
             }
         }
         if confirme <= cp.borne.retenue {
             return;
         }
         self.consigner();
-        let partie = self.disque.ecriture.as_ref().map(|e| EnVol {
+        // Un geste manque au fichier : la borne s'arrête là, jusqu'à ce qu'on le rouvre.
+        let entiere = (self.disque.ecriture.as_ref()).filter(|e| e.entiere());
+        let partie = entiere.map(|e| EnVol {
             reponse: e.synchroniser_plus_tard(),
             n: confirme,
             trace: e.trace(),

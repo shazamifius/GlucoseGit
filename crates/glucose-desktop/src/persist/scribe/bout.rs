@@ -1,8 +1,9 @@
 //! **Écrire au bout du fichier** — le seul endroit où le scribe y ajoute des octets ; un échec y
 //! est retenu pour la réponse de `synchroniser` (🐞 120, fiche 343).
 
-use super::Plume;
+use super::{Plume, Scribe};
 use std::io::{Seek, SeekFrom, Write};
+use std::sync::atomic::Ordering;
 
 #[cfg(test)]
 thread_local! {
@@ -10,7 +11,24 @@ thread_local! {
     pub(super) static RATER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+impl Scribe {
+    /// **Rien de ce qu'on lui a confié ne manque au fichier** (🐞 270) : `synchroniser` ne dit un refus qu'une
+    /// fois ; après lui, le fichier a pourtant un geste de moins que ce qu'on croit.
+    pub fn entier(&self) -> bool {
+        self.entier.load(Ordering::Acquire)
+    }
+}
+
 impl Plume {
+    /// Une entrée refusée laisse un trou : le fichier ne contiendra plus tout ce qu'on croit.
+    pub(super) fn entree_ou_trou(&mut self, nature: u8, contenu: &[u8]) -> Result<(), String> {
+        let fait = self.entree(nature, contenu);
+        if fait.is_err() {
+            self.entier.store(false, Ordering::Release);
+        }
+        fait
+    }
+
     /// Écrit au bout du fichier ; un échec se retient pour la réponse de `synchroniser` (🐞 120).
     pub(super) fn ajouter(&mut self, morceaux: &[&[u8]]) -> Result<(), String> {
         let fait = self.ecrire_au_bout(morceaux);

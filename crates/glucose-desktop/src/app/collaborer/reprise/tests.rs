@@ -3,6 +3,7 @@
 //! presse-papiers de l'utilisateur.
 
 mod disque_refuse;
+mod memes_270;
 mod rejoint;
 
 use super::super::{lien, CanevasPartage, Entree, QUITTER};

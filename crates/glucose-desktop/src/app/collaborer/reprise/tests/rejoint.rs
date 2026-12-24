@@ -202,12 +202,14 @@ fn rejoint_269_renommer_un_document_ferme_garde_sa_salle() {
 }
 
 /// 🐞 270 — **un nom libéré n'emmène personne dans la salle de l'ancien** : supprimé ou renommé,
-/// « Canevas 1 » se redonne au document suivant, qui n'est partagé avec personne.
+/// « Canevas 1 » se redonne au document suivant, qui n'est partagé avec personne. Le souvenir est d'une
+/// version d'avant, sans trace : lui seul irait encore demander la salle.
 #[test]
 fn rejoint_270_un_nom_repris_n_entre_pas_dans_la_salle_de_l_ancien() {
     for supprime in [true, false] {
         let d = dossier(&format!("canevas-270-{supprime}"));
         let (mut app, range) = range_puis_quitte(&d);
+        sans_trace(&d, &range);
         match supprime {
             true => app.supprimer_le_document(&range),
             // Effacé par une autre application : rien ne nous l'a dit.
@@ -227,7 +229,7 @@ fn rejoint_270_un_nom_repris_n_entre_pas_dans_la_salle_de_l_ancien() {
 }
 
 /// Un document privé, écrit et fermé : son fichier.
-fn un_document_prive(d: &Path) -> PathBuf {
+pub(super) fn un_document_prive(d: &Path) -> PathBuf {
     let ailleurs = d.join("ailleurs");
     std::fs::create_dir_all(&ailleurs).unwrap();
     let mut app = application(&ailleurs);
@@ -308,6 +310,14 @@ fn rejoint_270_une_copie_plus_vieille_n_entre_pas() {
     assert_eq!(entree(&relancer(&d)), Some(Entree::Revient), "la vraie");
 }
 
+/// Son souvenir, tel qu'une version d'avant l'écrivait.
+fn sans_trace(d: &Path, document: &Path) {
+    let (fichier, document) = (d.join(FICHIER), document.display().to_string());
+    let mut s = lire(&fichier, &document).expect("son souvenir");
+    s.trace = None;
+    retenir(&fichier, &document, Some(&s)).unwrap();
+}
+
 fn code_garde(d: &Path, document: &str) -> Option<String> {
     lire(&d.join(FICHIER), document).map(|s| s.code)
 }
@@ -319,17 +329,21 @@ fn code_garde(d: &Path, document: &str) -> Option<String> {
 fn rejoint_270_sans_trace_le_contenu_decide() {
     let mut salle = glucose_core::store::Store::new("salle");
     let t = salle.project.active_board_id.clone();
-    let texte = glucose_core::types::Annotation::text("s1", 0.0, 0.0, "dans la salle");
-    salle.add_annotation(&t, texte);
+    // « m1 » là où `noter` le pose.
+    let noeuds = [
+        ("s1", 0.0, "dans la salle"),
+        ("m1", 10.0, "un mot"),
+        ("s2", 0.0, "depuis"),
+    ];
+    for (id, x, texte) in noeuds {
+        let texte = glucose_core::types::Annotation::text(id, x, 20.0, texte);
+        salle.add_annotation(&t, texte);
+    }
     for (prive, vide) in [(false, false), (true, false), (true, true)] {
         let d = dossier(&format!("canevas-270-avant-{prive}-{vide}"));
         let (app, range) = range_puis_quitte(&d);
         drop(app);
-        let fichier = d.join(FICHIER);
-        let document = range.display().to_string();
-        let mut s = lire(&fichier, &document).expect("son souvenir");
-        s.trace = None;
-        retenir(&fichier, &document, Some(&s)).unwrap();
+        sans_trace(&d, &range);
         if prive {
             std::fs::copy(un_document_prive(&d), &range).unwrap();
         }

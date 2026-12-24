@@ -38,25 +38,6 @@
   ]
  },
  {
-  "nom": "La barre des flèches reste au-dessus du clavier",
-  "fichier": "crates/glucose-desktop/src/ui/options_de_fleche.rs",
-  "avant": "    if screen.clavier {",
-  "apres": "    if false {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "bord_1"
-  ]
- },
- {
   "nom": "La minicarte reste au-dessus du clavier",
   "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
   "avant": "    (!visible.clavier).then_some(place)",
@@ -399,10 +380,10 @@
   ]
  },
  {
-  "nom": "Le nom d'un nœud suffit à reconnaître une salle",
+  "nom": "Un seul nœud commun suffit",
   "fichier": "crates/glucose-core/src/store/revenir/appartient.rs",
-  "avant": "y.id() == x.id() && dit(y).as_ref() == Some(&t)",
-  "apres": "{ let _ = &t; y.id() == x.id() }",
+  "avant": "memes.count() * 2 > ici.len() + la_bas.len() - partages",
+  "apres": "memes.count() > 0",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -415,6 +396,215 @@
    "glucose-core",
    "--lib",
    "appartient_270"
+  ]
+ },
+ {
+  "nom": "Le nom d'un nœud suffit à reconnaître une salle",
+  "fichier": "crates/glucose-core/src/store/revenir/appartient.rs",
+  "avant": "ici.get(*k) == Some(v)",
+  "apres": "ici.contains_key(*k)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "appartient_270"
+  ]
+ },
+ {
+  "nom": "La salle d'aujourd'hui ne compte pas",
+  "fichier": "crates/glucose-core/src/store/revenir/appartient.rs",
+  "avant": "[retenu, salle.n]",
+  "apres": "[retenu, retenu]",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "appartient_270"
+  ]
+ },
+ {
+  "nom": "La place d'un nœud ne compte pas",
+  "fichier": "crates/glucose-core/src/store/revenir/appartient.rs",
+  "avant": "(texte, a.x())",
+  "apres": "(texte, 0.0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "appartient_270"
+  ]
+ },
+ {
+  "nom": "La borne monte sur un fichier troué",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "if (self.disque.ecriture.as_ref()).is_some_and(Ecriture::entiere) =>",
+  "apres": "if true =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_270_un_geste"
+  ]
+ },
+ {
+  "nom": "Un fichier troué se synchronise sans fin",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": ".filter(|e| e.entiere())",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_270_un_geste"
+  ]
+ },
+ {
+  "nom": "Quitter retient un fichier troué",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "&& e.entiere()",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_270_un_geste"
+  ]
+ },
+ {
+  "nom": "Fermer retient un fichier troué",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "partage.filter(|_| e.entiere())",
+  "apres": "partage",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_270_un_geste"
+  ]
+ },
+ {
+  "nom": "Un geste abîmé fait passer pour un autre",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/trace.rs",
+  "avant": "|| abime(rang)",
+  "apres": "|| (false && abime(rang))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_270_repare"
+  ]
+ },
+ {
+  "nom": "Le retour survit à son document",
+  "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+  "avant": "        self.le_partage_s_arrete_avec_son_document();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_272"
+  ]
+ },
+ {
+  "nom": "Qui rejoint perd sa salle en changeant de document",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "partage.is_some_and(|cp| cp.entree != Entree::AttendLaBase)",
+  "apres": "partage.is_some()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_272"
+  ]
+ },
+ {
+  "nom": "Quitter pendant le retour laisse dedans",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "            .or_else(|| lire(&self.disque.canevas, &document));",
+  "apres": ";",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_273"
   ]
  }
 ]

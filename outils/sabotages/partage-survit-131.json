@@ -2,7 +2,7 @@
   {
     "nom": "PARTAGE-SURVIT — la fermeture du document ne retient rien",
     "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-    "avant": "                self.retenir_le_canevas(partage);\n",
+    "avant": "                self.retenir_le_canevas(partage.filter(|_| e.entiere()));\n",
     "apres": "                let _ = partage;\n",
     "cmd": [
       "cargo",
@@ -62,7 +62,7 @@
   {
     "nom": "PARTAGE-SURVIT — le partage continue après la fermeture de son document (brouillon parasite)",
     "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-    "avant": "                if self.store.partage.is_some() {\n                    self.quitter_le_canevas_partage();\n                }\n",
+    "avant": "                self.le_partage_s_arrete_avec_son_document();\n",
     "apres": "",
     "cmd": [
       "cargo",
@@ -77,7 +77,7 @@
   {
     "nom": "PARTAGE-SURVIT — la fermeture coupe aussi le partage qu'on rejoint",
     "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-    "avant": "                if self.store.partage.is_some() {\n                    self.quitter_le_canevas_partage();\n                }\n",
+    "avant": "                self.le_partage_s_arrete_avec_son_document();\n",
     "apres": "                self.quitter_le_canevas_partage();\n",
     "cmd": [
       "cargo",

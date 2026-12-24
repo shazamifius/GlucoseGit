@@ -118,6 +118,8 @@ pub struct Scribe {
     a_reparer: usize,
     /// Levé quand les gestes écrits depuis le dernier instantané pèsent autant que lui.
     instantane_du: Arc<AtomicBool>,
+    /// Baissé dès qu'une écriture est refusée ([`Scribe::entier`]).
+    entier: Arc<AtomicBool>,
 }
 
 impl Scribe {
@@ -137,7 +139,7 @@ impl Scribe {
         objets.porter(Some(plume.chemin.clone()));
         let (vers, recu) = channel();
         let erreur = Arc::new(Mutex::new(None));
-        let e = Arc::clone(&erreur);
+        let (e, entier) = (Arc::clone(&erreur), Arc::clone(&plume.entier));
         let fil = std::thread::Builder::new()
             .name("glucose-scribe".into())
             .spawn(move || vie(plume, &recu, &objets, &e))
@@ -150,6 +152,7 @@ impl Scribe {
             repare,
             a_reparer,
             instantane_du,
+            entier,
         })
     }
 
@@ -292,6 +295,8 @@ struct Plume {
     /// « fait », et la fermeture comme la duplication s'y fiaient. Un refus qui n'est pas une
     /// écriture (une image vide, une image jamais arrivée) n'en est pas un.
     rate: Option<String>,
+    /// Baissé au premier geste refusé, jusqu'à la réouverture ([`Scribe::entier`]).
+    entier: Arc<AtomicBool>,
 }
 
 /// **La preuve que ce qui a été confié au fichier est sur le disque.** Seul
@@ -406,13 +411,14 @@ impl Plume {
             a_reparer,
             poids: poids::Poids::new(depart.depuis, depart.taille, instantane_du),
             rate: None,
+            entier: Arc::new(AtomicBool::new(true)),
         })
     }
 
     fn traiter(&mut self, ordre: Ordre, objets: &Objets, tour: &mut Tour) -> Result<(), String> {
         match ordre {
-            Ordre::Entree { nature, contenu } => self.entree(nature, &contenu),
-            Ordre::Geste(g) => self.entree(nature::GESTE, &histoire::contenu_geste(&g)),
+            Ordre::Entree { nature, contenu } => self.entree_ou_trou(nature, &contenu),
+            Ordre::Geste(g) => self.entree_ou_trou(nature::GESTE, &histoire::contenu_geste(&g)),
             Ordre::Sceller { cle, octets } => self.sceller(&cle, octets, objets),
             Ordre::Synchroniser(r) => {
                 tour.attentes.push(r);
