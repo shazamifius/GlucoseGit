@@ -109,7 +109,7 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
     tous.retain(|(d, _)| d != document);
     if let Some(s) = souvenir {
         // Jamais « confirme » : un Glucose d'avant y lirait un numéro exact.
-        let [a_reprendre, retires] = s.rideaux.ecrits();
+        let retires = s.rideaux.ecrits();
         let valeur = Json::objet([
             ("code", Json::texte(s.code.clone())),
             ("retenu", Json::Nombre(s.retenu as f64)),
@@ -121,7 +121,6 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
                 "trace",
                 Json::texte(s.trace.map_or_else(String::new, |t| t.ecrire())),
             ),
-            a_reprendre,
             retires,
         ]);
         tous.push((document.to_string(), valeur));

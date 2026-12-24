@@ -107,8 +107,6 @@ pub enum Suite {
     Collaborer,
     /// À qui ce rideau (son tableau) est ouvert (PARTAGE-4).
     OuvrirMonRideau(String),
-    /// Laisser ouvert ce rideau, dont la reprise attend la salle.
-    RenoncerALaReprise(String),
     /// Supprimer la sélection de ce tableau, avec le rideau qu'un autre de ses appareils y a ouvert.
     EmporterUnRideau(String),
     /// La fenêtre de la copie de secours en `.md`.

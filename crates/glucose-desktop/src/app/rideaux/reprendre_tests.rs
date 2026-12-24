@@ -73,64 +73,92 @@ fn partager_4_l_attente_ne_se_dit_qu_au_dela_d_une_seconde() {
     assert_eq!(app.attente_d_une_reprise(), None, "plus rien à dire");
 }
 
-/// **Sans réseau** : cela se dit aussitôt ; la languette propose de le laisser ouvert, et `Ctrl+Z` aussi y renonce.
-#[test]
-fn partager_4_sans_reseau_la_reprise_se_demande_et_se_retire() {
-    let mut app = montre();
-    app.store.relier_a_la_salle(false);
-    repondre(&mut app, REPRENDRE);
-    assert_eq!(app.dire_les_rideaux().as_deref(), Some(PLUS_TARD));
-    // Entrée le laisse se reprendre.
-    cliquer(&mut app, &Geste::Partager);
-    let (q, _) = app.ui.question.as_ref().expect("la question");
-    let entree = q.choix[q.focus].1;
-    app.repondre_a_la_question(Some(entree));
-    assert!(app.store.reprise_demandee(&ici(&app)));
-    repondre(&mut app, Reponse::Oui);
-    assert!(!app.store.reprise_demandee(&ici(&app)));
-    repondre(&mut app, REPRENDRE);
-    app.annuler();
-    assert!(!app.store.reprise_demandee(&ici(&app)));
-    app.dire_les_rideaux();
-    assert!(app.lancement.agents.reprises.is_empty());
-    ecrire(&mut app);
-    assert_eq!(mots(&app), 2, "il s'écrit de nouveau");
+/// Une phrase, et une seule fois.
+fn dit_une_fois(app: &mut GlucoseApp, phrase: &str) {
+    assert_eq!(app.dire_les_rideaux().as_deref(), Some(phrase));
+    assert_eq!(app.dire_les_rideaux(), None, "une fois");
 }
 
-/// **Demandée par `Ctrl+Z`**, la reprise se dit comme par la languette : elle attend, puis elle est faite.
+/// Ses lettres partent, et aucune n'arrive.
+fn perdre_les_lettres(app: &mut GlucoseApp) {
+    app.store.partager_les_gestes();
+    assert!(!app.store.prendre_les_sortants().is_empty());
+}
+
+/// **Sans réseau** : la languette et `Ctrl+Z` disent pourquoi il ne se reprend pas, sans question ; il s'écrit encore, et rien n'est
+/// demandé pour plus tard.
+#[test]
+fn partager_4_sans_reseau_la_reprise_ne_se_fait_pas_et_se_dit() {
+    let mut app = montre();
+    app.store.relier_a_la_salle(false);
+    cliquer(&mut app, &Geste::Partager);
+    assert!(app.ui.question.is_none(), "aucune réponse ne servirait");
+    let dit = &app.ui.current_toast.as_ref().expect("il l'apprend").message;
+    assert!(dit.contains("une fois reconnecté"), "{dit}");
+    // Son mot d'abord, puis l'ouverture, qui reste à défaire.
+    app.annuler();
+    for _ in 0..2 {
+        app.annuler();
+        let dit = app.dire_les_rideaux().expect("il l'apprend");
+        assert!(dit.contains("une fois reconnecté"), "{dit}");
+    }
+    assert!(!app.store.reprise_demandee(&ici(&app)));
+    ecrire(&mut app);
+    assert_eq!(mots(&app), 1, "il s'écrit encore");
+    assert!(app.lancement.agents.reprises.is_empty());
+}
+
+/// **Demandée par `Ctrl+Z`**, la reprise se dit comme par la languette.
 #[test]
 fn partager_4_la_reprise_demandee_par_ctrl_z_se_dit() {
     let mut app = montre();
-    app.store.relier_a_la_salle(false);
-    // Son mot d'abord, puis l'ouverture.
     app.annuler();
     app.annuler();
     assert!(app.store.reprise_demandee(&ici(&app)));
-    assert_eq!(app.dire_les_rideaux().as_deref(), Some(PLUS_TARD));
-    app.store.relier_a_la_salle(true);
+    app.dire_les_rideaux();
     la_salle_numerote(&mut app);
-    assert_eq!(app.dire_les_rideaux().as_deref(), Some(REPRIS));
+    dit_une_fois(&mut app, REPRIS);
 }
 
-/// **La demande partie ne se retire plus**, et `Ctrl+Z` après la reprise ne le rouvre pas : chacun le dit.
+/// **Le réseau tombe pendant qu'elle est en route** : la salle l'a peut-être reçue, et la phrase ne tranche pas. La réponse revient :
+/// il est repris.
 #[test]
-fn partager_4_trop_tard_pour_renoncer_se_dit() {
+fn partager_4_sans_reponse_rien_ne_se_dit_ferme_ni_ouvert() {
     let mut app = montre();
     repondre(&mut app, REPRENDRE);
-    app.store.partager_les_gestes();
-    let partis = app.store.prendre_les_sortants();
-    assert!(!partis.is_empty(), "elle est en route");
-    repondre(&mut app, Reponse::Oui);
-    assert!(app.store.reprise_demandee(&ici(&app)));
-    let dit = app.dire_les_rideaux().expect("il l'apprend");
-    assert!(dit.contains("attend d'être repris"), "{dit}");
+    assert_eq!(app.dire_les_rideaux(), None);
+    app.store.relier_a_la_salle(false);
+    dit_une_fois(&mut app, SANS_REPONSE);
+    app.store.relier_a_la_salle(true);
+    la_salle_numerote(&mut app);
+    dit_une_fois(&mut app, REPRIS);
+}
 
+/// **La lettre s'est perdue, et la suivante est revenue** : il n'est pas repris, cela se dit, et la languette le redemande.
+#[test]
+fn partager_4_une_reprise_perdue_se_dit_et_se_redemande() {
     let mut app = montre();
+    repondre(&mut app, REPRENDRE);
+    assert_eq!(app.dire_les_rideaux(), None);
+    perdre_les_lettres(&mut app);
+    let main = app.store.project.boards[0].id.clone();
+    app.store
+        .add_annotation(&main, Annotation::text("ailleurs", 5000.0, 0.0, "neuf"));
+    la_salle_numerote(&mut app);
+    dit_une_fois(&mut app, PAS_REPRIS);
+    assert_eq!(a_qui(&app), Some(Ouverture::Montre));
     repondre(&mut app, REPRENDRE);
     la_salle_numerote(&mut app);
-    app.dire_les_rideaux();
-    app.annuler();
-    assert_eq!(a_qui(&app), Some(Ouverture::MoiSeul));
-    let dit = app.dire_les_rideaux().expect("il l'apprend");
-    assert!(dit.contains("Ctrl+Z ne le rouvre pas"), "{dit}");
+    dit_une_fois(&mut app, REPRIS);
+}
+
+/// **Un autre document s'ouvre pendant l'attente** : rien ne se dit d'un rideau qui n'y est pas.
+#[test]
+fn partager_4_un_autre_document_ne_dit_rien_du_rideau_d_avant() {
+    let mut app = montre();
+    repondre(&mut app, REPRENDRE);
+    assert_eq!(app.dire_les_rideaux(), None);
+    app.store = glucose_core::store::Store::new("ailleurs");
+    assert_eq!(app.dire_les_rideaux(), None);
+    assert!(app.lancement.agents.reprises.is_empty());
 }

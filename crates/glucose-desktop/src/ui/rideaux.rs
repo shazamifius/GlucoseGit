@@ -224,6 +224,11 @@ pub fn choisir(ui: &mut UiState, tableau: String) {
         return;
     };
     ui.rideaux_choisis.insert(membrane, tableau);
+    redecider(ui);
+}
+
+/// Les languettes se redécident à l'image suivante, même si rien de ce qui les décide n'a changé.
+pub fn redecider(ui: &mut UiState) {
     ui.rideaux_vus = None;
 }
 

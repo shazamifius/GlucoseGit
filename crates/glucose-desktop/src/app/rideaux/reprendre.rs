@@ -1,9 +1,8 @@
-//! **Reprendre son rideau se demande, et se fait quand la salle a répondu** (`store/reprendre.rs`). Ici : la demande, l'attente
-//! qui se dit au-delà d'une seconde, et la fin.
+//! **Reprendre son rideau se demande, et se fait quand la salle a répondu** (`store/reprendre.rs`). Ici : l'attente, qui se
+//! dit au-delà d'une seconde, et la fin.
 
 use crate::app::GlucoseApp;
-use crate::ui::question::{Question, Reponse, Suite};
-use glucose_core::store::{Ouverture, Retenue};
+use glucose_core::store::Ouverture;
 use std::time::{Duration, Instant};
 
 /// Relié, la salle répond d'ordinaire bien avant : en dessous, dire qu'on attend ne ferait que clignoter.
@@ -13,9 +12,12 @@ const PATIENCE: Duration = Duration::from_secs(1);
 const REPRIS: &str = "Les autres ne voient plus ton rideau. Ce que tu y écris désormais reste chez toi. Ce qu'ils en avaient \
                       reçu, ils ont pu le garder.";
 
-/// Loin de la salle.
-const PLUS_TARD: &str = "Ton rideau sera repris quand tu seras reconnecté. D'ici là, les autres le voient encore, et tu ne \
-                         peux pas y écrire. Ctrl+Z retire ta demande.";
+/// Le réseau tombe pendant qu'elle est en route : la salle l'a peut-être reçue.
+const SANS_REPONSE: &str = "Pas de réponse du canevas partagé : ton rideau est peut-être encore ouvert aux autres. Vérifie une \
+                            fois reconnecté.";
+
+/// La salle a répondu, sans elle : perdue en route, ou refusée.
+const PAS_REPRIS: &str = "Ton rideau n'a pas été repris : les autres le voient encore. Recommence.";
 
 /// Relié, et la salle tarde.
 const IL_ATTEND: &str = "Ton rideau attend la réponse du canevas partagé. D'ici là, les autres le voient encore, et tu ne \
@@ -25,7 +27,8 @@ const IL_ATTEND: &str = "Ton rideau attend la réponse du canevas partagé. D'ic
 pub(crate) struct Attendue {
     tableau: String,
     depuis: Instant,
-    dite: bool,
+    /// Ce qui s'en est dit en dernier.
+    dite: Option<&'static str>,
 }
 
 /// Ce que ce tour de boucle apprend des reprises attendues.
@@ -46,65 +49,43 @@ impl GlucoseApp {
         self.store.relier_a_la_salle(relie);
     }
 
-    /// Demande la reprise de ce rideau, ou la retire.
-    pub(super) fn reprendre_mon_rideau(&mut self, tableau: &str) {
-        self.store.reprendre_mon_rideau(tableau);
-        self.retenir_mes_rideaux();
-    }
-
-    /// **La languette d'un rideau dont la reprise attend** : la laisser faire, ou y renoncer.
-    pub(super) fn demander_si_la_reprise_tient(&mut self, tableau: String) {
-        let question = Question {
-            titre: "Ton rideau attend d'être repris".into(),
-            texte: "Les autres le voient encore, et tu ne peux pas y écrire. Il se fermera dès que le canevas partagé aura \
-                    répondu."
-                .into(),
-            choix: vec![
-                ("Le reprendre".into(), Reponse::Annuler),
-                ("Le laisser ouvert".into(), Reponse::Oui),
-            ],
-            ..Default::default()
-        };
-        self.demander(question, Suite::RenoncerALaReprise(tableau));
-    }
-
-    /// Sa réponse. La salle a pu répondre pendant la question : le rideau est alors fermé, et le reste.
-    pub(crate) fn renoncer_a_la_reprise(&mut self, tableau: &str, oui: bool) {
-        if oui && self.store.reprise_demandee(tableau) {
-            self.reprendre_mon_rideau(tableau);
-            if self.store.reprise_demandee(tableau) {
-                self.store.rideau_retenu = Some(Retenue::RepriseDemandee);
-            }
-        }
-        self.sonder();
-    }
-
-    /// **Où en sont les reprises demandées d'ici**, par la languette, par `Ctrl+Z` ou avant que Glucose se ferme.
+    /// **Où en sont les reprises en route**, demandées par la languette ou par `Ctrl+Z`. Chaque fin a sa phrase, et rien n'est dit
+    /// fermé que le document ne montre fermé.
     pub(super) fn suivre_les_reprises(&mut self) -> Suivies {
         let mut suivies = Suivies::default();
         let relie = self.store.partage.as_ref().is_some_and(|p| p.relie());
         let store = &self.store;
+        let en_route = store.reprises_en_route();
         let attendues = &mut self.lancement.agents.reprises;
-        for r in &store.reprises {
+        for r in &en_route {
             if attendues.iter().all(|a| a.tableau != *r) {
                 attendues.push(Attendue {
                     tableau: r.clone(),
                     depuis: Instant::now(),
-                    dite: false,
+                    dite: None,
                 });
             }
         }
         attendues.retain_mut(|a| {
-            if store.reprise_demandee(&a.tableau) {
-                if !a.dite && (!relie || a.depuis.elapsed() >= PATIENCE) {
-                    a.dite = true;
-                    suivies.phrase = Some(if relie { IL_ATTEND } else { PLUS_TARD });
+            if en_route.contains(&a.tableau) {
+                let phrase = match relie {
+                    false => Some(SANS_REPONSE),
+                    true => (a.depuis.elapsed() >= PATIENCE).then_some(IL_ATTEND),
+                };
+                if phrase.is_some() && a.dite != phrase {
+                    a.dite = phrase;
+                    suivies.phrase = phrase;
                 }
                 return true;
             }
-            if store.mon_rideau(&a.tableau) != Some(Ouverture::Montre) {
+            let ferme = (store.nom_d_aujourd_hui(&a.tableau))
+                .is_some_and(|neuf| store.mon_rideau(&neuf) == Some(Ouverture::MoiSeul));
+            if ferme {
                 suivies.faites += 1;
                 suivies.phrase = Some(REPRIS);
+            } else if store.mon_rideau(&a.tableau) == Some(Ouverture::Montre) {
+                let perdue = if relie { PAS_REPRIS } else { SANS_REPONSE };
+                suivies.phrase = (a.dite != Some(perdue)).then_some(perdue);
             }
             false
         });
@@ -113,7 +94,7 @@ impl GlucoseApp {
 
     /// Dans combien de temps une reprise qui attend devra se dire.
     pub(crate) fn attente_d_une_reprise(&mut self) -> Option<u64> {
-        let muettes = (self.lancement.agents.reprises.iter()).filter(|a| !a.dite);
+        let muettes = (self.lancement.agents.reprises.iter()).filter(|a| a.dite.is_none());
         let reste = |a: &Attendue| PATIENCE.saturating_sub(a.depuis.elapsed());
         let reste = muettes.map(reste).min()?;
         Some(u64::try_from(reste.as_millis()).map_or(u64::MAX, |ms| ms + 1))
@@ -134,7 +115,7 @@ impl GlucoseApp {
             if let Some(neuf) = self.store.nom_d_aujourd_hui(choisi) {
                 *choisi = neuf;
                 // La bande a pu se faire entre-temps, sans lui.
-                self.ui.rideaux_vus = None;
+                crate::ui::rideaux::redecider(&mut self.ui);
             }
         }
     }

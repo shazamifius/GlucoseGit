@@ -49,8 +49,7 @@ fn ce_qui_retient(retenue: Retenue, anciens: &[String]) -> String {
         Retenue::RepriseDemandee => "Ton rideau attend d'être repris : tu ne peux pas y écrire, et il se fermera dès que \
                                      le canevas partagé aura répondu."
             .into(),
-        Retenue::DejaRepris => "Ton rideau est repris : Ctrl+Z ne le rouvre pas aux autres. Pour le rouvrir, passe par sa \
-                                languette."
+        Retenue::ReprendreLoinDeLaSalle => "Tu pourras reprendre ton rideau une fois reconnecté. Les autres le voient encore."
             .into(),
     }
 }
@@ -91,16 +90,17 @@ fn laisses(mut noms: Vec<String>, moi: Option<&str>) -> Vec<String> {
 
 impl GlucoseApp {
     /// **Un clic sur la languette** : à qui ce rideau est ouvert ; la réponse d'Entrée est celle d'aujourd'hui, elle ne change
-    /// rien. S'il ne peut pas s'ouvrir, pourquoi, sans question dont une réponse serait vaine.
+    /// rien. S'il ne peut ni s'ouvrir ni se reprendre, pourquoi, sans question dont une réponse serait vaine.
     pub(crate) fn demander_a_qui_est_le_rideau(&mut self) {
         let tableau = self.store.project.active_board_id.clone();
         let Some(ouvert) = self.store.mon_rideau(&tableau) else {
             return;
         };
-        if self.store.reprise_demandee(&tableau) {
-            return self.demander_si_la_reprise_tient(tableau);
-        }
-        if ouvert == Ouverture::MoiSeul && self.dire_ce_qui_le_retient(&tableau) {
+        let vers = match ouvert {
+            Ouverture::MoiSeul => Ouverture::Montre,
+            Ouverture::Montre => Ouverture::MoiSeul,
+        };
+        if self.dire_ce_qui_le_retient(&tableau, vers) {
             return;
         }
         let question = Question {
@@ -118,10 +118,14 @@ impl GlucoseApp {
         self.demander(question, Suite::OuvrirMonRideau(tableau));
     }
 
-    /// Rend `true` si quelque chose le retient, et l'a dit.
-    fn dire_ce_qui_le_retient(&mut self, tableau: &str) -> bool {
+    /// Rend `true` si quelque chose le retient de changer, et l'a dit.
+    fn dire_ce_qui_le_retient(&mut self, tableau: &str, vers: Ouverture) -> bool {
         let anciens = self.compter_les_glucose_anciens();
-        let Some(retenue) = self.store.ce_qui_le_retient(tableau) else {
+        let retenue = match vers {
+            Ouverture::Montre => self.store.ce_qui_le_retient(tableau),
+            Ouverture::MoiSeul => self.store.ce_qui_retient_sa_reprise(tableau),
+        };
+        let Some(retenue) = retenue else {
             return false;
         };
         (self.ui).show_toast_a_lire(ce_qui_retient(retenue, &anciens));
@@ -138,12 +142,14 @@ impl GlucoseApp {
             return;
         };
         if self.store.mon_rideau(tableau) == Some(*a_qui)
-            || (*a_qui == Ouverture::Montre && self.dire_ce_qui_le_retient(tableau))
+            || self.dire_ce_qui_le_retient(tableau, *a_qui)
         {
             return;
         }
         match a_qui {
-            Ouverture::MoiSeul => self.reprendre_mon_rideau(tableau),
+            Ouverture::MoiSeul => {
+                self.store.reprendre_mon_rideau(tableau);
+            }
             Ouverture::Montre => {
                 self.store.ouvrir_mon_rideau(tableau);
                 self.garder_les_rideaux_choisis();
