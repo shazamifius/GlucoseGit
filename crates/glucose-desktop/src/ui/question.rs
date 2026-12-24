@@ -45,7 +45,7 @@ pub use clavier::{deplacer_le_focus, echappatoire, evidence_retenue, reponse_en_
 
 pub use boutons::Precision;
 use mise_en_lignes::{lignes, superposer};
-pub use rails::Rail;
+pub use rails::{rangees_qui_tiennent, Rail};
 
 /// L'écart minimal entre la carte et le bord de l'écran.
 const MARGE_ECRAN: f32 = 16.0;
@@ -304,7 +304,8 @@ pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -
     // **Les réponses restent à l'écran** (POPUP-1) : un texte trop long — les notes d'une
     // mise à jour — se coupe à ce que l'écran laisse, et le dit.
     let fixe = PAD * s * 2.0 + titre.len() as f32 * pas_titre + entre + du_champ;
-    let place = h - 2.0 * MARGE_ECRAN * s - fixe - q.choix.len() as f32 * BOUTON * s;
+    let des_reponses = boutons::hauteur(q, corps_texte, s);
+    let place = h - 2.0 * MARGE_ECRAN * s - fixe - des_reponses;
     let tiennent = (place / pas_texte).floor().max(0.0) as usize;
     if texte.len() > tiennent {
         texte.truncate(tiennent.saturating_sub(1));
@@ -313,7 +314,7 @@ pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -
         }
     }
     let haut_du_texte = titre.len() as f32 * pas_titre + entre + texte.len() as f32 * pas_texte;
-    let hauteur = PAD * s * 2.0 + haut_du_texte + du_champ + q.choix.len() as f32 * BOUTON * s;
+    let hauteur = PAD * s * 2.0 + haut_du_texte + du_champ + des_reponses;
     let x = (w - largeur) / 2.0;
     let y = ((h - hauteur) / 2.0).max(MARGE_ECRAN * s);
     let (titre, apres_le_titre) = superposer(titre, y + PAD * s, pas_titre);
@@ -328,22 +329,8 @@ pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -
         let haut = y + PAD * s * 1.5 + haut_du_texte + du_champ - des_pastilles;
         pastilles::placer(p, (x + PAD * s, haut, largeur - 2.0 * PAD * s, BOUTON * s))
     });
-    let mut haut = y + PAD * s * 2.0 + haut_du_texte + du_champ;
-    let boutons = q
-        .choix
-        .iter()
-        .map(|(libelle, reponse)| {
-            let rangee = (x, haut, largeur, BOUTON * s);
-            haut += BOUTON * s;
-            let avance = |c| typo.advance(c, corps_texte, Face::Regular);
-            // Une réponse précisée se coupe au dessin, à la place que sa précision lui laisse.
-            let libelle = match q.precisions.iter().any(|(r, _)| r == reponse) {
-                true => libelle.clone(),
-                false => crate::renderer::wrap::tronquer(libelle, interieur, avance),
-            };
-            (rangee, libelle, *reponse)
-        })
-        .collect();
+    let haut = y + PAD * s * 2.0 + haut_du_texte + du_champ;
+    let boutons = boutons::placer(q, typo, (x, haut, largeur), (corps_texte, s));
     Placee {
         carte: (x, y, largeur, hauteur),
         titre,

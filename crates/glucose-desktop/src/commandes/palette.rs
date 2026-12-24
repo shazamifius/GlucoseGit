@@ -11,14 +11,13 @@
 //! # Tout se voit, en défilant (demande du 15/10)
 //!
 //! *« Ce serait bien que dans la palette de commandes on ait ce truc-là de pouvoir scroller et
-//! voir tout. »* La palette montre une **fenêtre** de [`MONTRES`] commandes sur toutes celles
+//! voir tout. »* La palette montre une **fenêtre** de `MONTRES` commandes sur toutes celles
 //! qu'elle trouve ([`Etat`]) : la molette et le pavé la font défiler d'une rangée par cran, les
 //! flèches et Tab déplacent l'évidence et la fenêtre la suit, Page haut et Page bas sautent
 //! d'une fenêtre ; au doigt, deux rangées « ↑ n plus haut » et « ↓ n plus bas » se touchent.
 
 use super::Commande;
 use crate::app::GlucoseApp;
-use crate::persist::documents::MONTRES;
 use crate::ui::question::{Champ, Question, Reponse, Suite};
 
 mod chercher;
@@ -204,6 +203,7 @@ impl GlucoseApp {
     fn rangees_de_la_palette(&self, etat: &Etat) -> Rangees {
         let dossier_de = self.lecteur();
         let documents = ouvrir::trouves_pour(&etat.filtre, &etat.documents, &dossier_de);
+        let fenetre = defiler::page(etat, etat.debut);
         let mut precisions = Vec::new();
         let toutes: Vec<String> = match etat.but {
             But::Ouvrir => documents
@@ -221,7 +221,7 @@ impl GlucoseApp {
                 .iter()
                 .enumerate()
                 .map(|(i, t)| {
-                    let montree = (etat.debut..etat.debut + MONTRES).contains(&i);
+                    let montree = (etat.debut..etat.debut + fenetre).contains(&i);
                     if !montree {
                         return String::new();
                     }
@@ -244,13 +244,13 @@ impl GlucoseApp {
                 .map(|c| self.libelle(c))
                 .collect(),
         };
-        let fin = (etat.debut + MONTRES).min(toutes.len());
+        let fin = (etat.debut + fenetre).min(toutes.len());
         let mut rangees = Vec::new();
         if etat.debut > 0 {
             let n = etat.debut;
             rangees.push((
                 format!("↑  {n} plus haut"),
-                Reponse::Defiler(-(MONTRES as isize)),
+                Reponse::Defiler(-((n - defiler::remonter(etat, n)) as isize)),
             ));
         }
         let premiere = rangees.len();
@@ -261,7 +261,7 @@ impl GlucoseApp {
             let n = toutes.len() - fin;
             rangees.push((
                 format!("↓  {n} plus bas"),
-                Reponse::Defiler(MONTRES as isize),
+                Reponse::Defiler(fenetre as isize),
             ));
         }
         let focus = premiere + etat.choisie.saturating_sub(etat.debut);

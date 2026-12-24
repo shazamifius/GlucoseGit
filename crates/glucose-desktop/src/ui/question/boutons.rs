@@ -2,7 +2,8 @@
 //! l'évidence d'Entrée (POPUP-1) ; et, pour une réponse qui se situe (RECENTS-1, fiche 174), son
 //! nom à gauche et sa précision à droite.
 
-use super::{cerner, dans, filet, remplir, Placee, Rangee};
+use super::{cerner, dans, filet, rails, remplir, BOUTON, PAD};
+use super::{Placee, Question, Rangee, Reponse};
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use tiny_skia::{Color, PixmapMut};
@@ -25,6 +26,51 @@ pub struct Precision {
     pub rails: Vec<super::rails::Rail>,
 }
 
+/// Ce que cette réponse dit de plus, s'il y a lieu.
+fn precision_de(precisions: &[(Reponse, Precision)], reponse: Reponse) -> Option<&Precision> {
+    (precisions.iter())
+        .find(|(r, _)| *r == reponse)
+        .map(|(_, p)| p)
+}
+
+/// La place des noms de membranes qui s'écrivent au-dessus d'une réponse (fiche 270).
+fn noms_au_dessus(precision: Option<&Precision>, corps: f32) -> f32 {
+    precision.map_or(0.0, |p| rails::hauteur_des_noms(&p.rails, corps))
+}
+
+/// **La hauteur de toutes les réponses**, les noms de leurs membranes compris.
+pub(super) fn hauteur(q: &Question, corps: f32, s: f32) -> f32 {
+    let noms = |r: Reponse| noms_au_dessus(precision_de(&q.precisions, r), corps);
+    q.choix.iter().map(|(_, r)| noms(*r) + BOUTON * s).sum()
+}
+
+/// **Place les réponses** l'une sous l'autre depuis `haut`. La rangée d'une réponse ne compte pas les
+/// noms écrits au-dessus d'elle : les toucher ne répond rien.
+pub(super) fn placer(
+    q: &Question,
+    typo: &Typography,
+    (x, mut haut, largeur): (f32, f32, f32),
+    (corps, s): (f32, f32),
+) -> Vec<(Rangee, String, Reponse)> {
+    let interieur = (largeur - 2.0 * PAD * s).max(1.0);
+    q.choix
+        .iter()
+        .map(|(libelle, reponse)| {
+            let precision = precision_de(&q.precisions, *reponse);
+            haut += noms_au_dessus(precision, corps);
+            let rangee = (x, haut, largeur, BOUTON * s);
+            haut += BOUTON * s;
+            let avance = |c| typo.advance(c, corps, Face::Regular);
+            // Une réponse précisée se coupe au dessin, à la place que sa précision lui laisse.
+            let libelle = match precision.is_some() {
+                true => libelle.clone(),
+                false => crate::renderer::wrap::tronquer(libelle, interieur, avance),
+            };
+            (rangee, libelle, *reponse)
+        })
+        .collect()
+}
+
 /// **Dessine les réponses.**
 pub(super) fn dessiner(
     pixmap: &mut PixmapMut,
@@ -35,7 +81,10 @@ pub(super) fn dessiner(
 ) {
     let (x, _, largeur, _) = p.carte;
     for (rang, (rangee, libelle, reponse)) in p.boutons.iter().enumerate() {
-        filet(pixmap, (x, rangee.1, largeur), theme.border_medium);
+        // Un nom se lit avec la rangée qu'il annonce : le filet passe au-dessus de lui.
+        let precision = precision_de(&p.precisions, *reponse);
+        let haut = rangee.1 - noms_au_dessus(precision, p.corps.1);
+        filet(pixmap, (x, haut, largeur), theme.border_medium);
         if dans(*rangee, pointer.0, pointer.1) {
             remplir(pixmap, *rangee, 0.0, theme.bg_hover, None);
         }
@@ -52,7 +101,7 @@ pub(super) fn dessiner(
             };
             typo.draw_text(pixmap, texte, gauche, haut, style);
         };
-        if let Some((_, precision)) = p.precisions.iter().find(|(r, _)| r == reponse) {
+        if let Some(precision) = precision {
             let marge = p.gauche - x;
             let rangee = (rangee, marge);
             rangee_precisee(
@@ -125,8 +174,10 @@ fn rangee_precisee(
     ecrire: &dyn Fn(&mut PixmapMut, &str, f32, Encre),
 ) {
     // Les rails prennent la gauche de la rangée ; le nom commence après eux.
-    let decal = super::rails::pas(corps) * precision.rails.len() as f32;
-    super::rails::dessiner(pixmap, &precision.rails, rangee, corps);
+    let decal = rails::pas(corps) * precision.rails.len() as f32;
+    rails::dessiner(pixmap, &precision.rails, rangee, corps);
+    let encre = (typo, theme);
+    rails::dessiner_les_noms(pixmap, encre, &precision.rails, (rangee, marge), corps);
     let decalee = (rangee.0 + decal, rangee.1, rangee.2 - decal, rangee.3);
     let rangee = &decalee;
     let interieur = rangee.2 - 2.0 * marge;
