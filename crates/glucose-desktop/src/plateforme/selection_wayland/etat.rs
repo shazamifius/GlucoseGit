@@ -107,7 +107,8 @@ impl Etat {
         std::thread::spawn(move || {
             let types = g.mimes.types();
             let (mut moisson, essais) = depot::recolter(&types, |t| {
-                let octets = super::recevoir(&connexion, &g.offre, t).ok();
+                let octets =
+                    super::recevoir(&connexion, &g.offre, t, std::time::Duration::MAX).ok();
                 depot::dire_ce_qui_vient(t, octets.as_deref());
                 octets
             });

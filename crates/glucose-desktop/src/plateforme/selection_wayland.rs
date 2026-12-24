@@ -351,19 +351,29 @@ impl Autre {
     /// **Reçoit ce type** : le bout d'écriture d'un tuyau part à l'application qui a copié, on lit
     /// l'autre jusqu'à ce qu'elle le ferme.
     fn recevoir(&self, type_: &str) -> Result<Vec<u8>, String> {
-        recevoir(&self.connexion, &self.offre, type_)
+        recevoir(
+            &self.connexion,
+            &self.offre,
+            type_,
+            super::selection::RENONCE,
+        )
     }
 }
 
 /// Reçoit ce type d'une offre — de sélection ou de dépôt.
-fn recevoir(connexion: &Connection, offre: &WlDataOffer, type_: &str) -> Result<Vec<u8>, String> {
+fn recevoir(
+    connexion: &Connection,
+    offre: &WlDataOffer,
+    type_: &str,
+    en_tout: Duration,
+) -> Result<Vec<u8>, String> {
     use std::os::fd::AsFd;
     let (lecteur, ecrivain) = std::io::pipe().map_err(|e| e.to_string())?;
     offre.receive(type_.to_string(), ecrivain.as_fd());
     connexion.flush().map_err(|e| e.to_string())?;
     // Notre bout d'écriture se ferme : seul celui de l'autre application tient le tuyau ouvert.
     drop(ecrivain);
-    tuyau::lire_tout(lecteur, PLAFOND)
+    tuyau::lire_tout(lecteur, PLAFOND, en_tout)
 }
 
 impl Pont {

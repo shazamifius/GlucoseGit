@@ -68,16 +68,20 @@ impl GlucoseApp {
         match commande {
             Command::Copy | Command::Cut => self.copier_le_champ(ou, commande == Command::Cut),
             Command::Paste => {
-                if let Some(colle) = self.clipboard_text() {
-                    self.modifier_le_champ(ou, |c| {
-                        c.selection = replace(&mut c.texte, c.selection, &colle)
-                    });
-                }
+                let cible = self.le_champ(ou);
+                self.coller_le_texte_dans(cible);
             }
             autre => self.modifier_le_champ(ou, |c| appliquer(c, autre, etendre)),
         }
         self.sonder();
         true
+    }
+
+    /// Le texte collé prend la place de ce qui est choisi dans le champ.
+    pub(crate) fn coller_dans_le_champ(&mut self, ou: OuEcrire, texte: &str) {
+        self.modifier_le_champ(ou, |c| {
+            c.selection = replace(&mut c.texte, c.selection, texte)
+        });
     }
 
     /// Ce que le champ devient.

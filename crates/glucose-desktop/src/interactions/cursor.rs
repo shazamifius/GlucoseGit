@@ -48,6 +48,9 @@ impl GlucoseApp {
             CursorIcon::Move
         } else if let Some(handle) = self.hovered_handle() {
             cursor_for(handle)
+        } else if self.echanges.un_collage_tarde() {
+            // L'application d'où vient le collage tarde (🐞 305) ; on continue, là aussi.
+            CursorIcon::Progress
         } else if self.editing_session.is_some() || self.ui.active_tool == ActiveTool::Text {
             CursorIcon::Text
         } else if self.ui.active_tool == ActiveTool::Arrow {

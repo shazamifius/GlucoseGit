@@ -80,6 +80,11 @@ impl Formes {
     }
 }
 
+/// **Au-delà, un collage se renonce** (🐞 305). Rien n'est figé pendant ce temps — il se lit sur un fil à
+/// lui — : la borne ne garde que d'une application qui goutte sans fin, et d'un collage oublié qui se poserait
+/// sous une main occupée ailleurs. Large, pour qu'un presse-papiers partagé avec une autre machine ait le temps.
+pub const RENONCE: std::time::Duration = std::time::Duration::from_secs(120);
+
 /// **Des pixels RGBA**, rangée après rangée — ce que le presse-papiers donne d'une image. Un
 /// type à Glucose : celui d'`arboard` n'existe pas là où `arboard` ne compile pas (Android).
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -41,7 +41,8 @@ use std::sync::Arc;
 #[derive(Default)]
 pub struct Echanges {
     copie: Option<Copie>,
-    collage: Option<Collage>,
+    /// Les `Ctrl+V` dont la lecture n'est pas revenue (🐞 305).
+    pub(super) collages: Vec<super::collage::Collage>,
     /// Un `Ctrl+V` arrivé pendant que la copie se préparait : où il visait.
     collage_attendu: Option<(String, (f64, f64))>,
     /// La date du dernier lot copié ici, et le document d'où il venait.
@@ -55,16 +56,29 @@ pub struct Echanges {
 impl Echanges {
     /// Ce qui se collait ne se colle plus ; ce qui se coupait part au presse-papiers, et reste où il est.
     pub fn quitter_le_document(&mut self) {
-        self.collage = None;
+        self.collages.clear();
         self.collage_attendu = None;
         if let Some(copie) = &mut self.copie {
             copie.a_retirer = None;
         }
     }
 
+    /// **Un `Ctrl+V` pendant que la copie se prépare** attend son tour ; faux s'il n'y en a pas.
+    pub(super) fn attendre_la_copie(&mut self, board: &str, centre: (f64, f64)) -> bool {
+        if self.copie.is_some() {
+            self.collage_attendu = Some((board.to_string(), centre));
+        }
+        self.copie.is_some()
+    }
+
+    /// Un collage attend-il une application lente ?
+    pub fn un_collage_tarde(&self) -> bool {
+        self.collages.iter().any(|c| c.tarde)
+    }
+
     /// Une copie ou un collage se prépare-t-il ?
     pub fn en_cours(&self) -> bool {
-        self.copie.is_some() || self.collage.is_some() || self.plugin.is_some()
+        self.copie.is_some() || !self.collages.is_empty() || self.plugin.is_some()
     }
 }
 
@@ -101,21 +115,15 @@ struct Depart {
     texte: Option<String>,
 }
 
-struct Collage {
-    recu: Receiver<Option<GlucoseFile>>,
-    board: String,
-    centre: (f64, f64),
-}
-
 /// Ce qu'un fil de fond a rendu, ou pas encore.
-enum Reponse<T> {
+pub(super) enum Reponse<T> {
     Prete(T),
     PasEncore,
     /// Le fil est tombé sans répondre.
     Perdue,
 }
 
-fn recevoir<T>(recu: &Receiver<T>, attendre: bool) -> Reponse<T> {
+pub(super) fn recevoir<T>(recu: &Receiver<T>, attendre: bool) -> Reponse<T> {
     if attendre {
         return recu.recv().map_or(Reponse::Perdue, Reponse::Prete);
     }
@@ -223,8 +231,7 @@ impl GlucoseApp {
     /// `Ctrl+V` : pose le lot du presse-papiers, s'il en porte un. Rend `false` sinon, et le
     /// collage ordinaire — une image, un texte — prend la suite.
     pub(crate) fn coller_un_lot(&mut self, board: &str, centre: (f64, f64)) -> bool {
-        if self.echanges.copie.is_some() {
-            self.echanges.collage_attendu = Some((board.to_string(), centre));
+        if self.echanges.attendre_la_copie(board, centre) {
             return true;
         }
         // Un lot illisible se dit, et le collage s'arrête là (🐞 151) ; aucun lot : la suite colle
@@ -243,46 +250,22 @@ impl GlucoseApp {
         self.coller_ce_lot(board, centre, lot);
     }
 
-    /// **Colle un lot** — du presse-papiers, ou d'un glisser. Il se lit (chez un autre Glucose,
-    /// sous X11) et se relit sur un fil à part ; le lot se pose quand c'est fait.
-    fn coller_ce_lot(
-        &mut self,
-        board: &str,
-        centre: (f64, f64),
-        lire: crate::plateforme::presse_papiers::LotALire,
-    ) {
-        let (envoi, recu) = channel();
-        std::thread::spawn(move || {
-            let lot = lire().and_then(|octets| glucose_core::persist::decode(&octets).ok());
-            let _ = envoi.send(lot);
-        });
-        self.echanges.collage = Some(Collage {
-            recu,
-            board: board.to_string(),
-            centre,
-        });
-    }
-
     /// **Applique ce que le fond a fini.** `attendre` : les épreuves veulent le résultat ; la
     /// boucle, elle, repasse tant que [`Echanges::en_cours`] le dit.
     pub(crate) fn suivre_les_echanges(&mut self, attendre: bool) {
         if let Some(copie) = &self.echanges.copie {
             match recevoir(&copie.recu, attendre) {
-                Reponse::PasEncore => return,
+                Reponse::PasEncore => {}
                 Reponse::Prete(formes) => self.finir_la_copie(Some(formes)),
                 Reponse::Perdue => self.finir_la_copie(None),
             }
         }
-        if let Some((board, centre)) = self.echanges.collage_attendu.take() {
-            self.coller_un_lot(&board, centre);
-        }
-        if let Some(collage) = &self.echanges.collage {
-            match recevoir(&collage.recu, attendre) {
-                Reponse::PasEncore => {}
-                Reponse::Prete(fichier) => self.finir_le_collage(fichier),
-                Reponse::Perdue => self.finir_le_collage(None),
+        if self.echanges.copie.is_none() {
+            if let Some((board, centre)) = self.echanges.collage_attendu.take() {
+                self.coller_un_lot(&board, centre);
             }
         }
+        self.suivre_les_collages(attendre, std::time::Instant::now());
     }
 
     /// Combien de nœuds la copie en route emporte ; elle s'arrête là, sans toucher au presse-papiers du poste.
@@ -345,19 +328,18 @@ impl GlucoseApp {
         self.apres_la_copie(&copie, Prise::Entiere);
     }
 
-    fn finir_le_collage(&mut self, fichier: Option<GlucoseFile>) {
-        let Some(collage) = self.echanges.collage.take() else {
-            return;
-        };
-        let Some(fichier) = fichier else {
-            self.echec_presse_papiers("ce lot de nœuds est illisible");
-            return;
-        };
+    /// Un lot lu demande à entrer sur ce tableau.
+    pub(super) fn poser_un_lot_lu(
+        &mut self,
+        fichier: GlucoseFile,
+        board: &str,
+        centre: (f64, f64),
+    ) {
         let provenance = self.provenance_du_lot(&fichier.project);
         let lot = LotLu {
             fichier,
-            board: collage.board,
-            centre: collage.centre,
+            board: board.to_string(),
+            centre,
             provenance,
         };
         self.faire_entrer("Nœuds copiés".into(), Contenu::Lot(Box::new(lot)));

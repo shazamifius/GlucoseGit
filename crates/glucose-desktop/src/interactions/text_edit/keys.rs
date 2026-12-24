@@ -19,6 +19,7 @@
 //! `↑`, `Début` et `Ctrl+Fin`.
 
 use crate::app::GlucoseApp;
+use crate::interactions::clipboard::collage::Cible;
 use crate::renderer::richtext;
 use crate::renderer::richtext::hit::{line_of_offset, offset_to_x, x_to_offset};
 use glucose_core::text::lettres;
@@ -193,6 +194,13 @@ impl GlucoseApp {
         if command.ecrit() && self.store.lecteur_refuse_un_geste() {
             return;
         }
+        // Le texte vient d'une autre application : il s'écrit quand il arrive (🐞 305).
+        if command == Command::Paste {
+            if let Some(id) = self.editing_session.as_ref().map(|s| s.ann_id.clone()) {
+                self.coller_le_texte_dans(Cible::Saisie(id));
+            }
+            return;
+        }
         let Some(command) = self.dans_le_code(self.au_titre_entree_valide(command)) else {
             return;
         };
@@ -217,12 +225,9 @@ impl GlucoseApp {
                 return;
             }
             Command::Copy | Command::Cut => self.copy_selected_text(command == Command::Cut),
-            Command::Paste => {
-                if let Some(texte) = self.clipboard_text() {
-                    self.write_text(&texte);
-                }
-            }
             Command::Insert(texte) => self.write_text(&texte),
+            // Parti plus haut : rien ne s'écrit avant qu'il arrive.
+            Command::Paste => return,
             Command::Delete(motion, dir) => self.delete_text(motion, dir),
             Command::Indent(dir) => self.indenter(dir),
             Command::SelectAll => {
@@ -415,6 +420,17 @@ impl GlucoseApp {
         lettres(&texte[voisin..fin_voisin])
             .nth(colonne)
             .map_or(fin_voisin, |(i, _)| voisin + i)
+    }
+
+    /// **Le texte d'un collage est arrivé** : il s'écrit, et s'annule à part de ce qu'on tapait.
+    pub(crate) fn ecrire_le_texte_colle(&mut self, texte: &str) {
+        self.noter_la_frappe();
+        self.noter_pour_annulation(&Command::Paste);
+        self.write_text(texte);
+        if let Some(session) = &mut self.editing_session {
+            session.goal_x = None;
+        }
+        self.after_text_change();
     }
 
     /// Écrit `texte` à la place de la sélection.

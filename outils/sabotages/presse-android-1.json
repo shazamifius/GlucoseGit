@@ -136,9 +136,9 @@
  },
  {
   "nom": "PRESSE-ANDROID — le collage ne demande pas à Android",
-  "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
-  "avant": "        if let Some(colle) = crate::plateforme::presse_papiers::telephone::coller(self.mouse_pos) {\n",
-  "apres": "        if let Some(colle) = None::<crate::plateforme::presse_papiers::telephone::Colle> {\n",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+  "avant": "telephone::disponible().is_ok()",
+  "apres": "telephone::disponible().is_err()",
   "cmd": [
    "bash",
    "outils/borne.sh",
