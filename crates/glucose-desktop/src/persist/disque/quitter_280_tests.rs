@@ -191,7 +191,9 @@ fn quitter_280_l_ouverture_rate_et_rien_ne_compte_double() {
 }
 
 /// **Rouvert pendant que son disque refuse, il ne se relit pas** : il reste à l'écran, ce qu'on y change part ailleurs, et
-/// rien n'écrit par-dessus son fichier.
+/// rien n'écrit par-dessus son fichier. Windows tient lui-même le fichier ouvert sans partage : personne d'autre ne l'abîme,
+/// et l'épreuve, qui joue cet autre acteur, ne peut pas s'y jouer (code 32).
+#[cfg(not(windows))]
 #[test]
 fn quitter_280_rouvert_illisible_il_ne_recouvre_rien() {
     let (mut app, d, chemin) = nomme("quitter-280-illisible");
