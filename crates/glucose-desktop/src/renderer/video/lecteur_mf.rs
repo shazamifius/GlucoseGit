@@ -462,9 +462,7 @@ mod tests {
         }
         assert!(lecteur.revenir_au_debut());
         // SAFETY: le moteur vit autant que le lecteur.
-        assert!(
-            !unsafe { lecteur.moteur.0.GetMuted() }.as_bool(),
-            "le son recoupé"
-        );
+        let muet = unsafe { lecteur.moteur.0.GetMuted() }.as_bool();
+        assert!(!muet, "le son recoupé");
     }
 }

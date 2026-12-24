@@ -73,7 +73,7 @@ fn tenu(fichier: &File) -> Option<String> {
         GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
     };
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
-    // SAFETY : la poignée vient d'un fichier ouvert, vivant jusqu'à la fin de cette fonction ;
+    // SAFETY: la poignée vient d'un fichier ouvert, vivant jusqu'à la fin de cette fonction ;
     // l'appel n'écrit que dans `info`, qui nous appartient.
     unsafe { GetFileInformationByHandle(HANDLE(fichier.as_raw_handle()), &mut info) }.ok()?;
     let index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);

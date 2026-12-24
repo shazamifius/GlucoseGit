@@ -211,12 +211,13 @@ fn test_la_liste_de_fichiers_a_la_forme_de_l_explorateur() {
 /// confié à l'objet (`fRelease`).
 fn ranger(o: &IDataObject, format: u16, octets: &[u8]) {
     let bloc = super::super::presse_papiers::bloc_global(octets).expect("le bloc");
-    let support = STGMEDIUM {
+    let mut support = STGMEDIUM {
         tymed: TYMED_HGLOBAL.0 as u32,
         u: STGMEDIUM_0 { hGlobal: bloc },
         pUnkForRelease: ManuallyDrop::new(None),
     };
-    unsafe { o.SetData(&demande(format), &support, true) }.expect("rangé");
+    // SAFETY: le support porte un bloc à lui, que `SetData` prend ; il y écrit en le rendant, d'où `mut`.
+    unsafe { o.SetData(&demande(format), &raw mut support, true) }.expect("rangé");
 }
 
 /// **Ce que le gestionnaire d'images du glisser range, il le relit** (fiche 156) : sans

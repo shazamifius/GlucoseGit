@@ -94,7 +94,7 @@ use windows::Win32::System::Ole::{
     CF_DIBV5, CF_HDROP, CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE,
 };
 use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
-use windows::Win32::UI::Shell::{DragQueryFileW, FILEGROUPDESCRIPTORW, HDROP};
+use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
 
 /// La borne d'un fichier promis : le flux est lu **dans le fil de l'interface**, pendant que le
 /// navigateur le remplit, et une page peut en promettre autant qu'elle veut.
@@ -477,27 +477,12 @@ fn noms_promis(objet: &IDataObject) -> Vec<String> {
     let Some(mut medium) = tirer(objet, format, TYMED_HGLOBAL, -1) else {
         return Vec::new();
     };
-    let mut noms = Vec::new();
+    // SAFETY: `tirer` a rendu un support en `TYMED_HGLOBAL` : une mémoire globale valide, lue avant d'être rendue.
     unsafe {
-        if let Some(bloc) = Bloc::prendre(medium.u.hGlobal) {
-            let groupe = bloc.pointeur.cast::<FILEGROUPDESCRIPTORW>();
-            // La structure déclare un tableau d'un seul élément et en porte `cItems` : c'est
-            // la forme que Windows emploie partout, et la lire autrement tronquerait le lot.
-            let combien = (*groupe).cItems as usize;
-            let premier = std::ptr::addr_of!((*groupe).fgd)
-                .cast::<windows::Win32::UI::Shell::FILEDESCRIPTORW>();
-            for i in 0..combien {
-                // `FILEDESCRIPTORW` est compactee : y prendre une reference serait un
-                // desalignement, donc un comportement indefini meme sans la dereferencer.
-                // On LIT le champ, ce qui le copie a un endroit aligne.
-                let brut = std::ptr::addr_of!((*premier.add(i)).cFileName).read_unaligned();
-                let fin = brut.iter().position(|c| *c == 0).unwrap_or(brut.len());
-                noms.push(String::from_utf16_lossy(&brut[..fin]));
-            }
-        }
+        let octets = Bloc::prendre(medium.u.hGlobal).map(|b| b.copier());
         ReleaseStgMedium(&mut medium);
+        octets.map_or_else(Vec::new, |o| super::noms_promis::lire(&o))
     }
-    noms
 }
 
 /// Les octets du fichier promis de ce rang, par flux ou par bloc.

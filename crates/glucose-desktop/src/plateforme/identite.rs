@@ -24,9 +24,10 @@ pub fn declarer() {
     {
         let identite = windows::core::HSTRING::from(IDENTITE);
         // SAFETY: une chaîne terminée par un zéro, que le système copie ; aucun état partagé.
-        if let Err(e) =
-            unsafe { windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(&identite) }
-        {
+        let pris = unsafe {
+            windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(&identite)
+        };
+        if let Err(e) = pris {
             crate::dire_erreur!("[Glucose] identité refusée par Windows : {e}");
         }
     }

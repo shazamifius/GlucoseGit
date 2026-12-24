@@ -52,6 +52,8 @@ mod mandataire;
 pub mod marges;
 pub mod moisson;
 pub mod mouvement;
+#[cfg(any(windows, test))]
+mod noms_promis;
 pub mod numero;
 pub mod nvidia;
 pub mod offre;

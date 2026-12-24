@@ -221,7 +221,13 @@ pub(super) fn tirer(
         if objet.QueryGetData(&demande).is_err() {
             return None;
         }
-        objet.GetData(&demande).ok()
+        let mut medium = objet.GetData(&demande).ok()?;
+        // Une autre sorte de support que celle demandée se lirait pour ce qu'elle n'est pas.
+        if medium.tymed != tymed.0 as u32 {
+            windows::Win32::System::Ole::ReleaseStgMedium(&mut medium);
+            return None;
+        }
+        Some(medium)
     }
 }
 
