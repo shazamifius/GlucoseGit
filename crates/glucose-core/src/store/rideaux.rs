@@ -246,7 +246,7 @@ impl Store {
                 matches!(b.annotations[i], Annotation::Membrane { .. }).then(|| (b.id.clone(), i))
             })
             .ok_or_else(|| CoreError::AnnotationNotFound(membrane.to_string()))?;
-        let (rideau_id, tableau_id) = (self.generate_id("curtain"), self.generate_id("board"));
+        let (rideau_id, tableau_id) = (self.generate_id("curtain"), self.nommer_un_rideau());
         let mut rideau = create_curtain(rideau_id, proprietaire, instant);
         rideau.collapsed_ratio = self
             .rideaux_de(membrane)

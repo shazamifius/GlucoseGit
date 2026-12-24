@@ -34,6 +34,21 @@ fn tableau(s: &Store, id: &str) -> bool {
     s.project.boards.iter().any(|b| b.id == id)
 }
 
+/// Le rideau d'Alice comme une version d'avant les noms l'écrivait : rien n'y dit qu'il est personnel. Rend ce nom.
+fn d_avant_les_noms(alice: &mut Store, t: &str) -> String {
+    let p = &mut alice.project;
+    let b = p.boards.iter_mut().find(|b| b.id == t).unwrap();
+    b.id = "board-9".into();
+    for a in p.boards.iter_mut().flat_map(|b| &mut b.annotations) {
+        if let Annotation::Membrane { curtains, .. } = a {
+            for c in curtains {
+                c.board_id = Some("board-9".into());
+            }
+        }
+    }
+    "board-9".into()
+}
+
 /// Le canevas de départ, une membrane « m » posée par Alice, livrée à Bob.
 fn avec_une_membrane() -> (Salle, Store, Store) {
     let (mut salle, mut alice, mut bob) = depart();
@@ -147,7 +162,7 @@ fn rideau_137_la_base_garde_ses_rideaux_ici() {
     assert_eq!(fiches, 0, "ni sa fiche (🐞 145)");
     assert_eq!(base.active_board_id, main);
     assert!(
-        tableau(&alice, &t) && tableau(&alice, "dedans"),
+        tableau(&alice, &t) && tableau(&alice, &format!("{t}/dedans")),
         "tout reste ici"
     );
 }
@@ -194,6 +209,7 @@ fn rideau_137_un_rideau_parti_se_rapatrie_au_retour() {
     alice.proprietaire = Some("Alice".into());
     let t = alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
     alice.add_annotation(&t, Annotation::text("secret", 0.0, 0.0, "à moi"));
+    let t = d_avant_les_noms(&mut alice, &t);
     // La salle d'avant la règle : la base portait tout.
     let mut salle = Salle::default();
     let base = Envoi::Base(Box::new(alice.project.clone()));

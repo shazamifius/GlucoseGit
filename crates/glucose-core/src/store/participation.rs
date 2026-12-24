@@ -34,11 +34,11 @@ mod pile;
 pub(super) mod portes;
 
 use super::journal::partage::{GestePartage, Rencontre};
-use super::journal::reste_ici::{pour_la_salle, sans_les_retraits_d_ici, tableaux_qui_restent};
+use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_qui_restent};
 use super::journal::{Ecrit, Etiquette, Main, Transaction};
 use super::Store;
 use crate::types::Project;
-use file::{etat_present_de, rebaser, EnAttente};
+use file::{etat_present_de, rebaser, retraits_en_squelette, EnAttente};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 /// **Ce qui part** : la base du canevas, une fois, puis des gestes.
@@ -154,7 +154,7 @@ impl Participation {
         self.en_attente.push_back((
             id.clone(),
             main.clone(),
-            Some(sans_les_retraits_d_ici(&part, ici)),
+            Some(pour_la_file(&geste, ici, moi)),
             part.clone(),
         ));
         self.sortants.push(Sortant {
@@ -211,9 +211,10 @@ impl Participation {
                 false => {
                     self.renvoyees.remove(&id);
                     let g = etat_present_de(&g, projet);
-                    let ici = tableaux_qui_restent([&g].into_iter(), projet);
-                    let part = pour_la_salle(&g, &ici, moi);
-                    (self.nouvel_id(), part.clone(), part)
+                    let ici = tableaux_qui_restent(projet);
+                    let mut neuve = pour_la_salle(&g, &ici, moi);
+                    neuve.editions.extend(retraits_en_squelette(part, projet));
+                    (self.nouvel_id(), pour_la_file(&g, &ici, moi), neuve)
                 }
             };
             self.sortants.push(Sortant {
@@ -245,6 +246,7 @@ impl Store {
         if !self.participer(marque) {
             return false;
         }
+        self.nommer_selon_le_lieu(&HashSet::new());
         let mut p = Participation::nouvelle(marque, true, 0);
         let id = p.nouvel_id();
         p.en_attente
@@ -314,7 +316,7 @@ impl Store {
         };
         let mut refuses = 0;
         let faits = journal.nommer_ce_qui_part(project);
-        let ici = tableaux_qui_restent(faits.iter().map(|f| &f.1), project);
+        let ici = tableaux_qui_restent(project);
         for (place, geste, main, etiquette) in faits {
             if geste.editions.is_empty() {
                 continue;
@@ -539,7 +541,7 @@ impl Store {
         } else {
             p.defaire.push(retour);
         }
-        let ici = tableaux_qui_restent([&geste, &fait].into_iter(), project);
+        let ici = tableaux_qui_restent(project);
         let nom = p.envoyer(Main::Humain, fait, (&ici, proprietaire.as_deref()));
         journal.publier_tel(realisee.clone(), Main::Humain, nom);
         super::undo::oublier_les_retires(self, &realisee);

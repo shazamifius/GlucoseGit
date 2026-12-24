@@ -28,7 +28,7 @@ impl Store {
         if folder.id.is_empty() {
             folder.id = self.generate_id("folder");
         }
-        let child_board_id = self.generate_id("board");
+        let child_board_id = self.nommer_depuis(parent_board_id);
         folder.child_board_id = child_board_id.clone();
 
         let mut edits = Vec::new();
@@ -152,7 +152,7 @@ impl Store {
         } else {
             folder.id.clone()
         };
-        let child_board_id = self.generate_id("board");
+        let child_board_id = self.nommer_depuis(parent_board_id);
         folder.id = folder_id.clone();
         folder.child_board_id = child_board_id.clone();
 

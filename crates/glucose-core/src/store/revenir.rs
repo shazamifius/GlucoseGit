@@ -98,6 +98,9 @@ impl Store {
             Some((n, lecture)) => rebatir(salle.base, salle.gestes, n, lecture),
             None => sans_ancetre(&self.project, &la_bas),
         };
+        // Un rideau d'avant les noms en prend un, loin de la salle ; ceux qu'elle connaît, une fois rentré.
+        let connus = (la_bas.boards.iter().chain(&ancetre.boards)).map(|b| b.id.clone());
+        self.nommer_selon_le_lieu(&connus.collect());
         let partis = self.mes_tableaux_tels_qu_ici(&mut [&mut la_bas, &mut ancetre]);
         let fusion = fondre_le_document(&ancetre, &self.project, &la_bas);
         let ecrits = (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1));

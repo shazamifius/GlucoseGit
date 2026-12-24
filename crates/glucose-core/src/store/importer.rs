@@ -159,8 +159,14 @@ impl Store {
             };
             r.0.insert(d.id.clone(), ici);
         }
+        let personnels = super::noms_de_tableaux::derriere_un_rideau_personnel(doc);
         for b in &mut doc.boards {
-            self.nommer_le_tableau(&mut r, b);
+            let prefixe = match personnels.contains(&b.id) {
+                true => "ici",
+                false => "board",
+            };
+            r.nommer(self, prefixe, &mut b.id);
+            self.nommer_le_contenu(&mut r, b);
         }
         for b in &mut doc.boards {
             suivre_dans_le_tableau(&r, b);
@@ -169,12 +175,6 @@ impl Store {
         let catalogue: Vec<Id> = catalogue.map(|d| d.id.clone()).collect();
         for_each_assignment_list(doc, |portes| ranger(portes, &catalogue));
         (r, entrants)
-    }
-
-    /// Premier passage : un nom neuf pour le tableau et pour chaque élément qu'il porte.
-    fn nommer_le_tableau(&mut self, r: &mut Renommage, b: &mut Board) {
-        r.nommer(self, "board", &mut b.id);
-        self.nommer_le_contenu(r, b);
     }
 
     /// Un nom neuf pour chaque élément du tableau — le tableau lui-même garde le sien : un lot

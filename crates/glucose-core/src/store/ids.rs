@@ -31,7 +31,8 @@ pub(super) fn identite_d_instant() -> String {
 /// Un identifiant entièrement numérique (`"12"`) compte aussi : il entrerait en collision
 /// avec le préfixe vide.
 pub(crate) fn numeric_suffix(id: &str) -> Option<u64> {
-    let tail = match id.rsplit_once('-') {
+    // Un nom de tableau porte aussi un numéro après un « ~ » ou un « / » (`noms_de_tableaux`).
+    let tail = match id.rsplit_once(['-', '~', '/']) {
         Some((_, tail)) => tail,
         None => id,
     };

@@ -66,6 +66,7 @@ mod membranes;
 pub mod mesurer;
 pub mod miroir_disque;
 mod navigation;
+pub mod noms_de_tableaux;
 mod order;
 mod ordonner;
 pub mod participation;

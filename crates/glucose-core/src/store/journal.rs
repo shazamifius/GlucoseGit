@@ -458,6 +458,13 @@ impl Journal {
             .map(|tx| (self.ouverts, tx.edits.as_slice()))
     }
 
+    /// **Le geste ouvert dit autrement** ce qu'il a fait : les mêmes deux bouts, par un autre chemin.
+    pub(in crate::store) fn remplacer_en_cours(&mut self, autrement: Transaction) {
+        if let Some(tx) = &mut self.open {
+            *tx = autrement;
+        }
+    }
+
     /// Enregistre une édition : dans la transaction ouverte, ou seule dans la sienne. Rend
     /// `true` quand elle **publie** une transaction — seule dans la sienne, et pas un rien.
     ///

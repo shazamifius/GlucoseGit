@@ -1,7 +1,9 @@
 //! **La file des lettres en attente** : ce qui attend son numéro de la salle, et comment elle se rejoue.
 
-use crate::store::journal::partage::{emporter_les_fleches_orphelines, GestePartage, Rencontre};
-use crate::store::journal::{Main, Transaction};
+use crate::store::journal::partage::{
+    emporter_les_fleches_orphelines, EditionPartagee, GestePartage, Rencontre,
+};
+use crate::store::journal::{Edit, Main, Transaction};
 use crate::types::Project;
 use std::collections::{HashMap, VecDeque};
 
@@ -12,6 +14,19 @@ pub(super) fn etat_present_de(geste: &GestePartage, projet: &Project) -> GestePa
     let mut copie = projet.clone();
     let defait = geste.inverse().appliquer_sans_balai(&mut copie).realisee;
     defait.a_partager(&copie).inverse()
+}
+
+/// **Les tableaux que cette lettre retirait de chez les autres**, et qui ne sont plus ici : l'état présent n'en dit rien, et sans
+/// elle ils les garderaient.
+pub(super) fn retraits_en_squelette(part: GestePartage, projet: &Project) -> Vec<EditionPartagee> {
+    let absent = |id: &str| !projet.boards.iter().any(|b| b.id == id);
+    let retire = |e: &EditionPartagee| match e {
+        EditionPartagee::Telle(Edit::Board { slot }) => {
+            slot.after.is_none() && slot.before.as_ref().is_some_and(|b| absent(&b.id))
+        }
+        _ => false,
+    };
+    part.editions.into_iter().filter(retire).collect()
 }
 
 /// Une lettre en attente : son nom, sa main, ce qui s'en défait et s'en refait ici (absent s'il n'a rien

@@ -127,6 +127,7 @@ impl Store {
         // Les pas d'un glisser deviennent une seule translation, du départ à l'arrivée.
         self.clore_le_glisser();
         self.donner_leur_cle_aux_sorties();
+        self.nommer_ce_que_le_geste_deplace();
         if self.journal.end() {
             self.geste_ecrit();
         }
@@ -138,6 +139,7 @@ impl Store {
     pub fn end_live_edit_etiquete(&mut self, etiquette: super::journal::Etiquette) {
         self.clore_le_glisser();
         self.donner_leur_cle_aux_sorties();
+        self.nommer_ce_que_le_geste_deplace();
         if self.journal.end_etiquete(etiquette) {
             self.geste_ecrit();
         }
@@ -182,7 +184,14 @@ impl Store {
         }
         if !self.journal.is_open() {
             // Une photo qui sort du disque prend sa clé dans ce même geste.
-            if matches!(edit, Edit::Image { .. } | Edit::Board { .. }) {
+            // Un tableau, un dossier ou une membrane, le nom de l'endroit où il est.
+            if matches!(
+                edit,
+                Edit::Image { .. }
+                    | Edit::Board { .. }
+                    | Edit::Folder { .. }
+                    | Edit::Annotation { .. }
+            ) {
                 return self.record_as_one_gesture(vec![edit]);
             }
             self.retenir_les_arretees();
@@ -217,6 +226,7 @@ impl Store {
             return;
         }
         self.donner_leur_cle_aux_sorties();
+        self.nommer_ce_que_le_geste_deplace();
         if self.journal.end() {
             self.geste_ecrit();
         }
