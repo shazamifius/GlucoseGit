@@ -94,6 +94,24 @@ impl Store {
         self.ecrire_hors_de_la_pile(edits);
     }
 
+    /// **Reposée loin de la sienne, une porte est neuve et sans titre** : ce que la membrane disait était dans un tableau que ceux
+    /// d'ici n'ont peut-être jamais vu.
+    fn une_porte_neuve(&mut self, note: &Annotation) -> Annotation {
+        let b = note.bounds();
+        let id = self.generate_id("membrane");
+        let mut neuve = Annotation::membrane(&id, b.x, b.y, b.width, b.height);
+        if let (
+            Annotation::Membrane { curtains, .. },
+            Annotation::Membrane {
+                curtains: miens, ..
+            },
+        ) = (&mut neuve, note)
+        {
+            curtains.clone_from(miens);
+        }
+        neuve
+    }
+
     /// La membrane elle-même — ou, si celui qui l'avait retirée l'a déjà rendue, mes rideaux dans la sienne. Son tableau a pu
     /// partir avec elle : le premier l'accueille.
     fn rendre_la_porte(
@@ -117,8 +135,12 @@ impl Store {
                 slot: Slot::changed(i, avant, b.annotations[i].clone()),
             });
         }
-        let ou = boards.iter().position(|b| b.id == tableau).unwrap_or(0);
-        let b = boards.get_mut(ou)?;
+        let la = boards.iter().position(|b| b.id == tableau);
+        let note = match la {
+            Some(_) => note,
+            None => self.une_porte_neuve(&note),
+        };
+        let b = self.project.boards.get_mut(la.unwrap_or(0))?;
         b.annotations.push(note.clone());
         Some(Edit::Annotation {
             board: b.id.clone(),

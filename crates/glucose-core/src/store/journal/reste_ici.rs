@@ -30,7 +30,7 @@
 use super::partage::{EditionPartagee, GestePartage};
 use super::rideaux_par_id::squelette;
 use super::{Edit, Slot};
-use crate::store::noms_de_tableaux::{est_d_ici, nom_d_avant};
+use crate::store::noms_de_tableaux::est_d_ici;
 use crate::types::{Annotation, Board, CanvasFolder, CurtainVisibility, MembraneCurtain, Project};
 use std::collections::HashSet;
 
@@ -80,19 +80,11 @@ fn ouvrir_de_proche_en_proche(projet: &Project, ici: &mut HashSet<String>) {
     }
 }
 
-/// **Les tableaux dont ce que je fais ne part pas**, en plus de ceux que leur nom dit d'ici : ceux que la fiche d'un rideau
-/// personnel dit d'ici, et les anciens noms de ceux qui en ont changé — leur contenu vit ici, seul leur retrait se dit.
-pub fn tableaux_qui_restent(projet: &Project) -> HashSet<String> {
-    let mut ici = tableaux_d_ici(projet, None);
-    ici.extend(projet.boards.iter().filter_map(|b| nom_d_avant(&b.id)));
-    ici
-}
-
 /// **Ce qui part d'un geste** : ses éditions, sans ce qui touche un tableau d'ici — d'un rideau
 /// personnel de quiconque : ce qu'un autre a laissé ici avant cette règle ne repart jamais.
-/// `ici` : [`tableaux_qui_restent`] ; ceux que leur nom dit d'ici restent, quoi qu'il arrive.
+/// `ici` : ceux que la fiche d'un rideau personnel dit d'ici ([`tableaux_d_ici`]) ; ceux que leur nom dit d'ici restent, quoi qu'il arrive.
 ///
-/// **Un tableau retiré part sans son contenu** : son nom suffit à le retirer.
+/// **Un tableau qui change de nom pour en prendre un d'ici se retire sans son contenu** ([`renomme`]) : il vit ici.
 ///
 /// Le geste entier est dans la pile : c'est lui que `Ctrl+Z` défait — un pas dans un rideau personnel se défait comme les
 /// autres, même dans un canevas partagé.
@@ -181,15 +173,20 @@ fn fiches_pour_la_salle(edit: Edit, moi: Option<&str>) -> Option<Edit> {
                 .filter(|c| a_moi(c, moi))
                 .map(|c| c.id.clone())
                 .collect();
-            // Une membrane retirée emporte ses rideaux : aucun squelette à dire.
-            let retiree = slot.after.is_none();
+            // Une membrane retirée emporte ses rideaux : aucun squelette à dire. Celle d'un tableau d'ici n'est jamais partie.
+            let tue = |c: &MembraneCurtain| {
+                slot.after.is_none()
+                    || restent.contains(&c.id)
+                    || c.board_id.as_deref().is_some_and(est_d_ici)
+            };
             let avant = |c: &MembraneCurtain| match a_moi(c, moi) {
-                true if retiree || restent.contains(&c.id) => None,
+                true if tue(c) => None,
                 true => Some(squelette(c)),
                 false => Some(c.clone()),
             };
+            let sans = slot.before.as_ref().map(|a| Box::new(fiches(a, avant)));
             let slot = Slot {
-                before: slot.before.map(|a| Box::new(fiches(&a, avant))),
+                before: sans,
                 after: slot.after.map(|a| Box::new(sans_fiches(&a, moi))),
                 ..slot
             };
@@ -249,12 +246,35 @@ fn fiches(
     a
 }
 
+/// **Ce geste donne-t-il un nom d'ici à un tableau** — un rideau d'avant, un rideau repris ? Ce qu'il retire vit sous ce nom.
+fn renomme(geste: &GestePartage) -> bool {
+    geste.editions.iter().any(|e| match e {
+        EditionPartagee::Telle(Edit::Board { slot }) => {
+            slot.before.is_none() && slot.after.as_ref().is_some_and(|b| est_d_ici(&b.id))
+        }
+        _ => false,
+    })
+}
+
 /// Le geste sans ce qui touche ces tableaux ; `sortant`, leurs retraits en squelette.
-fn sans_ici(geste: &GestePartage, ici: &HashSet<String>, sortant: bool) -> GestePartage {
+pub(super) fn sans_ici(geste: &GestePartage, ici: &HashSet<String>, sortant: bool) -> GestePartage {
+    let renomme = renomme(geste);
     let editions = (geste.editions.iter())
         .filter_map(|e| match e {
-            EditionPartagee::Telle(edit) => edition_sans_ici(edit, ici, sortant)
-                .and_then(|e| sans_un_nom_d_ici(e, sortant))
+            // Ailleurs, son nom seul, pour qui en a une copie ; ici, rien : le défaire ne le rend pas.
+            EditionPartagee::Telle(Edit::Board { slot })
+                if slot.after.is_none()
+                    && (renomme || slot_nom(slot).is_some_and(|n| ici.contains(n))) =>
+            {
+                let b = slot
+                    .before
+                    .as_deref()
+                    .filter(|b| sortant && !est_d_ici(&b.id))?;
+                let slot = Slot::removed(slot.index, squelette_de_tableau(b));
+                Some(EditionPartagee::Telle(Edit::Board { slot }))
+            }
+            EditionPartagee::Telle(edit) => edition_sans_ici(edit, ici)
+                .and_then(|e| sans_ces_noms(e, &est_d_ici, sortant))
                 .map(EditionPartagee::Telle),
             EditionPartagee::Deplacement(d) => (!reste(&d.board, ici)).then(|| e.clone()),
         })
@@ -263,7 +283,7 @@ fn sans_ici(geste: &GestePartage, ici: &HashSet<String>, sortant: bool) -> Geste
 }
 
 /// Une édition telle qu'elle passe, ou rien si elle ne regarde qu'ici.
-fn edition_sans_ici(edit: &Edit, ici: &HashSet<String>, sortant: bool) -> Option<Edit> {
+fn edition_sans_ici(edit: &Edit, ici: &HashSet<String>) -> Option<Edit> {
     let tableau = match edit {
         Edit::Image { board, .. }
         | Edit::Annotation { board, .. }
@@ -273,12 +293,6 @@ fn edition_sans_ici(edit: &Edit, ici: &HashSet<String>, sortant: bool) -> Option
         | Edit::BoardName { board, .. }
         | Edit::Storyboard { board, .. }
         | Edit::Translation { board, .. } => Some(board.as_str()),
-        // Un tableau retiré : son nom seul part, pour qui en a une copie (🐞 145) — jamais un nom d'ici.
-        Edit::Board { slot } if sortant && slot.after.is_none() => {
-            let b = slot.before.as_deref().filter(|b| !est_d_ici(&b.id))?;
-            let slot = Slot::removed(slot.index, squelette_de_tableau(b));
-            return Some(Edit::Board { slot });
-        }
         Edit::Board { slot } => slot_nom(slot),
         Edit::BoardOrder { whole } => {
             let garder = |ids: &Vec<String>| -> Vec<String> {
@@ -299,65 +313,60 @@ fn edition_sans_ici(edit: &Edit, ici: &HashSet<String>, sortant: bool) -> Option
     }
 }
 
-/// **Un tableau à tous peut encore nommer un tableau d'ici** : un dossier, le portail d'une flèche, la fiche d'un rideau. Le
-/// dossier et la fiche restent avec ce qu'ils ouvrent ; la flèche va sans son portail. Rien si l'édition ne disait que cela.
+/// Un nom de tableau à taire.
+pub(in crate::store) type ATaire<'a> = &'a dyn Fn(&str) -> bool;
+
+/// **Un tableau à tous peut encore nommer un tableau dont on ne parle pas** — d'ici, ou repris : un dossier, le portail d'une
+/// flèche, la fiche d'un rideau. Le dossier et la fiche se taisent avec ce qu'ils ouvrent ; la flèche va sans son portail.
+/// Rien si l'édition ne disait que cela.
 ///
-/// `sortant` : la fiche attend [`fiches_pour_la_salle`], qui en dit le retrait à qui l'aurait.
-fn sans_un_nom_d_ici(edit: Edit, sortant: bool) -> Option<Edit> {
+/// `fiches_apres` : les fiches attendent [`fiches_pour_la_salle`], qui en dit le retrait à qui les aurait.
+pub(in crate::store) fn sans_ces_noms(
+    edit: Edit,
+    taire: ATaire,
+    fiches_apres: bool,
+) -> Option<Edit> {
+    let sans = |a: Option<Box<Annotation>>| {
+        a.map(|a| Box::new(note_sans_ces_noms(*a, taire, fiches_apres)))
+    };
     match edit {
-        Edit::Folder { board, slot } => {
-            let garder = |f: Option<Box<CanvasFolder>>| f.filter(|f| !est_d_ici(&f.child_board_id));
-            let (before, after) = (garder(slot.before), garder(slot.after));
-            let slot = Slot {
-                before,
-                after,
-                ..slot
-            };
+        Edit::Folder { board, mut slot } => {
+            slot.before = slot.before.filter(|f| !taire(&f.child_board_id));
+            slot.after = slot.after.filter(|f| !taire(&f.child_board_id));
             let reste = slot.before.is_some() || slot.after.is_some();
             reste.then_some(Edit::Folder { board, slot })
         }
-        Edit::Annotation { board, slot } => {
-            let sans =
-                |a: Option<Box<Annotation>>| a.map(|a| Box::new(sans_portail_d_ici(*a, sortant)));
+        Edit::Annotation { board, mut slot } => {
             let change = slot.before != slot.after;
-            let (before, after) = (sans(slot.before), sans(slot.after));
-            let slot = Slot {
-                before,
-                after,
-                ..slot
-            };
+            (slot.before, slot.after) = (sans(slot.before), sans(slot.after));
             (!change || slot.before != slot.after).then_some(Edit::Annotation { board, slot })
         }
-        Edit::Board { slot } => {
-            let sans =
-                |b: Option<Box<Board>>| b.map(|b| Box::new(tableau_sans_un_nom_d_ici(*b, sortant)));
-            let (before, after) = (sans(slot.before), sans(slot.after));
-            let slot = Slot {
-                before,
-                after,
-                ..slot
-            };
+        Edit::Board { mut slot } => {
+            for b in slot.before.iter_mut().chain(&mut slot.after) {
+                tableau_sans_ces_noms(b, taire, fiches_apres);
+            }
             Some(Edit::Board { slot })
         }
         autre => Some(autre),
     }
 }
 
-fn tableau_sans_un_nom_d_ici(mut b: Board, sortant: bool) -> Board {
-    b.folders.retain(|f| !est_d_ici(&f.child_board_id));
-    let notes = b.annotations.into_iter();
-    b.annotations = notes.map(|a| sans_portail_d_ici(a, sortant)).collect();
-    b
+pub(in crate::store) fn tableau_sans_ces_noms(b: &mut Board, taire: ATaire, fiches_apres: bool) {
+    b.folders.retain(|f| !taire(&f.child_board_id));
+    let notes = std::mem::take(&mut b.annotations).into_iter();
+    b.annotations = notes
+        .map(|a| note_sans_ces_noms(a, taire, fiches_apres))
+        .collect();
 }
 
-fn sans_portail_d_ici(mut a: Annotation, sortant: bool) -> Annotation {
-    let d_ici = |t: &Option<String>| t.as_deref().is_some_and(est_d_ici);
+fn note_sans_ces_noms(mut a: Annotation, taire: ATaire, fiches_apres: bool) -> Annotation {
+    let a_taire = |t: &Option<String>| t.as_deref().is_some_and(taire);
     match &mut a {
         Annotation::Arrow {
             target_board_id, ..
-        } if d_ici(target_board_id) => *target_board_id = None,
-        Annotation::Membrane { curtains, .. } if !sortant => {
-            curtains.retain(|c| !d_ici(&c.board_id))
+        } if a_taire(target_board_id) => *target_board_id = None,
+        Annotation::Membrane { curtains, .. } if !fiches_apres => {
+            curtains.retain(|c| !a_taire(&c.board_id));
         }
         _ => {}
     }
@@ -375,6 +384,21 @@ fn slot_nom(slot: &Slot<crate::types::Board>) -> Option<&str> {
         .map(|b| b.id.as_str())
 }
 
+/// **Ce qui arrive entier** — la base d'une salle — n'apporte aucun nom d'ici : les miens ne sont qu'à moi.
+pub(in crate::store) fn sans_un_nom_d_ici(projet: &mut Project) {
+    projet.boards.retain(|b| !est_d_ici(&b.id));
+    for b in &mut projet.boards {
+        tableau_sans_ces_noms(b, &est_d_ici, false);
+    }
+}
+
+/// La même, pour un canevas qu'on rejoint : son auteur a pu y laisser un nom qui se dirait à moi.
+pub(in crate::store) fn sans_les_noms_d_ici_d_un_autre(projet: &mut Project) {
+    if projet.boards.iter().any(|b| est_d_ici(&b.id)) {
+        sans_un_nom_d_ici(projet);
+    }
+}
+
 /// **La base d'un canevas partagé** : le document, sans ses tableaux d'ici, ni les fiches des
 /// rideaux personnels. L'onglet regardé, s'il
 /// en était un, devient le premier qui part.
@@ -384,9 +408,9 @@ pub fn projet_pour_la_salle(projet: &Project, moi: Option<&str>) -> Project {
     base.boards.retain(|b| !reste(&b.id, &ici));
     for b in &mut base.boards {
         b.annotations = (b.annotations.iter())
-            .map(|a| sans_portail_d_ici(sans_fiches(a, moi), true))
+            .map(|a| sans_fiches(a, moi))
             .collect();
-        b.folders.retain(|f| !est_d_ici(&f.child_board_id));
+        tableau_sans_ces_noms(b, &est_d_ici, false);
     }
     if reste(&base.active_board_id, &ici) {
         if let Some(premier) = base.boards.first() {

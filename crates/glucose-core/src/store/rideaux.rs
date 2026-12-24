@@ -214,14 +214,21 @@ impl Store {
     /// Écrit ces éditions dans l'histoire, et les fait partir si le canevas est partagé, sans que
     /// `Ctrl+Z` les défasse ni que `Ctrl+Y` oublie rien. Dans un geste ouvert, elles en sont.
     pub(super) fn ecrire_hors_de_la_pile(&mut self, edits: Vec<Edit>) {
-        if edits.is_empty() || self.journal.is_open() {
-            return self.record_as_one_gesture(edits);
+        if !edits.is_empty() {
+            self.hors_de_la_pile(|s| s.record_as_one_gesture(edits));
+        }
+    }
+
+    /// Le même, pour un geste qui s'écrit tout seul.
+    pub(super) fn hors_de_la_pile(&mut self, ecrire: impl FnOnce(&mut Self)) {
+        if self.journal.is_open() {
+            return ecrire(self);
         }
         self.partager_les_gestes();
         let avant = self.rang_d_annulation();
         let ici = self.journal.prendre_le_refaisable();
         let partage = self.partage.as_mut().map(|p| p.prendre_le_refaisable());
-        self.record_as_one_gesture(edits);
+        ecrire(self);
         self.partager_les_gestes();
         // Un lecteur n'écrit pas : son geste est refusé, et rien n'est entré dans la pile.
         let ecrit = self.rang_d_annulation() > avant;

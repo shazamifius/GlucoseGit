@@ -8,10 +8,13 @@
 //! Le point de vue et l'onglet regardé restent à chacun (ils ne partent jamais, PARTAGE-1).
 
 use super::fusion::{fondre_la_liste, fondre_la_valeur, FusionDeListe, FusionDeValeur};
+use super::noms_morts::NomsMorts;
 use super::par_propriete::Lecture;
 use super::partage::{GestePartage, Nomme};
+use super::reste_ici::{sans_ici, sans_un_nom_d_ici};
 use super::{Edit, Slot, Whole};
 use crate::types::{Board, Project};
+use std::collections::HashSet;
 
 /// **Un document fusionné.**
 #[derive(Debug, Clone)]
@@ -71,12 +74,25 @@ pub fn rebatir(
     jusqu_a: u64,
     lecture: Lecture,
 ) -> Project {
-    let mut projet = base.clone();
+    rebatir_et_ses_morts(base, gestes, jusqu_a, lecture).0
+}
+
+/// La même, et les rideaux qu'on y a repris.
+pub fn rebatir_et_ses_morts(
+    base: &Project,
+    gestes: &[(u64, GestePartage)],
+    jusqu_a: u64,
+    lecture: Lecture,
+) -> (Project, NomsMorts) {
+    let (mut projet, mut morts) = (base.clone(), NomsMorts::default());
+    sans_un_nom_d_ici(&mut projet);
+    let rien = HashSet::new();
     for (_, geste) in gestes.iter().filter(|(n, _)| *n <= jusqu_a) {
+        let (geste, ..) = morts.lire(geste, &projet);
         // Un geste venu trop tard pour ce qu'il touchait ne fait rien chez personne : c'est ainsi que la salle l'a lu.
-        let _ = geste.appliquer_lu(&mut projet, lecture);
+        let _ = sans_ici(&geste, &rien, false).appliquer_lu(&mut projet, lecture);
     }
-    projet
+    (projet, morts)
 }
 
 /// **Revenir dans sa salle** (fiche 146 § 4, le 2) : la salle rebâtie au numéro `retenu`, le dernier

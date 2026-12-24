@@ -1,18 +1,21 @@
-//! **Un nom de tableau dit où il est** : d'ici, ou à tous.
+//! **Un nom de tableau dit où il est** : d'ici, dans tel rideau ouvert aux autres, ou à tous.
 //!
 //! ```text
-//! ici-<racine>                  un rideau personnel
-//! ici-<racine>~<numéro>         le même, quand son premier nom ne le disait pas
+//! ici-<racine>                  un rideau personnel, jamais ouvert
+//! ici-<racine>~<numéro>         le même, repris
+//! rideau-<racine>~<numéro>      le même, ouvert aux autres
 //! <rideau>/<numéro>             ce qu'on ouvre depuis lui, à tous les étages
 //! board-<numéro>                à tous
 //! ```
 //!
 //! **Un nom d'ici ne part jamais**, et rien n'est à déduire pour le savoir : une fiche perdue, une membrane retirée, un geste
-//! défait n'y changent rien.
+//! défait n'y changent rien. Ouvrir ou reprendre un rideau change son nom : chacun ne sert qu'une fois, dans un seul sens. La
+//! racine reste, et retrouve le rideau vivant ([`vivant`]).
 //!
 //! La garde n'est pas aux endroits où un tableau naît, mais **à la fin de chaque geste** ([`Store::nommer_selon_le_lieu`]) :
 //! un document ajouté, un état restauré, un fichier d'avant cette règle portent des noms qui ne disent rien.
 
+use super::journal::partage::EditionPartagee;
 use super::journal::reste_ici::rideaux_personnels;
 use super::journal::{difference, Edit, Transaction};
 use super::rideaux::rideaux_du_tableau;
@@ -21,36 +24,45 @@ use crate::types::{Annotation, Board, Project};
 use std::collections::{HashMap, HashSet};
 
 const ICI: &str = "ici-";
+const OUVERT: &str = "rideau-";
 
 /// Un nom d'avant, et le neuf.
-type Neufs = HashMap<String, String>;
+pub(super) type Neufs = HashMap<String, String>;
 
 /// **Ce nom est d'ici** : il ne part jamais, et rien de ce qui arrive ne le touche.
 pub fn est_d_ici(nom: &str) -> bool {
     nom.starts_with(ICI)
 }
 
-/// Le rideau personnel que dit ce nom : le sien, ou celui d'où l'on ouvre ce tableau.
-fn rideau_dit(nom: &str) -> Option<&str> {
-    est_d_ici(nom).then(|| nom.split_once('/').map_or(nom, |(rideau, _)| rideau))
+/// Le rideau que dit ce nom : le sien, ou celui d'où l'on ouvre ce tableau. Aucun s'il est à tous.
+pub(super) fn rideau_dit(nom: &str) -> Option<&str> {
+    (est_d_ici(nom) || nom.starts_with(OUVERT))
+        .then(|| nom.split_once('/').map_or(nom, |(rideau, _)| rideau))
 }
 
-/// Ce qu'un tableau garde de son nom quand son rideau en change.
-fn queue(nom: &str) -> &str {
-    nom.split_once('/').map_or(nom, |(_, queue)| queue)
+/// Le rideau ouvert aux autres que dit ce nom.
+pub(super) fn ouvert_dit(nom: &str) -> Option<&str> {
+    rideau_dit(nom).filter(|r| !est_d_ici(r))
 }
 
-/// Le nom que ce tableau d'ici portait avant de l'être, s'il en a eu un.
-pub(super) fn nom_d_avant(nom: &str) -> Option<String> {
-    let (rideau, dedans) = match nom.strip_prefix(ICI)?.split_once('/') {
-        Some((_, queue)) => (queue, true),
-        None => (nom.strip_prefix(ICI)?, false),
-    };
-    let avant = match dedans {
-        true => rideau,
-        false => rideau.split_once('~')?.0,
-    };
-    Some(avant.to_string())
+/// Ce qu'un rideau garde quand on l'ouvre et quand on le reprend.
+pub(super) fn racine(nom: &str) -> Option<&str> {
+    let rideau = rideau_dit(nom)?;
+    let nom = rideau.strip_prefix(ICI).or(rideau.strip_prefix(OUVERT))?;
+    Some(nom.split_once('~').map_or(nom, |(racine, _)| racine))
+}
+
+/// **Le rideau de cette racine, tel qu'il s'appelle dans ce document** : une racine n'y vit que sous un nom.
+pub(super) fn vivant<'a>(projet: &'a Project, racine_dite: &str) -> Option<&'a str> {
+    (projet.boards.iter().map(|b| b.id.as_str()))
+        .find(|id| rideau_dit(id) == Some(id) && racine(id) == Some(racine_dite))
+}
+
+/// Ce nom, tel que le rideau s'appelle aujourd'hui dans ce document ; `None` s'il n'y est plus, ou n'a pas changé.
+pub(super) fn au_present(projet: &Project, nom: &str) -> Option<String> {
+    let rideau = rideau_dit(nom)?;
+    let la = vivant(projet, racine(nom)?).filter(|la| *la != rideau)?;
+    Some(format!("{la}{}", &nom[rideau.len()..]))
 }
 
 impl Store {
@@ -101,14 +113,15 @@ impl Store {
         for rideau in mes_tableaux_personnels(&self.project, moi.as_deref()) {
             let nom = match rideau_dit(&rideau) == Some(rideau.as_str()) {
                 true => rideau.clone(),
-                false => self.renommer_un_rideau(&rideau),
+                false => self.nommer_un_rideau(),
             };
             if nom != rideau {
                 neufs.insert(rideau.clone(), nom.clone());
             }
             for dedans in ouverts_depuis(&self.project, &rideau) {
                 if chez_moi.insert(dedans.clone()) && !est_d_ici(&dedans) && dedans != rideau {
-                    neufs.insert(dedans.clone(), format!("{nom}/{}", queue(&dedans)));
+                    let neuf = format!("{nom}/{}", self.numero());
+                    neufs.insert(dedans, neuf);
                 }
             }
         }
@@ -119,21 +132,37 @@ impl Store {
         neufs
     }
 
-    /// Le nom d'ici d'un rideau qui en portait un autre : on y lit encore l'ancien.
-    fn renommer_un_rideau(&mut self, ancien: &str) -> String {
+    /// **Le rideau de ce nom, et ce qu'on ouvre depuis lui, sous le nom de l'autre côté** : `ouvert`, celui que tous ont ;
+    /// sinon, un nom d'ici. Les rideaux personnels posés dedans gardent le leur.
+    pub(super) fn noms_de_l_autre_cote(&mut self, tableau: &str, ouvert: bool) -> Neufs {
+        let cote = if ouvert { OUVERT } else { ICI };
         let numero = self.numero();
-        match ancien.contains(['~', '/']) {
-            true => format!("{ICI}{numero}"),
-            false => format!("{ICI}{ancien}~{numero}"),
+        let neuf = match racine(tableau) {
+            Some(racine) => format!("{cote}{racine}~{numero}"),
+            None => format!("{cote}{numero}"),
+        };
+        let mut neufs = Neufs::new();
+        for dedans in ouverts_depuis(&self.project, tableau).split_off(1) {
+            let queue = match rideau_dit(&dedans) == Some(tableau) {
+                true => dedans[tableau.len()..].to_string(),
+                false => format!("/{}", self.numero()),
+            };
+            neufs.insert(dedans, format!("{neuf}{queue}"));
         }
+        neufs.insert(tableau.to_string(), neuf);
+        neufs
     }
 
     /// **Ces tableaux et ces fiches de rideaux prennent un nom neuf**, et tout ce qui les nomme avec eux : dossiers, portails,
     /// fiches, tableau regardé. Dans le geste ouvert, sinon dans un geste à lui.
     pub(super) fn changer_les_noms(&mut self, tableaux: &Neufs, fiches: &Neufs) {
-        if tableaux.is_empty() && fiches.is_empty() {
-            return;
+        if !(tableaux.is_empty() && fiches.is_empty()) {
+            self.changer_d_un_bloc(|p| renommer_partout(p, tableaux, fiches));
         }
+    }
+
+    /// **Le document change d'un bloc**, et le geste — l'ouvert, sinon un à lui — n'en dit que les deux bouts.
+    pub(super) fn changer_d_un_bloc(&mut self, changer: impl FnOnce(&mut Project)) {
         let seul = !self.journal.is_open();
         let faites = (self.journal.en_cours()).map_or_else(Vec::new, |(_, e)| e.to_vec());
         let mut avant = self.project.clone();
@@ -141,7 +170,7 @@ impl Store {
             return;
         }
         let mut apres = self.project.clone();
-        renommer_partout(&mut apres, tableaux, fiches);
+        changer(&mut apres);
         // Un document abîmé, où deux nœuds portent le même nom : ses rideaux gardent le leur, et leur fiche les retient ici.
         let Some(difference) = difference(&avant, &apres) else {
             return;
@@ -194,7 +223,7 @@ pub(super) fn derriere_un_rideau_personnel(projet: &Project) -> HashSet<String> 
 }
 
 /// Ce tableau, puis ceux qu'on ouvre depuis lui, à tous les étages, dans un ordre qui ne change pas : ses dossiers, et les
-/// rideaux de ses membranes.
+/// rideaux de ses membranes — sauf les personnels, qui sont chacun chez soi.
 fn ouverts_depuis(projet: &Project, depuis: &str) -> Vec<String> {
     let mut vus = vec![depuis.to_string()];
     let mut i = 0;
@@ -214,8 +243,12 @@ fn enfants(projet: &Project, tableau: &str) -> Vec<String> {
     let Some(b) = projet.boards.iter().find(|b| b.id == tableau) else {
         return Vec::new();
     };
+    let personnels: HashSet<&str> = rideaux_personnels(b.annotations.iter(), None)
+        .filter_map(|c| c.board_id.as_deref())
+        .collect();
     let dossiers = b.folders.iter().map(|d| d.child_board_id.as_str());
     (dossiers.chain(rideaux_du_tableau(b)))
+        .filter(|id| !personnels.contains(id))
         .filter(|id| projet.boards.iter().any(|b| b.id == *id))
         .map(str::to_string)
         .collect()
@@ -244,11 +277,90 @@ fn sortis(projet: &Project, chez_moi: &HashSet<String>) -> Vec<String> {
     sortis
 }
 
-fn renommer_partout(projet: &mut Project, tableaux: &Neufs, fiches: &Neufs) {
+pub(super) fn renommer_partout(projet: &mut Project, tableaux: &Neufs, fiches: &Neufs) {
     changer(&mut projet.active_board_id, tableaux);
     for b in &mut projet.boards {
         changer(&mut b.id, tableaux);
         renommer_dedans(b, tableaux, fiches);
+    }
+}
+
+/// **Cette édition, chaque tableau qu'elle nomme sous le nom que `vers` lui donne.**
+pub(super) fn renommer_l_edition(e: &mut EditionPartagee, vers: &dyn Fn(&str) -> Option<String>) {
+    let mut dits = Neufs::new();
+    let mut dire = |nom: &str| {
+        if let Some(neuf) = vers(nom) {
+            dits.insert(nom.to_string(), neuf);
+        }
+    };
+    let edit = match e {
+        EditionPartagee::Deplacement(d) => {
+            dire(&d.board);
+            return changer(&mut d.board, &dits);
+        }
+        EditionPartagee::Telle(edit) => edit,
+    };
+    if let Some(b) = edit.board_id() {
+        dire(b);
+    }
+    match edit {
+        Edit::Board { slot } => {
+            for b in slot.before.iter().chain(&slot.after) {
+                dire(&b.id);
+                noms_dedans(b, &mut dire);
+            }
+            for b in slot.before.iter_mut().chain(&mut slot.after) {
+                changer(&mut b.id, &dits);
+                renommer_dedans(b, &dits, &Neufs::new());
+            }
+        }
+        Edit::Folder { board, slot } => {
+            for d in slot.before.iter().chain(&slot.after) {
+                dire(&d.child_board_id);
+            }
+            for d in slot.before.iter_mut().chain(&mut slot.after) {
+                changer(&mut d.child_board_id, &dits);
+            }
+            changer(board, &dits);
+        }
+        Edit::Annotation { board, slot } => {
+            for a in slot.before.iter().chain(&slot.after) {
+                noms_d_une_note(a, &mut dire);
+            }
+            for a in slot.before.iter_mut().chain(&mut slot.after) {
+                renommer_une_note(a, &dits, &Neufs::new());
+            }
+            changer(board, &dits);
+        }
+        Edit::Image { board, .. }
+        | Edit::Panel { board, .. }
+        | Edit::Zones { board, .. }
+        | Edit::BoardName { board, .. }
+        | Edit::Storyboard { board, .. }
+        | Edit::Translation { board, .. } => changer(board, &dits),
+        Edit::BoardOrder { .. }
+        | Edit::Domain { .. }
+        | Edit::Preset { .. }
+        | Edit::ProjectName { .. }
+        | Edit::ActiveBoard { .. } => {}
+    }
+}
+
+fn noms_dedans(b: &Board, dire: &mut dyn FnMut(&str)) {
+    b.folders.iter().for_each(|d| dire(&d.child_board_id));
+    b.annotations.iter().for_each(|a| noms_d_une_note(a, dire));
+}
+
+fn noms_d_une_note(a: &Annotation, dire: &mut dyn FnMut(&str)) {
+    match a {
+        Annotation::Arrow {
+            target_board_id: Some(t),
+            ..
+        } => dire(t),
+        Annotation::Membrane { curtains, .. } => {
+            (curtains.iter().filter_map(|c| c.board_id.as_deref())).for_each(dire);
+        }
+        _ => {}
     }
 }
 
@@ -257,21 +369,25 @@ fn renommer_dedans(b: &mut Board, tableaux: &Neufs, fiches: &Neufs) {
         changer(&mut d.child_board_id, tableaux);
     }
     for a in &mut b.annotations {
-        match a {
-            Annotation::Arrow {
-                target_board_id: Some(t),
-                ..
-            } => changer(t, tableaux),
-            Annotation::Membrane { curtains, .. } => {
-                for c in curtains {
-                    changer(&mut c.id, fiches);
-                    if let Some(t) = &mut c.board_id {
-                        changer(t, tableaux);
-                    }
+        renommer_une_note(a, tableaux, fiches);
+    }
+}
+
+fn renommer_une_note(a: &mut Annotation, tableaux: &Neufs, fiches: &Neufs) {
+    match a {
+        Annotation::Arrow {
+            target_board_id: Some(t),
+            ..
+        } => changer(t, tableaux),
+        Annotation::Membrane { curtains, .. } => {
+            for c in curtains {
+                changer(&mut c.id, fiches);
+                if let Some(t) = &mut c.board_id {
+                    changer(t, tableaux);
                 }
             }
-            _ => {}
         }
+        _ => {}
     }
 }
 

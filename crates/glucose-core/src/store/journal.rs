@@ -131,6 +131,7 @@ pub mod partage;
 mod partir;
 mod pas;
 pub use pas::Etiquette;
+pub mod noms_morts;
 mod provenance;
 pub mod reste_ici;
 mod rideaux_par_id;

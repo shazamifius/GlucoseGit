@@ -3,7 +3,9 @@
 use super::Participation;
 use crate::store::journal::partage::GestePartage;
 use crate::store::journal::{Etiquette, Signer};
+use crate::store::noms_de_tableaux::{au_present as nom_present, renommer_l_edition};
 use crate::store::Store;
+use crate::types::Project;
 
 impl Participation {
     /// Ce qui défait mon geste entre dans la pile — fondu dans le sommet s'il est un pas de la même
@@ -49,7 +51,40 @@ impl Participation {
     }
 }
 
+/// **Ce pas, au nom que ses rideaux portent aujourd'hui** : ouvert ou repris depuis, un rideau en a changé. Rien n'est à tenir
+/// à jour dans la pile : la racine retrouve le vivant.
+pub(super) fn au_present(mut geste: GestePartage, projet: &Project) -> GestePartage {
+    for e in &mut geste.editions {
+        renommer_l_edition(e, &|nom| nom_present(projet, nom));
+    }
+    geste
+}
+
 impl Store {
+    /// **Défaire une ouverture est une reprise, la refaire une réouverture** ([`Store::refaire_une_ouverture`]). Son pas reste
+    /// dans la pile, à sa place : c'est lui qui empêche `Ctrl+Z` de rendre dans un rideau ouvert un mot effacé pendant
+    /// qu'il était fermé.
+    pub(super) fn refaire_l_ouverture(
+        &mut self,
+        geste: &GestePartage,
+        en_arriere: bool,
+    ) -> Option<bool> {
+        let refaisable = self.partage.as_mut()?.prendre_le_refaisable();
+        let avant = self.partage.as_ref()?.defaire.len();
+        let fait = self.refaire_une_ouverture(geste);
+        self.partager_les_gestes();
+        let p = self.partage.as_mut()?;
+        p.refaire = refaisable;
+        if p.defaire.len() > avant {
+            p.sommet = None;
+            if en_arriere {
+                let retour = p.defaire.pop()?;
+                p.refaire.push(retour);
+            }
+        }
+        fait
+    }
+
     /// Combien de mes gestes je peux défaire, et refaire, sur ce canevas partagé.
     pub(in crate::store) fn profondeurs_partagees(&self) -> Option<(usize, usize)> {
         self.partage

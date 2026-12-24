@@ -1,0 +1,98 @@
+//! **Un nom ouvert meurt quand son propriétaire reprend le rideau, et un nom mort ne revient pas.**
+//!
+//! Rien d'autre n'empêchait un rideau repris de renaître : un `Ctrl+Z` d'un autre, un état restauré, une lettre redite. Une
+//! reprise retire le tableau **en squelette** — son nom seul —, et c'est ce qui la distingue d'une suppression, qu'on peut
+//! défaire. Le nom meurt avec tout ce qui le porte : un dossier né dedans, que le propriétaire n'a pas encore reçu.
+//!
+//! La liste ne fait que grandir et se déduit des lettres, dans l'ordre de la salle : la même pour tous.
+
+use super::partage::{EditionPartagee, GestePartage, Nomme};
+use super::reste_ici::sans_ces_noms;
+use super::{Edit, Slot};
+use crate::store::noms_de_tableaux::ouvert_dit;
+use crate::types::Project;
+use std::collections::HashSet;
+
+/// Les rideaux repris, sous le nom qu'ils avaient ouverts.
+#[derive(Debug, Clone, Default)]
+pub struct NomsMorts(HashSet<String>);
+
+impl NomsMorts {
+    /// Ce tableau est celui d'un rideau repris, ou en vient.
+    pub fn est_mort(&self, nom: &str) -> bool {
+        ouvert_dit(nom).is_some_and(|rideau| self.0.contains(rideau))
+    }
+
+    /// Les noms que ce geste tue. Rend ceux qui ne l'étaient pas.
+    pub fn apprendre(&mut self, geste: &GestePartage) -> Vec<String> {
+        let mut neufs = Vec::new();
+        for nom in geste.editions.iter().filter_map(tue) {
+            if self.0.insert(nom.to_string()) {
+                neufs.push(nom.to_string());
+            }
+        }
+        neufs
+    }
+
+    /// **Ce geste, sans ce qui nomme un mort** ; et ce qu'il disait dans un rideau repris — un mot écrit avant de le savoir.
+    pub fn trier(&self, geste: &GestePartage) -> (GestePartage, GestePartage) {
+        let (mut vivant, mut tardif) = (GestePartage::default(), GestePartage::default());
+        for e in &geste.editions {
+            if dans_quel_tableau(e).is_some_and(|t| self.est_mort(t)) {
+                tardif.editions.push(e.clone());
+                continue;
+            }
+            let reste = match e {
+                EditionPartagee::Telle(edit) => {
+                    sans_ces_noms(edit.clone(), &|nom| self.est_mort(nom), false)
+                        .map(EditionPartagee::Telle)
+                }
+                EditionPartagee::Deplacement(_) => Some(e.clone()),
+            };
+            vivant.editions.extend(reste);
+        }
+        (vivant, tardif)
+    }
+
+    /// **Ce geste, tel que la salle le lit** : sans les morts d'avant lui, et ceux qu'il tue emportent tout ce qui porte leur
+    /// nom dans `projet`. Rend aussi ce qu'il disait dans un rideau repris, et les noms qu'il vient de tuer.
+    pub fn lire(
+        &mut self,
+        geste: &GestePartage,
+        projet: &Project,
+    ) -> (GestePartage, GestePartage, Vec<String>) {
+        let (mut vivant, tardif) = self.trier(geste);
+        let neufs = self.apprendre(geste);
+        let dits: HashSet<String> = (vivant.editions.iter())
+            .filter_map(|e| dans_quel_tableau(e).map(str::to_string))
+            .collect();
+        for (i, b) in projet.boards.iter().enumerate() {
+            let meurt = ouvert_dit(&b.id).is_some_and(|r| neufs.iter().any(|n| n == r));
+            if meurt && !dits.contains(&b.id) {
+                let slot = Slot::removed(i, super::reste_ici::squelette_de_tableau(b));
+                (vivant.editions).push(EditionPartagee::Telle(Edit::Board { slot }));
+            }
+        }
+        (vivant, tardif, neufs)
+    }
+}
+
+/// Le rideau que cette édition reprend.
+fn tue(e: &EditionPartagee) -> Option<&str> {
+    let EditionPartagee::Telle(Edit::Board { slot }) = e else {
+        return None;
+    };
+    let b = slot.before.as_deref().filter(|_| slot.after.is_none())?;
+    (ouvert_dit(&b.id) == Some(&b.id) && b.est_un_squelette()).then_some(b.id.as_str())
+}
+
+/// Le tableau que cette édition change, pose ou retire ; aucun si elle regarde tout le document.
+pub(in crate::store) fn dans_quel_tableau(e: &EditionPartagee) -> Option<&str> {
+    match e {
+        EditionPartagee::Deplacement(d) => Some(&d.board),
+        EditionPartagee::Telle(Edit::Board { slot }) => {
+            (slot.after.as_deref().or(slot.before.as_deref())).map(|b| b.id.as_str())
+        }
+        EditionPartagee::Telle(edit) => edit.board_id(),
+    }
+}

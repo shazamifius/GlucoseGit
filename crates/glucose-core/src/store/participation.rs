@@ -29,12 +29,14 @@
 //! divergeraient. Même règle pour le disque ([`Store::ecrits_a_consigner`]) : aucun geste ne quitte
 //! la file sans être parti.
 
+mod arrivees;
 mod file;
 mod pile;
 pub(super) mod portes;
 
+use super::journal::noms_morts::NomsMorts;
 use super::journal::partage::{GestePartage, Rencontre};
-use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_qui_restent};
+use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_d_ici};
 use super::journal::{Ecrit, Etiquette, Main, Transaction};
 use super::Store;
 use crate::types::Project;
@@ -112,6 +114,15 @@ pub struct Participation {
     pub defaits_au_lecteur: usize,
     /// Les membranes, qu'un autre avait retirées, qui sont revenues : mon rideau personnel y vit.
     pub portes_reposees: Vec<String>,
+    /// **Les rideaux repris**, dont le nom ne revient pas ; et ceux que cet appareil a repris lui-même : ce qu'il y avait écrit
+    /// est déjà dans le sien.
+    pub(super) morts: NomsMorts,
+    mes_reprises: HashSet<String>,
+    /// Ce qui s'est écrit dans un rideau avant de le savoir repris, et rouvert depuis : c'est à cet appareil de le redire.
+    a_redire: Vec<GestePartage>,
+    /// Ce qu'il reste à dire : le propriétaire de chaque rideau qu'il vient de reprendre, et que je voyais — moi, si c'est
+    /// depuis un autre appareil.
+    pub rideaux_repris: Vec<String>,
     /// Mes lettres que la salle a sautées, renvoyées une fois sous leur nom (🐞 83) : sautée encore,
     /// l'état d'ici repart sous un nom neuf.
     renvoyees: HashSet<String>,
@@ -150,6 +161,8 @@ impl Participation {
         if part.editions.is_empty() {
             return None;
         }
+        let repris = self.morts.apprendre(&part);
+        self.mes_reprises.extend(repris);
         let id = self.nouvel_id();
         self.en_attente.push_back((
             id.clone(),
@@ -195,6 +208,7 @@ impl Participation {
         // La mienne se refait telle qu'elle attendait, sans rien de mes rideaux personnels.
         let revenue = self.en_attente.pop_front();
         let revenu = (revenue.as_ref()).map_or(revenu, |l| l.2.as_ref().unwrap_or(revenu));
+        let (revenu, ..) = &self.morts.lire(revenu, projet);
         if let Some((id, ..)) = &revenue {
             self.renvoyees.remove(id);
         }
@@ -211,7 +225,7 @@ impl Participation {
                 false => {
                     self.renvoyees.remove(&id);
                     let g = etat_present_de(&g, projet);
-                    let ici = tableaux_qui_restent(projet);
+                    let ici = tableaux_d_ici(projet, None);
                     let mut neuve = pour_la_salle(&g, &ici, moi);
                     neuve.editions.extend(retraits_en_squelette(part, projet));
                     (self.nouvel_id(), pour_la_file(&g, &ici, moi), neuve)
@@ -227,7 +241,8 @@ impl Participation {
             self.sautees_a_dire.0 += 1;
         }
         let file = (&poses, &self.en_attente);
-        let (tx, _entre_mes_gestes, _) = rebaser(projet, file, &mut self.realises, revenu);
+        let (tx, _entre_mes_gestes, _) =
+            rebaser(projet, file, &mut self.realises, (revenu, &self.morts));
         let restent: HashSet<&String> = self.en_attente.iter().map(|(id, ..)| id).collect();
         self.realises.retain(|id, _| restent.contains(id));
         tx
@@ -271,6 +286,7 @@ impl Store {
         if !self.participer(marque) {
             return false;
         }
+        super::journal::reste_ici::sans_les_noms_d_ici_d_un_autre(&mut self.project);
         self.entrer(Participation::nouvelle(marque, ecrivain, n));
         true
     }
@@ -316,7 +332,7 @@ impl Store {
         };
         let mut refuses = 0;
         let faits = journal.nommer_ce_qui_part(project);
-        let ici = tableaux_qui_restent(project);
+        let ici = tableaux_d_ici(project, None);
         for (place, geste, main, etiquette) in faits {
             if geste.editions.is_empty() {
                 continue;
@@ -390,80 +406,6 @@ impl Store {
         }
     }
 
-    /// **Applique ce qui est arrivé**, dans l'ordre de la salle — sauf pendant un geste ouvert. Rend
-    /// les croisements : où un autre et moi avons touché la même chose, et qui l'a emporté.
-    pub fn appliquer_les_arrivees(&mut self) -> Vec<Croisement> {
-        self.partager_les_gestes();
-        let Store {
-            partage: Some(p),
-            journal,
-            project,
-            proprietaire,
-            ..
-        } = self
-        else {
-            return Vec::new();
-        };
-        if journal.is_open() || p.arrivees.is_empty() {
-            return Vec::new();
-        }
-        // Rien de ce qui arrive ne ferme la porte d'un de mes rideaux personnels.
-        let portes = portes::portes_de(project);
-        let mut rencontres = Vec::new();
-        let mut change = false;
-        let mut retires = Transaction::default();
-        while let Some(a) = p.arrivees.pop_front() {
-            if a.n <= p.confirme {
-                continue; // Déjà appliqué : la salle le répète, on ne le rejoue pas.
-            }
-            p.confirme = a.n;
-            // Le mien, revenu, reconnu par son nom et non par sa place (🐞 83, fiche 337).
-            match p.en_attente.iter().position(|(id, ..)| *id == a.id) {
-                Some(0) => {
-                    p.en_attente.pop_front(); // En tête : il était déjà là.
-                    p.realises.remove(&a.id);
-                    p.renvoyees.remove(&a.id);
-                }
-                Some(i) => {
-                    let tx =
-                        p.reprendre_les_sautees((project, proprietaire.as_deref()), i, &a.geste);
-                    retires.edits.extend(tx.edits.iter().cloned());
-                    journal.publier_tel(tx, a.main, Some(a.id));
-                    change = true;
-                }
-                None => {
-                    let file = (&p.en_attente, &p.en_attente);
-                    // Rien de ce qui arrive ne touche un tableau d'ici (PARTAGE-3, 🐞 137).
-                    let moi = proprietaire.as_deref();
-                    let mes_portes = portes.iter().map(|(_, membrane)| membrane);
-                    let geste = super::journal::reste_ici::ce_qui_arrive(
-                        &a.geste, project, mes_portes, moi,
-                    );
-                    let (tx, chez_moi, les_miens) = rebaser(project, file, &mut p.realises, &geste);
-                    let croise = |rencontre, ici_l_emporte| Croisement {
-                        rencontre,
-                        par: a.main.clone(),
-                        ici_l_emporte,
-                    };
-                    rencontres.extend(chez_moi.into_iter().map(|r| croise(r, false)));
-                    rencontres.extend(les_miens.into_iter().map(|r| croise(r, true)));
-                    retires.edits.extend(tx.edits.iter().cloned());
-                    journal.publier_tel(tx, a.main, Some(a.id));
-                    change = true;
-                }
-            }
-        }
-        super::undo::oublier_les_retires(self, &retires);
-        self.reposer_mes_portes(portes);
-        if change {
-            // Un pair d'une autre version peut sortir du monde : ramené, dit (fiche 405 § 6.4).
-            self.ramener_au_monde();
-            self.settle_navigation();
-            self.bump_version();
-        }
-        rencontres
-    }
-
     /// **La salle refuse que j'écrive** (🐞 83, fiche 337) : « ce code ne fait que lire ». Elle ne
     /// nomme pas la lettre, mais ce refus vaut pour toutes : aucune de celles qui attendent ne
     /// sera numérotée. Ce Glucose devient lecteur — ses gestes en attente se défont ici, et se
@@ -529,6 +471,25 @@ impl Store {
             return false;
         };
         p.sommet = None;
+        if let Some(fait) = self.refaire_l_ouverture(&geste, en_arriere) {
+            return fait;
+        }
+        self.rejouer_un_pas(geste, en_arriere)
+    }
+
+    /// Un pas ordinaire : par le nom que ses rideaux portent aujourd'hui, et sans rien rendre de ceux qui sont repris.
+    fn rejouer_un_pas(&mut self, geste: GestePartage, en_arriere: bool) -> bool {
+        let Store {
+            partage: Some(p),
+            journal,
+            project,
+            proprietaire,
+            ..
+        } = self
+        else {
+            return false;
+        };
+        let (geste, _) = p.morts.trier(&pile::au_present(geste, project));
         let mut portes = portes::portes_de(project);
         let realisee = geste.appliquer(project).realisee;
         if realisee.is_empty() {
@@ -541,7 +502,7 @@ impl Store {
         } else {
             p.defaire.push(retour);
         }
-        let ici = tableaux_qui_restent(project);
+        let ici = tableaux_d_ici(project, None);
         let nom = p.envoyer(Main::Humain, fait, (&ici, proprietaire.as_deref()));
         journal.publier_tel(realisee.clone(), Main::Humain, nom);
         super::undo::oublier_les_retires(self, &realisee);

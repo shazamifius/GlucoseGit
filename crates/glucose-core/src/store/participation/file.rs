@@ -1,5 +1,6 @@
 //! **La file des lettres en attente** : ce qui attend son numéro de la salle, et comment elle se rejoue.
 
+use crate::store::journal::noms_morts::NomsMorts;
 use crate::store::journal::partage::{
     emporter_les_fleches_orphelines, EditionPartagee, GestePartage, Rencontre,
 };
@@ -46,7 +47,7 @@ pub(super) fn rebaser(
     projet: &mut Project,
     (poses, a_refaire): (&VecDeque<EnAttente>, &VecDeque<EnAttente>),
     realises: &mut HashMap<String, GestePartage>,
-    geste: &GestePartage,
+    (geste, morts): (&GestePartage, &NomsMorts),
 ) -> (Transaction, Vec<Rencontre>, Vec<Rencontre>) {
     let mut tx = Transaction::default();
     for (id, _, g, _) in poses.iter().rev() {
@@ -61,7 +62,8 @@ pub(super) fn rebaser(
     let mut les_miens = Vec::new();
     for (id, _, g, _) in a_refaire.iter() {
         let Some(g) = g else { continue };
-        let a = g.appliquer(projet);
+        // Un rideau repris pendant qu'elle attendait : ce qu'elle y disait ne se refait pas.
+        let a = morts.trier(g).0.appliquer(projet);
         realises.insert(id.clone(), a.realisee.a_partager(projet));
         tx.edits.extend(a.realisee.edits);
         les_miens.extend(a.rencontres);

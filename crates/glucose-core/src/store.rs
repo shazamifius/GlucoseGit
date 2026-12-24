@@ -86,6 +86,8 @@ mod rapatrier;
 mod resize;
 pub mod retour;
 mod revenir;
+mod rideau_ouvert;
+pub use rideau_ouvert::Ouverture;
 mod rideaux;
 pub use rideaux::{PART_MAX, PART_MIN};
 mod selection;
