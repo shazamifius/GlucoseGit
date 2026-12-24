@@ -209,3 +209,40 @@ fn fuite_un_rideau_refait_garde_sa_porte() {
         );
     }
 }
+
+/// **Changer les codes repart à neuf** : qui rejoint la salle neuve ne lit nulle part ce qu'un rideau repris avait montré, même
+/// quand Alice remonte ensuite au temps où il était ouvert, ou annule jusque-là.
+#[test]
+fn fuite_une_salle_neuve_ne_dit_rien_d_un_rideau_repris() {
+    let chemins: [Chemin; 3] = [
+        ("rien de plus", |_| {}),
+        ("annuler", |s| while s.alice.undo() {}),
+        ("remonter au partage", |s| {
+            let partage = s.partage.clone();
+            remonter(&mut s.alice, &partage);
+        }),
+    ];
+    for au_loin in [true, false] {
+        for (cas, chemin) in &chemins {
+            let mut s = Scene::reprise(au_loin);
+            s.echanger();
+            let ancienne = format!("{:?}", s.salle.lettres);
+            assert!(ancienne.contains("\"ferme\""), "l'ancienne salle le garde");
+            s.alice.quitter_le_partage();
+            assert!(s.alice.partager_ce_canevas("b1"));
+            s.salle = Salle::default();
+            s.salle.poster(&mut s.alice);
+            chemin(&mut s);
+            ecrire(&mut s.alice, "main", "apres");
+            s.salle.poster(&mut s.alice);
+            let neuve = format!("{:?}", s.salle.lettres);
+            assert!(neuve.contains("\"apres\""), "{cas} : la salle neuve vit");
+            for mot in ["\"ferme\"", "prive"] {
+                assert!(
+                    !neuve.contains(mot),
+                    "{cas} (au loin : {au_loin}) : {neuve}"
+                );
+            }
+        }
+    }
+}

@@ -358,7 +358,6 @@ impl Store {
     }
 
     pub fn undo(&mut self) -> bool {
-        self.partager_les_gestes();
         self.step(true)
     }
 

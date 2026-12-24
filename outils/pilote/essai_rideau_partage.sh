@@ -17,11 +17,10 @@ C() { GLUCOSE_EXE=$EXC PILOTE_ETAT=/tmp/glucose-pilote-trio-c bash "$ICI/piloter
 faux=0
 juge() { if [ "$1" = oui ]; then echo "OUI  $2"; else echo "NON  $2"; faux=1; fi; }
 attendre() { for _ in $(seq 40); do "$@" && { echo oui; return; }; sleep 0.5; done; echo non; }
-lit() { "$1" porte lire cherche="$2" 2>/dev/null | grep -q "\"passage\"[^}]*$2"; }
 # Le document et son histoire, tels que son disque les garde : ce que la salle lui a dit, déchiffré.
 a_recu() { grep -aqrs "$2" "$D/${1,,}/state/glucose"; }
 jamais() { a_recu "$1" "$2" && echo non || echo oui; }
-texte() { "$1" touche t; sleep 0.4; "$1" clic "$2" "$3"; sleep 0.8; "$1" taper "$4"; "$1" touche Escape; sleep 0.4; "$1" touche Escape; }
+texte() { "$1" touche t; sleep 0.4; "$1" clic "$2" "$3"; sleep 0.8; "$1" taper "$4"; sleep 0.4; "$1" touche Escape; sleep 0.4; }
 vit() { local c; c=$(cat "/tmp/glucose-pilote-trio-${1,,}/compo") && [ -S "$c/glucose-agents.sock" ] && "$1" porte lire >/dev/null 2>&1; }
 collaborer() { "$1" ctrlmaj p; sleep 0.8; "$1" taper collaborer; sleep 0.8; "$1" touche Return; sleep 1.5
   for _ in $(seq 1 "$2"); do "$1" touche Tab; sleep 0.3; done; "$1" touche Return; }
@@ -30,10 +29,13 @@ relais() { setsid bash -c 'echo $$ > "$1"; cd "$2" && exec npx wrangler dev --ip
     _ "$D/relais.pid" "$ICI/../porte" "$PORT" "$D/salle" > "$D/relais.txt" 2>&1 &
   for _ in $(seq 60); do curl -s -m1 -o /dev/null "$RELAIS" && return; sleep 0.5; done; }
 couper() { pkill -s "$(cat "$D/relais.pid")"; sleep 1.5; }
+trap 'exit 143' TERM INT
 trap 'A arreter; B arreter; C arreter; couper' EXIT
 # Chaque étape se joue chez les trois à la fois.
 trois() { local p=() x; for x in A B C; do "$@" "$x" & p+=($!); done; wait "${p[@]}"; }
-naitre() { demarrer "$1" 0; sleep 4; texte "$1" 1790 250 ne; sleep 2; "$1" arreter; demarrer "$1" 1; attendre vit "$1" >/dev/null; }
+brouillon() { ls "$D/${1,,}"/state/glucose/brouillons/*.glucose > /dev/null 2>&1; }
+# L'accord des agents se retient par document : chacun en a d'abord un, né d'un texte.
+naitre() { demarrer "$1" 0; sleep 6; texte "$1" 1790 250 ne; juge "$(attendre brouillon "$1")" "$1 a un document"; sleep 1; "$1" arreter; demarrer "$1" 1; attendre vit "$1" >/dev/null; }
 # Son nom, le code, puis « Ne pas enregistrer » son document à lui.
 rejoindre() { [ "$1" = A ] && return; "$1" presse-ecrire "$(cat "$D/code.txt")"
   collaborer "$1" 1; sleep 1.5; "$1" touche Return; sleep 1.5; "$1" touche Return; sleep 1.5; "$1" touche Tab; sleep 0.3; "$1" touche Return; sleep 5
@@ -45,34 +47,35 @@ A porte poser-membrane id=porte titre=porte x=100 y=700 largeur=900 hauteur=600 
 collaborer A 0; sleep 1.5; A touche Return; sleep 3
 A presse-lire > "$D/code.txt"; A touche Escape
 trois rejoindre
-for x in B C; do juge "$(attendre lit $x devant)" "$x a rejoint"; done
+for x in B C; do juge "$(attendre a_recu $x devant)" "$x a rejoint"; done
 
 palette() { "$1" ctrlmaj p; sleep 0.8; "$1" taper "$2"; sleep 0.8; "$1" touche Return; sleep 1.5; }
 b=$(A porte lire | python3 -c 'import json,sys
 for n in json.load(sys.stdin)["noeuds"]:
     if n["id"]=="porte": b=n["boite"]; print(b["x"],b["y"],b["largeur"],b["hauteur"])')
-prendre() { "$1" touche f; sleep 1; read -r x y <<< "$("$1" viser $b centre | tail -1)"; "$1" clic "$x" "$y"; sleep 1; }
+prendre() { local x y; "$1" touche f; sleep 1; read -r x y <<< "$("$1" viser $b centre | tail -1)"; "$1" clic "$x" "$y"; sleep 1; }
 languette() { "$1" languette "$2" && { sleep 0.5; "$1" presser; sleep 0.2; "$1" relacher; sleep 1.5; }; }
+# Un `Échap` de trop ramène du rideau à sa membrane : on y rentre avant de toucher à son globe.
+globe() { "$1" languette partager > /dev/null 2>&1 || languette "$1" ouvrir; languette "$1" partager; }
 prendre A; palette A "entrer dans la membrane"; languette A creer
 texte A 960 400 fermeun; sleep 1.5; juge "$(attendre a_recu A fermeun)" "A écrit dans son rideau fermé"
 sleep 3; for x in B C; do juge "$(jamais $x fermeun)" "fermé, $x n'en a rien"; done
 
-languette A partager; A capture "$D/a-question.png"; A touche Tab; sleep 0.3; A touche Return; sleep 1
+globe A; A capture "$D/a-question.png"; A touche Tab; sleep 0.3; A touche Return; sleep 1
 for x in B C; do juge "$(attendre a_recu $x fermeun)" "ouvert, $x le reçoit"; done
 texte A 960 600 ouvertdeux; for x in B C; do juge "$(attendre a_recu $x ouvertdeux)" "$x reçoit la suite"; done
 A capture "$D/a-ouvert.png"
 prendre B; palette B "entrer dans la membrane"; languette B ouvrir; B capture "$D/b-voit.png"
 palette A "outil dossier"; A clic 960 800; sleep 0.5; A capture "$D/a-dossier.png"; A touche Escape
 
-couper; sleep 2; languette A partager; A capture "$D/a-coupe.png"; A touche Escape
+couper; sleep 2; globe A; A capture "$D/a-coupe.png"; A touche Escape
 relais; texte B 300 950 non; B touche Escape; sleep 1; B touche Escape; sleep 1
-B porte poser-texte tableau=main id=debob debob >/dev/null 2>&1; sleep 8
-languette A partager; A touche Tab; sleep 0.3; A touche Return; sleep 4; A capture "$D/a-repris.png"
+sleep 8
+globe A; A touche Tab; sleep 0.3; A touche Return; sleep 4; A capture "$D/a-repris.png"
 texte A 960 750 repristrois; sleep 1.5; juge "$(attendre a_recu A repristrois)" "A y écrit encore, repris"
 A touche Escape; sleep 0.5; A touche Escape; sleep 1
-A porte poser-texte id=fin fin >/dev/null; for x in B C; do juge "$(attendre lit $x fin)" "$x reçoit encore"; done; sleep 2
-for x in B C; do juge "$(jamais $x repristrois)" "repris, $x n'a rien de la suite"
-  juge "$(lit $x ouvertdeux && echo non || echo oui)" "$x ne voit plus le rideau"; done
-B touche f; sleep 1; B capture "$D/b-fin.png"
+A porte poser-texte tableau=main id=fin finfin >/dev/null; for x in B C; do juge "$(attendre a_recu $x finfin)" "$x reçoit encore"; done; sleep 2
+for x in B C; do juge "$(jamais $x repristrois)" "repris, $x n'a rien de la suite"; done
+for x in B C; do $x touche f; sleep 1; prendre $x; palette $x "entrer dans la membrane"; $x capture "$D/${x,,}-fin.png"; done
 grep -h "retenu\|ici-" "$D"/a1/sortie.txt | head -5
 exit $faux

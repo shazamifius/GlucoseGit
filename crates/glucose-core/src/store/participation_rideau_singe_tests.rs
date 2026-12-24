@@ -359,7 +359,7 @@ impl Joueur {
         let Some(t) = ou else {
             return "n'a rien où poser un dossier".into();
         };
-        let _ = self.s.create_folder(&t, elle);
+        self.s.create_folder(&t, elle);
         let b = self.s.project.boards.iter().find(|b| b.id == t);
         let ouvre = b.and_then(|b| b.folders.iter().find(|f| f.id == nom));
         let Some(dedans) = ouvre.map(|f| f.child_board_id.clone()) else {

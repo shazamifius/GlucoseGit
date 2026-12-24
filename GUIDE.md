@@ -288,7 +288,8 @@ trop ancien pour connaître cette règle, un rideau ne s'ouvre pas, et Glucose d
 
 **Dans un canevas partagé, retirer n'est pas effacer.** Le serveur garde, chiffré, chaque geste envoyé : avec le
 code, une personne qui rejoint plus tard peut techniquement relire ce qui a été écrit avant elle, même retiré
-ou repris depuis. N'y écrivez pas un secret en comptant l'enlever.
+ou repris depuis. Pour que les prochains n'en aient rien, `Changer les codes`, dans Collaborer, repart du canevas tel
+qu'il est aujourd'hui, dans une salle neuve. Mais n'y écrivez pas un secret en comptant l'enlever : qui l'a reçu l'a gardé.
 
 Un **dossier** est une porte vers un autre canevas. Posé par-dessus des éléments, il les
 **emporte** à l'intérieur. Double-clic pour y entrer : la vue plonge dedans. Le **fil
