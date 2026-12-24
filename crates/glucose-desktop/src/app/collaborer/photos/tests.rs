@@ -65,6 +65,7 @@ fn demande(cles: &[&str], bonjour: bool) -> Corps {
 fn d_alice(corps: Corps) -> Lettre {
     Lettre {
         marque: "a1ce".into(),
+        appareil: String::new(),
         nom: "Alice".into(),
         couleur: 1,
         main: Main::Humain,

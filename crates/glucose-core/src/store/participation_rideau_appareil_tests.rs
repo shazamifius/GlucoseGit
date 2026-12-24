@@ -1,5 +1,5 @@
-//! **Un rideau repris ne s'écrit et ne se rouvre que là où il l'a été** (PARTAGE-4). L'appareil qui l'a repris est celui qui en a
-//! encore le tableau : ici, chaque chemin par lequel ce tableau peut revenir sur un autre appareil sans qu'il l'ait repris.
+//! **Un rideau ne s'écrit, ne se reprend et ne se rouvre que depuis l'appareil qui l'a ouvert** (PARTAGE-4) ; ici, chaque chemin
+//! par lequel un autre pourrait s'en croire le maître. Une exception : le retirer, si cet appareil est perdu.
 
 use super::partager_tests::{
     a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, mots, nomme, ouvrir, textes,
@@ -68,13 +68,13 @@ fn le_mobile_n_a_rien_repris(s: &mut Scene, comment: &str) {
         echanger(&mut s.salle, tous);
     }
     assert_eq!(textes(&s.mobile, &s.t), None, "{comment} : son tableau");
-    let rouvre = ouvrir(&mut s.mobile, &s.t, Ouverture::Partage);
+    let rouvre = ouvrir(&mut s.mobile, &s.t, Ouverture::Montre);
     assert!(!rouvre, "{comment} : il rouvre");
     let tous = &mut [&mut s.mobile, &mut s.fixe, &mut s.bob];
     echanger(&mut s.salle, tous);
     let au_fixe = a_qui(&s.fixe, &s.t);
     assert_eq!(au_fixe, Some(Ouverture::MoiSeul), "{comment} : rouvert");
-    assert_eq!(textes(&s.fixe, &s.t), mots(&["secret", "seul-au-fixe"]));
+    assert_eq!(textes(&s.fixe, &s.t), mots(&["ferme", "seul-au-fixe"]));
     assert_eq!(textes(&s.bob, &s.t), None, "{comment} : Bob le voit");
     let parties = format!("{:?}", s.salle.lettres);
     assert!(!parties.contains("seul-au-fixe"), "{comment} : parti");
@@ -116,125 +116,6 @@ fn ouvert_partout() -> Scene {
     }
 }
 
-/// **Un mot du mobile est encore en route quand la reprise arrive** : il entre au fixe. Le tableau attend ce mot avant de
-/// partir, et plus rien ne s'y écrit : ce serait un mot écrit seule, et il partirait avec l'autre.
-#[test]
-fn appareil_un_mot_en_route_le_tableau_ne_s_ecrit_plus() {
-    let mut s = ouvert_partout();
-    ecrire(&mut s.mobile, &s.t, "en-route");
-    assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::MoiSeul));
-    s.salle.poster(&mut s.fixe);
-    s.salle.livrer(&mut s.mobile);
-    s.mobile
-        .add_annotation(&s.t, Annotation::text("trop-tard", 0.0, 0.0, "trop-tard"));
-    assert_eq!(textes(&s.mobile, &s.t), mots(&["secret", "en-route"]));
-    s.tous_echangent();
-    assert_eq!(textes(&s.fixe, &s.t), mots(&["secret", "en-route"]));
-    assert_eq!(textes(&s.mobile, &s.t), None);
-    assert!(!s.est_parti("trop-tard"));
-}
-
-/// **`Ctrl+Z` d'un geste d'avant la reprise** : ce geste croyait le rideau montré, un autre appareil l'a repris depuis.
-#[test]
-fn appareil_annuler_un_geste_d_avant_la_reprise_ne_rouvre_rien() {
-    let mut s = ouvert_partout();
-    assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::Montre));
-    s.tous_echangent();
-    assert!(ouvrir(&mut s.mobile, &s.t, Ouverture::MoiSeul));
-    s.tous_echangent();
-    s.fixe.undo();
-    s.tous_echangent();
-    assert_eq!(a_qui(&s.mobile, &s.t), Some(Ouverture::MoiSeul));
-    assert_eq!(textes(&s.mobile, &s.t), mots(&["secret"]));
-    for ailleurs in [&s.fixe, &s.bob] {
-        assert_eq!(a_qui(ailleurs, &s.t), None);
-        assert_eq!(textes(ailleurs, &s.t), None);
-    }
-}
-
-/// **Ses deux appareils portent des noms différents** : le second est refusé dans le rideau qu'elle montre. Il prend le même
-/// nom, comme le refus le lui dit : il y écrit, et cela arrive.
-#[test]
-fn appareil_d_un_autre_nom_il_prend_le_sien_et_y_ecrit() {
-    let mut s = ouvert_partout();
-    s.mobile.proprietaire = Some("Lapin Rouge".into());
-    assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::Montre));
-    s.tous_echangent();
-    let poser = |mobile: &mut Store, t: &str| {
-        mobile.add_annotation(
-            &nomme(mobile, t),
-            Annotation::text("du-mobile", 0.0, 0.0, "du-mobile"),
-        );
-    };
-    poser(&mut s.mobile, &s.t);
-    assert_eq!(textes(&s.mobile, &s.t), mots(&["secret"]));
-    let refuse = s.mobile.partage.as_mut().unwrap().rideau_refuse.take();
-    assert_eq!(refuse.as_deref(), Some("Alice"));
-    let elle = CurtainOwner {
-        id: "Alice".into(),
-        name: "Alice".into(),
-        color: "#ff0000".into(),
-    };
-    s.mobile.changer_le_proprietaire("Lapin Rouge", &elle);
-    s.mobile.proprietaire = Some("Alice".into());
-    poser(&mut s.mobile, &s.t);
-    s.tous_echangent();
-    for qui in [&s.fixe, &s.mobile, &s.bob] {
-        assert_eq!(textes(qui, &s.t), mots(&["secret", "du-mobile"]));
-    }
-}
-
-/// **Le mobile n'a dit son nom qu'après la reprise** : ce qu'il y changeait est encore en route quand le rideau, qui était à une
-/// autre, devient le sien. Le fixe le rouvre : une fois ces mots arrivés, chacun a le même, et rien n'est mis à part, puisqu'il
-/// n'a rien écrit seul.
-#[test]
-fn appareil_il_dit_son_nom_apres_la_reprise_ce_qui_est_en_route_y_reste() {
-    let mut s = ouvert_partout();
-    s.mobile.proprietaire = Some("Lapin Rouge".into());
-    s.mobile
-        .set_selected_annotation_ids(vec!["secret".to_string()]);
-    s.mobile.move_selected(&s.t, 10.0, 5.0);
-    ecrire(&mut s.mobile, &s.t, "en-route");
-    assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::MoiSeul));
-    s.salle.poster(&mut s.fixe);
-    s.salle.livrer(&mut s.mobile);
-    s.mobile.proprietaire = Some("Alice".into());
-    assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::Partage));
-    s.salle.poster(&mut s.fixe);
-    s.salle.livrer(&mut s.mobile);
-    s.tous_echangent();
-    let ou = |qui: &Store| {
-        let t = nomme(qui, &s.t);
-        let b = qui.project.boards.iter().find(|b| b.id == t);
-        b.and_then(|b| b.annotation("secret")?.rect())
-    };
-    for qui in [&s.fixe, &s.mobile, &s.bob] {
-        assert_eq!(textes(qui, &s.t), mots(&["secret", "en-route"]));
-        assert_eq!(ou(qui), ou(&s.fixe));
-    }
-    assert_eq!(s.mobile.rideaux_de("m").len(), 1, "rien à part");
-}
-
-/// **Ce qui arrive d'un autre passe avant ce que le mobile a en route**, comme dans la salle, même dans un rideau repris
-/// ailleurs. Sinon il en gardait une version que la salle n'a pas : le tableau ne partait plus d'ici, et ce qu'elle y
-/// croyait écrire seule partait à la réouverture.
-#[test]
-fn appareil_ce_qui_arrive_passe_avant_ce_qui_est_en_route() {
-    let mut s = ouvert_partout();
-    ecrire(&mut s.mobile, &s.t, "a-refaire");
-    s.tous_echangent();
-    assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::MoiSeul));
-    s.salle.poster(&mut s.fixe);
-    s.bob
-        .set_selected_annotation_ids(vec!["a-refaire".to_string()]);
-    s.bob.move_selected(&s.t, 10.0, 5.0);
-    s.salle.poster(&mut s.bob);
-    assert!(s.mobile.undo() && s.mobile.redo());
-    s.tous_echangent();
-    assert_eq!(textes(&s.mobile, &s.t), None, "le tableau est de côté");
-    assert_eq!(textes(&s.fixe, &s.t), mots(&["secret", "a-refaire"]));
-}
-
 /// **La membrane annulée, refaite, puis le rideau ouvert avant que la salle ne réponde** : il arrive avec son tableau.
 #[test]
 fn appareil_une_membrane_refaite_ouvre_un_rideau_entier() {
@@ -247,8 +128,8 @@ fn appareil_une_membrane_refaite_ouvre_un_rideau_entier() {
     for _ in 0..2 {
         echanger(&mut salle, &mut [&mut alice, &mut bob]);
     }
-    assert_eq!(textes(&alice, &t), mots(&["secret"]));
-    assert_eq!(textes(&bob, &t), mots(&["secret"]));
+    assert_eq!(textes(&alice, &t), mots(&["ferme"]));
+    assert_eq!(textes(&bob, &t), mots(&["ferme"]));
 }
 
 /// **Loin de la salle, un rideau repris ne s'ouvre pas** : personne ne le verrait. L'appareil qui ne l'a plus n'a rien à ouvrir.
@@ -282,10 +163,10 @@ fn appareil_celui_qui_a_repris_le_reste() {
     s.fixe = ferme(&s.fixe);
     rentrer(&s.salle, &mut s.fixe, vu, "f2");
     le_mobile_n_a_rien_repris(&mut s, "le fixe a fermé");
-    assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::Partage));
+    assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::Montre));
     let tous = &mut [&mut s.fixe, &mut s.mobile, &mut s.bob];
     echanger(&mut s.salle, tous);
-    assert_eq!(textes(&s.mobile, &s.t), mots(&["secret", "seul-au-fixe"]));
+    assert_eq!(textes(&s.mobile, &s.t), mots(&["ferme", "seul-au-fixe"]));
 }
 
 /// **La membrane se retire pendant que le rideau s'ouvre** : celui qui la retire n'en a encore rien vu, son geste n'emporte
@@ -293,13 +174,9 @@ fn appareil_celui_qui_a_repris_le_reste() {
 /// menait. Alice en ligne, ou revenue plus tard.
 #[test]
 fn appareil_retirer_la_membrane_d_un_rideau_qui_s_ouvre_la_rend() {
-    for (vers, au_loin) in [
-        (Ouverture::Montre, false),
-        (Ouverture::Montre, true),
-        (Ouverture::Partage, false),
-        (Ouverture::Partage, true),
-    ] {
-        let cas = format!("{vers:?}, au loin {au_loin}");
+    let vers = Ouverture::Montre;
+    for au_loin in [false, true] {
+        let cas = format!("au loin {au_loin}");
         let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
         assert!(ouvrir(&mut alice, &t, vers), "{cas}");
         salle.poster(&mut alice);
@@ -320,7 +197,7 @@ fn appareil_retirer_la_membrane_d_un_rideau_qui_s_ouvre_la_rend() {
         for s in [&alice, &bob] {
             assert!(s.membrane_du_rideau(&nomme(s, &t)).is_some(), "{cas}");
             assert_eq!(s.onglets().count(), 1, "{cas}");
-            assert_eq!(textes(s, &t), mots(&["secret"]), "{cas}");
+            assert_eq!(textes(s, &t), mots(&["ferme"]), "{cas}");
         }
     }
 }
@@ -345,7 +222,7 @@ fn appareil_retirer_la_membrane_d_un_rideau_repris_aussitot() {
         echanger(&mut salle, &mut [&mut alice, &mut bob, &mut rose]);
     }
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
-    assert_eq!(textes(&alice, &t), mots(&["secret"]));
+    assert_eq!(textes(&alice, &t), mots(&["ferme"]));
     let neuf = salle.rejoindre("n1", true);
     for (s, qui) in [(&bob, "Bob"), (&rose, "Rose"), (&neuf, "le nouveau")] {
         assert_eq!(textes(s, &t), None, "{qui}");
@@ -366,37 +243,86 @@ fn appareil_remonter_loin_de_la_salle_au_temps_du_partage_ne_rouvre_rien() {
     s.tous_echangent();
     assert_eq!(s.salle.lettres.len(), vu, "rien n'est parti");
     assert_eq!(a_qui(&s.fixe, &s.t), Some(Ouverture::MoiSeul));
-    assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::Partage));
+    assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::Montre));
     s.tous_echangent();
     for qui in [&s.fixe, &s.mobile, &s.bob] {
-        assert_eq!(textes(qui, &s.t), mots(&["secret"]));
+        assert_eq!(textes(qui, &s.t), mots(&["ferme"]));
     }
     assert!(!s.est_parti("seul-au-fixe"));
 }
 
-/// **Le fixe change qui y écrit sans savoir que le mobile vient de le reprendre** : la reprise l'emporte, dans un ordre comme
-/// dans l'autre. Le rideau est au mobile, avec ce qu'il y a écrit seul.
+
+/// **Le même nom ne suffit pas** : son mobile lit le rideau que son fixe a ouvert, et n'y écrit pas.
 #[test]
-fn appareil_changer_qui_y_ecrit_ne_rouvre_pas_ce_qui_est_repris() {
-    for le_mobile_d_abord in [true, false] {
-        let mut s = ouvert_partout();
-        assert!(ouvrir(&mut s.mobile, &s.t, Ouverture::MoiSeul));
-        ecrire(&mut s.mobile, &s.t, "seul-au-mobile");
-        assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::Montre));
-        let mut ordre = [&mut s.mobile, &mut s.fixe];
-        if !le_mobile_d_abord {
-            ordre.reverse();
+fn appareil_le_meme_nom_ne_suffit_pas_pour_y_ecrire() {
+    let mut s = ouvert_partout();
+    ecrire(&mut s.mobile, &s.t, "du-mobile");
+    assert_eq!(s.mobile.rideau_refuse.take().as_deref(), Some("Alice"));
+    s.tous_echangent();
+    for qui in [&s.fixe, &s.mobile, &s.bob] {
+        assert_eq!(textes(qui, &s.t), mots(&["ferme"]));
+    }
+}
+
+/// **L'appareil perdu** : du mobile, elle retire la membrane et le rideau que son fixe avait ouvert. Il n'est plus chez
+/// personne, et `Ctrl+Z` ne le rend pas : le mobile n'a pas le droit de l'ouvrir.
+fn retire_du_mobile() -> Scene {
+    let mut s = ouvert_partout();
+    let main = s.mobile.project.boards[0].id.clone();
+    s.mobile.remove_annotations(&main, &["m"]);
+    assert_eq!(s.mobile.rideau_refuse, None, "permis au même propriétaire");
+    assert_eq!(textes(&s.mobile, &s.t), None);
+    s
+}
+
+#[test]
+fn appareil_perdu_le_mobile_retire_le_rideau() {
+    let mut s = retire_du_mobile();
+    echanger(&mut s.salle, &mut [&mut s.mobile, &mut s.bob]);
+    assert_eq!(textes(&s.bob, &s.t), None);
+    assert!(!s.mobile.undo());
+    assert_eq!(s.mobile.rideau_refuse.take().as_deref(), Some(""));
+    echanger(&mut s.salle, &mut [&mut s.mobile, &mut s.bob]);
+    for qui in [&s.mobile, &s.bob] {
+        assert_eq!(textes(qui, &s.t), None);
+        assert_eq!(qui.onglets().count(), 1);
+    }
+}
+
+/// **L'appareil qu'on croyait perdu revient**, avec un texte écrit sans réseau — ou il était là tout ce temps : le rideau se ferme
+/// chez lui, avec tout ce qu'il contient, il garde une porte, et Glucose le dit.
+#[test]
+fn appareil_perdu_puis_retrouve_rien_ne_disparait() {
+    for (loin, ecrit) in [(true, true), (true, false), (false, true), (false, false)] {
+        let cas = format!("loin {loin}, écrit {ecrit}");
+        let mut s = retire_du_mobile();
+        let vu = s.salle.lettres.len();
+        if loin {
+            s.fixe = ferme(&s.fixe);
         }
-        for qui in ordre {
-            s.salle.poster(qui);
+        if ecrit {
+            ecrire(&mut s.fixe, &s.t, "sans-reseau");
+        }
+        s.salle.poster(&mut s.mobile);
+        if loin {
+            rentrer(&s.salle, &mut s.fixe, vu, "f9");
+        } else {
+            s.salle.livrer(&mut s.fixe);
         }
         s.tous_echangent();
-        assert_eq!(a_qui(&s.mobile, &s.t), Some(Ouverture::MoiSeul));
-        assert_eq!(textes(&s.mobile, &s.t), mots(&["secret", "seul-au-mobile"]));
-        for qui in [&s.fixe, &s.bob] {
-            assert_eq!(textes(qui, &s.t), None);
-            assert!(qui.rideaux_de("m").is_empty());
+        let attendus: &[&str] = if ecrit { &["ferme", "sans-reseau"] } else { &["ferme"] };
+        assert_eq!(textes(&s.fixe, &s.t), mots(attendus), "{cas}");
+        assert_eq!(a_qui(&s.fixe, &s.t), Some(Ouverture::MoiSeul), "{cas}");
+        assert_eq!(s.fixe.rideaux_refermes, 1, "{cas}");
+        let porte = s.fixe.membrane_du_rideau(&nomme(&s.fixe, &s.t));
+        assert!(porte.is_some(), "{cas}");
+        for qui in [&s.mobile, &s.bob] {
+            assert_eq!(textes(qui, &s.t), None, "{cas}");
+            assert_eq!(qui.onglets().count(), 1, "{cas}");
         }
-        assert!(!s.est_parti("seul-au-mobile"));
+        assert!(!s.est_parti("sans-reseau") || !loin, "{cas}");
+        assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::Montre), "{cas}");
+        s.tous_echangent();
+        assert_eq!(textes(&s.bob, &s.t), mots(attendus), "{cas}");
     }
 }

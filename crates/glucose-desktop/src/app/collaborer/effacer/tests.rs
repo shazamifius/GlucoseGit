@@ -83,6 +83,7 @@ fn de_bob(app: &GlucoseApp, n: u64) -> Nouvelle {
         id: "b0b-2".into(),
         lettre: Box::new(Lettre {
             marque: "b0b".into(),
+            appareil: String::new(),
             nom: "Bob".into(),
             couleur: 0,
             main: Main::Humain,

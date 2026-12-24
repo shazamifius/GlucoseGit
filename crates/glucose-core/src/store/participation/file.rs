@@ -62,8 +62,8 @@ pub(super) fn rebaser(
     let mut les_miens = Vec::new();
     for (id, _, g, _) in a_refaire.iter() {
         let Some(g) = g else { continue };
-        // Un rideau repris pendant qu'elle attendait : ce qu'elle y disait ne se refait pas.
-        let a = morts.a_refaire(g, projet).appliquer(projet);
+        // Repris pendant qu'elle attendait, son rideau ne se refait pas ouvert.
+        let a = morts.trier(g).appliquer(projet);
         realises.insert(id.clone(), a.realisee.a_partager(projet));
         tx.edits.extend(a.realisee.edits);
         les_miens.extend(a.rencontres);

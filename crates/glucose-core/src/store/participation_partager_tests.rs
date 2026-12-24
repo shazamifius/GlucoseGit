@@ -1,12 +1,12 @@
-//! **PARTAGE-4 — partager son rideau, le reprendre** : ce qu'Alice y a posé arrive entier chez Bob,
-//! ils y écrivent à deux, et le rideau repris disparaît de chez lui sans rien perdre chez elle.
+//! **PARTAGE-4 — ouvrir son rideau, le reprendre** : ce qu'Alice y a posé arrive entier chez Bob, elle seule y écrit, et le
+//! rideau repris disparaît de chez lui sans rien perdre chez elle.
 
 use super::retour_tests::{ferme, rentrer};
 use super::tests::{depart, Salle};
 use super::*;
 use crate::curtain_model::CurtainOwner;
-use crate::store::Ouverture;
-use crate::types::{Annotation, Board, CanvasFolder, CurtainEditable, CurtainVisibility};
+use crate::store::{Ouverture, Retenue};
+use crate::types::{Annotation, CanvasFolder, CurtainEditable, CurtainVisibility};
 
 pub(super) fn a_alice() -> CurtainOwner {
     CurtainOwner {
@@ -16,9 +16,20 @@ pub(super) fn a_alice() -> CurtainOwner {
     }
 }
 
-/// Le nom que ce tableau porte aujourd'hui, dans ce document : ouvrir et reprendre un rideau le changent.
+/// Le nom que ce tableau porte aujourd'hui, dans ce document : ouvrir et reprendre un rideau le changent. Le sien d'abord.
 pub(super) fn nomme(s: &Store, tableau: &str) -> String {
-    crate::store::noms_de_tableaux::au_present(&s.project, tableau).unwrap_or(tableau.to_string())
+    use crate::store::noms_de_tableaux::{racine, rideau_dit, rideaux_dits, vivant};
+    if s.project.boards.iter().any(|b| b.id == tableau) {
+        return tableau.to_string();
+    }
+    let Some(rideau) = rideau_dit(tableau) else {
+        return tableau.to_string();
+    };
+    let la = vivant(&s.project, tableau, &s.appareil)
+        .or_else(|| rideaux_dits(&s.project).find(|r| racine(r) == racine(rideau)));
+    la.map_or(tableau.to_string(), |la| {
+        format!("{la}{}", &tableau[rideau.len()..])
+    })
 }
 
 /// Le tableau qu'ouvre le premier dossier de celui-ci.
@@ -46,7 +57,7 @@ pub(super) fn ecrire(s: &mut Store, tableau: &str, id: &str) {
     s.add_annotation(&nomme(s, tableau), Annotation::text(id, 0.0, 0.0, id));
 }
 
-/// Alice et Bob dans la salle ; une membrane « m », et le rideau personnel d'Alice, « secret »
+/// Alice et Bob dans la salle ; une membrane « m », et le rideau personnel d'Alice, « ferme »
 /// dedans.
 pub(super) fn avec_un_rideau() -> (Salle, Store, Store, String) {
     let (mut salle, mut alice, mut bob) = depart();
@@ -55,7 +66,7 @@ pub(super) fn avec_un_rideau() -> (Salle, Store, Store, String) {
     let main = alice.project.boards[0].id.clone();
     alice.add_annotation(&main, Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0));
     let t = alice.creer_un_rideau("m", a_alice(), 1).unwrap();
-    ecrire(&mut alice, &t, "secret");
+    ecrire(&mut alice, &t, "ferme");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(textes(&bob, &t), None, "personnel, il n'est pas chez Bob");
     (salle, alice, bob, t)
@@ -74,278 +85,159 @@ pub(super) fn echanger(salle: &mut Salle, tous: &mut [&mut Store]) {
     }
 }
 
-/// **Partagé, il arrive entier**, avec ce qu'on ouvre depuis lui ; Bob y écrit, Alice le lit.
+/// **Ouvert, il arrive entier**, avec ce qu'on ouvre depuis lui ; elle y écrit encore, Bob le lit.
 #[test]
-fn partager_4_un_rideau_arrive_entier_et_on_y_ecrit_a_deux() {
+fn partager_4_un_rideau_arrive_entier() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
-    alice.project.boards.push(Board::new("dedans", "Dedans"));
-    let rideau = alice.project.boards.iter_mut().find(|b| b.id == t).unwrap();
-    (rideau.folders).push(CanvasFolder::new("porte", "Dedans", "dedans"));
-    ecrire(&mut alice, "dedans", "au-fond");
-    // Écrit juste avant de partager : dans la même image, une fois chez Bob, jamais deux.
+    alice.create_folder(&t, CanvasFolder::new("porte", "Dedans", ""));
+    let au_fond = dedans(&alice, &t);
+    ecrire(&mut alice, &au_fond, "au-fond");
+    // Écrit juste avant d'ouvrir : dans la même image, une fois chez Bob, jamais deux.
     ecrire(&mut alice, &t, "encore");
-    assert!(ouvrir(&mut alice, &t, Ouverture::Partage));
-    assert!(!ouvrir(&mut alice, &t, Ouverture::Partage), "il l'est déjà");
+    assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
+    assert!(!ouvrir(&mut alice, &t, Ouverture::Montre), "il l'est déjà");
     ecrire(&mut alice, &t, "apres");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    let la = Some(["secret", "encore", "apres"].map(String::from).to_vec());
-    assert_eq!(textes(&bob, &t), la);
+    assert_eq!(textes(&bob, &t), mots(&["ferme", "encore", "apres"]));
+    assert_eq!(textes(&bob, &dedans(&bob, &t)), mots(&["au-fond"]));
+    assert_eq!(bob.rideaux_montrables("m").len(), 1, "sa languette");
+    ecrire(&mut alice, &dedans(&alice, &t), "plus-tard");
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(
         textes(&bob, &dedans(&bob, &t)),
-        Some(vec!["au-fond".into()])
+        mots(&["au-fond", "plus-tard"])
     );
-    assert_eq!(bob.rideaux_montrables("m").len(), 1, "sa languette");
-    ecrire(&mut bob, &t, "de-bob");
-    echanger(&mut salle, &mut [&mut bob, &mut alice]);
-    assert_eq!(textes(&alice, &t), textes(&bob, &t));
-    assert_eq!(textes(&alice, &t).unwrap().len(), 4);
     // Qui arrive ensuite lit la même chose.
     let carole = salle.rejoindre("z9", true);
     assert_eq!(textes(&carole, &t), textes(&bob, &t));
 }
 
-/// **Repris, il se retire de chez Bob** ; Alice garde tout, ce que Bob y a mis compris, et ce
-/// qu'elle y écrit ensuite ne part plus ; ce que Bob y écrivait encore, sans le savoir, y entre.
+/// **Repris, il se retire de chez Bob** ; Alice garde tout, et ce qu'elle y écrit ensuite ne part plus.
 #[test]
 fn partager_4_un_rideau_repris_se_retire_des_autres() {
-    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
-    ouvrir(&mut alice, &t, Ouverture::Partage);
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    ecrire(&mut alice, &t, "ouvert");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    ecrire(&mut bob, &t, "de-bob");
-    echanger(&mut salle, &mut [&mut bob, &mut alice]);
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-    ecrire(&mut bob, &t, "trop-tard");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(textes(&bob, &t), None, "retiré de chez Bob");
     assert!(bob.rideaux_montrables("m").is_empty(), "et sa languette");
     assert_eq!(repris(&mut bob), ["Alice"], "il apprend qui l'a repris");
-    let garde = Some(["secret", "de-bob", "trop-tard"].map(String::from).to_vec());
-    assert_eq!(textes(&alice, &t), garde, "ce qui arrive en retard y entre");
+    assert_eq!(textes(&alice, &t), mots(&["ferme", "ouvert"]));
+    let reprise = format!("{:?}", salle.lettres.last().unwrap());
+    assert!(!reprise.contains("ouvert\""), "la lettre ne redit rien");
     let lettres = salle.lettres.len();
     ecrire(&mut alice, &t, "a-moi");
     salle.poster(&mut alice);
     assert_eq!(salle.lettres.len(), lettres, "il ne part plus rien");
-    let reprise = (salle.lettres.iter().rev())
-        .map(|(_, s)| format!("{s:?}"))
-        .find(|l| !l.contains("trop-tard"));
-    assert!(
-        !reprise.unwrap().contains("de-bob"),
-        "la lettre ne redit rien"
-    );
 }
 
-/// **`Ctrl+Z` défait le partage, `Ctrl+Y` le refait** : le même geste, à l'envers.
+/// **Repris loin de la salle** : au retour, il l'est pour tous, et ce qu'elle y a écrit seule n'est jamais parti.
 #[test]
-fn partager_4_le_partage_se_defait_et_se_refait() {
-    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
-    ouvrir(&mut alice, &t, Ouverture::Partage);
-    echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert!(alice.undo());
-    echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert_eq!(textes(&bob, &t), None);
-    assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
-    assert_eq!(textes(&alice, &t), Some(vec!["secret".into()]));
-    assert!(alice.redo());
-    echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert_eq!(textes(&bob, &t), Some(vec!["secret".into()]));
-}
-
-/// **Un rideau encore personnel, dans celui qu'on partage, reste ici** : ni son tableau, ni sa
-/// fiche.
-#[test]
-fn partager_4_un_rideau_personnel_dedans_reste_ici() {
-    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
-    alice.add_annotation(
-        &nomme(&alice, &t),
-        Annotation::membrane("m2", 0.0, 0.0, 400.0, 300.0),
-    );
-    let t2 = alice.creer_un_rideau("m2", a_alice(), 2).unwrap();
-    ouvrir(&mut alice, &t, Ouverture::Partage);
-    echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert!(textes(&bob, &t).unwrap().contains(&"m2".to_string()));
-    assert_eq!(textes(&bob, &t2), None);
-    assert!(bob.rideaux_de("m2").is_empty());
-}
-
-/// **Seul son propriétaire en décide** : Bob, à qui le rideau est partagé, ne peut pas le reprendre.
-#[test]
-fn partager_4_seul_son_proprietaire_en_decide() {
-    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
-    ouvrir(&mut alice, &t, Ouverture::Partage);
-    echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert_eq!(a_qui(&bob, &t), None);
-    assert!(!ouvrir(&mut bob, &t, Ouverture::MoiSeul));
-    assert_eq!(a_qui(&alice, &t), Some(Ouverture::Partage));
-}
-
-/// **Revient dans la salle**, comme au lancement : `vu`, le dernier numéro que le fichier contient.
-fn revenir(salle: &Salle, s: &mut Store, vu: usize, marque: &str) {
-    assert_eq!(rentrer(salle, s, vu, marque), Vec::<String>::new());
-}
-
-fn trois_notes(s: &mut Store, tableau: &str) {
-    for id in ["un", "deux", "trois"] {
-        ecrire(s, tableau, id);
-    }
-}
-
-pub(super) fn mots(ids: &[&str]) -> Option<Vec<String>> {
-    Some(ids.iter().map(|i| (*i).to_string()).collect())
-}
-
-/// Le rideau d'Alice, partagé et arrivé chez Bob.
-pub(super) fn avec_un_rideau_partage() -> (Salle, Store, Store, String) {
-    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
-    ouvrir(&mut alice, &t, Ouverture::Partage);
-    echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    (salle, alice, bob, t)
-}
-
-/// **Bob coupé du réseau, Glucose ouvert** : il écrit trois notes, Alice reprend son rideau, il revient. Les trois sont
-/// chez Alice, et il sait à qui est le rideau qui s'en va.
-#[test]
-fn partager_4_coupe_du_reseau_trois_notes_arrivent_chez_elle() {
-    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
-    trois_notes(&mut bob, &t);
-    ouvrir(&mut alice, &t, Ouverture::MoiSeul);
-    echanger(&mut salle, &mut [&mut alice]);
-    echanger(&mut salle, &mut [&mut bob, &mut alice]);
-    let tout = mots(&["secret", "un", "deux", "trois"]);
-    assert_eq!(textes(&alice, &t), tout);
-    assert_eq!(textes(&bob, &t), None);
-    assert_eq!(repris(&mut bob), ["Alice"]);
-}
-
-/// **Bob avait fermé Glucose** : ses trois notes n'étaient que dans son fichier. Au retour, elles partent chez Alice.
-#[test]
-fn partager_4_ferme_puis_rouvert_trois_notes_arrivent_chez_elle() {
-    let (mut salle, mut alice, bob, t) = avec_un_rideau_partage();
-    let vu = salle.lettres.len();
-    let mut bob = ferme(&bob);
-    trois_notes(&mut bob, &t);
-    ouvrir(&mut alice, &t, Ouverture::MoiSeul);
-    echanger(&mut salle, &mut [&mut alice]);
-    revenir(&salle, &mut bob, vu, "k4");
-    echanger(&mut salle, &mut [&mut bob, &mut alice]);
-    assert_eq!(textes(&alice, &t), mots(&["secret", "un", "deux", "trois"]));
-    assert_eq!(textes(&bob, &t), None);
-    assert_eq!(repris(&mut bob), ["Alice"]);
-}
-
-/// **Alice avait fermé Glucose quand elles sont arrivées** : son rideau repris les trouve à son retour — qu'elle l'ait
-/// repris avant de fermer, ou loin de la salle —, et la salle ne garde plus son rideau.
-#[test]
-fn partager_4_arrivees_en_son_absence_elle_les_trouve_au_retour() {
-    for repris_avant in [true, false] {
-        let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
-        if repris_avant {
-            ouvrir(&mut alice, &t, Ouverture::MoiSeul);
-            salle.poster(&mut alice);
-        }
-        let vu = salle.lettres.len();
-        let mut alice = ferme(&alice);
-        if !repris_avant {
-            assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-        }
-        ecrire(&mut alice, &t, "a-moi");
-        trois_notes(&mut bob, &t);
-        echanger(&mut salle, &mut [&mut bob]);
-        revenir(&salle, &mut alice, vu, "a8");
-        echanger(&mut salle, &mut [&mut alice, &mut bob]);
-        let mut la = textes(&alice, &t).unwrap();
-        la.sort();
-        assert_eq!(
-            la,
-            ["a-moi", "deux", "secret", "trois", "un"],
-            "{repris_avant}"
-        );
-        assert_eq!(textes(&bob, &t), None, "{repris_avant}");
-        assert!(bob.rideaux_montrables("m").is_empty());
-        let carole = salle.rejoindre("z9", true);
-        assert_eq!(textes(&carole, &t), None, "qui arrive ne le voit pas");
-        let dites = format!("{:?}", salle.lettres);
-        assert!(
-            !dites.contains("a-moi"),
-            "ce qu'elle a écrit seule n'est jamais parti"
-        );
-    }
-}
-
-/// **Un partage défait par `Ctrl+Z` se reprend comme un autre** : ce que Bob y écrivait n'est pas perdu.
-#[test]
-fn partager_4_le_partage_defait_garde_ce_qui_arrive_en_retard() {
-    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
-    trois_notes(&mut bob, &t);
-    assert!(alice.undo());
-    echanger(&mut salle, &mut [&mut alice]);
-    echanger(&mut salle, &mut [&mut bob, &mut alice]);
-    assert_eq!(textes(&alice, &t), mots(&["secret", "un", "deux", "trois"]));
-}
-
-/// **Loin de la salle, un rideau ne s'ouvre pas** : au retour il est à elle seule, avec ce qu'elle y a écrit, et rien n'est parti.
-#[test]
-fn partager_4_loin_de_la_salle_il_ne_s_ouvre_pas() {
-    let (mut salle, alice, mut bob, t) = avec_un_rideau();
+fn partager_4_repris_loin_de_la_salle_il_l_est_au_retour() {
+    let (mut salle, alice, mut bob, t) = avec_un_rideau_partage();
     let vu = salle.lettres.len();
     let mut alice = ferme(&alice);
-    assert!(!ouvrir(&mut alice, &t, Ouverture::Partage));
-    ecrire(&mut alice, &t, "loin");
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    ecrire(&mut alice, &t, "a-moi");
     revenir(&salle, &mut alice, vu, "a8");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert_eq!(textes(&alice, &t), mots(&["secret", "loin"]));
+    assert_eq!(textes(&alice, &t), mots(&["ferme", "a-moi"]));
     assert_eq!(textes(&bob, &t), None);
-    assert!(!format!("{:?}", salle.lettres).contains("loin"));
+    assert!(bob.rideaux_montrables("m").is_empty());
+    let carole = salle.rejoindre("z9", true);
+    assert_eq!(textes(&carole, &t), None, "qui arrive ne le voit pas");
+    assert!(!format!("{:?}", salle.lettres).contains("a-moi"));
 }
 
-/// **Montré, Bob le lit et n'y touche pas** : ni un texte, ni un glisser, ni un dossier d'où il s'ouvre, ni `Ctrl+Z` d'un
-/// geste d'avant, ni la membrane qui l'emporterait. Rien ne bouge, rien ne part, et le nom d'Alice est retenu.
+/// **Rouvrir attend que la salle ait numéroté la reprise** ; `Ctrl+Z` attend de même, dans la pile.
 #[test]
-fn partager_4_montre_seul_son_proprietaire_y_ecrit() {
+fn partager_4_rouvrir_attend_la_reprise() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
-    let main = bob.project.boards[0].id.clone();
-    ecrire(&mut bob, &t, "de-bob");
-    echanger(&mut salle, &mut [&mut bob, &mut alice]);
-    alice.create_folder(&nomme(&alice, &t), CanvasFolder::new("porte", "Dedans", ""));
-    let dedans = (alice.project.boards.last().unwrap()).id.clone();
-    assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    alice.partager_les_gestes();
+    let retenue = |s: &Store| s.ce_qui_le_retient(&nomme(s, &t));
+    assert_eq!(retenue(&alice), Some(Retenue::RepriseEnRoute));
+    assert!(!ouvrir(&mut alice, &t, Ouverture::Montre));
+    let pile = alice.undo_depth();
+    assert!(!alice.undo());
+    assert_eq!(alice.undo_depth(), pile, "le pas attend");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    let avant = bob.project.clone();
-    let lettres = salle.lettres.len();
-    let refuse = |bob: &mut Store, quoi: &str| {
-        let nom = bob.partage.as_mut().unwrap().rideau_refuse.take();
-        assert_eq!(nom.as_deref(), Some("Alice"), "{quoi}");
-        assert_eq!(bob.project, avant, "{quoi}");
-    };
-    ecrire(&mut bob, &t, "non");
-    refuse(&mut bob, "écrire");
-    ecrire(&mut bob, &dedans, "non");
-    refuse(&mut bob, "dans son dossier");
-    bob.remove_annotations(&nomme(&bob, &t), &["secret"]);
-    refuse(&mut bob, "retirer");
-    assert!(!bob.undo());
-    refuse(&mut bob, "défaire son geste d'avant");
-    bob.remove_annotations(&main, &["m"]);
-    refuse(&mut bob, "retirer la membrane qui le porte");
-    echanger(&mut salle, &mut [&mut bob, &mut alice]);
-    assert_eq!(salle.lettres.len(), lettres, "rien n'est parti");
-    ecrire(&mut bob, &main, "ailleurs");
-    assert!(
-        bob.partage.as_ref().unwrap().rideau_refuse.is_none(),
-        "ailleurs, oui"
-    );
-    ecrire(&mut alice, &t, "elle");
+    assert_eq!(retenue(&alice), None);
+    assert!(alice.undo());
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert_eq!(
-        textes(&bob, &t),
-        textes(&alice, &t),
-        "elle y écrit, il le lit"
-    );
+    assert_eq!(textes(&bob, &t), mots(&["ferme"]));
+}
+
+/// **Ce qui retient un rideau de s'ouvrir se dit** : une marque inconnue, un code qui ne fait que regarder, une porte que
+/// personne ne verrait.
+#[test]
+fn partager_4_ce_qui_le_retient_se_dit() {
+    let (_, mut alice, _, t) = avec_un_rideau();
+    alice.add_annotation(&t, Annotation::membrane("m2", 0.0, 0.0, 400.0, 300.0));
+    let dedans = alice.creer_un_rideau("m2", a_alice(), 2).unwrap();
+    assert_eq!(alice.ce_qui_le_retient(&t), None);
+    assert_eq!(alice.ce_qui_le_retient(&dedans), Some(Retenue::SansPorte));
+    assert!(!ouvrir(&mut alice, &dedans, Ouverture::Montre));
+    let marque = std::mem::take(&mut alice.appareil);
+    assert_eq!(alice.ce_qui_le_retient(&t), Some(Retenue::SansMarque));
+    assert!(!ouvrir(&mut alice, &t, Ouverture::Montre));
+    alice.appareil = marque;
+    alice.partage.as_mut().unwrap().ecrivain = false;
+    assert_eq!(alice.ce_qui_le_retient(&t), Some(Retenue::LoinDeLaSalle));
+    alice.quitter_le_partage();
+    assert_eq!(alice.ce_qui_le_retient(&t), Some(Retenue::LoinDeLaSalle));
+}
+
+/// **Bob le lit et n'y touche pas**, dans la salle comme loin d'elle : ni un texte, ni un glisser, ni un dossier d'où il s'ouvre,
+/// ni la membrane qui l'emporterait. Rien ne bouge, rien ne part, et le nom d'Alice est retenu.
+#[test]
+fn partager_4_seul_l_appareil_qui_l_a_ouvert_y_ecrit() {
+    for loin in [false, true] {
+        let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+        let main = bob.project.boards[0].id.clone();
+        alice.create_folder(&nomme(&alice, &t), CanvasFolder::new("porte", "Dedans", ""));
+        echanger(&mut salle, &mut [&mut alice, &mut bob]);
+        if loin {
+            bob = ferme(&bob);
+        }
+        let au_fond = dedans(&bob, &t);
+        let (avant, lettres) = (bob.project.clone(), salle.lettres.len());
+        let refuse = |bob: &mut Store, quoi: &str| {
+            let nom = bob.rideau_refuse.take();
+            assert_eq!(nom.as_deref(), Some("Alice"), "{quoi}, loin : {loin}");
+            assert_eq!(bob.project, avant, "{quoi}, loin : {loin}");
+        };
+        ecrire(&mut bob, &t, "non");
+        refuse(&mut bob, "écrire");
+        ecrire(&mut bob, &au_fond, "non");
+        refuse(&mut bob, "dans son dossier");
+        bob.remove_annotations(&nomme(&bob, &t), &["ferme"]);
+        refuse(&mut bob, "retirer");
+        bob.set_selected_annotation_ids(vec!["ferme".into()]);
+        bob.begin_live_edit();
+        bob.move_selected(&nomme(&bob, &t), 10.0, 0.0);
+        bob.end_live_edit();
+        refuse(&mut bob, "glisser");
+        bob.remove_annotations(&main, &["m"]);
+        refuse(&mut bob, "retirer la membrane qui le porte");
+        if loin {
+            continue;
+        }
+        echanger(&mut salle, &mut [&mut bob, &mut alice]);
+        assert_eq!(salle.lettres.len(), lettres, "rien n'est parti");
+        ecrire(&mut bob, &main, "ailleurs");
+        assert!(bob.rideau_refuse.is_none(), "ailleurs, oui");
+        ecrire(&mut alice, &t, "elle");
+        echanger(&mut salle, &mut [&mut alice, &mut bob]);
+        assert_eq!(textes(&bob, &t), textes(&alice, &t), "il la lit");
+    }
 }
 
 /// **La membrane est à Bob, le rideau qui y vit est à Alice** : `Ctrl+Z` de sa pose l'emporterait, il est refusé. Repris par
-/// elle, ou ouvert à tous, la membrane se retire comme une autre.
+/// elle, la membrane se retire comme une autre.
 #[test]
-fn partager_4_retirer_sa_membrane_n_emporte_pas_le_rideau_qu_un_autre_montre() {
+fn partager_4_retirer_sa_membrane_n_emporte_pas_le_rideau_d_un_autre() {
     let (mut salle, mut alice, mut bob, _) = avec_un_rideau();
     let main = bob.project.boards[0].id.clone();
     bob.add_annotation(
@@ -359,41 +251,91 @@ fn partager_4_retirer_sa_membrane_n_emporte_pas_le_rideau_qu_un_autre_montre() {
     let avant = bob.project.clone();
     assert!(!bob.undo());
     assert_eq!(bob.project, avant);
-    let nom = bob.partage.as_mut().unwrap().rideau_refuse.take();
-    assert_eq!(nom.as_deref(), Some("Alice"));
+    assert_eq!(bob.rideau_refuse.take().as_deref(), Some("Alice"));
     bob.remove_annotations(&main, &["de-bob"]);
     assert_eq!(bob.project, avant);
-    ouvrir(&mut alice, &t, Ouverture::Partage);
+    ouvrir(&mut alice, &t, Ouverture::MoiSeul);
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    bob.partage.as_mut().unwrap().rideau_refuse = None;
+    bob.rideau_refuse = None;
     bob.remove_annotations(&main, &["de-bob"]);
     assert!(bob.project.boards[0].annotation("de-bob").is_none());
-    assert!(bob.partage.as_ref().unwrap().rideau_refuse.is_none());
-    echanger(&mut salle, &mut [&mut bob, &mut alice]);
-    assert_eq!(textes(&alice, &main), textes(&bob, &main));
+    assert!(bob.rideau_refuse.is_none());
 }
 
-/// **Le refus n'est jamais à l'arrivée** : ce que Bob a écrit avant de savoir entre chez tous, qu'il soit resté ouvert ou
-/// qu'il ait fermé Glucose ; les documents restent les mêmes.
+/// **`Ctrl+Z` défait le partage, `Ctrl+Y` le refait** : le même geste, à l'envers.
 #[test]
-fn partager_4_montre_ce_qui_arrive_en_retard_entre_chez_tous() {
-    for ferme_entre_temps in [false, true] {
-        let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
-        let vu = salle.lettres.len();
-        if ferme_entre_temps {
-            bob = ferme(&bob);
-        }
-        trois_notes(&mut bob, &t);
-        ouvrir(&mut alice, &t, Ouverture::Montre);
-        echanger(&mut salle, &mut [&mut alice]);
-        if ferme_entre_temps {
-            revenir(&salle, &mut bob, vu, "k4");
-        }
-        echanger(&mut salle, &mut [&mut bob, &mut alice]);
-        echanger(&mut salle, &mut [&mut bob, &mut alice]);
-        assert_eq!(textes(&alice, &t), mots(&["secret", "un", "deux", "trois"]));
-        assert_eq!(textes(&bob, &t), textes(&alice, &t));
-    }
+fn partager_4_le_partage_se_defait_et_se_refait() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+    ouvrir(&mut alice, &t, Ouverture::Montre);
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(alice.undo());
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(textes(&bob, &t), None);
+    assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
+    assert_eq!(textes(&alice, &t), Some(vec!["ferme".into()]));
+    assert!(alice.redo());
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(textes(&bob, &t), Some(vec!["ferme".into()]));
+}
+
+/// **Un rideau encore personnel, dans celui qu'on partage, reste ici** : ni son tableau, ni sa
+/// fiche.
+#[test]
+fn partager_4_un_rideau_personnel_dedans_reste_ici() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+    alice.add_annotation(
+        &nomme(&alice, &t),
+        Annotation::membrane("m2", 0.0, 0.0, 400.0, 300.0),
+    );
+    let t2 = alice.creer_un_rideau("m2", a_alice(), 2).unwrap();
+    ouvrir(&mut alice, &t, Ouverture::Montre);
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(textes(&bob, &t).unwrap().contains(&"m2".to_string()));
+    assert_eq!(textes(&bob, &t2), None);
+    assert!(bob.rideaux_de("m2").is_empty());
+}
+
+/// **Seul son propriétaire en décide** : Bob, à qui le rideau est partagé, ne peut pas le reprendre.
+#[test]
+fn partager_4_seul_son_proprietaire_en_decide() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+    ouvrir(&mut alice, &t, Ouverture::Montre);
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(a_qui(&bob, &t), None);
+    assert!(!ouvrir(&mut bob, &t, Ouverture::MoiSeul));
+    assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre));
+}
+
+/// **Revient dans la salle**, comme au lancement : `vu`, le dernier numéro que le fichier contient.
+fn revenir(salle: &Salle, s: &mut Store, vu: usize, marque: &str) {
+    assert_eq!(rentrer(salle, s, vu, marque), Vec::<String>::new());
+}
+
+pub(super) fn mots(ids: &[&str]) -> Option<Vec<String>> {
+    Some(ids.iter().map(|i| (*i).to_string()).collect())
+}
+
+/// Le rideau d'Alice, partagé et arrivé chez Bob.
+pub(super) fn avec_un_rideau_partage() -> (Salle, Store, Store, String) {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+    ouvrir(&mut alice, &t, Ouverture::Montre);
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    (salle, alice, bob, t)
+}
+
+/// **Loin de la salle, un rideau ne s'ouvre pas** : au retour il est à elle seule, avec ce qu'elle y a écrit, et rien n'est parti.
+#[test]
+fn partager_4_loin_de_la_salle_il_ne_s_ouvre_pas() {
+    let (mut salle, alice, mut bob, t) = avec_un_rideau();
+    let vu = salle.lettres.len();
+    let mut alice = ferme(&alice);
+    assert!(!ouvrir(&mut alice, &t, Ouverture::Montre));
+    ecrire(&mut alice, &t, "loin");
+    revenir(&salle, &mut alice, vu, "a8");
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(textes(&alice, &t), mots(&["ferme", "loin"]));
+    assert_eq!(textes(&bob, &t), None);
+    assert!(!format!("{:?}", salle.lettres).contains("loin"));
 }
 
 /// **Deux rideaux de la même membrane, ouverts au même instant** : aucun des deux ne prend la place de l'autre.
@@ -408,13 +350,13 @@ fn partager_4_ouverts_au_meme_instant_les_deux_rideaux_restent() {
     let chez_bob = bob.creer_un_rideau("m", a_bob, 2).unwrap();
     ecrire(&mut bob, &chez_bob, "de-bob");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert!(ouvrir(&mut alice, &chez_alice, Ouverture::Partage));
-    assert!(ouvrir(&mut bob, &chez_bob, Ouverture::Partage));
+    assert!(ouvrir(&mut alice, &chez_alice, Ouverture::Montre));
+    assert!(ouvrir(&mut bob, &chez_bob, Ouverture::Montre));
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     let carole = salle.rejoindre("z9", true);
     for (qui, s) in [("alice", &alice), ("bob", &bob), ("carole", &carole)] {
         assert_eq!(s.rideaux_de("m").len(), 2, "{qui}");
-        assert_eq!(textes(s, &chez_alice), mots(&["secret"]), "{qui}");
+        assert_eq!(textes(s, &chez_alice), mots(&["ferme"]), "{qui}");
         assert_eq!(textes(s, &chez_bob), mots(&["de-bob"]), "{qui}");
     }
 }

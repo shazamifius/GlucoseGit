@@ -14,6 +14,7 @@ use std::time::Instant;
 fn de(marque: &str, nom: &str, corps: Corps) -> Lettre {
     Lettre {
         marque: marque.into(),
+        appareil: String::new(),
         nom: nom.into(),
         couleur: 1,
         main: Main::Humain,

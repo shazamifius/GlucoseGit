@@ -56,6 +56,7 @@ fn selection_partie(confies: &mpsc::Receiver<lien::Ordre>) -> Option<(Vec<String
 fn d_alice(corps: Corps) -> Lettre {
     Lettre {
         marque: "a1ce".into(),
+        appareil: String::new(),
         nom: "Aigle Émeraude".into(),
         couleur: 1,
         main: Main::Humain,

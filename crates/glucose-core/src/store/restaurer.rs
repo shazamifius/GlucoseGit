@@ -1,104 +1,44 @@
-//! **Un état du passé, tel qu'il peut revenir aujourd'hui** : la Time Machine ramène ce qu'un rideau contenait, jamais à qui il
-//! était ouvert.
+//! **Un état du passé, tel qu'il peut revenir aujourd'hui** : la Time Machine ramène ce que mon rideau contenait, jamais à qui il
+//! était ouvert ; et rien de celui d'un autre.
 //!
 //! * Il était fermé, il est ouvert : il est repris, d'un geste à part, puis son contenu d'alors revient. Ce qui a été écrit
 //!   fermé ne revient que fermé.
-//! * Il était ouvert, il est fermé : son contenu d'alors revient dans le rideau fermé.
-//! * Il a été repris, et n'est plus ici : le mien revient fermé, celui d'un autre ne revient pas.
+//! * Il était ouvert, il est fermé, ou n'est plus là : son contenu d'alors revient dans un rideau fermé.
+//! * Ouvert depuis un autre appareil, il reste tel qu'aujourd'hui.
 
-use super::journal::reste_ici::tableau_sans_ces_noms;
 use super::noms_de_tableaux::{
-    est_d_ici, ouvert_dit, racine, renommer_partout, rideau_dit, vivant, Neufs,
+    est_d_ici, ferme_de, ouvert_dit, ouvert_par, rideaux_dits, tel_que, vivant,
 };
-use super::rideau_ouvert::{fiches, fiches_mut};
+use super::rideau_ouvert::renomme_en;
 use super::{Ouverture, Store};
-use crate::types::{CurtainEditable, CurtainVisibility, MembraneCurtain, Project};
-
-/// Ce que devient un rideau du passé.
-enum Sort {
-    /// Il est là, sous ce nom : son contenu y revient.
-    Vivant(String),
-    /// Il revient à côté, à moi seul.
-    APart,
-    /// Son propriétaire l'a repris : il ne revient pas.
-    Repris,
-    /// Tel quel : supprimé depuis, ou jamais ouvert.
-    Tel,
-}
+use crate::types::Project;
+use std::collections::BTreeSet;
 
 impl Store {
     /// L'état `passe`, au nom et à l'ouverture que ses rideaux ont aujourd'hui.
     pub(super) fn le_passe_au_present(&mut self, mut passe: Project) -> Project {
-        let rideaux: Vec<String> = (passe.boards.iter().map(|b| &b.id))
-            .filter(|id| rideau_dit(id) == Some(id))
-            .cloned()
-            .collect();
-        for nom in rideaux {
-            match self.sort_de(&nom, &passe) {
-                Sort::Vivant(la) => self.revenir_sous(&mut passe, &nom, &la),
-                Sort::APart => {
-                    let neuf = self.nommer_un_rideau();
-                    let fiche = self.generate_id("curtain");
-                    let seul = Ouverture::MoiSeul.en_fiche();
-                    renommer_le_rideau(&mut passe, &nom, &neuf, Some((&fiche, seul)));
-                }
-                Sort::Repris => {
-                    let sien = |id: &str| rideau_dit(id) == Some(&nom);
-                    passe.boards.retain(|b| !sien(&b.id));
-                    for b in &mut passe.boards {
-                        tableau_sans_ces_noms(b, &sien, false);
-                    }
-                }
-                Sort::Tel => {}
+        let alors: BTreeSet<String> = rideaux_dits(&passe).map(str::to_string).collect();
+        for nom in alors.iter().filter(|n| est_d_ici(n)) {
+            let la = vivant(&self.project, nom, &self.appareil).map(str::to_string);
+            if let Some(ouvert) = la.filter(|la| !est_d_ici(la)) {
+                self.ouvrir_mon_rideau(&ouvert, Ouverture::MoiSeul);
             }
+        }
+        let d_un_autre =
+            |nom: &str| ouvert_dit(nom).is_some() && !ouvert_par(nom, &self.appareil);
+        for nom in alors.iter().filter(|n| !d_un_autre(n)) {
+            let neuf = match vivant(&self.project, nom, &self.appareil) {
+                Some(la) => la.to_string(),
+                None => ferme_de(nom).unwrap_or_else(|| nom.clone()),
+            };
+            renomme_en(&mut passe, nom, &neuf);
+        }
+        let aujourd_hui = rideaux_dits(&self.project).map(str::to_string);
+        let mut autres = alors.clone();
+        autres.extend(aujourd_hui);
+        for nom in autres.iter().filter(|n| d_un_autre(n)) {
+            tel_que(&mut passe, &self.project, nom);
         }
         passe
-    }
-
-    fn sort_de(&mut self, nom: &str, passe: &Project) -> Sort {
-        let la = racine(nom).and_then(|r| vivant(&self.project, r).map(str::to_string));
-        if let Some(la) = la {
-            if est_d_ici(&la) || !est_d_ici(nom) {
-                return Sort::Vivant(la);
-            }
-            let repris = self.ouvrir_mon_rideau(&la, Ouverture::MoiSeul);
-            return repris.map_or(Sort::APart, Sort::Vivant);
-        }
-        let mort = (self.partage.as_ref()).is_some_and(|p| p.morts.est_mort(nom));
-        if ouvert_dit(nom).is_none() || !mort {
-            return Sort::Tel;
-        }
-        let fiche = fiches(passe).find(|c| c.board_id.as_deref() == Some(nom));
-        let a_moi = |c: &MembraneCurtain| Some(&c.owner_id) == self.proprietaire.as_ref();
-        match fiche.is_some_and(a_moi) {
-            true => Sort::APart,
-            false => Sort::Repris,
-        }
-    }
-
-    /// Le rideau `nom` de ce passé prend le nom de celui d'aujourd'hui, et sa fiche.
-    fn revenir_sous(&self, passe: &mut Project, nom: &str, la: &str) {
-        let fiche = (self.fiche_du_rideau(la)).map(|c| (&*c.id, (c.visibility, c.editable)));
-        renommer_le_rideau(passe, nom, la, fiche);
-    }
-}
-
-fn renommer_le_rideau(
-    p: &mut Project,
-    nom: &str,
-    neuf: &str,
-    fiche: Option<(&str, (CurtainVisibility, CurtainEditable))>,
-) {
-    let tableaux: Neufs = (p.boards.iter().map(|b| &b.id))
-        .filter(|id| rideau_dit(id) == Some(nom))
-        .map(|id| (id.clone(), format!("{neuf}{}", &id[nom.len()..])))
-        .collect();
-    renommer_partout(p, &tableaux, &Neufs::new());
-    let Some((id, a_qui)) = fiche else {
-        return;
-    };
-    for c in fiches_mut(p).filter(|c| c.board_id.as_deref() == Some(neuf)) {
-        id.clone_into(&mut c.id);
-        (c.visibility, c.editable) = a_qui;
     }
 }

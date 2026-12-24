@@ -138,13 +138,6 @@ impl Project {
         self.boards.iter().map(|b| b.annotations.len()).sum()
     }
 
-    /// Un document sans un seul tableau : de quoi en regarder quelques-uns à part.
-    pub(crate) fn sans_tableau() -> Self {
-        let mut p = Self::new("");
-        p.boards.clear();
-        p
-    }
-
     pub fn new(name: impl Into<String>) -> Self {
         let board = Board::new("main", "Canvas Principal");
         let active_id = board.id.clone();

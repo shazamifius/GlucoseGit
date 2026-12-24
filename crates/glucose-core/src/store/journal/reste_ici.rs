@@ -30,18 +30,20 @@
 use super::partage::{EditionPartagee, GestePartage};
 use super::rideaux_par_id::squelette;
 use super::{Edit, Slot};
-use crate::store::noms_de_tableaux::est_d_ici;
+use crate::store::noms_de_tableaux::{est_d_ici, ouvert_de, ouvert_dit, rideaux_dits};
 use crate::types::{Annotation, Board, CurtainVisibility, MembraneCurtain, Project};
 use std::collections::HashSet;
 
 /// **Les tableaux qui restent ici** : ceux des rideaux personnels de ce document — de `a_moi`
-/// seulement, s'il est dit —, et ceux qu'on ouvre depuis eux, de proche en proche.
+/// seulement, s'il est dit —, et ceux qu'on ouvre depuis eux, de proche en proche ; le nom ouvert que ferme un rideau repris :
+/// la salle peut l'avoir encore, et son retrait part sans son contenu.
 pub fn tableaux_d_ici(projet: &Project, a_moi: Option<&str>) -> HashSet<String> {
     let notes = projet.boards.iter().flat_map(|b| &b.annotations);
-    let mut ici = (rideaux_personnels(notes, a_moi))
+    let mut ici: HashSet<String> = (rideaux_personnels(notes, a_moi))
         .filter_map(|c| c.board_id.clone())
         .collect();
     ouvrir_de_proche_en_proche(projet, &mut ici);
+    ici.extend(rideaux_dits(projet).filter_map(ouvert_de));
     ici
 }
 
@@ -60,9 +62,10 @@ pub(crate) fn rideaux_personnels<'a>(
         .filter(move |c| a_moi.is_none_or(|m| c.owner_id == m))
 }
 
-/// **Ce tableau reste ici** : son nom le dit, ou la fiche d'un rideau.
+/// **Ce tableau reste ici** : son nom le dit, ou la fiche d'un rideau ; ou il était dans un rideau repris.
 fn reste(tableau: &str, ici: &HashSet<String>) -> bool {
-    est_d_ici(tableau) || ici.contains(tableau)
+    let repris = || ouvert_dit(tableau).is_some_and(|r| ici.contains(r));
+    est_d_ici(tableau) || ici.contains(tableau) || repris()
 }
 
 /// Ajoute les tableaux qu'un dossier d'un tableau d'ici ouvre.
@@ -264,7 +267,7 @@ pub(super) fn sans_ici(geste: &GestePartage, ici: &HashSet<String>, sortant: boo
             // Ailleurs, son nom seul, pour qui en a une copie ; ici, rien : le défaire ne le rend pas.
             EditionPartagee::Telle(Edit::Board { slot })
                 if slot.after.is_none()
-                    && (renomme || slot_nom(slot).is_some_and(|n| ici.contains(n))) =>
+                    && (renomme || slot_nom(slot).is_some_and(|n| reste(n, ici))) =>
             {
                 let b = slot
                     .before

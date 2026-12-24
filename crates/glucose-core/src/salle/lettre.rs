@@ -11,6 +11,7 @@ use crate::persist::bytes::{Reader, Writer};
 use crate::persist::histoire::geste::{ecrire_partage, lire_partage};
 use crate::persist::{decode_document_v, DOCUMENT_VERSION};
 use crate::salle::morceaux;
+use crate::store::interdit::ecarter;
 use crate::store::journal::partage::GestePartage;
 use crate::store::journal::Main;
 use crate::types::Project;
@@ -105,6 +106,9 @@ pub enum Corps {
 pub struct Lettre {
     /// Sa marque (ID-2) : ce qui le distingue des autres, dans ses noms de nœuds et ses messages.
     pub marque: String,
+    /// La marque de son appareil (PARTAGE-4), vide d'une version qui ne la dit pas : seul l'appareil qui a ouvert un rideau y
+    /// écrit. Elle voyage scellée, à la suite de la marque ; la salle ne la lit pas.
+    pub appareil: String,
     /// Le nom qu'il se donne.
     pub nom: String,
     /// Sa couleur : un rang dans la palette des participants (les dix de Glucose Tauri).
@@ -122,7 +126,10 @@ impl Lettre {
         // champs neufs (VIDEO-2, fiche 170).
         crate::persist::au_plus_petit_schema(|w| {
             w.u16(w.schema());
-            w.text(&self.marque);
+            match self.appareil.is_empty() {
+                true => w.text(&self.marque),
+                false => w.text(&format!("{}.{}", self.marque, self.appareil)),
+            }
             w.text(&self.nom);
             w.u8(self.couleur);
             match &self.main {
@@ -145,7 +152,8 @@ impl Lettre {
         Reader::new(octets).u16().ok()
     }
 
-    /// **Relit une lettre** écrite par n'importe quelle version jusqu'à celle-ci.
+    /// **Relit une lettre** écrite par n'importe quelle version jusqu'à celle-ci. Un geste qui touche au rideau qu'un autre
+    /// appareil a ouvert n'y dit plus rien : en direct comme au retour, tous l'écartent au même numéro.
     pub fn lire(octets: &[u8]) -> CoreResult<Self> {
         let mut r = Reader::new(octets);
         let schema = r.u16()?;
@@ -155,7 +163,9 @@ impl Lettre {
                  l'autre a une version de Glucose plus neuve"
             )));
         }
-        let marque = r.text()?;
+        let dite = r.text()?;
+        let (marque, appareil) = dite.split_once('.').unwrap_or((&dite, ""));
+        let (marque, appareil) = (marque.to_string(), appareil.to_string());
         let nom = r.text()?;
         let couleur = r.u8()?;
         let main = match r.u8()? {
@@ -167,10 +177,14 @@ impl Lettre {
                 )))
             }
         };
-        let corps = lire_corps(&mut r, schema)?;
+        let corps = match lire_corps(&mut r, schema)? {
+            Corps::Geste(g) => Corps::Geste(ecarter(g, (&appareil, Some(&nom)))),
+            autre => autre,
+        };
         r.finish()?;
         Ok(Self {
             marque,
+            appareil,
             nom,
             couleur,
             main,

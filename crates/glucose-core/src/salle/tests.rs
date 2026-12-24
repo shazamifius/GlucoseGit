@@ -182,6 +182,7 @@ fn lettre_une_lettre_se_relit_et_signe_chez_l_autre() {
     ] {
         let l = Lettre {
             marque: "a7".into(),
+            appareil: String::new(),
             nom: "Alice".into(),
             couleur: 4,
             main,
@@ -191,6 +192,7 @@ fn lettre_une_lettre_se_relit_et_signe_chez_l_autre() {
     }
     let humaine = Lettre {
         marque: "a7".into(),
+        appareil: String::new(),
         nom: "Alice".into(),
         couleur: 4,
         main: Main::Humain,
@@ -325,6 +327,7 @@ fn regard_1_une_selection_tient_dans_un_curseur() {
     let (cle, salle) = (code.cle(), code.salle());
     let selection = |ids: Vec<String>| Lettre {
         marque: "a7".into(),
+        appareil: String::new(),
         nom: "Aigle Émeraude".into(),
         couleur: 4,
         main: Main::Humain,
@@ -405,6 +408,7 @@ fn lettre_une_lettre_abimee_ne_fait_jamais_paniquer() {
     for corps in corps {
         let lettre = Lettre {
             marque: "m".into(),
+            appareil: String::new(),
             nom: "Nom".into(),
             couleur: 3,
             main: Main::Agent("Claude".into()),
@@ -509,6 +513,7 @@ fn salle_un_geste_recu_ne_pose_jamais_une_boite_non_finie() {
             };
             let lettre = Lettre {
                 marque: "m".into(),
+                appareil: String::new(),
                 nom: "N".into(),
                 couleur: 0,
                 main: Main::Humain,

@@ -1,14 +1,12 @@
 //! **Ma pile sur un canevas partagé** : ce qui défait mes gestes, et ce qui refait ce que j'ai défait.
 
 use super::Participation;
-use crate::store::journal::partage::{EditionPartagee, GestePartage};
-use crate::store::journal::{Edit, Etiquette, Signer};
-use crate::store::noms_de_tableaux::{
-    au_present as nom_present, est_d_ici, renommer_l_edition, rideau_dit,
-};
+use crate::store::journal::partage::GestePartage;
+use crate::store::journal::{Etiquette, Signer};
+use crate::store::noms_de_tableaux::{au_present as nom_present, renommer_l_edition};
+use crate::store::rideau_ouvert::PasDOuverture;
 use crate::store::Store;
-use crate::types::{Board, Project};
-use std::cell::Cell;
+use crate::types::Project;
 
 impl Participation {
     /// Ce qui défait mon geste entre dans la pile — fondu dans le sommet s'il est un pas de la même
@@ -54,37 +52,19 @@ impl Participation {
     }
 }
 
-/// **Ce pas, au nom que ses rideaux portent aujourd'hui** : ouvert ou repris depuis, un rideau en a changé. Rien n'est à tenir
-/// à jour dans la pile : la racine retrouve le vivant.
-///
-/// Rien s'il rendait, dans un rideau rouvert d'un autre appareil, ce qui a été écrit pendant qu'il était fermé. Et un rideau qui
-/// a changé de nom ne se retire plus en défaisant sa naissance : d'autres ont pu y écrire.
-pub(super) fn au_present(mut geste: GestePartage, projet: &Project) -> Option<GestePartage> {
-    let fuit = Cell::new(false);
-    let present = |nom: &str| {
-        let neuf = nom_present(projet, nom)?;
-        fuit.set(fuit.get() || est_d_ici(nom) && !est_d_ici(&neuf));
-        Some(neuf)
-    };
-    geste.editions.retain(|e| match e {
-        EditionPartagee::Telle(Edit::Board { slot }) => {
-            let b = slot.after.as_deref().or(slot.before.as_deref());
-            let ne = slot.before.is_some() != slot.after.is_some();
-            let rideau = |b: &&Board| rideau_dit(&b.id) == Some(&b.id);
-            (b.filter(rideau)).is_none_or(|b| !(ne && nom_present(projet, &b.id).is_some()))
-        }
-        _ => true,
-    });
+/// **Ce pas, au nom que mes rideaux portent aujourd'hui** : ouvert ou repris depuis, un rideau en a changé. Rien n'est à tenir à
+/// jour dans la pile : la racine retrouve le vivant.
+pub(super) fn au_present(mut geste: GestePartage, projet: &Project, appareil: &str) -> GestePartage {
     for e in &mut geste.editions {
-        renommer_l_edition(e, &present);
+        renommer_l_edition(e, &|nom| nom_present(projet, nom, appareil));
     }
-    (!fuit.get()).then_some(geste)
+    geste
 }
 
 impl Store {
     /// **Défaire une ouverture est une reprise, la refaire une réouverture** ([`Store::refaire_une_ouverture`]). Son pas reste
     /// dans la pile, à sa place : c'est lui qui empêche `Ctrl+Z` de rendre dans un rideau ouvert un mot effacé pendant
-    /// qu'il était fermé.
+    /// qu'il était fermé. Trop tôt pour rouvrir, il y attend. `None` si ce pas n'ouvre ni ne reprend rien.
     pub(super) fn refaire_l_ouverture(
         &mut self,
         geste: &GestePartage,
@@ -103,7 +83,11 @@ impl Store {
                 p.refaire.push(retour);
             }
         }
-        fait
+        if fait == Some(PasDOuverture::TropTot) {
+            let pile = if en_arriere { &mut p.defaire } else { &mut p.refaire };
+            pile.push(geste.clone());
+        }
+        fait.map(|f| f == PasDOuverture::Fait)
     }
 
     /// Combien de mes gestes je peux défaire, et refaire, sur ce canevas partagé.

@@ -220,6 +220,7 @@ fn bug_133_une_lettre_refusee_dit_son_numero() {
     let (lien, mut fil) = un_fil();
     let lettre = Lettre {
         marque: "b0b".into(),
+        appareil: String::new(),
         nom: "Bob".into(),
         couleur: 0,
         main: glucose_core::store::journal::Main::Humain,
@@ -254,6 +255,7 @@ fn bug_46_le_rattrapage_n_est_pas_du_direct() {
     let (lien, mut fil) = un_fil();
     let lettre = Lettre {
         marque: "b0b".into(),
+        appareil: String::new(),
         nom: "Bob".into(),
         couleur: 0,
         main: glucose_core::store::journal::Main::Humain,

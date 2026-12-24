@@ -13,12 +13,13 @@ mod rideaux;
 
 use super::images::ECART_D_UNE_COPIE;
 use super::journal::fusion_projet::{
-    fondre_le_document, rebatir_avec_les_repris, sans_ancetre, Rebati,
+    rebatir_avec, sans_ancetre,
 };
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Slot};
-use super::noms_de_tableaux::{est_sous, ouvre};
+use super::noms_de_tableaux::ouvert_par;
+use super::rideau_ouvert::ouverts_dits;
 use super::Store;
 use crate::types::{Annotation, BoardImage, Project};
 use std::collections::HashSet;
@@ -30,41 +31,6 @@ pub struct CeQueLaSalleGarde<'a> {
     pub gestes: &'a [(u64, GestePartage)],
     /// Le numéro où elle en est.
     pub n: u64,
-}
-
-/// **Ce que ce document contient à coup sûr de cette salle.**
-#[derive(Debug, Clone, Copy)]
-pub struct Contenu<'a> {
-    /// Le dernier numéro, au moins : trop bas ne gêne pas.
-    pub n: u64,
-    /// La lecture sous laquelle le fichier a vécu (fiche 367) : l'ancêtre se rebâtit comme il l'a lu.
-    pub lecture: Lecture,
-    /// Mes marques depuis ce numéro. Un rideau que j'ai ouvert dit la mienne dans son nom : partie sans que la salle me
-    /// réponde, son ouverture est pourtant de ce document.
-    pub marques: &'a [String],
-}
-
-impl<'a> Contenu<'a> {
-    /// Jusqu'à ce numéro, lu par champ, et rien de plus.
-    pub fn jusqu_a(n: u64) -> Self {
-        let (lecture, marques) = (Lecture::ParChamp, &[][..]);
-        Self {
-            n,
-            lecture,
-            marques,
-        }
-    }
-
-    fn rebatir(&self, salle: &CeQueLaSalleGarde) -> Rebati {
-        // La première fois seulement : quand un autre repose ce rideau, ce n'est pas mon ouverture.
-        let mut nes = HashSet::new();
-        let miennes: HashSet<u64> = (salle.gestes.iter())
-            .filter(|(_, g)| ouvre(g).is_some_and(|r| nes.insert(r) && est_sous(r, self.marques)))
-            .map(|(n, _)| *n)
-            .collect();
-        let compris = |n| n <= self.n || miennes.contains(&n);
-        rebatir_avec_les_repris(salle.base, salle.gestes, &compris, self.lecture)
-    }
 }
 
 /// **Ce qui s'est rencontré au retour.**
@@ -125,36 +91,26 @@ impl Store {
     pub fn revenir_dans_la_salle(
         &mut self,
         salle: CeQueLaSalleGarde,
-        retenu: Option<Contenu>,
+        retenu: Option<(u64, Lecture)>,
         marque: &str,
         ecrivain: bool,
     ) -> Option<Revenu> {
         if self.journal.is_open() {
             return None;
         }
-        let mut salle_d_ici = rebatir_avec_les_repris(
-            salle.base,
-            salle.gestes,
-            &|n| n <= salle.n,
-            Lecture::ParChamp,
-        );
-        let passe = retenu.map(|r| r.rebatir(&salle));
-        let mut ancetre = match &passe {
-            Some(p) => p.projet.clone(),
-            None => sans_ancetre(&self.project, &salle_d_ici.projet),
+        self.revient = true;
+        let (mut la_bas, morts) =
+            rebatir_avec(salle.base, salle.gestes, &|n, _| n <= salle.n, Lecture::ParChamp);
+        let mut ancetre = match retenu {
+            Some(r) => self.le_passe_commun(&salle, r),
+            None => sans_ancetre(&self.project, &la_bas),
         };
-        let accord = self.accorder_mes_rideaux(&mut rideaux::Documents {
-            la_bas: &mut salle_d_ici,
-            ancetre: &mut ancetre,
-            passe: passe.as_ref(),
-            marques: retenu.map_or(&[], |r| r.marques),
-        });
-        let (mut la_bas, morts) = (salle_d_ici.projet, salle_d_ici.morts);
+        let repris = self.accorder_mes_rideaux(&la_bas, &mut ancetre);
         // Un rideau d'avant les noms en prend un, loin de la salle ; ceux qu'elle connaît, une fois rentré.
         let connus = self.noms_connus_de(&[&la_bas, &ancetre]);
         self.nommer_selon_le_lieu(&connus);
-        let partis = self.mes_tableaux_tels_qu_ici(&mut [&mut la_bas, &mut ancetre]);
-        let fusion = fondre_le_document(&ancetre, &self.project, &la_bas);
+        self.mes_tableaux_tels_qu_ici(&mut [&mut la_bas, &mut ancetre]);
+        let fusion = self.fondre_avec_les_rideaux(&ancetre, &la_bas);
         let ecrits = (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1));
         let noms = (fusion.conflits.iter()).chain(ecrits.map(|c| &c.0));
         let versions = versions_d_ici(&self.project, &noms.cloned().collect::<Vec<_>>());
@@ -165,10 +121,8 @@ impl Store {
         self.resync_next_id();
         let entre = self.rentrer(marque, ecrivain, salle.n);
         if let Some(p) = self.partage.as_mut() {
-            p.revient = true;
             p.morts = morts;
-            p.rideaux_repris.extend(accord.repris);
-            accord.lettres.into_iter().for_each(|l| p.dire(l));
+            p.rideaux_repris.extend(repris);
         }
         let mut voulu = fusion.projet;
         let a_cote_poses = self.poser_a_cote(versions, &mut voulu);
@@ -180,12 +134,8 @@ impl Store {
             self.set_active_board_id(vue);
         }
         self.reposer_mes_portes(portes);
-        let rapatries = self.rapatrier_mes_rideaux(&partis);
-        self.partager_les_gestes();
-        if let Some(p) = self.partage.as_mut() {
-            p.revient = false;
-        }
-        self.retirer_les_repris();
+        let rapatries = self.rapatrier_mes_rideaux();
+        self.revient = false;
         entre.then_some(Revenu {
             conflits: fusion.conflits,
             croises: fusion.croises,
@@ -194,6 +144,17 @@ impl Store {
             gardes,
             pris_entiers,
         })
+    }
+
+    /// **La salle, jusqu'où ce document la contient à coup sûr** — et les ouvertures de mes rideaux : une lettre refusée retient ce
+    /// numéro bien avant elles, mais ils portent leur nom.
+    fn le_passe_commun(&self, salle: &CeQueLaSalleGarde, (n, lecture): (u64, Lecture)) -> Project {
+        let ici = |r: &str| self.project.boards.iter().any(|b| b.id == r);
+        let mienne = |g: &GestePartage| {
+            ouverts_dits(g, true).any(|r| ouvert_par(r, &self.appareil) && ici(r))
+        };
+        let compris = |m, g: &GestePartage| m <= n || mienne(g);
+        rebatir_avec(salle.base, salle.gestes, &compris, lecture).0
     }
 
     /// Les tableaux que ces documents ont, et ceux de mes rideaux dont ils n'ont que la fiche : renommés avant le retour, elle
@@ -211,34 +172,27 @@ impl Store {
     /// **Mes tableaux d'ici, tels qu'ils sont ici, dans les documents de la salle** (PARTAGE-3) :
     /// ce que la salle en garde (une copie partie avant la règle, qu'une version d'avant a pu
     /// toucher) n'est pas une version à fondre — la fusion n'y voit rien à faire ; de même les
-    /// fiches de mes rideaux (🐞 145). Rend ce que la salle en connaissait : tableaux et fiches.
+    /// fiches de mes rideaux (🐞 145).
     fn mes_tableaux_tels_qu_ici(
         &self,
         documents: &mut [&mut crate::types::Project],
-    ) -> HashSet<String> {
+    ) {
         use super::journal::reste_ici::tableaux_d_ici;
         let ici = tableaux_d_ici(&self.project, self.proprietaire.as_deref());
-        let mut partis = HashSet::new();
         let nes_loin = self.rideaux_nes_loin(&ici, documents);
         for id in ici.difference(&nes_loin) {
             let Some(local) = self.project.boards.iter().find(|b| b.id == *id) else {
                 continue;
             };
-            for (k, doc) in documents.iter_mut().enumerate() {
+            for doc in documents.iter_mut() {
                 match doc.boards.iter_mut().find(|b| b.id == *id) {
-                    Some(b) => {
-                        if k == 0 {
-                            partis.insert(id.clone());
-                        }
-                        b.clone_from(local);
-                    }
+                    Some(b) => b.clone_from(local),
                     None => doc.boards.push(local.clone()),
                 }
             }
         }
         let moi = self.proprietaire.as_deref();
-        super::rapatrier::mes_fiches_telles_qu_ici(&self.project, moi, documents, &mut partis);
-        partis
+        super::rapatrier::mes_fiches_telles_qu_ici(&self.project, moi, documents);
     }
 
     /// **Les tableaux d'ici nés avec leur membrane, loin de la salle** : le geste du retour les pose avec elle, et `Ctrl+Z`

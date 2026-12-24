@@ -62,6 +62,7 @@ mod importer;
 pub mod journal;
 mod lecteur;
 mod lot;
+pub mod interdit;
 mod membranes;
 pub mod mesurer;
 pub mod miroir_disque;
@@ -88,7 +89,7 @@ mod restaurer;
 pub mod retour;
 mod revenir;
 mod rideau_ouvert;
-pub use rideau_ouvert::Ouverture;
+pub use rideau_ouvert::{Ouverture, Retenue};
 mod rideaux;
 pub use rideaux::{PART_MAX, PART_MIN};
 mod selection;
@@ -111,7 +112,7 @@ pub use membranes::Emport;
 pub use navigation::build_folder_stack;
 pub use order::StackMove;
 pub use participation::{Arrivee, Croisement, Envoi, Participation, Sortant};
-pub use revenir::{appartient::BIENVENUE, CeQueLaSalleGarde, Contenu, Revenu};
+pub use revenir::{appartient::BIENVENUE, CeQueLaSalleGarde, Revenu};
 pub use voisine::Voisine;
 
 use crate::types::{AssetStore, Project};
@@ -187,6 +188,18 @@ pub struct Store {
     /// jamais le tableau de l'un d'eux. Inconnu : tous les rideaux personnels sont protégés.
     pub proprietaire: Option<String>,
 
+    /// **La marque de cet appareil** (PARTAGE-4) : un rideau ouvert la porte dans son nom, et seul cet appareil y écrit. Elle
+    /// vit dans son dossier, jamais dans le document : une copie du fichier ailleurs n'en est pas propriétaire. Vide tant
+    /// qu'on ne la sait pas : aucun rideau ne s'ouvre.
+    pub appareil: String,
+    /// Le propriétaire du rideau où un geste vient d'être refusé : ce qu'on dit à qui l'a fait.
+    pub rideau_refuse: Option<String>,
+    /// Mes rideaux ouverts qui se sont fermés ici sans moi : retirés de chez les autres par un de mes appareils, ou absents de la
+    /// salle à mon retour. L'interface le dit, et remet à zéro.
+    pub rideaux_refermes: usize,
+    /// Le retour dans la salle pose ici ce que d'autres ont écrit dans leurs rideaux.
+    revient: bool,
+
     /// Les bornes du contenu, gardées d'une image à l'autre (invariant BORNES-1, documenté
     /// sur [`Store::content_bounds`]). Mutabilité intérieure : répondre vite à une question
     /// de lecture ne doit pas obliger l'appelant à tenir le document en écriture. Le moteur
@@ -230,6 +243,10 @@ impl Store {
             version: 1,
             identite: ids::identite_d_instant(),
             proprietaire: None,
+            appareil: String::new(),
+            rideau_refuse: None,
+            rideaux_refermes: 0,
+            revient: false,
             bornes: std::cell::RefCell::default(),
             groupe: std::cell::RefCell::default(),
             glisser: None,

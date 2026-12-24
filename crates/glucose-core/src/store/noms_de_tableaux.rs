@@ -86,14 +86,17 @@ fn est_a(nom: &str, appareil: &str) -> bool {
     est_d_ici(nom) || ouvert_par(nom, appareil)
 }
 
+/// **Mon rideau de cette racine**, sous le nom qu'il porte aujourd'hui ; `None` s'il n'est pas à moi, ou n'est plus là.
+pub(super) fn vivant<'a>(projet: &'a Project, nom: &str, appareil: &str) -> Option<&'a str> {
+    let rideau = rideau_dit(nom).filter(|r| est_a(r, appareil))?;
+    let miens = || rideaux_dits(projet).filter(|id| est_a(id, appareil));
+    (miens().find(|id| *id == rideau)).or_else(|| miens().find(|id| racine(id) == racine(rideau)))
+}
+
 /// **Ce nom, tel que mon rideau s'appelle aujourd'hui** ; `None` s'il n'est pas à moi, n'a pas changé, ou n'est plus là.
 pub(super) fn au_present(projet: &Project, nom: &str, appareil: &str) -> Option<String> {
-    let rideau = rideau_dit(nom).filter(|r| est_a(r, appareil))?;
-    if projet.boards.iter().any(|b| b.id == rideau) {
-        return None;
-    }
-    let mut miens = rideaux_dits(projet).filter(|id| est_a(id, appareil));
-    let la = miens.find(|id| racine(id) == racine(rideau))?;
+    let rideau = rideau_dit(nom)?;
+    let la = vivant(projet, nom, appareil).filter(|la| *la != rideau)?;
     Some(format!("{la}{}", &nom[rideau.len()..]))
 }
 
@@ -490,25 +493,56 @@ pub(super) fn oter(p: &mut Project, nom: &str) {
     }
 }
 
-/// **Le rideau `nom`, tel qu'il est dans `la`** : son tableau, ce qu'on ouvre depuis lui, sa fiche dans sa membrane ; rien s'il
-/// n'y est pas.
+/// **Le rideau `nom`, tel qu'il est dans `la`** : son tableau, ce qu'on ouvre depuis lui, sa fiche dans sa membrane — et la
+/// membrane, si elle n'est pas là ; rien s'il n'y est pas. D'où l'on regarde ces tableaux ne change pas.
 pub(super) fn tel_que(p: &mut Project, la: &Project, nom: &str) {
-    oter(p, nom);
-    let siens = la.boards.iter().filter(|b| rideau_dit(&b.id) == Some(nom));
-    p.boards.extend(siens.cloned());
-    for a in la.boards.iter().flat_map(|b| &b.annotations) {
-        let sienne = |c: &&MembraneCurtain| c.board_id.as_deref() == Some(nom);
-        let Some(fiche) = fiches_de(a).iter().find(sienne) else {
+    let siens = || la.boards.iter().filter(|b| rideau_dit(&b.id) == Some(nom));
+    (p.boards).retain(|b| rideau_dit(&b.id) != Some(nom) || siens().any(|l| l.id == b.id));
+    for sien in siens() {
+        match p.boards.iter_mut().find(|b| b.id == sien.id) {
+            Some(b) => {
+                let (vue, signets) = (b.viewport, std::mem::take(&mut b.bookmarks));
+                b.clone_from(sien);
+                (b.viewport, b.bookmarks) = (vue, signets);
+            }
+            None => p.boards.push(sien.clone()),
+        }
+    }
+    sa_porte_telle_que(p, la, nom);
+}
+
+fn sa_porte_telle_que(p: &mut Project, la: &Project, nom: &str) {
+    let sienne = |c: &MembraneCurtain| c.board_id.as_deref() == Some(nom);
+    let porte = la.boards.iter().find_map(|b| {
+        let mut notes = b.annotations.iter();
+        notes.find_map(|a| Some((b, a, fiches_de(a).iter().position(sienne)?)))
+    });
+    let mut posee = false;
+    for note in p.boards.iter_mut().flat_map(|b| &mut b.annotations) {
+        let Annotation::Membrane { id, curtains, .. } = note else {
             continue;
         };
-        for note in p.boards.iter_mut().flat_map(|b| &mut b.annotations) {
-            match note {
-                Annotation::Membrane { id, curtains, .. } if id == a.id() => {
-                    curtains.push(fiche.clone());
+        match porte.filter(|(_, a, _)| a.id() == id) {
+            Some((_, a, j)) => {
+                let fiche = fiches_de(a)[j].clone();
+                match curtains.iter_mut().find(|c| sienne(c)) {
+                    Some(c) => *c = fiche,
+                    None => curtains.insert(j.min(curtains.len()), fiche),
                 }
-                _ => {}
+                posee = true;
             }
+            None => curtains.retain(|c| !sienne(c)),
         }
+    }
+    let Some((ou, a, _)) = porte.filter(|_| !posee) else {
+        return;
+    };
+    let mut seule = a.clone();
+    if let Annotation::Membrane { curtains, .. } = &mut seule {
+        curtains.retain(|c| sienne(c));
+    }
+    if let Some(b) = p.boards.iter_mut().find(|b| b.id == ou.id) {
+        b.annotations.push(seule);
     }
 }
 

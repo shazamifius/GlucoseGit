@@ -6,7 +6,7 @@ use crate::curtain_model::CurtainOwner;
 use crate::hasard::Hasard;
 use crate::store::journal::partage::EditionPartagee;
 use crate::store::journal::{Edit, Slot};
-use crate::store::revenir::{CeQueLaSalleGarde, Contenu, Revenu};
+use crate::store::revenir::{CeQueLaSalleGarde, Revenu};
 use crate::types::{Annotation, Viewport};
 use std::collections::BTreeMap;
 
@@ -15,34 +15,29 @@ pub(super) fn ferme(s: &Store) -> Store {
     let mut loin = Store::new("x");
     loin.load_project(s.project.clone());
     loin.proprietaire.clone_from(&s.proprietaire);
+    loin.appareil.clone_from(&s.appareil);
     loin
 }
 
 /// **Revient dans la salle**, comme au lancement : `vu`, le dernier numéro que le fichier contient. Rend ce qui s'est
 /// rencontré.
 pub(super) fn rentrer(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> Vec<String> {
-    rentrer_de(salle, s, (vu, &[]), marque)
-}
-
-/// Le même ; il a partagé sous `marques` depuis ce numéro.
-pub(super) fn rentrer_de(
-    salle: &Salle,
-    s: &mut Store,
-    (vu, marques): (usize, &[String]),
-    marque: &str,
-) -> Vec<String> {
-    let revenu = revenir(salle, s, (vu, marques), marque);
+    let revenu = revenir(salle, s, vu, marque);
     assert_eq!(revenu.gardes, 0, "une édition du retour a été refusée");
     revenu.conflits
 }
 
 /// Le même retour, et tout ce qu'il a fait.
-fn revenir(
-    salle: &Salle,
-    s: &mut Store,
-    (vu, marques): (usize, &[String]),
-    marque: &str,
-) -> Revenu {
+pub(super) fn revenir(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> Revenu {
+    revenir_de(salle, s, Some(vu as u64), marque)
+}
+
+/// Cette salle n'est pas celle qu'il a connue : aucun passé commun.
+pub(super) fn revenir_sans_passe(salle: &Salle, s: &mut Store, marque: &str) {
+    revenir_de(salle, s, None, marque);
+}
+
+fn revenir_de(salle: &Salle, s: &mut Store, vu: Option<u64>, marque: &str) -> Revenu {
     let gestes: Vec<(u64, GestePartage)> = (salle.lettres[1..].iter())
         .filter_map(|(n, s)| match &s.envoi {
             Envoi::Geste(g) => Some((*n, g.clone())),
@@ -57,11 +52,8 @@ fn revenir(
         gestes: &gestes,
         n: salle.lettres.len() as u64,
     };
-    let contenu = Contenu {
-        marques,
-        ..Contenu::jusqu_a(vu as u64)
-    };
-    let revenu = s.revenir_dans_la_salle(garde, Some(contenu), marque, true);
+    let lecture = crate::store::journal::par_propriete::Lecture::ParChamp;
+    let revenu = s.revenir_dans_la_salle(garde, vu.map(|vu| (vu, lecture)), marque, true);
     revenu.unwrap()
 }
 
@@ -70,7 +62,7 @@ fn revenir(
 fn rouvrir_n_ecrit_rien(salle: &Salle, s: &Store, comment: &str) {
     let mut s = ferme(s);
     let avant = s.project.clone();
-    let revenu = revenir(salle, &mut s, (salle.lettres.len(), &[]), "z9");
+    let revenu = revenir(salle, &mut s, salle.lettres.len(), "z9");
     assert_eq!(revenu.pris_entiers, 0, "{comment} : un tableau repris");
     let ecrits = s.journal.prendre_les_ecrits();
     assert!(ecrits.is_empty(), "{comment} : l'histoire s'allonge");
@@ -116,7 +108,7 @@ fn retour_266_ma_vue_et_mes_signets_restent_les_miens() {
                 1
             );
         }
-        let revenu = revenir(&salle, &mut bob, (vu, &[]), "k9");
+        let revenu = revenir(&salle, &mut bob, vu, "k9");
         assert_eq!(revenu.pris_entiers, usize::from(passe_devant));
         assert_eq!(bob.viewport(), vue);
         assert_eq!(bob.bookmark(&main, "1"), Some(signet));
@@ -428,7 +420,7 @@ fn porte_260_retiree_puis_rendue_d_un_coup_elle_reste_seule() {
     assert_eq!(alice.onglets().count(), 1);
 }
 
-/// **Bob retire le dossier qui contenait la membrane** : une autre l'accueille sur le premier tableau.
+/// **Bob retire le dossier qui contenait la membrane** : elle revient sur le premier tableau.
 #[test]
 fn porte_260_le_dossier_retire_la_membrane_revient_ailleurs() {
     let (mut salle, mut alice, mut bob, _) = avec_un_rideau_personnel();
@@ -450,9 +442,7 @@ fn porte_260_le_dossier_retire_la_membrane_revient_ailleurs() {
     salle.poster(&mut bob);
     salle.livrer(&mut alice);
     assert!(alice.project.boards.iter().all(|b| b.id != dedans));
-    let (la, porte) = alice.membrane_du_rideau(&t).expect("sa porte");
-    assert_eq!(la, main);
-    assert_ne!(porte, "m2", "neuve, sans rien dire de celle d'avant");
+    assert_eq!(alice.membrane_du_rideau(&t), Some((main.as_str(), "m2")));
     assert_eq!(alice.onglets().count(), 1);
 }
 

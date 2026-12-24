@@ -31,8 +31,8 @@ impl Scene {
             echanger(&mut salle, &mut [&mut alice, &mut bob]);
         }
         ecrire(&mut alice, &t, "prive");
-        alice.update_annotation(&nomme(&alice, &t), "secret", |a| {
-            *a = Annotation::text("secret", 0.0, 0.0, "prive-aussi");
+        alice.update_annotation(&nomme(&alice, &t), "ferme", |a| {
+            *a = Annotation::text("ferme", 0.0, 0.0, "prive-aussi");
         });
         Self {
             salle,
@@ -80,7 +80,7 @@ fn fuite_ce_qu_on_ecrit_apres_la_reprise_ne_part_par_aucun_chemin() {
                 s.alice.undo();
                 s.echanger();
             }
-            assert_eq!(a_qui(&s.alice, &s.t), Some(Ouverture::Partage));
+            assert_eq!(a_qui(&s.alice, &s.t), Some(Ouverture::Montre));
         }),
         ("annuler, puis tout refaire", |s| {
             for _ in 0..3 {
@@ -124,42 +124,6 @@ fn fuite_ce_qu_on_ecrit_apres_la_reprise_ne_part_par_aucun_chemin() {
             chemin(&mut s);
             s.rien_n_est_parti(&format!("{cas} (reprise arrivée : {dans_la_salle})"));
         }
-    }
-}
-
-/// **Repris de ses deux appareils, puis rouvert de l'autre pendant qu'elle est là** : ni `Ctrl+Z`, ni `Ctrl+Y` ne rendent dans
-/// le rideau ouvert ce qu'elle y avait écrit, retiré ou défait seule.
-#[test]
-fn fuite_rouvert_d_ailleurs_sa_pile_n_y_ecrit_plus() {
-    for defaire in [true, false] {
-        let mut s = Scene::reprise(false);
-        let mut mobile = s.salle.rejoindre("m9", true);
-        mobile.proprietaire = Some("Alice".into());
-        assert!(ouvrir(&mut mobile, &s.t, Ouverture::MoiSeul));
-        for _ in 0..2 {
-            let tous = &mut [&mut mobile, &mut s.alice, &mut s.bob];
-            echanger(&mut s.salle, tous);
-        }
-        if defaire {
-            s.alice
-                .remove_annotations(&nomme(&s.alice, &s.t), &["prive"]);
-        } else {
-            s.alice.undo();
-            s.alice.undo();
-        }
-        assert!(ouvrir(&mut mobile, &s.t, Ouverture::Partage));
-        echanger(&mut s.salle, &mut [&mut mobile]);
-        s.echanger();
-        assert_eq!(a_qui(&s.alice, &s.t), Some(Ouverture::Partage));
-        for _ in 0..3 {
-            if defaire {
-                s.alice.undo();
-            } else {
-                s.alice.redo();
-            }
-            s.echanger();
-        }
-        s.rien_n_est_parti(&format!("défaire : {defaire}"));
     }
 }
 
@@ -207,7 +171,7 @@ fn fuite_une_lettre_perdue_deux_fois_ne_dit_pas_le_rideau() {
 #[test]
 fn fuite_une_ouverture_perdue_deux_fois_ne_dit_pas_la_suite() {
     let (salle, mut alice, bob, t) = avec_un_rideau();
-    assert!(ouvrir(&mut alice, &t, Ouverture::Partage));
+    assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
     ecrire(&mut alice, &t, "prive");
     let parti = perdues_deux_fois((salle, alice, bob, t));

@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::store::images::ECART_D_UNE_COPIE;
+use crate::store::journal::par_propriete::Lecture;
 use crate::store::journal::partage::{EditionPartagee, Rencontre};
 use crate::store::journal::{Edit, Etiquette};
 use crate::store::CeQueLaSalleGarde;
@@ -13,6 +14,14 @@ const T: &str = "main";
 
 fn img(id: &str, x: f64) -> BoardImage {
     BoardImage::new(id, x, 0.0, 100.0, 100.0)
+}
+
+/// **Une lettre d'ici se lit entière chez les autres** : écartée, elle ne vaudrait que pour celui qui l'a écrite.
+pub(super) fn se_lit_entiere(qui: &Store, lettre: &Sortant) {
+    if let Envoi::Geste(g) = &lettre.envoi {
+        let lue = crate::store::interdit::ecarter(g.clone(), qui.de_qui());
+        assert!(lue == *g, "les autres écartent cette lettre : {lettre:?}");
+    }
 }
 
 /// **La salle**, simulée : elle numérote les lettres dans l'ordre où elles arrivent.
@@ -26,6 +35,7 @@ impl Salle {
     pub(super) fn poster(&mut self, qui: &mut Store) {
         qui.partager_les_gestes();
         for s in qui.prendre_les_sortants() {
+            se_lit_entiere(qui, &s);
             let n = self.lettres.len() as u64 + 1;
             self.lettres.push((n, s));
         }
@@ -75,6 +85,7 @@ impl Salle {
             panic!("la base d'abord");
         };
         let mut st = Store::new("ailleurs");
+        st.appareil = format!("appareil{marque}");
         st.load_project((**p).clone());
         assert!(st.rejoindre(marque, ecrivain, *n));
         self.livrer(&mut st);
@@ -87,6 +98,7 @@ pub(super) fn depart() -> (Salle, Store, Store) {
     let mut p = Project::new("partagé");
     p.boards[0].images = vec![img("a", 0.0), img("b", 1.0), img("c", 2.0)];
     let mut alice = Store::new("x");
+    alice.appareil = "appareila7".into();
     alice.load_project(p);
     assert!(alice.partager_ce_canevas("a7"));
     let mut salle = Salle::default();
@@ -525,7 +537,7 @@ pub(super) fn revenir(
         gestes: &gestes,
         n,
     };
-    let retenu = retenu.map(crate::store::revenir::Contenu::jusqu_a);
+    let retenu = retenu.map(|n| (n, Lecture::ParChamp));
     (alice.revenir_dans_la_salle(ce_qu_elle_garde, retenu, "a7", true)).map(|r| {
         (r.conflits.into_iter())
             .chain(r.croises.into_iter().map(|c| c.0))

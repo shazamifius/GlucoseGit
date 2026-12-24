@@ -45,6 +45,7 @@ fn video_2_la_lettre_a_la_salle_s_ecrit_au_plus_petit_schema() {
     for (choix, schema) in [(ChoixVideo::default(), MIROIR_DEPUIS), (AUTO, VIDEO_DEPUIS)] {
         let l = Lettre {
             marque: "a7".into(),
+            appareil: String::new(),
             nom: "Alice".into(),
             couleur: 4,
             main: Main::Humain,

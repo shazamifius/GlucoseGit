@@ -8,6 +8,7 @@
 //! tableau qui la porte) ; retirer la membrane l'emporte dans le même geste.
 
 use super::journal::{Edit, Slot};
+use super::noms_de_tableaux::{ouvert_dit, ouvert_par};
 use super::Store;
 use crate::curtain_model::{can_see, create_curtain, CurtainOwner};
 use crate::error::{CoreError, CoreResult};
@@ -168,14 +169,20 @@ impl Store {
     /// n'est enregistré). **`Ctrl+Z` ne le défait pas**, et ne rend jamais l'ancien nom
     /// (`journal/signataires.rs`).
     pub fn changer_le_proprietaire(&mut self, ancien_id: &str, nouveau: &CurtainOwner) -> usize {
+        let appareil = self.appareil.clone();
+        // Ouvert depuis un autre appareil, c'est à lui de changer sa fiche.
+        let a_signer = |c: &MembraneCurtain| {
+            let ouvert = c.board_id.as_deref().and_then(ouvert_dit);
+            c.owner_id == ancien_id && ouvert.is_none_or(|r| ouvert_par(r, &appareil))
+        };
         let a_changer = |c: &MembraneCurtain| {
-            c.owner_id == ancien_id
+            a_signer(c)
                 && (c.owner_id != nouveau.id
                     || c.owner_name != nouveau.name
                     || c.owner_color != nouveau.color)
         };
         let signer = |c: &mut MembraneCurtain| {
-            if c.owner_id == ancien_id {
+            if a_signer(c) {
                 c.owner_id.clone_from(&nouveau.id);
                 c.owner_name.clone_from(&nouveau.name);
                 c.owner_color.clone_from(&nouveau.color);

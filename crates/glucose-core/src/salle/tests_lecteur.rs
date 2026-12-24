@@ -28,6 +28,7 @@ fn curseur() -> Corps {
 fn l_annonce_se_relit_au_plus_petit_schema() {
     let l = Lettre {
         marque: "m".into(),
+        appareil: String::new(),
         nom: "Téléphone".into(),
         couleur: 2,
         main: Main::Humain,

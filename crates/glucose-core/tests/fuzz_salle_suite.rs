@@ -43,6 +43,7 @@ impl Hasard {
 fn lettre(corps: Corps) -> Lettre {
     Lettre {
         marque: "abc-1".into(),
+        appareil: String::new(),
         nom: "Moi".into(),
         couleur: 3,
         main: Main::Humain,

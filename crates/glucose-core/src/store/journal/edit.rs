@@ -135,19 +135,6 @@ pub enum Edit {
 }
 
 impl Edit {
-    /// Cette édition retire quelque chose, et ne pose rien à la place.
-    pub(in crate::store) fn retire(&self) -> bool {
-        match self {
-            Edit::Image { slot, .. } => slot.after.is_none(),
-            Edit::Annotation { slot, .. } => slot.after.is_none(),
-            Edit::Folder { slot, .. } => slot.after.is_none(),
-            Edit::Panel { slot, .. } => slot.after.is_none(),
-            Edit::Storyboard { slot, .. } => slot.after.is_none(),
-            Edit::Board { slot } => slot.after.is_none(),
-            _ => false,
-        }
-    }
-
     /// Identifiant du board porteur de la liste éditée, s'il y en a un.
     ///
     /// Les éditions qui portent sur le projet lui-même — ses boards, ses domaines, ses

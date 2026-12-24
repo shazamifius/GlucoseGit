@@ -33,12 +33,12 @@ mod arrivees;
 mod file;
 mod pile;
 pub(super) mod portes;
-mod repris;
 
 use super::journal::noms_morts::NomsMorts;
 use super::journal::partage::{GestePartage, Rencontre};
 use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_d_ici};
 use super::journal::{Ecrit, Etiquette, Main, Transaction};
+use super::noms_de_tableaux::{ouvert_par, rideaux_dits};
 use super::Store;
 use crate::types::Project;
 use file::{etat_present_de, rebaser, retraits_en_squelette, EnAttente};
@@ -113,21 +113,11 @@ pub struct Participation {
     arrivees: VecDeque<Arrivee>,
     /// Les gestes d'un lecteur, défaits aussitôt depuis la dernière lecture : ce qu'on lui dit.
     pub defaits_au_lecteur: usize,
-    /// Le propriétaire du rideau où un geste vient d'être refusé : ce qu'on dit à qui l'a fait.
-    pub rideau_refuse: Option<String>,
-    /// **Le retour dans la salle** : ce qui a été écrit loin d'elle y entre, même dans un rideau qu'un autre ne fait
-    /// plus que montrer — le refus est à la main qui fait, pas à ce qui est déjà fait.
-    pub(super) revient: bool,
     /// Les membranes, qu'un autre avait retirées, qui sont revenues : mon rideau personnel y vit.
     pub portes_reposees: Vec<String>,
-    /// **Les rideaux repris**, dont le nom ne revient pas ; et ceux que cet appareil a repris lui-même : ce qu'il y avait écrit
-    /// est déjà dans le sien.
+    /// **Les rideaux repris**, dont le nom ouvert ne revient pas.
     pub(super) morts: NomsMorts,
-    mes_reprises: HashSet<String>,
-    /// Ce qui s'est écrit dans un rideau avant de le savoir repris, et rouvert depuis : c'est à cet appareil de le redire.
-    a_redire: Vec<GestePartage>,
-    /// Ce qu'il reste à dire : le propriétaire de chaque rideau qu'il vient de reprendre, et que je voyais — moi, si c'est
-    /// depuis un autre appareil.
+    /// Ce qu'il reste à dire : le propriétaire de chaque rideau qu'il vient de reprendre, et que je voyais.
     pub rideaux_repris: Vec<String>,
     /// Mes lettres que la salle a sautées, renvoyées une fois sous leur nom (🐞 83) : sautée encore,
     /// l'état d'ici repart sous un nom neuf.
@@ -167,8 +157,7 @@ impl Participation {
         if part.editions.is_empty() {
             return None;
         }
-        let repris = self.morts.apprendre(&part);
-        self.mes_reprises.extend(repris);
+        self.morts.apprendre(&part);
         let id = self.nouvel_id();
         self.en_attente.push_back((
             id.clone(),
@@ -214,7 +203,7 @@ impl Participation {
         // La mienne se refait telle qu'elle attendait, sans rien de mes rideaux personnels.
         let revenue = self.en_attente.pop_front();
         let revenu = (revenue.as_ref()).map_or(revenu, |l| l.2.as_ref().unwrap_or(revenu));
-        let (revenu, ..) = &self.morts.lire(revenu, projet);
+        let revenu = &self.morts.trier(revenu);
         if let Some((id, ..)) = &revenue {
             self.renvoyees.remove(id);
         }
@@ -268,6 +257,12 @@ impl Store {
             return false;
         }
         self.nommer_selon_le_lieu(&HashSet::new());
+        // Une salle neuve : ce que j'avais ouvert à d'autres ne l'est pas à ceux-ci.
+        let ouverts: Vec<String> = (rideaux_dits(&self.project))
+            .filter(|r| ouvert_par(r, &self.appareil))
+            .map(str::to_string)
+            .collect();
+        self.refermer(&ouverts);
         let mut p = Participation::nouvelle(marque, true, 0);
         let id = p.nouvel_id();
         p.en_attente
@@ -489,22 +484,20 @@ impl Store {
         self.rejouer_un_pas(geste, en_arriere)
     }
 
-    /// Un pas ordinaire : par le nom que ses rideaux portent aujourd'hui, et sans rien rendre de ceux qui sont repris.
+    /// Un pas ordinaire : par le nom que mes rideaux portent aujourd'hui, sans rien rendre sous un nom mort.
     fn rejouer_un_pas(&mut self, geste: GestePartage, en_arriere: bool) -> bool {
         let Store {
             partage: Some(p),
             journal,
             project,
             proprietaire,
+            appareil,
             ..
         } = self
         else {
             return false;
         };
-        let Some(geste) = pile::au_present(geste, project) else {
-            return false;
-        };
-        let (geste, tardif) = p.morts.trier(&geste);
+        let geste = p.morts.trier(&pile::au_present(geste, project, appareil));
         let mut portes = portes::portes_de(project);
         let realisee = geste.appliquer(project).realisee;
         if realisee.is_empty() {
@@ -518,10 +511,7 @@ impl Store {
             p.defaire.push(retour);
         }
         let ici = tableaux_d_ici(project, None);
-        // Ce qui rentre dans un rideau repris ne se voit pas ici : la lettre le dit à qui l'a.
-        let mut a_dire = fait;
-        a_dire.editions.extend(tardif.editions);
-        let nom = p.envoyer(Main::Humain, a_dire, (&ici, proprietaire.as_deref()));
+        let nom = p.envoyer(Main::Humain, fait, (&ici, proprietaire.as_deref()));
         journal.publier_tel(realisee.clone(), Main::Humain, nom);
         super::undo::oublier_les_retires(self, &realisee);
         portes.extend(portes::portes_voulues(&geste));

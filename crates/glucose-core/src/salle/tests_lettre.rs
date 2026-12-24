@@ -9,6 +9,7 @@ use crate::store::journal::Main;
 fn une_lettre_du_schema_d_aujourd_hui_n_est_pas_refusee_comme_trop_neuve() {
     let lettre = Lettre {
         marque: "m".into(),
+        appareil: String::new(),
         nom: "N".into(),
         couleur: 1,
         main: Main::Humain,
@@ -48,6 +49,7 @@ fn fusion_132_un_geste_reste_lisible_d_une_version_d_avant() {
     };
     let lettre = Lettre {
         marque: "m".into(),
+        appareil: String::new(),
         nom: "N".into(),
         couleur: 1,
         main: Main::Humain,
@@ -67,6 +69,7 @@ fn nombre_436_le_curseur_d_un_pair_reste_dans_le_monde() {
     let lu = |x: f64, y: f64| {
         let lettre = Lettre {
             marque: "m".into(),
+            appareil: String::new(),
             nom: "N".into(),
             couleur: 1,
             main: Main::Humain,
