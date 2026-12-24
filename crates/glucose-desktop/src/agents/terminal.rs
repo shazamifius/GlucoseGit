@@ -249,12 +249,16 @@ pub fn resultat_de(ligne: &str) -> Result<Json, String> {
         return Err(texte.to_string());
     }
     let rendu = Json::lire(texte).unwrap_or_else(|_| Json::from(texte));
-    Ok(ecrire_l_image(resultat, rendu, &std::env::temp_dir()))
+    let vues = crate::present::souvenir::dossier().join("vues");
+    Ok(ecrire_l_image(resultat, rendu, &vues))
 }
 
 /// **Une image dans la réponse** (`glucose voir`) : une ligne de commande ne la montre
 /// pas, et ses centaines de Ko en base64 ne se lisent pas. Elle s'écrit dans `dossier`, un fichier
 /// par photo, que la réponse nomme (« fichier ») ; une session de Claude l'ouvre et la voit.
+///
+/// **À son seul utilisateur** (🐞 320) : dans le dossier temporaire, sous un nom qu'on devine, chaque compte de la machine la
+/// lisait, et un lien posé là d'avance la faisait écrire ailleurs. Celles d'hier s'effacent.
 fn ecrire_l_image(resultat: &Json, mut rendu: Json, dossier: &std::path::Path) -> Json {
     let blocs = resultat
         .get("content")
@@ -282,7 +286,12 @@ fn ecrire_l_image(resultat: &Json, mut rendu: Json, dossier: &std::path::Path) -
     let octets = image.get("data").and_then(Json::as_str);
     let ecrit = (octets.and_then(glucose_core::encodage::base64))
         .ok_or_else(|| "ses octets ne se lisent pas".to_string())
-        .and_then(|o| std::fs::write(&chemin, o).map_err(|e| e.to_string()));
+        .and_then(|o| {
+            std::fs::create_dir_all(dossier)
+                .and_then(|()| crate::persist::atomic::poser_un_secret_d_un_bloc(&chemin, &o))
+                .map_err(|e| e.to_string())
+        });
+    effacer_celles_d_hier(dossier);
     let dit = match ecrit {
         Ok(()) => ("fichier", Json::from(chemin.to_string_lossy().as_ref())),
         Err(e) => (
@@ -294,6 +303,21 @@ fn ecrire_l_image(resultat: &Json, mut rendu: Json, dossier: &std::path::Path) -
         champs.push((dit.0.to_string(), dit.1));
     }
     rendu
+}
+
+/// Une session lit sa photo dans la minute ; un jour après, plus personne ne l'attend.
+fn effacer_celles_d_hier(dossier: &std::path::Path) {
+    const UN_JOUR: std::time::Duration = std::time::Duration::from_secs(24 * 3600);
+    let vieille = |f: &std::fs::DirEntry| {
+        let ecrite = f.metadata().and_then(|m| m.modified()).ok();
+        let age = ecrite.and_then(|d| d.elapsed().ok());
+        f.file_name().to_string_lossy().starts_with("glucose-voir-")
+            && age.is_some_and(|a| a > UN_JOUR)
+    };
+    let fichiers = std::fs::read_dir(dossier).into_iter().flatten().flatten();
+    for f in fichiers.filter(vieille) {
+        let _ = std::fs::remove_file(f.path());
+    }
 }
 
 #[cfg(test)]
