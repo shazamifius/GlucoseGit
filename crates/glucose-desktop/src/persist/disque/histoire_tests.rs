@@ -75,7 +75,10 @@ fn test_histoire_ouverte_ne_relit_pas_ce_qu_elle_a_lu() {
     );
     noter(&mut app, "apres", "écrite après l'octet abîmé");
     let o = app.lire_l_histoire().expect("l'histoire se relit");
-    assert_eq!(o.gestes.len(), n + 1, "prolongée, rien de relu");
+    // Relue entière, elle aurait enjambé l'octet abîmé (fiche 328), et compterait autant de gestes : c'est ce qui la trahit.
+    assert_eq!(o.gestes.len(), n + 1);
+    let relu = (o.geste_en_echec, o.abimees.len());
+    assert_eq!(relu, (None, 0), "prolongée, rien de relu");
 }
 
 /// **Un fichier remplacé se relit entier** : ce qui suit l'histoire déjà lue ne suit plus sa
@@ -86,14 +89,21 @@ fn test_histoire_ouverte_ne_relit_pas_ce_qu_elle_a_lu() {
 #[test]
 fn test_histoire_ouverte_un_fichier_remplace_se_relit() {
     let d = dossier("histoire-remplacee");
-    let (mut app, chemin) = un_document(&d, "a.glucose", 1);
-    app.lire_l_histoire().expect("l'histoire se relit");
     let (_, autre) = un_document(&d, "b.glucose", 4);
-    std::fs::write(&chemin, std::fs::read(&autre).expect("b s'écrit")).expect("a remplacé");
-    let o = app.lire_l_histoire().expect("l'histoire se relit");
-    assert_eq!(
-        *o,
-        relue(&autre),
-        "l'histoire est celle du fichier d'aujourd'hui"
-    );
+    let entier = std::fs::read(&autre).expect("b s'écrit");
+    // Entier, il laisse derrière la place déjà lue de quoi voir qu'il en est un autre ; coupé dix octets après elle, rien
+    // qu'une fin déchirée.
+    for coupe in [false, true] {
+        let (mut app, chemin) = un_document(&d, &format!("a-{coupe}.glucose"), 1);
+        let lu = app.lire_l_histoire().expect("l'histoire se relit").fin;
+        let fin = match coupe {
+            true => usize::try_from(lu).expect("petit") + 10,
+            false => entier.len(),
+        };
+        assert!(fin <= entier.len(), "b est le plus long");
+        std::fs::write(&autre, &entier[..fin]).expect("b");
+        std::fs::write(&chemin, &entier[..fin]).expect("a remplacé");
+        let o = app.lire_l_histoire().expect("l'histoire se relit");
+        assert_eq!(*o, relue(&autre), "celle du fichier d'aujourd'hui");
+    }
 }

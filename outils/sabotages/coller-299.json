@@ -3,7 +3,7 @@
   "nom": "Un chemin d'une autre machine passe pour une lettre",
   "fichier": "crates/glucose-desktop/src/plateforme/disque_d_ici.rs",
   "avant": "    let [l, b':', b'/' | b'\\\\', ..] = texte.as_bytes() else {",
-  "apres": "    let [l, _, b'/' | b'\\\\' | b'm', ..] = texte.as_bytes() else {",
+  "apres": "    let [l, _, ..] = texte.as_bytes() else {",
   "cmd": [
    "cargo",
    "test",
