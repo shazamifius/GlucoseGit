@@ -50,8 +50,10 @@ def retouche(version, notes):
 
 
 def gh(chemin, *options, entree=None):
+    # Sous Windows, où la publication le lance, Python lirait la réponse dans l'alphabet du système : le texte d'un brouillon
+    # n'y tient pas, et un brouillon entier passait pour pas prêt.
     return subprocess.run(
-        ["gh", "api", chemin, *options], input=entree, check=True, capture_output=True, text=True
+        ["gh", "api", chemin, *options], input=entree, check=True, capture_output=True, encoding="utf-8"
     ).stdout
 
 
