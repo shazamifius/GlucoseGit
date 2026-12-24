@@ -74,5 +74,100 @@
       "--lib",
       "quitter_280_le_meme"
     ]
+  },
+  {
+    "nom": "« Quitter quand même » lâche le document avant d'avoir lu l'autre",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "                self.disque.sans_le_garder = true;\n",
+    "apres": "                self.abandonner_le_brouillon();\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_l_ouverture"
+    ]
+  },
+  {
+    "nom": "L'ouverture ratée, la réponse vaut encore pour la fois suivante",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "        self.disque.sans_le_garder = false;\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_l_ouverture"
+    ]
+  },
+  {
+    "nom": "Le brouillon qu'on n'a pas gardé reste, caché",
+    "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+    "avant": "            self.abandonner_le_brouillon();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "test_quitter_un_document_sans_nom"
+    ]
+  },
+  {
+    "nom": "Rouvert et illisible, Ctrl+S recouvre son fichier",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "        self.disque.intouchable = Some(chemin.to_path_buf());\n",
+    "apres": "        let _ = chemin;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_rouvert"
+    ]
+  },
+  {
+    "nom": "Rouvert et illisible, le geste suivant compte double",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "        self.disque.depart = Some(self.store.project.clone());\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_rouvert"
+    ]
   }
 ]

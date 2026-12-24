@@ -1,7 +1,9 @@
 //! **Des gestes qu'aucun fichier n'a encore pris** (🐞 279) : le brouillon n'a pas pu naître, le disque est plein. Le premier
 //! fichier qui naît les reçoit, brouillon ou « Enregistrer sous » ; jetés, il naissait de l'état d'avant eux, sans eux.
 
+use crate::app::GlucoseApp;
 use glucose_core::store::journal::Ecrit;
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// Entre deux essais, quand rien de neuf ne s'écrit : la boucle repasse à chaque image, un disque plein ne se presse pas.
@@ -16,6 +18,12 @@ pub struct SansFichier {
 impl SansFichier {
     pub fn combien(&self) -> usize {
         self.gestes.len()
+    }
+
+    /// Combien de millisecondes jusqu'au prochain essai, s'il y en a un.
+    pub fn attente(&self) -> Option<u64> {
+        let reste = self.prochain?.saturating_duration_since(Instant::now());
+        Some(reste.as_millis() as u64 + 1)
     }
 
     /// Est-ce le moment de les rendre ? Dès qu'un fichier est `la` ; sinon, d'essayer d'en faire naître un.
@@ -42,5 +50,19 @@ impl SansFichier {
     /// Le document change : ils n'étaient pas à lui.
     pub fn oublier(&mut self) {
         *self = Self::default();
+    }
+}
+
+impl GlucoseApp {
+    /// **Rouvert pendant que son disque refuse** (🐞 280) : son écriture s'arrête d'abord, et met à l'abri ce qui l'attend ;
+    /// tenu par elle, il se croirait ouvert ailleurs. **S'il ne se relit pas ensuite, il reste à l'écran sans son
+    /// fichier** : ce qu'on y change part dans un brouillon qui commence à ce qu'on voit, et rien n'écrit par-dessus le
+    /// fichier, qui garde toute l'histoire.
+    pub(crate) fn lacher_son_fichier(&mut self, chemin: &Path) {
+        if !self.fermer_le_document() {
+            self.disque.ecriture = None;
+        }
+        self.disque.depart = Some(self.store.project.clone());
+        self.disque.intouchable = Some(chemin.to_path_buf());
     }
 }

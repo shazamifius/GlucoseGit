@@ -20,6 +20,9 @@ const TEXTES: [u8; 8] = *b"ATTENTE1";
 const IMAGE: [u8; 8] = *b"ATTENTEI";
 /// La frappe n'est pas une entrée de l'histoire ; aucune nature ne porte ce nombre.
 const FRAPPE: u8 = 0x7f;
+/// Ni l'état ajusté à l'ouverture : relu comme un instantané ordinaire, un disque trop juste l'abandonnerait, et les gestes
+/// qui partent de lui se rejoueraient d'un autre.
+const AJUSTE: u8 = 0x7e;
 
 /// Ce que l'abri tient déjà.
 #[derive(Default)]
@@ -254,7 +257,7 @@ fn lire_l_entete_d_une_image(fichier: PathBuf) -> std::io::Result<(String, Octet
 fn enregistrer(ordre: &Ordre, w: &mut Vec<u8>) {
     let (n, contenu) = match ordre {
         Ordre::Entree { nature, contenu } => (*nature, contenu.clone()),
-        Ordre::Ajuste(contenu) => (nature::INSTANTANE, contenu.clone()),
+        Ordre::Ajuste(contenu) => (AJUSTE, contenu.clone()),
         Ordre::Geste(g) => (nature::GESTE, histoire::contenu_geste(g)),
         // Le point ne sert à rien ici : elle s'accrochera où elle tombera.
         Ordre::Saisie(s) => {
@@ -304,6 +307,7 @@ pub fn lire_les_textes(octets: &[u8]) -> Option<Textes> {
             suite.split_at_checked(usize::try_from(u64::from_le_bytes(*l)).ok()?)?;
         ordres.push(match nature {
             FRAPPE => Ordre::Saisie(histoire::saisie::lire(contenu).map(|(_, s)| s)),
+            AJUSTE => Ordre::Ajuste(contenu.to_vec()),
             nature => Ordre::Entree {
                 nature,
                 contenu: contenu.to_vec(),

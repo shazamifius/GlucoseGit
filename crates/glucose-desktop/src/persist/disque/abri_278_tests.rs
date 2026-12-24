@@ -168,8 +168,12 @@ fn abri_278_l_ecran_dit_ou_attend_ce_qui_attend() {
         app.suivre_le_canevas_partage();
         let temoin = app.ui.synchro.expect("le témoin");
         assert_eq!(temoin, Synchro::PasEcrit(1, ailleurs));
-        let phrase = crate::ui::bande::phrase_du_temoin(temoin);
+        let phrase = crate::ui::bande::phrase_du_temoin(temoin, "par le menu");
         assert_eq!(phrase.contains("à l'abri"), ailleurs, "{phrase}");
+        assert!(
+            phrase.contains("(par le menu)"),
+            "sous un doigt, aucun accord"
+        );
         assert_eq!(phrase.contains("Ne ferme pas"), !ailleurs, "{phrase}");
     }
 }
@@ -394,4 +398,27 @@ fn abri_278_un_brouillon_jete_ne_laisse_pas_d_abri() {
     let restent = std::fs::read_dir(d.join("brouillons")).unwrap().flatten();
     let noms: Vec<_> = restent.map(|f| f.file_name()).collect();
     assert!(noms.is_empty(), "{noms:?}");
+}
+
+/// **L'état ajusté à l'ouverture reste, à l'abri, ce que rien n'abandonne** : relu comme un instantané ordinaire, un disque
+/// encore trop juste le laissait tomber, et les gestes qui partent de lui se rejouaient d'un autre.
+#[test]
+fn abri_278_l_etat_ajuste_y_garde_son_rang() {
+    use crate::persist::scribe::{abri::lire_les_textes, Ordre};
+    let (mut app, d, chemin) = nomme("abri-278-ajuste");
+    let lu = app.store.project.clone();
+    noter(&mut app, "long", "long");
+    app.consigner();
+    let affiche = app.store.project.clone();
+    let ecriture = app.disque.ecriture.as_mut().unwrap();
+    ecriture.partir_de(&lu, &affiche);
+    ecriture.laisser_la_place(Some(0));
+    noter(&mut app, "petit", "petit");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    let abri = std::fs::read(chemin_de_l_abri(&d.join("brouillons"), &chemin)).unwrap();
+    let textes = lire_les_textes(&abri).expect("il se relit");
+    assert!(matches!(textes.ordres[0], Ordre::Ajuste(_)));
+    let (la, copie) = tuer(&d, &chemin);
+    relu_apres_l_abri(&la, &copie, &["avant", "long", "petit"]);
 }

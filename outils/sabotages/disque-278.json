@@ -720,5 +720,43 @@
       "--lib",
       "abri_278_au_lancement"
     ]
+  },
+  {
+    "nom": "À l'abri, l'état ajusté redevient un instantané ordinaire",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
+    "avant": "Ordre::Ajuste(contenu) => (AJUSTE, contenu.clone())",
+    "apres": "Ordre::Ajuste(contenu) => (nature::INSTANTANE, contenu.clone())",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_l_etat"
+    ]
+  },
+  {
+    "nom": "Le témoin dit un accord de clavier à qui n'en a pas",
+    "fichier": "crates/glucose-desktop/src/ui/bande/rangee.rs",
+    "avant": "ailleurs ({ailleurs}).",
+    "apres": "ailleurs (Ctrl+Maj+S).",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_l_ecran"
+    ]
   }
 ]

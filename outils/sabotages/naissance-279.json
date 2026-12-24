@@ -55,5 +55,43 @@
       "--lib",
       "naissance_279_ce_qui_attend"
     ]
+  },
+  {
+    "nom": "Au repos, rien ne réveille la boucle",
+    "fichier": "crates/glucose-desktop/src/app/reveil.rs",
+    "avant": "        self.disque.sans_fichier.attente()\n",
+    "apres": "        None\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_la_place"
+    ]
+  },
+  {
+    "nom": "Réveillée, la boucle n'essaie rien",
+    "fichier": "crates/glucose-desktop/src/app/evenements.rs",
+    "avant": "self.disque.sans_fichier.combien() > 0",
+    "apres": "self.disque.sans_fichier.combien() > 99",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_la_place"
+    ]
   }
 ]

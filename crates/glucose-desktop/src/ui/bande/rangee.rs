@@ -150,8 +150,9 @@ pub(crate) fn mots_du_temoin(synchro: Synchro) -> [String; 2] {
     }
 }
 
-/// **Ce que dit le témoin quand on le touche** : sa phrase entière, et ce qu'elle veut dire.
-pub(crate) fn phrase_du_temoin(synchro: Synchro) -> String {
+/// **Ce que dit le témoin quand on le touche** : sa phrase entière, et ce qu'elle veut dire. `ailleurs` : comment
+/// l'enregistrer ailleurs, dit pour cet appareil.
+pub(crate) fn phrase_du_temoin(synchro: Synchro, ailleurs: &str) -> String {
     let reste = "ce que tu écris reste ici, et partira au retour du lien";
     match synchro {
         Synchro::Reliee => "Synchro : ce canevas est partagé, et à jour.".into(),
@@ -168,7 +169,7 @@ pub(crate) fn phrase_du_temoin(synchro: Synchro) -> String {
             };
             format!(
                 "Pas enregistré : le disque refuse, plein ou débranché. Ce que tu fais {ou}. Tu peux aussi l'enregistrer \
-                 ailleurs (Ctrl+Maj+S)."
+                 ailleurs ({ailleurs})."
             )
         }
     }

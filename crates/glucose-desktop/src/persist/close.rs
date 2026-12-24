@@ -94,7 +94,7 @@ fn question_du_travail(label: &str) -> Question {
 
 /// **La question du disque qui refuse** (🐞 280) : le quitter perdrait ce qui n'est pas écrit — sauf si un autre disque le
 /// garde. « Réessayer » d'abord : la seule réponse qui ne perde rien.
-fn question_du_disque(label: &str, combien: usize, a_l_abri: bool) -> Question {
+fn question_du_disque(label: &str, combien: usize, a_l_abri: bool, ailleurs: &str) -> Question {
     let quoi = match combien {
         0 | 1 => "un changement n'est pas écrit".to_string(),
         n => format!("{n} changements ne sont pas écrits"),
@@ -107,7 +107,7 @@ fn question_du_disque(label: &str, combien: usize, a_l_abri: bool) -> Question {
         titre: "Le disque refuse d'enregistrer".into(),
         texte: format!(
             "« {label} » : {quoi}, le disque est plein ou débranché. Libère de la place, puis réessaie ; ou annule, et \
-             enregistre-le ailleurs (Ctrl+Maj+S). {sinon}."
+             enregistre-le ailleurs ({ailleurs}). {sinon}."
         ),
         choix: vec![
             ("Réessayer".into(), Reponse::Oui),
@@ -126,7 +126,13 @@ impl GlucoseApp {
         let e = self.disque.ecriture.as_ref().filter(|e| !e.brouillon)?;
         e.synchroniser().err()?;
         let label = self.document_label();
-        Some(question_du_disque(&label, e.en_attente(), e.a_l_abri()))
+        let ailleurs = self.dire_enregistrer_ailleurs();
+        Some(question_du_disque(
+            &label,
+            e.en_attente(),
+            e.a_l_abri(),
+            &ailleurs,
+        ))
     }
 
     /// **La croix, ou la mise à jour prête** : le document se ferme, puis `apres`.
@@ -274,16 +280,19 @@ impl GlucoseApp {
             Ensuite::Vierge => self.adopter_un_document_vierge(),
             Ensuite::Rejoindre(code) => self.commencer_a_rejoindre(code),
         }
+        // Rien n'a pris sa place : il reste, et se garde comme avant la question.
+        self.disque.sans_le_garder = false;
     }
 
     /// La réponse appliquée avant d'ouvrir l'autre document — séparée de la question pour se
-    /// vérifier sans elle. Rien n'est fermé ici : si l'ouverture échoue ensuite, le document
-    /// reste celui qu'on regarde, et continue de s'écrire.
+    /// vérifier sans elle. **Rien n'est fermé ni lâché ici**, « Quitter quand même » compris : si
+    /// l'ouverture échoue ensuite, le document reste celui qu'on regarde, et continue de s'écrire.
+    /// C'est l'autre document, une fois lu, qui prend sa place ([`Self::quitter_le_document`]).
     pub(crate) fn laisser_avec(&mut self, choix: CloseChoice) -> bool {
         match choix {
             CloseChoice::Cancel => false,
             CloseChoice::Discard => {
-                self.abandonner_le_brouillon();
+                self.disque.sans_le_garder = true;
                 true
             }
             CloseChoice::Save => {

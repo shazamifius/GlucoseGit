@@ -65,8 +65,9 @@ pub struct Disque {
     pub abime: Abime,
     /// Les gestes qu'aucun fichier n'a encore pris (🐞 279).
     pub sans_fichier: sans_fichier::SansFichier,
-    /// Des octets d'images à sceller dès qu'un fichier existera — les images en base64 d'un
-    /// vieux document Tauri.
+    /// Il a dit de le quitter sans l'enregistrer : fait quand un autre document prendra sa place.
+    pub sans_le_garder: bool,
+    /// Des images à sceller dès qu'un fichier existera : celles, en base64, d'un vieux document Tauri.
     pub a_sceller: Vec<(String, Arc<Vec<u8>>)>,
     /// Le passé qu'on regarde dans la Time Machine, et ce qu'on a mis de côté pour revenir.
     pub voyage: Option<crate::interactions::temps::Voyage>,
@@ -163,6 +164,7 @@ impl Disque {
             intouchable: None,
             abime: Abime::Intact,
             sans_fichier: Default::default(),
+            sans_le_garder: false,
             a_sceller: Vec::new(),
             voyage: None,
             allegement: None,
@@ -391,9 +393,10 @@ impl GlucoseApp {
     /// refusée, une fermeture qui n'aboutit pas : c'est la même nouvelle pour l'utilisateur,
     /// et la même chose à faire.
     pub(crate) fn dire_l_echec(&mut self, cause: &str) {
+        let ailleurs = self.dire_enregistrer_ailleurs();
         self.ui.show_toast(format!(
             "L'enregistrement a échoué : {cause} — le document est intact en mémoire, \
-             Ctrl+Maj+S pour l'enregistrer ailleurs"
+             {ailleurs} pour l'enregistrer ailleurs"
         ));
     }
 

@@ -245,7 +245,7 @@ impl GlucoseApp {
         type Attente = fn(&mut GlucoseApp) -> Option<u64>;
         // Chaque raison et ce qui dit ce qu'elle attend, ensemble : deux listes accordées par
         // leur seul ordre finissent par ne plus l'être.
-        let attentes: [(Raison, Attente); 21] = [
+        let attentes: [(Raison, Attente); 22] = [
             (Raison::Curseur, Self::attente_du_curseur),
             (Raison::Toast, Self::attente_du_toast),
             (Raison::Animation, Self::attente_du_nom_du_bouton),
@@ -263,6 +263,7 @@ impl GlucoseApp {
             (Raison::Commande, Self::attente_de_la_commande),
             (Raison::Commande, Self::attente_des_miroirs),
             (Raison::Commande, Self::attente_des_echanges),
+            (Raison::Commande, Self::attente_d_un_fichier),
             (Raison::Pave, Self::attente_du_pave),
             (Raison::Appui, Self::attente_de_l_appui),
             (Raison::Defile, Self::attente_du_bord),
@@ -356,6 +357,12 @@ impl GlucoseApp {
         self.suivre_les_echanges(false);
         self.suivre_le_plugin();
         self.echanges.en_cours().then_some(4)
+    }
+
+    /// **Des gestes attendent qu'un brouillon naisse** (🐞 279) : on revient l'essayer, même si personne ne touche à rien.
+    /// L'essai se fait au tour de la boucle, pas ici.
+    fn attente_d_un_fichier(&mut self) -> Option<u64> {
+        self.disque.sans_fichier.attente()
     }
 
     /// Le curseur d'édition de texte clignote à la demi-seconde.

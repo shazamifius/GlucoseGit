@@ -308,9 +308,11 @@ impl GlucoseApp {
             UiAction::AddBoard => self.ajouter_un_onglet(),
             UiAction::ListeDesOnglets => self.ouvrir_la_liste_des_onglets(),
             UiAction::MiseAJour => self.toucher_la_ligne_de_mise_a_jour(),
-            UiAction::DireLeTemoin(synchro) => self
-                .ui
-                .show_toast_a_lire(crate::ui::bande::phrase_du_temoin(synchro)),
+            UiAction::DireLeTemoin(synchro) => {
+                let phrase =
+                    crate::ui::bande::phrase_du_temoin(synchro, &self.dire_enregistrer_ailleurs());
+                self.ui.show_toast_a_lire(phrase);
+            }
             UiAction::MinimapPan(wx, wy) => {
                 self.minimap_tenue = true;
                 self.center_view_on(wx, wy, screen);
