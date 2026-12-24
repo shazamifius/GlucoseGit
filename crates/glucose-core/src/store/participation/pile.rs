@@ -1,11 +1,14 @@
 //! **Ma pile sur un canevas partagé** : ce qui défait mes gestes, et ce qui refait ce que j'ai défait.
 
 use super::Participation;
-use crate::store::journal::partage::GestePartage;
-use crate::store::journal::{Etiquette, Signer};
-use crate::store::noms_de_tableaux::{au_present as nom_present, renommer_l_edition};
+use crate::store::journal::partage::{EditionPartagee, GestePartage};
+use crate::store::journal::{Edit, Etiquette, Signer};
+use crate::store::noms_de_tableaux::{
+    au_present as nom_present, est_d_ici, renommer_l_edition, rideau_dit,
+};
 use crate::store::Store;
-use crate::types::Project;
+use crate::types::{Board, Project};
+use std::cell::Cell;
 
 impl Participation {
     /// Ce qui défait mon geste entre dans la pile — fondu dans le sommet s'il est un pas de la même
@@ -53,11 +56,29 @@ impl Participation {
 
 /// **Ce pas, au nom que ses rideaux portent aujourd'hui** : ouvert ou repris depuis, un rideau en a changé. Rien n'est à tenir
 /// à jour dans la pile : la racine retrouve le vivant.
-pub(super) fn au_present(mut geste: GestePartage, projet: &Project) -> GestePartage {
+///
+/// Rien s'il rendait, dans un rideau rouvert d'un autre appareil, ce qui a été écrit pendant qu'il était fermé. Et un rideau qui
+/// a changé de nom ne se retire plus en défaisant sa naissance : d'autres ont pu y écrire.
+pub(super) fn au_present(mut geste: GestePartage, projet: &Project) -> Option<GestePartage> {
+    let fuit = Cell::new(false);
+    let present = |nom: &str| {
+        let neuf = nom_present(projet, nom)?;
+        fuit.set(fuit.get() || est_d_ici(nom) && !est_d_ici(&neuf));
+        Some(neuf)
+    };
+    geste.editions.retain(|e| match e {
+        EditionPartagee::Telle(Edit::Board { slot }) => {
+            let b = slot.after.as_deref().or(slot.before.as_deref());
+            let ne = slot.before.is_some() != slot.after.is_some();
+            let rideau = |b: &&Board| rideau_dit(&b.id) == Some(&b.id);
+            (b.filter(rideau)).is_none_or(|b| !(ne && nom_present(projet, &b.id).is_some()))
+        }
+        _ => true,
+    });
     for e in &mut geste.editions {
-        renommer_l_edition(e, &|nom| nom_present(projet, nom));
+        renommer_l_edition(e, &present);
     }
-    geste
+    (!fuit.get()).then_some(geste)
 }
 
 impl Store {

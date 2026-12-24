@@ -314,13 +314,14 @@ impl Store {
         if !t.apply(&mut essai) {
             return false;
         }
-        let t = match crate::store::journal::difference(&self.project, &essai) {
+        let voulu = self.le_passe_au_present(essai.clone());
+        let t = match crate::store::journal::difference(&self.project, &voulu) {
             Some(difference) => difference,
             // Un document abîmé : seul le chemin y mène, et il ne part pas chez les autres.
-            None if self.partage.is_none() => t,
+            None if self.partage.is_none() && voulu == essai => t,
             None => return false,
         };
-        self.project = essai;
+        self.project = voulu;
         self.laisser_a_dire(Ramenes::default());
         // Restaurer peut retirer ce qu'on avait choisi : la sélection ne pointe jamais dans le
         // vide, comme après un Ctrl+Z (sinon « 1 sélectionné » reste affiché sur un fantôme).

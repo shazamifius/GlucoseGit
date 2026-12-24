@@ -31,7 +31,7 @@ impl Ouverture {
         }
     }
 
-    fn en_fiche(self) -> (CurtainVisibility, CurtainEditable) {
+    pub(super) fn en_fiche(self) -> (CurtainVisibility, CurtainEditable) {
         match self {
             Self::MoiSeul => (CurtainVisibility::Private, CurtainEditable::Owner),
             Self::Montre => (CurtainVisibility::Shared, CurtainEditable::Owner),

@@ -492,7 +492,10 @@ impl Store {
         else {
             return false;
         };
-        let (geste, _) = p.morts.trier(&pile::au_present(geste, project));
+        let Some(geste) = pile::au_present(geste, project) else {
+            return false;
+        };
+        let (geste, tardif) = p.morts.trier(&geste);
         let mut portes = portes::portes_de(project);
         let realisee = geste.appliquer(project).realisee;
         if realisee.is_empty() {
@@ -506,7 +509,10 @@ impl Store {
             p.defaire.push(retour);
         }
         let ici = tableaux_d_ici(project, None);
-        let nom = p.envoyer(Main::Humain, fait, (&ici, proprietaire.as_deref()));
+        // Ce qui rentre dans un rideau repris ne se voit pas ici : la lettre le dit à qui l'a.
+        let mut a_dire = fait;
+        a_dire.editions.extend(tardif.editions);
+        let nom = p.envoyer(Main::Humain, a_dire, (&ici, proprietaire.as_deref()));
         journal.publier_tel(realisee.clone(), Main::Humain, nom);
         super::undo::oublier_les_retires(self, &realisee);
         portes.extend(portes::portes_voulues(&geste));

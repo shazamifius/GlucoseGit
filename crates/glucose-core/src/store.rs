@@ -84,6 +84,7 @@ mod etirer;
 mod modes;
 mod rapatrier;
 mod resize;
+mod restaurer;
 pub mod retour;
 mod revenir;
 mod rideau_ouvert;
