@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "Ce qui n'est pas un fichier se lit",
+  "fichier": "crates/glucose-desktop/src/plateforme/disque_d_ici.rs",
+  "avant": "    if !dit.is_file() {",
+  "apres": "    if dit.is_dir() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_322"
+  ]
+ },
+ {
+  "nom": "Le plafond ne refuse rien",
+  "fichier": "crates/glucose-desktop/src/plateforme/disque_d_ici.rs",
+  "avant": "    match octets.len() > plafond {",
+  "apres": "    match octets.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_322"
+  ]
+ },
+ {
+  "nom": "La capture se lit sans borne",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "        let octets = lire_borne(&entier, OCTETS_MAX)\n",
+  "apres": "        let octets = std::fs::read(&entier)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_322"
+  ]
+ }
+]

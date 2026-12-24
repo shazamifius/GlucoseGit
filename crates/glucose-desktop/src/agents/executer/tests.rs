@@ -468,6 +468,20 @@ fn capture_299_un_chemin_de_reseau_se_refuse_et_dit_quoi_faire() {
     assert!(texte_de(&app, "q-texte").is_none(), "rien à moitié");
 }
 
+/// 🐞 322 — la capture d'une IA passe par cette borne.
+#[cfg(unix)]
+#[test]
+fn ia_322_la_capture_n_est_pas_un_peripherique() {
+    let mut app = GlucoseApp::new();
+    let refus = app.executer_pour_un_agent(
+        "glucose_poser_page",
+        &args(r#"{"id":"q","adresse":"https://exemple.fr","capture":"/dev/null"}"#),
+    );
+    assert!(refus
+        .expect_err("refusée")
+        .contains("ce n'est pas un fichier"));
+}
+
 #[test]
 fn une_page_sans_capture_n_est_qu_un_texte_et_une_adresse_douteuse_est_refusee() {
     let mut app = GlucoseApp::new();

@@ -84,3 +84,18 @@ fn editeur_234_ce_qui_est_ailleurs_ne_se_regarde_pas() {
     }
     assert!(si_c_est_ici(&std::env::temp_dir(), |_| true));
 }
+
+/// 🐞 322 — ni plus que le plafond, ni ce qui n'est pas un fichier : un tube ou `/dev/zero` ne finiraient jamais.
+#[test]
+fn ia_322_seul_un_fichier_ordinaire_se_lit_et_jusqu_au_plafond() {
+    let d = std::env::temp_dir().join(format!("glucose-borne-{}", std::process::id()));
+    std::fs::create_dir_all(&d).expect("un dossier");
+    let f = d.join("image.png");
+    std::fs::write(&f, [7; 100]).expect("écrit");
+    assert_eq!(lire_borne(&f, 100), Ok(vec![7; 100]));
+    assert!(lire_borne(&f, 99).is_err(), "un de trop");
+    assert!(lire_borne(&d, 100).is_err(), "un dossier");
+    #[cfg(unix)]
+    assert!(lire_borne(Path::new("/dev/zero"), 100).is_err_and(|e| e.contains("pas un fichier")));
+    let _ = std::fs::remove_dir_all(&d);
+}
