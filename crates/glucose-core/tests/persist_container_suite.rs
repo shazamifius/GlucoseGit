@@ -270,6 +270,12 @@ fn test_a_duplicated_asset_writes_a_single_blob() {
         reloaded.assets.get("C:/photos/a.png"),
         reloaded.assets.get("D:/sauvegarde/a.png")
     );
+    // 🐞 302 : et ne tiennent la mémoire qu'une fois.
+    let tenue = |cle| reloaded.assets.partager(cle).expect("là");
+    assert!(std::sync::Arc::ptr_eq(
+        &tenue("C:/photos/a.png"),
+        &tenue("D:/sauvegarde/a.png")
+    ));
     assert_eq!(
         reloaded.assets.get("C:/photos/b.png").map(<[u8]>::len),
         Some(2048)
@@ -483,4 +489,21 @@ fn test_require_picks_the_asked_kind_and_names_the_missing_one() {
             assert_eq!(found.payload, [*other]);
         }
     }
+}
+
+/// 🐞 302 — **deux sections ne se posent pas sur les mêmes octets** : mille entrées de table feraient relire mille fois la
+/// même image.
+#[test]
+fn sections_302_deux_sections_ne_se_recouvrent_pas() {
+    let section = |octets: &[u8]| container::Section {
+        kind: container::KIND_ASSET,
+        payload: octets.to_vec(),
+    };
+    let mut file = container::assemble(&[section(&[7; 64]), section(&[7; 64])]);
+    assert_eq!(container::parse(&file).expect("côte à côte").len(), 2);
+    let entree = |i: usize| container::HEADER_LEN + i * container::ENTRY_LEN;
+    let premiere = file[entree(0)..entree(1)].to_vec();
+    file[entree(1)..entree(2)].copy_from_slice(&premiere);
+    let refus = container::parse(&file).expect_err("la même deux fois");
+    assert!(refus.to_string().contains("ce qui le précède"), "{refus}");
 }

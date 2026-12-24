@@ -195,7 +195,10 @@ fn read_header(bytes: &[u8]) -> CoreResult<usize> {
 }
 
 /// Lit une entrée de la table et vérifie les bornes puis la somme de contrôle du contenu.
-fn read_entry<'a>(bytes: &'a [u8], entry: &[u8]) -> CoreResult<ParsedSection<'a>> {
+///
+/// Les contenus se suivent, comme [`assemble`] les écrit : chacun commence où `fin` dit que le précédent s'arrête, ou plus
+/// loin. Mille sections posées sur les mêmes octets les feraient relire mille fois (🐞 302).
+fn read_entry<'a>(bytes: &'a [u8], entry: &[u8], fin: &mut usize) -> CoreResult<ParsedSection<'a>> {
     let kind = entry[0];
     if entry[1..8] != [0u8; 7] {
         return Err(CoreError::DeserializationError(format!(
@@ -228,6 +231,14 @@ fn read_entry<'a>(bytes: &'a [u8], entry: &[u8]) -> CoreResult<ParsedSection<'a>
             bytes.len()
         )));
     }
+
+    if start < *fin {
+        return Err(CoreError::DeserializationError(format!(
+            "{} commence avant la fin de ce qui le précède — fichier corrompu",
+            kind_name(kind)
+        )));
+    }
+    *fin = end;
 
     let payload = &bytes[start..end];
     if sha256(payload) != digest {
@@ -263,9 +274,14 @@ pub fn parse(bytes: &[u8]) -> CoreResult<Vec<ParsedSection<'_>>> {
     }
 
     let mut sections = Vec::with_capacity(count.min(64));
+    let mut fin = table_end;
     for index in 0..count {
         let start = HEADER_LEN + index * ENTRY_LEN;
-        sections.push(read_entry(bytes, &bytes[start..start + ENTRY_LEN])?);
+        sections.push(read_entry(
+            bytes,
+            &bytes[start..start + ENTRY_LEN],
+            &mut fin,
+        )?);
     }
     Ok(sections)
 }

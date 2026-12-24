@@ -114,7 +114,7 @@
  {
   "nom": "ENJAMBER-328 le rejeu passe le geste abîmé",
   "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
-  "avant": "                o.geste_en_echec = Some(rang);\n                return;\n            }\n            ARejouer::Geste",
+  "avant": "                o.geste_en_echec = Some(rang);\n                return Ok(());\n            }\n            ARejouer::Geste",
   "apres": "            }\n            ARejouer::Geste",
   "cmd": [
    "cargo",

@@ -4,7 +4,7 @@
 use super::super::geste::{ecrire_partage, lire_partage, Geste};
 use super::super::{contenu_geste, lire_geste};
 use super::{differer, refaire};
-use crate::persist::bytes::Reader;
+use crate::persist::bytes::{Reader, Reste};
 use crate::persist::{au_plus_petit_schema, APRES_EN_DIFFERENCE_DEPUIS, SCHEMA_ECRIT_AU_MOINS};
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
 use crate::store::journal::{Edit, Slot, Transaction};
@@ -186,4 +186,39 @@ fn difference_7_deux_moities_echangees_tiennent_en_deux_copies() {
     let apres = [&autre[..], &moitie[..]].concat();
     assert_eq!(aller_retour(&avant, &apres), apres);
     assert_eq!(differer(&avant, &apres, true).len(), 9);
+}
+
+/// 🐞 302 — **quelques octets n'en font pas naître des millions** : l'avant recopié une fois est gratuit, chaque copie de
+/// plus se paie, et ce que l'ouverture ne peut plus payer se refuse avant de naître.
+#[test]
+fn dilatation_302_recopier_l_avant_se_paie() {
+    let avant = [7u8; 1000];
+    let recopie = |fois: usize| {
+        let mut w = crate::persist::bytes::Writer::new();
+        w.uvarint((avant.len() * fois) as u64);
+        (0..fois).for_each(|_| super::copier(&mut w, 0, avant.len()));
+        w.into_bytes()
+    };
+    let lire = |fois, reste| {
+        let octets = recopie(fois);
+        let mut r = Reader::avec(&octets, Reste::de(reste));
+        let refait = refaire(&mut r, &avant).map(|a| a.len());
+        (refait.ok(), r.reste())
+    };
+    let rien = Reste::de(0);
+    assert_eq!(
+        lire(1, 0),
+        (Some(1000), rien),
+        "l'avant est dans le fichier"
+    );
+    assert_eq!(lire(4, 3000), (Some(4000), rien), "payé");
+    let (refait, reste) = lire(4, 2999);
+    assert!(refait.is_none() && reste.depasse());
+    // Une longueur que rien ne porte se refuse avant la première copie.
+    let mut w = crate::persist::bytes::Writer::new();
+    w.uvarint(1 << 40);
+    super::copier(&mut w, 0, avant.len());
+    let octets = w.into_bytes();
+    let mut r = Reader::new(&octets);
+    assert!(refaire(&mut r, &avant).is_err() && r.reste().depasse());
 }

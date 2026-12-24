@@ -58,6 +58,8 @@ use crate::types::{AssetStore, Project};
 use bytes::{Reader, Writer};
 use container::Section;
 use manifest::{AssetEntry, Manifest};
+use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Version du schéma du document produite par cette build.
 ///
@@ -316,10 +318,12 @@ fn check_document_version(version: u16) -> CoreResult<()> {
     Ok(())
 }
 
-/// Réassocie chaque clé d'image au contenu qui porte son empreinte, et le vérifie.
+/// Réassocie chaque clé d'image au contenu qui porte son empreinte, et le vérifie — **une fois par contenu** : mille clés
+/// d'une même image ne coûtent qu'elle (🐞 302).
 fn rebuild_assets(file: &[u8], ouvert: &histoire::Ouvert) -> CoreResult<AssetStore> {
     let mut store = AssetStore::new();
-    let annonces: std::collections::HashMap<&str, u64> = ouvert
+    let mut lus: HashMap<[u8; 32], Arc<Vec<u8>>> = HashMap::new();
+    let annonces: HashMap<&str, u64> = ouvert
         .manifeste
         .assets
         .iter()
@@ -345,12 +349,18 @@ fn rebuild_assets(file: &[u8], ouvert: &histoire::Ouvert) -> CoreResult<AssetSto
                 )));
             }
         }
+        if let Some(deja) = lus.get(empreinte) {
+            store.insert(cle.clone(), Arc::clone(deja));
+            continue;
+        }
         if sha256(octets) != *empreinte {
             return Err(CoreError::DeserializationError(format!(
                 "l'image « {cle} » ne correspond plus à son empreinte — fichier corrompu"
             )));
         }
-        store.insert(cle.clone(), octets.to_vec());
+        let octets = Arc::new(octets.to_vec());
+        lus.insert(*empreinte, Arc::clone(&octets));
+        store.insert(cle.clone(), octets);
     }
     Ok(store)
 }

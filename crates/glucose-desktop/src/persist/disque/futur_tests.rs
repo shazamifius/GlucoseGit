@@ -170,3 +170,47 @@ fn test_rien_ne_s_ecrit_apres_un_rejeu_incomplet() {
         "le fichier, octet pour octet"
     );
 }
+
+/// **🐞 302 : un document qui se déploierait en un téraoctet ne s'ouvre pas**, le dit, et reste intact. Ce n'est pas un
+/// document abîmé, qui s'ouvrirait à son dernier geste lisible et se recouvrirait ensuite.
+#[test]
+fn deploye_302_un_document_trop_grand_se_refuse_et_reste_intact() {
+    let d = dossier("deploye-302");
+    let chemin = document(&d);
+    let o = histoire::ouvrir(&mut std::fs::File::open(&chemin).unwrap()).unwrap();
+    let tableau = o.projet.active_board_id.clone();
+    let texte = |plus: &str| {
+        Some(Box::new(Annotation::text(
+            "t",
+            0.0,
+            0.0,
+            "long ".repeat(200) + plus,
+        )))
+    };
+    let geste = |apres| {
+        histoire::contenu_geste(&Geste {
+            instant: 1,
+            auteur: 1,
+            transaction: Transaction {
+                edits: vec![Edit::Annotation {
+                    board: tableau.clone(),
+                    slot: Slot {
+                        index: 0,
+                        before: texte(""),
+                        after: apres,
+                    },
+                }],
+            },
+        })
+    };
+    // Deux gestes qui ne diffèrent que par la longueur de leur après : ce qui la précède leur est commun.
+    let (un, deux) = (geste(texte("a")), geste(texte("bc")));
+    let commun = un.iter().zip(&deux).take_while(|(a, b)| a == b).count();
+    let mut w = glucose_core::persist::bytes::Writer::new();
+    w.uvarint(1 << 40);
+    w.uvarint(100 << 1 | 1);
+    w.uvarint(0);
+    let piege = [&un[..commun], &w.into_bytes()].concat();
+    ajouter(&chemin, nature::GESTE, &piege);
+    exiger_le_refus(&d, &chemin, "plus de mémoire");
+}

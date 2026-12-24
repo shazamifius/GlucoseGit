@@ -225,6 +225,9 @@ fn refaire(r: &mut Reader<'_>, avant: &[u8]) -> CoreResult<Vec<u8>> {
     // Une longueur lue d'un fichier abîmé ne réserve rien d'avance : chaque pas lit au moins un
     // octet de l'entrée, et c'est elle qui borne ce qu'on refait.
     let mut apres = Vec::with_capacity(longueur.min(r.remaining() + avant.len()));
+    // L'avant est dans le fichier : le recopier une fois ne coûte rien de plus que lui. Au-delà, chaque copie se paie.
+    let mut gratuit = avant.len();
+    r.pouvoir_payer(longueur.saturating_sub(gratuit + r.remaining()))?;
     while apres.len() < longueur {
         let pas = r.uvarint()?;
         let n = usize::try_from(pas >> 1).map_err(|_| corrompu("pas d'un après"))?;
@@ -235,6 +238,9 @@ fn refaire(r: &mut Reader<'_>, avant: &[u8]) -> CoreResult<Vec<u8>> {
             apres.extend_from_slice(r.take(n)?);
         } else {
             let depuis = usize::try_from(r.uvarint()?).map_err(|_| corrompu("copie d'un après"))?;
+            let paye = n.saturating_sub(gratuit);
+            gratuit = gratuit.saturating_sub(n);
+            r.payer(paye)?;
             let morceau = (depuis.checked_add(n)).and_then(|fin| avant.get(depuis..fin));
             apres.extend_from_slice(morceau.ok_or_else(|| corrompu("copie d'un après"))?);
         }

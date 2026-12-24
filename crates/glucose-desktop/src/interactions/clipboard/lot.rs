@@ -437,8 +437,8 @@ impl GlucoseApp {
             Some(ici.get(empreinte).cloned().unwrap_or_else(|| {
                 let nouvelle = (objets.cle_sans_chemin(cle, empreinte))
                     .unwrap_or_else(|| format!("lot:{}", hexa(empreinte)));
-                if let (None, Some(octets)) = (objets.source(&nouvelle), actifs.get(cle)) {
-                    objets.poser(&nouvelle, Source::Memoire(Arc::new(octets.to_vec())));
+                if let (None, Some(octets)) = (objets.source(&nouvelle), actifs.partager(cle)) {
+                    objets.poser(&nouvelle, Source::Memoire(octets));
                 }
                 nouvelle
             }))
