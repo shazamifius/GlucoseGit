@@ -380,7 +380,8 @@ fn question_d_accord(code: &str, client: &Client) -> Question {
         texte: format!(
             "{qui} demande l'accès au document ouvert : le lire, et y travailler sous tes \
              yeux. {d_ou}\n\nLa page de ton IA montre-t-elle le même code ? Sinon, \
-             refuse.\n\nPour cette fois : jusqu'à ce que Glucose, ou sa porte, se ferme. Chacun de \
+             refuse.\n\nPour cette fois : jusqu'à ce que Glucose, ou sa porte, se ferme. Jusqu'à ce \
+             que tu la retires : elle entrera aussi dans les documents que tu ouvriras ensuite. Chacun de \
              ses gestes sera signé de son nom et s'annulera par Ctrl+Z ; Collaborer la retire \
              quand tu veux."
         ),

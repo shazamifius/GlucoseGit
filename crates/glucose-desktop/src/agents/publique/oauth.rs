@@ -191,12 +191,18 @@ fn retour_permis(declare: &str, demande: &str) -> bool {
 /// **Le nom qu'une IA se donne**, tel qu'il s'affiche : ni guillemet, qui le ferait finir avant l'heure et continuer la
 /// phrase de Glucose, ni caractère invisible, qui la ferait lire à l'envers.
 fn nom_borne(nom: &str) -> String {
-    const INVISIBLES: [std::ops::RangeInclusive<char>; 5] = [
+    const INVISIBLES: [std::ops::RangeInclusive<char>; 11] = [
         '\u{ad}'..='\u{ad}',
+        '\u{61c}'..='\u{61c}',
+        '\u{115f}'..='\u{1160}',
+        '\u{180b}'..='\u{180e}',
         '\u{200b}'..='\u{200f}',
         '\u{2028}'..='\u{202e}',
         '\u{2060}'..='\u{206f}',
+        '\u{3164}'..='\u{3164}',
         '\u{feff}'..='\u{feff}',
+        '\u{ffa0}'..='\u{ffa0}',
+        '\u{e0000}'..='\u{e0fff}',
     ];
     let invisible = |c: char| INVISIBLES.iter().any(|r| r.contains(&c));
     nom.chars()
