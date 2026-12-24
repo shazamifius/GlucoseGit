@@ -16,7 +16,7 @@ use crate::interactions::video::Choix;
 use crate::ui::couleurs::NOMS;
 use crate::ui::ActiveTool;
 use glucose_core::raccourcis::{Clavier, Couche, ErreurDeLigne};
-use glucose_core::store::{Bord, Rangee};
+use glucose_core::store::{Bord, Rangee, Voisine};
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement, StickyOperator};
 use simples::SIMPLES;
 
@@ -141,6 +141,9 @@ pub enum Commande {
     /// devient la sélection et la vue la cadre.
     ImageSuivante,
     ImagePrecedente,
+    /// **Le nœud suivant, ou le précédent**, dans l'ordre de l'arbre des membranes (fiche 538) : il
+    /// devient la sélection, et la vue le suit s'il ne se voyait pas.
+    NoeudVoisin(Voisine),
     /// Zoomer, dézoomer d'un cran de molette, ou rendre 100 % (ZOOM-CLAVIER, fiche 222).
     Zoomer,
     Dezoomer,
@@ -380,6 +383,7 @@ impl Commande {
                 | Commande::Retablir
                 | Commande::VuePrecedente
                 | Commande::VueSuivante
+                | Commande::NoeudVoisin(_)
         )
     }
 
@@ -430,6 +434,8 @@ impl Commande {
             C::StoryboardDeLaSelection | C::LireLeStoryboard | C::ExporterLesPlanches => false,
             C::NouvelOnglet | C::ImporterUnDocument | C::ChoisirUnPreset => false,
             C::EnregistrerUnPreset | C::ChoisirLesRelies | C::GarderLesPhotos => false,
+            // Le passé ne montre pas ce qu'on choisit : l'anneau n'y serait pas.
+            C::NoeudVoisin(_) => false,
         }
     }
 

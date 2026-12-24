@@ -2,10 +2,11 @@
 //! où la palette les montre. Sortie de `commandes.rs` à 600 lignes (le cliquet des 600 lignes).
 
 use super::Commande;
+use glucose_core::store::Voisine;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 101] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 103] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -144,6 +145,16 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 101] = [
         Commande::ImagePrecedente,
         "image.precedente",
         "Image précédente",
+    ),
+    (
+        Commande::NoeudVoisin(Voisine::Suivante),
+        "noeud.suivant",
+        "Nœud suivant",
+    ),
+    (
+        Commande::NoeudVoisin(Voisine::Precedente),
+        "noeud.precedent",
+        "Nœud précédent",
     ),
     (Commande::Zoomer, "zoom.plus", "Zoomer"),
     (Commande::Dezoomer, "zoom.moins", "Dézoomer"),

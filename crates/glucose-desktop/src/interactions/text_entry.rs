@@ -28,6 +28,10 @@ impl TextEntry {
     /// dépend de qui a ouvert la saisie.
     pub fn editer(&mut self, key: &winit::keyboard::Key) -> bool {
         use winit::keyboard::{Key, NamedKey};
+        // Rien à écrire, mais la frappe est à ce champ : plus bas, `Tab` irait au nœud suivant (fiche 538).
+        if matches!(key, Key::Named(NamedKey::Tab)) {
+            return true;
+        }
         if std::mem::take(&mut self.choisi) {
             match key {
                 // Effacer ou écrire remplace le texte choisi ; se déplacer ne fait que le lâcher.

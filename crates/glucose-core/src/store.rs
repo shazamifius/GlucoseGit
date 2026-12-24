@@ -81,6 +81,7 @@ pub use ranger::Rangement;
 mod cadre;
 mod etirer;
 mod modes;
+mod noeud_voisin;
 mod rapatrier;
 mod resize;
 pub mod retour;
