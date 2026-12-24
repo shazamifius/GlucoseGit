@@ -205,5 +205,35 @@
    "--",
    "identite_une_ia"
   ]
+ },
+ {
+  "nom": "inconnu — un nom n'est jugé que s'il est écrit en chiffres",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "    (hote, adresse.port)\n        .to_socket_addrs()\n        .map(|a| a.map(|a| a.ip()).collect())\n        .unwrap_or_default()\n",
+  "apres": "    let _ = (hote, adresse.port).to_socket_addrs();\n    hote.parse().map(|ip| vec![ip]).unwrap_or_default()\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "identite_une_ia"
+  ]
+ },
+ {
+  "nom": "inconnu — le refus dit pourquoi à l'IA",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": ".map_err(|_| refus(400, \"invalid_client\", \"document d'identité introuvable\"))?;",
+  "apres": ".map_err(|e| refus(400, \"invalid_client\", e))?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "identite_une_ia"
+  ]
  }
 ]
