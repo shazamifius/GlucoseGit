@@ -44,21 +44,33 @@ pub fn ecarter(geste: GestePartage, de_qui: DeQui) -> GestePartage {
     }
 }
 
-/// **Ce que je redis de l'état d'ici, sans le rideau d'un autre appareil** : une membrane qui se repose entière porterait sa fiche,
-/// et la lettre serait écartée.
+/// **Ce que je dis, sans la fiche du rideau d'un autre appareil** : une membrane qui se repose entière la porterait, un tableau
+/// retiré aussi, et la lettre serait écartée. Le rideau reste, et chacun lui rend sa porte (`journal/portes_ouvertes.rs`).
+///
+/// Un rideau que cette lettre retire garde sa fiche : c'est elle qui dit à qui il est.
 pub(super) fn sans_ceux_des_autres(mut geste: GestePartage, appareil: &str) -> GestePartage {
+    let retires: HashSet<String> = (geste.editions.iter())
+        .filter_map(|e| match e {
+            EditionPartagee::Telle(Edit::Board { slot }) if slot.after.is_none() => {
+                slot.before.as_ref().map(|b| b.id.clone())
+            }
+            _ => None,
+        })
+        .collect();
     let d_un_autre = |nom: &str| ouvert_dit(nom).is_some_and(|r| !ouvert_par(r, appareil));
+    let reste = |nom: &str| d_un_autre(nom) && !retires.contains(nom);
     for e in &mut geste.editions {
         match e {
             EditionPartagee::Telle(Edit::Annotation { slot, .. }) if slot.before.is_none() => {
                 let note = slot.after.take();
                 slot.after = note.map(|a| Box::new(note_sans_ces_noms(*a, &d_un_autre, false)));
             }
-            EditionPartagee::Telle(Edit::Board { slot }) if slot.before.is_none() => {
-                if let Some(b) = &mut slot.after {
-                    tableau_sans_ces_noms(b, &d_un_autre, false);
-                }
-            }
+            EditionPartagee::Telle(Edit::Board { slot }) => match (&mut slot.before, &mut slot.after)
+            {
+                (None, Some(b)) => tableau_sans_ces_noms(b, &d_un_autre, false),
+                (Some(b), None) => tableau_sans_ces_noms(b, &reste, false),
+                _ => {}
+            },
             _ => {}
         }
     }

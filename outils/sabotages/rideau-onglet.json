@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "dans la file, un tableau de tous retiré ne se dit pas",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "sortant || !ici.contains(&b.id)",
+  "apres": "sortant",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_trous"
+  ]
+ },
+ {
+  "nom": "une lettre dit la fiche du rideau d'un autre appareil",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "let part = sans_ceux_des_autres(pour_la_salle(&geste, ici, moi), appareil);",
+  "apres": "let part = pour_la_salle(&geste, ici, moi); let _ = appareil;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_trous"
+  ]
+ },
+ {
+  "nom": "un tableau retiré garde la fiche du rideau qui reste",
+  "fichier": "crates/glucose-core/src/store/interdit.rs",
+  "avant": "(Some(b), None) => tableau_sans_ces_noms(b, &reste, false),",
+  "apres": "(Some(_), None) if reste(\"\") => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_trous"
+  ]
+ },
+ {
+  "nom": "un rideau retiré avec son tableau perd sa fiche",
+  "fichier": "crates/glucose-core/src/store/interdit.rs",
+  "avant": "d_un_autre(nom) && !retires.contains(nom)",
+  "apres": "d_un_autre(nom) || retires.contains(\"\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_trous"
+  ]
+ }
+]

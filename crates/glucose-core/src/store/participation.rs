@@ -170,9 +170,9 @@ impl Participation {
         &mut self,
         main: Main,
         geste: GestePartage,
-        (ici, moi): (&HashSet<String>, Option<&str>),
+        (ici, (appareil, moi)): (&HashSet<String>, DeQui),
     ) -> Option<String> {
-        let part = pour_la_salle(&geste, ici, moi);
+        let part = sans_ceux_des_autres(pour_la_salle(&geste, ici, moi), appareil);
         if part.editions.is_empty() {
             return None;
         }
@@ -362,6 +362,7 @@ impl Store {
             journal,
             project,
             proprietaire,
+            appareil,
             ..
         } = self
         else {
@@ -383,7 +384,7 @@ impl Store {
                 continue;
             }
             p.empiler(geste.inverse(), etiquette);
-            if let Some(nom) = p.envoyer(main, geste, (&ici, proprietaire.as_deref())) {
+            if let Some(nom) = p.envoyer(main, geste, (&ici, (appareil, proprietaire.as_deref()))) {
                 journal.nommer_dans_la_salle(place, nom);
             }
         }

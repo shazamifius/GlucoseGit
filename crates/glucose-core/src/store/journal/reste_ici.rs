@@ -261,16 +261,16 @@ pub(super) fn sans_ici(geste: &GestePartage, ici: &HashSet<String>, sortant: boo
     let renomme = renomme(geste);
     let editions = (geste.editions.iter())
         .filter_map(|e| match e {
-            // Ailleurs, son nom seul, pour qui en a une copie ; ici, rien : le défaire ne le rend pas. Un nom ouvert est
-            // toujours dit : dans la file, l'ouverture d'avant, refaite, le repose.
+            // Ailleurs, son nom seul, pour qui en a une copie. Dans la file aussi : la lettre qui l'a posé, refaite, le repose.
+            // Sauf un tableau que sa fiche dit d'ici : `Ctrl+Z` l'a peut-être rendu, et la file n'en sait rien.
             EditionPartagee::Telle(Edit::Board { slot })
                 if slot.after.is_none()
                     && (renomme || slot_nom(slot).is_some_and(|n| reste(n, ici))) =>
             {
-                let b = slot
-                    .before
-                    .as_deref()
-                    .filter(|b| !est_d_ici(&b.id) && (sortant || ouvert_dit(&b.id).is_some()))?;
+                let b = slot.before.as_deref().filter(|b| {
+                    !est_d_ici(&b.id)
+                        && (sortant || !ici.contains(&b.id) || ouvert_dit(&b.id).is_some())
+                })?;
                 let slot = Slot::removed(slot.index, squelette_de_tableau(b));
                 Some(EditionPartagee::Telle(Edit::Board { slot }))
             }

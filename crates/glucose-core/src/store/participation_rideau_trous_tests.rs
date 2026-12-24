@@ -2,9 +2,10 @@
 //! remède : un mot écrit ne disparaît pas, un rideau repris ou retiré ne se rouvre pas de lui-même.
 
 use super::partager_tests::{
-    a_alice, a_qui, avec_un_rideau, avec_un_rideau_partage, ecrire, nomme, ouvrir, textes,
+    a_alice, a_qui, avec_un_rideau, avec_un_rideau_partage, dedans, ecrire, nomme, ouvrir, textes,
 };
 use super::retour_tests::{ferme, rentrer, revenir};
+use super::tests::Salle;
 use super::rideau_retour::{deux_tours, dit_a_la_salle, dit_ici, rien_sans_porte};
 use super::*;
 use crate::store::Ouverture;
@@ -160,4 +161,112 @@ fn onglet_defait_avant_de_partir_ne_revient_pas() {
             assert_eq!(bob.project.boards.len(), 1, "{cas} : chez Bob");
         }
     }
+}
+
+/// **Remonter le temps rend un rideau fermé et retire un onglet, dans le même geste** : la lettre d'un autre arrive avant que
+/// ce geste ne parte, et l'onglet ne revient pas.
+#[test]
+fn onglet_retire_du_geste_qui_rend_un_rideau_ne_revient_pas() {
+    for parti in [false, true] {
+        let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+        let main = alice.project.boards[0].id.clone();
+        let avant = alice.project.clone();
+        let onglet = alice.add_board("Neuf");
+        alice.en_l_emportant(|s| s.remove_annotations(&main, &["m"]));
+        if parti {
+            alice.partager_les_gestes();
+        }
+        super::rideau_scenes::remonter(&mut alice, &avant);
+        assert!(textes(&alice, &t).is_some(), "aveugle : le rideau revient");
+        ecrire(&mut bob, &main, "de-bob");
+        salle.poster(&mut bob);
+        salle.livrer(&mut alice);
+        let la = |s: &Store| s.project.boards.iter().any(|b| b.id == onglet);
+        assert!(!la(&alice), "parti {parti} : après la lettre de Bob");
+        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+        assert!(!la(&alice) && !la(&bob), "parti {parti} : à la fin");
+        assert!(dit_ici(&alice, "ferme"), "le rideau garde ses mots");
+    }
+}
+
+/// **Un dossier de tous, glissé dans un rideau fermé avant que sa naissance ne revienne** : la lettre d'un autre arrive, et il
+/// ne reste pas aussi, sous son premier nom, chez celle qui l'a glissé.
+#[test]
+fn un_dossier_neuf_glisse_dans_un_rideau_ne_se_double_pas() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+    let main = alice.project.boards[0].id.clone();
+    let mut porte = crate::types::CanvasFolder::new("d", "Dossier", "");
+    porte.x = 900.0;
+    alice.create_folder(&main, porte);
+    let dossier = alice.project.boards[0].folders[0].clone();
+    alice.partager_les_gestes();
+    let rideau = nomme(&alice, &t);
+    let mut glisse = alice.project.clone();
+    glisse.boards[0].folders.clear();
+    let la = glisse.boards.iter_mut().find(|b| b.id == rideau).unwrap();
+    la.folders.push(dossier.clone());
+    super::rideau_scenes::remonter(&mut alice, &glisse);
+    ecrire(&mut bob, &main, "de-bob");
+    salle.poster(&mut bob);
+    salle.livrer(&mut alice);
+    assert!(!dedans(&alice, &t).is_empty(), "aveugle");
+    let ancien = |s: &Store| (s.project.boards.iter()).any(|b| b.id == dossier.child_board_id);
+    assert!(!ancien(&alice), "il est resté sous son premier nom");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(!ancien(&alice) && !ancien(&bob));
+}
+
+/// Un onglet d'Alice, et son rideau fermé dedans, connus de tous ; et un troisième appareil, à `qui`.
+fn un_rideau_dans_un_onglet(qui: &str) -> (Salle, [Store; 3], String, String) {
+    let (mut salle, mut alice, mut bob, _) = avec_un_rideau();
+    let mut autre = salle.rejoindre("m0", true);
+    autre.proprietaire = Some(qui.into());
+    let onglet = alice.add_board("Neuf");
+    alice.add_annotation(&onglet, Annotation::membrane("m9", 0.0, 0.0, 300.0, 300.0));
+    let t = alice.creer_un_rideau("m9", a_alice(), 2).unwrap();
+    ecrire(&mut alice, &t, "dedans");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob, &mut autre]);
+    assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
+    (salle, [alice, bob, autre], onglet, t)
+}
+
+/// **Un autre a retiré, sans le savoir, l'onglet où un rideau venait de s'ouvrir**, sa lettre s'est perdue, et il a fermé
+/// Glucose : ce qu'il renvoie en revenant se lit chez tous, et le rideau garde une porte. À la même personne, ou non.
+#[test]
+fn onglet_retire_sans_savoir_qu_un_rideau_s_y_ouvrait() {
+    for proprietaire in ["Alice", "Carole"] {
+        let (mut salle, [mut alice, mut bob, mut autre], onglet, _) =
+            un_rideau_dans_un_onglet(proprietaire);
+        autre.try_remove_board(&onglet).expect("il en reste un");
+        autre.partager_les_gestes();
+        assert_eq!(autre.prendre_les_sortants().len(), 1, "elle se perd");
+        salle.poster(&mut alice);
+        salle.livrer(&mut autre);
+        assert!(dit_ici(&autre, "dedans"), "aveugle");
+        let vu = salle.lettres.len();
+        let mut autre = ferme(&autre);
+        revenir(&salle, &mut autre, vu, "m5");
+        deux_tours(&mut salle, &mut [&mut alice, &mut bob, &mut autre]);
+        for (s, qui) in [(&alice, "Alice"), (&bob, "Bob"), (&autre, proprietaire)] {
+            assert!(dit_ici(s, "dedans"), "{qui} : le rideau reste");
+            assert!(!s.project.boards.iter().any(|b| b.id == onglet), "{qui}");
+            rien_sans_porte(s, qui);
+        }
+    }
+}
+
+/// **Le même propriétaire retire l'onglet et le rideau qui s'y ouvre**, d'un autre appareil : sa lettre se lit, et tous le perdent.
+#[test]
+fn onglet_retire_avec_le_rideau_ouvert_dedans() {
+    let (mut salle, [mut alice, mut bob, mut autre], onglet, t) = un_rideau_dans_un_onglet("Alice");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob, &mut autre]);
+    assert!(dit_ici(&autre, "dedans"), "aveugle");
+    autre.en_l_emportant(|s| s.try_remove_board(&onglet).expect("il en reste un"));
+    assert!(!dit_ici(&autre, "dedans"), "aveugle : il l'emporte");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob, &mut autre]);
+    for (s, qui) in [(&bob, "Bob"), (&autre, "l'autre")] {
+        assert_eq!(textes(s, &t), None, "{qui} l'a encore");
+        rien_sans_porte(s, qui);
+    }
+    assert!(dit_ici(&alice, "dedans"), "chez elle, il se ferme avec ses mots");
 }
