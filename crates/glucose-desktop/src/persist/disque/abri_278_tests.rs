@@ -349,8 +349,8 @@ fn abri_278_la_photo_suit_le_document_qui_change_de_nom() {
 /// **Supprimé, un document n'a plus rien à l'abri** : le suivant du même nom recevait ses photos, sans qu'on les voie.
 #[test]
 fn abri_278_un_document_supprime_ne_legue_pas_ses_photos() {
-    for remplace in [false, true] {
-        let (mut app, d, chemin) = nomme(&format!("abri-278-legue-{remplace}"));
+    for cas in ["supprime", "remplace", "deplace"] {
+        let (mut app, d, chemin) = nomme(&format!("abri-278-legue-{cas}"));
         let (photo, _) = photo(&d, "photo.png", 8);
         e(&app).laisser_la_place(Some(0));
         app.importer_des_fichiers(&[photo]);
@@ -359,14 +359,18 @@ fn abri_278_un_document_supprime_ne_legue_pas_ses_photos() {
         assert_eq!(images_a_l_abri(&frappe(&d, &chemin)).len(), 1);
         drop(app);
         let mut app = application(&d);
-        if remplace {
+        if cas != "supprime" {
             noter(&mut app, "autre", "un autre document");
+            // Il a déjà son fichier : c'est lui qui prend ce nom.
+            if cas == "deplace" {
+                app.save_to(d.join("autre.glucose"));
+            }
             app.save_to(chemin.clone());
         } else {
             app.supprimer_le_document(&chemin);
             assert!(!chemin.exists());
         }
-        assert!(images_a_l_abri(&frappe(&d, &chemin)).is_empty());
+        assert!(images_a_l_abri(&frappe(&d, &chemin)).is_empty(), "{cas}");
         assert!(!chemin_de_l_abri(&d.join("brouillons"), &chemin).exists());
     }
 }

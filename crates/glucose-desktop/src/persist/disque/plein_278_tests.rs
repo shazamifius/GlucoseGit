@@ -347,12 +347,38 @@ fn plein_278_une_poussee_ratee_a_cause_d_une_photo_laisse_passer_le_texte() {
     relu(&d, &chemin, &["avant", "texte"], "la place revenue");
 }
 
+/// **Les textes d'abord** : au même tour, une photo qui fait rater la poussée ne les emporte pas — à la fermeture, il n'y a
+/// pas d'autre tour.
+#[test]
+fn plein_278_les_textes_se_poussent_avant_les_photos() {
+    let (mut app, d, _) = nomme("plein-278-avant");
+    let (photo, poids) = photo(&d, "grosse.png", 90);
+    e(&app).laisser_la_place(Some(0));
+    app.importer_des_fichiers(&[photo]);
+    noter(&mut app, "texte", "posé après elle");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    // Tenu, puis lâché : les trois ordres font un seul tour.
+    let tenu = e(&app).retenir();
+    e(&app).pousser_au_plus(Some(poids as u64 - 1));
+    e(&app).laisser_la_place(None);
+    let attente = e(&app).synchroniser_plus_tard();
+    drop(tenu);
+    assert!(attente.recv().expect("une réponse").is_err(), "elle attend");
+    assert_eq!(e(&app).en_attente(), 1, "elle seule");
+    e(&app).pousser_au_plus(None);
+}
+
 /// **Une longue panne n'empile pas les instantanés** : chaque essai comptait les mêmes gestes, et en demandait un de plus.
 #[test]
 fn plein_278_une_longue_panne_n_empile_rien() {
     let (mut app, d, chemin) = nomme("plein-278-longue");
+    let histoire = || histoire::ouvrir(&mut std::fs::File::open(&chemin).unwrap()).unwrap();
+    // Un tiers de ce qui demande un instantané : compté une fois, il n'en demande pas ; à chaque essai, si.
+    let o = histoire();
+    let reste = o.taille_de_l_instantane - o.octets_depuis_l_instantane;
     e(&app).laisser_la_place(Some(usize::MAX));
-    noter(&mut app, "long", &"un long texte ".repeat(400));
+    noter(&mut app, "long", &"m".repeat(reste as usize / 3));
     app.consigner();
     assert!(e(&app).synchroniser().is_err());
     let combien = e(&app).en_attente();
@@ -362,6 +388,10 @@ fn plein_278_une_longue_panne_n_empile_rien() {
     }
     assert_eq!(e(&app).en_attente(), combien);
     e(&app).laisser_la_place(None);
+    assert!(e(&app).synchroniser().is_ok());
+    app.consigner();
+    assert!(e(&app).synchroniser().is_ok());
+    assert_eq!(histoire().instantanes.len(), o.instantanes.len());
     assert!(app.fermer_le_document());
     relu(&d, &chemin, &["avant", "long"], "tout y est");
 }
