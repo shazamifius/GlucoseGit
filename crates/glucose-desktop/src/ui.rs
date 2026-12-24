@@ -163,8 +163,6 @@ pub enum UiAction {
     CreerUnRideau,
     /// Demander à qui est ouvert le rideau où l'on est (PARTAGE-4).
     AQuiEstLeRideau,
-    /// Demander si l'on reprend ici ce rideau, repris depuis un autre de ses appareils (PARTAGE-4).
-    ReprendreIci(String),
     RevenirALaMembrane,
     /// Le mode de la membrane du focus : minimisée ou étirée (fiche 278).
     ChangerLeMode(glucose_core::types::MembraneMode),

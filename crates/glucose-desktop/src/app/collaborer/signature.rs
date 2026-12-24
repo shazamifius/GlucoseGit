@@ -38,6 +38,18 @@ impl Qui {
     }
 }
 
+#[cfg(test)]
+impl Qui {
+    pub fn d_epreuve(marque: &str, nom: &str, couleur: u8) -> Self {
+        Self {
+            marque: marque.into(),
+            appareil: "epreuve00a".into(),
+            nom: nom.into(),
+            couleur,
+        }
+    }
+}
+
 impl GlucoseApp {
     /// Qui je suis, dans une salle où l'on m'appelle `marque`.
     pub(super) fn qui_je_suis(&self, marque: String) -> Qui {

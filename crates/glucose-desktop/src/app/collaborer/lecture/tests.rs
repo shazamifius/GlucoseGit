@@ -67,7 +67,7 @@ fn app_partagee() -> GlucoseApp {
         crate::agents::Boite::nouvelle(Arc::new(|| {})),
         Default::default(),
     );
-    let qui = ("moi".into(), "Moi".into(), 0);
+    let qui = crate::app::collaborer::signature::Qui::d_epreuve("moi", "Moi", 0);
     let cp = CanevasPartage::neuf(
         lien,
         Code::neuf([7; 32]),
@@ -178,7 +178,7 @@ fn test_99_au_dela_du_15_la_beta_11_est_dite_surement() {
     let mut pairs = BTreeMap::new();
     let lecteur = |corps: &[Corps]| Lecture {
         lecteur: corps.iter().fold(Lecteur::default(), |l, c| l.apprendre(c)),
-        prevenu: Prevenu::Non,
+        ..Default::default()
     };
     let pair = |nom: &str, lecture: Lecture, vu: Instant| Pair {
         nom: nom.into(),
@@ -230,7 +230,7 @@ fn test_99_mon_annonce_dit_jusqu_ou_je_lis() {
 fn test_99_mon_annonce_precede_ma_selection() {
     let (lien, _nouvelles, ordres) = lien::a_l_ecoute();
     let mut app = GlucoseApp::new();
-    let qui = ("moi".into(), "Moi".into(), 0);
+    let qui = crate::app::collaborer::signature::Qui::d_epreuve("moi", "Moi", 0);
     let cp = CanevasPartage::neuf(
         lien,
         Code::neuf([7; 32]),
@@ -256,4 +256,36 @@ fn test_99_mon_annonce_precede_ma_selection() {
         ),
         "{corps:?}"
     );
+}
+
+/// **Un rideau ne s'ouvre pas devant un Glucose d'avant la règle** (PARTAGE-4) : le refus le nomme ; parti, ou à jour, il
+/// s'ouvre. Ses lettres le disent, un curseur suffit.
+#[test]
+fn partager_4_un_glucose_ancien_empeche_d_ouvrir_un_rideau() {
+    let mut app = app_partagee();
+    let sa_lettre = |appareil: &str| Lettre {
+        marque: "k3".into(),
+        appareil: appareil.into(),
+        nom: "Loup Jaune".into(),
+        couleur: 0,
+        main: glucose_core::store::journal::Main::Humain,
+        corps: Corps::Curseur {
+            tableau: String::new(),
+            x: 0.0,
+            y: 0.0,
+        },
+    };
+    app.un_pair(&sa_lettre(""));
+    // Seul avec lui : les pairs de l'épreuve d'à côté s'en vont.
+    let cp = app.lancement.agents.partage.as_mut().unwrap();
+    cp.pairs.retain(|marque, _| marque == "k3");
+    assert_eq!(app.compter_les_glucose_anciens(), ["« Loup Jaune »"]);
+    assert!(app.store.partage.as_ref().unwrap().sans_la_regle);
+    app.un_pair(&sa_lettre("loup00000b"));
+    assert!(app.compter_les_glucose_anciens().is_empty(), "mis à jour");
+    app.un_pair(&sa_lettre(""));
+    let cp = app.lancement.agents.partage.as_mut().unwrap();
+    cp.pairs.get_mut("k3").unwrap().vu = Instant::now() - SILENCE;
+    assert!(app.compter_les_glucose_anciens().is_empty(), "parti");
+    assert!(!app.store.partage.as_ref().unwrap().sans_la_regle);
 }

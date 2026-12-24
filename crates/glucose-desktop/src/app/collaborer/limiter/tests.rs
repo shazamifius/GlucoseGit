@@ -19,7 +19,7 @@ use std::sync::{mpsc, Arc};
 
 fn dedans(app: &mut GlucoseApp, code: Code) -> mpsc::Receiver<Ordre> {
     let (fil, _salle, confies) = lien::a_l_ecoute();
-    let qui = ("b0b".into(), "Bob".into(), 0);
+    let qui = crate::app::collaborer::signature::Qui::d_epreuve("b0b", "Bob", 0);
     let objets = Arc::clone(&app.disque.objets);
     app.lancement.agents.partage =
         Some(CanevasPartage::neuf(fil, code, qui, Entree::Dedans, objets));

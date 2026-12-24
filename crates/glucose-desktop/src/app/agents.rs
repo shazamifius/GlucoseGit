@@ -348,11 +348,8 @@ impl GlucoseApp {
         self.lancement.agents.portee = portee;
         self.store.journal.main = avant;
         // L'IA qui touche au rideau d'un autre l'apprend, au lieu d'un succès dont rien ne resterait.
-        let refuse = (self.store.partage.as_mut()).and_then(|p| p.rideau_refuse.take());
-        if let Some(qui) = refuse {
-            return Err(format!(
-                "ce rideau est à {qui}, qui seul y écrit : rien n'y a changé"
-            ));
+        if let Some(qui) = self.store.rideau_refuse.take() {
+            return Err(format!("rien n'a changé : {}", self.seul_y_ecrit(&qui)));
         }
         // Une note sur un geste ne change aucun nœud : le document n'a pas de nouvelle version, et
         // la Time Machine ouverte ne la verrait pas (« ÉCRITS · 0 » devant un écrit posé).

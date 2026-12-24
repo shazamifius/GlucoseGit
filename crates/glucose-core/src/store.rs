@@ -197,6 +197,10 @@ pub struct Store {
     /// Mes rideaux ouverts qui se sont fermés ici sans moi : retirés de chez les autres par un de mes appareils, ou absents de la
     /// salle à mon retour. L'interface le dit, et remet à zéro.
     pub rideaux_refermes: usize,
+    /// Pourquoi un pas de ma pile n'a pas rouvert un rideau : l'interface le dit, et l'efface.
+    pub rideau_retenu: Option<Retenue>,
+    /// Le geste en cours a l'accord de retirer un rideau ouvert depuis un autre appareil du même propriétaire.
+    emporte: bool,
     /// Le retour dans la salle pose ici ce que d'autres ont écrit dans leurs rideaux.
     revient: bool,
 
@@ -246,6 +250,8 @@ impl Store {
             appareil: String::new(),
             rideau_refuse: None,
             rideaux_refermes: 0,
+            rideau_retenu: None,
+            emporte: false,
             revient: false,
             bornes: std::cell::RefCell::default(),
             groupe: std::cell::RefCell::default(),

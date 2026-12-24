@@ -72,7 +72,12 @@ impl GlucoseApp {
     /// **Un `Ctrl+Y` qui rend un rideau de la membrane du focus l'ouvre**, comme son « + » l'avait
     /// ouvert : le miroir de [`Self::rendre_le_focus_quitte`], d'un coup, sans glisser.
     pub(crate) fn rouvrir_le_rideau_rendu(&mut self, avant: &[String]) {
-        let Some(rendu) = (self.rideaux_du_focus().into_iter()).find(|t| !avant.contains(t)) else {
+        let la = self.rideaux_du_focus();
+        // Autant qu'avant : l'un d'eux s'est ouvert aux autres ou refermé, sous un nom neuf ; aucun n'est rendu.
+        if la.len() <= avant.len() {
+            return;
+        }
+        let Some(rendu) = la.into_iter().find(|t| !avant.contains(t)) else {
             return;
         };
         self.sortir_de_la_membrane();

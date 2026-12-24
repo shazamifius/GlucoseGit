@@ -352,6 +352,7 @@ fn bug_83_une_lettre_revenue_se_reconnait_par_son_nom() {
     let (lien, mut fil) = un_fil();
     let lettre = glucose_core::salle::lettre::Lettre {
         marque: "a11".into(),
+        appareil: String::new(),
         nom: "Alice".into(),
         couleur: 0,
         main: glucose_core::store::journal::Main::Humain,

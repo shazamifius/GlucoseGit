@@ -31,9 +31,6 @@ pub type Couleur = Option<(u8, u8, u8)>;
 pub enum Geste {
     /// Ouvrir ce rideau (l'identifiant de son tableau).
     Ouvrir(String),
-    /// **Un des siens, repris depuis un autre de ses appareils** (PARTAGE-4) : il s'ouvre là-bas ; un clic propose de le
-    /// reprendre ici.
-    Ailleurs(String),
     /// Créer un rideau à la membrane du focus.
     Creer,
     /// Revenir du rideau à sa membrane.
@@ -99,15 +96,6 @@ impl Rideaux {
             self.languettes.push((Geste::Partager, None));
         }
         self.ouvert = ouvert;
-        self
-    }
-
-    /// Avec ceux des siens qu'un autre de ses appareils tient, juste avant le « + ».
-    pub fn avec_ceux_d_ailleurs(mut self, ailleurs: Vec<(String, Couleur)>) -> Self {
-        let plus = self.languettes.iter().position(|(g, _)| *g == Geste::Creer);
-        let place = plus.unwrap_or(self.languettes.len());
-        let ailleurs = ailleurs.into_iter().map(|(t, c)| (Geste::Ailleurs(t), c));
-        self.languettes.splice(place..place, ailleurs);
         self
     }
 
@@ -206,9 +194,6 @@ fn d_une_membrane(store: &Store, m: &str, choisi: Option<&str>) -> Rideaux {
     let tableaux = (rideaux.iter())
         .filter_map(|c| Some((c.board_id.clone()?, parse_hex_rgb(&c.owner_color))))
         .collect();
-    let ailleurs = (store.repris_ailleurs_dans(m).into_iter())
-        .filter_map(|c| Some((c.board_id.clone()?, parse_hex_rgb(&c.owner_color))))
-        .collect();
     let onglets = onglets::nommer(
         (rideaux.iter())
             .filter_map(|c| {
@@ -220,7 +205,6 @@ fn d_une_membrane(store: &Store, m: &str, choisi: Option<&str>) -> Rideaux {
     Rideaux {
         onglets,
         ..Rideaux::d_une_membrane(tableaux, store.mode_de(m).unwrap_or_default())
-            .avec_ceux_d_ailleurs(ailleurs)
             .avec_la_part(m, store.part_des_rideaux(m))
             .avec_l_autre(montre.map(|c| {
                 let nom = format!("rideau de {}", onglets::nom_de(c));
@@ -301,7 +285,6 @@ pub fn dire_les_places(ui: &UiState, ecran: (f32, f32)) {
     for ((geste, _), (x, y, w, h)) in r.languettes.iter().zip(places(ui, ecran)) {
         let (nx, ny) = match geste {
             Geste::Ouvrir(_) => ("languette_ouvrir_x", "languette_ouvrir_y"),
-            Geste::Ailleurs(_) => ("languette_ailleurs_x", "languette_ailleurs_y"),
             Geste::Creer => ("languette_creer_x", "languette_creer_y"),
             Geste::Revenir => ("languette_revenir_x", "languette_revenir_y"),
             Geste::Partager => ("languette_partager_x", "languette_partager_y"),
@@ -353,7 +336,6 @@ pub fn clic((x, y): (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<UiAct
     };
     Some(match &r.languettes[i].0 {
         Geste::Ouvrir(tableau) => UiAction::OuvrirLeRideau(tableau.clone()),
-        Geste::Ailleurs(tableau) => UiAction::ReprendreIci(tableau.clone()),
         Geste::Creer => UiAction::CreerUnRideau,
         Geste::Revenir => UiAction::RevenirALaMembrane,
         Geste::Mode(mode) => UiAction::ChangerLeMode(*mode),
@@ -380,7 +362,7 @@ fn clic_dans_la_bande(p: (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<
             (r.tableau.as_ref()).map_or_else(|| t.clone(), |(montre, _)| montre.clone()),
         )),
         Geste::Revenir => Some(UiAction::RevenirALaMembrane),
-        Geste::Ailleurs(_) | Geste::Creer | Geste::Mode(_) | Geste::Partager => None,
+        Geste::Creer | Geste::Mode(_) | Geste::Partager => None,
     }
 }
 
@@ -542,10 +524,6 @@ fn dessiner(
     if let (Some((cr, cg, cb)), Some(r)) = (couleur, Rect::from_xywh(x, y, LISERE * s, h)) {
         fill_crisp(tampon, r, Color::from_rgba8(cr, cg, cb, 255));
     }
-    if matches!(geste, Geste::Ailleurs(_)) {
-        signes::cadenas(tampon, (x, y, w, h), theme, s);
-        return;
-    }
     if *geste == Geste::Creer {
         signes::croix(tampon, (x, y, w, h), theme, s);
         return;
@@ -553,7 +531,7 @@ fn dessiner(
     let signe = match geste {
         Geste::Ouvrir(_) => "‹",
         Geste::Revenir => "›",
-        Geste::Ailleurs(_) | Geste::Creer | Geste::Mode(_) | Geste::Partager => return,
+        Geste::Creer | Geste::Mode(_) | Geste::Partager => return,
     };
     let style = TextStyle {
         size: SIGNE * s,

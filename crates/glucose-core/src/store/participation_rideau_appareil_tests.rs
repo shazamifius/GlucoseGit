@@ -267,6 +267,13 @@ fn retire_du_mobile() -> Scene {
     let mut s = ouvert_partout();
     let main = s.mobile.project.boards[0].id.clone();
     s.mobile.remove_annotations(&main, &["m"]);
+    let refus = s.mobile.rideau_refuse.take();
+    assert_eq!(refus.as_deref(), Some("Alice"), "pas sans le demander");
+    assert_eq!(textes(&s.mobile, &s.t), mots(&["ferme"]));
+    assert_eq!(s.mobile.rideaux_emportes(&main, &["m".into()]), (1, 1));
+    assert_eq!(s.fixe.rideaux_emportes(&main, &["m".into()]), (0, 0));
+    assert_eq!(s.bob.rideaux_emportes(&main, &["m".into()]), (0, 0));
+    (s.mobile).en_l_emportant(|m| m.remove_annotations(&main, &["m"]));
     assert_eq!(s.mobile.rideau_refuse, None, "permis au même propriétaire");
     assert_eq!(textes(&s.mobile, &s.t), None);
     s

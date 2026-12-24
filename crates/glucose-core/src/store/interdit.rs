@@ -9,6 +9,7 @@
 //! pas un que personne ne peut plus ôter. Le nom du propriétaire se choisit : cela garde d'une erreur, pas d'une malveillance.
 
 use super::journal::partage::{EditionPartagee, GestePartage};
+use super::journal::reste_ici::{note_sans_ces_noms, tableau_sans_ces_noms};
 use super::journal::Edit;
 use super::noms_de_tableaux::{ouvert_dit, ouvert_par};
 use super::rideau_ouvert::fiches_de;
@@ -41,6 +42,28 @@ pub fn ecarter(geste: GestePartage, de_qui: DeQui) -> GestePartage {
         Some(_) => GestePartage::default(),
         None => geste,
     }
+}
+
+/// **Ce que je redis de l'état d'ici, sans le rideau d'un autre appareil** : une membrane qui se repose entière porterait sa fiche,
+/// et la lettre serait écartée.
+pub(super) fn sans_ceux_des_autres(mut geste: GestePartage, appareil: &str) -> GestePartage {
+    let d_un_autre = |nom: &str| ouvert_dit(nom).is_some_and(|r| !ouvert_par(r, appareil));
+    for e in &mut geste.editions {
+        match e {
+            EditionPartagee::Telle(Edit::Annotation { slot, .. }) if slot.before.is_none() => {
+                let note = slot.after.take();
+                slot.after =
+                    note.map(|a| Box::new(note_sans_ces_noms(*a, &d_un_autre, false)));
+            }
+            EditionPartagee::Telle(Edit::Board { slot }) if slot.before.is_none() => {
+                if let Some(b) = &mut slot.after {
+                    tableau_sans_ces_noms(b, &d_un_autre, false);
+                }
+            }
+            _ => {}
+        }
+    }
+    geste
 }
 
 /// **Le rideau d'un autre appareil auquel ces éditions n'ont pas le droit de toucher** : elles y écrivent, posent ou changent sa

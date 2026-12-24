@@ -17,6 +17,7 @@
 use super::interdit::{interdit, DeQui, Touche};
 use super::journal::Edit;
 use super::noms_de_tableaux::{ouvert_dit, ouvert_par};
+use super::rideau_ouvert::fiches_de;
 use super::Store;
 
 impl Store {
@@ -36,6 +37,29 @@ impl Store {
     pub fn montre_par_un_autre(&self, tableau: &str) -> Option<&str> {
         let rideau = ouvert_dit(tableau).filter(|r| !ouvert_par(r, &self.appareil))?;
         Some((self.fiche_du_rideau(rideau)).map_or("", |c| c.owner_name.as_str()))
+    }
+
+    /// **Les rideaux que ces notes emporteraient, ouverts depuis un autre appareil du même propriétaire**, et combien
+    /// d'éléments ils contiennent. L'interface le demande avant ([`Store::en_l_emportant`]).
+    pub fn rideaux_emportes(&self, tableau: &str, notes: &[String]) -> (usize, usize) {
+        let notes = (self.board(tableau).into_iter())
+            .flat_map(|b| &b.annotations)
+            .filter(|a| notes.iter().any(|n| n == a.id()));
+        let siens = notes.flat_map(fiches_de).filter_map(|c| {
+            let r = c.board_id.as_deref().and_then(ouvert_dit)?;
+            let sien = self.proprietaire.as_deref() == Some(&c.owner_id);
+            (sien && !ouvert_par(r, &self.appareil)).then_some(r)
+        });
+        siens.fold((0, 0), |(n, e), r| (n + 1, e + self.elements_du_rideau(r)))
+    }
+
+    /// **Ce geste, avec l'accord de retirer le rideau d'un autre de mes appareils.** Sans lui, il est refusé comme celui d'un
+    /// autre : l'appareil est peut-être là, et rien ne le rendrait à ceux qui le lisent.
+    pub fn en_l_emportant<R>(&mut self, geste: impl FnOnce(&mut Self) -> R) -> R {
+        self.emporte = true;
+        let rendu = geste(self);
+        self.emporte = false;
+        rendu
     }
 
     /// Qui fait les gestes d'ici.
@@ -69,7 +93,9 @@ impl Store {
             true => String::new(),
             false => {
                 let touches = edits.iter().map(Touche::Telle);
-                match interdit(touches, self.de_qui()).filter(|_| !self.revient) {
+                let (appareil, nom) = self.de_qui();
+                let de_qui = (appareil, nom.filter(|_| self.emporte));
+                match interdit(touches, de_qui).filter(|_| !self.revient) {
                     Some(rideau) => rideau.to_string(),
                     None => return false,
                 }

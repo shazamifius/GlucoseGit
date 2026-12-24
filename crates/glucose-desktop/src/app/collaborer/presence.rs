@@ -40,6 +40,7 @@ impl GlucoseApp {
             lecture: Default::default(),
         });
         pair.lecture.lecteur = pair.lecture.lecteur.apprendre(&lettre.corps);
+        pair.lecture.dit_son_appareil = !lettre.appareil.is_empty();
         pair.nom.clone_from(&lettre.nom);
         pair.couleur = lettre.couleur;
         pair.vu = Instant::now();

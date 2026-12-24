@@ -143,7 +143,7 @@ fn identite_2_dans_un_partage_la_couleur_prise_se_dit_et_le_nom_part() {
         crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})),
         Default::default(),
     );
-    let qui = ("b0b".into(), "Bob".into(), 0);
+    let qui = crate::app::collaborer::signature::Qui::d_epreuve("b0b", "Bob", 0);
     let objets = std::sync::Arc::clone(&app.disque.objets);
     let mut cp = CanevasPartage::neuf(lien, code, qui, Entree::Partage, objets);
     let loup = super::super::Pair {

@@ -122,7 +122,7 @@ impl Joueur {
                 format!("écrit {id}")
             }
             (4..=5, _) if membrane => {
-                s.remove_annotations(commun, &["m"]);
+                s.en_l_emportant(|s| s.remove_annotations(commun, &["m"]));
                 "retire la membrane".into()
             }
             (6..=7, _) => format!("Ctrl+Z : {}", s.undo()),

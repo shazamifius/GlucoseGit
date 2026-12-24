@@ -85,22 +85,6 @@ pub(super) fn signe_du_mode(
     }
 }
 
-/// **Le cadenas** d'un rideau tenu par un autre de ses appareils : rien ne s'ouvre d'ici.
-pub(super) fn cadenas(tampon: &mut PixmapMut, (x, y, w, h): Boite, theme: &Theme, s: f32) {
-    let cote = 16.0 * s;
-    let coin = (x + (w - cote) / 2.0, y + (h - cote) / 2.0);
-    let (icone, trait_) = (IconType::Lock, 1.2 * s);
-    draw_icon_scaled(
-        tampon,
-        icone,
-        coin.0,
-        coin.1,
-        cote,
-        theme.text_primary,
-        trait_,
-    );
-}
-
 /// **Le globe de « Collaborer »** : en contour, le rideau n'est qu'à soi ; plein, d'autres le voient —
 /// l'état se dit à la forme, comme celui des modes.
 pub(super) fn globe(

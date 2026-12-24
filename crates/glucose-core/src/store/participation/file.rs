@@ -68,10 +68,12 @@ pub(super) fn rebaser(
     tx.edits.extend(a.realisee.edits);
     let chez_moi = a.rencontres;
     let mut les_miens = Vec::new();
-    for (id, _, g, _) in a_refaire.iter() {
+    // Chacune se refait comme les autres la liront : sans les morts d'avant elle, ceux des miennes compris.
+    let mut morts = morts.clone();
+    for (id, _, g, part) in a_refaire.iter() {
         let Some(g) = g else { continue };
-        // Repris pendant qu'elle attendait, son rideau ne se refait pas ouvert.
         let a = morts.trier(g).appliquer(projet);
+        morts.apprendre(part);
         realises.insert(id.clone(), a.realisee.a_partager(projet));
         tx.edits.extend(a.realisee.edits);
         les_miens.extend(a.rencontres);

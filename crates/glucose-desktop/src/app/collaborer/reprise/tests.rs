@@ -52,7 +52,7 @@ pub(in crate::app::collaborer) fn document_partage_par(
     app.save_to(chemin.clone());
     image_suivante(&mut app);
     assert!(app.store.partager_ce_canevas("a1b2"));
-    let qui = ("a1b2".into(), "Alice".into(), 0);
+    let qui = crate::app::collaborer::signature::Qui::d_epreuve("a1b2", "Alice", 0);
     let objets = Arc::clone(&app.disque.objets);
     app.lancement.agents.partage = Some(CanevasPartage::neuf(
         lien,
@@ -364,6 +364,7 @@ fn revenir_la_salle_arrive_et_les_deux_se_rejoignent() {
     let lettre = |corps| {
         Box::new(glucose_core::salle::lettre::Lettre {
             marque: "b0b".into(),
+            appareil: String::new(),
             nom: "Bob".into(),
             couleur: 0,
             main: Main::Humain,
@@ -519,7 +520,7 @@ fn partage_survit_la_base_recue_ne_coupe_pas_le_partage_qu_on_rejoint() {
         Default::default(),
     );
     let objets = Arc::clone(&app.disque.objets);
-    let qui = ("c0c".into(), "Carla".into(), 1);
+    let qui = crate::app::collaborer::signature::Qui::d_epreuve("c0c", "Carla", 1);
     app.lancement.agents.partage = Some(CanevasPartage::neuf(
         lien,
         code,

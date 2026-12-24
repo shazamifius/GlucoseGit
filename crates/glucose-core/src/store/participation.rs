@@ -34,6 +34,7 @@ mod file;
 mod pile;
 pub(super) mod portes;
 
+use super::interdit::{sans_ceux_des_autres, DeQui};
 use super::journal::noms_morts::NomsMorts;
 use super::journal::partage::{GestePartage, Rencontre};
 use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_d_ici};
@@ -115,10 +116,12 @@ pub struct Participation {
     pub defaits_au_lecteur: usize,
     /// Les membranes, qu'un autre avait retirées, qui sont revenues : mon rideau personnel y vit.
     pub portes_reposees: Vec<String>,
-    /// **Les rideaux repris**, dont le nom ouvert ne revient pas.
+    /// **Les rideaux repris**, dont le nom ouvert ne revient pas : ce que disent les lettres numérotées, les mêmes pour tous.
     pub(super) morts: NomsMorts,
     /// Ce qu'il reste à dire : le propriétaire de chaque rideau qu'il vient de reprendre, et que je voyais.
     pub rideaux_repris: Vec<String>,
+    /// Quelqu'un de présent a un Glucose qui ne connaît pas la règle des rideaux ouverts : aucun ne s'ouvre.
+    pub sans_la_regle: bool,
     /// Mes lettres que la salle a sautées, renvoyées une fois sous leur nom (🐞 83) : sautée encore,
     /// l'état d'ici repart sous un nom neuf.
     renvoyees: HashSet<String>,
@@ -157,7 +160,6 @@ impl Participation {
         if part.editions.is_empty() {
             return None;
         }
-        self.morts.apprendre(&part);
         let id = self.nouvel_id();
         self.en_attente.push_back((
             id.clone(),
@@ -194,7 +196,7 @@ impl Participation {
     /// été appliqué ; les rencontres de ce rejeu sont entre mes propres gestes : elles se taisent.
     fn reprendre_les_sautees(
         &mut self,
-        (projet, moi): (&mut Project, Option<&str>),
+        (projet, (appareil, moi)): (&mut Project, DeQui),
         i: usize,
         revenu: &GestePartage,
     ) -> Transaction {
@@ -204,6 +206,9 @@ impl Participation {
         let revenue = self.en_attente.pop_front();
         let revenu = (revenue.as_ref()).map_or(revenu, |l| l.2.as_ref().unwrap_or(revenu));
         let revenu = &self.morts.trier(revenu);
+        if let Some((.., part)) = &revenue {
+            self.morts.apprendre(part);
+        }
         if let Some((id, ..)) = &revenue {
             self.renvoyees.remove(id);
         }
@@ -228,7 +233,7 @@ impl Participation {
                             self.nouvel_id()
                         }
                     };
-                    let g = etat_present_de(&g, projet);
+                    let g = sans_ceux_des_autres(etat_present_de(&g, projet), appareil);
                     let ici = tableaux_d_ici(projet, None);
                     let mut neuve = pour_la_salle(&g, &ici, moi);
                     neuve.editions.extend(retraits_en_squelette(part, projet));

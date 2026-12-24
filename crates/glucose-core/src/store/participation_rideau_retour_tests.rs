@@ -162,7 +162,7 @@ fn retour_6_la_membrane_retiree_loin_de_la_salle_ne_laisse_pas_un_onglet() {
         let vu = salle.lettres.len();
         let loin = if du_mobile { &mut mobile } else { &mut alice };
         *loin = ferme(loin);
-        loin.remove_annotations(&main, &["m"]);
+        loin.en_l_emportant(|s| s.remove_annotations(&main, &["m"]));
         assert_eq!(loin.project.boards.len(), 1, "{cas}");
         if deplacee {
             bob.update_annotation(&main, "m", |a| a.translate(40.0, 0.0));

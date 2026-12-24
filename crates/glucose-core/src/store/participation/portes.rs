@@ -1,17 +1,12 @@
 //! **La porte d'un rideau personnel** : la membrane où il vit. Les autres ont la membrane sans savoir qu'il y est ; s'ils la
 //! retirent, il ne doit ni disparaître, ni se montrer.
 
-use crate::store::interdit::DeQui;
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
-use crate::store::journal::{Edit, Slot};
-use crate::store::noms_de_tableaux::{ouvert_dit, ouvert_par};
+use crate::store::journal::Edit;
+use crate::store::journal::portes_ouvertes::{rendre_la_porte, sans_porte, Porte};
 use crate::store::rideau_ouvert::fiches_de;
 use crate::store::Store;
 use crate::types::{Annotation, CurtainVisibility, MembraneCurtain, Project};
-use std::collections::HashSet;
-
-/// Une membrane qui porte des rideaux, et le tableau où elle est.
-pub(in crate::store) type Porte = (String, Annotation);
 
 /// Celles d'un document.
 pub(in crate::store) fn portes_de(p: &Project) -> Vec<Porte> {
@@ -51,11 +46,8 @@ fn porte_un_rideau(a: &Annotation) -> bool {
     fiches_de(a).iter().any(|c| c.board_id.is_some())
 }
 
-/// Un rideau à moi — ou personnel, si l'on ne sait pas qui l'on est. Ouvert, il est à l'appareil qui l'a ouvert.
-fn est_le_mien(c: &MembraneCurtain, (appareil, moi): DeQui) -> bool {
-    if let Some(ouvert) = c.board_id.as_deref().and_then(ouvert_dit) {
-        return ouvert_par(ouvert, appareil);
-    }
+/// Un rideau à moi — ou personnel, si l'on ne sait pas qui l'on est.
+fn est_le_mien(c: &MembraneCurtain, moi: Option<&str>) -> bool {
     moi.map_or(c.visibility == CurtainVisibility::Private, |m| {
         c.owner_id == m
     })
@@ -63,27 +55,16 @@ fn est_le_mien(c: &MembraneCurtain, (appareil, moi): DeQui) -> bool {
 
 impl Store {
     /// **Un autre a retiré la membrane où vit mon rideau** : elle revient, avec lui seul. Sans elle, plus rien ne mènerait à son
-    /// tableau, qui deviendrait un onglet. Personnel, celui qui la retirait ne savait pas qu'il y était ; ouvert, il ne l'avait
-    /// pas encore reçu : sinon, son geste retire aussi le tableau, et il n'y a rien à rendre.
+    /// tableau, qui deviendrait un onglet. Celui qui la retirait ne savait pas qu'il y était. Celle d'un rideau ouvert revient
+    /// d'elle-même, chez tous (`journal/portes_ouvertes.rs`).
     ///
     /// Retirée par moi, elle emporte le tableau de son rideau : il n'y a rien à rendre.
     pub(in crate::store) fn reposer_mes_portes(&mut self, perdues: Vec<Porte>) {
-        let (appareil, moi) = (self.appareil.clone(), self.proprietaire.clone());
+        let moi = self.proprietaire.clone();
         let (mut edits, mut revenues) = (Vec::new(), Vec::new());
         for (tableau, mut note) in perdues {
-            let notes = || self.project.boards.iter().flat_map(|b| &b.annotations);
-            let ouverts: HashSet<&str> = (notes().flat_map(fiches_de))
-                .filter_map(|c| c.board_id.as_deref())
-                .collect();
-            let tableaux: HashSet<&str> =
-                self.project.boards.iter().map(|b| b.id.as_str()).collect();
-            let sans_porte = |c: &MembraneCurtain| {
-                let tableau = c.board_id.as_deref();
-                tableau.is_some_and(|t| tableaux.contains(t) && !ouverts.contains(t))
-            };
-            let miens: Vec<MembraneCurtain> = (fiches_de(&note).iter())
-                .filter(|c| est_le_mien(c, (&appareil, moi.as_deref())) && sans_porte(c))
-                .cloned()
+            let miens: Vec<MembraneCurtain> = (sans_porte(&self.project, &note).into_iter())
+                .filter(|c| est_le_mien(c, moi.as_deref()))
                 .collect();
             let Annotation::Membrane { curtains, .. } = &mut note else {
                 continue;
@@ -93,7 +74,7 @@ impl Store {
             }
             curtains.clone_from(&miens);
             revenues.push(note.id().to_string());
-            edits.extend(self.rendre_la_porte(&tableau, note, miens));
+            edits.extend(rendre_la_porte(&mut self.project, &tableau, note, miens));
         }
         if edits.is_empty() {
             return;
@@ -102,37 +83,5 @@ impl Store {
             p.portes_reposees.append(&mut revenues);
         }
         self.ecrire_hors_de_la_pile(edits);
-    }
-
-    /// La membrane elle-même — ou, si celui qui l'avait retirée l'a déjà rendue, mes rideaux dans la sienne. Son tableau a pu
-    /// partir avec elle : le premier l'accueille.
-    fn rendre_la_porte(
-        &mut self,
-        tableau: &str,
-        note: Annotation,
-        miens: Vec<MembraneCurtain>,
-    ) -> Option<Edit> {
-        let boards = &mut self.project.boards;
-        for b in boards.iter_mut() {
-            let Some(i) = b.annotations.iter().position(|a| a.id() == note.id()) else {
-                continue;
-            };
-            let avant = b.annotations[i].clone();
-            let Annotation::Membrane { curtains, .. } = &mut b.annotations[i] else {
-                return None;
-            };
-            curtains.extend(miens);
-            return Some(Edit::Annotation {
-                board: b.id.clone(),
-                slot: Slot::changed(i, avant, b.annotations[i].clone()),
-            });
-        }
-        let ou = boards.iter().position(|b| b.id == tableau).unwrap_or(0);
-        let b = boards.get_mut(ou)?;
-        b.annotations.push(note.clone());
-        Some(Edit::Annotation {
-            board: b.id.clone(),
-            slot: Slot::inserted(b.annotations.len() - 1, note),
-        })
     }
 }

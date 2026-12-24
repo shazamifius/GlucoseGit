@@ -212,7 +212,7 @@ fn rejoint_272_renommer_n_arrete_pas_le_retour_ni_ouvrir_celui_qui_rejoint() {
     let boite = crate::agents::Boite::nouvelle(Arc::new(|| {}));
     let code = Code::neuf([9; 32]);
     let lien = lien::lancer(MORTE, code.clone(), 0, boite, Default::default());
-    let qui = ("c0c".into(), "Carla".into(), 1);
+    let qui = crate::app::collaborer::signature::Qui::d_epreuve("c0c", "Carla", 1);
     let objets = Arc::clone(&app.disque.objets);
     app.lancement.agents.partage = Some(CanevasPartage::neuf(
         lien,

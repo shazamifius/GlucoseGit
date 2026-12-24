@@ -21,6 +21,7 @@ impl Store {
             journal,
             project,
             proprietaire,
+            appareil,
             ..
         } = self
         else {
@@ -43,6 +44,7 @@ impl Store {
             match p.en_attente.iter().position(|(id, ..)| *id == a.id) {
                 Some(0) => {
                     p.en_attente.pop_front(); // En tête : il était déjà là.
+                    p.morts.apprendre(&a.geste);
                     p.realises.remove(&a.id);
                     p.renvoyees.remove(&a.id);
                 }
@@ -52,7 +54,7 @@ impl Store {
                         portes.extend(portes::portes_voulues(g));
                     }
                     let tx =
-                        p.reprendre_les_sautees((project, proprietaire.as_deref()), i, &a.geste);
+                        p.reprendre_les_sautees((project, (appareil, proprietaire.as_deref())), i, &a.geste);
                     retires.edits.extend(tx.edits.iter().cloned());
                     journal.publier_tel(tx, a.main, Some(a.id));
                     change = true;

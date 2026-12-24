@@ -10,15 +10,27 @@ use glucose_core::store::journal::{Edit, Main, Slot, Transaction};
 use glucose_core::store::{Arrivee, Envoi, Ouverture, Store};
 use glucose_core::types::{Annotation, Project};
 
+const MONTRER: Reponse = Reponse::Choix(1);
+const REPRENDRE: Reponse = Reponse::Choix(0);
+
 /// Dans le rideau neuf de la membrane « M » ; `a_plusieurs` : dans un canevas partagé.
-fn dans_mon_rideau(a_plusieurs: bool) -> (GlucoseApp, String) {
+fn dans_mon_rideau(a_plusieurs: bool) -> GlucoseApp {
     let (mut app, _) = en_focus_sur_m();
+    app.store.appareil = "appareil0a".into();
     if a_plusieurs {
         assert!(app.store.partager_ce_canevas("a7"));
     }
     cliquer(&mut app, &Geste::Creer);
-    let rideau = app.store.project.active_board_id.clone();
-    (app, rideau)
+    app
+}
+
+fn ici(app: &GlucoseApp) -> String {
+    app.store.project.active_board_id.clone()
+}
+
+/// À qui est ouvert le rideau à l'écran.
+fn a_qui(app: &GlucoseApp) -> Option<Ouverture> {
+    app.store.mon_rideau(&ici(app))
 }
 
 /// La languette, puis cette réponse.
@@ -29,79 +41,172 @@ fn repondre(app: &mut GlucoseApp, reponse: Reponse) {
     app.suivre_le_focus((1440, 900));
 }
 
+/// Mes lettres reviennent de la salle, numérotées.
+fn la_salle_numerote(app: &mut GlucoseApp) {
+    app.store.partager_les_gestes();
+    let premier = app.store.partage.as_ref().unwrap().confirme + 1;
+    for (n, s) in (premier..).zip(app.store.prendre_les_sortants()) {
+        let Envoi::Geste(geste) = s.envoi else {
+            // La base est la première lettre : elle tient son numéro.
+            continue;
+        };
+        let (id, main) = (s.id, Main::Humain);
+        app.store.recevoir(Arrivee { n, id, main, geste });
+    }
+    app.store.appliquer_les_arrivees();
+}
+
 /// **La languette demande à qui, et dit l'état présent** ; Entrée ne change rien ; un `Ctrl+Z` défait la réponse.
 #[test]
 fn partager_4_la_languette_demande_a_qui_est_le_rideau() {
-    let (mut app, rideau) = dans_mon_rideau(true);
+    let mut app = dans_mon_rideau(true);
     let dit = |app: &GlucoseApp| app.ui.rideaux.as_ref().and_then(|r| r.ouvert);
     assert_eq!(gestes(&app), vec![Geste::Revenir, Geste::Partager]);
     assert_eq!(dit(&app), Some(Ouverture::MoiSeul));
     for (reponse, attendu) in [
         (Reponse::Annuler, Ouverture::MoiSeul),
-        (Reponse::Choix(1), Ouverture::Montre),
-        (Reponse::Choix(2), Ouverture::Partage),
-        (Reponse::Choix(0), Ouverture::MoiSeul),
+        (MONTRER, Ouverture::Montre),
+        (REPRENDRE, Ouverture::MoiSeul),
+        (MONTRER, Ouverture::Montre),
     ] {
-        let avant = app.store.mon_rideau(&rideau);
+        let avant = a_qui(&app);
         cliquer(&mut app, &Geste::Partager);
         let (q, _) = app.ui.question.as_ref().expect("la question");
         assert!(q.choix[q.focus].0.ends_with("(en ce moment)"));
-        assert_eq!(q.choix.len(), 3);
+        assert_eq!(q.choix.len(), 2);
         app.repondre_a_la_question(Some(q.choix[q.focus].1));
-        assert_eq!(
-            app.store.mon_rideau(&rideau),
-            avant,
-            "Entrée ne change rien"
-        );
+        assert_eq!(a_qui(&app), avant, "Entrée ne change rien");
         repondre(&mut app, reponse);
-        assert_eq!(app.store.mon_rideau(&rideau), Some(attendu));
+        assert_eq!(a_qui(&app), Some(attendu));
         assert_eq!(dit(&app), Some(attendu));
+        la_salle_numerote(&mut app);
     }
-    assert!(app.store.undo());
-    assert_eq!(app.store.mon_rideau(&rideau), Some(Ouverture::Partage));
+    app.annuler();
+    assert_eq!(a_qui(&app), Some(Ouverture::MoiSeul));
 }
 
 /// **Seul, rien à partager** : la languette n'y est pas ; elle paraît dès que le canevas se partage,
-/// sans qu'on ait touché au document. Le rideau d'un autre ne la porte jamais.
+/// sans qu'on ait touché au document. Le rideau ouvert d'un autre appareil ne la porte jamais.
 #[test]
 fn partager_4_la_languette_n_est_que_dans_un_canevas_partage_et_chez_soi() {
-    let (mut app, _) = dans_mon_rideau(false);
+    let mut app = dans_mon_rideau(false);
     assert_eq!(gestes(&app), vec![Geste::Revenir]);
     assert!(app.store.partager_ce_canevas("a7"));
     app.suivre_le_focus((1440, 900));
     assert_eq!(gestes(&app), vec![Geste::Revenir, Geste::Partager]);
-    app.store.proprietaire = Some("quelqu'un d'autre".into());
+    repondre(&mut app, MONTRER);
+    app.store.appareil = "un_autre0b".into();
     app.store.version += 1;
     app.suivre_le_focus((1440, 900));
     assert_eq!(gestes(&app), vec![Geste::Revenir]);
 }
 
-/// **On sait, avant d'y écrire, si les autres le liront** : la bande nomme un rideau montré ou partagé.
+/// **Sorti du canevas partagé, un rideau ouvert se reprend encore** : reprendre ne demande pas la salle.
 #[test]
-fn partager_4_la_bande_dit_a_qui_un_rideau_est_ouvert() {
-    for (reponse, mot) in [(1, " · montré"), (2, " · partagé")] {
-        let (mut app, _) = dans_mon_rideau(true);
-        repondre(&mut app, Reponse::Choix(reponse));
-        cliquer(&mut app, &Geste::Revenir);
-        let nom = (app.ui.rideaux.as_ref())
-            .and_then(|r| r.autre.clone())
-            .map(|a| a.0);
-        assert!(nom.is_some_and(|n| n.ends_with(mot)), "{mot}");
-    }
+fn partager_4_un_rideau_ouvert_se_reprend_sans_la_salle() {
+    let mut app = dans_mon_rideau(true);
+    repondre(&mut app, MONTRER);
+    app.store.quitter_le_partage();
+    app.suivre_le_focus((1440, 900));
+    assert_eq!(gestes(&app), vec![Geste::Revenir, Geste::Partager]);
+    repondre(&mut app, REPRENDRE);
+    assert_eq!(a_qui(&app), Some(Ouverture::MoiSeul));
+    assert_eq!(gestes(&app), vec![Geste::Revenir]);
 }
 
-/// Rose, dans la salle, et l'application d'un invité : le rideau de Rose, `ouvert`, y est à l'écran.
-fn chez_un_invite(ouvert: Ouverture) -> (Store, GlucoseApp, String) {
+/// **On sait, avant d'y écrire, si les autres le liront** : la bande nomme un rideau montré.
+#[test]
+fn partager_4_la_bande_dit_a_qui_un_rideau_est_ouvert() {
+    let mut app = dans_mon_rideau(true);
+    let nom = |app: &GlucoseApp| {
+        let r = app.ui.rideaux.as_ref().expect("la bande");
+        r.autre.clone().expect("son nom").0
+    };
+    cliquer(&mut app, &Geste::Revenir);
+    assert!(!nom(&app).contains("montré"));
+    let t = app.store.rideaux_montrables("M")[0].board_id.clone().unwrap();
+    cliquer(&mut app, &Geste::Ouvrir(t));
+    repondre(&mut app, MONTRER);
+    cliquer(&mut app, &Geste::Revenir);
+    assert!(nom(&app).ends_with(" · montré"));
+}
+
+/// **Le rideau que l'onglet montre reste montré** quand il s'ouvre aux autres, donc change de nom ; et le `Ctrl+Y` qui le
+/// rouvre, depuis sa membrane, n'y fait pas entrer.
+#[test]
+fn partager_4_un_nom_neuf_ne_change_pas_ce_qu_on_regarde() {
+    let mut app = dans_mon_rideau(true);
+    cliquer(&mut app, &Geste::Revenir);
+    cliquer(&mut app, &Geste::Creer);
+    let neuf = ici(&app);
+    crate::ui::rideaux::choisir(&mut app.ui, neuf);
+    repondre(&mut app, MONTRER);
+    let second = ici(&app);
+    cliquer(&mut app, &Geste::Revenir);
+    let montre = |app: &GlucoseApp| app.ui.rideaux.as_ref().and_then(|r| r.tableau.clone());
+    assert_eq!(montre(&app), Some((second, None)));
+    let porteur = ici(&app);
+    la_salle_numerote(&mut app);
+    app.annuler();
+    la_salle_numerote(&mut app);
+    app.entrer_dans("M");
+    app.retablir();
+    assert_eq!(app.store.rideau_retenu, None);
+    let ouverts = app.rideaux_du_focus().into_iter();
+    let ouverts = ouverts.filter(|t| app.store.mon_rideau(t) == Some(Ouverture::Montre));
+    assert_eq!(ouverts.count(), 1, "rouvert");
+    assert_eq!(ici(&app), porteur, "sans y entrer");
+}
+
+/// **Ce qui retient un rideau de s'ouvrir se dit**, au lieu d'une question dont la réponse serait vaine.
+#[test]
+fn partager_4_ce_qui_retient_un_rideau_se_dit() {
+    let clic = |app: &mut GlucoseApp| {
+        app.ui.current_toast = None;
+        cliquer(app, &Geste::Partager);
+        assert!(app.ui.question.is_none(), "aucune question");
+        app.ui.toast_message().unwrap_or_default().to_string()
+    };
+    let mut app = dans_mon_rideau(true);
+    app.store.appareil = String::new();
+    assert!(clic(&mut app).contains("reconnaître cet appareil"));
+    app.store.appareil = "appareil0a".into();
+    let present = |app: &GlucoseApp| app.store.project.clone();
+    app.store.partage.as_mut().unwrap().sans_la_regle = true;
+    let avant = present(&app);
+    let t = ici(&app);
+    assert_eq!(app.store.ouvrir_mon_rideau(&t, Ouverture::Montre), None);
+    assert_eq!(present(&app), avant, "le noyau ne l'ouvre pas non plus");
+    // Repris, et la salle n'a encore rien numéroté.
+    repondre(&mut app, MONTRER);
+    repondre(&mut app, REPRENDRE);
+    assert!(clic(&mut app).contains("vient d'être repris"));
+    // `Ctrl+Z` le rouvrirait : il attend, et le dit ; numéroté, il le peut.
+    app.annuler();
+    assert_eq!(a_qui(&app), Some(Ouverture::MoiSeul));
+    let dit = app.dire_les_rideaux().expect("il l'apprend");
+    assert!(dit.contains("vient d'être repris"), "{dit}");
+    assert_eq!(app.dire_les_rideaux(), None, "une fois");
+    la_salle_numerote(&mut app);
+    app.annuler();
+    assert_eq!(a_qui(&app), Some(Ouverture::Montre));
+    assert_eq!(app.dire_les_rideaux(), None);
+}
+
+/// Rose, dans la salle, et l'application d'un invité : le rideau de Rose, ouvert, y est à l'écran.
+fn chez_un_invite() -> (Store, GlucoseApp, String) {
     let mut p = Project::new("salle");
     (p.boards[0].annotations).push(Annotation::membrane("M", 0.0, 0.0, 1000.0, 600.0));
     let mut rose = Store::new("x");
     rose.load_project(p.clone());
     rose.proprietaire = Some("Rose".into());
+    rose.appareil = "rose00000a".into();
     assert!(rose.partager_ce_canevas("a7"));
     rose.prendre_les_sortants();
     let mut app = GlucoseApp::new();
     app.store.load_project(p);
     app.store.proprietaire = Some("Paul".into());
+    app.store.appareil = "paul00000b".into();
     assert!(app.store.rejoindre("k3", true, 1));
     let elle = CurtainOwner {
         id: "Rose".into(),
@@ -110,10 +215,11 @@ fn chez_un_invite(ouvert: Ouverture) -> (Store, GlucoseApp, String) {
     };
     let t = rose.creer_un_rideau("M", elle, 1).unwrap();
     rose.add_annotation(&t, Annotation::text("mot", 0.0, 0.0, "de Rose"));
-    assert!(rose.ouvrir_mon_rideau(&t, ouvert));
+    let t = (rose.ouvrir_mon_rideau(&t, Ouverture::Montre)).expect("il s'ouvre");
     livrer(&mut rose, &mut app, 2);
     app.store.set_active_board_id(&t);
     app.suivre_le_focus((1440, 900));
+    assert_eq!(ici(&app), t);
     (rose, app, t)
 }
 
@@ -133,21 +239,22 @@ fn livrer(rose: &mut Store, app: &mut GlucoseApp, depuis: u64) {
             geste,
         });
     }
-    app.appliquer_ce_qui_arrive();
+    app.store.appliquer_les_arrivees();
 }
+
+const REFUS: &str = "Rien n'a changé : Rose a ouvert ce rideau, et seul son appareil y écrit ou en retire la membrane.";
 
 /// **Dans le rideau que Rose montre, un invité ne pose rien** : le geste est refusé et nomme Rose, une fois ; les outils
 /// qui posent sont éteints, et l'IA branchée chez lui lit un refus, pas un succès.
 #[test]
 fn partager_4_un_rideau_montre_refuse_la_main_et_l_ia_d_un_invite() {
-    let (_rose, mut app, t) = chez_un_invite(Ouverture::Montre);
+    let (_rose, mut app, t) = chez_un_invite();
     let textes = |app: &GlucoseApp| app.store.active_board().unwrap().annotations.len();
     assert_eq!(app.ui.montre_par.as_deref(), Some("Rose"));
     app.store
         .add_annotation(&t, Annotation::text("non", 0.0, 0.0, "de Paul"));
     assert_eq!(textes(&app), 1);
-    let dit = app.dire_les_rideaux().expect("il l'apprend");
-    assert_eq!(dit, "Seul le propriétaire de ce rideau y écrit : Rose. Si c'est toi, donne ce nom à cet appareil.");
+    assert_eq!(app.dire_les_rideaux().as_deref(), Some(REFUS));
     assert_eq!(app.dire_les_rideaux(), None, "une fois");
     let texte = crate::ui::UiAction::SelectTool(crate::ui::ActiveTool::Text);
     assert!(crate::ui::boutons::eteint(&app.ui, &texte));
@@ -166,23 +273,38 @@ fn partager_4_un_rideau_montre_refuse_la_main_et_l_ia_d_un_invite() {
     assert_eq!(textes(&app), 1);
 }
 
+/// **Loin de la salle, le refus se dit encore** : le tour de la boucle, hors d'un canevas partagé, le montre.
+#[test]
+fn partager_4_le_refus_se_dit_loin_de_la_salle() {
+    let (_rose, mut app, t) = chez_un_invite();
+    app.store.quitter_le_partage();
+    app.ui.current_toast = None;
+    app.store
+        .add_annotation(&t, Annotation::text("non", 0.0, 0.0, "de Paul"));
+    app.suivre_le_canevas_partage();
+    assert_eq!(app.ui.toast_message(), Some(REFUS));
+}
+
 /// **Remonter le temps à travers le rideau montré d'un autre** : rien ne bouge, et la phrase le dit, au lieu de « restauré ».
 #[test]
 fn partager_4_un_retour_dans_le_temps_refuse_ne_se_dit_pas_restaure() {
-    let (_, mut app, t) = chez_un_invite(Ouverture::Montre);
-    let present = app.store.project.clone();
-    let note = app.store.board(&t).unwrap().annotations[0].clone();
-    let slot = Slot::removed(0, note);
-    let edits = vec![Edit::Annotation { board: t, slot }];
-    assert!(!app.store.appliquer_comme_un_geste(Transaction { edits }));
-    assert_eq!(app.store.project, present);
+    let (_, mut app, t) = chez_un_invite();
+    app.store.rideau_refuse = Some("Rose".into());
     let dit = app.pourquoi_pas_restaure();
     assert!(
-        dit.contains("le rideau de Rose") && dit.contains("inchangé"),
+        dit.contains("un autre appareil") && dit.contains("inchangé"),
         "{dit}"
     );
     assert_eq!(app.dire_les_rideaux(), None, "une fois");
     assert!(app.pourquoi_pas_restaure().contains("ne se défait pas"));
+    // Et le noyau ne touche pas au rideau de Rose : l'état d'alors ne l'a pas, il reste.
+    let note = app.store.board(&t).unwrap().annotations[0].clone();
+    let slot = Slot::removed(0, note);
+    let board = t.clone();
+    let edits = vec![Edit::Annotation { board, slot }];
+    let present = app.store.project.clone();
+    let _ = app.store.appliquer_comme_un_geste(Transaction { edits });
+    assert_eq!(app.store.project, present);
 }
 
 /// La fin d'un tour de boucle dans un canevas partagé : ce qui part, puis ce qui s'en dit ; rend le message à l'écran.
@@ -208,14 +330,11 @@ fn partager_4_aucun_geste_refuse_ne_se_dit_fait() {
         }),
     ];
     for (qui, refus) in [
-        (
-            "un invité",
-            "Seul le propriétaire de ce rideau y écrit : Rose. Si c'est toi, donne ce nom à cet appareil.",
-        ),
+        ("un invité", REFUS),
         ("un lecteur", "Ton code ne fait que regarder"),
     ] {
         for (nom, geste) in gestes {
-            let (_rose, mut app, t) = chez_un_invite(Ouverture::Montre);
+            let (_rose, mut app, t) = chez_un_invite();
             if qui == "un lecteur" {
                 app.store.partage.as_mut().unwrap().ecrivain = false;
             }
@@ -231,260 +350,144 @@ fn partager_4_aucun_geste_refuse_ne_se_dit_fait() {
     }
 }
 
-/// **Couper là où l'on ne fait que regarder** copie, ne retire rien, et dit les deux ; partagé, il retire et dit « coupé ».
+/// **Couper là où l'on ne fait que regarder** copie, ne retire rien, et dit les deux ; chez soi, il retire et dit « coupé ».
 #[test]
 fn partager_4_couper_dans_un_rideau_montre_copie_et_dit_que_rien_ne_part() {
-    for (ouvert, lecteur, attendu) in [
-        (
-            Ouverture::Montre,
-            false,
-            "1 nœud copié. Rien n'est retiré : seul le propriétaire de ce rideau y écrit : Rose",
-        ),
-        (
-            Ouverture::Partage,
-            true,
-            "1 nœud copié. Rien n'est retiré : ton code ne fait que regarder",
-        ),
-        (Ouverture::Partage, false, "1 nœud coupé"),
-    ] {
-        let (_rose, mut app, t) = chez_un_invite(ouvert);
-        app.store.partage.as_mut().unwrap().ecrivain = !lecteur;
-        let note = app.store.board(&t).unwrap().annotations[0].id().to_string();
+    let couper = |app: &mut GlucoseApp| {
+        let note = app.store.active_board().unwrap().annotations[0].id().to_string();
         app.store.set_selected_annotation_ids(vec![note]);
         app.copy_selection(true);
         app.copie_prise_pour_l_epreuve();
-        assert_eq!(dit_a_la_fin_du_tour(&mut app), attendu);
-        let reste = app.store.board(&t).unwrap().annotations.len();
-        assert_eq!(reste, usize::from(attendu.contains("Rien")), "{attendu}");
+        let dit = dit_a_la_fin_du_tour(app);
+        (dit, app.store.active_board().unwrap().annotations.len())
+    };
+    for (lecteur, raison) in [
+        (false, "Rose a ouvert ce rideau"),
+        (true, "ton code ne fait que regarder"),
+    ] {
+        let (_rose, mut app, _) = chez_un_invite();
+        app.store.partage.as_mut().unwrap().ecrivain = !lecteur;
+        let (dit, reste) = couper(&mut app);
+        let debut = "1 nœud copié. Rien n'est retiré : ";
+        assert!(dit.starts_with(debut) && dit.contains(raison), "{dit}");
+        assert_eq!(reste, 1);
     }
+    let mut app = dans_mon_rideau(true);
+    repondre(&mut app, MONTRER);
+    let t = ici(&app);
+    app.store
+        .add_annotation(&t, Annotation::text("mien", 0.0, 0.0, "à moi"));
+    assert_eq!(couper(&mut app), ("1 nœud coupé".into(), 0));
 }
 
-/// **`Ctrl+Z` sur ce qu'on avait écrit dans un rideau qui n'est plus que montré** : la note reste, et le refus se dit.
-#[test]
-fn partager_4_ctrl_z_dans_un_rideau_referme_dit_le_refus() {
-    let (mut rose, mut app, t) = chez_un_invite(Ouverture::Partage);
-    (app.store).add_annotation(&t, Annotation::text("oui", 0.0, 0.0, "de Paul"));
-    let n = app.store.partage.as_ref().unwrap().confirme + 1;
-    assert!(rose.ouvrir_mon_rideau(&t, Ouverture::Montre));
-    livrer(&mut rose, &mut app, n);
-    dit_a_la_fin_du_tour(&mut app);
-    app.ui.current_toast = None;
-    app.annuler();
-    let notes = app.store.board(&t).unwrap().annotations.len();
-    assert_eq!(notes, 2, "la note de Paul reste");
-    let dit = dit_a_la_fin_du_tour(&mut app);
-    assert!(dit.starts_with("Seul le propriétaire"), "{dit}");
-}
-
-/// **Repris pendant qu'on y est**, on sort du rideau et on lit pourquoi ; partagé, on y écrit.
+/// **Repris pendant qu'on y est**, on sort du rideau et on lit pourquoi, une fois.
 #[test]
 fn partager_4_un_rideau_repris_dit_pourquoi_il_s_en_va() {
-    let (mut rose, mut app, t) = chez_un_invite(Ouverture::Partage);
-    app.store
-        .add_annotation(&t, Annotation::text("oui", 0.0, 0.0, "de Paul"));
+    let (mut rose, mut app, t) = chez_un_invite();
     assert_eq!(app.dire_les_rideaux(), None);
-    assert_eq!(app.ui.montre_par, None);
     let n = app.store.partage.as_ref().unwrap().confirme + 1;
-    assert!(rose.ouvrir_mon_rideau(&t, Ouverture::MoiSeul));
+    assert!(rose.ouvrir_mon_rideau(&t, Ouverture::MoiSeul).is_some());
     livrer(&mut rose, &mut app, n);
-    let ici = |app: &GlucoseApp| app.store.active_board().unwrap().id.clone();
-    assert_eq!(
-        ici(&app),
-        t,
-        "son mot n'est pas encore arrivé : le rideau l'attend"
-    );
-    let siennes = app.store.prendre_les_sortants();
-    for (n, s) in (n + 1..).zip(siennes) {
-        let Envoi::Geste(geste) = s.envoi else {
-            panic!("des gestes seulement");
-        };
-        let (id, main) = (s.id, Main::Humain);
-        app.store.recevoir(Arrivee { n, id, main, geste });
-    }
-    app.store.appliquer_les_arrivees();
     assert_ne!(ici(&app), t);
+    assert!(app.store.board(&t).is_none());
     let dit = app.dire_les_rideaux().expect("il l'apprend");
     assert!(dit.starts_with("Rose a repris son rideau"), "{dit}");
+    assert_eq!(app.dire_les_rideaux(), None, "une fois");
 }
 
-/// **Repris pendant qu'on y tape** : ce qui est déjà tapé part chez Rose, qui le garde.
+/// **Retiré par un autre de ses appareils pendant qu'on y tape** : le rideau se ferme ici, la saisie continue dedans, et ce
+/// qu'on tape s'y écrit.
 #[test]
-fn partager_4_repris_pendant_qu_on_tape_les_mots_partent_chez_elle() {
-    let (mut rose, mut app, t) = chez_un_invite(Ouverture::Partage);
+fn partager_4_referme_pendant_qu_on_tape_les_mots_restent() {
+    let mut app = dans_mon_rideau(true);
+    repondre(&mut app, MONTRER);
+    let ouvert = ici(&app);
     app.store
-        .add_annotation(&t, Annotation::text("oui", 0.0, 0.0, "Nouveau texte"));
-    app.store.partager_les_gestes();
-    app.start_text_edit("oui".into(), "tapé pendant".into());
-    let n = app.store.partage.as_ref().unwrap().confirme + 1;
-    assert!(rose.ouvrir_mon_rideau(&t, Ouverture::MoiSeul));
-    livrer(&mut rose, &mut app, n);
-    let siennes = format!("{:?}", app.store.prendre_les_sortants());
-    assert!(siennes.contains("tapé pendant"), "{siennes}");
-}
-
-/// **Il n'est plus que montré, pendant qu'on y tape** : ce qui est déjà tapé arrive chez Rose. Avant, la saisie se fermait
-/// sans l'écrire, et sans un mot.
-#[test]
-fn partager_4_montre_pendant_qu_on_tape_les_mots_arrivent_chez_elle() {
-    let (mut rose, mut app, t) = chez_un_invite(Ouverture::Partage);
-    app.store
-        .add_annotation(&t, Annotation::text("oui", 0.0, 0.0, "Nouveau texte"));
-    app.store.partager_les_gestes();
-    app.start_text_edit("oui".into(), "tapé pendant".into());
-    let n = app.store.partage.as_ref().unwrap().confirme + 1;
-    assert!(rose.ouvrir_mon_rideau(&t, Ouverture::Montre));
-    livrer(&mut rose, &mut app, n);
-    app.commit_editing();
-    app.store.partager_les_gestes();
-    let siennes = app.store.prendre_les_sortants();
-    for (n, s) in (n..).zip(siennes) {
-        let Envoi::Geste(geste) = s.envoi else {
-            panic!("des gestes seulement");
-        };
-        let (id, main) = (s.id, Main::Humain);
-        // Le numéro d'avant était celui de sa lettre à elle.
-        let n = n + 1;
-        rose.recevoir(Arrivee { n, id, main, geste });
-    }
-    rose.appliquer_les_arrivees();
-    let la = format!("{:?}", rose.board(&t).unwrap().annotations);
-    assert!(la.contains("tapé pendant"), "{la}");
-}
-
-/// **Rouvert d'un autre de ses appareils, pendant qu'elle y tape seule** : ces mots vont à part, et aucun ne part, même la
-/// saisie finie.
-#[test]
-fn partager_4_rouvert_d_ailleurs_pendant_qu_on_tape_les_mots_restent_a_part() {
-    let (mut mobile, mut app, t) = chez_un_invite(Ouverture::Partage);
-    app.store.proprietaire = Some("Rose".into());
-    let n = app.store.partage.as_ref().unwrap().confirme + 1;
-    assert!(app.store.ouvrir_mon_rideau(&t, Ouverture::MoiSeul));
-    for (n, s) in (n..).zip(app.store.prendre_les_sortants()) {
-        let Envoi::Geste(geste) = s.envoi else {
-            panic!("des gestes seulement");
-        };
-        let (id, main) = (s.id, Main::Humain);
-        app.store.recevoir(Arrivee { n, id, main, geste });
-    }
-    app.appliquer_ce_qui_arrive();
-    assert_eq!(app.store.mon_rideau(&t), Some(Ouverture::MoiSeul));
-    app.start_text_edit("mot".into(), "tapé seule".into());
-    // Le mobile n'a pas encore vu la reprise : il le montre.
-    assert!(mobile.ouvrir_mon_rideau(&t, Ouverture::Montre));
+        .add_annotation(&ouvert, Annotation::text("mot", 0.0, 0.0, "Nouveau texte"));
+    la_salle_numerote(&mut app);
+    let main = app.store.project.boards[0].id.clone();
+    let mut mobile = Store::new("x");
+    mobile.load_project(app.store.project.clone());
+    mobile.appareil = "mobile000b".into();
+    mobile.proprietaire = app.store.proprietaire.clone();
+    let n = app.store.partage.as_ref().unwrap().confirme;
+    assert!(mobile.rejoindre("m2", true, n));
+    app.start_text_edit("mot".into(), "tapé pendant".into());
+    mobile.en_l_emportant(|m| m.remove_annotations(&main, &["M"]));
     livrer(&mut mobile, &mut app, n + 1);
+    assert_eq!(a_qui(&app), Some(Ouverture::MoiSeul));
     app.commit_editing();
-    app.store.partager_les_gestes();
-    let siennes = format!("{:?}", app.store.prendre_les_sortants());
-    assert!(!siennes.contains("tapé seule"), "{siennes}");
-    let garde = (app.store.project.boards.iter())
-        .find(|b| format!("{:?}", b.annotations).contains("tapé seule"));
-    assert!(
-        garde.is_some_and(|b| b.id != t),
-        "gardés, dans un autre rideau"
-    );
+    let la = format!("{:?}", app.store.active_board().unwrap().annotations);
+    assert!(la.contains("tapé pendant"), "{la}");
+    let dit = app.dire_les_rideaux().expect("il l'apprend");
+    assert!(dit.contains("s'est refermé") && dit.contains("resté ici"), "{dit}");
+    assert_eq!(app.dire_les_rideaux(), None, "une fois");
 }
 
-/// **Chaque réponse dit ce qu'elle fait partir** : à l'ouverture, ce que les autres garderont ; à la reprise, ce qui reste
-/// ici ; à la réouverture, combien d'éléments ont changé depuis. « Effacé » ne se dit jamais.
+/// **Supprimer la membrane où un autre de ses appareils a ouvert un rideau** le demande : Entrée garde tout ; oui, elle part, et
+/// son rideau avec elle. La couper ne la retire pas, et dit pourquoi.
+#[test]
+fn partager_4_retirer_le_rideau_d_un_appareil_perdu_se_demande() {
+    let (_rose, mut app, t) = chez_un_invite();
+    app.store.proprietaire = Some("Rose".into());
+    let main = app.store.project.boards[0].id.clone();
+    app.store.set_active_board_id(&main);
+    let choisir = |app: &mut GlucoseApp| app.store.set_selected_annotation_ids(vec!["M".into()]);
+    choisir(&mut app);
+    app.copy_selection(true);
+    app.copie_prise_pour_l_epreuve();
+    let dit = dit_a_la_fin_du_tour(&mut app);
+    assert!(dit.contains("un autre de tes appareils"), "{dit}");
+    assert!(app.store.board(&t).is_some());
+    choisir(&mut app);
+    for (reponse, reste) in [(Reponse::Annuler, true), (Reponse::Oui, false)] {
+        app.delete_selection();
+        let (q, _) = app.ui.question.as_ref().expect("la question");
+        assert_eq!(q.choix[q.focus].1, Reponse::Annuler, "Entrée ne retire rien");
+        assert!(q.texte.contains("un élément"), "{}", q.texte);
+        app.repondre_a_la_question(Some(reponse));
+        assert_eq!(app.store.board(&t).is_some(), reste);
+        assert_eq!(app.store.project.annotation(&main, "M").is_some(), reste);
+    }
+    assert_eq!(app.dire_les_rideaux(), None, "rien n'a été refusé");
+}
+
+/// **Chaque réponse dit ce qu'elle fait partir** : à l'ouverture et à la réouverture, combien d'éléments, et ce que les autres
+/// garderont ; à la reprise, ce qui reste ici. « Effacé » ne se dit jamais.
 #[test]
 fn partager_4_ce_qui_partira_se_dit_avant() {
-    let (mut app, t) = dans_mon_rideau(true);
-    let envoyer = |app: &mut GlucoseApp| {
-        app.store.partager_les_gestes();
-        let premier = app.store.partage.as_ref().unwrap().confirme + 1;
-        for (n, s) in (premier..).zip(app.store.prendre_les_sortants()) {
-            let Envoi::Geste(geste) = s.envoi else {
-                continue;
-            };
-            app.store.recevoir(Arrivee {
-                n,
-                id: s.id,
-                main: Main::Humain,
-                geste,
-            });
-        }
-        app.store.appliquer_les_arrivees();
-    };
+    let mut app = dans_mon_rideau(true);
     let question = |app: &mut GlucoseApp| {
         cliquer(app, &Geste::Partager);
-        let texte = app
-            .ui
-            .question
-            .as_ref()
-            .expect("la question")
-            .0
-            .texte
-            .clone();
+        let (q, _) = app.ui.question.as_ref().expect("la question");
+        let texte = q.texte.clone();
         app.repondre_a_la_question(Some(Reponse::Annuler));
         texte
     };
-    assert!(question(&mut app).starts_with("Ce que les autres auront reçu"));
-    repondre(&mut app, Reponse::Choix(2));
-    envoyer(&mut app);
-    repondre(&mut app, Reponse::Choix(0));
+    let garde = "Ce que les autres auront reçu, ils pourront le garder";
+    assert!(question(&mut app).starts_with(garde), "vide, rien à compter");
+    repondre(&mut app, MONTRER);
+    let t = ici(&app);
+    app.store
+        .add_annotation(&t, Annotation::text("a", 0.0, 0.0, "a"));
+    assert!(question(&mut app).starts_with(garde), "déjà ouvert");
+    la_salle_numerote(&mut app);
+    repondre(&mut app, REPRENDRE);
     let repris = app.ui.toast_message().unwrap_or_default().to_string();
     assert!(
         repris.contains("reste chez toi") && !repris.contains("ffac"),
         "{repris}"
     );
-    envoyer(&mut app);
-    let ailleurs = "Ce que tu y as écrit depuis un autre appareil reste à toi.";
-    assert!(question(&mut app).starts_with(ailleurs));
+    la_salle_numerote(&mut app);
+    let t = ici(&app);
+    assert!(question(&mut app).starts_with("Si tu l'ouvres, l'élément"));
     app.store
-        .add_annotation(&t, Annotation::text("a-moi", 0.0, 0.0, "à moi"));
+        .add_annotation(&t, Annotation::text("b", 0.0, 0.0, "b"));
     let dit = question(&mut app);
-    assert!(
-        dit.contains("un élément y a changé ici : si tu le rouvres, il partira")
-            && dit.contains(ailleurs),
-        "{dit}"
-    );
+    assert!(dit.contains("les 2 éléments") && dit.contains(garde), "{dit}");
     assert_eq!(
-        app.store.mon_rideau(&t),
+        a_qui(&app),
         Some(Ouverture::MoiSeul),
         "annuler ne fait rien partir"
     );
-}
-
-/// **Rouvert d'un autre appareil**, ce qu'on avait écrit seul ici est à part, et on le lit une fois.
-#[test]
-fn partager_4_rouvert_d_ailleurs_le_dit_une_fois() {
-    let (mut app, _) = dans_mon_rideau(true);
-    assert_eq!(app.dire_les_rideaux(), None);
-    app.store.partage.as_mut().unwrap().rideaux_a_part = 1;
-    let dit = app.dire_les_rideaux().expect("il l'apprend");
-    assert!(
-        dit.contains("n'est pas parti") && dit.contains("à part"),
-        "{dit}"
-    );
-    assert_eq!(app.dire_les_rideaux(), None, "une fois");
-}
-
-/// **Le cadenas** : Rose reprend son rideau depuis un autre appareil ; ici, il s'en va, et sa languette propose de l'y
-/// reprendre. Dire non ne change rien ; dire oui l'ouvre, tel que la salle le garde, et rien ne part.
-#[test]
-fn partager_4_le_cadenas_reprend_ici_un_rideau_tenu_ailleurs() {
-    let (mut rose, mut app, t) = chez_un_invite(Ouverture::Partage);
-    app.store.proprietaire = Some("Rose".into());
-    let n = app.store.partage.as_ref().unwrap().confirme + 1;
-    assert!(rose.ouvrir_mon_rideau(&t, Ouverture::MoiSeul));
-    livrer(&mut rose, &mut app, n);
-    let dit = app.dire_les_rideaux().expect("il l'apprend");
-    assert!(dit.contains("un autre de tes appareils"), "{dit}");
-    app.entrer_dans("M");
-    app.suivre_le_focus((1440, 900));
-    let cadenas = Geste::Ailleurs(t.clone());
-    assert_eq!(gestes(&app)[..2], [cadenas.clone(), Geste::Creer]);
-    for (reponse, ouvert) in [(Reponse::Annuler, false), (Reponse::Oui, true)] {
-        cliquer(&mut app, &cadenas);
-        let (q, _) = app.ui.question.as_ref().expect("la question");
-        assert_eq!(q.choix[q.focus].1, Reponse::Annuler, "Entrée ne fait rien");
-        app.repondre_a_la_question(Some(reponse));
-        app.suivre_le_focus((1440, 900));
-        assert_eq!(app.store.project.active_board_id == t, ouvert);
-    }
-    let tableau = app.store.active_board().unwrap();
-    assert_eq!(tableau.annotations[0].id(), "mot");
-    app.store.partager_les_gestes();
-    assert!(app.store.prendre_les_sortants().is_empty(), "rien ne part");
-    assert_eq!(app.store.mon_rideau(&t), Some(Ouverture::MoiSeul));
 }

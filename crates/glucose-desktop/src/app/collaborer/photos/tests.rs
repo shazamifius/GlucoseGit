@@ -14,7 +14,7 @@ const ASSEZ: Duration = Duration::from_millis(300);
 const AU_PLUS: Duration = Duration::from_secs(5);
 
 fn qui() -> Qui {
-    ("b0b".into(), "Bob".into(), 0)
+    crate::app::collaborer::signature::Qui::d_epreuve("b0b", "Bob", 0)
 }
 
 /// Une application où la photo `CLE` est posée, sans ses octets.

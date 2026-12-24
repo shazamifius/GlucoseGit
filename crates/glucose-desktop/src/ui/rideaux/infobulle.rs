@@ -36,15 +36,7 @@ pub fn dire(geste: &Geste, ouvert: Option<Ouverture>) -> (&'static str, &'static
             "Revenir à la membrane",
             "retour à la membrane que ce rideau accompagne",
         ),
-        Geste::Ailleurs(_) => (
-            "Repris sur un autre de tes appareils",
-            "c'est là-bas que tu le retrouves ; un clic pour le reprendre ici",
-        ),
         Geste::Partager => match ouvert {
-            Some(Ouverture::Partage) => (
-                "Rideau partagé",
-                "tous ceux de ce canevas le voient et y écrivent ; un clic pour en décider",
-            ),
             Some(Ouverture::Montre) => (
                 "Rideau montré",
                 "tous ceux de ce canevas le voient, toi seul y écris ; un clic pour en décider",

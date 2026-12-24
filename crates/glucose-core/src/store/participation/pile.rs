@@ -134,16 +134,19 @@ impl Store {
     fn rejouer_un_pas(&mut self, geste: GestePartage, en_arriere: bool) -> bool {
         let Store {
             partage: Some(p),
-            journal,
             project,
-            proprietaire,
             appareil,
             ..
         } = self
         else {
             return false;
         };
-        let geste = p.morts.trier(&au_present(geste, project, appareil));
+        // Les noms que mes lettres en route tuent ne reviennent pas davantage.
+        let mut morts = p.morts.clone();
+        for (.., part) in &p.en_attente {
+            morts.apprendre(part);
+        }
+        let geste = morts.trier(&au_present(geste, project, appareil));
         let mut portes = portes::portes_de(project);
         let realisee = geste.appliquer(project).realisee;
         // Ce qu'il retire peut porter aujourd'hui le rideau d'un autre : c'est le pas réalisé qui le dit, pas celui d'alors.

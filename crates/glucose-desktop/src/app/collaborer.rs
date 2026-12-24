@@ -310,7 +310,7 @@ impl GlucoseApp {
         self.dire_qui_est_la();
         self.tenir_le_temoin();
         let Some(cp) = self.lancement.agents.partage.as_ref() else {
-            return;
+            return self.dire_les_rideaux_d_ici();
         };
         // Un autre document s'est ouvert (le chargement quitte le partage) : le fil s'arrête aussi.
         if !cp.entree.attend() && self.store.partage.is_none() {
@@ -331,7 +331,7 @@ impl GlucoseApp {
             return;
         }
         let version = self.store.version;
-        let croises = self.appliquer_ce_qui_arrive();
+        let croises = self.store.appliquer_les_arrivees();
         // Ce que les autres écrivent n'est pas à enregistrer ici (fiche 530).
         if rien_d_ici {
             self.saved_version = self.store.version;

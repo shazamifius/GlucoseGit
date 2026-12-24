@@ -1,7 +1,7 @@
 //! **Les scènes de qui attaque la règle des noms** : par la Time Machine, une lettre redite, une copie du document.
 
 use super::partager_tests::{
-    a_qui, avec_un_rideau_partage, echanger, ecrire, mots, ouvrir, textes,
+    a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, mots, nomme, ouvrir, textes,
 };
 use super::retour_tests::{ferme, rentrer};
 use super::rideau_scenes::{dit, remonter, rien_chez};
@@ -97,5 +97,30 @@ fn attaque_la_copie_d_un_autre_ne_reprend_pas_mon_rideau() {
     for s in [&alice, &bob] {
         assert_eq!(textes(s, &t), mots(&["ferme"]));
         assert_eq!(s.rideaux_montrables("m").len(), 1);
+    }
+}
+
+/// **Bob retire la membrane sans avoir reçu l'ouverture**, avant elle ou après, et Alice n'est plus là pour la rendre : elle
+/// revient chez tous avec le rideau, au même numéro. Un texte écrit dedans se lit, et rien ne devient un onglet.
+#[test]
+fn attaque_une_membrane_retiree_sans_voir_l_ouverture_revient_avec_le_rideau() {
+    for bob_d_abord in [true, false] {
+        let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+        let main = bob.project.boards[0].id.clone();
+        bob.remove_annotations(&main, &["m"]);
+        if bob_d_abord {
+            salle.poster(&mut bob);
+        }
+        assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
+        salle.poster(&mut alice);
+        salle.poster(&mut bob);
+        salle.livrer(&mut bob);
+        let neuf = salle.rejoindre("n1", true);
+        for qui in [&bob, &neuf] {
+            assert_eq!(textes(qui, &t), mots(&["ferme"]), "Bob d'abord : {bob_d_abord}");
+            assert!(qui.membrane_du_rideau(&nomme(qui, &t)).is_some());
+            assert_eq!(qui.onglets().count(), 1);
+        }
+        assert_eq!(bob.project.boards[0].annotations, neuf.project.boards[0].annotations);
     }
 }

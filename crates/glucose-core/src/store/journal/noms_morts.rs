@@ -7,8 +7,8 @@
 //! La liste ne fait que grandir et se déduit des lettres, dans l'ordre de la salle : la même pour tous.
 
 use super::partage::{EditionPartagee, GestePartage, Nomme};
-use super::reste_ici::{note_sans_ces_noms, tableau_sans_ces_noms, ATaire};
-use super::Edit;
+use super::reste_ici::{note_sans_ces_noms, squelette_de_tableau, tableau_sans_ces_noms, ATaire};
+use super::{Edit, Slot};
 use crate::store::noms_de_tableaux::ouvert_dit;
 use std::collections::HashSet;
 
@@ -37,7 +37,7 @@ impl NomsMorts {
     pub fn trier(&self, geste: &GestePartage) -> GestePartage {
         let mort: ATaire = &|nom| self.est_mort(nom);
         let vivantes = geste.editions.iter().filter_map(|e| match e {
-            e if dans_quel_tableau(e).is_some_and(mort) => None,
+            e if dans_quel_tableau(e).is_some_and(mort) => retrait_seul(e),
             EditionPartagee::Telle(edit) => {
                 sans_reposer(edit.clone(), mort).map(EditionPartagee::Telle)
             }
@@ -53,6 +53,16 @@ impl NomsMorts {
         let vivant = self.trier(geste);
         (vivant, self.apprendre(geste))
     }
+}
+
+/// **Le retrait d'un mort, en squelette** : l'ouverture d'avant lui, refaite, a pu le reposer. Rien d'autre ne le touche.
+fn retrait_seul(e: &EditionPartagee) -> Option<EditionPartagee> {
+    let EditionPartagee::Telle(Edit::Board { slot }) = e else {
+        return None;
+    };
+    let b = slot.before.as_deref().filter(|_| slot.after.is_none())?;
+    let slot = Slot::removed(slot.index, squelette_de_tableau(b));
+    Some(EditionPartagee::Telle(Edit::Board { slot }))
 }
 
 /// **Un mort ne se repose pas, mais se retire encore**. Rien si l'édition ne posait que cela.

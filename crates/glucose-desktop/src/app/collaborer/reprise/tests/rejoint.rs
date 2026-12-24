@@ -18,7 +18,7 @@ fn entre(d: &Path) -> GlucoseApp {
     let lien = lien::lancer(MORTE, code.clone(), 0, boite, Default::default());
     app.adopter_un_document_vierge();
     let objets = Arc::clone(&app.disque.objets);
-    let qui = ("c0c".into(), "Carla".into(), 1);
+    let qui = crate::app::collaborer::signature::Qui::d_epreuve("c0c", "Carla", 1);
     app.lancement.agents.partage = Some(CanevasPartage::neuf(
         lien,
         code,

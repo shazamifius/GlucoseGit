@@ -49,6 +49,8 @@ pub enum Retenue {
     SansMarque,
     /// Sa membrane est dans un rideau fermé, ou n'est plus là : personne n'en verrait la porte.
     SansPorte,
+    /// Quelqu'un de présent a un Glucose qui ne connaît pas cette règle : il y écrirait, et garderait le rideau après la reprise.
+    TropAncien,
     /// La salle n'a pas encore reçu sa reprise.
     RepriseEnRoute,
 }
@@ -108,6 +110,15 @@ impl Store {
             .then_some(nom)
     }
 
+    /// Combien d'éléments ce rideau contient, avec ceux des tableaux qu'on ouvre depuis lui : ce qui partirait en l'ouvrant.
+    pub fn elements_du_rideau(&self, tableau: &str) -> usize {
+        let siens = noms_sous(&self.project, tableau, tableau);
+        (self.project.boards.iter())
+            .filter(|b| b.id == tableau || siens.contains_key(&b.id))
+            .map(|b| b.annotations.len() + b.images.len() + b.folders.len())
+            .sum()
+    }
+
     /// **Pourquoi ce rideau fermé ne peut pas s'ouvrir maintenant** ; rien ne le retient sinon.
     ///
     /// Rouvert avant que la salle n'ait numéroté sa reprise, il aurait deux noms ouverts à la fois pour qui revient.
@@ -117,6 +128,9 @@ impl Store {
         };
         if self.appareil.is_empty() {
             return Some(Retenue::SansMarque);
+        }
+        if p.sans_la_regle {
+            return Some(Retenue::TropAncien);
         }
         let ici = super::journal::reste_ici::tableaux_d_ici(&self.project, None);
         let porte = (self.membrane_du_rideau(tableau))
@@ -138,9 +152,12 @@ impl Store {
         };
         let ferme = self.mon_rideau(&la) == Some(Ouverture::MoiSeul);
         if a_qui == Ouverture::Montre && ferme {
-            if let Some(Retenue::LoinDeLaSalle | Retenue::RepriseEnRoute) =
-                self.ce_qui_le_retient(&la)
-            {
+            self.rideau_retenu = self.ce_qui_le_retient(&la);
+            let attend = matches!(
+                self.rideau_retenu,
+                Some(Retenue::LoinDeLaSalle | Retenue::TropAncien | Retenue::RepriseEnRoute)
+            );
+            if attend {
                 return Some(PasDOuverture::TropTot);
             }
         }

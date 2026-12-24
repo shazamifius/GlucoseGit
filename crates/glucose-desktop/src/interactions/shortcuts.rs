@@ -349,6 +349,7 @@ impl GlucoseApp {
             return;
         }
         let rideau = self.rideau_regarde();
+        self.compter_les_glucose_anciens();
         let done = self.store.undo();
         self.rendre_le_focus_quitte(rideau);
         // Ce qu'on défait se pose d'un coup, jamais en glissant (🐞 57).
@@ -369,6 +370,7 @@ impl GlucoseApp {
             return;
         }
         let rideaux = self.rideaux_du_focus();
+        self.compter_les_glucose_anciens();
         let done = self.store.redo();
         self.rouvrir_le_rideau_rendu(&rideaux);
         self.renderer.glissements.poser_tout();
@@ -460,7 +462,9 @@ impl GlucoseApp {
             return;
         }
         let board = self.store.project.active_board_id.clone();
-        self.store.delete_selected(&board);
+        if !self.demander_avant_d_emporter(&board) {
+            self.store.delete_selected(&board);
+        }
         self.sonder();
     }
 

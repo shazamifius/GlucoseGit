@@ -264,7 +264,8 @@ pub(super) fn sans_ici(geste: &GestePartage, ici: &HashSet<String>, sortant: boo
     let renomme = renomme(geste);
     let editions = (geste.editions.iter())
         .filter_map(|e| match e {
-            // Ailleurs, son nom seul, pour qui en a une copie ; ici, rien : le défaire ne le rend pas.
+            // Ailleurs, son nom seul, pour qui en a une copie ; ici, rien : le défaire ne le rend pas. Un nom ouvert est
+            // toujours dit : dans la file, l'ouverture d'avant, refaite, le repose.
             EditionPartagee::Telle(Edit::Board { slot })
                 if slot.after.is_none()
                     && (renomme || slot_nom(slot).is_some_and(|n| reste(n, ici))) =>
@@ -272,7 +273,7 @@ pub(super) fn sans_ici(geste: &GestePartage, ici: &HashSet<String>, sortant: boo
                 let b = slot
                     .before
                     .as_deref()
-                    .filter(|b| sortant && !est_d_ici(&b.id))?;
+                    .filter(|b| !est_d_ici(&b.id) && (sortant || ouvert_dit(&b.id).is_some()))?;
                 let slot = Slot::removed(slot.index, squelette_de_tableau(b));
                 Some(EditionPartagee::Telle(Edit::Board { slot }))
             }
@@ -358,7 +359,7 @@ pub(in crate::store) fn tableau_sans_ces_noms(b: &mut Board, taire: ATaire, fich
         .collect();
 }
 
-pub(super) fn note_sans_ces_noms(
+pub(in crate::store) fn note_sans_ces_noms(
     mut a: Annotation,
     taire: ATaire,
     fiches_apres: bool,

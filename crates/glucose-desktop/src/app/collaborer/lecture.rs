@@ -22,6 +22,8 @@ use std::collections::BTreeMap;
 pub struct Lecture {
     pub lecteur: Lecteur,
     pub prevenu: Prevenu,
+    /// Ses lettres disent de quel appareil elles viennent : il connaît la règle des rideaux ouverts (PARTAGE-4).
+    pub dit_son_appareil: bool,
 }
 
 /// Un pair qui ne lit pas ce qu'on a posé se dit une fois par séance.
@@ -98,6 +100,20 @@ fn phrase(nom: &str, sur: bool) -> String {
 }
 
 impl GlucoseApp {
+    /// **Qui, parmi les présents, a un Glucose qui ne connaît pas la règle des rideaux ouverts** (PARTAGE-4). Le noyau n'en
+    /// ouvre aucun tant qu'il y en a un.
+    pub(crate) fn compter_les_glucose_anciens(&mut self) -> Vec<String> {
+        let presents = (self.lancement.agents.partage.iter()).flat_map(CanevasPartage::presents);
+        let anciens: Vec<String> = presents
+            .filter(|p| !p.lecture.dit_son_appareil)
+            .map(|p| format!("« {} »", p.nom))
+            .collect();
+        if let Some(p) = self.store.partage.as_mut() {
+            p.sans_la_regle = !anciens.is_empty();
+        }
+        anciens
+    }
+
     /// Ce qu'il faut dire des pairs qui ne lisent pas, quand aucun texte n'est en cours de frappe.
     pub(super) fn dire_qui_ne_lit_pas(&mut self) {
         if self.editing_session.is_some() {

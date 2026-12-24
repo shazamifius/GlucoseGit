@@ -4,6 +4,7 @@
 use super::super::{lien, CanevasPartage, Entree};
 use super::*;
 use glucose_core::salle::code::Code;
+use glucose_core::salle::lettre::Lettre;
 use glucose_core::types::BoardImage;
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
@@ -32,7 +33,7 @@ fn choisir(app: &mut GlucoseApp, ids: &[&str]) {
 /// Dans un canevas partagé, sous la marque de Bob ; rend ce que Glucose confie au fil.
 fn dedans(app: &mut GlucoseApp) -> mpsc::Receiver<lien::Ordre> {
     let (fil, _salle, confies) = lien::a_l_ecoute();
-    let qui = ("b0b".into(), "Bob".into(), 0);
+    let qui = crate::app::collaborer::signature::Qui::d_epreuve("b0b", "Bob", 0);
     let objets = Arc::clone(&app.disque.objets);
     let code = Code::neuf([7; 32]);
     let cp = CanevasPartage::neuf(fil, code, qui, Entree::Dedans, objets);

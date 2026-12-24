@@ -132,6 +132,7 @@ mod partir;
 mod pas;
 pub use pas::Etiquette;
 pub mod noms_morts;
+pub(in crate::store) mod portes_ouvertes;
 mod provenance;
 pub mod reste_ici;
 pub(in crate::store) mod rideaux_par_id;

@@ -218,7 +218,7 @@ impl Joueur {
     /// Retire cette membrane : ce que portaient ses rideaux s'en va avec eux, de sa main.
     fn retirer(&mut self, membrane: &str) -> bool {
         let main = self.s.project.boards[0].id.clone();
-        self.s.remove_annotations(&main, &[membrane]);
+        (self.s).en_l_emportant(|s| s.remove_annotations(&main, &[membrane]));
         let retiree = self.s.project.boards[0].annotation(membrane).is_none();
         let s = &self.s;
         self.ecrits.retain(|mot| !retiree || a_le_mot(s, mot));

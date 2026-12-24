@@ -1,70 +1,88 @@
-//! **PARTAGE-4 — à qui son rideau est ouvert** : la languette sous « revenir », dans un canevas partagé, le demande. Le refus
-//! d'écrire dans celui d'un autre est au noyau ; ici, ce qu'on en dit, et ce qu'on dit d'un rideau repris.
+//! **PARTAGE-4 — à qui son rideau est ouvert** : la languette sous « revenir », dans un canevas partagé, le demande. Les refus sont
+//! au noyau ; ici, ce qu'on en dit.
 
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
-use glucose_core::store::{Croisement, Ouverture};
+use glucose_core::store::{Ouverture, Retenue};
 
-/// Les trois réponses, dans l'ordre où elles s'affichent.
-const CHOIX: [(Ouverture, &str); 3] = [
+/// Les deux réponses, dans l'ordre où elles s'affichent.
+const CHOIX: [(Ouverture, &str); 2] = [
     (Ouverture::MoiSeul, "Moi seul"),
-    (Ouverture::Montre, "Tout le monde le voit, moi seul y écris"),
-    (Ouverture::Partage, "Tout le monde le voit et y écrit"),
+    (
+        Ouverture::Montre,
+        "Tout le monde le voit, moi seul y écris",
+    ),
 ];
 
 /// Ce que lit qui reprend son rideau. Vrai aussi sans réseau, ici ou chez un autre : la reprise attend alors la connexion.
-const REPRIS: &str =
-    "Ton rideau quitte l'écran des autres dès qu'ils sont reliés, et toi aussi. Ce que tu y écris \
-                      désormais reste chez toi. Ce qu'ils en avaient reçu, ils ont pu le garder.";
+const REPRIS: &str = "Les autres ne voient plus ton rideau dès que vous êtes reliés. Ce que tu y écris désormais \
+                      reste chez toi. Ce qu'ils en avaient reçu, ils ont pu le garder.";
 
-/// Avant de reprendre ici ce qu'un autre de mes appareils tient.
-const ICI: &str = "Tu as repris ce rideau sur un autre de tes appareils : c'est là-bas que tu le retrouves en entier. Si tu \
-                   n'y as plus accès, il peut revenir ici, tel que les autres l'avaient. Ce que tu as écrit seul sur l'autre \
-                   appareil y reste.";
+/// Ce que les autres garderont, et ce que rien n'empêche : une lettre n'est pas signée, et un Glucose d'avant ne connaît pas la
+/// règle.
+const GARDE: &str = "Ce que les autres auront reçu, ils pourront le garder, même si tu reprends ton rideau. Toi seul y \
+                     écris, depuis cet appareil ; mais quelqu'un qui a le code « écrire » et un Glucose trop ancien ou \
+                     modifié peut passer outre.";
 
-/// Un autre de mes appareils a rouvert mon rideau, où j'avais écrit seul, ici.
-const REPRIS_AILLEURS: &str = "Tu as repris ton rideau depuis un autre de tes appareils : c'est là-bas que tu le \
-                               retrouves. Le cadenas, au bord de sa membrane, peut le reprendre ici.";
-/// Mes derniers mots y sont encore en route : un de plus serait écrit seul, et partirait avec eux.
-const S_EN_VA: &str = "Tu viens de reprendre ce rideau depuis un autre de tes appareils : rien ne s'y écrit plus d'ici.";
-const A_PART: &str = "Tu as rouvert ton rideau depuis un autre appareil. Ce que tu y avais écrit seul, ici, n'est pas \
-                      parti : c'est dans un rideau à part, à toi seul, dans la même membrane.";
+/// **Ce que dit la question** : fermé, combien d'éléments partiraient ; ouvert, ce que les autres garderont.
+fn ce_qui_partira(ouvert: Ouverture, elements: usize) -> String {
+    let part = match (ouvert, elements) {
+        (Ouverture::Montre, _) | (_, 0) => String::new(),
+        (_, 1) => "Si tu l'ouvres, l'élément qu'il contient part chez les autres. ".into(),
+        (_, n) => format!("Si tu l'ouvres, les {n} éléments qu'il contient partent chez les autres. "),
+    };
+    part + GARDE
+}
 
-/// Ce que dit la question : avant de l'ouvrir, ce que les autres garderont ; après une reprise, ce qui partira en plus. Un
-/// autre appareil a pu y écrire seul : celui-ci ne sait pas combien, il dit que cela reste à toi.
-fn ce_qui_partira(ouvert: Ouverture, change: Option<usize>) -> String {
-    const GARDE: &str =
-        "Ce que les autres auront reçu, ils pourront le garder, même si tu reprends ton rideau.";
-    const AILLEURS: &str = "Ce que tu y as écrit depuis un autre appareil reste à toi.";
-    match (ouvert, change) {
-        (Ouverture::MoiSeul, Some(n)) => {
-            let ici = match n {
-                0 => String::new(),
-                1 => "Depuis que tu l'as repris, un élément y a changé ici : si tu le rouvres, il partira chez les \
-                      autres. "
-                    .into(),
-                n => format!(
-                    "Depuis que tu l'as repris, {n} éléments y ont changé ici : si tu le rouvres, ils partiront chez \
-                     les autres. "
-                ),
-            };
-            format!("{ici}{AILLEURS} {GARDE}")
+/// **Pourquoi ce rideau ne s'ouvre pas maintenant** ; `anciens` : les présents dont le Glucose ne connaît pas la règle.
+fn ce_qui_retient(retenue: Retenue, anciens: &[String]) -> String {
+    match retenue {
+        Retenue::LoinDeLaSalle => {
+            "Ton rideau ne s'ouvre qu'une fois relié au canevas partagé.".into()
         }
-        _ => GARDE.into(),
+        Retenue::SansMarque => "Ton rideau ne peut pas s'ouvrir : Glucose n'a pas pu garder sur ce disque de quoi \
+                                reconnaître cet appareil."
+            .into(),
+        Retenue::SansPorte => "Ton rideau ne peut pas s'ouvrir : sa membrane est elle-même dans un rideau fermé, que \
+                               les autres ne voient pas."
+            .into(),
+        Retenue::TropAncien => format!(
+            "Ton rideau reste fermé : {} a un Glucose qui ne sait pas garder les rideaux ouverts. Mets-le à jour, \
+             puis recommence.",
+            anciens.join(", ")
+        ),
+        Retenue::RepriseEnRoute => "Ton rideau vient d'être repris : il pourra se rouvrir dès que le canevas partagé \
+                                    l'aura appris. Recommence dans un instant."
+            .into(),
     }
 }
 
+/// Ce que lit qui retrouve fermés des rideaux qu'il avait ouverts.
+fn refermes(combien: usize) -> Option<String> {
+    let quoi = match combien {
+        0 => return None,
+        1 => "Un rideau que tu avais ouvert s'est refermé".to_string(),
+        n => format!("{n} rideaux que tu avais ouverts se sont refermés"),
+    };
+    Some(format!(
+        "{quoi} : le canevas partagé ne les montre plus. Tout ce que tu y avais écrit est resté ici, à toi seul."
+    ))
+}
+
 impl GlucoseApp {
-    /// **Un clic sur la languette** : à qui ce rideau est ouvert. La réponse d'Entrée est celle d'aujourd'hui : elle ne
-    /// change rien.
+    /// **Un clic sur la languette** : à qui ce rideau est ouvert ; la réponse d'Entrée est celle d'aujourd'hui, elle ne change
+    /// rien. S'il ne peut pas s'ouvrir, pourquoi, sans question dont une réponse serait vaine.
     pub(crate) fn demander_a_qui_est_le_rideau(&mut self) {
         let tableau = self.store.project.active_board_id.clone();
         let Some(ouvert) = self.store.mon_rideau(&tableau) else {
             return;
         };
+        if ouvert == Ouverture::MoiSeul && self.dire_ce_qui_le_retient(&tableau) {
+            return;
+        }
         let question = Question {
             titre: "Qui voit ton rideau ?".into(),
-            texte: ce_qui_partira(ouvert, self.store.change_depuis_la_reprise(&tableau)),
+            texte: ce_qui_partira(ouvert, self.store.elements_du_rideau(&tableau)),
             choix: (CHOIX.iter().enumerate())
                 .map(|(i, (o, nom))| {
                     let ici = if *o == ouvert { " (en ce moment)" } else { "" };
@@ -77,96 +95,137 @@ impl GlucoseApp {
         self.demander(question, Suite::OuvrirMonRideau(tableau));
     }
 
-    /// Sa réponse : la languette, enfoncée ou non, dit le reste.
+    /// Rend `true` si quelque chose le retient, et l'a dit.
+    fn dire_ce_qui_le_retient(&mut self, tableau: &str) -> bool {
+        let anciens = self.compter_les_glucose_anciens();
+        let Some(retenue) = self.store.ce_qui_le_retient(tableau) else {
+            return false;
+        };
+        (self.ui).show_toast_a_lire(ce_qui_retient(retenue, &anciens));
+        self.sonder();
+        true
+    }
+
+    /// Sa réponse : la languette, enfoncée ou non, dit le reste. Pendant la question, la salle a pu changer.
     pub(crate) fn ouvrir_mon_rideau(&mut self, tableau: &str, reponse: Reponse) {
         let Reponse::Choix(i) = reponse else {
             return;
         };
-        if let Some((a_qui, _)) = CHOIX.get(i) {
-            if self.store.ouvrir_mon_rideau(tableau, *a_qui) && *a_qui == Ouverture::MoiSeul {
+        let Some((a_qui, _)) = CHOIX.get(i) else {
+            return;
+        };
+        if self.store.mon_rideau(tableau) == Some(*a_qui)
+            || (*a_qui == Ouverture::Montre && self.dire_ce_qui_le_retient(tableau))
+        {
+            return;
+        }
+        if let Some(neuf) = self.store.ouvrir_mon_rideau(tableau, *a_qui) {
+            // La bande montrait celui-là : elle le montre encore, sous son nom neuf.
+            for choisi in self.ui.rideaux_choisis.values_mut() {
+                if choisi == tableau {
+                    choisi.clone_from(&neuf);
+                }
+            }
+            if *a_qui == Ouverture::MoiSeul {
                 self.ui.show_toast_a_lire(REPRIS);
             }
-            self.sonder();
-        }
-    }
-
-    /// **Un clic sur le cadenas** : ce rideau, repris depuis un autre de ses appareils, revient-il ici ?
-    pub(crate) fn demander_a_le_reprendre_ici(&mut self, tableau: String) {
-        let question = Question {
-            titre: "Le reprendre ici ?".into(),
-            texte: ICI.into(),
-            choix: vec![
-                ("Non, je le retrouverai là-bas".into(), Reponse::Annuler),
-                ("Le reprendre ici".into(), Reponse::Oui),
-            ],
-            ..Default::default()
-        };
-        self.demander(question, Suite::ReprendreIci(tableau));
-    }
-
-    /// Oui : il s'ouvre, tel que la salle le garde.
-    pub(crate) fn reprendre_le_rideau_ici(&mut self, tableau: &str, oui: bool) {
-        if oui && self.store.reprendre_ici(tableau) {
-            self.ouvrir_le_rideau(tableau);
         }
         self.sonder();
     }
 
-    /// **Un état du passé qui ne se restaure pas** : le code d'ici ne fait que regarder, il changerait le rideau qu'un autre
-    /// montre, ou l'histoire elle-même ne se défait pas.
+    /// **Un état du passé qui ne se restaure pas** : le code d'ici ne fait que regarder, il changerait le rideau ouvert d'un
+    /// autre appareil, ou l'histoire elle-même ne se défait pas.
     pub(crate) fn pourquoi_pas_restaure(&mut self) -> String {
-        let refuse = (self.store.partage.as_mut()).and_then(|p| p.rideau_refuse.take());
-        let raison = match refuse {
-            Some(qui) => {
-                format!("il changerait le rideau de {qui}, et seul son propriétaire y écrit")
-            }
-            None if self.store.lecteur() => "ton code ne fait que regarder".into(),
-            None => "un geste de l'histoire ne se défait pas".into(),
+        let raison = match self.store.rideau_refuse.take() {
+            Some(_) => "il changerait un rideau ouvert depuis un autre appareil, qui seul y écrit",
+            None if self.store.lecteur() => "ton code ne fait que regarder",
+            None => "un geste de l'histoire ne se défait pas",
         };
         format!("Cet état ne se restaure pas : {raison} — le document est inchangé")
     }
 
-    /// **Ce qui arrive entre au document.** Un rideau peut y changer de mains : ce qu'on y tape encore, qui n'est que dans la
-    /// saisie, y entre d'abord. Repris, ou seulement montré désormais, ces mots partent chez son propriétaire. Rouvert d'un
-    /// autre de mes appareils, ils sont à moi seul, comme le reste : ils vont dans le rideau à part, et la saisie se ferme —
-    /// la finir les écrirait dans celui que tous lisent.
-    pub(crate) fn appliquer_ce_qui_arrive(&mut self) -> Vec<Croisement> {
-        if self.store.un_rideau_va_changer_de_mains() {
-            self.poser_ce_qui_est_ecrit();
+    /// **À qui est le rideau d'un geste refusé** (`qui` : son propriétaire, vide s'il ne se sait plus).
+    pub(crate) fn seul_y_ecrit(&self, qui: &str) -> String {
+        if qui.is_empty() {
+            return "un rideau ouvert ne s'écrit que depuis l'appareil qui l'a ouvert".into();
         }
-        let a_part = |app: &Self| app.store.partage.as_ref().map_or(0, |p| p.rideaux_a_part);
-        let avant = a_part(self);
-        let croises = self.store.appliquer_les_arrivees();
-        if a_part(self) > avant {
-            self.editing_session = None;
-            self.text_drag = None;
+        match self.store.proprietaire.as_deref() == Some(qui) {
+            true => "tu as ouvert ce rideau depuis un autre de tes appareils, et c'est là-bas qu'il s'écrit".into(),
+            false => format!(
+                "{qui} a ouvert ce rideau, et seul son appareil y écrit ou en retire la membrane"
+            ),
         }
-        croises
     }
 
-    /// **Ce qu'il reste à dire des rideaux des autres** : un geste refusé dans l'un, un autre repris par son propriétaire.
+    /// **Ce qu'il reste à dire des rideaux** : un geste refusé dans celui d'un autre appareil, les miens qui ont dû rester
+    /// fermés ou se fermer, ceux que leur propriétaire a repris.
     pub(crate) fn dire_les_rideaux(&mut self) -> Option<String> {
-        let p = self.store.partage.as_mut()?;
-        let refuse = p.rideau_refuse.take();
-        let mut repris = std::mem::take(&mut p.rideaux_repris);
-        let a_part = (std::mem::take(&mut p.rideaux_a_part) > 0).then(|| A_PART.to_string());
-        let ailleurs = std::mem::take(&mut p.miens_repris_ailleurs) > 0;
-        let ailleurs = ailleurs.then(|| REPRIS_AILLEURS.to_string());
+        let refuse = self.store.rideau_refuse.take();
+        let refuse = refuse.map(|qui| format!("Rien n'a changé : {}.", self.seul_y_ecrit(&qui)));
+        let retenu = self.store.rideau_retenu.take().map(|r| {
+            let anciens = self.compter_les_glucose_anciens();
+            ce_qui_retient(r, &anciens)
+        });
+        let refermes = refermes(std::mem::take(&mut self.store.rideaux_refermes));
+        let mut repris = (self.store.partage.as_mut())
+            .map_or_else(Vec::new, |p| std::mem::take(&mut p.rideaux_repris));
         repris.sort();
         repris.dedup();
-        let repris = (repris.iter()).map(|qui| {
-            format!("{qui} a repris son rideau : tu ne le vois plus, et ce que tu y as écrit y est resté.")
-        });
-        let refuse = refuse.map(|qui| match self.store.proprietaire.as_ref() == Some(&qui) {
-            true => S_EN_VA.to_string(),
-            false => format!(
-                "Seul le propriétaire de ce rideau y écrit : {qui}. Si c'est toi, donne ce nom à cet appareil."
-            ),
-        });
-        let phrases: Vec<String> = (refuse.into_iter().chain(repris))
-            .chain(ailleurs)
-            .chain(a_part)
+        let repris =
+            (repris.iter()).map(|qui| format!("{qui} a repris son rideau : tu ne le vois plus."));
+        let phrases: Vec<String> = (refuse.into_iter().chain(retenu).chain(refermes))
+            .chain(repris)
             .collect();
         (!phrases.is_empty()).then(|| phrases.join("\n"))
+    }
+
+    /// Hors d'un canevas partagé : un rideau ouvert ailleurs y refuse encore, et le dit.
+    pub(crate) fn dire_les_rideaux_d_ici(&mut self) {
+        if let Some(phrase) = self.dire_les_rideaux() {
+            self.ui.show_toast_a_lire(phrase);
+            self.sonder();
+        }
+    }
+
+    /// **Supprimer une membrane où un autre de mes appareils a ouvert un rideau** le demande d'abord : c'est peut-être un appareil
+    /// perdu, c'est peut-être une erreur. Rend `true` si la question est posée.
+    pub(crate) fn demander_avant_d_emporter(&mut self, tableau: &str) -> bool {
+        let notes = self.store.selected_annotation_ids.clone();
+        let (rideaux, elements) = self.store.rideaux_emportes(tableau, &notes);
+        if rideaux == 0 {
+            return false;
+        }
+        let quoi = match rideaux {
+            1 => "un rideau ouvert".to_string(),
+            n => format!("{n} rideaux ouverts"),
+        };
+        let contient = match elements {
+            0 => "rien".to_string(),
+            1 => "un élément".to_string(),
+            n => format!("{n} éléments"),
+        };
+        let question = Question {
+            titre: "Retirer aussi le rideau de ton autre appareil ?".into(),
+            texte: format!(
+                "Cette suppression emporte {quoi} depuis un autre de tes appareils : {contient}, que plus personne ne \
+                 verra ici. Ctrl+Z ne le rendra pas. Si cet appareil revient, il le retrouve chez lui, fermé, avec tout \
+                 ce qu'il y avait écrit."
+            ),
+            choix: vec![
+                ("Garder".into(), Reponse::Annuler),
+                ("Retirer".into(), Reponse::Oui),
+            ],
+            ..Default::default()
+        };
+        self.demander(question, Suite::EmporterUnRideau(tableau.to_string()));
+        true
+    }
+
+    /// Sa réponse : oui, la sélection part, le rideau avec elle.
+    pub(crate) fn emporter_un_rideau(&mut self, tableau: &str, oui: bool) {
+        if oui {
+            (self.store).en_l_emportant(|s| s.delete_selected(tableau));
+        }
+        self.sonder();
     }
 }

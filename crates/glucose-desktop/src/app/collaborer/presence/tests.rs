@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 fn dedans(app: &mut GlucoseApp) {
     let (fil, _salle, _confies) = lien::a_l_ecoute();
-    let qui = ("b0b".into(), "Bob".into(), 0);
+    let qui = crate::app::collaborer::signature::Qui::d_epreuve("b0b", "Bob", 0);
     let objets = Arc::clone(&app.disque.objets);
     let cp = CanevasPartage::neuf(fil, Code::neuf([7; 32]), qui, Entree::Dedans, objets);
     app.lancement.agents.partage = Some(cp);

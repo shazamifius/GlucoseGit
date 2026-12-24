@@ -25,7 +25,7 @@ struct Dedans {
 fn dedans(mut app: GlucoseApp, marque: &str, nom: &str) -> Dedans {
     let (fil, salle, confies) = lien::a_l_ecoute();
     let objets = Arc::clone(&app.disque.objets);
-    let qui = (marque.into(), nom.into(), 0);
+    let qui = crate::app::collaborer::signature::Qui::d_epreuve(marque, nom, 0);
     let cp = CanevasPartage::neuf(fil, Code::neuf([7; 32]), qui, Entree::Dedans, objets);
     app.lancement.agents.partage = Some(cp);
     Dedans {

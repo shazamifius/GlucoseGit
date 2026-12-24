@@ -31,7 +31,6 @@ pub fn nom_de(c: &MembraneCurtain) -> String {
     match Ouverture::de(c) {
         Ouverture::MoiSeul => c.owner_name.clone(),
         Ouverture::Montre => format!("{} · montré", c.owner_name),
-        Ouverture::Partage => format!("{} · partagé", c.owner_name),
     }
 }
 
