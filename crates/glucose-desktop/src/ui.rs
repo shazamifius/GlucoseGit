@@ -61,6 +61,11 @@ pub enum Synchro {
     Coupee(usize),
     /// Un code qui ne fait que regarder : ses gestes ne partent jamais.
     Regarde,
+    /// **Le disque refuse** (🐞 278), partagé ou non : ce qu'on fait attend, et s'écrira dès qu'il acceptera —
+    /// combien d'écritures, et si elles survivraient à Glucose, gardées sur un autre disque.
+    PasEcrit(usize, bool),
+    /// **Un autre programme a remplacé ou effacé le fichier** (🐞 281) : ce qu'on fait n'est plus sous ce nom.
+    Remplace,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -35,12 +35,12 @@ pub struct Fenetre {
 /// `affichage` et `surface` sont ceux, vivants, de la fenêtre de `winit`, qui vit autant que
 /// Glucose : la fenêtre de fichier qu'on lui accroche ne lui survit pas.
 pub fn fenetre(affichage: NonNull<c_void>, surface: NonNull<c_void>) -> Result<Fenetre, String> {
-    // SAFETY : voir ci-dessus.
+    // SAFETY: voir ci-dessus.
     let backend = unsafe {
         wayland_client::backend::Backend::from_foreign_display(affichage.as_ptr().cast())
     };
     let connexion = Connection::from_backend(backend);
-    // SAFETY : la surface de `winit` vit autant que sa fenêtre.
+    // SAFETY: la surface de `winit` vit autant que sa fenêtre.
     let id = unsafe {
         wayland_client::backend::ObjectId::from_ptr(WlSurface::interface(), surface.as_ptr().cast())
     }

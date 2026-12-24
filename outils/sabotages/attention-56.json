@@ -89,8 +89,8 @@
  {
   "nom": "56 — la porte qu'on ferme sert sa propre frappe (Windows, sous Wine)",
   "fichier": "crates/glucose-desktop/src/agents/porte/windows.rs",
-  "avant": "        if fermee.load(Ordering::SeqCst) {\n            let _ = unsafe { CloseHandle(instance) };\n            return;\n        }\n",
-  "apres": "",
+  "avant": "        if fermee.load(Ordering::SeqCst) {\n            // SAFETY: l'instance",
+  "apres": "        if false {\n            // SAFETY: l'instance",
   "cmd": [
    "bash",
    "outils/essai_wine.sh",

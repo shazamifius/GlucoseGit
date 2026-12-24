@@ -16,8 +16,8 @@
  {
   "nom": "FIL-326 aucun instantané n'est jamais dû",
   "fichier": "crates/glucose-desktop/src/persist/scribe/poids.rs",
-  "avant": "                self.du.store(true, Ordering::Release);",
-  "apres": "                self.du.store(false, Ordering::Release);",
+  "avant": "        self.du.store(true, Ordering::Release);",
+  "apres": "        self.du.store(false, Ordering::Release);",
   "cmd": [
    "cargo",
    "test",
@@ -30,8 +30,8 @@
  {
   "nom": "FIL-326 l'instantané redemandé à chaque image",
   "fichier": "crates/glucose-desktop/src/persist/scribe/poids.rs",
-  "avant": "                self.depuis = 0;\n",
-  "apres": "",
+  "avant": "(c.depuis, c.plein) = (0, true);",
+  "apres": "c.plein = true;",
   "cmd": [
    "cargo",
    "test",

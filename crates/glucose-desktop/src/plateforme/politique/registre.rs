@@ -18,7 +18,7 @@ struct Cle(HKEY);
 
 impl Drop for Cle {
     fn drop(&mut self) {
-        // SAFETY : une clé que `RegOpenKeyExW` a ouverte, fermée une seule fois.
+        // SAFETY: une clé que `RegOpenKeyExW` a ouverte, fermée une seule fois.
         let _ = unsafe { RegCloseKey(self.0) };
     }
 }
@@ -30,7 +30,7 @@ pub(super) fn lire() -> Result<Option<String>, String> {
 
 fn lire_la_cle(racine: HKEY, chemin: PCWSTR) -> Result<Option<String>, String> {
     let mut cle = HKEY::default();
-    // SAFETY : un chemin terminé par un zéro, et une place pour la clé.
+    // SAFETY: un chemin terminé par un zéro, et une place pour la clé.
     let ouverte = unsafe {
         RegOpenKeyExW(
             racine,
@@ -59,7 +59,7 @@ fn valeur(cle: &Cle, rang: u32) -> Result<Option<String>, String> {
     let mut octets = [0u8; 256];
     let mut long = octets.len() as u32;
     let mut sorte = 0u32;
-    // SAFETY : chaque tampon vit pendant l'appel, avec sa taille.
+    // SAFETY: chaque tampon vit pendant l'appel, avec sa taille.
     let lue = unsafe {
         RegEnumValueW(
             cle.0,
@@ -110,7 +110,7 @@ mod tests {
 
     impl Drop for Essai {
         fn drop(&mut self) {
-            // SAFETY : la clé que cette épreuve a créée, et elle seule.
+            // SAFETY: la clé que cette épreuve a créée, et elle seule.
             let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &self.0) };
         }
     }
@@ -118,7 +118,7 @@ mod tests {
     impl Essai {
         fn poser(&self, nom: &str, sorte: REG_VALUE_TYPE, octets: &[u8]) {
             let mut cle = HKEY::default();
-            // SAFETY : la clé de cette épreuve ; chaque tampon vit pendant l'appel.
+            // SAFETY: la clé de cette épreuve ; chaque tampon vit pendant l'appel.
             unsafe {
                 RegCreateKeyW(HKEY_CURRENT_USER, &self.0, &mut cle)
                     .ok()

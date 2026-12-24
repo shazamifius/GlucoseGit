@@ -26,6 +26,11 @@ rust-version = "1.98"
 # tout en conservant les symboles de debug.
 # **Les essais et les bancs, ici** : le même code que `release`, dans `target/essai`. Sur ce poste, `target/release` est
 # la place du Glucose installé, fermée à l'écriture : rien n'y compile (🐞 219, fiche 463).
+# Chaque bloc `unsafe` dit pourquoi il est sûr, sous « SAFETY: » (fiche 539). Clippy ne voit que le système où il tourne : ceux de
+# Windows, du Mac et d'Android se tiennent par `outils/verifier_cibles.sh` et la CI.
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
+
 [profile.essai]
 inherits = "release"
 

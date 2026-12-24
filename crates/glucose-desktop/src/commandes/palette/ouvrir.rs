@@ -19,11 +19,12 @@ use std::path::{Path, PathBuf};
 pub(super) const PARCOURIR: Reponse = Reponse::Oui;
 
 /// Ce qu'elle dit tant qu'on n'a rien écrit.
-pub(super) const AIDE: &str = "Écris un nom ou un dossier ; Entrée ouvre le document en évidence.";
+pub(super) const AIDE: &str = "Écris un nom ou un dossier ; Entrée ouvre le document en évidence. \
+    L'étoile, ou Ctrl+D, le garde en tête de la liste.";
 
 /// Ce qu'elle dit au téléphone : l'appui long ne se devine pas (DOCUMENTS-2).
-pub(super) const AIDE_AU_DOIGT: &str = "Touche le champ pour chercher. Un appui long sur un \
-    document : le renommer, le dupliquer, le supprimer.";
+pub(super) const AIDE_AU_DOIGT: &str = "Touche le champ pour chercher, l'étoile pour garder un \
+    document en tête. Un appui long : le renommer, le dupliquer, le supprimer.";
 
 impl GlucoseApp {
     /// **Compose la liste des documents**, avec ce que la fouille a trouvé jusqu'ici. La liste des
@@ -143,6 +144,7 @@ impl GlucoseApp {
             let mut liste = self.disque.recenseur.la_liste();
             liste.retain(|c| c.chemin != chemin);
             self.disque.recenseur.ecrire_la_liste(&liste);
+            self.disque.recents.oublier(chemin);
         }
         self.ouvrir_la_palette(super::But::Ouvrir);
     }
@@ -183,6 +185,7 @@ pub(super) fn rangee(document: &Document, dossier: Option<String>) -> (String, P
         introuvable: document.sorte == Sorte::Introuvable,
         eclats: Vec::new(),
         rails: Vec::new(),
+        tuile: None,
     };
     (nom_de(&document.chemin), precision)
 }

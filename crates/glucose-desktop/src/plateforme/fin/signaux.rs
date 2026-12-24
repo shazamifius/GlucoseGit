@@ -26,7 +26,7 @@ extern "C" fn recu(signal: libc::c_int) {
     let bout = TUYAU.load(Ordering::Relaxed);
     if bout >= 0 {
         let octet = signal as u8;
-        // SAFETY : `write` est sûr dans un gestionnaire de signal (POSIX, signal-safety(7)) ;
+        // SAFETY: `write` est sûr dans un gestionnaire de signal (POSIX, signal-safety(7)) ;
         // l'octet vit sur la pile le temps de l'appel.
         let _ = unsafe { libc::write(bout, (&octet as *const u8).cast(), 1) };
     }
@@ -36,7 +36,7 @@ extern "C" fn recu(signal: libc::c_int) {
 /// le tuyau ou le fil : Glucose est alors tué par ces signaux, comme avant.
 pub(super) fn ecouter(demande: Demande) -> Option<Demande> {
     let mut bouts = [0 as libc::c_int; 2];
-    // SAFETY : `bouts` a la place des deux descripteurs. `O_CLOEXEC` : un processus que Glucose
+    // SAFETY: `bouts` a la place des deux descripteurs. `O_CLOEXEC` : un processus que Glucose
     // lance n'hérite pas du tuyau.
     if unsafe { libc::pipe2(bouts.as_mut_ptr(), libc::O_CLOEXEC) } != 0 {
         return None;
@@ -49,7 +49,7 @@ pub(super) fn ecouter(demande: Demande) -> Option<Demande> {
         .ok()?;
     TUYAU.store(ecrire, Ordering::Relaxed);
     for signal in SIGNAUX {
-        // SAFETY : une structure mise à zéro est une action valide, que l'on complète ;
+        // SAFETY: une structure mise à zéro est une action valide, que l'on complète ;
         // `SA_RESTART` reprend les appels système que le signal a interrompus ailleurs.
         unsafe {
             let mut action: libc::sigaction = std::mem::zeroed();
@@ -66,7 +66,7 @@ pub(super) fn ecouter(demande: Demande) -> Option<Demande> {
 fn lire_le_tuyau(bout: libc::c_int, demande: &Demande) {
     loop {
         let mut octet = 0u8;
-        // SAFETY : un octet à remplir, sur la pile ; le bout reste ouvert toute la vie du
+        // SAFETY: un octet à remplir, sur la pile ; le bout reste ouvert toute la vie du
         // processus.
         let lu = unsafe { libc::read(bout, (&mut octet as *mut u8).cast(), 1) };
         if lu == 1 {

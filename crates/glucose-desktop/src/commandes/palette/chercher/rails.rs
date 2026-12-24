@@ -1,0 +1,106 @@
+//! **Les rails d'une page de résultats** (fiche 270) : pour chaque rangée montrée, ses membranes, la
+//! couleur de chacune, et le nom de celles qui commencent là.
+//!
+//! **Un nom n'est pas une rangée** : il tient au rail de la rangée qu'il annonce. Le clavier, la
+//! souris, le compte des résultats ne connaissent que les rangées ; rien n'a à sauter un nom.
+//!
+//! **La page garde sa hauteur** : la place des noms se prend sur le nombre de rangées ([`page`]),
+//! sinon la dernière sortirait de l'écran.
+
+use crate::app::GlucoseApp;
+use crate::dock::arbre::paint::SANS_TITRE;
+use crate::persist::documents::MONTRES;
+use crate::ui::question::{rangees_qui_tiennent, Precision, Rail, Reponse};
+use glucose_core::recherche::{la_membrane, Trouve};
+use glucose_core::text::plain_text;
+
+/// `a` est-il dans la membrane de `b` à cette profondeur ?
+fn meme(a: Option<&Trouve>, b: &Trouve, k: usize) -> bool {
+    a.is_some_and(|a| a.tableau == b.tableau && a.membranes.get(k) == b.membranes.get(k))
+}
+
+/// **Cette membrane de `t` écrit-elle son nom au-dessus de lui ?** Là où elle commence — sauf si `t`
+/// est la membrane elle-même : sa rangée la dit déjà.
+fn se_nomme(avant: Option<&Trouve>, t: &Trouve, k: usize) -> bool {
+    !meme(avant, t, k) && t.membranes.get(k) != t.id.as_ref()
+}
+
+/// **Combien de résultats tiennent dans une page** qui commence à celui-ci : [`MONTRES`] sans
+/// membrane, un peu moins quand des noms s'écrivent.
+pub(crate) fn page(trouves: &[Trouve], debut: usize) -> usize {
+    let noms = (debut..trouves.len()).map(|i| {
+        let avant = (i > debut).then(|| &trouves[i - 1]);
+        let t = &trouves[i];
+        (0..t.membranes.len())
+            .filter(|&k| se_nomme(avant, t, k))
+            .count()
+    });
+    rangees_qui_tiennent(noms, MONTRES)
+}
+
+/// Le nom d'une membrane, en texte simple ; sans titre, ce qu'en dit l'arbre des membranes.
+fn nom_de(titre: Option<String>) -> String {
+    titre
+        .map(|t| plain_text(&t).trim().to_string())
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| SANS_TITRE.to_string())
+}
+
+impl GlucoseApp {
+    /// **Pose les rails de la page** qui commence à `debut` : un rail commence là où la rangée
+    /// d'avant n'est pas dans la même membrane, et finit là où celle d'après n'y est plus.
+    pub(crate) fn poser_les_rails(
+        &self,
+        trouves: &[Trouve],
+        debut: usize,
+        precisions: &mut [(Reponse, Precision)],
+    ) {
+        let fin = debut + page(trouves, debut);
+        for (reponse, precision) in precisions.iter_mut() {
+            let Reponse::Choix(i) = *reponse else {
+                continue;
+            };
+            let Some(t) = trouves.get(i) else { continue };
+            // Hors de la page, le voisin n'est pas montré : le rail s'arrête à son bord, et la page
+            // qui commence au milieu d'une membrane redit son nom.
+            let avant = (i > debut).then(|| &trouves[i - 1]);
+            let apres = trouves.get(i + 1).filter(|_| i + 1 < fin);
+            precision.rails = (0..t.membranes.len())
+                .map(|k| self.rail(t, k, (avant, apres)))
+                .collect();
+        }
+        // Toutes les rangées réservent la même largeur : les phrases s'alignent d'une rangée à l'autre.
+        let profondeur = (precisions.iter())
+            .map(|(_, p)| p.rails.len())
+            .max()
+            .unwrap_or(0);
+        for (_, precision) in precisions.iter_mut() {
+            precision.rails.resize(profondeur, Rail::vide());
+        }
+    }
+
+    /// Le rail de cette membrane de `t`, entre la rangée d'avant et celle d'après.
+    fn rail(
+        &self,
+        t: &Trouve,
+        k: usize,
+        (avant, apres): (Option<&Trouve>, Option<&Trouve>),
+    ) -> Rail {
+        let (propre, titre) = la_membrane(&self.vu().project, &t.tableau, &t.membranes[k]);
+        let gris = self.renderer.theme.text_muted.to_color_u8();
+        let couleur = propre
+            .as_deref()
+            .and_then(crate::renderer::parse_hex_rgb)
+            .unwrap_or((gris.red(), gris.green(), gris.blue()));
+        Rail {
+            couleur,
+            commence: !meme(avant, t, k),
+            finit: !meme(apres, t, k),
+            vide: false,
+            nom: se_nomme(avant, t, k).then(|| nom_de(titre)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

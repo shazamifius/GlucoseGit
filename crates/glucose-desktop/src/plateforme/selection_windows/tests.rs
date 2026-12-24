@@ -42,6 +42,8 @@ fn formes(fichiers: Vec<Fichier>, image: bool) -> Formes {
 }
 
 fn objet(f: Formes, pour: Pour) -> IDataObject {
+    // SAFETY: aucun pointeur ; l'appartement est celui du fil de l'épreuve, et y reste jusqu'à sa
+    // fin.
     let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     Selection::nouvelle(f, pour).expect("l'objet").into()
 }
@@ -57,13 +59,19 @@ fn demande(format: u16) -> FORMATETC {
 }
 
 fn offre(o: &IDataObject, format: u16) -> bool {
+    // SAFETY: `o` est vivant, et la demande, dont le `ptd` est nul, vit jusqu'à la fin de
+    // l'instruction.
     let reponse = unsafe { o.QueryGetData(&demande(format)) };
     reponse == S_OK
 }
 
 /// Les octets qu'une application recevrait pour ce format.
 fn lire(o: &IDataObject, format: u16) -> Vec<u8> {
+    // SAFETY: `o` est vivant, et la demande vit jusqu'à la fin de l'instruction ; le support rendu
+    // est à nous.
     let mut medium = unsafe { o.GetData(&demande(format)) }.expect("la forme");
+    // SAFETY: notre `GetData` rend toujours un bloc neuf de `bloc_global`, jamais vide ; ses
+    // `taille` octets se lisent sous le verrou, et le support n'est rendu qu'après.
     let octets = unsafe {
         let bloc = medium.u.hGlobal;
         let taille = GlobalSize(bloc);
@@ -72,6 +80,8 @@ fn lire(o: &IDataObject, format: u16) -> Vec<u8> {
         let _ = GlobalUnlock(bloc);
         v
     };
+    // SAFETY: le support est à nous (`pUnkForRelease` est nul) ; déjà copié, il est rendu une seule
+    // fois.
     unsafe { ReleaseStgMedium(&mut medium) };
     octets
 }
@@ -201,12 +211,13 @@ fn test_la_liste_de_fichiers_a_la_forme_de_l_explorateur() {
 /// confié à l'objet (`fRelease`).
 fn ranger(o: &IDataObject, format: u16, octets: &[u8]) {
     let bloc = super::super::presse_papiers::bloc_global(octets).expect("le bloc");
-    let support = STGMEDIUM {
+    let mut support = STGMEDIUM {
         tymed: TYMED_HGLOBAL.0 as u32,
         u: STGMEDIUM_0 { hGlobal: bloc },
         pUnkForRelease: ManuallyDrop::new(None),
     };
-    unsafe { o.SetData(&demande(format), &support, true) }.expect("rangé");
+    // SAFETY: le support porte un bloc à lui, que `SetData` prend ; il y écrit en le rendant, d'où `mut`.
+    unsafe { o.SetData(&demande(format), &raw mut support, true) }.expect("rangé");
 }
 
 /// **Ce que le gestionnaire d'images du glisser range, il le relit** (fiche 156) : sans

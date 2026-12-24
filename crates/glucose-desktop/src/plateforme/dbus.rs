@@ -211,7 +211,7 @@ impl Bus {
 
     /// `EXTERNAL` : ce compte, par son numéro écrit en hexadécimal de ses chiffres décimaux.
     fn authentifier(&mut self) -> Result<(), String> {
-        // SAFETY : `getuid` ne lit que l'identité du processus ; elle ne peut pas échouer.
+        // SAFETY: `getuid` ne lit que l'identité du processus ; elle ne peut pas échouer.
         let uid = unsafe { libc::getuid() }.to_string();
         let hexa: String = uid.bytes().map(|o| format!("{o:02x}")).collect();
         let salut = format!("\0AUTH EXTERNAL {hexa}\r\n");

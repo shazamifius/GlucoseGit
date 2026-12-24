@@ -266,7 +266,7 @@ fn tomber_si_demande(moteur: &str) {
 pub fn sonder(moteur: &str) -> i32 {
     // La sonde peut mourir : c'est son travail, et aucune fenêtre de Windows ne doit le signaler.
     #[cfg(windows)]
-    // SAFETY : ce mode de ce processus seul, sans pointeur ni état partagé.
+    // SAFETY: ce mode de ce processus seul, sans pointeur ni état partagé.
     unsafe {
         use windows::Win32::System::Diagnostics::Debug::{SetErrorMode, SEM_NOGPFAULTERRORBOX};
         SetErrorMode(SEM_NOGPFAULTERRORBOX);

@@ -517,7 +517,7 @@ fn la_composition_d_un_niveau_est_la_loi_sur_toute_sa_plage() {
             #[cfg(target_arch = "x86_64")]
             {
                 let mut en_sse2 = fonds.clone();
-                // SAFETY : SSE2 fait partie de l'architecture x86-64.
+                // SAFETY: SSE2 fait partie de l'architecture x86-64.
                 unsafe { super::pixels::composer_en_sse2(&mut en_sse2, &niveaux, &pinceau) };
                 assert_eq!(en_sse2, attendus, "en SSE2 : alpha {alpha}, teinte {c}");
             }
@@ -641,7 +641,7 @@ fn test_une_rangee_peinte_est_la_loi_pixel_par_pixel() {
             #[cfg(target_arch = "x86_64")]
             {
                 let mut en_sse2: Vec<[u8; 4]> = (0..longueur).map(fond).collect();
-                // SAFETY : SSE2 fait partie de l'architecture x86-64.
+                // SAFETY: SSE2 fait partie de l'architecture x86-64.
                 unsafe { super::pixels::composer_en_sse2(&mut en_sse2, &niveaux, &t) };
                 assert_eq!(
                     en_sse2, attendu,

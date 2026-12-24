@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "Une constante de ronde changée d'un bit",
+  "fichier": "crates/glucose-core/src/hash.rs",
+  "avant": "0x428a2f98, 0x71374491,",
+  "apres": "0x428a2f99, 0x71374491,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "chiffre_contre_ring",
+   "--",
+   "notre_sha256"
+  ]
+ },
+ {
+  "nom": "Le second bloc de remplissage vient un octet trop tard",
+  "fichier": "crates/glucose-core/src/hash.rs",
+  "avant": "dans deux sinon.\n    let mut last = [0u8; 128];\n    last[..tail.len()].copy_from_slice(tail);\n    last[tail.len()] = 0x80;\n    let padded_len = if tail.len() < 56 { 64 } else { 128 };\n    let bit_len = (data.len() as u64) * 8;\n",
+  "apres": "dans deux sinon.\n    let mut last = [0u8; 128];\n    last[..tail.len()].copy_from_slice(tail);\n    last[tail.len()] = 0x80;\n    let padded_len = if tail.len() < 57 { 64 } else { 128 };\n    let bit_len = (data.len() as u64) * 8;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "chiffre_contre_ring",
+   "--",
+   "notre_sha256"
+  ]
+ },
+ {
+  "nom": "La longueur d'un long message ne se compte plus que sur seize bits",
+  "fichier": "crates/glucose-core/src/hash.rs",
+  "avant": "dans deux sinon.\n    let mut last = [0u8; 128];\n    last[..tail.len()].copy_from_slice(tail);\n    last[tail.len()] = 0x80;\n    let padded_len = if tail.len() < 56 { 64 } else { 128 };\n    let bit_len = (data.len() as u64) * 8;\n",
+  "apres": "dans deux sinon.\n    let mut last = [0u8; 128];\n    last[..tail.len()].copy_from_slice(tail);\n    last[tail.len()] = 0x80;\n    let padded_len = if tail.len() < 56 { 64 } else { 128 };\n    let bit_len = ((data.len() % 65_536) as u64) * 8;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "chiffre_contre_ring",
+   "--",
+   "notre_sha256"
+  ]
+ },
+ {
+  "nom": "Par morceaux, un long morceau se compte sur seize bits",
+  "fichier": "crates/glucose-core/src/hash.rs",
+  "avant": "self.total += octets.len() as u64;",
+  "apres": "self.total += (octets.len() % 65_536) as u64;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "chiffre_contre_ring",
+   "--",
+   "notre_sha256"
+  ]
+ },
+ {
+  "nom": "Par morceaux, le bloc complété ne se compresse pas",
+  "fichier": "crates/glucose-core/src/hash.rs",
+  "avant": "            compress(&mut self.state, &self.attente);\n            self.dedans = 0;",
+  "apres": "            self.dedans = 0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "chiffre_contre_ring",
+   "--",
+   "notre_sha256"
+  ]
+ }
+]

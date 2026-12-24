@@ -39,6 +39,7 @@
 //! devient le socle de l'IA de Glucose (demande du 12/11/2026).
 
 mod ajuste;
+pub mod attente;
 mod noms;
 mod reparer;
 mod retenue;
@@ -396,7 +397,7 @@ impl Ecriture {
     ) -> Result<(), String> {
         self.liberer();
         if genre == Genre::Enregistrement && self.dernier_jalon == Some(self.gestes) {
-            return self.scribe.synchroniser();
+            return self.scribe.enregistrer();
         }
         self.dernier_jalon = Some(self.gestes);
         self.vue(projet);
@@ -406,7 +407,7 @@ impl Ecriture {
             libelle: libelle.to_string(),
         });
         self.envoyer(nature::JALON, contenu);
-        self.scribe.synchroniser()
+        self.scribe.enregistrer()
     }
 
     /// Écrit où l'on regarde : tableau actif, caméras, signets. Toujours, en fermant : cette entrée
@@ -427,17 +428,26 @@ impl Ecriture {
     }
 
     /// Continue dans `vers`, copie exacte du fichier courant — en remplaçant ce qui y est, ou en
-    /// le refusant (`ecraser`, 🐞 119). Un brouillon est oublié.
-    pub fn deplacer(&mut self, vers: PathBuf, ecraser: bool) -> Result<(), String> {
-        self.scribe
-            .deplacer(vers.clone(), self.brouillon, ecraser)?;
+    /// le refusant (`ecraser`, 🐞 119). Un brouillon est oublié. Rend l'ancien fichier, si son nom est encore le nôtre.
+    pub fn deplacer(&mut self, vers: PathBuf, ecraser: bool) -> Result<Option<PathBuf>, String> {
+        let ancien = (self.scribe).deplacer(vers.clone(), self.brouillon, ecraser)?;
         self.chemin = vers;
         self.brouillon = false;
-        Ok(())
+        Ok(ancien)
+    }
+
+    /// Un autre programme a-t-il remplacé ou effacé ce fichier ? (🐞 281)
+    pub fn son_nom_est_pris(&self) -> bool {
+        self.scribe.son_nom_est_pris()
     }
 
     pub fn synchroniser(&self) -> Result<(), String> {
         self.scribe.synchroniser()
+    }
+
+    /// Les textes que le disque refuse ne valent pas qu'on les attende : rien n'en reste, ni en file, ni à l'abri.
+    pub fn oublier_les_textes(&self) {
+        self.scribe.envoyer(Ordre::OublierLesTextes);
     }
 
     /// **Alléger le fichier** (fiche 331), sans l'attendre. L'histoire relue s'oublie : la
@@ -454,7 +464,7 @@ impl Ecriture {
     /// écriture qui ne fait qu'ajouter ne laisse jamais).
     pub fn histoire(&mut self) -> Option<Arc<Ouvert>> {
         self.liberer();
-        self.synchroniser().ok()?;
+        self.scribe.textes_ecrits().ok()?;
         let fichier = std::fs::File::open(&self.chemin).ok()?;
         let mut r = std::io::BufReader::new(fichier);
         let prolongee = self.histoire.take().and_then(|mut o| {
@@ -486,10 +496,42 @@ impl Ecriture {
         self.scribe.faire_tomber();
     }
 
-    /// **Les épreuves seules** : fait rater une écriture du scribe (🐞 120).
+    /// **Les épreuves seules** : demande à continuer ailleurs, sans l'attendre.
     #[cfg(test)]
-    pub fn faire_rater(&self) {
-        self.scribe.faire_rater();
+    pub fn demenager_plus_tard(
+        &self,
+        vers: PathBuf,
+    ) -> std::sync::mpsc::Receiver<Result<Option<PathBuf>, String>> {
+        let (reponse, attente) = std::sync::mpsc::channel();
+        self.scribe.envoyer(Ordre::Deplacer {
+            vers,
+            oublier: false,
+            ecraser: true,
+            reponse,
+        });
+        attente
+    }
+
+    /// **Les épreuves seules** : ne laisse que cette place sur le disque (🐞 120, 278).
+    #[cfg(test)]
+    pub fn laisser_la_place(&self, octets: Option<usize>) {
+        self.scribe.laisser_la_place(octets);
+    }
+
+    /// **Combien d'écritures attendent un disque qui refuse** (🐞 278) : rien n'est enregistré tant qu'il y en a.
+    pub fn en_attente(&self) -> usize {
+        self.scribe.en_attente()
+    }
+
+    /// Et si elles survivraient à Glucose, gardées sur un autre disque.
+    pub fn a_l_abri(&self) -> bool {
+        self.scribe.a_l_abri()
+    }
+
+    /// **Les épreuves seules** : une poussée n'accepte que ce poids (🐞 278).
+    #[cfg(test)]
+    pub fn pousser_au_plus(&self, octets: Option<u64>) {
+        self.scribe.pousser_au_plus(octets);
     }
 
     /// L'erreur d'écriture survenue depuis la dernière fois, que l'utilisateur doit lire.
@@ -511,7 +553,10 @@ impl Ecriture {
     /// le texte qu'on y tapait.
     pub fn abandonner(self) {
         let (chemin, brouillon) = (self.chemin.clone(), self.brouillon);
-        self.scribe.envoyer(Ordre::Saisie(None));
+        self.scribe.envoyer(match brouillon {
+            true => Ordre::Abandonner,
+            false => Ordre::Saisie(None),
+        });
         drop(self);
         if brouillon {
             let _ = std::fs::remove_file(chemin);

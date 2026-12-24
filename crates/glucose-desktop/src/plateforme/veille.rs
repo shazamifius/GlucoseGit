@@ -23,7 +23,7 @@ pub fn endormi() -> Duration {
     use windows::Win32::System::WindowsProgramming::{
         QueryInterruptTimePrecise, QueryUnbiasedInterruptTimePrecise,
     };
-    // SAFETY : deux lectures d'horloge sans argument, de la même famille (« Precise », Windows 10
+    // SAFETY: deux lectures d'horloge sans argument, de la même famille (« Precise », Windows 10
     // et après), en unités de 100 ns.
     let (avec, sans) = unsafe {
         (

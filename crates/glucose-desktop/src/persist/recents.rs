@@ -12,6 +12,9 @@
 //! Un récent **déplacé ou renommé** se retrouve : son numéro ([`crate::plateforme::numero`]),
 //! noté quand Glucose l'a connu, désigne le même fichier à sa nouvelle place, et la liste se
 //! corrige d'elle-même. En bas, « Parcourir ce PC… » : l'ouverture d'avant, au cas où.
+//!
+//! Chaque ligne porte la vignette de son document ([`vignettes`]) et une étoile, qui le garde en tête
+//! ([`epingles`], RECENTS-3).
 
 use crate::recensement::Connu;
 use std::cmp::Reverse;
@@ -19,7 +22,9 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+pub mod epingles;
 pub mod fouille;
+pub mod vignettes;
 
 /// **Ce qu'est un document de la liste.**
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +43,8 @@ pub struct Document {
     pub chemin: PathBuf,
     pub sorte: Sorte,
     pub touche: Option<SystemTime>,
+    /// Une étoile le garde en tête ([`epingles`]).
+    pub epingle: bool,
 }
 
 /// Un document trouvé hors de la liste des connus : son chemin, et son numéro.
@@ -92,6 +99,7 @@ pub fn composer(connus: Vec<Connu>, trouves: &[Trouve]) -> (Vec<Document>, Optio
             chemin: connu.chemin.clone(),
             sorte,
             touche,
+            epingle: false,
         });
         corriges.push(connu);
     }
@@ -104,6 +112,7 @@ pub fn composer(connus: Vec<Connu>, trouves: &[Trouve]) -> (Vec<Document>, Optio
                 chemin: p.clone(),
                 sorte: Sorte::JamaisOuvert,
                 touche: Some(touche(p)?),
+                epingle: false,
             })
         })
         .collect();
@@ -114,14 +123,19 @@ pub fn composer(connus: Vec<Connu>, trouves: &[Trouve]) -> (Vec<Document>, Optio
 
 impl crate::app::GlucoseApp {
     /// **Ce que le disque a fait depuis le dernier tour** : les copies reçues scellées se retirent
-    /// (RECUE-1) ; la fouille a trouvé du neuf — ou fini —, et la palette des documents se
-    /// redessine pour le montrer : c'est en se dessinant qu'elle se recompose.
+    /// (RECUE-1) ; la fouille a trouvé du neuf — ou fini —, une vignette est prête, et la palette
+    /// des documents se redessine pour le montrer : c'est en se dessinant qu'elle se recompose.
     pub(crate) fn suivre_le_disque(&mut self) {
         use crate::commandes::palette::But;
         use crate::ui::question::Suite;
         self.retirer_les_copies_scellees();
         if let Some((_, Suite::Palette(etat))) = &self.ui.question {
+            let vues = self.disque.recents.vignettes.version();
+            let une_vignette = etat.but == But::Ouvrir && etat.vues != vues;
             if etat.but == But::Ouvrir && etat.fouillee != self.disque.fouille.version() {
+                self.sonder();
+            }
+            if une_vignette {
                 self.sonder();
             }
         }
@@ -195,6 +209,7 @@ pub fn ranges(dossier: &Path) -> Vec<Document> {
             chemin,
             sorte: Sorte::Recent,
             touche: Some(quand),
+            epingle: false,
         })
         .collect()
 }

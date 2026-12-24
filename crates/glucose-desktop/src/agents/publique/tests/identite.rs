@@ -4,6 +4,10 @@ use super::*;
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+/// Cette machine, sous des écritures qui ne se ressemblent pas : son adresse, un nom qui y mène, l'adresse en un seul
+/// nombre, et abrégée.
+pub(super) const LA_MAISON: [&str; 4] = ["127.0.0.1", "localhost", "2130706433", "127.1"];
+
 /// Un appareil de la maison : son port, et combien de fois on a frappé.
 fn appareil() -> (u16, Arc<AtomicUsize>) {
     let ecoute = TcpListener::bind("127.0.0.1:0").expect("un port libre");
@@ -33,4 +37,27 @@ fn identite_une_ia_n_envoie_pas_glucose_a_la_maison() {
         Some("invalid_client")
     );
     assert_eq!(coups.load(Ordering::SeqCst), 0, "l'appareil n'a rien reçu");
+}
+
+/// **Un nom qui mène à la maison est jugé sur l'adresse où il mène**, pas sur son écriture : aucune ne passe, et la
+/// réponse ne dit pas laquelle a été reconnue.
+#[test]
+fn identite_une_ia_ne_nomme_pas_la_maison_autrement() {
+    let banc = Banc::nouveau("identite-noms");
+    let (port, coups) = appareil();
+    for hote in LA_MAISON {
+        let id = format!("https://{hote}:{port}/id");
+        let (statut, j) = banc.demander(&id, &id);
+        assert_eq!(statut, 400, "{hote}");
+        assert_eq!(
+            j.get("error_description").and_then(Json::as_str),
+            Some("document d'identité introuvable"),
+            "{hote}"
+        );
+        assert_eq!(
+            coups.load(Ordering::SeqCst),
+            0,
+            "{hote} : l'appareil n'a rien reçu"
+        );
+    }
 }

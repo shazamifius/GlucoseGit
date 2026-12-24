@@ -80,7 +80,7 @@ mod imp {
 
     impl Drop for Poignee {
         fn drop(&mut self) {
-            // SAFETY : une poignée rendue par le journal, fermée une seule fois.
+            // SAFETY: une poignée rendue par le journal, fermée une seule fois.
             let _ = unsafe { EvtClose(self.0) };
         }
     }
@@ -93,18 +93,18 @@ mod imp {
              TimeCreated[timediff(@SystemTime) <= {ecart}]]]"
         );
         let drapeaux = EvtQueryChannelPath.0 | EvtQueryReverseDirection.0;
-        // SAFETY : des chaînes terminées par un zéro, que le journal copie.
+        // SAFETY: des chaînes terminées par un zéro, que le journal copie.
         let resultats = Poignee(unsafe {
             EvtQuery(None, w!("Application"), &HSTRING::from(requete), drapeaux)
         }?);
-        // SAFETY : un tableau de chemins valides, lu pendant l'appel.
+        // SAFETY: un tableau de chemins valides, lu pendant l'appel.
         let contexte =
             Poignee(unsafe { EvtCreateRenderContext(Some(&CHEMINS), EvtRenderContextValues.0) }?);
         let mut lus = Vec::new();
         loop {
             let mut lot = [0isize; 16];
             let mut rendus = 0u32;
-            // SAFETY : `lot` reçoit au plus sa longueur de poignées ; la fin des résultats se
+            // SAFETY: `lot` reçoit au plus sa longueur de poignées ; la fin des résultats se
             // dit par une erreur (`ERROR_NO_MORE_ITEMS`).
             if unsafe { EvtNext(resultats.0, &mut lot, u32::MAX, 0, &mut rendus) }.is_err() {
                 break;
@@ -121,7 +121,7 @@ mod imp {
     fn rendre(contexte: &Poignee, evenement: &Poignee) -> Option<Evenement> {
         let (mut taille, mut nombre) = (0u32, 0u32);
         // Le premier appel dit la place qu'il faut (`ERROR_INSUFFICIENT_BUFFER`).
-        // SAFETY : sans tampon, l'appel n'écrit que les deux tailles.
+        // SAFETY: sans tampon, l'appel n'écrit que les deux tailles.
         let _ = unsafe {
             EvtRender(
                 Some(contexte.0),
@@ -136,7 +136,7 @@ mod imp {
         // Des mots de huit octets : l'alignement d'`EVT_VARIANT`. Les textes que les valeurs
         // désignent vivent dans ce même tampon, après elles.
         let mut tampon = vec![0u64; (taille as usize).div_ceil(8)];
-        // SAFETY : un tampon de `taille` octets au moins, que l'appel remplit.
+        // SAFETY: un tampon de `taille` octets au moins, que l'appel remplit.
         unsafe {
             EvtRender(
                 Some(contexte.0),
@@ -152,7 +152,7 @@ mod imp {
         if (nombre as usize) < CHEMINS.len() {
             return None;
         }
-        // SAFETY : l'appel a écrit `nombre` valeurs au début du tampon, qui vit jusqu'à la fin
+        // SAFETY: l'appel a écrit `nombre` valeurs au début du tampon, qui vit jusqu'à la fin
         // de cette fonction — et avec lui les textes qu'elles désignent.
         let v = unsafe { std::slice::from_raw_parts(tampon.as_ptr().cast::<EVT_VARIANT>(), 9) };
         let gel = entier(&v[0])? == 1002;
@@ -175,7 +175,7 @@ mod imp {
     /// Un nombre, quelle que soit la forme que le gabarit lui donne.
     fn entier(v: &EVT_VARIANT) -> Option<u64> {
         let s = sorte(v);
-        // SAFETY : on ne lit du champ que la forme que `Type` annonce.
+        // SAFETY: on ne lit du champ que la forme que `Type` annonce.
         unsafe {
             if s == EvtVarTypeUInt16 {
                 Some(u64::from(v.Anonymous.UInt16Val))
@@ -196,7 +196,7 @@ mod imp {
         if sorte(v) != EvtVarTypeString {
             return None;
         }
-        // SAFETY : un texte terminé par un zéro, dans le tampon qui vit encore.
+        // SAFETY: un texte terminé par un zéro, dans le tampon qui vit encore.
         let t = unsafe { v.Anonymous.StringVal.to_string() }.ok()?;
         (!t.is_empty()).then_some(t)
     }
@@ -323,7 +323,7 @@ mod tests {
     /// n'ait rien noté.
     #[cfg(windows)]
     fn le_rapporteur() -> String {
-        // SAFETY : lire le mode d'erreur de ce processus, sans argument ni effet.
+        // SAFETY: lire le mode d'erreur de ce processus, sans argument ni effet.
         let mode = unsafe { windows::Win32::System::Diagnostics::Debug::GetErrorMode() };
         let reglages = [
             r"HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting",
@@ -365,7 +365,7 @@ mod tests {
         }
         /// `EXCEPTION_NONCONTINUABLE` : une exception dont on ne revient pas.
         const SANS_RETOUR: u32 = 1;
-        // SAFETY : lever une exception que personne n'attrape — le processus tombe, c'est ce
+        // SAFETY: lever une exception que personne n'attrape — le processus tombe, c'est ce
         // qu'on veut.
         unsafe { RaiseException(CODE_D_EPREUVE, SANS_RETOUR, None) };
     }

@@ -108,6 +108,15 @@ impl Guichet {
         }
     }
 
+    /// **Retire la porte à cette IA**, et ce qu'elle tient en route : un accord donné, pas encore
+    /// échangé, lui rendrait une clé.
+    pub fn retirer(&mut self, client_id: &str) -> Option<Accord> {
+        self.autorisations
+            .retain(|a| a.client.id != client_id || !matches!(a.issue, Issue::Accordee(..)));
+        self.codes.retain(|c| c.client.id != client_id);
+        self.etat.retirer(client_id)
+    }
+
     fn oublier_le_perime(&mut self, maintenant: Instant) {
         self.autorisations
             .retain(|a| maintenant.duration_since(a.nee) < DUREE);

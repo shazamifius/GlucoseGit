@@ -48,7 +48,7 @@ pub extern "system" fn Java_com_glucose_app_MainActivity_recevoirUnPartage<'l>(
     let ouverts = fichiers.into_iter().zip(debuts).zip(longueurs);
     for (((fd, debut), longueur), nom) in ouverts.zip(noms) {
         let ouvert = (fd >= 0).then(|| {
-            // SAFETY : Java a détaché ce descripteur pour nous (`detachFd`) : il est à
+            // SAFETY: Java a détaché ce descripteur pour nous (`detachFd`) : il est à
             // Rust seul, et `File` le fermera.
             let fichier = unsafe { std::fs::File::from_raw_fd(fd) };
             let longueur = u64::try_from(longueur).ok();

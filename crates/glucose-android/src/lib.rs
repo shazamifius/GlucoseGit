@@ -72,7 +72,7 @@ fn android_main(app: AndroidApp) {
 /// en `SIGABRT` : Android comptait un plantage (« APP CRASH(NATIVE) », vu au téléphone virtuel).
 /// Ce qui devait finir a fini : le scribe a synchronisé chaque geste, `finir` a clos le reste.
 fn partir() -> ! {
-    // SAFETY : `_exit` termine le processus, sans rien lire ni écrire de ce qui est à nous.
+    // SAFETY: `_exit` termine le processus, sans rien lire ni écrire de ce qui est à nous.
     unsafe { libc::_exit(0) }
 }
 
@@ -405,7 +405,7 @@ mod java {
         pub fn appeler(self, methode: &'static JNIStr, quoi: &str) {
             sur_le_fil(
                 |env| {
-                    // SAFETY : une référence globale à l'activité, qu'`android-activity` garde
+                    // SAFETY: une référence globale à l'activité, qu'`android-activity` garde
                     // tant qu'elle vit ; `JObject` ne la libère pas en partant.
                     let activite = unsafe { JObject::from_raw(env, self.0 as jni::sys::jobject) };
                     env.call_method(&activite, methode, jni::jni_sig!("()V"), &[])?;
@@ -419,7 +419,7 @@ mod java {
     impl Activite {
         /// L'activité, comme objet de Java.
         pub fn objet<'l>(self, env: &mut Env<'l>) -> JObject<'l> {
-            // SAFETY : une référence globale à l'activité, qu'`android-activity` garde tant
+            // SAFETY: une référence globale à l'activité, qu'`android-activity` garde tant
             // qu'elle vit ; `JObject` ne la libère pas en partant.
             unsafe { JObject::from_raw(env, self.0 as jni::sys::jobject) }
         }
@@ -428,7 +428,7 @@ mod java {
         pub fn appeler_avec(self, methode: &'static JNIStr, chaine: &str, quoi: &str) {
             sur_le_fil(
                 |env| {
-                    // SAFETY : comme dans `appeler`, la référence globale qu'`android-activity`
+                    // SAFETY: comme dans `appeler`, la référence globale qu'`android-activity`
                     // garde à l'activité tant qu'elle vit.
                     let activite = unsafe { JObject::from_raw(env, self.0 as jni::sys::jobject) };
                     let texte = env.new_string(chaine)?;
@@ -453,7 +453,7 @@ mod java {
         ) {
             sur_le_fil(
                 |env| {
-                    // SAFETY : comme dans `appeler`, la référence globale qu'`android-activity`
+                    // SAFETY: comme dans `appeler`, la référence globale qu'`android-activity`
                     // garde à l'activité tant qu'elle vit.
                     let activite = unsafe { JObject::from_raw(env, self.0 as jni::sys::jobject) };
                     let a = env.new_string(premiere)?;
@@ -584,7 +584,7 @@ mod journal {
 
     pub fn rediriger_la_sortie() {
         let mut tube = [0 as c_int; 2];
-        // SAFETY : `pipe` remplit deux descripteurs neufs ; `dup2` les pose sur 1 et 2, que ce
+        // SAFETY: `pipe` remplit deux descripteurs neufs ; `dup2` les pose sur 1 et 2, que ce
         // processus possède ; le bout lu n'appartient qu'au fil qui suit.
         unsafe {
             if libc::pipe(tube.as_mut_ptr()) != 0 {
@@ -593,6 +593,8 @@ mod journal {
             libc::dup2(tube[1], libc::STDOUT_FILENO);
             libc::dup2(tube[1], libc::STDERR_FILENO);
         }
+        // SAFETY: `pipe` a réussi : ce bout lu est ouvert, et ce `File` est seul à le tenir et à le
+        // fermer.
         let lecture = unsafe { std::fs::File::from_raw_fd(tube[0]) };
         let _ = std::thread::Builder::new()
             .name("journal".into())
@@ -600,7 +602,7 @@ mod journal {
                 let etiquette = c"Glucose";
                 for ligne in BufReader::new(lecture).lines().map_while(Result::ok) {
                     if let Ok(texte) = CString::new(ligne) {
-                        // SAFETY : deux chaînes C valides, terminées par un zéro.
+                        // SAFETY: deux chaînes C valides, terminées par un zéro.
                         unsafe { __android_log_write(INFO, etiquette.as_ptr(), texte.as_ptr()) };
                     }
                 }

@@ -26,6 +26,7 @@ mod rejoindre;
 pub mod reprise;
 mod revenir;
 mod sautees;
+mod temoin;
 mod videos_arrivee;
 pub mod videos_posees;
 pub mod videos_venues;
@@ -353,30 +354,6 @@ impl GlucoseApp {
         self.sortir_du_canevas_efface();
     }
 
-    /// **Le témoin du partage** (SYNCHRO-1) : ce que le fil et la salle disent, posé dans la
-    /// rangée des onglets ; elle se redessine quand il change. Le fil réveille la boucle à chaque
-    /// changement d'état : le témoin ne retarde jamais.
-    fn tenir_le_temoin(&mut self) {
-        use crate::agents::publique::lien::EtatDuLien;
-        use crate::ui::Synchro;
-        let attente = self.store.partage.as_ref().map_or(0, |p| p.en_attente());
-        let temoin = self
-            .lancement
-            .agents
-            .partage
-            .as_ref()
-            .map(|cp| match cp.lien.etat() {
-                _ if !cp.code.peut_ecrire() => Synchro::Regarde,
-                EtatDuLien::Hors(_) => Synchro::Coupee(attente),
-                EtatDuLien::Relie if !cp.entree.attend() => Synchro::Reliee,
-                _ => Synchro::EnRoute,
-            });
-        if temoin != self.ui.synchro {
-            self.ui.synchro = temoin;
-            self.sonder();
-        }
-    }
-
     /// Une nouvelle du fil.
     fn une_nouvelle(&mut self, nouvelle: Nouvelle) {
         match nouvelle {
@@ -475,7 +452,26 @@ impl GlucoseApp {
     }
 
     /// **La base est là** : elle devient le document, et l'on participe — ce qui suit s'y rejoue.
+    ///
+    /// Écrit en l'attendant, un travail se perdrait, ou se cacherait dans un brouillon : on ressort, on le dit, et la question
+    /// se pose d'abord.
     fn entrer_par_la_base(&mut self, n: u64, id: String, base: Project) {
+        self.terminer_les_gestes_en_cours();
+        self.consigner();
+        if self.is_dirty() {
+            let code = (self.lancement.agents.partage.as_ref()).map(|cp| cp.code.clone());
+            self.quitter_le_canevas_partage();
+            if let Some(code) = code {
+                self.laisser_puis(crate::persist::close::Ensuite::Rejoindre(code));
+            }
+            if self.lancement.agents.partage.is_none() {
+                self.ui.ajouter_au_toast(
+                    "Le canevas partagé est prêt, mais ce que tu as écrit en l'attendant n'est pas enregistré : tu y \
+                     entreras une fois que ce sera fait.",
+                );
+            }
+            return;
+        }
         self.adopter_ce_projet(base);
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;

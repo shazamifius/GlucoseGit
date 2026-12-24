@@ -80,7 +80,7 @@ pub fn installer(
     affichage: std::ptr::NonNull<std::ffi::c_void>,
     surface: std::ptr::NonNull<std::ffi::c_void>,
 ) -> Result<SondeWayland, String> {
-    // SAFETY : voir ci-dessus.
+    // SAFETY: voir ci-dessus.
     let backend = unsafe {
         wayland_client::backend::Backend::from_foreign_display(affichage.as_ptr().cast())
     };
@@ -91,7 +91,7 @@ pub fn installer(
     let presentation: presentation::WpPresentation = globaux
         .bind(&qh, 1..=1, ())
         .map_err(|e| format!("le compositeur ne propose pas wp_presentation ({e})"))?;
-    // SAFETY : la surface de `winit`, vivante autant que la fenêtre.
+    // SAFETY: la surface de `winit`, vivante autant que la fenêtre.
     let id =
         unsafe { ObjectId::from_ptr(wl_surface::WlSurface::interface(), surface.as_ptr().cast()) }
             .map_err(|_| "la surface de la fenêtre ne se laisse pas prendre".to_string())?;
@@ -120,7 +120,7 @@ fn maintenant_us(horloge: i32) -> u64 {
         tv_sec: 0,
         tv_nsec: 0,
     };
-    // SAFETY : une structure à nous, une horloge que le compositeur a nommée.
+    // SAFETY: une structure à nous, une horloge que le compositeur a nommée.
     unsafe { libc::clock_gettime(horloge, &mut t) };
     u64::try_from(t.tv_sec).unwrap_or(0) * 1_000_000 + u64::try_from(t.tv_nsec).unwrap_or(0) / 1_000
 }

@@ -4,19 +4,37 @@
 //! fenêtre ne bouge que si l'évidence en sort. La molette et les rangées « ↑ / ↓ » déplacent la
 //! fenêtre, et l'évidence les suit à son bord.
 
-use super::Etat;
+use super::{chercher, But, Etat};
 use crate::app::GlucoseApp;
 use crate::persist::documents::MONTRES;
 use crate::ui::question::Suite;
 use winit::keyboard::{Key, NamedKey};
+
+/// **Combien de rangées montre la fenêtre qui commence ici** : [`MONTRES`] ; dans une recherche, les
+/// noms des membranes prennent leur place sur elles (fiche 270) — la palette garde sa hauteur.
+pub(super) fn page(etat: &Etat, debut: usize) -> usize {
+    match etat.but {
+        But::Chercher => chercher::rails::page(&etat.trouves, debut),
+        _ => MONTRES,
+    }
+}
+
+/// **Où commence la fenêtre qui finit juste avant `fin`** : le plus haut qu'elle peut.
+pub(super) fn remonter(etat: &Etat, fin: usize) -> usize {
+    let mut debut = fin.saturating_sub(1);
+    while debut > 0 && debut - 1 + page(etat, debut - 1) >= fin {
+        debut -= 1;
+    }
+    debut
+}
 
 /// **La fenêtre qui garde l'évidence** : elle ne bouge que si l'évidence en sort, juste assez.
 fn suivre_l_evidence(etat: &mut Etat, total: usize) {
     etat.choisie = etat.choisie.min(total.saturating_sub(1));
     if etat.choisie < etat.debut {
         etat.debut = etat.choisie;
-    } else if etat.choisie >= etat.debut + MONTRES {
-        etat.debut = etat.choisie + 1 - MONTRES;
+    } else if etat.choisie >= etat.debut + page(etat, etat.debut) {
+        etat.debut = remonter(etat, etat.choisie + 1);
     }
 }
 
@@ -33,6 +51,9 @@ impl GlucoseApp {
     /// commande, Page haut et Page bas d'une fenêtre. Rend `false` si la touche n'est pas à elle
     /// — Entrée, Échap et l'écriture restent à la question.
     pub(crate) fn touche_de_la_palette(&mut self, touche: &Key, arriere: bool) -> bool {
+        if self.epingler_au_clavier(touche) {
+            return true;
+        }
         let Some(mut etat) = self.etat_de_la_palette() else {
             return false;
         };
@@ -41,8 +62,8 @@ impl GlucoseApp {
             Key::Named(NamedKey::ArrowUp) => -1,
             Key::Named(NamedKey::Tab) if arriere => -1,
             Key::Named(NamedKey::Tab) => 1,
-            Key::Named(NamedKey::PageDown) => MONTRES as isize,
-            Key::Named(NamedKey::PageUp) => -(MONTRES as isize),
+            Key::Named(NamedKey::PageDown) => page(&etat, etat.debut) as isize,
+            Key::Named(NamedKey::PageUp) => -(page(&etat, etat.debut) as isize),
             _ => return false,
         };
         let total = self.total_de_la_palette(&etat);
@@ -59,11 +80,10 @@ impl GlucoseApp {
             return;
         };
         let total = self.total_de_la_palette(&etat);
-        let dernier_debut = total.saturating_sub(MONTRES);
+        let dernier_debut = remonter(&etat, total);
         etat.debut = etat.debut.saturating_add_signed(rangees).min(dernier_debut);
-        etat.choisie = etat
-            .choisie
-            .clamp(etat.debut, (etat.debut + MONTRES).saturating_sub(1));
+        let derniere = etat.debut + page(&etat, etat.debut) - 1;
+        etat.choisie = etat.choisie.clamp(etat.debut, derniere);
         suivre_l_evidence(&mut etat, total);
         self.poser_la_palette(etat);
     }

@@ -69,7 +69,7 @@ fn test_bug_158_l_outil_recoit_la_copie_verifiee_a_l_abri() {
 /// **Seul l'administrateur pose** : lancé par un compte ordinaire, le poseur refuse.
 #[test]
 fn test_bug_158_le_poseur_refuse_un_compte_ordinaire() {
-    // SAFETY : `geteuid` ne lit que l'identité du processus.
+    // SAFETY: `geteuid` ne lit que l'identité du processus.
     if unsafe { libc::geteuid() } == 0 {
         return;
     }

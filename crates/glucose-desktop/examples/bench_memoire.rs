@@ -58,7 +58,7 @@ mod windows_seulement {
     fn processus() -> (u64, u64) {
         let mut c = PROCESS_MEMORY_COUNTERS_EX::default();
         let taille = std::mem::size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
-        // Sûr : la structure étendue commence par la structure de base, et sa taille est
+        // SAFETY: la structure étendue commence par la structure de base, et sa taille est
         // déclarée ; l'appel n'écrit que des entiers.
         let ok = unsafe {
             GetProcessMemoryInfo(
@@ -74,10 +74,14 @@ mod windows_seulement {
     }
 
     fn adaptateur_dxgi(vendeur: u32, appareil: u32) -> Option<IDXGIAdapter3> {
+        // SAFETY: rien n'est prêté ; la fabrique rendue est une référence à nous.
         let fabrique: IDXGIFactory1 = unsafe { CreateDXGIFactory1() }.ok()?;
         (0..)
+            // SAFETY: la fabrique vit pendant tout le parcours ; un rang de trop donne une erreur,
+            // qui l'arrête.
             .map_while(|rang| unsafe { fabrique.EnumAdapters1(rang) }.ok())
             .find(|a: &IDXGIAdapter1| {
+                // SAFETY: `a` est une référence vivante ; la description rendue est une copie.
                 unsafe { a.GetDesc1() }
                     .is_ok_and(|d| d.VendorId == vendeur && d.DeviceId == appareil)
             })?
@@ -89,6 +93,7 @@ mod windows_seulement {
         let Some(a) = a else { return (0, 0) };
         let lire = |groupe| {
             let mut vu = DXGI_QUERY_VIDEO_MEMORY_INFO::default();
+            // SAFETY: `a` est vivant ; `vu` est à nous et vit pendant l'appel.
             unsafe { a.QueryVideoMemoryInfo(0, groupe, &mut vu) }.map_or(0, |()| vu.CurrentUsage)
         };
         (

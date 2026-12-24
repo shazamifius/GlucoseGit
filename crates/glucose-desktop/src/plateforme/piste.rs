@@ -11,12 +11,16 @@
 //! Une adresse qu'un inconnu donne ([`Piste::d_un_inconnu`]) est déjà dehors, et ne va que là où elle dit.
 //!
 //! Le jugement porte sur les adresses où le **nom** mène, pas sur le nom : `localtest.me` est un nom public qui désigne
-//! ce PC. Un nom qui ne se résout pas ici passe : derrière un mandataire, c'est lui qui le connaît.
+//! ce PC. **Et l'adresse jugée est celle qu'on joint** (🐞 285) : un nom demandé deux fois, une pour juger et une pour se
+//! connecter, pouvait répondre « dehors » puis « maison ». Chaque voie juge donc là où elle se connecte : hors de Windows,
+//! dans le résolveur même de la bibliothèque ; sous Windows, qui résout seul, sur l'adresse qui a répondu.
+//!
+//! Derrière un mandataire, c'est lui qui résout : le nom se juge ici s'il s'y résout, et passe sinon — lui seul le connaît.
 
 use super::politique::Passe;
 use super::sources::{self, Adresse};
 use super::Refus;
-use std::net::{IpAddr, Ipv4Addr, ToSocketAddrs};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -61,24 +65,34 @@ impl Piste {
     }
 
     /// **Peut-elle aller là ?** Et si c'est dehors, elle s'en souvient.
-    fn admet(&self, ou: &[IpAddr]) -> bool {
-        let dehors = ou.iter().any(|ip| !est_de_la_maison(*ip));
+    fn admet(&self, ou: &[SocketAddr]) -> bool {
+        let dehors = ou.iter().any(|a| !chez_nous(a));
         let sortie = self.sortie.fetch_or(dehors, Ordering::SeqCst);
-        !(sortie && ou.iter().any(|ip| est_de_la_maison(*ip)))
+        !(sortie && ou.iter().any(chez_nous))
+    }
+
+    /// **Juge ces adresses au moment de les joindre** ; le refus est la phrase à montrer.
+    pub(super) fn admettre(&self, ou: &[SocketAddr]) -> Result<(), String> {
+        match self.admet(ou) {
+            true => Ok(()),
+            false => Err(RIEN_A_LA_MAISON.into()),
+        }
+    }
+
+    /// **Juge un nom qu'un autre résoudra** (un mandataire, WinHTTP), d'après ce qu'il dit ici ; inconnu ici, il passe.
+    pub(super) fn juger_le_nom(&self, adresse: &Adresse, passe: &Passe) -> Result<(), String> {
+        self.admettre(&resoudre(&adresse.hote, adresse.port, passe).unwrap_or_default())
     }
 }
 
-/// Les adresses où mène ce serveur ; aucune quand son nom ne se résout pas ici. Demander un nom sort déjà de la machine.
-fn ou_mene(adresse: &Adresse, _: &Passe) -> Vec<IpAddr> {
+/// **Les adresses où mène ce nom**, en ce moment. Demander un nom sort déjà de la machine.
+pub(super) fn resoudre(hote: &str, port: u16, _: &Passe) -> std::io::Result<Vec<SocketAddr>> {
+    let hote = hote.trim_matches(['[', ']']);
     #[cfg(test)]
-    if tests::joue_le_dehors(adresse.port) {
-        return vec![IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1))];
+    if let Some(faux) = tests::repondre(hote, port) {
+        return faux;
     }
-    let hote = adresse.hote.trim_matches(['[', ']']);
-    (hote, adresse.port)
-        .to_socket_addrs()
-        .map(|a| a.map(|a| a.ip()).collect())
-        .unwrap_or_default()
+    Ok((hote, port).to_socket_addrs()?.collect())
 }
 
 /// Ce que rend **une** demande : les octets, ou l'adresse où le serveur renvoie.
@@ -92,18 +106,14 @@ pub(super) fn redirige(statut: u16) -> bool {
     matches!(statut, 301 | 302 | 303 | 307 | 308)
 }
 
-/// **Les octets au bout de la piste**, chaque pas demandé par `voie` et admis avant de l'être.
+/// **Les octets au bout de la piste**, chaque pas demandé par `voie`, qui le juge en s'y connectant.
 pub(super) fn suivre(
     depart: Adresse,
     piste: &Piste,
-    passe: &Passe,
     voie: impl Fn(&Adresse) -> Result<Etape, Refus>,
 ) -> Result<Vec<u8>, Refus> {
     let mut adresse = depart;
     for _ in 0..=piste.redirections {
-        if !piste.admet(&ou_mene(&adresse, passe)) {
-            return Err(Refus::Autre(RIEN_A_LA_MAISON.into()));
-        }
         match voie(&adresse)? {
             Etape::Octets(octets) => return Ok(octets),
             Etape::Ailleurs(vers) => {
@@ -127,11 +137,10 @@ pub enum Pas<T> {
 }
 
 /// **Où mènent les renvois de cette adresse**, chaque pas jugé avant d'être fait : aucun serveur que `juger` ne connaît
-/// n'est demandé, et ce qu'on trouve au bout n'est pas téléchargé.
+/// n'est demandé, et ce qu'on trouve au bout n'est pas téléchargé. `voie` juge l'endroit en s'y connectant.
 pub(super) fn reconnaitre<T>(
     depart: Adresse,
     piste: &Piste,
-    passe: &Passe,
     juger: impl Fn(&Adresse) -> Pas<T>,
     voie: impl Fn(&Adresse) -> Result<Etape, Refus>,
 ) -> Option<T> {
@@ -140,7 +149,6 @@ pub(super) fn reconnaitre<T>(
         match juger(&adresse) {
             Pas::Arrive(trouve) => return Some(trouve),
             Pas::Assez => return None,
-            Pas::Demander if !piste.admet(&ou_mene(&adresse, passe)) => return None,
             Pas::Demander => {}
         }
         let Ok(Etape::Ailleurs(vers)) = voie(&adresse) else {
@@ -149,6 +157,15 @@ pub(super) fn reconnaitre<T>(
         adresse = sources::suite(&adresse, &vers)?;
     }
     None
+}
+
+/// Ce serveur est-il de la maison ?
+fn chez_nous(ou: &SocketAddr) -> bool {
+    #[cfg(test)]
+    if tests::joue_le_dehors(ou.port()) {
+        return false;
+    }
+    est_de_la_maison(ou.ip())
 }
 
 /// **Cette adresse est-elle de la maison** : ce PC, le réseau local, un réseau privé (Tailscale compris) ? Une IPv4

@@ -16,7 +16,7 @@ use crate::interactions::video::Choix;
 use crate::ui::couleurs::NOMS;
 use crate::ui::ActiveTool;
 use glucose_core::raccourcis::{Clavier, Couche, ErreurDeLigne};
-use glucose_core::store::{Bord, Rangee};
+use glucose_core::store::{Bord, Rangee, Voisine};
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement, StickyOperator};
 use simples::SIMPLES;
 
@@ -134,12 +134,18 @@ pub enum Commande {
     /// **Distribuer la sélection en ligne ou en colonne**, à l'écart du tiroir Ordonner
     /// (DISTRIBUER, fiche 224).
     Distribuer(Rangee),
+    /// **Empiler les images choisies en éventail** : chacune dépasse de celle qui la recouvre
+    /// (EMPILER) ; « Distribuer » les remet côte à côte.
+    Empiler,
     // Naviguer.
     ToutCadrer,
     /// **Regarder l'image suivante, ou la précédente**, dans l'ordre d'ajout (fiche 232) : elle
     /// devient la sélection et la vue la cadre.
     ImageSuivante,
     ImagePrecedente,
+    /// **Le nœud suivant, ou le précédent**, dans l'ordre de l'arbre des membranes (fiche 538) : il
+    /// devient la sélection, et la vue le suit s'il ne se voyait pas.
+    NoeudVoisin(Voisine),
     /// Zoomer, dézoomer d'un cran de molette, ou rendre 100 % (ZOOM-CLAVIER, fiche 222).
     Zoomer,
     Dezoomer,
@@ -379,6 +385,7 @@ impl Commande {
                 | Commande::Retablir
                 | Commande::VuePrecedente
                 | Commande::VueSuivante
+                | Commande::NoeudVoisin(_)
         )
     }
 
@@ -420,7 +427,7 @@ impl Commande {
                 false
             }
             C::RetirerLeFondUni | C::Verrouiller | C::Pousser(..) | C::Aligner(_) => false,
-            C::Distribuer(_) | C::RedresserLaFleche | C::MontrerLesLiens => false,
+            C::Distribuer(_) | C::Empiler | C::RedresserLaFleche | C::MontrerLesLiens => false,
             C::DisposerEnColonnes | C::EntrerDansLaMembrane | C::SortirDeLaMembrane => false,
             C::RenommerLeDossier | C::Outil(_) | C::Relation(_) | C::Operateur(_) => false,
             C::Couleur(_) | C::Dater | C::CopieMd | C::Repondre | C::RoueDeCouleur => false,
@@ -430,6 +437,8 @@ impl Commande {
             C::StoryboardDeLaSelection | C::LireLeStoryboard | C::ExporterLesPlanches => false,
             C::NouvelOnglet | C::ImporterUnDocument | C::ChoisirUnPreset => false,
             C::EnregistrerUnPreset | C::ChoisirLesRelies | C::GarderLesPhotos => false,
+            // Le passé ne montre pas ce qu'on choisit : l'anneau n'y serait pas.
+            C::NoeudVoisin(_) => false,
         }
     }
 

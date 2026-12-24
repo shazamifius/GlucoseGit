@@ -42,8 +42,10 @@ struct Liaison {
     _session: Poignee,
 }
 
-// WinHTTP admet ses poignées d'un fil à l'autre : c'est l'usage qu'il prévoit pour le duplex.
+// SAFETY: WinHTTP admet ses poignées d'un fil à l'autre : c'est l'usage qu'il prévoit pour le duplex.
 unsafe impl Send for Liaison {}
+// SAFETY: la même raison : un fil reçoit pendant que l'autre envoie, ce que WinHTTP admet, et rien ne
+// change `Liaison` une fois faite.
 unsafe impl Sync for Liaison {}
 
 struct Prise {
@@ -59,6 +61,9 @@ pub(super) fn ouvrir(
     _: &Passe,
 ) -> Result<Box<dyn Canal>, String> {
     let ms = |d: Duration| d.as_millis() as i32;
+    // SAFETY: chaque poignée n'est employée qu'une fois jugée non nulle (`ou`), et `Poignee` la ferme après
+    // celles qui en dépendent ; les textes et les en-têtes vivent jusqu'au retour de leur appel, la
+    // session étant synchrone.
     unsafe {
         let session = Poignee(WinHttpOpen(
             &HSTRING::from(NAVIGATEUR),
@@ -130,6 +135,8 @@ fn recevoir_sans_fin(liaison: &Liaison, envoi: &mpsc::Sender<Result<String, Stri
     loop {
         let mut lus = 0u32;
         let mut sorte = WINHTTP_WEB_SOCKET_BUFFER_TYPE(0);
+        // SAFETY: `liaison` est empruntée à l'`Arc` que ce fil tient : le WebSocket reste ouvert. Le tampon
+        // passe avec sa longueur, et ce fil est le seul à recevoir.
         let code = unsafe {
             WinHttpWebSocketReceive(
                 liaison.ws.0,
@@ -175,6 +182,8 @@ fn recevoir_sans_fin(liaison: &Liaison, envoi: &mpsc::Sender<Result<String, Stri
 
 impl Canal for Prise {
     fn envoyer(&mut self, texte: &str) -> Result<(), String> {
+        // SAFETY: le WebSocket vit autant que `self.liaison` ; le texte passe avec sa longueur, et `&mut self`
+        // ne laisse qu'un envoi à la fois.
         let code = unsafe {
             WinHttpWebSocketSend(
                 self.liaison.ws.0,
@@ -202,6 +211,8 @@ impl Canal for Prise {
 impl Drop for Prise {
     /// Au revoir (§ 5.5.1) : le relais répond, et le fil de réception s'arrête de lui-même.
     fn drop(&mut self) {
+        // SAFETY: le WebSocket est encore ouvert, `self.liaison` ne se lâche qu'après ; `&mut self` exclut un
+        // envoi en cours, et aucune raison ne suit le code.
         unsafe { WinHttpWebSocketShutdown(self.liaison.ws.0, 1000, None, 0) };
     }
 }

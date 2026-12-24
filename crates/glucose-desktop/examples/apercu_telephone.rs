@@ -25,6 +25,7 @@ fn marges(w: u32, clavier: f32) -> Marges {
         ..Marges::default()
     }
 }
+use glucose_desktop::ui::question::tuiles::{Image, Tuile};
 use glucose_desktop::ui::question::{Champ, Precision, Question, Reponse, Suite};
 
 fn document() -> Store {
@@ -221,7 +222,15 @@ fn supprimer() -> Question {
     }
 }
 
-/// La liste de quatre documents rangés.
+/// Une vignette d'essai : un tableau tout en largeur, d'une teinte unie.
+fn vignette(rang: usize) -> Option<Image> {
+    let teintes = [(70, 110, 160), (150, 90, 70), (90, 130, 80)];
+    let (r, v, b) = *teintes.get(rang)?;
+    let mut pixels = tiny_skia::Pixmap::new(72, 48)?;
+    pixels.fill(tiny_skia::Color::from_rgba8(r, v, b, 255));
+    Some(Image::nouvelle(pixels))
+}
+
 /// La palette des documents au téléphone (RECENTS-2) : chacun avec son âge, « Annuler » en bas.
 fn liste() -> Question {
     let documents = [
@@ -245,14 +254,19 @@ fn liste() -> Question {
                     introuvable,
                     eclats: Vec::new(),
                     rails: Vec::new(),
+                    // Le dernier n'a pas encore la sienne ; le premier est épinglé.
+                    tuile: Some(Tuile {
+                        image: vignette(i),
+                        epinglee: i == 0,
+                    }),
                 },
             )
         })
         .collect();
     Question {
         titre: "Ouvrir un document".into(),
-        texte: "Touche le champ pour chercher. Un appui long sur un document : le renommer, le \
-            dupliquer, le supprimer."
+        texte: "Touche le champ pour chercher, l'étoile pour garder un document en tête. Un appui \
+            long : le renommer, le dupliquer, le supprimer."
             .into(),
         choix,
         champ: Some(Champ::default()),

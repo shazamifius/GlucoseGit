@@ -397,8 +397,7 @@ impl GlucoseApp {
     /// d'abord, pour que la borne soit la plus haute possible.
     pub(crate) fn laisser_le_canevas(&mut self) {
         self.consigner();
-        let sur = (self.disque.ecriture.as_ref())
-            .is_some_and(|e| e.synchroniser().is_ok() && e.entiere());
+        let sur = (self.disque.ecriture.as_ref()).is_some_and(|e| e.synchroniser().is_ok());
         let Some(document) = self.document_du_canevas() else {
             return;
         };
@@ -443,23 +442,25 @@ impl GlucoseApp {
             };
             match revenue {
                 Err(TryRecvError::Empty) => return,
-                Ok(Ok(())) if (self.disque.ecriture.as_ref()).is_some_and(Ecriture::entiere) => {
+                Ok(Ok(())) => {
                     cp.borne.retenue = cp.borne.retenue.max(*n);
                     cp.borne.trace = Some(*trace);
                     cp.borne.en_vol = None;
                     self.retenir_le_canevas_en_cours();
                     return;
                 }
-                Ok(_) | Err(TryRecvError::Disconnected) => cp.borne.en_vol = None,
+                // Un geste attend encore le disque : ni la trace ni le numéro ne montent, ils le promettraient à la salle, qui le
+                // croirait effacé d'ici au retour (🐞 270). Il s'écrira, et la borne montera avec lui.
+                Ok(Err(_)) | Err(TryRecvError::Disconnected) => cp.borne.en_vol = None,
             }
         }
         if confirme <= cp.borne.retenue {
             return;
         }
         self.consigner();
-        // Un geste manque au fichier : la borne s'arrête là, jusqu'à ce qu'on le rouvre.
-        let entiere = (self.disque.ecriture.as_ref()).filter(|e| e.entiere());
-        let partie = entiere.map(|e| EnVol {
+        // Le disque refuse : inutile de le presser à chaque tour, le scribe réessaie de lui-même (🐞 278).
+        let accepte = (self.disque.ecriture.as_ref()).filter(|e| e.en_attente() == 0);
+        let partie = accepte.map(|e| EnVol {
             reponse: e.synchroniser_plus_tard(),
             n: confirme,
             trace: e.trace(),

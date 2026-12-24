@@ -30,7 +30,7 @@
 //! lâché avant le renommage, puis le neuf repris. Entre les deux, une autre fenêtre pourrait le
 //! prendre ; le scribe le dit alors comme à l'ouverture (« tenu ailleurs »), et n'écrit plus.
 
-use super::{verrou, Objets, Plume, Synchronise};
+use super::{poids, verrou, Objets, Plume, Synchronise};
 use glucose_core::persist::histoire::{self, Recrit};
 use std::fs::{File, OpenOptions};
 use std::io::{BufReader, BufWriter, Write};
@@ -49,7 +49,9 @@ impl Plume {
     /// Récrit, compare, range, remplace, reprend. Une erreur avant le remplacement laisse tout
     /// tel quel.
     pub(super) fn alleger(&mut self, objets: &Objets) -> Result<Allege, String> {
+        self.exiger_son_nom()?;
         self.synchroniser()?;
+        self.montrer_les_scellees(objets);
         let chemin = self.chemin.clone();
         let dire = |e: std::io::Error| format!("{} : {e}", chemin.display());
         let voisin = super::super::atomic::temp_sibling(&chemin);
@@ -114,7 +116,7 @@ impl Plume {
         let ecrit = ecrit.into_inner().map_err(|e| dire(e.into_error()))?;
         #[cfg(test)]
         dechirer_pour_l_epreuve(&self.chemin, &ecrit, recrit.apres);
-        ecrit.sync_all().map_err(dire)?;
+        crate::persist::pousser::tout(&ecrit).map_err(dire)?;
         histoire::comparer(
             &mut BufReader::new(File::open(&self.chemin).map_err(|e| e.to_string())?),
             &mut BufReader::new(File::open(voisin).map_err(dire)?),
@@ -134,8 +136,9 @@ impl Plume {
         self.schema_dit = o.schema_de_l_entete;
         self.a_relever =
             o.version_du_conteneur < glucose_core::persist::container::CONTAINER_VERSION;
-        self.poids
-            .reprendre(o.octets_depuis_l_instantane, o.taille_de_l_instantane);
+        let (depuis, taille) = (o.octets_depuis_l_instantane, o.taille_de_l_instantane);
+        self.poids.reprendre(poids::Compte::de(depuis, taille));
+        self.attente.sur = self.point();
         objets.replacer(self.chemin.clone(), &o.objets);
         self.objets = o.objets;
         // Le texte en cours de frappe s'accrochait au dernier geste de l'ancien fichier : il

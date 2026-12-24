@@ -37,6 +37,9 @@ pub struct Agents {
     /// Tenue pour que la prise Unix vive autant que Glucose ; sous Windows, le tuyau vit avec
     /// son fil.
     _porte: Option<Porte>,
+    /// Le nom de cette porte quand un autre Glucose la tenait au lancement : la porte publique, si
+    /// elle est ouverte, l'est chez lui.
+    pub(crate) porte_d_un_autre: Option<String>,
     /// L'accord de l'utilisateur, par agent, jusqu'à la fermeture de Glucose.
     accords: HashMap<String, bool>,
     /// Le dernier appel servi à un programme de cette machine : son nom, et quand (secondes depuis
@@ -57,6 +60,8 @@ pub struct Agents {
     pub(crate) cles: Option<std::path::PathBuf>,
     /// **La porte aux IA publiques**, quand elle est ouverte.
     pub(crate) publique: Option<crate::agents::publique::lien::Lien>,
+    /// Les IA que la liste de la porte montre, et ce que chaque bouton retire.
+    pub(crate) ia_montrees: crate::app::porte_publique::liste::Montrees,
     /// **Le canevas partagé**, s'il l'est : le fil vers sa salle, son code, les autres
     /// — Collaborer reçoit les humains comme les IA du nuage, par le même relais.
     pub(crate) partage: Option<crate::app::collaborer::CanevasPartage>,
@@ -80,6 +85,19 @@ pub struct Agents {
 }
 
 impl Agents {
+    /// Tient-il la porte locale ? Lui seul rouvre alors la porte publique au lancement.
+    pub(crate) fn tient_la_porte(&self) -> bool {
+        self._porte.is_some()
+    }
+
+    #[cfg(all(test, unix, not(target_os = "android")))]
+    pub(crate) fn avec_la_porte(porte: Porte) -> Self {
+        Self {
+            _porte: Some(porte),
+            ..Self::default()
+        }
+    }
+
     /// **Retire l'accord de chacun** : leur prochaine demande reposera la question.
     pub(crate) fn oublier(&mut self) {
         self.accords.clear();
@@ -227,6 +245,7 @@ impl GlucoseApp {
         self.lancement.agents = Agents {
             boite: Some(boite),
             _porte: porte,
+            porte_d_un_autre: nom.filter(|_| !tenue),
             cles: Some(crate::ia::cles::chemin()),
             toujours: crate::agents::toujours::Toujours::depuis(crate::agents::toujours::chemin()),
             ..Agents::default()
@@ -458,6 +477,22 @@ impl GlucoseApp {
         self.ui.agent_attend = 0;
     }
 
+    /// **Une IA du nuage que l'utilisateur vient de retirer** : ce qu'elle avait déjà demandé, et
+    /// qui attendait son tour ou la fin d'un geste, ne se fait plus.
+    pub(crate) fn refuser_les_appels_du_nuage(&mut self, signature: &str) {
+        let agents = &mut self.lancement.agents;
+        if let Some(boite) = &agents.boite {
+            agents.attente.extend(boite.relever());
+        }
+        let (siens, autres): (VecDeque<_>, VecDeque<_>) = std::mem::take(&mut agents.attente)
+            .into_iter()
+            .partition(|d| !d.appel.portee.machine && d.appel.client == signature);
+        agents.attente = autres;
+        for d in siens {
+            refuser(d, signature, "l'utilisateur lui a retiré sa porte");
+        }
+    }
+
     /// Les agents remis à plus tard, dits en une phrase ; rien s'il n'en attend aucun.
     pub(crate) fn qui_attend_ta_reponse(&self) -> Option<String> {
         let v = &self.lancement.agents.en_attente;
@@ -510,7 +545,7 @@ fn agents_durable(app: &GlucoseApp) -> bool {
 }
 
 /// Les secondes depuis 1970.
-fn a_present() -> u64 {
+pub(crate) fn a_present() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())

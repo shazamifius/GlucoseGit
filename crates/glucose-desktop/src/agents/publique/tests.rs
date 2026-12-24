@@ -34,7 +34,9 @@ fn chercher(adresse: &str) -> Result<String, String> {
         // Il se dit bien lui-même, mais renvoie ailleurs que chez lui.
         "https://etrange.exemple/id" => Ok(r#"{"client_id":"https://etrange.exemple/id","client_name":"Étrange","redirect_uris":["https://ailleurs.exemple/retour"]}"#.into()),
         // Un serveur d'épreuve, sur cette machine : le vrai chemin du réseau.
-        a if a.contains("://127.0.0.1:") => super::lien::chercher(a),
+        a if identite::LA_MAISON.iter().any(|h| a.contains(&format!("://{h}:"))) => {
+            super::lien::chercher(a)
+        }
         _ => Err("introuvable".into()),
     }
 }

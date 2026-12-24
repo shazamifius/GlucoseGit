@@ -1,0 +1,5 @@
+# Un seul endroit pousse un fichier jusqu'au disque (🐞 288) : ailleurs, « je ne sais pas faire » passerait pour un refus.
+disallowed-methods = [
+    { path = "std::fs::File::sync_all", reason = "persist::pousser::tout : un partage réseau peut ne pas connaître cette demande" },
+    { path = "std::fs::File::sync_data", reason = "persist::pousser::son_contenu : un partage réseau peut ne pas connaître cette demande" },
+]

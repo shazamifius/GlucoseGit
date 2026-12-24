@@ -1,0 +1,72 @@
+[
+ {
+  "nom": "EMPILER — les images se recouvrent tout entières",
+  "fichier": "crates/glucose-core/src/store/aligner/empiler.rs",
+  "avant": "const PART_QUI_DEPASSE: f64 = 0.25;",
+  "apres": "const PART_QUI_DEPASSE: f64 = 0.02;",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-core", "--lib", "empiler"]
+ },
+ {
+  "nom": "EMPILER — le pas est une longueur, plus une part de l'image",
+  "fichier": "crates/glucose-core/src/store/aligner/empiler.rs",
+  "avant": "ici = (ici.0 + r.width * pas, ici.1 + r.height * pas);",
+  "apres": "ici = (ici.0 + 24.0 * r.width.signum(), ici.1 + 24.0 * pas.signum());",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-core", "--lib", "empiler"]
+ },
+ {
+  "nom": "EMPILER — la pile dans l'ordre de la couche, plus dans celui où elles se tiennent",
+  "fichier": "crates/glucose-core/src/store/aligner/empiler.rs",
+  "avant": "a.left.total_cmp(&b.left).then(a.top.total_cmp(&b.top))",
+  "apres": "(0.0 * a.left).abs().total_cmp(&(0.0 * b.left).abs())",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-core", "--lib", "empiler"]
+ },
+ {
+  "nom": "EMPILER — la couche reste comme elle était",
+  "fichier": "crates/glucose-core/src/store/aligner/empiler.rs",
+  "avant": "        self.monter_dans_l_ordre(board_id, &ids);\n",
+  "apres": "        self.monter_dans_l_ordre(board_id, &[]);\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-core", "--lib", "empiler"]
+ },
+ {
+  "nom": "EMPILER — l'ordre après les places : deux gestes, et des rangs faux chez les autres",
+  "fichier": "crates/glucose-core/src/store/aligner/empiler.rs",
+  "avant": "        self.monter_dans_l_ordre(board_id, &ids);\n        self.deplacer_les_unites(board_id, &deplacements);\n",
+  "apres": "        self.deplacer_les_unites(board_id, &deplacements);\n        self.monter_dans_l_ordre(board_id, &ids);\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-core", "--lib", "empiler"]
+ },
+ {
+  "nom": "EMPILER — s'offre encore quand tout est déjà empilé",
+  "fichier": "crates/glucose-core/src/store/aligner/empiler.rs",
+  "avant": "        if en_place {\n",
+  "apres": "        if en_place && places.is_empty() {\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-core", "--lib", "empiler"]
+ },
+ {
+  "nom": "EMPILER — les mêmes places dans un autre ordre de couche passent pour empilées",
+  "fichier": "crates/glucose-core/src/store/aligner/empiler.rs",
+  "avant": "images.iter().map(|(id, _)| id).eq(couche.iter());",
+  "apres": "images.len() == couche.len();",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-core", "--lib", "empiler"]
+ },
+ {
+  "nom": "EMPILER — s'offre pour une seule image",
+  "fichier": "crates/glucose-core/src/store/aligner/empiler.rs",
+  "avant": "        !self.eventail(board_id).is_empty()\n",
+  "apres": "        !self.eventail(board_id).is_empty() || self.selected_image_ids.len() == 1\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "empiler"]
+ },
+ {
+  "nom": "EMPILER — l'accord n'y mène plus",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Ctrl+Maj+Gauche empiler\n",
+  "apres": "Ctrl+Maj+Gauche distribuer.ligne\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "empiler"]
+ },
+ {
+  "nom": "EMPILER — la commande ne fait rien",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "            Commande::Empiler => app.store.empiler_la_selection(&board),\n",
+  "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "empiler"]
+ }
+]

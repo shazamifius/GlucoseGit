@@ -100,7 +100,7 @@ mod natif {
     /// `GetSystemTimes` compte le repos **dans** le temps du noyau.
     pub fn machine() -> Option<(u64, u64)> {
         let (mut repos, mut noyau, mut utilisateur) = Default::default();
-        // SAFETY : trois `FILETIME` à nous, que l'appel remplit.
+        // SAFETY: trois `FILETIME` à nous, que l'appel remplit.
         unsafe {
             GetSystemTimes(
                 Some(&raw mut repos),
@@ -115,7 +115,7 @@ mod natif {
 
     pub fn fil_us() -> Option<u64> {
         let (mut creation, mut fin, mut noyau, mut utilisateur) = Default::default();
-        // SAFETY : le pseudo-handle de ce fil ne s'ouvre ni ne se ferme, et les quatre `FILETIME`
+        // SAFETY: le pseudo-handle de ce fil ne s'ouvre ni ne se ferme, et les quatre `FILETIME`
         // sont à nous.
         unsafe {
             GetThreadTimes(

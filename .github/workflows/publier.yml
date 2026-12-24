@@ -396,7 +396,7 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/$ETIQUETTE" > /dev/null; then
             echo "::error::l'étiquette $ETIQUETTE existe déjà : rien n'est remplacé"; exit 1
           fi
-          sed "s/{version}/$VERSION/g" outils/publication/notes.md > "$RUNNER_TEMP/notes.md"
+          python outils/publication/notes.py "$VERSION" "$RUNNER_TEMP/notes.md"
           gh release create "$ETIQUETTE" --draft --target "$GITHUB_SHA" --title "Glucose $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" "$D"/Glucose* "$D/latest.json"
           # Relu chez GitHub, étiquette et adresses comprises. Toute retouche passe ensuite par le même script.

@@ -18,6 +18,7 @@
 
 mod exclusif;
 
+use super::pousser;
 use crate::error::{DesktopError, DesktopResult};
 use std::fs::File;
 use std::io::Write;
@@ -57,7 +58,7 @@ fn sync_parent(path: &Path) -> std::io::Result<()> {
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    File::open(parent).and_then(|dir| dir.sync_all())
+    File::open(parent).and_then(|dir| pousser::tout(&dir))
 }
 
 #[cfg(not(unix))]
@@ -100,7 +101,7 @@ pub fn ecrire_en_flux(
     poser_d_un_bloc(path, |temp| {
         let mut sortie = std::io::BufWriter::new(File::create(temp)?);
         ecrire(&mut sortie)?;
-        sortie.into_inner().map_err(|e| e.into_error())?.sync_all()
+        pousser::tout(&sortie.into_inner().map_err(|e| e.into_error())?)
     })
 }
 
@@ -114,10 +115,7 @@ pub fn copier_d_un_bloc(source: &Path, path: &Path) -> std::io::Result<()> {
 fn copier_et_pousser(source: &Path, temp: &Path) -> std::io::Result<()> {
     std::fs::copy(source, temp)?;
     // Pousser jusqu'au disque demande un droit d'écriture sous Windows.
-    std::fs::OpenOptions::new()
-        .write(true)
-        .open(temp)?
-        .sync_all()
+    pousser::tout(&std::fs::OpenOptions::new().write(true).open(temp)?)
 }
 
 /// **Copie `source` sous le premier de ces `noms` qui soit libre, sans jamais écraser** (🐞 116) :
@@ -128,11 +126,19 @@ pub fn copier_sous_un_nom_libre(
     source: &Path,
     noms: impl IntoIterator<Item = PathBuf>,
 ) -> std::io::Result<PathBuf> {
+    poser_sous_un_nom_libre(noms, |temp| copier_et_pousser(source, temp))
+}
+
+/// **Le même geste pour des octets d'où qu'ils viennent** : `remplir` écrit le voisin et le pousse sur le disque.
+pub fn poser_sous_un_nom_libre(
+    noms: impl IntoIterator<Item = PathBuf>,
+    remplir: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> std::io::Result<PathBuf> {
     let mut noms = noms.into_iter();
     let pris = || std::io::Error::new(std::io::ErrorKind::AlreadyExists, "aucun nom libre");
     let mut nom = noms.next().ok_or_else(pris)?;
     let temp = temp_sibling(&nom);
-    if let Err(err) = copier_et_pousser(source, &temp) {
+    if let Err(err) = remplir(&temp) {
         discard(&temp);
         return Err(err);
     }
@@ -181,7 +187,7 @@ pub fn poser_un_programme_d_un_bloc(path: &Path, bytes: &[u8]) -> std::io::Resul
         let mut file = File::create(temp)?;
         file.write_all(bytes)?;
         file.set_permissions(std::fs::Permissions::from_mode(0o755))?;
-        file.sync_all()
+        pousser::tout(&file)
     })
 }
 
@@ -193,7 +199,7 @@ pub fn poser_un_secret_d_un_bloc(path: &Path, bytes: &[u8]) -> std::io::Result<(
     poser_d_un_bloc(path, |temp| {
         let mut file = ouvrir_en_prive(temp)?;
         file.write_all(bytes)?;
-        file.sync_all()
+        pousser::tout(&file)
     })
 }
 
@@ -215,7 +221,7 @@ fn ouvrir_en_prive(temp: &Path) -> std::io::Result<File> {
 /// **Le seul endroit qui pose un fichier à la place d'un autre** (SAVE-1) : `remplir` écrit un
 /// voisin et le pousse jusqu'au disque, puis le voisin prend la place, puis le dossier suit.
 /// Un échec en chemin ne touche jamais la destination, et ne laisse pas de voisin.
-fn poser_d_un_bloc(
+pub fn poser_d_un_bloc(
     path: &Path,
     remplir: impl FnOnce(&Path) -> std::io::Result<()>,
 ) -> std::io::Result<()> {
@@ -247,7 +253,7 @@ thread_local! {
 fn fill(temp: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut file = File::create(temp)?;
     file.write_all(bytes)?;
-    file.sync_all()
+    pousser::tout(&file)
 }
 
 /// Efface un temporaire abandonné. Un échec ici ne peut rien corriger et ne doit surtout pas

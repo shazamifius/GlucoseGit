@@ -113,9 +113,9 @@
  },
  {
   "nom": "RACCOURCI — un site du dehors ramène à la maison",
-  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
-  "avant": "            Pas::Demander if !piste.admet(&ou_mene(&adresse, passe)) => return None,\n",
-  "apres": "",
+  "fichier": "crates/glucose-desktop/src/plateforme.rs",
+  "avant": "voie(a, PEU, piste, &passe)",
+  "apres": "voie(a, PEU, &piste::Piste::neuve(), &passe)",
   "cmd": [
    "cargo",
    "test",

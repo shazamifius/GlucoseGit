@@ -156,6 +156,8 @@ pub fn installer(hwnd: isize, taille: (u32, u32), reveil: super::Reveil) -> Opti
         taille,
         signes: Vec::new(),
     }));
+    // SAFETY: `fenetre` est vivante, de ce fil, et COM y est ouvert (le contrat ci-dessus) ; `fil` est en
+    // boîte, à une adresse qui ne bouge plus, et `Drop` retire la propriété `FIL` avant de le libérer.
     unsafe {
         let gestionnaire: IDirectManipulationManager =
             CoCreateInstance(&DirectManipulationManager, None, CLSCTX_INPROC_SERVER)
@@ -225,6 +227,7 @@ impl Pave for PaveWindows {
     fn avancer(&mut self) -> Vec<Mouvement> {
         // `Update` appelle `OnContentUpdated` sur ce fil, dans l'appel : l'emprunt de l'état
         // doit donc être rendu avant.
+        // SAFETY: l'objet est compté, tenu par `self`, et employé sur le fil qui l'a créé (`Rc` l'y retient).
         unsafe { self.mises_a_jour.Update(None).ok() };
         let mut etat = self.fil.etat.borrow_mut();
         let mut rendus = std::mem::take(&mut etat.attente);
@@ -236,6 +239,7 @@ impl Pave for PaveWindows {
     fn cadrer(&mut self, largeur: u32, hauteur: u32) {
         let taille = (largeur as f32, hauteur as f32);
         self.fil.etat.borrow_mut().taille = taille;
+        // SAFETY: le viewport est tenu par `self`, sur son fil ; le rectangle vit pendant l'appel.
         if unsafe { self.fil.viewport.SetViewportRect(&rectangle(taille)) }.is_err() {
             self.fil.etat.borrow_mut().signe("cadre_refuse", 0);
         }
@@ -248,6 +252,8 @@ impl Pave for PaveWindows {
 
 impl Drop for PaveWindows {
     fn drop(&mut self) {
+        // SAFETY: `self` tient encore les deux objets, sur leur fil ; la fenêtre vit, l'écouteur du viewport
+        // en tenant un `Arc` par son réveil.
         unsafe {
             // Le sous-classement d'abord : il pointe sur le fil.
             retirer_le_sous_classement(self.fenetre);
@@ -265,7 +271,9 @@ impl Drop for PaveWindows {
 ///
 /// `fenetre` est vivante et de ce fil ; `fil` vit tant que le sous-classement est posé.
 unsafe fn sous_classer(fenetre: HWND, fil: *const Fil) -> bool {
+    // SAFETY: la fenêtre est vivante et de ce fil (le contrat ci-dessus).
     let actuelle = unsafe { GetWindowLongPtrW(fenetre, GWLP_WNDPROC) };
+    // SAFETY: la même fenêtre ; elle ne fait que garder ces deux valeurs, sous des noms constants.
     let posees = unsafe {
         SetPropW(fenetre, ANCIENNE, Some(HANDLE(actuelle as *mut _)))
             .and_then(|()| SetPropW(fenetre, FIL, Some(HANDLE(fil as *mut _))))
@@ -273,6 +281,8 @@ unsafe fn sous_classer(fenetre: HWND, fil: *const Fil) -> bool {
     if posees.is_err() || actuelle == 0 {
         return false;
     }
+    // SAFETY: la même fenêtre ; `procedure` a la signature d'une `WNDPROC`, et les propriétés qu'elle lit
+    // sont déjà posées.
     unsafe { SetWindowLongPtrW(fenetre, GWLP_WNDPROC, procedure as *const () as isize) != 0 }
 }
 
@@ -280,10 +290,15 @@ unsafe fn sous_classer(fenetre: HWND, fil: *const Fil) -> bool {
 /// reprend sa place si personne ne s'est glissé devant nous depuis — sinon la nôtre reste, et ne
 /// fait plus que passer la main.
 unsafe fn retirer_le_sous_classement(fenetre: HWND) {
+    // SAFETY: la fenêtre est vivante et de ce fil (`Drop`) ; le nom est constant.
     let _ = unsafe { RemovePropW(fenetre, FIL) };
+    // SAFETY: la même fenêtre, que l'appel ne fait que lire.
     if unsafe { GetWindowLongPtrW(fenetre, GWLP_WNDPROC) } == procedure as *const () as isize {
+        // SAFETY: la même fenêtre ; notre procédure y est encore, donc la propriété aussi.
         let ancienne = unsafe { GetPropW(fenetre, ANCIENNE) }.0 as isize;
+        // SAFETY: `ancienne` est la procédure que cette fenêtre avait avant la nôtre.
         unsafe { SetWindowLongPtrW(fenetre, GWLP_WNDPROC, ancienne) };
+        // SAFETY: notre procédure n'y est plus : personne ne lira cette propriété.
         let _ = unsafe { RemovePropW(fenetre, ANCIENNE) };
     }
 }
@@ -302,14 +317,17 @@ unsafe extern "system" fn procedure(
     if message == DM_POINTERHITTEST {
         // `GET_POINTERID_WPARAM` : les seize bits bas.
         let pointeur = (wparam.0 & 0xFFFF) as u32;
+        // SAFETY: lire une propriété de la fenêtre vivante à qui Windows adresse ce message.
         let fil = unsafe { GetPropW(fenetre, FIL) }.0 as *const Fil;
         let mut sorte = POINTER_INPUT_TYPE::default();
         if !fil.is_null()
+            // SAFETY: `sorte` est local ; un numéro de pointeur inconnu rend une erreur.
             && unsafe { GetPointerType(pointeur, &mut sorte) }.is_ok()
             && sorte == PT_TOUCHPAD
         {
-            // SAFETY : la propriété pointe sur le fil tant que le sous-classement est posé.
+            // SAFETY: la propriété pointe sur le fil tant que le sous-classement est posé.
             let fil = unsafe { &*fil };
+            // SAFETY: le viewport est tenu par `fil`, et ce message arrive sur le fil qui l'a créé.
             let refus = unsafe { fil.viewport.SetContact(pointeur) }
                 .err()
                 .map_or(0, |e| u64::from(e.code().0 as u32));
@@ -319,9 +337,10 @@ unsafe extern "system" fn procedure(
             return LRESULT(0);
         }
     }
-    // SAFETY : la propriété porte la procédure qui était là avant nous, et elle y reste tant que
+    // SAFETY: la propriété porte la procédure qui était là avant nous, et elle y reste tant que
     // la nôtre peut être appelée.
     let ancienne: WNDPROC = unsafe { std::mem::transmute(GetPropW(fenetre, ANCIENNE).0) };
+    // SAFETY: `ancienne` vient d'être lue ; les arguments sont ceux que Windows nous donne.
     unsafe { CallWindowProcW(ancienne, fenetre, message, wparam, lparam) }
 }
 
@@ -376,6 +395,8 @@ impl IDirectManipulationViewportEventHandler_Impl for Ecouteur_Impl {
             };
             if remettre {
                 if let Some(viewport) = viewport.as_ref() {
+                    // SAFETY: Windows prête ce viewport le temps du rappel, sur son fil ; l'emprunt de l'état est
+                    // déjà rendu, si l'appel nous rappelle.
                     unsafe { viewport.ZoomToRect(0.0, 0.0, largeur, hauteur, false).ok() };
                 }
                 (self.reveil)();
@@ -398,6 +419,8 @@ impl IDirectManipulationViewportEventHandler_Impl for Ecouteur_Impl {
         };
         // La matrice 3 × 2 : [échelle x, 0, 0, échelle y, décalage x, décalage y].
         let mut m = [0f32; 6];
+        // SAFETY: Windows prête ce contenu le temps du rappel ; `m` a les six nombres d'une matrice 3 × 2, et
+        // passe avec sa longueur.
         unsafe { contenu.GetContentTransform(&mut m)? };
         self.etat.borrow_mut().transformation = (m[0], m[4], m[5]);
         Ok(())

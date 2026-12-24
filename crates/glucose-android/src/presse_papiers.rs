@@ -120,7 +120,7 @@ impl Porte for DuTelephone {
 /// (-1 si le système ne la dit pas).
 fn ouvert(&[fd, debut, longueur]: &[i64; 3]) -> Option<Ouvert> {
     let fd = i32::try_from(fd).ok().filter(|fd| *fd >= 0)?;
-    // SAFETY : Java a détaché ce descripteur pour nous (`detachFd`) : il est à Rust seul, et
+    // SAFETY: Java a détaché ce descripteur pour nous (`detachFd`) : il est à Rust seul, et
     // `File` le fermera.
     let fichier = unsafe { std::fs::File::from_raw_fd(fd) };
     Some((

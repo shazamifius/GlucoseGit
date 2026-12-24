@@ -98,7 +98,9 @@ fn dessiner_le_temoin(
     let (couleur, plein) = match synchro {
         Synchro::Reliee => (theme.text_muted, true),
         Synchro::EnRoute => (theme.text_muted, false),
-        Synchro::Regarde | Synchro::Coupee(_) => (theme.danger, false),
+        Synchro::Regarde | Synchro::Coupee(_) | Synchro::PasEcrit(..) | Synchro::Remplace => {
+            (theme.danger, false)
+        }
     };
     let (s, y, h) = (ui.scale(), ui.topbar_height(), ui.tabs_height());
     let corps = onglets::CORPS * s;
@@ -143,11 +145,17 @@ pub(crate) fn mots_du_temoin(synchro: Synchro) -> [String; 2] {
             format!("synchro coupée · {n} en attente"),
             format!("coupée · {n}"),
         ],
+        Synchro::Remplace => pareils("pas enregistré"),
+        Synchro::PasEcrit(n, _) => [
+            format!("pas enregistré · {n} en attente"),
+            "pas enregistré".into(),
+        ],
     }
 }
 
-/// **Ce que dit le témoin quand on le touche** : sa phrase entière, et ce qu'elle veut dire.
-pub(crate) fn phrase_du_temoin(synchro: Synchro) -> String {
+/// **Ce que dit le témoin quand on le touche** : sa phrase entière, et ce qu'elle veut dire. `ailleurs` : comment
+/// l'enregistrer ailleurs, dit pour cet appareil.
+pub(crate) fn phrase_du_temoin(synchro: Synchro, ailleurs: &str) -> String {
     let reste = "ce que tu écris reste ici, et partira au retour du lien";
     match synchro {
         Synchro::Reliee => "Synchro : ce canevas est partagé, et à jour.".into(),
@@ -157,6 +165,20 @@ pub(crate) fn phrase_du_temoin(synchro: Synchro) -> String {
         }
         Synchro::Coupee(0) => format!("Synchro coupée : {reste}."),
         Synchro::Coupee(n) => format!("Synchro coupée · {n} en attente : {reste}."),
+        Synchro::Remplace => format!(
+            "Pas enregistré : un autre programme a remplacé ou effacé ce fichier, une synchronisation peut-être. Ta version \
+             n'est plus qu'ici : enregistre-la ailleurs ({ailleurs})."
+        ),
+        Synchro::PasEcrit(_, abri) => {
+            let ou = match abri {
+                true => "est à l'abri dans le dossier de Glucose, et s'écrira dès qu'il acceptera, même après une relance",
+                false => "est gardé en mémoire, et s'écrira dès qu'il acceptera. Ne ferme pas Glucose d'ici là",
+            };
+            format!(
+                "Pas enregistré : le disque refuse, plein ou débranché. Ce que tu fais {ou}. Tu peux aussi l'enregistrer \
+                 ailleurs ({ailleurs})."
+            )
+        }
     }
 }
 

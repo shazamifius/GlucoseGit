@@ -91,6 +91,8 @@ pub fn glisser(
     let mut effet = DROPEFFECT::default();
     taire_la_peinture_en_attente(HWND(fenetre));
     EN_COURS.store(true, Ordering::Relaxed);
+    // SAFETY: OLE est ouvert sur ce fil, celui de la fenêtre (`winit` l'ouvre pour son dépôt) ; l'objet, la
+    // source et `effet` vivent ici jusqu'au retour de l'appel, qui bloque.
     let rendu = unsafe { DoDragDrop(&objet, &source, DROPEFFECT_COPY, &mut effet) };
     EN_COURS.store(false, Ordering::Relaxed);
     Ok(rendu == DRAGDROP_S_DROP)
@@ -113,13 +115,15 @@ fn poser_l_ombre(objet: &IDataObject, ombre: &super::Ombre) -> Result<(), String
         hbmpDragImage: image,
         crColorKey: COLORREF(0xFFFF_FFFF),
     };
-    // SAFETY : OLE est ouvert sur ce fil (celui de la fenêtre) ; `forme` vit pendant l'appel.
+    // SAFETY: OLE est ouvert sur ce fil (celui de la fenêtre) ; `forme` vit pendant l'appel.
     let pose = unsafe {
         CoCreateInstance::<_, IDragSourceHelper>(&CLSID_DragDropHelper, None, CLSCTX_INPROC_SERVER)
             .and_then(|aide| aide.InitializeFromBitmap(&forme, objet))
     };
     pose.map_err(|e| {
         // Le gestionnaire ne prend l'image qu'en réussissant : sinon, elle est encore à nous.
+        // SAFETY: un `HBITMAP` n'est pas un pointeur : s'il était déjà détruit, l'appel échouerait sans rien
+        // toucher. Personne ici ne s'en sert après.
         let _ = unsafe { DeleteObject(image.into()) };
         e.to_string()
     })
@@ -147,14 +151,15 @@ fn bitmap(largeur: u32, hauteur: u32, bgra: &[u8]) -> Result<HBITMAP, String> {
         ..Default::default()
     };
     let mut bits = std::ptr::null_mut();
-    // SAFETY : `info` décrit l'image ; Windows y réserve largeur × hauteur × 4 octets.
+    // SAFETY: `info` décrit l'image ; Windows y réserve largeur × hauteur × 4 octets.
     let image = unsafe { CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut bits, None, 0) }
         .map_err(|e| e.to_string())?;
     if bits.is_null() {
+        // SAFETY: l'image vient d'être créée, rien d'autre ne la tient, et on ne la rend pas.
         let _ = unsafe { DeleteObject(image.into()) };
         return Err("une image sans pixels".into());
     }
-    // SAFETY : `bits` porte exactement `bgra.len()` octets (vérifié plus haut), à nous seuls.
+    // SAFETY: `bits` porte exactement `bgra.len()` octets (vérifié plus haut), à nous seuls.
     unsafe { std::ptr::copy_nonoverlapping(bgra.as_ptr(), bits.cast::<u8>(), bgra.len()) };
     Ok(image)
 }
@@ -164,6 +169,7 @@ fn bitmap(largeur: u32, hauteur: u32, bgra: &[u8]) -> Result<HBITMAP, String> {
 /// `DoDragDrop` ferait tourner sa boucle à vide (voir l'en-tête).
 fn taire_la_peinture_en_attente(fenetre: HWND) {
     // Sans effet sur une région réellement invalide : seul le drapeau interne tombe.
+    // SAFETY: la fenêtre est vivante et de ce fil (l'appelant la tient) ; ni rectangle ni région à lire.
     let _ = unsafe { RedrawWindow(Some(fenetre), None, None, RDW_NOINTERNALPAINT) };
 }
 
@@ -209,6 +215,8 @@ mod tests {
             SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, WS_EX_NOACTIVATE,
             WS_EX_TOOLWINDOW, WS_POPUP,
         };
+        // SAFETY: « STATIC » est une classe du système, les deux textes sont constants et terminés par
+        // un zéro ; ni parent, ni menu, ni donnée à faire vivre.
         let fenetre = unsafe {
             CreateWindowExW(
                 WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
@@ -227,17 +235,22 @@ mod tests {
         }
         .expect("une fenetre hors de l'ecran");
         let drapeaux = SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER;
+        // SAFETY: la fenêtre que ce fil vient de créer, détruite seulement à la fin.
         let _ = unsafe { SetWindowPos(fenetre, None, 0, 0, 0, 0, drapeaux) };
+        // SAFETY: la même fenêtre ; sans rectangle, il n'y a rien à lire.
         let _ = unsafe { ValidateRect(Some(fenetre), None) };
         // La file se lit sans y toucher : `PeekMessageW`, même sans retirer, consomme la
         // peinture interne qu'il trouve, et l'épreuve ne voyait plus rien (sabotage du 07/10).
+        // SAFETY: l'appel ne prend qu'un drapeau, et ne lit que la file de ce fil.
         let attend_une_peinture = || (unsafe { GetQueueStatus(QS_PAINT) } >> 16) & QS_PAINT.0 != 0;
         let au_repos = attend_une_peinture();
         // Ce que fait `Window::request_redraw` de `winit` 0.30 sous Windows.
+        // SAFETY: la même fenêtre, toujours vivante ; ni rectangle ni région à lire.
         let _ = unsafe { RedrawWindow(Some(fenetre), None, None, RDW_INTERNALPAINT) };
         let demandee = attend_une_peinture();
         taire_la_peinture_en_attente(fenetre);
         let apres = attend_une_peinture();
+        // SAFETY: la même fenêtre, détruite une seule fois, par le fil qui l'a créée.
         let _ = unsafe { DestroyWindow(fenetre) };
         assert!(!au_repos, "la fenetre attendait deja une peinture");
         assert!(

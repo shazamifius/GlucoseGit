@@ -379,9 +379,9 @@
   },
   {
     "nom": "PUBLIQUE-1 — Retirer : l'IA garde sa clé",
-    "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
-    "avant": "            g.etat.accords.remove(i);",
-    "apres": "            let _ = i;",
+    "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+    "avant": "        Some(self.accords.remove(rang))",
+    "apres": "        self.accords.get(rang).cloned()",
     "cmd": [
       "cargo",
       "test",

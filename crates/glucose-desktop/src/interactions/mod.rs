@@ -38,6 +38,7 @@ pub mod lecture;
 pub mod links;
 pub mod miroir_disque;
 pub mod mouse;
+mod noeud_voisin;
 pub mod nom_du_bouton;
 pub mod onglets;
 pub mod opacite_image;
@@ -87,6 +88,8 @@ pub mod zoom_clavier;
 mod aligner_tests;
 #[cfg(test)]
 mod arbre_tests;
+#[cfg(test)]
+mod empiler_tests;
 #[cfg(test)]
 mod ensemble_tests;
 #[cfg(test)]

@@ -384,7 +384,8 @@ pub fn chercher(project: &Project, requete: &str) -> Vec<Trouve> {
 }
 
 /// **Ce qu'une membrane dit d'elle-même pour un rail** (fiche 270) : sa couleur propre et son titre
-/// (sa première phrase, en Markdown encore).
+/// (sa première ligne, en Markdown encore) — entière : « M. Dupont » et « M. Durand » ne se liraient
+/// tous deux que « M. ».
 pub fn la_membrane(project: &Project, tableau: &str, id: &str) -> (Option<String>, Option<String>) {
     let Some(a) = (project.boards.iter().find(|b| b.id == tableau))
         .and_then(|b| b.annotations.iter().find(|a| a.id() == id))
@@ -392,7 +393,9 @@ pub fn la_membrane(project: &Project, tableau: &str, id: &str) -> (Option<String
         return (None, None);
     };
     let titre = match a {
-        Annotation::Membrane { text: Some(t), .. } => premiere_phrase(t).map(str::to_string),
+        Annotation::Membrane { text: Some(t), .. } => {
+            (t.lines().map(str::trim).find(|l| !l.is_empty())).map(str::to_string)
+        }
         _ => None,
     };
     (a.couleur_propre().map(str::to_string), titre)

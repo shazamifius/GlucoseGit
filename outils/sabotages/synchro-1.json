@@ -22,7 +22,7 @@
   },
   {
     "nom": "SYNCHRO-1 — coupé, ce qui attend tu",
-    "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/temoin.rs",
     "avant": "EtatDuLien::Hors(_) => Synchro::Coupee(attente),",
     "apres": "EtatDuLien::Hors(_) => Synchro::Coupee(0),",
     "cmd": [
@@ -43,7 +43,7 @@
   },
   {
     "nom": "SYNCHRO-1 — un code qui regarde passe pour relié",
-    "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/temoin.rs",
     "avant": "_ if !cp.code.peut_ecrire() => Synchro::Regarde,",
     "apres": "_ if false => Synchro::Regarde,",
     "cmd": [

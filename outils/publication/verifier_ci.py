@@ -14,7 +14,8 @@ seulement si :
 * à aucun essai elle n'a reçu de machine — démarrée puis tombée, elle bloque ;
 * toutes les autres tâches sont vertes ;
 * un commit d'avant, dont celui-ci descend, a eu une CI entièrement verte, cette tâche comprise ;
-* rien de ce qui se livre n'a changé entre les deux ([`livre`]) : seulement des épreuves, leurs sabotages, les notes et ces gardes.
+* rien de ce qui se livre n'a changé entre les deux ([`livre`]) : seulement des épreuves, leurs sabotages, les notes, la page
+  des défauts connus et ces gardes.
 """
 import json
 import os
@@ -65,7 +66,7 @@ def module_d_epreuve(chemin, racine):
 
 def livre(chemin, racine):
     """Ce fichier entre-t-il dans ce qui se livre, ou dans la façon de le construire ? Oui, sauf preuve du contraire."""
-    sans_effet = (r"outils/sabotages/[^/]+\.json", r"outils/publication/notes\.md",
+    sans_effet = (r"outils/sabotages/[^/]+\.json", r"outils/publication/notes\.md", r"DEFAUTS-CONNUS\.md",
                   r"outils/publication/(test_)?verifier_[a-z]+\.py")
     return not (any(re.fullmatch(m, chemin) for m in sans_effet) or module_d_epreuve(chemin, racine))
 

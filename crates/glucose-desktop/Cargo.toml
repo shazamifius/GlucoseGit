@@ -35,7 +35,7 @@ heifer = { version = "0.5", default-features = false }
 png = "0.18"
 
 [target."cfg(windows)".dependencies]
-windows = { version = "0.62", features = ["Win32_System_Diagnostics_Debug", "Win32_UI_HiDpi", "Win32_System_Ole", "Win32_System_Pipes", "Win32_System_IO", "Win32_Storage_FileSystem", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_Com", "Win32_System_Memory", "Win32_System_Power", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_Foundation", "Win32_System_Com_StructuredStorage", "Win32_System_DataExchange", "Win32_System_EventLog", "Win32_Security", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_System_Time", "Win32_System_WindowsProgramming", "Win32_Networking_WinHttp", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Graphics_DirectManipulation", "Win32_UI_Input_Pointer", "Win32_UI_WindowsAndMessaging", "Win32_Media_MediaFoundation", "Win32_Graphics_Imaging", "Win32_System_LibraryLoader", "Win32_System_Registry"] }
+windows = { version = "0.62", features = ["Win32_System_Diagnostics_Debug", "Win32_UI_HiDpi", "Win32_System_Ole", "Win32_System_Pipes", "Win32_System_IO", "Win32_Storage_FileSystem", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_Com", "Win32_System_Memory", "Win32_System_Power", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_Foundation", "Win32_System_Com_StructuredStorage", "Win32_System_DataExchange", "Win32_System_EventLog", "Win32_Security", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_System_Time", "Win32_System_WindowsProgramming", "Win32_Networking_WinHttp", "Win32_Networking_WinSock", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Graphics_DirectManipulation", "Win32_UI_Input_Pointer", "Win32_UI_WindowsAndMessaging", "Win32_Media_MediaFoundation", "Win32_Graphics_Imaging", "Win32_System_LibraryLoader", "Win32_System_Registry"] }
 windows-core = "0.62"
 
 
@@ -128,7 +128,7 @@ resvg = { version = "0.46", default-features = false, features = ["raster-images
 # (`plateforme::journal`), et une autre ouvre une fenêtre cachée pour voir ce que sa file de
 # messages attend (`plateforme::glisser_windows`) : des recoins de `windows`, pour les épreuves
 # seulement.
-# L'oracle de notre ChaCha20-Poly1305 (`glucose_core::chiffre`) : `ring`, déjà compilé hors Windows
+# L'oracle de notre ChaCha20-Poly1305 (`glucose_core::chiffre`) et de notre SHA-256 (`glucose_core::hash`) : `ring`, déjà compilé hors Windows
 # par `rustls` (même version) — aucune caisse de plus, dans les épreuves seulement (decisions/27).
 [target.'cfg(not(windows))'.dev-dependencies]
 ring = "0.17"
@@ -141,3 +141,6 @@ windows = { version = "0.62", features = ["Win32_System_Diagnostics_Debug", "Win
 [[test]]
 name = "videos_mac_suite"
 harness = false
+
+[lints]
+workspace = true

@@ -20,6 +20,8 @@ use crate::store::choix::Choix;
 use crate::types::Board;
 use std::collections::HashSet;
 
+mod empiler;
+
 /// **Le bord sur lequel s'aligner.**
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Bord {

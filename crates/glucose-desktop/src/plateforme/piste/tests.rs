@@ -1,7 +1,7 @@
 use super::super::{politique::Sortie, reconnaitre, sources::decouper, telecharger_sur};
 use super::{est_de_la_maison, Pas, Piste};
 use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::net::{SocketAddr, TcpListener};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -16,6 +16,60 @@ pub(in super::super) fn joue_le_dehors(port: u16) -> bool {
 pub(in super::super) fn mettre_dehors(url: &str) {
     let port = decouper(url).expect("une adresse").port;
     DEHORS.lock().expect("les ports").push(port);
+}
+
+/// Un nom d'épreuve : ce que le serveur de noms répond, question après question. La dernière réponse reste.
+struct Nom {
+    hote: String,
+    port: u16,
+    reponses: Vec<Vec<SocketAddr>>,
+    questions: usize,
+}
+
+/// **Un faux serveur de noms**, que toutes les voies interrogent avant celui du système.
+static NOMS: Mutex<Vec<Nom>> = Mutex::new(Vec::new());
+
+/// L'hôte de cette adresse répondra ceci : à chaque question, une liste d'adresses (`ip:port`) ; vide, nom inconnu.
+pub(in super::super) fn nommer(url: &str, reponses: &[&[&str]]) {
+    let adresse = decouper(url).expect("une adresse");
+    let lire = |a: &&str| -> SocketAddr {
+        let a = a.trim_start_matches("http://");
+        a.parse().expect("ip:port")
+    };
+    NOMS.lock().expect("les noms").push(Nom {
+        hote: adresse.hote,
+        port: adresse.port,
+        reponses: reponses
+            .iter()
+            .map(|r| r.iter().map(lire).collect())
+            .collect(),
+        questions: 0,
+    });
+}
+
+/// Sa réponse à la question suivante ; un nom qui n'est pas d'épreuve : aucune.
+pub(in super::super) fn repondre(
+    hote: &str,
+    port: u16,
+) -> Option<std::io::Result<Vec<SocketAddr>>> {
+    let mut noms = NOMS.lock().expect("les noms");
+    let nom = noms.iter_mut().find(|n| n.hote == hote && n.port == port)?;
+    let reponse = nom.reponses[nom.questions.min(nom.reponses.len() - 1)].clone();
+    nom.questions += 1;
+    Some(match reponse.is_empty() {
+        true => Err(std::io::ErrorKind::NotFound.into()),
+        false => Ok(reponse),
+    })
+}
+
+/// Combien de fois l'hôte de cette adresse a été demandé.
+pub(in super::super) fn questions(url: &str) -> usize {
+    let adresse = decouper(url).expect("une adresse");
+    let noms = NOMS.lock().expect("les noms");
+    let nom = noms
+        .iter()
+        .find(|n| n.hote == adresse.hote && n.port == adresse.port);
+    nom.expect("un nom d'épreuve").questions
 }
 
 /// Un serveur de cette machine : son adresse, et combien de fois on lui a demandé.
@@ -81,7 +135,8 @@ fn piste_220_la_maison_se_reconnait_sous_toutes_ses_ecritures() {
 /// La maison d'abord, puis le dehors : permis. Le dehors d'abord : plus jamais la maison, même mêlée à du public.
 #[test]
 fn piste_220_une_fois_dehors_on_ne_rentre_plus() {
-    let (nas, web) = ("192.168.1.9".parse().unwrap(), "1.1.1.1".parse().unwrap());
+    let lire = |a: &str| a.parse::<SocketAddr>().unwrap();
+    let (nas, web) = (lire("192.168.1.9:80"), lire("1.1.1.1:80"));
     let piste = Piste::neuve();
     assert!(piste.admet(&[nas]) && piste.admet(&[nas]));
     let avant = piste.fourche();
@@ -184,4 +239,53 @@ fn piste_les_renvois_sont_bornes_et_ne_rentrent_pas() {
         None
     );
     assert_eq!(visites.load(Ordering::SeqCst), 0, "elle n'est pas demandée");
+}
+
+/// **Un nom qui change de réponse n'ouvre pas la maison** (🐞 285) : « dehors » à la première question, « maison » à la
+/// seconde. Il ne s'en pose qu'une par demande, et elle est jugée ; l'appareil de la maison ne reçoit rien.
+#[cfg(not(windows))]
+#[test]
+fn piste_285_un_nom_qui_change_de_reponse_n_ouvre_pas_la_maison() {
+    let (site, au_site) = serveur(image());
+    let (nas, a_la_maison) = serveur(image());
+    mettre_dehors(&site);
+    let pistes = [Piste::neuve(), Piste::d_un_inconnu()];
+    for (i, piste) in pistes.iter().enumerate() {
+        let url = format!("http://change-285-{i}.invalid/i.gif");
+        nommer(&url, &[&[&site], &[&nas]]);
+        let lire = || telecharger_sur(Sortie::ImagesDuWeb, &url, 100, piste);
+        assert_eq!(lire().expect("la première réponse est dehors"), b"GIF89");
+        assert_eq!(questions(&url), 1, "une demande, une question");
+        assert_eq!(au_site.load(Ordering::SeqCst), i + 1);
+        let refus = lire().expect_err("la seconde réponse est à la maison");
+        assert_eq!(String::from(refus), super::RIEN_A_LA_MAISON);
+        assert_eq!(questions(&url), 2);
+    }
+    assert_eq!(a_la_maison.load(Ordering::SeqCst), 0);
+}
+
+/// Une réponse qui mêle le dehors et la maison ne mène nulle part : la bibliothèque essaie les adresses l'une après l'autre.
+#[test]
+fn piste_285_une_reponse_melee_ne_mene_nulle_part() {
+    let (site, au_site) = serveur(image());
+    let (nas, a_la_maison) = serveur(image());
+    mettre_dehors(&site);
+    let url = "http://melee-285.invalid/i.gif";
+    nommer(url, &[&[&site, &nas]]);
+    assert!(telecharger_sur(Sortie::ImagesDuWeb, url, 100, &Piste::d_un_inconnu()).is_err());
+    let recus = [au_site, a_la_maison].map(|n| n.load(Ordering::SeqCst));
+    assert_eq!(recus, [0, 0]);
+}
+
+/// **Windows résout lui-même** : le nom nous a dit « dehors », et c'est la maison qui répond. Rien n'en est rendu.
+#[cfg(windows)]
+#[test]
+fn piste_285_la_reponse_de_la_maison_n_est_pas_rendue() {
+    let (nas, _) = serveur(image());
+    let url = nas.replace("127.0.0.1", "localhost");
+    nommer(&url, &[&["1.1.1.1:80"]]);
+    let refus = telecharger_sur(Sortie::ImagesDuWeb, &url, 100, &Piste::d_un_inconnu())
+        .expect_err("la maison a répondu");
+    assert_eq!(String::from(refus), super::RIEN_A_LA_MAISON);
+    assert_eq!(questions(&url), 1);
 }

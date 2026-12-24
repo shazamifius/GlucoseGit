@@ -199,7 +199,7 @@ fn preter(
         if adresse.is_null() {
             return Ok(());
         }
-        // SAFETY : le tampon direct d'un plan de l'image que Java tient ; il vit jusqu'à
+        // SAFETY: le tampon direct d'un plan de l'image que Java tient ; il vit jusqu'à
         // l'attente suivante (`lacher`), bien après `voir`, qui ne le garde pas.
         *tampon = unsafe { std::slice::from_raw_parts(adresse, capacite) };
     }

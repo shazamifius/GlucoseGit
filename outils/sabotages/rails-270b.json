@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "RAILS-2 — le nom se redit à chaque rangée",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": "nom: se_nomme(avant, t, k).then(|| nom_de(titre)),",
+  "apres": "nom: Some(nom_de(titre)),",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-2 — deux membranes voisines partagent un trait",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": "            finit: !meme(apres, t, k),\n",
+  "apres": "            finit: false && !meme(apres, t, k),\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-2 — une rangée sans membrane n'est plus alignée",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": "precision.rails.resize(profondeur, Rail::vide());",
+  "apres": "precision.rails.truncate(profondeur);",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-3 — le nom n'a plus de place à lui : on le touche en touchant une rangée",
+  "fichier": "crates/glucose-desktop/src/ui/question/boutons.rs",
+  "avant": "            haut += noms_au_dessus(precision, corps);\n",
+  "apres": "            haut += 0.0 * noms_au_dessus(precision, corps);\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-4 — la page qui commence au milieu d'une membrane se tait",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": "            let avant = (i > debut).then(|| &trouves[i - 1]);\n            let apres",
+  "apres": "            let avant = (i > 0).then(|| &trouves[i - 1]);\n            let apres",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-5 — la page ne compte plus les noms, et déborde",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/defiler.rs",
+  "avant": "        But::Chercher => chercher::rails::page(&etat.trouves, debut),",
+  "apres": "        But::Chercher => chercher::rails::page(&etat.trouves, debut).max(MONTRES),",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-5 — au bas de la liste, la page n'est plus pleine",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/defiler.rs",
+  "avant": "page(etat, debut - 1) >= fin {",
+  "apres": "page(etat, debut - 1) > fin {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-6 — une membrane trouvée se nomme deux fois",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": " && t.membranes.get(k) != t.id.as_ref()",
+  "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-6 — une membrane sans titre ne dit rien",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": "        .unwrap_or_else(|| SANS_TITRE.to_string())\n",
+  "apres": "        .unwrap_or_else(|| SANS_TITRE[..0].to_string())\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-7 — le trait se coupe entre le nom et sa première rangée",
+  "fichier": "crates/glucose-desktop/src/ui/question/rails.rs",
+  "avant": "        let ici = r.commence && r.nom.is_none();\n",
+  "apres": "        let ici = r.commence;\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-7 — le blanc au-dessus du point disparaît",
+  "fichier": "crates/glucose-desktop/src/ui/question/rails.rs",
+  "avant": "r.couleur, (milieu, bas), point);",
+  "apres": "r.couleur, (haut, bas), point);",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-7 — le trait de la membrane qui contient se coupe à la ligne du nom",
+  "fichier": "crates/glucose-desktop/src/ui/question/rails.rs",
+  "avant": "for (j, autour) in rails[..k].iter().enumerate() {",
+  "apres": "for (j, autour) in rails[..k].iter().enumerate().skip(k) {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-8 — un nom trop long déborde de la carte",
+  "fichier": "crates/glucose-desktop/src/ui/question/rails.rs",
+  "avant": "crate::renderer::wrap::tronquer(nom, place, avance);",
+  "apres": "crate::renderer::wrap::tronquer(nom, place * 3.0, avance);",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-9 — les noms ne prennent plus de place dans la page",
+  "fichier": "crates/glucose-desktop/src/ui/question/rails.rs",
+  "avant": "        prise += BOUTON + *n as f32 * CORPS * INTERLIGNE;\n",
+  "apres": "        prise += BOUTON + 0.0 * *n as f32 * CORPS * INTERLIGNE;\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ },
+ {
+  "nom": "RAILS-10 — un nom s'arrête à son premier point",
+  "fichier": "crates/glucose-core/src/recherche.rs",
+  "avant": "            (t.lines().map(str::trim).find(|l| !l.is_empty())).map(str::to_string)\n",
+  "apres": "            premiere_phrase(t).map(str::to_string)\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
+ }
+]

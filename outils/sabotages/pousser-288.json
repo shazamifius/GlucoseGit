@@ -1,0 +1,78 @@
+[
+ {
+  "nom": "Ne pas connaître la poussée passe pour un refus",
+  "fichier": "crates/glucose-desktop/src/persist/pousser.rs",
+  "avant": "    if !ne_sait_pas(&fait) {\n        return fait;",
+  "apres": "    if !ne_sait_pas(&fait) || true {\n        return fait;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "pousser_288"
+  ]
+ },
+ {
+  "nom": "Un vrai refus se redemande",
+  "fichier": "crates/glucose-desktop/src/persist/pousser.rs",
+  "avant": "    if !ne_sait_pas(&fait) {\n        return fait;",
+  "apres": "    if fait.is_ok() {\n        return fait;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "pousser_288"
+  ]
+ },
+ {
+  "nom": "Le refus de la poussée ordinaire se tait",
+  "fichier": "crates/glucose-desktop/src/persist/pousser.rs",
+  "avant": "        false => fait,\n",
+  "apres": "        false => Ok(()),\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "pousser_288"
+  ]
+ },
+ {
+  "nom": "Un disque plein passe pour un disque qui ne sait pas",
+  "fichier": "crates/glucose-desktop/src/persist/pousser.rs",
+  "avant": "let dit = [\n            libc::ENOTSUP,\n            libc::EOPNOTSUPP,\n            libc::ENOSYS,\n            libc::ENOTTY,\n            libc::EINVAL,\n        ];",
+  "apres": "let dit = [\n            libc::ENOTSUP,\n            libc::EOPNOTSUPP,\n            libc::ENOSYS,\n            libc::ENOTTY,\n            libc::ENOSPC,\n        ];",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "pousser_288"
+  ]
+ }
+]

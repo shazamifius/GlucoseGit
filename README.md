@@ -6,7 +6,7 @@
 
 **Natif. Écrit en Rust. Sans navigateur. Fluide sur n'importe quelle machine.**
 
-[**Télécharger**](#télécharger) · [Guide](GUIDE.md) · [Où va Glucose](OU-VA-GLUCOSE.md) · [Discussions](https://github.com/shazamifius/GlucoseGit/discussions) · [Signaler un bug](https://github.com/shazamifius/GlucoseGit/issues/new/choose) · [Soutenir](#contribuer-soutenir)
+[**Télécharger**](#télécharger) · [Guide](GUIDE.md) · [Où va Glucose](OU-VA-GLUCOSE.md) · [Défauts connus](DEFAUTS-CONNUS.md) · [Le format des fichiers](FORMAT.md) · [Discussions](https://github.com/shazamifius/GlucoseGit/discussions) · [Signaler un bug](https://github.com/shazamifius/GlucoseGit/issues/new/choose) · [Soutenir](#contribuer-soutenir)
 
 <a href="https://github.com/shazamifius/GlucoseGit/actions/workflows/ci.yml"><img src="https://github.com/shazamifius/GlucoseGit/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI : formatage, clippy strict, épreuves sous Linux, Windows et macOS"></a>
 <a href="https://github.com/shazamifius/GlucoseGit/actions/workflows/codeql.yml"><img src="https://github.com/shazamifius/GlucoseGit/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL : analyse de sécurité du code"></a>
@@ -90,12 +90,13 @@ glucose poser-texte "une idée"     # un nœud de plus, qu'un Ctrl+Z défait
 
 Une IA voit une photo du tableau, lit un nœud et ses flèches d'un coup, sait ce qui a changé dans un
 texte et qui l'a écrit ; elle pose sans rien chevaucher, et ses écrits se retrouvent dans la Time
-Machine, signés.
+Machine, à son nom.
 
 ## Télécharger
 
-Sur la page [**Releases**](https://github.com/shazamifius/GlucoseGit/releases) : chaque fichier est
-signé, et Glucose vérifie la signature de ses mises à jour avant de les installer.
+Sur la page [**Releases**](https://github.com/shazamifius/GlucoseGit/releases) : chaque fichier porte
+la signature de Glucose, qu'il vérifie avant d'installer une mise à jour. Ce n'est pas encore celle que
+Windows reconnaît (plus bas).
 
 | système | fichier |
 |---|---|
@@ -134,12 +135,16 @@ n'est perdu, il s'ouvre dès la mise à jour.
 
 ## Ce qui manque encore
 
+**Un lecteur d'écran ne lit rien de Glucose** : une personne aveugle ne peut pas s'en servir. Glucose dessine
+lui-même sa fenêtre et n'en dit encore rien au système. Aucune norme d'accessibilité (RGAA, WCAG) n'a été vérifiée.
+
 L'IA locale, la vue de tous les domaines ensemble (Trans-domaines) ; des plugins, seule la première
 forme existe : un preset posé sur GitHub, qui s'installe par son adresse. Les vidéos sous Windows et sur le Mac sont éprouvées par la vérification
 automatique seulement : dites-nous si elles marchent chez vous. Les boutons qui ne font rien encore
 le disent eux-mêmes ; aucun ne fait semblant.
 
-Ce qui vient, et dans quel ordre : [**Où va Glucose**](OU-VA-GLUCOSE.md).
+Ce qui vient, et dans quel ordre : [**Où va Glucose**](OU-VA-GLUCOSE.md). Ce qui ne marche pas comme il faut,
+et quoi faire en attendant : [**Défauts connus**](DEFAUTS-CONNUS.md).
 
 ## Mesuré, pas affirmé
 

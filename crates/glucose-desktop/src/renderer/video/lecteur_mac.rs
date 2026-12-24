@@ -85,9 +85,9 @@ impl LecteurVideo {
 
     /// Le joueur, sa sortie et son chargeur, en pause au début ; pas encore prêt.
     fn preparer(octets: Octets, uti: &'static str, avec_le_son: bool) -> Option<Self> {
-        // SAFETY : le mensonge assumé de l'en-tête — un seul fil, le nôtre.
+        // SAFETY: le mensonge assumé de l'en-tête — un seul fil, le nôtre.
         let mtm = unsafe { MainThreadMarker::new_unchecked() };
-        // SAFETY : chaque objet vit autant que le lecteur ; le chargeur, retenu ici, sert ses
+        // SAFETY: chaque objet vit autant que le lecteur ; le chargeur, retenu ici, sert ses
         // demandes sur sa propre file, jamais sur ce fil.
         unsafe {
             let adresse = NSURL::URLWithString(&NSString::from_str(ADRESSE))?;
@@ -120,9 +120,9 @@ impl LecteurVideo {
     /// **Attend qu'elle soit prête**, au plus le temps de préparation ; sinon, dit pourquoi.
     fn prete(&self) -> bool {
         let debut = Instant::now();
+        // SAFETY: l'élément vit autant que le lecteur ; son statut se lit du fil du lecteur.
         let statut = || sans_exception("le statut", || unsafe { self.element.status() });
         loop {
-            // SAFETY : l'élément vit autant que le lecteur.
             match statut() {
                 Some(AVPlayerItemStatus::ReadyToPlay) => return true,
                 Some(AVPlayerItemStatus::Failed) | None => break,
@@ -130,7 +130,7 @@ impl LecteurVideo {
                 Some(_) => break,
             }
         }
-        // SAFETY : comme plus haut.
+        // SAFETY: comme plus haut.
         let erreur = sans_exception("l'erreur", || unsafe { self.element.error() }).flatten();
         let pourquoi = erreur.map(|e| e.localizedDescription().to_string());
         crate::dire_erreur!(
@@ -152,7 +152,7 @@ impl LecteurVideo {
     /// vidéo, que le son allonge au-delà de la dernière image — une onzième pour dix (la CI de
     /// `ed5df14`, fiche 175 § 11) —, et le compositeur coûte. Une piste droite s'en passe.
     fn redresser(&self) {
-        // SAFETY : l'élément vit autant que le lecteur ; la piste, autant que sa vidéo.
+        // SAFETY: l'élément vit autant que le lecteur ; la piste, autant que sa vidéo.
         sans_exception("la composition", || unsafe {
             let asset = self.element.asset();
             #[allow(deprecated)]
@@ -196,7 +196,7 @@ impl LecteurVideo {
     /// **Un regard** : `Some` si l'image neuve est là, si la vidéo est au bout ou en faute ;
     /// `None` s'il faut regarder encore.
     fn regarder(&self) -> Option<Result<Option<Toile>, Fin>> {
-        // SAFETY : l'élément et la sortie vivent autant que le lecteur ; l'image copiée est à nous.
+        // SAFETY: l'élément et la sortie vivent autant que le lecteur ; l'image copiée est à nous.
         unsafe {
             if self.element.status() == AVPlayerItemStatus::Failed {
                 return Some(Err(Fin::Faute));
@@ -234,7 +234,7 @@ impl LecteurVideo {
                 fait.store(etat, Ordering::Release);
             })
         };
-        // SAFETY : le joueur vit autant que le lecteur ; le rappel ne tient qu'un compteur partagé.
+        // SAFETY: le joueur vit autant que le lecteur ; le rappel ne tient qu'un compteur partagé.
         let parti = sans_exception("le retour au début", || unsafe {
             self.joueur
                 .seekToTime_completionHandler(kCMTimeZero, &rappel);
@@ -254,7 +254,7 @@ impl LecteurVideo {
     }
 
     pub(crate) fn jouer(&self, oui: bool) {
-        // SAFETY : comme `revenir_au_debut`.
+        // SAFETY: comme `revenir_au_debut`.
         sans_exception("la lecture", || unsafe {
             match oui {
                 true => self.joueur.play(),
@@ -264,7 +264,7 @@ impl LecteurVideo {
     }
 
     pub(crate) fn couper_le_son(&self, oui: bool) {
-        // SAFETY : comme `revenir_au_debut`.
+        // SAFETY: comme `revenir_au_debut`.
         sans_exception("le son", || unsafe {
             self.joueur.setMuted(oui || self.muette)
         });
@@ -287,7 +287,7 @@ pub(super) fn sans_exception<R>(quoi: &str, f: impl FnOnce() -> R) -> Option<R> 
 
 /// Les images en BGRA, 8 bits par canal : ce que `bgra::en_rgba` lit.
 fn en_bgra() -> Retained<NSDictionary<NSString, AnyObject>> {
-    // SAFETY : une `CFString` et une `NSString` sont le même objet (« toll-free bridged »).
+    // SAFETY: une `CFString` et une `NSString` sont le même objet (« toll-free bridged »).
     let cle: &NSString = unsafe { &*(kCVPixelBufferPixelFormatTypeKey as *const _ as *const _) };
     let format = NSNumber::new_u32(kCVPixelFormatType_32BGRA);
     let valeur: &AnyObject = &format;
@@ -298,7 +298,7 @@ fn en_bgra() -> Retained<NSDictionary<NSString, AnyObject>> {
 fn toile(image: &CVPixelBuffer) -> Option<Toile> {
     let (l, h) = (CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image));
     let lecture = CVPixelBufferLockFlags::ReadOnly;
-    // SAFETY : les octets ne se lisent que sous le verrou, rendu avant la sortie.
+    // SAFETY: les octets ne se lisent que sous le verrou, rendu avant la sortie.
     unsafe {
         if CVPixelBufferLockBaseAddress(image, lecture) != 0 {
             return None;

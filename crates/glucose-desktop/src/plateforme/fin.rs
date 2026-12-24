@@ -135,7 +135,7 @@ impl Demande {
 /// déjà synchronisé chaque geste.
 #[cfg(any(target_os = "linux", target_os = "android"))]
 fn partir_sur_le_champ(code: i32) -> ! {
-    // SAFETY : `_exit` ne lit que ce nombre, et ne revient pas.
+    // SAFETY: `_exit` ne lit que ce nombre, et ne revient pas.
     unsafe { libc::_exit(code) }
 }
 

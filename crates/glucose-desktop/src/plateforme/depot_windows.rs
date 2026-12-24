@@ -94,7 +94,7 @@ use windows::Win32::System::Ole::{
     CF_DIBV5, CF_HDROP, CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE,
 };
 use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
-use windows::Win32::UI::Shell::{DragQueryFileW, FILEGROUPDESCRIPTORW, HDROP};
+use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
 
 /// La borne d'un fichier promis : le flux est lu **dans le fil de l'interface**, pendant que le
 /// navigateur le remplit, et une page peut en promettre autant qu'elle veut.
@@ -121,6 +121,8 @@ pub fn installer(hwnd: isize, vers: Sender<Depot>, reveil: super::Reveil) -> boo
         image: image::Image::nouvelle(),
     }
     .into();
+    // SAFETY: `hwnd` est la fenêtre vivante de ce fil, qui a ouvert OLE (« Sûreté », plus haut) ;
+    // Windows prend sa propre référence sur `cible`.
     unsafe {
         // **On tente d'abord, on révoque ensuite**, et cet ordre est ce qui rend l'échec sûr.
         //
@@ -230,7 +232,7 @@ impl IDropTarget_Impl for Cible_Impl {
         // `POINTL` est en pixels de l'écran ; la moisson porte ceux de la fenêtre, comme sous
         // Wayland — l'application n'a qu'une grandeur à lire.
         let mut point = POINT { x: ou.x, y: ou.y };
-        // SAFETY : la fenêtre de cette cible vit autant qu'elle ; `point` vit pendant l'appel.
+        // SAFETY: la fenêtre de cette cible vit autant qu'elle ; `point` vit pendant l'appel.
         let _ = unsafe { ScreenToClient(HWND(self.this.fenetre as *mut _), &mut point) };
         recolte.ou = Some((f64::from(point.x), f64::from(point.y)));
         let essais = essais::a_essayer(objet, &sorte, &mut recolte);
@@ -267,6 +269,8 @@ fn ecrire_effet(effet: *mut DROPEFFECT, accepte: bool) -> DROPEFFECT {
         DROPEFFECT_NONE
     };
     if !effet.is_null() {
+        // SAFETY: non nul, il vient de Windows, qui le garde valide et à nous seuls le temps de
+        // l'appel.
         unsafe { *effet = dit };
     }
     dit
@@ -395,6 +399,8 @@ fn bitmap_pose(objet: &IDataObject) -> Vec<Recu> {
         let Some(mut medium) = tirer(objet, format, TYMED_HGLOBAL, -1) else {
             continue;
         };
+        // SAFETY: `tirer` a rendu ce support pour une demande `TYMED_HGLOBAL` ; copié et
+        // déverrouillé, il est rendu une seule fois.
         let dib = unsafe {
             let lu = Bloc::prendre(medium.u.hGlobal).map(|bloc| bloc.copier());
             ReleaseStgMedium(&mut medium);
@@ -414,6 +420,9 @@ fn fichiers_reels(objet: &IDataObject) -> Vec<std::path::PathBuf> {
         return Vec::new();
     };
     let mut chemins = Vec::new();
+    // SAFETY: une mémoire globale demandée telle, dont un `CF_HDROP` est un `HDROP` ; chaque tampon
+    // porte sa longueur. Le support n'est rendu qu'à la fin, une fois : son clone est le même, et
+    // `medium` ne sert plus.
     unsafe {
         let poignee = HDROP(medium.u.hGlobal.0);
         let combien = DragQueryFileW(poignee, u32::MAX, None);
@@ -468,27 +477,12 @@ fn noms_promis(objet: &IDataObject) -> Vec<String> {
     let Some(mut medium) = tirer(objet, format, TYMED_HGLOBAL, -1) else {
         return Vec::new();
     };
-    let mut noms = Vec::new();
+    // SAFETY: `tirer` a rendu un support en `TYMED_HGLOBAL` : une mémoire globale valide, lue avant d'être rendue.
     unsafe {
-        if let Some(bloc) = Bloc::prendre(medium.u.hGlobal) {
-            let groupe = bloc.pointeur.cast::<FILEGROUPDESCRIPTORW>();
-            // La structure déclare un tableau d'un seul élément et en porte `cItems` : c'est
-            // la forme que Windows emploie partout, et la lire autrement tronquerait le lot.
-            let combien = (*groupe).cItems as usize;
-            let premier = std::ptr::addr_of!((*groupe).fgd)
-                .cast::<windows::Win32::UI::Shell::FILEDESCRIPTORW>();
-            for i in 0..combien {
-                // `FILEDESCRIPTORW` est compactee : y prendre une reference serait un
-                // desalignement, donc un comportement indefini meme sans la dereferencer.
-                // On LIT le champ, ce qui le copie a un endroit aligne.
-                let brut = std::ptr::addr_of!((*premier.add(i)).cFileName).read_unaligned();
-                let fin = brut.iter().position(|c| *c == 0).unwrap_or(brut.len());
-                noms.push(String::from_utf16_lossy(&brut[..fin]));
-            }
-        }
+        let octets = Bloc::prendre(medium.u.hGlobal).map(|b| b.copier());
         ReleaseStgMedium(&mut medium);
+        octets.map_or_else(Vec::new, |o| super::noms_promis::lire(&o))
     }
-    noms
 }
 
 /// Les octets du fichier promis de ce rang, par flux ou par bloc.
@@ -497,6 +491,8 @@ fn noms_promis(objet: &IDataObject) -> Vec<String> {
 /// pendant qu'on lit — et le bloc est le repli de ce qui tient déjà en mémoire.
 fn octets_du_promis(objet: &IDataObject, format: u16, rang: i32) -> Option<Vec<u8>> {
     if let Some(mut medium) = tirer(objet, format, TYMED_ISTREAM, rang) {
+        // SAFETY: demandé en `TYMED_ISTREAM`, le support porte un flux ; `clone` en prend une
+        // référence à nous, qui reste valide une fois le support rendu.
         let octets = unsafe {
             let flux: Option<IStream> = (*medium.u.pstm).clone();
             let lu = flux.as_ref().and_then(lire_le_flux);
@@ -508,6 +504,8 @@ fn octets_du_promis(objet: &IDataObject, format: u16, rang: i32) -> Option<Vec<u
         }
     }
     let mut medium = tirer(objet, format, TYMED_HGLOBAL, rang)?;
+    // SAFETY: comme `bitmap_pose` : demandé en `TYMED_HGLOBAL`, copié et déverrouillé, puis rendu
+    // une seule fois.
     unsafe {
         let octets = Bloc::prendre(medium.u.hGlobal).map(|bloc| bloc.copier());
         ReleaseStgMedium(&mut medium);
@@ -525,6 +523,8 @@ fn lire_le_flux(flux: &IStream) -> Option<Vec<u8>> {
     let mut tranche = vec![0u8; TRANCHE];
     loop {
         let mut lu = 0u32;
+        // SAFETY: `tranche` a `TRANCHE` octets, la longueur annoncée ; `lu` est à nous et vit
+        // pendant l'appel.
         let issue = unsafe {
             sequentiel.Read(
                 tranche.as_mut_ptr().cast(),
@@ -557,6 +557,8 @@ fn adresses(objet: &IDataObject) -> Vec<String> {
 /// Le texte large de ce format, sans ses blancs autour ; rien, s'il est vide.
 fn adresse_large(objet: &IDataObject, format: u16) -> Option<String> {
     let mut medium = tirer(objet, format, TYMED_HGLOBAL, -1)?;
+    // SAFETY: comme `bitmap_pose` : demandé en `TYMED_HGLOBAL`, lu et déverrouillé, puis rendu une
+    // seule fois.
     let texte = unsafe {
         let lu = Bloc::prendre(medium.u.hGlobal).map(|bloc| bloc.texte_large());
         ReleaseStgMedium(&mut medium);

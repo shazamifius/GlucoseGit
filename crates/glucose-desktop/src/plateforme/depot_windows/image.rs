@@ -17,7 +17,7 @@ pub(super) struct Image(Option<IDropTargetHelper>);
 impl Image {
     /// Sur le fil de la fenêtre, où OLE est ouvert.
     pub(super) fn nouvelle() -> Self {
-        // SAFETY : un objet du système, créé dans ce processus ; rien n'est emprunté.
+        // SAFETY: un objet du système, créé dans ce processus ; rien n'est emprunté.
         Self(unsafe { CoCreateInstance(&CLSID_DragDropHelper, None, CLSCTX_INPROC_SERVER) }.ok())
     }
 
@@ -29,25 +29,30 @@ impl Image {
         effet: DROPEFFECT,
     ) {
         if let Some(aide) = &self.0 {
-            // SAFETY : la fenêtre vit autant que sa cible ; le point vit pendant l'appel.
+            // SAFETY: la fenêtre vit autant que sa cible ; le point vit pendant l'appel.
             let _ = unsafe { aide.DragEnter(HWND(fenetre as *mut _), objet, &point(ou), effet) };
         }
     }
 
     pub(super) fn survoler(&self, ou: &POINTL, effet: DROPEFFECT) {
         if let Some(aide) = &self.0 {
+            // SAFETY: `aide` est une référence COM à nous ; le point vit jusqu'à la fin de
+            // l'instruction.
             let _ = unsafe { aide.DragOver(&point(ou), effet) };
         }
     }
 
     pub(super) fn quitter(&self) {
         if let Some(aide) = &self.0 {
+            // SAFETY: `aide` est une référence COM à nous ; rien n'est prêté.
             let _ = unsafe { aide.DragLeave() };
         }
     }
 
     pub(super) fn deposer(&self, objet: &IDataObject, ou: &POINTL, effet: DROPEFFECT) {
         if let Some(aide) = &self.0 {
+            // SAFETY: `objet` est prêté par l'appelant pour tout l'appel ; le point vit jusqu'à la
+            // fin de l'instruction.
             let _ = unsafe { aide.Drop(objet, &point(ou), effet) };
         }
     }

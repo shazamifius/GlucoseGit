@@ -36,6 +36,26 @@ fn un_curseur_immobile_repart_au_battement_et_pas_avant() {
     );
 }
 
+/// Les certificats de cet ordinateur acceptés, le canevas partagé se relie sans attendre sa pause (fiche 530 § 5).
+#[cfg(target_os = "linux")]
+#[test]
+fn mandataire_530_le_canevas_partage_se_reessaie_apres_son_accord() {
+    use crate::plateforme::certificats::tests::Poste;
+    use crate::ui::question::Reponse;
+    let poste = Poste::qui_propose();
+    let mut app = GlucoseApp::new();
+    app.lancement.reglages = poste.reglages().to_path_buf();
+    dedans(&mut app);
+    let presse = |app: &GlucoseApp| {
+        let cp = app.lancement.agents.partage.as_ref();
+        cp.expect("partagé").lien.presse()
+    };
+    app.repondre_aux_certificats(Reponse::Annuler);
+    assert!(!presse(&app), "sans accord");
+    app.repondre_aux_certificats(Reponse::Oui);
+    assert!(presse(&app));
+}
+
 #[test]
 fn rien_ne_part_sans_curseur_connu() {
     let mut app = GlucoseApp::new();

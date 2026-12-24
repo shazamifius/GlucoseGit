@@ -214,8 +214,14 @@ impl GlucoseApp {
         }
         self.terminer_les_gestes_en_cours();
         self.consigner();
-        if let Some(ecriture) = &self.disque.ecriture {
-            let _ = ecriture.synchroniser();
+        let ecrit = (self.disque.ecriture.as_ref()).is_none_or(|e| e.synchroniser().is_ok());
+        // L'installateur est déjà chez Android : on ne peut plus que prévenir.
+        if !ecrit || self.disque.sans_fichier.combien() > 0 {
+            return self.ui.show_alerte(
+                "Tout n'est pas enregistré : le disque refuse. Avant d'accepter la mise à jour, libère de la place, et \
+                 attends que « pas enregistré » s'efface."
+                    .to_string(),
+            );
         }
         self.dire_la_mise_a_jour("Android l'installe à la place de ce Glucose".into());
     }

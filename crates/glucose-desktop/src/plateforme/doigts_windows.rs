@@ -65,7 +65,7 @@ fn poignee(fenetre: isize) -> HWND {
 /// les doigts restent alors à la souris simulée, comme avant.
 pub(crate) fn ecarter_la_souris_simulee(fenetre: isize) -> bool {
     let fenetre = poignee(fenetre);
-    // SAFETY : `fenetre` est une fenêtre vivante de ce fil (celle de `winit`, ou une fenêtre
+    // SAFETY: `fenetre` est une fenêtre vivante de ce fil (celle de `winit`, ou une fenêtre
     // d'épreuve) ; la procédure posée ne lit qu'une propriété qu'elle retire avec elle.
     unsafe {
         let actuelle = GetWindowLongPtrW(fenetre, GWLP_WNDPROC);
@@ -85,17 +85,18 @@ unsafe extern "system" fn procedure(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    // SAFETY: lire une propriété de la fenêtre vivante à qui Windows adresse ce message.
     let brute = unsafe { GetPropW(fenetre, ANCIENNE) }.0;
-    // SAFETY : la propriété porte la procédure qui était là avant nous ; elle n'en part qu'au
+    // SAFETY: la propriété porte la procédure qui était là avant nous ; elle n'en part qu'au
     // dernier message, après lequel plus rien n'arrive.
     let ancienne: WNDPROC =
         unsafe { std::mem::transmute::<*mut core::ffi::c_void, WNDPROC>(brute) };
-    // SAFETY : lire l'information du message en cours n'exige rien.
+    // SAFETY: lire l'information du message en cours n'exige rien.
     if de_la_souris(message) && simulee(unsafe { GetMessageExtraInfo() }.0) {
         return LRESULT(0);
     }
     if message == WM_NCDESTROY {
-        // SAFETY : la fenêtre vit jusqu'au retour de ce message.
+        // SAFETY: la fenêtre vit jusqu'au retour de ce message.
         unsafe {
             if GetWindowLongPtrW(fenetre, GWLP_WNDPROC) == procedure as *const () as isize {
                 SetWindowLongPtrW(fenetre, GWLP_WNDPROC, brute as isize);
@@ -103,6 +104,8 @@ unsafe extern "system" fn procedure(
             let _ = RemovePropW(fenetre, ANCIENNE);
         }
     }
+    // SAFETY: `ancienne` était posée avant notre procédure, et lue avant que la propriété parte ; les
+    // arguments sont ceux que Windows nous donne.
     unsafe { CallWindowProcW(ancienne, fenetre, message, wparam, lparam) }
 }
 

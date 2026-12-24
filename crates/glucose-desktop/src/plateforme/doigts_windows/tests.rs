@@ -54,21 +54,21 @@ unsafe extern "system" fn temoin(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
         return LRESULT(0);
     }
     if m == WM_NCDESTROY {
-        // SAFETY : la fenêtre vit jusqu'au retour de ce message.
+        // SAFETY: la fenêtre vit jusqu'au retour de ce message.
         let rendue = unsafe {
             GetWindowLongPtrW(f, GWLP_WNDPROC) == temoin as *const () as isize
                 && GetPropW(f, ANCIENNE).0.is_null()
         };
         RENDUE.with(|r| r.set(Some(rendue)));
     }
-    // SAFETY : la procédure par défaut, pour tout ce que le témoin ne compte pas.
+    // SAFETY: la procédure par défaut, pour tout ce que le témoin ne compte pas.
     unsafe { DefWindowProcW(f, m, w, l) }
 }
 
 /// Une fenêtre hors de l'écran, sous le témoin, puis sous notre procédure.
 fn fenetre_ecartee() -> HWND {
     VUS.with(|v| v.set(0));
-    // SAFETY : une fenêtre de ce fil, dont on remplace la procédure avant tout message envoyé.
+    // SAFETY: une fenêtre de ce fil, dont on remplace la procédure avant tout message envoyé.
     let f = unsafe {
         CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
@@ -86,7 +86,7 @@ fn fenetre_ecartee() -> HWND {
         )
     }
     .expect("une fenêtre hors de l'écran");
-    // SAFETY : la fenêtre vient de naître, sur ce fil.
+    // SAFETY: la fenêtre vient de naître, sur ce fil.
     unsafe { SetWindowLongPtrW(f, GWLP_WNDPROC, temoin as *const () as isize) };
     assert!(ecarter_la_souris_simulee(f.0 as isize), "Windows accepte");
     f
@@ -95,7 +95,7 @@ fn fenetre_ecartee() -> HWND {
 /// Envoie `message` comme s'il venait de `extra` ; rend combien le témoin en a vu en plus.
 fn vus_apres(f: HWND, message: u32, extra: isize) -> usize {
     let avant = VUS.with(Cell::get);
-    // SAFETY : une fenêtre témoin de ce fil ; le message est traité avant le retour.
+    // SAFETY: une fenêtre témoin de ce fil ; le message est traité avant le retour.
     unsafe {
         SetMessageExtraInfo(LPARAM(extra));
         SendMessageW(f, message, Some(WPARAM(0)), Some(LPARAM(0)));
@@ -116,7 +116,7 @@ fn test_doigts_212_la_souris_simulee_n_atteint_pas_winit() {
     assert_eq!(vus_apres(f, WM_MOUSEMOVE, 0), 1, "son mouvement aussi");
     assert_eq!(vus_apres(f, WM_MOUSEWHEEL, DOIGT), 1, "la molette passe");
     assert_eq!(vus_apres(f, WM_KEYDOWN, DOIGT), 1, "le clavier passe");
-    // SAFETY : la fenêtre témoin, de ce fil.
+    // SAFETY: la fenêtre témoin, de ce fil.
     let _ = unsafe { DestroyWindow(f) };
 }
 
@@ -127,13 +127,13 @@ fn test_doigts_212_le_dernier_message_rend_la_procedure() {
     let _seule = crate::plateforme::une_fenetre_a_la_fois();
     let f = fenetre_ecartee();
     RENDUE.with(|r| r.set(None));
-    // SAFETY : une fenêtre vivante de ce fil.
+    // SAFETY: une fenêtre vivante de ce fil.
     let posee = unsafe { GetWindowLongPtrW(f, GWLP_WNDPROC) };
     assert_eq!(
         posee, procedure as *const () as isize,
         "la nôtre est devant"
     );
-    // SAFETY : la fenêtre témoin, de ce fil.
+    // SAFETY: la fenêtre témoin, de ce fil.
     let _ = unsafe { DestroyWindow(f) };
     assert_eq!(
         RENDUE.with(Cell::get),

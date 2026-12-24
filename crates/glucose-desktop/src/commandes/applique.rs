@@ -46,6 +46,8 @@ impl GlucoseApp {
             Commande::Zoomer => self.le_zoom_changerait(Zoom::Plus),
             Commande::Dezoomer => self.le_zoom_changerait(Zoom::Moins),
             Commande::ZoomCent => self.le_zoom_changerait(Zoom::Cent),
+            // Où l'on irait dépend de ce que l'écran montre (fiche 538).
+            Commande::NoeudVoisin(vers) => self.peut_aller_au_voisin(vers),
             // L'écart est celui du tiroir Ordonner (fiche 224).
             Commande::Distribuer(r) => self.store.peut_distribuer_la_selection(
                 &self.store.project.active_board_id,
@@ -77,6 +79,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::Supprimer
         | C::Pousser(..)
         | C::Aligner(_)
+        | C::Empiler
         | C::Grouper
         | C::ChoisirLesRelies
         | C::RetirerLesBordures
@@ -127,7 +130,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         // Rien de choisi, elle range le tableau : elle ne dépend pas du choix seul (fiche 488).
         C::DisposerEnColonnes => store.a_disposer() != ADisposer::Rien,
         C::SortirDeLaMembrane | C::QuoiDeNeuf | C::OuvrirLEmplacement => false,
-        C::Distribuer(_) => false,
+        C::Distribuer(_) | C::NoeudVoisin(_) => false,
         // Tout le reste s'offre toujours. Une commande qu'on oublierait de ranger ci-dessus
         // s'offrirait sans rien faire : l'épreuve « la loi dit vrai » la joue dans chaque scène,
         // et sa liste des commandes toujours offertes est écrite à part (`tests::toujours`).
@@ -165,6 +168,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         C::Pousser(..) => store.compte_de_la_selection() > 0,
         // Deux nœuds au moins, l'un pas encore sur le bord (fiche 223).
         C::Aligner(s) => store.peut_aligner_la_selection(&store.project.active_board_id, s.bord()),
+        C::Empiler => store.peut_empiler_la_selection(&store.project.active_board_id),
         C::Grouper => store.peut_grouper_la_selection(),
         C::ChoisirLesRelies => store.peut_choisir_les_relies(),
         C::RetirerLesBordures

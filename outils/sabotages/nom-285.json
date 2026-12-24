@@ -1,0 +1,202 @@
+[
+ {
+  "nom": "285 — le nom se demande deux fois, une pour juger, une pour joindre",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": "ureq::Error::Other(refus.into()))?;\n        Ok(ou)\n",
+  "apres": "ureq::Error::Other(refus.into()))?;\n        demander_le_nom(uri, config, delai)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_285"
+  ]
+ },
+ {
+  "nom": "285 — le résolveur ne juge plus rien",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": "        let juge = self.0.admettre(&ou);\n",
+  "apres": "        let juge = Ok::<(), String>(());\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_285"
+  ]
+ },
+ {
+  "nom": "285 — le résolveur suit une autre piste",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": "    let noms = Noms(piste.clone());\n",
+  "apres": "    let noms = Noms(Piste::neuve());\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_285"
+  ]
+ },
+ {
+  "nom": "285 — seule la première adresse se juge",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": "self.0.admettre(&ou);",
+  "apres": "self.0.admettre(&ou[..1]);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_285"
+  ]
+ },
+ {
+  "nom": "285 — le refus se dit dans les mots de la bibliothèque",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": "        return refus.to_string();\n",
+  "apres": "        let _ = refus;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_285"
+  ]
+ },
+ {
+  "nom": "285 — le mandataire de la maison se juge",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": "    if par.is_some() {\n",
+  "apres": "    if false {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_285"
+  ]
+ },
+ {
+  "nom": "285 — derrière un mandataire, un nom de la maison lui est demandé",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": "        piste.juger_le_nom(adresse, passe)?;\n",
+  "apres": "        let _ = (adresse, passe);\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_285"
+  ]
+ },
+ {
+  "nom": "285 — un nom inconnu ici est refusé derrière un mandataire",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "        self.admettre(&resoudre(&adresse.hote, adresse.port, passe).unwrap_or_default())\n",
+  "apres": "        self.admettre(&resoudre(&adresse.hote, adresse.port, passe).map_err(|e| e.to_string())?)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_285"
+  ]
+ },
+ {
+  "nom": "285 — la seconde poignée de main ne juge pas où le nom mène",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/flux.rs",
+  "avant": "        piste.admettre(&ou)?;\n",
+  "apres": "        let _ = piste;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_285"
+  ]
+ },
+ {
+  "nom": "285 — la seconde poignée de main oublie la piste",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": "raison(&e, adresse, Some(piste), passe)",
+  "apres": "raison(&e, adresse, None, passe)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_285"
+  ]
+ }
+]

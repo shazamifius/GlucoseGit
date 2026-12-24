@@ -93,7 +93,7 @@ pub fn refaire_les_en_tetes(
         fichier.seek(SeekFrom::Start(e.place))?;
         fichier.write_all(&e.octets)?;
     }
-    fichier.sync_data()?;
+    super::pousser::son_contenu(fichier)?;
     Ok(Some(copie))
 }
 
@@ -140,7 +140,7 @@ fn copier(fichier: &mut File, (debut, fin): (u64, u64), cote: &mut File) -> std:
             format!("{copies} octets lus sur {}", fin - debut),
         ));
     }
-    cote.sync_all()
+    super::pousser::tout(cote)
 }
 
 #[cfg(test)]

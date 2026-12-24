@@ -79,6 +79,7 @@ class GitHubSansMachine(unittest.TestCase):
 
     def test_ce_qui_se_livre(self):
         for sans_effet in ("outils/sabotages/x.json", "outils/publication/notes.md", "outils/publication/verifier_ci.py",
+                           "DEFAUTS-CONNUS.md",
                            "crates/a/src/clavier/tests.rs", "crates/a/src/clavier/tests/longs.rs", "crates/a/src/tests.rs",
                            "crates/a/tests/suite.rs"):
             self.assertFalse(livre(sans_effet, self.racine), sans_effet)

@@ -20,6 +20,9 @@ pub fn lancer(
     dossier: &Path,
     document: Option<std::path::PathBuf>,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    // Avant tout ce qui sort : les certificats qu'il a choisi de croire (fiche 530 § 5).
+    #[cfg(target_os = "linux")]
+    crate::plateforme::certificats::au_lancement(dossier);
     // Avant toute fenêtre et toute écriture : un autre Glucose tient-il déjà ce qu'on ouvrirait ?
     // (🐞 205). Au téléphone, l'autre est le processus qui finit de mourir (LIBERE-1).
     #[cfg(not(target_os = "android"))]
@@ -163,6 +166,9 @@ fn brancher_les_reveils(app: &mut GlucoseApp, event_loop: &EventLoop<()>) {
     // Quand la fouille trouve un document jamais ouvert (RECENTS-1).
     let racine = crate::persist::recents::fouille::racine();
     app.disque.fouille.brancher(racine, reveil_de(event_loop));
+    // Quand la vignette d'un document est prête (RECENTS-3).
+    let vignettes = &mut app.disque.recents.vignettes;
+    vignettes.brancher(reveil_de(event_loop));
     // Quand l'IA a lu les textes du tableau (PARENTE-2, fiche 106).
     app.renderer
         .sens_des_textes
@@ -174,8 +180,13 @@ fn brancher_les_reveils(app: &mut GlucoseApp, event_loop: &EventLoop<()>) {
     app.renderer
         .magasin
         .brancher_le_reveil(reveil_de(event_loop));
+    // Quand le disque refuse une écriture, puis quand il l'accepte (🐞 278).
+    crate::persist::scribe::brancher(reveil_de(event_loop));
     // Quand un sélecteur de fichiers rend son choix (DIAL-2).
     crate::dialogue::brancher(reveil_de(event_loop));
+    // Quand une connexion refusée s'ouvrirait avec les certificats de cet ordinateur (fiche 530 § 5).
+    #[cfg(target_os = "linux")]
+    crate::plateforme::certificats::brancher(reveil_de(event_loop));
     // Quand Android dit où en est la mise à jour qu'on lui a confiée (MAJ-ANDROID-1).
     crate::plateforme::installation::brancher(reveil_de(event_loop));
 }

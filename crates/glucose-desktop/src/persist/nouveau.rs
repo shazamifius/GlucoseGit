@@ -34,7 +34,7 @@ impl GlucoseApp {
     pub fn nouveau_document(&mut self) {
         self.terminer_les_gestes_en_cours();
         self.consigner();
-        if self.is_dirty() {
+        if self.is_dirty() || self.refus_du_disque().is_some() {
             self.laisser_puis(crate::persist::close::Ensuite::Vierge);
             return;
         }

@@ -231,7 +231,7 @@
  {
   "nom": "la fenetre ne suit pas l'evidence",
   "fichier": "crates/glucose-desktop/src/commandes/palette/defiler.rs",
-  "avant": "        etat.debut = etat.choisie + 1 - MONTRES;",
+  "avant": "        etat.debut = remonter(etat, etat.choisie + 1);",
   "apres": "        etat.debut = etat.debut.min(etat.choisie);",
   "cmd": [
    "cargo",

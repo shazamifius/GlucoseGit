@@ -58,7 +58,7 @@ impl GlucoseApp {
             C::Copier | C::Couper | C::Coller => self.sur_le_presse_papiers(commande),
             Commande::Grouper => return self.grouper_la_selection(),
             C::ToutChoisir | C::ChoisirLesRelies => self.sur_la_selection(commande),
-            C::Dupliquer | C::Supprimer => self.sur_la_selection(commande),
+            C::Dupliquer | C::Supprimer | C::Empiler => self.sur_la_selection(commande),
             Commande::PremierPlan => self.restack(StackMove::Front),
             Commande::ArrierePlan => self.restack(StackMove::Back),
             // Les gestes sur les images choisies, faits à part (le cliquet des 80 lignes).
@@ -75,7 +75,7 @@ impl GlucoseApp {
             // La vue, faite à part (le cliquet des 80 lignes).
             C::ToutCadrer | C::CadrerLaSelection | C::Zoomer => return self.sur_la_vue(commande),
             C::Dezoomer | C::ZoomCent | C::VuePrecedente => return self.sur_la_vue(commande),
-            C::VueSuivante => return self.sur_la_vue(commande),
+            C::VueSuivante | C::NoeudVoisin(_) => return self.sur_la_vue(commande),
             C::ImageSuivante | C::ImagePrecedente => return self.sur_la_vue(commande),
             Commande::SuivreLeLien => return self.suivre_le_lien_choisi(),
             Commande::RedresserLaFleche => self.redresser_les_fleches_choisies(),
@@ -123,6 +123,7 @@ impl GlucoseApp {
             Commande::ToutChoisir => self.select_all(),
             Commande::ChoisirLesRelies => _ = self.store.choisir_les_relies(),
             Commande::Dupliquer => self.duplicate_selection(),
+            Commande::Empiler => self.ordonner(commande),
             _ => self.delete_selection(),
         }
     }
@@ -181,6 +182,7 @@ impl GlucoseApp {
             Commande::ZoomCent => self.zoomer_au_clavier(Zoom::Cent),
             Commande::ImageSuivante => self.regarder_l_image_voisine(Voisine::Suivante),
             Commande::ImagePrecedente => self.regarder_l_image_voisine(Voisine::Precedente),
+            Commande::NoeudVoisin(vers) => self.aller_au_voisin(vers),
             Commande::TimeMachine => self.basculer_la_machine(),
             Commande::Frise => self.basculer_la_frise(),
             Commande::Arbre => self.basculer_l_arbre(),

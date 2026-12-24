@@ -137,8 +137,8 @@
  {
   "nom": "la page des accès ne dit plus qui",
   "fichier": "crates/glucose-desktop/src/app/collaborer/acces.rs",
-  "avant": "une_ligne_par_ia(&ia)",
-  "apres": "une_ligne_par_ia(&[])",
+  "avant": "d'abord :\\n{permis}\")",
+  "apres": "d'abord : {}\", permis.len())",
   "cmd": [
    "cargo",
    "test",

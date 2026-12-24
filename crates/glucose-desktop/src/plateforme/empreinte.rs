@@ -63,14 +63,16 @@ mod natif {
     const PAR_MICROSECONDE: u64 = 10;
 
     pub fn relever() -> Option<Empreinte> {
-        // Le pseudo-handle du processus courant : il ne s'ouvre ni ne se ferme, donc rien ne
+        // SAFETY: le pseudo-handle du processus courant : il ne s'ouvre ni ne se ferme, donc rien ne
         // peut fuir ici.
         let moi = unsafe { GetCurrentProcess() };
         let mut compteurs = PROCESS_MEMORY_COUNTERS::default();
         let taille = u32::try_from(std::mem::size_of::<PROCESS_MEMORY_COUNTERS>()).ok()?;
+        // SAFETY: `compteurs` est local, et `taille` est la sienne : le système n'écrit pas au-delà.
         unsafe { GetProcessMemoryInfo(moi, &mut compteurs, taille) }.ok()?;
 
         let (mut creation, mut fin, mut noyau, mut utilisateur) = Default::default();
+        // SAFETY: quatre `FILETIME` locaux, que l'appel remplit et ne garde pas.
         unsafe {
             GetProcessTimes(moi, &mut creation, &mut fin, &mut noyau, &mut utilisateur).ok()?;
         }

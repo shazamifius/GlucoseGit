@@ -46,7 +46,7 @@ impl LecteurVideo {
     pub(crate) fn ouvrir(lieu: Lieu, avec_le_son: bool) -> Option<Self> {
         let gst = gst()?;
         let flux = Arc::new(Mutex::new(Flux::ouvrir(lieu)?));
-        // SAFETY : la table vient de GStreamer 1.x ; chaque objet créé ici est rendu par `Drop`
+        // SAFETY: la table vient de GStreamer 1.x ; chaque objet créé ici est rendu par `Drop`
         // (le pipeline possède sa sortie) ; les propriétés ont le type C que l'en-tête leur donne.
         unsafe {
             let pipeline = (gst.gst_element_factory_make)(c("playbin").as_ptr(), std::ptr::null());
@@ -120,7 +120,7 @@ impl LecteurVideo {
 
     /// **L'image où la vidéo est arrêtée** : la première, juste après l'ouverture.
     pub(crate) fn image_arretee(&self) -> Option<Toile> {
-        // SAFETY : la sortie vit autant que le lecteur ; l'échantillon rendu est lâché ici.
+        // SAFETY: la sortie vit autant que le lecteur ; l'échantillon rendu est lâché ici.
         unsafe {
             let echantillon = (self.gst.gst_app_sink_try_pull_preroll)(self.sortie, 0);
             self.toile(echantillon)
@@ -130,7 +130,7 @@ impl LecteurVideo {
     /// **L'image suivante**, attendue au plus `delai` : `Ok(None)` si elle n'est pas encore là,
     /// `Err` à la fin de la vidéo ou à la première faute.
     pub(crate) fn suivante(&self, delai: Duration) -> Result<Option<Toile>, Fin> {
-        // SAFETY : comme `image_arretee` ; le bus vit autant que le lecteur.
+        // SAFETY: comme `image_arretee` ; le bus vit autant que le lecteur.
         unsafe {
             let faute = (self.gst.gst_bus_pop_filtered)(self.bus, MESSAGE_ERREUR);
             if !faute.is_null() {
@@ -153,7 +153,7 @@ impl LecteurVideo {
     /// **Revient au début**, pour une vidéo qui joue en boucle (VIDEO-2) ; `false` si le système
     /// refuse.
     pub(crate) fn revenir_au_debut(&mut self) -> bool {
-        // SAFETY : le pipeline vit autant que le lecteur ; la source en accès libre sait chercher.
+        // SAFETY: le pipeline vit autant que le lecteur ; la source en accès libre sait chercher.
         unsafe {
             (self.gst.gst_element_seek_simple)(self.pipeline, FORMAT_TEMPS, CHERCHER_EN_VIDANT, 0)
                 != 0
@@ -163,13 +163,13 @@ impl LecteurVideo {
     /// **Joue** ou **met en pause**.
     pub(crate) fn jouer(&self, oui: bool) {
         let etat = if oui { ETAT_LECTURE } else { ETAT_PAUSE };
-        // SAFETY : le pipeline vit autant que le lecteur.
+        // SAFETY: le pipeline vit autant que le lecteur.
         unsafe { (self.gst.gst_element_set_state)(self.pipeline, etat) };
     }
 
     /// **Coupe ou rend le son.**
     pub(crate) fn couper_le_son(&self, oui: bool) {
-        // SAFETY : `mute` est un booléen de `playbin`.
+        // SAFETY: `mute` est un booléen de `playbin`.
         unsafe {
             poser(
                 self.gst,
@@ -252,7 +252,7 @@ fn rangees(octets: &[u8], l: usize, h: usize) -> Option<Vec<u8>> {
 
 impl Drop for LecteurVideo {
     fn drop(&mut self) {
-        // SAFETY : à l'état nul, plus aucun fil de GStreamer ne touche au flux ; le pipeline
+        // SAFETY: à l'état nul, plus aucun fil de GStreamer ne touche au flux ; le pipeline
         // emporte sa sortie, sa source et le flux (par la fin de son signal).
         unsafe {
             (self.gst.gst_element_set_state)(self.pipeline, ETAT_NUL);

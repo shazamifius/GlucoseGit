@@ -182,7 +182,7 @@ fn peindre<const K: usize>(
 #[inline(always)]
 fn composer(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: &Teinte) {
     #[cfg(target_arch = "x86_64")]
-    // SAFETY : SSE2 fait partie de l'architecture x86-64 elle-même — toute machine qui exécute ce
+    // SAFETY: SSE2 fait partie de l'architecture x86-64 elle-même — toute machine qui exécute ce
     // code l'a. La fonction ne touche la mémoire que par des tranches.
     unsafe {
         composer_en_sse2(pixels, niveaux, teinte);

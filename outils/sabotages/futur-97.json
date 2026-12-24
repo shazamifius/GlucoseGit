@@ -1,7 +1,7 @@
 [
  {
   "nom": "FUTUR-97 le scribe ne monte jamais l'en-tête",
-  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
   "avant": "schema.filter(|&s| s > au_moins && s > self.schema_dit)",
   "apres": "schema.filter(|_| false)",
   "cmd": [
@@ -15,7 +15,7 @@
  },
  {
   "nom": "FUTUR-97 le scribe monte l'en-tête même au schéma le plus ancien",
-  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
   "avant": "schema.filter(|&s| s > au_moins && s > self.schema_dit)",
   "apres": "schema.filter(|&s| s >= au_moins && s > self.schema_dit)",
   "cmd": [

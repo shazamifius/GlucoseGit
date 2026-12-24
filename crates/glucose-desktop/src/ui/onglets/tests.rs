@@ -294,7 +294,7 @@ fn bug_198_le_temoin_laisse_leur_place_aux_onglets() {
         Some(UiAction::DireLeTemoin(Synchro::Coupee(2))),
         "le témoin se touche"
     );
-    assert!(crate::ui::bande::phrase_du_temoin(Synchro::Coupee(2))
+    assert!(crate::ui::bande::phrase_du_temoin(Synchro::Coupee(2), "")
         .contains("Synchro coupée · 2 en attente"));
     ui.scale_factor = 1.0;
     let large = temoin(&store, &ui, &typo, 1440.0).expect("le témoin");
