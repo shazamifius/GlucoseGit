@@ -1,19 +1,45 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.28** — au téléphone, vos fichiers entrent enfin dans Glucose. Cette version ne change rien d'autre.
+**Ce qui change depuis la 2.0.4-beta.29** — un disque plein ne fait plus perdre ce que vous écrivez, une photo ou un rideau ne disparaît plus d'un canevas partagé, et plusieurs défauts de sécurité sont réparés.
+
+**Vos documents**
+
+* **Disque plein, ou clé retirée : rien ne se perd en silence.** Glucose affiche « pas enregistré », réessaie tout seul, et écrit tout dès que la place revient. Une photo trop lourde n'empêche plus vos textes de s'enregistrer. Quitter un document que son disque refuse pose d'abord la question.
+* **Un fichier remplacé ou effacé par un autre programme se voit.** Glucose propose de garder votre version ailleurs. *(Linux et macOS.)*
+* **Un signet s'enregistre dès que vous le posez.**
+* **« Alléger » dit de combien le document est allégé**, et ce qu'il pèse ensuite.
+
+**Dans un canevas partagé**
+
+* **Une photo posée dans un onglet tout neuf ne disparaît plus** quand la connexion coupe au mauvais moment. Elle s'effaçait chez tous, chez vous aussi.
+* **Votre rideau personnel ne disparaît plus** quand quelqu'un d'autre supprime l'onglet où il était. Un rideau resté sans entrée la retrouve à l'ouverture du document.
+* **L'un des deux vous est arrivé ?** Sur l'appareil où vous l'aviez posé, ouvrez la Time Machine (`Ctrl+H`) et revenez avant sa disparition : la photo ou le rideau y est encore.
 
 **Ce que vous pouvez faire de plus**
 
-* **Partager des fichiers vers Glucose, au téléphone** : choisissez-les dans Fichiers, Drive ou une autre application, un ou plusieurs, puis **Partager → Glucose**. Un `.md`, un script ou un `.patch` se pose en texte, à son nom. Partagés ensemble, ils se rangent dans une membrane, et un seul « Annuler » les retire tous. Un fichier de plus de 100 000 octets (environ 100 Ko) n'entre que par son début, et sa carte le dit.
-* **Ajouter des fichiers…**, dans le menu du vide (deux touchers au téléphone, un clic droit sur ordinateur), ouvre le sélecteur de fichiers : plusieurs à la fois.
-* **Un `.patch` ou un `.diff` se lit**, sur ordinateur aussi : il devenait une tuile à son nom.
+* **Les documents récents se reconnaissent à leur image**, et s'épinglent.
+* **`Tab` passe d'un nœud au suivant**, et un anneau montre où vous êtes.
+* **`Ctrl+Maj+←` empile des images en éventail.**
+* **Chercher dit dans quelle membrane** est chaque réponse.
+* **Les IA que vous avez autorisées disent leur dernière visite**, et se retirent de la même liste. Quand une IA demande l'accès, Glucose dit ce qu'il a vérifié d'elle, et ce qu'elle affirme seulement.
+* **Sur un réseau d'entreprise ou d'école** qui inspecte les connexions, Glucose demande sous Linux si vous lui faites confiance, au lieu d'échouer.
 
-**Ce qui est réparé**
+**Au téléphone**
 
-* **Un fichier que Glucose ne sait pas lire se dit, avec son nom.** Au téléphone, il devenait une tuile qui ne menait nulle part. Le message reste affiché jusqu'à votre prochain geste.
-* **Au téléphone, une autre application ne peut plus faire ouvrir à Glucose ses propres fichiers privés** en les lui « partageant ».
+* **La confirmation d'une mise à jour vous attend**, si vous avez quitté Glucose au moment où Android la demandait.
+* **La question d'une mise à jour dit vrai** : Android ferme Glucose et l'installe ; c'est à vous de le rouvrir.
 
-**À essayer, si vous le pouvez** : au téléphone, partager plusieurs textes d'un coup vers Glucose.
+**Sécurité**
+
+* Sous Windows, coller du texte ne peut plus faire contacter un autre ordinateur.
+* Sous Android, une autre application ne peut plus se servir de Glucose pour ouvrir une page ou lire ce qu'il partage, ni lui faire coller un de ses propres fichiers privés.
+* Un document piégé, ou une copie de nœuds piégée, ne peut plus remplir la mémoire sans limite. Un texte glissé depuis une page web non plus.
+* Sous Windows, un dépôt mal formé venu d'une page web ne fait plus lire hors de sa place.
+* Une IA ne peut plus se faire passer pour une autre dans la question d'accord, ni la faire disparaître en en posant beaucoup d'autres.
+* Une IA de votre ordinateur ne peut plus faire ouvrir à Glucose une image d'une autre machine.
+* Une IA ne peut pas envoyer Glucose lire un appareil de votre réseau.
+
+**À savoir** : sous Windows, le chemin d'une image collé en texte ne pose l'image que si elle est sur un disque de cet ordinateur. Sur un disque réseau, il reste un texte : glissez le fichier à la place.
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** Un document où cette version a écrit peut ne plus s'ouvrir dans une version plus ancienne, et dans un canevas partagé, un appareil pas à jour ne voit pas les textes neufs.
 
