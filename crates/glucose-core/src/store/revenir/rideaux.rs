@@ -57,14 +57,16 @@ impl Store {
         for nom in la {
             if d.la_bas.morts.est_mort(&nom) {
                 self.accorder_un_repris(&nom, d, &mut accord);
-            } else if est_d_ici(&nom) || est_sous(&nom, d.marques) {
+            } else if !d.la_bas.projet.boards.iter().any(|b| b.id == nom)
+                || est_sous(&nom, d.marques)
+            {
                 self.accorder_le_mien(&nom, d, &mut accord);
             }
         }
         accord
     }
 
-    /// Fermé ici, ou ouvert de ma main depuis ce que la salle m'a dit : sous tout autre nom que je lui connais, elle l'a encore
+    /// Un nom que la salle ignore, ou que j'ai donné depuis ce qu'elle m'a dit : sous tout autre nom que je lui connais, elle l'a encore
     /// d'avant une reprise.
     fn accorder_le_mien(&mut self, nom: &str, d: &mut Documents, accord: &mut Accord) {
         let Some(r) = racine(nom).map(str::to_string) else {

@@ -67,14 +67,14 @@ impl Store {
         let (mut edits, mut revenues) = (Vec::new(), Vec::new());
         for (tableau, mut note) in perdues {
             let notes = || self.project.boards.iter().flat_map(|b| &b.annotations);
-            let encore: HashSet<&str> = (notes().flat_map(fiches_de))
-                .map(|c| c.id.as_str())
+            let ouverts: HashSet<&str> = (notes().flat_map(fiches_de))
+                .filter_map(|c| c.board_id.as_deref())
                 .collect();
             let tableaux: HashSet<&str> =
                 self.project.boards.iter().map(|b| b.id.as_str()).collect();
             let sans_porte = |c: &MembraneCurtain| {
-                !encore.contains(c.id.as_str())
-                    && c.board_id.as_deref().is_some_and(|t| tableaux.contains(t))
+                let tableau = c.board_id.as_deref();
+                tableau.is_some_and(|t| tableaux.contains(t) && !ouverts.contains(t))
             };
             let miens: Vec<MembraneCurtain> = (fiches_de(&note).iter())
                 .filter(|c| est_le_mien(c, moi.as_deref()) && sans_porte(c))

@@ -14,7 +14,7 @@ use crate::store::journal::{Edit, Slot};
 use crate::store::{CeQueLaSalleGarde, Ouverture};
 use crate::types::{Annotation, CanvasFolder};
 
-fn a_bob() -> CurtainOwner {
+pub(super) fn a_bob() -> CurtainOwner {
     CurtainOwner {
         id: "Bob".into(),
         name: "Bob".into(),
@@ -22,7 +22,7 @@ fn a_bob() -> CurtainOwner {
     }
 }
 
-fn dit(salle: &Salle, mot: &str) -> bool {
+pub(super) fn dit(salle: &Salle, mot: &str) -> bool {
     format!("{:?}", salle.lettres).contains(mot)
 }
 
@@ -33,7 +33,7 @@ pub(super) fn remonter(s: &mut Store, avant: &Project) {
 }
 
 /// Ce que Bob a chez lui après la reprise : rien du rideau, aucun onglet de plus.
-fn rien_chez(bob: &Store, t: &str) {
+pub(super) fn rien_chez(bob: &Store, t: &str) {
     assert_eq!(textes(bob, t), None);
     assert!(bob.rideaux_montrables("m").is_empty());
     assert_eq!(bob.onglets().count(), 1, "aucun onglet n'en naît");
