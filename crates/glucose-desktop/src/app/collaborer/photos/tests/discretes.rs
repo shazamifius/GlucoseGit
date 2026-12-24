@@ -28,7 +28,7 @@ fn encodee(par: impl FnOnce(&mut Vec<u8>, &[u8])) -> Vec<u8> {
     o
 }
 
-fn jpeg() -> Vec<u8> {
+pub(crate) fn jpeg() -> Vec<u8> {
     let nue = encodee(|o, p| {
         let e = image::codecs::jpeg::JpegEncoder::new_with_quality(o, 90);
         e.write_image(p, COTE, COTE / 2, image::ExtendedColorType::Rgb8)
@@ -236,7 +236,7 @@ fn discret_323_un_heic_part_leger_et_se_decode_pareil() {
     let options = heifer::EncodeOptions::new();
     let entiere = heifer::encode_with_metadata(&image, &metadata, &options).unwrap();
     assert!(dit_un_secret(&entiere));
-    let legere = super::super::super::photos_discretes::ce_qui_part(entiere.clone(), false);
+    let legere = crate::persist::photo_discrete::ce_qui_sort(entiere.clone(), false).unwrap();
     assert!(!dit_un_secret(&legere));
     let lire = |o: &[u8]| heifer::decode_srgb_rgba8(o, &heifer::Options::new()).unwrap();
     assert_eq!(lire(&entiere).data, lire(&legere).data);

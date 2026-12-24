@@ -319,3 +319,31 @@ fn test_p5_le_texte_est_en_traces_et_reste_lisible() {
         "une formule s'écrit par ses glyphes, pas par sa source"
     );
 }
+
+/// 🐞 323 — **l'export ne dit pas plus que l'image** : ce qu'un téléphone cache derrière la photo n'y est pas, sauf si on l'a
+/// demandé.
+#[test]
+fn discret_323_l_export_ne_dit_que_l_image() {
+    use crate::persist::{objets::Source, photo_discrete};
+    let d = Dossier::nouveau("discret-323-export");
+    let mut app = GlucoseApp::new();
+    app.lancement.reglages = d.join("reglages");
+    let mut entiere = crate::renderer::photo::orientation::tests::jpeg_marque((8, 6), 1);
+    entiere.extend(b"ou elle a ete prise");
+    let octets = std::sync::Arc::new(entiere.clone());
+    app.disque.objets.poser("photo", Source::Memoire(octets));
+    let board = app.store.project.active_board_id.clone();
+    let mut img = BoardImage::new("p", 0.0, 0.0, 8.0, 6.0);
+    (img.original_width, img.original_height) = (8.0, 6.0);
+    img.src = Some("photo".into());
+    app.store.add_image(&board, img);
+    let porte = |app: &GlucoseApp, octets: &[u8]| {
+        let svg = app.rendre_le_svg(crate::persist::export::svg::Photos::Originaux);
+        let ecrits = format!("base64,{}\"", crate::renderer::svg::base64(octets));
+        svg.expect("un SVG").contains(&ecrits)
+    };
+    let legere = glucose_core::discretion::alleger(&entiere).unwrap();
+    assert!(porte(&app, &legere) && !porte(&app, &entiere));
+    photo_discrete::retenir(&app.lancement.reglages, true).unwrap();
+    assert!(porte(&app, &entiere));
+}

@@ -420,9 +420,9 @@
   },
   {
     "nom": "La photo part entière",
-    "fichier": "crates/glucose-desktop/src/app/collaborer/photos_discretes.rs",
-    "avant": "false => discretion::alleger(&octets).unwrap_or(octets),",
-    "apres": "false => octets,",
+    "fichier": "crates/glucose-desktop/src/persist/photo_discrete.rs",
+    "avant": "false => Some(discretion::alleger(&octets).unwrap_or(octets)).filter(|o| !o.is_empty()),",
+    "apres": "false => Some(octets).filter(|_| discretion::alleger(&[]).is_none()),",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -459,8 +459,8 @@
   {
     "nom": "Le réglage ne se retient pas",
     "fichier": "crates/glucose-desktop/src/app/collaborer/photos_discretes.rs",
-    "avant": "let entieres = reponse == ENTIERES;",
-    "apres": "let entieres = false;",
+    "avant": "retenir(&self.lancement.reglages, reponse == ENTIERES)",
+    "apres": "retenir(&self.lancement.reglages, false)",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -492,6 +492,25 @@
       "glucose-desktop",
       "--lib",
       "discret_323_ce_que_je_pose"
+    ]
+  },
+  {
+    "nom": "L'export porte la photo entière",
+    "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
+    "avant": "        ce_qui_sort(ecrits, entieres)\n",
+    "apres": "        ce_qui_sort(ecrits, entieres || true)\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "discret_323_l_export"
     ]
   }
 ]

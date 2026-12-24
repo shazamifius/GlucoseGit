@@ -12,6 +12,7 @@ use super::png::{lancer_le_travail, moteur, preparer, Avancee, EnCours, Peintre,
 use super::Format;
 use crate::app::GlucoseApp;
 use crate::persist::objets::Objets;
+use crate::persist::photo_discrete::{self, ce_qui_sort};
 use crate::ui::UiState;
 use glucose_core::types::BoardImage;
 use std::path::PathBuf;
@@ -19,11 +20,11 @@ use std::sync::Arc;
 
 /// **Le SVG de cette scène**, ses photos ainsi, sur le fil qui l'appelle : `avancee` dit
 /// chaque photo écrite ; une erreur en retour l'arrête — plus aucune ne se lit ni ne se
-/// réduit, et l'erreur revient au lieu du SVG.
+/// réduit, et l'erreur revient au lieu du SVG. `entieres` : avec ce que leurs fichiers disent de plus que l'image.
 pub fn le_svg(
     scene: &Scene,
     (peintre, objets): (Peintre, &Objets),
-    photos: Photos,
+    (photos, entieres): (Photos, bool),
     avancee: Avancee<'_>,
 ) -> std::io::Result<String> {
     let mut moteur = moteur(peintre);
@@ -41,7 +42,7 @@ pub fn le_svg(
         };
         ecrites += 1;
         arret = avancee(ecrites);
-        Some(ecrits)
+        ce_qui_sort(ecrits, entieres)
     };
     let taille = (scene.largeur, scene.hauteur);
     let quoi = (&scene.store, &mut ui);
@@ -55,7 +56,11 @@ impl GlucoseApp {
     pub fn rendre_le_svg(&self, photos: Photos) -> Option<String> {
         let scene = preparer(self)?;
         let avec = (self.peintre_de_l_export(), &*self.disque.objets);
-        le_svg(&scene, avec, photos, &mut |_| Ok(())).ok()
+        le_svg(&scene, avec, (photos, self.entieres()), &mut |_| Ok(())).ok()
+    }
+
+    fn entieres(&self) -> bool {
+        photo_discrete::entieres(&self.lancement.reglages)
     }
 
     /// **Écrit l'export vectoriel** — le SVG, ou la page qui le porte — de cette scène dans
@@ -70,9 +75,9 @@ impl GlucoseApp {
         let total = scene.store.nombre_d_images() as u32;
         let page = (format == Format::Html).then(|| super::html::Gabarit::de(self, &scene));
         let avec = (self.peintre_de_l_export(), Arc::clone(&self.disque.objets));
-        let ici = chemin.clone();
+        let (ici, entieres) = (chemin.clone(), self.entieres());
         let travail = move |avancee: Avancee<'_>| {
-            let svg = le_svg(&scene, (avec.0, &avec.1), photos, avancee)?;
+            let svg = le_svg(&scene, (avec.0, &avec.1), (photos, entieres), avancee)?;
             let texte = match page {
                 Some(page) => page.porter(&svg),
                 None => svg,

@@ -55,7 +55,7 @@ enum Demander {
 #[derive(Debug)]
 enum Course {
     /// Les octets de cette photo, s'ils sont au registre — attendus s'ils sont promis ; `entiere` : avec tout ce que son
-    /// fichier dit de plus ([`super::photos_discretes`]).
+    /// fichier dit de plus ([`crate::persist::photo_discrete`]).
     Photo {
         cle: String,
         entiere: bool,
@@ -163,11 +163,10 @@ fn porter(
                 let Some(octets) = objets.lire_en_attendant(&cle) else {
                     continue;
                 };
-                let octets = super::photos_discretes::ce_qui_part(octets, entiere);
-                // Abîmée au point qu'on ne sait pas ce qu'elle dit.
-                if octets.is_empty() {
+                let Some(octets) = crate::persist::photo_discrete::ce_qui_sort(octets, entiere)
+                else {
                     continue;
-                }
+                };
                 (Corps::Objet { cle, octets }, true, None)
             }
             Course::Demande { cles, bonjour } => (Corps::Demande { cles, bonjour }, false, None),

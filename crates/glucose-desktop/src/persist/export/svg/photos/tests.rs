@@ -254,7 +254,7 @@ fn fil_211_arrete_plus_aucune_photo_ne_se_reduit() {
         dites.push(n);
         Err(std::io::Error::from(std::io::ErrorKind::Interrupted))
     };
-    let fin = super::super::le_svg(&scene, avec, super::Photos::ACent, &mut avancee);
+    let fin = super::super::le_svg(&scene, avec, (super::Photos::ACent, false), &mut avancee);
     assert!(fin.is_err(), "le SVG ne revient pas");
     assert_eq!(dites, vec![1], "une photo, puis plus rien");
 
@@ -264,7 +264,7 @@ fn fil_211_arrete_plus_aucune_photo_ne_se_reduit() {
         dites.push(n);
         Ok(())
     };
-    let fin = super::super::le_svg(&scene, avec, super::Photos::ACent, &mut avancee);
+    let fin = super::super::le_svg(&scene, avec, (super::Photos::ACent, false), &mut avancee);
     assert!(fin.is_ok());
     assert_eq!(dites, vec![1, 2, 3], "chaque photo dite");
 }

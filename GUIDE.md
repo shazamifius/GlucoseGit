@@ -338,14 +338,16 @@ Une école, une entreprise, peut avoir le sien : le code est dans `outils/porte`
 `GLUCOSE_RELAIS` donne son adresse, en `https://`. Une adresse qui ne convient pas laisse la porte fermée ; Glucose ne
 prend jamais un autre relais à la place.
 
-### Ce que disent vos photos, dans un canevas partagé
+### Ce que disent vos photos, partagées ou exportées
 
 Un appareil écrit dans une photo où elle a été prise, qui l'a prise, et son propre numéro de série. Glucose ne l'envoie pas :
-une photo part vers les autres sans son lieu, son auteur, son propriétaire ni ces numéros. Un copyright, lui, part avec, et
+dans un canevas partagé, dans un export SVG ou une page web, une photo part sans son lieu, son auteur, son propriétaire ni
+ces numéros. Un copyright, lui, part avec, et
 l'image ne change pas. **Votre document garde vos photos entières.** Pour tout envoyer : *Collaborer → Ce que disent tes
 photos…*.
 
-Ce qui part encore tel quel : les vidéos et les GIF. Les photos partagées avant cette version ont
+Ce qui part encore tel quel : les vidéos et les GIF. **Le nom du fichier** part aussi dans un canevas partagé, quel que soit
+ce réglage : « anniversaire Léa Lyon.jpg » se lit chez les autres. Renommez-le avant de le poser, s'il en dit trop. Les photos partagées avant cette version ont
 été envoyées telles quelles. Et un fichier `.glucose` que vous envoyez vous-même porte vos originaux, lieu compris.
 
 ### Réseau fermé, ou machine gérée : couper la recherche de mises à jour

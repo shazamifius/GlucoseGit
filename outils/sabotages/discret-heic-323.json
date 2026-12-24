@@ -153,9 +153,9 @@
   },
   {
     "nom": "Une photo vide part",
-    "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
-    "avant": "                if octets.is_empty() {\n                    continue;\n                }\n",
-    "apres": "",
+    "fichier": "crates/glucose-desktop/src/persist/photo_discrete.rs",
+    "avant": ".filter(|o| !o.is_empty())",
+    "apres": ".filter(|_| true)",
     "cmd": [
       "bash",
       "outils/borne.sh",

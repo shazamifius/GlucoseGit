@@ -43,6 +43,7 @@ pub mod miniature;
 pub mod nouveau;
 pub mod objets;
 mod partages;
+pub(crate) mod photo_discrete;
 pub mod pousser;
 pub mod recents;
 pub mod recuperation;
