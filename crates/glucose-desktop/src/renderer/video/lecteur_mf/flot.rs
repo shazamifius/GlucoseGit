@@ -44,9 +44,9 @@ impl ISequentialStream_Impl for Flot_Impl {
         if pv.is_null() && n > 0 {
             return STG_E_INVALIDPOINTER;
         }
-        // SAFETY : l'appelant prête `cb` octets à `pv`, et `n` ≤ `cb`.
         let tampon = match n {
             0 => &mut [][..],
+            // SAFETY: `pv` n'est pas nul, l'appelant y prête `cb` octets, et `n` ≤ `cb`.
             _ => unsafe { std::slice::from_raw_parts_mut(pv.cast::<u8>(), n) },
         };
         let Ok(lus) = self.octets.lire(*position, tampon) else {
@@ -54,7 +54,7 @@ impl ISequentialStream_Impl for Flot_Impl {
         };
         *position += lus as u64;
         if !pcbread.is_null() {
-            // SAFETY : non nul, il attend le nombre lu.
+            // SAFETY: non nul, il attend le nombre lu.
             unsafe { *pcbread = lus as u32 };
         }
         // Moins que demandé : la fin du flot, que `S_FALSE` dit.
@@ -84,7 +84,7 @@ impl IStream_Impl for Flot_Impl {
             .ok_or(Error::from(STG_E_INVALIDFUNCTION))?;
         *position = cible;
         if !nouvelle.is_null() {
-            // SAFETY : non nul, il attend la nouvelle position.
+            // SAFETY: non nul, il attend la nouvelle position.
             unsafe { *nouvelle = cible };
         }
         Ok(())
@@ -95,7 +95,7 @@ impl IStream_Impl for Flot_Impl {
         if stat.is_null() {
             return Err(STG_E_INVALIDPOINTER.into());
         }
-        // SAFETY : non nul, il attend la description du flot ; sans nom, rien à libérer.
+        // SAFETY: non nul, il attend la description du flot ; sans nom, rien à libérer.
         unsafe {
             *stat = STATSTG {
                 r#type: STGTY_STREAM.0 as u32,

@@ -9,6 +9,8 @@ struct Lettre(&'static str);
 impl Lettre {
     fn poser(lettre: &'static str, cible: &str) -> Self {
         let (l, c) = (HSTRING::from(lettre), HSTRING::from(cible));
+        // SAFETY: `l` et `c` finissent par un zéro et vivent pendant l'appel ; Windows en garde sa
+        // copie.
         unsafe { DefineDosDeviceW(DDD_RAW_TARGET_PATH, &l, &c) }.expect("la lettre");
         Self(lettre)
     }
@@ -17,6 +19,7 @@ impl Lettre {
 impl Drop for Lettre {
     fn drop(&mut self) {
         let l = HSTRING::from(self.0);
+        // SAFETY: `l` finit par un zéro et vit pendant l'appel ; sans cible, la lettre est retirée.
         let _ = unsafe { DefineDosDeviceW(DDD_REMOVE_DEFINITION, &l, None) };
     }
 }

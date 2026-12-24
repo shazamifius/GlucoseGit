@@ -34,6 +34,8 @@ pub(super) fn dire_les_formats(objet: &IDataObject) {
     if std::env::var_os("GLUCOSE_DEPOT").is_none() {
         return;
     }
+    // SAFETY: `objet` est une référence COM vivante, prêtée par l'appelant ; l'énumérateur rendu
+    // est à nous.
     let Ok(enumerateur) = (unsafe { objet.EnumFormatEtc(DATADIR_GET.0 as u32) }) else {
         crate::dire_erreur!("[Glucose] depot : l'objet refuse d'enumerer ses formats");
         return;
@@ -45,6 +47,8 @@ pub(super) fn dire_les_formats(objet: &IDataObject) {
         // **Une erreur de l'enumeration se dit** : elle etait avalee, et trois depots de la
         // session du 23/09 ont affiche une liste VIDE sans qu'on puisse savoir si l'objet ne
         // portait rien ou si Windows refusait de le dire.
+        // SAFETY: la tranche porte sa longueur, un seul format ; `lus` est à nous et vit pendant
+        // l'appel.
         let lu = unsafe { enumerateur.Next(&mut tampon, Some(&mut lus)) };
         if lu.is_err() {
             crate::dire_erreur!("    l'enumeration s'arrete sur une erreur : {lu:?}");
@@ -57,6 +61,7 @@ pub(super) fn dire_les_formats(objet: &IDataObject) {
         let nom = nom_du_format(f.cfFormat);
         // Ce qui est **disponible** compte autant que ce qui est offert : un format annonce
         // qui refuse `QueryGetData` est un format qu'on ne peut pas lire.
+        // SAFETY: `f` vit pendant l'appel, et son `ptd`, que personne n'a rendu, est encore valide.
         let lisible = unsafe { objet.QueryGetData(&f) }.is_ok();
         crate::dire_erreur!(
             "    {:5}  {:<34} tymed {:#06x}  index {:3}  {}",
@@ -93,6 +98,9 @@ pub(super) fn octets_du_format(objet: &IDataObject, format: u16) -> Vec<u8> {
     let Some(mut medium) = tirer(objet, format, TYMED_HGLOBAL, -1) else {
         return Vec::new();
     };
+    // SAFETY: `GetData` a rendu ce support pour une demande `TYMED_HGLOBAL` : l'union porte sa
+    // poignée. Les octets sont copiés et le verrou défait avant que le support soit rendu, une
+    // seule fois.
     unsafe {
         let lu = Bloc::prendre(medium.u.hGlobal).map(|bloc| bloc.copier());
         windows::Win32::System::Ole::ReleaseStgMedium(&mut medium);
@@ -135,6 +143,7 @@ pub(super) fn adresses_portees(objet: &IDataObject) -> Vec<String> {
 /// Le nom qu'un format porte, pour les formats nommés ; son numéro sinon.
 pub(super) fn nom_du_format(format: u16) -> String {
     let mut tampon = [0u16; 128];
+    // SAFETY: la tranche porte sa longueur : Windows n'écrit pas au-delà des 128 unités.
     let ecrits = unsafe {
         windows::Win32::System::DataExchange::GetClipboardFormatNameW(
             u32::from(format),
@@ -164,6 +173,7 @@ pub(super) fn format_enregistre(nom: &str) -> u16 {
     let large: Vec<u16> = nom.encode_utf16().chain(std::iter::once(0)).collect();
     // `RegisterClipboardFormatW` rend un `u32` dont seuls les seize bits bas servent de
     // format ; zéro signale l'échec, et c'est le seul cas que nous ayons à distinguer.
+    // SAFETY: `large` finit par un zéro et vit pendant l'appel.
     let numero = unsafe {
         windows::Win32::System::DataExchange::RegisterClipboardFormatW(PCWSTR(large.as_ptr()))
     };
@@ -183,6 +193,8 @@ pub(super) fn demande(format: u16, tymed: TYMED, index: i32) -> FORMATETC {
 
 /// Cet objet offre-t-il ce format ?
 pub(super) fn offre(objet: &IDataObject, format: u16, tymed: TYMED) -> bool {
+    // SAFETY: `objet` est vivant, et la demande, dont le `ptd` est nul, vit jusqu'à la fin de
+    // l'instruction.
     unsafe { objet.QueryGetData(&demande(format, tymed, -1)).is_ok() }
 }
 
@@ -201,6 +213,8 @@ pub(super) fn tirer(
         return None;
     }
     let demande = demande(format, tymed, index);
+    // SAFETY: `objet` est vivant, et `demande`, dont le `ptd` est nul, vit pendant les deux
+    // appels ; le support rendu passe à l'appelant.
     unsafe {
         // `QueryGetData` d'abord : un objet refuse `GetData` par une exception chez certains
         // fournisseurs, et une exception traversant une frontiere COM ne se rattrape pas.
@@ -229,12 +243,17 @@ impl Bloc {
     /// `poignee` doit être une poignée de mémoire globale valide, telle que Windows vient de
     /// la poser dans un `STGMEDIUM`.
     pub(in crate::plateforme) unsafe fn prendre(poignee: HGLOBAL) -> Option<Self> {
+        // SAFETY: `poignee` est une mémoire globale valide, l'appelant s'y engage (« Sûreté », plus
+        // haut).
         let pointeur = unsafe { GlobalLock(poignee) };
         if pointeur.is_null() {
             return None;
         }
+        // SAFETY: la même poignée, que le verrou posé juste au-dessus garde en place.
         let taille = unsafe { GlobalSize(poignee) };
         if taille == 0 {
+            // SAFETY: défait le verrou posé plus haut ; aucun `Bloc` ne naît, donc aucun `Drop` ne
+            // le redéfera.
             unsafe { GlobalUnlock(poignee).ok() };
             return None;
         }
@@ -247,12 +266,16 @@ impl Bloc {
 
     /// Les octets du bloc, copiés.
     pub(in crate::plateforme) fn copier(&self) -> Vec<u8> {
+        // SAFETY: `taille` ne dépasse pas `GlobalSize`, et le verrou tient les octets en place tant
+        // que `self` vit.
         unsafe { std::slice::from_raw_parts(self.pointeur.cast::<u8>(), self.taille).to_vec() }
     }
 
     /// Le bloc lu comme du texte large, jusqu'à son premier zéro.
     pub(super) fn texte_large(&self) -> String {
         let combien = self.taille / 2;
+        // SAFETY: `combien` unités tiennent dans `taille` octets, sous le verrou de `self` ; la
+        // mémoire globale est alignée sur huit octets, plus qu'il n'en faut à un `u16`.
         let large = unsafe { std::slice::from_raw_parts(self.pointeur.cast::<u16>(), combien) };
         let fin = large.iter().position(|c| *c == 0).unwrap_or(combien);
         String::from_utf16_lossy(&large[..fin])
@@ -261,6 +284,8 @@ impl Bloc {
 
 impl Drop for Bloc {
     fn drop(&mut self) {
+        // SAFETY: le verrou pris par `prendre`, défait une seule fois : un `Bloc` ne se copie pas,
+        // et part avant que son support soit rendu.
         unsafe {
             GlobalUnlock(self.poignee).ok();
         }
@@ -277,6 +302,8 @@ pub(crate) fn lot_porte(objet: &IDataObject) -> Option<Vec<u8>> {
         windows::Win32::System::Com::TYMED_HGLOBAL,
         -1,
     )?;
+    // SAFETY: comme dans `octets_du_format` : une mémoire globale demandée telle, copiée et
+    // déverrouillée avant que son support soit rendu, une seule fois.
     let tout = unsafe {
         let lu = Bloc::prendre(medium.u.hGlobal).map(|bloc| bloc.copier());
         windows::Win32::System::Ole::ReleaseStgMedium(&mut medium);

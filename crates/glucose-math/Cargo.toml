@@ -11,3 +11,6 @@ description = "Glucose Math — mise en page des formules LaTeX en géométrie p
 # `katex-rs` est le portage Rust du vrai KaTeX — lexer, expanseur de macros, métriques de
 # fontes, mise en page. Les features `wasm` (et donc tout JavaScript) ne sont pas prises.
 katex-rs = { version = "0.3", default-features = false }
+
+[lints]
+workspace = true

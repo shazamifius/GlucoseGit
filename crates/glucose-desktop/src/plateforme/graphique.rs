@@ -60,11 +60,13 @@ mod imp {
         /// Faite une fois, à l'ouverture de la carte : énumérer les adaptateurs coûte, lire le
         /// budget d'un adaptateur connu ne coûte presque rien.
         pub fn pour(vendeur: u32, appareil: u32) -> Option<Self> {
-            // Sûr : des appels COM sans pointeur brut ; les erreurs deviennent `None`.
+            // SAFETY: des appels COM sans pointeur brut ; les erreurs deviennent `None`.
             let fabrique: IDXGIFactory1 = unsafe { CreateDXGIFactory1() }.ok()?;
             (0..)
+                // SAFETY: la fabrique est comptée et vit ici ; un rang de trop rend une erreur, qui arrête.
                 .map_while(|rang| unsafe { fabrique.EnumAdapters1(rang) }.ok())
                 .find(|a: &IDXGIAdapter1| {
+                    // SAFETY: la carte est empruntée, donc vivante ; sa description revient par valeur.
                     unsafe { a.GetDesc1() }
                         .is_ok_and(|d| d.VendorId == vendeur && d.DeviceId == appareil)
                 })?
@@ -94,7 +96,7 @@ mod imp {
         #[cfg(test)]
         pub fn signaler(&self) {
             if let Some(v) = &self.veilleur {
-                // Sûr : l'événement vit autant que le veilleur.
+                // SAFETY: l'événement vit autant que le veilleur.
                 let _ = unsafe { SetEvent(v.evenement.0) };
             }
         }
@@ -103,7 +105,7 @@ mod imp {
         /// qu'il y occupe — ou `None` si Windows ne le dit pas.
         pub fn lire(&self) -> Option<MemoireGraphique> {
             let mut vu = DXGI_QUERY_VIDEO_MEMORY_INFO::default();
-            // Sûr : `vu` est local et du type que l'appel remplit.
+            // SAFETY: `vu` est local et du type que l'appel remplit.
             unsafe {
                 self.adaptateur
                     .QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &mut vu)
@@ -130,9 +132,11 @@ mod imp {
     /// Un événement de Windows, qu'un autre fil peut attendre.
     struct Evenement(HANDLE);
 
-    // Sûr : un handle d'événement s'attend et se signale depuis n'importe quel fil ; c'est
+    // SAFETY: un handle d'événement s'attend et se signale depuis n'importe quel fil ; c'est
     // l'usage pour lequel il existe.
     unsafe impl Send for Evenement {}
+    // SAFETY: la même raison : attendre et signaler un événement à plusieurs fils est son usage, et
+    // `Evenement` ne porte rien d'autre.
     unsafe impl Sync for Evenement {}
 
     /// **Le fil qui dort sur l'événement du budget**, et ce qu'il a vu.
@@ -147,18 +151,20 @@ mod imp {
 
     impl Veilleur {
         fn nouveau(adaptateur: &IDXGIAdapter3, reveil: super::Reveil) -> Option<Self> {
-            // Sûr : un événement anonyme, à remise automatique, fermé dans `drop`.
+            // SAFETY: un événement anonyme, à remise automatique, fermé dans `drop`.
             let brut = unsafe { CreateEventW(std::ptr::null(), 0, 0, std::ptr::null()) };
             if brut.is_null() {
                 return None;
             }
             let evenement = std::sync::Arc::new(Evenement(HANDLE(brut)));
-            // Sûr : l'événement vit autant que le veilleur, qui se désinscrit avant de le fermer.
+            // SAFETY: l'événement vit autant que le veilleur, qui se désinscrit avant de le fermer.
             let cookie = match unsafe {
                 adaptateur.RegisterVideoMemoryBudgetChangeNotificationEvent(evenement.0)
             } {
                 Ok(c) => c,
                 Err(_) => {
+                    // SAFETY: l'inscription a échoué et aucun fil n'est encore lancé : personne d'autre ne tient
+                    // l'événement, et on sort sans s'en resservir.
                     let _ = unsafe { CloseHandle(evenement.0) };
                     return None;
                 }
@@ -169,7 +175,7 @@ mod imp {
                 let (evenement, change, fermer) =
                     (evenement.clone(), change.clone(), fermer.clone());
                 std::thread::spawn(move || loop {
-                    // Sûr : l'événement vit tant que ce fil vit — `drop` l'attend avant de fermer.
+                    // SAFETY: l'événement vit tant que ce fil vit — `drop` l'attend avant de fermer.
                     unsafe { WaitForSingleObject(evenement.0, INFINITE) };
                     if fermer.load(Ordering::Relaxed) {
                         return;
@@ -193,7 +199,7 @@ mod imp {
 
     impl Drop for Veilleur {
         fn drop(&mut self) {
-            // Sûr : le cookie vient de l'inscription ; l'événement, réveillé une dernière fois,
+            // SAFETY: le cookie vient de l'inscription ; l'événement, réveillé une dernière fois,
             // n'est fermé qu'après que le fil qui l'attend s'est terminé.
             unsafe {
                 self.adaptateur
@@ -204,6 +210,8 @@ mod imp {
             if let Some(fil) = self.fil.take() {
                 let _ = fil.join();
             }
+            // SAFETY: l'inscription est retirée et le fil qui attendait est fini : plus personne ne se sert
+            // de l'événement, fermé ici une seule fois.
             let _ = unsafe { CloseHandle(self.evenement.0) };
         }
     }

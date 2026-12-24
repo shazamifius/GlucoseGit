@@ -139,7 +139,7 @@ mod plateforme {
             longueur: u32::try_from(size_of::<MemoryStatusEx>()).ok()?,
             ..Default::default()
         };
-        // Sûr : la structure est locale, correctement dimensionnée par son propre champ
+        // SAFETY: la structure est locale, correctement dimensionnée par son propre champ
         // `longueur`, et l'appel ne fait qu'y écrire des entiers.
         let ok = unsafe { GlobalMemoryStatusEx(&mut etat) } != 0;
         if !ok || etat.total_physique == 0 {
@@ -214,7 +214,7 @@ mod plateforme {
     fn entier(nom: &std::ffi::CStr) -> Option<u64> {
         let mut valeur: u64 = 0;
         let mut taille = size_of::<u64>();
-        // Sûr : `valeur` et `taille` sont locales et correctement appariées ; l'appel n'écrit
+        // SAFETY: `valeur` et `taille` sont locales et correctement appariées ; l'appel n'écrit
         // qu'au plus `taille` octets dans `valeur`.
         let code = unsafe {
             sysctlbyname(

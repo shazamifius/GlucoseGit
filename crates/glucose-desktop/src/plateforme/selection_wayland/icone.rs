@@ -108,13 +108,13 @@ impl Icone {
 
 /// Un fichier en mémoire, sans nom sur le disque.
 fn memoire_anonyme() -> Result<OwnedFd, String> {
-    // SAFETY : un nom terminé par un zéro, et des drapeaux valides ; le descripteur rendu, s'il
+    // SAFETY: un nom terminé par un zéro, et des drapeaux valides ; le descripteur rendu, s'il
     // est valide, n'appartient qu'à nous.
     let fd = unsafe { libc::memfd_create(c"glucose-ombre".as_ptr(), libc::MFD_CLOEXEC) };
     if fd < 0 {
         return Err(std::io::Error::last_os_error().to_string());
     }
-    // SAFETY : `fd` vient de naître, valide, et personne d'autre ne le tient.
+    // SAFETY: `fd` vient de naître, valide, et personne d'autre ne le tient.
     Ok(unsafe { OwnedFd::from_raw_fd(fd) })
 }
 

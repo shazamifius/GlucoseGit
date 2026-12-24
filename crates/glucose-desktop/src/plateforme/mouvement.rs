@@ -82,6 +82,8 @@ mod natif {
         let mut anime = windows::core::BOOL::default();
         let ou = std::ptr::from_mut(&mut anime).cast();
         let sans_rien_ecrire = SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0);
+        // SAFETY: pour cette question, Windows écrit un `BOOL` : `ou` pointe sur `anime`, qui en est un, local
+        // et vivant pendant l'appel.
         unsafe { SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, Some(ou), sans_rien_ecrire) }
             .ok()?;
         Some(!anime.as_bool())

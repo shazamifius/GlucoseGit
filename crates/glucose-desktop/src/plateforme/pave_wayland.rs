@@ -122,7 +122,7 @@ pub fn installer(
     facteur: Box<dyn Fn() -> f64 + Send>,
     reveil: Reveil,
 ) -> Result<PaveWayland, String> {
-    // SAFETY : voir ci-dessus — l'affichage de `winit` survit à ce fil, qui meurt avec Glucose.
+    // SAFETY: voir ci-dessus — l'affichage de `winit` survit à ce fil, qui meurt avec Glucose.
     let backend = unsafe {
         wayland_client::backend::Backend::from_foreign_display(affichage.as_ptr().cast())
     };

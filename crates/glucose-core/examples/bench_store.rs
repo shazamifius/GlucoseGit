@@ -26,6 +26,8 @@ static LIVE: AtomicUsize = AtomicUsize::new(0);
 
 struct Counting;
 
+// SAFETY: chaque appel passe tel quel à `System`, qui tient le contrat ; le compteur atomique
+// n'alloue rien.
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
         LIVE.fetch_add(l.size(), Ordering::Relaxed);

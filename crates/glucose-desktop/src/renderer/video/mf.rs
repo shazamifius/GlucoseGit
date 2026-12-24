@@ -55,7 +55,7 @@ pub(super) fn mf() -> Option<&'static Mf> {
 }
 
 fn charger() -> Option<Mf> {
-    // SAFETY : `mfplat.dll` se cherche dans le dossier du système seul (jamais celui du document
+    // SAFETY: `mfplat.dll` se cherche dans le dossier du système seul (jamais celui du document
     // ou de Glucose) ; chaque fonction prend le type de son en-tête (`mfapi.h`, `mfidl.h`).
     unsafe {
         let dll = LoadLibraryExW(w!("mfplat.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32).ok()?;
@@ -81,7 +81,7 @@ fn decode_le_h264(mf: &Mf) -> bool {
         guidSubtype: MFVideoFormat_H264,
     };
     let (mut liste, mut n) = (std::ptr::null_mut(), 0u32);
-    // SAFETY : `MFTEnumEx` rend un tableau de `n` activateurs alloué par COM : chacun est lâché,
+    // SAFETY: `MFTEnumEx` rend un tableau de `n` activateurs alloué par COM : chacun est lâché,
     // puis le tableau rendu à `CoTaskMemFree`.
     unsafe {
         let trouve = (mf.enumerer)(
@@ -107,7 +107,7 @@ impl Mf {
     /// **Un jeu d'attributs** vide, prêt pour `n` valeurs.
     pub(super) fn attributs(&self, n: u32) -> windows::core::Result<IMFAttributes> {
         let mut brut = std::ptr::null_mut();
-        // SAFETY : `MFCreateAttributes` rend une référence à nous, que `from_raw` prend.
+        // SAFETY: `MFCreateAttributes` rend une référence à nous, que `from_raw` prend.
         unsafe {
             (self.attributs)(&mut brut, n).ok()?;
             Ok(IMFAttributes::from_raw(brut))
@@ -117,7 +117,7 @@ impl Mf {
     /// **Le flot d'octets de Media Foundation** sur un `IStream` à nous.
     pub(super) fn flot_sur(&self, flot: &IStream) -> windows::core::Result<IMFByteStream> {
         let mut brut = std::ptr::null_mut();
-        // SAFETY : le flot reste à nous (la fonction prend sa propre référence) ; le flot rendu
+        // SAFETY: le flot reste à nous (la fonction prend sa propre référence) ; le flot rendu
         // est une référence à nous, que `from_raw` prend.
         unsafe {
             (self.flot_sur)(flot.as_raw(), &mut brut).ok()?;
@@ -135,12 +135,14 @@ pub(super) struct Demarre {
 
 impl Demarre {
     pub(super) fn de(mf: &Mf) -> Option<Self> {
-        // SAFETY : chaque démarrage réussi (`S_FALSE` compris) a sa fin, dans `Drop` ; un fil
+        // SAFETY: chaque démarrage réussi (`S_FALSE` compris) a sa fin, dans `Drop` ; un fil
         // déjà en appartement unique (`RPC_E_CHANGED_MODE`) le reste et n'a rien à rendre.
         let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
-        // SAFETY : manqué, `MFStartup` n'a rien à rendre ; COM, si.
+        // SAFETY: manqué, `MFStartup` n'a rien à rendre ; COM, si.
         if unsafe { (mf.demarrer)(MF_VERSION, MFSTARTUP_FULL) }.is_err() {
             if com {
+                // SAFETY: rend le `CoInitializeEx` réussi plus haut, sur ce même fil, avant tout
+                // objet COM.
                 unsafe { CoUninitialize() };
             }
             return None;
@@ -154,7 +156,7 @@ impl Demarre {
 
 impl Drop for Demarre {
     fn drop(&mut self) {
-        // SAFETY : le démarrage de `de` a réussi.
+        // SAFETY: le démarrage de `de` a réussi.
         unsafe {
             let _ = (self.arreter)();
             if self.com {

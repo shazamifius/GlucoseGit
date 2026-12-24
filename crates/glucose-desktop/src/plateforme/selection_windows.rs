@@ -80,6 +80,7 @@ thread_local! {
 
 /// Le numéro d'un format enregistré.
 fn format_nomme(nom: &str) -> Result<u16, String> {
+    // SAFETY: le nom finit par un zéro et vit pendant l'appel.
     match unsafe { RegisterClipboardFormatW(&HSTRING::from(nom)) } {
         0 => Err(format!("le format « {nom} » n'a pas pu être enregistré")),
         f => u16::try_from(f).map_err(|_| "format hors d'atteinte".into()),
@@ -182,6 +183,8 @@ pub fn liste_de_fichiers(chemins: &[PathBuf]) -> Vec<u8> {
 /// forme quand une application la lui demandera. Sur le fil de la fenêtre, qui tient OLE.
 pub fn confier_au_presse_papiers(formes: Formes) -> Result<(), String> {
     let objet: IDataObject = Selection::nouvelle(formes, Pour::PressePapiers)?.into();
+    // SAFETY: `objet` est une référence COM vivante, et OLE prend la sienne ; on est sur le fil de
+    // la fenêtre, qui tient OLE.
     unsafe { OleSetClipboard(&objet) }.map_err(|e| e.to_string())?;
     AU_PRESSE_PAPIERS.with(|p| *p.borrow_mut() = Some(objet));
     Ok(())
@@ -191,6 +194,8 @@ pub fn confier_au_presse_papiers(formes: Formes) -> Result<(), String> {
 /// toutes — un collage après coup le trouve encore. Sans effet si rien n'est parti d'ici.
 pub fn rendre_avant_de_quitter() {
     if AU_PRESSE_PAPIERS.with(|p| p.borrow_mut().take()).is_some() {
+        // SAFETY: aucun pointeur ; l'objet était dans la case de ce fil : c'est lui qui l'a confié
+        // à OLE.
         let _ = unsafe { OleFlushClipboard() };
     }
 }
@@ -201,6 +206,8 @@ pub fn rendre_avant_de_quitter() {
 #[allow(non_snake_case, clippy::not_unsafe_ptr_arg_deref)]
 impl IDataObject_Impl for Selection_Impl {
     fn GetData(&self, demande: *const FORMATETC) -> windows::core::Result<STGMEDIUM> {
+        // SAFETY: nul ou valide le temps de l'appel, c'est le contrat d'`IDataObject` ; `as_ref`
+        // refuse le nul.
         let demande = unsafe { demande.as_ref() }.ok_or(windows::core::Error::from(E_FAIL))?;
         let octets = match self.rendu(demande) {
             Some(rendu) => self
@@ -224,6 +231,7 @@ impl IDataObject_Impl for Selection_Impl {
     }
 
     fn QueryGetData(&self, demande: *const FORMATETC) -> windows::core::HRESULT {
+        // SAFETY: nul ou valide le temps de l'appel, comme dans `GetData`.
         match unsafe { demande.as_ref() } {
             Some(d) if self.rendu(d).is_some() || self.rangee(d).is_some() => S_OK,
             _ => DV_E_FORMATETC,
@@ -235,6 +243,8 @@ impl IDataObject_Impl for Selection_Impl {
         entree: *const FORMATETC,
         sortie: *mut FORMATETC,
     ) -> windows::core::HRESULT {
+        // SAFETY: nuls ou valides le temps de l'appel, comme dans `GetData` ; la sortie est une
+        // structure à part, que l'appelant nous laisse écrire.
         if let (Some(e), Some(s)) = unsafe { (entree.as_ref(), sortie.as_mut()) } {
             *s = *e;
             s.ptd = std::ptr::null_mut();
@@ -249,6 +259,8 @@ impl IDataObject_Impl for Selection_Impl {
         medium: *const STGMEDIUM,
         liberer: windows::core::BOOL,
     ) -> windows::core::Result<()> {
+        // SAFETY: nuls ou valides le temps de l'appel, comme dans `GetData` ; `as_ref` refuse le
+        // nul.
         let (Some(format), Some(support)) =
             (unsafe { format.as_ref() }, unsafe { medium.as_ref() })
         else {
@@ -257,9 +269,11 @@ impl IDataObject_Impl for Selection_Impl {
         if support.tymed != TYMED_HGLOBAL.0 as u32 {
             return Err(DV_E_TYMED.into());
         }
-        // SAFETY : un `STGMEDIUM` en mémoire globale porte une poignée valide le temps de l'appel.
+        // SAFETY: un `STGMEDIUM` en mémoire globale porte une poignée valide le temps de l'appel.
         let lu = unsafe { Bloc::prendre(support.u.hGlobal) }.map(|bloc| bloc.copier());
         if liberer.as_bool() {
+            // SAFETY: `liberer` nous confie le support, à rendre par nous seuls ; il est copié, et
+            // `support` n'est plus lu.
             unsafe { ReleaseStgMedium(medium.cast_mut()) };
         }
         let mut rangees = self.rangees.borrow_mut();
@@ -283,6 +297,8 @@ impl IDataObject_Impl for Selection_Impl {
                 tymed: TYMED_HGLOBAL.0 as u32,
             })
             .collect();
+        // SAFETY: la tranche porte sa longueur, et l'énumérateur copie les formats, dont le `ptd`
+        // est nul.
         unsafe { SHCreateStdEnumFmtEtc(&formats) }
     }
 

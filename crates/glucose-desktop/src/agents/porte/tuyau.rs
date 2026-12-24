@@ -27,13 +27,17 @@ use windows::Win32::System::IO::{GetOverlappedResult, OVERLAPPED};
 /// Une poignée, fermée quand le dernier bout du tuyau part.
 struct Poignee(HANDLE);
 
-// SAFETY : une poignée Windows n'est qu'un nombre que le noyau interprète ; ouverte en E/S
+// SAFETY: une poignée Windows n'est qu'un nombre que le noyau interprète ; ouverte en E/S
 // superposée, plusieurs fils peuvent y opérer en même temps (TUYAU-1).
 unsafe impl Send for Poignee {}
+// SAFETY: partagée, la poignée ne donne que son nombre, jamais changé ; chaque opération apporte sa
+// propre `OVERLAPPED` (TUYAU-1).
 unsafe impl Sync for Poignee {}
 
 impl Drop for Poignee {
     fn drop(&mut self) {
+        // SAFETY: `ouvrir` nous l'a donnée, et l'`Arc` ne la lâche qu'avec le dernier bout :
+        // personne ne s'en sert plus.
         let _ = unsafe { CloseHandle(self.0) };
     }
 }
@@ -49,6 +53,8 @@ impl Tuyau {
     pub(super) fn ouvrir(nom: &str) -> std::io::Result<Self> {
         let nom = HSTRING::from(nom);
         loop {
+            // SAFETY: `nom` vit pendant l'appel et finit par un zéro ; la poignée rendue est à
+            // nous.
             let h = unsafe {
                 CreateFileW(
                     &nom,
@@ -64,6 +70,7 @@ impl Tuyau {
                 Ok(h) => return Ok(Self(Arc::new(Poignee(h)))),
                 // Toutes les instances sont prises : la suivante naît dès qu'un agent se branche.
                 Err(e) if e.code() == ERROR_PIPE_BUSY.to_hresult() => {
+                    // SAFETY: `nom` vit pendant l'attente ; rien d'autre n'est prêté.
                     if !unsafe { WaitNamedPipeW(&nom, 2_000) }.as_bool() {
                         return Err(std::io::ErrorKind::TimedOut.into());
                     }
@@ -86,6 +93,8 @@ impl Tuyau {
         &self,
         f: impl FnOnce(HANDLE, *mut OVERLAPPED) -> windows::core::Result<()>,
     ) -> std::io::Result<usize> {
+        // SAFETY: un événement neuf, sans nom ni attributs : rien n'est prêté, et sa poignée est à
+        // nous.
         let evenement =
             unsafe { CreateEventW(None, true, false, None) }.map_err(std::io::Error::other)?;
         let mut ov = OVERLAPPED {
@@ -97,9 +106,13 @@ impl Tuyau {
             Err(e) if e.code() != ERROR_IO_PENDING.to_hresult() => Err(e),
             _ => {
                 let mut n = 0u32;
+                // SAFETY: `h` et `ov` sont ceux de l'opération lancée par `f`, et `true` attend sa
+                // fin : Windows n'écrit plus dans `ov` ensuite.
                 unsafe { GetOverlappedResult(h, &ov, &mut n, true) }.map(|()| n as usize)
             }
         };
+        // SAFETY: l'opération a été refusée ou attendue jusqu'au bout : plus rien ne signale cet
+        // événement.
         let _ = unsafe { CloseHandle(evenement) };
         match issue {
             Ok(n) => Ok(n),
@@ -112,12 +125,16 @@ impl Tuyau {
 
 impl Read for Tuyau {
     fn read(&mut self, tampon: &mut [u8]) -> std::io::Result<usize> {
+        // SAFETY: `operer` attend la fin de la lecture avant de rendre la main : `tampon` et `ov`
+        // vivent autant qu'elle.
         self.operer(|h, ov| unsafe { ReadFile(h, Some(tampon), None, Some(ov)) })
     }
 }
 
 impl Write for Tuyau {
     fn write(&mut self, octets: &[u8]) -> std::io::Result<usize> {
+        // SAFETY: `operer` attend la fin de l'écriture avant de rendre la main : `octets` et `ov`
+        // vivent autant qu'elle.
         self.operer(|h, ov| unsafe { WriteFile(h, Some(octets), None, Some(ov)) })
     }
 

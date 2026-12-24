@@ -69,7 +69,7 @@ fn sur_un_disque_d_ici(chemin: &Path) -> bool {
         return false;
     };
     let mut cible = [0u16; 512];
-    // SAFETY : le nom et le tampon vivent pendant l'appel, qui connaît la taille du tampon.
+    // SAFETY: le nom et le tampon vivent pendant l'appel, qui connaît la taille du tampon.
     let ecrit = unsafe { QueryDosDeviceW(&HSTRING::from(lecteur), Some(&mut cible)) };
     ecrit > 0 && String::from_utf16_lossy(&cible).starts_with(r"\Device\HarddiskVolume")
 }
@@ -96,7 +96,7 @@ fn donnees(objet: &IDataObject) -> Vec<u8> {
 /// Le nom et le contenu de la copie, lue avant que Chromium ne l'efface.
 fn copie_livree(objet: &IDataObject) -> Option<(String, Vec<u8>)> {
     let attente: IDataObjectAsyncCapability = objet.cast().ok()?;
-    // SAFETY : l'objet vit pendant tout l'appel, et l'opération commencée ici s'y finit.
+    // SAFETY: l'objet vit pendant tout l'appel, et l'opération commencée ici s'y finit.
     unsafe { attente.StartOperation(None) }.ok()?;
     let copie = fichiers_reels(objet).into_iter().next();
     let lue = copie.and_then(|chemin| {
@@ -104,7 +104,7 @@ fn copie_livree(objet: &IDataObject) -> Option<(String, Vec<u8>)> {
         let nom = chemin.file_name()?.to_string_lossy().into_owned();
         Some((nom, petite.then(|| std::fs::read(&chemin).ok())??))
     });
-    // SAFETY : la même opération, finie ; son résultat ne change plus rien pour nous.
+    // SAFETY: la même opération, finie ; son résultat ne change plus rien pour nous.
     let _ = unsafe { attente.EndOperation(S_OK, None, DROPEFFECT_COPY.0) };
     lue
 }

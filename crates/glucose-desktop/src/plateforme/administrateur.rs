@@ -7,7 +7,7 @@
 
 /// Lance `programme` avec `arguments` en administrateur, et attend sa fin.
 pub fn lancer(programme: &str, arguments: &[&std::ffi::OsStr]) -> Result<(), String> {
-    // SAFETY : `geteuid` ne lit que l'identité du processus ; elle ne peut pas échouer.
+    // SAFETY: `geteuid` ne lit que l'identité du processus ; elle ne peut pas échouer.
     let deja = unsafe { libc::geteuid() } == 0;
     let mut commande = if deja {
         std::process::Command::new(programme)

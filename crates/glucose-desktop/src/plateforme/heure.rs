@@ -85,7 +85,7 @@ mod imp {
         };
         let mut utc = SYSTEMTIME::default();
         let mut local = SYSTEMTIME::default();
-        // SAFETY : les deux appels lisent et écrivent des structures possédées ici, vivantes
+        // SAFETY: les deux appels lisent et écrivent des structures possédées ici, vivantes
         // pendant l'appel ; `None` demande le fuseau courant du système.
         unsafe {
             FileTimeToSystemTime(&ft, &mut utc).ok()?;
@@ -109,9 +109,10 @@ mod imp {
 
     pub(super) fn heure_locale(instant_ms: i64) -> Option<HeureLocale> {
         let secondes = libc::time_t::try_from(instant_ms.div_euclid(1000)).ok()?;
-        // SAFETY : `tm` est une structure de nombres, valide à zéro ; `localtime_r` n'écrit que
+        // SAFETY: `tm` est une structure de nombres, valide à zéro ; `localtime_r` n'écrit que
         // dans elle, et ne garde aucun des deux pointeurs.
         let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+        // SAFETY: `secondes` et `tm` sont locales et vivent pendant l'appel.
         if unsafe { libc::localtime_r(&secondes, &mut tm) }.is_null() {
             return None;
         }
@@ -181,7 +182,7 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .expect("apres 1970")
             .as_millis() as i64;
-        // SAFETY : l'appel ne fait que rendre une structure par valeur.
+        // SAFETY: l'appel ne fait que rendre une structure par valeur.
         let horloge = unsafe { GetLocalTime() };
         let converti = heure_locale(maintenant).expect("Windows connaît son fuseau");
         let minutes = |h: u16, m: u16| i32::from(h) * 60 + i32::from(m);

@@ -42,6 +42,7 @@ pub(super) struct Poignee(pub(super) *mut core::ffi::c_void);
 impl Drop for Poignee {
     fn drop(&mut self) {
         if !self.0.is_null() {
+            // SAFETY: la poignée n'est pas nulle, vient de WinHTTP, et ne se copie pas : elle n'est fermée qu'ici.
             unsafe { WinHttpCloseHandle(self.0).ok() };
         }
     }
@@ -74,6 +75,8 @@ pub(super) fn telecharger(
     piste.juger_le_nom(adresse, passe)?;
     let requete = ouvrir(adresse, "GET", passe)?;
     let jamais = WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_ne_bytes();
+    // SAFETY: la requête est ouverte et vit dans `requete` ; `jamais` vit pendant l'appel, avec la taille
+    // d'un `u32`. La session est synchrone : rien n'est gardé après le retour.
     unsafe {
         WinHttpSetOption(
             Some(requete.requete.0),
@@ -110,7 +113,7 @@ fn juger_qui_repond(requete: &Poignee, adresse: &Adresse, piste: &Piste) -> Resu
         cbSize: taille,
         ..Default::default()
     };
-    // SAFETY : la requête est ouverte, sa réponse reçue, et `infos` fait la taille dite.
+    // SAFETY: la requête est ouverte, sa réponse reçue, et `infos` fait la taille dite.
     unsafe {
         WinHttpQueryOption(
             requete.0,
@@ -132,12 +135,12 @@ fn lire_l_adresse(brute: SOCKADDR_STORAGE) -> Option<SocketAddr> {
     let ou = &raw const brute;
     let (ip, port) = match brute.ss_family {
         AF_INET => {
-            // SAFETY : sa famille dit ce qu'elle porte, et un `SOCKADDR_STORAGE` les contient toutes.
+            // SAFETY: sa famille dit ce qu'elle porte, et un `SOCKADDR_STORAGE` les contient toutes.
             let v4 = unsafe { ou.cast::<SOCKADDR_IN>().read() };
             (IpAddr::V4(Ipv4Addr::from(v4.sin_addr)), v4.sin_port)
         }
         AF_INET6 => {
-            // SAFETY : comme ci-dessus.
+            // SAFETY: comme ci-dessus.
             let v6 = unsafe { ou.cast::<SOCKADDR_IN6>().read() };
             (IpAddr::V6(Ipv6Addr::from(v6.sin6_addr)), v6.sin6_port)
         }
@@ -149,6 +152,8 @@ fn lire_l_adresse(brute: SOCKADDR_STORAGE) -> Option<SocketAddr> {
 /// Où la réponse renvoie : son en-tête `Location`. WinHTTP dit d'abord sa taille, en octets, puis l'écrit.
 fn renvoi(requete: &Poignee) -> Option<String> {
     let mut taille = 0u32;
+    // SAFETY: la requête est empruntée, donc ouverte ; `taille` dit d'abord zéro sans tampon, puis la
+    // longueur en octets de `texte`, que WinHTTP ne dépasse pas.
     let lire = |tampon: Option<*mut core::ffi::c_void>, taille: &mut u32| unsafe {
         WinHttpQueryHeaders(
             requete.0,
@@ -182,6 +187,8 @@ pub(super) fn envoyer(
     .encode_utf16()
     .collect();
     let longueur = u32::try_from(corps.len()).map_err(|_| "corps trop lourd".to_string())?;
+    // SAFETY: la requête est ouverte ; `entetes` passe avec sa longueur, `corps` avec la sienne, et les
+    // deux vivent jusqu'à la réponse reçue : la session est synchrone.
     unsafe {
         WinHttpSendRequest(
             requete.requete.0,
@@ -217,6 +224,8 @@ pub(super) fn echanger(
     let en_tetes: Vec<u16> = en_tetes.encode_utf16().collect();
     let longueur =
         u32::try_from(demande.corps.len()).map_err(|_| "corps trop lourd".to_string())?;
+    // SAFETY: la requête est ouverte ; `en_tetes` passe avec sa longueur, le corps avec la sienne, et les
+    // deux vivent jusqu'à la réponse reçue : la session est synchrone.
     unsafe {
         WinHttpSetTimeouts(requete.requete.0, DELAI_MS, DELAI_MS, DELAI_MS, attente)
             .map_err(|e| format!("delais : {e}"))?;
@@ -275,9 +284,11 @@ struct Requete {
 /// session de WinHTTP se partagent entre fils : c'est l'usage qu'il prévoit.
 struct Session(Poignee);
 
-// SAFETY : une poignée de session WinHTTP s'emploie de n'importe quel fil, et celle-ci n'est
+// SAFETY: une poignée de session WinHTTP s'emploie de n'importe quel fil, et celle-ci n'est
 // jamais fermée.
 unsafe impl Send for Session {}
+// SAFETY: la même raison : WinHTTP admet plusieurs fils à la fois sur une session, et rien ne change
+// `Session` une fois posée.
 unsafe impl Sync for Session {}
 
 static SESSION: std::sync::OnceLock<Option<Session>> = std::sync::OnceLock::new();
@@ -293,6 +304,8 @@ fn session() -> Result<*mut core::ffi::c_void, String> {
 
 /// Ouvre la session, avec ses délais et la compression.
 fn ouvrir_la_session() -> Result<Poignee, String> {
+    // SAFETY: le nom et `toutes` vivent pendant leur appel ; la session n'est employée qu'une fois jugée non
+    // nulle (`ou`), et `Poignee` la ferme si la suite échoue.
     unsafe {
         let session = Poignee(WinHttpOpen(
             &HSTRING::from(NAVIGATEUR),
@@ -320,6 +333,8 @@ fn ouvrir_la_session() -> Result<Poignee, String> {
 /// Ouvre la requête de cette adresse, de ce verbe (`GET`, `POST`…), dans la session de Glucose.
 fn ouvrir(adresse: &Adresse, verbe: &str, _: &Passe) -> Result<Requete, String> {
     let session = session()?;
+    // SAFETY: la session ne se ferme jamais ; la connexion n'est employée que non nulle (`ou`) et vit plus
+    // longtemps que sa requête (l'ordre des champs) ; chaque `HSTRING` vit jusqu'au retour de son appel.
     unsafe {
         let connexion = Poignee(WinHttpConnect(
             session,
@@ -354,6 +369,8 @@ fn ouvrir(adresse: &Adresse, verbe: &str, _: &Passe) -> Result<Requete, String> 
 pub(super) fn statut(requete: &Poignee) -> Result<u32, String> {
     let mut code = 0u32;
     let mut taille = core::mem::size_of::<u32>() as u32;
+    // SAFETY: la requête est empruntée, donc ouverte ; `code` est un `u32`, le nombre que ce drapeau
+    // demande, et `taille` est la sienne.
     unsafe {
         WinHttpQueryHeaders(
             requete.0,
@@ -373,6 +390,7 @@ fn lire_le_corps(requete: &Poignee, limite: usize) -> Result<Vec<u8>, String> {
     let mut corps = Vec::new();
     loop {
         let mut disponible = 0u32;
+        // SAFETY: la requête est empruntée, donc ouverte ; `disponible` est local, et l'appel synchrone.
         unsafe { WinHttpQueryDataAvailable(requete.0, &mut disponible) }
             .map_err(|e| raison("lecture", &e))?;
         if disponible == 0 {
@@ -381,6 +399,8 @@ fn lire_le_corps(requete: &Poignee, limite: usize) -> Result<Vec<u8>, String> {
         let debut = corps.len();
         corps.resize(debut + disponible as usize, 0);
         let mut lus = 0u32;
+        // SAFETY: `corps` vient de grandir de `disponible` octets après `debut` : la lecture y tient ; `lus`
+        // est local, et l'appel synchrone ne garde ni l'un ni l'autre.
         unsafe {
             WinHttpReadData(
                 requete.0,
@@ -410,7 +430,7 @@ mod tests {
         for ecrite in ["192.168.1.9:8080", "[fd00::1]:443"] {
             let ecrite: SocketAddr = ecrite.parse().expect("une adresse");
             let mut brute = SOCKADDR_STORAGE::default();
-            // SAFETY : un `SOCKADDR_STORAGE` contient toute adresse, à son alignement.
+            // SAFETY: un `SOCKADDR_STORAGE` contient toute adresse, à son alignement.
             unsafe {
                 (&raw mut brute)
                     .cast::<SOCKADDR_INET>()

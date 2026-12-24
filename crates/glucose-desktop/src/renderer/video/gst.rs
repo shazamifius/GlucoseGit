@@ -62,7 +62,7 @@ macro_rules! table {
         impl Gst {
             fn ouvrir(bibliotheques: Vec<Library>) -> Option<Self> {
                 let [$($lib),*] = &bibliotheques[..] else { return None };
-                // SAFETY : chaque symbole est pris avec la signature de l'en-tête de GStreamer
+                // SAFETY: chaque symbole est pris avec la signature de l'en-tête de GStreamer
                 // 1.x ; les bibliothèques vivent dans la table, donc autant que ses pointeurs.
                 unsafe {
                     Some(Self {
@@ -142,17 +142,17 @@ pub(super) fn gst() -> Option<&'static Gst> {
 
 fn ouvrir() -> Option<Gst> {
     let bibliotheques = (BIBLIOTHEQUES.iter())
-        // SAFETY : ouvrir une bibliothèque du système exécute ses constructeurs ; ceux de GLib
-        // et de GStreamer n'ont pas d'effet de bord hors d'elles.
         .map(|nom| {
+            // SAFETY: ouvrir une bibliothèque du système exécute ses constructeurs ; ceux de GLib
+            // et de GStreamer n'ont pas d'effet de bord hors d'elles.
             unsafe { Library::new(nom) }
                 .map_err(|e| crate::dire_erreur!("[video] {nom} : {e}"))
                 .ok()
         })
         .collect::<Option<Vec<_>>>()?;
     let gst = Gst::ouvrir(bibliotheques)?;
-    // SAFETY : `gst_init_check` accepte des arguments nuls ; appelé une seule fois (OnceLock).
     let debut = std::time::Instant::now();
+    // SAFETY: `gst_init_check` accepte des arguments nuls ; appelé une seule fois (OnceLock).
     let pret = unsafe {
         (gst.gst_init_check)(
             std::ptr::null_mut(),

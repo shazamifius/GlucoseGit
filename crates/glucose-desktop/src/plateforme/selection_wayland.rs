@@ -171,7 +171,7 @@ pub(super) fn installer(
     facteur: Box<dyn Fn() -> f64 + Send>,
     depots: (Sender<Depot>, super::Reveil),
 ) -> Result<(), String> {
-    // SAFETY : voir ci-dessus — l'affichage de `winit` survit à ce fil, qui meurt avec Glucose.
+    // SAFETY: voir ci-dessus — l'affichage de `winit` survit à ce fil, qui meurt avec Glucose.
     let backend = unsafe {
         wayland_client::backend::Backend::from_foreign_display(affichage.as_ptr().cast())
     };
@@ -218,7 +218,7 @@ pub(super) fn glisser(
     use wayland_client::protocol::wl_surface::WlSurface;
     use wayland_client::Proxy;
     let pont = pont()?;
-    // SAFETY : la surface de `winit` vit autant que sa fenêtre, que le glisser ne survit pas.
+    // SAFETY: la surface de `winit` vit autant que sa fenêtre, que le glisser ne survit pas.
     let id = unsafe {
         wayland_client::backend::ObjectId::from_ptr(WlSurface::interface(), surface.as_ptr().cast())
     }

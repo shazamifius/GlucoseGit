@@ -49,7 +49,7 @@ mod imp {
 
     pub fn etat() -> EtatMachine {
         let mut s = SYSTEM_POWER_STATUS::default();
-        // SAFETY : `s` est une structure valide, que l'appel remplit.
+        // SAFETY: `s` est une structure valide, que l'appel remplit.
         if unsafe { GetSystemPowerStatus(&mut s) }.is_err() {
             return EtatMachine::default();
         }
@@ -67,7 +67,7 @@ mod imp {
     pub fn depuis_le_demarrage_ms() -> Option<u64> {
         // Sommeil et veille prolongée compris : c'est ce qui fait de la différence avec
         // l'heure présente un instant fixe.
-        // SAFETY : un compteur du système, sans argument ni état partagé.
+        // SAFETY: un compteur du système, sans argument ni état partagé.
         Some(unsafe { windows::Win32::System::SystemInformation::GetTickCount64() })
     }
 }
@@ -116,8 +116,9 @@ mod imp {
     /// noyau tient, sans lire de fichier ; Android ferme `/proc/uptime` à certaines
     /// applications (son journal l'envoyait vide).
     pub fn depuis_le_demarrage_ms() -> Option<u64> {
-        // SAFETY : `t` est une structure de nombres, que l'appel remplit.
+        // SAFETY: `t` est une structure de nombres, que l'appel remplit.
         let mut t: libc::timespec = unsafe { std::mem::zeroed() };
+        // SAFETY: `t` est à nous et vit pendant l'appel, qui n'écrit que lui.
         if unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut t) } != 0 {
             return None;
         }

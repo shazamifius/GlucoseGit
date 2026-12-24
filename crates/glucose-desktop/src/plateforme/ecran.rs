@@ -87,15 +87,17 @@ mod imp {
 
     /// La même, pour une poignée de fenêtre Windows : ce que l'épreuve emploie, sans `winit`.
     pub(super) fn carte_de_la_poignee(hwnd: HWND) -> Option<(Identite, Option<Preference>)> {
-        // Sûr : une poignée de fenêtre vivante ; l'appel ne fait que la lire.
+        // SAFETY: une poignée de fenêtre vivante ; l'appel ne fait que la lire.
         let moniteur = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
-        // Sûr : des appels COM sans pointeur brut ; les erreurs deviennent `None`.
+        // SAFETY: des appels COM sans pointeur brut ; les erreurs deviennent `None`.
         let fabrique: IDXGIFactory6 = unsafe { CreateDXGIFactory1() }.ok()?;
         let ecran = (0..)
+            // SAFETY: la fabrique est comptée et vit ici ; un rang de trop rend une erreur, qui arrête.
             .map_while(|rang| unsafe { fabrique.EnumAdapters1(rang) }.ok())
             .find(|a| porte(a, moniteur))
             .and_then(|a| identite(&a))?;
         let premiere = |preference: DXGI_GPU_PREFERENCE| {
+            // SAFETY: la même fabrique ; l'appel vérifie lui-même que la carte rendue est du type demandé.
             unsafe { fabrique.EnumAdapterByGpuPreference::<IDXGIAdapter1>(0, preference) }
                 .ok()
                 .and_then(|a| identite(&a))
@@ -108,11 +110,14 @@ mod imp {
     /// Une des sorties de cette carte porte-t-elle ce moniteur ?
     fn porte(carte: &IDXGIAdapter1, moniteur: HMONITOR) -> bool {
         (0..)
+            // SAFETY: la carte est empruntée, donc vivante ; un rang de trop rend une erreur, qui arrête.
             .map_while(|rang| unsafe { carte.EnumOutputs(rang) }.ok())
+            // SAFETY: la sortie vient d'être rendue et vit ici ; sa description revient par valeur.
             .any(|sortie| unsafe { sortie.GetDesc() }.is_ok_and(|d| d.Monitor == moniteur))
     }
 
     fn identite(carte: &IDXGIAdapter1) -> Option<Identite> {
+        // SAFETY: la carte est empruntée, donc vivante ; sa description revient par valeur.
         unsafe { carte.GetDesc1() }
             .ok()
             .map(|d| (d.VendorId, d.DeviceId))
@@ -193,6 +198,8 @@ mod tests {
         use windows::Win32::UI::WindowsAndMessaging::{
             CreateWindowExW, DestroyWindow, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
         };
+        // SAFETY: « STATIC » est une classe du système, les deux textes sont constants et terminés par
+        // un zéro ; ni parent, ni menu, ni donnée à faire vivre.
         let fenetre = unsafe {
             CreateWindowExW(
                 WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
@@ -211,6 +218,7 @@ mod tests {
         }
         .expect("une fenetre hors de l'ecran");
         let lu = imp::carte_de_la_poignee(fenetre);
+        // SAFETY: la fenêtre créée plus haut par ce même fil, détruite une seule fois.
         let _ = unsafe { DestroyWindow(fenetre) };
         crate::dire_erreur!("ECRAN-1 sur cette machine : {lu:x?}");
         if let Some(((vendeur, _), _)) = lu {

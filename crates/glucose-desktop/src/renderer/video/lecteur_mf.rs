@@ -98,7 +98,7 @@ struct Moteur(IMFMediaEngine);
 
 impl Drop for Moteur {
     fn drop(&mut self) {
-        // SAFETY : le moteur vit jusqu'ici ; rien ne s'en sert après.
+        // SAFETY: le moteur vit jusqu'ici ; rien ne s'en sert après.
         let _ = unsafe { self.0.Shutdown() };
     }
 }
@@ -125,7 +125,10 @@ pub(crate) struct LecteurVideo {
 /// COM et Media Foundation démarrés sur ce fil, jusqu'à la fin du moteur.
 unsafe fn preparer(mf: &Mf, lieu: &Lieu) -> Option<(Moteur, Arc<Etat>)> {
     let etat = Arc::new(Etat::default());
+    // SAFETY: COM et Media Foundation sont démarrés sur ce fil, l'appelant s'y engage (« Safety »,
+    // plus haut).
     let moteur = Moteur(unsafe { creer(mf, &etat) }.ok()?);
+    // SAFETY: le même engagement que pour `creer` ; le moteur, tenu par `Moteur`, est vivant.
     unsafe { charger(mf, &moteur.0, lieu) }?;
     etat.attendre(PREPARATION, |n| !n.chargee && !n.faute);
     etat.lire(|n| n.chargee && !n.faute)
@@ -139,11 +142,13 @@ impl LecteurVideo {
     pub(crate) fn ouvrir(lieu: Lieu, _avec_le_son: bool) -> Option<Self> {
         let mf = mf()?;
         let demarre = Demarre::de(mf)?;
-        // SAFETY : COM et Media Foundation sont démarrés sur ce fil, et le restent jusqu'à la fin
+        // SAFETY: COM et Media Foundation sont démarrés sur ce fil, et le restent jusqu'à la fin
         // de `demarre`, qui part après le moteur (les locales partent à rebours, les champs dans
         // l'ordre).
         let (moteur, etat) = unsafe { preparer(mf, &lieu) }?;
+        // SAFETY: `preparer` ne rend un moteur qu'une fois sa vidéo chargée.
         let taille = unsafe { taille(&moteur.0) }?;
+        // SAFETY: `demarre` garde COM démarré sur ce fil, et part après le bitmap.
         let image = unsafe { bitmap(taille) }.ok()?;
         Some(Self {
             moteur,
@@ -209,7 +214,7 @@ impl LecteurVideo {
     /// tel qu'il était.
     pub(crate) fn revenir_au_debut(&mut self) -> bool {
         self.etat.lire(|n| n.au_bout = false);
-        // SAFETY : le moteur vit autant que le lecteur.
+        // SAFETY: le moteur vit autant que le lecteur.
         if unsafe { self.moteur.0.SetCurrentTime(0.0) }.is_ok() {
             self.jouer(true);
             if let Ok(Some(toile)) = self.suivante(AVANT_PLAY) {
@@ -217,7 +222,7 @@ impl LecteurVideo {
                 return true;
             }
         }
-        // SAFETY : comme `ouvrir` ; l'ancien moteur s'arrête quand le neuf le remplace.
+        // SAFETY: comme `ouvrir` ; l'ancien moteur s'arrête quand le neuf le remplace.
         unsafe {
             let muet = self.moteur.0.GetMuted().as_bool();
             let Some((moteur, etat)) = preparer(self.mf, &self.lieu) else {
@@ -232,7 +237,7 @@ impl LecteurVideo {
     }
 
     pub(crate) fn jouer(&self, oui: bool) {
-        // SAFETY : comme `revenir_au_debut`.
+        // SAFETY: comme `revenir_au_debut`.
         let _ = unsafe {
             match oui {
                 true => self.moteur.0.Play(),
@@ -242,7 +247,7 @@ impl LecteurVideo {
     }
 
     pub(crate) fn couper_le_son(&self, oui: bool) {
-        // SAFETY : comme `revenir_au_debut`.
+        // SAFETY: comme `revenir_au_debut`.
         let _ = unsafe { self.moteur.0.SetMuted(oui) };
     }
 
@@ -251,7 +256,7 @@ impl LecteurVideo {
     fn image_neuve(&self) -> bool {
         let moteur = &self.moteur.0;
         let mut quand = 0i64;
-        // SAFETY : le moteur vit autant que le lecteur ; `quand` reçoit l'heure de l'image.
+        // SAFETY: le moteur vit autant que le lecteur ; `quand` reçoit l'heure de l'image.
         unsafe { (moteur.vtable().OnVideoStreamTick)(moteur.as_raw(), &mut quand) == S_OK }
     }
 
@@ -277,7 +282,7 @@ impl LecteurVideo {
             Width: l,
             Height: h,
         };
-        // SAFETY : le bitmap a la taille du cadre ; ses octets ne se lisent que sous le verrou,
+        // SAFETY: le bitmap a la taille du cadre ; ses octets ne se lisent que sous le verrou,
         // qui vit jusqu'à la fin du bloc.
         unsafe {
             (self.moteur.0)
@@ -306,6 +311,8 @@ impl LecteurVideo {
 /// # Safety
 /// COM et Media Foundation démarrés sur ce fil.
 unsafe fn creer(mf: &Mf, etat: &Arc<Etat>) -> windows::core::Result<IMFMediaEngine> {
+    // SAFETY: COM et Media Foundation sont démarrés (« Safety », plus haut) ; les attributs
+    // tiennent leur propre référence sur l'écoute, et le moteur la sienne.
     unsafe {
         let fabrique: IMFMediaEngineClassFactory =
             CoCreateInstance(&CLSID_MFMediaEngineClassFactory, None, CLSCTX_INPROC_SERVER)?;
@@ -325,6 +332,8 @@ unsafe fn creer(mf: &Mf, etat: &Arc<Etat>) -> windows::core::Result<IMFMediaEngi
 /// Comme [`creer`].
 unsafe fn charger(mf: &Mf, moteur: &IMFMediaEngine, lieu: &Lieu) -> Option<()> {
     let (flot, nom) = flot::Flot::ouvrir(lieu)?;
+    // SAFETY: le moteur est vivant, prêté par l'appelant ; il prend sa propre référence sur le
+    // flot, et une copie du nom.
     unsafe {
         let octets = mf.flot_sur(&flot).ok()?;
         let moteur_ex: IMFMediaEngineEx = moteur.cast().ok()?;
@@ -341,6 +350,7 @@ unsafe fn charger(mf: &Mf, moteur: &IMFMediaEngine, lieu: &Lieu) -> Option<()> {
 /// Un moteur qui a chargé sa vidéo.
 unsafe fn taille(moteur: &IMFMediaEngine) -> Option<(u32, u32)> {
     let (mut l, mut h) = (0, 0);
+    // SAFETY: `l` et `h` sont à nous et vivent pendant l'appel ; le moteur est vivant.
     unsafe { moteur.GetNativeVideoSize(Some(&mut l), Some(&mut h)) }.ok()?;
     (l > 0 && h > 0).then_some((l, h))
 }
@@ -350,6 +360,8 @@ unsafe fn taille(moteur: &IMFMediaEngine) -> Option<(u32, u32)> {
 /// # Safety
 /// COM démarré sur ce fil.
 unsafe fn bitmap((l, h): (u32, u32)) -> windows::core::Result<IWICBitmap> {
+    // SAFETY: COM est démarré sur ce fil (« Safety », plus haut) ; le bitmap alloue lui-même sa
+    // mémoire.
     unsafe {
         let wic: IWICImagingFactory =
             CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
@@ -401,7 +413,7 @@ mod tests {
                 if dit.elapsed() >= Duration::from_millis(500) {
                     dit = Instant::now();
                     let m = &lecteur.moteur.0;
-                    // SAFETY : le moteur vit autant que le lecteur.
+                    // SAFETY: le moteur vit autant que le lecteur.
                     let (t, pause, bout, pret) = unsafe {
                         (
                             m.GetCurrentTime(),
@@ -449,7 +461,7 @@ mod tests {
             assert!(debut.elapsed() < Duration::from_secs(10), "jamais finie");
         }
         assert!(lecteur.revenir_au_debut());
-        // SAFETY : le moteur vit autant que le lecteur.
+        // SAFETY: le moteur vit autant que le lecteur.
         assert!(
             !unsafe { lecteur.moteur.0.GetMuted() }.as_bool(),
             "le son recoupé"

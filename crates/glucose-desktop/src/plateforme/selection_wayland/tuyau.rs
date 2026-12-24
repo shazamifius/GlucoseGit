@@ -23,7 +23,7 @@ fn attendre(fd: &impl AsFd, evenement: libc::c_short, patience: Duration) -> Res
     };
     let ms = libc::c_int::try_from(patience.as_millis()).unwrap_or(libc::c_int::MAX);
     loop {
-        // SAFETY : un seul `pollfd`, vivant pendant l'appel, sur un descripteur ouvert.
+        // SAFETY: un seul `pollfd`, vivant pendant l'appel, sur un descripteur ouvert.
         let n = unsafe { libc::poll(&mut attente, 1, ms) };
         match n {
             1.. => return Ok(()),
@@ -62,7 +62,7 @@ pub(super) fn lire_tout(
 /// transfert. Un lecteur parti fait une erreur (`EPIPE` — Rust ignore `SIGPIPE`), jamais un gel.
 pub(super) fn ecrire_tout(fd: std::os::fd::OwnedFd, octets: &[u8]) -> Result<(), String> {
     // Non bloquant : chaque attente passe par `poll`, et se borne.
-    // SAFETY : `fcntl` sur un descripteur que nous possédons.
+    // SAFETY: `fcntl` sur un descripteur que nous possédons.
     unsafe {
         let drapeaux = libc::fcntl(fd.as_raw_fd(), libc::F_GETFL);
         libc::fcntl(fd.as_raw_fd(), libc::F_SETFL, drapeaux | libc::O_NONBLOCK);

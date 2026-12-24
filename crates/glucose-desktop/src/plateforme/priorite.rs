@@ -55,17 +55,22 @@ mod natif {
     };
 
     pub fn ceder() {
-        // Le pseudo-handle du fil courant : il ne s'ouvre ni ne se ferme. Un refus laisse le
+        // SAFETY: le pseudo-handle du fil courant : il ne s'ouvre ni ne se ferme. Un refus laisse le
         // fil à sa priorité — il travaille, simplement sans céder.
         let moi = unsafe { GetCurrentThread() };
+        // SAFETY: le même pseudo-handle, celui du fil qui appelle, et une valeur de Windows.
         let _ = unsafe { SetThreadPriority(moi, THREAD_PRIORITY_BELOW_NORMAL) };
+        // SAFETY: le même pseudo-handle, et un booléen.
         let _ = unsafe { SetThreadPriorityBoost(moi, true) };
     }
 
     pub fn cede() -> Option<bool> {
+        // SAFETY: le pseudo-handle du fil courant ne s'ouvre ni ne se ferme.
         let moi = unsafe { GetCurrentThread() };
+        // SAFETY: le même pseudo-handle, que l'appel ne fait que lire.
         let priorite = unsafe { GetThreadPriority(moi) };
         let mut sans_dopage = windows::core::BOOL::default();
+        // SAFETY: le même pseudo-handle ; `sans_dopage` est local et du type que l'appel remplit.
         unsafe { GetThreadPriorityBoost(moi, &mut sans_dopage) }.ok()?;
         Some(priorite == THREAD_PRIORITY_BELOW_NORMAL.0 && sans_dopage.as_bool())
     }

@@ -84,12 +84,14 @@ fn pages_presentes(debut: *const u8, longueur: usize) -> usize {
         })
         .collect();
     let taille = std::mem::size_of_val(pages.as_slice()) as u32;
-    // Sûr : le tableau est local et dimensionné par sa propre taille.
+    // SAFETY: le tableau est local et dimensionné par sa propre taille.
     unsafe { QueryWorkingSetEx(GetCurrentProcess(), pages.as_mut_ptr().cast(), taille) }
         .expect("le système dit toujours quelles pages il tient");
     // Le bit 0 est `Valid` : la page est dans la mémoire de travail.
     pages
         .iter()
+        // SAFETY: les champs de l'union sont tous des entiers de même place, que l'appel a remplis : toute
+        // valeur s'y lit.
         .filter(|p| unsafe { p.VirtualAttributes.Flags } & 1 == 1)
         .count()
 }

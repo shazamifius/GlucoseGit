@@ -42,7 +42,7 @@ pub(super) fn poser(zones: Zones) {
 pub(super) fn habiller(fenetre: isize) -> bool {
     MAISON.store(true, Ordering::Relaxed);
     let fenetre = HWND(fenetre as *mut _);
-    // SAFETY : `fenetre` est la fenêtre vivante de ce fil ; la procédure ne lit que la propriété
+    // SAFETY: `fenetre` est la fenêtre vivante de ce fil ; la procédure ne lit que la propriété
     // qu'elle retire avec elle.
     unsafe {
         let actuelle = GetWindowLongPtrW(fenetre, GWLP_WNDPROC);
@@ -69,13 +69,13 @@ pub(super) fn habiller(fenetre: isize) -> bool {
 /// reparle, et Windows recalcule le cadre. Rend `true` si c'est à Glucose de dessiner ses boutons.
 pub(super) fn rhabiller(fenetre: isize, maison: bool) -> bool {
     let poignee = HWND(fenetre as *mut _);
-    // SAFETY : lire une propriété de la fenêtre vivante de ce fil.
+    // SAFETY: lire une propriété de la fenêtre vivante de ce fil.
     let glissee = !unsafe { GetPropW(poignee, ANCIENNE) }.0.is_null();
     if maison && !glissee {
         return habiller(fenetre);
     }
     MAISON.store(maison, Ordering::Relaxed);
-    // SAFETY : la fenêtre vivante de ce fil ; recalculer son cadre ne touche qu'à elle.
+    // SAFETY: la fenêtre vivante de ce fil ; recalculer son cadre ne touche qu'à elle.
     let recalcule = unsafe {
         SetWindowPos(
             poignee,
@@ -93,7 +93,7 @@ pub(super) fn rhabiller(fenetre: isize, maison: bool) -> bool {
 
 /// Ce que Windows ajoute autour d'une fenêtre : la bordure qui dépasse de l'écran, agrandie.
 fn bordure(fenetre: HWND) -> i32 {
-    // SAFETY : lire une mesure du système n'exige qu'une poignée vivante.
+    // SAFETY: lire une mesure du système n'exige qu'une poignée vivante.
     unsafe {
         let dpi = GetDpiForWindow(fenetre);
         GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi)
@@ -106,14 +106,17 @@ unsafe extern "system" fn procedure(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    // SAFETY: lire une propriété de la fenêtre vivante à qui Windows adresse ce message.
     let brute = unsafe { GetPropW(fenetre, ANCIENNE) }.0;
-    // SAFETY : la propriété porte la procédure d'avant, et n'en part qu'au dernier message.
+    // SAFETY: la propriété porte la procédure d'avant, et n'en part qu'au dernier message.
     let ancienne: WNDPROC =
         unsafe { std::mem::transmute::<*mut core::ffi::c_void, WNDPROC>(brute) };
+    // SAFETY: `ancienne` était posée avant notre procédure ; les arguments sont ceux que Windows nous donne.
     let suite = || unsafe { CallWindowProcW(ancienne, fenetre, message, wparam, lparam) };
     match message {
         // Windows retire les bordures et la barre ; on lui rend le haut, qu'il garde tel quel.
         // Agrandie, la fenêtre dépasse de l'écran de sa bordure : sa bande doit rester visible.
+        // SAFETY: `wparam` vrai, `lparam` porte un `NCCALCSIZE_PARAMS`, à nous le temps de ce message.
         WM_NCCALCSIZE if wparam.0 != 0 && MAISON.load(Ordering::Relaxed) => unsafe {
             let parametres = lparam.0 as *mut NCCALCSIZE_PARAMS;
             let haut = (*parametres).rgrc[0].top;
@@ -148,10 +151,11 @@ unsafe extern "system" fn procedure(
                 x: i32::from(lparam.0 as u16 as i16),
                 y: i32::from((lparam.0 >> 16) as u16 as i16),
             };
-            // SAFETY : un point à nous, et la fenêtre vivante qui reçoit ce message.
+            // SAFETY: un point à nous, et la fenêtre vivante qui reçoit ce message.
             if !unsafe { ScreenToClient(fenetre, &raw mut point) }.as_bool() {
                 return defaut;
             }
+            // SAFETY: la même fenêtre vivante, que l'appel ne fait que lire.
             let agrandie = unsafe { IsZoomed(fenetre) }.as_bool();
             let zone = ZONES.lock().map_or(Zone::Client, |z| {
                 z.sous(point.x, point.y, agrandie, bordure(fenetre))
@@ -162,6 +166,7 @@ unsafe extern "system" fn procedure(
                 Zone::Client => HTCLIENT,
             } as isize)
         }
+        // SAFETY: la fenêtre vit jusqu'au retour de ce message ; `brute` a été lue avant que la propriété parte.
         WM_NCDESTROY => unsafe {
             if GetWindowLongPtrW(fenetre, GWLP_WNDPROC) == procedure as *const () as isize {
                 SetWindowLongPtrW(fenetre, GWLP_WNDPROC, brute as isize);

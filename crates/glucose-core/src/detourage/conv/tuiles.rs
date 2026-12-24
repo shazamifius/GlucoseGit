@@ -123,7 +123,7 @@ impl Tache<'_> {
     fn lancer(&self, y0: usize, plans: &mut [&mut [f32]]) {
         #[cfg(target_arch = "x86_64")]
         if super::avx2_et_fma() {
-            // SÛR : le processeur a dit avoir AVX2 et FMA, qu'exige seulement cette fonction.
+            // SAFETY: le processeur a dit avoir AVX2 et FMA, qu'exige seulement cette fonction.
             unsafe { self.calculer_avx2(y0, plans) };
             return;
         }

@@ -51,7 +51,7 @@ pub fn en_poseur(arguments: &[String]) -> i32 {
 }
 
 fn poser_en_administrateur(arguments: &[String]) -> Result<(), String> {
-    // SAFETY : `geteuid` ne lit que l'identité du processus ; elle ne peut pas échouer.
+    // SAFETY: `geteuid` ne lit que l'identité du processus ; elle ne peut pas échouer.
     if unsafe { libc::geteuid() } != 0 {
         return Err("seul l'administrateur pose un paquet".into());
     }

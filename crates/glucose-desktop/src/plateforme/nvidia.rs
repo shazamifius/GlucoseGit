@@ -254,10 +254,14 @@ mod reel {
     /// `T` doit être le type de pointeur de fonction que NvAPI donne à cet identifiant.
     unsafe fn appel<T: Copy>(interroger: Interroger, id: u32) -> Option<T> {
         debug_assert_eq!(std::mem::size_of::<T>(), std::mem::size_of::<*mut c_void>());
+        // SAFETY: `interroger` vient de la bibliothèque, jamais déchargée ; un identifiant inconnu rend un
+        // pointeur nul, traité juste après.
         let p = unsafe { interroger(id) };
         if p.is_null() {
             None
         } else {
+            // SAFETY: `p` n'est pas nul, et l'appelant garantit que `T` est le type de cette fonction, donc
+            // de la taille d'un pointeur.
             Some(unsafe { std::mem::transmute_copy::<*mut c_void, T>(&p) })
         }
     }
@@ -267,6 +271,9 @@ mod reel {
         /// absence (pas de NVIDIA, ou un pilote qui ne connaît pas un appel).
         pub fn ouvrir() -> Option<Self> {
             // Identifiants : `NVIDIA/nvapi`, `nvapi_interface.h`.
+            // SAFETY: la bibliothèque n'est jamais déchargée, ses fonctions restent donc valables ; chaque
+            // type ci-dessus est la signature que cet en-tête donne à son identifiant. `me.session` vit
+            // pendant qu'`ouvrir` l'écrit, et ne sert qu'une fois ouverte.
             unsafe {
                 let dll = LoadLibraryW(w!("nvapi64.dll")).ok()?;
                 let q = GetProcAddress(dll, s!("nvapi_QueryInterface"))?;
@@ -300,6 +307,7 @@ mod reel {
     impl Drop for Nvapi {
         fn drop(&mut self) {
             if !self.session.is_null() {
+                // SAFETY: la session est ouverte (elle n'est pas nulle), et fermée ici une seule fois.
                 let _ = unsafe { (self.fermer)(self.session) };
             }
         }
@@ -310,6 +318,8 @@ mod reel {
             let nom: Chaine = super::chaine(exe);
             let mut trouve: *mut c_void = std::ptr::null_mut();
             let mut app = application(exe);
+            // SAFETY: la session est ouverte ; `nom` est une `Chaine` entière, finie par un zéro ; `app`
+            // annonce sa version et sa taille ; tout est local et vit pendant l'appel.
             unsafe {
                 (self.trouver_application)(self.session, nom.as_ptr(), &mut trouve, &mut app) == 0
             }
@@ -318,6 +328,7 @@ mod reel {
         fn trouver_le_profil(&mut self, nom: &str) -> bool {
             let nom: Chaine = super::chaine(nom);
             let mut p: *mut c_void = std::ptr::null_mut();
+            // SAFETY: la session est ouverte ; `nom`, fini par un zéro, et `p` vivent pendant l'appel.
             let ok = unsafe { (self.trouver_profil)(self.session, nom.as_ptr(), &mut p) } == 0;
             if ok {
                 self.profil = p;
@@ -328,6 +339,8 @@ mod reel {
         fn creer_le_profil(&mut self, nom: &str) -> bool {
             let mut info = profil(nom);
             let mut p: *mut c_void = std::ptr::null_mut();
+            // SAFETY: la session est ouverte ; `info` annonce sa version et sa taille, et vit avec `p`
+            // pendant l'appel.
             let ok = unsafe { (self.creer_profil)(self.session, &mut info, &mut p) } == 0;
             if ok {
                 self.profil = p;
@@ -337,15 +350,20 @@ mod reel {
 
         fn rattacher(&mut self, exe: &str) -> bool {
             let mut app = application(exe);
+            // SAFETY: la session est ouverte, et `profil` vient d'elle (`regler` le retient avant) ; `app`
+            // annonce sa version et sa taille, et vit pendant l'appel.
             unsafe { (self.creer_application)(self.session, self.profil, &mut app) == 0 }
         }
 
         fn poser(&mut self, id: u32, valeur: u32) -> bool {
             let mut r = reglage(id, valeur);
+            // SAFETY: la même session et son profil ; `r` annonce sa version et sa taille, et vit pendant
+            // l'appel.
             unsafe { (self.poser)(self.session, self.profil, &mut r) == 0 }
         }
 
         fn enregistrer(&mut self) -> bool {
+            // SAFETY: la session est ouverte ; l'appel ne prend rien d'autre.
             unsafe { (self.enregistrer)(self.session) == 0 }
         }
     }

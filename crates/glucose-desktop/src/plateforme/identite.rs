@@ -23,7 +23,7 @@ pub fn declarer() {
     #[cfg(windows)]
     {
         let identite = windows::core::HSTRING::from(IDENTITE);
-        // SAFETY : une chaîne terminée par un zéro, que le système copie ; aucun état partagé.
+        // SAFETY: une chaîne terminée par un zéro, que le système copie ; aucun état partagé.
         if let Err(e) =
             unsafe { windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(&identite) }
         {

@@ -8,3 +8,6 @@ description = "Glucose Core Engine — Moteur géométrique, algorithmique et mo
 
 [dependencies]
 # AUCUNE DÉPENDANCE EXTERNE — 100% Rust Standard Library (std)
+
+[lints]
+workspace = true

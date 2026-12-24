@@ -101,7 +101,7 @@ impl Tache<'_> {
         }
         #[cfg(target_arch = "x86_64")]
         if avx2_et_fma() {
-            // SÛR : le processeur a dit avoir AVX2 et FMA, qu'exige seulement cette fonction.
+            // SAFETY: le processeur a dit avoir AVX2 et FMA, qu'exige seulement cette fonction.
             unsafe { self.bloc_avx2::<B>(sortie, acc) };
             return;
         }
