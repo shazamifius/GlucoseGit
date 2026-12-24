@@ -140,6 +140,7 @@ impl GlucoseApp {
         let dit = match super::recuperation::ranger(&abime, &self.disque.brouillons) {
             Ok(range) => {
                 self.disque.abime = Abime::Intact;
+                self.disque.objets.suivre_ailleurs(&abime, &range);
                 format!(
                     "Ton travail abîmé est gardé entier, rien n'est effacé : {}",
                     range.display()

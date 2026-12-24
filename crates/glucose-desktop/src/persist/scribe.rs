@@ -84,7 +84,7 @@ pub enum Ordre {
     Synchroniser(Sender<Result<(), String>>),
     /// Le même, sans attendre les images : l'histoire se lit sans elles (🐞 278).
     Textes(Sender<Result<(), String>>),
-    /// Ce brouillon s'efface : rien de lui n'attend plus.
+    /// Rien n'attend plus : ce brouillon s'efface, ou ce que le disque refuse ne vaut rien.
     Abandonner,
     /// Continuer dans un autre fichier, copie exacte de celui-ci (« Enregistrer sous »).
     /// `oublier` : supprimer l'ancien une fois copié (un brouillon).
@@ -186,12 +186,14 @@ impl Scribe {
 
     /// **Combien d'écritures attendent le disque** : rien n'est tout à fait enregistré tant qu'il y en a (🐞 278).
     pub fn en_attente(&self) -> usize {
-        self.attente.load(Ordering::Acquire)
+        // Le fil tombé, ce compte ne bouge plus : au moins ce qu'on lui confie depuis attend, pour toujours.
+        let attend = self.attente.load(Ordering::Acquire);
+        attend.max(usize::from(!self.vit()))
     }
 
     /// Ce qui attend survivrait-il à Glucose ? ([`abri`])
     pub fn a_l_abri(&self) -> bool {
-        self.a_l_abri.load(Ordering::Acquire)
+        self.vit() && self.a_l_abri.load(Ordering::Acquire)
     }
 
     /// Où la fin ignorée du fichier a été mise de côté à l'ouverture, s'il en avait une.

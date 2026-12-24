@@ -453,14 +453,21 @@ impl GlucoseApp {
 
     /// **La base est là** : elle devient le document, et l'on participe — ce qui suit s'y rejoue.
     ///
-    /// Écrit en l'attendant, et qu'aucun fichier n'a pris (🐞 279), un travail se perdrait : on ressort, et la question
-    /// se pose d'abord.
+    /// Écrit en l'attendant, et qu'aucun fichier n'a pris (🐞 279), un travail se perdrait : on ressort, on le dit, et la
+    /// question se pose d'abord.
     fn entrer_par_la_base(&mut self, n: u64, id: String, base: Project) {
+        self.terminer_les_gestes_en_cours();
+        self.consigner();
         if self.disque.sans_fichier.combien() > 0 {
-            if let Some(cp) = self.lancement.agents.partage.take() {
-                self.laisser_puis(crate::persist::close::Ensuite::Rejoindre(cp.code.clone()));
+            let code = (self.lancement.agents.partage.as_ref()).map(|cp| cp.code.clone());
+            self.quitter_le_canevas_partage();
+            if let Some(code) = code {
+                self.laisser_puis(crate::persist::close::Ensuite::Rejoindre(code));
             }
-            return;
+            return self.ui.ajouter_au_toast(
+                "Le canevas partagé est prêt, mais ce que tu as écrit en l'attendant n'est pas enregistré : tu y entreras \
+                 une fois que ce sera fait.",
+            );
         }
         self.adopter_ce_projet(base);
         let Some(cp) = self.lancement.agents.partage.as_mut() else {

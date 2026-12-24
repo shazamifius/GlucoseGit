@@ -441,6 +441,11 @@ impl Ecriture {
         self.scribe.synchroniser()
     }
 
+    /// Ce que le disque refuse ne vaut pas qu'on l'attende : rien n'en reste, ni en file, ni à l'abri.
+    pub fn oublier_ce_qui_attend(&self) {
+        self.scribe.envoyer(Ordre::Abandonner);
+    }
+
     /// Faux si le fil d'écriture est tombé (🐞 115) : plus rien ne s'écrira ici.
     pub fn vit(&self) -> bool {
         self.scribe.vit()

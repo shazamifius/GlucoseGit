@@ -3,7 +3,7 @@
 
 use crate::app::GlucoseApp;
 use glucose_core::store::journal::Ecrit;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 /// Entre deux essais, quand rien de neuf ne s'écrit : la boucle repasse à chaque image, un disque plein ne se presse pas.
@@ -65,6 +65,36 @@ impl GlucoseApp {
         }
         self.partir_de_ce_qu_on_voit();
         self.disque.intouchable = Some(chemin.to_path_buf());
+    }
+
+    /// **Son fil d'écriture est tombé** (🐞 115) : enregistré ailleurs, le document renaît de ce qu'on voit. Le neuf ne naît
+    /// pas : rien n'écrira par-dessus l'ancien, qui a l'histoire et les photos, et rien ne se dit enregistré. Rend le
+    /// brouillon qu'il laisse, à effacer une fois le neuf écrit : jusque-là, ses photos s'y lisent.
+    pub(crate) fn renaitre_si_son_fil_est_tombe(
+        &mut self,
+        path: &Path,
+        ecraser: bool,
+    ) -> Result<Option<PathBuf>, String> {
+        let tombe = self.disque.ecriture.as_ref().filter(|e| !e.vit());
+        let Some((ancien, brouillon)) = tombe.map(|e| (e.chemin.clone(), e.brouillon)) else {
+            return Ok(None);
+        };
+        if crate::persist::verrou::meme_fichier(&ancien, path) {
+            return Err(
+                "une erreur de Glucose a arrêté son écriture : enregistre-le ailleurs".into(),
+            );
+        }
+        if !ecraser && path.exists() {
+            return Err("ce nom est déjà pris".into());
+        }
+        self.consigner();
+        let avant = self.nom_du_document();
+        self.partir_de_ce_qu_on_voit();
+        self.disque.intouchable = (!brouillon).then(|| ancien.clone());
+        self.saved_version = self.store.version.wrapping_sub(1);
+        self.naitre(path.to_path_buf(), false, crate::persist::now_millis())?;
+        self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());
+        Ok(brouillon.then_some(ancien))
     }
 
     /// **Le document n'a plus de fichier à lui** : le prochain commencera à ce qu'on voit, images comprises.

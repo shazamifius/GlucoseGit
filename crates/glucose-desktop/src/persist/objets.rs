@@ -253,6 +253,20 @@ impl Objets {
         }
     }
 
+    /// Ce fichier, où des images se lisent encore, a changé de place.
+    pub fn suivre_ailleurs(&self, ancien: &Path, neuf: &Path) {
+        if let Ok(mut t) = self.table.write() {
+            for s in t.values_mut() {
+                match s {
+                    Source::Ailleurs { fichier, .. } if fichier == ancien => {
+                        *fichier = neuf.to_path_buf();
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
     pub fn document(&self) -> Option<PathBuf> {
         self.document.read().ok().and_then(|d| d.clone())
     }

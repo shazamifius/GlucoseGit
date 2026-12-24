@@ -336,12 +336,28 @@ fn quitter_280_un_canevas_partage_sans_nom_se_ferme() {
 #[test]
 fn quitter_280_le_fil_tombe_rien_n_est_promis() {
     use crate::persist::close::Apres;
-    let (mut app, d, _) = nomme("quitter-280-fil");
+    let (mut app, d, chemin) = nomme("quitter-280-fil");
+    // Le disque refusait déjà, et c'était à l'abri : ce compte-là ne bouge plus.
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "perdu", "le fil va tomber");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err() && e(&app).a_l_abri());
+    let sain = std::fs::read(&chemin).unwrap();
     e(&app).faire_tomber();
-    noter(&mut app, "perdu", "le fil n'est plus là");
+    assert!(e(&app).synchroniser().is_err());
+    while e(&app).vit() {
+        std::thread::yield_now();
+    }
     app.fermer_puis(Apres::Quitter);
     let (question, _) = app.ui.question.take().expect("la question vient");
     assert!(!question.texte.contains("à l'abri"), "{}", question.texte);
+    app.suivre_le_canevas_partage();
+    assert_eq!(app.ui.synchro, Some(Synchro::PasEcrit(1, false)));
+    // Ailleurs refuse : rien ne se dit enregistré, et l'ancien fichier, qui a tout, ne se recouvre pas.
+    app.save_to(d.join("absent/ailleurs.glucose"));
+    assert!(app.is_dirty());
+    app.save_to(chemin.clone());
+    assert_eq!(std::fs::read(&chemin).unwrap(), sain);
     let ailleurs = d.join("ailleurs.glucose");
     app.save_to(ailleurs.clone());
     assert!(!app.is_dirty());
@@ -355,6 +371,13 @@ fn quitter_280_une_vue_refusee_ne_retient_pas() {
     let (mut app, d, chemin) = nomme("quitter-280-vue");
     e(&app).laisser_la_place(Some(0));
     assert!(app.fermer_le_document());
+    let abris = std::fs::read_dir(d.join("brouillons")).unwrap().flatten();
+    let abris = abris.filter(|f| f.path().extension().is_some_and(|e| e == "attente"));
+    assert_eq!(
+        abris.count(),
+        0,
+        "et ne passe pas pour du travail qui attend"
+    );
     relu(&d, &chemin, &["avant"], "rien ne manque");
 }
 
@@ -379,4 +402,26 @@ fn naissance_279_rien_ne_s_ouvre_par_dessus() {
     std::thread::sleep(std::time::Duration::from_millis(300));
     app.suivre_les_brouillons_liberes();
     assert_eq!(textes(&app), ["note"]);
+}
+
+/// Un travail sans nom au fil tombé, enregistré : son brouillon ne revient pas au lancement suivant.
+#[test]
+fn quitter_280_le_brouillon_au_fil_tombe_ne_revient_pas() {
+    let d = dossier("quitter-280-fil-brouillon");
+    let mut app = application(&d);
+    noter(&mut app, "un", "un");
+    app.consigner();
+    e(&app).synchroniser().unwrap();
+    let brouillon = e(&app).chemin.clone();
+    e(&app).faire_tomber();
+    assert!(e(&app).synchroniser().is_err());
+    while e(&app).vit() {
+        std::thread::yield_now();
+    }
+    noter(&mut app, "deux", "deux");
+    let nom = d.join("nom.glucose");
+    app.save_to(nom.clone());
+    assert!(!brouillon.exists());
+    assert!(app.fermer_le_document());
+    relu(&d, &nom, &["un", "deux"], "tout y est, une fois");
 }

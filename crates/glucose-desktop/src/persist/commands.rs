@@ -196,12 +196,7 @@ impl GlucoseApp {
         }
         let instant = now_millis();
         let ancien = self.disque.ecriture.as_ref().map(|e| e.chemin.clone());
-        // Son fil d'écriture est tombé : ailleurs, le document renaît de ce qu'on voit.
-        if ancien.as_deref() != Some(path)
-            && (self.disque.ecriture.as_ref()).is_some_and(|e| !e.vit())
-        {
-            self.partir_de_ce_qu_on_voit();
-        }
+        let laisse = (self.renaitre_si_son_fil_est_tombe(path, ecraser)).map_err(echec)?;
         match self.disque.ecriture.as_ref().map(|e| e.chemin == path) {
             Some(true) => {}
             Some(false) => {
@@ -239,6 +234,9 @@ impl GlucoseApp {
         ecriture
             .jalon(&self.store.project, Genre::Enregistrement, "", instant)
             .map_err(echec)?;
+        if let Some(brouillon) = laisse {
+            let _ = std::fs::remove_file(brouillon); // Tout en est dans le neuf, jusqu'au disque.
+        }
         Ok(SaveReport {
             bytes: std::fs::metadata(path)
                 .map(|m| m.len() as usize)

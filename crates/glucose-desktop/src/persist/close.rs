@@ -96,8 +96,7 @@ fn question_du_travail(label: &str) -> Question {
 /// garde. « Réessayer » d'abord : la seule réponse qui ne perde rien.
 fn question_du_disque(label: &str, combien: usize, a_l_abri: bool, ailleurs: &str) -> Question {
     let quoi = match combien {
-        0 => return question_du_scribe(label),
-        1 => "un changement n'est pas écrit".to_string(),
+        0 | 1 => "un changement n'est pas écrit".to_string(),
         n => format!("{n} changements ne sont pas écrits"),
     };
     let sinon = match a_l_abri {
@@ -146,6 +145,9 @@ impl GlucoseApp {
         let e = ecriture.filter(|e| !e.brouillon || !self.is_dirty())?;
         e.synchroniser().err()?;
         let label = self.document_label();
+        if !e.vit() {
+            return Some(question_du_scribe(&label));
+        }
         let ailleurs = self.dire_enregistrer_ailleurs();
         Some(question_du_disque(
             &label,

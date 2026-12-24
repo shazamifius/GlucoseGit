@@ -268,8 +268,8 @@
   {
     "nom": "Le fil tombé, la question promet l'abri",
     "fichier": "crates/glucose-desktop/src/persist/close.rs",
-    "avant": "        0 => return question_du_scribe(label),\n        1 =>",
-    "apres": "        0 | 1 =>",
+    "avant": "        if !e.vit() {\n            return Some(question_du_scribe(&label));\n        }\n",
+    "apres": "",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -286,9 +286,9 @@
   },
   {
     "nom": "Le fil tombé, rien ne s'enregistre plus nulle part",
-    "fichier": "crates/glucose-desktop/src/persist/commands.rs",
-    "avant": "is_some_and(|e| !e.vit())",
-    "apres": "is_some_and(|e| !e.vit() && false)",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "let tombe = self.disque.ecriture.as_ref().filter(|e| !e.vit());",
+    "apres": "let tombe = self.disque.ecriture.as_ref().filter(|e| !e.vit() && false);",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -306,8 +306,8 @@
   {
     "nom": "Une vue refusée retient la fermeture",
     "fichier": "crates/glucose-desktop/src/persist/disque/fermer.rs",
-    "avant": "            let _ = e.synchroniser();\n",
-    "apres": "            return e.synchroniser().is_ok();\n",
+    "avant": "            if e.synchroniser().is_err() {\n                e.oublier_ce_qui_attend();\n            }\n",
+    "apres": "            if e.synchroniser().is_err() {\n                return false;\n            }\n",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -320,6 +320,158 @@
       "glucose-desktop",
       "--lib",
       "quitter_280_une_vue"
+    ]
+  },
+  {
+    "nom": "La vue refusée passe pour du travail qui attend",
+    "fichier": "crates/glucose-desktop/src/persist/disque/fermer.rs",
+    "avant": "                e.oublier_ce_qui_attend();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_une_vue"
+    ]
+  },
+  {
+    "nom": "Le fil tombé, le témoin se tait",
+    "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+    "avant": "attend.max(usize::from(!self.vit()))",
+    "apres": "attend.max(usize::from(!self.vit() && false))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_le_fil"
+    ]
+  },
+  {
+    "nom": "Le fil tombé, le témoin promet l'abri",
+    "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+    "avant": "self.vit() && self.a_l_abri",
+    "apres": "self.a_l_abri",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_le_fil"
+    ]
+  },
+  {
+    "nom": "Ailleurs refuse, Ctrl+S recouvre l'ancien",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "        self.disque.intouchable = (!brouillon).then(|| ancien.clone());\n",
+    "apres": "        let _ = &ancien;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_le_fil"
+    ]
+  },
+  {
+    "nom": "Ailleurs refuse, il se dit enregistré",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "        self.disque.intouchable = (!brouillon).then(|| ancien.clone());\n        self.saved_version = self.store.version.wrapping_sub(1);\n",
+    "apres": "        self.disque.intouchable = (!brouillon).then(|| ancien.clone());\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_le_fil"
+    ]
+  },
+  {
+    "nom": "Le brouillon au fil tombé revient",
+    "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+    "avant": "            let _ = std::fs::remove_file(brouillon); //",
+    "apres": "            let _ = brouillon; //",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_le_brouillon"
+    ]
+  },
+  {
+    "nom": "Le brouillon abîmé se range sans que ses photos suivent",
+    "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
+    "avant": "                self.disque.objets.suivre_ailleurs(&abime, &range);\n",
+    "apres": "                let _ = &range;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "un_brouillon_abime_se_range"
+    ]
+  },
+  {
+    "nom": "Renommer efface l'original abîmé",
+    "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
+    "avant": "        if self.disque.intouchable.as_deref() == Some(chemin) {",
+    "apres": "        if self.disque.intouchable.as_deref() == Some(chemin) && false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "renommer_un_document_abime"
     ]
   }
 ]

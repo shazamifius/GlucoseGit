@@ -20,9 +20,12 @@ impl GlucoseApp {
         };
         let tout = e.synchroniser();
         if tout.is_ok() {
-            // Où l'on regardait vient après : un disque plein qui ne refuse que cela ne retient personne.
+            // Où l'on regardait vient après : un disque plein qui ne refuse que cela ne retient personne, et rien n'en reste
+            // à l'abri. Rouvert, le document croirait qu'un travail l'attend.
             e.vue(&self.store.project);
-            let _ = e.synchroniser();
+            if e.synchroniser().is_err() {
+                e.oublier_ce_qui_attend();
+            }
         }
         match tout {
             Ok(()) => {

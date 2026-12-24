@@ -354,10 +354,11 @@ impl GlucoseApp {
             Ok(e) => {
                 self.disque.ecriture = Some(e);
                 self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());
-                self.sceller_ce_qui_attend();
+                // Rangé d'abord : le neuf lit ses photos là où il est rangé, pas là d'où il part.
                 if brouillon {
                     self.ranger_le_brouillon_abime();
                 }
+                self.sceller_ce_qui_attend();
                 Ok(())
             }
             Err(err) => {
