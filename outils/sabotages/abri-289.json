@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "Enregistrer attend aussi la frappe",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+  "avant": "            Attendu::Document => self.le_document(),",
+  "apres": "            Attendu::Document => self.tout(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "abri_289"
+  ]
+ },
+ {
+  "nom": "Enregistrer se croit fait quand un geste attend",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+  "avant": "        self.rien_n_attend(self.combien() - usize::from(self.saisie_due.is_some()))",
+  "apres": "        self.rien_n_attend(0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "abri_289"
+  ]
+ }
+]

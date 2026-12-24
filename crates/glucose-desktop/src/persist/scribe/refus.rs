@@ -24,7 +24,7 @@ use crate::persist::objets::Objets;
 use crate::plateforme::Reveil;
 use glucose_core::persist::histoire::{nature, Chaine, Saisie};
 use std::collections::VecDeque;
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -161,12 +161,49 @@ impl Attente {
 
     /// Tout ce qu'on a confié est-il écrit ?
     pub(super) fn tout(&self) -> Result<(), String> {
-        match self.combien() {
+        self.rien_n_attend(self.combien())
+    }
+
+    /// Et le document seul, sans le texte en cours de frappe, qui se garde à côté ?
+    fn le_document(&self) -> Result<(), String> {
+        self.rien_n_attend(self.combien() - usize::from(self.saisie_due.is_some()))
+    }
+
+    /// La réponse à qui attendait cela ; `textes` : si l'histoire y est, au bout de ce tour.
+    pub(super) fn repondre(
+        &self,
+        quoi: Attendu,
+        textes: &Result<(), String>,
+    ) -> Result<(), String> {
+        match quoi {
+            Attendu::Textes => textes.clone(),
+            Attendu::Document => self.le_document(),
+            Attendu::Tout => self.tout(),
+        }
+    }
+
+    fn rien_n_attend(&self, combien: usize) -> Result<(), String> {
+        match combien {
             0 => Ok(()),
             _ => Err(self.pourquoi()),
         }
     }
 }
+
+/// **Ce que doit avoir le disque** pour répondre à qui attend la fin d'un tour.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Attendu {
+    /// L'histoire : elle se lit sans les images.
+    Textes,
+    /// Le document, images comprises. Le texte en cours de frappe, gardé à part, n'en est pas : son dossier peut le refuser
+    /// quand le document, lui, est écrit (🐞 289).
+    Document,
+    /// Tout, la frappe aussi.
+    Tout,
+}
+
+/// Ceux qui attendent la fin d'un tour, et ce qu'il leur faut.
+pub(super) type Attentes = Vec<(Sender<Result<(), String>>, Attendu)>;
 
 fn est_un_instantane(ordre: &Ordre) -> bool {
     matches!(ordre, Ordre::Entree { nature, .. } if *nature == nature::INSTANTANE)

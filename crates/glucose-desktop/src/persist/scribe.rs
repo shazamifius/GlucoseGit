@@ -50,7 +50,7 @@ pub use depart::Depart;
 pub use frappe::chemin_de_saisie;
 pub use octets::Octets;
 pub use refus::brancher;
-use refus::{Attente, Venu};
+use refus::{Attendu, Attente, Attentes, Venu};
 pub use reparer::{EnPlace, Reparation};
 
 use super::objets::Objets;
@@ -381,9 +381,6 @@ struct Plume {
 /// épreuve ne saurait le voir — il y faudrait une coupure de courant à la microseconde.
 struct Synchronise(());
 
-/// Ceux qui attendent la fin d'un tour, et s'il leur faut aussi les images.
-type Attentes = Vec<(Sender<Result<(), String>>, bool)>;
-
 fn vie(
     mut plume: Plume,
     recu: &Receiver<Ordre>,
@@ -404,7 +401,7 @@ fn vie(
             ordre = recu.try_recv().ok();
         }
         // Il demande si tout y est : ce qui pèse se réessaie maintenant.
-        let maintenant = attentes.iter().any(|(_, tout)| *tout);
+        let maintenant = (attentes.iter()).any(|(_, quoi)| *quoi != Attendu::Textes);
         let lourd = maintenant || plume.attente.c_est_l_heure();
         let textes = plume.finir_le_tour(objets, |e| signaler(erreur, e), maintenant);
         let (combien, abri) = (plume.attente.combien(), plume.s_abriter(lourd));
@@ -412,9 +409,8 @@ fn vie(
         if attente.swap(combien, Ordering::Release) != combien || change {
             refus::reveiller();
         }
-        let tout = plume.attente.tout();
-        for (r, les_images_aussi) in attentes {
-            let _ = r.send(if les_images_aussi { &tout } else { &textes }.clone());
+        for (r, quoi) in attentes {
+            let _ = r.send(plume.attente.repondre(quoi, &textes));
         }
     }
     // Une dernière chance, avant que Glucose ne se ferme.
@@ -515,16 +511,16 @@ impl Plume {
             | Ordre::Sceller { .. }
             | Ordre::Saisie(_)) => self.a_la_suite(ordre),
             Ordre::Synchroniser(r) => {
-                attentes.push((r, true));
+                attentes.push((r, Attendu::Tout));
                 Ok(())
             }
             Ordre::Enregistrer(r) => {
                 self.ecrit = true;
-                attentes.push((r, true));
+                attentes.push((r, Attendu::Document));
                 Ok(())
             }
             Ordre::Textes(r) => {
-                attentes.push((r, false));
+                attentes.push((r, Attendu::Textes));
                 Ok(())
             }
             Ordre::Abandonner => {
