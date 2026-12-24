@@ -39,7 +39,6 @@ use super::journal::noms_morts::NomsMorts;
 use super::journal::partage::{GestePartage, Rencontre};
 use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_d_ici};
 use super::journal::{Ecrit, Etiquette, Main, Transaction};
-use super::noms_de_tableaux::{ouvert_par, rideaux_dits};
 use super::Store;
 use crate::types::Project;
 use file::{etat_present_de, pose_un_tableau, rebaser, retraits_en_squelette, EnAttente};
@@ -288,12 +287,7 @@ impl Store {
             return false;
         }
         self.nommer_selon_le_lieu(&HashSet::new());
-        // Une salle neuve : ce que j'avais ouvert à d'autres ne l'est pas à ceux-ci.
-        let ouverts: Vec<String> = (rideaux_dits(&self.project))
-            .filter(|r| ouvert_par(r, &self.appareil))
-            .map(str::to_string)
-            .collect();
-        self.refermer(&ouverts);
+        self.refermer_pour_une_salle_neuve();
         let mut p = Participation::nouvelle(marque, true, 0);
         let id = p.nouvel_id();
         p.en_attente

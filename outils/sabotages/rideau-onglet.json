@@ -58,5 +58,35 @@
    "--",
    "rideau_trous"
   ]
+ },
+ {
+  "nom": "une salle neuve reçoit le rideau d'un autre",
+  "fichier": "crates/glucose-core/src/store/reprendre.rs",
+  "avant": "if let Some(ferme) = ferme_de(nom) {",
+  "apres": "if let Some(ferme) = ferme_de(nom).filter(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_trous"
+  ]
+ },
+ {
+  "nom": "le retour d'un document abîmé tourne sans fin",
+  "fichier": "crates/glucose-core/src/store/revenir/rideaux.rs",
+  "avant": "if manquent.is_empty() || manquent == ramenes {",
+  "apres": "assert!(ramenes.is_empty() || manquent != ramenes, \"sans fin\"); if manquent.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_trous"
+  ]
  }
 ]

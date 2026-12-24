@@ -13,7 +13,9 @@
 //! ferme (`revenir/rideaux`). Il n'est donc jamais fermé ici et ouvert là-bas.
 
 use super::journal::{difference, Main};
-use super::noms_de_tableaux::{ouvert_dit, ouvert_par, renommer_partout};
+use super::noms_de_tableaux::{
+    ferme_de, noms_sous, ouvert_dit, ouvert_par, renommer_partout, rideaux_dits,
+};
 use super::rideau_ouvert::Ouverture;
 use super::Store;
 
@@ -110,6 +112,22 @@ impl Store {
             let neufs = self.noms_a_changer(Some(nom));
             self.sans_le_dire(|s| s.changer_les_noms(&neufs));
             self.rideaux_refermes += 1;
+        }
+    }
+
+    /// **Une salle neuve ne reçoit aucun rideau ouvert** : ce que j'avais montré à d'autres ne l'est pas à ceux-ci. Celui qu'un
+    /// autre me montrait non plus : il se ferme ici, où je le lisais.
+    pub(super) fn refermer_pour_une_salle_neuve(&mut self) {
+        let ouverts: Vec<String> = (rideaux_dits(&self.project).filter_map(ouvert_dit))
+            .map(str::to_string)
+            .collect();
+        self.refermer(&ouverts);
+        for nom in &ouverts {
+            // Les miens ont déjà leur nom d'ici : ils ne se trouvent plus sous celui-ci.
+            if let Some(ferme) = ferme_de(nom) {
+                let neufs = noms_sous(&self.project, nom, &ferme);
+                self.changer_les_noms(&neufs);
+            }
         }
     }
 

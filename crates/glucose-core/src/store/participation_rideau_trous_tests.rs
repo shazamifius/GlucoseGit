@@ -270,3 +270,49 @@ fn onglet_retire_avec_le_rideau_ouvert_dedans() {
     }
     assert!(dit_ici(&alice, "dedans"), "chez elle, il se ferme avec ses mots");
 }
+
+/// **Bob partage sa copie du canevas dans une salle neuve** : ce qu'Alice n'avait ouvert qu'aux siens n'y part pas. Bob garde
+/// ce qu'il lisait, et de retour dans la première salle, il lit Alice comme avant.
+#[test]
+fn une_copie_repartagee_n_emmene_pas_le_rideau_d_un_autre() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    ecrire(&mut alice, &t, "aux-siens");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(dit_ici(&bob, "aux-siens"), "aveugle");
+    let vu = salle.lettres.len();
+    let mut copie = ferme(&bob);
+    assert!(copie.partager_ce_canevas("b9"));
+    copie.relier_a_la_salle(true);
+    let mut neuve = Salle::default();
+    neuve.poster(&mut copie);
+    neuve.livrer(&mut copie);
+    let carole = neuve.rejoindre("c1", true);
+    assert!(!dit_a_la_salle(&neuve, "aux-siens"), "il est parti");
+    assert!(!dit_ici(&carole, "aux-siens"));
+    rien_sans_porte(&carole, "Carole");
+    assert!(dit_ici(&copie, "aux-siens"), "Bob le lisait, et l'a perdu");
+    rien_sans_porte(&copie, "Bob");
+    let mut bob = ferme(&copie);
+    revenir(&salle, &mut bob, vu, "k8");
+    ecrire(&mut alice, &t, "ensuite");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(dit_ici(&bob, "ensuite"), "il ne lit plus Alice");
+    assert!(dit_ici(&alice, "aux-siens"));
+    rien_sans_porte(&bob, "Bob revenu");
+}
+
+/// **Un document abîmé, où deux nœuds portent le même nom, et un rideau qui doit revenir** : le retour finit.
+#[test]
+fn un_document_abime_revient_sans_tourner_en_rond() {
+    let (mut salle, mut alice, bob, t) = avec_un_rideau_partage();
+    let vu = salle.lettres.len();
+    let mut bob = ferme(&bob);
+    let main = bob.project.boards[0].id.clone();
+    let double = bob.project.boards[0].images[0].clone();
+    bob.project.boards[0].images.push(double);
+    bob.project.boards.retain(|b| b.id == main);
+    titrer(&mut alice, "d'Alice");
+    salle.poster(&mut alice);
+    revenir(&salle, &mut bob, vu, "k4");
+    assert!(textes(&alice, &t).is_some());
+}
