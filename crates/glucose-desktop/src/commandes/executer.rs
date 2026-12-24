@@ -57,7 +57,7 @@ impl GlucoseApp {
             C::Copier | C::Couper | C::Coller => self.sur_le_presse_papiers(commande),
             Commande::Grouper => return self.grouper_la_selection(),
             C::ToutChoisir | C::ChoisirLesRelies => self.sur_la_selection(commande),
-            C::Dupliquer | C::Supprimer => self.sur_la_selection(commande),
+            C::Dupliquer | C::Supprimer | C::Empiler => self.sur_la_selection(commande),
             Commande::PremierPlan => self.restack(StackMove::Front),
             Commande::ArrierePlan => self.restack(StackMove::Back),
             // Les gestes sur les images choisies, faits à part (le cliquet des 80 lignes).
@@ -123,6 +123,7 @@ impl GlucoseApp {
             Commande::ToutChoisir => self.select_all(),
             Commande::ChoisirLesRelies => _ = self.store.choisir_les_relies(),
             Commande::Dupliquer => self.duplicate_selection(),
+            Commande::Empiler => self.ordonner(commande),
             _ => self.delete_selection(),
         }
     }

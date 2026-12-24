@@ -59,6 +59,8 @@ Ctrl+Bas        aligner.bas
 # Distribuer la sélection côte à côte (fiche 224) : une ligne vers la droite, une colonne vers le bas.
 Ctrl+Maj+Droite distribuer.ligne
 Ctrl+Maj+Bas    distribuer.colonne
+# Empiler les images choisies en éventail : le retour de la ligne, vers la gauche.
+Ctrl+Maj+Gauche empiler
 
 # Naviguer
 F               cadrer-la-selection

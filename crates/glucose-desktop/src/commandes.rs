@@ -132,6 +132,9 @@ pub enum Commande {
     /// **Distribuer la sélection en ligne ou en colonne**, à l'écart du tiroir Ordonner
     /// (DISTRIBUER, fiche 224).
     Distribuer(Rangee),
+    /// **Empiler les images choisies en éventail** : chacune dépasse de celle qui la recouvre
+    /// (EMPILER) ; « Distribuer » les remet côte à côte.
+    Empiler,
     // Naviguer.
     ToutCadrer,
     /// **Regarder l'image suivante, ou la précédente**, dans l'ordre d'ajout (fiche 232) : elle
@@ -417,7 +420,7 @@ impl Commande {
                 false
             }
             C::RetirerLeFondUni | C::Verrouiller | C::Pousser(..) | C::Aligner(_) => false,
-            C::Distribuer(_) | C::RedresserLaFleche | C::MontrerLesLiens => false,
+            C::Distribuer(_) | C::Empiler | C::RedresserLaFleche | C::MontrerLesLiens => false,
             C::DisposerEnColonnes | C::EntrerDansLaMembrane | C::SortirDeLaMembrane => false,
             C::RenommerLeDossier | C::Outil(_) | C::Relation(_) | C::Operateur(_) => false,
             C::Couleur(_) | C::Dater | C::CopieMd | C::Repondre | C::RoueDeCouleur => false,

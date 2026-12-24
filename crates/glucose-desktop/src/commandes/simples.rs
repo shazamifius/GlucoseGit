@@ -5,7 +5,7 @@ use super::Commande;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 100] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 101] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -87,6 +87,7 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 100] = [
         "image.opaque",
         "Rendre opaque",
     ),
+    (Commande::Empiler, "empiler", "Empiler en éventail"),
     (
         Commande::Normaliser(Mesure::Hauteur),
         "normaliser.hauteur",
