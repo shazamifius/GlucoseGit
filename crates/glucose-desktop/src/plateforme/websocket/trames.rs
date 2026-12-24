@@ -248,7 +248,7 @@ pub fn lire_la_reponse(octets: &[u8], cle: &str) -> Result<Option<usize>, String
     let mut lignes = texte.split("\r\n");
     let statut = lignes.next().unwrap_or_default();
     if statut.split(' ').nth(1) != Some("101") {
-        return Err(format!("le relais refuse l'ouverture : {statut}"));
+        return Err(super::plein::refusee(statut, &octets[fin + 4..]));
     }
     let entete = |nom: &str| {
         texte.split("\r\n").skip(1).find_map(|l| {

@@ -109,7 +109,7 @@ pub(super) fn ouvrir(
             .map_err(|e| raison("reponse", &e))?;
         let code = statut(&requete)?;
         if code != 101 {
-            return Err(format!("le relais refuse l'ouverture : {code}"));
+            return Err(super::plein::refusee(&code.to_string(), b""));
         }
         let ws = Poignee(WinHttpWebSocketCompleteUpgrade(requete.0, None)).ou("passage")?;
         let liaison = Arc::new(Liaison {

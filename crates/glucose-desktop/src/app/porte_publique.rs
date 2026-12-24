@@ -9,6 +9,7 @@
 use crate::agents::publique::accords::{self, Accord, Droits, Duree, Etat};
 use crate::agents::publique::lien::{self, EtatDuLien};
 use crate::agents::publique::oauth::{Client, Issue};
+use crate::app::agents::a_present;
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
 use std::sync::PoisonError;
@@ -161,7 +162,10 @@ impl GlucoseApp {
                     EtatDuLien::Relie => "Ouverte, et reliée.".to_string(),
                     EtatDuLien::EnRoute => "Ouverte ; elle se relie…".to_string(),
                     EtatDuLien::Hors(r) => {
-                        format!("Ouverte, mais pas reliée ({r}) : elle réessaie.")
+                        let plein = crate::plateforme::websocket::plein::dire(&r, a_present());
+                        plein.unwrap_or_else(|| {
+                            format!("Ouverte, mais pas reliée ({r}) : elle réessaie.")
+                        })
                     }
                 };
                 let ia = self.qui_a_la_porte();
@@ -337,7 +341,7 @@ impl GlucoseApp {
 }
 
 fn une_ligne_par_ia(accords: &[Accord]) -> String {
-    let maintenant = crate::app::agents::a_present();
+    let maintenant = a_present();
     let lignes: Vec<String> = accords
         .iter()
         .map(|a| format!("• {}", a.en_mots(maintenant)))

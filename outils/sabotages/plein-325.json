@@ -1,0 +1,78 @@
+[
+  {
+    "nom": "Le relais plein ne se reconnaît pas à son numéro",
+    "fichier": "crates/glucose-desktop/src/plateforme/websocket/plein.rs",
+    "avant": "let plein = corps.windows(PLEIN.len()).any(|f| f == PLEIN.as_bytes());",
+    "apres": "let plein = corps.is_empty() && false;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_325"
+    ]
+  },
+  {
+    "nom": "Un nombre au hasard passe pour un relais plein",
+    "fichier": "crates/glucose-desktop/src/plateforme/websocket/plein.rs",
+    "avant": "statut.split_whitespace().take(2).any",
+    "apres": "statut.split_whitespace().any",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_325"
+    ]
+  },
+  {
+    "nom": "L'heure du retour est celle d'hier",
+    "fichier": "crates/glucose-desktop/src/plateforme/websocket/plein.rs",
+    "avant": "(maintenant / JOUR + 1) * JOUR",
+    "apres": "(maintenant + JOUR / 2) / JOUR * JOUR + JOUR / 3",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_325"
+    ]
+  },
+  {
+    "nom": "Collaborer montre la raison brute",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
+    "avant": "        .unwrap_or_else(|| format!(\"Pas relié ({raison}) : il réessaie.\"))",
+    "apres": "        .filter(|_| false)\n        .unwrap_or_else(|| format!(\"Pas relié ({raison}) : il réessaie.\"))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "refus_255"
+    ]
+  }
+]

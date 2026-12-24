@@ -251,5 +251,6 @@ fn dire_hors_ligne(raison: &str) -> String {
                 t'a fermé la porte, ou le code n'est pas le bon. « Quitter le partage », puis demande un code neuf."
             .to_string();
     }
-    format!("Pas relié ({raison}) : il réessaie.")
+    crate::plateforme::websocket::plein::dire(raison, crate::app::agents::a_present())
+        .unwrap_or_else(|| format!("Pas relié ({raison}) : il réessaie."))
 }
