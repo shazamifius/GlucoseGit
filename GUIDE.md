@@ -304,7 +304,8 @@ un `.glucose` montre le tableau que vous regardiez en dernier. Votre document es
 sur internet ; un document abîmé garde son icône.
 
 **Les mises à jour** arrivent d'elles-mêmes : Glucose propose la nouvelle version au lancement,
-vérifie sa signature, et se relance.
+vérifie sa signature, et se relance. Au téléphone, Android ferme Glucose pour l'installer : rouvrez-le ensuite
+vous-même.
 
 ### La fenêtre
 
