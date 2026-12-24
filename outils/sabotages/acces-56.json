@@ -1,0 +1,477 @@
+[
+ {
+  "nom": "Hier soir et ce matin sont le même jour",
+  "fichier": "crates/glucose-desktop/src/plateforme/heure.rs",
+  "avant": "    jours_ronds(minuit(apres).saturating_sub(minuit(avant)))",
+  "apres": "    let _ = minuit;\n    apres.saturating_sub(avant) / JOUR",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Le jour où l'heure change ne compte pas",
+  "fichier": "crates/glucose-desktop/src/plateforme/heure.rs",
+  "avant": "(secondes + JOUR / 2) / JOUR",
+  "apres": "secondes / JOUR",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Une IA jamais venue passe devant toutes",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "            Passage::Inconnu | Passage::Jamais => self.depuis,",
+  "apres": "            Passage::Inconnu | Passage::Jamais => 0,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Le jour d'un accord inconnu s'invente",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "Passage::Inconnu | Passage::Jamais if self.depuis > 0 =>",
+  "apres": "Passage::Inconnu | Passage::Jamais if true =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "duree"
+  ]
+ },
+ {
+  "nom": "La liste garde l'ordre des accords",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "        accords.sort_by_key(Accord::dernier_signe);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "La visite ne se lit plus à côté du bouton",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "                texte: a.visite(maintenant),",
+  "apres": "                texte: String::new(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Entrée retire la première IA",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "if retire(r) => self.choix.len() - 1,",
+  "apres": "if retire(r) => 0,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Un code en route rend une clé à l'IA retirée",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "        self.codes.retain(|c| c.client.id != client_id);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Un accord pas encore lu rend une clé à l'IA retirée",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "|| !matches!(a.issue, Issue::Accordee(..)));",
+  "apres": "|| true);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Retirer efface aussi la demande qui attend une réponse",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "|| !matches!(a.issue, Issue::Accordee(..)));",
+  "apres": "|| false);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Porte fermée, Retirer ne retire rien (le code d'avant)",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "                    let ecrit = accords::enregistrer(fichier, &etat);",
+  "apres": "                    let ecrit = Ok(());",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Un bouton retire par son rang (le code d'avant)",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "                let client = montrees.clients.get(n.checked_sub(RETIRER)?)?.clone();",
+  "apres": "                let rang = n.checked_sub(RETIRER)?;\n                let accords = self.etat_de_la_porte().ok()?.accords;\n                let client = accords.get(rang)?.client_id.clone();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Une visite ne se dit pas dans la liste ouverte",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "        self.redire_les_visites();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Une liste longue sort de l'écran",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "        let fin = (debut + place).min(accords.len());",
+  "apres": "        let fin = accords.len();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "La dernière page vidée reste vide",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "montrees.debut.min(dernier) / place * place",
+  "apres": "montrees.debut / place * place",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "La liste se rouvre où on l'avait laissée",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "        self.lancement.agents.ia_montrees.au_debut();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Les autres boutons des accès poussent la page hors de l'écran",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/acces.rs",
+  "avant": "MONTRES.saturating_sub(choix.len() + apres.len())",
+  "apres": "MONTRES",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Ce que l'IA retirée avait demandé se fait",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "            self.refuser_les_appels_du_nuage(s);",
+  "apres": "            let _ = s;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Retirer une IA refuse l'appel d'une autre",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "            .partition(|d| !d.appel.portee.machine && d.appel.client == signature);",
+  "apres": "            .partition(|d| !d.appel.portee.machine);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Le disque qui refuse ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "            Err(e) if ouverte => format!(\n",
+  "apres": "            Err(_) if ouverte => format!(\"{qui} n'a plus ta porte.\"),\n            Err(e) if ouverte => format!(\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Un accord d'une fois se plaint du disque",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "Some(a) if a.duree == Duree::CetteFois => Ok(()),",
+  "apres": "Some(a) if a.duree == Duree::CetteFois && false => Ok(()),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Une porte illisible se dit vide",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "            format!(\"On ne sait pas qui a ta porte : {e}.\")",
+  "apres": "            drop(e);\n            String::new()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Un second Glucose offre un bouton qui ne retire rien",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "        if agents.publique.is_some() || !self",
+  "apres": "        if true || agents.publique.is_some() || !self",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "Une seconde fenêtre a ouvert la porte, et l'on croit retirer d'ici",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "            None => agents.tient_la_porte() && !politique::coupe(Sortie::IaDuNuage),",
+  "apres": "            None => false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ },
+ {
+  "nom": "La liste ouverte avant la porte de l'autre retire quand même",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "        if self.un_autre_tient_la_porte() {\n            return AILLEURS.into();\n        }\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "acces_56"
+  ]
+ }
+]

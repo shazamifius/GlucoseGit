@@ -14,7 +14,7 @@ pub(super) const LARGEUR_LISTE: f32 = 600.0;
 
 /// **Ce qu'une réponse dit de plus**, à droite de son nom, en encre discrète : le dossier d'un
 /// document et depuis quand il n'a pas été touché. Introuvable, la rangée entière se dit en rouge.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Precision {
     pub texte: String,
     pub introuvable: bool,

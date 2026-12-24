@@ -14,6 +14,8 @@ use crate::ui::question::{Question, Reponse, Suite};
 use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
+pub(crate) mod liste;
+
 /// Ce que la question d'accord propose, refus à part : le rang d'une ligne est sa réponse. **La
 /// plus prudente d'abord** : c'est celle que prend la touche Entrée, et l'ordre suit ce qu'on donne
 /// — d'abord ce qui finit tout seul, ensuite ce qui reste.
@@ -181,10 +183,7 @@ impl GlucoseApp {
     }
 
     pub(crate) fn qui_a_la_porte(&self) -> String {
-        let accords = self
-            .etat_de_la_porte()
-            .map(|e| e.accords)
-            .unwrap_or_default();
+        let accords = self.les_ia_de_la_porte().unwrap_or_default();
         if accords.is_empty() {
             return "Aucune IA n'a encore ta porte.".into();
         }
@@ -252,57 +251,11 @@ impl GlucoseApp {
         self.ui.porte_ouverte = self.lancement.agents.partage.is_some();
     }
 
-    /// **Les IA qui ont ta porte**, chacune à retirer d'un clic.
-    pub(crate) fn montrer_les_ia(&mut self) {
-        let accords = self
-            .etat_de_la_porte()
-            .map(|e| e.accords)
-            .unwrap_or_default();
-        let mut choix: Vec<(String, Reponse)> = accords
-            .iter()
-            .enumerate()
-            .map(|(i, a)| (format!("Retirer {}", a.signature()), Reponse::Choix(i)))
-            .collect();
-        choix.push(("Fermer".into(), Reponse::Annuler));
-        let texte = if accords.is_empty() {
-            "Aucune IA n'a ta porte.".to_string()
-        } else {
-            format!(
-                "{}\n\nUne IA retirée perd sa clé à la seconde : sa prochaine demande est refusée, \
-                 et elle devra te redemander la porte.",
-                une_ligne_par_ia(&accords)
-            )
-        };
-        let question = Question {
-            titre: "Les IA qui ont ta porte".into(),
-            texte,
-            choix,
-            ..Default::default()
-        };
-        self.demander(question, Suite::RetirerUneIa);
-    }
-
-    /// Retire l'IA choisie, et l'écrit.
-    pub(crate) fn retirer_une_ia(&mut self, reponse: Reponse) {
-        let Reponse::Choix(i) = reponse else {
-            return;
-        };
-        let Some(l) = &self.lancement.agents.publique else {
-            return;
-        };
-        let mut g = l.guichet.lock().unwrap_or_else(PoisonError::into_inner);
-        if i < g.etat.accords.len() {
-            g.etat.accords.remove(i);
-            if let Err(e) = accords::enregistrer(&self.disque.porte_publique, &g.etat) {
-                crate::dire_erreur!("[Glucose] porte publique : {e}");
-            }
-        }
-    }
-
     /// **À chaque tour de la boucle** : une IA qui demande la porte reçoit sa question — dès
     /// qu'aucune autre n'est posée, une seule fois.
     pub(crate) fn suivre_la_porte_publique(&mut self) {
         self.redire_la_porte();
+        self.redire_les_visites();
         if self.ui.question.is_some() {
             return;
         }
@@ -380,10 +333,11 @@ impl GlucoseApp {
     }
 }
 
-pub(crate) fn une_ligne_par_ia(accords: &[Accord]) -> String {
+fn une_ligne_par_ia(accords: &[Accord]) -> String {
+    let maintenant = crate::app::agents::a_present();
     let lignes: Vec<String> = accords
         .iter()
-        .map(|a| format!("• {}", a.en_mots()))
+        .map(|a| format!("• {}", a.en_mots(maintenant)))
         .collect();
     lignes.join("\n")
 }

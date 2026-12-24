@@ -431,9 +431,12 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
     app.montrer_collaborer();
     repondre(&mut app, Reponse::Choix(23));
     let acces = texte_de_la_question(&app);
-    let dit =
-        "• Claude (claude.ai) : lire et écrire, jusqu'à ce que tu la retires ; dernier passage le ";
+    let dit = "• Claude (claude.ai) : lire et écrire, jusqu'à ce que tu la retires";
     assert!(acces.contains(dit), "{acces}");
+    let visites: Vec<String> = (app.ui.question.iter())
+        .flat_map(|(q, _)| q.precisions.iter().map(|(_, p)| p.texte.clone()))
+        .collect();
+    assert_eq!(visites, ["vue aujourd'hui"]);
     let boutons: Vec<String> = app
         .ui
         .question
