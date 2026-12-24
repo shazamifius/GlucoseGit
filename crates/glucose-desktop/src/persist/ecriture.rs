@@ -441,6 +441,11 @@ impl Ecriture {
         self.scribe.synchroniser()
     }
 
+    /// Faux si le fil d'écriture est tombé (🐞 115) : plus rien ne s'écrira ici.
+    pub fn vit(&self) -> bool {
+        self.scribe.vit()
+    }
+
     /// **Alléger le fichier** (fiche 331), sans l'attendre. L'histoire relue s'oublie : la
     /// prochaine lecture attend le scribe, puis relit le fichier neuf.
     pub fn alleger(&mut self) -> std::sync::mpsc::Receiver<Result<super::scribe::Allege, String>> {

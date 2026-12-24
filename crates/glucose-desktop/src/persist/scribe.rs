@@ -223,6 +223,10 @@ impl Scribe {
         }
     }
 
+    pub fn vit(&self) -> bool {
+        self.fil.as_ref().is_some_and(|f| !f.is_finished())
+    }
+
     /// Attend que tout ce qui a été confié soit sur le disque.
     pub fn synchroniser(&self) -> Result<(), String> {
         self.synchroniser_plus_tard()

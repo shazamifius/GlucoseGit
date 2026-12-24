@@ -337,7 +337,7 @@ impl GlucoseApp {
     /// **Ce que le fichier attend** : son allègement, sa réparation, leurs copies de secours.
     pub(crate) fn suivre_le_fichier(&mut self) {
         // Un brouillon qui n'a pas pu naître se réessaie, sans attendre une image (🐞 279).
-        if self.disque.sans_fichier.combien() > 0 {
+        if self.disque.sans_fichier.attente().is_some() {
             self.consigner();
         }
         // L'allègement du fichier, dont le fil a réveillé la boucle (fiche 331).

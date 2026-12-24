@@ -33,7 +33,7 @@ impl SansFichier {
     }
 
     /// Garde ces gestes ; vrai si c'est une nouvelle à dire : le même refus, réessayé, n'en est pas une.
-    pub(super) fn garder(&mut self, gestes: Vec<Ecrit>) -> bool {
+    pub fn garder(&mut self, gestes: Vec<Ecrit>) -> bool {
         let neuf = !gestes.is_empty();
         self.gestes.extend(gestes);
         self.prochain = Some(Instant::now() + RESSAI);
@@ -60,9 +60,17 @@ impl GlucoseApp {
     /// fichier, qui garde toute l'histoire.
     pub(crate) fn lacher_son_fichier(&mut self, chemin: &Path) {
         if !self.fermer_le_document() {
-            self.disque.ecriture = None;
+            // Ce qui attendait n'est pas dans le fichier : l'écran, lui, l'a encore, et ne le dit pas enregistré.
+            self.saved_version = self.store.version.wrapping_sub(1);
         }
-        self.disque.depart = Some(self.store.project.clone());
+        self.partir_de_ce_qu_on_voit();
         self.disque.intouchable = Some(chemin.to_path_buf());
+    }
+
+    /// **Le document n'a plus de fichier à lui** : le prochain commencera à ce qu'on voit, images comprises.
+    pub(crate) fn partir_de_ce_qu_on_voit(&mut self) {
+        self.disque.ecriture = None;
+        self.disque.objets.quitter_le_fichier();
+        self.disque.depart = Some(self.store.project.clone());
     }
 }

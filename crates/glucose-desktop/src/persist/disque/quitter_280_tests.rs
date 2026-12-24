@@ -192,6 +192,12 @@ fn quitter_280_l_ouverture_rate_et_rien_ne_compte_double() {
 #[test]
 fn quitter_280_rouvert_illisible_il_ne_recouvre_rien() {
     let (mut app, d, chemin) = nomme("quitter-280-illisible");
+    let (photo, _) = photo(&d, "photo.png", 8);
+    let octets = std::fs::read(&photo).unwrap();
+    app.importer_des_fichiers(std::slice::from_ref(&photo));
+    app.consigner();
+    assert!(e(&app).synchroniser().is_ok());
+    std::fs::remove_file(&photo).unwrap();
     e(&app).laisser_la_place(Some(0));
     noter(&mut app, "refuse", "refusé");
     app.consigner();
@@ -200,6 +206,10 @@ fn quitter_280_rouvert_illisible_il_ne_recouvre_rien() {
     std::fs::write(&chemin, "illisible, un instant").unwrap();
     app.open_from(chemin.clone());
     std::fs::write(&chemin, &sain).unwrap();
+    // Ce qui attendait n'est pas dans le fichier : il ne se dit pas enregistré, et la croix demande.
+    assert!(app.is_dirty());
+    app.fermer_puis(crate::persist::close::Apres::Quitter);
+    assert!(app.ui.question.take().is_some() && !app.ui.fermer_la_fenetre);
     noter(&mut app, "ensuite", "ensuite");
     app.consigner();
     app.save_to(chemin.clone());
@@ -211,12 +221,12 @@ fn quitter_280_rouvert_illisible_il_ne_recouvre_rien() {
     let ailleurs = d.join("ailleurs.glucose");
     app.save_to(ailleurs.clone());
     assert!(app.fermer_le_document());
-    relu(
-        &d,
-        &ailleurs,
-        &["avant", "refuse", "ensuite"],
-        "une fois chacun",
-    );
+    let nous = ["avant", "refuse", "ensuite"];
+    let copie = relu(&d, &ailleurs, &nous, "une fois chacun");
+    let cle = (copie.store.project.toutes_les_images()).find_map(|i| i.src.clone());
+    let la = copie.disque.objets.lire(&cle.expect("une photo"));
+    assert_eq!(la, Some(octets), "et sa photo, dans le neuf");
+    drop(copie);
     let relue = rouvrir(&d, &chemin);
     assert_eq!(textes(&relue), ["avant", "refuse"], "l'abri lui revient");
 }
@@ -245,11 +255,128 @@ fn naissance_279_la_place_revenue_il_nait_au_repos() {
     );
     // Tué net : une copie du dossier de Glucose, tel qu'il est.
     let la = d.join("tue");
+    copier_le_dossier_de_glucose(&d, &la);
+    let mut relance = application(&la);
+    relance.retrouver_le_travail(None);
+    assert_eq!(textes(&relance), ["un"]);
+}
+
+/// **Des gestes attendent un fichier, et l'on tape** : le brouillon qui naît les reçoit d'abord, la frappe derrière eux ; tué
+/// net, il la rend. Avant, elle entrait la première, et se croyait périmée. Et le refus se dit une fois, pas à chaque image.
+#[test]
+fn naissance_279_la_frappe_suit_ses_gestes() {
+    let d = dossier("naissance-279-frappe");
+    let mut app = application(&d);
+    std::fs::write(d.join("brouillons"), "").unwrap();
+    noter(&mut app, "carte", "carte");
+    app.start_text_edit("carte".into(), "carte".into());
+    let taper = crate::interactions::text_edit::keys::Command::Insert(" et ma frappe".into());
+    app.apply_text_command(taper, false);
+    app.consigner();
+    app.ui.current_toast = None;
+    app.consigner();
+    assert!(app.ui.current_toast.is_none(), "déjà dit");
+    std::fs::remove_file(d.join("brouillons")).unwrap();
+    app.consigner(); // Avant l'heure : rien ne naît, la frappe ne passe pas devant.
+    assert!(app.disque.ecriture.is_none());
+    std::thread::sleep(std::time::Duration::from_millis(1010));
+    app.consigner();
+    e(&app).synchroniser().unwrap();
+    let la = d.join("tue");
+    copier_le_dossier_de_glucose(&d, &la);
+    let mut relance = application(&la);
+    // Le fichier de la frappe se nomme d'après le brouillon, qui a changé de dossier : il se rend par son contenu.
+    let brouillon = e(&app).chemin.file_name().unwrap().to_owned();
+    let nom = |d: &Path| {
+        crate::persist::scribe::chemin_de_saisie(
+            &d.join("brouillons"),
+            &d.join("brouillons").join(&brouillon),
+        )
+    };
+    std::fs::rename(
+        la.join("brouillons").join(nom(&d).file_name().unwrap()),
+        nom(&la),
+    )
+    .unwrap();
+    relance.retrouver_le_travail(None);
+    let session = relance.editing_session.as_ref().expect("elle revient");
+    assert_eq!(session.buffer, "carte et ma frappe");
+}
+
+/// Glucose tué net : une copie de son dossier, tel qu'il est.
+fn copier_le_dossier_de_glucose(d: &Path, la: &Path) {
     std::fs::create_dir_all(la.join("brouillons")).unwrap();
     for f in std::fs::read_dir(d.join("brouillons")).unwrap().flatten() {
         std::fs::copy(f.path(), la.join("brouillons").join(f.file_name())).unwrap();
     }
-    let mut relance = application(&la);
-    relance.retrouver_le_travail(None);
-    assert_eq!(textes(&relance), ["un"]);
+}
+
+/// **Un canevas partagé où l'on n'a rien écrit, et le disque refuse ce qui arrive des autres** : la croix demande ; « Quitter
+/// quand même » ferme et garde son fichier, qui seul sait revenir dans la salle. Avant, elle ne fermait plus.
+#[test]
+fn quitter_280_un_canevas_partage_sans_nom_se_ferme() {
+    use crate::persist::close::Apres;
+    let d = dossier("quitter-280-salle");
+    let mut app = application(&d);
+    app.s_assurer_d_un_fichier().unwrap();
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "venu", "venu d'un autre");
+    app.consigner();
+    app.saved_version = app.store.version;
+    let brouillon = e(&app).chemin.clone();
+    app.fermer_puis(Apres::Quitter);
+    assert!(app.ui.question.is_some(), "la question vient");
+    app.repondre_a_la_question(Some(Reponse::Oui));
+    assert!(app.ui.question.is_some(), "réessayé, refusé encore");
+    app.repondre_a_la_question(Some(Reponse::Non));
+    assert!(app.ui.fermer_la_fenetre && brouillon.exists());
+}
+
+/// **Le fil d'écriture est tombé** : rien n'est à l'abri, et la question ne le promet pas ; enregistré ailleurs, tout y est.
+#[test]
+fn quitter_280_le_fil_tombe_rien_n_est_promis() {
+    use crate::persist::close::Apres;
+    let (mut app, d, _) = nomme("quitter-280-fil");
+    e(&app).faire_tomber();
+    noter(&mut app, "perdu", "le fil n'est plus là");
+    app.fermer_puis(Apres::Quitter);
+    let (question, _) = app.ui.question.take().expect("la question vient");
+    assert!(!question.texte.contains("à l'abri"), "{}", question.texte);
+    let ailleurs = d.join("ailleurs.glucose");
+    app.save_to(ailleurs.clone());
+    assert!(!app.is_dirty());
+    assert!(app.fermer_le_document());
+    relu(&d, &ailleurs, &["avant", "perdu"], "ailleurs, tout y est");
+}
+
+/// Un disque plein qui n'a refusé que l'endroit où l'on regardait ne retient pas la fermeture.
+#[test]
+fn quitter_280_une_vue_refusee_ne_retient_pas() {
+    let (mut app, d, chemin) = nomme("quitter-280-vue");
+    e(&app).laisser_la_place(Some(0));
+    assert!(app.fermer_le_document());
+    relu(&d, &chemin, &["avant"], "rien ne manque");
+}
+
+/// **Un brouillon libéré ne s'ouvre pas par-dessus un travail qu'aucun fichier n'a pris**, ni la base d'une salle.
+#[cfg(unix)]
+#[test]
+fn naissance_279_rien_ne_s_ouvre_par_dessus() {
+    let d = dossier("naissance-279-libere");
+    let mut autre = application(&d);
+    noter(&mut autre, "ancien", "ancien");
+    autre.consigner();
+    e(&autre).synchroniser().unwrap();
+    let mut app = application(&d);
+    app.retrouver_le_travail(None);
+    assert!(textes(&app).is_empty(), "un autre le tient");
+    app.disque.brouillons = d.join("refuse/brouillons");
+    std::fs::write(d.join("refuse"), "").unwrap();
+    noter(&mut app, "note", "note");
+    app.consigner();
+    assert!(app.disque.ecriture.is_none());
+    drop(autre);
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    app.suivre_les_brouillons_liberes();
+    assert_eq!(textes(&app), ["note"]);
 }

@@ -9,8 +9,8 @@
  {
   "nom": "un travail commence remplace",
   "fichier": "crates/glucose-desktop/src/persist/reprise/liberes.rs",
-  "avant": "        let intact = self.disque.ecriture.is_none() && self.project_path.is_none();",
-  "apres": "        let intact = true;",
+  "avant": "        let intact = self.disque.ecriture.is_none()\n",
+  "apres": "        let intact = true || self.disque.ecriture.is_none()\n",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "libere_1", "reprise"]
  },
  {

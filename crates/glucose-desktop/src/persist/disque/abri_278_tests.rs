@@ -185,6 +185,12 @@ fn abri_278_l_ecran_dit_ou_attend_ce_qui_attend() {
 fn abri_278_le_disque_refuse_encore_a_la_reouverture() {
     use std::os::unix::fs::PermissionsExt;
     let (mut app, d, chemin) = nomme("abri-278-encore");
+    let (photo, _) = photo(&d, "photo.png", 8);
+    let octets = std::fs::read(&photo).unwrap();
+    app.importer_des_fichiers(std::slice::from_ref(&photo));
+    app.consigner();
+    assert!(e(&app).synchroniser().is_ok());
+    std::fs::remove_file(&photo).unwrap();
     e(&app).laisser_la_place(Some(0));
     noter(&mut app, "refuse", "refusé");
     app.consigner();
@@ -197,7 +203,18 @@ fn abri_278_le_disque_refuse_encore_a_la_reouverture() {
     let toast = relue.ui.current_toast.as_ref();
     let dit = toast.map(|t| t.message.clone()).unwrap_or_default();
     assert!(dit.contains("à l'abri"), "{dit}");
-    drop(relue);
+    // Enregistré ailleurs, il emporte la photo que l'ancien fichier porte.
+    let mut relue = relue;
+    let ailleurs = la.join("ailleurs.glucose");
+    relue.save_to(ailleurs.clone());
+    assert!(relue.fermer_le_document());
+    let copie_ailleurs = rouvrir(&la, &ailleurs);
+    assert_eq!(
+        ses_octets(&copie_ailleurs).as_ref(),
+        Some(&octets),
+        "sa photo"
+    );
+    drop((relue, copie_ailleurs));
     droits(0o644);
     relu_apres_l_abri(&la, &copie, &["avant", "refuse"]);
 }

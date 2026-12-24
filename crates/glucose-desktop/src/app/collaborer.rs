@@ -452,7 +452,16 @@ impl GlucoseApp {
     }
 
     /// **La base est là** : elle devient le document, et l'on participe — ce qui suit s'y rejoue.
+    ///
+    /// Écrit en l'attendant, et qu'aucun fichier n'a pris (🐞 279), un travail se perdrait : on ressort, et la question
+    /// se pose d'abord.
     fn entrer_par_la_base(&mut self, n: u64, id: String, base: Project) {
+        if self.disque.sans_fichier.combien() > 0 {
+            if let Some(cp) = self.lancement.agents.partage.take() {
+                self.laisser_puis(crate::persist::close::Ensuite::Rejoindre(cp.code.clone()));
+            }
+            return;
+        }
         self.adopter_ce_projet(base);
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;

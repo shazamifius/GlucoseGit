@@ -705,8 +705,8 @@
   {
     "nom": "Au lancement, le document qui attend ne se rouvre pas",
     "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
-    "avant": "Some(d) if d.is_file() && !d.starts_with(dossier) => documents.push((date, d)),",
-    "apres": "Some(d) if d.is_file() => drop(d),",
+    "avant": "                        documents.push((date, d));\n",
+    "apres": "                        drop(d);\n",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -757,6 +757,25 @@
       "glucose-desktop",
       "--lib",
       "abri_278_l_ecran"
+    ]
+  },
+  {
+    "nom": "Refusé à la réouverture, il laisse ses photos dans l'ancien fichier",
+    "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+    "avant": "                self.partir_de_ce_qu_on_voit();\n",
+    "apres": "                self.disque.depart = Some(self.store.project.clone());\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_le_disque"
     ]
   }
 ]

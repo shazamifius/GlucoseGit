@@ -232,7 +232,7 @@ impl GlucoseApp {
         if let Some(copie) = &adoption.repare {
             message.push_str(&format!(" {}.", super::commands::dire_la_reparation(copie)));
         }
-        Ok(message)
+        Ok(self.dire_ce_qui_est_rendu(message).0)
     }
 }
 
@@ -295,7 +295,12 @@ fn ce_qui_attend(dossier: &Path) -> Attentes {
         } else if extension == Some("attente") {
             match super::scribe::abri::son_document(&p) {
                 // Un brouillon est déjà compté pour lui-même.
-                Some(d) if d.is_file() && !d.starts_with(dossier) => documents.push((date, d)),
+                Some(d) if d.is_file() && !d.starts_with(dossier) => {
+                    // Tenu par une autre fenêtre, il est à elle.
+                    if !tenu_ailleurs(&d) {
+                        documents.push((date, d));
+                    }
+                }
                 Some(d) if !d.exists() => absents.push(d),
                 _ => {}
             }

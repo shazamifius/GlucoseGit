@@ -196,6 +196,12 @@ impl GlucoseApp {
         }
         let instant = now_millis();
         let ancien = self.disque.ecriture.as_ref().map(|e| e.chemin.clone());
+        // Son fil d'écriture est tombé : ailleurs, le document renaît de ce qu'on voit.
+        if ancien.as_deref() != Some(path)
+            && (self.disque.ecriture.as_ref()).is_some_and(|e| !e.vit())
+        {
+            self.partir_de_ce_qu_on_voit();
+        }
         match self.disque.ecriture.as_ref().map(|e| e.chemin == path) {
             Some(true) => {}
             Some(false) => {

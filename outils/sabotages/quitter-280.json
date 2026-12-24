@@ -169,5 +169,157 @@
       "--lib",
       "quitter_280_rouvert"
     ]
+  },
+  {
+    "nom": "Enregistré ailleurs, il laisse ses photos dans l'ancien fichier",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "        self.disque.objets.quitter_le_fichier();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_rouvert"
+    ]
+  },
+  {
+    "nom": "Lâché, il se dit enregistré",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "            self.saved_version = self.store.version.wrapping_sub(1);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_rouvert"
+    ]
+  },
+  {
+    "nom": "Un canevas partagé sans nom ne se ferme plus",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "!e.brouillon || !self.is_dirty()",
+    "apres": "!e.brouillon",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_un_canevas"
+    ]
+  },
+  {
+    "nom": "« Réessayer » lui demande un nom",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "                false => self.fermer_puis(apres),\n",
+    "apres": "                false => self.enregistrer_puis(Puis::Fermer(apres)),\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_un_canevas"
+    ]
+  },
+  {
+    "nom": "« Quitter quand même » efface le canevas partagé",
+    "fichier": "crates/glucose-desktop/src/persist/disque/fermer.rs",
+    "avant": "e.brouillon && a_soi",
+    "apres": "e.brouillon && (a_soi || true)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_un_canevas"
+    ]
+  },
+  {
+    "nom": "Le fil tombé, la question promet l'abri",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "        0 => return question_du_scribe(label),\n        1 =>",
+    "apres": "        0 | 1 =>",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_le_fil"
+    ]
+  },
+  {
+    "nom": "Le fil tombé, rien ne s'enregistre plus nulle part",
+    "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+    "avant": "is_some_and(|e| !e.vit())",
+    "apres": "is_some_and(|e| !e.vit() && false)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_le_fil"
+    ]
+  },
+  {
+    "nom": "Une vue refusée retient la fermeture",
+    "fichier": "crates/glucose-desktop/src/persist/disque/fermer.rs",
+    "avant": "            let _ = e.synchroniser();\n",
+    "apres": "            return e.synchroniser().is_ok();\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_une_vue"
+    ]
   }
 ]

@@ -400,58 +400,6 @@ impl GlucoseApp {
         ));
     }
 
-    /// Écrit une dernière fois — ce qui reste, et la vue — puis ferme le fichier.
-    ///
-    /// Un brouillon qui a quelque chose reste sur le disque : c'est du travail sans nom, que
-    /// le prochain lancement rouvrira. Rend `false` si le disque a refusé : l'appelant qui
-    /// fermait la fenêtre la garde ouverte (SAVE-3).
-    pub fn fermer_le_document(&mut self) -> bool {
-        self.terminer_les_gestes_en_cours();
-        self.consigner();
-        // Le dernier numéro que le fichier contient, lu avant que rien d'autre ne s'applique : une
-        // borne, jamais plus haut (REVENIR-2). Mes gestes en attente sont dans le fichier, et le
-        // retour dans la salle les rejoint : rien ne les attend plus ici.
-        let partage = self.souvenir_du_canevas();
-        let Some(mut e) = self.disque.ecriture.take() else {
-            return true;
-        };
-        e.vue(&self.store.project);
-        match e.synchroniser() {
-            Ok(()) => {
-                self.retenir_le_canevas(partage);
-                // Le partage suit son document : fermé, plus rien de la salle ne s'y applique —
-                // sinon un geste arrivé entre la croix et la fin du programme ferait naître un
-                // brouillon, que le lancement suivant rouvrirait avant le document (BROUILLON-1).
-                self.le_partage_s_arrete_avec_son_document();
-                true
-            }
-            Err(err) => {
-                self.dire_l_echec(&err);
-                self.disque.ecriture = Some(e);
-                false
-            }
-        }
-    }
-
-    /// **Ce qui est en cours se termine avant qu'on quitte un document** : l'aperçu du passé
-    /// revient au présent, la carte en édition se valide — comme un clic ailleurs. Sans cela,
-    /// fermer la fenêtre pendant une frappe perdait le texte (le document passait pour
-    /// propre), et ouvrir un document pendant un aperçu laissait l'écriture suspendue.
-    pub(crate) fn terminer_les_gestes_en_cours(&mut self) {
-        self.revenir_au_present();
-        self.commit_editing();
-    }
-
-    /// Oublie le document sans nom qu'on ferme sans l'enregistrer : son brouillon s'efface.
-    pub fn abandonner_le_brouillon(&mut self) {
-        self.disque.sans_fichier.oublier();
-        if let Some(e) = self.disque.ecriture.take() {
-            if e.brouillon {
-                e.abandonner();
-            }
-        }
-    }
-
     /// Fait d'un fichier ouvert le document courant : ses images, son état, son écriture —
     /// et le texte qu'un arrêt y avait laissé en cours de frappe.
     pub(crate) fn adopter_un_ouvert(
@@ -504,7 +452,7 @@ impl GlucoseApp {
                 // tenu par une autre fenêtre — s'ouvre quand même : ce qu'on y change part
                 // dans un brouillon, qui commence à l'état lu. Le fichier, lui, n'est pas
                 // touché.
-                self.disque.depart = Some(self.store.project.clone());
+                self.partir_de_ce_qu_on_voit();
                 self.disque.intouchable = Some(lieu);
                 self.suivre_le_document();
                 Adoption {
@@ -610,6 +558,7 @@ mod copies_455_tests;
 #[cfg(test)]
 #[path = "disque/en_tete_330_tests.rs"]
 mod en_tete_330_tests;
+mod fermer;
 #[cfg(test)]
 #[path = "disque/fil_326_tests.rs"]
 mod fil_326_tests;

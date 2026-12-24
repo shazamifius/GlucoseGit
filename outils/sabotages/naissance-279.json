@@ -78,8 +78,8 @@
   {
     "nom": "Réveillée, la boucle n'essaie rien",
     "fichier": "crates/glucose-desktop/src/app/evenements.rs",
-    "avant": "self.disque.sans_fichier.combien() > 0",
-    "apres": "self.disque.sans_fichier.combien() > 99",
+    "avant": "self.disque.sans_fichier.attente().is_some() {",
+    "apres": "self.disque.sans_fichier.combien() > 99 {",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -92,6 +92,44 @@
       "glucose-desktop",
       "--lib",
       "naissance_279_la_place"
+    ]
+  },
+  {
+    "nom": "La frappe passe devant ses gestes",
+    "fichier": "crates/glucose-desktop/src/persist/frappe.rs",
+    "avant": "self.disque.sans_fichier.attente().is_some() || !self",
+    "apres": "!self",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_la_frappe"
+    ]
+  },
+  {
+    "nom": "Un brouillon libéré s'ouvre par-dessus",
+    "fichier": "crates/glucose-desktop/src/persist/reprise/liberes.rs",
+    "avant": "            && self.disque.sans_fichier.attente().is_none()\n            && !self.is_dirty()",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_rien"
     ]
   }
 ]

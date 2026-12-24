@@ -228,6 +228,31 @@ impl Objets {
         }
     }
 
+    /// **Le document quitte son fichier sans l'emporter** (🐞 100, 278) : ce qui s'écrira ira dans un autre, qui n'a rien de
+    /// celui-ci. Ses images se lisent toujours là-bas, et s'y copieront : prises pour déjà scellées, elles manquaient au
+    /// neuf, et l'écran disait les y avoir mises.
+    pub fn quitter_le_fichier(&self) {
+        let (Some(document), Ok(mut t)) = (self.document(), self.table.write()) else {
+            return;
+        };
+        for s in t.values_mut() {
+            if let Source::Tranche {
+                empreinte,
+                offset,
+                longueur,
+            } = *s
+            {
+                let fichier = document.clone();
+                *s = Source::Ailleurs {
+                    fichier,
+                    empreinte,
+                    offset,
+                    longueur,
+                };
+            }
+        }
+    }
+
     pub fn document(&self) -> Option<PathBuf> {
         self.document.read().ok().and_then(|d| d.clone())
     }

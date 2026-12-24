@@ -154,6 +154,11 @@ impl GlucoseApp {
     /// Le fichier change de nom ; s'il est ouvert, son écriture le suit.
     fn changer_de_nom(&mut self, chemin: &Path, cible: &Path) -> Result<(), String> {
         if self.project_path.as_deref() != Some(chemin) {
+            let frappe = crate::persist::scribe::chemin_de_saisie(&self.disque.brouillons, chemin);
+            if crate::persist::scribe::abri::chemin_des_textes(&frappe).exists() {
+                // Ce que son disque avait refusé l'attend sous ce nom-là.
+                return Err("des changements attendent d'y être écrits, ouvre-le d'abord".into());
+            }
             crate::persist::atomic::renommer_sans_ecraser(chemin, cible)
                 .map_err(|e| e.to_string())?;
             self.ce_qui_est_pose_suit(&chemin.to_string_lossy(), &cible.to_string_lossy());
