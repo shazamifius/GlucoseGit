@@ -18,9 +18,10 @@ use super::journal::fusion_projet::{
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Slot};
-use super::noms_de_tableaux::ouvert_sous;
+use super::noms_de_tableaux::{est_sous, ouvre};
 use super::Store;
 use crate::types::{Annotation, BoardImage, Project};
+use std::collections::HashSet;
 
 /// **Ce que la salle garde**, reçu depuis son début.
 pub struct CeQueLaSalleGarde<'a> {
@@ -55,7 +56,13 @@ impl<'a> Contenu<'a> {
     }
 
     fn rebatir(&self, salle: &CeQueLaSalleGarde) -> Rebati {
-        let compris = |n, g: &GestePartage| n <= self.n || ouvert_sous(g, self.marques);
+        // La première fois seulement : quand un autre repose ce rideau, ce n'est pas mon ouverture.
+        let mut nes = HashSet::new();
+        let miennes: HashSet<u64> = (salle.gestes.iter())
+            .filter(|(_, g)| ouvre(g).is_some_and(|r| nes.insert(r) && est_sous(r, self.marques)))
+            .map(|(n, _)| *n)
+            .collect();
+        let compris = |n| n <= self.n || miennes.contains(&n);
         rebatir_avec_les_repris(salle.base, salle.gestes, &compris, self.lecture)
     }
 }
@@ -128,7 +135,7 @@ impl Store {
         let mut salle_d_ici = rebatir_avec_les_repris(
             salle.base,
             salle.gestes,
-            &|n, _| n <= salle.n,
+            &|n| n <= salle.n,
             Lecture::ParChamp,
         );
         let passe = retenu.map(|r| r.rebatir(&salle));
@@ -191,7 +198,7 @@ impl Store {
 
     /// Les tableaux que ces documents ont, et ceux de mes rideaux dont ils n'ont que la fiche : renommés avant le retour, elle
     /// passerait pour n'être jamais partie, et resterait chez les autres.
-    fn noms_connus_de(&self, documents: &[&Project]) -> std::collections::HashSet<String> {
+    fn noms_connus_de(&self, documents: &[&Project]) -> HashSet<String> {
         use super::rideau_ouvert::fiches;
         let la = |id: &str| documents.iter().any(|d| fiches(d).any(|c| c.id == id));
         let de_fiches = fiches(&self.project).filter(|c| la(&c.id));
@@ -208,10 +215,10 @@ impl Store {
     fn mes_tableaux_tels_qu_ici(
         &self,
         documents: &mut [&mut crate::types::Project],
-    ) -> std::collections::HashSet<String> {
+    ) -> HashSet<String> {
         use super::journal::reste_ici::tableaux_d_ici;
         let ici = tableaux_d_ici(&self.project, self.proprietaire.as_deref());
-        let mut partis = std::collections::HashSet::new();
+        let mut partis = HashSet::new();
         let nes_loin = self.rideaux_nes_loin(&ici, documents);
         for id in ici.difference(&nes_loin) {
             let Some(local) = self.project.boards.iter().find(|b| b.id == *id) else {
@@ -238,9 +245,9 @@ impl Store {
     /// les retire ensemble. Laissé seul, un tableau que rien n'ouvre n'est plus celui d'un rideau : il partirait.
     fn rideaux_nes_loin(
         &self,
-        ici: &std::collections::HashSet<String>,
+        ici: &HashSet<String>,
         documents: &[&mut Project],
-    ) -> std::collections::HashSet<String> {
+    ) -> HashSet<String> {
         let connue = |a: &Annotation| {
             (documents.iter().flat_map(|d| &d.boards)).any(|b| b.annotation(a.id()).is_some())
         };

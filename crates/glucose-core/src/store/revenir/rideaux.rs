@@ -13,7 +13,8 @@ use super::super::journal::reste_ici::squelette_de_tableau;
 use super::super::journal::rideaux_par_id::squelette;
 use super::super::journal::{Edit, Slot};
 use super::super::noms_de_tableaux::{
-    est_d_ici, est_sous, noms_sous, oter, racine, renommer_partout, rideau_dit, rideau_seul, rideaux_dits, vivant, Neufs,
+    est_d_ici, est_sous, noms_sous, oter, racine, renommer_partout, rideau_dit, rideau_seul,
+    rideaux_dits, vivant, Neufs,
 };
 use super::super::rideau_ouvert::fiches;
 use super::super::Store;

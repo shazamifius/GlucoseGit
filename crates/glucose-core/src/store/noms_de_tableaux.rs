@@ -59,14 +59,14 @@ pub(super) fn est_sous(rideau: &str, marques: &[String]) -> bool {
     ouvert_dit(rideau) == Some(rideau) && marques.iter().any(|m| m == marque)
 }
 
-/// **Ce geste ouvre un rideau** sous l'une de ces marques.
-pub(super) fn ouvert_sous(geste: &GestePartage, marques: &[String]) -> bool {
-    (geste.editions.iter()).any(|e| match e {
+/// Le rideau que ce geste pose.
+pub(super) fn ouvre(geste: &GestePartage) -> Option<&str> {
+    (geste.editions.iter()).find_map(|e| match e {
         EditionPartagee::Telle(Edit::Board { slot }) => {
-            let nait = slot.after.as_ref().filter(|_| slot.before.is_none());
-            nait.is_some_and(|b| est_sous(&b.id, marques))
+            let pose = slot.after.as_ref().filter(|_| slot.before.is_none())?;
+            (ouvert_dit(&pose.id) == Some(&pose.id)).then_some(pose.id.as_str())
         }
-        _ => false,
+        _ => None,
     })
 }
 
