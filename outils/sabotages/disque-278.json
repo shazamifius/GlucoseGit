@@ -2,8 +2,8 @@
   {
     "nom": "La chaîne avance d'un pas que le fichier n'a pas",
     "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
-    "avant": "        self.ajouter(&[&e])?;\n        self.chaine = chaine;\n",
-    "apres": "        self.chaine = chaine;\n        self.ajouter(&[&e])?;\n",
+    "avant": "        let e = chaine.encadrer(nature, contenu);\n        self.ajouter(&[&e])?;\n",
+    "apres": "        let e = chaine.encadrer(nature, contenu);\n        self.chaine = chaine;\n        self.ajouter(&[&e])?;\n",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -116,8 +116,8 @@
   {
     "nom": "Une poussée ratée ne se redonne pas",
     "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
-    "avant": "        if !std::mem::take(&mut self.poussee_ratee) {",
-    "apres": "        if std::mem::take(&mut self.poussee_ratee) || true {",
+    "avant": "        if !self.poussee_ratee {\n            return;",
+    "apres": "        if std::mem::take(&mut self.poussee_ratee) || true {\n            return;",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -230,8 +230,8 @@
   {
     "nom": "Ce qui attend ne se met pas à l'abri",
     "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
-    "avant": "            self.attente.changee = self.abriter_les_textes(doit).is_err();",
-    "apres": "            self.attente.changee = false;",
+    "avant": "let fait = tenter(|| self.abriter_les_textes(doit));",
+    "apres": "let fait = tenter(|| Ok::<(), std::io::Error>(()));",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -382,8 +382,8 @@
   {
     "nom": "L'écran dit à l'abri ce qui est en mémoire",
     "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
-    "avant": "            self.attente.changee = self.abriter_les_textes(doit).is_err();",
-    "apres": "            let _ = self.abriter_les_textes(doit);",
+    "avant": "self.attente.changee = matches!(fait, Ok(Err(_)));",
+    "apres": "self.attente.changee = false;",
     "cmd": [
       "bash",
       "outils/borne.sh",

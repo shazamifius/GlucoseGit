@@ -383,25 +383,25 @@ fn quitter_280_un_canevas_partage_sans_nom_se_ferme() {
     assert!(app.ui.fermer_la_fenetre && brouillon.exists());
 }
 
-/// **Le fil d'écriture est tombé** : ce qu'on écrit depuis n'est nulle part, et la question ne promet pas l'abri — il en avait
-/// un quand il est tombé, ou n'en avait jamais eu besoin. Une réponse qui ne vient pas suffit à le savoir : il a pu ne pas
-/// finir de tomber.
+/// **Un changement ne s'écrit pas, quoi qu'on fasse** (🐞 286) : la question ne parle pas du disque, et ne promet de réessayer
+/// que ce qui est à l'abri.
 #[test]
-fn quitter_280_le_fil_tombe_rien_n_est_promis() {
+fn quitter_286_la_question_dit_ce_qui_se_perdrait() {
     use crate::persist::close::Apres;
-    for refusait in [false, true] {
-        let (mut app, _d, _) = nomme(&format!("quitter-280-fil-{refusait}"));
-        if refusait {
-            e(&app).laisser_la_place(Some(0));
-            noter(&mut app, "refuse", "refusé");
-            app.consigner();
-            assert!(e(&app).synchroniser().is_err() && e(&app).a_l_abri());
+    use crate::persist::scribe::chute::Lieu;
+    for a_l_abri in [false, true] {
+        let (mut app, _d, _) = nomme(&format!("quitter-286-{a_l_abri}"));
+        e(&app).faire_tomber(Lieu::Avant, usize::MAX);
+        if !a_l_abri {
+            e(&app).faire_tomber(Lieu::Abri, usize::MAX);
         }
-        e(&app).faire_tomber();
-        noter(&mut app, "perdu", "le fil n'est plus là");
+        noter(&mut app, "tombe", "ne s'écrit pas");
         app.fermer_puis(Apres::Quitter);
         let (question, _) = app.ui.question.take().expect("la question vient");
-        assert!(question.texte.contains("perdus"), "{}", question.texte);
+        let dit = &question.texte;
+        assert!(dit.contains("n'arrive pas à écrire"), "{dit}");
+        assert_eq!(dit.contains("sera perdu"), !a_l_abri, "{dit}");
+        assert_eq!(dit.contains("réessaiera"), a_l_abri, "{dit}");
         assert!(!app.ui.fermer_la_fenetre);
     }
 }

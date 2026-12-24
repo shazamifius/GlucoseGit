@@ -35,6 +35,7 @@
 pub(crate) mod abri;
 mod alleger;
 mod bout;
+pub(crate) mod chute;
 mod depart;
 mod frappe;
 mod octets;
@@ -42,6 +43,7 @@ mod poids;
 mod refus;
 mod remplace;
 mod reparer;
+mod vie;
 
 pub use alleger::Allege;
 #[cfg(test)]
@@ -50,7 +52,7 @@ pub use depart::Depart;
 pub use frappe::chemin_de_saisie;
 pub use octets::Octets;
 pub use refus::brancher;
-use refus::{Attendu, Attente, Attentes, Venu};
+use refus::{Attendu, Attente, Attentes};
 pub use reparer::{EnPlace, Reparation};
 
 use super::objets::Objets;
@@ -114,9 +116,9 @@ pub enum Ordre {
     /// coup sûr une course contre lui (DOCUMENTS-2).
     #[cfg(test)]
     Retenir(std::sync::mpsc::Receiver<()>),
-    /// **Le fil tombe** (🐞 115) : ce qui l'attend apprend qu'il s'est arrêté.
+    /// **Une faute, là, tant de fois** (🐞 286).
     #[cfg(test)]
-    Tomber,
+    Tomber(chute::Lieu, usize),
     /// **Le disque n'a plus que cette place** (🐞 120, 278), ou de nouveau bien assez : le fil continue.
     #[cfg(test)]
     Place(Option<usize>),
@@ -144,6 +146,8 @@ pub struct Scribe {
     a_l_abri: Arc<AtomicBool>,
     /// Un autre programme a pris le nom de ce fichier ([`remplace`]).
     pris: Arc<AtomicBool>,
+    /// Un changement ne s'écrit pas, et ce n'est pas le disque ([`chute`]).
+    tombe: Arc<AtomicBool>,
 }
 
 impl Scribe {
@@ -165,7 +169,7 @@ impl Scribe {
         let erreur = Arc::new(Mutex::new(None));
         let attente = Arc::new(AtomicUsize::new(0));
         let a_l_abri = Arc::new(AtomicBool::new(true));
-        let pris = Arc::clone(&plume.pris);
+        let (pris, tombe) = (Arc::clone(&plume.pris), Arc::clone(&plume.tombe));
         let (e, a, b) = (
             Arc::clone(&erreur),
             Arc::clone(&attente),
@@ -173,7 +177,7 @@ impl Scribe {
         );
         let fil = std::thread::Builder::new()
             .name("glucose-scribe".into())
-            .spawn(move || vie(plume, &recu, &objets, (&e, &a, &b)))
+            .spawn(move || vie::vie(plume, &recu, &objets, (&e, &a, &b)))
             .map_err(|e| format!("le fil d'écriture n'a pas pu naître : {e}"))?;
         Ok(Self {
             vers: Some(vers),
@@ -186,6 +190,7 @@ impl Scribe {
             attente,
             a_l_abri,
             pris,
+            tombe,
         })
     }
 
@@ -202,6 +207,11 @@ impl Scribe {
     /// Un autre programme a-t-il remplacé ou effacé le fichier où l'on écrit ? ([`remplace`])
     pub fn son_nom_est_pris(&self) -> bool {
         self.pris.load(Ordering::Acquire)
+    }
+
+    /// Un changement fait-il tomber Glucose à chaque essai ? Ce fichier n'en prendra plus d'autre ([`chute`]).
+    pub fn un_changement_ne_s_ecrit_pas(&self) -> bool {
+        self.tombe.load(Ordering::Acquire)
     }
 
     /// Ce qui attend survivrait-il à Glucose ? ([`abri`])
@@ -233,7 +243,6 @@ impl Scribe {
 
     pub fn envoyer(&self, ordre: Ordre) {
         if let Some(v) = &self.vers {
-            // Un fil tombé a déjà laissé son erreur : l'envoi raté n'a rien de plus à dire.
             let _ = v.send(ordre);
         }
     }
@@ -257,12 +266,8 @@ impl Scribe {
         self.repondre(attente)
     }
 
-    /// Sa réponse — ou rien, s'il est tombé : ce qui l'attendait n'est alors promis nulle part (🐞 280).
     fn repondre<T>(&self, attente: Receiver<Result<T, String>>) -> Result<T, String> {
-        attente.recv().map_err(|_| {
-            self.a_l_abri.store(false, Ordering::Release);
-            "le fil d'écriture s'est arrêté".to_string()
-        })?
+        (attente.recv()).unwrap_or_else(|_| Err(chute::SANS_SUITE.to_string()))
     }
 
     /// **Le demande sans l'attendre** : la réponse viendra par là, quand tout ce qui a été confié
@@ -306,10 +311,10 @@ impl Scribe {
         relache
     }
 
-    /// **Fait tomber le fil d'écriture** (🐞 115) : la synchronisation suivante échoue.
+    /// **Fait tomber le fil d'écriture** à cet endroit, tant de fois (🐞 286).
     #[cfg(test)]
-    pub fn faire_tomber(&self) {
-        self.envoyer(Ordre::Tomber);
+    pub fn faire_tomber(&self, ici: chute::Lieu, fois: usize) {
+        self.envoyer(Ordre::Tomber(ici, fois));
     }
 
     /// **Ne laisse que cette place sur le disque** (🐞 120, 278), sans arrêter le fil ; `None` : il se vide.
@@ -373,6 +378,7 @@ struct Plume {
     /// Quelque chose de nous s'est écrit ici depuis l'ouverture : regarder ne fait rien craindre ([`remplace`]).
     ecrit: bool,
     pris: Arc<AtomicBool>,
+    tombe: Arc<AtomicBool>,
 }
 
 /// **La preuve que ce qui a été confié au fichier est sur le disque.** Seul
@@ -380,53 +386,6 @@ struct Plume {
 /// effacer un texte en cours avant que sa validation soit écrite ne se compile pas. Aucune
 /// épreuve ne saurait le voir — il y faudrait une coupure de courant à la microseconde.
 struct Synchronise(());
-
-fn vie(
-    mut plume: Plume,
-    recu: &Receiver<Ordre>,
-    objets: &Arc<Objets>,
-    (erreur, attente, a_l_abri): (&Mutex<Option<String>>, &AtomicUsize, &AtomicBool),
-) {
-    loop {
-        let mut ordre = match plume.attendre(recu) {
-            Venu::Ordre(o) => Some(o),
-            Venu::Rien => None,
-            Venu::Fin => break,
-        };
-        let mut attentes = Attentes::new();
-        while let Some(o) = ordre.take() {
-            if let Err(e) = plume.traiter(o, objets, &mut attentes) {
-                signaler(erreur, &e);
-            }
-            ordre = recu.try_recv().ok();
-        }
-        // Il demande si tout y est : ce qui pèse se réessaie maintenant.
-        let maintenant = (attentes.iter()).any(|(_, quoi)| *quoi != Attendu::Textes);
-        let lourd = maintenant || plume.attente.c_est_l_heure();
-        let textes = plume.finir_le_tour(objets, |e| signaler(erreur, e), maintenant);
-        let (combien, abri) = (plume.attente.combien(), plume.s_abriter(lourd));
-        let change = a_l_abri.swap(abri, Ordering::Release) != abri;
-        if attente.swap(combien, Ordering::Release) != combien || change {
-            refus::reveiller();
-        }
-        for (r, quoi) in attentes {
-            let _ = r.send(plume.attente.repondre(quoi, &textes));
-        }
-    }
-    // Une dernière chance, avant que Glucose ne se ferme.
-    let _ = plume.finir_le_tour(objets, |_| {}, true);
-    plume.s_abriter(true);
-}
-
-/// La dernière nouvelle du disque, que le fil qui dessine dira.
-fn signaler(erreur: &Mutex<Option<String>>, e: &str) {
-    if let Ok(mut place) = erreur.lock() {
-        *place = Some(match place.take() {
-            Some(d_avant) if d_avant != e => format!("{d_avant} ; {e}"),
-            _ => e.to_string(),
-        });
-    }
-}
 
 impl Plume {
     fn ouvrir(depart: Depart, instantane_du: Arc<AtomicBool>) -> Result<Self, String> {
@@ -495,6 +454,7 @@ impl Plume {
             abri: abri::Abri::default(),
             ecrit: false,
             pris: Arc::default(),
+            tombe: Arc::default(),
         })
     }
 
@@ -540,7 +500,9 @@ impl Plume {
                 let _ = reponse.send(self.reparer());
                 Ok(())
             }
-            Ordre::Recrire(octets) => self.recrire(&octets),
+            // Rejouée du début : les octets reprennent la même place.
+            Ordre::Recrire(octets) => (self.sous_filet(|p| p.recrire(&octets)))
+                .unwrap_or_else(|_| Err(chute::SANS_SUITE.to_string())),
             Ordre::Deplacer {
                 vers,
                 oublier,
@@ -562,8 +524,9 @@ impl Plume {
                 Ok(())
             }
             #[cfg(test)]
-            Ordre::Tomber => {
-                std::panic::resume_unwind(Box::new("le fil d'écriture tombe (épreuve)"))
+            Ordre::Tomber(ici, fois) => {
+                chute::preparer(ici, fois);
+                Ok(())
             }
             #[cfg(test)]
             Ordre::Place(octets) => {
@@ -587,6 +550,7 @@ impl Plume {
         objets: &Objets,
     ) -> Result<Option<PathBuf>, String> {
         // La place revenue à l'instant, ce qui attendait entre dans la copie.
+        self.attente.lever_le_repos();
         self.ecrire_les_textes();
         let _ = self.synchroniser();
         self.montrer_les_scellees(objets);
@@ -612,8 +576,10 @@ impl Plume {
         let nouveau = verrou::ouvrir_seul(&mut OpenOptions::new(), &vers)?;
         let ancien = std::mem::replace(&mut self.chemin, vers);
         self.fichier = nouveau;
+        self.attente.remplace = None;
         objets.porter(Some(self.chemin.clone()));
-        self.la_frappe_suit();
+        // Il a changé de nom : la frappe qui tomberait n'y change rien, la touche suivante la rend.
+        let _ = chute::tenter(|| self.la_frappe_suit());
         Ok(encore_a_nous.then_some(ancien))
     }
 }

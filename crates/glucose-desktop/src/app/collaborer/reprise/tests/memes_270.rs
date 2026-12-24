@@ -157,7 +157,8 @@ fn rejoint_272_un_autre_document_ouvert_pendant_le_retour_n_y_entre_pas() {
             "vierge" => app.adopter_un_document_vierge(),
             "supprimé" => app.supprimer_le_document(&chemin),
             _ => {
-                app.disque.ecriture.as_ref().unwrap().faire_tomber();
+                let e = app.disque.ecriture.as_ref().unwrap();
+                e.faire_tomber(crate::persist::scribe::chute::Lieu::Tour, usize::MAX);
                 app.open_from(prive);
             }
         }

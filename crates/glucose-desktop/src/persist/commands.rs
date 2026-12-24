@@ -108,9 +108,9 @@ impl GlucoseApp {
     /// demande où, et la suite attend son choix (DIAL-2).
     pub(crate) fn enregistrer_puis(&mut self, puis: super::close::Puis) {
         // Un document qui ne s'écrit pas sur place n'a pas de chemin où enregistrer (🐞 100), ni celui dont un autre
-        // programme a pris le nom (🐞 281).
+        // programme a pris le nom (🐞 281), ni celui où un changement ne s'écrit pas (🐞 286).
         let sur_place = self.project_path.clone();
-        let pris = self.son_nom_est_pris();
+        let pris = self.il_lui_faut_un_autre_nom();
         match sur_place.filter(|p| !pris && self.disque.intouchable.as_ref() != Some(p)) {
             Some(path) => {
                 self.save_to(path);
@@ -127,7 +127,7 @@ impl GlucoseApp {
 
     fn enregistrer_sous_puis(&mut self, puis: super::close::Puis) {
         // Au téléphone, aucun sélecteur : notre version se range parmi les documents, sous un nom libre (🐞 281).
-        if self.ui.documents_ranges && self.son_nom_est_pris() {
+        if self.ui.documents_ranges && self.il_lui_faut_un_autre_nom() {
             self.ranger_dans_les_documents();
             return self.apres_l_enregistrement(puis);
         }
@@ -222,10 +222,15 @@ impl GlucoseApp {
                 // Ce qui attend s'écrit d'abord dans l'ancien fichier : la copie l'emporte.
                 self.consigner();
                 let avant = self.nom_du_document();
-                *quitte = (self.disque.ecriture.as_mut())
-                    .ok_or_else(|| echec("aucun fichier ouvert".to_string()))?
-                    .deplacer(path.to_path_buf(), ecraser)
-                    .map_err(echec)?;
+                if self.un_changement_ne_s_ecrit_pas() {
+                    self.recommencer_ailleurs(path, ecraser, instant)
+                        .map_err(echec)?;
+                } else {
+                    *quitte = (self.disque.ecriture.as_mut())
+                        .ok_or_else(|| echec("aucun fichier ouvert".to_string()))?
+                        .deplacer(path.to_path_buf(), ecraser)
+                        .map_err(echec)?;
+                }
                 self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());
             }
             // Sans écriture, il naîtrait par-dessus ce qui porte ce nom.

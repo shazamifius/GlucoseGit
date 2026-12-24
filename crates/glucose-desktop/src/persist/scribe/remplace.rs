@@ -42,7 +42,7 @@ impl Plume {
         self.pris.store(pris, Ordering::Release);
     }
 
-    fn dire_l_autre(&self) -> String {
+    pub(super) fn dire_l_autre(&self) -> String {
         let nom = self.chemin.file_stem().unwrap_or_default();
         format!(
             "un autre programme a remplacé ou effacé « {} »",

@@ -118,6 +118,28 @@ fn question_du_disque(label: &str, combien: usize, a_l_abri: bool, ailleurs: &st
     }
 }
 
+/// **Un changement ne s'écrit pas, et le disque n'y est pour rien** (🐞 286) : dans un autre fichier, ce qu'on voit s'écrit d'un
+/// bloc.
+fn question_du_changement(label: &str, a_l_abri: bool) -> Question {
+    let sinon = match a_l_abri {
+        true => "Si tu quittes sans la garder, Glucose réessaiera quand tu le rouvriras",
+        false => "Si tu quittes sans la garder, ce que tu as fait depuis sera perdu",
+    };
+    Question {
+        titre: "Un changement ne s'enregistre pas".into(),
+        texte: format!(
+            "« {label} » : Glucose n'arrive pas à écrire un de tes derniers changements dans ce fichier. Enregistre une copie \
+             sous un autre nom : elle aura tout ce que tu vois. {sinon}."
+        ),
+        choix: vec![
+            ("Enregistrer sous…".into(), Reponse::Oui),
+            ("Quitter sans garder".into(), Reponse::Non),
+            ("Annuler".into(), Reponse::Annuler),
+        ],
+        ..Default::default()
+    }
+}
+
 /// **Un autre programme a remplacé ou effacé le fichier** (🐞 281) : ce qu'on y écrit n'est plus sous ce nom, ni nulle part une
 /// fois la fenêtre fermée. `reste` : un fichier, le leur, porte encore ce nom.
 fn question_du_nom_pris(label: &str, reste: bool) -> Question {
@@ -149,6 +171,21 @@ impl GlucoseApp {
         (self.disque.ecriture.as_ref()).is_some_and(|e| e.son_nom_est_pris())
     }
 
+    /// **Un changement ne s'écrit-il pas, quoi qu'on fasse ?** (🐞 286) Le scribe a d'abord fini ce qu'on lui a confié.
+    pub(crate) fn un_changement_ne_s_ecrit_pas(&self) -> bool {
+        let Some(e) = self.disque.ecriture.as_ref() else {
+            return false;
+        };
+        let _ = e.synchroniser();
+        e.un_changement_ne_s_ecrit_pas()
+    }
+
+    /// Enregistrer là où il est ne servirait à rien : il lui faut un autre fichier.
+    pub(crate) fn il_lui_faut_un_autre_nom(&self) -> bool {
+        self.son_nom_est_pris()
+            || (self.disque.ecriture.as_ref()).is_some_and(|e| e.un_changement_ne_s_ecrit_pas())
+    }
+
     /// **Le disque refuse-t-il ce document ?** (🐞 280) Un document nommé se dit enregistré dès que ses gestes sont confiés :
     /// ici, on attend sa réponse. Rend alors la question.
     pub(super) fn refus_du_disque(&self) -> Option<Question> {
@@ -160,6 +197,9 @@ impl GlucoseApp {
         let label = self.document_label();
         if e.son_nom_est_pris() {
             return Some(question_du_nom_pris(&label, e.chemin.exists()));
+        }
+        if e.un_changement_ne_s_ecrit_pas() {
+            return Some(question_du_changement(&label, e.a_l_abri()));
         }
         let ailleurs = self.dire_enregistrer_ailleurs();
         Some(question_du_disque(
@@ -196,7 +236,7 @@ impl GlucoseApp {
     /// La réponse à la question de la fermeture. « Enregistrer » sur un travail sans nom
     /// choisit d'abord où : la fermeture attend ce choix ([`Self::apres_l_enregistrement`]).
     pub(crate) fn repondre_a_la_fermeture(&mut self, reponse: Reponse, apres: Apres) {
-        let pris = self.son_nom_est_pris();
+        let pris = self.il_lui_faut_un_autre_nom();
         if reponse == Reponse::Oui && (pris || self.project_path.is_none()) {
             // Rien à soi dedans, et le disque refusait : « Réessayer », pas lui donner un nom.
             match pris || self.is_dirty() {
@@ -317,7 +357,7 @@ impl GlucoseApp {
     /// La réponse à la question du départ : le document laissé, `ensuite` part — après le
     /// choix de l'endroit, pour un travail sans nom qu'on enregistre.
     pub(crate) fn repondre_au_depart(&mut self, reponse: Reponse, ensuite: Ensuite) {
-        let pris = self.son_nom_est_pris();
+        let pris = self.il_lui_faut_un_autre_nom();
         if reponse == Reponse::Oui && (pris || self.project_path.is_none()) {
             match pris || self.is_dirty() {
                 true => self.enregistrer_puis(Puis::Laisser(ensuite)),

@@ -125,7 +125,7 @@ impl GlucoseApp {
         std::thread::spawn(move || {
             let fait = scribe
                 .recv()
-                .unwrap_or_else(|_| Err("le fil d'écriture s'est arrêté".to_string()));
+                .unwrap_or_else(|_| Err(super::scribe::chute::SANS_SUITE.to_string()));
             let _ = envoi.send(fait);
             if let Some(r) = reveil {
                 let _ = r.send_event(());
@@ -143,7 +143,7 @@ impl GlucoseApp {
         let fait = match reponse.try_recv() {
             Err(TryRecvError::Empty) => return,
             Ok(fait) => fait,
-            Err(TryRecvError::Disconnected) => Err("le fil d'écriture s'est arrêté".to_string()),
+            Err(TryRecvError::Disconnected) => Err(super::scribe::chute::SANS_SUITE.to_string()),
         };
         let profondeur = *profondeur;
         self.disque.reparation.en_cours = None;
