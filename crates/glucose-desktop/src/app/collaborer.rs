@@ -11,6 +11,7 @@ pub mod api;
 mod appareils;
 mod changer;
 mod croisements;
+mod derniere_garde;
 mod ecrits;
 mod effacer;
 pub mod identite;
@@ -120,6 +121,8 @@ pub struct CanevasPartage {
     qui_entre: appareils::QuiEntre,
     /// La salle s'efface du relais (fiche 503).
     effacement: effacer::Effacement,
+    /// La dernière garde a retenu un envoi.
+    retenu: std::cell::Cell<bool>,
 }
 
 impl CanevasPartage {
@@ -148,6 +151,7 @@ impl CanevasPartage {
             etat_affiche: String::new(),
             qui_entre: Default::default(),
             effacement: Default::default(),
+            retenu: Default::default(),
         }
     }
 }
@@ -475,7 +479,10 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        if self.store.rejoindre(&cp.qui.marque, cp.code.peut_ecrire(), n) {
+        if self
+            .store
+            .rejoindre(&cp.qui.marque, cp.code.peut_ecrire(), n)
+        {
             cp.entree = Entree::Dedans;
             cp.salle = id;
             self.garder_le_canevas_partage();
@@ -529,7 +536,7 @@ impl GlucoseApp {
                 Envoi::Ecrit { geste, texte } => Corps::Ecrit { geste, texte },
             };
             let lettre = cp.qui.lettre(s.main, corps);
-            lecture::envoyer(cp, s.id, &lettre);
+            lecture::envoyer(cp, &self.store.project, s.id, &lettre);
         }
         if let Some((tableau, x, y)) = curseur {
             let corps = Corps::Curseur {
@@ -538,7 +545,7 @@ impl GlucoseApp {
                 y,
             };
             let lettre = cp.qui.lettre(Main::Humain, corps);
-            cp.lien.envoyer(Ordre::Curseur(lettre.ecrire()));
+            cp.confier(Ordre::Curseur(lettre.ecrire()), &self.store.project);
             cp.curseur_parti = Some((Instant::now(), tableau, x, y));
         }
         defaits

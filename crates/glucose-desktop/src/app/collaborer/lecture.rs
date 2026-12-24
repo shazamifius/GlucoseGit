@@ -38,14 +38,19 @@ pub enum Prevenu {
 
 /// **Une lettre qui part** : écrite, regardée par ce que chaque présent sait lire — un geste ou
 /// une base seulement, ce qui pose quelque chose sur son canevas —, puis confiée au fil.
-pub(super) fn envoyer(cp: &mut CanevasPartage, id: String, lettre: &Lettre) {
+pub(super) fn envoyer(
+    cp: &mut CanevasPartage,
+    projet: &glucose_core::types::Project,
+    id: String,
+    lettre: &Lettre,
+) {
     let clair = lettre.ecrire();
     if matches!(lettre.corps, Corps::Base(_) | Corps::Geste(_)) {
         if let Some(schema) = Lettre::schema_de(&clair) {
             marquer_qui_ne_lit_pas(&mut cp.pairs, schema);
         }
     }
-    cp.lien.envoyer(Ordre::Lettre { id, clair });
+    cp.confier(Ordre::Lettre { id, clair }, projet);
 }
 
 /// **Jusqu'où je lis**, annoncé juste avant ma sélection, sur le même fil (fiche 329).

@@ -320,7 +320,8 @@ impl GlucoseApp {
     /// retire, là où l'on ne fait que regarder : la copie, elle, est bien prise.
     fn apres_la_copie(&mut self, copie: &Copie, prise: Prise) {
         let a_retirer = copie.a_retirer.as_ref();
-        let reste = a_retirer.and_then(|(board, _, notes)| self.pourquoi_rien_ne_se_retire(board, notes));
+        let reste =
+            a_retirer.and_then(|(board, _, notes)| self.pourquoi_rien_ne_se_retire(board, notes));
         let coupe = a_retirer.filter(|_| reste.is_none());
         let mut dit = dire_la_copie(copie.compte, coupe.is_some(), prise);
         if let Some(raison) = &reste {

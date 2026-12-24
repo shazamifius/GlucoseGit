@@ -105,7 +105,7 @@ impl GlucoseApp {
         // version d'avant (🐞 99, fiche 329).
         cp.lien
             .envoyer(Ordre::Curseur(super::lecture::mon_annonce(cp).ecrire()));
-        cp.lien.envoyer(Ordre::Curseur(lettre.ecrire()));
+        cp.confier(Ordre::Curseur(lettre.ecrire()), &self.store.project);
     }
 
     /// **Le regard d'un autre**, daté chez soi de l'âge qu'il dit : aucune horloge à accorder.

@@ -53,8 +53,11 @@ impl Store {
                     for g in p.en_attente.iter().take(i).filter_map(|l| l.2.as_ref()) {
                         portes.extend(portes::portes_voulues(g));
                     }
-                    let tx =
-                        p.reprendre_les_sautees((project, (appareil, proprietaire.as_deref())), i, &a.geste);
+                    let tx = p.reprendre_les_sautees(
+                        (project, (appareil, proprietaire.as_deref())),
+                        i,
+                        &a.geste,
+                    );
                     retires.edits.extend(tx.edits.iter().cloned());
                     journal.publier_tel(tx, a.main, Some(a.id));
                     change = true;

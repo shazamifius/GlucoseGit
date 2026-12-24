@@ -2,8 +2,8 @@
 //! retirent, il ne doit ni disparaître, ni se montrer.
 
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
-use crate::store::journal::Edit;
 use crate::store::journal::portes_ouvertes::{rendre_la_porte, sans_porte, Porte};
+use crate::store::journal::Edit;
 use crate::store::rideau_ouvert::fiches_de;
 use crate::store::Store;
 use crate::types::{Annotation, CurtainVisibility, MembraneCurtain, Project};

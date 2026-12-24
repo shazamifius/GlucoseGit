@@ -26,13 +26,13 @@ fn d_avant() -> Project {
     }
     p.boards[0].annotations.push(m);
     let mut rideau = Board::new("board-9", "Rideau");
-    let secret = |id: &str| Annotation::text(id, 0.0, 0.0, "à moi seule");
-    rideau.annotations.push(secret("secret-1"));
+    let a_moi_seule = |id: &str| Annotation::text(id, 0.0, 0.0, "à moi seule");
+    rideau.annotations.push(a_moi_seule("secret-1"));
     rideau
         .folders
         .push(CanvasFolder::new("folder-11", "à moi seule", "board-12"));
     let mut dedans = Board::new("board-12", "à moi seule");
-    dedans.annotations.push(secret("secret-2"));
+    dedans.annotations.push(a_moi_seule("secret-2"));
     p.boards.extend([rideau, dedans]);
     p
 }

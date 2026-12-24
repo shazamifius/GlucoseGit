@@ -8,14 +8,12 @@ use glucose_core::store::{Ouverture, Retenue};
 /// Les deux réponses, dans l'ordre où elles s'affichent.
 const CHOIX: [(Ouverture, &str); 2] = [
     (Ouverture::MoiSeul, "Moi seul"),
-    (
-        Ouverture::Montre,
-        "Tout le monde le voit, moi seul y écris",
-    ),
+    (Ouverture::Montre, "Tout le monde le voit, moi seul y écris"),
 ];
 
 /// Ce que lit qui reprend son rideau. Vrai aussi sans réseau, ici ou chez un autre : la reprise attend alors la connexion.
-const REPRIS: &str = "Les autres ne voient plus ton rideau dès que vous êtes reliés. Ce que tu y écris désormais \
+const REPRIS: &str =
+    "Les autres ne voient plus ton rideau dès que vous êtes reliés. Ce que tu y écris désormais \
                       reste chez toi. Ce qu'ils en avaient reçu, ils ont pu le garder.";
 
 /// Ce que les autres garderont, et ce que rien n'empêche : une lettre n'est pas signée, et un Glucose d'avant ne connaît pas la
@@ -29,7 +27,9 @@ fn ce_qui_partira(ouvert: Ouverture, elements: usize) -> String {
     let part = match (ouvert, elements) {
         (Ouverture::Montre, _) | (_, 0) => String::new(),
         (_, 1) => "Si tu l'ouvres, l'élément qu'il contient part chez les autres. ".into(),
-        (_, n) => format!("Si tu l'ouvres, les {n} éléments qu'il contient partent chez les autres. "),
+        (_, n) => {
+            format!("Si tu l'ouvres, les {n} éléments qu'il contient partent chez les autres. ")
+        }
     };
     part + GARDE
 }
@@ -173,7 +173,10 @@ impl GlucoseApp {
         repris.dedup();
         let repris =
             (repris.iter()).map(|qui| format!("{qui} a repris son rideau : tu ne le vois plus."));
-        let phrases: Vec<String> = (refuse.into_iter().chain(retenu).chain(refermes))
+        let agents = &self.lancement.agents;
+        let garde = (agents.partage.as_ref()).and_then(|cp| cp.dire_ce_qui_est_retenu());
+        let phrases: Vec<String> = (garde.into_iter().chain(refuse).chain(retenu))
+            .chain(refermes)
             .chain(repris)
             .collect();
         (!phrases.is_empty()).then(|| phrases.join("\n"))

@@ -124,7 +124,10 @@ fn partager_4_la_bande_dit_a_qui_un_rideau_est_ouvert() {
     };
     cliquer(&mut app, &Geste::Revenir);
     assert!(!nom(&app).contains("montré"));
-    let t = app.store.rideaux_montrables("M")[0].board_id.clone().unwrap();
+    let t = app.store.rideaux_montrables("M")[0]
+        .board_id
+        .clone()
+        .unwrap();
     cliquer(&mut app, &Geste::Ouvrir(t));
     repondre(&mut app, MONTRER);
     cliquer(&mut app, &Geste::Revenir);
@@ -354,7 +357,9 @@ fn partager_4_aucun_geste_refuse_ne_se_dit_fait() {
 #[test]
 fn partager_4_couper_dans_un_rideau_montre_copie_et_dit_que_rien_ne_part() {
     let couper = |app: &mut GlucoseApp| {
-        let note = app.store.active_board().unwrap().annotations[0].id().to_string();
+        let note = app.store.active_board().unwrap().annotations[0]
+            .id()
+            .to_string();
         app.store.set_selected_annotation_ids(vec![note]);
         app.copy_selection(true);
         app.copie_prise_pour_l_epreuve();
@@ -420,7 +425,10 @@ fn partager_4_referme_pendant_qu_on_tape_les_mots_restent() {
     let la = format!("{:?}", app.store.active_board().unwrap().annotations);
     assert!(la.contains("tapé pendant"), "{la}");
     let dit = app.dire_les_rideaux().expect("il l'apprend");
-    assert!(dit.contains("s'est refermé") && dit.contains("resté ici"), "{dit}");
+    assert!(
+        dit.contains("s'est refermé") && dit.contains("resté ici"),
+        "{dit}"
+    );
     assert_eq!(app.dire_les_rideaux(), None, "une fois");
 }
 
@@ -443,7 +451,11 @@ fn partager_4_retirer_le_rideau_d_un_appareil_perdu_se_demande() {
     for (reponse, reste) in [(Reponse::Annuler, true), (Reponse::Oui, false)] {
         app.delete_selection();
         let (q, _) = app.ui.question.as_ref().expect("la question");
-        assert_eq!(q.choix[q.focus].1, Reponse::Annuler, "Entrée ne retire rien");
+        assert_eq!(
+            q.choix[q.focus].1,
+            Reponse::Annuler,
+            "Entrée ne retire rien"
+        );
         assert!(q.texte.contains("un élément"), "{}", q.texte);
         app.repondre_a_la_question(Some(reponse));
         assert_eq!(app.store.board(&t).is_some(), reste);
@@ -465,7 +477,10 @@ fn partager_4_ce_qui_partira_se_dit_avant() {
         texte
     };
     let garde = "Ce que les autres auront reçu, ils pourront le garder";
-    assert!(question(&mut app).starts_with(garde), "vide, rien à compter");
+    assert!(
+        question(&mut app).starts_with(garde),
+        "vide, rien à compter"
+    );
     repondre(&mut app, MONTRER);
     let t = ici(&app);
     app.store
@@ -484,7 +499,10 @@ fn partager_4_ce_qui_partira_se_dit_avant() {
     app.store
         .add_annotation(&t, Annotation::text("b", 0.0, 0.0, "b"));
     let dit = question(&mut app);
-    assert!(dit.contains("les 2 éléments") && dit.contains(garde), "{dit}");
+    assert!(
+        dit.contains("les 2 éléments") && dit.contains(garde),
+        "{dit}"
+    );
     assert_eq!(
         a_qui(&app),
         Some(Ouverture::MoiSeul),

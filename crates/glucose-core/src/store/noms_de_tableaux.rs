@@ -21,6 +21,7 @@ use super::journal::{difference, Edit, Transaction};
 use super::rideau_ouvert::{fiches_de, Ouverture};
 use super::rideaux::rideaux_du_tableau;
 use super::Store;
+use crate::persist::bytes::Writer;
 use crate::types::{Annotation, Board, MembraneCurtain, Project};
 use std::collections::{HashMap, HashSet, VecDeque};
 
@@ -33,6 +34,23 @@ pub(super) type Neufs = HashMap<String, String>;
 /// **Ce nom est d'ici** : il ne part jamais, et rien de ce qui arrive ne le touche.
 pub fn est_d_ici(nom: &str) -> bool {
     nom.starts_with(ICI)
+}
+
+/// **Ces octets nomment un tableau d'ici** : la dernière garde, à la porte du fil. Elle ne sait rien des lettres ni de ce qui les
+/// filtre, et voit donc ce qu'un filtre aurait oublié. Un nom s'écrit précédé de sa longueur : le même mot, au milieu d'un texte,
+/// n'en est pas un.
+pub fn nomme_un_tableau_d_ici(octets: &[u8], projet: &Project) -> bool {
+    let dit = |mot: &[u8]| octets.windows(mot.len()).any(|la| la == mot);
+    let champ = |nom: &str| {
+        let mut w = Writer::new();
+        w.text(nom);
+        w.into_bytes()
+    };
+    // Presque aucune lettre ne va plus loin que ce premier passage.
+    dit(ICI.as_bytes())
+        && (projet.boards.iter())
+            .filter(|b| est_d_ici(&b.id))
+            .any(|b| dit(&champ(&b.id)))
 }
 
 /// Le rideau que dit ce nom : le sien, ou celui d'où l'on ouvre ce tableau. Aucun s'il est à tous.

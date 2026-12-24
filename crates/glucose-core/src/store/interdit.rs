@@ -52,8 +52,7 @@ pub(super) fn sans_ceux_des_autres(mut geste: GestePartage, appareil: &str) -> G
         match e {
             EditionPartagee::Telle(Edit::Annotation { slot, .. }) if slot.before.is_none() => {
                 let note = slot.after.take();
-                slot.after =
-                    note.map(|a| Box::new(note_sans_ces_noms(*a, &d_un_autre, false)));
+                slot.after = note.map(|a| Box::new(note_sans_ces_noms(*a, &d_un_autre, false)));
             }
             EditionPartagee::Telle(Edit::Board { slot }) if slot.before.is_none() => {
                 if let Some(b) = &mut slot.after {

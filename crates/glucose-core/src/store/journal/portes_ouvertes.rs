@@ -69,9 +69,8 @@ pub(in crate::store) fn sans_porte(projet: &Project, note: &Annotation) -> Vec<M
         let notes = projet.boards.iter().flat_map(|b| &b.annotations);
         (notes.flat_map(fiches_de)).any(|c| c.board_id.as_deref() == Some(t))
     };
-    let perdue = |c: &&MembraneCurtain| {
-        (c.board_id.as_deref()).is_some_and(|t| la(t) && !ouvert(t))
-    };
+    let perdue =
+        |c: &&MembraneCurtain| (c.board_id.as_deref()).is_some_and(|t| la(t) && !ouvert(t));
     fiches_de(note).iter().filter(perdue).cloned().collect()
 }
 

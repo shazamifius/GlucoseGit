@@ -118,7 +118,10 @@ mod tests {
         assert_eq!(valable(&marque), Some(marque.clone()));
         assert_eq!(de_l_appareil(&ici.join("appareil.txt")), marque);
         assert_ne!(de_l_appareil(&ailleurs.join("appareil.txt")), marque);
-        let _ = (std::fs::remove_dir_all(ici), std::fs::remove_dir_all(ailleurs));
+        let _ = (
+            std::fs::remove_dir_all(ici),
+            std::fs::remove_dir_all(ailleurs),
+        );
     }
 
     /// **Que le disque n'a pas gardée, elle n'existe pas** ; abîmée, elle ne se remplace pas dans le dos de ses rideaux.

@@ -117,10 +117,41 @@ fn attaque_une_membrane_retiree_sans_voir_l_ouverture_revient_avec_le_rideau() {
         salle.livrer(&mut bob);
         let neuf = salle.rejoindre("n1", true);
         for qui in [&bob, &neuf] {
-            assert_eq!(textes(qui, &t), mots(&["ferme"]), "Bob d'abord : {bob_d_abord}");
+            assert_eq!(
+                textes(qui, &t),
+                mots(&["ferme"]),
+                "Bob d'abord : {bob_d_abord}"
+            );
             assert!(qui.membrane_du_rideau(&nomme(qui, &t)).is_some());
             assert_eq!(qui.onglets().count(), 1);
         }
-        assert_eq!(bob.project.boards[0].annotations, neuf.project.boards[0].annotations);
+        assert_eq!(
+            bob.project.boards[0].annotations,
+            neuf.project.boards[0].annotations
+        );
+    }
+}
+
+/// **Alice ouvre puis reprend sans que rien ne soit encore parti, et Bob a retiré la membrane** : ses deux lettres disent la même
+/// chose à tous. La membrane revient chez Bob et chez qui arrive, comme chez elle ; le rideau, chez elle seule.
+#[test]
+fn attaque_ouvert_puis_repris_avant_l_envoi_la_membrane_revient_a_tous() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+    let main = bob.project.boards[0].id.clone();
+    bob.remove_annotations(&main, &["m"]);
+    salle.poster(&mut bob);
+    assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    for _ in 0..2 {
+        echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    }
+    let neuf = salle.rejoindre("n1", true);
+    assert_eq!(textes(&alice, &t), mots(&["ferme"]));
+    for qui in [&alice, &bob, &neuf] {
+        assert!(qui.project.boards[0].annotation("m").is_some());
+        assert_eq!(qui.onglets().count(), 1);
+    }
+    for qui in [&bob, &neuf] {
+        assert_eq!(textes(qui, &t), None);
     }
 }
