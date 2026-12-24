@@ -131,5 +131,24 @@
       "--lib",
       "naissance_279_rien"
     ]
+  },
+  {
+    "nom": "La base de la salle remplace ce qu'on écrit",
+    "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+    "avant": "        if self.is_dirty() {\n            let code",
+    "apres": "        if self.disque.sans_fichier.combien() > 0 {\n            let code",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_la_base"
+    ]
   }
 ]

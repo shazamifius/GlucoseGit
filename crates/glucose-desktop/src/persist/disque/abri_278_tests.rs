@@ -277,6 +277,35 @@ fn abri_278_une_photo_qui_attend_ne_retient_qu_elle() {
     assert_eq!(ses_octets(&relue).map(|o| o.len()), Some(poids));
 }
 
+/// **Une photo de l'abri ne se lit pas, un instant, et le disque refuse l'endroit où l'on regardait** : fermé, le document la
+/// garde à l'abri. Elle n'est nulle part ailleurs.
+#[test]
+fn abri_278_une_photo_illisible_un_instant_reste_a_l_abri() {
+    let (mut app, d, chemin) = nomme("abri-278-instant");
+    let (photo, poids) = photo(&d, "grosse.png", 90);
+    e(&app).laisser_la_place(Some(poids - 1));
+    app.importer_des_fichiers(std::slice::from_ref(&photo));
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    std::fs::remove_file(&photo).unwrap();
+    let (la, copie) = tuer(&d, &chemin);
+    let abri = std::fs::read_dir(la.join("brouillons")).unwrap().flatten();
+    let abri = (abri.map(|f| f.path())).find(|f| f.extension().is_some_and(|e| e == "image"));
+    let abri = abri.expect("sa photo");
+    let saine = std::fs::read(&abri).unwrap();
+    let mut illisible = saine.clone();
+    *illisible.last_mut().unwrap() ^= 1;
+    std::fs::write(&abri, illisible).unwrap();
+    let mut relue = rouvrir(&la, &copie);
+    assert!(e(&relue).synchroniser().is_ok(), "la prémisse : lui, il va");
+    e(&relue).laisser_la_place(Some(0));
+    assert!(relue.fermer_le_document());
+    drop(relue);
+    std::fs::write(&abri, saine).unwrap();
+    let relue = relu_apres_l_abri(&la, &copie, &["avant"]);
+    assert_eq!(ses_octets(&relue).map(|o| o.len()), Some(poids));
+}
+
 /// **L'abri garde son nom quand le document disparaît sous nos pieds** (une clé retirée) : il se retrouve quand elle revient.
 #[cfg(unix)]
 #[test]

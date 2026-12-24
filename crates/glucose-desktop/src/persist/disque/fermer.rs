@@ -15,11 +15,10 @@ impl GlucoseApp {
         // borne, jamais plus haut (REVENIR-2). Mes gestes en attente sont dans le fichier, et le
         // retour dans la salle les rejoint : rien ne les attend plus ici.
         let partage = self.souvenir_du_canevas();
-        let tout = self.attendre_le_disque();
         let Some(mut e) = self.disque.ecriture.take() else {
-            // Son fil est tombé, et son fichier ne se rouvre pas : ce qu'on voit n'est encore nulle part.
-            return self.disque.sans_fichier.attente().is_none();
+            return true;
         };
+        let tout = e.synchroniser();
         if tout.is_ok() {
             // Où l'on regardait vient après : un disque plein qui ne refuse que cela ne retient personne, et rien n'en reste
             // à l'abri. Rouvert, le document croirait qu'un travail l'attend.

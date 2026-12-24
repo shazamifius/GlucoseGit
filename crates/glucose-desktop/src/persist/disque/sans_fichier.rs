@@ -55,21 +55,15 @@ impl SansFichier {
 
 impl GlucoseApp {
     /// **Rouvert pendant que son disque refuse** (🐞 280) : son écriture s'arrête d'abord, et met à l'abri ce qui l'attend ;
-    /// tenu par elle, il se croirait ouvert ailleurs. S'il ne se relit pas ensuite, il reste à l'écran sans son fichier.
+    /// tenu par elle, il se croirait ouvert ailleurs. **S'il ne se relit pas ensuite, il reste à l'écran sans son
+    /// fichier** : ce qu'on y change part dans un brouillon qui commence à ce qu'on voit, et rien n'écrit par-dessus le
+    /// fichier, qui garde toute l'histoire.
     pub(crate) fn lacher_son_fichier(&mut self, chemin: &Path) {
         let ecrit = self.fermer_le_document();
-        self.rester_sans_son_fichier(chemin, ecrit);
-    }
-
-    /// **À l'écran sans son fichier** : ce qu'on y change part dans un brouillon qui commence à ce qu'on voit, et rien
-    /// n'écrit par-dessus le fichier, qui garde toute l'histoire. `ecrit` : il a tout ce qu'on voit. Sinon, ce brouillon
-    /// naît sans attendre un geste, et rien ne se dit enregistré.
-    pub(super) fn rester_sans_son_fichier(&mut self, chemin: &Path, ecrit: bool) {
         self.partir_de_ce_qu_on_voit();
-        // Un brouillon a pu naître d'un original déjà protégé : c'est lui qui le reste.
-        let protege = &mut self.disque.intouchable;
-        protege.get_or_insert_with(|| chemin.to_path_buf());
+        self.disque.intouchable = Some(chemin.to_path_buf());
         if !ecrit {
+            // L'écran seul a tout : rien ne se dit enregistré, et ce brouillon naît sans attendre un geste.
             self.saved_version = self.store.version.wrapping_sub(1);
             self.disque.sans_fichier.garder(Vec::new());
         }

@@ -187,8 +187,6 @@ impl GlucoseApp {
             path: path.display().to_string(),
             reason,
         };
-        // Un fil qui tombe en ce moment se dit encore vivant : seule sa réponse le sait. Ce que le disque refuse se dira au jalon.
-        let _ = self.attendre_le_disque();
         let protege = self.disque.intouchable.as_deref();
         if protege.is_some_and(|p| super::verrou::meme_fichier(p, path)) {
             // 🐞 100 : le brouillon copié par-dessus recouvrait ce que le fichier gardait après

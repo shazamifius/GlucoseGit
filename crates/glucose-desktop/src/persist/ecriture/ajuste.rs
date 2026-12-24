@@ -20,7 +20,7 @@ impl Ecriture {
     }
 
     /// Écrit l'état affiché à l'ouverture, s'il attend encore.
-    pub(crate) fn ecrire_l_ajuste(&mut self) {
+    pub(super) fn ecrire_l_ajuste(&mut self) {
         if let Some(contenu) = self.ajuste.take() {
             self.scribe.envoyer(Ordre::Ajuste(contenu));
         }

@@ -138,8 +138,6 @@ pub struct Scribe {
     /// Combien d'écritures le disque a refusées et n'a pas encore reprises ([`refus`]), et si un autre les a ([`abri`]).
     attente: Arc<AtomicUsize>,
     a_l_abri: Arc<AtomicBool>,
-    /// Un envoi refusé, une réponse qui ne vient pas : le fil tombe, même s'il n'a pas fini.
-    tombe: AtomicBool,
 }
 
 impl Scribe {
@@ -180,7 +178,6 @@ impl Scribe {
             instantane_du,
             attente,
             a_l_abri,
-            tombe: AtomicBool::new(false),
         })
     }
 
@@ -223,15 +220,9 @@ impl Scribe {
 
     pub fn envoyer(&self, ordre: Ordre) {
         if let Some(v) = &self.vers {
-            // Un fil tombé a déjà laissé son erreur : l'envoi raté dit seulement qu'il est à relever.
-            if v.send(ordre).is_err() {
-                self.tombe.store(true, Ordering::Release);
-            }
+            // Un fil tombé a déjà laissé son erreur : l'envoi raté n'a rien de plus à dire.
+            let _ = v.send(ordre);
         }
-    }
-
-    pub fn vit(&self) -> bool {
-        !self.tombe.load(Ordering::Acquire) && self.fil.as_ref().is_some_and(|f| !f.is_finished())
     }
 
     /// Attend que tout ce qui a été confié soit sur le disque.
@@ -246,9 +237,10 @@ impl Scribe {
         self.repondre(attente)
     }
 
+    /// Sa réponse — ou rien, s'il est tombé : ce qui l'attendait n'est alors promis nulle part (🐞 280).
     fn repondre<T>(&self, attente: Receiver<Result<T, String>>) -> Result<T, String> {
         attente.recv().map_err(|_| {
-            self.tombe.store(true, Ordering::Release);
+            self.a_l_abri.store(false, Ordering::Release);
             "le fil d'écriture s'est arrêté".to_string()
         })?
     }
