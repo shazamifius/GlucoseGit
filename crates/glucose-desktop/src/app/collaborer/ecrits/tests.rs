@@ -161,7 +161,10 @@ fn rideau_284_l_ecrit_d_un_geste_derriere_un_rideau_reste_ici() {
             slot: Slot::inserted(0, Annotation::text(id, 5000.0, 0.0, id)),
         };
         let edits = vec![pose(rideau, "derriere"), pose(&main, "devant")];
-        assert!(store.appliquer_comme_un_geste(Transaction { edits }), "{cas}");
+        assert!(
+            store.appliquer_comme_un_geste(Transaction { edits }),
+            "{cas}"
+        );
         une_image(&mut alice);
         assert!(!partis(&alice).is_empty(), "{cas} : le geste part");
         if repris {
