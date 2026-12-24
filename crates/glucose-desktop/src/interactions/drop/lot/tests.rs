@@ -4,7 +4,6 @@ use super::*;
 
 /// **🐞 306 — un tube, un périphérique déposés ne s'ouvrent pas** : les lire ne finirait jamais. Ils se comptent parmi ce
 /// qui n'a pas pu être lu, un raccourci comme le reste, et ce qui les accompagne se pose.
-#[cfg(unix)]
 #[test]
 fn bug_306_un_tube_depose_ne_fige_rien() {
     let bac = std::env::temp_dir().join(format!("glucose-306-{}", std::process::id()));

@@ -92,5 +92,6 @@ impl Lot {
     }
 }
 
-#[cfg(test)]
+// Un tube nommé se fabrique sous Unix.
+#[cfg(all(test, unix))]
 mod tests;
