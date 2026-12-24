@@ -382,3 +382,31 @@ fn revenir_le_champ_perdu_se_dit_comme_en_direct() {
         "la même phrase, en direct et au retour"
     );
 }
+
+/// **Deux boutons de Collaborer ne disent jamais la même réponse** (🐞 326) : « Plus haut », dans la liste des IA, portait le
+/// numéro de « Laisser entrer quand même », et rouvrait la salle aux nouveaux.
+#[test]
+fn reponses_326_un_numero_n_a_qu_un_sens() {
+    let pages = [
+        include_str!("../collaborer.rs"),
+        include_str!("acces.rs"),
+        include_str!("api.rs"),
+        include_str!("appareils.rs"),
+        include_str!("changer.rs"),
+        include_str!("effacer.rs"),
+        include_str!("limiter.rs"),
+        include_str!("photos_discretes.rs"),
+        include_str!("portes.rs"),
+        include_str!("../porte_publique/liste.rs"),
+    ];
+    let mut noms = std::collections::BTreeMap::new();
+    for ligne in pages.iter().flat_map(|p| p.lines()) {
+        let Some((nom, numero)) = ligne.split_once(": Reponse = Reponse::Choix(") else {
+            continue;
+        };
+        let nom = nom.rsplit(' ').next().unwrap();
+        let avant = noms.insert(numero, nom).unwrap_or(nom);
+        assert_eq!(avant, nom, "Choix({numero}");
+    }
+    assert!(noms.len() > 25, "{} seulement : tourne à vide", noms.len());
+}

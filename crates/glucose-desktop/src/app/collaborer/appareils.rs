@@ -18,7 +18,7 @@ const NOUVEAUX: Reponse = Reponse::Choix(25);
 const CONFIRMER: Reponse = Reponse::Choix(26);
 const IA_LIBRES: Reponse = Reponse::Choix(27);
 const IA_SUR_DEMANDE: Reponse = Reponse::Choix(28);
-const OUVRIR_QUAND_MEME: Reponse = Reponse::Choix(31);
+const OUVRIR_QUAND_MEME: Reponse = Reponse::Choix(43);
 /// « Laisser cet appareil brancher une IA » : `IA_OUI + rang` ; « les lui retirer » : `IA_NON + rang`.
 const IA_OUI: usize = 400;
 const IA_NON: usize = 500;
