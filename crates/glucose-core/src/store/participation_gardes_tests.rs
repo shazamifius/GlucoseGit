@@ -278,6 +278,35 @@ fn client_1_un_geste_d_avant_le_refus_ne_part_pas() {
     );
 }
 
+/// **Un mot qu'un autre fait disparaître reste dans la Time Machine d'ici** (🐞 282) : le tableau où il vit part par une
+/// lettre de Bob ; l'histoire d'Alice garde de quoi le rendre.
+#[test]
+fn retire_282_le_mot_reste_dans_l_histoire_d_ici() {
+    let (mut salle, mut alice, mut bob) = depart();
+    let main = alice.project.boards[0].id.clone();
+    let t = alice.add_board("onglet");
+    alice.add_annotation(&t, Annotation::text("mot", 0.0, 0.0, "un mot d'Alice"));
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    alice.journal.prendre_les_ecrits();
+    let avant = alice.project.clone();
+    bob.try_remove_board(&t).expect("un onglet");
+    salle.poster(&mut bob);
+    salle.livrer(&mut alice);
+    assert!(!alice.project.boards.iter().any(|b| b.id == t), "aveugle");
+    let mut p = alice.project.clone();
+    for geste in alice.journal.prendre_les_ecrits().into_iter().rev() {
+        assert!(geste.inverse().apply(&mut p));
+    }
+    let b = p.boards.iter().find(|b| b.id == t).expect("le tableau");
+    assert!(b.annotation("mot").is_some(), "son mot");
+    assert_eq!(
+        (p.boards.len(), &p.boards[0].id),
+        (avant.boards.len(), &main)
+    );
+}
+
 /// **Restaurer un état ne dit que l'avant et l'après** (🐞 283) : ce qu'on a écrit puis effacé avant de partager n'est
 /// dans aucune lettre, ni la photo posée puis retirée ; et `Ctrl+Z` rend ce qui était là.
 #[test]

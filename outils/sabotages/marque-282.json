@@ -1,0 +1,62 @@
+[
+  {
+    "nom": "282 — le document rouvert ne reçoit pas de marque",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+    "avant": "let valable = self.store.participer(&marque);",
+    "apres": "let valable = !marque.is_empty();",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "marque_282"
+    ]
+  },
+  {
+    "nom": "282 — un document sans salle en reçoit une",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+    "avant": "if lire(&self.disque.canevas, &chemin.display().to_string()).is_none() {",
+    "apres": "if chemin.as_os_str().is_empty() {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "marque_282"
+    ]
+  },
+  {
+    "nom": "282 — quitter le partage oublie la marque",
+    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "avant": "            self.journal.partager(false);\n        }\n    }",
+    "apres": "            self.journal.partager(false);\n            self.participant = None;\n        }\n    }",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "marque_282"
+    ]
+  },
+  {
+    "nom": "282 — le document suivant garde la marque du précédent",
+    "fichier": "crates/glucose-core/src/store/ids.rs",
+    "avant": "        self.participant = None;\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "marque_282"
+    ]
+  }
+]

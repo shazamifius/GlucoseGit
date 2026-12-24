@@ -285,11 +285,11 @@ impl Store {
         self.partage = Some(p);
     }
 
-    /// **Quitte le partage** : le canevas redevient à soi seul, sa pile repart de rien.
+    /// **Quitte le partage** : le canevas redevient à soi seul, sa pile repart de rien. Il garde sa marque : ce qui y naît
+    /// maintenant reviendra peut-être dans la salle (🐞 282).
     pub fn quitter_le_partage(&mut self) {
         if self.partage.take().is_some() {
             self.journal.partager(false);
-            self.participant = None;
         }
     }
 
@@ -433,7 +433,10 @@ impl Store {
                     let file = (&p.en_attente, &p.en_attente);
                     // Rien de ce qui arrive ne touche un tableau d'ici (PARTAGE-3, 🐞 137).
                     let moi = proprietaire.as_deref();
-                    let geste = super::journal::reste_ici::ce_qui_arrive(&a.geste, project, moi);
+                    let mes_portes = portes.iter().map(|(_, membrane)| membrane);
+                    let geste = super::journal::reste_ici::ce_qui_arrive(
+                        &a.geste, project, mes_portes, moi,
+                    );
                     let (tx, chez_moi, les_miens) = rebaser(project, file, &mut p.realises, &geste);
                     let croise = |rencontre, ici_l_emporte| Croisement {
                         rencontre,

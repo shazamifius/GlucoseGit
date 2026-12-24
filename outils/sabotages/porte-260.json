@@ -103,5 +103,20 @@
       "--",
       "porte_260"
     ]
+  },
+  {
+    "nom": "entre deux lettres, le rideau n'est plus personnel",
+    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "avant": "let mes_portes = portes.iter().map(|(_, membrane)| membrane);",
+    "apres": "let mes_portes = portes.iter().take(0).map(|(_, membrane)| membrane);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "porte_260"
+    ]
   }
 ]

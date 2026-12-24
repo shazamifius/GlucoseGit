@@ -4,6 +4,8 @@ use super::tests::{depart, Salle};
 use super::*;
 use crate::curtain_model::CurtainOwner;
 use crate::hasard::Hasard;
+use crate::store::journal::partage::EditionPartagee;
+use crate::store::journal::{Edit, Slot};
 use crate::store::revenir::{CeQueLaSalleGarde, Revenu};
 use crate::types::{Annotation, Viewport};
 use std::collections::BTreeMap;
@@ -431,5 +433,36 @@ fn porte_260_le_dossier_retire_la_membrane_revient_ailleurs() {
     salle.livrer(&mut alice);
     assert!(alice.project.boards.iter().all(|b| b.id != dedans));
     assert_eq!(alice.membrane_du_rideau(&t), Some((main.as_str(), "m2")));
+    assert_eq!(alice.onglets().count(), 1);
+}
+
+/// **Deux rideaux nés sans réseau peuvent porter le même numéro.** Bob retire la membrane, la rend, puis la retire encore
+/// avec son rideau à lui ; Alice, revenue, reçoit tout d'un coup : le sien reste, avec ses mots.
+#[test]
+fn porte_260_retiree_deux_fois_avec_un_homonyme_elle_garde_le_rideau() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_personnel();
+    let main = alice.project.boards[0].id.clone();
+    bob.remove_annotations(&main, &["m"]);
+    salle.poster(&mut bob);
+    assert!(bob.undo());
+    salle.poster(&mut bob);
+    bob.remove_annotations(&main, &["m"]);
+    salle.poster(&mut bob);
+    let homonyme = Edit::Board {
+        slot: Slot::removed(1, crate::types::Board::new(t.clone(), "")),
+    };
+    let geste = GestePartage {
+        editions: vec![EditionPartagee::Telle(homonyme)],
+    };
+    let lettre = Sortant {
+        id: "k3-99".into(),
+        main: Main::Humain,
+        envoi: Envoi::Geste(geste),
+    };
+    salle.lettres.push((salle.lettres.len() as u64 + 1, lettre));
+    salle.livrer(&mut alice);
+    assert_eq!(alice.membrane_du_rideau(&t), Some((main.as_str(), "m")));
+    let b = alice.project.boards.iter().find(|b| b.id == t).unwrap();
+    assert!(b.annotation("secret").is_some(), "son mot est là");
     assert_eq!(alice.onglets().count(), 1);
 }

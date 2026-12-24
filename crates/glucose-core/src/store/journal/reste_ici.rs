@@ -184,12 +184,22 @@ pub fn sans_les_retraits_d_ici(part: &GestePartage, ici: &HashSet<String>) -> Ge
 /// rideaux personnels. Personne d'autre ne les a ; une version d'avant cette règle a pu en garder
 /// une copie, et l'homonyme d'un autre appareil (l'identité est encore le nom, 🐞 82) pourrait la
 /// retirer : un tableau d'ici n'écoute que la main d'ici.
-pub fn ce_qui_arrive(geste: &GestePartage, projet: &Project, moi: Option<&str>) -> GestePartage {
-    let ici = tableaux_d_ici(projet, moi);
+///
+/// `portes` : les membranes de mes rideaux avant ces arrivées. Un geste d'avant a pu en retirer une, qui ne revient
+/// qu'après le dernier : d'ici là, elles seules disent encore que le rideau est personnel.
+pub(in crate::store) fn ce_qui_arrive<'a>(
+    geste: &GestePartage,
+    projet: &'a Project,
+    portes: impl Iterator<Item = &'a Annotation>,
+    moi: Option<&'a str>,
+) -> GestePartage {
     let notes = projet.boards.iter().flat_map(|b| &b.annotations);
-    let miens: HashSet<&str> = (rideaux_personnels(notes, moi))
-        .map(|c| c.id.as_str())
+    let personnels: Vec<&MembraneCurtain> = rideaux_personnels(notes.chain(portes), moi).collect();
+    let tableaux: Vec<String> = (personnels.iter())
+        .filter_map(|c| c.board_id.clone())
         .collect();
+    let ici = crate::store::boards::atteints(&projet.boards, &tableaux);
+    let miens: HashSet<&str> = personnels.iter().map(|c| c.id.as_str()).collect();
     if ici.is_empty() && miens.is_empty() {
         return geste.clone();
     }

@@ -145,6 +145,7 @@ impl Store {
     pub fn load_project(&mut self, project: Project) -> usize {
         // Un autre document : le canevas partagé était celui d'avant (CLIENT-1).
         self.quitter_le_partage();
+        self.participant = None;
         self.identite = identite_d_instant();
         // Ce que les agents avaient posé appartient à l'autre document (MAIN-1) ; celui qu'on
         // ouvre dit le sien, lu dans son histoire.

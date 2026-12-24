@@ -374,3 +374,33 @@ fn rejoint_263_un_document_vierge_partage_revient_dans_sa_salle() {
     let relance = relancer(&d);
     assert_eq!(code_en_cours(&relance), Some(code), "la même salle");
 }
+
+/// **Ce qui naît loin de la salle porte une marque** (🐞 282) : après « Quitter le partage », et dès que le document se
+/// rouvre, avant tout réseau ; neuve à chaque fois. Un document sans salle n'en a pas, même ouvert après celui-là.
+#[test]
+fn marque_282_ce_qui_nait_loin_de_la_salle_la_porte() {
+    let d = dossier("canevas-marque-282");
+    let (mut app, _, _) = document_partage(&d);
+    let nait = |app: &mut GlucoseApp| {
+        let id = app.store.generate_id("txt");
+        let morceaux: Vec<String> = id.split('-').map(String::from).collect();
+        (morceaux.len() == 3).then(|| morceaux[1].clone())
+    };
+    let dedans = nait(&mut app).expect("dans la salle");
+    app.repondre_a_collaborer(QUITTER);
+    assert_eq!(nait(&mut app), Some(dedans.clone()), "quittée");
+    assert!(fermer(&mut app));
+    drop(app);
+    let mut relance = lancer(&d);
+    relance.retrouver_le_travail(None);
+    assert!(
+        relance.store.partage.is_none(),
+        "aveugle : déjà dans la salle"
+    );
+    let loin = nait(&mut relance).expect("rouvert, loin de la salle");
+    assert_ne!(loin, dedans, "neuve");
+    relance.adopter_un_document_vierge();
+    assert_eq!(nait(&mut relance), None, "un document sans salle");
+    relance.open_from(un_document_prive(&d));
+    assert_eq!(nait(&mut relance), None, "un fichier sans salle, rouvert");
+}

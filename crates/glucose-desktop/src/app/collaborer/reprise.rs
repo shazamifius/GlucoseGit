@@ -272,7 +272,22 @@ impl GlucoseApp {
     /// ouverture, avant que rien ne parte : remplacé depuis l'explorateur, restauré d'une vieille
     /// copie, il garde le nom et pas l'histoire. Il n'entre alors dans aucune salle, et Glucose le
     /// dit. Le code n'est pas jeté : si le vrai revient à sa place, il retrouve sa salle.
+    ///
+    /// **S'il a une salle, ce qui y naît porte une marque dès maintenant** (🐞 282) : écrit sans réseau, il y reviendra. Sans
+    /// elle, deux personnes loin de la salle donnaient le même numéro à deux nœuds, et l'un prenait la place de l'autre.
     pub(crate) fn reconnaitre_le_document(&mut self, ouvert: &Ouvert, chemin: &Path) {
+        self.garder_ou_mettre_de_cote_sa_salle(ouvert, chemin);
+        if lire(&self.disque.canevas, &chemin.display().to_string()).is_none() {
+            return;
+        }
+        // Sans hasard du système, il n'y a pas de partage non plus : `nouvelle_marque` le dira alors.
+        if let Ok(marque) = super::nouvelle_marque() {
+            let valable = self.store.participer(&marque);
+            debug_assert!(valable, "une marque neuve est toujours valable");
+        }
+    }
+
+    fn garder_ou_mettre_de_cote_sa_salle(&mut self, ouvert: &Ouvert, chemin: &Path) {
         let document = chemin.display().to_string();
         let de_cote = format!("{document}{DE_COTE}");
         let canevas = self.disque.canevas.clone();
