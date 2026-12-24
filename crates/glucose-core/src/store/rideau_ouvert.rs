@@ -50,6 +50,8 @@ pub enum Retenue {
     SansPorte,
     /// Sa reprise est demandée : jusqu'à ce que la salle l'ait reçue, il ne se lit plus que.
     RepriseDemandee,
+    /// Il est repris : `Ctrl+Z` ne le rouvre pas.
+    DejaRepris,
     /// Quelqu'un de présent a un Glucose qui ne connaît pas cette règle : il y écrirait, et garderait le rideau après la reprise.
     TropAncien,
 }

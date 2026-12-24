@@ -1,0 +1,257 @@
+[
+ {
+  "nom": "on demande une reprise sans être relié",
+  "fichier": "crates/glucose-core/src/store/reprendre.rs",
+  "avant": "p.relie && p.ecrivain;",
+  "apres": "p.ecrivain;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "une demande dont la lettre est partie se retire quand même",
+  "fichier": "crates/glucose-core/src/store/reprendre.rs",
+  "avant": "!partie && self.reprises.remove(tableau)",
+  "apres": "(partie || !partie) && self.reprises.remove(tableau)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "Ctrl+Z retire une demande plus ancienne que le dernier geste",
+  "fichier": "crates/glucose-core/src/store/reprendre.rs",
+  "avant": "take_if(|(_, r)| *r == rang && !ouverte)",
+  "apres": "take_if(|(_, r)| (*r == rang || rang > 0) && !ouverte)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "la demande part avant que son ouverture ne soit numérotée",
+  "fichier": "crates/glucose-core/src/store/reprendre.rs",
+  "avant": "if !p.dit_encore(&nom) {",
+  "apres": "if !p.reprise_en_route(&nom) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "une demande survit au rideau refermé",
+  "fichier": "crates/glucose-core/src/store/reprendre.rs",
+  "avant": "            self.reprises.remove(nom);\n        }\n        for nom in ouverts {",
+  "apres": "            let _ = nom;\n        }\n        for nom in ouverts {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "une demande survit au rideau disparu",
+  "fichier": "crates/glucose-core/src/store/reprendre.rs",
+  "avant": "self.reprises.retain(|r| la.contains(r));",
+  "apres": "self.reprises.retain(|r| la.contains(r) || !r.is_empty());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "on écrit dans un rideau dont la reprise est demandée",
+  "fichier": "crates/glucose-core/src/store/lecteur.rs",
+  "avant": "let repris = |r: &str| self.reprises.contains(r);",
+  "apres": "let repris = |r: &str| self.reprises.contains(r) && r.is_empty();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "on ouvre sans être relié",
+  "fichier": "crates/glucose-core/src/store/rideau_ouvert.rs",
+  "avant": "filter(|p| p.ecrivain && p.relie)",
+  "apres": "filter(|p| p.ecrivain)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "retirer la membrane d'un rideau à moi vaut une reprise",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "la_mienne.is_none_or(|(_, _, geste, _)| geste.is_none())",
+  "apres": "la_mienne.is_none_or(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "la reprise revenue ne ferme rien",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "        self.refermer(&retires);",
+  "apres": "        self.refermer(&retires[..0]);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "Ctrl+Z d'une ouverture se refait",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
+  "avant": "if self.mon_rideau(&ouvert).is_some() {",
+  "apres": "if self.mon_rideau(&ouvert).is_none() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "au retour, mon rideau que la salle n'a plus reste ouvert",
+  "fichier": "crates/glucose-core/src/store/revenir/rideaux.rs",
+  "avant": "if a(&self.project, &nom) && !a(la_bas, &nom) {",
+  "apres": "if a(&self.project, &nom) && !a(la_bas, &nom) && nom.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "une version posée à côté garde la fiche d'un rideau",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "                        curtains.clear();\n",
+  "apres": "                        let _ = &curtains;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "le retour ne sait plus mes ouvertures sous une borne basse",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "m <= n || mienne(g)",
+  "apres": "m <= n || (mienne(g) && n == 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "Ctrl+Z trop tard défait un autre geste, sans rien dire",
+  "fichier": "crates/glucose-core/src/store/reprendre.rs",
+  "avant": "        }\n        true\n    }\n",
+  "apres": "            return false;\n        }\n        true\n    }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ }
+]

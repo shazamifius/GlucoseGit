@@ -494,3 +494,38 @@ fn partager_4_ce_qu_une_salle_neuve_en_sait_s_ecrit_dans_le_fichier() {
     assert_eq!(dite(&alice.project), jamais_ouvert);
     assert_eq!(dite(&fichier), jamais_ouvert);
 }
+
+/// **`Ctrl+Z` après « Reprendre »** : pas encore partie, la demande se retire ; partie, ou le rideau repris, rien ne se rouvre,
+/// aucun autre geste ne se défait à sa place, et l'interface sait quoi dire.
+#[test]
+fn partager_4_annuler_une_reprise_ne_rouvre_jamais() {
+    for (relie, recue) in [(false, false), (true, false), (true, true)] {
+        let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+        let main = alice.project.boards[0].id.clone();
+        ecrire(&mut alice, &main, "avant");
+        alice.partager_les_gestes();
+        alice.relier_a_la_salle(relie);
+        ouvrir(&mut alice, &t, Ouverture::MoiSeul);
+        if recue {
+            echanger(&mut salle, &mut [&mut alice, &mut bob]);
+        }
+        assert!(alice.undo(), "il s'en est occupé");
+        let dit = match (relie, recue) {
+            (false, _) => None,
+            (_, false) => Some(Retenue::RepriseDemandee),
+            (_, true) => Some(Retenue::DejaRepris),
+        };
+        assert_eq!(alice.rideau_retenu.take(), dit, "relié {relie}, reçue {recue}");
+        assert_eq!(alice.reprise_demandee(&nomme(&alice, &t)), relie && !recue);
+        let la = textes(&alice, &main).unwrap();
+        assert!(la.contains(&"avant".into()), "un autre geste s'est défait");
+        alice.relier_a_la_salle(true);
+        for _ in 0..2 {
+            echanger(&mut salle, &mut [&mut alice, &mut bob]);
+        }
+        let voit = textes(&bob, &t).is_some();
+        assert_eq!(voit, !relie, "relié {relie}, reçue {recue} : chez Bob");
+        assert!(alice.undo(), "le suivant défait le geste d'avant");
+        assert!(!textes(&alice, &main).unwrap().contains(&"avant".into()));
+    }
+}

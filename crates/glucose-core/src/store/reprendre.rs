@@ -16,7 +16,7 @@ use super::journal::{difference, Main};
 use super::noms_de_tableaux::{
     ferme_de, noms_sous, ouvert_dit, ouvert_par, renommer_partout, rideaux_dits,
 };
-use super::rideau_ouvert::Ouverture;
+use super::rideau_ouvert::{Ouverture, Retenue};
 use super::Store;
 
 impl Store {
@@ -64,13 +64,22 @@ impl Store {
         !partie && self.reprises.remove(tableau)
     }
 
-    /// `Ctrl+Z`, quand rien d'autre n'est à défaire depuis la dernière demande, la retire.
+    /// `Ctrl+Z`, quand rien d'autre n'est à défaire depuis la dernière demande, la retire. Trop tard, il ne rouvre pas le rideau,
+    /// et l'interface le dit ([`Store::rideau_retenu`]) : l'ouvrir à d'autres passe toujours par sa question.
     pub(super) fn defaire_la_demande(&mut self) -> bool {
         let rang = self.rang_d_annulation();
-        match self.derniere_demande.take_if(|(_, r)| *r == rang) {
-            Some((nom, _)) => !self.journal.is_open() && self.retirer_la_demande(&nom),
-            None => false,
+        let ouverte = self.journal.is_open();
+        let derniere = self.derniere_demande.take_if(|(_, r)| *r == rang && !ouverte);
+        let Some((nom, _)) = derniere else {
+            return false;
+        };
+        if !self.retirer_la_demande(&nom) {
+            self.rideau_retenu = Some(match self.reprises.contains(&nom) {
+                true => Retenue::RepriseDemandee,
+                false => Retenue::DejaRepris,
+            });
         }
+        true
     }
 
     /// Chaque reprise demandée qui n'est pas en route part, si l'on est relié.
