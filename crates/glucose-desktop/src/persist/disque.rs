@@ -312,6 +312,7 @@ impl GlucoseApp {
             // continu de Glucose Tauri, au coût du geste (INVARIANT SAVE-2 inchangé).
             self.saved_version = self.store.version;
         }
+        self.rouvrir_l_ecriture();
     }
 
     /// Donne un fichier au document qui n'en a pas : un brouillon, dans le dossier de
@@ -592,6 +593,7 @@ mod plein_278_tests;
 #[cfg(test)]
 #[path = "disque/promesse_tests.rs"]
 mod promesse_tests;
+mod relever;
 #[cfg(test)]
 #[path = "disque/reparer_334_tests.rs"]
 mod reparer_334_tests;

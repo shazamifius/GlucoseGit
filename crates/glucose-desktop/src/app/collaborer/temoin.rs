@@ -22,10 +22,14 @@ impl GlucoseApp {
                 _ => Synchro::EnRoute,
             });
         // Ce qui n'est pas sur le disque passe devant : lui se perdrait avec Glucose (🐞 278).
-        let (refuse, abri) = (self.disque.ecriture.as_ref())
-            .map_or((self.disque.sans_fichier.combien(), false), |e| {
-                (e.en_attente(), e.a_l_abri())
-            });
+        let (refuse, abri) = (self.disque.ecriture.as_ref()).map_or_else(
+            || {
+                let sans = &self.disque.sans_fichier;
+                let essai = usize::from(sans.attente().is_some());
+                (sans.combien().max(essai), false)
+            },
+            |e| (e.en_attente(), e.a_l_abri()),
+        );
         let temoin = match temoin {
             _ if refuse > 0 && temoin != Some(Synchro::Regarde) => {
                 Some(Synchro::PasEcrit(refuse, abri))

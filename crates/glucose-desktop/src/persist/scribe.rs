@@ -84,8 +84,10 @@ pub enum Ordre {
     Synchroniser(Sender<Result<(), String>>),
     /// Le même, sans attendre les images : l'histoire se lit sans elles (🐞 278).
     Textes(Sender<Result<(), String>>),
-    /// Rien n'attend plus : ce brouillon s'efface, ou ce que le disque refuse ne vaut rien.
+    /// Ce brouillon s'efface : rien de lui n'attend plus.
     Abandonner,
+    /// Les textes en file ne valent rien : l'endroit où l'on regardait, refusé en fermant.
+    OublierLesTextes,
     /// Continuer dans un autre fichier, copie exacte de celui-ci (« Enregistrer sous »).
     /// `oublier` : supprimer l'ancien une fois copié (un brouillon).
     Deplacer {
@@ -136,6 +138,8 @@ pub struct Scribe {
     /// Combien d'écritures le disque a refusées et n'a pas encore reprises ([`refus`]), et si un autre les a ([`abri`]).
     attente: Arc<AtomicUsize>,
     a_l_abri: Arc<AtomicBool>,
+    /// Un envoi refusé, une réponse qui ne vient pas : le fil tombe, même s'il n'a pas fini.
+    tombe: AtomicBool,
 }
 
 impl Scribe {
@@ -176,6 +180,7 @@ impl Scribe {
             instantane_du,
             attente,
             a_l_abri,
+            tombe: AtomicBool::new(false),
         })
     }
 
@@ -186,14 +191,12 @@ impl Scribe {
 
     /// **Combien d'écritures attendent le disque** : rien n'est tout à fait enregistré tant qu'il y en a (🐞 278).
     pub fn en_attente(&self) -> usize {
-        // Le fil tombé, ce compte ne bouge plus : au moins ce qu'on lui confie depuis attend, pour toujours.
-        let attend = self.attente.load(Ordering::Acquire);
-        attend.max(usize::from(!self.vit()))
+        self.attente.load(Ordering::Acquire)
     }
 
     /// Ce qui attend survivrait-il à Glucose ? ([`abri`])
     pub fn a_l_abri(&self) -> bool {
-        self.vit() && self.a_l_abri.load(Ordering::Acquire)
+        self.a_l_abri.load(Ordering::Acquire)
     }
 
     /// Où la fin ignorée du fichier a été mise de côté à l'ouverture, s'il en avait une.
@@ -220,29 +223,34 @@ impl Scribe {
 
     pub fn envoyer(&self, ordre: Ordre) {
         if let Some(v) = &self.vers {
-            // Un fil tombé a déjà laissé son erreur : l'envoi raté n'a rien de plus à dire.
-            let _ = v.send(ordre);
+            // Un fil tombé a déjà laissé son erreur : l'envoi raté dit seulement qu'il est à relever.
+            if v.send(ordre).is_err() {
+                self.tombe.store(true, Ordering::Release);
+            }
         }
     }
 
     pub fn vit(&self) -> bool {
-        self.fil.as_ref().is_some_and(|f| !f.is_finished())
+        !self.tombe.load(Ordering::Acquire) && self.fil.as_ref().is_some_and(|f| !f.is_finished())
     }
 
     /// Attend que tout ce qui a été confié soit sur le disque.
     pub fn synchroniser(&self) -> Result<(), String> {
-        self.synchroniser_plus_tard()
-            .recv()
-            .map_err(|_| "le fil d'écriture s'est arrêté".to_string())?
+        self.repondre(self.synchroniser_plus_tard())
     }
 
     /// Attend que toute l'histoire y soit ; une image trop grosse pour la place peut attendre encore.
     pub fn textes_ecrits(&self) -> Result<(), String> {
         let (r, attente) = channel();
         self.envoyer(Ordre::Textes(r));
-        attente
-            .recv()
-            .map_err(|_| "le fil d'écriture s'est arrêté".to_string())?
+        self.repondre(attente)
+    }
+
+    fn repondre<T>(&self, attente: Receiver<Result<T, String>>) -> Result<T, String> {
+        attente.recv().map_err(|_| {
+            self.tombe.store(true, Ordering::Release);
+            "le fil d'écriture s'est arrêté".to_string()
+        })?
     }
 
     /// **Le demande sans l'attendre** : la réponse viendra par là, quand tout ce qui a été confié
@@ -262,9 +270,7 @@ impl Scribe {
             ecraser,
             reponse,
         });
-        attente
-            .recv()
-            .map_err(|_| "le fil d'écriture s'est arrêté".to_string())?
+        self.repondre(attente)
     }
 
     /// **Alléger le fichier** (fiche 331), sans l'attendre : la réponse viendra par là. Les
@@ -496,6 +502,11 @@ impl Plume {
             }
             Ordre::Abandonner => {
                 self.abandonner();
+                Ok(())
+            }
+            Ordre::OublierLesTextes => {
+                self.attente.textes.clear();
+                self.attente.changee = true;
                 Ok(())
             }
             Ordre::Alleger(reponse) => {

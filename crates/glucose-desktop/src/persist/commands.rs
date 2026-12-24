@@ -187,7 +187,10 @@ impl GlucoseApp {
             path: path.display().to_string(),
             reason,
         };
-        if self.disque.intouchable.as_deref() == Some(path) {
+        // Un fil qui tombe en ce moment se dit encore vivant : seule sa réponse le sait. Ce que le disque refuse se dira au jalon.
+        let _ = self.attendre_le_disque();
+        let protege = self.disque.intouchable.as_deref();
+        if protege.is_some_and(|p| super::verrou::meme_fichier(p, path)) {
             // 🐞 100 : le brouillon copié par-dessus recouvrait ce que le fichier gardait après
             // le geste qui ne se rejoue pas.
             return Err(echec(
@@ -196,7 +199,6 @@ impl GlucoseApp {
         }
         let instant = now_millis();
         let ancien = self.disque.ecriture.as_ref().map(|e| e.chemin.clone());
-        let laisse = (self.renaitre_si_son_fil_est_tombe(path, ecraser)).map_err(echec)?;
         match self.disque.ecriture.as_ref().map(|e| e.chemin == path) {
             Some(true) => {}
             Some(false) => {
@@ -234,9 +236,6 @@ impl GlucoseApp {
         ecriture
             .jalon(&self.store.project, Genre::Enregistrement, "", instant)
             .map_err(echec)?;
-        if let Some(brouillon) = laisse {
-            let _ = std::fs::remove_file(brouillon); // Tout en est dans le neuf, jusqu'au disque.
-        }
         Ok(SaveReport {
             bytes: std::fs::metadata(path)
                 .map(|m| m.len() as usize)

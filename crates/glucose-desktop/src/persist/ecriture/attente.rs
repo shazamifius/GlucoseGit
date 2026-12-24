@@ -28,7 +28,7 @@ pub struct Rendu {
 }
 
 /// **Rend les textes qui attendaient.** Une erreur : le disque refuse encore.
-fn rendre(document: &Path, saisies: &Path) -> Result<Rendu, String> {
+pub(crate) fn rendre(document: &Path, saisies: &Path) -> Result<Rendu, String> {
     let abri = chemin_des_textes(&chemin_de_saisie(saisies, document));
     let Ok(octets) = std::fs::read(&abri) else {
         return Ok(Rendu::default());

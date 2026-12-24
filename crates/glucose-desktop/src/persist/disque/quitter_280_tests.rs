@@ -213,6 +213,12 @@ fn quitter_280_rouvert_illisible_il_ne_recouvre_rien() {
     noter(&mut app, "ensuite", "ensuite");
     app.consigner();
     app.save_to(chemin.clone());
+    #[cfg(unix)]
+    {
+        let lien = d.join("lien.glucose");
+        std::os::unix::fs::symlink(&chemin, &lien).unwrap();
+        app.save_to(lien);
+    }
     assert_eq!(
         std::fs::read(&chemin).unwrap(),
         sain,
@@ -332,37 +338,82 @@ fn quitter_280_un_canevas_partage_sans_nom_se_ferme() {
     assert!(app.ui.fermer_la_fenetre && brouillon.exists());
 }
 
-/// **Le fil d'écriture est tombé** : rien n'est à l'abri, et la question ne le promet pas ; enregistré ailleurs, tout y est.
+/// **Le fil d'écriture tombe, et se relève** : tout ce qu'on voit est dans le même fichier, son histoire et ses photos avec.
+/// Avant, ce qu'on écrivait ensuite se perdait, sous un document qui se disait enregistré.
 #[test]
-fn quitter_280_le_fil_tombe_rien_n_est_promis() {
+fn quitter_280_le_fil_tombe_se_releve() {
     use crate::persist::close::Apres;
-    let (mut app, d, chemin) = nomme("quitter-280-fil");
-    // Le disque refusait déjà, et c'était à l'abri : ce compte-là ne bouge plus.
-    e(&app).laisser_la_place(Some(0));
-    noter(&mut app, "perdu", "le fil va tomber");
-    app.consigner();
-    assert!(e(&app).synchroniser().is_err() && e(&app).a_l_abri());
-    let sain = std::fs::read(&chemin).unwrap();
+    for sans_nom in [false, true] {
+        for refuse in [false, true] {
+            let (mut app, d, chemin) = nomme(&format!("quitter-280-fil-{sans_nom}-{refuse}"));
+            if sans_nom {
+                app.adopter_un_document_vierge();
+                noter(&mut app, "avant", "sans nom");
+            }
+            let (photo, _) = photo(&d, "photo.png", 8);
+            let octets = std::fs::read(&photo).unwrap();
+            app.importer_des_fichiers(std::slice::from_ref(&photo));
+            app.consigner();
+            assert!(e(&app).synchroniser().is_ok());
+            std::fs::remove_file(&photo).unwrap();
+            if refuse {
+                // Déjà à l'abri quand il tombe.
+                e(&app).laisser_la_place(Some(0));
+                noter(&mut app, "refuse", "refusé");
+                app.consigner();
+                assert!(e(&app).synchroniser().is_err());
+            }
+            e(&app).faire_tomber();
+            for id in ["un", "deux"] {
+                noter(&mut app, id, id);
+                app.consigner();
+            }
+            if sans_nom {
+                app.save_to(chemin.clone());
+                assert!(!app.is_dirty());
+            }
+            app.fermer_puis(Apres::Quitter);
+            assert!(app.ui.question.is_none() && app.ui.fermer_la_fenetre);
+            drop(app);
+            let mut attendus = vec!["avant", "un", "deux"];
+            if refuse {
+                attendus.insert(1, "refuse");
+            }
+            let relue = relu(&d, &chemin, &attendus, "tout, une fois");
+            let cle = (relue.store.project.toutes_les_images()).find_map(|i| i.src.clone());
+            let la = relue.disque.objets.lire(&cle.expect("une photo"));
+            assert_eq!(la, Some(octets), "sa photo");
+            let o = histoire::ouvrir(&mut std::fs::File::open(&chemin).unwrap()).unwrap();
+            assert!(o.gestes.len() >= 2 + usize::from(refuse), "son histoire");
+        }
+    }
+}
+
+/// **Il tombe, et son fichier ne se rouvre pas** : rien ne le recouvre, rien ne se dit enregistré, et ce qu'on voit part dans
+/// un brouillon, sans attendre un geste.
+#[test]
+fn quitter_280_le_fil_tombe_et_le_fichier_ne_se_rouvre_pas() {
+    let (mut app, d, chemin) = nomme("quitter-280-fil-illisible");
     e(&app).faire_tomber();
-    assert!(e(&app).synchroniser().is_err());
     while e(&app).vit() {
         std::thread::yield_now();
     }
-    app.fermer_puis(Apres::Quitter);
-    let (question, _) = app.ui.question.take().expect("la question vient");
-    assert!(!question.texte.contains("à l'abri"), "{}", question.texte);
+    std::fs::write(&chemin, "abîmé").unwrap();
+    noter(&mut app, "apres", "après");
+    app.consigner();
+    app.consigner();
+    assert!(app.is_dirty());
     app.suivre_le_canevas_partage();
     assert_eq!(app.ui.synchro, Some(Synchro::PasEcrit(1, false)));
-    // Ailleurs refuse : rien ne se dit enregistré, et l'ancien fichier, qui a tout, ne se recouvre pas.
-    app.save_to(d.join("absent/ailleurs.glucose"));
-    assert!(app.is_dirty());
     app.save_to(chemin.clone());
-    assert_eq!(std::fs::read(&chemin).unwrap(), sain);
+    assert_eq!(std::fs::read(&chemin).unwrap(), "abîmé".as_bytes());
+    std::thread::sleep(std::time::Duration::from_millis(1010));
+    app.consigner();
+    e(&app).synchroniser().unwrap();
     let ailleurs = d.join("ailleurs.glucose");
     app.save_to(ailleurs.clone());
-    assert!(!app.is_dirty());
     assert!(app.fermer_le_document());
-    relu(&d, &ailleurs, &["avant", "perdu"], "ailleurs, tout y est");
+    relu(&d, &ailleurs, &["avant", "apres"], "tout y est");
 }
 
 /// Un disque plein qui n'a refusé que l'endroit où l'on regardait ne retient pas la fermeture.
@@ -402,26 +453,4 @@ fn naissance_279_rien_ne_s_ouvre_par_dessus() {
     std::thread::sleep(std::time::Duration::from_millis(300));
     app.suivre_les_brouillons_liberes();
     assert_eq!(textes(&app), ["note"]);
-}
-
-/// Un travail sans nom au fil tombé, enregistré : son brouillon ne revient pas au lancement suivant.
-#[test]
-fn quitter_280_le_brouillon_au_fil_tombe_ne_revient_pas() {
-    let d = dossier("quitter-280-fil-brouillon");
-    let mut app = application(&d);
-    noter(&mut app, "un", "un");
-    app.consigner();
-    e(&app).synchroniser().unwrap();
-    let brouillon = e(&app).chemin.clone();
-    e(&app).faire_tomber();
-    assert!(e(&app).synchroniser().is_err());
-    while e(&app).vit() {
-        std::thread::yield_now();
-    }
-    noter(&mut app, "deux", "deux");
-    let nom = d.join("nom.glucose");
-    app.save_to(nom.clone());
-    assert!(!brouillon.exists());
-    assert!(app.fermer_le_document());
-    relu(&d, &nom, &["un", "deux"], "tout y est, une fois");
 }

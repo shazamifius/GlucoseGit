@@ -118,36 +118,21 @@ fn question_du_disque(label: &str, combien: usize, a_l_abri: bool, ailleurs: &st
     }
 }
 
-/// **Plus rien ne s'écrit, et rien n'attend** : le fil d'écriture est tombé. Rien n'est à l'abri, et réessayer n'y changerait
-/// rien ; l'enregistrer ailleurs en fait renaître un ([`GlucoseApp::save_project_as`]).
-fn question_du_scribe(label: &str) -> Question {
-    Question {
-        titre: "Ce document ne s'écrit plus".into(),
-        texte: format!(
-            "« {label} » : une erreur de Glucose a arrêté son écriture. Enregistre-le ailleurs, sous un autre nom : tout ce \
-             que tu vois y sera. Si tu quittes quand même, tes derniers changements seront perdus."
-        ),
-        choix: vec![
-            ("Annuler".into(), Reponse::Annuler),
-            ("Quitter quand même".into(), Reponse::Non),
-        ],
-        ..Default::default()
-    }
-}
-
 impl GlucoseApp {
     /// **Le disque refuse-t-il ce document ?** (🐞 280) Un document nommé se dit enregistré dès que ses gestes sont confiés :
     /// ici, on attend sa réponse. Rend alors la question.
-    pub(super) fn refus_du_disque(&self) -> Option<Question> {
+    pub(super) fn refus_du_disque(&mut self) -> Option<Question> {
         // Un travail sans nom a déjà sa question, qui l'enregistre ailleurs ; un canevas partagé où l'on n'a rien écrit n'en a
         // pas, et la croix ne le fermait plus.
-        let ecriture = self.disque.ecriture.as_ref();
-        let e = ecriture.filter(|e| !e.brouillon || !self.is_dirty())?;
-        e.synchroniser().err()?;
-        let label = self.document_label();
-        if !e.vit() {
-            return Some(question_du_scribe(&label));
+        let brouillon = self.disque.ecriture.as_ref()?.brouillon;
+        if brouillon && self.is_dirty() {
+            return None;
         }
+        self.attendre_le_disque().err()?;
+        let label = self.document_label();
+        let Some(e) = self.disque.ecriture.as_ref() else {
+            return Some(question_du_travail(&label)); // Il n'a plus de fichier à lui.
+        };
         let ailleurs = self.dire_enregistrer_ailleurs();
         Some(question_du_disque(
             &label,
@@ -167,6 +152,7 @@ impl GlucoseApp {
         // document qui a un nom est alors enregistré, et se ferme sans question (HISTOIRE-1).
         self.terminer_les_gestes_en_cours();
         self.consigner();
+        self.relever_le_scribe();
         if self.is_dirty() {
             let question = question_du_travail(&self.document_label());
             self.demander(question, Suite::Fermer(apres));
@@ -265,6 +251,7 @@ impl GlucoseApp {
         }
         self.terminer_les_gestes_en_cours();
         self.consigner();
+        self.relever_le_scribe();
         if let Some(question) = self.refus_du_disque() {
             self.demander(question, Suite::Laisser(ensuite));
             return;
