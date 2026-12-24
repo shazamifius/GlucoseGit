@@ -399,6 +399,6 @@ jobs:
           sed "s/{version}/$VERSION/g" outils/publication/notes.md > "$RUNNER_TEMP/notes.md"
           gh release create "$ETIQUETTE" --draft --target "$GITHUB_SHA" --title "Glucose $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" "$D"/Glucose* "$D/latest.json"
-          BROUILLON=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name == \"$ETIQUETTE\") | .draft")
-          [ "$BROUILLON" = "true" ] || { echo "::error::la release $ETIQUETTE n'est pas un brouillon"; exit 1; }
+          # Relu chez GitHub, étiquette et adresses comprises. Toute retouche passe ensuite par le même script.
+          python3 outils/publication/brouillon.py "$VERSION" || { echo "::error::le brouillon $ETIQUETTE n'est pas prêt"; exit 1; }
           echo "::notice::Glucose $VERSION est un BROUILLON : aucun programme de mise à jour ne le voit. Le publier, c'est la bascule."
