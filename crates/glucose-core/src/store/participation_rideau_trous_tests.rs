@@ -5,8 +5,8 @@ use super::partager_tests::{
     a_alice, a_qui, avec_un_rideau, avec_un_rideau_partage, dedans, ecrire, nomme, ouvrir, textes,
 };
 use super::retour_tests::{ferme, rentrer, revenir};
-use super::tests::Salle;
 use super::rideau_retour::{deux_tours, dit_a_la_salle, dit_ici, rien_sans_porte};
+use super::tests::Salle;
 use super::*;
 use crate::store::Ouverture;
 use crate::types::Annotation;
@@ -268,7 +268,10 @@ fn onglet_retire_avec_le_rideau_ouvert_dedans() {
         assert_eq!(textes(s, &t), None, "{qui} l'a encore");
         rien_sans_porte(s, qui);
     }
-    assert!(dit_ici(&alice, "dedans"), "chez elle, il se ferme avec ses mots");
+    assert!(
+        dit_ici(&alice, "dedans"),
+        "chez elle, il se ferme avec ses mots"
+    );
 }
 
 /// **Bob partage sa copie du canevas dans une salle neuve** : ce qu'Alice n'avait ouvert qu'aux siens n'y part pas. Bob garde

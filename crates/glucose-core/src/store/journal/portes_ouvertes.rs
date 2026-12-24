@@ -49,7 +49,7 @@ pub(super) fn rendre(projet: &mut Project, portes: Vec<Porte>) -> Vec<Edit> {
     let mut edits = Vec::new();
     for (tableau, mut note) in portes {
         let miens: Vec<MembraneCurtain> = (sans_porte(projet, &note).into_iter())
-            .filter(|c| ouverte(c))
+            .filter(ouverte)
             .collect();
         let Annotation::Membrane { curtains, .. } = &mut note else {
             continue;

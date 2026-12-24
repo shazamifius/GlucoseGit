@@ -147,7 +147,11 @@ impl Store {
             p.defaire.push(retour);
         }
         let ici = tableaux_d_ici(project, None);
-        let nom = p.envoyer(Main::Humain, fait, (&ici, (appareil, proprietaire.as_deref())));
+        let nom = p.envoyer(
+            Main::Humain,
+            fait,
+            (&ici, (appareil, proprietaire.as_deref())),
+        );
         journal.publier_tel(realisee.clone(), Main::Humain, nom);
         crate::store::undo::oublier_les_retires(self, &realisee);
         portes.extend(portes::portes_voulues(&geste));

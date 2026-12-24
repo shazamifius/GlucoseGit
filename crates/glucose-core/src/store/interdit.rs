@@ -65,12 +65,13 @@ pub(super) fn sans_ceux_des_autres(mut geste: GestePartage, appareil: &str) -> G
                 let note = slot.after.take();
                 slot.after = note.map(|a| Box::new(note_sans_ces_noms(*a, &d_un_autre, false)));
             }
-            EditionPartagee::Telle(Edit::Board { slot }) => match (&mut slot.before, &mut slot.after)
-            {
-                (None, Some(b)) => tableau_sans_ces_noms(b, &d_un_autre, false),
-                (Some(b), None) => tableau_sans_ces_noms(b, &reste, false),
-                _ => {}
-            },
+            EditionPartagee::Telle(Edit::Board { slot }) => {
+                match (&mut slot.before, &mut slot.after) {
+                    (None, Some(b)) => tableau_sans_ces_noms(b, &d_un_autre, false),
+                    (Some(b), None) => tableau_sans_ces_noms(b, &reste, false),
+                    _ => {}
+                }
+            }
             _ => {}
         }
     }
