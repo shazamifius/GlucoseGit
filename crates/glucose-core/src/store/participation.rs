@@ -298,7 +298,6 @@ impl Store {
             // Sans les tableaux des rideaux personnels (PARTAGE-3, 🐞 137).
             envoi: Envoi::Base(Box::new(super::journal::reste_ici::projet_pour_la_salle(
                 &self.project,
-                self.proprietaire.as_deref(),
             ))),
         });
         self.entrer(p);

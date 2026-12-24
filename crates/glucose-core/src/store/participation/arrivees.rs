@@ -89,10 +89,9 @@ impl Store {
                 None => {
                     // Rien de ce qui arrive ne touche un tableau d'ici (PARTAGE-3, 🐞 137), ni un rideau repris.
                     let moi = proprietaire.as_deref();
-                    let mes_portes = portes.iter().map(|(_, membrane)| membrane);
                     let (vivant, repris) = p.morts.lire(&a.geste);
                     p.retenir_qui_reprend(&repris, project);
-                    let geste = ce_qui_arrive(&vivant, project, mes_portes, moi);
+                    let geste = ce_qui_arrive(&vivant, project, moi);
                     let file = (&p.en_attente, &p.en_attente);
                     let (tx, chez_moi, les_miens) =
                         rebaser(project, file, &mut p.realises, (&geste, &p.morts));

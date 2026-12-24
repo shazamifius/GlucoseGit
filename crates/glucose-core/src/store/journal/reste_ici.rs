@@ -128,16 +128,15 @@ fn filtrer(
 /// une copie, et l'homonyme d'un autre appareil (l'identité est encore le nom, 🐞 82) pourrait la
 /// retirer : un tableau d'ici n'écoute que la main d'ici.
 ///
-/// `portes` : les membranes de mes rideaux avant ces arrivées. Un geste d'avant a pu en retirer une, qui ne revient
-/// qu'après le dernier : d'ici là, elles seules disent encore que le rideau est personnel.
-pub(in crate::store) fn ce_qui_arrive<'a>(
+/// Sa membrane retirée par un geste d'avant, qui ne revient qu'après le dernier, n'y change rien : le nom de son tableau dit
+/// qu'il est d'ici.
+pub(in crate::store) fn ce_qui_arrive(
     geste: &GestePartage,
-    projet: &'a Project,
-    portes: impl Iterator<Item = &'a Annotation>,
-    moi: Option<&'a str>,
+    projet: &Project,
+    moi: Option<&str>,
 ) -> GestePartage {
     let notes = projet.boards.iter().flat_map(|b| &b.annotations);
-    let personnels: Vec<&MembraneCurtain> = rideaux_personnels(notes.chain(portes), moi).collect();
+    let personnels: Vec<&MembraneCurtain> = rideaux_personnels(notes, moi).collect();
     let tableaux: Vec<String> = (personnels.iter())
         .filter_map(|c| c.board_id.clone())
         .collect();
@@ -442,14 +441,11 @@ pub(in crate::store) fn sans_les_noms_d_ici_d_un_autre(projet: &mut Project) {
 /// **La base d'un canevas partagé** : le document, sans ses tableaux d'ici, ni les fiches des
 /// rideaux personnels. L'onglet regardé, s'il
 /// en était un, devient le premier qui part.
-pub fn projet_pour_la_salle(projet: &Project, moi: Option<&str>) -> Project {
+pub fn projet_pour_la_salle(projet: &Project) -> Project {
     let ici = tableaux_d_ici(projet, None);
     let mut base = projet.clone();
     base.boards.retain(|b| !reste(&b.id, &ici));
     for b in &mut base.boards {
-        b.annotations = (b.annotations.iter())
-            .map(|a| sans_fiches(a, moi))
-            .collect();
         tableau_sans_ces_noms(b, &est_d_ici, false);
     }
     if reste(&base.active_board_id, &ici) {

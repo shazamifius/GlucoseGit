@@ -16,15 +16,21 @@
  {
   "nom": "la fiche part dans la base",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "            .map(|a| sans_fiches(a, moi))\n            .collect();\n        tableau_sans",
-  "apres": "            .cloned()\n            .collect();\n        let _ = moi;\n        tableau_sans",
+  "avant": "curtains.retain(|c| !a_taire(&c.board_id));",
+  "apres": "let _ = (curtains, a_taire);",
   "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
    "cargo",
    "test",
    "-p",
    "glucose-core",
    "--lib",
-   "rideau_1"
+   "--",
+   "fuite_une_salle_neuve"
   ]
  },
  {
@@ -199,7 +205,7 @@
   "nom": "toutes les fiches personnelles se taisent",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
   "avant": "c.visibility == CurtainVisibility::Private && moi.is_none_or(|m| c.owner_id == m)",
-  "apres": "let _ = moi;\n    c.visibility == CurtainVisibility::Private",
+  "apres": "c.visibility == CurtainVisibility::Private && moi.is_none_or(|_| true)",
   "cmd": [
    "cargo",
    "test",

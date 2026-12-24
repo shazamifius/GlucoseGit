@@ -29,6 +29,13 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
   votre rideau personnel, le côté d'une membrane que vous seul voyez. Et un domaine que deux de vos documents ont en
   commun, renommé dans l'un, prend ce nom dans l'autre, partagé ou non. Vos textes, eux, restent derrière le rideau.
   *En attendant* : pas de nom privé pour un domaine.
+- **Un rideau que vous avez ouvert aux autres, puis repris, a pu être gardé.** Qui l'a vu le garde dans son passé, et qui
+  rejoint le canevas plus tard, avec les mêmes codes, peut techniquement le relire.
+  *En attendant* : n'ouvrez que ce que vous voulez vraiment donner. Pour les prochains venus, `Changer les codes`, dans
+  Collaborer, repart sans lui.
+- **Quelqu'un qui a le code « écrire » et un Glucose modifié peut écrire dans votre rideau ouvert.** Ce que Glucose
+  envoie n'est pas signé. Un rideau fermé, lui, ne part jamais.
+  *En attendant* : ne donnez le code « écrire » qu'à des gens de confiance ; le code « lire » suffit pour regarder.
 - **Une flèche copiée seule garde la phrase qu'elle visait.** Celle choisie par « Éditer le texte lié » : la copie ne
   la montre plus, mais la porte encore. Collée dans un canevas partagé, elle l'emmène chez les autres.
   *En attendant* : retracez la flèche au lieu de la copier.

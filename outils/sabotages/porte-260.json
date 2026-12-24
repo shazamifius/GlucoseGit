@@ -57,7 +57,7 @@
   "nom": "rendue entre-temps, elle se double",
   "fichier": "crates/glucose-core/src/store/journal/portes_ouvertes.rs",
   "avant": "position(|a| a.id() == note.id()) else {",
-  "apres": "position(|a| a.id() == note.id() && miens.is_empty()) else {",
+  "apres": "position(|a| a.id() == note.id() && b.id.is_empty()) else {",
   "cmd": [
    "cargo",
    "test",
@@ -115,9 +115,9 @@
  },
  {
   "nom": "entre deux lettres, le rideau n'est plus personnel",
-  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
-  "avant": "let mes_portes = portes.iter().map(|(_, membrane)| membrane);",
-  "apres": "let mes_portes = portes.iter().take(0).map(|(_, membrane)| membrane);",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "est_d_ici(tableau) || ici.contains(tableau)",
+  "apres": "ici.contains(tableau)",
   "cmd": [
    "cargo",
    "test",

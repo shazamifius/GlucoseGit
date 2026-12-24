@@ -237,7 +237,7 @@ fn fuite_une_salle_neuve_ne_dit_rien_d_un_rideau_repris() {
             s.salle.poster(&mut s.alice);
             let neuve = format!("{:?}", s.salle.lettres);
             assert!(neuve.contains("\"apres\""), "{cas} : la salle neuve vit");
-            for mot in ["\"ferme\"", "prive"] {
+            for mot in ["\"ferme\"", "prive", "ici-"] {
                 assert!(
                     !neuve.contains(mot),
                     "{cas} (au loin : {au_loin}) : {neuve}"
