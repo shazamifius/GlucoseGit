@@ -195,10 +195,7 @@ public class MainActivity extends GameActivity {
      * autoriser Glucose à installer des applications ; 2, Android demande la confirmation ;
      * 3, l'installation a échoué, et `detail` dit pourquoi. Rust choisit les mots.
      */
-    private static native void recevoirLInstallation(int etat, String detail);
-
-    /** L'action de l'intention par laquelle Android dit où en est l'installation. */
-    private static final String INSTALLATION = "com.glucose.app.INSTALLATION";
+    static native void recevoirLInstallation(int etat, String detail);
 
     /** L'APK qui attend que l'utilisateur autorise Glucose à installer : il repart au retour. */
     private String apkEnAttente;
@@ -498,13 +495,13 @@ public class MainActivity extends GameActivity {
                     }
                     session.fsync(ecrit);
                 }
-                Intent retour = new Intent(this, MainActivity.class).setAction(INSTALLATION);
+                Intent retour = new Intent(this, SuivreLInstallation.class);
                 int drapeaux = PendingIntent.FLAG_UPDATE_CURRENT;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     // Le système écrit l'état dans l'intention : elle doit pouvoir changer.
                     drapeaux |= PendingIntent.FLAG_MUTABLE;
                 }
-                PendingIntent suite = PendingIntent.getActivity(this, 0, retour, drapeaux);
+                PendingIntent suite = PendingIntent.getBroadcast(this, 0, retour, drapeaux);
                 session.commit(suite.getIntentSender());
             }
         } catch (Exception e) {
@@ -512,24 +509,40 @@ public class MainActivity extends GameActivity {
         }
     }
 
-    /** Ce qu'Android dit de l'installation : demander, ou dire pourquoi elle a échoué. */
-    private void suivreLInstallation(Intent intention) {
-        int etat = intention.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-        if (etat == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            Intent demande = IntentCompat.getParcelableExtra(intention, Intent.EXTRA_INTENT, Intent.class);
-            if (demande != null) {
-                recevoirLInstallation(2, null);
-                startActivity(demande);
-            }
-        } else if (etat != PackageInstaller.STATUS_SUCCESS) {
-            recevoirLInstallation(3, intention.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+    /** L'activité à l'écran, s'il y en a une ; et la confirmation qui attend qu'elle y revienne. Fil de l'interface. */
+    private static MainActivity devant;
+    private static Intent aConfirmer;
+
+    /**
+     * **La confirmation d'Android s'ouvre par-dessus Glucose**, donnée par {@link SuivreLInstallation}. Depuis
+     * l'arrière-plan, Android refuse d'ouvrir une page : elle attend alors le retour ({@link #onResume}).
+     */
+    static void confirmer(Intent demande) {
+        recevoirLInstallation(2, null);
+        if (devant == null) {
+            aConfirmer = demande;
+        } else {
+            devant.startActivity(demande);
         }
     }
 
-    /** De retour de la page qui autorise Glucose à installer : l'APK en attente repart. */
+    @Override
+    protected void onPause() {
+        devant = null;
+        super.onPause();
+    }
+
+    /** De retour à l'écran : la confirmation en attente s'ouvre ; et si l'utilisateur vient d'autoriser Glucose à
+     *  installer, l'APK en attente repart. */
     @Override
     protected void onResume() {
         super.onResume();
+        devant = this;
+        if (aConfirmer != null) {
+            Intent demande = aConfirmer;
+            aConfirmer = null;
+            startActivity(demande);
+        }
         if (apkEnAttente != null
                 && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O
                         || getPackageManager().canRequestPackageInstalls())) {
@@ -623,10 +636,6 @@ public class MainActivity extends GameActivity {
     @Override
     protected void onNewIntent(Intent intention) {
         super.onNewIntent(intention);
-        if (INSTALLATION.equals(intention.getAction())) {
-            suivreLInstallation(intention);
-            return;
-        }
         setIntent(intention);
         recevoir(intention);
     }

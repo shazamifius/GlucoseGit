@@ -50,6 +50,10 @@
         <receiver
             android:name=".FermerLaPorte"
             android:exported="false" />
+        <!-- Ce qu'Android dit d'une mise à jour. Jamais par l'activité, ouverte à tous (🐞 300). -->
+        <receiver
+            android:name=".SuivreLInstallation"
+            android:exported="false" />
 
         <activity
             android:name=".MainActivity"
