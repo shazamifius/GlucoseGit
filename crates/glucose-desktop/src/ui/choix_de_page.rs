@@ -99,14 +99,16 @@ impl PagePosee {
         mots.unwrap_or_else(|| lien_markdown(&self.adresse))
     }
 
-    /// La légende de l'aperçu ; les mots partagés avec elle y entrent, sauf s'ils ne redisent que son titre.
+    /// La légende de l'aperçu ; les mots partagés avec elle y entrent, sauf s'ils sont son titre, ou un morceau de lui.
+    /// Des mots qui en disent plus que le titre se gardent entiers : quelqu'un les a écrits.
     pub fn legende(&self) -> Option<String> {
         let a = &self.lue.as_ref()?.apercu;
         let titre = a.titre.as_deref().unwrap_or_default().to_lowercase();
-        let mots = self.mots.as_ref().map(|m| m.seuls.as_str()).filter(|m| {
-            let m = m.to_lowercase();
-            titre.is_empty() || !(titre.contains(&m) || m.contains(&titre))
-        });
+        let mots = self
+            .mots
+            .as_ref()
+            .map(|m| m.seuls.as_str())
+            .filter(|m| !titre.contains(&m.to_lowercase()));
         let texte: Vec<&str> = mots.into_iter().chain(a.description.as_deref()).collect();
         let texte = texte.join("\n\n");
         Some(legende_d_une_page(

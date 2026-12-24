@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "275 — des mots qui contiennent le titre s'effacent",
+  "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
+  "avant": "!titre.contains(&m.to_lowercase())",
+  "apres": "!(titre.contains(&m.to_lowercase()) || m.to_lowercase().contains(&titre))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_"
+  ]
+ }
+]

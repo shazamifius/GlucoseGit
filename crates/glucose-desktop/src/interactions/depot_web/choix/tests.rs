@@ -378,6 +378,12 @@ fn choix_523_une_adresse_partagee_suit_la_meme_loi() {
         compte(&meme_titre).1,
         "le titre ne se dit pas deux fois"
     );
+    let morceau = partager(&format!("voyage {ADRESSE}"));
+    assert_eq!(compte(&nue).1, compte(&morceau).1, "ni un morceau de lui");
+    // Ses mots contiennent le titre de la page : ils restent, entiers (🐞 275).
+    let plus = partager(&format!("Un voyage à offrir à Léa {ADRESSE}"));
+    let legende = compte(&plus).1.remove(0);
+    assert!(legende.contains("Un voyage à offrir à Léa"), "{legende}");
     let mut mots = partager(&format!("À faire avec Léa {ADRESSE}"));
     let legende = compte(&mots).1.remove(0);
     assert!(

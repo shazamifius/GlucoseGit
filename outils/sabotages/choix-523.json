@@ -107,7 +107,7 @@
  {
   "nom": "523 — le titre se dit deux fois",
   "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
-  "avant": "titre.is_empty() || !(titre.contains(&m) || m.contains(&titre))",
+  "avant": "!titre.contains(&m.to_lowercase())",
   "apres": "titre.is_empty() || !m.is_empty()",
   "cmd": [
    "cargo",
