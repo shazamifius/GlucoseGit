@@ -1,0 +1,78 @@
+[
+  {
+    "nom": "La croix laisse un disque qui refuse",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "            self.demander(question, Suite::Fermer(apres));\n            return;\n        }\n        let ferme",
+    "apres": "            let _ = question;\n        }\n        let ferme",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_le_disque"
+    ]
+  },
+  {
+    "nom": "Ouvrir un autre document abandonne celui que le disque refuse",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "        if let Some(question) = self.refus_du_disque() {\n            self.demander(question, Suite::Laisser(ensuite));\n            return;\n        }\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_le_disque"
+    ]
+  },
+  {
+    "nom": "« Réessayer » passe à la suite sans que rien soit écrit",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "                !self.is_dirty() && self.refus_du_disque().is_none()\n",
+    "apres": "                !self.is_dirty()\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_le_disque"
+    ]
+  },
+  {
+    "nom": "Rouvert, il se croit ouvert ailleurs",
+    "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+    "avant": "if ecrit_ici && (self.disque",
+    "apres": "if ecrit_ici && false && (self.disque",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_280_le_meme"
+    ]
+  }
+]

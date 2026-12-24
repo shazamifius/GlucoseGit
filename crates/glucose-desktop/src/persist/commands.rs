@@ -327,6 +327,11 @@ impl GlucoseApp {
         // Relu à part : sous Windows, une poignée de lecture que celle-ci garderait ouverte
         // pendant la question « un autre l'écrit-il ? » ferait répondre oui pour tout fichier
         // en lecture seule — c'était elle qui le tenait.
+        // Rouvert pendant que son disque refuse : son écriture d'ici s'arrête d'abord, et met à l'abri ce qui l'attend.
+        // Tenu par elle, il se croirait ouvert ailleurs.
+        if ecrit_ici && (self.disque.ecriture.as_ref()).is_some_and(|e| e.en_attente() > 0) {
+            self.quitter_le_document();
+        }
         self.rendre_ce_qui_attendait(path);
         let f = std::fs::File::open(path).map_err(ouvrir_err)?;
         let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(f))?;

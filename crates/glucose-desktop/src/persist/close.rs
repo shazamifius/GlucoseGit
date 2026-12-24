@@ -92,7 +92,43 @@ fn question_du_travail(label: &str) -> Question {
     }
 }
 
+/// **La question du disque qui refuse** (🐞 280) : le quitter perdrait ce qui n'est pas écrit — sauf si un autre disque le
+/// garde. « Réessayer » d'abord : la seule réponse qui ne perde rien.
+fn question_du_disque(label: &str, combien: usize, a_l_abri: bool) -> Question {
+    let quoi = match combien {
+        0 | 1 => "un changement n'est pas écrit".to_string(),
+        n => format!("{n} changements ne sont pas écrits"),
+    };
+    let sinon = match a_l_abri {
+        true => "Si tu quittes quand même, Glucose les garde à l'abri, et te les rendra quand tu le rouvriras",
+        false => "Si tu quittes quand même, ils seront perdus",
+    };
+    Question {
+        titre: "Le disque refuse d'enregistrer".into(),
+        texte: format!(
+            "« {label} » : {quoi}, le disque est plein ou débranché. Libère de la place, puis réessaie ; ou annule, et \
+             enregistre-le ailleurs (Ctrl+Maj+S). {sinon}."
+        ),
+        choix: vec![
+            ("Réessayer".into(), Reponse::Oui),
+            ("Quitter quand même".into(), Reponse::Non),
+            ("Annuler".into(), Reponse::Annuler),
+        ],
+        ..Default::default()
+    }
+}
+
 impl GlucoseApp {
+    /// **Le disque refuse-t-il ce document ?** (🐞 280) Un document nommé se dit enregistré dès que ses gestes sont confiés :
+    /// ici, on attend sa réponse. Rend alors la question.
+    fn refus_du_disque(&self) -> Option<Question> {
+        // Un travail sans nom a déjà sa question, qui l'enregistre ailleurs.
+        let e = self.disque.ecriture.as_ref().filter(|e| !e.brouillon)?;
+        e.synchroniser().err()?;
+        let label = self.document_label();
+        Some(question_du_disque(&label, e.en_attente(), e.a_l_abri()))
+    }
+
     /// **La croix, ou la mise à jour prête** : le document se ferme, puis `apres`.
     ///
     /// INVARIANT SAVE-3 — la fermeture ne perd jamais de travail (R-48). Un document propre
@@ -105,6 +141,10 @@ impl GlucoseApp {
         self.consigner();
         if self.is_dirty() {
             let question = question_du_travail(&self.document_label());
+            self.demander(question, Suite::Fermer(apres));
+            return;
+        }
+        if let Some(question) = self.refus_du_disque() {
             self.demander(question, Suite::Fermer(apres));
             return;
         }
@@ -134,7 +174,9 @@ impl GlucoseApp {
                 let ferme = ecrit && self.fermer_le_document();
                 self.apres_la_fermeture(ferme, apres);
             }
-            Puis::Laisser(ensuite) if ecrit => self.poursuivre(ensuite),
+            Puis::Laisser(ensuite) if ecrit && self.refus_du_disque().is_none() => {
+                self.poursuivre(ensuite)
+            }
             Puis::Laisser(_) => {}
         }
     }
@@ -191,6 +233,10 @@ impl GlucoseApp {
         }
         self.terminer_les_gestes_en_cours();
         self.consigner();
+        if let Some(question) = self.refus_du_disque() {
+            self.demander(question, Suite::Laisser(ensuite));
+            return;
+        }
         let sans_nom = (self.disque.ecriture.as_ref()).is_some_and(|e| e.brouillon);
         let laisse = if !self.is_dirty() && !sans_nom {
             true
@@ -242,7 +288,7 @@ impl GlucoseApp {
             }
             CloseChoice::Save => {
                 self.save_project();
-                !self.is_dirty()
+                !self.is_dirty() && self.refus_du_disque().is_none()
             }
         }
     }

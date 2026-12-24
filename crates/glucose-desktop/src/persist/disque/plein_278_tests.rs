@@ -444,5 +444,81 @@ fn naissance_279_ce_qui_attend_ne_passe_pas_dans_un_autre_document() {
     relu(&d, &chemin, &["avant"], "le sien, inchangé");
 }
 
+/// 🐞 280 — **ouvrir un autre document, ou fermer, ne lâche pas celui que le disque refuse** : la question vient, à chaque
+/// fois. Avant, « Ouvrir » l'abandonnait sans un mot, et la croix laissait passer la seconde fois.
+#[test]
+fn quitter_280_le_disque_refuse_et_la_question_vient() {
+    use crate::persist::close::{Apres, Ensuite};
+    use crate::ui::question::{Reponse, Suite};
+    let (mut app, d, chemin) = nomme("quitter-280");
+    let autre = d.join("autre.glucose");
+    std::fs::copy(&chemin, &autre).unwrap();
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "refuse", "refusé");
+    let demande = |app: &GlucoseApp| {
+        let (q, _) = app.ui.question.as_ref()?;
+        q.titre
+            .contains("Le disque refuse")
+            .then(|| q.texte.clone())
+    };
+    for _ in 0..2 {
+        app.ui.question = None;
+        app.fermer_puis(Apres::Quitter);
+        assert!(
+            demande(&app).is_some_and(|t| t.contains("à l'abri")),
+            "la croix"
+        );
+        assert!(!app.ui.fermer_la_fenetre);
+    }
+    app.ui.question = None;
+    app.laisser_puis(Ensuite::Ouvrir(autre.clone()));
+    assert!(demande(&app).is_some(), "ouvrir un autre");
+    // « Réessayer », le disque toujours plein : on reste ici.
+    app.repondre_a_la_question(Some(Reponse::Oui));
+    assert_eq!(app.project_path.as_deref(), Some(chemin.as_path()));
+    // La place revenue, « Réessayer » passe à la suite, et rien ne manque.
+    app.ui.question = None;
+    app.laisser_puis(Ensuite::Ouvrir(autre.clone()));
+    assert!(matches!(app.ui.question, Some((_, Suite::Laisser(_)))));
+    e(&app).laisser_la_place(None);
+    app.repondre_a_la_question(Some(Reponse::Oui));
+    assert_eq!(app.project_path.as_deref(), Some(autre.as_path()));
+    relu(&d, &chemin, &["avant", "refuse"], "tout y est");
+}
+
+/// « Quitter quand même » quitte ; rouvert, ce que le disque avait refusé revient.
+#[test]
+fn quitter_280_quitter_quand_meme_le_rend_a_la_reouverture() {
+    use crate::persist::close::Ensuite;
+    use crate::ui::question::Reponse;
+    let (mut app, d, chemin) = nomme("quitter-280-quand-meme");
+    let autre = d.join("autre.glucose");
+    std::fs::copy(&chemin, &autre).unwrap();
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "refuse", "refusé");
+    app.laisser_puis(Ensuite::Ouvrir(autre.clone()));
+    app.repondre_a_la_question(Some(Reponse::Non));
+    assert_eq!(app.project_path.as_deref(), Some(autre.as_path()));
+    app.open_from(chemin.clone());
+    assert_eq!(textes(&app), ["avant", "refuse"]);
+    assert!(app.fermer_le_document());
+    relu(&d, &chemin, &["avant", "refuse"], "et dans le fichier");
+}
+
+/// Rouvert pendant que son disque refuse, puis accepte : il s'écrit, et rien ne manque. Avant, il se croyait ouvert ailleurs.
+#[test]
+fn quitter_280_le_meme_document_rouvert_s_ecrit() {
+    let (mut app, d, chemin) = nomme("quitter-280-meme");
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "refuse", "refusé");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    app.open_from(chemin.clone());
+    assert_eq!(textes(&app), ["avant", "refuse"]);
+    noter(&mut app, "ensuite", "ensuite");
+    assert!(app.fermer_le_document());
+    relu(&d, &chemin, &["avant", "refuse", "ensuite"], "tout y est");
+}
+
 #[path = "abri_278_tests.rs"]
 mod abri_278_tests;
