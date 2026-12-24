@@ -15,7 +15,7 @@
 //! La garde n'est pas aux endroits où un tableau naît, mais **à la fin de chaque geste** ([`Store::nommer_selon_le_lieu`]) :
 //! un document ajouté, un état restauré, un fichier d'avant cette règle portent des noms qui ne disent rien.
 
-use super::journal::partage::EditionPartagee;
+use super::journal::partage::{EditionPartagee, GestePartage};
 use super::journal::reste_ici::{rideaux_personnels, tableau_sans_ces_noms};
 use super::journal::{difference, Edit, Transaction};
 use super::rideaux::rideaux_du_tableau;
@@ -50,6 +50,22 @@ pub(super) fn racine(nom: &str) -> Option<&str> {
     let rideau = rideau_dit(nom)?;
     let nom = rideau.strip_prefix(ICI).or(rideau.strip_prefix(OUVERT))?;
     Some(nom.split_once('~').map_or(nom, |(racine, _)| racine))
+}
+
+/// **Ce geste ouvre un rideau sous l'une de ces marques** : la marque de qui l'ouvre est dans le nom.
+pub(super) fn ouvert_sous(geste: &GestePartage, marques: &[String]) -> bool {
+    let de_l_une = |nom: &str| {
+        let numero = nom.rsplit_once('~').map_or("", |(_, numero)| numero);
+        let marque = numero.rsplit_once('-').map_or("", |(marque, _)| marque);
+        marques.iter().any(|m| m == marque)
+    };
+    (geste.editions.iter()).any(|e| match e {
+        EditionPartagee::Telle(Edit::Board { slot }) => {
+            let nait = slot.after.as_ref().filter(|_| slot.before.is_none());
+            nait.is_some_and(|b| ouvert_dit(&b.id) == Some(&b.id) && de_l_une(&b.id))
+        }
+        _ => false,
+    })
 }
 
 /// **Le rideau de cette racine, tel qu'il s'appelle dans ce document** : une racine n'y vit que sous un nom.

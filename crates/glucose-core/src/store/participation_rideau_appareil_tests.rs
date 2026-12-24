@@ -5,7 +5,7 @@ use super::partager_tests::{
     a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, mots, nomme, ouvrir, textes,
 };
 use super::retour_tests::{ferme, rentrer};
-use super::rideau_scenes::{a_part, remonter};
+use super::rideau_scenes::remonter;
 use super::tests::Salle;
 use super::*;
 use crate::curtain_model::CurtainOwner;
@@ -144,11 +144,12 @@ fn appareil_annuler_un_geste_d_avant_la_reprise_ne_rouvre_rien() {
     s.tous_echangent();
     s.fixe.undo();
     s.tous_echangent();
-    for elle in [&s.fixe, &s.mobile] {
-        assert_eq!(a_qui(&elle, &s.t), Some(Ouverture::MoiSeul));
-    }
+    assert_eq!(a_qui(&s.mobile, &s.t), Some(Ouverture::MoiSeul));
     assert_eq!(textes(&s.mobile, &s.t), mots(&["secret"]));
-    assert_eq!(textes(&s.bob, &s.t), None);
+    for ailleurs in [&s.fixe, &s.bob] {
+        assert_eq!(a_qui(ailleurs, &s.t), None);
+        assert_eq!(textes(ailleurs, &s.t), None);
+    }
 }
 
 /// **Ses deux appareils portent des noms différents** : le second est refusé dans le rideau qu'elle montre. Il prend le même
@@ -184,7 +185,8 @@ fn appareil_d_un_autre_nom_il_prend_le_sien_et_y_ecrit() {
 }
 
 /// **Le mobile n'a dit son nom qu'après la reprise** : ce qu'il y changeait est encore en route quand le rideau, qui était à une
-/// autre, devient le sien. Le fixe le rouvre : chacun a le même, et rien n'est mis à part, puisqu'il n'a rien écrit seul.
+/// autre, devient le sien. Le fixe le rouvre : une fois ces mots arrivés, chacun a le même, et rien n'est mis à part, puisqu'il
+/// n'a rien écrit seul.
 #[test]
 fn appareil_il_dit_son_nom_apres_la_reprise_ce_qui_est_en_route_y_reste() {
     let mut s = ouvert_partout();
@@ -200,7 +202,6 @@ fn appareil_il_dit_son_nom_apres_la_reprise_ce_qui_est_en_route_y_reste() {
     assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::Partage));
     s.salle.poster(&mut s.fixe);
     s.salle.livrer(&mut s.mobile);
-    assert_eq!(textes(&s.mobile, &s.t), mots(&["secret", "en-route"]));
     s.tous_echangent();
     let ou = |qui: &Store| {
         let t = nomme(qui, &s.t);
@@ -250,14 +251,14 @@ fn appareil_une_membrane_refaite_ouvre_un_rideau_entier() {
     assert_eq!(textes(&bob, &t), mots(&["secret"]));
 }
 
-/// **Loin de la salle, un rideau repris ne s'ouvre pas** : un autre de ses appareils a pu le reprendre, rien ici ne le dit.
+/// **Loin de la salle, un rideau repris ne s'ouvre pas** : personne ne le verrait. L'appareil qui ne l'a plus n'a rien à ouvrir.
 #[test]
 fn appareil_loin_de_la_salle_rien_ne_s_ouvre() {
     let s = repris_du_fixe(true);
-    for loin in [&s.fixe, &s.mobile] {
+    for (loin, a_lui) in [(&s.fixe, Some(Ouverture::MoiSeul)), (&s.mobile, None)] {
         let mut loin = ferme(loin);
         assert!(!ouvrir(&mut loin, &s.t, Ouverture::Montre));
-        assert_eq!(a_qui(&loin, &s.t), Some(Ouverture::MoiSeul));
+        assert_eq!(a_qui(&loin, &s.t), a_lui);
     }
 }
 

@@ -12,10 +12,13 @@ mod garde;
 mod rideaux;
 
 use super::images::ECART_D_UNE_COPIE;
-use super::journal::fusion_projet::{fondre_le_document, rebatir_avec_les_repris, sans_ancetre};
+use super::journal::fusion_projet::{
+    fondre_le_document, rebatir_avec_les_repris, sans_ancetre, Rebati,
+};
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Slot};
+use super::noms_de_tableaux::ouvert_sous;
 use super::Store;
 use crate::types::{Annotation, BoardImage, Project};
 
@@ -26,6 +29,31 @@ pub struct CeQueLaSalleGarde<'a> {
     pub gestes: &'a [(u64, GestePartage)],
     /// Le numéro où elle en est.
     pub n: u64,
+}
+
+/// **Ce que ce document contient à coup sûr de cette salle.**
+#[derive(Debug, Clone, Copy)]
+pub struct Contenu<'a> {
+    /// Le dernier numéro, au moins : trop bas ne gêne pas.
+    pub n: u64,
+    /// La lecture sous laquelle le fichier a vécu (fiche 367) : l'ancêtre se rebâtit comme il l'a lu.
+    pub lecture: Lecture,
+    /// Mes marques depuis ce numéro. Un rideau que j'ai ouvert dit la mienne dans son nom : partie sans que la salle me
+    /// réponde, son ouverture est pourtant de ce document.
+    pub marques: &'a [String],
+}
+
+impl<'a> Contenu<'a> {
+    /// Jusqu'à ce numéro, lu par champ, et rien de plus.
+    pub fn jusqu_a(n: u64) -> Self {
+        let (lecture, marques) = (Lecture::ParChamp, &[][..]);
+        Self { n, lecture, marques }
+    }
+
+    fn rebatir(&self, salle: &CeQueLaSalleGarde) -> Rebati {
+        let compris = |n, g: &GestePartage| n <= self.n || ouvert_sous(g, self.marques);
+        rebatir_avec_les_repris(salle.base, salle.gestes, &compris, self.lecture)
+    }
 }
 
 /// **Ce qui s'est rencontré au retour.**
@@ -77,17 +105,16 @@ fn nomme<T: Nomme>(slot: &Slot<T>, nom: &str) -> bool {
 }
 
 impl Store {
-    /// **Revient dans la salle** : `retenu` est le dernier numéro que ce document contient, au moins —
+    /// **Revient dans la salle** : `retenu` est ce que ce document contient d'elle —
     /// `None` si cette salle n'est pas celle qu'il a connue (un autre serveur, remplie par un autre,
-    /// 🐞 44) : aucun passé commun, rien ne se retire d'aucun côté. Avec lui, la lecture sous
-    /// laquelle le fichier a vécu (fiche 367) : l'ancêtre se rebâtit comme il l'a lu.
+    /// 🐞 44) : aucun passé commun, rien ne se retire d'aucun côté.
     /// Rend ce qui s'est rencontré ([`Revenu`]) — `None` si l'on n'a pas pu participer : le
     /// document garde alors la fusion, à soi seul. Jamais pendant un geste ouvert : rien ne se fait.
     #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
     pub fn revenir_dans_la_salle(
         &mut self,
         salle: CeQueLaSalleGarde,
-        retenu: Option<(u64, Lecture)>,
+        retenu: Option<Contenu>,
         marque: &str,
         ecrivain: bool,
     ) -> Option<Revenu> {
@@ -95,9 +122,8 @@ impl Store {
             return None;
         }
         let mut salle_d_ici =
-            rebatir_avec_les_repris(salle.base, salle.gestes, salle.n, Lecture::ParChamp);
-        let passe = retenu
-            .map(|(n, lecture)| rebatir_avec_les_repris(salle.base, salle.gestes, n, lecture));
+            rebatir_avec_les_repris(salle.base, salle.gestes, &|n, _| n <= salle.n, Lecture::ParChamp);
+        let passe = retenu.map(|r| r.rebatir(&salle));
         let mut ancetre = match &passe {
             Some(p) => p.projet.clone(),
             None => sans_ancetre(&self.project, &salle_d_ici.projet),

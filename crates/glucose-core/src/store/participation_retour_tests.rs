@@ -6,7 +6,7 @@ use crate::curtain_model::CurtainOwner;
 use crate::hasard::Hasard;
 use crate::store::journal::partage::EditionPartagee;
 use crate::store::journal::{Edit, Slot};
-use crate::store::revenir::{CeQueLaSalleGarde, Revenu};
+use crate::store::revenir::{CeQueLaSalleGarde, Contenu, Revenu};
 use crate::types::{Annotation, Viewport};
 use std::collections::BTreeMap;
 
@@ -21,13 +21,28 @@ pub(super) fn ferme(s: &Store) -> Store {
 /// **Revient dans la salle**, comme au lancement : `vu`, le dernier numéro que le fichier contient. Rend ce qui s'est
 /// rencontré.
 pub(super) fn rentrer(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> Vec<String> {
-    let revenu = revenir(salle, s, vu, marque);
+    rentrer_de(salle, s, (vu, &[]), marque)
+}
+
+/// Le même ; il a partagé sous `marques` depuis ce numéro.
+pub(super) fn rentrer_de(
+    salle: &Salle,
+    s: &mut Store,
+    (vu, marques): (usize, &[String]),
+    marque: &str,
+) -> Vec<String> {
+    let revenu = revenir(salle, s, (vu, marques), marque);
     assert_eq!(revenu.gardes, 0, "une édition du retour a été refusée");
     revenu.conflits
 }
 
 /// Le même retour, et tout ce qu'il a fait.
-fn revenir(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> Revenu {
+fn revenir(
+    salle: &Salle,
+    s: &mut Store,
+    (vu, marques): (usize, &[String]),
+    marque: &str,
+) -> Revenu {
     let gestes: Vec<(u64, GestePartage)> = (salle.lettres[1..].iter())
         .filter_map(|(n, s)| match &s.envoi {
             Envoi::Geste(g) => Some((*n, g.clone())),
@@ -42,8 +57,11 @@ fn revenir(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> Revenu {
         gestes: &gestes,
         n: salle.lettres.len() as u64,
     };
-    let lecture = crate::store::journal::par_propriete::Lecture::ParChamp;
-    let revenu = s.revenir_dans_la_salle(garde, Some((vu as u64, lecture)), marque, true);
+    let contenu = Contenu {
+        marques,
+        ..Contenu::jusqu_a(vu as u64)
+    };
+    let revenu = s.revenir_dans_la_salle(garde, Some(contenu), marque, true);
     revenu.unwrap()
 }
 
@@ -52,7 +70,7 @@ fn revenir(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> Revenu {
 fn rouvrir_n_ecrit_rien(salle: &Salle, s: &Store, comment: &str) {
     let mut s = ferme(s);
     let avant = s.project.clone();
-    let revenu = revenir(salle, &mut s, salle.lettres.len(), "z9");
+    let revenu = revenir(salle, &mut s, (salle.lettres.len(), &[]), "z9");
     assert_eq!(revenu.pris_entiers, 0, "{comment} : un tableau repris");
     let ecrits = s.journal.prendre_les_ecrits();
     assert!(ecrits.is_empty(), "{comment} : l'histoire s'allonge");
@@ -98,7 +116,7 @@ fn retour_266_ma_vue_et_mes_signets_restent_les_miens() {
                 1
             );
         }
-        let revenu = revenir(&salle, &mut bob, vu, "k9");
+        let revenu = revenir(&salle, &mut bob, (vu, &[]), "k9");
         assert_eq!(revenu.pris_entiers, usize::from(passe_devant));
         assert_eq!(bob.viewport(), vue);
         assert_eq!(bob.bookmark(&main, "1"), Some(signet));

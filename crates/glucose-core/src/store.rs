@@ -111,7 +111,7 @@ pub use membranes::Emport;
 pub use navigation::build_folder_stack;
 pub use order::StackMove;
 pub use participation::{Arrivee, Croisement, Envoi, Participation, Sortant};
-pub use revenir::{appartient::BIENVENUE, CeQueLaSalleGarde, Revenu};
+pub use revenir::{appartient::BIENVENUE, CeQueLaSalleGarde, Contenu, Revenu};
 pub use voisine::Voisine;
 
 use crate::types::{AssetStore, Project};

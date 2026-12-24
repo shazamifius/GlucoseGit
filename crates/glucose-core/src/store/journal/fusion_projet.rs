@@ -75,7 +75,7 @@ pub fn rebatir(
     jusqu_a: u64,
     lecture: Lecture,
 ) -> Project {
-    rebatir_avec_les_repris(base, gestes, jusqu_a, lecture).projet
+    rebatir_avec_les_repris(base, gestes, &|n, _| n <= jusqu_a, lecture).projet
 }
 
 /// **La salle rebâtie**, et ce qu'elle a repris.
@@ -86,18 +86,18 @@ pub struct Rebati {
     pub repris: Project,
 }
 
-/// La même, et les rideaux qu'on y a repris.
+/// La même, et les rideaux qu'on y a repris. `compte` : les gestes à y mettre.
 pub fn rebatir_avec_les_repris(
     base: &Project,
     gestes: &[(u64, GestePartage)],
-    jusqu_a: u64,
+    compte: &dyn Fn(u64, &GestePartage) -> bool,
     lecture: Lecture,
 ) -> Rebati {
     let (mut projet, mut morts) = (base.clone(), NomsMorts::default());
     let mut repris = Project::sans_tableau();
     sans_un_nom_d_ici(&mut projet);
     let rien = HashSet::new();
-    for (_, geste) in gestes.iter().filter(|(n, _)| *n <= jusqu_a) {
+    for (_, geste) in gestes.iter().filter(|(n, g)| compte(*n, g)) {
         let (geste, tardif, neufs) = morts.lire(geste, &projet);
         let meurt = |b: &&Board| ouvert_dit(&b.id).is_some_and(|r| neufs.iter().any(|n| n == r));
         (repris.boards).extend(projet.boards.iter().filter(meurt).cloned());

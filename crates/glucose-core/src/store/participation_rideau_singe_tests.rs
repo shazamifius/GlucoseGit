@@ -6,7 +6,7 @@
 //! écrit seule sur un appareil y est encore, et n'est jamais parti, sauf si cet appareil a rouvert.
 
 use super::partager_tests::{a_qui, nomme, ouvrir};
-use super::retour_tests::{ferme, rentrer};
+use super::retour_tests::{ferme, rentrer_de};
 use super::tests::{depart, Salle};
 use super::*;
 use crate::curtain_model::CurtainOwner;
@@ -154,6 +154,8 @@ struct Joueur {
     s: Store,
     vu: usize,
     dehors: bool,
+    /// Sa marque quand il est sorti : son dossier la garde, à côté du numéro.
+    marques: Vec<String>,
     /// Il a reçu depuis son dernier envoi : le réseau est là, et ce qu'il a écrit part avant qu'il ne ferme. Fermer dans la
     /// seconde où l'on retrouve le réseau laisse ces mots dans la Time Machine seule (fiche 521 § 5).
     en_ligne: bool,
@@ -167,6 +169,7 @@ impl Joueur {
             s,
             vu,
             dehors: false,
+            marques: Vec::new(),
             en_ligne: false,
             seule: Vec::new(),
         }
@@ -181,6 +184,11 @@ impl Joueur {
     fn oubli(&self) -> Option<&String> {
         let boards = &self.s.project.boards;
         (self.seule.iter()).find(|mot| boards.iter().all(|b| b.annotation(mot).is_none()))
+    }
+
+    /// La salle n'a pas encore rendu une de ses lettres.
+    fn attend(&self) -> bool {
+        (self.s.partage.as_ref()).is_some_and(|p| p.en_attente() > 0)
     }
 
     fn poster(&mut self, salle: &mut Salle) {
@@ -230,10 +238,11 @@ impl Joueur {
         }
         self.dehors = !self.dehors;
         if self.dehors {
+            self.marques = self.s.participant.iter().cloned().collect();
             self.s = ferme(&self.s);
             return "ferme Glucose".into();
         }
-        let rencontres = rentrer(salle, &mut self.s, self.vu, marque);
+        let rencontres = rentrer_de(salle, &mut self.s, (self.vu, &self.marques), marque);
         self.vu = salle.lettres.len();
         format!("rouvre Glucose : {rencontres:?}")
     }
@@ -369,9 +378,15 @@ fn derouler(pas: &[Pas], r: Regle) -> Option<String> {
         let la = |t: String| textes(&j.s, &t).map(|la| la.into_keys().collect::<Vec<_>>());
         rideaux(&j.s).into_iter().map(la).collect()
     };
-    // Trois tours : ce qui se dit en réponse à la première livraison arrive aussi.
-    for _ in 0..3 {
-        for j in &mut tous {
+    // Trois tours : ce qui se dit en réponse à la première livraison arrive aussi. Des lettres perdues se redisent dès qu'une
+    // suivante revient : qui en attend encore écrit un mot de plus.
+    for tour in 0..if r.perdre { 6 } else { 3 } {
+        for (j, nom) in tous.iter_mut().zip(["a", "k", "m"]) {
+            if r.perdre && j.attend() {
+                let main = j.s.project.boards[0].id.clone();
+                let mot = format!("fin-{nom}{tour}");
+                (j.s).add_annotation(&main, Annotation::text(&mot, 0.0, 0.0, &mot));
+            }
             j.poster(&mut salle);
         }
         let la: Vec<_> = tous.iter().map(noms).collect();
@@ -418,9 +433,10 @@ fn un_rideau_faux(tous: &[Joueur]) -> Option<String> {
 
 /// Des lettres se sont perdues : ce qui doit tenir quand même.
 fn ce_qui_manque(tous: &[Joueur], siens: &[String], defaire: bool) -> Option<String> {
-    // Une lettre perdue que rien n'a encore fait redire : son propriétaire ne sait pas qu'on a retiré la membrane.
-    let attend = |j: &Joueur| j.s.partage.as_ref().is_some_and(|p| p.en_attente() > 0);
-    if let Some(t) = (tous.iter()).find_map(|j| j.sans_porte(siens, attend(j))) {
+    if tous.iter().any(Joueur::attend) {
+        return Some("une lettre perdue ne se redit pas".into());
+    }
+    if let Some(t) = (tous.iter()).find_map(|j| j.sans_porte(siens, false)) {
         return Some(format!("{t} n'a plus de porte"));
     }
     let oubli = tous.iter().filter(|_| !defaire).find_map(Joueur::oubli)?;

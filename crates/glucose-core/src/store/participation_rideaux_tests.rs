@@ -257,7 +257,7 @@ fn rideau_137_un_rideau_parti_se_rapatrie_au_retour() {
         gestes: &gestes,
         n: salle.lettres.len() as u64,
     };
-    let retenu = Some((1, crate::store::journal::par_propriete::Lecture::ParChamp));
+    let retenu = Some(crate::store::revenir::Contenu::jusqu_a(1));
     let revenu = alice
         .revenir_dans_la_salle(garde, retenu, "a7", true)
         .unwrap();
@@ -408,7 +408,7 @@ fn rideau_145_une_fiche_partie_se_rapatrie_au_retour() {
         gestes: &[],
         n: 1,
     };
-    let retenu = Some((1, crate::store::journal::par_propriete::Lecture::ParChamp));
+    let retenu = Some(crate::store::revenir::Contenu::jusqu_a(1));
     let revenu = alice.revenir_dans_la_salle(garde, retenu, "a7", true);
     assert_eq!(revenu.unwrap().rapatries, 1);
     let rideau = alice.rideaux_de("m")[0].clone();

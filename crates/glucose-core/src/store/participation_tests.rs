@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::store::images::ECART_D_UNE_COPIE;
-use crate::store::journal::par_propriete::Lecture;
 use crate::store::journal::partage::{EditionPartagee, Rencontre};
 use crate::store::journal::{Edit, Etiquette};
 use crate::store::CeQueLaSalleGarde;
@@ -526,7 +525,7 @@ pub(super) fn revenir(
         gestes: &gestes,
         n,
     };
-    let retenu = retenu.map(|n| (n, Lecture::ParChamp));
+    let retenu = retenu.map(crate::store::revenir::Contenu::jusqu_a);
     (alice.revenir_dans_la_salle(ce_qu_elle_garde, retenu, "a7", true)).map(|r| {
         (r.conflits.into_iter())
             .chain(r.croises.into_iter().map(|c| c.0))
