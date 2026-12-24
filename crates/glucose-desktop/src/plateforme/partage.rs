@@ -24,10 +24,14 @@
 //! [`lire`], [`adresses`] et [`router`] ne touchent ni Android ni le réseau : ils s'éprouvent
 //! sur n'importe quelle machine.
 
+mod adresse;
+pub use adresse::admise;
+
 use super::moisson::{lien_markdown, Depot, Moisson, Recu, OCTETS_MAX};
 use super::{rapatrier, sources, telechargements, Reveil};
 use crate::renderer::video::signature;
 use crate::ui::choix_de_page::Mots;
+use glucose_core::file_kind;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
@@ -38,6 +42,9 @@ use std::sync::{Mutex, PoisonError};
 /// vidéo (RECU-2).
 const NOM: &str = "partage";
 
+/// Le titre de la membrane où des fichiers partagés ensemble se rangent.
+const ENSEMBLE: &str = "Fichiers reçus";
+
 /// Ce que dit un partage vide.
 pub const RIEN: &str = "Ce partage est vide : ni image, ni lien, ni texte";
 
@@ -46,12 +53,14 @@ pub const RIEN: &str = "Ce partage est vide : ni image, ni lien, ni texte";
 pub struct Partage {
     /// Les fichiers lus, dans l'ordre du partage.
     pub recus: Vec<Recu>,
-    /// **Les fichiers copiés sur le disque** sans passer par la mémoire : une vidéo
-    /// (VIDEO-ANDROID-2), qui pèse souvent plus que la borne d'un fichier lu.
+    /// **Les fichiers copiés sur le disque** sans passer par la mémoire : une vidéo, qui pèse souvent plus que la
+    /// borne d'un fichier lu, et tout ce qui n'est pas une image.
     pub chemins: Vec<PathBuf>,
     /// Les fichiers que le système n'a pas laissé ouvrir, ou qui dépassaient la borne : ils se
     /// comptent dans le compte-rendu, au lieu de disparaître.
     pub illisibles: usize,
+    /// Leurs noms, quand ils sont connus.
+    pub manques: Vec<String>,
     /// Le texte partagé, s'il y en a un.
     pub texte: Option<String>,
     /// **Où le poser**, en pixels de la fenêtre : le point d'un collage (fiche 171) ; un partage
@@ -64,7 +73,7 @@ pub struct Partage {
 pub enum Lu {
     /// Ses octets, en mémoire : une image s'y scelle sans laisser de fichier.
     Octets(Recu),
-    /// Le fichier où il a été copié : une vidéo.
+    /// Le fichier où il a été copié : une vidéo, un texte, tout ce qui n'est pas une image.
     Fichier(PathBuf),
 }
 
@@ -75,9 +84,10 @@ pub enum Lu {
 /// peut ne donner qu'un **morceau** d'un fichier, et lire du début lirait autre chose.
 ///
 /// **Une vidéo se copie dans `dossier`**, de son descripteur au disque, sans jamais tenir en
-/// mémoire ni connaître de borne (VIDEO-ANDROID-2) : une minute filmée en 4K dépasse les
-/// [`OCTETS_MAX`] d'un fichier lu. Ses premiers octets le disent, jamais un nom ; le reste —
-/// une image, que le document scelle depuis la mémoire — se lit, jusqu'à la borne. `nom` est
+/// mémoire ni connaître de borne : une minute filmée en 4K dépasse les [`OCTETS_MAX`] d'un fichier
+/// lu. Ses premiers octets le disent, jamais un nom. **Tout ce qui n'est pas une image s'y copie
+/// aussi**, sous son nom et jusqu'à la borne : dix archives partagées d'un coup ne tiennent pas dans
+/// la mémoire d'un téléphone. Une image, que le document scelle depuis la mémoire, se lit. `nom` est
 /// celui qu'il portait chez l'application qui le partage, s'il est connu.
 pub fn lire(
     mut fichier: impl Read + Seek,
@@ -94,22 +104,57 @@ pub fn lire(
         .take(signature::LONGUEUR as u64)
         .read_to_end(&mut octets)
         .ok()?;
-    if let (Some(dossier), Some(extension)) = (dossier, signature::extension(&octets)) {
+    if octets.is_empty() {
+        return None;
+    }
+    let video = signature::extension(&octets);
+    // Un fichier de texte garde son nom : c'est lui qui le fait lire, comme au dépôt.
+    let lisible = nom.filter(|n| file_kind::readable(n).is_some());
+    let reste = (OCTETS_MAX as u64 + 1).saturating_sub(octets.len() as u64);
+    let en_fichier = video.is_some() || lisible.is_some() || !signature::est_image(&octets);
+    if let Some(dossier) = dossier.filter(|_| en_fichier) {
+        let borne = if video.is_some() { u64::MAX } else { reste };
         let copier = |sortie: &mut std::io::BufWriter<std::fs::File>| {
             sortie.write_all(&octets)?;
-            std::io::copy(&mut fichier, sortie).map(drop)
+            match std::io::copy(&mut fichier.take(borne), sortie)? {
+                n if n == borne => Err(std::io::ErrorKind::FileTooLarge.into()),
+                _ => Ok(()),
+            }
         };
-        let nom = nom_de_la_copie(nom, extension);
+        let nom = match video {
+            Some(extension) => nom_de_la_copie(nom, extension),
+            None => nom_garde(nom),
+        };
         return telechargements::poser_en_flux(dossier, &nom, copier).map(Lu::Fichier);
     }
-    let reste = (OCTETS_MAX as u64 + 1).saturating_sub(octets.len() as u64);
     fichier.take(reste).read_to_end(&mut octets).ok()?;
     if octets.len() > OCTETS_MAX {
         return None;
     }
-    // Un fichier de texte garde son nom : c'est lui qui le fait lire, comme au dépôt.
-    let lisible = nom.filter(|n| glucose_core::file_kind::readable(n).is_some());
     Recu::nouveau(lisible.unwrap_or(NOM), octets).map(Lu::Octets)
+}
+
+/// Les octets d'un nom de fichier, sur tous les systèmes.
+const OCTETS_D_UN_NOM: usize = 255;
+
+/// **Le nom d'un fichier reçu, tel quel** : assaini comme tout nom reçu, et assez court pour un nom de
+/// fichier. Son extension se garde : c'est elle qui le fait lire.
+fn nom_garde(nom: Option<&str>) -> String {
+    /// La plus longue extension que Glucose lit en a treize (`gitattributes`).
+    const EXTENSION_MAX: usize = 16;
+    let nom = nom.map(str::trim).filter(|n| !n.is_empty());
+    let sur = super::moisson::nom_sur(nom.unwrap_or(NOM));
+    let (souche, extension) = match sur.rfind('.') {
+        Some(point) if sur.len() - point <= EXTENSION_MAX => sur.split_at(point),
+        _ => (sur.as_str(), ""),
+    };
+    let place = OCTETS_D_UN_NOM - " (99999)".len() - extension.len();
+    format!("{}{extension}", couper(souche, place))
+}
+
+/// Le début de ce nom qui tient dans cette place, coupé entre deux caractères.
+fn couper(nom: &str, place: usize) -> &str {
+    file_kind::truncate_on_char_boundary(nom, place).trim_end()
 }
 
 /// **Le nom de la copie d'une vidéo reçue** : celui qu'elle portait chez l'application qui la
@@ -118,18 +163,13 @@ pub fn lire(
 /// est. Sans nom, « partage ». Le tout tient dans les 255 octets d'un nom de fichier, la place
 /// d'un rang de [`telechargements::poser_en_flux`] (« (12) ») comprise.
 fn nom_de_la_copie(nom: Option<&str>, extension: &str) -> String {
-    const OCTETS_D_UN_NOM: usize = 255;
     let place = OCTETS_D_UN_NOM - " (99999).".len() - extension.len();
     let sur = (nom.map(str::trim).filter(|n| !n.is_empty())).map(super::moisson::nom_sur);
     let souche = sur
         .as_deref()
         .and_then(|n| Path::new(n).file_stem()?.to_str());
     let souche = souche.unwrap_or("").trim_start_matches('.').trim();
-    let mut fin = souche.len().min(place);
-    while !souche.is_char_boundary(fin) {
-        fin -= 1;
-    }
-    let souche = match souche[..fin].trim_end() {
+    let souche = match couper(souche, place) {
         "" => NOM,
         souche => souche,
     };
@@ -161,7 +201,10 @@ impl Partage {
         match lu {
             Some(Lu::Octets(recu)) => self.recus.push(recu),
             Some(Lu::Fichier(chemin)) => self.chemins.push(chemin),
-            None => self.illisibles += 1,
+            None => {
+                self.illisibles += 1;
+                self.manques.extend(nom.map(super::moisson::nom_sur));
+            }
         }
     }
 }
@@ -242,9 +285,11 @@ pub fn router(partage: Partage) -> Route {
         recus,
         chemins,
         illisibles,
+        manques,
         texte,
         ou,
     } = partage;
+    let remarque = dire_les_manques(&manques);
     let liens = texte.as_deref().map(adresses).unwrap_or_default();
     let porte = !recus.is_empty() || !chemins.is_empty();
     // Des mots, en plus des adresses : ils se gardent.
@@ -253,7 +298,10 @@ pub fn router(partage: Partage) -> Route {
     if porte || liens.is_empty() || seul {
         let texte = mots.filter(|_| !porte).map(|t| a_poser(&t));
         let rien = !porte && illisibles == 0 && texte.is_none();
+        let ranges = ou.is_none() && des_fichiers_ensemble(&recus, &chemins);
         return Route::Poser(Moisson {
+            ensemble: ranges.then(|| ENSEMBLE.to_string()),
+            remarque,
             chemins,
             recus,
             illisibles,
@@ -278,10 +326,29 @@ pub fn router(partage: Partage) -> Route {
         },
         texte: mots.map(|t| a_poser(&t)),
         illisibles,
+        remarque,
         ou,
         ..Moisson::default()
     };
     Route::Rapatrier(liens, repli)
+}
+
+/// **Plusieurs fichiers, dont un texte au moins** : posés en cascade, on n'en lirait qu'un. Une photo ou plusieurs se posent
+/// comme avant ; une vidéo pose sa question, et n'attend pas dans une membrane.
+fn des_fichiers_ensemble(recus: &[Recu], chemins: &[PathBuf]) -> bool {
+    let se_lit = |c: &&PathBuf| c.to_str().is_some_and(|c| file_kind::readable(c).is_some());
+    let textes = chemins.iter().filter(se_lit).count();
+    textes > 0 && textes + recus.len() > 1
+}
+
+/// Le premier fichier qui n'a pas pu se lire, par son nom ; les autres comptés.
+fn dire_les_manques(manques: &[String]) -> Option<String> {
+    let (premier, autres) = manques.split_first()?;
+    let suite = match autres.len() {
+        0 => String::new(),
+        n => format!(" (+ {n})"),
+    };
+    Some(format!("« {premier} » n'a pas pu être lu{suite}"))
 }
 
 /// La boîte aux lettres : les partages arrivés avant la fenêtre, et le pont de celle-ci.
@@ -329,22 +396,31 @@ impl Drop for Branchement {
     }
 }
 
-/// **Ce qui ouvre le sélecteur de photos du système**, quand la plateforme en donne un
-/// (fiche 56) : sous Android, l'activité Java, que `glucose-android` branche au lancement.
-type Selecteur = Box<dyn Fn() + Send>;
+/// Ce qu'on demande au sélecteur du système.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Choix {
+    /// Les photos et les vidéos de l'appareil.
+    Photos,
+    /// N'importe quels fichiers : l'appareil, Drive, une clé.
+    Fichiers,
+}
+
+/// **Ce qui ouvre un sélecteur du système**, quand la plateforme en donne un : sous Android,
+/// l'activité Java, que `glucose-android` branche au lancement.
+type Selecteur = Box<dyn Fn(Choix) + Send>;
 
 static SELECTEUR: Mutex<Option<Selecteur>> = Mutex::new(None);
 
-/// **Branche le sélecteur de photos** de cette plateforme ; le dernier branché sert.
+/// **Branche les sélecteurs** de cette plateforme ; le dernier branché sert.
 pub fn installer_le_selecteur(ouvrir: Selecteur) {
     *SELECTEUR.lock().unwrap_or_else(PoisonError::into_inner) = Some(ouvrir);
 }
 
-/// **Ouvre le sélecteur de photos** : ce qu'on y choisit revient comme un partage. Rend `false`
-/// quand aucun n'est branché.
-pub fn choisir_des_images() -> bool {
+/// **Ouvre un sélecteur** : ce qu'on y choisit revient comme un partage. Rend `false` quand aucun
+/// n'est branché.
+pub fn choisir(quoi: Choix) -> bool {
     let selecteur = SELECTEUR.lock().unwrap_or_else(PoisonError::into_inner);
-    selecteur.as_ref().map(|ouvrir| ouvrir()).is_some()
+    selecteur.as_ref().map(|ouvrir| ouvrir(quoi)).is_some()
 }
 
 /// Fait partir un partage par ce pont, et réveille la boucle : elle dort peut-être.

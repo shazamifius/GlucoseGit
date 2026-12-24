@@ -42,8 +42,9 @@ impl GlucoseApp {
             // Les documents, puis ses couches, faits à part (le cliquet des 80 lignes).
             C::NouveauDocument | C::OuvrirUnDocument => self.sur_les_documents(commande),
             C::Enregistrer | C::EnregistrerSous | C::Exporter => self.sur_les_documents(commande),
-            C::ImporterDesImages | C::DossierDuDisque => self.sur_les_documents(commande),
-            C::NouvelOnglet | C::ImporterUnDocument => self.sur_les_documents(commande),
+            C::ImporterDesImages | C::ImporterDesFichiers => self.sur_les_documents(commande),
+            C::DossierDuDisque | C::NouvelOnglet => self.sur_les_documents(commande),
+            C::ImporterUnDocument => self.sur_les_documents(commande),
             C::ChangerUnRaccourci | C::RetablirLesRaccourcis => self.sur_ses_couches(commande),
             C::RemettreLesTiroirs
             | C::ChoisirUnPreset
@@ -98,9 +99,8 @@ impl GlucoseApp {
             Commande::Repondre => self.repondre_au_noeud_choisi(),
             Commande::QuoiDeNeuf => self.montrer_ce_qui_est_neuf(),
             Commande::OuvrirLEmplacement => self.ouvrir_l_emplacement(),
-            Commande::StoryboardDeLaSelection => self.storyboard_de_la_selection(),
-            Commande::LireLeStoryboard => self.lire_depuis_la_case_choisie(),
-            Commande::ExporterLesPlanches => self.exporter_les_planches(),
+            C::StoryboardDeLaSelection | C::LireLeStoryboard => self.sur_le_storyboard(commande),
+            C::ExporterLesPlanches => self.sur_le_storyboard(commande),
             Commande::Signets => self.montrer_les_signets(),
             Commande::JournalTechnique => self.revoir_la_telemetrie(),
             Commande::VoirCeQuiPart => self.voir_ce_qui_part(),
@@ -124,6 +124,15 @@ impl GlucoseApp {
             Commande::ChoisirLesRelies => _ = self.store.choisir_les_relies(),
             Commande::Dupliquer => self.duplicate_selection(),
             _ => self.delete_selection(),
+        }
+    }
+
+    /// **Le storyboard** : le faire, le lire, en exporter les planches.
+    fn sur_le_storyboard(&mut self, commande: Commande) {
+        match commande {
+            Commande::StoryboardDeLaSelection => self.storyboard_de_la_selection(),
+            Commande::LireLeStoryboard => self.lire_depuis_la_case_choisie(),
+            _ => self.exporter_les_planches(),
         }
     }
 
@@ -210,6 +219,7 @@ impl GlucoseApp {
             Commande::EnregistrerSous => self.enregistrer_sous_depuis_le_menu(),
             Commande::Exporter => self.export_board(),
             Commande::ImporterDesImages => self.pick_and_import_images(),
+            Commande::ImporterDesFichiers => self.choisir_des_fichiers(),
             Commande::DossierDuDisque => self.choisir_un_dossier_du_disque(),
             Commande::NouvelOnglet => self.ajouter_un_onglet(),
             Commande::ImporterUnDocument => self.choisir_un_document_a_ajouter(),

@@ -78,6 +78,7 @@ déjà sélectionné : tapez pour le remplacer.
 | Pour… | Faites… |
 |---|---|
 | **Choisir des images sur le disque** | `Ctrl+I`, ou le bouton `Images` |
+| **Ajouter des fichiers** | clic droit dans le vide (deux touchers au téléphone), **Ajouter des fichiers…** : textes, scripts, images, plusieurs à la fois |
 | **Déposer depuis l'explorateur** | glissez un ou plusieurs fichiers sur la feuille |
 | **Déposer depuis un navigateur** *(Windows, Linux)* | glissez l'image depuis la page : Glucose la **télécharge** lui-même. Une épingle Pinterest arrive dans sa pleine résolution d'origine |
 | **Un tableau Pinterest entier** | collez son adresse, ou glissez-la depuis la barre du navigateur ; l'adresse courte de l'application, `pin.it/…`, marche aussi : ses épingles les plus récentes (Pinterest n'en publie qu'environ 25) arrivent rangées dans une membrane à son nom, chacune ouvrant sa page. Le tableau doit être public |
@@ -100,7 +101,10 @@ Déposer autre chose qu'une image marche aussi :
 - un **lien** glissé depuis la barre d'adresse *(Windows)* devient une carte qui porte
   l'adresse, cliquable ;
 - **au téléphone** *(Android)*, **Partager → Glucose** depuis une autre application pose l'image, la vidéo,
-  le lien ou le **texte** qu'elle donne : une phrase choisie dans une page garde l'adresse de sa page.
+  le lien ou le **texte** qu'elle donne : une phrase choisie dans une page garde l'adresse de sa page. Des
+  **fichiers** aussi : partagés à plusieurs, ils se rangent dans une membrane « Fichiers reçus », et `Ctrl+Z`
+  les retire tous. Un fichier qui n'est ni un texte, ni une image, ni une vidéo ne se pose pas : Glucose dit
+  son nom.
 
 ---
 

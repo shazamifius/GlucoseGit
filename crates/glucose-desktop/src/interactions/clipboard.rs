@@ -72,15 +72,34 @@ impl GlucoseApp {
         // **Sous Android, le sélecteur de photos du système** (fiche 56) : ce qu'on y choisit
         // revient comme un partage, par le même chemin qu'une image envoyée de la galerie.
         #[cfg(target_os = "android")]
-        if !crate::plateforme::partage::choisir_des_images() {
-            crate::dire_erreur!("[Glucose] images : aucun selecteur de photos n'est branche");
-        }
+        self.choisir_au_telephone(crate::plateforme::partage::Choix::Photos);
         #[cfg(not(target_os = "android"))]
         self.demander_un_fichier(
             filtre_de_l_import(),
             crate::dialogue::Mode::Plusieurs,
             crate::persist::choix::Demande::ImporterDesImages,
         );
+    }
+
+    /// **« Ajouter des fichiers… »** : n'importe lesquels, plusieurs à la fois. Ils se posent comme s'ils étaient déposés ;
+    /// au téléphone, où l'on ne dépose rien, c'est la seule porte avec « Partager ».
+    pub(crate) fn choisir_des_fichiers(&mut self) {
+        #[cfg(target_os = "android")]
+        self.choisir_au_telephone(crate::plateforme::partage::Choix::Fichiers);
+        #[cfg(not(target_os = "android"))]
+        self.demander_un_fichier(
+            crate::dialogue::fichier(),
+            crate::dialogue::Mode::Plusieurs,
+            crate::persist::choix::Demande::ImporterDesImages,
+        );
+    }
+
+    /// Le sélecteur d'Android : ce qu'on y choisit revient comme un partage.
+    #[cfg(target_os = "android")]
+    fn choisir_au_telephone(&mut self, quoi: crate::plateforme::partage::Choix) {
+        if !crate::plateforme::partage::choisir(quoi) {
+            crate::dire_erreur!("[Glucose] aucun selecteur n'est branche : {quoi:?}");
+        }
     }
 
     /// **Pose les fichiers choisis au dialogue d'import**, comme s'ils étaient déposés sous le

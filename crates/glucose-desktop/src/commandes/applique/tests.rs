@@ -224,6 +224,7 @@ fn toujours(c: Commande) -> bool {
             | C::EnregistrerSous
             | C::Exporter
             | C::ImporterDesImages
+            | C::ImporterDesFichiers
             | C::TimeMachine
             | C::Arbre
             | C::Coller

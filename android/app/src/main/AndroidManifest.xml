@@ -67,26 +67,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- **Le partage** (PARTAGE-1, fiche 56) : Glucose paraît dans « Partager » de la
-                 galerie, d'un navigateur, de Pinterest ou d'Instagram. Des images ou des
-                 vidéos (fiche 172), une ou plusieurs ; ou un texte, dont les liens vont chercher
-                 leur image. -->
+            <!-- **Le partage** : Glucose paraît dans « Partager » de toute application, pour un
+                 texte ou pour des fichiers, un ou plusieurs. `*/*` : un `.patch` ou un script
+                 arrive souvent en `application/octet-stream`, et chaque gestionnaire de fichiers
+                 nomme les types à sa façon ; aucune liste ne les suivrait. Glucose regarde les
+                 octets et le nom, et dit par son nom ce qu'il ne sait pas lire. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="image/*" />
-                <data android:mimeType="video/*" />
-            </intent-filter>
-            <intent-filter>
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="image/*" />
-                <data android:mimeType="video/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
 

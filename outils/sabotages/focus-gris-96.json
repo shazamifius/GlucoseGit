@@ -89,7 +89,7 @@
  },
  {
   "nom": "FOCUS-1 l'entrée du menu lance une autre commande",
-  "fichier": "crates/glucose-desktop/src/ui/context_menu.rs",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/commande.rs",
   "avant": "            MenuAction::EntrerDansLaMembrane => Commande::EntrerDansLaMembrane,",
   "apres": "            MenuAction::EntrerDansLaMembrane => Commande::DisposerEnColonnes,",
   "cmd": [

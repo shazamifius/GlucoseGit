@@ -369,6 +369,7 @@ fn entrees_du_vide() -> Vec<Def> {
             crate::interactions::clipboard::NOM_DE_L_IMPORT,
             "",
         )),
+        Some((MenuAction::AjouterDesFichiers, "Ajouter des fichiers…", "")),
         Some((MenuAction::DossierDuDisque, "Dossier du disque…", "")),
         // Dans un dossier du disque : ses photos entrent, et le document peut partir sans lui.
         Some((

@@ -1,0 +1,392 @@
+[
+ {
+  "nom": "un chemin s'ouvre",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage/adresse.rs",
+  "avant": "schema == \"content\" && ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "notre fournisseur s'ouvre",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage/adresse.rs",
+  "avant": " && !a_nous",
+  "apres": " && (true || a_nous)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "l'utilisateur devant l'autorité cache notre fournisseur",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage/adresse.rs",
+  "avant": "autorite.rsplit('@').next().unwrap_or(autorite)",
+  "apres": "autorite",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "une casse différente cache notre fournisseur",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage/adresse.rs",
+  "avant": "debut.eq_ignore_ascii_case(paquet)",
+  "apres": "debut == paquet",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "une application au nom voisin est prise pour la nôtre",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage/adresse.rs",
+  "avant": "None | Some(b'.')",
+  "apres": "_",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "une adresse sans fournisseur s'ouvre",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage/adresse.rs",
+  "avant": " && !chez.is_empty()",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "un correctif ne se lit pas",
+  "fichier": "crates/glucose-core/src/file_kind.rs",
+  "avant": "    (\"patch\", Readable::Fenced(\"diff\")),\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "file_kind"
+  ]
+ },
+ {
+  "nom": "les fichiers se posent en cascade",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "textes > 0 && textes + recus.len() > 1",
+  "apres": "false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "un fichier seul prend une membrane",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "textes + recus.len() > 1",
+  "apres": "textes + recus.len() > 0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "des photos seules prennent une membrane",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "textes > 0 && textes",
+  "apres": "textes",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "un collage part dans une membrane",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "ou.is_none() && des_fichiers",
+  "apres": "des_fichiers",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "ce qui ne se lit pas ne se nomme plus",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "                self.manques.extend(nom.map(super::moisson::nom_sur));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "un fichier inconnu passe par la mémoire",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": " || !signature::est_image(&octets)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "un fichier inconnu n'a pas de borne",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "n if n == borne =>",
+  "apres": "n if n == u64::MAX =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "la borne refuse un octet trop tôt",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "n if n == borne =>",
+  "apres": "n if n + 1 >= borne =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "un fichier vide laisse une copie",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "    if octets.is_empty() {\n        return None;\n    }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "un nom trop long",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "format!(\"{}{extension}\", couper(souche, place))",
+  "apres": "format!(\"{souche}{extension}{}\", &\"x\"[..place.min(0)])",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "une extension sans fin",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "Some(point) if sur.len() - point <= EXTENSION_MAX =>",
+  "apres": "Some(point) =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "ce qui ne se lit pas devient une tuile",
+  "fichier": "crates/glucose-desktop/src/interactions/drop/lisible.rs",
+  "avant": "if !self.est_recue(path) {",
+  "apres": "if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "un bureau perd ses tuiles",
+  "fichier": "crates/glucose-desktop/src/interactions/drop/lisible.rs",
+  "avant": "if !self.est_recue(path) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "la copie refusée reste",
+  "fichier": "crates/glucose-desktop/src/interactions/drop/lisible.rs",
+  "avant": "        crate::interactions::video::retirer(path);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "les cartes ne se rangent pas",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "        self.depot.posees.push(card.id().to_string());\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "une photo d'iPhone n'est plus une image",
+  "fichier": "crates/glucose-desktop/src/renderer/video/signature.rs",
+  "avant": "crate::renderer::photo::heic::est_heic(debut)\n        || ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "une image devient un fichier",
+  "fichier": "crates/glucose-desktop/src/renderer/video/signature.rs",
+  "avant": "\n        || image::guess_format(debut).is_ok_and(|format| format.reading_enabled())",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "un refus passe avant d'être lu",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "true => self.dire_ce_qui_manque(message),",
+  "apres": "true => self.dire_le_depot(message),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "une image qui ne se décode pas perd son nom",
+  "fichier": "crates/glucose-desktop/src/renderer/video/signature.rs",
+  "avant": "is_ok_and(|format| format.reading_enabled())",
+  "apres": "is_ok()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ }
+]

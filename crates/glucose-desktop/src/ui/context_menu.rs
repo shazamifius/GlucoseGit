@@ -31,17 +31,12 @@
 //! d'action, qui est la surface flottante voisine, et n'ont pas à être défendues comme une
 //! parité.
 
-use super::ActiveTool;
-use crate::commandes::Commande;
-use crate::interactions::echelle::Vers;
-use crate::interactions::video::Choix;
 use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use colonnes::{en_colonnes, hauteur_de, poser, tenir_en_largeur};
 use entrees::entrees;
 use glucose_core::raccourcis::Clavier;
-use glucose_core::types::{Affichage, Remise, Retournement};
 use std::borrow::Cow;
 
 /// Une entrée posée : son action, son libellé, et ce qui se dit à côté.
@@ -65,94 +60,11 @@ fn raccourci((action, indication): (MenuAction, &str), clavier: &Clavier, doigt:
     }
 }
 
-impl MenuAction {
-    /// **La commande de cette entrée** (P4, fiche 72) — toutes, sauf les gestes d'un onglet,
-    /// qui portent son nom.
-    pub fn commande(self) -> Option<Commande> {
-        Some(match self {
-            MenuAction::Ecrire => Commande::Outil(ActiveTool::Text),
-            MenuAction::Relier => Commande::Outil(ActiveTool::Arrow),
-            MenuAction::Entourer => Commande::Outil(ActiveTool::Membrane),
-            MenuAction::AjouterDesImages => Commande::ImporterDesImages,
-            MenuAction::DossierDuDisque => Commande::DossierDuDisque,
-            MenuAction::Copier => Commande::Copier,
-            MenuAction::NouveauDocument => Commande::NouveauDocument,
-            MenuAction::OuvrirUnDocument => Commande::OuvrirUnDocument,
-            MenuAction::ModeReference => Commande::ModeReference,
-            MenuAction::PleinEcran => Commande::PleinEcran,
-            MenuAction::BarreDuSysteme => Commande::BarreDuSysteme,
-            MenuAction::RenommerLeDossier => Commande::RenommerLeDossier,
-            MenuAction::GarderLesPhotos => Commande::GarderLesPhotos,
-            MenuAction::ModeZen => Commande::ModeZen,
-            MenuAction::AgrandirLInterface => Commande::Echelle(Vers::PlusGrand),
-            MenuAction::ReduireLInterface => Commande::Echelle(Vers::PlusPetit),
-            MenuAction::Couper => Commande::Couper,
-            MenuAction::Duplicate => Commande::Dupliquer,
-            MenuAction::EnregistrerLImage => Commande::EnregistrerLImage,
-            MenuAction::RetrouverLeFichier => Commande::RetrouverLeFichier,
-            MenuAction::EnregistrerLeScript => Commande::EnregistrerLeScript,
-            MenuAction::EnregistrerLeScriptSous => Commande::EnregistrerLeScriptSous,
-            MenuAction::MontrerLAncienScript => Commande::MontrerLAncienScript,
-            MenuAction::RemplacerParLImage => Commande::RemplacerParLImage,
-            MenuAction::Dater => Commande::Dater,
-            MenuAction::Repondre => Commande::Repondre,
-            MenuAction::ToggleLock => Commande::Verrouiller,
-            MenuAction::TrimBorders => Commande::RetirerLesBordures,
-            MenuAction::RetournerH => Commande::Retourner(Retournement::Horizontal),
-            MenuAction::RetournerV => Commande::Retourner(Retournement::Vertical),
-            MenuAction::Origine => Commande::Remettre(Remise::TailleEtAngle),
-            MenuAction::CadreDOrigine => Commande::Remettre(Remise::Cadre),
-            MenuAction::RendreOpaque => Commande::Remettre(Remise::Opacite),
-            MenuAction::PixelsNets => Commande::Affichage(Affichage::PixelsNets),
-            MenuAction::Gris => Commande::Affichage(Affichage::Gris),
-            MenuAction::LectureAutomatique => Commande::Video(Choix::LectureAutomatique),
-            MenuAction::MettreDansLeDocument => Commande::Video(Choix::DansLeDocument),
-            MenuAction::Detourer => Commande::Detourer,
-            MenuAction::RetirerLeFondUni => Commande::RetirerLeFondUni,
-            MenuAction::StoryboardDeLaSelection => Commande::StoryboardDeLaSelection,
-            MenuAction::LireLeStoryboard => Commande::LireLeStoryboard,
-            MenuAction::ExporterLesPlanches => Commande::ExporterLesPlanches,
-            MenuAction::ToFront => Commande::PremierPlan,
-            MenuAction::ToBack => Commande::ArrierePlan,
-            MenuAction::Delete => Commande::Supprimer,
-            MenuAction::Paste => Commande::Coller,
-            MenuAction::SelectAll => Commande::ToutChoisir,
-            MenuAction::ChoisirLesRelies => Commande::ChoisirLesRelies,
-            MenuAction::NouvelOnglet => Commande::NouvelOnglet,
-            MenuAction::AjouterUnDocument => Commande::ImporterUnDocument,
-            MenuAction::JournalTechnique => Commande::JournalTechnique,
-            MenuAction::VoirCeQuiPart => Commande::VoirCeQuiPart,
-            MenuAction::Annuler => Commande::Annuler,
-            MenuAction::Retablir => Commande::Retablir,
-            MenuAction::ToutCadrer => Commande::ToutCadrer,
-            MenuAction::VuePrecedente => Commande::VuePrecedente,
-            MenuAction::CadrerLaSelection => Commande::CadrerLaSelection,
-            MenuAction::SuivreLeLien => Commande::SuivreLeLien,
-            MenuAction::RedresserLaFleche => Commande::RedresserLaFleche,
-            MenuAction::MontrerLesLiens => Commande::MontrerLesLiens,
-            MenuAction::AllerAuNoeud => Commande::AllerAuNoeud,
-            MenuAction::FermerLaFenetre => Commande::Echap,
-            MenuAction::DisposerEnColonnes => Commande::DisposerEnColonnes,
-            MenuAction::Grouper => Commande::Grouper,
-            MenuAction::EntrerDansLaMembrane => Commande::EntrerDansLaMembrane,
-            MenuAction::Operateur(voulu) => Commande::Operateur(voulu),
-            MenuAction::Signets => Commande::Signets,
-            MenuAction::Enregistrer => Commande::Enregistrer,
-            MenuAction::EnregistrerSous => Commande::EnregistrerSous,
-            MenuAction::Exporter => Commande::Exporter,
-            MenuAction::Palette => Commande::Palette,
-            MenuAction::Chercher => Commande::Chercher,
-            MenuAction::RenommerOnglet
-            | MenuAction::SupprimerOnglet
-            | MenuAction::AllerALOnglet(_)
-            | MenuAction::RetirerLeCoude => return None,
-        })
-    }
-}
 use glucose_core::store::Store;
 use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 
 mod colonnes;
+mod commande;
 mod entrees;
 
 /// Marges intérieures du menu.
@@ -185,6 +97,8 @@ pub enum MenuAction {
     Relier,
     Entourer,
     AjouterDesImages,
+    /// N'importe quels fichiers : un texte, un script, une image.
+    AjouterDesFichiers,
     /// Un dossier d'un PC, en miroir (DISQUE-1).
     DossierDuDisque,
     /// La sélection entière vers le presse-papiers (fiche 51 § 2).

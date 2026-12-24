@@ -38,6 +38,13 @@ pub(crate) fn est_video(debut: &[u8]) -> bool {
         || (debut.starts_with(b"RIFF") && debut.get(8..12) == Some(b"AVI "))
 }
 
+/// **Ces premiers octets sont-ils ceux d'une image que Glucose décode** ? Un TIFF ou un AVIF se reconnaît aussi, mais ne s'y lit
+/// pas : le dire image lui ferait perdre son nom, que le refus doit dire.
+pub(crate) fn est_image(debut: &[u8]) -> bool {
+    crate::renderer::photo::heic::est_heic(debut)
+        || image::guess_format(debut).is_ok_and(|format| format.reading_enabled())
+}
+
 /// **L'extension que ce début de vidéo porte** (RECUE-1, fiche 172 § 8) : le nom d'une vidéo
 /// reçue, qu'on enregistre ailleurs, doit dire ce qu'elle est — `partage` sans extension ne
 /// s'ouvrait nulle part. `None` si ce n'est pas une vidéo. Matroska et WebM ne se distinguent
@@ -63,6 +70,25 @@ mod tests {
 
     fn ftyp(marque: &[u8; 4]) -> Vec<u8> {
         [&[0, 0, 0, 24][..], b"ftyp", marque].concat()
+    }
+
+    /// Une photo d'iPhone, un PNG et un JPEG sont des images ; un texte, une vidéo, une archive, un TIFF n'en sont pas.
+    #[test]
+    fn partage_309_une_image_se_reconnait_a_ses_premiers_octets() {
+        let png = b"\x89PNG\r\n\x1a\n\0\0\0\x0d";
+        for image in [&ftyp(b"heic")[..], png, b"\xff\xd8\xff\xe0\0\x10JFIF\0\x01"] {
+            assert!(est_image(image), "{image:?}");
+        }
+        for autre in [
+            &ftyp(b"isom")[..],
+            b"PK\x03\x04\0\0\0\0\0\0\0\0",
+            b"II*\0\x08\0\0\0\0\0\0\0",
+            &ftyp(b"avif"),
+            b"# Un titre\n\n",
+            b"",
+        ] {
+            assert!(!est_image(autre), "{autre:?}");
+        }
     }
 
     #[test]

@@ -78,6 +78,8 @@ pub enum Commande {
     EnregistrerSous,
     Exporter,
     ImporterDesImages,
+    /// N'importe quels fichiers, par le sélecteur du système.
+    ImporterDesFichiers,
     /// **Un dossier d'un PC en miroir** (DISQUE-1, fiche 164) : le choisir revient à le lâcher.
     DossierDuDisque,
     /// **Montrer où le document est rangé** (fiche 233 ; « Ouvrir l'emplacement de la scène » de
@@ -409,6 +411,7 @@ impl Commande {
             C::RemettreLesTiroirs | C::CouleurDeLInterface | C::GererLesPlugins => true,
             C::InstallerUnPlugin | C::OublierLesAgents | C::Collaborer => true,
             C::Exporter | C::ImporterDesImages | C::Annuler | C::Retablir | C::Copier => false,
+            C::ImporterDesFichiers => false,
             C::Couper | C::Coller | C::Dupliquer | C::Grouper | C::ToutChoisir | C::Supprimer => {
                 false
             }

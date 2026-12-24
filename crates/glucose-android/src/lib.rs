@@ -104,17 +104,23 @@ fn repartir() -> ! {
     partir()
 }
 
-/// **Le sélecteur de photos du système** : « Ajouter des images et des vidéos… »
-/// appelle `MainActivity.choisirDesImages`, et ce qu'on y choisit revient comme un partage.
+/// **Les sélecteurs du système** : « Ajouter des images et des vidéos… » appelle `MainActivity.choisirDesImages`,
+/// « Ajouter des fichiers… » `MainActivity.choisirDesFichiers` ; ce qu'on y choisit revient comme un partage.
 mod selecteur {
+    use glucose_desktop::plateforme::partage::{installer_le_selecteur, Choix};
     use winit::platform::android::activity::AndroidApp;
 
-    /// Branche le sélecteur de cette activité : chaque activité a le sien, et la dernière née
+    /// Branche les sélecteurs de cette activité : chaque activité a les siens, et la dernière née
     /// remplace la précédente.
     pub fn brancher(app: &AndroidApp) {
         let activite = super::java::Activite::de(app);
-        glucose_desktop::plateforme::partage::installer_le_selecteur(Box::new(move || {
-            activite.appeler(jni::jni_str!("choisirDesImages"), "selecteur de photos");
+        installer_le_selecteur(Box::new(move |quoi| match quoi {
+            Choix::Photos => {
+                activite.appeler(jni::jni_str!("choisirDesImages"), "selecteur de photos");
+            }
+            Choix::Fichiers => {
+                activite.appeler(jni::jni_str!("choisirDesFichiers"), "selecteur de fichiers");
+            }
         }));
     }
 }

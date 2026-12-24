@@ -70,6 +70,26 @@ pub extern "system" fn Java_com_glucose_app_MainActivity_recevoirUnPartage<'l>(
     recevoir(partage);
 }
 
+/// `MainActivity.adresseAdmise` : Glucose ouvre-t-il cette adresse pour une autre application ? Au moindre doute, non.
+#[no_mangle]
+pub extern "system" fn Java_com_glucose_app_MainActivity_adresseAdmise<'l>(
+    mut env: EnvUnowned<'l>,
+    _classe: JClass<'l>,
+    schema: JString<'l>,
+    autorite: JString<'l>,
+    paquet: JString<'l>,
+) -> jni::sys::jboolean {
+    env.with_env(|env| -> jni::errors::Result<_> {
+        let schema = texte_ou_rien(env, &schema)?.unwrap_or_default();
+        let autorite = texte_ou_rien(env, &autorite)?.unwrap_or_default();
+        let paquet = paquet.try_to_string(env)?;
+        Ok(glucose_desktop::plateforme::partage::admise(
+            &schema, &autorite, &paquet,
+        ))
+    })
+    .resolve::<jni::errors::LogErrorAndDefault>()
+}
+
 /// `MainActivity.connaitreLeDossier`, avant que le fil de Glucose naisse (VIDEO-ANDROID-2,
 /// fiche 172 § 5) : où va ce qu'il reçoit et qui n'est pas une image — le dossier privé,
 /// celui de ses documents, jamais le cache que le système vide.

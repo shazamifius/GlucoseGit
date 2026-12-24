@@ -3,9 +3,11 @@ package com.glucose.app;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
@@ -26,6 +28,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
@@ -231,6 +234,29 @@ public class MainActivity extends GameActivity {
                                 .build()));
     }
 
+    /** **Le sélecteur de fichiers du système** : l'appareil, Drive, une clé ; plusieurs à la fois. Ce
+     *  qu'on y choisit suit le chemin d'un partage. */
+    private final ActivityResultLauncher<String[]> selecteurDeFichiers =
+            registerForActivityResult(
+                    new ActivityResultContracts.OpenMultipleDocuments(),
+                    choisis -> {
+                        if (!choisis.isEmpty()) {
+                            new Thread(() -> ouvrir(choisis, null), "selecteur").start();
+                        }
+                    });
+
+    /** Ouvre le sélecteur de fichiers. Appelé par Rust, du fil de Glucose. */
+    public void choisirDesFichiers() {
+        runOnUiThread(() -> {
+            try {
+                selecteurDeFichiers.launch(new String[] {"*/*"});
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, "Ce téléphone n'a pas de sélecteur de fichiers", Toast.LENGTH_LONG)
+                        .show();
+            }
+        });
+    }
+
     /**
      * **La batterie**, telle qu'Android la dit à tous (l'intention qu'il garde,
      * `ACTION_BATTERY_CHANGED`) : le niveau, l'échelle, et la prise qui la charge. Rust en fait
@@ -324,7 +350,14 @@ public class MainActivity extends GameActivity {
                     droits.addItem(new ClipData.Item(autre));
                 }
                 envoi.setClipData(droits);
-                startActivity(Intent.createChooser(envoi, null));
+                Intent feuille = Intent.createChooser(envoi, null);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    // Glucose reçoit tout fichier, mais n'ouvre pas les siens : il ne se propose pas.
+                    feuille.putExtra(
+                            Intent.EXTRA_EXCLUDE_COMPONENTS,
+                            new ComponentName[] {new ComponentName(this, MainActivity.class)});
+                }
+                startActivity(feuille);
             } catch (Exception e) {
                 android.util.Log.e("Glucose", "partage impossible : " + e);
             }
@@ -622,8 +655,19 @@ public class MainActivity extends GameActivity {
         new Thread(() -> ouvrir(adresses, leTexte), "partage").start();
     }
 
-    /** Ouvre chaque fichier comme `openInputStream` l'ouvrirait, et confie le tout à Rust. */
-    private void ouvrir(List<Uri> adresses, String texte) {
+    /** Glucose ouvre-t-il cette adresse pour une autre application ? Rust décide : jamais un chemin
+     *  (`file://`), jamais un fichier de Glucose lui-même. */
+    private static native boolean adresseAdmise(String schema, String autorite, String paquet);
+
+    /** Ouvre chaque fichier comme `openInputStream` l'ouvrirait, et confie le tout à Rust. Une
+     *  adresse refusée devient vide : elle ne s'ouvre pas, et se compte parmi les illisibles. */
+    private void ouvrir(List<Uri> donnees, String texte) {
+        List<Uri> adresses = new ArrayList<>();
+        for (Uri a : donnees) {
+            boolean admise = a != null
+                    && adresseAdmise(a.getScheme(), a.getAuthority(), getPackageName());
+            adresses.add(admise ? a : Uri.EMPTY);
+        }
         long[] ouverts = ouvrirLesAdresses(adresses);
         int n = adresses.size();
         int[] fichiers = new int[n];
