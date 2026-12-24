@@ -169,11 +169,18 @@ impl Store {
     /// n'est enregistré). **`Ctrl+Z` ne le défait pas**, et ne rend jamais l'ancien nom
     /// (`journal/signataires.rs`).
     pub fn changer_le_proprietaire(&mut self, ancien_id: &str, nouveau: &CurtainOwner) -> usize {
-        let (appareil, reprises) = (self.appareil.clone(), self.reprises.clone());
-        // Ouvert depuis un autre appareil, c'est à lui de changer sa fiche ; repris bientôt, elle ne part plus.
+        let (appareil, lecteur) = (self.appareil.clone(), self.lecteur());
+        let attendent: Vec<String> = (self.project.boards.iter())
+            .filter(|b| self.reprise_demandee(&b.id))
+            .map(|b| b.id.clone())
+            .collect();
+        // Ouvert depuis un autre appareil, c'est à lui de changer sa fiche ; repris bientôt, elle ne part plus. Un lecteur ne dit
+        // rien à la salle, et ses rideaux fermés sont à lui.
         let a_signer = |c: &MembraneCurtain| {
             let ouvert = c.board_id.as_deref().and_then(ouvert_dit);
-            let y_ecrit = |r: &str| ouvert_par(r, &appareil) && !reprises.contains(r);
+            let y_ecrit = |r: &str| {
+                !lecteur && ouvert_par(r, &appareil) && !attendent.iter().any(|a| a == r)
+            };
             c.owner_id == ancien_id && ouvert.is_none_or(y_ecrit)
         };
         let a_changer = |c: &MembraneCurtain| {
@@ -191,7 +198,9 @@ impl Store {
         };
         let mut edits = Vec::new();
         let mut changes = 0;
-        for b in &mut self.project.boards {
+        // Dans un rideau qui attend, rien ne s'écrit : ses fiches prennent le nom neuf en se fermant avec lui (`refermer`).
+        let ecrits = (self.project.boards.iter_mut()).filter(|b| !attendent.contains(&b.id));
+        for b in ecrits {
             for i in 0..b.annotations.len() {
                 let Annotation::Membrane { curtains, .. } = &mut b.annotations[i] else {
                     continue;
@@ -211,7 +220,10 @@ impl Store {
                 });
             }
         }
-        self.ecrire_hors_de_la_pile(edits);
+        match lecteur {
+            true => self.sans_le_dire(|s| s.record_as_one_gesture(edits)),
+            false => self.ecrire_hors_de_la_pile(edits),
+        }
         self.journal.signer_les_rideaux(&signer);
         if let Some(p) = &mut self.partage {
             p.signer_les_rideaux(&signer);

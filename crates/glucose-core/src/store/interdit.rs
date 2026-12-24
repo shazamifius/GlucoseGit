@@ -93,6 +93,7 @@ pub(super) fn interdit<'a>(
     let otes: HashSet<&str> = (edits.flat_map(fiches_otees))
         .filter(|c| Some(&*c.owner_id) == nom)
         .filter_map(rideau_de)
+        .filter(|r| !repris(r))
         .collect();
     let d_un_autre = |r: &&str| !ouvert_par(r, appareil) || repris(r);
     let mut touches = touches;

@@ -203,14 +203,9 @@ pub struct Store {
     pub rideaux_laisses: Vec<String>,
     /// Pourquoi un pas de ma pile n'a pas rouvert un rideau : l'interface le dit, et l'efface.
     pub rideau_retenu: Option<Retenue>,
-    /// **Mes rideaux ouverts dont la reprise est demandée** (`reprendre`), par leur nom ouvert. Vit sur le disque de cet
-    /// appareil, jamais dans le document.
-    pub reprises: std::collections::BTreeSet<String>,
-    /// **Mes rideaux ouverts que j'ai retirés avec leur membrane**, par leur nom : sur le disque de cet appareil, comme les
-    /// reprises. Sans lui, au retour, un rideau retiré se confond avec un que ce fichier n'a jamais eu.
+    /// **Mes rideaux ouverts que j'ai retirés avec leur membrane**, par leur nom : sur le disque de cet appareil,
+    /// jamais dans le document. Sans lui, au retour, un rideau retiré se confond avec un que ce fichier n'a jamais eu.
     pub rideaux_retires: std::collections::BTreeSet<String>,
-    /// La dernière demandée, et la profondeur de ma pile alors : `Ctrl+Z` la retire si rien ne s'est fait depuis.
-    derniere_demande: Option<(String, u64)>,
     /// Le geste en cours a l'accord de retirer un rideau ouvert depuis un autre appareil du même propriétaire.
     emporte: bool,
     /// Le retour dans la salle pose ici ce que d'autres ont écrit dans leurs rideaux.
@@ -264,9 +259,7 @@ impl Store {
             rideaux_refermes: 0,
             rideaux_laisses: Vec::new(),
             rideau_retenu: None,
-            reprises: std::collections::BTreeSet::new(),
             rideaux_retires: std::collections::BTreeSet::new(),
-            derniere_demande: None,
             emporte: false,
             revient: false,
             bornes: std::cell::RefCell::default(),

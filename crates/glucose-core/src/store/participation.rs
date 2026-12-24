@@ -230,7 +230,7 @@ impl Participation {
         }
         for (id, main, geste, part) in sautees {
             let Some(g) = geste else {
-                // Une reprise se redemande d'elle-même (`reprendre`) ; la base, rien d'ici ne la refait.
+                // Une reprise perdue laisse le rideau ouvert (`reprendre`) ; la base, rien d'ici ne la refait.
                 self.sautees_a_dire.1 += usize::from(part.editions.is_empty());
                 continue;
             };
@@ -393,7 +393,6 @@ impl Store {
             self.settle_navigation();
             self.bump_version();
         }
-        self.demander_les_reprises();
     }
 
     /// Les lettres à sceller et envoyer, dans l'ordre.

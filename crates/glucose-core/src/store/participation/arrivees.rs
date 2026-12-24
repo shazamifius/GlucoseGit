@@ -15,7 +15,20 @@ impl Store {
     /// les croisements : où un autre et moi avons touché la même chose, et qui l'a emporté.
     pub fn appliquer_les_arrivees(&mut self) -> Vec<Croisement> {
         self.partager_les_gestes();
-        self.refermer_ce_qu_une_arrivee_retire();
+        let mut croisements = Vec::new();
+        // Un rideau se ferme quand vient le tour de la lettre qui le retire : ce que les lettres d'avant y posent y est encore
+        // posé, et rien ne le refait sous un nom ouvert.
+        while let Some((avant, retires)) = self.premiere_qui_retire() {
+            croisements.extend(self.appliquer_les_premieres(avant));
+            self.refermer(&retires);
+            croisements.extend(self.appliquer_les_premieres(1));
+        }
+        croisements.extend(self.appliquer_les_premieres(usize::MAX));
+        croisements
+    }
+
+    /// Les `combien` premières arrivées, dans l'ordre.
+    fn appliquer_les_premieres(&mut self, combien: usize) -> Vec<Croisement> {
         let Store {
             partage: Some(p),
             journal,
@@ -27,7 +40,7 @@ impl Store {
         else {
             return Vec::new();
         };
-        if journal.is_open() || p.arrivees.is_empty() {
+        if journal.is_open() || p.arrivees.is_empty() || combien == 0 {
             return Vec::new();
         }
         // Rien de ce qui arrive ne ferme la porte d'un de mes rideaux personnels.
@@ -35,7 +48,8 @@ impl Store {
         let mut rencontres = Vec::new();
         let mut change = false;
         let mut retires = Transaction::default();
-        while let Some(a) = p.arrivees.pop_front() {
+        let combien = combien.min(p.arrivees.len());
+        for a in p.arrivees.drain(..combien).collect::<Vec<_>>() {
             if a.n <= p.confirme {
                 continue; // Déjà appliqué : la salle le répète, on ne le rejoue pas.
             }
@@ -97,20 +111,21 @@ impl Store {
     }
 
     /// **La salle retire un rideau que j'ai ouvert d'ici** — ma reprise lui est arrivée, ou un autre de mes appareils l'a
-    /// retiré : il se ferme d'abord, et ce que j'y ai écrit reste.
-    fn refermer_ce_qu_une_arrivee_retire(&mut self) {
-        let Some(p) = self.partage.as_ref().filter(|_| !self.journal.is_open()) else {
-            return;
+    /// retiré : la première de ces lettres, par son rang, et ce qu'elle retire. Il se ferme avant elle, et ce que j'y ai écrit
+    /// reste.
+    fn premiere_qui_retire(&self) -> Option<(usize, Vec<String>)> {
+        let p = self.partage.as_ref().filter(|_| !self.journal.is_open())?;
+        let mien = |r: &&str| {
+            ouvert_par(r, &self.appareil) && self.project.boards.iter().any(|b| b.id == *r)
         };
-        let la = |r: &&str| self.project.boards.iter().any(|b| b.id == *r);
-        let retires: Vec<String> = (p.arrivees.iter())
-            .filter(|a| a.n > p.confirme && p.vaut_reprise(&a.id))
-            .flat_map(|a| ouverts_dits(&a.geste, false))
-            .filter(|r| ouvert_par(r, &self.appareil))
-            .filter(la)
-            .map(str::to_string)
-            .collect();
-        self.refermer(&retires);
+        p.arrivees.iter().enumerate().find_map(|(i, a)| {
+            if a.n <= p.confirme || !p.vaut_reprise(&a.id) {
+                return None;
+            }
+            let retires = ouverts_dits(&a.geste, false).filter(mien);
+            let retires: Vec<String> = retires.map(str::to_string).collect();
+            (!retires.is_empty()).then_some((i, retires))
+        })
     }
 }
 
@@ -122,24 +137,13 @@ impl Participation {
         la_mienne.is_none_or(|(_, _, geste, _)| geste.is_none())
     }
 
-    /// La reprise de ce rideau est partie, et n'est pas revenue.
-    pub(in crate::store) fn reprise_en_route(&self, rideau: &str) -> bool {
-        let demandes = self
-            .en_attente
-            .iter()
-            .filter(|(_, _, geste, _)| geste.is_none());
+    /// Les rideaux dont la reprise est partie, et n'est pas revenue : ma seule lettre qui ne fait rien ici, la base mise à part.
+    pub(in crate::store) fn reprises_en_route(&self) -> Vec<String> {
+        let demandes = (self.en_attente.iter()).filter(|(_, _, geste, _)| geste.is_none());
         demandes
-            .into_iter()
-            .any(|(.., part)| ouverts_dits(part, false).any(|r| r == rideau))
-    }
-
-    /// Une de mes lettres, pas encore numérotée, dit quelque chose de ce rideau.
-    pub(in crate::store) fn dit_encore(&self, rideau: &str) -> bool {
-        let en_parle = |part: &GestePartage| {
-            let mut dits = ouverts_dits(part, true).chain(ouverts_dits(part, false));
-            dits.any(|r| r == rideau)
-        };
-        self.en_attente.iter().any(|(.., part)| en_parle(part))
+            .flat_map(|(.., part)| ouverts_dits(part, false))
+            .map(str::to_string)
+            .collect()
     }
 
     /// Qui vient de reprendre un rideau que je voyais.

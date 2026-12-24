@@ -20,7 +20,7 @@ impl Store {
         let d_un_autre = |nom: &str| ouvert_dit(nom).is_some() && !ouvert_par(nom, &self.appareil);
         let mut tels_quels: BTreeSet<String> = (rideaux_dits(&self.project)
             .chain(rideaux_dits(&passe)))
-        .filter(|nom| d_un_autre(nom) || self.reprises.contains(*nom))
+        .filter(|nom| d_un_autre(nom) || self.reprise_demandee(nom))
         .map(str::to_string)
         .collect();
         for nom in alors.iter().filter(|n| !d_un_autre(n)) {
@@ -33,6 +33,11 @@ impl Store {
                 tels_quels.insert(neuf);
             }
         }
+        // Avec ceux qu'ils contiennent aujourd'hui, à quelque profondeur.
+        let dedans = rideaux_dits(&self.project)
+            .filter(|nom| (self.rideaux_autour(nom).iter()).any(|r| tels_quels.contains(*r)));
+        let dedans: Vec<String> = dedans.map(str::to_string).collect();
+        tels_quels.extend(dedans);
         for nom in &tels_quels {
             tel_que(&mut passe, &self.project, nom);
         }

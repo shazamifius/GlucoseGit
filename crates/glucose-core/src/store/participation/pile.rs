@@ -84,10 +84,8 @@ impl Store {
             // empêche `Ctrl+Z` de rendre dans un rideau ouvert un mot effacé pendant qu'il était fermé. Fermé, il ne défait
             // plus rien, et ne se refait pas : rouvrir est une décision, pas un pas de pile.
             if self.mon_rideau(&ouvert).is_some() {
-                if let Some(p) = self.partage.as_mut() {
-                    p.defaire.push(geste);
-                }
-                return !self.reprise_demandee(&ouvert) && self.demander_la_reprise(&ouvert);
+                self.rendre_un_pas(geste, true);
+                return self.reprendre_mon_rideau(&ouvert);
             }
         }
         false
@@ -103,6 +101,16 @@ impl Store {
         let pas = pile.pop()?;
         p.sommet = None;
         Some(pas)
+    }
+
+    /// Ce pas revient au sommet de sa pile.
+    fn rendre_un_pas(&mut self, pas: GestePartage, en_arriere: bool) {
+        if let Some(p) = self.partage.as_mut() {
+            match en_arriere {
+                true => p.defaire.push(pas),
+                false => p.refaire.push(pas),
+            }
+        }
     }
 
     /// Un pas ordinaire : par le nom que mes rideaux portent aujourd'hui, sans rien rendre sous un nom mort.
@@ -121,11 +129,19 @@ impl Store {
         for (.., part) in &p.en_attente {
             morts.apprendre(part);
         }
+        let le_pas = geste.clone();
         let geste = morts.trier(&au_present(geste, project, appareil));
         let mut portes = portes::portes_de(project);
         let realisee = geste.appliquer(project).realisee;
         // Ce qu'il retire peut porter aujourd'hui le rideau d'un autre : c'est le pas réalisé qui le dit, pas celui d'alors.
-        if realisee.is_empty() || self.refuser_au_lecteur(&realisee.edits) {
+        if realisee.is_empty() {
+            return false;
+        }
+        if self.refuser_au_lecteur(&realisee.edits) {
+            // Le rideau qu'on reprend ne se lit plus que, le temps d'une réponse : le pas l'attend.
+            if self.rideau_retenu == Some(Retenue::RepriseDemandee) {
+                self.rendre_un_pas(le_pas, en_arriere);
+            }
             return false;
         }
         let Store {
