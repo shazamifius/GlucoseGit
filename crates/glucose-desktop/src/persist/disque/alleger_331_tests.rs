@@ -214,3 +214,43 @@ fn test_331_un_fichier_en_lecture_seule_ne_s_allege_pas() {
     assert_eq!(std::fs::read(&chemin).unwrap(), original);
     assert!(ranges(&d).is_empty());
 }
+
+/// 🐞 328 — **un texte en cours de frappe confié dans le même tour qu'un allègement** s'accroche au fichier neuf : Glucose tué net
+/// juste après, il revient.
+#[test]
+fn frappe_328_elle_suit_le_fichier_allege() {
+    let d = dossier("frappe-328");
+    let (mut app, chemin, _) = un_document(&d, "lourd.glucose");
+    let relache = app.disque.ecriture.as_ref().unwrap().retenir();
+    app.start_text_edit("t11".into(), "une idée".into());
+    let taper = crate::interactions::text_edit::keys::Command::Insert(" que je tape".into());
+    app.apply_text_command(taper, false);
+    app.consigner();
+    app.alleger_le_fichier();
+    relache.send(()).unwrap();
+    // Sans une touche de plus : elle la confierait de nouveau.
+    let debut = Instant::now();
+    while app.disque.allegement.is_some() {
+        assert!(debut.elapsed() < Duration::from_secs(30));
+        app.suivre_l_allegement();
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    app.disque
+        .ecriture
+        .as_ref()
+        .unwrap()
+        .synchroniser()
+        .unwrap();
+    // Tué net : rien ne se ferme.
+    std::mem::forget(app);
+    let copie = d.join("tue.glucose");
+    std::fs::copy(&chemin, &copie).unwrap();
+    let ou = |c: &Path| crate::persist::scribe::chemin_de_saisie(&d.join("brouillons"), c);
+    std::fs::copy(ou(&chemin), ou(&copie)).unwrap();
+    let relue = rouvrir(&d, &copie);
+    let tape = relue.editing_session.as_ref().map(|s| s.buffer.clone());
+    assert!(
+        tape.is_some_and(|t| t.contains("que je tape")),
+        "elle revient"
+    );
+}

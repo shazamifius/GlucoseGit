@@ -30,7 +30,7 @@
  {
   "nom": "le texte en cours ne va plus au fichier de saisie",
   "fichier": "crates/glucose-desktop/src/persist/frappe.rs",
-  "avant": "        e.saisir(&self.store.project.active_board_id, en_cours);",
+  "avant": "        e.saisir(&tableau, en_cours);",
   "apres": "        let _ = en_cours;",
   "cmd": [
    "cargo",

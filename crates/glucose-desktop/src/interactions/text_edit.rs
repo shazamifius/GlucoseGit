@@ -90,7 +90,7 @@ impl GlucoseApp {
     /// dans ce même geste (FLECHE-4). Une membrane et une flèche vidées perdent leur texte, qui est
     /// optionnel ; une carte garde sa chaîne.
     fn ecrire_la_saisie(&mut self, id: &str, texte: &str) {
-        let board = self.store.project.active_board_id.clone();
+        let board = self.tableau_de_la_saisie().to_string();
         self.store.ecrire_le_texte(&board, id, texte);
         self.pas_de_la_saisie(id);
     }
@@ -114,12 +114,12 @@ impl GlucoseApp {
         if self.store.lecteur() {
             return;
         }
-        let board = self.store.project.active_board_id.clone();
+        let board = self.tableau_de_la_saisie().to_string();
         let is_empty = session.buffer.trim().is_empty();
         let is_text_card = self
             .store
-            .active_board()
-            .and_then(|b| b.annotations.iter().find(|a| a.id() == session.ann_id))
+            .project
+            .annotation(&board, &session.ann_id)
             .is_some_and(|a| matches!(a, Annotation::Text { .. }));
 
         self.store.begin_live_edit();

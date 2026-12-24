@@ -26,6 +26,8 @@ mod tests;
 pub struct Poussee {
     /// Le numéro de la saisie, l'étiquette de ses pas : il ne revient jamais en arrière.
     numero: u64,
+    /// Le tableau où la saisie s'est ouverte : elle y écrit, même quand on en regarde un autre.
+    tableau: String,
     /// La boîte d'origine de ce que la saisie a touché : le nœud écrit, puis chaque voisin poussé.
     origines: Vec<(String, Rect)>,
     /// Leurs boîtes telles que le dernier pas les a laissées. En retrouver une autre, c'est qu'une
@@ -43,9 +45,25 @@ impl GlucoseApp {
     pub(super) fn ouvrir_la_poussee(&mut self) {
         let p = &mut self.poussee;
         p.numero += 1;
+        p.tableau.clone_from(&self.store.project.active_board_id);
         p.origines.clear();
         p.laissees.clear();
         p.ecartee = None;
+    }
+
+    /// Le tableau de la saisie en cours, et de sa validation.
+    pub(crate) fn tableau_de_la_saisie(&self) -> &str {
+        &self.poussee.tableau
+    }
+
+    /// **Quitter le tableau où l'on écrit valide ce qu'on y a tapé**, comme cliquer ailleurs. Un
+    /// onglet, un dossier, un rideau, « Revenir », une recherche : le chemin importe peu, c'est
+    /// l'arrivée qui se regarde, avant que l'image s'écrive.
+    pub(crate) fn valider_la_saisie_d_un_autre_tableau(&mut self) {
+        let ailleurs = self.poussee.tableau != self.store.project.active_board_id;
+        if ailleurs && self.editing_session.is_some() && !self.store.in_live_edit() {
+            self.commit_editing();
+        }
     }
 
     /// L'étiquette des pas de la saisie en cours, et de sa validation.
@@ -85,15 +103,16 @@ impl GlucoseApp {
     /// **Un pas, dans le geste ouvert** : ce qu'une autre main a pris depuis le précédent est
     /// oublié (le nœud écrit, lui, reprend son origine là où on le trouve), puis la hauteur s'écrit.
     pub(super) fn pas_de_la_saisie(&mut self, id: &str) {
+        let tableau = self.poussee.tableau.clone();
         let laissees = std::mem::take(&mut self.poussee.laissees);
         let mut origines = std::mem::take(&mut self.poussee.origines);
         origines.retain(|(qui, _)| {
             let laissee = laissees.iter().find(|l| &l.0 == qui).map(|l| l.1);
-            laissee.is_none() || laissee == self.boite_de(qui)
+            laissee.is_none() || laissee == self.boite_de(&tableau, qui)
         });
-        self.ecrire_la_hauteur(id, &mut origines);
+        self.ecrire_la_hauteur(&tableau, id, &mut origines);
         let laissees = (origines.iter())
-            .filter_map(|(qui, _)| Some((qui.clone(), self.boite_de(qui)?)))
+            .filter_map(|(qui, _)| Some((qui.clone(), self.boite_de(&tableau, qui)?)))
             .collect();
         self.poussee.origines = origines;
         self.poussee.laissees = laissees;
@@ -101,7 +120,8 @@ impl GlucoseApp {
 
     /// TEXT-FIT-1 hors d'une saisie : la hauteur que son texte pousse, depuis sa boîte d'aujourd'hui.
     pub fn fit_text_card_height(&mut self, ann_id: &str) {
-        self.ecrire_la_hauteur(ann_id, &mut Vec::new());
+        let tableau = self.store.project.active_board_id.clone();
+        self.ecrire_la_hauteur(&tableau, ann_id, &mut Vec::new());
     }
 
     /// **TEXT-FIT-1 et POUSSER-145** : écrit la hauteur que pousse le texte de `ann_id` — celui
@@ -109,10 +129,9 @@ impl GlucoseApp {
     /// sous sa boîte d'origine : une hauteur tirée à la main est un plancher qu'une saisie ne
     /// reprend pas ; pour la faire redescendre, on tire, et le geste s'arrête au texte. Ses
     /// membranes le suivent, ce qui était dessous s'écarte, ou revient quand il raccourcit.
-    fn ecrire_la_hauteur(&mut self, ann_id: &str, origines: &mut Vec<(String, Rect)>) {
-        let board = self.store.project.active_board_id.clone();
+    fn ecrire_la_hauteur(&mut self, board: &str, ann_id: &str, origines: &mut Vec<(String, Rect)>) {
         let Some((rect, texte, libre)) =
-            (self.store.project.annotation(&board, ann_id)).and_then(|a| match a {
+            (self.store.project.annotation(board, ann_id)).and_then(|a| match a {
                 Annotation::Text { text, libre, .. } => Some((a.rect()?, text.clone(), *libre)),
                 _ => None,
             })
@@ -149,12 +168,12 @@ impl GlucoseApp {
             ..origine
         };
         if voulue != rect && self.poussee.ecartee != Some((voulue, rect)) {
-            self.en_glissant(&board, |app| {
+            self.en_glissant(board, |app| {
                 let r = &app.renderer;
                 let mesure = (&r.typography, &r.math, &r.mises_en_page);
                 let hauteur_a = |l: f64| hauteur_poussee(mesure, &texte, l, mode, origine.height);
                 let boite =
-                    (app.store).grandir_en_ecrivant(&board, origines, ann_id, voulue, &hauteur_a);
+                    (app.store).grandir_en_ecrivant(board, origines, ann_id, voulue, &hauteur_a);
                 app.poussee.ecartee = Some((voulue, boite));
             });
         }
@@ -206,9 +225,8 @@ impl GlucoseApp {
         self.store.end_live_edit();
     }
 
-    /// La boîte d'un nœud du tableau ouvert, telle qu'elle est maintenant.
-    fn boite_de(&self, id: &str) -> Option<Rect> {
-        let board = &self.store.project.active_board_id;
+    /// La boîte d'un nœud de ce tableau, telle qu'elle est maintenant.
+    fn boite_de(&self, board: &str, id: &str) -> Option<Rect> {
         self.store.project.annotation(board, id)?.rect()
     }
 }

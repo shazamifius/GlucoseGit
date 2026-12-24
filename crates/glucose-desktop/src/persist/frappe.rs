@@ -32,6 +32,7 @@ impl GlucoseApp {
                 return;
             }
         }
+        let tableau = self.tableau_de_la_saisie().to_string();
         let Some(e) = self.disque.ecriture.as_mut() else {
             return;
         };
@@ -39,14 +40,14 @@ impl GlucoseApp {
             .editing_session
             .as_ref()
             .map(|s| (s.ann_id.as_str(), s.buffer.as_str(), s.selection));
-        e.saisir(&self.store.project.active_board_id, en_cours);
+        e.saisir(&tableau, en_cours);
     }
 
     /// La carte en édition dit-elle autre chose que le document ?
     fn la_frappe_a_change(&self) -> bool {
         self.editing_session.as_ref().is_some_and(|s| {
             let p = &self.store.project;
-            texte_porte(p, &p.active_board_id, &s.ann_id) != Some(s.buffer.as_str())
+            texte_porte(p, self.tableau_de_la_saisie(), &s.ann_id) != Some(s.buffer.as_str())
         })
     }
 

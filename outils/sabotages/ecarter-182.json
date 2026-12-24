@@ -162,8 +162,8 @@
   {
     "nom": "182 A — la frappe ne passe pas par la loi",
     "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
-    "avant": "                    (app.store).grandir_en_ecrivant(&board, origines, ann_id, voulue, &hauteur_a);",
-    "apres": "                    {\n                        app.store.set_annotation_rect(&board, ann_id, voulue);\n                        app.store.pousser_en_ecrivant(&board, origines, ann_id);\n                        voulue\n                    };",
+    "avant": "                    (app.store).grandir_en_ecrivant(board, origines, ann_id, voulue, &hauteur_a);",
+    "apres": "                    {\n                        app.store.set_annotation_rect(board, ann_id, voulue);\n                        app.store.pousser_en_ecrivant(board, origines, ann_id);\n                        voulue\n                    };",
     "cmd": [
       "bash",
       "outils/borne.sh",

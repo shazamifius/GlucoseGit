@@ -5,6 +5,7 @@
 **Vos documents**
 
 * **Disque plein, ou clé retirée : rien ne se perd en silence.** Glucose affiche « pas enregistré », réessaie tout seul, et écrit tout dès que la place revient. Une photo trop lourde n'empêche plus vos textes de s'enregistrer. Quitter un document que son disque refuse pose d'abord la question.
+* **Changer d'onglet pendant que vous écrivez garde votre texte.** Jusqu'ici, ce que vous veniez de taper se perdait si vous cliquiez un autre onglet sans avoir d'abord cliqué ailleurs.
 * **Un fichier remplacé ou effacé par un autre programme se voit.** Glucose propose de garder votre version ailleurs. *(Linux et macOS.)*
 * **Un signet s'enregistre dès que vous le posez.**
 * **« Alléger » dit de combien le document est allégé**, et ce qu'il pèse ensuite.

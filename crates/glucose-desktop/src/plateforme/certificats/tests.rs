@@ -212,20 +212,20 @@ fn mandataire_530_le_choix_ouvre_et_se_defait_en_cours_de_session() {
 /// l'ordinateur ne connaît pas non plus. Et les croire n'ouvre aucun des trois.
 #[test]
 fn mandataire_530_ce_que_l_ordinateur_refuse_ne_propose_rien() {
-    for (certificat, fichier) in [
-        ("expire.pem", "autorite.pem"),
-        ("autre-nom.pem", "autorite.pem"),
-        ("serveur.pem", "autre-nom.pem"),
+    for (cas, presente, autorite) in [
+        ("expiré", "expire.pem", "autorite.pem"),
+        ("d'un autre nom", "autre-nom.pem", "autorite.pem"),
+        ("d'une autorité inconnue", "serveur.pem", "autre-nom.pem"),
     ] {
-        let poste = Poste::neuf(fichier);
-        let (port, _vus) = serveur(certificat);
-        assert!(telecharger(port).is_err(), "{certificat}");
-        assert!(relier(port).is_err(), "{certificat}");
-        assert!(!a_demander(), "{certificat} sous {fichier}");
-        assert_eq!(etat(), Choix::Defaut, "{certificat} sous {fichier}");
+        let poste = Poste::neuf(autorite);
+        let (port, _vus) = serveur(presente);
+        assert!(telecharger(port).is_err(), "{cas}");
+        assert!(relier(port).is_err(), "{cas}");
+        assert!(!a_demander(), "{cas}");
+        assert_eq!(etat(), Choix::Defaut, "{cas}");
         choisir(poste.reglages(), true).expect("retenu");
-        assert!(telecharger(port).is_err(), "cru : {certificat}");
-        assert!(relier(port).is_err(), "cru : {certificat}");
+        assert!(telecharger(port).is_err(), "cru : {cas}");
+        assert!(relier(port).is_err(), "cru : {cas}");
     }
 }
 

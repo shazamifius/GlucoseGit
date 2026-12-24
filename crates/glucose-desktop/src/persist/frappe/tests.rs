@@ -425,3 +425,128 @@ fn test_ouvrir_un_document_range_sa_saisie_illisible() {
     assert_eq!(ranges.len(), 1, "rangée à l'ouverture");
     assert_eq!(std::fs::read(&ranges[0]).unwrap(), octets);
 }
+
+/// Un document à deux onglets, la carte `c1` du premier en édition, dix minutes de note tapées. Rend
+/// l'application, l'onglet où l'on écrit et l'autre.
+fn a_deux_onglets(d: &Path) -> (GlucoseApp, String, String) {
+    let mut app = en_train_d_ecrire(d);
+    app.commit_editing();
+    let ici = app.store.project.active_board_id.clone();
+    let ailleurs = app.store.add_board("Ailleurs".to_string());
+    app.store.set_active_board_id(&ici);
+    image_suivante(&mut app);
+    app.start_text_edit("c1".into(), "avant".into());
+    taper(&mut app, ", puis dix minutes de note");
+    (app, ici, ailleurs)
+}
+
+const TOUT: &str = "avant, puis dix minutes de note";
+
+/// **Quitter le tableau où l'on écrit valide ce qu'on y a tapé**, par quelque chemin que ce soit : le
+/// texte est au document, sur son tableau, et rien ne s'est posé sur l'autre.
+#[test]
+fn test_quitter_le_tableau_garde_le_texte_tape() {
+    type Chemin = fn(&mut GlucoseApp, &str);
+    let chemins: [(&str, Chemin); 3] = [
+        ("un onglet cliqué", |app, la| {
+            app.cliquer_un_onglet(la.to_string());
+        }),
+        ("un onglet neuf", |app, _| app.ajouter_un_onglet()),
+        ("un agent, une recherche, un retour", |app, la| {
+            app.store.set_active_board_id(la);
+        }),
+    ];
+    for (nom, chemin) in chemins {
+        let d = dossier("frappe-onglet");
+        let (mut app, ici, ailleurs) = a_deux_onglets(&d);
+        chemin(&mut app, &ailleurs);
+        image_suivante(&mut app);
+        assert!(app.editing_session.is_none(), "{nom} : la saisie est close");
+        let p = &app.store.project;
+        let texte = p.annotation(&ici, "c1").and_then(Annotation::own_text);
+        assert_eq!(texte.as_deref(), Some(TOUT), "{nom}");
+        assert!(p.annotation(&ailleurs, "c1").is_none(), "{nom}");
+        drop(app);
+        let relu = rouvrir(&d, &d.join("notes.glucose"));
+        let texte = (relu.store.project.annotation(&ici, "c1")).and_then(Annotation::own_text);
+        assert_eq!(texte.as_deref(), Some(TOUT), "{nom} : au disque aussi");
+    }
+}
+
+/// **Coupé juste après le changement d'onglet**, avant que la saisie se ferme : la copie gardée à
+/// côté nomme le tableau où l'on écrivait, et le lancement suivant y ramène.
+#[test]
+fn test_la_copie_de_la_saisie_nomme_son_tableau() {
+    let d = dossier("frappe-onglet-arret");
+    let (mut app, ici, ailleurs) = a_deux_onglets(&d);
+    app.store.set_active_board_id(&ailleurs);
+    app.garder_la_saisie();
+    app.disque
+        .ecriture
+        .as_ref()
+        .expect("un fichier")
+        .synchroniser()
+        .expect("le disque");
+    drop(app);
+    let mut relance = application(&d);
+    relance.retrouver_le_travail(None);
+    assert_eq!(relance.store.project.active_board_id, ici);
+    let session = relance.editing_session.as_ref().expect("en édition");
+    assert_eq!(
+        (session.ann_id.as_str(), session.buffer.as_str()),
+        ("c1", TOUT)
+    );
+}
+
+/// **Fermer l'onglet où l'on écrit** : `Ctrl+Z` le rend avec ce qu'on y avait tapé.
+#[test]
+fn test_fermer_l_onglet_ou_l_on_ecrit_garde_le_texte() {
+    let d = dossier("frappe-onglet-ferme");
+    let (mut app, ici, _) = a_deux_onglets(&d);
+    app.fermer_l_onglet(&ici);
+    image_suivante(&mut app);
+    assert!(app.store.project.annotation(&ici, "c1").is_none());
+    app.store.undo();
+    let texte = (app.store.project.annotation(&ici, "c1")).and_then(Annotation::own_text);
+    assert_eq!(texte.as_deref(), Some(TOUT));
+}
+
+/// **Sa hauteur le suit** : dix lignes tapées, l'onglet changé, et la carte est aussi haute que si on
+/// l'avait validée sur place.
+#[test]
+fn test_la_carte_quittee_prend_la_hauteur_de_son_texte() {
+    let haute = |partir: bool| {
+        let d = dossier(if partir {
+            "frappe-haute-partie"
+        } else {
+            "frappe-haute-restee"
+        });
+        let (mut app, ici, ailleurs) = a_deux_onglets(&d);
+        // Écrit sans passer par la frappe : le pas de la validation est alors le seul à mesurer.
+        let session = app.editing_session.as_mut().expect("en édition");
+        session.buffer = "une ligne\n".repeat(10);
+        if partir {
+            app.store.set_active_board_id(&ailleurs);
+            image_suivante(&mut app);
+        } else {
+            app.commit_editing();
+        }
+        let carte = app.store.project.annotation(&ici, "c1");
+        carte.and_then(Annotation::rect).expect("la carte").height
+    };
+    let (restee, partie) = (haute(false), haute(true));
+    assert!(restee > 100.0, "dix lignes : {restee}");
+    assert_eq!(partie, restee);
+}
+
+/// Un texte vidé, puis l'onglet changé : c'est **sa** carte qui s'en va, comme à toute validation.
+#[test]
+fn test_un_texte_vide_s_en_va_de_son_tableau() {
+    let d = dossier("frappe-onglet-vide");
+    let (mut app, ici, ailleurs) = a_deux_onglets(&d);
+    app.apply_text_command(Command::SelectAll, false);
+    taper(&mut app, " ");
+    app.cliquer_un_onglet(ailleurs);
+    image_suivante(&mut app);
+    assert!(app.store.project.annotation(&ici, "c1").is_none());
+}
