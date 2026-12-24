@@ -15,7 +15,6 @@
 //! écrirait serait écarté au retour.
 
 use super::interdit::{interdit, DeQui, Touche};
-use super::journal::partage::GestePartage;
 use super::journal::Edit;
 use super::noms_de_tableaux::{ouvert_dit, ouvert_par};
 use super::Store;
@@ -84,11 +83,5 @@ impl Store {
         }
         self.settle_navigation();
         self.refuse_un_geste_sur(&rideau)
-    }
-
-    /// Ce geste partagé — un `Ctrl+Z` — toucherait-il le rideau d'un autre ? Il est alors refusé, et se dit.
-    pub(super) fn refuse_ce_pas(&mut self, geste: &GestePartage) -> bool {
-        let rideau = interdit(geste.touches(), self.de_qui()).map(str::to_string);
-        rideau.is_some_and(|r| self.refuse_un_geste_sur(&r))
     }
 }

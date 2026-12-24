@@ -200,7 +200,11 @@ fn ouvre_ou_reprend(geste: &GestePartage) -> Option<(String, Ouverture)> {
     let en_place = |nom: &str| {
         geste.editions.iter().any(|e| match e {
             EditionPartagee::Telle(Edit::Annotation { slot, .. }) => (slot.after.as_deref())
-                .is_some_and(|a| fiches_de(a).iter().any(|c| c.board_id.as_deref() == Some(nom))),
+                .is_some_and(|a| {
+                    fiches_de(a)
+                        .iter()
+                        .any(|c| c.board_id.as_deref() == Some(nom))
+                }),
             _ => false,
         })
     };

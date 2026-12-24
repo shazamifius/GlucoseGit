@@ -8,9 +8,7 @@ use super::retour_tests::{ferme, rentrer};
 use super::rideau_scenes::remonter;
 use super::tests::Salle;
 use super::*;
-use crate::curtain_model::CurtainOwner;
 use crate::store::Ouverture;
-use crate::types::Annotation;
 
 /// Alice sur deux appareils, Bob, et son rideau partagé, dont chacun a le tableau.
 struct Scene {
@@ -251,7 +249,6 @@ fn appareil_remonter_loin_de_la_salle_au_temps_du_partage_ne_rouvre_rien() {
     assert!(!s.est_parti("seul-au-fixe"));
 }
 
-
 /// **Le même nom ne suffit pas** : son mobile lit le rideau que son fixe a ouvert, et n'y écrit pas.
 #[test]
 fn appareil_le_meme_nom_ne_suffit_pas_pour_y_ecrire() {
@@ -310,7 +307,11 @@ fn appareil_perdu_puis_retrouve_rien_ne_disparait() {
             s.salle.livrer(&mut s.fixe);
         }
         s.tous_echangent();
-        let attendus: &[&str] = if ecrit { &["ferme", "sans-reseau"] } else { &["ferme"] };
+        let attendus: &[&str] = if ecrit {
+            &["ferme", "sans-reseau"]
+        } else {
+            &["ferme"]
+        };
         assert_eq!(textes(&s.fixe, &s.t), mots(attendus), "{cas}");
         assert_eq!(a_qui(&s.fixe, &s.t), Some(Ouverture::MoiSeul), "{cas}");
         assert_eq!(s.fixe.rideaux_refermes, 1, "{cas}");

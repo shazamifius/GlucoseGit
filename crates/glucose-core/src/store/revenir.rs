@@ -12,9 +12,7 @@ mod garde;
 mod rideaux;
 
 use super::images::ECART_D_UNE_COPIE;
-use super::journal::fusion_projet::{
-    rebatir_avec, sans_ancetre,
-};
+use super::journal::fusion_projet::{rebatir_avec, sans_ancetre};
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Slot};
@@ -99,8 +97,12 @@ impl Store {
             return None;
         }
         self.revient = true;
-        let (mut la_bas, morts) =
-            rebatir_avec(salle.base, salle.gestes, &|n, _| n <= salle.n, Lecture::ParChamp);
+        let (mut la_bas, morts) = rebatir_avec(
+            salle.base,
+            salle.gestes,
+            &|n, _| n <= salle.n,
+            Lecture::ParChamp,
+        );
         let mut ancetre = match retenu {
             Some(r) => self.le_passe_commun(&salle, r),
             None => sans_ancetre(&self.project, &la_bas),
@@ -173,10 +175,7 @@ impl Store {
     /// ce que la salle en garde (une copie partie avant la règle, qu'une version d'avant a pu
     /// toucher) n'est pas une version à fondre — la fusion n'y voit rien à faire ; de même les
     /// fiches de mes rideaux (🐞 145).
-    fn mes_tableaux_tels_qu_ici(
-        &self,
-        documents: &mut [&mut crate::types::Project],
-    ) {
+    fn mes_tableaux_tels_qu_ici(&self, documents: &mut [&mut crate::types::Project]) {
         use super::journal::reste_ici::tableaux_d_ici;
         let ici = tableaux_d_ici(&self.project, self.proprietaire.as_deref());
         let nes_loin = self.rideaux_nes_loin(&ici, documents);

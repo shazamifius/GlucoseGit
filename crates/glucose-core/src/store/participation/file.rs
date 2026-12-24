@@ -30,6 +30,14 @@ pub(super) fn retraits_en_squelette(part: GestePartage, projet: &Project) -> Vec
     part.editions.into_iter().filter(retire).collect()
 }
 
+/// Cette lettre pose un tableau.
+pub(super) fn pose_un_tableau(part: &GestePartage) -> bool {
+    part.editions.iter().any(|e| match e {
+        EditionPartagee::Telle(Edit::Board { slot }) => slot.before.is_none(),
+        _ => false,
+    })
+}
+
 /// Une lettre en attente : son nom, sa main, ce qui s'en défait et s'en refait ici (absent s'il n'a rien
 /// fait), et ce que la salle en reçoit.
 pub(super) type EnAttente = (String, Main, Option<GestePartage>, GestePartage);

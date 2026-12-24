@@ -293,13 +293,25 @@ struct Lieu {
 
 /// Mes rideaux : les personnels et `a_fermer`, avec ceux que j'ai ouverts dedans — personne d'autre n'en verrait la porte — ;
 /// puis ceux que j'ai ouverts.
-fn lieux(projet: &Project, (nom, appareil): (Option<&str>, &str), a_fermer: Option<&str>) -> Vec<Lieu> {
+fn lieux(
+    projet: &Project,
+    (nom, appareil): (Option<&str>, &str),
+    a_fermer: Option<&str>,
+) -> Vec<Lieu> {
     let miens = |t: &&str| ouvert_par(t, appareil);
     let mut a_lire: VecDeque<(String, bool)> = (mes_tableaux_personnels(projet, nom).into_iter())
-        .chain(rideaux_dits(projet).filter(|t| est_d_ici(t)).map(str::to_string))
+        .chain(
+            rideaux_dits(projet)
+                .filter(|t| est_d_ici(t))
+                .map(str::to_string),
+        )
         .chain(a_fermer.map(str::to_string))
         .map(|t| (t, true))
-        .chain(rideaux_dits(projet).filter(miens).map(|t| (t.to_string(), false)))
+        .chain(
+            rideaux_dits(projet)
+                .filter(miens)
+                .map(|t| (t.to_string(), false)),
+        )
         .collect();
     let mut lieux: Vec<Lieu> = Vec::new();
     while let Some((rideau, ferme)) = a_lire.pop_front() {
@@ -326,7 +338,11 @@ fn lieux(projet: &Project, (nom, appareil): (Option<&str>, &str), a_fermer: Opti
 /// **Ce qui est sorti d'un de mes rideaux** : un tableau qui en porte encore le nom, et qu'un dossier d'un tableau à tous ouvre.
 /// Un tableau d'ici que rien n'ouvre n'est pas sorti : il reste d'ici.
 fn sortis(projet: &Project, lieux: &[Lieu], appareil: &str) -> Vec<String> {
-    let range = |id: &str| lieux.iter().any(|l| l.rideau == id || l.dedans.iter().any(|d| d == id));
+    let range = |id: &str| {
+        lieux
+            .iter()
+            .any(|l| l.rideau == id || l.dedans.iter().any(|d| d == id))
+    };
     let mut a_tous: Vec<&Board> = (projet.boards.iter())
         .filter(|b| rideau_dit(&b.id).is_none() && !range(&b.id))
         .collect();
@@ -448,7 +464,9 @@ fn renommer_une_note(a: &mut Annotation, neufs: &Neufs) {
             ..
         } => changer(t, neufs),
         Annotation::Membrane { curtains, .. } => {
-            curtains.iter_mut().for_each(|c| renommer_une_fiche(c, neufs));
+            curtains
+                .iter_mut()
+                .for_each(|c| renommer_une_fiche(c, neufs));
         }
         _ => {}
     }

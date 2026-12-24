@@ -5,8 +5,9 @@ use crate::store::images::ECART_D_UNE_COPIE;
 use crate::store::journal::fusion_projet::fondre_le_document;
 use crate::store::journal::partage::ramasser_les_fleches_orphelines;
 use crate::store::journal::{Edit, Slot};
+use crate::store::rideau_ouvert::fiches_de;
 use crate::store::Store;
-use crate::types::{Board, Project};
+use crate::types::{Annotation, Board, MembraneCurtain, Project};
 
 /// Les éditions qui mènent d'un document à l'autre, prises par le nom.
 fn chemin(de: &Project, vers: &Project) -> Vec<Edit> {
@@ -48,6 +49,20 @@ fn regarde_d_ici(la_bas: &Board, ici: &Board) -> Board {
     }
 }
 
+/// **Les rideaux de chaque membrane, dans l'ordre où ils sont ici** : leur ordre n'est pas un travail à garder. Compté comme
+/// tel, il posait à côté une seconde membrane.
+fn dans_l_ordre_d_ici(voulu: &mut Project, ici: &Project) {
+    for note in voulu.boards.iter_mut().flat_map(|b| &mut b.annotations) {
+        let Annotation::Membrane { id, curtains, .. } = note else {
+            continue;
+        };
+        let mut notes = ici.boards.iter().flat_map(|b| &b.annotations);
+        let la = notes.find(|a| a.id() == id).map_or(&[][..], fiches_de);
+        let rang = |c: &MembraneCurtain| la.iter().position(|d| d.id == c.id);
+        curtains.sort_by_key(|c| rang(c).unwrap_or(la.len()));
+    }
+}
+
 impl Store {
     /// **Le document devient celui de la salle**, nœud par nœud ; un tableau qui n'est pas encore le sien ensuite, ordre
     /// compris, est pris entier — sauf d'où je le regarde. Rend combien l'ont été.
@@ -81,6 +96,7 @@ impl Store {
         let manque = if self.lecteur() {
             Vec::new()
         } else {
+            dans_l_ordre_d_ici(&mut voulu, &self.project);
             chemin(&self.project, &voulu)
         };
         let gardes: Vec<Edit> = (manque.into_iter().filter_map(|e| self.garder(e))).collect();
@@ -150,7 +166,6 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::types::Annotation;
 
     fn textes(s: &Store) -> Vec<String> {
         let notes = s.project.boards.iter().flat_map(|b| &b.annotations);

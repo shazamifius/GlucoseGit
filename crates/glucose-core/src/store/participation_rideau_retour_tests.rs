@@ -130,7 +130,6 @@ fn retour_5_la_reprise_perdue_deux_fois_arrive_entiere() {
     assert!(bob.rideaux_de("m").is_empty(), "sa fiche");
 }
 
-
 /// **4. Même borne, et le rideau est resté ouvert** : ce qu'elle y a changé loin de la salle part, sans rien poser à côté.
 #[test]
 fn retour_4_une_borne_basse_ne_double_rien() {

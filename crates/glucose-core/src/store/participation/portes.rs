@@ -1,9 +1,9 @@
 //! **La porte d'un rideau personnel** : la membrane où il vit. Les autres ont la membrane sans savoir qu'il y est ; s'ils la
 //! retirent, il ne doit ni disparaître, ni se montrer.
 
+use crate::store::interdit::DeQui;
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
 use crate::store::journal::{Edit, Slot};
-use crate::store::interdit::DeQui;
 use crate::store::noms_de_tableaux::{ouvert_dit, ouvert_par};
 use crate::store::rideau_ouvert::fiches_de;
 use crate::store::Store;

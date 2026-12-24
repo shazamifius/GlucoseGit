@@ -15,7 +15,6 @@ fn deux_tours(salle: &mut Salle, a: &mut Store, b: &mut Store) {
     }
 }
 
-
 /// **La Time Machine d'Alice ne change pas à qui son rideau est ouvert** : fermé, un état où il était ouvert ne le rouvre pas ;
 /// ouvert, un état où il était fermé le reprend, et ce qu'elle y avait écrit seule ne part pas.
 #[test]
@@ -41,7 +40,6 @@ fn attaque_restaurer_ne_montre_rien() {
     rien_chez(&bob, &t);
     assert!(!dit(&salle, "seule"));
 }
-
 
 /// **Un nom mort ne renaît pas** : l'ouverture que la salle numérote une seconde fois, après la reprise, ne rouvre rien.
 #[test]

@@ -32,6 +32,13 @@ pub(super) fn nomme(s: &Store, tableau: &str) -> String {
     })
 }
 
+/// Un dossier posé loin des textes : sur eux, il les prendrait.
+fn porte_a_cote() -> CanvasFolder {
+    let mut d = CanvasFolder::new("porte", "Dedans", "");
+    d.x = 900.0;
+    d
+}
+
 /// Le tableau qu'ouvre le premier dossier de celui-ci.
 pub(super) fn dedans(s: &Store, tableau: &str) -> String {
     let tableau = nomme(s, tableau);
@@ -89,7 +96,7 @@ pub(super) fn echanger(salle: &mut Salle, tous: &mut [&mut Store]) {
 #[test]
 fn partager_4_un_rideau_arrive_entier() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
-    alice.create_folder(&t, CanvasFolder::new("porte", "Dedans", ""));
+    alice.create_folder(&t, porte_a_cote());
     let au_fond = dedans(&alice, &t);
     ecrire(&mut alice, &au_fond, "au-fond");
     // Écrit juste avant d'ouvrir : dans la même image, une fois chez Bob, jamais deux.
@@ -101,7 +108,8 @@ fn partager_4_un_rideau_arrive_entier() {
     assert_eq!(textes(&bob, &t), mots(&["ferme", "encore", "apres"]));
     assert_eq!(textes(&bob, &dedans(&bob, &t)), mots(&["au-fond"]));
     assert_eq!(bob.rideaux_montrables("m").len(), 1, "sa languette");
-    ecrire(&mut alice, &dedans(&alice, &t), "plus-tard");
+    let au_fond = dedans(&alice, &t);
+    ecrire(&mut alice, &au_fond, "plus-tard");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(
         textes(&bob, &dedans(&bob, &t)),
@@ -196,7 +204,7 @@ fn partager_4_seul_l_appareil_qui_l_a_ouvert_y_ecrit() {
     for loin in [false, true] {
         let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
         let main = bob.project.boards[0].id.clone();
-        alice.create_folder(&nomme(&alice, &t), CanvasFolder::new("porte", "Dedans", ""));
+        alice.create_folder(&nomme(&alice, &t), porte_a_cote());
         echanger(&mut salle, &mut [&mut alice, &mut bob]);
         if loin {
             bob = ferme(&bob);

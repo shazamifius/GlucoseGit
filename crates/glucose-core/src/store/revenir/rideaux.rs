@@ -86,8 +86,12 @@ impl Store {
                 return fusion;
             }
             self.changer_d_un_bloc(|p| {
-                let siens = |id: &str| rideau_dit(id).is_some_and(|r| manquent.iter().any(|m| m == r));
-                let siens = la_bas.boards.iter().filter(|b| siens(&b.id) && !a(p, &b.id));
+                let siens =
+                    |id: &str| rideau_dit(id).is_some_and(|r| manquent.iter().any(|m| m == r));
+                let siens = la_bas
+                    .boards
+                    .iter()
+                    .filter(|b| siens(&b.id) && !a(p, &b.id));
                 let siens: Vec<_> = siens.cloned().collect();
                 p.boards.extend(siens);
             });

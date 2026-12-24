@@ -195,7 +195,9 @@ fn scene_10_quater_changer_de_nom_ne_touche_pas_le_rideau_d_un_autre_appareil() 
     let (mut salle, mut fixe, _, t) = avec_un_rideau_partage();
     let mut mobile = salle.rejoindre("f2", true);
     mobile.proprietaire = Some("Alice".into());
-    mobile.creer_un_rideau("m", super::partager_tests::a_alice(), 2).unwrap();
+    mobile
+        .creer_un_rideau("m", super::partager_tests::a_alice(), 2)
+        .unwrap();
     let neuf = CurtainOwner {
         id: "Alix".into(),
         name: "Alix".into(),

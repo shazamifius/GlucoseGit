@@ -41,7 +41,7 @@ use super::journal::{Ecrit, Etiquette, Main, Transaction};
 use super::noms_de_tableaux::{ouvert_par, rideaux_dits};
 use super::Store;
 use crate::types::Project;
-use file::{etat_present_de, rebaser, retraits_en_squelette, EnAttente};
+use file::{etat_present_de, pose_un_tableau, rebaser, retraits_en_squelette, EnAttente};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 /// **Ce qui part** : la base du canevas, une fois, puis des gestes.
@@ -215,15 +215,24 @@ impl Participation {
             // Sautée une fois : elle repart sous son nom. Sautée encore, sans refus (un refus
             // fait de ce Glucose un lecteur : `la_salle_refuse_d_ecrire`), c'est une panne :
             // l'état d'ici reste, et repart comme un geste neuf, sous un nom neuf.
+            //
+            // Un tableau qu'elle pose repart tel qu'il est maintenant : ce qu'on y a écrit depuis est dans une lettre que
+            // la salle numérote avant lui, et n'y trouve pas sa place.
             let (id, g, part) = match self.renvoyees.insert(id.clone()) {
-                true => (id, g, part),
-                false => {
-                    self.renvoyees.remove(&id);
+                true if !pose_un_tableau(&part) => (id, g, part),
+                une_fois => {
+                    let id = match une_fois {
+                        true => id,
+                        false => {
+                            self.renvoyees.remove(&id);
+                            self.nouvel_id()
+                        }
+                    };
                     let g = etat_present_de(&g, projet);
                     let ici = tableaux_d_ici(projet, None);
                     let mut neuve = pour_la_salle(&g, &ici, moi);
                     neuve.editions.extend(retraits_en_squelette(part, projet));
-                    (self.nouvel_id(), pour_la_file(&g, &ici, moi), neuve)
+                    (id, pour_la_file(&g, &ici, moi), neuve)
                 }
             };
             self.sortants.push(Sortant {
@@ -448,77 +457,6 @@ impl Store {
     /// reparties, combien sont perdues, depuis la dernière fois.
     pub fn prendre_les_sautees(&mut self) -> (usize, usize) {
         (self.partage.as_mut()).map_or((0, 0), |p| std::mem::take(&mut p.sautees_a_dire))
-    }
-
-    /// **`Ctrl+Z` et `Ctrl+Maj+Z` partagés** : défaire mon dernier geste, ou refaire ce que j'ai
-    /// défait. Rend `false` s'il n'y a rien — ou si ce qu'il touchait n'est plus là.
-    pub(super) fn pas_partage(&mut self, en_arriere: bool) -> bool {
-        // Le geste qui vient d'être fait doit être sur la pile avant qu'on la lise.
-        self.partager_les_gestes();
-        let Store {
-            partage: Some(p),
-            journal,
-            ..
-        } = self
-        else {
-            return false;
-        };
-        if journal.is_open() {
-            return false;
-        }
-        let pris = if en_arriere {
-            p.defaire.pop()
-        } else {
-            p.refaire.pop()
-        };
-        let Some(geste) = pris else {
-            return false;
-        };
-        p.sommet = None;
-        if self.refuse_ce_pas(&geste) {
-            return false;
-        }
-        if let Some(fait) = self.refaire_l_ouverture(&geste, en_arriere) {
-            return fait;
-        }
-        self.rejouer_un_pas(geste, en_arriere)
-    }
-
-    /// Un pas ordinaire : par le nom que mes rideaux portent aujourd'hui, sans rien rendre sous un nom mort.
-    fn rejouer_un_pas(&mut self, geste: GestePartage, en_arriere: bool) -> bool {
-        let Store {
-            partage: Some(p),
-            journal,
-            project,
-            proprietaire,
-            appareil,
-            ..
-        } = self
-        else {
-            return false;
-        };
-        let geste = p.morts.trier(&pile::au_present(geste, project, appareil));
-        let mut portes = portes::portes_de(project);
-        let realisee = geste.appliquer(project).realisee;
-        if realisee.is_empty() {
-            return false;
-        }
-        let fait = realisee.a_partager(project);
-        let retour = portes::avec_ses_portes(&fait, &geste).inverse();
-        if en_arriere {
-            p.refaire.push(retour);
-        } else {
-            p.defaire.push(retour);
-        }
-        let ici = tableaux_d_ici(project, None);
-        let nom = p.envoyer(Main::Humain, fait, (&ici, proprietaire.as_deref()));
-        journal.publier_tel(realisee.clone(), Main::Humain, nom);
-        super::undo::oublier_les_retires(self, &realisee);
-        portes.extend(portes::portes_voulues(&geste));
-        self.reposer_mes_portes(portes);
-        self.settle_navigation();
-        self.bump_version();
-        true
     }
 }
 

@@ -24,8 +24,7 @@ impl Store {
                 self.ouvrir_mon_rideau(&ouvert, Ouverture::MoiSeul);
             }
         }
-        let d_un_autre =
-            |nom: &str| ouvert_dit(nom).is_some() && !ouvert_par(nom, &self.appareil);
+        let d_un_autre = |nom: &str| ouvert_dit(nom).is_some() && !ouvert_par(nom, &self.appareil);
         for nom in alors.iter().filter(|n| !d_un_autre(n)) {
             let neuf = match vivant(&self.project, nom, &self.appareil) {
                 Some(la) => la.to_string(),

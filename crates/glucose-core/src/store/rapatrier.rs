@@ -13,7 +13,6 @@ use super::journal::reste_ici::rideaux_personnels;
 use super::Store;
 use crate::types::{Annotation, Project};
 
-
 impl Store {
     /// **Donne un nom neuf à chacun de mes rideaux personnels d'avant les noms**, et à ce qu'on ouvre depuis lui ; retire les
     /// anciens. Rend combien de rideaux ont été rapatriés.
