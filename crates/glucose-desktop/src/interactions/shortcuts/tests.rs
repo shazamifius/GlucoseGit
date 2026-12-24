@@ -6,10 +6,11 @@
 //! ne se fait voler par une famille de raccourcis voisine — `L` par un outil, `Ctrl+[` par
 //! l'édition.
 
+use super::touches::chiffre_de_la_touche;
 use super::*;
 use glucose_core::types::{Annotation, ArrowPredicate, BoardImage};
 use winit::event::{ElementState, MouseButton};
-use winit::keyboard::{Key, ModifiersState, NamedKey, SmolStr};
+use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey, SmolStr};
 
 /// Un board de `n` images superposées à l'origine, toutes sélectionnées.
 fn app_with(n: usize) -> GlucoseApp {
@@ -563,8 +564,6 @@ fn un_chiffre_qualifie_la_fleche_en_main_et_transporte_les_mains_vides() {
 /// français, allemand ou russe ait en commun avec un clavier américain.
 #[test]
 fn les_chiffres_se_lisent_sur_la_touche_physique_pas_sur_la_disposition() {
-    use winit::keyboard::{KeyCode, PhysicalKey};
-
     assert_eq!(
         chiffre_de_la_touche(PhysicalKey::Code(KeyCode::Digit3)),
         Some('3'),

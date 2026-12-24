@@ -11,6 +11,7 @@
 //! jour, et le premier oubli laissait un surlignage fantôme derrière le curseur.
 
 mod code;
+mod delogee;
 pub mod geometry;
 pub mod historique;
 pub(crate) mod keys;
@@ -54,7 +55,7 @@ impl GlucoseApp {
         // cet oubli, annuler dans une carte y reposerait le texte d'une carte precedente --
         // et c'est la sorte de defaut qu'on ne comprend qu'apres avoir perdu du travail.
         self.historique_du_texte.oublier();
-        self.ouvrir_la_poussee();
+        self.ouvrir_la_poussee(&ann_id);
         self.montrer_ce_qu_on_ecrit(&ann_id, &initial_text);
         self.editing_session = Some(TextEditSession {
             ann_id,

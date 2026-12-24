@@ -1,0 +1,197 @@
+[
+ {
+  "nom": "Sans le remède : rien ne suit ce que font les autres",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "let Some(s) = self.editing_session.as_ref() else {\n            return;\n        };\n        let change",
+  "apres": "let Some(s) = self.editing_session.as_ref().filter(|_| false) else {\n            return;\n        };\n        let change",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "La salle ne regarde plus la saisie",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "        self.suivre_la_saisie_delogee();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "Une IA ne la regarde plus",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "        self.suivre_la_saisie_delogee();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "Supprimer soi-même ne valide plus",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "        self.commit_editing();\n        let board = self.store.project.active_board_id.clone();\n        self.store.delete_selected",
+  "apres": "        let board = self.store.project.active_board_id.clone();\n        self.store.delete_selected",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "Un lecteur qui n'a rien tapé se voit demander",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "            if change {\n                self.rendre_ce",
+  "apres": "            if change || !change {\n                self.rendre_ce",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "Un nœud supprimé sans rien de tapé revient",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "match change {",
+  "apres": "match change || !change {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "La saisie ne suit pas le nœud rangé",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "self.poussee.tableau.clone_from(&la.id);",
+  "apres": "let _ = &la.id;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "La carte neuve va toujours sur l'onglet parti",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "place.filter(|_| encore)",
+  "apres": "place.filter(|_| encore || !encore)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "La carte neuve n'est plus à la place du nœud",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "Some(place) => (sien, place)",
+  "apres": "Some((x, y)) => (sien, (x + 50.0, y))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "L'écran ne dit plus d'où elle vient",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "Le nœud où tu écrivais vient d'être supprimé par quelqu'un d'autre. ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "Échap abandonne le texte",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "reponse != Reponse::Non && !self",
+  "apres": "reponse == Reponse::Oui && !self",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "« L'abandonner » le copie quand même",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "reponse != Reponse::Non && !self",
+  "apres": "!self",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "Le presse-papiers refuse, et le texte se perd",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "            self.proposer_de_copier(texte);\n        }\n    }\n}",
+  "apres": "            drop(texte);\n        }\n    }\n}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ }
+]

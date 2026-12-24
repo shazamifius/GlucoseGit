@@ -120,6 +120,8 @@ pub enum Suite {
     Minicarte,
     /// La fenêtre « Réglages… ».
     Reglages,
+    /// Ce qu'on tapait dans un canevas qui ne se modifie plus : le copier.
+    TexteDeloge(String),
     /// Croire les certificats de cet ordinateur ? (fiche 530)
     Certificats,
     /// Où lire les fichiers que nomme un canevas d'Obsidian (fiche 503).

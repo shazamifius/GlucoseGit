@@ -2,6 +2,8 @@
 //! canevas, retrouve cet écrit sur le même geste de sa Time Machine, signé d'elle. La salle est
 //! simulée : elle numérote ce qu'Alice confie au fil et le donne à Bob.
 
+mod delogee;
+
 use super::super::{lien, CanevasPartage, Entree};
 use super::*;
 use crate::agents::json::Json;

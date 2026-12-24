@@ -338,6 +338,7 @@ impl GlucoseApp {
         }
         let version = self.store.version;
         let croises = self.store.appliquer_les_arrivees();
+        self.suivre_la_saisie_delogee();
         // Ce que les autres écrivent n'est pas à enregistrer ici (fiche 530).
         if rien_d_ici {
             self.saved_version = self.store.version;

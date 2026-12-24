@@ -1,0 +1,108 @@
+//! **Un autre ôte à la saisie sa place** pendant qu'on tape : un autre appareil ou une IA supprime le nœud, le range ailleurs,
+//! ou le canevas ne se modifie plus. Rien ne se ferme sans un mot, et ce qui est tapé ne se perd pas.
+//!
+//! Regardé là où un autre agit — les gestes reçus de la salle, ceux d'une IA —, et nulle part ailleurs : un nœud que
+//! l'utilisateur supprime lui-même ne revient pas.
+
+use crate::app::GlucoseApp;
+use crate::interactions::tools::text_card;
+use crate::ui::question::{Question, Reponse, Suite};
+
+impl GlucoseApp {
+    /// **Après ce qu'un autre a fait** : la saisie a-t-elle encore sa place ?
+    pub(crate) fn suivre_la_saisie_delogee(&mut self) {
+        let Some(s) = self.editing_session.as_ref() else {
+            return;
+        };
+        let change = s.buffer != self.poussee.depart;
+        if self.store.lecteur() {
+            if change {
+                self.rendre_ce_qui_ne_s_ecrit_plus();
+            }
+            return;
+        }
+        let id = s.ann_id.clone();
+        let (p, ici) = (&self.store.project, self.tableau_de_la_saisie());
+        if p.annotation(ici, &id).is_some() {
+            return;
+        }
+        if let Some(la) = self.store.tableau_du_noeud(&id) {
+            // Rangé dans un dossier : la saisie y va, et s'y valide.
+            self.poussee.tableau.clone_from(&la.id);
+            return;
+        }
+        match change {
+            true => self.continuer_dans_une_carte_neuve(),
+            false => self.editing_session = None,
+        }
+        self.sonder();
+    }
+
+    /// **Le nœud n'est plus là** : une carte neuve prend sa place, et la saisie y continue, le curseur où il était.
+    fn continuer_dans_une_carte_neuve(&mut self) {
+        let Some(s) = self.editing_session.take() else {
+            return;
+        };
+        let place = self.poussee.place;
+        let sien = self.tableau_de_la_saisie().to_string();
+        let encore = self.store.board(&sien).is_some();
+        let (tableau, (x, y)) = match place.filter(|_| encore) {
+            Some(place) => (sien, place),
+            None => {
+                let ici = self.store.project.active_board_id.clone();
+                (ici, self.drop_origin(None))
+            }
+        };
+        let id = self.store.generate_id("text");
+        let r = &self.renderer;
+        let carte = text_card(&r.typography, &r.math, &id, x, y, s.buffer.clone());
+        self.store.add_annotation(&tableau, carte);
+        self.ui.show_toast_a_lire(
+            "Le nœud où tu écrivais vient d'être supprimé par quelqu'un d'autre. Ton texte continue ici, dans une carte neuve.",
+        );
+        if tableau == self.store.project.active_board_id {
+            self.store.select_annotation(id.clone(), false);
+            self.start_text_edit_at(id, s.buffer, s.selection);
+        }
+    }
+
+    /// **Le canevas ne se modifie plus** : le texte ne peut plus y entrer. Il reste à l'écran, à copier, avec la raison.
+    fn rendre_ce_qui_ne_s_ecrit_plus(&mut self) {
+        if let Some(s) = self.editing_session.take() {
+            self.proposer_de_copier(s.buffer);
+        }
+    }
+
+    fn proposer_de_copier(&mut self, texte: String) {
+        let question = Question {
+            titre: "Ce canevas ne se modifie plus".into(),
+            texte: format!(
+                "Ton code n'y fait plus que regarder, et ce que tu tapais n'a pas pu y entrer :\n\n{}",
+                extrait(&texte)
+            ),
+            choix: vec![
+                ("Copier ce texte".into(), Reponse::Oui),
+                ("L'abandonner".into(), Reponse::Non),
+            ],
+            ..Default::default()
+        };
+        self.demander(question, Suite::TexteDeloge(texte));
+    }
+
+    /// Sa réponse. Échap ne l'abandonne pas : il le copie aussi. Le presse-papiers refuse : le texte reste à l'écran.
+    pub(crate) fn repondre_au_texte_deloge(&mut self, texte: String, reponse: Reponse) {
+        if reponse != Reponse::Non && !self.ecrire_presse_papiers(texte.clone()) {
+            self.proposer_de_copier(texte);
+        }
+    }
+}
+
+/// Le début d'un texte, assez court pour une question ; la copie, elle, le porte entier.
+fn extrait(texte: &str) -> String {
+    const LETTRES: usize = 400;
+    let mut dit: String = texte.chars().take(LETTRES).collect();
+    if dit.len() < texte.len() {
+        dit.push('…');
+    }
+    dit
+}
