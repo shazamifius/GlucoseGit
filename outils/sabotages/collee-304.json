@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "La place se prend sans limite",
+  "fichier": "crates/glucose-desktop/src/plateforme/image_collee.rs",
+  "avant": "        limites.reserve(d.total_bytes())?;\n        d.set_limits(limites)?;\n",
+  "apres": "        let _ = (&mut limites, &mut d);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collee_304"
+  ]
+ },
+ {
+  "nom": "La transparence de Chrome se perd",
+  "fichier": "crates/glucose-desktop/src/plateforme/image_collee.rs",
+  "avant": "    dire_la_transparence(&mut octets);\n",
+  "apres": "    let _ = &mut octets;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collee_304"
+  ]
+ },
+ {
+  "nom": "Un bitmap plus court que son en-tête se lit",
+  "fichier": "crates/glucose-desktop/src/plateforme/image_collee.rs",
+  "avant": "    if octets.len() < ENTETE {",
+  "apres": "    if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collee_304"
+  ]
+ },
+ {
+  "nom": "Les masques manquent après l'en-tête",
+  "fichier": "crates/glucose-desktop/src/plateforme/image_collee.rs",
+  "avant": "    dib.splice(ENTETE..ENTETE, masques);\n",
+  "apres": "    drop(masques);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collee_304"
+  ]
+ }
+]

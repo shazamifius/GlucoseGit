@@ -94,7 +94,9 @@ pub fn lire_l_image() -> Lu<crate::plateforme::selection::Pixels> {
     if super::selection_wayland::actif() {
         return super::selection_wayland::lire_l_image();
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(windows)]
+    return imp::lire_l_image();
+    #[cfg(not(any(windows, target_os = "android")))]
     return lu(arboard::Clipboard::new().and_then(|mut c| c.get_image())).map(|i| {
         i.map(|i| crate::plateforme::selection::Pixels {
             width: i.width,
@@ -257,7 +259,7 @@ pub(crate) fn bloc_global(octets: &[u8]) -> Result<windows::Win32::Foundation::H
 
 #[cfg(windows)]
 mod imp {
-    use super::super::{depot_windows::Bloc, fichiers_poses};
+    use super::super::{depot_windows::Bloc, fichiers_poses, image_collee};
     use super::FORMAT;
     use windows::core::HSTRING;
     use windows::Win32::Foundation::{GlobalFree, HGLOBAL};
@@ -267,7 +269,7 @@ mod imp {
     use windows::Win32::System::Memory::{
         GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
     };
-    use windows::Win32::System::Ole::CF_HDROP;
+    use windows::Win32::System::Ole::{CF_DIBV5, CF_HDROP};
 
     pub(super) fn format() -> Result<u32, String> {
         // SAFETY: le nom est une `HSTRING`, finie par un zéro, qui vit jusqu'au retour de l'appel.
@@ -291,6 +293,16 @@ mod imp {
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
             Err("le presse-papiers est tenu par un autre logiciel".into())
+        }
+
+        /// Les octets qu'il porte sous ce format ; rien, s'il ne l'a pas.
+        fn copier(&self, format: u32) -> Option<Vec<u8>> {
+            // SAFETY: `self` tient le presse-papiers ouvert : le bloc qu'il prête est une mémoire globale valide, copiée
+            // avant qu'il se referme.
+            unsafe {
+                let donnee = GetClipboardData(format).ok()?;
+                Bloc::prendre(HGLOBAL(donnee.0)).map(|b| b.copier())
+            }
         }
     }
 
@@ -324,16 +336,22 @@ mod imp {
 
     /// Les fichiers copiés : la liste se lit dans son bloc, jamais au-delà (🐞 303).
     pub(super) fn lire_les_fichiers() -> super::Lu<Vec<std::path::PathBuf>> {
-        let _ouvert = Ouvert::prendre()?;
-        // SAFETY: le presse-papiers reste ouvert jusqu'à la fin de la fonction (`_ouvert`) : le bloc qu'il prête est une
-        // mémoire globale valide, copiée avant qu'il se referme.
-        let octets = unsafe {
-            let Ok(donnee) = GetClipboardData(u32::from(CF_HDROP.0)) else {
-                return Ok(None);
-            };
-            Bloc::prendre(HGLOBAL(donnee.0)).map(|b| b.copier())
-        };
-        Ok(octets.map(|o| fichiers_poses::chemins(&o)))
+        let ouvert = Ouvert::prendre()?;
+        Ok(ouvert
+            .copier(u32::from(CF_HDROP.0))
+            .map(|o| fichiers_poses::chemins(&o)))
+    }
+
+    /// L'image copiée : son PNG, sinon son bitmap, chacun décodé sous une limite (🐞 304).
+    pub(super) fn lire_l_image() -> super::Lu<crate::plateforme::selection::Pixels> {
+        let ouvert = Ouvert::prendre()?;
+        // SAFETY: le nom est une `HSTRING`, finie par un zéro, qui vit jusqu'au retour de l'appel.
+        let png = unsafe { RegisterClipboardFormatW(&HSTRING::from("PNG")) };
+        if let Some(octets) = (png != 0).then(|| ouvert.copier(png)).flatten() {
+            return image_collee::lire_un_png(&octets).map(Some);
+        }
+        let bitmap = ouvert.copier(u32::from(CF_DIBV5.0));
+        bitmap.map(image_collee::lire_un_bitmap).transpose()
     }
 
     pub fn lire_un_lot() -> super::Lu<super::LotALire> {

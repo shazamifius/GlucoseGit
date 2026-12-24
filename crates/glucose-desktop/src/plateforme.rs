@@ -48,6 +48,8 @@ pub mod graphique;
 pub mod hasard;
 pub mod heure;
 pub mod identite;
+#[cfg(any(windows, test))]
+mod image_collee;
 pub mod installation;
 pub mod journal;
 #[cfg(not(windows))]
