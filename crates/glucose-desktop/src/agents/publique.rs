@@ -9,12 +9,13 @@
 //!                                        guichet (OAuth) ◄──────────────────────────┤
 //!                                        boîte aux lettres ◄── un appel d'outil ────┘
 //!                                                │
-//!                         boucle de Glucose : l'outil, en un geste du journal, signé de son nom
+//!                         boucle de Glucose : l'outil, en un geste du journal, à son nom
 //! ```
 //!
-//! * **Le relais ne lit rien, ne garde rien** : il passe chaque demande au Glucose dont l'adresse
-//!   la porte, et sa réponse en retour. Il ne sert qu'une page à lui : celle qui dit « va dans
-//!   Glucose », avec un code.
+//! * **Le relais voit passer en clair** ce que l'IA demande et ce que Glucose répond : le chiffrement
+//!   du réseau s'arrête chez lui. Son code n'en garde rien : il passe chaque demande au Glucose dont
+//!   l'adresse la porte, et sa réponse en retour. Il ne sert qu'une page à lui : celle qui dit « va
+//!   dans Glucose », avec un code.
 //! * **Chaque Glucose est son propre serveur d'autorisation** ([`oauth`]) : il donne les clés, les
 //!   vérifie, et les retire — à la seconde, chez lui.
 //! * **Le protocole est celui de la porte locale** ([`super::protocole`]), dans une **portée**
@@ -24,8 +25,8 @@
 //! # PUBLIQUE-1 — rien ne s'ouvre sans lui
 //!
 //! La porte est fermée par défaut. Ouverte, une IA n'entre qu'avec une clé que Glucose lui a
-//! donnée après **son** clic, dans Glucose, devant le même code que la page de l'IA ; elle signe
-//! chacun de ses gestes de son nom vérifié (« Claude (claude.ai) ») ; un clic retire sa clé.
+//! donnée après **son** clic, dans Glucose, devant le même code que la page de l'IA ; chacun de
+//! ses gestes porte son nom vérifié (« Claude (claude.ai) ») ; un clic retire sa clé.
 
 pub mod accords;
 pub mod http;

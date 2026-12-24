@@ -90,12 +90,13 @@ glucose poser-texte "une idée"     # un nœud de plus, qu'un Ctrl+Z défait
 
 Une IA voit une photo du tableau, lit un nœud et ses flèches d'un coup, sait ce qui a changé dans un
 texte et qui l'a écrit ; elle pose sans rien chevaucher, et ses écrits se retrouvent dans la Time
-Machine, signés.
+Machine, à son nom.
 
 ## Télécharger
 
-Sur la page [**Releases**](https://github.com/shazamifius/GlucoseGit/releases) : chaque fichier est
-signé, et Glucose vérifie la signature de ses mises à jour avant de les installer.
+Sur la page [**Releases**](https://github.com/shazamifius/GlucoseGit/releases) : chaque fichier porte
+la signature de Glucose, qu'il vérifie avant d'installer une mise à jour. Ce n'est pas encore celle que
+Windows reconnaît (plus bas).
 
 | système | fichier |
 |---|---|
@@ -133,6 +134,9 @@ récente est refusé par une plus ancienne (« ce document vient d'une version p
 n'est perdu, il s'ouvre dès la mise à jour.
 
 ## Ce qui manque encore
+
+**Un lecteur d'écran ne lit rien de Glucose** : une personne aveugle ne peut pas s'en servir. Glucose dessine
+lui-même sa fenêtre et n'en dit encore rien au système. Aucune norme d'accessibilité (RGAA, WCAG) n'a été vérifiée.
 
 L'IA locale, la vue de tous les domaines ensemble (Trans-domaines) ; des plugins, seule la première
 forme existe : un preset posé sur GitHub, qui s'installe par son adresse. Les vidéos sous Windows et sur le Mac sont éprouvées par la vérification

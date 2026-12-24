@@ -13,7 +13,8 @@
 //! instruction spéciale du processeur pour être rapide et sans fuite par le temps (pas de table
 //! indexée par le secret, comme AES en logiciel) — **la même voie sur toutes les machines**, le
 //! téléphone et l'iPad compris. Il tient en deux cents lignes, éprouvées sur les vecteurs de la
-//! norme ; le noyau reste sans dépendance.
+//! norme et comparées à `ring`, au bit près (`glucose-desktop/tests/chiffre_contre_ring.rs`) ; le
+//! noyau reste sans dépendance. Personne d'extérieur ne l'a audité.
 //!
 //! # Ce qu'il garantit, et ce qu'il demande
 //!

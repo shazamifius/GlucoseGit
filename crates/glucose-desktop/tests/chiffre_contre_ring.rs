@@ -1,6 +1,6 @@
 //! **Notre ChaCha20-Poly1305 contre une bibliothèque de référence** (vitrine 2½ B, fiche 362) :
 //! `glucose_core::chiffre` (écrit à la main, sans dépendance) doit sceller **au bit près** comme
-//! `ring` (issu de BoringSSL), et ouvrir ce que `ring` scelle — sur des milliers de clés, nonces,
+//! `ring` (issu de BoringSSL), et ouvrir ce que `ring` scelle — sur des centaines de clés, nonces,
 //! données associées et longueurs tirés d'une graine fixe. `ring` n'entre jamais dans l'application
 //! (decisions/27) ; hors Windows seulement, où `rustls` le compile déjà.
 #![cfg(not(windows))]
