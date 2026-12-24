@@ -81,6 +81,7 @@ fn un_exif(gros: bool) -> Vec<u8> {
     tout
 }
 
+/// Un vrai déclare d'abord ses vocabulaires : réduit à son copyright, il tient donc toujours à la place de l'entier.
 const UN_XMP: &str = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF \
      xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" \
      xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:creator>SECRET</dc:creator><dc:rights>\
@@ -202,6 +203,153 @@ fn un_webp() -> Vec<u8> {
     ]
     .concat();
     [b"RIFF", &(dedans.len() as u32).to_le_bytes()[..], &dedans].concat()
+}
+
+fn boite_iso(nom: &[u8; 4], corps: &[u8]) -> Vec<u8> {
+    [&(corps.len() as u32 + 8).to_be_bytes()[..], nom, corps].concat()
+}
+
+/// Un HEIC : une image, un EXIF en deux morceaux — l'un dans le fichier, l'autre aussi —, un XMP dans la boîte de la table, et
+/// un genre que personne ne connaît. `version` : celle de sa table.
+fn un_heic(version: u8) -> Vec<u8> {
+    let exif = [&[0, 0, 0, 6], &b"Exif\0\0"[..], &un_exif(true)].concat();
+    let (points, inconnu) = (&b"les points"[..], &b"SECRET inconnu"[..]);
+    let deux = |n: usize| (n as u16).to_be_bytes();
+    let quatre = |n: usize| (n as u32).to_be_bytes();
+    let element = |id: usize, genre: &[u8; 4]| {
+        boite_iso(
+            b"infe",
+            &[&[2, 0, 0, 0][..], &deux(id), &[0, 0], genre, b"\0"].concat(),
+        )
+    };
+    let iinf = [
+        [0, 0, 0, 0, 0, 4].to_vec(),
+        element(1, b"hvc1"),
+        element(2, b"Exif"),
+        element(3, b"mime"),
+        element(4, b"SEUL"),
+    ];
+    let idat = UN_XMP.as_bytes();
+    // La table se compte deux fois : la première pour savoir où commence ce qu'elle désigne.
+    let tout = |debut: usize| {
+        let coupe = exif.len() / 3;
+        let ou = debut + points.len();
+        let ligne = |id: usize, methode: usize, morceaux: &[(usize, usize)]| {
+            let mut l = deux(id).to_vec();
+            if version > 0 {
+                l.extend(deux(methode));
+            }
+            l.extend(deux(0));
+            l.extend(deux(morceaux.len()));
+            for (place, longueur) in morceaux {
+                l.extend(quatre(*place));
+                l.extend(quatre(*longueur));
+            }
+            l
+        };
+        let xmp = if version > 0 { (1, 0) } else { (0, 0) };
+        let mut iloc = vec![
+            version,
+            0,
+            0,
+            0,
+            0x44,
+            0,
+            0,
+            if version > 0 { 4 } else { 3 },
+        ];
+        iloc.extend(ligne(1, 0, &[(debut, points.len())]));
+        // Le second morceau d'abord, dans le fichier.
+        let fin = exif.len() - coupe;
+        iloc.extend(ligne(2, 0, &[(ou + fin, coupe), (ou, fin)]));
+        if version > 0 {
+            iloc.extend(ligne(3, xmp.0, &[(xmp.1, idat.len())]));
+        }
+        iloc.extend(ligne(4, 0, &[(ou + exif.len(), inconnu.len())]));
+        let meta = [
+            vec![0; 4],
+            boite_iso(b"iinf", &iinf.concat()),
+            boite_iso(b"iloc", &iloc),
+            boite_iso(b"idat", if version > 0 { idat } else { b"" }),
+        ];
+        [
+            boite_iso(b"ftyp", b"mif1\0\0\0\0mif1heic"),
+            boite_iso(b"meta", &meta.concat()),
+            boite_iso(b"uuid", b"SECRET ailleurs"),
+        ]
+        .concat()
+    };
+    let debut = tout(0).len() + 8;
+    let coupe = exif.len() / 3;
+    let mdat = [points, &exif[coupe..], &exif[..coupe], inconnu].concat();
+    [tout(debut), boite_iso(b"mdat", &mdat)].concat()
+}
+
+/// **Un HEIC ne bouge pas d'un octet**, hors de ce qui se tait.
+#[test]
+fn discret_323_un_heic_garde_ses_places_et_son_copyright() {
+    for version in [0, 1] {
+        let avant = un_heic(version);
+        let apres = alleger(&avant).unwrap();
+        assert_eq!(apres.len(), avant.len(), "version {version}");
+        assert!(!a(&apres, "SECRET"), "version {version}");
+        assert!(a(&apres, "les points") && a(&apres, "mif1heic"));
+        // En deux morceaux, dont le premier est derrière le second.
+        let ici = trouver(&apres, b"les points").unwrap() + 10;
+        let total = un_exif(true).len() + 10;
+        let (second, premier) = apres[ici..ici + total].split_at(total - total / 3);
+        let remis = [premier, second].concat();
+        assert!(a(&remis, "2026:12:24") && a(&remis, "Modele"));
+        assert_eq!(a(&apres, "(c) Lea en XMP"), version > 0);
+        assert!(a(&apres, "free") && !a(&apres, "uuid"));
+        assert_eq!(alleger(&apres).as_ref(), Some(&apres), "déjà léger");
+    }
+}
+
+/// Un HEIC dont la table ment ne part pas du tout : on ne sait plus où est ce qu'il dit.
+#[test]
+fn discret_323_un_heic_qui_ment_ne_part_pas() {
+    let sain = un_heic(1);
+    let ici = |quoi: &[u8]| trouver(&sain, quoi).unwrap();
+    let iloc = ici(b"iloc") + 4;
+    for (quoi, ou, valeur) in [
+        ("une table d'un genre inconnu", iloc + 9 + 2, 2),
+        ("une place au-delà du fichier", iloc + 8 + 8, 0x7F),
+        ("des tailles impossibles", iloc + 4, 0xFF),
+        ("une boîte plus grande que lui", ici(b"iinf") - 4, 0x7F),
+    ] {
+        let mut o = sain.clone();
+        o[ou] = valeur;
+        assert_eq!(alleger(&o), Some(Vec::new()), "{quoi}");
+    }
+    // La quatrième ligne désigne la table elle-même, puis l'EXIF, qu'une autre désigne déjà.
+    let exif = sain[iloc + 32..iloc + 36].to_vec();
+    for (quoi, place) in [
+        (
+            "un élément dans la table",
+            (iloc as u32).to_be_bytes().to_vec(),
+        ),
+        ("deux éléments au même endroit", exif),
+    ] {
+        let mut o = sain.clone();
+        o[iloc + 72..iloc + 76].copy_from_slice(&place);
+        assert_eq!(alleger(&o), Some(Vec::new()), "{quoi}");
+    }
+    // Chaque ligne désigne le fichier entier : le recouvrir soixante mille fois ne finirait pas.
+    let mut lignes = vec![0, 0, 0, 0, 0x44, 0, 0, 3];
+    for id in 0..3 {
+        lignes.extend([0, id, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+    }
+    let meta = [
+        vec![0; 4],
+        boite_iso(b"iinf", &[0; 6]),
+        boite_iso(b"iloc", &lignes),
+    ];
+    let bombe = [
+        boite_iso(b"ftyp", b"heic\0\0\0\0"),
+        boite_iso(b"meta", &meta.concat()),
+    ];
+    assert_eq!(alleger(&bombe.concat()), Some(Vec::new()));
 }
 
 fn a(o: &[u8], quoi: &str) -> bool {
@@ -361,7 +509,7 @@ fn discret_323_un_exif_qui_ment_ne_part_pas() {
 /// **Coupée n'importe où, une photo ne laisse passer aucun secret** ; ses points déjà arrivés restent.
 #[test]
 fn discret_323_coupee_n_importe_ou_elle_ne_dit_rien() {
-    for entiere in [un_jpeg(false), un_png(), un_webp()] {
+    for entiere in [un_jpeg(false), un_png(), un_webp(), un_heic(1)] {
         for fin in 12..entiere.len() {
             if let Some(o) = alleger(&entiere[..fin]) {
                 assert!(!a(&o, "SECRET"), "coupée à {fin}");

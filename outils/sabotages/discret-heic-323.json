@@ -1,0 +1,173 @@
+[
+  {
+    "nom": "L'EXIF d'un iPhone part entier",
+    "fichier": "crates/glucose-core/src/discretion/heic.rs",
+    "avant": "b\"Exif\" => l_exif(&ancien).unwrap_or_default(),",
+    "apres": "b\"Exif\" => ancien.clone(),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_heic_garde"
+    ]
+  },
+  {
+    "nom": "Ce qu'un iPhone range d'inconnu part",
+    "fichier": "crates/glucose-core/src/discretion/heic.rs",
+    "avant": "            _ => Vec::new(),",
+    "apres": "            _ => ancien.clone(),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_heic_garde"
+    ]
+  },
+  {
+    "nom": "Une boîte qu'on ne connaît pas part",
+    "fichier": "crates/glucose-core/src/discretion/heic.rs",
+    "avant": "            sorti[b.corps].fill(0);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_heic_garde"
+    ]
+  },
+  {
+    "nom": "Un EXIF en morceaux se remet dans le désordre",
+    "fichier": "crates/glucose-core/src/discretion/heic.rs",
+    "avant": "        for m in morceaux {\n            let (ici",
+    "apres": "        for m in morceaux.into_iter().rev() {\n            let (ici",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_heic_garde"
+    ]
+  },
+  {
+    "nom": "Un XMP rangé dans la table se cherche ailleurs",
+    "fichier": "crates/glucose-core/src/discretion/heic.rs",
+    "avant": "            1 => idat.clone(),",
+    "apres": "            1 => 0..o.len(),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_heic_garde"
+    ]
+  },
+  {
+    "nom": "Une table qui se désigne elle-même s'efface",
+    "fichier": "crates/glucose-core/src/discretion/heic.rs",
+    "avant": "tous.iter().all(ranges) && tous",
+    "apres": "tous.iter().map(ranges).count() == tous.len() && tous",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_heic_qui_ment"
+    ]
+  },
+  {
+    "nom": "Deux éléments au même endroit se recouvrent",
+    "fichier": "crates/glucose-core/src/discretion/heic.rs",
+    "avant": " && tous.windows(2).all(|m| m[0].end <= m[1].start)",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_heic_qui_ment"
+    ]
+  },
+  {
+    "nom": "Un HEIC illisible part tel quel",
+    "fichier": "crates/glucose-core/src/discretion.rs",
+    "avant": "Some(heic::alleger(octets).unwrap_or_default())",
+    "apres": "Some(heic::alleger(octets).unwrap_or(octets.to_vec()))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_heic_qui_ment"
+    ]
+  },
+  {
+    "nom": "Une photo vide part",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
+    "avant": "                if octets.is_empty() {\n                    continue;\n                }\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "discret_323_un_heic_illisible"
+    ]
+  }
+]

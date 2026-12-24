@@ -217,6 +217,49 @@ fn discret_323_le_reglage_se_dit_et_se_retient() {
     assert!(!dit_un_secret(&octets_partis(&ordres)));
 }
 
+/// **Un vrai HEIC**, fait par l'encodeur de `heifer` avec l'EXIF d'un téléphone : ses points sont les mêmes, et son lecteur ne
+/// retrouve que le sens.
+#[test]
+fn discret_323_un_heic_part_leger_et_se_decode_pareil() {
+    let image = heifer::Image {
+        width: COTE,
+        height: COTE,
+        bit_depth: 8,
+        has_alpha: false,
+        data: (0..COTE * COTE * 4).map(|i| (i % 251) as u16).collect(),
+    };
+    let metadata = heifer::Metadata {
+        exif: Some(exif()),
+        xmp: Some(b"<dc:creator>SECRET</dc:creator>".to_vec()),
+        ..Default::default()
+    };
+    let options = heifer::EncodeOptions::new();
+    let entiere = heifer::encode_with_metadata(&image, &metadata, &options).unwrap();
+    assert!(dit_un_secret(&entiere));
+    let legere = super::super::super::photos_discretes::ce_qui_part(entiere.clone(), false);
+    assert!(!dit_un_secret(&legere));
+    let lire = |o: &[u8]| heifer::decode_srgb_rgba8(o, &heifer::Options::new()).unwrap();
+    assert_eq!(lire(&entiere).data, lire(&legere).data);
+    assert_eq!(legere.len(), entiere.len());
+}
+
+/// Un HEIC abîmé au point qu'on ne sait pas ce qu'il dit ne part pas ; le facteur continue sa tournée.
+#[test]
+fn discret_323_un_heic_illisible_ne_part_pas() {
+    let objets = Objets::nouveau();
+    let abime = b"\0\0\0\x10ftypheic\0\0\0\0\0\0\0\x7FSECRET";
+    objets.poser(CLE, Source::Memoire(Arc::new(abime.to_vec())));
+    let (expediteur, ordres) = mpsc::sync_channel(8);
+    let photos = Photos::lancer(objets, expediteur, qui());
+    photos.porter(CLE.into(), false);
+    photos.porter(CLE.into(), true);
+    assert_eq!(
+        octets_partis(&ordres),
+        abime,
+        "le réglage allumé, elle part"
+    );
+}
+
 /// Ce que je pose part aussitôt, léger lui aussi.
 #[test]
 fn discret_323_ce_que_je_pose_part_leger() {

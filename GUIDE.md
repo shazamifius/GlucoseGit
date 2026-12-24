@@ -345,7 +345,7 @@ une photo part vers les autres sans son lieu, son auteur, son propriétaire ni c
 l'image ne change pas. **Votre document garde vos photos entières.** Pour tout envoyer : *Collaborer → Ce que disent tes
 photos…*.
 
-Ce qui part encore tel quel : les vidéos, les photos d'iPhone (HEIC), les GIF. Les photos partagées avant cette version ont
+Ce qui part encore tel quel : les vidéos et les GIF. Les photos partagées avant cette version ont
 été envoyées telles quelles. Et un fichier `.glucose` que vous envoyez vous-même porte vos originaux, lieu compris.
 
 ### Réseau fermé, ou machine gérée : couper la recherche de mises à jour

@@ -164,6 +164,10 @@ fn porter(
                     continue;
                 };
                 let octets = super::photos_discretes::ce_qui_part(octets, entiere);
+                // Abîmée au point qu'on ne sait pas ce qu'elle dit.
+                if octets.is_empty() {
+                    continue;
+                }
                 (Corps::Objet { cle, octets }, true, None)
             }
             Course::Demande { cles, bonjour } => (Corps::Demande { cles, bonjour }, false, None),

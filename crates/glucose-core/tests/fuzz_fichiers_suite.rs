@@ -296,14 +296,35 @@ fn des_photos_abimees_s_allegent_sans_paniquer() {
         webp.extend(corps);
     }
     let webp = [b"RIFF\0\0\0\0WEBP", &webp[..]].concat();
+    let iso = |nom: &[u8; 4], corps: &[u8]| {
+        [&(corps.len() as u32 + 8).to_be_bytes()[..], nom, corps].concat()
+    };
+    let infe = iso(b"infe", b"\x02\0\0\0\0\x01\0\0Exif\0");
+    let iloc = b"\0\0\0\0\x44\0\0\x01\0\x01\0\0\0\x01\0\0\0\x65\0\0\0\x3c";
+    let meta = [
+        vec![0; 4],
+        iso(b"iinf", &[&[0, 0, 0, 0, 0, 1][..], &infe].concat()),
+        iso(b"iloc", iloc),
+    ];
+    let heic = [
+        iso(b"ftyp", b"heic\0\0\0\0"),
+        iso(b"meta", &meta.concat()),
+        iso(b"mdat", &[&[0; 4], &exif[6..]].concat()),
+    ]
+    .concat();
+    assert_eq!(heic.len(), 0x65 + 0x3c, "sa table dit juste");
     let mut h = Hasard(graine(0x323));
     let mut lues = 0;
     for tour in 0..tours(30_000) {
-        let photo = [&jpeg, &png, &webp][tour % 3].clone();
+        let photo = [&jpeg, &png, &webp, &heic][tour % 4].clone();
         let photo = abimer(&mut h, photo);
         let Some(legere) = alleger(&photo) else {
             continue;
         };
+        // Trop abîmée pour qu'on sache ce qu'elle dit : vide, elle ne part pas.
+        if legere.is_empty() {
+            continue;
+        }
         lues += 1;
         assert!(legere.len() <= photo.len() + 400, "tour {tour}");
         assert_eq!(alleger(&legere).as_ref(), Some(&legere), "tour {tour}");

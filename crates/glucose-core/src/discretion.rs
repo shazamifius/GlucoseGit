@@ -10,6 +10,7 @@
 //! longueur se compare à ce qui est là ; un bloc qui ment ne part pas.
 
 mod exif;
+mod heic;
 mod jpeg;
 mod png;
 mod webp;
@@ -17,7 +18,8 @@ mod webp;
 /// Le plus qu'on garde d'un texte ou d'une liste de nombres : un copyright tient en quelques lignes.
 const AU_PLUS: usize = 4096;
 
-/// **La même image, sans ce qu'elle disait de plus.** `None` : ce n'est pas un format qu'on sait lire ici.
+/// **La même image, sans ce qu'elle disait de plus.** `None` : ce n'est pas un format qu'on sait lire ici. Vide : elle est abîmée
+/// au point qu'on ne sait plus ce qu'elle dit, et elle ne part pas.
 pub fn alleger(octets: &[u8]) -> Option<Vec<u8>> {
     if octets.starts_with(&[0xFF, 0xD8]) {
         Some(jpeg::alleger(octets))
@@ -25,6 +27,8 @@ pub fn alleger(octets: &[u8]) -> Option<Vec<u8>> {
         Some(png::alleger(octets))
     } else if octets.starts_with(b"RIFF") && octets.get(8..12) == Some(b"WEBP") {
         Some(webp::alleger(octets))
+    } else if heic::en_est_un(octets) {
+        Some(heic::alleger(octets).unwrap_or_default())
     } else {
         None
     }

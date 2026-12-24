@@ -68,7 +68,7 @@ impl GlucoseApp {
         let question = Question {
             titre: "Collaborer › Ce que disent tes photos".into(),
             texte: format!(
-                "{etat}\n\nUne vidéo part toujours telle quelle, une photo d'iPhone (HEIC) ou un GIF aussi. Ce qui est déjà \
+                "{etat}\n\nUne vidéo part toujours telle quelle, un GIF aussi. Ce qui est déjà \
                  parti ne se rappelle pas."
             ),
             choix: vec![
