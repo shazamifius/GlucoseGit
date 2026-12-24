@@ -324,9 +324,18 @@
   },
   {
     "nom": "Renommer efface l'original abîmé",
-    "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
-    "avant": "        if self.disque.intouchable.as_deref() == Some(chemin) {",
-    "apres": "        if self.disque.intouchable.as_deref() == Some(chemin) && false {",
+    "remplacements": [
+      {
+        "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
+        "avant": "        if self.disque.intouchable.as_deref() == Some(chemin) {",
+        "apres": "        if self.disque.intouchable.as_deref() == Some(chemin) && false {"
+      },
+      {
+        "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
+        "avant": "match quitte.filter(|q| q == chemin) {",
+        "apres": "match quitte.map(|_| chemin.to_path_buf()) {"
+      }
+    ],
     "cmd": [
       "bash",
       "outils/borne.sh",
