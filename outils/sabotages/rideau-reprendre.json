@@ -287,5 +287,20 @@
    "interdit",
    "rideau"
   ]
+ },
+ {
+  "nom": "la porte du dedans se perd pendant l'attente",
+  "fichier": "crates/glucose-core/src/store/participation/portes.rs",
+  "avant": "std::mem::replace(&mut self.revient, true)",
+  "apres": "std::mem::replace(&mut self.revient, false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "attente_13"
+  ]
  }
 ]

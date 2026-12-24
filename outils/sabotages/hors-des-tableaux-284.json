@@ -73,5 +73,50 @@
    "--",
    "une_reference_vers_un_absent"
   ]
+ },
+ {
+  "nom": "l'écrit d'un geste derrière un rideau part quand même",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/noms.rs",
+  "avant": "peut_se_dire(touches, projet).then_some(nom)",
+  "apres": "(true || peut_se_dire(touches, projet)).then_some(nom)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_284_l_ecrit"
+  ]
+ },
+ {
+  "nom": "un rideau repris depuis ne retient plus l'écrit",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "!reste(t, &ici) && ouvert(t)",
+  "apres": "!reste(t, &ici) && (true || ouvert(t))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_284_l_ecrit"
+  ]
+ },
+ {
+  "nom": "un rideau d'ici ne retient plus l'écrit",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "!reste(t, &ici) && ouvert(t)",
+  "apres": "(true || !reste(t, &ici)) && ouvert(t)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_284_l_ecrit"
+  ]
  }
 ]
