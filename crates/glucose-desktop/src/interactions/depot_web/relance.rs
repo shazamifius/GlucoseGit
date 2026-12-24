@@ -84,6 +84,11 @@ impl Default for Relances {
 }
 
 impl Relances {
+    /// Cette relance ne remplacera plus son lien. Rend `false` si ce numéro n'en est pas une.
+    pub(super) fn abandonner(&mut self, numero: u64) -> bool {
+        self.liens.remove(&numero).is_some()
+    }
+
     /// Ce que les relances ont rapporté depuis le dernier passage, sans attendre.
     pub(super) fn recoltees(&self) -> Vec<Depot> {
         self.recu.try_iter().collect()

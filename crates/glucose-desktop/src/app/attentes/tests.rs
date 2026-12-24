@@ -6,6 +6,8 @@ use crate::persist::objets::Source;
 use glucose_core::types::BoardImage;
 use std::sync::Arc;
 
+mod quitter;
+
 const CLE: &str = "portrait-exif-6";
 
 /// Une application sans rien dessus, où un nœud a été posé avant EXIF-1 sur une photo de 40 × 30

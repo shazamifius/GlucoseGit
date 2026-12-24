@@ -27,6 +27,7 @@ pub use relance::{liens_choisis, LienChoisi, Relances, Voulu};
 use crate::app::GlucoseApp;
 use crate::params::Arrivage;
 use crate::plateforme::moisson::{Depot, Moisson};
+use std::collections::HashSet;
 
 /// **Ce qui arrive du système par glisser-déposer**, et n'est pas encore posé.
 #[derive(Default)]
@@ -69,6 +70,17 @@ pub struct Arrivees {
     /// **Les copies posées qui attendent leur original**, par numéro de
     /// rapatriement.
     pub copies: apercu::Copies,
+    /// Les numéros annoncés dans un document qu'on a quitté : leur livraison ne se pose nulle part.
+    quittes: HashSet<u64>,
+}
+
+impl Arrivees {
+    /// **Ce qui est en chemin était pour le document qu'on quitte.** L'oublier ne suffirait pas : une
+    /// livraison qu'on ne reconnaît plus se pose comme un dépôt neuf, dans le document suivant.
+    pub fn quitter_le_document(&mut self) {
+        self.quittes
+            .extend(self.en_chemin.drain(..).map(|a| a.numero));
+    }
 }
 
 impl GlucoseApp {
@@ -126,6 +138,16 @@ impl GlucoseApp {
     /// Une livraison annoncée se pose au point que son annonce a figé, et retire son marqueur
     /// — dans la même image, pour qu'aucune ne montre ni l'un ni l'autre.
     pub fn poser_le_depot(&mut self, numero: Option<u64>, recolte: &Moisson) {
+        if let Some(n) = numero.filter(|n| self.depot.quittes.remove(n)) {
+            // Un lien garde sa place dans l'autre document ; ce qu'on y avait lâché, lui, n'est nulle part.
+            if !self.depot.relances.abandonner(n) {
+                self.dire_le_depot(
+                    "Arrivé après le changement de document : rien n'est posé. Lâche-le à nouveau"
+                        .to_string(),
+                );
+            }
+            return;
+        }
         let annonce = numero
             .and_then(|n| self.depot.en_chemin.iter().position(|a| a.numero == n))
             .map(|i| self.depot.en_chemin.remove(i));

@@ -33,6 +33,7 @@ impl GlucoseApp {
         for cle in self.disque.objets.vider() {
             self.renderer.magasin.quitter(&cle);
         }
+        self.oublier_ce_qui_attendait();
     }
 
     /// **Fait de `projet` le document courant**, et rend le nombre de réparations du chargement.

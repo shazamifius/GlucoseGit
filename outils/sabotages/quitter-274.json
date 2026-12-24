@@ -1,5 +1,80 @@
 [
  {
+  "nom": "274 — la page collée survit au changement de document",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.ui.pages.clear();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — ce qui est en chemin survit au changement de document",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.depot.quitter_le_document();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — quitter n'oublie rien",
+  "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+  "avant": "        self.oublier_ce_qui_attendait();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — une livraison de l'autre document se pose comme un dépôt neuf",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "numero.filter(|n| self.depot.quittes.remove(n))",
+  "apres": "numero.filter(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — l'image perdue ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "if !self.depot.relances.abandonner(n) {",
+  "apres": "if self.depot.relances.abandonner(n) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
   "nom": "275 — des mots qui contiennent le titre s'effacent",
   "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
   "avant": "!titre.contains(&m.to_lowercase())",

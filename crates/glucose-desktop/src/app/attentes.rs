@@ -47,6 +47,13 @@ impl Attentes {
 }
 
 impl GlucoseApp {
+    /// **Ce qui attendait était pour le document qu'on quitte** : une page ou une photo en chemin. Le document suivant a
+    /// ses propres numéros, qui peuvent être les mêmes : y poser ce qui arrive remplacerait ses nœuds, sans aucun geste.
+    pub(crate) fn oublier_ce_qui_attendait(&mut self) {
+        self.ui.pages.clear();
+        self.depot.quitter_le_document();
+    }
+
     /// Chaque commande en attente redemande ce qui lui manque, ou s'applique si tout est là —
     /// avant la peinture, pour que ce qu'elle change se voie dans l'image qui suit.
     pub(crate) fn poursuivre_les_attentes(&mut self) {
