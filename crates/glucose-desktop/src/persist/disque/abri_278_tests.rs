@@ -121,7 +121,9 @@ fn abri_278_une_partie_deja_reprise_n_est_pas_rendue_deux_fois() {
     assert_eq!(e(&app).en_attente(), 1, "le premier est écrit");
     std::fs::write(&gardee, vieil_abri).unwrap();
     let (la, copie) = tuer(&d, &chemin);
-    relu_apres_l_abri(&la, &copie, &["avant", "un", "deux"]);
+    drop(relu_apres_l_abri(&la, &copie, &["avant", "un", "deux"]));
+    let o = histoire::ouvrir(&mut std::fs::File::open(&copie).unwrap()).unwrap();
+    assert_eq!(o.gestes.len(), 3, "chacun une fois");
 }
 
 /// Le document a continué sans lui — une autre copie remise à sa place : l'abri se range, il ne s'impose pas.
@@ -234,12 +236,6 @@ fn abri_278_une_poussee_ratee_s_abrite_aussi() {
     // Ce que le système avait pris, perdu avec la clé.
     std::fs::write(&copie, sain).unwrap();
     relu_apres_l_abri(&la, &copie, &["avant", "refuse"]);
-    // Ou bien gardé, après tout : il ne revient pas deux fois.
-    let (la, copie) = tuer(&d, &chemin);
-    let relue = relu_apres_l_abri(&la, &copie, &["avant", "refuse"]);
-    drop(relue);
-    let o = histoire::ouvrir(&mut std::fs::File::open(&copie).unwrap()).unwrap();
-    assert_eq!(o.gestes.len(), 2);
 }
 
 /// **Une photo trop grosse attend, et la frappe garde sa copie de secours** ; la Time Machine se lit ; tuée, la photo revient,
@@ -301,6 +297,7 @@ fn abri_278_une_photo_illisible_un_instant_reste_a_l_abri() {
     e(&relue).laisser_la_place(Some(0));
     assert!(relue.fermer_le_document());
     drop(relue);
+    assert!(abri.exists(), "gardée");
     std::fs::write(&abri, saine).unwrap();
     let relue = relu_apres_l_abri(&la, &copie, &["avant"]);
     assert_eq!(ses_octets(&relue).map(|o| o.len()), Some(poids));

@@ -50,15 +50,19 @@ fn remplace_281_il_ne_se_dit_plus_enregistre() {
         app.save_to(chemin.clone());
         let dit = app.ui.current_toast.as_ref().map(|t| t.message.clone());
         let dit = dit.unwrap_or_default();
-        assert!(dit.contains("remplacé ou effacé"), "{dit}");
-        assert_eq!(chemin.exists(), !efface);
+        // Effacé, il reprend son nom ; remplacé, la leur ne se recouvre pas.
+        assert_eq!(dit.contains("remplacé ou effacé"), !efface, "{dit}");
+        assert!(chemin.exists());
+        app.suivre_le_canevas_partage();
+        if efface {
+            assert_eq!(app.ui.synchro, None, "de nouveau enregistré");
+            assert!(app.fermer_le_document());
+            relu(&d, &chemin, &["avant", "avant-lui", "apres"], "entière");
+            continue;
+        }
         app.fermer_puis(Apres::Quitter);
         let (question, _) = app.ui.question.take().expect("la question vient");
-        let perdu = match efface {
-            true => "a effacé",
-            false => "a remplacé",
-        };
-        assert!(question.texte.contains(perdu), "{}", question.texte);
+        assert!(question.texte.contains("a remplacé"));
         let sous = d.join("sous.glucose");
         app.save_to(sous.clone());
         app.suivre_le_canevas_partage();
@@ -67,9 +71,7 @@ fn remplace_281_il_ne_se_dit_plus_enregistre() {
         assert!(app.fermer_le_document());
         let nous = ["avant", "avant-lui", "apres", "ensuite"];
         relu(&d, &sous, &nous, "la nôtre");
-        if !efface {
-            relu(&d, &chemin, &["leur"], "la leur, intacte");
-        }
+        relu(&d, &chemin, &["leur"], "la leur, intacte");
     }
 }
 
@@ -159,6 +161,35 @@ fn remplace_281_regarder_ne_dit_rien() {
     app.fermer_puis(Apres::Quitter);
     assert!(app.ui.question.is_none() && app.ui.fermer_la_fenetre);
     relu(&d, &chemin, &["avant", "leur"], "la leur, intacte");
+}
+
+/// Effacé, la question le dit, et ce qui se perd est le document entier ; « Enregistrer sous », au nom qu'elle propose, le garde.
+#[test]
+fn remplace_281_efface_la_question_le_dit() {
+    let (mut app, d, chemin) = nomme("petit-281-efface");
+    std::fs::remove_file(&chemin).unwrap();
+    noter(&mut app, "apres", "après");
+    app.fermer_puis(Apres::Quitter);
+    let (question, _) = app.ui.question.as_ref().expect("la question vient");
+    assert!(question.texte.contains("a effacé"), "{}", question.texte);
+    crate::dialogue::epreuve::choisir(Some(vec![chemin.clone()]));
+    app.repondre_a_la_question(Some(Reponse::Oui));
+    app.suivre_les_fichiers_choisis();
+    assert!(app.ui.fermer_la_fenetre);
+    drop(app);
+    relu(&d, &chemin, &["avant", "apres"], "entière");
+}
+
+/// Réservé à soi, un document le reste enregistré sous un autre nom.
+#[test]
+fn remplace_281_enregistrer_sous_garde_les_droits() {
+    use std::os::unix::fs::PermissionsExt;
+    let (mut app, d, chemin) = nomme("petit-281-droits");
+    std::fs::set_permissions(&chemin, PermissionsExt::from_mode(0o600)).unwrap();
+    let sous = d.join("sous.glucose");
+    app.save_to(sous.clone());
+    let droits = std::fs::metadata(&sous).unwrap().permissions().mode();
+    assert_eq!(droits & 0o777, 0o600);
 }
 
 /// Déplacé pendant qu'on y écrit, il vit toujours : on y continue, comme avant.

@@ -95,7 +95,7 @@
     ]
   },
   {
-    "nom": "La copie de secours s'efface avant que le texte soit écrit",
+    "nom": "Les textes qui attendent se disent écrits",
     "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
     "avant": "            false => Err(self.attente.pourquoi()),\n        }\n    }\n\n    /// **Une poussée ratée",
     "apres": "            false => Ok(Synchronise(())),\n        }\n    }\n\n    /// **Une poussée ratée",
@@ -338,7 +338,7 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "abri_278_une_poussee"
+      "abri_278_une_partie_deja"
     ]
   },
   {

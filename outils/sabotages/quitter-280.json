@@ -381,9 +381,9 @@
   },
   {
     "nom": "La vue refusée emporte la photo de l'abri",
-    "fichier": "crates/glucose-desktop/src/persist/disque/fermer.rs",
-    "avant": "                e.oublier_les_textes();\n",
-    "apres": "                e.oublier_ce_qui_attend();\n",
+    "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+    "avant": "            Ordre::OublierLesTextes => {\n",
+    "apres": "            Ordre::OublierLesTextes => {\n                self.abri.oublier_les_images();\n",
     "cmd": [
       "bash",
       "outils/borne.sh",

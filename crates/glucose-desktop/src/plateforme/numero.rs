@@ -59,7 +59,10 @@ fn numero(m: &std::fs::Metadata) -> String {
 /// Ouvert en lecture, partagé : un document que Glucose écrit en ce moment s'ouvre aussi.
 #[cfg(windows)]
 fn systeme(chemin: &Path) -> Option<String> {
-    tenu(&File::open(chemin).ok()?)
+    use std::os::windows::fs::OpenOptionsExt;
+    // Sans rien y lire : un antivirus relit un fichier qu'on ouvre en lecture juste après l'avoir écrit.
+    let ouvert = std::fs::OpenOptions::new().access_mode(0).open(chemin);
+    tenu(&ouvert.ok()?)
 }
 
 #[cfg(windows)]

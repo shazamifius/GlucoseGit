@@ -214,7 +214,9 @@ impl GlucoseApp {
         }
         let instant = now_millis();
         let ancien = self.disque.ecriture.as_ref().map(|e| e.chemin.clone());
-        match self.disque.ecriture.as_ref().map(|e| e.chemin == path) {
+        // Effacé par un autre, il peut reprendre son nom : rien n'y est, et c'est notre version qui s'y pose (🐞 281).
+        let efface = self.son_nom_est_pris() && !path.exists();
+        match (self.disque.ecriture.as_ref()).map(|e| e.chemin == path && !efface) {
             Some(true) => {}
             Some(false) => {
                 // Ce qui attend s'écrit d'abord dans l'ancien fichier : la copie l'emporte.

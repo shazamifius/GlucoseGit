@@ -40,8 +40,8 @@
   {
     "nom": "Le témoin n'en dit rien",
     "fichier": "crates/glucose-desktop/src/app/collaborer/temoin.rs",
-    "avant": "            _ if self.son_nom_est_pris() => Some(Synchro::Remplace),\n",
-    "apres": "",
+    "avant": "            _ if self.son_nom_est_pris() && temoin",
+    "apres": "            _ if false && temoin",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -186,7 +186,7 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "remplace_281_il_ne"
+      "remplace_281_efface"
     ]
   },
   {
@@ -282,6 +282,44 @@
       "glucose-desktop",
       "--lib",
       "remplace_281_alleger"
+    ]
+  },
+  {
+    "nom": "Effacé, il ne reprend pas son nom",
+    "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+    "avant": "e.chemin == path && !efface",
+    "apres": "e.chemin == path && !(efface && false)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_efface"
+    ]
+  },
+  {
+    "nom": "Enregistré sous un autre nom, il s'ouvre à tous",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/remplace.rs",
+    "avant": "        la_bas.set_permissions(self.fichier.metadata()?.permissions())?;\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_enregistrer_sous_garde"
     ]
   },
   {

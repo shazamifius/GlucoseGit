@@ -29,6 +29,9 @@ fn naissance_279_le_brouillon_ne_nait_pas_et_rien_ne_se_perd() {
             true => {
                 app.save_to(d.join("sain.glucose"));
                 assert!(!app.is_dirty());
+                let mut neuf = std::fs::File::open(d.join("sain.glucose")).unwrap();
+                let gestes = histoire::ouvrir(&mut neuf).unwrap().gestes.len();
+                assert_eq!(gestes, 2, "enregistré : tout y est, sans un geste de plus");
                 d.join("sain.glucose")
             }
             false => {
@@ -220,9 +223,10 @@ fn quitter_280_rouvert_illisible_il_ne_recouvre_rien() {
     app.save_to(chemin.clone());
     #[cfg(unix)]
     {
-        let lien = d.join("lien.glucose");
-        std::os::unix::fs::symlink(&chemin, &lien).unwrap();
-        app.save_to(lien);
+        // Le même, par un autre chemin.
+        let autre = d.join("autre-chemin");
+        std::os::unix::fs::symlink(&d, &autre).unwrap();
+        app.save_to(autre.join(chemin.file_name().unwrap()));
     }
     assert_eq!(
         std::fs::read(&chemin).unwrap(),

@@ -169,6 +169,8 @@ fn plein_278_la_frappe_garde_sa_copie_tant_que_le_texte_n_est_pas_ecrit() {
     app.consigner();
     assert!(e(&app).synchroniser().is_err());
     assert!(gardee.exists(), "le geste n'est pas écrit : elle reste");
+    let histoire = app.lire_l_histoire();
+    assert!(histoire.is_none(), "l'histoire ne se dit pas entière sans lui");
     e(&app).laisser_la_place(None);
     assert!(e(&app).synchroniser().is_ok());
     assert!(!gardee.exists(), "écrit, elle s'en va");
