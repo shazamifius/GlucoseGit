@@ -174,12 +174,12 @@ fn partage_309_un_fichier_qui_ne_se_lit_pas_se_nomme() {
 /// **Une image que Glucose ne décode pas garde son nom** : le refus le dit.
 #[test]
 fn partage_309_une_image_qui_ne_se_decode_pas_se_nomme() {
-    let copies = Copies::nouvelles("tiff");
+    let copies = Copies::nouvelles("exr");
     let mut app = copies.application();
-    let tiff = b"II*\0\x08\0\0\0\0\0\0\0";
-    partager(&mut app, copies.partage(&[("plan.tiff", tiff)]));
+    let exr = b"v/1\x01\x02\0\0\0channels";
+    partager(&mut app, copies.partage(&[("plan.exr", exr)]));
     let dit = message(&app).expect("un compte-rendu");
-    assert!(dit.contains("« plan.tiff » n'est ni"), "{dit}");
+    assert!(dit.contains("« plan.exr » n'est ni"), "{dit}");
     assert!(copies.noms().is_empty(), "sa copie se retire");
 }
 

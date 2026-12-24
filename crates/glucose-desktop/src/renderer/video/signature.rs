@@ -38,8 +38,8 @@ pub(crate) fn est_video(debut: &[u8]) -> bool {
         || (debut.starts_with(b"RIFF") && debut.get(8..12) == Some(b"AVI "))
 }
 
-/// **Ces premiers octets sont-ils ceux d'une image que Glucose décode** ? Un TIFF ou un AVIF se reconnaît aussi, mais ne s'y lit
-/// pas : le dire image lui ferait perdre son nom, que le refus doit dire.
+/// **Ces premiers octets sont-ils ceux d'une image que Glucose décode** ? Un EXR ou un AVIF se reconnaît aussi, mais ne s'y lit
+/// pas : le dire image lui ferait perdre son nom, que le refus doit dire. Un TIFF ne se lit que sur Mac.
 pub(crate) fn est_image(debut: &[u8]) -> bool {
     crate::renderer::photo::heic::est_heic(debut)
         || image::guess_format(debut).is_ok_and(|format| format.reading_enabled())
@@ -72,7 +72,7 @@ mod tests {
         [&[0, 0, 0, 24][..], b"ftyp", marque].concat()
     }
 
-    /// Une photo d'iPhone, un PNG et un JPEG sont des images ; un texte, une vidéo, une archive, un TIFF n'en sont pas.
+    /// Une photo d'iPhone, un PNG et un JPEG sont des images ; un texte, une vidéo, une archive, un EXR n'en sont pas.
     #[test]
     fn partage_309_une_image_se_reconnait_a_ses_premiers_octets() {
         let png = b"\x89PNG\r\n\x1a\n\0\0\0\x0d";
@@ -82,7 +82,7 @@ mod tests {
         for autre in [
             &ftyp(b"isom")[..],
             b"PK\x03\x04\0\0\0\0\0\0\0\0",
-            b"II*\0\x08\0\0\0\0\0\0\0",
+            b"v/1\x01\x02\0\0\0chan",
             &ftyp(b"avif"),
             b"# Un titre\n\n",
             b"",
