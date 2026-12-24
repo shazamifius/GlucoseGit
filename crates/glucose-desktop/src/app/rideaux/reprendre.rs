@@ -38,7 +38,7 @@ pub(super) struct Suivies {
 
 impl GlucoseApp {
     /// **La salle répond-elle** : le noyau n'ouvre et ne reprend un rideau que relié.
-    pub(crate) fn dire_au_rideau_si_l_on_est_relie(&mut self) {
+    fn dire_au_rideau_si_l_on_est_relie(&mut self) {
         use crate::agents::publique::lien::EtatDuLien;
         let partage = self.lancement.agents.partage.as_ref();
         let relie =
@@ -50,8 +50,9 @@ impl GlucoseApp {
     pub(super) fn reprendre_mon_rideau(&mut self, tableau: &str) {
         let demandee = self.store.reprendre_mon_rideau(tableau);
         let attendues = &mut self.lancement.agents.reprises;
-        attendues.retain(|a| a.tableau != tableau);
-        if demandee {
+        if !demandee {
+            attendues.retain(|a| a.tableau != tableau);
+        } else if attendues.iter().all(|a| a.tableau != tableau) {
             attendues.push(Attendue {
                 tableau: tableau.to_string(),
                 depuis: Instant::now(),
@@ -116,6 +117,12 @@ impl GlucoseApp {
         let reste = |a: &Attendue| PATIENCE.saturating_sub(a.depuis.elapsed());
         let reste = muettes.map(reste).min()?;
         Some(u64::try_from(reste.as_millis()).map_or(u64::MAX, |ms| ms + 1))
+    }
+
+    /// Ce que cet appareil retient de ses rideaux s'écrit dès que cela change.
+    pub(crate) fn suivre_mes_rideaux(&mut self) {
+        self.dire_au_rideau_si_l_on_est_relie();
+        self.retenir_mes_rideaux();
     }
 
     /// **La bande montrait un rideau sous un nom qu'il n'a plus** : elle le montre encore, sous celui d'aujourd'hui.

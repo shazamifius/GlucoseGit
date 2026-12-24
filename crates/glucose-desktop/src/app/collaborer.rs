@@ -314,6 +314,7 @@ impl GlucoseApp {
         self.dire_qui_est_la();
         self.tenir_le_temoin();
         let Some(cp) = self.lancement.agents.partage.as_ref() else {
+            self.suivre_mes_rideaux();
             return self.dire_les_rideaux_d_ici();
         };
         // Un autre document s'est ouvert (le chargement quitte le partage) : le fil s'arrête aussi.
@@ -341,6 +342,7 @@ impl GlucoseApp {
             self.saved_version = self.store.version;
         }
         self.dire_les_sautees();
+        self.suivre_mes_rideaux();
         let defaits = self.faire_partir();
         self.dire_qui_ne_lit_pas();
         self.demander_ce_qui_manque();

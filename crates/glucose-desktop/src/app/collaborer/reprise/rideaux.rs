@@ -24,7 +24,7 @@ impl MesRideaux {
     /// Une version d'avant ne les écrivait pas : aucun.
     pub(super) fn lus(souvenir: &Json) -> Self {
         let noms = |cle| match souvenir.get(cle) {
-            Some(Json::Tableau(noms)) => (noms.iter())
+            Some(Json::Liste(noms)) => (noms.iter())
                 .filter_map(|n| n.as_str().map(str::to_string))
                 .collect(),
             _ => BTreeSet::new(),
@@ -36,7 +36,7 @@ impl MesRideaux {
     }
 
     pub(super) fn ecrits(&self) -> [(&'static str, Json); 2] {
-        let noms = |s: &BTreeSet<String>| Json::Tableau(s.iter().map(Json::texte).collect());
+        let noms = |s: &BTreeSet<String>| Json::Liste(s.iter().map(Json::texte).collect());
         [
             ("rideaux_a_reprendre", noms(&self.reprises)),
             ("rideaux_retires", noms(&self.retires)),
@@ -71,5 +71,35 @@ impl GlucoseApp {
             Ok(()) => self.lancement.agents.rideaux_retenus = rideaux,
             Err(e) => crate::dire_erreur!("[Glucose] rideaux partagés : pas retenus ({e})"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{document_partage, relancer, souvenir};
+    use super::*;
+    use crate::persist::disque::tests::dossier;
+
+    /// **La demande tient à travers un arrêt net**, dès qu'elle est faite et sans réseau ; retirée, elle ne revient pas.
+    #[test]
+    fn partager_4_une_reprise_demandee_survit_a_un_arret_net() {
+        let d = dossier("canevas-reprise-de-rideau");
+        let (mut app, chemin, _) = document_partage(&d);
+        let attendu = MesRideaux {
+            reprises: BTreeSet::from(["rideau-r1~appareil0a-k3-1".to_string()]),
+            retires: BTreeSet::from(["rideau-r2~appareil0a-k3-2".to_string()]),
+        };
+        app.store.reprises.clone_from(&attendu.reprises);
+        app.store.rideaux_retires.clone_from(&attendu.retires);
+        app.suivre_mes_rideaux();
+        let garde = |d| souvenir(d, &chemin).expect("le souvenir").rideaux;
+        assert_eq!(garde(&d), attendu);
+        drop(app);
+        let mut relance = relancer(&d);
+        assert_eq!(MesRideaux::de(&relance.store), attendu);
+        relance.store.reprises.clear();
+        relance.store.rideaux_retires.clear();
+        relance.suivre_mes_rideaux();
+        assert_eq!(garde(&d), MesRideaux::default());
     }
 }

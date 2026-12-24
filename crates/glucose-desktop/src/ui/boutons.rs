@@ -288,7 +288,7 @@ pub(crate) fn eteint(ui: &UiState, action: &UiAction) -> bool {
 
 /// Ne fait-on que regarder ce qui est à l'écran ? Tout le canevas, ou le rideau qu'un autre montre.
 fn regarde(ui: &UiState) -> bool {
-    ui.synchro == Some(super::Synchro::Regarde) || ui.montre_par.is_some()
+    ui.synchro == Some(super::Synchro::Regarde) || ui.montre_par.is_some() || ui.reprise_attendue
 }
 
 /// **Ce qu'un bouton de la barre fait lui-même**, avant que l'application n'en reçoive
@@ -299,6 +299,9 @@ pub(crate) fn effet_du_bouton(ui: &mut UiState, action: UiAction) -> Option<UiAc
     if eteint(ui, &action) {
         ui.show_toast(match &ui.montre_par {
             Some(qui) => format!("Seul le propriétaire de ce rideau y écrit : {qui}"),
+            None if ui.reprise_attendue => {
+                "Ton rideau attend d'être repris : tu ne peux pas y écrire d'ici là".into()
+            }
             None => "Tu regardes seulement : ce canevas ne se modifie pas d'ici".into(),
         });
         return None;

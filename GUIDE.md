@@ -264,8 +264,10 @@ membrane, sans toucher à son contenu. Il reste visible sur le bord, à la large
 souris ; un clic passe de l'un à l'autre, `Échap` ramène à la membrane. Dans un canevas partagé, un rideau
 **n'est que chez vous** : ni les autres, ni le serveur ne le reçoivent. Le globe, sous la flèche de retour,
 décide de qui le voit : vous seul, ou tout le monde. Même ouvert, **vous seul y écrivez**, et seulement depuis
-l'appareil où vous l'avez ouvert. Il ne s'ouvre que relié au canevas ; le reprendre se peut toujours, et il
-disparaît alors de chez les autres dès que vous êtes reliés. Ce qu'ils en avaient reçu, ils ont pu le garder.
+l'appareil où vous l'avez ouvert. Il ne s'ouvre que relié au canevas. Le reprendre se fait quand le canevas répond :
+d'ici là, et jusqu'à votre reconnexion si vous n'avez pas de réseau, les autres le voient encore et vous ne pouvez pas
+y écrire ; le globe, ou `Ctrl+Z`, retire la demande. Repris, il ne se rouvre que par le globe, jamais par `Ctrl+Z`.
+Ce que les autres en avaient reçu, ils ont pu le garder.
 
 Si quelqu'un retire la membrane sans savoir que vous venez d'y ouvrir un rideau, elle revient chez tous, avec lui.
 Vous avez perdu l'appareil qui l'avait ouvert ? Depuis un autre, au même nom, supprimez la membrane : Glucose

@@ -30,7 +30,7 @@ fn lancer(d: &Path) -> GlucoseApp {
 
 /// Un document enregistré dans ce dossier, puis partagé — sa base revenue numérotée (n° 1) : il
 /// est dans la salle.
-fn document_partage(d: &Path) -> (GlucoseApp, PathBuf, Code) {
+pub(in crate::app::collaborer) fn document_partage(d: &Path) -> (GlucoseApp, PathBuf, Code) {
     let code = Code::neuf([7; 32]);
     let boite = crate::agents::Boite::nouvelle(Arc::new(|| {}));
     document_partage_par(
@@ -157,6 +157,7 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
         lecture: Lecture::ParChamp,
         intact: false,
         trace: souvenir(&d, &chemin).and_then(|s| s.trace),
+        rideaux: Default::default(),
     };
     assert_eq!(souvenir(&d, &chemin), Some(attendu.clone()));
     drop(app);
@@ -297,6 +298,7 @@ fn revenir_quitter_garde_le_code_et_partager_y_revient() {
         lecture: Lecture::ParChamp,
         intact: false,
         trace: souvenir(&d, &chemin).and_then(|s| s.trace),
+        rideaux: Default::default(),
     };
     assert_eq!(
         souvenir(&d, &chemin),

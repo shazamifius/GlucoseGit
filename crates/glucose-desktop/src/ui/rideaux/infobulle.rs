@@ -22,7 +22,11 @@ const ENTRE: f32 = 6.0;
 const ECART: f32 = 8.0;
 
 /// **Le nom d'un geste, et ce qu'il fait** — en toutes lettres, sans jargon.
-pub fn dire(geste: &Geste, ouvert: Option<Ouverture>) -> (&'static str, &'static str) {
+pub fn dire(
+    geste: &Geste,
+    ouvert: Option<Ouverture>,
+    attend: bool,
+) -> (&'static str, &'static str) {
     match geste {
         Geste::Ouvrir(_) => (
             "Ouvrir le rideau",
@@ -35,6 +39,10 @@ pub fn dire(geste: &Geste, ouvert: Option<Ouverture>) -> (&'static str, &'static
         Geste::Revenir => (
             "Revenir à la membrane",
             "retour à la membrane que ce rideau accompagne",
+        ),
+        Geste::Partager if attend => (
+            "Rideau en train d'être repris",
+            "les autres le voient encore, et tu ne peux pas y écrire ; un clic pour le laisser ouvert",
         ),
         Geste::Partager => match ouvert {
             Some(Ouverture::Montre) => (
@@ -91,7 +99,7 @@ pub(in crate::ui) fn tenir(
     let Some(r) = ui.rideaux.as_ref() else {
         return;
     };
-    let (nom, phrase) = dire(&r.languettes[i].0, r.ouvert);
+    let (nom, phrase) = dire(&r.languettes[i].0, r.ouvert, ui.reprise_attendue);
     let s = ui.scale();
     let cle = (i, nom.to_string(), s.to_bits(), theme.empreinte());
     if ui.infobulle_cache.as_ref().is_some_and(|c| c.cle == cle) {

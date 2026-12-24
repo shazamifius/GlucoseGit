@@ -14,7 +14,7 @@
 
 use super::journal::{difference, Main};
 use super::noms_de_tableaux::{
-    ferme_de, noms_sous, ouvert_dit, ouvert_par, renommer_partout, rideaux_dits,
+    au_present, ferme_de, noms_sous, ouvert_dit, ouvert_par, renommer_partout, rideaux_dits,
 };
 use super::rideau_ouvert::{Ouverture, Retenue};
 use super::Store;
@@ -26,6 +26,11 @@ impl Store {
             p.relie = relie;
         }
         self.demander_les_reprises();
+    }
+
+    /// Le nom que mon rideau porte aujourd'hui, si ce n'est plus celui-ci.
+    pub fn nom_d_aujourd_hui(&self, tableau: &str) -> Option<String> {
+        au_present(&self.project, tableau, &self.appareil)
     }
 
     /// Ce rideau, ou celui d'où l'on ouvre ce tableau, attend d'être repris : il ne se lit plus que.
@@ -69,7 +74,9 @@ impl Store {
     pub(super) fn defaire_la_demande(&mut self) -> bool {
         let rang = self.rang_d_annulation();
         let ouverte = self.journal.is_open();
-        let derniere = self.derniere_demande.take_if(|(_, r)| *r == rang && !ouverte);
+        let derniere = self
+            .derniere_demande
+            .take_if(|(_, r)| *r == rang && !ouverte);
         let Some((nom, _)) = derniere else {
             return false;
         };
@@ -93,6 +100,10 @@ impl Store {
             .collect();
         self.reprises.retain(|r| la.contains(r));
         for nom in la {
+            // Son ouverture d'abord, numérotée : jamais deux états en route.
+            if self.partage.as_ref().is_some_and(|p| p.dit_encore(&nom)) {
+                continue;
+            }
             // Ce que la reprise change, joué sur une copie : ici, rien ne bouge avant son retour.
             let neufs = self.noms_a_changer(Some(&nom));
             let mut apres = self.project.clone();
@@ -100,11 +111,8 @@ impl Store {
             let (Some(p), Some(tx)) = (&mut self.partage, difference(&self.project, &apres)) else {
                 continue;
             };
-            // Son ouverture d'abord, numérotée : jamais deux états en route.
-            if !p.dit_encore(&nom) {
-                let moi = self.proprietaire.as_deref();
-                p.envoyer_sans_rien_faire(Main::Humain, &tx.a_partager(&apres), (&apres, moi));
-            }
+            let moi = self.proprietaire.as_deref();
+            p.envoyer_sans_rien_faire(Main::Humain, &tx.a_partager(&apres), (&apres, moi));
         }
     }
 

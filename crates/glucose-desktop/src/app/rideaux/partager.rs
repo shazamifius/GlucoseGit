@@ -1,5 +1,5 @@
 //! **PARTAGE-4 — à qui son rideau est ouvert** : la languette sous « revenir », dans un canevas partagé, le demande. Les refus sont
-//! au noyau ; ici, ce qu'on en dit.
+//! au noyau ; ici, ce qu'on en dit. Le reprendre : [`super::reprendre`].
 
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
@@ -10,11 +10,6 @@ const CHOIX: [(Ouverture, &str); 2] = [
     (Ouverture::MoiSeul, "Moi seul"),
     (Ouverture::Montre, "Tout le monde le voit, moi seul y écris"),
 ];
-
-/// Ce que lit qui reprend son rideau. Vrai aussi sans réseau, ici ou chez un autre : la reprise attend alors la connexion.
-const REPRIS: &str =
-    "Les autres ne voient plus ton rideau dès que vous êtes reliés. Ce que tu y écris désormais \
-                      reste chez toi. Ce qu'ils en avaient reçu, ils ont pu le garder.";
 
 /// Ce que les autres garderont, et ce que rien n'empêche : une lettre n'est pas signée, et un Glucose d'avant ne connaît pas la
 /// règle.
@@ -51,8 +46,11 @@ fn ce_qui_retient(retenue: Retenue, anciens: &[String]) -> String {
              puis recommence.",
             anciens.join(", ")
         ),
-        Retenue::RepriseEnRoute => "Ton rideau vient d'être repris : il pourra se rouvrir dès que le canevas partagé \
-                                    l'aura appris. Recommence dans un instant."
+        Retenue::RepriseDemandee => "Ton rideau attend d'être repris : tu ne peux pas y écrire, et il se fermera dès que \
+                                     le canevas partagé aura répondu."
+            .into(),
+        Retenue::DejaRepris => "Ton rideau est repris : Ctrl+Z ne le rouvre pas aux autres. Pour le rouvrir, passe par sa \
+                                languette."
             .into(),
     }
 }
@@ -77,6 +75,9 @@ impl GlucoseApp {
         let Some(ouvert) = self.store.mon_rideau(&tableau) else {
             return;
         };
+        if self.store.reprise_demandee(&tableau) {
+            return self.demander_si_la_reprise_tient(tableau);
+        }
         if ouvert == Ouverture::MoiSeul && self.dire_ce_qui_le_retient(&tableau) {
             return;
         }
@@ -119,15 +120,11 @@ impl GlucoseApp {
         {
             return;
         }
-        if let Some(neuf) = self.store.ouvrir_mon_rideau(tableau, *a_qui) {
-            // La bande montrait celui-là : elle le montre encore, sous son nom neuf.
-            for choisi in self.ui.rideaux_choisis.values_mut() {
-                if choisi == tableau {
-                    choisi.clone_from(&neuf);
-                }
-            }
-            if *a_qui == Ouverture::MoiSeul {
-                self.ui.show_toast_a_lire(REPRIS);
+        match a_qui {
+            Ouverture::MoiSeul => self.reprendre_mon_rideau(tableau),
+            Ouverture::Montre => {
+                self.store.ouvrir_mon_rideau(tableau);
+                self.garder_les_rideaux_choisis();
             }
         }
         self.sonder();
@@ -166,7 +163,12 @@ impl GlucoseApp {
             let anciens = self.compter_les_glucose_anciens();
             ce_qui_retient(r, &anciens)
         });
-        let refermes = refermes(std::mem::take(&mut self.store.rideaux_refermes));
+        let reprises = self.suivre_les_reprises();
+        let combien = std::mem::take(&mut self.store.rideaux_refermes);
+        if combien > 0 {
+            self.garder_les_rideaux_choisis();
+        }
+        let refermes = refermes(combien.saturating_sub(reprises.faites));
         let mut repris = (self.store.partage.as_mut())
             .map_or_else(Vec::new, |p| std::mem::take(&mut p.rideaux_repris));
         repris.sort();
@@ -176,6 +178,7 @@ impl GlucoseApp {
         let agents = &self.lancement.agents;
         let garde = (agents.partage.as_ref()).and_then(|cp| cp.dire_ce_qui_est_retenu());
         let phrases: Vec<String> = (garde.into_iter().chain(refuse).chain(retenu))
+            .chain(reprises.phrase.map(str::to_string))
             .chain(refermes)
             .chain(repris)
             .collect();

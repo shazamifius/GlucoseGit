@@ -53,8 +53,8 @@
  {
   "nom": "la demande part avant que son ouverture ne soit numérotée",
   "fichier": "crates/glucose-core/src/store/reprendre.rs",
-  "avant": "if !p.dit_encore(&nom) {",
-  "apres": "if !p.reprise_en_route(&nom) {",
+  "avant": "is_some_and(|p| p.dit_encore(&nom))",
+  "apres": "is_some_and(|p| p.reprise_en_route(&nom))",
   "cmd": [
    "cargo",
    "test",

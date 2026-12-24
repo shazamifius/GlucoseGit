@@ -515,7 +515,11 @@ fn partager_4_annuler_une_reprise_ne_rouvre_jamais() {
             (_, false) => Some(Retenue::RepriseDemandee),
             (_, true) => Some(Retenue::DejaRepris),
         };
-        assert_eq!(alice.rideau_retenu.take(), dit, "relié {relie}, reçue {recue}");
+        assert_eq!(
+            alice.rideau_retenu.take(),
+            dit,
+            "relié {relie}, reçue {recue}"
+        );
         assert_eq!(alice.reprise_demandee(&nomme(&alice, &t)), relie && !recue);
         let la = textes(&alice, &main).unwrap();
         assert!(la.contains(&"avant".into()), "un autre geste s'est défait");

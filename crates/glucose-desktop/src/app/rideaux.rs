@@ -192,6 +192,7 @@ impl GlucoseApp {
 }
 
 mod partager;
+pub(crate) mod reprendre;
 
 #[cfg(test)]
 mod partager_tests;

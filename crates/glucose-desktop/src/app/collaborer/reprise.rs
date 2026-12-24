@@ -35,6 +35,9 @@ use glucose_core::store::journal::par_propriete::Lecture;
 use std::path::Path;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
+pub(crate) mod rideaux;
+use rideaux::MesRideaux;
+
 /// Le fichier, dans le dossier de Glucose.
 pub const FICHIER: &str = crate::chemins::CANEVAS;
 
@@ -60,6 +63,8 @@ pub struct Souvenir {
     /// **De quoi reconnaître ce document** (🐞 270) : un nom de fichier se reprend. `None` : écrit par
     /// une version d'avant ; le contenu de la salle en décidera.
     pub trace: Option<Trace>,
+    /// Ce que cet appareil retient de ses rideaux ouverts.
+    pub rideaux: MesRideaux,
 }
 
 /// Ce qui suit le nom d'un fichier dont un autre a pris la place, dans les souvenirs.
@@ -94,6 +99,7 @@ pub fn lire(fichier: &Path, document: &str) -> Option<Souvenir> {
         },
         intact: s.get("intact").and_then(Json::as_bool).unwrap_or(false),
         trace: s.get("trace").and_then(Json::as_str).and_then(Trace::lire),
+        rideaux: MesRideaux::lus(&s),
     })
 }
 
@@ -103,6 +109,7 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
     tous.retain(|(d, _)| d != document);
     if let Some(s) = souvenir {
         // Jamais « confirme » : un Glucose d'avant y lirait un numéro exact.
+        let [a_reprendre, retires] = s.rideaux.ecrits();
         let valeur = Json::objet([
             ("code", Json::texte(s.code.clone())),
             ("retenu", Json::Nombre(s.retenu as f64)),
@@ -114,6 +121,8 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
                 "trace",
                 Json::texte(s.trace.map_or_else(String::new, |t| t.ecrire())),
             ),
+            a_reprendre,
+            retires,
         ]);
         tous.push((document.to_string(), valeur));
     }
@@ -208,6 +217,7 @@ impl GlucoseApp {
             lecture: Lecture::ParChamp,
             intact: false,
             trace: None,
+            rideaux: MesRideaux::de(&self.store),
         };
         self.retenir_le_canevas(Some((document.display().to_string(), s)));
     }
@@ -236,6 +246,7 @@ impl GlucoseApp {
             lecture: cp.borne.lecture,
             intact: self.sans_nom_ni_geste(),
             trace: self.disque.ecriture.as_ref().map(Ecriture::trace),
+            rideaux: MesRideaux::de(&self.store),
         };
         Some((self.document_du_canevas()?, s))
     }
@@ -244,7 +255,11 @@ impl GlucoseApp {
     /// souvenir d'avant reste sur le disque, et la relance ramènerait dans l'ancienne salle.
     pub(crate) fn retenir_le_canevas(&mut self, souvenir: Option<(String, Souvenir)>) {
         if let Some((document, s)) = souvenir {
-            if let Err(e) = retenir(&self.disque.canevas, &document, Some(&s)) {
+            let garde = retenir(&self.disque.canevas, &document, Some(&s));
+            if garde.is_ok() {
+                self.lancement.agents.rideaux_retenus = s.rideaux;
+            }
+            if let Err(e) = garde {
                 crate::dire_erreur!("[Glucose] canevas partagé : pas retenu ({e})");
                 self.ui.show_toast_a_lire(format!(
                     "Ce partage n'a pas pu être gardé sur le disque : après une relance, ce document \
@@ -277,7 +292,10 @@ impl GlucoseApp {
     /// elle, deux personnes loin de la salle donnaient le même numéro à deux nœuds, et l'un prenait la place de l'autre.
     pub(crate) fn reconnaitre_le_document(&mut self, ouvert: &Ouvert, chemin: &Path) {
         self.garder_ou_mettre_de_cote_sa_salle(ouvert, chemin);
-        if lire(&self.disque.canevas, &chemin.display().to_string()).is_none() {
+        let retenu = lire(&self.disque.canevas, &chemin.display().to_string());
+        let sans_salle = retenu.is_none();
+        self.retrouver_mes_rideaux(retenu.map(|s| s.rideaux).unwrap_or_default());
+        if sans_salle {
             return;
         }
         // Sans hasard du système, il n'y a pas de partage non plus : `nouvelle_marque` le dira alors.
@@ -363,6 +381,7 @@ impl GlucoseApp {
             lecture: cp.borne.lecture,
             intact: self.sans_nom_ni_geste(),
             trace: cp.borne.trace,
+            rideaux: MesRideaux::de(&self.store),
         };
         self.retenir_le_canevas(self.document_du_canevas().map(|d| (d, s)));
     }

@@ -347,6 +347,9 @@ impl GlucoseApp {
         if let Some(qui) = self.store.montre_par_un_autre(board) {
             return Some(self.seul_y_ecrit(qui));
         }
+        if self.store.reprise_demandee(board) {
+            return Some("ce rideau attend d'être repris".into());
+        }
         (self.store.rideaux_emportes(board, notes).0 > 0).then(|| {
             "un autre de tes appareils a ouvert un rideau dans cette membrane ; pour l'en retirer, supprime-la".into()
         })

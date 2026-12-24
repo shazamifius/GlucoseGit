@@ -1,0 +1,197 @@
+[
+ {
+  "nom": "la demande ne s'écrit pas sur le disque",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
+  "avant": "        self.dire_au_rideau_si_l_on_est_relie();\n        self.retenir_mes_rideaux();",
+  "apres": "        self.dire_au_rideau_si_l_on_est_relie();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "le disque ne rend pas la demande",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/rideaux.rs",
+  "avant": "self.store.reprises.clone_from(&retenus.reprises);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "le disque ne rend pas les rideaux retirés",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/rideaux.rs",
+  "avant": "self.store.rideaux_retires.clone_from(&retenus.retires);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "les outils restent allumés pendant l'attente",
+  "fichier": "crates/glucose-desktop/src/ui/boutons.rs",
+  "avant": " || ui.reprise_attendue\n",
+  "apres": "\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "la bande ne voit pas la demande",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "        a_plusieurs,\n        attend,\n    );",
+  "apres": "        a_plusieurs,\n        false,\n    );",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "l'attente se dit aussitôt",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
+  "avant": "(!relie || a.depuis.elapsed() >= PATIENCE)",
+  "apres": "(!relie || a.depuis.elapsed() >= Duration::ZERO)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "sans réseau, l'attente se tait",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
+  "avant": "(!relie || a.depuis.elapsed() >= PATIENCE)",
+  "apres": "(a.depuis.elapsed() >= PATIENCE)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "l'attente se redit à chaque tour",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
+  "avant": "                    a.dite = true;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "repris, il se dit aussi refermé",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/partager.rs",
+  "avant": "combien.saturating_sub(reprises.faites)",
+  "apres": "combien",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "la bande perd le rideau qui change de nom",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
+  "avant": "                *choisi = neuf;",
+  "apres": "                let _ = neuf;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "la languette repose la question d'ouvrir",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/partager.rs",
+  "avant": "        if self.store.reprise_demandee(&tableau) {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "trop tard pour renoncer, rien ne se dit",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
+  "avant": "                self.store.rideau_retenu = Some(Retenue::RepriseDemandee);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "la boucle ne se réveille pas",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
+  "avant": "filter(|a| !a.dite);",
+  "apres": "filter(|a| a.dite);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ }
+]

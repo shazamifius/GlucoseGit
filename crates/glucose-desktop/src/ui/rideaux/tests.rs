@@ -209,7 +209,7 @@ fn rideau_85_la_languette_survolee_dit_son_nom_et_son_effet() {
         .unwrap()
         .languettes
         .iter()
-        .map(|(g, _)| infobulle::dire(g, None))
+        .map(|(g, _)| infobulle::dire(g, None, false))
         .collect();
     for (nom, phrase) in &dits {
         assert!(

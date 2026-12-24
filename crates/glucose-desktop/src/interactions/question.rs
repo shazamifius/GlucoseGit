@@ -213,6 +213,7 @@ impl GlucoseApp {
             Suite::OublierLesAgents => self.repondre_aux_agents(reponse),
             Suite::Collaborer => self.repondre_a_collaborer(reponse),
             Suite::OuvrirMonRideau(tableau) => self.ouvrir_mon_rideau(&tableau, reponse),
+            Suite::RenoncerALaReprise(tableau) => self.renoncer_a_la_reprise(&tableau, oui),
             Suite::EmporterUnRideau(tableau) => self.emporter_un_rideau(&tableau, oui),
             Suite::CopieMd | Suite::MisesAJour | Suite::Minicarte | Suite::Reglages => {
                 self.suivre_un_reglage(&suite, reponse)

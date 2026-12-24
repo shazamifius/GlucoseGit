@@ -127,19 +127,21 @@ impl Rideaux {
 }
 
 /// Ce qui a décidé les languettes : le tableau actif, la membrane du focus, la version du document,
-/// et si l'on y écrit à plusieurs.
-pub(super) type Vu = (Option<String>, Option<String>, u64, bool);
+/// si l'on y écrit à plusieurs, et si le rideau attend d'être repris.
+pub(super) type Vu = (Option<String>, Option<String>, u64, bool, bool);
 
 /// **Décide les languettes** — seulement quand le tableau, le focus ou le document changent : dans
 /// un rideau, le retour ; en focus sur une membrane, ses rideaux et « + » ; sinon rien.
 pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
     let actif = store.active_board().map(|b| b.id.clone());
     let a_plusieurs = store.partage.is_some() && !store.lecteur();
+    let attend = (actif.as_deref()).is_some_and(|t| store.reprise_demandee(t));
     let vu = (
         actif,
         membrane.map(str::to_string),
         store.version,
         a_plusieurs,
+        attend,
     );
     if ui.rideaux_vus.as_ref() == Some(&vu) {
         return;
@@ -167,6 +169,7 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
     ui.montre_par = (vu.0.as_deref())
         .and_then(|t| store.montre_par_un_autre(t))
         .map(str::to_string);
+    ui.reprise_attendue = attend;
     ui.rideaux_vus = Some(vu);
     // **La main tient la bande** (🐞 86) : un changement du document en cours de tirage ne rend
     // pas la part du noyau — la bande sautait en arrière par paliers. La part tirée reste, et le

@@ -273,6 +273,11 @@ impl Participation {
         tx
     }
 
+    /// La salle répond ([`Store::relier_a_la_salle`]).
+    pub fn relie(&self) -> bool {
+        self.relie
+    }
+
     /// Combien de mes gestes attendent leur numéro.
     pub fn en_attente(&self) -> usize {
         self.en_attente.len()
@@ -549,3 +554,7 @@ mod rideau_retour;
 #[cfg(test)]
 #[path = "participation_rideau_trous_tests.rs"]
 mod rideau_trous;
+
+#[cfg(test)]
+#[path = "participation_rideau_attente_tests.rs"]
+mod rideau_attente;

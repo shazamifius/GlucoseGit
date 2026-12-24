@@ -60,6 +60,10 @@ pub struct Agents {
     /// **Le canevas partagé**, s'il l'est : le fil vers sa salle, son code, les autres
     /// — Collaborer reçoit les humains comme les IA du nuage, par le même relais.
     pub(crate) partage: Option<crate::app::collaborer::CanevasPartage>,
+    /// Les reprises de rideaux demandées ici, que la salle n'a pas encore rendues.
+    pub(crate) reprises: Vec<crate::app::rideaux::reprendre::Attendue>,
+    /// Ce que le disque retient des rideaux ouverts d'ici.
+    pub(crate) rideaux_retenus: crate::app::collaborer::reprise::rideaux::MesRideaux,
     /// **Sa dernière sélection** : ce qu'une IA lit de son attention.
     pub(crate) regards: crate::app::collaborer::regard::Regards,
     /// **La portée de l'appel en cours** : ce que l'outil peut atteindre — toute la machine, ou

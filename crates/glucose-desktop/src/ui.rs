@@ -310,6 +310,8 @@ pub struct UiState {
     rideaux_vus: Option<rideaux::Vu>,
     /// **Le propriétaire du rideau où l'on est, quand lui seul y écrit** : les outils qui posent sont éteints.
     pub montre_par: Option<String>,
+    /// **Le rideau où l'on est attend d'être repris** : il ne se lit plus que.
+    pub reprise_attendue: bool,
     /// Les étirées arrêtées par un mur, lues une fois par version (l'avertissement).
     pub arrets: Option<arret::Vus>,
     /// Le rideau que la bande montre, par membrane, quand un onglet l'a choisi (🐞 88) : un regard.
@@ -411,6 +413,7 @@ impl UiState {
             bande_tenue: false,
             rideaux_vus: None,
             montre_par: None,
+            reprise_attendue: false,
             arrets: None,
             rideaux_choisis: Default::default(),
             marges: Default::default(),
