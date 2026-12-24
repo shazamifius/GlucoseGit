@@ -4,6 +4,8 @@
 //!
 //! La règle est à chaque lettre, au moment où elle s'applique : la membrane revient avec le rideau, la même chez tous et au même
 //! numéro. Elle se lit dans le document et dans la lettre, jamais dans ce que chacun a de plus chez lui.
+//!
+//! **Sauf une porte qui était dans un rideau que la lettre retire** : ce qu'il contient part avec lui, qu'on l'ait su ou non.
 
 use super::partage::{EditionPartagee, GestePartage};
 use super::{Edit, Slot};
@@ -11,6 +13,7 @@ use crate::store::entree_du_rideau::poser;
 use crate::store::noms_de_tableaux::ouvert_dit;
 use crate::store::rideau_ouvert::fiches_de;
 use crate::types::{Annotation, MembraneCurtain, Project};
+use std::collections::HashSet;
 
 /// Une membrane qui porte des rideaux, et le tableau où elle est.
 pub(in crate::store) type Porte = (String, Annotation);
@@ -43,6 +46,50 @@ pub(super) fn en_jeu(geste: &GestePartage, projet: &Project) -> Vec<Porte> {
         portes.extend(la.map(|(b, a)| (b.clone(), a.clone())));
     }
     portes
+}
+
+/// Les rideaux ouverts de ce document.
+pub(super) fn ouverts(projet: &Project) -> HashSet<String> {
+    (projet
+        .boards
+        .iter()
+        .filter(|b| ouvert_dit(&b.id) == Some(&b.id)))
+    .map(|b| b.id.clone())
+    .collect()
+}
+
+/// **Un rideau qui part emporte ceux qui étaient ouverts dedans**, à quelque profondeur : leur porte était chez lui.
+/// `avant` : les rideaux ouverts d'avant la lettre.
+pub(super) fn emporter(
+    projet: &mut Project,
+    portes: &[Porte],
+    avant: &HashSet<String>,
+) -> Vec<Edit> {
+    let la = ouverts(projet);
+    let mut partis: HashSet<&str> = (avant.difference(&la)).map(String::as_str).collect();
+    if partis.is_empty() {
+        return Vec::new();
+    }
+    loop {
+        let combien = partis.len();
+        for (tableau, note) in portes {
+            if ouvert_dit(tableau).is_some_and(|r| partis.contains(r)) {
+                let dedans = fiches_de(note).iter().filter(|c| ouverte(c));
+                partis.extend(dedans.filter_map(|c| c.board_id.as_deref()));
+            }
+        }
+        if partis.len() == combien {
+            break;
+        }
+    }
+    let mut edits = Vec::new();
+    for i in (0..projet.boards.len()).rev() {
+        if ouvert_dit(&projet.boards[i].id).is_some_and(|r| partis.contains(r)) {
+            let slot = Slot::removed(i, projet.boards.remove(i));
+            edits.push(Edit::Board { slot });
+        }
+    }
+    edits
 }
 
 /// **Ces portes reviennent**, pour chaque rideau ouvert qui est encore là et que plus rien n'ouvre.

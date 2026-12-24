@@ -189,7 +189,9 @@ impl GestePartage {
     /// Appliqué selon cette lecture : une version d'avant le lisait nœud entier (fiche 367).
     pub fn appliquer_lu(&self, projet: &mut Project, lecture: Lecture) -> Application {
         let portes = portes_ouvertes::en_jeu(self, projet);
+        let ouverts = portes_ouvertes::ouverts(projet);
         let mut a = self.sans_balai(projet, lecture);
+        (a.realisee.edits).extend(portes_ouvertes::emporter(projet, &portes, &ouverts));
         (a.realisee.edits).extend(portes_ouvertes::rendre(projet, portes));
         emporter_les_fleches_orphelines(projet, &mut a.realisee);
         a

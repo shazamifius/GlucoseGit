@@ -12,7 +12,7 @@ use crate::store::{Ouverture, Retenue};
 use crate::types::{Annotation, CanvasFolder};
 
 /// Dans le rideau ouvert `t` d'Alice, une membrane « m2 » et son rideau, fermé, avec « au-fond ».
-fn avec_un_rideau_dedans(alice: &mut Store, t: &str) -> String {
+pub(super) fn avec_un_rideau_dedans(alice: &mut Store, t: &str) -> String {
     let la = nomme(alice, t);
     alice.add_annotation(&la, Annotation::membrane("m2", 0.0, 0.0, 200.0, 200.0));
     let dedans = alice.creer_un_rideau("m2", a_alice(), 2).unwrap();
@@ -300,4 +300,19 @@ fn attente_13_la_porte_du_dedans_tient_pendant_l_attente() {
     assert!(alice.membrane_du_rideau(&dedans).is_some(), "sans porte");
     assert!(dit_ici(&alice, "au-fond") && !dit_a_la_salle(&salle, "au-fond"));
     assert_eq!(alice.onglets().count(), 1, "un onglet de plus");
+}
+
+/// **14. Un rideau fermé rangé dans celui qu'on reprend s'écrit toujours** : il ne part pas, et n'attend donc rien.
+#[test]
+fn attente_14_un_rideau_ferme_s_ecrit_pendant_l_attente() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    let dedans = avec_un_rideau_dedans(&mut alice, &t);
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    assert!(alice.reprise_demandee(&nomme(&alice, &t)), "aveugle");
+    let la = nomme(&alice, &dedans);
+    assert!(!alice.lecteur_de(&la));
+    ecrire(&mut alice, &dedans, "pendant");
+    assert_eq!(alice.rideau_retenu.take(), None);
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(dit_ici(&alice, "pendant") && !dit_a_la_salle(&salle, "pendant"));
 }

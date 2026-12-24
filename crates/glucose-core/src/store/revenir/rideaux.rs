@@ -10,12 +10,28 @@ use super::super::journal::fusion_projet::{fondre_le_document, FusionDuDocument}
 use super::super::noms_de_tableaux::{
     oter, ouvert_dit, ouvert_par, rideau_dit, rideaux_dits, tel_que,
 };
-use super::super::rideau_ouvert::fiches;
+use super::super::rideau_ouvert::{fiches, fiches_de};
 use super::super::Store;
 use crate::types::Project;
 
 fn a(p: &Project, nom: &str) -> bool {
     p.boards.iter().any(|b| b.id == nom)
+}
+
+/// Ces rideaux, puis ceux qui sont ouverts dedans, à quelque profondeur.
+fn avec_ceux_du_dedans(p: &Project, mut noms: Vec<String>) -> Vec<String> {
+    let mut i = 0;
+    while i < noms.len() {
+        let dedans = (p.boards.iter()).filter(|b| rideau_dit(&b.id) == Some(&noms[i]));
+        let fiches = dedans.flat_map(|b| &b.annotations).flat_map(fiches_de);
+        let ouverts = fiches.filter_map(|c| c.board_id.as_deref().and_then(ouvert_dit));
+        let neufs: Vec<String> = (ouverts.filter(|r| !noms.iter().any(|n| n == r)))
+            .map(str::to_string)
+            .collect();
+        noms.extend(neufs);
+        i += 1;
+    }
+    noms
 }
 
 impl Store {
@@ -48,13 +64,14 @@ impl Store {
     }
 
     /// **Retiré ici, loin de la salle, avec sa membrane** : le passé commun le prend tel qu'elle l'a, et la fusion ne juge plus que
-    /// la membrane. Celui d'un autre propriétaire ne se retire pas : il revient.
+    /// la membrane. Celui d'un autre propriétaire ne se retire pas : il revient. Ceux qui se sont ouverts dedans depuis partent
+    /// avec lui, qu'on les ait connus ou non.
     fn accorder_ceux_que_j_ai_retires(&mut self, la_bas: &Project, ancetre: &mut Project) {
         let connus: Vec<String> = (rideaux_dits(ancetre).filter_map(ouvert_dit))
             .filter(|r| a(la_bas, r) && !a(&self.project, r))
             .map(str::to_string)
             .collect();
-        for nom in connus {
+        for nom in avec_ceux_du_dedans(la_bas, connus) {
             let fiche = fiches(la_bas).find(|c| c.board_id.as_deref() == Some(&nom));
             let a_moi = ouvert_par(&nom, &self.appareil)
                 || fiche.is_some_and(|c| Some(&c.owner_id) == self.proprietaire.as_ref());

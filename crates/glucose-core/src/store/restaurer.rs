@@ -8,7 +8,7 @@
 use super::noms_de_tableaux::{
     est_d_ici, ferme_de, ouvert_dit, ouvert_par, rideaux_dits, tel_que, vivant,
 };
-use super::rideau_ouvert::renomme_en;
+use super::rideau_ouvert::{fiches, renomme_en};
 use super::Store;
 use crate::types::Project;
 use std::collections::BTreeSet;
@@ -41,6 +41,21 @@ impl Store {
         for nom in &tels_quels {
             tel_que(&mut passe, &self.project, nom);
         }
+        self.sans_ceux_d_un_rideau_reste_ouvert(&mut passe, tels_quels);
         passe
+    }
+
+    /// **Un rideau d'alors, dans celui qui reste tel qu'aujourd'hui, a perdu sa membrane** : il reste lui aussi tel
+    /// qu'aujourd'hui, ou absent. Rendu seul, plus rien ne l'ouvrirait ; la Time Machine l'a toujours.
+    fn sans_ceux_d_un_rideau_reste_ouvert(&self, passe: &mut Project, mut vus: BTreeSet<String>) {
+        loop {
+            let ouvert = |nom: &str| fiches(passe).any(|c| c.board_id.as_deref() == Some(nom));
+            let perdu = rideaux_dits(passe).find(|nom| !vus.contains(*nom) && !ouvert(nom));
+            let Some(nom) = perdu.map(str::to_string) else {
+                return;
+            };
+            tel_que(passe, &self.project, &nom);
+            vus.insert(nom);
+        }
     }
 }

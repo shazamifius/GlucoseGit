@@ -49,11 +49,12 @@ impl Store {
         (self.partage.as_ref()).map_or_else(Vec::new, super::Participation::reprises_en_route)
     }
 
-    /// **Ce tableau attend-il ?** La reprise d'un rideau où il est, à quelque profondeur, est en route : tout ce que ce rideau
-    /// contient se fermera avec lui, et ne se lit plus que.
+    /// **Ce tableau attend-il ?** La reprise d'un rideau où il est, à quelque profondeur, est en route : ce qui est ouvert dedans
+    /// se fermera avec lui, et ne se lit plus que. Un rideau d'ici, lui, n'attend rien : ce qu'on y écrit ne part pas.
     pub fn reprise_demandee(&self, tableau: &str) -> bool {
         let en_route = self.reprises_en_route();
         !en_route.is_empty()
+            && ouvert_dit(tableau).is_some()
             && (self.rideaux_autour(tableau).iter()).any(|r| en_route.iter().any(|e| e == r))
     }
 

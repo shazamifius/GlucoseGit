@@ -543,6 +543,10 @@ mod rideau_fuite;
 mod rideau_singe;
 
 #[cfg(test)]
+#[path = "participation_rideau_emporte_tests.rs"]
+mod rideau_emporte;
+
+#[cfg(test)]
 #[path = "participation_rideau_appareil_tests.rs"]
 mod rideau_appareil;
 

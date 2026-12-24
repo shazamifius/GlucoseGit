@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "un dossier né dans un rideau supprimé devient un onglet",
+  "fichier": "crates/glucose-core/src/store/journal/noms_morts.rs",
+  "avant": "self.repris.contains(r) || self.partis.contains(r)",
+  "apres": "self.repris.contains(r)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_"
+  ]
+ },
+ {
+  "nom": "un rideau supprimé ne se rend plus",
+  "fichier": "crates/glucose-core/src/store/journal/noms_morts.rs",
+  "avant": "            morts.partis.remove(pose);\n",
+  "apres": "            let _ = pose;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_3"
+  ]
+ },
+ {
+  "nom": "un rideau ouvert dans un mort naît quand même",
+  "fichier": "crates/glucose-core/src/store/journal/noms_morts.rs",
+  "avant": "morts.est_mort(tableau) && notes",
+  "apres": "!morts.est_mort(tableau) && notes",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_2"
+  ]
+ },
+ {
+  "nom": "celui du dedans, ouvert sans qu'on l'ait su, reste sans son rideau",
+  "fichier": "crates/glucose-core/src/store/journal/partage.rs",
+  "avant": "portes_ouvertes::emporter(projet, &portes, &ouverts)",
+  "apres": "Vec::new()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_2"
+  ]
+ },
+ {
+  "nom": "un rideau fermé attend avec celui qui l'entoure",
+  "fichier": "crates/glucose-core/src/store/reprendre.rs",
+  "avant": "            && ouvert_dit(tableau).is_some()\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "attente_14"
+  ]
+ },
+ {
+  "nom": "un rideau s'ouvre dans celui qu'on reprend",
+  "fichier": "crates/glucose-core/src/store/rideau_ouvert.rs",
+  "avant": "porte.is_some_and(|(la, _)| self.reprise_demandee(la))",
+  "apres": "false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "attente_4"
+  ]
+ }
+]
