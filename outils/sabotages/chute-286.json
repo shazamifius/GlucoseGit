@@ -551,7 +551,7 @@
     ]
   },
   {
-    "nom": "Une frappe qui tombe retient le document",
+    "nom": "Une frappe qui tombe se perd sans un mot",
     "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
     "avant": "match tenter(|| self.garder(s.clone(), jeton)) {",
     "apres": "match Ok::<_, Chute>(self.garder(s.clone(), jeton)) {",

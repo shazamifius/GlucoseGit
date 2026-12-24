@@ -351,13 +351,14 @@ fn chute_286_un_autre_prend_le_nom_pendant_la_chute() {
         assert!(e(&app).synchroniser().is_err(), "{ici:?}, pas repris");
         let leur = un_autre_prend_sa_place(&d, &chemin);
         e(&app).faire_tomber(Lieu::Relu, 0);
+        // Rien n'attend encore : seul le nom dit que ce fichier n'est plus le nôtre.
+        let histoire = app.disque.ecriture.as_mut().unwrap().histoire();
+        assert!(histoire.is_none(), "relue par son nom, celle d'un autre");
         noter(&mut app, "apres", "écrit après");
         app.consigner();
         let dit = e(&app).synchroniser().unwrap_err();
         assert!(dit.contains("un autre programme"), "{ici:?} : {dit}");
         assert!(app.son_nom_est_pris(), "{ici:?}");
-        let histoire = app.disque.ecriture.as_mut().unwrap().histoire();
-        assert!(histoire.is_none(), "relue par son nom, celle d'un autre");
         assert_eq!(app.disque.objets.lire(&cle).as_deref(), Some(&octets[..]));
         assert_eq!(std::fs::read(&chemin).unwrap(), leur, "la leur, intacte");
         let sous = d.join("sous.glucose");
@@ -410,6 +411,8 @@ fn chute_286_la_frappe_qui_tombe_se_dit() {
     app.apply_text_command(taper, false);
     app.consigner();
     jalon(&mut app).expect("le document est écrit");
+    let dit = e(&app).prendre_l_erreur().unwrap_or_default();
+    assert!(dit.contains("ce que tu tapes"), "{dit}");
     app.fermer_puis(Apres::Quitter);
     assert!(app.ui.question.is_none() && app.ui.fermer_la_fenetre);
     relu(&d, &chemin, &["avant"], "le document est entier");

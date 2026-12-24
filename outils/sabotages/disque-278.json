@@ -535,7 +535,7 @@
     "nom": "Une photo se lit dans le document avant d'y être",
     "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
     "avant": "        self.attente.a_pousser.push((cle.to_string(), empreinte));\n",
-    "apres": "        self.attente.scellees.push((cle.to_string(), empreinte));\n",
+    "apres": "        self.attente.scellees.push_back((cle.to_string(), empreinte));\n",
     "cmd": [
       "bash",
       "outils/borne.sh",
