@@ -231,3 +231,36 @@ fn l_administrateur_accorde_les_ia_a_qui_demande() {
 fn nonce_de(graine: u8) -> [u8; 12] {
     std::array::from_fn(|i| graine.wrapping_mul(17).wrapping_add(i as u8))
 }
+
+/// 🐞 319 — **l'administrateur refuse les IA : aucune photo ne part non plus**. Elle se servait avant qu'on le demande.
+#[test]
+fn ia_319_une_photo_ne_part_pas_quand_les_ia_sont_refusees() {
+    let mut app = GlucoseApp::new();
+    let _fil = dedans(&mut app, Code::neuf([5; 32]));
+    app.la_salle_dit(Mot::Etat {
+        administree: true,
+        ia: false,
+        demandes: 0,
+        efface: false,
+    });
+    let boite = crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {}));
+    app.lancement.agents.boite = Some(boite.clone());
+    // Un programme de cet ordinateur, autorisé ici : seul l'administrateur le refuse.
+    app.repondre_a_l_agent("Une IA".into(), Reponse::Oui);
+    let (envoi, recue) = std::sync::mpsc::channel();
+    let lire = |t: &str| crate::agents::json::Json::lire(t).expect("JSON");
+    boite.deposer(crate::agents::Demande {
+        appel: crate::agents::protocole::Appel {
+            id: lire("1"),
+            nom: "glucose_voir".into(),
+            arguments: lire(r#"{"id":"photo"}"#),
+            client: "Une IA".into(),
+            moderne: true,
+            portee: Default::default(),
+        },
+        reponse: envoi,
+    });
+    app.suivre_les_agents();
+    let dit = recue.try_recv().expect("répondu");
+    assert!(dit.contains("l'administrateur de ce canevas"), "{dit}");
+}
