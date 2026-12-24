@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "La capture d'une IA s'ouvre où qu'elle soit",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "        if !est_ici(&entier) {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "capture_299"
+  ]
+ },
+ {
+  "nom": "Un chemin écrit pour une autre machine passe, hors de Windows",
+  "fichier": "crates/glucose-desktop/src/plateforme/disque_d_ici.rs",
+  "avant": "    !octets\n        .first_chunk::<2>()\n        .is_some_and(|o| o.iter().all(barre))",
+  "apres": "    !octets.is_empty() || octets.iter().all(barre)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ici_299"
+  ]
+ }
+]

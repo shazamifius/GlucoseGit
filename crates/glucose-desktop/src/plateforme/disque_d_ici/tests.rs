@@ -24,6 +24,16 @@ fn ici_299_une_autre_machine_n_a_pas_de_lettre() {
     assert_eq!(lettre(Path::new("d:/a.png")), Some("d:"));
 }
 
+/// Sur tous les systèmes, un chemin écrit pour une autre machine se refuse sans être regardé.
+#[test]
+fn ici_299_un_chemin_de_reseau_ne_se_regarde_nulle_part() {
+    for ailleurs in [r"\\machine\a.png", "//machine/a.png", r"\/machine/a.png"] {
+        let pris = si_c_est_ici(Path::new(ailleurs), |_| panic!("regardé : {ailleurs}"));
+        assert!(!pris);
+    }
+    assert!(si_c_est_ici(&std::env::temp_dir(), |_| true));
+}
+
 /// Une lettre qui mène où l'on veut, le temps d'une épreuve.
 #[cfg(windows)]
 pub(crate) struct Lettre(&'static str);

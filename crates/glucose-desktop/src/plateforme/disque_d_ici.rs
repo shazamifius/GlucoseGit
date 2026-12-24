@@ -11,16 +11,21 @@ pub fn si_c_est_ici(chemin: &Path, regarder: impl FnOnce(&Path) -> bool) -> bool
     est_ici(chemin) && regarder(chemin)
 }
 
-/// Ailleurs que sous Windows, aucun chemin ne nomme une autre machine : un partage y est monté d'abord, par l'utilisateur.
+/// Ailleurs que sous Windows, un partage est monté d'abord, par l'utilisateur : aucun chemin ne mène de lui-même à une autre
+/// machine. Celui qui s'écrit comme pour y aller (`\\machine\…`, `//machine/…`) n'est pas d'ici non plus.
 #[cfg(not(windows))]
-fn est_ici(_: &Path) -> bool {
-    true
+pub fn est_ici(chemin: &Path) -> bool {
+    let barre = |o: &u8| matches!(o, b'/' | b'\\');
+    let octets = chemin.as_os_str().as_encoded_bytes();
+    !octets
+        .first_chunk::<2>()
+        .is_some_and(|o| o.iter().all(barre))
 }
 
 /// **Cette lettre est-elle un disque de cet appareil ?** Un lecteur réseau, ou une lettre qui en remplace une autre, se
 /// nomme autrement dans la table de Windows.
 #[cfg(windows)]
-fn est_ici(chemin: &Path) -> bool {
+pub fn est_ici(chemin: &Path) -> bool {
     use windows::{core::HSTRING, Win32::Storage::FileSystem::QueryDosDeviceW};
     let Some(lecteur) = lettre(chemin) else {
         return false;
