@@ -314,3 +314,23 @@ fn copies_455_une_ecriture_infidele_se_voit() {
     assert!(!copies::meme_contenu(&a, &ecrire("c", &change)).unwrap());
     assert!(!copies::meme_contenu(&a, &ecrire("d", &bon[..bon.len() - 1])).unwrap());
 }
+
+/// **Un document sans nom se dit ainsi**, pas par les chiffres de son brouillon ; une date, elle, est un nom.
+#[test]
+fn copies_455_un_brouillon_se_dit_sans_nom() {
+    for (document, dit) in [
+        (
+            "1798073645565-3126287-0",
+            "Avant d'alléger un document sans nom,",
+        ),
+        ("2026-12-24", "Avant d'alléger « 2026-12-24 »,"),
+        ("Voyage", "Avant d'alléger « Voyage »,"),
+    ] {
+        let d = dossier(&format!("copies-455-nom-{document}"));
+        let nom = copies::nom_de_la_copie(document, Raison::Allegement, 1);
+        copie(&d, &nom, b"octets");
+        let app = lancer(&d);
+        let (_, texte) = demandee(&app).expect("la copie se demande");
+        assert!(texte.contains(dit), "{texte}");
+    }
+}
