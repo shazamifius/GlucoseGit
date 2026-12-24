@@ -1,7 +1,7 @@
 //! Le poids d'une entrée (JRN-1) et le déplacement hors bornes (JRN-2, JRN-4) : gardes du singe.
 
 use super::*;
-use crate::types::{Annotation, BoardImage, CanvasFolder, Project};
+use crate::types::{Annotation, BoardImage, BoardZone, CanvasFolder, Project};
 use std::mem::size_of;
 
 fn nom(avant: &str, apres: &str) -> Whole<String> {
@@ -190,4 +190,21 @@ fn test_the_weight_of_a_storyboard_is_its_size_plus_its_field_names() {
         slot: Slot::changed(0, s.clone(), s),
     };
     assert_eq!(change.weight(), 2 * un);
+}
+
+/// **Les zones se posent en bloc : l'avant se ramène comme l'après** (fiche 436). Une lettre d'une autre version les porte bruts
+/// tous les deux, et l'avant dit si quelqu'un d'autre y a touché.
+#[test]
+fn nombre_436_les_zones_ramenent_leurs_deux_etats() {
+    let zones = |x: f64| vec![BoardZone::new("z", x, 0.0, 10.0, 10.0)];
+    let mut e = Edit::Zones {
+        board: "b".into(),
+        whole: Whole::new(zones(1e300), zones(-1e300)),
+    };
+    e.ramener(&mut Default::default());
+    let Edit::Zones { whole, .. } = e else {
+        unreachable!()
+    };
+    let bord = crate::monde::MONDE;
+    assert_eq!((whole.before[0].x, whole.after[0].x), (bord - 10.0, -bord));
 }

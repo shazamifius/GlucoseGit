@@ -59,7 +59,7 @@
   "nom": "la pile ne garde que ce qui part (Ctrl+Z perdu dans un rideau)",
   "fichier": "crates/glucose-core/src/store/participation.rs",
   "avant": "p.empiler(geste.inverse(), etiquette);",
-  "apres": "p.empiler(super::journal::reste_ici::pour_la_salle(&geste, project).inverse(), etiquette);",
+  "apres": "p.empiler(super::journal::reste_ici::pour_la_salle(&geste, &ici, proprietaire.as_deref()).inverse(), etiquette);",
   "cmd": [
    "cargo",
    "test",

@@ -30,10 +30,19 @@
     ]
   },
   {
-    "nom": "une membrane posée sur la mienne efface mes rideaux",
-    "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
-    "avant": "            *curtains = fondu;\n",
-    "apres": "            drop(fondu);\n",
+    "nom": "une membrane posée sur la mienne efface mes rideaux, et rien ne les y remet",
+    "remplacements": [
+      {
+        "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+        "avant": "            *curtains = fondu;\n",
+        "apres": "            drop(fondu);\n"
+      },
+      {
+        "fichier": "crates/glucose-core/src/store/participation/portes.rs",
+        "avant": "            curtains.extend(miens);\n",
+        "apres": "            drop((curtains, miens));\n"
+      }
+    ],
     "cmd": [
       "cargo",
       "test",

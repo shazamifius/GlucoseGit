@@ -299,6 +299,24 @@ fn nombre_436_une_translation_demesuree_s_arrete_au_bord() {
     assert_eq!(x(&store), 5.0 - MONDE, "refait");
 }
 
+/// **Un document abîmé, où deux nœuds portent le même nom, n'a que le chemin pour revenir** (🐞 283) : ses translations se
+/// défont et se refont, s'arrêtent au bord, et le disent.
+#[test]
+fn nombre_436_defaire_une_translation_au_bord_le_dit() {
+    let mut base = Project::new("base");
+    base.boards[0].images = vec![photo(0.0), photo(7.0)];
+    let octets = fichier(&base, vec![pousse(1e300), change(MONDE - 5.0, 50.0)]);
+    let (mut store, o) = ouvrir(&octets);
+    let retour = histoire::retour_au_geste(&mut std::io::Cursor::new(&octets), &o, 0);
+    assert!(store.appliquer_comme_un_geste(retour.expect("il se relit").0));
+    assert_eq!(x(&store), 5.0 - MONDE);
+    for pas in [Store::undo, Store::redo] {
+        store.ramenes_au_monde.clear();
+        assert!(pas(&mut store) && x(&store).abs() <= MONDE);
+        assert_eq!(store.ramenes_au_monde.len(), 1, "il le dit");
+    }
+}
+
 /// **Pousser contre le bord n'est pas en sortir** : un glisser d'ici s'y arrête à un arrondi près, et
 /// ni le défaire ni la réouverture n'ont rien à dire.
 #[test]

@@ -729,7 +729,7 @@ fn nombre_436_un_ancien_pair_et_un_neuf_finissent_pareils() {
 fn nombre_436_la_place_ramenee_ne_depend_pas_de_l_ordre_de_reception() {
     let (mut salle, mut alice, mut bob) = depart();
     let mut carole = salle.rejoindre("c9", true);
-    alice.update_image(T, "b", |i| i.x = 1e300);
+    sans_borne(&mut alice, |i| i.x = 1e300);
     bob.update_image(T, "b", |i| i.width = 40.0);
     salle.poster(&mut alice);
     salle.livrer(&mut carole);

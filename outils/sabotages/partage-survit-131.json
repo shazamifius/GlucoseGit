@@ -46,6 +46,30 @@
   },
   {
     "nom": "PARTAGE-SURVIT — la reprise ne redit pas « en cours »",
+    "remplacements": [
+      {
+        "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+        "avant": "        self.ui.porte_ouverte = true;\n        self.retenir_le_canevas_en_cours();\n",
+        "apres": "        self.ui.porte_ouverte = true;\n"
+      },
+      {
+        "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+        "avant": "        self.retenir_le_canevas_en_cours();\n        true\n",
+        "apres": "        true\n"
+      }
+    ],
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "collaborer::reprise"
+    ]
+  },
+  {
+    "nom": "PARTAGE-SURVIT — la salle remplie par un autre ne se retient pas",
     "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
     "avant": "        self.ui.porte_ouverte = true;\n        self.retenir_le_canevas_en_cours();\n",
     "apres": "        self.ui.porte_ouverte = true;\n",
@@ -56,7 +80,7 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "collaborer::reprise"
+      "app::collaborer"
     ]
   },
   {
