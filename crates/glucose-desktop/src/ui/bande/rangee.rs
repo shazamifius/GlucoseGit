@@ -98,7 +98,7 @@ fn dessiner_le_temoin(
     let (couleur, plein) = match synchro {
         Synchro::Reliee => (theme.text_muted, true),
         Synchro::EnRoute => (theme.text_muted, false),
-        Synchro::Regarde | Synchro::Coupee(_) => (theme.danger, false),
+        Synchro::Regarde | Synchro::Coupee(_) | Synchro::PasEcrit(..) => (theme.danger, false),
     };
     let (s, y, h) = (ui.scale(), ui.topbar_height(), ui.tabs_height());
     let corps = onglets::CORPS * s;
@@ -143,6 +143,10 @@ pub(crate) fn mots_du_temoin(synchro: Synchro) -> [String; 2] {
             format!("synchro coupée · {n} en attente"),
             format!("coupée · {n}"),
         ],
+        Synchro::PasEcrit(n, _) => [
+            format!("pas enregistré · {n} en attente"),
+            "pas enregistré".into(),
+        ],
     }
 }
 
@@ -157,6 +161,16 @@ pub(crate) fn phrase_du_temoin(synchro: Synchro) -> String {
         }
         Synchro::Coupee(0) => format!("Synchro coupée : {reste}."),
         Synchro::Coupee(n) => format!("Synchro coupée · {n} en attente : {reste}."),
+        Synchro::PasEcrit(_, abri) => {
+            let ou = match abri {
+                true => "est à l'abri dans le dossier de Glucose, et s'écrira dès qu'il acceptera, même après une relance",
+                false => "est gardé en mémoire, et s'écrira dès qu'il acceptera. Ne ferme pas Glucose d'ici là",
+            };
+            format!(
+                "Pas enregistré : le disque refuse, plein ou débranché. Ce que tu fais {ou}. Tu peux aussi l'enregistrer \
+                 ailleurs (Ctrl+Maj+S)."
+            )
+        }
     }
 }
 

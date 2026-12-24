@@ -87,17 +87,9 @@ impl Trace {
 }
 
 impl Ecriture {
-    /// La trace du document, tout ce qu'on a confié au scribe compris : sûre une fois synchronisé, et si
-    /// [`Self::entiere`].
+    /// La trace du document, tout ce qu'on a confié au scribe compris : sûre une fois synchronisé.
     pub fn trace(&self) -> Trace {
         self.trace
-    }
-
-    /// **Le fichier a reçu tout ce qu'on lui a confié.** Sinon — un disque plein, un instant — ni la trace ni le numéro de
-    /// la salle ne se retiennent plus : ils promettraient un geste que le fichier n'a pas, et au retour la salle le
-    /// croirait effacé d'ici. Ceux d'avant restent vrais.
-    pub fn entiere(&self) -> bool {
-        self.scribe.entier()
     }
 
     /// Le même document, sans dire jusqu'où il va : vrai dès que son fichier existe.

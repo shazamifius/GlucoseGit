@@ -2,7 +2,7 @@
   {
     "nom": "PARTAGE-SURVIT — la fermeture du document ne retient rien",
     "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-    "avant": "                self.retenir_le_canevas(partage.filter(|_| e.entiere()));\n",
+    "avant": "                self.retenir_le_canevas(partage);\n",
     "apres": "                let _ = partage;\n",
     "cmd": [
       "cargo",

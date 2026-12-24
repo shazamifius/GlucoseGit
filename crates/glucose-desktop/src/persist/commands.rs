@@ -148,7 +148,14 @@ impl GlucoseApp {
                 self.saved_version = self.store.version;
                 save_message(&report, &self.document_label())
             }
-            Err(err) => err.to_string(),
+            Err(err) => {
+                // Copié là, mais ce disque refuse aussi la suite : c'est là qu'il continue, et le témoin le dit (🐞 278).
+                if (self.disque.ecriture.as_ref()).is_some_and(|e| !e.brouillon && e.chemin == path)
+                {
+                    self.project_path = Some(path);
+                }
+                err.to_string()
+            }
         };
         self.ui.show_toast(message);
         // Ctrl+S pose un jalon : la Time Machine ouverte le montre aussitôt.
@@ -271,7 +278,8 @@ impl GlucoseApp {
                 self.project_path = Some(path);
                 self.saved_version = self.store.version;
                 alerte = report.abime != Abime::Intact || report.refus.is_some();
-                open_message(&self.store.project, &report, &self.dire_enregistrer())
+                let message = open_message(&self.store.project, &report, &self.dire_enregistrer());
+                self.dire_ce_qui_est_rendu(message)
             }
             Ok(Ouverture::Tauri(importe)) => {
                 message_d_import(&self.store.project.name, &importe, &self.dire_enregistrer())
@@ -317,6 +325,7 @@ impl GlucoseApp {
         // Relu à part : sous Windows, une poignée de lecture que celle-ci garderait ouverte
         // pendant la question « un autre l'écrit-il ? » ferait répondre oui pour tout fichier
         // en lecture seule — c'était elle qui le tenait.
+        self.rendre_ce_qui_attendait(path);
         let f = std::fs::File::open(path).map_err(ouvrir_err)?;
         let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(f))?;
         let adoption = self.adopter_un_ouvert(&ouvert, path.to_path_buf());

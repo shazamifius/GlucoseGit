@@ -100,3 +100,27 @@ fn l_instantane_du_attend_la_fin_du_geste() {
     image_suivante(&mut app);
     assert_eq!(instantanes(&chemin), au_depart + 1, "posé à sa fin");
 }
+
+/// **Ce que coûte une écriture ordinaire** (🐞 278) : un geste, puis le disque. À jouer sur deux versions, en alternance.
+/// `cargo test -p glucose-desktop --lib cout_278 -- --ignored --nocapture`
+#[test]
+#[ignore = "une mesure : deux cents gestes, puis leur médiane"]
+fn cout_278_une_ecriture_ordinaire() {
+    let d = dossier("cout-278");
+    let mut app = application(&d);
+    app.save_to(d.join("cout.glucose"));
+    let mut fil = Vec::new();
+    let mut tout = Vec::new();
+    for i in 0..400 {
+        noter(&mut app, &format!("n{i}"), "une note ordinaire, quelques mots");
+        let debut = std::time::Instant::now();
+        app.consigner();
+        fil.push(debut.elapsed());
+        app.disque.ecriture.as_ref().unwrap().synchroniser().unwrap();
+        tout.push(debut.elapsed());
+    }
+    for (quoi, mut t) in [("le fil qui dessine", fil), ("jusqu'au disque", tout)] {
+        t.sort();
+        println!("{quoi} : médiane {:?}, neuf sur dix sous {:?}", t[200], t[360]);
+    }
+}

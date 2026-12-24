@@ -72,6 +72,10 @@ pub struct Disque {
     pub allegement: Option<super::alleger::EnCours>,
     /// **La réparation qui demande** (fiche 334) : celle en cours, puis celle faite, que `Ctrl+Z` défait.
     pub reparation: super::reparer::Reparations,
+    /// Combien de changements, refusés par le disque la dernière fois, l'ouverture vient de rendre (🐞 278).
+    pub rendus: usize,
+    /// Il les refuse encore, et pourquoi : le document se montre, et ne s'écrit pas sur place.
+    pub refuse_encore: Option<String>,
     /// **Les copies de secours à demander** (fiche 455).
     pub copies: super::copies::Copies,
     /// **Le canevas d'Obsidian qu'on importe** (fiche 503).
@@ -160,6 +164,8 @@ impl Disque {
             voyage: None,
             allegement: None,
             reparation: Default::default(),
+            rendus: 0,
+            refuse_encore: None,
             copies: Default::default(),
             canevas_importe: Default::default(),
             imports: Default::default(),
@@ -398,8 +404,7 @@ impl GlucoseApp {
         e.vue(&self.store.project);
         match e.synchroniser() {
             Ok(()) => {
-                // Un geste refusé en chemin : le souvenir d'avant reste, qui ne promet pas ce geste (🐞 270).
-                self.retenir_le_canevas(partage.filter(|_| e.entiere()));
+                self.retenir_le_canevas(partage);
                 // Le partage suit son document : fermé, plus rien de la salle ne s'y applique —
                 // sinon un geste arrivé entre la croix et la fin du programme ferait naître un
                 // brouillon, que le lancement suivant rouvrirait avant le document (BROUILLON-1).
@@ -512,6 +517,12 @@ impl GlucoseApp {
         if super::copies::est_une_copie(&chemin) {
             return Err("c'est une copie de secours".to_string());
         }
+        if let Some(e) = &self.disque.refuse_encore {
+            return Err(format!(
+                "des changements attendent d'y être écrits, et le disque les refuse encore ({e}) : ils sont à l'abri, et \
+                 reviendront quand tu le rouvriras, la place faite"
+            ));
+        }
         match ouvert.geste_en_echec {
             Some(rang) => Err(format!(
                 "rien ne s'écrit après son geste n° {rang}, qui ne se rejoue pas"
@@ -609,6 +620,9 @@ mod note_204_tests;
 #[cfg(test)]
 #[path = "disque/passe_31_tests.rs"]
 mod passe_31_tests;
+#[cfg(test)]
+#[path = "disque/plein_278_tests.rs"]
+mod plein_278_tests;
 #[cfg(test)]
 #[path = "disque/promesse_tests.rs"]
 mod promesse_tests;

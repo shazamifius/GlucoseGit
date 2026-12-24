@@ -456,67 +456,10 @@
   ]
  },
  {
-  "nom": "La borne monte sur un fichier troué",
+  "nom": "Un disque qui refuse est pressé à chaque tour du partage",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "if (self.disque.ecriture.as_ref()).is_some_and(Ecriture::entiere) =>",
-  "apres": "if true =>",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "rejoint_270_un_geste"
-  ]
- },
- {
-  "nom": "Un fichier troué se synchronise sans fin",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": ".filter(|e| e.entiere())",
+  "avant": ".filter(|e| e.en_attente() == 0)",
   "apres": "",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "rejoint_270_un_geste"
-  ]
- },
- {
-  "nom": "Quitter retient un fichier troué",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "&& e.entiere()",
-  "apres": "",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "rejoint_270_un_geste"
-  ]
- },
- {
-  "nom": "Fermer retient un fichier troué",
-  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "partage.filter(|_| e.entiere())",
-  "apres": "partage",
   "cmd": [
    "bash",
    "outils/borne.sh",

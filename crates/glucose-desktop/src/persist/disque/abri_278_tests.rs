@@ -1,0 +1,178 @@
+//! **🐞 278 — ce qui attend un disque qui refuse survit à Glucose tué**, quand un autre disque accepte ; ou bien l'écran
+//! dit que c'est en mémoire.
+
+use super::*;
+use crate::persist::scribe::abri::chemin_de_l_abri;
+
+/// Une copie du disque tel qu'il est, Glucose tué net : le document, et le dossier de Glucose.
+fn tuer(d: &Path, chemin: &Path) -> (PathBuf, PathBuf) {
+    let la = d.join("tue");
+    let _ = std::fs::remove_dir_all(&la);
+    std::fs::create_dir_all(la.join("brouillons")).unwrap();
+    let copie = la.join(chemin.file_name().unwrap());
+    std::fs::copy(chemin, &copie).unwrap();
+    // Chacun retrouve son abri par son chemin : celui de la copie est le sien.
+    let abri = chemin_de_l_abri(&d.join("brouillons"), chemin);
+    if abri.exists() {
+        std::fs::copy(abri, chemin_de_l_abri(&la.join("brouillons"), &copie)).unwrap();
+    }
+    (la, copie)
+}
+
+#[test]
+fn abri_278_tue_pendant_l_attente_tout_revient() {
+    let (mut app, d, chemin) = nomme("abri-278");
+    let photo = d.join("photo.png");
+    image::RgbImage::from_pixel(8, 8, image::Rgb([9, 9, 9]))
+        .save(&photo)
+        .unwrap();
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "refuse", "refusé");
+    app.importer_des_fichiers(std::slice::from_ref(&photo));
+    noter(&mut app, "suivant", "derrière");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    assert!(e(&app).a_l_abri(), "un autre disque l'a");
+    // Un de plus, plus tard : l'abri s'allonge.
+    noter(&mut app, "encore", "encore un");
+    app.start_text_edit("encore".into(), "encore un".into());
+    app.apply_text_command(
+        crate::interactions::text_edit::keys::Command::Insert(" que je tape".into()),
+        false,
+    );
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    let (la, copie) = tuer(&d, &chemin);
+    std::fs::remove_file(&photo).unwrap();
+    let relue = relu_apres_l_abri(&la, &copie, &["avant", "refuse", "suivant", "encore"]);
+    let tape = relue.editing_session.as_ref().map(|s| s.buffer.clone());
+    assert!(
+        tape.is_some_and(|t| t.contains("que je tape")),
+        "la frappe aussi"
+    );
+    let cle = relue
+        .store
+        .project
+        .toutes_les_images()
+        .find_map(|i| i.src.clone());
+    assert!(
+        relue.disque.objets.lire(&cle.expect("la photo")).is_some(),
+        "ses octets"
+    );
+    let dit = relue
+        .ui
+        .current_toast
+        .as_ref()
+        .map(|t| t.message.clone())
+        .unwrap_or_default();
+    assert!(dit.contains("refusés sont revenus"), "{dit}");
+    // La place revenue avant : rien ne reste à l'abri.
+    e(&app).laisser_la_place(None);
+    assert!(e(&app).synchroniser().is_ok());
+    assert!(!chemin_de_l_abri(&d.join("brouillons"), &chemin).exists());
+}
+
+/// Rouvert : l'abri est vide, et le fichier entier.
+fn relu_apres_l_abri(d: &Path, chemin: &Path, attendus: &[&str]) -> GlucoseApp {
+    let app = rouvrir(d, chemin);
+    assert_eq!(textes(&app), attendus);
+    assert!(!chemin_de_l_abri(&d.join("brouillons"), chemin).exists());
+    let o = histoire::ouvrir(&mut std::fs::File::open(chemin).unwrap()).unwrap();
+    assert_eq!((o.fin_ignoree, o.geste_en_echec), (0, None));
+    app
+}
+
+/// Tué juste après que le disque a repris une partie de la file, avant que l'abri n'ait suivi : seul le reste revient.
+#[test]
+fn abri_278_une_partie_deja_reprise_n_est_pas_rendue_deux_fois() {
+    let (mut app, d, chemin) = nomme("abri-278-partie");
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "un", "un");
+    noter(&mut app, "deux", "deux");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    let gardee = chemin_de_l_abri(&d.join("brouillons"), &chemin);
+    let vieil_abri = std::fs::read(&gardee).unwrap();
+    // De la place pour le premier seulement.
+    let un = histoire::ouvrir(&mut std::fs::File::open(&chemin).unwrap())
+        .unwrap()
+        .gestes[0]
+        .tranche;
+    e(&app).laisser_la_place(Some(un.longueur as usize + 2 * histoire::ENTETE));
+    assert!(e(&app).synchroniser().is_err());
+    assert_eq!(e(&app).en_attente(), 1, "le premier est écrit");
+    std::fs::write(&gardee, vieil_abri).unwrap();
+    let (la, copie) = tuer(&d, &chemin);
+    relu_apres_l_abri(&la, &copie, &["avant", "un", "deux"]);
+}
+
+/// Le document a continué sans lui — une autre copie remise à sa place : l'abri se range, il ne s'impose pas.
+#[test]
+fn abri_278_un_document_qui_a_continue_autrement_ne_le_recoit_pas() {
+    let (mut app, d, chemin) = nomme("abri-278-autre");
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "refuse", "refusé");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    let (la, copie) = tuer(&d, &chemin);
+    let abri = chemin_de_l_abri(&la.join("brouillons"), &copie);
+    let octets = std::fs::read(&abri).unwrap();
+    std::fs::remove_file(&abri).unwrap();
+    let mut autre = rouvrir(&la, &copie);
+    noter(&mut autre, "autrement", "autrement");
+    assert!(autre.fermer_le_document());
+    drop(autre);
+    std::fs::write(&abri, octets).unwrap();
+    relu_apres_l_abri(&la, &copie, &["avant", "autrement"]);
+    let ranges = std::fs::read_dir(la.join("brouillons/recuperation"))
+        .unwrap()
+        .count();
+    assert_eq!(ranges, 1, "gardé de côté");
+}
+
+/// **Aucun disque n'accepte** : l'écran dit que c'est en mémoire ; à l'abri, il le dit aussi.
+#[test]
+fn abri_278_l_ecran_dit_ou_attend_ce_qui_attend() {
+    for ailleurs in [true, false] {
+        let (mut app, d, _) = nomme(&format!("abri-278-ecran-{ailleurs}"));
+        if !ailleurs {
+            // Un fichier à la place du dossier : rien ne s'y écrit.
+            let _ = std::fs::remove_dir_all(d.join("brouillons"));
+            std::fs::write(d.join("brouillons"), "").unwrap();
+        }
+        e(&app).laisser_la_place(Some(0));
+        noter(&mut app, "refuse", "refusé");
+        app.consigner();
+        assert!(e(&app).synchroniser().is_err());
+        app.suivre_le_canevas_partage();
+        let temoin = app.ui.synchro.expect("le témoin");
+        assert_eq!(temoin, Synchro::PasEcrit(1, ailleurs));
+        let phrase = crate::ui::bande::phrase_du_temoin(temoin);
+        assert_eq!(phrase.contains("à l'abri"), ailleurs, "{phrase}");
+        assert_eq!(phrase.contains("Ne ferme pas"), !ailleurs, "{phrase}");
+    }
+}
+
+/// **Rouvert, le disque refuse encore** : le document se montre sans s'écrire, et le dit ; ce qui attend reste à l'abri, et
+/// revient quand il accepte. Continué sans lui, il n'aurait plus jamais pu le suivre.
+#[cfg(unix)]
+#[test]
+fn abri_278_le_disque_refuse_encore_a_la_reouverture() {
+    use std::os::unix::fs::PermissionsExt;
+    let (mut app, d, chemin) = nomme("abri-278-encore");
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "refuse", "refusé");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    let (la, copie) = tuer(&d, &chemin);
+    let droits = |m| std::fs::set_permissions(&copie, PermissionsExt::from_mode(m)).unwrap();
+    droits(0o444);
+    let relue = rouvrir(&la, &copie);
+    assert_eq!(textes(&relue), ["avant"]);
+    let toast = relue.ui.current_toast.as_ref();
+    let dit = toast.map(|t| t.message.clone()).unwrap_or_default();
+    assert!(dit.contains("à l'abri"), "{dit}");
+    drop(relue);
+    droits(0o644);
+    relu_apres_l_abri(&la, &copie, &["avant", "refuse"]);
+}

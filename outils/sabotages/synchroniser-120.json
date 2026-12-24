@@ -1,9 +1,9 @@
 [
  {
   "nom": "SYNCHRONISER-120 l'écriture ratée ne se retient plus",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
-  "avant": "            self.rate.get_or_insert_with(|| e.clone());",
-  "apres": "            let _ = e;",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+  "avant": "                    restent.extend(ordre);\n",
+  "apres": "                    drop(ordre);\n",
   "cmd": [
    "cargo",
    "test",
@@ -16,24 +16,9 @@
  },
  {
   "nom": "SYNCHRONISER-120 la réponse redit « fait » (le seul fsync)",
-  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
-  "avant": "            Ok(_) => plume.rate.take().map_or(Ok(()), Err),",
-  "apres": "            Ok(_) => Ok(()),",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_120"
-  ]
- },
- {
-  "nom": "SYNCHRONISER-120 l'échec se redit sans fin",
-  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
-  "avant": "            Ok(_) => plume.rate.take().map_or(Ok(()), Err),",
-  "apres": "            Ok(_) => plume.rate.clone().map_or(Ok(()), Err),",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
+  "avant": "self.refus.clone().map_or(Ok(Synchronise(())), Err)",
+  "apres": "Ok(Synchronise(()))",
   "cmd": [
    "cargo",
    "test",

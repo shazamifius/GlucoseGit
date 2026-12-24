@@ -39,6 +39,7 @@
 //! devient le socle de l'IA de Glucose (demande du 12/11/2026).
 
 mod ajuste;
+mod attente;
 mod noms;
 mod reparer;
 mod retenue;
@@ -486,10 +487,20 @@ impl Ecriture {
         self.scribe.faire_tomber();
     }
 
-    /// **Les épreuves seules** : fait rater une écriture du scribe (🐞 120).
+    /// **Les épreuves seules** : ne laisse que cette place sur le disque (🐞 120, 278).
     #[cfg(test)]
-    pub fn faire_rater(&self) {
-        self.scribe.faire_rater();
+    pub fn laisser_la_place(&self, octets: Option<usize>) {
+        self.scribe.laisser_la_place(octets);
+    }
+
+    /// **Combien d'écritures attendent un disque qui refuse** (🐞 278) : rien n'est enregistré tant qu'il y en a.
+    pub fn en_attente(&self) -> usize {
+        self.scribe.en_attente()
+    }
+
+    /// Et si elles survivraient à Glucose, gardées sur un autre disque.
+    pub fn a_l_abri(&self) -> bool {
+        self.scribe.a_l_abri()
     }
 
     /// L'erreur d'écriture survenue depuis la dernière fois, que l'utilisateur doit lire.

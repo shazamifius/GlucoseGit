@@ -196,6 +196,7 @@ impl GlucoseApp {
 
     /// Rouvre un brouillon, et rend ce que le lancement en dit.
     fn ouvrir_un_brouillon(&mut self, chemin: &Path) -> Result<String, String> {
+        self.rendre_ce_qui_attendait(chemin);
         let f = std::fs::File::open(chemin).map_err(|e| e.to_string())?;
         let ouvert =
             histoire::ouvrir(&mut std::io::BufReader::new(f)).map_err(|e| e.to_string())?;

@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::app::collaborer::Corps;
-use crate::persist::ecriture::Ecriture;
 use glucose_core::persist::histoire::{self, nature, Ouvert, ENTETE};
 
 fn entree(app: &GlucoseApp) -> Option<Entree> {
@@ -91,25 +90,19 @@ fn rejoint_270_repare_ou_continue_par_une_version_plus_neuve_il_revient() {
     revient(&d, &chemin, "son dernier geste abîmé");
 }
 
-/// **Un geste que le disque a refusé** (plein, un instant) manque au fichier pour de bon ; `synchroniser` ne l'a dit
-/// qu'une fois. Ni la trace ni le numéro ne montent plus : la salle croirait ce geste effacé d'ici.
+/// **Un geste que le disque refuse** (plein, un instant) n'est promis à personne : ni la trace ni le numéro ne montent, la
+/// salle le croirait effacé d'ici au retour. Il s'écrit dès qu'il peut (🐞 278), et la borne monte avec lui.
 #[test]
-fn rejoint_270_un_geste_refuse_par_le_disque_la_trace_n_avance_plus() {
+fn rejoint_270_un_geste_refuse_par_le_disque_n_est_pas_promis_a_la_salle() {
     let d = dossier("canevas-270-refuse");
     let (mut app, chemin, _) = document_partage(&d);
     app.attendre_la_borne();
     let avant = souvenir(&d, &chemin).expect("retenu");
-    // Une synchronisation part, bonne ; le refus vient avant qu'on ne lise sa réponse, et un autre l'apprend.
+    let place = |app: &GlucoseApp, p| app.disque.ecriture.as_ref().unwrap().laisser_la_place(p);
+    place(&app, Some(0));
     arrive(&mut app, 2, "b0b-1");
-    app.tenir_la_borne();
-    app.disque.ecriture.as_ref().unwrap().faire_rater();
+    app.attendre_la_borne();
     arrive(&mut app, 3, "b0b-2");
-    app.consigner();
-    let refus = app.disque.ecriture.as_ref().map(Ecriture::synchroniser);
-    assert!(
-        refus.is_some_and(|r| r.is_err()),
-        "le refus se dit une fois"
-    );
     app.attendre_la_borne();
     assert_eq!(
         souvenir(&d, &chemin).as_ref(),
@@ -120,22 +113,20 @@ fn rejoint_270_un_geste_refuse_par_le_disque_la_trace_n_avance_plus() {
     let borne = &app.lancement.agents.partage.as_ref().unwrap().borne;
     assert!(
         borne.en_vol.is_none(),
-        "et le disque n'est plus sollicité pour elle"
+        "et le disque n'est pas pressé à chaque tour"
     );
-    app.laisser_le_canevas();
-    let dehors = souvenir(&d, &chemin).expect("gardé");
-    assert_eq!((dehors.retenu, dehors.trace), (avant.retenu, avant.trace));
-    retenir(
-        &d.join(FICHIER),
-        &chemin.display().to_string(),
-        Some(&avant),
-    )
-    .unwrap();
+    assert!(!fermer(&mut app), "ni en fermant : la croix ne ferme pas");
+    assert_eq!(souvenir(&d, &chemin).as_ref(), Some(&avant));
+    assert!(avant.trace.expect("une trace").est_dans(&lu(&chemin)));
+    place(&app, None);
+    assert!(app.disque.ecriture.as_ref().unwrap().synchroniser().is_ok());
+    app.attendre_la_borne();
+    let apres = souvenir(&d, &chemin).expect("retenu");
+    assert_eq!(apres.retenu, 3, "écrits, ils comptent");
+    assert!(apres.trace.expect("une trace").est_dans(&lu(&chemin)));
     assert!(fermer(&mut app));
     drop(app);
-    assert_eq!(souvenir(&d, &chemin).as_ref(), Some(&avant), "en fermant");
-    assert!(avant.trace.expect("une trace").est_dans(&lu(&chemin)));
-    revient(&d, &chemin, "la borne d'avant");
+    revient(&d, &chemin, "rien ne manque");
 }
 
 /// La salle répond enfin : sa base, où Léa avait écrit, et rien après.

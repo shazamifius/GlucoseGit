@@ -174,6 +174,8 @@ fn brancher_les_reveils(app: &mut GlucoseApp, event_loop: &EventLoop<()>) {
     app.renderer
         .magasin
         .brancher_le_reveil(reveil_de(event_loop));
+    // Quand le disque refuse une écriture, puis quand il l'accepte (🐞 278).
+    crate::persist::scribe::brancher(reveil_de(event_loop));
     // Quand un sélecteur de fichiers rend son choix (DIAL-2).
     crate::dialogue::brancher(reveil_de(event_loop));
     // Quand Android dit où en est la mise à jour qu'on lui a confiée (MAJ-ANDROID-1).

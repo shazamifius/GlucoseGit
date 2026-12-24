@@ -32,27 +32,30 @@
 //!
 //! Le fichier du document s'ouvre pour y écrire **seul** ([`super::verrou`]).
 
+pub(crate) mod abri;
 mod alleger;
 mod bout;
 mod depart;
 mod octets;
 mod poids;
+mod refus;
 mod reparer;
 
 pub use alleger::Allege;
 pub use depart::Depart;
 pub use octets::Octets;
+pub use refus::brancher;
+use refus::Venu;
 pub use reparer::{EnPlace, Reparation};
 
-use super::objets::{Objets, Source};
+use super::objets::Objets;
 use super::verrou;
 use glucose_core::hash::sha256;
-use glucose_core::persist::histoire::{self, nature, ouvrir::Tranche, Chaine, Geste, Saisie};
-use std::collections::HashMap;
+use glucose_core::persist::histoire::{self, ouvrir::Tranche, Chaine, Geste, Saisie};
+use std::collections::{HashMap, VecDeque};
 use std::fs::{File, OpenOptions};
-use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -99,9 +102,9 @@ pub enum Ordre {
     /// **Le fil tombe** (🐞 115) : ce qui l'attend apprend qu'il s'est arrêté.
     #[cfg(test)]
     Tomber,
-    /// **La prochaine écriture refusée** (🐞 120), comme un disque plein : le fil continue.
+    /// **Le disque n'a plus que cette place** (🐞 120, 278), ou de nouveau bien assez : le fil continue.
     #[cfg(test)]
-    Rater,
+    Place(Option<usize>),
 }
 
 /// La poignée du fil d'écriture. Le lâcher attend que tout soit écrit et synchronisé.
@@ -118,8 +121,9 @@ pub struct Scribe {
     a_reparer: usize,
     /// Levé quand les gestes écrits depuis le dernier instantané pèsent autant que lui.
     instantane_du: Arc<AtomicBool>,
-    /// Baissé dès qu'une écriture est refusée ([`Scribe::entier`]).
-    entier: Arc<AtomicBool>,
+    /// Combien d'écritures le disque a refusées et n'a pas encore reprises ([`refus`]), et si un autre les a ([`abri`]).
+    attente: Arc<AtomicUsize>,
+    a_l_abri: Arc<AtomicBool>,
 }
 
 impl Scribe {
@@ -139,10 +143,16 @@ impl Scribe {
         objets.porter(Some(plume.chemin.clone()));
         let (vers, recu) = channel();
         let erreur = Arc::new(Mutex::new(None));
-        let (e, entier) = (Arc::clone(&erreur), Arc::clone(&plume.entier));
+        let attente = Arc::new(AtomicUsize::new(0));
+        let a_l_abri = Arc::new(AtomicBool::new(true));
+        let (e, a, b) = (
+            Arc::clone(&erreur),
+            Arc::clone(&attente),
+            Arc::clone(&a_l_abri),
+        );
         let fil = std::thread::Builder::new()
             .name("glucose-scribe".into())
-            .spawn(move || vie(plume, &recu, &objets, &e))
+            .spawn(move || vie(plume, &recu, &objets, (&e, &a, &b)))
             .map_err(|e| format!("le fil d'écriture n'a pas pu naître : {e}"))?;
         Ok(Self {
             vers: Some(vers),
@@ -152,13 +162,24 @@ impl Scribe {
             repare,
             a_reparer,
             instantane_du,
-            entier,
+            attente,
+            a_l_abri,
         })
     }
 
     /// **Un instantané est-il dû ?** Le prendre baisse le drapeau : qui le prend le pose.
     pub fn instantane_du(&self) -> bool {
         self.instantane_du.swap(false, Ordering::Acquire)
+    }
+
+    /// **Combien d'écritures attendent le disque** : rien n'est tout à fait enregistré tant qu'il y en a (🐞 278).
+    pub fn en_attente(&self) -> usize {
+        self.attente.load(Ordering::Acquire)
+    }
+
+    /// Ce qui attend survivrait-il à Glucose ? ([`abri`])
+    pub fn a_l_abri(&self) -> bool {
+        self.a_l_abri.load(Ordering::Acquire)
     }
 
     /// Où la fin ignorée du fichier a été mise de côté à l'ouverture, s'il en avait une.
@@ -241,10 +262,10 @@ impl Scribe {
         self.envoyer(Ordre::Tomber);
     }
 
-    /// **Fait rater une écriture** (🐞 120), sans arrêter le fil.
+    /// **Ne laisse que cette place sur le disque** (🐞 120, 278), sans arrêter le fil ; `None` : il se vide.
     #[cfg(test)]
-    pub fn faire_rater(&self) {
-        self.envoyer(Ordre::Rater);
+    pub fn laisser_la_place(&self, octets: Option<usize>) {
+        self.envoyer(Ordre::Place(octets));
     }
 
     /// L'erreur d'écriture survenue depuis le dernier appel, s'il y en a une.
@@ -289,14 +310,15 @@ struct Plume {
     /// Les en-têtes qui attendent sa réponse pour être réparés (fiche 334).
     a_reparer: Vec<glucose_core::persist::histoire::EnTeteRefait>,
     poids: poids::Poids,
-    /// **Le premier échec d'écriture depuis la dernière réponse** (🐞 120) : `synchroniser` promet
-    /// que tout ce qui a été confié est sur le disque ; une écriture refusée en chemin — dans ce
-    /// tour ou un autre — se dit donc à qui l'attend, une fois. Sans lui, le seul `fsync` répondait
-    /// « fait », et la fermeture comme la duplication s'y fiaient. Un refus qui n'est pas une
-    /// écriture (une image vide, une image jamais arrivée) n'en est pas un.
-    rate: Option<String>,
-    /// Baissé au premier geste refusé, jusqu'à la réouverture ([`Scribe::entier`]).
-    entier: Arc<AtomicBool>,
+    /// **Ce que le disque a refusé, et tout ce qui le suit** ([`refus`]), et pourquoi : vide, le fichier a tout.
+    refuses: VecDeque<Ordre>,
+    abri: Option<abri::Abri>,
+    refus: Option<String>,
+    /// Ce qui s'est écrit depuis la dernière poussée sur le disque ; si elle a raté, il est à redonner.
+    depuis: Vec<u8>,
+    a_repousser: bool,
+    /// La saisie à garder une fois tout écrit, accrochée au point où elle est arrivée.
+    saisie_due: Option<Option<(Chaine, Saisie)>>,
 }
 
 /// **La preuve que ce qui a été confié au fichier est sur le disque.** Seul
@@ -305,52 +327,44 @@ struct Plume {
 /// épreuve ne saurait le voir — il y faudrait une coupure de courant à la microseconde.
 struct Synchronise(());
 
-/// Ce qu'un tour du scribe doit faire une fois ses entrées sur le disque.
-#[derive(Default)]
-struct Tour {
-    attentes: Vec<Sender<Result<(), String>>>,
-    /// La dernière demande de saisie du tour, accrochée au point où elle est arrivée.
-    saisie: Option<Option<(Chaine, Saisie)>>,
-}
+/// Ceux qui attendent la fin d'un tour.
+type Attentes = Vec<Sender<Result<(), String>>>;
 
 fn vie(
     mut plume: Plume,
     recu: &Receiver<Ordre>,
     objets: &Arc<Objets>,
-    erreur: &Mutex<Option<String>>,
+    (erreur, attente, a_l_abri): (&Mutex<Option<String>>, &AtomicUsize, &AtomicBool),
 ) {
-    while let Ok(premier) = recu.recv() {
-        let mut tour = Tour::default();
-        let mut ordre = Some(premier);
+    loop {
+        let mut ordre = match plume.attendre(recu) {
+            Venu::Ordre(o) => Some(o),
+            Venu::Rien => None,
+            Venu::Fin => break,
+        };
+        let (attendait, mut attentes) = (plume.en_attente() > 0, Attentes::new());
         while let Some(o) = ordre.take() {
-            if let Err(e) = plume.traiter(o, objets, &mut tour) {
+            if let Err(e) = plume.traiter(o, objets, &mut attentes) {
                 signaler(erreur, &e);
             }
             ordre = recu.try_recv().ok();
         }
-        let fin = plume.synchroniser();
-        if let Err(e) = &fin {
-            signaler(erreur, e);
+        let fin = plume.finir_le_tour(objets, |e| signaler(erreur, e), attendait);
+        let (combien, abri) = (plume.en_attente(), plume.s_abriter());
+        let change = a_l_abri.swap(abri, Ordering::Release) != abri;
+        if attente.swap(combien, Ordering::Release) != combien || change {
+            refus::reveiller();
         }
-        // La saisie après la synchronisation, et seulement si elle a réussi : une validation
-        // est sur le disque avant que le texte qu'elle remplace ne s'efface.
-        if let (Ok(jeton), Some(s)) = (&fin, tour.saisie.take()) {
-            if let Err(e) = plume.garder(s, jeton) {
-                signaler(erreur, &e);
-            }
-        }
-        let fin = match fin {
-            Ok(_) if tour.attentes.is_empty() => Ok(()),
-            Ok(_) => plume.rate.take().map_or(Ok(()), Err),
-            Err(e) => Err(e),
-        };
-        for r in tour.attentes {
+        for r in attentes {
             let _ = r.send(fin.clone());
         }
     }
-    let _ = plume.fichier.sync_data();
+    // Une dernière chance, avant que Glucose ne se ferme.
+    let _ = plume.finir_le_tour(objets, |_| {}, true);
+    plume.s_abriter();
 }
 
+/// La dernière nouvelle du disque, que le fil qui dessine dira.
 fn signaler(erreur: &Mutex<Option<String>>, e: &str) {
     if let Ok(mut place) = erreur.lock() {
         *place = Some(e.to_string());
@@ -410,18 +424,28 @@ impl Plume {
             repare,
             a_reparer,
             poids: poids::Poids::new(depart.depuis, depart.taille, instantane_du),
-            rate: None,
-            entier: Arc::new(AtomicBool::new(true)),
+            refuses: VecDeque::new(),
+            abri: None,
+            refus: None,
+            depuis: Vec::new(),
+            a_repousser: false,
+            saisie_due: None,
         })
     }
 
-    fn traiter(&mut self, ordre: Ordre, objets: &Objets, tour: &mut Tour) -> Result<(), String> {
+    fn traiter(
+        &mut self,
+        ordre: Ordre,
+        objets: &Objets,
+        attentes: &mut Attentes,
+    ) -> Result<(), String> {
         match ordre {
-            Ordre::Entree { nature, contenu } => self.entree_ou_trou(nature, &contenu),
-            Ordre::Geste(g) => self.entree_ou_trou(nature::GESTE, &histoire::contenu_geste(&g)),
-            Ordre::Sceller { cle, octets } => self.sceller(&cle, octets, objets),
+            ordre @ (Ordre::Entree { .. }
+            | Ordre::Geste(_)
+            | Ordre::Sceller { .. }
+            | Ordre::Saisie(_)) => self.a_la_suite(ordre, objets),
             Ordre::Synchroniser(r) => {
-                tour.attentes.push(r);
+                attentes.push(r);
                 Ok(())
             }
             Ordre::Alleger(reponse) => {
@@ -433,17 +457,19 @@ impl Plume {
                 Ok(())
             }
             Ordre::Recrire(octets) => self.recrire(&octets),
-            Ordre::Saisie(s) => {
-                tour.saisie = Some(s.map(|s| (self.dernier_geste, s)));
-                Ok(())
-            }
             Ordre::Deplacer {
                 vers,
                 oublier,
                 ecraser,
                 reponse,
             } => {
-                let fait = self.deplacer(vers, (oublier, ecraser), objets);
+                let fait = self.deplacer(vers, ecraser, objets);
+                // Le brouillon a fini son travail : il vit désormais sous son vrai nom, copié entier. Ce que son disque
+                // refusait part dans le nouveau, à la fin de ce tour (🐞 278).
+                if let (Ok(ancien), true) = (&fait, oublier) {
+                    let _ = std::fs::remove_file(ancien);
+                }
+                let fait = fait.map(drop);
                 let _ = reponse.send(fait.clone());
                 fait
             }
@@ -457,99 +483,23 @@ impl Plume {
                 std::panic::resume_unwind(Box::new("le fil d'écriture tombe (épreuve)"))
             }
             #[cfg(test)]
-            Ordre::Rater => {
-                bout::RATER.set(true);
+            Ordre::Place(octets) => {
+                bout::PLACE.set(octets);
                 Ok(())
             }
         }
     }
-
-    fn entree(&mut self, nature: u8, contenu: &[u8]) -> Result<(), String> {
-        self.dire_le_schema(histoire::schema_de_l_entree(nature, contenu))?;
-        let e = self.chaine.encadrer(nature, contenu);
-        self.ajouter(&[&e])?;
-        if nature == nature::GESTE {
-            self.dernier_geste = self.chaine;
-        }
-        self.poids.compter(nature, contenu.len());
-        Ok(())
-    }
-
-    /// **🐞 97 : avant une entrée qu'une version encore en usage ne saurait pas lire**, l'en-tête
-    /// dit son schéma, et le dit sur le disque avant qu'elle s'y écrive : toute version d'avant
-    /// refuse alors le fichier au lieu d'en rejouer une partie et d'écrire cet état ancien comme
-    /// le présent. Un arrêt entre les deux laisse un en-tête qui en dit trop : un refus de plus,
-    /// jamais une perte.
-    fn dire_le_schema(&mut self, schema: Option<u16>) -> Result<(), String> {
-        let au_moins = glucose_core::persist::SCHEMA_ECRIT_AU_MOINS;
-        let Some(schema) = schema.filter(|&s| s > au_moins && s > self.schema_dit) else {
-            return Ok(());
-        };
-        let dire = |e: std::io::Error| format!("{} : {e}", self.chemin.display());
-        let octets = glucose_core::persist::container::entete_du_schema(schema);
-        self.fichier.seek(SeekFrom::Start(8)).map_err(dire)?;
-        self.fichier.write_all(&octets).map_err(dire)?;
-        self.fichier.sync_data().map_err(dire)?;
-        self.schema_dit = schema;
-        self.a_relever = false;
-        Ok(())
-    }
-
-    /// Ajoute ces morceaux à la suite du fichier.
-    fn sceller(&mut self, cle: &str, octets: Octets, objets: &Objets) -> Result<(), String> {
-        let octets = octets::lire_les_octets(cle, octets)?;
-        // Zéro octet n'est jamais une image : sceller le vide, c'est perdre l'image sans le
-        // dire (COLLER-2). L'erreur se dit, et l'image reste à sceller.
-        if octets.is_empty() {
-            return Err(format!("image non incorporée, {cle} : aucun octet"));
-        }
-        let empreinte = sha256(&octets);
-        let tranche = match self.objets.get(&empreinte) {
-            Some(t) => *t,
-            None => {
-                let entete = self
-                    .chaine
-                    .entete_d_objet(&empreinte, octets.len() as u64)
-                    .map_err(|e| e.to_string())?;
-                let debut = self.fin + entete.len() as u64;
-                self.ajouter(&[&entete, &octets])?;
-                let t = Tranche {
-                    offset: debut,
-                    longueur: octets.len() as u64,
-                };
-                self.objets.insert(empreinte, t);
-                t
-            }
-        };
-        let lien = self
-            .chaine
-            .encadrer(nature::LIEN, &histoire::contenu_lien(cle, &empreinte));
-        self.ajouter(&[&lien])?;
-        objets.poser(
-            cle,
-            Source::Tranche {
-                empreinte,
-                offset: tranche.offset,
-                longueur: tranche.longueur,
-            },
-        );
-        Ok(())
-    }
-
-    fn synchroniser(&mut self) -> Result<Synchronise, String> {
-        self.fichier
-            .sync_data()
-            .map(|()| Synchronise(()))
-            .map_err(|e| e.to_string())
-    }
-
+    /// **Continue dans une copie de ce fichier** ; rend l'ancien. Ce qui attend un disque qui refuse n'y est pas encore : il
+    /// reste en file, et partira dans le nouveau.
     fn deplacer(
         &mut self,
         vers: PathBuf,
-        (oublier, ecraser): (bool, bool),
+        ecraser: bool,
         objets: &Objets,
-    ) -> Result<(), String> {
-        let jeton = self.synchroniser()?;
+    ) -> Result<PathBuf, String> {
+        if let (Err(e), 0) = (self.synchroniser(), self.en_attente()) {
+            return Err(e);
+        }
         // Hors de Windows, renommer par-dessus un document qu'un autre écrit réussirait : il
         // écrirait ensuite dans un fichier que plus personne ne voit.
         #[cfg(not(windows))]
@@ -571,39 +521,74 @@ impl Plume {
         let nouveau = verrou::ouvrir_seul(&mut OpenOptions::new(), &vers)?;
         let ancien = std::mem::replace(&mut self.chemin, vers);
         self.fichier = nouveau;
+        (self.depuis, self.a_repousser) = (Vec::new(), false);
         objets.porter(Some(self.chemin.clone()));
-        if oublier {
-            // Le brouillon a fini son travail : il vit désormais sous son vrai nom.
-            let _ = std::fs::remove_file(ancien);
+        // La saisie suit le document : elle se nomme d'après lui, écrite là-bas avant de s'effacer ici.
+        let la_bas = chemin_de_saisie(&self.saisies, &self.chemin);
+        let ici = std::mem::replace(&mut self.fichier_de_saisie, la_bas);
+        if let Some(s) = self.saisie.take() {
+            self.ecrire_la_saisie(s)?;
         }
-        // La saisie suit le document : elle se nomme d'après lui.
-        let saisie = self.saisie.take();
-        let _ = self.garder(None, &jeton);
-        self.fichier_de_saisie = chemin_de_saisie(&self.saisies, &self.chemin);
-        match saisie {
-            Some(s) => self.garder(Some(s), &jeton),
-            None => Ok(()),
+        if ici != self.fichier_de_saisie {
+            let _ = std::fs::remove_file(ici);
         }
+        Ok(ancien)
     }
 
-    /// Écrit la saisie, ou l'efface. Posée d'un bloc ([`super::atomic`]) : le fichier d'une
-    /// saisie est toujours entier — l'ancienne ou la nouvelle, jamais un mélange.
+    /// **La fin d'un tour** : ce qui attend se réessaie, le fichier se pousse sur le disque, et alors seulement la saisie se
+    /// range. Rend si **tout** y est ; `dire` : ce qui vient d'arriver, une fois.
+    fn finir_le_tour(
+        &mut self,
+        objets: &Objets,
+        dire: impl Fn(&str),
+        attendait: bool,
+    ) -> Result<(), String> {
+        if let Err(e) = self.reessayer(objets) {
+            dire(&e);
+        }
+        let fin = self.synchroniser();
+        if let (Err(e), None, false) = (&fin, &self.refus, attendait) {
+            dire(e);
+        }
+        // Une validation est sur le disque avant que le texte qu'elle remplace ne s'efface.
+        let jeton = fin?;
+        if let Some(s) = self.saisie_due.take() {
+            if let Err(e) = self.garder(s.clone(), &jeton) {
+                self.saisie_due = Some(s);
+                if !attendait {
+                    dire(&e);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Garde cette saisie, ou l'efface.
     fn garder(&mut self, s: Option<(Chaine, Saisie)>, _: &Synchronise) -> Result<(), String> {
-        let f = &self.fichier_de_saisie;
-        let dire = |e: std::io::Error| format!("texte en cours, {} : {e}", f.display());
-        let Some((point, mut saisie)) = s else {
+        let Some(s) = s else {
             self.saisie = None;
-            return match std::fs::remove_file(f) {
-                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(dire(e)),
+            return match std::fs::remove_file(&self.fichier_de_saisie) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(self.de_la_saisie(&e)),
                 _ => Ok(()),
             };
         };
+        self.ecrire_la_saisie(s)
+    }
+
+    /// Posée d'un bloc ([`super::atomic`]) : le fichier d'une saisie est toujours entier — l'ancienne ou la nouvelle, jamais
+    /// un mélange.
+    fn ecrire_la_saisie(&mut self, (point, mut saisie): (Chaine, Saisie)) -> Result<(), String> {
         saisie.document = self.chemin.to_string_lossy().into_owned();
-        std::fs::create_dir_all(&self.saisies).map_err(dire)?;
-        super::atomic::ecrire_d_un_bloc(f, &histoire::saisie::ecrire(point, &saisie))
-            .map_err(dire)?;
+        let octets = histoire::saisie::ecrire(point, &saisie);
+        std::fs::create_dir_all(&self.saisies)
+            .and_then(|()| super::atomic::ecrire_d_un_bloc(&self.fichier_de_saisie, &octets))
+            .map_err(|e| self.de_la_saisie(&e))?;
         self.saisie = Some((point, saisie));
         Ok(())
+    }
+
+    fn de_la_saisie(&self, e: &std::io::Error) -> String {
+        format!("texte en cours, {} : {e}", self.fichier_de_saisie.display())
     }
 }
 
