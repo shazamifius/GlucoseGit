@@ -35,7 +35,9 @@ ecrire() { sh_ input keyevent 48; sleep 0.5; sh_ input tap 300 1300; sleep 2; sh
 # Dans sa propre session : la couper ne touche qu'elle.
 setsid bash -c 'echo $$ > "$1"; cd "$2" && exec npx wrangler dev --ip 127.0.0.1 --port "$3" --inspector-port "$(($3 + 1000))" --persist-to "$4"' \
   _ "$D/relais.pid" "$ICI/../porte" "$PORT" "$D/salle" > "$D/relais.txt" 2>&1 &
-export GLUCOSE_EXE; trap 'A arreter; pkill -s "$(cat "$D/relais.pid")"' EXIT
+# Le réglage du lancement s'efface aussi : resté sur le téléphone, il fait planter en boucle l'application publiée, et cache
+# à Android comment Glucose a fini.
+export GLUCOSE_EXE; trap 'A arreter; pkill -s "$(cat "$D/relais.pid")"; sh_ "setprop wrap.$A \"\""' EXIT
 for _ in $(seq 60); do curl -s -m1 -o /dev/null http://127.0.0.1:$PORT && break; sleep 0.5; done
 curl -s -m1 -o /dev/null http://127.0.0.1:$PORT || { echo "la salle locale ne répond pas : $D/relais.txt"; exit 2; }
 T adb root > /dev/null; sleep 3; T adb wait-for-device
