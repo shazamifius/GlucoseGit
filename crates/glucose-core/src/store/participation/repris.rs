@@ -69,6 +69,19 @@ impl Participation {
 }
 
 impl Store {
+    /// Ce qui se fait ici n'est pas de ma main maintenant : aucun rideau montré ne le refuse.
+    pub(in crate::store) fn comme_au_retour(&mut self, faire: impl FnOnce(&mut Self)) {
+        let revient = |s: &mut Self, oui| {
+            if let Some(p) = s.partage.as_mut() {
+                p.revient = oui;
+            }
+        };
+        revient(self, true);
+        faire(self);
+        self.partager_les_gestes();
+        revient(self, false);
+    }
+
     /// Les rideaux repris où plus rien de moi n'attend s'en vont, avec leur fiche.
     pub(in crate::store) fn retirer_les_repris(&mut self) {
         let Some(p) = self.partage.as_ref().filter(|_| !self.journal.is_open()) else {

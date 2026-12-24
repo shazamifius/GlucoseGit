@@ -302,6 +302,29 @@ fn scene_5_bis_repris_des_deux_cotes_ce_qui_est_seul_reste_seul() {
     }
 }
 
+/// **Bob ramène son document à un moment où le rideau montré d'Alice disait autre chose** : le geste est refusé en entier.
+/// Rien ne bouge, ni ici ni chez elle, rien ne part, et Glucose dit le nom d'Alice.
+#[test]
+fn scene_11_remonter_a_travers_un_rideau_montre_ne_change_rien() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+    ouvrir(&mut alice, &t, Ouverture::Montre);
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    let avant = bob.project.clone();
+    ecrire(&mut alice, &t, "depuis");
+    let main = bob.project.boards[0].id.clone();
+    ecrire(&mut bob, &main, "au-tableau");
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    let (present, parties) = (bob.project.clone(), salle.lettres.len());
+    let edits = fondre_le_document(&bob.project, &avant, &bob.project).a_envoyer;
+    assert!(!bob.appliquer_comme_un_geste(Transaction { edits }));
+    assert_eq!(bob.project, present);
+    let refuse = bob.partage.as_ref().unwrap().rideau_refuse.clone();
+    assert_eq!(refuse.as_deref(), Some("Alice"));
+    echanger(&mut salle, &mut [&mut bob, &mut alice]);
+    assert_eq!(salle.lettres.len(), parties);
+    assert_eq!(textes(&alice, &t), mots(&["secret", "depuis"]));
+}
+
 /// **Alice crée, partage, Bob y écrit ; elle fait deux fois `Ctrl+Z`** : le rideau se reprend, il ne disparaît pas avec les
 /// mots de Bob.
 #[test]
@@ -575,4 +598,5 @@ fn scene_10_ter_changer_de_nom_garde_le_rideau_montre() {
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre));
     assert_eq!(textes(&bob, &t), mots(&["secret", "d-alix"]));
+    assert_eq!(bob.montre_par_un_autre(&nomme(&bob, &t)), Some("Alix"));
 }

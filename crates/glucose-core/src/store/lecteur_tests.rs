@@ -60,7 +60,7 @@ fn lecteur_1_celui_qui_ecrit_pose() {
 #[test]
 fn lecteur_1_un_ecrivain_n_est_pas_refuse() {
     let (_, mut alice, _bob) = depart();
-    assert!(!alice.lecteur_refuse_un_geste());
+    assert!(!alice.refuse_un_geste_sur(T));
     assert_eq!(
         alice.partage.as_ref().map(|p| p.defaits_au_lecteur),
         Some(0)

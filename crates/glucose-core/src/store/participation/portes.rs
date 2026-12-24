@@ -2,10 +2,10 @@
 //! retirent, il ne doit ni disparaître, ni se montrer.
 
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
-use crate::store::journal::reste_ici::rideaux_personnels;
 use crate::store::journal::{Edit, Slot};
+use crate::store::rideau_ouvert::fiches_de;
 use crate::store::Store;
-use crate::types::{Annotation, MembraneCurtain, Project};
+use crate::types::{Annotation, CurtainVisibility, MembraneCurtain, Project};
 use std::collections::HashSet;
 
 /// Une membrane qui porte des rideaux, et le tableau où elle est.
@@ -46,14 +46,20 @@ pub(super) fn avec_ses_portes(fait: &GestePartage, voulu: &GestePartage) -> Gest
 }
 
 fn porte_un_rideau(a: &Annotation) -> bool {
-    rideaux_personnels(std::iter::once(a), None)
-        .next()
-        .is_some()
+    fiches_de(a).iter().any(|c| c.board_id.is_some())
+}
+
+/// Un rideau à moi — ou personnel, si l'on ne sait pas qui l'on est.
+fn est_le_mien(c: &MembraneCurtain, moi: Option<&str>) -> bool {
+    moi.map_or(c.visibility == CurtainVisibility::Private, |m| {
+        c.owner_id == m
+    })
 }
 
 impl Store {
-    /// **Un autre a retiré la membrane où vit mon rideau personnel** : elle revient, avec lui seul. Sans elle, plus rien ne
-    /// dirait que son tableau est personnel : il deviendrait un onglet, et partirait chez tous.
+    /// **Un autre a retiré la membrane où vit mon rideau** : elle revient, avec lui seul. Sans elle, plus rien ne mènerait à son
+    /// tableau, qui deviendrait un onglet. Personnel, celui qui la retirait ne savait pas qu'il y était ; ouvert, il ne l'avait
+    /// pas encore reçu : sinon, son geste retire aussi le tableau, et il n'y a rien à rendre.
     ///
     /// Retirée par moi, elle emporte le tableau de son rideau : il n'y a rien à rendre.
     pub(in crate::store) fn reposer_mes_portes(&mut self, perdues: Vec<Porte>) {
@@ -61,7 +67,7 @@ impl Store {
         let (mut edits, mut revenues) = (Vec::new(), Vec::new());
         for (tableau, mut note) in perdues {
             let notes = || self.project.boards.iter().flat_map(|b| &b.annotations);
-            let encore: HashSet<&str> = (rideaux_personnels(notes(), None))
+            let encore: HashSet<&str> = (notes().flat_map(fiches_de))
                 .map(|c| c.id.as_str())
                 .collect();
             let tableaux: HashSet<&str> =
@@ -70,11 +76,10 @@ impl Store {
                 !encore.contains(c.id.as_str())
                     && c.board_id.as_deref().is_some_and(|t| tableaux.contains(t))
             };
-            let miens: Vec<MembraneCurtain> =
-                (rideaux_personnels(std::iter::once(&note), moi.as_deref()))
-                    .filter(|c| sans_porte(c))
-                    .cloned()
-                    .collect();
+            let miens: Vec<MembraneCurtain> = (fiches_de(&note).iter())
+                .filter(|c| est_le_mien(c, moi.as_deref()) && sans_porte(c))
+                .cloned()
+                .collect();
             let Annotation::Membrane { curtains, .. } = &mut note else {
                 continue;
             };

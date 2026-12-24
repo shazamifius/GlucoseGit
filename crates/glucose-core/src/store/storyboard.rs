@@ -470,7 +470,7 @@ impl Store {
         images: &[String],
         total: (f64, f64),
     ) {
-        if self.lecteur_refuse_un_geste() {
+        if self.refuse_un_geste_sur(board_id) {
             return;
         }
         let Some((_, edits)) = self.journal.en_cours() else {

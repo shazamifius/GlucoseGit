@@ -190,7 +190,7 @@ impl Store {
         emporte: impl FnOnce(&Store) -> Option<Edit>,
     ) {
         // Un lecteur ne déplace rien (LECTEUR-1) : rien ne bouge sous sa main, pas même un pas.
-        if self.lecteur_refuse_un_geste() {
+        if self.refuse_un_geste_sur(board_id) {
             return;
         }
         let suit = self.glisser.as_ref().is_some_and(|g| {

@@ -127,10 +127,15 @@ impl Store {
 
 /// Les fiches de tous les rideaux d'un document.
 pub(super) fn fiches(p: &Project) -> impl Iterator<Item = &MembraneCurtain> {
-    (p.boards.iter().flat_map(|b| &b.annotations)).flat_map(|a| match a {
-        Annotation::Membrane { curtains, .. } => curtains.as_slice(),
+    (p.boards.iter().flat_map(|b| &b.annotations)).flat_map(fiches_de)
+}
+
+/// Celles que porte une note.
+pub(super) fn fiches_de(a: &Annotation) -> &[MembraneCurtain] {
+    match a {
+        Annotation::Membrane { curtains, .. } => curtains,
         _ => &[],
-    })
+    }
 }
 
 pub(super) fn fiches_mut(p: &mut Project) -> impl Iterator<Item = &mut MembraneCurtain> {
@@ -165,10 +170,7 @@ fn ouvre_ou_reprend(geste: &GestePartage) -> Option<(String, Ouverture)> {
             EditionPartagee::Telle(Edit::Annotation { slot, .. }) => slot.after.as_deref(),
             _ => None,
         })
-        .flat_map(|a| match a {
-            Annotation::Membrane { curtains, .. } => curtains.as_slice(),
-            _ => &[],
-        })
+        .flat_map(fiches_de)
         .find(|c| c.board_id.as_deref() == Some(&pose.id))
         .map(Ouverture::de);
     let sinon = if est_d_ici(&pose.id) {

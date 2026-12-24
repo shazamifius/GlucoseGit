@@ -112,9 +112,10 @@ impl Store {
             }
         }
         let a_redire = (self.partage.as_mut()).map(|p| std::mem::take(&mut p.a_redire));
+        // Écrit avant de savoir : il entre, même dans un rideau qu'on ne fait plus que lui montrer.
         for geste in a_redire.into_iter().flatten() {
             let faite = geste.appliquer(&mut self.project).realisee;
-            self.ecrire_hors_de_la_pile(faite.edits);
+            self.comme_au_retour(|s| s.ecrire_hors_de_la_pile(faite.edits));
         }
     }
 }

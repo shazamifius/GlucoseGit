@@ -113,6 +113,11 @@ pub struct Participation {
     arrivees: VecDeque<Arrivee>,
     /// Les gestes d'un lecteur, défaits aussitôt depuis la dernière lecture : ce qu'on lui dit.
     pub defaits_au_lecteur: usize,
+    /// Le propriétaire du rideau où un geste vient d'être refusé : ce qu'on dit à qui l'a fait.
+    pub rideau_refuse: Option<String>,
+    /// **Le retour dans la salle** : ce qui a été écrit loin d'elle y entre, même dans un rideau qu'un autre ne fait
+    /// plus que montrer — le refus est à la main qui fait, pas à ce qui est déjà fait.
+    pub(super) revient: bool,
     /// Les membranes, qu'un autre avait retirées, qui sont revenues : mon rideau personnel y vit.
     pub portes_reposees: Vec<String>,
     /// **Les rideaux repris**, dont le nom ne revient pas ; et ceux que cet appareil a repris lui-même : ce qu'il y avait écrit
@@ -475,6 +480,9 @@ impl Store {
             return false;
         };
         p.sommet = None;
+        if self.refuse_ce_pas(&geste) {
+            return false;
+        }
         if let Some(fait) = self.refaire_l_ouverture(&geste, en_arriere) {
             return fait;
         }
@@ -575,3 +583,11 @@ mod rideau_scenes;
 #[cfg(test)]
 #[path = "participation_rideau_fuite_tests.rs"]
 mod rideau_fuite;
+
+#[cfg(test)]
+#[path = "participation_rideau_singe_tests.rs"]
+mod rideau_singe;
+
+#[cfg(test)]
+#[path = "participation_rideau_appareil_tests.rs"]
+mod rideau_appareil;

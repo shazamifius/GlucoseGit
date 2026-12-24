@@ -119,6 +119,7 @@ impl Store {
         self.resync_next_id();
         let entre = self.rentrer(marque, ecrivain, salle.n);
         if let Some(p) = self.partage.as_mut() {
+            p.revient = true;
             p.morts = morts;
             p.rideaux_repris.extend(accord.repris);
             accord.lettres.into_iter().for_each(|l| p.dire(l));
@@ -134,6 +135,10 @@ impl Store {
         }
         self.reposer_mes_portes(portes);
         let rapatries = self.rapatrier_mes_rideaux(&partis);
+        self.partager_les_gestes();
+        if let Some(p) = self.partage.as_mut() {
+            p.revient = false;
+        }
         self.retirer_les_repris();
         entre.then_some(Revenu {
             conflits: fusion.conflits,

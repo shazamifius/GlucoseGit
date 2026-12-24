@@ -297,6 +297,82 @@ fn partager_4_loin_de_la_salle_il_ne_s_ouvre_pas() {
     assert!(!format!("{:?}", salle.lettres).contains("loin"));
 }
 
+/// **Montré, Bob le lit et n'y touche pas** : ni un texte, ni un glisser, ni un dossier d'où il s'ouvre, ni `Ctrl+Z` d'un
+/// geste d'avant, ni la membrane qui l'emporterait. Rien ne bouge, rien ne part, et le nom d'Alice est retenu.
+#[test]
+fn partager_4_montre_seul_son_proprietaire_y_ecrit() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    let main = bob.project.boards[0].id.clone();
+    ecrire(&mut bob, &t, "de-bob");
+    echanger(&mut salle, &mut [&mut bob, &mut alice]);
+    alice.create_folder(&nomme(&alice, &t), CanvasFolder::new("porte", "Dedans", ""));
+    let dedans = (alice.project.boards.last().unwrap()).id.clone();
+    assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    let avant = bob.project.clone();
+    let lettres = salle.lettres.len();
+    let refuse = |bob: &mut Store, quoi: &str| {
+        let nom = bob.partage.as_mut().unwrap().rideau_refuse.take();
+        assert_eq!(nom.as_deref(), Some("Alice"), "{quoi}");
+        assert_eq!(bob.project, avant, "{quoi}");
+    };
+    ecrire(&mut bob, &t, "non");
+    refuse(&mut bob, "écrire");
+    ecrire(&mut bob, &dedans, "non");
+    refuse(&mut bob, "dans son dossier");
+    bob.remove_annotations(&nomme(&bob, &t), &["secret"]);
+    refuse(&mut bob, "retirer");
+    assert!(!bob.undo());
+    refuse(&mut bob, "défaire son geste d'avant");
+    bob.remove_annotations(&main, &["m"]);
+    refuse(&mut bob, "retirer la membrane qui le porte");
+    echanger(&mut salle, &mut [&mut bob, &mut alice]);
+    assert_eq!(salle.lettres.len(), lettres, "rien n'est parti");
+    ecrire(&mut bob, &main, "ailleurs");
+    assert!(
+        bob.partage.as_ref().unwrap().rideau_refuse.is_none(),
+        "ailleurs, oui"
+    );
+    ecrire(&mut alice, &t, "elle");
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(
+        textes(&bob, &t),
+        textes(&alice, &t),
+        "elle y écrit, il le lit"
+    );
+}
+
+/// **La membrane est à Bob, le rideau qui y vit est à Alice** : `Ctrl+Z` de sa pose l'emporterait, il est refusé. Repris par
+/// elle, ou ouvert à tous, la membrane se retire comme une autre.
+#[test]
+fn partager_4_retirer_sa_membrane_n_emporte_pas_le_rideau_qu_un_autre_montre() {
+    let (mut salle, mut alice, mut bob, _) = avec_un_rideau();
+    let main = bob.project.boards[0].id.clone();
+    bob.add_annotation(
+        &main,
+        Annotation::membrane("de-bob", 900.0, 0.0, 400.0, 300.0),
+    );
+    echanger(&mut salle, &mut [&mut bob, &mut alice]);
+    let t = alice.creer_un_rideau("de-bob", a_alice(), 1).unwrap();
+    ouvrir(&mut alice, &t, Ouverture::Montre);
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    let avant = bob.project.clone();
+    assert!(!bob.undo());
+    assert_eq!(bob.project, avant);
+    let nom = bob.partage.as_mut().unwrap().rideau_refuse.take();
+    assert_eq!(nom.as_deref(), Some("Alice"));
+    bob.remove_annotations(&main, &["de-bob"]);
+    assert_eq!(bob.project, avant);
+    ouvrir(&mut alice, &t, Ouverture::Partage);
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    bob.partage.as_mut().unwrap().rideau_refuse = None;
+    bob.remove_annotations(&main, &["de-bob"]);
+    assert!(bob.project.boards[0].annotation("de-bob").is_none());
+    assert!(bob.partage.as_ref().unwrap().rideau_refuse.is_none());
+    echanger(&mut salle, &mut [&mut bob, &mut alice]);
+    assert_eq!(textes(&alice, &main), textes(&bob, &main));
+}
+
 /// **Le refus n'est jamais à l'arrivée** : ce que Bob a écrit avant de savoir entre chez tous, qu'il soit resté ouvert ou
 /// qu'il ait fermé Glucose ; les documents restent les mêmes.
 #[test]
