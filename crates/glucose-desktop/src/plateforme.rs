@@ -75,6 +75,7 @@ pub mod retour;
 pub mod selection;
 pub mod sortie;
 pub mod sources;
+pub mod tas;
 pub mod telechargements;
 pub mod video;
 pub mod websocket;
