@@ -32,7 +32,7 @@ pub(super) fn telecharger(
         .max_redirects(0)
         .build()
         .call()
-        .map_err(|e| format!("requete : {e}"))?;
+        .map_err(|e| raison(&e, adresse, passe))?;
     let statut = reponse.status().as_u16();
     let vers = reponse.headers().get("location");
     if let (true, Some(vers)) = (redirige(statut), vers) {
@@ -94,8 +94,42 @@ fn agent(
         .http_status_as_error(false)
         // Toujours dit, même sans mandataire : sinon la bibliothèque relit l'environnement à sa façon.
         .proxy(par.as_ref().map(relayer).transpose()?)
+        .tls_config(confiance())
         .build();
     Ok(ureq::Agent::new_with_config(config))
+}
+
+/// **Qui l'on croit** : Mozilla ; sous Linux, les certificats de cet ordinateur s'il l'a choisi. Relu à chaque demande.
+fn confiance() -> ureq::tls::TlsConfig {
+    #[cfg(target_os = "linux")]
+    if let Some(racines) = super::certificats::choisies() {
+        let certificats = racines.certificats().iter();
+        let siens = certificats.map(|c| ureq::tls::Certificate::from_der(c).to_owned());
+        return ureq::tls::TlsConfig::builder()
+            .root_certs(siens.into())
+            .build();
+    }
+    ureq::tls::TlsConfig::default()
+}
+
+/// **Pourquoi la demande n'a pas abouti** ; une autorité inconnue se signale d'abord.
+fn raison(e: &ureq::Error, adresse: &Adresse, passe: &Passe) -> String {
+    #[cfg(target_os = "linux")]
+    if autorite_inconnue(e) {
+        super::certificats::signaler(adresse, passe);
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = (adresse, passe);
+    format!("requete : {e}")
+}
+
+#[cfg(target_os = "linux")]
+fn autorite_inconnue(e: &ureq::Error) -> bool {
+    match e {
+        ureq::Error::Io(e) => super::certificats::autorite_inconnue(e),
+        ureq::Error::Rustls(e) => super::certificats::autorite_inconnue(e),
+        _ => false,
+    }
 }
 
 /// **Pose une question à cette adresse et rend la réponse entière** : son code et
@@ -113,7 +147,7 @@ pub(super) fn echanger(
         "POST" => avec(agent.post(&url), requete.en_tetes).send(requete.corps),
         autre => return Err(format!("verbe inconnu : {autre}")),
     }
-    .map_err(|e| format!("requete : {e}"))?;
+    .map_err(|e| raison(&e, adresse, passe))?;
     let statut = reponse.status().as_u16();
     let corps = reponse
         .body_mut()
@@ -151,6 +185,6 @@ pub(super) fn envoyer(
         "DELETE" => agent(adresse, DELAI, passe)?.delete(&url(adresse)).call(),
         autre => return Err(format!("verbe inconnu : {autre}")),
     }
-    .map_err(|e| format!("requete : {e}"))?;
+    .map_err(|e| raison(&e, adresse, passe))?;
     Ok(reponse.status().as_u16())
 }

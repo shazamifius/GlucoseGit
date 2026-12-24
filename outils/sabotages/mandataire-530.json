@@ -1,0 +1,142 @@
+[
+ {
+  "nom": "Les certificats de l'ordinateur sont crus sans son accord",
+  "fichier": "crates/glucose-desktop/src/plateforme/certificats.rs",
+  "avant": "    if !avec(|e| e.choisis) {",
+  "apres": "    if false {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Les demandes web ne suivent pas le choix",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": "            .root_certs(siens.into())",
+  "apres": "            .root_certs({ let _ = siens; ureq::tls::RootCerts::WebPki })",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Le canevas partagé ne suit pas le choix",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/flux.rs",
+  "avant": "        return Ok(racines.configuration());",
+  "apres": "        let _ = racines.configuration();",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Tout certificat refusé passe pour une autorité inconnue",
+  "fichier": "crates/glucose-desktop/src/plateforme/certificats.rs",
+  "avant": "            rustls::Error::InvalidCertificate(CertificateError::UnknownIssuer)",
+  "apres": "            rustls::Error::InvalidCertificate(_)",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Une demande web refusée ne propose rien",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": "        super::certificats::signaler(adresse, passe);",
+  "apres": "        let _ = (adresse, passe);",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Un canevas partagé refusé ne propose rien",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/flux.rs",
+  "avant": "                crate::plateforme::certificats::signaler(adresse, passe);",
+  "apres": "                let _ = (adresse, passe);",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "La question vient sans que l'ordinateur accepte le certificat",
+  "fichier": "crates/glucose-desktop/src/plateforme/certificats.rs",
+  "avant": "    if let Err(e) = websocket::saluer(adresse, &racines.configuration, passe) {",
+  "apres": "    let _ = websocket::saluer(adresse, &racines.configuration, passe);\n    if let Some(e) = None::<String> {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "La seconde poignée de main se refait à chaque échec",
+  "fichier": "crates/glucose-desktop/src/plateforme/certificats.rs",
+  "avant": "    if avec(|e| e.choisis || e.proposes) {",
+  "apres": "    if avec(|e| e.choisis) {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "La question à poser ne réveille pas la boucle",
+  "fichier": "crates/glucose-desktop/src/plateforme/certificats.rs",
+  "avant": "        reveil();\n",
+  "apres": "        let _ = reveil;\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Le choix s'oublie au lancement suivant",
+  "fichier": "crates/glucose-desktop/src/plateforme/certificats.rs",
+  "avant": "        return std::fs::write(chemin, b\"\");",
+  "apres": "        return Ok(());",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Le choix défait revient au lancement suivant",
+  "fichier": "crates/glucose-desktop/src/plateforme/certificats.rs",
+  "avant": "    match std::fs::remove_file(chemin) {",
+  "apres": "    match Ok::<(), std::io::Error>(drop(chemin)) {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Une liaison ouverte survit au choix défait",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/flux.rs",
+  "avant": "        self.encore_crue()?;\n",
+  "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Un fichier sans certificat remplace Mozilla",
+  "fichier": "crates/glucose-desktop/src/plateforme/certificats.rs",
+  "avant": "    if certificats.is_empty() {",
+  "apres": "    if false {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Le fichier du système se prend sans regarder s'il existe",
+  "fichier": "crates/glucose-desktop/src/plateforme/certificats.rs",
+  "avant": "        .find(|f| f.is_file())",
+  "apres": "        .next()",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "La question des certificats chasse une question ouverte",
+  "fichier": "crates/glucose-desktop/src/app/certificats_reglage.rs",
+  "avant": "        if self.ui.question.is_none() && certificats::a_demander() {",
+  "apres": "        if certificats::a_demander() {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Entrée accepte sans lire",
+  "fichier": "crates/glucose-desktop/src/app/certificats_reglage.rs",
+  "avant": "            focus: 1,",
+  "apres": "            focus: 0,",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "La recherche de mise à jour ne repart pas après son accord",
+  "fichier": "crates/glucose-desktop/src/app/certificats_reglage.rs",
+  "avant": "            self.toucher_la_ligne_de_mise_a_jour();\n",
+  "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Le canevas partagé attend sa pause après son accord",
+  "fichier": "crates/glucose-desktop/src/app/certificats_reglage.rs",
+  "avant": "            cp.lien.eprouver();",
+  "apres": "            let _ = cp;",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Le choix ne se voit pas dans Réglages",
+  "fichier": "crates/glucose-desktop/src/app/reglages.rs",
+  "avant": "super::certificats_reglage::dans_les_reglages(&mut choix)",
+  "apres": "\"\"",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ },
+ {
+  "nom": "Réglages parle de certificats à tout le monde",
+  "fichier": "crates/glucose-desktop/src/app/certificats_reglage.rs",
+  "avant": "        Choix::Defaut => return \"\",\n        Choix::Proposes => (",
+  "apres": "        Choix::Defaut | Choix::Proposes => (",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "mandataire_530"]
+ }
+]

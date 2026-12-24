@@ -359,6 +359,9 @@ impl GlucoseApp {
         self.suivre_les_agents();
         self.suivre_la_porte_publique();
         self.suivre_la_copie_md();
+        // Une connexion que seuls les certificats de cet ordinateur ouvriraient (fiche 530 § 5).
+        #[cfg(target_os = "linux")]
+        self.suivre_les_certificats();
         // Le canevas partagé : ce qui arrive entre, ce qui part s'en va (fiche 117).
         self.suivre_le_canevas_partage();
     }

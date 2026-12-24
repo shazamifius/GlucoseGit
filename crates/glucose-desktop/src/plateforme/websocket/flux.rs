@@ -25,6 +25,44 @@ struct Flux {
     /// Une copie de la connexion TCP, pour régler le délai de lecture sous `rustls`.
     tcp: TcpStream,
     decodeur: Decodeur,
+    /// Ce qui l'a ouverte : qui l'on croyait alors.
+    config: Arc<rustls::ClientConfig>,
+}
+
+/// **Pourquoi la connexion ne s'ouvre pas** ; le chiffrement garde son erreur, qui dit si l'autorité est inconnue.
+enum Manque {
+    Chiffrement(std::io::Error),
+    Autre(String),
+}
+
+impl From<String> for Manque {
+    fn from(phrase: String) -> Self {
+        Self::Autre(phrase)
+    }
+}
+
+impl From<Manque> for String {
+    fn from(manque: Manque) -> Self {
+        match manque {
+            Manque::Chiffrement(e) => format!("chiffrement : {e}"),
+            Manque::Autre(phrase) => phrase,
+        }
+    }
+}
+
+impl Manque {
+    /// Sa phrase ; une autorité inconnue se signale d'abord.
+    fn dire(self, adresse: &Adresse, passe: &Passe) -> String {
+        #[cfg(target_os = "linux")]
+        if let Self::Chiffrement(e) = &self {
+            if crate::plateforme::certificats::autorite_inconnue(e) {
+                crate::plateforme::certificats::signaler(adresse, passe);
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = (adresse, passe);
+        self.into()
+    }
 }
 
 /// **Ouvre** : la connexion, le chiffrement s'il le faut, puis la poignée de main.
@@ -33,6 +71,36 @@ pub(super) fn ouvrir(
     entetes: &[(&str, &str)],
     passe: &Passe,
 ) -> Result<Box<dyn Canal>, String> {
+    let config = configuration()?;
+    let (flux, tcp) = joindre(adresse, &config, passe).map_err(|m| m.dire(adresse, passe))?;
+    let mut f = Flux {
+        flux,
+        tcp,
+        decodeur: Decodeur::d_un_serveur(),
+        config,
+    };
+    f.poignee_de_main(adresse, entetes)?;
+    Ok(Box::new(f))
+}
+
+/// **La seule poignée de main**, sous ces racines et par le même chemin : rien d'autre ne part.
+#[cfg(target_os = "linux")]
+pub(in crate::plateforme) fn saluer(
+    adresse: &Adresse,
+    config: &Arc<rustls::ClientConfig>,
+    passe: &Passe,
+) -> Result<(), String> {
+    joindre(adresse, config, passe)
+        .map(drop)
+        .map_err(String::from)
+}
+
+/// La connexion jusqu'à cette adresse, chiffrée s'il le faut, et de quoi régler son délai.
+fn joindre(
+    adresse: &Adresse,
+    config: &Arc<rustls::ClientConfig>,
+    passe: &Passe,
+) -> Result<(Box<dyn LireEcrire>, TcpStream), Manque> {
     // Le mandataire de l'entreprise, s'il y en a un : la connexion va jusqu'à lui, il perce un tunnel, et le
     // chiffrement se fait dedans, avec le relais — il ne lit rien.
     let mandataire = mandataire::pour(adresse)?;
@@ -42,32 +110,35 @@ pub(super) fn ouvrir(
     };
     let tcp = connecter(hote, port, passe)?;
     let horloge = tcp.try_clone().map_err(|e| format!("connexion : {e}"))?;
+    // Qui se tait pendant qu'on se présente ne retient pas le fil sans fin.
+    horloge.set_read_timeout(Some(DELAI)).ok();
     let mut flux: Box<dyn LireEcrire> = Box::new(tcp);
     if let Some(m) = &mandataire {
-        horloge.set_read_timeout(Some(DELAI)).ok();
         if m.securise {
-            flux = chiffrer(flux, &m.hote)?;
+            flux = chiffrer(flux, &m.hote, config)?;
         }
         m.percer(&mut *flux, (&adresse.hote, adresse.port))?;
     }
     if adresse.securise {
-        flux = chiffrer(flux, &adresse.hote)?;
+        flux = chiffrer(flux, &adresse.hote, config)?;
     }
-    let mut f = Flux {
-        flux,
-        tcp: horloge,
-        decodeur: Decodeur::d_un_serveur(),
-    };
-    f.poignee_de_main(adresse, entetes)?;
-    Ok(Box::new(f))
+    Ok((flux, horloge))
 }
 
-/// Ce flux, chiffré vers `hote`.
-fn chiffrer(flux: Box<dyn LireEcrire>, hote: &str) -> Result<Box<dyn LireEcrire>, String> {
+/// Ce flux, chiffré vers `hote`, la poignée de main finie : c'est elle qui dit si l'on croit ce serveur.
+fn chiffrer(
+    mut flux: Box<dyn LireEcrire>,
+    hote: &str,
+    config: &Arc<rustls::ClientConfig>,
+) -> Result<Box<dyn LireEcrire>, Manque> {
     let nom = rustls::pki_types::ServerName::try_from(hote.to_string())
         .map_err(|e| format!("nom du serveur : {e}"))?;
-    let client = rustls::ClientConnection::new(configuration()?, nom)
+    let mut client = rustls::ClientConnection::new(Arc::clone(config), nom)
         .map_err(|e| format!("chiffrement : {e}"))?;
+    // `complete_io` peut rendre la main au milieu, quand un délai coupe une réponse commencée.
+    while client.is_handshaking() {
+        client.complete_io(&mut flux).map_err(Manque::Chiffrement)?;
+    }
     Ok(Box::new(rustls::StreamOwned::new(client, flux)))
 }
 
@@ -91,26 +162,50 @@ fn connecter(hote: &str, port: u16, _: &Passe) -> Result<TcpStream, String> {
     Err(derniere)
 }
 
-/// Celle d'`ureq` : le fournisseur `ring`, les racines de Mozilla, aucune authentification du
-/// client. Faite une fois.
+/// **Qui l'on croit maintenant** : Mozilla ; sous Linux, les certificats de cet ordinateur s'il l'a choisi. Se demande
+/// à chaque connexion.
 fn configuration() -> Result<Arc<rustls::ClientConfig>, String> {
+    #[cfg(target_os = "linux")]
+    if let Some(racines) = crate::plateforme::certificats::choisies() {
+        return Ok(racines.configuration());
+    }
+    de_mozilla()
+}
+
+/// Celle d'`ureq` : le fournisseur `ring`, ces racines, aucune authentification du client.
+pub(in crate::plateforme) fn configurer(
+    racines: rustls::RootCertStore,
+) -> Result<Arc<rustls::ClientConfig>, String> {
+    let ring = Arc::new(rustls::crypto::ring::default_provider());
+    rustls::ClientConfig::builder_with_provider(ring)
+        .with_safe_default_protocol_versions()
+        .map(|b| Arc::new(b.with_root_certificates(racines).with_no_client_auth()))
+        .map_err(|e| format!("chiffrement : {e}"))
+}
+
+/// Les racines de Mozilla, embarquées. Faite une fois.
+fn de_mozilla() -> Result<Arc<rustls::ClientConfig>, String> {
     static CONFIG: OnceLock<Result<Arc<rustls::ClientConfig>, String>> = OnceLock::new();
     CONFIG
         .get_or_init(|| {
-            let racines = rustls::RootCertStore {
+            configurer(rustls::RootCertStore {
                 roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
-            };
-            rustls::ClientConfig::builder_with_provider(Arc::new(
-                rustls::crypto::ring::default_provider(),
-            ))
-            .with_safe_default_protocol_versions()
-            .map(|b| Arc::new(b.with_root_certificates(racines).with_no_client_auth()))
-            .map_err(|e| format!("chiffrement : {e}"))
+            })
         })
         .clone()
 }
 
 impl Flux {
+    /// **Croit-on encore ce qui l'a ouverte ?** Les certificats de l'ordinateur défaits dans « Réglages », une liaison
+    /// qu'ils avaient ouverte se referme : celui qui les a posés la lirait encore. Une de Mozilla reste.
+    fn encore_crue(&self) -> Result<(), String> {
+        if Arc::ptr_eq(&self.config, &de_mozilla()?) || Arc::ptr_eq(&self.config, &configuration()?)
+        {
+            return Ok(());
+        }
+        Err("les certificats de cet ordinateur ne sont plus crus".into())
+    }
+
     fn poignee_de_main(&mut self, a: &Adresse, entetes: &[(&str, &str)]) -> Result<(), String> {
         let cle = trames::cle_neuve()?;
         let hote = if a.port == if a.securise { 443 } else { 80 } {
@@ -175,6 +270,7 @@ impl Canal for Flux {
     }
 
     fn recevoir(&mut self, delai: Duration) -> Result<Option<String>, String> {
+        self.encore_crue()?;
         let debut = Instant::now();
         loop {
             while let Some(trame) = self.decodeur.suivante()? {

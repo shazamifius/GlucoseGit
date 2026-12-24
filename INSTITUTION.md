@@ -50,7 +50,8 @@ rien ne sort sans le lui demander. `crates/glucose-desktop/src/plateforme.rs` es
   s'écrivent dans l'adresse : `http://nom:motdepasse@mandataire.exemple.fr:3128`.
 - **Il doit laisser passer un tunnel** (`CONNECT`) vers le port 443 des adresses du tableau. Le chiffrement se fait
   dedans, avec le serveur : le mandataire ne lit rien. S'il ouvre lui-même le chiffrement pour l'inspecter, Glucose
-  refuse la connexion, car il ne reconnaît que les autorités publiques.
+  refuse la connexion. Sous Linux, il demande alors à l'utilisateur s'il croit le certificat ajouté à l'ordinateur, et
+  lui dit qui pourra lire quoi ; les canevas partagés restent chiffrés de bout en bout.
 - **Ce que Glucose ne sait pas suivre, il le dit et ne sort pas** : un mandataire SOCKS, une identité NTLM ou Kerberos.
   Il ne lit pas les réglages du bureau (GNOME, KDE, macOS), ceux d'Android, ni un fichier de configuration automatique (PAC).
 

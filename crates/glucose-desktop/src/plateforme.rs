@@ -22,6 +22,8 @@ pub mod administrateur;
 pub mod batterie;
 pub mod bornes;
 pub mod cadre;
+#[cfg(target_os = "linux")]
+pub mod certificats;
 pub mod charge;
 pub mod clavier;
 /// Les images d'une copie en fichiers : là où un système les prend ainsi.

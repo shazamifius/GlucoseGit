@@ -67,6 +67,9 @@ pub fn lire(mots: &[String]) -> Result<Geste, String> {
 impl Geste {
     /// **Le fait** ; rend le code de sortie. `dossier` est celui des réglages.
     pub fn executer(self, dossier: &Path) -> i32 {
+        // Une mise à jour ou un journal passent par le même mandataire que la fenêtre (fiche 530 § 5).
+        #[cfg(target_os = "linux")]
+        crate::plateforme::certificats::au_lancement(dossier);
         match self {
             Self::Version => {
                 crate::dire!("{}", crate::mise_a_jour::origine::pour_un_terminal());
