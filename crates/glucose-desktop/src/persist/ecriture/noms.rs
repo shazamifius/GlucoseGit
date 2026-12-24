@@ -10,7 +10,9 @@
 //! n'a toujours pas de rang, ce geste précède notre entrée — il est dans la base reçue, sans
 //! nom : l'écrit n'a rien où s'attacher, et s'oublie.
 
-use glucose_core::store::journal::Main;
+use glucose_core::store::journal::reste_ici::{peut_se_dire, tableaux_touches};
+use glucose_core::store::journal::{Main, Transaction};
+use glucose_core::types::Project;
 use std::collections::HashMap;
 
 /// Les deux sens : du nom au rang (un écrit qui arrive), du rang au nom (un écrit qui part).
@@ -18,6 +20,8 @@ use std::collections::HashMap;
 pub(super) struct Noms {
     rangs: HashMap<String, usize>,
     noms: HashMap<usize, String>,
+    /// Les tableaux que touchait chacun de ces gestes.
+    touches: HashMap<usize, Vec<String>>,
     /// Les écrits arrivés dont le geste ne s'est pas encore écrit ici : sa main, son nom, le texte.
     en_route: Vec<(Main, String, String)>,
 }
@@ -27,12 +31,22 @@ impl Noms {
         self.noms.insert(rang, nom.clone());
         self.rangs.insert(nom, rang);
     }
+
+    /// Ce que touche le geste de ce rang, s'il a un nom.
+    pub(super) fn retenir_ce_qu_il_touche(&mut self, rang: usize, geste: &Transaction) {
+        if self.noms.contains_key(&rang) {
+            self.touches.insert(rang, tableaux_touches(&geste.edits));
+        }
+    }
 }
 
 impl super::Ecriture {
-    /// **Le nom dans la salle du geste de ce rang**, s'il en a un.
-    pub fn nom_du_geste(&self, rang: usize) -> Option<&str> {
-        self.noms.noms.get(&rang).map(String::as_str)
+    /// **Le nom dans la salle du geste de ce rang**, s'il en a un et qu'on peut en parler aux autres : un geste qui touchait aussi
+    /// un rideau fermé, ou un rideau repris depuis, ne se commente qu'ici.
+    pub fn nom_a_dire(&self, rang: usize, projet: &Project) -> Option<&str> {
+        let nom = self.noms.noms.get(&rang)?;
+        let touches = self.noms.touches.get(&rang)?;
+        peut_se_dire(touches, projet).then_some(nom)
     }
 
     /// **L'écrit d'une IA d'un autre Glucose est arrivé** : il s'attache à son geste dès que ce

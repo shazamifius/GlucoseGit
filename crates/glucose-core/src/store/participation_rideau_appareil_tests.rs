@@ -8,6 +8,7 @@ use super::retour_tests::{ferme, rentrer};
 use super::rideau_scenes::remonter;
 use super::tests::Salle;
 use super::*;
+use crate::store::rideau_ouvert::fiches_de;
 use crate::store::Ouverture;
 
 /// Alice sur deux appareils, Bob, et son rideau partagé, dont chacun a le tableau.
@@ -263,7 +264,7 @@ fn appareil_le_meme_nom_ne_suffit_pas_pour_y_ecrire() {
 }
 
 /// **L'appareil perdu** : du mobile, elle retire la membrane et le rideau que son fixe avait ouvert. Il n'est plus chez
-/// personne, et `Ctrl+Z` ne le rend pas : le mobile n'a pas le droit de l'ouvrir.
+/// personne, et `Ctrl+Z` rend la membrane sans lui : le mobile n'a pas le droit de l'ouvrir.
 fn retire_du_mobile() -> Scene {
     let mut s = ouvert_partout();
     let main = s.mobile.project.boards[0].id.clone();
@@ -285,12 +286,14 @@ fn appareil_perdu_le_mobile_retire_le_rideau() {
     let mut s = retire_du_mobile();
     echanger(&mut s.salle, &mut [&mut s.mobile, &mut s.bob]);
     assert_eq!(textes(&s.bob, &s.t), None);
-    assert!(!s.mobile.undo());
-    assert_eq!(s.mobile.rideau_refuse.take().as_deref(), Some(""));
+    assert!(s.mobile.undo());
     echanger(&mut s.salle, &mut [&mut s.mobile, &mut s.bob]);
     for qui in [&s.mobile, &s.bob] {
         assert_eq!(textes(qui, &s.t), None);
         assert_eq!(qui.onglets().count(), 1);
+        let main = &qui.project.boards[0];
+        let fiches = main.annotation("m").map(|a| fiches_de(a).len());
+        assert_eq!(fiches, Some(0), "la membrane, sans son rideau");
     }
 }
 

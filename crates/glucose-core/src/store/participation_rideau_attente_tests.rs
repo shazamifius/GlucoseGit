@@ -281,3 +281,23 @@ fn attente_12_annuler_rend_ce_qui_etait_d_ici() {
     assert_eq!(fixe.onglets().count(), 1, "un onglet de plus");
     assert!(!dit_a_la_salle(&salle, "d-ici"));
 }
+
+/// **13. Une lettre de Bob arrive pendant qu'une reprise attend** : le rideau fermé qu'elle a rangé dans celui qu'elle reprend garde
+/// sa porte, tout de suite et une fois la reprise revenue.
+#[test]
+fn attente_13_la_porte_du_dedans_tient_pendant_l_attente() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    let dedans = avec_un_rideau_dedans(&mut alice, &t);
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    let main = bob.project.boards[0].id.clone();
+    ecrire(&mut bob, &main, "de-bob");
+    salle.poster(&mut bob);
+    salle.livrer(&mut alice);
+    assert!(dit_ici(&alice, "de-bob"), "aveugle");
+    assert!(alice.membrane_du_rideau(&dedans).is_some(), "sans porte");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
+    assert!(alice.membrane_du_rideau(&dedans).is_some(), "sans porte");
+    assert!(dit_ici(&alice, "au-fond") && !dit_a_la_salle(&salle, "au-fond"));
+    assert_eq!(alice.onglets().count(), 1, "un onglet de plus");
+}

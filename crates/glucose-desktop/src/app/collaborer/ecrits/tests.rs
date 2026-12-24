@@ -11,6 +11,8 @@ use crate::salle::lien::Nouvelle;
 use glucose_core::persist::histoire::{self, Ouvert};
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::{Corps, Lettre};
+use glucose_core::store::journal::{Edit, Slot, Transaction};
+use glucose_core::types::Annotation;
 use std::sync::{mpsc, Arc};
 use winit::keyboard::{Key, NamedKey};
 
@@ -137,6 +139,41 @@ fn ecrits_269_l_ecrit_de_son_ia_se_lit_chez_l_autre_sur_le_meme_geste() {
     // Revenues à Alice, ses lettres ne le doublent pas.
     donner(&mut alice, 2, &lettres);
     assert_eq!(relue(&alice.app).notes.len(), 1, "le sien, une fois");
+}
+
+/// **Ce qu'on écrit d'un geste ne dit pas un rideau fermé** : le geste touchait aussi un rideau d'ici, ou un rideau ouvert
+/// alors, repris quand l'écrit se pose. Le geste, lui, est bien parti ; l'écrit reste ici.
+#[test]
+fn rideau_284_l_ecrit_d_un_geste_derriere_un_rideau_reste_ici() {
+    for (rideau, repris) in [
+        ("ici-r1", false),
+        ("rideau-r1~a1ce-1", true),
+        ("rideau-r1~a1ce-1", false),
+    ] {
+        let cas = format!("{rideau}, repris : {repris}");
+        let (mut alice, _bob) = alice_et_bob(&format!("ecrits-284-{}-{repris}", &rideau[..3]));
+        let store = &mut alice.app.store;
+        store.appareil = "a1ce".into();
+        let main = store.project.boards[0].id.clone();
+        (store.project.boards).push(glucose_core::types::Board::new(rideau, "Rideau"));
+        let pose = |board: &str, id: &str| Edit::Annotation {
+            board: board.to_string(),
+            slot: Slot::inserted(0, Annotation::text(id, 5000.0, 0.0, id)),
+        };
+        let edits = vec![pose(rideau, "derriere"), pose(&main, "devant")];
+        assert!(store.appliquer_comme_un_geste(Transaction { edits }), "{cas}");
+        une_image(&mut alice);
+        assert!(!partis(&alice).is_empty(), "{cas} : le geste part");
+        if repris {
+            alice.app.store.project.boards.retain(|b| b.id != rideau);
+        }
+        let ecrit = alice.app.noter_un_geste(None, "ce qu'il y a derrière");
+        assert!(ecrit.is_some_and(|e| e.is_ok()), "{cas} : il se pose ici");
+        une_image(&mut alice);
+        let part = !partis(&alice).is_empty();
+        let ouvert = rideau.starts_with("rideau") && !repris;
+        assert_eq!(part, ouvert, "{cas}");
+    }
 }
 
 #[test]

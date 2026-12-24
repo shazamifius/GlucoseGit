@@ -11,7 +11,8 @@ impl GlucoseApp {
     /// **Attache un écrit à un geste, de la main qui travaille** (NOTE-1) — une IA par
     /// `glucose_noter`, lui dans la Time Machine — : celui de rang `geste`, ou le dernier de cette
     /// main. Si ce geste porte un nom dans la salle, l'écrit y part ; un geste d'avant ce partage
-    /// n'en a pas, et l'écrit reste ici. `None` : aucun fichier, aucune histoire.
+    /// n'en a pas, et l'écrit reste ici, comme celui d'un geste qui touchait un rideau fermé. `None` :
+    /// aucun fichier, aucune histoire.
     pub(crate) fn noter_un_geste(
         &mut self,
         geste: Option<usize>,
@@ -21,7 +22,8 @@ impl GlucoseApp {
         let main = self.store.journal.main.clone();
         let e = self.disque.ecriture.as_mut()?;
         let fait = e.noter(&main, (geste, texte), crate::persist::now_millis());
-        let nom = fait.as_ref().ok().and_then(|&rang| e.nom_du_geste(rang));
+        let projet = &self.store.project;
+        let nom = (fait.as_ref().ok()).and_then(|&rang| e.nom_a_dire(rang, projet));
         if let Some(nom) = nom.map(str::to_string) {
             if let Some(p) = self.store.partage.as_mut() {
                 p.partager_un_ecrit(main, nom, texte.to_string());

@@ -660,7 +660,15 @@ fn rideau_284_qui_devine_la_cle_ne_recoit_rien() {
         .objets
         .poser(CLE, Source::Memoire(Arc::new(vec![1, 2, 3])));
     let passes = partage(&mut app, ecrivain(), Entree::Dedans);
-    let photos = |app: &mut GlucoseApp| app.lancement.agents.partage.as_mut().unwrap().photos.dire_bonjour();
+    let photos = |app: &mut GlucoseApp| {
+        app.lancement
+            .agents
+            .partage
+            .as_mut()
+            .unwrap()
+            .photos
+            .dire_bonjour()
+    };
     photos(&mut app);
     app.demander_ce_qui_manque();
     assert_eq!(

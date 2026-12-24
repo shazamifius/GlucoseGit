@@ -30,7 +30,7 @@
 use super::partage::{EditionPartagee, GestePartage};
 use super::rideaux_par_id::squelette;
 use super::{Edit, Slot};
-use crate::store::noms_de_tableaux::{est_d_ici, ouvert_dit, racine};
+use crate::store::noms_de_tableaux::{est_d_ici, ouvert_dit, racine, rideau_dit};
 use crate::types::{Annotation, Board, CurtainVisibility, MembraneCurtain, Project};
 use std::collections::HashSet;
 
@@ -295,9 +295,9 @@ pub(super) fn sans_ici(geste: &GestePartage, ici: &HashSet<String>, sortant: boo
     GestePartage { editions }
 }
 
-/// Une édition telle qu'elle passe, ou rien si elle ne regarde qu'ici.
-fn edition_sans_ici(edit: &Edit, ici: &HashSet<String>) -> Option<Edit> {
-    let tableau = match edit {
+/// Le tableau que touche cette édition ; aucun si elle vaut pour tout le document.
+fn tableau_touche(edit: &Edit) -> Option<&str> {
+    match edit {
         Edit::Image { board, .. }
         | Edit::Annotation { board, .. }
         | Edit::Folder { board, .. }
@@ -307,23 +307,50 @@ fn edition_sans_ici(edit: &Edit, ici: &HashSet<String>) -> Option<Edit> {
         | Edit::Storyboard { board, .. }
         | Edit::Translation { board, .. } => Some(board.as_str()),
         Edit::Board { slot } => slot_nom(slot),
-        Edit::BoardOrder { whole } => {
-            let garder = |ids: &Vec<String>| -> Vec<String> {
-                ids.iter().filter(|id| !reste(id, ici)).cloned().collect()
-            };
-            let mut whole = whole.clone();
-            (whole.before, whole.after) = (garder(&whole.before), garder(&whole.after));
-            return (whole.before != whole.after).then_some(Edit::BoardOrder { whole });
-        }
-        Edit::Domain { .. }
+        Edit::BoardOrder { .. }
+        | Edit::Domain { .. }
         | Edit::Preset { .. }
         | Edit::ProjectName { .. }
         | Edit::ActiveBoard { .. } => None,
-    };
-    match tableau {
+    }
+}
+
+/// Une édition telle qu'elle passe, ou rien si elle ne regarde qu'ici.
+fn edition_sans_ici(edit: &Edit, ici: &HashSet<String>) -> Option<Edit> {
+    if let Edit::BoardOrder { whole } = edit {
+        let garder = |ids: &Vec<String>| -> Vec<String> {
+            ids.iter().filter(|id| !reste(id, ici)).cloned().collect()
+        };
+        let mut whole = whole.clone();
+        (whole.before, whole.after) = (garder(&whole.before), garder(&whole.after));
+        return (whole.before != whole.after).then_some(Edit::BoardOrder { whole });
+    }
+    match tableau_touche(edit) {
         Some(id) if reste(id, ici) => None,
         _ => Some(edit.clone()),
     }
+}
+
+/// **Les tableaux que touche ce geste**, chacun une fois : de quoi savoir plus tard si l'on peut encore en parler aux autres.
+pub fn tableaux_touches(edits: &[Edit]) -> Vec<String> {
+    let mut touches: Vec<String> = Vec::new();
+    for t in edits.iter().filter_map(tableau_touche) {
+        if !touches.iter().any(|la| la == t) {
+            touches.push(t.to_string());
+        }
+    }
+    touches
+}
+
+/// **Ce qu'on écrit d'un geste qui a touché ces tableaux peut-il partir ?** Pas si l'un d'eux est derrière un rideau fermé, ni
+/// s'il était dans un rideau ouvert qui ne l'est plus : l'écrit dirait ce que les autres ne voient pas.
+pub fn peut_se_dire(touches: &[String], projet: &Project) -> bool {
+    let ici = tableaux_d_ici(projet, None);
+    let ouvert = |t: &str| match rideau_dit(t) {
+        Some(rideau) => projet.boards.iter().any(|b| b.id == rideau),
+        None => true,
+    };
+    touches.iter().all(|t| !reste(t, &ici) && ouvert(t))
 }
 
 /// Un nom de tableau à taire.

@@ -119,6 +119,7 @@ impl Ecriture {
         self.derniers.insert(auteur, self.gestes);
         if let Some(nom) = nom {
             self.noms.retenir(nom, self.gestes);
+            self.noms.retenir_ce_qu_il_touche(self.gestes, &transaction);
         }
         self.gestes += 1;
         self.trace = self.trace.apres(self.gestes, instant, auteur);

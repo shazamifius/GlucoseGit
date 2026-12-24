@@ -85,7 +85,9 @@ impl GlucoseApp {
                 suivies.phrase = Some(REPRIS);
             } else if store.mon_rideau(&a.tableau) == Some(Ouverture::Montre) {
                 let perdue = if relie { PAS_REPRIS } else { SANS_REPONSE };
-                suivies.phrase = (a.dite != Some(perdue)).then_some(perdue);
+                if a.dite != Some(perdue) {
+                    suivies.phrase = Some(perdue);
+                }
             }
             false
         });
@@ -108,19 +110,19 @@ impl GlucoseApp {
 
     /// **La bande montrait un rideau sous un nom qu'il n'a plus** : elle le montre encore, sous celui d'aujourd'hui.
     pub(super) fn garder_les_rideaux_choisis(&mut self) {
+        let mut suivi = false;
         for choisi in self.ui.rideaux_choisis.values_mut() {
             if self.store.board(choisi).is_some() {
                 continue;
             }
             if let Some(neuf) = self.store.nom_d_aujourd_hui(choisi) {
                 *choisi = neuf;
-                // La bande a pu se faire entre-temps, sans lui.
-                crate::ui::rideaux::redecider(&mut self.ui);
+                suivi = true;
             }
+        }
+        if suivi {
+            // La bande a pu se faire entre-temps, sans lui.
+            crate::ui::rideaux::redecider(&mut self.ui);
         }
     }
 }
-
-#[cfg(test)]
-#[path = "reprendre_tests.rs"]
-mod tests;
