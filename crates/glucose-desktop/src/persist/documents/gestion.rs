@@ -144,7 +144,11 @@ impl GlucoseApp {
             self.demander_un_nom(chemin.to_path_buf(), nom, pourquoi);
             return;
         }
-        let arrive = match self.changer_de_nom(chemin, &cible) {
+        let fait = self.changer_de_nom(chemin, &cible);
+        if fait.is_ok() {
+            self.disque.recents.suivre(chemin, &cible);
+        }
+        let arrive = match fait {
             Ok(None) => format!("Renommé « {nom} »."),
             Ok(Some(reste)) => format!("Renommé « {nom} ». {reste}"),
             Err(e) => format!("« {} » n'a pas pu être renommé : {e}", nom_de(chemin)),
@@ -257,6 +261,7 @@ impl GlucoseApp {
                 Ok(()) => {
                     crate::persist::scribe::abri::oublier(&frappe);
                     self.oublier_la_salle(chemin);
+                    self.disque.recents.oublier(chemin);
                     format!("« {nom} » est supprimé.")
                 }
                 Err(e) => format!("« {nom} » n'a pas pu être supprimé : {e}"),

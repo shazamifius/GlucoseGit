@@ -70,6 +70,7 @@ impl GlucoseApp {
             introuvable: false,
             eclats,
             rails: Vec::new(),
+            tuile: None,
         };
         (phrase, precision)
     }

@@ -93,6 +93,9 @@ impl GlucoseApp {
         appuyee: bool,
         texte: Option<&str>,
     ) -> bool {
+        if !appuyee {
+            self.lacher_l_epingle();
+        }
         // La palette prend ses flèches et ses pages : sa fenêtre suit l'évidence (fiche 72).
         if appuyee && self.touche_de_la_palette(touche, self.modifiers.shift_key()) {
             return true;
@@ -188,6 +191,11 @@ impl GlucoseApp {
         // Défiler n'est pas répondre : la question reste posée (la palette, fiche 72).
         if let Some(Reponse::Defiler(rangees)) = reponse {
             self.defiler_la_palette(rangees);
+            return;
+        }
+        // Épingler non plus (RECENTS-3).
+        if let Some(Reponse::Epingler(rang)) = reponse {
+            self.epingler_dans_la_palette(rang);
             return;
         }
         let Some((question, suite)) = self.ui.question.take() else {

@@ -38,6 +38,9 @@ impl GlucoseApp {
         self.le_partage_s_arrete_avec_son_document();
         self.disque.sans_fichier.oublier();
         self.disque.intouchable = None;
+        // Sa vignette se refait sur un autre fil, du fichier qu'il vient de laisser (RECENTS-3).
+        let document = self.project_path.as_deref();
+        self.disque.recents.vignettes.quitter(document);
         // Ses pixels s'en vont avec lui (🐞 223) : le suivant peut nommer un même chemin.
         for cle in self.disque.objets.vider() {
             self.renderer.magasin.quitter(&cle);

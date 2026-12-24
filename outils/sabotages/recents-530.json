@@ -1,0 +1,782 @@
+[
+ {
+  "nom": "RECENTS-3 — Une vignette à jour se redessine quand même",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "                    if !self.a_jour(&document) {\n",
+  "apres": "                    if true {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_quitter"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — La vignette porte sa propre date, pas celle du document",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "        ouvert.set_modified(date)\n",
+  "apres": "        let _ = (ouvert, date);\n        Ok(())\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_quitter"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — La vignette se lit de tous les comptes",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "atomic::poser_un_secret_d_un_bloc(fichier, png)?;",
+  "apres": "atomic::ecrire_d_un_bloc(fichier, png)?;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_quitter"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Une vignette se montre à sa taille rangée",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "    let part = (f64::from(cote) / f64::from(l.max(h).max(1))).min(1.0);",
+  "apres": "    let part = f64::from(cote.min(1));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_une_ligne_montree"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Le document ouvert se relit à chaque ouverture de la liste",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "            .filter(|d| !(ouvert.as_ref() == Some(d) && self.fichier(d).exists()))\n",
+  "apres": "            .filter(|_| ouvert.is_some() || ouvert.is_none())\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_une_ligne_montree"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Un document changé ne se rattrape pas",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "            .filter(|d| !self.a_jour(d))\n",
+  "apres": "            .filter(|d| !self.fichier(d).exists())\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_une_ligne_montree"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — La palette ne sait pas qu'une vignette est prête",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "        self.partage.version.fetch_add(1, Ordering::AcqRel);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_une_ligne_montree"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — La vignette garde l'ancien nom du document",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "            let _ = atomic::remplacer_par_le_voisin(&ancienne, &self.fichier(apres));\n",
+  "apres": "            let _ = apres;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_la_vignette_suit"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — La vignette d'un document supprimé reste",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "        let _ = std::fs::remove_file(self.fichier(document));\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_la_vignette_suit"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Les vignettes s'entassent",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "                let _ = std::fs::remove_file(entree.path());\n",
+  "apres": "                let _ = entree;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_la_vignette_suit"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Un document supprimé hors de Glucose garde sa vignette",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "            .filter(|d| d.sorte == Sorte::Recent)\n",
+  "apres": "            .filter(|d| d.sorte != Sorte::JamaisOuvert)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_la_vignette_suit"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Un document vidé garde l'image d'avant",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "            None => {\n                let _ = std::fs::remove_file(&fichier);\n            }\n",
+  "apres": "            None => {}\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_un_document_vide"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Une vignette abîmée passe pour à jour",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "            // Abîmée, sa date la dirait à jour pour toujours : elle part, et se refera.\n            let _ = std::fs::remove_file(&fichier);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_une_vignette_abimee"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Un rideau personnel se voit dans la vignette",
+  "fichier": "crates/glucose-desktop/src/persist/miniature.rs",
+  "avant": "        .filter(|id| !personnels.contains(*id))\n",
+  "apres": "        .filter(|_| !personnels.is_empty() || true)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_un_rideau"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Quitter un document ne fait pas sa vignette",
+  "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+  "avant": "        self.disque.recents.vignettes.quitter(document);\n",
+  "apres": "        let _ = document;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_changer_de_document"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Passer derrière ne fait pas la vignette",
+  "fichier": "crates/glucose-desktop/src/app/vie.rs",
+  "avant": "        self.disque.recents.vignettes.quitter(document);\n",
+  "apres": "        let _ = document;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_passer_derriere"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Une vignette prête ne redessine rien",
+  "fichier": "crates/glucose-desktop/src/persist/recents.rs",
+  "avant": "etat.vues != vues;",
+  "apres": "false && etat.vues != vues;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_changer_de_document"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — La palette redessinée garde ses lignes sans vignette",
+  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+  "avant": "        self.suivre_les_vignettes();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_changer_de_document"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Les épinglés restent à leur place",
+  "fichier": "crates/glucose-desktop/src/persist/recents/epingles.rs",
+  "avant": "partition(|d| tete.contains(&d.chemin));",
+  "apres": "partition(|d| tete.is_empty() && d.epingle);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_les_epingles_en_tete"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Un épinglé disparu ne se montre plus",
+  "fichier": "crates/glucose-desktop/src/persist/recents/epingles.rs",
+  "avant": "        if !documents.iter().any(|d| d.chemin == epingle.chemin) {\n",
+  "apres": "        if false {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_un_epingle_disparu"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Une étoile touchée déplace sa ligne",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/epingler.rs",
+  "avant": "            .get_or_insert_with(|| gardes.iter().map(|e| e.chemin.clone()).collect());",
+  "apres": "            .insert(gardes.iter().map(|e| e.chemin.clone()).collect());",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_ctrl_d"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Renommé dehors, le document perd son épingle",
+  "fichier": "crates/glucose-desktop/src/persist/recents/epingles.rs",
+  "avant": "                epingle.chemin = ailleurs;\n                appris = true;\n",
+  "apres": "                let _ = ailleurs;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_l_epingle_suit"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Retrouvé, l'épingle ne s'en souvient pas",
+  "fichier": "crates/glucose-desktop/src/persist/recents/epingles.rs",
+  "avant": "        if appris {\n",
+  "apres": "        if false && appris {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_l_epingle_suit"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Renommé dans Glucose, le document perd son épingle",
+  "fichier": "crates/glucose-desktop/src/persist/recents/epingles.rs",
+  "avant": "            *epingle = Connu::numerote(apres);\n",
+  "apres": "            let _ = epingle;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_l_epingle_suit"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Au téléphone, le renommage ne le dit pas aux épingles",
+  "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
+  "avant": "            self.disque.recents.suivre(chemin, &cible);\n",
+  "apres": "            let _ = &cible;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_au_telephone"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Un document supprimé reste épinglé",
+  "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
+  "avant": "                    self.disque.recents.oublier(chemin);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_au_telephone"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Un introuvable oublié reste épinglé",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/ouvrir.rs",
+  "avant": "            self.disque.recents.oublier(chemin);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_un_epingle_disparu"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Des épingles illisibles s'effacent",
+  "fichier": "crates/glucose-desktop/src/persist/recents/epingles.rs",
+  "avant": "            Err(e) => Err(e),\n",
+  "apres": "            Err(_) => Ok(Vec::new()),\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_des_epingles_illisibles"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Ctrl+D tenu épingle et détache sans fin",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/epingler.rs",
+  "avant": "        if !deja_tenue {\n",
+  "apres": "        if !deja_tenue || true {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_ctrl_d"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Une fois levé, Ctrl+D ne resert plus",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/epingler.rs",
+  "avant": "            etat.tenue = false;\n",
+  "apres": "            let _ = etat;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_ctrl_d"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — L'étoile touchée ouvre le document",
+  "fichier": "crates/glucose-desktop/src/ui/question.rs",
+  "avant": "    sous.and_then(|bouton| tuiles::etoile_sous(p, bouton, px))\n        .or_else(",
+  "apres": "    None.or_else(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_l_etoile_est_la_cible"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Épingler ferme la palette",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "            self.epingler_dans_la_palette(rang);\n            return;\n",
+  "apres": "            self.epingler_dans_la_palette(rang);\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_toucher"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — L'étoile est plus petite qu'un doigt",
+  "fichier": "crates/glucose-desktop/src/ui/question/tuiles.rs",
+  "avant": "    (x + w - h, y, h, h)\n",
+  "apres": "    (x + w - h / 2.0, y, h / 2.0, h)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_l_etoile_est_la_cible"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — La vignette ne se dessine pas",
+  "fichier": "crates/glucose-desktop/src/ui/question/tuiles.rs",
+  "avant": "    if let Some(Image(image)) = &tuile.image {\n",
+  "apres": "    if let Some(Image(image)) = tuile.image.as_ref().filter(|_| false) {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_sans_vignette"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Sans vignette, la ligne se décale",
+  "fichier": "crates/glucose-desktop/src/ui/question/tuiles.rs",
+  "avant": "    if tuile.is_none() {\n",
+  "apres": "    if tuile.is_none_or(|t| t.image.is_none()) {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_sans_vignette"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — L'étoile ne dit pas l'épingle",
+  "fichier": "crates/glucose-desktop/src/ui/question/tuiles.rs",
+  "avant": "    if pleine {\n",
+  "apres": "    if pleine && false {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_l_etoile_pleine"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Le texte passe sous l'étoile",
+  "fichier": "crates/glucose-desktop/src/ui/question/tuiles.rs",
+  "avant": "w - gauche - (h - marge), h)",
+  "apres": "w - gauche, h)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_le_texte_tient"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Un document sans image se relit à chaque lettre",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "        self.essayes.insert(document.to_path_buf(), date);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_un_document_sans_image"
+  ]
+ },
+ {
+  "nom": "RECENTS-3 — Un document jamais ouvert se lit",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/epingler.rs",
+  "avant": "            .filter(|d| d.sorte == Sorte::Recent)\n            .map(",
+  "apres": "            .map(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "recents_3_changer_de_document"
+  ]
+ }
+]

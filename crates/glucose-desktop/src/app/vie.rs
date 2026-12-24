@@ -34,6 +34,9 @@ impl GlucoseApp {
         // réveil est un tour (fiche 377), jusqu'à des Go (🐞 142, fiche 378).
         self.chronique.entracte.oublier();
         self.garder_la_vue();
+        // Personne ne dessine plus : l'heure de sa vignette, avant que le système ne tue Glucose.
+        let document = self.project_path.as_deref();
+        self.disque.recents.vignettes.quitter(document);
         // Le système peut maintenant tuer Glucose sans prévenir : la boîte noire le sait.
         self.chronique.noter_le_plan(true);
         crate::dire!("[Glucose] vie : en arriere-plan, la surface est rendue au systeme");
@@ -152,6 +155,9 @@ impl GlucoseApp {
         self.garder_la_ligne_en_vue();
     }
 }
+
+#[cfg(test)]
+mod vignette_tests;
 
 #[cfg(test)]
 pub(crate) mod tests {

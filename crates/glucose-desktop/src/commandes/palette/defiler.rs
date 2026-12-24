@@ -51,6 +51,9 @@ impl GlucoseApp {
     /// commande, Page haut et Page bas d'une fenêtre. Rend `false` si la touche n'est pas à elle
     /// — Entrée, Échap et l'écriture restent à la question.
     pub(crate) fn touche_de_la_palette(&mut self, touche: &Key, arriere: bool) -> bool {
+        if self.epingler_au_clavier(touche) {
+            return true;
+        }
         let Some(mut etat) = self.etat_de_la_palette() else {
             return false;
         };

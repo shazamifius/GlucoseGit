@@ -153,6 +153,7 @@ pub struct Disque {
     pub recenseur: crate::recensement::Recenseur,
     /// **Les documents jamais ouverts de ce PC**, cherchés quand on demande la liste (RECENTS-1).
     pub fouille: crate::persist::recents::fouille::Fouille,
+    pub recents: crate::persist::recents::epingles::Recents,
 }
 
 impl Disque {
@@ -199,6 +200,7 @@ impl Disque {
             attention: crate::persist::attention::Attention::nouveau(PathBuf::new()),
             recenseur: crate::recensement::Recenseur::default(),
             fouille: Default::default(),
+            recents: Default::default(),
         };
         disque.habiter(&crate::chemins::dossier_hors_lancement());
         disque
@@ -229,6 +231,7 @@ impl Disque {
         self.anciens_fichiers = dossier.join(c::ANCIENS_FICHIERS);
         self.videos_recues = dossier.join(c::VIDEOS_RECUES);
         self.attention.dossier = dossier.join(c::ATTENTION);
+        self.recents.habiter(dossier);
     }
 }
 

@@ -22,6 +22,7 @@ use crate::ui::question::{Champ, Question, Reponse, Suite};
 
 mod chercher;
 mod defiler;
+mod epingler;
 mod interface;
 mod ouvrir;
 
@@ -39,6 +40,12 @@ pub struct Etat {
     /// Tous les documents (`Ctrl+O`, RECENTS-1), et la trouvaille de la fouille qu'ils comptent.
     pub documents: Vec<crate::persist::recents::Document>,
     pub fouillee: u64,
+    /// Les vignettes que ses rangées montrent (RECENTS-3) : combien de fois elles avaient changé.
+    pub vues: u64,
+    /// Les documents qui passent devant : les épinglés à l'ouverture de la liste.
+    pub tete: Option<std::collections::HashSet<std::path::PathBuf>>,
+    /// `Ctrl+D` est encore enfoncé.
+    pub tenue: bool,
     /// **Ce qui vient d'arriver à un document** — renommé, dupliqué, supprimé (DOCUMENTS-2) : dit
     /// en tête de la liste, là où l'on regarde.
     pub note: Option<String>,
@@ -80,10 +87,12 @@ impl GlucoseApp {
             // Ce qu'elle trouvera paraîtra en chemin (RECENTS-1) ; au téléphone, elle ne cherche
             // nulle part (`fouille::racine`).
             self.disque.fouille.lancer();
-            etat.documents = self.composer_les_documents();
+            self.recomposer(&mut etat);
             etat.fouillee = self.disque.fouille.version();
+            self.disque.recents.vignettes.ranger(&etat.documents);
         }
-        let (choix, focus, precisions) = self.rangees_de_la_palette(&etat);
+        let (choix, focus, mut precisions) = self.rangees_de_la_palette(&etat);
+        self.poser_les_tuiles(&etat, &mut precisions);
         let compte = (but == But::Ouvrir).then(|| self.compte_des_documents(&etat));
         let (titre, texte) = match but {
             But::Lancer => (
@@ -116,11 +125,12 @@ impl GlucoseApp {
     /// rangées depuis le début, l'évidence sur la première. Celle des documents suit aussi la
     /// fouille : ce qu'elle trouve paraît, l'évidence à sa place.
     pub(crate) fn suivre_la_palette(&mut self) {
+        self.suivre_les_vignettes();
         let fouillee = self.disque.fouille.version();
         if let Some((_, Suite::Palette(etat))) = &self.ui.question {
             if etat.but == But::Ouvrir && etat.fouillee != fouillee {
                 let mut etat = etat.clone();
-                etat.documents = self.composer_les_documents();
+                self.recomposer(&mut etat);
                 etat.fouillee = fouillee;
                 self.poser_la_palette(etat);
             }
@@ -152,7 +162,8 @@ impl GlucoseApp {
 
     /// **Pose cet état** : ses rangées, son évidence, et lui-même dans la question.
     pub(super) fn poser_la_palette(&mut self, etat: Etat) {
-        let (choix, focus, precisions) = self.rangees_de_la_palette(&etat);
+        let (choix, focus, mut precisions) = self.rangees_de_la_palette(&etat);
+        self.poser_les_tuiles(&etat, &mut precisions);
         let dit = match etat.but {
             But::Chercher => Some(chercher::compte(&etat)),
             But::Ouvrir => Some(self.compte_des_documents(&etat)),

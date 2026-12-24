@@ -42,6 +42,7 @@ impl GlucoseApp {
             introuvable: false,
             eclats: Vec::new(),
             rails: Vec::new(),
+            tuile: None,
         };
         (libelle, precision)
     }

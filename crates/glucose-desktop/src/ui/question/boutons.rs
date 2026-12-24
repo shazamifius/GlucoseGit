@@ -24,6 +24,8 @@ pub struct Precision {
     /// **Les membranes du résultat**, de la plus lointaine à la plus proche (fiche 270) : un rail
     /// chacune, à gauche du nom.
     pub rails: Vec<super::rails::Rail>,
+    /// **La vignette et l'étoile d'un document** (RECENTS-3) ; aucune ailleurs que dans leur liste.
+    pub tuile: Option<super::tuiles::Tuile>,
 }
 
 /// Ce que cette réponse dit de plus, s'il y a lieu.
@@ -102,6 +104,9 @@ pub(super) fn dessiner(
             typo.draw_text(pixmap, texte, gauche, haut, style);
         };
         if let Some(precision) = precision {
+            if let Some(tuile) = &precision.tuile {
+                super::tuiles::dessiner(pixmap, (rangee, tuile), theme, pointer);
+            }
             let marge = p.gauche - x;
             let rangee = (rangee, marge);
             rangee_precisee(
@@ -179,6 +184,7 @@ fn rangee_precisee(
     let encre = (typo, theme);
     rails::dessiner_les_noms(pixmap, encre, &precision.rails, (rangee, marge), corps);
     let decalee = (rangee.0 + decal, rangee.1, rangee.2 - decal, rangee.3);
+    let decalee = super::tuiles::reserver(decalee, precision.tuile.as_ref(), marge);
     let rangee = &decalee;
     let interieur = rangee.2 - 2.0 * marge;
     let avance = |c| typo.advance(c, corps, Face::Regular);
