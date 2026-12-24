@@ -627,3 +627,14 @@ fn lecteur_1_l_ia_d_un_lecteur_n_ecrit_pas_et_le_sait() {
     app.suivre_les_agents();
     assert!(!en_erreur(&lire.try_recv().expect("répondu")));
 }
+
+/// 🐞 316 — **la question dit jusqu'où un programme de cet ordinateur peut lire** : tant que sa portée est la machine, les autres
+/// documents en sont.
+#[test]
+fn ia_316_la_question_dit_les_autres_documents() {
+    let portee = crate::agents::outils::Portee::default();
+    for durable in [false, true] {
+        let dit = super::question("proteo", durable).texte;
+        assert_eq!(dit.contains("tes autres documents Glucose"), portee.machine);
+    }
+}

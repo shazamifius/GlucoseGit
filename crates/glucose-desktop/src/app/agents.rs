@@ -199,8 +199,9 @@ fn question(client: &str, durable: bool) -> Question {
     let mut choix = vec![("Autoriser".into(), Reponse::Oui)];
     let mut texte = format!(
         "Un programme qui se présente comme « {client} » demande à lire ce tableau et à y \
-         travailler sous tes yeux : poser des textes, des pages web, des flèches. Chacun de ses \
-         gestes s'annule par Ctrl+Z.\n\n« Autoriser » vaut pour lui jusqu'à la fermeture de \
+         travailler sous tes yeux : poser des textes, des pages web, des flèches. Il pourra \
+         aussi lire tes autres documents Glucose, et voir où ils sont rangés. Chacun de ses gestes \
+         s'annule par Ctrl+Z.\n\n« Autoriser » vaut pour lui jusqu'à la fermeture de \
          Glucose."
     );
     if durable {
