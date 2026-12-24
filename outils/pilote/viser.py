@@ -2,7 +2,7 @@
 """Où est, à l'écran, le coin d'une boîte du monde ? (🐞 70, fiche 300)
 
 usage : viser.py <sortie.txt> <x> <y> <largeur> <hauteur> <nw|ne|sw|se|centre>
-        viser.py <sortie.txt> languette <ouvrir|creer|revenir|minimiser|etirer|classique>
+        viser.py <sortie.txt> languette <ouvrir|creer|revenir|partager|minimiser|etirer|classique>
 
 Lit la dernière image de la trace GLUCOSE_PERF=1 (`vue_x`, `vue_y`, `vue_echelle_ppm` : la caméra, échelle × 10⁶) ;
 écran = monde × échelle + (vue_x, vue_y). Écrit « x y » (pixels de la capture) sur la sortie.

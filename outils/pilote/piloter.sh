@@ -8,7 +8,7 @@
 #        (le document : le dernier brouillon de <maison>/state/glucose/brouillons ; jamais le sien)
 #   bash outils/pilote/piloter.sh clic|maj-clic|double|droit|aller <x> <y>
 #   bash outils/pilote/piloter.sh viser <x> <y> <largeur> <hauteur> <nw|ne|sw|se|centre>   (le coin d'une boîte du monde, par la caméra de la trace : GLUCOSE_PERF=1)
-#   bash outils/pilote/piloter.sh languette <ouvrir|creer|revenir|minimiser|etirer|classique>   (une languette du rideau en focus, à la place que l'application calcule pour son clic : GLUCOSE_PERF=1)
+#   bash outils/pilote/piloter.sh languette <ouvrir|creer|revenir|partager|minimiser|etirer|classique>   (une languette du rideau en focus, à la place que l'application calcule pour son clic : GLUCOSE_PERF=1)
 #   bash outils/pilote/piloter.sh maj-tenir|ctrl-tenir <ms>   (Maj ou Ctrl tenu, en fond, pour les ordres qui suivent)
 #   bash outils/pilote/piloter.sh tenir <alt,shift,ctrl…> <ms>   (plusieurs modificateurs tenus ensemble, en fond)
 #        Piège payé (🐞 128) : le clavier virtuel met du temps à naître — un appui 0,5 s après `*-tenir` se
@@ -226,7 +226,7 @@ droit) ordre 'aller %s %s\ndroit\n' "$2" "$3" ;;
 viser) # viser <x> <y> <largeur> <hauteur> <nw|ne|sw|se|centre> : le coin d'une boîte du monde (GLUCOSE_PERF=1)
   p=$(python3 "$ici/viser.py" "$(cat "$etat/sortie")/sortie.txt" "$2" "$3" "$4" "$5" "$6") || exit 1
   echo "$p"; bash "$0" aller $p ;;
-languette) # languette <ouvrir|creer|revenir|minimiser|etirer|classique> : y aller, par la place que l'application calcule (GLUCOSE_PERF=1)
+languette) # languette <ouvrir|creer|revenir|partager|minimiser|etirer|classique> : y aller, par la place que l'application calcule (GLUCOSE_PERF=1)
   p=$(python3 "$ici/viser.py" "$(cat "$etat/sortie")/sortie.txt" languette "$2") || exit 1
   echo "$p"; bash "$0" aller $p ;;
 aller) ordre 'aller %s %s\n' "$(($2 + 1))" "$3"; sleep 0.3; ordre 'aller %s %s\n' "$2" "$3" ;;
