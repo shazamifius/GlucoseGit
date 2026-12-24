@@ -19,6 +19,7 @@ mod limiter;
 pub mod nommer;
 mod origine;
 pub mod photos;
+mod photos_discretes;
 mod portes;
 mod presence;
 pub mod regard;
@@ -512,6 +513,7 @@ impl GlucoseApp {
             .as_mut()
             .map_or(0, |p| std::mem::take(&mut p.defaits_au_lecteur));
         let curseur = self.curseur_a_partir();
+        let entieres = !sortants.is_empty() && self.photos_entieres();
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return defaits;
         };
@@ -525,7 +527,7 @@ impl GlucoseApp {
                         .map(str::to_string)
                         .collect();
                     for cle in photos {
-                        cp.photos.porter(cle);
+                        cp.photos.porter(cle, entieres);
                     }
                     Corps::Geste(g)
                 }

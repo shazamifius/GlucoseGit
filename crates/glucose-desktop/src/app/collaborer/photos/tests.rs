@@ -143,7 +143,7 @@ fn b1_le_facteur_attend_les_octets_promis() {
     objets.poser(CLE, Source::Promise(promesse));
     let (expediteur, ordres) = mpsc::sync_channel(8);
     let photos = Photos::lancer(Arc::clone(&objets), expediteur, qui());
-    photos.porter(CLE.into());
+    photos.porter(CLE.into(), false);
     assert!(
         lettre_partie(&ordres, ASSEZ).is_none(),
         "rien avant les octets"
@@ -174,8 +174,8 @@ fn b1_le_facteur_ne_lit_que_le_registre() {
     drop(parole);
     let (expediteur, ordres) = mpsc::sync_channel(8);
     let photos = Photos::lancer(objets, expediteur, qui());
-    photos.porter(fichier.to_string_lossy().into_owned());
-    photos.porter("collee:1".into());
+    photos.porter(fichier.to_string_lossy().into_owned(), false);
+    photos.porter("collee:1".into(), false);
     let _ = photos.facteur.send(Course::Demande {
         cles: vec![CLE.into()],
         bonjour: false,
@@ -620,3 +620,5 @@ fn ici_5_la_cle_d_un_autre_n_est_pas_un_chemin_d_ici() {
         "la seule qui part est celle d'ici"
     );
 }
+
+mod discretes;

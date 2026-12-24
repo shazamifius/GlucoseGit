@@ -8,8 +8,8 @@
 //! par [`GlucoseApp::repondre_a_collaborer`], « Retour » remonte.
 
 use super::{
-    acces, appareils, changer, effacer, limiter, photos, CanevasPartage, COPIER_ADMIN,
-    COPIER_ECRIRE, COPIER_LIRE, NOMMER, PORTE, QUITTER,
+    acces, appareils, changer, effacer, limiter, photos, photos_discretes, CanevasPartage,
+    COPIER_ADMIN, COPIER_ECRIRE, COPIER_LIRE, NOMMER, PORTE, QUITTER,
 };
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
@@ -65,6 +65,7 @@ impl GlucoseApp {
         liste.extend([
             choix("Ton nom et ta couleur…", NOMMER),
             choix("Les accès à ce document…", acces::ACCES),
+            choix("Ce que disent tes photos…", photos_discretes::PHOTOS),
             choix("IA…", IA),
             choix("Les programmes de cette machine…", LES_PROGRAMMES),
             choix("Fermer", Reponse::Annuler),
@@ -160,6 +161,7 @@ impl GlucoseApp {
             changer::CHANGER_VRAIMENT => self.changer_les_codes(),
             limiter::LIMITER => self.demander_de_limiter_le_lien(),
             autre if self.limiter_le_lien(autre) => {}
+            autre if self.regler_les_photos(autre) => {}
             autre if self.effacer_du_relais(autre) => {}
             RETOUR => self.montrer_collaborer(),
             LES_IA_DU_NUAGE => self.montrer_les_ia(),

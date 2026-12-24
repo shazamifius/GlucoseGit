@@ -253,6 +253,64 @@ fn des_canevas_abimes_ne_font_jamais_paniquer() {
     assert!(lus > 1_000, "seulement {lus} canevas relus : tourne à vide");
 }
 
+/// **Une photo abîmée** (🐞 323), de n'importe qui : l'alléger avant qu'elle parte ne tombe jamais, n'ajoute que quelques
+/// octets, et une seconde fois n'y change plus rien.
+#[test]
+fn des_photos_abimees_s_allegent_sans_paniquer() {
+    use glucose_core::discretion::alleger;
+    let exif = b"II*\0\x08\0\0\0\x03\0\x0f\x01\x02\0\x06\0\0\0\x32\0\0\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\
+        \x69\x87\x04\0\x01\0\0\0\x08\0\0\0\0\0\0\0Marque";
+    let xmp = b"http://ns.adobe.com/xap/1.0/\0<dc:rights>x</dc:rights>";
+    let presse = b"Photoshop 3.0\08BIM\x04\x04\0\0\0\0\0\x08\x1c\x02\x74\0\x03moi";
+    let exif = [&b"Exif\0\0"[..], exif].concat();
+    let mut jpeg = vec![0xFF, 0xD8];
+    for (marque, corps) in [
+        (0xE1, &exif[..]),
+        (0xE1, xmp),
+        (0xED, presse),
+        (0xDA, b"points"),
+    ] {
+        jpeg.extend([0xFF, marque]);
+        jpeg.extend((corps.len() as u16 + 2).to_be_bytes());
+        jpeg.extend(corps);
+    }
+    jpeg.extend([1, 2, 0xFF, 0, 3, 0xFF, 0xD9]);
+    let (mut png, mut webp) = (b"\x89PNG\r\n\x1a\n".to_vec(), Vec::new());
+    for (nom, corps) in [
+        (b"IHDR", &b"x"[..]),
+        (b"eXIf", &exif[6..]),
+        (b"IDAT", b"points"),
+    ] {
+        png.extend((corps.len() as u32).to_be_bytes());
+        png.extend(nom);
+        png.extend(corps);
+        png.extend([0; 4]);
+    }
+    for (nom, corps) in [
+        (b"VP8X", &[0x0C; 10][..]),
+        (b"EXIF", &exif),
+        (b"VP8 ", b"points"),
+    ] {
+        webp.extend(nom);
+        webp.extend((corps.len() as u32).to_le_bytes());
+        webp.extend(corps);
+    }
+    let webp = [b"RIFF\0\0\0\0WEBP", &webp[..]].concat();
+    let mut h = Hasard(graine(0x323));
+    let mut lues = 0;
+    for tour in 0..tours(30_000) {
+        let photo = [&jpeg, &png, &webp][tour % 3].clone();
+        let photo = abimer(&mut h, photo);
+        let Some(legere) = alleger(&photo) else {
+            continue;
+        };
+        lues += 1;
+        assert!(legere.len() <= photo.len() + 400, "tour {tour}");
+        assert_eq!(alleger(&legere).as_ref(), Some(&legere), "tour {tour}");
+    }
+    assert!(lues > 1_000, "seulement {lues} photos lues : tourne à vide");
+}
+
 /// **Un dessin d'Excalidraw abîmé** (fiche 522) : celui d'un inconnu. Lu, ses noms sont uniques, chaque
 /// flèche et chaque membrane tiennent à ce qui existe, et rien n'est posé hors du monde.
 #[test]

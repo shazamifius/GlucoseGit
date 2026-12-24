@@ -338,6 +338,16 @@ Une école, une entreprise, peut avoir le sien : le code est dans `outils/porte`
 `GLUCOSE_RELAIS` donne son adresse, en `https://`. Une adresse qui ne convient pas laisse la porte fermée ; Glucose ne
 prend jamais un autre relais à la place.
 
+### Ce que disent vos photos, dans un canevas partagé
+
+Un appareil écrit dans une photo où elle a été prise, qui l'a prise, et son propre numéro de série. Glucose ne l'envoie pas :
+une photo part vers les autres sans son lieu, son auteur, son propriétaire ni ces numéros. Un copyright, lui, part avec, et
+l'image ne change pas. **Votre document garde vos photos entières.** Pour tout envoyer : *Collaborer → Ce que disent tes
+photos…*.
+
+Ce qui part encore tel quel : les vidéos, les photos d'iPhone (HEIC), les GIF. Les photos partagées avant cette version ont
+été envoyées telles quelles. Et un fichier `.glucose` que vous envoyez vous-même porte vos originaux, lieu compris.
+
 ### Réseau fermé, ou machine gérée : couper la recherche de mises à jour
 
 Au lancement, Glucose demande à GitHub s'il existe une version plus récente (rien d'autre ne part sans

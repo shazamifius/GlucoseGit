@@ -29,6 +29,7 @@ pub mod atomic;
 pub mod attention;
 pub mod canevas;
 pub mod choix;
+pub(crate) mod choix_retenu;
 pub mod close;
 pub mod commands;
 pub mod copies;

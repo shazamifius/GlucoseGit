@@ -497,6 +497,9 @@ fn hexa(empreinte: &[u8; 32], n: usize) -> String {
 }
 
 /// La clé de ce fichier, sous cette empreinte : son dossier salé, et son nom.
+///
+/// **Une clé ne dit rien des octets, et n'en est jamais la preuve** (🐞 323) : la même photo est plus légère chez les autres, sans
+/// son lieu ni son auteur ([`glucose_core::discretion`]). Rien ne doit se vérifier contre elle.
 fn cle_salee(sel: &[u8; 32], chemin: &Path, empreinte: &str) -> String {
     let mut dossier = sel.to_vec();
     let parent = chemin.parent().unwrap_or(Path::new(""));
