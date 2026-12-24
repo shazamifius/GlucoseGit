@@ -27,7 +27,7 @@
 mod adresse;
 pub use adresse::admise;
 
-use super::moisson::{lien_markdown, Depot, Moisson, Recu, OCTETS_MAX};
+use super::moisson::{lien_markdown, sans_doublon, Depot, Moisson, Recu, OCTETS_MAX};
 use super::{rapatrier, sources, telechargements, Reveil};
 use crate::renderer::video::signature;
 use crate::ui::choix_de_page::Mots;
@@ -215,13 +215,8 @@ impl Partage {
 /// ponctuation : un mot est une adresse si, débarrassé de ce qui l'entoure, [`sources::decouper`]
 /// l'accepte — `http` ou `https`, rien d'autre.
 pub fn adresses(texte: &str) -> Vec<String> {
-    let mut trouvees: Vec<String> = Vec::new();
-    for mot in texte.split_whitespace().filter_map(adresse_d_un_mot) {
-        if !trouvees.iter().any(|a| a == mot) {
-            trouvees.push(mot.to_string());
-        }
-    }
-    trouvees
+    let trouvees = texte.split_whitespace().filter_map(adresse_d_un_mot);
+    sans_doublon(trouvees.map(str::to_string))
 }
 
 /// L'adresse que porte ce mot, débarrassée de ce qui l'entoure.

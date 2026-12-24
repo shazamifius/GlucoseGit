@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "La recherche reprend dans l'adresse trouvée",
+  "fichier": "crates/glucose-desktop/src/plateforme/moisson.rs",
+  "avant": "        reste = suite;\n",
+  "apres": "        let _ = suite;\n        reste = &reste[1..];\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "adresses_301"
+  ]
+ },
+ {
+  "nom": "Deux adresses collées n'en font qu'une",
+  "fichier": "crates/glucose-desktop/src/plateforme/moisson.rs",
+  "avant": "finit_l_adresse(*c) || une_autre_commence(reste, *i)",
+  "apres": "finit_l_adresse(*c) || (*i > reste.len() && une_autre_commence(reste, *i))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "adresses_301"
+  ]
+ },
+ {
+  "nom": "L'adresse portée par une autre la coupe",
+  "fichier": "crates/glucose-desktop/src/plateforme/moisson.rs",
+  "avant": "&& !texte[..ici].ends_with(['/', '?', '#', '=', '&'])",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "adresses_301"
+  ]
+ },
+ {
+  "nom": "Une même adresse compte deux fois",
+  "fichier": "crates/glucose-desktop/src/plateforme/moisson.rs",
+  "avant": ".filter(|a| vues.insert(a.clone()))",
+  "apres": ".filter(|a| vues.insert(a.clone()) || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "adresses_301"
+  ]
+ },
+ {
+  "nom": "Les parenthèses se recomptent à chaque pas",
+  "fichier": "crates/glucose-desktop/src/plateforme/moisson.rs",
+  "avant": "if a.ends_with(')') && ouvertes < fermees {",
+  "apres": "if a.ends_with(')') && a.matches('(').count() < a.matches(')').count() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "adresses_301"
+  ]
+ }
+]

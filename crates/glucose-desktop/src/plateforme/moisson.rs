@@ -361,23 +361,52 @@ pub fn adresses_dans(octets: &[u8]) -> Vec<String> {
         let larges: Vec<u16> = paires.iter().map(|p| u16::from_le_bytes(*p)).collect();
         textes.push(String::from_utf16_lossy(&larges));
     }
-    let mut trouvees: Vec<String> = Vec::new();
-    for texte in &textes {
-        for (debut, _) in texte.match_indices("http") {
-            let reste = &texte[debut..];
-            if !(reste.starts_with("http://") || reste.starts_with("https://")) {
-                continue;
-            }
-            let fin = reste
-                .find(|c: char| !c.is_ascii_graphic() || "\"'<>\\^`{|}".contains(c))
-                .unwrap_or(reste.len());
-            let adresse = sans_ponctuation_finale(&reste[..fin]);
-            if adresse.len() > "https://".len() && !trouvees.iter().any(|a| a == adresse) {
-                trouvees.push(adresse.to_string());
-            }
+    let trouvees = textes.iter().flat_map(|t| adresses_du_texte(t));
+    sans_doublon(trouvees.map(str::to_string))
+}
+
+/// **Les adresses d'un texte, lu une seule fois** : chacune finit où la suivante peut commencer. Relire depuis
+/// l'intérieur de chaque adresse demandait 140 Go à « http:// » répété sur un mégaoctet (🐞 301).
+fn adresses_du_texte(texte: &str) -> impl Iterator<Item = &str> {
+    let mut reste = texte;
+    std::iter::from_fn(move || loop {
+        reste = &reste[reste.find("http")?..];
+        if !commence_une_adresse(reste) {
+            reste = &reste["http".len()..];
+            continue;
         }
-    }
-    trouvees
+        let fin = (reste.char_indices().skip(1))
+            .find(|(i, c)| finit_l_adresse(*c) || une_autre_commence(reste, *i))
+            .map_or(reste.len(), |(i, _)| i);
+        let (brute, suite) = reste.split_at(fin);
+        reste = suite;
+        let adresse = sans_ponctuation_finale(brute);
+        if adresse.len() > "https://".len() {
+            return Some(adresse);
+        }
+    })
+}
+
+fn commence_une_adresse(texte: &str) -> bool {
+    texte.starts_with("http://") || texte.starts_with("https://")
+}
+
+/// Un caractère qu'une adresse ne peut pas porter sans être encodé.
+fn finit_l_adresse(c: char) -> bool {
+    !c.is_ascii_graphic() || "\"'<>\\^`{|}".contains(c)
+}
+
+/// **Une autre adresse commence-t-elle ici ?** Deux adresses collées sans espace, une virgule entre elles ou rien ; mais
+/// pas celle qu'une adresse porte dans son chemin ou ses paramètres (`web.archive.org/web/http://…`, `?url=http://…`).
+fn une_autre_commence(texte: &str, ici: usize) -> bool {
+    commence_une_adresse(&texte[ici..]) && !texte[..ici].ends_with(['/', '?', '#', '=', '&'])
+}
+
+/// Les mêmes, dans l'ordre, chacune une fois.
+pub(super) fn sans_doublon(adresses: impl IntoIterator<Item = String>) -> Vec<String> {
+    let mut vues = std::collections::HashSet::new();
+    let neuves = adresses.into_iter().filter(|a| vues.insert(a.clone()));
+    neuves.collect()
 }
 
 /// **Une adresse sans la ponctuation qui la suivait dans le texte.**
@@ -388,11 +417,15 @@ pub fn adresses_dans(octets: &[u8]) -> Vec<String> {
 /// une virgule ou un point-virgule final appartiennent toujours à la phrase.
 fn sans_ponctuation_finale(adresse: &str) -> &str {
     let mut a = adresse;
+    // Comptées une fois : seule une fermante part ensuite.
+    let ouvertes = a.matches('(').count();
+    let mut fermees = a.matches(')').count();
     loop {
         let avant = a;
         a = a.trim_end_matches(['.', ',', ';', ':', '!']);
-        if a.ends_with(')') && a.matches('(').count() < a.matches(')').count() {
+        if a.ends_with(')') && ouvertes < fermees {
             a = &a[..a.len() - 1];
+            fermees -= 1;
         }
         if a == avant {
             return a;

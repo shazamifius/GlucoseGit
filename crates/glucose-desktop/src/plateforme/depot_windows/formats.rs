@@ -8,6 +8,7 @@
 //! Rien ici ne juge de quoi que ce soit. C'est de la mécanique COM : demander un format, le
 //! nommer, verrouiller un bloc, le rendre.
 
+use crate::plateforme::moisson::{adresses_dans, sans_doublon};
 use crate::plateforme::sources;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::HGLOBAL;
@@ -87,7 +88,7 @@ pub(super) fn dire_les_formats(objet: &IDataObject) {
 /// que des données à lui, et savoir si l'adresse de l'image s'y cache décide de tout ce qui
 /// suit — la lire, ou devoir la chercher ailleurs.
 fn dire_les_adresses(objet: &IDataObject, format: u16) {
-    for adresse in crate::plateforme::moisson::adresses_dans(&octets_du_format(objet, format)) {
+    for adresse in adresses_dans(&octets_du_format(objet, format)) {
         crate::dire_erreur!("           -> {adresse}");
     }
 }
@@ -129,15 +130,8 @@ pub(super) fn adresses_portees(objet: &IDataObject) -> Vec<String> {
     ];
     let mut formats: Vec<u16> = noms.iter().map(|n| format_enregistre(n)).collect();
     formats.push(windows::Win32::System::Ole::CF_UNICODETEXT.0);
-    let mut adresses: Vec<String> = Vec::new();
-    for format in formats.into_iter().filter(|f| *f != 0) {
-        for a in crate::plateforme::moisson::adresses_dans(&octets_du_format(objet, format)) {
-            if !adresses.contains(&a) {
-                adresses.push(a);
-            }
-        }
-    }
-    adresses
+    let formats = formats.into_iter().filter(|f| *f != 0);
+    sans_doublon(formats.flat_map(|f| adresses_dans(&octets_du_format(objet, f))))
 }
 
 /// Le nom qu'un format porte, pour les formats nommés ; son numéro sinon.

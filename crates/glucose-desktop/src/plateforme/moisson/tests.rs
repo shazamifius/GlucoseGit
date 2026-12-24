@@ -220,6 +220,63 @@ fn test_la_ponctuation_du_texte_n_appartient_pas_a_l_adresse() {
     );
 }
 
+/// 🐞 301 — **Deux adresses collées sans espace en font deux** ; celle qu'une autre porte en elle n'en fait qu'une.
+#[test]
+fn adresses_301_collees_ou_portees() {
+    let lues = |t: &str| adresses_dans(t.as_bytes());
+    for (texte, attendues) in [
+        (
+            "http://a.fr,http://b.fr",
+            &["http://a.fr", "http://b.fr"][..],
+        ),
+        (
+            "https://a.fr/x.pnghttps://b.fr/y.png;http://c.fr",
+            &["https://a.fr/x.png", "https://b.fr/y.png", "http://c.fr"],
+        ),
+        (
+            "https://web.archive.org/web/2020/http://a.fr/x.png",
+            &["https://web.archive.org/web/2020/http://a.fr/x.png"],
+        ),
+        (
+            "https://a.fr/?u=http://b.fr/i.png&v=https://c.fr https://d.fr",
+            &[
+                "https://a.fr/?u=http://b.fr/i.png&v=https://c.fr",
+                "https://d.fr",
+            ],
+        ),
+        (
+            "http://a.fr http://b.fr http://a.fr",
+            &["http://a.fr", "http://b.fr"],
+        ),
+        ("(http://a.fr/x_(y)).,)", &["http://a.fr/x_(y)"]),
+    ] {
+        assert_eq!(lues(texte), attendues, "{texte}");
+    }
+}
+
+/// 🐞 301 — **Ce qui sort ne dépasse jamais ce qui est entré**, et se lit en une fois : une page met ce qu'elle veut dans son
+/// glisser. Au carré, un mégaoctet de ces textes demandait des dizaines de gigaoctets, ou des minutes.
+#[test]
+fn adresses_301_un_texte_piege_ne_coute_que_sa_taille() {
+    let distinctes: String = (0..60_000).map(|n| format!("http://a.fr/{n},")).collect();
+    let fermantes = format!("http://a.fr/x{}", ")".repeat(60_000));
+    for piege in [
+        "http://".repeat(8_000),
+        "http://a.fr,".repeat(8_000),
+        "http://a/".repeat(8_000),
+        distinctes,
+        fermantes,
+    ] {
+        let depart = std::time::Instant::now();
+        let sorties: usize = adresses_dans(piege.as_bytes())
+            .iter()
+            .map(String::len)
+            .sum();
+        assert!(sorties <= piege.len(), "{}… : {sorties}", &piege[..20]);
+        assert!(depart.elapsed().as_secs() < 5, "{}…", &piege[..20]);
+    }
+}
+
 /// **Un nœud qui n'est qu'un lien rend son adresse, et rien d'autre ne la rend**
 /// (DEPOT-WEB-6) : la pose et sa lecture sont l'inverse l'une de l'autre, parenthèses comprises,
 /// et un texte de l'utilisateur n'est jamais pris pour un repli de dépôt.
