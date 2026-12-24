@@ -130,6 +130,7 @@ impl Plume {
         self.fichier = verrou::ouvrir_seul(&mut OpenOptions::new(), &self.chemin)?;
         let o = histoire::ouvrir(&mut BufReader::new(&self.fichier)).map_err(|e| e.to_string())?;
         let ancien = std::mem::replace(&mut self.dernier_geste, o.dernier_geste);
+        self.numero = crate::plateforme::numero::de(&self.chemin);
         self.fin = o.fin;
         self.chaine = o.chaine;
         self.schema_dit = o.schema_de_l_entete;

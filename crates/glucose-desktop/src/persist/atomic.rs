@@ -128,11 +128,19 @@ pub fn copier_sous_un_nom_libre(
     source: &Path,
     noms: impl IntoIterator<Item = PathBuf>,
 ) -> std::io::Result<PathBuf> {
+    poser_sous_un_nom_libre(noms, |temp| copier_et_pousser(source, temp))
+}
+
+/// **Le même geste pour des octets d'où qu'ils viennent** : `ecrire` remplit le voisin et le pousse sur le disque.
+pub fn poser_sous_un_nom_libre(
+    noms: impl IntoIterator<Item = PathBuf>,
+    ecrire: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> std::io::Result<PathBuf> {
     let mut noms = noms.into_iter();
     let pris = || std::io::Error::new(std::io::ErrorKind::AlreadyExists, "aucun nom libre");
     let mut nom = noms.next().ok_or_else(pris)?;
     let temp = temp_sibling(&nom);
-    if let Err(err) = copier_et_pousser(source, &temp) {
+    if let Err(err) = ecrire(&temp) {
         discard(&temp);
         return Err(err);
     }

@@ -40,6 +40,7 @@ mod frappe;
 mod octets;
 mod poids;
 mod refus;
+mod remplace;
 mod reparer;
 
 pub use alleger::Allege;
@@ -50,6 +51,7 @@ pub use frappe::chemin_de_saisie;
 pub use octets::Octets;
 pub use refus::brancher;
 use refus::{Attente, Venu};
+pub use remplace::Remplace;
 pub use reparer::{EnPlace, Reparation};
 
 use super::objets::Objets;
@@ -136,6 +138,8 @@ pub struct Scribe {
     /// Combien d'écritures le disque a refusées et n'a pas encore reprises ([`refus`]), et si un autre les a ([`abri`]).
     attente: Arc<AtomicUsize>,
     a_l_abri: Arc<AtomicBool>,
+    /// Le fichier qu'un autre programme a remplacé, et où le document continue ([`remplace`]).
+    remplace: Arc<Mutex<Option<Remplace>>>,
 }
 
 impl Scribe {
@@ -157,6 +161,7 @@ impl Scribe {
         let erreur = Arc::new(Mutex::new(None));
         let attente = Arc::new(AtomicUsize::new(0));
         let a_l_abri = Arc::new(AtomicBool::new(true));
+        let remplace = Arc::clone(&plume.remplace);
         let (e, a, b) = (
             Arc::clone(&erreur),
             Arc::clone(&attente),
@@ -176,6 +181,7 @@ impl Scribe {
             instantane_du,
             attente,
             a_l_abri,
+            remplace,
         })
     }
 
@@ -187,6 +193,11 @@ impl Scribe {
     /// **Combien d'écritures attendent le disque** : rien n'est tout à fait enregistré tant qu'il y en a (🐞 278).
     pub fn en_attente(&self) -> usize {
         self.attente.load(Ordering::Acquire)
+    }
+
+    /// Le remplacement survenu depuis le dernier appel, que l'application suit ([`remplace`]).
+    pub fn prendre_le_remplacement(&self) -> Option<Remplace> {
+        self.remplace.lock().ok()?.take()
     }
 
     /// Ce qui attend survivrait-il à Glucose ? ([`abri`])
@@ -341,6 +352,9 @@ struct Plume {
     attente: Attente,
     poussee_ratee: bool,
     abri: abri::Abri,
+    /// Le numéro du fichier qu'on écrit, pour voir qu'un autre a pris son nom.
+    numero: Option<String>,
+    remplace: Arc<Mutex<Option<Remplace>>>,
 }
 
 /// **La preuve que ce qui a été confié au fichier est sur le disque.** Seul
@@ -438,6 +452,7 @@ impl Plume {
         )
         .map_err(|e| format!("son en-tête abîmé n'a pas pu être réparé ({e})"))?;
         let mise_de_cote = recouvrir_la_fin(&mut fichier, &depart)?;
+        let numero = crate::plateforme::numero::de(&depart.chemin);
         let sur = bout::Point {
             fin: depart.fin,
             chaine: depart.chaine,
@@ -465,6 +480,8 @@ impl Plume {
             attente: Attente::nouvelle(sur),
             poussee_ratee: false,
             abri: abri::Abri::default(),
+            numero,
+            remplace: Arc::default(),
         })
     }
 
@@ -574,6 +591,7 @@ impl Plume {
         nouveau.set_len(self.fin).map_err(dire)?;
         let ancien = std::mem::replace(&mut self.chemin, vers);
         self.fichier = nouveau;
+        self.numero = crate::plateforme::numero::de(&self.chemin);
         objets.porter(Some(self.chemin.clone()));
         self.la_frappe_suit();
         Ok(ancien)

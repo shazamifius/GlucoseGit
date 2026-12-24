@@ -72,7 +72,10 @@ impl Plume {
             self.attente.changee = self.abriter_les_textes(doit).is_err();
         }
         let images = self.abriter_les_images(lourd);
-        !self.attente.changee && images && self.attente.saisie_due.is_none()
+        !self.attente.changee
+            && self.attente.orphelin.is_none()
+            && images
+            && self.attente.saisie_due.is_none()
     }
 
     fn abriter_les_textes(&mut self, doit: bool) -> std::io::Result<()> {

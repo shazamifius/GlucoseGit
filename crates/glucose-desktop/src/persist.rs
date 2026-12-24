@@ -44,6 +44,7 @@ pub mod objets;
 mod partages;
 pub mod recents;
 pub mod recuperation;
+mod remplace;
 pub mod reparer;
 pub mod reprise;
 pub mod scribe;

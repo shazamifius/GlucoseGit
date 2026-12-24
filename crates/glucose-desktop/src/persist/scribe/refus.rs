@@ -84,6 +84,8 @@ pub(super) struct Attente {
     pub scellees: Vec<(String, [u8; 32])>,
     /// Pourquoi : la poussée, les textes, les images — celles-ci avec le poids de la plus petite refusée.
     pub poussee: Option<String>,
+    /// Un autre programme a pris la place du fichier, et rien n'a pu naître à côté.
+    pub orphelin: Option<String>,
     textes_refuses: Option<String>,
     images_refusees: Option<(u64, String)>,
     /// Un instantané refusé s'est abandonné : il se redemandera.
@@ -108,6 +110,7 @@ impl Attente {
             a_pousser: Vec::new(),
             scellees: Vec::new(),
             poussee: None,
+            orphelin: None,
             textes_refuses: None,
             images_refusees: None,
             instantane_du: false,
@@ -120,7 +123,9 @@ impl Attente {
 
     /// Combien d'écritures attendent le disque, la frappe à garder comprise.
     pub(super) fn combien(&self) -> usize {
-        self.textes.len() + self.photos.len() + usize::from(self.saisie_due.is_some())
+        let un = |b| usize::from(b);
+        let sans_nom = un(self.orphelin.is_some());
+        self.textes.len() + self.photos.len() + un(self.saisie_due.is_some()) + sans_nom
     }
 
     /// Le moment de réessayer ce qui pèse est-il venu ?
@@ -148,6 +153,7 @@ impl Attente {
     fn pourquoi(&self) -> String {
         let images = self.images_refusees.as_ref().map(|(_, e)| e);
         let raison = (self.poussee.as_ref())
+            .or(self.orphelin.as_ref())
             .or(self.textes_refuses.as_ref())
             .or(images);
         raison.map_or("le disque refuse".into(), String::clone)
@@ -306,6 +312,7 @@ impl Plume {
         dire: impl Fn(&str),
         maintenant: bool,
     ) -> Result<(), String> {
+        self.verifier_son_nom(objets);
         self.ecrire_les_textes();
         if maintenant || self.attente.c_est_l_heure() {
             if !self.attente.photos.is_empty() {
