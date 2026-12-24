@@ -72,8 +72,8 @@ pub struct Disque {
     pub allegement: Option<super::alleger::EnCours>,
     /// **La réparation qui demande** (fiche 334) : celle en cours, puis celle faite, que `Ctrl+Z` défait.
     pub reparation: super::reparer::Reparations,
-    /// Combien de changements, refusés par le disque la dernière fois, l'ouverture vient de rendre (🐞 278).
-    pub rendus: usize,
+    /// Ce que le disque avait refusé, et que l'ouverture vient de rendre (🐞 278).
+    pub rendu: super::ecriture::attente::Rendu,
     /// Il les refuse encore, et pourquoi : le document se montre, et ne s'écrit pas sur place.
     pub refuse_encore: Option<String>,
     /// **Les copies de secours à demander** (fiche 455).
@@ -164,7 +164,7 @@ impl Disque {
             voyage: None,
             allegement: None,
             reparation: Default::default(),
-            rendus: 0,
+            rendu: Default::default(),
             refuse_encore: None,
             copies: Default::default(),
             canevas_importe: Default::default(),
@@ -464,6 +464,7 @@ impl GlucoseApp {
         let reprise = self.reprendre_l_ecriture(ouvert, chemin, &saisies);
         match reprise {
             Ok((mut e, saisie)) => {
+                e.reprendre_ses_images(ouvert, &saisies, &self.disque.objets);
                 e.partir_de(&ouvert.projet, &self.store.project);
                 let mise_de_cote = e.mise_de_cote().map(std::path::Path::to_path_buf);
                 let repare = e.repare().map(std::path::Path::to_path_buf);

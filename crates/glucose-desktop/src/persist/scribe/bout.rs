@@ -4,11 +4,13 @@
 //! que le fichier n'a pas. La suivante s'écrit à sa place exacte, comme si celle-ci n'avait pas eu lieu.
 
 use super::refus::Refus;
-use super::{Plume, Synchronise};
+use super::{Ordre, Plume};
 use crate::persist::objets::{Objets, Source};
 use glucose_core::hash::sha256;
-use glucose_core::persist::histoire::{self, nature, ouvrir::Tranche};
+use glucose_core::persist::histoire::{self, nature, ouvrir::Tranche, Chaine, Geste};
 use std::io::{Seek, SeekFrom, Write};
+#[cfg(test)]
+use std::path::{Path, PathBuf};
 
 /// La place d'un disque qu'on a débranché : il prend encore les octets en mémoire, et refuse de les pousser.
 #[cfg(test)]
@@ -20,7 +22,51 @@ thread_local! {
     pub(super) static PLACE: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
 }
 
+/// **Où en est le fichier** : tout ce qu'une écriture avance, et de quoi y revenir.
+#[derive(Clone, Copy)]
+pub(super) struct Point {
+    pub fin: u64,
+    pub chaine: Chaine,
+    pub dernier_geste: Chaine,
+    pub a_relever: bool,
+    pub schema_dit: u16,
+}
+
+/// **Les épreuves seules** : combien d'écritures ce fichier a tentées.
+#[cfg(test)]
+static ESSAIS: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+pub fn essais_au_bout(chemin: &Path) -> usize {
+    ESSAIS
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|c| *c == chemin)
+        .count()
+}
+
 impl Plume {
+    pub(super) fn point(&self) -> Point {
+        Point {
+            fin: self.fin,
+            chaine: self.chaine,
+            dernier_geste: self.dernier_geste,
+            a_relever: self.a_relever,
+            schema_dit: self.schema_dit,
+        }
+    }
+
+    pub(super) fn revenir_a(&mut self, p: Point) {
+        (self.fin, self.chaine) = (p.fin, p.chaine);
+        self.dernier_geste = p.dernier_geste;
+        (self.a_relever, self.schema_dit) = (p.a_relever, p.schema_dit);
+    }
+
+    pub(super) fn geste(&mut self, g: &Geste) -> Result<(), String> {
+        self.entree(nature::GESTE, &histoire::contenu_geste(g))
+    }
+
     pub(super) fn entree(&mut self, nature: u8, contenu: &[u8]) -> Result<(), String> {
         self.dire_le_schema(histoire::schema_de_l_entree(nature, contenu))?;
         let mut chaine = self.chaine;
@@ -84,6 +130,7 @@ impl Plume {
                     longueur: octets.len() as u64,
                 };
                 self.objets.insert(empreinte, t);
+                self.attente.neufs.push(empreinte);
                 t
             }
         };
@@ -106,14 +153,11 @@ impl Plume {
     fn ajouter(&mut self, morceaux: &[&[u8]]) -> Result<(), String> {
         #[cfg(test)]
         let place = PLACE.get();
+        #[cfg(test)]
+        ESSAIS.lock().unwrap().push(self.chemin.clone());
         let ecrit = self.ecrire_au_bout(morceaux);
         match ecrit {
-            Ok(longueur) => {
-                self.fin += longueur;
-                for m in morceaux {
-                    self.depuis.extend_from_slice(m);
-                }
-            }
+            Ok(longueur) => self.fin += longueur,
             // Ce qui a pu s'écrire s'en va ; s'il reste, la prochaine entrée le recouvre, ou l'ouverture l'ignore : il ne
             // suit pas la chaîne.
             Err(_) => {
@@ -125,25 +169,21 @@ impl Plume {
         ecrit.map(drop)
     }
 
-    /// Attend que le disque ait tout, et dit si **tout** ce qu'on a confié y est : ce qu'il a refusé n'y est pas (🐞 278).
-    pub(super) fn synchroniser(&mut self) -> Result<Synchronise, String> {
-        self.pousser()?;
-        self.refus.clone().map_or(Ok(Synchronise(())), Err)
-    }
-
-    /// Pousse le fichier sur le disque. **Une poussée ratée a pu perdre ce qu'elle portait**, et le système ne le redira pas :
-    /// la suivante répondrait « fait ». Ces octets s'écrivent donc de nouveau d'abord.
-    fn pousser(&mut self) -> Result<(), String> {
-        let dire = |e: std::io::Error| format!("{} : {e}", self.chemin.display());
-        if self.a_repousser {
-            let debut = self.fin - self.depuis.len() as u64;
-            self.fichier.seek(SeekFrom::Start(debut)).map_err(dire)?;
-            self.fichier.write_all(&self.depuis).map_err(dire)?;
-        }
-        let fait = pousser_ce_fichier(&self.fichier).map_err(dire);
-        self.a_repousser = fait.is_err();
+    /// Pousse le fichier sur le disque. Ratée, elle a pu perdre ce qu'elle portait, et le système ne le redira pas : qui
+    /// l'appelle revient en arrière ([`super::refus`]).
+    pub(super) fn pousser(&mut self) -> Result<(), String> {
+        let fait = pousser_ce_fichier(&self.fichier)
+            .map_err(|e| format!("{} : {e}", self.chemin.display()));
+        self.poussee_ratee = fait.is_err();
+        self.attente.poussee = fait.as_ref().err().cloned();
         if fait.is_ok() {
-            self.depuis.clear();
+            self.attente.sur = self.point();
+            self.attente.neufs.clear();
+            for ordre in std::mem::take(&mut self.attente.depuis) {
+                if let Ordre::Sceller { cle, .. } = ordre {
+                    self.abri.oublier_l_image(&cle);
+                }
+            }
         }
         fait
     }

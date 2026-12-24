@@ -134,6 +134,7 @@ impl Plume {
         self.schema_dit = o.schema_de_l_entete;
         self.a_relever =
             o.version_du_conteneur < glucose_core::persist::container::CONTAINER_VERSION;
+        self.attente.sur = self.point();
         self.poids
             .reprendre(o.octets_depuis_l_instantane, o.taille_de_l_instantane);
         objets.replacer(self.chemin.clone(), &o.objets);

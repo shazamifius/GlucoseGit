@@ -279,7 +279,9 @@ impl GlucoseApp {
                 self.saved_version = self.store.version;
                 alerte = report.abime != Abime::Intact || report.refus.is_some();
                 let message = open_message(&self.store.project, &report, &self.dire_enregistrer());
-                self.dire_ce_qui_est_rendu(message)
+                let (message, de_plus) = self.dire_ce_qui_est_rendu(message);
+                alerte |= de_plus;
+                message
             }
             Ok(Ouverture::Tauri(importe)) => {
                 message_d_import(&self.store.project.name, &importe, &self.dire_enregistrer())

@@ -112,15 +112,27 @@ fn cout_278_une_ecriture_ordinaire() {
     let mut fil = Vec::new();
     let mut tout = Vec::new();
     for i in 0..400 {
-        noter(&mut app, &format!("n{i}"), "une note ordinaire, quelques mots");
+        noter(
+            &mut app,
+            &format!("n{i}"),
+            "une note ordinaire, quelques mots",
+        );
         let debut = std::time::Instant::now();
         app.consigner();
         fil.push(debut.elapsed());
-        app.disque.ecriture.as_ref().unwrap().synchroniser().unwrap();
+        app.disque
+            .ecriture
+            .as_ref()
+            .unwrap()
+            .synchroniser()
+            .unwrap();
         tout.push(debut.elapsed());
     }
     for (quoi, mut t) in [("le fil qui dessine", fil), ("jusqu'au disque", tout)] {
         t.sort();
-        println!("{quoi} : médiane {:?}, neuf sur dix sous {:?}", t[200], t[360]);
+        println!(
+            "{quoi} : médiane {:?}, neuf sur dix sous {:?}",
+            t[200], t[360]
+        );
     }
 }

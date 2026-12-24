@@ -39,7 +39,7 @@
 //! devient le socle de l'IA de Glucose (demande du 12/11/2026).
 
 mod ajuste;
-mod attente;
+pub mod attente;
 mod noms;
 mod reparer;
 mod retenue;
@@ -455,7 +455,7 @@ impl Ecriture {
     /// écriture qui ne fait qu'ajouter ne laisse jamais).
     pub fn histoire(&mut self) -> Option<Arc<Ouvert>> {
         self.liberer();
-        self.synchroniser().ok()?;
+        self.scribe.textes_ecrits().ok()?;
         let fichier = std::fs::File::open(&self.chemin).ok()?;
         let mut r = std::io::BufReader::new(fichier);
         let prolongee = self.histoire.take().and_then(|mut o| {
@@ -485,6 +485,22 @@ impl Ecriture {
     #[cfg(test)]
     pub fn faire_tomber(&self) {
         self.scribe.faire_tomber();
+    }
+
+    /// **Les épreuves seules** : demande à continuer ailleurs, sans l'attendre.
+    #[cfg(test)]
+    pub fn demenager_plus_tard(
+        &self,
+        vers: PathBuf,
+    ) -> std::sync::mpsc::Receiver<Result<(), String>> {
+        let (reponse, attente) = std::sync::mpsc::channel();
+        self.scribe.envoyer(Ordre::Deplacer {
+            vers,
+            oublier: false,
+            ecraser: true,
+            reponse,
+        });
+        attente
     }
 
     /// **Les épreuves seules** : ne laisse que cette place sur le disque (🐞 120, 278).
@@ -522,7 +538,10 @@ impl Ecriture {
     /// le texte qu'on y tapait.
     pub fn abandonner(self) {
         let (chemin, brouillon) = (self.chemin.clone(), self.brouillon);
-        self.scribe.envoyer(Ordre::Saisie(None));
+        self.scribe.envoyer(match brouillon {
+            true => Ordre::Abandonner,
+            false => Ordre::Saisie(None),
+        });
         drop(self);
         if brouillon {
             let _ = std::fs::remove_file(chemin);

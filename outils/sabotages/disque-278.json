@@ -1,325 +1,477 @@
 [
- {
-  "nom": "La chaîne avance d'un pas que le fichier n'a pas",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
-  "avant": "        self.ajouter(&[&e])?;\n        self.chaine = chaine;\n",
-  "apres": "        self.chaine = chaine;\n        self.ajouter(&[&e])?;\n",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "plein_278_un_geste"
-  ]
- },
- {
-  "nom": "Une écriture coupée laisse ses premiers octets",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
-  "avant": "                let _ = self.fichier.set_len(self.fin);\n",
-  "apres": "",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "plein_278_un_geste"
-  ]
- },
- {
-  "nom": "Tout se dit écrit pendant que le disque refuse",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
-  "avant": "self.refus.clone().map_or(Ok(Synchronise(())), Err)",
-  "apres": "Ok(Synchronise(()))",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "plein_278_un_geste"
-  ]
- },
- {
-  "nom": "Le scribe attend le geste suivant pour réessayer",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
-  "avant": "        if self.en_attente() == 0 {\n            return recu",
-  "apres": "        if true {\n            return recu",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "plein_278_il_repart"
-  ]
- },
- {
-  "nom": "Une photo trop grosse arrête les textes",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
-  "avant": "                    if !image {",
-  "apres": "                    if true {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "plein_278_une_photo"
-  ]
- },
- {
-  "nom": "La copie de secours s'efface avant que le texte soit écrit",
-  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
-  "avant": "        let jeton = fin?;",
-  "apres": "        let jeton = fin.unwrap_or(Synchronise(()));\n        self.saisie_due = Some(None);",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "plein_278_la_frappe"
-  ]
- },
- {
-  "nom": "Une poussée ratée ne se redonne pas",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
-  "avant": "        if self.a_repousser {",
-  "apres": "        if false {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "plein_278_une_poussee"
-  ]
- },
- {
-  "nom": "« Enregistrer ailleurs » s'arrête au disque qui refuse",
-  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
-  "avant": "if let (Err(e), 0) = (self.synchroniser(), self.en_attente()) {",
-  "apres": "if let Err(e) = self.synchroniser() {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "plein_278_enregistrer"
-  ]
- },
- {
-  "nom": "L'écran ne dit pas ce qui attend le disque",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/temoin.rs",
-  "avant": "_ if refuse > 0 &&",
-  "apres": "_ if false &&",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "plein_278_le_temoin"
-  ]
- },
- {
-  "nom": "Ce qui attend ne se met pas à l'abri",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
-  "avant": "        self.allonger_l_abri().is_ok()",
-  "apres": "        true",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "abri_278_tue"
-  ]
- },
- {
-  "nom": "L'abri qui s'allonge se répète",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
-  "avant": "skip(abri.tenus)",
-  "apres": "skip(0)",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "abri_278_tue"
-  ]
- },
- {
-  "nom": "Une image à l'abri n'a que son chemin",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
-  "avant": "    if !matches!(octets, Octets::Memoire(_)) {",
-  "apres": "    if false {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "abri_278_tue"
-  ]
- },
- {
-  "nom": "L'abri survit à ce qu'il gardait",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
-  "avant": "            if let Some(a) = self.abri.take() {\n                let _ = std::fs::remove_file(a.chemin);",
-  "apres": "            if let Some(a) = self.abri.take() {\n                drop(a);",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "abri_278_tue"
-  ]
- },
- {
-  "nom": "Ce que le disque a déjà repris revient deux fois",
-  "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
-  "avant": "if !ecrits => {",
-  "apres": "if !ecrits && false => {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "abri_278_une_partie"
-  ]
- },
- {
-  "nom": "L'abri s'impose à un document qui a continué",
-  "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
-  "avant": "ecrits.then_some(manquent)",
-  "apres": "Some(manquent)",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "abri_278_un_document"
-  ]
- },
- {
-  "nom": "L'écran dit à l'abri ce qui est en mémoire",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
-  "avant": "        self.allonger_l_abri().is_ok()",
-  "apres": "        self.allonger_l_abri().is_ok() || true",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "abri_278_l_ecran"
-  ]
- },
- {
-  "nom": "Refusé encore, le document le tait",
-  "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
-  "avant": "self.disque.refuse_encore = rendu.err();",
-  "apres": "drop(rendu);",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "abri_278_le_disque"
-  ]
- }
+  {
+    "nom": "La chaîne avance d'un pas que le fichier n'a pas",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
+    "avant": "        self.ajouter(&[&e])?;\n        self.chaine = chaine;\n",
+    "apres": "        self.chaine = chaine;\n        self.ajouter(&[&e])?;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_278_un_geste"
+    ]
+  },
+  {
+    "nom": "Une écriture coupée laisse ses premiers octets",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
+    "avant": "                let _ = self.fichier.set_len(self.fin);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_278_un_geste"
+    ]
+  },
+  {
+    "nom": "Tout se dit écrit pendant que le disque refuse",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "            0 => Ok(()),\n            _ => Err(self.pourquoi()),",
+    "apres": "            _ => Ok(()),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_278_un_geste"
+    ]
+  },
+  {
+    "nom": "Le scribe attend le geste suivant pour réessayer",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "            (0, _) => return recu",
+    "apres": "            _ if recu.try_recv().is_err() => return recu",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_278_il_repart"
+    ]
+  },
+  {
+    "nom": "Une photo trop grosse arrête les textes",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "        match self.attente.textes.is_empty() {\n            true => Ok(Synchronise(())),",
+    "apres": "        match self.attente.textes.is_empty() && self.attente.photos.is_empty() {\n            true => Ok(Synchronise(())),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_une_photo"
+    ]
+  },
+  {
+    "nom": "La copie de secours s'efface avant que le texte soit écrit",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "            false => Err(self.attente.pourquoi()),\n        }\n    }\n\n    /// **Une poussée ratée",
+    "apres": "            false => Ok(Synchronise(())),\n        }\n    }\n\n    /// **Une poussée ratée",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_278_la_frappe"
+    ]
+  },
+  {
+    "nom": "Une poussée ratée ne se redonne pas",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "        if !std::mem::take(&mut self.poussee_ratee) {",
+    "apres": "        if std::mem::take(&mut self.poussee_ratee) || true {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_278_une_poussee"
+    ]
+  },
+  {
+    "nom": "Le fichier ne revient pas à sa dernière poussée",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "        self.revenir_a(self.attente.sur);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_278_une_poussee"
+    ]
+  },
+  {
+    "nom": "« Enregistrer ailleurs » s'arrête au disque qui refuse",
+    "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+    "avant": "        let _ = self.synchroniser();\n",
+    "apres": "        self.synchroniser()?;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_278_le_nouveau"
+    ]
+  },
+  {
+    "nom": "Un instantané refusé arrête les gestes",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "                Err(_) if est_un_instantane(&ordre) => {",
+    "apres": "                Err(_) if est_un_instantane(&ordre) && false => {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_278_un_instantane"
+    ]
+  },
+  {
+    "nom": "Chaque photo refusée remplit le disque pour elle-même",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": ".filter(|(p, _)| poids >= *p)",
+    "apres": ".filter(|(p, _)| poids == *p && false)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_278_les_photos"
+    ]
+  },
+  {
+    "nom": "L'écran ne dit pas ce qui attend le disque",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/temoin.rs",
+    "avant": "_ if refuse > 0 &&",
+    "apres": "_ if refuse > 9999 &&",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "plein_278_le_temoin"
+    ]
+  },
+  {
+    "nom": "Ce qui attend ne se met pas à l'abri",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
+    "avant": "            self.attente.changee = self.abriter_les_textes().is_err();",
+    "apres": "            self.attente.changee = false;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_tue"
+    ]
+  },
+  {
+    "nom": "Une photo à l'abri ne l'est pas",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
+    "avant": "            let garde = (premiere_fois || lourd)",
+    "apres": "            let garde = (premiere_fois && lourd && false)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_une_photo"
+    ]
+  },
+  {
+    "nom": "L'abri survit à ce qu'il gardait",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
+    "avant": "            if std::mem::take(&mut self.abri.textes) {\n                let _ = std::fs::remove_file(chemin);\n            }\n            return Ok(());",
+    "apres": "            return Ok(());",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_tue"
+    ]
+  },
+  {
+    "nom": "La photo écrite reste à l'abri",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
+    "avant": "                    self.abri.oublier_l_image(&cle);\n",
+    "apres": "                    let _ = cle;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_tue"
+    ]
+  },
+  {
+    "nom": "Un lancement d'après ne reconnaît pas ses photos à l'abri",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "            self.retrouver_a_l_abri(&cle, &octets);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_une_photo"
+    ]
+  },
+  {
+    "nom": "Ce que le disque a déjà repris revient deux fois",
+    "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
+    "avant": "    ordres.drain(..ecrit.map_or(0, |(i, _)| i + 1));\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_une_poussee"
+    ]
+  },
+  {
+    "nom": "L'abri s'impose à un document qui a continué",
+    "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
+    "avant": "        None => point == ouvert.dernier_geste,",
+    "apres": "        None => true,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_un_document"
+    ]
+  },
+  {
+    "nom": "Ce qui ne peut plus suivre se range sans un mot",
+    "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
+    "avant": "        let alerte = range.is_some();\n",
+    "apres": "        let alerte = range.is_some();\n        let range = range.filter(|_| false);\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_un_document"
+    ]
+  },
+  {
+    "nom": "L'écran dit à l'abri ce qui est en mémoire",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
+    "avant": "            self.attente.changee = self.abriter_les_textes().is_err();",
+    "apres": "            let _ = self.abriter_les_textes();",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_l_ecran"
+    ]
+  },
+  {
+    "nom": "Refusé encore, le document le tait",
+    "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
+    "avant": "                Err(e) => (Rendu::default(), Some(e)),",
+    "apres": "                Err(_) => (Rendu::default(), None),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_le_disque"
+    ]
+  },
+  {
+    "nom": "L'abri change de nom quand la clé s'en va",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
+    "avant": "        let chemin = chemin_des_textes(&self.fichier_de_saisie);",
+    "apres": "        let chemin = chemin_des_textes(&super::chemin_de_saisie(&self.saisies, &self.chemin));",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_la_cle"
+    ]
+  },
+  {
+    "nom": "L'abri d'une photo ne suit pas le document",
+    "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+    "avant": "        self.suivre_a_l_abri(&ici);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_la_photo_suit"
+    ]
+  },
+  {
+    "nom": "Un brouillon jeté laisse son abri",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "        self.attente.changee = true;\n        self.abri.oublier_les_images();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "abri_278_un_brouillon"
+    ]
+  }
 ]

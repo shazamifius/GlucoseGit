@@ -28,6 +28,11 @@ impl Poids {
         (self.depuis, self.taille) = (depuis, taille);
     }
 
+    /// Celui qu'on a pris n'a pas pu s'écrire : un autre est dû.
+    pub(super) fn redevoir(&self) {
+        self.du.store(true, Ordering::Release);
+    }
+
     /// Une entrée de cette nature et de ce poids vient de s'écrire.
     pub(super) fn compter(&mut self, quoi: u8, octets: usize) {
         let octets = octets as u64;

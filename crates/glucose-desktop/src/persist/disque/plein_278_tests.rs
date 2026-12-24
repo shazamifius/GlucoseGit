@@ -41,6 +41,17 @@ fn relu(d: &Path, chemin: &Path, attendus: &[&str], quoi: &str) -> GlucoseApp {
     app
 }
 
+/// Une photo de bruit, qui ne se comprime pas ; et son poids.
+fn photo(d: &Path, nom: &str, cote: u32) -> (PathBuf, usize) {
+    let bruit = |x: u32, y: u32| image::Rgb([(x * 7 + y * 13) as u8, (x * y) as u8, (x ^ y) as u8]);
+    let chemin = d.join(nom);
+    image::RgbImage::from_fn(cote, cote, bruit)
+        .save(&chemin)
+        .unwrap();
+    let poids = std::fs::metadata(&chemin).unwrap().len() as usize;
+    (chemin, poids)
+}
+
 /// **Coupé n'importe où, le geste refusé s'écrit plus tard, à sa place, et les suivants derrière lui.** Avant, le suivant,
 /// intact, passait pour abîmé, et tout ce qui le suivait ne se montrait plus.
 #[test]
@@ -111,12 +122,7 @@ fn plein_278_il_repart_seul() {
 #[test]
 fn plein_278_une_photo_trop_grosse_attend_seule() {
     let (mut app, d, chemin) = nomme("plein-278-photo");
-    let photo = d.join("grosse.png");
-    let bruit = |x: u32, y: u32| image::Rgb([(x * 7 + y * 13) as u8, (x * y) as u8, (x ^ y) as u8]);
-    image::RgbImage::from_fn(90, 90, bruit)
-        .save(&photo)
-        .unwrap();
-    let poids = std::fs::metadata(&photo).unwrap().len() as usize;
+    let (photo, poids) = photo(&d, "grosse.png", 90);
     // Les gestes tiennent, ses octets non.
     e(&app).laisser_la_place(Some(poids - 1));
     app.importer_des_fichiers(&[photo]);
@@ -218,6 +224,64 @@ fn plein_278_enregistrer_ailleurs_emporte_ce_qui_attend() {
         relu(&d, &ailleurs, &["avant", "refuse"], "ailleurs");
         relu(&d, &chemin, &["avant", "refuse"], "l'ancien, sain aussi");
     }
+}
+
+/// **L'ancien disque reste plein, le nouveau accepte** : ce qui attend part dans le nouveau, et l'ancien garde ce qu'il avait.
+#[test]
+fn plein_278_le_nouveau_disque_accepte_ce_que_l_ancien_refuse() {
+    let (mut app, d, chemin) = nomme("plein-278-nouveau");
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "refuse", "refusé");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    // Tenu, le scribe reçoit d'un seul tour le déménagement, puis la place de l'autre disque.
+    let relache = e(&app).retenir();
+    let ailleurs = d.join("ailleurs.glucose");
+    let fait = e(&app).demenager_plus_tard(ailleurs.clone());
+    e(&app).laisser_la_place(None);
+    drop(relache);
+    assert!(fait.recv().unwrap().is_ok());
+    assert!(e(&app).synchroniser().is_ok());
+    drop(app);
+    relu(&d, &ailleurs, &["avant", "refuse"], "le nouveau");
+    relu(&d, &chemin, &["avant"], "l'ancien, sain");
+}
+
+/// **Un instantané refusé n'arrête pas les gestes** : il pèse tout le document, eux presque rien. Il se redemande.
+#[test]
+fn plein_278_un_instantane_refuse_laisse_passer_les_gestes() {
+    let (mut app, d, chemin) = nomme("plein-278-instantane");
+    noter(&mut app, "long", &"un long texte ".repeat(400));
+    app.consigner();
+    assert!(e(&app).synchroniser().is_ok());
+    e(&app).laisser_la_place(Some(3000));
+    let projet = app.store.project.clone();
+    app.disque.ecriture.as_mut().unwrap().instantane(&projet);
+    noter(&mut app, "petit", "petit");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_ok(), "le geste est écrit");
+    e(&app).laisser_la_place(None);
+    assert!(app.fermer_le_document());
+    relu(&d, &chemin, &["avant", "long", "petit"], "tout y est");
+}
+
+/// **Cent photos trop grosses ne remplissent pas le disque cent fois** : la première refusée répond pour les plus grosses.
+#[test]
+fn plein_278_les_photos_refusees_ne_s_essaient_pas_toutes() {
+    use crate::persist::scribe::essais_au_bout;
+    let (mut app, d, _) = nomme("plein-278-cent");
+    let photos: Vec<PathBuf> = (0..20)
+        .map(|i| photo(&d, &format!("p{i}.png"), 40 + i).0)
+        .collect();
+    e(&app).laisser_la_place(Some(500));
+    app.importer_des_fichiers(&photos);
+    app.consigner();
+    let _ = e(&app).synchroniser();
+    let avant = essais_au_bout(&app.disque.ecriture.as_ref().unwrap().chemin);
+    let _ = e(&app).synchroniser();
+    let faits = essais_au_bout(&app.disque.ecriture.as_ref().unwrap().chemin) - avant;
+    assert!(e(&app).en_attente() >= 20, "elles attendent toutes");
+    assert!(faits <= 3, "{faits} écritures pour un essai");
 }
 
 /// **L'écran le dit tant que cela dure**, puis se tait.

@@ -1,32 +1,32 @@
 [
- {
-  "nom": "SYNCHRONISER-120 l'écriture ratée ne se retient plus",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
-  "avant": "                    restent.extend(ordre);\n",
-  "apres": "                    drop(ordre);\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_120"
-  ]
- },
- {
-  "nom": "SYNCHRONISER-120 la réponse redit « fait » (le seul fsync)",
-  "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
-  "avant": "self.refus.clone().map_or(Ok(Synchronise(())), Err)",
-  "apres": "Ok(Synchronise(()))",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_120"
-  ]
- }
+  {
+    "nom": "SYNCHRONISER-120 l'écriture ratée ne se retient plus",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "                    self.attente.textes.push_front(ordre);\n",
+    "apres": "                    drop(ordre);\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_120"
+    ]
+  },
+  {
+    "nom": "SYNCHRONISER-120 la réponse redit « fait » (le seul fsync)",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "            0 => Ok(()),\n            _ => Err(self.pourquoi()),",
+    "apres": "            _ => Ok(()),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_120"
+    ]
+  }
 ]

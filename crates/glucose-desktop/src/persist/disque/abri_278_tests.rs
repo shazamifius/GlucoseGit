@@ -2,7 +2,24 @@
 //! dit que c'est en mémoire.
 
 use super::*;
-use crate::persist::scribe::abri::chemin_de_l_abri;
+use crate::persist::scribe::abri::{chemin_des_textes, images_a_l_abri};
+use crate::persist::scribe::chemin_de_saisie;
+
+/// Le fichier de sa frappe, d'où l'abri tire ses noms.
+fn frappe(d: &Path, chemin: &Path) -> PathBuf {
+    chemin_de_saisie(&d.join("brouillons"), chemin)
+}
+
+fn chemin_de_l_abri(brouillons: &Path, chemin: &Path) -> PathBuf {
+    chemin_des_textes(&chemin_de_saisie(brouillons, chemin))
+}
+
+/// Les octets de la première image du document, tels que l'écran les lirait.
+fn ses_octets(app: &GlucoseApp) -> Option<Vec<u8>> {
+    let mut images = app.store.project.toutes_les_images();
+    let cle = images.find_map(|i| i.src.clone()).expect("une photo");
+    app.disque.objets.lire(&cle)
+}
 
 /// Une copie du disque tel qu'il est, Glucose tué net : le document, et le dossier de Glucose.
 fn tuer(d: &Path, chemin: &Path) -> (PathBuf, PathBuf) {
@@ -12,9 +29,14 @@ fn tuer(d: &Path, chemin: &Path) -> (PathBuf, PathBuf) {
     let copie = la.join(chemin.file_name().unwrap());
     std::fs::copy(chemin, &copie).unwrap();
     // Chacun retrouve son abri par son chemin : celui de la copie est le sien.
-    let abri = chemin_de_l_abri(&d.join("brouillons"), chemin);
-    if abri.exists() {
-        std::fs::copy(abri, chemin_de_l_abri(&la.join("brouillons"), &copie)).unwrap();
+    let nom = |f: PathBuf| f.file_stem().unwrap().to_string_lossy().into_owned();
+    let (ici, la_bas) = (nom(frappe(d, chemin)), nom(frappe(&la, &copie)));
+    for f in std::fs::read_dir(d.join("brouillons")).unwrap().flatten() {
+        let nom = f.file_name().to_string_lossy().into_owned();
+        if nom.starts_with(&ici) {
+            let neuf = nom.replacen(&ici, &la_bas, 1);
+            std::fs::copy(f.path(), la.join("brouillons").join(neuf)).unwrap();
+        }
     }
     (la, copie)
 }
@@ -22,10 +44,7 @@ fn tuer(d: &Path, chemin: &Path) -> (PathBuf, PathBuf) {
 #[test]
 fn abri_278_tue_pendant_l_attente_tout_revient() {
     let (mut app, d, chemin) = nomme("abri-278");
-    let photo = d.join("photo.png");
-    image::RgbImage::from_pixel(8, 8, image::Rgb([9, 9, 9]))
-        .save(&photo)
-        .unwrap();
+    let (photo, poids) = photo(&d, "photo.png", 8);
     e(&app).laisser_la_place(Some(0));
     noter(&mut app, "refuse", "refusé");
     app.importer_des_fichiers(std::slice::from_ref(&photo));
@@ -50,15 +69,8 @@ fn abri_278_tue_pendant_l_attente_tout_revient() {
         tape.is_some_and(|t| t.contains("que je tape")),
         "la frappe aussi"
     );
-    let cle = relue
-        .store
-        .project
-        .toutes_les_images()
-        .find_map(|i| i.src.clone());
-    assert!(
-        relue.disque.objets.lire(&cle.expect("la photo")).is_some(),
-        "ses octets"
-    );
+    let octets = ses_octets(&relue).map(|o| o.len());
+    assert_eq!(octets, Some(poids), "la photo, aussitôt");
     let dit = relue
         .ui
         .current_toast
@@ -66,10 +78,16 @@ fn abri_278_tue_pendant_l_attente_tout_revient() {
         .map(|t| t.message.clone())
         .unwrap_or_default();
     assert!(dit.contains("refusés sont revenus"), "{dit}");
+    assert!(e(&relue).synchroniser().is_ok());
+    assert!(
+        images_a_l_abri(&frappe(&la, &copie)).is_empty(),
+        "dans le document"
+    );
     // La place revenue avant : rien ne reste à l'abri.
     e(&app).laisser_la_place(None);
     assert!(e(&app).synchroniser().is_ok());
     assert!(!chemin_de_l_abri(&d.join("brouillons"), &chemin).exists());
+    assert!(images_a_l_abri(&frappe(&d, &chemin)).is_empty());
 }
 
 /// Rouvert : l'abri est vide, et le fichier entier.
@@ -123,11 +141,14 @@ fn abri_278_un_document_qui_a_continue_autrement_ne_le_recoit_pas() {
     assert!(autre.fermer_le_document());
     drop(autre);
     std::fs::write(&abri, octets).unwrap();
-    relu_apres_l_abri(&la, &copie, &["avant", "autrement"]);
+    let relue = relu_apres_l_abri(&la, &copie, &["avant", "autrement"]);
     let ranges = std::fs::read_dir(la.join("brouillons/recuperation"))
         .unwrap()
         .count();
     assert_eq!(ranges, 1, "gardé de côté");
+    let toast = relue.ui.current_toast.as_ref();
+    let dit = toast.map(|t| t.message.clone()).unwrap_or_default();
+    assert!(dit.contains("a continué sans eux"), "{dit}");
 }
 
 /// **Aucun disque n'accepte** : l'écran dit que c'est en mémoire ; à l'abri, il le dit aussi.
@@ -175,4 +196,124 @@ fn abri_278_le_disque_refuse_encore_a_la_reouverture() {
     drop(relue);
     droits(0o644);
     relu_apres_l_abri(&la, &copie, &["avant", "refuse"]);
+}
+
+/// **Le système prend les octets et ne les pousse pas** (un dossier réseau plein) : ce geste attend, et il est à l'abri comme
+/// les autres. Avant, l'abri s'effaçait, et l'écran le disait gardé.
+#[test]
+fn abri_278_une_poussee_ratee_s_abrite_aussi() {
+    let (mut app, d, chemin) = nomme("abri-278-poussee");
+    let sain = std::fs::read(&chemin).unwrap();
+    e(&app).laisser_la_place(Some(usize::MAX));
+    noter(&mut app, "refuse", "refusé");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    assert_eq!((e(&app).en_attente(), e(&app).a_l_abri()), (1, true));
+    let (la, copie) = tuer(&d, &chemin);
+    // Ce que le système avait pris, perdu avec la clé.
+    std::fs::write(&copie, sain).unwrap();
+    relu_apres_l_abri(&la, &copie, &["avant", "refuse"]);
+    // Ou bien gardé, après tout : il ne revient pas deux fois.
+    let (la, copie) = tuer(&d, &chemin);
+    let relue = relu_apres_l_abri(&la, &copie, &["avant", "refuse"]);
+    drop(relue);
+    let o = histoire::ouvrir(&mut std::fs::File::open(&copie).unwrap()).unwrap();
+    assert_eq!(o.gestes.len(), 2);
+}
+
+/// **Une photo trop grosse attend, et la frappe garde sa copie de secours** ; la Time Machine se lit ; tuée, la photo revient,
+/// et le document s'écrit pendant qu'elle attend encore.
+#[test]
+fn abri_278_une_photo_qui_attend_ne_retient_qu_elle() {
+    let (mut app, d, chemin) = nomme("abri-278-photo");
+    let (photo, poids) = photo(&d, "grosse.png", 90);
+    e(&app).laisser_la_place(Some(poids - 1));
+    app.importer_des_fichiers(std::slice::from_ref(&photo));
+    app.start_text_edit("avant".into(), "écrit avant".into());
+    app.apply_text_command(
+        crate::interactions::text_edit::keys::Command::Insert(" et dix minutes de plus".into()),
+        false,
+    );
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err(), "elle attend");
+    assert_eq!((e(&app).en_attente(), e(&app).a_l_abri()), (1, true));
+    assert!(frappe(&d, &chemin).exists(), "la frappe est gardée");
+    let gestes = app.lire_l_histoire().map(|o| o.gestes.len());
+    assert!(gestes.is_some_and(|n| n > 1), "l'histoire se lit sans elle");
+    // Un texte de plus s'écrit, puis Glucose est tué ; la photo d'origine s'en va.
+    app.commit_editing();
+    noter(&mut app, "suivant", "suivant");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    let (la, copie) = tuer(&d, &chemin);
+    std::fs::remove_file(&photo).unwrap();
+    let mut relue = relu_apres_l_abri(&la, &copie, &["avant", "suivant"]);
+    assert_eq!(ses_octets(&relue).map(|o| o.len()), Some(poids), "montrée");
+    noter(&mut relue, "ensuite", "il s'écrit");
+    assert!(relue.fermer_le_document());
+    assert!(images_a_l_abri(&frappe(&la, &copie)).is_empty());
+    let relue = relu_apres_l_abri(&la, &copie, &["avant", "suivant", "ensuite"]);
+    assert_eq!(ses_octets(&relue).map(|o| o.len()), Some(poids));
+}
+
+/// **L'abri garde son nom quand le document disparaît sous nos pieds** (une clé retirée) : il se retrouve quand elle revient.
+#[cfg(unix)]
+#[test]
+fn abri_278_la_cle_retiree_ne_change_pas_son_nom() {
+    let (app, d, vrai) = nomme("abri-278-lien");
+    drop(app);
+    let lien = d.join("lien.glucose");
+    std::os::unix::fs::symlink(&vrai, &lien).unwrap();
+    let mut app = rouvrir(&d, &lien);
+    e(&app).laisser_la_place(Some(0));
+    let ailleurs = d.join("retire");
+    std::fs::rename(&vrai, &ailleurs).unwrap();
+    noter(&mut app, "refuse", "refusé");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    std::fs::rename(&ailleurs, &vrai).unwrap();
+    assert!(chemin_de_l_abri(&d.join("brouillons"), &vrai).exists());
+}
+
+/// **Enregistré ailleurs pendant qu'une photo attend**, son abri la suit : son fichier d'origine effacé, elle arrive entière.
+#[test]
+fn abri_278_la_photo_suit_le_document_qui_change_de_nom() {
+    let (mut app, d, chemin) = nomme("abri-278-suit");
+    let (photo, poids) = photo(&d, "grosse.png", 90);
+    e(&app).laisser_la_place(Some(poids - 1));
+    app.importer_des_fichiers(std::slice::from_ref(&photo));
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    std::fs::remove_file(&photo).unwrap();
+    let ailleurs = d.join("ailleurs.glucose");
+    app.save_to(ailleurs.clone());
+    assert!(
+        images_a_l_abri(&frappe(&d, &chemin)).is_empty(),
+        "l'ancien n'a plus rien"
+    );
+    assert_eq!(images_a_l_abri(&frappe(&d, &ailleurs)).len(), 1);
+    e(&app).laisser_la_place(None);
+    assert!(app.fermer_le_document());
+    assert!(images_a_l_abri(&frappe(&d, &ailleurs)).is_empty());
+    let relue = relu_apres_l_abri(&d, &ailleurs, &["avant"]);
+    assert_eq!(ses_octets(&relue).map(|o| o.len()), Some(poids));
+}
+
+/// Un brouillon jeté ne laisse rien derrière lui, même ce que le disque refusait.
+#[test]
+fn abri_278_un_brouillon_jete_ne_laisse_pas_d_abri() {
+    let d = dossier("abri-278-jete");
+    let mut app = application(&d);
+    let (photo, _) = photo(&d, "photo.png", 8);
+    noter(&mut app, "un", "un");
+    app.consigner();
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "deux", "deux");
+    app.importer_des_fichiers(&[photo]);
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    app.disque.ecriture.take().unwrap().abandonner();
+    let restent = std::fs::read_dir(d.join("brouillons")).unwrap().flatten();
+    let noms: Vec<_> = restent.map(|f| f.file_name()).collect();
+    assert!(noms.is_empty(), "{noms:?}");
 }
