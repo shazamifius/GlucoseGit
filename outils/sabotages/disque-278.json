@@ -743,8 +743,8 @@
   {
     "nom": "Le témoin dit un accord de clavier à qui n'en a pas",
     "fichier": "crates/glucose-desktop/src/ui/bande/rangee.rs",
-    "avant": "ailleurs ({ailleurs}).",
-    "apres": "ailleurs (Ctrl+Maj+S).",
+    "avant": "  ailleurs ({ailleurs}).",
+    "apres": "  ailleurs (Ctrl+Maj+S).",
     "cmd": [
       "bash",
       "outils/borne.sh",

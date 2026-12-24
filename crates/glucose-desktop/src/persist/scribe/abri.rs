@@ -75,7 +75,9 @@ impl Plume {
             self.attente.changee = self.abriter_les_textes(doit).is_err();
         }
         let images = self.abriter_les_images(lourd);
-        !self.attente.changee && images && self.attente.saisie_due.is_none()
+        // Le nom pris, ce que le fichier a déjà n'est pas ici non plus.
+        let a = &self.attente;
+        !a.changee && images && a.saisie_due.is_none() && a.pris.is_none()
     }
 
     fn abriter_les_textes(&mut self, doit: bool) -> std::io::Result<()> {

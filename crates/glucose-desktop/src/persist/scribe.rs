@@ -40,6 +40,7 @@ mod frappe;
 mod octets;
 mod poids;
 mod refus;
+mod remplace;
 mod reparer;
 
 pub use alleger::Allege;
@@ -82,6 +83,8 @@ pub enum Ordre {
     },
     /// Répondre quand tout ce qui précède est sur le disque.
     Synchroniser(Sender<Result<(), String>>),
+    /// Le même, et il l'a demandé (`Ctrl+S`) : ce document doit avoir un fichier à son nom (🐞 281).
+    Enregistrer(Sender<Result<(), String>>),
     /// Le même, sans attendre les images : l'histoire se lit sans elles (🐞 278).
     Textes(Sender<Result<(), String>>),
     /// Ce brouillon s'efface : rien de lui n'attend plus.
@@ -96,7 +99,8 @@ pub enum Ordre {
         /// Remplacer ce qui porte déjà ce nom (« Enregistrer sous », confirmé), ou le refuser
         /// (renommer le document ouvert, 🐞 119).
         ecraser: bool,
-        reponse: Sender<Result<(), String>>,
+        /// L'ancien fichier, si son nom est encore le nôtre ; sinon, il n'est plus à nous de l'effacer (🐞 281).
+        reponse: Sender<Result<Option<PathBuf>, String>>,
     },
     /// Récrire le fichier à côté, comparer, le remplacer (fiche 331).
     Alleger(Sender<Result<Allege, String>>),
@@ -138,6 +142,8 @@ pub struct Scribe {
     /// Combien d'écritures le disque a refusées et n'a pas encore reprises ([`refus`]), et si un autre les a ([`abri`]).
     attente: Arc<AtomicUsize>,
     a_l_abri: Arc<AtomicBool>,
+    /// Un autre programme a pris le nom de ce fichier ([`remplace`]).
+    pris: Arc<AtomicBool>,
 }
 
 impl Scribe {
@@ -159,6 +165,7 @@ impl Scribe {
         let erreur = Arc::new(Mutex::new(None));
         let attente = Arc::new(AtomicUsize::new(0));
         let a_l_abri = Arc::new(AtomicBool::new(true));
+        let pris = Arc::clone(&plume.pris);
         let (e, a, b) = (
             Arc::clone(&erreur),
             Arc::clone(&attente),
@@ -178,6 +185,7 @@ impl Scribe {
             instantane_du,
             attente,
             a_l_abri,
+            pris,
         })
     }
 
@@ -189,6 +197,11 @@ impl Scribe {
     /// **Combien d'écritures attendent le disque** : rien n'est tout à fait enregistré tant qu'il y en a (🐞 278).
     pub fn en_attente(&self) -> usize {
         self.attente.load(Ordering::Acquire)
+    }
+
+    /// Un autre programme a-t-il remplacé ou effacé le fichier où l'on écrit ? ([`remplace`])
+    pub fn son_nom_est_pris(&self) -> bool {
+        self.pris.load(Ordering::Acquire)
     }
 
     /// Ce qui attend survivrait-il à Glucose ? ([`abri`])
@@ -230,6 +243,13 @@ impl Scribe {
         self.repondre(self.synchroniser_plus_tard())
     }
 
+    /// **Il a demandé d'enregistrer** : le même, et le fichier doit encore porter son nom.
+    pub fn enregistrer(&self) -> Result<(), String> {
+        let (r, attente) = channel();
+        self.envoyer(Ordre::Enregistrer(r));
+        self.repondre(attente)
+    }
+
     /// Attend que toute l'histoire y soit ; une image trop grosse pour la place peut attendre encore.
     pub fn textes_ecrits(&self) -> Result<(), String> {
         let (r, attente) = channel();
@@ -253,8 +273,13 @@ impl Scribe {
         attente
     }
 
-    /// Continue l'écriture dans `vers`, copie exacte du fichier courant.
-    pub fn deplacer(&self, vers: PathBuf, oublier: bool, ecraser: bool) -> Result<(), String> {
+    /// Continue l'écriture dans `vers`, copie exacte du fichier courant ; rend l'ancien, si son nom est encore le nôtre.
+    pub fn deplacer(
+        &self,
+        vers: PathBuf,
+        oublier: bool,
+        ecraser: bool,
+    ) -> Result<Option<PathBuf>, String> {
         let (reponse, attente) = channel();
         self.envoyer(Ordre::Deplacer {
             vers,
@@ -345,6 +370,9 @@ struct Plume {
     attente: Attente,
     poussee_ratee: bool,
     abri: abri::Abri,
+    /// Quelque chose de nous s'est écrit ici depuis l'ouverture : regarder ne fait rien craindre ([`remplace`]).
+    ecrit: bool,
+    pris: Arc<AtomicBool>,
 }
 
 /// **La preuve que ce qui a été confié au fichier est sur le disque.** Seul
@@ -469,6 +497,8 @@ impl Plume {
             attente: Attente::nouvelle(sur),
             poussee_ratee: false,
             abri: abri::Abri::default(),
+            ecrit: false,
+            pris: Arc::default(),
         })
     }
 
@@ -485,6 +515,11 @@ impl Plume {
             | Ordre::Sceller { .. }
             | Ordre::Saisie(_)) => self.a_la_suite(ordre),
             Ordre::Synchroniser(r) => {
+                attentes.push((r, true));
+                Ok(())
+            }
+            Ordre::Enregistrer(r) => {
+                self.ecrit = true;
                 attentes.push((r, true));
                 Ok(())
             }
@@ -519,12 +554,11 @@ impl Plume {
                 let fait = self.deplacer(vers, ecraser, objets);
                 // Le brouillon a fini son travail : il vit désormais sous son vrai nom, copié entier. Ce que son disque
                 // refusait part dans le nouveau, à la fin de ce tour (🐞 278).
-                if let (Ok(ancien), true) = (&fait, oublier) {
+                if let (Ok(Some(ancien)), true) = (&fait, oublier) {
                     let _ = std::fs::remove_file(ancien);
                 }
-                let fait = fait.map(drop);
                 let _ = reponse.send(fait.clone());
-                fait
+                fait.map(drop)
             }
             #[cfg(test)]
             Ordre::Retenir(relache) => {
@@ -547,14 +581,14 @@ impl Plume {
             }
         }
     }
-    /// **Continue dans une copie de ce fichier** ; rend l'ancien. Ce qui attend un disque qui refuse n'y est pas encore : il
-    /// reste en file, et partira dans le nouveau.
+    /// **Continue dans une copie de ce fichier** ; rend l'ancien, si son nom est encore le nôtre. Ce qui attend un disque qui
+    /// refuse n'y est pas encore : il reste en file, et partira dans le nouveau.
     fn deplacer(
         &mut self,
         vers: PathBuf,
         ecraser: bool,
         objets: &Objets,
-    ) -> Result<PathBuf, String> {
+    ) -> Result<Option<PathBuf>, String> {
         // La place revenue à l'instant, ce qui attendait entre dans la copie.
         self.ecrire_les_textes();
         let _ = self.synchroniser();
@@ -569,23 +603,21 @@ impl Plume {
         // interrompu — une coupure de courant comprise — ne laisse jamais sous ce nom un
         // fichier à moitié copié, ni ne retire celui qu'il remplace (SAUVER-1). La copie
         // était renommée **avant** d'être poussée sur le disque. Sans écraser, le nom pris se
-        // refuse dans le geste même, par la loi de la copie (🐞 116, 119).
+        // refuse dans le geste même, par la loi de la copie (🐞 116, 119). **On copie ce qu'on tient,
+        // jamais ce que le nom désigne** : il peut être le fichier d'un autre (🐞 281).
+        let encore_a_nous = self.son_nom_est_a_lui();
+        let verser = |temp: &Path| self.verser(temp);
         let copie = match ecraser {
-            true => super::atomic::copier_d_un_bloc(&self.chemin, &vers),
-            false => {
-                super::atomic::copier_sous_un_nom_libre(&self.chemin, [vers.clone()]).map(drop)
-            }
+            true => super::atomic::poser_d_un_bloc(&vers, verser),
+            false => super::atomic::poser_sous_un_nom_libre([vers.clone()], verser).map(drop),
         };
         copie.map_err(|e| verrou::dire(&vers, &e))?;
         let nouveau = verrou::ouvrir_seul(&mut OpenOptions::new(), &vers)?;
-        // Ce que l'ancien disque a pris sans le pousser repart de la file, à sa place.
-        let dire = |e: std::io::Error| verrou::dire(&vers, &e);
-        nouveau.set_len(self.fin).map_err(dire)?;
         let ancien = std::mem::replace(&mut self.chemin, vers);
         self.fichier = nouveau;
         objets.porter(Some(self.chemin.clone()));
         self.la_frappe_suit();
-        Ok(ancien)
+        Ok(encore_a_nous.then_some(ancien))
     }
 }
 

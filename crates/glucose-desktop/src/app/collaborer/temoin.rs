@@ -31,6 +31,7 @@ impl GlucoseApp {
             |e| (e.en_attente(), e.a_l_abri()),
         );
         let temoin = match temoin {
+            _ if self.son_nom_est_pris() => Some(Synchro::Remplace),
             _ if refuse > 0 && temoin != Some(Synchro::Regarde) => {
                 Some(Synchro::PasEcrit(refuse, abri))
             }

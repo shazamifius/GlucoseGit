@@ -28,6 +28,7 @@ impl Plume {
         if self.a_reparer.is_empty() {
             return Err("rien à réparer".to_string());
         }
+        self.exiger_son_nom()?;
         self.synchroniser()?;
         let dire = |e: std::io::Error| format!("{} : {e}", self.chemin.display());
         let mut avant = Vec::with_capacity(self.a_reparer.len());
@@ -58,6 +59,7 @@ impl Plume {
     /// **Remet ces octets à leur place** — défaire ou refaire une réparation —, poussés sur le
     /// disque. Seulement là où une réparation a écrit.
     pub(super) fn recrire(&mut self, octets: &EnPlace) -> Result<(), String> {
+        self.exiger_son_nom()?;
         self.synchroniser()?;
         let dire = |e: std::io::Error| format!("{} : {e}", self.chemin.display());
         for (place, o) in octets {

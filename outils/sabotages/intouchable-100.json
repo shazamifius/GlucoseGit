@@ -2,8 +2,8 @@
  {
   "nom": "INTOUCHABLE-100 Ctrl+S garde son chemin",
   "fichier": "crates/glucose-desktop/src/persist/commands.rs",
-  "avant": "        match sur_place.filter(|p| self.disque.intouchable.as_ref() != Some(p)) {",
-  "apres": "        match sur_place {",
+  "avant": "        match sur_place.filter(|p| !pris && self.disque.intouchable.as_ref() != Some(p)) {",
+  "apres": "        match sur_place.filter(|_| !pris) {",
   "cmd": [
    "cargo",
    "test",

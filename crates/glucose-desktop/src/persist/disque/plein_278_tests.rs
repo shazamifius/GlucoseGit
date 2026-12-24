@@ -380,3 +380,6 @@ fn plein_278_le_temoin_le_dit_tant_que_cela_dure() {
 mod abri_278_tests;
 #[path = "quitter_280_tests.rs"]
 mod quitter_280_tests;
+#[cfg(unix)]
+#[path = "remplace_281_tests.rs"]
+mod remplace_281_tests;

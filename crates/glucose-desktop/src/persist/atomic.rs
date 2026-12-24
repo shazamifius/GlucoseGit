@@ -128,11 +128,19 @@ pub fn copier_sous_un_nom_libre(
     source: &Path,
     noms: impl IntoIterator<Item = PathBuf>,
 ) -> std::io::Result<PathBuf> {
+    poser_sous_un_nom_libre(noms, |temp| copier_et_pousser(source, temp))
+}
+
+/// **Le même geste pour des octets d'où qu'ils viennent** : `remplir` écrit le voisin et le pousse sur le disque.
+pub fn poser_sous_un_nom_libre(
+    noms: impl IntoIterator<Item = PathBuf>,
+    remplir: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> std::io::Result<PathBuf> {
     let mut noms = noms.into_iter();
     let pris = || std::io::Error::new(std::io::ErrorKind::AlreadyExists, "aucun nom libre");
     let mut nom = noms.next().ok_or_else(pris)?;
     let temp = temp_sibling(&nom);
-    if let Err(err) = copier_et_pousser(source, &temp) {
+    if let Err(err) = remplir(&temp) {
         discard(&temp);
         return Err(err);
     }
@@ -215,7 +223,7 @@ fn ouvrir_en_prive(temp: &Path) -> std::io::Result<File> {
 /// **Le seul endroit qui pose un fichier à la place d'un autre** (SAVE-1) : `remplir` écrit un
 /// voisin et le pousse jusqu'au disque, puis le voisin prend la place, puis le dossier suit.
 /// Un échec en chemin ne touche jamais la destination, et ne laisse pas de voisin.
-fn poser_d_un_bloc(
+pub fn poser_d_un_bloc(
     path: &Path,
     remplir: impl FnOnce(&Path) -> std::io::Result<()>,
 ) -> std::io::Result<()> {

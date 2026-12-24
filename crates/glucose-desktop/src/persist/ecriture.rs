@@ -397,7 +397,7 @@ impl Ecriture {
     ) -> Result<(), String> {
         self.liberer();
         if genre == Genre::Enregistrement && self.dernier_jalon == Some(self.gestes) {
-            return self.scribe.synchroniser();
+            return self.scribe.enregistrer();
         }
         self.dernier_jalon = Some(self.gestes);
         self.vue(projet);
@@ -407,7 +407,7 @@ impl Ecriture {
             libelle: libelle.to_string(),
         });
         self.envoyer(nature::JALON, contenu);
-        self.scribe.synchroniser()
+        self.scribe.enregistrer()
     }
 
     /// Écrit où l'on regarde : tableau actif, caméras, signets. Toujours, en fermant : cette entrée
@@ -428,13 +428,17 @@ impl Ecriture {
     }
 
     /// Continue dans `vers`, copie exacte du fichier courant — en remplaçant ce qui y est, ou en
-    /// le refusant (`ecraser`, 🐞 119). Un brouillon est oublié.
-    pub fn deplacer(&mut self, vers: PathBuf, ecraser: bool) -> Result<(), String> {
-        self.scribe
-            .deplacer(vers.clone(), self.brouillon, ecraser)?;
+    /// le refusant (`ecraser`, 🐞 119). Un brouillon est oublié. Rend l'ancien fichier, si son nom est encore le nôtre.
+    pub fn deplacer(&mut self, vers: PathBuf, ecraser: bool) -> Result<Option<PathBuf>, String> {
+        let ancien = (self.scribe).deplacer(vers.clone(), self.brouillon, ecraser)?;
         self.chemin = vers;
         self.brouillon = false;
-        Ok(())
+        Ok(ancien)
+    }
+
+    /// Un autre programme a-t-il remplacé ou effacé ce fichier ? (🐞 281)
+    pub fn son_nom_est_pris(&self) -> bool {
+        self.scribe.son_nom_est_pris()
     }
 
     pub fn synchroniser(&self) -> Result<(), String> {
@@ -497,7 +501,7 @@ impl Ecriture {
     pub fn demenager_plus_tard(
         &self,
         vers: PathBuf,
-    ) -> std::sync::mpsc::Receiver<Result<(), String>> {
+    ) -> std::sync::mpsc::Receiver<Result<Option<PathBuf>, String>> {
         let (reponse, attente) = std::sync::mpsc::channel();
         self.scribe.envoyer(Ordre::Deplacer {
             vers,

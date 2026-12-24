@@ -49,6 +49,7 @@ impl Plume {
     /// Récrit, compare, range, remplace, reprend. Une erreur avant le remplacement laisse tout
     /// tel quel.
     pub(super) fn alleger(&mut self, objets: &Objets) -> Result<Allege, String> {
+        self.exiger_son_nom()?;
         self.synchroniser()?;
         self.montrer_les_scellees(objets);
         let chemin = self.chemin.clone();

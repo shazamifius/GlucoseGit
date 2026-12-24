@@ -171,7 +171,7 @@ impl GlucoseApp {
             self.oublier_la_salle(chemin);
             return Ok(None);
         }
-        self.changer_le_nom_du_document(cible.to_path_buf());
+        let quitte = self.changer_le_nom_du_document(cible.to_path_buf());
         if self.project_path.as_deref() != Some(cible) {
             return Err("sa copie n'a pas pu prendre ce nom".into());
         }
@@ -181,8 +181,19 @@ impl GlucoseApp {
                 "L'ancien reste, entier : il garde ce qui n'a pas pu se montrer.",
             ));
         }
-        std::fs::remove_file(chemin).map_err(|e| format!("l'ancien fichier reste : {e}"))?;
         self.oublier_la_salle(chemin);
+        match quitte.filter(|q| q == chemin) {
+            Some(q) => {
+                std::fs::remove_file(q).map_err(|e| format!("l'ancien fichier reste : {e}"))?
+            }
+            // Un autre programme y a posé sa version : elle n'est pas à nous d'effacer (🐞 281).
+            None if chemin.exists() => {
+                return Ok(Some(
+                    "Un autre programme a posé son fichier sous l'ancien nom : il y reste.",
+                ))
+            }
+            None => {}
+        }
         Ok(None)
     }
 

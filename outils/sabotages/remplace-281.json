@@ -1,0 +1,306 @@
+[
+  {
+    "nom": "Personne ne regarde si le fichier a été remplacé",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "        self.verifier_son_nom();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_il_ne"
+    ]
+  },
+  {
+    "nom": "Remplacé, il se dit encore enregistré",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "            Some(e) => Err(e.clone()),\n            None => fin.map(drop),",
+    "apres": "            Some(_) => Ok(()),\n            None => fin.map(drop),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_il_ne"
+    ]
+  },
+  {
+    "nom": "Le témoin n'en dit rien",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/temoin.rs",
+    "avant": "            _ if self.son_nom_est_pris() => Some(Synchro::Remplace),\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_il_ne"
+    ]
+  },
+  {
+    "nom": "Effacé, il passe pour déplacé",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/remplace.rs",
+    "avant": "numero::de(&self.chemin).is_some() || !vit_encore(&self.fichier)",
+    "apres": "numero::de(&self.chemin).is_some()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_il_ne"
+    ]
+  },
+  {
+    "nom": "Déplacé, il passe pour effacé",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/remplace.rs",
+    "avant": "(numero::de(&self.chemin).is_some() || !vit_encore(&self.fichier))",
+    "apres": "(numero::de(&self.chemin).is_some() || vit_encore(&self.fichier))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_deplace"
+    ]
+  },
+  {
+    "nom": "Regarder alarme",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/remplace.rs",
+    "avant": "        let pris = self.ecrit\n            && ",
+    "apres": "        let pris = (self.ecrit || true)\n            && ",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_regarder"
+    ]
+  },
+  {
+    "nom": "Une vue compte pour un écrit",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/remplace.rs",
+    "avant": "!matches!(*nature, nature::VUE | nature::INSTANTANE)",
+    "apres": "!matches!(*nature, nature::INSTANTANE)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_regarder"
+    ]
+  },
+  {
+    "nom": "Ctrl+S sur un fichier effacé ment",
+    "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+    "avant": "            Ordre::Enregistrer(r) => {\n                self.ecrit = true;\n",
+    "apres": "            Ordre::Enregistrer(r) => {\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_ctrl_s"
+    ]
+  },
+  {
+    "nom": "La question est celle du disque plein",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "        if e.son_nom_est_pris() {",
+    "apres": "        if e.son_nom_est_pris() && false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_il_ne"
+    ]
+  },
+  {
+    "nom": "La question ne sait pas si le fichier est effacé",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "question_du_nom_pris(&label, e.chemin.exists())",
+    "apres": "question_du_nom_pris(&label, true)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_il_ne"
+    ]
+  },
+  {
+    "nom": "« Enregistrer sous » de la question ne demande pas où",
+    "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+    "avant": "!pris && self.disque.intouchable",
+    "apres": "self.disque.intouchable",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_la_question"
+    ]
+  },
+  {
+    "nom": "Au téléphone, « Enregistrer sous » n'ouvre rien",
+    "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+    "avant": "if self.ui.documents_ranges && self.son_nom_est_pris() {",
+    "apres": "if self.ui.documents_ranges && false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_au_telephone"
+    ]
+  },
+  {
+    "nom": "« Enregistrer sous » emporte leur version",
+    "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+    "avant": "        let verser = |temp: &Path| self.verser(temp);\n",
+    "apres": "        let verser = |temp: &Path| std::fs::copy(&self.chemin, temp).map(drop);\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_enregistrer_sous"
+    ]
+  },
+  {
+    "nom": "Renommer efface leur version",
+    "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+    "avant": "        Ok(encore_a_nous.then_some(ancien))",
+    "apres": "        let _ = encore_a_nous;\n        Ok(Some(ancien))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_renommer"
+    ]
+  },
+  {
+    "nom": "Alléger recouvre leur version",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
+    "avant": "        self.exiger_son_nom()?;\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_alleger"
+    ]
+  },
+  {
+    "nom": "La copie s'arrête avant la fin",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/remplace.rs",
+    "avant": "source.take(self.fin)",
+    "apres": "source.take(self.fin / 2)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "remplace_281_enregistrer_sous"
+    ]
+  }
+]
