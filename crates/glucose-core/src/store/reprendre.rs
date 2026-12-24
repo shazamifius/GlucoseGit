@@ -14,10 +14,12 @@
 
 use super::journal::{difference, Main};
 use super::noms_de_tableaux::{
-    au_present, ferme_de, noms_sous, ouvert_dit, ouvert_par, renommer_partout, rideaux_dits,
+    au_present, ferme_de, noms_sous, ouvert_dit, ouvert_par, renommer_partout, rideau_dit,
+    rideaux_dits, Neufs,
 };
 use super::rideau_ouvert::{Ouverture, Retenue};
 use super::Store;
+use crate::types::{Annotation, Project};
 
 impl Store {
     /// **Le bureau dit si l'on est relié à la salle.** Tant qu'il ne l'a pas dit, on ne l'est pas : aucun rideau ne s'ouvre.
@@ -33,9 +35,22 @@ impl Store {
         au_present(&self.project, tableau, &self.appareil)
     }
 
-    /// Ce rideau, ou celui d'où l'on ouvre ce tableau, attend d'être repris : il ne se lit plus que.
+    /// **Ce tableau attend-il ?** Lui, ou un rideau qui le contient, à quelque profondeur, attend d'être repris : tout ce qu'il
+    /// contient se fermera avec lui, et ne se lit plus que.
     pub fn reprise_demandee(&self, tableau: &str) -> bool {
-        ouvert_dit(tableau).is_some_and(|r| self.reprises.contains(r))
+        if self.reprises.is_empty() {
+            return false;
+        }
+        let mut vus = Vec::new();
+        let mut ici = Some(tableau);
+        while let Some(rideau) = ici.and_then(rideau_dit).filter(|r| !vus.contains(r)) {
+            if self.reprises.contains(rideau) {
+                return true;
+            }
+            vus.push(rideau);
+            ici = self.membrane_du_rideau(rideau).map(|(porteur, _)| porteur);
+        }
+        false
     }
 
     /// **Demande la reprise de mon rideau ouvert, ou la retire** si elle n'est pas partie. Rend `true` si elle est demandée
@@ -48,16 +63,15 @@ impl Store {
             return false;
         }
         self.partager_les_gestes();
-        let demandee = self.demander_la_reprise(tableau);
-        self.derniere_demande = demandee.then(|| (tableau.to_string(), self.rang_d_annulation()));
-        demandee
+        self.demander_la_reprise(tableau)
     }
 
-    /// La reprise se demande ; elle part si l'on est relié.
+    /// La reprise se demande ; elle part si l'on est relié. Le prochain `Ctrl+Z` la retire, d'où qu'elle vienne.
     pub(super) fn demander_la_reprise(&mut self, ouvert: &str) -> bool {
         let a_moi = self.mon_rideau(ouvert) == Some(Ouverture::Montre);
         if a_moi {
             self.reprises.insert(ouvert.to_string());
+            self.derniere_demande = Some((ouvert.to_string(), self.rang_d_annulation()));
             self.demander_les_reprises();
         }
         a_moi
@@ -116,8 +130,9 @@ impl Store {
         }
     }
 
-    /// **Ces rideaux que j'avais ouverts se ferment ici**, avec ceux que j'avais ouverts dedans, hors de ma pile et sans rien
-    /// dire : la salle ne les a plus, ou n'en a jamais rien su.
+    /// **L'attente finit** : ces rideaux que j'avais ouverts se ferment ici, avec ceux que j'avais ouverts dedans, hors de ma
+    /// pile et sans rien dire — la salle ne les a plus, ou n'en a jamais rien su, ou refuse que j'écrive. Fermés, ils portent
+    /// mon nom d'aujourd'hui : il a pu changer pendant qu'ils attendaient.
     pub(super) fn refermer(&mut self, ouverts: &[String]) {
         for nom in ouverts.iter().filter(|n| ouvert_par(n, &self.appareil)) {
             self.reprises.remove(nom);
@@ -127,7 +142,13 @@ impl Store {
                 continue;
             }
             let neufs = self.noms_a_changer(Some(nom));
-            self.sans_le_dire(|s| s.changer_les_noms(&neufs));
+            let moi = self.proprietaire.clone();
+            self.sans_le_dire(|s| {
+                s.changer_d_un_bloc(|p| {
+                    renommer_partout(p, &neufs);
+                    signer(p, &neufs, moi.as_deref());
+                });
+            });
             self.rideaux_refermes += 1;
         }
     }
@@ -139,6 +160,10 @@ impl Store {
             .map(str::to_string)
             .collect();
         self.refermer(&ouverts);
+        let laisses = (ouverts.iter())
+            .filter_map(|nom| self.fiche_du_rideau(nom).map(|c| c.owner_name.clone()))
+            .collect();
+        self.rideaux_laisses = laisses;
         for nom in &ouverts {
             // Les miens ont déjà leur nom d'ici : ils ne se trouvent plus sous celui-ci.
             if let Some(ferme) = ferme_de(nom) {
@@ -156,5 +181,22 @@ impl Store {
         self.hors_de_la_pile(ecrire);
         self.journal.partager(partage.is_some());
         self.partage = partage;
+    }
+}
+
+/// Les rideaux qui viennent de prendre ces noms sont à ce propriétaire.
+fn signer(p: &mut Project, neufs: &Neufs, moi: Option<&str>) {
+    let Some(moi) = moi else { return };
+    let notes = p.boards.iter_mut().flat_map(|b| &mut b.annotations);
+    let fiches = notes.filter_map(|a| match a {
+        Annotation::Membrane { curtains, .. } => Some(curtains),
+        _ => None,
+    });
+    for c in fiches.flatten() {
+        let neuf = |t: &String| neufs.values().any(|n| n == t);
+        if c.owner_id != moi && c.board_id.as_ref().is_some_and(neuf) {
+            c.owner_id = moi.to_string();
+            c.owner_name = moi.to_string();
+        }
     }
 }

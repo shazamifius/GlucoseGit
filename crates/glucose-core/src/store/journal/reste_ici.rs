@@ -30,7 +30,7 @@
 use super::partage::{EditionPartagee, GestePartage};
 use super::rideaux_par_id::squelette;
 use super::{Edit, Slot};
-use crate::store::noms_de_tableaux::{est_d_ici, ouvert_dit};
+use crate::store::noms_de_tableaux::{est_d_ici, ouvert_dit, racine};
 use crate::types::{Annotation, Board, CurtainVisibility, MembraneCurtain, Project};
 use std::collections::HashSet;
 
@@ -246,26 +246,38 @@ fn fiches(
     a
 }
 
-/// **Ce geste donne-t-il un nom d'ici à un tableau** — un rideau d'avant, un rideau repris ? Ce qu'il retire vit sous ce nom.
-fn renomme(geste: &GestePartage) -> bool {
-    geste.editions.iter().any(|e| match e {
-        EditionPartagee::Telle(Edit::Board { slot }) => {
-            slot.before.is_none() && slot.after.as_ref().is_some_and(|b| est_d_ici(&b.id))
+/// **Les racines des noms d'ici que ce geste pose** : ce qu'il retire de la même racine vit désormais sous ce nom. Un rideau
+/// d'avant les noms n'a pas de racine : dans un geste qui pose un nom d'ici, on ne sait pas que ce n'est pas lui.
+fn noms_d_ici_poses(geste: &GestePartage) -> Vec<Option<&str>> {
+    let poses = geste.editions.iter().filter_map(|e| match e {
+        EditionPartagee::Telle(Edit::Board { slot }) if slot.before.is_none() => {
+            slot.after.as_deref()
         }
-        _ => false,
-    })
+        _ => None,
+    });
+    (poses.filter(|b| est_d_ici(&b.id)))
+        .map(|b| racine(&b.id))
+        .collect()
+}
+
+/// Ce tableau retiré a-t-il pris un de ces noms ?
+fn renomme(nom: &str, poses: &[Option<&str>]) -> bool {
+    match racine(nom) {
+        None => !poses.is_empty(),
+        racine => poses.contains(&racine),
+    }
 }
 
 /// Le geste sans ce qui touche ces tableaux ; `sortant`, leurs retraits en squelette.
 pub(super) fn sans_ici(geste: &GestePartage, ici: &HashSet<String>, sortant: bool) -> GestePartage {
-    let renomme = renomme(geste);
+    let poses = noms_d_ici_poses(geste);
     let editions = (geste.editions.iter())
         .filter_map(|e| match e {
             // Ailleurs, son nom seul, pour qui en a une copie. Dans la file aussi : la lettre qui l'a posé, refaite, le repose.
             // Sauf un tableau que sa fiche dit d'ici : `Ctrl+Z` l'a peut-être rendu, et la file n'en sait rien.
             EditionPartagee::Telle(Edit::Board { slot })
                 if slot.after.is_none()
-                    && (renomme || slot_nom(slot).is_some_and(|n| reste(n, ici))) =>
+                    && slot_nom(slot).is_some_and(|n| renomme(n, &poses) || reste(n, ici)) =>
             {
                 let b = slot.before.as_deref().filter(|b| {
                     !est_d_ici(&b.id)

@@ -81,6 +81,7 @@ pub mod videos;
 pub use ordonner::Place as PlaceRangee;
 pub use ranger::Rangement;
 mod cadre;
+mod entree_du_rideau;
 mod etirer;
 mod modes;
 mod rapatrier;
@@ -198,6 +199,8 @@ pub struct Store {
     /// Mes rideaux ouverts qui se sont fermés ici sans moi : retirés de chez les autres par un de mes appareils, ou absents de la
     /// salle à mon retour. L'interface le dit, et remet à zéro.
     pub rideaux_refermes: usize,
+    /// Ceux d'un autre qui ne partent pas dans une salle neuve : le nom de qui les avait ouverts, un par rideau.
+    pub rideaux_laisses: Vec<String>,
     /// Pourquoi un pas de ma pile n'a pas rouvert un rideau : l'interface le dit, et l'efface.
     pub rideau_retenu: Option<Retenue>,
     /// **Mes rideaux ouverts dont la reprise est demandée** (`reprendre`), par leur nom ouvert. Vit sur le disque de cet
@@ -259,6 +262,7 @@ impl Store {
             appareil: String::new(),
             rideau_refuse: None,
             rideaux_refermes: 0,
+            rideaux_laisses: Vec::new(),
             rideau_retenu: None,
             reprises: std::collections::BTreeSet::new(),
             rideaux_retires: std::collections::BTreeSet::new(),

@@ -116,6 +116,9 @@ impl Store {
         if p.sans_la_regle {
             return Some(Retenue::TropAncien);
         }
+        if self.reprise_demandee(tableau) {
+            return Some(Retenue::RepriseDemandee);
+        }
         let ici = super::journal::reste_ici::tableaux_d_ici(&self.project, None);
         let porte = (self.membrane_du_rideau(tableau))
             .filter(|(la, _)| !est_d_ici(la) && !ici.contains(*la));

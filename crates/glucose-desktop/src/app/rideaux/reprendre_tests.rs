@@ -97,6 +97,21 @@ fn partager_4_sans_reseau_la_reprise_se_demande_et_se_retire() {
     assert_eq!(mots(&app), 2, "il s'écrit de nouveau");
 }
 
+/// **Demandée par `Ctrl+Z`**, la reprise se dit comme par la languette : elle attend, puis elle est faite.
+#[test]
+fn partager_4_la_reprise_demandee_par_ctrl_z_se_dit() {
+    let mut app = montre();
+    app.store.relier_a_la_salle(false);
+    // Son mot d'abord, puis l'ouverture.
+    app.annuler();
+    app.annuler();
+    assert!(app.store.reprise_demandee(&ici(&app)));
+    assert_eq!(app.dire_les_rideaux().as_deref(), Some(PLUS_TARD));
+    app.store.relier_a_la_salle(true);
+    la_salle_numerote(&mut app);
+    assert_eq!(app.dire_les_rideaux().as_deref(), Some(REPRIS));
+}
+
 /// **La demande partie ne se retire plus**, et `Ctrl+Z` après la reprise ne le rouvre pas : chacun le dit.
 #[test]
 fn partager_4_trop_tard_pour_renoncer_se_dit() {

@@ -7,6 +7,7 @@
 
 use super::partage::{EditionPartagee, GestePartage};
 use super::{Edit, Slot};
+use crate::store::entree_du_rideau::poser;
 use crate::store::noms_de_tableaux::ouvert_dit;
 use crate::store::rideau_ouvert::fiches_de;
 use crate::types::{Annotation, MembraneCurtain, Project};
@@ -75,33 +76,26 @@ pub(in crate::store) fn sans_porte(projet: &Project, note: &Annotation) -> Vec<M
 }
 
 /// La membrane elle-même — ou, si celui qui l'avait retirée l'a déjà rendue, ces rideaux dans la sienne. Son tableau a pu partir
-/// avec elle : le premier l'accueille.
+/// avec elle : le premier onglet l'accueille, jamais un rideau (🐞 314).
 pub(in crate::store) fn rendre_la_porte(
     projet: &mut Project,
     tableau: &str,
     note: Annotation,
     rideaux: Vec<MembraneCurtain>,
-) -> Option<Edit> {
-    let boards = &mut projet.boards;
-    for b in boards.iter_mut() {
+) -> Vec<Edit> {
+    for b in &mut projet.boards {
         let Some(i) = b.annotations.iter().position(|a| a.id() == note.id()) else {
             continue;
         };
         let avant = b.annotations[i].clone();
         let Annotation::Membrane { curtains, .. } = &mut b.annotations[i] else {
-            return None;
+            return Vec::new();
         };
         curtains.extend(rideaux);
-        return Some(Edit::Annotation {
+        return vec![Edit::Annotation {
             board: b.id.clone(),
             slot: Slot::changed(i, avant, b.annotations[i].clone()),
-        });
+        }];
     }
-    let ou = boards.iter().position(|b| b.id == tableau).unwrap_or(0);
-    let b = boards.get_mut(ou)?;
-    b.annotations.push(note.clone());
-    Some(Edit::Annotation {
-        board: b.id.clone(),
-        slot: Slot::inserted(b.annotations.len() - 1, note),
-    })
+    poser(projet, Some(tableau), note)
 }

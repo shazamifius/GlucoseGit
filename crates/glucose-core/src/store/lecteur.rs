@@ -112,7 +112,7 @@ impl Store {
                 let touches = edits.iter().map(Touche::Telle);
                 let (appareil, nom) = self.de_qui();
                 let de_qui = (appareil, nom.filter(|_| self.emporte));
-                let repris = |r: &str| self.reprises.contains(r);
+                let repris = |r: &str| self.reprise_demandee(r);
                 match interdit(touches, de_qui, &repris).filter(|_| !self.revient) {
                     Some(rideau) => rideau.to_string(),
                     None => {

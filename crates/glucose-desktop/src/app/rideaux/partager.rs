@@ -67,6 +67,28 @@ fn refermes(combien: usize) -> Option<String> {
     ))
 }
 
+/// Ce que lit qui partage une copie où d'autres appareils avaient ouvert des rideaux : ils n'y sont plus.
+fn laisses(mut noms: Vec<String>, moi: Option<&str>) -> Vec<String> {
+    noms.sort();
+    let phrase = |siens: &[String]| {
+        let qui = siens[0].as_str();
+        let (quoi, partent) = match siens.len() {
+            1 => ("un rideau".to_string(), "il ne part pas"),
+            n => (format!("{n} rideaux"), "ils ne partent pas"),
+        };
+        let le = if siens.len() == 1 { "le" } else { "les" };
+        match (moi == Some(qui), qui) {
+            (true, _) => format!(
+                "Tu avais ouvert {quoi} depuis un autre de tes appareils : {partent} avec cette copie, et tu ne {le} \
+                 verras plus ici."
+            ),
+            (_, "") => format!("Un autre avait ouvert {quoi} : {partent} avec ta copie, et tu ne {le} verras plus."),
+            _ => format!("{qui} avait ouvert {quoi} : {partent} avec ta copie, et tu ne {le} verras plus."),
+        }
+    };
+    noms.chunk_by(|a, b| a == b).map(phrase).collect()
+}
+
 impl GlucoseApp {
     /// **Un clic sur la languette** : à qui ce rideau est ouvert ; la réponse d'Entrée est celle d'aujourd'hui, elle ne change
     /// rien. S'il ne peut pas s'ouvrir, pourquoi, sans question dont une réponse serait vaine.
@@ -165,10 +187,12 @@ impl GlucoseApp {
         });
         let reprises = self.suivre_les_reprises();
         let combien = std::mem::take(&mut self.store.rideaux_refermes);
-        if combien > 0 {
-            self.garder_les_rideaux_choisis();
-        }
+        self.garder_les_rideaux_choisis();
         let refermes = refermes(combien.saturating_sub(reprises.faites));
+        let laisses = laisses(
+            std::mem::take(&mut self.store.rideaux_laisses),
+            self.store.proprietaire.as_deref(),
+        );
         let mut repris = (self.store.partage.as_mut())
             .map_or_else(Vec::new, |p| std::mem::take(&mut p.rideaux_repris));
         repris.sort();
@@ -180,6 +204,7 @@ impl GlucoseApp {
         let phrases: Vec<String> = (garde.into_iter().chain(refuse).chain(retenu))
             .chain(reprises.phrase.map(str::to_string))
             .chain(refermes)
+            .chain(laisses)
             .chain(repris)
             .collect();
         (!phrases.is_empty()).then(|| phrases.join("\n"))

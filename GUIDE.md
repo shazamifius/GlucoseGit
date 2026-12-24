@@ -267,7 +267,8 @@ décide de qui le voit : vous seul, ou tout le monde. Même ouvert, **vous seul 
 l'appareil où vous l'avez ouvert. Il ne s'ouvre que relié au canevas. Le reprendre se fait quand le canevas répond :
 d'ici là, et jusqu'à votre reconnexion si vous n'avez pas de réseau, les autres le voient encore et vous ne pouvez pas
 y écrire ; le globe, ou `Ctrl+Z`, retire la demande. Repris, il ne se rouvre que par le globe, jamais par `Ctrl+Z`.
-Ce que les autres en avaient reçu, ils ont pu le garder.
+Ce que les autres en avaient reçu, ils ont pu le garder. Une copie du canevas, partagée ailleurs, n'emmène
+aucun rideau ouvert : ni les vôtres, ni ceux d'un autre, et Glucose le dit.
 
 Si quelqu'un retire la membrane sans savoir que vous venez d'y ouvrir un rideau, elle revient chez tous, avec lui.
 Vous avez perdu l'appareil qui l'avait ouvert ? Depuis un autre, au même nom, supprimez la membrane : Glucose

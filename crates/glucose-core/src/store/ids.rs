@@ -170,6 +170,7 @@ impl Store {
         // L'état a changé : la fenêtre des liens montrait ceux d'avant (LIEN-3).
         self.fenetre_des_liens = None;
         self.resync_next_id();
+        self.raccrocher_les_rideaux();
         let repaired = self.repair_domain_assignments();
         // Un document qui sort du monde y est ramené, hors du journal, et la porte le dit
         // (fiche 405 § 6.4). La caméra et les signets s'y arrêtent au bord.

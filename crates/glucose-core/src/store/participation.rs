@@ -39,6 +39,7 @@ use super::journal::noms_morts::NomsMorts;
 use super::journal::partage::{GestePartage, Rencontre};
 use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_d_ici};
 use super::journal::{Ecrit, Etiquette, Main, Transaction};
+use super::rideau_ouvert::ouverts_dits;
 use super::Store;
 use crate::types::Project;
 use file::{etat_present_de, pose_un_tableau, rebaser, retraits_en_squelette, EnAttente};
@@ -460,8 +461,16 @@ impl Store {
         };
         p.ecrivain = false;
         let mut defait = Transaction::default();
+        let mut ouverts = Vec::new();
         for (id, _, g, _) in std::mem::take(&mut p.en_attente).iter().rev() {
             let Some(g) = g else { continue };
+            // Une ouverture ne se défait pas, elle se referme : ce que le rideau contenait était là avant elle.
+            let neufs: Vec<String> = ouverts_dits(g, true).map(str::to_string).collect();
+            if !neufs.is_empty() {
+                ouverts.extend(neufs);
+                p.realises.remove(id);
+                continue;
+            }
             let pose = p.realises.remove(id).unwrap_or_else(|| g.clone());
             defait
                 .edits
@@ -474,6 +483,7 @@ impl Store {
             self.settle_navigation();
             self.bump_version();
         }
+        self.refermer(&ouverts);
     }
 
     /// **Ce qu'il reste à dire des lettres que la salle a sautées** (🐞 83) : combien sont

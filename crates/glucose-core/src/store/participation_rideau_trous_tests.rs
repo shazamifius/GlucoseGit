@@ -285,6 +285,7 @@ fn une_copie_repartagee_n_emmene_pas_le_rideau_d_un_autre() {
     let vu = salle.lettres.len();
     let mut copie = ferme(&bob);
     assert!(copie.partager_ce_canevas("b9"));
+    assert_eq!(copie.rideaux_laisses, ["Alice"], "il le dit");
     copie.relier_a_la_salle(true);
     let mut neuve = Salle::default();
     neuve.poster(&mut copie);
@@ -295,12 +296,19 @@ fn une_copie_repartagee_n_emmene_pas_le_rideau_d_un_autre() {
     rien_sans_porte(&carole, "Carole");
     assert!(dit_ici(&copie, "aux-siens"), "Bob le lisait, et l'a perdu");
     rien_sans_porte(&copie, "Bob");
+    let main = copie.project.boards[0].id.clone();
+    ecrire(&mut copie, &main, "ecrit-ailleurs");
     let mut bob = ferme(&copie);
     revenir(&salle, &mut bob, vu, "k8");
     ecrire(&mut alice, &t, "ensuite");
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     assert!(dit_ici(&bob, "ensuite"), "il ne lit plus Alice");
     assert!(dit_ici(&alice, "aux-siens"));
+    // Le nom fermé qu'il en gardait n'est pas une reprise à lui : rien n'est écarté, et le rideau d'Alice reste ouvert.
+    assert!(dit_ici(&alice, "ecrit-ailleurs"), "sa lettre est écartée");
+    assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre));
+    assert_eq!(bob.rideaux_montrables("m").len(), 1);
+    assert!(!dit_a_la_salle(&salle, "ici-"));
     rien_sans_porte(&bob, "Bob revenu");
 }
 

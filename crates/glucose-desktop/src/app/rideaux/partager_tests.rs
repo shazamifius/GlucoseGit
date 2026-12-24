@@ -217,6 +217,12 @@ fn livrer(rose: &mut Store, app: &mut GlucoseApp, depuis: u64) {
         let Envoi::Geste(geste) = s.envoi else {
             panic!("des gestes seulement");
         };
+        rose.recevoir(Arrivee {
+            n,
+            id: s.id.clone(),
+            main: Main::Humain,
+            geste: geste.clone(),
+        });
         app.store.recevoir(Arrivee {
             n,
             id: s.id,
@@ -227,6 +233,7 @@ fn livrer(rose: &mut Store, app: &mut GlucoseApp, depuis: u64) {
             geste,
         });
     }
+    rose.appliquer_les_arrivees();
     app.store.appliquer_les_arrivees();
 }
 
@@ -495,4 +502,20 @@ fn partager_4_ce_qui_partira_se_dit_avant() {
         Some(Ouverture::MoiSeul),
         "annuler ne fait rien partir"
     );
+}
+
+/// **Paul partage sa copie ailleurs** : le rideau de Rose n'y part pas, et il l'apprend une fois, par son nom.
+#[test]
+fn partager_4_une_copie_repartagee_dit_le_rideau_qui_ne_part_pas() {
+    let (_rose, mut app, _) = chez_un_invite();
+    app.store.quitter_le_partage();
+    app.dire_les_rideaux();
+    assert!(app.store.partager_ce_canevas("n9"));
+    assert_eq!(
+        app.dire_les_rideaux().as_deref(),
+        Some(
+            "Rose avait ouvert un rideau : il ne part pas avec ta copie, et tu ne le verras plus."
+        )
+    );
+    assert_eq!(app.dire_les_rideaux(), None, "une fois");
 }

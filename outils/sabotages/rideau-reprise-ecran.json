@@ -193,5 +193,65 @@
    "--",
    "partager_4"
   ]
+ },
+ {
+  "nom": "le rideau d'un autre qui ne part pas ne se dit pas",
+  "fichier": "crates/glucose-core/src/store/reprendre.rs",
+  "avant": "        self.rideaux_laisses = laisses;\n",
+  "apres": "        let _: Vec<String> = laisses;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "une_copie_repartagee"
+  ]
+ },
+ {
+  "nom": "il se redit à chaque tour",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/partager.rs",
+  "avant": "std::mem::take(&mut self.store.rideaux_laisses)",
+  "apres": "self.store.rideaux_laisses.clone()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4_une_copie"
+  ]
+ },
+ {
+  "nom": "la reprise demandée par Ctrl+Z ne se suit pas",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
+  "avant": "attendues.iter().all(|a| a.tableau != *r)",
+  "apres": "false && r.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "la bande perd le rideau qui change de nom",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/partager.rs",
+  "avant": "        self.garder_les_rideaux_choisis();\n        let refermes",
+  "apres": "        let refermes",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
  }
 ]

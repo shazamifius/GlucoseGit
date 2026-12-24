@@ -48,17 +48,7 @@ impl GlucoseApp {
 
     /// Demande la reprise de ce rideau, ou la retire.
     pub(super) fn reprendre_mon_rideau(&mut self, tableau: &str) {
-        let demandee = self.store.reprendre_mon_rideau(tableau);
-        let attendues = &mut self.lancement.agents.reprises;
-        if !demandee {
-            attendues.retain(|a| a.tableau != tableau);
-        } else if attendues.iter().all(|a| a.tableau != tableau) {
-            attendues.push(Attendue {
-                tableau: tableau.to_string(),
-                depuis: Instant::now(),
-                dite: false,
-            });
-        }
+        self.store.reprendre_mon_rideau(tableau);
         self.retenir_mes_rideaux();
     }
 
@@ -89,12 +79,22 @@ impl GlucoseApp {
         self.sonder();
     }
 
-    /// **Où en sont les reprises demandées d'ici.**
+    /// **Où en sont les reprises demandées d'ici**, par la languette, par `Ctrl+Z` ou avant que Glucose se ferme.
     pub(super) fn suivre_les_reprises(&mut self) -> Suivies {
         let mut suivies = Suivies::default();
         let relie = self.store.partage.as_ref().is_some_and(|p| p.relie());
         let store = &self.store;
-        self.lancement.agents.reprises.retain_mut(|a| {
+        let attendues = &mut self.lancement.agents.reprises;
+        for r in &store.reprises {
+            if attendues.iter().all(|a| a.tableau != *r) {
+                attendues.push(Attendue {
+                    tableau: r.clone(),
+                    depuis: Instant::now(),
+                    dite: false,
+                });
+            }
+        }
+        attendues.retain_mut(|a| {
             if store.reprise_demandee(&a.tableau) {
                 if !a.dite && (!relie || a.depuis.elapsed() >= PATIENCE) {
                     a.dite = true;
@@ -128,8 +128,13 @@ impl GlucoseApp {
     /// **La bande montrait un rideau sous un nom qu'il n'a plus** : elle le montre encore, sous celui d'aujourd'hui.
     pub(super) fn garder_les_rideaux_choisis(&mut self) {
         for choisi in self.ui.rideaux_choisis.values_mut() {
+            if self.store.board(choisi).is_some() {
+                continue;
+            }
             if let Some(neuf) = self.store.nom_d_aujourd_hui(choisi) {
                 *choisi = neuf;
+                // La bande a pu se faire entre-temps, sans lui.
+                self.ui.rideaux_vus = None;
             }
         }
     }

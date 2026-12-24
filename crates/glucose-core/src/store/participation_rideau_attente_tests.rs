@@ -45,7 +45,10 @@ fn attente_1_un_rideau_n_est_jamais_sa_propre_porte() {
         let la = nomme(&alice, &t);
         let porte = alice.membrane_du_rideau(&la);
         assert_eq!(porte, Some((reste.as_str(), "m")), "{cas}");
-        alice.create_folder(&reste, CanvasFolder::new("f", "Dossier", ""));
+        // Loin des membranes : un dossier prend ce qu'il recouvre.
+        let mut loin_d_elles = CanvasFolder::new("f", "Dossier", "");
+        loin_d_elles.x = 5000.0;
+        alice.create_folder(&reste, loin_d_elles);
         alice.remove_folders(&reste, &["f"]);
         assert!(dit_ici(&alice, "ferme"), "{cas} : le ménage l'emporte");
     }
@@ -108,7 +111,11 @@ fn attente_4_rien_ne_s_ouvre_dans_un_rideau_qu_on_reprend() {
         alice.relier_a_la_salle(true);
         deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
         assert!(!dit_a_la_salle(&salle, "au-fond"), "relié {relie} : parti");
-        assert_eq!(bob.onglets().count(), 1, "relié {relie} : un onglet de plus");
+        assert_eq!(
+            bob.onglets().count(),
+            1,
+            "relié {relie} : un onglet de plus"
+        );
         assert!(dit_ici(&alice, "au-fond"));
     }
 }

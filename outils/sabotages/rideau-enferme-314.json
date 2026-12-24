@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "la membrane revient sur le premier tableau",
+  "fichier": "crates/glucose-core/src/store/entree_du_rideau.rs",
+  "avant": ".or_else(|| premier_onglet(&projet.boards, &les_siens))",
+  "apres": ".or(Some(0))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_314",
+   "attente_1"
+  ]
+ },
+ {
+  "nom": "le nom d'un rideau ne l'écarte pas",
+  "fichier": "crates/glucose-core/src/store/entree_du_rideau.rs",
+  "avant": "rideau_dit(r).is_none() && !les_siens",
+  "apres": "!les_siens",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_314",
+   "attente_1"
+  ]
+ },
+ {
+  "nom": "un rideau d'avant les noms passe pour un onglet",
+  "fichier": "crates/glucose-core/src/store/entree_du_rideau.rs",
+  "avant": " && !les_siens.contains(&r.as_str())",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_314",
+   "attente_1"
+  ]
+ },
+ {
+  "nom": "un document touché reste enfermé",
+  "fichier": "crates/glucose-core/src/store/ids.rs",
+  "avant": "        self.raccrocher_les_rideaux();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_314",
+   "attente_1"
+  ]
+ },
+ {
+  "nom": "l'onglet regardé n'existe plus",
+  "fichier": "crates/glucose-core/src/store/entree_du_rideau.rs",
+  "avant": "if !self.project.boards.iter().any(|b| b.id == *actif) {",
+  "apres": "if false && actif.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_314",
+   "attente_1"
+  ]
+ }
+]
