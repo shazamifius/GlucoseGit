@@ -4,7 +4,7 @@
 
 **Ce que vous pouvez faire de plus**
 
-* **Partager des fichiers vers Glucose, au téléphone** : choisissez-les dans Fichiers, Drive ou une autre application, un ou plusieurs, puis **Partager → Glucose**. Un `.md`, un script ou un `.patch` se pose en texte, à son nom. Partagés ensemble, ils se rangent dans une membrane, et un seul « Annuler » les retire tous.
+* **Partager des fichiers vers Glucose, au téléphone** : choisissez-les dans Fichiers, Drive ou une autre application, un ou plusieurs, puis **Partager → Glucose**. Un `.md`, un script ou un `.patch` se pose en texte, à son nom. Partagés ensemble, ils se rangent dans une membrane, et un seul « Annuler » les retire tous. Un fichier de plus de 100 000 octets (environ 100 Ko) n'entre que par son début, et sa carte le dit.
 * **Ajouter des fichiers…**, dans le menu du vide (deux touchers au téléphone, un clic droit sur ordinateur), ouvre le sélecteur de fichiers : plusieurs à la fois.
 * **Un `.patch` ou un `.diff` se lit**, sur ordinateur aussi : il devenait une tuile à son nom.
 
@@ -23,4 +23,4 @@
 * **De la beta.13 ou d'avant ?** Une fenêtre de l'ancienne version et une de la nouvelle ne se préviennent pas quand elles ouvrent le même document.
 * **De la beta.7 ou d'avant ?** Le serveur de partage a changé à la beta.8. Un élément retiré sur une machine peut revenir d'une autre, et un élément différent des deux côtés est gardé en double.
 
-**Encore connu** : dans un canevas partagé, une photo dont personne de connecté n'a les octets reste grise jusqu'au retour de quelqu'un qui les a ; la Time Machine d'un appareil qui a rejoint un canevas ne montre que les gestes faits depuis ; sur les très grandes cartes, le zoom a encore des à-coups ; au téléphone, les barres d'un aperçu de page peuvent couvrir l'aperçu lui-même ; zoomer peut y ralentir par moments, et la vitesse d'écriture au milieu d'un très long texte n'a pas encore été mesurée sur un vrai appareil.
+**Encore connu** : au téléphone, un document `.glucose` partagé vers Glucose ne s'ouvre pas encore ; dans un canevas partagé, une photo dont personne de connecté n'a les octets reste grise jusqu'au retour de quelqu'un qui les a ; la Time Machine d'un appareil qui a rejoint un canevas ne montre que les gestes faits depuis ; sur les très grandes cartes, le zoom a encore des à-coups ; au téléphone, les barres d'un aperçu de page peuvent couvrir l'aperçu lui-même ; zoomer peut y ralentir par moments, et la vitesse d'écriture au milieu d'un très long texte n'a pas encore été mesurée sur un vrai appareil.
