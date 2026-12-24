@@ -162,7 +162,8 @@ avertissement. Sur un parc, vérifiez le fichier une fois, puis distribuez-le pa
 
 ## Ce que nous ne garantissons pas
 
-- **La stabilité** : c'est une bêta. Un document écrit par une version récente est refusé par une plus
+- **La stabilité** : c'est une bêta. Ses défauts, d'abord ceux qui peuvent perdre un texte ou le montrer, sont
+  écrits dans [Défauts connus](DEFAUTS-CONNUS.md). Un document écrit par une version récente est refusé par une plus
   ancienne, donc tout le parc se met à jour ensemble. Le format gelé et un canal stable viendront avec la 2.0,
   pas avant : d'ici là, le format change encore, et appeler une version « stable » serait faux.
 - **La continuité** : une seule personne tient le projet, et ses serveurs. Si elle s'arrête, il reste le code,

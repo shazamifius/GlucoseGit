@@ -1,0 +1,86 @@
+# Défauts connus
+
+Ce qui ne marche pas encore comme il faut dans Glucose, et quoi faire en attendant. **D'abord ce qui peut perdre
+un texte, ou le montrer à quelqu'un.**
+
+Cette page suit le code : un défaut en sort quand sa réparation y entre. Votre version peut être plus ancienne :
+ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/releases), mènent à la page de ce jour-là, depuis que cette page existe.
+
+## Ce qui peut perdre un texte, ou le montrer
+
+- **Un document ouvert, qu'un autre programme remplace ou efface, n'a plus de fichier à lui.** Sous Linux et macOS :
+  un outil de synchronisation (Syncthing, Nextcloud…) pose sa version par-dessus le fichier ouvert, ou quelqu'un
+  l'efface. Glucose le voit au geste suivant, affiche « pas enregistré », et propose de garder votre version ailleurs.
+  S'il est arrêté net avant (un plantage, une coupure de courant, l'ordinateur qu'on éteint), ce que vous aviez écrit
+  n'est plus nulle part. Mis à la corbeille, le fichier vit encore, et Glucose ne dit rien : la vider le perd.
+  *En attendant* : dès que Glucose l'affiche, enregistrez sous un autre nom. Et fermez le document sur un appareil
+  avant de l'ouvrir sur l'autre.
+- **Disque plein, ce que vous écrivez peut n'être gardé qu'en mémoire.** Glucose affiche « pas enregistré » et
+  réessaie tout seul. Si ses propres fichiers sont sur ce même disque, comme toujours au téléphone, fermer Glucose
+  avant qu'il ait réussi perd ce qui attend.
+  *En attendant* : libérez de la place d'abord. Sinon, copiez vos derniers textes dans une autre application.
+- **À deux sur le même texte au même moment, une seule version reste.** Dans un canevas partagé, l'autre personne
+  est prévenue à l'écran, et sa version reste dans la Time Machine (`Ctrl+H`). Deux textes différents ne se gênent pas.
+  *En attendant* : écrivez chacun dans le vôtre.
+- **Un texte effacé reste dans le fichier.** L'histoire du document le garde, pour `Ctrl+Z` et la Time Machine. Qui
+  reçoit votre fichier `.glucose` peut donc relire ce que vous aviez effacé.
+  *En attendant* : donnez un export (`Ctrl+E`), ou copiez ce que vous voulez donner dans un document neuf (`Ctrl+N`).
+- **Le nom de vos domaines part chez ceux avec qui vous partagez un canevas.** Même celui d'un domaine créé derrière
+  votre rideau personnel, le côté d'une membrane que vous seul voyez. Et un domaine que deux de vos documents ont en
+  commun, renommé dans l'un, prend ce nom dans l'autre, partagé ou non. Vos textes, eux, restent derrière le rideau.
+  *En attendant* : pas de nom privé pour un domaine.
+- **Une flèche copiée seule garde la phrase qu'elle visait.** Celle choisie par « Éditer le texte lié » : la copie ne
+  la montre plus, mais la porte encore. Collée dans un canevas partagé, elle l'emmène chez les autres.
+  *En attendant* : retracez la flèche au lieu de la copier.
+- **Un dossier du disque, ou une vidéo gardée à côté, dit aux autres où il est chez vous.** Posé dans un canevas partagé,
+  son chemin complet part avec lui, et il contient souvent votre nom de session.
+  *En attendant* : avant de partager, clic droit sur le dossier, « Garder ses photos dans le document » ; pour une
+  vidéo, choisissez de la mettre dans le document.
+- **Au téléphone, désinstaller Glucose efface vos documents.** Ils vivent dans l'application, et Android les retire
+  avec elle.
+  *En attendant* : installez une version neuve par-dessus l'ancienne. Avant de désinstaller : « Glucose », en haut à
+  gauche, puis « Garder mes documents hors de Glucose… ».
+
+## Ce qui gêne, sans rien perdre
+
+- **Un document écrit par une version récente ne s'ouvre pas dans une plus ancienne.** Glucose le dit, et ne touche pas
+  au fichier.
+  *En attendant* : mettez à jour tous vos appareils ensemble.
+- **Un fichier texte de plus de 100 000 octets n'entre qu'en partie.** Déposé dans Glucose, il est coupé là, et la
+  carte le dit sous son titre. Le fichier du disque ne change pas.
+  *En attendant* : coupez-le en plusieurs fichiers.
+- **Dans un canevas partagé, une photo peut rester grise.** Le serveur ne garde pas les photos : elle vient quand
+  quelqu'un qui l'a est connecté.
+  *En attendant* : demandez à qui l'a posée d'ouvrir le canevas.
+- **Qui rejoint un canevas partagé n'en voit pas le passé.** Sa Time Machine commence le jour où il est entré.
+  *En attendant* : demandez à quelqu'un qui était là avant d'y chercher.
+- **Mis devant ou derrière sans réseau, un élément reprend sa place d'avant au retour.** Dans un canevas partagé
+  seulement ; son texte et sa position sont gardés.
+  *En attendant* : refaites ce geste une fois relié.
+- **Un lecteur d'écran ne lit rien de Glucose.** Une personne aveugle ne peut pas s'en servir.
+  *En attendant* : l'export en Markdown (`Ctrl+E`, un nom en `.md`) donne les textes d'un tableau à un lecteur d'écran.
+- **Derrière un réseau d'entreprise qui ouvre le chiffrement pour l'inspecter, rien ne passe.** Sur Mac et
+  Android : ni partage, ni IA du nuage, ni mise à jour. Glucose refuse la connexion. Sous Linux, il demande s'il faut
+  croire le certificat de l'entreprise.
+  *En attendant* : la page [Pour une institution](INSTITUTION.md) donne les adresses à laisser passer.
+- **Le zoom peut saccader.** Sur les très grandes cartes, et par moments au téléphone.
+  *En attendant* : entrez dans une membrane, qui se montre alors seule, ou rangez une partie dans un dossier.
+- **Les barres et la minicarte peuvent couvrir ce que vous regardez.** Au téléphone, l'aperçu d'une page qu'on vient de
+  poser ; à l'ordinateur, la ligne qu'on écrit tout en bas à droite.
+  *En attendant* : déplacez la vue.
+- **Sous Windows, une carte NVIDIA peut rendre l'image floue ou trop colorée.** Son application prend Glucose pour un
+  jeu, et lui applique ses filtres.
+  *En attendant* : le [guide](GUIDE.md#image-floue-ou-aux-couleurs-poussées-windows-carte-nvidia) dit lesquels éteindre.
+
+## Ce que nous n'avons pas encore vérifié
+
+- **La vitesse d'écriture dans un très long texte, sur un vrai téléphone.** Elle n'est mesurée que sur un téléphone
+  imité.
+  *En attendant* : si elle vous gêne, coupez le texte en plusieurs cartes, et dites-le-nous.
+- **Les vidéos sous Windows et sur Mac.** Seules des épreuves automatiques les y ont jouées.
+  *En attendant* : dites-nous si elles marchent chez vous.
+
+---
+
+Un défaut manque ici ? [Signalez-le](https://github.com/shazamifius/GlucoseGit/issues/new/choose). Une faille de
+sécurité se signale [en privé](.github/SECURITY.md) ; elle ne se décrit ici qu'une fois réparée.

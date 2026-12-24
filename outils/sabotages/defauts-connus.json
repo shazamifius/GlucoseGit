@@ -1,0 +1,98 @@
+[
+ {
+  "nom": "Une liste écrite à la main dans les notes passe",
+  "fichier": "outils/publication/notes.py",
+  "avant": "    if re.search(\"encore connu\", notes, re.IGNORECASE):",
+  "apres": "    if False:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_notes.py"
+  ]
+ },
+ {
+  "nom": "Les notes n'ont plus la place des défauts",
+  "fichier": "outils/publication/notes.md",
+  "avant": "{defauts}",
+  "apres": "**Défauts** : aucun.",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_notes.py"
+  ]
+ },
+ {
+  "nom": "La publication envoie les notes brutes, sans la page",
+  "fichier": ".github/workflows/publier.yml",
+  "avant": "python outils/publication/notes.py \"$VERSION\" \"$RUNNER_TEMP/notes.md\"",
+  "apres": "sed \"s/{version}/$VERSION/g\" outils/publication/notes.md > \"$RUNNER_TEMP/notes.md\"",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_notes.py"
+  ]
+ },
+ {
+  "nom": "Seul le premier défaut grave arrive dans les notes",
+  "fichier": "outils/publication/notes.py",
+  "avant": "*(f\"* {titre}\" for titre in graves),",
+  "apres": "*(f\"* {titre}\" for titre in graves[:1]),",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_notes.py"
+  ]
+ },
+ {
+  "nom": "Un défaut peut taire quoi faire en attendant",
+  "fichier": "outils/publication/notes.py",
+  "avant": ".+ \\*En attendant\\* : .+",
+  "apres": ".+",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_notes.py"
+  ]
+ },
+ {
+  "nom": "Ce qui perd un texte ne passe plus devant",
+  "fichier": "outils/publication/notes.py",
+  "avant": " or next(iter(parties)) != GRAVE",
+  "apres": "",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_notes.py"
+  ]
+ }
+]
