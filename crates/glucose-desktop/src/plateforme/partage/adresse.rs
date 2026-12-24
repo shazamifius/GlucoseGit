@@ -57,4 +57,31 @@ mod tests {
         assert!(!admise("content", "", NOUS));
         assert!(!admise("content", "0@", NOUS));
     }
+
+    /// 🐞 313 — partagée, choisie ou collée, une adresse ne s'ouvre qu'une fois jugée : une seule méthode de l'activité
+    /// ouvre, et elle demande d'abord.
+    #[test]
+    fn partage_313_une_seule_porte_ouvre_et_elle_juge() {
+        let depot = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../android/app/src");
+        let activite = depot.join("main/java/com/glucose/app/MainActivity.java");
+        let activite = std::fs::read_to_string(activite).expect("l'activité Java");
+        let ouvertures: usize = [
+            "openAssetFileDescriptor",
+            "openFileDescriptor",
+            "openInputStream",
+            "openTypedAsset",
+        ]
+        .iter()
+        .map(|o| activite.matches(&format!("{o}(")).count())
+        .sum();
+        assert_eq!(ouvertures, 1, "une seule porte");
+        let (_, porte) = activite
+            .split_once("private long[] ouvrirLesAdresses(")
+            .expect("la porte");
+        let avant = porte.split("openAssetFileDescriptor(").next();
+        assert!(
+            avant.is_some_and(|a| a.contains("!adresseAdmise(")),
+            "jugée"
+        );
+    }
 }

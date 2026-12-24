@@ -668,15 +668,8 @@ public class MainActivity extends GameActivity {
      *  (`file://`), jamais un fichier de Glucose lui-même. */
     private static native boolean adresseAdmise(String schema, String autorite, String paquet);
 
-    /** Ouvre chaque fichier comme `openInputStream` l'ouvrirait, et confie le tout à Rust. Une
-     *  adresse refusée devient vide : elle ne s'ouvre pas, et se compte parmi les illisibles. */
-    private void ouvrir(List<Uri> donnees, String texte) {
-        List<Uri> adresses = new ArrayList<>();
-        for (Uri a : donnees) {
-            boolean admise = a != null
-                    && adresseAdmise(a.getScheme(), a.getAuthority(), getPackageName());
-            adresses.add(admise ? a : Uri.EMPTY);
-        }
+    /** Ouvre chaque fichier comme `openInputStream` l'ouvrirait, et confie le tout à Rust. */
+    private void ouvrir(List<Uri> adresses, String texte) {
         long[] ouverts = ouvrirLesAdresses(adresses);
         int n = adresses.size();
         int[] fichiers = new int[n];
@@ -712,14 +705,19 @@ public class MainActivity extends GameActivity {
 
     /**
      * **Ouvre ces adresses** : trois nombres chacune — le descripteur, détaché pour Rust (-1 si
-     * le système refuse), son début et sa longueur, ceux de l'`AssetFileDescriptor`.
+     * le système refuse, ou Glucose), son début et sa longueur, ceux de l'`AssetFileDescriptor`.
+     * **La seule porte par où une adresse venue d'ailleurs s'ouvre** : un partage, un choix, un
+     * collage (🐞 313) y sont jugés de la même façon.
      */
     private long[] ouvrirLesAdresses(List<Uri> adresses) {
         long[] ouverts = new long[adresses.size() * 3];
         for (int i = 0; i < adresses.size(); i++) {
             ouverts[i * 3] = -1;
-            try (AssetFileDescriptor afd =
-                    getContentResolver().openAssetFileDescriptor(adresses.get(i), "r")) {
+            Uri a = adresses.get(i);
+            if (a == null || !adresseAdmise(a.getScheme(), a.getAuthority(), getPackageName())) {
+                continue;
+            }
+            try (AssetFileDescriptor afd = getContentResolver().openAssetFileDescriptor(a, "r")) {
                 if (afd != null) {
                     ouverts[i * 3 + 1] = afd.getStartOffset();
                     ouverts[i * 3 + 2] = afd.getDeclaredLength();
