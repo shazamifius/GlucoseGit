@@ -10,7 +10,7 @@ use super::partage::{EditionPartagee, GestePartage, Nomme};
 use super::reste_ici::{note_sans_ces_noms, tableau_sans_ces_noms, ATaire};
 use super::{Edit, Slot};
 use crate::store::noms_de_tableaux::ouvert_dit;
-use crate::types::Project;
+use crate::types::{Annotation, MembraneCurtain, Project};
 use std::collections::HashSet;
 
 /// Les rideaux repris, sous le nom qu'ils avaient ouverts.
@@ -36,7 +36,9 @@ impl NomsMorts {
 
     /// **Ce geste, sans ce qui nomme un mort** ; et ce qu'il disait dans un rideau repris — un mot écrit avant de le savoir.
     pub fn trier(&self, geste: &GestePartage) -> (GestePartage, GestePartage) {
-        trier_par(geste, &|nom| self.est_mort(nom))
+        let (mut vivant, tardif) = trier_par(geste, &|nom| self.est_mort(nom));
+        self.oublier_les_reperes(&mut vivant);
+        (vivant, tardif)
     }
 
     /// Le même geste, refait dans `projet` : un rideau repris y est encore tant que mes mots n'en sont pas partis.
@@ -46,10 +48,37 @@ impl NomsMorts {
         projet: &Project,
     ) -> GestePartage {
         let la = |r: &str| projet.boards.iter().any(|b| b.id == r);
-        trier_par(geste, &|nom| {
+        let mut a_refaire = trier_par(geste, &|nom| {
             self.est_mort(nom) && !ouvert_dit(nom).is_some_and(la)
         })
-        .0
+        .0;
+        self.oublier_les_reperes(&mut a_refaire);
+        a_refaire
+    }
+
+    /// La fiche d'un rideau repris, que ce geste ne change pas : elle n'est plus chez tous, et rien ne se range d'après elle.
+    fn oublier_les_reperes(&self, geste: &mut GestePartage) {
+        for e in &mut geste.editions {
+            let EditionPartagee::Telle(Edit::Annotation { slot, .. }) = e else {
+                continue;
+            };
+            let (Some(Annotation::Membrane { curtains: a, .. }), Some(z)) =
+                (slot.before.as_deref_mut(), slot.after.as_deref_mut())
+            else {
+                continue;
+            };
+            let Annotation::Membrane { curtains: z, .. } = z else {
+                continue;
+            };
+            let morte =
+                |c: &&MembraneCurtain| c.board_id.as_deref().is_some_and(|t| self.est_mort(t));
+            let inchangees: Vec<MembraneCurtain> = (a.iter().filter(morte))
+                .filter(|c| z.contains(c))
+                .cloned()
+                .collect();
+            a.retain(|c| !inchangees.contains(c));
+            z.retain(|c| !inchangees.contains(c));
+        }
     }
 
     /// **Ce geste, tel que la salle le lit** : sans les morts d'avant lui, et ceux qu'il tue emportent tout ce qui porte leur

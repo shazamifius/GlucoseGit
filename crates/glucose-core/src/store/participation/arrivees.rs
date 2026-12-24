@@ -31,7 +31,7 @@ impl Store {
             return Vec::new();
         }
         // Rien de ce qui arrive ne ferme la porte d'un de mes rideaux personnels.
-        let portes = portes::portes_de(project);
+        let mut portes = portes::portes_de(project);
         let mut rencontres = Vec::new();
         let mut change = false;
         let mut retires = Transaction::default();
@@ -50,6 +50,10 @@ impl Store {
                 }
                 Some(i) => {
                     p.redire_le_mien(&a.geste, project);
+                    // Refaites après elle, sur une membrane retirée depuis, elles perdraient leur porte.
+                    for g in p.en_attente.iter().take(i).filter_map(|l| l.2.as_ref()) {
+                        portes.extend(portes::portes_voulues(g));
+                    }
                     let tx =
                         p.reprendre_les_sautees((project, proprietaire.as_deref()), i, &a.geste);
                     retires.edits.extend(tx.edits.iter().cloned());
@@ -112,11 +116,21 @@ impl Store {
             }
         }
         let a_redire = (self.partage.as_mut()).map(|p| std::mem::take(&mut p.a_redire));
-        // Écrit avant de savoir : il entre, même dans un rideau qu'on ne fait plus que lui montrer.
         for geste in a_redire.into_iter().flatten() {
-            let faite = geste.appliquer(&mut self.project).realisee;
-            self.comme_au_retour(|s| s.ecrire_hors_de_la_pile(faite.edits));
+            self.redire(geste);
         }
+    }
+
+    /// Écrit avant de savoir : il entre, même dans un rideau qu'on ne fait plus que lui montrer. Repris encore entre-temps, ce
+    /// rideau n'est plus ici : une lettre le dit à qui l'a.
+    fn redire(&mut self, geste: GestePartage) {
+        let Some(p) = self.partage.as_mut() else {
+            return;
+        };
+        let (vivant, repris) = p.morts.trier(&geste);
+        p.dire(repris);
+        let faite = vivant.appliquer(&mut self.project).realisee;
+        self.comme_au_retour(|s| s.ecrire_hors_de_la_pile(faite.edits));
     }
 }
 

@@ -8,12 +8,12 @@
 //! Le point de vue et l'onglet regardé restent à chacun (ils ne partent jamais, PARTAGE-1).
 
 use super::fusion::{fondre_la_liste, fondre_la_valeur, FusionDeListe, FusionDeValeur};
-use super::noms_morts::NomsMorts;
+use super::noms_morts::{dans_quel_tableau, NomsMorts};
 use super::par_propriete::Lecture;
 use super::partage::{GestePartage, Nomme};
 use super::reste_ici::{sans_ici, sans_un_nom_d_ici};
 use super::{Edit, Slot, Whole};
-use crate::store::noms_de_tableaux::ouvert_dit;
+use crate::store::noms_de_tableaux::{ouvert_dit, racine, vivant};
 use crate::types::{Board, Project};
 use std::collections::HashSet;
 
@@ -82,7 +82,8 @@ pub fn rebatir(
 pub struct Rebati {
     pub projet: Project,
     pub morts: NomsMorts,
-    /// Les rideaux repris, tels qu'à cet instant, plus ce qui s'y est écrit ensuite : leur propriétaire l'attend.
+    /// Les rideaux repris, tels qu'à cet instant, plus ce qui s'y est écrit ensuite tant qu'il était fermé : leur propriétaire
+    /// l'attend.
     pub repris: Project,
 }
 
@@ -98,9 +99,14 @@ pub fn rebatir_avec_les_repris(
     sans_un_nom_d_ici(&mut projet);
     let rien = HashSet::new();
     for (_, geste) in gestes.iter().filter(|(n, g)| compte(*n, g)) {
-        let (geste, tardif, neufs) = morts.lire(geste, &projet);
+        let (geste, mut tardif, neufs) = morts.lire(geste, &projet);
         let meurt = |b: &&Board| ouvert_dit(&b.id).is_some_and(|r| neufs.iter().any(|n| n == r));
         (repris.boards).extend(projet.boards.iter().filter(meurt).cloned());
+        // Rouvert depuis, son auteur le redit lui-même.
+        tardif.editions.retain(|e| {
+            let r = dans_quel_tableau(e).and_then(racine);
+            r.is_some_and(|r| vivant(&projet, r).is_none())
+        });
         let _ = tardif.appliquer_lu(&mut repris, lecture);
         // Un geste venu trop tard pour ce qu'il touchait ne fait rien chez personne : c'est ainsi que la salle l'a lu.
         let _ = sans_ici(&geste, &rien, false).appliquer_lu(&mut projet, lecture);

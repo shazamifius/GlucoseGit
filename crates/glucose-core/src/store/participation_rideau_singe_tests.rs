@@ -407,6 +407,13 @@ fn derouler(pas: &[Pas], r: Regle) -> Option<String> {
             let a_qui = a_qui(&j.s, t.as_ref());
             jeu.push(format!("{nom} {t} {a_qui:?} {:?}", textes(&j.s, &t)));
         }
+        let boards = &j.s.project.boards;
+        jeu.push(format!(
+            "{nom} : tableaux {:?}, m : {}, attend {}",
+            boards.iter().map(|b| &b.id).collect::<Vec<_>>(),
+            boards.iter().any(|b| b.annotation("m").is_some()),
+            j.attend(),
+        ));
     }
     Some(format!("{fin}\n  {}", jeu.join("\n  ")))
 }

@@ -52,26 +52,32 @@ pub(super) fn racine(nom: &str) -> Option<&str> {
     Some(nom.split_once('~').map_or(nom, |(racine, _)| racine))
 }
 
-/// **Ce geste ouvre un rideau sous l'une de ces marques** : la marque de qui l'ouvre est dans le nom.
+/// Ce rideau a été ouvert sous l'une de ces marques : celle de qui l'ouvre est dans son nom.
+pub(super) fn est_sous(rideau: &str, marques: &[String]) -> bool {
+    let numero = rideau.rsplit_once('~').map_or("", |(_, numero)| numero);
+    let marque = numero.rsplit_once('-').map_or("", |(marque, _)| marque);
+    ouvert_dit(rideau) == Some(rideau) && marques.iter().any(|m| m == marque)
+}
+
+/// **Ce geste ouvre un rideau** sous l'une de ces marques.
 pub(super) fn ouvert_sous(geste: &GestePartage, marques: &[String]) -> bool {
-    let de_l_une = |nom: &str| {
-        let numero = nom.rsplit_once('~').map_or("", |(_, numero)| numero);
-        let marque = numero.rsplit_once('-').map_or("", |(marque, _)| marque);
-        marques.iter().any(|m| m == marque)
-    };
     (geste.editions.iter()).any(|e| match e {
         EditionPartagee::Telle(Edit::Board { slot }) => {
             let nait = slot.after.as_ref().filter(|_| slot.before.is_none());
-            nait.is_some_and(|b| ouvert_dit(&b.id) == Some(&b.id) && de_l_une(&b.id))
+            nait.is_some_and(|b| est_sous(&b.id, marques))
         }
         _ => false,
     })
 }
 
+/// Les rideaux de ce document, par le nom de leur tableau.
+pub(super) fn rideaux_dits(projet: &Project) -> impl Iterator<Item = &str> {
+    (projet.boards.iter().map(|b| b.id.as_str())).filter(|id| rideau_dit(id) == Some(id))
+}
+
 /// **Le rideau de cette racine, tel qu'il s'appelle dans ce document** : une racine n'y vit que sous un nom.
 pub(super) fn vivant<'a>(projet: &'a Project, racine_dite: &str) -> Option<&'a str> {
-    (projet.boards.iter().map(|b| b.id.as_str()))
-        .find(|id| rideau_dit(id) == Some(id) && racine(id) == Some(racine_dite))
+    rideaux_dits(projet).find(|id| racine(id) == Some(racine_dite))
 }
 
 /// Ce nom, tel que le rideau s'appelle aujourd'hui dans ce document ; `None` s'il n'y est plus, ou n'a pas changé.

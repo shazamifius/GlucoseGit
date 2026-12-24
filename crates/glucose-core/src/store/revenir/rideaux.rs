@@ -1,7 +1,8 @@
 //! **Mes rideaux et la salle s'accordent, par racine**, avant que les documents se fondent.
 //!
-//! * Je l'ai repris loin d'elle, elle l'a encore ouvert : ce qui s'y est écrit depuis entre dans le mien, qui l'emporte, et une
-//!   lettre dit la reprise. La fusion, elle, donnerait raison à la salle, et le rendrait à tous.
+//! * Je l'ai repris loin d'elle, rouvert peut-être, et elle l'a encore sous le nom d'avant : ce qui s'y est écrit depuis entre
+//!   dans le mien, qui l'emporte, et une lettre dit la reprise. La fusion, elle, donnerait raison à la salle, et le rendrait à
+//!   tous.
 //! * Un autre de mes appareils l'a rouvert : le mien reste à moi, à part.
 //! * Je l'ai ouvert, il a été repris : ce que j'y ai écrit part en lettre, à qui l'a. Repris puis rouvert : il prend son nom
 //!   d'aujourd'hui, et tout s'y fond.
@@ -12,7 +13,7 @@ use super::super::journal::reste_ici::squelette_de_tableau;
 use super::super::journal::rideaux_par_id::squelette;
 use super::super::journal::{Edit, Slot};
 use super::super::noms_de_tableaux::{
-    est_d_ici, noms_sous, oter, racine, renommer_partout, rideau_dit, rideau_seul, vivant, Neufs,
+    est_d_ici, est_sous, noms_sous, oter, racine, renommer_partout, rideau_dit, rideau_seul, rideaux_dits, vivant, Neufs,
 };
 use super::super::rideau_ouvert::fiches;
 use super::super::Store;
@@ -27,60 +28,68 @@ pub(super) struct Accord {
     pub repris: Vec<String>,
 }
 
+/// **Les documents du retour** : la salle d'aujourd'hui, et le passé commun.
+pub(super) struct Documents<'a> {
+    pub la_bas: &'a mut Rebati,
+    pub ancetre: &'a mut Project,
+    /// La salle, telle que ce document la contient à coup sûr, quand elle est celle qu'il a connue.
+    pub passe: Option<&'a Rebati>,
+    /// Mes marques depuis.
+    pub marques: &'a [String],
+}
+
+impl Documents<'_> {
+    fn connu(&self, nom: &str) -> bool {
+        self.passe.is_some_and(|p| p.a(nom))
+    }
+
+    fn oter(&mut self, nom: &str) {
+        oter(&mut self.la_bas.projet, nom);
+        oter(self.ancetre, nom);
+    }
+}
+
 impl Store {
-    /// `passe` : la salle au dernier numéro que ce document contient, quand elle est celle qu'il a connue.
-    pub(super) fn accorder_mes_rideaux(
-        &mut self,
-        la_bas: &mut Rebati,
-        ancetre: &mut Project,
-        passe: Option<&Rebati>,
-    ) -> Accord {
+    pub(super) fn accorder_mes_rideaux(&mut self, d: &mut Documents) -> Accord {
         let mut accord = Accord::default();
-        let miens: Vec<String> = (self.project.boards.iter().map(|b| &b.id))
-            .filter(|id| rideau_dit(id) == Some(id))
-            .cloned()
-            .collect();
-        for nom in miens {
-            if est_d_ici(&nom) {
-                self.accorder_un_ferme(&nom, la_bas, ancetre, passe, &mut accord);
-            } else if la_bas.morts.est_mort(&nom) {
-                self.accorder_un_repris(&nom, la_bas, ancetre, passe, &mut accord);
+        let la: Vec<String> = rideaux_dits(&self.project).map(str::to_string).collect();
+        for nom in la {
+            if d.la_bas.morts.est_mort(&nom) {
+                self.accorder_un_repris(&nom, d, &mut accord);
+            } else if est_d_ici(&nom) || est_sous(&nom, d.marques) {
+                self.accorder_le_mien(&nom, d, &mut accord);
             }
         }
         accord
     }
 
-    fn accorder_un_ferme(
-        &mut self,
-        nom: &str,
-        la_bas: &mut Rebati,
-        ancetre: &mut Project,
-        passe: Option<&Rebati>,
-        accord: &mut Accord,
-    ) {
+    /// Fermé ici, ou ouvert de ma main depuis ce que la salle m'a dit : sous tout autre nom que je lui connais, elle l'a encore
+    /// d'avant une reprise.
+    fn accorder_le_mien(&mut self, nom: &str, d: &mut Documents, accord: &mut Accord) {
         let Some(r) = racine(nom).map(str::to_string) else {
             return;
         };
-        let connu = |n: &str| passe.is_some_and(|p| p.a(n));
+        let ferme = est_d_ici(nom);
         // Sans passé commun, un nom qui a déjà changé dit que je l'ai repris.
-        let repris = |n: &str| connu(n) || passe.is_none() && nom.contains('~');
-        let morts = (la_bas.repris.boards.iter().map(|b| b.id.clone()))
-            .filter(|n| rideau_dit(n) == Some(n) && racine(n) == Some(&r) && connu(n));
-        let mut a_lire: Vec<String> = morts.collect();
-        if let Some(ouvert) = vivant(&la_bas.projet, &r).map(str::to_string) {
-            if !repris(&ouvert) {
-                self.ceder_la_racine(&r, &la_bas.projet);
-                return;
-            }
-            accord.lettres.push(reprise(&ouvert, &la_bas.projet));
-            a_lire.push(ouvert);
+        let repris = |n: &str| d.connu(n) || d.passe.is_none() && ferme && nom.contains('~');
+        let autres = |p: &Project| -> Vec<String> {
+            let noms = rideaux_dits(p).filter(|n| *n != nom && racine(n) == Some(&r));
+            noms.map(str::to_string).collect()
+        };
+        let (a_reprendre, d_un_autre): (Vec<String>, Vec<String>) =
+            (autres(&d.la_bas.projet).into_iter()).partition(|n| repris(n));
+        (accord.lettres).extend(a_reprendre.iter().map(|n| reprise(n, &d.la_bas.projet)));
+        let mut a_lire = autres(&d.la_bas.repris);
+        a_lire.retain(|n| d.connu(n));
+        a_lire.extend(a_reprendre);
+        for n in &a_lire {
+            self.prendre_ce_qui_s_y_est_ecrit(n, nom, d.la_bas, d.passe);
         }
         for n in &a_lire {
-            self.prendre_ce_qui_s_y_est_ecrit(n, nom, la_bas, passe);
+            d.oter(n);
         }
-        for n in &a_lire {
-            oter(&mut la_bas.projet, n);
-            oter(ancetre, n);
+        if ferme && !d_un_autre.is_empty() {
+            self.ceder_la_racine(&r, &d.la_bas.projet);
         }
     }
 
@@ -99,35 +108,31 @@ impl Store {
         self.appliquer_par_le_nom(edits);
     }
 
-    fn accorder_un_repris(
-        &mut self,
-        nom: &str,
-        la_bas: &mut Rebati,
-        ancetre: &mut Project,
-        passe: Option<&Rebati>,
-        accord: &mut Accord,
-    ) {
-        let rouvert = racine(nom).and_then(|r| vivant(&la_bas.projet, r));
-        if let Some(la) = rouvert.map(str::to_string) {
+    fn accorder_un_repris(&mut self, nom: &str, d: &mut Documents, accord: &mut Accord) {
+        let (r, passe) = (racine(nom).unwrap_or_default(), d.passe);
+        if let Some(la) = vivant(&d.la_bas.projet, r).map(str::to_string) {
+            if self.project.boards.iter().any(|b| b.id == la) {
+                self.y_porter_mes_mots(nom, &la, passe.unwrap_or(d.la_bas));
+                oter(d.ancetre, nom);
+                return;
+            }
             let neufs = noms_sous(&self.project, nom, &la);
             self.changer_d_un_bloc(|p| {
                 // Sa fiche d'aujourd'hui vient de la salle.
                 sans_fiche(p, nom);
                 renommer_partout(p, &neufs, &Neufs::new());
             });
-            if let Some(p) =
-                passe.filter(|_| vivant(ancetre, racine(nom).unwrap_or("")) != Some(&la))
-            {
-                ancetre.boards.extend(p.rideau(nom, &la).boards);
+            if let Some(p) = passe.filter(|_| vivant(d.ancetre, r) != Some(&la)) {
+                d.ancetre.boards.extend(p.rideau(nom, &la).boards);
             }
-            oter(ancetre, nom);
+            oter(d.ancetre, nom);
             return;
         }
         let siennes = fiches(&self.project).filter(|c| c.board_id.as_deref() == Some(nom));
         accord.repris.extend(siennes.map(|c| c.owner_id.clone()));
         let ici = rideau_seul(&self.project.boards, nom, nom);
         // Sans passé commun, ce que la salle en a lu, et mes ajouts seuls.
-        let avant = passe.unwrap_or(la_bas).rideau(nom, nom);
+        let avant = passe.unwrap_or(d.la_bas).rideau(nom, nom);
         let mut mots = ecrit_entre(&avant, &ici, &avant);
         if passe.is_none() {
             mots.retain(ajoute);
@@ -135,9 +140,24 @@ impl Store {
         let editions = mots.into_iter().map(EditionPartagee::Telle).collect();
         accord.lettres.push(GestePartage { editions });
         // Tel qu'ici des deux côtés, jusqu'à ce que mes mots soient arrivés : la fusion n'y voit rien à faire.
-        for doc in [&mut la_bas.projet, ancetre] {
+        for doc in [&mut d.la_bas.projet, &mut *d.ancetre] {
             tel_qu_ici(doc, &self.project, nom);
         }
+    }
+}
+
+impl Store {
+    /// Fermé pendant que mes mots attendaient de partir, le rideau repris est encore ici, à côté de `la`, qui l'a remplacé : ce
+    /// que j'y ai écrit y entre, et il s'en va.
+    fn y_porter_mes_mots(&mut self, repris: &str, la: &str, passe: &Rebati) {
+        let boards = &self.project.boards;
+        let (ici, vivant) = (rideau_seul(boards, repris, la), rideau_seul(boards, la, la));
+        let mots = ecrit_entre(&passe.rideau(repris, la), &ici, &vivant);
+        self.appliquer_par_le_nom(mots);
+        self.changer_d_un_bloc(|p| {
+            sans_fiche(p, repris);
+            oter(p, repris);
+        });
     }
 }
 

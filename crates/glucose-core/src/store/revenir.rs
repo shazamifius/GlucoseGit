@@ -47,7 +47,11 @@ impl<'a> Contenu<'a> {
     /// Jusqu'à ce numéro, lu par champ, et rien de plus.
     pub fn jusqu_a(n: u64) -> Self {
         let (lecture, marques) = (Lecture::ParChamp, &[][..]);
-        Self { n, lecture, marques }
+        Self {
+            n,
+            lecture,
+            marques,
+        }
     }
 
     fn rebatir(&self, salle: &CeQueLaSalleGarde) -> Rebati {
@@ -121,14 +125,23 @@ impl Store {
         if self.journal.is_open() {
             return None;
         }
-        let mut salle_d_ici =
-            rebatir_avec_les_repris(salle.base, salle.gestes, &|n, _| n <= salle.n, Lecture::ParChamp);
+        let mut salle_d_ici = rebatir_avec_les_repris(
+            salle.base,
+            salle.gestes,
+            &|n, _| n <= salle.n,
+            Lecture::ParChamp,
+        );
         let passe = retenu.map(|r| r.rebatir(&salle));
         let mut ancetre = match &passe {
             Some(p) => p.projet.clone(),
             None => sans_ancetre(&self.project, &salle_d_ici.projet),
         };
-        let accord = self.accorder_mes_rideaux(&mut salle_d_ici, &mut ancetre, passe.as_ref());
+        let accord = self.accorder_mes_rideaux(&mut rideaux::Documents {
+            la_bas: &mut salle_d_ici,
+            ancetre: &mut ancetre,
+            passe: passe.as_ref(),
+            marques: retenu.map_or(&[], |r| r.marques),
+        });
         let (mut la_bas, morts) = (salle_d_ici.projet, salle_d_ici.morts);
         // Un rideau d'avant les noms en prend un, loin de la salle ; ceux qu'elle connaît, une fois rentré.
         let connus = self.noms_connus_de(&[&la_bas, &ancetre]);
