@@ -2,7 +2,6 @@
 
 use super::file::rebaser;
 use super::{portes, Croisement, Participation};
-use crate::store::journal::partage::GestePartage;
 use crate::store::journal::reste_ici::ce_qui_arrive;
 use crate::store::journal::Transaction;
 use crate::store::noms_de_tableaux::ouvert_par;

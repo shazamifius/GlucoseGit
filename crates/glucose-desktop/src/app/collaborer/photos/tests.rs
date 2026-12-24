@@ -621,3 +621,57 @@ fn ici_5_la_cle_d_un_autre_n_est_pas_un_chemin_d_ici() {
         "la seule qui part est celle d'ici"
     );
 }
+
+/// **Une photo d'un rideau fermé ne se demande ni ne se sert** ; la même, posée aussi à la vue de tous, si.
+#[test]
+fn rideau_284_une_photo_d_un_rideau_ferme_ne_se_dit_a_personne() {
+    let photo = |id: &str, cle: &str| {
+        let mut i = BoardImage::new(id, 0.0, 0.0, 10.0, 10.0);
+        i.src = Some(cle.into());
+        i.affiche = Some(format!("affiche-{cle}"));
+        i
+    };
+    let mut p = glucose_core::store::Store::new("x").project;
+    let mut ferme = glucose_core::types::Board::new("ici-r1", "Rideau");
+    ferme.images = vec![photo("a", "secrete"), photo("b", "commune")];
+    let mut dedans = glucose_core::types::Board::new("ici-r1/2", "Dossier");
+    dedans.images = vec![photo("c", "au-fond")];
+    p.boards[0].images = vec![photo("d", "commune")];
+    p.boards.extend([ferme, dedans]);
+    let mut tues: Vec<&str> = d_un_rideau_ferme(&p).into_iter().collect();
+    tues.sort_unstable();
+    let attendu = ["affiche-au-fond", "affiche-secrete", "au-fond", "secrete"];
+    assert_eq!(tues, attendu);
+}
+
+/// **La même garde, de bout en bout** : quelqu'un la demande par sa clé, et rien ne part ; mon bonjour ne la nomme pas.
+#[test]
+fn rideau_284_qui_devine_la_cle_ne_recoit_rien() {
+    let mut app = GlucoseApp::new();
+    let posee = |cle: &str| {
+        let mut i = BoardImage::new(cle, 0.0, 0.0, 10.0, 10.0);
+        i.src = Some(cle.into());
+        i
+    };
+    let mut ferme = glucose_core::types::Board::new("ici-r1", "Rideau");
+    ferme.images = vec![posee(CLE), posee("absente")];
+    app.store.project.boards.push(ferme);
+    app.disque
+        .objets
+        .poser(CLE, Source::Memoire(Arc::new(vec![1, 2, 3])));
+    let passes = partage(&mut app, ecrivain(), Entree::Dedans);
+    let photos = |app: &mut GlucoseApp| app.lancement.agents.partage.as_mut().unwrap().photos.dire_bonjour();
+    photos(&mut app);
+    app.demander_ce_qui_manque();
+    assert_eq!(
+        lettre_partie(&passes, AU_PLUS),
+        Some((demande(&[], true), false)),
+        "le bonjour nomme une photo fermée"
+    );
+    app.une_lettre_qui_passe(d_alice(demande(&[CLE], false)));
+    assert_eq!(lettre_partie(&passes, ASSEZ), None, "elle est partie");
+    // Posée aussi à la vue de tous, elle part.
+    app.store.project.boards[0].images.push(posee(CLE));
+    app.une_lettre_qui_passe(d_alice(demande(&[CLE], false)));
+    assert!(lettre_partie(&passes, AU_PLUS).is_some(), "aveugle");
+}

@@ -1,35 +1,5 @@
 [
  {
-  "nom": "la demande ne s'écrit pas sur le disque",
-  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
-  "avant": "        self.dire_au_rideau_si_l_on_est_relie();\n        self.retenir_mes_rideaux();",
-  "apres": "        self.dire_au_rideau_si_l_on_est_relie();",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "partager_4"
-  ]
- },
- {
-  "nom": "le disque ne rend pas la demande",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/rideaux.rs",
-  "avant": "self.store.reprises.clone_from(&retenus.reprises);",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "partager_4"
-  ]
- },
- {
   "nom": "le disque ne rend pas les rideaux retirés",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/rideaux.rs",
   "avant": "self.store.rideaux_retires.clone_from(&retenus.retires);",
@@ -77,8 +47,8 @@
  {
   "nom": "l'attente se dit aussitôt",
   "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
-  "avant": "(!relie || a.depuis.elapsed() >= PATIENCE)",
-  "apres": "(!relie || a.depuis.elapsed() >= Duration::ZERO)",
+  "avant": "(a.depuis.elapsed() >= PATIENCE).then_some(IL_ATTEND)",
+  "apres": "Some(IL_ATTEND)",
   "cmd": [
    "cargo",
    "test",
@@ -92,8 +62,8 @@
  {
   "nom": "sans réseau, l'attente se tait",
   "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
-  "avant": "(!relie || a.depuis.elapsed() >= PATIENCE)",
-  "apres": "(a.depuis.elapsed() >= PATIENCE)",
+  "avant": "false => Some(SANS_REPONSE),",
+  "apres": "false => None,",
   "cmd": [
    "cargo",
    "test",
@@ -107,7 +77,7 @@
  {
   "nom": "l'attente se redit à chaque tour",
   "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
-  "avant": "                    a.dite = true;\n",
+  "avant": "                    a.dite = phrase;\n",
   "apres": "",
   "cmd": [
    "cargo",
@@ -150,25 +120,10 @@
   ]
  },
  {
-  "nom": "la languette repose la question d'ouvrir",
+  "nom": "la languette pose une question sans réponse utile",
   "fichier": "crates/glucose-desktop/src/app/rideaux/partager.rs",
-  "avant": "        if self.store.reprise_demandee(&tableau) {",
-  "apres": "        if false {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "partager_4"
-  ]
- },
- {
-  "nom": "trop tard pour renoncer, rien ne se dit",
-  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
-  "avant": "                self.store.rideau_retenu = Some(Retenue::RepriseDemandee);",
-  "apres": "",
+  "avant": "        if self.dire_ce_qui_le_retient(&tableau, vers) {",
+  "apres": "        if ouvert == Ouverture::MoiSeul && self.dire_ce_qui_le_retient(&tableau, vers) {",
   "cmd": [
    "cargo",
    "test",
@@ -182,8 +137,8 @@
  {
   "nom": "la boucle ne se réveille pas",
   "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
-  "avant": "filter(|a| !a.dite);",
-  "apres": "filter(|a| a.dite);",
+  "avant": "filter(|a| a.dite.is_none());",
+  "apres": "filter(|_| false);",
   "cmd": [
    "cargo",
    "test",
@@ -244,6 +199,36 @@
   "fichier": "crates/glucose-desktop/src/app/rideaux/partager.rs",
   "avant": "        self.garder_les_rideaux_choisis();\n        let refermes",
   "apres": "        let refermes",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "perdue, elle ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
+  "avant": "if relie { PAS_REPRIS } else { SANS_REPONSE }",
+  "apres": "return false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_4"
+  ]
+ },
+ {
+  "nom": "un autre document se dit repris",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/reprendre.rs",
+  "avant": "            if ferme {",
+  "apres": "            if ferme || store.mon_rideau(&a.tableau).is_none() {",
   "cmd": [
    "cargo",
    "test",

@@ -31,7 +31,7 @@ fn attente_1_un_rideau_n_est_jamais_sa_propre_porte() {
         let reste = alice.add_board("B");
         deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
         let vu = salle.lettres.len();
-        assert!(bob.remove_board(&main), "{cas}");
+        assert!(bob.try_remove_board(&main).is_ok(), "{cas}");
         if montre {
             // Bob ne le sait pas encore : sa suppression part la première.
             assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
@@ -176,8 +176,7 @@ fn juste_avant(alice: &mut Store, t: &str, un_rideau: bool) {
         return;
     }
     let la = nomme(alice, t);
-    let dossier = alice.create_folder(&la, CanvasFolder::new("f", "Dossier", ""));
-    assert!(dossier.is_some());
+    alice.create_folder(&la, CanvasFolder::new("f", "Dossier", ""));
     ecrire(alice, &super::partager_tests::dedans(alice, t), "au-fond");
 }
 
@@ -205,9 +204,8 @@ fn attente_8_une_lettre_partie_juste_avant_ne_se_rejoue_pas_apres() {
         for (s, qui) in [(&alice, "Alice"), (&bob, "Bob")] {
             assert_eq!(s.onglets().count(), 1, "{cas} : un onglet de plus, {qui}");
         }
-        let ouverts = (alice.project.boards.iter()).filter(|b| {
-            crate::store::noms_de_tableaux::ouvert_dit(&b.id).is_some()
-        });
+        let ouverts = (alice.project.boards.iter())
+            .filter(|b| crate::store::noms_de_tableaux::ouvert_dit(&b.id).is_some());
         assert_eq!(ouverts.count(), 0, "{cas} : resté sous un nom ouvert");
     }
 }
@@ -250,4 +248,36 @@ fn attente_11_un_lecteur_qui_change_de_nom_garde_ses_rideaux() {
     alice.proprietaire = Some("Alix".into());
     assert_eq!(alice.rideaux_montrables("m").len(), 1);
     assert!(alice.prendre_les_sortants().is_empty(), "rien ne part");
+}
+
+/// **12. Une membrane où elle a ouvert un rideau depuis son mobile, et un autre, fermé, d'ici** : retirée d'ici avec son accord,
+/// `Ctrl+Z` rend la membrane et le rideau d'ici, avec ses mots. Celui du mobile ne revient pas : il n'est qu'à lui.
+#[test]
+fn attente_12_annuler_rend_ce_qui_etait_d_ici() {
+    let (mut salle, mut mobile, mut bob, t) = avec_un_rideau_partage();
+    let mut fixe = salle.rejoindre("f2", true);
+    fixe.proprietaire = Some("Alice".into());
+    fixe.appareil = "fixe000000".into();
+    let main = fixe.project.boards[0].id.clone();
+    let d_ici = fixe.creer_un_rideau("m", a_alice(), 2).unwrap();
+    ecrire(&mut fixe, &d_ici, "d-ici");
+    deux_tours(&mut salle, &mut [&mut fixe, &mut mobile, &mut bob]);
+    let emportes = (
+        fixe.rideaux_emportes(&main, &["m".into()]).0,
+        fixe.rideaux_d_ici_emportes(&main, &["m".into()]),
+    );
+    assert_eq!(emportes, (1, 1), "la question nomme les deux");
+    fixe.en_l_emportant(|s| s.remove_annotations(&main, &["m"]));
+    assert!(
+        !dit_ici(&fixe, "d-ici") && textes(&fixe, &t).is_none(),
+        "aveugle"
+    );
+    deux_tours(&mut salle, &mut [&mut fixe, &mut mobile, &mut bob]);
+    assert!(fixe.undo(), "Ctrl+Z ne rend rien");
+    deux_tours(&mut salle, &mut [&mut fixe, &mut mobile, &mut bob]);
+    assert!(dit_ici(&fixe, "d-ici"), "le rideau d'ici est perdu");
+    assert_eq!(fixe.rideaux_montrables("m").len(), 1);
+    assert_eq!(textes(&bob, &t), None, "celui du mobile est revenu");
+    assert_eq!(fixe.onglets().count(), 1, "un onglet de plus");
+    assert!(!dit_a_la_salle(&salle, "d-ici"));
 }

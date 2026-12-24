@@ -33,6 +33,11 @@ impl NomsMorts {
         neufs
     }
 
+    /// Pour ce tri, ce nom est mort lui aussi.
+    pub(in crate::store) fn tenir_pour_mort(&mut self, nom: &str) {
+        self.0.insert(nom.to_string());
+    }
+
     /// **Ce geste, sans ce qui nomme un mort.**
     pub fn trier(&self, geste: &GestePartage) -> GestePartage {
         let mort: ATaire = &|nom| self.est_mort(nom);

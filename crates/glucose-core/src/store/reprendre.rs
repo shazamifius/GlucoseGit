@@ -14,8 +14,7 @@
 
 use super::journal::{difference, Main};
 use super::noms_de_tableaux::{
-    au_present, ferme_de, noms_sous, ouvert_dit, ouvert_par, renommer_partout, rideau_dit,
-    rideaux_dits, Neufs,
+    au_present, ferme_de, noms_sous, ouvert_dit, renommer_partout, rideau_dit, rideaux_dits, Neufs,
 };
 use super::rideau_ouvert::{Ouverture, Retenue};
 use super::Store;

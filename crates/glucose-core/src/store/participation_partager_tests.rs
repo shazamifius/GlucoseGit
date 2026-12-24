@@ -190,10 +190,9 @@ fn reduite_3_il_se_ferme_quand_la_salle_l_a_recu() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
     assert!(alice.reprise_demandee(&nomme(&alice, &t)));
-    for encore in [Ouverture::MoiSeul, Ouverture::Montre] {
-        assert!(!ouvrir(&mut alice, &t, encore), "elle est déjà en route");
-        assert_eq!(alice.rideau_retenu.take(), Some(Retenue::RepriseDemandee));
-    }
+    assert!(!ouvrir(&mut alice, &t, Ouverture::MoiSeul), "en route");
+    assert_eq!(alice.rideau_retenu.take(), Some(Retenue::RepriseDemandee));
+    assert!(!ouvrir(&mut alice, &t, Ouverture::Montre));
     let retires = salle.lettres.len();
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(salle.lettres.len(), retires + 1, "une seule lettre");

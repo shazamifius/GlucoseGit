@@ -202,8 +202,17 @@ fn test_une_reference_vers_un_absent_disparait() {
     let mut autre = Store::new("autre");
     let ab = autre.project.active_board_id.clone();
     let mut fleche = Annotation::arrow("a-1", 0.0, 0.0, 10.0, 10.0);
-    if let Annotation::Arrow { target_id, .. } = &mut fleche {
+    if let Annotation::Arrow {
+        target_id,
+        target_block_id,
+        target_text_sel,
+        ..
+    } = &mut fleche
+    {
         *target_id = Some("t-orpheline".into());
+        *target_block_id = Some("bloc".into());
+        let cite = "ce qu'elle citait".to_string();
+        *target_text_sel = Some(crate::types::TextSelection::Legacy(cite));
     }
     autre.add_annotation(&ab, fleche);
     store
@@ -215,6 +224,10 @@ fn test_une_reference_vers_un_absent_disparait() {
         .last()
         .and_then(|b| b.annotations.first())
         .expect("la flèche importée");
+    assert!(
+        !format!("{importee:?}").contains("citait"),
+        "la flèche garde la phrase d'un nœud qui n'est pas venu (🐞 284)"
+    );
     let Annotation::Arrow { target_id, .. } = importee else {
         panic!("une flèche");
     };

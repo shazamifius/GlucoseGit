@@ -178,9 +178,8 @@ impl Store {
         // rien à la salle, et ses rideaux fermés sont à lui.
         let a_signer = |c: &MembraneCurtain| {
             let ouvert = c.board_id.as_deref().and_then(ouvert_dit);
-            let y_ecrit = |r: &str| {
-                !lecteur && ouvert_par(r, &appareil) && !attendent.iter().any(|a| a == r)
-            };
+            let y_ecrit =
+                |r: &str| !lecteur && ouvert_par(r, &appareil) && !attendent.iter().any(|a| a == r);
             c.owner_id == ancien_id && ouvert.is_none_or(y_ecrit)
         };
         let a_changer = |c: &MembraneCurtain| {

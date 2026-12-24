@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "une photo d'un rideau fermé se demande",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
+  "avant": "        cles.retain(|c| !tues.contains(c.as_str()));\n",
+  "apres": "        let _ = &tues;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_284"
+  ]
+ },
+ {
+  "nom": "une photo d'un rideau fermé se sert à qui la devine",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
+  "avant": "cles.into_iter().filter(|c| !tues.contains(c.as_str()))",
+  "apres": "cles.into_iter().filter(|c| !tues.contains(c.as_str()) || !c.is_empty())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_284"
+  ]
+ },
+ {
+  "nom": "une photo posée aussi à la vue de tous ne se sert plus",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
+  "avant": "filter(|c| !ouvertes.contains(c))",
+  "apres": "filter(|c| ouvertes.contains(c) || !ouvertes.contains(c))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_284"
+  ]
+ },
+ {
+  "nom": "son affiche se dit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
+  "avant": ".flat_map(|i| i.src.as_deref().into_iter().chain(i.affiche.as_deref()))",
+  "apres": ".flat_map(|i| i.src.as_deref())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_284"
+  ]
+ },
+ {
+  "nom": "une flèche sans son bout garde la phrase qu'elle citait",
+  "fichier": "crates/glucose-core/src/store/importer.rs",
+  "avant": "            (*bloc, *passage) = (None, None);\n",
+  "apres": "            let _ = (&bloc, &passage);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "une_reference_vers_un_absent"
+  ]
+ }
+]

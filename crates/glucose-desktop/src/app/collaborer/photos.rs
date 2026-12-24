@@ -26,7 +26,9 @@ use crate::persist::objets::{Objets, Source};
 use crate::salle::lien::Passe;
 use glucose_core::salle::lettre::{Corps, Lettre};
 use glucose_core::store::journal::Main;
+use glucose_core::store::noms_de_tableaux::est_d_ici;
 use glucose_core::types::Project;
+use std::collections::HashSet;
 use std::sync::{mpsc, Arc};
 
 /// **Ce que le partage retient des photos.**
@@ -218,6 +220,19 @@ pub(super) fn cles_qui_manquent(projet: &Project, objets: &Objets) -> Vec<String
     cles
 }
 
+/// **Les clés qui ne sont que dans un rideau fermé** : une clé porte le nom de son fichier. Elles ne se demandent à personne —
+/// personne d'autre ne les a —, et ne se servent à personne, même à qui les devine.
+fn d_un_rideau_ferme(projet: &Project) -> HashSet<&str> {
+    let cles = |ferme: bool| {
+        (projet.boards.iter())
+            .filter(move |b| est_d_ici(&b.id) == ferme)
+            .flat_map(|b| &b.images)
+            .flat_map(|i| i.src.as_deref().into_iter().chain(i.affiche.as_deref()))
+    };
+    let ouvertes: HashSet<&str> = cles(false).collect();
+    cles(true).filter(|c| !ouvertes.contains(c)).collect()
+}
+
 /// **Q18 — les photos qui attendent quelqu'un qui les a** (demandé : *« une fonctionnalité
 /// super intéressante et visible »*) : la salle ne garde aucune photo ; tant que personne qui l'a
 /// n'est là, son cadre reste gris. Collaborer le dit, avec ce qui la fera venir.
@@ -267,7 +282,9 @@ impl GlucoseApp {
         }
         let bonjour = cp.photos.a_demander == Demander::Bonjour;
         cp.photos.a_demander = Demander::Rien;
-        let cles = cles_qui_manquent(&self.store.project, &self.disque.objets);
+        let mut cles = cles_qui_manquent(&self.store.project, &self.disque.objets);
+        let tues = d_un_rideau_ferme(&self.store.project);
+        cles.retain(|c| !tues.contains(c.as_str()));
         if bonjour || !cles.is_empty() {
             let _ = cp.photos.facteur.send(Course::Demande { cles, bonjour });
         }
@@ -291,7 +308,7 @@ impl GlucoseApp {
         let Some((cp, de)) = self.lancement.agents.partage.as_ref().zip(de) else {
             return;
         };
-        if cp.code.peut_ecrire() {
+        if cp.code.peut_ecrire() && !d_un_rideau_ferme(&self.store.project).contains(&*cle) {
             cp.photos.servir_la_video(registre, cle, depuis, de);
         }
     }
@@ -306,7 +323,8 @@ impl GlucoseApp {
                     return;
                 };
                 if cp.code.peut_ecrire() {
-                    for cle in cles {
+                    let tues = d_un_rideau_ferme(&self.store.project);
+                    for cle in cles.into_iter().filter(|c| !tues.contains(c.as_str())) {
                         cp.photos.porter(cle);
                     }
                 }

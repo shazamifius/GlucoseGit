@@ -98,11 +98,15 @@ fn trou_4_annuler_ne_rouvre_pas_un_rideau_repris_puis_retire() {
     alice.remove_annotations(&main, &["m"]);
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(textes(&alice, &t), None);
-    while alice.undo() {
+    assert!(alice.undo());
+    assert!(textes(&alice, &t).is_some(), "il est revenu à elle");
+    loop {
         deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
         assert_eq!(textes(&bob, &t), None, "Ctrl+Z l'a rouvert à Bob");
+        if !alice.undo() {
+            break;
+        }
     }
-    assert!(textes(&alice, &t).is_some(), "il est revenu à elle");
 }
 
 /// **5. Une borne basse, et le rideau retiré loin de la salle avec sa membrane** : il ne revient pas.

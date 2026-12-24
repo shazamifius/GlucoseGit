@@ -55,6 +55,17 @@ impl Store {
         siens.fold((0, 0), |(n, e), r| (n + 1, e + self.elements_du_rideau(r)))
     }
 
+    /// **Mes rideaux d'ici que ces notes emporteraient**, ouverts ou fermés : `Ctrl+Z` les rend.
+    pub fn rideaux_d_ici_emportes(&self, tableau: &str, notes: &[String]) -> usize {
+        let notes = (self.board(tableau).into_iter())
+            .flat_map(|b| &b.annotations)
+            .filter(|a| notes.iter().any(|n| n == a.id()));
+        let tableaux = notes
+            .flat_map(fiches_de)
+            .filter_map(|c| c.board_id.as_deref());
+        tableaux.filter(|t| self.mon_rideau(t).is_some()).count()
+    }
+
     /// **Ce geste, avec l'accord de retirer le rideau d'un autre de mes appareils.** Sans lui, il est refusé comme celui d'un
     /// autre : l'appareil est peut-être là, et rien ne le rendrait à ceux qui le lisent.
     pub fn en_l_emportant<R>(&mut self, geste: impl FnOnce(&mut Self) -> R) -> R {

@@ -4,9 +4,9 @@ use super::{portes, Participation};
 use crate::store::journal::partage::GestePartage;
 use crate::store::journal::reste_ici::tableaux_d_ici;
 use crate::store::journal::{Etiquette, Main, Signer};
-use crate::store::noms_de_tableaux::{au_present as nom_present, renommer_l_edition};
-use crate::store::rideau_ouvert::referme;
-use crate::store::Store;
+use crate::store::noms_de_tableaux::{au_present as nom_present, ouvert_par, renommer_l_edition};
+use crate::store::rideau_ouvert::{ouverts_dits, referme};
+use crate::store::{Retenue, Store};
 use crate::types::Project;
 
 impl Participation {
@@ -124,10 +124,17 @@ impl Store {
         else {
             return false;
         };
-        // Les noms que mes lettres en route tuent ne reviennent pas davantage.
+        // Les noms que mes lettres en route tuent ne reviennent pas davantage. Une reprise ne tue le sien qu'à son retour : d'ici là,
+        // ce pas l'attend.
         let mut morts = p.morts.clone();
-        for (.., part) in &p.en_attente {
+        for (.., part) in (p.en_attente.iter()).filter(|(_, _, geste, _)| geste.is_some()) {
             morts.apprendre(part);
+        }
+        // Le rideau d'un autre appareil, qui n'est plus là, ne se rend pas ; le reste du pas, si.
+        for nom in ouverts_dits(&geste, true) {
+            if !ouvert_par(nom, appareil) && project.boards.iter().all(|b| b.id != nom) {
+                morts.tenir_pour_mort(nom);
+            }
         }
         let le_pas = geste.clone();
         let geste = morts.trier(&au_present(geste, project, appareil));

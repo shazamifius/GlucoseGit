@@ -371,8 +371,8 @@ fn suivre_dans_l_annotation(r: &Renommage, a: &mut Annotation) {
 }
 
 /// Une flèche : ses deux bouts et son portail, en plus de ce que toute annotation porte. Les
-/// blocs et les sélections de texte visés sont des positions **dans** une carte : ils
-/// suivent la carte, sans nom à changer.
+/// blocs et les passages visés sont **dans** un nœud : ils le suivent, sans nom à changer, et partent
+/// avec lui.
 fn suivre_dans_la_fleche(r: &Renommage, a: &mut Annotation) {
     let Annotation::Arrow {
         id: _,
@@ -390,10 +390,10 @@ fn suivre_dans_la_fleche(r: &Renommage, a: &mut Annotation) {
         waypoints: _,
         source_id,
         target_id,
-        source_block_id: _,
-        target_block_id: _,
-        source_text_sel: _,
-        target_text_sel: _,
+        source_block_id,
+        target_block_id,
+        source_text_sel,
+        target_text_sel,
         long_text: _,
         target_board_id,
         membrane_id,
@@ -404,13 +404,17 @@ fn suivre_dans_la_fleche(r: &Renommage, a: &mut Annotation) {
     else {
         return;
     };
-    for reference in [
-        source_id,
-        target_id,
-        target_board_id,
-        membrane_id,
-        mirror_of,
+    // Un bout qui ne suit pas emporte ce qu'il citait : le passage resterait écrit dans la flèche, sans plus se voir (🐞 284).
+    for (bout, bloc, passage) in [
+        (source_id, source_block_id, source_text_sel),
+        (target_id, target_block_id, target_text_sel),
     ] {
+        r.suivre(bout);
+        if bout.is_none() {
+            (*bloc, *passage) = (None, None);
+        }
+    }
+    for reference in [target_board_id, membrane_id, mirror_of] {
         r.suivre(reference);
     }
     r.suivre_les_domaines(domains);
