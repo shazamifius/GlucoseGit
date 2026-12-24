@@ -94,7 +94,6 @@ use windows::Win32::System::Ole::{
     CF_DIBV5, CF_HDROP, CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE,
 };
 use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
-use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
 
 /// La borne d'un fichier promis : le flux est lu **dans le fil de l'interface**, pendant que le
 /// navigateur le remplit, et une page peut en promettre autant qu'elle veut.
@@ -416,35 +415,15 @@ fn bitmap_pose(objet: &IDataObject) -> Vec<Recu> {
 
 /// Les chemins d'un `CF_HDROP` — ce que `winit` transmettait, et rien de plus.
 fn fichiers_reels(objet: &IDataObject) -> Vec<std::path::PathBuf> {
-    let Some(medium) = tirer(objet, CF_HDROP.0, TYMED_HGLOBAL, -1) else {
+    let Some(mut medium) = tirer(objet, CF_HDROP.0, TYMED_HGLOBAL, -1) else {
         return Vec::new();
     };
-    let mut chemins = Vec::new();
-    // SAFETY: une mémoire globale demandée telle, dont un `CF_HDROP` est un `HDROP` ; chaque tampon
-    // porte sa longueur. Le support n'est rendu qu'à la fin, une fois : son clone est le même, et
-    // `medium` ne sert plus.
+    // SAFETY: `tirer` a rendu un support en `TYMED_HGLOBAL` : une mémoire globale valide, lue avant d'être rendue.
     unsafe {
-        let poignee = HDROP(medium.u.hGlobal.0);
-        let combien = DragQueryFileW(poignee, u32::MAX, None);
-        for i in 0..combien {
-            // Windows rend la longueur SANS le zéro terminal, et l'attend AVEC : un tampon
-            // de la longueur exacte se fait tronquer d'un caractère, silencieusement.
-            let taille = DragQueryFileW(poignee, i, None);
-            if taille == 0 {
-                continue;
-            }
-            let mut tampon = vec![0u16; taille as usize + 1];
-            let ecrit = DragQueryFileW(poignee, i, Some(&mut tampon));
-            if ecrit == 0 {
-                continue;
-            }
-            chemins.push(std::path::PathBuf::from(String::from_utf16_lossy(
-                &tampon[..ecrit as usize],
-            )));
-        }
-        ReleaseStgMedium(&mut medium.clone());
+        let octets = Bloc::prendre(medium.u.hGlobal).map(|b| b.copier());
+        ReleaseStgMedium(&mut medium);
+        octets.map_or_else(Vec::new, |o| super::fichiers_poses::chemins(&o))
     }
-    chemins
 }
 
 /// **Les fichiers qu'une page promet**, livrés en mémoire.

@@ -40,6 +40,8 @@ pub mod disque_d_ici;
 pub mod doigt;
 pub mod ecran;
 pub mod empreinte;
+#[cfg(any(windows, test))]
+mod fichiers_poses;
 pub mod fin;
 pub mod garde;
 pub mod graphique;

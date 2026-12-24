@@ -116,8 +116,12 @@ pub fn lire_les_fichiers() -> Result<Vec<std::path::PathBuf>, String> {
     if super::selection_wayland::actif() {
         return super::selection_wayland::lire_les_fichiers();
     }
+    #[cfg(windows)]
+    let liste = imp::lire_les_fichiers();
+    #[cfg(not(any(windows, target_os = "android")))]
+    let liste = lu(arboard::Clipboard::new().and_then(|mut c| c.get().file_list()));
     #[cfg(not(target_os = "android"))]
-    return lu(arboard::Clipboard::new().and_then(|mut c| c.get().file_list())).map(|l| {
+    return liste.map(|l| {
         (l.unwrap_or_default().into_iter())
             .filter(|c| c.exists())
             .collect()
@@ -253,6 +257,7 @@ pub(crate) fn bloc_global(octets: &[u8]) -> Result<windows::Win32::Foundation::H
 
 #[cfg(windows)]
 mod imp {
+    use super::super::{depot_windows::Bloc, fichiers_poses};
     use super::FORMAT;
     use windows::core::HSTRING;
     use windows::Win32::Foundation::{GlobalFree, HGLOBAL};
@@ -262,6 +267,7 @@ mod imp {
     use windows::Win32::System::Memory::{
         GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
     };
+    use windows::Win32::System::Ole::CF_HDROP;
 
     pub(super) fn format() -> Result<u32, String> {
         // SAFETY: le nom est une `HSTRING`, finie par un zéro, qui vit jusqu'au retour de l'appel.
@@ -314,6 +320,20 @@ mod imp {
             let _ = GlobalUnlock(bloc);
             Ok(bloc)
         }
+    }
+
+    /// Les fichiers copiés : la liste se lit dans son bloc, jamais au-delà (🐞 303).
+    pub(super) fn lire_les_fichiers() -> super::Lu<Vec<std::path::PathBuf>> {
+        let _ouvert = Ouvert::prendre()?;
+        // SAFETY: le presse-papiers reste ouvert jusqu'à la fin de la fonction (`_ouvert`) : le bloc qu'il prête est une
+        // mémoire globale valide, copiée avant qu'il se referme.
+        let octets = unsafe {
+            let Ok(donnee) = GetClipboardData(u32::from(CF_HDROP.0)) else {
+                return Ok(None);
+            };
+            Bloc::prendre(HGLOBAL(donnee.0)).map(|b| b.copier())
+        };
+        Ok(octets.map(|o| fichiers_poses::chemins(&o)))
     }
 
     pub fn lire_un_lot() -> super::Lu<super::LotALire> {
