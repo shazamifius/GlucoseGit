@@ -42,6 +42,7 @@ fn repris_du_fixe(la: bool) -> Scene {
     let avant = (ferme(&mobile), salle.lettres.len());
     assert!(textes(&mobile, &t).is_some());
     assert!(ouvrir(&mut fixe, &t, Ouverture::MoiSeul));
+    echanger(&mut salle, &mut [&mut fixe]);
     ecrire(&mut fixe, &t, "seul-au-fixe");
     for _ in 0..2 {
         echanger(&mut salle, &mut [&mut fixe, &mut bob]);

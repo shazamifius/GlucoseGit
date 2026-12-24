@@ -38,7 +38,7 @@ impl GestePartage {
 
 /// **Cette lettre, ou rien** si elle touche au rideau qu'un autre appareil a ouvert.
 pub fn ecarter(geste: GestePartage, de_qui: DeQui) -> GestePartage {
-    match interdit(geste.touches(), de_qui) {
+    match interdit(geste.touches(), de_qui, &|_| false) {
         Some(_) => GestePartage::default(),
         None => geste,
     }
@@ -66,10 +66,12 @@ pub(super) fn sans_ceux_des_autres(mut geste: GestePartage, appareil: &str) -> G
 }
 
 /// **Le rideau d'un autre appareil auquel ces éditions n'ont pas le droit de toucher** : elles y écrivent, posent ou changent sa
-/// fiche, ouvrent un de ses tableaux par un dossier, ou le retirent.
+/// fiche, ouvrent un de ses tableaux par un dossier, ou le retirent. `repris` : ceux d'ici qui ne se lisent plus que, leur
+/// reprise demandée.
 pub(super) fn interdit<'a>(
     touches: impl Iterator<Item = Touche<'a>> + Clone,
     (appareil, nom): DeQui,
+    repris: &dyn Fn(&str) -> bool,
 ) -> Option<&'a str> {
     let edits = touches.clone().filter_map(|t| match t {
         Touche::Telle(e) => Some(e),
@@ -79,7 +81,7 @@ pub(super) fn interdit<'a>(
         .filter(|c| Some(&*c.owner_id) == nom)
         .filter_map(rideau_de)
         .collect();
-    let d_un_autre = |r: &&str| !ouvert_par(r, appareil);
+    let d_un_autre = |r: &&str| !ouvert_par(r, appareil) || repris(r);
     let mut touches = touches;
     touches.find_map(|t| {
         let (retire, ici) = match t {

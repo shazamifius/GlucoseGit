@@ -88,6 +88,7 @@ impl Salle {
         st.appareil = format!("appareil{marque}");
         st.load_project((**p).clone());
         assert!(st.rejoindre(marque, ecrivain, *n));
+        st.relier_a_la_salle(true);
         self.livrer(&mut st);
         st
     }
@@ -101,6 +102,7 @@ pub(super) fn depart() -> (Salle, Store, Store) {
     alice.appareil = "appareila7".into();
     alice.load_project(p);
     assert!(alice.partager_ce_canevas("a7"));
+    alice.relier_a_la_salle(true);
     let mut salle = Salle::default();
     salle.poster(&mut alice);
     salle.livrer(&mut alice);

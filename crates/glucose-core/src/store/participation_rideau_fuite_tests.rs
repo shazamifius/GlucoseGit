@@ -22,14 +22,18 @@ struct Scene {
 }
 
 impl Scene {
-    /// Le rideau repris, et « prive » écrit dedans. `dans_la_salle` : la reprise est déjà arrivée.
-    fn reprise(dans_la_salle: bool) -> Self {
+    /// Le rideau repris, et « prive » écrit dedans. `au_loin` : repris loin de la salle, et fermé en y rentrant.
+    fn reprise(au_loin: bool) -> Self {
         let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
         let partage = alice.project.clone();
-        assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-        if dans_la_salle {
-            echanger(&mut salle, &mut [&mut alice, &mut bob]);
+        if au_loin {
+            alice = ferme(&alice);
         }
+        assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+        if au_loin {
+            rentrer(&salle, &mut alice, salle.lettres.len(), "a4");
+        }
+        echanger(&mut salle, &mut [&mut alice, &mut bob]);
         ecrire(&mut alice, &t, "prive");
         alice.update_annotation(&nomme(&alice, &t), "ferme", |a| {
             *a = Annotation::text("ferme", 0.0, 0.0, "prive-aussi");
@@ -80,7 +84,7 @@ fn fuite_ce_qu_on_ecrit_apres_la_reprise_ne_part_par_aucun_chemin() {
                 s.alice.undo();
                 s.echanger();
             }
-            assert_eq!(a_qui(&s.alice, &s.t), Some(Ouverture::Montre));
+            assert_eq!(a_qui(&s.alice, &s.t), Some(Ouverture::MoiSeul));
         }),
         ("annuler, puis tout refaire", |s| {
             for _ in 0..3 {
@@ -118,18 +122,21 @@ fn fuite_ce_qu_on_ecrit_apres_la_reprise_ne_part_par_aucun_chemin() {
             s.echanger();
         }),
     ];
-    for dans_la_salle in [true, false] {
+    for au_loin in [true, false] {
         for (cas, chemin) in &chemins {
-            let mut s = Scene::reprise(dans_la_salle);
+            let mut s = Scene::reprise(au_loin);
             chemin(&mut s);
-            s.rien_n_est_parti(&format!("{cas} (reprise arrivée : {dans_la_salle})"));
+            s.rien_n_est_parti(&format!("{cas} (repris au loin : {au_loin})"));
         }
     }
 }
 
-/// Les deux lettres d'Alice qui attendent se perdent deux fois. La seconde fois, juste avant qu'elle les redise, Bob a retiré
+/// Les `perdues` premières lettres d'Alice se perdent, deux fois de suite. La seconde fois, juste avant qu'elle les redise, Bob a retiré
 /// la membrane de son rideau. Rend tout ce que la salle a reçu.
-fn perdues_deux_fois((mut salle, mut alice, mut bob, t): (Salle, Store, Store, String)) -> String {
+fn perdues_deux_fois(
+    (mut salle, mut alice, mut bob, t): (Salle, Store, Store, String),
+    perdues: [usize; 2],
+) -> String {
     let main = alice.project.boards[0].id.clone();
     salle.livrer(&mut bob);
     let mut redites = 0;
@@ -140,13 +147,17 @@ fn perdues_deux_fois((mut salle, mut alice, mut bob, t): (Salle, Store, Store, S
             bob.remove_annotations(&main, &["m"]);
             salle.poster(&mut bob);
         }
-        poster_sauf(2, &mut salle, &mut alice);
+        poster_sauf(perdues[n], &mut salle, &mut alice);
         salle.livrer(&mut alice);
         redites += alice.prendre_les_sautees().0;
     }
-    assert_eq!(redites, 4, "les deux lettres sont redites deux fois");
+    assert!(redites >= 2, "la première lettre est redite deux fois");
+    for _ in 0..2 {
+        salle.poster(&mut alice);
+        salle.livrer(&mut alice);
+    }
+    ecrire(&mut alice, &t, "prive");
     salle.poster(&mut alice);
-    salle.livrer(&mut alice);
     assert!(textes(&alice, &t).is_some_and(|l| !l.is_empty()));
     assert!(
         alice.membrane_du_rideau(&nomme(&alice, &t)).is_some(),
@@ -163,7 +174,7 @@ fn fuite_une_lettre_perdue_deux_fois_ne_dit_pas_le_rideau() {
     alice.remove_annotations("main", &["m"]);
     alice.partager_les_gestes();
     assert!(alice.undo(), "la membrane revient");
-    let parti = perdues_deux_fois((salle, alice, bob, t));
+    let parti = perdues_deux_fois((salle, alice, bob, t), [2, 2]);
     assert!(!parti.contains("à moi seule"), "{parti}");
 }
 
@@ -173,8 +184,7 @@ fn fuite_une_ouverture_perdue_deux_fois_ne_dit_pas_la_suite() {
     let (salle, mut alice, bob, t) = avec_un_rideau();
     assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-    ecrire(&mut alice, &t, "prive");
-    let parti = perdues_deux_fois((salle, alice, bob, t));
+    let parti = perdues_deux_fois((salle, alice, bob, t), [1, 1]);
     assert!(!parti.contains("prive"), "{parti}");
 }
 

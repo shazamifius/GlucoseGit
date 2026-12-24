@@ -81,12 +81,6 @@ pub(super) fn ferme_de(ouvert: &str) -> Option<String> {
     ouvert.strip_prefix(OUVERT).map(|r| format!("{ICI}{r}"))
 }
 
-/// **Le nom ouvert que ce nom d'ici ferme** ; aucun s'il n'a jamais été ouvert.
-pub(super) fn ouvert_de(ici: &str) -> Option<String> {
-    rideau_dit(ici).filter(|r| r.contains('~'))?;
-    ici.strip_prefix(ICI).map(|r| format!("{OUVERT}{r}"))
-}
-
 /// Ce qu'un rideau garde quand on l'ouvre et quand on le reprend.
 pub(super) fn racine(nom: &str) -> Option<&str> {
     let rideau = rideau_dit(nom)?;

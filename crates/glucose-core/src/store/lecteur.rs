@@ -17,7 +17,7 @@
 use super::interdit::{interdit, DeQui, Touche};
 use super::journal::Edit;
 use super::noms_de_tableaux::{ouvert_dit, ouvert_par};
-use super::rideau_ouvert::fiches_de;
+use super::rideau_ouvert::{fiches_de, Retenue};
 use super::Store;
 
 impl Store {
@@ -27,9 +27,11 @@ impl Store {
     }
 
     /// **Ne fait-on que regarder ce tableau ?** Tout le canevas pour un lecteur ; pour chacun, le rideau qu'un autre
-    /// montre, et ce qu'on ouvre depuis lui.
+    /// montre ou que je reprends, et ce qu'on ouvre depuis lui.
     pub fn lecteur_de(&self, tableau: &str) -> bool {
-        self.lecteur() || self.montre_par_un_autre(tableau).is_some()
+        self.lecteur()
+            || self.reprise_demandee(tableau)
+            || self.montre_par_un_autre(tableau).is_some()
     }
 
     /// **Qui montre ce tableau, ouvert depuis un autre appareil** : le nom de son propriétaire. `None` s'il est à tous, ou ouvert
@@ -76,11 +78,26 @@ impl Store {
             }
             return true;
         }
+        if self.reprise_demandee(tableau) {
+            self.rideau_retenu = Some(Retenue::RepriseDemandee);
+            return true;
+        }
         let Some(nom) = self.montre_par_un_autre(tableau).map(str::to_string) else {
             return false;
         };
         self.rideau_refuse = Some(nom);
         true
+    }
+
+    /// Mes rideaux ouverts que ces éditions retirent ([`Store::rideaux_retires`]).
+    fn retenir_ceux_que_je_retire(&mut self, edits: &[Edit]) {
+        let retires = edits.iter().filter_map(|e| match e {
+            Edit::Board { slot } if slot.after.is_none() => slot.before.as_deref(),
+            _ => None,
+        });
+        let miens = retires
+            .filter(|b| ouvert_dit(&b.id) == Some(&b.id) && ouvert_par(&b.id, &self.appareil));
+        self.rideaux_retires.extend(miens.map(|b| b.id.clone()));
     }
 
     /// **Les éditions qu'on n'a pas le droit de faire, défaites avant d'être vues** : le geste entier est retourné,
@@ -95,9 +112,13 @@ impl Store {
                 let touches = edits.iter().map(Touche::Telle);
                 let (appareil, nom) = self.de_qui();
                 let de_qui = (appareil, nom.filter(|_| self.emporte));
-                match interdit(touches, de_qui).filter(|_| !self.revient) {
+                let repris = |r: &str| self.reprises.contains(r);
+                match interdit(touches, de_qui, &repris).filter(|_| !self.revient) {
                     Some(rideau) => rideau.to_string(),
-                    None => return false,
+                    None => {
+                        self.retenir_ceux_que_je_retire(edits);
+                        return false;
+                    }
                 }
             }
         };

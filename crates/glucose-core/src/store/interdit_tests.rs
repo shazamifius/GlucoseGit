@@ -64,7 +64,7 @@ fn geste(edits: Vec<Edit>) -> GestePartage {
 /// Ce que dit la règle, et ce qu'en fait la lecture : la lettre écartée est vide, l'autre intacte.
 fn refuse(edits: Vec<Edit>, de_qui: DeQui) -> bool {
     let g = geste(edits);
-    let touche = interdit(g.touches(), de_qui).map(str::to_string);
+    let touche = interdit(g.touches(), de_qui, &|_| false).map(str::to_string);
     let lue = ecarter(g.clone(), de_qui);
     match &touche {
         Some(r) => assert_eq!((r.as_str(), lue), (RIDEAU, GestePartage::default())),
@@ -151,8 +151,12 @@ fn interdit_536_un_glisser_se_refuse() {
                 folders: Vec::new(),
             })],
         };
-        assert_eq!(interdit(g.touches(), DE_BOB).is_some(), touche, "{ou}");
-        assert_eq!(interdit(g.touches(), D_ALICE), None, "{ou}");
+        assert_eq!(
+            interdit(g.touches(), DE_BOB, &|_| false).is_some(),
+            touche,
+            "{ou}"
+        );
+        assert_eq!(interdit(g.touches(), D_ALICE, &|_| false), None, "{ou}");
     }
 }
 

@@ -16,12 +16,13 @@ fn deux_tours(salle: &mut Salle, a: &mut Store, b: &mut Store) {
 }
 
 /// **La Time Machine d'Alice ne change pas à qui son rideau est ouvert** : fermé, un état où il était ouvert ne le rouvre pas ;
-/// ouvert, un état où il était fermé le reprend, et ce qu'elle y avait écrit seule ne part pas.
+/// ouvert, un état où il était fermé le laisse tel qu'aujourd'hui, et ce qu'elle y avait écrit seule ne part pas.
 #[test]
 fn attaque_restaurer_ne_montre_rien() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     let ouvert = alice.project.clone();
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    deux_tours(&mut salle, &mut alice, &mut bob);
     ecrire(&mut alice, &t, "seule");
     deux_tours(&mut salle, &mut alice, &mut bob);
     let ferme = alice.project.clone();
@@ -30,14 +31,15 @@ fn attaque_restaurer_ne_montre_rien() {
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
     rien_chez(&bob, &t);
 
+    alice.remove_annotations(&nomme(&alice, &t), &["seule"]);
     assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
     deux_tours(&mut salle, &mut alice, &mut bob);
     assert!(textes(&bob, &t).is_some());
     remonter(&mut alice, &ferme);
     deux_tours(&mut salle, &mut alice, &mut bob);
-    assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
-    assert_eq!(textes(&alice, &t), mots(&["ferme", "seule"]));
-    rien_chez(&bob, &t);
+    assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre));
+    assert_eq!(textes(&alice, &t), mots(&["ferme"]));
+    assert_eq!(textes(&bob, &t), mots(&["ferme"]));
     assert!(!dit(&salle, "seule"));
 }
 
@@ -47,6 +49,7 @@ fn attaque_un_nom_mort_ne_renait_pas() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     let ouverture = salle.lettres.last().unwrap().1.clone();
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    deux_tours(&mut salle, &mut alice, &mut bob);
     ecrire(&mut alice, &t, "seule");
     deux_tours(&mut salle, &mut alice, &mut bob);
     let n = salle.lettres.len() as u64 + 1;
@@ -69,6 +72,7 @@ fn attaque_une_copie_d_avant_ne_defait_pas_la_reprise() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     let (mut copie, vu) = (ferme(&alice), salle.lettres.len());
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    deux_tours(&mut salle, &mut alice, &mut bob);
     ecrire(&mut alice, &t, "seule");
     deux_tours(&mut salle, &mut alice, &mut bob);
     rentrer(&salle, &mut copie, vu, "c1");
@@ -81,7 +85,7 @@ fn attaque_une_copie_d_avant_ne_defait_pas_la_reprise() {
     assert_eq!(textes(&alice, &t), mots(&["ferme", "seule"]));
 }
 
-/// **La copie d'un document où mon rideau est fermé, sur un autre appareil** : au retour, elle ne retire pas ce qu'elle n'a pas
+/// **La copie d'un document où mon rideau est ouvert, sur un autre appareil** : la demande reste sur le mien ; au retour, elle ne retire pas ce qu'elle n'a pas
 /// ouvert, si elle n'est pas du même propriétaire.
 #[test]
 fn attaque_la_copie_d_un_autre_ne_reprend_pas_mon_rideau() {
@@ -89,6 +93,7 @@ fn attaque_la_copie_d_un_autre_ne_reprend_pas_mon_rideau() {
     let vu = salle.lettres.len();
     let mut copie = ferme(&alice);
     assert!(ouvrir(&mut copie, &t, Ouverture::MoiSeul));
+    copie.reprises.clear();
     (copie.appareil, copie.proprietaire) = ("ailleurs00".into(), Some("Eve".into()));
     rentrer(&salle, &mut copie, vu, "e1");
     for _ in 0..2 {

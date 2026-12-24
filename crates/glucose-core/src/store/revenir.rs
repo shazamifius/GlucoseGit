@@ -137,6 +137,7 @@ impl Store {
         }
         self.reposer_mes_portes(portes);
         let rapatries = self.rapatrier_mes_rideaux();
+        self.rideaux_retires.clear();
         self.revient = false;
         entre.then_some(Revenu {
             conflits: fusion.conflits,
@@ -151,9 +152,11 @@ impl Store {
     /// **La salle, jusqu'où ce document la contient à coup sûr** — et les ouvertures de mes rideaux : une lettre refusée retient ce
     /// numéro bien avant elles, mais ils portent leur nom.
     fn le_passe_commun(&self, salle: &CeQueLaSalleGarde, (n, lecture): (u64, Lecture)) -> Project {
-        let ici = |r: &str| self.project.boards.iter().any(|b| b.id == r);
+        let su = |r: &str| {
+            self.rideaux_retires.contains(r) || self.project.boards.iter().any(|b| b.id == r)
+        };
         let mienne = |g: &GestePartage| {
-            ouverts_dits(g, true).any(|r| ouvert_par(r, &self.appareil) && ici(r))
+            ouverts_dits(g, true).any(|r| ouvert_par(r, &self.appareil) && su(r))
         };
         let compris = |m, g: &GestePartage| m <= n || mienne(g);
         rebatir_avec(salle.base, salle.gestes, &compris, lecture).0
@@ -242,6 +245,10 @@ impl Store {
                     }
                 }
                 Version::Note(mut note) => {
+                    // Un rideau n'a qu'une porte : celle d'un autre, posée une seconde fois, ferait écarter toute la lettre.
+                    if let Annotation::Membrane { curtains, .. } = &mut note {
+                        curtains.clear();
+                    }
                     note.set_id(self.generate_id("ann"));
                     note.translate(note.bounds().width + ECART_D_UNE_COPIE, 0.0);
                     b.annotations.push(note.clone());

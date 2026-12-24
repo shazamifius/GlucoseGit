@@ -16,6 +16,8 @@ pub(super) fn ferme(s: &Store) -> Store {
     loin.load_project(s.project.clone());
     loin.proprietaire.clone_from(&s.proprietaire);
     loin.appareil.clone_from(&s.appareil);
+    loin.reprises.clone_from(&s.reprises);
+    loin.rideaux_retires.clone_from(&s.rideaux_retires);
     loin
 }
 
@@ -54,6 +56,7 @@ fn revenir_de(salle: &Salle, s: &mut Store, vu: Option<u64>, marque: &str) -> Re
     };
     let lecture = crate::store::journal::par_propriete::Lecture::ParChamp;
     let revenu = s.revenir_dans_la_salle(garde, vu.map(|vu| (vu, lecture)), marque, true);
+    s.relier_a_la_salle(true);
     revenu.unwrap()
 }
 

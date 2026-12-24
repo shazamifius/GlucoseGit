@@ -29,19 +29,23 @@ pub(super) fn rien_chez(bob: &Store, t: &str) {
     assert_eq!(bob.onglets().count(), 1, "aucun onglet n'en naît");
 }
 
-/// **Alice remonte à un moment d'avant l'ouverture** : son rideau est repris, chez tous.
+/// **Alice remonte à un moment d'avant l'ouverture** : son rideau reste ouvert, tel qu'aujourd'hui. Ce qui a été écrit fermé ne
+/// se montre pas ; le reprendre est à elle.
 #[test]
-fn scene_3_remonter_avant_l_ouverture_c_est_reprendre() {
+fn scene_3_remonter_avant_l_ouverture_ne_montre_rien_d_alors() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+    ecrire(&mut alice, &t, "secret");
     let avant = alice.project.clone();
+    alice.remove_annotations(&nomme(&alice, &t), &["secret"]);
     ouvrir(&mut alice, &t, Ouverture::Montre);
     ecrire(&mut alice, &t, "ouvert");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     remonter(&mut alice, &avant);
-    assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert_eq!(textes(&alice, &t), mots(&["ferme"]));
-    rien_chez(&bob, &t);
+    for s in [&alice, &bob] {
+        assert_eq!(textes(s, &t), mots(&["ferme", "ouvert"]));
+    }
+    assert!(!dit(&salle, "secret"));
 }
 
 /// **Alice supprime la membrane et son rideau ouvert, puis remonte au temps où il l'était** : il revient fermé, à elle seule.
@@ -130,12 +134,15 @@ fn scene_11_remonter_a_travers_le_rideau_d_un_autre_n_y_touche_pas() {
     }
 }
 
-/// **Alice défait tout, puis refait tout** : le rideau se reprend, disparaît avec sa création, et revient à elle seule ; il se
-/// rouvre quand la salle a numéroté sa reprise.
+/// **Alice défait tout, puis refait tout** : `Ctrl+Z` demande la reprise et attend qu'elle soit reçue ; le rideau disparaît
+/// ensuite avec sa création, et revient à elle seule. Refaire ne le rouvre pas.
 #[test]
 fn scene_7_tout_defaire_puis_tout_refaire() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     ecrire(&mut alice, &t, "ouvert");
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    while alice.undo() {}
+    assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre), "elle attend");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     while alice.undo() {}
     assert_eq!(textes(&alice, &t), None);
@@ -145,10 +152,10 @@ fn scene_7_tout_defaire_puis_tout_refaire() {
     while alice.redo() {
         echanger(&mut salle, &mut [&mut alice, &mut bob]);
     }
-    for s in [&alice, &bob] {
-        assert_eq!(textes(s, &t), mots(&["ferme", "ouvert"]));
-        assert_eq!(s.rideaux_de("m").len(), 1);
-    }
+    assert_eq!(textes(&alice, &t), mots(&["ferme", "ouvert"]));
+    assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
+    assert_eq!(alice.rideaux_de("m").len(), 1);
+    rien_chez(&bob, &t);
 }
 
 /// **Bob revient sans passé commun** : le rideau repris ne revient chez personne.
@@ -172,6 +179,7 @@ fn scene_8_revenir_sans_passe_ne_rouvre_rien() {
 fn scene_10_changer_de_nom_ne_perd_pas_le_rideau_repris() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     ouvrir(&mut alice, &t, Ouverture::MoiSeul);
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
     let neuf = CurtainOwner {
         id: "Alix".into(),
         name: "Alix".into(),

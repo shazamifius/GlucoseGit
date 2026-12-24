@@ -96,15 +96,15 @@ impl Store {
         rencontres
     }
 
-    /// **Un autre de mes appareils retire un rideau que j'ai ouvert d'ici** : il se ferme d'abord, et ce que j'y ai écrit reste.
+    /// **La salle retire un rideau que j'ai ouvert d'ici** — ma reprise lui est arrivée, ou un autre de mes appareils l'a
+    /// retiré : il se ferme d'abord, et ce que j'y ai écrit reste.
     fn refermer_ce_qu_une_arrivee_retire(&mut self) {
         let Some(p) = self.partage.as_ref().filter(|_| !self.journal.is_open()) else {
             return;
         };
         let la = |r: &&str| self.project.boards.iter().any(|b| b.id == *r);
-        let a_moi = |id: &str| p.en_attente.iter().any(|(mien, ..)| mien == id);
         let retires: Vec<String> = (p.arrivees.iter())
-            .filter(|a| a.n > p.confirme && !a_moi(&a.id))
+            .filter(|a| a.n > p.confirme && p.vaut_reprise(&a.id))
             .flat_map(|a| ouverts_dits(&a.geste, false))
             .filter(|r| ouvert_par(r, &self.appareil))
             .filter(la)
@@ -115,6 +115,24 @@ impl Store {
 }
 
 impl Participation {
+    /// Cette lettre, si elle retire un de mes rideaux, le reprend : elle est d'un autre appareil, ou c'est ma demande. La mienne
+    /// qui supprime la membrane a déjà fait ici ce qu'elle dit, et `Ctrl+Z` la défait.
+    fn vaut_reprise(&self, id: &str) -> bool {
+        let la_mienne = self.en_attente.iter().find(|(mien, ..)| mien == id);
+        la_mienne.is_none_or(|(_, _, geste, _)| geste.is_none())
+    }
+
+    /// La reprise de ce rideau est partie, et n'est pas revenue.
+    pub(in crate::store) fn reprise_en_route(&self, rideau: &str) -> bool {
+        let demandes = self
+            .en_attente
+            .iter()
+            .filter(|(_, _, geste, _)| geste.is_none());
+        demandes
+            .into_iter()
+            .any(|(.., part)| ouverts_dits(part, false).any(|r| r == rideau))
+    }
+
     /// Une de mes lettres, pas encore numérotée, dit quelque chose de ce rideau.
     pub(in crate::store) fn dit_encore(&self, rideau: &str) -> bool {
         let en_parle = |part: &GestePartage| {

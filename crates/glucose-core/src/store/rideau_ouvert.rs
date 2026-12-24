@@ -2,13 +2,12 @@
 //! l'appareil où il l'a ouvert (« on peut définir […] que personne ne peut modifier à part lui sur son rideau »).
 //!
 //! **L'ouvrir ou le reprendre change son nom** (`noms_de_tableaux`), et sa fiche avec. Ouvert, il part entier, comme un tableau
-//! qui naît. Repris, son nom ouvert meurt chez tous (`journal/noms_morts`) et ce qu'il contient reste ici.
+//! qui naît. Repris (`reprendre`), son nom ouvert meurt chez tous (`journal/noms_morts`) et ce qu'il contient reste ici.
 
 use super::journal::partage::{EditionPartagee, GestePartage};
 use super::journal::Edit;
 use super::noms_de_tableaux::{
-    est_d_ici, est_un_rideau, noms_sous, ouvert_de, ouvert_dit, ouvert_par, racine,
-    renommer_partout, vivant, Neufs,
+    est_d_ici, est_un_rideau, noms_sous, ouvert_dit, ouvert_par, racine, renommer_partout, Neufs,
 };
 use super::Store;
 use crate::types::{Annotation, CurtainEditable, CurtainVisibility, MembraneCurtain, Project};
@@ -49,19 +48,10 @@ pub enum Retenue {
     SansMarque,
     /// Sa membrane est dans un rideau fermé, ou n'est plus là : personne n'en verrait la porte.
     SansPorte,
+    /// Sa reprise est demandée : jusqu'à ce que la salle l'ait reçue, il ne se lit plus que.
+    RepriseDemandee,
     /// Quelqu'un de présent a un Glucose qui ne connaît pas cette règle : il y écrirait, et garderait le rideau après la reprise.
     TropAncien,
-    /// La salle n'a pas encore reçu sa reprise.
-    RepriseEnRoute,
-}
-
-/// Ce qu'est devenu un pas de ma pile qui ouvrait ou reprenait un rideau.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum PasDOuverture {
-    Fait,
-    Rien,
-    /// Il ne peut pas encore se rouvrir : le pas attend dans la pile.
-    TropTot,
 }
 
 impl Store {
@@ -84,33 +74,24 @@ impl Store {
         a_moi.then(|| Ouverture::de(c))
     }
 
-    /// **Ouvre mon rideau aux autres, ou le reprend**, en un geste que `Ctrl+Z` défait. Rend le nom que son tableau porte
-    /// désormais ; `None` si rien ne change, s'il n'est pas à moi, ou si quelque chose le retient de s'ouvrir
-    /// ([`Store::ce_qui_le_retient`]). Le reprendre se peut toujours : les rideaux que j'avais ouverts dedans se ferment avec lui.
-    pub fn ouvrir_mon_rideau(&mut self, tableau: &str, a_qui: Ouverture) -> Option<String> {
+    /// **Ouvre mon rideau aux autres**, en un geste. Rend le nom que son tableau porte désormais ; `None` s'il n'est pas à moi,
+    /// s'il est déjà ouvert, ou si quelque chose le retient ([`Store::ce_qui_le_retient`]).
+    pub fn ouvrir_mon_rideau(&mut self, tableau: &str) -> Option<String> {
         if self.lecteur() || self.journal.is_open() {
             return None;
         }
-        // Ce qui s'est fait sous l'ancien nom part sous l'ancien nom : ouvert puis repris avant tout envoi, le rideau partait sans
-        // son tableau, et la porte retirée par un autre ne revenait que chez moi.
+        // Ce qui s'est fait sous l'ancien nom part sous l'ancien nom.
         self.partager_les_gestes();
-        self.mon_rideau(tableau).filter(|o| *o != a_qui)?;
-        let neufs = match a_qui {
-            Ouverture::MoiSeul => self.noms_a_changer(Some(tableau)),
-            Ouverture::Montre if self.ce_qui_le_retient(tableau).is_some() => return None,
-            Ouverture::Montre => {
-                let nom = self.nom_ouvert(tableau)?;
-                noms_sous(&self.project, tableau, &nom)
-            }
-        };
-        let nom = neufs.get(tableau)?.clone();
+        (self.mon_rideau(tableau)).filter(|o| *o == Ouverture::MoiSeul)?;
+        if self.ce_qui_le_retient(tableau).is_some() {
+            return None;
+        }
+        let nom = self.nom_ouvert(tableau)?;
+        let neufs = noms_sous(&self.project, tableau, &nom);
         self.changer_les_noms(&neufs);
         // Un document abîmé ne se renomme pas : rien ne s'est ouvert.
-        self.project
-            .boards
-            .iter()
-            .any(|b| b.id == nom)
-            .then_some(nom)
+        let la = |b: &crate::types::Board| b.id == nom;
+        self.project.boards.iter().any(la).then_some(nom)
     }
 
     /// Combien d'éléments ce rideau contient, avec ceux des tableaux qu'on ouvre depuis lui : ce qui partirait en l'ouvrant.
@@ -123,10 +104,8 @@ impl Store {
     }
 
     /// **Pourquoi ce rideau fermé ne peut pas s'ouvrir maintenant** ; rien ne le retient sinon.
-    ///
-    /// Rouvert avant que la salle n'ait numéroté sa reprise, il aurait deux noms ouverts à la fois pour qui revient.
     pub fn ce_qui_le_retient(&self, tableau: &str) -> Option<Retenue> {
-        let Some(p) = self.partage.as_ref().filter(|p| p.ecrivain) else {
+        let Some(p) = self.partage.as_ref().filter(|p| p.ecrivain && p.relie) else {
             return Some(Retenue::LoinDeLaSalle);
         };
         if self.appareil.is_empty() {
@@ -138,47 +117,7 @@ impl Store {
         let ici = super::journal::reste_ici::tableaux_d_ici(&self.project, None);
         let porte = (self.membrane_du_rideau(tableau))
             .filter(|(la, _)| !est_d_ici(la) && !ici.contains(*la));
-        if porte.is_none() {
-            return Some(Retenue::SansPorte);
-        }
-        ouvert_de(tableau)
-            .filter(|o| p.dit_encore(o))
-            .map(|_| Retenue::RepriseEnRoute)
-    }
-
-    /// **Un pas de ma pile qui ouvre ou reprend un rideau** le refait aujourd'hui, au lieu de rejouer celui d'hier : nom neuf, ce
-    /// qu'il contient maintenant. `None` si ce pas n'en est pas un.
-    pub(super) fn refaire_une_ouverture(&mut self, geste: &GestePartage) -> Option<PasDOuverture> {
-        let (nom, a_qui) = ouvre_ou_reprend(geste)?;
-        let Some(la) = vivant(&self.project, &nom, &self.appareil).map(str::to_string) else {
-            return Some(PasDOuverture::Rien);
-        };
-        let ferme = self.mon_rideau(&la) == Some(Ouverture::MoiSeul);
-        if a_qui == Ouverture::Montre && ferme {
-            self.rideau_retenu = self.ce_qui_le_retient(&la);
-            let attend = matches!(
-                self.rideau_retenu,
-                Some(Retenue::LoinDeLaSalle | Retenue::TropAncien | Retenue::RepriseEnRoute)
-            );
-            if attend {
-                return Some(PasDOuverture::TropTot);
-            }
-        }
-        Some(match self.ouvrir_mon_rideau(&la, a_qui) {
-            Some(_) => PasDOuverture::Fait,
-            None => PasDOuverture::Rien,
-        })
-    }
-
-    /// Ces rideaux que j'avais ouverts se ferment ici, hors de ma pile : la salle ne les a plus, ou va les perdre.
-    pub(super) fn refermer(&mut self, ouverts: &[String]) {
-        for nom in ouverts {
-            self.hors_de_la_pile(|s| {
-                if s.ouvrir_mon_rideau(nom, Ouverture::MoiSeul).is_some() {
-                    s.rideaux_refermes += 1;
-                }
-            });
-        }
+        porte.is_none().then_some(Retenue::SansPorte)
     }
 }
 
@@ -214,29 +153,25 @@ fn rideaux_changes(geste: &GestePartage, poses: bool) -> impl Iterator<Item = &s
     })
 }
 
-/// Le rideau que ce geste fait passer d'un côté à l'autre, sous son nom neuf, et à qui il l'ouvre. Ceux qui se ferment avec lui
-/// ont leur fiche dans un tableau que le geste pose ; la sienne est dans une membrane qui ne bouge pas.
-fn ouvre_ou_reprend(geste: &GestePartage) -> Option<(String, Ouverture)> {
+/// Le rideau que ce pas referme, sous son nom ouvert : le défaire est le reprendre. Ceux qu'il emporte ont leur fiche dans un
+/// tableau que le pas pose ; la sienne est dans une membrane qui ne bouge pas.
+pub(super) fn referme(pas: &GestePartage) -> Option<&str> {
     let en_place = |nom: &str| {
-        geste.editions.iter().any(|e| match e {
-            EditionPartagee::Telle(Edit::Annotation { slot, .. }) => (slot.after.as_deref())
-                .is_some_and(|a| {
-                    fiches_de(a)
-                        .iter()
+        pas.editions.iter().any(|e| match e {
+            EditionPartagee::Telle(Edit::Annotation { slot, .. }) => {
+                let avant = slot.before.as_deref().into_iter().flat_map(fiches_de);
+                slot.after.is_some()
+                    && avant
+                        .into_iter()
                         .any(|c| c.board_id.as_deref() == Some(nom))
-                }),
+            }
             _ => false,
         })
     };
-    let pose = rideaux_changes(geste, true).find(|pose| {
-        let autre_cote = |b: &str| racine(b) == racine(pose) && est_d_ici(b) != est_d_ici(pose);
-        rideaux_changes(geste, false).any(autre_cote) && en_place(pose)
-    })?;
-    let a_qui = match est_d_ici(pose) {
-        true => Ouverture::MoiSeul,
-        false => Ouverture::Montre,
-    };
-    Some((pose.to_string(), a_qui))
+    rideaux_changes(pas, false).find(|ouvert| {
+        let ferme = |b: &str| racine(b) == racine(ouvert) && est_d_ici(b);
+        !est_d_ici(ouvert) && rideaux_changes(pas, true).any(ferme) && en_place(ouvert)
+    })
 }
 
 /// Ces tableaux sous leur nom neuf : la Time Machine ramène un rideau sous celui d'aujourd'hui.

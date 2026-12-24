@@ -5,7 +5,7 @@ use crate::store::journal::partage::GestePartage;
 use crate::store::journal::reste_ici::tableaux_d_ici;
 use crate::store::journal::{Etiquette, Main, Signer};
 use crate::store::noms_de_tableaux::{au_present as nom_present, renommer_l_edition};
-use crate::store::rideau_ouvert::PasDOuverture;
+use crate::store::rideau_ouvert::referme;
 use crate::store::Store;
 use crate::types::Project;
 
@@ -67,67 +67,42 @@ pub(super) fn au_present(
 }
 
 impl Store {
-    /// **Défaire une ouverture est une reprise, la refaire une réouverture** ([`Store::refaire_une_ouverture`]). Son pas reste
-    /// dans la pile, à sa place : c'est lui qui empêche `Ctrl+Z` de rendre dans un rideau ouvert un mot effacé pendant
-    /// qu'il était fermé. Trop tôt pour rouvrir, il y attend. `None` si ce pas n'ouvre ni ne reprend rien.
-    pub(super) fn refaire_l_ouverture(
-        &mut self,
-        geste: &GestePartage,
-        en_arriere: bool,
-    ) -> Option<bool> {
-        let refaisable = self.partage.as_mut()?.prendre_le_refaisable();
-        let avant = self.partage.as_ref()?.defaire.len();
-        let fait = self.refaire_une_ouverture(geste);
-        self.partager_les_gestes();
-        let p = self.partage.as_mut()?;
-        p.refaire = refaisable;
-        if p.defaire.len() > avant {
-            p.sommet = None;
-            if en_arriere {
-                let retour = p.defaire.pop()?;
-                p.refaire.push(retour);
-            }
-        }
-        if fait == Some(PasDOuverture::TropTot) {
-            let pile = if en_arriere {
-                &mut p.defaire
-            } else {
-                &mut p.refaire
-            };
-            pile.push(geste.clone());
-        }
-        fait.map(|f| f == PasDOuverture::Fait)
-    }
-
     /// **`Ctrl+Z` et `Ctrl+Maj+Z` partagés** : défaire mon dernier geste, ou refaire ce que j'ai
     /// défait. Rend `false` s'il n'y a rien — ou si ce qu'il touchait n'est plus là.
     pub(in crate::store) fn pas_partage(&mut self, en_arriere: bool) -> bool {
         // Le geste qui vient d'être fait doit être sur la pile avant qu'on la lise.
         self.partager_les_gestes();
-        let Store {
-            partage: Some(p),
-            journal,
-            ..
-        } = self
-        else {
-            return false;
-        };
-        if journal.is_open() {
+        if self.journal.is_open() {
             return false;
         }
-        let pris = if en_arriere {
-            p.defaire.pop()
+        while let Some(geste) = self.prendre_un_pas(en_arriere) {
+            let ouverture = referme(&geste).filter(|_| en_arriere).map(str::to_string);
+            let Some(ouvert) = ouverture else {
+                return self.rejouer_un_pas(geste, en_arriere);
+            };
+            // **Défaire une ouverture demande sa reprise.** Son pas reste au sommet tant qu'il est ouvert : c'est lui qui
+            // empêche `Ctrl+Z` de rendre dans un rideau ouvert un mot effacé pendant qu'il était fermé. Fermé, il ne défait
+            // plus rien, et ne se refait pas : rouvrir est une décision, pas un pas de pile.
+            if self.mon_rideau(&ouvert).is_some() {
+                if let Some(p) = self.partage.as_mut() {
+                    p.defaire.push(geste);
+                }
+                return !self.reprise_demandee(&ouvert) && self.demander_la_reprise(&ouvert);
+            }
+        }
+        false
+    }
+
+    fn prendre_un_pas(&mut self, en_arriere: bool) -> Option<GestePartage> {
+        let p = self.partage.as_mut()?;
+        let pile = if en_arriere {
+            &mut p.defaire
         } else {
-            p.refaire.pop()
+            &mut p.refaire
         };
-        let Some(geste) = pris else {
-            return false;
-        };
+        let pas = pile.pop()?;
         p.sommet = None;
-        if let Some(fait) = self.refaire_l_ouverture(&geste, en_arriere) {
-            return fait;
-        }
-        self.rejouer_un_pas(geste, en_arriere)
+        Some(pas)
     }
 
     /// Un pas ordinaire : par le nom que mes rideaux portent aujourd'hui, sans rien rendre sous un nom mort.

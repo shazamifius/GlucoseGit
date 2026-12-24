@@ -122,6 +122,8 @@ pub struct Participation {
     pub rideaux_repris: Vec<String>,
     /// Quelqu'un de présent a un Glucose qui ne connaît pas la règle des rideaux ouverts : aucun ne s'ouvre.
     pub sans_la_regle: bool,
+    /// Relié à la salle, et pas seulement participant ([`Store::relier_a_la_salle`]).
+    pub(super) relie: bool,
     /// Mes lettres que la salle a sautées, renvoyées une fois sous leur nom (🐞 83) : sautée encore,
     /// l'état d'ici repart sous un nom neuf.
     renvoyees: HashSet<String>,
@@ -144,6 +146,20 @@ impl Participation {
     fn nouvel_id(&mut self) -> String {
         self.compteur += 1;
         format!("{}-{}", self.marque, self.compteur)
+    }
+
+    /// **Une lettre qui ne fait rien ici** : elle n'agit qu'à son retour. `apres` : le document tel qu'elle le ferait.
+    pub(super) fn envoyer_sans_rien_faire(
+        &mut self,
+        main: Main,
+        geste: &GestePartage,
+        (apres, moi): (&Project, Option<&str>),
+    ) {
+        let part = pour_la_salle(geste, &tableaux_d_ici(apres, None), moi);
+        let id = self.nouvel_id();
+        (self.en_attente).push_back((id.clone(), main.clone(), None, part.clone()));
+        let envoi = Envoi::Geste(part);
+        self.sortants.push(Sortant { id, main, envoi });
     }
 
     /// Un geste fait ici part : en attente jusqu'à son retour, puis à la salle. Rend son nom.
@@ -214,7 +230,8 @@ impl Participation {
         }
         for (id, main, geste, part) in sautees {
             let Some(g) = geste else {
-                self.sautees_a_dire.1 += 1; // La base : rien d'ici ne la refait.
+                // Une reprise se redemande d'elle-même (`reprendre`) ; la base, rien d'ici ne la refait.
+                self.sautees_a_dire.1 += usize::from(part.editions.is_empty());
                 continue;
             };
             // Sautée une fois : elle repart sous son nom. Sautée encore, sans refus (un refus
@@ -375,6 +392,7 @@ impl Store {
             self.settle_navigation();
             self.bump_version();
         }
+        self.demander_les_reprises();
     }
 
     /// Les lettres à sceller et envoyer, dans l'ordre.
@@ -532,3 +550,7 @@ mod rideau_attaque;
 #[cfg(test)]
 #[path = "participation_rideau_retour_tests.rs"]
 mod rideau_retour;
+
+#[cfg(test)]
+#[path = "participation_rideau_trous_tests.rs"]
+mod rideau_trous;

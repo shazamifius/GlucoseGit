@@ -1,15 +1,14 @@
 //! **Mes rideaux et la salle s'accordent** avant que les documents se fondent. Seul l'appareil qui a ouvert un rideau y écrit : il
-//! n'y a jamais deux versions à fondre, et trois cas suffisent.
+//! n'y a jamais deux versions à fondre ; et il ne se reprend que dans la salle (`reprendre`) : jamais fermé ici et ouvert
+//! là-bas. Deux cas suffisent.
 //!
 //! 1. *Ouvert depuis un autre appareil* : tel que la salle l'a, ou parti.
 //! 2. *Ouvert d'ici, et la salle ne l'a pas* : il se ferme ici, avec ce qu'il contient. Son ouverture n'est jamais arrivée, ou un
-//!    autre de mes appareils l'a retiré.
-//! 3. *Fermé ici, et la salle a encore le nom qu'il ferme* : je l'ai repris loin d'elle. Le passé commun prend ce nom tel qu'elle
-//!    l'a, et la fusion en fait un retrait.
+//!    autre de mes appareils l'a retiré ; ou ma reprise lui est arrivée, et son retour s'est perdu.
 
 use super::super::journal::fusion_projet::{fondre_le_document, FusionDuDocument};
 use super::super::noms_de_tableaux::{
-    est_d_ici, oter, ouvert_de, ouvert_dit, ouvert_par, rideau_dit, rideaux_dits, tel_que,
+    oter, ouvert_dit, ouvert_par, rideau_dit, rideaux_dits, tel_que,
 };
 use super::super::rideau_ouvert::fiches;
 use super::super::Store;
@@ -27,13 +26,11 @@ impl Store {
         ancetre: &mut Project,
     ) -> Vec<String> {
         let mut repris = Vec::new();
-        let ici: Vec<String> = rideaux_dits(&self.project).map(str::to_string).collect();
+        let ici: Vec<String> = (rideaux_dits(&self.project).filter_map(ouvert_dit))
+            .map(str::to_string)
+            .collect();
         for nom in ici {
-            if est_d_ici(&nom) {
-                if let Some(ouvert) = ouvert_de(&nom).filter(|o| a(la_bas, o)) {
-                    tel_que(ancetre, la_bas, &ouvert);
-                }
-            } else if ouvert_par(&nom, &self.appareil) {
+            if ouvert_par(&nom, &self.appareil) {
                 if a(&self.project, &nom) && !a(la_bas, &nom) {
                     self.refermer(std::slice::from_ref(&nom));
                     oter(ancetre, &nom);
@@ -75,6 +72,7 @@ impl Store {
         ancetre: &Project,
         la_bas: &Project,
     ) -> FusionDuDocument {
+        let mut ramenes: Vec<String> = Vec::new();
         loop {
             let fusion = fondre_le_document(ancetre, &self.project, la_bas);
             let manquent: Vec<String> = (fiches(&fusion.projet))
@@ -82,7 +80,8 @@ impl Store {
                 .filter(|t| a(la_bas, t) && !a(&fusion.projet, t))
                 .map(str::to_string)
                 .collect();
-            if manquent.is_empty() {
+            // Un document abîmé ne se change pas : les mêmes manqueraient sans fin.
+            if manquent.is_empty() || manquent == ramenes {
                 return fusion;
             }
             self.changer_d_un_bloc(|p| {
@@ -95,6 +94,7 @@ impl Store {
                 let siens: Vec<_> = siens.cloned().collect();
                 p.boards.extend(siens);
             });
+            ramenes = manquent;
         }
     }
 }

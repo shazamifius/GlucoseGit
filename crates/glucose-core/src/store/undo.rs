@@ -358,7 +358,8 @@ impl Store {
     }
 
     pub fn undo(&mut self) -> bool {
-        self.step(true)
+        self.partager_les_gestes();
+        self.defaire_la_demande() || self.step(true)
     }
 
     pub fn redo(&mut self) -> bool {

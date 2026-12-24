@@ -169,11 +169,12 @@ impl Store {
     /// n'est enregistré). **`Ctrl+Z` ne le défait pas**, et ne rend jamais l'ancien nom
     /// (`journal/signataires.rs`).
     pub fn changer_le_proprietaire(&mut self, ancien_id: &str, nouveau: &CurtainOwner) -> usize {
-        let appareil = self.appareil.clone();
-        // Ouvert depuis un autre appareil, c'est à lui de changer sa fiche.
+        let (appareil, reprises) = (self.appareil.clone(), self.reprises.clone());
+        // Ouvert depuis un autre appareil, c'est à lui de changer sa fiche ; repris bientôt, elle ne part plus.
         let a_signer = |c: &MembraneCurtain| {
             let ouvert = c.board_id.as_deref().and_then(ouvert_dit);
-            c.owner_id == ancien_id && ouvert.is_none_or(|r| ouvert_par(r, &appareil))
+            let y_ecrit = |r: &str| ouvert_par(r, &appareil) && !reprises.contains(r);
+            c.owner_id == ancien_id && ouvert.is_none_or(y_ecrit)
         };
         let a_changer = |c: &MembraneCurtain| {
             a_signer(c)

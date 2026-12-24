@@ -48,7 +48,7 @@ const MEMBRANES: [&str; 2] = ["membrane-1", "membrane-2"];
 fn tirer(h: &mut Hasard, n: usize, r: Regle) -> Pas {
     Pas {
         qui: h.sous(r.joueurs),
-        choix: h.sous(15),
+        choix: h.sous(18),
         lequel: h.sous(1000),
         n,
         poste: h.sous(3) > 0,
@@ -130,6 +130,8 @@ struct Joueur {
     /// Il a reçu depuis son dernier envoi : le réseau est là, et ce qu'il a écrit part avant qu'il ne ferme. Fermer dans la
     /// seconde où l'on retrouve le réseau laisse ces mots dans la Time Machine seule (fiche 521 § 5).
     en_ligne: bool,
+    /// Le réseau est coupé, Glucose toujours ouvert.
+    coupe: bool,
     /// Ce qu'il a écrit dans ses rideaux.
     ecrits: Vec<String>,
     /// Ce qu'il a écrit dans un rideau fermé, et que rien n'a ouvert depuis : personne ne le reçoit.
@@ -146,6 +148,7 @@ impl Joueur {
             vu,
             dehors: false,
             en_ligne: false,
+            coupe: false,
             ecrits: Vec::new(),
             seule: Vec::new(),
         }
@@ -158,7 +161,7 @@ impl Joueur {
 
     /// Ses lettres partent ; `perdues` n'arrivent pas. Rend ce qu'une d'elles n'aurait pas dû dire, arrivée ou non.
     fn poster(&mut self, salle: &mut Salle, perdues: usize) -> Option<String> {
-        if self.dehors {
+        if self.dehors || self.coupe {
             return None;
         }
         self.en_ligne = false;
@@ -175,7 +178,7 @@ impl Joueur {
     }
 
     fn recevoir(&mut self, salle: &Salle) {
-        if !self.dehors {
+        if !self.dehors && !self.coupe {
             salle.livrer(&mut self.s);
             self.vu = salle.lettres.len();
             self.en_ligne = true;
@@ -183,7 +186,13 @@ impl Joueur {
     }
 
     /// Ferme Glucose — ce qui n'était pas parti n'est plus que dans son fichier —, ou le rouvre dans la salle.
-    fn sortir_ou_rentrer(&mut self, salle: &mut Salle, marque: &str) -> (String, Option<String>) {
+    /// `retenue` : combien de numéros une lettre refusée retient sous ce que le fichier contient vraiment.
+    fn sortir_ou_rentrer(
+        &mut self,
+        salle: &mut Salle,
+        marque: &str,
+        retenue: usize,
+    ) -> (String, Option<String>) {
         let trop_dit = match self.en_ligne {
             true => self.poster(salle, 0),
             false => None,
@@ -193,9 +202,39 @@ impl Joueur {
             self.s = ferme(&self.s);
             return ("ferme Glucose".into(), trop_dit);
         }
-        let rencontres = rentrer(salle, &mut self.s, self.vu, marque);
-        self.vu = salle.lettres.len();
-        (format!("rouvre Glucose : {rencontres:?}"), trop_dit)
+        let borne = self.vu.saturating_sub(retenue).max(1);
+        let rencontres = rentrer(salle, &mut self.s, borne, marque);
+        (self.vu, self.coupe) = (salle.lettres.len(), false);
+        let phrase = format!("rouvre Glucose, borne {borne} : {rencontres:?}");
+        (phrase, trop_dit)
+    }
+
+    fn couper(&mut self, coupe: bool) {
+        self.coupe = coupe;
+        self.s.relier_a_la_salle(!coupe);
+    }
+
+    /// Les membranes des tableaux à tous, et le leur.
+    fn membranes(&self) -> Vec<(String, String)> {
+        let a_tous = self
+            .s
+            .project
+            .boards
+            .iter()
+            .filter(|b| rideau_dit(&b.id).is_none());
+        let la = a_tous.flat_map(|b| b.annotations.iter().map(move |a| (b, a)));
+        la.filter(|(_, a)| matches!(a, Annotation::Membrane { .. }))
+            .map(|(b, a)| (b.id.clone(), a.id().to_string()))
+            .collect()
+    }
+
+    /// Un onglet neuf, avec sa membrane.
+    fn onglet(&mut self, n: usize) -> String {
+        let nom = self.s.add_board("Neuf");
+        let membrane = format!("membrane-{nom}-{n}");
+        let elle = Annotation::membrane(&membrane, 0.0, 0.0, 300.0, 300.0);
+        self.s.add_annotation(&nom, elle);
+        format!("un onglet {nom}")
     }
 
     /// Un de ses rideaux est là, et plus aucune membrane ne l'ouvre.
@@ -216,10 +255,9 @@ impl Joueur {
     }
 
     /// Retire cette membrane : ce que portaient ses rideaux s'en va avec eux, de sa main.
-    fn retirer(&mut self, membrane: &str) -> bool {
-        let main = self.s.project.boards[0].id.clone();
-        (self.s).en_l_emportant(|s| s.remove_annotations(&main, &[membrane]));
-        let retiree = self.s.project.boards[0].annotation(membrane).is_none();
+    fn retirer(&mut self, (tableau, membrane): (&str, &str)) -> bool {
+        (self.s).en_l_emportant(|s| s.remove_annotations(tableau, &[membrane]));
+        let retiree = !a_le_mot(&self.s, membrane);
         let s = &self.s;
         self.ecrits.retain(|mot| !retiree || a_le_mot(s, mot));
         retiree
@@ -230,7 +268,10 @@ impl Joueur {
         let siens = rideaux(&self.s, true);
         let tous = [siens.clone(), rideaux(&self.s, false)].concat();
         let parmi = |noms: &[String]| noms.get(p.ou % noms.len().max(1)).cloned();
-        let membrane = MEMBRANES[p.ou % 2];
+        let la = self.membranes();
+        let Some((tableau, membrane)) = la.get(p.lequel / 4 % la.len().max(1)) else {
+            return "n'a plus de membrane".into();
+        };
         match p.choix {
             0..=2 => {
                 let Some(t) = parmi(&siens) else {
@@ -248,13 +289,12 @@ impl Joueur {
             8 if r.defaire => format!("Ctrl+Z : {}", self.s.undo()),
             9 if r.defaire => format!("Ctrl+Y : {}", self.s.redo()),
             10 => {
-                let main = self.s.project.boards[0].id.clone();
-                self.s.set_selected_annotation_ids(vec![membrane.into()]);
-                self.s.move_selected(&main, 7.0, 3.0);
+                self.s.set_selected_annotation_ids(vec![membrane.clone()]);
+                self.s.move_selected(tableau, 7.0, 3.0);
                 format!("glisse {membrane}")
             }
             11 if p.lequel.is_multiple_of(3) => {
-                format!("retire {membrane} : {}", self.retirer(membrane))
+                format!("retire {membrane} : {}", self.retirer((tableau, membrane)))
             }
             12 => format!("un rideau dans {membrane} : {}", self.creer(membrane)),
             13 if r.defaire => {
@@ -264,6 +304,20 @@ impl Joueur {
                     remonter(&mut self.s, &passe);
                 }
                 format!("remonte au moment {i}")
+            }
+            15 => {
+                let titre = format!("titre-{}{}", MARQUES[p.qui], p.n);
+                self.s.update_annotation(tableau, membrane, |a| {
+                    if let Annotation::Membrane { text, .. } = a {
+                        *text = Some(titre.clone());
+                    }
+                });
+                format!("titre {membrane} : {titre}")
+            }
+            16 if p.lequel.is_multiple_of(4) => self.onglet(p.n),
+            17 if !self.dehors => {
+                self.couper(!self.coupe);
+                format!("réseau coupé : {}", self.coupe)
             }
             _ => "ne fait rien".to_string(),
         }
@@ -276,6 +330,10 @@ impl Joueur {
         let id = format!("mot-{}{}", MARQUES[p.qui], p.n);
         self.s
             .add_annotation(&t, Annotation::text(&id, p.n as f64, 0.0, &id));
+        if self.s.reprise_demandee(&t) {
+            assert!(!a_le_mot(&self.s, &id), "un mot sous un nom qui se reprend");
+            return format!("attend la reprise de {t}");
+        }
         if a_l_appareil(&self.s, &t) {
             assert!(a_le_mot(&self.s, &id), "un mot refusé chez soi");
             self.ecrits.push(id.clone());
@@ -383,7 +441,7 @@ fn un_pas(
     let mut faux = None;
     if p.choix == 14 {
         let (phrase, trop_dit) =
-            qui.sortir_ou_rentrer(salle, &format!("{}{}", MARQUES[p.qui], p.n));
+            qui.sortir_ou_rentrer(salle, &format!("{}{}", MARQUES[p.qui], p.n), p.lequel % 4);
         jeu.push(format!("{} {phrase}", NOMS[p.qui]));
         faux = faux.or(trop_dit.map(|mot| format!("une lettre dit {mot}")));
     } else {
@@ -443,9 +501,10 @@ fn tout_livrer(
     jeu: &mut Vec<String>,
 ) -> Option<String> {
     let mut trop_dit = None;
+    tous.iter_mut().for_each(|j| j.couper(false));
     for (j, marque) in tous.iter_mut().zip(["afin", "kfin", "mfin"]) {
         if j.dehors {
-            let (phrase, dit) = j.sortir_ou_rentrer(salle, marque);
+            let (phrase, dit) = j.sortir_ou_rentrer(salle, marque, 0);
             jeu.push(format!("{marque} {phrase}"));
             trop_dit = trop_dit.or(dit);
         }
@@ -483,14 +542,21 @@ fn ce_qui_manque(tous: &[Joueur], r: Regle) -> Option<String> {
 
 /// Tout est arrivé : ce que les documents ne disent pas pareil.
 fn ce_qui_differe(tous: &[Joueur]) -> Option<String> {
-    let main = &tous[0].s.project.boards[0].id;
+    let a_tous = |s: &Store| -> BTreeMap<String, BTreeMap<String, String>> {
+        let boards = s
+            .project
+            .boards
+            .iter()
+            .filter(|b| rideau_dit(&b.id).is_none());
+        boards.map(|b| (b.id.clone(), textes(s, &b.id))).collect()
+    };
     let premier = montres(&tous[0].s);
     tous.iter().zip(NOMS).find_map(|(j, nom)| {
-        let faux = if textes(&j.s, main) != textes(&tous[0].s, main) {
+        let faux = if a_tous(&j.s) != a_tous(&tous[0].s) {
             "le canevas diffère"
         } else if montres(&j.s) != premier {
             "les rideaux ouverts diffèrent"
-        } else if j.s.onglets().count() != 1 {
+        } else if j.s.onglets().any(|(id, ..)| rideau_dit(id).is_some()) {
             "un onglet que personne n'a créé"
         } else {
             return None;

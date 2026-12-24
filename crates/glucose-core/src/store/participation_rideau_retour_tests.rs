@@ -13,22 +13,22 @@ use crate::store::Ouverture;
 use crate::types::Annotation;
 
 /// Le texte de ce nœud, dans tout le document.
-fn dit_ici(s: &Store, mot: &str) -> bool {
+pub(super) fn dit_ici(s: &Store, mot: &str) -> bool {
     format!("{:?}", s.project.boards).contains(mot)
 }
 
-fn dit_a_la_salle(salle: &Salle, mot: &str) -> bool {
+pub(super) fn dit_a_la_salle(salle: &Salle, mot: &str) -> bool {
     format!("{:?}", salle.lettres).contains(mot)
 }
 
-fn deux_tours(salle: &mut Salle, tous: &mut [&mut Store]) {
+pub(super) fn deux_tours(salle: &mut Salle, tous: &mut [&mut Store]) {
     for _ in 0..2 {
         echanger(salle, tous);
     }
 }
 
 /// Aucun tableau que rien n'ouvre : le premier, puis des rideaux qui ont leur porte.
-fn rien_sans_porte(s: &Store, qui: &str) {
+pub(super) fn rien_sans_porte(s: &Store, qui: &str) {
     for b in &s.project.boards[1..] {
         assert!(
             s.membrane_du_rideau(&b.id).is_some(),
@@ -39,7 +39,7 @@ fn rien_sans_porte(s: &Store, qui: &str) {
 }
 
 /// **1. Un rideau ouvert dans un rideau ouvert** : Alice reprend celui du dehors, loin de la salle ou non, et plus rien des deux
-/// n'est chez Bob. `Ctrl+Z` ne rouvre que celui du dehors.
+/// n'est chez Bob. `Ctrl+Z` n'en rouvre aucun.
 #[test]
 fn retour_1_reprendre_reprend_aussi_le_rideau_du_dedans() {
     for loin in [true, false] {
@@ -56,19 +56,18 @@ fn retour_1_reprendre_reprend_aussi_le_rideau_du_dedans() {
             alice = ferme(&alice);
         }
         assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-        ecrire(&mut alice, &dedans, "seule");
         if loin {
             rentrer(&salle, &mut alice, vu, "a8");
         }
         deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+        ecrire(&mut alice, &dedans, "seule");
         assert_eq!(bob.project.boards.len(), 1, "rien ne reste chez Bob");
         assert_eq!(textes(&alice, &dedans), mots(&["au-fond", "seule"]));
         rien_sans_porte(&alice, "Alice");
         if !loin {
             assert!(alice.undo() && alice.undo());
             deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
-            assert_eq!(textes(&bob, &t), mots(&["ferme", "m2"]));
-            assert_eq!(textes(&bob, &dedans), None);
+            assert_eq!(bob.project.boards.len(), 1, "Ctrl+Z ne rouvre rien");
         }
         assert!(!dit_a_la_salle(&salle, "seule"));
     }
@@ -101,9 +100,9 @@ fn retour_3_une_borne_basse_ne_defait_pas_la_reprise() {
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     let mut alice = ferme(&alice);
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-    ecrire(&mut alice, &t, "a-elle");
     rentrer(&salle, &mut alice, borne, "a8");
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    ecrire(&mut alice, &t, "a-elle");
     assert_eq!(bob.project.boards.len(), 1, "il est repris chez Bob");
     let la = textes(&alice, &t).expect("il est chez elle");
     assert_eq!(la, ["ferme", "a-elle"]);
