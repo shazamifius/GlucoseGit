@@ -38,24 +38,30 @@ impl Store {
             .filter(|nom| (self.rideaux_autour(nom).iter()).any(|r| tels_quels.contains(*r)));
         let dedans: Vec<String> = dedans.map(str::to_string).collect();
         tels_quels.extend(dedans);
+        let ouverts = fiches(&passe).filter_map(|c| c.board_id.clone()).collect();
         for nom in &tels_quels {
             tel_que(&mut passe, &self.project, nom);
         }
-        self.sans_ceux_d_un_rideau_reste_ouvert(&mut passe, tels_quels);
+        self.sans_ceux_d_un_rideau_reste_ouvert(&mut passe, ouverts);
         passe
     }
 
     /// **Un rideau d'alors, dans celui qui reste tel qu'aujourd'hui, a perdu sa membrane** : il reste lui aussi tel
-    /// qu'aujourd'hui, ou absent. Rendu seul, plus rien ne l'ouvrirait ; la Time Machine l'a toujours.
-    fn sans_ceux_d_un_rideau_reste_ouvert(&self, passe: &mut Project, mut vus: BTreeSet<String>) {
+    /// qu'aujourd'hui, ou absent. Rendu seul, plus rien ne l'ouvrirait ; la Time Machine l'a toujours. `ouverts` : ceux
+    /// qui avaient alors leur membrane.
+    fn sans_ceux_d_un_rideau_reste_ouvert(
+        &self,
+        passe: &mut Project,
+        mut ouverts: BTreeSet<String>,
+    ) {
         loop {
             let ouvert = |nom: &str| fiches(passe).any(|c| c.board_id.as_deref() == Some(nom));
-            let perdu = rideaux_dits(passe).find(|nom| !vus.contains(*nom) && !ouvert(nom));
+            let perdu = rideaux_dits(passe).find(|nom| ouverts.contains(*nom) && !ouvert(nom));
             let Some(nom) = perdu.map(str::to_string) else {
                 return;
             };
             tel_que(passe, &self.project, &nom);
-            vus.insert(nom);
+            ouverts.remove(&nom);
         }
     }
 }

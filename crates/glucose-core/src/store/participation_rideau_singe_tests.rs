@@ -449,12 +449,14 @@ fn debut(joueurs: usize) -> (Salle, Vec<Joueur>) {
 
 /// Joue ces pas ; une garde qui tombe en chemin est une chute comme une autre, qui se réduit aussi.
 fn jouer(pas: &[Pas], r: Regle) -> Option<String> {
-    std::panic::catch_unwind(|| derouler(pas, r)).unwrap_or_else(|garde| {
+    let mut jeu = Vec::new();
+    let joue = std::panic::AssertUnwindSafe(|| derouler(pas, r, &mut jeu));
+    std::panic::catch_unwind(joue).unwrap_or_else(|garde| {
         let dit = (garde.downcast_ref::<String>().map(String::as_str))
             .or(garde.downcast_ref::<&str>().copied())
             .unwrap_or("une garde tombe");
-        let pas: Vec<String> = pas.iter().map(|p| format!("{p:?}")).collect();
-        Some(format!("{dit}\n  {}", pas.join("\n  ")))
+        let dernier = pas.get(jeu.iter().filter(|dit| !dit.starts_with(' ')).count());
+        Some(format!("{dit}\n  {}\n  {dernier:?}", jeu.join("\n  ")))
     })
 }
 
@@ -504,15 +506,14 @@ fn un_pas(
 }
 
 /// Joue ces pas, puis tout livré : la phrase de ce qui ne va pas, ou `None`.
-fn derouler(pas: &[Pas], r: Regle) -> Option<String> {
+fn derouler(pas: &[Pas], r: Regle, jeu: &mut Vec<String>) -> Option<String> {
     let (mut salle, mut tous) = debut(r.joueurs);
-    let mut jeu = Vec::new();
     for p in pas {
-        if let Some(faux) = un_pas(p, (&mut salle, &mut tous), r, &mut jeu) {
+        if let Some(faux) = un_pas(p, (&mut salle, &mut tous), r, jeu) {
             return Some(format!("{faux}\n  {}", jeu.join("\n  ")));
         }
     }
-    let fin = tout_livrer(&mut salle, &mut tous, r, &mut jeu)
+    let fin = tout_livrer(&mut salle, &mut tous, r, jeu)
         .or_else(|| ce_qui_manque(&tous, r))
         .or_else(|| (!r.perdre).then(|| ce_qui_differe(&tous)).flatten())?;
     for (j, nom) in tous.iter().zip(NOMS) {
@@ -654,6 +655,17 @@ fn partager_4_singe_a_trois_chaque_appareil_garde_les_siens() {
 fn partager_4_singe_des_lettres_se_perdent() {
     let regles = [(2, false), (2, true), (3, false), (3, true)];
     parties(0..750, &regles.map(|(n, defaire)| regle(n, defaire, true)));
+}
+
+/// **Les parties qui sont tombées**, trop rares pour les épreuves de tous les jours.
+#[test]
+fn partager_4_singe_celles_qui_sont_tombees() {
+    let regles = [(2, false), (2, true), (3, false), (3, true)]
+        .map(|(n, defaire)| [false, true].map(|p| regle(n, defaire, p)))
+        .concat();
+    for graine in [815, 1005, 8199, 9991, 10278, 11871, 14948, 16683] {
+        parties(graine..graine + 1, &regles);
+    }
 }
 
 /// **Bien plus de parties**, une part par cœur : `GRAINES=0..120000 cargo test … singe_long -- --ignored`. Dit chaque chute.

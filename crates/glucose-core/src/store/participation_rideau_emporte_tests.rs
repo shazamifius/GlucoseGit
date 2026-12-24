@@ -1,12 +1,14 @@
 //! **Un rideau supprimé emporte ce qui y naissait** : Alice y pose un dossier ou y ouvre un rideau, pendant que son autre appareil
 //! retire la membrane. Personne n'en garde un onglet ; chez elle, tout est là, fermé.
 
-use super::partager_tests::{avec_un_rideau_partage, ecrire, nomme, ouvrir};
+use super::partager_tests::{avec_un_rideau, avec_un_rideau_partage, ecrire, nomme, ouvrir};
+use super::retour_tests::{ferme, rentrer};
 use super::rideau_attente::avec_un_rideau_dedans;
 use super::rideau_retour::{deux_tours, dit_ici};
 use super::tests::Salle;
 use super::*;
 use crate::store::noms_de_tableaux::ouvert_dit;
+use crate::store::rideau_ouvert::fiches;
 use crate::store::Ouverture;
 use crate::types::CanvasFolder;
 
@@ -100,5 +102,53 @@ fn emporte_3_un_rideau_supprime_puis_rendu_vit_encore() {
     tout_arrive(&mut salle, &mut tous);
     for s in &tous {
         assert!(dit_ici(s, "ferme") && dit_ici(s, "apres"));
+    }
+}
+
+/// Bob supprime l'onglet où est la membrane ; Alice, qui ne l'a pas reçu, y ouvre son rideau puis le reprend. La membrane est
+/// revenue ailleurs : la fiche du rideau n'y reste pas.
+#[test]
+fn emporte_4_repris_sans_savoir_ou_sa_membrane_est_allee() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+    let main = alice.project.boards[0].id.clone();
+    alice.add_board("B");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(bob.try_remove_board(&main).is_ok());
+    salle.poster(&mut bob);
+    assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
+    salle.poster(&mut alice);
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    for (s, qui) in [(&alice, "Alice"), (&bob, "Bob")] {
+        let ouvertes = fiches(&s.project).filter(|c| c.board_id.as_deref().and_then(ouvert_dit).is_some());
+        assert_eq!(ouvertes.count(), 0, "une fiche sans rideau, {qui}");
+    }
+    assert!(dit_ici(&alice, "ferme"));
+}
+
+/// Un dossier retiré de mon rideau ouvert pendant que Glucose est loin de la salle : au retour, il part, même si la salle en a
+/// appris davantage que mon fichier n'en est sûr.
+#[test]
+fn emporte_5_un_dossier_retire_loin_de_la_salle_part_au_retour() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    let la = nomme(&alice, &t);
+    alice.create_folder(&la, CanvasFolder::new("d", "Dossier", ""));
+    let b = alice.project.boards.iter().find(|b| b.id == la).unwrap();
+    let dedans = b.folders[0].child_board_id.clone();
+    ecrire(&mut alice, &dedans, "avant");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    let sur = salle.lettres.len();
+    ecrire(&mut alice, &dedans, "apres");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(dit_ici(&bob, "apres"), "aveugle");
+    let mut alice = ferme(&alice);
+    alice.remove_folders(&la, &["d"]);
+    let conflits = rentrer(&salle, &mut alice, sur, "a9");
+    assert!(conflits.is_empty(), "{conflits:?}");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    for (s, qui) in [(&alice, "Alice"), (&bob, "Bob")] {
+        assert_eq!(s.onglets().count(), 1, "un onglet de plus, {qui}");
+        assert!(!dit_ici(s, "avant") && !dit_ici(s, "apres"), "resté, {qui}");
+        assert!(dit_ici(s, "ferme"), "le rideau, {qui}");
     }
 }

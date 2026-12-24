@@ -13,6 +13,7 @@ use super::super::noms_de_tableaux::{
 use super::super::rideau_ouvert::{fiches, fiches_de};
 use super::super::Store;
 use crate::types::Project;
+use std::collections::BTreeSet;
 
 fn a(p: &Project, nom: &str) -> bool {
     p.boards.iter().any(|b| b.id == nom)
@@ -42,7 +43,9 @@ impl Store {
         ancetre: &mut Project,
     ) -> Vec<String> {
         let mut repris = Vec::new();
-        let ici: Vec<String> = (rideaux_dits(&self.project).filter_map(ouvert_dit))
+        // Un dossier d'un rideau dont je n'ai pas reçu l'ouverture le nomme aussi : il s'accorde avec lui.
+        let ici: BTreeSet<String> = (self.project.boards.iter())
+            .filter_map(|b| ouvert_dit(&b.id))
             .map(str::to_string)
             .collect();
         for nom in ici {
@@ -51,8 +54,9 @@ impl Store {
                     self.refermer(std::slice::from_ref(&nom));
                     oter(ancetre, &nom);
                 }
+                self.oublier_ce_que_j_y_ai_retire(&nom, la_bas, ancetre);
             } else {
-                if !a(la_bas, &nom) {
+                if a(&self.project, &nom) && !a(la_bas, &nom) {
                     repris.extend(self.montre_par_un_autre(&nom).map(str::to_string));
                 }
                 self.changer_d_un_bloc(|p| tel_que(p, la_bas, &nom));
@@ -61,6 +65,17 @@ impl Store {
         }
         self.accorder_ceux_que_j_ai_retires(la_bas, ancetre);
         repris
+    }
+
+    /// **Un dossier que j'ai retiré de mon rideau ouvert part** : moi seul y écris, et ce que la salle en a de plus vient de moi. Le
+    /// passé commun prend le tableau tel qu'elle l'a ; gardé, il ferait un onglet.
+    fn oublier_ce_que_j_y_ai_retire(&self, nom: &str, la_bas: &Project, ancetre: &mut Project) {
+        for b in (ancetre.boards.iter_mut()).filter(|b| rideau_dit(&b.id) == Some(nom)) {
+            let garde = la_bas.boards.iter().find(|l| l.id == b.id);
+            if let Some(l) = garde.filter(|l| !a(&self.project, &l.id)) {
+                b.clone_from(l);
+            }
+        }
     }
 
     /// **Retiré ici, loin de la salle, avec sa membrane** : le passé commun le prend tel qu'elle l'a, et la fusion ne juge plus que

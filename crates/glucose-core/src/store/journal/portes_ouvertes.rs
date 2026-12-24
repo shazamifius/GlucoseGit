@@ -59,6 +59,7 @@ pub(super) fn ouverts(projet: &Project) -> HashSet<String> {
 }
 
 /// **Un rideau qui part emporte ceux qui étaient ouverts dedans**, à quelque profondeur : leur porte était chez lui.
+/// Sa fiche aussi, si la lettre la cherchait ailleurs : sa membrane a pu changer de tableau entre-temps.
 /// `avant` : les rideaux ouverts d'avant la lettre.
 pub(super) fn emporter(
     projet: &mut Project,
@@ -73,10 +74,19 @@ pub(super) fn emporter(
     loop {
         let combien = partis.len();
         for (tableau, note) in portes {
-            if ouvert_dit(tableau).is_some_and(|r| partis.contains(r)) {
-                let dedans = fiches_de(note).iter().filter(|c| ouverte(c));
-                partis.extend(dedans.filter_map(|c| c.board_id.as_deref()));
+            let part = |t: &str| ouvert_dit(t).is_some_and(|r| partis.contains(r));
+            if !part(tableau) {
+                continue;
             }
+            // Sa membrane a pu revenir ailleurs, avant que ce rideau-ci n'arrive : il y garde sa porte.
+            let restent = projet.boards.iter().filter(|b| !part(&b.id));
+            let encore: HashSet<&str> = (restent.flat_map(|b| &b.annotations))
+                .flat_map(fiches_de)
+                .filter_map(|c| c.board_id.as_deref())
+                .collect();
+            let dedans = fiches_de(note).iter().filter(|c| ouverte(c));
+            let seuls = dedans.filter_map(|c| c.board_id.as_deref());
+            partis.extend(seuls.filter(|r| !encore.contains(r)).collect::<Vec<_>>());
         }
         if partis.len() == combien {
             break;
@@ -87,6 +97,21 @@ pub(super) fn emporter(
         if ouvert_dit(&projet.boards[i].id).is_some_and(|r| partis.contains(r)) {
             let slot = Slot::removed(i, projet.boards.remove(i));
             edits.push(Edit::Board { slot });
+        }
+    }
+    let partie = |c: &MembraneCurtain| (c.board_id.as_deref()).is_some_and(|t| partis.contains(t));
+    for b in &mut projet.boards {
+        for (i, note) in b.annotations.iter_mut().enumerate() {
+            if !fiches_de(note).iter().any(partie) {
+                continue;
+            }
+            let avant = note.clone();
+            if let Annotation::Membrane { curtains, .. } = note {
+                curtains.retain(|c| !partie(c));
+            }
+            let slot = Slot::changed(i, avant, note.clone());
+            let board = b.id.clone();
+            edits.push(Edit::Annotation { board, slot });
         }
     }
     edits

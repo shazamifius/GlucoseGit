@@ -173,9 +173,9 @@ fn rideau_284_l_ecrit_d_un_geste_derriere_un_rideau_reste_ici() {
         let ecrit = alice.app.noter_un_geste(None, "ce qu'il y a derrière");
         assert!(ecrit.is_some_and(|e| e.is_ok()), "{cas} : il se pose ici");
         une_image(&mut alice);
-        let part = !partis(&alice).is_empty();
+        let lettres = partis(&alice);
         let ouvert = rideau.starts_with("rideau") && !repris;
-        assert_eq!(part, ouvert, "{cas}");
+        assert_eq!(!lettres.is_empty(), ouvert, "{cas} : {lettres:?}");
     }
 }
 

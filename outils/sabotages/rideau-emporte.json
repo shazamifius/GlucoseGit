@@ -88,5 +88,80 @@
    "--",
    "attente_4"
   ]
+ },
+ {
+  "nom": "la fiche d'un rideau repris reste où sa membrane est allée",
+  "fichier": "crates/glucose-core/src/store/journal/portes_ouvertes.rs",
+  "avant": "curtains.retain(|c| !partie(c));",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_4"
+  ]
+ },
+ {
+  "nom": "un dossier retiré loin de la salle revient en onglet",
+  "fichier": "crates/glucose-core/src/store/revenir/rideaux.rs",
+  "avant": "                self.oublier_ce_que_j_y_ai_retire(&nom, la_bas, ancetre);\n",
+  "apres": "                let _ = Self::oublier_ce_que_j_y_ai_retire;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_5"
+  ]
+ },
+ {
+  "nom": "un rideau part alors que sa membrane est aussi ailleurs",
+  "fichier": "crates/glucose-core/src/store/journal/portes_ouvertes.rs",
+  "avant": "!encore.contains(r)",
+  "apres": "encore.len() < usize::MAX || r.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "celles_qui_sont_tombees"
+  ]
+ },
+ {
+  "nom": "la Time Machine rend un rideau sans sa membrane",
+  "fichier": "crates/glucose-core/src/store/restaurer.rs",
+  "avant": "        self.sans_ceux_d_un_rideau_reste_ouvert(&mut passe, ouverts);\n",
+  "apres": "        let _: BTreeSet<String> = ouverts;\n        let _ = Self::sans_ceux_d_un_rideau_reste_ouvert;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "celles_qui_sont_tombees"
+  ]
+ },
+ {
+  "nom": "le retour oublie les rideaux ouverts dans celui qu'on a retiré",
+  "fichier": "crates/glucose-core/src/store/revenir/rideaux.rs",
+  "avant": "in avec_ceux_du_dedans(la_bas, connus)",
+  "apres": "in { let _ = avec_ceux_du_dedans; connus }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "celles_qui_sont_tombees"
+  ]
  }
 ]
