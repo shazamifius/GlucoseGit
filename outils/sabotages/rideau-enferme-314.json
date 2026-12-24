@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "la membrane revient sur le premier tableau, quel qu'il soit",
+  "fichier": "crates/glucose-core/src/store/entree_du_rideau.rs",
+  "avant": "if let Some(rang) = premier_onglet(&self.project.boards, sans_entree) {",
+  "apres": "if let Some(rang) = Some(0) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_314"
+  ]
+ },
+ {
+  "nom": "un rideau sans entrée passe pour un onglet",
+  "fichier": "crates/glucose-core/src/store/entree_du_rideau.rs",
+  "avant": ".find(|r| !sans_entree.contains(&r.as_str()))?",
+  "apres": ".next()?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_314"
+  ]
+ },
+ {
+  "nom": "l'onglet neuf ne se dit pas aux autres",
+  "fichier": "crates/glucose-core/src/store/participation/portes.rs",
+  "avant": "neuf.into_iter().chain([porte]).collect()",
+  "apres": "neuf.into_iter().take(0).chain([porte]).collect()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_314"
+  ]
+ },
+ {
+  "nom": "un document touché reste enfermé",
+  "fichier": "crates/glucose-core/src/store/ids.rs",
+  "avant": "        self.raccrocher_les_rideaux();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_314"
+  ]
+ },
+ {
+  "nom": "l'onglet regardé n'existe plus",
+  "fichier": "crates/glucose-core/src/store/entree_du_rideau.rs",
+  "avant": "if !self.project.boards.iter().any(|b| b.id == *actif) {",
+  "apres": "if false && actif.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_314"
+  ]
+ }
+]

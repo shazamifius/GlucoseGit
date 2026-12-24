@@ -1,6 +1,7 @@
 //! **La porte d'un rideau personnel** : la membrane où il vit. Les autres ont la membrane sans savoir qu'il y est ; s'ils la
 //! retirent, il ne doit ni disparaître, ni se montrer.
 
+use crate::store::entree_du_rideau::ouverts_par;
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
 use crate::store::journal::reste_ici::rideaux_personnels;
 use crate::store::journal::{Edit, Slot};
@@ -59,6 +60,10 @@ impl Store {
     pub(in crate::store) fn reposer_mes_portes(&mut self, perdues: Vec<Porte>) {
         let moi = self.proprietaire.clone();
         let (mut edits, mut revenues) = (Vec::new(), Vec::new());
+        // Tous, avant d'en rendre une seule : le rideau suivant n'a pas encore retrouvé la sienne.
+        let sans_entree: Vec<String> = (perdues.iter())
+            .flat_map(|(_, note)| ouverts_par(note).map(str::to_string))
+            .collect();
         for (tableau, mut note) in perdues {
             let notes = || self.project.boards.iter().flat_map(|b| &b.annotations);
             let encore: HashSet<&str> = (rideaux_personnels(notes(), None))
@@ -83,7 +88,7 @@ impl Store {
             }
             curtains.clone_from(&miens);
             revenues.push(note.id().to_string());
-            edits.extend(self.rendre_la_porte(&tableau, note, miens));
+            edits.extend(self.rendre_la_porte(&tableau, note, miens, &sans_entree));
         }
         if edits.is_empty() {
             return;
@@ -95,34 +100,45 @@ impl Store {
     }
 
     /// La membrane elle-même — ou, si celui qui l'avait retirée l'a déjà rendue, mes rideaux dans la sienne. Son tableau a pu
-    /// partir avec elle : le premier l'accueille.
+    /// partir avec elle : le premier onglet l'accueille, jamais un rideau (🐞 314).
     fn rendre_la_porte(
         &mut self,
         tableau: &str,
         note: Annotation,
         miens: Vec<MembraneCurtain>,
-    ) -> Option<Edit> {
-        let boards = &mut self.project.boards;
-        for b in boards.iter_mut() {
+        sans_entree: &[String],
+    ) -> Vec<Edit> {
+        for b in self.project.boards.iter_mut() {
             let Some(i) = b.annotations.iter().position(|a| a.id() == note.id()) else {
                 continue;
             };
             let avant = b.annotations[i].clone();
             let Annotation::Membrane { curtains, .. } = &mut b.annotations[i] else {
-                return None;
+                return Vec::new();
             };
             curtains.extend(miens);
-            return Some(Edit::Annotation {
+            return vec![Edit::Annotation {
                 board: b.id.clone(),
                 slot: Slot::changed(i, avant, b.annotations[i].clone()),
-            });
+            }];
         }
-        let ou = boards.iter().position(|b| b.id == tableau).unwrap_or(0);
-        let b = boards.get_mut(ou)?;
+        let encore = self.project.boards.iter().position(|b| b.id == tableau);
+        let (ou, neuf) = match encore {
+            Some(ou) => (ou, None),
+            None => {
+                let sans_entree: Vec<&str> = sans_entree.iter().map(String::as_str).collect();
+                self.un_onglet(&sans_entree)
+            }
+        };
+        let neuf = neuf.map(|b| Edit::Board {
+            slot: Slot::inserted(ou, b),
+        });
+        let b = &mut self.project.boards[ou];
         b.annotations.push(note.clone());
-        Some(Edit::Annotation {
+        let porte = Edit::Annotation {
             board: b.id.clone(),
             slot: Slot::inserted(b.annotations.len() - 1, note),
-        })
+        };
+        neuf.into_iter().chain([porte]).collect()
     }
 }
