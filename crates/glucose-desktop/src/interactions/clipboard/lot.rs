@@ -53,6 +53,15 @@ pub struct Echanges {
 }
 
 impl Echanges {
+    /// Ce qui se collait ne se colle plus ; ce qui se coupait part au presse-papiers, et reste où il est.
+    pub fn quitter_le_document(&mut self) {
+        self.collage = None;
+        self.collage_attendu = None;
+        if let Some(copie) = &mut self.copie {
+            copie.a_retirer = None;
+        }
+    }
+
     /// Une copie ou un collage se prépare-t-il ?
     pub fn en_cours(&self) -> bool {
         self.copie.is_some() || self.collage.is_some() || self.plugin.is_some()

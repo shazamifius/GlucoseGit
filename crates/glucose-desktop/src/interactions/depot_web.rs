@@ -80,6 +80,7 @@ impl Arrivees {
     pub fn quitter_le_document(&mut self) {
         self.quittes
             .extend(self.en_chemin.drain(..).map(|a| a.numero));
+        self.copies.clear();
     }
 }
 

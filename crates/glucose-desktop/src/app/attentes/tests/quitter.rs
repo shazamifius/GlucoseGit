@@ -2,6 +2,7 @@
 //! de la même façon : le nœud d'ici porte toujours, dans ces épreuves, le numéro que l'attente visait là-bas.
 
 use super::*;
+use crate::dock::organize::{OrganizeState, SortType};
 use crate::plateforme::moisson::{Depot, Moisson, Recu};
 use crate::plateforme::sources::Apercu;
 use glucose_core::types::{Annotation, Project};
@@ -95,6 +96,85 @@ fn quitter_274_une_image_lachee_en_route_ne_se_pose_pas_ici() {
     assert_eq!(app.store.project, ici);
     let dit = app.ui.toast_message().expect("un message").to_string();
     assert!(dit.contains("rien n'est posé"), "{dit}");
+}
+
+/// **L'original d'une copie posée là-bas** ne prend pas la place d'une photo d'ici.
+#[test]
+fn quitter_274_un_original_en_route_ne_remplace_rien_ici() {
+    let mut app = vide();
+    let copie = Moisson {
+        recus: vec![png()],
+        apercu: Some(900_002),
+        ..Moisson::default()
+    };
+    livrer(&mut app, 900_002, copie);
+    let photo = app.store.active_board().expect("un tableau").images[0]
+        .id
+        .clone();
+    let ici = autre_document(&mut app, &photo, "t");
+    app.recevoir_le_depot(Depot::Ameliore {
+        numero: 900_002,
+        recu: Some(png()),
+    });
+    assert_eq!(app.store.project, ici);
+}
+
+/// **`Ctrl+X` là-bas, puis un autre document** : la copie part, rien d'ici ne se retire, et rien ne s'y colle.
+#[test]
+fn quitter_274_ce_qui_se_coupait_ne_retire_rien_ici() {
+    let mut app = vide();
+    let board = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&board, Annotation::text("t", 0.0, 0.0, "à couper"));
+    app.store.set_selected_annotation_ids(vec!["t".into()]);
+    app.copy_selection(true);
+    // Un `Ctrl+V` donné pendant que la copie se prépare attend son tour : il visait là-bas, lui aussi.
+    assert!(app.coller_un_lot(&board, (0.0, 0.0)));
+    let ici = autre_document(&mut app, "p", "t");
+    app.suivre_les_echanges(true);
+    app.suivre_les_echanges(true);
+    assert_eq!(app.store.project, ici);
+    let dit = app.ui.toast_message().expect("un message").to_string();
+    assert!(dit.contains("copié"), "elle est au presse-papiers : {dit}");
+}
+
+/// **Un collage visait là-bas** : le lot qui se lisait encore ne se pose pas ici.
+#[test]
+fn quitter_274_un_collage_en_route_ne_se_pose_pas_ici() {
+    let mut app = vide();
+    let board = app.store.project.active_board_id.clone();
+    let mut lot = Project::new("lot");
+    let premier = lot.active_board_id.clone();
+    let porte = lot.boards.iter_mut().find(|b| b.id == premier);
+    porte
+        .expect("un tableau")
+        .annotations
+        .push(Annotation::text("n", 0.0, 0.0, "d'ailleurs"));
+    let octets = glucose_core::persist::encode(&lot, &Default::default(), 0);
+    app.coller_ces_octets(&board, (0.0, 0.0), octets.clone());
+    let ici = autre_document(&mut app, "p", "t");
+    assert!(!app.echanges.en_cours(), "plus rien ne se colle");
+    app.suivre_les_echanges(true);
+    assert_eq!(app.store.project, ici);
+    app.coller_ces_octets(&board, (0.0, 0.0), octets);
+    app.suivre_les_echanges(true);
+    assert_ne!(
+        app.store.project, ici,
+        "aveugle : ce lot ne se colle jamais"
+    );
+}
+
+/// **Un rangement par la couleur qui attendait des couleurs** ne range pas les photos d'ici.
+#[test]
+fn quitter_274_un_rangement_en_attente_s_oublie() {
+    let mut app = app_et_noeud_couche();
+    app.apply_dock_layout(&OrganizeState {
+        sort_by: SortType::Color,
+        ..OrganizeState::default()
+    });
+    assert!(app.attentes.rangement.is_some(), "aveugle : rien n'attend");
+    autre_document(&mut app, "i", "t");
+    assert!(app.attentes.rangement.is_none());
 }
 
 /// **La même adresse collée ici, puis de retour là-bas** : chaque page se pose, celle d'avant seule est perdue. Les numéros

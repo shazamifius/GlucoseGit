@@ -14,6 +14,7 @@
 use super::rangement::RangementEnAttente;
 use super::GlucoseApp;
 use crate::interactions::recadrage::LotDeBordures;
+use crate::ui::question::Suite;
 
 /// Ce qui attend des pixels pour s'appliquer.
 #[derive(Default)]
@@ -47,11 +48,18 @@ impl Attentes {
 }
 
 impl GlucoseApp {
-    /// **Ce qui attendait était pour le document qu'on quitte** : une page ou une photo en chemin. Le document suivant a
-    /// ses propres numéros, qui peuvent être les mêmes : y poser ce qui arrive remplacerait ses nœuds, sans aucun geste.
+    /// **Ce qui attendait était pour le document qu'on quitte** : une photo en chemin, un collage, un
+    /// détourage, ce qu'un `Ctrl+X` devait retirer. Le document suivant a ses propres numéros, qui
+    /// peuvent être les mêmes : y poser ce qui arrive remplacerait ses nœuds, sans aucun geste.
     pub(crate) fn oublier_ce_qui_attendait(&mut self) {
         self.ui.pages.clear();
         self.depot.quitter_le_document();
+        self.echanges.quitter_le_document();
+        self.disque.imports.clear();
+        (self.ui.question).take_if(|(_, suite)| matches!(suite, Suite::Sujets));
+        self.attentes.bordures = None;
+        self.attentes.rangement = None;
+        self.attentes.detourage = None;
     }
 
     /// Chaque commande en attente redemande ce qui lui manque, ou s'applique si tout est là —

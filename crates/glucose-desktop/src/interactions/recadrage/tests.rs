@@ -258,3 +258,33 @@ fn test_un_lot_attend_ses_originaux_puis_s_applique_d_un_bloc() {
     assert!(image(&app, "i").crop.est_entier(), "et un Ctrl+Z les rend");
     assert!(!app.store.undo(), "un seul geste : une seule entree");
 }
+
+/// **Un `Ctrl+B` et un détourage qui attendent leurs originaux s'oublient avec leur document** (🐞 274) : une photo du
+/// suivant peut porter le même numéro.
+#[test]
+#[cfg_attr(
+    not(any(windows, target_os = "linux", target_os = "android")),
+    ignore = "l'offre de mémoire au système n'existe pas encore sur ce système"
+)]
+fn quitter_274_ce_qui_attendait_ses_originaux_s_oublie() {
+    let mut app = app();
+    decoder_a_bandes(&mut app, "bandes.png");
+    poser(&mut app, "i", "bandes.png", 100_000.0, 100_000.0);
+    app.store.selected_image_ids = (vec!["i".into()]).into();
+    let magasin = &mut app.renderer.magasin;
+    magasin.ouvrir();
+    magasin.reclamer("bandes.png", 200.0);
+    magasin.fermer();
+    magasin.attendre_le_chantier();
+    magasin.ouvrir();
+    magasin.fermer();
+    app.retirer_les_bordures_de_la_selection();
+    app.detourer_la_selection(crate::interactions::detourer::Maniere::FondUni);
+    let attend = |app: &GlucoseApp| {
+        let a = &app.attentes;
+        (a.bordures.is_some(), a.detourage.is_some())
+    };
+    assert_eq!(attend(&app), (true, true), "aveugle : rien n'attend");
+    app.adopter_un_document_vierge();
+    assert_eq!(attend(&app), (false, false));
+}

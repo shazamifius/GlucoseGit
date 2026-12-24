@@ -30,9 +30,114 @@
   ]
  },
  {
+  "nom": "274 — la copie et le collage survivent au changement de document",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.echanges.quitter_le_document();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — l'import en question survit au changement de document",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.disque.imports.clear();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — la question de l'import reste à l'écran",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        (self.ui.question).take_if(|(_, suite)| matches!(suite, Suite::Sujets));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — les bordures en attente survivent",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.attentes.bordures = None;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — le rangement en attente survit",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.attentes.rangement = None;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — le détourage en attente survit",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.attentes.detourage = None;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
   "nom": "274 — quitter n'oublie rien",
   "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
   "avant": "        self.oublier_ce_qui_attendait();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — l'original d'une copie de l'autre document se pose ici",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "        self.copies.clear();\n",
   "apres": "",
   "cmd": [
    "cargo",
@@ -64,6 +169,51 @@
   "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
   "avant": "if !self.depot.relances.abandonner(n) {",
   "apres": "if self.depot.relances.abandonner(n) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — le lot qui se lisait se colle ici",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "        self.collage = None;\n        self.collage_attendu",
+  "apres": "        self.collage_attendu",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — le Ctrl+V qui attendait une copie se colle ici",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "        self.collage_attendu = None;\n        if let",
+  "apres": "        if let",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_274"
+  ]
+ },
+ {
+  "nom": "274 — ce qui se coupait se retire d'ici",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "            copie.a_retirer = None;",
+  "apres": "            let _ = copie;",
   "cmd": [
    "cargo",
    "test",

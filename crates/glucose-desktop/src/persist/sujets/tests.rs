@@ -252,3 +252,17 @@ fn collage_506_un_nom_libre_se_colle_sans_question() {
     assert_eq!(noms(&app), ["Eau", "Feu"]);
     assert_eq!(portes(&app), ["eau@5", "feu@6"]);
 }
+
+/// **La question d'un import s'en va avec son document** (🐞 274) : sa réponse ne pose rien dans le suivant.
+#[test]
+fn quitter_274_la_question_d_un_import_part_avec_son_document() {
+    let d = dossier("sujets-quitter");
+    let autre = un_autre(&d, "Jeu", &[("eau", "L'eau du jeu ralentit.")]);
+    let mut app = application(&d);
+    poser(&mut app, "Eau", 5, "L'eau mouille.");
+    app.ajouter_un_document(&autre);
+    question(&mut app).expect("la question");
+    app.adopter_un_document_vierge();
+    assert!(app.ui.question.is_none(), "elle se ferme");
+    assert_eq!(question(&mut app), None, "et ne revient pas");
+}
