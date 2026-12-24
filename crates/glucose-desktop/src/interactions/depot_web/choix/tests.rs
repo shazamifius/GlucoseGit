@@ -532,6 +532,9 @@ fn choix_276_ecrire_dans_le_lien_pendant_que_sa_page_arrive() {
                 let texte = ecrire_dans_le_lien(&mut app, choix, ecrit);
                 let quoi = format!("{choix:?}, {ecrit:?}");
                 assert_eq!(compte(&app).0, 0, "{quoi} : rien ne prend sa place");
+                if ecrit == Some("mes mots") {
+                    assert_eq!(compte(&app).1, ["mes mots"], "{quoi} : déjà au document");
+                }
                 let board = app.store.project.active_board_id.clone();
                 assert!(app.store.project.annotation(&board, &texte).is_some());
                 let session = app.editing_session.as_ref().expect("il écrit encore");
@@ -564,5 +567,16 @@ fn choix_276_un_lien_seulement_ouvert_garde_sa_barre() {
         ["Aperçu", "Photo", "Toutes les photos", "[Lien]"]
     );
     toucher(&mut app, Choix::Photo);
+    assert_eq!(compte(&app), (1, vec![], 0));
+}
+
+/// **Choisir pendant qu'on écrit dans le lien finit la frappe** (🐞 276) : ce qu'il choisit se pose tout de suite.
+#[test]
+fn choix_276_choisir_finit_la_frappe() {
+    let mut app = app(riche);
+    ecrire_dans_le_lien(&mut app, Choix::Photo, None);
+    assert!(app.editing_session.is_some(), "aveugle : rien d'ouvert");
+    toucher(&mut app, Choix::Photo);
+    assert!(app.editing_session.is_none());
     assert_eq!(compte(&app), (1, vec![], 0));
 }

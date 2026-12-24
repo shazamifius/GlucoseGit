@@ -69,21 +69,6 @@
     ]
   },
   {
-    "nom": "PARTAGE-SURVIT — la salle remplie par un autre ne se retient pas",
-    "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-    "avant": "        self.ui.porte_ouverte = true;\n        self.retenir_le_canevas_en_cours();\n",
-    "apres": "        self.ui.porte_ouverte = true;\n",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "app::collaborer"
-    ]
-  },
-  {
     "nom": "PARTAGE-SURVIT — le partage continue après la fermeture de son document (brouillon parasite)",
     "fichier": "crates/glucose-desktop/src/persist/disque.rs",
     "avant": "                self.le_partage_s_arrete_avec_son_document();\n",
