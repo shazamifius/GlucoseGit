@@ -141,6 +141,12 @@ impl Plume {
         self.attente.sur = self.point();
         objets.replacer(self.chemin.clone(), &o.objets);
         self.objets = o.objets;
+        // Confié dans ce même tour, il attend encore d'être gardé (🐞 328).
+        if let Some(Some((point, _))) = &mut self.attente.saisie_due {
+            if *point == ancien {
+                *point = self.dernier_geste;
+            }
+        }
         // Le texte en cours de frappe s'accrochait au dernier geste de l'ancien fichier : il
         // s'accroche au même, dans le neuf.
         match self.saisie.take() {

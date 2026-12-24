@@ -142,7 +142,7 @@
  {
   "nom": "RIDEAU-bande : le rideau n'est pas nommé",
   "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
-  "avant": "let nom = format!(\"rideau de {}\", c.owner_name);",
+  "avant": "let nom = format!(\"rideau de {}\", onglets::nom_de(c));",
   "apres": "let nom = String::new();",
   "cmd": [
    "bash",

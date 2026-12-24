@@ -16,9 +16,9 @@
  },
  {
   "nom": "265 — le refus d'un lecteur accuse l'histoire",
-  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "let raison = if self.store.lecteur() {",
-  "apres": "let raison = if false {",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/partager.rs",
+  "avant": "None if self.store.lecteur() => \"ton code",
+  "apres": "None if false => \"ton code",
   "cmd": [
    "cargo",
    "test",
@@ -47,8 +47,8 @@
  {
   "nom": "265 — couper sans pouvoir écrire se dit coupé",
   "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
-  "avant": "let reste = a_retirer.is_some() && self.store.lecteur();",
-  "apres": "let reste = a_retirer.is_some() && false;",
+  "avant": "        if self.store.lecteur() {\n            return Some(",
+  "apres": "        if false {\n            return Some(",
   "cmd": [
    "cargo",
    "test",

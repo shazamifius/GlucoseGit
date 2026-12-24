@@ -1,10 +1,114 @@
 [
- {"nom": "l'ancêtre de REVENIR ignore la lecture du fichier (toujours par champ)", "fichier": "crates/glucose-core/src/store/revenir.rs", "avant": "Some((n, lecture)) => rebatir(salle.base, salle.gestes, n, lecture),", "apres": "Some((n, _)) => rebatir(salle.base, salle.gestes, n, Lecture::ParChamp),", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "fusion_132"]},
- {"nom": "l'ancêtre toujours nœud entier, même pour un fichier d'après", "fichier": "crates/glucose-core/src/store/revenir.rs", "avant": "Some((n, lecture)) => rebatir(salle.base, salle.gestes, n, lecture),", "apres": "Some((n, _)) => rebatir(salle.base, salle.gestes, n, Lecture::NoeudEntier),", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "fusion_132"]},
- {"nom": "la fusion pure ignore la lecture", "fichier": "crates/glucose-core/src/store/journal/fusion_projet.rs", "avant": "let ancetre = rebatir(base, gestes, retenu, lecture);", "apres": "let ancetre = rebatir(base, gestes, retenu, Lecture::ParChamp);", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "fusion_132"]},
- {"nom": "la lecture nœud entier fond par champ quand même", "fichier": "crates/glucose-core/src/store/journal/partage.rs", "avant": "Lecture::NoeudEntier => entier(&liste[i], avant, v),", "apres": "Lecture::NoeudEntier => T::fondre(&liste[i], avant, v),", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "fusion_132"]},
- {"nom": "la clé absente se lit par champ", "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs", "avant": "            _ => Lecture::NoeudEntier,", "apres": "            _ => Lecture::ParChamp,", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "fusion_132"]},
- {"nom": "la clé ne s'écrit jamais", "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs", "avant": "            (\"par_champ\", Json::Bool(s.lecture == Lecture::ParChamp)),\n", "apres": "", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "fusion_132"]},
- {"nom": "le retour perd la lecture du souvenir", "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs", "avant": "let retenu = commun.then_some(retour.retenu);", "apres": "let retenu = commun.then_some((retour.retenu.0, Lecture::ParChamp));", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "fusion_132"]},
- {"nom": "revenu, il garde la lecture d'avant", "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs", "avant": "            cp.borne.lecture = Lecture::ParChamp;\n", "apres": "", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "fusion_132"]}
+ {
+  "nom": "l'ancêtre de REVENIR ignore la lecture du fichier (toujours par champ)",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "rebatir_avec(salle.base, salle.gestes, &compris, lecture).0",
+  "apres": "rebatir_avec(salle.base, salle.gestes, &compris, { let _ = lecture; Lecture::ParChamp }).0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "fusion_132"
+  ]
+ },
+ {
+  "nom": "l'ancêtre toujours nœud entier, même pour un fichier d'après",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "rebatir_avec(salle.base, salle.gestes, &compris, lecture).0",
+  "apres": "rebatir_avec(salle.base, salle.gestes, &compris, { let _ = lecture; Lecture::NoeudEntier }).0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "fusion_132"
+  ]
+ },
+ {
+  "nom": "la fusion pure ignore la lecture",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_projet.rs",
+  "avant": "let ancetre = rebatir(base, gestes, retenu, lecture);",
+  "apres": "let ancetre = rebatir(base, gestes, retenu, Lecture::ParChamp);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "fusion_132"
+  ]
+ },
+ {
+  "nom": "la lecture nœud entier fond par champ quand même",
+  "fichier": "crates/glucose-core/src/store/journal/partage.rs",
+  "avant": "Lecture::NoeudEntier => entier(&liste[i], avant, v),",
+  "apres": "Lecture::NoeudEntier => T::fondre(&liste[i], avant, v),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "fusion_132"
+  ]
+ },
+ {
+  "nom": "la clé absente se lit par champ",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "            _ => Lecture::NoeudEntier,",
+  "apres": "            _ => Lecture::ParChamp,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "fusion_132"
+  ]
+ },
+ {
+  "nom": "la clé ne s'écrit jamais",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "            (\"par_champ\", Json::Bool(s.lecture == Lecture::ParChamp)),\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "fusion_132"
+  ]
+ },
+ {
+  "nom": "le retour perd la lecture du souvenir",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "let retenu = commun.then_some(retour.retenu);",
+  "apres": "let retenu = commun.then_some((retour.retenu.0, Lecture::ParChamp));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "fusion_132"
+  ]
+ },
+ {
+  "nom": "revenu, il garde la lecture d'avant",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "            cp.borne.lecture = Lecture::ParChamp;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "fusion_132"
+  ]
+ }
 ]

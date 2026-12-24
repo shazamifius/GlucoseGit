@@ -42,8 +42,8 @@
  {
   "nom": "RIDEAU-277 : le « + » en deux gestes",
   "fichier": "crates/glucose-core/src/store/rideaux.rs",
-  "avant": "        self.record_as_one_gesture(edits);\n        Ok(tableau_id)",
-  "apres": "        for e in edits {\n            self.record_as_one_gesture(vec![e]);\n        }\n        Ok(tableau_id)",
+  "avant": "        self.record_as_one_gesture(edits);\n        // Refusé",
+  "apres": "        for e in edits {\n            self.record_as_one_gesture(vec![e]);\n        }\n        // Refusé",
   "cmd": [
    "bash",
    "outils/borne.sh",

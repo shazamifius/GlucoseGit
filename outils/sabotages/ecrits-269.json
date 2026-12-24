@@ -2,8 +2,8 @@
  {
   "nom": "ECRITS-269 — mon geste partagé n'est pas nommé",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "            if let Some(nom) = p.envoyer(main, geste, (&ici, proprietaire.as_deref())) {\n                journal.nommer_dans_la_salle(place, nom);\n            }\n",
-  "apres": "            let _ = (place, p.envoyer(main, geste, (&ici, proprietaire.as_deref())));\n",
+  "avant": "            if let Some(nom) = p.envoyer(main, geste, (&ici, (appareil, proprietaire.as_deref()))) {\n                journal.nommer_dans_la_salle(place, nom);\n            }\n",
+  "apres": "            let _ = (place, p.envoyer(main, geste, (&ici, (appareil, proprietaire.as_deref()))));\n",
   "cmd": [
    "bash",
    "-c",
@@ -12,7 +12,7 @@
  },
  {
   "nom": "ECRITS-269 — un geste reçu n'est pas nommé",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
   "avant": "                    journal.publier_tel(tx, a.main, Some(a.id));\n                    change = true;\n                }\n            }\n        }\n",
   "apres": "                    journal.publier_tel(tx, a.main, None);\n                    change = true;\n                }\n            }\n        }\n",
   "cmd": [
@@ -23,7 +23,7 @@
  },
  {
   "nom": "ECRITS-269 — un pas d'annulation partagé n'est pas nommé",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
   "avant": "        journal.publier_tel(realisee.clone(), Main::Humain, nom);\n",
   "apres": "        let _ = nom;\n        journal.publier_tel(realisee.clone(), Main::Humain, None);\n",
   "cmd": [
@@ -90,7 +90,7 @@
  {
   "nom": "ECRITS-269 — le mien, revenu, s'attache deux fois",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecrits.rs",
-  "avant": "        if partage.is_none_or(|cp| cp.marque == marque) {\n",
+  "avant": "        if partage.is_none_or(|cp| cp.qui.marque == marque) {\n",
   "apres": "        if partage.is_none() {\n",
   "cmd": [
    "bash",

@@ -149,8 +149,8 @@
  {
   "nom": "31 — « + » permis dans le passé",
   "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
-  "avant": "A::ChangerLeMode(_) | A::CloseBoard(_) | A::AddBoard => false,",
-  "apres": "A::AddBoard => true,\n        A::ChangerLeMode(_) | A::CloseBoard(_) => false,",
+  "avant": "A::ChangerLeMode(_) | A::CloseBoard(_) | A::AddBoard | A::AQuiEstLeRideau => false,",
+  "apres": "A::AddBoard => true,\n        A::ChangerLeMode(_) | A::CloseBoard(_) | A::AQuiEstLeRideau => false,",
   "cmd": [
    "bash",
    "outils/borne.sh",

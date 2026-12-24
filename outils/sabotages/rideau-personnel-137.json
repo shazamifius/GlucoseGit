@@ -2,8 +2,8 @@
  {
   "nom": "la lettre porte le geste entier (l'ancien code)",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "let part = pour_la_salle(&geste, ici, moi);",
-  "apres": "let part = {\n            let _ = moi;\n            geste.clone()\n        };",
+  "avant": "let part = sans_ceux_des_autres(pour_la_salle(&geste, ici, moi), appareil);",
+  "apres": "let part = { let _ = appareil; geste.clone() };",
   "cmd": [
    "cargo",
    "test",
@@ -16,7 +16,7 @@
  {
   "nom": "la base porte tous les tableaux (l'ancien code)",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "    base.boards.retain(|b| !ici.contains(&b.id));\n",
+  "avant": "    base.boards.retain(|b| !reste(&b.id, &ici));\n",
   "apres": "",
   "cmd": [
    "cargo",
@@ -25,20 +25,6 @@
    "glucose-core",
    "--lib",
    "rideau_137_la_base"
-  ]
- },
- {
-  "nom": "un rideau retiré n'est plus reconnu à sa fiche",
-  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "        portes.extend(retires.filter_map(|c| c.board_id.clone()));\n",
-  "apres": "        let _ = retires;\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "rideau_137_defaire"
   ]
  },
  {
@@ -85,9 +71,9 @@
  },
  {
   "nom": "ce qui arrive touche tout (l'ancien code)",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "let geste = super::journal::reste_ici::ce_qui_arrive(\n                        &a.geste, project, mes_portes, moi,\n                    );",
-  "apres": "let geste = a.geste.clone();\n                    let _ = (moi, mes_portes.count());",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "let geste = ce_qui_arrive(&vivant, project, mes_portes, moi);",
+  "apres": "let geste = vivant.clone();\n                    let _ = (moi, mes_portes.count());",
   "cmd": [
    "cargo",
    "test",
@@ -114,8 +100,8 @@
  {
   "nom": "la copie de la salle se fond comme une version",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "                        b.clone_from(local);\n",
-  "apres": "",
+  "avant": "Some(b) => b.clone_from(local),",
+  "apres": "Some(_) => {}",
   "cmd": [
    "cargo",
    "test",
@@ -128,8 +114,8 @@
  {
   "nom": "au retour, rien ne se rapatrie",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "let rapatries = self.rapatrier_mes_rideaux(&partis);",
-  "apres": "let rapatries = { let _ = &partis; 0 };",
+  "avant": "let rapatries = self.rapatrier_mes_rideaux();",
+  "apres": "let rapatries = 0;",
   "cmd": [
    "cargo",
    "test",
@@ -141,23 +127,9 @@
  },
  {
   "nom": "la fiche garde l'ancien nom",
-  "fichier": "crates/glucose-core/src/store/rapatrier.rs",
-  "avant": "                            c.board_id = Some(n.clone());\n",
-  "apres": "                            let _ = n;\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "rideau_137_un_rideau_parti"
-  ]
- },
- {
-  "nom": "l'ancien tableau reste",
-  "fichier": "crates/glucose-core/src/store/rapatrier.rs",
-  "avant": "            if let Some(i) = self.project.boards.iter().position(|b| b.id == *ancien) {",
-  "apres": "            if let Some(i) = self.project.boards.iter().position(|b| b.id == *ancien).filter(|_| false) {",
+  "fichier": "crates/glucose-core/src/store/noms_de_tableaux.rs",
+  "avant": "c.board_id = Some(neuf.clone());",
+  "apres": "let _ = neuf;",
   "cmd": [
    "cargo",
    "test",

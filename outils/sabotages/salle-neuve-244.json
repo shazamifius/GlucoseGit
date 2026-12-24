@@ -46,8 +46,8 @@
  {
   "nom": "44 — la salle remplie par un autre passe pour la sienne",
   "fichier": "crates/glucose-desktop/src/app/collaborer/origine.rs",
-  "avant": "if cp.remplit && cp.marque != marque {",
-  "apres": "if false && cp.marque != marque {",
+  "avant": "if cp.remplit && cp.qui.marque != marque {",
+  "apres": "if false && cp.qui.marque != marque {",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",

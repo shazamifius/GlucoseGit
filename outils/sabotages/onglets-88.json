@@ -42,8 +42,8 @@
  {
   "nom": "ONGLETS-88 : le choix n'est jamais redécidé",
   "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
-  "avant": "ui.rideaux_choisis.insert(membrane, tableau);\n    ui.rideaux_vus = None;",
-  "apres": "ui.rideaux_choisis.insert(membrane, tableau);",
+  "avant": "    ui.rideaux_choisis.insert(membrane, tableau);\n    redecider(ui);",
+  "apres": "    ui.rideaux_choisis.insert(membrane, tableau);",
   "cmd": [
    "bash",
    "outils/borne.sh",

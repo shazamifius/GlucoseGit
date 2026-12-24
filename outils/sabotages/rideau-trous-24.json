@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "Deux rideaux de même racine : le premier venu",
+  "fichier": "crates/glucose-core/src/store/noms_de_tableaux.rs",
+  "avant": "parents.next().filter(|_| parents.next().is_none())",
+  "apres": "parents.next()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "trou_24"
+  ]
+ },
+ {
+  "nom": "Un document ajouté garde ses rideaux ouverts",
+  "fichier": "crates/glucose-core/src/store/noms_de_tableaux.rs",
+  "avant": "noms.filter(|id| rideau_dit(id).is_some()).collect();",
+  "apres": "noms.filter(|id| est_d_ici(id)).collect();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "trou_24"
+  ]
+ },
+ {
+  "nom": "Un rideau s'ouvre sans le disque",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/partager.rs",
+  "avant": "if let Err(e) = self.tout_ecrire() {",
+  "apres": "if let Err(e) = self.tout_ecrire().or(Ok::<(), String>(())) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "trou_24"
+  ]
+ },
+ {
+  "nom": "La lettre qui ouvre part avant le disque",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "if self.store.une_ouverture_part() && self.tout_ecrire().is_err() {",
+  "apres": "if false && self.tout_ecrire().is_err() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "trou_24"
+  ]
+ },
+ {
+  "nom": "Aucune ouverture n'est vue dans ce qui part",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "super::rideau_ouvert::ouverts_dits(g, true).next().is_some()",
+  "apres": "super::rideau_ouvert::ouverts_dits(g, true).next().is_some() && false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "trou_24"
+  ]
+ },
+ {
+  "nom": "La frappe n'est plus validée avant la question",
+  "fichier": "crates/glucose-desktop/src/app/rideaux/partager.rs",
+  "avant": "        self.commit_editing();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "trou_24"
+  ]
+ }
+]

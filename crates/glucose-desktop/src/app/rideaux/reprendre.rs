@@ -126,3 +126,7 @@ impl GlucoseApp {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "reprendre_tests.rs"]
+mod tests;

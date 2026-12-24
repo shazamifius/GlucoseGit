@@ -506,7 +506,13 @@ impl GlucoseApp {
 
     /// **Ce qui part** : les gestes du magasin, écrits et confiés au fil ; son curseur, s'il a bougé.
     /// Rend combien de gestes d'un lecteur se sont défaits.
+    ///
+    /// Tant que le disque n'a pas l'ouverture d'un rideau, rien ne part, dans l'ordre : tout attend avec elle.
     pub(in crate::app) fn faire_partir(&mut self) -> usize {
+        self.store.partager_les_gestes();
+        if self.store.une_ouverture_part() && self.tout_ecrire().is_err() {
+            return 0;
+        }
         let sortants = self.store.prendre_les_sortants();
         let defaits = self
             .store

@@ -202,6 +202,8 @@ impl GlucoseApp {
 
     /// **Supprime cet onglet**, avec ses dossiers, et dit comment le rendre.
     pub(crate) fn fermer_l_onglet(&mut self, id: &str) {
+        // Ce qu'on y tapait part avec lui, et `Ctrl+Z` le rend.
+        self.commit_editing();
         let nom = self
             .store
             .onglets()

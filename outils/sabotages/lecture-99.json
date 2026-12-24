@@ -167,8 +167,8 @@
  {
   "nom": "LECTURE-99 mon annonce part après",
   "fichier": "crates/glucose-desktop/src/app/collaborer/regard.rs",
-  "avant": "        cp.lien\n            .envoyer(Ordre::Curseur(super::lecture::mon_annonce(cp).ecrire()));\n        cp.lien.envoyer(Ordre::Curseur(lettre.ecrire()));\n",
-  "apres": "        cp.lien.envoyer(Ordre::Curseur(lettre.ecrire()));\n        cp.lien\n            .envoyer(Ordre::Curseur(super::lecture::mon_annonce(cp).ecrire()));\n",
+  "avant": "        cp.lien\n            .envoyer(Ordre::Curseur(super::lecture::mon_annonce(cp).ecrire()));\n        cp.confier(Ordre::Curseur(lettre.ecrire()), &self.store.project);\n",
+  "apres": "        cp.confier(Ordre::Curseur(lettre.ecrire()), &self.store.project);\n        cp.lien\n            .envoyer(Ordre::Curseur(super::lecture::mon_annonce(cp).ecrire()));\n",
   "cmd": [
    "cargo",
    "test",

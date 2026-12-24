@@ -134,7 +134,7 @@
  },
  {
   "nom": "FONDRE-145 partagé — défaire garde l'étiquette du sommet",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
   "avant": "        p.sommet = None;\n",
   "apres": "",
   "cmd": [

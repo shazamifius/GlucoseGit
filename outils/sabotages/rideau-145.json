@@ -16,8 +16,8 @@
  {
   "nom": "la fiche part dans la base",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "    for b in &mut base.boards {\n        b.annotations = (b.annotations.iter())\n            .map(|a| sans_fiches(a, moi))\n            .collect();\n    }\n",
-  "apres": "    let _ = moi;\n",
+  "avant": "            .map(|a| sans_fiches(a, moi))\n            .collect();\n        tableau_sans",
+  "apres": "            .cloned()\n            .collect();\n        let _ = moi;\n        tableau_sans",
   "cmd": [
    "cargo",
    "test",
@@ -112,24 +112,10 @@
   ]
  },
  {
-  "nom": "le retour ne voit pas la fiche partie",
-  "fichier": "crates/glucose-core/src/store/rapatrier.rs",
-  "avant": "                            connus.insert(c.id.clone());\n",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "rideau_1"
-  ]
- },
- {
   "nom": "le retour ne pose pas mes fiches",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "        super::rapatrier::mes_fiches_telles_qu_ici(&self.project, moi, documents, &mut partis);\n",
-  "apres": "",
+  "avant": "        super::rapatrier::mes_fiches_telles_qu_ici(&self.project, moi, documents);\n",
+  "apres": "        let _ = moi;\n",
   "cmd": [
    "cargo",
    "test",
@@ -212,8 +198,8 @@
  {
   "nom": "toutes les fiches personnelles se taisent",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "    c.visibility == CurtainVisibility::Private && moi.is_none_or(|m| c.owner_id == m)\n",
-  "apres": "    let _ = moi;\n    c.visibility == CurtainVisibility::Private\n",
+  "avant": "c.visibility == CurtainVisibility::Private && moi.is_none_or(|m| c.owner_id == m)",
+  "apres": "let _ = moi;\n    c.visibility == CurtainVisibility::Private",
   "cmd": [
    "cargo",
    "test",

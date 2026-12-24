@@ -1,9 +1,9 @@
 [
   {
     "nom": "CLIENT-1 — un geste reçu ne rejoue pas l'ordre de la salle",
-    "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "                    let (tx, chez_moi, les_miens) = rebaser(project, file, &mut p.realises, &geste);\n",
-    "apres": "                    let a2 = geste.appliquer(project);\n                    let (tx, chez_moi, les_miens) = (a2.realisee, a2.rencontres, Vec::new());\n",
+    "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+    "avant": "                    let (tx, chez_moi, les_miens) =\n                        rebaser(project, file, &mut p.realises, (&geste, &p.morts));\n",
+    "apres": "                    let _ = file;\n                    let a2 = geste.appliquer(project);\n                    let (tx, chez_moi, les_miens) = (a2.realisee, a2.rencontres, Vec::new());\n",
     "cmd": [
       "cargo",
       "test",
@@ -16,7 +16,7 @@
   },
   {
     "nom": "CLIENT-1 — mon geste revenu n'est pas reconnu",
-    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
     "avant": "            match p.en_attente.iter().position(|(id, ..)| *id == a.id) {\n",
     "apres": "            match None::<usize> {\n",
     "cmd": [
@@ -31,7 +31,7 @@
   },
   {
     "nom": "CLIENT-1 — une répétition de la salle se rejoue",
-    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
     "avant": "            if a.n <= p.confirme {",
     "apres": "            if false {",
     "cmd": [
@@ -46,9 +46,9 @@
   },
   {
     "nom": "CLIENT-1 — un geste reçu s'applique pendant un geste ouvert",
-    "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "if journal.is_open() || p.arrivees.is_empty() {",
-    "apres": "if p.arrivees.is_empty() {",
+    "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+    "avant": "if journal.is_open() || p.arrivees.is_empty() || combien == 0 {",
+    "apres": "if p.arrivees.is_empty() || combien == 0 {",
     "cmd": [
       "cargo",
       "test",
@@ -61,7 +61,7 @@
   },
   {
     "nom": "CLIENT-1 — appliquer ne fait pas partir d'abord",
-    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
     "avant": "    pub fn appliquer_les_arrivees(&mut self) -> Vec<Croisement> {\n        self.partager_les_gestes();",
     "apres": "    pub fn appliquer_les_arrivees(&mut self) -> Vec<Croisement> {",
     "cmd": [
@@ -76,7 +76,7 @@
   },
   {
     "nom": "CLIENT-1 — défaire ne fait pas partir d'abord",
-    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "fichier": "crates/glucose-core/src/store/participation/pile.rs",
     "avant": "        // Le geste qui vient d'être fait doit être sur la pile avant qu'on la lise.\n        self.partager_les_gestes();",
     "apres": "        // Le geste qui vient d'être fait doit être sur la pile avant qu'on la lise.",
     "cmd": [
@@ -106,7 +106,7 @@
   },
   {
     "nom": "CLIENT-1 — défaire un nœud retiré fait quand même un geste",
-    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "fichier": "crates/glucose-core/src/store/participation/pile.rs",
     "avant": "        if realisee.is_empty() {\n            return false;\n        }",
     "apres": "        if false {\n            return false;\n        }",
     "cmd": [
@@ -121,7 +121,7 @@
   },
   {
     "nom": "CLIENT-1 — rétablir rend mon geste, pas ce que l'annulation a remplacé",
-    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "fichier": "crates/glucose-core/src/store/participation/pile.rs",
     "avant": "let retour = portes::avec_ses_portes(&fait, &geste).inverse();",
     "apres": "let retour = geste.inverse();",
     "cmd": [

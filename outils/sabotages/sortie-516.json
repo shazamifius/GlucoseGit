@@ -2,8 +2,8 @@
  {
   "nom": "516 — un geste qui continue ne donne pas de clé",
   "fichier": "crates/glucose-core/src/store/undo.rs",
-  "avant": "        self.clore_le_glisser();\n        self.donner_leur_cle_aux_sorties();\n        if self.journal.end() {",
-  "apres": "        self.clore_le_glisser();\n        if self.journal.end() {",
+  "avant": "        self.clore_le_glisser();\n        self.donner_leur_cle_aux_sorties();\n        self.nommer_ce_que_le_geste_deplace();\n        if self.journal.end() {",
+  "apres": "        self.clore_le_glisser();\n        self.nommer_ce_que_le_geste_deplace();\n        if self.journal.end() {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -22,8 +22,8 @@
  {
   "nom": "516 — une photo posée seule n'en prend pas",
   "fichier": "crates/glucose-core/src/store/undo.rs",
-  "avant": "if matches!(edit, Edit::Image { .. } | Edit::Board { .. }) {",
-  "apres": "if matches!(edit, Edit::Board { .. }) {",
+  "avant": "                Edit::Image { .. }\n                    | Edit::Board { .. }\n                    | Edit::Folder",
+  "apres": "                Edit::Board { .. }\n                    | Edit::Folder",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -42,8 +42,8 @@
  {
   "nom": "516 — un tableau entier n'en donne pas",
   "fichier": "crates/glucose-core/src/store/undo.rs",
-  "avant": "if matches!(edit, Edit::Image { .. } | Edit::Board { .. }) {",
-  "apres": "if matches!(edit, Edit::Image { .. }) {",
+  "avant": "                Edit::Image { .. }\n                    | Edit::Board { .. }\n                    | Edit::Folder",
+  "apres": "                Edit::Image { .. }\n                    | Edit::Folder",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -62,8 +62,8 @@
  {
   "nom": "516 — un geste de plusieurs éditions n'en donne pas",
   "fichier": "crates/glucose-core/src/store/undo.rs",
-  "avant": "        self.donner_leur_cle_aux_sorties();\n        if self.journal.end() {\n            self.geste_ecrit();\n        }\n    }\n\n    /// Applique une transformation",
-  "apres": "        if self.journal.end() {\n            self.geste_ecrit();\n        }\n    }\n\n    /// Applique une transformation",
+  "avant": "        self.donner_leur_cle_aux_sorties();\n        self.nommer_ce_que_le_geste_deplace();\n        if self.journal.end() {\n            self.geste_ecrit();\n        }\n    }\n\n    /// Applique une transformation",
+  "apres": "        self.nommer_ce_que_le_geste_deplace();\n        if self.journal.end() {\n            self.geste_ecrit();\n        }\n    }\n\n    /// Applique une transformation",
   "cmd": [
    "bash",
    "outils/borne.sh",

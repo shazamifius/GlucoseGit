@@ -222,8 +222,8 @@
  {
   "nom": "REVENIR — l'ancêtre s'arrête avant le numéro retenu",
   "fichier": "crates/glucose-core/src/store/journal/fusion_projet.rs",
-  "avant": "filter(|(n, _)| *n <= jusqu_a)",
-  "apres": "filter(|(n, _)| *n < jusqu_a)",
+  "avant": "|n, _| n <= jusqu_a",
+  "apres": "|n, _| n < jusqu_a",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",
@@ -288,8 +288,8 @@
  {
   "nom": "REVENIR — rejoindre au numéro retenu, les gestes de loin rejoués deux fois",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "self.rejoindre(marque, ecrivain, salle.n)",
-  "apres": "self.rejoindre(marque, ecrivain, retenu.map_or(0, |(n, _)| n))",
+  "avant": "self.rentrer(marque, ecrivain, salle.n)",
+  "apres": "self.rentrer(marque, ecrivain, retenu.map_or(0, |(n, _)| n))",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",
@@ -325,8 +325,8 @@
  {
   "nom": "REVENIR — l'ancêtre pris à la salle d'aujourd'hui",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "Some((n, lecture)) => rebatir(salle.base, salle.gestes, n, lecture),",
-  "apres": "Some((_, lecture)) => rebatir(salle.base, salle.gestes, salle.n, lecture),",
+  "avant": "rebatir_avec(salle.base, salle.gestes, &compris, lecture).0",
+  "apres": "rebatir_avec(salle.base, salle.gestes, &|m, g| compris(m, g) || m > 0, lecture).0",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",

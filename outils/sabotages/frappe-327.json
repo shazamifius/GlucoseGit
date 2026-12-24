@@ -1,0 +1,122 @@
+[
+  {
+    "nom": "327 — la saisie n'est plus validée en quittant son tableau",
+    "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+    "avant": "        self.valider_la_saisie_d_un_autre_tableau();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "frappe::tests"
+    ]
+  },
+  {
+    "nom": "327 — la saisie s'écrit sur le tableau qu'on regarde",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+    "avant": "    fn ecrire_la_saisie(&mut self, id: &str, texte: &str) {\n        let board = self.tableau_de_la_saisie();",
+    "apres": "    fn ecrire_la_saisie(&mut self, id: &str, texte: &str) {\n        let board = self.store.project.active_board_id.clone();",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "frappe::tests"
+    ]
+  },
+  {
+    "nom": "327 — une carte vidée s'en va du tableau qu'on regarde",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+    "avant": "        let board = self.tableau_de_la_saisie();\n        if self.store.lecteur_de",
+    "apres": "        let board = self.store.project.active_board_id.clone();\n        if self.store.lecteur_de",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "frappe::tests"
+    ]
+  },
+  {
+    "nom": "327 — la copie de secours nomme le tableau qu'on regarde",
+    "fichier": "crates/glucose-desktop/src/persist/frappe.rs",
+    "avant": "let tableau = self.tableau_de_la_saisie();",
+    "apres": "let tableau = self.store.project.active_board_id.clone();",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "frappe::tests"
+    ]
+  },
+  {
+    "nom": "327 — fermer l'onglet jette ce qu'on y tapait",
+    "fichier": "crates/glucose-desktop/src/interactions/onglets.rs",
+    "avant": "        self.commit_editing();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "frappe::tests"
+    ]
+  },
+  {
+    "nom": "327 — la hauteur se cherche sur le tableau qu'on regarde",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+    "avant": "        self.ecrire_la_hauteur(&tableau, id, &mut origines);",
+    "apres": "        let vu = self.store.project.active_board_id.clone();\n        self.ecrire_la_hauteur(&vu, id, &mut origines);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "frappe::tests"
+    ]
+  }
+]

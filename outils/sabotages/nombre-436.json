@@ -702,8 +702,8 @@
  {
   "nom": "436 — un geste d'ailleurs ramène en silence",
   "fichier": "crates/glucose-core/src/store/undo.rs",
-  "avant": "        self.project = essai;\n        self.laisser_a_dire(Ramenes::default());\n",
-  "apres": "        self.project = essai;\n        let _ = Ramenes::default();\n",
+  "avant": "        self.project = voulu;\n        self.laisser_a_dire(Ramenes::default());\n",
+  "apres": "        self.project = voulu;\n        let _ = Ramenes::default();\n",
   "cmd": [
    "cargo",
    "test",

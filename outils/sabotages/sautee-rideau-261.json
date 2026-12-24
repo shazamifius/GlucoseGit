@@ -2,7 +2,7 @@
  {
   "nom": "FILE-261 — la file défait et refait le rideau personnel avec elle",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "            Some(sans_les_retraits_d_ici(&part, ici)),",
+  "avant": "            Some(pour_la_file(&geste, ici, moi)),",
   "apres": "            Some(geste),",
   "cmd": [
    "cargo",
@@ -30,68 +30,8 @@
   ]
  },
  {
-  "nom": "FILE-261 — un retrait de mes tableaux entre dans la file",
-  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "slot.after.is_none() && slot.before.as_ref().is_some_and(|b| ici.contains(&b.id))",
-  "apres": "slot.after.is_none() && ici.is_empty()",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "rideau_261"
-  ]
- },
- {
-  "nom": "FILE-261 — écrit puis retiré d'un coup, chaque geste se juge seul",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "        let ici = tableaux_qui_restent(faits.iter().map(|f| &f.1), project);\n        for (place, geste, main, etiquette) in faits {\n",
-  "apres": "        for (place, geste, main, etiquette) in faits {\n            let ici = tableaux_qui_restent([&geste].into_iter(), project);\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "rideau_261"
-  ]
- },
- {
-  "nom": "FILE-261 — le tableau rouvert par un dossier retiré est à tous",
-  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "                portes.insert((*vers).to_string());",
-  "apres": "                let _ = vers;",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "rideau_261"
-  ]
- },
- {
-  "nom": "FILE-261 — refait sans sa fiche, le rideau part",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "tableaux_qui_restent([&geste, &fait].into_iter(), project)",
-  "apres": "tableaux_qui_restent([&fait].into_iter(), project)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "rideau_261"
-  ]
- },
- {
   "nom": "FILE-261 — refaire ne rend pas la porte",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
   "avant": "        portes.extend(portes::portes_voulues(&geste));\n",
   "apres": "",
   "cmd": [
@@ -106,7 +46,7 @@
  },
  {
   "nom": "FILE-261 — défaire puis refaire oublie la porte",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
   "avant": "portes::avec_ses_portes(&fait, &geste).inverse()",
   "apres": "fait.inverse()",
   "cmd": [

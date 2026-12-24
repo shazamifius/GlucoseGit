@@ -389,6 +389,17 @@ impl Store {
         }
     }
 
+    /// **Une lettre qui ouvre un rideau attend de partir** : elle ne part qu'une fois l'ouverture sur le disque. Partie avant,
+    /// et le courant coupé, la salle montrerait ouvert ce que mon fichier dit fermé.
+    pub fn une_ouverture_part(&self) -> bool {
+        self.partage.as_ref().is_some_and(|p| {
+            p.sortants.iter().any(|s| match &s.envoi {
+                Envoi::Geste(g) => super::rideau_ouvert::ouverts_dits(g, true).next().is_some(),
+                Envoi::Base(_) | Envoi::Ecrit { .. } => false,
+            })
+        })
+    }
+
     /// Les lettres à sceller et envoyer, dans l'ordre.
     pub fn prendre_les_sortants(&mut self) -> Vec<Sortant> {
         self.partage

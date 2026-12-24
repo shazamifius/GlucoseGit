@@ -148,6 +148,8 @@ fn partager_4_une_reprise_perdue_se_dit_et_se_redemande() {
     dit_une_fois(&mut app, PAS_REPRIS);
     assert_eq!(a_qui(&app), Some(Ouverture::Montre));
     repondre(&mut app, REPRENDRE);
+    // Le tour de boucle qui envoie la demande la voit d'abord.
+    assert_eq!(app.dire_les_rideaux(), None);
     la_salle_numerote(&mut app);
     dit_une_fois(&mut app, REPRIS);
 }
@@ -184,4 +186,53 @@ fn partager_4_un_rideau_ouvert_ne_prend_pas_de_dossier() {
     la_salle_numerote(&mut app);
     app.suivre_le_focus((1440, 900));
     assert!(!boutons::eteint(&app.ui, &dossier), "repris");
+}
+
+/// **Taper dans son rideau ouvert, puis le reprendre sans cliquer ailleurs** : le texte est au document avant la question, et
+/// il y est encore une fois le rideau fermé.
+#[test]
+fn trou_24_reprendre_en_pleine_frappe_garde_le_texte() {
+    let mut app = montre();
+    app.start_text_edit("mot".into(), "vu".into());
+    let taper = crate::interactions::text_edit::keys::Command::Insert(" et tapé".into());
+    app.apply_text_command(taper, false);
+    repondre(&mut app, REPRENDRE);
+    app.commit_editing();
+    let dit = |app: &GlucoseApp| format!("{:?}", app.store.active_board().unwrap().annotations);
+    assert!(dit(&app).contains("vu et tapé"), "{}", dit(&app));
+    la_salle_numerote(&mut app);
+    assert_eq!(a_qui(&app), Some(Ouverture::MoiSeul));
+    assert!(dit(&app).contains("vu et tapé"), "{}", dit(&app));
+}
+
+/// **Le disque d'abord** : s'il refuse, le rideau reste fermé et l'écran le dit ; s'il refuse juste après, la lettre qui ouvre
+/// attend qu'il l'ait, et tout ce qui la suit avec elle.
+#[test]
+fn trou_24_un_rideau_ne_s_ouvre_a_la_salle_qu_une_fois_sur_le_disque() {
+    let mut app = dans_mon_rideau(true);
+    app.tout_ecrire().expect("un disque qui accepte");
+    app.faire_partir();
+    let place = |app: &GlucoseApp, reste: Option<usize>| {
+        (app.disque.ecriture.as_ref().expect("il s'écrit")).laisser_la_place(reste);
+    };
+    let dans = ici(&app);
+    (app.store).add_annotation(&dans, Annotation::text("mot", 0.0, 0.0, "à moi"));
+    place(&app, Some(0));
+    repondre(&mut app, MONTRER);
+    assert_eq!(a_qui(&app), Some(Ouverture::MoiSeul));
+    let dit = app.ui.current_toast.as_ref().map(|t| t.message.clone());
+    let dit = dit.unwrap_or_default();
+    assert!(dit.contains("reste fermé"), "{dit}");
+    place(&app, None);
+    repondre(&mut app, MONTRER);
+    assert_eq!(a_qui(&app), Some(Ouverture::Montre));
+    place(&app, Some(0));
+    app.faire_partir();
+    assert!(
+        app.store.une_ouverture_part(),
+        "elle est partie avant le disque"
+    );
+    place(&app, None);
+    app.faire_partir();
+    assert!(!app.store.une_ouverture_part(), "elle attend sans fin");
 }

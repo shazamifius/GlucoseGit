@@ -34,7 +34,7 @@
  {
   "nom": "IDENTITE-2 — le partage garde l'ancien nom",
   "fichier": "crates/glucose-desktop/src/app/collaborer/nommer.rs",
-  "avant": "            cp.nom.clone_from(&moi.nom);",
+  "avant": "            cp.qui.nom.clone_from(&moi.nom);",
   "apres": "            let _ = &moi.nom;",
   "cmd": [
    "cargo",

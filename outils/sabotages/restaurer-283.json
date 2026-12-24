@@ -17,8 +17,8 @@
   {
     "nom": "283 — un document abîmé dit son chemin aux autres",
     "fichier": "crates/glucose-core/src/store/undo.rs",
-    "avant": "None if self.partage.is_none() => t,",
-    "apres": "None => t,",
+    "avant": "None if self.partage.is_none() && voulu == essai => t,",
+    "apres": "None if voulu == essai => t,",
     "cmd": [
       "cargo",
       "test",
@@ -32,8 +32,8 @@
   {
     "nom": "283 — un document abîmé ne se restaure plus, même seul",
     "fichier": "crates/glucose-core/src/store/undo.rs",
-    "avant": "None if self.partage.is_none() => t,",
-    "apres": "None if self.partage.is_none() => return false,",
+    "avant": "None if self.partage.is_none() && voulu == essai => t,",
+    "apres": "None if self.partage.is_none() && voulu == essai => return false,",
     "cmd": [
       "cargo",
       "test",

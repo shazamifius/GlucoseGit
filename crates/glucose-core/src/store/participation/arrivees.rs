@@ -3,11 +3,22 @@
 use super::file::rebaser;
 use super::{portes, Croisement, Participation};
 use crate::store::journal::reste_ici::ce_qui_arrive;
-use crate::store::journal::Transaction;
+use crate::store::journal::partage::Rencontre;
+use crate::store::journal::{Main, Transaction};
 use crate::store::noms_de_tableaux::ouvert_par;
 use crate::store::rideau_ouvert::{fiches, ouverts_dits};
 use crate::store::Store;
 use crate::types::Project;
+
+/// Ces rencontres avec le geste de `par`, dites avec qui l'emporte.
+fn croiser(par: &Main, rencontres: Vec<Rencontre>, ici_l_emporte: bool) -> Vec<Croisement> {
+    let croise = |rencontre| Croisement {
+        rencontre,
+        par: par.clone(),
+        ici_l_emporte,
+    };
+    rencontres.into_iter().map(croise).collect()
+}
 
 impl Store {
     /// **Applique ce qui est arrivé**, dans l'ordre de la salle — sauf pendant un geste ouvert. Rend
@@ -85,13 +96,8 @@ impl Store {
                     let file = (&p.en_attente, &p.en_attente);
                     let (tx, chez_moi, les_miens) =
                         rebaser(project, file, &mut p.realises, (&geste, &p.morts));
-                    let croise = |rencontre, ici_l_emporte| Croisement {
-                        rencontre,
-                        par: a.main.clone(),
-                        ici_l_emporte,
-                    };
-                    rencontres.extend(chez_moi.into_iter().map(|r| croise(r, false)));
-                    rencontres.extend(les_miens.into_iter().map(|r| croise(r, true)));
+                    rencontres.extend(croiser(&a.main, chez_moi, false));
+                    rencontres.extend(croiser(&a.main, les_miens, true));
                     retires.edits.extend(tx.edits.iter().cloned());
                     journal.publier_tel(tx, a.main, Some(a.id));
                     change = true;

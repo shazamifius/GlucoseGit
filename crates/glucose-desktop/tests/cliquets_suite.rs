@@ -748,6 +748,97 @@ fn test_cliquet_3_aucun_module_du_noyau_ne_rejoint_les_sans_appelant() {
     );
 }
 
+/// Tous les `.rs` sous une racine, épreuves comprises, avec leur texte.
+fn tous_les_fichiers(racine: &Path) -> Vec<(PathBuf, String)> {
+    let mut la = Vec::new();
+    for chemin in (fs::read_dir(racine).into_iter().flatten().flatten()).map(|e| e.path()) {
+        if chemin.is_dir() {
+            la.extend(tous_les_fichiers(&chemin));
+        } else if chemin.extension().is_some_and(|e| e == "rs") {
+            la.push((
+                chemin.clone(),
+                fs::read_to_string(&chemin).unwrap_or_default(),
+            ));
+        }
+    }
+    la
+}
+
+/// Les fichiers qu'aucun `mod` ne nomme : ni celui qui les contient, ni un `#[path]` voisin.
+fn jamais_compiles(fichiers: &[(PathBuf, String)]) -> Vec<&Path> {
+    let declare = |parent: &Path, module: &str| {
+        let ligne = format!("mod {module};");
+        let texte = fichiers.iter().find(|(c, _)| c == parent).map(|(_, t)| t);
+        texte.is_some_and(|t| {
+            (t.lines().map(str::trim))
+                .any(|l| !l.starts_with("//") && (l == ligne || l.ends_with(&format!(" {ligne}"))))
+        })
+    };
+    let par_un_chemin = |fichier: &Path| {
+        fichiers.iter().any(|(c, t)| {
+            let dits = t
+                .lines()
+                .filter_map(|l| l.trim().strip_prefix("#[path = \""));
+            let dits = dits.filter_map(|l| l.split_once('"').map(|(nom, _)| nom));
+            let dossier = c.parent().unwrap_or(c);
+            { dits }.any(|nom| dossier.join(nom) == fichier)
+        })
+    };
+    let orphelin = |fichier: &Path| {
+        let nom = |c: &Path| {
+            c.file_stem()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_string()
+        };
+        let dossier = fichier.parent().unwrap_or(fichier);
+        let (dossier, module) = match nom(fichier).as_str() {
+            "lib" | "main" => return false,
+            "mod" => (dossier.parent().unwrap_or(dossier), nom(dossier)),
+            autre => (dossier, autre.to_string()),
+        };
+        let racines = ["lib.rs", "main.rs", "mod.rs"].map(|r| dossier.join(r));
+        let parents = racines.into_iter().chain([dossier.with_extension("rs")]);
+        dossier.file_name().is_none_or(|d| d != "bin")
+            && !{ parents }.any(|p| declare(&p, &module))
+            && !par_un_chemin(fichier)
+    };
+    (fichiers.iter().map(|(c, _)| c.as_path()))
+        .filter(|c| orphelin(c))
+        .collect()
+}
+
+/// **Aucun fichier Rust n'est oublié** : sans un `mod` qui le nomme, le compilateur ne l'ouvre pas et n'en dit rien. Dix
+/// épreuves de la reprise d'un rideau n'ont ainsi jamais tourné, du jour où elles ont été écrites (24/12/2026).
+#[test]
+fn test_cliquet_3_bis_aucun_fichier_n_est_oublie_du_compilateur() {
+    let faux = |c: &str, t: &str| (PathBuf::from(c), t.to_string());
+    let scene = [
+        faux("s/lib.rs", "mod a;\npub(crate) mod b;\n// mod oublie;\n"),
+        faux("s/a.rs", "#[path = \"a_tests.rs\"]\nmod tests;"),
+        faux("s/a_tests.rs", ""),
+        faux("s/b/mod.rs", "mod c;"),
+        faux("s/b/c.rs", ""),
+        faux("s/oublie.rs", "mod dedans;"),
+    ];
+    assert_eq!(
+        jamais_compiles(&scene),
+        [Path::new("s/oublie.rs")],
+        "le lecteur se trompe"
+    );
+    for caisse in fs::read_dir(racine_du_workspace().join("crates"))
+        .unwrap()
+        .flatten()
+    {
+        let fichiers = tous_les_fichiers(&caisse.path().join("src"));
+        let oublies: Vec<String> = jamais_compiles(&fichiers).into_iter().map(court).collect();
+        assert!(
+            oublies.is_empty(),
+            "jamais compilé(s), aucun `mod` ne les nomme : {oublies:?}"
+        );
+    }
+}
+
 // ── Cliquet 4 : les tailles ─────────────────────────────────────────────────
 
 /// Au-delà de cette longueur, une fonction est une dette nommée.

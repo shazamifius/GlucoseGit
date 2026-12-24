@@ -164,8 +164,8 @@
   {
     "nom": "ici — un dossier posé ici s'oublie",
     "fichier": "crates/glucose-desktop/src/interactions/miroir_disque.rs",
-    "avant": "            self.retenir_un_dossier_pose(tableau, &racine);",
-    "apres": "            let _ = (tableau, racine);",
+    "avant": "self.retenir_un_dossier_pose(tableau, &racine);",
+    "apres": "let _ = (tableau, racine);",
     "cmd": [
       "nix",
       "develop",

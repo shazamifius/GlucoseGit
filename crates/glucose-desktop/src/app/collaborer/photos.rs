@@ -226,7 +226,7 @@ fn d_un_rideau_ferme(projet: &Project) -> HashSet<&str> {
     let cles = |ferme: bool| {
         (projet.boards.iter())
             .filter(move |b| est_d_ici(&b.id) == ferme)
-            .flat_map(|b| &b.images)
+            .flat_map(|b| b.les_images())
             .flat_map(|i| i.src.as_deref().into_iter().chain(i.affiche.as_deref()))
     };
     let ouvertes: HashSet<&str> = cles(false).collect();

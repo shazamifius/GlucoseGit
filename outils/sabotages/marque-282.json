@@ -17,8 +17,8 @@
   {
     "nom": "282 — un document sans salle en reçoit une",
     "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-    "avant": "if lire(&self.disque.canevas, &chemin.display().to_string()).is_none() {",
-    "apres": "if chemin.as_os_str().is_empty() {",
+    "avant": "let sans_salle = retenu.is_none();",
+    "apres": "let sans_salle = false;",
     "cmd": [
       "cargo",
       "test",

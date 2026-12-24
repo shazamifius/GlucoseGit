@@ -268,7 +268,7 @@
  {
   "nom": "488 un lecteur voit sa vue partir",
   "fichier": "crates/glucose-desktop/src/interactions/colonnes.rs",
-  "avant": "if quoi != ADisposer::Rien && self.store.lecteur_refuse_un_geste() {",
+  "avant": "if quoi != ADisposer::Rien && self.store.refuse_un_geste_sur(&board) {",
   "apres": "if false {",
   "cmd": [
    "nix",

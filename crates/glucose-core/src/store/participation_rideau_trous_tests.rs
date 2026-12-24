@@ -9,7 +9,7 @@ use super::retour_tests::{ferme, rentrer, revenir};
 use super::rideau_retour::{deux_tours, dit_a_la_salle, dit_ici, rien_sans_porte};
 use super::tests::Salle;
 use super::*;
-use crate::store::Ouverture;
+use crate::store::{Ouverture, Reponses};
 use crate::types::Annotation;
 
 fn titrer(s: &mut Store, titre: &str) {
@@ -326,4 +326,59 @@ fn un_document_abime_revient_sans_tourner_en_rond() {
     salle.poster(&mut alice);
     revenir(&salle, &mut bob, vu, "k4");
     assert!(textes(&alice, &t).is_some());
+}
+
+/// **Deux rideaux de même origine** : l'ouverture est partie, le courant a coupé avant qu'elle ne soit dans le fichier. Ce
+/// qu'Alice défait dans l'un ne va jamais dans l'autre, que Bob lit.
+#[test]
+fn trou_24_un_pas_ecrit_dans_l_un_ne_va_pas_dans_l_autre() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+    let vu = salle.lettres.len();
+    let avant = ferme(&alice);
+    assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    let mut alice = avant;
+    ecrire(&mut alice, &t, "seule");
+    rentrer(&salle, &mut alice, vu, "a8");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(alice.rideaux_de("m").len(), 2, "aveugle : un seul rideau");
+    alice.remove_annotations(&t, &["seule"]);
+    // Ouvert puis repris, celui-là revient sous un nom neuf : celui où le pas s'est écrit n'est plus à personne.
+    let ouvert = alice.ouvrir_mon_rideau(&t).expect("il s'ouvre");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(alice.reprendre_mon_rideau(&ouvert));
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    let noms = |s: &Store| {
+        s.project
+            .boards
+            .iter()
+            .map(|b| b.id.clone())
+            .collect::<Vec<_>>()
+    };
+    assert!(
+        !noms(&alice).contains(&t) && !noms(&alice).contains(&ouvert),
+        "aveugle"
+    );
+    assert!(!dit_a_la_salle(&salle, "seule"), "aveugle");
+    alice.undo();
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    assert!(!dit_a_la_salle(&salle, "seule"), "le mot est parti");
+}
+
+/// **Un document ajouté, où un rideau est ouvert** : ouvert aux siens d'alors, il ne l'est pas à cette salle-ci. Il entre
+/// fermé, chez qui l'avait ouvert comme chez qui le lisait.
+#[test]
+fn trou_24_un_document_ajoute_n_apporte_aucun_rideau_ouvert() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    ecrire(&mut alice, &t, "aux-siens");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    for doc in [ferme(&alice).project, ferme(&bob).project] {
+        let (mut autre, mut alice, mut carole, _) = avec_un_rideau();
+        (alice.importer_un_document(doc, "ajouté", &Reponses::default(), |_| {}))
+            .expect("aucun domaine à trancher");
+        deux_tours(&mut autre, &mut [&mut alice, &mut carole]);
+        assert!(dit_ici(&alice, "aux-siens"), "il ne se perd pas");
+        assert!(!dit_a_la_salle(&autre, "aux-siens"), "il est parti");
+        assert!(!dit_ici(&carole, "aux-siens"));
+    }
 }

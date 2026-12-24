@@ -1,7 +1,7 @@
 [
  {
   "nom": "SINGE-A-DEUX — la salle qui répète rejoue",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
   "avant": "            if a.n <= p.confirme {",
   "apres": "            if false && a.n <= p.confirme {",
   "cmd": [
@@ -16,9 +16,9 @@
  },
  {
   "nom": "SINGE-A-DEUX — un geste défait part aux autres",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "        let nom = p.envoyer(Main::Humain, fait, (&ici, proprietaire.as_deref()));\n",
-  "apres": "        let _ = (&ici, &proprietaire);\n        let nom = None;\n",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
+  "avant": "        let nom = p.envoyer(\n            Main::Humain,\n            fait,\n            (&ici, (appareil, proprietaire.as_deref())),\n        );",
+  "apres": "        let _ = (&ici, &appareil, &proprietaire, fait, &p);\n        let nom = None;",
   "cmd": [
    "cargo",
    "test",

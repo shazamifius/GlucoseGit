@@ -78,7 +78,8 @@ impl GlucoseApp {
         let Some(s) = self.editing_session.as_ref() else {
             return;
         };
-        if s.buffer.trim().is_empty() || self.store.lecteur() || self.store.in_live_edit() {
+        let ferme = self.store.lecteur_de(&self.tableau_de_la_saisie());
+        if s.buffer.trim().is_empty() || ferme || self.store.in_live_edit() {
             return;
         }
         let (id, texte) = (s.ann_id.clone(), s.buffer.clone());
@@ -92,7 +93,7 @@ impl GlucoseApp {
     /// dans ce même geste (FLECHE-4). Une membrane et une flèche vidées perdent leur texte, qui est
     /// optionnel ; une carte garde sa chaîne.
     fn ecrire_la_saisie(&mut self, id: &str, texte: &str) {
-        let board = self.store.project.active_board_id.clone();
+        let board = self.tableau_de_la_saisie();
         self.store.ecrire_le_texte(&board, id, texte);
         self.pas_de_la_saisie(id);
     }
@@ -113,15 +114,15 @@ impl GlucoseApp {
         };
         // Un lecteur n'a rien écrit (LECTEUR-1) : la saisie se ferme, rien ne s'enregistre — pas
         // même la hauteur que sa machine mesurerait autrement.
-        let board = self.store.project.active_board_id.clone();
+        let board = self.tableau_de_la_saisie();
         if self.store.lecteur_de(&board) {
             return;
         }
         let is_empty = session.buffer.trim().is_empty();
         let is_text_card = self
             .store
-            .active_board()
-            .and_then(|b| b.annotations.iter().find(|a| a.id() == session.ann_id))
+            .project
+            .annotation(&board, &session.ann_id)
             .is_some_and(|a| matches!(a, Annotation::Text { .. }));
 
         self.store.begin_live_edit();

@@ -99,10 +99,14 @@ fn est_a(nom: &str, appareil: &str) -> bool {
 }
 
 /// **Mon rideau de cette racine**, sous le nom qu'il porte aujourd'hui ; `None` s'il n'est pas à moi, ou n'est plus là.
+/// Deux de même racine (une vieille copie du fichier remise en place) : rien ne dit lequel, et l'un est peut-être ouvert.
 pub(super) fn vivant<'a>(projet: &'a Project, nom: &str, appareil: &str) -> Option<&'a str> {
     let rideau = rideau_dit(nom).filter(|r| est_a(r, appareil))?;
     let miens = || rideaux_dits(projet).filter(|id| est_a(id, appareil));
-    (miens().find(|id| *id == rideau)).or_else(|| miens().find(|id| racine(id) == racine(rideau)))
+    (miens().find(|id| *id == rideau)).or_else(|| {
+        let mut parents = miens().filter(|id| racine(id) == racine(rideau));
+        parents.next().filter(|_| parents.next().is_none())
+    })
 }
 
 /// **Ce nom, tel que mon rideau s'appelle aujourd'hui** ; `None` s'il n'est pas à moi, n'a pas changé, ou n'est plus là.
@@ -249,11 +253,11 @@ fn mes_tableaux_personnels(projet: &Project, moi: Option<&str>) -> Vec<String> {
     la
 }
 
-/// **Ce qu'on n'atteint que par un rideau personnel de quiconque**, et ce qu'un nom dit d'ici : un document qu'on ajoute n'en
-/// montre rien.
+/// **Ce qu'on n'atteint que par un rideau personnel de quiconque**, et ce qu'un nom dit d'un rideau, fermé ou ouvert : un
+/// document qu'on ajoute n'en montre rien. Ouvert aux siens d'alors, il ne l'est pas à cette salle-ci.
 pub(super) fn derriere_un_rideau_personnel(projet: &Project) -> HashSet<String> {
     let noms = projet.boards.iter().map(|b| b.id.clone());
-    let mut derriere: HashSet<String> = noms.filter(|id| est_d_ici(id)).collect();
+    let mut derriere: HashSet<String> = noms.filter(|id| rideau_dit(id).is_some()).collect();
     for rideau in mes_tableaux_personnels(projet, None) {
         derriere.extend(ouverts_depuis(projet, &rideau));
     }

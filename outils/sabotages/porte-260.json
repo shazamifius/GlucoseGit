@@ -1,131 +1,131 @@
 [
-  {
-    "nom": "la membrane retirée ne revient pas",
-    "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "        self.reposer_mes_portes(portes);\n        if change {",
-    "apres": "        let _ = portes;\n        if change {",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "porte_260"
-    ]
-  },
-  {
-    "nom": "au retour, elle ne revient pas",
-    "fichier": "crates/glucose-core/src/store/revenir.rs",
-    "avant": "        self.reposer_mes_portes(portes);\n",
-    "apres": "        drop(portes);\n",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "porte_260"
-    ]
-  },
-  {
-    "nom": "une membrane posée sur la mienne efface mes rideaux, et rien ne les y remet",
-    "remplacements": [
-      {
-        "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
-        "avant": "            *curtains = fondu;\n",
-        "apres": "            drop(fondu);\n"
-      },
-      {
-        "fichier": "crates/glucose-core/src/store/participation/portes.rs",
-        "avant": "            curtains.extend(miens);\n",
-        "apres": "            drop((curtains, miens));\n"
-      }
-    ],
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "porte_260"
-    ]
-  },
-  {
-    "nom": "rendue entre-temps, elle se double",
-    "fichier": "crates/glucose-core/src/store/participation/portes.rs",
-    "avant": "position(|a| a.id() == note.id()) else {",
-    "apres": "position(|a| a.id() == note.id() && miens.is_empty()) else {",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "porte_260"
-    ]
-  },
-  {
-    "nom": "son dossier retiré, elle ne revient pas",
-    "fichier": "crates/glucose-core/src/store/participation/portes.rs",
-    "avant": "            None => {\n",
-    "apres": "            None => return Vec::new(),\n            #[allow(unreachable_patterns)]\n            None => {\n",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "porte_260"
-    ]
-  },
-  {
-    "nom": "la membrane revenue ne se dit pas",
-    "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
-    "avant": "let porte = (!revenues.is_empty())",
-    "apres": "let porte = false",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "porte_260"
-    ]
-  },
-  {
-    "nom": "la phrase du retrait recouvre celle du retour",
-    "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
-    "avant": "if revenues.contains(nom))",
-    "apres": "if nom.is_empty())",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "porte_260"
-    ]
-  },
-  {
-    "nom": "entre deux lettres, le rideau n'est plus personnel",
-    "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "let mes_portes = portes.iter().map(|(_, membrane)| membrane);",
-    "apres": "let mes_portes = portes.iter().take(0).map(|(_, membrane)| membrane);",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "porte_260"
-    ]
-  }
+ {
+  "nom": "la membrane retirée ne revient pas",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "        self.reposer_mes_portes(portes);\n        if change {",
+  "apres": "        let _ = portes;\n        if change {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_260"
+  ]
+ },
+ {
+  "nom": "au retour, elle ne revient pas",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "        self.reposer_mes_portes(portes);\n",
+  "apres": "        drop(portes);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_260"
+  ]
+ },
+ {
+  "nom": "une membrane posée sur la mienne efface mes rideaux, et rien ne les y remet",
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+    "avant": "            *curtains = fondu;\n",
+    "apres": "            drop(fondu);\n"
+   },
+   {
+    "fichier": "crates/glucose-core/src/store/journal/portes_ouvertes.rs",
+    "avant": "        curtains.extend(rideaux);\n",
+    "apres": "        drop((curtains, rideaux));\n"
+   }
+  ],
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_260"
+  ]
+ },
+ {
+  "nom": "rendue entre-temps, elle se double",
+  "fichier": "crates/glucose-core/src/store/journal/portes_ouvertes.rs",
+  "avant": "position(|a| a.id() == note.id()) else {",
+  "apres": "position(|a| a.id() == note.id() && miens.is_empty()) else {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_260"
+  ]
+ },
+ {
+  "nom": "son dossier retiré, elle ne revient pas",
+  "fichier": "crates/glucose-core/src/store/journal/portes_ouvertes.rs",
+  "avant": "    poser(projet, Some(tableau), note)\n",
+  "apres": "    if projet.boards.iter().all(|b| b.id != tableau) {\n        return Vec::new();\n    }\n    poser(projet, Some(tableau), note)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_260"
+  ]
+ },
+ {
+  "nom": "la membrane revenue ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": "let porte = (!revenues.is_empty())",
+  "apres": "let porte = false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "porte_260"
+  ]
+ },
+ {
+  "nom": "la phrase du retrait recouvre celle du retour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": "if revenues.contains(nom))",
+  "apres": "if nom.is_empty())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "porte_260"
+  ]
+ },
+ {
+  "nom": "entre deux lettres, le rideau n'est plus personnel",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "let mes_portes = portes.iter().map(|(_, membrane)| membrane);",
+  "apres": "let mes_portes = portes.iter().take(0).map(|(_, membrane)| membrane);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "porte_260"
+  ]
+ }
 ]

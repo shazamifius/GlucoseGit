@@ -100,7 +100,10 @@ fn laisses(mut noms: Vec<String>, moi: Option<&str>) -> Vec<String> {
 impl GlucoseApp {
     /// **Un clic sur la languette** : à qui ce rideau est ouvert ; la réponse d'Entrée est celle d'aujourd'hui, elle ne change
     /// rien. S'il ne peut ni s'ouvrir ni se reprendre, pourquoi, sans question dont une réponse serait vaine.
+    ///
+    /// Ce qu'on y tapait se valide d'abord : dès la réponse, il ne se lit plus que, et rien ne s'y écrirait.
     pub(crate) fn demander_a_qui_est_le_rideau(&mut self) {
+        self.commit_editing();
         let tableau = self.store.project.active_board_id.clone();
         let Some(ouvert) = self.store.mon_rideau(&tableau) else {
             return;
@@ -125,6 +128,16 @@ impl GlucoseApp {
             ..Default::default()
         };
         self.demander(question, Suite::OuvrirMonRideau(tableau));
+    }
+
+    /// **Tout ce qui s'est fait est sur le disque**, attendu ; ou pourquoi il n'y est pas.
+    pub(in crate::app) fn tout_ecrire(&mut self) -> Result<(), String> {
+        self.s_assurer_d_un_fichier()?;
+        self.consigner();
+        match &self.disque.ecriture {
+            Some(e) => e.synchroniser(),
+            None => Err("aucun fichier".into()),
+        }
     }
 
     /// Rend `true` si quelque chose le retient de changer, et l'a dit.
@@ -160,6 +173,13 @@ impl GlucoseApp {
                 self.store.reprendre_mon_rideau(tableau);
             }
             Ouverture::Montre => {
+                if let Err(e) = self.tout_ecrire() {
+                    self.ui.show_toast_a_lire(format!(
+                        "Ton rideau reste fermé : il ne s'ouvre qu'une fois enregistré, et le disque refuse ({e})."
+                    ));
+                    self.sonder();
+                    return;
+                }
                 self.store.ouvrir_mon_rideau(tableau);
                 self.garder_les_rideaux_choisis();
             }
