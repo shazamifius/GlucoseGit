@@ -6,7 +6,7 @@
 
 **Natif. Écrit en Rust. Sans navigateur. Fluide sur n'importe quelle machine.**
 
-[**Télécharger**](#télécharger) · [Guide](GUIDE.md) · [Où va Glucose](OU-VA-GLUCOSE.md) · [Défauts connus](DEFAUTS-CONNUS.md) · [Discussions](https://github.com/shazamifius/GlucoseGit/discussions) · [Signaler un bug](https://github.com/shazamifius/GlucoseGit/issues/new/choose) · [Soutenir](#contribuer-soutenir)
+[**Télécharger**](#télécharger) · [Guide](GUIDE.md) · [Où va Glucose](OU-VA-GLUCOSE.md) · [Défauts connus](DEFAUTS-CONNUS.md) · [Le format des fichiers](FORMAT.md) · [Discussions](https://github.com/shazamifius/GlucoseGit/discussions) · [Signaler un bug](https://github.com/shazamifius/GlucoseGit/issues/new/choose) · [Soutenir](#contribuer-soutenir)
 
 <a href="https://github.com/shazamifius/GlucoseGit/actions/workflows/ci.yml"><img src="https://github.com/shazamifius/GlucoseGit/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI : formatage, clippy strict, épreuves sous Linux, Windows et macOS"></a>
 <a href="https://github.com/shazamifius/GlucoseGit/actions/workflows/codeql.yml"><img src="https://github.com/shazamifius/GlucoseGit/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL : analyse de sécurité du code"></a>
