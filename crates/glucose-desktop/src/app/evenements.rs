@@ -338,7 +338,6 @@ impl GlucoseApp {
     fn suivre_le_fichier(&mut self) {
         // L'allègement du fichier, dont le fil a réveillé la boucle (fiche 331).
         self.suivre_l_allegement();
-        self.suivre_le_remplacement();
         self.suivre_la_reparation();
         // Les copies de secours qu'ils ont laissées, à garder ou non (fiche 455).
         self.suivre_les_copies();

@@ -400,7 +400,7 @@ fn bug_120_une_ecriture_ratee_ne_passe_pas_pour_faite() {
     );
     assert!(
         ecriture.synchroniser().is_err(),
-        "à chaque fois, tant que rien n'est écrit"
+        "à chaque fois, tant que rien n'est écrit (🐞 278)"
     );
     ecriture.laisser_la_place(None);
     assert!(ecriture.synchroniser().is_ok(), "la place revenue");

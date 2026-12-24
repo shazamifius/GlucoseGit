@@ -514,11 +514,6 @@ impl Ecriture {
         self.scribe.en_attente()
     }
 
-    /// Un autre programme a remplacé le fichier : le document continue à côté (🐞 281).
-    pub fn prendre_le_remplacement(&self) -> Option<super::scribe::Remplace> {
-        self.scribe.prendre_le_remplacement()
-    }
-
     /// Et si elles survivraient à Glucose, gardées sur un autre disque.
     pub fn a_l_abri(&self) -> bool {
         self.scribe.a_l_abri()
