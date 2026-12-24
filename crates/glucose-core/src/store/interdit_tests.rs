@@ -68,6 +68,8 @@ fn refuse(edits: Vec<Edit>, de_qui: DeQui) -> bool {
     let lue = ecarter(g.clone(), de_qui);
     match &touche {
         Some(r) => assert_eq!((r.as_str(), lue), (RIDEAU, GestePartage::default())),
+        // Chez elle aussi, un rideau ouvert ne contient que des nœuds.
+        None if mal_range(g.touches()).is_some() => assert_eq!(lue, GestePartage::default()),
         None => assert_eq!(lue, g),
     }
     touche.is_some()

@@ -189,8 +189,8 @@
  {
   "nom": "fermé pendant l'attente, il garde l'ancien nom",
   "fichier": "crates/glucose-core/src/store/reprendre.rs",
-  "avant": "                    signer(p, &neufs, (ancien.as_deref(), moi.as_deref()));\n",
-  "apres": "                    let _ = (&ancien, &moi);\n",
+  "avant": "                    signer(p, &ferme, moi.as_deref());\n",
+  "apres": "                    let _ = &moi;\n",
   "cmd": [
    "cargo",
    "test",
@@ -242,23 +242,6 @@
   "fichier": "crates/glucose-core/src/store/participation/pile.rs",
   "avant": "                self.rendre_un_pas(geste, true);\n",
   "apres": "                let _ = &geste;\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "participation",
-   "interdit",
-   "rideau"
-  ]
- },
- {
-  "nom": "remonter le temps emporte le rideau du dedans",
-  "fichier": "crates/glucose-core/src/store/restaurer.rs",
-  "avant": "        tels_quels.extend(dedans);\n",
-  "apres": "        drop(dedans);\n",
   "cmd": [
    "cargo",
    "test",

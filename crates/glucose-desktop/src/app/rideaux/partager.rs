@@ -41,6 +41,15 @@ fn ce_qui_retient(retenue: Retenue, anciens: &[String]) -> String {
         Retenue::SansPorte => "Ton rideau ne peut pas s'ouvrir : sa membrane est elle-même dans un rideau fermé, que \
                                les autres ne voient pas."
             .into(),
+        Retenue::PasQueDesNoeuds => "Ton rideau ne peut pas s'ouvrir : il contient un dossier ou un autre rideau. Sors-les \
+                                     d'abord : un rideau ouvert ne contient que des nœuds."
+            .into(),
+        Retenue::RienQueDesNoeuds => "Rien n'a changé : un rideau ouvert ne contient que des nœuds, ni dossier ni autre \
+                                      rideau. Reprends-le d'abord, ou pose-les ailleurs."
+            .into(),
+        Retenue::OuvertDansUnRideau => "Rien n'a changé : les autres voient ce rideau, et sa membrane ne peut pas aller dans \
+                                        un rideau. Reprends-le d'abord."
+            .into(),
         Retenue::TropAncien => format!(
             "Ton rideau reste fermé : {} a un Glucose qui ne sait pas garder les rideaux ouverts. Mets-le à jour, \
              puis recommence.",
@@ -164,9 +173,18 @@ impl GlucoseApp {
         let raison = match self.store.rideau_refuse.take() {
             Some(_) => "il changerait un rideau ouvert depuis un autre appareil, qui seul y écrit",
             None if self.store.lecteur() => "ton code ne fait que regarder",
+            None if self.store.rideau_retenu.take().is_some() => {
+                "il mettrait un rideau ou un dossier dans un rideau ouvert, ou l'inverse ; reprends ton rideau d'abord"
+            }
             None => "un geste de l'histoire ne se défait pas",
         };
         format!("Cet état ne se restaure pas : {raison} — le document est inchangé")
+    }
+
+    /// Pourquoi ce geste, ou ce rideau, est retenu.
+    pub(crate) fn pourquoi_retenu(&mut self, retenue: Retenue) -> String {
+        let anciens = self.compter_les_glucose_anciens();
+        ce_qui_retient(retenue, &anciens)
     }
 
     /// **À qui est le rideau d'un geste refusé** (`qui` : son propriétaire, vide s'il ne se sait plus).
@@ -187,10 +205,8 @@ impl GlucoseApp {
     pub(crate) fn dire_les_rideaux(&mut self) -> Option<String> {
         let refuse = self.store.rideau_refuse.take();
         let refuse = refuse.map(|qui| format!("Rien n'a changé : {}.", self.seul_y_ecrit(&qui)));
-        let retenu = self.store.rideau_retenu.take().map(|r| {
-            let anciens = self.compter_les_glucose_anciens();
-            ce_qui_retient(r, &anciens)
-        });
+        let retenu = self.store.rideau_retenu.take();
+        let retenu = retenu.map(|r| self.pourquoi_retenu(r));
         let reprises = self.suivre_les_reprises();
         let combien = std::mem::take(&mut self.store.rideaux_refermes);
         self.garder_les_rideaux_choisis();

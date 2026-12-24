@@ -145,8 +145,10 @@ impl Store {
             return false;
         }
         if self.refuser_au_lecteur(&realisee.edits) {
-            // Le rideau qu'on reprend ne se lit plus que, le temps d'une réponse : le pas l'attend.
-            if self.rideau_retenu == Some(Retenue::RepriseDemandee) {
+            // Le rideau qu'on reprend ne se lit plus que, le temps d'une réponse ; ouvert, il ne reçoit que des nœuds : le pas
+            // attend qu'il soit fermé.
+            let attend = [Retenue::RepriseDemandee, Retenue::RienQueDesNoeuds];
+            if self.rideau_retenu.is_some_and(|r| attend.contains(&r)) {
                 self.rendre_un_pas(le_pas, en_arriere);
             }
             return false;

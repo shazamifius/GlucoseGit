@@ -4,7 +4,7 @@
 //! ici-<racine>                         un rideau personnel, jamais ouvert
 //! rideau-<racine>~<appareil>-<numéro>  le même, ouvert aux autres : seul cet appareil y écrit
 //! ici-<racine>~<appareil>-<numéro>     le même, repris : ce qu'il ferme est dans son nom
-//! <rideau>/<numéro>                    ce qu'on ouvre depuis lui, à tous les étages
+//! ici-…/<numéro>                       ce qu'on ouvre depuis un rideau fermé, à tous les étages
 //! board-<numéro>                       à tous
 //! ```
 //!
@@ -23,7 +23,7 @@ use super::rideaux::rideaux_du_tableau;
 use super::Store;
 use crate::persist::bytes::Writer;
 use crate::types::{Annotation, Board, MembraneCurtain, Project};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 
 const ICI: &str = "ici-";
 const OUVERT: &str = "rideau-";
@@ -152,23 +152,20 @@ impl Store {
     /// Le geste ne dit que l'arrivée : un tableau né sous un autre nom, puis renommé ici, n'a jamais porté que le second —
     /// le premier partirait avec tout ce qu'il contient.
     pub(super) fn nommer_selon_le_lieu(&mut self, sauf: &HashSet<String>) {
-        let mut neufs = self.noms_a_changer(None);
+        let mut neufs = self.noms_a_changer();
         neufs.retain(|ancien, _| !sauf.contains(ancien));
         self.changer_les_noms(&neufs);
     }
 
-    /// Ce qui ne porte pas le nom de l'endroit où il est, et celui qu'il prend. `a_fermer` : mon rideau, que je reprends ; ceux
-    /// que j'avais ouverts dedans se ferment avec lui.
-    pub(super) fn noms_a_changer(&mut self, a_fermer: Option<&str>) -> Neufs {
-        let moi = (self.proprietaire.as_deref(), self.appareil.as_str());
-        let lieux = lieux(&self.project, moi, a_fermer);
-        let sortis = sortis(&self.project, &lieux, moi.1);
+    /// Ce qui ne porte pas le nom de l'endroit où il est, et celui qu'il prend.
+    pub(super) fn noms_a_changer(&mut self) -> Neufs {
+        let lieux = lieux(&self.project, self.proprietaire.as_deref());
+        let sortis = sortis(&self.project, &lieux);
         let mut neufs = Neufs::new();
         for l in lieux {
-            let nom = match ferme_de(&l.rideau).filter(|_| l.ferme) {
-                Some(ferme) => ferme,
-                None if est_un_rideau(&l.rideau) => l.rideau.clone(),
-                None => self.nommer_un_rideau(),
+            let nom = match est_un_rideau(&l.rideau) {
+                true => l.rideau.clone(),
+                false => self.nommer_un_rideau(),
             };
             for dedans in l.dedans {
                 let neuf = match rideau_dit(&dedans) == Some(&l.rideau) {
@@ -295,61 +292,30 @@ fn enfants(projet: &Project, tableau: &str) -> Vec<String> {
         .collect()
 }
 
-/// **Un de mes rideaux, et ce qu'on ouvre depuis lui.**
+/// **Un de mes rideaux fermés, et ce qu'on ouvre depuis lui.** Un rideau ouvert ne contient que des nœuds (`interdit::mal_range`).
 struct Lieu {
     rideau: String,
-    /// Il est à moi seule — ou il va l'être.
-    ferme: bool,
     dedans: Vec<String>,
 }
 
-/// Mes rideaux : les personnels et `a_fermer`, avec ceux que j'ai ouverts dedans — personne d'autre n'en verrait la porte — ;
-/// puis ceux que j'ai ouverts.
-fn lieux(
-    projet: &Project,
-    (nom, appareil): (Option<&str>, &str),
-    a_fermer: Option<&str>,
-) -> Vec<Lieu> {
-    let miens = |t: &&str| ouvert_par(t, appareil);
-    let mut a_lire: VecDeque<(String, bool)> = (mes_tableaux_personnels(projet, nom).into_iter())
-        .chain(
-            rideaux_dits(projet)
-                .filter(|t| est_d_ici(t))
-                .map(str::to_string),
-        )
-        .chain(a_fermer.map(str::to_string))
-        .map(|t| (t, true))
-        .chain(
-            rideaux_dits(projet)
-                .filter(miens)
-                .map(|t| (t.to_string(), false)),
-        )
-        .collect();
-    let mut lieux: Vec<Lieu> = Vec::new();
-    while let Some((rideau, ferme)) = a_lire.pop_front() {
-        if lieux.iter().any(|l| l.rideau == rideau) {
-            continue;
+/// Mes rideaux fermés : ceux que leur fiche dit personnels, et ceux que leur nom dit d'ici.
+fn lieux(projet: &Project, moi: Option<&str>) -> Vec<Lieu> {
+    let mut rideaux = mes_tableaux_personnels(projet, moi);
+    for d_ici in rideaux_dits(projet).filter(|t| est_d_ici(t)) {
+        if !rideaux.iter().any(|r| r == d_ici) {
+            rideaux.push(d_ici.to_string());
         }
-        let la = ouverts_depuis(projet, &rideau);
-        if ferme {
-            for b in projet.boards.iter().filter(|b| la.contains(&b.id)) {
-                let ouverts = rideaux_du_tableau(b).filter(miens);
-                ouverts.for_each(|t| a_lire.push_front((t.to_string(), true)));
-            }
-        }
-        let dedans = la.into_iter().skip(1).collect();
-        lieux.push(Lieu {
-            rideau,
-            ferme,
-            dedans,
-        });
     }
-    lieux
+    let ouvre = |rideau: String| Lieu {
+        dedans: ouverts_depuis(projet, &rideau).split_off(1),
+        rideau,
+    };
+    rideaux.into_iter().map(ouvre).collect()
 }
 
 /// **Ce qui est sorti d'un de mes rideaux** : un tableau qui en porte encore le nom, et qu'un dossier d'un tableau à tous ouvre.
 /// Un tableau d'ici que rien n'ouvre n'est pas sorti : il reste d'ici.
-fn sortis(projet: &Project, lieux: &[Lieu], appareil: &str) -> Vec<String> {
+fn sortis(projet: &Project, lieux: &[Lieu]) -> Vec<String> {
     let range = |id: &str| {
         lieux
             .iter()
@@ -361,7 +327,7 @@ fn sortis(projet: &Project, lieux: &[Lieu], appareil: &str) -> Vec<String> {
     let mut sortis: Vec<String> = Vec::new();
     while let Some(b) = a_tous.pop() {
         for id in b.folders.iter().map(|d| &d.child_board_id) {
-            if !est_a(id, appareil) || range(id) || sortis.contains(id) {
+            if !est_d_ici(id) || range(id) || sortis.contains(id) {
                 continue;
             }
             if let Some(la) = projet.boards.iter().find(|b| b.id == *id) {

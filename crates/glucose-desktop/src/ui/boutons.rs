@@ -13,6 +13,7 @@
 use super::{ActiveTool, UiAction, UiState};
 use crate::icons::IconType;
 use crate::typography::{Face, Typography};
+use glucose_core::store::Ouverture;
 
 /// Corps du libellé d'un bouton d'action de la barre d'outils.
 pub(crate) const ACTION_LABEL_FONT: f32 = 12.0;
@@ -104,6 +105,8 @@ struct Regle<'a> {
     typo: &'a Typography,
     /// Un lecteur regarde : les boutons qui posent ou rangent sont éteints.
     lecteur: bool,
+    /// Dans un rideau ouvert, qui ne contient que des nœuds : le dossier est éteint.
+    que_des_noeuds: bool,
     /// Les libellés cèdent la place quand la barre ne tient pas : d'abord ceux de droite
     /// (compact), puis tous (ultra-compact).
     compact: bool,
@@ -128,6 +131,7 @@ impl<'a> Regle<'a> {
         let haut_action = 28.0 * s;
         Self {
             lecteur: regarde(ui),
+            que_des_noeuds: que_des_noeuds(ui),
             boutons: Vec::new(),
             separateurs: Vec::new(),
             x: 100.0 * s,
@@ -157,7 +161,7 @@ impl<'a> Regle<'a> {
 
     /// Un outil carré : il n'a qu'une icône, et il est actif ou non.
     fn outil(&mut self, action: UiAction, icon: IconType, nom: &'static str, actif: bool) {
-        let eteint = self.lecteur && ecrit(&action);
+        let eteint = eteint_si(&action, self.lecteur, self.que_des_noeuds);
         let (cote, y) = self.outil;
         self.boutons.push(TopbarButtonDef {
             action,
@@ -196,7 +200,7 @@ impl<'a> Regle<'a> {
             montre: label,
             nom,
         } = libelle;
-        let eteint = self.lecteur && ecrit(&action);
+        let eteint = eteint_si(&action, self.lecteur, self.que_des_noeuds);
         let (hauteur, y) = self.action;
         self.boutons.push(TopbarButtonDef {
             action,
@@ -281,9 +285,19 @@ fn ecrit(action: &UiAction) -> bool {
 }
 
 /// **Ce bouton est-il éteint ?** Pour un lecteur, ceux qui écrivent : il les voit, pâles, et un
-/// clic lui dit pourquoi au lieu de choisir un outil dont chaque geste serait refusé.
+/// clic lui dit pourquoi au lieu de choisir un outil dont chaque geste serait refusé. Dans un rideau ouvert, le dossier.
 pub(crate) fn eteint(ui: &UiState, action: &UiAction) -> bool {
-    regarde(ui) && ecrit(action)
+    eteint_si(action, regarde(ui), que_des_noeuds(ui))
+}
+
+fn eteint_si(action: &UiAction, lecteur: bool, que_des_noeuds: bool) -> bool {
+    lecteur && ecrit(action)
+        || que_des_noeuds && *action == UiAction::SelectTool(ActiveTool::Folder)
+}
+
+/// Est-on dans son rideau, ouvert aux autres ?
+fn que_des_noeuds(ui: &UiState) -> bool {
+    (ui.rideaux.as_ref()).is_some_and(|r| r.ouvert == Some(Ouverture::Montre))
 }
 
 /// Ne fait-on que regarder ce qui est à l'écran ? Tout le canevas, ou le rideau qu'un autre montre.
@@ -301,6 +315,10 @@ pub(crate) fn effet_du_bouton(ui: &mut UiState, action: UiAction) -> Option<UiAc
             Some(qui) => format!("Seul le propriétaire de ce rideau y écrit : {qui}"),
             None if ui.reprise_attendue => {
                 "Ton rideau attend d'être repris : tu ne peux pas y écrire d'ici là".into()
+            }
+            None if !regarde(ui) => {
+                "Un rideau ouvert ne contient que des nœuds : reprends-le pour y poser un dossier"
+                    .into()
             }
             None => "Tu regardes seulement : ce canevas ne se modifie pas d'ici".into(),
         });

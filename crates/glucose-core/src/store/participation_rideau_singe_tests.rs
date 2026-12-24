@@ -246,12 +246,17 @@ impl Joueur {
     /// Crée un rideau dans cette membrane, si elle est là.
     fn creer(&mut self, membrane: &str) -> bool {
         let nom = self.s.proprietaire.clone().unwrap();
+        let porteur = self.s.project.boards.iter();
+        let mut porteur = porteur.filter(|b| b.annotation(membrane).is_some());
+        let ouvert = porteur.any(|b| rideau_dit(&b.id).is_some_and(|r| !est_d_ici(r)));
         let elle = CurtainOwner {
             id: nom.clone(),
             name: nom,
             color: "#ff0000".into(),
         };
-        self.s.creer_un_rideau(membrane, elle, 1).is_ok()
+        let cree = self.s.creer_un_rideau(membrane, elle, 1).is_ok();
+        assert!(!(cree && ouvert), "un rideau dans un rideau ouvert");
+        cree
     }
 
     /// Retire cette membrane : ce que portaient ses rideaux s'en va avec eux, de sa main.
@@ -358,8 +363,10 @@ impl Joueur {
         let b = self.s.project.boards.iter().find(|b| b.id == t);
         let ouvre = b.and_then(|b| b.folders.iter().find(|f| f.id == nom));
         let Some(dedans) = ouvre.map(|f| f.child_board_id.clone()) else {
+            assert!(!est_d_ici(&t), "un dossier refusé chez soi");
             return format!("aucun dossier dans {t}");
         };
+        assert!(est_d_ici(&t), "un dossier dans un rideau ouvert");
         format!("un dossier : {}", self.ecrire(p, Some(dedans)))
     }
 

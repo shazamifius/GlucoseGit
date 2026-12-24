@@ -273,6 +273,7 @@ décide de qui le voit : vous seul, ou tout le monde. Même ouvert, **vous seul 
 l'appareil où vous l'avez ouvert. Il ne s'ouvre que relié au canevas. Le reprendre aussi : `Ctrl+Z` juste
 après l'avoir ouvert, ou le globe. Le temps que le canevas réponde, les autres le voient encore et vous ne pouvez pas
 y écrire. Repris, il ne se rouvre que par le globe, jamais par `Ctrl+Z`.
+Ouvert, il ne contient que des nœuds : ni dossier, ni autre rideau. Sortez-les avant de l'ouvrir.
 Ce que les autres en avaient reçu, ils ont pu le garder. Une copie du canevas, partagée ailleurs, n'emmène
 aucun rideau ouvert : ni les vôtres, ni ceux d'un autre, et Glucose le dit.
 

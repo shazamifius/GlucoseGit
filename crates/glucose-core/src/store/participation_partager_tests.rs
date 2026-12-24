@@ -6,7 +6,7 @@ use super::tests::{depart, Salle};
 use super::*;
 use crate::curtain_model::CurtainOwner;
 use crate::store::{Ouverture, Retenue};
-use crate::types::{Annotation, CanvasFolder, CurtainEditable, CurtainVisibility};
+use crate::types::{Annotation, CurtainEditable, CurtainVisibility};
 
 pub(super) fn a_alice() -> CurtainOwner {
     CurtainOwner {
@@ -30,13 +30,6 @@ pub(super) fn nomme(s: &Store, tableau: &str) -> String {
     la.map_or(tableau.to_string(), |la| {
         format!("{la}{}", &tableau[rideau.len()..])
     })
-}
-
-/// Un dossier posé loin des textes : sur eux, il les prendrait.
-fn porte_a_cote() -> CanvasFolder {
-    let mut d = CanvasFolder::new("porte", "Dedans", "");
-    d.x = 900.0;
-    d
 }
 
 /// Le tableau qu'ouvre le premier dossier de celui-ci.
@@ -103,13 +96,10 @@ pub(super) fn echanger(salle: &mut Salle, tous: &mut [&mut Store]) {
     }
 }
 
-/// **Ouvert, il arrive entier**, avec ce qu'on ouvre depuis lui ; elle y écrit encore, Bob le lit.
+/// **Ouvert, il arrive entier** ; elle y écrit encore, Bob le lit.
 #[test]
 fn partager_4_un_rideau_arrive_entier() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
-    alice.create_folder(&t, porte_a_cote());
-    let au_fond = dedans(&alice, &t);
-    ecrire(&mut alice, &au_fond, "au-fond");
     // Écrit juste avant d'ouvrir : dans la même image, une fois chez Bob, jamais deux.
     ecrire(&mut alice, &t, "encore");
     assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
@@ -117,15 +107,7 @@ fn partager_4_un_rideau_arrive_entier() {
     ecrire(&mut alice, &t, "apres");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(textes(&bob, &t), mots(&["ferme", "encore", "apres"]));
-    assert_eq!(textes(&bob, &dedans(&bob, &t)), mots(&["au-fond"]));
     assert_eq!(bob.rideaux_montrables("m").len(), 1, "sa languette");
-    let au_fond = dedans(&alice, &t);
-    ecrire(&mut alice, &au_fond, "plus-tard");
-    echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert_eq!(
-        textes(&bob, &dedans(&bob, &t)),
-        mots(&["au-fond", "plus-tard"])
-    );
     // Qui arrive ensuite lit la même chose.
     let carole = salle.rejoindre("z9", true);
     assert_eq!(textes(&carole, &t), textes(&bob, &t));
@@ -287,9 +269,9 @@ fn reduite_6_sans_reseau_un_rideau_ne_se_reprend_pas() {
 #[test]
 fn partager_4_ce_qui_le_retient_se_dit() {
     let (_, mut alice, _, t) = avec_un_rideau();
+    assert_eq!(alice.ce_qui_le_retient(&t), None);
     alice.add_annotation(&t, Annotation::membrane("m2", 0.0, 0.0, 400.0, 300.0));
     let dedans = alice.creer_un_rideau("m2", a_alice(), 2).unwrap();
-    assert_eq!(alice.ce_qui_le_retient(&t), None);
     assert_eq!(alice.ce_qui_le_retient(&dedans), Some(Retenue::SansPorte));
     assert!(!ouvrir(&mut alice, &dedans, Ouverture::Montre));
     let marque = std::mem::take(&mut alice.appareil);
@@ -302,19 +284,16 @@ fn partager_4_ce_qui_le_retient_se_dit() {
     assert_eq!(alice.ce_qui_le_retient(&t), Some(Retenue::LoinDeLaSalle));
 }
 
-/// **Bob le lit et n'y touche pas**, dans la salle comme loin d'elle : ni un texte, ni un glisser, ni un dossier d'où il s'ouvre,
-/// ni la membrane qui l'emporterait. Rien ne bouge, rien ne part, et le nom d'Alice est retenu.
+/// **Bob le lit et n'y touche pas**, dans la salle comme loin d'elle : ni un texte, ni un glisser, ni la
+/// membrane qui l'emporterait. Rien ne bouge, rien ne part, et le nom d'Alice est retenu.
 #[test]
 fn partager_4_seul_l_appareil_qui_l_a_ouvert_y_ecrit() {
     for loin in [false, true] {
         let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
         let main = bob.project.boards[0].id.clone();
-        alice.create_folder(&nomme(&alice, &t), porte_a_cote());
-        echanger(&mut salle, &mut [&mut alice, &mut bob]);
         if loin {
             bob = ferme(&bob);
         }
-        let au_fond = dedans(&bob, &t);
         let (avant, lettres) = (bob.project.clone(), salle.lettres.len());
         let refuse = |bob: &mut Store, quoi: &str| {
             let nom = bob.rideau_refuse.take();
@@ -323,8 +302,6 @@ fn partager_4_seul_l_appareil_qui_l_a_ouvert_y_ecrit() {
         };
         ecrire(&mut bob, &t, "non");
         refuse(&mut bob, "écrire");
-        ecrire(&mut bob, &au_fond, "non");
-        refuse(&mut bob, "dans son dossier");
         bob.remove_annotations(&nomme(&bob, &t), &["ferme"]);
         refuse(&mut bob, "retirer");
         bob.set_selected_annotation_ids(vec!["ferme".into()]);
@@ -389,23 +366,6 @@ fn partager_4_le_partage_se_defait() {
     alice.redo();
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(textes(&bob, &t), None);
-}
-
-/// **Un rideau encore personnel, dans celui qu'on partage, reste ici** : ni son tableau, ni sa
-/// fiche.
-#[test]
-fn partager_4_un_rideau_personnel_dedans_reste_ici() {
-    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
-    alice.add_annotation(
-        &nomme(&alice, &t),
-        Annotation::membrane("m2", 0.0, 0.0, 400.0, 300.0),
-    );
-    let t2 = alice.creer_un_rideau("m2", a_alice(), 2).unwrap();
-    ouvrir(&mut alice, &t, Ouverture::Montre);
-    echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    assert!(textes(&bob, &t).unwrap().contains(&"m2".to_string()));
-    assert_eq!(textes(&bob, &t2), None);
-    assert!(bob.rideaux_de("m2").is_empty());
 }
 
 /// **Seul son propriétaire en décide** : Bob, à qui le rideau est partagé, ne peut pas le reprendre.

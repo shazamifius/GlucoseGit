@@ -17,7 +17,7 @@ impl Store {
     /// **Donne un nom neuf à chacun de mes rideaux personnels d'avant les noms**, et à ce qu'on ouvre depuis lui ; retire les
     /// anciens. Rend combien de rideaux ont été rapatriés.
     pub(super) fn rapatrier_mes_rideaux(&mut self) -> usize {
-        let neufs = self.noms_a_changer(None);
+        let neufs = self.noms_a_changer();
         let notes = self.project.boards.iter().flat_map(|b| &b.annotations);
         let combien = (rideaux_personnels(notes, self.proprietaire.as_deref()))
             .filter(|c| c.board_id.as_ref().is_some_and(|t| neufs.contains_key(t)))

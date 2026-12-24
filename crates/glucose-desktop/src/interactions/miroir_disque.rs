@@ -150,9 +150,12 @@ impl GlucoseApp {
         dossier.mirror_source = Some(source_en_attente(&chemin.to_string_lossy(), None));
         let racine = chemin.to_string_lossy();
         let id = (self.store).create_folder_with_content(board, dossier, Vec::new());
-        if let Some(tableau) = self.store.tableau_du_dossier(board, &id) {
-            self.retenir_un_dossier_pose(tableau, &racine);
-        }
+        let Some(tableau) = self.store.tableau_du_dossier(board, &id) else {
+            // Un rideau ouvert ne contient que des nœuds : la tuile en est un, et mène au même endroit.
+            self.store.rideau_retenu = None;
+            return false;
+        };
+        self.retenir_un_dossier_pose(tableau, &racine);
         true
     }
 

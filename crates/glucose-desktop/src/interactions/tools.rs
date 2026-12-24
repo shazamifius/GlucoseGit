@@ -142,7 +142,9 @@ impl GlucoseApp {
     /// portait son propre message : quatre sites pour un seul événement. Puis la main revient
     /// à la sélection.
     fn annoncer_la_pose(&mut self) {
-        if let Some(pose) = self.ui.active_tool.creation_label() {
+        // Refusée, la pose a déjà sa phrase, qui dit pourquoi.
+        let refusee = self.store.rideau_retenu.is_some() || self.store.rideau_refuse.is_some();
+        if let Some(pose) = (self.ui.active_tool.creation_label()).filter(|_| !refusee) {
             self.ui.show_toast(pose);
         }
         self.ui.active_tool = ActiveTool::Select;

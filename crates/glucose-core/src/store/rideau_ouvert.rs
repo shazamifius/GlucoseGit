@@ -7,7 +7,8 @@
 use super::journal::partage::{EditionPartagee, GestePartage};
 use super::journal::Edit;
 use super::noms_de_tableaux::{
-    est_d_ici, est_un_rideau, noms_sous, ouvert_dit, ouvert_par, racine, renommer_partout, Neufs,
+    est_d_ici, est_un_rideau, noms_sous, ouvert_dit, ouvert_par, racine, renommer_partout,
+    rideau_dit, Neufs,
 };
 use super::Store;
 use crate::types::{Annotation, CurtainEditable, CurtainVisibility, MembraneCurtain, Project};
@@ -46,8 +47,14 @@ pub enum Retenue {
     LoinDeLaSalle,
     /// Cet appareil n'a pas pu garder sa marque.
     SansMarque,
-    /// Sa membrane est dans un rideau fermé, ou n'est plus là : personne n'en verrait la porte.
+    /// Sa membrane est dans un rideau, ou n'est plus là : personne n'en verrait la porte.
     SansPorte,
+    /// Un rideau ouvert ne contient que des nœuds, et celui-ci contient un rideau ou un dossier.
+    PasQueDesNoeuds,
+    /// Ce geste mettrait un rideau ou un dossier dans un rideau ouvert.
+    RienQueDesNoeuds,
+    /// Ce geste rangerait un rideau ouvert dans un rideau : les autres n'en auraient plus la porte.
+    OuvertDansUnRideau,
     /// Sa reprise est demandée : jusqu'à ce que la salle l'ait reçue, il ne se lit plus que.
     RepriseDemandee,
     /// Il ne se reprend que relié à la salle.
@@ -96,13 +103,10 @@ impl Store {
         self.project.boards.iter().any(la).then_some(nom)
     }
 
-    /// Combien d'éléments ce rideau contient, avec ceux des tableaux qu'on ouvre depuis lui : ce qui partirait en l'ouvrant.
+    /// Combien d'éléments ce rideau contient : ce qui partirait en l'ouvrant.
     pub fn elements_du_rideau(&self, tableau: &str) -> usize {
-        let siens = noms_sous(&self.project, tableau, tableau);
-        (self.project.boards.iter())
-            .filter(|b| b.id == tableau || siens.contains_key(&b.id))
-            .map(|b| b.annotations.len() + b.images.len() + b.folders.len())
-            .sum()
+        self.board(tableau)
+            .map_or(0, |b| b.annotations.len() + b.images.len())
     }
 
     /// **Pourquoi ce rideau fermé ne peut pas s'ouvrir maintenant** ; rien ne le retient sinon.
@@ -116,13 +120,16 @@ impl Store {
         if p.sans_la_regle {
             return Some(Retenue::TropAncien);
         }
-        let porte = self.membrane_du_rideau(tableau);
-        if porte.is_some_and(|(la, _)| self.reprise_demandee(la)) {
-            return Some(Retenue::RepriseDemandee);
-        }
         let ici = super::journal::reste_ici::tableaux_d_ici(&self.project, None);
-        let porte = porte.filter(|(la, _)| !est_d_ici(la) && !ici.contains(*la));
-        porte.is_none().then_some(Retenue::SansPorte)
+        let porte = self.membrane_du_rideau(tableau);
+        let porte = porte.filter(|(la, _)| rideau_dit(la).is_none() && !ici.contains(*la));
+        if porte.is_none() {
+            return Some(Retenue::SansPorte);
+        }
+        let contient = self.board(tableau).is_some_and(|b| {
+            !b.folders.is_empty() || super::rideaux::rideaux_du_tableau(b).next().is_some()
+        });
+        contient.then_some(Retenue::PasQueDesNoeuds)
     }
 }
 
@@ -158,24 +165,11 @@ fn rideaux_changes(geste: &GestePartage, poses: bool) -> impl Iterator<Item = &s
     })
 }
 
-/// Le rideau que ce pas referme, sous son nom ouvert : le défaire est le reprendre. Ceux qu'il emporte ont leur fiche dans un
-/// tableau que le pas pose ; la sienne est dans une membrane qui ne bouge pas.
+/// Le rideau que ce pas referme, sous son nom ouvert : le défaire est le reprendre.
 pub(super) fn referme(pas: &GestePartage) -> Option<&str> {
-    let en_place = |nom: &str| {
-        pas.editions.iter().any(|e| match e {
-            EditionPartagee::Telle(Edit::Annotation { slot, .. }) => {
-                let avant = slot.before.as_deref().into_iter().flat_map(fiches_de);
-                slot.after.is_some()
-                    && avant
-                        .into_iter()
-                        .any(|c| c.board_id.as_deref() == Some(nom))
-            }
-            _ => false,
-        })
-    };
     rideaux_changes(pas, false).find(|ouvert| {
         let ferme = |b: &str| racine(b) == racine(ouvert) && est_d_ici(b);
-        !est_d_ici(ouvert) && rideaux_changes(pas, true).any(ferme) && en_place(ouvert)
+        !est_d_ici(ouvert) && rideaux_changes(pas, true).any(ferme)
     })
 }
 

@@ -162,3 +162,26 @@ fn partager_4_un_autre_document_ne_dit_rien_du_rideau_d_avant() {
     assert_eq!(app.dire_les_rideaux(), None);
     assert!(app.lancement.agents.reprises.is_empty());
 }
+
+/// **Ouvert, il ne contient que des nœuds** : le dossier s'éteint et dit pourquoi, le clavier le refuse sans l'annoncer, et l'IA lit un
+/// refus. Repris, tout revient.
+#[test]
+fn partager_4_un_rideau_ouvert_ne_prend_pas_de_dossier() {
+    use crate::ui::{boutons, ActiveTool, UiAction};
+    let mut app = montre();
+    app.suivre_le_focus((1440, 900));
+    let dossier = UiAction::SelectTool(ActiveTool::Folder);
+    let texte = UiAction::SelectTool(ActiveTool::Text);
+    assert!(boutons::eteint(&app.ui, &dossier) && !boutons::eteint(&app.ui, &texte));
+    let effet = boutons::effet_du_bouton(&mut app.ui, dossier.clone());
+    assert!(effet.is_none(), "le clic ne choisit pas l'outil");
+    app.ui.active_tool = ActiveTool::Folder;
+    app.poser_le_contenant((5000.0, 0.0, 300.0, 200.0));
+    assert!(app.store.active_board().unwrap().folders.is_empty());
+    let dit = app.dire_les_rideaux().expect("il l'apprend");
+    assert!(dit.contains("ne contient que des nœuds"), "{dit}");
+    repondre(&mut app, REPRENDRE);
+    la_salle_numerote(&mut app);
+    app.suivre_le_focus((1440, 900));
+    assert!(!boutons::eteint(&app.ui, &dossier), "repris");
+}

@@ -2,7 +2,7 @@
 //! même : repris, il n'est plus chez personne d'autre ; ouvert, il a sa porte ; et aucun mot ne disparaît.
 
 use super::partager_tests::{
-    a_alice, a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, mots, nomme, ouvrir,
+    a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, mots, nomme, ouvrir,
     reprendre_sans_reponse, textes,
 };
 use super::retour_tests::{ferme, rentrer, revenir_sans_passe};
@@ -34,40 +34,6 @@ pub(super) fn rien_sans_porte(s: &Store, qui: &str) {
             "{qui} : {} est un onglet de plus",
             b.id
         );
-    }
-}
-
-/// **1. Un rideau ouvert dans un rideau ouvert** : Alice reprend celui du dehors, que la réponse lui revienne ou se perde, et plus rien des deux
-/// n'est chez Bob. `Ctrl+Z` n'en rouvre aucun.
-#[test]
-fn retour_1_reprendre_reprend_aussi_le_rideau_du_dedans() {
-    for loin in [true, false] {
-        let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
-        let la = nomme(&alice, &t);
-        alice.add_annotation(&la, Annotation::membrane("m2", 0.0, 0.0, 200.0, 200.0));
-        let dedans = alice.creer_un_rideau("m2", a_alice(), 2).unwrap();
-        ecrire(&mut alice, &dedans, "au-fond");
-        assert!(ouvrir(&mut alice, &dedans, Ouverture::Montre));
-        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
-        assert!(dit_ici(&bob, "au-fond"), "aveugle");
-        let vu = salle.lettres.len();
-        if loin {
-            alice = reprendre_sans_reponse(&mut salle, &mut alice, &t);
-            rentrer(&salle, &mut alice, vu, "a8");
-        } else {
-            assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
-        }
-        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
-        ecrire(&mut alice, &dedans, "seule");
-        assert_eq!(bob.project.boards.len(), 1, "rien ne reste chez Bob");
-        assert_eq!(textes(&alice, &dedans), mots(&["au-fond", "seule"]));
-        rien_sans_porte(&alice, "Alice");
-        if !loin {
-            assert!(alice.undo() && alice.undo());
-            deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
-            assert_eq!(bob.project.boards.len(), 1, "Ctrl+Z ne rouvre rien");
-        }
-        assert!(!dit_a_la_salle(&salle, "seule"));
     }
 }
 

@@ -547,6 +547,10 @@ mod rideau_singe;
 mod rideau_emporte;
 
 #[cfg(test)]
+#[path = "participation_rideau_que_des_noeuds_tests.rs"]
+mod rideau_que_des_noeuds;
+
+#[cfg(test)]
 #[path = "participation_rideau_appareil_tests.rs"]
 mod rideau_appareil;
 

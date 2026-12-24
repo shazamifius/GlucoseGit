@@ -374,6 +374,9 @@ impl GlucoseApp {
         if let Some(qui) = self.store.rideau_refuse.take() {
             return Err(format!("rien n'a changé : {}", self.seul_y_ecrit(&qui)));
         }
+        if let Some(retenue) = self.store.rideau_retenu.take() {
+            return Err(self.pourquoi_retenu(retenue));
+        }
         // Une note sur un geste ne change aucun nœud : le document n'a pas de nouvelle version, et
         // la Time Machine ouverte ne la verrait pas (« ÉCRITS · 0 » devant un écrit posé).
         if appel.nom == "glucose_noter" && self.dock_manager.is_open(crate::dock::TabId::Temps) {

@@ -33,11 +33,6 @@ impl Store {
                 tels_quels.insert(neuf);
             }
         }
-        // Avec ceux qu'ils contiennent aujourd'hui, à quelque profondeur.
-        let dedans = rideaux_dits(&self.project)
-            .filter(|nom| (self.rideaux_autour(nom).iter()).any(|r| tels_quels.contains(*r)));
-        let dedans: Vec<String> = dedans.map(str::to_string).collect();
-        tels_quels.extend(dedans);
         let ouverts = fiches(&passe).filter_map(|c| c.board_id.clone()).collect();
         for nom in &tels_quels {
             tel_que(&mut passe, &self.project, nom);

@@ -7,32 +7,14 @@
 //!    autre de mes appareils l'a retiré ; ou ma reprise lui est arrivée, et son retour s'est perdu.
 
 use super::super::journal::fusion_projet::{fondre_le_document, FusionDuDocument};
-use super::super::noms_de_tableaux::{
-    oter, ouvert_dit, ouvert_par, rideau_dit, rideaux_dits, tel_que,
-};
-use super::super::rideau_ouvert::{fiches, fiches_de};
+use super::super::noms_de_tableaux::{oter, ouvert_dit, ouvert_par, rideaux_dits, tel_que};
+use super::super::rideau_ouvert::fiches;
 use super::super::Store;
 use crate::types::Project;
 use std::collections::BTreeSet;
 
 fn a(p: &Project, nom: &str) -> bool {
     p.boards.iter().any(|b| b.id == nom)
-}
-
-/// Ces rideaux, puis ceux qui sont ouverts dedans, à quelque profondeur.
-fn avec_ceux_du_dedans(p: &Project, mut noms: Vec<String>) -> Vec<String> {
-    let mut i = 0;
-    while i < noms.len() {
-        let dedans = (p.boards.iter()).filter(|b| rideau_dit(&b.id) == Some(&noms[i]));
-        let fiches = dedans.flat_map(|b| &b.annotations).flat_map(fiches_de);
-        let ouverts = fiches.filter_map(|c| c.board_id.as_deref().and_then(ouvert_dit));
-        let neufs: Vec<String> = (ouverts.filter(|r| !noms.iter().any(|n| n == r)))
-            .map(str::to_string)
-            .collect();
-        noms.extend(neufs);
-        i += 1;
-    }
-    noms
 }
 
 impl Store {
@@ -43,9 +25,7 @@ impl Store {
         ancetre: &mut Project,
     ) -> Vec<String> {
         let mut repris = Vec::new();
-        // Un dossier d'un rideau dont je n'ai pas reçu l'ouverture le nomme aussi : il s'accorde avec lui.
-        let ici: BTreeSet<String> = (self.project.boards.iter())
-            .filter_map(|b| ouvert_dit(&b.id))
+        let ici: BTreeSet<String> = (rideaux_dits(&self.project).filter_map(ouvert_dit))
             .map(str::to_string)
             .collect();
         for nom in ici {
@@ -54,7 +34,6 @@ impl Store {
                     self.refermer(std::slice::from_ref(&nom));
                     oter(ancetre, &nom);
                 }
-                self.oublier_ce_que_j_y_ai_retire(&nom, la_bas, ancetre);
             } else {
                 if a(&self.project, &nom) && !a(la_bas, &nom) {
                     repris.extend(self.montre_par_un_autre(&nom).map(str::to_string));
@@ -67,26 +46,14 @@ impl Store {
         repris
     }
 
-    /// **Un dossier que j'ai retiré de mon rideau ouvert part** : moi seul y écris, et ce que la salle en a de plus vient de moi. Le
-    /// passé commun prend le tableau tel qu'elle l'a ; gardé, il ferait un onglet.
-    fn oublier_ce_que_j_y_ai_retire(&self, nom: &str, la_bas: &Project, ancetre: &mut Project) {
-        for b in (ancetre.boards.iter_mut()).filter(|b| rideau_dit(&b.id) == Some(nom)) {
-            let garde = la_bas.boards.iter().find(|l| l.id == b.id);
-            if let Some(l) = garde.filter(|l| !a(&self.project, &l.id)) {
-                b.clone_from(l);
-            }
-        }
-    }
-
     /// **Retiré ici, loin de la salle, avec sa membrane** : le passé commun le prend tel qu'elle l'a, et la fusion ne juge plus que
-    /// la membrane. Celui d'un autre propriétaire ne se retire pas : il revient. Ceux qui se sont ouverts dedans depuis partent
-    /// avec lui, qu'on les ait connus ou non.
+    /// la membrane. Celui d'un autre propriétaire ne se retire pas : il revient.
     fn accorder_ceux_que_j_ai_retires(&mut self, la_bas: &Project, ancetre: &mut Project) {
         let connus: Vec<String> = (rideaux_dits(ancetre).filter_map(ouvert_dit))
             .filter(|r| a(la_bas, r) && !a(&self.project, r))
             .map(str::to_string)
             .collect();
-        for nom in avec_ceux_du_dedans(la_bas, connus) {
+        for nom in connus {
             let fiche = fiches(la_bas).find(|c| c.board_id.as_deref() == Some(&nom));
             let a_moi = ouvert_par(&nom, &self.appareil)
                 || fiche.is_some_and(|c| Some(&c.owner_id) == self.proprietaire.as_ref());
@@ -117,13 +84,8 @@ impl Store {
                 return fusion;
             }
             self.changer_d_un_bloc(|p| {
-                let siens =
-                    |id: &str| rideau_dit(id).is_some_and(|r| manquent.iter().any(|m| m == r));
-                let siens = la_bas
-                    .boards
-                    .iter()
-                    .filter(|b| siens(&b.id) && !a(p, &b.id));
-                let siens: Vec<_> = siens.cloned().collect();
+                let siens = la_bas.boards.iter().filter(|b| manquent.contains(&b.id));
+                let siens: Vec<_> = siens.filter(|b| !a(p, &b.id)).cloned().collect();
                 p.boards.extend(siens);
             });
             ramenes = manquent;

@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "un dossier se pose dans un rideau ouvert",
+  "fichier": "crates/glucose-core/src/store/interdit.rs",
+  "avant": "let un_dossier = !est_un_rideau(ici) || !dossiers_dits(edit).1.is_empty();",
+  "apres": "let un_dossier = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeuds_"
+  ]
+ },
+ {
+  "nom": "un rideau se crée dans un rideau ouvert",
+  "fichier": "crates/glucose-core/src/store/interdit.rs",
+  "avant": "(un_dossier || fiches.iter().any(|c| c.board_id.is_some()))",
+  "apres": "un_dossier",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeuds_"
+  ]
+ },
+ {
+  "nom": "un rideau ouvert se range dans un rideau fermé",
+  "fichier": "crates/glucose-core/src/store/interdit.rs",
+  "avant": "        range.then_some(Retenue::OuvertDansUnRideau)\n",
+  "apres": "        let _ = range;\n        None\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeuds_"
+  ]
+ },
+ {
+  "nom": "une lettre qui n'obéit pas s'applique",
+  "fichier": "crates/glucose-core/src/store/interdit.rs",
+  "avant": "        && mal_range(geste.touches()).is_none();",
+  "apres": "        ;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeuds_"
+  ]
+ },
+ {
+  "nom": "la main d'ici n'est pas gardée",
+  "fichier": "crates/glucose-core/src/store/lecteur.rs",
+  "avant": "mal_range(touches()).filter(|_| rideau.is_none() && !self.revient);",
+  "apres": "mal_range(touches()).filter(|_| false);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeuds_"
+  ]
+ },
+ {
+  "nom": "un rideau s'ouvre avec son dossier",
+  "fichier": "crates/glucose-core/src/store/rideau_ouvert.rs",
+  "avant": "contient.then_some(Retenue::PasQueDesNoeuds)",
+  "apres": "contient.then_some(Retenue::PasQueDesNoeuds).filter(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeuds_"
+  ]
+ },
+ {
+  "nom": "un rideau refusé se dit créé",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "let ne = self.board(&tableau_id).is_some();",
+  "apres": "let ne = true;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noeuds_"
+  ]
+ }
+]

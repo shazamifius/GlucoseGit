@@ -191,7 +191,7 @@ impl GestePartage {
         let portes = portes_ouvertes::en_jeu(self, projet);
         let ouverts = portes_ouvertes::ouverts(projet);
         let mut a = self.sans_balai(projet, lecture);
-        (a.realisee.edits).extend(portes_ouvertes::emporter(projet, &portes, &ouverts));
+        (a.realisee.edits).extend(portes_ouvertes::oter_les_fiches(projet, &ouverts));
         (a.realisee.edits).extend(portes_ouvertes::rendre(projet, portes));
         emporter_les_fleches_orphelines(projet, &mut a.realisee);
         a

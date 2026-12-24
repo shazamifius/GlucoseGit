@@ -14,7 +14,7 @@
 //! **Le rideau qu'un autre appareil a ouvert** se refuse par la même porte ([`interdit`]) — loin de la salle aussi : ce qu'on y
 //! écrirait serait écarté au retour.
 
-use super::interdit::{interdit, DeQui, Touche};
+use super::interdit::{interdit, mal_range, DeQui, Touche};
 use super::journal::Edit;
 use super::noms_de_tableaux::{ouvert_dit, ouvert_par};
 use super::rideau_ouvert::{fiches_de, Retenue};
@@ -117,22 +117,20 @@ impl Store {
         if edits.iter().all(Edit::is_noop) {
             return false;
         }
+        let touches = || edits.iter().map(Touche::Telle);
+        let (appareil, nom) = self.de_qui();
+        let de_qui = (appareil, nom.filter(|_| self.emporte));
+        let repris = |r: &str| self.reprise_demandee(r);
         let rideau = match self.lecteur() {
-            true => String::new(),
-            false => {
-                let touches = edits.iter().map(Touche::Telle);
-                let (appareil, nom) = self.de_qui();
-                let de_qui = (appareil, nom.filter(|_| self.emporte));
-                let repris = |r: &str| self.reprise_demandee(r);
-                match interdit(touches, de_qui, &repris).filter(|_| !self.revient) {
-                    Some(rideau) => rideau.to_string(),
-                    None => {
-                        self.retenir_ceux_que_je_retire(edits);
-                        return false;
-                    }
-                }
-            }
+            true => Some(String::new()),
+            false if self.revient => None,
+            false => interdit(touches(), de_qui, &repris).map(str::to_string),
         };
+        let mal_range = mal_range(touches()).filter(|_| rideau.is_none() && !self.revient);
+        if rideau.is_none() && mal_range.is_none() {
+            self.retenir_ceux_que_je_retire(edits);
+            return false;
+        }
         for edit in edits.iter().rev() {
             let mut inverse = edit.clone();
             inverse.flip();
@@ -140,6 +138,7 @@ impl Store {
             debug_assert!(defaite, "un geste refusé est resté");
         }
         self.settle_navigation();
-        self.refuse_un_geste_sur(&rideau)
+        self.rideau_retenu = mal_range.or(self.rideau_retenu);
+        rideau.is_none_or(|r| self.refuse_un_geste_sur(&r))
     }
 }

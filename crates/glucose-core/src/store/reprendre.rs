@@ -14,7 +14,7 @@
 
 use super::journal::{difference, Main};
 use super::noms_de_tableaux::{
-    au_present, ferme_de, noms_sous, ouvert_dit, renommer_partout, rideau_dit, rideaux_dits, Neufs,
+    au_present, ferme_de, noms_sous, ouvert_dit, renommer_partout, rideaux_dits,
 };
 use super::rideau_ouvert::{Ouverture, Retenue};
 use super::Store;
@@ -33,29 +33,14 @@ impl Store {
         au_present(&self.project, tableau, &self.appareil)
     }
 
-    /// Les rideaux où est ce tableau, le plus proche d'abord : le sien, celui où est sa membrane, et ainsi de suite.
-    pub(super) fn rideaux_autour<'a>(&'a self, tableau: &'a str) -> Vec<&'a str> {
-        let mut vus = Vec::new();
-        let mut ici = Some(tableau);
-        while let Some(rideau) = ici.and_then(rideau_dit).filter(|r| !vus.contains(r)) {
-            vus.push(rideau);
-            ici = self.membrane_du_rideau(rideau).map(|(porteur, _)| porteur);
-        }
-        vus
-    }
-
     /// Mes rideaux dont la reprise est en route.
     pub fn reprises_en_route(&self) -> Vec<String> {
         (self.partage.as_ref()).map_or_else(Vec::new, super::Participation::reprises_en_route)
     }
 
-    /// **Ce tableau attend-il ?** La reprise d'un rideau où il est, à quelque profondeur, est en route : ce qui est ouvert dedans
-    /// se fermera avec lui, et ne se lit plus que. Un rideau d'ici, lui, n'attend rien : ce qu'on y écrit ne part pas.
+    /// **La reprise du rideau où est ce tableau est-elle en route ?** Il ne se lit alors plus que.
     pub fn reprise_demandee(&self, tableau: &str) -> bool {
-        let en_route = self.reprises_en_route();
-        !en_route.is_empty()
-            && ouvert_dit(tableau).is_some()
-            && (self.rideaux_autour(tableau).iter()).any(|r| en_route.iter().any(|e| e == r))
+        ouvert_dit(tableau).is_some_and(|r| self.reprises_en_route().iter().any(|e| e == r))
     }
 
     /// **Pourquoi ce rideau ouvert ne peut pas se reprendre maintenant** ; rien ne le retient sinon.
@@ -79,7 +64,10 @@ impl Store {
             return false;
         }
         // Ce que la reprise change, joué sur une copie : ici, rien ne bouge avant son retour.
-        let neufs = self.noms_a_changer(Some(tableau));
+        let Some(ferme) = ferme_de(tableau) else {
+            return false;
+        };
+        let neufs = noms_sous(&self.project, tableau, &ferme);
         let mut apres = self.project.clone();
         renommer_partout(&mut apres, &neufs);
         let (Some(p), Some(tx)) = (&mut self.partage, difference(&self.project, &apres)) else {
@@ -90,21 +78,20 @@ impl Store {
         true
     }
 
-    /// **L'attente finit** : ces rideaux que j'avais ouverts se ferment ici, avec ceux que j'avais ouverts dedans, hors de ma
-    /// pile et sans rien dire — la salle ne les a plus, ou n'en a jamais rien su, ou refuse que j'écrive. Fermés, ils portent
+    /// **L'attente finit** : ces rideaux que j'avais ouverts se ferment ici, hors de ma pile et sans rien dire — la salle ne les a plus, ou n'en a jamais rien su, ou refuse que j'écrive. Fermés, ils portent
     /// mon nom d'aujourd'hui : il a pu changer pendant qu'ils attendaient.
     pub(super) fn refermer(&mut self, ouverts: &[String]) {
         for nom in ouverts {
-            if self.mon_rideau(nom) != Some(Ouverture::Montre) {
+            let mien = self.mon_rideau(nom) == Some(Ouverture::Montre);
+            let Some(ferme) = ferme_de(nom).filter(|_| mien) else {
                 continue;
-            }
-            let neufs = self.noms_a_changer(Some(nom));
-            let ancien = self.fiche_du_rideau(nom).map(|c| c.owner_id.clone());
+            };
+            let neufs = noms_sous(&self.project, nom, &ferme);
             let moi = self.proprietaire.clone();
             self.sans_le_dire(|s| {
                 s.changer_d_un_bloc(|p| {
                     renommer_partout(p, &neufs);
-                    signer(p, &neufs, (ancien.as_deref(), moi.as_deref()));
+                    signer(p, &ferme, moi.as_deref());
                 });
             });
             self.rideaux_refermes += 1;
@@ -142,23 +129,18 @@ impl Store {
     }
 }
 
-/// Les rideaux qui viennent de prendre ces noms, et ceux qui sont dedans, sont à moi sous mon nom d'aujourd'hui.
-fn signer(p: &mut Project, neufs: &Neufs, (ancien, moi): (Option<&str>, Option<&str>)) {
-    let Some(moi) = moi.filter(|m| Some(*m) != ancien) else {
+/// Le rideau de ce tableau est à moi, sous mon nom d'aujourd'hui.
+fn signer(p: &mut Project, tableau: &str, moi: Option<&str>) {
+    let Some(moi) = moi else {
         return;
     };
-    let neuf = |t: &String| neufs.values().any(|n| n == t);
-    for b in &mut p.boards {
-        let dedans = neuf(&b.id);
-        let fiches = b.annotations.iter_mut().filter_map(|a| match a {
-            Annotation::Membrane { curtains, .. } => Some(curtains),
-            _ => None,
-        });
-        for c in fiches.flatten() {
-            let la = dedans || c.board_id.as_ref().is_some_and(neuf);
-            if la && Some(c.owner_id.as_str()) == ancien {
-                c.owner_id = moi.to_string();
-                c.owner_name = moi.to_string();
+    for a in p.boards.iter_mut().flat_map(|b| &mut b.annotations) {
+        let Annotation::Membrane { curtains, .. } = a else {
+            continue;
+        };
+        for c in (curtains.iter_mut()).filter(|c| c.board_id.as_deref() == Some(tableau)) {
+            if c.owner_id != moi {
+                (c.owner_id, c.owner_name) = (moi.to_string(), moi.to_string());
             }
         }
     }

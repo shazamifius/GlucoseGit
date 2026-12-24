@@ -2,69 +2,29 @@
 //!
 //! Une ouverture que la salle a sautée se renvoie, et peut passer après sa propre reprise ; une vieille lettre peut se redire.
 //! Une reprise retire le tableau **en squelette** — son nom seul —, et c'est ce qui la distingue d'une suppression, qu'on peut
-//! défaire.
-//!
-//! **Un rideau supprimé emporte ce qu'on y fait naître pendant ce temps** : un dossier, un rideau ouvert dans une de ses
-//! membranes deviendraient, chez tous, un onglet que personne n'a créé. Celui-là, `Ctrl+Z` le rend.
-//!
-//! Les deux listes se déduisent des lettres, dans l'ordre de la salle : les mêmes pour tous.
+//! défaire. La liste se déduit des lettres, dans l'ordre de la salle : la même pour tous.
 
 use super::partage::{EditionPartagee, GestePartage, Nomme};
 use super::reste_ici::{note_sans_ces_noms, squelette_de_tableau, tableau_sans_ces_noms, ATaire};
 use super::{Edit, Slot};
 use crate::store::noms_de_tableaux::ouvert_dit;
-use crate::store::rideau_ouvert::{fiches_de, ouverts_dits};
-use crate::types::Annotation;
 use std::collections::HashSet;
 
-/// Les rideaux qui ne sont plus là, sous le nom qu'ils avaient ouverts.
+/// Les rideaux repris par leur propriétaire, sous le nom qu'ils avaient ouverts.
 #[derive(Debug, Clone, Default)]
-pub struct NomsMorts {
-    /// Repris par leur propriétaire : ce nom ne revient pas.
-    repris: HashSet<String>,
-    /// Supprimés avec leur membrane : qui les repose les rend.
-    partis: HashSet<String>,
-}
+pub struct NomsMorts(HashSet<String>);
 
 impl NomsMorts {
     /// Ce tableau est celui d'un rideau repris, ou en vient.
     fn est_mort(&self, nom: &str) -> bool {
-        ouvert_dit(nom).is_some_and(|r| self.repris.contains(r) || self.partis.contains(r))
-    }
-
-    /// **Les morts, à la lecture de ce geste** : un rideau supprimé qu'il repose ne l'est plus ; celui qu'il ouvre dans un mort
-    /// l'est.
-    fn devant(&self, geste: &GestePartage) -> Self {
-        let mut morts = self.clone();
-        for pose in ouverts_dits(geste, true) {
-            morts.partis.remove(pose);
-        }
-        loop {
-            let avant = morts.partis.len();
-            for pose in ouverts_dits(geste, true) {
-                let dans_un_mort = |e| {
-                    notes_posees(e).is_some_and(|(tableau, notes)| {
-                        morts.est_mort(tableau) && notes.iter().any(|a| porte(a, pose))
-                    })
-                };
-                if geste.editions.iter().any(dans_un_mort) {
-                    morts.partis.insert(pose.to_string());
-                }
-            }
-            if morts.partis.len() == avant {
-                return morts;
-            }
-        }
+        ouvert_dit(nom).is_some_and(|r| self.0.contains(r))
     }
 
     /// Les noms que ce geste tue. Rend ceux que leur propriétaire reprend, et qui ne l'étaient pas.
     pub fn apprendre(&mut self, geste: &GestePartage) -> Vec<String> {
-        self.partis = self.devant(geste).partis;
-        self.partis
-            .extend(ouverts_dits(geste, false).map(str::to_string));
         let mut neufs = Vec::new();
         for nom in geste.editions.iter().filter_map(tue) {
-            if self.repris.insert(nom.to_string()) {
+            if self.0.insert(nom.to_string()) {
                 neufs.push(nom.to_string());
             }
         }
@@ -73,13 +33,12 @@ impl NomsMorts {
 
     /// Pour ce tri, ce nom est mort lui aussi.
     pub(in crate::store) fn tenir_pour_mort(&mut self, nom: &str) {
-        self.repris.insert(nom.to_string());
+        self.0.insert(nom.to_string());
     }
 
     /// **Ce geste, sans ce qui nomme un mort.**
     pub fn trier(&self, geste: &GestePartage) -> GestePartage {
-        let morts = self.devant(geste);
-        let mort: ATaire = &|nom| morts.est_mort(nom);
+        let mort: ATaire = &|nom| self.est_mort(nom);
         let vivantes = geste.editions.iter().filter_map(|e| match e {
             e if dans_quel_tableau(e).is_some_and(mort) => retrait_seul(e),
             EditionPartagee::Telle(edit) => {
@@ -129,24 +88,6 @@ fn sans_reposer(mut edit: Edit, mort: ATaire) -> Option<Edit> {
         }
         _ => Some(edit),
     }
-}
-
-/// Les notes que cette édition pose, et le tableau où elle les pose.
-fn notes_posees(e: &EditionPartagee) -> Option<(&str, &[Annotation])> {
-    match e {
-        EditionPartagee::Telle(Edit::Annotation { board, slot }) => {
-            Some((board, std::slice::from_ref(slot.after.as_deref()?)))
-        }
-        EditionPartagee::Telle(Edit::Board { slot }) => {
-            (slot.after.as_deref()).map(|b| (b.id.as_str(), b.annotations.as_slice()))
-        }
-        _ => None,
-    }
-}
-
-/// Ce rideau a sa fiche dans cette membrane.
-fn porte(a: &Annotation, rideau: &str) -> bool {
-    (fiches_de(a).iter()).any(|c| c.board_id.as_deref() == Some(rideau))
 }
 
 /// Le rideau que cette édition reprend.

@@ -11,8 +11,8 @@
 use super::journal::partage::{EditionPartagee, GestePartage};
 use super::journal::reste_ici::{note_sans_ces_noms, tableau_sans_ces_noms};
 use super::journal::Edit;
-use super::noms_de_tableaux::{ouvert_dit, ouvert_par};
-use super::rideau_ouvert::fiches_de;
+use super::noms_de_tableaux::{est_un_rideau, ouvert_dit, ouvert_par, rideau_dit};
+use super::rideau_ouvert::{fiches_de, Retenue};
 use crate::types::{Annotation, CanvasFolder, MembraneCurtain};
 use std::collections::HashSet;
 
@@ -38,10 +38,33 @@ impl GestePartage {
 
 /// **Cette lettre, ou rien** si elle touche au rideau qu'un autre appareil a ouvert.
 pub fn ecarter(geste: GestePartage, de_qui: DeQui) -> GestePartage {
-    match interdit(geste.touches(), de_qui, &|_| false) {
-        Some(_) => GestePartage::default(),
-        None => geste,
+    let permis = interdit(geste.touches(), de_qui, &|_| false).is_none()
+        && mal_range(geste.touches()).is_none();
+    match permis {
+        true => geste,
+        false => GestePartage::default(),
     }
+}
+
+/// **Un rideau ouvert ne contient que des nœuds, et sa membrane est à tous** : ni rideau ni dossier dedans, ni lui dans un
+/// rideau. Ce qui s'ouvre, se reprend, se supprime ou revient est ainsi toujours un seul tableau. Rend ce qui retient ce geste.
+pub(super) fn mal_range<'a>(mut touches: impl Iterator<Item = Touche<'a>>) -> Option<Retenue> {
+    touches.find_map(|t| {
+        let Touche::Telle(edit) = t else { return None };
+        let ici = match edit {
+            Edit::Board { slot } => slot.after.as_deref().map(|b| b.id.as_str()),
+            e => e.board_id(),
+        };
+        let ici = ici.filter(|t| rideau_dit(t).is_some())?;
+        let (_, fiches) = fiches_dites(edit);
+        let ouvert = ouvert_dit(ici).is_some();
+        let un_dossier = !est_un_rideau(ici) || !dossiers_dits(edit).1.is_empty();
+        if ouvert && (un_dossier || fiches.iter().any(|c| c.board_id.is_some())) {
+            return Some(Retenue::RienQueDesNoeuds);
+        }
+        let range = fiches.into_iter().any(|c| rideau_de(c).is_some());
+        range.then_some(Retenue::OuvertDansUnRideau)
+    })
 }
 
 /// **Ce que je dis, sans la fiche du rideau d'un autre appareil** : une membrane qui se repose entière la porterait, un tableau

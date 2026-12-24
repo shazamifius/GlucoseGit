@@ -4,8 +4,6 @@
 //!
 //! La règle est à chaque lettre, au moment où elle s'applique : la membrane revient avec le rideau, la même chez tous et au même
 //! numéro. Elle se lit dans le document et dans la lettre, jamais dans ce que chacun a de plus chez lui.
-//!
-//! **Sauf une porte qui était dans un rideau que la lettre retire** : ce qu'il contient part avec lui, qu'on l'ait su ou non.
 
 use super::partage::{EditionPartagee, GestePartage};
 use super::{Edit, Slot};
@@ -58,48 +56,14 @@ pub(super) fn ouverts(projet: &Project) -> HashSet<String> {
     .collect()
 }
 
-/// **Un rideau qui part emporte ceux qui étaient ouverts dedans**, à quelque profondeur : leur porte était chez lui.
-/// Sa fiche aussi, si la lettre la cherchait ailleurs : sa membrane a pu changer de tableau entre-temps.
-/// `avant` : les rideaux ouverts d'avant la lettre.
-pub(super) fn emporter(
-    projet: &mut Project,
-    portes: &[Porte],
-    avant: &HashSet<String>,
-) -> Vec<Edit> {
+/// **Un rideau qui part emporte sa fiche**, où qu'elle soit : sa membrane a pu changer de tableau sans que celui qui le retire l'ait
+/// su. `avant` : les rideaux ouverts d'avant la lettre.
+pub(super) fn oter_les_fiches(projet: &mut Project, avant: &HashSet<String>) -> Vec<Edit> {
     let la = ouverts(projet);
-    let mut partis: HashSet<&str> = (avant.difference(&la)).map(String::as_str).collect();
-    if partis.is_empty() {
-        return Vec::new();
-    }
-    loop {
-        let combien = partis.len();
-        for (tableau, note) in portes {
-            let part = |t: &str| ouvert_dit(t).is_some_and(|r| partis.contains(r));
-            if !part(tableau) {
-                continue;
-            }
-            // Sa membrane a pu revenir ailleurs, avant que ce rideau-ci n'arrive : il y garde sa porte.
-            let restent = projet.boards.iter().filter(|b| !part(&b.id));
-            let encore: HashSet<&str> = (restent.flat_map(|b| &b.annotations))
-                .flat_map(fiches_de)
-                .filter_map(|c| c.board_id.as_deref())
-                .collect();
-            let dedans = fiches_de(note).iter().filter(|c| ouverte(c));
-            let seuls = dedans.filter_map(|c| c.board_id.as_deref());
-            partis.extend(seuls.filter(|r| !encore.contains(r)).collect::<Vec<_>>());
-        }
-        if partis.len() == combien {
-            break;
-        }
-    }
+    let partie = |c: &MembraneCurtain| {
+        (c.board_id.as_ref()).is_some_and(|t| avant.contains(t) && !la.contains(t))
+    };
     let mut edits = Vec::new();
-    for i in (0..projet.boards.len()).rev() {
-        if ouvert_dit(&projet.boards[i].id).is_some_and(|r| partis.contains(r)) {
-            let slot = Slot::removed(i, projet.boards.remove(i));
-            edits.push(Edit::Board { slot });
-        }
-    }
-    let partie = |c: &MembraneCurtain| (c.board_id.as_deref()).is_some_and(|t| partis.contains(t));
     for b in &mut projet.boards {
         for (i, note) in b.annotations.iter_mut().enumerate() {
             if !fiches_de(note).iter().any(partie) {

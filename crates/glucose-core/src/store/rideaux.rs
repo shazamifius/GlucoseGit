@@ -296,7 +296,10 @@ impl Store {
             });
         }
         self.record_as_one_gesture(edits);
-        Ok(tableau_id)
+        // Refusé, le geste s'est défait : `rideau_retenu`, `rideau_refuse` ou le lecteur disent pourquoi.
+        let ne = self.board(&tableau_id).is_some();
+        ne.then_some(tableau_id)
+            .ok_or_else(|| CoreError::InvalidOperation("un rideau ne se crée pas ici".into()))
     }
 }
 
