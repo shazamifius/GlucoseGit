@@ -118,5 +118,25 @@
       "--",
       "formes_gpu::monde"
     ]
+  },
+  {
+    "nom": "271 — l'avis de l'IA arrive, les tuiles prêtes ne le savent pas",
+    "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+    "avant": "sens: kit.sens.revision(),",
+    "apres": "sens: 0,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_halo_un_avis"
+    ]
   }
 ]

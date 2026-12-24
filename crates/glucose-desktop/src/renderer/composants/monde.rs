@@ -47,6 +47,9 @@ struct Repere {
     tableau: String,
     version: u64,
     theme: u64,
+    /// Les couleurs que l'IA donne aux textes arrivent après le document, sans que sa version avance :
+    /// sans elles ici, les halos d'un document ouvert restaient gris jusqu'au premier geste.
+    sens: u64,
     lentilles: (Option<TemporalFilter>, Option<String>),
     eclairages: Vec<Eclairage>,
     /// Les lueurs désignées : leur vivacité, par nœud.
@@ -447,6 +450,7 @@ fn repere_de(
         tableau: board.id.to_string(),
         version: store.version,
         theme: kit.theme.empreinte(),
+        sens: kit.sens.revision(),
         lentilles: (l.periode, l.domaine.map(str::to_string)),
         eclairages: eclairages.to_vec(),
         designees: designees.to_vec(),
@@ -551,6 +555,8 @@ impl Regime {
     }
 }
 
+#[cfg(test)]
+mod avis_tests;
 mod releve;
 #[cfg(test)]
 mod tests;
