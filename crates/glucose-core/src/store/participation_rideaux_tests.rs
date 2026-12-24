@@ -161,8 +161,9 @@ fn rideau_137_la_base_garde_ses_rideaux_ici() {
     let fiches: usize = base.boards[0].annotations.iter().map(fiches).sum();
     assert_eq!(fiches, 0, "ni sa fiche (🐞 145)");
     assert_eq!(base.active_board_id, main);
+    let dedans = &alice.project.boards.last().unwrap().id;
     assert!(
-        tableau(&alice, &t) && tableau(&alice, &format!("{t}/dedans")),
+        tableau(&alice, &t) && dedans.starts_with(&format!("{t}/")),
         "tout reste ici"
     );
 }
@@ -382,6 +383,7 @@ fn rideau_145_une_fiche_partie_se_rapatrie_au_retour() {
     alice.proprietaire = Some("Alice".into());
     let t = alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
     alice.add_annotation(&t, Annotation::text("secret", 0.0, 0.0, "à moi"));
+    let t = d_avant_les_noms(&mut alice, &t);
     let mut base = alice.project.clone();
     base.boards.retain(|b| b.id != t);
     let mut salle = Salle::default();
@@ -411,8 +413,8 @@ fn rideau_145_une_fiche_partie_se_rapatrie_au_retour() {
     assert_eq!(revenu.unwrap().rapatries, 1);
     let rideau = alice.rideaux_de("m")[0].clone();
     assert_ne!(rideau.id, ancien, "un nom neuf");
-    assert_eq!(rideau.board_id.as_deref(), Some(t.as_str()), "son tableau");
-    let b = alice.project.boards.iter().find(|b| b.id == t).unwrap();
+    let neuf = rideau.board_id.as_deref().expect("son tableau");
+    let b = (alice.project.boards.iter().find(|b| b.id == neuf)).unwrap();
     assert_eq!(b.annotations.len(), 1, "et ce qu'il contient");
     let avant = salle.lettres.len();
     salle.poster(&mut alice);
@@ -501,7 +503,7 @@ fn rideau_145_la_fiche_d_un_autre_repart() {
 }
 
 /// Ce que ce Glucose a fait part, et les `perdues` premières lettres se perdent en route.
-fn poster_sauf(perdues: usize, salle: &mut Salle, qui: &mut Store) {
+pub(super) fn poster_sauf(perdues: usize, salle: &mut Salle, qui: &mut Store) {
     qui.partager_les_gestes();
     for s in qui.prendre_les_sortants().into_iter().skip(perdues) {
         let n = salle.lettres.len() as u64 + 1;
@@ -510,7 +512,7 @@ fn poster_sauf(perdues: usize, salle: &mut Salle, qui: &mut Store) {
 }
 
 /// Alice a écrit « à moi seule » dans son rideau personnel, dans la membrane « m » ; la salle n'en sait rien.
-fn avec_un_secret() -> (Salle, Store, Store, String) {
+pub(super) fn avec_un_secret() -> (Salle, Store, Store, String) {
     let (mut salle, mut alice, bob) = avec_une_membrane();
     let t = alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
     alice.add_annotation(&t, Annotation::text("secret", 0.0, 0.0, "à moi seule"));

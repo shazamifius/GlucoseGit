@@ -20,8 +20,7 @@ impl Store {
     /// ceux qu'on ouvre depuis lui ; retire les anciens. Rend combien de rideaux ont été rapatriés.
     pub fn rapatrier_mes_rideaux(&mut self, connus: &HashSet<String>) -> usize {
         let moi = self.proprietaire.clone();
-        let mut tableaux = self.noms_a_changer();
-        tableaux.retain(|ancien, _| connus.contains(ancien));
+        let tableaux = self.noms_a_changer();
         let notes = self.project.boards.iter().flat_map(|b| &b.annotations);
         let fiches: Vec<String> = (rideaux_personnels(notes, moi.as_deref()))
             .filter(|c| {

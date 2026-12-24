@@ -99,7 +99,7 @@ impl Store {
     fn une_porte_neuve(&mut self, note: &Annotation) -> Annotation {
         let b = note.bounds();
         let id = self.generate_id("membrane");
-        let mut neuve = Annotation::membrane(&id, b.x, b.y, b.width, b.height);
+        let mut neuve = Annotation::membrane(&id, b.left, b.top, b.width, b.height);
         if let (
             Annotation::Membrane { curtains, .. },
             Annotation::Membrane {

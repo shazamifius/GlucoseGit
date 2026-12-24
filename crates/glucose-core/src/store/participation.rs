@@ -283,12 +283,17 @@ impl Store {
     /// `n` de la salle ; les gestes suivants viendront.
     #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
     pub fn rejoindre(&mut self, marque: &str, ecrivain: bool, n: u64) -> bool {
-        if !self.participer(marque) {
-            return false;
-        }
         super::journal::reste_ici::sans_les_noms_d_ici_d_un_autre(&mut self.project);
-        self.entrer(Participation::nouvelle(marque, ecrivain, n));
-        true
+        self.rentrer(marque, ecrivain, n)
+    }
+
+    /// La même, pour un document à moi qui revient dans sa salle : les noms d'ici qu'il porte sont les miens.
+    pub(super) fn rentrer(&mut self, marque: &str, ecrivain: bool, n: u64) -> bool {
+        let entre = self.participer(marque);
+        if entre {
+            self.entrer(Participation::nouvelle(marque, ecrivain, n));
+        }
+        entre
     }
 
     /// **Reprend une participation mise de côté** (le voyage de la Time Machine) : rien ne s'est
@@ -452,8 +457,6 @@ impl Store {
         let Store {
             partage: Some(p),
             journal,
-            project,
-            proprietaire,
             ..
         } = self
         else {
@@ -553,3 +556,15 @@ mod retour_tests;
 #[cfg(test)]
 #[path = "participation_secret_singe_tests.rs"]
 mod secret_singe;
+
+#[cfg(test)]
+#[path = "participation_partager_tests.rs"]
+mod partager_tests;
+
+#[cfg(test)]
+#[path = "participation_rideau_scenes_tests.rs"]
+mod rideau_scenes;
+
+#[cfg(test)]
+#[path = "participation_rideau_fuite_tests.rs"]
+mod rideau_fuite;

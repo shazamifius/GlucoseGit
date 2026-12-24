@@ -139,7 +139,7 @@ impl Edit {
     ///
     /// Les éditions qui portent sur le projet lui-même — ses boards, ses domaines, ses
     /// presets, son nom — n'en ont pas.
-    pub(super) fn board_id(&self) -> Option<&str> {
+    pub(in crate::store) fn board_id(&self) -> Option<&str> {
         match self {
             Self::Image { board, .. }
             | Self::Annotation { board, .. }

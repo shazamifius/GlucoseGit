@@ -31,7 +31,7 @@ use super::partage::{EditionPartagee, GestePartage};
 use super::rideaux_par_id::squelette;
 use super::{Edit, Slot};
 use crate::store::noms_de_tableaux::est_d_ici;
-use crate::types::{Annotation, Board, CanvasFolder, CurtainVisibility, MembraneCurtain, Project};
+use crate::types::{Annotation, Board, CurtainVisibility, MembraneCurtain, Project};
 use std::collections::HashSet;
 
 /// **Les tableaux qui restent ici** : ceux des rideaux personnels de ce document — de `a_moi`

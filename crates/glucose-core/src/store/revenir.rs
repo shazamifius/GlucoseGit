@@ -99,8 +99,8 @@ impl Store {
             None => sans_ancetre(&self.project, &la_bas),
         };
         // Un rideau d'avant les noms en prend un, loin de la salle ; ceux qu'elle connaît, une fois rentré.
-        let connus = (la_bas.boards.iter().chain(&ancetre.boards)).map(|b| b.id.clone());
-        self.nommer_selon_le_lieu(&connus.collect());
+        let connus = self.noms_connus_de(&[&la_bas, &ancetre]);
+        self.nommer_selon_le_lieu(&connus);
         let partis = self.mes_tableaux_tels_qu_ici(&mut [&mut la_bas, &mut ancetre]);
         let fusion = fondre_le_document(&ancetre, &self.project, &la_bas);
         let ecrits = (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1));
@@ -111,7 +111,7 @@ impl Store {
         let portes = super::participation::portes::portes_de(&self.project);
         let pris_entiers = self.devenir_la_salle(&la_bas);
         self.resync_next_id();
-        let entre = self.rejoindre(marque, ecrivain, salle.n);
+        let entre = self.rentrer(marque, ecrivain, salle.n);
         let mut voulu = fusion.projet;
         let a_cote_poses = self.poser_a_cote(versions, &mut voulu);
         let mut edits = fusion.a_envoyer;
@@ -131,6 +131,18 @@ impl Store {
             gardes,
             pris_entiers,
         })
+    }
+
+    /// Les tableaux que ces documents ont, et ceux de mes rideaux dont ils n'ont que la fiche : renommés avant le retour, elle
+    /// passerait pour n'être jamais partie, et resterait chez les autres.
+    fn noms_connus_de(&self, documents: &[&Project]) -> std::collections::HashSet<String> {
+        use super::rideau_ouvert::fiches;
+        let la = |id: &str| documents.iter().any(|d| fiches(d).any(|c| c.id == id));
+        let de_fiches = fiches(&self.project).filter(|c| la(&c.id));
+        let tableaux = documents.iter().flat_map(|d| &d.boards);
+        (tableaux.map(|b| b.id.clone()))
+            .chain(de_fiches.filter_map(|c| c.board_id.clone()))
+            .collect()
     }
 
     /// **Mes tableaux d'ici, tels qu'ils sont ici, dans les documents de la salle** (PARTAGE-3) :

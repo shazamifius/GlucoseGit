@@ -410,7 +410,7 @@ fn porte_260_retiree_puis_rendue_d_un_coup_elle_reste_seule() {
     assert_eq!(alice.onglets().count(), 1);
 }
 
-/// **Bob retire le dossier qui contenait la membrane** : elle revient sur le premier tableau.
+/// **Bob retire le dossier qui contenait la membrane** : une autre l'accueille sur le premier tableau.
 #[test]
 fn porte_260_le_dossier_retire_la_membrane_revient_ailleurs() {
     let (mut salle, mut alice, mut bob, _) = avec_un_rideau_personnel();
@@ -432,7 +432,9 @@ fn porte_260_le_dossier_retire_la_membrane_revient_ailleurs() {
     salle.poster(&mut bob);
     salle.livrer(&mut alice);
     assert!(alice.project.boards.iter().all(|b| b.id != dedans));
-    assert_eq!(alice.membrane_du_rideau(&t), Some((main.as_str(), "m2")));
+    let (la, porte) = alice.membrane_du_rideau(&t).expect("sa porte");
+    assert_eq!(la, main);
+    assert_ne!(porte, "m2", "neuve, sans rien dire de celle d'avant");
     assert_eq!(alice.onglets().count(), 1);
 }
 

@@ -67,7 +67,7 @@ fn mots(s: &Store, tableau: &str) -> usize {
     b.map_or(0, |b| b.annotations.len())
 }
 
-/// **Partager un document d'avant** : le rideau et ce qu'il ouvre prennent un nom d'ici, où l'ancien se lit ; rien n'en part.
+/// **Partager un document d'avant** : le rideau et ce qu'il ouvre prennent un nom d'ici ; rien n'en part, pas même l'ancien.
 #[test]
 fn nom_536_a_l_entree_un_rideau_d_avant_prend_un_nom_d_ici() {
     let mut s = chez_alice(d_avant());
@@ -75,8 +75,8 @@ fn nom_536_a_l_entree_un_rideau_d_avant_prend_un_nom_d_ici() {
     assert!(s.partager_ce_canevas("a7"));
     let la = noms(&s);
     assert_eq!(la.len(), 3);
-    assert!(la[1].starts_with("ici-board-9~"), "{la:?}");
-    assert_eq!(la[2], format!("{}/board-12", la[1]));
+    assert!(est_d_ici(&la[1]), "{la:?}");
+    assert_eq!(rideau_dit(&la[2]), Some(&*la[1]), "il dit son rideau");
     assert_eq!((mots(&s, &la[1]), mots(&s, &la[2])), (1, 1));
     assert_eq!(s.rideaux_de("m")[0].board_id.as_deref(), Some(&*la[1]));
     assert_eq!(s.project.active_board_id, la[1], "on le regarde encore");
@@ -318,17 +318,17 @@ fn nom_536_une_lettre_recue_ne_touche_pas_un_nom_d_ici() {
     assert!(s.project.boards[0].annotation("m2").is_some());
 }
 
-/// **Un retrait part sans ce qu'il retire**, et l'attente sait encore le rendre : refusé par la salle, le tableau revient entier.
+/// **Supprimer un tableau à tous n'est pas le reprendre** : il part entier, pour que l'autre puisse le rendre ; `Ctrl+Z` le
+/// rend à tous.
 #[test]
-fn nom_536_un_tableau_retire_part_sans_son_contenu() {
+fn nom_536_un_tableau_supprime_revient_pour_tous() {
     let mut s = dans_une_salle();
     let t = s.add_board("à tous");
     s.add_annotation(&t, Annotation::text("mot", 0.0, 0.0, "un mot de tous"));
     parti(&mut s);
     s.try_remove_board(&t).unwrap();
-    let dit = parti(&mut s);
-    assert!(dit.contains(&t) && !dit.contains("un mot de tous"), "{dit}");
-    assert!(s.undo(), "Ctrl+Z le rend, à tous aussi");
+    assert!(parti(&mut s).contains(&t));
+    assert!(s.undo(), "Ctrl+Z le rend");
     assert_eq!(mots(&s, &t), 1);
     assert!(parti(&mut s).contains("un mot de tous"));
 }

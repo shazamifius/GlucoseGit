@@ -303,7 +303,12 @@ impl<T: Nomme + ParPropriete> Slot<T> {
             },
             (Some(avant), apres) => {
                 let Some(i) = trouver(liste, avant.nom(), self.index) else {
-                    return (None, Some(Rencontre::Absent(avant.nom().to_string())));
+                    // Un squelette retire pour qui en aurait une copie : ne pas l'avoir n'est pas une rencontre.
+                    let dit = !(apres.is_none() && avant.est_un_squelette());
+                    return (
+                        None,
+                        dit.then(|| Rencontre::Absent(avant.nom().to_string())),
+                    );
                 };
                 let (realisee, pris) = match apres {
                     Some(v) => {
