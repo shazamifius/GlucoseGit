@@ -185,7 +185,7 @@ fn range_puis_quitte(d: &Path) -> (GlucoseApp, PathBuf) {
     app.disque.documents = d.join("documents");
     noter(&mut app, "m1", "un mot");
     app.laisser_puis(Ensuite::Ouvrir(d.join("avant.glucose")));
-    let range = d.join("documents/Canevas 1.glucose");
+    let range = d.join("documents").join("Canevas 1.glucose");
     assert!(souvenir(d, &range).is_some_and(|s| s.dedans));
     (app, range)
 }
@@ -196,7 +196,7 @@ fn rejoint_269_renommer_un_document_ferme_garde_sa_salle() {
     let d = dossier("canevas-269-ferme");
     let (mut app, range) = range_puis_quitte(&d);
     app.renommer_le_document(&range, "Chez Bob");
-    let cible = d.join("documents/Chez Bob.glucose");
+    let cible = d.join("documents").join("Chez Bob.glucose");
     assert!(souvenir(&d, &cible).is_some_and(|s| s.dedans));
     assert_eq!(souvenir(&d, &range), None);
 }
