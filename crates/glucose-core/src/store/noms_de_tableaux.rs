@@ -1,27 +1,28 @@
-//! **Un nom de tableau dit où il est** : d'ici, dans tel rideau ouvert aux autres, ou à tous.
+//! **Un nom de tableau dit où il est, et à qui** : d'ici, dans tel rideau ouvert aux autres, ou à tous.
 //!
 //! ```text
-//! ici-<racine>                  un rideau personnel, jamais ouvert
-//! ici-<racine>~<numéro>         le même, repris
-//! rideau-<racine>~<numéro>      le même, ouvert aux autres
-//! <rideau>/<numéro>             ce qu'on ouvre depuis lui, à tous les étages
-//! board-<numéro>                à tous
+//! ici-<racine>                         un rideau personnel, jamais ouvert
+//! rideau-<racine>~<appareil>-<numéro>  le même, ouvert aux autres : seul cet appareil y écrit
+//! ici-<racine>~<appareil>-<numéro>     le même, repris : ce qu'il ferme est dans son nom
+//! <rideau>/<numéro>                    ce qu'on ouvre depuis lui, à tous les étages
+//! board-<numéro>                       à tous
 //! ```
 //!
 //! **Un nom d'ici ne part jamais**, et rien n'est à déduire pour le savoir : une fiche perdue, une membrane retirée, un geste
-//! défait n'y changent rien. Ouvrir ou reprendre un rideau change son nom : chacun ne sert qu'une fois, dans un seul sens. La
-//! racine reste, et retrouve le rideau vivant ([`vivant`]).
+//! défait n'y changent rien. Un nom ouvert ne sert qu'une fois ; la racine reste, et retrouve le rideau vivant
+//! ([`au_present`]).
 //!
 //! La garde n'est pas aux endroits où un tableau naît, mais **à la fin de chaque geste** ([`Store::nommer_selon_le_lieu`]) :
 //! un document ajouté, un état restauré, un fichier d'avant cette règle portent des noms qui ne disent rien.
 
-use super::journal::partage::{EditionPartagee, GestePartage};
+use super::journal::partage::EditionPartagee;
 use super::journal::reste_ici::{rideaux_personnels, tableau_sans_ces_noms};
 use super::journal::{difference, Edit, Transaction};
+use super::rideau_ouvert::{fiches_de, Ouverture};
 use super::rideaux::rideaux_du_tableau;
 use super::Store;
-use crate::types::{Annotation, Board, Project};
-use std::collections::{HashMap, HashSet};
+use crate::types::{Annotation, Board, MembraneCurtain, Project};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 const ICI: &str = "ici-";
 const OUVERT: &str = "rideau-";
@@ -40,9 +41,32 @@ pub(super) fn rideau_dit(nom: &str) -> Option<&str> {
         .then(|| nom.split_once('/').map_or(nom, |(rideau, _)| rideau))
 }
 
+/// Ce nom est celui d'un rideau, et non d'un tableau qu'on ouvre depuis lui.
+pub(super) fn est_un_rideau(nom: &str) -> bool {
+    rideau_dit(nom) == Some(nom)
+}
+
 /// Le rideau ouvert aux autres que dit ce nom.
 pub(super) fn ouvert_dit(nom: &str) -> Option<&str> {
     rideau_dit(nom).filter(|r| !est_d_ici(r))
+}
+
+/// **Le rideau ouvert que dit ce nom l'a été par cet appareil** : lui seul y écrit.
+pub(super) fn ouvert_par(nom: &str, appareil: &str) -> bool {
+    let ouverture = ouvert_dit(nom).and_then(|r| r.split_once('~'));
+    let par = ouverture.and_then(|(_, o)| o.split_once('-'));
+    !appareil.is_empty() && par.is_some_and(|(a, _)| a == appareil)
+}
+
+/// Le nom d'ici de ce rideau ouvert, une fois repris.
+pub(super) fn ferme_de(ouvert: &str) -> Option<String> {
+    ouvert.strip_prefix(OUVERT).map(|r| format!("{ICI}{r}"))
+}
+
+/// **Le nom ouvert que ce nom d'ici ferme** ; aucun s'il n'a jamais été ouvert.
+pub(super) fn ouvert_de(ici: &str) -> Option<String> {
+    rideau_dit(ici).filter(|r| r.contains('~'))?;
+    ici.strip_prefix(ICI).map(|r| format!("{OUVERT}{r}"))
 }
 
 /// Ce qu'un rideau garde quand on l'ouvre et quand on le reprend.
@@ -52,49 +76,24 @@ pub(super) fn racine(nom: &str) -> Option<&str> {
     Some(nom.split_once('~').map_or(nom, |(racine, _)| racine))
 }
 
-/// Ce rideau a été ouvert sous l'une de ces marques : celle de qui l'ouvre est dans son nom.
-pub(super) fn est_sous(rideau: &str, marques: &[String]) -> bool {
-    let numero = rideau.rsplit_once('~').map_or("", |(_, numero)| numero);
-    let marque = numero.rsplit_once('-').map_or("", |(marque, _)| marque);
-    ouvert_dit(rideau) == Some(rideau) && marques.iter().any(|m| m == marque)
-}
-
-/// Le rideau que ce geste pose.
-pub(super) fn ouvre(geste: &GestePartage) -> Option<&str> {
-    (geste.editions.iter()).find_map(|e| match e {
-        EditionPartagee::Telle(Edit::Board { slot }) => {
-            let pose = slot.after.as_ref().filter(|_| slot.before.is_none())?;
-            (ouvert_dit(&pose.id) == Some(&pose.id)).then_some(pose.id.as_str())
-        }
-        _ => None,
-    })
-}
-
 /// Les rideaux de ce document, par le nom de leur tableau.
 pub(super) fn rideaux_dits(projet: &Project) -> impl Iterator<Item = &str> {
-    (projet.boards.iter().map(|b| b.id.as_str())).filter(|id| rideau_dit(id) == Some(id))
+    (projet.boards.iter().map(|b| b.id.as_str())).filter(|id| est_un_rideau(id))
 }
 
-/// **Le rideau de cette racine, tel qu'il s'appelle dans ce document** : une racine n'y vit que sous un nom.
-pub(super) fn vivant<'a>(projet: &'a Project, racine_dite: &str) -> Option<&'a str> {
-    rideaux_dits(projet).find(|id| racine(id) == Some(racine_dite))
+/// Ce rideau est ici, ou ouvert par cet appareil.
+fn est_a(nom: &str, appareil: &str) -> bool {
+    est_d_ici(nom) || ouvert_par(nom, appareil)
 }
 
-/// Ce nom, tel que le rideau s'appelle aujourd'hui dans ce document ; `None` s'il n'y est plus, ou n'a pas changé.
-pub(super) fn au_present(projet: &Project, nom: &str) -> Option<String> {
-    au_present_sans(projet, nom, &|_| false)
-}
-
-/// Le même, sans ceux que `sauf` écarte : un rideau repris est encore là tant que mes mots n'en sont pas partis.
-pub(super) fn au_present_sans(
-    projet: &Project,
-    nom: &str,
-    sauf: &dyn Fn(&str) -> bool,
-) -> Option<String> {
-    let (rideau, r) = (rideau_dit(nom)?, racine(nom)?);
-    let la = (projet.boards.iter().map(|b| b.id.as_str()))
-        .filter(|id| rideau_dit(id) == Some(id) && racine(id) == Some(r))
-        .find(|id| *id != rideau && !sauf(id))?;
+/// **Ce nom, tel que mon rideau s'appelle aujourd'hui** ; `None` s'il n'est pas à moi, n'a pas changé, ou n'est plus là.
+pub(super) fn au_present(projet: &Project, nom: &str, appareil: &str) -> Option<String> {
+    let rideau = rideau_dit(nom).filter(|r| est_a(r, appareil))?;
+    if projet.boards.iter().any(|b| b.id == rideau) {
+        return None;
+    }
+    let mut miens = rideaux_dits(projet).filter(|id| est_a(id, appareil));
+    let la = miens.find(|id| racine(id) == racine(rideau))?;
     Some(format!("{la}{}", &nom[rideau.len()..]))
 }
 
@@ -117,80 +116,74 @@ impl Store {
         }
     }
 
-    /// **À la fin d'un geste, dans un canevas partagé** : ce qu'il a mis dans un rideau personnel, ou en a sorti, prend le nom
-    /// de l'endroit où il est — dans ce même geste.
+    /// **À la fin d'un geste, dans un canevas partagé** : ce qu'il a mis dans un rideau, ou en a sorti, prend le nom de
+    /// l'endroit où il est — dans ce même geste. S'il emportait ainsi le rideau d'un autre appareil, le geste entier se défait.
     pub(super) fn nommer_ce_que_le_geste_deplace(&mut self) {
         let touche = |(_, edits): (u64, &[Edit])| edits.iter().any(change_ou_l_on_est);
-        if self.partage.is_some() && self.journal.en_cours().is_some_and(touche) {
-            self.nommer_selon_le_lieu(&HashSet::new());
+        if self.partage.is_none() || !self.journal.en_cours().is_some_and(touche) {
+            return;
+        }
+        self.nommer_selon_le_lieu(&HashSet::new());
+        let edits = (self.journal.en_cours()).map_or_else(Vec::new, |(_, e)| e.to_vec());
+        if self.refuser_au_lecteur(&edits) {
+            self.journal.remplacer_en_cours(Transaction::default());
         }
     }
 
-    /// **Chaque tableau porte le nom de l'endroit où il est** : d'ici, tout ce qu'on atteint depuis un de mes rideaux
-    /// personnels ; à tous, ce qui en est sorti. Dans le geste ouvert, sinon dans un geste à lui. `sauf` : les noms que la
+    /// **Chaque tableau porte le nom de l'endroit où il est** : celui de mon rideau, tout ce qu'on atteint depuis lui ; à tous,
+    /// ce qui en est sorti. Dans le geste ouvert, sinon dans un geste à lui. `sauf` : les noms que la
     /// salle connaît, et que [`Store::rapatrier_mes_rideaux`] retire de chez les autres.
     ///
     /// Le geste ne dit que l'arrivée : un tableau né sous un autre nom, puis renommé ici, n'a jamais porté que le second —
     /// le premier partirait avec tout ce qu'il contient.
     pub(super) fn nommer_selon_le_lieu(&mut self, sauf: &HashSet<String>) {
-        let mut neufs = self.noms_a_changer();
+        let mut neufs = self.noms_a_changer(None);
         neufs.retain(|ancien, _| !sauf.contains(ancien));
-        self.changer_les_noms(&neufs, &HashMap::new());
+        self.changer_les_noms(&neufs);
     }
 
-    /// Mes rideaux personnels, et ce qu'on ouvre depuis eux, sans un nom d'ici ; ce qui en est sorti, avec un.
-    pub(super) fn noms_a_changer(&mut self) -> Neufs {
-        let moi = self.proprietaire.clone();
+    /// Ce qui ne porte pas le nom de l'endroit où il est, et celui qu'il prend. `a_fermer` : mon rideau, que je reprends ; ceux
+    /// que j'avais ouverts dedans se ferment avec lui.
+    pub(super) fn noms_a_changer(&mut self, a_fermer: Option<&str>) -> Neufs {
+        let moi = (self.proprietaire.as_deref(), self.appareil.as_str());
+        let lieux = lieux(&self.project, moi, a_fermer);
+        let sortis = sortis(&self.project, &lieux, moi.1);
         let mut neufs = Neufs::new();
-        let mut chez_moi = HashSet::new();
-        for rideau in mes_tableaux_personnels(&self.project, moi.as_deref()) {
-            let nom = match rideau_dit(&rideau) == Some(rideau.as_str()) {
-                true => rideau.clone(),
-                false => self.nommer_un_rideau(),
+        for l in lieux {
+            let nom = match ferme_de(&l.rideau).filter(|_| l.ferme) {
+                Some(ferme) => ferme,
+                None if est_un_rideau(&l.rideau) => l.rideau.clone(),
+                None => self.nommer_un_rideau(),
             };
-            if nom != rideau {
-                neufs.insert(rideau.clone(), nom.clone());
+            for dedans in l.dedans {
+                let neuf = match rideau_dit(&dedans) == Some(&l.rideau) {
+                    true => format!("{nom}{}", &dedans[l.rideau.len()..]),
+                    false => format!("{nom}/{}", self.numero()),
+                };
+                neufs.insert(dedans, neuf);
             }
-            for dedans in ouverts_depuis(&self.project, &rideau) {
-                if chez_moi.insert(dedans.clone()) && !est_d_ici(&dedans) && dedans != rideau {
-                    let neuf = format!("{nom}/{}", self.numero());
-                    neufs.insert(dedans, neuf);
-                }
-            }
+            neufs.insert(l.rideau, nom);
         }
-        for sorti in sortis(&self.project, &chez_moi) {
+        for sorti in sortis {
             let neuf = self.generate_id("board");
             neufs.insert(sorti, neuf);
         }
+        neufs.retain(|ancien, neuf| ancien != neuf);
         neufs
     }
 
-    /// **Le rideau de ce nom, et ce qu'on ouvre depuis lui, sous le nom de l'autre côté** : `ouvert`, celui que tous ont ;
-    /// sinon, un nom d'ici. Les rideaux personnels posés dedans gardent le leur.
-    pub(super) fn noms_de_l_autre_cote(&mut self, tableau: &str, ouvert: bool) -> Neufs {
-        let cote = if ouvert { OUVERT } else { ICI };
+    /// Le nom que mon rideau prend en s'ouvrant : celui de cet appareil y est.
+    pub(super) fn nom_ouvert(&mut self, tableau: &str) -> Option<String> {
         let numero = self.numero();
-        let neuf = match racine(tableau) {
-            Some(racine) => format!("{cote}{racine}~{numero}"),
-            None => format!("{cote}{numero}"),
-        };
-        let mut neufs = Neufs::new();
-        for dedans in ouverts_depuis(&self.project, tableau).split_off(1) {
-            let queue = match rideau_dit(&dedans) == Some(tableau) {
-                true => dedans[tableau.len()..].to_string(),
-                false => format!("/{}", self.numero()),
-            };
-            neufs.insert(dedans, format!("{neuf}{queue}"));
-        }
-        neufs.insert(tableau.to_string(), neuf);
-        neufs
+        let racine = racine(tableau)?;
+        Some(format!("{OUVERT}{racine}~{}-{numero}", self.appareil))
     }
 
-    /// **Ces tableaux et ces fiches de rideaux prennent un nom neuf**, et tout ce qui les nomme avec eux : dossiers, portails,
-    /// fiches, tableau regardé. Dans le geste ouvert, sinon dans un geste à lui.
-    pub(super) fn changer_les_noms(&mut self, tableaux: &Neufs, fiches: &Neufs) {
-        if !(tableaux.is_empty() && fiches.is_empty()) {
-            self.changer_d_un_bloc(|p| renommer_partout(p, tableaux, fiches));
+    /// **Ces tableaux prennent un nom neuf**, et tout ce qui les nomme avec eux : dossiers, portails, fiches, tableau regardé.
+    /// Dans le geste ouvert, sinon dans un geste à lui.
+    pub(super) fn changer_les_noms(&mut self, neufs: &Neufs) {
+        if !neufs.is_empty() {
+            self.changer_d_un_bloc(|p| renommer_partout(p, neufs));
         }
     }
 
@@ -256,7 +249,7 @@ pub(super) fn derriere_un_rideau_personnel(projet: &Project) -> HashSet<String> 
 }
 
 /// Ce tableau, puis ceux qu'on ouvre depuis lui, à tous les étages, dans un ordre qui ne change pas : ses dossiers, et les
-/// rideaux de ses membranes — sauf les personnels, qui sont chacun chez soi.
+/// rideaux de ses membranes — sauf ceux qui ont leur propre nom, ou sont personnels : chacun est chez soi.
 fn ouverts_depuis(projet: &Project, depuis: &str) -> Vec<String> {
     let mut vus = vec![depuis.to_string()];
     let mut i = 0;
@@ -281,40 +274,79 @@ fn enfants(projet: &Project, tableau: &str) -> Vec<String> {
         .collect();
     let dossiers = b.folders.iter().map(|d| d.child_board_id.as_str());
     (dossiers.chain(rideaux_du_tableau(b)))
-        .filter(|id| !personnels.contains(id))
+        .filter(|id| !personnels.contains(id) && !est_un_rideau(id))
         .filter(|id| projet.boards.iter().any(|b| b.id == *id))
         .map(str::to_string)
         .collect()
 }
 
-/// **Ce qui est sorti d'un rideau personnel** : un nom d'ici qu'un dossier d'un tableau à tous ouvre, et qu'aucun de mes
-/// rideaux n'ouvre plus. Un tableau d'ici que rien n'ouvre n'est pas sorti : il reste d'ici.
-fn sortis(projet: &Project, chez_moi: &HashSet<String>) -> Vec<String> {
-    let mut a_tous: Vec<String> = (projet.boards.iter())
-        .map(|b| b.id.clone())
-        .filter(|id| !est_d_ici(id) && !chez_moi.contains(id))
+/// **Un de mes rideaux, et ce qu'on ouvre depuis lui.**
+struct Lieu {
+    rideau: String,
+    /// Il est à moi seule — ou il va l'être.
+    ferme: bool,
+    dedans: Vec<String>,
+}
+
+/// Mes rideaux : les personnels et `a_fermer`, avec ceux que j'ai ouverts dedans — personne d'autre n'en verrait la porte — ;
+/// puis ceux que j'ai ouverts.
+fn lieux(projet: &Project, (nom, appareil): (Option<&str>, &str), a_fermer: Option<&str>) -> Vec<Lieu> {
+    let miens = |t: &&str| ouvert_par(t, appareil);
+    let mut a_lire: VecDeque<(String, bool)> = (mes_tableaux_personnels(projet, nom).into_iter())
+        .chain(rideaux_dits(projet).filter(|t| est_d_ici(t)).map(str::to_string))
+        .chain(a_fermer.map(str::to_string))
+        .map(|t| (t, true))
+        .chain(rideaux_dits(projet).filter(miens).map(|t| (t.to_string(), false)))
         .collect();
-    let mut sortis = Vec::new();
-    while let Some(tableau) = a_tous.pop() {
-        let Some(b) = projet.boards.iter().find(|b| b.id == tableau) else {
+    let mut lieux: Vec<Lieu> = Vec::new();
+    while let Some((rideau, ferme)) = a_lire.pop_front() {
+        if lieux.iter().any(|l| l.rideau == rideau) {
             continue;
-        };
+        }
+        let la = ouverts_depuis(projet, &rideau);
+        if ferme {
+            for b in projet.boards.iter().filter(|b| la.contains(&b.id)) {
+                let ouverts = rideaux_du_tableau(b).filter(miens);
+                ouverts.for_each(|t| a_lire.push_front((t.to_string(), true)));
+            }
+        }
+        let dedans = la.into_iter().skip(1).collect();
+        lieux.push(Lieu {
+            rideau,
+            ferme,
+            dedans,
+        });
+    }
+    lieux
+}
+
+/// **Ce qui est sorti d'un de mes rideaux** : un tableau qui en porte encore le nom, et qu'un dossier d'un tableau à tous ouvre.
+/// Un tableau d'ici que rien n'ouvre n'est pas sorti : il reste d'ici.
+fn sortis(projet: &Project, lieux: &[Lieu], appareil: &str) -> Vec<String> {
+    let range = |id: &str| lieux.iter().any(|l| l.rideau == id || l.dedans.iter().any(|d| d == id));
+    let mut a_tous: Vec<&Board> = (projet.boards.iter())
+        .filter(|b| rideau_dit(&b.id).is_none() && !range(&b.id))
+        .collect();
+    let mut sortis: Vec<String> = Vec::new();
+    while let Some(b) = a_tous.pop() {
         for id in b.folders.iter().map(|d| &d.child_board_id) {
-            let la = || projet.boards.iter().any(|b| b.id == *id);
-            if est_d_ici(id) && !chez_moi.contains(id) && !sortis.contains(id) && la() {
+            if !est_a(id, appareil) || range(id) || sortis.contains(id) {
+                continue;
+            }
+            if let Some(la) = projet.boards.iter().find(|b| b.id == *id) {
                 sortis.push(id.clone());
-                a_tous.push(id.clone());
+                a_tous.push(la);
             }
         }
     }
     sortis
 }
 
-pub(super) fn renommer_partout(projet: &mut Project, tableaux: &Neufs, fiches: &Neufs) {
-    changer(&mut projet.active_board_id, tableaux);
+pub(super) fn renommer_partout(projet: &mut Project, neufs: &Neufs) {
+    changer(&mut projet.active_board_id, neufs);
     for b in &mut projet.boards {
-        changer(&mut b.id, tableaux);
-        renommer_dedans(b, tableaux, fiches);
+        changer(&mut b.id, neufs);
+        renommer_dedans(b, neufs);
     }
 }
 
@@ -344,7 +376,7 @@ pub(super) fn renommer_l_edition(e: &mut EditionPartagee, vers: &dyn Fn(&str) ->
             }
             for b in slot.before.iter_mut().chain(&mut slot.after) {
                 changer(&mut b.id, &dits);
-                renommer_dedans(b, &dits, &Neufs::new());
+                renommer_dedans(b, &dits);
             }
         }
         Edit::Folder { board, slot } => {
@@ -361,7 +393,7 @@ pub(super) fn renommer_l_edition(e: &mut EditionPartagee, vers: &dyn Fn(&str) ->
                 noms_d_une_note(a, &mut dire);
             }
             for a in slot.before.iter_mut().chain(&mut slot.after) {
-                renommer_une_note(a, &dits, &Neufs::new());
+                renommer_une_note(a, &dits);
             }
             changer(board, &dits);
         }
@@ -397,49 +429,48 @@ fn noms_d_une_note(a: &Annotation, dire: &mut dyn FnMut(&str)) {
     }
 }
 
-fn renommer_dedans(b: &mut Board, tableaux: &Neufs, fiches: &Neufs) {
+fn renommer_dedans(b: &mut Board, neufs: &Neufs) {
     for d in &mut b.folders {
-        changer(&mut d.child_board_id, tableaux);
+        changer(&mut d.child_board_id, neufs);
     }
     for a in &mut b.annotations {
-        renommer_une_note(a, tableaux, fiches);
+        renommer_une_note(a, neufs);
     }
 }
 
-fn renommer_une_note(a: &mut Annotation, tableaux: &Neufs, fiches: &Neufs) {
+fn renommer_une_note(a: &mut Annotation, neufs: &Neufs) {
     match a {
         Annotation::Arrow {
             target_board_id: Some(t),
             ..
-        } => changer(t, tableaux),
+        } => changer(t, neufs),
         Annotation::Membrane { curtains, .. } => {
-            for c in curtains {
-                changer(&mut c.id, fiches);
-                if let Some(t) = &mut c.board_id {
-                    changer(t, tableaux);
-                }
-            }
+            curtains.iter_mut().for_each(|c| renommer_une_fiche(c, neufs));
         }
         _ => {}
     }
+}
+
+/// **Un rideau qui change de nom prend une fiche neuve** : son nom se tire du sien, et elle dit comme lui à qui il est ouvert.
+fn renommer_une_fiche(c: &mut MembraneCurtain, neufs: &Neufs) {
+    let Some(neuf) = c.board_id.as_ref().and_then(|t| neufs.get(t)) else {
+        return;
+    };
+    if est_un_rideau(neuf) {
+        c.id = format!("curtain-{neuf}");
+        let a_qui = match est_d_ici(neuf) {
+            true => Ouverture::MoiSeul,
+            false => Ouverture::Montre,
+        };
+        (c.visibility, c.editable) = a_qui.en_fiche();
+    }
+    c.board_id = Some(neuf.clone());
 }
 
 fn changer(nom: &mut String, neufs: &Neufs) {
     if let Some(neuf) = neufs.get(nom) {
         nom.clone_from(neuf);
     }
-}
-
-/// Ce rideau et ce qu'on ouvre depuis lui, seuls, sous le nom `neuf`.
-pub(super) fn rideau_seul(boards: &[Board], nom: &str, neuf: &str) -> Project {
-    let mut p = Project::sans_tableau();
-    p.boards = (boards.iter())
-        .filter(|b| rideau_dit(&b.id) == Some(nom))
-        .cloned()
-        .collect();
-    let neufs = noms_sous(&p, nom, neuf);
-    renommer_partout(&mut p, &neufs, &Neufs::new());
-    p
 }
 
 /// Ce rideau et ce qu'on ouvre depuis lui, sous un autre nom.
@@ -456,6 +487,28 @@ pub(super) fn oter(p: &mut Project, nom: &str) {
     p.boards.retain(|b| !sien(&b.id));
     for b in &mut p.boards {
         tableau_sans_ces_noms(b, &sien, false);
+    }
+}
+
+/// **Le rideau `nom`, tel qu'il est dans `la`** : son tableau, ce qu'on ouvre depuis lui, sa fiche dans sa membrane ; rien s'il
+/// n'y est pas.
+pub(super) fn tel_que(p: &mut Project, la: &Project, nom: &str) {
+    oter(p, nom);
+    let siens = la.boards.iter().filter(|b| rideau_dit(&b.id) == Some(nom));
+    p.boards.extend(siens.cloned());
+    for a in la.boards.iter().flat_map(|b| &b.annotations) {
+        let sienne = |c: &&MembraneCurtain| c.board_id.as_deref() == Some(nom);
+        let Some(fiche) = fiches_de(a).iter().find(sienne) else {
+            continue;
+        };
+        for note in p.boards.iter_mut().flat_map(|b| &mut b.annotations) {
+            match note {
+                Annotation::Membrane { id, curtains, .. } if id == a.id() => {
+                    curtains.push(fiche.clone());
+                }
+                _ => {}
+            }
+        }
     }
 }
 
