@@ -321,9 +321,10 @@ def main():
                 quoi = {"tombe": "TOMBE DÉJÀ", "absente": "NE SE JOUE PAS ICI"}.get(raison, "NE JOUE AUCUNE ÉPREUVE")
                 print(f"TÉMOIN QUI {quoi} — le code intact, sous « {commande} » ({sab['fichier_json']}) :",
                       *("    " + l for l in detail), sep="\n", flush=True)
-        if seulement_les_temoins:
-            continue
-        verdict = lancer(sab) if temoins[cle][0] is None else "SANS TÉMOIN (voir plus haut)"
+    # Les témoins d'abord, tous sur le même code intact : entre deux sabotages, chacun recompilait tout.
+    for sab in [] if seulement_les_temoins else sabotages:
+        verdict = (lancer(sab) if temoins[tuple(sab["cmd"])][0] is None
+                   else "SANS TÉMOIN (voir plus haut)")
         print(f"{sab['nom']:60s} {verdict}", flush=True)
     sys.exit(1 if any(t[0] is not None for t in temoins.values()) else 0)
 
