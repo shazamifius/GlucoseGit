@@ -65,8 +65,8 @@
   {
     "nom": "SYNCHRO-1 — la bande ne se refait pas quand le témoin change",
     "fichier": "crates/glucose-desktop/src/ui/bande.rs",
-    "avant": "        synchro: ui.synchro,\n",
-    "apres": "        synchro: None,\n",
+    "avant": "        temoin: temoin.map(|t| t.mot.clone()),\n",
+    "apres": "        temoin: temoin.and(None),\n",
     "cmd": [
       "bash",
       "outils/borne.sh",
