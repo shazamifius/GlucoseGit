@@ -595,3 +595,7 @@ mod rideau_appareil;
 #[cfg(test)]
 #[path = "participation_rideau_attaque_tests.rs"]
 mod rideau_attaque;
+
+#[cfg(test)]
+#[path = "participation_rideau_retour_tests.rs"]
+mod rideau_retour;
