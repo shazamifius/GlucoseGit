@@ -4,7 +4,7 @@
 //! que le fichier n'a pas. La suivante s'écrit à sa place exacte, comme si celle-ci n'avait pas eu lieu.
 
 use super::refus::Refus;
-use super::{Ordre, Plume};
+use super::Plume;
 use crate::persist::objets::{Objets, Source};
 use glucose_core::hash::sha256;
 use glucose_core::persist::histoire::{self, nature, ouvrir::Tranche, Chaine, Geste};
@@ -20,6 +20,8 @@ pub(super) const COUPE: usize = usize::MAX;
 thread_local! {
     /// **Les épreuves seules** : la place qui reste sur le disque, pour ce fil. `None` : bien assez.
     pub(super) static PLACE: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+    /// Combien d'octets une poussée accepte : un dossier réseau plein prend tout en mémoire, et refuse ici.
+    pub(super) static POUSSEE: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
 }
 
 /// **Où en est le fichier** : tout ce qu'une écriture avance, et de quoi y revenir.
@@ -30,6 +32,7 @@ pub(super) struct Point {
     pub dernier_geste: Chaine,
     pub a_relever: bool,
     pub schema_dit: u16,
+    pub poids: super::poids::Compte,
 }
 
 /// **Les épreuves seules** : combien d'écritures ce fichier a tentées.
@@ -54,6 +57,7 @@ impl Plume {
             dernier_geste: self.dernier_geste,
             a_relever: self.a_relever,
             schema_dit: self.schema_dit,
+            poids: self.poids.compte(),
         }
     }
 
@@ -61,6 +65,9 @@ impl Plume {
         (self.fin, self.chaine) = (p.fin, p.chaine);
         self.dernier_geste = p.dernier_geste;
         (self.a_relever, self.schema_dit) = (p.a_relever, p.schema_dit);
+        self.poids.reprendre(p.poids);
+        // Sans cela, ce que le disque a refusé resterait à pousser, et derrière la fin.
+        let _ = self.fichier.set_len(p.fin);
     }
 
     pub(super) fn geste(&mut self, g: &Geste) -> Result<(), String> {
@@ -101,12 +108,7 @@ impl Plume {
     }
 
     /// **Met ces octets dans le document, sous cette clé** : l'objet s'il n'y est pas déjà, puis son lien.
-    pub(super) fn sceller(
-        &mut self,
-        cle: &str,
-        octets: &[u8],
-        objets: &Objets,
-    ) -> Result<(), Refus> {
+    pub(super) fn sceller(&mut self, cle: &str, octets: &[u8]) -> Result<(), Refus> {
         // Zéro octet n'est jamais une image : sceller le vide, c'est perdre l'image sans le
         // dire (COLLER-2). L'erreur se dit, et l'image reste à sceller.
         if octets.is_empty() {
@@ -115,37 +117,26 @@ impl Plume {
             )));
         }
         let empreinte = sha256(octets);
-        let tranche = match self.objets.get(&empreinte) {
-            Some(t) => *t,
-            None => {
-                let mut chaine = self.chaine;
-                let entete = chaine
-                    .entete_d_objet(&empreinte, octets.len() as u64)
-                    .map_err(|e| Refus::Lui(e.to_string()))?;
-                let debut = self.fin + entete.len() as u64;
-                self.ajouter(&[&entete, octets]).map_err(Refus::Disque)?;
-                self.chaine = chaine;
-                let t = Tranche {
-                    offset: debut,
-                    longueur: octets.len() as u64,
-                };
-                self.objets.insert(empreinte, t);
-                self.attente.neufs.push(empreinte);
-                t
-            }
-        };
+        if !self.objets.contains_key(&empreinte) {
+            let mut chaine = self.chaine;
+            let entete = chaine
+                .entete_d_objet(&empreinte, octets.len() as u64)
+                .map_err(|e| Refus::Lui(e.to_string()))?;
+            let debut = self.fin + entete.len() as u64;
+            self.ajouter(&[&entete, octets]).map_err(Refus::Disque)?;
+            self.chaine = chaine;
+            let t = Tranche {
+                offset: debut,
+                longueur: octets.len() as u64,
+            };
+            self.objets.insert(empreinte, t);
+            self.attente.neufs.push(empreinte);
+        }
         let mut chaine = self.chaine;
         let lien = chaine.encadrer(nature::LIEN, &histoire::contenu_lien(cle, &empreinte));
         self.ajouter(&[&lien]).map_err(Refus::Disque)?;
         self.chaine = chaine;
-        objets.poser(
-            cle,
-            Source::Tranche {
-                empreinte,
-                offset: tranche.offset,
-                longueur: tranche.longueur,
-            },
-        );
+        self.attente.a_pousser.push((cle.to_string(), empreinte));
         Ok(())
     }
 
@@ -172,20 +163,42 @@ impl Plume {
     /// Pousse le fichier sur le disque. Ratée, elle a pu perdre ce qu'elle portait, et le système ne le redira pas : qui
     /// l'appelle revient en arrière ([`super::refus`]).
     pub(super) fn pousser(&mut self) -> Result<(), String> {
-        let fait = pousser_ce_fichier(&self.fichier)
+        #[cfg(test)]
+        let trop = POUSSEE
+            .get()
+            .is_some_and(|n| self.fin - self.attente.sur.fin > n);
+        #[cfg(not(test))]
+        let trop = false;
+        let fait = pousser_ce_fichier(&self.fichier, trop)
             .map_err(|e| format!("{} : {e}", self.chemin.display()));
         self.poussee_ratee = fait.is_err();
         self.attente.poussee = fait.as_ref().err().cloned();
         if fait.is_ok() {
-            self.attente.sur = self.point();
-            self.attente.neufs.clear();
-            for ordre in std::mem::take(&mut self.attente.depuis) {
-                if let Ordre::Sceller { cle, .. } = ordre {
-                    self.abri.oublier_l_image(&cle);
-                }
-            }
+            self.tout_est_pousse();
         }
         fait
+    }
+
+    /// Le fichier, jusqu'ici, est sur le disque.
+    pub(super) fn tout_est_pousse(&mut self) {
+        self.poids.pousse();
+        self.attente.pousse(self.point());
+    }
+
+    /// **Une image se lit dans le document une fois poussée**, jamais avant : ratée, sa tranche n'existerait plus, et sa
+    /// source d'avant serait oubliée. Alors seulement ce qu'elle avait à l'abri s'en va.
+    pub(super) fn montrer_les_scellees(&mut self, objets: &Objets) {
+        for (cle, empreinte) in std::mem::take(&mut self.attente.scellees) {
+            if let Some(t) = self.objets.get(&empreinte) {
+                let source = Source::Tranche {
+                    empreinte,
+                    offset: t.offset,
+                    longueur: t.longueur,
+                };
+                objets.poser(&cle, source);
+            }
+            self.abri.oublier_l_image(&cle);
+        }
     }
 
     fn ecrire_au_bout(&mut self, morceaux: &[&[u8]]) -> Result<u64, String> {
@@ -209,7 +222,10 @@ impl Plume {
     }
 }
 
-fn pousser_ce_fichier(fichier: &std::fs::File) -> std::io::Result<()> {
+fn pousser_ce_fichier(fichier: &std::fs::File, trop: bool) -> std::io::Result<()> {
+    if trop {
+        return Err(std::io::ErrorKind::StorageFull.into());
+    }
     #[cfg(test)]
     if PLACE.get() == Some(COUPE) {
         return Err(std::io::ErrorKind::BrokenPipe.into());

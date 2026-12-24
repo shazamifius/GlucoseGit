@@ -79,13 +79,17 @@ pub(super) struct Attente {
     pub depuis: Vec<Ordre>,
     pub neufs: Vec<[u8; 32]>,
     pub sur: Point,
+    /// Les images qu'il porte et qui ne s'y lisent pas encore : écrites, puis poussées.
+    pub a_pousser: Vec<(String, [u8; 32])>,
+    pub scellees: Vec<(String, [u8; 32])>,
     /// Pourquoi : la poussée, les textes, les images — celles-ci avec le poids de la plus petite refusée.
     pub poussee: Option<String>,
     textes_refuses: Option<String>,
     images_refusees: Option<(u64, String)>,
     /// Un instantané refusé s'est abandonné : il se redemandera.
     instantane_du: bool,
-    dit: bool,
+    /// Ce qui s'est déjà dit : rien, une image qui attend, des textes.
+    dit: u8,
     prochaine: Instant,
     pause: Duration,
     /// La file des textes n'est plus celle que l'abri tient.
@@ -101,11 +105,13 @@ impl Attente {
             depuis: Vec::new(),
             neufs: Vec::new(),
             sur,
+            a_pousser: Vec::new(),
+            scellees: Vec::new(),
             poussee: None,
             textes_refuses: None,
             images_refusees: None,
             instantane_du: false,
-            dit: false,
+            dit: 0,
             prochaine: Instant::now(),
             pause: RESSAI,
             changee: false,
@@ -120,6 +126,17 @@ impl Attente {
     /// Le moment de réessayer ce qui pèse est-il venu ?
     pub(super) fn c_est_l_heure(&self) -> bool {
         Instant::now() >= self.prochaine
+    }
+
+    /// Tout, jusqu'à ce point, est sur le disque.
+    pub(super) fn pousse(&mut self, sur: Point) {
+        self.sur = sur;
+        self.neufs.clear();
+        self.depuis.clear();
+        self.scellees.append(&mut self.a_pousser);
+        if self.photos.is_empty() && !self.instantane_du {
+            self.pause = RESSAI;
+        }
     }
 
     fn reporter(&mut self) {
@@ -168,11 +185,14 @@ impl Plume {
 
     /// **Écrit cet ordre, après ceux qui attendent déjà.** L'erreur est la sienne : ce que le disque refuse, la fin du tour
     /// le dira.
-    pub(super) fn a_la_suite(&mut self, ordre: Ordre, objets: &Objets) -> Result<(), String> {
+    pub(super) fn a_la_suite(&mut self, ordre: Ordre) -> Result<(), String> {
         if let Ordre::Sceller { cle, octets } = ordre {
+            if self.attente.photos.iter().any(|p| p.cle == cle) {
+                return Ok(()); // La même, déjà en file.
+            }
             self.retrouver_a_l_abri(&cle, &octets);
             let image = Image { cle, octets };
-            return match self.sceller_une(&image, objets) {
+            return match self.sceller_une(&image) {
                 Ok(()) => {
                     self.scellee(image);
                     Ok(())
@@ -217,17 +237,13 @@ impl Plume {
                     ref contenu,
                 } => self.entree(nature, contenu),
                 Ordre::Geste(ref g) => self.geste(g),
+                Ordre::Ajuste(ref contenu) => self.entree(nature::INSTANTANE, contenu),
                 _ => Ok(()),
             };
             match ecrit {
-                Ok(()) => {
-                    if est_un_instantane(&ordre) {
-                        self.attente.pause = RESSAI;
-                    }
-                    self.attente.depuis.push(ordre);
-                }
+                Ok(()) => self.attente.depuis.push(ordre),
                 // Il pèse le document entier, et tout est déjà dans les gestes : il ne les arrête pas.
-                Err(_) if est_un_instantane(&ordre) => {
+                Err(_) if est_un_instantane(&ordre) && !self.poussee_ratee => {
                     self.attente.instantane_du = true;
                     self.attente.reporter();
                 }
@@ -243,22 +259,21 @@ impl Plume {
     }
 
     /// Réessaie les images qui attendent. Une seule remplit le disque pour rien : les plus grosses qu'elle s'en passent.
-    fn ecrire_les_images(&mut self, objets: &Objets, dire: &impl Fn(&str)) {
+    fn ecrire_les_images(&mut self, dire: &impl Fn(&str)) {
         self.attente.images_refusees = None;
         for image in std::mem::take(&mut self.attente.photos) {
-            match self.sceller_une(&image, objets) {
+            match self.sceller_une(&image) {
                 Ok(()) => self.scellee(image),
                 Err(Refus::Lui(e)) => dire(&e),
                 Err(Refus::Disque(_)) => self.attente.photos.push_back(image),
             }
         }
-        match self.attente.photos.is_empty() {
-            true => self.attente.pause = RESSAI,
-            false => self.attente.reporter(),
+        if !self.attente.photos.is_empty() {
+            self.attente.reporter();
         }
     }
 
-    fn sceller_une(&mut self, image: &Image, objets: &Objets) -> Result<(), Refus> {
+    fn sceller_une(&mut self, image: &Image) -> Result<(), Refus> {
         let poids = poids(&image.octets);
         if let Some((_, e)) = (self.attente.images_refusees.as_ref()).filter(|(p, _)| poids >= *p) {
             return Err(Refus::Disque(e.clone()));
@@ -266,10 +281,12 @@ impl Plume {
         let octets = match lire_les_octets(&image.cle, &image.octets) {
             Ok(o) => o,
             // Sur la même clé débranchée que le document, peut-être : elle reviendra avec lui.
-            Err(e) if !self.attente.textes.is_empty() => return Err(Refus::Disque(e)),
+            Err(e) if !self.attente.textes.is_empty() || !self.chemin.exists() => {
+                return Err(Refus::Disque(e))
+            }
             Err(e) => return Err(Refus::Lui(e)),
         };
-        let fait = self.sceller(&image.cle, &octets, objets);
+        let fait = self.sceller(&image.cle, &octets);
         if let Err(Refus::Disque(e)) = &fait {
             self.attente.images_refusees = Some((octets.len() as u64, e.clone()));
         }
@@ -292,13 +309,16 @@ impl Plume {
         self.ecrire_les_textes();
         if maintenant || self.attente.c_est_l_heure() {
             if !self.attente.photos.is_empty() {
-                self.ecrire_les_images(objets, &dire);
+                // Les textes d'abord sur le disque : une photo qui ferait rater la poussée ne les emporte pas.
+                let _ = self.synchroniser();
+                self.ecrire_les_images(&dire);
             }
             if self.attente.textes.is_empty() && std::mem::take(&mut self.attente.instantane_du) {
                 self.poids.redevoir();
             }
         }
         let fin = self.synchroniser();
+        self.montrer_les_scellees(objets);
         let rangee = match (&fin, self.attente.saisie_due.take()) {
             (Ok(jeton), Some(s)) => self.garder(s.clone(), jeton).inspect_err(|_| {
                 self.attente.saisie_due = Some(s);
@@ -311,10 +331,12 @@ impl Plume {
         let raison = (fin.as_ref().err().cloned())
             .or(rangee.err())
             .or(self.attente.tout().err());
-        if let (Some(e), false) = (&raison, self.attente.dit) {
+        // Une photo attend : dit. Que les textes attendent à leur tour est une autre nouvelle.
+        let niveau = u8::from(raison.is_some()) + u8::from(fin.is_err());
+        if let (Some(e), true) = (&raison, niveau > self.attente.dit) {
             dire(e);
         }
-        self.attente.dit = raison.is_some();
+        self.attente.dit = niveau;
         fin.map(drop)
     }
 
@@ -340,6 +362,8 @@ impl Plume {
             self.objets.remove(&empreinte);
         }
         let a = &mut self.attente;
+        a.a_pousser.clear();
+        let en_file = a.photos.len();
         if let Some(s) = a.saisie_due.take() {
             if !a.textes.iter().any(|o| matches!(o, Ordre::Saisie(_))) {
                 a.textes.push_front(Ordre::Saisie(s.map(|(_, s)| s)));
@@ -350,6 +374,9 @@ impl Plume {
                 Ordre::Sceller { cle, octets } => a.photos.push_front(Image { cle, octets }),
                 texte => a.textes.push_front(texte),
             }
+        }
+        if a.photos.len() > en_file {
+            a.reporter();
         }
         a.changee = true;
     }

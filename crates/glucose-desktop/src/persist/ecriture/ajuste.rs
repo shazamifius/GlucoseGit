@@ -8,7 +8,8 @@
 //! pas, et l'ouverture suivante n'a plus rien à ajuster.
 
 use super::Ecriture;
-use glucose_core::persist::histoire::{self, nature};
+use crate::persist::scribe::Ordre;
+use glucose_core::persist::histoire;
 use glucose_core::types::Project;
 
 impl Ecriture {
@@ -21,7 +22,7 @@ impl Ecriture {
     /// Écrit l'état affiché à l'ouverture, s'il attend encore.
     pub(super) fn ecrire_l_ajuste(&mut self) {
         if let Some(contenu) = self.ajuste.take() {
-            self.envoyer(nature::INSTANTANE, contenu);
+            self.scribe.envoyer(Ordre::Ajuste(contenu));
         }
     }
 }

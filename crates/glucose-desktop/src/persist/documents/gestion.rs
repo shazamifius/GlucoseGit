@@ -225,8 +225,10 @@ impl GlucoseApp {
         let arrive = if self.project_path.as_deref() == Some(chemin) {
             format!("« {nom} » est encore ouvert : il n'est pas supprimé.")
         } else {
+            let frappe = crate::persist::scribe::chemin_de_saisie(&self.disque.brouillons, chemin);
             match std::fs::remove_file(chemin) {
                 Ok(()) => {
+                    crate::persist::scribe::abri::oublier(&frappe);
                     self.oublier_la_salle(chemin);
                     format!("« {nom} » est supprimé.")
                 }

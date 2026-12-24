@@ -519,6 +519,12 @@ impl Ecriture {
         self.scribe.a_l_abri()
     }
 
+    /// **Les épreuves seules** : une poussée n'accepte que ce poids (🐞 278).
+    #[cfg(test)]
+    pub fn pousser_au_plus(&self, octets: Option<u64>) {
+        self.scribe.pousser_au_plus(octets);
+    }
+
     /// L'erreur d'écriture survenue depuis la dernière fois, que l'utilisateur doit lire.
     pub fn prendre_l_erreur(&self) -> Option<String> {
         self.scribe.prendre_l_erreur()

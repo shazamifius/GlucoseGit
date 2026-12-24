@@ -48,7 +48,7 @@ fn rendre(document: &Path, saisies: &Path) -> Result<Rendu, String> {
         });
     };
     let changements = ordres.iter().filter(|o| est_un_geste(o)).count();
-    let mut fin = None;
+    let (mut fin, mut tout) = (None, true);
     if !ordres.is_empty() {
         let objets = Arc::new(Objets::default());
         let ici = document.to_path_buf();
@@ -59,8 +59,12 @@ fn rendre(document: &Path, saisies: &Path) -> Result<Rendu, String> {
         }
         // Refusés, son scribe les remet à l'abri en s'arrêtant.
         e.scribe.textes_ecrits()?;
+        tout = e.scribe.en_attente() == 0;
     }
-    std::fs::remove_file(&abri).map_err(|e| e.to_string())?;
+    // Une frappe que son dossier refuse encore reste ici.
+    if tout {
+        std::fs::remove_file(&abri).map_err(|e| e.to_string())?;
+    }
     Ok(Rendu {
         changements,
         range: None,

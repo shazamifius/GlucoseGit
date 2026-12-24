@@ -36,6 +36,7 @@ pub(crate) mod abri;
 mod alleger;
 mod bout;
 mod depart;
+mod frappe;
 mod octets;
 mod poids;
 mod refus;
@@ -45,6 +46,7 @@ pub use alleger::Allege;
 #[cfg(test)]
 pub use bout::essais_au_bout;
 pub use depart::Depart;
+pub use frappe::chemin_de_saisie;
 pub use octets::Octets;
 pub use refus::brancher;
 use refus::{Attente, Venu};
@@ -52,8 +54,7 @@ pub use reparer::{EnPlace, Reparation};
 
 use super::objets::Objets;
 use super::verrou;
-use glucose_core::hash::sha256;
-use glucose_core::persist::histoire::{self, ouvrir::Tranche, Chaine, Geste, Saisie};
+use glucose_core::persist::histoire::{ouvrir::Tranche, Chaine, Geste, Saisie};
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::path::{Path, PathBuf};
@@ -69,6 +70,8 @@ pub enum Ordre {
         nature: u8,
         contenu: Vec<u8>,
     },
+    /// L'état ajusté à l'ouverture (🐞 239) : un instantané que les gestes suivants supposent. Lui ne s'abandonne pas.
+    Ajuste(Vec<u8>),
     /// Un geste, que le scribe encode : sa différence ne se calcule jamais sur le fil qui
     /// dessine (fiche 326).
     Geste(Geste),
@@ -111,6 +114,9 @@ pub enum Ordre {
     /// **Le disque n'a plus que cette place** (🐞 120, 278), ou de nouveau bien assez : le fil continue.
     #[cfg(test)]
     Place(Option<usize>),
+    /// **Une poussée n'accepte que ce poids** : un dossier réseau plein.
+    #[cfg(test)]
+    Poussee(Option<u64>),
 }
 
 /// La poignée du fil d'écriture. Le lâcher attend que tout soit écrit et synchronisé.
@@ -283,6 +289,12 @@ impl Scribe {
         self.envoyer(Ordre::Place(octets));
     }
 
+    /// **N'accepte de pousser que ce poids à la fois**, en épreuve.
+    #[cfg(test)]
+    pub fn pousser_au_plus(&self, octets: Option<u64>) {
+        self.envoyer(Ordre::Poussee(octets));
+    }
+
     /// L'erreur d'écriture survenue depuis le dernier appel, s'il y en a une.
     pub fn prendre_l_erreur(&self) -> Option<String> {
         self.erreur.lock().ok()?.take()
@@ -407,6 +419,7 @@ impl Plume {
                     return Err(verrou::deja_tenu(&depart.chemin));
                 }
                 super::atomic::ecrire_d_un_bloc(&depart.chemin, base).map_err(dire)?;
+                abri::oublier(&chemin_de_saisie(&depart.saisies, &depart.chemin));
                 verrou::ouvrir_seul(&mut OpenOptions::new(), &depart.chemin)?
             }
             None => verrou::ouvrir_seul(&mut OpenOptions::new(), &depart.chemin)?,
@@ -431,6 +444,7 @@ impl Plume {
             dernier_geste: depart.dernier_geste,
             a_relever: depart.version < glucose_core::persist::container::CONTAINER_VERSION,
             schema_dit: depart.schema_dit,
+            poids: poids::Compte::de(depart.depuis, depart.taille),
         };
         Ok(Self {
             a_relever: depart.version < glucose_core::persist::container::CONTAINER_VERSION,
@@ -447,7 +461,7 @@ impl Plume {
             mise_de_cote,
             repare,
             a_reparer,
-            poids: poids::Poids::new(depart.depuis, depart.taille, instantane_du),
+            poids: poids::Poids::new(sur.poids, instantane_du),
             attente: Attente::nouvelle(sur),
             poussee_ratee: false,
             abri: abri::Abri::default(),
@@ -462,9 +476,10 @@ impl Plume {
     ) -> Result<(), String> {
         match ordre {
             ordre @ (Ordre::Entree { .. }
+            | Ordre::Ajuste(_)
             | Ordre::Geste(_)
             | Ordre::Sceller { .. }
-            | Ordre::Saisie(_)) => self.a_la_suite(ordre, objets),
+            | Ordre::Saisie(_)) => self.a_la_suite(ordre),
             Ordre::Synchroniser(r) => {
                 attentes.push((r, true));
                 Ok(())
@@ -516,6 +531,11 @@ impl Plume {
                 bout::PLACE.set(octets);
                 Ok(())
             }
+            #[cfg(test)]
+            Ordre::Poussee(octets) => {
+                bout::POUSSEE.set(octets);
+                Ok(())
+            }
         }
     }
     /// **Continue dans une copie de ce fichier** ; rend l'ancien. Ce qui attend un disque qui refuse n'y est pas encore : il
@@ -529,6 +549,7 @@ impl Plume {
         // La place revenue à l'instant, ce qui attendait entre dans la copie.
         self.ecrire_les_textes();
         let _ = self.synchroniser();
+        self.montrer_les_scellees(objets);
         // Hors de Windows, renommer par-dessus un document qu'un autre écrit réussirait : il
         // écrirait ensuite dans un fichier que plus personne ne voit.
         #[cfg(not(windows))]
@@ -554,45 +575,8 @@ impl Plume {
         let ancien = std::mem::replace(&mut self.chemin, vers);
         self.fichier = nouveau;
         objets.porter(Some(self.chemin.clone()));
-        // La saisie suit le document : elle se nomme d'après lui, écrite là-bas avant de s'effacer ici.
-        let la_bas = chemin_de_saisie(&self.saisies, &self.chemin);
-        let ici = std::mem::replace(&mut self.fichier_de_saisie, la_bas);
-        self.suivre_a_l_abri(&ici);
-        if let Some(s) = self.saisie.take() {
-            self.ecrire_la_saisie(s)?;
-        }
-        if ici != self.fichier_de_saisie {
-            let _ = std::fs::remove_file(ici);
-        }
+        self.la_frappe_suit();
         Ok(ancien)
-    }
-
-    /// Garde cette saisie, ou l'efface.
-    fn garder(&mut self, s: Option<(Chaine, Saisie)>, _: &Synchronise) -> Result<(), String> {
-        let Some(s) = s else {
-            self.saisie = None;
-            return match std::fs::remove_file(&self.fichier_de_saisie) {
-                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(self.de_la_saisie(&e)),
-                _ => Ok(()),
-            };
-        };
-        self.ecrire_la_saisie(s)
-    }
-
-    /// Posée d'un bloc ([`super::atomic`]) : le fichier d'une saisie est toujours entier — l'ancienne ou la nouvelle, jamais
-    /// un mélange.
-    fn ecrire_la_saisie(&mut self, (point, mut saisie): (Chaine, Saisie)) -> Result<(), String> {
-        saisie.document = self.chemin.to_string_lossy().into_owned();
-        let octets = histoire::saisie::ecrire(point, &saisie);
-        std::fs::create_dir_all(&self.saisies)
-            .and_then(|()| super::atomic::ecrire_d_un_bloc(&self.fichier_de_saisie, &octets))
-            .map_err(|e| self.de_la_saisie(&e))?;
-        self.saisie = Some((point, saisie));
-        Ok(())
-    }
-
-    fn de_la_saisie(&self, e: &std::io::Error) -> String {
-        format!("texte en cours, {} : {e}", self.fichier_de_saisie.display())
     }
 }
 
@@ -615,13 +599,4 @@ fn recouvrir_la_fin(fichier: &mut File, depart: &Depart) -> Result<Option<PathBu
     .map_err(|e| format!("sa fin interrompue n'a pas pu être mise de côté ({e})"))?;
     fichier.set_len(depart.fin).map_err(dire)?;
     Ok(Some(cote))
-}
-
-/// Le fichier de la saisie d'un document : nommé par l'empreinte de son chemin, dans le
-/// dossier des saisies. Un document n'en a qu'un, qu'il retrouve en s'ouvrant.
-pub fn chemin_de_saisie(dossier: &Path, document: &Path) -> PathBuf {
-    let canonique = std::fs::canonicalize(document).unwrap_or_else(|_| document.to_path_buf());
-    let e = sha256(canonique.as_os_str().as_encoded_bytes());
-    let nom: String = e[..8].iter().map(|o| format!("{o:02x}")).collect();
-    dossier.join(format!("{nom}.saisie"))
 }

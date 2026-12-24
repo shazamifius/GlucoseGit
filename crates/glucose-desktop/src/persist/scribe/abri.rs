@@ -7,7 +7,7 @@
 //! s'effacer, et la mémoire est rendue. Chacun part quand le document a ce qu'il garde. À la réouverture,
 //! [`crate::persist::ecriture::attente`] les rend.
 
-use super::octets::{lire_les_octets, Octets};
+use super::octets::{lire_les_octets, poids, Octets};
 use super::{Ordre, Plume};
 use crate::persist::objets::lire_une_tranche;
 use glucose_core::hash::sha256;
@@ -28,6 +28,8 @@ pub(super) struct Abri {
     photos: HashMap<String, PathBuf>,
     /// Celles qui ont eu leur chance : trop grosses pour ici aussi, elles la retrouvent avec le document.
     essayees: HashSet<String>,
+    /// Celui de l'ancien nom : il s'efface une fois le neuf écrit.
+    ancien: Option<PathBuf>,
 }
 
 impl Abri {
@@ -61,18 +63,24 @@ pub fn chemin_d_une_image(frappe: &Path, cle: &str) -> PathBuf {
 impl Plume {
     /// **Garde à l'abri ce qui attend** ; rend si tout y est. `lourd` : c'est l'heure de réessayer les images qu'il a refusées.
     pub(super) fn s_abriter(&mut self, lourd: bool) -> bool {
-        if std::mem::take(&mut self.attente.changee) {
-            self.attente.changee = self.abriter_les_textes().is_err();
+        // Une photo attend seule : le fichier des textes est là quand même, il dit de quel document elle est.
+        let doit = !self.attente.textes.is_empty() || !self.attente.photos.is_empty();
+        if std::mem::take(&mut self.attente.changee)
+            || doit != self.abri.textes
+            || self.abri.ancien.is_some()
+        {
+            self.attente.changee = self.abriter_les_textes(doit).is_err();
         }
         let images = self.abriter_les_images(lourd);
         !self.attente.changee && images && self.attente.saisie_due.is_none()
     }
 
-    fn abriter_les_textes(&mut self) -> std::io::Result<()> {
+    fn abriter_les_textes(&mut self, doit: bool) -> std::io::Result<()> {
         let chemin = chemin_des_textes(&self.fichier_de_saisie);
-        if self.attente.textes.is_empty() {
-            if std::mem::take(&mut self.abri.textes) {
-                let _ = std::fs::remove_file(chemin);
+        if !doit {
+            let la = std::mem::take(&mut self.abri.textes).then_some(chemin);
+            for fichier in la.into_iter().chain(self.abri.ancien.take()) {
+                let _ = std::fs::remove_file(fichier);
             }
             return Ok(());
         }
@@ -91,20 +99,27 @@ impl Plume {
         self.abri.textes = true;
         // « À l'abri » se dit de ce qui se relit.
         match std::fs::read(&chemin)? == octets {
-            true => Ok(()),
+            true => {
+                if let Some(ancien) = self.abri.ancien.take() {
+                    let _ = std::fs::remove_file(ancien);
+                }
+                Ok(())
+            }
             false => Err(std::io::ErrorKind::InvalidData.into()),
         }
     }
 
     fn abriter_les_images(&mut self, lourd: bool) -> bool {
-        let mut toutes = true;
+        // Trop grosse pour ici aussi, elle répond pour les plus grosses.
+        let (mut toutes, mut trop) = (true, u64::MAX);
         for image in &mut self.attente.photos {
             if self.abri.photos.contains_key(&image.cle) {
                 continue;
             }
             let premiere_fois = self.abri.essayees.insert(image.cle.clone());
             let chemin = chemin_d_une_image(&self.fichier_de_saisie, &image.cle);
-            let garde = (premiere_fois || lourd)
+            let pese = poids(&image.octets);
+            let garde = ((premiere_fois || lourd) && pese < trop)
                 .then(|| ecrire_une_image(&chemin, &image.cle, &image.octets))
                 .flatten();
             match garde {
@@ -112,7 +127,12 @@ impl Plume {
                     image.octets = octets;
                     self.abri.photos.insert(image.cle.clone(), chemin);
                 }
-                None => toutes = false,
+                None => {
+                    toutes = false;
+                    if premiere_fois || lourd {
+                        trop = trop.min(pese.max(1));
+                    }
+                }
             }
         }
         toutes
@@ -123,16 +143,15 @@ impl Plume {
         if *avant == self.fichier_de_saisie {
             return;
         }
+        oublier(&self.fichier_de_saisie); // Celui du document que le nôtre vient de remplacer.
         if std::mem::take(&mut self.abri.textes) {
-            let _ = std::fs::remove_file(chemin_des_textes(avant));
+            self.abri.ancien = Some(chemin_des_textes(avant));
         }
-        self.attente.changee = true;
         for image in &mut self.attente.photos {
             let Some(ici) = self.abri.photos.get_mut(&image.cle) else {
                 continue;
             };
             let la_bas = chemin_d_une_image(&self.fichier_de_saisie, &image.cle);
-            let _ = std::fs::remove_file(&la_bas); // Celle d'un autre document, que son fichier vient de remplacer.
             if crate::persist::atomic::renommer_sans_ecraser(ici, &la_bas).is_err() {
                 continue;
             }
@@ -177,8 +196,23 @@ fn ecrire_une_image(chemin: &Path, cle: &str, octets: &Octets) -> Option<Octets>
     })
 }
 
+/// **Ce document n'est plus** (supprimé, remplacé par un autre) : ce qu'il avait à l'abri n'entrera pas dans le suivant.
+pub fn oublier(frappe: &Path) {
+    let _ = std::fs::remove_file(chemin_des_textes(frappe));
+    for fichier in fichiers_des_images(frappe) {
+        let _ = std::fs::remove_file(fichier);
+    }
+}
+
 /// **Les images que ce document a à l'abri** : leur clé, et d'où les relire. Leurs octets ne sont pas lus.
 pub fn images_a_l_abri(frappe: &Path) -> Vec<(String, Octets)> {
+    let fichiers = fichiers_des_images(frappe).into_iter();
+    fichiers
+        .filter_map(|f| lire_l_entete_d_une_image(f).ok())
+        .collect()
+}
+
+fn fichiers_des_images(frappe: &Path) -> Vec<PathBuf> {
     let (Some(dossier), Some(nom)) = (frappe.parent(), frappe.file_stem()) else {
         return Vec::new();
     };
@@ -190,7 +224,6 @@ pub fn images_a_l_abri(frappe: &Path) -> Vec<(String, Octets)> {
             let nom = f.file_name().unwrap_or_default().to_string_lossy();
             nom.starts_with(&debut) && nom.ends_with(".image")
         })
-        .filter_map(|f| lire_l_entete_d_une_image(f).ok())
         .collect()
 }
 
@@ -221,6 +254,7 @@ fn lire_l_entete_d_une_image(fichier: PathBuf) -> std::io::Result<(String, Octet
 fn enregistrer(ordre: &Ordre, w: &mut Vec<u8>) {
     let (n, contenu) = match ordre {
         Ordre::Entree { nature, contenu } => (*nature, contenu.clone()),
+        Ordre::Ajuste(contenu) => (nature::INSTANTANE, contenu.clone()),
         Ordre::Geste(g) => (nature::GESTE, histoire::contenu_geste(g)),
         // Le point ne sert à rien ici : elle s'accrochera où elle tombera.
         Ordre::Saisie(s) => {
@@ -241,15 +275,27 @@ pub struct Textes {
     pub ordres: Vec<Ordre>,
 }
 
-/// **Relit les textes à l'abri.** `None` : ce n'en est pas, ou un octet y a changé.
-pub fn lire_les_textes(octets: &[u8]) -> Option<Textes> {
+/// Le document à qui sont ces textes, puis le reste ; la somme vérifiée.
+fn entete_des_textes(octets: &[u8]) -> Option<(&[u8], &[u8])> {
     let reste = octets.strip_prefix(&TEXTES)?;
     let (somme, corps) = reste.split_first_chunk::<8>()?;
     if sha256(corps)[..8] != somme[..] {
         return None;
     }
     let (l, reste) = corps.split_first_chunk::<4>()?;
-    let (_document, reste) = reste.split_at_checked(u32::from_le_bytes(*l) as usize)?;
+    reste.split_at_checked(u32::from_le_bytes(*l) as usize)
+}
+
+/// **À quel document est cet abri**, au lancement.
+pub fn son_document(abri: &Path) -> Option<PathBuf> {
+    let octets = std::fs::read(abri).ok()?;
+    let (document, _) = entete_des_textes(&octets)?;
+    Some(PathBuf::from(std::str::from_utf8(document).ok()?))
+}
+
+/// **Relit les textes à l'abri.** `None` : ce n'en est pas, ou un octet y a changé.
+pub fn lire_les_textes(octets: &[u8]) -> Option<Textes> {
+    let (_document, reste) = entete_des_textes(octets)?;
     let (point, mut reste) = reste.split_first_chunk::<8>()?;
     let mut ordres = Vec::new();
     while let Some((&nature, suite)) = reste.split_first() {

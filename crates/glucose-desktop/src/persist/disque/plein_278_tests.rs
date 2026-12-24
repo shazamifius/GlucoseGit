@@ -178,19 +178,18 @@ fn plein_278_la_frappe_garde_sa_copie_tant_que_le_texte_n_est_pas_ecrit() {
 #[test]
 fn plein_278_une_poussee_ratee_se_redonne() {
     let (mut app, d, chemin) = nomme("plein-278-poussee");
+    assert!(e(&app).synchroniser().is_ok());
+    let sain = std::fs::metadata(&chemin).unwrap().len();
     e(&app).laisser_la_place(Some(usize::MAX));
     noter(&mut app, "refuse", "refusé");
     app.consigner();
     assert!(e(&app).synchroniser().is_err());
     assert!(e(&app).synchroniser().is_err(), "encore, tant qu'il refuse");
-    // Ce que le système avait pris, perdu avec la clé.
-    let o = histoire::ouvrir(&mut std::fs::File::open(&chemin).unwrap()).unwrap();
-    let debut = o.gestes.last().unwrap().tranche.offset;
-    let f = std::fs::OpenOptions::new()
-        .write(true)
-        .open(&chemin)
-        .unwrap();
-    f.set_len(debut - histoire::ENTETE as u64).unwrap();
+    assert_eq!(
+        std::fs::metadata(&chemin).unwrap().len(),
+        sain,
+        "rien n'y reste qui passerait pour écrit"
+    );
     e(&app).laisser_la_place(None);
     assert!(e(&app).synchroniser().is_ok());
     assert!(app.fermer_le_document());
@@ -282,6 +281,81 @@ fn plein_278_les_photos_refusees_ne_s_essaient_pas_toutes() {
     let faits = essais_au_bout(&app.disque.ecriture.as_ref().unwrap().chemin) - avant;
     assert!(e(&app).en_attente() >= 20, "elles attendent toutes");
     assert!(faits <= 3, "{faits} écritures pour un essai");
+}
+
+/// **Un dossier réseau plein prend tout, et refuse au moment de pousser** : la photo fait rater la poussée, le texte n'en
+/// souffre pas. Le fichier reste sain, et la photo se lit toujours de son fichier à elle, jamais d'une tranche disparue.
+#[test]
+fn plein_278_une_poussee_ratee_a_cause_d_une_photo_laisse_passer_le_texte() {
+    use crate::persist::scribe::essais_au_bout;
+    let (mut app, d, chemin) = nomme("plein-278-reseau");
+    let (photo, poids) = photo(&d, "grosse.png", 90);
+    e(&app).pousser_au_plus(Some(poids as u64 - 1));
+    app.importer_des_fichiers(&[photo]);
+    noter(&mut app, "texte", "posé après elle");
+    app.consigner();
+    let fin = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while e(&app).en_attente() != 1 {
+        assert!(std::time::Instant::now() < fin, "le texte passe");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(e(&app).synchroniser().is_err(), "elle attend");
+    let avant = essais_au_bout(&chemin);
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    let faits = essais_au_bout(&chemin) - avant;
+    assert!(faits <= 4, "{faits} écritures en une seconde et demie");
+    let mut images = app.store.project.toutes_les_images();
+    let cle = images.find_map(|i| i.src.clone()).expect("une photo");
+    drop(images);
+    assert!(!app.disque.objets.est_scellee(&cle), "elle n'y est pas");
+    assert_eq!(app.disque.objets.lire(&cle).map(|o| o.len()), Some(poids));
+    let copie = d.join("tue.glucose");
+    std::fs::copy(&chemin, &copie).unwrap();
+    relu(&d, &copie, &["avant", "texte"], "sain, sans queue");
+    e(&app).pousser_au_plus(None);
+    assert!(e(&app).synchroniser().is_ok());
+    assert!(app.disque.objets.est_scellee(&cle));
+    assert_eq!(app.disque.objets.lire(&cle).map(|o| o.len()), Some(poids));
+    assert!(app.fermer_le_document());
+    relu(&d, &chemin, &["avant", "texte"], "la place revenue");
+}
+
+/// **Une longue panne n'empile pas les instantanés** : chaque essai comptait les mêmes gestes, et en demandait un de plus.
+#[test]
+fn plein_278_une_longue_panne_n_empile_rien() {
+    let (mut app, d, chemin) = nomme("plein-278-longue");
+    e(&app).laisser_la_place(Some(usize::MAX));
+    noter(&mut app, "long", &"un long texte ".repeat(400));
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    let combien = e(&app).en_attente();
+    for _ in 0..30 {
+        app.consigner();
+        assert!(e(&app).synchroniser().is_err());
+    }
+    assert_eq!(e(&app).en_attente(), combien);
+    e(&app).laisser_la_place(None);
+    assert!(app.fermer_le_document());
+    relu(&d, &chemin, &["avant", "long"], "tout y est");
+}
+
+/// L'état ajusté à l'ouverture (🐞 239), lui, ne s'abandonne pas : les gestes qui le suivent partent de lui.
+#[test]
+fn plein_278_l_etat_ajuste_attend_avec_ses_gestes() {
+    let (mut app, d, chemin) = nomme("plein-278-ajuste");
+    let lu = app.store.project.clone();
+    noter(&mut app, "long", &"un long texte ".repeat(400));
+    app.consigner();
+    let affiche = app.store.project.clone();
+    let ecriture = app.disque.ecriture.as_mut().unwrap();
+    ecriture.partir_de(&lu, &affiche);
+    ecriture.laisser_la_place(Some(3000));
+    noter(&mut app, "petit", "petit");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err(), "le geste ne part pas seul");
+    e(&app).laisser_la_place(None);
+    assert!(app.fermer_le_document());
+    relu(&d, &chemin, &["avant", "long", "petit"], "tout y est");
 }
 
 /// **L'écran le dit tant que cela dure**, puis se tait.

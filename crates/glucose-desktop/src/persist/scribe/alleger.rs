@@ -30,7 +30,7 @@
 //! lâché avant le renommage, puis le neuf repris. Entre les deux, une autre fenêtre pourrait le
 //! prendre ; le scribe le dit alors comme à l'ouverture (« tenu ailleurs »), et n'écrit plus.
 
-use super::{verrou, Objets, Plume, Synchronise};
+use super::{poids, verrou, Objets, Plume, Synchronise};
 use glucose_core::persist::histoire::{self, Recrit};
 use std::fs::{File, OpenOptions};
 use std::io::{BufReader, BufWriter, Write};
@@ -50,6 +50,7 @@ impl Plume {
     /// tel quel.
     pub(super) fn alleger(&mut self, objets: &Objets) -> Result<Allege, String> {
         self.synchroniser()?;
+        self.montrer_les_scellees(objets);
         let chemin = self.chemin.clone();
         let dire = |e: std::io::Error| format!("{} : {e}", chemin.display());
         let voisin = super::super::atomic::temp_sibling(&chemin);
@@ -134,9 +135,9 @@ impl Plume {
         self.schema_dit = o.schema_de_l_entete;
         self.a_relever =
             o.version_du_conteneur < glucose_core::persist::container::CONTAINER_VERSION;
+        let (depuis, taille) = (o.octets_depuis_l_instantane, o.taille_de_l_instantane);
+        self.poids.reprendre(poids::Compte::de(depuis, taille));
         self.attente.sur = self.point();
-        self.poids
-            .reprendre(o.octets_depuis_l_instantane, o.taille_de_l_instantane);
         objets.replacer(self.chemin.clone(), &o.objets);
         self.objets = o.objets;
         // Le texte en cours de frappe s'accrochait au dernier geste de l'ancien fichier : il

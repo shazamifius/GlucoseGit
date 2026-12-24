@@ -299,6 +299,84 @@ fn abri_278_la_photo_suit_le_document_qui_change_de_nom() {
     assert_eq!(ses_octets(&relue).map(|o| o.len()), Some(poids));
 }
 
+/// **Supprimé, un document n'a plus rien à l'abri** : le suivant du même nom recevait ses photos, sans qu'on les voie.
+#[test]
+fn abri_278_un_document_supprime_ne_legue_pas_ses_photos() {
+    for remplace in [false, true] {
+        let (mut app, d, chemin) = nomme(&format!("abri-278-legue-{remplace}"));
+        let (photo, _) = photo(&d, "photo.png", 8);
+        e(&app).laisser_la_place(Some(0));
+        app.importer_des_fichiers(&[photo]);
+        app.consigner();
+        assert!(e(&app).synchroniser().is_err());
+        assert_eq!(images_a_l_abri(&frappe(&d, &chemin)).len(), 1);
+        drop(app);
+        let mut app = application(&d);
+        if remplace {
+            noter(&mut app, "autre", "un autre document");
+            app.save_to(chemin.clone());
+        } else {
+            app.supprimer_le_document(&chemin);
+            assert!(!chemin.exists());
+        }
+        assert!(images_a_l_abri(&frappe(&d, &chemin)).is_empty());
+        assert!(!chemin_de_l_abri(&d.join("brouillons"), &chemin).exists());
+    }
+}
+
+/// **Le dossier de Glucose refuse la frappe pendant qu'on enregistre ailleurs** : le document a déménagé, et le dit.
+#[test]
+fn abri_278_enregistrer_ailleurs_quand_la_frappe_ne_se_garde_pas() {
+    let (mut app, d, chemin) = nomme("abri-278-frappe-refusee");
+    app.start_text_edit("avant".into(), "écrit avant".into());
+    app.apply_text_command(
+        crate::interactions::text_edit::keys::Command::Insert(" et la suite".into()),
+        false,
+    );
+    app.consigner();
+    assert!(e(&app).synchroniser().is_ok());
+    std::fs::rename(d.join("brouillons"), d.join("parti")).unwrap();
+    std::fs::write(d.join("brouillons"), "").unwrap();
+    let ailleurs = d.join("ailleurs.glucose");
+    let fait = e(&app)
+        .demenager_plus_tard(ailleurs.clone())
+        .recv()
+        .unwrap();
+    assert!(fait.is_ok(), "{fait:?}");
+    assert!(e(&app).synchroniser().is_err(), "la frappe attend");
+    assert_eq!((e(&app).en_attente(), e(&app).a_l_abri()), (1, false));
+    assert!(chemin.exists() && ailleurs.exists());
+}
+
+/// **Au lancement** : le document qui a quelque chose à l'abri se rouvre, et il revient ; introuvable, il se dit.
+#[test]
+fn abri_278_au_lancement_rien_n_attend_en_silence() {
+    for absent in [false, true] {
+        let (mut app, d, chemin) = nomme(&format!("abri-278-lancement-{absent}"));
+        e(&app).laisser_la_place(Some(0));
+        noter(&mut app, "refuse", "refusé");
+        app.consigner();
+        assert!(e(&app).synchroniser().is_err());
+        drop(app);
+        let _ = std::fs::remove_file(d.join("brouillons/dernier-document.txt"));
+        if absent {
+            std::fs::rename(&chemin, d.join("ailleurs.glucose")).unwrap();
+        }
+        let mut app = application(&d);
+        app.retrouver_le_travail(None);
+        let toast = app.ui.current_toast.as_ref();
+        let dit = toast.map(|t| t.message.clone()).unwrap_or_default();
+        if absent {
+            assert!(
+                dit.contains("introuvable") && dit.contains("plein"),
+                "{dit}"
+            );
+        } else {
+            assert_eq!(textes(&app), ["avant", "refuse"], "{dit}");
+        }
+    }
+}
+
 /// Un brouillon jeté ne laisse rien derrière lui, même ce que le disque refusait.
 #[test]
 fn abri_278_un_brouillon_jete_ne_laisse_pas_d_abri() {

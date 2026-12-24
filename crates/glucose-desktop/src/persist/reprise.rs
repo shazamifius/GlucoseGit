@@ -113,6 +113,7 @@ impl GlucoseApp {
                 range.display()
             ));
         }
+        dit.extend(attentes.absents.iter().map(|d| dire_l_absent(d)));
         // Au lancement, rien n'était ouvert : le document rouvert ne s'écrit pas sur place, ou
         // il était abîmé — c'est une alerte sur ses données (🐞 100 ; fiche 328).
         let alerte = self.disque.intouchable.is_some() || self.disque.abime != Abime::Intact;
@@ -243,11 +244,23 @@ struct Attentes {
     autres_brouillons: usize,
     /// Les textes en cours dont le document est introuvable (FRAPPE-1).
     orphelines: Vec<(PathBuf, Saisie)>,
+    /// Les documents introuvables dont l'abri garde ce que leur disque avait refusé (🐞 278).
+    absents: Vec<PathBuf>,
     /// **Les brouillons qu'un autre Glucose tient encore** (LIBERE-1) — au téléphone, le
     /// processus qu'Android vient de tuer, qui n'a peut-être pas fini de mourir.
     tenus: Vec<PathBuf>,
     /// Ce que pèsent tous les brouillons du dossier, tenus compris (REPRISE-1).
     octets: u64,
+}
+
+/// Une clé débranchée, un document déplacé pendant que Glucose dormait : rien n'attend en silence.
+fn dire_l_absent(document: &Path) -> String {
+    format!(
+        "Des changements attendent « {} », que son disque avait refusés ; il est introuvable à {}. Ils y reviendront quand \
+         tu le rouvriras là",
+        document.file_stem().unwrap_or_default().to_string_lossy(),
+        document.display()
+    )
 }
 
 /// Ce qui attend dans le dossier des brouillons : les brouillons qu'aucun processus ne tient,
@@ -257,6 +270,7 @@ fn ce_qui_attend(dossier: &Path) -> Attentes {
     let mut brouillons: Vec<(SystemTime, PathBuf)> = Vec::new();
     let mut documents: Vec<(SystemTime, PathBuf)> = Vec::new();
     let (mut orphelines, mut tenus, mut octets) = (Vec::new(), Vec::new(), 0u64);
+    let mut absents = Vec::new();
     let entrees = std::fs::read_dir(dossier).into_iter().flatten().flatten();
     for p in entrees.map(|e| e.path()) {
         let Ok(meta) = std::fs::metadata(&p) else {
@@ -278,6 +292,13 @@ fn ce_qui_attend(dossier: &Path) -> Attentes {
                 Attente::Orpheline(s) => orphelines.push((p, s)),
                 Attente::Rien => {}
             }
+        } else if extension == Some("attente") {
+            match super::scribe::abri::son_document(&p) {
+                // Un brouillon est déjà compté pour lui-même.
+                Some(d) if d.is_file() && !d.starts_with(dossier) => documents.push((date, d)),
+                Some(d) if !d.exists() => absents.push(d),
+                _ => {}
+            }
         }
     }
     documents.extend(dernier_document(dossier));
@@ -292,6 +313,7 @@ fn ce_qui_attend(dossier: &Path) -> Attentes {
         premier,
         autres_brouillons,
         orphelines,
+        absents,
         tenus,
         octets,
     }
