@@ -13,5 +13,35 @@
    "--",
    "attente_11_bis"
   ]
+ },
+ {
+  "nom": "315 : la copie ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux/onglets.rs",
+  "avant": "if ferme_ici && d_un_autre =>",
+  "apres": "if ferme_ici && d_un_autre && false =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_315"
+  ]
+ },
+ {
+  "nom": "315 : son propre rideau se dit une copie",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux/onglets.rs",
+  "avant": "if ferme_ici && d_un_autre =>",
+  "apres": "if ferme_ici || d_un_autre =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_315"
+  ]
  }
 ]

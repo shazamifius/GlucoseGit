@@ -13,7 +13,7 @@ use crate::renderer::scale::fill_crisp;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use crate::ui::UiState;
-use glucose_core::store::Ouverture;
+use glucose_core::store::{Ouverture, Store};
 use glucose_core::types::MembraneCurtain;
 use tiny_skia::{Color, PixmapMut, Rect};
 
@@ -26,9 +26,14 @@ const TITRE: f32 = 30.0;
 pub type Onglet = (String, String, Couleur);
 
 /// **Comment un rideau se nomme** : par son propriétaire, et à qui il est ouvert — on sait, avant d'y
-/// écrire, si les autres le liront.
-pub fn nom_de(c: &MembraneCurtain) -> String {
+/// écrire, si les autres le liront. Celui d'un autre, venu avec un fichier copié ici, est une copie : ce
+/// qu'on y écrit ne va pas chez lui, et le nom le dit.
+pub fn nom_de(store: &Store, c: &MembraneCurtain) -> String {
+    let ferme_ici =
+        (c.board_id.as_deref()).is_some_and(|t| store.mon_rideau(t) == Some(Ouverture::MoiSeul));
+    let d_un_autre = (store.proprietaire.as_deref()).is_some_and(|m| m != c.owner_id);
     match Ouverture::de(c) {
+        Ouverture::MoiSeul if ferme_ici && d_un_autre => format!("{}, ta copie", c.owner_name),
         Ouverture::MoiSeul => c.owner_name.clone(),
         Ouverture::Montre => format!("{} · montré", c.owner_name),
     }

@@ -201,7 +201,7 @@ fn d_une_membrane(store: &Store, m: &str, choisi: Option<&str>) -> Rideaux {
         (rideaux.iter())
             .filter_map(|c| {
                 let couleur = parse_hex_rgb(&c.owner_color);
-                Some((c.board_id.clone()?, onglets::nom_de(c), couleur))
+                Some((c.board_id.clone()?, onglets::nom_de(store, c), couleur))
             })
             .collect(),
     );
@@ -210,7 +210,7 @@ fn d_une_membrane(store: &Store, m: &str, choisi: Option<&str>) -> Rideaux {
         ..Rideaux::d_une_membrane(tableaux, store.mode_de(m).unwrap_or_default())
             .avec_la_part(m, store.part_des_rideaux(m))
             .avec_l_autre(montre.map(|c| {
-                let nom = format!("rideau de {}", onglets::nom_de(c));
+                let nom = format!("rideau de {}", onglets::nom_de(store, c));
                 (nom, parse_hex_rgb(&c.owner_color))
             }))
             .avec_le_tableau(montre.and_then(|c| c.board_id.clone()).map(|t| (t, None)))

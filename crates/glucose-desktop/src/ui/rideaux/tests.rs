@@ -360,3 +360,38 @@ fn rideau_145_aucune_languette_qui_n_ouvre_rien() {
         Some(sien.as_str())
     );
 }
+
+/// **Le rideau d'un autre, venu avec un fichier copié ici, dit que c'est une copie** (🐞 315) : ce que Bob y écrit ne va pas chez
+/// Alice. Chez elle, il porte son seul nom.
+#[test]
+fn rideau_315_la_copie_du_rideau_d_un_autre_se_dit() {
+    use glucose_core::curtain_model::CurtainOwner;
+    let mut store = Store::new("P");
+    let tableau = store.project.active_board_id.clone();
+    let m = glucose_core::types::Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0);
+    store.add_annotation(&tableau, m);
+    let alice = CurtainOwner {
+        id: "Alice".into(),
+        name: "Alice".into(),
+        color: "#ff0d4b".into(),
+    };
+    store.creer_un_rideau("m", alice, 1).expect("la membrane");
+    store.set_active_board_id(&tableau);
+    let nom_chez = |store: &mut Store, qui: Option<&str>| {
+        store.proprietaire = qui.map(str::to_string);
+        let mut ui = UiState::default();
+        decider(&mut ui, store, Some("m"));
+        let r = ui.rideaux.expect("la bande");
+        (r.autre.expect("son titre").0, r.onglets[0].1.clone())
+    };
+    let dit = |a: &str, b: &str| (a.to_string(), b.to_string());
+    let sien = dit("rideau de Alice", "Alice");
+    assert_eq!(nom_chez(&mut store, Some("Alice")), sien);
+    assert_eq!(
+        nom_chez(&mut store, None),
+        sien,
+        "sans nom, rien à comparer"
+    );
+    let copie = dit("rideau de Alice, ta copie", "Alice, ta copie");
+    assert_eq!(nom_chez(&mut store, Some("Bob")), copie);
+}
