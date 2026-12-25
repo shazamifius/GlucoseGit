@@ -22,7 +22,7 @@
  {
   "nom": "ENDROIT — un tableau retiré se rejoint",
   "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
-  "avant": "if self.store.board(&endroit.board).is_none() {",
+  "avant": "if self.store.board(&board).is_none() {",
   "apres": "if false {",
   "cmd": [
    "bash",
@@ -162,7 +162,7 @@
  {
   "nom": "ENDROIT — un marqueur paraît sur tous les tableaux",
   "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
-  "avant": "endroit.document == self.depot.document && endroit.board == self.store.active_board_id()",
+  "avant": "endroit.document == self.depot.document\n            && self.nom_du_tableau(endroit) == self.store.active_board_id()",
   "apres": "endroit.document == self.depot.document",
   "cmd": [
    "bash",
