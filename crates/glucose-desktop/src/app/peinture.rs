@@ -192,11 +192,12 @@ impl GlucoseApp {
         let par_la_carte = self.la_carte_pose_les_photos();
         let chrome = self.chrome_sondee(par_la_carte, fenetre);
         let dessus = self.ce_qui_se_pose_dessus();
+        let arrivees = self.marqueurs_d_arrivee();
         let overlay = SceneOverlay {
             // Le rectangle que la main trace sous la grille armée se dessine comme lui (TRACE-1).
             selection_box: self.selection_box.or(self.rectangle_trace_a_l_ecran()),
             editing: self.editing_session.as_ref(),
-            arrivages: &self.depot.en_chemin,
+            arrivages: &arrivees,
             ..dessus.scene(&self.active_guides)
         };
         let lu = (vu(&self.store, &self.disque.voyage), &self.ui, &overlay);

@@ -280,7 +280,7 @@ fn affiche_198_une_video_a_cote_emporte_son_affiche_dans_un_autre_document() {
 
     let mut ailleurs = application(&dossier("formes-affiche-ailleurs"));
     let b = ailleurs.store.project.active_board_id.clone();
-    ailleurs.coller_ces_octets(&b, (0.0, 0.0), formes.lot);
+    ailleurs.coller_ces_octets(ailleurs.endroit_sur(&b, (0.0, 0.0)), formes.lot);
     ailleurs.suivre_les_echanges(true);
     let collee = (ailleurs.store.project.toutes_les_images())
         .find(|i| i.is_video)

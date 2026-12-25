@@ -6,6 +6,7 @@
 //! rien, sinon le report d'une mise à jour qui attendait l'enregistrement.
 
 use crate::app::GlucoseApp;
+use crate::interactions::endroit::Endroit;
 use crate::persist::close::{Apres, Ensuite, Puis};
 use std::path::PathBuf;
 
@@ -17,12 +18,12 @@ pub enum Demande {
     Ouvrir,
     /// Ajouter ce document dans de nouveaux onglets.
     AjouterUnDocument,
-    /// Poser ces images.
-    ImporterDesImages,
+    /// Poser ces images là où l'import a été demandé.
+    ImporterDesImages(Endroit),
     /// Le dossier de la copie de secours en `.md`.
     DossierDeLaCopie,
     /// Lâcher ce dossier là où l'on regarde : son miroir (DISQUE-1).
-    DossierDuDisque,
+    DossierDuDisque(Endroit),
     /// Enregistrer le document ici, puis ce qui suit.
     Enregistrer(Puis),
     /// Écrire ces octets d'image ici, sous cette extension s'il n'en a pas.
@@ -94,8 +95,9 @@ impl GlucoseApp {
         match demande {
             Demande::Ouvrir => self.laisser_puis(Ensuite::Ouvrir(premier)),
             Demande::AjouterUnDocument => self.ajouter_un_document(&premier),
-            Demande::ImporterDesImages => self.importer_des_fichiers(&chemins),
-            Demande::DossierDuDisque => self.drop_files(&chemins),
+            Demande::ImporterDesImages(endroit) | Demande::DossierDuDisque(endroit) => {
+                self.deposer_les_fichiers(&chemins, &endroit);
+            }
             Demande::DossierDeLaCopie => self.allumer_la_copie_md(premier),
             Demande::Retrouver { board, id } => self.relier_au_fichier(&board, &id, &premier),
             Demande::Enregistrer(puis) => {

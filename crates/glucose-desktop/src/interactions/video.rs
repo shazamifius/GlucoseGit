@@ -3,15 +3,14 @@
 //! seulement : un glisser déplace la vidéo, comme toute photo, et la sélectionne toujours.
 
 use crate::app::GlucoseApp;
+use crate::interactions::endroit::Endroit;
 use crate::renderer::video::commandes::{touche, Touche};
 use crate::ui::question::{Question, Reponse, Suite};
-use glucose_core::fixed::Fx;
 use glucose_core::hit_priority::PickOwner;
 use std::path::{Path, PathBuf};
 
-/// Une vidéo qui attend sa réponse : son fichier, et où elle a été lâchée — en virgule fixe,
-/// comme l'arène range les positions (une question se compare).
-pub(crate) type Pose = (PathBuf, (Fx, Fx));
+/// Une vidéo qui attend sa réponse : son fichier, et l'endroit où elle a été lâchée.
+pub(crate) type Pose = (PathBuf, Endroit);
 
 /// **La forme d'une vidéo avant sa première image** : 16:9, le format le plus courant ; elle
 /// prend la sienne quand l'atelier l'a décodée (`Store::mesurer_les_videos`).
@@ -64,7 +63,7 @@ impl GlucoseApp {
             return false;
         }
         let mut poses = match self.ui.question.take() {
-            Some((_, Suite::Videos { board: b, poses })) if b == board => poses,
+            Some((_, Suite::Videos { poses })) => poses,
             autre => {
                 if let Some((_, suite)) = autre {
                     self.laisser(suite);
@@ -72,35 +71,37 @@ impl GlucoseApp {
                 Vec::new()
             }
         };
-        poses.push((path.to_path_buf(), (Fx::from_f64(ou.0), Fx::from_f64(ou.1))));
+        poses.push((path.to_path_buf(), self.endroit_sur(board, ou)));
         let question = question_des_videos(&poses);
-        let suite = Suite::Videos {
-            board: board.to_string(),
-            poses,
-        };
-        self.demander(question, suite);
+        self.demander(question, Suite::Videos { poses });
         true
     }
 
     /// Combien de vidéos déposées attendent leur question.
     pub(crate) fn videos_en_question(&self) -> usize {
         match &self.ui.question {
-            Some((_, Suite::Videos { poses, .. })) => poses.len(),
+            Some((_, Suite::Videos { poses })) => poses.len(),
             _ => 0,
         }
     }
 
     /// **La réponse** : les vidéos se posent, dans le document ou à côté, d'un seul geste ;
     /// « Annuler » n'en pose aucune.
-    pub(crate) fn repondre_aux_videos(&mut self, board: &str, poses: &[Pose], reponse: Reponse) {
+    pub(crate) fn repondre_aux_videos(&mut self, poses: &[Pose], reponse: Reponse) {
         let a_cote = match reponse {
             Reponse::Oui => false,
             Reponse::Non => true,
             _ => return self.rendre_les_copies_recues(poses),
         };
         self.store.begin_live_edit();
-        for (path, (x, y)) in poses {
-            let cle = self.poser_la_video(board, path, (x.to_f64(), y.to_f64()), a_cote);
+        for (path, endroit) in poses {
+            let posee = self.poser_a(endroit, |app, board, ou| {
+                app.poser_la_video(board, path, ou, a_cote)
+            });
+            let Some(cle) = posee else {
+                self.rendre_les_copies(std::slice::from_ref(path));
+                continue;
+            };
             // Dans le document, une copie reçue y est deux fois : elle se retire une fois scellée.
             if let Some(cle) = cle.filter(|_| !a_cote && self.est_recue(path)) {
                 self.depot.a_retirer.push((cle, path.clone()));
@@ -114,7 +115,14 @@ impl GlucoseApp {
     /// vidéo partagée au téléphone se copie dans le dossier privé de Glucose, que l'utilisateur ne
     /// voit pas : « Annuler », ou la question fermée sans réponse, l'y laissaient pour rien.
     pub(crate) fn rendre_les_copies_recues(&mut self, poses: &[Pose]) {
-        for (chemin, _) in poses.iter().filter(|(p, _)| self.est_recue(p)) {
+        for (chemin, _) in poses {
+            self.rendre_les_copies(std::slice::from_ref(chemin));
+        }
+    }
+
+    /// Parmi ces fichiers, ceux que Glucose avait reçus se retirent : rien ne les désignera.
+    pub(crate) fn rendre_les_copies(&mut self, fichiers: &[PathBuf]) {
+        for chemin in fichiers.iter().filter(|p| self.est_recue(p)) {
             retirer(chemin);
         }
     }
@@ -123,7 +131,7 @@ impl GlucoseApp {
     /// qu'elle tenait se rend.
     pub(crate) fn laisser(&mut self, suite: Suite) {
         match suite {
-            Suite::Videos { poses, .. } => self.rendre_les_copies_recues(&poses),
+            Suite::Videos { poses } => self.rendre_les_copies_recues(&poses),
             // Un chemin qu'on n'écrira pas : on a renoncé, et ce qui l'attendait le sait.
             Suite::Chemin(attente) => self.suivre_le_choix(attente.demande, None),
             _ => {}

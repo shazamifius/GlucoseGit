@@ -21,9 +21,9 @@
 //! Le chemin est celui de tout dépôt — l'annonce, le marqueur, la livraison par numéro — et il
 //! ne dépend d'aucun pont : un lien de Windows se rattrape aussi sous Linux.
 
+use super::Attendue;
 use crate::app::GlucoseApp;
 use crate::interactions::drop::{rendu_d_un_ensemble, Lot};
-use crate::params::Arrivage;
 use crate::plateforme::moisson::{self, Depot, Moisson};
 use crate::plateforme::rapatrier::{self, Recherche};
 use glucose_core::store::journal::Etiquette;
@@ -166,11 +166,12 @@ impl GlucoseApp {
         let hote = crate::plateforme::sources::decouper(&lien.adresse)
             .map(|a| a.hote)
             .unwrap_or_default();
-        self.depot.en_chemin.push(Arrivage {
+        let endroit = self.endroit_sur(&lien.board, (lien.boite.left, lien.boite.top));
+        self.depot.en_chemin.push(Attendue {
             numero,
-            monde: (lien.boite.left, lien.boite.top),
+            endroit,
             lien: Some(lien.boite),
-            hote,
+            hote: Some(hote),
         });
         let relances = &mut self.depot.relances;
         relances.liens.insert(numero, (lien.board, lien.id, voulu));
@@ -195,12 +196,7 @@ impl GlucoseApp {
     /// **La livraison d'une relance**, si ce numéro en est une : le lien laisse sa place à
     /// l'image en un seul geste, ou reste, et le message dit pourquoi. Rend `false` si ce
     /// numéro n'est pas une relance — c'est alors un dépôt ordinaire.
-    pub(super) fn livrer_une_relance(
-        &mut self,
-        numero: Option<u64>,
-        moisson: &Moisson,
-        coin: Option<(f64, f64)>,
-    ) -> bool {
+    pub(super) fn livrer_une_relance(&mut self, numero: Option<u64>, moisson: &Moisson) -> bool {
         let Some((board, id, voulu)) = numero.and_then(|n| self.depot.relances.liens.remove(&n))
         else {
             return false;
@@ -231,8 +227,12 @@ impl GlucoseApp {
         }
         // Un seul geste : le lien part, l'image arrive à son coin. Une image qui se voit à sa
         // place se tait, comme un collage. Si rien n'a pu se poser, le geste s'abandonne — le
-        // lien ne part jamais seul.
-        let coin = coin.unwrap_or((0.0, 0.0));
+        // lien ne part jamais seul. Son coin est celui du lien d'aujourd'hui : il a pu bouger pendant la recherche.
+        let boite = (self.store.project.annotation(&board, &id)).and_then(Annotation::rect);
+        let Some(boite) = boite else {
+            return true;
+        };
+        let coin = (boite.left, boite.top);
         self.store.begin_live_edit();
         self.store.remove_annotations(&board, &[id.as_str()]);
         let mots = posee.as_ref().and_then(|p| p.mots.clone());

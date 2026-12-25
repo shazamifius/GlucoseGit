@@ -104,6 +104,17 @@ impl Etat {
         let ou = (g.position.0 * k, g.position.1 * k);
         let connexion = self.connexion.clone();
         let (vers, reveil) = (self.depots.0.clone(), Arc::clone(&self.depots.1));
+        // Le geste s'annonce avant la lecture : l'endroit est celui du lâcher, quel que soit ce qu'on regarde ensuite.
+        let numero = rapatrier::numero_suivant();
+        let annonce = Depot::EnChemin {
+            numero,
+            ou: Some(ou),
+            hote: None,
+        };
+        if vers.send(annonce).is_err() {
+            return;
+        }
+        reveil();
         std::thread::spawn(move || {
             let types = g.mimes.types();
             let (mut moisson, essais) = depot::recolter(&types, |t| {
@@ -122,18 +133,18 @@ impl Etat {
             moisson.ou = Some(ou);
             let sorties = (vers.clone(), Arc::clone(&reveil));
             if !essais.is_empty() && !moisson.recus.is_empty() {
-                rapatrier::ameliorer(essais, moisson, sorties);
+                rapatrier::ameliorer(numero, essais, moisson, sorties);
             } else if !essais.is_empty() {
-                rapatrier::rapatrier(essais, moisson, sorties);
-            } else if (!moisson.est_vide() || moisson.echec.is_some())
-                && vers
-                    .send(Depot::Pose {
-                        numero: None,
-                        moisson: moisson.into(),
-                    })
-                    .is_ok()
-            {
-                reveil();
+                rapatrier::rapatrier(numero, essais, moisson, sorties);
+            } else {
+                // Même vide : la livraison clôt l'annonce.
+                let pose = Depot::Pose {
+                    numero: Some(numero),
+                    moisson: moisson.into(),
+                };
+                if vers.send(pose).is_ok() {
+                    reveil();
+                }
             }
         });
     }

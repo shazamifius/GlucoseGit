@@ -347,8 +347,8 @@
  {
   "nom": "523 — la page partagée commence au milieu",
   "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
-  "avant": "let ou = (x - a_gauche, y);",
-  "apres": "let _ = a_gauche;\n        let ou = (x, y);",
+  "avant": "(x - a_gauche, y)",
+  "apres": "(x - a_gauche * 0.0, y)",
   "cmd": [
    "cargo",
    "test",

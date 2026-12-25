@@ -293,7 +293,7 @@ fn bug_151_un_echec_du_presse_papiers_se_dit_avec_sa_cause() {
     let toast = |a: &GlucoseApp| a.ui.current_toast.as_ref().map(|t| t.message.clone());
 
     assert!(
-        a.coller_un_lot(&board, (0.0, 0.0)),
+        a.coller_un_lot(&a.endroit_sur(&board, (0.0, 0.0))),
         "le collage s'arrête au lot illisible"
     );
     assert!(

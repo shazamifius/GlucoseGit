@@ -15,7 +15,7 @@ fn app() -> GlucoseApp {
 }
 
 fn tableau(app: &GlucoseApp) -> Cible {
-    Cible::Tableau(app.store.project.active_board_id.clone(), (0.0, 0.0))
+    Cible::Tableau(app.endroit((0.0, 0.0)))
 }
 
 /// Une application qui répond quand l'épreuve le veut : lâcher l'envoi, c'est la voir tomber.
@@ -189,4 +189,57 @@ fn bug_305_le_fil_lit_le_lot_puis_le_reste() {
         "illisible : il le dit"
     );
     presse_papiers::oublier_le_sien();
+}
+
+/// **Un collage lent se pose sur le tableau de son `Ctrl+V`**, quelle que soit sa forme ; ce tableau parti, rien
+/// ne se colle, et cela se dit.
+#[test]
+fn endroit_un_collage_lent_reste_sur_son_tableau() {
+    let formes: [fn() -> Forme; 4] = [
+        || {
+            Forme::Fichiers(vec![
+                concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml").into()
+            ])
+        },
+        || Forme::Texte("bonjour".into()),
+        || {
+            Forme::Image(Pixels {
+                width: 1,
+                height: 1,
+                bytes: vec![255; 4],
+            })
+        },
+        || {
+            let mut lot = glucose_core::types::Project::new("lot");
+            let board = &mut lot.boards[0];
+            (board.annotations).push(Annotation::text("t", 0.0, 0.0, "copié"));
+            let octets = glucose_core::persist::encode(&lot, &Default::default(), 0);
+            Forme::Lot(Box::new(
+                glucose_core::persist::decode(&octets).expect("un lot"),
+            ))
+        },
+    ];
+    for (i, forme) in formes.into_iter().enumerate() {
+        for parti in [false, true] {
+            let mut app = app();
+            let ailleurs = app.store.project.active_board_id.clone();
+            let ici = app.store.add_board("ici");
+            app.store.set_active_board_id(&ici);
+            let cible = tableau(&app);
+            let lente = une_lente(&mut app, cible);
+            app.store.set_active_board_id(&ailleurs);
+            if parti {
+                app.store.try_remove_board(&ici).expect("retiré");
+            }
+            let compte = |app: &GlucoseApp, b: &str| {
+                (app.store.board(b)).map_or(0, |b| b.images.len() + b.annotations.len())
+            };
+            lente.send(Ok(Some(forme()))).expect("elle attend");
+            app.suivre_les_echanges(true);
+            assert_eq!(compte(&app, &ailleurs), 0, "forme {i} : rien ici");
+            assert_eq!(compte(&app, &ici), usize::from(!parti), "forme {i}");
+            let dit = app.ui.toast_message().unwrap_or_default();
+            assert_eq!(dit.contains("rien n'est posé"), parti, "forme {i} : {dit}");
+        }
+    }
 }

@@ -49,13 +49,15 @@ pub fn numero_suivant() -> u64 {
 /// L'annonce part **avant** le fil, depuis l'instant du lâcher : c'est elle qui fait paraître
 /// le marqueur au point de dépôt pendant la seconde qu'il faut — mesurée à 0,8 à 1,4 s sur
 /// trois épingles réelles, dont l'essentiel avant le premier octet de l'image.
+///
+/// `numero` est celui du geste : s'il s'est déjà annoncé, l'image va là où il l'a demandée.
 pub fn rapatrier(
+    numero: u64,
     file: Vec<Candidat>,
     repli: Moisson,
     (vers, reveil): (Sender<Depot>, super::Reveil),
 ) {
-    let numero = numero_suivant();
-    let hote = hote_de(&file);
+    let hote = Some(hote_de(&file));
     let ou = repli.ou;
     if vers.send(Depot::EnChemin { numero, ou, hote }).is_err() {
         return;

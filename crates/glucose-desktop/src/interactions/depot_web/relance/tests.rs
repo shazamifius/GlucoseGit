@@ -50,7 +50,7 @@ fn deposer_un_repli(app: &mut GlucoseApp) -> String {
     app.recevoir_le_depot(Depot::EnChemin {
         numero,
         ou: None,
-        hote: "fr.pinterest.com".into(),
+        hote: Some("fr.pinterest.com".into()),
     });
     app.recevoir_le_depot(Depot::Pose {
         numero: Some(numero),
@@ -193,7 +193,7 @@ fn test_le_lien_se_remplace_par_son_image_en_un_geste() {
         1,
         "le marqueur paraît au coin du lien"
     );
-    assert_eq!(app.depot.en_chemin[0].monde, coin);
+    assert_eq!(app.marqueurs_d_arrivee()[0].monde, coin);
     attendre_les_livraisons(&mut app);
 
     assert_eq!(nombre(&app), (0, 1), "le lien est parti, l'image est là");
@@ -204,6 +204,22 @@ fn test_le_lien_se_remplace_par_son_image_en_un_geste() {
     assert!(app.store.undo());
     assert_eq!(nombre(&app), (1, 0), "Ctrl+Z rend le lien");
     assert_eq!(app.store.active_board().expect("").annotations[0].id(), id);
+}
+
+/// **Un lien déplacé pendant la recherche** : l'image prend la place où il est, pas celle où il était.
+#[test]
+fn endroit_l_image_vient_la_ou_est_son_lien() {
+    let mut app = app();
+    let id = deposer_un_repli(&mut app);
+    app.depot.relances.recherche = trouve;
+    cliquer(&mut app, MenuAction::RemplacerParLImage);
+    let board = app.store.active_board_id().to_string();
+    (app.store).update_annotation(&board, &id, |a| a.translate(5000.0, 0.0));
+    let boite = app.store.active_board().expect("un tableau").annotations[0].rect();
+    let boite = boite.expect("sa boîte");
+    attendre_les_livraisons(&mut app);
+    let image = &app.store.active_board().expect("un tableau").images[0];
+    assert_eq!((image.x, image.y), (boite.left, boite.top));
 }
 
 /// **Si l'image ne vient toujours pas, le lien reste, et le message dit pourquoi.**

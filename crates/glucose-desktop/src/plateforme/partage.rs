@@ -52,6 +52,8 @@ pub const RIEN: &str = "Ce partage est vide : ni image, ni lien, ni texte";
 /// **Un partage**, tel que la frontière le confie.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Partage {
+    /// Le numéro de son annonce ([`annoncer`]).
+    pub numero: Option<u64>,
     /// Les fichiers lus, dans l'ordre du partage.
     pub recus: Vec<Recu>,
     /// **Les fichiers copiés sur le disque** sans passer par la mémoire : une vidéo, qui pèse souvent plus que la
@@ -303,6 +305,8 @@ pub fn router(partage: Partage) -> Route {
         manques,
         texte,
         ou,
+        // Celui qui confie le partage l'a déjà lu.
+        numero: _,
     } = partage;
     let remarque = dire_les_manques(&manques);
     let liens = texte.as_deref().map(adresses).unwrap_or_default();
@@ -368,8 +372,14 @@ fn dire_les_manques(manques: &[String]) -> Option<String> {
 
 /// La boîte aux lettres : les partages arrivés avant la fenêtre, et le pont de celle-ci.
 struct Boite {
-    attente: Vec<Partage>,
+    attente: Vec<Arrivant>,
     pont: Option<(Sender<Depot>, Reveil)>,
+}
+
+/// Ce qui attend la fenêtre, dans l'ordre.
+enum Arrivant {
+    Annonce(u64),
+    Partage(Partage),
 }
 
 static BOITE: Mutex<Boite> = Mutex::new(Boite {
@@ -377,13 +387,25 @@ static BOITE: Mutex<Boite> = Mutex::new(Boite {
     pont: None,
 });
 
+/// **Un partage commence** : ses fichiers vont se lire, et cela peut durer. Rend son numéro, que le partage
+/// portera : il se posera sur ce qu'on regarde maintenant.
+pub fn annoncer() -> u64 {
+    let numero = rapatrier::numero_suivant();
+    arriver(Arrivant::Annonce(numero));
+    numero
+}
+
 /// **Reçoit un partage**, de n'importe quel fil : il part tout de suite si la fenêtre est
 /// là, et l'attend sinon.
 pub fn recevoir(partage: Partage) {
+    arriver(Arrivant::Partage(partage));
+}
+
+fn arriver(arrivant: Arrivant) {
     let mut boite = BOITE.lock().unwrap_or_else(PoisonError::into_inner);
     match &boite.pont {
-        Some(pont) => livrer(partage, pont.clone()),
-        None => boite.attente.push(partage),
+        Some(pont) => livrer(arrivant, pont.clone()),
+        None => boite.attente.push(arrivant),
     }
 }
 
@@ -395,8 +417,8 @@ pub fn recevoir(partage: Partage) {
 pub(super) fn brancher(vers: Sender<Depot>, reveil: Reveil) -> Branchement {
     let mut boite = BOITE.lock().unwrap_or_else(PoisonError::into_inner);
     let pont = (vers, reveil);
-    for partage in std::mem::take(&mut boite.attente) {
-        livrer(partage, pont.clone());
+    for arrivant in std::mem::take(&mut boite.attente) {
+        livrer(arrivant, pont.clone());
     }
     boite.pont = Some(pont);
     Branchement
@@ -439,12 +461,27 @@ pub fn choisir(quoi: Choix) -> bool {
 }
 
 /// Fait partir un partage par ce pont, et réveille la boucle : elle dort peut-être.
-fn livrer(partage: Partage, (vers, reveil): (Sender<Depot>, Reveil)) {
+fn livrer(arrivant: Arrivant, (vers, reveil): (Sender<Depot>, Reveil)) {
+    let partage = match arrivant {
+        Arrivant::Partage(partage) => partage,
+        Arrivant::Annonce(numero) => {
+            let annonce = Depot::EnChemin {
+                numero,
+                ou: None,
+                hote: None,
+            };
+            if vers.send(annonce).is_ok() {
+                reveil();
+            }
+            return;
+        }
+    };
+    let numero = partage.numero;
     match router(partage) {
         Route::Poser(moisson) => {
             if vers
                 .send(Depot::Pose {
-                    numero: None,
+                    numero,
                     moisson: moisson.into(),
                 })
                 .is_err()
@@ -453,13 +490,20 @@ fn livrer(partage: Partage, (vers, reveil): (Sender<Depot>, Reveil)) {
             }
         }
         Route::Adresse(adresse, mots, ou) => {
-            if vers.send(Depot::Adresse { adresse, mots, ou }).is_err() {
+            let depot = Depot::Adresse {
+                numero,
+                adresse,
+                mots,
+                ou,
+            };
+            if vers.send(depot).is_err() {
                 return;
             }
         }
         // L'annonce part avant le fil du téléchargement : le réveil la fait paraître.
         Route::Rapatrier(liens, repli) => {
             rapatrier::rapatrier(
+                numero.unwrap_or_else(rapatrier::numero_suivant),
                 super::sources::candidats(&liens),
                 repli,
                 (vers, reveil.clone()),

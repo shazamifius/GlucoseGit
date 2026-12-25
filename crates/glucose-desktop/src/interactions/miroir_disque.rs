@@ -161,10 +161,11 @@ impl GlucoseApp {
     /// encore de quoi choisir un dossier (le SAF, fiche 164 § 4) : la commande n'y est pas offerte
     /// (`commandes::applique`).
     pub(crate) fn choisir_un_dossier_du_disque(&mut self) {
+        let endroit = self.endroit(self.drop_origin(None));
         self.demander_un_fichier(
             crate::dialogue::fichier(),
             crate::dialogue::Mode::Dossier,
-            crate::persist::choix::Demande::DossierDuDisque,
+            crate::persist::choix::Demande::DossierDuDisque(endroit),
         );
     }
 

@@ -1,7 +1,7 @@
 //! **Ce qu'une autre application partage vers Glucose** (PARTAGE-1, fiche 56) : l'activité
 //! Java a ouvert les fichiers, Rust les lit et les confie au dépôt de Glucose.
 
-use glucose_desktop::plateforme::partage::{recevoir, Partage};
+use glucose_desktop::plateforme::partage::{annoncer, recevoir, Partage};
 use jni::objects::{JClass, JIntArray, JLongArray, JObjectArray, JString};
 use jni::refs::Reference;
 use jni::{Env, EnvUnowned};
@@ -17,6 +17,16 @@ type Arguments = (
     Option<String>,
 );
 
+/// `MainActivity.annoncerUnPartage`, avant d'ouvrir le premier fichier : le partage se posera sur ce qu'on
+/// regarde à cet instant, même si sa lecture dure. Rend le numéro que `recevoirUnPartage` rapporte.
+#[no_mangle]
+pub extern "system" fn Java_com_glucose_app_MainActivity_annoncerUnPartage<'l>(
+    _env: EnvUnowned<'l>,
+    _classe: JClass<'l>,
+) -> jni::sys::jlong {
+    i64::try_from(annoncer()).unwrap_or(-1)
+}
+
 /// `MainActivity.recevoirUnPartage`, sur le fil de Java qui a ouvert les fichiers — jamais
 /// celui de l'interface : la lecture peut prendre son temps.
 #[no_mangle]
@@ -28,6 +38,7 @@ pub extern "system" fn Java_com_glucose_app_MainActivity_recevoirUnPartage<'l>(
     longueurs: JLongArray<'l>,
     noms: JObjectArray<'l, JString<'l>>,
     texte: JString<'l>,
+    numero: jni::sys::jlong,
 ) {
     let lus = env
         .with_env(|env| -> jni::errors::Result<_> {
@@ -42,6 +53,7 @@ pub extern "system" fn Java_com_glucose_app_MainActivity_recevoirUnPartage<'l>(
         return;
     };
     let mut partage = Partage {
+        numero: u64::try_from(numero).ok(),
         texte,
         ..Partage::default()
     };

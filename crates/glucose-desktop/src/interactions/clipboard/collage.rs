@@ -13,6 +13,7 @@
 
 use super::lot::{recevoir, Reponse};
 use crate::app::GlucoseApp;
+use crate::interactions::endroit::Endroit;
 use crate::interactions::presse_papiers::{self, Acces, Lu};
 use crate::interactions::question::frappe::OuEcrire;
 use crate::plateforme::presse_papiers::LotALire;
@@ -41,8 +42,8 @@ pub(super) enum Forme {
 /// **Où un collage visait**, au moment du geste.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Cible {
-    /// Ce tableau, en ce point du monde.
-    Tableau(String, (f64, f64)),
+    /// Cet endroit d'un tableau.
+    Tableau(Endroit),
     /// Le texte qu'on écrivait, par son identifiant.
     Saisie(String),
     /// Le champ d'une question, ou la discussion ; et le titre de la question alors posée.
@@ -119,10 +120,10 @@ fn retenir<T>(lu: Lu<T>, cause: &mut Option<String>) -> Option<T> {
 impl GlucoseApp {
     /// Coller sur le tableau, sous le curseur.
     pub fn paste_from_clipboard(&mut self) {
-        let board = self.store.project.active_board_id.clone();
         let ou = (self.store.viewport()).vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
+        let endroit = self.endroit(ou);
         // Notre propre copie se prépare encore : le collage attend son tour.
-        if self.echanges.attendre_la_copie(&board, ou) {
+        if self.echanges.attendre_la_copie(&endroit) {
             return;
         }
         // **Le presse-papiers d'Android** (fiche 171) : il se lit une fois — chaque lecture des données
@@ -131,15 +132,15 @@ impl GlucoseApp {
         {
             use crate::plateforme::presse_papiers::telephone::{self, Colle};
             if telephone::disponible().is_ok() {
-                if !self.coller_un_lot(&board, ou) {
+                if !self.coller_un_lot(&endroit) {
                     if let Some(Colle::Texte(texte)) = telephone::coller(self.mouse_pos) {
-                        self.coller_un_texte(&board, ou, &texte);
+                        self.poser_la_forme(&endroit, Forme::Texte(texte));
                     }
                 }
                 return;
             }
         }
-        self.lire_pour(Cible::Tableau(board, ou), lire_tout);
+        self.lire_pour(Cible::Tableau(endroit), lire_tout);
     }
 
     /// **Coller un texte** là où l'on écrit.
@@ -180,9 +181,8 @@ impl GlucoseApp {
     }
 
     /// **Colle un lot** — du presse-papiers, ou d'un glisser. Il se lit et se relit sur un fil à part.
-    pub(super) fn coller_ce_lot(&mut self, board: &str, centre: (f64, f64), lot: LotALire) {
-        let cible = Cible::Tableau(board.to_string(), centre);
-        self.lire_ailleurs(cible, move || lire_le_lot(lot));
+    pub(super) fn coller_ce_lot(&mut self, endroit: Endroit, lot: LotALire) {
+        self.lire_ailleurs(Cible::Tableau(endroit), move || lire_le_lot(lot));
     }
 
     /// **Pose ce qui est revenu.** Une lecture qui tarde ne retient pas les suivantes. `attendre` : les
@@ -220,7 +220,7 @@ impl GlucoseApp {
             // Personne n'a demandé à coller : la question du code reste vide, et c'est tout.
             (Cible::Code, Err(_)) | (_, Ok(None)) => {}
             (_, Err(e)) => self.echec_presse_papiers(e),
-            (Cible::Tableau(board, ou), Ok(Some(forme))) => self.poser_la_forme(&board, ou, forme),
+            (Cible::Tableau(endroit), Ok(Some(forme))) => self.poser_la_forme(&endroit, forme),
             (Cible::Code, Ok(Some(Forme::Texte(t)))) => self.proposer_le_code_copie(&t),
             (_, Ok(Some(Forme::Texte(t)))) => {
                 // Le modèle ne connaît qu'un saut de ligne : un `\r` serait un caractère invisible à
@@ -249,17 +249,17 @@ impl GlucoseApp {
         Cible::Champ(ou, titre)
     }
 
-    /// Pose cette forme sur le tableau.
-    fn poser_la_forme(&mut self, board: &str, ou: (f64, f64), forme: Forme) {
-        match forme {
-            Forme::Lot(fichier) => self.poser_un_lot_lu(*fichier, board, ou),
+    /// Pose cette forme là où le geste l'a demandée.
+    fn poser_la_forme(&mut self, endroit: &Endroit, forme: Forme) {
+        self.poser_a(endroit, |app, board, ou| match forme {
+            Forme::Lot(fichier) => app.poser_un_lot_lu(*fichier, endroit.clone()),
             // Une image bitmap — navigateur, capture d'écran.
-            Forme::Image(pixels) => self.coller_image(board, &pixels, ou),
+            Forme::Image(pixels) => app.coller_image(board, &pixels, ou),
             // Des fichiers copiés dans un gestionnaire de fichiers (fiche 100) : ils se posent sous le
             // curseur comme s'ils y étaient déposés, en un seul geste.
-            Forme::Fichiers(fichiers) => self.deposer(&fichiers, Vec::new(), &[], ou, None),
-            Forme::Texte(texte) => self.coller_un_texte(board, ou, &texte),
-        }
+            Forme::Fichiers(fichiers) => app.deposer_les_fichiers(&fichiers, endroit),
+            Forme::Texte(texte) => app.coller_un_texte(board, ou, &texte),
+        });
     }
 }
 

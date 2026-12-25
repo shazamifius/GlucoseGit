@@ -38,6 +38,7 @@
 //! où suivre Glucose Tauri à l'identique serait le suivre dans une faute.
 
 use crate::app::GlucoseApp;
+use crate::interactions::endroit::Endroit;
 use crate::plateforme::moisson::{self, Recu};
 use glucose_core::file_kind;
 use glucose_core::store::agents::Maison;
@@ -45,12 +46,13 @@ use glucose_core::store::journal::Etiquette;
 use glucose_core::types::Annotation;
 use std::path::{Path, PathBuf};
 
+mod explorateur;
 mod lisible;
 mod lot;
 mod rendu;
 pub(crate) use lot::Lot;
 pub(crate) use rendu::rendu_d_un_ensemble;
-use rendu::{avec_l_echec, avec_les_remarques, compte_rendu};
+use rendu::{avec_l_echec, avec_les_remarques, compte_rendu, la_ou_il_etait};
 
 /// Décalage entre deux nœuds d'un même lot, en unités monde — la cascade de Glucose Tauri.
 const CASCADE: f64 = 28.0;
@@ -172,6 +174,11 @@ impl GlucoseApp {
         self.deposer(paths, Vec::new(), &[], origine, None);
     }
 
+    /// **Pose ces fichiers à l'endroit d'un geste passé** — un choix qui revient du sélecteur, un collage lent.
+    pub(crate) fn deposer_les_fichiers(&mut self, paths: &[PathBuf], endroit: &Endroit) {
+        self.deposer_le_lot(Lot::de(paths, Vec::new(), &[]), endroit, None);
+    }
+
     /// **Tout ce qu'un dépôt apporte, posé en une fois** — des fichiers, des adresses, ou les
     /// deux (DEPOT-WEB-1).
     ///
@@ -190,7 +197,8 @@ impl GlucoseApp {
         origine: (f64, f64),
         echec: Option<&str>,
     ) {
-        self.deposer_le_lot(Lot::de(paths, recus, liens), origine, echec);
+        let endroit = self.endroit(origine);
+        self.deposer_le_lot(Lot::de(paths, recus, liens), &endroit, echec);
     }
 
     /// **Pose ce lot en un geste**, rend compte, et rend les images posées — c'est par elles
@@ -198,7 +206,7 @@ impl GlucoseApp {
     pub(crate) fn deposer_le_lot(
         &mut self,
         lot: Lot,
-        origine: (f64, f64),
+        endroit: &Endroit,
         echec: Option<&str>,
     ) -> Vec<String> {
         let attendus = lot.attendus();
@@ -210,7 +218,24 @@ impl GlucoseApp {
             }
             return Vec::new();
         }
-        let board = self.store.project.active_board_id.clone();
+        let fichiers = lot.fichiers.clone();
+        let posees = self.poser_a(endroit, |app, board, origine| {
+            app.poser_d_un_geste(lot, (board, origine), echec)
+        });
+        posees.unwrap_or_else(|| {
+            self.rendre_les_copies(&fichiers);
+            Vec::new()
+        })
+    }
+
+    /// Le geste de [`Self::deposer_le_lot`], sur ce tableau et en ce point.
+    fn poser_d_un_geste(
+        &mut self,
+        lot: Lot,
+        (board, origine): (&str, (f64, f64)),
+        echec: Option<&str>,
+    ) -> Vec<String> {
+        let attendus = lot.attendus();
         let des_liens = !lot.liens.is_empty();
         self.poser_ce_qui_est_ecrit();
         let (apercu, page) = (lot.apercu, lot.origine.clone());
@@ -218,20 +243,20 @@ impl GlucoseApp {
         self.depot.remarques.clear();
         self.depot.remarques.extend(lot.remarque.clone());
         let avant = self.depot.posees.len();
-        let deja = self.store.ids_des_images(&board);
+        let deja = self.store.ids_des_images(board);
         let en_question = self.videos_en_question();
-        let placed = self.poser_le_lot(&board, lot, origine);
+        let placed = self.poser_le_lot(board, lot, origine);
         let posees = self.depot.posees.split_off(avant);
-        self.retenir_l_adresse(&board, &posees, page.as_deref());
+        self.retenir_l_adresse(board, &posees, page.as_deref());
         // Lâché sur un storyboard, le lot le remplit, une image par case vide —
         // dans le même geste, qu'un seul `Ctrl+Z` défait.
         let neuves: Vec<String> = self
             .store
-            .ids_des_images(&board)
+            .ids_des_images(board)
             .into_iter()
             .filter(|id| !deja.contains(id))
             .collect();
-        self.store.ajuster_dans_les_cases(&board, &neuves);
+        self.store.ajuster_dans_les_cases(board, &neuves);
         match apercu {
             // L'original qui prendra sa place sera le même pas : un seul `Ctrl+Z`.
             Some(numero) => self.store.end_live_edit_etiquete(Etiquette::Depot(numero)),
@@ -244,6 +269,7 @@ impl GlucoseApp {
         // Une vidéo n'est pas encore posée : sa question parle pour elle (VIDEO-2).
         let demandees = self.videos_en_question().saturating_sub(en_question);
         let rendu = compte_rendu(placed - demandees, attendus - placed);
+        let rendu = la_ou_il_etait(rendu, board == self.store.active_board_id());
         let rendu = avec_les_remarques(rendu, &std::mem::take(&mut self.depot.remarques));
         let message = avec_l_echec(rendu, echec, des_liens);
         match placed < attendus {
@@ -295,10 +321,7 @@ impl GlucoseApp {
         if let Some(nom) = &lot.ensemble {
             let (posees, proportion) = (&self.depot.posees[deja..], self.proportion_de_l_ecran());
             if let Some(m) = self.store.rassembler(board, posees, nom, proportion) {
-                // Elle a pris la place libre, peut-être hors de l'écran : la vue y va.
-                self.store.clear_selection();
-                self.store.select_annotation(m.clone(), false);
-                self.voler_vers_le_noeud(&m);
+                self.montrer_l_ensemble(board, m);
             }
         }
         placed
@@ -542,54 +565,6 @@ impl GlucoseApp {
         self.ouvrir_la_tuile(&path);
         true
     }
-
-    pub(crate) fn montrer_dans_l_explorateur(&mut self, path: &str) {
-        if !reveal(path) {
-            self.ui
-                .show_toast("Impossible d'ouvrir l'explorateur".to_string());
-        }
-    }
-}
-
-/// Montre un fichier dans l'explorateur du système, sélectionné mais **pas lancé**.
-///
-/// `explorer /select,"…"` sélectionne l'entrée dans son dossier ; la syntaxe sans espace
-/// après la virgule est celle qu'attend l'Explorateur, et elle n'est pas négociable. Son
-/// code de retour ne dit rien d'utile — il vaut 1 même quand la fenêtre s'ouvre —, donc on
-/// ne juge que le démarrage du processus.
-#[cfg(target_os = "windows")]
-fn reveal(path: &str) -> bool {
-    use std::os::windows::process::CommandExt;
-    /// `CREATE_NO_WINDOW` : pas de console noire qui clignote derrière la fenêtre.
-    const SANS_CONSOLE: u32 = 0x0800_0000;
-    std::process::Command::new("explorer")
-        .raw_arg(format!("/select,\"{path}\""))
-        .creation_flags(SANS_CONSOLE)
-        .spawn()
-        .is_ok()
-}
-
-/// Montre un fichier dans le Finder, sélectionné mais **pas lancé**.
-#[cfg(target_os = "macos")]
-fn reveal(path: &str) -> bool {
-    std::process::Command::new("open")
-        .args(["-R", path])
-        .spawn()
-        .is_ok()
-}
-
-/// Ouvre le dossier qui contient le fichier — aucun gestionnaire de fichiers n'est commun à
-/// tous les bureaux Linux, mais tous savent ouvrir un dossier.
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
-fn reveal(path: &str) -> bool {
-    // Un dossier, rien d'autre : `xdg-open` lancerait le fichier qu'on lui donnerait.
-    let Some(parent) = Path::new(path).parent().filter(|p| p.is_dir()) else {
-        return false;
-    };
-    std::process::Command::new("xdg-open")
-        .arg(parent)
-        .spawn()
-        .is_ok()
 }
 
 #[cfg(test)]

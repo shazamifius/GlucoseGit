@@ -203,7 +203,6 @@ pub enum Suite {
     Plugin(crate::app::plugins::Etape),
     /// **Des vidéos déposées** : dans le document, ou à côté (VIDEO-2, fiche 170).
     Videos {
-        board: String,
         poses: Vec<crate::interactions::video::Pose>,
     },
     /// **Le nouveau nom de ce dossier** (RENOMMER-1, fiche 120).

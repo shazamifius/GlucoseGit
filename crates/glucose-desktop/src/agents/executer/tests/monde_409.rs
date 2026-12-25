@@ -106,7 +106,7 @@ fn monde_409_un_lot_colle_hors_du_monde_y_revient() {
     let bulle = Annotation::membrane("m", 0.0, 0.0, 1e30, -500.0);
     lot.boards[0].annotations.push(bulle);
     let octets = glucose_core::persist::encode(&lot, &glucose_core::types::AssetStore::new(), 0);
-    app.coller_ces_octets(&tableau, (0.0, 0.0), octets);
+    app.coller_ces_octets(app.endroit_sur(&tableau, (0.0, 0.0)), octets);
     app.suivre_les_echanges(true);
     assert_eq!(
         app.store.ramenes_au_monde.len(),

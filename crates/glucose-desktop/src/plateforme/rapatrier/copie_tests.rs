@@ -103,7 +103,7 @@ fn glisser_462_une_plus_grande_prend_la_place_de_la_livree() {
             ..Moisson::default()
         };
         let file = vec![Candidat::Image(format!("{ici}/{chemin}.png"))];
-        ameliorer(file, copie, (vers, Arc::new(|| {})));
+        ameliorer(7, file, copie, (vers, Arc::new(|| {})));
         let Ok(Depot::EnChemin { numero, .. }) = recu.recv() else {
             panic!("d'abord l'annonce");
         };

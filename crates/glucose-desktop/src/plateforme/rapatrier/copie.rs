@@ -5,23 +5,23 @@
 
 use super::super::moisson::{Depot, Moisson, Recu};
 use super::super::piste::Piste;
-use super::{chercher_parmi, hote_de, numero_suivant, Arrivee, Candidat};
+use super::{chercher_parmi, hote_de, Arrivee, Candidat};
 use crate::dimensions::dimensions_des_octets;
 use std::sync::mpsc::Sender;
 
 /// **Pose la copie que la page a livrée, puis cherche mieux** sur un fil à part.
 pub fn ameliorer(
+    numero: u64,
     file: Vec<Candidat>,
     copie: Moisson,
     (vers, reveil): (Sender<Depot>, crate::plateforme::Reveil),
 ) {
-    let numero = numero_suivant();
     let livree = copie.recus.first().cloned();
     let avant = livree.as_ref().and_then(pixels);
     let annonce = Depot::EnChemin {
         numero,
         ou: copie.ou,
-        hote: hote_de(&file),
+        hote: Some(hote_de(&file)),
     };
     let pose = Depot::Pose {
         numero: Some(numero),

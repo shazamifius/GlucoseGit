@@ -149,10 +149,13 @@ pub enum Depot {
     /// **Un téléchargement commence** : le numéro qui le reliera à sa livraison, le point de la
     /// fenêtre où le curseur a lâché (en ses pixels, comme [`Moisson::ou`]), et le site d'où
     /// l'image vient.
+    ///
+    /// **Un geste dont la lecture peut durer s'annonce d'abord sans site** : son endroit se fige, et rien ne se
+    /// montre. Le site vient avec une seconde annonce du même numéro, si un téléchargement suit.
     EnChemin {
         numero: u64,
         ou: Option<(f64, f64)>,
-        hote: String,
+        hote: Option<String>,
     },
     /// **Ce qu'un dépôt apporte** — rapatrié s'il porte le numéro de son annonce. Une livraison
     /// annoncée arrive **toujours**, vide s'il le faut : sans elle, l'annonce resterait à
@@ -166,6 +169,8 @@ pub enum Depot {
     Ameliore { numero: u64, recu: Option<Recu> },
     /// **Une adresse partagée**, et les mots qui l'annoncent : elle se pose comme si on la collait (fiche 523).
     Adresse {
+        /// Celui de l'annonce de son geste.
+        numero: Option<u64>,
         adresse: String,
         mots: Option<crate::ui::choix_de_page::Mots>,
         ou: Option<(f64, f64)>,

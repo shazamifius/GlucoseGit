@@ -152,8 +152,8 @@
  {
   "nom": "274 — une livraison de l'autre document se pose comme un dépôt neuf",
   "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
-  "avant": "numero.filter(|n| self.depot.quittes.remove(n))",
-  "apres": "numero.filter(|_| false)",
+  "avant": "if !self.depot.quittes.remove(&numero) {",
+  "apres": "if !self.depot.quittes.is_empty() || numero > 0 {",
   "cmd": [
    "cargo",
    "test",
@@ -167,8 +167,8 @@
  {
   "nom": "274 — l'image perdue ne se dit pas",
   "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
-  "avant": "if !self.depot.relances.abandonner(n) {",
-  "apres": "if self.depot.relances.abandonner(n) {",
+  "avant": "if !self.depot.relances.abandonner(numero) && !vide {",
+  "apres": "if self.depot.relances.abandonner(numero) && !vide {",
   "cmd": [
    "cargo",
    "test",

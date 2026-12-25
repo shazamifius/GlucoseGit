@@ -237,9 +237,10 @@ impl IDropTarget_Impl for Cible_Impl {
         let essais = essais::a_essayer(objet, &sorte, &mut recolte);
         if !essais.is_empty() {
             let sorties = (self.this.vers.clone(), self.this.reveil.clone());
+            let numero = super::rapatrier::numero_suivant();
             match sorte {
-                Sorte::Contenu => super::rapatrier::ameliorer(essais, recolte, sorties),
-                Sorte::Repli => super::rapatrier::rapatrier(essais, recolte, sorties),
+                Sorte::Contenu => super::rapatrier::ameliorer(numero, essais, recolte, sorties),
+                Sorte::Repli => super::rapatrier::rapatrier(numero, essais, recolte, sorties),
             }
             return Ok(());
         }
