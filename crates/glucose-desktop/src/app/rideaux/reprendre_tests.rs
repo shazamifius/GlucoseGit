@@ -275,3 +275,47 @@ fn delogee_330_un_texte_de_rideau_ne_va_pas_sur_le_tableau_de_tous() {
     let (question, _) = app.ui.question.as_ref().expect("il l'apprend");
     assert!(question.texte.contains("et tapé"), "{}", question.texte);
 }
+
+/// **Une IA retire le nœud où l'on tape, dans son rideau** : ce qui est tapé y continue, dans une carte neuve signée de sa main,
+/// que le rideau soit fermé ou montré. Un rideau montré n'accepte que lui : une autre signature l'y ferait passer pour un autre.
+#[test]
+fn delogee_336_dans_son_rideau_ce_qu_il_tape_reste_signe_de_lui() {
+    use crate::agents::outils::Portee;
+    use crate::agents::{json::Json, protocole::Appel};
+    use crate::interactions::text_edit::keys::Command;
+    use glucose_core::store::journal::Main;
+    for ouvert in [false, true] {
+        let mut app = match ouvert {
+            true => montre(),
+            false => dans_mon_rideau(true),
+        };
+        let t = ici(&app);
+        if !ouvert {
+            (app.store).add_annotation(&t, Annotation::text("mot", 0.0, 0.0, "vu"));
+        }
+        app.start_text_edit("mot".into(), "vu".into());
+        app.apply_text_command(Command::Insert(" et tapé".into()), false);
+        app.store.journal.prendre_les_ecrits_signes();
+        let appel = Appel {
+            id: Json::Nul,
+            nom: "glucose_retirer".into(),
+            arguments: Json::objet([
+                ("ids", Json::Liste(vec![Json::texte("mot")])),
+                ("tableau", Json::texte(&t)),
+            ]),
+            client: "claude".into(),
+            moderne: true,
+            portee: Portee::MACHINE,
+        };
+        app.executer_dans_sa_portee(&appel).expect("fait");
+        let ecrits = app.store.journal.prendre_les_ecrits_signes();
+        let mains: Vec<Main> = ecrits.into_iter().map(|e| e.main).collect();
+        let voulues = [Main::Humain, Main::Agent("claude".into()), Main::Humain];
+        assert_eq!(mains, voulues, "ouvert : {ouvert}");
+        let ici = app.store.board(&t).expect("le rideau");
+        let textes: Vec<_> = (ici.annotations.iter())
+            .filter_map(|a| a.own_text())
+            .collect();
+        assert_eq!(textes, ["vu et tapé"], "ouvert : {ouvert}");
+    }
+}

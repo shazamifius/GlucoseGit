@@ -67,8 +67,8 @@ const PREPARATION: std::time::Duration = std::time::Duration::from_secs(10);
 /// **Regarder deux fois par image, à 100 images par seconde** (la charte) : les lecteurs de
 /// Windows (`OnVideoStreamTick`) et du Mac (`hasNewPixelBufferForItemTime`) ne préviennent pas
 /// d'une image neuve, ils se demandent — « à chaque balayage de l'écran », dit Microsoft. Le fil du
-/// joueur n'a pas d'écran : il demande à ce pas.
-#[cfg(any(windows, target_os = "macos"))]
+/// joueur n'a pas d'écran : il demande à ce pas. Sous Linux, la fin d'un branchement se demande aussi.
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 const REGARD: std::time::Duration = std::time::Duration::from_millis(5);
 
 /// **Pourquoi une vidéo ne donne plus d'image.**
