@@ -2152,8 +2152,6 @@ const TOUCHES_EN_DUR_ADMISES: &[&str] = &[
     "src/ui/context_menu/entrees.rs",
     // Une fenêtre de GNOME, qui n'existe pas au téléphone.
     "src/plateforme/devant.rs",
-    // Sa question du rideau : à passer par `dire_annuler`, avec le reste des rideaux.
-    "src/app/rideaux/partager.rs",
 ];
 
 /// Les lignes d'un fichier qui nomment un accord (« Ctrl+Z ») hors d'un commentaire, sans qu'une des douze d'avant

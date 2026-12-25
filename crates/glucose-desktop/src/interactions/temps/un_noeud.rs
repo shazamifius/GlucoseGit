@@ -52,7 +52,7 @@ impl GlucoseApp {
         let message = match self.ce_qui_reviendrait(&passe, &id) {
             Ok(rendu) if dit == Some(Ok(rendu)) => {
                 match self.rendre_au_present(&passe, &id, rendu) {
-                    true => ce_qui_est_revenu(rendu.quoi, k),
+                    true => ce_qui_est_revenu(rendu.quoi, k, &self.dire_annuler()),
                     false => self.pourquoi_pas_restaure(),
                 }
             }
@@ -85,12 +85,12 @@ impl GlucoseApp {
     }
 }
 
-fn ce_qui_est_revenu(quoi: Quoi, k: usize) -> String {
+fn ce_qui_est_revenu(quoi: Quoi, k: usize, annuler: &str) -> String {
     let fait = match quoi {
         Quoi::Contenu => format!("Ce nœud dit à nouveau ce qu'il disait au geste {k}"),
         Quoi::Place => format!("Ce nœud est à nouveau à sa place du geste {k}"),
         Quoi::Retour { copie: false } => "Ce nœud est revenu".to_string(),
         Quoi::Retour { copie: true } => "Ce nœud est revenu, en copie".to_string(),
     };
-    format!("{fait} — Ctrl+Z pour revenir à celui d'avant")
+    format!("{fait} — {annuler} pour revenir à celui d'avant")
 }

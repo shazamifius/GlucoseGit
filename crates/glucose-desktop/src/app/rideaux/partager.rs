@@ -277,16 +277,17 @@ impl GlucoseApp {
             1 => "un élément".to_string(),
             n => format!("{n} éléments"),
         };
+        let annuler = self.dire_annuler();
         let d_ici = match self.store.rideaux_d_ici_emportes(tableau, &notes) {
             0 => String::new(),
-            1 => " Ton rideau d'ici part aussi ; lui, Ctrl+Z le rend.".into(),
-            n => format!(" Tes {n} rideaux d'ici partent aussi ; eux, Ctrl+Z les rend."),
+            1 => format!(" Ton rideau d'ici part aussi ; lui, {annuler} le rend."),
+            n => format!(" Tes {n} rideaux d'ici partent aussi ; eux, {annuler} les rend."),
         };
         let question = Question {
             titre: "Retirer aussi le rideau de ton autre appareil ?".into(),
             texte: format!(
                 "Cette suppression emporte {quoi} depuis un autre de tes appareils : {contient}, que plus personne ne \
-                 verra ici. Ctrl+Z ne le rendra pas. Si cet appareil revient, il le retrouve chez lui, fermé, avec tout \
+                 verra ici : {annuler} ne le rendra pas. Si cet appareil revient, il le retrouve chez lui, fermé, avec tout \
                  ce qu'il y avait écrit.{d_ici}"
             ),
             choix: vec![
