@@ -20,6 +20,7 @@ mod partir;
 mod poser;
 mod repondre;
 mod temps;
+mod un_noeud;
 mod verifier;
 
 use super::json::Json;
@@ -112,6 +113,9 @@ impl GlucoseApp {
             self.poser_ce_qui_est_ecrit();
         }
         let issue = match nom {
+            "glucose_histoire" if a.texte("noeud").is_some() => {
+                self.preparer_un_noeud(&a).and_then(|l| l.lire())
+            }
             "glucose_histoire" => self.agent_histoire(&a),
             "glucose_quoi_de_neuf" => self.agent_quoi_de_neuf(&a),
             "glucose_noter" => self.agent_noter(&a),

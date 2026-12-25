@@ -206,7 +206,7 @@ impl GlucoseApp {
             }
             if let ([Some(avant), Some(apres)], true) = (&n.textes, n.avant && n.apres) {
                 if avant != apres {
-                    champs.push(("changements".to_string(), changements(avant, apres)));
+                    champs.push(("changements".to_string(), changements(avant, apres, RELIRE)));
                 }
             }
             let ecrits = self.store.journal.provenances.get(&n.board);
@@ -221,12 +221,15 @@ impl GlucoseApp {
     }
 }
 
+/// Un texte d'aujourd'hui, trop récrit pour dire ses lignes.
+const RELIRE: &str = "récrit : relis-le entier (glucose_lire, ids)";
+
 /// **Ce qui a changé dans son texte** (MCP-CHANGE, fiche 180) :
 /// chaque changement à sa ligne, ce qu'elle disait et ce qu'elle dit — sa réponse sous une
-/// question se lit seule. Plus long que le texte, il se relit entier.
-fn changements(avant: &str, apres: &str) -> Json {
+/// question se lit seule. Plus long que le texte, il se relit entier : `recrit` dit comment.
+pub(super) fn changements(avant: &str, apres: &str, recrit: &str) -> Json {
     let Some(changes) = crate::agents::difference::changements(avant, apres) else {
-        return Json::texte("récrit : relis-le entier (glucose_lire, ids)");
+        return Json::texte(recrit);
     };
     let en_json = |c: crate::agents::difference::Changement| {
         let mut champs = vec![("ligne".to_string(), Json::Nombre(c.ligne as f64))];

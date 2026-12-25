@@ -345,6 +345,10 @@ impl GlucoseApp {
         if d.appel.nom == "glucose_voir" {
             return self.voir_pour_un_agent(d);
         }
+        // Les gestes d'un nœud aussi : il faut relire toute l'histoire.
+        if d.appel.nom == "glucose_histoire" && d.appel.arguments.get("noeud").is_some() {
+            return self.un_noeud_pour_un_agent(d);
+        }
         let issue = self.executer_dans_sa_portee(&d.appel);
         repondre(d, issue);
     }

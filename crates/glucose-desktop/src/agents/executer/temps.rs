@@ -99,21 +99,6 @@ fn geste_en_json(
     let fait = relire(fichier, repere)
         .map(|g| g.transaction.en_mots())
         .unwrap_or_default();
-    // Ce que l'humain a retiré ne se relit plus (RETRAIT-1, fiche 153).
-    let ecrits = o
-        .notes
-        .iter()
-        .filter(|n| n.geste == rang as u64 && !o.retires.contains(&n.visee()))
-        .map(|n| {
-            let sujets = n.sujets.iter().map(|s| Json::texte(s.clone())).collect();
-            let ecrit = [
-                ("auteur", auteur_en_json(o, n.auteur)),
-                ("texte", Json::texte(n.texte.clone())),
-                ("sujets", Json::Liste(sujets)),
-            ];
-            marquer(ecrit, o, n.auteur, lecteur)
-        })
-        .collect();
     let geste = [
         ("rang", Json::Nombre(rang as f64)),
         ("date", Json::texte(date)),
@@ -122,19 +107,34 @@ fn geste_en_json(
             "fait",
             Json::Liste(fait.into_iter().map(Json::texte).collect()),
         ),
-        ("ecrits", Json::Liste(ecrits)),
+        ("ecrits", Json::Liste(ecrits_du_geste(o, rang, lecteur))),
     ];
-    marquer(geste, o, repere.auteur, lecteur)
+    marquer(Json::objet(geste), o, repere.auteur, lecteur)
+}
+
+/// Les écrits qui s'attachent à ce geste. Ce que l'humain a retiré ne se relit plus.
+pub(super) fn ecrits_du_geste(o: &Ouvert, rang: usize, lecteur: Option<&Auteur>) -> Vec<Json> {
+    (o.notes.iter())
+        .filter(|n| n.geste == rang as u64 && !o.retires.contains(&n.visee()))
+        .map(|n| {
+            let sujets = n.sujets.iter().map(|s| Json::texte(s.clone())).collect();
+            let ecrit = Json::objet([
+                ("auteur", auteur_en_json(o, n.auteur)),
+                ("texte", Json::texte(n.texte.clone())),
+                ("sujets", Json::Liste(sujets)),
+            ]);
+            marquer(ecrit, o, n.auteur, lecteur)
+        })
+        .collect()
 }
 
 /// Ce que cet auteur a fait ou écrit, marqué s'il est une IA d'internet qu'un autre lit (INTERNET-1).
-fn marquer<const N: usize>(
-    dit: [(&str, Json); N],
+pub(super) fn marquer(
+    mut dit: Json,
     o: &Ouvert,
     auteur: u64,
     lecteur: Option<&Auteur>,
 ) -> Json {
-    let mut dit = Json::objet(dit);
     let autre = lecteur.map(|a| a.id) != Some(auteur);
     let d_internet = o.auteurs.get(&auteur).is_some_and(vient_d_internet);
     if let Json::Objet(champs) = &mut dit {

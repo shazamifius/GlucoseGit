@@ -137,8 +137,10 @@ mod provenance;
 pub mod reste_ici;
 pub(in crate::store) mod rideaux_par_id;
 mod signataires;
+mod suivre;
 pub use provenance::{suivre_l_ecriture, Provenance, Provenances, HUMAIN};
 pub(crate) use signataires::Signer;
+pub use suivre::Suivi;
 
 pub use edit::{Bouts, Edit};
 pub use mains::{
