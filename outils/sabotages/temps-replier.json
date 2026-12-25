@@ -1,0 +1,137 @@
+[
+ {
+  "nom": "Un jalon nommé se replie avec les autres",
+  "fichier": "crates/glucose-desktop/src/dock/temps/replier.rs",
+  "avant": "|a, b| !a.nomme && !b.nomme",
+  "apres": "|_, _| true",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "temps"
+  ]
+ },
+ {
+  "nom": "Un enregistrement seul se replie aussi",
+  "fichier": "crates/glucose-desktop/src/dock/temps/replier.rs",
+  "avant": "if avant.len() >= 2 {",
+  "apres": "if !avant.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "temps"
+  ]
+ },
+ {
+  "nom": "Dépliée, une suite ne montre pas ses jalons",
+  "fichier": "crates/glucose-desktop/src/dock/temps/replier.rs",
+  "avant": "if avant.len() < 2 || ouverte {",
+  "apres": "if avant.len() < 2 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "temps"
+  ]
+ },
+ {
+  "nom": "Le dernier enregistrement perd sa ligne",
+  "fichier": "crates/glucose-desktop/src/dock/temps/replier.rs",
+  "avant": "            rangees.push(Rangee::Jalon(avant.end));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "temps"
+  ]
+ },
+ {
+  "nom": "La suite se nomme par son dernier : un Ctrl+S la referme",
+  "fichier": "crates/glucose-desktop/src/dock/temps/replier.rs",
+  "avant": "contains(&suite[0].instant)",
+  "apres": "contains(&suite[suite.len() - 1].instant)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "temps"
+  ]
+ },
+ {
+  "nom": "Un second clic ne replie pas",
+  "fichier": "crates/glucose-desktop/src/dock/temps/replier.rs",
+  "avant": "        if !self.deplies.remove(&instant) {\n            self.deplies.insert(instant);\n        }",
+  "apres": "        self.deplies.insert(instant);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "temps"
+  ]
+ },
+ {
+  "nom": "Les lignes montrent un autre jalon",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "des_jalons[n - 1 - rang]",
+  "apres": "des_jalons[rang]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "temps"
+  ]
+ },
+ {
+  "nom": "La hauteur compte les jalons repliés",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "        false => des_jalons.len(),",
+  "apres": "        false => ui.jalons.len(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "temps"
+  ]
+ },
+ {
+  "nom": "Le clic déplie une autre suite",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "ui.jalons[*premier].instant",
+  "apres": "ui.jalons[*premier + 1].instant",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "temps"
+  ]
+ }
+]

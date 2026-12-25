@@ -16,6 +16,8 @@ use crate::interactions::text_entry::TextEntry;
 use crate::params::{Pointer, ScaledRect};
 
 pub mod paint;
+mod replier;
+pub use replier::Rangee;
 
 /// Un jalon tel que le panneau le montre.
 #[derive(Debug, Clone, PartialEq)]
@@ -77,6 +79,9 @@ pub struct TempsUi {
     pub decalage: usize,
     /// Ce que la molette a parcouru sur la liste sans faire une ligne (🐞 111).
     pub molette: super::molette::Molette,
+    /// **Les suites d'enregistrements dépliées** ([`Rangee::Suite`]), chacune par l'instant de son premier : elle le garde
+    /// quand un `Ctrl+S` de plus l'allonge.
+    pub deplies: std::collections::BTreeSet<i64>,
 }
 
 impl TempsUi {
@@ -130,12 +135,12 @@ impl TempsUi {
         (0..self.ecrits.len()).filter(move |&i| Some(self.ecrits[i].geste) == rang)
     }
 
-    /// Le nombre de lignes de la liste montrée : les jalons, ou les écrits.
+    /// Le nombre de lignes de la liste montrée : les jalons, leurs suites repliées, ou les écrits.
     pub fn longueur_de_la_liste(&self) -> usize {
         if self.liste_des_ecrits {
             self.ecrits.len()
         } else {
-            self.jalons.len()
+            self.rangees_des_jalons().len()
         }
     }
 
@@ -177,6 +182,8 @@ pub enum TempsIntent {
     Retirer(usize),
     /// Montrer les écrits des IA (`true`) ou les jalons.
     Liste(bool),
+    /// Déplier ou replier la suite d'enregistrements qui commence à cet instant.
+    Deplier(i64),
     /// **Alléger le fichier** : le récrire au format d'aujourd'hui, sans rien perdre (fiche 331).
     Alleger,
 }
@@ -190,8 +197,8 @@ pub struct TempsLayout {
     pub boutons: Option<(WidgetRect, WidgetRect)>,
     /// Le haut de la liste des jalons.
     pub liste_y: f32,
-    /// Chaque jalon montré : sa ligne, son bouton, et son rang dans [`TempsUi::jalons`].
-    pub lignes: Vec<(WidgetRect, WidgetRect, usize)>,
+    /// Chaque ligne des jalons montrée : sa place, son bouton, et ce qu'elle montre.
+    pub lignes: Vec<(WidgetRect, WidgetRect, Rangee)>,
     /// Chaque écrit montré dans la liste des écrits : sa ligne, « Retirer » ou « Remettre », et
     /// son rang dans [`TempsUi::ecrits`] (RETRAIT-1).
     pub ecrits: Vec<(WidgetRect, WidgetRect, usize)>,
@@ -248,14 +255,23 @@ pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
     let premiere = liste_y + 18.0 * s;
     let libre = pied.y - 8.0 * s - premiere;
     let place = ((libre + ECART * s) / (LIGNE * s)).max(0.0) as usize;
-    let n = ui.longueur_de_la_liste();
+    let des_jalons = match ui.liste_des_ecrits {
+        true => Vec::new(),
+        false => ui.rangees_des_jalons(),
+    };
+    let n = match ui.liste_des_ecrits {
+        true => ui.ecrits.len(),
+        false => des_jalons.len(),
+    };
     let reste = libre - n.max(1) as f32 * LIGNE * s;
     let premier = ui.decalage.min(n.saturating_sub(place));
     let rangees = rangees(n, (premier, place), (px + marge, premiere, interieur), s);
     let (lignes, ecrits) = if ui.liste_des_ecrits {
         (Vec::new(), rangees)
     } else {
-        (rangees, Vec::new())
+        // Le rang d'une ligne compte depuis la plus ancienne, les rangées viennent de la plus récente.
+        let montree = |(ligne, bouton, rang)| (ligne, bouton, des_jalons[n - 1 - rang]);
+        (rangees.into_iter().map(montree).collect(), Vec::new())
     };
     let haut_du_detail = py + 130.0 * s;
     let retraits = ui
@@ -394,13 +410,19 @@ pub fn click_temps_panel(
             return Some(TempsIntent::Voir(ui.ecrits[*i].geste + 1));
         }
     }
-    for (ligne, bouton, rang) in &layout.lignes {
-        let apres = ui.jalons[*rang].apres;
-        if bouton.contains(x, y) {
-            return Some(TempsIntent::RestaurerLeJalon(apres));
-        }
-        if ligne.contains(x, y) {
-            return Some(TempsIntent::Voir(apres));
+    for (ligne, bouton, rangee) in &layout.lignes {
+        match rangee {
+            // Toute la ligne d'une suite l'ouvre, son bouton compris : elle n'a rien d'autre à faire.
+            Rangee::Suite { premier, .. } if ligne.contains(x, y) => {
+                return Some(TempsIntent::Deplier(ui.jalons[*premier].instant));
+            }
+            Rangee::Jalon(rang) if bouton.contains(x, y) => {
+                return Some(TempsIntent::RestaurerLeJalon(ui.jalons[*rang].apres));
+            }
+            Rangee::Jalon(rang) if ligne.contains(x, y) => {
+                return Some(TempsIntent::Voir(ui.jalons[*rang].apres));
+            }
+            _ => {}
         }
     }
     (ui.nom.is_none() && layout.pied.contains(x, y)).then_some(TempsIntent::CommencerAuPied)

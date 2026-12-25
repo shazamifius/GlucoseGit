@@ -129,8 +129,8 @@ fn test_la_reglette_va_du_debut_au_present() {
 fn test_un_jalon_se_montre_ou_se_restaure() {
     let u = ui(9, &[2, 7]);
     let l = layout_temps_panel(cadre(), &u);
-    let (ligne, bouton, rang) = l.lignes[0];
-    assert_eq!(u.jalons[rang].apres, 7, "le plus récent en haut");
+    let (ligne, bouton, rangee) = l.lignes[0];
+    assert_eq!(rangee, Rangee::Jalon(1), "le plus récent en haut");
     let centre = |r: WidgetRect| clic(r.x + r.w / 2.0, r.y + r.h / 2.0);
     assert_eq!(
         click_temps_panel(&u, &l, centre(bouton)),
@@ -326,4 +326,88 @@ fn test_la_phrase_sans_jalon_tient_dans_le_tiroir() {
         let (large, _) = typo.measure_text(paint::AUCUN_JALON, 9.5 * s, face);
         assert!(large <= place, "{large} dans {place}, à {s}");
     }
+}
+
+/// Des jalons, un par signe : `n` nommé, `s` posé par un enregistrement ; chacun son instant, dix par dix.
+fn suite(signes: &str) -> TempsUi {
+    let mut u = ui(signes.len(), &(1..=signes.len()).collect::<Vec<_>>());
+    for (k, (j, signe)) in u.jalons.iter_mut().zip(signes.chars()).enumerate() {
+        (j.nomme, j.instant) = (signe == 'n', 10 * (k as i64 + 1));
+    }
+    u
+}
+
+/// **Les enregistrements d'avant le dernier tiennent en une ligne** ; le dernier garde la sienne, un jalon nommé aussi, et
+/// un enregistrement seul avant le dernier.
+#[test]
+fn les_enregistrements_qui_se_suivent_se_replient() {
+    let replies = |premier, dernier| Rangee::Suite {
+        premier,
+        dernier,
+        ouverte: false,
+    };
+    assert_eq!(
+        suite("ssnsnsss").rangees_des_jalons(),
+        [
+            Rangee::Jalon(7),
+            replies(5, 6),
+            Rangee::Jalon(4),
+            Rangee::Jalon(3),
+            Rangee::Jalon(2),
+            Rangee::Jalon(1),
+            Rangee::Jalon(0),
+        ]
+    );
+    assert_eq!(suite("").rangees_des_jalons(), []);
+}
+
+/// **Un clic sur la ligne d'une suite la déplie, un autre la replie** ; dépliés, ses jalons se montrent et se restaurent
+/// comme les autres. Un `Ctrl+S` de plus l'allonge sans la refermer.
+#[test]
+fn une_suite_se_deplie_d_un_clic() {
+    let mut u = suite("nsss");
+    let centre = |r: WidgetRect| clic(r.x + r.w / 2.0, r.y + r.h / 2.0);
+    let l = layout_temps_panel(cadre(), &u);
+    assert_eq!(
+        l.lignes.len(),
+        3,
+        "le dernier, ceux d'avant, le jalon nommé"
+    );
+    let choix = click_temps_panel(&u, &l, centre(l.lignes[0].1));
+    assert_eq!(
+        choix,
+        Some(TempsIntent::RestaurerLeJalon(4)),
+        "le dernier, d'un seul clic"
+    );
+    let (ligne, bouton, _) = l.lignes[1];
+    for ou in [centre(bouton), clic(ligne.x + 4.0, ligne.y + 4.0)] {
+        let choix = click_temps_panel(&u, &l, ou);
+        assert_eq!(choix, Some(TempsIntent::Deplier(20)));
+    }
+    u.deplier(20);
+    let mut plus = suite("nssss");
+    plus.deplies.clone_from(&u.deplies);
+    let l = layout_temps_panel(cadre(), &plus);
+    let montre: Vec<_> = l.lignes.iter().map(|l| l.2).collect();
+    let tete = Rangee::Suite {
+        premier: 1,
+        dernier: 3,
+        ouverte: true,
+    };
+    assert_eq!(montre[..2], [Rangee::Jalon(4), tete]);
+    assert_eq!(montre[2..], [3, 2, 1, 0].map(Rangee::Jalon));
+    let choix = click_temps_panel(&plus, &l, centre(l.lignes[2].1));
+    assert_eq!(choix, Some(TempsIntent::RestaurerLeJalon(4)));
+    u.deplier(20);
+    assert_eq!(layout_temps_panel(cadre(), &u).lignes.len(), 3, "repliée");
+}
+
+/// La hauteur du tiroir suit ce qui se lit : trente enregistrements repliés n'en demandent pas plus que deux jalons.
+#[test]
+fn replies_ils_ne_tirent_plus_le_tiroir() {
+    let hauteur = |u: &TempsUi| hauteur_naturelle(u, 324.0, 1.0);
+    let mut u = suite(&"s".repeat(30));
+    assert_eq!(hauteur(&u), hauteur(&suite("nn")));
+    u.deplier(10);
+    assert_eq!(hauteur(&u) - hauteur(&suite("n")), 30.0 * LIGNE);
 }

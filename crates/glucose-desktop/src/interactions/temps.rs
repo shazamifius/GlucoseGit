@@ -98,6 +98,7 @@ impl GlucoseApp {
                 self.dock_manager.temps.liste_des_ecrits = ecrits;
                 self.dock_manager.temps.decalage = 0;
             }
+            TempsIntent::Deplier(instant) => self.dock_manager.temps.deplier(instant),
             TempsIntent::Alleger => self.alleger_le_fichier(),
         }
         self.sonder();

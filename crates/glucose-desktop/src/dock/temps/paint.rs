@@ -5,7 +5,7 @@
 //! (le succès du thème) et l'**ambre** du passé (les jalons de la Time
 //! Machine). Pas d'émoji : la police n'en a pas (R-51).
 
-use super::{il_y_a, layout_temps_panel, EcritVu, TempsLayout, TempsUi, RETRAIT};
+use super::{il_y_a, layout_temps_panel, EcritVu, JalonVu, Rangee, TempsLayout, TempsUi, RETRAIT};
 use crate::dock::paint::{Brush, ButtonLook};
 use crate::dock::WidgetRect;
 use crate::params::ScaledRect;
@@ -314,55 +314,71 @@ fn jalons(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temp
         );
         return;
     }
-    for (ligne, bouton, rang) in &layout.lignes {
-        let j = &ui.jalons[*rang];
-        let regarde = ui.regarde == Some(j.apres);
-        if regarde || brush.hovered(*ligne) {
+    for (ligne, bouton, rangee) in &layout.lignes {
+        let regarde = |rangs: std::ops::RangeInclusive<usize>| {
+            ui.jalons[rangs].iter().any(|j| ui.regarde == Some(j.apres))
+        };
+        let (choisie, titre, detail, geste) = match *rangee {
+            Rangee::Jalon(rang) => {
+                let j = &ui.jalons[rang];
+                let detail = detail_du_jalon(j, ui.maintenant);
+                (regarde(rang..=rang), nom_du_jalon(j), detail, "Restaurer")
+            }
+            Rangee::Suite {
+                premier,
+                dernier,
+                ouverte,
+            } => {
+                let detail = format!("le dernier : {}", quand(&ui.jalons[dernier], ui.maintenant));
+                // Repliée, elle dit aussi que le point regardé est dedans.
+                let choisie = !ouverte && regarde(premier..=dernier);
+                let geste = if ouverte { "Replier" } else { "Déplier" };
+                let titre = format!("{} enregistrements avant", dernier - premier + 1);
+                (choisie, titre, detail, geste)
+            }
+        };
+        if choisie || brush.hovered(*ligne) {
             brush.fill(pixmap, *ligne, brush.px(4.0), theme.bg_hover);
         }
         let pastille = (ligne.x + brush.px(6.0), ligne.y + brush.px(10.0));
-        let couleur = if j.nomme {
+        let nomme = matches!(rangee, Rangee::Jalon(rang) if ui.jalons[*rang].nomme);
+        let couleur = if nomme {
             theme.temps.ambre
         } else {
             theme.text_muted
         };
         brush.circle(pixmap, pastille, brush.px(3.5), couleur);
-        let libelle = if j.libelle.is_empty() {
-            "Enregistré"
-        } else {
-            &j.libelle
-        };
-        brush.text(
-            pixmap,
-            libelle,
-            (ligne.x + brush.px(16.0), ligne.y + brush.px(2.0)),
-            11.0,
-            theme.text_primary,
-            Face::Bold,
-        );
-        let detail = detail_du_jalon(j, ui.maintenant);
-        brush.text(
-            pixmap,
-            &detail,
-            (ligne.x + brush.px(16.0), ligne.y + brush.px(17.0)),
-            9.0,
-            theme.text_muted,
-            Face::Regular,
-        );
-        brush.button(pixmap, *bouton, "Restaurer", 9.5, ButtonLook::default());
+        for (texte, haut, corps, encre, face) in [
+            (&titre, 2.0, 11.0, theme.text_primary, Face::Bold),
+            (&detail, 17.0, 9.0, theme.text_muted, Face::Regular),
+        ] {
+            let at = (ligne.x + brush.px(16.0), ligne.y + brush.px(haut));
+            brush.text(pixmap, texte, at, corps, encre, face);
+        }
+        brush.button(pixmap, *bouton, geste, 9.5, ButtonLook::default());
+    }
+}
+
+/// Le nom qu'il porte, ou ce qui l'a posé.
+fn nom_du_jalon(j: &JalonVu) -> String {
+    match j.libelle.is_empty() {
+        true => "Enregistré".to_string(),
+        false => j.libelle.clone(),
     }
 }
 
 /// Ce qu'une ligne de jalon dit sous son nom : qui l'a posé, **quand** — la date exacte
 /// (registre de Tauri, 12), la durée relative seulement quand le système ne donne pas l'heure
 /// locale —, et le geste qu'il désigne.
-pub(super) fn detail_du_jalon(j: &super::JalonVu, maintenant: i64) -> String {
+pub(super) fn detail_du_jalon(j: &JalonVu, maintenant: i64) -> String {
     // Un jalon que pose l'enregistrement, et non une touche : au doigt, il n'y en a pas.
     let genre = if j.nomme { "nommé" } else { "enregistré" };
-    let quand = j
-        .date
-        .map_or_else(|| il_y_a(maintenant, j.instant), |d| d.to_string());
-    format!("{genre} · {quand} · geste {}", j.apres)
+    format!("{genre} · {} · geste {}", quand(j, maintenant), j.apres)
+}
+
+fn quand(j: &JalonVu, maintenant: i64) -> String {
+    j.date
+        .map_or_else(|| il_y_a(maintenant, j.instant), |d| d.to_string())
 }
 
 /// « + Marquer un jalon » — ou, sur un geste du passé, « + Noter ce geste » —, ou le

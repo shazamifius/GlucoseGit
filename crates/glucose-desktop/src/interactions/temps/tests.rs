@@ -1,7 +1,7 @@
 //! Les épreuves de la Time Machine du côté de l'application : sa molette (🐞 108).
 
 use crate::app::GlucoseApp;
-use crate::dock::temps::{layout_temps_panel, JalonVu};
+use crate::dock::temps::{layout_temps_panel, JalonVu, Rangee};
 use crate::dock::TabId;
 
 /// Une Time Machine ouverte à droite, avec `n` jalons, et le cadre de son contenu à l'écran.
@@ -45,7 +45,11 @@ fn bug_108_le_pied_reste_a_l_ecran_et_la_molette_montre_les_anciens() {
     let montrees = l.lignes.len();
     assert!(montrees > 0 && montrees < JALONS, "{montrees} montrés");
     assert_eq!(l.cachees, JALONS - montrees, "ce qui est caché se dit");
-    assert_eq!(l.lignes[0].2, JALONS - 1, "le plus récent d'abord");
+    assert_eq!(
+        l.lignes[0].2,
+        Rangee::Jalon(JALONS - 1),
+        "le plus récent d'abord"
+    );
     for _ in 0..JALONS {
         assert!(
             app.molette_sur_la_machine(crate::dock::molette::cran(-1.0)),
@@ -58,21 +62,29 @@ fn bug_108_le_pied_reste_a_l_ecran_et_la_molette_montre_les_anciens() {
         "arrêtée au premier"
     );
     let l = layout_temps_panel(cadre, &app.dock_manager.temps);
-    assert_eq!(l.lignes.last().map(|r| r.2), Some(0), "le premier se voit");
+    assert_eq!(
+        l.lignes.last().map(|r| r.2),
+        Some(Rangee::Jalon(0)),
+        "le premier se voit"
+    );
     assert_eq!(l.lignes.len(), montrees, "autant de lignes, plus bas");
     assert!(l.pied.y + l.pied.h <= hauteur, "le pied, toujours");
     app.molette_sur_la_machine(crate::dock::molette::cran(1.0));
     let l = layout_temps_panel(cadre, &app.dock_manager.temps);
     assert_eq!(
         l.lignes.last().map(|r| r.2),
-        Some(1),
+        Some(Rangee::Jalon(1)),
         "un cran remonte d'un"
     );
     for _ in 0..JALONS {
         app.molette_sur_la_machine(crate::dock::molette::cran(1.0));
     }
     let l = layout_temps_panel(cadre, &app.dock_manager.temps);
-    assert_eq!(l.lignes[0].2, JALONS - 1, "borné au plus récent");
+    assert_eq!(
+        l.lignes[0].2,
+        Rangee::Jalon(JALONS - 1),
+        "borné au plus récent"
+    );
 }
 
 /// **🐞 108 — une liste montrée entière laisse passer la molette** (TIROIR-6) : elle n'a rien à

@@ -70,6 +70,7 @@ fn temps(regarde: Option<usize>, nom: Option<&str>) -> TempsUi {
         liste_des_ecrits: false,
         decalage: 0,
         molette: Default::default(),
+        deplies: Default::default(),
     }
 }
 
@@ -87,6 +88,25 @@ fn ecrit(geste: usize, texte: &str, retire: bool) -> EcritVu {
     }
 }
 
+/// Huit enregistrements de suite après le jalon nommé, repliés ou non.
+fn des_enregistrements(deplies: bool) -> TempsUi {
+    let mut t = temps(None, None);
+    let modele = t.jalons.pop().expect("le dernier, un enregistrement");
+    for k in 0..8 {
+        let instant = modele.instant + k * 60_000;
+        t.jalons.push(JalonVu {
+            apres: 20 + 2 * k as usize,
+            instant,
+            date: glucose_desktop::plateforme::heure::heure_locale(instant),
+            ..modele.clone()
+        });
+    }
+    if deplies {
+        t.deplier(modele.instant);
+    }
+    t
+}
+
 fn main() {
     let dossier = std::path::PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| ".".into()));
     let typo = Typography::new();
@@ -96,6 +116,8 @@ fn main() {
         ("temps-present", temps(None, None)),
         ("temps-apercu", temps(Some(17), None)),
         ("temps-jalon", temps(None, Some("Première version du conc"))),
+        ("temps-replies", des_enregistrements(false)),
+        ("temps-deplies", des_enregistrements(true)),
         ("temps-ecrits", {
             let mut t = temps(None, None);
             t.liste_des_ecrits = true;
