@@ -75,7 +75,7 @@ impl Magasin {
             Some((_, nom)) => format!("Vidéo restée chez {nom}"),
             None => format!(
                 "Vidéo introuvable ici : {}",
-                super::cadre::nom_du_fichier(img.src.as_deref().unwrap_or_default())
+                self.nom_montre(img.src.as_deref().unwrap_or_default())
             ),
         })
     }

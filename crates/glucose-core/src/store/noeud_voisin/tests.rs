@@ -51,7 +51,11 @@ fn choisir(s: &mut Store, id: &str) {
 fn noeud_voisin_fait_le_tour_dans_l_ordre_de_l_arbre() {
     let mut s = tableau();
     let b = s.project.active_board_id.clone();
-    let arbre: Vec<String> = s.arbre(&b).into_iter().map(|l| l.id).collect();
+    let arbre: Vec<String> = s
+        .arbre(&b, &Default::default())
+        .into_iter()
+        .map(|l| l.id)
+        .collect();
     assert_eq!(arbre, SUITE, "la suite est celle que le tiroir montre");
     for (k, id) in SUITE.iter().enumerate() {
         choisir(&mut s, id);

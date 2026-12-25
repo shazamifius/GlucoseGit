@@ -59,7 +59,7 @@ pub(crate) fn cle_posee(app: &GlucoseApp, chemin: &Path) -> String {
     let nom = chemin.file_name().and_then(|n| n.to_str());
     let images = app.store.project.toutes_les_images();
     (images.filter_map(|i| i.src.as_deref()))
-        .filter(|c| c.starts_with("fichier:") && crate::persist::objets::nom_garde(c) == nom)
+        .filter(|c| c.starts_with("fichier:") && app.disque.objets.noms().retenu(c) == nom)
         .last()
         .map(str::to_string)
         .expect("ce fichier est posé")

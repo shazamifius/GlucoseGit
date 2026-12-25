@@ -167,7 +167,7 @@ fn chaque_tiroir(dossier: &str) {
                 entry: TextEntry::new("Un domaine au nom bien trop long pour sa rangée"),
             });
         }
-        app.dock_manager.arbre.lire(&app.store);
+        app.dock_manager.arbre.lire(&app.store, &app.disque.objets.noms());
         app.une_image_sans_fenetre((720, 1600));
         if let Some(png) = app.pixmap.as_ref().and_then(|p| p.encode_png().ok()) {
             ecrire(&format!("{dossier}/tiroir-{tiroir:?}.png"), &png);

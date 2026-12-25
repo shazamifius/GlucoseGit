@@ -30,7 +30,7 @@
 use super::{ratio, trier, LayoutRect};
 use crate::layout::OrganizeSort;
 use crate::store::zones::{BANDEAU, MARGE};
-use crate::types::{BoardImage, BoardZone};
+use crate::types::{BoardImage, BoardZone, NomsDesPhotos};
 
 /// **Les images rangées dans leurs zones** : pour chacune, sa place ; celles hors de toute zone
 /// n'ont pas de place nouvelle. `hauteur` est la hauteur visée d'une rangée.
@@ -40,8 +40,9 @@ pub fn ranger_dans_les_zones(
     sort: OrganizeSort,
     hauteur: f64,
     gap: f64,
+    noms: &NomsDesPhotos,
 ) -> Vec<LayoutRect> {
-    let images = trier(images, sort);
+    let images = trier(images, sort, noms);
     let mut resultats = Vec::new();
     for (k, zone) in zones.iter().enumerate() {
         // Une image appartient à la plus haute des zones qui la contiennent : la dernière.

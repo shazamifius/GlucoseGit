@@ -2,7 +2,7 @@
  {
   "nom": "ORDRE — le nom ne trie rien",
   "fichier": "crates/glucose-core/src/layout/ordre.rs",
-  "avant": "OrganizeSort::NameAsc => triees.sort_by(par_nom),",
+  "avant": "OrganizeSort::NameAsc => triees.sort_by(|a, b| par_nom(a, b, noms)),",
   "apres": "OrganizeSort::NameAsc => {}",
   "cmd": [
    "cargo",
@@ -32,8 +32,8 @@
  {
   "nom": "ORDRE — les noms par octets, pas comme un explorateur",
   "fichier": "crates/glucose-core/src/layout/ordre.rs",
-  "avant": "    match (a.nom(), b.nom()) {\n        (Some(x), Some(y)) => comparer_les_noms(x, y),",
-  "apres": "    match (a.nom(), b.nom()) {\n        (Some(x), Some(y)) => x.cmp(y),",
+  "avant": "    match (noms.de(a), noms.de(b)) {\n        (Some(x), Some(y)) => comparer_les_noms(x, y),",
+  "apres": "    match (noms.de(a), noms.de(b)) {\n        (Some(x), Some(y)) => x.cmp(y),",
   "cmd": [
    "cargo",
    "test",
@@ -47,8 +47,8 @@
  {
   "nom": "ORDRE — les sans-nom en tête",
   "fichier": "crates/glucose-core/src/layout/ordre.rs",
-  "avant": "    match (a.nom(), b.nom()) {\n        (Some(x), Some(y)) => comparer_les_noms(x, y),\n        (Some(_), None) => Ordering::Less,\n        (None, Some(_)) => Ordering::Greater,\n        (None, None) => par_ajout(a, b),",
-  "apres": "    match (a.nom(), b.nom()) {\n        (Some(x), Some(y)) => comparer_les_noms(x, y),\n        (Some(_), None) => Ordering::Greater,\n        (None, Some(_)) => Ordering::Less,\n        (None, None) => par_ajout(a, b),",
+  "avant": "    match (noms.de(a), noms.de(b)) {\n        (Some(x), Some(y)) => comparer_les_noms(x, y),\n        (Some(_), None) => Ordering::Less,\n        (None, Some(_)) => Ordering::Greater,\n        (None, None) => par_ajout(a, b),",
+  "apres": "    match (noms.de(a), noms.de(b)) {\n        (Some(x), Some(y)) => comparer_les_noms(x, y),\n        (Some(_), None) => Ordering::Greater,\n        (None, Some(_)) => Ordering::Less,\n        (None, None) => par_ajout(a, b),",
   "cmd": [
    "cargo",
    "test",
@@ -106,9 +106,9 @@
  },
  {
   "nom": "ORDRE — une clé collée prise pour un nom",
-  "fichier": "crates/glucose-core/src/types/image.rs",
-  "avant": "let (_, nom) = src.rsplit_once(['/', '\\\\'])?;",
-  "apres": "let nom = src.rsplit(['/', '\\\\']).next()?;",
+  "fichier": "crates/glucose-core/src/types/image/noms.rs",
+  "avant": "let (_, nom) = cle.rsplit_once(['/', '\\\\'])?;",
+  "apres": "let nom = cle.rsplit(['/', '\\\\']).next()?;",
   "cmd": [
    "cargo",
    "test",

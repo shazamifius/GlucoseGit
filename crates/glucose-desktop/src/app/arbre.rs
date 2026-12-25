@@ -17,7 +17,11 @@ impl GlucoseApp {
     /// **À chaque tour de la boucle** : la liste relue quand le document a changé — et seulement
     /// tiroir ouvert, pour que l'arbre ne coûte rien à qui ne le regarde pas.
     pub(crate) fn suivre_l_arbre(&mut self) {
-        if self.dock_manager.is_open(TabId::Arbre) && self.dock_manager.arbre.lire(&self.store) {
+        if !self.dock_manager.is_open(TabId::Arbre) {
+            return;
+        }
+        let noms = self.disque.objets.noms();
+        if self.dock_manager.arbre.lire(&self.store, &noms) {
             self.sonder();
         }
     }

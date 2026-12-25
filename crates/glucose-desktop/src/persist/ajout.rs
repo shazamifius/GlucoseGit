@@ -121,6 +121,7 @@ impl GlucoseApp {
                 .then(neuve)
                 .flatten()
                 .unwrap_or(cle);
+            let nom = ouvert.noms.retenu(&cle).map(str::to_string);
             let cle = match self.disque.objets.source(&cle) {
                 None => cle,
                 Some(
@@ -142,6 +143,9 @@ impl GlucoseApp {
                     longueur: t.longueur,
                 },
             );
+            if let Some(nom) = nom {
+                self.disque.objets.nommer(&cle, &nom);
+            }
             img.src = Some(cle);
         }
     }

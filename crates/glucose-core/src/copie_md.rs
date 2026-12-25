@@ -13,7 +13,7 @@
 //! JSON Canvas 1.0 ([`canvas`]) : ses textes y renvoient à leurs `.md`, ses membranes y sont des
 //! groupes titrés, ses flèches des arêtes.
 
-use crate::types::{Annotation, AssetRef, Board, BoardImage, Project};
+use crate::types::{Annotation, AssetRef, Board, BoardImage, NomsDesPhotos, Project};
 use std::collections::{HashMap, HashSet};
 
 /// **Un fichier de la copie** : son chemin (dossiers puis nom, avec son extension), son contenu.
@@ -164,6 +164,7 @@ fn chemin_de_membrane(
 /// de chaque membrane, et le fichier de chaque nœud copié (que la carte cite).
 struct Tableau<'a> {
     b: &'a Board,
+    photos: &'a NomsDesPhotos,
     racine: String,
     noms: HashMap<String, Vec<String>>,
     pris: HashMap<Vec<String>, Pris>,
@@ -226,7 +227,7 @@ impl Tableau<'_> {
             let Some(cle) = img.src.as_deref().filter(|_| !img.video.a_cote) else {
                 continue;
             };
-            let (nom, extension) = nom_de_photo(img);
+            let (nom, extension) = nom_de_photo(img, self.photos);
             let chemin = self.placer(&img.id, img.membrane_id.as_deref(), &nom, &extension);
             sortie.push(Fichier {
                 chemin,
@@ -240,8 +241,8 @@ impl Tableau<'_> {
 
 /// Le nom d'une photo et son extension (avec le point) : ceux du fichier d'où elle vient, sinon
 /// « photo » et l'extension de son type (`image/png` → `.png`, `image/jpeg` → `.jpg`).
-fn nom_de_photo(img: &BoardImage) -> (String, String) {
-    if let Some((nom, ext)) = img.nom().and_then(|n| n.rsplit_once('.')) {
+fn nom_de_photo(img: &BoardImage, noms: &NomsDesPhotos) -> (String, String) {
+    if let Some((nom, ext)) = noms.de(img).and_then(|n| n.rsplit_once('.')) {
         if !nom.is_empty() && !ext.is_empty() {
             return (nom.to_string(), format!(".{}", nom_sur(ext).to_lowercase()));
         }
@@ -268,14 +269,14 @@ fn nom_de_photo(img: &BoardImage) -> (String, String) {
         }
         s => s,
     };
-    let nom = img
-        .nom()
+    let nom = noms
+        .de(img)
         .unwrap_or(if img.is_video { "video" } else { "photo" });
     (nom.to_string(), format!(".{}", nom_sur(ext).to_lowercase()))
 }
 
 /// **Tous les fichiers de la copie** d'un document, dans l'ordre de ses tableaux.
-pub fn arbre(projet: &Project) -> Vec<Fichier> {
+pub fn arbre(projet: &Project, photos: &NomsDesPhotos) -> Vec<Fichier> {
     let mut sortie = vec![Fichier {
         chemin: vec!["LISEZ-MOI.md".into()],
         contenu: Contenu::Texte(LISEZ_MOI.into()),
@@ -284,6 +285,7 @@ pub fn arbre(projet: &Project) -> Vec<Fichier> {
     for b in &projet.boards {
         let mut t = Tableau {
             b,
+            photos,
             racine: nom_libre(&mut tableaux, &nom_sur(&b.name), ""),
             noms: HashMap::new(),
             pris: HashMap::new(),

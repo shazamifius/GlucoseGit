@@ -32,10 +32,13 @@ fn test_la_liste_se_relit_quand_le_document_change_et_pas_sinon() {
     let mut store = Store::new("arbre-ui");
     let b = store.project.active_board_id.clone();
     let mut ui = ArbreUi::default();
-    assert!(ui.lire(&store), "première lecture");
-    assert!(!ui.lire(&store), "rien n'a changé : pas de relecture");
+    assert!(ui.lire(&store, &Default::default()), "première lecture");
+    assert!(
+        !ui.lire(&store, &Default::default()),
+        "rien n'a changé : pas de relecture"
+    );
     store.add_annotation(&b, Annotation::text("t-1", 0.0, 0.0, "Bonjour. Suite."));
-    assert!(ui.lire(&store), "un nœud de plus");
+    assert!(ui.lire(&store, &Default::default()), "un nœud de plus");
     assert_eq!(ui.lignes.len(), 1);
     assert_eq!(ui.lignes[0].libelle, "Bonjour.");
 }

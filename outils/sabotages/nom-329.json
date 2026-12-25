@@ -1,0 +1,146 @@
+[
+ {
+  "nom": "NOM-329 — la clé d'une photo neuve dit encore son nom",
+  "fichier": "crates/glucose-desktop/src/persist/objets/noms.rs",
+  "avant": "        .map_or_else(|| \"image\".into(), |e| format!(\"image.{e}\"))\n",
+  "apres": "        .map_or_else(|| \"image\".into(), |_| chemin.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned()))\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — une extension inconnue reste dans la clé",
+  "fichier": "crates/glucose-desktop/src/persist/objets/noms.rs",
+  "avant": "        .filter(connue)\n",
+  "apres": "        .filter(|e| connue(e) || !e.is_empty())\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retouche_2"
+  ]
+ },
+ {
+  "nom": "NOM-329 — le nom ne s'écrit pas dans le fichier",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/sceller.rs",
+  "avant": "        self.envoyer(nature::NOM, histoire::contenu_nom(cle, nom));\n",
+  "apres": "        let _ = (nature::NOM, histoire::contenu_nom(cle, nom));\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — rouvrir perd les noms",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "        (self.disque.objets).reprendre_les_noms(ouvert.noms.clone());\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — un document ajouté perd ses noms",
+  "fichier": "crates/glucose-desktop/src/persist/ajout.rs",
+  "avant": "                self.disque.objets.nommer(&cle, &nom);\n",
+  "apres": "                let _ = &nom;\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — un document quitté laisse ses noms au suivant",
+  "fichier": "crates/glucose-desktop/src/persist/objets.rs",
+  "avant": "        self.reprendre_les_noms(NomsDesPhotos::default());\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — la clé passe devant le nom retenu",
+  "fichier": "crates/glucose-core/src/types/image/noms.rs",
+  "avant": "        self.retenu(cle).or_else(|| {",
+  "apres": "        None.or_else(|| {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — le rangement par nom ne demande pas le nom retenu",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "match (noms.de(a), noms.de(b)) {",
+  "apres": "match (NomsDesPhotos::default().de(a), NomsDesPhotos::default().de(b)) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ }
+]

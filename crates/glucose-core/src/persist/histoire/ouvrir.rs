@@ -23,7 +23,7 @@ use crate::hash::sha256;
 use crate::monde::Ramenes;
 use crate::persist::bytes::{trop_grand, Reader, Reste};
 use crate::store::journal::{suivre_l_ecriture, suivre_les_mains, Provenances};
-use crate::types::Project;
+use crate::types::{NomsDesPhotos, Project};
 use enjamber::Enjambee;
 use std::collections::{HashMap, HashSet};
 use std::io::{Read, Seek, SeekFrom};
@@ -76,6 +76,8 @@ pub struct Ouvert {
     pub retires: HashSet<NoteVisee>,
     /// **La largeur de chaque rideau**, telle qu'on l'a tirée ici : la dernière écrite.
     pub largeurs: Largeurs,
+    /// **Le nom de chaque photo** que sa clé ne dit pas (fiche 329).
+    pub noms: NomsDesPhotos,
     /// **Quand on est arrivé dans le canevas d'un autre** : les gestes d'avant portent cette heure au plus tard, et non la leur.
     /// `None` : il est né ici, ou une version d'avant l'a rejoint.
     pub arrivee: Option<i64>,
@@ -150,6 +152,7 @@ pub fn ouvrir<R: Read + Seek>(r: &mut R) -> CoreResult<Ouvert> {
         notes: Vec::new(),
         retires: HashSet::new(),
         largeurs: Largeurs::new(),
+        noms: NomsDesPhotos::default(),
         arrivee: None,
         des_agents: HashSet::new(),
         provenances: Provenances::new(),

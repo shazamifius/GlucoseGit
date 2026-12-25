@@ -2,7 +2,7 @@
  {
   "nom": "CHEMIN — ne trie rien",
   "fichier": "crates/glucose-core/src/layout/ordre.rs",
-  "avant": "OrganizeSort::Chemin => triees.sort_by(par_chemin),",
+  "avant": "OrganizeSort::Chemin => triees.sort_by(|a, b| par_chemin(a, b, noms)),",
   "apres": "OrganizeSort::Chemin => {}",
   "cmd": [
    "cargo",
@@ -17,8 +17,8 @@
  {
   "nom": "CHEMIN — le nom seul",
   "fichier": "crates/glucose-core/src/layout/ordre.rs",
-  "avant": "    i.nom().and(i.src.as_deref())\n",
-  "apres": "    i.nom()\n",
+  "avant": "    noms.de(i).and(i.src.as_deref())\n",
+  "apres": "    noms.de(i)\n",
   "cmd": [
    "cargo",
    "test",

@@ -202,6 +202,7 @@ impl GlucoseApp {
         }
         let fichiers = glucose_core::copie_md::arbre(
             &self.renderer.projet_tel_que_montre(&self.store.project),
+            &self.disque.objets.noms(),
         );
         let objets = self.disque.objets.clone();
         let (envoyer, recevoir) = channel();

@@ -16,8 +16,8 @@ const BOITES_QUICKTIME: [&[u8; 4]; 5] = [b"moov", b"mdat", b"wide", b"free", b"s
 
 /// **Les extensions du dialogue d'import** (fiche 172 § 6) : les conteneurs que [`est_video`]
 /// reconnaît, et rien d'autre — un MPEG-TS ou un Ogg choisi y deviendrait un lanceur. Un filtre
-/// seulement : la signature décide, jamais le nom. Le téléphone a son sélecteur de photos.
-#[cfg(not(target_os = "android"))]
+/// seulement : la signature décide, jamais le nom. Le téléphone, qui a son sélecteur de photos, ne s'en sert que pour garder
+/// l'extension d'un fichier posé (`persist/objets/noms.rs`).
 pub(crate) const EXTENSIONS: [&str; 7] = ["mp4", "m4v", "mov", "3gp", "mkv", "webm", "avi"];
 
 /// Les octets qu'il faut pour le dire.

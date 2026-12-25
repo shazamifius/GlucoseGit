@@ -13,6 +13,7 @@ use super::WidgetRect;
 use crate::params::{Pointer, ScaledRect};
 use glucose_core::store::arbre::LigneArbre;
 use glucose_core::store::Store;
+use glucose_core::types::NomsDesPhotos;
 use std::collections::HashSet;
 
 pub mod paint;
@@ -45,12 +46,12 @@ pub struct ArbreUi {
 impl ArbreUi {
     /// **Relit l'arbre** si le document ou le tableau ont changé depuis la dernière lecture.
     /// Rend vrai s'il a relu.
-    pub fn lire(&mut self, store: &Store) -> bool {
+    pub fn lire(&mut self, store: &Store, noms: &NomsDesPhotos) -> bool {
         let cle = (store.version, store.project.active_board_id.clone());
         if self.pour.as_ref() == Some(&cle) {
             return false;
         }
-        self.toutes = store.arbre(&cle.1);
+        self.toutes = store.arbre(&cle.1, noms);
         self.pour = Some(cle);
         self.replier();
         true

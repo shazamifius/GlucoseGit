@@ -44,6 +44,7 @@ mod arrivee;
 mod difference;
 pub mod geste;
 mod largeurs;
+mod noms;
 pub mod ouvrir;
 pub mod recrire;
 pub mod saisie;
@@ -53,6 +54,7 @@ pub use arrivee::contenu_arrivee;
 pub use difference::calculees_sur_ce_fil as differences_calculees_sur_ce_fil;
 pub use geste::Geste;
 pub use largeurs::{contenu_largeurs, Largeurs};
+pub use noms::contenu_nom;
 pub use ouvrir::{etat_au_geste, ouvrir, prolonger, retour_au_geste, Abimee, EnTeteRefait, Ouvert};
 pub use recrire::{comparer, recrire, Recrit};
 pub use saisie::Saisie;
@@ -100,6 +102,8 @@ pub mod nature {
     pub const RETRAIT: u8 = 0x83;
     /// **La largeur de chaque rideau**, telle qu'on l'a tirée ici : une façon de regarder, comme la vue.
     pub const LARGEURS: u8 = 0x84;
+    /// **Le nom d'une photo**, que sa clé ne dit plus : il reste dans ce fichier (fiche 329).
+    pub const NOM: u8 = 0x85;
     /// **Quand on est arrivé dans le canevas d'un autre** : ce qui s'y était fait avant porte ici cette heure, et non la sienne.
     pub const ARRIVEE: u8 = 0x87;
 }

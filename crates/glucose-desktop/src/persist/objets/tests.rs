@@ -1,6 +1,6 @@
 //! **La clé d'un fichier posé** (🐞 223) : elle dit quel fichier, dans quel état, posé par qui.
 
-use super::{nom_garde, Objets};
+use super::{nom_du_fichier, sans_nom, Objets};
 use crate::persist::disque::tests::{application, dossier, image_suivante, png, rouvrir};
 use std::path::Path;
 
@@ -58,10 +58,10 @@ fn retouche_5_la_date_ou_la_taille_change_la_cle() {
     assert_ne!(poser(b"rouge vif", 1_000), premiere, "le poids seul");
 }
 
-/// **Deux appareils ne se croisent pas, et le nom des dossiers ne part pas** : la clé ne garde que
-/// le nom du fichier.
+/// **Deux appareils ne se croisent pas, et le nom des dossiers ne part pas** : ni celui du
+/// fichier (fiche 329).
 #[test]
-fn retouche_2_la_cle_ne_dit_que_le_nom_du_fichier() {
+fn retouche_2_la_cle_ne_dit_aucun_nom() {
     let d = dossier("retouche-prive");
     let photo = png(&d, "photo.png", 7);
     let chemin = photo.to_string_lossy();
@@ -91,9 +91,25 @@ fn retouche_2_la_cle_ne_dit_que_le_nom_du_fichier() {
         du_dossier(&ici),
         "un même dossier se reconnaît"
     );
-    assert_eq!(nom_garde(&ici), Some("photo.png"));
-    assert_eq!(nom_garde(&chemin), Some("photo.png"), "une clé d'avant");
-    assert_eq!(nom_garde("collee:12"), None);
+    // 329 : elle ne dit pas non plus le nom du fichier ; il se garde à côté.
+    assert!(
+        ici.ends_with("/image.png") && !ici.contains("photo"),
+        "{ici}"
+    );
+    let noms = bob.noms();
+    assert_eq!(nom_du_fichier(&noms, &ici), Some("photo.png"));
+    assert_eq!(
+        nom_du_fichier(&noms, &chemin),
+        Some("photo.png"),
+        "une clé d'avant"
+    );
+    assert_eq!(nom_du_fichier(&noms, "collee:12"), None);
+    assert_eq!(
+        sans_nom(Path::new("/x/plan.paul")),
+        "image",
+        "une extension qui n'en est pas une"
+    );
+    assert_eq!(sans_nom(Path::new("/x/Film.MP4")), "image.mp4");
 }
 
 /// **Un document quitté emporte ses pixels** : le suivant, qui nomme un même chemin, ne montre pas

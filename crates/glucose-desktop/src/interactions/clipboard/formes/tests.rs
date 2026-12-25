@@ -196,8 +196,14 @@ fn bug_221_un_script_sans_declaration_ressort_comme_il_est_entre() {
 /// **Le nom d'une image sans fichier d'origine** : « image », et l'extension que ses octets disent.
 #[test]
 fn test_une_image_sans_fichier_s_appelle_image() {
-    assert_eq!(nom_du_fichier("lot:0123abcd", &png(1)), "image.png");
-    assert_eq!(nom_du_fichier("sha256:ff00", b"GIF89a....."), "image.gif");
+    assert_eq!(
+        nom_en_fichier(&Default::default(), "lot:0123abcd", &png(1)),
+        "image.png"
+    );
+    assert_eq!(
+        nom_en_fichier(&Default::default(), "sha256:ff00", b"GIF89a....."),
+        "image.gif"
+    );
 }
 
 /// Des formes faites à la main : avec ou sans texte, avec ou sans image seule, et tant de

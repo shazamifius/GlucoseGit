@@ -6,7 +6,7 @@
 
 use super::Store;
 use crate::geometry::Rect;
-use crate::types::{Annotation, Board};
+use crate::types::{Annotation, Board, NomsDesPhotos};
 use std::collections::HashMap;
 
 /// Ce qu'une ligne de l'arbre est.
@@ -37,13 +37,13 @@ const PROFONDEUR_MAX: usize = 32;
 
 impl Store {
     /// **L'arbre du tableau** `tableau`, dans l'ordre de lecture ; vide si le tableau n'existe pas.
-    pub fn arbre(&self, tableau: &str) -> Vec<LigneArbre> {
+    pub fn arbre(&self, tableau: &str, noms: &NomsDesPhotos) -> Vec<LigneArbre> {
         let suite = self.suite_de_lecture(tableau, None);
         let ligne = |(k, n): (usize, &NoeudLu<'_>)| LigneArbre {
             id: n.id.to_string(),
             sorte: n.sorte,
             profondeur: n.profondeur,
-            libelle: n.libelle(),
+            libelle: n.libelle(noms),
             contient: (suite.get(k + 1)).is_some_and(|s| s.profondeur > n.profondeur),
         };
         suite.iter().enumerate().map(ligne).collect()
@@ -80,11 +80,12 @@ pub struct NoeudLu<'a> {
 }
 
 impl NoeudLu<'_> {
-    fn libelle(&self) -> String {
+    fn libelle(&self, noms: &NomsDesPhotos) -> String {
         match self.sorte {
             SorteDeLigne::Texte => en_clair(self.ecrit),
             SorteDeLigne::Membrane => self.ecrit.trim().to_string(),
-            SorteDeLigne::Image | SorteDeLigne::Dossier => self.ecrit.to_string(),
+            SorteDeLigne::Image => noms.de_la_cle(self.ecrit).unwrap_or(self.ecrit).to_string(),
+            SorteDeLigne::Dossier => self.ecrit.to_string(),
         }
     }
 }
@@ -127,8 +128,7 @@ fn par_mere(board: &Board) -> ParMere<'_> {
         Some((a.membrane_id(), lu(a.id(), sorte, a.bounds(), ecrit)))
     });
     let images = board.images.iter().map(|i| {
-        let nom = i.src.as_deref().and_then(|s| s.rsplit(['/', '\\']).next());
-        let ecrit = nom.unwrap_or(i.id.as_str());
+        let ecrit = i.src.as_deref().unwrap_or(i.id.as_str());
         let n = lu(i.id.as_str(), SorteDeLigne::Image, i.rect(), ecrit);
         (i.membrane_id.as_deref(), n)
     });
@@ -224,7 +224,7 @@ mod tests {
             texte_dans("t-dedans-gauche", 10.0, 10.0, Some("m")),
             texte_dans("t-haut", 0.0, 0.0, None),
         ]);
-        let l = s.arbre(&b);
+        let l = s.arbre(&b, &Default::default());
         assert_eq!(
             ids(&l),
             vec![
@@ -247,7 +247,10 @@ mod tests {
             membrane("b", 10.0, 10.0, Some("a")),
             texte_dans("t", 20.0, 20.0, Some("b")),
         ]);
-        assert_eq!(ids(&s.arbre(&b)), vec![("a", 0), ("b", 1), ("t", 2)]);
+        assert_eq!(
+            ids(&s.arbre(&b, &Default::default())),
+            vec![("a", 0), ("b", 1), ("t", 2)]
+        );
     }
 
     #[test]
@@ -257,12 +260,12 @@ mod tests {
             membrane("b", 10.0, 10.0, Some("a")),
         ]);
         // Aucune des deux n'est à la racine : l'arbre n'a rien à montrer, et il rend la main.
-        assert!(s.arbre(&b).is_empty());
+        assert!(s.arbre(&b, &Default::default()).is_empty());
         // Une membrane qui se contient elle-même n'est lue qu'une fois.
         let (s, b) = store(vec![membrane("a", 0.0, 0.0, Some("a")), {
             texte_dans("t", 0.0, 0.0, None)
         }]);
-        assert_eq!(ids(&s.arbre(&b)), vec![("t", 0)]);
+        assert_eq!(ids(&s.arbre(&b, &Default::default())), vec![("t", 0)]);
     }
 
     #[test]
@@ -271,7 +274,7 @@ mod tests {
         let mut im = BoardImage::new("img-1", 0.0, 0.0, 10.0, 10.0);
         im.src = Some("/home/x/chat.png".into());
         s.add_image(&b, im);
-        let l = s.arbre(&b);
+        let l = s.arbre(&b, &Default::default());
         assert_eq!(ids(&l), vec![("img-1", 0)]);
         assert_eq!(l[0].libelle, "chat.png");
         assert_eq!(l[0].sorte, SorteDeLigne::Image);
@@ -284,7 +287,7 @@ mod tests {
             membrane("a", 0.0, 0.0, None),
             membrane("a", 10.0, 10.0, Some("a")),
         ]);
-        assert_eq!(s.arbre(&b).len(), 2);
+        assert_eq!(s.arbre(&b, &Default::default()).len(), 2);
     }
 
     #[test]
@@ -297,7 +300,7 @@ mod tests {
     #[test]
     fn un_tableau_inconnu_n_a_pas_d_arbre() {
         let (s, _) = store(vec![]);
-        assert!(s.arbre("nulle-part").is_empty());
+        assert!(s.arbre("nulle-part", &Default::default()).is_empty());
     }
 
     /// **Une membrane vide ne « contient » rien**, où qu'elle soit dans la liste ; et la descente
@@ -309,7 +312,7 @@ mod tests {
             texte_dans("t", 0.0, 100.0, None),
             membrane("vide-2", 0.0, 200.0, None),
         ]);
-        let l = s.arbre(&b);
+        let l = s.arbre(&b, &Default::default());
         assert_eq!(l.len(), 3);
         assert!(l.iter().all(|x| !x.contient), "aucune ne contient : {l:?}");
 
@@ -319,7 +322,7 @@ mod tests {
             chaine.push(membrane(&format!("n{k}"), 0.0, 0.0, Some(&parent)));
         }
         let (s, b) = store(chaine);
-        let l = s.arbre(&b);
+        let l = s.arbre(&b, &Default::default());
         let plus_profonde = l.iter().map(|x| x.profondeur).max().unwrap_or(0);
         assert_eq!(plus_profonde, PROFONDEUR_MAX);
         assert_eq!(l.len(), PROFONDEUR_MAX + 1);

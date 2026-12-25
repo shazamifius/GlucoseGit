@@ -22,7 +22,7 @@ use crate::params::{Pointer, ScaledRect};
 use crate::typography::{Face, Typography};
 use glucose_core::couleur::Tri;
 use glucose_core::layout::{OrganizeMode, OrganizeSort};
-use glucose_core::types::BoardImage;
+use glucose_core::types::{BoardImage, NomsDesPhotos};
 
 pub mod paint;
 
@@ -330,14 +330,18 @@ pub struct LayoutResult {
 /// La disposition calculée par le noyau pour cet état. Un tri ou une disposition que le
 /// noyau ne sait pas faire ne peut pas être choisi (voir [`click_organize_panel`]) ; s'il
 /// l'était tout de même, on retombe sur l'ordre courant et les rangées compactes.
-pub fn apply_organize_layout(images: &[BoardImage], state: &OrganizeState) -> Vec<LayoutResult> {
+pub fn apply_organize_layout(
+    images: &[BoardImage],
+    state: &OrganizeState,
+    noms: &NomsDesPhotos,
+) -> Vec<LayoutResult> {
     let mode = state
         .layout
         .core_mode()
         .unwrap_or(OrganizeMode::CompactRows);
     let sort = state.sort_by.core_sort().unwrap_or(OrganizeSort::None);
     glucose_core::layout::calculate_image_layout(
-        images, mode, sort, state.size, state.gap, state.cols,
+        images, mode, sort, state.size, state.gap, state.cols, noms,
     )
     .into_iter()
     .map(|r| LayoutResult {

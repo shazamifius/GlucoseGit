@@ -26,7 +26,14 @@ fn test_preset_1_chaque_zone_range_ses_images() {
         image("b1", 500.0, 300.0, 1.0),
         image("dehors", 2000.0, 0.0, 1.0),
     ];
-    let r = ranger_dans_les_zones(&images, &zones, OrganizeSort::None, 100.0, 10.0);
+    let r = ranger_dans_les_zones(
+        &images,
+        &zones,
+        OrganizeSort::None,
+        100.0,
+        10.0,
+        &Default::default(),
+    );
     assert_eq!(r.len(), 2, "l'image du dehors ne bouge pas");
     let (a, b) = (place(&r, "a1"), place(&r, "b1"));
     assert!(a.x - a.width / 2.0 >= 0.0 + MARGE && a.x + a.width / 2.0 <= 340.0 - MARGE);
@@ -42,7 +49,14 @@ fn test_preset_1_une_rangee_pleine_remplit_la_zone() {
     let images: Vec<BoardImage> = (0..5)
         .map(|k| image(&format!("i{k}"), 100.0, 300.0, 1.0 + 0.3 * k as f64))
         .collect();
-    let r = ranger_dans_les_zones(&images, &zones, OrganizeSort::None, 120.0, 10.0);
+    let r = ranger_dans_les_zones(
+        &images,
+        &zones,
+        OrganizeSort::None,
+        120.0,
+        10.0,
+        &Default::default(),
+    );
     let premiere_y = r[0].y;
     let rangee: Vec<&LayoutRect> = r
         .iter()
@@ -66,7 +80,14 @@ fn test_preset_1_une_rangee_pleine_remplit_la_zone() {
 fn test_preset_1_une_image_trop_large_se_reduit() {
     let zones = [BoardZone::new("g/a", 0.0, 0.0, 340.0, 700.0)];
     let images = [image("large", 100.0, 300.0, 4.0)];
-    let r = ranger_dans_les_zones(&images, &zones, OrganizeSort::None, 200.0, 10.0);
+    let r = ranger_dans_les_zones(
+        &images,
+        &zones,
+        OrganizeSort::None,
+        200.0,
+        10.0,
+        &Default::default(),
+    );
     let p = place(&r, "large");
     assert!((p.width - (340.0 - 2.0 * MARGE)).abs() < 1e-9);
     assert!((p.width / p.height - 4.0).abs() < 1e-9);
@@ -80,12 +101,26 @@ fn test_preset_1_le_tri_vaut_dans_la_zone() {
     let mut grande = image("grande", 300.0, 300.0, 1.0);
     (grande.width, grande.height) = (300.0, 300.0);
     let images = [image("petite", 100.0, 300.0, 1.0), grande];
-    let r = ranger_dans_les_zones(&images, &zones, OrganizeSort::SizeDesc, 100.0, 10.0);
+    let r = ranger_dans_les_zones(
+        &images,
+        &zones,
+        OrganizeSort::SizeDesc,
+        100.0,
+        10.0,
+        &Default::default(),
+    );
     assert!(
         place(&r, "grande").x < place(&r, "petite").x,
         "la grande d'abord"
     );
-    let r = ranger_dans_les_zones(&images, &zones, OrganizeSort::None, 100.0, 10.0);
+    let r = ranger_dans_les_zones(
+        &images,
+        &zones,
+        OrganizeSort::None,
+        100.0,
+        10.0,
+        &Default::default(),
+    );
     assert!(
         place(&r, "petite").x < place(&r, "grande").x,
         "l'ordre du tableau"
@@ -100,7 +135,14 @@ fn test_preset_1_la_zone_du_dessus_l_emporte() {
         BoardZone::new("g/dessus", 200.0, 200.0, 400.0, 400.0),
     ];
     let images = [image("i", 300.0, 300.0, 1.0)];
-    let r = ranger_dans_les_zones(&images, &zones, OrganizeSort::None, 100.0, 10.0);
+    let r = ranger_dans_les_zones(
+        &images,
+        &zones,
+        OrganizeSort::None,
+        100.0,
+        10.0,
+        &Default::default(),
+    );
     let p = place(&r, "i");
     assert_eq!(p.x - p.width / 2.0, 200.0 + MARGE, "dans la zone du dessus");
 }
@@ -116,7 +158,14 @@ fn test_preset_1_tout_tient_dans_la_zone_et_le_geste_est_stable() {
     let mut images: Vec<BoardImage> = (0..40)
         .map(|k| image(&format!("i{k}"), 100.0, 100.0, 0.7 + 0.1 * (k % 7) as f64))
         .collect();
-    let r = ranger_dans_les_zones(&images, &zones, OrganizeSort::None, 200.0, 10.0);
+    let r = ranger_dans_les_zones(
+        &images,
+        &zones,
+        OrganizeSort::None,
+        200.0,
+        10.0,
+        &Default::default(),
+    );
     assert_eq!(r.len(), 40);
     for p in &r {
         assert!(
@@ -129,7 +178,14 @@ fn test_preset_1_tout_tient_dans_la_zone_et_le_geste_est_stable() {
     for (img, p) in images.iter_mut().zip(&r) {
         (img.x, img.y, img.width, img.height) = (p.x, p.y, p.width, p.height);
     }
-    let encore = ranger_dans_les_zones(&images, &zones, OrganizeSort::None, 200.0, 10.0);
+    let encore = ranger_dans_les_zones(
+        &images,
+        &zones,
+        OrganizeSort::None,
+        200.0,
+        10.0,
+        &Default::default(),
+    );
     assert_eq!(encore, r, "le même rangement, deux fois");
 }
 
@@ -141,7 +197,14 @@ fn test_preset_1_une_zone_minuscule_garde_des_images() {
     let images: Vec<BoardImage> = (0..20_000)
         .map(|k| image(&format!("i{k}"), 50.0, 50.0, 1.0))
         .collect();
-    let r = ranger_dans_les_zones(&images, &zones, OrganizeSort::None, 200.0, 10.0);
+    let r = ranger_dans_les_zones(
+        &images,
+        &zones,
+        OrganizeSort::None,
+        200.0,
+        10.0,
+        &Default::default(),
+    );
     assert!(r
         .iter()
         .all(|p| p.width > 0.0 && p.y + p.height / 2.0 <= 80.0 - MARGE + 1e-9));

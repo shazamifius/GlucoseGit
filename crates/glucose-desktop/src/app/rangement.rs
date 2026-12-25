@@ -196,8 +196,9 @@ impl GlucoseApp {
         images: &[BoardImage],
         state: &OrganizeState,
     ) -> Option<Vec<Place>> {
+        let noms = self.disque.objets.noms();
         if !state.layout.par_zone() {
-            let toutes = apply_organize_layout(images, state);
+            let toutes = apply_organize_layout(images, state, &noms);
             return Some(
                 toutes
                     .into_iter()
@@ -208,10 +209,12 @@ impl GlucoseApp {
         let zones = self.store.zones(board_id);
         (!zones.is_empty()).then(|| {
             let sort = state.sort_by.core_sort().unwrap_or(OrganizeSort::None);
-            glucose_core::layout::ranger_dans_les_zones(images, zones, sort, state.size, state.gap)
-                .into_iter()
-                .map(|r| (r.id, r.x, r.y, r.width, r.height))
-                .collect()
+            glucose_core::layout::ranger_dans_les_zones(
+                images, zones, sort, state.size, state.gap, &noms,
+            )
+            .into_iter()
+            .map(|r| (r.id, r.x, r.y, r.width, r.height))
+            .collect()
         })
     }
 }

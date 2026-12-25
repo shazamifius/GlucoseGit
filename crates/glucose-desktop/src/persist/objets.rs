@@ -22,8 +22,13 @@
 //! Une tranche abîmée rend `None` — l'image se dessine comme introuvable, jamais avec les
 //! octets d'une autre.
 
+mod noms;
+
 use crate::plateforme::disque_d_ici::est_sans_fin;
 use glucose_core::hash::sha256;
+use glucose_core::types::NomsDesPhotos;
+pub use noms::nom_du_fichier;
+use noms::sans_nom;
 use std::collections::{HashMap, HashSet};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -178,6 +183,8 @@ pub struct Objets {
     dossiers: RwLock<HashSet<String>>,
     /// Les photos sorties de leur dossier dont les pixels n'ont pas encore suivi ([`Self::sortir`]).
     sorties: Mutex<Vec<(String, String)>>,
+    /// Le nom des photos, que leur clé ne dit pas (fiche 329).
+    noms: RwLock<Arc<NomsDesPhotos>>,
 }
 
 impl Objets {
@@ -192,6 +199,7 @@ impl Objets {
         if let Ok(mut d) = self.dossiers.write() {
             d.clear();
         }
+        self.reprendre_les_noms(NomsDesPhotos::default());
         let table = self.table.write().map(|mut t| std::mem::take(&mut *t));
         table.unwrap_or_default().into_keys().collect()
     }
@@ -297,7 +305,9 @@ impl Objets {
     /// document.
     #[must_use = "la clé du fichier posé : le nœud la porte"]
     pub fn poser_un_fichier(&self, chemin: &str) -> String {
-        let cle = cle_d_un_fichier(self.sel.get_or_init(un_sel), Path::new(chemin));
+        let chemin_lu = Path::new(chemin);
+        let cle = cle_d_un_fichier(self.sel.get_or_init(un_sel), chemin_lu);
+        self.nommer_d_apres(&cle, chemin_lu);
         self.poser_s_il_manque(&cle, Source::Fichier(PathBuf::from(chemin)));
         cle
     }
@@ -306,6 +316,7 @@ impl Objets {
     pub fn poser_un_fichier_lu(&self, chemin: &str, (taille, date): (u64, u128)) -> String {
         let sel = self.sel.get_or_init(un_sel);
         let cle = cle_d_un_fichier_lu(sel, Path::new(chemin), (taille, date));
+        self.nommer_d_apres(&cle, Path::new(chemin));
         self.poser_s_il_manque(&cle, Source::Fichier(PathBuf::from(chemin)));
         cle
     }
@@ -355,12 +366,15 @@ impl Objets {
         prises.unwrap_or_default()
     }
 
-    /// **Des octets qu'un autre rangeait sous leur chemin** prennent une clé faite d'eux-mêmes : elle
-    /// garde leur nom, pas celui de leurs dossiers. Rien pour une clé qui n'est pas un chemin.
+    /// **Des octets qu'un autre rangeait sous leur chemin** prennent une clé faite d'eux-mêmes : leur
+    /// nom se garde à côté, pas celui de leurs dossiers. Rien pour une clé qui n'est pas un chemin.
     pub fn cle_sans_chemin(&self, cle: &str, empreinte: &[u8; 32]) -> Option<String> {
         let chemin = Path::new(cle);
-        (chemin.is_absolute())
-            .then(|| cle_salee(self.sel.get_or_init(un_sel), chemin, &hexa(empreinte, 16)))
+        chemin.is_absolute().then(|| {
+            let cle = cle_salee(self.sel.get_or_init(un_sel), chemin, &hexa(empreinte, 16));
+            self.nommer_d_apres(&cle, chemin);
+            cle
+        })
     }
 
     /// Le fichier d'ici que cette clé désigne, s'il y en a un.
@@ -469,7 +483,7 @@ impl Objets {
     }
 }
 
-/// **La clé d'un fichier posé** (🐞 223) : `fichier:<dossier>/<empreinte>/<nom>`.
+/// **La clé d'un fichier posé** (🐞 223) : `fichier:<dossier>/<empreinte>/image.jpg`.
 ///
 /// Elle était son chemin. Une image retouchée puis redéposée gardait donc sa clé, et montrait
 /// l'ancienne ; deux appareils aux mêmes chemins partageaient une clé pour deux images ; et le nom
@@ -502,7 +516,8 @@ fn hexa(empreinte: &[u8; 32], n: usize) -> String {
     empreinte[..n].iter().map(|o| format!("{o:02x}")).collect()
 }
 
-/// La clé de ce fichier, sous cette empreinte : son dossier salé, et son nom.
+/// La clé de ce fichier, sous cette empreinte : son dossier salé, et sa sorte. **Jamais son nom** (fiche 329) : elle part
+/// dans chaque geste, chez tous ceux qui partagent le canevas, et ne se reprend pas ([`Objets::noms`]).
 ///
 /// **Une clé ne dit rien des octets, et n'en est jamais la preuve** (🐞 323) : la même photo est plus légère chez les autres, sans
 /// son lieu ni son auteur ([`glucose_core::discretion`]). Rien ne doit se vérifier contre elle.
@@ -511,22 +526,14 @@ fn cle_salee(sel: &[u8; 32], chemin: &Path, empreinte: &str) -> String {
     let parent = chemin.parent().unwrap_or(Path::new(""));
     dossier.extend(parent.to_string_lossy().as_bytes());
     let dossier = hexa(&sha256(&dossier), 4);
-    let nom = chemin.file_name().and_then(|n| n.to_str());
     format!(
         "{PREFIXE_D_UN_FICHIER}{dossier}/{empreinte}/{}",
-        nom.unwrap_or("image")
+        sans_nom(chemin)
     )
 }
 
 /// Ce qui ouvre la clé d'un fichier posé.
 const PREFIXE_D_UN_FICHIER: &str = glucose_core::types::BoardImage::PREFIXE_D_UN_FICHIER;
-
-/// **Le nom du fichier que cette clé garde** : celui d'un fichier posé, ou d'un chemin d'avant.
-/// Une image collée ou détourée n'en a pas.
-pub fn nom_garde(cle: &str) -> Option<&str> {
-    let nomme = cle.starts_with(PREFIXE_D_UN_FICHIER) || Path::new(cle).is_absolute();
-    nomme.then(|| cle.rsplit(['/', '\\']).next()).flatten()
-}
 
 /// Le sel d'un lancement. Sans hasard du système, l'heure et le processus : il sépare deux
 /// lancements, il ne garde aucun secret.

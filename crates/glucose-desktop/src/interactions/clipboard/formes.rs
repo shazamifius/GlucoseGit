@@ -20,7 +20,7 @@ use super::menu_image::{extension_de, preparer};
 use super::{Fichier, Formes};
 use crate::persist::objets::Objets;
 use glucose_core::file_kind;
-use glucose_core::types::{Annotation, AssetStore, Project};
+use glucose_core::types::{Annotation, AssetStore, NomsDesPhotos, Project};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -46,6 +46,7 @@ pub fn rassembler(
             .clone()
     };
     let mut vues = HashSet::new();
+    let noms = objets.noms();
     for img in lot.toutes_les_images() {
         for cle in img.cles_qui_voyagent() {
             if actifs.get(cle).is_none() {
@@ -64,7 +65,7 @@ pub fn rassembler(
             continue;
         };
         fichiers.push(Fichier {
-            nom: nom_du_fichier(cle, &octets),
+            nom: nom_en_fichier(&noms, cle, &octets),
             octets,
         });
     }
@@ -115,8 +116,8 @@ pub(super) fn ce_qui_change(lot: &Project) -> Option<String> {
 /// **Le nom d'une image en fichier** : celui du fichier d'où elle vient quand on le connaît, sinon
 /// « image » ; et l'extension que la signature de ses octets dit — un PNG nommé `.jpg` serait
 /// refusé par plus d'une application.
-fn nom_du_fichier(cle: &str, octets: &[u8]) -> String {
-    let base = crate::persist::objets::nom_garde(cle)
+fn nom_en_fichier(noms: &NomsDesPhotos, cle: &str, octets: &[u8]) -> String {
+    let base = crate::persist::objets::nom_du_fichier(noms, cle)
         .and_then(|nom| Path::new(nom).file_stem()?.to_str())
         .unwrap_or("image");
     format!("{base}.{}", extension_de(octets).0)

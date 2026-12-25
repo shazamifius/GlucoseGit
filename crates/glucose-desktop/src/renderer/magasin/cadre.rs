@@ -47,7 +47,7 @@ impl Magasin {
             montree && nomme(s) && self.echecs.contains(*s) && self.introuvables.contains(*s)
         }) {
             Some(chemin) => Cadre {
-                texte: format!("Introuvable : {}", nom_du_fichier(chemin)),
+                texte: format!("Introuvable : {}", self.nom_montre(chemin)),
                 introuvable: true,
             },
             None => Cadre {
@@ -58,9 +58,20 @@ impl Magasin {
     }
 }
 
+impl Magasin {
+    /// Le nom d'une photo ou d'une vidéo qu'on ne trouve pas : celui que ce document garde (fiche 329), sinon celui que dit
+    /// sa clé.
+    pub(super) fn nom_montre(&self, cle: &str) -> String {
+        let noms = self.atelier.objets().map(|o| o.noms()).unwrap_or_default();
+        noms.retenu(cle)
+            .unwrap_or_else(|| nom_du_fichier(cle))
+            .to_string()
+    }
+}
+
 /// Le nom d'un fichier, quel que soit le système qui a écrit son chemin : un document partagé
 /// porte les chemins de Windows jusqu'au Mac, et l'inverse.
-pub(super) fn nom_du_fichier(chemin: &str) -> &str {
+fn nom_du_fichier(chemin: &str) -> &str {
     chemin.rsplit(['/', '\\']).next().unwrap_or(chemin)
 }
 

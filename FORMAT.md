@@ -110,6 +110,7 @@ abîmée, seule celle-ci est perdue. Un lecteur simple peut s'en passer.)*
 | 0x82 | note | `instant: i64`, `auteur: u64`, `rang du geste: u64`, `texte`, puis, s'il reste des octets, `[nœud: texte]` |
 | 0x83 | retrait | `instant: i64`, `auteur: u64`, `rang du geste: u64`, `instant de la note: i64`, `retirée: u8` |
 | 0x84 | largeurs | `[ membrane: texte, part de l'écran: f64 ]` |
+| 0x85 | nom | `clé: texte`, `nom: texte` : le fichier d'où vient cette image, que sa clé ne dit pas |
 | 0x87 | arrivée | `instant: i64` |
 
 **Une nature inconnue de 0x80 ou plus se saute** : elle ne change pas le document. Une nature inconnue plus petite

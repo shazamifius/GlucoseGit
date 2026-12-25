@@ -3,7 +3,10 @@
 use super::{DomainAssignment, Id, Recadrage, TemporalAnchor};
 use crate::geometry::Rect;
 
+mod noms;
 mod redresser;
+
+pub use noms::NomsDesPhotos;
 
 /// Référence à un asset binaire (image, vidéo, fichier).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -169,7 +172,7 @@ impl BoardImage {
     }
 
     /// **Le dossier d'où elle vient, sans son nom** (fiche 474) : ce que la clé d'un fichier posé
-    /// (`fichier:<dossier>/<empreinte>/<nom>`) en garde. Deux photos du même dossier disent le même.
+    /// (`fichier:<dossier>/<empreinte>/image.jpg`) en garde. Deux photos du même dossier disent le même.
     pub fn dossier_d_origine(&self) -> Option<&str> {
         let suite = self
             .src
@@ -180,15 +183,6 @@ impl BoardImage {
 
     /// Ce qui ouvre la clé d'un fichier posé.
     pub const PREFIXE_D_UN_FICHIER: &str = "fichier:";
-
-    /// **Son nom** (fiche 225) : le nom du fichier d'où elle vient, le dernier morceau de son
-    /// chemin ou de son adresse. Une clé qui n'est pas un chemin — une image collée
-    /// (`collee:…`), détourée (`detouree:…`) — n'en a pas : elle n'est venue d'aucun fichier.
-    pub fn nom(&self) -> Option<&str> {
-        let src = self.src.as_deref()?;
-        let (_, nom) = src.rsplit_once(['/', '\\'])?;
-        Some(nom).filter(|n| !n.is_empty())
-    }
 
     /// La boîte de l'image. Une image est ancrée par son **centre** (`x`, `y`) — c'est la
     /// convention du modèle, et ce calcul est le seul endroit qui doit la connaître.

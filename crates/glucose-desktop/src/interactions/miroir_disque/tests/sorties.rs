@@ -75,7 +75,8 @@ fn sortie_516_une_photo_retouchee_se_voit_dans_son_dossier() {
         let chemin = fichier.to_string_lossy();
         let sortie = photo(&app, &canevas);
         assert!(!format!("{sortie:?}").contains(&*chemin), "{sortie:?}");
-        assert_eq!(sortie.nom(), Some("photo.png"), "elle garde son nom");
+        let noms = app.disque.objets.noms();
+        assert_eq!(noms.de(&sortie), Some("photo.png"), "elle garde son nom");
         assert_eq!(octets(&app, &canevas), hier, "{par_copie} : dehors");
         assert_eq!(octets(&app, &miroir), aujourd_hui, "{par_copie} : dedans");
         assert!(app.fermer_le_document());

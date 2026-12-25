@@ -67,7 +67,7 @@ impl GlucoseApp {
         }
         if let Some(e) = self.disque.ecriture.as_mut() {
             for (src, cle) in &cles {
-                e.sceller_un_fichier_lu(cle, PathBuf::from(src));
+                e.sceller_un_fichier_lu(cle, PathBuf::from(src), &self.disque.objets);
             }
         }
         let Some(garde) = self.store.garder_les_photos(m, &cles) else {

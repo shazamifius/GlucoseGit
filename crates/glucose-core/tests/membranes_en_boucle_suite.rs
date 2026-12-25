@@ -44,7 +44,7 @@ fn termine(nom: &str, travail: impl FnOnce() + Send + 'static) {
 fn l_arbre_la_boite_et_l_export_finissent_sur_des_membranes_en_boucle() {
     termine("arbre, boîtes, export", || {
         let (store, board) = en_boucle();
-        let _ = store.arbre(&board);
+        let _ = store.arbre(&board, &Default::default());
         for id in ["a", "b", "t"] {
             let _ = store.boite_d_un_noeud(&board, id);
         }

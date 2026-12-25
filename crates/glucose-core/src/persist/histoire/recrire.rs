@@ -343,6 +343,7 @@ pub fn comparer<A: Read + Seek, B: Read + Seek>(ancien: &mut A, neuf: &mut B) ->
     pareil(a.notes == n.notes, "les écrits")?;
     pareil(a.retires == n.retires, "les écrits retirés")?;
     pareil(a.largeurs == n.largeurs, "la largeur des rideaux")?;
+    pareil(a.noms == n.noms, "le nom des photos")?;
     pareil(a.arrivee == n.arrivee, "le jour de l'arrivée")?;
     pareil(a.des_agents == n.des_agents, "ce que les agents ont posé")?;
     pareil(a.provenances == n.provenances, "qui a écrit chaque nœud")?;

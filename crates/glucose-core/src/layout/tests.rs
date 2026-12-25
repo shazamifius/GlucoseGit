@@ -49,6 +49,7 @@ fn test_ranger_repose_le_bloc_ou_il_etait_quel_que_soit_le_nombre() {
             200.0,
             20.0,
             0,
+            &Default::default(),
         );
         let (rx, ry) = coin_des_rects(range.iter().map(|r| (r.x, r.y, r.width, r.height)))
             .expect("un rangement");
@@ -100,6 +101,7 @@ fn test_le_rangement_ne_rend_que_ce_qu_on_lui_donne() {
         200.0,
         20.0,
         0,
+        &Default::default(),
     );
     assert_eq!(range.len(), 3);
     for r in &range {
@@ -164,6 +166,7 @@ fn pose(
         100.0,
         10.0,
         cols,
+        &Default::default(),
     ))
 }
 
@@ -281,7 +284,15 @@ fn test_les_rangees_compactes_passent_a_la_ligne_au_cinquieme_de_la_hauteur() {
 }
 
 fn tops(images: &[BoardImage], mode: OrganizeMode, gap: f64, cols: usize) -> Vec<f64> {
-    let r = calculate_image_layout(images, mode, OrganizeSort::None, 100.0, gap, cols);
+    let r = calculate_image_layout(
+        images,
+        mode,
+        OrganizeSort::None,
+        100.0,
+        gap,
+        cols,
+        &Default::default(),
+    );
     relatif(&r).iter().map(|t| t.2).collect()
 }
 

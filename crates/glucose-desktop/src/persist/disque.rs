@@ -450,6 +450,7 @@ impl GlucoseApp {
         };
         let repares = self.adopter_le_projet(ouvert.projet.clone(), memoire);
         (self.store.largeurs_des_rideaux).clone_from(&ouvert.largeurs);
+        (self.disque.objets).reprendre_les_noms(ouvert.noms.clone());
         self.disque.depart = None;
         self.disque.a_sceller.clear();
         let saisies = self.disque.brouillons.clone();
@@ -612,6 +613,9 @@ mod ia_au_present_tests;
 mod intouchable_100_tests;
 #[cfg(test)]
 mod lot_tests;
+#[cfg(test)]
+#[path = "disque/noms_329_tests.rs"]
+mod noms_329_tests;
 #[cfg(test)]
 #[path = "disque/note_204_tests.rs"]
 mod note_204_tests;

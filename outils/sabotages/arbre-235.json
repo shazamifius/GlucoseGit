@@ -77,7 +77,7 @@
  {
   "nom": "ARBRE — une image perd son nom de fichier",
   "fichier": "crates/glucose-core/src/store/arbre.rs",
-  "avant": "nom.unwrap_or(i.id.as_str())",
+  "avant": "i.src.as_deref().unwrap_or(i.id.as_str())",
   "apres": "\"\"",
   "cmd": [
    "cargo",

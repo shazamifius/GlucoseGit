@@ -3,7 +3,7 @@
 //! Une seule convention de coordonnées (R-11) : une `BoardImage`, comme un `LayoutRect`, est
 //! ancrée en son CENTRE (x - w/2, y - h/2, x + w/2, y + h/2).
 
-use crate::types::BoardImage;
+use crate::types::{BoardImage, NomsDesPhotos};
 
 mod boites;
 pub mod colonnes;
@@ -33,7 +33,7 @@ pub enum OrganizeSort {
     SizeAsc,
     RatioLandscape,
     RatioPortrait,
-    /// Par le nom du fichier de chaque image ([`BoardImage::nom`]), comme un explorateur.
+    /// Par le nom du fichier de chaque image ([`NomsDesPhotos::de`]), comme un explorateur.
     NameAsc,
     /// Dans l'ordre où elles sont arrivées sur le tableau, la plus ancienne d'abord.
     Ajout,
@@ -265,12 +265,13 @@ pub fn calculate_image_layout(
     target_size: f64,
     gap: f64,
     cols: usize,
+    noms: &NomsDesPhotos,
 ) -> Vec<LayoutRect> {
     if images.is_empty() {
         return Vec::new();
     }
     let avant = coin_des_rects(images.iter().map(|i| (i.x, i.y, i.width, i.height)));
-    let triees = trier(images, sort);
+    let triees = trier(images, sort, noms);
     let mut resultats = match mode {
         OrganizeMode::Grid => en_grille(&triees, target_size, gap, cols),
         OrganizeMode::Masonry => en_mosaique(&triees, target_size, gap, cols),

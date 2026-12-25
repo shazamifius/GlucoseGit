@@ -5,7 +5,8 @@ use super::Ecriture;
 use crate::persist::objets::{Objets, Source};
 use crate::persist::scribe::{Octets, Ordre};
 use glucose_core::miroir_disque::images_hors_du_disque;
-use glucose_core::types::{BoardImage, Project};
+use glucose_core::persist::histoire::{self, nature};
+use glucose_core::types::{BoardImage, NomsDesPhotos, Project};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -25,7 +26,18 @@ impl Ecriture {
         }
     }
 
+    /// Écrit le nom de cette photo, à côté de son lien, si le fichier ne le dit pas déjà (fiche 329).
+    fn ecrire_le_nom(&mut self, cle: &str, noms: &NomsDesPhotos) {
+        let dit = self.noms_ecrits.retenu(cle);
+        let Some(nom) = noms.retenu(cle).filter(|n| dit != Some(n)) else {
+            return;
+        };
+        self.envoyer(nature::NOM, histoire::contenu_nom(cle, nom));
+        self.noms_ecrits.retenir(cle, nom);
+    }
+
     fn sceller_la_cle(&mut self, cle: &str, objets: &Objets) {
+        self.ecrire_le_nom(cle, &objets.noms());
         if self.confiees.contains(cle) || objets.est_scellee(cle) {
             return;
         }
@@ -41,7 +53,8 @@ impl Ecriture {
 
     /// **Un fichier qu'on vient de lire** se confie sans être regardé de nouveau : dix mille questions
     /// à un disque réseau figeraient l'écran. Le scribe refuse lui-même ce qui ne se montre pas.
-    pub fn sceller_un_fichier_lu(&mut self, cle: &str, chemin: PathBuf) {
+    pub fn sceller_un_fichier_lu(&mut self, cle: &str, chemin: PathBuf, objets: &Objets) {
+        self.ecrire_le_nom(cle, &objets.noms());
         if self.confiees.insert(cle.to_string()) {
             self.scribe.envoyer(Ordre::Sceller {
                 cle: cle.to_string(),

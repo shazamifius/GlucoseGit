@@ -13,7 +13,7 @@ fn chemins(f: &[Fichier]) -> Vec<String> {
 
 /// La carte du premier tableau.
 fn carte(p: &Project) -> String {
-    let f = arbre(p);
+    let f = arbre(p, &Default::default());
     let c = f
         .iter()
         .find(|x| x.chemin.last().is_some_and(|n| n.ends_with(".canvas")));
@@ -50,7 +50,7 @@ fn la_carte_garde_les_places_les_membranes_et_les_fleches() {
         Annotation::text("t2", -5.0, 0.0, "Sa cause"),
         fleche("f", "t1", "t2", Some("parce que")),
     ]);
-    let f = arbre(&p);
+    let f = arbre(&p, &Default::default());
     let canvas = f
         .iter()
         .find(|x| x.chemin.join("/") == "Idées/Idées.canvas");
@@ -161,7 +161,7 @@ fn un_texte_devient_un_fichier_du_tableau_et_une_membrane_un_dossier() {
     let t = &mut p.boards[0];
     t.annotations[1] = dans(t.annotations[1].clone(), "m1");
     t.annotations[2] = dans(t.annotations[2].clone(), "m1");
-    let f = arbre(&p);
+    let f = arbre(&p, &Default::default());
     assert_eq!(
         chemins(&f),
         [
@@ -182,7 +182,7 @@ fn un_texte_vide_ou_un_miroir_ne_se_copie_pas_et_deux_noms_ne_se_confondent_pas(
         Annotation::text("t3", 0.0, 0.0, "NOTE"),
     ]);
     assert_eq!(
-        chemins(&arbre(&p)),
+        chemins(&arbre(&p, &Default::default())),
         ["LISEZ-MOI.md", "Idées/Note.md", "Idées/NOTE (2).md"]
     );
 }
@@ -202,7 +202,10 @@ fn deux_membranes_qui_s_enroulent_ne_bouclent_pas() {
         *membrane_id = Some("a".into());
     }
     t.annotations[2] = dans(t.annotations[2].clone(), "a");
-    assert_eq!(chemins(&arbre(&p)), ["LISEZ-MOI.md", "Idées/B/A/x.md"]);
+    assert_eq!(
+        chemins(&arbre(&p, &Default::default())),
+        ["LISEZ-MOI.md", "Idées/B/A/x.md"]
+    );
 }
 
 /// Une membrane qui n'existe plus (le texte la nomme encore) : le texte reste au bord du tableau,
@@ -215,7 +218,10 @@ fn une_membrane_disparue_ne_range_pas_le_texte_dans_une_autre() {
     ]);
     let t = &mut p.boards[0];
     t.annotations[1] = dans(t.annotations[1].clone(), "fantome");
-    assert_eq!(chemins(&arbre(&p)), ["LISEZ-MOI.md", "Idées/perdu.md"]);
+    assert_eq!(
+        chemins(&arbre(&p, &Default::default())),
+        ["LISEZ-MOI.md", "Idées/perdu.md"]
+    );
 }
 
 /// **Un très gros document** : 20 000 textes de même titre dans un seul dossier (et un « Note (2) »
@@ -228,7 +234,7 @@ fn des_milliers_de_textes_de_meme_titre_ne_se_comptent_pas_en_quadratique() {
         .collect();
     a.push(Annotation::text("vrai", 0.0, 0.0, "Note (2)"));
     let p = projet(a);
-    let f = arbre(&p);
+    let f = arbre(&p, &Default::default());
     let noms: std::collections::HashSet<String> = f
         .iter()
         .map(|x| x.chemin.join("/").to_lowercase())
@@ -295,7 +301,7 @@ fn les_photos_se_copient_et_la_carte_les_cite() {
     let mut cote = photo("v", "/home/x/film.mp4", None, None);
     cote.video.a_cote = true;
     p.boards[0].images.push(cote);
-    let f = arbre(&p);
+    let f = arbre(&p, &Default::default());
     let photos: Vec<(String, &Contenu)> = f
         .iter()
         .filter(|x| matches!(x.contenu, Contenu::Photo { .. }))
@@ -364,7 +370,7 @@ fn les_domaines_d_un_texte_se_lisent_en_tete_de_son_md() {
     porter(&mut t.annotations[0], "d1", 0.5);
     porter(&mut t.annotations[1], "d2", 1.0);
     porter(&mut t.annotations[2], "d1", 0.0);
-    let f = arbre(&p);
+    let f = arbre(&p, &Default::default());
     let texte = |nom: &str| {
         let x = f.iter().find(|x| x.chemin.last().is_some_and(|n| n == nom));
         x.and_then(|x| x.contenu.texte()).expect(nom).to_string()

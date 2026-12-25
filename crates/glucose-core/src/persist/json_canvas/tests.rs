@@ -210,7 +210,7 @@ fn canevas_7_ecrit_par_glucose_puis_relu_rien_ne_se_perd() {
     // Une flèche vers un point libre : la carte ne sait pas la dire, elle la compte.
     let seule = Annotation::arrow("libre", 0.0, 0.0, 5.0, 5.0);
     p.boards[0].annotations.push(seule);
-    let ecrit = crate::copie_md::arbre(&p);
+    let ecrit = crate::copie_md::arbre(&p, &Default::default());
     let contenu = |chemin: &str| {
         let f = ecrit.iter().find(|f| f.chemin.join("/") == chemin);
         f.and_then(|f| f.contenu.texte()).expect(chemin).to_string()
@@ -330,7 +330,7 @@ fn canevas_9_les_absents_se_comptent_et_la_photo_garde_sa_place() {
     let mut photo = BoardImage::new("i", 300.0, 200.0, 100.0, 50.0);
     photo.src = Some("a.png".into());
     p.boards[0].images.push(photo.clone());
-    let ecrit = crate::copie_md::arbre(&p);
+    let ecrit = crate::copie_md::arbre(&p, &Default::default());
     let carte = ecrit
         .iter()
         .find_map(|f| f.contenu.texte().filter(|t| t.starts_with('{')));
@@ -369,7 +369,7 @@ fn canevas_504_la_carte_garde_les_naissances() {
     jumeau.defini_a = 9;
     p.domains.push(jumeau);
     p.boards[0].annotations[0].domains_mut()[0].domain_id = "domain-4".into();
-    let ecrit = crate::copie_md::arbre(&p);
+    let ecrit = crate::copie_md::arbre(&p, &Default::default());
     let carte = ecrit
         .iter()
         .find_map(|f| f.contenu.texte().filter(|t| t.starts_with('{')));

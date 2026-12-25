@@ -55,7 +55,7 @@ use glucose_core::persist::histoire::{self, nature, Genre, Jalon, Ouvert, Saisie
 use glucose_core::persist::histoire::{Auteur, Note, NoteVisee, Retrait};
 use glucose_core::store::journal::{Ecrit, Main};
 use glucose_core::text::Selection;
-use glucose_core::types::Project;
+use glucose_core::types::{NomsDesPhotos, Project};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -99,6 +99,8 @@ pub struct Ecriture {
     vue_ecrite: Option<Vue>,
     /// La largeur des rideaux que ce fichier dit déjà.
     largeurs_ecrites: histoire::Largeurs,
+    /// Les noms de photos que le fichier dit déjà.
+    noms_ecrits: NomsDesPhotos,
     /// De quoi reconnaître ce document, et jusqu'où il va ([`trace`]).
     trace: trace::Trace,
     tenu: Option<fichier::Tenu>,
@@ -154,6 +156,7 @@ impl Ecriture {
         e.dernier_jalon = ouvert.jalons.last().map(|(apres, _)| *apres);
         e.declares = ouvert.auteurs.keys().copied().collect();
         e.largeurs_ecrites.clone_from(&ouvert.largeurs);
+        e.noms_ecrits.clone_from(&ouvert.noms);
         e.derniers = (ouvert.gestes.iter().enumerate())
             .map(|(rang, g)| (g.auteur, rang))
             .collect();
@@ -210,6 +213,7 @@ impl Ecriture {
             ajuste: None,
             vue_ecrite: None,
             largeurs_ecrites: histoire::Largeurs::new(),
+            noms_ecrits: NomsDesPhotos::default(),
             trace,
             tenu,
         }
