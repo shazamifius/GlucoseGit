@@ -1,0 +1,182 @@
+[
+  {
+    "nom": "Chaque fichier promis a toute la borne pour lui",
+    "fichier": "crates/glucose-desktop/src/plateforme/moisson.rs",
+    "avant": "OCTETS_MAX.saturating_sub(tenus)",
+    "apres": "OCTETS_MAX.max(tenus)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "Un fichier promis plus grand que la place entre quand même",
+    "fichier": "crates/glucose-desktop/src/plateforme/noms_promis.rs",
+    "avant": ".filter(|o| o.len() <= place)",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "Un fichier promis qui manque ne se compte pas",
+    "fichier": "crates/glucose-desktop/src/plateforme/noms_promis.rs",
+    "avant": "None => manquent += 1,",
+    "apres": "None => {}",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "Le rang demandé saute les annexes",
+    "fichier": "crates/glucose-desktop/src/plateforme/noms_promis.rs",
+    "avant": "if est_une_annexe(nom) {",
+    "apres": "if false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "Une photo sans place reste en mémoire",
+    "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+    "avant": "if octets.len() > place {",
+    "apres": "if octets.len() > OCTETS_MAX {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "Une photo sans place se perd",
+    "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+    "avant": "dossier.filter(|_| place < OCTETS_MAX)?",
+    "apres": "dossier.filter(|_| false)?",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "La copie oublie ce qui était déjà lu",
+    "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+    "avant": "        sortie.write_all(debut)?;\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "MULTIPLE sert deux fois la même forme",
+    "fichier": "crates/glucose-desktop/src/plateforme/selection_x11/service.rs",
+    "avant": "                    && neuve\n",
+    "apres": "                    && (neuve || true)\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_multiple"
+    ]
+  },
+  {
+    "nom": "MULTIPLE lit une liste sans fin",
+    "fichier": "crates/glucose-desktop/src/plateforme/selection_x11/service.rs",
+    "avant": ".filter(|r| r.bytes_after == 0)",
+    "apres": ".filter(|_| true)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_multiple"
+    ]
+  }
+]

@@ -69,7 +69,7 @@ fn fin_de_balise(texte: &str) -> Option<usize> {
 fn adresses_de(balise: &str) -> Vec<String> {
     let mut tailles = attribut(balise, "srcset").map_or_else(Vec::new, |s| tailles(&s));
     tailles.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let mut adresses: Vec<String> = Vec::new();
+    let (mut adresses, mut vues) = (Vec::new(), std::collections::HashSet::new());
     for a in tailles
         .into_iter()
         .map(|(_, a)| a)
@@ -80,7 +80,7 @@ fn adresses_de(balise: &str) -> Vec<String> {
         } else {
             a
         };
-        if super::decouper(&a).is_some() && !adresses.contains(&a) {
+        if super::decouper(&a).is_some() && vues.insert(a.clone()) {
             adresses.push(a);
         }
     }

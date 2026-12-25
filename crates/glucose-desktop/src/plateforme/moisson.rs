@@ -40,6 +40,13 @@ use std::path::{Path, PathBuf};
 /// l'identique : elle vit ici, où les deux chemins la lisent.
 pub const OCTETS_MAX: usize = 256 * 1024 * 1024;
 
+/// **Un geste ne tient pas plus en mémoire qu'un seul fichier** (🐞 306) : chacun borné, mille fichiers promis ne
+/// l'étaient pas. Ce qu'il reste de place après ceux-là.
+pub fn place_apres(recus: &[Recu]) -> usize {
+    let tenus = recus.iter().map(|r| r.octets.len()).sum();
+    OCTETS_MAX.saturating_sub(tenus)
+}
+
 /// Le nom retenu quand la page n'en donne aucun d'utilisable.
 const SANS_NOM: &str = "depose";
 

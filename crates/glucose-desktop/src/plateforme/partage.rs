@@ -27,7 +27,7 @@
 mod adresse;
 pub use adresse::admise;
 
-use super::moisson::{lien_markdown, sans_doublon, Depot, Moisson, Recu, OCTETS_MAX};
+use super::moisson::{lien_markdown, place_apres, sans_doublon, Depot, Moisson, Recu, OCTETS_MAX};
 use super::{rapatrier, sources, telechargements, Reveil};
 use crate::renderer::video::signature;
 use crate::ui::choix_de_page::Mots;
@@ -87,13 +87,15 @@ pub enum Lu {
 /// mémoire ni connaître de borne : une minute filmée en 4K dépasse les [`OCTETS_MAX`] d'un fichier
 /// lu. Ses premiers octets le disent, jamais un nom. **Tout ce qui n'est pas une image s'y copie
 /// aussi**, sous son nom et jusqu'à la borne : dix archives partagées d'un coup ne tiennent pas dans
-/// la mémoire d'un téléphone. Une image, que le document scelle depuis la mémoire, se lit. `nom` est
-/// celui qu'il portait chez l'application qui le partage, s'il est connu.
+/// la mémoire d'un téléphone. Une image, que le document scelle depuis la mémoire, se lit — tant qu'elle
+/// tient dans `place`, ce que ses voisines laissent (🐞 306) ; sinon, elle s'y copie aussi. `nom` est celui
+/// qu'il portait chez l'application qui le partage, s'il est connu.
 pub fn lire(
     mut fichier: impl Read + Seek,
     (debut, longueur): (u64, Option<u64>),
     dossier: Option<&Path>,
     nom: Option<&str>,
+    place: usize,
 ) -> Option<Lu> {
     if debut > 0 {
         fichier.seek(SeekFrom::Start(debut)).ok()?;
@@ -110,28 +112,39 @@ pub fn lire(
     let video = signature::extension(&octets);
     // Un fichier de texte garde son nom : c'est lui qui le fait lire, comme au dépôt.
     let lisible = nom.filter(|n| file_kind::readable(n).is_some());
-    let reste = (OCTETS_MAX as u64 + 1).saturating_sub(octets.len() as u64);
     let en_fichier = video.is_some() || lisible.is_some() || !signature::est_image(&octets);
     if let Some(dossier) = dossier.filter(|_| en_fichier) {
-        let borne = if video.is_some() { u64::MAX } else { reste };
-        let copier = |sortie: &mut std::io::BufWriter<std::fs::File>| {
-            sortie.write_all(&octets)?;
-            match std::io::copy(&mut fichier.take(borne), sortie)? {
-                n if n == borne => Err(std::io::ErrorKind::FileTooLarge.into()),
-                _ => Ok(()),
-            }
+        let (nom, borne) = match video {
+            Some(extension) => (nom_de_la_copie(nom, extension), u64::MAX),
+            None => (nom_garde(nom), OCTETS_MAX as u64),
         };
-        let nom = match video {
-            Some(extension) => nom_de_la_copie(nom, extension),
-            None => nom_garde(nom),
-        };
-        return telechargements::poser_en_flux(dossier, &nom, copier).map(Lu::Fichier);
+        return copier((&octets, fichier), borne, dossier, &nom);
     }
-    fichier.take(reste).read_to_end(&mut octets).ok()?;
-    if octets.len() > OCTETS_MAX {
-        return None;
+    let tient = (place as u64 + 1).saturating_sub(octets.len() as u64);
+    (&mut fichier).take(tient).read_to_end(&mut octets).ok()?;
+    if octets.len() > place {
+        let dossier = dossier.filter(|_| place < OCTETS_MAX)?;
+        return copier(
+            (&octets, fichier),
+            OCTETS_MAX as u64,
+            dossier,
+            &nom_garde(nom),
+        );
     }
     Recu::nouveau(lisible.unwrap_or(NOM), octets).map(Lu::Octets)
+}
+
+/// Copie dans ce dossier ces premiers octets et la suite, jusqu'à cette borne ; au-delà, rien n'en reste.
+fn copier((debut, suite): (&[u8], impl Read), borne: u64, dossier: &Path, nom: &str) -> Option<Lu> {
+    let reste = borne.saturating_sub(debut.len() as u64);
+    let ecrire = |sortie: &mut std::io::BufWriter<std::fs::File>| {
+        sortie.write_all(debut)?;
+        match std::io::copy(&mut suite.take(reste.saturating_add(1)), sortie)? {
+            n if n > reste => Err(std::io::ErrorKind::FileTooLarge.into()),
+            _ => Ok(()),
+        }
+    };
+    telechargements::poser_en_flux(dossier, nom, ecrire).map(Lu::Fichier)
 }
 
 /// Les octets d'un nom de fichier, sur tous les systèmes.
@@ -197,7 +210,9 @@ impl Partage {
         nom: Option<&str>,
         dossier: Option<&Path>,
     ) {
-        let lu = ouvert.and_then(|(f, debut, longueur)| lire(f, (debut, longueur), dossier, nom));
+        let place = place_apres(&self.recus);
+        let lu =
+            ouvert.and_then(|(f, debut, longueur)| lire(f, (debut, longueur), dossier, nom, place));
         match lu {
             Some(Lu::Octets(recu)) => self.recus.push(recu),
             Some(Lu::Fichier(chemin)) => self.chemins.push(chemin),

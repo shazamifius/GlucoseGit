@@ -330,11 +330,12 @@ fn recolter(objet: &IDataObject) -> (Moisson, Sorte) {
     // Pinterest fait promettre a Chrome un `.url` -- une adresse habillee en fichier, le
     // format le plus pauvre qui soit. Le prendre au deuxieme rang faisait passer une adresse
     // devant l'image que la page posait peut-etre a cote.
-    let promis = fichiers_promis(objet);
+    let (promis, illisibles) = fichiers_promis(objet);
     let que_des_raccourcis = promis.iter().all(Recu::est_un_raccourci);
     if !promis.is_empty() && !que_des_raccourcis {
         let m = Moisson {
             recus: promis,
+            illisibles,
             ..Moisson::default()
         };
         return (m, Sorte::Contenu);
@@ -430,21 +431,16 @@ fn fichiers_reels(objet: &IDataObject) -> Vec<std::path::PathBuf> {
 ///
 /// Le descripteur dit combien il y en a et comment ils s'appellent ; le contenu se demande
 /// **un par un**, par son rang — c'est le seul format de Windows dont `lindex` désigne autre
-/// chose que la totalité.
-fn fichiers_promis(objet: &IDataObject) -> Vec<Recu> {
+/// chose que la totalité. Rend aussi combien ne sont pas venus.
+fn fichiers_promis(objet: &IDataObject) -> (Vec<Recu>, usize) {
     let noms = noms_promis(objet);
     if noms.is_empty() {
-        return Vec::new();
+        return (Vec::new(), 0);
     }
     let contenus = format_enregistre("FileContents");
-    noms.into_iter()
-        .enumerate()
-        .filter(|(_, nom)| !moisson::est_une_annexe(nom))
-        .filter_map(|(rang, nom)| {
-            let octets = octets_du_promis(objet, contenus, rang as i32)?;
-            Recu::nouveau(&nom, octets)
-        })
-        .collect()
+    super::noms_promis::demander(&noms, |rang, place| {
+        octets_du_promis(objet, contenus, rang as i32, place)
+    })
 }
 
 /// Les noms que le descripteur de groupe annonce, dans son ordre.
@@ -464,17 +460,17 @@ fn noms_promis(objet: &IDataObject) -> Vec<String> {
     }
 }
 
-/// Les octets du fichier promis de ce rang, par flux ou par bloc.
+/// Les octets du fichier promis de ce rang, par flux ou par bloc, s'ils tiennent dans cette place.
 ///
 /// Le flux est ce que les navigateurs emploient — c'est lui qui leur permet de télécharger
 /// pendant qu'on lit — et le bloc est le repli de ce qui tient déjà en mémoire.
-fn octets_du_promis(objet: &IDataObject, format: u16, rang: i32) -> Option<Vec<u8>> {
+fn octets_du_promis(objet: &IDataObject, format: u16, rang: i32, place: usize) -> Option<Vec<u8>> {
     if let Some(mut medium) = tirer(objet, format, TYMED_ISTREAM, rang) {
         // SAFETY: demandé en `TYMED_ISTREAM`, le support porte un flux ; `clone` en prend une
         // référence à nous, qui reste valide une fois le support rendu.
         let octets = unsafe {
             let flux: Option<IStream> = (*medium.u.pstm).clone();
-            let lu = flux.as_ref().and_then(lire_le_flux);
+            let lu = flux.as_ref().and_then(|f| lire_le_flux(f, place));
             ReleaseStgMedium(&mut medium);
             lu
         };
@@ -486,7 +482,9 @@ fn octets_du_promis(objet: &IDataObject, format: u16, rang: i32) -> Option<Vec<u
     // SAFETY: comme `bitmap_pose` : demandé en `TYMED_HGLOBAL`, copié et déverrouillé, puis rendu
     // une seule fois.
     unsafe {
-        let octets = Bloc::prendre(medium.u.hGlobal).map(|bloc| bloc.copier());
+        let octets = Bloc::prendre(medium.u.hGlobal)
+            .filter(|bloc| bloc.taille() <= place)
+            .map(|bloc| bloc.copier());
         ReleaseStgMedium(&mut medium);
         octets
     }
@@ -496,7 +494,7 @@ fn octets_du_promis(objet: &IDataObject, format: u16, rang: i32) -> Option<Vec<u
 ///
 /// Un flux qui ne finit pas est une page qui nous tient : la borne est ce qui garantit que
 /// l'application reprend la main.
-fn lire_le_flux(flux: &IStream) -> Option<Vec<u8>> {
+fn lire_le_flux(flux: &IStream, place: usize) -> Option<Vec<u8>> {
     let sequentiel: ISequentialStream = flux.cast().ok()?;
     let mut tout = Vec::new();
     let mut tranche = vec![0u8; TRANCHE];
@@ -514,8 +512,9 @@ fn lire_le_flux(flux: &IStream) -> Option<Vec<u8>> {
         if issue.is_err() || lu == 0 {
             break;
         }
-        tout.extend_from_slice(&tranche[..lu as usize]);
-        if tout.len() > OCTETS_MAX {
+        // L'application dit combien elle a écrit : plus que la tranche, elle ment, et rien n'est sûr.
+        tout.extend_from_slice(tranche.get(..lu as usize)?);
+        if tout.len() > place {
             crate::dire_erreur!("[Glucose] depot web : le fichier promis depasse ce qu'on accepte");
             return None;
         }

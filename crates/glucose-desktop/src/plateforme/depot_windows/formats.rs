@@ -260,20 +260,26 @@ impl Bloc {
         Some(Self {
             poignee,
             pointeur,
-            taille: taille.min(OCTETS_MAX),
+            taille,
         })
     }
 
-    /// Les octets du bloc, copiés.
+    /// Ses octets, au sens de Windows.
+    pub(in crate::plateforme) fn taille(&self) -> usize {
+        self.taille
+    }
+
+    /// Les octets du bloc, copiés, jusqu'à la borne.
     pub(in crate::plateforme) fn copier(&self) -> Vec<u8> {
-        // SAFETY: `taille` ne dépasse pas `GlobalSize`, et le verrou tient les octets en place tant
+        let combien = self.taille.min(OCTETS_MAX);
+        // SAFETY: `combien` ne dépasse pas `GlobalSize`, et le verrou tient les octets en place tant
         // que `self` vit.
-        unsafe { std::slice::from_raw_parts(self.pointeur.cast::<u8>(), self.taille).to_vec() }
+        unsafe { std::slice::from_raw_parts(self.pointeur.cast::<u8>(), combien).to_vec() }
     }
 
     /// Le bloc lu comme du texte large, jusqu'à son premier zéro.
     pub(super) fn texte_large(&self) -> String {
-        let combien = self.taille / 2;
+        let combien = self.taille.min(OCTETS_MAX) / 2;
         // SAFETY: `combien` unités tiennent dans `taille` octets, sous le verrou de `self` ; la
         // mémoire globale est alignée sur huit octets, plus qu'il n'en faut à un `u16`.
         let large = unsafe { std::slice::from_raw_parts(self.pointeur.cast::<u16>(), combien) };

@@ -15,7 +15,7 @@ fn png() -> Vec<u8> {
 /// Lu en mémoire, sans dossier où copier une vidéo : ce que les épreuves d'avant VIDEO-ANDROID-2
 /// éprouvent.
 fn en_memoire(fichier: impl Read + Seek, debut: u64, longueur: Option<u64>) -> Option<Recu> {
-    match lire(fichier, (debut, longueur), None, None)? {
+    match lire(fichier, (debut, longueur), None, None, OCTETS_MAX)? {
         Lu::Octets(recu) => Some(recu),
         Lu::Fichier(chemin) => panic!("copié sans dossier : {chemin:?}"),
     }
@@ -66,6 +66,34 @@ fn test_a_file_beyond_the_bound_is_refused() {
         }
     }
     assert_eq!(en_memoire(Infini, 0, None), None);
+}
+
+/// 🐞 306 : **vingt grandes photos partagées ensemble** ne tiennent pas toutes en mémoire. Celles qui n'y ont plus de
+/// place se copient sur le disque, entières ; sans dossier, elles se comptent.
+#[test]
+fn bug_306_les_photos_partagees_ne_tiennent_pas_toutes_en_memoire() {
+    let dossier = std::env::temp_dir().join(format!("glucose-306-{}", std::process::id()));
+    let ouvert = || Some((Cursor::new(png()), 0, None));
+    for (place, en_memoire) in [(png().len(), true), (png().len() - 1, false), (0, false)] {
+        let mut p = Partage {
+            recus: vec![Recu::nouveau("voisine", vec![0; OCTETS_MAX - place]).expect("pleine")],
+            ..Partage::default()
+        };
+        p.ajouter_dans(ouvert(), Some("photo.png"), Some(&dossier));
+        assert_eq!(
+            (p.recus.len(), p.illisibles),
+            (1 + usize::from(en_memoire), 0)
+        );
+        if let [chemin] = p.chemins.as_slice() {
+            assert_eq!(std::fs::read(chemin).expect("copiée"), png(), "entière");
+        }
+        assert_eq!(p.chemins.len(), usize::from(!en_memoire));
+        if !en_memoire {
+            p.ajouter_dans(ouvert(), Some("photo.png"), None);
+            assert_eq!(p.illisibles, 1, "sans dossier, elle se compte");
+        }
+    }
+    let _ = std::fs::remove_dir_all(dossier);
 }
 
 /// **Les adresses d'un texte** : seules, entourées d'une phrase ou de ponctuation, sans
