@@ -80,14 +80,14 @@ impl GlucoseApp {
             self.renderer.magasin.changer_de_cle(src, cle);
         }
         self.consigner();
-        self.dire_le_depot(dire_la_garde(&garde, absentes));
+        self.dire_le_depot(dire_la_garde(&garde, absentes, &self.dire_annuler()));
         self.sonder();
     }
 }
 
 /// **Ce qui est vraiment dans le document**, et ce qui n'y est pas : une photo partie du disque depuis
 /// la dernière lecture ne se compte pas parmi les gardées.
-fn dire_la_garde(garde: &Garde, absentes: usize) -> String {
+fn dire_la_garde(garde: &Garde, absentes: usize, annuler: &str) -> String {
     let mut m = format!(
         "« {} » : {} photo(s) dans le document",
         garde.nom, garde.photos
@@ -101,7 +101,7 @@ fn dire_la_garde(garde: &Garde, absentes: usize) -> String {
             garde.sous_dossiers
         ));
     }
-    m + " — Ctrl+Z pour le relier au disque"
+    m + &format!(" — {annuler} pour le relier au disque")
 }
 
 #[cfg(test)]

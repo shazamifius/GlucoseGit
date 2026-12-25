@@ -1,5 +1,6 @@
 //! Types d'erreurs unifiés pour Glucose Desktop Native (Roadmap 1.23, R-21).
 
+use crate::commandes::dire::selon_la_main;
 use glucose_core::error::CoreError;
 use std::fmt;
 
@@ -49,8 +50,10 @@ impl fmt::Display for DesktopError {
             Self::SaveFailed { path, reason } => write!(
                 f,
                 "Enregistrement impossible dans '{}' : {} — le fichier précédent est intact, \
-                 choisis un autre dossier avec Ctrl+Maj+S",
-                path, reason
+                 choisis un autre dossier {}",
+                path,
+                reason,
+                selon_la_main("avec Ctrl+Maj+S", "par « Enregistrer sous… » (menu)")
             ),
             Self::OpenFailed { path, reason } => write!(
                 f,

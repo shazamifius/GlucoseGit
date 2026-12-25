@@ -167,7 +167,7 @@ fn titre(e: &EnCours) -> String {
 const LE_CODE: &str = "La page de ton IA montre-t-elle le même code ? Sinon, refuse.";
 
 /// **Tout le document** : ce qu'un accès sans membrane donne, et jusqu'où il va.
-pub(super) fn question_tout_le_document(e: &EnCours) -> Question {
+pub(super) fn question_tout_le_document(e: &EnCours, annuler: &str) -> Question {
     let (peut, autoriser) = match e.ecrire {
         true => (
             "lire et écrire",
@@ -190,7 +190,7 @@ pub(super) fn question_tout_le_document(e: &EnCours) -> Question {
             "{}\n\n{LE_CODE}\n\nElle lira tout le document ouvert : les membranes personnelles et ce qu'on y a \
              écrit partent aussi chez {}, et ne se reprennent pas. Pour cette fois : jusqu'à ce que Glucose, ou \
              sa porte, se ferme. Jusqu'à ce que tu la retires : elle entrera aussi dans les documents que tu \
-             ouvriras ensuite. Chacun de ses gestes sera signé de son nom et s'annulera par Ctrl+Z.",
+             ouvriras ensuite. Chacun de ses gestes sera signé de son nom et s'annulera par {annuler}.",
             presenter(&e.client),
             e.client.hote
         ),
@@ -266,8 +266,9 @@ impl GlucoseApp {
         }
         texte.push(format!(
             "Elle n'aura qu'une membrane, et ne saura rien du reste. Ce qu'elle lit part chez {}, et ne se \
-             reprend pas. Chacun de ses gestes est signé et s'annule par Ctrl+Z.",
-            e.client.hote
+             reprend pas. Chacun de ses gestes est signé et s'annule par {}.",
+            e.client.hote,
+            self.dire_annuler()
         ));
         texte.extend(self.ce_qui_passe_d_une_ia_a_l_autre(e));
         let ou = match &e.ou {
@@ -320,7 +321,7 @@ impl GlucoseApp {
         }
         let mut question = match &e.etape {
             Etape::Accord | Etape::Membranes(_) => self.question_d_accord(&e),
-            Etape::Tout => question_tout_le_document(&e),
+            Etape::Tout => question_tout_le_document(&e, &self.dire_annuler()),
             Etape::Avant => {
                 let permis = match &e.pour {
                     Pour::Avant { permis } => permis.as_str(),

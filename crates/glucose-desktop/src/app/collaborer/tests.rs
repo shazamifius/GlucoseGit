@@ -376,7 +376,8 @@ fn revenir_le_champ_perdu_se_dit_comme_en_direct() {
         par: bob,
         ici_l_emporte: false,
     };
-    let direct = croisements::ce_qui_n_a_pas_tenu(&[croise], &app.store.project, 0);
+    let direct =
+        croisements::ce_qui_n_a_pas_tenu(&[croise], &app.store.project, 0, &app.ui.clavier);
     assert_eq!(
         Some(au_retour),
         direct,

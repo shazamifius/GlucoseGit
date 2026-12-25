@@ -19,6 +19,7 @@
 //! vient de quitter.
 
 use crate::app::GlucoseApp;
+use crate::commandes::dire::selon_la_main;
 use crate::dock::temps::{JalonVu, TempsIntent};
 use crate::dock::TabId;
 use crate::interactions::text_entry::TextEntry;
@@ -47,9 +48,12 @@ pub struct Voyage {
 }
 
 /// Ce qu'un geste dans le passé apprend (`refuser_dans_le_passe`).
-pub(crate) const PASSE_INTOUCHABLE: &str =
+pub(crate) const PASSE_INTOUCHABLE: &str = selon_la_main(
     "C'est le passé : on le regarde, on y choisit et on y copie, rien ne s'y change. \
-     « Restaurer cet état » le reprend au présent (Ctrl+Z le défait) ; Échap revient au présent.";
+     « Restaurer cet état » le reprend au présent (Ctrl+Z le défait) ; Échap revient au présent.",
+    "C'est le passé : on le regarde, on y choisit et on y copie, rien ne s'y change. \
+     « Restaurer cet état » le reprend au présent (un toucher à deux doigts le défait) ; le geste retour revient au présent.",
+);
 
 /// Restaurer un état que rien ne sépare d'aujourd'hui : aucun geste ne se fait, et rien ne se dit « restauré ».
 pub(crate) const DEJA_LE_PRESENT: &str =
@@ -312,7 +316,8 @@ impl GlucoseApp {
             Some((retour, ramenes)) => {
                 if self.store.appliquer_comme_un_geste(retour) {
                     self.store.laisser_a_dire(ramenes);
-                    format!("État du geste {k} restauré — Ctrl+Z pour revenir à celui d'avant")
+                    let annuler = self.dire_annuler();
+                    format!("État du geste {k} restauré — {annuler} pour revenir à celui d'avant")
                 } else {
                     self.pourquoi_pas_restaure()
                 }

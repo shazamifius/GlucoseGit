@@ -9,6 +9,7 @@
 
 use super::{rang_de, Etat};
 use crate::app::GlucoseApp;
+use crate::commandes::dire::selon_la_main;
 use crate::persist::close::Ensuite;
 use crate::persist::documents::nom_de;
 use crate::persist::recents::{self, Document, Sorte};
@@ -19,8 +20,11 @@ use std::path::{Path, PathBuf};
 pub(super) const PARCOURIR: Reponse = Reponse::Oui;
 
 /// Ce qu'elle dit tant qu'on n'a rien écrit.
-pub(super) const AIDE: &str = "Écris un nom ou un dossier ; Entrée ouvre le document en évidence. \
-    L'étoile, ou Ctrl+D, le garde en tête de la liste.";
+pub(super) const AIDE: &str = selon_la_main(
+    "Écris un nom ou un dossier ; Entrée ouvre le document en évidence. \
+     L'étoile, ou Ctrl+D, le garde en tête de la liste.",
+    AIDE_AU_DOIGT,
+);
 
 /// Ce qu'elle dit au téléphone : l'appui long ne se devine pas (DOCUMENTS-2).
 pub(super) const AIDE_AU_DOIGT: &str = "Touche le champ pour chercher, l'étoile pour garder un \

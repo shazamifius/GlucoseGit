@@ -32,8 +32,8 @@
  {
   "nom": "265 — un geste refusé à un lecteur ne se dit pas",
   "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
-  "avant": "let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits);",
-  "apres": "let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, 0 * defaits);",
+  "avant": "ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits, &self.ui.clavier)",
+  "apres": "ce_qui_n_a_pas_tenu(&croises, &self.store.project, 0 * defaits, &self.ui.clavier)",
   "cmd": [
    "cargo",
    "test",

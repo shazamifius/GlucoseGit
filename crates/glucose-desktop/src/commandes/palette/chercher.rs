@@ -10,6 +10,7 @@
 
 use super::Etat;
 use crate::app::GlucoseApp;
+use crate::commandes::dire::selon_la_main;
 use crate::interactions::temps::vu;
 use crate::ui::question::Precision;
 use glucose_core::recherche::{eclats, passage_du, Genre, Index, Trouve};
@@ -19,16 +20,27 @@ use glucose_core::text::plain_text;
 pub(super) mod rails;
 
 /// Ce que la palette dit tant qu'on n'a rien écrit.
-pub(super) const AIDE: &str =
-    "Textes, post-it, membranes, photos, tableaux… Entrée y va ; F3 va au suivant.";
+pub(super) const AIDE: &str = selon_la_main(
+    "Textes, post-it, membranes, photos, tableaux… Entrée y va ; F3 va au suivant.",
+    "Textes, post-it, membranes, photos, tableaux… Touche un résultat pour y aller.",
+);
+
+const Y_ALLER: &str = selon_la_main(
+    "Entrée va au premier en évidence ; F3 au suivant.",
+    "Touche celui où aller.",
+);
 
 /// **Ce que la palette dit de ses résultats.**
 pub(super) fn compte(etat: &Etat) -> String {
     match (etat.filtre.trim().is_empty(), etat.trouves.len()) {
         (true, _) => AIDE.to_string(),
         (false, 0) => format!("Aucun résultat pour « {} ».", etat.filtre.trim()),
-        (false, 1) => "1 résultat. Entrée y va.".to_string(),
-        (false, n) => format!("{n} résultats. Entrée va au premier en évidence ; F3 au suivant."),
+        (false, 1) => selon_la_main(
+            "1 résultat. Entrée y va.",
+            "1 résultat. Touche-le pour y aller.",
+        )
+        .into(),
+        (false, n) => format!("{n} résultats. {Y_ALLER}"),
     }
 }
 

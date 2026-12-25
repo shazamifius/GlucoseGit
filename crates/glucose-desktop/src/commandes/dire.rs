@@ -1,0 +1,87 @@
+//! **Un geste se dit par la main qui est là** (🐞 124, fiche 572) : au clavier, son accord ; sous un doigt, le geste du
+//! doigt. « S'annule par Ctrl+Z » ne veut rien dire sur un téléphone.
+
+use super::Commande;
+use crate::app::GlucoseApp;
+use glucose_core::raccourcis::Clavier;
+
+/// Cet appareil se tient dans la main : ni clavier, ni souris.
+pub const AU_DOIGT: bool = cfg!(target_os = "android");
+
+/// **Une phrase qui nomme une touche fixe** (`Entrée`, `Échap`, un clic), et la même pour un doigt.
+pub const fn selon_la_main(au_clavier: &'static str, au_doigt: &'static str) -> &'static str {
+    choisie(AU_DOIGT, au_clavier, au_doigt)
+}
+
+const fn choisie(doigt: bool, clavier: &'static str, main: &'static str) -> &'static str {
+    if doigt {
+        main
+    } else {
+        clavier
+    }
+}
+
+/// Les commandes qui ont leur geste sous les doigts (GESTES-1).
+fn geste_du_doigt(commande: Commande) -> Option<&'static str> {
+    match commande {
+        Commande::Annuler => Some("un toucher à deux doigts"),
+        Commande::Retablir => Some("un toucher à trois doigts"),
+        _ => None,
+    }
+}
+
+/// **Comment demander cette commande, dit à qui lit un message** : au clavier, son premier accord — celui de ses
+/// raccourcis, pas celui d'usine ; sous un doigt, son geste ; sans l'un ni l'autre, son nom et le menu qui l'offre.
+pub fn dire_la_commande(clavier: &Clavier, commande: Commande) -> String {
+    dire(clavier, commande, AU_DOIGT)
+}
+
+fn dire(clavier: &Clavier, commande: Commande, doigt: bool) -> String {
+    let accord = clavier.accords_de(&commande.id()).into_iter().next();
+    let dit = match doigt {
+        true => geste_du_doigt(commande).map(str::to_string),
+        false => accord.map(|a| a.dire()),
+    };
+    dit.unwrap_or_else(|| format!("« {} » (menu)", commande.nom()))
+}
+
+/// **Le raccourci d'une chose que la phrase nomme déjà** : « la Time Machine (Ctrl+H) » ; sans accord, rien de plus.
+pub fn entre_parentheses(clavier: &Clavier, commande: Commande) -> String {
+    let accord = clavier.accords_de(&commande.id()).into_iter().next();
+    accord
+        .filter(|_| !AU_DOIGT)
+        .map_or_else(String::new, |a| format!(" ({})", a.dire()))
+}
+
+impl GlucoseApp {
+    /// Comment annuler, dit à qui lit : « Ctrl+Z », ou « un toucher à deux doigts ».
+    pub(crate) fn dire_annuler(&self) -> String {
+        dire_la_commande(&self.ui.clavier, Commande::Annuler)
+    }
+}
+
+/// La phrase commence par ce mot.
+pub(crate) fn majuscule(texte: &str) -> String {
+    let mut lettres = texte.chars();
+    lettres.next().map_or_else(String::new, |p| {
+        p.to_uppercase().chain(lettres).collect::<String>()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// **Au téléphone, aucune touche** : annuler et rétablir disent leurs doigts, le reste son nom ; au clavier, l'accord.
+    #[test]
+    fn main_1_une_commande_se_dit_par_la_main_qui_est_la() {
+        let (clavier, _) = crate::commandes::clavier_de_glucose();
+        let dit = |c, doigt| dire(&clavier, c, doigt);
+        assert_eq!(dit(Commande::Annuler, false), "Ctrl+Z");
+        assert_eq!(dit(Commande::Annuler, true), "un toucher à deux doigts");
+        assert_eq!(dit(Commande::Retablir, true), "un toucher à trois doigts");
+        assert_eq!(dit(Commande::Enregistrer, true), "« Enregistrer » (menu)");
+        assert_eq!(choisie(true, "Entrée", "touche"), "touche");
+        assert_eq!(choisie(false, "Entrée", "touche"), "Entrée");
+    }
+}

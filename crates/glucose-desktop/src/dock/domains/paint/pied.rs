@@ -1,6 +1,7 @@
 //! Le bas du panneau DOMAINES, et la liste « où ? » qui remplace ses rangées.
 
 use super::Painter;
+use crate::commandes::dire::selon_la_main;
 use crate::dock::domains::{DomainsPanelLayout, DomainsUi, Ou};
 use crate::dock::WidgetRect;
 use crate::params::ScaledRect;
@@ -78,7 +79,10 @@ pub(super) fn draw_footer(
         match (layout.hidden, selected) {
             (0, 0) => "Sélectionne un nœud pour lui donner une pondération.".to_string(),
             (0, _) => "Palier 20-100 % : assigne. Bouton - : retire. Nom : renomme.".to_string(),
-            (n, _) => format!("{n} de plus : fais défiler à la molette."),
+            (n, _) => format!(
+                "{n} de plus : fais défiler {}.",
+                selon_la_main("à la molette", "du doigt")
+            ),
         }
     };
     p.brush.text_styled(

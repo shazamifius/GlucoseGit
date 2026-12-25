@@ -630,7 +630,7 @@ fn sur_tout(client: &Client) -> EnCours {
 }
 
 fn tout(client: &Client) -> crate::ui::question::Question {
-    question_tout_le_document(&sur_tout(client))
+    question_tout_le_document(&sur_tout(client), "Ctrl+Z")
 }
 
 fn une_ia(id: &str, hote: &str, retour: &str) -> Client {
@@ -701,7 +701,7 @@ fn chaque_reponse_a_une_ia_donne_ce_qu_elle_dit() {
                 duree,
                 ..sur_tout(&client)
             };
-            let q = question_tout_le_document(&e);
+            let q = question_tout_le_document(&e, "Ctrl+Z");
             let Issue::Accordee(droits, donnee) = issue_sur_tout(&e) else {
                 panic!("un accord");
             };

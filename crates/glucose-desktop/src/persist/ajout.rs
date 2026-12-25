@@ -76,7 +76,7 @@ impl GlucoseApp {
                         ", {manquantes} image(s) introuvable(s) sur cette machine"
                     ));
                 }
-                m + " — Ctrl+Z pour le retirer"
+                m + &format!(" — {} pour le retirer", self.dire_annuler())
             }
             Err(_) => super::sujets::pas_entre(nom),
         };

@@ -59,7 +59,7 @@ impl GlucoseApp {
             |c| !matches!(&c.rencontre, Rencontre::Conflit(nom, _) if revenues.contains(nom)),
         );
         let porte = (!revenues.is_empty()).then(|| PORTE_REPOSEE.to_string());
-        let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits);
+        let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits, &self.ui.clavier);
         let rideaux = self.dire_les_rideaux();
         let phrases: Vec<String> = (porte.into_iter().chain(reste)).chain(rideaux).collect();
         if !phrases.is_empty() {

@@ -16,9 +16,9 @@
  },
  {
   "nom": "124 sans accord, « Ctrl+S » quand même",
-  "fichier": "crates/glucose-desktop/src/commandes.rs",
-  "avant": "        None => format!(\"« {} » (menu)\", commande.nom()),",
-  "apres": "        None => \"Ctrl+S\".to_string(),",
+  "fichier": "crates/glucose-desktop/src/commandes/dire.rs",
+  "avant": "    dit.unwrap_or_else(|| format!(\"« {} » (menu)\", commande.nom()))",
+  "apres": "    dit.unwrap_or_else(|| \"Ctrl+S\".to_string())",
   "cmd": [
    "cargo",
    "test",

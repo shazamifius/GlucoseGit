@@ -29,9 +29,10 @@ impl GlucoseApp {
             "Aucune clé n'est branchée : donne d'abord ta clé Google AI Studio (gratuite, sur \
              aistudio.google.com)."
         };
+        let annuler = self.dire_annuler();
         let mut texte = format!(
             "Des IA gratuites dans Glucose. {etat}\n\nLa discussion s'ouvre dans un tiroir : \
-             l'IA lit et écrit ce document sous tes yeux, chaque geste s'annule par Ctrl+Z. \
+             l'IA lit et écrit ce document sous tes yeux, chaque geste s'annule par {annuler}. \
              Quand un modèle atteint sa limite, le suivant prend le relais, et Glucose te le dit ; \
              le meilleur reprend la main dès qu'il revient."
         );

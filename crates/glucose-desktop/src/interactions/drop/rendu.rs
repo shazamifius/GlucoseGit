@@ -1,6 +1,7 @@
 //! **Ce qu'un dépôt dit**, en une phrase pour tout le lot.
 
 use crate::app::GlucoseApp;
+use crate::commandes::dire::selon_la_main;
 use crate::plateforme::moisson::Moisson;
 
 impl GlucoseApp {
@@ -59,6 +60,9 @@ pub(crate) fn rendu_d_un_ensemble(poses: usize, moisson: &Moisson) -> String {
     avec_les_remarques(compte_rendu(poses, manquent), moisson.remarque.as_slice())
 }
 
+/// Ce qui ouvre le menu d'un nœud.
+const MENU: &str = selon_la_main("clic droit", "appui long");
+
 /// **Ce que dit un dépôt qui s'est replié** (DEPOT-WEB-6) : un lien posé à la place d'une image
 /// est un échec, et le dire « posé » le faisait passer pour une réussite. Le message nomme le
 /// site et la raison, et le geste qui rattrape.
@@ -66,7 +70,7 @@ pub(super) fn avec_l_echec(rendu: String, echec: Option<&str>, des_liens: bool) 
     match echec {
         None => rendu,
         Some(raison) if des_liens => format!(
-            "Image introuvable ({raison}) : lien posé à sa place — clic droit, « Remplacer par l'image »"
+            "Image introuvable ({raison}) : lien posé à sa place — {MENU}, « Remplacer par l'image »"
         ),
         Some(raison) => format!("{rendu} — l'image entière est introuvable ({raison})"),
     }

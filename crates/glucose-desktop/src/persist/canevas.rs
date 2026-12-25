@@ -394,7 +394,8 @@ impl GlucoseApp {
         for (quoi, n) in &omis {
             m.push_str(&format!(" · {n} × {quoi}"));
         }
-        self.dire_de_l_import(m + " — Ctrl+Z pour le retirer");
+        m.push_str(&format!(" — {} pour le retirer", self.dire_annuler()));
+        self.dire_de_l_import(m);
     }
 
     /// Le seul compte rendu d'un import, venu ou non.

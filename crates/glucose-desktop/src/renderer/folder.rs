@@ -31,6 +31,7 @@
 //!
 //! Le dessin est écrit **une fois**, sur une [`Surface`] : les pixels du canevas, ou le SVG
 //! d'un export (P5).
+use crate::commandes::dire::selon_la_main;
 use crate::params::ViewPass;
 use crate::renderer::arrondi::push_bas_arrondi;
 use crate::renderer::handles::draw_resize_handles;
@@ -83,7 +84,11 @@ const BADGE_BASELINE: f32 = 11.5;
 /// Opacité du chiffre du badge : 95 %.
 const BADGE_TEXT_ALPHA: u8 = 242;
 /// Ce qu'un dossier vide dit, au milieu de son corps, sa taille et son gris (Tauri : `#444`).
-const VIDE: (&str, f32, (u8, u8, u8)) = ("Double-clic pour ouvrir", 11.0, (0x44, 0x44, 0x44));
+const VIDE: (&str, f32, (u8, u8, u8)) = (
+    selon_la_main("Double-clic pour ouvrir", "Deux touchers pour ouvrir"),
+    11.0,
+    (0x44, 0x44, 0x44),
+);
 
 /// Les longueurs d'un dossier à l'échelle d'une passe.
 struct Layout {

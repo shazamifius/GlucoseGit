@@ -1,0 +1,93 @@
+[
+ {
+  "nom": "MAIN-1 — au téléphone, annuler dit Ctrl+Z",
+  "fichier": "crates/glucose-desktop/src/commandes/dire.rs",
+  "avant": "        true => geste_du_doigt(commande).map(str::to_string),",
+  "apres": "        true => accord.map(|a| a.dire()),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "MAIN-1 — rétablir n'a pas son geste",
+  "fichier": "crates/glucose-desktop/src/commandes/dire.rs",
+  "avant": "        Commande::Retablir => Some(\"un toucher à trois doigts\"),\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "MAIN-1 — la phrase du doigt se dit au clavier",
+  "fichier": "crates/glucose-desktop/src/commandes/dire.rs",
+  "avant": "    if doigt {\n        main",
+  "apres": "    if !doigt {\n        main",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "MAIN-1 — le raccourci de la Time Machine se perd",
+  "fichier": "crates/glucose-desktop/src/commandes/dire.rs",
+  "avant": ".map_or_else(String::new, |a| format!(\" ({})\", a.dire()))",
+  "apres": ".map_or_else(String::new, |_| String::new())",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fusion_132"
+  ]
+ },
+ {
+  "nom": "MAIN-1 — un message nomme une touche en dur",
+  "fichier": "crates/glucose-desktop/src/persist/ajout.rs",
+  "avant": "m + &format!(\" — {} pour le retirer\", self.dire_annuler())",
+  "apres": "m + \" — Ctrl+Z pour le retirer\"",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "cliquet_24"
+  ]
+ }
+]

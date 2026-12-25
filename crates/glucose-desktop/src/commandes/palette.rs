@@ -18,6 +18,7 @@
 
 use super::Commande;
 use crate::app::GlucoseApp;
+use crate::commandes::dire::selon_la_main;
 use crate::ui::question::{Champ, Question, Reponse, Suite};
 
 mod chercher;
@@ -97,7 +98,10 @@ impl GlucoseApp {
         let (titre, texte) = match but {
             But::Lancer => (
                 "Palette de commandes",
-                "Écris ce que tu cherches ; Entrée lance la commande en évidence.",
+                selon_la_main(
+                    "Écris ce que tu cherches ; Entrée lance la commande en évidence.",
+                    "Écris ce que tu cherches, puis touche la commande.",
+                ),
             ),
             But::ChangerLeRaccourci => (
                 "Changer un raccourci",

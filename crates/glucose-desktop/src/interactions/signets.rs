@@ -7,6 +7,7 @@
 //! de quoi en poser un ici, ou en remplacer un quand les neuf sont pris.
 
 use crate::app::GlucoseApp;
+use crate::commandes::dire::AU_DOIGT;
 use crate::ui::question::{Question, Reponse, Suite};
 use glucose_core::types::Viewport;
 
@@ -55,7 +56,10 @@ impl GlucoseApp {
     /// Vole vers ce signet ; s'il est vide, dit comment le poser.
     pub(crate) fn voler_vers_le_signet(&mut self, cle: char) -> Option<String> {
         let Some(vue) = self.vue_du_signet(cle) else {
-            return Some(format!("Signet {cle} vide -- Ctrl+{cle} le pose ici"));
+            return Some(match AU_DOIGT {
+                true => format!("Signet {cle} vide"),
+                false => format!("Signet {cle} vide -- Ctrl+{cle} le pose ici"),
+            });
         };
         self.vol.voler_vers(vue);
         self.sonder();

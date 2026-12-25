@@ -12,6 +12,7 @@ use super::{
     COPIER_ADMIN, COPIER_ECRIRE, COPIER_LIRE, NOMMER, PORTE, QUITTER,
 };
 use crate::app::GlucoseApp;
+use crate::commandes::dire::majuscule;
 use crate::ui::question::{Question, Reponse, Suite};
 
 const IA: Reponse = Reponse::Choix(8);
@@ -130,9 +131,10 @@ impl GlucoseApp {
              après ton accord ; elle ne voit que le document ouvert. {}\n\nL'API publique : des \
              IA gratuites (Google AI Studio) discutent avec toi dans un tiroir, et travaillent \
              dans ce document.\n\nChaque geste d'une IA est signé de son nom et s'annule par \
-             Ctrl+Z.",
+             {}.",
             majuscule(&self.etat_des_ia()),
-            self.qui_a_la_porte()
+            self.qui_a_la_porte(),
+            self.dire_annuler()
         );
         let question = Question {
             titre: "Collaborer › IA".into(),
@@ -234,13 +236,6 @@ fn avec(cp: &CanevasPartage) -> String {
     } else {
         format!("Avec : {}.", noms.join(", "))
     }
-}
-
-fn majuscule(texte: &str) -> String {
-    let mut lettres = texte.chars();
-    lettres.next().map_or_else(String::new, |p| {
-        p.to_uppercase().chain(lettres).collect::<String>()
-    })
 }
 
 #[cfg(test)]

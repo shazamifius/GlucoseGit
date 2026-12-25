@@ -13,12 +13,13 @@
 //!   (loi L4).
 
 use super::UiState;
+use crate::commandes::dire::selon_la_main;
 use crate::theme::{Theme, CIBLE_DU_DOIGT};
 use crate::typography::{Face, TextStyle, Typography};
 use tiny_skia::PixmapMut;
 
 /// Le libellé de Tauri, avec la touche de Glucose.
-const LIBELLE: &str = "ZEN · Maj+F11";
+const LIBELLE: &str = selon_la_main("ZEN · Maj+F11", "ZEN · toucher pour sortir");
 /// Les mesures de Tauri : un corps de 10, à 8 du haut et 12 de la droite.
 const CORPS: f32 = 10.0;
 const HAUT: f32 = 8.0;

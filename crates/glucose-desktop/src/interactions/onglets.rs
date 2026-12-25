@@ -211,7 +211,10 @@ impl GlucoseApp {
             .map(|(_, n, _)| n.to_string())
             .unwrap_or_default();
         let message = match self.store.try_remove_board(id) {
-            Ok(()) => format!("« {nom} » supprimé — Ctrl+Z pour le rendre"),
+            Ok(()) => format!(
+                "« {nom} » supprimé — {} pour le rendre",
+                self.dire_annuler()
+            ),
             Err(e) => e.to_string(),
         };
         self.ui.show_toast(message);

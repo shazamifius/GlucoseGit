@@ -125,14 +125,16 @@ impl GlucoseApp {
         match &self.lancement.agents.publique {
             None => Question {
                 titre: "La porte aux IA publiques".into(),
-                texte: "Fermée. Ouverte, elle donne à ce Glucose une adresse que tu ajoutes à \
+                texte: format!(
+                    "Fermée. Ouverte, elle donne à ce Glucose une adresse que tu ajoutes à \
                         Claude.ai (Personnaliser → Connecteurs → Ajouter un connecteur \
                         personnalisé) ou à une autre IA qui parle MCP. Une IA n'y entre qu'après \
                         ton accord, ici, devant le même code que sur sa page ; elle ne voit que le \
                         document ouvert, et chacun de ses gestes est signé de son nom et s'annule \
-                        par Ctrl+Z.\n\nCe qu'elle lit et écrit passe par un relais sur internet, \
-                        qui le voit passer et n'en garde rien."
-                    .into(),
+                        par {}.\n\nCe qu'elle lit et écrit passe par un relais sur internet, \
+                        qui le voit passer et n'en garde rien.",
+                    self.dire_annuler()
+                ),
                 choix: vec![
                     ("Ouvrir la porte".into(), Reponse::Oui),
                     ("Annuler".into(), Reponse::Annuler),

@@ -2139,3 +2139,62 @@ fn test_le_lecteur_du_code_perdu_ne_confond_pas_deux_commandes() {
         assert!(!perd_le_code(l), "vue à tort : {l}");
     }
 }
+
+// ── Cliquet 24 : une touche ne s'écrit pas en dur ───────────────────────────
+
+/// Les fichiers qui nomment un accord sans demander quelle main est là, et pourquoi c'est juste.
+const TOUCHES_EN_DUR_ADMISES: &[&str] = &[
+    // Ce qu'un programme lit, au terminal ou par la porte des IA : il parle à un ordinateur.
+    "src/agents/",
+    // Le texte d'accueil a sa version du téléphone, entière.
+    "src/app/accueil.rs",
+    // Le menu tait ce qui est à droite d'une entrée ouverte au doigt (`raccourci`).
+    "src/ui/context_menu/entrees.rs",
+    // Une fenêtre de GNOME, qui n'existe pas au téléphone.
+    "src/plateforme/devant.rs",
+    // Sa question du rideau : à passer par `dire_annuler`, avec le reste des rideaux.
+    "src/app/rideaux/partager.rs",
+];
+
+/// Les lignes d'un fichier qui nomment un accord (« Ctrl+Z ») hors d'un commentaire, sans qu'une des douze d'avant
+/// demande quelle main est là.
+fn touches_en_dur(texte: &str) -> Vec<String> {
+    let lignes: Vec<&str> = texte.lines().collect();
+    let nomme = |l: &str| ["Ctrl+", "Alt+", "Maj+"].iter().any(|t| l.contains(t));
+    (0..lignes.len())
+        .filter(|&i| {
+            !["//", "assert"]
+                .iter()
+                .any(|d| lignes[i].trim_start().starts_with(d))
+                && nomme(lignes[i])
+        })
+        .filter(|&i| {
+            let avant = &lignes[i.saturating_sub(12)..=i];
+            !(avant.iter()).any(|l| l.contains("selon_la_main(") || l.contains("AU_DOIGT"))
+        })
+        .map(|i| lignes[i].trim().to_string())
+        .collect()
+}
+
+/// **Un téléphone n'a pas de touche Ctrl** (fiche 572) : un message passe par `commandes::dire`, qui nomme le geste de
+/// l'appareil, et l'accord que l'utilisateur a choisi.
+#[test]
+fn test_cliquet_24_une_touche_ne_s_ecrit_pas_en_dur() {
+    let en_dur: Vec<String> = sources(&src_desktop())
+        .iter()
+        .filter(|s| !(TOUCHES_EN_DUR_ADMISES.iter()).any(|a| court(&s.chemin).contains(a)))
+        .flat_map(|s| {
+            touches_en_dur(&s.texte)
+                .into_iter()
+                .map(|l| (court(&s.chemin), l))
+        })
+        .map(|(ou, l)| format!("{ou} : {l}"))
+        .collect();
+    assert!(
+        en_dur.is_empty(),
+        "à dire par `dire_la_commande` ou `selon_la_main` :\n{}",
+        en_dur.join("\n")
+    );
+    assert_eq!(touches_en_dur("let a = \"par Ctrl+Z\";").len(), 1);
+    assert!(touches_en_dur("// par Ctrl+Z").is_empty());
+}

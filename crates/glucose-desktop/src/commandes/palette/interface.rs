@@ -5,11 +5,14 @@
 
 use super::{rang_de, Etat};
 use crate::app::GlucoseApp;
+use crate::commandes::dire::selon_la_main;
 use crate::ui::question::{Precision, Reponse};
 
 /// Ce que la palette dit tant qu'on n'a rien écrit.
-pub(super) const AIDE: &str =
-    "Écris ce qu'elle peint (« fond », « bord », « texte »…) ; Entrée ouvre la roue sur elle.";
+pub(super) const AIDE: &str = selon_la_main(
+    "Écris ce qu'elle peint (« fond », « bord », « texte »…) ; Entrée ouvre la roue sur elle.",
+    "Écris ce qu'elle peint (« fond », « bord », « texte »…), puis touche-la : la roue s'ouvre.",
+);
 
 /// **Les couleurs que ce filtre trouve**, les meilleures d'abord, puis dans l'ordre de la table :
 /// leur nom dans `theme.txt`, et ce qu'elles peignent.

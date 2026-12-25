@@ -15,6 +15,8 @@
 use super::choix_retenu::{choisi, retenir_le_choix};
 use super::scribe::Reparation;
 use crate::app::GlucoseApp;
+use crate::commandes::dire::{dire_la_commande, majuscule};
+use crate::commandes::Commande;
 use crate::ui::question::{retenue::Retenue, Question, Reponse, Suite};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -59,7 +61,7 @@ impl GlucoseApp {
         let texte = format!(
             "Un endroit de l'histoire de « {} » est abîmé : {} ne {} plus juste, mais tout ce \
              qu'il porte se lit, rien n'est perdu. Glucose peut le réparer : il garde d'abord \
-             le fichier d'avant, entier, dans le dossier « recuperation ». Ctrl+Z défait la \
+             le fichier d'avant, entier, dans le dossier « recuperation ». {} défait la \
              réparation. Sans réparation, rien n'est touché : la question reviendra à la \
              prochaine ouverture.",
             self.document_label(),
@@ -69,6 +71,7 @@ impl GlucoseApp {
                 "des étiquettes de 16 octets"
             },
             if n == 1 { "dit" } else { "disent" },
+            majuscule(&self.dire_annuler()),
         );
         let question = Question {
             titre: "Réparer ce fichier ?".into(),
@@ -138,12 +141,13 @@ impl GlucoseApp {
         self.disque.reparation.en_cours = None;
         match fait {
             Ok(reparation) => {
+                let annuler = majuscule(&self.dire_annuler());
                 let dit = super::commands::dire_la_reparation(
                     &reparation.copie,
                     self.ui.documents_ranges,
                 );
                 self.ui
-                    .show_toast_a_lire(format!("{dit}. Ctrl+Z la défait."));
+                    .show_toast_a_lire(format!("{dit}. {annuler} la défait."));
                 self.disque.reparation.faite = Some(Faite {
                     reparation,
                     profondeur,
@@ -196,10 +200,14 @@ impl GlucoseApp {
             r.apres.clone()
         });
         // Rien ne se voit sur le canevas : le message dit ce qui vient d'avoir lieu.
+        let refaire = dire_la_commande(&self.ui.clavier, Commande::Retablir);
         self.ui.show_toast_a_lire(if defaire {
-            "Réparation défaite : le fichier est revenu tel qu'il était. Ctrl+Y la refait."
+            format!(
+                "Réparation défaite : le fichier est revenu tel qu'il était. {} la refait.",
+                majuscule(&refaire)
+            )
         } else {
-            "Réparation refaite."
+            "Réparation refaite.".to_string()
         });
         true
     }

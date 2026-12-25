@@ -11,6 +11,8 @@ use super::reprise::Souvenir;
 use super::{nouvelle_marque, reprise, CanevasPartage, Entree};
 use super::{PARTAGER, PAS_DE_RESEAU, REJOINDRE, SALLE_VIDE};
 use crate::app::GlucoseApp;
+use crate::commandes::dire::entre_parentheses;
+use crate::commandes::Commande;
 use crate::ui::question::Reponse;
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::Corps;
@@ -264,7 +266,9 @@ impl GlucoseApp {
         let depuis = retenu.map_or(0, |r| r.0);
         let croises = croisements(&revenu, &salle, depuis, &retour.auteurs);
         let mut phrases = Vec::new();
-        if let Some(phrase) = ce_qui_n_a_pas_tenu(&croises, &self.store.project, 0) {
+        if let Some(phrase) =
+            ce_qui_n_a_pas_tenu(&croises, &self.store.project, 0, &self.ui.clavier)
+        {
             let a_cote = (revenu.croises.iter()).any(|c| revenu.a_cote.contains(&c.0));
             phrases.push(if a_cote {
                 format!("{phrase} Ta version est posée à côté.")
@@ -272,7 +276,8 @@ impl GlucoseApp {
                 phrase
             });
         }
-        phrases.extend(au_retour(&revenu));
+        let histoire = entre_parentheses(&self.ui.clavier, Commande::TimeMachine);
+        phrases.extend(au_retour(&revenu, &histoire));
         if !phrases.is_empty() {
             self.ui.show_toast_a_lire(phrases.join(" — "));
         }
@@ -310,15 +315,15 @@ fn croisements(
 /// **Ce qui se dit au retour** (FUSION-132, fiche 366) : la salle l'a emporté ; ce qui est posé à
 /// côté (une photo, une note) se dit posé, le reste (une flèche, un nom) se retrouve dans la Time
 /// Machine — l'histoire d'ici le garde. Des rideaux personnels rapatriés se disent (🐞 137).
-fn au_retour(revenu: &Revenu) -> Vec<String> {
+fn au_retour(revenu: &Revenu, histoire: &str) -> Vec<String> {
     let poses = (revenu.conflits.iter())
         .filter(|c| revenu.a_cote.contains(c))
         .count();
-    let mut phrases: Vec<String> = les_conflits(revenu.conflits.len(), poses)
+    let mut phrases: Vec<String> = les_conflits(revenu.conflits.len(), poses, histoire)
         .into_iter()
         .collect();
     if revenu.gardes > 0 {
-        phrases.push(les_gardes(revenu.gardes));
+        phrases.push(les_gardes(revenu.gardes, histoire));
     }
     if revenu.rapatries > 0 {
         phrases.push(RAPATRIES.into());
@@ -327,14 +332,14 @@ fn au_retour(revenu: &Revenu) -> Vec<String> {
 }
 
 /// Le document a refusé une partie de ce qui s'était écrit loin de la salle : c'est un défaut de Glucose, et rien n'est perdu.
-fn les_gardes(combien: usize) -> String {
+fn les_gardes(combien: usize, histoire: &str) -> String {
     format!(
         "{combien} élément(s) écrit(s) sans réseau n'ont pas retrouvé leur place : ils sont gardés, à la fin de leur \
-         tableau ou à côté. Ton document d'avant est dans la Time Machine (Ctrl+H)"
+         tableau ou à côté. Ton document d'avant est dans la Time Machine{histoire}"
     )
 }
 
-fn les_conflits(conflits: usize, poses: usize) -> Option<String> {
+fn les_conflits(conflits: usize, poses: usize, histoire: &str) -> Option<String> {
     let debut = format!(
         "De retour dans la salle : {conflits} élément(s) changé(s) ici et là-bas — la salle l'a emporté"
     );
@@ -342,10 +347,10 @@ fn les_conflits(conflits: usize, poses: usize) -> Option<String> {
         (0, _) => None,
         (n, p) if p >= n => Some(format!("{debut}, ta version est posée à côté")),
         (_, 0) => Some(format!(
-            "{debut} ; ta version reste dans la Time Machine (Ctrl+H)"
+            "{debut} ; ta version reste dans la Time Machine{histoire}"
         )),
         (_, p) => Some(format!(
-            "{debut} ; {p} de tes versions posée(s) à côté, les autres dans la Time Machine (Ctrl+H)"
+            "{debut} ; {p} de tes versions posée(s) à côté, les autres dans la Time Machine{histoire}"
         )),
     }
 }
@@ -359,18 +364,20 @@ const PAS_REVENU: &str = "Ce canevas n'a pas pu revenir dans sa salle : il reste
 mod au_retour_tests {
     use super::{au_retour, les_conflits as au_retour_dit, Revenu, RAPATRIES};
 
+    const H: &str = " (Ctrl+H)";
+
     /// **FUSION-132** : « posée à côté » seulement pour ce qui l'est ; une flèche ou un nom, la Time
     /// Machine.
     #[test]
     fn fusion_132_le_retour_ne_dit_pose_a_cote_que_ce_qui_l_est() {
-        assert_eq!(au_retour_dit(0, 0), None);
-        assert!(au_retour_dit(2, 2).is_some_and(|p| p.ends_with("ta version est posée à côté")));
-        let fleche = au_retour_dit(1, 0).expect("dit");
+        assert_eq!(au_retour_dit(0, 0, H), None);
+        assert!(au_retour_dit(2, 2, H).is_some_and(|p| p.ends_with("ta version est posée à côté")));
+        let fleche = au_retour_dit(1, 0, H).expect("dit");
         assert!(
-            !fleche.contains("posée") && fleche.contains("Time Machine"),
+            !fleche.contains("posée") && fleche.ends_with("Time Machine (Ctrl+H)"),
             "{fleche}"
         );
-        let mele = au_retour_dit(3, 1).expect("dit");
+        let mele = au_retour_dit(3, 1, H).expect("dit");
         assert!(mele.contains("1 de tes versions posée(s) à côté, les autres dans la Time Machine"));
     }
 
@@ -385,11 +392,11 @@ mod au_retour_tests {
             gardes: 0,
             pris_entiers: 1,
         };
-        assert!(au_retour(&revenu).is_empty());
+        assert!(au_retour(&revenu, H).is_empty());
         revenu.rapatries = 2;
-        assert_eq!(au_retour(&revenu), [RAPATRIES]);
+        assert_eq!(au_retour(&revenu, H), [RAPATRIES]);
         revenu.gardes = 3;
-        let phrases = au_retour(&revenu);
+        let phrases = au_retour(&revenu, H);
         assert!(
             phrases[0].starts_with("3 élément(s)") && phrases[0].contains("gardés"),
             "{phrases:?}"

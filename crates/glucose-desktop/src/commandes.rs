@@ -15,12 +15,14 @@ use crate::interactions::echelle::Vers;
 use crate::interactions::video::Choix;
 use crate::ui::couleurs::NOMS;
 use crate::ui::ActiveTool;
+pub use dire::dire_la_commande;
 use glucose_core::raccourcis::{Clavier, Couche, ErreurDeLigne};
 use glucose_core::store::{Bord, Rangee, Voisine};
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement, StickyOperator};
 use simples::SIMPLES;
 
 pub(crate) mod applique;
+pub(crate) mod dire;
 mod executer;
 pub(crate) mod palette;
 mod simples;
@@ -474,17 +476,6 @@ pub fn clavier_de_glucose() -> (Clavier, Vec<ErreurDeLigne>) {
     let (couche, erreurs) = Couche::lire("glucose", RACCOURCIS_DE_GLUCOSE);
     let utilisateur = Couche::nommee(utilisateur::COUCHE);
     (Clavier::de(vec![couche, utilisateur]), erreurs)
-}
-
-/// **Comment demander cette commande, dit à qui lit un message** (🐞 124) : au clavier, son
-/// premier accord — celui de ses raccourcis, pas celui d'usine ; sans clavier (le téléphone), ou
-/// sans accord, son nom et le menu qui l'offre. « Ctrl+S » ne veut rien dire sous un doigt.
-pub fn dire_la_commande(clavier: &Clavier, commande: Commande) -> String {
-    let accord = clavier.accords_de(&commande.id()).into_iter().next();
-    match accord.filter(|_| !cfg!(target_os = "android")) {
-        Some(a) => a.dire(),
-        None => format!("« {} » (menu)", commande.nom()),
-    }
 }
 
 #[cfg(test)]

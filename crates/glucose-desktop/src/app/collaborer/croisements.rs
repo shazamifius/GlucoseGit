@@ -7,6 +7,9 @@
 //! Avant, une seule phrase pour tout : « le plus récent l'emporte » — sans le nœud, et fausse quand
 //! un geste gardé hors ligne, plus ancien, repartait après.
 
+use crate::commandes::dire::entre_parentheses;
+use crate::commandes::Commande;
+use glucose_core::raccourcis::Clavier;
 use glucose_core::store::journal::par_propriete::{du_noeud, en_mots};
 use glucose_core::store::journal::partage::Rencontre;
 use glucose_core::store::journal::Main;
@@ -22,6 +25,7 @@ pub(super) fn ce_qui_n_a_pas_tenu(
     croisements: &[Croisement],
     projet: &Project,
     defaits: usize,
+    clavier: &Clavier,
 ) -> Option<String> {
     if defaits > 0 {
         return Some("Ton code ne fait que regarder : ce canevas ne se modifie pas d'ici".into());
@@ -46,8 +50,9 @@ pub(super) fn ce_qui_n_a_pas_tenu(
         n => format!(" (et {n} autre(s))"),
     };
     Some(format!(
-        "{}{autres} : changé en même temps ici. L'ancienne valeur reste dans la Time Machine (Ctrl+H).",
-        phrases.join(" ; ")
+        "{}{autres} : changé en même temps ici. L'ancienne valeur reste dans la Time Machine{}.",
+        phrases.join(" ; "),
+        entre_parentheses(clavier, Commande::TimeMachine)
     ))
 }
 

@@ -9,6 +9,7 @@ use super::fenetre::{
     titre, Fenetre, CONSIGNE_1, CONSIGNE_2, CORPS, CORPS_BOUTON, RAYON, SOUS_TITRE, TOUCHE,
 };
 use super::Ancrage;
+use crate::commandes::dire::AU_DOIGT;
 use crate::portee::Portee;
 use crate::renderer::PaintKit;
 use crate::typography::{Face, TextStyle};
@@ -141,6 +142,10 @@ fn dessiner_la_consigne(pixmap: &mut PixmapMut, fenetre: &Fenetre, kit: PaintKit
         fenetre.entete.consigne.0 + decale,
         style(CORPS * s, encre, Face::Regular),
     );
+    // Plusieurs passages se choisissent `Ctrl` tenu : un doigt n'a pas ce geste.
+    if AU_DOIGT {
+        return;
+    }
     let y = fenetre.entete.consigne.1 + decale;
     kit.typography.draw_text(
         pixmap,

@@ -180,13 +180,13 @@ const TOUJOURS: Reponse = Reponse::Choix(0);
 
 /// La question d'accord ; `durable` : le document vit dans un fichier, et le choix « Toujours »
 /// peut s'y retenir.
-fn question(client: &str, durable: bool) -> Question {
+fn question(client: &str, durable: bool, annuler: &str) -> Question {
     let mut choix = vec![("Autoriser".into(), Reponse::Oui)];
     let mut texte = format!(
         "Un programme qui se présente comme « {client} » demande à lire ce tableau et à y \
          travailler sous tes yeux : poser des textes, des pages web, des flèches. Il pourra \
          aussi lire tes autres documents Glucose, et voir où ils sont rangés. Chacun de ses gestes \
-         s'annule par Ctrl+Z.\n\n« Autoriser » vaut pour lui jusqu'à la fermeture de \
+         s'annule par {annuler}.\n\n« Autoriser » vaut pour lui jusqu'à la fermeture de \
          Glucose."
     );
     if durable {
@@ -288,7 +288,10 @@ impl GlucoseApp {
                     // Elle se pose dès qu'aucune autre ne l'est ; on ne chasse jamais la sienne.
                     if self.ui.question.is_none() {
                         let durable = agents_durable(self);
-                        self.demander(question(&client, durable), Suite::Agent(client.clone()));
+                        self.demander(
+                            question(&client, durable, &self.dire_annuler()),
+                            Suite::Agent(client.clone()),
+                        );
                     }
                     let la_sienne = matches!(&self.ui.question, Some((_, Suite::Agent(_))));
                     refuser(

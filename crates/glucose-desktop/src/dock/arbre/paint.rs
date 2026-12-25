@@ -3,12 +3,16 @@
 //! coupe d'une « … » : la ligne ne déborde jamais sur sa voisine.
 
 use super::{layout_arbre_panel, ArbreUi, RETRAIT, SIGNE};
+use crate::commandes::dire::selon_la_main;
 use crate::dock::paint::Brush;
 use crate::params::ScaledRect;
 use crate::typography::Face;
 use glucose_core::store::arbre::{LigneArbre, SorteDeLigne};
 use glucose_core::store::Store;
 use tiny_skia::PixmapMut;
+
+/// Ce qui trouve les lignes que l'arbre ne montre pas.
+const CHERCHER: &str = selon_la_main("Ctrl+F", "« Chercher… »");
 
 /// Ce que dit une membrane sans titre, un texte vide.
 pub const SANS_TITRE: &str = "(sans titre)";
@@ -111,7 +115,7 @@ pub fn render_arbre_panel(
     }
     let (_, tues) = ui.montrees();
     if tues > 0 {
-        let dit = format!("… et {tues} autres (Ctrl+F les trouve)");
+        let dit = format!("… et {tues} autres ({CHERCHER} les trouve)");
         brush.text(
             pixmap,
             &dit,

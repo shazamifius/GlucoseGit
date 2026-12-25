@@ -12,6 +12,7 @@
 //! rien de ce qu'il défait.
 
 use super::WidgetRect;
+use crate::commandes::dire::selon_la_main;
 use crate::interactions::text_entry::TextEntry;
 use crate::params::{Pointer, ScaledRect};
 
@@ -112,11 +113,17 @@ impl TempsUi {
         match self.geste_a_noter() {
             Some(_) => (
                 "+ Noter ce geste",
-                "Entrée pour noter ce geste, Échap pour renoncer",
+                selon_la_main(
+                    "Entrée pour noter ce geste, Échap pour renoncer",
+                    "Valide au clavier pour noter ce geste",
+                ),
             ),
             None => (
                 "+ Marquer un jalon",
-                "Entrée pour poser le jalon, Échap pour renoncer",
+                selon_la_main(
+                    "Entrée pour poser le jalon, Échap pour renoncer",
+                    "Valide au clavier pour poser le jalon",
+                ),
             ),
         }
     }

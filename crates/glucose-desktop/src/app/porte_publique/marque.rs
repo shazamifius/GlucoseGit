@@ -5,6 +5,7 @@
 
 use crate::agents::publique::accords::Droits;
 use crate::app::GlucoseApp;
+use crate::commandes::dire::selon_la_main;
 use crate::params::{MarqueDAcces, Pointer};
 use crate::renderer::acces::{largeur, placer, HAUTEUR};
 use crate::ui::question::{Question, Reponse, Suite};
@@ -206,6 +207,9 @@ impl GlucoseApp {
     }
 }
 
+/// Ce qui efface un choix : la touche, ou la corbeille de la barre.
+const EFFACER: &str = selon_la_main("Suppr", "la corbeille");
+
 /// Ce qui est choisi, et ce qui est resté de côté.
 fn dire_les_poses(poses: &Poses) -> String {
     let noeuds = |n: usize| match n {
@@ -214,8 +218,8 @@ fn dire_les_poses(poses: &Poses) -> String {
     };
     let mut dit = match poses.ici.len() {
         0 => "Rien qu'elle ait posé seule n'est sur ce tableau.".to_string(),
-        1 => "1 nœud posé par elle est choisi : Suppr l'efface.".into(),
-        n => format!("{n} nœuds posés par elle sont choisis : Suppr les efface."),
+        1 => format!("1 nœud posé par elle est choisi : {EFFACER} l'efface."),
+        n => format!("{n} nœuds posés par elle sont choisis : {EFFACER} les efface."),
     };
     if poses.partages > 0 {
         dit.push_str(&format!(

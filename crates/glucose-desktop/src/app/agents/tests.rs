@@ -635,7 +635,7 @@ fn lecteur_1_l_ia_d_un_lecteur_n_ecrit_pas_et_le_sait() {
 fn ia_316_la_question_dit_les_autres_documents() {
     let portee = crate::agents::outils::Portee::default();
     for durable in [false, true] {
-        let dit = super::question("proteo", durable).texte;
+        let dit = super::question("proteo", durable, "Ctrl+Z").texte;
         assert_eq!(dit.contains("tes autres documents Glucose"), portee.machine);
     }
 }

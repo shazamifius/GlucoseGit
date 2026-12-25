@@ -6,6 +6,7 @@
 //! la zone de texte de 300 au plus, les puces, les boutons.
 
 use super::{ActionDAncrage, Ancrage, Etape};
+use crate::commandes::dire::selon_la_main;
 use crate::renderer::math::MathRenderer;
 use crate::typography::{Face, Typography};
 
@@ -148,7 +149,10 @@ pub fn titre(etape: Etape) -> &'static str {
 /// La consigne de l'entête, et les deux lignes de la consigne — la touche `Ctrl` se pose entre
 /// les deux morceaux de la seconde.
 pub const SOUS_TITRE: &str = "— Sélectionnez le texte exact";
-pub const CONSIGNE_1: &str = "Glissez sur le passage exact, ou cliquez sur un mot.";
+pub const CONSIGNE_1: &str = selon_la_main(
+    "Glissez sur le passage exact, ou cliquez sur un mot.",
+    "Glissez sur le passage exact, ou touchez un mot.",
+);
 pub const CONSIGNE_2: (&str, &str) = ("Maintenez", "pour en ajouter plusieurs.");
 pub const TOUCHE: &str = "Ctrl";
 

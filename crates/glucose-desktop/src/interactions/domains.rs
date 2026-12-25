@@ -21,6 +21,7 @@
 //! geste sans effet, ce que DOM-3 interdit côté noyau et qui ne vaut pas mieux ici.
 
 use crate::app::GlucoseApp;
+use crate::commandes::dire::selon_la_main;
 use crate::dock::domains::{next_color, next_sigil, DomainIntent, DomainRename};
 use crate::interactions::text_entry::TextEntry;
 use glucose_core::store::agents::sigle_de;
@@ -93,7 +94,11 @@ impl GlucoseApp {
                 if let Some(saisie) = self.dock_manager.domains.rename.as_mut() {
                     saisie.entry = TextEntry::new_choisi(nom.clone());
                 }
-                "Domaine créé — tape son nom, Entrée pour valider".to_string()
+                selon_la_main(
+                    "Domaine créé — tape son nom, Entrée pour valider",
+                    "Domaine créé — tape son nom, puis valide au clavier",
+                )
+                .to_string()
             }
             Err(err) => err.to_string(),
         };
