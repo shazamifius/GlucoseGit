@@ -10,4 +10,6 @@
 5. **Une IA qui vit sur votre machine**, comprend de quoi parle votre document, et n'envoie rien dehors.
 6. **La carte immense.** Assez grande pour y poser Wikipédia entière, et s'y promener.
 
+**Avant la première version stable** : le format de vos fichiers sera figé, pour qu'ils se relisent toujours.
+
 **Ce qui ne changera pas** : vos documents sont des fichiers chez vous ; Glucose est libre ; aucune machine n'est exclue.
