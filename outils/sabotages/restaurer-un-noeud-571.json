@@ -1,0 +1,402 @@
+[
+ {
+  "nom": "RENDRE — La place d'alors revient avec le texte",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "        \"x\" | \"y\"\n            | \"x2\"",
+  "apres": "        \"x2\"",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_"
+  ]
+ },
+ {
+  "nom": "RENDRE — Une membrane reprend son ancien cadre",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "if rendu.1 == Quoi::Place && matches!(la, Annotation::Membrane { .. })",
+  "apres": "if false && matches!(la, Annotation::Membrane { .. })",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_"
+  ]
+ },
+ {
+  "nom": "RENDRE — Dans une salle, il revient sous son nom",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "Quoi::Retour { copie: salle }",
+  "apres": "Quoi::Retour { copie: false }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_"
+  ]
+ },
+ {
+  "nom": "RENDRE — Un texte de rideau personnel part sans se dire",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "&& secret(passe, &avant.id)",
+  "apres": "&& false",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_"
+  ]
+ },
+ {
+  "nom": "RENDRE — Le singe voit la fuite que le bouton ne dit pas",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "&& !secret(&self.project, &tableau);",
+  "apres": "&& false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partager_4_singe_un_seul"
+  ]
+ },
+ {
+  "nom": "RENDRE — Une flèche dont l'autre bout est parti revient",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "let tient = |n: &Id| n == id || place(b, n).is_some();",
+  "apres": "let tient = |_: &Id| true;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_"
+  ]
+ },
+ {
+  "nom": "RENDRE — Il ne se choisit pas",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "self.choisir_ce_noeud(&nom).then_some((tableau, nom))",
+  "apres": "Some((tableau, nom))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_"
+  ]
+ },
+ {
+  "nom": "RENDRE — La flèche garde une phrase que le texte n'a plus",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "self.ecrire_le_texte(tableau, id, &texte);",
+  "apres": "let _ = texte;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_"
+  ]
+ },
+ {
+  "nom": "RENDRE — Une membrane revient avec ses rideaux perdus",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "curtains.clear();",
+  "apres": "let _ = curtains;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_"
+  ]
+ },
+ {
+  "nom": "RENDRE — Le texte rendu déborde de son nœud",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/un_noeud.rs",
+  "avant": "            self.tenir_son_texte(tableau, nom);\n",
+  "apres": "            let _ = (tableau, nom);\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_9"
+  ]
+ },
+ {
+  "nom": "RENDRE — Effacé d'une minimisée, il revient ailleurs",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "let avant = self.poser_chez(chez);",
+  "apres": "let avant = self.poser_chez(chez.filter(|_| false));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_"
+  ]
+ },
+ {
+  "nom": "RENDRE — Ce qu'on pose ensuite naît encore dans la minimisée",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "        self.poser_chez(avant);",
+  "apres": "        let _ = avant;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_"
+  ]
+ },
+ {
+  "nom": "RENDRE — Le bouton fait autre chose que ce qu'il a dit",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/un_noeud.rs",
+  "avant": "Ok(rendu) if dit == Some(Ok(rendu)) =>",
+  "apres": "Ok(rendu) if dit.is_some() =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "RENDRE — Le bouton garde la réponse d'un autre instant",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/un_noeud.rs",
+  "avant": "if n.rendu_pour == pour {",
+  "apres": "if n.rendu_pour.is_some() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "RENDRE — L'ambre répond quand rien ne revient",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "restaurer.contains(x, y) && ui.bouton_ambre()",
+  "apres": "restaurer.contains(x, y)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rendre_571"
+  ]
+ },
+ {
+  "nom": "RENDRE — Tout le document ne se restaure plus",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "layout.du_noeud.is_some_and(|l| l.tout.contains(x, y))",
+  "apres": "false",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rendre_571"
+  ]
+ },
+ {
+  "nom": "RENDRE — La ligne du nœud passe sur le détail",
+  "fichier": "crates/glucose-desktop/src/dock/temps/rendre.rs",
+  "avant": "pub(super) const HAUTEUR: f32 = 28.0;",
+  "apres": "pub(super) const HAUTEUR: f32 = 8.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rendre_571"
+  ]
+ },
+ {
+  "nom": "RENDRE — Le secret se dit comme le reste",
+  "fichier": "crates/glucose-desktop/src/dock/temps/rendre.rs",
+  "avant": "\"Écrit pour toi : tous le liront\", true",
+  "apres": "\"Écrit pour toi : tous le liront\", false",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rendre_571"
+  ]
+ },
+ {
+  "nom": "RENDRE — Pour tous, le bouton garde son ambre",
+  "fichier": "crates/glucose-desktop/src/dock/temps/paint.rs",
+  "avant": "        if ui.pour_tous() {\n",
+  "apres": "        if false {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rendre_571"
+  ]
+ },
+ {
+  "nom": "RENDRE — Pour tous, le bouton garde son mot",
+  "fichier": "crates/glucose-desktop/src/dock/temps/paint.rs",
+  "avant": "Some(_) if ui.pour_tous() => \"Restaurer pour tous\"",
+  "apres": "Some(_) if false => \"Restaurer pour tous\"",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rendre_571"
+  ]
+ }
+]

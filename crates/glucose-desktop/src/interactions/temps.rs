@@ -32,6 +32,7 @@ use std::sync::Arc;
 use winit::keyboard::{Key, NamedKey};
 
 mod noeud;
+mod un_noeud;
 pub use noeud::CompteDuNoeud;
 
 /// **Le passé qu'on regarde** (🐞 31, fiche 399) : un second Store, en lecture seule, que seul le
@@ -97,6 +98,7 @@ impl GlucoseApp {
                     self.restaurer_le_geste(k);
                 }
             }
+            TempsIntent::RestaurerLeNoeud => self.restaurer_le_noeud(),
             TempsIntent::RestaurerLeJalon(k) => self.restaurer_le_geste(k),
             TempsIntent::CommencerAuPied => {
                 self.dock_manager.temps.nom = Some(TextEntry::default());

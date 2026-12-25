@@ -57,7 +57,8 @@ impl GlucoseApp {
             return;
         }
         let arrive = self.relever_le_compte();
-        if self.accorder_le_noeud() || arrive {
+        let accorde = self.accorder_le_noeud();
+        if self.dire_ce_qui_reviendrait() || accorde || arrive {
             self.sonder();
         }
         self.compter_la_suite();

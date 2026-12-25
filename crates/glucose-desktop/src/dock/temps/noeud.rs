@@ -7,6 +7,7 @@
 //! Le dernier est toujours le présent.
 
 use super::{TempsUi, WidgetRect};
+use glucose_core::store::{Rendu, RienARendre};
 
 /// Le nœud dont l'onglet se montre.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -20,6 +21,9 @@ pub struct NoeudVu {
     pub pour: Option<usize>,
     /// La réglette ne montre que lui.
     pub seul: bool,
+    /// Ce que le restaurer à l'état regardé ferait, et de quoi cela dépendait : l'état, puis la version du document.
+    pub rendu: Option<Result<Rendu, RienARendre>>,
+    pub rendu_pour: Option<(usize, u64)>,
 }
 
 /// Les deux onglets au-dessus de la réglette, quand un nœud est à montrer : tout le document, et lui.

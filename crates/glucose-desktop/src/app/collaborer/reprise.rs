@@ -188,7 +188,7 @@ impl GlucoseApp {
 
     /// **La salle du document ouvert, qu'on l'écrive ou non** (un document, une salle, bulle 4).
     /// Sans l'écrire, rien ne dit ce que le fichier contient de la salle : la borne est zéro.
-    pub(super) fn salle_du_document(&self) -> Option<Souvenir> {
+    pub(crate) fn salle_du_document(&self) -> Option<Souvenir> {
         let document = self.disque.objets.document()?.display().to_string();
         let mut s = lire(&self.disque.canevas, &document)?;
         if self.document_du_canevas().is_none() {

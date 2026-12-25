@@ -85,9 +85,21 @@ fn champ<T: Clone + PartialEq>(
     apres.clone()
 }
 
+/// **Prendre à un autre état du même nœud les champs qu'on veut**, par leur nom ; le reste ne change pas.
+pub trait Meler {
+    fn meler(&self, autre: &Self, prend: &dyn Fn(&str) -> bool) -> Self;
+}
+
 /// Une structure : chaque champ nommé, sans `..`.
 macro_rules! par_champs {
     ($t:ident { $($f:ident),* $(,)? }) => {
+        impl Meler for $t {
+            fn meler(&self, autre: &Self, prend: &dyn Fn(&str) -> bool) -> Self {
+                let $t { $($f),* } = self;
+                $t { $($f: if prend(stringify!($f)) { &autre.$f } else { $f }.clone()),* }
+            }
+        }
+
         impl ParPropriete for $t {
             fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
                 let mut pris = Vec::new();
@@ -147,6 +159,21 @@ par_champs!(CanvasFolder {
 /// Une sorte de note : les trois de la même sorte, chaque champ nommé ; sinon, le nœud entier.
 macro_rules! par_sortes {
     ($($v:ident { $($f:ident),* $(,)? }),* $(,)?) => {
+        impl Meler for Annotation {
+            /// D'une autre sorte, il n'a rien à lui prendre.
+            fn meler(&self, autre: &Self, prend: &dyn Fn(&str) -> bool) -> Self {
+                match (self, autre) {
+                    $((Annotation::$v { $($f),* }, Annotation::$v { .. }) => Annotation::$v {
+                        $($f: {
+                            let Annotation::$v { $f: a, .. } = autre else { unreachable!() };
+                            if prend(stringify!($f)) { a } else { $f }.clone()
+                        }),*
+                    },)*
+                    _ => self.clone(),
+                }
+            }
+        }
+
         impl Annotation {
             fn fondre_par_champs(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
                 let mut pris = Vec::new();

@@ -6,8 +6,8 @@
 //! cargo run --release -p glucose-desktop --example apercu_temps -- <dossier>
 //! ```
 
-use glucose_core::store::Store;
-use glucose_desktop::dock::temps::{EcritVu, JalonVu, TempsUi};
+use glucose_core::store::{Quoi, Rendu, RienARendre, Store};
+use glucose_desktop::dock::temps::{EcritVu, JalonVu, NoeudVu, TempsUi};
 use glucose_desktop::dock::{render_docks, DockManager, DockPass, TabId};
 use glucose_desktop::interactions::text_entry::TextEntry;
 use glucose_desktop::params::{Pointer, ScreenFrame};
@@ -109,6 +109,19 @@ fn des_enregistrements(deplies: bool) -> TempsUi {
     t
 }
 
+/// Un très vieux document, et le nœud le plus récrit : ce que la ligne porte de plus long.
+fn d_un_noeud(rendu: Result<Rendu, RienARendre>) -> TempsUi {
+    let mut t = temps(Some(6 * 5_000), None);
+    t.gestes = vec![t.maintenant - 172_800_000; 36_875];
+    t.noeud = Some(NoeudVu {
+        points: (1..=5_617).map(|k| k * 6).collect(),
+        seul: true,
+        rendu: Some(rendu),
+        ..NoeudVu::default()
+    });
+    t
+}
+
 fn main() {
     let dossier = std::path::PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| ".".into()));
     let typo = Typography::new();
@@ -120,6 +133,21 @@ fn main() {
         ("temps-jalon", temps(None, Some("Première version du conc"))),
         ("temps-replies", des_enregistrements(false)),
         ("temps-deplies", des_enregistrements(true)),
+        (
+            "temps-noeud",
+            d_un_noeud(Ok(Rendu {
+                quoi: Quoi::Contenu,
+                pour_tous: false,
+            })),
+        ),
+        (
+            "temps-noeud-pour-tous",
+            d_un_noeud(Ok(Rendu {
+                quoi: Quoi::Contenu,
+                pour_tous: true,
+            })),
+        ),
+        ("temps-noeud-rien", d_un_noeud(Err(RienARendre::Pareil))),
         ("temps-ecrits", {
             let mut t = temps(None, None);
             t.liste_des_ecrits = true;

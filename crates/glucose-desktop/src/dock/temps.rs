@@ -18,8 +18,10 @@ use crate::params::{Pointer, ScaledRect};
 mod arrivee;
 mod noeud;
 pub mod paint;
+mod rendre;
 mod replier;
 pub use noeud::{NoeudVu, OngletsDuNoeud};
+pub use rendre::LigneDuNoeud;
 pub use replier::Rangee;
 
 /// Un jalon tel que le panneau le montre.
@@ -185,6 +187,8 @@ pub enum TempsIntent {
     Maintenant,
     /// Faire de l'état regardé l'état présent.
     Restaurer,
+    /// Le nœud de la réglette seul, tel qu'il était dans l'état regardé.
+    RestaurerLeNoeud,
     /// Restaurer l'état d'un jalon, par le nombre de gestes qui le précèdent.
     RestaurerLeJalon(usize),
     /// Ouvrir le champ du pied : le nom d'un jalon au présent, la note du geste regardé dans le
@@ -210,6 +214,10 @@ pub struct TempsLayout {
     pub noeud: Option<OngletsDuNoeud>,
     /// « ← Maintenant » et « Restaurer cet état », en aperçu seulement.
     pub boutons: Option<(WidgetRect, WidgetRect)>,
+    /// Sous eux, quand le second ne rend qu'un nœud : ce qui revient, et « Tout le document ».
+    pub du_noeud: Option<LigneDuNoeud>,
+    /// Le haut du détail du geste regardé.
+    pub detail_y: f32,
     /// Le haut de la liste des jalons.
     pub liste_y: f32,
     /// Chaque ligne des jalons montrée : sa place, son bouton, et ce qu'elle montre.
@@ -255,13 +263,12 @@ pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
         let droite = WidgetRect::new(px + marge + 118.0 * s, y, interieur - 118.0 * s, 24.0 * s);
         (gauche, droite)
     });
-    let detail = ui.detail().len() as f32 * LIGNE_DU_DETAIL;
-    let liste_y = py
-        + if boutons.is_some() {
-            140.0 + detail
-        } else {
-            108.0
-        } * s;
+    let du_noeud = rendre::ligne(ui, (px + marge, py + 120.0 * s, interieur), s);
+    let detail_y = py + (130.0 + du_noeud.map_or(0.0, |_| rendre::HAUTEUR)) * s;
+    let liste_y = match boutons {
+        Some(_) => detail_y + (10.0 + ui.detail().len() as f32 * LIGNE_DU_DETAIL) * s,
+        None => py + 108.0 * s,
+    };
     let pied = WidgetRect::new(px + marge, py + ph - marge - 30.0 * s, interieur, 30.0 * s);
     // Les plus récents d'abord, tant qu'ils tiennent au-dessus du pied. `k` lignes n'emploient
     // que `k × LIGNE − ECART` : la dernière n'a pas besoin de l'écart qui la suivrait. La hauteur
@@ -288,12 +295,11 @@ pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
         let montree = |(ligne, bouton, rang)| (ligne, bouton, des_jalons[n - 1 - rang]);
         (rangees.into_iter().map(montree).collect(), Vec::new())
     };
-    let haut_du_detail = py + 130.0 * s;
     let retraits = ui
         .ecrits_du_geste()
         .enumerate()
         .map(|(j, i)| {
-            let y = haut_du_detail + (j + 1) as f32 * LIGNE_DU_DETAIL * s;
+            let y = detail_y + (j + 1) as f32 * LIGNE_DU_DETAIL * s;
             let x = reglette.x + reglette.w - RETRAIT * s;
             (WidgetRect::new(x, y - s, RETRAIT * s, 14.0 * s), i)
         })
@@ -309,6 +315,8 @@ pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
         reglette,
         noeud: noeud::onglets(ui, (px + marge, py), s),
         boutons,
+        du_noeud,
+        detail_y,
         liste_y,
         lignes,
         ecrits,
@@ -407,9 +415,15 @@ pub fn click_temps_panel(
         if maintenant.contains(x, y) {
             return Some(TempsIntent::Maintenant);
         }
-        if restaurer.contains(x, y) {
-            return Some(TempsIntent::Restaurer);
+        if restaurer.contains(x, y) && ui.bouton_ambre() {
+            return Some(match layout.du_noeud {
+                Some(_) => TempsIntent::RestaurerLeNoeud,
+                None => TempsIntent::Restaurer,
+            });
         }
+    }
+    if layout.du_noeud.is_some_and(|l| l.tout.contains(x, y)) {
+        return Some(TempsIntent::Restaurer);
     }
     for (bouton, i) in &layout.retraits {
         if bouton.contains(x, y) {

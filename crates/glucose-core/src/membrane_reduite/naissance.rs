@@ -67,6 +67,12 @@ pub fn cadre_vu_du_dedans<'a>(board: &'a Board, focus: Option<&str>) -> Option<(
     Some((m.id(), boite_dessinee(Some(&carte), id, m.rect()?)))
 }
 
+/// **Ce que cette membrane contient se dessine-t-il à une autre échelle ?** Elle est minimisée, ou une
+/// minimisée la porte : la place vraie d'un de ses nœuds n'est alors pas celle qu'on voit du tableau.
+pub(crate) fn reduit_son_contenu(board: &Board, membrane: &str) -> bool {
+    carte_des_reductions(board, None).is_some_and(|c| c.dedans(membrane).is_some())
+}
+
 /// Les membranes qui contiennent celle-ci, de proche en proche ; une boucle ne tourne pas.
 fn ancetres<'a>(board: &'a Board, membrane: &'a Annotation) -> Vec<&'a str> {
     let mut vues: Vec<&str> = Vec::new();

@@ -15,6 +15,7 @@
 //! partie de ce qu'on regarde.
 
 mod naissance;
+pub(crate) use naissance::reduit_son_contenu;
 pub use naissance::{cadre_vu_du_dedans, naissance, Naissance};
 
 use crate::geometry::Rect;

@@ -41,6 +41,8 @@ struct Regle {
     perdre: bool,
     /// Plutôt que de couper le réseau, la salle se met à refuser ce qu'il écrit : ses gestes en route se défont chez lui seul.
     refuser: bool,
+    /// On rend un seul nœud à un moment d'avant.
+    rendre: bool,
 }
 
 const NOMS: [&str; 3] = ["Alice", "Bob", "Alice (mobile)"];
@@ -342,6 +344,7 @@ impl Joueur {
                 }
                 format!("remonte au moment {i}")
             }
+            8 | 9 | 13 if r.rendre => self.rendre(p),
             15 => {
                 let titre = format!("titre-{}{}", MARQUES[p.qui], p.n);
                 self.s.update_annotation(tableau, membrane, |a| {
@@ -360,6 +363,23 @@ impl Joueur {
             19 => self.dedans(p, parmi(&siens)),
             _ => "ne fait rien".to_string(),
         }
+    }
+
+    /// **Rend un seul nœud** tel qu'à un moment d'avant. Ce que le bouton dit que tous liront peut partir ; rien d'autre.
+    fn rendre(&mut self, p: &Pas) -> String {
+        let i = p.lequel % self.passes.len();
+        let passe = self.passes[i].clone();
+        let notes = passe.boards.iter().flat_map(|b| &b.annotations);
+        let noms: Vec<&str> = notes.map(Annotation::id).collect();
+        let Some(id) = noms.get(p.ou % noms.len().max(1)) else {
+            return "n'a rien à rendre".into();
+        };
+        let dit = self.s.ce_que_rendrait(&passe, id, true);
+        let fait = self.s.rendre_un_noeud(&passe, id, true);
+        if dit.is_ok_and(|rendu| rendu.pour_tous) {
+            self.seule.retain(|mot| mot != id);
+        }
+        format!("rend {id} du moment {i} : {dit:?}, {fait:?}")
     }
 
     fn ecrire(&mut self, p: &Pas, ou: Option<String>) -> String {
@@ -661,12 +681,18 @@ fn regle(joueurs: usize, defaire: bool, perdre: bool) -> Regle {
         defaire,
         perdre,
         refuser: false,
+        rendre: false,
     }
 }
 
 /// La même, où la salle refuse d'écrire.
 fn avec_des_refus(r: Regle) -> Regle {
     Regle { refuser: true, ..r }
+}
+
+/// La même, où l'on rend un nœud à un moment d'avant.
+fn avec_des_noeuds_rendus(r: Regle) -> Regle {
+    Regle { rendre: true, ..r }
 }
 
 /// Une partie de vingt-quatre pas ; la chute, réduite aux pas qui comptent.
@@ -720,6 +746,15 @@ fn partager_4_singe_des_lettres_se_perdent() {
     parties(0..750, &regles.map(|(n, defaire)| regle(n, defaire, true)));
 }
 
+/// **On rend un seul nœud à un moment d'avant** : ce qui n'était que pour soi ne part que si le bouton l'a dit, un nœud revenu n'en
+/// recouvre aucun, et le rideau d'un autre ne bouge pas.
+#[test]
+fn partager_4_singe_un_seul_noeud_revient() {
+    let regles = [(2, false), (2, true), (3, false), (3, true)];
+    let regles = regles.map(|(n, perdre)| avec_des_noeuds_rendus(regle(n, false, perdre)));
+    parties(0..1000, &regles);
+}
+
 /// **La salle se met à refuser ce que l'un d'eux écrit** : ses rideaux gardent leur porte, et ce qu'il a écrit fermé ne bouge pas.
 #[test]
 fn partager_4_singe_la_salle_refuse_d_ecrire() {
@@ -761,7 +796,8 @@ fn partager_4_singe_long() {
                     let regles = [(2, false), (2, true), (3, false), (3, true)]
                         .map(|(n, defaire)| {
                             let [sans, perdre] = [false, true].map(|p| regle(n, defaire, p));
-                            [sans, perdre, avec_des_refus(sans)]
+                            let rendre = avec_des_noeuds_rendus(sans);
+                            [sans, perdre, avec_des_refus(sans), rendre]
                         })
                         .concat();
                     let jeux = graines.flat_map(|g| regles.iter().map(move |r| partie(g, *r)));

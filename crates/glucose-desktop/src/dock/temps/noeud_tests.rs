@@ -86,13 +86,13 @@ fn ce_noeud_5_les_onglets_ne_decalent_rien() {
     assert_eq!(au(o.tout), Some(TempsIntent::CeNoeud(false)));
 }
 
-/// **Un onglet n'apparaît que s'il montre quelque chose** ; et le bouton dit que toute la page revient, pas le nœud seul.
+/// **Un onglet n'apparaît que s'il montre quelque chose** ; et le bouton dit ce qu'il rend, la page ou ce nœud.
 #[test]
 fn ce_noeud_6_rien_a_montrer_pas_d_onglet() {
     let mut u = ui(false);
     assert_eq!(paint::restaurer_quoi(&u), "Restaurer cet état");
     u.noeud.as_mut().unwrap().seul = true;
-    assert_eq!(paint::restaurer_quoi(&u), "Restaurer tout le document");
+    assert_eq!(paint::restaurer_quoi(&u), "Restaurer ce nœud");
     let n = u.noeud.as_mut().unwrap();
     (n.seul, n.points) = (false, Vec::new());
     assert!(layout_temps_panel(cadre(1.0), &u).noeud.is_none());

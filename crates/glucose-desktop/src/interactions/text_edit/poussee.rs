@@ -137,7 +137,12 @@ impl GlucoseApp {
     /// TEXT-FIT-1 hors d'une saisie : la hauteur que son texte pousse, depuis sa boîte d'aujourd'hui.
     pub fn fit_text_card_height(&mut self, ann_id: &str) {
         let tableau = self.store.project.active_board_id.clone();
-        self.ecrire_la_hauteur(&tableau, ann_id, &mut Vec::new());
+        self.tenir_son_texte(&tableau, ann_id);
+    }
+
+    /// Le même, sur ce tableau, dans le geste ouvert.
+    pub(crate) fn tenir_son_texte(&mut self, tableau: &str, id: &str) {
+        self.ecrire_la_hauteur(tableau, id, &mut Vec::new());
     }
 
     /// **TEXT-FIT-1 et POUSSER-145** : écrit la hauteur que pousse le texte de `ann_id` — celui

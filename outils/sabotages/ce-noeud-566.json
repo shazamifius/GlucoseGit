@@ -180,9 +180,9 @@
   ]
  },
  {
-  "nom": "CE NŒUD — Le bouton promet de ne rendre que lui",
+  "nom": "CE NŒUD — Le bouton du nœud porte le mot du document",
   "fichier": "crates/glucose-desktop/src/dock/temps/paint.rs",
-  "avant": "Some(_) => \"Restaurer tout le document\"",
+  "avant": "Some(_) => \"Restaurer ce nœud\"",
   "apres": "Some(_) => \"Restaurer cet état\"",
   "cmd": [
    "bash",

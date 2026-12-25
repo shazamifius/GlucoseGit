@@ -87,6 +87,7 @@ mod etirer;
 mod modes;
 mod noeud_voisin;
 mod rapatrier;
+mod rendre;
 mod reprendre;
 mod resize;
 mod restaurer;
@@ -116,6 +117,7 @@ pub use membranes::Emport;
 pub use navigation::build_folder_stack;
 pub use order::StackMove;
 pub use participation::{Arrivee, Croisement, Envoi, Participation, Sortant};
+pub use rendre::{Quoi, Rendu, RienARendre};
 pub use revenir::{appartient::BIENVENUE, CeQueLaSalleGarde, Revenu};
 pub use voisine::Voisine;
 

@@ -5,7 +5,9 @@
 //! (le succès du thème) et l'**ambre** du passé (les jalons de la Time
 //! Machine). Pas d'émoji : la police n'en a pas (R-51).
 
-use super::{il_y_a, layout_temps_panel, EcritVu, JalonVu, Rangee, TempsLayout, TempsUi, RETRAIT};
+use super::{
+    il_y_a, layout_temps_panel, rendre, EcritVu, JalonVu, Rangee, TempsLayout, TempsUi, RETRAIT,
+};
 use crate::dock::paint::{Brush, ButtonLook};
 use crate::dock::WidgetRect;
 use crate::params::ScaledRect;
@@ -34,15 +36,18 @@ pub fn render_temps_panel(pixmap: &mut PixmapMut, brush: &Brush, frame: ScaledRe
             10.5,
             ButtonLook::default(),
         );
-        brush.fill(pixmap, restaurer, brush.px(3.0), brush.theme.temps.ambre);
-        brush.text_centered(
-            pixmap,
-            restaurer,
-            restaurer_quoi(ui),
-            11.0,
-            brush.theme.bg_panel,
-            Face::Bold,
-        );
+        let quoi = restaurer_quoi(ui);
+        if ui.pour_tous() {
+            // Sans l'ambre qu'on clique par habitude : ce que les autres ont lu, `Ctrl+Z` ne le reprend pas.
+            brush.button(pixmap, restaurer, quoi, 11.0, ButtonLook::default());
+        } else if ui.bouton_ambre() {
+            brush.fill(pixmap, restaurer, brush.px(3.0), brush.theme.temps.ambre);
+            let encre = brush.theme.bg_panel;
+            brush.text_centered(pixmap, restaurer, quoi, 11.0, encre, Face::Bold);
+        }
+    }
+    if let Some(ligne) = layout.du_noeud {
+        rendre::peindre(pixmap, brush, ligne, ui);
     }
     detail(pixmap, brush, &layout, ui);
     liste(pixmap, brush, &layout, ui);
@@ -59,12 +64,9 @@ pub fn render_temps_panel(pixmap: &mut PixmapMut, brush: &Brush, frame: ScaledRe
 /// **Le geste regardé** (MAIN-1, NOTE-1) : qui l'a fait, puis ses écrits, une ligne chacun, sous
 /// les boutons — coupée de « … » quand elle déborde du panneau.
 fn detail(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &TempsUi) {
-    let Some((maintenant, _)) = layout.boutons else {
-        return;
-    };
     let theme = brush.theme;
     let (x, largeur) = (layout.reglette.x, layout.reglette.w);
-    let mut y = maintenant.y + maintenant.h + brush.px(10.0);
+    let mut y = layout.detail_y;
     let ecrits: Vec<&EcritVu> = ui.ecrits_du_geste().map(|i| &ui.ecrits[i]).collect();
     for (i, ligne) in ui.detail().iter().enumerate() {
         // Un écrit laisse la place de « Retirer » au bout de sa ligne ; retiré, il s'éteint.
@@ -184,10 +186,11 @@ fn badge(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temps
     brush.text_centered(pixmap, layout.badge, texte, 8.5, couleur, Face::Bold);
 }
 
-/// Le bouton dit ce qu'il fait : la réglette d'un seul nœud ne restaure pas que lui.
+/// Le bouton dit ce qu'il fait.
 pub(super) fn restaurer_quoi(ui: &TempsUi) -> &'static str {
     match ui.du_noeud() {
-        Some(_) => "Restaurer tout le document",
+        Some(_) if ui.pour_tous() => "Restaurer pour tous",
+        Some(_) => "Restaurer ce nœud",
         None => "Restaurer cet état",
     }
 }
