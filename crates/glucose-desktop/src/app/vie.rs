@@ -43,12 +43,13 @@ impl GlucoseApp {
     }
 
     /// **Où l'on regarde s'écrit dans le document** (🐞 266), sans attendre le disque : personne ne
-    /// voit plus Glucose, mais le système attend qu'il rende la surface. Un signet posé aussi, sur
-    /// le moment : c'est un geste.
+    /// voit plus Glucose, mais le système attend qu'il rende la surface. Un signet posé aussi, et le
+    /// bord d'un rideau lâché, sur le moment : ce sont des gestes de la main.
     pub(crate) fn garder_la_vue(&mut self) {
         self.consigner();
         if let Some(e) = self.disque.ecriture.as_mut() {
             e.vue_si_elle_a_change(&self.store.project);
+            e.largeurs(&self.store.largeurs_des_rideaux);
             let _ = e.synchroniser_plus_tard();
         }
     }

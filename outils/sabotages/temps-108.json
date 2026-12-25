@@ -2,7 +2,7 @@
  {
   "nom": "La nature facultative refusée",
   "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
-  "avant": "        autre if autre & nature::FACULTATIVE != 0 => {}\n",
+  "avant": "        autre if autre & nature::FACULTATIVE != 0 => facultatives::ranger(o, autre, &contenu)?,\n",
   "apres": "",
   "cmd": [
    "cargo",

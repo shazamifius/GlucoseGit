@@ -417,6 +417,9 @@ fn rideau_86_le_bord_suit_la_main_au_pixel_pres_et_la_taille_lachee_est_retenue(
     );
 }
 
+#[path = "largeur_tests.rs"]
+mod largeur;
+
 /// **🐞 85 — la bulle paraît sans attendre un autre geste** : la souris qui arrive sur une
 /// languette, ou qui la quitte, demande une image sondée ; celle qui bouge sur la même, ou
 /// ailleurs, n'en demande pas.

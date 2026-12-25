@@ -119,7 +119,7 @@ impl GlucoseApp {
     }
 
     /// **Tire le bord de la bande** : la part suit la main, à l'écran seulement — le noyau ne la
-    /// reçoit qu'au relâchement, que le geste soit un seul `Ctrl+Z`. Chaque pas demande son image
+    /// reçoit qu'au relâchement. Chaque pas demande son image
     /// (🐞 109) : sans elle, rien ne se repeignait avant le relâchement, et la bande sautait d'un
     /// coup à la place lâchée.
     pub(crate) fn suivre_la_bande(&mut self, x: f32) {
@@ -134,7 +134,7 @@ impl GlucoseApp {
         }
     }
 
-    /// **Lâche la bande** : la part tenue entre au noyau, en un geste. `true` si elle était tenue.
+    /// **Lâche la bande** : la part tenue est retenue ici, et s'écrit avec la vue. `true` si elle était tenue.
     pub(crate) fn relacher_la_bande(&mut self) -> bool {
         if !std::mem::take(&mut self.ui.bande_tenue) {
             return false;
@@ -142,8 +142,9 @@ impl GlucoseApp {
         if let Some((membrane, part)) =
             (self.ui.rideaux.as_ref()).and_then(|r| Some((r.membrane.clone()?, r.part)))
         {
-            self.store
-                .regler_la_part_des_rideaux(&membrane, f64::from(part));
+            if (self.store).regler_la_part_des_rideaux(&membrane, f64::from(part)) {
+                self.garder_la_vue();
+            }
         }
         true
     }

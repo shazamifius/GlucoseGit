@@ -15,7 +15,8 @@
 //! ├── la BASE    le conteneur v2 inchangé : en-tête, table, manifeste, document, images
 //! └── la QUEUE   des entrées à la suite, chacune :
 //!                  0..1   nature        1 objet, 2 geste, 3 instantané, 4 jalon, 5 lien, 6 vue ;
-//!                                       facultatives (PERSIST-5) : 129 auteur, 130 note
+//!                                       facultatives (PERSIST-5) : 129 auteur, 130 note,
+//!                                       131 retrait, 132 largeurs
 //!                  1..4   réservés, nuls
 //!                  4..8   u32 LE        longueur du contenu
 //!                  8..16  somme         chaînée à l'entrée précédente
@@ -41,6 +42,7 @@
 
 mod difference;
 pub mod geste;
+mod largeurs;
 pub mod ouvrir;
 pub mod recrire;
 pub mod saisie;
@@ -48,6 +50,7 @@ pub mod vue;
 
 pub use difference::calculees_sur_ce_fil as differences_calculees_sur_ce_fil;
 pub use geste::Geste;
+pub use largeurs::{contenu_largeurs, Largeurs};
 pub use ouvrir::{etat_au_geste, ouvrir, prolonger, retour_au_geste, Abimee, EnTeteRefait, Ouvert};
 pub use recrire::{comparer, recrire, Recrit};
 pub use saisie::Saisie;
@@ -93,6 +96,8 @@ pub mod nature {
     /// ce que les IA relisent. L'écrit reste dans l'histoire, et ce retrait aussi : rien ne
     /// disparaît en silence. Une version qui ne le connaît pas montre l'écrit, comme avant.
     pub const RETRAIT: u8 = 0x83;
+    /// **La largeur de chaque rideau**, telle qu'on l'a tirée ici : une façon de regarder, comme la vue.
+    pub const LARGEURS: u8 = 0x84;
 }
 
 /// Longueur de l'en-tête d'une entrée.

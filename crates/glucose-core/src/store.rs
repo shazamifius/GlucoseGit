@@ -140,6 +140,9 @@ pub struct Store {
     /// hors du rendu — la minicarte, [`Store::bornes_vues`] — le lit ici.
     pub focus: Option<String>,
     pub folder_stack: Vec<(String, String)>,
+    /// **La largeur des rideaux de chaque membrane, tirée ici** : un regard, comme la caméra. Son fichier la garde, à côté
+    /// des gestes ; la salle d'un canevas partagé ne la reçoit jamais.
+    pub largeurs_des_rideaux: crate::persist::histoire::Largeurs,
     /// **La plage que la frise chronologique garde** (ESTOMPE-1, fiche 114) : une lentille sur ce
     /// qu'on regarde, jamais dans le document ni dans le journal — comme la caméra.
     pub temporal_filter: Option<crate::timeline::TemporalFilter>,
@@ -246,6 +249,7 @@ impl Store {
             k_fige: None,
             focus: None,
             folder_stack: Vec::new(),
+            largeurs_des_rideaux: crate::persist::histoire::Largeurs::new(),
             temporal_filter: None,
             domaine_regarde: None,
             cles: sorties::Cles::default(),

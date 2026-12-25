@@ -340,6 +340,8 @@ def ouvrir(o):
         elif nature == 0x81:
             ident, ia, nom = r.u64(), r.oui(), r.texte()
             auteurs[ident] = ("IA " if ia else "") + nom
+        elif nature == 0x84:
+            vu["largeurs des rideaux"] = dict(r.liste(lambda q: (q.texte(), q.f64())))
         elif nature < 0x80 and nature != 4:
             raise ValueError(f"nature {nature} inconnue : ce fichier est plus récent que cette page")
     vu["octets de fin illisibles"] = len(o) - p

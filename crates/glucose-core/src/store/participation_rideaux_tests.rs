@@ -19,6 +19,19 @@ fn alice_proprietaire() -> CurtainOwner {
     }
 }
 
+/// **Tire le bord comme jusqu'à la 2.0.4-beta.32** : la part s'écrivait dans chaque fiche, en un geste. Ces versions sont encore
+/// dans les salles.
+fn tirer_comme_avant(store: &mut Store, membrane: &str, part: f64) {
+    let b = store.project.boards[0].id.clone();
+    store.update_annotation(&b, membrane, |a| {
+        if let Annotation::Membrane { curtains, .. } = a {
+            for c in curtains.iter_mut() {
+                c.collapsed_ratio = Some(part);
+            }
+        }
+    });
+}
+
 /// Les éditions de toutes les lettres que la salle garde, à partir de la `depuis`-ième.
 fn editions(salle: &Salle, depuis: usize) -> Vec<EditionPartagee> {
     (salle.lettres[depuis..].iter())
@@ -349,7 +362,7 @@ fn rideau_145_un_geste_de_bob_ne_retire_pas_le_rideau_d_alice() {
     alice.proprietaire = Some("Alice".into());
     let t = alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
     salle.poster(&mut alice);
-    assert!(bob.regler_la_part_des_rideaux("m", 0.3));
+    tirer_comme_avant(&mut bob, "m", 0.3);
     salle.poster(&mut bob);
     let rencontres = salle.livrer(&mut alice);
     salle.livrer(&mut bob);
@@ -492,7 +505,7 @@ fn rideau_145_la_fiche_d_un_autre_repart() {
     bob.creer_un_rideau("m", bob_moi, 2).unwrap();
     salle.poster(&mut bob);
     let avant = salle.lettres.len();
-    assert!(bob.regler_la_part_des_rideaux("m", 0.3));
+    tirer_comme_avant(&mut bob, "m", 0.3);
     salle.poster(&mut bob);
     let parti = format!("{:?}", editions(&salle, avant));
     assert!(
@@ -635,4 +648,29 @@ fn rideau_261_refaire_un_rideau_lui_rend_sa_porte() {
         );
         assert!(alice.undo(), "{fois}");
     }
+}
+
+/// **Chacun tire la largeur pour soi** : rien ne part dans la salle, les autres gardent la leur, et un lecteur, dont tout geste
+/// se refuse, règle la sienne.
+#[test]
+fn rideau_part_reste_chez_qui_la_tire() {
+    let (mut salle, mut alice, _) = depart();
+    let main = alice.project.boards[0].id.clone();
+    let mut m = Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0);
+    if let Annotation::Membrane { curtains, .. } = &mut m {
+        curtains.push(un_rideau_partage("s", "s-tab"));
+    }
+    alice.add_annotation(&main, m);
+    salle.poster(&mut alice);
+    let mut carol = salle.rejoindre("c5", false);
+    assert!(carol.lecteur());
+    let lettres = salle.lettres.len();
+    for qui in [&mut alice, &mut carol] {
+        assert_eq!(qui.part_des_rideaux("m"), 0.1);
+        assert!(qui.regler_la_part_des_rideaux("m", 0.4));
+        salle.poster(qui);
+        salle.livrer(qui);
+        assert_eq!(qui.part_des_rideaux("m"), 0.4, "elle tient");
+    }
+    assert_eq!(salle.lettres.len(), lettres, "rien n'est parti");
 }

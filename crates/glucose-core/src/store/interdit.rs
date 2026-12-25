@@ -167,7 +167,8 @@ fn pose(edit: &Edit) -> impl Iterator<Item = &str> {
     fiches.chain(dossiers)
 }
 
-/// La même fiche ; la part de l'écran est à la membrane, chacun la règle.
+/// La même fiche, à la part de l'écran près : une version d'avant l'y écrit encore quand on tire le bord, et les lettres déjà
+/// dans une salle aussi. Tous doivent écarter les mêmes.
 fn pareilles(a: &MembraneCurtain, b: &MembraneCurtain) -> bool {
     let mut a = a.clone();
     a.collapsed_ratio = b.collapsed_ratio;

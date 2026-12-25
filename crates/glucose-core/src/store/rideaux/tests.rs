@@ -183,51 +183,80 @@ fn rideau_2_annuler_dans_le_rideau_ramene_a_sa_membrane() {
     assert_eq!(store.active_board_id(), autre, "le tableau de sa membrane");
 }
 
-/// **La part des rideaux** : 1/10 au départ, bornée, un seul `Ctrl+Z` pour tous les rideaux ;
-/// un rideau neuf la reprend ; sans rideau, rien ne change.
+/// La part que dit la fiche des rideaux de « m » : ce que tirer le bord écrivait jusqu'à la 2.0.4-beta.32.
+fn dite_par_la_fiche(store: &mut Store, part: f64) {
+    let b = store.project.active_board_id.clone();
+    store.update_annotation(&b, "m", |a| {
+        if let Annotation::Membrane { curtains, .. } = a {
+            for c in curtains.iter_mut() {
+                c.collapsed_ratio = Some(part);
+            }
+        }
+    });
+}
+
+/// **La largeur d'un document d'avant se montre telle qu'il la dit**, et un rideau neuf la reprend.
 #[test]
-fn rideau_part_de_la_bande_survit_a_une_relance() {
-    let (mut store, _) = avec_une_membrane();
+fn rideau_part_celle_de_la_fiche_sert_de_depart() {
+    let (mut store, b) = avec_une_membrane();
     store.creer_un_rideau("m", moi(), 1).unwrap();
-    assert!(store.regler_la_part_des_rideaux("m", 0.2));
+    store.set_active_board_id(&b);
+    dite_par_la_fiche(&mut store, 0.2);
     let (schema, octets) = crate::persist::encode_document_au_plus_petit(&store.project);
     let relu = crate::persist::decode_document_v(&octets, schema).expect("se relit");
     let mut lu = Store::new("Q");
     lu.load_project(relu);
-    assert_eq!(lu.part_des_rideaux("m"), 0.2, "relancé : la part retenue");
+    assert_eq!(lu.part_des_rideaux("m"), 0.2, "relancé : la part dite");
+    lu.creer_un_rideau("m", moi(), 3).unwrap();
+    assert!((lu.rideaux_de("m").iter()).all(|c| c.collapsed_ratio == Some(0.2)));
 }
 
+/// **Tirer le bord est une façon de regarder** : 1/10 au départ, bornée ; la fiche ne change pas, rien n'entre au journal, et
+/// `Ctrl+Z` défait le geste d'avant. Sans rideau, ou la même part à l'écran, rien n'est retenu.
 #[test]
-fn rideau_part_reglable_bornee_annulable_et_heritee() {
+fn rideau_part_tiree_ici_sans_toucher_au_document() {
     let (mut store, _) = avec_une_membrane();
-    assert!(
-        !store.regler_la_part_des_rideaux("m", 0.3),
-        "sans rideau, rien"
-    );
+    assert!(!store.regler_la_part_des_rideaux("m", 0.3), "sans rideau");
     store.creer_un_rideau("m", moi(), 1).unwrap();
-    store.creer_un_rideau("m", moi(), 2).unwrap();
     assert_eq!(store.part_des_rideaux("m"), 0.1);
-    assert!(store.regler_la_part_des_rideaux("m", 0.3));
-    assert!(store
-        .rideaux_de("m")
-        .iter()
-        .all(|c| c.collapsed_ratio == Some(0.3)));
+    let a_l_ecran = f64::from(0.1_f32);
     assert!(
-        !store.regler_la_part_des_rideaux("m", 0.3),
-        "même part : rien"
+        !store.regler_la_part_des_rideaux("m", a_l_ecran),
+        "un clic sur le bord, sans tirer"
     );
-    assert!(store.regler_la_part_des_rideaux("m", 0.9));
-    assert_eq!(store.part_des_rideaux("m"), 0.5, "bornée à 1/2");
-    assert!(store.regler_la_part_des_rideaux("m", 0.0));
-    assert_eq!(store.part_des_rideaux("m"), 0.05, "bornée à 1/20");
-    store.creer_un_rideau("m", moi(), 3).unwrap();
-    assert!(store
-        .rideaux_de("m")
-        .iter()
-        .all(|c| c.collapsed_ratio == Some(0.05)));
-    store.undo();
-    store.undo();
-    assert_eq!(store.part_des_rideaux("m"), 0.5, "un Ctrl+Z, un geste");
+    assert!(!store.regler_la_part_des_rideaux("m", f64::NAN));
+    assert!(store.largeurs_des_rideaux.is_empty(), "rien n'est retenu");
+    store.journal.prendre_les_ecrits();
+    let avant = store.project.clone();
+    for (tiree, retenue) in [(0.3, 0.3), (0.9, 0.5), (0.0, 0.05)] {
+        assert!(store.regler_la_part_des_rideaux("m", tiree));
+        assert_eq!(store.part_des_rideaux("m"), retenue);
+        assert!(!store.regler_la_part_des_rideaux("m", tiree), "la même");
+    }
+    assert!(store.project == avant, "le document n'a pas bougé");
+    assert!(store.journal.prendre_les_ecrits().is_empty(), "aucun geste");
+    assert!(store.undo());
+    assert!(store.rideaux_de("m").is_empty(), "le rideau se défait");
+}
+
+/// **Une membrane effacée puis rendue retrouve sa largeur**, un autre instant du même document aussi ; un autre document n'en
+/// hérite pas.
+#[test]
+fn rideau_part_revient_avec_sa_membrane() {
+    let (mut store, b) = avec_une_membrane();
+    store.creer_un_rideau("m", moi(), 1).unwrap();
+    assert!(store.regler_la_part_des_rideaux("m", 0.3));
+    store.set_active_board_id(&b);
+    store.select_annotation("m".into(), false);
+    store.delete_selected(&b);
+    assert!(store.rideaux_de("m").is_empty(), "effacée");
+    assert!(store.undo());
+    assert_eq!(store.part_des_rideaux("m"), 0.3, "rendue");
+    let projet = store.project.clone();
+    store.revoir(projet.clone());
+    assert_eq!(store.part_des_rideaux("m"), 0.3, "un autre instant");
+    store.load_project(projet);
+    assert_eq!(store.part_des_rideaux("m"), 0.1, "un autre document");
 }
 
 /// **🐞 82 — changer de nom ou de couleur met à jour ses rideaux** : tous, dans tous les

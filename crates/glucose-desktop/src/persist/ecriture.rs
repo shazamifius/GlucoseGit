@@ -96,6 +96,8 @@ pub struct Ecriture {
     ajuste: Option<Vec<u8>>,
     /// Où l'on regardait, la dernière fois que ce lancement l'a écrit.
     vue_ecrite: Option<Vue>,
+    /// La largeur des rideaux que ce fichier dit déjà.
+    largeurs_ecrites: histoire::Largeurs,
     /// De quoi reconnaître ce document, et jusqu'où il va ([`trace`]).
     trace: trace::Trace,
     tenu: Option<fichier::Tenu>,
@@ -150,6 +152,7 @@ impl Ecriture {
         e.gestes = ouvert.gestes.len();
         e.dernier_jalon = ouvert.jalons.last().map(|(apres, _)| *apres);
         e.declares = ouvert.auteurs.keys().copied().collect();
+        e.largeurs_ecrites.clone_from(&ouvert.largeurs);
         e.derniers = (ouvert.gestes.iter().enumerate())
             .map(|(rang, g)| (g.auteur, rang))
             .collect();
@@ -205,6 +208,7 @@ impl Ecriture {
             a_noter: 0,
             ajuste: None,
             vue_ecrite: None,
+            largeurs_ecrites: histoire::Largeurs::new(),
             trace,
             tenu,
         }
@@ -430,6 +434,14 @@ impl Ecriture {
     pub fn vue_si_elle_a_change(&mut self, projet: &Project) {
         if self.vue_ecrite.as_ref() != Some(&Vue::de(projet)) {
             self.vue(projet);
+        }
+    }
+
+    /// Écrit la largeur des rideaux, si le fichier en dit une autre.
+    pub fn largeurs(&mut self, largeurs: &histoire::Largeurs) {
+        if self.largeurs_ecrites != *largeurs {
+            self.envoyer(nature::LARGEURS, histoire::contenu_largeurs(largeurs));
+            self.largeurs_ecrites.clone_from(largeurs);
         }
     }
 

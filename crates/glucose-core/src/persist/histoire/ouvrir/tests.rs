@@ -3,8 +3,8 @@
 //! d'entrée, et d'un seul pas comme de proche en proche.
 
 use super::super::{
-    contenu_auteur, contenu_geste, contenu_instantane, contenu_jalon, contenu_note, contenu_vue,
-    nature, Auteur, Chaine, Genre, Geste, Jalon, Note, Vue,
+    contenu_auteur, contenu_geste, contenu_instantane, contenu_jalon, contenu_largeurs,
+    contenu_note, contenu_vue, nature, Auteur, Chaine, Genre, Geste, Jalon, Largeurs, Note, Vue,
 };
 use super::{ouvrir, prolonger, Ouvert};
 use crate::persist::annotation::write_annotation;
@@ -84,6 +84,10 @@ fn une_histoire() -> Fichier {
         libelle: "avant".into(),
     };
     f.ajouter(nature::JALON, &contenu_jalon(&jalon));
+    for part in [0.2, 0.3] {
+        let largeurs = Largeurs::from([("m".to_string(), part)]);
+        f.ajouter(nature::LARGEURS, &contenu_largeurs(&largeurs));
+    }
     // Un geste écrit d'un autre document : rejoué ici par le rang de sa case (JRN-2), il retire
     // une image qui n'est pas la sienne, et le geste suivant, qui ne trouve plus sa case, échoue.
     let mut ailleurs = Store::new("y");
@@ -114,6 +118,8 @@ fn prolonger_d_un_pas_rend_ce_que_rouvrir_rend() {
         entier.geste_en_echec, None,
         "l'instantané a repris le rejeu"
     );
+    // Écrites avant l'instantané, qui ne les porte pas : elles tiennent, et la dernière vaut.
+    assert_eq!(entier.largeurs, Largeurs::from([("m".to_string(), 0.3)]));
     for &borne in &f.bornes {
         let mut o = lu(&f.octets[..borne]);
         prolonger(&mut Cursor::new(&f.octets), &mut o).expect("le fichier a grandi");

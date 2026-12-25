@@ -148,6 +148,7 @@ impl Store {
         self.quitter_le_partage();
         self.participant = None;
         self.rideaux_retires.clear();
+        self.largeurs_des_rideaux.clear();
         self.identite = identite_d_instant();
         // Ce que les agents avaient posé appartient à l'autre document (MAIN-1) ; celui qu'on
         // ouvre dit le sien, lu dans son histoire.

@@ -2,8 +2,8 @@
  {
   "nom": "RIDEAU-bande : la part n'est pas bornée",
   "fichier": "crates/glucose-core/src/store/rideaux.rs",
-  "avant": "        let part = part.clamp(PART_MIN, PART_MAX);\n        let Some((porteur",
-  "apres": "        let Some((porteur",
+  "avant": "        let part = part.clamp(PART_MIN, PART_MAX);\n",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -40,10 +40,10 @@
   ]
  },
  {
-  "nom": "RIDEAU-bande : un seul rideau reçoit la part",
+  "nom": "RIDEAU-largeur : tirée, elle ne se retient pas",
   "fichier": "crates/glucose-core/src/store/rideaux.rs",
-  "avant": "            for c in curtains.iter_mut() {",
-  "apres": "            for c in curtains.iter_mut().take(1) {",
+  "avant": "        (self.largeurs_des_rideaux).insert(membrane.to_string(), part);\n",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -142,7 +142,7 @@
  {
   "nom": "RIDEAU-bande : le rideau n'est pas nommé",
   "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
-  "avant": "let nom = format!(\"rideau de {}\", onglets::nom_de(c));",
+  "avant": "let nom = format!(\"rideau de {}\", onglets::nom_de(store, c));",
   "apres": "let nom = String::new();",
   "cmd": [
    "bash",
@@ -212,6 +212,141 @@
    "--lib",
    "--",
    "rideau"
+  ]
+ },
+ {
+  "nom": "RIDEAU-largeur : un clic sans tirer en retient une",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "a as f32 == b as f32",
+  "apres": "a == b",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_part"
+  ]
+ },
+ {
+  "nom": "RIDEAU-largeur : un autre document en hérite",
+  "fichier": "crates/glucose-core/src/store/ids.rs",
+  "avant": "        self.largeurs_des_rideaux.clear();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_part"
+  ]
+ },
+ {
+  "nom": "RIDEAU-largeur : le fichier ne la relit pas",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/facultatives.rs",
+  "avant": "        nature::LARGEURS => o.largeurs = largeurs::lire(r)?,\n",
+  "apres": "        nature::LARGEURS => drop(largeurs::lire(r)?),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "prolonger_d_un_pas"
+  ]
+ },
+ {
+  "nom": "RIDEAU-largeur : la page du format l'oublie",
+  "fichier": "FORMAT.md",
+  "avant": "| 0x84 | largeurs |",
+  "apres": "| 0x84 | autre |",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "la_page_du_format"
+  ]
+ },
+ {
+  "nom": "RIDEAU-largeur : lâchée, elle n'est pas écrite",
+  "fichier": "crates/glucose-desktop/src/app/rideaux.rs",
+  "avant": "                self.garder_la_vue();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_largeur"
+  ]
+ },
+ {
+  "nom": "RIDEAU-largeur : elle s'écrit à chaque fois",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "        if self.largeurs_ecrites != *largeurs {",
+  "apres": "        if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_largeur"
+  ]
+ },
+ {
+  "nom": "RIDEAU-largeur : rouvert, le document la perd",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "        (self.store.largeurs_des_rideaux).clone_from(&ouvert.largeurs);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_largeur"
+  ]
+ },
+ {
+  "nom": "RIDEAU-largeur : un fichier neuf ne la reçoit pas",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "                e.largeurs(&self.store.largeurs_des_rideaux);\n",
+  "apres": "                let _ = &mut e;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_largeur"
+  ]
+ },
+ {
+  "nom": "RIDEAU-largeur : le passé l'ignore",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "            (v.passe.largeurs_des_rideaux).clone_from(&self.store.largeurs_des_rideaux);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_largeur"
   ]
  }
 ]

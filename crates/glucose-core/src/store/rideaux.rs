@@ -106,46 +106,32 @@ impl Store {
             .collect()
     }
 
-    /// **La part de l'écran que prennent les rideaux de cette membrane** (le « 1/10e ») :
-    /// celle de son premier rideau, 1/10 si aucun ne l'a fixée ; toujours dans [`PART_MIN`, `PART_MAX`].
+    /// **La part de l'écran que prennent les rideaux de cette membrane** (le « 1/10e ») : celle qu'on a tirée ici ; sinon
+    /// celle que dit la fiche de son premier rideau, 1/10 si aucun ne l'a fixée. Toujours dans [`PART_MIN`, `PART_MAX`].
     pub fn part_des_rideaux(&self, membrane: &str) -> f64 {
-        let part = (self.rideaux_de(membrane).first())
-            .and_then(|c| c.collapsed_ratio)
-            .unwrap_or(PART_PAR_DEFAUT);
-        part.clamp(PART_MIN, PART_MAX)
+        let dite = || {
+            (self.rideaux_de(membrane).first())
+                .and_then(|c| c.collapsed_ratio)
+                .unwrap_or(PART_PAR_DEFAUT)
+        };
+        let tiree = self.largeurs_des_rideaux.get(membrane).copied();
+        tiree.unwrap_or_else(dite).clamp(PART_MIN, PART_MAX)
     }
 
-    /// **Règle la part des rideaux** de cette membrane (bornée à [`PART_MIN`, `PART_MAX`]), pour
-    /// tous ses rideaux, en un geste : un `Ctrl+Z` la rend. `false` si rien ne change (la même part,
-    /// ou aucun rideau pour la porter).
+    /// **Règle la part des rideaux** de cette membrane (bornée à [`PART_MIN`, `PART_MAX`]), ici seulement : c'est une façon
+    /// de regarder, pas un geste. Rien n'entre au journal, rien ne part dans la salle, et qui ne fait que lire règle la
+    /// sienne. `false` si rien ne change : la même part, au pixel près, ou aucun rideau.
     pub fn regler_la_part_des_rideaux(&mut self, membrane: &str, part: f64) -> bool {
+        // L'écran la tient en `f32` : un clic sur le bord, sans tirer, rend la même et n'en retient aucune.
+        let pareille = |a: f64, b: f64| a as f32 == b as f32;
         if !part.is_finite() {
             return false;
         }
         let part = part.clamp(PART_MIN, PART_MAX);
-        let Some((porteur, i)) = (self.project.boards.iter()).find_map(|b| {
-            let i = b.annotations.iter().position(|a| a.id() == membrane)?;
-            matches!(b.annotations[i], Annotation::Membrane { .. }).then(|| (b.id.clone(), i))
-        }) else {
-            return false;
-        };
-        if self.rideaux_de(membrane).is_empty() || self.part_des_rideaux(membrane) == part {
+        if self.rideaux_de(membrane).is_empty() || pareille(self.part_des_rideaux(membrane), part) {
             return false;
         }
-        let Some(b) = self.project.boards.iter_mut().find(|b| b.id == porteur) else {
-            return false;
-        };
-        let avant = b.annotations[i].clone();
-        if let Annotation::Membrane { curtains, .. } = &mut b.annotations[i] {
-            for c in curtains.iter_mut() {
-                c.collapsed_ratio = Some(part);
-            }
-        }
-        let edit = Edit::Annotation {
-            board: porteur,
-            slot: Slot::changed(i, avant, b.annotations[i].clone()),
-        };
-        self.record_as_one_gesture(vec![edit]);
+        (self.largeurs_des_rideaux).insert(membrane.to_string(), part);
         true
     }
 

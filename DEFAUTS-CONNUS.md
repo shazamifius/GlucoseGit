@@ -61,9 +61,6 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
   *En attendant* : demandez à qui l'a posée d'ouvrir le canevas.
 - **Qui rejoint un canevas partagé n'en voit pas le passé.** Sa Time Machine commence le jour où il est entré.
   *En attendant* : demandez à quelqu'un qui était là avant d'y chercher.
-- **La largeur d'un rideau ouvert aux autres se règle par tous.** Quelqu'un qui en tire le bord le change aussi chez
-  vous. Ce qu'il y a dedans ne bouge pas.
-  *En attendant* : tirez-le de nouveau, ou mettez-vous d'accord.
 - **Mis devant ou derrière sans réseau, un élément reprend sa place d'avant au retour.** Dans un canevas partagé
   seulement ; son texte et sa position sont gardés.
   *En attendant* : refaites ce geste une fois relié.

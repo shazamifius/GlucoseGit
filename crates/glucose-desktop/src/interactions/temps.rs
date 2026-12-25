@@ -254,6 +254,7 @@ impl GlucoseApp {
         if let Some(v) = self.disque.voyage.as_mut() {
             Vue::de(&self.store.project).poser(&mut v.passe.project);
             v.passe.focus.clone_from(&self.store.focus);
+            (v.passe.largeurs_des_rideaux).clone_from(&self.store.largeurs_des_rideaux);
         }
     }
 

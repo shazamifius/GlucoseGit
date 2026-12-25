@@ -377,7 +377,8 @@ impl GlucoseApp {
             Err(NE_S_ECRIT_PAS.to_string())
         });
         match nouvelle {
-            Ok(e) => {
+            Ok(mut e) => {
+                e.largeurs(&self.store.largeurs_des_rideaux);
                 self.disque.ecriture = Some(e);
                 self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());
                 // Rangé d'abord : le neuf lit ses photos là où il est rangé, pas là d'où il part.
@@ -444,6 +445,7 @@ impl GlucoseApp {
             provenances: ouvert.provenances.clone(),
         };
         let repares = self.adopter_le_projet(ouvert.projet.clone(), memoire);
+        (self.store.largeurs_des_rideaux).clone_from(&ouvert.largeurs);
         self.disque.depart = None;
         self.disque.a_sceller.clear();
         let saisies = self.disque.brouillons.clone();

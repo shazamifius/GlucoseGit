@@ -1,9 +1,9 @@
 [
  {
   "nom": "RETRAIT-1 — un retrait relu ne retire rien",
-  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
-  "avant": "                o.retires.insert(r.note);",
-  "apres": "                let _ = r.note;",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/facultatives.rs",
+  "avant": "                o.retires.insert(retrait.note);",
+  "apres": "                let _ = retrait.note;",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -21,9 +21,9 @@
  },
  {
   "nom": "RETRAIT-1 — remettre ne remet rien",
-  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
-  "avant": "                o.retires.remove(&r.note);",
-  "apres": "                let _ = r.note;",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/facultatives.rs",
+  "avant": "                o.retires.remove(&retrait.note);",
+  "apres": "                let _ = retrait.note;",
   "cmd": [
    "bash",
    "outils/borne.sh",

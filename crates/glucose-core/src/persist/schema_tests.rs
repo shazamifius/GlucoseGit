@@ -332,6 +332,28 @@ fn la_page_du_format_dit_le_schema_d_aujourd_hui() {
     );
 }
 
+/// **La page publique dit chaque nature d'entrée de la queue** : une entrée facultative ne change pas le schéma, et l'épreuve
+/// d'à côté ne la verrait pas manquer.
+#[test]
+fn la_page_du_format_dit_chaque_nature() {
+    let page = include_str!("../../../../FORMAT.md");
+    let code = include_str!("histoire.rs");
+    let natures: Vec<_> = (code.lines())
+        .filter_map(|l| l.trim().strip_prefix("pub const ")?.split_once(": u8 = "))
+        .filter(|(nom, _)| *nom != "FACULTATIVE")
+        .collect();
+    assert!(natures.len() >= 10, "les natures se lisent : {natures:?}");
+    for (nom, numero) in natures {
+        let rangee = format!(
+            "| {} | {} |",
+            numero.trim_end_matches(';'),
+            nom.to_lowercase()
+        );
+        let dite = page.replace('é', "e").contains(&rangee);
+        assert!(dite, "FORMAT.md ne dit pas « {rangee} »");
+    }
+}
+
 /// Le document d'exemple de la page s'ouvre, et n'a rien perdu.
 #[test]
 fn l_exemple_de_la_page_du_format_s_ouvre() {

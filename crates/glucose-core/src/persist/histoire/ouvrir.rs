@@ -16,8 +16,8 @@ use super::super::container::{
     version_et_schema, ENTRY_LEN, HEADER_LEN, KIND_ASSET, KIND_DOCUMENT, KIND_MANIFEST, MAGIC,
 };
 use super::super::manifest::{self, Manifest};
-use super::{lire_auteur, lire_geste_en_notant, lire_instantane, lire_jalon, lire_lien, lire_note};
-use super::{nature, suivante, vue, Auteur, Chaine, Jalon, Note, NoteVisee, Vue, ENTETE};
+use super::{lire_geste_en_notant, lire_instantane, lire_jalon, lire_lien};
+use super::{nature, suivante, vue, Auteur, Chaine, Jalon, Largeurs, Note, NoteVisee, Vue, ENTETE};
 use crate::error::{CoreError, CoreResult};
 use crate::hash::sha256;
 use crate::monde::Ramenes;
@@ -74,6 +74,8 @@ pub struct Ouvert {
     /// **Les écrits que l'humain a retirés** de ce que les IA relisent (RETRAIT-1, fiche 153) :
     /// toujours dans [`Self::notes`], pour la Time Machine.
     pub retires: HashSet<NoteVisee>,
+    /// **La largeur de chaque rideau**, telle qu'on l'a tirée ici : la dernière écrite.
+    pub largeurs: Largeurs,
     /// **Les nœuds qu'un agent a posés et que l'humain n'a pas touchés depuis** (MAIN-1), relus
     /// dans l'histoire — seulement quand un agent y est déclaré : un document où seul l'humain a
     /// travaillé n'en relit aucun geste de plus.
@@ -144,6 +146,7 @@ pub fn ouvrir<R: Read + Seek>(r: &mut R) -> CoreResult<Ouvert> {
         auteurs: HashMap::new(),
         notes: Vec::new(),
         retires: HashSet::new(),
+        largeurs: Largeurs::new(),
         des_agents: HashSet::new(),
         provenances: Provenances::new(),
         instantanes: Vec::new(),
@@ -489,22 +492,7 @@ fn ranger(
             o.liens.insert(cle, empreinte);
         }
         nature::VUE => a_rejouer.push(ARejouer::Vue(vue::lire(&mut Reader::new(&contenu))?)),
-        nature::AUTEUR => {
-            let auteur = lire_auteur(&mut Reader::new(&contenu))?;
-            o.auteurs.insert(auteur.id, auteur);
-        }
-        nature::NOTE => o.notes.push(lire_note(&mut Reader::new(&contenu))?),
-        nature::RETRAIT => {
-            let r = super::lire_retrait(&mut Reader::new(&contenu))?;
-            if r.retire {
-                o.retires.insert(r.note);
-            } else {
-                o.retires.remove(&r.note);
-            }
-        }
-        // PERSIST-5 : une nature facultative qu'on ne connaît pas s'enjambe — sa chaîne est
-        // vérifiée, et ce qu'elle dit ne change pas le document.
-        autre if autre & nature::FACULTATIVE != 0 => {}
+        autre if autre & nature::FACULTATIVE != 0 => facultatives::ranger(o, autre, &contenu)?,
         autre => {
             return Err(CoreError::DeserializationError(format!(
                 "entrée d'histoire de nature {autre} : ce document vient d'une version plus \
@@ -592,6 +580,7 @@ mod retour;
 pub use retour::retour_au_geste;
 
 mod enjamber;
+mod facultatives;
 pub use enjamber::{Abimee, EnTeteRefait};
 
 #[cfg(test)]

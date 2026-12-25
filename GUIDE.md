@@ -268,7 +268,7 @@ reste plus qu'elle et son contenu, sur un fond à sa couleur. Dézoomez pour en 
 
 **Les rideaux** : dans le mode Focus, le `+` du bord droit crée un **rideau**, un espace à vous à côté de la
 membrane, sans toucher à son contenu. Il reste visible sur le bord, à la largeur que vous tirez à la
-souris ; un clic passe de l'un à l'autre, `Échap` ramène à la membrane. Dans un canevas partagé, un rideau
+souris (chacun la sienne, dans un canevas partagé) ; un clic passe de l'un à l'autre, `Échap` ramène à la membrane. Dans un canevas partagé, un rideau
 **n'est que chez vous** : ni les autres, ni le serveur ne le reçoivent. Le globe, sous la flèche de retour,
 décide de qui le voit : vous seul, ou tout le monde. Même ouvert, **vous seul y écrivez**, et seulement depuis
 l'appareil où vous l'avez ouvert. Il ne s'ouvre que relié au canevas. Le reprendre aussi : `Ctrl+Z` juste
