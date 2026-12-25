@@ -28,5 +28,20 @@
    "--",
    "celles_qui_sont_tombees"
   ]
+ },
+ {
+  "nom": "la porte qu'un Ctrl+Z n'a pas pu retirer ne se redit pas",
+  "fichier": "crates/glucose-core/src/store/participation/portes.rs",
+  "avant": "[slot.after.as_deref(), slot.before.as_deref()]",
+  "apres": "[slot.after.as_deref(), None]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_5"
+  ]
  }
 ]

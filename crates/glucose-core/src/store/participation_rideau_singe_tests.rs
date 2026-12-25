@@ -726,7 +726,7 @@ fn partager_4_singe_la_salle_refuse_d_ecrire() {
     let regles = [(2, false), (2, true), (3, false), (3, true)];
     let regles = regles.map(|(n, defaire)| avec_des_refus(regle(n, defaire, false)));
     parties(0..750, &regles);
-    for graine in [40_010_106, 40_103_804] {
+    for graine in [40_010_106, 40_103_804, 70_046_940, 70_104_905] {
         parties(graine..graine + 1, &regles);
     }
 }
@@ -738,7 +738,8 @@ fn partager_4_singe_celles_qui_sont_tombees() {
         .map(|(n, defaire)| [false, true].map(|p| regle(n, defaire, p)))
         .concat();
     for graine in [
-        815, 1005, 8199, 9991, 10278, 11871, 14948, 16683, 10_020_697, 60_021_281,
+        815, 1005, 8199, 9991, 10278, 11871, 14948, 16683, 10_020_697, 60_021_281, 70_046_940,
+        70_104_905,
     ] {
         parties(graine..graine + 1, &regles);
     }

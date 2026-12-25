@@ -30,13 +30,23 @@ fn porte_voulue(e: &EditionPartagee) -> Option<(&str, &Annotation)> {
     Some((board, note))
 }
 
-/// **Ce qui se défera de ce geste, ses portes comprises** : celle qui n'a pas pu se poser (la membrane n'était plus là) reste
-/// voulue. Sans elle, défaire puis refaire rendait le tableau du rideau seul.
+/// La membrane d'un rideau que cette édition pose **ou retire** : ce qu'elle retire, son inverse le pose.
+fn porte_touchee(e: &EditionPartagee) -> Option<&str> {
+    let EditionPartagee::Telle(Edit::Annotation { slot, .. }) = e else {
+        return None;
+    };
+    let notes = [slot.after.as_deref(), slot.before.as_deref()];
+    let porte = notes.into_iter().flatten().find(|a| porte_un_rideau(a))?;
+    Some(porte.id())
+}
+
+/// **Ce qui se défera de ce geste, ses portes comprises** : celle qui n'a pas pu se poser, ou se retirer (la membrane n'était
+/// plus là), reste voulue. Sans elle, défaire puis refaire rendait le tableau du rideau seul.
 pub(super) fn avec_ses_portes(fait: &GestePartage, voulu: &GestePartage) -> GestePartage {
     let mut entier = fait.clone();
-    let posee = |id: &str| portes_voulues(fait).any(|(_, a)| a.id() == id);
+    let touchee = |id: &str| fait.editions.iter().any(|e| porte_touchee(e) == Some(id));
     let manquent = (voulu.editions.iter())
-        .filter(|e| porte_voulue(e).is_some_and(|(_, a)| !posee(a.id())))
+        .filter(|e| porte_touchee(e).is_some_and(|id| !touchee(id)))
         .cloned();
     entier.editions.extend(manquent);
     entier
