@@ -1,6 +1,6 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.32** — une IA d'internet peut n'avoir qu'une seule membrane, ce que vous posez dans une membrane minimisée naît sous votre curseur, et une question se lit en entier avant qu'on y réponde, même sur un petit écran.
+**Ce qui change depuis la 2.0.4-beta.33** — une IA d'internet peut n'avoir qu'une seule membrane, ce que vous posez dans une membrane minimisée naît sous votre curseur, et une question se lit en entier avant qu'on y réponde, même sur un petit écran.
 
 **Une IA dans une seule membrane**
 
