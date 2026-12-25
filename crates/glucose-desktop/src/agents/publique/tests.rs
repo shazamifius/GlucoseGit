@@ -151,7 +151,7 @@ impl Banc {
     fn repondre(&self, issue: Issue) {
         let mut g = self.guichet.lock().expect("guichet");
         for a in &mut g.autorisations {
-            a.issue = issue;
+            a.issue = issue.clone();
         }
     }
 

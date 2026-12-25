@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "ACCES-1 — un accord de membrane s'écrit « ecrire »",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "Droits::Membrane(_) => \"membrane\",",
+  "apres": "Droits::Membrane(_) => \"ecrire\",",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-1 — un accord illisible s'ouvre en grand",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "\"membrane\" => Droits::Membrane(Chez::lire(j.get(\"chez\")?)?),",
+  "apres": "\"membrane\" => (j.get(\"chez\").and_then(Chez::lire)).map_or(Droits::Ecrire, Droits::Membrane),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-1 — un champ vide passe",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/chez.rs",
+  "avant": "j.as_str().filter(|t| !t.is_empty())",
+  "apres": "j.as_str()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-1 — une lue illisible s'oublie",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/chez.rs",
+  "avant": "let lues: Option<Vec<String>> = j.get(\"lues\")?.as_liste()?.iter().map(plein).collect();",
+  "apres": "let lues: Option<Vec<String>> = Some(j.get(\"lues\")?.as_liste()?.iter().filter_map(plein).collect());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-1 — une marque porte n'importe quoi",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/chez.rs",
+  "avant": "m.chars().all(|c| c.is_ascii_alphanumeric())",
+  "apres": "!m.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-1 — chaque accès a la même marque",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/chez.rs",
+  "avant": "hex_of(&crate::plateforme::hasard::octets::<32>()?)[..16].to_string()",
+  "apres": "hex_of(&[7u8; 32])[..16].to_string()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ }
+]

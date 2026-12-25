@@ -61,7 +61,7 @@ impl Client {
 }
 
 /// Ce que l'utilisateur a répondu.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Issue {
     Attente,
     Accordee(Droits, Duree),
@@ -472,14 +472,12 @@ pub fn attendre(
             "cette demande n'existe plus : recommence depuis ton IA",
         ));
     };
-    let accordee = match g.autorisations[i].issue {
-        Issue::Attente => return Ok(Json::objet([("etat", Json::from("attente"))])),
-        Issue::Refusee => None,
-        Issue::Accordee(droits, duree) => Some((droits, duree)),
-    };
+    if g.autorisations[i].issue == Issue::Attente {
+        return Ok(Json::objet([("etat", Json::from("attente"))]));
+    }
     let a = g.autorisations.remove(i);
     let etat_client = a.etat_client.as_deref();
-    let Some((droits, duree)) = accordee else {
+    let Issue::Accordee(droits, duree) = a.issue else {
         let r = retour_avec(
             &a.client,
             etat_client,

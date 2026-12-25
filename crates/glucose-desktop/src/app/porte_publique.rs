@@ -355,8 +355,8 @@ fn issue_de(reponse: Reponse) -> Issue {
         Reponse::Choix(i) => ACCORDS.get(i),
         _ => None,
     };
-    accord.map_or(Issue::Refusee, |&(_, droits, duree)| {
-        Issue::Accordee(droits, duree)
+    accord.map_or(Issue::Refusee, |(_, droits, duree)| {
+        Issue::Accordee(droits.clone(), *duree)
     })
 }
 

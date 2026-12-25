@@ -6,7 +6,7 @@
 //! l'IA, et sa portée. Un client de l'époque ancienne (une poignée de main `initialize`) est servi
 //! aussi, sans session : sa poignée de main se répond, puis chaque requête se suffit.
 
-use super::accords::{self, Accord};
+use super::accords::{self, Accord, Droits};
 use super::oauth::{self, Guichet, Refus};
 use super::Adresses;
 use crate::agents::json::Json;
@@ -229,7 +229,12 @@ fn mcp(r: &Requete, c: &Contexte<'_>) -> Reponse {
     if let Some(ecart) = ecart_d_entetes(r, &message) {
         return Reponse::json(400, protocole::erreur_d_entetes(message.get("id"), &ecart));
     }
-    let portee = Portee::publique(accord.droits == accords::Droits::Ecrire);
+    let portee = match accord.droits {
+        Droits::Lire => Portee::publique(false),
+        Droits::Ecrire => Portee::publique(true),
+        // Rien ne la sert encore : fermée, jamais ouverte sur le document entier.
+        Droits::Membrane(_) => return Reponse::vide(403),
+    };
     let mut connexion = Connexion::publique(&accord.signature(), portee);
     match connexion.traiter(&r.corps) {
         Suite::Executer(appel) => {
