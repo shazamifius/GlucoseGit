@@ -142,16 +142,28 @@ fn bug_305_un_texte_ne_se_colle_pas_dans_un_autre() {
     assert!((app.ui.toast_message()).is_some_and(|m| m.contains("trop tard")));
 }
 
-/// **Un autre document ouvert** : ce qui se lisait pour l'ancien ne s'y pose pas.
+/// **Un autre document ouvert** : ce qui se lisait pour l'ancien ne s'y pose pas, et cela se dit — même dans un texte
+/// du même nom, qu'on y écrit déjà.
 #[test]
 fn bug_305_un_autre_document_oublie_les_collages() {
     let mut app = app();
     let cible = tableau(&app);
     let lente = une_lente(&mut app, cible);
     app.quitter_le_document();
-    let _ = lente.send(texte("pour l'ancien"));
+    lente.send(texte("pour l'ancien")).expect("elle attend");
     app.suivre_les_echanges(true);
     assert_eq!(textes(&app), Vec::<String>::new());
+    let dit = app.ui.toast_message().unwrap_or_default();
+    assert!(dit.contains("changement de document"), "{dit}");
+
+    ecrire(&mut app, "t", "le premier");
+    let lente = une_lente(&mut app, Cible::Saisie("t".into()));
+    app.quitter_le_document();
+    app.start_text_edit("t".into(), "le second".into());
+    let _ = lente.send(texte("pour l'ancien"));
+    app.suivre_les_echanges(true);
+    let session = app.editing_session.as_ref().expect("on y écrit");
+    assert_eq!(session.buffer, "le second");
 }
 
 /// **Un fil tombé se dit**, au lieu d'attendre toujours.
