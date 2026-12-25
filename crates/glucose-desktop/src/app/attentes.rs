@@ -33,6 +33,8 @@ pub struct Attentes {
     /// **Un détourage** (DETOURER-1, fiche 121) : tant qu'il attend ses originaux, la boucle
     /// repasse ; son fil, lui, la réveille quand il a fini.
     pub detourage: Option<crate::interactions::detourer::Detourage>,
+    /// **Les gestes du nœud choisi**, comptés sur leur fil, qui réveille la boucle.
+    pub noeud: Option<crate::interactions::temps::CompteDuNoeud>,
     /// **Le document où les nœuds couchés ont été cherchés** (EXIF-1) : son identité, pour les
     /// chercher encore dans un autre qu'on ouvre.
     pub redresse_pour: String,
@@ -60,6 +62,8 @@ impl GlucoseApp {
         self.attentes.bordures = None;
         self.attentes.rangement = None;
         self.attentes.detourage = None;
+        self.attentes.noeud = None;
+        self.dock_manager.temps.noeud = None;
     }
 
     /// Chaque commande en attente redemande ce qui lui manque, ou s'applique si tout est là —

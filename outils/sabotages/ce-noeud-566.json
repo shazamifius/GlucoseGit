@@ -1,0 +1,242 @@
+[
+ {
+  "nom": "CE NŒUD — Les gestes neufs font tout relire",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/noeud.rs",
+  "avant": "let (id, depuis) = (n.id.clone(), n.lus);",
+  "apres": "let (id, depuis) = (n.id.clone(), 0);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "CE NŒUD — Deux nœuds choisis montrent le premier",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/noeud.rs",
+  "avant": "un.next().filter(|_| un.next().is_none())",
+  "apres": "un.next()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "CE NŒUD — Entrer dans le passé perd l'onglet",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/noeud.rs",
+  "avant": "None if !seul && t.regarde.is_none() =>",
+  "apres": "None =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "CE NŒUD — L'onglet garde le nœud d'avant",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/noeud.rs",
+  "avant": "is_none_or(|n| n.id != id)",
+  "apres": "is_none()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "CE NŒUD — Fermée, la Time Machine garde l'onglet",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/noeud.rs",
+  "avant": "            self.attentes.noeud = None;\n            self.dock_manager.temps.noeud = None;\n            return;",
+  "apres": "            return;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "CE NŒUD — Le nœud d'un document reste dans un autre",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.dock_manager.temps.noeud = None;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "CE NŒUD — Les flèches vont d'un geste du document à l'autre",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "        let (avant, apres) = (t.voisin(false), t.voisin(true));",
+  "apres": "        let (avant, apres) = (t.point().saturating_sub(1), t.point() + 1);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "CE NŒUD — Entre deux gestes, le curseur est au suivant",
+  "fichier": "crates/glucose-desktop/src/dock/temps/noeud.rs",
+  "avant": "points.partition_point(|p| *p <= k).saturating_sub(1),",
+  "apres": "points.partition_point(|p| *p < k),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "CE NŒUD — Sans geste à montrer, l'onglet est là",
+  "fichier": "crates/glucose-desktop/src/dock/temps/noeud.rs",
+  "avant": "(n.seul || !n.points.is_empty())",
+  "apres": "(true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "CE NŒUD — Le bouton promet de ne rendre que lui",
+  "fichier": "crates/glucose-desktop/src/dock/temps/paint.rs",
+  "avant": "Some(_) => \"Restaurer tout le document\"",
+  "apres": "Some(_) => \"Restaurer cet état\"",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "CE NŒUD — Les deux onglets se chevauchent",
+  "fichier": "crates/glucose-desktop/src/dock/temps/noeud.rs",
+  "avant": "lui: onglet(84.0, 98.0)",
+  "apres": "lui: onglet(60.0, 98.0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "CE NŒUD — Le clic sur l'onglet prend l'autre",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "TempsIntent::CeNoeud(o.lui.contains(x, y))",
+  "apres": "TempsIntent::CeNoeud(o.tout.contains(x, y))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ }
+]

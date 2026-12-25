@@ -348,6 +348,7 @@ impl GlucoseApp {
         self.suivre_le_canevas_importe();
         self.suivre_les_imports();
         self.suivre_la_sortie();
+        self.suivre_le_noeud();
     }
 
     /// **Ce qui vient des autres, et ce qui va vers eux** : les agents de la machine, les IA du

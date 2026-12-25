@@ -129,12 +129,7 @@ pub(super) fn ecrits_du_geste(o: &Ouvert, rang: usize, lecteur: Option<&Auteur>)
 }
 
 /// Ce que cet auteur a fait ou écrit, marqué s'il est une IA d'internet qu'un autre lit (INTERNET-1).
-pub(super) fn marquer(
-    mut dit: Json,
-    o: &Ouvert,
-    auteur: u64,
-    lecteur: Option<&Auteur>,
-) -> Json {
+pub(super) fn marquer(mut dit: Json, o: &Ouvert, auteur: u64, lecteur: Option<&Auteur>) -> Json {
     let autre = lecteur.map(|a| a.id) != Some(auteur);
     let d_internet = o.auteurs.get(&auteur).is_some_and(vient_d_internet);
     if let Json::Objet(champs) = &mut dit {
@@ -144,7 +139,7 @@ pub(super) fn marquer(
 }
 
 /// Le geste repéré, relu dans le fichier.
-pub(super) fn relire(fichier: &mut std::fs::File, repere: Repere) -> Option<histoire::Geste> {
+pub(crate) fn relire(fichier: &mut std::fs::File, repere: Repere) -> Option<histoire::Geste> {
     let mut contenu = vec![0u8; repere.tranche.longueur as usize];
     fichier.seek(SeekFrom::Start(repere.tranche.offset)).ok()?;
     fichier.read_exact(&mut contenu).ok()?;

@@ -577,7 +577,7 @@ pub fn point_de_la_reglette(
     x: f32,
 ) -> Option<usize> {
     let reglette = reglette_a_l_ecran(dock, store, screen)?;
-    Some(temps::point_sous(reglette, dock.temps.gestes.len(), x))
+    Some(temps::point_sous(reglette, &dock.temps, x))
 }
 
 #[cfg(test)]

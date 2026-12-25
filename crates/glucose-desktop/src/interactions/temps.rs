@@ -31,6 +31,9 @@ use glucose_core::types::Project;
 use std::sync::Arc;
 use winit::keyboard::{Key, NamedKey};
 
+mod noeud;
+pub use noeud::CompteDuNoeud;
+
 /// **Le passé qu'on regarde** (🐞 31, fiche 399) : un second Store, en lecture seule, que seul le
 /// dessin lit (`vu`). Le présent ne quitte jamais `GlucoseApp::store` : les IA, l'enregistrement,
 /// le canevas partagé, la télémétrie le lisent et l'écrivent pendant qu'on regarde, sans rien
@@ -83,6 +86,11 @@ impl GlucoseApp {
                 self.aller_au_point(k);
             }
             TempsIntent::Voir(k) => self.voir_le_geste(k),
+            TempsIntent::CeNoeud(seul) => {
+                if let Some(n) = self.dock_manager.temps.noeud.as_mut() {
+                    n.seul = seul;
+                }
+            }
             TempsIntent::Maintenant => self.revenir_au_present(),
             TempsIntent::Restaurer => {
                 if let Some(k) = self.dock_manager.temps.regarde {
@@ -416,15 +424,15 @@ impl GlucoseApp {
     /// Les touches de la Time Machine quand elle montre le passé : `Échap` revient au présent,
     /// `←` et `→` avancent geste par geste. Rend `true` si la touche est consommée.
     pub fn touche_du_temps(&mut self, key: &Key) -> bool {
-        let Some(k) = self.dock_manager.temps.regarde else {
+        let t = &self.dock_manager.temps;
+        if t.regarde.is_none() {
             return false;
-        };
-        let n = self.dock_manager.temps.gestes.len();
+        }
+        let (avant, apres) = (t.voisin(false), t.voisin(true));
         match key {
             Key::Named(NamedKey::Escape) => self.revenir_au_present(),
-            Key::Named(NamedKey::ArrowLeft) => self.voir_le_geste(k.saturating_sub(1)),
-            Key::Named(NamedKey::ArrowRight) if k + 1 >= n => self.revenir_au_present(),
-            Key::Named(NamedKey::ArrowRight) => self.voir_le_geste(k + 1),
+            Key::Named(NamedKey::ArrowLeft) => self.aller_au_point(avant),
+            Key::Named(NamedKey::ArrowRight) => self.aller_au_point(apres),
             _ => return false,
         }
         self.sonder();

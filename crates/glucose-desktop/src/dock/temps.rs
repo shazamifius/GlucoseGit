@@ -15,8 +15,10 @@ use super::WidgetRect;
 use crate::interactions::text_entry::TextEntry;
 use crate::params::{Pointer, ScaledRect};
 
+mod noeud;
 pub mod paint;
 mod replier;
+pub use noeud::{NoeudVu, OngletsDuNoeud};
 pub use replier::Rangee;
 
 /// Un jalon tel que le panneau le montre.
@@ -82,6 +84,8 @@ pub struct TempsUi {
     /// **Les suites d'enregistrements dépliées** ([`Rangee::Suite`]), chacune par l'instant de son premier : elle le garde
     /// quand un `Ctrl+S` de plus l'allonge.
     pub deplies: std::collections::BTreeSet<i64>,
+    /// **Le nœud choisi**, et ses gestes : l'onglet « CE NŒUD ».
+    pub noeud: Option<NoeudVu>,
 }
 
 impl TempsUi {
@@ -169,6 +173,8 @@ pub enum TempsIntent {
     Reglette(usize),
     /// Regarder l'état après ce nombre de gestes.
     Voir(usize),
+    /// La réglette ne montre que le nœud choisi (`true`), ou tout le document.
+    CeNoeud(bool),
     Maintenant,
     /// Faire de l'état regardé l'état présent.
     Restaurer,
@@ -193,6 +199,8 @@ pub enum TempsIntent {
 pub struct TempsLayout {
     pub badge: WidgetRect,
     pub reglette: WidgetRect,
+    /// « 42 GESTES » et « CE NŒUD · 12 », au-dessus d'elle, quand un nœud est à montrer.
+    pub noeud: Option<OngletsDuNoeud>,
     /// « ← Maintenant » et « Restaurer cet état », en aperçu seulement.
     pub boutons: Option<(WidgetRect, WidgetRect)>,
     /// Le haut de la liste des jalons.
@@ -292,6 +300,7 @@ pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
     TempsLayout {
         badge,
         reglette,
+        noeud: noeud::onglets(ui, (px + marge, py), s),
         boutons,
         liste_y,
         lignes,
@@ -360,13 +369,14 @@ pub fn hauteur_naturelle(ui: &TempsUi, largeur: f32, s: f32) -> f32 {
     -layout_temps_panel(cadre, ui).reste
 }
 
-/// Le point de la réglette sous l'abscisse `x` : de 0 (avant tout geste) à `n` (le présent).
-pub fn point_sous(reglette: WidgetRect, n: usize, x: f32) -> usize {
+/// Le point de la réglette sous l'abscisse `x` : du premier de ses crans au présent.
+pub fn point_sous(reglette: WidgetRect, ui: &TempsUi, x: f32) -> usize {
+    let n = ui.crans();
     if n == 0 || reglette.w <= 0.0 {
-        return 0;
+        return ui.point_du_cran(0);
     }
     let t = ((x - reglette.x) / reglette.w).clamp(0.0, 1.0);
-    (t * n as f32).round() as usize
+    ui.point_du_cran((t * n as f32).round() as usize)
 }
 
 pub fn click_temps_panel(
@@ -379,11 +389,12 @@ pub fn click_temps_panel(
         return Some(TempsIntent::Alleger);
     }
     if layout.reglette.contains(x, y) {
-        return Some(TempsIntent::Reglette(point_sous(
-            layout.reglette,
-            ui.gestes.len(),
-            x,
-        )));
+        return Some(TempsIntent::Reglette(point_sous(layout.reglette, ui, x)));
+    }
+    if let Some(o) = layout.noeud {
+        if o.tout.contains(x, y) || o.lui.contains(x, y) {
+            return Some(TempsIntent::CeNoeud(o.lui.contains(x, y)));
+        }
     }
     if let Some((maintenant, restaurer)) = layout.boutons {
         if maintenant.contains(x, y) {

@@ -178,10 +178,7 @@ impl Lecture {
             champs.extend(dit.map(|t| ("texte".to_string(), Json::texte(t))));
         } else if let (true, Some(avant), Some(apres)) = (recrit, avant, apres) {
             let tout = "récrit : « nombre » 1 et « avant » ce rang plus un rendent le texte entier";
-            champs.push((
-                "changements".to_string(),
-                changements(avant, apres, tout),
-            ));
+            champs.push(("changements".to_string(), changements(avant, apres, tout)));
         } else if fait.avant != fait.apres {
             let debut = dit.and_then(premiere_phrase);
             champs.extend(debut.map(|t| ("debut".to_string(), Json::texte(t))));
