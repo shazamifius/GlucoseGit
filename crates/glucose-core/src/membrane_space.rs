@@ -5,7 +5,10 @@ use crate::types::{Annotation, Board, MembraneMode};
 use std::collections::{HashMap, HashSet};
 
 mod depot;
-pub use depot::{changements_sous_le_point, membrane_sous, translations_au_depot};
+pub(crate) use depot::trop_petite;
+pub use depot::{
+    changements_sous_le_point, membrane_sous, translations_au_depot, MembershipChange,
+};
 
 pub const MIN_CONTENT_SCALE: f64 = 0.08;
 pub const MARGE_DE_MEMBRANE: f64 = 32.0;
@@ -268,12 +271,6 @@ pub fn has_scaling(items: &[SpaceItem]) -> bool {
         .any(|i| i.kind == SpaceItemKind::Membrane && i.mode == Some(MembraneMode::Minimized))
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct MembershipChange {
-    pub id: String,
-    pub membrane_id: Option<String>,
-}
-
 /// Changements d'appartenance à écrire après un DÉPÔT.
 pub fn reconcile_membership(
     items: &[SpaceItem],
@@ -302,6 +299,7 @@ pub fn reconcile_membership(
             continue;
         };
         let (cx, cy) = (r.x + r.width / 2.0, r.y + r.height / 2.0);
+        let sienne = (item.kind == SpaceItemKind::Membrane).then(|| (r.width * r.height).abs());
         let mut best: Option<&SpaceItem> = None;
         let mut best_area = f64::INFINITY;
         for &m in &membranes {
@@ -315,7 +313,7 @@ pub fn reconcile_membership(
                 continue;
             }
             let area = (rm.width * rm.height).abs();
-            if area < best_area {
+            if area < best_area && !trop_petite(area, sienne) {
                 best = Some(m);
                 best_area = area;
             }

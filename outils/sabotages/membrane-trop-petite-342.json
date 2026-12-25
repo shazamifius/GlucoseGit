@@ -1,0 +1,7 @@
+[
+{"nom":"342 — tracée, sa taille ne compte plus","fichier":"crates/glucose-core/src/membrane_reduite/naissance.rs","avant":".filter(|(aire, _)| !trop_petite(aire.abs(), sienne))","apres":".filter(|(aire, _)| !trop_petite(aire.abs(), sienne.filter(|_| false)))","cmd":["cargo","test","-p","glucose-core","--lib","--","bug_342"]},
+{"nom":"342 — un texte aussi serait refusé","fichier":"crates/glucose-core/src/membrane_reduite/naissance.rs","avant":"        .annotation(sauf)\n        .filter(|a| matches!(a, Annotation::Membrane { .. }));","apres":"        .annotation(sauf);","cmd":["cargo","test","-p","glucose-core","--lib","--","bug_342"]},
+{"nom":"342 — déposée par son milieu, sa taille ne compte plus","fichier":"crates/glucose-core/src/membrane_space.rs","avant":"if area < best_area && !trop_petite(area, sienne) {","apres":"if area < best_area && !trop_petite(area, sienne.filter(|_| false)) {","cmd":["cargo","test","-p","glucose-core","--lib","--","bug_342"]},
+{"nom":"342 — lâchée sous le curseur, sa taille ne compte plus","fichier":"crates/glucose-core/src/membrane_space/depot.rs","avant":"&& !trop_petite(aire(id), plus_grande)","apres":"&& !trop_petite(aire(id), plus_grande.filter(|_| false))","cmd":["cargo","test","-p","glucose-core","--lib","--","bug_342"]},
+{"nom":"342 — de même taille, refusée","fichier":"crates/glucose-core/src/membrane_space/depot.rs","avant":"nee.is_some_and(|n| accueil < n)","apres":"nee.is_some_and(|n| accueil <= n)","cmd":["cargo","test","-p","glucose-core","--lib","--","bug_342"]}
+]

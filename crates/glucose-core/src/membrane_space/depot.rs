@@ -6,8 +6,22 @@
 //! Sans cela, un nœud lâché sur une minimisée gardait sa place du monde, que l'échelle du contenu
 //! (autour du coin de la membrane) envoyait ailleurs : il sautait au lâcher.
 
-use super::{parent_map, MembershipChange, ResolvedItem, SpaceItem, SpaceItemKind};
+use super::{parent_map, ResolvedItem, SpaceItem, SpaceItemKind};
 use std::collections::{HashMap, HashSet};
+
+/// Le nœud `id` appartient désormais à cette membrane, ou à aucune.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MembershipChange {
+    pub id: String,
+    pub membrane_id: Option<String>,
+}
+
+/// **Une membrane n'entre jamais dans une plus petite qu'elle** (🐞 342), telles qu'on les voit : la grande
+/// tracée autour d'une petite, son milieu dans la petite, y entrait. `nee` est l'aire de ce qui se pose,
+/// si c'est une membrane.
+pub(crate) fn trop_petite(accueil: f64, nee: Option<f64>) -> bool {
+    nee.is_some_and(|n| accueil < n)
+}
 
 /// **La place vraie, dans la membrane `m` (résolue en `rm`), du point qui s'y voit en `vu`** : sa
 /// réduction défaite autour du point fixe (`Marche::pas`) ; `None` à une échelle nulle.
@@ -123,7 +137,8 @@ pub fn membrane_sous(
 /// contient `point` — sans jamais être l'un des nœuds tenus ni descendre d'eux. Chaque nœud tenu
 /// qui n'y est pas encore y entre (ou devient libre, si aucune ne reçoit) ; **celui qu'une membrane
 /// tenue contient reste dans la sienne** (🐞 224) : elle l'emporte, il n'a rien à décider. Un
-/// rectangle prend une membrane avec tout son contenu, et la glisser la vidait.
+/// rectangle prend une membrane avec tout son contenu, et la glisser la vidait. Une membrane tenue
+/// n'entre pas dans une plus petite qu'elle (🐞 342).
 pub fn changements_sous_le_point(
     items: &[SpaceItem],
     vus: &HashMap<String, ResolvedItem>,
@@ -137,8 +152,13 @@ pub fn changements_sous_le_point(
         std::iter::successors(parents.get(id), |p| parents.get(*p))
             .any(|p| en_main.contains(p.as_str()))
     };
+    let aire = |id: &str| vus.get(id).map_or(0.0, |r| (r.width * r.height).abs());
+    let plus_grande = (items.iter())
+        .filter(|i| i.kind == SpaceItemKind::Membrane && en_main.contains(i.id.as_str()))
+        .map(|i| aire(&i.id))
+        .reduce(f64::max);
     let cible = membrane_sous(items, vus, point, |id| {
-        !en_main.contains(id) && !emporte(id)
+        !en_main.contains(id) && !emporte(id) && !trop_petite(aire(id), plus_grande)
     });
     tenus
         .iter()

@@ -8,6 +8,7 @@
 
 use super::{boite_dessinee, carte_des_reductions, CarteDesReductions};
 use crate::geometry::Rect;
+use crate::membrane_space::trop_petite;
 use crate::types::{Annotation, Board};
 
 /// **Où naît un nœud** posé dans une membrane : elle, et sa boîte vraie, qui se voit exactement là
@@ -21,7 +22,7 @@ pub struct Naissance {
 /// **La membrane qui reçoit la boîte `vue`**, telle qu'elle se dessine quand on est entré dans
 /// `focus` : la plus petite dont la boîte dessinée contient son centre — la loi du dépôt (MEMB-1).
 /// Rien si elle naît dehors. `sauf` : le nœud lui-même — une membrane qui naît ne se reçoit pas, ni ne
-/// tombe dans une de celles qui la nomment déjà.
+/// tombe dans une de celles qui la nomment déjà, ni dans une plus petite qu'elle (🐞 342).
 ///
 /// **De l'intérieur, on pose chez soi** : la membrane où l'on est entré passe avant celles qui la
 /// contiennent, dont la boîte peut paraître plus petite que son cadre agrandi.
@@ -39,10 +40,15 @@ pub fn naissance(board: &Board, focus: Option<&str>, sauf: &str, vue: Rect) -> O
             .filter(|a| matches!(a, Annotation::Membrane { .. }) && a.id() != sauf)
     };
     let chez_soi = focus.and_then(|f| membranes().find(|a| a.id() == f && recoit(a).is_some()));
+    let tracee = board
+        .annotation(sauf)
+        .filter(|a| matches!(a, Annotation::Membrane { .. }));
+    let sienne = tracee.map(|_| (vue.width * vue.height).abs());
     let autour = chez_soi.map_or_else(Vec::new, |f| ancetres(board, f));
     let (_, m) = membranes()
         .filter(|a| !autour.contains(&a.id()))
         .filter_map(|a| Some((recoit(a)?, a)))
+        .filter(|(aire, _)| !trop_petite(aire.abs(), sienne))
         .filter(|(_, a)| !ancetres(board, a).contains(&sauf))
         .min_by(|(a, _), (b, _)| a.total_cmp(b))?;
     let dedans = carte.as_ref().and_then(|c| c.dedans(m.id()));
