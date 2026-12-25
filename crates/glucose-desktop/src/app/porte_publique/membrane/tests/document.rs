@@ -2,6 +2,7 @@
 //! même endroit, ne l'a pas.
 
 use super::*;
+use crate::persist::disque::tests::noter;
 
 /// Le document ouvert, dans `carnet.glucose`, et l'accès de Meta à sa membrane.
 fn carnet(nom: &str) -> (Porte, PathBuf, PathBuf) {
@@ -15,7 +16,7 @@ fn carnet(nom: &str) -> (Porte, PathBuf, PathBuf) {
 }
 
 /// Le même accès, dans une application neuve qui ouvre ce fichier.
-fn ailleurs(porte: Porte, d: &Path, chemin: &Path) -> Porte {
+pub(super) fn ailleurs(porte: Porte, d: &Path, chemin: &Path) -> Porte {
     let mut app = porte.app;
     assert!(app.fermer_le_document());
     // Ce que le prochain lancement lira.
@@ -49,6 +50,23 @@ fn acces_559_renomme_ou_deplace_l_acces_suit() {
     assert!(entre(&mut porte), "déplacé, rouvert");
 }
 
+/// **Écrire et enregistrer ne changent pas de document**, vingt fois de suite, puis rouvert : sinon l'accès
+/// tomberait à chaque `Ctrl+S`.
+#[test]
+fn acces_580_enregistrer_garde_le_document() {
+    let (mut porte, d, chemin) = carnet("acces-580-enregistre");
+    let tenu = porte.app.document_tenu().expect("un numéro");
+    for i in 0..20 {
+        noter(&mut porte.app, &format!("n{i}"), "Une ligne de plus.");
+        image_suivante(&mut porte.app);
+        porte.app.save_to(chemin.clone());
+        assert_eq!(porte.app.document_tenu().as_ref(), Some(&tenu), "tour {i}");
+    }
+    assert!(entre(&mut porte));
+    let mut porte = ailleurs(porte, &d, &chemin);
+    assert!(entre(&mut porte), "rouvert");
+}
+
 /// Allégé, le fichier est un autre : l'accès le suit, même si l'on ferme aussitôt, la porte ouverte ou non.
 #[test]
 fn acces_559_allege_l_acces_suit() {
@@ -57,23 +75,27 @@ fn acces_559_allege_l_acces_suit() {
     }
 }
 
-fn alleger_puis_fermer(ouverte: bool) {
-    let (mut porte, d, chemin) = carnet(&format!("acces-559-allege-{ouverte}"));
-    if !ouverte {
-        porte.app.lancement.agents.publique = None;
-    }
+/// Allège le document ouvert, qui change de fichier.
+pub(super) fn alleger(app: &mut GlucoseApp) {
     // De quoi alléger : des instantanés de trop, que la récriture replace.
     for i in 0..12 {
-        let app = &mut porte.app;
         app.store.project.boards[0].viewport.x = f64::from(i) * 10.0;
         let ecriture = app.disque.ecriture.as_mut().expect("là");
         ecriture.instantane(&app.store.project);
         image_suivante(app);
     }
-    let avant = crate::plateforme::numero::de(&chemin);
-    let reponse = porte.app.disque.ecriture.as_mut().expect("là").alleger();
+    let reponse = app.disque.ecriture.as_mut().expect("là").alleger();
     let fait = reponse.recv().expect("le scribe").expect("allégé");
     assert!(fait.copie.is_some(), "l'essai allège : {fait:?}");
+}
+
+fn alleger_puis_fermer(ouverte: bool) {
+    let (mut porte, d, chemin) = carnet(&format!("acces-559-allege-{ouverte}"));
+    if !ouverte {
+        porte.app.lancement.agents.publique = None;
+    }
+    let avant = crate::plateforme::numero::de(&chemin);
+    alleger(&mut porte.app);
     assert_ne!(
         crate::plateforme::numero::de(&chemin),
         avant,

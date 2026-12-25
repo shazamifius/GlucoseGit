@@ -62,7 +62,7 @@
  {
   "nom": "ACCES-5 — un autre document reçoit l'accord",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
-  "avant": "if self.document_tenu() != e.document {",
+  "avant": "if self.document_tenu() != e.ici.tenu {",
   "apres": "if false {",
   "cmd": [
    "cargo",
@@ -273,8 +273,8 @@
  {
   "nom": "ACCES-4 — un accès d'avant se lit comme choisi",
   "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
-  "avant": "j.get(\"choisi\").and_then(Json::as_bool).unwrap_or(false)",
-  "apres": "j.get(\"choisi\").and_then(Json::as_bool).unwrap_or(true)",
+  "avant": "            ou: Lesquels::DAvant,\n",
+  "apres": "            ou: Lesquels::Tous,\n",
   "cmd": [
    "cargo",
    "test",
@@ -288,8 +288,8 @@
  {
   "nom": "ACCES-4 — « tout garder » ne se garde pas",
   "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
-  "avant": "champs.push((\"choisi\", Json::Bool(true)));",
-  "apres": "champs.push((\"choisi\", Json::Bool(false)));",
+  "avant": "(Lesquels::Ceux(_), true) => \"ecrire-ici\",",
+  "apres": "(Lesquels::Ceux(_), true) => \"ecrire\",",
   "cmd": [
    "cargo",
    "test",
@@ -297,7 +297,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "acces_560"
+   "acces_"
   ]
  },
  {
@@ -333,8 +333,8 @@
  {
   "nom": "ACCES-4 — la membrane choisie n'est pas donnée",
   "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
-  "avant": "            a.droits = Droits::Membrane(chez);\n",
-  "apres": "            let _ = chez;\n",
+  "avant": "        a.droits = droits;\n",
+  "apres": "        let _ = droits;\n",
   "cmd": [
    "cargo",
    "test",
@@ -342,7 +342,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "acces_560"
+   "acces_"
   ]
  },
  {
@@ -363,8 +363,8 @@
  {
   "nom": "ACCES-4 — une réponse lue avant la restriction part",
   "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
-  "avant": "Some(a) if a.portee() == *portee => self,",
-  "apres": "Some(a) if a.portee() == *portee || true => self,",
+  "avant": "Some(a) if a.portee() == *portee && a.retraits == *retraits => self,",
+  "apres": "Some(a) if a.portee() == *portee || a.retraits == *retraits => self,",
   "cmd": [
    "cargo",
    "test",
@@ -372,7 +372,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "acces_560"
+   "acces_"
   ]
  },
  {
@@ -437,9 +437,9 @@
  },
  {
   "nom": "PASSE-1 — donner tout ne dit pas ce qui passe",
-  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
-  "avant": "if matches!(e.etape, Etape::Tout | Etape::Avant) {",
-  "apres": "if false {",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/passe.rs",
+  "avant": "            (Etape::Tout | Etape::Avant | Etape::IciAussi, _) => Some(Etendue {",
+  "apres": "            (Etape::Tout | Etape::Avant | Etape::IciAussi, _) if false => Some(Etendue {",
   "cmd": [
    "cargo",
    "test",
@@ -618,7 +618,7 @@
  {
   "nom": "NOM-1 — un nom s'invente une adresse",
   "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
-  "avant": "            '(' => '[',\n",
+  "avant": ".replace('(', \"[\")",
   "apres": "",
   "cmd": [
    "cargo",
@@ -633,8 +633,8 @@
  {
   "nom": "NOM-1 — un nom garde ses retours à la ligne",
   "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
-  "avant": "            c if c.is_control() => ' ',\n",
-  "apres": "            c if c.is_control() => '·',\n",
+  "avant": "if c.is_control() { ' ' } else { c }",
+  "apres": "if c.is_control() { '·' } else { c }",
   "cmd": [
    "cargo",
    "test",

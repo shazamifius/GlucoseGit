@@ -32,12 +32,12 @@ fn ia(nom: &str, accordee: u64, servi: Passage) -> Accord {
         client_id: format!("dcr:{nom}"),
         nom: nom.into(),
         hote: "exemple.org".into(),
-        droits: Droits::Ecrire,
+        droits: Droits::partout(true),
         empreinte: accords::empreinte(nom),
         depuis: midi_il_y_a(accordee),
         duree: Duree::JusquAuRetrait,
         servi,
-        choisi: true,
+        retraits: 0,
     }
 }
 
@@ -118,8 +118,9 @@ fn acces_56_la_visite_la_plus_ancienne_d_abord_a_cote_de_son_bouton() {
     ];
     app.montrer_les_ia();
     assert_eq!(rangees(&app)[..3], trois);
-    let dit = "• Carole (exemple.org) : lire et écrire, jusqu'à ce que tu la retires, accordé il \
-               y a 10 j";
+    let dit =
+        "• Carole (exemple.org) : lire et écrire dans tous tes documents, jusqu'à ce que tu la \
+               retires, accordé il y a 10 j";
     assert!(texte(&app).contains(dit), "{}", texte(&app));
 
     app.montrer_collaborer();

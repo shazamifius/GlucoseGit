@@ -1,9 +1,9 @@
 [
  {
   "nom": "La question tait les documents d'après",
-  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
-  "avant": "elle entrera aussi dans les documents que tu \\\n             ouvriras ensuite.",
-  "apres": "elle garde sa place.",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tout.rs",
+  "avant": "tous tes documents, y compris ceux que tu ouvriras plus tard",
+  "apres": "tous tes documents",
   "cmd": [
    "cargo",
    "test",

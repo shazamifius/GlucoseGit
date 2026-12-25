@@ -2,12 +2,13 @@
 //! machine, « Collaborer », la porte ouverte, une IA qui s'inscrit et demande la porte, la
 //! question avec son code, la clé, puis un geste signé de son nom — et la porte retirée, fermée.
 
-use super::acces::{issue_sur_tout, question_tout_le_document, EnCours, Etape, Pour};
+use super::acces::{EnCours, Etape, Pour};
+use super::tout::{question_tout_le_document, Ici};
 use crate::agents::json::Json;
-use crate::agents::publique::accords::{self, Droits, Duree, Etat};
+use crate::agents::publique::accords::{self, Duree, Etat};
 use crate::agents::publique::http::{formulaire, pourcent};
 use crate::agents::publique::lien::EtatDuLien;
-use crate::agents::publique::oauth::{Client, Issue};
+use crate::agents::publique::oauth::Client;
 use crate::agents::Boite;
 use crate::app::agents::Agents;
 use crate::app::GlucoseApp;
@@ -299,9 +300,10 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
             "Refuser"
         ]
     );
-    // Tout le document, comme avant les membranes : lire et écrire, jusqu'à ce qu'on la retire.
+    // Tous les documents, comme avant les membranes : lire et écrire, jusqu'à ce qu'on la retire.
     for touche in [
         Reponse::Choix(3),
+        Reponse::Choix(9),
         Reponse::Choix(8),
         Reponse::Choix(2),
         Reponse::Oui,
@@ -439,7 +441,8 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
     app.montrer_collaborer();
     repondre(&mut app, Reponse::Choix(23));
     let acces = texte_de_la_question(&app);
-    let dit = "• Claude (claude.ai) : lire et écrire, jusqu'à ce que tu la retires";
+    let dit =
+        "• Claude (claude.ai) : lire et écrire dans tous tes documents, jusqu'à ce que tu la retires";
     assert!(acces.contains(dit), "{acces}");
     let visites: Vec<String> = (app.ui.question.iter())
         .flat_map(|(q, _)| q.precisions.iter().map(|(_, p)| p.texte.clone()))
@@ -620,11 +623,16 @@ fn sur_tout(client: &Client) -> EnCours {
             code: "123".into(),
         },
         client: client.clone(),
-        document: None,
+        ici: Ici {
+            tenu: None,
+            nom: "« Projet »".into(),
+            enregistre: true,
+        },
         ou: None,
         lues: Vec::new(),
         duree: Duree::CetteFois,
         ecrire: false,
+        tous: false,
         etape: Etape::Tout,
     }
 }
@@ -679,52 +687,57 @@ fn retour_307_la_question_dit_ce_qui_est_verifie() {
     }
 }
 
-/// 🐞 317 — **un accord sans fin vaut pour les documents d'après**, et la question le dit tant que c'est vrai.
+/// 🐞 317 — **la question nomme le document**, et ne parle des autres que si l'utilisateur les a demandés.
 #[test]
-fn ia_317_la_question_dit_les_documents_d_apres() {
+fn ia_317_la_question_dit_quels_documents() {
     let client = une_ia("dcr:e30", "claude.ai", RETOUR);
     let texte = tout(&client).texte;
     assert!(
-        texte.contains("les documents que tu ouvriras ensuite"),
+        texte.contains("dans « Projet », et dans aucun autre"),
+        "{texte}"
+    );
+    let e = EnCours {
+        tous: true,
+        ..sur_tout(&client)
+    };
+    let texte = question_tout_le_document(&e, "Ctrl+Z").texte;
+    assert!(
+        texte.contains("tous tes documents, y compris ceux que tu ouvriras plus tard"),
         "{texte}"
     );
 }
 
-/// **« Autoriser » donne ce qu'il dit** : les droits, et jusqu'à quand. Et il dit ce qui part.
+/// **« Autoriser » dit ce qu'il donne** : les droits, quels documents, jusqu'à quand. Et ce qui part. Un document
+/// qui n'est pas enregistré ne s'ouvre que pour cette fois, et la rangée ne laisse pas croire autre chose.
 #[test]
 fn chaque_reponse_a_une_ia_donne_ce_qu_elle_dit() {
     let client = une_ia("dcr:e30", "claude.ai", RETOUR);
-    for ecrire in [false, true] {
-        for duree in [Duree::CetteFois, Duree::JusquAuRetrait] {
-            let e = EnCours {
-                ecrire,
-                duree,
-                ..sur_tout(&client)
-            };
-            let q = question_tout_le_document(&e, "Ctrl+Z");
-            let Issue::Accordee(droits, donnee) = issue_sur_tout(&e) else {
-                panic!("un accord");
-            };
-            let bouton = &q
-                .choix
-                .iter()
-                .find(|(_, r)| *r == Reponse::Oui)
-                .expect("un oui")
-                .0;
-            assert_eq!(
-                bouton.contains("écrire dans tout"),
-                droits == Droits::Ecrire,
-                "{bouton}"
-            );
-            assert!(bouton.contains("tout le document"), "{bouton}");
-            let quand = &q.precisions[1].1.texte;
-            assert_eq!(
-                quand == "pour cette fois",
-                donnee == Duree::CetteFois,
-                "{quand}"
-            );
-            assert!(q.texte.contains("membranes personnelles"), "{}", q.texte);
-            assert_ne!(q.choix[q.focus].1, Reponse::Oui, "Entrée n'autorise pas");
-        }
+    for n in 0..16 {
+        let bit = |k: u32| n >> k & 1 == 1;
+        let (ecrire, tous, enregistre) = (bit(0), bit(1), bit(2));
+        let duree = [Duree::CetteFois, Duree::JusquAuRetrait][usize::from(bit(3))];
+        let mut e = EnCours {
+            ecrire,
+            tous,
+            duree,
+            ..sur_tout(&client)
+        };
+        e.ici.enregistre = enregistre;
+        let q = question_tout_le_document(&e, "Ctrl+Z");
+        let bouton = &(q.choix.iter())
+            .find(|(_, r)| *r == Reponse::Oui)
+            .expect("un oui")
+            .0;
+        assert_eq!(bouton.contains("écrire"), ecrire, "{bouton}");
+        assert_eq!(bouton.contains("tous mes documents"), tous, "{bouton}");
+        assert_eq!(bouton.contains("« Projet »"), !tous, "{bouton}");
+        let durable = duree == Duree::JusquAuRetrait && (enregistre || tous);
+        assert_eq!(e.duree_sur_tout() == Duree::JusquAuRetrait, durable);
+        assert_eq!(q.precisions[2].1.texte != "pour cette fois", durable);
+        let figee = !enregistre && !tous;
+        assert_eq!(q.eteintes == [Reponse::Choix(2)], figee);
+        assert_eq!(q.texte.contains("pas encore enregistré"), figee);
+        assert!(q.texte.contains("membranes personnelles"), "{}", q.texte);
+        assert_ne!(q.choix[q.focus].1, Reponse::Oui, "Entrée n'autorise pas");
     }
 }

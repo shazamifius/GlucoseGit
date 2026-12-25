@@ -26,7 +26,7 @@ impl Canal for Note {
 #[test]
 fn acces_559_une_reponse_prete_ne_part_plus_sans_acces() {
     let b = Banc::nouveau("retire-559");
-    b.obtenir_une_cle(Droits::Ecrire);
+    b.obtenir_une_cle(Droits::partout(true));
     let (client, cle) = {
         let g = b.guichet.lock().expect("guichet");
         let a = &g.etat.accords[0];
@@ -36,7 +36,7 @@ fn acces_559_une_reponse_prete_ne_part_plus_sans_acces() {
         statut: 200,
         entetes: Vec::new(),
         corps: "ce qu'elle a lu".into(),
-        cle: Some((cle, Portee::publique(true))),
+        cle: Some((cle, Portee::publique(true), 0)),
     };
     let (envoi, reponses) = std::sync::mpsc::channel();
     let mut relais = Note::default();

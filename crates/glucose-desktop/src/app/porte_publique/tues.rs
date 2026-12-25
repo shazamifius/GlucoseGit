@@ -6,6 +6,9 @@
 //! demande reçoit un refus ordinaire, et se compte dans une rangée de « Les IA qui ont ta porte ». La toucher rend
 //! à l'adresse le droit de demander, et rien d'autre : l'accord passe toujours par la question et son code.
 //!
+//! Une IA qui a d'autres documents et à qui l'on refuse celui-ci (ACCES-6) se tait pour lui seul : ailleurs, elle peut
+//! encore demander.
+//!
 //! C'est l'adresse qui se tait, pas l'identité que l'IA se donne : elle en changerait à chaque inscription. La porte
 //! fermée puis rouverte n'y change rien : la mémoire est à Glucose, pas au guichet.
 
@@ -21,7 +24,11 @@ struct Tue {
 
 /// Les adresses qui ne posent plus de question.
 #[derive(Default)]
-pub(crate) struct Tues(Vec<Tue>);
+pub(crate) struct Tues {
+    adresses: Vec<Tue>,
+    /// Une adresse, et le document qu'on lui a refusé.
+    ici: Vec<(String, Option<String>)>,
+}
 
 /// « meta.ai. » et « meta.ai » mènent au même serveur.
 fn la_meme(hote: &str) -> &str {
@@ -30,12 +37,12 @@ fn la_meme(hote: &str) -> &str {
 
 impl Tues {
     fn rang(&self, hote: &str) -> Option<usize> {
-        (self.0.iter()).position(|t| t.hote == la_meme(hote))
+        (self.adresses.iter()).position(|t| t.hote == la_meme(hote))
     }
 
     pub(super) fn taire(&mut self, hote: &str) {
         if self.rang(hote).is_none() {
-            self.0.push(Tue {
+            self.adresses.push(Tue {
                 hote: la_meme(hote).to_string(),
                 redemandes: 0,
             });
@@ -47,12 +54,38 @@ impl Tues {
     }
 
     pub(super) fn laisser_demander(&mut self, hote: &str) {
-        self.0.retain(|t| t.hote != la_meme(hote));
+        self.adresses.retain(|t| t.hote != la_meme(hote));
+    }
+
+    pub(super) fn taire_ici(&mut self, hote: &str, document: Option<String>) {
+        if !self.se_tait_ici(hote, document.as_deref()) {
+            self.ici.push((la_meme(hote).to_string(), document));
+        }
+    }
+
+    pub(super) fn se_tait_ici(&self, hote: &str, document: Option<&str>) -> bool {
+        (self.ici.iter()).any(|(h, d)| h == la_meme(hote) && d.as_deref() == document)
+    }
+
+    pub(super) fn laisser_demander_ici(&mut self, hote: &str, document: Option<&str>) {
+        (self.ici).retain(|(h, d)| h != la_meme(hote) || d.as_deref() != document);
+    }
+
+    /// Le document change de fichier : son refus le suit.
+    pub(super) fn suivre(&mut self, avant: &str, apres: &str) {
+        for (_, d) in &mut self.ici {
+            if d.as_deref() == Some(avant) {
+                *d = Some(apres.to_string());
+            }
+        }
     }
 
     /// Celles qui ont redemandé, et combien de fois : les autres n'ont rien à dire.
     pub(super) fn insistantes(&self) -> impl Iterator<Item = (&str, u32)> {
-        let toutes = self.0.iter().map(|t| (t.hote.as_str(), t.redemandes));
+        let toutes = self
+            .adresses
+            .iter()
+            .map(|t| (t.hote.as_str(), t.redemandes));
         toutes.filter(|(_, fois)| *fois > 0)
     }
 }
@@ -79,7 +112,7 @@ impl GlucoseApp {
             }
             if let Some(rang) = agents.acces.tues.rang(&a.client.hote) {
                 a.issue = Issue::Refusee;
-                let tue = &mut agents.acces.tues.0[rang];
+                let tue = &mut agents.acces.tues.adresses[rang];
                 tue.redemandes = tue.redemandes.saturating_add(1);
             }
         }

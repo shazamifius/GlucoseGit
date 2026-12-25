@@ -1,0 +1,317 @@
+[
+ {
+  "nom": "ACCES-6 — un accès vaut pour tout document",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/documents.rs",
+  "avant": "docs.iter().any(|d| Some(d.tenu.as_str()) == tenu)",
+  "apres": "!docs.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — un accès d'avant vaut partout",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/documents.rs",
+  "avant": "Lesquels::DAvant => false,",
+  "apres": "Lesquels::DAvant => true,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — un document se reconnaît à son nom",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/fichier.rs",
+  "avant": "format!(\"{numero}/{}\", self.trace.naissance())",
+  "apres": "{ let _ = numero; self.chemin.display().to_string() }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — la naissance ne compte pas",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/fichier.rs",
+  "avant": "format!(\"{numero}/{}\", self.trace.naissance())",
+  "apres": "numero.to_string()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — un brouillon accordé s'écrit",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/documents.rs",
+  "avant": "docs.iter().filter(|d| !d.cette_fois)",
+  "apres": "docs.iter()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — un brouillon s'accorde pour toujours",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tout.rs",
+  "avant": "            cette_fois: !e.ici.enregistre,",
+  "apres": "            cette_fois: false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — la question donne le document d'après",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tout.rs",
+  "avant": "        if self.document_tenu() != e.ici.tenu {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — « Oui » remplace les autres documents",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "            docs.retain(|d| d.tenu != document.tenu);",
+  "apres": "            docs.clear();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — refuser un document les refuse tous",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tues.rs",
+  "avant": "h == la_meme(hote) && d.as_deref() == document)",
+  "apres": "h == la_meme(hote) || d.as_deref() == document)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — un refus ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tout.rs",
+  "avant": "        tues.taire_ici(&e.client.hote, tenu);",
+  "apres": "        let _ = (tues, tenu);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — un refus se perd quand le document s'allège",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tues.rs",
+  "avant": "                *d = Some(apres.to_string());",
+  "apres": "                let _ = apres;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — la question se perd quand le document s'allège",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
+  "avant": "                e.ici.tenu = Some(apres.clone());",
+  "apres": "                let _ = &apres;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — l'accès ne suit pas un document allégé",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "            d.tenu = apres.to_string();",
+  "apres": "            let _ = &d;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — « Tous » se retient d'une question à l'autre",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "let e = EnCours { tous: false, ..e };",
+  "apres": "let e = EnCours { ..e };",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — Entrée accepte un document de plus",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tout.rs",
+  "avant": "        focus: 2,",
+  "apres": "        focus: 0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — l'IA apprend le nom du document fermé",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
+  "avant": "            Some(_) => PAS_OUVERT,",
+  "apres": "            Some(_) => return Some(d),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — reprendre un document laisse partir une réponse",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "        let ferme = docs.remove(rang);\n        a.retraits += 1;",
+  "apres": "        let ferme = docs.remove(rang);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — un guillemet passe dans le nom d'un document",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/documents.rs",
+  "avant": "    let nom = lisible(&nom.unwrap_or_default().to_string_lossy());",
+  "apres": "    let nom = nom.unwrap_or_default().to_string_lossy().into_owned();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — la liste garde l'ancien nom",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "                d.chemin = Some(chemin.to_string());",
+  "apres": "                let _ = &d;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — une version d'avant ouvre tout en grand",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "(Lesquels::Tous, true) => \"ecrire-tous\",",
+  "apres": "(Lesquels::Tous, true) => \"ecrire\",",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ },
+ {
+  "nom": "ACCES-6 — une page neuve refusée redemande",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tout.rs",
+  "avant": "        if e.ici.tenu.is_none() && self.document_tenu().is_none() {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_"
+  ]
+ }
+]

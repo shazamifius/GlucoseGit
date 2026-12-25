@@ -263,7 +263,10 @@ fn claude_obtient_une_cle_par_le_clic_de_l_utilisateur_et_signe_de_son_nom() {
         b.attendre(&demande).get("etat").and_then(Json::as_str),
         Some("attente")
     );
-    b.repondre(Issue::Accordee(Droits::Ecrire, Duree::JusquAuRetrait));
+    b.repondre(Issue::Accordee(
+        Droits::partout(true),
+        Duree::JusquAuRetrait,
+    ));
     let e = b.attendre(&demande);
     assert_eq!(e.get("etat").and_then(Json::as_str), Some("accorde"));
     let redirection = e
@@ -337,7 +340,10 @@ fn claude_obtient_une_cle_par_le_clic_de_l_utilisateur_et_signe_de_son_nom() {
 fn un_code_sans_la_bonne_preuve_ne_donne_rien_et_se_brule() {
     let b = Banc::nouveau("pkce");
     let (_, d) = b.demander(CLAUDE, RETOUR);
-    b.repondre(Issue::Accordee(Droits::Ecrire, Duree::JusquAuRetrait));
+    b.repondre(Issue::Accordee(
+        Droits::partout(true),
+        Duree::JusquAuRetrait,
+    ));
     let e = b.attendre(d.get("demande").and_then(Json::as_str).expect("demande"));
     let code = code_de(
         e.get("redirection")
@@ -468,13 +474,13 @@ fn une_ia_qui_s_inscrit_est_nommee_par_son_retour() {
 #[test]
 fn la_portee_borne_les_outils_d_une_ia_du_nuage() {
     let b = Banc::nouveau("portee");
-    let ecrire = b.obtenir_une_cle(Droits::Ecrire);
+    let ecrire = b.obtenir_une_cle(Droits::partout(true));
     let (_, j) = b.mcp(&ecrire, &ancien(1, "tools/list", ""));
     let outils = noms_des_outils(&j);
     assert!(outils.contains(&"glucose_poser_texte".to_string()));
     assert!(!outils.contains(&"glucose_domaines".to_string()));
     let b = Banc::nouveau("portee-lire");
-    let lire = b.obtenir_une_cle(Droits::Lire);
+    let lire = b.obtenir_une_cle(Droits::partout(false));
     let (_, j) = b.mcp(&lire, &ancien(1, "tools/list", ""));
     assert_eq!(
         noms_des_outils(&j),
@@ -508,7 +514,7 @@ fn la_portee_borne_les_outils_d_une_ia_du_nuage() {
 #[test]
 fn une_requete_moderne_doit_dire_dans_ses_entetes_ce_que_dit_son_corps() {
     let b = Banc::nouveau("entetes");
-    let cle = b.obtenir_une_cle(Droits::Ecrire);
+    let cle = b.obtenir_une_cle(Droits::partout(true));
     let corps = r#"{"jsonrpc":"2.0","id":4,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"un-faux-nom","version":"1"}}}}"#;
     let porteur = format!("Bearer {cle}");
     let (s, j, _) = b.requete(
@@ -546,7 +552,7 @@ fn une_requete_moderne_doit_dire_dans_ses_entetes_ce_que_dit_son_corps() {
 #[test]
 fn un_client_ancien_est_servi_sans_session() {
     let b = Banc::nouveau("ancien");
-    let cle = b.obtenir_une_cle(Droits::Ecrire);
+    let cle = b.obtenir_une_cle(Droits::partout(true));
     let init = ancien(
         1,
         "initialize",
@@ -575,7 +581,7 @@ fn un_client_ancien_est_servi_sans_session() {
 #[test]
 fn une_ia_retiree_ne_passe_plus() {
     let b = Banc::nouveau("retrait");
-    let cle = b.obtenir_une_cle(Droits::Ecrire);
+    let cle = b.obtenir_une_cle(Droits::partout(true));
     assert_eq!(b.mcp(&cle, &ancien(1, "tools/list", "")).0, 200);
     assert_eq!(b.mcp("une-autre-cle", &ancien(1, "tools/list", "")).0, 401);
     b.guichet.lock().expect("guichet").etat.accords.clear();

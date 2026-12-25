@@ -37,9 +37,9 @@ pub struct Reponse {
     pub statut: u16,
     pub entetes: Vec<(&'static str, String)>,
     pub corps: String,
-    /// La clé pour laquelle elle a été faite, par son empreinte, et ce que son accès atteignait alors
-    /// ([`Reponse::laisser_partir`]).
-    pub cle: Option<(String, Portee)>,
+    /// La clé pour laquelle elle a été faite, par son empreinte, ce que son accès atteignait alors, et combien de
+    /// fois il avait été resserré ([`Reponse::laisser_partir`]).
+    pub cle: Option<(String, Portee, u32)>,
 }
 
 impl Requete {
@@ -97,12 +97,12 @@ impl Reponse {
     /// demande au dernier moment, quand la réponse quitte Glucose. S'il a restreint l'accès à une membrane, la
     /// réponse lue sur tout le document ne part pas non plus (ACCES-4) ; l'IA redemande.
     pub fn laisser_partir(self, guichet: &Mutex<Guichet>) -> Reponse {
-        let Some((cle, portee)) = &self.cle else {
+        let Some((cle, portee, retraits)) = &self.cle else {
             return self;
         };
         let g = guichet.lock().unwrap_or_else(PoisonError::into_inner);
         match g.etat.accord_de(cle) {
-            Some(a) if a.portee() == *portee => self,
+            Some(a) if a.portee() == *portee && a.retraits == *retraits => self,
             Some(_) => Reponse::json(503, "{}".into()),
             None => sans_cle(),
         }
@@ -231,7 +231,7 @@ fn mcp(r: &Requete, c: &Contexte<'_>) -> Reponse {
         return sans_cle();
     };
     Reponse {
-        cle: Some((accord.empreinte.clone(), accord.portee())),
+        cle: Some((accord.empreinte.clone(), accord.portee(), accord.retraits)),
         ..servir(r, c, &accord)
     }
 }

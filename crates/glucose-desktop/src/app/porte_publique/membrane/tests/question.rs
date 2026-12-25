@@ -14,11 +14,11 @@ use winit::keyboard::{Key, NamedKey};
 
 const RETOUR: &str = "https://meta.ai/retour";
 pub(super) const AUTORISER: Touche = Touche::Oui;
-const OU: Touche = Touche::Choix(0);
+pub(super) const OU: Touche = Touche::Choix(0);
 const LUES: Touche = Touche::Choix(1);
-const DUREE: Touche = Touche::Choix(2);
-const TOUT: Touche = Touche::Choix(3);
-const REPRENDRE: Touche = Touche::Choix(4);
+pub(super) const DUREE: Touche = Touche::Choix(2);
+pub(super) const TOUT: Touche = Touche::Choix(3);
+pub(super) const REPRENDRE: Touche = Touche::Choix(4);
 const NEUVE: Touche = Touche::Choix(5);
 /// La première membrane de la liste.
 const PREMIERE: Touche = Touche::De(Famille::Membrane, 0);
@@ -36,11 +36,11 @@ pub(super) fn ouverte(nom: &str, accords: Vec<Accord>) -> Porte {
 }
 
 /// Un accès à tout le document, tel qu'une version d'avant l'a écrit.
-pub(super) fn d_avant(droits: Droits) -> Accord {
-    Accord {
-        choisi: false,
-        ..accord(droits)
-    }
+pub(super) fn d_avant(ecrire: bool) -> Accord {
+    accord(Droits::Tout {
+        ecrire,
+        ou: Lesquels::DAvant,
+    })
 }
 
 /// Une IA demande la porte, et la question se pose. Rend sa demande.
@@ -76,11 +76,11 @@ pub(super) fn issue(porte: &Porte, demande: &str) -> Issue {
     a.expect("la demande").issue.clone()
 }
 
-fn posee(app: &GlucoseApp) -> &Question {
+pub(super) fn posee(app: &GlucoseApp) -> &Question {
     &app.ui.question.as_ref().expect("une question").0
 }
 
-fn en_cours(app: &GlucoseApp) -> &EnCours {
+pub(super) fn en_cours(app: &GlucoseApp) -> &EnCours {
     match &app.ui.question {
         Some((_, Suite::AccordPublic(e))) => e,
         autre => panic!("la question d'accord, pas {autre:?}"),
@@ -251,7 +251,7 @@ fn acces_560_ce_qui_a_change_ne_se_donne_pas() {
             let Some((_, Suite::AccordPublic(e))) = &mut porte.app.ui.question else {
                 panic!("la question");
             };
-            e.document = Some("un autre".into());
+            e.ici.tenu = Some("un autre".into());
         } else {
             let tableau = porte.app.store.project.active_board_id.clone();
             porte.app.store.remove_annotations(&tableau, &["m"]);
@@ -309,9 +309,8 @@ fn acces_560_l_adresse_passe_devant_le_nom() {
 /// « Plus tard » ne la repose pas à chaque appel ; la liste de la porte la rouvre.
 #[test]
 fn acces_560_un_acces_d_avant_attend_sa_reponse() {
-    for droits in [Droits::Lire, Droits::Ecrire] {
-        let ecrit = droits == Droits::Ecrire;
-        let mut porte = ouverte("acces-560-avant", vec![d_avant(droits)]);
+    for ecrit in [false, true] {
+        let mut porte = ouverte("acces-560-avant", vec![d_avant(ecrit)]);
         let version = porte.app.store.version;
         let pose = Json::objet([("id", Json::from("n")), ("texte", Json::from("posé"))]);
         let appels = [
@@ -353,7 +352,7 @@ fn acces_560_sa_reponse_a_un_acces_d_avant_se_garde() {
         etat.accords.into_iter().next()
     };
     let poser = || {
-        let mut porte = ouverte("acces-560-garde", vec![d_avant(Droits::Ecrire)]);
+        let mut porte = ouverte("acces-560-garde", vec![d_avant(true)]);
         assert!(sur_le_disque(&porte).is_some_and(|a| a.attend_sa_reponse()));
         porte.appeler("glucose_lire", &Json::objet([]));
         porte
@@ -361,7 +360,11 @@ fn acces_560_sa_reponse_a_un_acces_d_avant_se_garde() {
     let mut tout = poser();
     repondre(&mut tout.app, TOUT);
     let garde = sur_le_disque(&tout).expect("il reste");
-    assert!(garde.droits == Droits::Ecrire && !garde.attend_sa_reponse());
+    let document = tout.app.document_tenu();
+    assert!(garde
+        .lesquels()
+        .is_some_and(|ou| ou.nommes().len() == 1 && ou.couvre(document.as_deref())));
+    assert!(garde.portee().ecrire);
     let dit = tout.appeler("glucose_lire", &Json::objet([]));
     assert!(dit.contains("Canvas Principal"), "tout le document : {dit}");
 
@@ -391,7 +394,7 @@ fn acces_560_sa_reponse_a_un_acces_d_avant_se_garde() {
 /// ne passent.
 #[test]
 fn acces_560_restreindre_vaut_pour_ce_qui_est_en_route() {
-    let mut porte = ouverte("acces-560-route", vec![accord(Droits::Ecrire)]);
+    let mut porte = ouverte("acces-560-route", vec![accord(Droits::partout(true))]);
     let ligne_lue = ligne("tools/list", Json::objet([]));
     let deja_lue = porte.demander(&ligne_lue);
     assert_eq!(deja_lue.statut, 200);
@@ -400,7 +403,7 @@ fn acces_560_restreindre_vaut_pour_ce_qui_est_en_route() {
     let chez = Chez::neuf(document, ou, Vec::new()).expect("du hasard");
     let mut g = porte.guichet.lock().expect("le guichet");
     g.etat
-        .choisir("https://meta.ai/mcp", Some(chez))
+        .resserrer("https://meta.ai/mcp", Droits::Membrane(chez))
         .expect("elle a la porte");
     drop(g);
     let partie = deja_lue.laisser_partir(&porte.guichet);
@@ -459,8 +462,8 @@ fn acces_560_la_question_dit_ce_qui_passe_d_une_ia_a_l_autre() {
             Droits::Membrane(Chez::neuf(document.clone(), ou, lues).expect("du hasard"))
         };
         let droits = match a {
-            "tout, lire" => Droits::Lire,
-            "tout, écrire" => Droits::Ecrire,
+            "tout, lire" => Droits::partout(false),
+            "tout, écrire" => Droits::partout(true),
             "m seule" => chez("m", &[]),
             "m et notes" => chez("m", &["notes"]),
             _ => chez("notes", &[]),
@@ -509,8 +512,8 @@ fn acces_560_donner_tout_dit_aussi_ce_qui_passe() {
             ))
         }
     };
-    for (droits, passe) in [(Droits::Ecrire, true), (Droits::Lire, false)] {
-        let mut porte = ouverte("acces-560-avant-passe", vec![d_avant(droits)]);
+    for passe in [true, false] {
+        let mut porte = ouverte("acces-560-avant-passe", vec![d_avant(passe)]);
         let claude = claude(&porte);
         porte
             .guichet

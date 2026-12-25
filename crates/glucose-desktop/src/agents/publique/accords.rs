@@ -14,7 +14,9 @@ use glucose_core::encodage::{base64, base64_adresse};
 use glucose_core::hash::{hex_of, sha256};
 
 mod chez;
+mod documents;
 pub use chez::Chez;
+pub use documents::{nommer, Document, Lesquels};
 
 /// Le nom du fichier, dans le dossier de l'application.
 pub const FICHIER: &str = crate::chemins::PORTE_PUBLIQUE;
@@ -22,19 +24,35 @@ pub const FICHIER: &str = crate::chemins::PORTE_PUBLIQUE;
 /// **Ce qu'une IA peut faire par ta porte** — ton choix, dans Glucose.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Droits {
-    Lire,
-    Ecrire,
+    /// **Tout un document** : le lire, ou y écrire aussi ; et lesquels (ACCES-6).
+    Tout { ecrire: bool, ou: Lesquels },
     /// **Lire et écrire dans une seule membrane** (fiche 559), et nulle part ailleurs.
     Membrane(Chez),
 }
 
 impl Droits {
+    /// Tous les documents : là où une épreuve ne parle pas d'eux.
+    #[cfg(test)]
+    pub(crate) fn partout(ecrire: bool) -> Self {
+        Droits::Tout {
+            ecrire,
+            ou: Lesquels::Tous,
+        }
+    }
+
     /// Une version d'avant ne connaît pas « membrane » : elle ignore l'accord, et sa clé n'ouvre rien
-    /// chez elle. Écrit « ecrire » avec un champ de plus, elle l'ouvrirait en grand.
+    /// chez elle. Écrit « ecrire » avec un champ de plus, elle l'ouvrirait en grand. De même pour « ici » et
+    /// « tous » : « lire » et « ecrire » seuls sont les mots d'avant, qui ne disaient pas quel document.
     fn mot(&self) -> &'static str {
         match self {
-            Droits::Lire => "lire",
-            Droits::Ecrire => "ecrire",
+            Droits::Tout { ecrire, ou } => match (ou, ecrire) {
+                (Lesquels::DAvant, false) => "lire",
+                (Lesquels::DAvant, true) => "ecrire",
+                (Lesquels::Ceux(_), false) => "lire-ici",
+                (Lesquels::Ceux(_), true) => "ecrire-ici",
+                (Lesquels::Tous, false) => "lire-tous",
+                (Lesquels::Tous, true) => "ecrire-tous",
+            },
             Droits::Membrane(_) => "membrane",
         }
     }
@@ -78,9 +96,9 @@ pub struct Accord {
     pub depuis: u64,
     pub duree: Duree,
     pub servi: Passage,
-    /// **Un accès à tout le document que l'utilisateur a choisi en sachant qu'une membrane suffisait** (fiche
-    /// 560). Un accès d'avant ne le dit pas : il attend sa réponse ([`Self::attend_sa_reponse`]).
-    pub choisi: bool,
+    /// **Combien de fois l'utilisateur l'a resserré** depuis que la porte est ouverte : une réponse faite avant ne
+    /// part plus. Ne s'écrit pas.
+    pub retraits: u32,
 }
 
 impl Accord {
@@ -92,16 +110,23 @@ impl Accord {
     /// Ce que ses appels peuvent atteindre.
     pub fn portee(&self) -> Portee {
         match self.droits {
-            Droits::Lire => Portee::publique(false),
-            Droits::Ecrire => Portee::publique(true),
+            Droits::Tout { ecrire, .. } => Portee::publique(ecrire),
             Droits::Membrane(_) => Portee::MEMBRANE,
         }
     }
 
-    /// **Un accès d'avant, à tout le document** (ACCES-4) : il ne change pas dans le dos de l'utilisateur, et
-    /// ne continue pas en silence.
+    /// **Un accès d'avant, qui ne dit pas pour quel document** (ACCES-4) : il ne change pas dans le dos de
+    /// l'utilisateur, et ne continue pas en silence.
     pub fn attend_sa_reponse(&self) -> bool {
-        !self.choisi && !matches!(self.droits, Droits::Membrane(_))
+        matches!(self.lesquels(), Some(Lesquels::DAvant))
+    }
+
+    /// Les documents qu'il ouvre en entier ; rien, s'il n'ouvre qu'une membrane.
+    pub fn lesquels(&self) -> Option<&Lesquels> {
+        match &self.droits {
+            Droits::Tout { ou, .. } => Some(ou),
+            Droits::Membrane(_) => None,
+        }
     }
 
     /// **Cet accès, en une ligne** : qui, ce qu'il permet, jusqu'à quand, et s'il sert encore.
@@ -114,9 +139,15 @@ impl Accord {
     /// a été donné : c'est ce qui le range parmi les autres ([`Self::dernier_signe`]).
     pub fn permis(&self, maintenant: u64) -> String {
         let droits = match &self.droits {
-            Droits::Ecrire => "lire et écrire",
-            Droits::Lire => "lire seulement",
-            Droits::Membrane(_) => "lire et écrire dans une seule membrane",
+            Droits::Tout { ecrire, ou } => {
+                let quoi = if *ecrire {
+                    "lire et écrire"
+                } else {
+                    "lire seulement"
+                };
+                format!("{quoi}{}", ou.en_mots())
+            }
+            Droits::Membrane(_) => "lire et écrire dans une seule membrane".into(),
         };
         let duree = match self.duree {
             Duree::CetteFois => "pour cette fois",
@@ -222,15 +253,70 @@ impl Etat {
         Some(self.accords.remove(rang))
     }
 
-    /// **Sa réponse à un accès d'avant** : une membrane, ou tout le document comme il l'avait (`None`). La clé
-    /// reste la même. Rend l'accord ; aucun, s'il a été retiré entre-temps.
-    pub fn choisir(&mut self, client_id: &str, chez: Option<Chez>) -> Option<Accord> {
-        let a = self.accords.iter_mut().find(|a| a.client_id == client_id)?;
-        a.choisi = true;
-        if let Some(chez) = chez {
-            a.droits = Droits::Membrane(chez);
-        }
+    fn celui_de(&mut self, client_id: &str) -> Option<&mut Accord> {
+        self.accords.iter_mut().find(|a| a.client_id == client_id)
+    }
+
+    /// **Sa réponse à un accès d'avant** : ce que l'IA en garde. La clé reste la même. Rend l'accord ; aucun, s'il a
+    /// été retiré entre-temps.
+    pub fn resserrer(&mut self, client_id: &str, droits: Droits) -> Option<Accord> {
+        let a = self.celui_de(client_id)?;
+        a.droits = droits;
+        a.retraits += 1;
         Some(a.clone())
+    }
+
+    /// **Un document de plus** pour une IA qui en a déjà : les siens restent, et ce qu'elle y peut aussi.
+    pub fn ouvrir_aussi(&mut self, client_id: &str, document: Document) -> Option<Accord> {
+        let a = self.celui_de(client_id)?;
+        if let Droits::Tout {
+            ou: Lesquels::Ceux(docs),
+            ..
+        } = &mut a.droits
+        {
+            docs.retain(|d| d.tenu != document.tenu);
+            docs.push(document);
+            return Some(a.clone());
+        }
+        None
+    }
+
+    /// **Un document de moins** : l'IA garde les autres. Rend celui qui se ferme.
+    pub fn fermer_un_document(&mut self, client_id: &str, tenu: &str) -> Option<Document> {
+        let a = self.celui_de(client_id)?;
+        let Droits::Tout {
+            ou: Lesquels::Ceux(docs),
+            ..
+        } = &mut a.droits
+        else {
+            return None;
+        };
+        let rang = docs.iter().position(|d| d.tenu == tenu)?;
+        let ferme = docs.remove(rang);
+        a.retraits += 1;
+        Some(ferme)
+    }
+
+    /// **Où est ce document, maintenant** : la liste le nomme ainsi. Dit s'il a bougé.
+    pub fn noter_l_endroit(&mut self, tenu: &str, chemin: &str) -> bool {
+        let mut bouge = false;
+        for d in self.documents_nommes() {
+            if d.tenu == tenu && d.chemin.as_deref() != Some(chemin) {
+                d.chemin = Some(chemin.to_string());
+                bouge = true;
+            }
+        }
+        bouge
+    }
+
+    fn documents_nommes(&mut self) -> impl Iterator<Item = &mut Document> {
+        self.accords.iter_mut().flat_map(|a| match &mut a.droits {
+            Droits::Tout {
+                ou: Lesquels::Ceux(docs),
+                ..
+            } => docs.as_mut_slice(),
+            _ => &mut [],
+        })
     }
 
     /// **Le document change de fichier** (fiche 559 § 1) : ses accès le suivent. Dit s'il y en avait.
@@ -243,6 +329,10 @@ impl Etat {
                     suivi = true;
                 }
             }
+        }
+        for d in self.documents_nommes().filter(|d| d.tenu == avant) {
+            d.tenu = apres.to_string();
+            suivi = true;
         }
         suivi
     }
@@ -284,11 +374,11 @@ impl Etat {
                     Passage::Jamais => champs.push(("servi", Json::Nombre(0.0))),
                     Passage::Le(t) => champs.push(("servi", Json::Nombre(t as f64))),
                 }
-                if a.choisi {
-                    champs.push(("choisi", Json::Bool(true)));
-                }
-                if let Droits::Membrane(chez) = &a.droits {
-                    champs.push(("chez", chez.ecrire()));
+                match &a.droits {
+                    Droits::Membrane(chez) => champs.push(("chez", chez.ecrire())),
+                    Droits::Tout { ou, .. } => {
+                        champs.extend(ou.ecrire().map(|j| ("documents", j)));
+                    }
                 }
                 Json::objet(champs)
             })
@@ -305,8 +395,18 @@ impl Etat {
 fn accord_lu(j: &Json) -> Option<Accord> {
     let texte = |c: &str| j.get(c).and_then(Json::as_str).map(str::to_string);
     let droits = match j.get("droits")?.as_str()? {
-        "lire" => Droits::Lire,
-        "ecrire" => Droits::Ecrire,
+        mot @ ("lire" | "ecrire") => Droits::Tout {
+            ecrire: mot == "ecrire",
+            ou: Lesquels::DAvant,
+        },
+        mot @ ("lire-ici" | "ecrire-ici") => Droits::Tout {
+            ecrire: mot == "ecrire-ici",
+            ou: Lesquels::lire(j.get("documents")?)?,
+        },
+        mot @ ("lire-tous" | "ecrire-tous") => Droits::Tout {
+            ecrire: mot == "ecrire-tous",
+            ou: Lesquels::Tous,
+        },
         "membrane" => Droits::Membrane(Chez::lire(j.get("chez")?)?),
         _ => return None,
     };
@@ -323,7 +423,7 @@ fn accord_lu(j: &Json) -> Option<Accord> {
             Some(t) if t < 1.0 => Passage::Jamais,
             Some(t) => Passage::Le(t as u64),
         },
-        choisi: j.get("choisi").and_then(Json::as_bool).unwrap_or(false),
+        retraits: 0,
     })
 }
 

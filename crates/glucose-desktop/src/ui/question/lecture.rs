@@ -53,6 +53,7 @@ impl Suite {
             | Suite::ClefIa(_)
             | Suite::RetirerUneIa
             | Suite::UnAcces(_)
+            | Suite::SesDocuments { .. }
             | Suite::Signets
             | Suite::RemplacerUnSignet
             | Suite::Ajouter(_)

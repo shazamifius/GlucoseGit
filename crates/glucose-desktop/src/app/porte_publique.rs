@@ -18,10 +18,12 @@ use std::time::{Duration, Instant};
 
 pub mod acces;
 mod choisir;
+mod documents;
 pub(crate) mod liste;
 pub(crate) mod marque;
 mod membrane;
 mod passe;
+pub mod tout;
 mod tues;
 
 /// La question de la porte ouverte.
@@ -259,6 +261,7 @@ impl GlucoseApp {
         if self.ui.question.is_some() {
             return;
         }
+        let ici = self.ici();
         let Some(l) = &self.lancement.agents.publique else {
             return;
         };
@@ -269,7 +272,7 @@ impl GlucoseApp {
                 .find(|a| !a.posee && a.issue == Issue::Attente)
                 .map(|a| {
                     a.posee = true;
-                    acces::EnCours::demande(a, self.document_tenu())
+                    acces::EnCours::demande(a, ici)
                 })
         };
         if let Some(e) = a_poser {

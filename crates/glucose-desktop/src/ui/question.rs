@@ -100,6 +100,8 @@ pub enum Famille {
     IaARetirer,
     /// La même, qui attend de savoir ce qu'elle garde.
     IaARepondre,
+    /// L'un des documents ouverts à une IA.
+    DocumentDUneIa,
     /// Une adresse refusée qui a redemandé : la laisser demander encore.
     AdresseRefusee,
     /// Un appareil du canevas partagé : lui fermer la porte, la lui rouvrir.
@@ -185,6 +187,11 @@ pub enum Suite {
     AccordPublic(Box<crate::app::porte_publique::acces::EnCours>),
     /// La marque d'une IA sur sa membrane, touchée : son identité.
     UnAcces(String),
+    /// Lequel de ses documents reprendre à cette IA : ce qui les reconnaît, dans l'ordre des rangées.
+    SesDocuments {
+        client: String,
+        documents: Vec<String>,
+    },
     /// « Signets… » : voler vers l'un, ou en poser un ici (ACCES-1).
     Signets,
     /// Les neuf signets pris : celui qui prend la vue d'ici.

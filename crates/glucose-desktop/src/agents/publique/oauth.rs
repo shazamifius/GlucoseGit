@@ -189,11 +189,9 @@ fn retour_permis(declare: &str, demande: &str) -> bool {
             && sans_port(declare) == sans_port(demande))
 }
 
-/// **Le nom qu'une IA se donne**, tel qu'il s'affiche : ni guillemet, qui le ferait finir avant l'heure et continuer la
-/// phrase de Glucose, ni caractère invisible, qui la ferait lire à l'envers, ni parenthèse : l'adresse que Glucose a
-/// vérifiée s'écrit entre les siennes, « Claude (claude.ai) » s'inventerait la sienne. Court, et d'un seul espace : un
-/// long nom cachait l'adresse qui le suit (fiche 560).
-fn nom_borne(nom: &str) -> String {
+/// **Un nom venu d'ailleurs, tel qu'une phrase de Glucose peut le dire** : ni guillemet, qui le ferait finir avant
+/// l'heure et continuer la phrase, ni caractère invisible, qui la ferait lire à l'envers. D'un seul espace.
+pub(crate) fn lisible(nom: &str) -> String {
     const INVISIBLES: [std::ops::RangeInclusive<char>; 11] = [
         '\u{ad}'..='\u{ad}',
         '\u{61c}'..='\u{61c}',
@@ -210,15 +208,18 @@ fn nom_borne(nom: &str) -> String {
     let invisible = |c: char| INVISIBLES.iter().any(|r| r.contains(&c));
     let lisible: String = (nom.chars())
         .filter(|c| !"«»".contains(*c) && !invisible(*c))
-        .map(|c| match c {
-            '(' => '[',
-            ')' => ']',
-            c if c.is_control() => ' ',
-            c => c,
-        })
+        .map(|c| if c.is_control() { ' ' } else { c })
         .collect();
     let mots: Vec<&str> = lisible.split_whitespace().collect();
-    let court: String = mots.join(" ").chars().take(NOM_MAX).collect();
+    mots.join(" ")
+}
+
+/// **Le nom qu'une IA se donne** : lisible, et sans parenthèse. L'adresse que Glucose a vérifiée s'écrit entre les
+/// siennes, « Claude (claude.ai) » s'inventerait la sienne. Court : un long nom cachait l'adresse qui le suit
+/// (fiche 560).
+fn nom_borne(nom: &str) -> String {
+    let nom = lisible(nom).replace('(', "[").replace(')', "]");
+    let court: String = nom.chars().take(NOM_MAX).collect();
     court.trim_end().to_string()
 }
 
@@ -567,7 +568,7 @@ pub fn echanger(
         depuis,
         duree: c.duree,
         servi: Passage::Jamais,
-        choisi: true,
+        retraits: 0,
     };
     g.etat.accorder(accord.clone());
     let reponse = Json::objet([

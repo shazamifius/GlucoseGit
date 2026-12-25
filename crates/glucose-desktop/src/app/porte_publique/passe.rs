@@ -60,14 +60,11 @@ impl GlucoseApp {
             return None;
         }
         Some(match &a.droits {
-            Droits::Lire => Etendue {
+            Droits::Tout { ecrire, ou } if ou.couvre(document.map(String::as_str)) => Etendue {
                 lit: Part::Tout,
-                ecrit: Part::rien(),
+                ecrit: if *ecrire { Part::Tout } else { Part::rien() },
             },
-            Droits::Ecrire => Etendue {
-                lit: Part::Tout,
-                ecrit: Part::Tout,
-            },
+            Droits::Tout { .. } => return None,
             Droits::Membrane(chez) if Some(&chez.document) == document => {
                 let c = &chez.acces;
                 self.etendue_de(&c.tableau, &c.membrane, &c.lues)
@@ -89,7 +86,7 @@ impl GlucoseApp {
     /// Ce que la question donnerait, telle qu'elle est.
     fn etendue_choisie(&self, e: &EnCours) -> Option<Etendue> {
         match (&e.etape, &e.ou) {
-            (Etape::Tout | Etape::Avant, _) => Some(Etendue {
+            (Etape::Tout | Etape::Avant | Etape::IciAussi, _) => Some(Etendue {
                 lit: Part::Tout,
                 ecrit: if e.ecrire { Part::Tout } else { Part::rien() },
             }),
@@ -120,7 +117,7 @@ impl GlucoseApp {
             if a.client_id == e.client.id {
                 continue;
             }
-            let Some(autre) = self.etendue(&a, e.document.as_ref()) else {
+            let Some(autre) = self.etendue(&a, e.ici.tenu.as_ref()) else {
                 continue;
             };
             let nom = a.signature();

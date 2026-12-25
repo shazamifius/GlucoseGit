@@ -13,12 +13,12 @@ fn accord(empreinte: &str) -> Accord {
         client_id: CLAUDE.into(),
         nom: "Claude".into(),
         hote: "claude.ai".into(),
-        droits: Droits::Lire,
+        droits: Droits::partout(false),
         empreinte: empreinte.into(),
         depuis: 3,
         duree: Duree::JusquAuRetrait,
         servi: Passage::Jamais,
-        choisi: true,
+        retraits: 0,
     }
 }
 
@@ -39,7 +39,7 @@ fn l_etat_se_relit_tel_qu_il_s_ecrit_et_une_ia_revenue_reprend_sa_place() {
 fn un_accord_d_une_fois_ne_survit_pas_a_la_fermeture() {
     for (duree, apres) in [(Duree::CetteFois, 401), (Duree::JusquAuRetrait, 200)] {
         let mut b = Banc::nouveau(&format!("duree-{apres}"));
-        let cle = b.obtenir_une_cle_pour(Droits::Ecrire, duree);
+        let cle = b.obtenir_une_cle_pour(Droits::partout(true), duree);
         assert_eq!(b.mcp(&cle, &ancien(1, "tools/list", "")).0, 200);
         let ecrit = std::fs::read_to_string(&b.fichier).expect("écrit");
         assert_eq!(ecrit.contains("claude.ai"), apres == 200, "{ecrit}");
@@ -94,9 +94,10 @@ fn un_accord_d_avant_se_relit_et_dit_ce_qu_il_ignore() {
     let avant: String = etat
         .ecrire()
         .lines()
-        .filter(|l| !l.contains("\"servi\"") && !l.contains("\"choisi\""))
+        .filter(|l| !l.contains("\"servi\""))
         .collect::<String>()
-        .replace("\"depuis\": 3,", "\"depuis\": 3");
+        .replace("\"depuis\": 3,", "\"depuis\": 3")
+        .replace("lire-tous", "lire");
     let relu = Etat::lire(&avant).expect("lisible");
     let mut a = relu.accords[0].clone();
     a.depuis = MIDI - 10 * UN_JOUR;
@@ -123,7 +124,7 @@ fn un_accord_d_avant_se_relit_et_dit_ce_qu_il_ignore() {
 #[test]
 fn acces_56_une_ia_retiree_perd_aussi_ce_qu_elle_a_en_route() {
     let b = Banc::nouveau("retiree-en-route");
-    let cle = b.obtenir_une_cle(Droits::Lire);
+    let cle = b.obtenir_une_cle(Droits::partout(false));
     let demander = || {
         let (_, d) = b.demander(CLAUDE, RETOUR);
         let demande = d.get("demande").and_then(Json::as_str).expect("demande");
@@ -131,7 +132,10 @@ fn acces_56_une_ia_retiree_perd_aussi_ce_qu_elle_a_en_route() {
     };
     let accorder = || {
         let demande = demander();
-        b.repondre(Issue::Accordee(Droits::Lire, Duree::JusquAuRetrait));
+        b.repondre(Issue::Accordee(
+            Droits::partout(false),
+            Duree::JusquAuRetrait,
+        ));
         demande
     };
     let lu = b.attendre(&accorder());
@@ -155,7 +159,7 @@ fn acces_56_une_ia_retiree_perd_aussi_ce_qu_elle_a_en_route() {
 #[test]
 fn un_passage_qui_ne_s_ecrit_pas_laisse_entrer() {
     let mut b = Banc::nouveau("passage-perdu");
-    let cle = b.obtenir_une_cle(Droits::Lire);
+    let cle = b.obtenir_une_cle(Droits::partout(false));
     b.fichier = b.fichier.join("impossible");
     assert_eq!(b.mcp(&cle, &ancien(1, "tools/list", "")).0, 200);
 }

@@ -272,8 +272,8 @@
  {
   "nom": "LIRE-1 — autoriser une IA n'engage à rien",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
-  "avant": "Etape::Accord | Etape::Tout => reponse == Reponse::Oui,",
-  "apres": "Etape::Accord | Etape::Tout => false,",
+  "avant": "Etape::Accord | Etape::Tout | Etape::IciAussi => reponse == Reponse::Oui,",
+  "apres": "Etape::Accord | Etape::Tout | Etape::IciAussi => false,",
   "cmd": [
    "cargo",
    "test",

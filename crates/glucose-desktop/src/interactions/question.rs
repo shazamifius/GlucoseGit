@@ -258,13 +258,14 @@ impl GlucoseApp {
             Suite::ApiPublique => self.repondre_a_l_api_publique(reponse),
             Suite::ClefIa(fournisseur) => self.enregistrer_la_cle(fournisseur, reponse, champ),
             Suite::PortePublique | Suite::AccordPublic(_) => self.suivre_la_porte(suite, reponse),
-            Suite::RetirerUneIa | Suite::UnAcces(_) => self.suivre_la_porte(suite, reponse),
+            Suite::RetirerUneIa | Suite::UnAcces(_) | Suite::SesDocuments { .. } => {
+                self.suivre_la_porte(suite, reponse)
+            }
             Suite::Gerer(chemin) => self.suivre_la_gestion(chemin, reponse),
             Suite::OuvrirLeRecu(recu) if oui => self.laisser_puis(Ensuite::Ouvrir(recu)),
             Suite::Oublier(chemin) => self.repondre_a_l_oubli(&chemin, oui),
             Suite::Renommer(chemin) => self.repondre_au_nouveau_nom(&chemin, reponse, champ),
-            Suite::Supprimer(chemin) if oui => self.supprimer_le_document(&chemin),
-            Suite::Supprimer(_) => self.choisir_un_document(),
+            Suite::Supprimer(chemin) => self.repondre_a_la_suppression(&chemin, oui),
             Suite::Fermer(apres) => self.repondre_a_la_fermeture(reponse, apres),
             Suite::Laisser(ensuite) => self.repondre_au_depart(reponse, ensuite),
             Suite::MiseAJour(proposition) if oui => self.preparer_la_mise_a_jour(proposition),
@@ -322,6 +323,9 @@ impl GlucoseApp {
             Suite::RetirerUneIa => self.retirer_une_ia(reponse),
             Suite::AccordPublic(e) => self.repondre_a_l_ia(*e, reponse),
             Suite::UnAcces(ia) => self.repondre_a_la_marque(&ia, reponse),
+            Suite::SesDocuments { client, documents } => {
+                self.reprendre_un_document(&client, &documents, reponse);
+            }
             _ => self.repondre_a_la_porte(reponse),
         }
     }
@@ -342,6 +346,14 @@ impl GlucoseApp {
         if let Some(ecrit) = ecrit {
             self.store.ecrire_dans_la_case(board, case, texte, &ecrit);
             self.sonder();
+        }
+    }
+
+    /// Supprimer un document ; y renoncer rend la liste.
+    fn repondre_a_la_suppression(&mut self, chemin: &std::path::Path, oui: bool) {
+        match oui {
+            true => self.supprimer_le_document(chemin),
+            false => self.choisir_un_document(),
         }
     }
 

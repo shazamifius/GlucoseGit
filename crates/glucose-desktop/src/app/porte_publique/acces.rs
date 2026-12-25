@@ -3,7 +3,7 @@
 //!
 //! # ACCES-4 — un accès d'avant attend sa réponse
 //!
-//! Il lisait tout. Il ne change pas dans le dos de l'utilisateur, et ne continue pas en silence : son premier
+//! Il lisait tout, sans dire quel document. Il ne change pas dans le dos de l'utilisateur, et ne continue pas en silence : son premier
 //! appel est refusé, la question se pose, et sa clé vaut ce que l'utilisateur répond.
 //!
 //! # ACCES-5 — rien ne s'autorise par accident
@@ -13,7 +13,8 @@
 //! qui se donne : un document ou une membrane changés entre-temps, et rien n'est donné.
 
 use super::choisir::Liste;
-use crate::agents::publique::accords::{self, Accord, Chez, Droits, Duree};
+use super::tout::{question_d_avant, question_ici_aussi, question_tout_le_document, Ici};
+use crate::agents::publique::accords::{Accord, Chez, Droits, Duree};
 use crate::agents::publique::oauth::{Autorisation, Client, Issue};
 use crate::app::GlucoseApp;
 use crate::ui::question::{Precision, Question, Reponse, Suite};
@@ -24,10 +25,11 @@ use std::sync::PoisonError;
 /// Les rangées de la question. Les autres rangs sont aux membranes ([`super::choisir`]).
 pub(super) const OU: Reponse = Reponse::Choix(0);
 pub(super) const LUES: Reponse = Reponse::Choix(1);
-const DUREE: Reponse = Reponse::Choix(2);
-const TOUT: Reponse = Reponse::Choix(3);
-const RETIRER: Reponse = Reponse::Choix(4);
-const DROITS: Reponse = Reponse::Choix(8);
+pub(super) const DUREE: Reponse = Reponse::Choix(2);
+pub(super) const TOUT: Reponse = Reponse::Choix(3);
+pub(super) const RETIRER: Reponse = Reponse::Choix(4);
+pub(super) const DROITS: Reponse = Reponse::Choix(8);
+pub(super) const PARTOUT: Reponse = Reponse::Choix(9);
 
 /// Pour qui l'on choisit.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,6 +38,8 @@ pub enum Pour {
     Demande { demande: String, code: String },
     /// Une IA qui l'a depuis avant, sur tout le document : ce que son accès permet.
     Avant { permis: String },
+    /// Une IA qui a d'autres documents, et frappe dans celui-ci : ce que son accès permet déjà.
+    Ailleurs { permis: String },
 }
 
 /// La membrane où elle écrira.
@@ -58,6 +62,8 @@ pub enum Etape {
     Tout,
     /// Un accès d'avant : une membrane, tout garder, ou le lui reprendre.
     Avant,
+    /// Une IA qui a d'autres documents : celui-ci aussi, ou pas.
+    IciAussi,
     /// La liste où l'on cherche une membrane.
     Membranes(Liste),
 }
@@ -67,36 +73,38 @@ pub enum Etape {
 pub struct EnCours {
     pub pour: Pour,
     pub client: Client,
-    /// Le document ouvert quand la question s'est posée.
-    pub document: Option<String>,
+    pub ici: Ici,
     pub ou: Option<Ou>,
     pub lues: Vec<Id>,
     pub duree: Duree,
     /// Sur tout le document : écrire, et pas seulement lire. Dans sa membrane, elle fait les deux.
     pub ecrire: bool,
+    /// Tous ses documents, et ceux d'après ; éteint à chaque question neuve.
+    pub tous: bool,
     pub etape: Etape,
 }
 
 impl EnCours {
     /// Une IA qui demande la porte.
-    pub(super) fn demande(a: &Autorisation, document: Option<String>) -> Self {
+    pub(super) fn demande(a: &Autorisation, ici: Ici) -> Self {
         Self {
             pour: Pour::Demande {
                 demande: a.demande.clone(),
                 code: a.code_affiche.clone(),
             },
             client: a.client.clone(),
-            document,
+            ici,
             ou: None,
             lues: Vec::new(),
             duree: Duree::CetteFois,
             ecrire: false,
+            tous: false,
             etape: Etape::Accord,
         }
     }
 
     /// Une IA qui a tout le document depuis avant.
-    fn avant(a: &Accord, document: Option<String>, maintenant: u64) -> Self {
+    fn avant(a: &Accord, ici: Ici, maintenant: u64) -> Self {
         Self {
             pour: Pour::Avant {
                 permis: a.permis(maintenant),
@@ -107,19 +115,36 @@ impl EnCours {
                 hote: a.hote.clone(),
                 retour: String::new(),
             },
-            document,
+            ici,
             ou: None,
             lues: Vec::new(),
             duree: a.duree,
             ecrire: a.portee().ecrire,
+            tous: false,
             etape: Etape::Avant,
         }
+    }
+
+    /// Une IA qui a d'autres documents.
+    pub(super) fn ici_aussi(a: &Accord, ici: Ici, maintenant: u64) -> Self {
+        Self {
+            pour: Pour::Ailleurs {
+                permis: a.permis(maintenant),
+            },
+            etape: Etape::IciAussi,
+            ..Self::avant(a, ici, maintenant)
+        }
+    }
+
+    pub(super) fn n_attend_plus(&self) -> String {
+        let qui = self.signature();
+        format!("{qui} n'attend plus de réponse : redemande depuis ton IA.")
     }
 
     /// Cette réponse donne-t-elle un accès (LIRE-1) ?
     pub(crate) fn donne(&self, reponse: Reponse) -> bool {
         match self.etape {
-            Etape::Accord | Etape::Tout => reponse == Reponse::Oui,
+            Etape::Accord | Etape::Tout | Etape::IciAussi => reponse == Reponse::Oui,
             Etape::Avant => reponse == TOUT,
             Etape::Membranes(_) => false,
         }
@@ -136,7 +161,7 @@ impl EnCours {
 }
 
 /// **Qui demande, et ce que Glucose en a vérifié** : l'adresse d'abord, le nom qu'elle se donne ensuite.
-fn presenter(client: &Client) -> String {
+pub(super) fn presenter(client: &Client) -> String {
     let Client { nom, hote, .. } = client;
     let ici = "un programme de l'ordinateur où tu l'as demandé";
     match (client.verifiee(), client.sur_place()) {
@@ -154,67 +179,26 @@ fn presenter(client: &Client) -> String {
 }
 
 /// Le code de sa page, en tête du titre : au milieu du texte, il ne se voyait pas (« 272 ? », le 19/11).
-fn titre(e: &EnCours) -> String {
+pub(super) fn titre(e: &EnCours) -> String {
     match &e.pour {
         Pour::Demande { code, .. } => {
             let code: Vec<String> = code.chars().map(String::from).collect();
             format!("Code {} · une IA demande ta porte", code.join(" "))
         }
-        Pour::Avant { .. } => format!("Où travaille {}", e.client.hote),
+        Pour::Avant { .. } | Pour::Ailleurs { .. } => format!("Où travaille {}", e.client.hote),
     }
 }
 
-const LE_CODE: &str = "La page de ton IA montre-t-elle le même code ? Sinon, refuse.";
-
-/// **Tout le document** : ce qu'un accès sans membrane donne, et jusqu'où il va.
-pub(super) fn question_tout_le_document(e: &EnCours, annuler: &str) -> Question {
-    let (peut, autoriser) = match e.ecrire {
-        true => (
-            "lire et écrire",
-            "Autoriser à lire et écrire dans tout le document",
-        ),
-        false => ("lire seulement", "Autoriser à lire tout le document"),
-    };
-    let rangees = vec![
-        ("Ce qu'elle peut", DROITS, peut.to_string()),
-        ("Jusqu'à quand", DUREE, en_mots(e.duree).into()),
-    ];
-    let suite = vec![
-        (autoriser.to_string(), Reponse::Oui),
-        ("Revenir".into(), Reponse::Annuler),
-    ];
-    let (choix, precisions) = reglages(rangees, suite);
-    Question {
-        titre: titre(e),
-        texte: format!(
-            "{}\n\n{LE_CODE}\n\nElle lira tout le document ouvert : les membranes personnelles et ce qu'on y a \
-             écrit partent aussi chez {}, et ne se reprennent pas. Pour cette fois : jusqu'à ce que Glucose, ou \
-             sa porte, se ferme. Jusqu'à ce que tu la retires : elle entrera aussi dans les documents que tu \
-             ouvriras ensuite. Chacun de ses gestes sera signé de son nom et s'annulera par {annuler}.",
-            presenter(&e.client),
-            e.client.hote
-        ),
-        choix,
-        precisions,
-        ..Default::default()
-    }
-}
-
-/// Ce que donne « Autoriser », sur tout le document.
-pub(super) fn issue_sur_tout(e: &EnCours) -> Issue {
-    let droits = if e.ecrire {
-        Droits::Ecrire
-    } else {
-        Droits::Lire
-    };
-    Issue::Accordee(droits, e.duree)
-}
+pub(super) const LE_CODE: &str = "La page de ton IA montre-t-elle le même code ? Sinon, refuse.";
 
 /// Des réponses, et ce que certaines disent de plus.
-type Rangees = (Vec<(String, Reponse)>, Vec<(Reponse, Precision)>);
+pub(super) type Rangees = (Vec<(String, Reponse)>, Vec<(Reponse, Precision)>);
 
 /// **Ce qu'on règle, puis ce qu'on décide** : chaque réglage dit à droite où il en est.
-fn reglages(regles: Vec<(&str, Reponse, String)>, suite: Vec<(String, Reponse)>) -> Rangees {
+pub(super) fn reglages(
+    regles: Vec<(&str, Reponse, String)>,
+    suite: Vec<(String, Reponse)>,
+) -> Rangees {
     let precision = |texte: String| Precision {
         texte,
         ..Default::default()
@@ -229,27 +213,7 @@ fn reglages(regles: Vec<(&str, Reponse, String)>, suite: Vec<(String, Reponse)>)
     (choix, precisions)
 }
 
-/// **Un accès d'avant** : Entrée mène au choix d'une membrane, qui ne donne rien encore.
-fn question_d_avant(e: &EnCours, permis: &str) -> Question {
-    let qui = e.signature();
-    Question {
-        titre: format!("{} lisait tout ce document", e.client.hote),
-        texte: format!(
-            "{qui} : son accès date d'avant, {permis}. Il vaut pour ce document et pour ceux que tu ouvriras.\n\nUne IA \
-             peut désormais n'avoir qu'une membrane. Garder son accès ainsi, ou lui en choisir une ? En \
-             attendant ta réponse, elle ne lit et n'écrit plus rien."
-        ),
-        choix: vec![
-            ("Lui choisir une membrane…".into(), OU),
-            ("Lui laisser tout, comme avant".into(), TOUT),
-            ("Lui reprendre son accès".into(), RETIRER),
-            ("Plus tard".into(), Reponse::Annuler),
-        ],
-        ..Default::default()
-    }
-}
-
-fn en_mots(duree: Duree) -> &'static str {
+pub(super) fn en_mots(duree: Duree) -> &'static str {
     match duree {
         Duree::CetteFois => "pour cette fois",
         Duree::JusquAuRetrait => "jusqu'à ce que je la retire",
@@ -322,16 +286,19 @@ impl GlucoseApp {
         let mut question = match &e.etape {
             Etape::Accord | Etape::Membranes(_) => self.question_d_accord(&e),
             Etape::Tout => question_tout_le_document(&e, &self.dire_annuler()),
-            Etape::Avant => {
+            Etape::Avant | Etape::IciAussi => {
                 let permis = match &e.pour {
-                    Pour::Avant { permis } => permis.as_str(),
+                    Pour::Avant { permis } | Pour::Ailleurs { permis } => permis.as_str(),
                     Pour::Demande { .. } => "",
                 };
-                question_d_avant(&e, permis)
+                match e.etape {
+                    Etape::Avant => question_d_avant(&e, permis),
+                    _ => question_ici_aussi(&e, permis),
+                }
             }
         };
         // Tout le document se partage aussi : « Accord » l'a déjà dit dans son texte.
-        if matches!(e.etape, Etape::Tout | Etape::Avant) {
+        if matches!(e.etape, Etape::Tout | Etape::Avant | Etape::IciAussi) {
             if let Some(dit) = self.ce_qui_passe_d_une_ia_a_l_autre(&e) {
                 question.texte.push_str(&format!("\n\n{dit}"));
             }
@@ -363,30 +330,38 @@ impl GlucoseApp {
                 };
                 self.montrer_l_acces(EnCours { duree, ..e }, Some(DUREE));
             }
+            (Etape::Tout, PARTOUT) => {
+                let tous = !e.tous;
+                self.montrer_l_acces(EnCours { tous, ..e }, Some(PARTOUT));
+            }
             (Etape::Tout, DROITS) => {
                 let ecrire = !e.ecrire;
                 self.montrer_l_acces(EnCours { ecrire, ..e }, Some(DROITS));
             }
-            (Etape::Accord, TOUT) => self.montrer_l_acces(e.a(Etape::Tout), None),
+            // « Tous mes documents » ne se retient jamais d'une question à l'autre.
+            (Etape::Accord, TOUT) => {
+                let e = EnCours { tous: false, ..e };
+                self.montrer_l_acces(e.a(Etape::Tout), None);
+            }
             (Etape::Accord, Reponse::Oui) => self.autoriser(e),
             (Etape::Accord, _) => match &e.pour {
                 Pour::Demande { demande, .. } => {
                     self.donner(demande, Issue::Refusee);
                     self.lancement.agents.acces.tues.taire(&e.client.hote);
                 }
-                Pour::Avant { .. } => self.montrer_l_acces(e.a(Etape::Avant), None),
-            },
-            (Etape::Tout, Reponse::Oui) => {
-                if let Pour::Demande { demande, .. } = &e.pour {
-                    self.donner(demande, issue_sur_tout(&e));
+                Pour::Avant { .. } | Pour::Ailleurs { .. } => {
+                    self.montrer_l_acces(e.a(Etape::Avant), None);
                 }
-            }
+            },
+            (Etape::Tout, Reponse::Oui) => self.autoriser_tout(&e),
             (Etape::Tout, _) => self.montrer_l_acces(e.a(Etape::Accord), None),
-            (Etape::Avant, TOUT) => self.regler_l_acces_d_avant(&e.client.id, None),
-            (Etape::Avant, RETIRER) => {
+            (Etape::Avant, TOUT) => self.laisser_ce_document(&e),
+            (Etape::IciAussi, Reponse::Oui) => self.ouvrir_ce_document_aussi(&e),
+            (Etape::Avant | Etape::IciAussi, RETIRER) => {
                 let dit = self.retirer_l_ia(&e.client.id);
                 self.ui.show_toast_a_lire(dit);
             }
+            (Etape::IciAussi, _) => self.refuser_ce_document(&e),
             (Etape::Avant, _) => self.lancement.agents.acces.tues.taire(&e.client.hote),
         }
     }
@@ -400,8 +375,9 @@ impl GlucoseApp {
                     Pour::Demande { demande, .. } => {
                         self.donner(demande, Issue::Accordee(Droits::Membrane(chez), e.duree));
                     }
-                    Pour::Avant { .. } => {
-                        return self.regler_l_acces_d_avant(&e.client.id, Some(chez));
+                    Pour::Avant { .. } | Pour::Ailleurs { .. } => {
+                        let droits = Droits::Membrane(chez);
+                        return self.regler_l_acces_d_avant(&e.client.id, droits);
                     }
                 }
                 let dit = format!("{} aura la membrane {titre}.", e.signature());
@@ -418,11 +394,9 @@ impl GlucoseApp {
     fn chez_elle(&mut self, e: &EnCours) -> Result<(Chez, String), String> {
         let qui = e.signature();
         if !self.attend_encore(e) {
-            return Err(format!(
-                "{qui} n'attend plus de réponse : redemande depuis ton IA."
-            ));
+            return Err(e.n_attend_plus());
         }
-        if self.document_tenu() != e.document {
+        if self.document_tenu() != e.ici.tenu {
             return Err("Le document a changé pendant la question : rien n'est donné.".into());
         }
         let (tableau, membrane) = match &e.ou {
@@ -482,13 +456,16 @@ impl GlucoseApp {
     }
 
     /// L'IA attend-elle encore cette réponse ? Sa demande se périme, son accès se retire ailleurs.
-    fn attend_encore(&self, e: &EnCours) -> bool {
-        match &e.pour {
-            Pour::Demande { demande, .. } => self.au_guichet(demande, |_| ()).is_some(),
-            Pour::Avant { .. } => self.etat_de_la_porte().is_ok_and(|etat| {
-                (etat.accords.iter()).any(|a| a.client_id == e.client.id && a.attend_sa_reponse())
-            }),
-        }
+    pub(super) fn attend_encore(&self, e: &EnCours) -> bool {
+        let d_avant = match &e.pour {
+            Pour::Demande { demande, .. } => return self.au_guichet(demande, |_| ()).is_some(),
+            Pour::Avant { .. } => true,
+            Pour::Ailleurs { .. } => false,
+        };
+        self.etat_de_la_porte().is_ok_and(|etat| {
+            let elle = etat.accords.iter().find(|a| a.client_id == e.client.id);
+            elle.is_some_and(|a| a.attend_sa_reponse() == d_avant && a.lesquels().is_some())
+        })
     }
 
     /// Une demande qui attend sa réponse au guichet.
@@ -505,7 +482,7 @@ impl GlucoseApp {
     }
 
     /// La réponse part au guichet, où la page de l'IA la lira.
-    fn donner(&self, demande: &str, issue: Issue) {
+    pub(super) fn donner(&self, demande: &str, issue: Issue) {
         self.au_guichet(demande, |a| a.issue = issue);
     }
 
@@ -524,11 +501,7 @@ impl GlucoseApp {
         if se_tait || self.ui.question.is_some() {
             return;
         }
-        let e = EnCours::avant(
-            accord,
-            self.document_tenu(),
-            crate::app::agents::a_present(),
-        );
+        let e = EnCours::avant(accord, self.ici(), crate::app::agents::a_present());
         self.montrer_l_acces(e, None);
     }
 
@@ -538,42 +511,37 @@ impl GlucoseApp {
         let accord =
             (etat.ok()).and_then(|e| e.accords.into_iter().find(|a| a.client_id == client_id));
         if let Some(accord) = accord {
+            let ici = self.document_tenu();
             let tues = &mut self.lancement.agents.acces.tues;
+            if !accord.attend_sa_reponse() {
+                tues.laisser_demander_ici(&accord.hote, ici.as_deref());
+                return self.demander_pour_ce_document(&accord);
+            }
             tues.laisser_demander(&accord.hote);
             self.demander_pour_un_acces_d_avant(&accord);
         }
     }
 
-    /// **Sa réponse à un accès d'avant** : une membrane, ou tout le document. Dit ce qui a vraiment eu lieu.
-    fn regler_l_acces_d_avant(&mut self, client_id: &str, chez: Option<Chez>) {
-        let fichier = &self.disque.porte_publique;
-        let regler = |etat: &mut accords::Etat| {
-            let accord = etat.choisir(client_id, chez.clone())?;
-            Some((accord, accords::enregistrer(fichier, etat)))
-        };
-        let fait = match &self.lancement.agents.publique {
-            Some(l) => {
-                let mut g = l.guichet.lock().unwrap_or_else(PoisonError::into_inner);
-                regler(&mut g.etat)
+    /// **Sa réponse à un accès d'avant** : une membrane, ou un document. Dit ce qui a vraiment eu lieu.
+    pub(super) fn regler_l_acces_d_avant(&mut self, client_id: &str, droits: Droits) {
+        let garde = match &droits {
+            Droits::Membrane(_) => "n'a plus que la membrane choisie".to_string(),
+            Droits::Tout { ou, .. } => {
+                let noms: Vec<String> = ou.nommes().iter().map(|d| d.nom()).collect();
+                format!("garde {}, et lui seul", noms.join(", "))
             }
-            None => accords::charger(fichier)
-                .ok()
-                .and_then(|mut e| regler(&mut e)),
         };
+        let fait = self.sur_l_etat_de_la_porte(|etat| etat.resserrer(client_id, droits));
         let dit = match fait {
             None => "Cette IA n'a plus ta porte.".to_string(),
             Some((a, ecrit)) => {
-                let quoi = match a.droits {
-                    Droits::Membrane(_) => "n'a plus que la membrane choisie",
-                    Droits::Lire | Droits::Ecrire => "garde tout le document",
-                };
                 let suite = match ecrit {
                     Ok(()) => ".".to_string(),
                     Err(e) => format!(
                         ", mais le disque ne l'a pas noté ({e}) : Glucose le redemandera au prochain lancement."
                     ),
                 };
-                format!("{} {quoi}{suite}", a.signature())
+                format!("{} {garde}{suite}", a.signature())
             }
         };
         self.ui.show_toast_a_lire(dit);

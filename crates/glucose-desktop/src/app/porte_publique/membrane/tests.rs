@@ -4,7 +4,7 @@
 use super::*;
 use crate::agents::executer::enclos::tests as enclos;
 use crate::agents::executer::enclos::AU_MILIEU;
-use crate::agents::publique::accords::{empreinte, Accord, Chez, Duree, Passage};
+use crate::agents::publique::accords::{empreinte, Accord, Chez, Duree, Lesquels, Passage};
 use crate::agents::publique::http::{traiter, Contexte, Reponse, Requete};
 use crate::agents::publique::oauth::Guichet;
 use crate::agents::publique::{lien, Adresses};
@@ -19,6 +19,8 @@ mod marque;
 mod petit_ecran;
 mod question;
 mod refus;
+mod un_document;
+mod un_document_au_hasard;
 
 const CLE: &str = "la-cle-de-meta";
 
@@ -41,7 +43,7 @@ fn accord(droits: Droits) -> Accord {
         depuis: 1_800_000_000,
         duree: Duree::JusquAuRetrait,
         servi: Passage::Jamais,
-        choisi: true,
+        retraits: 0,
     }
 }
 

@@ -17,6 +17,7 @@ use crate::agents::json::Json;
 use crate::agents::publique::accords::{self, Droits, Etat};
 use crate::agents::{outils, protocole, Demande};
 use crate::app::GlucoseApp;
+use crate::ui::question::Suite;
 use glucose_core::store::enclos::Acces;
 use std::sync::PoisonError;
 
@@ -29,7 +30,7 @@ const PAS_OUVERT: &str = "ce document n'est pas ouvert : réessaie plus tard";
 /// dirait avec qui il est partagé.
 const FERME: &str = "ta membrane est fermée pour l'instant : demande à l'utilisateur";
 
-/// Un accès à tout le document, d'avant les membranes.
+/// Un accès d'avant, qui ne dit pas pour quel document.
 const D_AVANT: &str =
     "l'utilisateur doit dire ce que tu gardes de cet accès ; la question est dans son Glucose : \
      réessaie après sa réponse, pas en boucle";
@@ -74,7 +75,7 @@ impl GlucoseApp {
     }
 
     /// **Ce que son accès permet, relu maintenant** : un appel d'une seule membrane se sert à part ; un accès
-    /// d'avant attend sa réponse (ACCES-4) ; un accès restreint pendant que l'appel attendait ne le sert plus.
+    /// d'avant attend sa réponse (ACCES-4) ; un accès à d'autres documents n'ouvre pas celui-ci (ACCES-6) ; un accès restreint pendant que l'appel attendait ne le sert plus.
     /// Rend l'appel s'il peut suivre le chemin de tous.
     pub(crate) fn selon_son_acces(&mut self, d: Demande) -> Option<Demande> {
         if d.appel.portee.membrane {
@@ -93,7 +94,9 @@ impl GlucoseApp {
                 D_AVANT
             }
             Some(a) if a.portee() != d.appel.portee => CHANGE,
-            Some(_) => return Some(d),
+            Some(a) if self.ouvre_ce_document(a) => return Some(d),
+            // Ni le nom de celui qui est ouvert, ni même qu'il y en a un.
+            Some(_) => PAS_OUVERT,
         };
         rendre(d, Err(pourquoi.into()));
         None
@@ -140,6 +143,13 @@ impl GlucoseApp {
         let Some((avant, apres)) = change else {
             return;
         };
+        self.lancement.agents.acces.tues.suivre(&avant, &apres);
+        // La question ouverte nomme toujours ce document-là.
+        if let Some((_, Suite::AccordPublic(e))) = &mut self.ui.question {
+            if e.ici.tenu.as_ref() == Some(&avant) {
+                e.ici.tenu = Some(apres.clone());
+            }
+        }
         let chemin = &self.disque.porte_publique;
         let suivre = |etat: &mut Etat| match etat.suivre_le_document(&avant, &apres) {
             true => accords::enregistrer(chemin, etat),

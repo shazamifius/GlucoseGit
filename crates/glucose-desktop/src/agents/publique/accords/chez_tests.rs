@@ -18,7 +18,7 @@ fn accord(client: &str, droits: Droits) -> Accord {
         depuis: 1_800_000_000,
         duree: Duree::JusquAuRetrait,
         servi: Passage::Jamais,
-        choisi: true,
+        retraits: 0,
     }
 }
 
@@ -31,7 +31,7 @@ fn chez() -> Chez {
 fn etat() -> Etat {
     let mut etat = Etat::neuf().expect("un état neuf");
     etat.accorder(accord("dans-sa-membrane", Droits::Membrane(chez())));
-    etat.accorder(accord("partout", Droits::Ecrire));
+    etat.accorder(accord("partout", Droits::partout(true)));
     etat
 }
 
@@ -41,11 +41,16 @@ fn acces_559_un_accord_de_membrane_se_relit_tel_quel() {
     assert_eq!(Etat::lire(&etat.ecrire()), Some(etat));
 }
 
-/// **La bêta 31 ferme la porte** : elle ne voit pas l'accord, et sa clé n'ouvre rien. L'autre accès, lui,
+/// **La bêta 31 ferme la porte** : elle ne voit pas l'accord, et sa clé n'ouvre rien. Un accès d'avant, lui,
 /// reste : le fichier se lit.
 #[test]
 fn acces_559_la_beta_31_ferme_la_porte() {
-    let texte = etat().ecrire();
+    let mut etat = etat();
+    etat.accords[1].droits = Droits::Tout {
+        ecrire: true,
+        ou: Lesquels::DAvant,
+    };
+    let texte = etat.ecrire();
     let mut lu = beta_31::Etat::lire(&texte).expect("elle lit le fichier");
     let noms: Vec<&str> = lu.accords.iter().map(|a| a.client_id.as_str()).collect();
     assert_eq!(noms, ["partout"]);

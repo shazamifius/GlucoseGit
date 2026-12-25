@@ -372,7 +372,13 @@ partagé passe par le même relais, mais chiffré : là, il ne peut pas lire.
 - **Jusqu'à quand** : pour cette fois, ou jusqu'à ce que vous le repreniez.
 
 « Autoriser » reste éteint tant que vous n'avez pas choisi. « Tout le document… » existe encore, à part : l'IA y lit aussi vos
-membranes personnelles. L'accès vaut pour ce document : il le suit si vous le renommez, pas si vous le copiez.
+membranes personnelles.
+
+**L'accès vaut pour ce document, et pour lui seul.** Il le suit si vous le renommez ou le déplacez, pas si vous le copiez. Vous en
+ouvrez un autre et l'IA y revient ? Elle n'en lit rien, pas même le nom ; Glucose vous demande une fois si elle peut y entrer aussi,
+et « Refuser » vaut jusqu'à ce que vous fermiez Glucose. Un document que vous n'avez pas encore enregistré ne s'ouvre à elle que
+pour cette fois. « Tous mes documents » se choisit en toutes lettres : il vaut aussi pour ceux que vous ouvrirez plus tard.
+*Collaborer → Les IA qui ont ta porte* dit lesquels chacune peut lire, et vous laisse en reprendre un seul.
 
 Sous la membrane, une plaque dit **qui y lit et y écrit**. Touchez-la pour voir ce que l'IA a posé, ou lui reprendre son accès.
 Une IA que vous refusez ne redemande plus d'elle-même : *Collaborer → Les IA qui ont ta porte* lui en rend le droit.

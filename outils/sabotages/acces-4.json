@@ -2,7 +2,7 @@
  {
   "nom": "ACCES — le bouton « Retirer » d'une IA ne retire rien",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
-  "avant": "                return Some(self.retirer_l_ia(&client));",
+  "avant": "                return self.retirer_ou_demander_lequel(&client);",
   "apres": "                let _ = client;",
   "cmd": [
    "cargo",

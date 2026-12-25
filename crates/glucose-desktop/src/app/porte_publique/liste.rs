@@ -5,6 +5,7 @@
 //! Deux fenêtres montrent cette liste : « Les IA qui ont ta porte », et « Les accès à ce document »
 //! de Collaborer. Chacune la compose, y répond et la rouvre par ce fichier.
 
+use super::documents::dire_les_introuvables;
 use super::tues::a_redemande;
 use super::une_ligne_par_ia;
 use crate::agents::porte;
@@ -32,6 +33,8 @@ const AILLEURS: &str =
 /// Une rangée de la liste.
 enum Rangee<'a> {
     Ia(&'a Accord),
+    /// Une IA qui a d'autres documents, et à qui celui-ci a été refusé (ACCES-6).
+    PasIci(&'a Accord),
     /// Une adresse refusée, et combien de fois elle a redemandé (TUES-1).
     Refusee(String, u32),
 }
@@ -39,21 +42,26 @@ enum Rangee<'a> {
 impl Rangee<'_> {
     fn cle(&self) -> String {
         match self {
-            Rangee::Ia(a) => a.client_id.clone(),
+            Rangee::Ia(a) | Rangee::PasIci(a) => a.client_id.clone(),
             Rangee::Refusee(hote, _) => hote.clone(),
         }
+    }
+
+    /// Sa question peut se rouvrir : un accès d'avant, ou ce document refusé.
+    fn attend(&self, a: &Accord) -> bool {
+        matches!(self, Rangee::PasIci(_)) || a.attend_sa_reponse()
     }
 
     /// Son bouton, la liste qui y répond, et ce qui se lit à côté.
     fn bouton(&self, maintenant: u64) -> (String, Famille, String) {
         match self {
             // Sa question propose aussi de le lui reprendre.
-            Rangee::Ia(a) if a.attend_sa_reponse() => (
+            Rangee::Ia(a) | Rangee::PasIci(a) if self.attend(a) => (
                 format!("Répondre à {}", a.signature()),
                 Famille::IaARepondre,
                 a.visite(maintenant),
             ),
-            Rangee::Ia(a) => (
+            Rangee::Ia(a) | Rangee::PasIci(a) => (
                 format!("Retirer {}", a.signature()),
                 Famille::IaARetirer,
                 a.visite(maintenant),
@@ -69,12 +77,14 @@ impl Rangee<'_> {
     /// La visite se lit à côté du bouton ; ici, ce que l'accès permet.
     fn permis(&self, maintenant: u64) -> String {
         match self {
-            Rangee::Ia(a) => {
-                let attend = match a.attend_sa_reponse() {
-                    true => " ; attend ta réponse, et ne fait rien d'ici là",
-                    false => "",
+            Rangee::Ia(a) | Rangee::PasIci(a) => {
+                let attend = match self {
+                    Rangee::PasIci(_) => " ; tu lui as refusé le document ouvert",
+                    _ if a.attend_sa_reponse() => " ; attend ta réponse, et ne fait rien d'ici là",
+                    _ => "",
                 };
-                format!("• {} : {}{attend}", a.signature(), a.permis(maintenant))
+                let (permis, manque) = (a.permis(maintenant), dire_les_introuvables(a));
+                format!("• {} : {permis}{manque}{attend}", a.signature())
             }
             Rangee::Refusee(hote, _) => {
                 format!("• {hote} : n'a pas ta porte, et ne pose plus de question")
@@ -159,7 +169,18 @@ impl GlucoseApp {
             .map(|(hote, fois)| Rangee::Refusee(hote.into(), fois))
             .collect();
         let personne = accords.is_empty() && illisible.is_none();
-        let mut rangees: Vec<Rangee> = accords.iter().map(Rangee::Ia).collect();
+        let ici = self.document_tenu();
+        let tues = &self.lancement.agents.acces.tues;
+        let pas_ici = |a: &Accord| {
+            (a.lesquels()).is_some_and(|ou| !ou.couvre(ici.as_deref()))
+                && tues.se_tait_ici(&a.hote, ici.as_deref())
+        };
+        let mut rangees: Vec<Rangee> = (accords.iter())
+            .map(|a| match pas_ici(a) {
+                true => Rangee::PasIci(a),
+                false => Rangee::Ia(a),
+            })
+            .collect();
         rangees.extend(refusees);
         let dernier = rangees.len().saturating_sub(1);
         let montrees = &mut self.lancement.agents.ia_montrees;
@@ -193,7 +214,7 @@ impl GlucoseApp {
             format!("On ne sait pas qui a ta porte : {e}.")
         } else if ailleurs && !vues.is_empty() {
             let vues = vues.iter().filter_map(|r| match r {
-                Rangee::Ia(a) => Some(*a),
+                Rangee::Ia(a) | Rangee::PasIci(a) => Some(*a),
                 Rangee::Refusee(..) => None,
             });
             format!("{}\n\n{AILLEURS}", une_ligne_par_ia(vues))
@@ -216,7 +237,7 @@ impl GlucoseApp {
     }
 
     /// La même fenêtre, relue, sous ce qui vient d'avoir lieu.
-    fn redire_les_ia(&mut self, note: &str) {
+    pub(super) fn redire_les_ia(&mut self, note: &str) {
         // « Fermer » prend une rangée.
         let mut liste = self.lister_les_ia(MONTRES - 1);
         liste.choix.push(("Fermer".into(), Reponse::Annuler));
@@ -259,7 +280,7 @@ impl GlucoseApp {
             }
             Reponse::De(Famille::IaARetirer, rang) => {
                 let client = montrees.clients.get(rang)?.clone();
-                return Some(self.retirer_l_ia(&client));
+                return self.retirer_ou_demander_lequel(&client);
             }
             Reponse::De(Famille::AdresseRefusee, rang) => {
                 let hote = montrees.clients.get(rang)?.clone();

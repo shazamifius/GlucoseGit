@@ -173,7 +173,7 @@ fn tues_568_la_porte_rouverte_se_souvient() {
 /// **« Plus tard » se range pareil** : l'adresse ne contourne pas sa réponse en demandant un accès neuf.
 #[test]
 fn tues_568_plus_tard_tait_aussi_l_adresse() {
-    let mut porte = ouverte("tues-568-plus-tard", vec![d_avant(Droits::Lire)]);
+    let mut porte = ouverte("tues-568-plus-tard", vec![d_avant(false)]);
     porte.appeler("glucose_lire", &Json::objet([]));
     assert_eq!(question_de(&porte.app), Some("meta.ai"));
     repondre(&mut porte.app, Touche::Annuler);
