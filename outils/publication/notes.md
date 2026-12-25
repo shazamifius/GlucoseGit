@@ -30,6 +30,7 @@
 * **`Ctrl+S` dit vrai** : il ne parle plus d'échec quand votre document est bien écrit.
 * **Le disque refuse encore quand vous quittez** : la question revient, au lieu d'un simple message.
 * **La Time Machine dit qu'elle attend le disque**, et reprend seule.
+* **Un nœud revenu par la Time Machine ne se confond plus avec un nœud neuf.** Après avoir rouvert Glucose, écrire dans l'un pouvait changer l'autre.
 
 **Dans un canevas partagé**
 

@@ -323,6 +323,8 @@ impl Store {
         };
         self.project = voulu;
         self.laisser_a_dire(Ramenes::default());
+        // Un nœud revient d'une session passée : son numéro n'est plus à donner (ID-1, 🐞 338).
+        self.resync_next_id();
         // Restaurer peut retirer ce qu'on avait choisi : la sélection ne pointe jamais dans le
         // vide, comme après un Ctrl+Z (sinon « 1 sélectionné » reste affiché sur un fantôme).
         oublier_les_retires(self, &t);

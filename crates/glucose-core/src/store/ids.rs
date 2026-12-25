@@ -327,6 +327,25 @@ mod tests {
         assert!(!s.id_exists("inconnu"));
     }
 
+    /// **Restaurer un état d'une session passée** : le nœud qui revient porte un numéro que cette session n'a jamais vu ; le
+    /// prochain nœud n'en prend pas le nom. Deux nœuds du même nom, et écrire dans l'un change l'autre (🐞 338).
+    #[test]
+    fn test_un_noeud_rendu_par_la_time_machine_garde_son_nom_pour_lui() {
+        use crate::types::Annotation;
+        let mut s = Store::new("x");
+        let t = s.project.boards[0].id.clone();
+        let vide = s.project.clone();
+        let id = s.generate_id("text");
+        s.add_annotation(&t, Annotation::text(&id, 0.0, 0.0, "d'hier"));
+        let hier = s.project.clone();
+        // Effacé, Glucose fermé, puis rouvert.
+        let mut s = Store::new("x");
+        s.load_project(vide);
+        let retour = crate::store::journal::difference(&s.project, &hier).unwrap();
+        assert!(s.appliquer_comme_un_geste(retour));
+        assert_ne!(s.generate_id("text"), id);
+    }
+
     /// **Un identifiant choisi ailleurs que par le compteur le fait passer au-delà de son numéro.**
     #[test]
     fn test_retenir_l_id_fait_passer_le_compteur_au_dela() {

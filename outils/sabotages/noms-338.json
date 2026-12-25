@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "338 — un nœud neuf prend le nom d'un nœud rendu par la Time Machine",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "        self.resync_next_id();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendu_par_la_time_machine"
+  ]
+ }
+]
