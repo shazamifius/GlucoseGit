@@ -142,5 +142,167 @@
    "--",
    "nom_329"
   ]
+ },
+ {
+  "nom": "NOM-329 — le nom part aussi des photos discrètes",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
+  "avant": "entiere.then(|| Course::Nom { cle: cle.clone() })",
+  "apres": "Some(Course::Nom { cle: cle.clone() })",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — le nom d'une photo entière ne part pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
+  "avant": "entiere.then(|| Course::Nom { cle: cle.clone() })",
+  "apres": "(entiere && cle.is_empty()).then(|| Course::Nom { cle: cle.clone() })",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — le nom part sans ses octets",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos/noms.rs",
+  "avant": "    if matches!(objets.source(&cle), None | Some(Source::Dehors(_))) {",
+  "apres": "    if matches!(objets.source(&cle), Some(Source::Dehors(_))) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — un nom reçu renomme une photo d'ici",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos/noms.rs",
+  "avant": "if deja || !cle",
+  "apres": "if deja && cle.is_empty() || !cle",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — un chemin reçu passe pour un nom",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos/noms.rs",
+  "avant": "        && !nom.contains(['/', '\\\\'])\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — un nom trop long passe",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos/noms.rs",
+  "avant": "        && nom.len() <= NOM_AU_PLUS\n",
+  "apres": "        && nom.len() <= NOM_AU_PLUS * 2\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — un caractère invisible passe",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos/noms.rs",
+  "avant": "        && !nom.chars().any(char::is_control)\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — le nom d'une photo d'un autre document se retient",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos/noms.rs",
+  "avant": "        if !ici {\n",
+  "apres": "        if !ici && nom.is_empty() {\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_329"
+  ]
+ },
+ {
+  "nom": "NOM-329 — la lettre perd le nom",
+  "fichier": "crates/glucose-core/src/salle/lettre.rs",
+  "avant": "            w.u8(NOM_DE_PHOTO);\n            w.text(cle);\n            w.text(nom);\n",
+  "apres": "            w.u8(NOM_DE_PHOTO);\n            w.text(cle);\n            w.text(cle);\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "lettre_une"
+  ]
  }
 ]

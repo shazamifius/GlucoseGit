@@ -389,9 +389,11 @@ ces numéros. Un copyright, lui, part avec, et
 l'image ne change pas. **Votre document garde vos photos entières.** Pour tout envoyer : *Collaborer → Ce que disent tes
 photos…*.
 
-Ce qui part encore tel quel : les vidéos et les GIF. **Le nom du fichier** part aussi dans un canevas partagé, quel que soit
-ce réglage : « anniversaire Léa Lyon.jpg » se lit chez les autres. Renommez-le avant de le poser, s'il en dit trop. Les photos partagées avant cette version ont
-été envoyées telles quelles. Et un fichier `.glucose` que vous envoyez vous-même porte vos originaux, lieu compris.
+**Le nom du fichier reste chez vous** aussi : « anniversaire Léa Lyon.jpg » s'appelle « image.jpg » chez les autres. Il ne part que si
+vous choisissez de tout envoyer. Une photo posée avec une version d'avant la beta.34 garde son nom dans le document, et le dit encore.
+
+Ce qui part encore tel quel : les vidéos et les GIF. Les photos partagées avant que ce réglage existe ont été envoyées
+telles quelles. Et un fichier `.glucose` que vous envoyez vous-même porte vos originaux, lieu et nom compris.
 
 ### Réseau fermé, ou machine gérée : couper la recherche de mises à jour
 

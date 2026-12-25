@@ -129,6 +129,14 @@ fn lettre_une_lettre_se_relit_et_signe_chez_l_autre() {
                 y: 1e6,
             },
         ),
+        // Le nom d'une photo, à part de ses octets (fiche 329).
+        (
+            Main::Humain,
+            Corps::NomDePhoto {
+                cle: "fichier:a/b/image.jpg".into(),
+                nom: "plan façade.jpg".into(),
+            },
+        ),
         // Les octets d'une photo, et une demande (B1) : ce qui passe sans être gardé.
         (
             Main::Humain,

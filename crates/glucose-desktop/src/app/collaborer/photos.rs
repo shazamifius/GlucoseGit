@@ -19,6 +19,10 @@
 //! quelques mégaoctets copiés), et attend ceux qu'un ouvrier a promis — une photo collée part avec
 //! son geste avant d'être encodée. **Il ne lit que le registre** : jamais un chemin qu'une clé
 //! nommerait, sans quoi n'importe qui demanderait `~/.ssh/…` et le recevrait.
+//!
+//! **Son nom** suit ses octets, dans une lettre à lui, si elle part entière ([`noms`]).
+
+mod noms;
 
 use super::signature::Qui;
 use crate::app::GlucoseApp;
@@ -63,6 +67,10 @@ enum Course {
         cle: String,
         entiere: bool,
     },
+    /// Le nom de cette photo, si ce document le garde : après ses octets (fiche 329).
+    Nom {
+        cle: String,
+    },
     Demande {
         cles: Vec<String>,
         bonjour: bool,
@@ -106,9 +114,12 @@ impl Photos {
         }
     }
 
-    /// Les octets de cette photo partiront dès qu'ils seront là.
+    /// Les octets de cette photo partiront dès qu'ils seront là ; son nom les suit si elle part `entiere`.
     pub(super) fn porter(&self, cle: String, entiere: bool) {
-        let _ = self.facteur.send(Course::Photo { cle, entiere });
+        let nom = entiere.then(|| Course::Nom { cle: cle.clone() });
+        for course in std::iter::once(Course::Photo { cle, entiere }).chain(nom) {
+            let _ = self.facteur.send(course);
+        }
     }
 
     /// Faire venir la vidéo `cle` à partir de l'octet `depuis` (fiche 239).
@@ -169,6 +180,10 @@ fn porter(
                 };
                 (Corps::Objet { cle, octets }, true, None)
             }
+            Course::Nom { cle } => match noms::a_dire(objets, cle) {
+                Some(corps) => (corps, true, None),
+                None => continue,
+            },
             Course::Demande { cles, bonjour } => (Corps::Demande { cles, bonjour }, false, None),
             Course::VideoDemande { cle, depuis } => {
                 (Corps::VideoDemande { cle, depuis }, false, None)
@@ -326,6 +341,7 @@ impl GlucoseApp {
     pub(super) fn une_lettre_qui_passe(&mut self, lettre: Lettre) {
         match lettre.corps {
             Corps::Objet { cle, octets } => self.recevoir_la_photo(cle, octets),
+            Corps::NomDePhoto { cle, nom } => self.recevoir_un_nom(&cle, &nom),
             Corps::Demande { cles, bonjour } => {
                 let entieres = self.photos_entieres();
                 let Some(cp) = self.lancement.agents.partage.as_mut() else {

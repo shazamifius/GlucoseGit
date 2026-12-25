@@ -26,6 +26,7 @@ const VIDEO_DEMANDE: u8 = 7;
 const VIDEO_MORCEAU: u8 = 8;
 const ECRIT: u8 = 9;
 const LECTURE: u8 = 10;
+const NOM_DE_PHOTO: u8 = 11;
 
 /// **Ce que dit la lettre.**
 #[derive(Debug, Clone, PartialEq)]
@@ -98,6 +99,13 @@ pub enum Corps {
     /// connaît pas la jette (la beta.6) ou la dit illisible dans son journal, sans rien perdre.
     Lecture {
         jusqu_au_schema: u16,
+    },
+    /// **Le nom d'une photo** (fiche 329), que sa clé ne dit pas : il ne part que si celui qui la pose envoie ses photos
+    /// entières, juste après ses octets. Elle passe, ni gardée ni numérotée : une version qui ne la connaît pas la dit
+    /// illisible dans son journal, sans rien perdre.
+    NomDePhoto {
+        cle: String,
+        nom: String,
     },
 }
 
@@ -272,6 +280,10 @@ fn lire_corps(r: &mut Reader<'_>, schema: u16) -> CoreResult<Corps> {
         LECTURE => Corps::Lecture {
             jusqu_au_schema: r.u16()?,
         },
+        NOM_DE_PHOTO => Corps::NomDePhoto {
+            cle: r.text()?,
+            nom: r.text()?,
+        },
         s => {
             return Err(CoreError::DeserializationError(format!(
                 "une lettre inconnue ({s})"
@@ -351,6 +363,11 @@ fn ecrire_corps(w: &mut Writer, corps: &Corps) {
         Corps::Lecture { jusqu_au_schema } => {
             w.u8(LECTURE);
             w.u16(*jusqu_au_schema);
+        }
+        Corps::NomDePhoto { cle, nom } => {
+            w.u8(NOM_DE_PHOTO);
+            w.text(cle);
+            w.text(nom);
         }
     }
 }

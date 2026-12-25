@@ -57,6 +57,11 @@ impl ArbreUi {
         true
     }
 
+    /// Ce que l'arbre montre a changé sans que le document change : le nom d'une photo est arrivé.
+    pub fn a_relire(&mut self) {
+        self.pour = None;
+    }
+
     /// **Plie ou déplie** une membrane : ce qu'elle contient se cache, ou reparaît.
     pub fn basculer(&mut self, id: &str) {
         if !self.pliees.remove(id) {

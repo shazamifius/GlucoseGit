@@ -35,7 +35,8 @@ impl GlucoseApp {
         let (etat, bouton) = match self.photos_entieres() {
             false => (
                 "Les photos que tu envoies à un canevas partagé, ou que tu exportes en SVG ou en page web, partent sans le lieu, l'auteur, le propriétaire ni les \
-                 numéros de série que ton appareil y a écrits. Un copyright, lui, part avec.\n\nL'image ne change pas, et \
+                 numéros de série que ton appareil y a écrits. Un copyright, lui, part avec. Dans un canevas partagé, le nom du \
+                 fichier reste chez toi ; une photo posée avec une version d'avant le dit encore.\n\nL'image ne change pas, et \
                  ton document garde tes photos entières. Ton autre appareil les reçoit comme les autres : sans leur lieu.",
                 (
                     "Envoyer les photos avec leur lieu et leur auteur".into(),
@@ -44,7 +45,7 @@ impl GlucoseApp {
             ),
             true => (
                 "Les photos que tu envoies à un canevas partagé, ou que tu exportes en SVG ou en page web, partent entières : avec le lieu, l'auteur, le propriétaire et \
-                 les numéros de série que ton appareil y a écrits.",
+                 les numéros de série que ton appareil y a écrits. Dans un canevas partagé, le nom du fichier part aussi.",
                 (
                     "Envoyer les photos sans leur lieu ni leur auteur".into(),
                     DISCRETES,
@@ -54,9 +55,7 @@ impl GlucoseApp {
         let question = Question {
             titre: "Collaborer › Ce que disent tes photos".into(),
             texte: format!(
-                "{etat}\n\nUne vidéo part toujours telle quelle, un GIF aussi. Dans un canevas partagé, \
-                 les autres voient aussi le nom du fichier : renomme-le avant de le poser, s'il en dit \
-                 trop.\n\nCe qui est déjà parti ne se rappelle pas."
+                "{etat}\n\nUne vidéo part toujours telle quelle, un GIF aussi.\n\nCe qui est déjà parti ne se rappelle pas."
             ),
             choix: vec![
                 bouton,

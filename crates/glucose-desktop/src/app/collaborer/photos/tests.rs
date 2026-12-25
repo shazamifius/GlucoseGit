@@ -685,3 +685,70 @@ fn rideau_284_qui_devine_la_cle_ne_recoit_rien() {
 }
 
 mod discretes;
+
+const NEUVE: &str = "fichier:d0/e1/image.jpg";
+
+/// **Le nom d'une photo ne part que si elle part entière**, après ses octets, comme eux : la salle le refuse d'un lecteur.
+#[test]
+fn nom_329_le_nom_part_apres_une_photo_entiere_seulement() {
+    let objets = Objets::nouveau();
+    objets.poser(NEUVE, Source::Memoire(Arc::new(vec![7])));
+    objets.nommer(NEUVE, "plan-facade-v3.jpg");
+    objets.nommer("fichier:d0/e2/image.jpg", "sans ses octets.jpg");
+    let (expediteur, ordres) = mpsc::sync_channel(8);
+    let photos = Photos::lancer(Arc::clone(&objets), expediteur, qui());
+    photos.porter(NEUVE.into(), false);
+    photos.porter("fichier:d0/e2/image.jpg".into(), true);
+    photos.porter(NEUVE.into(), true);
+    let parties: Vec<_> = (0..3)
+        .filter_map(|_| lettre_partie(&ordres, AU_PLUS))
+        .collect();
+    let octets = Corps::Objet {
+        cle: NEUVE.into(),
+        octets: vec![7],
+    };
+    let nom = Corps::NomDePhoto {
+        cle: NEUVE.into(),
+        nom: "plan-facade-v3.jpg".into(),
+    };
+    assert_eq!(
+        parties,
+        [(octets.clone(), true), (octets, true), (nom, true)]
+    );
+    assert!(lettre_partie(&ordres, ASSEZ).is_none(), "rien d'autre");
+}
+
+/// **Un nom reçu nomme la photo de ce document**, une fois : ni celle d'un autre, ni une déjà nommée, ni par un chemin.
+#[test]
+fn nom_329_un_nom_recu_nomme_une_photo_d_ici_une_seule_fois() {
+    let mut app = app_sans_les_octets();
+    let board = app.store.project.active_board_id.clone();
+    let mut img = BoardImage::new("neuve", 0.0, 0.0, 10.0, 10.0);
+    img.src = Some(NEUVE.into());
+    app.store.add_image(&board, img);
+    let mut dire = |cle: &str, nom: &str| {
+        app.une_lettre_qui_passe(d_alice(Corps::NomDePhoto {
+            cle: cle.into(),
+            nom: nom.into(),
+        }));
+        app.disque.objets.noms().retenu(cle).map(str::to_string)
+    };
+    for mauvais in [
+        "",
+        "  ",
+        "../secret.jpg",
+        "C:\\x.jpg",
+        "a\nb.jpg",
+        &"é".repeat(128),
+    ] {
+        assert_eq!(dire(NEUVE, mauvais), None, "{mauvais:?}");
+    }
+    assert_eq!(dire("fichier:d0/e9/image.jpg", "ailleurs.jpg"), None);
+    assert_eq!(
+        dire(CLE, "collee.png"),
+        None,
+        "sa clé n'est pas celle d'un fichier"
+    );
+    assert_eq!(dire(NEUVE, "plan.jpg").as_deref(), Some("plan.jpg"));
+    assert_eq!(dire(NEUVE, "autre.jpg").as_deref(), Some("plan.jpg"));
+}

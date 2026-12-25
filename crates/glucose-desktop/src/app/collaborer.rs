@@ -456,7 +456,8 @@ impl GlucoseApp {
                 | Corps::VideoDemande { .. }
                 | Corps::VideoMorceau { .. }
                 | Corps::Ecrit { .. }
-                | Corps::Lecture { .. },
+                | Corps::Lecture { .. }
+                | Corps::NomDePhoto { .. },
             ) => {}
         }
     }
