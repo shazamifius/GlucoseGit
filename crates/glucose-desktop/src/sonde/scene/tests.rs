@@ -205,6 +205,29 @@ fn titre_1_une_membrane_qui_bouge_salit_son_titre() {
     );
 }
 
+/// **ANCRE-1 — une flèche se repeint là où on la voit**, pas là où le document garde sa copie : glissée avec un texte qui
+/// n'est pas un de ses bouts, sa copie part au loin, et son tracé reste.
+#[test]
+fn ancre_1_une_fleche_se_repeint_la_ou_on_la_voit() {
+    let mut app = application();
+    let board = app.store.project.active_board_id.clone();
+    let c = Annotation::text("c", 100.0, 700.0, "trois");
+    app.store.add_annotation(&board, c);
+    app.store.select_annotation("f".into(), false);
+    app.store.select_annotation("c".into(), true);
+    app.store.glisser_la_selection(&board, (0.0, 5000.0));
+    app.store.clear_selection();
+    let trace = (550.0, 320.0);
+    let copie =
+        (app.store.active_board()).and_then(|b| b.annotations.iter().find(|a| a.id() == "f"));
+    let copie = copie.expect("la flèche").encre();
+    assert!(!couvre(&[copie], trace), "la copie est partie : {copie:?}");
+    let mut sonde = sonde_au_repos(&mut app);
+    app.store.select_annotation("a".into(), false);
+    let z = zones(sonder(&mut app, &mut sonde));
+    assert!(couvre(&z, trace), "la flèche s'allume : {z:?}");
+}
+
 /// **LIEN-4 — la souris qui s'approche d'un lien le rallume** (fiche 281) : douze liens à l'écran
 /// pâlissent ; la main près du premier, seul lui se repeint.
 #[test]

@@ -50,17 +50,40 @@ pub enum Genre {
     Nombre,
 }
 
-/// **Un clavier du système.** Chaque demande part dans la file du fil de l'interface d'Android
-/// (`write_work`, lu dans `GameActivity.cpp`) : elle n'est pas faite quand l'appel rend la main.
+/// **Où en est le clavier** (CLAVIER-2) : ce qu'il tient, et de quoi c'est parti.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Lu {
+    pub etat: EtatDuClavier,
+    /// Il monte à chaque changement, qu'il vienne d'une touche ou de Glucose.
+    pub rang: u64,
+    /// Le numéro du dernier envoi de Glucose qu'il a pris ; zéro s'il n'en a pris aucun.
+    pub sur: u64,
+}
+
+/// **Ce que Glucose confie au clavier.**
+#[derive(Clone, Copy, Debug)]
+pub struct Envoi<'a> {
+    /// Ce qu'il tiendra. **Le mot qu'il compose y garde sa place** : un clavier redit son mot
+    /// entier à chaque lettre, et l'écrirait une seconde fois s'il ne le retrouvait pas. Sans
+    /// composition, le clavier laisse son mot, et ce qu'il en disait encore ne compte plus.
+    pub etat: &'a EtatDuClavier,
+    pub numero: u64,
+    /// Le clavier ne le prend que s'il en est encore à ce rang : une lettre tapée entre-temps
+    /// l'en empêche, et rien ne l'efface. Sans rang, il le prend toujours — une saisie neuve.
+    pub rang: Option<u64>,
+}
+
+/// **Un clavier du système.** Chaque demande part dans la file du fil de l'interface d'Android :
+/// elle n'est pas faite quand l'appel rend la main. La file garde leur ordre.
 pub trait Clavier: Send {
-    /// Sortir le clavier, sur cette saisie.
-    fn montrer(&self, etat: &EtatDuClavier, genre: Genre);
-    /// Remplacer ce qu'il tient, sans le sortir : Glucose a changé la saisie lui-même.
-    fn ecrire(&self, etat: &EtatDuClavier);
+    /// Sortir le clavier, réglé sur ce qu'on écrit.
+    fn montrer(&self, genre: Genre);
+    /// Remplacer ce qu'il tient, s'il n'a pas changé depuis.
+    fn ecrire(&self, envoi: Envoi<'_>);
     /// Le rentrer : la saisie est finie.
     fn cacher(&self);
     /// Ce qu'il tient maintenant — peut-être pas encore ce qu'on vient de lui écrire.
-    fn lire(&self) -> EtatDuClavier;
+    fn lire(&self) -> Lu;
 }
 
 static CLAVIER: Mutex<Option<Box<dyn Clavier>>> = Mutex::new(None);

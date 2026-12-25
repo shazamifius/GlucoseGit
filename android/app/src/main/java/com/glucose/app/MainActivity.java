@@ -21,13 +21,17 @@ import android.os.Bundle;
 import android.os.StatFs;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
+import android.text.Selection;
 import android.text.Spanned;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -42,6 +46,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.WindowInsetsCompat;
 import com.google.androidgamesdk.GameActivity;
 import com.google.androidgamesdk.gametextinput.InputConnection;
+import com.google.androidgamesdk.gametextinput.State;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -91,6 +96,135 @@ public class MainActivity extends GameActivity {
     public void onEditorAction(int action) {
         onKeyDown(KeyEvent.KEYCODE_ENTER, new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
         onKeyUp(KeyEvent.KEYCODE_ENTER, new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
+    }
+
+    /** Ce que tient le clavier, à chaque changement : voir `Lu`, dans `plateforme/clavier.rs`. */
+    private static native void recevoirLeClavier(
+            String texte, int ancre, int tete, int de, int a, long rang, long sur);
+
+    /** Ce que le clavier tient, son rang, et le dernier envoi pris : le fil de l'interface seul y touche. */
+    private State tenu = new State("", 0, 0, -1, -1);
+
+    private long rangDuClavier;
+    private long dernierEnvoi;
+    private boolean envoiEnCours;
+
+    /** Le lien du clavier avec le texte : `GameActivity` le garde pour elle, sauf en le disant ici. */
+    private InputConnection lien;
+
+    @Override
+    protected void setInputConnectionNative(long poignee, InputConnection lien) {
+        this.lien = lien;
+        super.setInputConnectionNative(poignee, lien);
+    }
+
+    /** **Chaque changement du clavier va droit à Glucose**, avec son rang ; puis `super` réveille sa boucle. */
+    @Override
+    public void stateChanged(State etat, boolean parti) {
+        if (envoiEnCours) {
+            return;
+        }
+        if (!pareils(etat, tenu)) {
+            rangDuClavier++;
+        }
+        tenu = etat;
+        recevoirLeClavier(
+                etat.text,
+                etat.selectionStart,
+                etat.selectionEnd,
+                etat.composingRegionStart,
+                etat.composingRegionEnd,
+                rangDuClavier,
+                dernierEnvoi);
+        super.stateChanged(etat, parti);
+    }
+
+    /**
+     * **Glucose confie un texte au clavier** (CLAVIER-2) — s'il en est encore au rang d'où part
+     * l'envoi, et si ce qu'il tient est bien ce que Glucose a lu : une lettre tapée entre-temps
+     * l'emporte, et Glucose, qui la lit, recommence. Un rang négatif : une saisie neuve, toujours
+     * prise.
+     *
+     * <p>Le mot que le clavier compose est de `de` à `a`, et le clavier continue de l'écrire. Sans
+     * mot, il se relance : ce qu'il en disait encore se perd avec lui.
+     */
+    public void ecrireAuClavier(
+            String ecrit, int ancre, int tete, int de, int a, long numero, long rang) {
+        runOnUiThread(
+                () -> {
+                    Editable texte = lien.getEditable();
+                    State tient = etatDe(texte);
+                    if (rang >= 0 && (rang != rangDuClavier || !pareils(tient, tenu))) {
+                        stateChanged(tient, false);
+                        return;
+                    }
+                    boolean relancer = rang < 0 || (tient.composingRegionStart >= 0 && de < 0);
+                    envoiEnCours = true;
+                    try {
+                        if (relancer) {
+                            setTextInputState(new State(ecrit, ancre, tete, -1, -1));
+                        } else {
+                            poser(texte, new State(ecrit, ancre, tete, de, a));
+                        }
+                    } finally {
+                        envoiEnCours = false;
+                    }
+                    rangDuClavier++;
+                    dernierEnvoi = numero;
+                    tenu = etatDe(texte);
+                    stateChanged(tenu, false);
+                });
+    }
+
+    /** Change le texte sous le clavier sans le relancer, comme un champ d'Android le fait. */
+    private void poser(Editable texte, State voulu) {
+        if (!voulu.text.contentEquals(texte)) {
+            texte.replace(0, texte.length(), voulu.text);
+        }
+        int fin = texte.length();
+        if (voulu.composingRegionStart >= 0) {
+            lien.setComposingRegion(voulu.composingRegionStart, voulu.composingRegionEnd);
+        }
+        Selection.setSelection(
+                texte, Math.min(voulu.selectionStart, fin), Math.min(voulu.selectionEnd, fin));
+        State pose = etatDe(texte);
+        getSystemService(InputMethodManager.class)
+                .updateSelection(
+                        mSurfaceView,
+                        Math.min(pose.selectionStart, pose.selectionEnd),
+                        Math.max(pose.selectionStart, pose.selectionEnd),
+                        pose.composingRegionStart,
+                        pose.composingRegionEnd);
+    }
+
+    private static State etatDe(Editable texte) {
+        return new State(
+                texte.toString(),
+                Math.max(Selection.getSelectionStart(texte), 0),
+                Math.max(Selection.getSelectionEnd(texte), 0),
+                BaseInputConnection.getComposingSpanStart(texte),
+                BaseInputConnection.getComposingSpanEnd(texte));
+    }
+
+    private static boolean pareils(State un, State autre) {
+        return un.text.equals(autre.text)
+                && un.selectionStart == autre.selectionStart
+                && un.selectionEnd == autre.selectionEnd
+                && un.composingRegionStart == autre.composingRegionStart
+                && un.composingRegionEnd == autre.composingRegionEnd;
+    }
+
+    /** Sort le clavier, réglé sur ce qu'on écrit — dans la même file que ce qu'on lui confie. */
+    public void montrerLeClavier(int genre, int action, int options) {
+        runOnUiThread(
+                () -> {
+                    setImeEditorInfoFields(genre, action, options);
+                    lien.setSoftKeyboardActive(true, 0);
+                });
+    }
+
+    public void cacherLeClavier() {
+        runOnUiThread(() -> lien.setSoftKeyboardActive(false, 0));
     }
 
     /** Ce que le clavier écrit va-t-il dans un champ d'une ligne ? */

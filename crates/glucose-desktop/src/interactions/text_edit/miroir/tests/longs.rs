@@ -211,7 +211,7 @@ fn test_clavier_4_une_longue_selection_garde_son_milieu() {
     accorder(&mut app, &faux);
     let mut etat = faux.tient();
     etat.selection.1 -= 1;
-    faux.0.lock().unwrap().tient = etat;
+    faux.tenir(etat);
     app.suivre_le_clavier();
     let s = app.editing_session.as_ref().unwrap().selection;
     let dernier = texte.chars().next_back().unwrap().len_utf8();
@@ -229,8 +229,10 @@ fn test_clavier_4_le_bout_de_la_fenetre_est_le_bout_du_texte() {
         let (mut app, faux) = au_telephone(&texte, 0.0);
         choisir(&mut app, ou, ou);
         accorder(&mut app, &faux);
-        let fin = faux.tient().texte.encode_utf16().count();
-        faux.0.lock().unwrap().tient.selection = (de * fin, a * fin);
+        let mut etat = faux.tient();
+        let fin = etat.texte.encode_utf16().count();
+        etat.selection = (de * fin, a * fin);
+        faux.tenir(etat);
         accorder(&mut app, &faux);
         (app, faux)
     };
@@ -406,11 +408,11 @@ fn test_clavier_5_ce_qui_etait_selectionne_se_remplace() {
 fn test_clavier_5_ce_que_le_clavier_compose_se_recrit_en_entier() {
     let (mut app, faux) = au_telephone("", 0.0);
     accorder(&mut app, &faux);
-    faux.0.lock().unwrap().tient = EtatDuClavier {
+    faux.tenir(EtatDuClavier {
         texte: "bonsoir a tous".into(),
         selection: (14, 14),
         composition: Some((0, 14)),
-    };
+    });
     app.suivre_le_clavier();
     faux.taper("Merci d'être là", 15);
     app.suivre_le_clavier();
@@ -433,7 +435,7 @@ fn test_clavier_4_une_lettre_partie_pendant_que_la_fenetre_bouge_entre_a_sa_plac
 }
 
 /// Glucose a changé la saisie pendant que le clavier écrivait : ce qu'il rend part d'un texte
-/// périmé, et ne défait pas le geste.
+/// périmé, et ne défait pas le geste — ni ne se perd (🐞 334).
 #[test]
 fn test_clavier_5_un_etat_perime_ne_defait_pas_un_geste() {
     let (mut app, faux) = au_telephone("le chat dort bien", 0.0);
@@ -442,7 +444,8 @@ fn test_clavier_5_un_etat_perime_ne_defait_pas_un_geste() {
     app.apply_text_command(Command::Insert("un chien".into()), false);
     faux.taper("le chat dort! bien", 13);
     accorder(&mut app, &faux);
-    assert_eq!(texte_de(&app), "un chien dort bien");
+    accorder(&mut app, &faux);
+    assert_eq!(texte_de(&app), "un chien dort! bien");
     assert!(!refus_dit(&app), "rien n'est illisible");
-    assert_eq!(faux.tient().texte, "un chien dort bien");
+    assert_eq!(faux.tient().texte, "un chien dort! bien");
 }

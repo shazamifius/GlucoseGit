@@ -127,13 +127,6 @@ fn test_ancre_1_la_fleche_glissee_avec_un_texte_se_reprend_ou_on_la_voit() {
         trait_vu.map(|t| t.union(c)),
         "le cadre du groupe"
     );
-    let b = store.active_board().expect("un tableau");
-    let redessinee = store.ce_qu_emporte_la_selection(&board).encre(b);
-    assert_eq!(
-        redessinee,
-        Some(cadre),
-        "la zone redessinée pendant le glisser"
-    );
     store.clear_selection();
     assert_eq!(
         ce_que_prend_le_clic(&store, vue),

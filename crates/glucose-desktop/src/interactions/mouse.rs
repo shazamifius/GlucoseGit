@@ -265,6 +265,7 @@ impl GlucoseApp {
     /// Enfoncement d'un bouton de la souris.
     pub fn handle_mouse_down(&mut self, button: MouseButton, screen_w: f32, screen_h: f32) {
         self.taire_le_nom_du_bouton();
+        self.recueillir_le_clavier();
         // Un message à lire tombe au premier appui ; appuyer sur lui le ferme, et l'appui ne va
         // pas plus loin.
         let p = self.pointer();

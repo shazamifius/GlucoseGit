@@ -42,11 +42,62 @@ pub(super) struct Confie {
 }
 
 /// Ce que le clavier a changé, dit dans la saisie entière.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Reecriture {
     pub plage: Range<usize>,
     pub ecrit: String,
     pub selection: Selection,
+}
+
+impl Reecriture {
+    /// **La même réécriture, dans la saisie d'à présent** : elle part de `base`, que Glucose a pu
+    /// changer depuis. Ce que chacun a écrit reste ; ce que l'un des deux a retiré est parti. Au même
+    /// endroit, ce que le clavier écrit vient après — sauf s'il continue le mot qu'il compose
+    /// (`en_mot`), qui reste d'un seul tenant.
+    pub fn portee(
+        &self,
+        en_mot: bool,
+        (base, choisi): (&str, Selection),
+        (texte, selection): (&str, Selection),
+    ) -> Self {
+        let (retire, pose) = epissure(base, texte);
+        let change = !retire.is_empty() || !pose.is_empty();
+        if !change && selection == choisi {
+            return self.clone();
+        }
+        let ajoute = retire.start + pose.len();
+        let (de, a) = (self.plage.start, self.plage.end);
+        let entoure = change && de < retire.start && a > retire.end;
+        let plage = match () {
+            () if !change || (a <= retire.start && (de < retire.start || en_mot)) => de..a,
+            () if de >= retire.end => ajoute + de - retire.end..ajoute + a - retire.end,
+            () => {
+                let debut = if de < retire.start { de } else { ajoute };
+                let fin = match a > retire.end {
+                    true => ajoute + a - retire.end,
+                    false if de < retire.start => retire.start,
+                    false => ajoute,
+                };
+                debut..fin
+            }
+        };
+        let garde = if entoure { pose } else { "" };
+        let ecrit = [garde, &self.ecrit].concat();
+        let rien = plage.is_empty() && ecrit.is_empty();
+        let ou = |o: usize| match o {
+            _ if rien || o < plage.start => o,
+            _ if o >= plage.end => plage.start + ecrit.len() + o - plage.end,
+            _ => plage.start + ecrit.len(),
+        };
+        Self {
+            selection: Selection {
+                anchor: ou(selection.anchor),
+                head: ou(selection.head),
+            },
+            plage,
+            ecrit,
+        }
+    }
 }
 
 /// Les bornes d'une sélection, dans l'ordre du texte.
@@ -80,6 +131,11 @@ impl Fenetre {
             avant: bord(texte, a.saturating_sub(2 * MARGE)),
             apres: texte.len() - bord(texte, b.saturating_add(2 * MARGE)),
         }
+    }
+
+    /// L'octet de la saisie où elle commence.
+    pub fn debut(self) -> usize {
+        self.avant
     }
 
     /// Ce qu'elle couvre de ce texte ; rien si le texte n'est plus celui où elle a été prise.
@@ -141,10 +197,24 @@ impl Fenetre {
 }
 
 impl Confie {
-    /// La saisie est-elle encore celle qu'on lui a confiée ? Sinon, Glucose l'a changée depuis, et
-    /// c'est elle qui compte.
-    pub fn tient_encore(self, texte: &str, tenait: &EtatDuClavier) -> bool {
-        (self.fenetre.extrait(texte, self.selection)).is_some_and(|e| e.texte == tenait.texte)
+    /// Ces unités UTF-16 du clavier, en octets de la saisie. Rien quand il ne voit que les deux bouts
+    /// d'une longue sélection : elle remplace tout mot qu'il composait.
+    pub fn dans_la_saisie(self, extrait: &str, unites: Range<usize>) -> Option<Range<usize>> {
+        let ou = |u| self.fenetre.avant + utf16_vers_utf8(extrait, u);
+        self.d_un_tenant().then(|| ou(unites.start)..ou(unites.end))
+    }
+
+    /// Ces octets de la saisie, en unités UTF-16 du clavier, s'il les voit.
+    pub fn dans_l_extrait(self, extrait: &str, octets: Range<usize>) -> Option<Range<usize>> {
+        let debut = octets.start.checked_sub(self.fenetre.avant)?;
+        let fin = octets.end.checked_sub(self.fenetre.avant)?;
+        let vu = self.d_un_tenant() && fin <= extrait.len();
+        vu.then(|| utf8_vers_utf16(extrait, debut)..utf8_vers_utf16(extrait, fin))
+    }
+
+    fn d_un_tenant(self) -> bool {
+        let (a, b) = bornes(self.selection);
+        b - a <= MARGE
     }
 
     /// **Un état du clavier, rendu à la saisie entière.** `tenait` est ce que le clavier tenait
@@ -156,9 +226,6 @@ impl Confie {
         lu: &EtatDuClavier,
     ) -> Option<Reecriture> {
         let Self { fenetre, selection } = self;
-        if !self.tient_encore(texte, tenait) {
-            return None;
-        }
         let e = fenetre.extrait(texte, selection)?;
         let (plage, ecrit) = match e.retires {
             _ if lu.texte == e.texte => (0..0, ""),

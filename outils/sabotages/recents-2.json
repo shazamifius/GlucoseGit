@@ -2,8 +2,8 @@
  {
   "nom": "RECENTS-2 — le clavier sort à l'ouverture",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
-  "avant": "self.lancement.clavier.ouvrir(cible, confie, etat, !attend);",
-  "apres": "self.lancement.clavier.ouvrir(cible, confie, etat, true);",
+  "avant": "self.redemande = !attend;",
+  "apres": "self.redemande = true;",
   "cmd": [
    "bash",
    "outils/borne.sh",

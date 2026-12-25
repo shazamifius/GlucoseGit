@@ -36,10 +36,6 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
   son chemin complet part avec lui, et il contient souvent votre nom de session.
   *En attendant* : avant de partager, clic droit sur le dossier, « Garder ses photos dans le document » ; pour une
   vidéo, choisissez de la mettre dans le document.
-- **Au téléphone, écrire à l'instant même où l'on colle peut perdre des lettres.** Glucose et le clavier changent alors
-  le même texte. Pareil si vous touchez un autre endroit du texte ou annulez en pleine frappe, ou si quelqu'un supprime
-  à cet instant le nœud où vous écrivez.
-  *En attendant* : attendez que ce que vous collez se voie avant de reprendre la frappe, puis relisez.
 - **Au téléphone, désinstaller Glucose efface vos documents.** Ils vivent dans l'application, et Android les retire
   avec elle.
   *En attendant* : installez une version neuve par-dessus l'ancienne. Avant de désinstaller : « Glucose », en haut à

@@ -10,6 +10,7 @@
 use winit::platform::android::activity::AndroidApp;
 use winit::platform::android::EventLoopBuilderExtAndroid;
 
+mod clavier;
 mod garde;
 mod partage;
 mod presse_papiers;
@@ -33,7 +34,9 @@ fn android_main(app: AndroidApp) {
     place::brancher(&app);
     video::brancher(&app);
     retour::brancher(&app);
-    glucose_desktop::plateforme::clavier::installer(Box::new(clavier::DuTelephone(app.clone())));
+    glucose_desktop::plateforme::clavier::installer(Box::new(clavier::DuTelephone(
+        java::Activite::de(&app),
+    )));
     glucose_desktop::plateforme::doigt::installer(Box::new(doigt::DuTelephone(
         java::Activite::de(&app),
     )));
@@ -424,6 +427,21 @@ mod java {
             unsafe { JObject::from_raw(env, self.0 as jni::sys::jobject) }
         }
 
+        /// Appelle `f` avec l'activité, sur ce fil attaché à Java ; un échec se dit au journal.
+        pub fn sur_elle(
+            self,
+            quoi: &str,
+            f: impl FnOnce(&mut Env, &JObject) -> jni::errors::Result<()>,
+        ) {
+            sur_le_fil(
+                |env| {
+                    let activite = self.objet(env);
+                    f(env, &activite)
+                },
+                quoi,
+            );
+        }
+
         /// Appelle une méthode `(String)V` de `MainActivity`, avec cette chaîne.
         pub fn appeler_avec(self, methode: &'static JNIStr, chaine: &str, quoi: &str) {
             sur_le_fil(
@@ -487,77 +505,6 @@ mod java {
         })
         .ok()
         .flatten()
-    }
-}
-
-/// **Le clavier virtuel** (CLAVIER-1) : `GameActivity` tient le texte qu'il réécrit,
-/// `winit` jette l'évènement qui le dit ; Glucose relit et réécrit cet état par `AndroidApp`.
-/// Les positions restent en unités UTF-16, celles de Java : le miroir les convertit.
-mod clavier {
-    use glucose_desktop::plateforme::clavier::{Clavier, EtatDuClavier, Genre};
-    use winit::platform::android::activity::input::{
-        ImeOptions, InputType, TextInputAction, TextInputState, TextSpan,
-    };
-    use winit::platform::android::activity::AndroidApp;
-
-    pub struct DuTelephone(pub AndroidApp);
-
-    impl Clavier for DuTelephone {
-        fn montrer(&self, etat: &EtatDuClavier, genre: Genre) {
-            // Jamais le clavier plein écran du paysage : il cacherait ce qu'on écrit.
-            let options = ImeOptions::IME_FLAG_NO_FULLSCREEN;
-            // **Multiligne** : sans ce drapeau, `GameTextInput` change Entrée en « action » et
-            // filtre les sauts de ligne (lu dans `InputConnection`, `games-activity` 4.4.0). C'est
-            // ce qu'il faut à une ligne, dont `MainActivity.onEditorAction` refait la touche
-            // Entrée ; dans un nœud, Entrée va à la ligne, comme au bureau.
-            let (genre, action, options) = match genre {
-                Genre::Texte => (
-                    InputType::TYPE_CLASS_TEXT
-                        | InputType::TYPE_TEXT_FLAG_MULTI_LINE
-                        | InputType::TYPE_TEXT_FLAG_CAP_SENTENCES
-                        | InputType::TYPE_TEXT_FLAG_AUTO_CORRECT,
-                    TextInputAction::None,
-                    options | ImeOptions::IME_FLAG_NO_ENTER_ACTION,
-                ),
-                Genre::Ligne => (InputType::TYPE_CLASS_TEXT, TextInputAction::Done, options),
-                Genre::Nombre => (
-                    InputType::TYPE_CLASS_NUMBER | InputType::TYPE_NUMBER_FLAG_DECIMAL,
-                    TextInputAction::Done,
-                    options,
-                ),
-            };
-            // **L'action se dit deux fois** (🐞 262) : `GameActivity` ne la range que dans
-            // `actionId`, or un clavier la lit dans `imeOptions`. Sans elle, il croit qu'Entrée va
-            // à la ligne, et efface d'abord ce qui est choisi : le nom proposé partait.
-            let mut options = options;
-            options.set_action(action);
-            self.0.set_ime_editor_info(genre, action, options);
-            self.ecrire(etat);
-            // `false` : une demande explicite — l'utilisateur a touché le texte.
-            self.0.show_soft_input(false);
-        }
-
-        fn ecrire(&self, etat: &EtatDuClavier) {
-            let span = |(start, end): (usize, usize)| TextSpan { start, end };
-            self.0.set_text_input_state(TextInputState {
-                text: etat.texte.clone(),
-                selection: span(etat.selection),
-                compose_region: etat.composition.map(span),
-            });
-        }
-
-        fn cacher(&self) {
-            self.0.hide_soft_input(false);
-        }
-
-        fn lire(&self) -> EtatDuClavier {
-            let etat = self.0.text_input_state();
-            EtatDuClavier {
-                texte: etat.text,
-                selection: (etat.selection.start, etat.selection.end),
-                composition: etat.compose_region.map(|s| (s.start, s.end)),
-            }
-        }
     }
 }
 
