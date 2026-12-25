@@ -253,5 +253,56 @@
    "interdit",
    "rideau"
   ]
+ },
+ {
+  "nom": "un rideau que mon Ctrl+Z repose se ferme quand même",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "filter(|r| !p.sera_repose(r, i))",
+  "apres": "filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "une ouverture déjà numérotée compte comme à venir",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "take(i).any(|a| a.id == id);",
+  "apres": "take(0).any(|a| a.id == id);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "ma reprise attend une ouverture perdue",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "        !la_mienne\n            &&",
+  "apres": "        (la_mienne || !la_mienne)\n            &&",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
  }
 ]

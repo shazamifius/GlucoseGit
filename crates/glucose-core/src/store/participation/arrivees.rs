@@ -127,6 +127,7 @@ impl Store {
                 return None;
             }
             let retires = ouverts_dits(&a.geste, false).filter(mien);
+            let retires = retires.filter(|r| !p.sera_repose(r, i));
             let retires: Vec<String> = retires.map(str::to_string).collect();
             (!retires.is_empty()).then_some((i, retires))
         })
@@ -139,6 +140,19 @@ impl Participation {
     fn vaut_reprise(&self, id: &str) -> bool {
         let la_mienne = self.en_attente.iter().find(|(mien, ..)| mien == id);
         la_mienne.is_none_or(|(_, _, geste, _)| geste.is_none())
+    }
+
+    /// **Une de mes lettres repose ce rideau après l'arrivée de rang `i`** : retiré, puis rendu par `Ctrl+Z`, il est encore ouvert
+    /// chez tous. Le fermer ici en laisserait deux. Sauf ma demande : elle tue le nom, et rien ne le repose.
+    fn sera_repose(&self, rideau: &str, i: usize) -> bool {
+        let arrivee = &self.arrivees[i];
+        let la_mienne = (self.en_attente.iter()).any(|(id, ..)| *id == arrivee.id);
+        let numerotee = |id: &str| self.arrivees.iter().take(i).any(|a| a.id == id);
+        !la_mienne
+            && (self.en_attente.iter())
+                .filter(|(id, ..)| !numerotee(id))
+                .filter_map(|(_, _, geste, _)| geste.as_ref())
+                .any(|g| ouverts_dits(g, true).any(|r| r == rideau))
     }
 
     /// Les rideaux dont la reprise est partie, et n'est pas revenue : ma seule lettre qui ne fait rien ici, la base mise à part.

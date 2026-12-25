@@ -670,7 +670,9 @@ fn partager_4_singe_celles_qui_sont_tombees() {
     let regles = [(2, false), (2, true), (3, false), (3, true)]
         .map(|(n, defaire)| [false, true].map(|p| regle(n, defaire, p)))
         .concat();
-    for graine in [815, 1005, 8199, 9991, 10278, 11871, 14948, 16683] {
+    for graine in [
+        815, 1005, 8199, 9991, 10278, 11871, 14948, 16683, 10_020_697,
+    ] {
         parties(graine..graine + 1, &regles);
     }
 }

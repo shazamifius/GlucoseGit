@@ -338,3 +338,46 @@ fn appareil_perdu_puis_retrouve_rien_ne_disparait() {
         assert_eq!(textes(&s.bob, &s.t), mots(attendus), "{cas}");
     }
 }
+
+/// **Ses deux appareils retirent la même membrane, et celui qui a ouvert le rideau défait le sien aussitôt** : `Ctrl+Z` arrive en
+/// dernier, la membrane et le rideau sont rendus à tous. Il n'y en a qu'un, ouvert, et elle le reprend comme un autre.
+#[test]
+fn appareil_un_rideau_retire_deux_fois_puis_rendu_n_est_pas_en_double() {
+    for retour in [false, true] {
+        let mut s = ouvert_partout();
+        let main = s.fixe.project.boards[0].id.clone();
+        if retour {
+            // Retiré par la Time Machine plutôt qu'à la main.
+            let mut avant = s.fixe.project.clone();
+            crate::store::noms_de_tableaux::oter(&mut avant, &nomme(&s.fixe, &s.t));
+            remonter(&mut s.fixe, &avant);
+        } else {
+            s.fixe.remove_annotations(&main, &["m"]);
+        }
+        assert_eq!(textes(&s.fixe, &s.t), None, "retiré, retour {retour}");
+        s.salle.poster(&mut s.fixe);
+        (s.mobile).en_l_emportant(|m| m.remove_annotations(&main, &["m"]));
+        s.salle.poster(&mut s.mobile);
+        assert!(s.fixe.undo());
+        ecrire(&mut s.fixe, &s.t, "rendu");
+        s.tous_echangent();
+        let rideaux = |s: &Store| {
+            let noms = s.project.boards.iter().map(|b| b.id.clone());
+            noms.filter(|b| crate::store::noms_de_tableaux::rideau_dit(b).is_some())
+                .collect::<Vec<_>>()
+        };
+        let un = rideaux(&s.fixe);
+        assert_eq!(un.len(), 1, "un seul, retour {retour} : {un:?}");
+        assert_eq!(a_qui(&s.fixe, &s.t), Some(Ouverture::Montre));
+        for qui in [&s.fixe, &s.mobile, &s.bob] {
+            assert_eq!(rideaux(qui), un, "le même chez tous, retour {retour}");
+            assert_eq!(textes(qui, &s.t), mots(&["ferme", "rendu"]));
+            assert!(qui.membrane_du_rideau(&un[0]).is_some());
+        }
+        assert!(ouvrir(&mut s.fixe, &s.t, Ouverture::MoiSeul));
+        s.tous_echangent();
+        assert_eq!(a_qui(&s.fixe, &s.t), Some(Ouverture::MoiSeul));
+        assert_eq!(textes(&s.fixe, &s.t), mots(&["ferme", "rendu"]));
+        assert_eq!(textes(&s.bob, &s.t), None);
+    }
+}
