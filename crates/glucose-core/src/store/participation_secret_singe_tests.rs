@@ -321,7 +321,7 @@ fn rideau_261_singe_aucune_lettre_ne_dit_un_rideau_personnel() {
 
 /// **Bien plus de parties**, une part par cœur : `GRAINES=0..120000 cargo test … singe_secret_long -- --ignored`.
 #[test]
-#[ignore = "à la main : trois à six minutes"]
+#[ignore = "avec les singes de la nuit : une demi-minute, tous les cœurs"]
 fn rideau_261_singe_secret_long() {
     let bornes = std::env::var("GRAINES").unwrap_or_else(|_| "0..120000".into());
     let (de, a) = bornes.split_once("..").expect("GRAINES=de..a");
