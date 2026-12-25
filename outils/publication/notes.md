@@ -1,6 +1,6 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.33** — la Time Machine sait suivre un seul nœud, et lui rendre ce qu'il était sans toucher au reste ; au téléphone, la minicarte laisse la place quand rien ne bouge.
+**Ce qui change depuis la 2.0.4-beta.33** — la Time Machine sait suivre un seul nœud, et lui rendre ce qu'il était sans toucher au reste ; le nom de vos photos reste chez vous dans un canevas partagé ; au téléphone, la minicarte laisse la place quand rien ne bouge.
 
 **La Time Machine d'un seul nœud**
 
@@ -9,6 +9,11 @@
 * **Un nœud effacé revient où il était.** Dans un canevas partagé, il revient en copie.
 * **Si d'autres vont lire ce que vous aviez écrit pour vous seul**, une ligne rouge le dit, et le bouton devient « Restaurer pour tous ».
 * **Dans le canevas partagé de quelqu'un d'autre**, ce qui s'est fait avant vous porte « avant ton arrivée », et non plus l'heure où vous l'avez reçu.
+
+**Le nom de vos photos reste chez vous**
+
+* **Dans un canevas partagé, les autres voient « image.jpg »**, plus « anniversaire Léa Lyon.jpg ». Le nom ne part que si vous choisissez d'envoyer vos photos entières. Une photo posée avec une version d'avant garde son nom dans le document, et le dit encore.
+* **L'installeur de Windows dit, avant d'installer, ce que Glucose peut envoyer** : un journal technique, éteint tant que vous n'avez pas dit oui.
 
 **Au téléphone**
 
