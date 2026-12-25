@@ -389,5 +389,35 @@
    "interdit",
    "rideau"
   ]
+ },
+ {
+  "nom": "337 : le fermé garde le nom que l'ouvert reprendrait",
+  "fichier": "crates/glucose-core/src/store/participation/refus.rs",
+  "avant": "        self.separer_ceux_qui_restent_ouverts();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "appareil_rendu_ferme"
+  ]
+ },
+ {
+  "nom": "337 : le fermé change de nom avant que sa porte ne revienne",
+  "fichier": "crates/glucose-core/src/store/participation/refus.rs",
+  "avant": "        self.reposer_mes_portes(portes);\n        self.separer_ceux_qui_restent_ouverts();\n",
+  "apres": "        self.separer_ceux_qui_restent_ouverts();\n        self.reposer_mes_portes(portes);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "appareil_rendu_ferme"
+  ]
  }
 ]

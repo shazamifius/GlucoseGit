@@ -262,8 +262,7 @@ impl Joueur {
         "ne peut plus écrire".into()
     }
 
-    /// Un de ses rideaux est là deux fois, sous deux noms. Au refus de la salle, cela peut être vrai : fermé, rendu par la Time
-    /// Machine, et toujours ouvert dans la salle qui n'a pas eu son retrait.
+    /// Un de ses rideaux est là deux fois, sous deux noms.
     fn en_double(&self) -> Option<String> {
         let siens = rideaux(&self.s, true);
         let deux = |t: &&String| siens.iter().filter(|r| racine(r) == racine(t)).count() > 1;
@@ -553,8 +552,7 @@ fn un_pas(
     faux.or_else(|| {
         let mut portes = tous.iter().zip(NOMS);
         portes.find_map(|(j, nom)| {
-            let double = j.en_double().filter(|_| !r.refuser);
-            let double = double.map(|t| format!("{t} est en double, {nom}"));
+            let double = j.en_double().map(|t| format!("{t} est en double, {nom}"));
             double.or_else(|| Some(format!("{} n'a plus de porte, {nom}", j.sans_porte()?)))
         })
     })
@@ -728,6 +726,9 @@ fn partager_4_singe_la_salle_refuse_d_ecrire() {
     let regles = [(2, false), (2, true), (3, false), (3, true)];
     let regles = regles.map(|(n, defaire)| avec_des_refus(regle(n, defaire, false)));
     parties(0..750, &regles);
+    for graine in [40_010_106, 40_103_804] {
+        parties(graine..graine + 1, &regles);
+    }
 }
 
 /// **Les parties qui sont tombées**, trop rares pour les épreuves de tous les jours.

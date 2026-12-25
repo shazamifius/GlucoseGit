@@ -530,3 +530,42 @@ fn appareil_un_rideau_que_la_salle_garde_reste_dit_ouvert_au_refus() {
     assert_eq!(s.fixe.onglets().count(), 1);
     assert_eq!(textes(&s.bob, &s.t), mots(&["ferme"]), "Bob le lit");
 }
+
+/// **Retiré, rendu fermé par la Time Machine, et la salle refuse le retrait** : elle a l'ouvert, que tous voient encore, et le
+/// fermé d'alors. Chacun a son nom et sa fiche ; redevenue écrivain, elle reprend l'ouvert, et ce qu'elle a écrit fermé n'est
+/// jamais parti.
+#[test]
+fn appareil_rendu_ferme_et_toujours_ouvert_dans_la_salle_ce_sont_deux_rideaux() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    let (ouvert, passe) = (nomme(&alice, &t), alice.project.clone());
+    let main = passe.boards[0].id.clone();
+    alice.remove_annotations(&main, &["m"]);
+    remonter(&mut alice, &passe);
+    let ferme = nomme(&alice, &t);
+    assert_eq!(a_qui(&alice, &ferme), Some(Ouverture::MoiSeul));
+    ecrire(&mut alice, &ferme, "secret");
+    alice.la_salle_refuse_d_ecrire();
+    let fiches: Vec<(String, String)> = (alice.project.boards[0].annotations.iter())
+        .flat_map(fiches_de)
+        .map(|c| (c.id.clone(), c.board_id.clone().unwrap()))
+        .collect();
+    assert_eq!(fiches.len(), 2, "{fiches:?}");
+    assert_ne!(fiches[0].0, fiches[1].0, "deux fiches, deux identités");
+    let seul = fiches
+        .iter()
+        .map(|f| &f.1)
+        .find(|r| **r != ouvert)
+        .unwrap()
+        .clone();
+    assert_eq!(textes(&alice, &ouvert), mots(&["ferme"]));
+    assert_eq!(textes(&alice, &seul), mots(&["ferme", "secret"]));
+    alice.partage.as_mut().unwrap().ecrivain = true;
+    assert!(alice.reprendre_mon_rideau(&ouvert));
+    for _ in 0..2 {
+        echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    }
+    assert_eq!(a_qui(&alice, &ouvert), Some(Ouverture::MoiSeul));
+    assert_eq!(textes(&bob, &ouvert), None, "Bob ne le voit plus");
+    assert_eq!(textes(&alice, &seul), mots(&["ferme", "secret"]));
+    assert!(!format!("{:?}", salle.lettres).contains("secret"));
+}
