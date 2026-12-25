@@ -10,14 +10,14 @@ fn posee(membrane: Boite, rang: usize) -> Option<Boite> {
     placer(membrane, VISIBLE, (TAILLE, rang), 1.0)
 }
 
-/// **Au pied de la membrane, à sa gauche**, la seconde sous la première ; jamais plus large que la membrane.
+/// **À cheval sur le pied de la membrane, à sa gauche**, la seconde sous la première ; jamais plus large que la membrane.
 #[test]
 fn acces_560_la_marque_est_au_pied_de_la_membrane() {
     let m = (100.0, 100.0, 400.0, 300.0);
-    assert_eq!(posee(m, 0), Some((100.0, 404.0, 200.0, 24.0)));
-    assert_eq!(posee(m, 1), Some((100.0, 432.0, 200.0, 24.0)));
+    assert_eq!(posee(m, 0), Some((100.0, 388.0, 200.0, 24.0)));
+    assert_eq!(posee(m, 1), Some((100.0, 416.0, 200.0, 24.0)));
     let etroite = (100.0, 100.0, 90.0, 300.0);
-    assert_eq!(posee(etroite, 0), Some((100.0, 404.0, 90.0, 24.0)));
+    assert_eq!(posee(etroite, 0), Some((100.0, 388.0, 90.0, 24.0)));
     assert_eq!(posee((100.0, 100.0, 63.0, 300.0), 0), None);
 }
 
@@ -30,7 +30,7 @@ fn acces_560_la_marque_reste_a_l_ecran_avec_sa_membrane() {
     // Il n'en reste que le bord droit : la marque ne le dépasse pas.
     assert_eq!(
         posee((-350.0, 100.0, 400.0, 300.0), 0),
-        Some((-150.0, 404.0, 200.0, 24.0))
+        Some((-150.0, 388.0, 200.0, 24.0))
     );
     for dehors in [
         (-500.0, 100.0, 400.0, 300.0),

@@ -1,7 +1,7 @@
 //! La liste des IA qui ont la porte (fiche 495, le reproche 56) : l'ordre, la visite à côté du
 //! bouton, et un retrait qui retire vraiment — la bonne IA, porte ouverte ou fermée.
 
-use super::{MONTRES, PLUS_BAS, PLUS_HAUT, RETIRER};
+use super::{MONTRES, PLUS_BAS, PLUS_HAUT};
 use crate::agents::json::Json;
 use crate::agents::outils::Portee;
 use crate::agents::protocole::Appel;
@@ -13,7 +13,7 @@ use crate::app::GlucoseApp;
 use crate::epreuve::Dossier;
 use crate::interactions::question::tests::repondre;
 use crate::plateforme::heure::heure_locale;
-use crate::ui::question::Reponse;
+use crate::ui::question::{Famille, Reponse};
 use std::sync::Arc;
 
 const UN_JOUR: u64 = 86_400;
@@ -157,7 +157,7 @@ fn acces_56_porte_fermee_retirer_retire_vraiment() {
     let d = Dossier::nouveau("acces-56-fermee");
     let mut app = fermee(&d, trois());
     app.montrer_les_ia();
-    repondre(&mut app, Reponse::Choix(RETIRER));
+    repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     assert_eq!(gardees(&app), ["Aline", "Carole"]);
     // La fenêtre se rouvre, le dit, et montre ce qui reste.
     let dit = texte(&app);
@@ -178,7 +178,7 @@ fn acces_56_un_bouton_retire_l_ia_qu_il_nomme() {
         revenue.empreinte = accords::empreinte("une clé neuve");
         etat.accorder(revenue);
     });
-    repondre(&mut app, Reponse::Choix(RETIRER));
+    repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     assert_eq!(gardees(&app), ["Aline", "Carole"]);
 }
 
@@ -228,7 +228,7 @@ fn acces_56_une_liste_longue_se_parcourt_et_chaque_ia_s_y_retire() {
         .collect();
     assert_eq!(vues, attendues);
 
-    repondre(&mut app, Reponse::Choix(RETIRER));
+    repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     let premiere = |app: &GlucoseApp| {
         let rangees = rangees(app);
         let retirer = rangees.iter().find(|(dit, _)| dit.starts_with("Retirer"));
@@ -283,7 +283,7 @@ fn acces_56_un_appel_qui_attendait_ne_se_fait_plus() {
     };
     let retiree = deposer("Basile (exemple.org)", "de-basile");
     let _autre = deposer("Aline (exemple.org)", "d-aline");
-    repondre(&mut app, Reponse::Choix(RETIRER));
+    repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     app.suivre_les_agents();
     let ligne = retiree.try_recv().expect("répondu");
     assert!(ligne.contains("lui a retiré sa porte"), "{ligne}");
@@ -307,11 +307,11 @@ fn acces_56_un_disque_qui_refuse_se_dit() {
         d.join(accords::FICHIER).join("impossible"),
     );
     app.montrer_les_ia();
-    repondre(&mut app, Reponse::Choix(RETIRER));
+    repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     let dit = texte(&app);
     let note = "« Basile (exemple.org) » n'a plus ta porte, mais le disque ne l'a pas noté";
     assert!(dit.starts_with(note), "{dit}");
-    repondre(&mut app, Reponse::Choix(RETIRER));
+    repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     let dit = texte(&app);
     assert_eq!(
         dit,
@@ -322,7 +322,7 @@ fn acces_56_un_disque_qui_refuse_se_dit() {
     app.disque.porte_publique = bon;
     app.montrer_les_ia();
     std::fs::write(&app.disque.porte_publique, "abîmé").expect("écrit");
-    repondre(&mut app, Reponse::Choix(RETIRER));
+    repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     let dit = texte(&app);
     assert!(dit.starts_with("Cette IA a encore ta porte"), "{dit}");
     assert!(dit.contains("On ne sait pas qui a ta porte"), "{dit}");
@@ -373,7 +373,7 @@ fn acces_56_la_porte_ouverte_par_une_seconde_fenetre_ne_se_retire_pas_d_ici() {
     let mut etat = accords::charger(&app.disque.porte_publique).expect("lisible");
     etat.ouverte = true;
     accords::enregistrer(&app.disque.porte_publique, &etat).expect("écrit");
-    app.repondre_a_la_question(Some(Reponse::Choix(RETIRER)));
+    app.repondre_a_la_question(Some(Reponse::De(Famille::IaARetirer, 0)));
     let dit = texte(&app);
     assert!(dit.contains("Un autre Glucose ouvert"), "{dit}");
     assert_eq!(rangees(&app).len(), 1, "« Fermer » seul");
@@ -387,7 +387,10 @@ fn acces_56_une_reponse_sans_ia_n_est_pas_pour_la_liste() {
     let mut app = fermee(&Dossier::nouveau("acces-56-vide"), Vec::new());
     app.montrer_les_ia();
     assert!(texte(&app).starts_with("Aucune IA n'a ta porte."));
-    assert_eq!(app.repondre_a_la_liste(Reponse::Choix(RETIRER)), None);
+    assert_eq!(
+        app.repondre_a_la_liste(Reponse::De(Famille::IaARetirer, 0)),
+        None
+    );
     assert_eq!(app.repondre_a_la_liste(Reponse::Choix(0)), None);
     assert_eq!(app.repondre_a_la_liste(Reponse::Annuler), None);
 }

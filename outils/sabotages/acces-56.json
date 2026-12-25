@@ -211,8 +211,8 @@
  {
   "nom": "Un bouton retire par son rang (le code d'avant)",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
-  "avant": "                let client = montrees.clients.get(n.checked_sub(RETIRER)?)?.clone();",
-  "apres": "                let rang = n.checked_sub(RETIRER)?;\n                let accords = self.etat_de_la_porte().ok()?.accords;\n                let client = accords.get(rang)?.client_id.clone();",
+  "avant": "            Reponse::De(Famille::IaARetirer, rang) => {\n                let client = montrees.clients.get(rang)?.clone();",
+  "apres": "            Reponse::De(Famille::IaARetirer, rang) => {\n                let accords = self.etat_de_la_porte().ok()?.accords;\n                let client = accords.get(rang)?.client_id.clone();",
   "cmd": [
    "bash",
    "outils/borne.sh",

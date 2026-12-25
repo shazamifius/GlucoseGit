@@ -34,8 +34,6 @@ mod videos_arrivee;
 pub mod videos_posees;
 pub mod videos_venues;
 
-pub(crate) use appareils::RANGS;
-
 use crate::app::GlucoseApp;
 use crate::plateforme::politique::Sortie;
 #[cfg(test)]

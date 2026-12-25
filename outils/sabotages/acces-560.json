@@ -195,6 +195,36 @@
   ]
  },
  {
+  "nom": "ACCES-5 — « Autoriser » ne dit pas où",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "format!(\"Autoriser dans {}\", self.titre_de(tableau, membrane))",
+  "apres": "{ let _ = (tableau, membrane); \"Autoriser\".to_string() }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_560"
+  ]
+ },
+ {
+  "nom": "QUESTION-1 — deux rangs, deux sens sous Collaborer",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/limiter.rs",
+  "avant": "const UNE_HEURE: Reponse = Reponse::Choix(20);",
+  "apres": "const UNE_HEURE: Reponse = Reponse::Choix(24);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "question_560"
+  ]
+ },
+ {
   "nom": "ACCES-5 — le nom passe devant l'adresse",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
   "avant": "\"{hote} : Glucose a vérifié cette adresse. L'IA s'y nomme « {nom} ».\"",
@@ -422,8 +452,8 @@
  {
   "nom": "PASSE-1 — un accès d'avant en lecture passe pour écrire",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/passe.rs",
-  "avant": "if lecture { Part::rien() } else { Part::Tout }",
-  "apres": "{ let _ = lecture; Part::Tout }",
+  "avant": "if e.ecrire { Part::Tout } else { Part::rien() }",
+  "apres": "Part::Tout",
   "cmd": [
    "cargo",
    "test",
@@ -529,6 +559,21 @@
   "fichier": "crates/glucose-desktop/src/renderer/acces.rs",
   "avant": ".min(bas - ecart - hauteur - pas)",
   "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_560"
+  ]
+ },
+ {
+  "nom": "MARQUE-1 — la marque passe sous la membrane, sur le voisin",
+  "fichier": "crates/glucose-desktop/src/renderer/acces.rs",
+  "avant": "y + h - hauteur / 2.0 + pas",
+  "apres": "y + h + ecart + pas",
   "cmd": [
    "cargo",
    "test",

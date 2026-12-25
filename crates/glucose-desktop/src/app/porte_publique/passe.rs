@@ -3,7 +3,7 @@
 //! Aucune des deux ne sort de son accès, et le secret sort quand même : aucun juge ne le voit. La question le
 //! dit donc, quand c'est vrai, et seulement alors.
 
-use super::acces::{EnCours, Etape, Ou, Pour};
+use super::acces::{EnCours, Etape, Ou};
 use crate::agents::publique::accords::{Accord, Droits};
 use crate::app::GlucoseApp;
 use glucose_core::types::Id;
@@ -89,13 +89,10 @@ impl GlucoseApp {
     /// Ce que la question donnerait, telle qu'elle est.
     fn etendue_choisie(&self, e: &EnCours) -> Option<Etendue> {
         match (&e.etape, &e.ou) {
-            (Etape::Tout | Etape::Avant, _) => {
-                let lecture = matches!(e.pour, Pour::Avant { ecrit: false, .. });
-                Some(Etendue {
-                    lit: Part::Tout,
-                    ecrit: if lecture { Part::rien() } else { Part::Tout },
-                })
-            }
+            (Etape::Tout | Etape::Avant, _) => Some(Etendue {
+                lit: Part::Tout,
+                ecrit: if e.ecrire { Part::Tout } else { Part::rien() },
+            }),
             (_, Some(Ou::Celle { tableau, membrane })) => {
                 Some(self.etendue_de(tableau, membrane, &e.lues))
             }
@@ -133,13 +130,8 @@ impl GlucoseApp {
                 ));
             }
             if passe(&elle, &autre) {
-                // Tout le document ne dit pas encore si elle écrira.
-                let si = match e.etape {
-                    Etape::Tout => "Si elle écrit : ",
-                    _ => "",
-                };
                 dites.push(format!(
-                    "{si}{nom} lit aussi ici : ce que lit {qui} peut arriver chez {}.",
+                    "{nom} lit aussi ici : ce que lit {qui} peut arriver chez {}.",
                     a.hote
                 ));
             }

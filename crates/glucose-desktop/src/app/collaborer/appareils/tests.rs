@@ -92,14 +92,14 @@ fn fermer_la_porte_demande_d_abord_puis_vise_le_bon_appareil() {
         q.texte
     );
 
-    assert!(app.repondre_a_qui_entre(Reponse::Choix(FERMER_A + 1)));
+    assert!(app.repondre_a_qui_entre(Reponse::De(Famille::AppareilAFermer, 1)));
     assert!(
         parti(&confies).is_empty(),
         "rien ne part avant la confirmation"
     );
     assert!(app.repondre_a_qui_entre(CONFIRMER));
     assert_eq!(parti(&confies), [r#"{"t":"bannir","i":"lea"}"#]);
-    assert!(app.repondre_a_qui_entre(Reponse::Choix(ROUVRIR_A + 2)));
+    assert!(app.repondre_a_qui_entre(Reponse::De(Famille::AppareilARouvrir, 2)));
     assert_eq!(parti(&confies), [r#"{"t":"pardonner","i":"bob"}"#]);
     // Bob est dehors : la question d'abord (324).
     assert!(app.repondre_a_qui_entre(OUVRIR_QUAND_MEME));
@@ -216,8 +216,8 @@ fn l_administrateur_accorde_les_ia_a_qui_demande() {
     assert!(texte.contains("demande à brancher une IA"), "{texte}");
     assert!(choix.iter().any(|c| c.0 == "Laisser Nlea brancher une IA"));
     app.recevoir_les_appareils(l);
-    assert!(app.repondre_a_qui_entre(Reponse::Choix(IA_OUI + 1)));
-    assert!(app.repondre_a_qui_entre(Reponse::Choix(IA_NON + 1)));
+    assert!(app.repondre_a_qui_entre(Reponse::De(Famille::IaPermise, 1)));
+    assert!(app.repondre_a_qui_entre(Reponse::De(Famille::IaRefusee, 1)));
     assert!(app.repondre_a_qui_entre(IA_LIBRES));
     assert_eq!(
         parti(&confies),

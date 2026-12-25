@@ -7,7 +7,7 @@ use crate::agents::protocole::Appel;
 use crate::agents::publique::oauth::{self, Client, Issue};
 use crate::app::porte_publique::acces::EnCours;
 use crate::interactions::question::tests::repondre;
-use crate::ui::question::{Question, Reponse as Touche, Suite};
+use crate::ui::question::{Famille, Question, Reponse as Touche, Suite};
 use glucose_core::types::Annotation;
 use std::time::Instant;
 use winit::keyboard::{Key, NamedKey};
@@ -21,7 +21,7 @@ const TOUT: Touche = Touche::Choix(3);
 const REPRENDRE: Touche = Touche::Choix(4);
 const NEUVE: Touche = Touche::Choix(5);
 /// La première membrane de la liste.
-const PREMIERE: Touche = Touche::Choix(100);
+const PREMIERE: Touche = Touche::De(Famille::Membrane, 0);
 
 /// Le document de « Deux mondes », sa porte ouverte, et ces accords.
 pub(super) fn ouverte(nom: &str, accords: Vec<Accord>) -> Porte {
@@ -175,6 +175,8 @@ fn acces_560_ce_qu_on_autorise_est_ce_qu_on_a_vu() {
     frapper(app, NamedKey::Escape);
     assert_eq!(dit(app, LUES), "cette membrane et une autre");
     repondre(app, DUREE);
+    let oui = posee(app).choix.iter().find(|(_, r)| *r == AUTORISER);
+    assert_eq!(oui.expect("un oui").0, "Autoriser dans « Missions »");
     repondre(app, AUTORISER);
     let Issue::Accordee(Droits::Membrane(chez), Duree::JusquAuRetrait) = issue(&porte, &demande)
     else {
@@ -322,7 +324,7 @@ fn acces_560_un_acces_d_avant_attend_sa_reponse() {
         assert!(porte.app.ui.question.is_none(), "« Plus tard » se tient");
         porte.app.montrer_les_ia();
         assert_eq!(posee(&porte.app).choix[0].0, "Répondre à Meta (meta.ai)");
-        repondre(&mut porte.app, Touche::Choix(600));
+        repondre(&mut porte.app, Touche::De(Famille::IaARepondre, 0));
         assert_eq!(en_cours(&porte.app).client.nom, "Meta");
     }
 }
@@ -518,9 +520,8 @@ fn acces_560_donner_tout_dit_aussi_ce_qui_passe() {
         "rien n'est encore choisi"
     );
     repondre(&mut porte.app, TOUT);
+    assert!(!posee(&porte.app).texte.contains(PASSE), "lire seulement");
+    repondre(&mut porte.app, Touche::Choix(8));
     let texte = &posee(&porte.app).texte;
-    assert!(
-        texte.contains(&format!("Si elle écrit : {PASSE}")),
-        "{texte}"
-    );
+    assert!(texte.contains(PASSE), "{texte}");
 }

@@ -182,16 +182,6 @@ impl GlucoseApp {
         format!("Ont ta porte :\n{}", une_ligne_par_ia(&accords))
     }
 
-    /// **Sa réponse à une question de la porte**, laquelle que ce soit.
-    pub(crate) fn suivre_la_porte(&mut self, suite: Suite, reponse: Reponse) {
-        match suite {
-            Suite::RetirerUneIa => self.retirer_une_ia(reponse),
-            Suite::AccordPublic(e) => self.repondre_a_l_ia(*e, reponse),
-            Suite::UnAcces(ia) => self.repondre_a_la_marque(&ia, reponse),
-            _ => self.repondre_a_la_porte(reponse),
-        }
-    }
-
     /// Sa réponse à la question de la porte.
     pub(crate) fn repondre_a_la_porte(&mut self, reponse: Reponse) {
         match (self.lancement.agents.publique.is_some(), reponse) {

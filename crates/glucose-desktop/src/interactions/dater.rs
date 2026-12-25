@@ -112,7 +112,9 @@ impl GlucoseApp {
                 None => return,
             },
             Reponse::Non => None,
-            Reponse::Annuler | Reponse::Defiler(_) | Reponse::Epingler(_) => return,
+            Reponse::Annuler | Reponse::De(..) | Reponse::Defiler(_) | Reponse::Epingler(_) => {
+                return
+            }
         };
         self.store.begin_live_edit();
         self.store.ancrer_dans_le_temps(&board, &ids, date.as_ref());

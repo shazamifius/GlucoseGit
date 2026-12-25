@@ -122,8 +122,8 @@
  {
   "nom": "deux réponses échangées",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
-  "avant": "TOUT_LE_DOCUMENT.get(i)?",
-  "apres": "TOUT_LE_DOCUMENT.get(3usize.checked_sub(i)?)?",
+  "avant": "Issue::Accordee(droits, e.duree)",
+  "apres": "Issue::Accordee(droits, Duree::JusquAuRetrait)",
   "cmd": [
    "cargo",
    "test",

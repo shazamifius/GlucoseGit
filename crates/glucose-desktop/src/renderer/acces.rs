@@ -13,7 +13,7 @@ use tiny_skia::{FillRule, Paint, PixmapMut, Stroke, Transform};
 const CORPS: f32 = 12.0;
 const MARGE: f32 = 8.0;
 pub(crate) const HAUTEUR: f32 = 24.0;
-/// L'air autour d'elle : sous la membrane, entre deux marques, au bord de l'écran.
+/// L'air autour d'elle : entre deux marques, au bord de l'écran.
 const ECART: f32 = 4.0;
 /// Une membrane plus étroite à l'écran ne porte pas sa marque : on n'en lirait pas un mot.
 const ETROITE: f32 = 64.0;
@@ -26,7 +26,8 @@ pub(crate) fn largeur(typo: &Typography, texte: &str, s: f32) -> f32 {
     typo.measure_text(texte, CORPS * s, Face::Regular).0.ceil() + 2.0 * MARGE * s
 }
 
-/// **La place d'une marque** : sous le bord bas de la membrane, à sa gauche, la `rang`-ième sous les autres ;
+/// **La place d'une marque** : à cheval sur le bord bas de la membrane, à sa gauche, la `rang`-ième sous les
+/// autres. La moitié dans la marge où rien ne vit, la moitié dehors : dessous, elle recouvrait le nœud voisin ;
 /// jamais plus large qu'elle ; ramenée dans `visible` (gauche, haut, droite, bas) tant que la membrane s'y voit.
 pub(crate) fn placer(
     (x, y, l, h): Boite,
@@ -41,7 +42,7 @@ pub(crate) fn placer(
     }
     let largeur = largeur.min(l);
     let pas = (hauteur + ecart) * rang as f32;
-    let sous = (y + h + ecart + pas).min(bas - ecart - hauteur - pas);
+    let sous = (y + h - hauteur / 2.0 + pas).min(bas - ecart - hauteur - pas);
     let a_gauche = x.max(gauche + ecart).min(x + l - largeur);
     Some((a_gauche.round(), sous.round(), largeur, hauteur))
 }

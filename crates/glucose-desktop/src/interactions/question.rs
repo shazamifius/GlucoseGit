@@ -26,6 +26,12 @@ pub(crate) mod frappe;
 impl GlucoseApp {
     /// **Pose cette question** ; sa réponse déclenchera `suite`.
     pub(crate) fn demander(&mut self, question: Question, suite: Suite) {
+        debug_assert!(
+            (question.choix.iter().enumerate())
+                .all(|(i, (_, r))| question.choix[..i].iter().all(|(_, autre)| autre != r)),
+            "deux rangées répondent la même chose : {:?}",
+            question.choix
+        );
         if let Some((_, remplacee)) = self.ui.question.replace((question, suite)) {
             self.laisser(remplacee);
         }
@@ -300,6 +306,16 @@ impl GlucoseApp {
 }
 
 impl GlucoseApp {
+    /// **Sa réponse à une question de la porte**, laquelle que ce soit.
+    fn suivre_la_porte(&mut self, suite: Suite, reponse: Reponse) {
+        match suite {
+            Suite::RetirerUneIa => self.retirer_une_ia(reponse),
+            Suite::AccordPublic(e) => self.repondre_a_l_ia(*e, reponse),
+            Suite::UnAcces(ia) => self.repondre_a_la_marque(&ia, reponse),
+            _ => self.repondre_a_la_porte(reponse),
+        }
+    }
+
     /// Le document choisi dans cette liste entre dans celui-ci.
     fn ajouter_le_choisi(&mut self, chemins: &[std::path::PathBuf], reponse: Reponse) {
         if let Some(chemin) = reponse_choisie(reponse).and_then(|i| chemins.get(i)) {
