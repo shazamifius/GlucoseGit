@@ -143,6 +143,22 @@ fn attente_11_un_lecteur_qui_change_de_nom_garde_ses_rideaux() {
     assert!(alice.prendre_les_sortants().is_empty(), "rien ne part");
 }
 
+/// **11 bis. Le nom tapé ne dit plus à qui est un rideau** (🐞 315) : la fiche garde l'ancien, ou le fichier vient de quelqu'un
+/// d'autre ; le rideau est sur ce disque, il se montre fermé, au nom de qui l'a fait. Chez Bob, qui n'a pas son tableau, rien.
+#[test]
+fn attente_11_bis_un_rideau_d_ici_se_montre_sous_un_autre_nom() {
+    let (_salle, alice, bob, t) = avec_un_rideau();
+    let mut copie = ferme(&alice);
+    for nom in ["Alix", "Bob"] {
+        copie.proprietaire = Some(nom.into());
+        let montres = copie.rideaux_montrables("m");
+        assert_eq!(montres.len(), 1, "caché à {nom}");
+        assert_eq!(montres[0].owner_name, "Alice", "son étiquette");
+        assert_eq!(copie.mon_rideau(&t), Some(Ouverture::MoiSeul));
+    }
+    assert!(bob.rideaux_montrables("m").is_empty());
+}
+
 /// **12. Une membrane où elle a ouvert un rideau depuis son mobile, et un autre, fermé, d'ici** : retirée d'ici avec son accord,
 /// `Ctrl+Z` rend la membrane et le rideau d'ici, avec ses mots. Celui du mobile ne revient pas : il n'est qu'à lui.
 #[test]

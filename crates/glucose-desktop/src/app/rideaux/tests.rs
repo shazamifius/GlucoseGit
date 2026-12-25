@@ -608,12 +608,14 @@ fn rideau_2_le_glissement_suit_le_mouvement_adopte() {
 
 /// **Le rideau qu'on crée se montre** (🐞 145) : il est à celui que le noyau reconnaît pour ses
 /// rideaux, même si le fichier de l'identité dit un autre nom depuis (un autre Glucose l'a
-/// récrit) — sinon sa languette ne paraîtrait pas.
+/// récrit) — sinon la languette dirait un autre nom que le sien.
 #[test]
 fn rideau_145_le_rideau_cree_se_montre() {
     let (mut app, porteur) = en_focus_sur_m();
     app.store.proprietaire = Some("Pas le nom du fichier".into());
     cliquer(&mut app, &Geste::Creer);
     assert_ne!(app.store.project.active_board_id, porteur);
-    assert_eq!(app.store.rideaux_montrables("M").len(), 1);
+    let montres = app.store.rideaux_montrables("M");
+    assert_eq!(montres.len(), 1);
+    assert_eq!(montres[0].owner_id, "Pas le nom du fichier");
 }

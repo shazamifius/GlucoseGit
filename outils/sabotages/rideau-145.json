@@ -148,8 +148,8 @@
  {
   "nom": "le lecteur montre les rideaux des autres",
   "fichier": "crates/glucose-core/src/store/rideaux.rs",
-  "avant": ".filter(|c| moi.is_none_or(|m| can_see(c, m)) && a_son_tableau(c))",
-  "apres": ".filter(|c| a_son_tableau(c))",
+  "avant": "la && (self.mon_rideau(t).is_some() || moi.is_none_or(|m| can_see(c, m)))",
+  "apres": "let _ = moi;\n            la",
   "cmd": [
    "cargo",
    "test",
@@ -162,8 +162,8 @@
  {
   "nom": "le lecteur montre un rideau sans tableau",
   "fichier": "crates/glucose-core/src/store/rideaux.rs",
-  "avant": ".filter(|c| moi.is_none_or(|m| can_see(c, m)) && a_son_tableau(c))",
-  "apres": ".filter(|c| moi.is_none_or(|m| can_see(c, m)))",
+  "avant": "la && (self.mon_rideau(t).is_some() || moi.is_none_or(|m| can_see(c, m)))",
+  "apres": "let _ = la;\n            self.mon_rideau(t).is_some() || moi.is_none_or(|m| can_see(c, m))",
   "cmd": [
    "cargo",
    "test",

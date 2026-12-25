@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "315 : le nom tapé cache un rideau d'ici",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "la && (self.mon_rideau(t).is_some() || moi.is_none_or(|m| can_see(c, m)))",
+  "apres": "la && moi.is_none_or(|m| can_see(c, m))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "attente_11_bis"
+  ]
+ }
+]

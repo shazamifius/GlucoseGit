@@ -307,7 +307,12 @@ fn une_copie_repartagee_n_emmene_pas_le_rideau_d_un_autre() {
     // Le nom fermé qu'il en gardait n'est pas une reprise à lui : rien n'est écarté, et le rideau d'Alice reste ouvert.
     assert!(dit_ici(&alice, "ecrit-ailleurs"), "sa lettre est écartée");
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre));
-    assert_eq!(bob.rideaux_montrables("m").len(), 1);
+    // La copie qu'il a gardée se montre à côté, fermée : ce qu'il y écrirait ne doit pas se cacher (🐞 315).
+    let montres = bob.rideaux_montrables("m").into_iter();
+    let siens = montres.map(|c| bob.mon_rideau(c.board_id.as_deref().unwrap()));
+    let siens: Vec<_> = siens.collect();
+    assert_eq!(siens.len(), 2, "{siens:?}");
+    assert!(siens.contains(&None) && siens.contains(&Some(Ouverture::MoiSeul)));
     assert!(!dit_a_la_salle(&salle, "ici-"));
     rien_sans_porte(&bob, "Bob revenu");
 }

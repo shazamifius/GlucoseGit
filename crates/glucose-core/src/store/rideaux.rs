@@ -88,18 +88,21 @@ impl Store {
     }
 
     /// **Les rideaux qu'on peut montrer dans cette membrane** (🐞 145) — le seul lecteur des
-    /// languettes, de la bande et de `Ctrl+Y` : ceux qu'on peut voir (`can_see` : les siens, les
-    /// partagés ; tous, si l'on ne sait pas qui l'on est) et dont on a le tableau. Une languette
-    /// qui n'ouvrirait rien n'existe pas : un rideau personnel d'un autre parti avant PARTAGE-3, un
+    /// languettes, de la bande et de `Ctrl+Y` : ceux dont on a le tableau, et que ce tableau dit être ici
+    /// ([`Store::mon_rideau`]) ou que leur fiche montre à tous (`can_see`). Le nom tapé dans « Collaborer » n'en cache
+    /// aucun (🐞 315) : le fichier d'un autre, copié ici, montre ses rideaux fermés, au nom de qui les a faits.
+    ///
+    /// Une languette qui n'ouvrirait rien n'existe pas : un rideau personnel d'un autre parti avant PARTAGE-3, un
     /// rideau partagé dont le tableau n'est pas encore arrivé.
     pub fn rideaux_montrables(&self, membrane: &str) -> Vec<&MembraneCurtain> {
         let moi = self.proprietaire.as_deref();
-        let a_son_tableau = |c: &MembraneCurtain| {
-            let t = c.board_id.as_deref();
-            self.project.boards.iter().any(|b| Some(b.id.as_str()) == t)
+        let montrable = |c: &MembraneCurtain| {
+            let t = c.board_id.as_deref().unwrap_or_default();
+            let la = self.project.boards.iter().any(|b| b.id == t);
+            la && (self.mon_rideau(t).is_some() || moi.is_none_or(|m| can_see(c, m)))
         };
         (self.rideaux_de(membrane).into_iter())
-            .filter(|c| moi.is_none_or(|m| can_see(c, m)) && a_son_tableau(c))
+            .filter(|c| montrable(c))
             .collect()
     }
 
