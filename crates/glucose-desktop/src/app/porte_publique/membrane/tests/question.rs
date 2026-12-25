@@ -70,7 +70,7 @@ pub(super) fn meta() -> Client {
     }
 }
 
-fn issue(porte: &Porte, demande: &str) -> Issue {
+pub(super) fn issue(porte: &Porte, demande: &str) -> Issue {
     let g = porte.guichet.lock().expect("le guichet");
     let a = g.autorisations.iter().find(|a| a.demande == demande);
     a.expect("la demande").issue.clone()

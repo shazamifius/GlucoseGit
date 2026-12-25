@@ -246,6 +246,8 @@ pub struct UiState {
     pub au_passe: bool,
     /// **La question posée** (QUESTION-1, POPUP-1), et ce que sa réponse déclenchera.
     pub question: Option<(question::Question, question::Suite)>,
+    /// Le dernier texte de question lu jusqu'au bout, page après page (LIRE-1).
+    pub texte_lu: String,
     /// **Ce que la molette a parcouru sur la palette sans faire une rangée** : le pavé avance
     /// par fractions, le geste suivant les complète (fiche 72 ; la loi partagée, 🐞 111).
     pub molette_de_la_palette: crate::dock::molette::Molette,
@@ -387,6 +389,7 @@ impl UiState {
             menu_au_doigt: false,
             au_passe: false,
             question: None,
+            texte_lu: String::new(),
             molette_de_la_palette: Default::default(),
             derniere_recherche: None,
             index_de_recherche: None,

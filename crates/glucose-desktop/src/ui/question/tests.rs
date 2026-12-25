@@ -129,7 +129,7 @@ fn test_popup_1_les_reponses_restent_a_l_ecran() {
     );
     assert_eq!(
         p.texte.last().map(|(l, _)| l.as_str()),
-        Some("…"),
+        Some("… touche pour lire la suite"),
         "le texte coupé le dit"
     );
     let court = placer(&question("Deux lignes."), &typo, ecran, 1.0);
@@ -267,3 +267,5 @@ fn morceaux_1_seul_l_eclat_s_eclaire() {
     );
     assert_eq!(boutons::morceaux("le chat", &[]), [("le chat", false)]);
 }
+
+mod petit;

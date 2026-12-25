@@ -116,6 +116,15 @@ impl EnCours {
         }
     }
 
+    /// Cette réponse donne-t-elle un accès (LIRE-1) ?
+    pub(crate) fn donne(&self, reponse: Reponse) -> bool {
+        match self.etape {
+            Etape::Accord | Etape::Tout => reponse == Reponse::Oui,
+            Etape::Avant => reponse == TOUT,
+            Etape::Membranes(_) => false,
+        }
+    }
+
     /// Le nom dont elle signera.
     pub(super) fn signature(&self) -> String {
         signer_d_internet(&self.client.nom, &self.client.hote)

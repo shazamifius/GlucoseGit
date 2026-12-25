@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 
 mod document;
 mod marque;
+mod petit_ecran;
 mod question;
 mod refus;
 
