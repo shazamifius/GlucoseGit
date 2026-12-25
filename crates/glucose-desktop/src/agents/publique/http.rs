@@ -6,7 +6,7 @@
 //! l'IA, et sa portée. Un client de l'époque ancienne (une poignée de main `initialize`) est servi
 //! aussi, sans session : sa poignée de main se répond, puis chaque requête se suffit.
 
-use super::accords::{self, Accord, Droits};
+use super::accords::{self, Accord};
 use super::oauth::{self, Guichet, Refus};
 use super::Adresses;
 use crate::agents::json::Json;
@@ -37,8 +37,9 @@ pub struct Reponse {
     pub statut: u16,
     pub entetes: Vec<(&'static str, String)>,
     pub corps: String,
-    /// La clé pour laquelle elle a été faite, par son empreinte ([`Reponse::laisser_partir`]).
-    pub cle: Option<String>,
+    /// La clé pour laquelle elle a été faite, par son empreinte, et ce que son accès atteignait alors
+    /// ([`Reponse::laisser_partir`]).
+    pub cle: Option<(String, Portee)>,
 }
 
 impl Requete {
@@ -93,14 +94,16 @@ impl Reponse {
 
     /// **Rien ne part à qui n'a plus la porte** (ACCES-2, fiche 559) : l'utilisateur a pu retirer l'accès
     /// pendant que la réponse se faisait, et une lecture déjà prête dirait encore ce qu'elle a lu. Se
-    /// demande au dernier moment, quand la réponse quitte Glucose.
+    /// demande au dernier moment, quand la réponse quitte Glucose. S'il a restreint l'accès à une membrane, la
+    /// réponse lue sur tout le document ne part pas non plus (ACCES-4) ; l'IA redemande.
     pub fn laisser_partir(self, guichet: &Mutex<Guichet>) -> Reponse {
-        let Some(cle) = &self.cle else {
+        let Some((cle, portee)) = &self.cle else {
             return self;
         };
         let g = guichet.lock().unwrap_or_else(PoisonError::into_inner);
         match g.etat.accord_de(cle) {
-            Some(_) => self,
+            Some(a) if a.portee() == *portee => self,
+            Some(_) => Reponse::json(503, "{}".into()),
             None => sans_cle(),
         }
     }
@@ -228,7 +231,7 @@ fn mcp(r: &Requete, c: &Contexte<'_>) -> Reponse {
         return sans_cle();
     };
     Reponse {
-        cle: Some(accord.empreinte.clone()),
+        cle: Some((accord.empreinte.clone(), accord.portee())),
         ..servir(r, c, &accord)
     }
 }
@@ -260,12 +263,7 @@ fn servir(r: &Requete, c: &Contexte<'_>, accord: &Accord) -> Reponse {
     if let Some(ecart) = ecart_d_entetes(r, &message) {
         return Reponse::json(400, protocole::erreur_d_entetes(message.get("id"), &ecart));
     }
-    let portee = match accord.droits {
-        Droits::Lire => Portee::publique(false),
-        Droits::Ecrire => Portee::publique(true),
-        Droits::Membrane(_) => Portee::MEMBRANE,
-    };
-    let mut connexion = Connexion::publique(&accord.signature(), portee);
+    let mut connexion = Connexion::publique(&accord.signature(), accord.portee());
     match connexion.traiter(&r.corps) {
         Suite::Executer(appel) => {
             let (envoi, attente) = std::sync::mpsc::channel();

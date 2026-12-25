@@ -359,6 +359,7 @@ impl GlucoseApp {
             // tracé, que le relâchement pose (TRACE-1).
             // Le canevas du passé se regarde, se choisit et se copie : rien ne s'y change.
             || self.choisir_dans_le_passe()
+            || self.cliquer_une_marque(pointer)
             || self.poser_le_gabarit_arme()
             || self.commencer_un_trace();
         if taken {

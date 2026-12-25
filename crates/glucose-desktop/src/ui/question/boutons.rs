@@ -87,7 +87,8 @@ pub(super) fn dessiner(
         let precision = precision_de(&p.precisions, *reponse);
         let haut = rangee.1 - noms_au_dessus(precision, p.corps.1);
         filet(pixmap, (x, haut, largeur), theme.border_medium);
-        if dans(*rangee, pointer.0, pointer.1) {
+        let eteinte = p.eteintes.contains(reponse);
+        if dans(*rangee, pointer.0, pointer.1) && !eteinte {
             remplir(pixmap, *rangee, 0.0, theme.bg_hover, None);
         }
         // Ce qu'Entrée donnerait : le filet blanc de la sélection, en retrait des filets.
@@ -119,10 +120,10 @@ pub(super) fn dessiner(
             );
             continue;
         }
-        let encre = if rang == 0 {
-            theme.text_primary
-        } else {
-            theme.text_secondary
+        let encre = match (eteinte, rang) {
+            (true, _) => theme.text_muted,
+            (false, 0) => theme.text_primary,
+            (false, _) => theme.text_secondary,
         };
         let retenue = p.retenue.filter(|(r, _)| r == reponse).map(|(_, e)| e);
         let (libelle, encre) = match retenue {

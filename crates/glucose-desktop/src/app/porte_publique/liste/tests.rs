@@ -37,6 +37,7 @@ fn ia(nom: &str, accordee: u64, servi: Passage) -> Accord {
         depuis: midi_il_y_a(accordee),
         duree: Duree::JusquAuRetrait,
         servi,
+        choisi: true,
     }
 }
 

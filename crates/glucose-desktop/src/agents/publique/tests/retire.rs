@@ -4,6 +4,7 @@
 use super::super::http::Reponse;
 use super::super::lien::rendre;
 use super::*;
+use crate::agents::outils::Portee;
 use crate::plateforme::websocket::Canal;
 use std::time::Duration;
 
@@ -35,7 +36,7 @@ fn acces_559_une_reponse_prete_ne_part_plus_sans_acces() {
         statut: 200,
         entetes: Vec::new(),
         corps: "ce qu'elle a lu".into(),
-        cle: Some(cle),
+        cle: Some((cle, Portee::publique(true))),
     };
     let (envoi, reponses) = std::sync::mpsc::channel();
     let mut relais = Note::default();

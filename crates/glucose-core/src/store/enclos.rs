@@ -28,7 +28,7 @@ mod rejouer;
 
 use super::membranes::Emport;
 use super::Store;
-use crate::types::{Board, Id, Project};
+use crate::types::{Annotation, Board, Id, Project};
 use noms::Noms;
 use std::collections::HashSet;
 
@@ -69,6 +69,31 @@ impl Petit {
 }
 
 impl Store {
+    /// **Toutes les membranes du document**, chacune avec son tableau : ce qu'on peut donner à une IA.
+    pub fn toutes_les_membranes(&self) -> impl Iterator<Item = (&Id, &Annotation)> {
+        let boards = self.project.boards.iter();
+        boards.flat_map(|b| {
+            let siennes = b
+                .annotations
+                .iter()
+                .filter(|a| super::membranes::est_une_membrane(a));
+            siennes.map(move |a| (&b.id, a))
+        })
+    }
+
+    /// **Ce que ces membranes portent**, elles comprises, sur ce tableau : ce qu'un accès y lit, ou y écrit.
+    /// Celles qui n'y sont plus ne portent rien.
+    pub fn portes_par(&self, tableau: &str, membranes: &[Id]) -> HashSet<Id> {
+        let Some(b) = self.project.boards.iter().find(|b| b.id == tableau) else {
+            return HashSet::new();
+        };
+        let racines: Vec<Id> = (membranes.iter())
+            .filter(|m| est_une_membrane(b, m))
+            .cloned()
+            .collect();
+        Emport::de(b, &[], &racines).ids().cloned().collect()
+    }
+
     /// **Le petit document de cet accès**, tel que le vrai est maintenant ; `None` si sa membrane n'est
     /// plus là.
     pub fn petit_document(&self, acces: &Acces) -> Option<Petit> {

@@ -18,6 +18,7 @@ fn accord(client: &str, droits: Droits) -> Accord {
         depuis: 1_800_000_000,
         duree: Duree::JusquAuRetrait,
         servi: Passage::Jamais,
+        choisi: true,
     }
 }
 

@@ -37,7 +37,7 @@ const NOM_MAX: usize = 60;
 const RETOURS: &str = "des adresses de retour https://, ou de cet ordinateur";
 
 /// **Qui demande**, vérifié autant qu'on le peut.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Client {
     pub id: String,
     pub nom: String,
@@ -555,6 +555,7 @@ pub fn echanger(
         depuis,
         duree: c.duree,
         servi: Passage::Jamais,
+        choisi: true,
     };
     g.etat.accorder(accord.clone());
     let reponse = Json::objet([

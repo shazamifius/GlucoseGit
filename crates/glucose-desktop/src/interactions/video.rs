@@ -134,6 +134,7 @@ impl GlucoseApp {
             Suite::Videos { poses } => self.rendre_les_copies_recues(&poses),
             // Un chemin qu'on n'écrira pas : on a renoncé, et ce qui l'attendait le sait.
             Suite::Chemin(attente) => self.suivre_le_choix(attente.demande, None),
+            Suite::AccordPublic(e) => self.reposer_a_l_ia(&e),
             _ => {}
         }
     }

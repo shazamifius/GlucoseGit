@@ -6,43 +6,22 @@
 //! (`porte-publique.json`), dans le guichet du lien quand elle est ouverte — et le guichet
 //! l'écrit à chaque accord.
 
-use crate::agents::publique::accords::{self, Accord, Droits, Duree, Etat};
+use crate::agents::publique::accords::{self, Accord, Etat};
 use crate::agents::publique::lien::{self, EtatDuLien};
-use crate::agents::publique::oauth::{Client, Issue};
+use crate::agents::publique::oauth::Issue;
 use crate::app::agents::a_present;
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
 use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
+pub mod acces;
+mod choisir;
 pub(crate) mod liste;
+pub(crate) mod marque;
 mod membrane;
+mod passe;
 
-/// Ce que la question d'accord propose, refus à part : le rang d'une ligne est sa réponse. **La
-/// plus prudente d'abord** : c'est celle que prend la touche Entrée, et l'ordre suit ce qu'on donne
-/// — d'abord ce qui finit tout seul, ensuite ce qui reste.
-const ACCORDS: [(&str, Droits, Duree); 4] = [
-    (
-        "Lire seulement, pour cette fois",
-        Droits::Lire,
-        Duree::CetteFois,
-    ),
-    (
-        "Lire et écrire, pour cette fois",
-        Droits::Ecrire,
-        Duree::CetteFois,
-    ),
-    (
-        "Lire seulement, jusqu'à ce que je la retire",
-        Droits::Lire,
-        Duree::JusquAuRetrait,
-    ),
-    (
-        "Lire et écrire, jusqu'à ce que je la retire",
-        Droits::Ecrire,
-        Duree::JusquAuRetrait,
-    ),
-];
 /// La question de la porte ouverte.
 const COPIER: Reponse = Reponse::Choix(0);
 const VOIR_LES_IA: Reponse = Reponse::Choix(1);
@@ -203,6 +182,16 @@ impl GlucoseApp {
         format!("Ont ta porte :\n{}", une_ligne_par_ia(&accords))
     }
 
+    /// **Sa réponse à une question de la porte**, laquelle que ce soit.
+    pub(crate) fn suivre_la_porte(&mut self, suite: Suite, reponse: Reponse) {
+        match suite {
+            Suite::RetirerUneIa => self.retirer_une_ia(reponse),
+            Suite::AccordPublic(e) => self.repondre_a_l_ia(*e, reponse),
+            Suite::UnAcces(ia) => self.repondre_a_la_marque(&ia, reponse),
+            _ => self.repondre_a_la_porte(reponse),
+        }
+    }
+
     /// Sa réponse à la question de la porte.
     pub(crate) fn repondre_a_la_porte(&mut self, reponse: Reponse) {
         match (self.lancement.agents.publique.is_some(), reponse) {
@@ -271,6 +260,7 @@ impl GlucoseApp {
     pub(crate) fn suivre_la_porte_publique(&mut self) {
         self.redire_la_porte();
         self.redire_les_visites();
+        self.suivre_les_marques();
         if self.ui.question.is_some() {
             return;
         }
@@ -284,23 +274,11 @@ impl GlucoseApp {
                 .find(|a| !a.posee && a.issue == Issue::Attente)
                 .map(|a| {
                     a.posee = true;
-                    let question = question_d_accord(&a.code_affiche, &a.client);
-                    (a.demande.clone(), question)
+                    acces::EnCours::demande(a, self.document_tenu())
                 })
         };
-        if let Some((demande, question)) = a_poser {
-            self.demander(question, Suite::AccordPublic(demande));
-        }
-    }
-
-    /// **Sa réponse à une IA** : elle part au guichet, où la page de l'IA la lira. Échap refuse.
-    pub(crate) fn repondre_a_l_ia(&mut self, demande: &str, reponse: Reponse) {
-        let issue = issue_de(reponse);
-        if let Some(l) = &self.lancement.agents.publique {
-            let mut g = l.guichet.lock().unwrap_or_else(PoisonError::into_inner);
-            if let Some(a) = g.autorisations.iter_mut().find(|a| a.demande == demande) {
-                a.issue = issue;
-            }
+        if let Some(e) = a_poser {
+            self.montrer_l_acces(e, None);
         }
     }
 
@@ -348,66 +326,6 @@ fn une_ligne_par_ia(accords: &[Accord]) -> String {
         .map(|a| format!("• {}", a.en_mots(maintenant)))
         .collect();
     lignes.join("\n")
-}
-
-/// Ce que sa réponse donne à l'IA ; tout ce qui n'est pas un accord proposé refuse.
-fn issue_de(reponse: Reponse) -> Issue {
-    let accord = match reponse {
-        Reponse::Choix(i) => ACCORDS.get(i),
-        _ => None,
-    };
-    accord.map_or(Issue::Refusee, |(_, droits, duree)| {
-        Issue::Accordee(droits.clone(), *duree)
-    })
-}
-
-/// **Qui demande, et ce que Glucose en a vérifié** : le début de la question, puis la phrase qui suit la demande.
-fn presenter(client: &Client) -> (String, String) {
-    let Client { nom, hote, .. } = client;
-    let ou = match client.sur_place() {
-        true => "un programme de l'ordinateur où tu l'as demandé",
-        false => hote.as_str(),
-    };
-    match (client.verifiee(), client.sur_place()) {
-        (true, false) => (
-            format!("« {nom} »"),
-            format!("Glucose l'a vérifié : cette IA vient de {hote}."),
-        ),
-        (true, true) => (
-            format!("« {nom} »"),
-            format!("Elle se présente avec l'identité de {hote} ; l'accès ira à {ou}."),
-        ),
-        (false, _) => (
-            format!("Une IA qui dit s'appeler « {nom} »"),
-            format!("Glucose n'a pas pu vérifier ce nom ; l'accès ira à {ou}."),
-        ),
-    }
-}
-
-/// **La question d'accord** : qui, d'où, le code de sa page — et ce que chaque réponse donne.
-/// **Le code est dans le titre**, en tête : au milieu du texte, de la taille du reste, il ne se
-/// voyait pas (le 19/11, « 272 ? ») — la page de l'IA l'écrit en grand.
-fn question_d_accord(code: &str, client: &Client) -> Question {
-    let (qui, d_ou) = presenter(client);
-    let code: String = code.chars().map(String::from).collect::<Vec<_>>().join(" ");
-    Question {
-        titre: format!("Code {code} · une IA demande ta porte"),
-        texte: format!(
-            "{qui} demande l'accès au document ouvert : le lire, et y travailler sous tes \
-             yeux. {d_ou}\n\nLa page de ton IA montre-t-elle le même code ? Sinon, \
-             refuse.\n\nPour cette fois : jusqu'à ce que Glucose, ou sa porte, se ferme. Jusqu'à ce \
-             que tu la retires : elle entrera aussi dans les documents que tu ouvriras ensuite. Chacun de \
-             ses gestes sera signé de son nom et s'annulera par Ctrl+Z ; Collaborer la retire \
-             quand tu veux."
-        ),
-        choix: ACCORDS
-            .iter()
-            .enumerate()
-            .map(|(i, (dit, ..))| (dit.to_string(), Reponse::Choix(i)))
-            .chain([("Refuser".to_string(), Reponse::Non)])
-            .collect(),
-        ..Default::default()
-    }
 }
 
 #[cfg(test)]

@@ -176,6 +176,8 @@ enum Morceau {
     Arrivage(u64),
     /// Le curseur d'un autre participant : son nom et sa couleur.
     Curseur(String, [u8; 3]),
+    /// La marque d'une IA sur sa membrane : ce qu'elle dit.
+    Acces(String),
 }
 
 /// **Ce qui s'est sali** : des zones du monde, jusqu'à ce que leur aire passe la moitié de la
@@ -499,6 +501,9 @@ impl<'a> Lecteur<'a> {
         for a in o.arrivages {
             let (_, pilule) = crate::renderer::arrivage::marqueur(typo, a, (&vp, echelle));
             noter(Morceau::Arrivage(a.numero), au_monde(pilule));
+        }
+        for m in o.acces {
+            noter(Morceau::Acces(m.texte.clone()), au_monde(m.place));
         }
         for c in o.curseurs {
             let place = au_monde(crate::renderer::curseurs::emprise(typo, c, (&vp, echelle)));

@@ -115,6 +115,8 @@ pub struct SceneOverlay<'a> {
     pub souris: Option<(f64, f64)>,
     /// **Les curseurs des autres participants** d'un canevas partagé (fiche 117).
     pub curseurs: &'a [CurseurDuPair],
+    /// Les IA qui n'ont qu'une membrane, sur la leur (fiche 560).
+    pub acces: &'a [MarqueDAcces],
     /// **Le dossier où lâcher range ce qu'on glisse**, en unités monde (RANGER-2) : il se dessine
     /// comme le fantôme d'un nœud à naître — « ça arrivera ici ».
     pub depot: Option<glucose_core::geometry::Rect>,
@@ -133,6 +135,13 @@ pub struct CurseurDuPair {
     pub monde: (f64, f64),
     pub couleur: [u8; 3],
     pub nom: String,
+}
+
+/// **La marque d'une IA sur sa membrane** : sa place à l'écran (gauche, haut, largeur, hauteur), ce qu'elle dit.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MarqueDAcces {
+    pub place: (f32, f32, f32, f32),
+    pub texte: String,
 }
 
 impl<'a> SceneOverlay<'a> {
@@ -155,6 +164,7 @@ impl<'a> SceneOverlay<'a> {
             survole: None,
             souris: None,
             curseurs: &[],
+            acces: &[],
             depot: None,
         }
     }

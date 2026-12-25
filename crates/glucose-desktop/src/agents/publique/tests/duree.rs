@@ -18,6 +18,7 @@ fn accord(empreinte: &str) -> Accord {
         depuis: 3,
         duree: Duree::JusquAuRetrait,
         servi: Passage::Jamais,
+        choisi: true,
     }
 }
 
@@ -93,7 +94,7 @@ fn un_accord_d_avant_se_relit_et_dit_ce_qu_il_ignore() {
     let avant: String = etat
         .ecrire()
         .lines()
-        .filter(|l| !l.contains("\"servi\""))
+        .filter(|l| !l.contains("\"servi\"") && !l.contains("\"choisi\""))
         .collect::<String>()
         .replace("\"depuis\": 3,", "\"depuis\": 3");
     let relu = Etat::lire(&avant).expect("lisible");

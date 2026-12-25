@@ -29,6 +29,14 @@ const PAS_OUVERT: &str = "ce document n'est pas ouvert : réessaie plus tard";
 /// dirait avec qui il est partagé.
 const FERME: &str = "ta membrane est fermée pour l'instant : demande à l'utilisateur";
 
+/// Un accès à tout le document, d'avant les membranes.
+const D_AVANT: &str =
+    "l'utilisateur doit dire ce que tu gardes de cet accès ; la question est dans son Glucose : \
+     réessaie après sa réponse, pas en boucle";
+/// L'utilisateur vient de changer ce que cet accès atteint.
+const CHANGE: &str =
+    "l'utilisateur vient de changer ton accès : relis la liste de tes outils, puis recommence";
+
 impl GlucoseApp {
     /// **L'accès de cette clé, tel qu'il est maintenant** — s'il vaut pour le document ouvert.
     pub(crate) fn l_acces_de(&self, cle: Option<&str>) -> Result<Acces, String> {
@@ -63,6 +71,32 @@ impl GlucoseApp {
         let fait = geste(self);
         self.store.journal.main = avant;
         fait
+    }
+
+    /// **Ce que son accès permet, relu maintenant** : un appel d'une seule membrane se sert à part ; un accès
+    /// d'avant attend sa réponse (ACCES-4) ; un accès restreint pendant que l'appel attendait ne le sert plus.
+    /// Rend l'appel s'il peut suivre le chemin de tous.
+    pub(crate) fn selon_son_acces(&mut self, d: Demande) -> Option<Demande> {
+        if d.appel.portee.membrane {
+            self.servir_dans_sa_membrane(d);
+            return None;
+        }
+        let Some(cle) = d.cle.as_deref() else {
+            return Some(d);
+        };
+        let etat = self.etat_de_la_porte().ok();
+        let accord = etat.as_ref().and_then(|e| e.accord_de(cle));
+        let pourquoi = match accord {
+            None => RETIRE,
+            Some(a) if a.attend_sa_reponse() => {
+                self.demander_pour_un_acces_d_avant(a);
+                D_AVANT
+            }
+            Some(a) if a.portee() != d.appel.portee => CHANGE,
+            Some(_) => return Some(d),
+        };
+        rendre(d, Err(pourquoi.into()));
+        None
     }
 
     /// **Sert un appel fait dans une seule membrane.** Aucun de ses refus ne dit rien du reste.

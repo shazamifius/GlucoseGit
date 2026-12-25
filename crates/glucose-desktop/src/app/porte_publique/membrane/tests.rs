@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 mod document;
+mod marque;
+mod question;
 
 const CLE: &str = "la-cle-de-meta";
 
@@ -37,6 +39,7 @@ fn accord(droits: Droits) -> Accord {
         depuis: 1_800_000_000,
         duree: Duree::JusquAuRetrait,
         servi: Passage::Jamais,
+        choisi: true,
     }
 }
 

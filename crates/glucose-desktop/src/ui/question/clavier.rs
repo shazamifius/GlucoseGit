@@ -24,9 +24,10 @@ pub fn reponse_en_evidence(q: &Question) -> Option<Reponse> {
     q.choix.get(q.focus).map(|(_, r)| *r)
 }
 
-/// **La réponse en évidence est-elle retenue**, son compte pas fini (fiche 334) ? Entrée n'y
-/// fait rien : ni elle ne répond, ni la question ne se retire.
+/// **La réponse en évidence est-elle retenue**, son compte pas fini (fiche 334), ou éteinte (fiche 560) ?
+/// Entrée n'y fait rien : ni elle ne répond, ni la question ne se retire.
 pub fn evidence_retenue(q: &Question) -> bool {
     let retenue = q.retenue.as_ref().map(retenue::Retenue::maintenant);
-    reponse_en_evidence(q).is_some_and(|r| retenue::libre(retenue, r).is_none())
+    reponse_en_evidence(q)
+        .is_some_and(|r| q.eteintes.contains(&r) || retenue::libre(retenue, r).is_none())
 }

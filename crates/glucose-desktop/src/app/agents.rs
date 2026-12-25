@@ -65,6 +65,8 @@ pub struct Agents {
     pub(crate) publique: Option<crate::agents::publique::lien::Lien>,
     /// Les IA que la liste de la porte montre, et ce que chaque bouton retire.
     pub(crate) ia_montrees: crate::app::porte_publique::liste::Montrees,
+    /// Les accès à une membrane, tels que l'écran les montre.
+    pub(crate) acces: crate::app::porte_publique::marque::Suivis,
     /// **Le canevas partagé**, s'il l'est : le fil vers sa salle, son code, les autres
     /// — Collaborer reçoit les humains comme les IA du nuage, par le même relais.
     pub(crate) partage: Option<crate::app::collaborer::CanevasPartage>,
@@ -309,9 +311,9 @@ impl GlucoseApp {
         let Some(d) = self.lancement.agents.attente.remove(rang) else {
             return;
         };
-        if d.appel.portee.membrane {
-            return self.servir_dans_sa_membrane(d);
-        }
+        let Some(d) = self.selon_son_acces(d) else {
+            return;
+        };
         // **Ici, et pas seulement à la porte** : la discussion n'y passe pas (🐞 319).
         if !outils::permis(&d.appel.nom, d.appel.portee) {
             let (client, ferme) = (d.appel.client.clone(), d.appel.portee.dit());

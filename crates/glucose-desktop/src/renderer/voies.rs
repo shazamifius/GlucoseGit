@@ -254,7 +254,7 @@ pub(super) fn guides_a_poser(
 }
 
 /// **Ce qui vient d'ailleurs**, au-dessus de tout, à sa place dans le monde : les images qui
-/// arrivent d'un dépôt web (comme un toast, mais là où elles se poseront), puis les curseurs des
+/// arrivent d'un dépôt web (comme un toast, mais là où elles se poseront), les IA d'une membrane, puis les curseurs des
 /// autres participants d'un canevas partagé (fiche 117).
 fn dessiner_ce_qui_vient_d_ailleurs(
     kit: PaintKit<'_>,
@@ -263,6 +263,7 @@ fn dessiner_ce_qui_vient_d_ailleurs(
     vue: (&Viewport, f32),
 ) {
     super::arrivage::dessiner_les_arrivages(kit, pixmap, overlay.arrivages, vue);
+    super::acces::dessiner(kit, pixmap, overlay.acces, vue.1);
     super::curseurs::dessiner_les_curseurs(kit, pixmap, overlay.curseurs, vue);
 }
 

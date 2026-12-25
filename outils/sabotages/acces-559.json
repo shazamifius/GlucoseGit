@@ -91,7 +91,7 @@
  },
  {
   "nom": "ACCES-1 — la porte d'une membrane est celle du document",
-  "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
   "avant": "Droits::Membrane(_) => Portee::MEMBRANE,",
   "apres": "Droits::Membrane(_) => Portee::publique(true),",
   "cmd": [

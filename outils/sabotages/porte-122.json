@@ -31,9 +31,9 @@
  },
  {
   "nom": "PUBLIQUE-1 — le code de la page quitte le titre de la question",
-  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
-  "avant": "titre: format!(\"Code {code} · une IA demande ta porte\"),",
-  "apres": "titre: format!(\"Une IA demande ta porte {}\", code.len()),",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "format!(\"Code {} · une IA demande ta porte\", code.join(\" \"))",
+  "apres": "format!(\"Une IA demande ta porte {}\", code.len())",
   "cmd": [
    "cargo",
    "test",
