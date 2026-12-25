@@ -1,13 +1,13 @@
 [
  {
-  "nom": "DELOGEE — ce qu'il tape est signé du nom de l'IA",
+  "nom": "DELOGEE — 🐞 336 : ce qu'il tape est signé du nom de l'IA",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
   "avant": "let main = std::mem::replace(&mut self.store.journal.main, Main::Humain);",
   "apres": "let main = self.store.journal.main.clone();\n        let _ = Main::Humain;",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "delogee_"]
  },
  {
-  "nom": "DELOGEE — la carte neuve naît sous le nom de l'IA",
+  "nom": "DELOGEE — 🐞 336 : la carte neuve naît sous le nom de l'IA",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
   "avant": "        self.de_sa_main(|app| app.store.add_annotation(&tableau, carte));\n",
   "apres": "        self.store.add_annotation(&tableau, carte);\n",
