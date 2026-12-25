@@ -58,6 +58,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y mesa-vulkan-drivers libvulkan1 xvfb xclip gdb
 
+      # Glucose ouvre GStreamer à l'exécution. Sans lui, les épreuves des vidéos se sautaient en vert :
+      # il est promis ici, avec les greffons du paquet Nix, et son absence les fait tomber.
+      - name: Le lecteur de vidéos (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
+          echo "GLUCOSE_EXIGER_LES_VIDEOS=1" >> "$GITHUB_ENV"
+
       # La sélection de X11 (COPIER-1, fiche 61) s'éprouve sur un vrai serveur : un Xvfb à elle,
       # jamais un écran. Sans lui, ses épreuves tombent au lieu de se sauter en vert.
       # `-noreset` : sans lui, le serveur se réinitialise chaque fois que son dernier client
@@ -147,6 +156,7 @@ jobs:
           cargo test -p glucose-desktop --lib -- --test-threads=1 renderer::video:: renderer::atelier::tests::video_1
         env:
           GLUCOSE_EXIGER_UNE_CARTE: "1"
+          GLUCOSE_EXIGER_LES_VIDEOS: "1"
 
       # MOTEUR-1 : Direct3D 12 est le barreau qui prend le relais quand le pilote Vulkan fait
       # tomber Glucose. Il se prouve par son nom : WARP ne doit pas être seulement une possibilité.
