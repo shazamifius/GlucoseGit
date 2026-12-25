@@ -34,7 +34,8 @@ trap '[ -n "${EN_LIGNE:-}" ] || pkill -s "$(cat "$D/relais.pid")"; sh_ "setprop 
 [ -n "${EN_LIGNE:-}" ] || curl -s -m1 -o /dev/null http://127.0.0.1:$PORT || { echo "la salle locale ne répond pas : $D/relais.txt"; exit 2; }
 T adb root > /dev/null; sleep 3; T adb wait-for-device
 tuer; sh_ pm clear $A > /dev/null
-[ -n "${EN_LIGNE:-}" ] || sh_ "setprop wrap.$A 'GLUCOSE_RELAIS=http://10.0.2.2:$PORT'"
+# Une salle sans https ne se rejoint que sur son propre appareil : son port se prête au téléphone.
+[ -n "${EN_LIGNE:-}" ] || { T adb reverse tcp:$PORT tcp:$PORT > /dev/null; sh_ "setprop wrap.$A 'GLUCOSE_RELAIS=http://127.0.0.1:$PORT'"; }
 lance; sh_ input tap 540 1665; sleep 1
 
 collaborer; sh_ input tap 540 1232; sleep 2.5; T capture "$D/nom.png"; entree
