@@ -2,12 +2,12 @@
 //! « Grouper dans une membrane » de l'humain (`Ctrl+G`), pour un agent, et donc `glucose grouper …`
 //! au terminal (TERMINAL-1). Ce que l'humain fait, une IA le fait aussi.
 
+use super::etabli::Etabli;
 use super::{pose, Args};
 use crate::agents::json::Json;
-use crate::app::GlucoseApp;
 use glucose_core::types::Annotation;
 
-impl GlucoseApp {
+impl Etabli<'_> {
     /// **Entoure les nœuds `ids`**, en un geste (AGENT-1) ; le titre et la couleur s'il les dit.
     /// Un identifiant inconnu est refusé, en le nommant ; rien sans boîte, aussi.
     pub(super) fn agent_grouper(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {

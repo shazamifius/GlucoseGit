@@ -7,13 +7,11 @@
 //! exemple de ce que le nom désigne déjà, pour que l'agent sache de quel sujet on parle.
 
 use super::decrit::decrit_en_json;
+use super::etabli::Etabli;
 use super::Args;
 use crate::agents::json::Json;
 use crate::agents::lecture::{passage, premiere_phrase, Rendu};
-use crate::app::GlucoseApp;
-use glucose_core::recensement::{
-    homonymes, recenser, DocumentRecense, DomaineConnu, NoeudTrouve, Recensement,
-};
+use glucose_core::recensement::{homonymes, recenser, DocumentRecense, DomaineConnu, NoeudTrouve};
 use glucose_core::store::agents::{DomaineDecrit, Naissance, Refus, Voulu};
 use glucose_core::store::{lignee_de, DomainPatch, Store};
 use glucose_core::types::Domain;
@@ -99,53 +97,17 @@ fn noms_connus(vue: &[DomaineConnu]) -> String {
         .join(", ")
 }
 
-impl GlucoseApp {
+impl Etabli<'_> {
     /// Ce document tel qu'il est, et tout ce qu'on connaît avec lui.
     fn vue_des_domaines(&self) -> (DocumentRecense, Vec<DomaineConnu>) {
-        let courant = recenser(&self.fichier_vu(), &self.store.project);
-        let vue = self.recensement().vue(Some(&courant));
+        let courant = recenser(&self.fichier, &self.store.project);
+        let vue = self.connus.vue(Some(&courant));
         (courant, vue)
-    }
-
-    /// **Ce que l'appel voit des autres fichiers** (C1, fiche 116) : tout, pour un agent de cette
-    /// machine ; rien, pour une IA du nuage — ni leurs domaines, ni leurs textes.
-    fn recensement(&self) -> &Recensement {
-        static AUCUN: std::sync::LazyLock<Recensement> =
-            std::sync::LazyLock::new(Recensement::default);
-        if self.lancement.agents.portee.machine {
-            &self.disque.recenseur.etat
-        } else {
-            &AUCUN
-        }
-    }
-
-    /// Le chemin de ce document tel que l'appel le lit : pour une IA du nuage, aucun — un chemin
-    /// dit le nom de l'utilisateur et l'ordre de ses dossiers.
-    pub(super) fn fichier_vu(&self) -> String {
-        if self.lancement.agents.portee.machine {
-            self.fichier_de_ce_document()
-        } else {
-            "le document ouvert".into()
-        }
-    }
-
-    /// **L'identité de ce document telle que l'appel la lit** (fiche 80 : l'agent range sous elle
-    /// ce qu'il en a vu). Celle d'un document venu d'un fichier est son chemin : pour une IA du
-    /// nuage, son empreinte — la même d'une session à l'autre, muette sur le disque (C1). La
-    /// fiche 116 avait tu le chemin dans `fichier` et l'avait laissé ici : son essai lisait un
-    /// brouillon, dont l'identité est un instant ; le premier vrai client l'a reçu (fiche 122).
-    pub(super) fn document_vu(&self) -> String {
-        if self.lancement.agents.portee.machine {
-            self.store.identite.clone()
-        } else {
-            let empreinte = glucose_core::hash::sha256(self.store.identite.as_bytes());
-            format!("doc-{}", &glucose_core::hash::hex_of(&empreinte)[..16])
-        }
     }
 
     /// Un exemple de ce qu'un domaine désigne : la première phrase de son nœud le plus lourd.
     fn exemple_de(&self, courant: &DocumentRecense, connu: &DomaineConnu) -> String {
-        self.recensement()
+        self.connus
             .noeuds_du_domaine(Some(courant), &connu.lignee, false)
             .iter()
             .find_map(|t| t.decrit.texte.as_deref().and_then(premiere_phrase))
@@ -412,12 +374,11 @@ impl GlucoseApp {
 
     /// **`glucose_domaines`** : la table des matières de tout ce que Glucose connaît, ou les nœuds
     /// d'un domaine, dans tous les fichiers, sans en ouvrir aucun à l'écran.
-    pub(super) fn agent_lire_les_domaines(&mut self, a: &Args<'_>) -> Result<Json, String> {
-        // Ce que le disque a déjà rendu d'abord ; « a_jour » dit si une lecture restait en route.
-        // Puis une passe, pour ce qui aurait changé depuis : elle ne bloque rien.
-        self.disque.recenseur.relever();
-        let a_jour = !self.disque.recenseur.en_cours;
-        self.disque.recenseur.relancer();
+    pub(super) fn agent_lire_les_domaines(
+        &self,
+        a: &Args<'_>,
+        a_jour: bool,
+    ) -> Result<Json, String> {
         let (courant, vue) = self.vue_des_domaines();
         let tete = [
             ("fichier_ouvert", Json::from(courant.chemin.as_str())),
@@ -447,7 +408,7 @@ impl GlucoseApp {
         let mut noeuds = Vec::new();
         for connu in &h {
             for t in self
-                .recensement()
+                .connus
                 .noeuds_du_domaine(Some(&courant), &connu.lignee, true)
             {
                 if let Some(r) = rendu(&t) {

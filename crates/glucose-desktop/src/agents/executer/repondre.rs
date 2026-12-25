@@ -4,14 +4,14 @@
 //! flèche « réponse » qui va de lui à ce nœud. Un seul `Ctrl+Z` défait les deux. Le même `id`
 //! récrit la réponse là où elle est.
 
+use super::etabli::Etabli;
 use super::{partir, pose, Args};
 use crate::agents::json::Json;
-use crate::app::GlucoseApp;
 use crate::interactions::repondre::poser_une_reponse;
 use crate::renderer::card::text_card_fit_height;
 use glucose_core::types::{Annotation, DEFAULT_TEXT_CARD_WIDTH};
 
-impl GlucoseApp {
+impl Etabli<'_> {
     pub(super) fn agent_repondre(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
         let (cible, texte) = (a.requis("a")?, a.requis("texte")?);
         let id = self.id_d_agent(a, "reponse");
@@ -21,7 +21,7 @@ impl GlucoseApp {
             .taille("largeur")?
             .or(avant.map(|b| b.width))
             .unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
-        let (typo, math) = (&self.renderer.typography, &self.renderer.math);
+        let (typo, math, _) = self.polices;
         let hauteur = text_card_fit_height(typo, math, texte, largeur);
         let boite = self
             .store

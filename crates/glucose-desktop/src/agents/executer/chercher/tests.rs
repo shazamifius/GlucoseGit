@@ -67,3 +67,19 @@ fn agent_7_l_agent_trouve_ce_que_trouve_ctrl_f() {
     assert_eq!(h2o.get("phrase").and_then(Json::as_str), Some("Eau = H2O."));
     assert_eq!(app.store.undo_depth(), 0, "chercher n'écrit rien");
 }
+
+/// **Ce qui vient de s'écrire se trouve** : l'index que `Ctrl+F` a laissé se refait avant qu'un agent
+/// s'en serve, et l'agent le trouve encore quand personne n'a cherché avant lui.
+#[test]
+fn agent_7_l_agent_trouve_ce_qui_vient_de_s_ecrire() {
+    let mut app = GlucoseApp::new();
+    let b = app.store.project.active_board_id.clone();
+    let note = |id: &str| Annotation::text(id, 0.0, 0.0, "Le fleuve.");
+    app.store.add_annotation(&b, note("un"));
+    let sans_index = chercher(&mut app, r#"{"cherche":"fleuve"}"#);
+    assert_eq!(ids(&sans_index), ["un"]);
+    assert_eq!(app.chercher_dans_le_document("fleuve").len(), 1);
+    app.store.add_annotation(&b, note("deux"));
+    let apres = chercher(&mut app, r#"{"cherche":"fleuve"}"#);
+    assert_eq!(ids(&apres), ["un", "deux"]);
+}

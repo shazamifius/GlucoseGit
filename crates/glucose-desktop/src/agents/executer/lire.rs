@@ -13,16 +13,16 @@
 //! introuvable**, jamais tu ; et un dossier ou un onglet se renomme.
 
 use super::decrit::{boite_en_json, decrit_en_json, ecrit_en_json, parente_en_json};
+use super::etabli::Etabli;
 use super::Args;
 use crate::agents::json::Json;
 use crate::agents::lecture::{choisir, Demande, Niveau};
-use crate::app::GlucoseApp;
 use glucose_core::store::agents::{Decrit, Sorte};
 
 /// Ce qui sépare deux étapes du chemin d'un tableau : le fil de l'écran.
 const FIL: &str = " › ";
 
-impl GlucoseApp {
+impl Etabli<'_> {
     /// **Lire par niveaux** (`lecture`) : le sommaire par défaut, le texte entier des nœuds
     /// choisis, ou la phrase qui contient ce qu'on cherche.
     pub(super) fn agent_lire(&self, board: &str, a: &Args<'_>) -> Result<Json, String> {
@@ -50,14 +50,14 @@ impl GlucoseApp {
         if !cible {
             // Pour une IA du nuage, aucun chemin, ni ici ni là (C1, fiches 116 et 122 : deux
             // essais réels l'ont montré, chacun pour un champ).
-            champs.push(("document", Json::from(self.document_vu())));
-            champs.push(("fichier", Json::from(self.fichier_vu())));
+            champs.push(("document", Json::from(self.document.as_str())));
+            champs.push(("fichier", Json::from(self.fichier.as_str())));
         }
         champs.push(("tableau", Json::from(board)));
         let ou = self.store.chemin_du_tableau(board).join(FIL);
         champs.push(("ou", Json::from(ou)));
         if !cible {
-            champs.push(("visible", boite_en_json(self.ce_qu_il_voit())));
+            champs.push(("visible", boite_en_json(self.ecran.visible)));
         }
         champs.push(("selection", self.ce_qu_il_designe(board)));
         champs.push(("noeuds", Json::Liste(noeuds)));
@@ -76,7 +76,7 @@ impl GlucoseApp {
     /// parenté d'un texte, ce qu'une membrane porte (au plan), le badge d'un dossier.
     fn noeuds_en_json(&self, board: &str, decrits: &[Decrit], demande: &Demande<'_>) -> Vec<Json> {
         let plan = demande.niveau == Niveau::Plan;
-        let avis = self.renderer.sens_des_textes.avis_du_tableau(board);
+        let avis = self.sens.avis_du_tableau(board);
         let ecrits = self.store.journal.provenances.get(board);
         choisir(decrits, demande)
             .into_iter()

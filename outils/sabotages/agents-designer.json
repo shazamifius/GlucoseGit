@@ -1,21 +1,21 @@
 [
  {
   "nom": "DESIGNE la selection n'est jamais dite",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
   "avant": "        if board != self.store.project.active_board_id {",
   "apres": "        if true {",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "la_selection_de_l_utilisateur_se_lit"]
  },
  {
   "nom": "DESIGNE la selection dite sur un autre tableau",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
   "avant": "        if board != self.store.project.active_board_id {",
   "apres": "        if false {",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "la_selection_de_l_utilisateur_se_lit"]
  },
  {
   "nom": "DESIGNE les photos oubliees",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
   "avant": "            s.selected_image_ids\n                .iter()\n                .chain(&s.selected_annotation_ids)",
   "apres": "            s.selected_annotation_ids\n                .iter()\n                .chain(&[])",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "la_selection_de_l_utilisateur_se_lit"]

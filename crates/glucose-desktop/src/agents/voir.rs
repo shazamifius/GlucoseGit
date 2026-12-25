@@ -19,6 +19,7 @@ use crate::agents::protocole::{self, Appel};
 use crate::persist::objets::Objets;
 use crate::portee::Portee;
 use crate::renderer::photo::Pyramide;
+use glucose_core::store::Store;
 use std::sync::{mpsc, Arc};
 use tiny_skia::{FilterQuality, Pixmap, PixmapPaint, Transform};
 
@@ -167,27 +168,32 @@ pub fn voir_a_part(
     }
 }
 
+/// **La photo qu'un appel demande à voir** : son identifiant, l'adresse de ses octets, et le côté voulu.
+fn photo_demandee(store: &Store, a: &Json) -> Result<((String, String), Option<u32>), String> {
+    let texte = |cle| a.get(cle).and_then(Json::as_str);
+    let board = texte("tableau").unwrap_or(store.active_board_id());
+    let id = texte("id").ok_or("l'argument « id » nomme la photo à voir")?;
+    let src = store.image(board, id).and_then(|p| p.src.clone());
+    let src = src
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| format!("« {id} » n'est pas une photo de ce tableau"))?;
+    let cote = (a.get("cote").and_then(Json::as_f64))
+        .filter(|c| c.is_finite() && *c >= 1.0)
+        .map(|c| c as u32);
+    Ok(((id.to_string(), src), cote))
+}
+
 impl crate::app::GlucoseApp {
     /// **Une IA demande à voir une photo** : le nœud se trouve ici, dans la boucle ; la photo se
     /// lit sur un fil, qui répond.
     pub(crate) fn voir_pour_un_agent(&mut self, d: crate::agents::Demande) {
-        let a = &d.appel.arguments;
-        let texte = |cle| a.get(cle).and_then(Json::as_str);
-        let board = texte("tableau").unwrap_or(self.store.active_board_id());
-        let Some(id) = texte("id") else {
-            let issue = Err("l'argument « id » nomme la photo à voir".to_string());
-            return drop(d.reponse.send(protocole::reponse_d_outil(&d.appel, issue)));
-        };
-        let photo = self.store.image(board, id);
-        let Some(src) = photo.and_then(|p| p.src.clone()).filter(|s| !s.is_empty()) else {
-            let issue = Err(format!("« {id} » n'est pas une photo de ce tableau"));
-            return drop(d.reponse.send(protocole::reponse_d_outil(&d.appel, issue)));
-        };
-        let cote = (a.get("cote").and_then(Json::as_f64))
-            .filter(|c| c.is_finite() && *c >= 1.0)
-            .map(|c| c as u32);
-        let (photo, objets) = ((id.to_string(), src), Arc::clone(&self.disque.objets));
-        voir_a_part(d.appel, d.reponse, photo, objets, cote);
+        match photo_demandee(&self.store, &d.appel.arguments) {
+            Ok((photo, cote)) => {
+                let objets = Arc::clone(&self.disque.objets);
+                voir_a_part(d.appel, d.reponse, photo, objets, cote);
+            }
+            Err(e) => drop(d.reponse.send(protocole::reponse_d_outil(&d.appel, Err(e)))),
+        }
     }
 }
 

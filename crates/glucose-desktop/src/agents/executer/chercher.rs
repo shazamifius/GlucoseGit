@@ -6,21 +6,21 @@
 //! une IA, de quasi la même façon »*. Depuis la fiche 89, l'humain cherche dans **tout le document**,
 //! sans majuscules ni accents, les débuts de mots d'abord ; l'agent, lui, ne cherchait que dans le
 //! tableau qu'on regarde (`glucose_lire`, `cherche`). Cet outil lui donne **la même recherche** : le
-//! même index ([`GlucoseApp::chercher_dans_le_document`]), donc les mêmes résultats, dans le même
+//! même index ([`crate::app::GlucoseApp::chercher_dans_le_document`]), donc les mêmes résultats, dans le même
 //! ordre, et la même page de dix rangées que la palette — avec `depuis` pour la suite, comme
 //! l'humain fait défiler. Seule la phrase n'est pas coupée : la coupe est une affaire d'écran.
 
+use super::etabli::Etabli;
 use super::Args;
 use crate::agents::json::Json;
-use crate::app::GlucoseApp;
 use crate::persist::documents::MONTRES;
 use glucose_core::recherche::passage_du;
 
-impl GlucoseApp {
+impl Etabli<'_> {
     /// **Cherche dans tout le document**, comme `Ctrl+F`, et rend une page de résultats.
     pub(super) fn agent_chercher(&mut self, a: &Args<'_>) -> Result<Json, String> {
         let requete = a.requis("cherche")?;
-        let trouves = self.chercher_dans_le_document(requete);
+        let trouves = self.trouver(requete);
         let entier = |cle: &str, defaut: usize| {
             a.nombre(cle)
                 .filter(|n| *n >= 0.0)

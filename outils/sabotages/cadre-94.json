@@ -81,7 +81,7 @@
  },
  {
   "nom": "CADRE-94 : sous le contenu, le coin de la boîte vue pris pour celui du trait",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
   "avant": "            (x, y + titre)\n",
   "apres": "            (x, y)\n",
   "cmd": [
@@ -101,7 +101,7 @@
  },
  {
   "nom": "CADRE-94 : la place libre cherchée sur le trait seul",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
   "avant": "    let vue = Rect::new(x + dx, y + dy - titre, l, h + titre);",
   "apres": "    let vue = Rect::new(x + dx, y + dy, l, h);",
   "cmd": [

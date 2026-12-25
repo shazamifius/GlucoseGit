@@ -4,11 +4,11 @@
 //! (`qui`, la provenance de MCP-AUTEUR) : ce qu'une IA a posé, elle sait que c'est à elle de le
 //! ranger ; ce que l'humain a posé, elle ne le déplace pas sans lui.
 
+use super::etabli::Etabli;
 use crate::agents::json::Json;
-use crate::app::GlucoseApp;
 use glucose_core::store::agents::Constat;
 
-impl GlucoseApp {
+impl Etabli<'_> {
     pub(super) fn agent_verifier(&mut self, board: &str) -> Result<Json, String> {
         let constat = (self.store.verifier_le_tableau(board)).map_err(|r| r.to_string())?;
         let ecrits = self.store.journal.provenances.get(board);

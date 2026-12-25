@@ -15,7 +15,7 @@
  },
  {
   "nom": "TABLEAU un nom vide accepte",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
   "avant": "        if nom.is_empty() {\n            return Err(\"un onglet a un nom\".into());",
   "apres": "        if false {\n            return Err(\"un onglet a un nom\".into());",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "un_agent_ouvre_son_tableau"]

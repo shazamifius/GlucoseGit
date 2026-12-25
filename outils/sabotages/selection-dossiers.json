@@ -1,7 +1,7 @@
 [
  {
   "nom": "SEL-DOSSIERS — la sélection lue par une IA oublie les dossiers",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
   "avant": "                .chain(&s.selected_folder_ids)\n",
   "apres": "",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "mcp_la_selection_dit_ses_dossiers"]

@@ -1,0 +1,229 @@
+//! **Poser, écrire, relier, déplacer, retirer** : les gestes d'un agent sur les nœuds d'un tableau.
+//!
+//! Chacun lit ses arguments, mesure ce que le noyau ne sait pas mesurer, et confie l'écriture au
+//! noyau en **un** geste (AGENT-1, AGENT-2).
+
+use super::etabli::{demandee, placer, Etabli};
+use super::{attention, domaines, partir, pose, posee, Args};
+use crate::agents::json::Json;
+use crate::renderer::card::libre::largeur_libre;
+use crate::renderer::card::text_card_fit_height;
+use crate::renderer::richtext::TextMode;
+use glucose_core::geometry::Rect;
+use glucose_core::store::agents::{Lien, Maison};
+use glucose_core::types::{Annotation, ArrowPredicate, DEFAULT_TEXT_CARD_WIDTH};
+
+impl Etabli<'_> {
+    pub(super) fn agent_poser_texte(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
+        let texte = a.requis("texte")?;
+        let couleur = a.couleur()?;
+        let voulus = self.domaines_voulus(a)?;
+        let id = self.id_d_agent(a, "text");
+        let avant = self.boite_existante(board, &id);
+        let largeur = a
+            .taille("largeur")?
+            .or(avant.map(|b| b.width))
+            .unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
+        let operateur = partir::operateur_dit(a.texte("operateur"))?;
+        // Un opérateur est un post-it : le dire suffit.
+        let post_it = a.oui("post_it") || operateur.is_some_and(|o| o.is_some());
+        let hauteur = text_card_fit_height(self.polices.0, self.polices.1, texte, largeur);
+        let (dans, demandee) = (a.texte("dans"), demandee(a)?);
+        let (boite, libre) = self
+            .store
+            .geste_d_agent(|s| {
+                let taille = (largeur, hauteur);
+                let p = placer(s, board, (demandee, avant), taille, (dans, false), &[&id])?;
+                let (x, y) = (p.x, p.y);
+                let boite = Rect::new(x, y, largeur, hauteur);
+                if let Some(m) = dans {
+                    s.agrandir_la_membrane_pour(board, m, boite)?;
+                }
+                let neuf = if post_it {
+                    Annotation::sticky(&id, x, y, texte)
+                } else {
+                    Annotation::text(&id, x, y, texte)
+                };
+                let ann = partir::un_texte(s, board, neuf, boite);
+                s.poser_pour_un_agent(board, ann, dans)?;
+                // La couleur par la loi du noyau, celle de la barre de l'humain (COULEUR-2).
+                if let Some(c) = couleur.as_deref() {
+                    s.colorer(board, std::slice::from_ref(&id), Some(c));
+                }
+                domaines::poser_les_domaines(s, board, &[&id], &voulus)?;
+                let boite = partir::l_operateur(s, board, &id, operateur)?;
+                Ok((boite, p.libre))
+            })
+            .map_err(|r| r.to_string())?;
+        Ok(posee(&id, boite, libre))
+    }
+
+    pub(super) fn agent_poser_membrane(
+        &mut self,
+        board: &str,
+        a: &Args<'_>,
+    ) -> Result<Json, String> {
+        let couleur = a.couleur()?;
+        let voulus = self.domaines_voulus(a)?;
+        let id = self.id_d_agent(a, "membrane");
+        let avant = self.boite_existante(board, &id);
+        let (defaut_l, defaut_h) = crate::interactions::tools::NEW_CONTAINER_SIZE;
+        let largeur = a
+            .taille("largeur")?
+            .or(avant.map(|b| b.width))
+            .unwrap_or(defaut_l);
+        let hauteur = a
+            .taille("hauteur")?
+            .or(avant.map(|b| b.height))
+            .unwrap_or(defaut_h);
+        let titre = a.texte("titre").map(str::to_string);
+        let titree = glucose_core::membrane_titre::porte_un_titre(titre.as_deref());
+        let (dans, demandee) = (a.texte("dans"), demandee(a)?);
+        let (boite, libre) = self
+            .store
+            .geste_d_agent(|s| {
+                // Une membrane qui existe se déplace comme la main la déplace : ce qu'elle porte
+                // la suit (DEPLACER-1) — son cadre déplacé seul laissait son contenu dehors.
+                let p = match (demandee, avant) {
+                    (Some(xy), Some(_)) => s.deplacer_pour_un_agent(board, &id, xy)?,
+                    _ => placer(
+                        s,
+                        board,
+                        (demandee, avant),
+                        (largeur, hauteur),
+                        (dans, titree),
+                        &[&id],
+                    )?,
+                };
+                // Puis son cadre, jamais plus serré que son contenu (fiche 185 § 4) ; et s'il
+                // grandit sur un voisin, l'IA le sait.
+                let boite = s.cadre_tenu(board, &id, Rect::new(p.x, p.y, largeur, hauteur))?;
+                let maison = dans.map_or(Maison::OuIlTombe, Maison::Dite);
+                let vue = glucose_core::membrane_titre::vue(boite, titree);
+                let ici = s.place_libre(board, vue, maison, &[&id])?;
+                let libre = p.libre && (ici.x, ici.y) == (vue.left, vue.top);
+                if let Some(m) = dans {
+                    s.agrandir_la_membrane_pour(board, m, boite)?;
+                }
+                let dit = (titre.as_deref(), couleur.as_deref());
+                let ann = partir::une_membrane(s, board, &id, boite, dit);
+                s.poser_pour_un_agent(board, ann, dans)?;
+                domaines::poser_les_domaines(s, board, &[&id], &voulus)?;
+                Ok((boite, libre))
+            })
+            .map_err(|r| r.to_string())?;
+        Ok(posee(&id, boite, libre))
+    }
+
+    pub(super) fn agent_ecrire(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
+        let (id, texte) = (a.requis("id")?, a.requis("texte")?);
+        let ajouter = a.oui("ajouter");
+        let mesure = self.polices;
+        self.store
+            .geste_d_agent(|s| {
+                s.ecrire_pour_un_agent(board, id, texte, ajouter)?;
+                // Une carte de texte se tient à la taille de son contenu (TEXT-FIT-1) ; un texte
+                // libre, à la largeur de sa plus longue ligne (TEXT-FIT-3, fiche 198).
+                let tenu = s.project.annotation(board, id).and_then(|n| match n {
+                    Annotation::Text { text, libre, .. } => {
+                        Some((text.clone(), *libre, n.bounds().width))
+                    }
+                    _ => None,
+                });
+                if let Some((texte, libre, largeur)) = tenu {
+                    let largeur = match libre {
+                        true => largeur_libre(mesure, &texte, TextMode::Rendered),
+                        false => largeur,
+                    };
+                    let hauteur_a = |l: f64| text_card_fit_height(mesure.0, mesure.1, &texte, l);
+                    s.tenir_la_taille_pour_un_agent(board, id, largeur, &hauteur_a)?;
+                }
+                Ok(())
+            })
+            .map_err(|r| r.to_string())?;
+        let boite = self.boite_existante(board, id).unwrap_or(Rect::ZERO);
+        Ok(pose(id, boite))
+    }
+
+    pub(super) fn agent_relier(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
+        let relation = match a.texte("relation") {
+            None => None,
+            Some(r) => Some(
+                ArrowPredicate::ALL
+                    .into_iter()
+                    .find(|p| p.as_str() == r)
+                    .ok_or_else(|| format!("« {r} » n'est pas une relation de Glucose"))?,
+            ),
+        };
+        let id = self.id_d_agent(a, "arrow");
+        let lien = Lien {
+            id: &id,
+            source: a.requis("source")?,
+            cible: a.requis("cible")?,
+            passage_source: a.texte("passage_source"),
+            passage_cible: a.texte("passage_cible"),
+            relation,
+            texte: a.texte("texte"),
+        };
+        let id = self
+            .store
+            .geste_d_agent(|s| s.relier_pour_un_agent(board, lien))
+            .map_err(|r| r.to_string())?;
+        Ok(Json::objet([("id", Json::from(id))]))
+    }
+
+    pub(super) fn agent_deplacer(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
+        let id = a.requis("id")?;
+        let (Some(x), Some(y)) = (a.coordonnee("x")?, a.coordonnee("y")?) else {
+            return Err("les arguments « x » et « y » sont des nombres".to_string());
+        };
+        let place = self
+            .store
+            .geste_d_agent(|s| s.deplacer_pour_un_agent(board, id, (x, y)))
+            .map_err(|r| r.to_string())?;
+        let ou = Json::objet([("x", Json::Nombre(place.x)), ("y", Json::Nombre(place.y))]);
+        let dit = Json::objet([("id", Json::from(id)), ("place", ou)]);
+        Ok(attention(dit, place.libre))
+    }
+
+    pub(super) fn agent_retirer(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
+        let ids: Vec<&str> =
+            a.0.get("ids")
+                .and_then(Json::as_liste)
+                .ok_or("l'argument « ids » est une liste d'identifiants")?
+                .iter()
+                .filter_map(Json::as_str)
+                .collect();
+        let fait = self
+            .store
+            .geste_d_agent(|s| s.retirer_pour_un_agent(board, &ids))
+            .map_err(|r| r.to_string())?;
+        let mut dit = vec![("retires", Json::Nombre(fait.retires as f64))];
+        if fait.avec_les_dossiers > 0 {
+            let n = fait.avec_les_dossiers as f64;
+            dit.push(("avec_les_dossiers", Json::Nombre(n)));
+        }
+        if !fait.introuvables.is_empty() {
+            let noms = fait.introuvables.into_iter().map(Json::from).collect();
+            dit.push(("introuvables", Json::Liste(noms)));
+        }
+        Ok(Json::objet(dit))
+    }
+
+    /// Un onglet à l'agent, par son nom : le même nom, le même onglet.
+    pub(super) fn agent_ouvrir_tableau(&mut self, a: &Args<'_>) -> Result<Json, String> {
+        let nom = a.requis("nom")?.trim();
+        if nom.is_empty() {
+            return Err("un onglet a un nom".into());
+        }
+        let (id, cree) = self
+            .store
+            .ouvrir_un_tableau_pour_un_agent(nom)
+            .map_err(|r| r.to_string())?;
+        Ok(Json::objet([
+            ("tableau", Json::from(id.as_str())),
+            ("nom", Json::from(nom)),
+            ("cree", Json::Bool(cree)),
+        ]))
+    }
+}

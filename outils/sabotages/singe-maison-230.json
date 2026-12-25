@@ -16,7 +16,7 @@
  },
  {
   "nom": "SINGE-230 — l'identifiant d'une IA n'est pas retenu",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
   "avant": "        self.store.retenir_l_id(id);\n",
   "apres": "",
   "cmd": [

@@ -3,12 +3,12 @@
 //! l'humain ([`crate::interactions::dater::AIDE`]) ; une date que Glucose ne sait pas lire est
 //! refusée avec ce qu'on avait écrit, jamais devinée.
 
+use super::etabli::Etabli;
 use super::Args;
 use crate::agents::json::Json;
-use crate::app::GlucoseApp;
 use glucose_core::timeline::{parse_anchor, DEFAULT_ERAS};
 
-impl GlucoseApp {
+impl Etabli<'_> {
     /// **Date ces nœuds**, ou retire leur date si `date` manque ou est vide — un geste signé de
     /// l'agent, qu'un `Ctrl+Z` défait. Rend combien ont changé.
     pub(super) fn agent_dater(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {

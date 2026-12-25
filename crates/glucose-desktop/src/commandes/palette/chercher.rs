@@ -37,16 +37,21 @@ impl GlucoseApp {
     /// Time Machine le montre (🐞 31 : on cherche des yeux) —, par l'index : refait si ce qu'on
     /// voit a changé depuis, gardé sinon.
     pub(crate) fn chercher_dans_le_document(&mut self, requete: &str) -> Vec<Trouve> {
+        self.tenir_l_index_de_recherche();
+        match &self.ui.index_de_recherche {
+            Some((_, index)) => index.chercher(requete),
+            None => Vec::new(),
+        }
+    }
+
+    /// Refait l'index si ce qu'on voit a changé depuis.
+    pub(crate) fn tenir_l_index_de_recherche(&mut self) {
         let store = vu(&self.store, &self.disque.voyage);
         let cle = (store.identite.clone(), store.version);
         let a_jour = matches!(&self.ui.index_de_recherche, Some((c, _)) if *c == cle);
         if !a_jour {
             let index = Index::du(&store.project);
             self.ui.index_de_recherche = Some((cle, index));
-        }
-        match &self.ui.index_de_recherche {
-            Some((_, index)) => index.chercher(requete),
-            None => Vec::new(),
         }
     }
 

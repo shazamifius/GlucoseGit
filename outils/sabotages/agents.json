@@ -166,7 +166,7 @@
  },
  {
   "nom": "la hauteur ne fait pas grandir la membrane",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
   "avant": "                let boite = Rect::new(x, y, largeur, hauteur);\n                if let Some(m) = dans {\n                    s.agrandir_la_membrane_pour(board, m, boite)?;\n                }\n",
   "apres": "                let boite = Rect::new(x, y, largeur, hauteur);\n",
   "cmd": [
@@ -361,9 +361,9 @@
  },
  {
   "nom": "une page douteuse acceptee",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-  "avant": "        if !crate::interactions::links::adresse_web(adresse) {",
-  "apres": "        if false {",
+  "fichier": "crates/glucose-desktop/src/agents/executer/page.rs",
+  "avant": "if !crate::interactions::links::adresse_web(adresse) {",
+  "apres": "if false {",
   "cmd": [
    "cargo",
    "test",
@@ -436,7 +436,7 @@
  },
  {
   "nom": "la hauteur ne suit pas l'ecriture",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
   "avant": "                    s.tenir_la_taille_pour_un_agent(board, id, largeur, &hauteur_a)?;",
   "apres": "                    let _ = (largeur, &hauteur_a);",
   "cmd": [

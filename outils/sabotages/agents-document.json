@@ -29,7 +29,7 @@
   {
     "nom": "DOCUMENT l'agent ne lit pas l'identite",
     "fichier": "crates/glucose-desktop/src/agents/executer/lire.rs",
-    "avant": "champs.push((\"document\", Json::from(self.document_vu())));",
+    "avant": "champs.push((\"document\", Json::from(self.document.as_str())));",
     "apres": "",
     "cmd": [
       "cargo",
