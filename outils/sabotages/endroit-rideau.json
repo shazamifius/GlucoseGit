@@ -82,8 +82,8 @@
   {
     "nom": "ENDROIT — à qui est le rideau ne se dit pas",
     "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
-    "avant": "Err(Perdu::Rideau) if self.store.refuse_un_geste_sur(&self.nom_du_tableau(endroit)) => {",
-    "apres": "Err(Perdu::Rideau) if endroit.board.is_empty() => {",
+    "avant": "Err(Perdu::Rideau)\n                if self",
+    "apres": "Err(Perdu::Rideau)\n                if false && self",
     "cmd": [
       "bash",
       "outils/borne.sh",
