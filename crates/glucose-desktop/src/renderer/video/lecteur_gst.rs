@@ -5,9 +5,12 @@
 //! Ses octets viennent d'un `appsrc` en accès libre : un fichier, une tranche du document ou de
 //! la mémoire, lus là où ils sont — aucune copie sur le disque, et un seul chemin pour les trois.
 
+mod branchement;
+
 use super::gst::{c, gst, Gst, MapInfo, Ptr, RappelsSource};
 use super::{Fin, Lieu, PREPARATION};
 use crate::renderer::gif::Toile;
+use branchement::Branchements;
 use std::ffi::{c_int, c_uint};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -90,14 +93,19 @@ impl LecteurVideo {
                 );
                 poser(gst, pipeline, "video-filter", Valeur::Objet(tourner));
             }
-            (gst.g_signal_connect_data)(
-                pipeline,
-                c("source-setup").as_ptr(),
-                source_prete as *const () as Ptr,
-                Arc::into_raw(flux) as Ptr,
-                lacher_le_flux_du_signal as *const () as Ptr,
-                0,
-            );
+            for (signal, rappel) in [
+                ("source-setup", source_prete as *const () as Ptr),
+                ("deep-element-added", element_ajoute as *const () as Ptr),
+            ] {
+                (gst.g_signal_connect_data)(
+                    pipeline,
+                    c(signal).as_ptr(),
+                    rappel,
+                    Arc::into_raw(flux.clone()) as Ptr,
+                    lacher_le_flux_du_signal as *const () as Ptr,
+                    0,
+                );
+            }
             let lecteur = Self {
                 gst,
                 pipeline,
@@ -267,6 +275,7 @@ struct Flux {
     lieu: Ouvert,
     longueur: u64,
     position: u64,
+    branchements: Branchements,
 }
 
 enum Ouvert {
@@ -298,6 +307,7 @@ impl Flux {
             lieu,
             longueur,
             position: 0,
+            branchements: Branchements::default(),
         })
     }
 
@@ -358,10 +368,21 @@ unsafe extern "C" fn source_prete(_pipeline: Ptr, source: Ptr, donnee: Ptr) {
     );
 }
 
-/// La source demande `longueur` octets à la position où elle a cherché.
+/// `deep-element-added` : un élément vient d'entrer quelque part dans le pipeline.
+unsafe extern "C" fn element_ajoute(_pipeline: Ptr, dans: Ptr, element: Ptr, donnee: Ptr) {
+    let Some(g) = gst() else { return };
+    if let Ok(mut flux) = (*(donnee as *const Mutex<Flux>)).lock() {
+        flux.branchements.noter(g, dans, element);
+    }
+}
+
+/// La source demande `longueur` octets à la position où elle a cherché, dans le fil de l'élément qui les lit.
 unsafe extern "C" fn donner(source: Ptr, longueur: c_uint, donnee: Ptr) {
     let Some(g) = gst() else { return };
     let flux = &*(donnee as *const Mutex<Flux>);
+    while flux.lock().is_ok_and(|mut f| f.branchements.en_cours(g)) {
+        std::thread::yield_now();
+    }
     let Ok(mut flux) = flux.lock() else { return };
     let voulu = if longueur == c_uint::MAX {
         MORCEAU

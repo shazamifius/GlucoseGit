@@ -27,10 +27,9 @@ pub(crate) fn present() -> bool {
     #[cfg(not(target_os = "linux"))]
     let exige = false;
     let exige = exige || std::env::var_os("GLUCOSE_EXIGER_LES_VIDEOS").is_some();
-    assert!(
-        la || !exige,
-        "le lecteur du système manque alors qu'il est exigé"
-    );
+    if !la {
+        crate::sautee::sautee("un lecteur de vidéos", exige);
+    }
     la
 }
 

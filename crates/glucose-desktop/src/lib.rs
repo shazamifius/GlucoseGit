@@ -90,6 +90,8 @@ mod fuzz_dessin_tests;
 pub mod resolution;
 pub mod salissure;
 pub mod salle;
+#[doc(hidden)]
+pub mod sautee;
 #[cfg(test)]
 mod singe_tests;
 pub mod sonde;

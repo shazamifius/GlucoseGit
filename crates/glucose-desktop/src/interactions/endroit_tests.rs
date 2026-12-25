@@ -273,7 +273,7 @@ fn endroit_l_original_retrouve_sa_copie() {
 /// **Une vidéo se pose où elle a été lâchée**, même si l'on répond à sa question depuis un autre tableau.
 #[test]
 fn endroit_une_video_attend_sa_reponse_a_sa_place() {
-    if !crate::renderer::video::lisible_ici() {
+    if !crate::renderer::video::epreuves::present() {
         return;
     }
     let mut app = app();

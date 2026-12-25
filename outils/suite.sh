@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # **Toute la suite, en parts simultanées** (fiche 458) : le clippy strict, une seule compilation, puis les épreuves
-# en trois parts qui ne dépendent pas l'une de l'autre, chacune une fois, et la garde du repos. Rend un code et un compte par part ; les
+# en parts qui ne dépendent pas l'une de l'autre, chacune une fois, et la garde du repos. Rend un code et un compte par part ; les
 # échecs en entier. À lancer nu, dans une borne :
 #   bash outils/borne.sh nix develop -c bash outils/suite.sh [dossier des sorties]
+#
+# **Ici, rien ne se saute** (SAUTÉE-1, fiche 557) : la carte graphique, les vidéos et un serveur X sont promis. Une
+# épreuve à qui l'un manque tombe et le dit ; une qui se sauterait quand même rend la suite rouge.
 set -u
+export GLUCOSE_EXIGER_UNE_CARTE=1 GLUCOSE_EXIGER_LES_VIDEOS=1
 cd "$(dirname "$0")/.." || exit 1
 D=${1:-$(mktemp -d)}; mkdir -p "$D"; rm -f "$D"/part-*
 part() {
@@ -20,7 +24,9 @@ singes=outils/relais/nuit.py; avant=
 part compile cargo test --workspace --no-run --message-format=json-render-diagnostics
 [ -n "$avant" ] && [ "$(python3 -I "$singes" photo)" = "$avant" ] || avant=
 if [ "$(cat "$D/part-compile.code")" = 0 ]; then
-  part bureau cargo test -p glucose-desktop --lib --no-fail-fast &
+  # Celles de X11 veulent un serveur à elles : leur script le leur donne.
+  part bureau cargo test -p glucose-desktop --lib --no-fail-fast -- --skip selection_x11 &
+  part x11 bash outils/epreuves_x11.sh &
   part suites cargo test -p glucose-desktop --bins --test '*' --no-fail-fast &
   part autres cargo test --workspace --exclude glucose-desktop --no-fail-fast &
   wait
@@ -34,5 +40,11 @@ for c in "$D"/part-*.code; do
   mauvais=1; echo "== ${c%.code}.txt"
   grep -hE -A12 '^error|^---- .* stdout ----|^test .* FAILED|TOMBE$|pas parti$' "${c%.code}.txt" | head -80
 done
+# Ce qui manquait, compté par chose ; puis les épreuves qui se sont tues malgré la promesse.
+manque=$(cat "$D"/part-*.txt | grep -a '^PROMESSE MANQUÉE : ' | sort | uniq -c)
+[ -n "$manque" ] && echo "== il manque ici :" && echo "$manque"
+muettes=$(cat "$D"/part-*.txt | grep -a '^SAUTÉE ')
+echo "épreuves sautées : $(printf '%s' "$muettes" | grep -c .)"
+[ -n "$muettes" ] && mauvais=1 && echo "$muettes" | head -40
 [ "$mauvais" = 0 ] && [ -n "$avant" ] && python3 -I "$singes" adopter "$avant" "$D/part-compile.txt"
 echo "sorties : $D"; exit $mauvais

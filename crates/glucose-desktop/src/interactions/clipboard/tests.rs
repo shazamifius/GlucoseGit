@@ -255,7 +255,7 @@ fn ici_299_un_chemin_colle_qui_mene_ailleurs_reste_un_texte() {
 #[test]
 fn import_1_une_video_choisie_ou_collee_pose_sa_question() {
     use crate::ui::question::Reponse;
-    if !crate::renderer::video::lisible_ici() {
+    if !crate::renderer::video::epreuves::present() {
         return;
     }
     let video = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/donnees/rouge-64x48.mp4");

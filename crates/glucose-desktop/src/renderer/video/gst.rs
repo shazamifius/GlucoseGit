@@ -86,9 +86,12 @@ table! {
         gst_element_set_state: fn(Ptr, c_int) -> c_int;
         gst_element_get_state: fn(Ptr, *mut c_int, *mut c_int, u64) -> c_int;
         gst_element_get_bus: fn(Ptr) -> Ptr;
+        gst_element_is_locked_state: fn(Ptr) -> c_int;
         gst_element_seek_simple: fn(Ptr, c_int, c_int, i64) -> c_int;
         gst_bus_pop_filtered: fn(Ptr, c_uint) -> Ptr;
+        gst_object_ref: fn(Ptr) -> Ptr;
         gst_object_unref: fn(Ptr);
+        gst_object_get_parent: fn(Ptr) -> Ptr;
         gst_mini_object_unref: fn(Ptr);
         gst_caps_from_string: fn(*const c_char) -> Ptr;
         gst_caps_get_structure: fn(Ptr, c_uint) -> Ptr;
@@ -102,6 +105,7 @@ table! {
     [gobject]
         g_object_set: fn(Ptr, *const c_char; ...);
         g_signal_connect_data: fn(Ptr, *const c_char, Ptr, Ptr, Ptr, c_int) -> c_ulong;
+        g_type_name_from_instance: fn(Ptr) -> *const c_char;
     [gstapp]
         gst_app_sink_try_pull_sample: fn(Ptr, u64) -> Ptr;
         gst_app_sink_try_pull_preroll: fn(Ptr, u64) -> Ptr;
