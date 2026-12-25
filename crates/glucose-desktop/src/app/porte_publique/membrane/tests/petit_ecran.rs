@@ -95,7 +95,12 @@ fn lire_1_la_liste_des_membranes_tient_au_dessus_du_clavier() {
             let Some(bas) = plus_bas(app) else {
                 break;
             };
+            let avant = evidence_de(app);
             repondre(app, bas);
+            assert!(
+                evidence_de(app) > avant,
+                "{ecran:?} : la page ne tourne pas"
+            );
         }
         vues.sort();
         vues.dedup();
@@ -128,6 +133,8 @@ fn lire(
             Some((_, suite)) if suite != Touche::LireLaSuite(0) => {
                 assert!(p.eteintes.contains(&Touche::Oui), "il en reste à lire");
                 tourner(app, suite);
+                let (q, _) = app.ui.question.as_ref().expect("lire ne répond pas");
+                assert_eq!(Touche::LireLaSuite(q.lues), suite, "la page ne tourne pas");
             }
             _ => break,
         }
@@ -156,7 +163,6 @@ fn lire_1_autoriser_attend_qu_on_ait_lu() {
                     repondre(app, Touche::Oui);
                     repondre(app, suite);
                 }
-                assert!(app.ui.question.is_some(), "lire ne répond pas");
             });
             for phrase in [
                 "meta.ai : Glucose a vérifié",
@@ -198,6 +204,11 @@ fn lire_1_autoriser_attend_qu_on_ait_lu() {
             );
         }
     }
+}
+
+/// Le rang de la réponse en évidence.
+fn evidence_de(app: &GlucoseApp) -> usize {
+    app.ui.question.as_ref().expect("une question").0.focus
 }
 
 /// Va jusqu'à cette réponse : sur un petit écran, elle peut être une page plus loin.

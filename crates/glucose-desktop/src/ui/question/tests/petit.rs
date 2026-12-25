@@ -142,6 +142,13 @@ fn lire_1_toutes_les_reponses_se_trouvent() {
                 let Some((_, _, Reponse::Montrer(rang))) = tourner else {
                     break;
                 };
+                // Une page qui se rendrait elle-même tournerait sans fin.
+                let avance = if sens == "↓" {
+                    *rang > q.focus
+                } else {
+                    *rang < q.focus
+                };
+                assert!(avance, "{ecran:?}, {sens} : {rang} depuis {}", q.focus);
                 q.focus = *rang;
             }
             let manque = q.choix.iter().find(|(_, r)| !vues.contains(r));

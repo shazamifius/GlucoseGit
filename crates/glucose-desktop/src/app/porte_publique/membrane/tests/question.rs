@@ -122,9 +122,14 @@ fn acces_560_rien_ne_s_autorise_par_accident() {
     repondre(&mut porte.app, AUTORISER);
     assert_eq!(posee(&porte.app).eteintes, [AUTORISER], "le doigt");
     let rang = |q: &Question| q.choix.iter().position(|(_, r)| *r == AUTORISER);
-    while Some(posee(&porte.app).focus) != rang(posee(&porte.app)) {
-        frapper(&mut porte.app, NamedKey::Tab);
+    // Un tour de ses réponses suffit : Tab qui n'avancerait pas tournerait sans fin.
+    for _ in 0..posee(&porte.app).choix.len() {
+        if Some(posee(&porte.app).focus) != rang(posee(&porte.app)) {
+            frapper(&mut porte.app, NamedKey::Tab);
+        }
     }
+    let q = posee(&porte.app);
+    assert_eq!(Some(q.focus), rang(q), "Tab y mène");
     frapper(&mut porte.app, NamedKey::Enter);
     assert_eq!(posee(&porte.app).eteintes, [AUTORISER], "le clavier");
     assert_eq!(issue(&porte, &demande), Issue::Attente);
