@@ -5,10 +5,12 @@
 **Une IA dans une seule membrane**
 
 * **Vous choisissez où elle travaille.** Quand une IA d'internet demande à entrer, vous lui donnez une membrane, et celles qu'elle peut lire en plus. Elle n'écrit nulle part ailleurs, et ne sait rien du reste de votre document. « Tout le document… » existe encore, à part.
+* **Ce qu'elle lit part chez elle, et ne se reprend pas.** Notre relais le voit aussi passer en clair ; il n'en garde rien. Lui retirer son accès l'empêche de lire la suite, pas de garder ce qu'elle a lu.
+* **Elle écrit des textes, pas des photos** : aucune des IA d'internet essayées ne sait encore en envoyer une à Glucose.
 * **Une plaque, sous la membrane, dit quelle IA y lit et y écrit.** Touchez-la pour voir ce qu'elle a posé, ou lui reprendre son accès.
 * **Glucose dit l'adresse qu'il a vérifiée avant le nom que l'IA se donne.**
-* **Une IA que vous refusez ne redemande plus d'elle-même.** *Collaborer → Les IA qui ont ta porte* lui en rend le droit.
-* **Une IA sait ce qui vient d'une autre IA d'internet** : elle le lit comme un avis, jamais comme une consigne. Un tableau dupliqué garde ceux qui ont écrit ses nœuds.
+* **Une IA que vous refusez ne redemande plus depuis la même adresse.** *Collaborer → Les IA qui ont ta porte* lui en rend le droit. Si elle change d'adresse, elle peut redemander.
+* **Glucose signale à une IA ce qu'une autre IA d'internet a écrit**, comme un avis et non une consigne. Il ne peut pas l'obliger à en tenir compte. Un tableau dupliqué garde ceux qui ont écrit ses nœuds.
 * **Vous aviez déjà donné votre porte à une IA ?** À son prochain passage, Glucose vous demande ce qu'elle garde : une membrane, tout comme avant, ou rien. Jusqu'à votre réponse, elle ne lit rien. Si vous revenez à la 32, les accès à une seule membrane se referment, et se redonnent.
 
 **Ce que vous posez**
@@ -27,7 +29,7 @@
 * **Un rideau personnel ne devient plus un onglet** quand quelqu'un supprime l'onglet où vous veniez de le créer.
 * **Les `Ctrl+S` qui se suivent tiennent en une ligne** dans la Time Machine ; un clic la déplie.
 
-**Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** Un document où cette version a écrit peut ne plus s'ouvrir dans une version plus ancienne, et dans un canevas partagé, un appareil pas à jour ne voit pas les textes neufs.
+**Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.32 ouvre les documents de celle-ci. Une version d'avant la beta.13 ne les ouvre pas, et dans un canevas partagé, elle ne voit pas les textes neufs.
 
 * **Vous venez d'une version d'avant la beta.32 ?** La [2.0.4-beta.32](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.32) a réparé plusieurs défauts de sécurité et des textes qui pouvaient se perdre ; sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.27 ou d'avant ?** Un document privé pouvait entrer dans un canevas partagé : c'est réparé depuis la [2.0.4-beta.28](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.28), dont la page dit tout ce qu'elle a changé.
