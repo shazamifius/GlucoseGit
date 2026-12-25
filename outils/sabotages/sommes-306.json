@@ -150,12 +150,8 @@
       "nix",
       "develop",
       "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
+      "bash",
+      "outils/epreuves_x11.sh",
       "test_multiple"
     ]
   },
@@ -170,12 +166,8 @@
       "nix",
       "develop",
       "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
+      "bash",
+      "outils/epreuves_x11.sh",
       "test_multiple"
     ]
   },
