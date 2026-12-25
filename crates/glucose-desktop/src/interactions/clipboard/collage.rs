@@ -9,7 +9,7 @@
 //! Chaque `Ctrl+V` lit sur un fil à lui et retient **où il visait** ([`Cible`]) ; la boucle pose ce qui est
 //! revenu ([`GlucoseApp::suivre_les_collages`]). Ce qui tarde se voit au curseur, ce qui ne vient pas se renonce, et dans
 //! les deux cas l'écran n'a pas cessé de répondre. Sous Android, le presse-papiers se lit sur place : c'est
-//! le système qui le sert, pas l'application qui a copié.
+//! le système qui le sert, pas l'application qui a copié. Dans un texte, sa place suit ce qu'on tape ([`place`]).
 
 use super::lot::{recevoir, Reponse};
 use crate::app::GlucoseApp;
@@ -21,6 +21,10 @@ use glucose_core::persist::GlucoseFile;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
+
+pub(crate) mod place;
+
+use place::Vise;
 
 /// Au-delà, un collage qui n'est pas venu se voit au curseur : on sait que `Ctrl+V` a été pris.
 const SE_VOIT: Duration = Duration::from_secs(1);
@@ -50,7 +54,7 @@ pub(crate) enum Cible {
 /// Une lecture en route.
 pub(super) struct Collage {
     recu: Receiver<Lu<Forme>>,
-    cible: Cible,
+    vise: Vise,
     depuis: Instant,
     /// Elle a passé [`SE_VOIT`] : le curseur le montre.
     pub(super) tarde: bool,
@@ -145,16 +149,15 @@ impl GlucoseApp {
 
     /// Lit pour cette cible : ailleurs, si c'est une autre application qui sert ; sur place, sinon.
     fn lire_pour(&mut self, cible: Cible, lire: fn(&mut Acces) -> Lu<Forme>) {
-        match presse_papiers::ouvrir() {
+        let lu = match presse_papiers::ouvrir() {
             Ok(mut acces) if acces.se_fait_attendre() => {
-                self.lire_ailleurs(cible, move || lire(&mut acces));
+                return self.lire_ailleurs(cible, move || lire(&mut acces));
             }
-            Ok(mut acces) => {
-                let lu = lire(&mut acces);
-                self.finir_un_collage(cible, lu);
-            }
-            Err(e) => self.finir_un_collage(cible, Err(e)),
-        }
+            Ok(mut acces) => lire(&mut acces),
+            Err(e) => Err(e),
+        };
+        let vise = self.viser(cible);
+        self.finir_un_collage(self.echanges.collages.len(), vise, lu);
     }
 
     /// **La lecture part sur un fil à elle.**
@@ -167,9 +170,10 @@ impl GlucoseApp {
         std::thread::spawn(move || {
             let _ = envoi.send(lire());
         });
+        let vise = self.viser(cible);
         self.echanges.collages.push(Collage {
             recu,
-            cible,
+            vise,
             depuis: Instant::now(),
             tarde: false,
         });
@@ -202,52 +206,38 @@ impl GlucoseApp {
                     continue;
                 }
             };
-            let cible = self.echanges.collages.remove(rang).cible;
-            self.finir_un_collage(cible, lu);
+            let vise = self.echanges.collages.remove(rang).vise;
+            self.finir_un_collage(rang, vise, lu);
             self.update_cursor();
         }
     }
 
-    /// Ce qu'une lecture a rapporté va où le geste visait ; un vide se tait, un échec se dit (🐞 151).
-    fn finir_un_collage(&mut self, cible: Cible, lu: Lu<Forme>) {
-        match (cible, lu) {
+    /// Ce qu'une lecture a rapporté va où le geste visait ; un vide se tait, un échec se dit (🐞 151). `rang` : les
+    /// collages en route demandés avant lui.
+    fn finir_un_collage(&mut self, rang: usize, vise: Vise, lu: Lu<Forme>) {
+        let mut ecrit = false;
+        match (vise.cible.clone(), lu) {
             // Personne n'a demandé à coller : la question du code reste vide, et c'est tout.
             (Cible::Code, Err(_)) | (_, Ok(None)) => {}
             (_, Err(e)) => self.echec_presse_papiers(e),
             (Cible::Tableau(board, ou), Ok(Some(forme))) => self.poser_la_forme(&board, ou, forme),
             (Cible::Code, Ok(Some(Forme::Texte(t)))) => self.proposer_le_code_copie(&t),
-            (cible, Ok(Some(Forme::Texte(t)))) => {
+            (_, Ok(Some(Forme::Texte(t)))) => {
                 // Le modèle ne connaît qu'un saut de ligne : un `\r` serait un caractère invisible à
                 // l'écran, bien présent dans le document et dans l'export.
                 let texte = t.replace("\r\n", "\n").replace('\r', "\n");
-                if !self.ecrire_dans(&cible, &texte) {
+                ecrit = self.ecrire_a_sa_place(rang, &vise, &texte);
+                if !ecrit {
                     self.echec_presse_papiers("le texte est arrivé trop tard, il n'est pas collé");
                 }
             }
             (_, Ok(Some(_))) => {}
         }
-        self.sonder();
-    }
-
-    /// Écrit ce texte là où l'on écrivait ; faux si l'on n'y écrit plus.
-    fn ecrire_dans(&mut self, cible: &Cible, texte: &str) -> bool {
-        match cible {
-            Cible::Saisie(id) => {
-                let ouverte = (self.editing_session.as_ref()).is_some_and(|s| s.ann_id == *id);
-                if ouverte {
-                    self.ecrire_le_texte_colle(texte);
-                }
-                ouverte
-            }
-            Cible::Champ(ou, _) => {
-                let la = self.le_champ(*ou) == *cible;
-                if la {
-                    self.coller_dans_le_champ(*ou, texte);
-                }
-                la
-            }
-            Cible::Tableau(..) | Cible::Code => false,
+        if !ecrit {
+            self.rendre_le_choix(&vise);
         }
+        self.valider_apres_le_collage(&vise.cible, ecrit);
+        self.sonder();
     }
 
     /// Ce champ, tel qu'il est à l'instant : une autre question posée depuis n'est pas la même cible.

@@ -77,15 +77,22 @@ impl GlucoseApp {
         true
     }
 
-    /// Le texte collé prend la place de ce qui est choisi dans le champ.
-    pub(crate) fn coller_dans_le_champ(&mut self, ou: OuEcrire, texte: &str) {
-        self.modifier_le_champ(ou, |c| {
-            c.selection = replace(&mut c.texte, c.selection, texte)
-        });
+    /// Ce que le champ devient ; ce qui s'y colle encore garde sa place (COLLER-5).
+    fn modifier_le_champ(&mut self, ou: OuEcrire, f: impl FnOnce(&mut Champ)) {
+        let cible = self.le_champ(ou);
+        self.en_suivant_les_places(Some(cible), |app| app.retoucher_le_champ(ou, f));
     }
 
-    /// Ce que le champ devient.
-    fn modifier_le_champ(&mut self, ou: OuEcrire, f: impl FnOnce(&mut Champ)) {
+    /// Le champ, tel qu'on l'y écrit.
+    pub(crate) fn champ_ecrit(&self, ou: OuEcrire) -> Option<&Champ> {
+        match ou {
+            OuEcrire::Question => (self.ui.question.as_ref()).and_then(|(q, _)| q.champ.as_ref()),
+            OuEcrire::Discussion => Some(&self.dock_manager.discussion.entree),
+        }
+    }
+
+    /// Change le champ, sans regarder ce qui s'y colle.
+    pub(crate) fn retoucher_le_champ(&mut self, ou: OuEcrire, f: impl FnOnce(&mut Champ)) {
         let champ = match ou {
             OuEcrire::Question => self
                 .ui
@@ -101,15 +108,7 @@ impl GlucoseApp {
 
     /// Copie ce qui est choisi dans le champ ; `couper` l'efface, une fois la copie faite.
     fn copier_le_champ(&mut self, ou: OuEcrire, couper: bool) {
-        let champ = match ou {
-            OuEcrire::Question => self
-                .ui
-                .question
-                .as_ref()
-                .and_then(|(q, _)| q.champ.as_ref()),
-            OuEcrire::Discussion => Some(&self.dock_manager.discussion.entree),
-        };
-        let Some(champ) = champ else {
+        let Some(champ) = self.champ_ecrit(ou) else {
             return;
         };
         let pris = champ.selection.slice(&champ.texte).to_string();

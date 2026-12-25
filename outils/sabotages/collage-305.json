@@ -97,8 +97,8 @@
   {
     "nom": "Un collage retourne le mauvais de la file",
     "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
-    "avant": "self.echanges.collages.remove(rang).cible",
-    "apres": "self.echanges.collages.remove(0).cible",
+    "avant": "collages.remove(rang).vise;\n            self.finir",
+    "apres": "collages.remove(0).vise;\n            self.finir",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -115,9 +115,9 @@
   },
   {
     "nom": "Le texte se colle dans ce qu'on écrit à présent",
-    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
-    "avant": "is_some_and(|s| s.ann_id == *id)",
-    "apres": "is_some()",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": ".filter(|s| s.ann_id == *id)",
+    "apres": ".filter(|_| true)",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -134,9 +134,9 @@
   },
   {
     "nom": "Le texte se colle dans une autre question",
-    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
-    "avant": "let la = self.le_champ(*ou) == *cible;",
-    "apres": "let la = true;",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "if self.le_champ(*ou) == *cible =>",
+    "apres": "if self.le_champ(*ou) != Cible::Code =>",
     "cmd": [
       "bash",
       "outils/borne.sh",

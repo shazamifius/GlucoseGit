@@ -1,0 +1,629 @@
+[
+  {
+    "nom": "La sélection d'avant ne dit plus où l'on a tapé",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": "let tient = tete >= debut",
+    "apres": "let tient = false && tete >= debut",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Le curseur d'après ne dit plus où l'on a effacé",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": "b.get(tete..).filter(|s| a.ends_with(s))",
+    "apres": "b.get(tete..).filter(|_| false)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Une annulation se lit au curseur, même à tort",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": ".filter(|s| a.ends_with(s))",
+    "apres": ".filter(|s| s.len() <= a.len())",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Ce qu'on tape à la place passe devant elle",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": "self.fin <= debut && (self.debut < debut || debut < fin)",
+    "apres": "self.fin <= debut",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Ce qu'on tape devant un choix s'y mêle",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": "self.fin <= debut && (self.debut < debut || debut < fin)",
+    "apres": "self.fin <= debut && self.debut < debut",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Ce qu'on écrit dans le choix se fait remplacer",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": "if self.ecrit == 0 { reste } else { 0 }",
+    "apres": "self.ecrit + reste",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Ce qu'on efface dans le choix en garde la fin",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": "if self.ecrit == 0 { reste } else { 0 }",
+    "apres": "0",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Écrire par-dessus la place ne l'emporte plus",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": "if self.choisie && self.debut <= debut",
+    "apres": "if false && self.debut <= debut",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Écrire sur ce qui suit la place l'emporte",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": "fin <= self.fin && self.debut < fin",
+    "apres": "fin <= self.fin",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Effacer sans rien choisir emporte la place",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": "if self.choisie && self.debut <= debut",
+    "apres": "if self.debut <= debut",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Le curseur au bord d'un choix saute derrière",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": "(point == self.debut && self.debut < self.fin)",
+    "apres": "false",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Le curseur à la place reste devant ce qui arrive",
+    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
+    "avant": "(point == self.debut && self.debut < self.fin)",
+    "apres": "point == self.debut",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "place_1"
+    ]
+  },
+  {
+    "nom": "Les places ne suivent plus la frappe",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "|_, place| retouche.suivre(place)",
+    "apres": "|_, place| Some(place)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Le curseur ne passe plus derrière ce qu'on remplacera",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "self.choisir_dans(&cible, Selection::at(place.end()));",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Le collage arrivé ne pousse pas le curseur",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "let choix = retouche.pousser(choix);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Un collage plus récent ne se fait pas pousser",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "if autre < rang {",
+    "apres": "if true {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Un collage plus ancien se fait pousser",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "if autre < rang {",
+    "apres": "if false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Un collage arrivé s'annule sans rendre le choix",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "        self.rendre_le_choix(vise);\n        match",
+    "apres": "        match",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Rien n'est venu : le choix est perdu",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+    "avant": "        if !ecrit {\n            self.rendre_le_choix(&vise);\n        }\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Rien n'est venu : le curseur déplacé revient",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "choix == Selection::at(vise.place.end())",
+    "apres": "true",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Ctrl+Z ne sait pas annuler un collage qui se lit",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+    "avant": "command == Command::Undo && self.renoncer_au_dernier_collage()",
+    "apres": "false",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Ctrl+Z annule le collage avant la frappe d'après",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "collages[*r].vise.profondeur == profondeur",
+    "apres": "true",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "La frappe d'après un collage se fond dans celle d'avant",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "            self.historique_du_texte.couper();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Entrée valide un titre avant son collage",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+    "avant": "!cible.is_some_and(|c| self.valider_attend(c, Valider::Saisie))",
+    "apres": "cible.is_none() || true",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Entrée valide une question avant son collage",
+    "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+    "avant": "!retenue && !self.la_question_attend(None)",
+    "apres": "!retenue",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Entrée envoie un message avant son collage",
+    "fichier": "crates/glucose-desktop/src/app/discussion.rs",
+    "avant": "!self.valider_attend(cible, Valider::Message)",
+    "apres": "!self.valider_attend(cible, Valider::Message) || true",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Entrée n'attend qu'un collage sur deux",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "if !attend || (ecrit && self.echanges.vise(cible)) {",
+    "apres": "if !attend {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Un collage manqué se valide quand même",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "self.echanges.validation.take().filter(|_| ecrit)",
+    "apres": "self.echanges.validation.take()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "On a écrit depuis Entrée, elle valide quand même",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "        // On écrit encore : ce qu'on validait n'est plus ce qu'on voulait valider.\n        self.echanges.validation = None;\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Entrée valide la question du code avant qu'il se montre",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "vide && self.echanges.vise(&Cible::Code)",
+    "apres": "vide && false",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Le code proposé passe devant celui qu'on colle",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/rejoindre.rs",
+    "avant": "if vide && !self.un_collage_va_a_la_question()",
+    "apres": "if vide",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Une question retirée garde ses collages",
+    "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+    "avant": "        self.echanges.la_question_se_retire();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
+    "nom": "Le collage perd la saisie délogée",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+    "avant": "            self.echanges.la_saisie_change_de_noeud(&s.ann_id, &id);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  }
+]

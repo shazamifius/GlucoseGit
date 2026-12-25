@@ -7,6 +7,7 @@ use crate::dock::discussion::{DiscussionIntent, Message};
 use crate::dock::TabId;
 use crate::ia::cles;
 use crate::ia::discussion::{self, Conversation, Evenement};
+use crate::interactions::clipboard::collage::place::Valider;
 use crate::interactions::question::frappe::OuEcrire;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::TryRecvError;
@@ -47,7 +48,7 @@ impl GlucoseApp {
     }
 
     /// **Envoie ce qui est écrit dans le champ.**
-    fn envoyer_dans_la_discussion(&mut self) {
+    pub(crate) fn envoyer_dans_la_discussion(&mut self) {
         let question = self.dock_manager.discussion.entree.texte.trim().to_string();
         if question.is_empty() || self.lancement.agents.discussion.is_some() {
             return;
@@ -193,7 +194,12 @@ impl GlucoseApp {
             return false;
         }
         match key {
-            Key::Named(NamedKey::Enter) => self.envoyer_dans_la_discussion(),
+            Key::Named(NamedKey::Enter) => {
+                let cible = self.le_champ(OuEcrire::Discussion);
+                if !self.valider_attend(cible, Valider::Message) {
+                    self.envoyer_dans_la_discussion();
+                }
+            }
             Key::Named(NamedKey::Escape) => self.dock_manager.discussion.tape = false,
             // Le reste par la loi de l'édition d'un nœud : accents des touches mortes, sélection,
             // copier, coller (CHAMP-QUESTION-1).

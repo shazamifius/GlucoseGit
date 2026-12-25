@@ -33,7 +33,8 @@ impl GlucoseApp {
     pub(crate) fn proposer_le_code_copie(&mut self, texte: &str) {
         let vide = matches!(&self.ui.question, Some((q, Suite::Rejoindre))
             if q.champ.as_ref().is_some_and(|c| c.texte.is_empty()));
-        if vide && Code::lire_le_texte(texte).is_some() {
+        // Un `Ctrl+V` fait depuis dans le champ passe devant ce que Glucose propose de lui-même (COLLER-5).
+        if vide && !self.un_collage_va_a_la_question() && Code::lire_le_texte(texte).is_some() {
             self.poser_la_question_du_code(texte.trim().to_string(), Some(DEJA_COPIE));
         }
     }

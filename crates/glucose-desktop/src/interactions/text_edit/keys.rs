@@ -19,6 +19,7 @@
 //! `↑`, `Début` et `Ctrl+Fin`.
 
 use crate::app::GlucoseApp;
+use crate::interactions::clipboard::collage::place::Valider;
 use crate::interactions::clipboard::collage::Cible;
 use crate::renderer::richtext;
 use crate::renderer::richtext::hit::{line_of_offset, offset_to_x, x_to_offset};
@@ -182,23 +183,42 @@ impl GlucoseApp {
         }
         let mods = self.modifiers;
         if let Some((command, extend)) = Command::of(key, &mods, texte) {
-            self.apply_text_command(command, extend);
+            // `Entrée` valide ce qu'on a collé, pas ce qui est là avant qu'il arrive (COLLER-5).
+            let valide = matches!(key, Key::Named(NamedKey::Enter))
+                && self.au_titre_entree_valide(command.clone()) == Command::Commit;
+            let cible = self.la_saisie_visee().filter(|_| valide);
+            if !cible.is_some_and(|c| self.valider_attend(c, Valider::Saisie)) {
+                self.apply_text_command(command, extend);
+            }
         }
         // Avalée dans tous les cas : une carte en édition a la main sur le clavier.
         true
     }
 
-    /// Exécute une intention sur la saisie en cours.
+    /// Le texte qu'on écrit, tel qu'un collage le vise.
+    fn la_saisie_visee(&self) -> Option<Cible> {
+        (self.editing_session.as_ref()).map(|s| Cible::Saisie(s.ann_id.clone()))
+    }
+
+    /// Exécute une intention sur la saisie en cours ; ce qui s'y colle encore garde sa place.
     pub(crate) fn apply_text_command(&mut self, command: Command, extend: bool) {
+        let cible = self.la_saisie_visee();
+        self.en_suivant_les_places(cible, |app| app.executer_la_commande(command, extend));
+    }
+
+    fn executer_la_commande(&mut self, command: Command, extend: bool) {
         // Un lecteur choisit et copie ; il n'écrit pas (LECTEUR-1, fiche 193).
         if command.ecrit() && self.store.lecteur_refuse_un_geste() {
             return;
         }
         // Le texte vient d'une autre application : il s'écrit quand il arrive (🐞 305).
         if command == Command::Paste {
-            if let Some(id) = self.editing_session.as_ref().map(|s| s.ann_id.clone()) {
-                self.coller_le_texte_dans(Cible::Saisie(id));
+            if let Some(cible) = self.la_saisie_visee() {
+                self.coller_le_texte_dans(cible);
             }
+            return;
+        }
+        if command == Command::Undo && self.renoncer_au_dernier_collage() {
             return;
         }
         let Some(command) = self.dans_le_code(self.au_titre_entree_valide(command)) else {
@@ -422,12 +442,12 @@ impl GlucoseApp {
             .map_or(fin_voisin, |(i, _)| voisin + i)
     }
 
-    /// **Le texte d'un collage est arrivé** : il s'écrit, et s'annule à part de ce qu'on tapait.
-    pub(crate) fn ecrire_le_texte_colle(&mut self, texte: &str) {
+    /// **Le texte d'un collage est arrivé** : le texte entier, avec lui. Il s'annule à part de ce qu'on tapait.
+    pub(crate) fn ecrire_le_texte_colle(&mut self, texte: String, choix: Selection) {
         self.noter_la_frappe();
         self.noter_pour_annulation(&Command::Paste);
-        self.write_text(texte);
         if let Some(session) = &mut self.editing_session {
+            (session.buffer, session.selection) = (texte, choix);
             session.goal_x = None;
         }
         self.after_text_change();

@@ -43,6 +43,8 @@ pub struct Echanges {
     copie: Option<Copie>,
     /// Les `Ctrl+V` dont la lecture n'est pas revenue (🐞 305).
     pub(super) collages: Vec<super::collage::Collage>,
+    /// Une `Entrée` qui attend l'un d'eux : dans quel texte, et ce qu'elle validera (COLLER-5).
+    pub(super) validation: Option<(super::collage::Cible, super::collage::place::Valider)>,
     /// Un `Ctrl+V` arrivé pendant que la copie se préparait : où il visait.
     collage_attendu: Option<(String, (f64, f64))>,
     /// La date du dernier lot copié ici, et le document d'où il venait.
@@ -57,6 +59,7 @@ impl Echanges {
     /// Ce qui se collait ne se colle plus ; ce qui se coupait part au presse-papiers, et reste où il est.
     pub fn quitter_le_document(&mut self) {
         self.collages.clear();
+        self.validation = None;
         self.collage_attendu = None;
         if let Some(copie) = &mut self.copie {
             copie.a_retirer = None;

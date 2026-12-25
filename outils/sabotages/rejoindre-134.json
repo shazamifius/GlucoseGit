@@ -62,8 +62,8 @@
   {
     "nom": "REJOINDRE-1 — n'importe quel texte copié pré-remplit",
     "fichier": "crates/glucose-desktop/src/app/collaborer/rejoindre.rs",
-    "avant": "vide && Code::lire_le_texte(texte).is_some()",
-    "apres": "vide",
+    "avant": "&& Code::lire_le_texte(texte).is_some()",
+    "apres": "",
     "cmd": [
       "cargo",
       "test",
