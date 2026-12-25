@@ -322,6 +322,7 @@ fn executer(boite: &Boite, client: &str, appel: &AppelDuModele) -> Result<Json, 
             portee: Portee::publique(true),
         },
         reponse: tx,
+        cle: None,
     });
     let ligne = rx.recv().map_err(|_| "Glucose s'est fermé".to_string())?;
     issue_de_la_ligne(&ligne)

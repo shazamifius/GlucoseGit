@@ -143,7 +143,14 @@ impl Connexion {
             _ => declare,
         };
         if methode == "server/discover" {
-            return Suite::Repondre(resultat(id, avec_son_cache(decouverte(), "public"), true));
+            // Le mode d'emploi dépend de la clé qui le demande : il ne se garde pas pour une autre.
+            let pour_qui = if self.portee.membrane {
+                "private"
+            } else {
+                "public"
+            };
+            let dit = avec_son_cache(decouverte(self.portee), pour_qui);
+            return Suite::Repondre(resultat(id, dit, true));
         }
         self.methode_commune(id, methode, params, client, true)
     }
@@ -166,7 +173,10 @@ impl Connexion {
             ("protocolVersion", Json::from(*version)),
             ("capabilities", capacites()),
             ("serverInfo", identite()),
-            ("instructions", Json::from(outils::INSTRUCTIONS)),
+            (
+                "instructions",
+                Json::from(outils::enclos::instructions(self.portee)),
+            ),
         ]);
         resultat(id, r, false)
     }
@@ -198,7 +208,9 @@ impl Connexion {
                     .get("name")
                     .and_then(Json::as_str)
                     .unwrap_or_default();
-                if !outils::noms().any(|n| n == nom) {
+                // Dans une seule membrane, un outil qu'elle n'a pas n'existe pas (ENCLOS-1).
+                let tu = portee.membrane && !outils::permis(nom, portee);
+                if tu || !outils::noms().any(|n| n == nom) {
                     let message = format!("Glucose n'a pas d'outil « {nom} »");
                     return Suite::Repondre(erreur(id, ARGUMENTS_INVALIDES, &message, None));
                 }
@@ -297,7 +309,7 @@ fn capacites() -> Json {
     Json::objet([("tools", Json::objet([]))])
 }
 
-fn decouverte() -> Json {
+fn decouverte(portee: Portee) -> Json {
     let mut versions = vec![Json::from(VERSION_MODERNE)];
     versions.extend(VERSIONS_ANCIENNES.iter().map(|v| Json::from(*v)));
     Json::objet([
@@ -307,7 +319,10 @@ fn decouverte() -> Json {
             "_meta",
             Json::objet([("io.modelcontextprotocol/serverInfo", identite())]),
         ),
-        ("instructions", Json::from(outils::INSTRUCTIONS)),
+        (
+            "instructions",
+            Json::from(outils::enclos::instructions(portee)),
+        ),
     ])
 }
 

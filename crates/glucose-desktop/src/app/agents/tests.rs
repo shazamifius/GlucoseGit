@@ -36,6 +36,7 @@ pub(super) fn appeler(boite: &Boite, client: &str, nom: &str, arguments: &str) -
             portee: Default::default(),
         },
         reponse: envoi,
+        cle: None,
     });
     attente
 }
@@ -655,6 +656,7 @@ fn ia_319_la_portee_se_juge_ou_tout_passe() {
                 portee: crate::agents::outils::Portee::publique(ecrire),
             },
             reponse: envoi,
+            cle: None,
         });
         app.suivre_les_agents();
         en_erreur(&recue.try_recv().expect("répondu"))

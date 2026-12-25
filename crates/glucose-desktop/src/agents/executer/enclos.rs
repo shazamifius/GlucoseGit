@@ -7,6 +7,7 @@
 use super::etabli::{Ecran, Etabli};
 use super::Args;
 use crate::agents::json::Json;
+use crate::agents::outils;
 use crate::agents::voir;
 use crate::app::GlucoseApp;
 use crate::renderer::sens::SensDesTextes;
@@ -14,39 +15,22 @@ use glucose_core::geometry::Rect;
 use glucose_core::recensement::Recensement;
 use glucose_core::store::agents::Refus;
 use glucose_core::store::enclos::{Acces, Petit, ICI};
-use glucose_core::types::Annotation;
-
-/// **Ses outils** : une liste qui permet. Un outil neuf n'y entre que si on l'y met. Ni l'histoire, qui
-/// garde ce qu'on a effacé ; ni ceux qui parlent du document entier.
-pub(super) const PERMIS: [&str; 13] = [
-    "glucose_lire",
-    "glucose_chercher",
-    "glucose_verifier",
-    "glucose_poser_texte",
-    "glucose_poser_page",
-    "glucose_poser_membrane",
-    "glucose_ecrire",
-    "glucose_repondre",
-    "glucose_relier",
-    "glucose_deplacer",
-    "glucose_disposer",
-    "glucose_grouper",
-    "glucose_retirer",
-];
 
 /// La forme d'une membrane qu'elle dispose, si elle n'en dit rien : celle d'un écran, pas du sien.
 const PROPORTION: f64 = 16.0 / 9.0;
 
 impl GlucoseApp {
     /// **Joue cet outil pour une IA branchée sur une membrane**, et rend ce qu'elle a le droit d'en
-    /// lire. Rien n'est gardé d'un appel à l'autre.
-    pub(super) fn executer_dans_un_enclos(
+    /// lire. Rien n'est gardé d'un appel à l'autre. `encore` relit son accès : l'utilisateur a pu le retirer,
+    /// ou le changer, pendant que l'outil travaillait.
+    pub(crate) fn executer_dans_un_enclos(
         &mut self,
         acces: &Acces,
+        encore: &dyn Fn(&Self) -> Result<Acces, String>,
         nom: &str,
         arguments: &Json,
     ) -> Result<Json, String> {
-        if !PERMIS.contains(&nom) {
+        if !outils::enclos::permis(nom) {
             return Err(format!("Glucose n'a pas d'outil « {nom} »"));
         }
         // Ce que l'utilisateur tape entre d'abord au document, comme pour tout agent (🐞 250).
@@ -55,8 +39,16 @@ impl GlucoseApp {
         let petit = self.store.petit_document(acces);
         self.store.hauteurs_montrees.clear();
         let mut petit = petit.ok_or_else(|| Refus::SansMembrane.to_string())?;
-        let dit = self.jouer_sur(&mut petit, acces, nom, &Args(arguments))?;
-        if !crate::agents::outils::lit_seulement(nom) {
+        let siens = outils::enclos::siens(arguments);
+        let dit = self.jouer_sur(&mut petit, acces, nom, &Args(&siens))?;
+        #[cfg(test)]
+        if let Some(entre_temps) = AU_MILIEU.take() {
+            entre_temps();
+        }
+        if encore(self)? != *acces {
+            return Err(Refus::MembraneBouge.to_string());
+        }
+        if !outils::lit_seulement(nom) {
             (self.store.rejouer_de_l_enclos(acces, petit)).map_err(|r| r.to_string())?;
             self.suivre_la_saisie_delogee();
             self.sonder();
@@ -71,43 +63,30 @@ impl GlucoseApp {
         nom: &str,
         a: &Args<'_>,
     ) -> Result<Json, String> {
-        let cadre = petit.store.project.annotation(ICI, &acces.membrane);
-        let visible = cadre.map_or(Rect::ZERO, Annotation::bounds);
-        let marque = format!("{} {}", self.store.identite, acces.marque);
-        let empreinte = glucose_core::hash::sha256(marque.as_bytes());
         let r = &self.renderer;
         let mut etabli = Etabli {
             store: &mut petit.store,
             chez: Some(&acces.membrane),
             polices: (&r.typography, &r.math, &r.mises_en_page),
             ecran: Ecran {
-                visible,
+                visible: Rect::ZERO,
                 proportion: PROPORTION,
             },
-            document: format!("doc-{}", &glucose_core::hash::hex_of(&empreinte)[..16]),
-            fichier: "ta membrane".into(),
+            // Rien de tout cela ne lui est dit.
+            document: String::new(),
+            fichier: String::new(),
             sens: &SensDesTextes::default(),
             connus: &Recensement::default(),
             index: None,
         };
         match nom {
-            "glucose_poser_page" => {
-                super::page::adresse_de(a)?;
-                match a.texte("capture") {
-                    Some(_) => Err(
-                        "« capture » lit un fichier de cet ordinateur : pose la page \
-                                    sans capture"
-                            .into(),
-                    ),
-                    None => etabli.agent_poser_page(ICI, a, None),
-                }
-            }
+            "glucose_poser_page" => etabli.agent_poser_page(ICI, a, None),
             _ => etabli.executer(nom, ICI, a),
         }
     }
 
     /// **La photo qu'elle demande à voir** : par le nom qu'elle lit, jamais par une adresse.
-    pub(super) fn photo_d_un_enclos(
+    pub(crate) fn photo_d_un_enclos(
         &self,
         acces: &Acces,
         arguments: &Json,
@@ -123,4 +102,10 @@ impl GlucoseApp {
 }
 
 #[cfg(test)]
-mod tests;
+thread_local! {
+    /// **Les épreuves seules** : ce qui arrive quand l'outil a fini, avant que le juge n'écrive.
+    pub(crate) static AU_MILIEU: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) mod tests;

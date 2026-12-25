@@ -10,9 +10,7 @@ mod dater;
 mod decrit;
 mod disposer;
 mod domaines;
-// Branché à l'étape 3 de la fiche 554, avec la question à l'écran.
-#[cfg(test)]
-mod enclos;
+pub(crate) mod enclos;
 mod etabli;
 mod grouper;
 mod lire;

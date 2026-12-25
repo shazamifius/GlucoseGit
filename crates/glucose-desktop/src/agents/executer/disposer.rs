@@ -17,9 +17,7 @@ impl Etabli<'_> {
             self.store.project.annotation(board, membrane),
             Some(Annotation::Membrane { .. })
         ) {
-            return Err(format!(
-                "« {membrane} » n'est pas une membrane de ce tableau"
-            ));
+            return Err(format!("« {membrane} » n'est pas une membrane ici"));
         }
         let n = self
             .store

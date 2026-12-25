@@ -33,16 +33,20 @@ impl Etabli<'_> {
             .skip(depuis)
             .take(combien)
             .map(|t| {
-                Json::objet([
+                let onglet = self.store.nom_de_l_onglet(&t.tableau);
+                let phrase = passage_du(&self.store.project, t, requete);
+                // Dans une seule membrane, il n'y a ni tableau ni onglet à nommer (ENCLOS-1).
+                let ou = [
                     ("tableau", Json::from(t.tableau.as_str())),
-                    ("onglet", Json::from(self.store.nom_de_l_onglet(&t.tableau))),
+                    ("onglet", Json::from(onglet)),
+                ];
+                let quoi = [
                     ("id", Json::from(t.id.as_deref())),
                     ("sorte", Json::from(t.genre.nom())),
-                    (
-                        "phrase",
-                        Json::from(passage_du(&self.store.project, t, requete)),
-                    ),
-                ])
+                    ("phrase", Json::from(phrase)),
+                ];
+                let ou = ou.into_iter().filter(|_| self.chez.is_none());
+                Json::objet(ou.chain(quoi))
             })
             .collect();
         Ok(Json::objet([

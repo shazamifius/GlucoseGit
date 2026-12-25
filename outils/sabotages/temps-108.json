@@ -160,7 +160,7 @@
  },
  {
   "nom": "La main de l'agent qui ne revient pas",
-  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
   "avant": "self.store.journal.main = avant;",
   "apres": "let _ = avant;",
   "cmd": [

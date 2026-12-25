@@ -95,14 +95,11 @@ fn test_ranger_1_un_refus_se_dit() {
 #[test]
 fn test_ranger_1_ouvert_au_nuage_qui_ecrit() {
     use crate::agents::outils::{permis, Portee};
-    let nuage = Portee {
-        machine: false,
-        ecrire: true,
-    };
+    let nuage = Portee::publique(true);
     assert!(permis("glucose_ranger", nuage));
     let lecteur = Portee {
-        machine: true,
         ecrire: false,
+        ..Portee::MACHINE
     };
     assert!(!permis("glucose_ranger", lecteur));
 }

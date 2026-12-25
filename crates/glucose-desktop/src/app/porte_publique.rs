@@ -16,6 +16,7 @@ use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
 pub(crate) mod liste;
+mod membrane;
 
 /// Ce que la question d'accord propose, refus à part : le rang d'une ligne est sa réponse. **La
 /// plus prudente d'abord** : c'est celle que prend la touche Entrée, et l'ordre suit ce qu'on donne

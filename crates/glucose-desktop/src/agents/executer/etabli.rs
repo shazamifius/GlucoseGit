@@ -82,10 +82,13 @@ impl<'a> Etabli<'a> {
 
     /// Ce que ces mots trouvent dans tout le document.
     pub(super) fn trouver(&self, requete: &str) -> Vec<Trouve> {
-        match self.index {
+        let mut trouves = match self.index {
             Some(index) => index.chercher(requete),
             None => Index::du(&self.store.project).chercher(requete),
-        }
+        };
+        // Son tableau porte le titre de sa membrane : il n'est pas un résultat de plus.
+        trouves.retain(|t| self.chez.is_none() || t.id.is_some());
+        trouves
     }
 
     /// **Ce que l'utilisateur désigne** : les nœuds qu'il a sélectionnés sur le tableau qu'il

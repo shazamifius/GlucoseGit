@@ -37,6 +37,8 @@ pub struct Reponse {
     pub statut: u16,
     pub entetes: Vec<(&'static str, String)>,
     pub corps: String,
+    /// La clé pour laquelle elle a été faite, par son empreinte ([`Reponse::laisser_partir`]).
+    pub cle: Option<String>,
 }
 
 impl Requete {
@@ -76,6 +78,7 @@ impl Reponse {
             statut,
             entetes: vec![("content-type", "application/json".into())],
             corps,
+            cle: None,
         }
     }
 
@@ -84,6 +87,21 @@ impl Reponse {
             statut,
             entetes: Vec::new(),
             corps: String::new(),
+            cle: None,
+        }
+    }
+
+    /// **Rien ne part à qui n'a plus la porte** (ACCES-2, fiche 559) : l'utilisateur a pu retirer l'accès
+    /// pendant que la réponse se faisait, et une lecture déjà prête dirait encore ce qu'elle a lu. Se
+    /// demande au dernier moment, quand la réponse quitte Glucose.
+    pub fn laisser_partir(self, guichet: &Mutex<Guichet>) -> Reponse {
+        let Some(cle) = &self.cle else {
+            return self;
+        };
+        let g = guichet.lock().unwrap_or_else(PoisonError::into_inner);
+        match g.etat.accord_de(cle) {
+            Some(_) => self,
+            None => sans_cle(),
         }
     }
 
@@ -207,13 +225,26 @@ fn mcp(r: &Requete, c: &Contexte<'_>) -> Reponse {
     // Le défi (`www-authenticate`) et la découverte qu'il nomme se déduisent de l'adresse : le
     // relais les répond seul, même quand Glucose dort (🐞 141, `outils/porte/src/decouverte.js`).
     let Some(accord) = accord else {
-        return Refus {
-            statut: 401,
-            code: "invalid_token",
-            description: "une clé de ce Glucose est requise".into(),
-        }
-        .into();
+        return sans_cle();
     };
+    Reponse {
+        cle: Some(accord.empreinte.clone()),
+        ..servir(r, c, &accord)
+    }
+}
+
+/// Le refus d'une requête sans clé, ou d'une clé retirée : le même.
+fn sans_cle() -> Reponse {
+    Refus {
+        statut: 401,
+        code: "invalid_token",
+        description: "une clé de ce Glucose est requise".into(),
+    }
+    .into()
+}
+
+/// Ce que cet accord permet de demander, et sa réponse.
+fn servir(r: &Requete, c: &Contexte<'_>, accord: &Accord) -> Reponse {
     if r.entete("origin")
         .is_some_and(|o| !o.starts_with("https://"))
     {
@@ -232,8 +263,7 @@ fn mcp(r: &Requete, c: &Contexte<'_>) -> Reponse {
     let portee = match accord.droits {
         Droits::Lire => Portee::publique(false),
         Droits::Ecrire => Portee::publique(true),
-        // Rien ne la sert encore : fermée, jamais ouverte sur le document entier.
-        Droits::Membrane(_) => return Reponse::vide(403),
+        Droits::Membrane(_) => Portee::MEMBRANE,
     };
     let mut connexion = Connexion::publique(&accord.signature(), portee);
     match connexion.traiter(&r.corps) {
@@ -242,6 +272,7 @@ fn mcp(r: &Requete, c: &Contexte<'_>) -> Reponse {
             c.boite.deposer(Demande {
                 appel,
                 reponse: envoi,
+                cle: Some(accord.empreinte.clone()),
             });
             match attente.recv_timeout(ATTENTE_DE_LA_BOUCLE) {
                 Ok(ligne) => Reponse::json(200, ligne),

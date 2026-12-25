@@ -161,6 +161,7 @@ impl Plume {
         let o = histoire::ouvrir(&mut BufReader::new(&fichier)).map_err(|e| e.to_string())?;
         objets.replacer(self.chemin.clone(), &o.objets);
         self.fichier = fichier;
+        self.noter_son_numero();
         let ancien = std::mem::replace(&mut self.dernier_geste, o.dernier_geste);
         self.fin = o.fin;
         self.chaine = o.chaine;

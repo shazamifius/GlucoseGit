@@ -170,8 +170,8 @@
  {
   "nom": "ENCLOS-1 — un outil du document entier lui est ouvert",
   "fichier": "crates/glucose-desktop/src/agents/executer/enclos.rs",
-  "avant": "        if !PERMIS.contains(&nom) {",
-  "apres": "        if false && !PERMIS.contains(&nom) {",
+  "avant": "        if !outils::enclos::permis(nom) {",
+  "apres": "        if false && !outils::enclos::permis(nom) {",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "enclos_"]
  },
  {

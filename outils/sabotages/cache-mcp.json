@@ -16,8 +16,8 @@
   {
     "nom": "CACHE-MCP — la découverte moderne sans ses champs de cache",
     "fichier": "crates/glucose-desktop/src/agents/protocole.rs",
-    "avant": "resultat(id, avec_son_cache(decouverte(), \"public\"), true)",
-    "apres": "resultat(id, decouverte(), true)",
+    "avant": "let dit = avec_son_cache(decouverte(self.portee), pour_qui);",
+    "apres": "let (dit, _) = (decouverte(self.portee), pour_qui);",
     "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "une_liste_moderne_dit_combien_de_temps_la_garder_et_pour_qui"]
   },
   {

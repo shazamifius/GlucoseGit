@@ -45,7 +45,12 @@ impl Etabli<'_> {
         // jetons) : qui demande des nœuds par leur identifiant, ou une phrase, s'est déjà orienté ;
         // le document, la partie visible, les onglets et les domaines ne viennent qu'avec un
         // sommaire, un plan, une membrane ou un domaine.
+        //
+        // Une IA branchée sur une seule membrane n'a pas de paysage : ni tableau, ni onglet, ni fichier
+        // (ENCLOS-1). Lui dire « ici » apprendrait déjà qu'il y a un ailleurs.
+        let seule = self.chez.is_some();
         let cible = demande.ids.is_some() || demande.cherche.is_some();
+        let cible = seule || cible;
         let mut champs = Vec::new();
         if !cible {
             // Pour une IA du nuage, aucun chemin, ni ici ni là (C1, fiches 116 et 122 : deux
@@ -53,9 +58,11 @@ impl Etabli<'_> {
             champs.push(("document", Json::from(self.document.as_str())));
             champs.push(("fichier", Json::from(self.fichier.as_str())));
         }
-        champs.push(("tableau", Json::from(board)));
-        let ou = self.store.chemin_du_tableau(board).join(FIL);
-        champs.push(("ou", Json::from(ou)));
+        if !seule {
+            champs.push(("tableau", Json::from(board)));
+            let ou = self.store.chemin_du_tableau(board).join(FIL);
+            champs.push(("ou", Json::from(ou)));
+        }
         if !cible {
             champs.push(("visible", boite_en_json(self.ecran.visible)));
         }

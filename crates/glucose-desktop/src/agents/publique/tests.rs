@@ -15,6 +15,7 @@ use std::sync::{Arc, Mutex};
 
 mod duree;
 mod identite;
+mod retire;
 mod retour;
 mod trop;
 
@@ -309,7 +310,7 @@ fn claude_obtient_une_cle_par_le_clic_de_l_utilisateur_et_signe_de_son_nom() {
     // Un appel d'outil part vers la boucle, signé du nom vérifié — pas de celui qu'il déclare.
     let boucle = b.boite.clone();
     let fil = std::thread::spawn(move || loop {
-        if let Some(Demande { appel, reponse }) = boucle.relever().pop() {
+        if let Some(Demande { appel, reponse, .. }) = boucle.relever().pop() {
             let _ = reponse.send(crate::agents::protocole::reponse_d_outil(
                 &appel,
                 Ok(Json::from("posé")),

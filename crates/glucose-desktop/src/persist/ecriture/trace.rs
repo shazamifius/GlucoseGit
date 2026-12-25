@@ -37,6 +37,11 @@ impl Trace {
         })
     }
 
+    /// L'instant où le document est né.
+    pub(super) fn naissance(&self) -> i64 {
+        self.naissance
+    }
+
     /// La même, un geste écrit : il est le `gestes`-ième.
     pub(super) fn apres(self, gestes: usize, instant: i64, auteur: u64) -> Self {
         Self {

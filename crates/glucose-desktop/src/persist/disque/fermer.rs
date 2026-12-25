@@ -19,6 +19,8 @@ impl GlucoseApp {
             return true;
         };
         let tout = e.synchroniser();
+        // Un allègement demandé juste avant vient de finir : personne ne le verra après.
+        self.les_acces_suivent(e.son_fichier_a_change());
         if tout.is_ok() {
             // Où l'on regardait vient après : un disque plein qui ne refuse que cela ne retient personne, et rien n'en reste
             // à l'abri. Rouvert, le document croirait qu'un travail l'attend.

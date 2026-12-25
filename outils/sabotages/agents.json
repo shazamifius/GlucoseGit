@@ -347,7 +347,7 @@
  {
   "nom": "un outil inconnu part a la boucle",
   "fichier": "crates/glucose-desktop/src/agents/protocole.rs",
-  "avant": "            if !outils::noms().any(|n| n == nom) {",
+  "avant": "                if tu || !outils::noms().any(|n| n == nom) {",
   "apres": "            if false {",
   "cmd": [
    "cargo",

@@ -8,6 +8,8 @@
 
 use super::json::Json;
 
+pub(crate) mod enclos;
+
 /// Ce que Glucose dit de lui-même à un agent, une fois, à la découverte.
 pub const INSTRUCTIONS: &str = "Glucose est un canevas infini : des textes (Markdown, LaTeX), \
 des post-it, des photos, des membranes (des bulles qui contiennent d'autres nœuds) et des \
@@ -297,6 +299,8 @@ pub struct Portee {
     pub machine: bool,
     /// Écrire, et pas seulement lire.
     pub ecrire: bool,
+    /// **Une seule membrane** (fiche 559) : ses outils à elle, sur un petit document ([`enclos`]).
+    pub membrane: bool,
 }
 
 impl Default for Portee {
@@ -310,6 +314,14 @@ impl Portee {
     pub const MACHINE: Portee = Portee {
         machine: true,
         ecrire: true,
+        membrane: false,
+    };
+
+    /// **Une IA branchée sur une seule membrane** (fiche 559).
+    pub const MEMBRANE: Portee = Portee {
+        machine: false,
+        ecrire: true,
+        membrane: true,
     };
 
     /// **Une IA du nuage** : le document ouvert seulement (C1), et l'écriture si l'utilisateur
@@ -318,6 +330,7 @@ impl Portee {
         Portee {
             machine: false,
             ecrire,
+            membrane: false,
         }
     }
 
@@ -378,6 +391,9 @@ pub fn lit_seulement(nom: &str) -> bool {
 
 /// **Cet outil est-il ouvert à cette portée ?**
 pub fn permis(nom: &str, portee: Portee) -> bool {
+    if portee.membrane {
+        return enclos::permis(nom);
+    }
     (portee.machine || DU_DOCUMENT.contains(&nom)) && (portee.ecrire || lit_seulement(nom))
 }
 
@@ -388,27 +404,33 @@ pub fn liste() -> Json {
 
 /// **Ce que `tools/list` rend à cette portée** : les seuls outils qu'elle ouvre.
 pub fn liste_pour(portee: Portee) -> Json {
+    if portee.membrane {
+        return enclos::liste();
+    }
     let outils = OUTILS
         .iter()
         .filter(|(nom, _, _)| permis(nom, portee))
-        .map(|(nom, description, _)| {
-            let mut champs = vec![
-                ("name", Json::from(*nom)),
-                ("description", Json::from(*description)),
-                // Écrits à la main ci-dessus et éprouvés : ils se lisent toujours.
-                ("inputSchema", schema(nom).unwrap_or(Json::Nul)),
-            ];
-            // **LECTURE-2** (fiche 130) : un outil qui ne fait que lire le dit au client
-            // (`readOnlyHint`, MCP depuis 2025-03-26) — le même fait que la boucle et « Lire
-            // seulement » lisent dans `LECTEURS`. Les autres gardent le défaut : ils écrivent.
-            if lit_seulement(nom) {
-                let lecture = Json::objet([("readOnlyHint", Json::Bool(true))]);
-                champs.push(("annotations", lecture));
-            }
-            Json::objet(champs)
-        })
+        // Écrits à la main ci-dessus et éprouvés : ils se lisent toujours.
+        .map(|(nom, dit, _)| annonce(nom, dit, schema(nom).unwrap_or(Json::Nul)))
         .collect();
     Json::objet([("tools", Json::Liste(outils))])
+}
+
+/// Un outil, tel que `tools/list` l'annonce.
+fn annonce(nom: &str, description: &str, forme: Json) -> Json {
+    let mut champs = vec![
+        ("name", Json::from(nom)),
+        ("description", Json::from(description)),
+        ("inputSchema", forme),
+    ];
+    // **LECTURE-2** (fiche 130) : un outil qui ne fait que lire le dit au client (`readOnlyHint`, MCP
+    // depuis 2025-03-26) — le même fait que la boucle et « Lire seulement » lisent dans `LECTEURS`. Les
+    // autres gardent le défaut : ils écrivent.
+    if lit_seulement(nom) {
+        let lecture = Json::objet([("readOnlyHint", Json::Bool(true))]);
+        champs.push(("annotations", lecture));
+    }
+    Json::objet(champs)
 }
 
 #[cfg(test)]

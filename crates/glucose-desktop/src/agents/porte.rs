@@ -111,6 +111,7 @@ pub fn servir(lecteur: impl Read, mut ecrivain: impl Write, boite: &Boite) {
                 boite.deposer(Demande {
                     appel,
                     reponse: envoi,
+                    cle: None,
                 });
                 match attente.recv() {
                     Ok(r) => r,

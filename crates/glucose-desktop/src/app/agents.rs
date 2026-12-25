@@ -255,6 +255,7 @@ impl GlucoseApp {
     /// 129).
     pub(crate) fn suivre_les_agents(&mut self) {
         self.suivre_la_garde();
+        self.les_acces_suivent_le_document();
         self.suivre_la_discussion();
         self.suivre_l_arbre();
         let agents = &mut self.lancement.agents;
@@ -308,6 +309,9 @@ impl GlucoseApp {
         let Some(d) = self.lancement.agents.attente.remove(rang) else {
             return;
         };
+        if d.appel.portee.membrane {
+            return self.servir_dans_sa_membrane(d);
+        }
         // **Ici, et pas seulement à la porte** : la discussion n'y passe pas (🐞 319).
         if !outils::permis(&d.appel.nom, d.appel.portee) {
             let (client, ferme) = (d.appel.client.clone(), d.appel.portee.dit());
@@ -349,12 +353,11 @@ impl GlucoseApp {
         &mut self,
         appel: &protocole::Appel,
     ) -> Result<Json, String> {
-        let main = glucose_core::store::journal::Main::Agent(appel.client.clone());
-        let avant = std::mem::replace(&mut self.store.journal.main, main);
         let portee = std::mem::replace(&mut self.lancement.agents.portee, appel.portee);
-        let issue = self.executer_pour_un_agent(&appel.nom, &appel.arguments);
+        let issue = self.signer_du_nom_de(&appel.client, |app| {
+            app.executer_pour_un_agent(&appel.nom, &appel.arguments)
+        });
         self.lancement.agents.portee = portee;
-        self.store.journal.main = avant;
         // L'IA qui touche au rideau d'un autre l'apprend, au lieu d'un succès dont rien ne resterait.
         if let Some(qui) = self.store.rideau_refuse.take() {
             return Err(format!("rien n'a changé : {}", self.seul_y_ecrit(&qui)));

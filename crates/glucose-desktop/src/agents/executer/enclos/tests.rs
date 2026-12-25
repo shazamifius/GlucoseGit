@@ -3,16 +3,17 @@
 //! identiques, octet pour octet**, et le mot caché n'est dans aucune.
 
 use super::*;
+use crate::agents::outils::enclos::permis;
 use crate::agents::outils::{noms, schema};
 use glucose_core::store::journal::Main;
 use glucose_core::store::Store;
-use glucose_core::types::{BoardImage, CanvasFolder, Domain, DomainAssignment};
+use glucose_core::types::{Annotation, BoardImage, CanvasFolder, Domain, DomainAssignment};
 
-const T: &str = "main";
-const SECRET: &str = "xylophone";
-const PAS_DE_PLACE: &str = "il n'y a plus de place";
+pub(crate) const T: &str = "main";
+pub(crate) const SECRET: &str = "xylophone";
+pub(crate) const PAS_DE_PLACE: &str = "il n'y a plus de place";
 
-struct Hasard(u64);
+pub(crate) struct Hasard(pub(crate) u64);
 
 impl Hasard {
     fn sous(&mut self, n: usize) -> usize {
@@ -22,7 +23,7 @@ impl Hasard {
         ((self.0 >> 11) % n as u64) as usize
     }
 
-    fn un<'a>(&mut self, mots: &[&'a str]) -> &'a str {
+    pub(crate) fn un<'a>(&mut self, mots: &[&'a str]) -> &'a str {
         mots[self.sous(mots.len())]
     }
 }
@@ -52,7 +53,12 @@ fn creer_un_domaine(s: &mut Store, nom: &str) {
 /// siens, une flèche vers l'un d'eux, un onglet, un dossier, un domaine, des noms de fichiers.
 fn application(autour: bool) -> GlucoseApp {
     let mut app = GlucoseApp::new();
-    app.store.identite = "le document".into();
+    remplir(&mut app, autour);
+    app.store.journal.clear();
+    app
+}
+
+pub(crate) fn remplir(app: &mut GlucoseApp, autour: bool) {
     if let Some(b) = app.store.active_board_mut() {
         b.annotations.clear();
     }
@@ -117,8 +123,6 @@ fn application(autour: bool) -> GlucoseApp {
         s.create_folder(T, dossier);
     }
     s.clear_selection();
-    s.journal.clear();
-    app
 }
 
 const NOEUDS: [&str; 18] = [
@@ -184,7 +188,7 @@ fn valeur(h: &mut Hasard, cle: &str, sorte: &str) -> Json {
     }
 }
 
-fn arguments(h: &mut Hasard, nom: &str) -> Json {
+pub(crate) fn arguments(h: &mut Hasard, nom: &str) -> Json {
     let forme = schema(nom).expect("un schéma");
     let requis = forme.get("required").and_then(Json::as_liste);
     let requis: Vec<&str> = requis
@@ -218,7 +222,7 @@ fn appeler(app: &mut GlucoseApp, nom: &str, a: &Json) -> String {
             let cote = Json::from(cote.map(|c| c.to_string()));
             Json::objet([("id", Json::texte(id)), ("cote", cote)])
         }),
-        _ => app.executer_dans_un_enclos(&acces(), nom, a),
+        _ => app.executer_dans_un_enclos(&acces(), &|_| Ok(acces()), nom, a),
     };
     app.store.journal.main = main;
     match issue {
@@ -245,7 +249,7 @@ fn dehors(app: &GlucoseApp) -> String {
 
 #[test]
 fn enclos_1_deux_mondes_repondent_pareil() {
-    let outils: Vec<&str> = noms().chain(PERMIS).collect();
+    let outils: Vec<&str> = noms().chain(noms().filter(|n| permis(n))).collect();
     let (mut faits, mut serre, mut permis) = (0, 0, std::collections::BTreeMap::new());
     for graine in 0..60u64 {
         let mut h = Hasard(0x9E37_79B9_7F4A_7C15 ^ (graine * 7919 + 1));
@@ -298,9 +302,7 @@ fn enclos_1_deux_mondes_repondent_pareil() {
 #[test]
 fn enclos_1_un_outil_refuse_n_existe_pas() {
     let mut app = application(true);
-    let refuses: Vec<&str> = noms()
-        .filter(|n| !PERMIS.contains(n) && *n != "glucose_voir")
-        .collect();
+    let refuses: Vec<&str> = noms().filter(|n| !permis(n)).collect();
     assert_eq!(refuses.len(), 9, "{refuses:?}");
     for nom in refuses.into_iter().chain(["glucose_rien"]) {
         let dit = appeler(&mut app, nom, &Json::objet([]));
@@ -339,12 +341,6 @@ fn enclos_1_une_photo_se_voit_par_son_nom() {
     let voir = |id: &str| app.photo_d_un_enclos(&acces(), &Json::objet([("id", Json::from(id))]));
     let adresse = format!("/home/{SECRET}/p.png");
     assert_eq!(voir("p"), Ok((("p".into(), adresse), None)));
-    assert_eq!(
-        voir("q"),
-        Err("« q » n'est pas une photo de ce tableau".into())
-    );
-    assert_eq!(
-        voir("zut"),
-        Err("« zut » n'est pas une photo de ce tableau".into())
-    );
+    assert_eq!(voir("q"), Err("« q » n'est pas une photo ici".into()));
+    assert_eq!(voir("zut"), Err("« zut » n'est pas une photo ici".into()));
 }
