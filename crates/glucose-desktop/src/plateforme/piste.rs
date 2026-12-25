@@ -179,9 +179,19 @@ fn est_de_la_maison(ip: IpAddr) -> bool {
         return est_de_la_maison_v4(v4);
     }
     let s = v6.segments();
-    if s[..6] == [0x64, 0xff9b, 0, 0, 0, 0] {
-        let [a, b, c, d] = ((u32::from(s[6]) << 16) | u32::from(s[7])).to_be_bytes();
-        return est_de_la_maison_v4(Ipv4Addr::new(a, b, c, d));
+    // Ces trois écritures portent une IPv4, et y mènent : NAT64, l'ancienne écriture `::a.b.c.d`, et 6to4.
+    let portee = match s {
+        [0x64, 0xff9b, 0, 0, 0, 0, h, b] | [0, 0, 0, 0, 0, 0, h, b] | [0x2002, h, b, ..] => {
+            Some((u32::from(h) << 16) | u32::from(b))
+        }
+        _ => None,
+    };
+    if let Some(v4) = portee {
+        return est_de_la_maison_v4(Ipv4Addr::from(v4));
+    }
+    // Le préfixe NAT64 qu'un réseau se choisit (RFC 8215) n'a de sens que chez lui.
+    if s[..3] == [0x64, 0xff9b, 1] {
+        return true;
     }
     v6.is_loopback() || v6.is_unspecified() || s[0] & 0xfe00 == 0xfc00 || s[0] & 0xffc0 == 0xfe80
 }

@@ -115,6 +115,10 @@ fn piste_220_la_maison_se_reconnait_sous_toutes_ses_ecritures() {
         "fe80::1",
         "::ffff:192.168.1.1",
         "64:ff9b::192.168.1.1",
+        "64:ff9b:1::1.1.1.1",
+        "::192.168.1.1",
+        "2002:c0a8:101::1",
+        "2002:7f00:1::",
     ] {
         assert!(est_de_la_maison(ip.parse().unwrap()), "{ip}");
     }
@@ -125,6 +129,7 @@ fn piste_220_la_maison_se_reconnait_sous_toutes_ses_ecritures() {
         "100.63.0.1",
         "192.169.1.1",
         "2606:4700::1111",
+        "2002:101:101::1",
         "::ffff:1.1.1.1",
         "64:ff9b::1.1.1.1",
     ] {

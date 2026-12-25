@@ -144,7 +144,7 @@ fn b1_le_facteur_attend_les_octets_promis() {
     objets.poser(CLE, Source::Promise(promesse));
     let (expediteur, ordres) = mpsc::sync_channel(8);
     let photos = Photos::lancer(Arc::clone(&objets), expediteur, qui());
-    photos.porter(CLE.into());
+    photos.porter(CLE.into(), false);
     assert!(
         lettre_partie(&ordres, ASSEZ).is_none(),
         "rien avant les octets"
@@ -175,8 +175,8 @@ fn b1_le_facteur_ne_lit_que_le_registre() {
     drop(parole);
     let (expediteur, ordres) = mpsc::sync_channel(8);
     let photos = Photos::lancer(objets, expediteur, qui());
-    photos.porter(fichier.to_string_lossy().into_owned());
-    photos.porter("collee:1".into());
+    photos.porter(fichier.to_string_lossy().into_owned(), false);
+    photos.porter("collee:1".into(), false);
     let _ = photos.facteur.send(Course::Demande {
         cles: vec![CLE.into()],
         bonjour: false,
@@ -683,3 +683,5 @@ fn rideau_284_qui_devine_la_cle_ne_recoit_rien() {
     app.une_lettre_qui_passe(d_alice(demande(&[CLE], false)));
     assert!(lettre_partie(&passes, AU_PLUS).is_some(), "aveugle");
 }
+
+mod discretes;

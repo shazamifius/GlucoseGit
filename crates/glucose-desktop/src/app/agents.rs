@@ -203,8 +203,9 @@ fn question(client: &str, durable: bool) -> Question {
     let mut choix = vec![("Autoriser".into(), Reponse::Oui)];
     let mut texte = format!(
         "Un programme qui se présente comme « {client} » demande à lire ce tableau et à y \
-         travailler sous tes yeux : poser des textes, des pages web, des flèches. Chacun de ses \
-         gestes s'annule par Ctrl+Z.\n\n« Autoriser » vaut pour lui jusqu'à la fermeture de \
+         travailler sous tes yeux : poser des textes, des pages web, des flèches. Il pourra \
+         aussi lire tes autres documents Glucose, et voir où ils sont rangés. Chacun de ses gestes \
+         s'annule par Ctrl+Z.\n\n« Autoriser » vaut pour lui jusqu'à la fermeture de \
          Glucose."
     );
     if durable {
@@ -328,9 +329,10 @@ impl GlucoseApp {
         let Some(d) = self.lancement.agents.attente.remove(rang) else {
             return;
         };
-        // Une photo se lit sur un fil, qui répond lui-même (MCP-VOIR).
-        if d.appel.nom == "glucose_voir" {
-            return self.voir_pour_un_agent(d);
+        // **Ici, et pas seulement à la porte** : la discussion n'y passe pas (🐞 319).
+        if !outils::permis(&d.appel.nom, d.appel.portee) {
+            let (client, ferme) = (d.appel.client.clone(), d.appel.portee.dit());
+            return refuser(d, &client, ferme);
         }
         if self.les_ia_sont_refusees_ici() {
             let client = d.appel.client.clone();
@@ -353,6 +355,10 @@ impl GlucoseApp {
                 str::to_string,
             );
             self.temoigner(&d.appel.client, &onglet);
+        }
+        // Une photo se lit sur un fil, qui répond lui-même (MCP-VOIR) : après chaque refus, comme le reste.
+        if d.appel.nom == "glucose_voir" {
+            return self.voir_pour_un_agent(d);
         }
         let issue = self.executer_dans_sa_portee(&d.appel);
         repondre(d, issue);

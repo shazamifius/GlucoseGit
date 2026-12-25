@@ -21,7 +21,8 @@ mod verifier;
 use super::json::Json;
 use crate::app::GlucoseApp;
 use crate::interactions::page::{legende_d_une_page, poser_une_page, Mise, Page};
-use crate::plateforme::disque_d_ici::est_ici;
+use crate::plateforme::disque_d_ici::{est_ici, lire_borne};
+use crate::plateforme::moisson::OCTETS_MAX;
 use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::card::text_card_fit_height;
 use crate::renderer::richtext::TextMode;
@@ -492,7 +493,7 @@ impl GlucoseApp {
                  d'abord ici, puis donne ce chemin-là"
             ));
         }
-        let octets = std::fs::read(chemin)
+        let octets = lire_borne(&entier, OCTETS_MAX)
             .map_err(|e| format!("la capture « {chemin} » ne se lit pas : {e}"))?;
         let recu = crate::plateforme::moisson::Recu::nouveau("capture.png", octets)
             .ok_or_else(|| format!("la capture « {chemin} » est vide"))?;

@@ -18,6 +18,35 @@ mod identite;
 mod retour;
 mod trop;
 
+/// 🐞 318 — un relais choisi se prend tel quel ou se refuse : le nôtre ne prend jamais sa place.
+#[test]
+fn ia_318_un_relais_en_clair_se_refuse() {
+    for vide in [None, Some(""), Some("  ")] {
+        assert_eq!(super::relais_choisi(vide).as_deref(), Ok(super::RELAIS));
+    }
+    for bon in [
+        "https://relais.exemple:8443/porte/",
+        "http://127.0.0.1:8787",
+        "http://localhost:8787",
+        "http://[::1]:8787",
+    ] {
+        assert_eq!(super::relais_choisi(Some(bon)).as_deref(), Ok(bon));
+    }
+    for refuse in [
+        "http://relais.exemple",
+        "http://192.168.1.10:8787",
+        "http://localhost:80@ailleurs.exemple",
+        "https://moi@relais.exemple",
+        "https://relais.exemple/?x=1",
+        "https://relais.exemple/#x",
+        "ws://relais.exemple",
+        "relais.exemple",
+    ] {
+        let raison = super::relais_choisi(Some(refuse)).expect_err(refuse);
+        assert!(raison.contains(refuse), "{raison}");
+    }
+}
+
 const RACINE: &str = "https://relais.exemple";
 const CLAUDE: &str = "https://claude.ai/oauth/mcp-oauth-client-metadata";
 const RETOUR: &str = "https://claude.ai/api/mcp/auth_callback";

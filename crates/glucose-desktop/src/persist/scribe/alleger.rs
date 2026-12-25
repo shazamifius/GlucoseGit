@@ -30,7 +30,11 @@
 //! lâché avant le renommage, puis le neuf repris. Entre les deux, une autre fenêtre pourrait le
 //! prendre ; le scribe le dit alors comme à l'ouverture (« tenu ailleurs »), et n'écrit plus.
 
-use super::{poids, verrou, Objets, Plume, Synchronise};
+#[cfg(test)]
+use super::chute::{tomber_a, Lieu};
+use super::chute::{Remplace, SANS_SUITE};
+use super::{poids, verrou, Objets, Plume};
+use crate::plateforme::numero;
 use glucose_core::persist::histoire::{self, Recrit};
 use std::fs::{File, OpenOptions};
 use std::io::{BufReader, BufWriter, Write};
@@ -50,6 +54,7 @@ impl Plume {
     /// tel quel.
     pub(super) fn alleger(&mut self, objets: &Objets) -> Result<Allege, String> {
         self.exiger_son_nom()?;
+        self.attente.lever_le_repos();
         self.synchroniser()?;
         self.montrer_les_scellees(objets);
         let chemin = self.chemin.clone();
@@ -81,19 +86,36 @@ impl Plume {
             let _ = std::fs::remove_file(&voisin);
             format!("l'original n'a pas pu être gardé ({e}) : rien n'est changé")
         })?;
+        // Le fichier se lâche, pour que le renommage passe partout ; la copie, octet pour octet la même, le remplace jusqu'à
+        // ce qu'on le reprenne. Ouverte en lecture seule, rien ne s'y écrit : fin, chaîne et images y restent justes, quoi qu'il arrive ([`super::chute`]).
+        let tenue = File::open(&copie).map_err(|e| {
+            let _ = std::fs::remove_file(&voisin);
+            dire(e)
+        })?;
+        let numeros = [numero::du_fichier(&self.fichier), numero::de(&voisin)];
         objets.porter(Some(copie.clone()));
-        // Lâché, pour que le renommage passe partout ; le voisin, lui, se partage.
-        self.fichier = File::open(&voisin).map_err(dire)?;
-        if let Err(e) = super::super::atomic::remplacer_par_le_voisin(&voisin, &self.chemin) {
-            // Le voisin encore là : le renommage n'a pas eu lieu, l'original reste. Sinon, seule
-            // la poussée de l'entrée du dossier a échoué : le neuf, prouvé, est à sa place.
-            if voisin.exists() {
-                let _ = std::fs::remove_file(&voisin);
-                self.reprendre(objets)?;
-                return Err(dire(e));
-            }
+        self.fichier = tenue;
+        self.attente.remplace = Some(Remplace {
+            numeros,
+            voisin: voisin.clone(),
+            raison: SANS_SUITE.to_string(),
+        });
+        #[cfg(test)]
+        tomber_a(Lieu::AvantLeNom);
+        let fait = super::super::atomic::remplacer_par_le_voisin(&voisin, &self.chemin);
+        #[cfg(test)]
+        tomber_a(Lieu::ApresLeNom);
+        // Le voisin encore là : le renommage n'a pas eu lieu, l'original reste. Sinon, seule la poussée de l'entrée du dossier
+        // a pu échouer : le neuf, prouvé, est à sa place.
+        let reste = voisin.exists();
+        if let (false, Some(r)) = (reste, &mut self.attente.remplace) {
+            // Relu à sa place : tous les systèmes ne gardent pas le numéro d'un fichier qu'on renomme.
+            r.numeros[1] = numero::de(&self.chemin);
         }
-        self.reprendre(objets)?;
+        self.rouvrir(objets)?;
+        if let (true, Err(e)) = (reste, fait) {
+            return Err(dire(e));
+        }
         Ok(Allege {
             recrit,
             copie: Some(copie),
@@ -127,9 +149,18 @@ impl Plume {
 
     /// **Le fichier à sa place, repris** : sous le verrou, relu pour sa fin, sa chaîne, le point
     /// d'une saisie, ses images et le poids depuis son dernier instantané.
-    fn reprendre(&mut self, objets: &Objets) -> Result<(), String> {
-        self.fichier = verrou::ouvrir_seul(&mut OpenOptions::new(), &self.chemin)?;
-        let o = histoire::ouvrir(&mut BufReader::new(&self.fichier)).map_err(|e| e.to_string())?;
+    pub(super) fn reprendre(&mut self, objets: &Objets) -> Result<(), String> {
+        let fichier = verrou::ouvrir_seul(&mut OpenOptions::new(), &self.chemin)?;
+        // Pris par un autre depuis qu'on l'a reconnu (🐞 281).
+        let numero = numero::du_fichier(&fichier);
+        if (self.attente.remplace.as_ref()).is_some_and(|r| !r.est_a_nous(&numero)) {
+            return Err(self.dire_l_autre());
+        }
+        #[cfg(test)]
+        tomber_a(Lieu::Relu);
+        let o = histoire::ouvrir(&mut BufReader::new(&fichier)).map_err(|e| e.to_string())?;
+        objets.replacer(self.chemin.clone(), &o.objets);
+        self.fichier = fichier;
         let ancien = std::mem::replace(&mut self.dernier_geste, o.dernier_geste);
         self.fin = o.fin;
         self.chaine = o.chaine;
@@ -139,26 +170,19 @@ impl Plume {
         let (depuis, taille) = (o.octets_depuis_l_instantane, o.taille_de_l_instantane);
         self.poids.reprendre(poids::Compte::de(depuis, taille));
         self.attente.sur = self.point();
-        objets.replacer(self.chemin.clone(), &o.objets);
         self.objets = o.objets;
-        // Confié dans ce même tour, il attend encore d'être gardé (🐞 328).
-        if let Some(Some((point, _))) = &mut self.attente.saisie_due {
-            if *point == ancien {
-                *point = self.dernier_geste;
-            }
-        }
-        // Le texte en cours de frappe s'accrochait au dernier geste de l'ancien fichier : il
-        // s'accroche au même, dans le neuf.
-        match self.saisie.take() {
-            Some((point, s)) if point == ancien => {
-                let jeton: Synchronise = self.synchroniser()?;
-                self.garder(Some((self.dernier_geste, s)), &jeton)
-            }
-            autre => {
-                self.saisie = autre;
-                Ok(())
-            }
-        }
+        self.attente.remplace = None;
+        // Le texte en cours de frappe s'accrochait au dernier geste de l'ancien fichier : il s'accroche au même, dans le neuf,
+        // à la fin de ce tour. Celui qui attendait d'être gardé aussi.
+        let gardee = (self.saisie.clone()).filter(|(point, _)| *point == ancien);
+        let due = self.attente.saisie_due.take().or(gardee.map(Some));
+        self.attente.saisie_due = due.map(|s| {
+            s.map(|(point, s)| match point == ancien {
+                true => (self.dernier_geste, s),
+                false => (point, s),
+            })
+        });
+        Ok(())
     }
 }
 

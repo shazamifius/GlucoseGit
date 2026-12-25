@@ -36,6 +36,15 @@ pub enum Vie {
     JusquAuGeste,
 }
 
+/// Deux messages en un : une phrase finie est suivie de la suivante, un simple membre de phrase d'un point-virgule.
+pub(super) fn a_la_suite(la: &str, msg: &str) -> String {
+    let lien = match la.ends_with(['.', '!', '?', '…']) {
+        true => "",
+        false => " ;",
+    };
+    format!("{la}{lien} {msg}")
+}
+
 impl Toast {
     /// Temps de vie à l'écran (fiche 07 § 1, `TOAST_DURATION`).
     pub const DURATION_MS: u64 = 2400;
@@ -381,6 +390,14 @@ mod tests {
                 "« {ligne} » déborde de la pilule"
             );
         }
+    }
+
+    /// Vu au téléphone : « … tes documents. ; « Carnet 2 » est rangé ».
+    #[test]
+    fn test_un_message_de_plus_suit_une_phrase_finie_sans_point_virgule() {
+        assert_eq!(a_la_suite("Rangé.", "Rangé aussi."), "Rangé. Rangé aussi.");
+        assert_eq!(a_la_suite("Bienvenue !", "Rangé."), "Bienvenue ! Rangé.");
+        assert_eq!(a_la_suite("un thème", "un preset"), "un thème ; un preset");
     }
 
     /// **🐞 124 — au téléphone, le message ne cache plus la mini-carte** : sur l'écran du sien

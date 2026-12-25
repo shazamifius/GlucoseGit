@@ -490,7 +490,7 @@ impl UiState {
             Some(la) => {
                 self.current_toast = Some(Toast {
                     alerte: la.alerte,
-                    ..Toast::a_lire(format!("{} ; {msg}", la.message))
+                    ..Toast::a_lire(toast::a_la_suite(&la.message, &msg))
                 })
             }
             None => self.show_toast(msg),

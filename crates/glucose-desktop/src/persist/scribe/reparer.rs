@@ -64,6 +64,8 @@ impl Plume {
         let dire = |e: std::io::Error| format!("{} : {e}", self.chemin.display());
         for (place, o) in octets {
             self.fichier.seek(SeekFrom::Start(*place)).map_err(dire)?;
+            #[cfg(test)]
+            super::chute::tomber_a(super::chute::Lieu::EnTete);
             self.fichier.write_all(o).map_err(dire)?;
         }
         crate::persist::pousser::son_contenu(&self.fichier).map_err(dire)

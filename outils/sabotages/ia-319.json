@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "La portée ne se juge qu'à la porte",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "        if !outils::permis(&d.appel.nom, d.appel.portee) {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_319"
+  ]
+ },
+ {
+  "nom": "Une photo part avant le refus de l'administrateur",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "        if self.les_ia_sont_refusees_ici() {",
+  "apres": "        if d.appel.nom != \"glucose_voir\" && self.les_ia_sont_refusees_ici() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_319"
+  ]
+ }
+]

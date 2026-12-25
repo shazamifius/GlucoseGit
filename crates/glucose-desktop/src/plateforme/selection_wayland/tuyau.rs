@@ -35,15 +35,22 @@ fn attendre(fd: &impl AsFd, evenement: libc::c_short, patience: Duration) -> Res
 }
 
 /// **Lit tout ce que l'autre bout envoie**, jusqu'à ce qu'il ferme — au plus `plafond` octets, et
-/// jamais plus de [`PATIENCE`] sans un morceau.
+/// jamais plus de [`PATIENCE`] sans un morceau, ni plus d'`en_tout` : une application qui donnerait un octet
+/// toutes les quatre secondes tiendrait sinon ce fil à jamais (🐞 305).
 pub(super) fn lire_tout(
     mut lecteur: std::io::PipeReader,
     plafond: usize,
+    en_tout: Duration,
 ) -> Result<Vec<u8>, String> {
+    let debut = std::time::Instant::now();
     let mut tout = Vec::new();
     let mut morceau = vec![0u8; 64 * 1024];
     loop {
-        attendre(&lecteur, libc::POLLIN, PATIENCE)?;
+        let reste = en_tout.saturating_sub(debut.elapsed());
+        if reste.is_zero() {
+            return Err("l'autre application n'en finit pas".into());
+        }
+        attendre(&lecteur, libc::POLLIN, PATIENCE.min(reste))?;
         match lecteur.read(&mut morceau) {
             Ok(0) => return Ok(tout),
             Ok(n) => {
@@ -96,7 +103,10 @@ mod tests {
         let octets: Vec<u8> = (0..1_000_003u32).map(|i| (i * 7 % 251) as u8).collect();
         let a_ecrire = octets.clone();
         let fil = std::thread::spawn(move || ecrire_tout(ecrivain.into(), &a_ecrire));
-        assert_eq!(lire_tout(lecteur, usize::MAX).as_deref(), Ok(&octets[..]));
+        assert_eq!(
+            lire_tout(lecteur, usize::MAX, PATIENCE).as_deref(),
+            Ok(&octets[..])
+        );
         assert_eq!(fil.join().expect("le fil"), Ok(()));
     }
 
@@ -105,7 +115,7 @@ mod tests {
     fn test_le_plafond_arrete_la_lecture() {
         let (lecteur, ecrivain) = std::io::pipe().expect("un tuyau");
         let fil = std::thread::spawn(move || ecrire_tout(ecrivain.into(), &[1u8; 300_000]));
-        assert!(lire_tout(lecteur, 100_000).is_err());
+        assert!(lire_tout(lecteur, 100_000, PATIENCE).is_err());
         let _ = fil.join();
     }
 
@@ -115,5 +125,24 @@ mod tests {
         let (lecteur, ecrivain) = std::io::pipe().expect("un tuyau");
         drop(lecteur);
         assert!(ecrire_tout(ecrivain.into(), &[1u8; 300_000]).is_err());
+    }
+
+    /// **Un octet de temps en temps** : chaque morceau arrive à l'heure, et la lecture finit quand même (🐞 305).
+    #[test]
+    fn bug_305_une_application_qui_goutte_ne_tient_pas_sans_fin() {
+        let (lecteur, mut ecrivain) = std::io::pipe().expect("tuyau");
+        let fil = std::thread::spawn(move || {
+            // Il s'arrête quand on ne lit plus ; sans borne, il goutterait trois secondes.
+            (0..300).all(|_| {
+                std::thread::sleep(Duration::from_millis(10));
+                ecrivain.write_all(&[7]).is_ok()
+            })
+        });
+        let lu = lire_tout(lecteur, usize::MAX, Duration::from_millis(100));
+        assert!(lu.is_err(), "elle a renoncé");
+        assert!(
+            !fil.join().expect("fil"),
+            "le tuyau s'est fermé avant sa fin"
+        );
     }
 }

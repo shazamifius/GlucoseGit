@@ -18,13 +18,15 @@
 //! chemin, jamais son poids.
 
 use super::bout::Point;
+use super::chute::{tenter, Chute, Remplace, NE_S_ECRIT_PAS};
 use super::octets::{lire_les_octets, poids, Octets};
 use super::{Ordre, Plume, Synchronise};
 use crate::persist::objets::Objets;
 use crate::plateforme::Reveil;
 use glucose_core::persist::histoire::{nature, Chaine, Saisie};
 use std::collections::VecDeque;
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -81,11 +83,18 @@ pub(super) struct Attente {
     pub sur: Point,
     /// Les images qu'il porte et qui ne s'y lisent pas encore : écrites, puis poussées.
     pub a_pousser: Vec<(String, [u8; 32])>,
-    pub scellees: Vec<(String, [u8; 32])>,
+    pub scellees: VecDeque<(String, [u8; 32])>,
     /// Pourquoi : la poussée, les textes, les images — celles-ci avec le poids de la plus petite refusée.
     pub poussee: Option<String>,
     /// Un autre programme a pris le nom du fichier ([`super::remplace`]) : ce qui s'y écrit ne sera plus à personne.
     pub pris: Option<String>,
+    /// Le fichier est lâché, le temps d'être remplacé : rien ne s'y écrit ([`super::chute`]).
+    pub remplace: Option<Remplace>,
+    /// Après une faute, rien ne se rejoue avant ; et combien durera le prochain repos.
+    repos: Option<Instant>,
+    apres: Duration,
+    /// Le dernier tour n'est pas allé au bout : même sans rien en file, rien n'est sûr.
+    pub tour_tombe: bool,
     textes_refuses: Option<String>,
     images_refusees: Option<(u64, String)>,
     /// Un instantané refusé s'est abandonné : il se redemandera.
@@ -108,9 +117,13 @@ impl Attente {
             neufs: Vec::new(),
             sur,
             a_pousser: Vec::new(),
-            scellees: Vec::new(),
+            scellees: VecDeque::new(),
             poussee: None,
             pris: None,
+            remplace: None,
+            repos: None,
+            apres: RESSAI,
+            tour_tombe: false,
             textes_refuses: None,
             images_refusees: None,
             instantane_du: false,
@@ -125,7 +138,29 @@ impl Attente {
     pub(super) fn combien(&self) -> usize {
         let un = usize::from;
         let a_part = un(self.saisie_due.is_some()) + un(self.pris.is_some());
-        self.textes.len() + self.photos.len() + a_part
+        let a_part = a_part + un(self.remplace.is_some()) + un(self.tour_tombe);
+        // Rien n'y reste d'un tour à l'autre, sauf un retour en arrière lui-même tombé.
+        self.textes.len() + self.photos.len() + self.depuis.len() + a_part
+    }
+
+    /// Ce niveau de refus ne s'est-il pas encore dit ?
+    pub(super) fn c_est_nouveau(&mut self, niveau: u8) -> bool {
+        niveau > std::mem::replace(&mut self.dit, niveau)
+    }
+
+    /// Une faute : on souffle avant de rejouer.
+    pub(super) fn se_reposer(&mut self) {
+        self.repos = Some(Instant::now() + self.apres);
+        self.apres = (self.apres * 2).min(RESSAI_LOURD);
+    }
+
+    pub(super) fn en_repos(&self) -> bool {
+        self.repos.is_some_and(|fin| Instant::now() < fin)
+    }
+
+    /// On demande maintenant.
+    pub(super) fn lever_le_repos(&mut self) {
+        self.repos = None;
     }
 
     /// Le moment de réessayer ce qui pèse est-il venu ?
@@ -138,7 +173,7 @@ impl Attente {
         self.sur = sur;
         self.neufs.clear();
         self.depuis.clear();
-        self.scellees.append(&mut self.a_pousser);
+        self.scellees.extend(self.a_pousser.drain(..));
         if self.photos.is_empty() && !self.instantane_du {
             self.pause = RESSAI;
         }
@@ -152,21 +187,64 @@ impl Attente {
     /// Pourquoi quelque chose attend.
     fn pourquoi(&self) -> String {
         let images = self.images_refusees.as_ref().map(|(_, e)| e);
+        let remplace = self.remplace.as_ref().map(|r| &r.raison);
+        let tour = self.tour_tombe.then(|| NE_S_ECRIT_PAS.to_string());
         let raison = (self.pris.as_ref())
+            .or(remplace)
             .or(self.poussee.as_ref())
             .or(self.textes_refuses.as_ref())
             .or(images);
-        raison.map_or("le disque refuse".into(), String::clone)
+        raison
+            .cloned()
+            .or(tour)
+            .unwrap_or_else(|| "le disque refuse".into())
     }
 
     /// Tout ce qu'on a confié est-il écrit ?
     pub(super) fn tout(&self) -> Result<(), String> {
-        match self.combien() {
+        self.rien_n_attend(self.combien())
+    }
+
+    /// Et le document seul, sans le texte en cours de frappe, qui se garde à côté ?
+    fn le_document(&self) -> Result<(), String> {
+        self.rien_n_attend(self.combien() - usize::from(self.saisie_due.is_some()))
+    }
+
+    /// La réponse à qui attendait cela ; `textes` : si l'histoire y est, au bout de ce tour.
+    pub(super) fn repondre(
+        &self,
+        quoi: Attendu,
+        textes: &Result<(), String>,
+    ) -> Result<(), String> {
+        match quoi {
+            Attendu::Textes => textes.clone(),
+            Attendu::Document => self.le_document(),
+            Attendu::Tout => self.tout(),
+        }
+    }
+
+    fn rien_n_attend(&self, combien: usize) -> Result<(), String> {
+        match combien {
             0 => Ok(()),
             _ => Err(self.pourquoi()),
         }
     }
 }
+
+/// **Ce que doit avoir le disque** pour répondre à qui attend la fin d'un tour.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Attendu {
+    /// L'histoire : elle se lit sans les images.
+    Textes,
+    /// Le document, images comprises. Le texte en cours de frappe, gardé à part, n'en est pas : son dossier peut le refuser
+    /// quand le document, lui, est écrit (🐞 289).
+    Document,
+    /// Tout, la frappe aussi.
+    Tout,
+}
+
+/// Ceux qui attendent la fin d'un tour, et ce qu'il leur faut.
+pub(super) type Attentes = Vec<(Sender<Result<(), String>>, Attendu)>;
 
 fn est_un_instantane(ordre: &Ordre) -> bool {
     matches!(ordre, Ordre::Entree { nature, .. } if *nature == nature::INSTANTANE)
@@ -182,6 +260,10 @@ impl Plume {
             (n, images) if n == images => a.prochaine.saturating_duration_since(Instant::now()),
             _ => RESSAI,
         };
+        let repos = a
+            .repos
+            .map(|fin| fin.saturating_duration_since(Instant::now()));
+        let pause = pause.max(repos.unwrap_or_default());
         match recu.recv_timeout(pause) {
             Ok(ordre) => Venu::Ordre(ordre),
             Err(RecvTimeoutError::Timeout) => Venu::Rien,
@@ -230,7 +312,12 @@ impl Plume {
 
     /// **Écrit les textes qui attendent, dans l'ordre**, jusqu'au premier refusé.
     pub(super) fn ecrire_les_textes(&mut self) {
+        self.revenir_si_la_poussee_a_rate();
+        if self.attente.en_repos() {
+            return;
+        }
         self.attente.textes_refuses = None;
+        let mut toujours = false;
         while let Some(ordre) = self.attente.textes.pop_front() {
             let ecrit = match ordre {
                 // Accrochée ici, au dernier geste écrit avant elle : elle a pu attendre avec lui.
@@ -239,15 +326,10 @@ impl Plume {
                     self.attente.changee = true;
                     continue;
                 }
-                Ordre::Entree {
-                    nature,
-                    ref contenu,
-                } => self.entree(nature, contenu),
-                Ordre::Geste(ref g) => self.geste(g),
-                Ordre::Ajuste(ref contenu) => self.entree(nature::INSTANTANE, contenu),
-                _ => Ok(()),
+                ref autre => self.sous_filet(|p| p.ecrire_un_texte(autre)),
             };
-            match ecrit {
+            let tombe = ecrit.is_err();
+            match ecrit.unwrap_or_else(|Chute| Err(NE_S_ECRIT_PAS.to_string())) {
                 Ok(()) => self.attente.depuis.push(ordre),
                 // Il pèse le document entier, et tout est déjà dans les gestes : il ne les arrête pas.
                 Err(_) if est_un_instantane(&ordre) && !self.poussee_ratee => {
@@ -257,18 +339,36 @@ impl Plume {
                 Err(e) => {
                     self.attente.textes.push_front(ordre);
                     self.attente.textes_refuses = Some(e);
+                    if tombe {
+                        toujours = true;
+                        self.attente.se_reposer();
+                    }
                     break;
                 }
             }
             self.attente.changee = true;
         }
+        // Une fois, au bout : qui le lit pendant un nouvel essai le croirait écrit.
+        self.tombe.store(toujours, Ordering::Release);
         self.revenir_si_la_poussee_a_rate();
+    }
+
+    fn ecrire_un_texte(&mut self, ordre: &Ordre) -> Result<(), String> {
+        match ordre {
+            Ordre::Entree { nature, contenu } => self.entree(*nature, contenu),
+            Ordre::Geste(g) => self.geste(g),
+            Ordre::Ajuste(contenu) => self.entree(nature::INSTANTANE, contenu),
+            _ => Ok(()),
+        }
     }
 
     /// Réessaie les images qui attendent. Une seule remplit le disque pour rien : les plus grosses qu'elle s'en passent.
     fn ecrire_les_images(&mut self, dire: &impl Fn(&str)) {
         self.attente.images_refusees = None;
-        for image in std::mem::take(&mut self.attente.photos) {
+        for _ in 0..self.attente.photos.len() {
+            let Some(image) = self.attente.photos.pop_front() else {
+                break;
+            };
             match self.sceller_une(&image) {
                 Ok(()) => self.scellee(image),
                 Err(Refus::Lui(e)) => dire(&e),
@@ -281,6 +381,13 @@ impl Plume {
     }
 
     fn sceller_une(&mut self, image: &Image) -> Result<(), Refus> {
+        if self.poussee_ratee {
+            return Err(Refus::Disque(self.attente.pourquoi()));
+        }
+        self.une_image_sous_filet(&image.cle, |p| p.sceller_celle_ci(image))
+    }
+
+    fn sceller_celle_ci(&mut self, image: &Image) -> Result<(), Refus> {
         let poids = poids(&image.octets);
         if let Some((_, e)) = (self.attente.images_refusees.as_ref()).filter(|(p, _)| poids >= *p) {
             return Err(Refus::Disque(e.clone()));
@@ -313,7 +420,11 @@ impl Plume {
         dire: impl Fn(&str),
         maintenant: bool,
     ) -> Result<(), String> {
-        self.verifier_son_nom();
+        #[cfg(test)]
+        super::chute::tomber_a(super::chute::Lieu::Tour);
+        if self.rouvrir(objets).is_ok() {
+            self.verifier_son_nom();
+        }
         self.ecrire_les_textes();
         if maintenant || self.attente.c_est_l_heure() {
             if !self.attente.photos.is_empty() {
@@ -328,9 +439,14 @@ impl Plume {
         let fin = self.synchroniser();
         self.montrer_les_scellees(objets);
         let rangee = match (&fin, self.attente.saisie_due.take()) {
-            (Ok(jeton), Some(s)) => self.garder(s.clone(), jeton).inspect_err(|_| {
-                self.attente.saisie_due = Some(s);
-            }),
+            // Celle qui fait tomber ne s'attend pas : la touche suivante la dira mieux.
+            (Ok(jeton), Some(s)) => match tenter(|| self.garder(s.clone(), jeton)) {
+                Ok(fait) => fait.inspect_err(|_| self.attente.saisie_due = Some(s)),
+                Err(Chute) => {
+                    dire("ce que tu tapes n'est pas gardé en cas de coupure");
+                    Ok(())
+                }
+            },
             (_, s) => {
                 self.attente.saisie_due = s;
                 Ok(())
@@ -341,10 +457,12 @@ impl Plume {
             .or(self.attente.tout().err());
         // Une photo attend : dit. Que les textes attendent à leur tour est une autre nouvelle.
         let niveau = u8::from(raison.is_some()) + u8::from(fin.is_err());
-        if let (Some(e), true) = (&raison, niveau > self.attente.dit) {
+        if let (Some(e), true) = (&raison, self.attente.c_est_nouveau(niveau)) {
             dire(e);
         }
-        self.attente.dit = niveau;
+        if niveau == 0 {
+            self.attente.apres = RESSAI;
+        }
         // L'histoire se relit par le nom du fichier : pris, elle serait celle d'un autre.
         match &self.attente.pris {
             Some(e) => Err(e.clone()),
@@ -365,12 +483,14 @@ impl Plume {
 
     /// **Une poussée ratée a pu perdre ce qu'elle portait** : le fichier revient à la dernière qui a réussi, et ce qui s'est
     /// écrit depuis reprend la tête de sa file.
-    fn revenir_si_la_poussee_a_rate(&mut self) {
-        if !std::mem::take(&mut self.poussee_ratee) {
+    pub(super) fn revenir_si_la_poussee_a_rate(&mut self) {
+        if !self.poussee_ratee {
             return;
         }
+        #[cfg(test)]
+        super::chute::tomber_a(super::chute::Lieu::Retour);
         self.revenir_a(self.attente.sur);
-        for empreinte in self.attente.neufs.drain(..) {
+        while let Some(empreinte) = self.attente.neufs.pop() {
             self.objets.remove(&empreinte);
         }
         let a = &mut self.attente;
@@ -381,7 +501,7 @@ impl Plume {
                 a.textes.push_front(Ordre::Saisie(s.map(|(_, s)| s)));
             }
         }
-        for ordre in std::mem::take(&mut a.depuis).into_iter().rev() {
+        while let Some(ordre) = a.depuis.pop() {
             match ordre {
                 Ordre::Sceller { cle, octets } => a.photos.push_front(Image { cle, octets }),
                 texte => a.textes.push_front(texte),
@@ -391,6 +511,8 @@ impl Plume {
             a.reporter();
         }
         a.changee = true;
+        // Au bout seulement : tombé avant, il reste dû.
+        self.poussee_ratee = false;
     }
 
     /// Ce document s'abandonne : rien de lui n'attend plus.

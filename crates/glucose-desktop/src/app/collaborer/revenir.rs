@@ -51,8 +51,12 @@ impl GlucoseApp {
         let Ok(marque) = nouvelle_marque() else {
             return false;
         };
-        let Some(lien) = self.relier(code.clone(), 0) else {
-            return false;
+        let lien = match self.relier(code.clone(), 0) {
+            Ok(lien) => lien,
+            Err(raison) => {
+                crate::dire_erreur!("[Glucose] canevas partagé : {raison}");
+                return false;
+            }
         };
         let qui = self.qui_je_suis(marque);
         let objets = std::sync::Arc::clone(&self.disque.objets);

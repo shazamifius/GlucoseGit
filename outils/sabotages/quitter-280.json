@@ -361,25 +361,6 @@
     ]
   },
   {
-    "nom": "Le fil tombé, la question promet encore l'abri",
-    "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
-    "avant": "            self.a_l_abri.store(false, Ordering::Release);\n",
-    "apres": "",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "quitter_280_le_fil"
-    ]
-  },
-  {
     "nom": "La vue refusée emporte la photo de l'abri",
     "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
     "avant": "            Ordre::OublierLesTextes => {\n",

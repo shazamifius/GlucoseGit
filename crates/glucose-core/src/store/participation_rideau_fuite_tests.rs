@@ -7,7 +7,7 @@ use super::partager_tests::{
 };
 use super::retour_tests::{ferme, rentrer};
 use super::rideau_scenes::remonter;
-use super::rideaux::{avec_un_secret, poster_sauf};
+use super::rideaux::{avec_un_texte_cache, poster_sauf};
 use super::tests::Salle;
 use super::*;
 use crate::store::Ouverture;
@@ -171,7 +171,7 @@ fn perdues_deux_fois(
 /// l'avait rendue : rien de ce qu'elle a écrit dans son rideau n'est dit.
 #[test]
 fn fuite_une_lettre_perdue_deux_fois_ne_dit_pas_le_rideau() {
-    let (salle, mut alice, bob, t) = avec_un_secret();
+    let (salle, mut alice, bob, t) = avec_un_texte_cache();
     alice.remove_annotations("main", &["m"]);
     alice.partager_les_gestes();
     assert!(alice.undo(), "la membrane revient");
@@ -193,7 +193,7 @@ fn fuite_une_ouverture_perdue_deux_fois_ne_dit_pas_la_suite() {
 /// son tableau devient un onglet de plus, et part chez tous.
 #[test]
 fn fuite_un_rideau_refait_garde_sa_porte() {
-    let (mut salle, mut alice, _bob, t) = avec_un_secret();
+    let (mut salle, mut alice, _bob, t) = avec_un_texte_cache();
     while alice.membrane_du_rideau(&nomme(&alice, &t)).is_some() {
         assert!(alice.undo());
     }

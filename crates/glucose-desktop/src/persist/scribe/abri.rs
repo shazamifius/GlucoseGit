@@ -7,6 +7,7 @@
 //! s'effacer, et la mémoire est rendue. Chacun part quand le document a ce qu'il garde. À la réouverture,
 //! [`crate::persist::ecriture::attente`] les rend.
 
+use super::chute::tenter;
 use super::octets::{lire_les_octets, poids, Octets};
 use super::{Ordre, Plume};
 use crate::persist::objets::lire_une_tranche;
@@ -33,6 +34,8 @@ pub(super) struct Abri {
     essayees: HashSet<String>,
     /// Celui de l'ancien nom : il s'efface une fois le neuf écrit.
     ancien: Option<PathBuf>,
+    /// Écrire les textes a fait tomber le scribe (🐞 286).
+    tombe: bool,
 }
 
 impl Abri {
@@ -68,16 +71,17 @@ impl Plume {
     pub(super) fn s_abriter(&mut self, lourd: bool) -> bool {
         // Une photo attend seule : le fichier des textes est là quand même, il dit de quel document elle est.
         let doit = !self.attente.textes.is_empty() || !self.attente.photos.is_empty();
-        if std::mem::take(&mut self.attente.changee)
-            || doit != self.abri.textes
-            || self.abri.ancien.is_some()
-        {
-            self.attente.changee = self.abriter_les_textes(doit).is_err();
+        let change = std::mem::take(&mut self.attente.changee);
+        let du = doit != self.abri.textes || self.abri.ancien.is_some();
+        if change || du {
+            let fait = tenter(|| self.abriter_les_textes(doit));
+            self.abri.tombe = fait.is_err();
+            self.attente.changee = matches!(fait, Ok(Err(_)));
         }
-        let images = self.abriter_les_images(lourd);
+        let images = tenter(|| self.abriter_les_images(lourd)).unwrap_or(false);
         // Le nom pris, ce que le fichier a déjà n'est pas ici non plus.
         let a = &self.attente;
-        !a.changee && images && a.saisie_due.is_none() && a.pris.is_none()
+        !a.changee && !self.abri.tombe && images && a.saisie_due.is_none() && a.pris.is_none()
     }
 
     fn abriter_les_textes(&mut self, doit: bool) -> std::io::Result<()> {
@@ -93,6 +97,8 @@ impl Plume {
         let mut corps = (document.len() as u32).to_le_bytes().to_vec();
         corps.extend(document.as_bytes());
         corps.extend(self.dernier_geste.0);
+        #[cfg(test)]
+        super::chute::tomber_a(super::chute::Lieu::Abri);
         for ordre in &self.attente.textes {
             enregistrer(ordre, &mut corps);
         }
@@ -178,6 +184,8 @@ impl Plume {
 
 /// Rend d'où la relire désormais. Rien ne change si elle ne se lit pas, ou si ce disque refuse aussi.
 fn ecrire_une_image(chemin: &Path, cle: &str, octets: &Octets) -> Option<Octets> {
+    #[cfg(test)]
+    super::chute::tomber_a(super::chute::Lieu::Abri);
     let octets = lire_les_octets(cle, octets).ok()?;
     let empreinte = sha256(&octets);
     let mut entete = IMAGE.to_vec();

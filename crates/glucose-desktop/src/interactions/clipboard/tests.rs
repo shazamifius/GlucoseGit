@@ -304,10 +304,11 @@ fn bug_151_un_echec_du_presse_papiers_se_dit_avec_sa_cause() {
 
     a.ui.current_toast = None;
     let mut acces = crate::interactions::presse_papiers::ouvrir().expect("ouvert");
-    let cascade = a.coller_ce_qu_il_porte(&mut acces, &board, (0.0, 0.0));
+    let cascade = super::collage::lire_une_forme(&mut acces);
     assert_eq!(cascade, Err(CAUSE.to_string()), "la cascade rend la cause");
 
-    assert_eq!(a.clipboard_text(), None);
+    let champ = a.le_champ(crate::interactions::question::frappe::OuEcrire::Discussion);
+    a.coller_le_texte_dans(champ);
     assert!(
         toast(&a).is_some_and(|m| m.contains(CAUSE)),
         "la saisie le dit aussi"
@@ -323,7 +324,8 @@ fn bug_151_un_presse_papiers_vide_ne_dit_rien() {
     crate::interactions::presse_papiers::oublier_le_sien();
     a.ui.current_toast = None;
     a.paste_from_clipboard();
-    assert_eq!(a.clipboard_text(), None);
+    let champ = a.le_champ(crate::interactions::question::frappe::OuEcrire::Discussion);
+    a.coller_le_texte_dans(champ);
     assert!(
         a.ui.current_toast.is_none(),
         "{:?}",
@@ -341,17 +343,12 @@ fn bug_151_un_presse_papiers_vide_ne_dit_rien() {
 #[test]
 fn bug_151_une_image_illisible_laisse_coller_le_texte() {
     let mut a = app();
-    let board = a.store.project.active_board_id.clone();
     crate::interactions::presse_papiers::ouvrir()
         .and_then(|mut p| p.ecrire("le texte sous l'image".into()))
         .expect("écrit");
     crate::interactions::presse_papiers::tomber_en_panne(Some("image"), "image tronquée");
     a.ui.current_toast = None;
-    let mut acces = crate::interactions::presse_papiers::ouvrir().expect("ouvert");
-    assert_eq!(
-        a.coller_ce_qu_il_porte(&mut acces, &board, (0.0, 0.0)),
-        Ok(())
-    );
+    a.paste_from_clipboard();
     assert!(
         a.ui.current_toast.is_none(),
         "collé : rien à dire à l'écran"

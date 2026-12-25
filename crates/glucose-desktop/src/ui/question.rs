@@ -92,6 +92,8 @@ pub enum Suite {
     Telemetrie,
     /// Retirer ce document introuvable de la liste des documents (RECENTS-1).
     Oublier(std::path::PathBuf),
+    /// Un document reçu d'une autre application, déjà rangé : « oui » l'ouvre.
+    OuvrirLeRecu(std::path::PathBuf),
     /// Ce qu'on fait de ce document, après un appui long dans la liste (DOCUMENTS-2).
     Gerer(std::path::PathBuf),
     /// Le renommer, du nom écrit dans le champ.

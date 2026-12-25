@@ -14,15 +14,21 @@ mod ailleurs;
 
 const AVANT: &str = "import maya.cmds as cmds\n";
 
+/// Hors du lancement, toutes les épreuves partagent un même dossier d'état, qui reste d'une fois à l'autre : le fichier donné
+/// hier à la même carte y était encore.
+fn chez_soi(app: &mut GlucoseApp, d: &Path) {
+    app.disque.anciens_fichiers = d.join("anciens");
+    app.disque.accords_des_scripts = d.join("accords");
+    app.disque.scripts_poses = d.join("scripts-poses.txt");
+}
+
 /// `joints.py` déposé, puis changé dans sa carte, qui reste choisie.
 fn depose(nom: &str) -> (GlucoseApp, PathBuf, PathBuf) {
     let d = dossier(nom);
     let py = d.join("joints.py");
     std::fs::write(&py, AVANT).expect("le script");
     let mut app = application(&d);
-    // Hors du lancement, toutes les épreuves partagent un même dossier d'état.
-    app.disque.anciens_fichiers = d.join("anciens");
-    app.disque.accords_des_scripts = d.join("accords");
+    chez_soi(&mut app, &d);
     app.drop_files(std::slice::from_ref(&py));
     changer(&mut app, "cmds", "commandes");
     (app, d, py)
@@ -221,8 +227,7 @@ fn script_disque_14_l_accord_est_a_cette_carte_de_ce_document() {
     let recu = d.join("recu.glucose");
     std::fs::copy(&document, &recu).expect("la copie d'un autre");
     let mut app = rouvrir(&d, &recu);
-    app.disque.accords_des_scripts = d.join("accords");
-    app.disque.anciens_fichiers = d.join("anciens");
+    chez_soi(&mut app, &d);
     changer(&mut app, "commandes", "piege");
     let ailleurs = d.join("ailleurs.py");
     choisir(Some(vec![ailleurs.clone()]));
@@ -238,8 +243,7 @@ fn script_disque_14_l_accord_est_a_cette_carte_de_ce_document() {
     assert!(sien.contains("piege"), "choisi, il s'écrit");
     drop(app);
     let mut app = rouvrir(&d, &document);
-    app.disque.accords_des_scripts = d.join("accords");
-    app.disque.anciens_fichiers = d.join("anciens");
+    chez_soi(&mut app, &d);
     changer(&mut app, "commandes", "c");
     demander(&mut app);
     assert!(question(&app).is_some(), "mon document redemande");
@@ -395,6 +399,7 @@ fn script_disque_7_le_fichier_choisi_devient_le_sien_et_le_suit() {
     app.save_to(document.clone());
     drop(app);
     let mut app = rouvrir(&d, &document);
+    chez_soi(&mut app, &d);
     changer(&mut app, "commandes", "c");
     demander(&mut app);
     // Le document a pris un nom : la question revient une fois, sur le fichier choisi.
@@ -562,7 +567,6 @@ fn script_disque_19_les_autres_mains_se_relisent_a_l_ouverture() {
 fn ouvrir(app: GlucoseApp, d: &Path, document: &Path) -> GlucoseApp {
     drop(app);
     let mut app = rouvrir(d, document);
-    app.disque.accords_des_scripts = d.join("accords");
-    app.disque.anciens_fichiers = d.join("anciens");
+    chez_soi(&mut app, d);
     app
 }

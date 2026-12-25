@@ -12,7 +12,7 @@ use crate::ui::question::{Question, Reponse, Suite};
 
 pub(super) const ACCES: Reponse = Reponse::Choix(23);
 const RETOUR: Reponse = Reponse::Choix(15);
-const PROGRAMMES: Reponse = Reponse::Choix(17);
+const LES_PROGRAMMES: Reponse = Reponse::Choix(17);
 
 /// Ce qu'une part de la page dit, et ses boutons.
 type Part = (String, Vec<(String, Reponse)>);
@@ -97,7 +97,7 @@ impl GlucoseApp {
                     "Les programmes de cette machine : ont ton accord {}.",
                     noms.join(", ")
                 ));
-                liste.push(("Retirer l'accord des programmes…".into(), PROGRAMMES));
+                liste.push(("Retirer l'accord des programmes…".into(), LES_PROGRAMMES));
             }
         }
         (texte, liste)

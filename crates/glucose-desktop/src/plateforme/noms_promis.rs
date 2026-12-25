@@ -1,6 +1,8 @@
 //! **Les noms des fichiers qu'un navigateur promet** (`FileGroupDescriptorW`) : un nombre, puis autant de fiches. Le nombre
 //! vient de l'application source : il ne se croit pas, seules les fiches qui tiennent dans le bloc se lisent. Avant, un
-//! nombre faux faisait lire Glucose hors de ce bloc.
+//! nombre faux faisait lire Glucose hors de ce bloc. Leurs contenus, tous ensemble, tiennent dans une seule borne.
+
+use super::moisson::{est_une_annexe, place_apres, Recu};
 
 /// Une fiche (`FILEDESCRIPTORW`, compactée), et où son nom commence : drapeaux, classe, taille, place, attributs, trois
 /// dates et le poids viennent avant lui.
@@ -24,9 +26,60 @@ pub fn lire(bloc: &[u8]) -> Vec<String> {
         .collect()
 }
 
+/// **Demande chaque fichier promis**, par son rang et dans la place qui reste ([`place_apres`]) ; ceux qui ne viennent pas,
+/// ou n'y tiennent pas, se comptent.
+pub fn demander(
+    noms: &[String],
+    mut octets: impl FnMut(usize, usize) -> Option<Vec<u8>>,
+) -> (Vec<Recu>, usize) {
+    let (mut recus, mut manquent) = (Vec::new(), 0);
+    for (rang, nom) in noms.iter().enumerate() {
+        if est_une_annexe(nom) {
+            continue;
+        }
+        let place = place_apres(&recus);
+        let recu = octets(rang, place).filter(|o| o.len() <= place);
+        match recu.and_then(|o| Recu::nouveau(nom, o)) {
+            Some(recu) => recus.push(recu),
+            None => manquent += 1,
+        }
+    }
+    (recus, manquent)
+}
+
 #[cfg(test)]
 mod tests {
+    use super::super::moisson::OCTETS_MAX;
     use super::*;
+
+    /// 🐞 306 : dix fichiers sous la borne n'en font pas dix fois la borne ; ce qui ne tient plus se compte, et un
+    /// petit qui suit tient encore.
+    #[test]
+    fn bug_306_les_fichiers_promis_partagent_une_seule_borne() {
+        let noms = ["a.png", "b.png", "c.png", "d.png"].map(String::from);
+        let tailles = [OCTETS_MAX / 2, OCTETS_MAX / 2 - 9, 10, 9];
+        let mut places = Vec::new();
+        let (recus, manquent) = demander(&noms, |rang, place| {
+            places.push(place);
+            Some(vec![0; tailles[rang]])
+        });
+        let recus: Vec<_> = recus.iter().map(|r| r.nom.as_str()).collect();
+        assert_eq!(recus, ["a.png", "b.png", "d.png"]);
+        assert_eq!(manquent, 1);
+        assert_eq!(places, [OCTETS_MAX, OCTETS_MAX - tailles[0], 9, 9]);
+    }
+
+    /// Une annexe ne se demande pas ; le rang reste celui que l'application a donné.
+    #[test]
+    fn bug_306_le_rang_demande_est_celui_du_descripteur() {
+        let noms = ["un.png:Zone.Identifier", "deux.png", "trois.png"].map(String::from);
+        let mut rangs = Vec::new();
+        let (recus, manquent) = demander(&noms, |rang, _| {
+            rangs.push(rang);
+            (rang == 2).then(|| vec![1])
+        });
+        assert_eq!((rangs, recus.len(), manquent), (vec![1, 2], 1, 1));
+    }
 
     fn bloc(annonce: u32, noms: &[&str]) -> Vec<u8> {
         let mut o = annonce.to_le_bytes().to_vec();

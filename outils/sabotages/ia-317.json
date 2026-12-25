@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "La question tait les documents d'après",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "elle entrera aussi dans les documents que tu ouvriras ensuite.",
+  "apres": "elle garde sa place.",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_317"
+  ]
+ },
+ {
+  "nom": "Un nom porte une marque de sens arabe",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "        '\\u{61c}'..='\\u{61c}',\n",
+  "apres": "        '\\u{61b}'..='\\u{61b}',\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_307"
+  ]
+ }
+]

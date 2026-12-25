@@ -633,6 +633,17 @@ fn retour_307_la_question_dit_ce_qui_est_verifie() {
     }
 }
 
+/// 🐞 317 — **un accord sans fin vaut pour les documents d'après**, et la question le dit tant que c'est vrai.
+#[test]
+fn ia_317_la_question_dit_les_documents_d_apres() {
+    let client = une_ia("dcr:e30", "claude.ai", RETOUR);
+    let texte = question_d_accord("123", &client).texte;
+    assert!(
+        texte.contains("les documents que tu ouvriras ensuite"),
+        "{texte}"
+    );
+}
+
 /// **Chaque réponse donne ce que sa ligne dit** : les droits, et jusqu'à quand.
 #[test]
 fn chaque_reponse_a_une_ia_donne_ce_qu_elle_dit() {

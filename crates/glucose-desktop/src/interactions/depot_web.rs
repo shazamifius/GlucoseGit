@@ -182,10 +182,9 @@ impl GlucoseApp {
         }
         // **Lâchés sur la barre d'onglets, les documents s'ajoutent** dans des onglets neufs
         // (BOARDS-2) ; le reste du lot se pose sur le canevas, comme d'habitude.
-        let (documents, reste): (Vec<_>, Vec<_>) = recolte
-            .chemins
-            .iter()
-            .cloned()
+        let (documents, reste): (Vec<_>, Vec<_>) = self
+            .ranger_les_documents_recus(&recolte.chemins)
+            .into_iter()
             .partition(|p| sur_les_onglets && est_un_document(p));
         for document in &documents {
             self.ajouter_un_document(document);

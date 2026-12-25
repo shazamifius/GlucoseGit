@@ -22,6 +22,7 @@
 //! Une tranche abîmée rend `None` — l'image se dessine comme introuvable, jamais avec les
 //! octets d'une autre.
 
+use crate::plateforme::disque_d_ici::est_sans_fin;
 use glucose_core::hash::sha256;
 use std::collections::{HashMap, HashSet};
 use std::io::{Read, Seek, SeekFrom};
@@ -411,7 +412,12 @@ impl Objets {
                 offset,
                 longueur,
             }) => lire_une_tranche(&fichier, &empreinte, offset, longueur),
-            Some(Source::Fichier(chemin) | Source::Dehors(chemin)) => std::fs::read(chemin).ok(),
+            Some(Source::Fichier(chemin) | Source::Dehors(chemin)) => {
+                // Un tube ferait attendre sans fin l'ouvrier qui décode (🐞 306).
+                (!est_sans_fin(&chemin))
+                    .then(|| std::fs::read(chemin).ok())
+                    .flatten()
+            }
             Some(Source::Memoire(octets)) => Some(octets.as_ref().clone()),
             // Jamais d'attente ici : un ouvrier qui décode l'a déjà attendue
             // (`attendre_sa_promesse`) ; les autres lecteurs ne se bloquent pas.
@@ -497,6 +503,9 @@ fn hexa(empreinte: &[u8; 32], n: usize) -> String {
 }
 
 /// La clé de ce fichier, sous cette empreinte : son dossier salé, et son nom.
+///
+/// **Une clé ne dit rien des octets, et n'en est jamais la preuve** (🐞 323) : la même photo est plus légère chez les autres, sans
+/// son lieu ni son auteur ([`glucose_core::discretion`]). Rien ne doit se vérifier contre elle.
 fn cle_salee(sel: &[u8; 32], chemin: &Path, empreinte: &str) -> String {
     let mut dossier = sel.to_vec();
     let parent = chemin.parent().unwrap_or(Path::new(""));

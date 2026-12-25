@@ -2,8 +2,8 @@
  {
   "nom": "RECU-2 — le nom reçu oublié",
   "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-  "avant": "Some(extension) => nom_de_la_copie(nom, extension),",
-  "apres": "Some(extension) => nom_de_la_copie(None, extension),",
+  "avant": "|e| nom_de_la_copie(nom, e)",
+  "apres": "|e| nom_de_la_copie(None, e)",
   "cmd": [
    "bash",
    "outils/borne.sh",

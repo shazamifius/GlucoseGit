@@ -10,6 +10,7 @@
 //! presse-papiers en porte un : au bureau, rien n'est perdu.
 
 use crate::app::GlucoseApp;
+use crate::interactions::clipboard::collage::Cible;
 use crate::persist::close::Ensuite;
 use crate::ui::question::{Champ, Question, Reponse, Suite};
 use glucose_core::salle::code::Code;
@@ -24,14 +25,18 @@ impl GlucoseApp {
     /// **La question du code** : un champ, déjà rempli du code copié s'il y en a un — et seulement
     /// d'un code : ce que le presse-papiers porte d'autre ne s'affiche pas.
     pub(super) fn demander_le_code(&mut self) {
-        let copie = crate::interactions::presse_papiers::ouvrir()
-            .and_then(|mut a| a.texte())
-            .ok()
-            .flatten()
-            .filter(|t| Code::lire_le_texte(t).is_some())
-            .map(|t| t.trim().to_string());
-        let entete = copie.as_ref().map(|_| DEJA_COPIE);
-        self.poser_la_question_du_code(copie.unwrap_or_default(), entete);
+        self.poser_la_question_du_code(String::new(), None);
+        self.coller_le_texte_dans(Cible::Code);
+    }
+
+    /// **Le code copié remplit le champ**, si la question du code est là et que rien n'y est encore écrit.
+    pub(crate) fn proposer_le_code_copie(&mut self, texte: &str) {
+        let vide = matches!(&self.ui.question, Some((q, Suite::Rejoindre))
+            if q.champ.as_ref().is_some_and(|c| c.texte.is_empty()));
+        // Un `Ctrl+V` fait depuis dans le champ passe devant ce que Glucose propose de lui-même (COLLER-5).
+        if vide && !self.un_collage_va_a_la_question() && Code::lire_le_texte(texte).is_some() {
+            self.poser_la_question_du_code(texte.trim().to_string(), Some(DEJA_COPIE));
+        }
     }
 
     /// La question, son champ portant `texte`, tout choisi : ce qu'on tape le remplace.

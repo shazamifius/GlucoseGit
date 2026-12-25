@@ -513,7 +513,7 @@ pub(super) fn poster_sauf(perdues: usize, salle: &mut Salle, qui: &mut Store) {
 }
 
 /// Alice a écrit « à moi seule » dans son rideau personnel, dans la membrane « m » ; la salle n'en sait rien.
-pub(super) fn avec_un_secret() -> (Salle, Store, Store, String) {
+pub(super) fn avec_un_texte_cache() -> (Salle, Store, Store, String) {
     let (mut salle, mut alice, bob) = avec_une_membrane();
     let t = alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
     alice.add_annotation(&t, Annotation::text("secret", 0.0, 0.0, "à moi seule"));
@@ -526,7 +526,7 @@ pub(super) fn avec_un_secret() -> (Salle, Store, Store, String) {
 /// perd, elle est renvoyée. Ce qu'elle avait écrit dans son rideau n'y est pas.
 #[test]
 fn rideau_261_une_lettre_sautee_ne_dit_pas_le_rideau() {
-    let (mut salle, mut alice, _bob, _t) = avec_un_secret();
+    let (mut salle, mut alice, _bob, _t) = avec_un_texte_cache();
     alice.remove_annotations("main", &["m"]);
     alice.partager_les_gestes();
     alice.update_image("main", "a", |i| i.x = 40.0);
@@ -542,7 +542,7 @@ fn rideau_261_une_lettre_sautee_ne_dit_pas_le_rideau() {
 /// membrane où vit son rideau personnel ; il est encore là, son texte aussi.
 #[test]
 fn rideau_261_une_lettre_sautee_ne_retire_pas_le_rideau() {
-    let (mut salle, mut alice, _bob, t) = avec_un_secret();
+    let (mut salle, mut alice, _bob, t) = avec_un_texte_cache();
     alice.remove_annotations("main", &["m"]);
     salle.poster(&mut alice);
     salle.livrer(&mut alice);
@@ -563,7 +563,7 @@ fn rideau_261_une_lettre_sautee_ne_retire_pas_le_rideau() {
 /// encore. Bob écrit pendant ce temps. Au retour du réseau, tout ce qu'elle a écrit dans son rideau y est, et rien n'en part.
 #[test]
 fn rideau_261_ce_qu_on_y_ecrit_sans_reseau_y_reste() {
-    let (mut salle, mut alice, mut bob, t) = avec_un_secret();
+    let (mut salle, mut alice, mut bob, t) = avec_un_texte_cache();
     alice.remove_annotations("main", &["m"]);
     alice.partager_les_gestes();
     assert!(alice.undo(), "la membrane revient");
@@ -594,7 +594,7 @@ fn rideau_261_ce_qu_on_y_ecrit_sans_reseau_y_reste() {
 #[test]
 fn rideau_261_un_dossier_du_rideau_retire_ne_part_pas() {
     for d_un_coup in [false, true] {
-        let (mut salle, mut alice, _bob, t) = avec_un_secret();
+        let (mut salle, mut alice, _bob, t) = avec_un_texte_cache();
         alice.create_folder(&t, CanvasFolder::new("dossier", "à moi seule", ""));
         let la = alice.project.boards.iter().find(|b| b.id == t).unwrap();
         let dedans = la.folders[0].child_board_id.clone();

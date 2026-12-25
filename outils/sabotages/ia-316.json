@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "La question ne parle que de ce tableau",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "aussi lire tes autres documents Glucose, et voir où ils sont rangés.",
+  "apres": "aussi lire.",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_316"
+  ]
+ }
+]

@@ -75,7 +75,10 @@ impl GlucoseApp {
         };
         let placee = placer(question, &self.renderer.typography, ecran, screen.scale);
         if reponse_sous(&placee, pointer.x, pointer.y) == Some(pressee) {
-            self.repondre_a_la_question(Some(pressee));
+            let attend = pressee == Reponse::Oui && self.la_question_attend(Some(pressee));
+            if !attend {
+                self.repondre_a_la_question(Some(pressee));
+            }
         }
         self.sonder();
         true
@@ -126,8 +129,10 @@ impl GlucoseApp {
                 deplacer_le_focus(question, -1);
             }
             Key::Named(NamedKey::Enter) => {
-                if !evidence_retenue(question) {
-                    let reponse = reponse_en_evidence(question);
+                let retenue = evidence_retenue(question);
+                if !retenue && !self.la_question_attend(None) {
+                    let reponse =
+                        (self.ui.question.as_ref()).and_then(|(q, _)| reponse_en_evidence(q));
                     self.repondre_a_la_question(reponse);
                 }
             }
@@ -201,6 +206,7 @@ impl GlucoseApp {
         let Some((question, suite)) = self.ui.question.take() else {
             return;
         };
+        self.echanges.la_question_se_retire();
         match reponse {
             Some(reponse) => {
                 let pastille = question.pastilles.as_ref().map(|p| p.choisie);
@@ -239,6 +245,7 @@ impl GlucoseApp {
             Suite::RetirerUneIa => self.retirer_une_ia(reponse),
             Suite::AccordPublic(demande) => self.repondre_a_l_ia(&demande, reponse),
             Suite::Gerer(chemin) => self.suivre_la_gestion(chemin, reponse),
+            Suite::OuvrirLeRecu(recu) if oui => self.laisser_puis(Ensuite::Ouvrir(recu)),
             Suite::Oublier(chemin) => self.repondre_a_l_oubli(&chemin, oui),
             Suite::Renommer(chemin) => self.repondre_au_nouveau_nom(&chemin, reponse, champ),
             Suite::Supprimer(chemin) if oui => self.supprimer_le_document(&chemin),
@@ -288,7 +295,7 @@ impl GlucoseApp {
                 self.repondre_au_champ((&board, &storyboard, rang), reponse, champ);
             }
             Suite::Chemin(attente) => self.repondre_au_chemin(attente, reponse, champ),
-            Suite::NouveauDocument | Suite::RetablirLesRaccourcis => {}
+            Suite::NouveauDocument | Suite::RetablirLesRaccourcis | Suite::OuvrirLeRecu(_) => {}
         }
     }
 }

@@ -330,6 +330,27 @@ fn test_multiple_convertit_chaque_paire() {
         "la seconde refusée"
     );
     assert_eq!(lire(&conn, w, un, false).value, b"une note");
+
+    // 🐞 306 : la même forme redemandée ne se sert qu'une fois, et une liste plus longue que nos formes se refuse.
+    let demander = |paires: &[Atom]| {
+        conn.change_property32(PropMode::REPLACE, w, toutes, a.ATOM_PAIR, paires)
+            .expect("les paires");
+        conn.convert_selection(w, a.CLIPBOARD, a.MULTIPLE, toutes, CURRENT_TIME)
+            .expect("demandé");
+        conn.flush().expect("envoyé");
+        loop {
+            if let Event::SelectionNotify(e) = conn.wait_for_event().expect("un évènement") {
+                break e.property;
+            }
+        }
+    };
+    let deux_fois = [a.UTF8_STRING, un, a.UTF8_STRING, deux];
+    assert_eq!(demander(&deux_fois), toutes);
+    let resultats = lire(&conn, w, toutes, false);
+    let resultats: Vec<Atom> = resultats.value32().expect("des atomes").collect();
+    assert_eq!(resultats, [a.UTF8_STRING, un, a.UTF8_STRING, NONE]);
+    let sans_fin = [a.UTF8_STRING, un].repeat(64);
+    assert_eq!(demander(&sans_fin), NONE);
 }
 
 /// **Un aller-retour avec le serveur** : quand la réponse revient, il a traité tout ce que ce

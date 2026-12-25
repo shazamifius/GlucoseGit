@@ -280,7 +280,13 @@ fn partage_309_un_autre_fichier_se_copie_jusqu_a_la_borne() {
             zeros,
             echoue: false,
         };
-        lire(lourd, (0, None), Some(&copies.0), Some("journal.log"))
+        lire(
+            lourd,
+            (0, None),
+            Some(&copies.0),
+            Some("journal.log"),
+            OCTETS_MAX,
+        )
     };
     let plein = OCTETS_MAX as u64 - 13;
     assert!(

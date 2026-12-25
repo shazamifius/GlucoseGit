@@ -16,6 +16,7 @@ use glucose_core::persist::FILE_EXTENSION;
 use std::path::{Path, PathBuf};
 
 mod gestion;
+pub(crate) mod recus;
 pub mod sortir;
 
 /// Le nom des documents que le téléphone range d'office, suivi de leur numéro.

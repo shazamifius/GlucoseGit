@@ -170,6 +170,8 @@ impl Ecriture {
         instant: i64,
         saisies: &Path,
     ) -> Result<Self, String> {
+        #[cfg(test)]
+        super::scribe::chute::tomber_a(super::scribe::chute::Lieu::Base);
         let base =
             glucose_core::persist::encode(depart, &glucose_core::types::AssetStore::new(), instant);
         let taille = glucose_core::persist::encode_document(depart).len() as u64;
@@ -441,6 +443,11 @@ impl Ecriture {
         self.scribe.son_nom_est_pris()
     }
 
+    /// Un changement fait-il tomber Glucose à chaque essai ? (🐞 286)
+    pub fn un_changement_ne_s_ecrit_pas(&self) -> bool {
+        self.scribe.un_changement_ne_s_ecrit_pas()
+    }
+
     pub fn synchroniser(&self) -> Result<(), String> {
         self.scribe.synchroniser()
     }
@@ -490,10 +497,10 @@ impl Ecriture {
         self.scribe.retenir()
     }
 
-    /// **Les épreuves seules** : fait tomber le fil du scribe (🐞 115).
+    /// **Les épreuves seules** : fait tomber le scribe à cet endroit, tant de fois (🐞 286).
     #[cfg(test)]
-    pub fn faire_tomber(&self) {
-        self.scribe.faire_tomber();
+    pub fn faire_tomber(&self, ici: super::scribe::chute::Lieu, fois: usize) {
+        self.scribe.faire_tomber(ici, fois);
     }
 
     /// **Les épreuves seules** : demande à continuer ailleurs, sans l'attendre.

@@ -182,8 +182,8 @@
  {
   "nom": "274 — le lot qui se lisait se colle ici",
   "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
-  "avant": "        self.collage = None;\n        self.collage_attendu",
-  "apres": "        self.collage_attendu",
+  "avant": "        self.collages.clear();\n        self.validation",
+  "apres": "        self.validation",
   "cmd": [
    "cargo",
    "test",

@@ -124,6 +124,11 @@ impl Historique {
         }
     }
 
+    /// La prochaine frappe ouvrira une entrée : un collage vient d'être demandé.
+    pub fn couper(&mut self) {
+        self.derniere = None;
+    }
+
     /// Revient d'une entrée. `courant` est l'état présent, qui part dans l'avenir.
     pub fn annuler(&mut self, courant: Instant) -> Option<Instant> {
         let precedent = self.passe.pop()?;

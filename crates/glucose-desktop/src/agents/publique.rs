@@ -37,11 +37,27 @@ pub mod oauth;
 /// école, peuvent avoir le leur : `GLUCOSE_RELAIS` le nomme — et les épreuves, un relais local.
 pub const RELAIS: &str = "https://glucose-porte.telemetrie.workers.dev";
 
-pub fn relais() -> String {
-    std::env::var("GLUCOSE_RELAIS")
-        .ok()
-        .filter(|r| !r.is_empty())
-        .unwrap_or_else(|| RELAIS.to_string())
+/// **Le relais à employer** : celui de `GLUCOSE_RELAIS`, ou celui de Glucose. Il voit passer ce que les IA lisent, et le secret
+/// de la porte : en clair sur le réseau, chacun les verrait. Un relais choisi qui n'est pas en `https://` se refuse donc, avec
+/// sa raison, sauf sur cet ordinateur ; et **le nôtre ne prend jamais sa place** : qui a choisi le sien ne veut pas du nôtre
+/// (🐞 318).
+pub fn relais() -> Result<String, String> {
+    relais_choisi(std::env::var("GLUCOSE_RELAIS").ok().as_deref())
+}
+
+fn relais_choisi(choisi: Option<&str>) -> Result<String, String> {
+    let Some(racine) = choisi.map(str::trim).filter(|r| !r.is_empty()) else {
+        return Ok(RELAIS.to_string());
+    };
+    let sur = crate::plateforme::sources::decouper(racine).is_some_and(|a| {
+        a.securise || matches!(a.hote.as_str(), "localhost" | "127.0.0.1" | "[::1]")
+    });
+    match sur && !racine.contains(['?', '#']) {
+        true => Ok(racine.to_string()),
+        false => Err(format!(
+            "le relais choisi par GLUCOSE_RELAIS, « {racine} », n'est pas une adresse https:// : rien ne part"
+        )),
+    }
 }
 
 /// **Les adresses d'un Glucose** sur son relais — toutes tirées de deux choses : le relais, et

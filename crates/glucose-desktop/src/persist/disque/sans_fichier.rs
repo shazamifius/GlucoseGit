@@ -2,6 +2,7 @@
 //! fichier qui naît les reçoit, brouillon ou « Enregistrer sous » ; jetés, il naissait de l'état d'avant eux, sans eux.
 
 use crate::app::GlucoseApp;
+use crate::persist::scribe::chute::NE_S_ECRIT_PAS;
 use glucose_core::store::journal::Ecrit;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -13,6 +14,8 @@ const RESSAI: Duration = Duration::from_secs(1);
 pub struct SansFichier {
     gestes: Vec<Ecrit>,
     prochain: Option<Instant>,
+    /// La naissance est tombée (🐞 286) : ce qu'elle avait à écrire n'y passera pas plus demain.
+    pub(super) tombee: bool,
 }
 
 impl SansFichier {
@@ -66,6 +69,35 @@ impl GlucoseApp {
             // L'écran seul a tout : rien ne se dit enregistré, et ce brouillon naît sans attendre un geste.
             self.saved_version = self.store.version.wrapping_sub(1);
             self.disque.sans_fichier.garder(Vec::new());
+        }
+    }
+
+    /// **Un changement ne s'écrit pas dans son fichier** (🐞 286) : ce qu'on voit s'écrit d'un bloc dans un autre, qui commence
+    /// là. L'ancien n'est plus touché : il garde l'histoire, jusqu'à ce changement. Si ce qu'on voit ne s'écrit pas non plus,
+    /// le document reste à l'écran sans fichier, et annuler ce changement (`Ctrl+Z`) le rend.
+    pub(crate) fn recommencer_ailleurs(
+        &mut self,
+        vers: &Path,
+        ecraser: bool,
+        instant: i64,
+    ) -> Result<(), String> {
+        if !ecraser {
+            return Err(format!("{NE_S_ECRIT_PAS} : il ne change pas de nom"));
+        }
+        let ancien = self.disque.ecriture.as_ref().map(|e| e.chemin.clone());
+        if let Some(ancien) = ancien {
+            self.lacher_son_fichier(&ancien);
+        }
+        self.naitre(vers.to_path_buf(), false, instant)
+    }
+
+    /// **Une naissance est tombée** (🐞 286) : la suivante part de ce qu'on voit, où ce qui la faisait tomber est peut-être
+    /// annulé. Les gestes qui attendaient y sont déjà.
+    pub(super) fn repartir_si_elle_est_tombee(&mut self) {
+        if self.disque.sans_fichier.tombee {
+            drop(self.store.ecrits_a_consigner());
+            self.disque.sans_fichier.oublier();
+            self.disque.depart = None;
         }
     }
 

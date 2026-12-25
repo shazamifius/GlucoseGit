@@ -67,6 +67,7 @@ impl GlucoseApp {
         );
         if tableau == self.store.project.active_board_id {
             self.store.select_annotation(id.clone(), false);
+            self.echanges.la_saisie_change_de_noeud(&s.ann_id, &id);
             self.start_text_edit_at(id, s.buffer, s.selection);
         }
     }

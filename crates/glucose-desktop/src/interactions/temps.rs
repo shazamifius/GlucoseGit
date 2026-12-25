@@ -57,6 +57,10 @@ pub(crate) fn vu<'a>(present: &'a Store, voyage: &'a Option<Voyage>) -> &'a Stor
     voyage.as_ref().map_or(present, |v| &v.passe)
 }
 
+/// Ce que dit la Time Machine quand le disque refuse le dernier geste.
+const ELLE_ATTEND: &str =
+    "La Time Machine attend que ton disque accepte d'enregistrer ; elle reviendra d'elle-même";
+
 impl GlucoseApp {
     /// `Ctrl+H` : ouvre ou ferme la Time Machine. La fermer revient au présent.
     pub fn basculer_la_machine(&mut self) {
@@ -65,8 +69,8 @@ impl GlucoseApp {
             self.dock_manager.temps.nom = None;
             self.dock_manager.dismiss_tab(TabId::Temps);
         } else {
-            self.lire_l_histoire();
             self.dock_manager.toggle_tab(TabId::Temps);
+            self.lire_l_histoire();
         }
         self.sonder();
     }
@@ -153,7 +157,15 @@ impl GlucoseApp {
         t.gestes.clear();
         t.jalons.clear();
         t.decalage = 0;
-        let o = self.disque.ecriture.as_mut()?.histoire()?;
+        let ecriture = self.disque.ecriture.as_mut()?;
+        let Some(o) = ecriture.histoire() else {
+            // Vide sans un mot, elle dirait que le document n'a pas de passé (🐞 290).
+            let attend = ecriture.en_attente() > 0 && !ecriture.son_nom_est_pris();
+            if attend && self.dock_manager.is_open(TabId::Temps) {
+                self.ui.show_toast_a_lire(ELLE_ATTEND.to_string());
+            }
+            return None;
+        };
         let t = &mut self.dock_manager.temps;
         t.gestes = o.gestes.iter().map(|g| g.instant).collect();
         // Qui a fait chaque geste, et ce qu'on en a écrit (MAIN-1, NOTE-1).

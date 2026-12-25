@@ -40,12 +40,16 @@ pub mod disque_d_ici;
 pub mod doigt;
 pub mod ecran;
 pub mod empreinte;
+#[cfg(any(windows, test))]
+mod fichiers_poses;
 pub mod fin;
 pub mod garde;
 pub mod graphique;
 pub mod hasard;
 pub mod heure;
 pub mod identite;
+#[cfg(any(windows, test))]
+mod image_collee;
 pub mod installation;
 pub mod journal;
 #[cfg(not(windows))]
@@ -71,6 +75,7 @@ pub mod retour;
 pub mod selection;
 pub mod sortie;
 pub mod sources;
+pub mod tas;
 pub mod telechargements;
 pub mod video;
 pub mod websocket;

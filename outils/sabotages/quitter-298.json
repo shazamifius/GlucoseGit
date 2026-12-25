@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "À la croix, un second refus n'est qu'un message",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "        if let (false, Some(question)) = (ferme, self.refuse_encore(reponse)) {",
+  "apres": "        if let (true, Some(question)) = (ferme, self.refuse_encore(reponse)) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_298"
+  ]
+ },
+ {
+  "nom": "En ouvrant un autre, un second refus n'est qu'un message",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "            self.demander(question, Suite::Laisser(ensuite));\n        }\n",
+  "apres": "            let _ = (question, ensuite);\n        }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_298"
+  ]
+ }
+]

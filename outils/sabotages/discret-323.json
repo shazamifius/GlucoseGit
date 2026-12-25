@@ -1,0 +1,516 @@
+[
+  {
+    "nom": "L'EXIF garde tout ce qu'il a",
+    "fichier": "crates/glucose-core/src/discretion/exif.rs",
+    "avant": "            .filter(|v| voulues.contains(&v.numero))\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_l_exif"
+    ]
+  },
+  {
+    "nom": "L'EXIF perd son copyright",
+    "fichier": "crates/glucose-core/src/discretion/exif.rs",
+    "avant": "0x0112, COPYRIGHT]",
+    "apres": "0x0112, 0x0112]",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_l_exif"
+    ]
+  },
+  {
+    "nom": "L'EXIF se lit à l'envers",
+    "fichier": "crates/glucose-core/src/discretion/exif.rs",
+    "avant": "b\"MM\\0*\" => true",
+    "apres": "b\"MM\\0*\" => false",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_l_exif"
+    ]
+  },
+  {
+    "nom": "La place de la seconde liste est fausse",
+    "fichier": "crates/glucose-core/src/discretion/exif.rs",
+    "avant": "let la = place(ou);",
+    "apres": "let la = place(ou + 2);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_l_exif"
+    ]
+  },
+  {
+    "nom": "Un texte démesuré se croit",
+    "fichier": "crates/glucose-core/src/discretion/exif.rs",
+    "avant": "5..=AU_PLUS",
+    "apres": "5..=usize::MAX",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_exif_qui_ment"
+    ]
+  },
+  {
+    "nom": "Le copyright XMP n'a pas de borne",
+    "fichier": "crates/glucose-core/src/discretion.rs",
+    "avant": "if fin > AU_PLUS {",
+    "apres": "if false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_ce_qu_on_ne_sait"
+    ]
+  },
+  {
+    "nom": "Un segment inconnu part",
+    "fichier": "crates/glucose-core/src/discretion/jpeg.rs",
+    "avant": "0xE0..=0xEF | 0xFE => None",
+    "apres": "0xFE => None",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_jpeg"
+    ]
+  },
+  {
+    "nom": "Le commentaire part",
+    "fichier": "crates/glucose-core/src/discretion/jpeg.rs",
+    "avant": "0xE0..=0xEF | 0xFE => None",
+    "apres": "0xE0..=0xEF => None",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_jpeg"
+    ]
+  },
+  {
+    "nom": "La vignette de JFIF part",
+    "fichier": "crates/glucose-core/src/discretion/jpeg.rs",
+    "avant": "Some(avec(corps.get(..12)?, vec![0, 0]))",
+    "apres": "Some(corps.into())",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_jpeg"
+    ]
+  },
+  {
+    "nom": "Ce qui suit la fin part",
+    "fichier": "crates/glucose-core/src/discretion/jpeg.rs",
+    "avant": "        let corps = match quoi {\n            FIN => None,",
+    "apres": "        let corps = match quoi {\n            FIN if points => { sorti.extend(&o[la..]); None }\n            FIN => None,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_jpeg"
+    ]
+  },
+  {
+    "nom": "Le profil de couleurs reste ici",
+    "fichier": "crates/glucose-core/src/discretion/jpeg.rs",
+    "avant": "        0xE2 if corps.starts_with(b\"ICC_PROFILE\\0\") => Some(corps.into()),\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_jpeg"
+    ]
+  },
+  {
+    "nom": "La fiche de l'auteur part avec le copyright",
+    "fichier": "crates/glucose-core/src/discretion/jpeg.rs",
+    "avant": "(1, 90) | (2, 116)",
+    "apres": "(1, 90) | (2, _)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_jpeg"
+    ]
+  },
+  {
+    "nom": "Les points d'une image coupée se perdent",
+    "fichier": "crates/glucose-core/src/discretion/jpeg.rs",
+    "avant": "    if points {\n        sorti.extend(&o[ici..]);\n    }\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_coupee"
+    ]
+  },
+  {
+    "nom": "Un segment coupé part en entier",
+    "fichier": "crates/glucose-core/src/discretion/jpeg.rs",
+    "avant": "            ici = o.len();\n",
+    "apres": "            points = true;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_coupee"
+    ]
+  },
+  {
+    "nom": "Un texte de PNG part",
+    "fichier": "crates/glucose-core/src/discretion/png.rs",
+    "avant": "if corps.starts_with(b\"Copyright\\0\")",
+    "apres": "if !corps.is_empty()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_png"
+    ]
+  },
+  {
+    "nom": "Ce qui suit la fin d'un PNG part",
+    "fichier": "crates/glucose-core/src/discretion/png.rs",
+    "avant": "        if nom == b\"IEND\" {\n            break;\n        }\n",
+    "apres": "        if nom == b\"IEND\" {\n            sorti.extend(reste);\n            break;\n        }\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_png"
+    ]
+  },
+  {
+    "nom": "La somme de PNG est fausse",
+    "fichier": "crates/glucose-core/src/discretion/png.rs",
+    "avant": "0xEDB8_8320",
+    "apres": "0xEDB8_8321",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_png"
+    ]
+  },
+  {
+    "nom": "Un texte de PNG coupé part",
+    "fichier": "crates/glucose-core/src/discretion/png.rs",
+    "avant": "            if image {\n                sorti.extend(reste);\n            }\n",
+    "apres": "            sorti.extend(reste);\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_coupee"
+    ]
+  },
+  {
+    "nom": "Un texte de WebP coupé part",
+    "fichier": "crates/glucose-core/src/discretion/webp.rs",
+    "avant": "            if image {\n                sorti.extend(reste);\n            }\n",
+    "apres": "            sorti.extend(reste);\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_coupee"
+    ]
+  },
+  {
+    "nom": "L'enveloppe de WebP promet ce qu'elle n'a plus",
+    "fichier": "crates/glucose-core/src/discretion/webp.rs",
+    "avant": "sorti[ou] & !(EXIF | XMP) | porte",
+    "apres": "sorti[ou] | porte",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_webp"
+    ]
+  },
+  {
+    "nom": "L'enveloppe de WebP ment sur sa taille",
+    "fichier": "crates/glucose-core/src/discretion/webp.rs",
+    "avant": "    sorti[4..8].copy_from_slice(&taille.to_le_bytes());\n",
+    "apres": "    let _ = taille;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "discret_323_un_webp"
+    ]
+  },
+  {
+    "nom": "Un nombre de lignes au-delà fait tomber",
+    "fichier": "crates/glucose-core/src/discretion/exif.rs",
+    "avant": "        let lignes = liste\n            .as_chunks::<12>()\n            .0\n            .iter()\n            .take(self.u16(*combien).into());\n",
+    "apres": "        let lignes = (0..usize::from(self.u16(*combien)))\n            .map(|i| liste[12 * i..12 * i + 12].first_chunk::<12>().unwrap());\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--test",
+      "fuzz_fichiers_suite",
+      "des_photos_abimees"
+    ]
+  },
+  {
+    "nom": "La photo part entière",
+    "fichier": "crates/glucose-desktop/src/persist/photo_discrete.rs",
+    "avant": "false => Some(discretion::alleger(&octets).unwrap_or(octets)).filter(|o| !o.is_empty()),",
+    "apres": "false => Some(octets).filter(|_| discretion::alleger(&[]).is_none()),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "discret_323_ce_qui_part"
+    ]
+  },
+  {
+    "nom": "La version légère d'un autre remplace l'original",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
+    "avant": "        if !manque(&self.disque.objets, &cle) {\n            return;\n        }\n        self.disque",
+    "apres": "        self.disque",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "discret_323_l_original"
+    ]
+  },
+  {
+    "nom": "Le réglage ne se retient pas",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/photos_discretes.rs",
+    "avant": "retenir(&self.lancement.reglages, reponse == ENTIERES)",
+    "apres": "retenir(&self.lancement.reglages, false)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "discret_323_le_reglage"
+    ]
+  },
+  {
+    "nom": "Ce que je pose part entier",
+    "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+    "avant": "let entieres = !sortants.is_empty() && self.photos_entieres();",
+    "apres": "let entieres = true;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "discret_323_ce_que_je_pose"
+    ]
+  },
+  {
+    "nom": "L'export porte la photo entière",
+    "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
+    "avant": "        ce_qui_sort(ecrits, entieres)\n",
+    "apres": "        ce_qui_sort(ecrits, entieres || true)\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "discret_323_l_export"
+    ]
+  }
+]

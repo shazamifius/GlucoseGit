@@ -9,6 +9,7 @@
 use crate::agents::publique::accords::{self, Accord, Droits, Duree, Etat};
 use crate::agents::publique::lien::{self, EtatDuLien};
 use crate::agents::publique::oauth::{Client, Issue};
+use crate::app::agents::a_present;
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
 use std::sync::PoisonError;
@@ -62,17 +63,24 @@ impl GlucoseApp {
         }
     }
 
+    /// Le relais des portes et des salles : celui d'une épreuve, ou celui de cet ordinateur.
+    pub(crate) fn le_relais(&self) -> Result<String, String> {
+        let d_une_epreuve = self.lancement.agents.relais.clone();
+        d_une_epreuve.map_or_else(crate::agents::publique::relais, Ok)
+    }
+
     fn lancer_le_lien(&mut self, etat: Etat) {
         let Some(boite) = self.lancement.agents.boite.clone() else {
             return;
         };
         let fichier = self.disque.porte_publique.clone();
-        let racine = self
-            .lancement
-            .agents
-            .relais
-            .clone()
-            .unwrap_or_else(crate::agents::publique::relais);
+        let racine = match self.le_relais() {
+            Ok(racine) => racine,
+            Err(raison) => {
+                let dit = format!("La porte aux IA publiques reste fermée : {raison}.");
+                return self.ui.show_toast_a_lire(dit);
+            }
+        };
         let lien = lien::lancer(&racine, etat, fichier, boite);
         // Sous Android, la garde la tient ouverte quand on passe à une autre appli, et sa
         // notification sait la fermer.
@@ -140,7 +148,8 @@ impl GlucoseApp {
                         personnalisé) ou à une autre IA qui parle MCP. Une IA n'y entre qu'après \
                         ton accord, ici, devant le même code que sur sa page ; elle ne voit que le \
                         document ouvert, et chacun de ses gestes est signé de son nom et s'annule \
-                        par Ctrl+Z."
+                        par Ctrl+Z.\n\nCe qu'elle lit et écrit passe par un relais sur internet, \
+                        qui le voit passer et n'en garde rien."
                     .into(),
                 choix: vec![
                     ("Ouvrir la porte".into(), Reponse::Oui),
@@ -153,7 +162,10 @@ impl GlucoseApp {
                     EtatDuLien::Relie => "Ouverte, et reliée.".to_string(),
                     EtatDuLien::EnRoute => "Ouverte ; elle se relie…".to_string(),
                     EtatDuLien::Hors(r) => {
-                        format!("Ouverte, mais pas reliée ({r}) : elle réessaie.")
+                        let plein = crate::plateforme::websocket::plein::dire(&r, a_present());
+                        plein.unwrap_or_else(|| {
+                            format!("Ouverte, mais pas reliée ({r}) : elle réessaie.")
+                        })
                     }
                 };
                 let ia = self.qui_a_la_porte();
@@ -223,7 +235,9 @@ impl GlucoseApp {
             return;
         }
         self.lancer_le_lien(etat);
-        self.montrer_la_porte_publique();
+        if self.lancement.agents.publique.is_some() {
+            self.montrer_la_porte_publique();
+        }
     }
 
     /// **« Fermer la porte », touché dans la notification de la garde** : la porte
@@ -327,7 +341,7 @@ impl GlucoseApp {
 }
 
 fn une_ligne_par_ia(accords: &[Accord]) -> String {
-    let maintenant = crate::app::agents::a_present();
+    let maintenant = a_present();
     let lignes: Vec<String> = accords
         .iter()
         .map(|a| format!("• {}", a.en_mots(maintenant)))
@@ -380,7 +394,8 @@ fn question_d_accord(code: &str, client: &Client) -> Question {
         texte: format!(
             "{qui} demande l'accès au document ouvert : le lire, et y travailler sous tes \
              yeux. {d_ou}\n\nLa page de ton IA montre-t-elle le même code ? Sinon, \
-             refuse.\n\nPour cette fois : jusqu'à ce que Glucose, ou sa porte, se ferme. Chacun de \
+             refuse.\n\nPour cette fois : jusqu'à ce que Glucose, ou sa porte, se ferme. Jusqu'à ce \
+             que tu la retires : elle entrera aussi dans les documents que tu ouvriras ensuite. Chacun de \
              ses gestes sera signé de son nom et s'annulera par Ctrl+Z ; Collaborer la retire \
              quand tu veux."
         ),

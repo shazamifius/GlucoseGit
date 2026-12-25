@@ -355,7 +355,7 @@ fn bug_115_dupliquer_s_arrete_si_le_scribe_echoue() {
         .ecriture
         .as_ref()
         .expect("une écriture")
-        .faire_tomber();
+        .faire_tomber(crate::persist::scribe::chute::Lieu::Tour, usize::MAX);
     app.dupliquer_le_document(&chemin);
     let copie = bac.documents().join("Canevas 1 copie.glucose");
     assert!(

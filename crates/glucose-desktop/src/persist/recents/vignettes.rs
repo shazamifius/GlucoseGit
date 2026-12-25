@@ -262,6 +262,7 @@ impl Atelier {
         self.partage.pretes().remove(document);
         self.lire(document);
         self.dire();
+        crate::plateforme::tas::rendre();
     }
 
     /// D'un bloc, lisible de son seul utilisateur, puis datée du document.

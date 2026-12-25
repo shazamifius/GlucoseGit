@@ -1,0 +1,116 @@
+[
+  {
+    "nom": "Un tube déposé s'ouvre",
+    "fichier": "crates/glucose-desktop/src/interactions/drop/lot.rs",
+    "avant": "partition(|c| !est_sans_fin(c))",
+    "apres": "partition(|_| true)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "Un tube écarté ne se compte pas",
+    "fichier": "crates/glucose-desktop/src/interactions/drop/lot.rs",
+    "avant": "illisibles: sans_fin.len(),",
+    "apres": "illisibles: 0,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "Les illisibles d'un partage effacent les tubes écartés",
+    "fichier": "crates/glucose-desktop/src/interactions/drop/lot.rs",
+    "avant": "let illisibles = self.illisibles + illisibles;",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "Un dossier passe pour un tube",
+    "fichier": "crates/glucose-desktop/src/plateforme/disque_d_ici.rs",
+    "avant": "!m.is_file() && !m.is_dir()",
+    "apres": "!m.is_file()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "L'image d'un tube fait attendre l'ouvrier",
+    "fichier": "crates/glucose-desktop/src/persist/objets.rs",
+    "avant": "(!est_sans_fin(&chemin))",
+    "apres": "true",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_306"
+    ]
+  },
+  {
+    "nom": "Un raccourci se lit sans borne",
+    "fichier": "crates/glucose-desktop/src/plateforme/moisson.rs",
+    "avant": "lire_borne(chemin, RACCOURCI_MAX).ok()",
+    "apres": "std::fs::read(chemin).ok()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_306"
+    ]
+  }
+]
