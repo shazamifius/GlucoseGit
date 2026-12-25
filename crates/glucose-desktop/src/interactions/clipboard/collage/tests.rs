@@ -129,6 +129,12 @@ fn bug_305_un_texte_ne_se_colle_pas_dans_un_autre() {
 
     // La même règle pour un champ : une autre question posée depuis n'est pas la sienne.
     app.ui.current_toast = None;
+    let question = crate::ui::question::Question {
+        titre: "Celle d'à présent".into(),
+        champ: Some(Default::default()),
+        ..Default::default()
+    };
+    app.demander(question, crate::ui::question::Suite::Rejoindre);
     let champ = Cible::Champ(OuEcrire::Question, Some("Une question d'avant".into()));
     let lente = une_lente(&mut app, champ);
     lente.send(texte("perdu")).expect("attendu");

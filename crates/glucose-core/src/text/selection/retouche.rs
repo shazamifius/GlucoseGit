@@ -97,8 +97,7 @@ impl Retouche {
         if self.choisie && self.debut <= debut && fin <= self.fin && self.debut < fin {
             return None;
         }
-        let a_gauche = self.fin <= debut && (self.debut < debut || debut < fin);
-        let (debut, fin) = if a_gauche {
+        let (debut, fin) = if self.fin <= debut && self.debut < debut {
             (self.decaler(debut), self.decaler(fin))
         } else if self.debut >= fin {
             (debut, fin)

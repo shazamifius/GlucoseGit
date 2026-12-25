@@ -59,6 +59,7 @@ fn place_1_ce_qu_on_a_choisi_se_remplace_seul() {
     assert_eq!(apres("un |[mot] ici", taper("!")), "un !COLLÉ ici");
     assert_eq!(apres("un [mot|] ici", reculer), "un COLLÉ ici");
     assert_eq!(apres("un [m|ot] ici", reculer), "un COLLÉ ici");
+    assert_eq!(apres("un [mo|t] ici", reculer), "un COLLÉ ici");
     // Ce qu'on vient d'écrire dedans ne se perd pas.
     assert_eq!(apres("un [m|ot] ici", taper("!")), "un COLLÉ!ot ici");
     assert_eq!(apres("u<n [mo>t] ici", taper("!")), "u!COLLÉ ici");
@@ -72,6 +73,8 @@ fn place_1_effacer_autour_ne_la_deplace_pas() {
     assert_eq!(apres("a[]b|", reculer), "aCOLLÉ");
     assert_eq!(apres("a[b]|", reculer), "aCOLLÉ");
     assert_eq!(apres("ab|[]c", taper("")), "abCOLLÉc");
+    // Des lettres pareilles : c'est le curseur qui dit laquelle est partie.
+    assert_eq!(apres("aa[]a|a", reculer), "aaCOLLÉa");
 }
 
 /// **Remplacer tout ce qui entoure la place emporte ce qui devait y venir.**
@@ -92,6 +95,12 @@ fn place_1_une_annulation_se_suit_aussi() {
         Selection::at(1)
     };
     assert_eq!(apres("ab[]c|", rendre), "aéébCOLLÉc");
+    // Le curseur ne finit pas ce qui revient : le croire décalerait tout d'une lettre.
+    let rendre = |t: &mut String, _: Selection| {
+        t.insert(1, 'X');
+        Selection::at(1)
+    };
+    assert_eq!(apres("a[]bcd|", rendre), "aCOLLÉXbcd");
 }
 
 /// **Ce qui est plus récent se fait pousser** : le curseur, un collage venu après.

@@ -59,27 +59,8 @@
   {
     "nom": "Ce qu'on tape à la place passe devant elle",
     "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
-    "avant": "self.fin <= debut && (self.debut < debut || debut < fin)",
+    "avant": "self.fin <= debut && self.debut < debut",
     "apres": "self.fin <= debut",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "place_1"
-    ]
-  },
-  {
-    "nom": "Ce qu'on tape devant un choix s'y mêle",
-    "fichier": "crates/glucose-core/src/text/selection/retouche.rs",
-    "avant": "self.fin <= debut && (self.debut < debut || debut < fin)",
-    "apres": "self.fin <= debut && self.debut < debut",
     "cmd": [
       "bash",
       "outils/borne.sh",
