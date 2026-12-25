@@ -33,13 +33,13 @@ mod arrivees;
 mod file;
 mod pile;
 pub(super) mod portes;
+mod refus;
 
 use super::interdit::{sans_ceux_des_autres, DeQui};
 use super::journal::noms_morts::NomsMorts;
 use super::journal::partage::{GestePartage, Rencontre};
 use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_d_ici};
 use super::journal::{Ecrit, Etiquette, Main, Transaction};
-use super::rideau_ouvert::ouverts_dits;
 use super::Store;
 use crate::types::Project;
 use file::{etat_present_de, pose_un_tableau, rebaser, retraits_en_squelette, EnAttente};
@@ -446,55 +446,6 @@ impl Store {
         if let Some(p) = self.partage.as_mut() {
             p.arrivees.push_back(arrivee);
         }
-    }
-
-    /// **La salle refuse que j'écrive** (🐞 83, fiche 337) : « ce code ne fait que lire ». Elle ne
-    /// nomme pas la lettre, mais ce refus vaut pour toutes : aucune de celles qui attendent ne
-    /// sera numérotée. Ce Glucose devient lecteur — ses gestes en attente se défont ici, et se
-    /// disent comme ceux d'un lecteur ; les suivants se défont aussitôt (LECTEUR-1).
-    ///
-    /// Ce qu'elle a numéroté avant de refuser est arrivé avant : cela s'applique d'abord, et n'attend plus.
-    pub fn la_salle_refuse_d_ecrire(&mut self) {
-        self.appliquer_les_arrivees();
-        let Store {
-            partage: Some(p),
-            journal,
-            project,
-            ..
-        } = self
-        else {
-            return;
-        };
-        p.ecrivain = false;
-        // Elles se défont ici : aucune ne doit plus partir.
-        p.sortants.clear();
-        // Une porte rendue tout à l'heure est l'une de ces lettres : le rideau la garde.
-        let portes = portes::portes_de(project);
-        let mut defait = Transaction::default();
-        let mut ouverts = Vec::new();
-        for (id, _, g, _) in std::mem::take(&mut p.en_attente).iter().rev() {
-            let Some(g) = g else { continue };
-            // Une ouverture ne se défait pas, elle se referme : ce que le rideau contenait était là avant elle.
-            let neufs: Vec<String> = ouverts_dits(g, true).map(str::to_string).collect();
-            if !neufs.is_empty() {
-                ouverts.extend(neufs);
-                p.realises.remove(id);
-                continue;
-            }
-            let pose = p.realises.remove(id).unwrap_or_else(|| g.clone());
-            defait
-                .edits
-                .extend(pose.inverse().appliquer(project).realisee.edits);
-            p.defaits_au_lecteur += 1;
-        }
-        p.renvoyees.clear();
-        if !defait.edits.is_empty() {
-            journal.publier_tel(defait, Main::Humain, None);
-            self.settle_navigation();
-            self.bump_version();
-        }
-        self.refermer(&ouverts);
-        self.reposer_mes_portes(portes);
     }
 
     /// **Ce qu'il reste à dire des lettres que la salle a sautées** (🐞 83) : combien sont

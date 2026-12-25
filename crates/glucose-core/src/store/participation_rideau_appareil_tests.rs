@@ -513,3 +513,20 @@ fn appareil_une_lectrice_garde_la_porte_de_son_rideau() {
     assert_eq!(textes(&alice, &t), mots(&["ferme"]));
     assert!(bob.project.boards[0].annotation("m").is_none());
 }
+
+/// **La salle refuse son retrait et le `Ctrl+Z` qui l'annulait** : elle n'a rien reçu des deux, et garde le rideau ouvert. L'écran le
+/// dit ouvert aussi.
+#[test]
+fn appareil_un_rideau_que_la_salle_garde_reste_dit_ouvert_au_refus() {
+    let mut s = ouvert_partout();
+    let main = s.fixe.project.boards[0].id.clone();
+    s.fixe.remove_annotations(&main, &["m"]);
+    assert!(s.fixe.undo());
+    s.fixe.partager_les_gestes();
+    s.fixe.la_salle_refuse_d_ecrire();
+    s.tous_echangent();
+    let ouvert = vec![(Some(Ouverture::Montre), vec!["ferme".to_string()])];
+    assert_eq!(ses_rideaux(&s.fixe), ouvert);
+    assert_eq!(s.fixe.onglets().count(), 1);
+    assert_eq!(textes(&s.bob, &s.t), mots(&["ferme"]), "Bob le lit");
+}

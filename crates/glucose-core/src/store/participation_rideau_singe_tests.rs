@@ -255,10 +255,15 @@ impl Joueur {
         assert_eq!(la(self), avant, "le refus emporte un mot d'un rideau fermé");
         let s = &self.s;
         self.ecrits.retain(|mot| a_le_mot(s, mot));
+        // Ce que l'écran dit ouvert l'est dans la salle, et rien d'autre ne l'est.
+        let ouverts = |s: &Store| montres(s).0.into_keys().collect::<Vec<_>>();
+        let la_bas = ouverts(&salle.rejoindre("t1", false));
+        assert_eq!(ouverts(s), la_bas, "l'écran et la salle, au refus");
         "ne peut plus écrire".into()
     }
 
-    /// Un de ses rideaux est là deux fois, sous deux noms.
+    /// Un de ses rideaux est là deux fois, sous deux noms. Au refus de la salle, cela peut être vrai : fermé, rendu par la Time
+    /// Machine, et toujours ouvert dans la salle qui n'a pas eu son retrait.
     fn en_double(&self) -> Option<String> {
         let siens = rideaux(&self.s, true);
         let deux = |t: &&String| siens.iter().filter(|r| racine(r) == racine(t)).count() > 1;
@@ -548,7 +553,8 @@ fn un_pas(
     faux.or_else(|| {
         let mut portes = tous.iter().zip(NOMS);
         portes.find_map(|(j, nom)| {
-            let double = j.en_double().map(|t| format!("{t} est en double, {nom}"));
+            let double = j.en_double().filter(|_| !r.refuser);
+            let double = double.map(|t| format!("{t} est en double, {nom}"));
             double.or_else(|| Some(format!("{} n'a plus de porte, {nom}", j.sans_porte()?)))
         })
     })

@@ -91,7 +91,7 @@
  },
  {
   "nom": "SAUTEES-83 le refus ne défait rien",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "fichier": "crates/glucose-core/src/store/participation/refus.rs",
   "avant": "            defait\n                .edits\n                .extend(pose.inverse().appliquer(project).realisee.edits);",
   "apres": "            let _ = pose;",
   "cmd": [
@@ -106,7 +106,7 @@
  },
  {
   "nom": "SAUTEES-83 le refus ne fait pas un lecteur",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "fichier": "crates/glucose-core/src/store/participation/refus.rs",
   "avant": "        p.ecrivain = false;\n        // Elles se défont ici",
   "apres": "        // Elles se défont ici",
   "cmd": [
