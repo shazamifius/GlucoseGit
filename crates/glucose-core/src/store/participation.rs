@@ -452,7 +452,10 @@ impl Store {
     /// nomme pas la lettre, mais ce refus vaut pour toutes : aucune de celles qui attendent ne
     /// sera numérotée. Ce Glucose devient lecteur — ses gestes en attente se défont ici, et se
     /// disent comme ceux d'un lecteur ; les suivants se défont aussitôt (LECTEUR-1).
+    ///
+    /// Ce qu'elle a numéroté avant de refuser est arrivé avant : cela s'applique d'abord, et n'attend plus.
     pub fn la_salle_refuse_d_ecrire(&mut self) {
+        self.appliquer_les_arrivees();
         let Store {
             partage: Some(p),
             journal,
@@ -463,6 +466,10 @@ impl Store {
             return;
         };
         p.ecrivain = false;
+        // Elles se défont ici : aucune ne doit plus partir.
+        p.sortants.clear();
+        // Une porte rendue tout à l'heure est l'une de ces lettres : le rideau la garde.
+        let portes = portes::portes_de(project);
         let mut defait = Transaction::default();
         let mut ouverts = Vec::new();
         for (id, _, g, _) in std::mem::take(&mut p.en_attente).iter().rev() {
@@ -487,6 +494,7 @@ impl Store {
             self.bump_version();
         }
         self.refermer(&ouverts);
+        self.reposer_mes_portes(portes);
     }
 
     /// **Ce qu'il reste à dire des lettres que la salle a sautées** (🐞 83) : combien sont

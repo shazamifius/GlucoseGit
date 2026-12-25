@@ -304,5 +304,73 @@
    "interdit",
    "rideau"
   ]
+ },
+ {
+  "nom": "un lecteur perd la porte de son rideau",
+  "fichier": "crates/glucose-core/src/store/participation/portes.rs",
+  "avant": "match self.lecteur() {",
+  "apres": "match false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "le refus passe avant ce que la salle a numéroté",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "    pub fn la_salle_refuse_d_ecrire(&mut self) {\n        self.appliquer_les_arrivees();",
+  "apres": "    pub fn la_salle_refuse_d_ecrire(&mut self) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "une porte rendue se perd au refus",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "        self.reposer_mes_portes(portes);",
+  "apres": "        let _ = portes;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
+ },
+ {
+  "nom": "une lettre défaite par le refus part encore",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "        p.sortants.clear();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation",
+   "interdit",
+   "rideau"
+  ]
  }
 ]

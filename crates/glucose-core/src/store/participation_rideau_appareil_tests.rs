@@ -381,3 +381,135 @@ fn appareil_un_rideau_retire_deux_fois_puis_rendu_n_est_pas_en_double() {
         assert_eq!(textes(&s.bob, &s.t), None);
     }
 }
+
+/// Ses rideaux, et ce que chacun contient.
+fn ses_rideaux(s: &Store) -> Vec<(Option<Ouverture>, Vec<String>)> {
+    let siens = (s.project.boards.iter())
+        .filter(|b| crate::store::noms_de_tableaux::rideau_dit(&b.id).is_some());
+    let dedans = |b: &crate::types::Board| b.annotations.iter().map(|a| a.id().into()).collect();
+    siens.map(|b| (s.mon_rideau(&b.id), dedans(b))).collect()
+}
+
+/// Ce qui arrive au `Ctrl+Z` qui devait reposer le rideau, et l'état où l'écran doit le dire à la fin.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Sort {
+    /// La salle refuse qu'elle écrive.
+    Refuse,
+    /// Elle quitte le partage.
+    Quitte,
+    /// Elle ferme Glucose avant qu'il parte, puis revient.
+    FermeAvant,
+    /// Elle ferme Glucose, il est parti, puis elle revient.
+    FermeApres,
+    /// Il se perd en route, et une lettre suivante revient.
+    Perdu,
+}
+
+/// Le fixe retire la membrane, le mobile aussi, le fixe fait `Ctrl+Z` et y écrit ; puis `sort`.
+fn retire_deux_fois(sort: Sort, mobile_d_abord: bool, recu: bool) -> Scene {
+    let mut s = ouvert_partout();
+    let main = s.fixe.project.boards[0].id.clone();
+    s.fixe.remove_annotations(&main, &["m"]);
+    (s.mobile).en_l_emportant(|m| m.remove_annotations(&main, &["m"]));
+    if mobile_d_abord {
+        s.salle.poster(&mut s.mobile);
+    }
+    s.salle.poster(&mut s.fixe);
+    s.salle.poster(&mut s.mobile);
+    assert!(s.fixe.undo());
+    let mut vu = s.avant.1;
+    if recu {
+        s.salle.livrer(&mut s.fixe);
+        vu = s.salle.lettres.len();
+    }
+    s.fixe.partager_les_gestes();
+    if sort == Sort::FermeApres {
+        s.salle.poster(&mut s.fixe);
+    }
+    s.fixe.prendre_les_sortants();
+    match sort {
+        Sort::Refuse => {
+            s.salle.mettre_en_file(&mut s.fixe, &[]);
+            s.fixe.la_salle_refuse_d_ecrire();
+        }
+        Sort::Quitte => s.fixe.quitter_le_partage(),
+        Sort::FermeAvant | Sort::FermeApres => {
+            s.fixe = ferme(&s.fixe);
+            rentrer(&s.salle, &mut s.fixe, vu, "f9");
+        }
+        Sort::Perdu => ecrire(&mut s.fixe, &main, "suite"),
+    }
+    s
+}
+
+/// **Le `Ctrl+Z` qui devait reposer le rideau n'arrive jamais, ou arrive sans elle** : ses mots restent chez elle, dans un rideau et
+/// un seul, que l'écran dit tel qu'il est.
+#[test]
+fn appareil_le_ctrl_z_qui_repose_un_rideau_n_arrive_jamais() {
+    let sorts = [
+        (Sort::Refuse, Ouverture::MoiSeul),
+        (Sort::Quitte, Ouverture::Montre),
+        (Sort::FermeAvant, Ouverture::MoiSeul),
+        (Sort::FermeApres, Ouverture::Montre),
+        (Sort::Perdu, Ouverture::Montre),
+    ];
+    for (sort, etat) in sorts {
+        for (mobile_d_abord, recu) in [(false, false), (false, true), (true, false), (true, true)] {
+            let cas = format!("{sort:?}, mobile d'abord {mobile_d_abord}, reçu {recu}");
+            let mut s = retire_deux_fois(sort, mobile_d_abord, recu);
+            s.tous_echangent();
+            let un = vec![(Some(etat), vec!["ferme".to_string()])];
+            assert_eq!(ses_rideaux(&s.fixe), un, "{cas}");
+            assert_eq!(s.fixe.onglets().count(), 1, "{cas} : il a sa porte");
+            // Hors de la salle, elle n'en sait plus rien.
+            if sort != Sort::Quitte {
+                let montre = etat == Ouverture::Montre;
+                assert_eq!(textes(&s.bob, &s.t).is_some(), montre, "{cas} : Bob");
+            }
+        }
+    }
+}
+
+/// **`Ctrl+Z` puis `Ctrl+Y` avant la réponse** : elle a retiré le rideau, personne ne l'a ; `Ctrl+Z` le rend encore, entier.
+#[test]
+fn appareil_un_rideau_rendu_puis_retire_se_rend_encore() {
+    for recu in [false, true] {
+        let mut s = ouvert_partout();
+        let main = s.fixe.project.boards[0].id.clone();
+        s.fixe.remove_annotations(&main, &["m"]);
+        s.salle.poster(&mut s.fixe);
+        (s.mobile).en_l_emportant(|m| m.remove_annotations(&main, &["m"]));
+        s.salle.poster(&mut s.mobile);
+        assert!(s.fixe.undo());
+        if recu {
+            s.salle.livrer(&mut s.fixe);
+        }
+        assert!(s.fixe.redo());
+        s.tous_echangent();
+        assert!(ses_rideaux(&s.fixe).is_empty() && ses_rideaux(&s.bob).is_empty());
+        assert!(s.fixe.undo());
+        s.tous_echangent();
+        for qui in [&s.fixe, &s.bob] {
+            assert_eq!(textes(qui, &s.t), mots(&["ferme"]), "reçu {recu}");
+            assert_eq!(ses_rideaux(qui).len(), 1, "reçu {recu}");
+            assert_eq!(qui.onglets().count(), 1, "reçu {recu}");
+        }
+    }
+}
+
+/// **Elle ne fait que lire, et un autre retire la membrane de son rideau fermé** : il garde sa porte, et rien n'en part.
+#[test]
+fn appareil_une_lectrice_garde_la_porte_de_son_rideau() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
+    alice.la_salle_refuse_d_ecrire();
+    let main = bob.project.boards[0].id.clone();
+    bob.remove_annotations(&main, &["m"]);
+    echanger(&mut salle, &mut [&mut bob, &mut alice]);
+    let lettres = salle.lettres.len();
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(salle.lettres.len(), lettres, "une lectrice n'envoie rien");
+    assert!(alice.membrane_du_rideau(&t).is_some(), "sa porte");
+    assert_eq!(alice.onglets().count(), 1, "il est devenu un onglet");
+    assert_eq!(textes(&alice, &t), mots(&["ferme"]));
+    assert!(bob.project.boards[0].annotation("m").is_none());
+}

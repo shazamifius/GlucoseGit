@@ -10,7 +10,7 @@ use super::tests::{depart, se_lit_entiere, Salle};
 use super::*;
 use crate::curtain_model::CurtainOwner;
 use crate::hasard::Hasard;
-use crate::store::noms_de_tableaux::{est_d_ici, ouvert_par, rideau_dit, rideaux_dits};
+use crate::store::noms_de_tableaux::{est_d_ici, ouvert_par, racine, rideau_dit, rideaux_dits};
 use crate::store::Ouverture;
 use crate::types::{Annotation, CanvasFolder};
 use std::collections::BTreeMap;
@@ -39,6 +39,8 @@ struct Regle {
     defaire: bool,
     /// Le réseau perd des lettres : on ne demande plus que tous finissent pareils.
     perdre: bool,
+    /// Plutôt que de couper le réseau, la salle se met à refuser ce qu'il écrit : ses gestes en route se défont chez lui seul.
+    refuser: bool,
 }
 
 const NOMS: [&str; 3] = ["Alice", "Bob", "Alice (mobile)"];
@@ -237,6 +239,32 @@ impl Joueur {
         format!("un onglet {nom}")
     }
 
+    /// **La salle refuse ce qu'il écrit** : ce qu'elle a numéroté est arrivé avant, le reste n'aura pas de numéro. Ce qu'il a écrit dans un rideau fermé n'y
+    /// était pas, et reste.
+    fn refuser(&mut self, salle: &Salle) -> String {
+        let la = |j: &Self| {
+            let siens = j.seule.iter().filter(|mot| a_le_mot(&j.s, mot));
+            siens.cloned().collect::<Vec<_>>()
+        };
+        let avant = la(self);
+        self.s.partager_les_gestes();
+        self.s.prendre_les_sortants();
+        salle.mettre_en_file(&mut self.s, &[]);
+        self.vu = salle.lettres.len();
+        self.s.la_salle_refuse_d_ecrire();
+        assert_eq!(la(self), avant, "le refus emporte un mot d'un rideau fermé");
+        let s = &self.s;
+        self.ecrits.retain(|mot| a_le_mot(s, mot));
+        "ne peut plus écrire".into()
+    }
+
+    /// Un de ses rideaux est là deux fois, sous deux noms.
+    fn en_double(&self) -> Option<String> {
+        let siens = rideaux(&self.s, true);
+        let deux = |t: &&String| siens.iter().filter(|r| racine(r) == racine(t)).count() > 1;
+        siens.iter().find(deux).cloned()
+    }
+
     /// Un de ses rideaux est là, et plus aucune membrane ne l'ouvre.
     fn sans_porte(&self) -> Option<String> {
         let mut siens = rideaux(&self.s, true).into_iter();
@@ -341,6 +369,10 @@ impl Joueur {
             assert!(!a_le_mot(&self.s, &id), "un mot sous un nom qui se reprend");
             return format!("attend la reprise de {t}");
         }
+        if self.s.lecteur() {
+            assert!(!a_le_mot(&self.s, &id), "un lecteur a écrit");
+            return format!("ne peut plus écrire dans {t}");
+        }
         if a_l_appareil(&self.s, &t) {
             assert!(a_le_mot(&self.s, &id), "un mot refusé chez soi");
             self.ecrits.push(id.clone());
@@ -363,7 +395,8 @@ impl Joueur {
         let b = self.s.project.boards.iter().find(|b| b.id == t);
         let ouvre = b.and_then(|b| b.folders.iter().find(|f| f.id == nom));
         let Some(dedans) = ouvre.map(|f| f.child_board_id.clone()) else {
-            assert!(!est_d_ici(&t), "un dossier refusé chez soi");
+            let refus = !est_d_ici(&t) || self.s.lecteur();
+            assert!(refus, "un dossier refusé chez soi");
             return format!("aucun dossier dans {t}");
         };
         assert!(est_d_ici(&t), "un dossier dans un rideau ouvert");
@@ -485,6 +518,12 @@ fn un_pas(
             qui.sortir_ou_rentrer(salle, &format!("{}{}", MARQUES[p.qui], p.n), p.lequel % 4);
         jeu.push(format!("{} {phrase}", NOMS[p.qui]));
         faux = faux.or(trop_dit.map(|mot| format!("une lettre dit {mot}")));
+    } else if p.choix == 17 && r.refuser {
+        let phrase = match qui.dehors {
+            true => "est dehors".into(),
+            false => qui.refuser(salle),
+        };
+        jeu.push(format!("{} {phrase}", NOMS[p.qui]));
     } else {
         let phrase = qui.geste(p, r);
         jeu.push(format!("{} {phrase}", NOMS[p.qui]));
@@ -508,7 +547,10 @@ fn un_pas(
     jeu.push(format!("  reçoivent : {:?}", &p.livre[..tous.len()]));
     faux.or_else(|| {
         let mut portes = tous.iter().zip(NOMS);
-        portes.find_map(|(j, nom)| Some(format!("{} n'a plus de porte, {nom}", j.sans_porte()?)))
+        portes.find_map(|(j, nom)| {
+            let double = j.en_double().map(|t| format!("{t} est en double, {nom}"));
+            double.or_else(|| Some(format!("{} n'a plus de porte, {nom}", j.sans_porte()?)))
+        })
     })
 }
 
@@ -522,7 +564,11 @@ fn derouler(pas: &[Pas], r: Regle, jeu: &mut Vec<String>) -> Option<String> {
     }
     let fin = tout_livrer(&mut salle, &mut tous, r, jeu)
         .or_else(|| ce_qui_manque(&tous, r))
-        .or_else(|| (!r.perdre).then(|| ce_qui_differe(&tous)).flatten())?;
+        .or_else(|| {
+            (!r.perdre && !r.refuser)
+                .then(|| ce_qui_differe(&tous))
+                .flatten()
+        })?;
     for (j, nom) in tous.iter().zip(NOMS) {
         for b in &j.s.project.boards {
             let la: Vec<String> = textes(&j.s, &b.id).into_keys().collect();
@@ -610,7 +656,13 @@ fn regle(joueurs: usize, defaire: bool, perdre: bool) -> Regle {
         joueurs,
         defaire,
         perdre,
+        refuser: false,
     }
+}
+
+/// La même, où la salle refuse d'écrire.
+fn avec_des_refus(r: Regle) -> Regle {
+    Regle { refuser: true, ..r }
 }
 
 /// Une partie de vingt-quatre pas ; la chute, réduite aux pas qui comptent.
@@ -664,6 +716,14 @@ fn partager_4_singe_des_lettres_se_perdent() {
     parties(0..750, &regles.map(|(n, defaire)| regle(n, defaire, true)));
 }
 
+/// **La salle se met à refuser ce que l'un d'eux écrit** : ses rideaux gardent leur porte, et ce qu'il a écrit fermé ne bouge pas.
+#[test]
+fn partager_4_singe_la_salle_refuse_d_ecrire() {
+    let regles = [(2, false), (2, true), (3, false), (3, true)];
+    let regles = regles.map(|(n, defaire)| avec_des_refus(regle(n, defaire, false)));
+    parties(0..750, &regles);
+}
+
 /// **Les parties qui sont tombées**, trop rares pour les épreuves de tous les jours.
 #[test]
 fn partager_4_singe_celles_qui_sont_tombees() {
@@ -691,7 +751,10 @@ fn partager_4_singe_long() {
                 s.spawn(move || {
                     let graines = (de + k..a).step_by(coeurs as usize);
                     let regles = [(2, false), (2, true), (3, false), (3, true)]
-                        .map(|(n, defaire)| [false, true].map(|p| regle(n, defaire, p)))
+                        .map(|(n, defaire)| {
+                            let [sans, perdre] = [false, true].map(|p| regle(n, defaire, p));
+                            [sans, perdre, avec_des_refus(sans)]
+                        })
                         .concat();
                     let jeux = graines.flat_map(|g| regles.iter().map(move |r| partie(g, *r)));
                     jeux.flatten().collect::<Vec<_>>()

@@ -82,6 +82,10 @@ impl Store {
         if let Some(p) = self.partage.as_mut() {
             p.portes_reposees.append(&mut revenues);
         }
-        self.ecrire_hors_de_la_pile(edits);
+        // Un lecteur n'écrit pas dans la salle ; chez lui, son rideau garde sa porte.
+        match self.lecteur() {
+            true => self.sans_le_dire(|s| s.record_as_one_gesture(edits)),
+            false => self.ecrire_hors_de_la_pile(edits),
+        }
     }
 }

@@ -55,6 +55,12 @@ impl Salle {
 
     /// [`Salle::croiser`], sauf ces numéros : des lettres qu'une version d'avant refuse.
     pub(super) fn croiser_sauf(&self, qui: &mut Store, sauf: &[u64]) -> Vec<Croisement> {
+        self.mettre_en_file(qui, sauf);
+        qui.appliquer_les_arrivees()
+    }
+
+    /// Tout est arrivé jusqu'à lui, et rien n'est encore appliqué.
+    pub(super) fn mettre_en_file(&self, qui: &mut Store, sauf: &[u64]) {
         for (n, s) in self.lettres.iter().filter(|(n, _)| !sauf.contains(n)) {
             let marque = s.id.rsplit_once('-').map_or("", |(m, _)| m).to_string();
             let main = match &s.main {
@@ -75,7 +81,6 @@ impl Salle {
                 geste,
             });
         }
-        qui.appliquer_les_arrivees()
     }
 
     /// **Un participant entre** : la base (la première lettre), puis tout ce qui a suivi.

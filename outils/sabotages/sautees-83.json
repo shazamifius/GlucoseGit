@@ -107,8 +107,8 @@
  {
   "nom": "SAUTEES-83 le refus ne fait pas un lecteur",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "        p.ecrivain = false;\n        let mut defait",
-  "apres": "        let mut defait",
+  "avant": "        p.ecrivain = false;\n        // Elles se défont ici",
+  "apres": "        // Elles se défont ici",
   "cmd": [
    "cargo",
    "test",
