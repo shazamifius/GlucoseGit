@@ -72,7 +72,7 @@ fn test_a_file_beyond_the_bound_is_refused() {
 /// place se copient sur le disque, entières ; sans dossier, elles se comptent.
 #[test]
 fn bug_306_les_photos_partagees_ne_tiennent_pas_toutes_en_memoire() {
-    let dossier = std::env::temp_dir().join(format!("glucose-306-{}", std::process::id()));
+    let dossier = std::env::temp_dir().join(format!("glucose-306-photos-{}", std::process::id()));
     let ouvert = || Some((Cursor::new(png()), 0, None));
     for (place, en_memoire) in [(png().len(), true), (png().len() - 1, false), (0, false)] {
         let mut p = Partage {
