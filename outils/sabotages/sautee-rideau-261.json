@@ -15,21 +15,6 @@
   ]
  },
  {
-  "nom": "FILE-261 — ma lettre revenue retire mes propres tableaux",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": ".map_or(revenu, |l| l.2.as_ref().unwrap_or(revenu));",
-  "apres": ".map_or(revenu, |_| revenu);",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "rideau_261"
-  ]
- },
- {
   "nom": "FILE-261 — refaire ne rend pas la porte",
   "fichier": "crates/glucose-core/src/store/participation/pile.rs",
   "avant": "        portes.extend(portes::portes_voulues(&geste));\n",

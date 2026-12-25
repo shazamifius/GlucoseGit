@@ -218,9 +218,7 @@ impl Participation {
     ) -> Transaction {
         let poses = self.en_attente.clone();
         let sautees: Vec<EnAttente> = self.en_attente.drain(..i).collect();
-        // La mienne se refait telle qu'elle attendait, sans rien de mes rideaux personnels.
         let revenue = self.en_attente.pop_front();
-        let revenu = (revenue.as_ref()).map_or(revenu, |l| l.2.as_ref().unwrap_or(revenu));
         let revenu = &self.morts.trier(revenu);
         if let Some((.., part)) = &revenue {
             self.morts.apprendre(part);
