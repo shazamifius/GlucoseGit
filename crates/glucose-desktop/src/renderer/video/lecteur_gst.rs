@@ -8,7 +8,7 @@
 mod branchement;
 
 use super::gst::{c, gst, Gst, MapInfo, Ptr, RappelsSource};
-use super::{Fin, Lieu, PREPARATION};
+use super::{Fin, Lieu, PREPARATION, REGARD};
 use crate::renderer::gif::Toile;
 use branchement::Branchements;
 use std::ffi::{c_int, c_uint};
@@ -41,6 +41,7 @@ pub(crate) struct LecteurVideo {
     pipeline: Ptr,
     sortie: Ptr,
     bus: Ptr,
+    flux: Arc<Mutex<Flux>>,
 }
 
 impl LecteurVideo {
@@ -48,7 +49,7 @@ impl LecteurVideo {
     /// sait pas la lire, ou ne l'a pas préparée à temps.
     pub(crate) fn ouvrir(lieu: Lieu, avec_le_son: bool) -> Option<Self> {
         let gst = gst()?;
-        let flux = Arc::new(Mutex::new(Flux::ouvrir(lieu)?));
+        let flux = Arc::new(Mutex::new(Flux::ouvrir(lieu, PREPARATION)?));
         // SAFETY: la table vient de GStreamer 1.x ; chaque objet créé ici est rendu par `Drop`
         // (le pipeline possède sa sortie) ; les propriétés ont le type C que l'en-tête leur donne.
         unsafe {
@@ -111,6 +112,7 @@ impl LecteurVideo {
                 pipeline,
                 sortie,
                 bus: (gst.gst_element_get_bus)(pipeline),
+                flux,
             };
             if (gst.gst_element_set_state)(pipeline, ETAT_PAUSE) == CHANGEMENT_RATE {
                 return None;
@@ -260,6 +262,10 @@ fn rangees(octets: &[u8], l: usize, h: usize) -> Option<Vec<u8>> {
 
 impl Drop for LecteurVideo {
     fn drop(&mut self) {
+        // D'abord : arrêter le pipeline attend ses fils, et l'un d'eux attend peut-être chez nous.
+        if let Ok(mut flux) = self.flux.lock() {
+            flux.branchements.ne_plus_attendre();
+        }
         // SAFETY: à l'état nul, plus aucun fil de GStreamer ne touche au flux ; le pipeline
         // emporte sa sortie, sa source et le flux (par la fin de son signal).
         unsafe {
@@ -284,7 +290,8 @@ enum Ouvert {
 }
 
 impl Flux {
-    fn ouvrir(lieu: Lieu) -> Option<Self> {
+    /// `delai` : le temps laissé à l'ouverture, au-delà duquel aucun branchement ne retient plus les octets.
+    fn ouvrir(lieu: Lieu, delai: Duration) -> Option<Self> {
         let (lieu, longueur) = match lieu {
             Lieu::Fichier {
                 chemin,
@@ -307,7 +314,7 @@ impl Flux {
             lieu,
             longueur,
             position: 0,
-            branchements: Branchements::default(),
+            branchements: Branchements::pendant(delai),
         })
     }
 
@@ -381,7 +388,7 @@ unsafe extern "C" fn donner(source: Ptr, longueur: c_uint, donnee: Ptr) {
     let Some(g) = gst() else { return };
     let flux = &*(donnee as *const Mutex<Flux>);
     while flux.lock().is_ok_and(|mut f| f.branchements.en_cours(g)) {
-        std::thread::yield_now();
+        std::thread::sleep(REGARD);
     }
     let Ok(mut flux) = flux.lock() else { return };
     let voulu = if longueur == c_uint::MAX {

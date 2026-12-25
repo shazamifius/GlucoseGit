@@ -73,5 +73,50 @@
    "--",
    "video_335"
   ]
+ },
+ {
+  "nom": "335 — l'attente d'un branchement n'a plus de fin",
+  "fichier": "crates/glucose-desktop/src/renderer/video/lecteur_gst/branchement.rs",
+  "avant": "Instant::now() < self.fin && ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_335"
+  ]
+ },
+ {
+  "nom": "335 — fermer ne rompt plus l'attente",
+  "fichier": "crates/glucose-desktop/src/renderer/video/lecteur_gst.rs",
+  "avant": "            flux.branchements.ne_plus_attendre();",
+  "apres": "            let _ = &mut flux;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_335"
+  ]
+ },
+ {
+  "nom": "335 — fermer rompt l'attente trop tard, une fois le pipeline arrêté",
+  "fichier": "crates/glucose-desktop/src/renderer/video/lecteur_gst.rs",
+  "avant": "            flux.branchements.ne_plus_attendre();",
+  "apres": "            let _ = &mut flux; drop(flux); unsafe { (self.gst.gst_element_set_state)(self.pipeline, ETAT_NUL) };",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_335"
+  ]
  }
 ]
