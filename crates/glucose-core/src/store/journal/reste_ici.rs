@@ -455,3 +455,60 @@ pub fn projet_pour_la_salle(projet: &Project) -> Project {
     }
     base
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::curtain_model::{create_curtain, CurtainOwner};
+    use crate::types::CanvasFolder;
+
+    /// Un document d'avant que les noms disent où l'on est : le rideau personnel d'Alice s'y appelle comme un onglet, et le
+    /// dossier qu'il contient aussi.
+    fn d_avant_les_noms() -> (Project, Annotation) {
+        let elle = CurtainOwner {
+            id: "Alice".into(),
+            name: "Alice".into(),
+            color: "#ff0000".into(),
+        };
+        let mut rideau = create_curtain("r", elle, 0);
+        rideau.board_id = Some("board-7".into());
+        let mut porte = Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0);
+        if let Annotation::Membrane { curtains, .. } = &mut porte {
+            curtains.push(rideau);
+        }
+        let mut p = Project::new("ancien");
+        p.boards[0].annotations.push(porte.clone());
+        let mut dedans = Board::new("board-7", "Rideau");
+        dedans
+            .folders
+            .push(CanvasFolder::new("d", "Dossier", "board-9"));
+        p.boards.extend([dedans, Board::new("board-9", "Dossier")]);
+        (p, porte)
+    }
+
+    #[test]
+    fn rideau_137_ce_qu_un_rideau_d_avant_les_noms_ouvre_reste_ici() {
+        let (p, _) = d_avant_les_noms();
+        let attendu = HashSet::from(["board-7".to_string(), "board-9".to_string()]);
+        assert_eq!(tableaux_d_ici(&p, None), attendu);
+    }
+
+    /// **La lettre d'un autre retire ma fiche** : elle n'en dit plus rien.
+    #[test]
+    fn rideau_145_une_lettre_ne_touche_pas_ma_fiche_d_avant_les_noms() {
+        let (p, porte) = d_avant_les_noms();
+        let sans = Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0);
+        let lettre = GestePartage {
+            editions: vec![EditionPartagee::Telle(Edit::Annotation {
+                board: p.boards[0].id.clone(),
+                slot: Slot {
+                    index: 0,
+                    before: Some(Box::new(porte)),
+                    after: Some(Box::new(sans)),
+                },
+            })],
+        };
+        let lue = ce_qui_arrive(&lettre, &p, Some("Alice"));
+        assert_eq!(lue, GestePartage::default());
+    }
+}

@@ -63,3 +63,91 @@ pub(super) fn mes_fiches_telles_qu_ici(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::curtain_model::{create_curtain, CurtainOwner};
+    use crate::store::journal::par_propriete::Lecture;
+    use crate::store::journal::partage::{EditionPartagee, GestePartage};
+    use crate::store::journal::{Edit, Slot};
+    use crate::store::CeQueLaSalleGarde;
+    use crate::types::{Board, CurtainVisibility, MembraneCurtain};
+
+    /// Le retour d'Alice, dont la salle garde la fiche d'avant la règle, quand la lettre d'un autre l'a changée en `apres`.
+    fn revenue(apres: fn(&mut Vec<MembraneCurtain>)) -> Store {
+        let elle = CurtainOwner {
+            id: "Alice".into(),
+            name: "Alice".into(),
+            color: "#ff0000".into(),
+        };
+        let mut rideau = create_curtain("r", elle, 0);
+        rideau.board_id = Some("board-7".into());
+        let mut porte = Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0);
+        let mut changee = porte.clone();
+        for (note, change) in [(&mut porte, false), (&mut changee, true)] {
+            if let Annotation::Membrane { curtains, .. } = note {
+                curtains.push(rideau.clone());
+                if change {
+                    apres(curtains);
+                }
+            }
+        }
+        let mut base = Project::new("partagé");
+        base.boards[0].annotations.push(porte.clone());
+        let mut chez_elle = base.clone();
+        let mut dedans = Board::new("board-7", "Rideau");
+        dedans
+            .annotations
+            .push(Annotation::text("t", 0.0, 0.0, "à moi"));
+        chez_elle.boards.push(dedans);
+        let mut alice = Store::new("x");
+        alice.load_project(chez_elle);
+        alice.proprietaire = Some("Alice".into());
+        let lettre = GestePartage {
+            editions: vec![EditionPartagee::Telle(Edit::Annotation {
+                board: base.boards[0].id.clone(),
+                slot: Slot {
+                    index: 0,
+                    before: Some(Box::new(porte)),
+                    after: Some(Box::new(changee)),
+                },
+            })],
+        };
+        let garde = CeQueLaSalleGarde {
+            base: &base,
+            gestes: &[(2, lettre)],
+            n: 2,
+        };
+        let retenu = Some((1, Lecture::ParChamp));
+        assert!(alice
+            .revenir_dans_la_salle(garde, retenu, "a7", true)
+            .is_some());
+        alice
+    }
+
+    /// **Un autre a touché ma fiche pendant mon absence**, retirée ou dite à tous : ce n'est pas moi. De retour, mon rideau est
+    /// là, personnel, avec ses mots, et rien n'en part.
+    #[test]
+    fn rideau_145_ma_fiche_changee_par_un_autre_reste_la_mienne_au_retour() {
+        type Change = fn(&mut Vec<MembraneCurtain>);
+        let retirer: Change = |c| c.clear();
+        let montrer: Change = |c| c[0].visibility = CurtainVisibility::Shared;
+        for (comment, apres) in [("retirée", retirer), ("dite à tous", montrer)] {
+            let mut alice = revenue(apres);
+            let rideaux = alice.rideaux_de("m");
+            assert_eq!(rideaux.len(), 1, "{comment}");
+            assert_eq!(
+                rideaux[0].visibility,
+                CurtainVisibility::Private,
+                "{comment}"
+            );
+            let tableau = rideaux[0].board_id.clone().expect("son tableau");
+            let mots = alice.board(&tableau).map(|b| b.annotations.len());
+            assert_eq!(mots, Some(1), "{comment} : ses mots");
+            alice.relier_a_la_salle(true);
+            let parti = format!("{:?}", alice.prendre_les_sortants());
+            assert!(!parti.contains("à moi"), "{comment} : {parti}");
+        }
+    }
+}

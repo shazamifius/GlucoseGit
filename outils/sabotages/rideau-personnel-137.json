@@ -38,7 +38,7 @@
    "-p",
    "glucose-core",
    "--lib",
-   "rideau_137_la_base"
+   "rideau_137"
   ]
  },
  {

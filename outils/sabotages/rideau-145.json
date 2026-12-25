@@ -44,7 +44,7 @@
    "-p",
    "glucose-core",
    "--lib",
-   "rideau_1"
+   "partager_4_ouverts"
   ]
  },
  {
