@@ -192,16 +192,16 @@ impl GlucoseApp {
         }
         if let Some(fin) = fin {
             message += &format!(
-                " — sa fin interrompue est mise de côté dans {}",
-                fin.display()
+                " — sa fin interrompue est mise de côté{}",
+                recuperation::dans(&fin, self.ui.documents_ranges)
             );
         }
         let alerte = range.is_some();
         if let Some(range) = range {
             message += &format!(
                 " — des changements que le disque avait refusés ne peuvent plus le suivre : il a continué sans eux. Ils \
-                 sont gardés dans {}",
-                range.display()
+                 sont gardés{}",
+                recuperation::dans(&range, self.ui.documents_ranges)
             );
         }
         (message, alerte)

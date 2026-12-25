@@ -112,13 +112,7 @@ impl GlucoseApp {
         } else {
             let (dit, rouvert) = match self.ouvrir_un_brouillon(chemin) {
                 Ok(m) => (format!("Ton travail est revenu — {m}"), "brouillon"),
-                Err(e) => (
-                    format!(
-                        "Un brouillon n'a pas pu se rouvrir : {e} — il reste dans {}",
-                        chemin.display()
-                    ),
-                    "echec",
-                ),
+                Err(e) => (self.dire_le_brouillon_ferme(chemin, &e), "echec"),
             };
             let octets = std::fs::metadata(chemin).map_or(0, |m| m.len());
             let trouve = Trouve {

@@ -99,6 +99,8 @@ pub struct Disque {
     /// **Les documents du téléphone** (DOCUMENTS-1) : là où un travail sans nom se range
     /// d'office quand on le quitte. Le vrai lancement seul y met le dossier de l'utilisateur.
     pub documents: PathBuf,
+    /// Ceux qu'une autre application a donnés et qui ne se sont pas encore ouverts : l'original est chez elle (🐞 332).
+    pub recus: std::collections::HashSet<PathBuf>,
     /// **Ce qui part par la feuille de partage** (PARTAGE-2) : un export, une image enregistrée
     /// — le seul dossier qu'Android laisse lire à l'application choisie.
     pub partages: PathBuf,
@@ -181,6 +183,7 @@ impl Disque {
             sortie: None,
             brouillons: PathBuf::new(),
             documents: PathBuf::new(),
+            recus: Default::default(),
             partages: PathBuf::new(),
             raccourcis: PathBuf::new(),
             raccourcis_proteges: None,

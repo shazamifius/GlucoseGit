@@ -434,8 +434,8 @@ fn abri_289_enregistrer_ne_depend_pas_de_la_frappe() {
 /// **Au lancement** : le document qui a quelque chose à l'abri se rouvre, et il revient ; introuvable, il se dit.
 #[test]
 fn abri_278_au_lancement_rien_n_attend_en_silence() {
-    for absent in [false, true] {
-        let (mut app, d, chemin) = nomme(&format!("abri-278-lancement-{absent}"));
+    for (absent, telephone) in [(false, false), (true, false), (true, true)] {
+        let (mut app, d, chemin) = nomme(&format!("abri-278-lancement-{absent}-{telephone}"));
         e(&app).laisser_la_place(Some(0));
         noter(&mut app, "refuse", "refusé");
         app.consigner();
@@ -446,10 +446,15 @@ fn abri_278_au_lancement_rien_n_attend_en_silence() {
             std::fs::rename(&chemin, d.join("ailleurs.glucose")).unwrap();
         }
         let mut app = application(&d);
+        app.ui.documents_ranges = telephone;
         app.retrouver_le_travail(None);
         let toast = app.ui.current_toast.as_ref();
         let dit = toast.map(|t| t.message.clone()).unwrap_or_default();
-        if absent {
+        if telephone {
+            // 🐞 332 : son chemin n'y mène personne.
+            assert!(dit.contains("plus dans tes documents"), "{dit}");
+            assert!(!dit.contains(&d.display().to_string()), "{dit}");
+        } else if absent {
             assert!(
                 dit.contains("introuvable") && dit.contains("plein"),
                 "{dit}"

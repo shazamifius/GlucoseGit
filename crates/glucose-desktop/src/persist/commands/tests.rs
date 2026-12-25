@@ -200,6 +200,7 @@ fn test_save_and_open_messages_stay_honest() {
         abime: Abime::Intact,
         refus: None,
         texte_rendu: false,
+        au_telephone: false,
     };
     let opened = open_message(&project, "Carnet", &sain, "Ctrl+S");
     assert!(opened.starts_with("« Carnet » ouvert"), "{opened}");
@@ -222,6 +223,7 @@ fn test_save_and_open_messages_stay_honest() {
             abime: Abime::Arrete(3),
             refus: Some("lecture seule".into()),
             texte_rendu: true,
+            au_telephone: false,
         },
         "Ctrl+S",
     );

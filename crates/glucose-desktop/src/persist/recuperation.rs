@@ -27,6 +27,15 @@ use std::path::{Path, PathBuf};
 /// Le dossier de ce qui a été mis de côté, dans celui des brouillons : le travail à reprendre.
 pub const DOSSIER: &str = "recuperation";
 
+/// **« dans » ce fichier que Glucose garde** — au bureau, où son chemin s'ouvre. Au téléphone, il vit dans le dossier privé
+/// de l'application, qu'aucun outil n'atteint : un chemin y ferait chercher en vain (🐞 332).
+pub(crate) fn dans(garde: &Path, au_telephone: bool) -> String {
+    match au_telephone {
+        true => String::new(),
+        false => format!(" dans {}", garde.display()),
+    }
+}
+
 /// **Met de côté les octets `debut..fin` de ce document** avant qu'on les recouvre, et rend où.
 ///
 /// Le nom porte le document, l'endroit de la coupure et l'instant : `abime-81234-1790….fin` se

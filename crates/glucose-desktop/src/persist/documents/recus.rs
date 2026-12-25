@@ -44,7 +44,10 @@ impl GlucoseApp {
         let mut ranges = Vec::new();
         for recu in &documents {
             match ranger(recu, &self.disque.documents) {
-                Ok(place) => ranges.push(place),
+                Ok(place) => {
+                    self.disque.recus.insert(place.clone());
+                    ranges.push(place);
+                }
                 Err(e) => {
                     let dit = format!("« {} » n'a pas pu se ranger : {e}", nom_de(recu));
                     self.ui.show_alerte(dit);
