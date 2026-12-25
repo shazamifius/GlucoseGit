@@ -41,6 +41,8 @@ fn serveur(page: &Page) -> String {
             }
             let corps = match premiere.split_whitespace().nth(1) {
                 Some("/glucose.apk") => Some(MESSAGE.to_vec()),
+                Some("/publie.json") => (page.lock().unwrap().as_deref())
+                    .map(|v| format!("{{\"version\":\"{v}\",\"hash\":\"sha256-\"}}").into_bytes()),
                 _ => page.lock().unwrap().as_deref().map(|v| manifeste(v, &apk)),
             };
             let tete = match &corps {
@@ -53,7 +55,7 @@ fn serveur(page: &Page) -> String {
                 .and_then(|()| flux.write_all(&corps.unwrap_or_default()));
         }
     });
-    format!("{racine}/latest.json")
+    racine
 }
 
 fn manifeste(version: &str, url: &str) -> Vec<u8> {
@@ -78,7 +80,10 @@ fn installee(page: &Page, dossier: &str, par: Installation) -> (GlucoseApp, Path
     let mut app = GlucoseApp::new();
     app.chronique.ouvrir_la_boite_noire(&dossier);
     let source = Source {
-        adresse: serveur(page),
+        adresse: match par {
+            Installation::Nix => serveur(page) + "/publie.json",
+            _ => serveur(page) + "/latest.json",
+        },
         courante: Version::lire(QUATORZE).unwrap(),
         cle: CLE_D_ESSAI.into(),
     };
@@ -284,7 +289,9 @@ fn nix_530_la_version_plus_neuve_se_dit_sans_s_installer() {
     recolter_jusqu_a(&mut app, "la 15 dite", |a| a.ui.question.is_some());
     let (q, _) = app.ui.question.as_ref().unwrap();
     assert!(
-        q.texte.contains(QUINZE) && q.texte.contains("--refresh"),
+        q.texte.contains(QUINZE)
+            && q.texte
+                .contains("--extra-experimental-features 'nix-command flakes' run --refresh"),
         "{}",
         q.texte
     );
@@ -293,4 +300,22 @@ fn nix_530_la_version_plus_neuve_se_dit_sans_s_installer() {
     repondre(&mut app, Reponse::Annuler);
     assert!(matches!(app.ui.mise_a_jour, Some(Ligne::Proposee(_))));
     let _ = std::fs::remove_dir_all(dossier);
+}
+
+/// Le fichier de Nix absent, ou plus vieux que la version ouverte : rien ne s'annonce.
+#[cfg(target_os = "linux")]
+#[test]
+fn nix_578_sans_version_plus_neuve_rien_ne_s_annonce() {
+    let manque = Some(Ligne::Injoignable(Cause::Serveur(404)));
+    for (nommee, etape, ligne) in [
+        (None, "echec/lancement", manque),
+        (Some("2.0.4-beta.13".to_string()), "a_jour/lancement", None),
+    ] {
+        let page: Page = Arc::new(Mutex::new(nommee));
+        let (mut app, dossier) = installee(&page, "glucose-nix-578", Installation::Nix);
+        recolter_jusqu_a(&mut app, etape, |a| etapes(a) == [etape]);
+        assert!(app.ui.question.is_none(), "{etape}");
+        assert_eq!(app.ui.mise_a_jour, ligne);
+        let _ = std::fs::remove_dir_all(dossier);
+    }
 }

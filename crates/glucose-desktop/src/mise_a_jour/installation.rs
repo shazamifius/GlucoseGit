@@ -156,7 +156,7 @@ impl Installation {
         match self {
             Self::Nsis => "nsis",
             Self::AppImage(_) => "appimage",
-            // Nix prend le `.deb` publié : c'est sa version qui compte pour lui.
+            // Nix prend le `.deb` publié.
             Self::Deb(_) | Self::Nix => "deb",
             Self::Rpm(_) => "rpm",
             Self::Apk => "apk",
@@ -313,14 +313,12 @@ mod tests {
         );
     }
 
-    /// **Sous Nix** (fiche 530) : une version publiée veille, le code du jour non ; elle lit la
-    /// version du `.deb`, celui que Nix prend, et ne pose rien elle-même.
+    /// **Sous Nix** : une version publiée veille, le code du jour non ; elle ne pose rien elle-même.
     #[test]
     fn nix_530_une_version_publiee_veille_sans_rien_poser() {
         let version = |v| super::super::version::Version::lire(v).unwrap();
         assert_eq!(Installation::de_nix(&version("2.0.4-dev")), None);
         let nix = Installation::de_nix(&version("2.0.4-beta.28")).expect("elle veille");
-        assert_eq!(nix.cles("linux-x86_64")[0], "linux-x86_64-deb");
         assert!(!nix.se_remplace() && nix.poser(Path::new("g.deb"), "").is_err());
         assert_eq!(nix.relance(Path::new("g.deb")), None);
         assert!(Installation::Apk.se_remplace());

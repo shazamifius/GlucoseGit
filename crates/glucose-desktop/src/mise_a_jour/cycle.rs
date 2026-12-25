@@ -22,7 +22,7 @@
 
 use super::installation::Installation;
 use super::version::Version;
-use super::{proposition, verifier, Proposition};
+use super::{proposition, proposition_de_nix, verifier, Proposition};
 use crate::plateforme::politique::{self, Sortie};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -38,6 +38,19 @@ pub const ADRESSE: &str = match option_env!("GLUCOSE_MISE_A_JOUR") {
     Some(a) => a,
     None => ADRESSE_DE_GLUCOSE,
 };
+
+/// **Où un Glucose pris dans Nix lit sa version** : le fichier que `nix run` suit. Une version paraît sur la page des
+/// versions avant d'y être nommée ; lire l'autre annonçait une version que la commande ne donnait pas encore.
+pub const ADRESSE_DE_NIX: &str =
+    "https://raw.githubusercontent.com/shazamifius/GlucoseGit/main/nix/publie.json";
+
+/// L'adresse que lit un Glucose installé ainsi.
+pub fn adresse(installation: &Installation) -> &'static str {
+    match installation {
+        Installation::Nix => ADRESSE_DE_NIX,
+        _ => ADRESSE,
+    }
+}
 
 /// **Le nom de l'interrupteur** : une machine gérée (flotte, réseau fermé) coupe la veille des mises
 /// à jour à la racine — Glucose n'interroge alors aucun serveur à son lancement, et rien ne s'y
@@ -197,8 +210,11 @@ pub fn chercher(
     let texte = String::from_utf8(octets)
         .map_err(|_| "le fichier des versions n'est pas du texte".to_string())
         .map_err(Rate::par(Cause::Contenu))?;
-    let cles = installation.cles(&super::plateforme());
-    proposition(&texte, courante, &cles).map_err(|r| Rate::par(Cause::Contenu)(r.to_string()))
+    let lue = match installation {
+        Installation::Nix => proposition_de_nix(&texte, courante),
+        _ => proposition(&texte, courante, &installation.cles(&super::plateforme())),
+    };
+    lue.map_err(|r| Rate::par(Cause::Contenu)(r.to_string()))
 }
 
 /// **Télécharge l'installeur, le vérifie, puis l'écrit** dans `dossier` : rien ne touche le
@@ -356,7 +372,7 @@ impl Veille {
         installation: Installation,
     ) -> Self {
         let source = Source {
-            adresse: ADRESSE.to_string(),
+            adresse: adresse(&installation).to_string(),
             courante: Version::courante(),
             cle: CLE.to_string(),
         };

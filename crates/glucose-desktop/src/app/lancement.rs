@@ -330,10 +330,8 @@ fn ce_qui_va_se_passer(au_telephone: bool) -> &'static str {
 /// **Sous Nix, quoi taper** (fiche 530) : Glucose n'y installe rien.
 fn par_nix(p: &Proposition) -> String {
     let suite = "C'est Nix qui met ce Glucose à jour. Ferme Glucose, puis relance-le ainsi :\n\n\
-                 nix run --refresh github:shazamifius/GlucoseGit\n\n\
-                 Installé dans ta configuration NixOS, il suit « nix flake update ». \
-                 Si cette version-ci revient, la nouvelle n'est pas encore arrivée chez Nix : \
-                 réessaie plus tard.";
+                 nix --extra-experimental-features 'nix-command flakes' run --refresh github:shazamifius/GlucoseGit\n\n\
+                 Installé dans ta configuration NixOS, il suit « nix flake update ».";
     annonce(p, suite)
 }
 

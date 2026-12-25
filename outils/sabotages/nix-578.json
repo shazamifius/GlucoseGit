@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "NIX — Un Glucose de Nix relit la page des versions, en avance sur Nix",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": "        Installation::Nix => ADRESSE_DE_NIX,",
+  "apres": "        Installation::Nix => ADRESSE,",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "nix_5"]
+ },
+ {
+  "nom": "NIX — Le fichier de Nix se lit comme latest.json",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": "        Installation::Nix => proposition_de_nix(&texte, courante),\n",
+  "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "nix_5"]
+ },
+ {
+  "nom": "NIX — La version déjà prise s'annonce encore",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour.rs",
+  "avant": "(version > *courante)",
+  "apres": "(version >= *courante)",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "nix_5"]
+ }
+]

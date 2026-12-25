@@ -298,3 +298,39 @@ fn proprietes_le_programme_de_windows_dit_son_nom_et_sa_version() {
     let res = ressource_windows::fichier_res("2.0.4-beta.24");
     assert!(res[64..].starts_with(&ressource) && res.len().is_multiple_of(4));
 }
+
+/// **Un Glucose pris dans Nix n'annonce que ce que Nix installe** : il lit le fichier que `nix run` suit, et rien
+/// d'autre. La 33 était sur la page des versions, Nix rendait encore la 32 : la commande annoncée ne changeait rien.
+#[test]
+fn nix_578_seule_la_version_que_nix_installe_s_annonce() {
+    use cycle::{adresse, ADRESSE, ADRESSE_DE_NIX};
+    use installation::Installation;
+    assert_eq!(adresse(&Installation::Nix), ADRESSE_DE_NIX);
+    let exe = || std::path::PathBuf::from("glucose");
+    for autre in [
+        Installation::Nsis,
+        Installation::AppImage(exe()),
+        Installation::Deb(exe()),
+        Installation::Rpm(exe()),
+        Installation::Apk,
+    ] {
+        assert_eq!(adresse(&autre), ADRESSE, "{autre:?}");
+    }
+    let chemin = "nix/publie.json";
+    assert!(ADRESSE_DE_NIX.ends_with(&format!("/GlucoseGit/main/{chemin}")));
+
+    // Le vrai fichier du dépôt, tel que Nix le lit : ni adresse, ni signature.
+    let publie = include_str!("../../../../nix/publie.json");
+    let version = |v| Version::lire(v).expect("une version");
+    let dite = proposition_de_nix(publie, &version("2.0.4-beta.1")).expect("il se lit");
+    let nommee = dite.expect("plus récente que la première bêta").version;
+    assert_eq!(proposition_de_nix(publie, &nommee), Ok(None), "déjà là");
+    let en_avance = version("99.0.0");
+    assert_eq!(
+        proposition_de_nix(publie, &en_avance),
+        Ok(None),
+        "plus vieux"
+    );
+    let illisible = proposition_de_nix("{}", &nommee);
+    assert_eq!(illisible, Err(Refus::Illisible("sa version")));
+}

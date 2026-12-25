@@ -19,7 +19,7 @@ pub mod paquet;
 pub mod version;
 
 use glucose_core::encodage::base64;
-use glucose_core::persist::tauri::json;
+use glucose_core::persist::tauri::{json, Valeur};
 use std::fmt;
 use version::Version;
 
@@ -88,14 +88,9 @@ pub fn proposition(
     courante: &Version,
     cles: &[String],
 ) -> Result<Option<Proposition>, Refus> {
-    let v = json::lire(texte).map_err(|_| Refus::Illisible("ce n'est pas du JSON"))?;
-    let version = v
-        .texte("version")
-        .and_then(Version::lire)
-        .ok_or(Refus::Illisible("sa version"))?;
-    if version <= *courante {
+    let Some((v, version)) = plus_recente(texte, courante)? else {
         return Ok(None);
-    }
+    };
     let plateformes = v.champ("platforms");
     let cible = cles
         .iter()
@@ -111,6 +106,27 @@ pub fn proposition(
         url: url.to_string(),
         signature: signature.to_string(),
     }))
+}
+
+/// Le fichier lu et sa version, si elle dépasse la `courante`.
+fn plus_recente(texte: &str, courante: &Version) -> Result<Option<(Valeur, Version)>, Refus> {
+    let v = json::lire(texte).map_err(|_| Refus::Illisible("ce n'est pas du JSON"))?;
+    let version =
+        (v.texte("version").and_then(Version::lire)).ok_or(Refus::Illisible("sa version"))?;
+    Ok((version > *courante).then_some((v, version)))
+}
+
+/// **Ce que Nix installerait de plus récent** : la version que nomme `nix/publie.json`. Nix la télécharge et la vérifie
+/// lui-même : il n'y a ici ni adresse, ni signature.
+pub fn proposition_de_nix(texte: &str, courante: &Version) -> Result<Option<Proposition>, Refus> {
+    Ok(
+        plus_recente(texte, courante)?.map(|(_, version)| Proposition {
+            version,
+            notes: String::new(),
+            url: String::new(),
+            signature: String::new(),
+        }),
+    )
 }
 
 /// **Vérifie ce qu'on a téléchargé** contre sa signature, par la clé — l'une et l'autre en base64
