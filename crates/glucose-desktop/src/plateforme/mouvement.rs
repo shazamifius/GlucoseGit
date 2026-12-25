@@ -124,8 +124,11 @@ mod tests {
     /// **Sur un bureau qui a son portail** (pas la CI) : la lecture rend une réponse — vérifié le
     /// 25/11 sous niri, portail en version 2 (sans la clé : l'interrupteur de GNOME répond).
     #[test]
-    #[ignore = "demande le portail d'un bureau"]
     fn gif_3_le_portail_repond() {
+        #[cfg(target_os = "linux")]
+        if !crate::plateforme::dbus::tests::bureau_present() {
+            return;
+        }
         let lu = super::natif::lire();
         crate::dire!("[Glucose] mouvement réduit, lu : {lu:?}");
         assert!(lu.is_some(), "le portail doit répondre");
