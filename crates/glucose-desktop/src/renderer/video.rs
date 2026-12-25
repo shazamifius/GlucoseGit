@@ -26,6 +26,8 @@ pub mod epreuves;
 mod gst;
 #[cfg(target_os = "linux")]
 mod lecteur_gst;
+#[cfg(any(test, target_os = "macos"))]
+pub(crate) mod presence;
 #[cfg(target_os = "linux")]
 pub(crate) use lecteur_gst::LecteurVideo;
 #[cfg(target_os = "macos")]

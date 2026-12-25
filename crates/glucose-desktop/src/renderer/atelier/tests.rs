@@ -387,7 +387,7 @@ fn video_1_une_video_revient_de_l_atelier_en_video_avec_sa_premiere_image() {
     // Sur le Mac, la première image passe par la file principale, que le harnais ne sert pas :
     // `tests/videos_mac_suite.rs` l'éprouve, servie (fiche 175 § 9).
     let servie = !cfg!(target_os = "macos");
-    let attendu = (crate::renderer::video::epreuves::present() && servie).then_some((64, 48));
+    let attendu = (crate::renderer::video::presence::present() && servie).then_some((64, 48));
     assert_eq!(
         dimensions, attendu,
         "l'image fixe : la première image, ou rien"
