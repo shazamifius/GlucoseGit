@@ -1,6 +1,12 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.29** — une photo partagée ne dit plus où elle a été prise, coller n'arrête plus l'écran, un disque plein se dit au lieu de perdre vos textes en silence, une photo ou un rideau ne s'efface plus d'un canevas partagé, et un document `.glucose` s'ouvre au téléphone. Plusieurs défauts de sécurité sont réparés : mettez à jour toutes vos machines, téléphone compris.
+**Ce qui change depuis la 2.0.4-beta.29** — votre rideau peut se montrer aux autres, le téléphone ne perd plus de lettres quand vous collez en écrivant, une photo partagée ne dit plus où elle a été prise, coller n'arrête plus l'écran, un disque plein se dit au lieu de perdre vos textes en silence, une photo ou un rideau ne s'efface plus d'un canevas partagé, et un document `.glucose` s'ouvre au téléphone. Plusieurs défauts de sécurité sont réparés : mettez à jour toutes vos machines, téléphone compris.
+
+**Votre rideau**
+
+* **Montrer votre rideau aux autres** : le globe, sous la flèche de retour, l'ouvre à tous ceux du canevas. Ils le lisent, vous seul y écrivez, depuis l'appareil où vous l'avez ouvert. Le globe, ou `Ctrl+Z` juste après, le reprend.
+  * Il faut être relié au canevas, et que chacun ait cette version : sinon, Glucose dit qui doit se mettre à jour.
+  * **Ce que les autres ont déjà reçu, ils ont pu le garder.** Et qui rejoint plus tard avec le même code peut encore le relire, sauf si vous changez les codes, dans Collaborer.
 
 **Vos photos**
 
@@ -12,6 +18,7 @@
 * **Quelqu'un supprime le nœud où vous écrivez** : votre texte continue dans un nœud neuf, et Glucose vous le dit. Si le canevas passe en lecture seule, il vous propose de copier ce que vous tapiez.
 * **Coller n'attend plus l'autre application.** Si celle d'où vient le texte est lente, vous continuez à travailler, et le texte se pose où vous l'avez collé, même si vous avez écrit la suite entre-temps. `Entrée` attend qu'il soit là.
 * **Ce qui met du temps à arriver va où vous l'avez demandé** : fichiers collés, image glissée d'une page, photos choisies ou partagées. Vous pouvez changer d'onglet ou déplacer la membrane en attendant. Si l'endroit n'existe plus, rien ne se pose, et Glucose vous le dit.
+* **Ce que vous tapez pendant qu'une IA agit reste signé de vous**, pas d'elle.
 
 **Vos documents**
 
@@ -43,10 +50,15 @@
 
 **Au téléphone**
 
+* **Coller en écrivant ne perd plus de lettres.** Un collage, une annulation ou un toucher ailleurs dans le texte, en pleine frappe, pouvait effacer ce que vous tapiez au même instant. Essayé sur un téléphone virtuel, avec Gboard, un autre clavier libre et un clavier branché ; la dictée ne l'a pas été.
 * **Envoyez-vous un document `.glucose`** (par courriel, une messagerie, Fichiers), puis **Partager → Glucose** : il se range dans vos documents, et Glucose propose de l'ouvrir. Il n'en remplace jamais un autre, et sa taille n'est pas limitée. Il était refusé.
 * **Quitter un document plein de photos rend sa mémoire** au téléphone.
 * **La confirmation d'une mise à jour vous attend**, si vous avez quitté Glucose au moment où Android la demandait.
 * **La question d'une mise à jour dit vrai** : Android ferme Glucose et l'installe ; c'est à vous de le rouvrir.
+
+**Sous Linux**
+
+* **Une vidéo illisible se refuse tout de suite.** Sur un ordinateur chargé, Glucose pouvait la préparer dix secondes pour rien.
 
 **Les IA que vous branchez**
 
