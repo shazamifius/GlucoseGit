@@ -249,7 +249,7 @@
   {
     "nom": "Les collages d'un document passent au suivant",
     "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
-    "avant": "        self.collages.retain(super::collage::Collage::vise_un_tableau);\n",
+    "avant": "        self.collages\n            .retain(super::collage::Collage::vise_un_tableau);\n",
     "apres": "",
     "cmd": [
       "bash",
@@ -268,7 +268,7 @@
   {
     "nom": "Un collage perdu avec son document se tait",
     "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
-    "avant": "        self.collages.retain(super::collage::Collage::vise_un_tableau);\n",
+    "avant": "        self.collages\n            .retain(super::collage::Collage::vise_un_tableau);\n",
     "apres": "        self.collages.clear();\n",
     "cmd": [
       "bash",
