@@ -1,0 +1,152 @@
+[
+ {
+  "nom": "TUES-1 — un refus n'est pas retenu",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "                    self.lancement.agents.acces.tues.taire(&e.client.hote);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tues_568"
+  ]
+ },
+ {
+  "nom": "TUES-1 — ses demandes ne se refusent pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tues.rs",
+  "avant": "                a.issue = Issue::Refusee;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tues_568"
+  ]
+ },
+ {
+  "nom": "TUES-1 — ses demandes ne se comptent pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tues.rs",
+  "avant": "saturating_add(1)",
+  "apres": "saturating_add(0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tues_568"
+  ]
+ },
+ {
+  "nom": "TUES-1 — un point au bout en fait une autre adresse",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tues.rs",
+  "avant": "hote.trim_end_matches('.')",
+  "apres": "hote",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tues_568"
+  ]
+ },
+ {
+  "nom": "TUES-1 — un refus fait taire toutes les adresses",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tues.rs",
+  "avant": "t.hote == la_meme(hote))\n    }\n\n    pub(super) fn taire",
+  "apres": "t.hote == la_meme(hote) || !hote.is_empty())\n    }\n\n    pub(super) fn taire",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tues_568"
+  ]
+ },
+ {
+  "nom": "TUES-1 — sous une question ouverte, elles attendent",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "        self.refuser_celles_qui_se_taisent();\n        if self.ui.question.is_some() {\n            return;\n        }\n",
+  "apres": "        if self.ui.question.is_some() {\n            return;\n        }\n        self.refuser_celles_qui_se_taisent();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tues_568"
+  ]
+ },
+ {
+  "nom": "TUES-1 — la rangée ne rend rien",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "                self.lancement.agents.acces.tues.laisser_demander(&hote);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tues_568"
+  ]
+ },
+ {
+  "nom": "TUES-1 — un refus sans suite prend une rangée",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tues.rs",
+  "avant": "*fois > 0",
+  "apres": "*fois < u32::MAX",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tues_568"
+  ]
+ },
+ {
+  "nom": "TUES-1 — les demandes refusées gardent la place",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "rang(&refusee).or_else(|| rang(&pas_vue))",
+  "apres": "rang(&pas_vue).or_else(|| rang(&|a| refusee(a) && false))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tues_568"
+  ]
+ },
+ {
+  "nom": "TUES-1 — personne n'a la porte, et la liste ne le dit pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "(refusees, _) if liste.personne =>",
+  "apres": "(refusees, _) if liste.personne && false =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tues_568"
+  ]
+ }
+]

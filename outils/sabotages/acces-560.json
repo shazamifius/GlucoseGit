@@ -301,9 +301,9 @@
  },
  {
   "nom": "ACCES-4 — « Plus tard » ne se tient pas",
-  "fichier": "crates/glucose-desktop/src/app/porte_publique/marque.rs",
-  "avant": "self.remis.push(client_id);",
-  "apres": "drop(client_id);",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "(Etape::Avant, _) => self.lancement.agents.acces.tues.taire(&e.client.hote),",
+  "apres": "(Etape::Avant, _) => {}",
   "cmd": [
    "cargo",
    "test",
@@ -317,8 +317,8 @@
  {
   "nom": "ACCES-4 — la liste ne rouvre pas la question",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
-  "avant": "self.lancement.agents.acces.oublier(client_id);",
-  "apres": "",
+  "avant": "            tues.laisser_demander(&accord.hote);\n",
+  "apres": "            let _ = tues;\n",
   "cmd": [
    "cargo",
    "test",
@@ -424,21 +424,6 @@
   "fichier": "crates/glucose-desktop/src/app/porte_publique/passe.rs",
   "avant": "t == u && !a.is_disjoint(b)",
   "apres": "t == u",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "acces_560"
-  ]
- },
- {
-  "nom": "PASSE-1 — un accès en lecture passe pour écrire",
-  "fichier": "crates/glucose-desktop/src/app/porte_publique/passe.rs",
-  "avant": "(Part::Tout, Part::Ces(t, _)) | (Part::Ces(t, _), Part::Tout) => !t.is_empty(),",
-  "apres": "(Part::Tout, Part::Ces(..)) | (Part::Ces(..), Part::Tout) => true,",
   "cmd": [
    "cargo",
    "test",

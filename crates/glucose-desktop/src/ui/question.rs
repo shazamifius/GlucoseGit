@@ -93,6 +93,8 @@ pub enum Famille {
     IaARetirer,
     /// La même, qui attend de savoir ce qu'elle garde.
     IaARepondre,
+    /// Une adresse refusée qui a redemandé : la laisser demander encore.
+    AdresseRefusee,
     /// Un appareil du canevas partagé : lui fermer la porte, la lui rouvrir.
     AppareilAFermer,
     AppareilARouvrir,

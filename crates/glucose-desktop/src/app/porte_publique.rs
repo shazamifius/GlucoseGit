@@ -21,6 +21,7 @@ pub(crate) mod liste;
 pub(crate) mod marque;
 mod membrane;
 mod passe;
+mod tues;
 
 /// La question de la porte ouverte.
 const COPIER: Reponse = Reponse::Choix(0);
@@ -246,11 +247,12 @@ impl GlucoseApp {
     }
 
     /// **À chaque tour de la boucle** : une IA qui demande la porte reçoit sa question — dès
-    /// qu'aucune autre n'est posée, une seule fois.
+    /// qu'aucune autre n'est posée, une seule fois ; jamais une adresse qu'il a refusée (TUES-1).
     pub(crate) fn suivre_la_porte_publique(&mut self) {
         self.redire_la_porte();
         self.redire_les_visites();
         self.suivre_les_marques();
+        self.refuser_celles_qui_se_taisent();
         if self.ui.question.is_some() {
             return;
         }
@@ -309,10 +311,10 @@ impl GlucoseApp {
     }
 }
 
-fn une_ligne_par_ia(accords: &[Accord]) -> String {
+fn une_ligne_par_ia<'a>(accords: impl IntoIterator<Item = &'a Accord>) -> String {
     let maintenant = a_present();
     let lignes: Vec<String> = accords
-        .iter()
+        .into_iter()
         .map(|a| format!("• {}", a.en_mots(maintenant)))
         .collect();
     lignes.join("\n")

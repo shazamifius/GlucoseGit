@@ -5,6 +5,7 @@
 //! Deux fenêtres montrent cette liste : « Les IA qui ont ta porte », et « Les accès à ce document »
 //! de Collaborer. Chacune la compose, y répond et la rouvre par ce fichier.
 
+use super::tues::a_redemande;
 use super::une_ligne_par_ia;
 use crate::agents::porte;
 use crate::agents::publique::accords::{self, Accord, Duree};
@@ -23,12 +24,67 @@ const PLUS_BAS: Reponse = Reponse::Choix(32);
 const PROMESSE: &str = "À droite, la dernière visite de chacune, la plus ancienne d'abord. Une IA \
      retirée perd sa clé à la seconde : sa prochaine demande est refusée, et elle devra te \
      redemander la porte.";
+const PERSONNE: &str = "Aucune IA n'a ta porte.";
 /// Pourquoi aucun bouton ne retire, dans une seconde fenêtre.
 const AILLEURS: &str =
     "Un autre Glucose ouvert tient ta porte : c'est dans sa fenêtre que ces IA se retirent.";
 
+/// Une rangée de la liste.
+enum Rangee<'a> {
+    Ia(&'a Accord),
+    /// Une adresse refusée, et combien de fois elle a redemandé (TUES-1).
+    Refusee(String, u32),
+}
+
+impl Rangee<'_> {
+    fn cle(&self) -> String {
+        match self {
+            Rangee::Ia(a) => a.client_id.clone(),
+            Rangee::Refusee(hote, _) => hote.clone(),
+        }
+    }
+
+    /// Son bouton, la liste qui y répond, et ce qui se lit à côté.
+    fn bouton(&self, maintenant: u64) -> (String, Famille, String) {
+        match self {
+            // Sa question propose aussi de le lui reprendre.
+            Rangee::Ia(a) if a.attend_sa_reponse() => (
+                format!("Répondre à {}", a.signature()),
+                Famille::IaARepondre,
+                a.visite(maintenant),
+            ),
+            Rangee::Ia(a) => (
+                format!("Retirer {}", a.signature()),
+                Famille::IaARetirer,
+                a.visite(maintenant),
+            ),
+            Rangee::Refusee(hote, fois) => (
+                format!("Laisser {hote} redemander"),
+                Famille::AdresseRefusee,
+                a_redemande(*fois),
+            ),
+        }
+    }
+
+    /// La visite se lit à côté du bouton ; ici, ce que l'accès permet.
+    fn permis(&self, maintenant: u64) -> String {
+        match self {
+            Rangee::Ia(a) => {
+                let attend = match a.attend_sa_reponse() {
+                    true => " ; attend ta réponse, et ne fait rien d'ici là",
+                    false => "",
+                };
+                format!("• {} : {}{attend}", a.signature(), a.permis(maintenant))
+            }
+            Rangee::Refusee(hote, _) => {
+                format!("• {hote} : n'a pas ta porte, et ne pose plus de question")
+            }
+        }
+    }
+}
+
 /// **Les IA montrées** : où commence la fenêtre, sa hauteur, et l'IA de chaque bouton — par son
-/// identité, jamais par son rang : la porte vit pendant qu'on lit la liste.
+/// identité, ou son adresse si elle est refusée, jamais par son rang : la porte vit pendant qu'on lit la liste.
 #[derive(Default)]
 pub(crate) struct Montrees {
     debut: usize,
@@ -47,6 +103,8 @@ impl Montrees {
 pub(crate) struct Liste {
     /// Vide si aucune IA n'a la porte ; sans bouton, il dit pourquoi.
     pub(crate) texte: String,
+    /// Aucune IA n'a la porte ; une adresse refusée peut s'y lire quand même.
+    pub(crate) personne: bool,
     pub(crate) choix: Vec<(String, Reponse)>,
     pub(crate) precisions: Vec<(Reponse, Precision)>,
 }
@@ -94,55 +152,58 @@ impl GlucoseApp {
         };
         let ailleurs = self.un_autre_tient_la_porte();
         let place = place.max(1);
-        let dernier = accords.len().saturating_sub(1);
+        let refusees = self.lancement.agents.acces.tues.insistantes();
+        // L'autre Glucose tient aussi les refus de sa porte.
+        let refusees = refusees.filter(|_| !ailleurs && illisible.is_none());
+        let refusees: Vec<Rangee> = refusees
+            .map(|(hote, fois)| Rangee::Refusee(hote.into(), fois))
+            .collect();
+        let personne = accords.is_empty() && illisible.is_none();
+        let mut rangees: Vec<Rangee> = accords.iter().map(Rangee::Ia).collect();
+        rangees.extend(refusees);
+        let dernier = rangees.len().saturating_sub(1);
         let montrees = &mut self.lancement.agents.ia_montrees;
         let debut = montrees.debut.min(dernier) / place * place;
-        let fin = (debut + place).min(accords.len());
-        let vues = &accords[debut..fin];
+        let fin = (debut + place).min(rangees.len());
+        let vues = &rangees[debut..fin];
         *montrees = Montrees {
             debut,
             place,
-            clients: vues.iter().map(|a| a.client_id.clone()).collect(),
+            clients: vues.iter().map(Rangee::cle).collect(),
         };
         let maintenant = a_present();
         let (mut choix, mut precisions) = (Vec::new(), Vec::new());
         if debut > 0 {
             choix.push((format!("↑  {debut} plus haut"), PLUS_HAUT));
         }
-        for (i, a) in vues.iter().enumerate().filter(|_| !ailleurs) {
-            // Sa question propose aussi de le lui reprendre.
-            let (dit, famille) = match a.attend_sa_reponse() {
-                true => ("Répondre à", Famille::IaARepondre),
-                false => ("Retirer", Famille::IaARetirer),
-            };
+        for (i, r) in vues.iter().enumerate().filter(|_| !ailleurs) {
+            let (dit, famille, texte) = r.bouton(maintenant);
             let reponse = Reponse::De(famille, i);
-            choix.push((format!("{dit} {}", a.signature()), reponse));
-            let visite = Precision {
-                texte: a.visite(maintenant),
+            choix.push((dit, reponse));
+            let precision = Precision {
+                texte,
                 ..Default::default()
             };
-            precisions.push((reponse, visite));
+            precisions.push((reponse, precision));
         }
-        if fin < accords.len() {
-            choix.push((format!("↓  {} plus bas", accords.len() - fin), PLUS_BAS));
+        if fin < rangees.len() {
+            choix.push((format!("↓  {} plus bas", rangees.len() - fin), PLUS_BAS));
         }
         let texte = if let Some(e) = illisible {
             format!("On ne sait pas qui a ta porte : {e}.")
         } else if ailleurs && !vues.is_empty() {
+            let vues = vues.iter().filter_map(|r| match r {
+                Rangee::Ia(a) => Some(*a),
+                Rangee::Refusee(..) => None,
+            });
             format!("{}\n\n{AILLEURS}", une_ligne_par_ia(vues))
         } else {
-            // La visite se lit à côté du bouton ; ici, ce que l'accès permet.
-            let permis = |a: &Accord| {
-                let attend = match a.attend_sa_reponse() {
-                    true => " ; attend ta réponse, et ne fait rien d'ici là",
-                    false => "",
-                };
-                format!("• {} : {}{attend}", a.signature(), a.permis(maintenant))
-            };
-            vues.iter().map(permis).collect::<Vec<_>>().join("\n")
+            let permis = vues.iter().map(|r| r.permis(maintenant));
+            permis.collect::<Vec<_>>().join("\n")
         };
         Liste {
             texte,
+            personne,
             choix,
             precisions,
         }
@@ -160,7 +221,8 @@ impl GlucoseApp {
         let mut liste = self.lister_les_ia(MONTRES - 1);
         liste.choix.push(("Fermer".into(), Reponse::Annuler));
         let texte = match (liste.texte.as_str(), liste.precisions.is_empty()) {
-            ("", _) => "Aucune IA n'a ta porte.".to_string(),
+            ("", _) => PERSONNE.to_string(),
+            (refusees, _) if liste.personne => format!("{PERSONNE}\n\n{refusees}"),
             (pourquoi, true) => pourquoi.to_string(),
             (permis, false) => format!("{PROMESSE}\n\n{permis}"),
         };
@@ -198,6 +260,13 @@ impl GlucoseApp {
             Reponse::De(Famille::IaARetirer, rang) => {
                 let client = montrees.clients.get(rang)?.clone();
                 return Some(self.retirer_l_ia(&client));
+            }
+            Reponse::De(Famille::AdresseRefusee, rang) => {
+                let hote = montrees.clients.get(rang)?.clone();
+                self.lancement.agents.acces.tues.laisser_demander(&hote);
+                return Some(format!(
+                    "{hote} peut redemander : recommence depuis ton IA, et la question reviendra."
+                ));
             }
             _ => return None,
         }
