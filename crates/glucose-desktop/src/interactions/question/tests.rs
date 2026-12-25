@@ -15,15 +15,13 @@ pub(crate) fn repondre(app: &mut GlucoseApp, r: Reponse) {
     let placee = crate::ui::question::placer(
         &question,
         &app.renderer.typography,
-        (w, h),
+        app.ui.ecran_visible((w, h)).cotes(),
         app.ui.scale_factor,
     );
-    let ((x, y, bw, bh), _, _) = placee
-        .boutons
-        .iter()
-        .find(|(_, _, reponse)| *reponse == r)
-        .expect("la réponse")
-        .clone();
+    let rangees = placee.boutons.iter().map(|(rangee, _, r)| (*rangee, *r));
+    let ((x, y, bw, bh), _) = (rangees.chain(placee.suite))
+        .find(|(_, reponse)| *reponse == r)
+        .expect("la réponse");
     app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(
         f64::from(x + bw / 2.0),
         f64::from(y + bh / 2.0),

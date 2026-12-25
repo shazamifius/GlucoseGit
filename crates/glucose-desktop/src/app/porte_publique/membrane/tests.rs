@@ -16,7 +16,9 @@ use std::sync::{Arc, Mutex};
 
 mod document;
 mod marque;
+mod petit_ecran;
 mod question;
+mod refus;
 
 const CLE: &str = "la-cle-de-meta";
 

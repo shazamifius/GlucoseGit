@@ -24,25 +24,11 @@ struct Marque {
     texte: String,
 }
 
-/// **Ce que l'écran sait des accès** : leurs marques, et les accès d'avant remis à plus tard.
+/// **Ce que l'écran sait des accès** : leurs marques, et les adresses qui ne posent plus de question.
 #[derive(Default)]
 pub(crate) struct Suivis {
     marques: Vec<Marque>,
-    remis: Vec<String>,
-}
-
-impl Suivis {
-    pub(super) fn plus_tard(&mut self, client_id: String) {
-        self.remis.push(client_id);
-    }
-
-    pub(super) fn est_remis(&self, client_id: &str) -> bool {
-        self.remis.iter().any(|c| c == client_id)
-    }
-
-    pub(super) fn oublier(&mut self, client_id: &str) {
-        self.remis.retain(|c| c != client_id);
-    }
+    pub(super) tues: super::tues::Tues,
 }
 
 impl GlucoseApp {

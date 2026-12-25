@@ -2,6 +2,7 @@
 //! l'évidence d'Entrée (POPUP-1) ; et, pour une réponse qui se situe (RECENTS-1, fiche 174), son
 //! nom à gauche et sa précision à droite.
 
+use super::fenetre::Montree;
 use super::{cerner, dans, filet, rails, remplir, BOUTON, PAD};
 use super::{Placee, Question, Rangee, Reponse};
 use crate::theme::Theme;
@@ -40,24 +41,29 @@ fn noms_au_dessus(precision: Option<&Precision>, corps: f32) -> f32 {
     precision.map_or(0.0, |p| rails::hauteur_des_noms(&p.rails, corps))
 }
 
-/// **La hauteur de toutes les réponses**, les noms de leurs membranes compris.
-pub(super) fn hauteur(q: &Question, corps: f32, s: f32) -> f32 {
-    let noms = |r: Reponse| noms_au_dessus(precision_de(&q.precisions, r), corps);
-    q.choix.iter().map(|(_, r)| noms(*r) + BOUTON * s).sum()
+/// **La hauteur de la réponse de ce rang**, les noms de ses membranes compris.
+pub(super) fn hauteur_de(q: &Question, rang: usize, corps: f32, s: f32) -> f32 {
+    let precision = precision_de(&q.precisions, q.choix[rang].1);
+    noms_au_dessus(precision, corps) + BOUTON * s
 }
 
-/// **Place les réponses** l'une sous l'autre depuis `haut`. La rangée d'une réponse ne compte pas les
+/// **Place ces rangées** l'une sous l'autre depuis `haut`. La rangée d'une réponse ne compte pas les
 /// noms écrits au-dessus d'elle : les toucher ne répond rien.
 pub(super) fn placer(
     q: &Question,
     typo: &Typography,
+    montrees: &[Montree],
     (x, mut haut, largeur): (f32, f32, f32),
     (corps, s): (f32, f32),
 ) -> Vec<(Rangee, String, Reponse)> {
     let interieur = (largeur - 2.0 * PAD * s).max(1.0);
-    q.choix
+    montrees
         .iter()
-        .map(|(libelle, reponse)| {
+        .map(|montree| {
+            let (libelle, reponse) = &match montree {
+                Montree::Choix(rang) => q.choix[*rang].clone(),
+                Montree::Aller(libelle, reponse) => (libelle.clone(), *reponse),
+            };
             let precision = precision_de(&q.precisions, *reponse);
             haut += noms_au_dessus(precision, corps);
             let rangee = (x, haut, largeur, BOUTON * s);
@@ -81,12 +87,15 @@ pub(super) fn dessiner(
     pointer: (f32, f32),
     s: f32,
 ) {
-    let (x, _, largeur, _) = p.carte;
+    let x = p.carte.0;
     for (rang, (rangee, libelle, reponse)) in p.boutons.iter().enumerate() {
         // Un nom se lit avec la rangée qu'il annonce : le filet passe au-dessus de lui.
         let precision = precision_de(&p.precisions, *reponse);
         let haut = rangee.1 - noms_au_dessus(precision, p.corps.1);
-        filet(pixmap, (x, haut, largeur), theme.border_medium);
+        // À côté du texte, la première touche le bord de la carte, qui a déjà son trait.
+        if haut > p.carte.1 {
+            filet(pixmap, (rangee.0, haut, rangee.2), theme.border_medium);
+        }
         let eteinte = p.eteintes.contains(reponse);
         if dans(*rangee, pointer.0, pointer.1) && !eteinte {
             remplir(pixmap, *rangee, 0.0, theme.bg_hover, None);
@@ -122,7 +131,7 @@ pub(super) fn dessiner(
         }
         let encre = match (eteinte, rang) {
             (true, _) => theme.text_muted,
-            (false, 0) => theme.text_primary,
+            (false, 0) if !matches!(reponse, Reponse::Montrer(_)) => theme.text_primary,
             (false, _) => theme.text_secondary,
         };
         let retenue = p.retenue.filter(|(r, _)| r == reponse).map(|(_, e)| e);

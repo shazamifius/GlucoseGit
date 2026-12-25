@@ -38,8 +38,11 @@ use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 mod boutons;
 mod champ;
 mod clavier;
+mod fenetre;
+mod lecture;
 mod mise_en_lignes;
 pub mod pastilles;
+mod place;
 mod rails;
 pub mod retenue;
 pub mod tuiles;
@@ -47,7 +50,7 @@ pub use champ::fenetre;
 pub use clavier::{deplacer_le_focus, echappatoire, evidence_retenue, reponse_en_evidence};
 
 pub use boutons::Precision;
-use mise_en_lignes::{lignes, superposer};
+pub use place::placer;
 pub use rails::{rangees_qui_tiennent, Rail};
 
 /// L'écart minimal entre la carte et le bord de l'écran.
@@ -82,6 +85,10 @@ pub enum Reponse {
     Defiler(isize),
     /// **Épingler le n-ième document**, ou le détacher (RECENTS-3), sans répondre non plus.
     Epingler(usize),
+    /// **Lire la suite d'un texte coupé**, après tant de signes, sans répondre non plus (LIRE-1).
+    LireLaSuite(usize),
+    /// **Montrer les autres réponses**, à partir de ce rang, sans répondre non plus (LIRE-1).
+    Montrer(usize),
 }
 
 /// **De quelle liste est cette rangée.** Collaborer en montre plusieurs, à qui une seule suite répond : distinguées
@@ -93,6 +100,8 @@ pub enum Famille {
     IaARetirer,
     /// La même, qui attend de savoir ce qu'elle garde.
     IaARepondre,
+    /// Une adresse refusée qui a redemandé : la laisser demander encore.
+    AdresseRefusee,
     /// Un appareil du canevas partagé : lui fermer la porte, la lui rouvrir.
     AppareilAFermer,
     AppareilARouvrir,
@@ -285,6 +294,13 @@ pub struct Question {
     /// **Les réponses éteintes** (fiche 560) : grises et muettes, au doigt comme au clavier, tant qu'il manque
     /// un choix.
     pub eteintes: Vec<Reponse>,
+    /// **Ce qui est déjà lu d'un texte coupé** (LIRE-1), en signes, les blancs à part : tourner l'écran recoupe les
+    /// lignes, et n'en saute aucune.
+    pub lues: usize,
+    /// Ce texte a été lu jusqu'au bout.
+    pub lu: bool,
+    /// Les réponses qui attendent qu'il le soit ([`Suite::engage`]).
+    pub apres_lecture: Vec<Reponse>,
 }
 
 /// Un rectangle de l'écran : gauche, haut, largeur, hauteur.
@@ -297,15 +313,19 @@ pub struct Placee {
     pub carte: (f32, f32, f32, f32),
     /// Chaque ligne du titre, et le haut de son texte.
     pub titre: Vec<(String, f32)>,
-    /// Chaque ligne du texte, et le haut de son texte.
+    /// Chaque ligne du texte montrée, et le haut de son texte.
     pub texte: Vec<(String, f32)>,
+    /// Le texte est coupé : où le toucher, et ce que cela montre (LIRE-1).
+    pub suite: Option<(Rangee, Reponse)>,
+    /// Il ne tient pas du tout, pas même par morceaux.
+    pub cache: bool,
     /// Chaque réponse : sa rangée, son libellé, ce qu'elle répond.
     pub boutons: Vec<(Rangee, String, Reponse)>,
     /// Le champ, s'il y en a un : sa rangée, et ce qu'il porte.
     pub champ: Option<(Rangee, Champ)>,
     /// Les pastilles, s'il y en a (PASTILLES-1).
     pub pastilles: Option<pastilles::Placees>,
-    /// Le rang de la réponse en évidence (POPUP-1).
+    /// La réponse en évidence (POPUP-1), son rang parmi celles qu'on montre.
     pub focus: usize,
     /// Ce que certaines réponses disent de plus (RECENTS-1).
     pub precisions: Vec<(Reponse, Precision)>,
@@ -317,81 +337,17 @@ pub struct Placee {
     pub gauche: f32,
 }
 
-/// **Place la question** au centre de l'écran, à la largeur que l'écran laisse.
-pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -> Placee {
-    let s = crate::theme::clamp_ui_scale(scale);
-    let (corps_titre, corps_texte) = (TITRE * s, CORPS * s);
-    // Une liste qui situe ses réponses s'élargit : un nom à gauche, sa précision à droite.
-    let max = match q.precisions.is_empty() {
-        true => LARGEUR_MAX,
-        false => boutons::LARGEUR_LISTE,
-    };
-    let largeur = (w - 2.0 * MARGE_ECRAN * s).min(max * s).max(1.0);
-    let interieur = (largeur - 2.0 * PAD * s).max(1.0);
-    let titre = lignes(typo, &q.titre, (corps_titre, Face::Bold), interieur);
-    let mut texte = lignes(typo, &q.texte, (corps_texte, Face::Regular), interieur);
-    let (pas_titre, pas_texte) = (corps_titre * INTERLIGNE, corps_texte * INTERLIGNE);
-    let entre = if titre.is_empty() { 0.0 } else { PAD * s / 2.0 };
-    // Le champ prend la hauteur d'une réponse : la cible d'un doigt.
-    let du_champ = if q.champ.is_some() { BOUTON * s } else { 0.0 };
-    let des_pastilles = if q.pastilles.is_some() {
-        BOUTON * s
-    } else {
-        0.0
-    };
-    let du_champ = du_champ + des_pastilles;
-    // **Les réponses restent à l'écran** (POPUP-1) : un texte trop long — les notes d'une
-    // mise à jour — se coupe à ce que l'écran laisse, et le dit.
-    let fixe = PAD * s * 2.0 + titre.len() as f32 * pas_titre + entre + du_champ;
-    let des_reponses = boutons::hauteur(q, corps_texte, s);
-    let place = h - 2.0 * MARGE_ECRAN * s - fixe - des_reponses;
-    let tiennent = (place / pas_texte).floor().max(0.0) as usize;
-    if texte.len() > tiennent {
-        texte.truncate(tiennent.saturating_sub(1));
-        if tiennent > 0 {
-            texte.push("…".into());
-        }
-    }
-    let haut_du_texte = titre.len() as f32 * pas_titre + entre + texte.len() as f32 * pas_texte;
-    let hauteur = PAD * s * 2.0 + haut_du_texte + du_champ + des_reponses;
-    let x = (w - largeur) / 2.0;
-    let y = ((h - hauteur) / 2.0).max(MARGE_ECRAN * s);
-    let (titre, apres_le_titre) = superposer(titre, y + PAD * s, pas_titre);
-    let (texte, _) = superposer(texte, apres_le_titre + entre, pas_texte);
-    let champ = q.champ.as_ref().map(|c| {
-        let haut = y + PAD * s * 1.5 + haut_du_texte;
-        let rangee = (x + PAD * s, haut, largeur - 2.0 * PAD * s, BOUTON * s);
-        (rangee, c.clone())
-    });
-    // Sous le champ, ou là où il serait.
-    let pastilles = q.pastilles.as_ref().map(|p| {
-        let haut = y + PAD * s * 1.5 + haut_du_texte + du_champ - des_pastilles;
-        pastilles::placer(p, (x + PAD * s, haut, largeur - 2.0 * PAD * s, BOUTON * s))
-    });
-    let haut = y + PAD * s * 2.0 + haut_du_texte + du_champ;
-    let boutons = boutons::placer(q, typo, (x, haut, largeur), (corps_texte, s));
-    Placee {
-        carte: (x, y, largeur, hauteur),
-        titre,
-        texte,
-        boutons,
-        champ,
-        pastilles,
-        focus: q.focus,
-        precisions: q.precisions.clone(),
-        retenue: q.retenue.as_ref().map(retenue::Retenue::maintenant),
-        eteintes: q.eteintes.clone(),
-        corps: (corps_titre, corps_texte),
-        gauche: x + PAD * s,
-    }
-}
-
 /// La réponse sous ce point, s'il y en a une ; l'étoile d'un document passe avant lui.
 pub fn reponse_sous(p: &Placee, px: f32, py: f32) -> Option<Reponse> {
     let sous = p.boutons.iter().find(|(r, _, _)| dans(*r, px, py));
     sous.and_then(|bouton| tuiles::etoile_sous(p, bouton, px))
         .or_else(|| sous.and_then(|(_, _, reponse)| retenue::libre(p.retenue, *reponse)))
         .filter(|reponse| !p.eteintes.contains(reponse))
+        .or_else(|| {
+            p.suite
+                .filter(|(r, _)| dans(*r, px, py))
+                .map(|(_, suite)| suite)
+        })
 }
 
 /// Ce point tombe-t-il dans le champ ?
@@ -436,10 +392,15 @@ pub fn dessiner(
         };
         ecrire(pixmap, ligne, (p.gauche, *haut), style);
     }
-    for (ligne, haut) in &p.texte {
+    for (rang, (ligne, haut)) in p.texte.iter().enumerate() {
+        // La ligne qui se touche se voit.
+        let la_suite = p.suite.is_some() && rang + 1 == p.texte.len();
         let style = TextStyle {
             size: p.corps.1,
-            color: theme.text_secondary,
+            color: match la_suite {
+                true => theme.text_primary,
+                false => theme.text_secondary,
+            },
             face: Face::Regular,
         };
         ecrire(pixmap, ligne, (p.gauche, *haut), style);

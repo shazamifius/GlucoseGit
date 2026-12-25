@@ -30,6 +30,7 @@ use std::time::{Duration, Instant};
 pub const DUREE: Duration = Duration::from_secs(600);
 /// Les demandes qui attendent en même temps. Au-delà, la plus vieille **de celles que l'utilisateur n'a pas encore vues** cède
 /// sa place : un flot de fausses demandes ne chasse jamais celle qu'il lit, et n'empêche pas la vraie d'entrer (🐞 308).
+/// Une demande déjà refusée la cède avant toutes : sa page n'a plus qu'un refus à y lire (TUES-1).
 const ATTENTES_MAX: usize = 8;
 /// Le nom qu'un client se donne, au plus : il s'affiche dans une question.
 const NOM_MAX: usize = 32;
@@ -400,7 +401,10 @@ pub fn demander(
     g.oublier_le_perime(maintenant);
     if g.autorisations.len() >= ATTENTES_MAX {
         let pas_vue = |a: &Autorisation| !a.posee && a.issue == Issue::Attente;
-        let cedee = g.autorisations.iter().position(pas_vue).ok_or_else(|| {
+        let refusee = |a: &Autorisation| a.issue == Issue::Refusee;
+        let rang =
+            |laquelle: &dyn Fn(&Autorisation) -> bool| g.autorisations.iter().position(laquelle);
+        let cedee = rang(&refusee).or_else(|| rang(&pas_vue)).ok_or_else(|| {
             refus(
                 503,
                 "temporarily_unavailable",

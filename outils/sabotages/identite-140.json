@@ -113,9 +113,9 @@
  },
  {
   "nom": "PASTILLES-1 — les pastilles par-dessus le champ",
-  "fichier": "crates/glucose-desktop/src/ui/question.rs",
-  "avant": "        let haut = y + PAD * s * 1.5 + haut_du_texte + du_champ - des_pastilles;",
-  "apres": "        let haut = y + PAD * s * 1.5 + haut_du_texte + 0.0 * (du_champ - des_pastilles);",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": "sous_le_texte + m.du_champ - m.des_pastilles",
+  "apres": "sous_le_texte + 0.0 * (m.du_champ - m.des_pastilles)",
   "cmd": [
    "cargo",
    "test",

@@ -11,20 +11,15 @@ use glucose_core::types::{Annotation, Id};
 use std::collections::HashSet;
 
 const NEUVE: Reponse = Reponse::Choix(5);
-const PLUS_HAUT: Reponse = Reponse::Choix(6);
-const PLUS_BAS: Reponse = Reponse::Choix(7);
-/// Les membranes d'une page. Nombre de ressenti : la question entière tient dans la fenêtre du lancement.
-const MONTREES: usize = 6;
 /// Ce qu'on garde d'un titre : au-delà, il ne tient dans aucune rangée.
 const TITRE_MAX: usize = 60;
 
-/// **La liste ouverte** : ce qu'on y a tapé, où elle commence, ce qu'elle montre.
+/// **La liste ouverte** : ce qu'on y a tapé, ce qu'elle propose. La question la tourne par pages (LIRE-1).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Liste {
     /// D'autres membranes à lire, et non celle où elle écrira.
     a_lire: bool,
     ecrit: String,
-    debut: usize,
     montrees: Vec<(Id, Id)>,
 }
 
@@ -115,17 +110,11 @@ impl GlucoseApp {
     /// La question de la liste, et la liste telle qu'elle se montre.
     fn composer_les_membranes(&self, e: &EnCours, liste: &Liste) -> (Question, Liste) {
         let trouvees = self.a_proposer(e, liste);
-        let debut = liste.debut.min(trouvees.len().saturating_sub(1)) / MONTREES * MONTREES;
-        let fin = (debut + MONTREES).min(trouvees.len());
-        let page = &trouvees[debut..fin];
         let (mut choix, mut precisions) = (Vec::new(), Vec::new());
-        if !liste.a_lire && liste.ecrit.trim().is_empty() && debut == 0 {
+        if !liste.a_lire && liste.ecrit.trim().is_empty() {
             choix.push(("Une membrane neuve".to_string(), NEUVE));
         }
-        if debut > 0 {
-            choix.push((format!("↑  {debut} plus haut"), PLUS_HAUT));
-        }
-        for (i, t) in page.iter().enumerate() {
+        for (i, t) in trouvees.iter().enumerate() {
             let reponse = Reponse::De(Famille::Membrane, i);
             let lue = liste.a_lire && e.lues.contains(&t.membrane);
             choix.push((
@@ -137,9 +126,6 @@ impl GlucoseApp {
                 ..Default::default()
             };
             precisions.push((reponse, precision));
-        }
-        if fin < trouvees.len() {
-            choix.push((format!("↓  {} plus bas", trouvees.len() - fin), PLUS_BAS));
         }
         choix.push(("Revenir".into(), Reponse::Annuler));
         let qui = e.signature();
@@ -168,9 +154,8 @@ impl GlucoseApp {
             precisions,
             ..Default::default()
         };
-        let montrees = page.iter().map(|t| (t.tableau.clone(), t.membrane.clone()));
+        let montrees = (trouvees.into_iter()).map(|t| (t.tableau, t.membrane));
         let liste = Liste {
-            debut,
             montrees: montrees.collect(),
             ..liste.clone()
         };
@@ -205,7 +190,6 @@ impl GlucoseApp {
         }
         let cherchee = Liste {
             ecrit: champ.texte.clone(),
-            debut: 0,
             ..liste.clone()
         };
         let (mut question, liste) = self.composer_les_membranes(e, &cherchee);
@@ -219,7 +203,7 @@ impl GlucoseApp {
         self.sonder();
     }
 
-    /// Sa réponse à la liste : une page, une membrane, ou revenir.
+    /// Sa réponse à la liste : une membrane, ou revenir.
     pub(super) fn repondre_a_la_liste_des_membranes(
         &mut self,
         mut e: EnCours,
@@ -230,19 +214,7 @@ impl GlucoseApp {
             Reponse::De(Famille::Membrane, rang) => liste.montrees.get(rang),
             _ => None,
         };
-        let page = |debut| Liste {
-            debut,
-            ..liste.clone()
-        };
         match (reponse, choisie) {
-            (PLUS_HAUT, _) => {
-                let page = page(liste.debut.saturating_sub(MONTREES));
-                return self.montrer_les_membranes(e, &page, Some(PLUS_HAUT));
-            }
-            (PLUS_BAS, _) => {
-                let page = page(liste.debut + MONTREES);
-                return self.montrer_les_membranes(e, &page, Some(PLUS_BAS));
-            }
             (_, Some((_, membrane))) if liste.a_lire => {
                 match e.lues.iter().position(|m| m == membrane) {
                     Some(i) => drop(e.lues.remove(i)),

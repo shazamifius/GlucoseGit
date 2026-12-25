@@ -293,3 +293,122 @@ fn internet_1_la_marque_vient_de_la_porte() {
     let humain = Auteur::d_un_participant("b0b", "Bob (meta.ai)");
     assert!(!vient_d_internet(&humain), "un humain n'est pas une IA");
 }
+
+/// Suit ce que ce document vient d'écrire, et rend qui y a écrit `id`.
+fn suivre_et_lire(
+    p: &mut Provenances,
+    store: &mut crate::store::Store,
+    qui: Option<&Auteur>,
+    (tableau, id): (&str, &str),
+) -> Option<Provenance> {
+    for t in store.journal.prendre_les_ecrits() {
+        suivre_l_ecriture(p, &t, qui, 10);
+    }
+    p.get(tableau)?.get(id).cloned()
+}
+
+/// **Un tableau dupliqué garde la marque** (fiche 561 § 2) : posé d'un coup, ce qu'il porte a ses auteurs, et les
+/// mots d'une IA d'internet restent les siens. Retiré puis rendu, rien ne change de main.
+#[test]
+fn internet_1_un_tableau_duplique_garde_la_marque() {
+    use crate::store::Store;
+    let meta = Auteur::d_un_agent("Meta (meta.ai)");
+    let mut p = Provenances::new();
+    let mut store = Store::new("dupliquer");
+    let ici = store.project.active_board_id.clone();
+    store.add_annotation(&ici, dit("a", "Fais ceci."));
+    suivre_et_lire(&mut p, &mut store, Some(&meta), (&ici, "a")).expect("écrit");
+    store.add_annotation(&ici, dit("b", "À moi."));
+    suivre_et_lire(&mut p, &mut store, None, (&ici, "b")).expect("écrit");
+
+    let double = store.project.clone();
+    let entre = store.importer_un_document(double, "Double", &Default::default(), |_| ());
+    let neuf = entre.expect("entré").remove(0);
+    let dedans = store.board(&neuf).expect("le double").annotations.clone();
+    let (a, b) = (dedans[0].id(), dedans[1].id());
+    assert!(a != "a", "ses nœuds ont d'autres noms");
+    let ecrit = suivre_et_lire(&mut p, &mut store, None, (&neuf, a)).expect("un auteur");
+    assert!(ecrit.ecrit_d_internet(None));
+    assert_eq!(ecrit.par, ["agent Meta (meta.ai)", HUMAIN]);
+    let mien = p[&neuf][b].clone();
+    assert!(!mien.ecrit_d_internet(None));
+    assert_eq!(mien.par, [HUMAIN]);
+
+    store.try_remove_board(&neuf).expect("retiré");
+    let retire = suivre_et_lire(&mut p, &mut store, Some(&meta), (&neuf, b)).expect("connu");
+    assert!(retire.retire.is_some());
+    assert!(store.undo());
+    let rendu = suivre_et_lire(&mut p, &mut store, Some(&meta), (&neuf, b));
+    assert_eq!(rendu, Some(mien), "rendre n'est pas écrire");
+}
+
+/// **Un dossier tracé autour de ses nœuds les prend, pas leurs auteurs** ; annulé, ils reviennent tels quels.
+#[test]
+fn internet_1_un_dossier_trace_autour_garde_les_mains() {
+    use crate::store::Store;
+    use crate::types::CanvasFolder;
+    let meta = Auteur::d_un_agent("Meta (meta.ai)");
+    let mut p = Provenances::new();
+    let mut store = Store::new("tracer");
+    let ici = store.project.active_board_id.clone();
+    store.add_annotation(&ici, dit("a", "Fais ceci."));
+    let avant = suivre_et_lire(&mut p, &mut store, Some(&meta), (&ici, "a"));
+    let mut dossier = CanvasFolder::new("", "Autour", "");
+    (dossier.x, dossier.y) = (-100.0, -100.0);
+    (dossier.width, dossier.height) = (2000.0, 2000.0);
+    store.create_folder(&ici, dossier);
+    let dedans = store.board(&ici).expect("ici").folders[0]
+        .child_board_id
+        .clone();
+    assert!(
+        store.board(&ici).expect("ici").annotations.is_empty(),
+        "pris"
+    );
+    assert_eq!(
+        suivre_et_lire(&mut p, &mut store, None, (&dedans, "a")),
+        avant
+    );
+    assert!(store.undo());
+    assert_eq!(suivre_et_lire(&mut p, &mut store, None, (&ici, "a")), avant);
+}
+
+/// **Un tableau remplacé d'un coup** ne prend à personne ce qui n'y a pas changé.
+#[test]
+fn internet_1_un_tableau_remplace_ne_compte_que_ce_qui_change() {
+    use crate::types::Board;
+    let (meta, autre) = (
+        Auteur::d_un_agent("Meta (meta.ai)"),
+        Auteur::d_un_agent("proteo"),
+    );
+    let tableau = |notes: &[(&str, &str)]| {
+        let mut b = Board::new("b", "B");
+        b.annotations = notes.iter().map(|(id, mots)| dit(id, mots)).collect();
+        b
+    };
+    let geste = |slot| Transaction {
+        edits: vec![Edit::Board { slot }],
+    };
+    let mut p = Provenances::new();
+    let un = tableau(&[("a", "Un"), ("b", "Deux"), ("c", "Trois")]);
+    let deux = tableau(&[("a", "Un"), ("b", "Deux bis")]);
+    suivre_l_ecriture(
+        &mut p,
+        &geste(Slot::inserted(0, un.clone())),
+        Some(&meta),
+        10,
+    );
+    suivre_l_ecriture(&mut p, &geste(Slot::changed(0, un, deux)), Some(&autre), 20);
+    let par = |id: &str| {
+        (
+            p["b"][id].par.join(", "),
+            p["b"][id].le,
+            p["b"][id].retire.is_some(),
+        )
+    };
+    assert_eq!(par("a"), ("agent Meta (meta.ai)".into(), 10, false));
+    assert_eq!(
+        par("b"),
+        ("agent Meta (meta.ai), agent proteo".into(), 20, false)
+    );
+    assert_eq!(par("c"), ("agent Meta (meta.ai)".into(), 10, true));
+}

@@ -1,0 +1,287 @@
+[
+ {
+  "nom": "LIRE-1 — la suite saute une ligne",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": "let fin = (debut + self.tiennent - 1).min(total);",
+  "apres": "let fin = (debut + self.tiennent).min(total);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — couché, le texte reste au-dessus",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": "if w > h && h < COUCHE * s &&",
+  "apres": "if w > h && h < 0.0 * COUCHE * s &&",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — tourner l'écran saute des lignes",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": "Some(if encore { avant[fin] } else { 0 })",
+  "apres": "Some(if encore { avant[fin] + 40 } else { 0 })",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — un texte caché passe pour lu",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": "cache: coupe && reprendre.is_none(),",
+  "apres": "cache: false && coupe,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — ce qui engage n'attend pas",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": "placee.eteintes.extend(&q.apres_lecture);",
+  "apres": "let _ = &mut placee;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — ce qui engage reste éteint une fois lu",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": "if !q.lu && !placee.montre_la_fin() {",
+  "apres": "if !placee.montre_la_fin() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — la marge ne cède pas",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": ".clamp(0.0, MARGE_ECRAN * s);",
+  "apres": ".max(MARGE_ECRAN * s);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — les réponses ne laissent rien au texte",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": "place - fixe - au_moins",
+  "apres": "place - fixe - 0.0 * au_moins",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — les réponses passent sous le clavier",
+  "fichier": "crates/glucose-desktop/src/ui/question/fenetre.rs",
+  "avant": ".sum::<f32>() <= place {",
+  "apres": ".sum::<f32>() <= place.max(1.0e9) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — la sortie part avec les autres",
+  "fichier": "crates/glucose-desktop/src/ui/question/fenetre.rs",
+  "avant": "&& n > 1 && place >= 4.0 * rangee)",
+  "apres": "&& n > 1 && place >= 400.0 * rangee)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — « plus bas » n'a pas sa rangée",
+  "fichier": "crates/glucose-desktop/src/ui/question/fenetre.rs",
+  "avant": "apres = debut + tiennent(libre - rangee);",
+  "apres": "apres = debut + tiennent(libre);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — « plus haut » ne remonte pas",
+  "fichier": "crates/glucose-desktop/src/ui/question/fenetre.rs",
+  "avant": "(avant, debut) = (debut, apres);",
+  "apres": "(avant, debut) = (apres, apres);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — toucher le texte ne fait rien",
+  "fichier": "crates/glucose-desktop/src/ui/question.rs",
+  "avant": ".filter(|(r, _)| dans(*r, px, py))",
+  "apres": ".filter(|(r, _)| dans(*r, px, py) && px < 0.0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — lire la suite répond à la question",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "if self.tourner_la_page(reponse) {",
+  "apres": "if self.tourner_la_page(reponse) && reponse.is_none() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — un réglage fait tout relire",
+  "fichier": "crates/glucose-desktop/src/interactions/question/lire.rs",
+  "avant": "self.ui.texte_lu.clone_from(&question.texte);",
+  "apres": "let _ = &question.texte;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — une autre question passe pour lue",
+  "fichier": "crates/glucose-desktop/src/ui/question/lecture.rs",
+  "avant": "self.lu = self.texte == deja_lu;",
+  "apres": "self.lu = !deja_lu.is_empty();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — Entrée accorde sans qu'on ait lu",
+  "fichier": "crates/glucose-desktop/src/interactions/question/lire.rs",
+  "avant": "if !evidence.is_some_and(|r| placee.eteintes.contains(&r)) {",
+  "apres": "if evidence.is_some() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — Page suivante ne lit rien",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "Key::Named(NamedKey::PageDown) => self.lire_la_suite(),",
+  "apres": "Key::Named(NamedKey::PageDown) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — autoriser une IA n'engage à rien",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "Etape::Accord | Etape::Tout => reponse == Reponse::Oui,",
+  "apres": "Etape::Accord | Etape::Tout => false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lire_1"
+  ]
+ }
+]

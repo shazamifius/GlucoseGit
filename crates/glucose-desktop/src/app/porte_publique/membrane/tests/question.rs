@@ -70,7 +70,7 @@ pub(super) fn meta() -> Client {
     }
 }
 
-fn issue(porte: &Porte, demande: &str) -> Issue {
+pub(super) fn issue(porte: &Porte, demande: &str) -> Issue {
     let g = porte.guichet.lock().expect("le guichet");
     let a = g.autorisations.iter().find(|a| a.demande == demande);
     a.expect("la demande").issue.clone()
@@ -122,9 +122,14 @@ fn acces_560_rien_ne_s_autorise_par_accident() {
     repondre(&mut porte.app, AUTORISER);
     assert_eq!(posee(&porte.app).eteintes, [AUTORISER], "le doigt");
     let rang = |q: &Question| q.choix.iter().position(|(_, r)| *r == AUTORISER);
-    while Some(posee(&porte.app).focus) != rang(posee(&porte.app)) {
-        frapper(&mut porte.app, NamedKey::Tab);
+    // Un tour de ses réponses suffit : Tab qui n'avancerait pas tournerait sans fin.
+    for _ in 0..posee(&porte.app).choix.len() {
+        if Some(posee(&porte.app).focus) != rang(posee(&porte.app)) {
+            frapper(&mut porte.app, NamedKey::Tab);
+        }
     }
+    let q = posee(&porte.app);
+    assert_eq!(Some(q.focus), rang(q), "Tab y mène");
     frapper(&mut porte.app, NamedKey::Enter);
     assert_eq!(posee(&porte.app).eteintes, [AUTORISER], "le clavier");
     assert_eq!(issue(&porte, &demande), Issue::Attente);
@@ -163,12 +168,11 @@ fn acces_560_ce_qu_on_autorise_est_ce_qu_on_a_vu() {
     assert_eq!(dit(app, DUREE), "pour cette fois");
     repondre(app, OU);
     ecrire(app, "missi");
-    assert_eq!(
-        posee(app).choix[0].0,
-        "« Missions »",
-        "{:?}",
-        posee(app).choix
-    );
+    // Son titre d'abord, puis ce qui est rangé dedans ; rien d'autre.
+    let proposees: Vec<&str> = (posee(app).choix.iter())
+        .map(|(dit, _)| dit.as_str())
+        .collect();
+    assert_eq!(proposees, ["« Missions »", "« Dans la sienne »", "Revenir"]);
     frapper(app, NamedKey::Enter);
     assert_eq!(dit(app, OU), "« Missions »");
     assert_eq!(dit(app, LUES), "cette membrane seule");

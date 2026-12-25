@@ -15,7 +15,6 @@
 //! copie, qui que soit celui qui l'a posé, et garde la main qui les a écrits. Taper les mêmes mots n'est pas
 //! copier : un texte tapé naît vide.
 
-use super::effets::Effet;
 use super::mains::vient_d_internet;
 use super::Transaction;
 use crate::persist::histoire::Auteur;
@@ -116,6 +115,9 @@ impl std::ops::DerefMut for Provenances {
 ///
 /// **Ranger n'est pas écrire** (🐞 225) : un nœud qui quitte un tableau et arrive sur un autre dans
 /// le même geste, sous le même nom et avec les mêmes mots, garde ses mains et leur date.
+///
+/// **Un tableau posé d'un coup dit aussi qui a écrit ce qu'il porte** : dupliqué, rapporté, né d'un dossier tracé
+/// autour de ses nœuds. Ils n'avaient aucun auteur, et les mots d'une IA d'internet y perdaient leur marque.
 pub fn suivre_l_ecriture(
     provenances: &mut Provenances,
     transaction: &Transaction,
@@ -125,10 +127,7 @@ pub fn suivre_l_ecriture(
     let mots = auteur.and_then(Auteur::en_mots);
     let qui = mots.as_deref().unwrap_or(HUMAIN);
     let mut partis: HashMap<String, (Provenance, u64)> = HashMap::new();
-    for effet in transaction.effets() {
-        let Effet::Noeud(t) = effet else {
-            continue;
-        };
+    for t in transaction.noeuds_touches() {
         if !t.apres {
             let tableau = provenances.get_mut(&t.board);
             if let Some(p) = tableau.and_then(|b| b.get_mut(&t.id)) {

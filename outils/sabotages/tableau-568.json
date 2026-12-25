@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "INTERNET-1 — un tableau posé d'un coup n'a pas d'auteurs",
+  "fichier": "crates/glucose-core/src/store/journal/effets.rs",
+  "avant": "(Edit::Board { slot }, _) => touches.extend(dans_le_tableau(slot)),",
+  "apres": "(Edit::Board { .. }, _) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — un tableau retiré garde ses nœuds en place",
+  "fichier": "crates/glucose-core/src/store/journal/effets.rs",
+  "avant": "partis.map(|(id, (sorte, mots))| toucher",
+  "apres": "partis.take(0).map(|(id, (sorte, mots))| toucher",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — un tableau remplacé est tout entier récrit",
+  "fichier": "crates/glucose-core/src/store/journal/effets.rs",
+  "avant": "let existait = ancien.is_some();",
+  "apres": "let existait = ancien.is_some() && false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — les mots d'avant se perdent",
+  "fichier": "crates/glucose-core/src/store/journal/effets.rs",
+  "avant": "let textes = [ancien.and_then(|(_, m)| m), mots];",
+  "apres": "let textes = [ancien.and_then(|(_, m)| m.filter(|_| false)), mots];",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1"
+  ]
+ }
+]

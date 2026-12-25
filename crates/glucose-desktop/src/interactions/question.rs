@@ -22,16 +22,18 @@ use crate::ui::question::{
 use winit::keyboard::{Key, NamedKey};
 
 pub(crate) mod frappe;
+mod lire;
 
 impl GlucoseApp {
     /// **Pose cette question** ; sa réponse déclenchera `suite`.
-    pub(crate) fn demander(&mut self, question: Question, suite: Suite) {
+    pub(crate) fn demander(&mut self, mut question: Question, suite: Suite) {
         debug_assert!(
             (question.choix.iter().enumerate())
                 .all(|(i, (_, r))| question.choix[..i].iter().all(|(_, autre)| autre != r)),
             "deux rangées répondent la même chose : {:?}",
             question.choix
         );
+        question.a_lire_d_abord(&suite, &self.ui.texte_lu);
         if let Some((_, remplacee)) = self.ui.question.replace((question, suite)) {
             self.laisser(remplacee);
         }
@@ -136,12 +138,16 @@ impl GlucoseApp {
             }
             Key::Named(NamedKey::Enter) => {
                 let retenue = evidence_retenue(question);
+                if self.lire_avant_d_accorder() {
+                    return true;
+                }
                 if !retenue && !self.la_question_attend(None) {
                     let reponse =
                         (self.ui.question.as_ref()).and_then(|(q, _)| reponse_en_evidence(q));
                     self.repondre_a_la_question(reponse);
                 }
             }
+            Key::Named(NamedKey::PageDown) => self.lire_la_suite(),
             Key::Named(NamedKey::Escape | NamedKey::BrowserBack) => {
                 let reponse = echappatoire(question);
                 self.repondre_a_la_question(reponse);
@@ -207,6 +213,10 @@ impl GlucoseApp {
         // Épingler non plus (RECENTS-3).
         if let Some(Reponse::Epingler(rang)) = reponse {
             self.epingler_dans_la_palette(rang);
+            return;
+        }
+        // Lire la suite, ou voir les autres réponses, non plus (LIRE-1).
+        if self.tourner_la_page(reponse) {
             return;
         }
         let Some((question, suite)) = self.ui.question.take() else {

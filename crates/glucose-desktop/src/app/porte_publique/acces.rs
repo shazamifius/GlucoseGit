@@ -116,6 +116,15 @@ impl EnCours {
         }
     }
 
+    /// Cette réponse donne-t-elle un accès (LIRE-1) ?
+    pub(crate) fn donne(&self, reponse: Reponse) -> bool {
+        match self.etape {
+            Etape::Accord | Etape::Tout => reponse == Reponse::Oui,
+            Etape::Avant => reponse == TOUT,
+            Etape::Membranes(_) => false,
+        }
+    }
+
     /// Le nom dont elle signera.
     pub(super) fn signature(&self) -> String {
         signer_d_internet(&self.client.nom, &self.client.hote)
@@ -362,6 +371,7 @@ impl GlucoseApp {
             (Etape::Accord, _) => match &e.pour {
                 Pour::Demande { demande, .. } => {
                     self.donner(demande, Issue::Refusee);
+                    self.lancement.agents.acces.tues.taire(&e.client.hote);
                 }
                 Pour::Avant { .. } => self.montrer_l_acces(e.a(Etape::Avant), None),
             },
@@ -376,7 +386,7 @@ impl GlucoseApp {
                 let dit = self.retirer_l_ia(&e.client.id);
                 self.ui.show_toast_a_lire(dit);
             }
-            (Etape::Avant, _) => self.lancement.agents.acces.plus_tard(e.client.id),
+            (Etape::Avant, _) => self.lancement.agents.acces.tues.taire(&e.client.hote),
         }
     }
 
@@ -506,11 +516,11 @@ impl GlucoseApp {
         }
     }
 
-    /// **Un accès d'avant attend** (ACCES-4) : la question se pose, si l'écran est libre et s'il n'a pas répondu
-    /// « Plus tard » depuis que Glucose est ouvert. La liste de la porte la rouvre quand il veut.
+    /// **Un accès d'avant attend** (ACCES-4) : la question se pose, si l'écran est libre et s'il n'a répondu ni
+    /// « Plus tard » ni « Refuser » à cette adresse (TUES-1). La liste de la porte la rouvre quand il veut.
     pub(super) fn demander_pour_un_acces_d_avant(&mut self, accord: &Accord) {
-        let remis = self.lancement.agents.acces.est_remis(&accord.client_id);
-        if remis || self.ui.question.is_some() {
+        let se_tait = self.lancement.agents.acces.tues.se_tait(&accord.hote);
+        if se_tait || self.ui.question.is_some() {
             return;
         }
         let e = EnCours::avant(
@@ -527,7 +537,8 @@ impl GlucoseApp {
         let accord =
             (etat.ok()).and_then(|e| e.accords.into_iter().find(|a| a.client_id == client_id));
         if let Some(accord) = accord {
-            self.lancement.agents.acces.oublier(client_id);
+            let tues = &mut self.lancement.agents.acces.tues;
+            tues.laisser_demander(&accord.hote);
             self.demander_pour_un_acces_d_avant(&accord);
         }
     }

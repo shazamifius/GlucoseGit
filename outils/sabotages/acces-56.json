@@ -97,8 +97,8 @@
  {
   "nom": "La visite ne se lit plus à côté du bouton",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
-  "avant": "                texte: a.visite(maintenant),",
-  "apres": "                texte: String::new(),",
+  "avant": "                Famille::IaARetirer,\n                a.visite(maintenant),",
+  "apres": "                Famille::IaARetirer,\n                String::new(),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -249,8 +249,8 @@
  {
   "nom": "Une liste longue sort de l'écran",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
-  "avant": "        let fin = (debut + place).min(accords.len());",
-  "apres": "        let fin = accords.len();",
+  "avant": "        let fin = (debut + place).min(rangees.len());",
+  "apres": "        let fin = rangees.len();",
   "cmd": [
    "bash",
    "outils/borne.sh",

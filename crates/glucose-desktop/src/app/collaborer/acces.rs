@@ -35,6 +35,7 @@ impl GlucoseApp {
         let mut liste = self.lister_les_ia(place);
         let ia = match (liste.texte.as_str(), liste.precisions.is_empty()) {
             ("", _) => "Les IA de la porte : aucune.".to_string(),
+            (refusees, _) if liste.personne => format!("Les IA de la porte : aucune.\n{refusees}"),
             (pourquoi, true) => format!("Les IA de la porte :\n{pourquoi}"),
             (permis, false) => {
                 format!("Les IA de la porte, la visite la plus ancienne d'abord :\n{permis}")

@@ -27,8 +27,8 @@ impl Part {
 
     fn touche(&self, autre: &Part) -> bool {
         match (self, autre) {
-            (Part::Tout, Part::Tout) => true,
-            (Part::Tout, Part::Ces(t, _)) | (Part::Ces(t, _), Part::Tout) => !t.is_empty(),
+            // Qui lit tout n'apprend rien de personne : `tient_dans` le dit, même d'une IA qui n'écrit pas.
+            (Part::Tout, _) | (_, Part::Tout) => true,
             (Part::Ces(t, a), Part::Ces(u, b)) => t == u && !a.is_disjoint(b),
         }
     }
