@@ -167,7 +167,9 @@ mod tests {
     fn test_ecran_1_l_ecran_passe_avant_le_souvenir() {
         use crate::present::gpu::succession::carte_de_depart;
         if crate::present::gpu::succession::carte_imposee().is_some() {
-            return; // `GLUCOSE_CARTE` tranche avant tout, et c'est voulu.
+            // `GLUCOSE_CARTE` tranche avant tout, et c'est voulu.
+            crate::sautee::sautee("un choix de carte laissé libre par GLUCOSE_CARTE", false);
+            return;
         }
         let dossier = std::env::temp_dir().join(format!("glucose-ecran-1-{}", std::process::id()));
         let chemin = dossier.join(crate::present::souvenir::FICHIER);
@@ -221,9 +223,11 @@ mod tests {
         // SAFETY: la fenêtre créée plus haut par ce même fil, détruite une seule fois.
         let _ = unsafe { DestroyWindow(fenetre) };
         crate::dire_erreur!("ECRAN-1 sur cette machine : {lu:x?}");
-        if let Some(((vendeur, _), _)) = lu {
-            assert_ne!(vendeur, 0, "une carte sans vendeur : la lecture est fausse");
-        }
+        let Some(((vendeur, _), _)) = lu else {
+            crate::sautee::sautee("un écran et sa carte", false);
+            return;
+        };
+        assert_ne!(vendeur, 0, "une carte sans vendeur : la lecture est fausse");
     }
 
     /// **Quand l'écran a tranché, il n'y a pas d'arbitre** : c'est ce qui arrête le balancier.

@@ -1,0 +1,114 @@
+[
+ {
+  "nom": "SAUTÉE-2 — une épreuve se tait",
+  "fichier": "crates/glucose-desktop/src/plateforme/ecran.rs",
+  "avant": "            crate::sautee::sautee(\"un choix de carte laissé libre par GLUCOSE_CARTE\", false);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "epreuves_muettes_suite"
+  ]
+ },
+ {
+  "nom": "SAUTÉE-2 — une porte ne dit plus rien",
+  "fichier": "crates/glucose-desktop/src/present/banc_gpu.rs",
+  "avant": "    crate::sautee::sautee(\"une carte graphique\", carte_exigee());\n",
+  "apres": "    let _ = carte_exigee();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "epreuves_muettes_suite"
+  ]
+ },
+ {
+  "nom": "SAUTÉE-2 — le lecteur prend une phrase pour un appel",
+  "fichier": "crates/glucose-desktop/tests/epreuves_muettes_suite.rs",
+  "avant": "            '\"' => dedans = !dedans,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "epreuves_muettes_suite"
+  ]
+ },
+ {
+  "nom": "SAUTÉE-2 — la sortie d'une fermeture compte",
+  "fichier": "crates/glucose-desktop/tests/epreuves_muettes_suite.rs",
+  "avant": "            return None;\n        }\n        bloc",
+  "apres": "            bloc = None;\n        }\n        bloc",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "epreuves_muettes_suite"
+  ]
+ },
+ {
+  "nom": "SAUTÉE-2 — une épreuve ignorée compte",
+  "fichier": "crates/glucose-desktop/tests/epreuves_muettes_suite.rs",
+  "avant": "&& !ignoree,",
+  "apres": "&& (true || !ignoree),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "epreuves_muettes_suite"
+  ]
+ },
+ {
+  "nom": "SAUTÉE-2 — une épreuve sous condition de système s'oublie",
+  "fichier": "crates/glucose-desktop/tests/epreuves_muettes_suite.rs",
+  "avant": "a.ends_with(\", test)]\")",
+  "apres": "a.ends_with(\", essai)]\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "epreuves_muettes_suite"
+  ]
+ },
+ {
+  "nom": "SAUTÉE-2 — une porte importée se perd",
+  "fichier": "crates/glucose-desktop/tests/epreuves_muettes_suite.rs",
+  "avant": "mots.any(|m| m == nom)",
+  "apres": "mots.any(|m| m == nom && m.is_empty())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "epreuves_muettes_suite"
+  ]
+ },
+ {
+  "nom": "SAUTÉE-2 — une fonction qui passe par une porte se perd",
+  "fichier": "crates/glucose-desktop/tests/epreuves_muettes_suite.rs",
+  "avant": "        portes.extend(neuves);\n",
+  "apres": "        let _ = &mut portes;\n        return portes;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "epreuves_muettes_suite"
+  ]
+ }
+]

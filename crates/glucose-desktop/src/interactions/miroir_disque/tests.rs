@@ -209,7 +209,12 @@ fn test_un_dossier_illisible_reste_une_tuile_qui_y_mene() {
     std::fs::create_dir_all(&ferme).expect("dossier");
     std::fs::set_permissions(&ferme, std::fs::Permissions::from_mode(0o000)).expect("fermé");
     if std::fs::read_dir(&ferme).is_ok() {
-        return; // Le super-utilisateur lit tout : l'épreuve n'a rien à dire ici.
+        // Le super-utilisateur lit tout : l'épreuve n'a rien à dire ici.
+        crate::sautee::sautee(
+            "un compte ordinaire (celui-ci est le super-utilisateur)",
+            false,
+        );
+        return;
     }
     let mut app = app();
     app.drop_files(std::slice::from_ref(&ferme));
