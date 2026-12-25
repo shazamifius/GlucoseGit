@@ -508,6 +508,22 @@ fn arrivee_4_partager_le_sien_n_est_pas_arriver() {
     assert_eq!(l_histoire(&mut app).arrivee, None);
 }
 
+/// **Quitté avant que l'arrivée ait pu s'écrire** : le document ouvert ensuite n'en hérite pas.
+#[test]
+fn arrivee_5_elle_ne_passe_pas_au_document_suivant() {
+    let d = dossier("arrivee-suivant");
+    let mut app = entre(&d);
+    bob_ecrit(&mut app, 4, "b0b-1");
+    app.salle_a_jour(4);
+    assert!(app.disque.arrivee_a_dire, "aveugle : rien n'attendait");
+    app.open_from(un_document_prive(&d));
+    app.store.add_board("Neuf");
+    app.consigner();
+    let o = l_histoire(&mut app);
+    assert!(!o.gestes.is_empty(), "aveugle : rien ne s'est écrit");
+    assert_eq!(o.arrivee, None, "il est né ici");
+}
+
 /// Combien d'entrées d'arrivée ce fichier porte : la lecture n'en garde qu'une, leur en-tête les compte toutes.
 fn combien_d_arrivees(chemin: &Path) -> usize {
     use glucose_core::persist::histoire::nature::ARRIVEE;

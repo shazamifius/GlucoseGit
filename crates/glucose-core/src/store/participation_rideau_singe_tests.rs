@@ -140,6 +140,8 @@ struct Joueur {
     ecrits: Vec<String>,
     /// Ce qu'il a écrit dans un rideau fermé, et que rien n'a ouvert depuis : personne ne le reçoit.
     seule: Vec<String>,
+    /// Un nœud revenu porte un nom neuf : ce nom, et le mot qu'il dit.
+    revenus: BTreeMap<String, String>,
     /// Le document à des moments d'avant : la Time Machine.
     passes: Vec<Project>,
 }
@@ -155,6 +157,7 @@ impl Joueur {
             coupe: false,
             ecrits: Vec::new(),
             seule: Vec::new(),
+            revenus: BTreeMap::new(),
         }
     }
 
@@ -325,6 +328,7 @@ impl Joueur {
             3..=5 => self.ecrire(p, parmi(&tous)),
             6 => self.toucher(p, parmi(&tous), false),
             7 if r.defaire => self.toucher(p, parmi(&tous), true),
+            7 if r.rendre => self.retirer_un_mot(p, parmi(&siens)),
             8 if r.defaire => format!("Ctrl+Z : {}", self.s.undo()),
             9 if r.defaire => format!("Ctrl+Y : {}", self.s.redo()),
             10 => {
@@ -376,8 +380,17 @@ impl Joueur {
         };
         let dit = self.s.ce_que_rendrait(&passe, id, true);
         let fait = self.s.rendre_un_noeud(&passe, id, true);
+        let mot = self
+            .revenus
+            .get(*id)
+            .map_or(*id, String::as_str)
+            .to_string();
         if dit.is_ok_and(|rendu| rendu.pour_tous) {
-            self.seule.retain(|mot| mot != id);
+            self.seule.retain(|m| *m != mot);
+        }
+        // Revenu dans un rideau fermé, il en partira quand on l'ouvrira. Revenu ailleurs, son nom n'excuse rien.
+        if let Some((_, nom)) = fait.as_ref().filter(|(t, _)| est_d_ici(t)) {
+            self.revenus.insert(nom.clone(), mot);
         }
         format!("rend {id} du moment {i} : {dit:?}, {fait:?}")
     }
@@ -457,13 +470,25 @@ impl Joueur {
         )
     }
 
+    /// Retire un de ses mots, de sa main : il ne manquera à personne, et pourra revenir.
+    fn retirer_un_mot(&mut self, p: &Pas, ou: Option<String>) -> String {
+        let phrase = self.toucher(p, ou, true);
+        let s = &self.s;
+        self.ecrits.retain(|mot| a_le_mot(s, mot));
+        phrase
+    }
+
     /// Après son geste : un mot de ses rideaux ouverts n'est plus à lui seul. Rend ce qui a bougé chez un autre appareil.
     fn apres_son_geste(&mut self, avant: &[(String, BTreeMap<String, String>)]) -> Option<String> {
         // Ses dossiers compris : leurs tableaux portent le nom du rideau.
         let tableaux = self.s.project.boards.iter().map(|b| &b.id);
         for t in tableaux.filter(|t| rideau_dit(t).is_some_and(|r| !est_d_ici(r))) {
             let part = textes(&self.s, t);
-            self.seule.retain(|mot| !part.contains_key(mot));
+            let dits: Vec<&String> = part
+                .keys()
+                .map(|n| self.revenus.get(n).unwrap_or(n))
+                .collect();
+            self.seule.retain(|mot| !dits.contains(&mot));
         }
         // Retirer sa membrane le peut, à un appareil du même propriétaire.
         let la = |t: &str| self.s.project.boards.iter().any(|b| b.id == t);
