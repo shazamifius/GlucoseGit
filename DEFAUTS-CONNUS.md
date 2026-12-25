@@ -59,8 +59,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Dans un canevas partagé, une photo peut rester grise.** Le serveur ne garde pas les photos : elle vient quand
   quelqu'un qui l'a est connecté.
   *En attendant* : demandez à qui l'a posée d'ouvrir le canevas.
-- **Qui rejoint un canevas partagé n'en voit pas le passé.** Sa Time Machine commence le jour où il est entré.
-  *En attendant* : demandez à quelqu'un qui était là avant d'y chercher.
+- **Qui rejoint un canevas partagé en voit le passé à la mauvaise heure.** Sa Time Machine montre ce qui s'est fait depuis
+  le partage, mais tout y porte l'heure de son arrivée.
+  *En attendant* : pour savoir quand une chose s'est faite, demandez à quelqu'un qui était là.
 - **Mis devant ou derrière sans réseau, un élément reprend sa place d'avant au retour.** Dans un canevas partagé
   seulement ; son texte et sa position sont gardés.
   *En attendant* : refaites ce geste une fois relié.
