@@ -9,6 +9,7 @@ use super::une_ligne_par_ia;
 use crate::agents::porte;
 use crate::agents::publique::accords::{self, Accord, Duree};
 use crate::app::agents::a_present;
+use crate::app::collaborer::RANGS;
 use crate::app::GlucoseApp;
 use crate::persist::documents::MONTRES;
 use crate::plateforme::politique::{self, Sortie};
@@ -18,7 +19,10 @@ use std::sync::PoisonError;
 /// « Retirer » : `RETIRER + rang` parmi les IA montrées. Les autres nombres sont à Collaborer.
 const RETIRER: usize = 100;
 /// « Répondre » : un accès d'avant, qui attend de savoir ce qu'il garde (ACCES-4).
-const REPONDRE: usize = 200;
+const REPONDRE: usize = 600;
+/// Collaborer montre cette liste et celle des appareils, et y répond par les mêmes rangs : « Répondre à
+/// Claude » ne doit jamais fermer la porte à quelqu'un.
+const _: () = assert!(RETIRER + MONTRES <= RANGS.start && RANGS.end <= REPONDRE);
 /// Les rangées « ↑ / ↓ » d'une liste plus longue que l'écran.
 const PLUS_HAUT: Reponse = Reponse::Choix(31);
 const PLUS_BAS: Reponse = Reponse::Choix(32);

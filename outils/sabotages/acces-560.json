@@ -405,6 +405,36 @@
   ]
  },
  {
+  "nom": "PASSE-1 — donner tout ne dit pas ce qui passe",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "if matches!(e.etape, Etape::Tout | Etape::Avant) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_560"
+  ]
+ },
+ {
+  "nom": "PASSE-1 — un accès d'avant en lecture passe pour écrire",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/passe.rs",
+  "avant": "if lecture { Part::rien() } else { Part::Tout }",
+  "apres": "{ let _ = lecture; Part::Tout }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_560"
+  ]
+ },
+ {
   "nom": "MARQUE-1 — l'accès d'un autre document se montre ici",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/marque.rs",
   "avant": ".filter(|(_, chez)| Some(&chez.document) == document.as_ref())",

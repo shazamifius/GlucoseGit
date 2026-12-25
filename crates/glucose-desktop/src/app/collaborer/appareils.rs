@@ -32,6 +32,8 @@ const TITRE: &str = "Collaborer › Les accès › Qui est entré";
 const RETOUR: &str = "Retour";
 /// Ce que la fenêtre montre au plus : les derniers venus ; au-delà, elle le dit.
 const MONTRES: usize = 12;
+/// Tous ces rangs : une autre liste montrée par Collaborer n'en prend aucun.
+pub(crate) const RANGS: std::ops::Range<usize> = FERMER_A..IA_NON + MONTRES;
 
 /// Ce que l'administrateur a reçu de la salle, et à qui il s'apprête à fermer la porte.
 #[derive(Default)]

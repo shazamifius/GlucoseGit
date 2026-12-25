@@ -322,7 +322,7 @@ fn acces_560_un_acces_d_avant_attend_sa_reponse() {
         assert!(porte.app.ui.question.is_none(), "« Plus tard » se tient");
         porte.app.montrer_les_ia();
         assert_eq!(posee(&porte.app).choix[0].0, "Répondre à Meta (meta.ai)");
-        repondre(&mut porte.app, Touche::Choix(200));
+        repondre(&mut porte.app, Touche::Choix(600));
         assert_eq!(en_cours(&porte.app).client.nom, "Meta");
     }
 }
@@ -472,4 +472,55 @@ fn acces_560_la_question_dit_ce_qui_passe_d_une_ia_a_l_autre() {
             );
         }
     }
+}
+
+/// **Tout le document, à côté d'une IA qui n'a qu'une membrane** : ce que lit la première peut arriver chez la
+/// seconde, si la première écrit. Les deux questions qui donnent tout le disent.
+#[test]
+fn acces_560_donner_tout_dit_aussi_ce_qui_passe() {
+    const PASSE: &str =
+        "Claude (claude.ai) lit aussi ici : ce que lit Meta (meta.ai) peut arriver chez claude.ai.";
+    let claude = |porte: &Porte| {
+        let document = porte.app.document_tenu().expect("un numéro");
+        let ou = (enclos::T.to_string(), "m".to_string());
+        Accord {
+            client_id: "https://claude.ai/mcp".into(),
+            nom: "Claude".into(),
+            hote: "claude.ai".into(),
+            ..accord(Droits::Membrane(
+                Chez::neuf(document, ou, Vec::new()).expect("du hasard"),
+            ))
+        }
+    };
+    for (droits, passe) in [(Droits::Ecrire, true), (Droits::Lire, false)] {
+        let mut porte = ouverte("acces-560-avant-passe", vec![d_avant(droits)]);
+        let claude = claude(&porte);
+        porte
+            .guichet
+            .lock()
+            .expect("le guichet")
+            .etat
+            .accorder(claude);
+        porte.appeler("glucose_lire", &Json::objet([]));
+        assert_eq!(posee(&porte.app).texte.contains(PASSE), passe);
+    }
+    let mut porte = ouverte("acces-560-tout-passe", vec![]);
+    let claude = claude(&porte);
+    porte
+        .guichet
+        .lock()
+        .expect("le guichet")
+        .etat
+        .accorder(claude);
+    demander_la_porte(&mut porte, meta());
+    assert!(
+        !posee(&porte.app).texte.contains(PASSE),
+        "rien n'est encore choisi"
+    );
+    repondre(&mut porte.app, TOUT);
+    let texte = &posee(&porte.app).texte;
+    assert!(
+        texte.contains(&format!("Si elle écrit : {PASSE}")),
+        "{texte}"
+    );
 }

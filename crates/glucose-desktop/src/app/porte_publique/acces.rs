@@ -59,7 +59,7 @@ pub enum Pour {
     /// Une IA qui demande la porte : sa demande au guichet, et le code de sa page.
     Demande { demande: String, code: String },
     /// Une IA qui l'a depuis avant, sur tout le document : ce que son accès permet.
-    Avant { permis: String },
+    Avant { permis: String, ecrit: bool },
 }
 
 /// La membrane où elle écrira.
@@ -121,6 +121,7 @@ impl EnCours {
         Self {
             pour: Pour::Avant {
                 permis: a.permis(maintenant),
+                ecrit: a.portee().ecrire,
             },
             client: Client {
                 id: a.client_id.clone(),
@@ -310,12 +311,18 @@ impl GlucoseApp {
             Etape::Tout => question_tout_le_document(&e),
             Etape::Avant => {
                 let permis = match &e.pour {
-                    Pour::Avant { permis } => permis.as_str(),
+                    Pour::Avant { permis, .. } => permis.as_str(),
                     Pour::Demande { .. } => "",
                 };
                 question_d_avant(&e, permis)
             }
         };
+        // Tout le document se partage aussi : « Accord » l'a déjà dit dans son texte.
+        if matches!(e.etape, Etape::Tout | Etape::Avant) {
+            if let Some(dit) = self.ce_qui_passe_d_une_ia_a_l_autre(&e) {
+                question.texte.push_str(&format!("\n\n{dit}"));
+            }
+        }
         let rang = |r| question.choix.iter().position(|(_, c)| *c == r);
         if let Some(rang) = evidence.and_then(rang) {
             question.focus = rang;
