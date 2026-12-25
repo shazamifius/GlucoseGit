@@ -215,3 +215,63 @@ fn test_popup_1_le_travail_sans_nom_qu_on_quitte_pose_la_question() {
         .annotations
         .is_empty());
 }
+
+/// **Un rang ne veut dire qu'une chose sous une même suite**, dans tout le code : une question se compose à
+/// plusieurs endroits (Collaborer, neuf fichiers), et deux constantes du même rang y feraient répondre l'une
+/// pour l'autre. Une rangée qui en porte un numéro calculé a sa [`Famille`](crate::ui::question::Famille).
+#[test]
+fn question_560_un_rang_ne_veut_dire_qu_une_chose_sous_une_suite() {
+    use std::collections::{BTreeMap, BTreeSet};
+    let racine = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut dossiers = vec![racine];
+    // Pour chaque suite et chaque rang, les noms que le code lui donne.
+    let mut noms: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
+    while let Some(d) = dossiers.pop() {
+        for f in std::fs::read_dir(d).expect("les sources").flatten() {
+            let chemin = f.path();
+            if chemin.is_dir() {
+                dossiers.push(chemin);
+                continue;
+            }
+            // Ceux-là aiguillent les suites, ils ne posent rien.
+            let aiguille = [
+                "interactions/question.rs",
+                "ui/question.rs",
+                "interactions/video.rs",
+            ];
+            let nom = chemin.to_string_lossy().replace('\\', "/");
+            if !nom.ends_with(".rs")
+                || nom.contains("tests")
+                || aiguille.iter().any(|a| nom.ends_with(a))
+            {
+                continue;
+            }
+            let texte = std::fs::read_to_string(&chemin).expect("une source");
+            // Ses épreuves en ligne parlent d'autres suites que la sienne.
+            let texte = texte.split("\nmod tests {").next().unwrap_or_default();
+            let lignes = texte.lines().filter(|l| !l.trim_start().starts_with("//"));
+            let texte = lignes.collect::<Vec<_>>().join(" ");
+            let rangs: Vec<(&str, &str)> = (texte.split("const ").skip(1))
+                .filter_map(|c| c.split_once(": Reponse ="))
+                .filter_map(|(nom, reste)| {
+                    let rang = reste.trim_start().strip_prefix("Reponse::Choix(")?;
+                    Some((nom, rang.split_once(')')?.0))
+                })
+                .collect();
+            for suite in texte.split("Suite::").skip(1) {
+                let suite: String = suite.chars().take_while(|c| c.is_alphanumeric()).collect();
+                for (nom, rang) in &rangs {
+                    let noms = noms.entry((suite.clone(), rang.to_string())).or_default();
+                    noms.insert(nom.to_string());
+                }
+            }
+        }
+    }
+    let de_collaborer = noms.keys().filter(|(s, _)| s == "Collaborer").count();
+    assert!(
+        de_collaborer > 20,
+        "la lecture des sources ne voit plus rien : {de_collaborer}"
+    );
+    noms.retain(|_, n| n.len() > 1);
+    assert!(noms.is_empty(), "un rang, deux sens : {noms:#?}");
+}

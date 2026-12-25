@@ -8,7 +8,7 @@ use super::CanevasPartage;
 use crate::app::GlucoseApp;
 use crate::salle::lien::appareils::{self, Appareil, Liste, Mot};
 use crate::salle::lien::{self, Lien, Moi, Ordre};
-use crate::ui::question::{Question, Reponse, Suite};
+use crate::ui::question::{Famille, Question, Reponse, Suite};
 use glucose_core::salle::code::Code;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -19,15 +19,8 @@ const CONFIRMER: Reponse = Reponse::Choix(26);
 const IA_LIBRES: Reponse = Reponse::Choix(27);
 const IA_SUR_DEMANDE: Reponse = Reponse::Choix(28);
 const OUVRIR_QUAND_MEME: Reponse = Reponse::Choix(43);
-/// « Laisser cet appareil brancher une IA » : `IA_OUI + rang` ; « les lui retirer » : `IA_NON + rang`.
-const IA_OUI: usize = 400;
-const IA_NON: usize = 500;
 const DEMANDE_RECUE: &str =
     "Un appareil demande à brancher une IA : Collaborer → Les accès → Qui est entré.";
-/// « Fermer la porte à cet appareil » : `FERMER_A + rang` dans la liste reçue.
-const FERMER_A: usize = 200;
-/// « La lui rouvrir » : `ROUVRIR_A + rang`.
-const ROUVRIR_A: usize = 300;
 const TITRE: &str = "Collaborer › Les accès › Qui est entré";
 const RETOUR: &str = "Retour";
 /// Ce que la fenêtre montre au plus : les derniers venus ; au-delà, elle le dit.
@@ -107,17 +100,17 @@ fn page(liste: Option<&Liste>, maintenant: u64) -> (String, Vec<(String, Reponse
             for (rang, a) in l.appareils.iter().take(MONTRES).enumerate() {
                 lignes.push(ligne(a, maintenant));
                 if a.banni {
-                    let reponse = Reponse::Choix(ROUVRIR_A + rang);
+                    let reponse = Reponse::De(Famille::AppareilARouvrir, rang);
                     choix.push((format!("Rouvrir à {}", nom(a)), reponse));
                 } else if a.grade != "admin" {
                     if !l.ia_libre && a.ia == 1 {
-                        let reponse = Reponse::Choix(IA_OUI + rang);
+                        let reponse = Reponse::De(Famille::IaPermise, rang);
                         choix.push((format!("Laisser {} brancher une IA", nom(a)), reponse));
                     } else if !l.ia_libre && a.ia == 2 {
-                        let reponse = Reponse::Choix(IA_NON + rang);
+                        let reponse = Reponse::De(Famille::IaRefusee, rang);
                         choix.push((format!("Retirer les IA à {}", nom(a)), reponse));
                     }
-                    let reponse = Reponse::Choix(FERMER_A + rang);
+                    let reponse = Reponse::De(Famille::AppareilAFermer, rang);
                     choix.push((format!("Fermer la porte à {}…", nom(a)), reponse));
                 }
             }
@@ -346,10 +339,9 @@ impl GlucoseApp {
             NOUVEAUX | OUVRIR_QUAND_MEME => appareils::dire_ouvrir_aux_nouveaux(),
             IA_LIBRES => appareils::dire_ia_libre(true),
             IA_SUR_DEMANDE => appareils::dire_ia_libre(false),
-            Reponse::Choix(n) if (IA_OUI..IA_NON + MONTRES).contains(&n) => {
-                let oui = n < IA_NON;
-                match self.appareil_du_rang(n - if oui { IA_OUI } else { IA_NON }) {
-                    Some(a) => appareils::dire_ia_accord(&a.id, oui),
+            Reponse::De(famille @ (Famille::IaPermise | Famille::IaRefusee), rang) => {
+                match self.appareil_du_rang(rang) {
+                    Some(a) => appareils::dire_ia_accord(&a.id, famille == Famille::IaPermise),
                     None => return true,
                 }
             }
@@ -357,16 +349,14 @@ impl GlucoseApp {
                 Some(id) => appareils::dire_bannir(&id),
                 None => return true,
             },
-            Reponse::Choix(n) if (FERMER_A..ROUVRIR_A).contains(&n) => {
-                self.demander_de_fermer_a(n - FERMER_A);
+            Reponse::De(Famille::AppareilAFermer, rang) => {
+                self.demander_de_fermer_a(rang);
                 return true;
             }
-            Reponse::Choix(n) if (ROUVRIR_A..ROUVRIR_A + MONTRES).contains(&n) => {
-                match self.appareil_du_rang(n - ROUVRIR_A) {
-                    Some(a) => appareils::dire_pardonner(&a.id),
-                    None => return true,
-                }
-            }
+            Reponse::De(Famille::AppareilARouvrir, rang) => match self.appareil_du_rang(rang) {
+                Some(a) => appareils::dire_pardonner(&a.id),
+                None => return true,
+            },
             _ => return false,
         };
         self.dire_a_la_salle(message);

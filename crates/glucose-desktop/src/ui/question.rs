@@ -75,11 +75,32 @@ pub enum Reponse {
     Annuler,
     /// Le n-ième élément d'une liste — un document à ouvrir.
     Choix(usize),
+    /// **La n-ième rangée d'une liste qui en côtoie d'autres** sous la même suite : son nom dit laquelle.
+    De(Famille, usize),
     /// **Faire défiler la liste** de tant de rangées, sans répondre : les rangées « ↑ / ↓ »
     /// de la palette (fiche 72). La question reste posée.
     Defiler(isize),
     /// **Épingler le n-ième document**, ou le détacher (RECENTS-3), sans répondre non plus.
     Epingler(usize),
+}
+
+/// **De quelle liste est cette rangée.** Collaborer en montre plusieurs, à qui une seule suite répond : distinguées
+/// par des nombres (« 200 et plus : fermer la porte »), deux ont fini par prendre les mêmes, et « Répondre à
+/// Claude » aurait fermé la porte à quelqu'un (fiche 560).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Famille {
+    /// Une IA de la porte publique, à retirer.
+    IaARetirer,
+    /// La même, qui attend de savoir ce qu'elle garde.
+    IaARepondre,
+    /// Un appareil du canevas partagé : lui fermer la porte, la lui rouvrir.
+    AppareilAFermer,
+    AppareilARouvrir,
+    /// Laisser cet appareil brancher une IA, ou le lui retirer.
+    IaPermise,
+    IaRefusee,
+    /// Une membrane à donner à une IA.
+    Membrane,
 }
 
 /// **Ce qu'une réponse déclenche** : la suite de la question, que

@@ -91,7 +91,7 @@ impl GlucoseApp {
         match (&e.etape, &e.ou) {
             (Etape::Tout | Etape::Avant, _) => Some(Etendue {
                 lit: Part::Tout,
-                ecrit: Part::Tout,
+                ecrit: if e.ecrire { Part::Tout } else { Part::rien() },
             }),
             (_, Some(Ou::Celle { tableau, membrane })) => {
                 Some(self.etendue_de(tableau, membrane, &e.lues))

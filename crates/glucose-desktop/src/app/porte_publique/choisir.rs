@@ -4,7 +4,7 @@
 
 use super::acces::{EnCours, Etape, Ou, Pour, LUES, OU};
 use crate::app::GlucoseApp;
-use crate::ui::question::{Champ, Precision, Question, Reponse, Suite};
+use crate::ui::question::{Champ, Famille, Precision, Question, Reponse, Suite};
 use glucose_core::recherche::pli;
 use glucose_core::text::Selection;
 use glucose_core::types::{Annotation, Id};
@@ -13,8 +13,6 @@ use std::collections::HashSet;
 const NEUVE: Reponse = Reponse::Choix(5);
 const PLUS_HAUT: Reponse = Reponse::Choix(6);
 const PLUS_BAS: Reponse = Reponse::Choix(7);
-/// `MEMBRANE + rang` parmi celles que la liste montre.
-const MEMBRANE: usize = 100;
 /// Les membranes d'une page. Nombre de ressenti : la question entière tient dans la fenêtre du lancement.
 const MONTREES: usize = 6;
 /// Ce qu'on garde d'un titre : au-delà, il ne tient dans aucune rangée.
@@ -105,7 +103,12 @@ impl GlucoseApp {
         }
         let choisies = &self.store.selected_annotation_ids;
         let ici = &self.store.project.active_board_id;
-        trouvees.sort_by_key(|t| (!choisies.contains(&t.membrane), t.tableau != *ici));
+        // Un titre qui répond passe devant un endroit : « missions » n'est pas d'abord ce que Missions contient.
+        trouvees.sort_by_key(|t| {
+            let titre = pli(&t.titre);
+            let repond = mots.iter().all(|m| titre.contains(m));
+            (!repond, !choisies.contains(&t.membrane), t.tableau != *ici)
+        });
         trouvees
     }
 
@@ -123,7 +126,7 @@ impl GlucoseApp {
             choix.push((format!("↑  {debut} plus haut"), PLUS_HAUT));
         }
         for (i, t) in page.iter().enumerate() {
-            let reponse = Reponse::Choix(MEMBRANE + i);
+            let reponse = Reponse::De(Famille::Membrane, i);
             let lue = liste.a_lire && e.lues.contains(&t.membrane);
             choix.push((
                 format!("{}{}", if lue { "✓ " } else { "" }, t.titre),
@@ -224,7 +227,7 @@ impl GlucoseApp {
         reponse: Reponse,
     ) {
         let choisie = match reponse {
-            Reponse::Choix(n) => n.checked_sub(MEMBRANE).and_then(|n| liste.montrees.get(n)),
+            Reponse::De(Famille::Membrane, rang) => liste.montrees.get(rang),
             _ => None,
         };
         let page = |debut| Liste {

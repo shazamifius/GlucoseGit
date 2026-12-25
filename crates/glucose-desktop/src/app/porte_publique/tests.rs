@@ -2,7 +2,7 @@
 //! machine, « Collaborer », la porte ouverte, une IA qui s'inscrit et demande la porte, la
 //! question avec son code, la clé, puis un geste signé de son nom — et la porte retirée, fermée.
 
-use super::acces::{issue_de, question_tout_le_document, EnCours, Etape, Pour};
+use super::acces::{issue_sur_tout, question_tout_le_document, EnCours, Etape, Pour};
 use crate::agents::json::Json;
 use crate::agents::publique::accords::{self, Droits, Duree, Etat};
 use crate::agents::publique::http::{formulaire, pourcent};
@@ -13,7 +13,7 @@ use crate::app::agents::Agents;
 use crate::app::GlucoseApp;
 use crate::interactions::question::tests::repondre;
 use crate::plateforme::websocket::trames::{self, Decodeur, Trame};
-use crate::ui::question::{Reponse, Suite};
+use crate::ui::question::{Famille, Reponse, Suite};
 use glucose_core::encodage::base64_adresse;
 use glucose_core::hash::sha256;
 use glucose_core::store::journal::Main;
@@ -299,9 +299,15 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
             "Refuser"
         ]
     );
-    // Tout le document, comme avant les membranes : la dernière rangée, puis la même réponse qu'hier.
-    repondre(&mut app, Reponse::Choix(3));
-    repondre(&mut app, Reponse::Choix(3));
+    // Tout le document, comme avant les membranes : lire et écrire, jusqu'à ce qu'on la retire.
+    for touche in [
+        Reponse::Choix(3),
+        Reponse::Choix(8),
+        Reponse::Choix(2),
+        Reponse::Oui,
+    ] {
+        repondre(&mut app, touche);
+    }
 
     // La page reçoit le code d'autorisation ; l'IA l'échange contre sa clé.
     let attente = Json::objet([("demande", Json::from(demande))]).ecrire();
@@ -449,7 +455,7 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
         boutons.iter().any(|l| l.starts_with("Retirer Claude")),
         "{boutons:?}"
     );
-    repondre(&mut app, Reponse::Choix(100));
+    repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     assert!(texte_de_la_question(&app).contains("Les IA de la porte : aucune"));
     let (s, _) = relais.passer(
         &mut app,
@@ -589,8 +595,8 @@ fn test_143_le_dialogue_de_la_porte_dit_le_lien_d_a_present() {
     let _ = std::fs::remove_dir_all(&dossier);
 }
 
-fn tout(client: &Client) -> crate::ui::question::Question {
-    question_tout_le_document(&EnCours {
+fn sur_tout(client: &Client) -> EnCours {
+    EnCours {
         pour: Pour::Demande {
             demande: String::new(),
             code: "123".into(),
@@ -600,8 +606,13 @@ fn tout(client: &Client) -> crate::ui::question::Question {
         ou: None,
         lues: Vec::new(),
         duree: Duree::CetteFois,
+        ecrire: false,
         etape: Etape::Tout,
-    })
+    }
+}
+
+fn tout(client: &Client) -> crate::ui::question::Question {
+    question_tout_le_document(&sur_tout(client))
 }
 
 fn une_ia(id: &str, hote: &str, retour: &str) -> Client {
@@ -661,28 +672,41 @@ fn ia_317_la_question_dit_les_documents_d_apres() {
     );
 }
 
-/// **Chaque réponse donne ce que sa ligne dit** : les droits, et jusqu'à quand.
+/// **« Autoriser » donne ce qu'il dit** : les droits, et jusqu'à quand. Et il dit ce qui part.
 #[test]
 fn chaque_reponse_a_une_ia_donne_ce_qu_elle_dit() {
-    let question = tout(&une_ia("dcr:e30", "claude.ai", RETOUR));
-    for (dit, reponse) in question.choix {
-        let accord = match issue_de(reponse) {
-            Some(Issue::Accordee(droits, duree)) => Some((droits, duree)),
-            _ => None,
-        };
-        let attendu = (dit != "Revenir").then_some((
-            if dit.starts_with("Lire et écrire") {
-                Droits::Ecrire
-            } else {
-                Droits::Lire
-            },
-            if dit.ends_with("pour cette fois") {
-                Duree::CetteFois
-            } else {
-                Duree::JusquAuRetrait
-            },
-        ));
-        assert_eq!(accord, attendu, "{dit}");
+    let client = une_ia("dcr:e30", "claude.ai", RETOUR);
+    for ecrire in [false, true] {
+        for duree in [Duree::CetteFois, Duree::JusquAuRetrait] {
+            let e = EnCours {
+                ecrire,
+                duree,
+                ..sur_tout(&client)
+            };
+            let q = question_tout_le_document(&e);
+            let Issue::Accordee(droits, donnee) = issue_sur_tout(&e) else {
+                panic!("un accord");
+            };
+            let bouton = &q
+                .choix
+                .iter()
+                .find(|(_, r)| *r == Reponse::Oui)
+                .expect("un oui")
+                .0;
+            assert_eq!(
+                bouton.contains("écrire dans tout"),
+                droits == Droits::Ecrire,
+                "{bouton}"
+            );
+            assert!(bouton.contains("tout le document"), "{bouton}");
+            let quand = &q.precisions[1].1.texte;
+            assert_eq!(
+                quand == "pour cette fois",
+                donnee == Duree::CetteFois,
+                "{quand}"
+            );
+            assert!(q.texte.contains("membranes personnelles"), "{}", q.texte);
+            assert_ne!(q.choix[q.focus].1, Reponse::Oui, "Entrée n'autorise pas");
+        }
     }
-    assert_eq!(issue_de(Reponse::Annuler), None, "Échap ne donne rien");
 }

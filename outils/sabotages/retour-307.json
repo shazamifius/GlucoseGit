@@ -122,8 +122,8 @@
  {
   "nom": "Un nom ferme ses guillemets",
   "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
-  "avant": " && !\"«»\".contains(*c)",
-  "apres": "",
+  "avant": "!\"«»\".contains(*c) && !invisible(*c)",
+  "apres": "!invisible(*c)",
   "cmd": [
    "cargo",
    "test",

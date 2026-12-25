@@ -46,8 +46,9 @@ fn marques(j: &Json, liste: &str) -> (Vec<String>, Vec<String>) {
 }
 
 /// Meta écrit « a » dans une membrane, avec un domaine ; l'utilisateur le corrige, le sort de là et le copie.
-fn document() -> (GlucoseApp, std::path::PathBuf, String) {
-    let d = dossier("internet-1");
+/// Chaque épreuve a son dossier : elles se jouent ensemble.
+fn document(nom: &str) -> (GlucoseApp, std::path::PathBuf, String) {
+    let d = dossier(nom);
     let chemin = d.join("carnet.glucose");
     let mut app = application(&d);
     if let Some(b) = app.store.active_board_mut() {
@@ -102,7 +103,7 @@ fn ids(app: &GlucoseApp) -> Vec<String> {
 
 #[test]
 fn internet_1_chaque_outil_marque_ce_qui_vient_d_internet() {
-    let (app, chemin, copie) = document();
+    let (app, chemin, copie) = document("internet-1-marque");
     let d = chemin.parent().expect("son dossier").to_path_buf();
     let mut siens = vec!["a".to_string(), copie];
     siens.sort();
@@ -139,7 +140,7 @@ fn internet_1_chaque_outil_marque_ce_qui_vient_d_internet() {
 /// L'histoire marque ses gestes et ses écrits, pas ceux des autres.
 #[test]
 fn internet_1_l_histoire_marque_ses_gestes_et_ses_ecrits() {
-    let (mut app, _, _) = document();
+    let (mut app, _, _) = document("internet-1-histoire");
     for client in ["Meta (meta.ai)", "claude-code"] {
         appeler(
             &mut app,

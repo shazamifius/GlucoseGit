@@ -12,13 +12,9 @@ use crate::app::agents::a_present;
 use crate::app::GlucoseApp;
 use crate::persist::documents::MONTRES;
 use crate::plateforme::politique::{self, Sortie};
-use crate::ui::question::{Precision, Question, Reponse, Suite};
+use crate::ui::question::{Famille, Precision, Question, Reponse, Suite};
 use std::sync::PoisonError;
 
-/// « Retirer » : `RETIRER + rang` parmi les IA montrées. Les autres nombres sont à Collaborer.
-const RETIRER: usize = 100;
-/// « Répondre » : un accès d'avant, qui attend de savoir ce qu'il garde (ACCES-4).
-const REPONDRE: usize = 200;
 /// Les rangées « ↑ / ↓ » d'une liste plus longue que l'écran.
 const PLUS_HAUT: Reponse = Reponse::Choix(31);
 const PLUS_BAS: Reponse = Reponse::Choix(32);
@@ -115,11 +111,11 @@ impl GlucoseApp {
         }
         for (i, a) in vues.iter().enumerate().filter(|_| !ailleurs) {
             // Sa question propose aussi de le lui reprendre.
-            let (dit, rang) = match a.attend_sa_reponse() {
-                true => ("Répondre à", REPONDRE + i),
-                false => ("Retirer", RETIRER + i),
+            let (dit, famille) = match a.attend_sa_reponse() {
+                true => ("Répondre à", Famille::IaARepondre),
+                false => ("Retirer", Famille::IaARetirer),
             };
-            let reponse = Reponse::Choix(rang);
+            let reponse = Reponse::De(famille, i);
             choix.push((format!("{dit} {}", a.signature()), reponse));
             let visite = Precision {
                 texte: a.visite(maintenant),
@@ -194,13 +190,13 @@ impl GlucoseApp {
         match reponse {
             PLUS_HAUT => montrees.debut = montrees.debut.saturating_sub(montrees.place),
             PLUS_BAS => montrees.debut += montrees.place,
-            Reponse::Choix(n) if n >= REPONDRE => {
-                let client = montrees.clients.get(n - REPONDRE)?.clone();
+            Reponse::De(Famille::IaARepondre, rang) => {
+                let client = montrees.clients.get(rang)?.clone();
                 self.rouvrir_la_question_d_avant(&client);
                 return None;
             }
-            Reponse::Choix(n) => {
-                let client = montrees.clients.get(n.checked_sub(RETIRER)?)?.clone();
+            Reponse::De(Famille::IaARetirer, rang) => {
+                let client = montrees.clients.get(rang)?.clone();
                 return Some(self.retirer_l_ia(&client));
             }
             _ => return None,
@@ -266,10 +262,9 @@ impl GlucoseApp {
         let g = l.guichet.lock().unwrap_or_else(PoisonError::into_inner);
         let maintenant = a_present();
         let visite = |reponse: Reponse| {
-            let Reponse::Choix(n) = reponse else {
+            let Reponse::De(Famille::IaARetirer | Famille::IaARepondre, rang) = reponse else {
                 return None;
             };
-            let rang = n.checked_sub(REPONDRE).or(n.checked_sub(RETIRER))?;
             let client = agents.ia_montrees.clients.get(rang)?;
             let accord = g.etat.accords.iter().find(|a| a.client_id == *client)?;
             Some(accord.visite(maintenant))
