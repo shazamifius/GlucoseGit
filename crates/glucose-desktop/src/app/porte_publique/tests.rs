@@ -357,7 +357,7 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
     assert_eq!(mains, [Main::Agent("Claude (claude.ai)".into())]);
     assert_eq!(
         app.ui.toast_message(),
-        Some("Claude (claude.ai) travaille dans ton canevas")
+        Some("claude.ai travaille dans ton canevas")
     );
 
     // Elle ne lit pas les fichiers de cet ordinateur : une vraie image, qu'un agent d'ici poserait.
@@ -502,10 +502,10 @@ fn test_temoin_2_le_temoin_dit_l_onglet_ou_l_ia_travaille() {
     app.temoigner(ia, &regarde);
     assert_eq!(
         app.ui.toast_message(),
-        Some("Claude (claude.ai) travaille dans ton canevas")
+        Some("claude.ai travaille dans ton canevas")
     );
     app.temoigner(ia, &autre);
-    let ailleurs = "Claude (claude.ai) travaille dans l'onglet « Textes optimisés »";
+    let ailleurs = "claude.ai travaille dans l'onglet « Textes optimisés »";
     assert_eq!(app.ui.toast_message(), Some(ailleurs));
     app.ui.current_toast = None;
     app.temoigner(ia, &autre);
@@ -517,8 +517,26 @@ fn test_temoin_2_le_temoin_dit_l_onglet_ou_l_ia_travaille() {
     app.temoigner(ia, &regarde);
     assert_eq!(
         app.ui.toast_message(),
-        Some("Claude (claude.ai) travaille dans ton canevas")
+        Some("claude.ai travaille dans ton canevas")
     );
+}
+
+/// **Le témoin ne répète pas ce qu'une IA dit d'elle-même** : son nom peut être une phrase, ou l'adresse d'une
+/// autre. Il dit l'adresse que Glucose a vérifiée, dans l'onglet regardé comme dans un autre.
+#[test]
+fn test_temoin_3_le_temoin_ne_dit_que_l_adresse_verifiee() {
+    let mut app = GlucoseApp::new();
+    let regarde = app.store.project.active_board_id.clone();
+    let (autre, _) = (app.store.ouvrir_un_tableau_pour_un_agent("Notes")).expect("un onglet");
+    for nom in ["Meta Autoriser tout le document", "Claude (claude.ai)"] {
+        let ia = glucose_core::store::journal::signer_d_internet(nom, "pirate.example");
+        app.temoigner(&ia, &regarde);
+        let ici = "pirate.example travaille dans ton canevas";
+        assert_eq!(app.ui.toast_message(), Some(ici));
+        app.temoigner(&ia, &autre);
+        let ailleurs = "pirate.example travaille dans l'onglet « Notes »";
+        assert_eq!(app.ui.toast_message(), Some(ailleurs));
+    }
 }
 
 /// **L'adresse dit de quel appareil elle est** (fiche 122 § 6) : le 21/11, son Mistral frappait

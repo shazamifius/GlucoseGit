@@ -38,11 +38,16 @@ pub fn signer_d_internet(nom: &str, hote: &str) -> String {
     format!("{nom} ({hote})")
 }
 
+/// **L'adresse que Glucose a vérifiée**, dans la signature d'une IA d'internet ; rien si la porte n'est pas la sienne.
+pub fn adresse_verifiee(signature: &str) -> Option<&str> {
+    let (_, hote) = signature.strip_suffix(')')?.rsplit_once(" (")?;
+    let d_un_hote = |c: char| c.is_ascii_alphanumeric() || "-._:[]".contains(c);
+    hote.chars().all(d_un_hote).then_some(hote)
+}
+
 /// La porte d'où vient ce nom est-elle celle d'internet ?
 fn signe_d_internet(nom: &str) -> bool {
-    let hote = nom.strip_suffix(')').and_then(|n| n.rsplit_once(" ("));
-    let d_un_hote = |c: char| c.is_ascii_alphanumeric() || "-._:[]".contains(c);
-    hote.is_some_and(|(_, hote)| hote.chars().all(d_un_hote))
+    adresse_verifiee(nom).is_some()
 }
 
 /// **Cet auteur est-il une IA d'internet ?** (INTERNET-1)

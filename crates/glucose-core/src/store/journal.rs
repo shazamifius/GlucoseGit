@@ -144,7 +144,8 @@ pub use suivre::Suivi;
 
 pub use edit::{Bouts, Edit};
 pub use mains::{
-    nom_d_un_programme_d_ici, signer_d_internet, suivre_les_mains, vient_d_internet, Ecrit, Main,
+    adresse_verifiee, nom_d_un_programme_d_ici, signer_d_internet, suivre_les_mains,
+    vient_d_internet, Ecrit, Main,
 };
 
 /// Un geste de l'utilisateur, atomique du point de vue de l'annulation (JRN-3).

@@ -12,6 +12,7 @@ use crate::agents::publique::oauth::Issue;
 use crate::app::agents::a_present;
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
+use glucose_core::store::journal::adresse_verifiee;
 use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
@@ -296,9 +297,11 @@ impl GlucoseApp {
             .onglets()
             .find(|(id, _, regarde)| *id == onglet && !regarde)
             .map(|(_, nom, _)| nom.to_string());
+        // L'adresse seule, comme la marque : le nom qu'elle se donne pourrait dire autre chose qu'un nom.
+        let qui = adresse_verifiee(signature).unwrap_or(signature);
         let phrase = match nom {
-            Some(nom) => format!("{signature} travaille dans l'onglet « {nom} »"),
-            None => format!("{signature} travaille dans ton canevas"),
+            Some(nom) => format!("{qui} travaille dans l'onglet « {nom} »"),
+            None => format!("{qui} travaille dans ton canevas"),
         };
         self.dire_ce_qui_arrive_au_canevas(phrase);
     }

@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "TEMOIN-3 — Le témoin redit le nom que l'IA se donne",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "        let qui = adresse_verifiee(signature).unwrap_or(signature);",
+  "apres": "        let qui = adresse_verifiee(\"\").unwrap_or(signature);",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_temoin_"]
+ },
+ {
+  "nom": "TEMOIN-3 — La première parenthèse, écrite par l'IA, passe pour l'adresse",
+  "fichier": "crates/glucose-core/src/store/journal/mains.rs",
+  "avant": "strip_suffix(')')?.rsplit_once(\" (\")?;",
+  "apres": "strip_suffix(')')?.split_once(\" (\")?;",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_temoin_"]
+ }
+]
