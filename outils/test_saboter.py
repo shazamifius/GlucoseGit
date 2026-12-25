@@ -140,6 +140,68 @@ class SansFin(unittest.TestCase):
         self.assertRegex(dit, r"tourne +PASSE \(épreuve aveugle !\)")
 
 
+class LeRelaisQuiVeille(unittest.TestCase):
+    """**Un sabotage ne casse jamais le relais qui veille** (25/12/2026 : il s'était relancé sur du code cassé)."""
+
+    def setUp(self):
+        self.maison = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.maison, ignore_errors=True)
+        self.racine = os.path.join(self.maison, "Projets", "Depot")
+        self.relais = os.path.join(self.racine, "outils", "relais", "relais.py")
+        os.makedirs(os.path.dirname(self.relais))
+        shutil.copy(os.path.join(ICI, "saboter.py"), os.path.join(self.racine, "outils"))
+        self.ecrire(self.relais, "veille = True\n")
+        self.ecrire(os.path.join(self.racine, "code.rs"), "veille = True\n")
+        self.ecrire(os.path.join(self.maison, ".config/systemd/user/relais-glucose.service"),
+                    f"[Service]\nExecStart=/bin/python3 -I {self.relais} veiller\n")
+        self.sabotages = os.path.join(self.maison, "s.json")
+        # L'épreuve dit où elle joue, et tombe si le relais ne veille plus.
+        self.epreuve = os.path.join(self.maison, "epreuve.py")
+        self.ou = os.path.join(self.maison, "ou.txt")
+        self.ecrire(self.epreuve, "import os\n"
+                    f"open({self.ou!r}, 'a').write(os.getcwd() + ' ' + os.environ['HOME'] + '\\n')\n"
+                    f"assert open({self.relais!r}).read() == 'veille = True\\n', 'le vrai est casse'\n"
+                    "if 'False' in open('outils/relais/relais.py').read(): print('test x ... FAILED'); raise SystemExit(1)\n"
+                    "print('test result: ok. 1 passed;')\n")
+
+    def ecrire(self, chemin, texte):
+        os.makedirs(os.path.dirname(chemin), exist_ok=True)
+        with open(chemin, "w", encoding="utf-8") as f:
+            f.write(texte)
+
+    def jouer(self, fichier, *options):
+        self.ecrire(self.sabotages, json.dumps([{"nom": "il ne veille plus", "fichier": fichier, "avant": "True",
+                                                 "apres": "False", "cmd": [sys.executable, self.epreuve]}]))
+        return subprocess.run([sys.executable, "-I", os.path.join(self.racine, "outils", "saboter.py"), *options,
+                               self.sabotages], cwd=self.racine, capture_output=True, text=True, timeout=60,
+                              env={**os.environ, "HOME": self.maison})
+
+    def test_le_vrai_relais_est_refuse_avant_de_rien_jouer(self):
+        r = self.jouer("outils/relais/relais.py")
+        self.assertIn("REFUSÉ", r.stderr)
+        self.assertIn("--en-copie", r.stderr)
+        self.assertFalse(os.path.exists(self.ou))
+
+    def test_en_copie_il_se_joue_ailleurs_sous_un_dossier_personnel_vide(self):
+        r = self.jouer("outils/relais/relais.py", "--en-copie")
+        self.assertIn("TOMBE : x", r.stdout, r.stderr)
+        with open(self.ou, encoding="utf-8") as f:
+            lieux = [l.split() for l in f]
+        self.assertEqual(len(lieux), 2)
+        for ici, maison in lieux:
+            self.assertNotIn(self.maison, (ici, maison))
+            self.assertNotEqual(ici, self.racine)
+        with open(self.relais, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "veille = True\n")
+        self.assertEqual(os.listdir(os.path.join(self.maison, ".cache/glucose-sabotages")), [])
+
+    def test_en_copie_un_fichier_lie_au_vrai_est_refuse(self):
+        r = self.jouer("code.rs", "--en-copie")
+        self.assertIn("mène hors de cet arbre", r.stderr)
+        with open(os.path.join(self.racine, "code.rs"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), "veille = True\n")
+
+
 class SaboteurInterrompu(unittest.TestCase):
     def setUp(self):
         self.racine = tempfile.mkdtemp()

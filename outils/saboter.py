@@ -2,6 +2,7 @@
 
 Usage : python saboter.py <fichier_json>
         python saboter.py --temoins <fichier_json>…   (le code intact seul, chaque commande une fois)
+        python saboter.py --en-copie <fichier_json>…  (dans une copie jetable : le seul chemin pour le relais)
         python saboter.py --arreter   (arrête celui de cet arbre, et lui seul : jamais un « pkill », fiche 456)
 Chaque commande se joue d'abord sur le code intact (le témoin, fiche 125) : si elle tombe déjà, ou si
 aucune épreuve ne répond à son filtre, ses sabotages ne sont pas joués (fiche 126).
@@ -24,6 +25,9 @@ réparer, pour qu'elle dise ce qu'elle a vu au lieu de tourner.
 l'original, et l'avait remis. Le second refuse maintenant, et dit lequel tourne. Le verrou est celui du noyau
 (`flock`) sur `target/saboteur.pid` : il se rend à la mort du programme, le fichier qui reste ne verrouille
 rien. **Le gardien le tient aussi** : un saboteur tué puis relancé attend que le code soit remis.
+
+**Jamais le relais qui veille** : le 25/12/2026, ses sabotages ont cassé le code que le veilleur lit, et il s'est relancé
+dessus. Ils se jouent avec `--en-copie` : une copie des outils, et un dossier personnel vide, donc un autre état.
 """
 import fcntl
 import glob
@@ -391,11 +395,61 @@ def temoin(cmd):
     return None, n
 
 
+def dans(chemin, dossier):
+    return os.path.commonpath([os.path.realpath(chemin), os.path.realpath(dossier)]) == os.path.realpath(dossier)
+
+
+def le_relais_qui_veille():
+    """Le dossier du relais installé sur ce poste, d'après son service ; rien s'il n'y en a pas."""
+    try:
+        with open(os.path.expanduser("~/.config/systemd/user/relais-glucose.service"), encoding="utf-8") as f:
+            programme = re.search(r"^ExecStart=.*?(/\S+/relais\.py)\b", f.read(), re.MULTILINE)
+    except OSError:
+        return None
+    return os.path.dirname(programme[1]) if programme else None
+
+
+def refuser_le_vrai(sabotages):
+    """**Ni le relais qui veille, ni un fichier hors de cet arbre** (un lien y mène, dans une copie)."""
+    veille = le_relais_qui_veille()
+    for f in dict.fromkeys(r["fichier"] for s in sabotages for r in s.get("remplacements") or [s]):
+        chemin = os.path.join(RACINE, f)
+        if veille and dans(chemin, veille):
+            sys.exit(f"REFUSÉ — {f} est le relais qui veille : il se relancerait sur du code cassé ; "
+                     "le jouer dans une copie : saboter.py --en-copie <fichier_json>")
+        if not dans(chemin, RACINE):
+            sys.exit(f"REFUSÉ — {f} mène hors de cet arbre : {os.path.realpath(chemin)}")
+
+
+def en_copie(fichiers):
+    """Joue ces sabotages dans une copie des outils, sous un dossier personnel vide ; le reste de l'arbre y est lié, et
+    `refuser_le_vrai` empêche d'y écrire. Hors de /tmp, que les gardes du relais laissent écrire. Rend le code du saboteur."""
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    cache = os.path.expanduser("~/.cache/glucose-sabotages")
+    os.makedirs(cache, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=cache) as maison:
+        copie = os.path.join(maison, "Projets", os.path.basename(RACINE))
+        shutil.copytree(os.path.join(RACINE, "outils"), os.path.join(copie, "outils"), symlinks=True,
+                        ignore=shutil.ignore_patterns("node_modules", "target", "__pycache__", ".git"))
+        for nom in os.listdir(RACINE):
+            if nom not in ("outils", "target", ".git"):
+                os.symlink(os.path.join(RACINE, nom), os.path.join(copie, nom))
+        p = subprocess.Popen([sys.executable, "-I", os.path.join(copie, "outils", "saboter.py"),
+                              *map(os.path.abspath, fichiers)], cwd=copie, env={**os.environ, "HOME": maison})
+        try:
+            return p.wait()
+        finally:
+            p.terminate()
+            p.wait()
+
+
 def main():
     if sys.argv[1:] == ["--gardien"]:
         return gardien()
     if sys.argv[1:] == ["--arreter"]:
         return arreter()
+    if sys.argv[1] == "--en-copie":
+        sys.exit(max(en_copie([f]) for f in sys.argv[2:]))
     seulement_les_temoins = sys.argv[1] == "--temoins"
     fichiers = sys.argv[2:] if seulement_les_temoins else sys.argv[1:2]
     prendre_l_arbre(fichiers)
@@ -406,6 +460,8 @@ def main():
     for fichier in fichiers:
         with open(fichier, encoding="utf-8") as f:
             sabotages += [dict(s, fichier_json=os.path.basename(fichier)) for s in json.load(f)]
+    if not seulement_les_temoins:
+        refuser_le_vrai(sabotages)
     temoins = {}
     for sab in sabotages:
         cle = tuple(sab["cmd"])

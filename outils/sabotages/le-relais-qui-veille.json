@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "le relais qui veille se sabote",
+  "fichier": "outils/saboter.py",
+  "avant": "if veille and dans(chemin, veille):",
+  "apres": "if False:",
+  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils", "-p", "test_saboter.py", "-k", "LeRelaisQuiVeille"]
+ },
+ {
+  "nom": "une copie écrit dans le vrai par un lien",
+  "fichier": "outils/saboter.py",
+  "avant": "if not dans(chemin, RACINE):",
+  "apres": "if False:",
+  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils", "-p", "test_saboter.py", "-k", "LeRelaisQuiVeille"]
+ },
+ {
+  "nom": "la copie garde le vrai dossier personnel",
+  "fichier": "outils/saboter.py",
+  "avant": "env={**os.environ, \"HOME\": maison})",
+  "apres": "env={**os.environ})",
+  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils", "-p", "test_saboter.py", "-k", "LeRelaisQuiVeille"]
+ }
+]
