@@ -1,0 +1,37 @@
+[
+ {
+  "nom": "SAUTÉE-1 — une chose promise se saute",
+  "fichier": "crates/glucose-desktop/src/sautee.rs",
+  "avant": "    assert!(!promis, \"{PROMESSE} : {quoi}\");\n",
+  "apres": "    let _ = promis;\n",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "sautee_1"]
+ },
+ {
+  "nom": "SAUTÉE-1 — la ligne colle à celle de l'exécuteur",
+  "fichier": "crates/glucose-desktop/src/sautee.rs",
+  "avant": "format!(\"\\n{SAUTEE} {epreuve} : {quoi}\\n\")",
+  "apres": "format!(\"{SAUTEE} {epreuve} : {quoi}\\n\")",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "sautee_1"]
+ },
+ {
+  "nom": "SAUTÉE-1 — le fil principal se dit pour une épreuve",
+  "fichier": "crates/glucose-desktop/src/sautee.rs",
+  "avant": ".filter(|n| *n != \"main\")",
+  "apres": ".filter(|_| true)",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "sautee_1"]
+ },
+ {
+  "nom": "557 — une promesse manquée compte comme une chute",
+  "fichier": "outils/saboter.py",
+  "avant": "    return [n for n in dict.fromkeys(noms) if n not in fautes]\n",
+  "apres": "    return list(dict.fromkeys(noms))\n",
+  "cmd": ["python3", "-c", "import sys, unittest; sys.path.insert(0, 'outils'); unittest.main(module='test_saboter', argv=['x', '-k', '557'])"]
+ },
+ {
+  "nom": "557 — une épreuve sautée se dit aveugle",
+  "fichier": "outils/saboter.py",
+  "avant": "sans_promesse(sortie) or sautees(sortie):",
+  "apres": "sans_promesse(sortie):",
+  "cmd": ["python3", "-c", "import sys, unittest; sys.path.insert(0, 'outils'); unittest.main(module='test_saboter', argv=['x', '-k', '557'])"]
+ }
+]

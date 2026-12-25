@@ -29,12 +29,9 @@ pub fn carte_exigee() -> bool {
     std::env::var_os(EXIGER).is_some()
 }
 
-/// Ce qu'une épreuve fait sans carte : se sauter — sauf si une carte était promise.
+/// Ce qu'une épreuve fait sans carte : se sauter, et le dire — sauf si une carte était promise.
 pub fn sans_carte() {
-    assert!(
-        !carte_exigee(),
-        "aucune carte graphique, alors qu'une est promise ici ({EXIGER})"
-    );
+    crate::sautee::sautee("une carte graphique", carte_exigee());
 }
 
 /// Un périphérique hors fenêtre, ou `None` si cette machine n'en offre pas.

@@ -195,6 +195,26 @@ def jouer_une_fois(cmd, env):
     return p.returncode, sortie + erreurs
 
 
+def sautees(sortie):
+    """**Les épreuves qui se sont sautées**, et ce qui leur manquait (SAUTÉE-1, `sautee.rs`) : elles passent, et ne jugent rien."""
+    return dict(re.findall(r"^SAUTÉE (.+?) : (.+)$", sortie, re.MULTILINE))
+
+
+def sans_promesse(sortie):
+    """**Les épreuves tombées faute d'une chose promise ici** — une carte graphique, un serveur X —, et laquelle : une chute
+    qui ne dit rien de la garde (fiche 557). L'exécuteur range ce que chacune a dit sous son nom."""
+    fautes = {}
+    for nom, dit in re.findall(r"^---- (\S+) stdout ----$(.*?)(?=^---- \S+ stdout ----$|^failures:$|\Z)", sortie, re.MULTILINE | re.DOTALL):
+        if quoi := re.search(r"^PROMESSE MANQUÉE : (.+)$", dit, re.MULTILINE):
+            fautes[nom] = quoi[1]
+    return fautes
+
+
+def manques(fautes):
+    """Ce qui manquait, et à qui."""
+    return f"{', '.join(dict.fromkeys(fautes.values()))} ({dire(list(fautes))})"
+
+
 def tombees(sortie):
     """**Les épreuves tombées, par leur nom** : la ligne d'échec de l'exécuteur — libtest de Rust
     (« test x ... FAILED »), `node --test` (« not ok 3 - x »), `unittest` de Python (« FAIL: x (…) »,
@@ -204,15 +224,16 @@ def tombees(sortie):
     Un code de sortie non nul ne suffit pas (fiche 125) : une édition de liens ratée, un processus
     tué par la borne (137), Nix qui échoue sortent aussi en erreur, et ne disent rien de la garde.
     Et le nom se dit (fiche 126) : une épreuve fragile, étrangère au sabotage, qui tombe au même
-    moment ne doit pas passer pour la garde qui tient.
+    moment ne doit pas passer pour la garde qui tient. **Ni celle à qui manque une chose promise** ([`sans_promesse`]).
     """
     noms = re.findall(r"^test (\S+) \.\.\. FAILED$", sortie, re.MULTILINE)
     noms += re.findall(r"^\s*not ok \d+ - (.+)$", sortie, re.MULTILINE)
     noms += re.findall(r"^(?:FAIL|ERROR): (\S+)", sortie, re.MULTILINE)
     noms += re.findall(r"^(NON\b.{0,80})", sortie, re.MULTILINE)
+    fautes = sans_promesse(sortie)
     if not noms and ("test result: FAILED" in sortie or "panicked at" in sortie):
         noms = ["(une épreuve, sans nom lisible)"]
-    return list(dict.fromkeys(noms))
+    return [n for n in dict.fromkeys(noms) if n not in fautes]
 
 
 def passees(sortie):
@@ -250,17 +271,19 @@ def lancer(sab):
         code, sortie = jouer(sab["cmd"])
         if "error[" in sortie or "could not compile" in sortie:
             return "NE COMPILE PAS"
-        if code == 0 and "--" in sab["cmd"]:
+        if not tombees(sortie) and (code == 0 or sans_promesse(sortie)) and "--" in sab["cmd"]:
             # Une épreuve graphique qui n'obtient pas la carte se saute, et compte comme réussie :
             # en parallèle, plusieurs se la disputent (fiche 110). Avant de dire une épreuve
             # aveugle, la rejouer seule, un fil à la fois — et exiger la même preuve (fiche 126).
             code, sortie = jouer(sab["cmd"] + ["--test-threads=1"])
             if code != 0 and tombees(sortie):
                 return f"TOMBE, un fil à la fois (une épreuve graphique s'était sautée) : {dire(tombees(sortie))}"
-        if code == 0:
-            return "PASSE (épreuve aveugle !)"
         if tombees(sortie):
             return f"TOMBE : {dire(tombees(sortie))}"
+        if fautes := sans_promesse(sortie) or sautees(sortie):
+            return f"NE JUGE PAS : il manque {manques(fautes)}"
+        if code == 0:
+            return "PASSE (épreuve aveugle !)"
         dernieres = [l for l in sortie.splitlines() if l.strip()][-1:] or [""]
         return f"ÉCHOUE SANS ÉPREUVE TOMBÉE (code {code}) : {dernieres[0][:120]}"
     finally:
@@ -283,12 +306,16 @@ def temoin(cmd):
         # Une commande d'une autre machine (`wsl`, du PC Windows d'avant) : dite, jamais un plantage
         # qui coupe le reste des témoins (04/12).
         return "absente", [f"commande introuvable sur cette machine : {e.filename}"]
+    if code != 0 and (fautes := sans_promesse(sortie)) and not tombees(sortie):
+        return "manque", [f"il manque {manques(fautes)}"]
     if code != 0:
         lignes = sortie.splitlines()
         return "tombe", [l for l in lignes if "panicked at" in l or "error[" in l or "FAILED" in l][:6] or lignes[-6:]
     n = passees(sortie)
     if n == 0:
         return "vide", ["aucune épreuve ne répond à ce filtre"]
+    if n and n <= len(sautees(sortie)):
+        return "manque", [f"toutes se sautent, il manque {manques(sautees(sortie))}"]
     return None, n
 
 
@@ -318,7 +345,7 @@ def main():
                 combien = "un nombre d'épreuves qu'il ne dit pas" if detail is None else f"{detail} épreuve(s)"
                 print(f"TÉMOIN QUI TIENT — {combien} sous « {commande} » ({sab['fichier_json']})", flush=True)
             else:
-                quoi = {"tombe": "TOMBE DÉJÀ", "absente": "NE SE JOUE PAS ICI"}.get(raison, "NE JOUE AUCUNE ÉPREUVE")
+                quoi = {"tombe": "TOMBE DÉJÀ", "absente": "NE SE JOUE PAS ICI", "manque": "NE JUGE RIEN ICI"}.get(raison, "NE JOUE AUCUNE ÉPREUVE")
                 print(f"TÉMOIN QUI {quoi} — le code intact, sous « {commande} » ({sab['fichier_json']}) :",
                       *("    " + l for l in detail), sep="\n", flush=True)
     # Les témoins d'abord, tous sur le même code intact : entre deux sabotages, chacun recompilait tout.

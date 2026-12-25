@@ -39,14 +39,11 @@ struct Banc {
 fn banc() -> Option<Banc> {
     let exige = std::env::var_os("GLUCOSE_EXIGER_UN_SERVEUR_X").is_some();
     let Ok(ecran) = std::env::var("GLUCOSE_ECRAN_X_D_EPREUVE") else {
-        assert!(
-            !exige,
-            "GLUCOSE_ECRAN_X_D_EPREUVE manque : aucun serveur X d'épreuve"
-        );
+        crate::sautee::sautee("un serveur X d'épreuve", exige);
         return None;
     };
     if Command::new("xclip").arg("-version").output().is_err() {
-        assert!(!exige, "xclip manque");
+        crate::sautee::sautee("xclip", exige);
         return None;
     }
     Some(Banc {

@@ -35,6 +35,67 @@ def attendre(condition, secondes=20):
     return False
 
 
+# Ce que `cargo test` écrit d'une épreuve à qui manque une chose promise, puis d'une garde qui tombe.
+SANS_CARTE = """test a::dessine ... FAILED
+
+failures:
+
+---- a::dessine stdout ----
+
+thread 'a::dessine' (12) panicked at crates/glucose-desktop/src/sautee.rs:25:5:
+PROMESSE MANQUÉE : une carte graphique
+note: run with `RUST_BACKTRACE=1`
+"""
+GARDE_TOMBEE = """
+---- a::garde stdout ----
+
+thread 'a::garde' (13) panicked at crates/a.rs:4:5:
+assertion failed
+"""
+FIN = "\n\nfailures:\n    a::dessine\n\ntest result: FAILED. 0 passed; 1 failed;\n"
+
+
+class VerdictSansCarte(unittest.TestCase):
+    """**Une chute faute de carte n'est pas une garde qui marche** (fiche 557) : la suite promet la carte,
+    et une épreuve qui ne l'obtient pas tombe quel que soit le sabotage."""
+
+    def verdict(self, sortie, code):
+        banc = SaboteurInterrompu("lire")
+        banc.setUp()
+        self.addCleanup(banc.tearDown)
+        with open(os.path.join(banc.racine, "dit.txt"), "w", encoding="utf-8") as f:
+            f.write(sortie)
+        cmd = ("import sys\n"
+               "if 'SABOTE' not in open('garde.rs', encoding='utf-8').read():\n"
+               "    print('test result: ok. 1 passed;'); sys.exit(0)\n"
+               f"print(open('dit.txt', encoding='utf-8').read()); sys.exit({code})\n")
+        with open(banc.sabotages, encoding="utf-8") as f:
+            s = json.load(f)
+        s[0]["cmd"] = [sys.executable, "-c", cmd]
+        with open(banc.sabotages, "w", encoding="utf-8") as f:
+            json.dump(s, f)
+        r = subprocess.run([sys.executable, "-I", os.path.join(banc.racine, "outils", "saboter.py"),
+                            banc.sabotages], cwd=banc.racine, capture_output=True, text=True, timeout=60)
+        self.assertEqual(banc.lire(), INTACT)
+        return r.stdout
+
+    def test_557_une_promesse_manquee_ne_juge_pas(self):
+        dit = self.verdict(SANS_CARTE + FIN, 101)
+        self.assertIn("NE JUGE PAS : il manque une carte graphique (a::dessine)", dit)
+        self.assertNotIn("TOMBE", dit)
+
+    def test_557_une_vraie_chute_se_dit_a_cote_d_une_promesse_manquee(self):
+        dit = self.verdict("test a::garde ... FAILED\n" + SANS_CARTE + GARDE_TOMBEE + FIN, 101)
+        self.assertIn("TOMBE : a::garde", dit)
+        self.assertNotIn("a::dessine", dit)
+
+    def test_557_une_epreuve_sautee_n_est_pas_aveugle(self):
+        sautee = "\nSAUTÉE a::dessine : une carte graphique\ntest a::dessine ... ok\ntest result: ok. 1 passed;\n"
+        dit = self.verdict(sautee, 0)
+        self.assertIn("NE JUGE PAS : il manque une carte graphique (a::dessine)", dit)
+        self.assertIn("PASSE (épreuve aveugle !)", self.verdict("test result: ok. 1 passed;\n", 0))
+
+
 class SaboteurInterrompu(unittest.TestCase):
     def setUp(self):
         self.racine = tempfile.mkdtemp()

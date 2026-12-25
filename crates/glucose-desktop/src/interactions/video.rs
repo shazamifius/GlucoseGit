@@ -350,7 +350,7 @@ mod tests {
     /// Deux vidéos déposées ensemble, par le chemin de la fenêtre : une seule question, rien de
     /// posé avant la réponse — et rien ne se dit « posé ».
     fn deux_videos_deposees() -> Option<GlucoseApp> {
-        if !crate::renderer::video::lisible_ici() {
+        if !crate::renderer::video::epreuves::present() {
             return None;
         }
         let mut app = GlucoseApp::new();
@@ -454,7 +454,7 @@ mod tests {
     #[test]
     fn affiche_1_l_affiche_se_scelle_et_se_relit_sans_le_fichier() {
         use crate::persist::disque::tests::{application, dossier, image_suivante, rouvrir};
-        if !crate::renderer::video::lisible_ici() {
+        if !crate::renderer::video::epreuves::present() {
             return;
         }
         let d = dossier("affiche-1");
@@ -500,7 +500,7 @@ mod tests {
     #[test]
     fn recue_1_une_copie_recue_que_rien_ne_designe_se_retire() {
         use crate::persist::disque::tests::{application, dossier, image_suivante};
-        if !crate::renderer::video::lisible_ici() {
+        if !crate::renderer::video::epreuves::present() {
             return;
         }
         let d = dossier("recue-1");
