@@ -93,6 +93,7 @@ elle boucle 22 & B=$!; sleep 2
 pil capture "$D/14-marque.png"; pil viser $(ici missions) sw | tail -1 > "$D/coin.txt"; read -r x y < "$D/coin.txt"
 pil clic $((x + 40)) "$y"; photo 15-reprendre
 pil touche Tab; pil touche Return; photo 17-montrer 2
+pil touche Escape; pil alt f; sleep 1.5 # la barre de sa sélection couvrait la marque
 pil viser $(ici missions) sw | tail -1 > "$D/coin.txt"; read -r x y < "$D/coin.txt"; pil clic $((x + 40)) "$y"; sleep 0.8
 pil touche Tab; pil touche Tab; pil touche Return; wait $B; photo 16-reprise
 elle dire "après"

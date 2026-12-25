@@ -151,7 +151,7 @@ fn titre(e: &EnCours) -> String {
             let code: Vec<String> = code.chars().map(String::from).collect();
             format!("Code {} · une IA demande ta porte", code.join(" "))
         }
-        Pour::Avant { .. } => format!("Où travaille {}", e.signature()),
+        Pour::Avant { .. } => format!("Où travaille {}", e.client.hote),
     }
 }
 
@@ -224,9 +224,9 @@ fn reglages(regles: Vec<(&str, Reponse, String)>, suite: Vec<(String, Reponse)>)
 fn question_d_avant(e: &EnCours, permis: &str) -> Question {
     let qui = e.signature();
     Question {
-        titre: format!("{qui} lisait tout ce document"),
+        titre: format!("{} lisait tout ce document", e.client.hote),
         texte: format!(
-            "Son accès date d'avant : {permis}. Il vaut pour ce document et pour ceux que tu ouvriras.\n\nUne IA \
+            "{qui} : son accès date d'avant, {permis}. Il vaut pour ce document et pour ceux que tu ouvriras.\n\nUne IA \
              peut désormais n'avoir qu'une membrane. Garder son accès ainsi, ou lui en choisir une ? En \
              attendant ta réponse, elle ne lit et n'écrit plus rien."
         ),

@@ -162,10 +162,11 @@ impl GlucoseApp {
         };
         let maintenant = crate::app::agents::a_present();
         let question = Question {
-            titre: format!("{} travaille dans {titre}", a.signature()),
+            titre: format!("{} travaille dans {titre}", a.hote),
             texte: format!(
-                "Elle peut {} ; {}.{aussi}\n\nSans son accès, elle ne lit et n'écrit plus rien, à la seconde. Ce qu'elle a \
+                "Elle s'y nomme « {} ». Elle peut {} ; {}.{aussi}\n\nSans son accès, elle ne lit et n'écrit plus rien, à la seconde. Ce qu'elle a \
                  posé reste : montre-le d'abord, si tu veux l'effacer ou le déplacer.",
+                a.nom,
                 a.permis(maintenant),
                 a.visite(maintenant)
             ),

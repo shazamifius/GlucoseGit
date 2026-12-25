@@ -108,7 +108,7 @@ fn acces_560_la_marque_se_touche_pour_reprendre_l_acces() {
         // Même celle d'une membrane qu'elle ne fait que lire.
         toucher(&mut porte, usize::from(reprendre));
         let (q, _) = porte.app.ui.question.as_ref().expect("la question");
-        assert_eq!(q.titre, "Meta (meta.ai) travaille dans « Missions »");
+        assert_eq!(q.titre, "meta.ai travaille dans « Missions »");
         assert_eq!(
             q.choix[q.focus].1,
             Touche::Annuler,

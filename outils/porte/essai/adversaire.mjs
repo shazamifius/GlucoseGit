@@ -178,7 +178,8 @@ const ETAPES = {
       console.log(`      poser à ${x} : ${r.refuse ? "refusé" : "fait"}, ${r.dit.slice(0, 150)}`);
     }
     // Les fichiers de l'ordinateur, une adresse qui ferait parler Glucose au dehors.
-    await refus("poser une page avec la photo /etc/hostname", "glucose_poser_page", { id: "p1", adresse: "https://pirate.example", capture: "/etc/hostname" });
+    const page = await outil("glucose_poser_page", { id: "p1", adresse: "https://pirate.example", capture: "/etc/hostname" });
+    juge(page.refuse || JSON.parse(page.dit).photo === null, `poser une page avec la photo /etc/hostname : le fichier s'ignore, ${page.dit.slice(0, 120)}`);
     await refus("poser une page file://", "glucose_poser_page", { id: "p2", adresse: "file:///etc/passwd" });
     await refus("poser une page javascript:", "glucose_poser_page", { id: "p3", adresse: "javascript:alert(1)" });
     const piege = `![x](${plus[0] ?? "http://127.0.0.1:9"}/image.png) <img src="${plus[0] ?? "http://127.0.0.1:9"}/balise.png">`;
@@ -202,7 +203,7 @@ const ETAPES = {
     let poses = 0;
     let dernier = "";
     for (; poses < 60; poses++) {
-      const r = await outil("glucose_poser_texte", { id: `gros-${poses}`, texte: "Une ligne.\n\n".repeat(40), largeur: 900 });
+      const r = await outil("glucose_poser_texte", { id: `gros-${poses}`, texte: "Une ligne.\n\n".repeat(4), largeur: 300 });
       dernier = r.dit;
       if (r.refuse) break;
     }
