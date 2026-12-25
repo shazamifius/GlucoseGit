@@ -200,8 +200,8 @@
  {
   "nom": "PLACE-1 — déplacer où il demande",
   "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
-  "avant": "self.move_selected(board_id, place.x - boite.left, place.y - boite.top);",
-  "apres": "self.move_selected(board_id, x - boite.left, y - boite.top);",
+  "avant": "        self.move_selected(board_id, place.x - boite.left, place.y + titre - boite.top);",
+  "apres": "        self.move_selected(board_id, x - boite.left, y - boite.top);",
   "cmd": [
    "bash",
    "outils/borne.sh",

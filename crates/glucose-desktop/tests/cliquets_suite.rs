@@ -2083,3 +2083,59 @@ fn test_cliquet_21_chaque_cible_de_fuzz_a_ses_graines_et_tourne_la_nuit() {
         );
     }
 }
+
+/// Une commande qui lit le code de sortie après une substitution : `echo "$(date) : $?"` dit le code de `date`, et non celui
+/// de ce qu'on jugeait. Un singe tombé s'annonçait vert.
+fn perd_le_code(ligne: &str) -> bool {
+    ligne.match_indices("$(").any(|(debut, _)| {
+        let mut profondeur = 0_i32;
+        let fin = ligne[debut + 1..].find(|c: char| {
+            profondeur += i32::from(c == '(') - i32::from(c == ')');
+            profondeur == 0
+        });
+        let suite = fin.map_or("", |f| &ligne[debut + 1 + f..]);
+        let commande = suite.split([';', '|', '&']).next().unwrap_or("");
+        commande.contains("$?")
+    })
+}
+
+/// Cliquet 22 : **un script garde le code de sortie avant de dire autre chose** (`c=$?`, puis la phrase).
+#[test]
+fn test_cliquet_22_un_script_ne_perd_pas_le_code_qu_il_annonce() {
+    let mut fautes = Vec::new();
+    for chemin in fichiers_publies(&racine_du_workspace()) {
+        let texte = fs::read_to_string(&chemin).unwrap_or_default();
+        let script =
+            (chemin.extension()).is_some_and(|x| ["sh", "yml", "nix"].iter().any(|s| x == *s));
+        for (n, l) in texte.lines().enumerate().filter(|_| script) {
+            if perd_le_code(l) {
+                fautes.push(format!("{}:{} {}", court(&chemin), n + 1, l.trim()));
+            }
+        }
+    }
+    assert!(
+        fautes.is_empty(),
+        "le code dit est celui de la substitution — le garder d'abord, `c=$?` : {fautes:#?}"
+    );
+}
+
+/// Le lecteur du cliquet 22 : ce qui perd le code, et ce qui le garde.
+#[test]
+fn test_le_lecteur_du_code_perdu_ne_confond_pas_deux_commandes() {
+    let perdu = [
+        r#"echo "== $(date +%T) singe : code $?""#,
+        r#"cargo test; echo "$(basename "$(pwd)") $?""#,
+    ];
+    let garde = [
+        r#"c=$?; echo "== $(date +%T) singe : code $c""#,
+        r#"x=$(date); echo "code $?""#,
+        r#"echo "code $? à $(date +%T)""#,
+        r#"dit "$(date)" || echo $?"#,
+    ];
+    for l in perdu {
+        assert!(perd_le_code(l), "non vue : {l}");
+    }
+    for l in garde {
+        assert!(!perd_le_code(l), "vue à tort : {l}");
+    }
+}

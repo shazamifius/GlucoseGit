@@ -1,0 +1,50 @@
+[
+  {
+    "nom": "343 — il peut encore changer de maison",
+    "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+    "avant": "            place = self.glisser_a_sa_place(board_id, id, (la.left, la.top), maison)?;",
+    "apres": "            place = self.glisser_a_sa_place(board_id, id, (la.left, la.top), Maison::OuIlTombe)?;\n            self.rattacher_la_selection(board_id);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_343",
+      "bug_231"
+    ]
+  },
+  {
+    "nom": "343 — tombé dans une minimisée, il ne cherche plus sa place dedans",
+    "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+    "avant": "if self.minimisee_autour(board_id, id)? != avant {",
+    "apres": "if self.minimisee_autour(board_id, id)? != avant && id.is_empty() {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_343",
+      "bug_231"
+    ]
+  },
+  {
+    "nom": "343 — sa place se cherche hors de sa maison",
+    "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+    "avant": "chez.as_deref().map_or(Maison::Aucune, Maison::Dite)",
+    "apres": "chez.as_deref().map_or(Maison::Aucune, |_| Maison::OuIlTombe)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_343",
+      "bug_231"
+    ]
+  }
+]

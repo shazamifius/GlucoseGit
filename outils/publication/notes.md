@@ -8,7 +8,7 @@
 * **Ce qu'elle lit part chez elle, et ne se reprend pas.** Notre relais le voit aussi passer en clair ; il n'en garde rien. Lui retirer son accès l'empêche de lire la suite, pas de garder ce qu'elle a lu.
 * **Elle écrit des textes, pas des photos** : aucune des IA d'internet essayées ne sait encore en envoyer une à Glucose.
 * **Une plaque, sous la membrane, dit quelle IA y lit et y écrit.** Touchez-la pour voir ce qu'elle a posé, ou lui reprendre son accès.
-* **Glucose dit l'adresse qu'il a vérifiée avant le nom que l'IA se donne.**
+* **Avant de vous laisser répondre, Glucose dit l'adresse qu'il a vérifiée**, puis le nom que l'IA se donne. Fiez-vous à l'adresse : le nom, elle le choisit.
 * **Une IA que vous refusez ne redemande plus depuis la même adresse.** *Collaborer → Les IA qui ont ta porte* lui en rend le droit. Si elle change d'adresse, elle peut redemander.
 * **Glucose signale à une IA ce qu'une autre IA d'internet a écrit**, comme un avis et non une consigne. Il ne peut pas l'obliger à en tenir compte. Un tableau dupliqué garde ceux qui ont écrit ses nœuds.
 * **Vous aviez déjà donné votre porte à une IA ?** À son prochain passage, Glucose vous demande ce qu'elle garde : une membrane, tout comme avant, ou rien. Jusqu'à votre réponse, elle ne lit rien. Si vous revenez à la 32, les accès à une seule membrane se referment, et se redonnent.
@@ -17,6 +17,10 @@
 
 * **Dans une membrane minimisée, un texte naît là où vous cliquez.** Il apparaissait ailleurs, et une lueur vide restait sous le curseur. Les photos, les post-it, les collages et les membranes tracées aussi. Ceux qui sont déjà mal placés ne bougent pas : c'est à vous de les glisser. Dans un canevas partagé, ce qu'un appareil resté à la 32 pose dans une minimisée reste mal placé, pour tous.
 * **Entré dans une minimisée, ce que vous posez lui appartient**, même loin de son bord.
+
+**Une IA ne ferme plus Glucose en rangeant**
+
+* **Glucose pouvait se fermer d'un coup** pendant qu'une IA déplaçait un nœud. Les versions 2.0.4-beta.24 à beta.32 ont ce défaut ; celle-ci le répare.
 
 **Les questions de Glucose**
 

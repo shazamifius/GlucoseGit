@@ -1,0 +1,144 @@
+//! 🐞 343 : le déplacement d'une IA finit toujours, et le nœud garde la maison où il est tombé.
+
+use crate::geometry::Rect;
+use crate::hasard::Hasard;
+use crate::store::Store;
+use crate::types::{Annotation, MembraneMode};
+
+const NOEUDS: [&str; 7] = ["m0", "m1", "m2", "t0", "t1", "t2", "t3"];
+
+fn membrane(id: &str, r: Rect, minimisee: bool) -> Annotation {
+    let mut m = Annotation::membrane(id, r.left, r.top, r.width, r.height);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        if minimisee {
+            *mode = MembraneMode::Minimized;
+        }
+    }
+    m
+}
+
+fn texte(id: &str, r: Rect, chez: Option<&str>) -> Annotation {
+    let mut t = Annotation::text(id, r.left, r.top, "un mot");
+    if let Annotation::Text { width, height, .. } = &mut t {
+        (*width, *height) = (Some(r.width), Some(r.height));
+    }
+    t.set_membrane_id(chez.map(str::to_string));
+    t
+}
+
+fn boite(s: &Store, b: &str, id: &str) -> Rect {
+    s.boite_d_un_noeud(b, id).expect("le nœud")
+}
+
+/// **Une membrane lâchée au bord d'une minimisée habitée, un voisin à côté** : elle y entre et y reste, à côté de qui s'y
+/// trouve. Elle en ressortait, la place libre du monde l'y ramenait, et Glucose tombait, sa pile débordée.
+#[test]
+fn bug_343_tombe_dans_une_minimisee_il_y_reste() {
+    let mut s = Store::new("343");
+    let b = s.project.active_board_id.clone();
+    let noeuds = [
+        membrane("pleine", Rect::new(783.0, 659.0, 326.0, 329.0), true),
+        membrane("m", Rect::new(440.0, 156.0, 276.0, 210.0), false),
+        texte(
+            "dedans",
+            Rect::new(659.0, 749.0, 322.0, 234.0),
+            Some("pleine"),
+        ),
+        texte("voisin", Rect::new(606.0, 327.0, 497.0, 288.0), None),
+    ];
+    let ici = s.project.boards.iter_mut().find(|t| t.id == b);
+    ici.expect("le tableau").annotations.extend(noeuds);
+    let p = s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, "m", (724.0, 485.0)));
+    let p = p.expect("déplacée");
+    let la = boite(&s, &b, "m");
+    assert_eq!((p.x, p.y, p.libre), (la.left, la.top, true));
+    let chez = s.project.annotation(&b, "m").and_then(|a| a.membrane_id());
+    assert_eq!(chez, Some("pleine"));
+    assert!(!la.overlaps(boite(&s, &b, "dedans")), "{la:?}");
+    let constat = s.verifier_le_tableau(&b).expect("le tableau");
+    assert!(constat.chevauchements.is_empty(), "{constat:?}");
+    // Un seul geste, qu'un seul retour défait.
+    s.undo();
+    assert_eq!(boite(&s, &b, "m"), Rect::new(440.0, 156.0, 276.0, 210.0));
+}
+
+/// **Il cherche sa place chez lui, et non dans la membrane d'à côté** : lâché sur un texte de la minimisée, il se pose près de
+/// lui. La membrane ouverte rangée à côté a de la place, plus près ; il n'y habite pas, il ne s'y pose donc pas.
+#[test]
+fn bug_343_il_ne_se_pose_pas_chez_un_autre() {
+    let mut s = Store::new("343");
+    let b = s.project.active_board_id.clone();
+    let mut autre = membrane("autre", Rect::new(430.0, -1000.0, 1000.0, 2400.0), false);
+    autre.set_membrane_id(Some("pleine".to_string()));
+    let noeuds = [
+        membrane("pleine", Rect::new(0.0, 0.0, 600.0, 400.0), true),
+        texte("dedans", Rect::new(0.0, 0.0, 400.0, 400.0), Some("pleine")),
+        autre,
+        texte("p", Rect::new(-900.0, 0.0, 60.0, 40.0), None),
+    ];
+    let ici = s.project.boards.iter_mut().find(|t| t.id == b);
+    ici.expect("le tableau").annotations.extend(noeuds);
+    // Près du bord droit de « dedans », tel qu'on le voit.
+    let cadres = s.cadres(&b).expect("les cadres");
+    let vu = cadres.vue_de(None, "dedans", boite(&s, &b, "dedans"));
+    let sous_la_main = (
+        vu.left + vu.width * 0.95 - 30.0,
+        vu.top + vu.height / 2.0 - 20.0,
+    );
+    let p = s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, "p", sous_la_main));
+    assert!(p.expect("déplacé").libre);
+    let chez = s.project.annotation(&b, "p").and_then(|a| a.membrane_id());
+    assert_eq!(chez, Some("pleine"));
+    let la = boite(&s, &b, "p");
+    for voisin in ["dedans", "autre"] {
+        assert!(!la.overlaps(boite(&s, &b, voisin)), "{voisin} : {la:?}");
+    }
+}
+
+fn au_hasard(h: &mut Hasard, de: f64, a: f64) -> f64 {
+    (de + h.reel() * (a - de)).round()
+}
+
+/// Trois membranes, une sur deux minimisée, et quatre textes, posés au hasard : chacun habite où il tombe.
+fn tableau_au_hasard(h: &mut Hasard) -> (Store, String) {
+    let mut s = Store::new("343");
+    let b = s.project.active_board_id.clone();
+    for id in NOEUDS {
+        let coin = (au_hasard(h, 0.0, 1000.0), au_hasard(h, 0.0, 800.0));
+        let taille = (au_hasard(h, 40.0, 700.0), au_hasard(h, 20.0, 500.0));
+        let r = Rect::new(coin.0, coin.1, taille.0, taille.1);
+        let a = match id.starts_with('m') {
+            true => membrane(id, r, h.reel() < 0.5),
+            false => texte(id, r, None),
+        };
+        s.add_annotation(&b, a);
+        if id == "m0" {
+            // Son titre se voit au-dessus d'elle : la place dite reste celle de sa boîte.
+            s.update_annotation(&b, id, |a| {
+                if let Annotation::Membrane { text, .. } = a {
+                    *text = Some("Un titre".to_string());
+                }
+            });
+        }
+    }
+    (s, b)
+}
+
+/// **Au hasard, un déplacement finit, et rend la boîte où le nœud est vraiment.**
+#[test]
+fn bug_343_un_deplacement_finit() {
+    for graine in 0..4_000 {
+        let mut h = Hasard::de(graine);
+        let (mut s, b) = tableau_au_hasard(&mut h);
+        for _ in 0..4 {
+            let id = h.choisir(&NOEUDS).expect("un nœud");
+            let xy = (
+                au_hasard(&mut h, -200.0, 1400.0),
+                au_hasard(&mut h, -200.0, 1100.0),
+            );
+            let p = s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, id, xy));
+            let (p, la) = (p.expect("déplacé"), boite(&s, &b, id));
+            assert_eq!((p.x, p.y), (la.left, la.top), "graine {graine}, {id}");
+        }
+    }
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "nom": "CLIQUET 22 — un script annonce le code de la date",
+    "fichier": "outils/singe.sh",
+    "avant": "echo \"le singe : $secondes s, graines à partir de $graine\"",
+    "apres": "echo \"$(date +%T) le singe : code $?\"",
+    "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--test", "cliquets_suite", "--", "cliquet_22"]
+  },
+  {
+    "nom": "CLIQUET 22 — le lecteur ne voit le code que juste après",
+    "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+    "avant": "commande.contains(\"$?\")",
+    "apres": "commande.starts_with(\"$?\")",
+    "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--test", "cliquets_suite", "--", "code_perdu"]
+  }
+]
