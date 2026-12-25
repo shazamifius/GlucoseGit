@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "335 — les octets partent sans attendre la fin du branchement",
+  "fichier": "crates/glucose-desktop/src/renderer/video/lecteur_gst.rs",
+  "avant": "    while flux.lock().is_ok_and(|mut f| f.branchements.en_cours(g)) {",
+  "apres": "    while flux.lock().is_ok_and(|mut f| f.branchements.en_cours(g) && false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_335"
+  ]
+ },
+ {
+  "nom": "335 — les éléments qui entrent ne se notent plus",
+  "fichier": "crates/glucose-desktop/src/renderer/video/lecteur_gst.rs",
+  "avant": "        flux.branchements.noter(g, dans, element);",
+  "apres": "        let _ = (&mut flux, dans, element, g);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_335"
+  ]
+ },
+ {
+  "nom": "335 — un élément refusé s'attend pour toujours",
+  "fichier": "crates/glucose-desktop/src/renderer/video/lecteur_gst/branchement.rs",
+  "avant": "    !parent.is_null()\n}",
+  "apres": "    true\n}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_335"
+  ]
+ },
+ {
+  "nom": "335 — celui qui branche s'attend lui-même",
+  "fichier": "crates/glucose-desktop/src/renderer/video/lecteur_gst/branchement.rs",
+  "avant": "|&(_, fil)| fil != ici",
+  "apres": "|&(_, fil)| fil != ici || fil == ici",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_335"
+  ]
+ },
+ {
+  "nom": "335 — un élément verrouillé n'importe où s'attend",
+  "fichier": "crates/glucose-desktop/src/renderer/video/lecteur_gst/branchement.rs",
+  "avant": "matches!(sorte, b\"GstDecodeBin\" | b\"GstParseBin\")",
+  "apres": "!sorte.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_335"
+  ]
+ }
+]
