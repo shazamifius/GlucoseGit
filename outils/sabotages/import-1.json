@@ -101,9 +101,9 @@
   },
   {
     "nom": "IMPORT-1 — l'import ne pose que des images",
-    "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
-    "avant": "        self.deposer_les_fichiers(paths, &endroit);",
-    "apres": "        let _ = endroit;\n        let b = self.store.project.active_board_id.clone();\n        for p in paths {\n            let _ = self.place_image_file(&b, p, (0.0, 0.0));\n        }",
+    "fichier": "crates/glucose-desktop/src/persist/choix.rs",
+    "avant": "self.deposer_les_fichiers(&chemins, &endroit);",
+    "apres": "let _ = &endroit;\n                let b = self.store.project.active_board_id.clone();\n                for p in &chemins {\n                    let _ = self.place_image_file(&b, p, (0.0, 0.0));\n                }",
     "cmd": [
       "bash",
       "outils/borne.sh",
