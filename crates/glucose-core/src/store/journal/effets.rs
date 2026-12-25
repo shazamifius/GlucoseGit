@@ -4,7 +4,8 @@
 //! suite de gestes dit ce qui a changé sans rejouer l'histoire.
 
 use super::{Edit, Slot, Transaction};
-use crate::types::Annotation;
+use crate::types::{Annotation, Board};
+use std::collections::HashMap;
 
 /// **Un nœud qu'un geste touche.**
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,6 +34,21 @@ impl Transaction {
     /// **Un effet par édition**, dans l'ordre du geste.
     pub fn effets(&self) -> Vec<Effet> {
         self.edits.iter().map(effet).collect()
+    }
+
+    /// **Les nœuds que ce geste touche, un tableau posé ou retiré d'un coup compris** : ceux qu'il contient. Ce qui
+    /// part d'un tableau vient avant ce qui y arrive. Pour savoir qui a écrit (MCP-AUTEUR) ; « quoi de neuf », lui,
+    /// dit le tableau d'un mot ([`Transaction::effets`]).
+    pub(super) fn noeuds_touches(&self) -> Vec<Touche> {
+        let mut touches = Vec::with_capacity(self.edits.len());
+        for edit in &self.edits {
+            match (edit, effet(edit)) {
+                (Edit::Board { slot }, _) => touches.extend(dans_le_tableau(slot)),
+                (_, Effet::Noeud(t)) => touches.push(t),
+                (_, Effet::Autre(_)) => {}
+            }
+        }
+        touches
     }
 
     /// **Les textes que ce geste récrit** : la carte, ce qu'elle disait, ce qu'elle dit. Un texte posé ou retiré n'en est pas.
@@ -72,6 +88,50 @@ fn effet(edit: &Edit) -> Effet {
         Some(t) => Effet::Noeud(t),
         None => Effet::Autre(super::en_mots::une_edition(edit)),
     }
+}
+
+/// Chaque nœud d'un tableau, et ses mots.
+fn noeuds_du_tableau(b: &Board) -> impl Iterator<Item = (&'static str, &str, Option<String>)> {
+    let photos = b.images.iter().map(|i| ("photo", i.id.as_str(), None));
+    let annotations = b.annotations.iter();
+    let annotations = annotations.map(|a| (sorte(a), a.id(), super::en_mots::ses_mots(a)));
+    let dossiers = b.folders.iter();
+    let dossiers = dossiers.map(|d| ("dossier", d.id.as_str(), Some(d.name.clone())));
+    photos.chain(annotations).chain(dossiers)
+}
+
+/// Ce que devient chaque nœud d'un tableau posé, retiré ou remplacé d'un coup.
+fn dans_le_tableau(slot: &Slot<Board>) -> Vec<Touche> {
+    let mut avant: HashMap<&str, _> = (slot.before.as_deref().into_iter())
+        .flat_map(noeuds_du_tableau)
+        .map(|(sorte, id, mots)| (id, (sorte, mots)))
+        .collect();
+    let toucher = |b: &Board, sorte, id: &str, existait, existe, textes| Touche {
+        board: b.id.clone(),
+        id: id.to_string(),
+        sorte,
+        avant: existait,
+        apres: existe,
+        textes,
+    };
+    let mut la = Vec::new();
+    if let Some(b) = slot.after.as_deref() {
+        for (sorte, id, mots) in noeuds_du_tableau(b) {
+            let ancien = avant.remove(id);
+            let existait = ancien.is_some();
+            let textes = [ancien.and_then(|(_, m)| m), mots];
+            la.push(toucher(b, sorte, id, existait, true, textes));
+        }
+    }
+    let mut touches = Vec::with_capacity(avant.len() + la.len());
+    if let Some(b) = slot.before.as_deref() {
+        let partis = avant.into_iter();
+        touches.extend(
+            partis.map(|(id, (sorte, mots))| toucher(b, sorte, id, true, false, [mots, None])),
+        );
+    }
+    touches.append(&mut la);
+    touches
 }
 
 fn toucher<T>(
