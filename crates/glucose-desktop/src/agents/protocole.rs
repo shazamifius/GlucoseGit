@@ -14,6 +14,7 @@
 
 use super::json::Json;
 use super::outils::{self, Portee};
+use glucose_core::store::journal::nom_d_un_programme_d_ici;
 
 pub const VERSION_MODERNE: &str = "2026-07-28";
 /// Les versions anciennes que Glucose accepte de négocier, de la plus récente à la plus vieille.
@@ -136,14 +137,20 @@ impl Connexion {
             .and_then(|m| m.get(CLE_CLIENT))
             .and_then(|c| c.get("name"))
             .and_then(Json::as_str)
-            .unwrap_or("un agent sans nom")
-            .to_string();
+            .unwrap_or("un agent sans nom");
         let client = match (&self.ancien_client, self.verifie) {
             (Some(verifie), true) => verifie.clone(),
-            _ => declare,
+            _ => nom_d_un_programme_d_ici(declare),
         };
         if methode == "server/discover" {
-            return Suite::Repondre(resultat(id, avec_son_cache(decouverte(), "public"), true));
+            // Le mode d'emploi dépend de la clé qui le demande : il ne se garde pas pour une autre.
+            let pour_qui = if self.portee.membrane {
+                "private"
+            } else {
+                "public"
+            };
+            let dit = avec_son_cache(decouverte(self.portee), pour_qui);
+            return Suite::Repondre(resultat(id, dit, true));
         }
         self.methode_commune(id, methode, params, client, true)
     }
@@ -160,13 +167,16 @@ impl Connexion {
             .and_then(Json::as_str)
             .unwrap_or("un agent sans nom");
         if !self.verifie {
-            self.ancien_client = Some(client.to_string());
+            self.ancien_client = Some(nom_d_un_programme_d_ici(client));
         }
         let r = Json::objet([
             ("protocolVersion", Json::from(*version)),
             ("capabilities", capacites()),
             ("serverInfo", identite()),
-            ("instructions", Json::from(outils::INSTRUCTIONS)),
+            (
+                "instructions",
+                Json::from(outils::enclos::instructions(self.portee)),
+            ),
         ]);
         resultat(id, r, false)
     }
@@ -198,7 +208,9 @@ impl Connexion {
                     .get("name")
                     .and_then(Json::as_str)
                     .unwrap_or_default();
-                if !outils::noms().any(|n| n == nom) {
+                // Dans une seule membrane, un outil qu'elle n'a pas n'existe pas (ENCLOS-1).
+                let tu = portee.membrane && !outils::permis(nom, portee);
+                if tu || !outils::noms().any(|n| n == nom) {
                     let message = format!("Glucose n'a pas d'outil « {nom} »");
                     return Suite::Repondre(erreur(id, ARGUMENTS_INVALIDES, &message, None));
                 }
@@ -297,7 +309,7 @@ fn capacites() -> Json {
     Json::objet([("tools", Json::objet([]))])
 }
 
-fn decouverte() -> Json {
+fn decouverte(portee: Portee) -> Json {
     let mut versions = vec![Json::from(VERSION_MODERNE)];
     versions.extend(VERSIONS_ANCIENNES.iter().map(|v| Json::from(*v)));
     Json::objet([
@@ -307,7 +319,10 @@ fn decouverte() -> Json {
             "_meta",
             Json::objet([("io.modelcontextprotocol/serverInfo", identite())]),
         ),
-        ("instructions", Json::from(outils::INSTRUCTIONS)),
+        (
+            "instructions",
+            Json::from(outils::enclos::instructions(portee)),
+        ),
     ])
 }
 

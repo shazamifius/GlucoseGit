@@ -31,6 +31,7 @@ impl GlucoseApp {
             survole: self.ui.noeud_survole.clone(),
             souris: self.souris_dans_le_monde(),
             curseurs: self.curseurs_des_pairs(),
+            acces: self.marques_montrees(),
             depot: self.boite_du_depot(),
         }
     }
@@ -47,6 +48,7 @@ pub(super) struct Dessus {
     survole: Option<String>,
     souris: Option<(f64, f64)>,
     curseurs: Vec<crate::params::CurseurDuPair>,
+    acces: Vec<crate::params::MarqueDAcces>,
     /// Le dossier où lâcher range ce qu'on glisse (RANGER-2).
     depot: Option<glucose_core::geometry::Rect>,
 }
@@ -71,6 +73,7 @@ impl Dessus {
             survole: self.survole.as_deref(),
             souris: self.souris,
             curseurs: &self.curseurs,
+            acces: &self.acces,
             depot: self.depot,
             ..SceneOverlay::sans_rien(self.guides(du_geste))
         }

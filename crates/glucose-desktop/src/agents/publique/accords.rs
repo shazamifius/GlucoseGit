@@ -7,26 +7,35 @@
 //! recevrait les demandes adressées à ce Glucose — pas son canevas, que personne d'autre ne tient.
 
 use crate::agents::json::Json;
+use crate::agents::outils::Portee;
 use crate::dock::temps::il_y_a;
 use crate::plateforme::heure::{date_locale, jours_entre};
 use glucose_core::encodage::{base64, base64_adresse};
 use glucose_core::hash::{hex_of, sha256};
 
+mod chez;
+pub use chez::Chez;
+
 /// Le nom du fichier, dans le dossier de l'application.
 pub const FICHIER: &str = crate::chemins::PORTE_PUBLIQUE;
 
 /// **Ce qu'une IA peut faire par ta porte** — ton choix, dans Glucose.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Droits {
     Lire,
     Ecrire,
+    /// **Lire et écrire dans une seule membrane** (fiche 559), et nulle part ailleurs.
+    Membrane(Chez),
 }
 
 impl Droits {
-    fn mot(self) -> &'static str {
+    /// Une version d'avant ne connaît pas « membrane » : elle ignore l'accord, et sa clé n'ouvre rien
+    /// chez elle. Écrit « ecrire » avec un champ de plus, elle l'ouvrirait en grand.
+    fn mot(&self) -> &'static str {
         match self {
             Droits::Lire => "lire",
             Droits::Ecrire => "ecrire",
+            Droits::Membrane(_) => "membrane",
         }
     }
 }
@@ -69,12 +78,30 @@ pub struct Accord {
     pub depuis: u64,
     pub duree: Duree,
     pub servi: Passage,
+    /// **Un accès à tout le document que l'utilisateur a choisi en sachant qu'une membrane suffisait** (fiche
+    /// 560). Un accès d'avant ne le dit pas : il attend sa réponse ([`Self::attend_sa_reponse`]).
+    pub choisi: bool,
 }
 
 impl Accord {
     /// **Le nom sous lequel elle signe ses gestes** (MAIN-1) : « Claude (claude.ai) ».
     pub fn signature(&self) -> String {
-        format!("{} ({})", self.nom, self.hote)
+        glucose_core::store::journal::signer_d_internet(&self.nom, &self.hote)
+    }
+
+    /// Ce que ses appels peuvent atteindre.
+    pub fn portee(&self) -> Portee {
+        match self.droits {
+            Droits::Lire => Portee::publique(false),
+            Droits::Ecrire => Portee::publique(true),
+            Droits::Membrane(_) => Portee::MEMBRANE,
+        }
+    }
+
+    /// **Un accès d'avant, à tout le document** (ACCES-4) : il ne change pas dans le dos de l'utilisateur, et
+    /// ne continue pas en silence.
+    pub fn attend_sa_reponse(&self) -> bool {
+        !self.choisi && !matches!(self.droits, Droits::Membrane(_))
     }
 
     /// **Cet accès, en une ligne** : qui, ce qu'il permet, jusqu'à quand, et s'il sert encore.
@@ -86,9 +113,10 @@ impl Accord {
     /// **Ce que cet accès permet**, jusqu'à quand — et, tant qu'aucune visite n'est notée, quand il
     /// a été donné : c'est ce qui le range parmi les autres ([`Self::dernier_signe`]).
     pub fn permis(&self, maintenant: u64) -> String {
-        let droits = match self.droits {
+        let droits = match &self.droits {
             Droits::Ecrire => "lire et écrire",
             Droits::Lire => "lire seulement",
+            Droits::Membrane(_) => "lire et écrire dans une seule membrane",
         };
         let duree = match self.duree {
             Duree::CetteFois => "pour cette fois",
@@ -176,6 +204,11 @@ impl Etat {
         Some((a.clone(), !deja && a.duree == Duree::JusquAuRetrait))
     }
 
+    /// L'accord de cette clé, par son empreinte, s'il vaut encore.
+    pub fn accord_de(&self, empreinte: &str) -> Option<&Accord> {
+        self.accords.iter().find(|a| a.empreinte == empreinte)
+    }
+
     /// **Donne la porte** : une IA déjà venue sous le même nom d'identité reprend sa place —
     /// sa clé d'avant ne vaut plus rien.
     pub fn accorder(&mut self, accord: Accord) {
@@ -187,6 +220,31 @@ impl Etat {
     pub fn retirer(&mut self, client_id: &str) -> Option<Accord> {
         let rang = self.accords.iter().position(|a| a.client_id == client_id)?;
         Some(self.accords.remove(rang))
+    }
+
+    /// **Sa réponse à un accès d'avant** : une membrane, ou tout le document comme il l'avait (`None`). La clé
+    /// reste la même. Rend l'accord ; aucun, s'il a été retiré entre-temps.
+    pub fn choisir(&mut self, client_id: &str, chez: Option<Chez>) -> Option<Accord> {
+        let a = self.accords.iter_mut().find(|a| a.client_id == client_id)?;
+        a.choisi = true;
+        if let Some(chez) = chez {
+            a.droits = Droits::Membrane(chez);
+        }
+        Some(a.clone())
+    }
+
+    /// **Le document change de fichier** (fiche 559 § 1) : ses accès le suivent. Dit s'il y en avait.
+    pub fn suivre_le_document(&mut self, avant: &str, apres: &str) -> bool {
+        let mut suivi = false;
+        for a in &mut self.accords {
+            if let Droits::Membrane(chez) = &mut a.droits {
+                if chez.document == avant {
+                    chez.document = apres.to_string();
+                    suivi = true;
+                }
+            }
+        }
+        suivi
     }
 
     pub fn lire(texte: &str) -> Option<Etat> {
@@ -226,6 +284,12 @@ impl Etat {
                     Passage::Jamais => champs.push(("servi", Json::Nombre(0.0))),
                     Passage::Le(t) => champs.push(("servi", Json::Nombre(t as f64))),
                 }
+                if a.choisi {
+                    champs.push(("choisi", Json::Bool(true)));
+                }
+                if let Droits::Membrane(chez) = &a.droits {
+                    champs.push(("chez", chez.ecrire()));
+                }
                 Json::objet(champs)
             })
             .collect();
@@ -243,6 +307,7 @@ fn accord_lu(j: &Json) -> Option<Accord> {
     let droits = match j.get("droits")?.as_str()? {
         "lire" => Droits::Lire,
         "ecrire" => Droits::Ecrire,
+        "membrane" => Droits::Membrane(Chez::lire(j.get("chez")?)?),
         _ => return None,
     };
     Some(Accord {
@@ -258,6 +323,7 @@ fn accord_lu(j: &Json) -> Option<Accord> {
             Some(t) if t < 1.0 => Passage::Jamais,
             Some(t) => Passage::Le(t as u64),
         },
+        choisi: j.get("choisi").and_then(Json::as_bool).unwrap_or(false),
     })
 }
 
@@ -281,5 +347,7 @@ pub fn enregistrer(chemin: &std::path::Path, etat: &Etat) -> Result<(), String> 
         .map_err(|e| format!("{} : {e}", chemin.display()))
 }
 
+#[cfg(test)]
+mod chez_tests;
 #[cfg(all(test, unix))]
 mod tests;

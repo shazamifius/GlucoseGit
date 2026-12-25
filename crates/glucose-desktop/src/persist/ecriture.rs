@@ -40,6 +40,7 @@
 
 mod ajuste;
 pub mod attente;
+mod fichier;
 mod noms;
 mod reparer;
 mod retenue;
@@ -97,6 +98,7 @@ pub struct Ecriture {
     vue_ecrite: Option<Vue>,
     /// De quoi reconnaître ce document, et jusqu'où il va ([`trace`]).
     trace: trace::Trace,
+    tenu: Option<fichier::Tenu>,
 }
 
 impl Ecriture {
@@ -185,6 +187,7 @@ impl Ecriture {
     }
 
     fn avec(scribe: Scribe, chemin: PathBuf, brouillon: bool, trace: trace::Trace) -> Self {
+        let tenu = Some(fichier::Tenu::de(&scribe, &chemin));
         Self {
             scribe,
             chemin,
@@ -203,6 +206,7 @@ impl Ecriture {
             ajuste: None,
             vue_ecrite: None,
             trace,
+            tenu,
         }
     }
 

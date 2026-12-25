@@ -64,6 +64,9 @@ use std::sync::{mpsc, Arc, Mutex, PoisonError};
 pub struct Demande {
     pub appel: protocole::Appel,
     pub reponse: mpsc::Sender<String>,
+    /// **La clé qui l'a apportée**, par son empreinte ; aucune, elle vient de cet ordinateur. Son accès se
+    /// relit par elle au moment de s'en servir : l'utilisateur a pu le retirer entre-temps (fiche 559).
+    pub cle: Option<String>,
 }
 
 /// **La boîte aux lettres** entre les fils de la porte et la boucle de Glucose.

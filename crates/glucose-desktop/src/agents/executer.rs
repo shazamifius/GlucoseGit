@@ -10,27 +10,27 @@ mod dater;
 mod decrit;
 mod disposer;
 mod domaines;
+pub(crate) mod enclos;
+mod etabli;
 mod grouper;
 mod lire;
 pub(crate) mod neuf;
+mod page;
 mod partir;
+mod poser;
 mod repondre;
 mod temps;
 mod verifier;
 
 use super::json::Json;
 use crate::app::GlucoseApp;
-use crate::interactions::page::{legende_d_une_page, poser_une_page, Mise, Page};
 use crate::plateforme::disque_d_ici::{est_ici, lire_borne};
 use crate::plateforme::moisson::OCTETS_MAX;
-use crate::renderer::card::libre::largeur_libre;
-use crate::renderer::card::text_card_fit_height;
-use crate::renderer::richtext::TextMode;
 use decrit::boite_en_json;
+use etabli::{Ecran, Etabli};
 use glucose_core::geometry::Rect;
-use glucose_core::store::agents::{Lien, Maison, Place, Refus};
-use glucose_core::store::Store;
-use glucose_core::types::{Annotation, ArrowPredicate, BoardImage, DEFAULT_TEXT_CARD_WIDTH};
+use glucose_core::recensement::Recensement;
+use page::Capture;
 
 /// Les arguments d'un appel, lus par leur nom.
 struct Args<'a>(&'a Json);
@@ -112,29 +112,22 @@ impl GlucoseApp {
             self.poser_ce_qui_est_ecrit();
         }
         let issue = match nom {
-            "glucose_lire" => self.agent_lire(&board, &a),
-            "glucose_renommer" => self.agent_renommer(&board, &a),
-            "glucose_ranger" => self.agent_ranger(&board, &a),
-            "glucose_poser_texte" => self.agent_poser_texte(&board, &a),
-            "glucose_poser_membrane" => self.agent_poser_membrane(&board, &a),
-            "glucose_ecrire" => self.agent_ecrire(&board, &a),
-            "glucose_relier" => self.agent_relier(&board, &a),
-            "glucose_repondre" => self.agent_repondre(&board, &a),
-            "glucose_poser_page" => self.agent_poser_page(&board, &a),
-            "glucose_deplacer" => self.agent_deplacer(&board, &a),
-            "glucose_retirer" => self.agent_retirer(&board, &a),
-            "glucose_ouvrir_tableau" => self.agent_ouvrir_tableau(&a),
-            "glucose_poser_domaine" => self.agent_poser_domaine(&board, &a),
-            "glucose_domaines" => self.agent_lire_les_domaines(&a),
-            "glucose_chercher" => self.agent_chercher(&a),
-            "glucose_disposer" => self.agent_disposer(&board, &a),
-            "glucose_grouper" => self.agent_grouper(&board, &a),
             "glucose_histoire" => self.agent_histoire(&a),
             "glucose_quoi_de_neuf" => self.agent_quoi_de_neuf(&a),
             "glucose_noter" => self.agent_noter(&a),
-            "glucose_dater" => self.agent_dater(&board, &a),
-            "glucose_verifier" => self.agent_verifier(&board),
-            _ => Err(format!("Glucose n'a pas d'outil « {nom} »")),
+            "glucose_domaines" => {
+                let a_jour = self.relever_les_domaines();
+                self.etabli().agent_lire_les_domaines(&a, a_jour)
+            }
+            "glucose_poser_page" => self
+                .capture_demandee(&a)
+                .and_then(|capture| self.etabli().agent_poser_page(&board, &a, capture)),
+            _ => {
+                if nom == "glucose_chercher" {
+                    self.tenir_l_index_de_recherche();
+                }
+                self.etabli().executer(nom, &board, &a)
+            }
         };
         self.store.hauteurs_montrees.clear();
         self.suivre_la_saisie_delogee();
@@ -143,22 +136,47 @@ impl GlucoseApp {
         issue
     }
 
-    /// **Ce que l'utilisateur désigne** : les nœuds qu'il a sélectionnés sur le tableau qu'il
-    /// regarde, ses dossiers compris (vu au pilote le 30/11 : ils manquaient) — quand il écrit « ça » à l'agent, c'est cela. Rien sur un autre tableau : sa
-    /// sélection n'y est pas. L'agent la lit, il n'y touche jamais (AGENT-2).
-    fn ce_qu_il_designe(&self, board: &str) -> Json {
-        if board != self.store.project.active_board_id {
-            return Json::Liste(Vec::new());
+    /// **Dresse l'établi d'un appel** : le document, de quoi le mesurer, et ce que sa portée laisse
+    /// voir du reste (C1, fiche 116) — les autres fichiers et le nom de celui-ci pour un agent de cette
+    /// machine ; pour une IA du nuage, ni leurs domaines, ni leurs textes, ni un chemin, qui dirait le
+    /// nom de l'utilisateur et l'ordre de ses dossiers.
+    fn etabli(&mut self) -> Etabli<'_> {
+        static AUCUN: std::sync::LazyLock<Recensement> =
+            std::sync::LazyLock::new(Recensement::default);
+        let machine = self.lancement.agents.portee.machine;
+        let (document, fichier) = match machine {
+            true => (self.store.identite.clone(), self.fichier_de_ce_document()),
+            false => (self.identite_tue(), "le document ouvert".into()),
+        };
+        let ecran = Ecran {
+            visible: self.ce_qu_il_voit(),
+            proportion: self.proportion_de_l_ecran(),
+        };
+        let r = &self.renderer;
+        Etabli {
+            store: &mut self.store,
+            chez: None,
+            polices: (&r.typography, &r.math, &r.mises_en_page),
+            ecran,
+            document,
+            fichier,
+            sens: &r.sens_des_textes,
+            connus: match machine {
+                true => &self.disque.recenseur.etat,
+                false => &AUCUN,
+            },
+            index: self.ui.index_de_recherche.as_ref().map(|(_, i)| i),
         }
-        let s = &self.store;
-        Json::Liste(
-            s.selected_image_ids
-                .iter()
-                .chain(&s.selected_annotation_ids)
-                .chain(&s.selected_folder_ids)
-                .map(|id| Json::from(id.as_str()))
-                .collect(),
-        )
+    }
+
+    /// **L'identité de ce document pour une IA du nuage** (fiche 80 : l'agent range sous elle ce qu'il
+    /// en a vu). Celle d'un document venu d'un fichier est son chemin : elle en lit l'empreinte — la
+    /// même d'une session à l'autre, muette sur le disque (C1). La fiche 116 avait tu le chemin dans
+    /// `fichier` et l'avait laissé ici : son essai lisait un brouillon, dont l'identité est un instant ;
+    /// le premier vrai client l'a reçu (fiche 122).
+    fn identite_tue(&self) -> String {
+        let empreinte = glucose_core::hash::sha256(self.store.identite.as_bytes());
+        format!("doc-{}", &glucose_core::hash::hex_of(&empreinte)[..16])
     }
 
     /// La partie du canevas que l'écran montre, en unités du monde.
@@ -171,312 +189,26 @@ impl GlucoseApp {
         Rect::new(l, t, r - l, b - t)
     }
 
-    /// Un identifiant donné par l'agent — que le compteur retient, pour ne jamais le refaire
-    /// (ID-1) —, ou un neuf.
-    fn id_d_agent(&mut self, a: &Args<'_>, prefixe: &str) -> String {
-        let Some(id) = a.texte("id") else {
-            return self.store.generate_id(prefixe);
-        };
-        self.store.retenir_l_id(id);
-        id.to_string()
+    /// **Ce que le disque a déjà rendu des autres documents** ; dit si rien ne restait en route. Puis
+    /// une passe, pour ce qui aurait changé depuis : elle ne bloque rien.
+    fn relever_les_domaines(&mut self) -> bool {
+        self.disque.recenseur.relever();
+        let a_jour = !self.disque.recenseur.en_cours;
+        self.disque.recenseur.relancer();
+        a_jour
     }
 
-    /// La boîte d'un nœud qui existe déjà — pour qu'une mise à jour sans position le laisse où
-    /// il est.
-    fn boite_existante(&self, board: &str, id: &str) -> Option<Rect> {
-        self.store
-            .project
-            .annotation(board, id)
-            .map(Annotation::bounds)
-    }
-
-    fn agent_poser_texte(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
-        let texte = a.requis("texte")?;
-        let couleur = a.couleur()?;
-        let voulus = self.domaines_voulus(a)?;
-        let id = self.id_d_agent(a, "text");
-        let avant = self.boite_existante(board, &id);
-        let largeur = a
-            .taille("largeur")?
-            .or(avant.map(|b| b.width))
-            .unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
-        let operateur = partir::operateur_dit(a.texte("operateur"))?;
-        // Un opérateur est un post-it : le dire suffit.
-        let post_it = a.oui("post_it") || operateur.is_some_and(|o| o.is_some());
-        let hauteur = text_card_fit_height(
-            &self.renderer.typography,
-            &self.renderer.math,
-            texte,
-            largeur,
-        );
-        let (dans, demandee) = (a.texte("dans"), demandee(a)?);
-        let (boite, libre) = self
-            .store
-            .geste_d_agent(|s| {
-                let taille = (largeur, hauteur);
-                let p = placer(s, board, (demandee, avant), taille, (dans, false), &[&id])?;
-                let (x, y) = (p.x, p.y);
-                let boite = Rect::new(x, y, largeur, hauteur);
-                if let Some(m) = dans {
-                    s.agrandir_la_membrane_pour(board, m, boite)?;
-                }
-                let neuf = if post_it {
-                    Annotation::sticky(&id, x, y, texte)
-                } else {
-                    Annotation::text(&id, x, y, texte)
-                };
-                let ann = partir::un_texte(s, board, neuf, boite);
-                s.poser_pour_un_agent(board, ann, dans)?;
-                // La couleur par la loi du noyau, celle de la barre de l'humain (COULEUR-2).
-                if let Some(c) = couleur.as_deref() {
-                    s.colorer(board, std::slice::from_ref(&id), Some(c));
-                }
-                domaines::poser_les_domaines(s, board, &[&id], &voulus)?;
-                let boite = partir::l_operateur(s, board, &id, operateur)?;
-                Ok((boite, p.libre))
-            })
-            .map_err(|r| r.to_string())?;
-        Ok(posee(&id, boite, libre))
-    }
-
-    fn agent_poser_membrane(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
-        let couleur = a.couleur()?;
-        let voulus = self.domaines_voulus(a)?;
-        let id = self.id_d_agent(a, "membrane");
-        let avant = self.boite_existante(board, &id);
-        let (defaut_l, defaut_h) = crate::interactions::tools::NEW_CONTAINER_SIZE;
-        let largeur = a
-            .taille("largeur")?
-            .or(avant.map(|b| b.width))
-            .unwrap_or(defaut_l);
-        let hauteur = a
-            .taille("hauteur")?
-            .or(avant.map(|b| b.height))
-            .unwrap_or(defaut_h);
-        let titre = a.texte("titre").map(str::to_string);
-        let titree = glucose_core::membrane_titre::porte_un_titre(titre.as_deref());
-        let (dans, demandee) = (a.texte("dans"), demandee(a)?);
-        let (boite, libre) = self
-            .store
-            .geste_d_agent(|s| {
-                // Une membrane qui existe se déplace comme la main la déplace : ce qu'elle porte
-                // la suit (DEPLACER-1) — son cadre déplacé seul laissait son contenu dehors.
-                let p = match (demandee, avant) {
-                    (Some(xy), Some(_)) => s.deplacer_pour_un_agent(board, &id, xy)?,
-                    _ => placer(
-                        s,
-                        board,
-                        (demandee, avant),
-                        (largeur, hauteur),
-                        (dans, titree),
-                        &[&id],
-                    )?,
-                };
-                // Puis son cadre, jamais plus serré que son contenu (fiche 185 § 4) ; et s'il
-                // grandit sur un voisin, l'IA le sait.
-                let boite = s.cadre_tenu(board, &id, Rect::new(p.x, p.y, largeur, hauteur))?;
-                let maison = dans.map_or(Maison::OuIlTombe, Maison::Dite);
-                let vue = glucose_core::membrane_titre::vue(boite, titree);
-                let ici = s.place_libre(board, vue, maison, &[&id])?;
-                let libre = p.libre && (ici.x, ici.y) == (vue.left, vue.top);
-                if let Some(m) = dans {
-                    s.agrandir_la_membrane_pour(board, m, boite)?;
-                }
-                let dit = (titre.as_deref(), couleur.as_deref());
-                let ann = partir::une_membrane(s, board, &id, boite, dit);
-                s.poser_pour_un_agent(board, ann, dans)?;
-                domaines::poser_les_domaines(s, board, &[&id], &voulus)?;
-                Ok((boite, libre))
-            })
-            .map_err(|r| r.to_string())?;
-        Ok(posee(&id, boite, libre))
-    }
-
-    fn agent_ecrire(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
-        let (id, texte) = (a.requis("id")?, a.requis("texte")?);
-        let ajouter = a.oui("ajouter");
-        let r = &self.renderer;
-        let mesure = (&r.typography, &r.math, &r.mises_en_page);
-        self.store
-            .geste_d_agent(|s| {
-                s.ecrire_pour_un_agent(board, id, texte, ajouter)?;
-                // Une carte de texte se tient à la taille de son contenu (TEXT-FIT-1) ; un texte
-                // libre, à la largeur de sa plus longue ligne (TEXT-FIT-3, fiche 198).
-                let tenu = s.project.annotation(board, id).and_then(|n| match n {
-                    Annotation::Text { text, libre, .. } => {
-                        Some((text.clone(), *libre, n.bounds().width))
-                    }
-                    _ => None,
-                });
-                if let Some((texte, libre, largeur)) = tenu {
-                    let largeur = match libre {
-                        true => largeur_libre(mesure, &texte, TextMode::Rendered),
-                        false => largeur,
-                    };
-                    let hauteur_a = |l: f64| text_card_fit_height(mesure.0, mesure.1, &texte, l);
-                    s.tenir_la_taille_pour_un_agent(board, id, largeur, &hauteur_a)?;
-                }
-                Ok(())
-            })
-            .map_err(|r| r.to_string())?;
-        let boite = self.boite_existante(board, id).unwrap_or(Rect::ZERO);
-        Ok(pose(id, boite))
-    }
-
-    fn agent_relier(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
-        let relation = match a.texte("relation") {
-            None => None,
-            Some(r) => Some(
-                ArrowPredicate::ALL
-                    .into_iter()
-                    .find(|p| p.as_str() == r)
-                    .ok_or_else(|| format!("« {r} » n'est pas une relation de Glucose"))?,
-            ),
-        };
-        let id = self.id_d_agent(a, "arrow");
-        let lien = Lien {
-            id: &id,
-            source: a.requis("source")?,
-            cible: a.requis("cible")?,
-            passage_source: a.texte("passage_source"),
-            passage_cible: a.texte("passage_cible"),
-            relation,
-            texte: a.texte("texte"),
-        };
-        let id = self
-            .store
-            .geste_d_agent(|s| s.relier_pour_un_agent(board, lien))
-            .map_err(|r| r.to_string())?;
-        Ok(Json::objet([("id", Json::from(id))]))
-    }
-
-    fn agent_deplacer(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
-        let id = a.requis("id")?;
-        let (Some(x), Some(y)) = (a.coordonnee("x")?, a.coordonnee("y")?) else {
-            return Err("les arguments « x » et « y » sont des nombres".to_string());
-        };
-        let place = self
-            .store
-            .geste_d_agent(|s| s.deplacer_pour_un_agent(board, id, (x, y)))
-            .map_err(|r| r.to_string())?;
-        let ou = Json::objet([("x", Json::Nombre(place.x)), ("y", Json::Nombre(place.y))]);
-        let dit = Json::objet([("id", Json::from(id)), ("place", ou)]);
-        Ok(attention(dit, place.libre))
-    }
-
-    fn agent_retirer(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
-        let ids: Vec<&str> =
-            a.0.get("ids")
-                .and_then(Json::as_liste)
-                .ok_or("l'argument « ids » est une liste d'identifiants")?
-                .iter()
-                .filter_map(Json::as_str)
-                .collect();
-        let fait = self
-            .store
-            .geste_d_agent(|s| s.retirer_pour_un_agent(board, &ids))
-            .map_err(|r| r.to_string())?;
-        let mut dit = vec![("retires", Json::Nombre(fait.retires as f64))];
-        if fait.avec_les_dossiers > 0 {
-            let n = fait.avec_les_dossiers as f64;
-            dit.push(("avec_les_dossiers", Json::Nombre(n)));
-        }
-        if !fait.introuvables.is_empty() {
-            let noms = fait.introuvables.into_iter().map(Json::from).collect();
-            dit.push(("introuvables", Json::Liste(noms)));
-        }
-        Ok(Json::objet(dit))
-    }
-
-    /// Un onglet à l'agent, par son nom : le même nom, le même onglet.
-    fn agent_ouvrir_tableau(&mut self, a: &Args<'_>) -> Result<Json, String> {
-        let nom = a.requis("nom")?.trim();
-        if nom.is_empty() {
-            return Err("un onglet a un nom".into());
-        }
-        let (id, cree) = self
-            .store
-            .ouvrir_un_tableau_pour_un_agent(nom)
-            .map_err(|r| r.to_string())?;
-        Ok(Json::objet([
-            ("tableau", Json::from(id.as_str())),
-            ("nom", Json::from(nom)),
-            ("cree", Json::Bool(cree)),
-        ]))
-    }
-
-    /// **Une page web** : sa capture, qui garde son adresse — le double-clic l'ouvre
-    /// (`interactions::pick`) —, et sous elle un texte qui dit son titre et son adresse, où
-    /// l'agent écrira ce qu'il y a lu.
-    fn agent_poser_page(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
-        let adresse = a.requis("adresse")?;
-        if !crate::interactions::links::adresse_web(adresse) {
-            return Err(format!(
-                "« {adresse} » n'est pas une adresse http:// ou https://"
-            ));
-        }
-        let capture = match a.texte("capture") {
-            Some(chemin) => Some(self.lire_une_capture(chemin)?),
-            None => None,
-        };
-        let voulus = self.domaines_voulus(a)?;
-        let id = self.id_d_agent(a, "page");
-        let legende = format!("{id}-texte");
-        let largeur = a.taille("largeur")?.unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
-        let avec_image = capture.is_some();
-        let page = Page {
-            adresse,
-            legende: legende_d_une_page(a.texte("titre"), adresse, a.texte("texte")),
-            image: capture,
-        };
-        let mise = Mise::de(
-            (&self.renderer.typography, &self.renderer.math),
-            &page,
-            largeur,
-        );
-        let (dans, demandee) = (a.texte("dans"), demandee(a)?);
-        let avant = self.boite_d_une_page(board, &id);
-        let (boite, libre) = self
-            .store
-            .geste_d_agent(|s| {
-                let p = placer(
-                    s,
-                    board,
-                    (demandee, avant),
-                    mise.taille(),
-                    (dans, false),
-                    &[&id, &legende],
-                )?;
-                let boite =
-                    poser_une_page(s, board, (&id, &legende), (page, &mise), (p.x, p.y), dans)?;
-                let photo = avec_image.then_some(id.as_str());
-                let noeuds: Vec<&str> = photo.into_iter().chain([legende.as_str()]).collect();
-                domaines::poser_les_domaines(s, board, &noeuds, &voulus)?;
-                Ok((boite, p.libre))
-            })
-            .map_err(|r| r.to_string())?;
-        let photo = avec_image.then(|| id.clone());
-        Ok(attention(
-            Json::objet([
-                ("photo", Json::from(photo)),
-                ("texte", Json::from(legende)),
-                ("boite", boite_en_json(boite)),
-            ]),
-            libre,
-        ))
-    }
-
-    /// La boîte d'une page déjà posée — sa photo, ou son texte seul.
-    fn boite_d_une_page(&self, board: &str, id: &str) -> Option<Rect> {
-        self.store
-            .image(board, id)
-            .map(BoardImage::rect)
-            .or_else(|| self.boite_existante(board, &format!("{id}-texte")))
+    /// La capture que l'appel donne à sa page, confiée au document ; aucune s'il n'en donne pas.
+    fn capture_demandee(&mut self, a: &Args<'_>) -> Result<Option<Capture>, String> {
+        page::adresse_de(a)?;
+        a.texte("capture")
+            .map(|chemin| self.lire_une_capture(chemin))
+            .transpose()
     }
 
     /// **Les octets d'une capture, confiés au document** : ils s'y scellent comme ceux d'une
     /// image qu'une page livre (DEPOT-4) — le fichier de l'agent peut disparaître ensuite.
-    fn lire_une_capture(&mut self, chemin: &str) -> Result<(String, (f64, f64)), String> {
+    fn lire_une_capture(&mut self, chemin: &str) -> Result<Capture, String> {
         // Une IA du nuage ne lit pas les fichiers de cet ordinateur (C1, fiche 116).
         if !self.lancement.agents.portee.machine {
             return Err(
@@ -500,56 +232,6 @@ impl GlucoseApp {
         self.sceller_une_image(recu, 0)
             .map_err(|_| format!("« {chemin} » n'est pas une image que Glucose sait lire"))
     }
-}
-
-/// La position que l'agent demande, s'il en donne une.
-fn demandee(a: &Args<'_>) -> Result<Option<(f64, f64)>, String> {
-    Ok(a.coordonnee("x")?.zip(a.coordonnee("y")?))
-}
-
-/// **La place d'un nœud qu'un agent pose** (PLACE-1, fiche 185) : la position demandée — sans
-/// elle, la place d'un nœud neuf (sous le contenu de `dans`, ou à droite du tableau) —, glissée à
-/// la place libre la plus proche ([`Store::place_libre`]). Un nœud qui existe déjà et dont on ne
-/// donne pas la position reste où il est : seul son contenu change.
-fn placer(
-    s: &Store,
-    board: &str,
-    (demandee, avant): (Option<(f64, f64)>, Option<Rect>),
-    (l, h): (f64, f64),
-    (dans, titree): (Option<&str>, bool),
-    bougent: &[&str],
-) -> Result<Place, Refus> {
-    // Sa boîte vue (🐞 93, 94) : la place se cherche sur ce que l'œil verra, titre compris ; le
-    // coin rendu est celui de sa boîte, `titre` plus bas.
-    let titre = glucose_core::membrane_titre::vue(Rect::new(0.0, 0.0, l, h), titree).height - h;
-    let (x, y) = match (demandee, avant) {
-        (Some(p), _) => p,
-        (None, Some(b)) => {
-            return Ok(Place {
-                x: b.left,
-                y: b.top,
-                libre: true,
-            })
-        }
-        (None, None) => {
-            let (x, y) = s.place_pour_un_agent(board, dans)?;
-            (x, y + titre)
-        }
-    };
-    // Dedans, la même loi que la main (fiche 315) : à gauche et en haut, le nœud glisse dans la
-    // marge de la membrane — ce que l'œil en voit, titre compris (🐞 93) ; elle ne grandit que
-    // vers la droite et le bas.
-    let (dx, dy) = dans.map_or((0.0, 0.0), |m| {
-        let vue = glucose_core::membrane_titre::vue(Rect::new(x, y, l, h), titree);
-        s.dans_la_marge(board, m, vue)
-    });
-    let vue = Rect::new(x + dx, y + dy - titre, l, h + titre);
-    let maison = dans.map_or(Maison::OuIlTombe, Maison::Dite);
-    let p = s.place_libre(board, vue, maison, bougent)?;
-    Ok(Place {
-        y: p.y + titre,
-        ..p
-    })
 }
 
 fn pose(id: &str, boite: Rect) -> Json {

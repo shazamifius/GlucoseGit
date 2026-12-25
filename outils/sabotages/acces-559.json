@@ -1,0 +1,467 @@
+[
+ {
+  "nom": "ACCES-1 — un accord de membrane s'écrit « ecrire »",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "Droits::Membrane(_) => \"membrane\",",
+  "apres": "Droits::Membrane(_) => \"ecrire\",",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-1 — un accord illisible s'ouvre en grand",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "\"membrane\" => Droits::Membrane(Chez::lire(j.get(\"chez\")?)?),",
+  "apres": "\"membrane\" => (j.get(\"chez\").and_then(Chez::lire)).map_or(Droits::Ecrire, Droits::Membrane),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-1 — un champ vide passe",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/chez.rs",
+  "avant": "j.as_str().filter(|t| !t.is_empty())",
+  "apres": "j.as_str()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-1 — une lue illisible s'oublie",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/chez.rs",
+  "avant": "let lues: Option<Vec<String>> = j.get(\"lues\")?.as_liste()?.iter().map(plein).collect();",
+  "apres": "let lues: Option<Vec<String>> = Some(j.get(\"lues\")?.as_liste()?.iter().filter_map(plein).collect());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-1 — une marque porte n'importe quoi",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/chez.rs",
+  "avant": "m.chars().all(|c| c.is_ascii_alphanumeric())",
+  "apres": "!m.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-1 — chaque accès a la même marque",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords/chez.rs",
+  "avant": "hex_of(&crate::plateforme::hasard::octets::<32>()?)[..16].to_string()",
+  "apres": "hex_of(&[7u8; 32])[..16].to_string()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-1 — la porte d'une membrane est celle du document",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "Droits::Membrane(_) => Portee::MEMBRANE,",
+  "apres": "Droits::Membrane(_) => Portee::publique(true),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ENCLOS-1 — la liste annonce tous les outils",
+  "fichier": "crates/glucose-desktop/src/agents/outils.rs",
+  "avant": "    if portee.membrane {\n        return enclos::liste();\n    }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ENCLOS-1 — le mode d'emploi parle du reste",
+  "fichier": "crates/glucose-desktop/src/agents/outils/enclos.rs",
+  "avant": "        true => INSTRUCTIONS,",
+  "apres": "        true => super::INSTRUCTIONS,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ENCLOS-1 — un outil qu'elle n'a pas se dit fermé",
+  "fichier": "crates/glucose-desktop/src/agents/protocole.rs",
+  "avant": "let tu = portee.membrane && !outils::permis(nom, portee);",
+  "apres": "let tu = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ENCLOS-1 — ses arguments mènent ailleurs",
+  "fichier": "crates/glucose-desktop/src/agents/outils/enclos.rs",
+  "avant": "        champs.retain(|(k, _)| !AILLEURS.contains(&k.as_str()));\n",
+  "apres": "        champs.retain(|_| !AILLEURS.is_empty());\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ENCLOS-1 — la liste montre un argument qui mène ailleurs",
+  "fichier": "crates/glucose-desktop/src/agents/outils/enclos.rs",
+  "avant": "        proprietes.retain(|(k, _)| !AILLEURS.contains(&k.as_str()));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ENCLOS-1 — la lecture nomme le tableau",
+  "fichier": "crates/glucose-desktop/src/agents/executer/lire.rs",
+  "avant": "let seule = self.chez.is_some();",
+  "apres": "let seule = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ENCLOS-1 — la recherche nomme l'onglet",
+  "fichier": "crates/glucose-desktop/src/agents/executer/chercher.rs",
+  "avant": ".filter(|_| self.chez.is_none());",
+  "apres": ".filter(|_| true);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ENCLOS-1 — son tableau est un résultat",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
+  "avant": "self.chez.is_none() || t.id.is_some()",
+  "apres": "true || t.id.is_some()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ENCLOS-1 — une photo illisible parle du fichier",
+  "fichier": "crates/glucose-desktop/src/agents/voir.rs",
+  "avant": "if appel_du_fil.portee.membrane {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-2 — l'accès ne se relit pas avant le juge",
+  "fichier": "crates/glucose-desktop/src/agents/executer/enclos.rs",
+  "avant": "if encore(self)? != *acces {",
+  "apres": "if encore(self).unwrap_or_else(|_| acces.clone()) != *acces {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-2 — une réponse prête part quand même",
+  "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
+  "avant": "            None => sans_cle(),\n        }\n    }",
+  "apres": "            None => self,\n        }\n    }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-2 — en lecture seule, elle écrit",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
+  "avant": "(self.store.lecteur() && !lit)",
+  "apres": "(false && !lit)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-3 — tout document convient",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
+  "avant": "match tenu.as_ref() == Some(&chez.document) {",
+  "apres": "match tenu.is_some() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-3 — l'accès ne suit pas son document",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
+  "avant": "            true => accords::enregistrer(chemin, etat),",
+  "apres": "            true => Ok(()),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-3 — fermé aussitôt, l'allègement se perd",
+  "fichier": "crates/glucose-desktop/src/persist/disque/fermer.rs",
+  "avant": "        self.les_acces_suivent(e.son_fichier_a_change());\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-3 — une copie prend l'accès",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/fichier.rs",
+  "avant": "if avant == apres || numero::de(&ancien.chemin).as_ref() == Some(&avant) {",
+  "apres": "if avant == apres || numero::de(&ancien.chemin) == Some(String::new()) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-3 — un document versé dans le fichier a l'accès",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/fichier.rs",
+  "avant": "format!(\"{numero}/{}\", self.trace.naissance())",
+  "apres": "format!(\"{numero}/{}\", self.trace.naissance() * 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-3 — le fichier neuf garde l'ancien numéro",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
+  "avant": "        self.noter_son_numero();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-3 — un nom neuf garde l'ancien numéro",
+  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+  "avant": "        self.fichier = nouveau;\n        self.noter_son_numero();\n",
+  "apres": "        self.fichier = nouveau;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-2 — le lien envoie sans redemander la clé",
+  "fichier": "crates/glucose-desktop/src/agents/publique/lien.rs",
+  "avant": "reponse.laisser_partir(guichet).ecrire(n)",
+  "apres": "{ let _ = guichet; reponse.ecrire(n) }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-3 — porte fermée, l'accès ne suit pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
+  "avant": "None => accords::charger(chemin).and_then(|mut etat| suivre(&mut etat)),",
+  "apres": "None => Ok(()),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ACCES-2 — le rideau d'un autre a refusé, et on lui dit que c'est fait",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "        match refuse.is_some() || retenu.is_some() {",
+  "apres": "        match false && (refuse.is_some() || retenu.is_some()) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "ENCLOS-2 — le même, dans la salle",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "        match refuse.is_some() || retenu.is_some() {",
+  "apres": "        match false && (refuse.is_some() || retenu.is_some()) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "enclos_2_le_rideau"
+  ]
+ },
+ {
+  "nom": "ENCLOS-2 — l'appel d'une IA avale le refus que l'utilisateur devait lire",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "std::mem::replace(&mut self.rideau_refuse, a_lui.0)",
+  "apres": "self.rideau_refuse.take()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "enclos_2_le_rideau"
+  ]
+ }
+]

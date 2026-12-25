@@ -37,6 +37,7 @@ fn ia(nom: &str, accordee: u64, servi: Passage) -> Accord {
         depuis: midi_il_y_a(accordee),
         duree: Duree::JusquAuRetrait,
         servi,
+        choisi: true,
     }
 }
 
@@ -276,6 +277,7 @@ fn acces_56_un_appel_qui_attendait_ne_se_fait_plus() {
                 portee: Portee::publique(true),
             },
             reponse: envoi,
+            cle: None,
         });
         attente
     };

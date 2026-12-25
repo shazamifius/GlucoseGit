@@ -1,8 +1,11 @@
 //! 🐞 330 et 331 — **un autre ôte à la saisie sa place** pendant qu'on tape : ce qui est tapé ne se perd pas, et l'écran le dit.
 
 use super::*;
+use crate::agents::outils::Portee;
+use crate::agents::protocole::Appel;
 use crate::interactions::text_edit::keys::Command;
 use crate::ui::question::{Reponse, Suite};
+use glucose_core::store::journal::Main;
 use glucose_core::types::Annotation;
 
 /// Bob ouvre « c1 » et y tape.
@@ -140,43 +143,63 @@ fn delogee_330_une_ia_retire_le_noeud_dans_un_canevas_a_soi() {
     assert_eq!(textes(&app, &ici), [TAPE]);
 }
 
-/// **Ce que l'utilisateur tape est signé de lui**, même quand une IA agit au milieu de sa frappe : ce qui
-/// est déjà écrit entre au document pendant l'appel, et la carte neuve naît pendant l'appel.
-#[test]
-fn delogee_ce_qu_il_tape_reste_signe_de_lui() {
-    use crate::agents::outils::Portee;
-    use crate::agents::protocole::Appel;
-    use glucose_core::store::journal::Main;
-    let ia = || Main::Agent("claude".into());
-    for (nom, arguments, voulues) in [
+/// Un appel de l'IA « claude », et la main de chaque geste qu'il laisse.
+fn les_mains_d_un_appel(app: &mut GlucoseApp, nom: &str, arguments: &str) -> Vec<Main> {
+    app.store.journal.prendre_les_ecrits_signes();
+    let appel = Appel {
+        nom: nom.into(),
+        arguments: Json::lire(arguments).expect("du JSON"),
+        client: "claude".into(),
+        portee: Portee::MACHINE,
+        id: Json::Nul,
+        moderne: true,
+    };
+    app.executer_dans_sa_portee(&appel).expect("fait");
+    let ecrits = app.store.journal.prendre_les_ecrits_signes();
+    ecrits.into_iter().map(|e| e.main).collect()
+}
+
+/// Un document où l'on tape dans `ou` : un texte, un post-it, le titre d'une membrane, les mots d'une flèche.
+fn il_tape_dans(ou: &str) -> GlucoseApp {
+    let mut app = application(&dossier("delogee-signe"));
+    noter(&mut app, "c1", "avant");
+    for (nom, arguments) in [
         (
             "glucose_poser_texte",
-            r#"{"id":"n","texte":"De l'IA."}"#,
-            vec![Main::Humain, ia()],
+            r#"{"id":"p","texte":"avant","post_it":true}"#,
         ),
+        ("glucose_poser_membrane", r#"{"id":"m","titre":"avant"}"#),
         (
-            "glucose_retirer",
-            r#"{"ids":["c1"]}"#,
-            vec![Main::Humain, ia(), Main::Humain],
+            "glucose_relier",
+            r#"{"id":"f","source":"c1","cible":"p","texte":"avant"}"#,
         ),
     ] {
-        let mut app = application(&dossier("delogee-signe"));
-        noter(&mut app, "c1", "à plusieurs");
-        app.start_text_edit("c1".into(), "à plusieurs".into());
-        app.apply_text_command(Command::Insert(", dix minutes de note".into()), false);
-        app.store.journal.prendre_les_ecrits_signes();
-        let appel = Appel {
-            nom: nom.into(),
-            arguments: Json::lire(arguments).expect("du JSON"),
-            client: "claude".into(),
-            portee: Portee::MACHINE,
-            id: Json::Nul,
-            moderne: true,
-        };
-        app.executer_dans_sa_portee(&appel).expect("fait");
-        let ecrits = app.store.journal.prendre_les_ecrits_signes();
-        let mains: Vec<Main> = ecrits.into_iter().map(|e| e.main).collect();
-        assert_eq!(mains, voulues, "{nom}");
+        let arguments = Json::lire(arguments).expect("du JSON");
+        app.executer_pour_un_agent(nom, &arguments).expect("fait");
+    }
+    app.start_text_edit(ou.into(), "avant".into());
+    app.apply_text_command(Command::Insert(", et la suite".into()), false);
+    app
+}
+
+/// **Ce que l'utilisateur tape est signé de lui** (🐞 336), même quand une IA agit au milieu de sa frappe : ce
+/// qui est déjà écrit entre au document pendant l'appel, et la carte neuve naît pendant l'appel.
+#[test]
+fn delogee_336_ce_qu_il_tape_reste_signe_de_lui() {
+    let ia = || Main::Agent("claude".into());
+    // Le nœud où il tape, et celui dont le retrait l'emporte.
+    for (ou, retire) in [("c1", "c1"), ("p", "p"), ("m", "m"), ("f", "c1")] {
+        let mut app = il_tape_dans(ou);
+        let poser = r#"{"id":"n","texte":"De l'IA."}"#;
+        let mains = les_mains_d_un_appel(&mut app, "glucose_poser_texte", poser);
+        assert_eq!(mains, [Main::Humain, ia()], "il tape dans {ou}");
+        let mut app = il_tape_dans(ou);
+        let retirer = format!(r#"{{"ids":["{retire}"]}}"#);
+        let mains = les_mains_d_un_appel(&mut app, "glucose_retirer", &retirer);
+        let voulues = [Main::Humain, ia(), Main::Humain];
+        assert_eq!(mains, voulues, "elle retire {retire}, il tape dans {ou}");
+        let ici = app.store.project.active_board_id.clone();
+        assert!(textes(&app, &ici).contains(&"avant, et la suite".into()));
     }
 }
 

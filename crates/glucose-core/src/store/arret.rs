@@ -113,6 +113,13 @@ impl Store {
         fait
     }
 
+    /// **Ce geste-ci n'aura pas de suite** : aucune membrane qu'il libère ne finit de grandir. Pour le
+    /// geste d'une IA qui ne voit pas tout (ENCLOS-2) — la suite viendrait après son juge, et pousserait
+    /// ce qu'elle ne voit pas. À dire dans le geste, une fois qu'il est sûr de s'écrire.
+    pub(super) fn sans_suite(&mut self) {
+        self.arretees = Some((self.version, Vec::new()));
+    }
+
     /// **Un geste vient de s'écrire** : la version avance, les étirées qu'il a libérées reprennent,
     /// et celles qui restent arrêtées sont retenues pour le geste suivant.
     pub(super) fn geste_ecrit(&mut self) {

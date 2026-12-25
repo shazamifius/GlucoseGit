@@ -1,6 +1,6 @@
 //! Le client D-Bus (decisions/23) : un message écrit octet par octet d'après la spécification,
 //! chaque valeur aller-retour, un faux bus sur une paire de prises, des messages hostiles — et le
-//! vrai bus de cette machine (`dbus_vrai_bus`, ignorée ailleurs).
+//! vrai bus de cette machine, avec son portail (`dbus_vrai_bus`, qui se dit sautée ailleurs).
 
 use super::valeur::{Ecrivain, Lecteur, Valeur};
 use super::{lire, longueur, Appel, Bus, Recu};
@@ -247,11 +247,42 @@ fn dbus_un_message_hostile_est_refuse() {
     assert!(l.valeurs("v").is_err());
 }
 
-/// **Le vrai bus de cette machine** : `Hello`, puis le réglage « moins de mouvement » du vrai
-/// portail. `cargo test -p glucose-desktop --lib dbus_vrai_bus -- --ignored --nocapture`.
+/// **Un bureau est-il là** : son bus de session, et son portail ? La porte de SAUTÉE-1 pour ce qui le demande.
+/// Une prise qui ne répond pas, un bus sans portail, il manque ; un bus qui répond et que Glucose ne sait pas
+/// saluer est une faute, jamais une absence. `GLUCOSE_EXIGER_LE_BUREAU` le promet (`outils/suite.sh`).
+pub(crate) fn bureau_present() -> bool {
+    let promis = std::env::var_os("GLUCOSE_EXIGER_LE_BUREAU").is_some();
+    if super::adresse_de_session().map_or(true, |a| super::connecter(&a).is_err()) {
+        crate::sautee::sautee("un bus de session", promis);
+        return false;
+    }
+    let mut bus = Bus::session().expect("le bus répond : il se salue");
+    let mut noms = |membre| {
+        let dits = bus.appeler(&Appel {
+            destination: Some("org.freedesktop.DBus"),
+            chemin: "/org/freedesktop/DBus",
+            interface: Some("org.freedesktop.DBus"),
+            membre,
+            arguments: &[],
+        });
+        format!("{:?}", dits.expect("le bus dit ses noms"))
+    };
+    // En marche, ou prêt à l'être au premier appel.
+    let la = ["ListNames", "ListActivatableNames"]
+        .into_iter()
+        .any(|m| noms(m).contains("\"org.freedesktop.portal.Desktop\""));
+    if !la {
+        crate::sautee::sautee("le portail d'un bureau", promis);
+    }
+    la
+}
+
+/// **Le vrai bus de cette machine** : `Hello`, puis le réglage « moins de mouvement » du vrai portail.
 #[test]
-#[ignore = "le bus de session de cette machine"]
 fn dbus_vrai_bus() {
+    if !bureau_present() {
+        return;
+    }
     let mut b = Bus::session().expect("le bus de session");
     let portail = b.reglage("org.freedesktop.appearance", "reduced-motion");
     let gnome = b.reglage("org.gnome.desktop.interface", "enable-animations");

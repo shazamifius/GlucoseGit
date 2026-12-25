@@ -226,7 +226,7 @@ def tombees(sortie):
     Et le nom se dit (fiche 126) : une épreuve fragile, étrangère au sabotage, qui tombe au même
     moment ne doit pas passer pour la garde qui tient. **Ni celle à qui manque une chose promise** ([`sans_promesse`]).
     """
-    noms = re.findall(r"^test (\S+) \.\.\. FAILED$", sortie, re.MULTILINE)
+    noms = re.findall(r"^test (\S+)(?: - should panic)? \.\.\. FAILED$", sortie, re.MULTILINE)
     noms += re.findall(r"^\s*not ok \d+ - (.+)$", sortie, re.MULTILINE)
     noms += re.findall(r"^(?:FAIL|ERROR): (\S+)", sortie, re.MULTILINE)
     noms += re.findall(r"^(NON\b.{0,80})", sortie, re.MULTILINE)

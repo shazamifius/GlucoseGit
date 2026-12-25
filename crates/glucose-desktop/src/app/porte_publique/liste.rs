@@ -17,6 +17,8 @@ use std::sync::PoisonError;
 
 /// « Retirer » : `RETIRER + rang` parmi les IA montrées. Les autres nombres sont à Collaborer.
 const RETIRER: usize = 100;
+/// « Répondre » : un accès d'avant, qui attend de savoir ce qu'il garde (ACCES-4).
+const REPONDRE: usize = 200;
 /// Les rangées « ↑ / ↓ » d'une liste plus longue que l'écran.
 const PLUS_HAUT: Reponse = Reponse::Choix(31);
 const PLUS_BAS: Reponse = Reponse::Choix(32);
@@ -112,8 +114,13 @@ impl GlucoseApp {
             choix.push((format!("↑  {debut} plus haut"), PLUS_HAUT));
         }
         for (i, a) in vues.iter().enumerate().filter(|_| !ailleurs) {
-            let reponse = Reponse::Choix(RETIRER + i);
-            choix.push((format!("Retirer {}", a.signature()), reponse));
+            // Sa question propose aussi de le lui reprendre.
+            let (dit, rang) = match a.attend_sa_reponse() {
+                true => ("Répondre à", REPONDRE + i),
+                false => ("Retirer", RETIRER + i),
+            };
+            let reponse = Reponse::Choix(rang);
+            choix.push((format!("{dit} {}", a.signature()), reponse));
             let visite = Precision {
                 texte: a.visite(maintenant),
                 ..Default::default()
@@ -129,7 +136,13 @@ impl GlucoseApp {
             format!("{}\n\n{AILLEURS}", une_ligne_par_ia(vues))
         } else {
             // La visite se lit à côté du bouton ; ici, ce que l'accès permet.
-            let permis = |a: &Accord| format!("• {} : {}", a.signature(), a.permis(maintenant));
+            let permis = |a: &Accord| {
+                let attend = match a.attend_sa_reponse() {
+                    true => " ; attend ta réponse, et ne fait rien d'ici là",
+                    false => "",
+                };
+                format!("• {} : {}{attend}", a.signature(), a.permis(maintenant))
+            };
             vues.iter().map(permis).collect::<Vec<_>>().join("\n")
         };
         Liste {
@@ -181,6 +194,11 @@ impl GlucoseApp {
         match reponse {
             PLUS_HAUT => montrees.debut = montrees.debut.saturating_sub(montrees.place),
             PLUS_BAS => montrees.debut += montrees.place,
+            Reponse::Choix(n) if n >= REPONDRE => {
+                let client = montrees.clients.get(n - REPONDRE)?.clone();
+                self.rouvrir_la_question_d_avant(&client);
+                return None;
+            }
             Reponse::Choix(n) => {
                 let client = montrees.clients.get(n.checked_sub(RETIRER)?)?.clone();
                 return Some(self.retirer_l_ia(&client));
@@ -192,7 +210,7 @@ impl GlucoseApp {
 
     /// **Retire cette IA** : sa clé, ce qu'elle a en route, et ce qu'elle avait déjà demandé. Porte
     /// ouverte ou fermée ; rend ce qui a vraiment eu lieu.
-    fn retirer_l_ia(&mut self, client_id: &str) -> String {
+    pub(super) fn retirer_l_ia(&mut self, client_id: &str) -> String {
         // La liste a pu s'ouvrir avant la porte de l'autre.
         if self.un_autre_tient_la_porte() {
             return AILLEURS.into();
@@ -251,7 +269,8 @@ impl GlucoseApp {
             let Reponse::Choix(n) = reponse else {
                 return None;
             };
-            let client = agents.ia_montrees.clients.get(n.checked_sub(RETIRER)?)?;
+            let rang = n.checked_sub(REPONDRE).or(n.checked_sub(RETIRER))?;
+            let client = agents.ia_montrees.clients.get(rang)?;
             let accord = g.etat.accords.iter().find(|a| a.client_id == *client)?;
             Some(accord.visite(maintenant))
         };

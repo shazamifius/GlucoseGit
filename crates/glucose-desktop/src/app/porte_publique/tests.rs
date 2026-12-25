@@ -2,7 +2,7 @@
 //! machine, « Collaborer », la porte ouverte, une IA qui s'inscrit et demande la porte, la
 //! question avec son code, la clé, puis un geste signé de son nom — et la porte retirée, fermée.
 
-use super::{issue_de, question_d_accord};
+use super::acces::{issue_de, question_tout_le_document, EnCours, Etape, Pour};
 use crate::agents::json::Json;
 use crate::agents::publique::accords::{self, Droits, Duree, Etat};
 use crate::agents::publique::http::{formulaire, pourcent};
@@ -292,13 +292,15 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
     assert_eq!(
         choix,
         [
-            "Lire seulement, pour cette fois",
-            "Lire et écrire, pour cette fois",
-            "Lire seulement, jusqu'à ce que je la retire",
-            "Lire et écrire, jusqu'à ce que je la retire",
+            "Où elle écrit",
+            "Jusqu'à quand",
+            "Autoriser : choisis d'abord où elle écrit",
+            "Tout le document…",
             "Refuser"
         ]
     );
+    // Tout le document, comme avant les membranes : la dernière rangée, puis la même réponse qu'hier.
+    repondre(&mut app, Reponse::Choix(3));
     repondre(&mut app, Reponse::Choix(3));
 
     // La page reçoit le code d'autorisation ; l'IA l'échange contre sa clé.
@@ -587,6 +589,21 @@ fn test_143_le_dialogue_de_la_porte_dit_le_lien_d_a_present() {
     let _ = std::fs::remove_dir_all(&dossier);
 }
 
+fn tout(client: &Client) -> crate::ui::question::Question {
+    question_tout_le_document(&EnCours {
+        pour: Pour::Demande {
+            demande: String::new(),
+            code: "123".into(),
+        },
+        client: client.clone(),
+        document: None,
+        ou: None,
+        lues: Vec::new(),
+        duree: Duree::CetteFois,
+        etape: Etape::Tout,
+    })
+}
+
 fn une_ia(id: &str, hote: &str, retour: &str) -> Client {
     Client {
         id: id.into(),
@@ -605,8 +622,8 @@ fn retour_307_la_question_dit_ce_qui_est_verifie() {
         (
             une_ia(document, "claude.ai", RETOUR),
             [
-                "« Claude » demande",
-                "vérifié : cette IA vient de claude.ai.",
+                "claude.ai : Glucose a vérifié cette adresse.",
+                "L'IA s'y nomme « Claude ».",
             ],
         ),
         (
@@ -619,8 +636,8 @@ fn retour_307_la_question_dit_ce_qui_est_verifie() {
         (
             une_ia("dcr:e30", "chatgpt.com", "https://chatgpt.com/retour"),
             [
-                "Une IA qui dit s'appeler « Claude » demande",
-                "pas pu vérifier ce nom ; l'accès ira à chatgpt.com.",
+                "L'accès ira à chatgpt.com. L'IA dit s'appeler « Claude »",
+                "pas pu vérifier ce nom.",
             ],
         ),
         (
@@ -628,7 +645,7 @@ fn retour_307_la_question_dit_ce_qui_est_verifie() {
             ["pas pu vérifier ce nom", "un programme de l'ordinateur"],
         ),
     ] {
-        let texte = question_d_accord("123", &client).texte;
+        let texte = tout(&client).texte;
         assert!(dit.iter().all(|d| texte.contains(d)), "{texte}");
     }
 }
@@ -637,7 +654,7 @@ fn retour_307_la_question_dit_ce_qui_est_verifie() {
 #[test]
 fn ia_317_la_question_dit_les_documents_d_apres() {
     let client = une_ia("dcr:e30", "claude.ai", RETOUR);
-    let texte = question_d_accord("123", &client).texte;
+    let texte = tout(&client).texte;
     assert!(
         texte.contains("les documents que tu ouvriras ensuite"),
         "{texte}"
@@ -647,13 +664,13 @@ fn ia_317_la_question_dit_les_documents_d_apres() {
 /// **Chaque réponse donne ce que sa ligne dit** : les droits, et jusqu'à quand.
 #[test]
 fn chaque_reponse_a_une_ia_donne_ce_qu_elle_dit() {
-    let question = question_d_accord("123", &une_ia("dcr:e30", "claude.ai", RETOUR));
+    let question = tout(&une_ia("dcr:e30", "claude.ai", RETOUR));
     for (dit, reponse) in question.choix {
         let accord = match issue_de(reponse) {
-            Issue::Accordee(droits, duree) => Some((droits, duree)),
+            Some(Issue::Accordee(droits, duree)) => Some((droits, duree)),
             _ => None,
         };
-        let attendu = (dit != "Refuser").then_some((
+        let attendu = (dit != "Revenir").then_some((
             if dit.starts_with("Lire et écrire") {
                 Droits::Ecrire
             } else {
@@ -667,5 +684,5 @@ fn chaque_reponse_a_une_ia_donne_ce_qu_elle_dit() {
         ));
         assert_eq!(accord, attendu, "{dit}");
     }
-    assert_eq!(issue_de(Reponse::Annuler), Issue::Refusee, "Échap refuse");
+    assert_eq!(issue_de(Reponse::Annuler), None, "Échap ne donne rien");
 }

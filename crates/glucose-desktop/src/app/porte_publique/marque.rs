@@ -1,0 +1,185 @@
+//! **La marque d'une IA sur sa membrane** (fiche 560) : qui y écrit, qui la lit. Un nœud qu'on y dépose part
+//! chez elle ; cela se voit donc là où on le dépose. La toucher propose de lui reprendre l'accès.
+//!
+//! Elle se montre tant que la porte est ouverte : fermée, personne n'entre.
+
+use crate::agents::publique::accords::Droits;
+use crate::app::GlucoseApp;
+use crate::params::{MarqueDAcces, Pointer};
+use crate::renderer::acces::{largeur, placer, HAUTEUR};
+use crate::ui::question::{Question, Reponse, Suite};
+use glucose_core::types::Id;
+use std::sync::PoisonError;
+
+/// Une IA, sur une membrane.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Marque {
+    client_id: String,
+    tableau: Id,
+    membrane: Id,
+    texte: String,
+}
+
+/// **Ce que l'écran sait des accès** : leurs marques, et les accès d'avant remis à plus tard.
+#[derive(Default)]
+pub(crate) struct Suivis {
+    marques: Vec<Marque>,
+    remis: Vec<String>,
+}
+
+impl Suivis {
+    pub(super) fn plus_tard(&mut self, client_id: String) {
+        self.remis.push(client_id);
+    }
+
+    pub(super) fn est_remis(&self, client_id: &str) -> bool {
+        self.remis.iter().any(|c| c == client_id)
+    }
+
+    pub(super) fn oublier(&mut self, client_id: &str) {
+        self.remis.retain(|c| c != client_id);
+    }
+}
+
+impl GlucoseApp {
+    /// **À chaque tour** : les marques disent les accès d'à présent. Un accès repris ailleurs s'efface tout de
+    /// suite.
+    pub(super) fn suivre_les_marques(&mut self) {
+        let marques = self.marques_d_a_present();
+        if marques != self.lancement.agents.acces.marques {
+            self.lancement.agents.acces.marques = marques;
+            self.sonder();
+        }
+    }
+
+    fn marques_d_a_present(&self) -> Vec<Marque> {
+        let Some(l) = &self.lancement.agents.publique else {
+            return Vec::new();
+        };
+        let g = l.guichet.lock().unwrap_or_else(PoisonError::into_inner);
+        let siens = (g.etat.accords.iter()).filter_map(|a| match &a.droits {
+            Droits::Membrane(chez) => Some((a, chez)),
+            Droits::Lire | Droits::Ecrire => None,
+        });
+        let mut siens = siens.peekable();
+        if siens.peek().is_none() {
+            return Vec::new();
+        }
+        let document = self.document_tenu();
+        siens
+            .filter(|(_, chez)| Some(&chez.document) == document.as_ref())
+            .flat_map(|(a, chez)| {
+                let c = &chez.acces;
+                let marque = |membrane: &Id, fait: &str| Marque {
+                    client_id: a.client_id.clone(),
+                    tableau: c.tableau.clone(),
+                    membrane: membrane.clone(),
+                    texte: format!("{} {fait}", a.signature()),
+                };
+                std::iter::once(marque(&c.membrane, "lit et écrit ici"))
+                    .chain(c.lues.iter().map(move |m| marque(m, "lit ici")))
+            })
+            .collect()
+    }
+
+    /// Les marques du tableau qu'on regarde, chacune à sa place à l'écran.
+    fn marques_placees(&self) -> Vec<(&Marque, MarqueDAcces)> {
+        let suivis = &self.lancement.agents.acces.marques;
+        if suivis.is_empty() || self.ui.sans_interface() {
+            return Vec::new();
+        }
+        let ici = &self.store.project.active_board_id;
+        let s = self.ui.scale();
+        let (w, h) = self.ui.ecran_visible(self.taille_de_la_fenetre()).cotes();
+        let visible = (0.0, self.ui.header_height(), w, h);
+        let vp = self.store.viewport();
+        let mut placees: Vec<(&Marque, MarqueDAcces)> = Vec::new();
+        for m in suivis.iter().filter(|m| m.tableau == *ici) {
+            let Some(boite) = self.emprise_vue(&m.membrane) else {
+                continue;
+            };
+            let (x, y) = vp.vers_l_ecran((boite.left, boite.top));
+            let (l, h) = (boite.width * vp.scale, boite.height * vp.scale);
+            let boite = (x as f32, y as f32, l as f32, h as f32);
+            let rang = (placees.iter())
+                .filter(|(p, _)| p.membrane == m.membrane)
+                .count();
+            let voulue = (largeur(&self.renderer.typography, &m.texte, s), HAUTEUR * s);
+            if let Some(place) = placer(boite, visible, (voulue, rang), s) {
+                let texte = m.texte.clone();
+                placees.push((m, MarqueDAcces { place, texte }));
+            }
+        }
+        placees
+    }
+
+    /// Ce que la scène dessine.
+    pub(crate) fn marques_montrees(&self) -> Vec<MarqueDAcces> {
+        (self.marques_placees().into_iter())
+            .map(|(_, m)| m)
+            .collect()
+    }
+
+    /// L'IA dont la marque est sous ce point.
+    pub(crate) fn marque_sous(&self, p: Pointer) -> Option<String> {
+        let sous = |m: &MarqueDAcces| {
+            let (x, y, l, h) = m.place;
+            p.x >= x && p.x < x + l && p.y >= y && p.y < y + h
+        };
+        let placees = self.marques_placees();
+        // La dernière dessinée est au-dessus.
+        (placees.iter().rev())
+            .find(|(_, m)| sous(m))
+            .map(|(m, _)| m.client_id.clone())
+    }
+
+    /// **Un clic sur une marque** demande s'il faut reprendre l'accès. Entrée le garde.
+    pub(crate) fn cliquer_une_marque(&mut self, p: Pointer) -> bool {
+        let Some(client_id) = self.marque_sous(p) else {
+            return false;
+        };
+        let etat = self.etat_de_la_porte();
+        let accord =
+            (etat.ok()).and_then(|e| e.accords.into_iter().find(|a| a.client_id == client_id));
+        let Some(a) = accord else {
+            return false;
+        };
+        let Droits::Membrane(chez) = &a.droits else {
+            return false;
+        };
+        let titre = self.titre_de(&chez.acces.tableau, &chez.acces.membrane);
+        let lues: Vec<String> = (chez.acces.lues.iter())
+            .map(|m| self.titre_de(&chez.acces.tableau, m))
+            .collect();
+        let aussi = match lues.is_empty() {
+            true => String::new(),
+            false => format!(" Elle lit aussi {}.", lues.join(", ")),
+        };
+        let maintenant = crate::app::agents::a_present();
+        let question = Question {
+            titre: format!("{} travaille dans {titre}", a.signature()),
+            texte: format!(
+                "Elle peut {} ; {}.{aussi}\n\nSans son accès, elle ne lit et n'écrit plus rien, à la seconde. Ce qu'elle a \
+                 posé reste.",
+                a.permis(maintenant),
+                a.visite(maintenant)
+            ),
+            choix: vec![
+                ("Lui laisser son accès".into(), Reponse::Annuler),
+                ("Lui reprendre son accès".into(), Reponse::Oui),
+            ],
+            ..Default::default()
+        };
+        self.demander(question, Suite::UnAcces(client_id));
+        true
+    }
+
+    /// Sa réponse à la marque.
+    pub(crate) fn repondre_a_la_marque(&mut self, client_id: &str, reponse: Reponse) {
+        if reponse == Reponse::Oui {
+            let dit = self.retirer_l_ia(client_id);
+            self.ui.show_toast_a_lire(dit);
+            self.suivre_les_marques();
+        }
+    }
+}

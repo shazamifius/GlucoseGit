@@ -25,6 +25,7 @@ use crate::agents::outils::{self, Portee};
 use crate::agents::{protocole, Boite, Demande};
 use crate::plateforme::politique::Sortie;
 use crate::plateforme::{echanger, Requete};
+use glucose_core::store::journal::signer_d_internet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
@@ -188,7 +189,8 @@ fn repondre(
             .appels
             .iter()
             .map(|appel| {
-                let issue = executer(boite, &modele.nom, appel);
+                let client = signature(&modele);
+                let issue = executer(boite, &client, appel);
                 dire(Evenement::Geste {
                     outil: appel.nom.clone(),
                     echec: issue.as_ref().err().cloned(),
@@ -308,6 +310,13 @@ fn lister(cle: &str) -> Result<Vec<Modele>, String> {
     Ok(modeles::gemini(&Json::lire(&texte)?))
 }
 
+/// D'où viennent ses mots : ce qu'elle écrit se lit comme tout ce qu'écrit une IA d'internet (INTERNET-1).
+const CHEZ: &str = "google.com";
+
+pub(super) fn signature(modele: &Modele) -> String {
+    signer_d_internet(&modele.nom, CHEZ)
+}
+
 /// **Un appel d'outil, par la boîte des agents** (DISCUSSION-1) : la boucle l'exécute, puis
 /// répond par la ligne que la porte écrit à tout agent.
 fn executer(boite: &Boite, client: &str, appel: &AppelDuModele) -> Result<Json, String> {
@@ -322,6 +331,7 @@ fn executer(boite: &Boite, client: &str, appel: &AppelDuModele) -> Result<Json, 
             portee: Portee::publique(true),
         },
         reponse: tx,
+        cle: None,
     });
     let ligne = rx.recv().map_err(|_| "Glucose s'est fermé".to_string())?;
     issue_de_la_ligne(&ligne)

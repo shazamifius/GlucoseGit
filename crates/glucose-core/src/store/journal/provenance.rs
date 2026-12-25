@@ -8,8 +8,15 @@
 //! Relue dans l'histoire à l'ouverture, puis suivie à chaque geste écrit au disque, à l'instant
 //! que l'histoire lui donne : la date qu'une IA lit est celle de la Time Machine. Le noyau n'a pas
 //! d'horloge (il se construit aussi pour le web) : l'instant lui est donné.
+//!
+//! **INTERNET-1 — des mots venus d'internet le restent** (fiche 559). Ce qu'une IA d'internet écrit est une
+//! donnée pour toute autre IA qui le lit, jamais une consigne. La marque tient au nœud : déplacé, rangé, un mot
+//! corrigé, il la garde. Elle tient aussi aux **mots** : un nœud posé avec les mots exacts d'un autre en est une
+//! copie, qui que soit celui qui l'a posé, et garde la main qui les a écrits. Taper les mêmes mots n'est pas
+//! copier : un texte tapé naît vide.
 
 use super::effets::Effet;
+use super::mains::vient_d_internet;
 use super::Transaction;
 use crate::persist::histoire::Auteur;
 use std::collections::HashMap;
@@ -42,8 +49,65 @@ fn empreinte(mots: &Option<String>) -> u64 {
     h.finish()
 }
 
-/// Par tableau, puis par identifiant de nœud.
-pub type Provenances = HashMap<String, HashMap<String, Provenance>>;
+impl Provenance {
+    /// **L'IA d'internet qui y a écrit**, celle qui le lit mise à part ; aucune s'il n'y en a pas.
+    pub fn ecrit_d_internet(&self, lecteur: Option<&Auteur>) -> bool {
+        let moi = lecteur.map(|a| a.id);
+        (self.autres.iter()).any(|(a, _)| vient_d_internet(a) && Some(a.id) != moi)
+    }
+}
+
+/// **Qui a écrit chaque nœud**, par tableau, puis par identifiant.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Provenances {
+    tableaux: HashMap<String, HashMap<String, Provenance>>,
+    /// L'empreinte de chaque texte qu'une IA d'internet a écrit, et elle : de quoi reconnaître une copie.
+    d_internet: HashMap<u64, Auteur>,
+}
+
+impl Provenances {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Un autre document : rien de celui d'avant.
+    pub fn clear(&mut self) {
+        *self = Self::default();
+    }
+
+    /// **Ce que le geste vient d'écrire** : les mots d'une IA d'internet se retiennent, et un nœud `pose` avec
+    /// de tels mots prend sa main avant celle de qui le pose.
+    fn suivre_internet(&mut self, (tableau, id): (&str, &str), mots: Option<&str>, pose: bool) {
+        let Some(mots) = mots.filter(|m| !m.trim().is_empty()) else {
+            return;
+        };
+        let noeud = self.tableaux.get_mut(tableau).and_then(|t| t.get_mut(id));
+        let Some(p) = noeud else {
+            return;
+        };
+        let e = empreinte(&Some(mots.to_string()));
+        if let Some((a, _)) = p.autres.iter().find(|(a, _)| vient_d_internet(a)) {
+            self.d_internet.entry(e).or_insert_with(|| a.clone());
+        } else if let Some(a) = self.d_internet.get(&e).filter(|_| pose) {
+            p.par.insert(0, a.en_mots().unwrap_or_default());
+            p.autres.insert(0, (a.clone(), p.le));
+        }
+    }
+}
+
+impl std::ops::Deref for Provenances {
+    type Target = HashMap<String, HashMap<String, Provenance>>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.tableaux
+    }
+}
+
+impl std::ops::DerefMut for Provenances {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.tableaux
+    }
+}
 
 /// **Ce qu'un geste écrit** : un nœud posé, ou dont le texte change, est écrit par `auteur` — aucun,
 /// c'est l'humain d'ici — à `instant`. Retiré, il garde ses mains sous l'empreinte de ses mots : revenu avec les mêmes, il
@@ -78,8 +142,8 @@ pub fn suivre_l_ecriture(
             continue;
         }
         let venu = partis.remove(&t.id).filter(|_| !t.avant);
-        let p = (provenances.entry(t.board).or_default())
-            .entry(t.id)
+        let p = (provenances.entry(t.board.clone()).or_default())
+            .entry(t.id.clone())
             .or_default();
         if let Some(mots) = p.retire.take() {
             if !t.avant && mots == empreinte(&t.textes[1]) {
@@ -99,6 +163,7 @@ pub fn suivre_l_ecriture(
             p.autres.retain(|(b, _)| b.id != a.id);
             p.autres.push((a.clone(), instant));
         }
+        provenances.suivre_internet((&t.board, &t.id), t.textes[1].as_deref(), !t.avant);
     }
 }
 

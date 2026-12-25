@@ -167,16 +167,14 @@ fn tourner(partage: &Partage, signaux: &Signaux, etat: &Mutex<EtatDuLien>) {
 
 /// **Sert une connexion** jusqu'à ce qu'elle meure ou que la porte se ferme ; rend pourquoi.
 fn servir(mut canal: Box<dyn Canal>, partage: &Partage, signaux: &Signaux) -> String {
-    let (envoi, reponses) = mpsc::channel::<String>();
+    let (envoi, reponses) = mpsc::channel::<(f64, Reponse)>();
     let mut pouls = Battement::default();
     loop {
         if signaux.arrete() {
             return "porte fermée".into();
         }
-        for r in reponses.try_iter() {
-            if let Err(e) = canal.envoyer(&r) {
-                return e;
-            }
+        if let Err(e) = rendre(canal.as_mut(), &reponses, &partage.guichet) {
+            return e;
         }
         if let Err(e) = pouls.battre(canal.as_mut(), false, "le relais ne répond plus") {
             return e;
@@ -194,16 +192,29 @@ fn servir(mut canal: Box<dyn Canal>, partage: &Partage, signaux: &Signaux) -> St
     }
 }
 
+/// **Rend les réponses prêtes** — celles dont la clé vaut encore à cet instant ([`Reponse::laisser_partir`]).
+pub(super) fn rendre(
+    canal: &mut dyn Canal,
+    reponses: &mpsc::Receiver<(f64, Reponse)>,
+    guichet: &Mutex<Guichet>,
+) -> Result<(), String> {
+    for (n, reponse) in reponses.try_iter() {
+        canal.envoyer(&reponse.laisser_partir(guichet).ecrire(n))?;
+    }
+    Ok(())
+}
+
 /// Une requête, sur son fil : un appel d'outil attend la boucle, un jeton se donne tout de suite.
-fn repondre_a_part(requete: Requete, partage: &Partage, envoi: &mpsc::Sender<String>) {
+fn repondre_a_part(requete: Requete, partage: &Partage, envoi: &mpsc::Sender<(f64, Reponse)>) {
     if partage.en_cours.fetch_add(1, Ordering::Relaxed) >= EN_COURS_MAX {
         partage.en_cours.fetch_sub(1, Ordering::Relaxed);
         let occupe = Reponse {
             statut: 503,
             entetes: Vec::new(),
             corps: String::new(),
+            cle: None,
         };
-        let _ = envoi.send(occupe.ecrire(requete.n));
+        let _ = envoi.send((requete.n, occupe));
         return;
     }
     let (p, envoi) = (partage.clone(), envoi.clone());
@@ -212,7 +223,7 @@ fn repondre_a_part(requete: Requete, partage: &Partage, envoi: &mpsc::Sender<Str
         .spawn(move || {
             let reponse = http::traiter(&requete, &contexte(&p, &chercher));
             p.en_cours.fetch_sub(1, Ordering::Relaxed);
-            let _ = envoi.send(reponse.ecrire(requete.n));
+            let _ = envoi.send((requete.n, reponse));
         });
     if lance.is_err() {
         partage.en_cours.fetch_sub(1, Ordering::Relaxed);

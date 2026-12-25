@@ -261,6 +261,7 @@ fn ia_319_une_photo_ne_part_pas_quand_les_ia_sont_refusees() {
             portee: Default::default(),
         },
         reponse: envoi,
+        cle: None,
     });
     app.suivre_les_agents();
     let dit = recue.try_recv().expect("répondu");

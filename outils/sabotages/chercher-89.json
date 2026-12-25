@@ -178,5 +178,12 @@
    "--",
    "chercher"
   ]
+ },
+ {
+  "nom": "AGENT-7 — l'index d'avant sert à l'agent",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "                    self.tenir_l_index_de_recherche();\n",
+  "apres": "",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "agent_7"]
  }
 ]

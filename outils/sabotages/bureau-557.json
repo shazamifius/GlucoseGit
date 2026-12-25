@@ -1,0 +1,54 @@
+[
+ {
+  "nom": "BUREAU-557 — un réglage du portail se lit mal",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus.rs",
+  "avant": "            Some(v) => Ok(v.deballee().clone()),",
+  "apres": "            Some(_) => Err(\"rien\".into()),",
+  "cmd": [
+   "env",
+   "GLUCOSE_EXIGER_LE_BUREAU=1",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "dbus_",
+   "gif_3"
+  ]
+ },
+ {
+  "nom": "BUREAU-557 — un bus qu'on ne sait pas saluer passe pour absent",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus.rs",
+  "avant": "            membre: \"Hello\",",
+  "apres": "            membre: \"Bonjour\",",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "dbus_",
+   "gif_3"
+  ]
+ },
+ {
+  "nom": "BUREAU-557 — le portail promis se saute",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus/tests.rs",
+  "avant": "contains(\"\\\"org.freedesktop.portal.Desktop\\\"\")",
+  "apres": "contains(\"\\\"org.freedesktop.portal.Bureau\\\"\")",
+  "cmd": [
+   "env",
+   "GLUCOSE_EXIGER_LE_BUREAU=1",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "dbus_",
+   "gif_3"
+  ]
+ }
+]

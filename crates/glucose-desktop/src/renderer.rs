@@ -55,6 +55,7 @@ macro_rules! contour_par_champs {
     };
 }
 
+pub(crate) mod acces;
 pub mod apercu;
 pub mod arrivage;
 mod arrondi;

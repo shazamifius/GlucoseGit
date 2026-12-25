@@ -71,6 +71,10 @@ fn test_bug_158_l_outil_recoit_la_copie_verifiee_a_l_abri() {
 fn test_bug_158_le_poseur_refuse_un_compte_ordinaire() {
     // SAFETY: `geteuid` ne lit que l'identité du processus.
     if unsafe { libc::geteuid() } == 0 {
+        crate::sautee::sautee(
+            "un compte ordinaire (celui-ci est le super-utilisateur)",
+            false,
+        );
         return;
     }
     let arguments = ["/nulle/part.deb".to_string(), SIG_PREHACHEE.to_string()];

@@ -15,7 +15,7 @@
  },
  {
   "nom": "OPERATEUR-2 un operateur ne fait pas un post-it",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
   "avant": "        let post_it = a.oui(\"post_it\") || operateur.is_some_and(|o| o.is_some());",
   "apres": "        let post_it = a.oui(\"post_it\");",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "operateur_2"]
@@ -36,7 +36,7 @@
   },
  {
   "nom": "OPERATEUR-2 un mot inconnu passe en silence",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
   "avant": "        let operateur = partir::operateur_dit(a.texte(\"operateur\"))?;",
   "apres": "        let operateur = partir::operateur_dit(a.texte(\"operateur\")).unwrap_or(None);",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "operateur_2"]

@@ -8,7 +8,7 @@
 
 pub mod selecteur;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod tests_selecteur;
 pub mod valeur;
@@ -175,12 +175,7 @@ impl Bus {
     /// Le bus de session de ce compte (`DBUS_SESSION_BUS_ADDRESS`, sinon
     /// `$XDG_RUNTIME_DIR/bus`).
     pub fn session() -> Result<Self, String> {
-        let adresse = std::env::var("DBUS_SESSION_BUS_ADDRESS").ok().or_else(|| {
-            let dossier = std::env::var("XDG_RUNTIME_DIR").ok()?;
-            Some(format!("unix:path={dossier}/bus"))
-        });
-        let adresse = adresse.ok_or("aucun bus de session")?;
-        Self::sur(connecter(&adresse)?)
+        Self::sur(connecter(&adresse_de_session()?)?)
     }
 
     /// Sur une prise déjà ouverte : s'authentifie, puis dit `Hello`.
@@ -344,6 +339,15 @@ impl Bus {
             .map_err(|e| e.to_string())?;
         lire(&message)
     }
+}
+
+/// Où ce compte dit que son bus de session écoute.
+fn adresse_de_session() -> Result<String, String> {
+    let adresse = std::env::var("DBUS_SESSION_BUS_ADDRESS").ok().or_else(|| {
+        let dossier = std::env::var("XDG_RUNTIME_DIR").ok()?;
+        Some(format!("unix:path={dossier}/bus"))
+    });
+    adresse.ok_or_else(|| "aucun bus de session".to_string())
 }
 
 /// Ouvre la première adresse `unix:` qu'on sait joindre (`path=`, ou `abstract=` sous Linux).

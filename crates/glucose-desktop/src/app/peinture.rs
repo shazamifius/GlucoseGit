@@ -156,6 +156,7 @@ impl GlucoseApp {
             .suivre(vu(&self.store, &self.disque.voyage), &self.ui.storyboard);
         self.suivre_la_palette();
         self.suivre_la_date();
+        self.suivre_les_membranes_cherchees();
         self.renderer
             .poser_la_boite_vivante(&self.store, self.editing_session.as_ref());
         // L'heure de cette image, la même pour la sonde et pour la peinture (🐞 57).

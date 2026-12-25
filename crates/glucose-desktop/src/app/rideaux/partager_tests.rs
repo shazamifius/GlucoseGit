@@ -181,7 +181,7 @@ fn partager_4_ce_qui_retient_un_rideau_se_dit() {
 }
 
 /// Rose, dans la salle, et l'application d'un invité : le rideau de Rose, ouvert, y est à l'écran.
-pub(super) fn chez_un_invite() -> (Store, GlucoseApp, String) {
+pub(crate) fn chez_un_invite() -> (Store, GlucoseApp, String) {
     let mut p = Project::new("salle");
     (p.boards[0].annotations).push(Annotation::membrane("M", 0.0, 0.0, 1000.0, 600.0));
     let mut rose = Store::new("x");

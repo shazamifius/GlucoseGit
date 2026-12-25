@@ -274,7 +274,7 @@
     "nom": "PUBLIQUE-1 — Nom : celui qu'une requête moderne déclare",
     "fichier": "crates/glucose-desktop/src/agents/protocole.rs",
     "avant": "            (Some(verifie), true) => verifie.clone(),",
-    "apres": "            (Some(_), true) => declare.clone(),",
+    "apres": "            (Some(_), true) => declare.to_string(),",
     "cmd": [
       "cargo",
       "test",
@@ -349,9 +349,9 @@
   },
   {
     "nom": "PUBLIQUE-1 — Domaines : le nuage voit ceux des autres fichiers",
-    "fichier": "crates/glucose-desktop/src/agents/executer/domaines.rs",
-    "avant": "        if self.lancement.agents.portee.machine {\n            &self.disque.recenseur.etat",
-    "apres": "        if true {\n            &self.disque.recenseur.etat",
+    "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+    "avant": "false => &AUCUN,",
+    "apres": "false => &self.disque.recenseur.etat,",
     "cmd": [
       "cargo",
       "test",
@@ -457,9 +457,9 @@
   },
   {
     "nom": "PUBLIQUE-1 — Lire : le chemin du document part au nuage",
-    "fichier": "crates/glucose-desktop/src/agents/executer/lire.rs",
-    "avant": "champs.push((\"fichier\", Json::from(self.fichier_vu())));",
-    "apres": "champs.push((\"fichier\", Json::from(self.fichier_de_ce_document())));",
+    "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+    "avant": "(self.identite_tue(), \"le document ouvert\".into())",
+    "apres": "(self.identite_tue(), self.fichier_de_ce_document())",
     "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "publique_1"]
   }
 ]

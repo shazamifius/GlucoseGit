@@ -4,6 +4,7 @@
 //! lignes.
 
 use super::{Edit, Transaction};
+use crate::persist::histoire::Auteur;
 use std::collections::HashSet;
 
 /// **Qui fait un geste** (MAIN-1) : l'humain devant Glucose, ou un agent — sous le nom que son
@@ -27,6 +28,34 @@ impl Main {
     /// Une IA, sous le nom que son client se donne.
     pub fn est_un_agent(&self) -> bool {
         matches!(self, Self::Agent(_))
+    }
+}
+
+/// **Le nom dont signe une IA d'internet** : celui qu'elle se donne, puis l'adresse que Glucose a vérifiée,
+/// « Claude (claude.ai) » (PUBLIQUE-1). Cette fin, c'est la porte qui l'écrit : elle dit par où le geste est
+/// entré, et suit le nom partout où il va — l'histoire, la salle d'un canevas partagé — sans un champ de plus.
+pub fn signer_d_internet(nom: &str, hote: &str) -> String {
+    format!("{nom} ({hote})")
+}
+
+/// La porte d'où vient ce nom est-elle celle d'internet ?
+fn signe_d_internet(nom: &str) -> bool {
+    let hote = nom.strip_suffix(')').and_then(|n| n.rsplit_once(" ("));
+    let d_un_hote = |c: char| c.is_ascii_alphanumeric() || "-._:[]".contains(c);
+    hote.is_some_and(|(_, hote)| hote.chars().all(d_un_hote))
+}
+
+/// **Cet auteur est-il une IA d'internet ?** (INTERNET-1)
+pub fn vient_d_internet(auteur: &Auteur) -> bool {
+    auteur.agent && signe_d_internet(&auteur.nom)
+}
+
+/// **Le nom d'un programme de cet ordinateur** : celui qu'il se donne — sauf la fin que seule la porte
+/// d'internet écrit, qui ne dirait pas d'où il vient.
+pub fn nom_d_un_programme_d_ici(declare: &str) -> String {
+    match signe_d_internet(declare) {
+        true => declare.replace(" (", " [").replace(')', "]"),
+        false => declare.to_string(),
     }
 }
 

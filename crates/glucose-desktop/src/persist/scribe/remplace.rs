@@ -17,8 +17,29 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex, PoisonError};
+
+/// Le numéro du fichier qu'on tient, dit à l'application : ce à quoi un accès reconnaît son document
+/// (ACCES-3, fiche 559).
+pub(super) type Numero = Arc<Mutex<Option<String>>>;
+
+impl super::Scribe {
+    /// **Le numéro du fichier où l'on écrit** — de celui qu'on tient, jamais de celui que son nom désigne.
+    pub fn numero(&self) -> Option<String> {
+        self.numero
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
 
 impl Plume {
+    /// À chaque fichier neuf qu'on prend en main.
+    pub(super) fn noter_son_numero(&self) {
+        *self.numero.lock().unwrap_or_else(PoisonError::into_inner) =
+            numero::du_fichier(&self.fichier);
+    }
+
     /// **Ce nom désigne-t-il encore le fichier qu'on tient ?** Leurs deux numéros, lus au même instant : rien à retenir.
     pub(super) fn son_nom_est_a_lui(&self) -> bool {
         numero::de(&self.chemin) == numero::du_fichier(&self.fichier)

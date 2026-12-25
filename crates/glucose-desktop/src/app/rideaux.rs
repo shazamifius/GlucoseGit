@@ -195,6 +195,6 @@ mod partager;
 pub(crate) mod reprendre;
 
 #[cfg(test)]
-mod partager_tests;
+pub(crate) mod partager_tests;
 #[cfg(test)]
 mod tests;

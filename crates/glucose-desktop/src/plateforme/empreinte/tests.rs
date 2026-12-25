@@ -50,7 +50,7 @@ fn test_memoire_1_la_residente_se_lit_en_kibioctets() {
 #[test]
 fn test_la_memoire_relevee_est_dans_un_ordre_de_grandeur_plausible() {
     let Some(vu) = relever() else {
-        assert!(!ici(), "cette plateforme devrait savoir repondre");
+        crate::sautee::sautee("un relevé de la mémoire et du processeur", ici());
         return;
     };
     let mo = vu.memoire_octets / (1024 * 1024);
@@ -72,7 +72,7 @@ fn test_la_memoire_relevee_est_dans_un_ordre_de_grandeur_plausible() {
 #[test]
 fn test_le_compteur_de_processeur_avance_quand_on_travaille() {
     let Some(avant) = relever() else {
-        assert!(!ici(), "cette plateforme devrait savoir repondre");
+        crate::sautee::sautee("un relevé de la mémoire et du processeur", ici());
         return;
     };
     let depart = std::time::Instant::now();

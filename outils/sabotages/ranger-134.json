@@ -166,8 +166,8 @@
  },
  {
   "nom": "RANGER-1 — l'outil n'est pas branché",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-  "avant": "            \"glucose_ranger\" => self.agent_ranger(&board, &a),\n",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
+  "avant": "            \"glucose_ranger\" => self.agent_ranger(board, a),\n",
   "apres": "",
   "cmd": [
    "cargo",

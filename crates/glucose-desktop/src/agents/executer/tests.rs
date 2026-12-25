@@ -10,6 +10,7 @@ mod disposer;
 mod extremes;
 mod grouper_1;
 mod heritage;
+mod internet_1;
 mod libre_198;
 mod mcp_dossier;
 mod minimisee_231;
@@ -88,7 +89,8 @@ fn un_texte_pose_dans_une_membrane_y_appartient_et_la_fait_grandir() {
         .annotation(&b, "bulle")
         .expect("bulle")
         .bounds();
-    assert!(bulle.bottom() > doc.bounds().bottom(), "{bulle:?}");
+    let doc = doc.bounds();
+    assert!(bulle.contains_rect(doc), "{bulle:?} contient {doc:?}");
 }
 
 #[test]

@@ -148,6 +148,7 @@ pub struct Scribe {
     pris: Arc<AtomicBool>,
     /// Un changement ne s'écrit pas, et ce n'est pas le disque ([`chute`]).
     tombe: Arc<AtomicBool>,
+    numero: remplace::Numero,
 }
 
 impl Scribe {
@@ -170,6 +171,8 @@ impl Scribe {
         let attente = Arc::new(AtomicUsize::new(0));
         let a_l_abri = Arc::new(AtomicBool::new(true));
         let (pris, tombe) = (Arc::clone(&plume.pris), Arc::clone(&plume.tombe));
+        plume.noter_son_numero();
+        let numero = Arc::clone(&plume.numero);
         let (e, a, b) = (
             Arc::clone(&erreur),
             Arc::clone(&attente),
@@ -191,6 +194,7 @@ impl Scribe {
             a_l_abri,
             pris,
             tombe,
+            numero,
         })
     }
 
@@ -379,6 +383,7 @@ struct Plume {
     ecrit: bool,
     pris: Arc<AtomicBool>,
     tombe: Arc<AtomicBool>,
+    numero: remplace::Numero,
 }
 
 /// **La preuve que ce qui a été confié au fichier est sur le disque.** Seul
@@ -455,6 +460,7 @@ impl Plume {
             ecrit: false,
             pris: Arc::default(),
             tombe: Arc::default(),
+            numero: Arc::default(),
         })
     }
 
@@ -576,6 +582,7 @@ impl Plume {
         let nouveau = verrou::ouvrir_seul(&mut OpenOptions::new(), &vers)?;
         let ancien = std::mem::replace(&mut self.chemin, vers);
         self.fichier = nouveau;
+        self.noter_son_numero();
         self.attente.remplace = None;
         objets.porter(Some(self.chemin.clone()));
         // Il a changé de nom : la frappe qui tomberait n'y change rien, la touche suivante la rend.

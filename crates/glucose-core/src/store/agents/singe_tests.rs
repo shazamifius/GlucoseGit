@@ -46,6 +46,10 @@ fn test_chaque_refus_se_dit_avec_son_nom() {
         (Refus::DansSoiMeme("d4".into()), "d4"),
         (Refus::SurSoiMeme("s1".into()), "s1"),
         (Refus::Verrouillee("v1".into()), "v1"),
+        (Refus::SansMembrane, "plus là"),
+        (Refus::MembraneBouge, "recommence"),
+        (Refus::PasDePlace, "place"),
+        (Refus::PasPermis, "permis"),
     ];
     for (r, mot) in refus {
         let dit = r.to_string();

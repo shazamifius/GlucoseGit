@@ -151,8 +151,10 @@ pub enum Suite {
     ClefIa(crate::ia::modeles::Fournisseur),
     /// Retirer l'une des IA qui ont la porte, dans l'ordre de la liste.
     RetirerUneIa,
-    /// **Une IA du nuage demande la porte** : sa demande, au guichet.
-    AccordPublic(String),
+    /// **Où une IA du nuage travaille** : ce qu'on a déjà choisi pour elle (fiche 560).
+    AccordPublic(Box<crate::app::porte_publique::acces::EnCours>),
+    /// La marque d'une IA sur sa membrane, touchée : son identité.
+    UnAcces(String),
     /// « Signets… » : voler vers l'un, ou en poser un ici (ACCES-1).
     Signets,
     /// Les neuf signets pris : celui qui prend la vue d'ici.
@@ -259,6 +261,9 @@ pub struct Question {
     pub precisions: Vec<(Reponse, Precision)>,
     /// **Une réponse retenue** (fiche 334) : grise, puis rouge après son compte ; muette avant.
     pub retenue: Option<retenue::Retenue>,
+    /// **Les réponses éteintes** (fiche 560) : grises et muettes, au doigt comme au clavier, tant qu'il manque
+    /// un choix.
+    pub eteintes: Vec<Reponse>,
 }
 
 /// Un rectangle de l'écran : gauche, haut, largeur, hauteur.
@@ -285,6 +290,7 @@ pub struct Placee {
     pub precisions: Vec<(Reponse, Precision)>,
     /// La réponse retenue, et la part écoulée de son compte (fiche 334).
     pub retenue: Option<(Reponse, f32)>,
+    pub eteintes: Vec<Reponse>,
     /// Les corps du titre et du texte, et le bord gauche du texte.
     pub corps: (f32, f32),
     pub gauche: f32,
@@ -353,6 +359,7 @@ pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -
         focus: q.focus,
         precisions: q.precisions.clone(),
         retenue: q.retenue.as_ref().map(retenue::Retenue::maintenant),
+        eteintes: q.eteintes.clone(),
         corps: (corps_titre, corps_texte),
         gauche: x + PAD * s,
     }
@@ -363,6 +370,7 @@ pub fn reponse_sous(p: &Placee, px: f32, py: f32) -> Option<Reponse> {
     let sous = p.boutons.iter().find(|(r, _, _)| dans(*r, px, py));
     sous.and_then(|bouton| tuiles::etoile_sous(p, bouton, px))
         .or_else(|| sous.and_then(|(_, _, reponse)| retenue::libre(p.retenue, *reponse)))
+        .filter(|reponse| !p.eteintes.contains(reponse))
 }
 
 /// Ce point tombe-t-il dans le champ ?

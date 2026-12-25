@@ -166,8 +166,8 @@
  },
  {
   "nom": "MCP-DOSSIER-2 — l'outil de renommage n'existe pas à l'exécution",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-  "avant": "            \"glucose_renommer\" => self.agent_renommer(&board, &a),\n",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
+  "avant": "            \"glucose_renommer\" => self.agent_renommer(board, a),\n",
   "apres": "",
   "cmd": [
    "cargo",

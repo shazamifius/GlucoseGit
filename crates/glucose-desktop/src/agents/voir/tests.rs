@@ -179,6 +179,7 @@ fn mcp_voir_un_agent_voit_la_photo_par_la_porte() {
                 portee: Default::default(),
             },
             reponse: envoi,
+            cle: None,
         });
         recue
     };

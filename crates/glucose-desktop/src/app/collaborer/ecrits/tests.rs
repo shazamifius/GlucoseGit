@@ -3,6 +3,7 @@
 //! simulée : elle numérote ce qu'Alice confie au fil et le donne à Bob.
 
 mod delogee;
+mod deux_ia;
 
 use super::super::{lien, CanevasPartage, Entree};
 use super::*;

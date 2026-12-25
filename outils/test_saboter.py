@@ -89,6 +89,10 @@ class VerdictSansCarte(unittest.TestCase):
         self.assertIn("TOMBE : a::garde", dit)
         self.assertNotIn("a::dessine", dit)
 
+    def test_557_une_epreuve_qui_doit_paniquer_se_nomme(self):
+        dit = self.verdict("test a::panique - should panic ... FAILED\n\ntest result: FAILED. 0 passed; 1 failed;\n", 101)
+        self.assertIn("TOMBE : a::panique", dit)
+
     def test_557_une_epreuve_sautee_n_est_pas_aveugle(self):
         sautee = "\nSAUTÉE a::dessine : une carte graphique\ntest a::dessine ... ok\ntest result: ok. 1 passed;\n"
         dit = self.verdict(sautee, 0)

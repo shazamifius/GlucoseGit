@@ -121,9 +121,9 @@
  },
  {
   "nom": "deux réponses échangées",
-  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
-  "avant": "Reponse::Choix(i) => ACCORDS.get(i),",
-  "apres": "Reponse::Choix(i) => ACCORDS.get(3 - i),",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "TOUT_LE_DOCUMENT.get(i)?",
+  "apres": "TOUT_LE_DOCUMENT.get(3usize.checked_sub(i)?)?",
   "cmd": [
    "cargo",
    "test",

@@ -135,6 +135,9 @@ fn encoder(pixmap: &Pixmap, opaque: bool) -> Option<(Vec<u8>, &'static str)> {
     Some((jpeg, "image/jpeg"))
 }
 
+/// Ce qu'une IA branchée sur une seule membrane lit d'une photo qu'on ne peut pas lui montrer.
+const NE_SE_VOIT_PAS: &str = "cette photo ne se voit pas pour l'instant";
+
 /// **Voit à part** : lit, réduit et encode sur un fil, qui répond lui-même à l'agent. Sans fil
 /// possible, l'agent l'apprend tout de suite.
 pub fn voir_a_part(
@@ -155,7 +158,15 @@ pub fn voir_a_part(
                     }
                     protocole::reponse_d_image(&appel_du_fil, &dit, &octets, sorte)
                 }
-                Err(e) => protocole::reponse_d_outil(&appel_du_fil, Err(e)),
+                Err(e) => {
+                    // La raison parle du fichier et de cet appareil : dans une seule membrane, elle se tait.
+                    let dit = if appel_du_fil.portee.membrane {
+                        NE_SE_VOIT_PAS.into()
+                    } else {
+                        e
+                    };
+                    protocole::reponse_d_outil(&appel_du_fil, Err(dit))
+                }
             };
             let _ = reponse_du_fil.send(texte);
         });
@@ -167,26 +178,47 @@ pub fn voir_a_part(
     }
 }
 
+/// Une photo à montrer : l'identifiant que l'appel lui donne, et l'adresse de ses octets.
+type Photo = (String, String);
+
+/// **La photo qu'un appel demande à voir**, et le côté voulu. `adresse` rend celle des octets d'un nœud,
+/// sur le tableau que l'appel nomme.
+pub(super) fn photo_demandee(
+    a: &Json,
+    adresse: impl Fn(Option<&str>, &str) -> Option<String>,
+) -> Result<(Photo, Option<u32>), String> {
+    let texte = |cle| a.get(cle).and_then(Json::as_str);
+    let id = texte("id").ok_or("l'argument « id » nomme la photo à voir")?;
+    let src = adresse(texte("tableau"), id)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| format!("« {id} » n'est pas une photo ici"))?;
+    let cote = (a.get("cote").and_then(Json::as_f64))
+        .filter(|c| c.is_finite() && *c >= 1.0)
+        .map(|c| c as u32);
+    Ok(((id.to_string(), src), cote))
+}
+
 impl crate::app::GlucoseApp {
     /// **Une IA demande à voir une photo** : le nœud se trouve ici, dans la boucle ; la photo se
     /// lit sur un fil, qui répond.
     pub(crate) fn voir_pour_un_agent(&mut self, d: crate::agents::Demande) {
-        let a = &d.appel.arguments;
-        let texte = |cle| a.get(cle).and_then(Json::as_str);
-        let board = texte("tableau").unwrap_or(self.store.active_board_id());
-        let Some(id) = texte("id") else {
-            let issue = Err("l'argument « id » nomme la photo à voir".to_string());
-            return drop(d.reponse.send(protocole::reponse_d_outil(&d.appel, issue)));
+        let adresse = |tableau: Option<&str>, id: &str| {
+            let tableau = tableau.unwrap_or(self.store.active_board_id());
+            self.store.image(tableau, id)?.src.clone()
         };
-        let photo = self.store.image(board, id);
-        let Some(src) = photo.and_then(|p| p.src.clone()).filter(|s| !s.is_empty()) else {
-            let issue = Err(format!("« {id} » n'est pas une photo de ce tableau"));
-            return drop(d.reponse.send(protocole::reponse_d_outil(&d.appel, issue)));
-        };
-        let cote = (a.get("cote").and_then(Json::as_f64))
-            .filter(|c| c.is_finite() && *c >= 1.0)
-            .map(|c| c as u32);
-        let (photo, objets) = ((id.to_string(), src), Arc::clone(&self.disque.objets));
+        match photo_demandee(&d.appel.arguments, adresse) {
+            Ok(photo) => self.montrer_a_part(d, photo),
+            Err(e) => drop(d.reponse.send(protocole::reponse_d_outil(&d.appel, Err(e)))),
+        }
+    }
+
+    /// Lit cette photo sur un fil, qui répond.
+    pub(crate) fn montrer_a_part(
+        &self,
+        d: crate::agents::Demande,
+        (photo, cote): (Photo, Option<u32>),
+    ) {
+        let objets = Arc::clone(&self.disque.objets);
         voir_a_part(d.appel, d.reponse, photo, objets, cote);
     }
 }

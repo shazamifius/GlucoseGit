@@ -2,26 +2,22 @@
 //! le geste même du menu « Disposer en colonnes », pour un agent, et donc `glucose disposer …` au
 //! terminal (TERMINAL-1). Un agent qui vient de poser un long contenu le rend lisible.
 
+use super::etabli::Etabli;
 use super::{boite_en_json, Args};
 use crate::agents::json::Json;
-use crate::app::GlucoseApp;
 use glucose_core::store::agents::Refus;
 use glucose_core::types::Annotation;
 
-impl GlucoseApp {
+impl Etabli<'_> {
     /// **Range la membrane `dans`**, en un geste (AGENT-1) ; la proportion de l'écran par défaut.
     pub(super) fn agent_disposer(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
         let membrane = a.requis("dans")?;
-        let proportion = a
-            .nombre("proportion")
-            .unwrap_or_else(|| self.proportion_de_l_ecran());
+        let proportion = a.nombre("proportion").unwrap_or(self.ecran.proportion);
         if !matches!(
             self.store.project.annotation(board, membrane),
             Some(Annotation::Membrane { .. })
         ) {
-            return Err(format!(
-                "« {membrane} » n'est pas une membrane de ce tableau"
-            ));
+            return Err(format!("« {membrane} » n'est pas une membrane ici"));
         }
         let n = self
             .store

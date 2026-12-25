@@ -1,9 +1,9 @@
 [
  {
   "nom": "PUBLIQUE-1 — l'identité du document part au nuage telle quelle (son chemin)",
-  "fichier": "crates/glucose-desktop/src/agents/executer/domaines.rs",
-  "avant": "        if self.lancement.agents.portee.machine {\n            self.store.identite.clone()",
-  "apres": "        if true {\n            self.store.identite.clone()",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "false => (self.identite_tue(), ",
+  "apres": "false => (self.store.identite.clone(), ",
   "cmd": [
    "cargo",
    "test",
@@ -16,7 +16,7 @@
  },
  {
   "nom": "PUBLIQUE-1 — l'empreinte change d'une lecture à l'autre",
-  "fichier": "crates/glucose-desktop/src/agents/executer/domaines.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
   "avant": "let empreinte = glucose_core::hash::sha256(self.store.identite.as_bytes());",
   "apres": "let empreinte = glucose_core::hash::sha256(format!(\"{:?}\", std::time::Instant::now()).as_bytes());",
   "cmd": [
@@ -31,9 +31,9 @@
  },
  {
   "nom": "PUBLIQUE-1 — le code de la page quitte le titre de la question",
-  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
-  "avant": "titre: format!(\"Code {code} · une IA demande ta porte\"),",
-  "apres": "titre: format!(\"Une IA demande ta porte {}\", code.len()),",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "format!(\"Code {} · une IA demande ta porte\", code.join(\" \"))",
+  "apres": "format!(\"Une IA demande ta porte {}\", code.len())",
   "cmd": [
    "cargo",
    "test",

@@ -4,10 +4,11 @@
 # échecs en entier. À lancer nu, dans une borne :
 #   bash outils/borne.sh nix develop -c bash outils/suite.sh [dossier des sorties]
 #
-# **Ici, rien ne se saute** (SAUTÉE-1, fiche 557) : la carte graphique, les vidéos et un serveur X sont promis. Une
+# **Ici, rien ne se saute** (SAUTÉE-1, fiche 557) : la carte graphique, les vidéos, un serveur X et
+# le portail du bureau sont promis. Une
 # épreuve à qui l'un manque tombe et le dit ; une qui se sauterait quand même rend la suite rouge.
 set -u
-export GLUCOSE_EXIGER_UNE_CARTE=1 GLUCOSE_EXIGER_LES_VIDEOS=1
+export GLUCOSE_EXIGER_UNE_CARTE=1 GLUCOSE_EXIGER_LES_VIDEOS=1 GLUCOSE_EXIGER_LE_BUREAU=1
 cd "$(dirname "$0")/.." || exit 1
 D=${1:-$(mktemp -d)}; mkdir -p "$D"; rm -f "$D"/part-*
 part() {
