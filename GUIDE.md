@@ -284,7 +284,8 @@ demande, puis retire le rideau avec elle. L'appareil retrouvé garde chez lui, f
 
 **Ce que rien n'empêche encore** : ce que Glucose envoie n'est pas signé. Quelqu'un à qui vous avez donné le code
 « écrire », avec un Glucose modifié, peut se faire passer pour votre appareil et écrire dans votre rideau ouvert.
-Ce que contient un rideau fermé n'est jamais parti : personne ne peut le lire. Tant qu'un présent a un Glucose
+Un rideau que vous n'avez jamais ouvert n'est jamais parti dans le canevas : personne ne peut l'y lire. Votre fichier
+`.glucose`, lui, contient tous vos rideaux : qui reçoit le fichier peut les lire. Tant qu'un présent a un Glucose
 trop ancien pour connaître cette règle, un rideau ne s'ouvre pas, et Glucose dit qui doit se mettre à jour.
 
 **Dans un canevas partagé, retirer n'est pas effacer.** Le serveur garde, chiffré, chaque geste envoyé : avec le

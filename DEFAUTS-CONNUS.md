@@ -34,7 +34,7 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
   *En attendant* : n'ouvrez que ce que vous voulez vraiment donner. Pour les prochains venus, `Changer les codes`, dans
   Collaborer, repart sans lui.
 - **Quelqu'un qui a le code « écrire » et un Glucose modifié peut écrire dans votre rideau ouvert.** Ce que Glucose
-  envoie n'est pas signé. Un rideau fermé, lui, ne part jamais.
+  envoie n'est pas signé. Un rideau que vous n'avez jamais ouvert, lui, n'est pas parti.
   *En attendant* : ne donnez le code « écrire » qu'à des gens de confiance ; le code « lire » suffit pour regarder.
 - **Une flèche copiée seule garde la phrase qu'elle visait.** Celle choisie par « Éditer le texte lié » : la copie ne
   la montre plus, mais la porte encore. Collée dans un canevas partagé, elle l'emmène chez les autres.
