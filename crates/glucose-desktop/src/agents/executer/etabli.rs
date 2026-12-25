@@ -15,6 +15,7 @@ use crate::renderer::math::MathRenderer;
 use crate::renderer::sens::SensDesTextes;
 use crate::typography::Typography;
 use glucose_core::geometry::Rect;
+use glucose_core::persist::histoire::Auteur;
 use glucose_core::recensement::Recensement;
 use glucose_core::recherche::{Index, Trouve};
 use glucose_core::store::agents::{Maison, Place, Refus};
@@ -78,6 +79,11 @@ impl<'a> Etabli<'a> {
             "glucose_verifier" => self.agent_verifier(board),
             _ => Err(format!("Glucose n'a pas d'outil « {nom} »")),
         }
+    }
+
+    /// Qui lit : la main de cet appel. Ce qu'elle a écrit elle-même ne se marque pas pour elle.
+    pub(super) fn lecteur(&self) -> Option<Auteur> {
+        Auteur::d_une_main(&self.store.journal.main)
     }
 
     /// Ce que ces mots trouvent dans tout le document.

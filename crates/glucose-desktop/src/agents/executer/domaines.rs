@@ -6,7 +6,7 @@
 //! Glucose **demande** au lieu de deviner. La question arrive dans la réponse à l'appel, avec un
 //! exemple de ce que le nom désigne déjà, pour que l'agent sache de quel sujet on parle.
 
-use super::decrit::decrit_en_json;
+use super::decrit::{decrit_en_json, internet_en_json};
 use super::etabli::Etabli;
 use super::Args;
 use crate::agents::json::Json;
@@ -100,7 +100,8 @@ fn noms_connus(vue: &[DomaineConnu]) -> String {
 impl Etabli<'_> {
     /// Ce document tel qu'il est, et tout ce qu'on connaît avec lui.
     fn vue_des_domaines(&self) -> (DocumentRecense, Vec<DomaineConnu>) {
-        let courant = recenser(&self.fichier, &self.store.project);
+        let courant = recenser(&self.fichier, &self.store.project)
+            .avec_internet(&self.store.journal.provenances);
         let vue = self.connus.vue(Some(&courant));
         (courant, vue)
     }
@@ -468,6 +469,7 @@ fn trouve_en_json(t: &NoeudTrouve<'_>, rendu: &Rendu) -> Json {
     if let Json::Objet(reste) = decrit_en_json(t.decrit, rendu) {
         champs.extend(reste);
     }
+    internet_en_json(t.d_internet, &mut champs);
     Json::Objet(champs)
 }
 

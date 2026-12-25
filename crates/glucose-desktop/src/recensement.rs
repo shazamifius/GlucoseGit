@@ -209,7 +209,8 @@ fn fichiers_a_regarder(passe: &Passe) -> BTreeSet<PathBuf> {
 fn lire_un_document(chemin: &Path) -> Option<DocumentRecense> {
     let fichier = std::fs::File::open(chemin).ok()?;
     let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(fichier)).ok()?;
-    Some(recenser(&chemin.display().to_string(), &ouvert.projet))
+    let recense = recenser(&chemin.display().to_string(), &ouvert.projet);
+    Some(recense.avec_internet(&ouvert.provenances))
 }
 
 /// Ce qui dit qu'un fichier a changé, sans le lire.

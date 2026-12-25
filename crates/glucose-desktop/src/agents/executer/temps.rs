@@ -8,11 +8,13 @@
 //! pourquoi c'est important »*. L'écrit ne touche pas le geste : il s'y attache, comme une note de
 //! git sur un commit.
 
+use super::decrit::internet_en_json;
 use super::Args;
 use crate::agents::json::Json;
 use crate::app::GlucoseApp;
 use glucose_core::persist::histoire::ouvrir::Repere;
-use glucose_core::persist::histoire::{self, Ouvert};
+use glucose_core::persist::histoire::{self, Auteur, Ouvert};
+use glucose_core::store::journal::vient_d_internet;
 use std::io::{Read, Seek, SeekFrom};
 
 /// Combien de gestes l'histoire rend par défaut : les plus récents.
@@ -51,8 +53,9 @@ impl GlucoseApp {
             .ok_or("ce document n'a pas de fichier")?;
         let mut fichier = std::fs::File::open(&chemin).map_err(|e| e.to_string())?;
         let depuis = o.gestes.len().saturating_sub(nombre);
+        let moi = Auteur::d_une_main(&self.store.journal.main);
         let gestes = (depuis..o.gestes.len())
-            .map(|rang| geste_en_json(&o, rang, &mut fichier))
+            .map(|rang| geste_en_json(&o, rang, moi.as_ref(), &mut fichier))
             .collect();
         let jalons = (o.jalons.iter())
             .filter(|(apres, _)| *apres > depuis)
@@ -84,7 +87,12 @@ pub(super) fn auteur_en_mots(o: &Ouvert, id: u64) -> String {
 
 /// Un geste de l'histoire : son rang, sa date, son auteur, ce qu'il a fait — relu dans le
 /// fichier —, et les écrits qui s'y attachent.
-fn geste_en_json(o: &Ouvert, rang: usize, fichier: &mut std::fs::File) -> Json {
+fn geste_en_json(
+    o: &Ouvert,
+    rang: usize,
+    lecteur: Option<&Auteur>,
+    fichier: &mut std::fs::File,
+) -> Json {
     let repere: Repere = o.gestes[rang];
     let date = crate::plateforme::heure::heure_locale(repere.instant)
         .map_or_else(String::new, |h| h.to_string());
@@ -98,14 +106,15 @@ fn geste_en_json(o: &Ouvert, rang: usize, fichier: &mut std::fs::File) -> Json {
         .filter(|n| n.geste == rang as u64 && !o.retires.contains(&n.visee()))
         .map(|n| {
             let sujets = n.sujets.iter().map(|s| Json::texte(s.clone())).collect();
-            Json::objet([
+            let ecrit = [
                 ("auteur", auteur_en_json(o, n.auteur)),
                 ("texte", Json::texte(n.texte.clone())),
                 ("sujets", Json::Liste(sujets)),
-            ])
+            ];
+            marquer(ecrit, o, n.auteur, lecteur)
         })
         .collect();
-    Json::objet([
+    let geste = [
         ("rang", Json::Nombre(rang as f64)),
         ("date", Json::texte(date)),
         ("auteur", auteur_en_json(o, repere.auteur)),
@@ -114,7 +123,24 @@ fn geste_en_json(o: &Ouvert, rang: usize, fichier: &mut std::fs::File) -> Json {
             Json::Liste(fait.into_iter().map(Json::texte).collect()),
         ),
         ("ecrits", Json::Liste(ecrits)),
-    ])
+    ];
+    marquer(geste, o, repere.auteur, lecteur)
+}
+
+/// Ce que cet auteur a fait ou écrit, marqué s'il est une IA d'internet qu'un autre lit (INTERNET-1).
+fn marquer<const N: usize>(
+    dit: [(&str, Json); N],
+    o: &Ouvert,
+    auteur: u64,
+    lecteur: Option<&Auteur>,
+) -> Json {
+    let mut dit = Json::objet(dit);
+    let autre = lecteur.map(|a| a.id) != Some(auteur);
+    let d_internet = o.auteurs.get(&auteur).is_some_and(vient_d_internet);
+    if let Json::Objet(champs) = &mut dit {
+        internet_en_json(autre && d_internet, champs);
+    }
+    dit
 }
 
 /// Le geste repéré, relu dans le fichier.

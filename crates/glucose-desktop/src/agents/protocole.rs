@@ -14,6 +14,7 @@
 
 use super::json::Json;
 use super::outils::{self, Portee};
+use glucose_core::store::journal::nom_d_un_programme_d_ici;
 
 pub const VERSION_MODERNE: &str = "2026-07-28";
 /// Les versions anciennes que Glucose accepte de négocier, de la plus récente à la plus vieille.
@@ -136,11 +137,10 @@ impl Connexion {
             .and_then(|m| m.get(CLE_CLIENT))
             .and_then(|c| c.get("name"))
             .and_then(Json::as_str)
-            .unwrap_or("un agent sans nom")
-            .to_string();
+            .unwrap_or("un agent sans nom");
         let client = match (&self.ancien_client, self.verifie) {
             (Some(verifie), true) => verifie.clone(),
-            _ => declare,
+            _ => nom_d_un_programme_d_ici(declare),
         };
         if methode == "server/discover" {
             // Le mode d'emploi dépend de la clé qui le demande : il ne se garde pas pour une autre.
@@ -167,7 +167,7 @@ impl Connexion {
             .and_then(Json::as_str)
             .unwrap_or("un agent sans nom");
         if !self.verifie {
-            self.ancien_client = Some(client.to_string());
+            self.ancien_client = Some(nom_d_un_programme_d_ici(client));
         }
         let r = Json::objet([
             ("protocolVersion", Json::from(*version)),

@@ -1,0 +1,352 @@
+[
+ {
+  "nom": "INTERNET-1 — un nœud copié perd la marque",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "self.d_internet.get(&e).filter(|_| pose)",
+  "apres": "self.d_internet.get(&e).filter(|_| pose && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — un texte tapé prend la marque d'un autre",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "self.d_internet.get(&e).filter(|_| pose)",
+  "apres": "self.d_internet.get(&e).filter(|_| pose || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — un nœud vide se copie",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "mots.filter(|m| !m.trim().is_empty())",
+  "apres": "mots.filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — les mots corrigés d'un nœud marqué ne se retiennent pas",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "            self.d_internet.entry(e).or_insert_with(|| a.clone());",
+  "apres": "            if a.agent && pose {\n                self.d_internet.entry(e).or_insert_with(|| a.clone());\n            }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — elle se marque à elle-même",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "vient_d_internet(a) && Some(a.id) != moi",
+  "apres": "vient_d_internet(a) && (true || Some(a.id) != moi)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — un programme d'ici signe comme la porte",
+  "fichier": "crates/glucose-core/src/store/journal/mains.rs",
+  "avant": "        true => declare.replace(\" (\", \" [\").replace(')', \"]\"),",
+  "apres": "        true => declare.to_string(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — un humain nommé comme elle est une IA",
+  "fichier": "crates/glucose-core/src/store/journal/mains.rs",
+  "avant": "auteur.agent && signe_d_internet",
+  "apres": "(true || auteur.agent) && signe_d_internet",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — un nom d'internet sans adresse ne compte pas",
+  "fichier": "crates/glucose-core/src/store/journal/mains.rs",
+  "avant": "hote.chars().all(d_un_hote)",
+  "apres": "!hote.is_empty() && hote.chars().all(d_un_hote)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — la porte locale garde le nom déclaré, moderne",
+  "fichier": "crates/glucose-desktop/src/agents/protocole.rs",
+  "avant": "            _ => nom_d_un_programme_d_ici(declare),",
+  "apres": "            _ => declare.to_string(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "internet_1"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — la porte locale garde le nom déclaré, ancienne",
+  "fichier": "crates/glucose-desktop/src/agents/protocole.rs",
+  "avant": "Some(nom_d_un_programme_d_ici(client))",
+  "apres": "Some(client.to_string())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "internet_1"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — une autre IA se lit par son nom",
+  "fichier": "crates/glucose-core/src/store/enclos/mains.rs",
+  "avant": "            Some(a) if a.agent => UNE_AUTRE,\n",
+  "apres": "            Some(a) if a.agent => mots,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — elle ne se reconnaît pas",
+  "fichier": "crates/glucose-core/src/store/enclos/mains.rs",
+  "avant": "Some(a) if a.id == moi.id => TOI,",
+  "apres": "Some(a) if a.id == moi.id => UNE_AUTRE,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — la date se lit",
+  "fichier": "crates/glucose-core/src/store/enclos/mains.rs",
+  "avant": "        le: 0,\n",
+  "apres": "        le: p.le,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — une autre IA d'internet ne se dit plus d'internet",
+  "fichier": "crates/glucose-core/src/store/enclos/mains.rs",
+  "avant": "d_internet.then_some((autre, 0))",
+  "apres": "(d_internet && false).then_some((autre, 0))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — les nœuds retirés ou cachés se comptent",
+  "fichier": "crates/glucose-core/src/store/enclos/mains.rs",
+  "avant": "noms.vu(id)?.clone()",
+  "apres": "noms.vu(id).unwrap_or(id).clone()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "internet_1",
+   "enclos_1_qui"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — lire ne marque pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/decrit.rs",
+  "avant": "    internet_en_json(p.ecrit_d_internet(lecteur), champs);",
+  "apres": "    internet_en_json(false && p.ecrit_d_internet(lecteur), champs);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "internet_1",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — chercher ne marque pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/chercher.rs",
+  "avant": "internet_en_json(d_internet, champs);",
+  "apres": "internet_en_json(d_internet && false, champs);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "internet_1",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — quoi de neuf ne marque pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/neuf.rs",
+  "avant": "                p.is_some_and(|p| p.ecrit_d_internet(moi.as_ref())),\n",
+  "apres": "                p.is_some_and(|p| p.ecrit_d_internet(moi.as_ref()) && false),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "internet_1",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — l'histoire ne marque pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/temps.rs",
+  "avant": "internet_en_json(autre && d_internet, champs);",
+  "apres": "internet_en_json(autre && d_internet && false, champs);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "internet_1",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — domaines ne marque pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/domaines.rs",
+  "avant": "internet_en_json(t.d_internet, &mut champs);",
+  "apres": "internet_en_json(t.d_internet && false, &mut champs);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "internet_1",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — un autre document perd la marque",
+  "fichier": "crates/glucose-desktop/src/recensement.rs",
+  "avant": "Some(recense.avec_internet(&ouvert.provenances))",
+  "apres": "Some(recense)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "internet_1",
+   "acces_559"
+  ]
+ },
+ {
+  "nom": "INTERNET-1 — la discussion de Glucose ne signe pas d'internet",
+  "fichier": "crates/glucose-desktop/src/ia/discussion.rs",
+  "avant": "    signer_d_internet(&modele.nom, CHEZ)\n",
+  "apres": "    let _ = (signer_d_internet, CHEZ);\n    modele.nom.clone()\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "internet_1",
+   "ia::"
+  ]
+ }
+]

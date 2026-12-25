@@ -10,6 +10,7 @@
 //! ordre, et la même page de dix rangées que la palette — avec `depuis` pour la suite, comme
 //! l'humain fait défiler. Seule la phrase n'est pas coupée : la coupe est une affaire d'écran.
 
+use super::decrit::internet_en_json;
 use super::etabli::Etabli;
 use super::Args;
 use crate::agents::json::Json;
@@ -28,6 +29,7 @@ impl Etabli<'_> {
         };
         let depuis = entier("depuis", 0);
         let combien = entier("combien", MONTRES).max(1);
+        let lecteur = self.lecteur();
         let resultats = trouves
             .iter()
             .skip(depuis)
@@ -46,7 +48,14 @@ impl Etabli<'_> {
                     ("phrase", Json::from(phrase)),
                 ];
                 let ou = ou.into_iter().filter(|_| self.chez.is_none());
-                Json::objet(ou.chain(quoi))
+                let mut dit = Json::objet(ou.chain(quoi));
+                let ecrits = self.store.journal.provenances.get(&t.tableau);
+                let p = ecrits.and_then(|e| e.get(t.id.as_deref()?));
+                if let Json::Objet(champs) = &mut dit {
+                    let d_internet = p.is_some_and(|p| p.ecrit_d_internet(lecteur.as_ref()));
+                    internet_en_json(d_internet, champs);
+                }
+                dit
             })
             .collect();
         Ok(Json::objet([

@@ -34,7 +34,8 @@ impl GlucoseApp {
     pub(crate) fn l_acces_de(&self, cle: Option<&str>) -> Result<Acces, String> {
         let etat = self.etat_de_la_porte()?;
         let accord = cle.and_then(|cle| etat.accord_de(cle));
-        let Some(Droits::Membrane(chez)) = accord.map(|a| &a.droits) else {
+        let accord = accord.map(|a| (&a.droits, a.signature()));
+        let Some((Droits::Membrane(chez), signature)) = accord else {
             return Err(RETIRE.into());
         };
         let tenu = self
@@ -43,7 +44,10 @@ impl GlucoseApp {
             .as_ref()
             .and_then(|e| e.document_tenu());
         match tenu.as_ref() == Some(&chez.document) {
-            true => Ok(chez.acces.clone()),
+            true => Ok(Acces {
+                signature,
+                ..chez.acces.clone()
+            }),
             false => Err(PAS_OUVERT.into()),
         }
     }

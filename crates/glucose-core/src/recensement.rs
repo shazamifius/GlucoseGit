@@ -18,6 +18,7 @@
 //! Glucose demande à l'humain ou à l'IA (règle du 7/11/2026).
 
 use crate::store::agents::{decrire_le_tableau, Decrit};
+use crate::store::journal::Provenances;
 use crate::store::{cle_de_domaine, lignee_de};
 use crate::types::{Domain, Project};
 use std::collections::BTreeMap;
@@ -27,6 +28,8 @@ use std::collections::BTreeMap;
 pub struct NoeudRecense {
     pub tableau: String,
     pub decrit: Decrit,
+    /// Une IA d'internet y a écrit (INTERNET-1) ; dit par [`DocumentRecense::avec_internet`].
+    pub d_internet: bool,
 }
 
 /// **Ce qu'un fichier dit de ses domaines** : son catalogue, et ses nœuds qui en portent.
@@ -50,6 +53,7 @@ pub fn recenser(chemin: &str, projet: &Project) -> DocumentRecense {
                 .map(|decrit| NoeudRecense {
                     tableau: tableau.id.clone(),
                     decrit,
+                    d_internet: false,
                 })
         })
         .collect();
@@ -57,6 +61,17 @@ pub fn recenser(chemin: &str, projet: &Project) -> DocumentRecense {
         chemin: chemin.to_string(),
         catalogue: projet.domains.clone(),
         noeuds,
+    }
+}
+
+impl DocumentRecense {
+    /// Les nœuds où une IA d'internet a écrit, d'après l'histoire de ce document.
+    pub fn avec_internet(mut self, ecrits: &Provenances) -> Self {
+        for n in &mut self.noeuds {
+            let p = (ecrits.get(&n.tableau)).and_then(|e| e.get(&n.decrit.id));
+            n.d_internet = p.is_some_and(|p| p.ecrit_d_internet(None));
+        }
+        self
     }
 }
 
@@ -93,6 +108,8 @@ pub struct NoeudTrouve<'a> {
     pub poids: f64,
     /// La membrane qui le lui donne, s'il en hérite (DOM-6).
     pub herite_de: Option<&'a str>,
+    /// Une IA d'internet y a écrit.
+    pub d_internet: bool,
 }
 
 /// **Les fichiers lus jusqu'ici**, par chemin.
@@ -186,6 +203,7 @@ impl Recensement {
                             decrit: &n.decrit,
                             poids,
                             herite_de,
+                            d_internet: n.d_internet,
                         });
                     }
                     _ => {}

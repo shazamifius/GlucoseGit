@@ -230,3 +230,37 @@ fn le_fichier_ouvert_ne_se_lit_pas() {
     r.suivre_le_fichier_ouvert(Some(b.clone()));
     assert!(!r.en_cours, "le même : aucune passe");
 }
+
+/// INTERNET-1 — ce qu'une IA d'internet a écrit dans **un autre document** se reconnaît aussi, lu dans son histoire.
+#[test]
+fn internet_1_un_autre_document_garde_la_marque() {
+    use crate::persist::disque::tests::{application, dossier, image_suivante, noter};
+    use glucose_core::store::journal::Main;
+    let d = dossier("internet-1-recense");
+    let chemin = d.join("autre.glucose");
+    let mut app = application(&d);
+    app.save_to(chemin.clone());
+    let id = app.store.adopter_un_domaine(&eau()).expect("adopté");
+    let board = app.store.project.active_board_id.clone();
+    for (noeud, main) in [
+        ("d-ici", Main::Humain),
+        ("de-la-bas", Main::Agent("Meta (meta.ai)".into())),
+    ] {
+        app.store.journal.main = main;
+        noter(&mut app, noeud, "Une pluie.\nSuite");
+        app.store
+            .ecrire_le_texte(&board, noeud, &format!("La pluie de {noeud}."));
+        app.store
+            .try_assign_domain_to_node(&board, noeud, &id, 1.0)
+            .expect("porté");
+        app.store.journal.main = Main::Humain;
+        image_suivante(&mut app);
+    }
+    assert!(app.fermer_le_document());
+    let lu = lire_un_document(&chemin).expect("lisible");
+    let mut marques: Vec<(&str, bool)> = (lu.noeuds.iter())
+        .map(|n| (n.decrit.id.as_str(), n.d_internet))
+        .collect();
+    marques.sort_unstable();
+    assert_eq!(marques, [("d-ici", false), ("de-la-bas", true)]);
+}

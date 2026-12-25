@@ -8,6 +8,7 @@
 //! **depuis son dernier geste** — ce que les autres ont fait depuis qu'elle a agi ; une IA qui n'a
 //! jamais agi lit les derniers gestes, comme l'histoire.
 
+use super::decrit::internet_en_json;
 use super::temps::{auteur_en_mots, relire, DERNIERS};
 use super::Args;
 use crate::agents::json::Json;
@@ -170,6 +171,7 @@ impl GlucoseApp {
     fn neufs_en_json(&self, o: &Ouvert, neufs: Vec<Neuf>) -> Vec<Json> {
         let mut tableaux: HashMap<String, Vec<Decrit>> = HashMap::new();
         let mut rendus = Vec::with_capacity(neufs.len());
+        let moi = Auteur::d_une_main(&self.store.journal.main);
         for n in neufs {
             let fait = match (n.avant, n.apres) {
                 (false, _) => "pose",
@@ -207,6 +209,12 @@ impl GlucoseApp {
                     champs.push(("changements".to_string(), changements(avant, apres)));
                 }
             }
+            let ecrits = self.store.journal.provenances.get(&n.board);
+            let p = ecrits.and_then(|e| e.get(&n.id));
+            internet_en_json(
+                p.is_some_and(|p| p.ecrit_d_internet(moi.as_ref())),
+                &mut champs,
+            );
             rendus.push(Json::Objet(champs));
         }
         rendus

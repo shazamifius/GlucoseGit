@@ -7,7 +7,7 @@ use crate::agents::executer::enclos::AU_MILIEU;
 use crate::agents::publique::accords::{empreinte, Accord, Chez, Duree, Passage};
 use crate::agents::publique::http::{traiter, Contexte, Reponse, Requete};
 use crate::agents::publique::oauth::Guichet;
-use crate::agents::publique::Adresses;
+use crate::agents::publique::{lien, Adresses};
 use crate::agents::Boite;
 use crate::app::agents::Agents;
 use crate::persist::disque::tests::{application, dossier, image_suivante, rouvrir};
@@ -18,10 +18,11 @@ mod document;
 
 const CLE: &str = "la-cle-de-meta";
 
-/// Un Glucose, sa porte, et une IA qui n'y a qu'une membrane.
+/// Un Glucose, sa porte ouverte — le vrai lien, vers un relais qui ne répond pas —, et une IA qui n'y a qu'une
+/// membrane.
 pub(crate) struct Porte {
     pub(crate) app: GlucoseApp,
-    guichet: Mutex<Guichet>,
+    guichet: Arc<Mutex<Guichet>>,
     boite: Boite,
     adresses: Adresses,
 }
@@ -58,11 +59,15 @@ impl Porte {
         accords::enregistrer(&app.disque.porte_publique, &etat).expect("écrit");
         let boite = Boite::nouvelle(Arc::new(|| {}));
         app.lancement.agents = Agents::avec_la_boite(boite.clone());
+        let fichier = app.disque.porte_publique.clone();
+        let lien = lien::lancer("http://127.0.0.1:9", etat, fichier, boite.clone());
+        let (guichet, adresses) = (Arc::clone(&lien.guichet), lien.adresses.clone());
+        app.lancement.agents.publique = Some(lien);
         Self {
             app,
             boite,
-            adresses: Adresses::nouvelles("https://relais.exemple", &etat.identifiant()),
-            guichet: Mutex::new(Guichet::nouveau(etat)),
+            adresses,
+            guichet,
         }
     }
 
@@ -113,16 +118,16 @@ impl Porte {
         format!("{} {}", rep.statut, rep.corps)
     }
 
-    fn retirer(&self) {
-        retirer_a(&self.guichet, &self.app.disque.porte_publique);
+    /// L'état de sa porte, tel qu'il est maintenant.
+    fn etat(&self) -> Etat {
+        self.guichet.lock().expect("le guichet").etat.clone()
     }
 }
 
-fn retirer_a(guichet: &Mutex<Guichet>, fichier: &Path) {
-    let mut g = guichet.lock().unwrap();
+fn retirer(guichet: &Mutex<Guichet>) {
+    let mut g = guichet.lock().expect("le guichet");
     g.retirer("https://meta.ai/mcp")
         .expect("elle avait la porte");
-    accords::enregistrer(fichier, &g.etat).expect("écrit");
 }
 
 /// Une ligne de l'époque ancienne : elle ne demande pas d'en-têtes.
@@ -181,6 +186,10 @@ fn acces_559_deux_mondes_a_la_porte() {
             let corps = ligne(methode, Json::objet([]));
             let (x, y) = (plein.demander(&corps), seul.demander(&corps));
             assert_eq!((x.statut, &x.corps), (y.statut, &y.corps), "{methode}");
+            let dit = x.corps.to_lowercase();
+            for mot in RESTE {
+                assert!(!dit.contains(mot), "{methode} : « {mot} »\n{dit}");
+            }
         }
         for pas in 0..40 {
             let nom = h.un(&outils);
@@ -227,12 +236,8 @@ fn acces_559_retire_pendant_l_appel_rien_ne_s_ecrit_et_rien_ne_part() {
         let mut porte = monde(&d, true);
         let avant = porte.app.store.project.boards.clone();
         // L'outil a fini ; le juge n'a pas encore écrit.
-        let fichier = porte.app.disque.porte_publique.clone();
-        AU_MILIEU.set(Some(Box::new(move || {
-            let mut etat = accords::charger(&fichier).expect("lu");
-            etat.retirer("https://meta.ai/mcp").expect("là");
-            accords::enregistrer(&fichier, &etat).expect("écrit");
-        })));
+        let guichet = Arc::clone(&porte.guichet);
+        AU_MILIEU.set(Some(Box::new(move || retirer(&guichet))));
         let dit = porte.appeler(outil, &a);
         assert!(dit.contains(RETIRE) && !dit.contains("musique"), "{dit}");
         assert_eq!(porte.app.store.project.boards, avant, "{outil}");
@@ -249,7 +254,7 @@ fn acces_559_retire_pendant_l_appel_rien_ne_s_ecrit_et_rien_ne_part() {
     );
     let partie = prete.clone().laisser_partir(&porte.guichet);
     assert_eq!(partie, prete, "tant qu'elle a l'accès, elle part");
-    porte.retirer();
+    retirer(&porte.guichet);
     let partie = prete.laisser_partir(&porte.guichet);
     assert_eq!(partie.statut, 401);
     assert!(!partie.corps.contains("musique"), "{}", partie.corps);
@@ -280,6 +285,20 @@ fn acces_559_la_membrane_supprimee_ferme_l_acces() {
     assert_eq!(porte.appeler("glucose_lire", &tout), ouvert, "il revient");
 }
 
+/// **Une photo qu'on ne peut pas lui montrer** : la raison parlerait du fichier et de cet appareil.
+#[test]
+fn acces_559_une_photo_illisible_se_dit_sans_rien_du_reste() {
+    let mut porte = monde(&dossier("acces-559-photo"), true);
+    let voir = |id: &str| Json::objet([("id", Json::from(id))]);
+    let dit = porte.appeler("glucose_voir", &voir("p"));
+    assert!(
+        dit.contains("cette photo ne se voit pas pour l'instant"),
+        "{dit}"
+    );
+    let dit = porte.appeler("glucose_voir", &voir("cache-1"));
+    assert!(dit.contains("« cache-1 » n'est pas une photo ici"), "{dit}");
+}
+
 /// **Un canevas où il ne fait que regarder** : elle y lit sa membrane, n'y écrit pas, et n'apprend pas qu'il
 /// est partagé.
 #[test]
@@ -292,4 +311,55 @@ fn acces_559_en_lecture_seule_elle_lit_et_n_ecrit_pas() {
     assert_eq!(porte.app.store.project.boards, avant);
     let dit = porte.appeler("glucose_lire", &Json::objet([]));
     assert!(dit.contains("Un mot de musique."), "{dit}");
+}
+
+/// **Qui a écrit, sur les octets qui sortent** : jamais un nom, jamais une date ; ce qu'une autre IA d'internet a
+/// écrit se marque.
+#[test]
+fn acces_559_qui_a_ecrit_se_lit_sans_nom() {
+    use glucose_core::store::journal::Main;
+    let mut porte = monde(&dossier("acces-559-auteurs"), true);
+    let bob = Main::Participant {
+        marque: "b0b".into(),
+        nom: "Bob".into(),
+    };
+    let mains = [("b", bob), ("c", Main::Agent("Claude (claude.ai)".into()))];
+    for (id, main) in mains {
+        porte.app.store.journal.main = main;
+        let texte = format!("{id}, récrit.");
+        porte.app.store.ecrire_le_texte(enclos::T, id, &texte);
+        porte.app.store.journal.main = Main::Humain;
+        porte.app.consigner();
+    }
+    assert!(porte
+        .appeler("glucose_poser_texte", &poser("n"))
+        .contains("200"));
+    porte.app.consigner();
+    let lu = porte.appeler("glucose_lire", &Json::objet([]));
+    let corps = Json::lire(lu.split_once(' ').expect("un statut").1).expect("du JSON");
+    let contenu = corps.get("result").and_then(|r| r.get("content"));
+    let texte = contenu
+        .and_then(Json::as_liste)
+        .and_then(|l| l[0].get("text"));
+    let dit = Json::lire(texte.and_then(Json::as_str).expect("un texte")).expect("du JSON");
+    let noeuds = dit
+        .get("noeuds")
+        .and_then(Json::as_liste)
+        .expect("des nœuds");
+    let de = |id: &str| {
+        let n = noeuds
+            .iter()
+            .find(|n| n.get("id").and_then(Json::as_str) == Some(id));
+        let n = n.expect(id);
+        let ecrit = n.get("ecrit").map(Json::ecrire).unwrap_or_default();
+        (ecrit, n.get("internet").is_some())
+    };
+    assert_eq!(de("a"), (r#"{"par":["l'utilisateur"]}"#.into(), false));
+    assert_eq!(de("b"), (r#"{"par":["l'utilisateur"]}"#.into(), false));
+    let deux = r#"{"par":["l'utilisateur","une autre IA"]}"#;
+    assert_eq!(de("c"), (deux.into(), true));
+    assert_eq!(de("n"), (r#"{"par":["toi"]}"#.into(), false));
+    for nom in ["Bob", "laude", "Meta", "humain", "2026"] {
+        assert!(!lu.contains(nom), "{nom}\n{lu}");
+    }
 }

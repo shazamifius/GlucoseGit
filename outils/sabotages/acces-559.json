@@ -403,5 +403,20 @@
    "--",
    "acces_559"
   ]
+ },
+ {
+  "nom": "ACCES-3 — porte fermée, l'accès ne suit pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
+  "avant": "None => accords::charger(chemin).and_then(|mut etat| suivre(&mut etat)),",
+  "apres": "None => Ok(()),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
  }
 ]

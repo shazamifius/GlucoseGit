@@ -18,6 +18,7 @@ fn carnet(nom: &str) -> (Porte, PathBuf, PathBuf) {
 fn ailleurs(porte: Porte, d: &Path, chemin: &Path) -> Porte {
     let mut app = porte.app;
     assert!(app.fermer_le_document());
+    // Ce que le prochain lancement lira.
     let etat = accords::charger(&app.disque.porte_publique).expect("lu");
     drop(app);
     Porte::avec(rouvrir(d, chemin), d, etat)
@@ -41,17 +42,26 @@ fn acces_559_renomme_ou_deplace_l_acces_suit() {
     assert!(entre(&mut porte), "renommé, ouvert");
     std::fs::create_dir_all(d.join("loin")).expect("un dossier");
     let loin = d.join("loin/autre nom.glucose");
-    let etat = accords::charger(&porte.app.disque.porte_publique).expect("lu");
+    let etat = porte.etat();
     assert!(porte.app.fermer_le_document());
     std::fs::rename(&journal, &loin).expect("déplacé");
     let mut porte = Porte::avec(rouvrir(&d, &loin), &d, etat);
     assert!(entre(&mut porte), "déplacé, rouvert");
 }
 
-/// Allégé, le fichier est un autre : l'accès le suit, même si l'on ferme aussitôt.
+/// Allégé, le fichier est un autre : l'accès le suit, même si l'on ferme aussitôt, la porte ouverte ou non.
 #[test]
 fn acces_559_allege_l_acces_suit() {
-    let (mut porte, d, chemin) = carnet("acces-559-allege");
+    for ouverte in [true, false] {
+        alleger_puis_fermer(ouverte);
+    }
+}
+
+fn alleger_puis_fermer(ouverte: bool) {
+    let (mut porte, d, chemin) = carnet(&format!("acces-559-allege-{ouverte}"));
+    if !ouverte {
+        porte.app.lancement.agents.publique = None;
+    }
     // De quoi alléger : des instantanés de trop, que la récriture replace.
     for i in 0..12 {
         let app = &mut porte.app;
@@ -70,7 +80,7 @@ fn acces_559_allege_l_acces_suit() {
         "un autre fichier"
     );
     let mut porte = ailleurs(porte, &d, &chemin);
-    assert!(entre(&mut porte));
+    assert!(entre(&mut porte), "porte ouverte : {ouverte}");
 }
 
 /// Un brouillon qui reçoit son nom reste le même document.
@@ -113,7 +123,7 @@ fn acces_559_une_copie_ne_l_a_pas() {
 fn acces_559_un_autre_au_meme_endroit_ne_l_a_pas() {
     for verse in [false, true] {
         let (porte, d, chemin) = carnet(&format!("acces-559-autre-{verse}"));
-        let etat = accords::charger(&porte.app.disque.porte_publique).expect("lu");
+        let etat = porte.etat();
         let mut app = porte.app;
         assert!(app.fermer_le_document());
         drop(app);

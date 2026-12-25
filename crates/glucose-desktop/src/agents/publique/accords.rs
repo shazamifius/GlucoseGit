@@ -82,7 +82,7 @@ pub struct Accord {
 impl Accord {
     /// **Le nom sous lequel elle signe ses gestes** (MAIN-1) : « Claude (claude.ai) ».
     pub fn signature(&self) -> String {
-        format!("{} ({})", self.nom, self.hote)
+        glucose_core::store::journal::signer_d_internet(&self.nom, &self.hote)
     }
 
     /// **Cet accès, en une ligne** : qui, ce qu'il permet, jusqu'à quand, et s'il sert encore.

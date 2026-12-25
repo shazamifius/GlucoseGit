@@ -85,12 +85,13 @@ impl Etabli<'_> {
         let plan = demande.niveau == Niveau::Plan;
         let avis = self.sens.avis_du_tableau(board);
         let ecrits = self.store.journal.provenances.get(board);
+        let lecteur = self.lecteur();
         choisir(decrits, demande)
             .into_iter()
             .map(|(d, rendu)| {
                 let mut j = decrit_en_json(d, &rendu);
                 parente_en_json(avis.and_then(|a| a.get(&d.id)), &mut j);
-                ecrit_en_json(ecrits.and_then(|e| e.get(&d.id)), &mut j);
+                ecrit_en_json(ecrits.and_then(|e| e.get(&d.id)), lecteur.as_ref(), &mut j);
                 // Le plan dit ce que chaque membrane porte, sans le porter (fiche 90) ; un dossier
                 // dit toujours le chiffre de son badge (MCP-DOSSIER-1).
                 let contient = match (d.sorte, d.ouvre.as_deref()) {

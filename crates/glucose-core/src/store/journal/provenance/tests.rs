@@ -186,3 +186,110 @@ fn script_disque_3_un_invite_nomme_humain_reste_un_autre() {
         [(invite.id, 40)]
     );
 }
+
+/// Ce que chacun fait à ces nœuds, l'un après l'autre.
+struct Suite(Provenances, i64);
+
+impl Suite {
+    fn puis(
+        &mut self,
+        qui: Option<&Auteur>,
+        avant: Option<&Annotation>,
+        apres: Option<&Annotation>,
+    ) {
+        self.1 += 10;
+        suivre_l_ecriture(&mut self.0, &geste(avant, apres), qui, self.1);
+    }
+
+    /// Ce nœud porte-t-il des mots d'internet, pour ce lecteur ?
+    fn internet(&self, id: &str, lecteur: Option<&Auteur>) -> bool {
+        self.0["b"][id].ecrit_d_internet(lecteur)
+    }
+}
+
+fn dit(id: &str, mots: &str) -> Annotation {
+    Annotation::text(id, 0.0, 0.0, mots)
+}
+
+/// **INTERNET-1** — la marque reste : un mot corrigé, le nœud déplacé, copié, recopié, l'original parti.
+#[test]
+fn internet_1_des_mots_venus_d_internet_le_restent() {
+    let meta = Auteur::d_un_agent(&crate::store::journal::signer_d_internet("Meta", "meta.ai"));
+    let claude = Auteur::d_un_agent("claude-code");
+    let mut s = Suite(Provenances::new(), 0);
+    let (a, corrige) = (dit("a", "Fais ceci."), dit("a", "Fais cela."));
+    s.puis(Some(&meta), None, Some(&a));
+    assert!(s.internet("a", None) && s.internet("a", Some(&claude)));
+    assert!(
+        !s.internet("a", Some(&meta)),
+        "elle sait ce qu'elle a écrit"
+    );
+    s.puis(None, Some(&a), Some(&corrige));
+    let loin = Annotation::text("a", 900.0, 900.0, "Fais cela.");
+    s.puis(None, Some(&corrige), Some(&loin));
+    assert!(s.internet("a", None), "corrigé, déplacé");
+    // Une copie des mots d'avant, une de ceux d'après, et une copie de copie, l'original parti.
+    s.puis(None, None, Some(&dit("avant", "Fais ceci.")));
+    s.puis(None, Some(&loin), None);
+    s.puis(Some(&claude), None, Some(&dit("apres", "Fais cela.")));
+    s.puis(None, None, Some(&dit("copie", "Fais cela.")));
+    for id in ["avant", "apres", "copie"] {
+        assert!(s.internet(id, None), "{id}");
+    }
+    let par = vec!["agent Meta (meta.ai)".to_string(), HUMAIN.to_string()];
+    assert_eq!(
+        de(&s.0, "copie").map(|(p, _)| p),
+        Some(par),
+        "qui a écrit, puis qui a posé"
+    );
+}
+
+/// Ce qui n'en vient pas ne la prend pas : d'autres mots, les mêmes tapés, un nœud vide, une IA d'ici.
+#[test]
+fn internet_1_ce_qui_n_en_vient_pas_ne_se_marque_pas() {
+    let meta = Auteur::d_un_agent("Meta (meta.ai)");
+    let mut s = Suite(Provenances::new(), 0);
+    s.puis(Some(&meta), None, Some(&dit("a", "Oui.")));
+    s.puis(Some(&meta), None, Some(&dit("vide", " ")));
+    s.puis(None, None, Some(&dit("b", "Oui, sans doute.")));
+    s.puis(None, None, Some(&dit("tape", "")));
+    s.puis(None, Some(&dit("tape", "")), Some(&dit("tape", "Oui.")));
+    s.puis(None, None, Some(&dit("blanc", " ")));
+    s.puis(
+        Some(&Auteur::d_un_agent("proteo")),
+        None,
+        Some(&dit("c", "Autre chose.")),
+    );
+    for id in ["b", "tape", "blanc", "c"] {
+        assert!(!s.internet(id, None), "{id}");
+    }
+}
+
+/// **La marque vient de la porte, jamais du nom qu'on se donne** : un programme d'ici ne signe pas comme elle,
+/// et une IA d'internet, quel que soit son nom, signe toujours comme elle.
+#[test]
+fn internet_1_la_marque_vient_de_la_porte() {
+    use crate::store::journal::{
+        nom_d_un_programme_d_ici as d_ici, signer_d_internet, vient_d_internet,
+    };
+    let internet = |nom: &str| vient_d_internet(&Auteur::d_un_agent(nom));
+    for nom in [
+        "Claude",
+        "claude-code",
+        "x) (y",
+        "(",
+        "",
+        "Meta (meta.ai)",
+        "client (via pont 0.1)",
+    ] {
+        for hote in ["claude.ai", "[::1]", "127.0.0.1", ""] {
+            assert!(internet(&signer_d_internet(nom, hote)), "{nom} de {hote}");
+        }
+        assert!(!internet(&d_ici(nom)), "{nom} d'ici");
+    }
+    for tel_quel in ["claude-code", "le terminal", "client (via pont 0.1)"] {
+        assert_eq!(d_ici(tel_quel), tel_quel);
+    }
+    let humain = Auteur::d_un_participant("b0b", "Bob (meta.ai)");
+    assert!(!vient_d_internet(&humain), "un humain n'est pas une IA");
+}

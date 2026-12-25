@@ -35,6 +35,7 @@ impl Chez {
                 membrane,
                 lues,
                 marque,
+                signature: String::new(),
             },
         })
     }
@@ -45,6 +46,8 @@ impl Chez {
             membrane,
             lues,
             marque,
+            // Le nom de l'accord, qui la porte déjà.
+            signature: _,
         } = &self.acces;
         let texte = |t: &String| Json::from(t.as_str());
         Json::objet([
@@ -69,6 +72,7 @@ impl Chez {
                 membrane: texte("membrane")?,
                 lues: lues?,
                 marque,
+                signature: String::new(),
             },
         })
     }

@@ -21,6 +21,7 @@
 //! Le juge décide sur le vrai, au moment de refaire. Si ce que l'IA voit n'est plus ce qu'elle a vu,
 //! l'appel est à recommencer sur un petit document neuf ([`super::agents::Refus::MembraneBouge`]).
 
+mod mains;
 mod masque;
 mod noms;
 mod rejouer;
@@ -46,6 +47,8 @@ pub struct Acces {
     /// **La marque de l'accès** : quelques lettres et chiffres sans sens, devant le nom de chaque nœud
     /// qu'elle pose. Un nom qu'elle choisit ne se heurte ainsi à aucun nom caché ; elle ne la voit pas.
     pub marque: String,
+    /// Le nom dont elle signe : ses nœuds à elle se lisent « toi ».
+    pub signature: String,
 }
 
 /// **Un petit document**, et de quoi juger ce qu'on y aura fait.
@@ -79,6 +82,8 @@ impl Store {
         store.hauteurs_montrees = (self.hauteurs_montrees.iter())
             .filter_map(|(id, h)| Some((noms.vu(id)?.to_string(), *h)))
             .collect();
+        let ecrits = self.journal.provenances.get(&acces.tableau);
+        store.journal.provenances = mains::sans_noms(ecrits, &noms, &acces.signature);
         Some(Petit { store, avant, noms })
     }
 }

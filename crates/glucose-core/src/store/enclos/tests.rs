@@ -17,6 +17,7 @@ fn acces() -> Acces {
         membrane: "m".into(),
         lues: Vec::new(),
         marque: "k7".into(),
+        signature: "Meta".into(),
     }
 }
 
@@ -126,5 +127,68 @@ fn lien<'a>(id: &'a str, source: &'a str, cible: &'a str) -> Lien<'a> {
         source,
         cible,
         ..Lien::default()
+    }
+}
+
+/// **Qui a écrit, sans aucun nom** (fiche 559) : elle, l'utilisateur, une autre IA ; et si cette autre vient
+/// d'internet.
+#[test]
+fn enclos_1_qui_a_ecrit_se_lit_sans_nom() {
+    use crate::persist::histoire::Auteur;
+    use crate::store::journal::Provenance;
+    let agent = Auteur::d_un_agent;
+    /// Ce que l'histoire en sait, les autres mains, ce qu'elle lit, et si la marque y est.
+    type Cas<'a> = (&'a [&'a str], Vec<Auteur>, &'a [&'a str], bool);
+    let cas: [Cas<'_>; 6] = [
+        (&["humain"], vec![], &["l'utilisateur"], false),
+        (&["agent Meta"], vec![agent("Meta")], &["toi"], false),
+        (
+            &["Bob", "humain", "agent claude"],
+            vec![Auteur::d_un_participant("b0b", "Bob"), agent("claude")],
+            &["l'utilisateur", "une autre IA"],
+            false,
+        ),
+        (
+            &["agent Claude (claude.ai)", "agent Meta"],
+            vec![agent("Claude (claude.ai)"), agent("Meta")],
+            &["une autre IA", "toi"],
+            true,
+        ),
+        (
+            &["Meta"],
+            vec![Auteur::d_un_participant("x", "Meta")],
+            &["l'utilisateur"],
+            false,
+        ),
+        (
+            &["l'IA de Glucose"],
+            vec![Auteur::de_glucose()],
+            &["une autre IA"],
+            false,
+        ),
+    ];
+    for (par, autres, voulu, d_internet) in cas {
+        let mut s = document(true);
+        let p = Provenance {
+            par: par.iter().map(|m| m.to_string()).collect(),
+            le: 1_800_000_000_000,
+            autres: autres.into_iter().map(|a| (a, 7)).collect(),
+            retire: None,
+        };
+        let la = s.journal.provenances.entry(T.into()).or_default();
+        la.insert("a".into(), p.clone());
+        la.insert("cache-1".into(), p);
+        let petit = s.petit_document(&acces()).expect("sa membrane");
+        let dits = &petit.store.journal.provenances;
+        assert_eq!(dits.len(), 1);
+        let dit = &dits[ICI]["a"];
+        assert_eq!(dit.par, voulu);
+        assert_eq!(dit.le, 0, "sans date");
+        assert_eq!(dit.ecrit_d_internet(None), d_internet, "{par:?}");
+        assert!(!dits[ICI].contains_key("cache-1"));
+        let tout = format!("{dits:?}");
+        for nom in ["Bob", "Claude", "claude", "b0b"] {
+            assert!(!tout.contains(nom), "{nom} : {tout}");
+        }
     }
 }

@@ -149,8 +149,8 @@
  {
   "nom": "MCP-AUTEUR — la lecture ne la dit pas",
   "fichier": "crates/glucose-desktop/src/agents/executer/lire.rs",
-  "avant": "ecrit_en_json(ecrits.and_then(|e| e.get(&d.id)), &mut j);",
-  "apres": "let _ = ecrits;",
+  "avant": "ecrit_en_json(ecrits.and_then(|e| e.get(&d.id)), lecteur.as_ref(), &mut j);",
+  "apres": "let _ = (ecrits, &lecteur);",
   "cmd": [
    "bash",
    "outils/borne.sh",

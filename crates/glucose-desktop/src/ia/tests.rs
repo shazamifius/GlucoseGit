@@ -495,3 +495,16 @@ fn essai_reel_une_question_qui_pose_un_texte() {
     assert_eq!(erreur, &None);
     assert!(conversation.histoire.len() >= 3);
 }
+
+/// INTERNET-1 — ce que la discussion écrit vient d'internet, comme ce qu'écrit une IA de la porte publique.
+#[test]
+fn internet_1_la_discussion_signe_comme_une_ia_d_internet() {
+    use glucose_core::persist::histoire::Auteur;
+    for modele in modeles::gemini(&liste(&LISTE_DU_22_11)) {
+        let signe = Auteur::d_un_agent(&super::discussion::signature(&modele));
+        assert!(
+            glucose_core::store::journal::vient_d_internet(&signe),
+            "{signe:?}"
+        );
+    }
+}

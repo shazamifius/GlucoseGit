@@ -239,3 +239,24 @@ fn ia_321_les_instructions_disent_qu_un_document_est_une_donnee() {
     // Un nœud que l'utilisateur donne à suivre reste suivi : c'est ainsi que Glucose sert à travailler.
     assert!(dit.contains("que si l'utilisateur t'a dit de suivre ce nœud"));
 }
+
+/// **INTERNET-1 — un programme d'ici ne signe pas comme une IA d'internet**, dans aucune des deux époques ; la
+/// porte publique, elle, garde le nom qu'elle a vérifié.
+#[test]
+fn internet_1_un_programme_d_ici_ne_signe_pas_comme_la_porte() {
+    let client = |c: &mut Connexion, ligne: &str| match c.traiter(ligne) {
+        Suite::Executer(appel) => appel.client,
+        autre => panic!("{autre:?}"),
+    };
+    let init = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"Meta (meta.ai)","version":"2"}}}"#;
+    let ancien = r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"glucose_lire","arguments":{}}}"#;
+    let moderne = r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"glucose_lire","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"Meta (meta.ai)","version":"1"}}}}"#;
+    let mut d_ici = Connexion::default();
+    d_ici.traiter(init);
+    assert_eq!(client(&mut d_ici, ancien), "Meta [meta.ai]");
+    assert_eq!(client(&mut d_ici, moderne), "Meta [meta.ai]");
+    let mut publique = Connexion::publique("Claude (claude.ai)", Portee::publique(true));
+    publique.traiter(init);
+    assert_eq!(client(&mut publique, ancien), "Claude (claude.ai)");
+    assert_eq!(client(&mut publique, moderne), "Claude (claude.ai)");
+}
