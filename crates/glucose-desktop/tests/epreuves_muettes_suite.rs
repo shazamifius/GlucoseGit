@@ -25,8 +25,8 @@ const PORTES: [(&str, &str); 5] = [
         "crates/glucose-desktop/src/present/banc_gpu.rs",
     ),
     (
-        "epreuves::present",
-        "crates/glucose-desktop/src/renderer/video/epreuves.rs",
+        "presence::present",
+        "crates/glucose-desktop/src/renderer/video/presence.rs",
     ),
     (
         "bureau_present",

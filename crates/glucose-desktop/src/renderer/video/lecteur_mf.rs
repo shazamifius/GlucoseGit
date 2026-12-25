@@ -386,7 +386,7 @@ mod tests {
     /// la sortie, avec son heure — de quoi trancher : lenteur de l'ouverture, ou moteur figé.
     #[test]
     fn video_windows_1_un_fichier_joue_deux_fois_et_le_dit() {
-        if !crate::renderer::video::epreuves::present() {
+        if !crate::renderer::video::presence::present() {
             return;
         }
         let chemin = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/donnees/rouge-64x48.mp4");
@@ -446,7 +446,7 @@ mod tests {
     /// Revenue au début par un moteur neuf, la vidéo garde le son qu'on lui avait rendu.
     #[test]
     fn video_windows_1_le_son_reste_tel_qu_il_etait_au_retour() {
-        if !crate::renderer::video::epreuves::present() {
+        if !crate::renderer::video::presence::present() {
             return;
         }
         let lecteur = LecteurVideo::ouvrir(Lieu::Octets(ROUGE.into()), true);

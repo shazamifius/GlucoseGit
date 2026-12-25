@@ -13,7 +13,7 @@ fn video_1_les_rangees_coupent_ce_qui_depasse_et_refusent_ce_qui_manque() {
 /// mis à l'attendre. Mille ouvertures de front jouent les deux ; une seule qui la manque dure tout le délai.
 #[test]
 fn video_335_mille_fausses_videos_ne_font_attendre_personne() {
-    if !crate::renderer::video::epreuves::present() {
+    if !crate::renderer::video::presence::present() {
         return;
     }
     let vraie: &[u8] = include_bytes!("../../../../tests/donnees/rouge-64x48.mp4");
@@ -38,7 +38,7 @@ fn video_335_mille_fausses_videos_ne_font_attendre_personne() {
 /// qu'on branche soi-même, ni un élément verrouillé ailleurs que dans `decodebin`. S'y tromper, c'est attendre sans fin.
 #[test]
 fn video_335_on_n_attend_ni_un_refuse_ni_soi_meme() {
-    if !crate::renderer::video::epreuves::present() {
+    if !crate::renderer::video::presence::present() {
         return;
     }
     let g = gst().expect("GStreamer est là");
@@ -97,7 +97,7 @@ unsafe fn brancher(g: &Gst, boite: Ptr, b: &mut Branchements) -> Ptr {
 /// **Un branchement qui ne finit jamais ne retient pas les octets pour toujours** (🐞 335) : passé le délai, ils partent.
 #[test]
 fn video_335_un_branchement_sans_fin_lache_les_octets_au_bout_du_delai() {
-    if !crate::renderer::video::epreuves::present() {
+    if !crate::renderer::video::presence::present() {
         return;
     }
     let g = gst().expect("GStreamer est là");
@@ -128,7 +128,7 @@ fn video_335_un_branchement_sans_fin_lache_les_octets_au_bout_du_delai() {
 /// **Fermer la vidéo rompt l'attente** (🐞 335) : l'arrêt attend le fil qui lit, et ce fil attend un branchement qui ne finira pas.
 #[test]
 fn video_335_fermer_ne_s_attend_pas_a_un_branchement_sans_fin() {
-    if !crate::renderer::video::epreuves::present() {
+    if !crate::renderer::video::presence::present() {
         return;
     }
     let g = gst().expect("GStreamer est là");

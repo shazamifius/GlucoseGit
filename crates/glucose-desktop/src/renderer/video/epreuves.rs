@@ -10,7 +10,7 @@
 //! un autre fil, la file principale servie ([`TOUTES`]).
 
 use super::joueur::JoueurVideo;
-pub(crate) use super::presence::present;
+use super::presence::present;
 use super::{Fin, LecteurVideo, Lieu, PREPARATION};
 use crate::renderer::gif::Toile;
 use std::time::{Duration, Instant};
