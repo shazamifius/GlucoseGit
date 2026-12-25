@@ -274,7 +274,7 @@
     "nom": "PUBLIQUE-1 — Nom : celui qu'une requête moderne déclare",
     "fichier": "crates/glucose-desktop/src/agents/protocole.rs",
     "avant": "            (Some(verifie), true) => verifie.clone(),",
-    "apres": "            (Some(_), true) => declare.clone(),",
+    "apres": "            (Some(_), true) => declare.to_string(),",
     "cmd": [
       "cargo",
       "test",
