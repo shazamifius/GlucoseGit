@@ -283,5 +283,35 @@
    "--",
    "lire_1"
   ]
+ },
+ {
+  "nom": "WRAP-1 — le guillemet ouvrant reste seul en bout de ligne",
+  "fichier": "crates/glucose-desktop/src/ui/question/mise_en_lignes.rs",
+  "avant": "ligne.ends_with('«') || ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "un_guillemet_reste"
+  ]
+ },
+ {
+  "nom": "WRAP-1 — le guillemet fermant passe seul à la ligne",
+  "fichier": "crates/glucose-desktop/src/ui/question/mise_en_lignes.rs",
+  "avant": " || mot.starts_with(['»', ';', ':', '!', '?'])",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "un_guillemet_reste"
+  ]
  }
 ]

@@ -66,6 +66,26 @@ fn test_les_blancs_du_texte_se_lisent_comme_un_espace() {
     assert_eq!(lignes, vec!["Un deux", "", "trois"]);
 }
 
+/// **Un nom entre guillemets ne laisse pas son guillemet seul en bout de ligne**, à aucune largeur ; et rien ne se perd.
+#[test]
+fn test_wrap_1_un_guillemet_reste_avec_son_mot() {
+    let typo = Typography::new();
+    let texte =
+        "Lire et écrire dans « Projet », et dans aucun autre : est-ce voulu ? Oui ; « Journal » !";
+    let mut coupes = std::collections::HashSet::new();
+    for largeur in 110..700 {
+        let style = (16.0, crate::typography::Face::default());
+        let lignes = mise_en_lignes::lignes(&typo, texte, style, largeur as f32);
+        for l in &lignes {
+            assert!(!l.ends_with('«'), "{largeur} : {l}");
+            assert!(!l.starts_with(['»', ';', ':', '!', '?']), "{largeur} : {l}");
+        }
+        assert_eq!(lignes.join(" "), texte, "{largeur}");
+        coupes.insert(lignes.len());
+    }
+    assert!(coupes.len() > 3, "le texte se coupe de plusieurs façons");
+}
+
 /// **Chaque réponse fait la cible d'un doigt**, et répond en son centre — la première est
 /// celle qu'on lit d'abord.
 #[test]
