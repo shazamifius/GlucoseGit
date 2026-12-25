@@ -35,6 +35,7 @@
 
 * **Une photo posée dans un onglet tout neuf ne disparaît plus** quand la connexion coupe au mauvais moment. Elle s'effaçait chez tous, chez vous aussi.
 * **Votre rideau personnel ne disparaît plus** quand quelqu'un d'autre supprime l'onglet où il était. Un rideau resté sans entrée la retrouve à l'ouverture du document.
+* **En lecture seule, votre rideau personnel reste un rideau** quand quelqu'un retire la membrane où il est. Il devenait un onglet, chez vous seul.
 * **L'un des deux vous est arrivé ?** Sur l'appareil où vous l'aviez posé, ouvrez la Time Machine (`Ctrl+H`) et revenez avant sa disparition : la photo ou le rideau y est encore.
 * **Quand le relais est plein, Glucose le dit**, avec l'heure où il revient.
 * **Rouvrir un canevas aux nouveaux prévient** qu'une personne bannie peut revenir, et propose de changer les codes à la place.
