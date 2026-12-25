@@ -475,6 +475,25 @@
     ]
   },
   {
+    "nom": "Le bouton envoie un message avant son collage",
+    "fichier": "crates/glucose-desktop/src/app/discussion.rs",
+    "avant": "DiscussionIntent::Envoyer => self.demander_l_envoi()",
+    "apres": "DiscussionIntent::Envoyer => self.envoyer_dans_la_discussion()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "coller_5"
+    ]
+  },
+  {
     "nom": "Entrée n'attend qu'un collage sur deux",
     "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
     "avant": "if !attend || (ecrit && self.echanges.vise(cible)) {",

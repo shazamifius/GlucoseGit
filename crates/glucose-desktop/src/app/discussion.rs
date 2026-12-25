@@ -47,6 +47,14 @@ impl GlucoseApp {
         self.descendre_la_discussion();
     }
 
+    /// **`Entrée`, ou le bouton** : le message part, une fois là ce qu'on y colle (COLLER-5).
+    fn demander_l_envoi(&mut self) {
+        let cible = self.le_champ(OuEcrire::Discussion);
+        if !self.valider_attend(cible, Valider::Message) {
+            self.envoyer_dans_la_discussion();
+        }
+    }
+
     /// **Envoie ce qui est écrit dans le champ.**
     pub(crate) fn envoyer_dans_la_discussion(&mut self) {
         let question = self.dock_manager.discussion.entree.texte.trim().to_string();
@@ -102,7 +110,7 @@ impl GlucoseApp {
     pub(crate) fn agir_dans_la_discussion(&mut self, intent: DiscussionIntent) {
         match intent {
             DiscussionIntent::Saisir => self.dock_manager.discussion.tape = true,
-            DiscussionIntent::Envoyer => self.envoyer_dans_la_discussion(),
+            DiscussionIntent::Envoyer => self.demander_l_envoi(),
             DiscussionIntent::Arreter => {
                 if let Some(en_route) = &self.lancement.agents.discussion {
                     en_route.arret.store(true, Ordering::Relaxed);
@@ -194,12 +202,7 @@ impl GlucoseApp {
             return false;
         }
         match key {
-            Key::Named(NamedKey::Enter) => {
-                let cible = self.le_champ(OuEcrire::Discussion);
-                if !self.valider_attend(cible, Valider::Message) {
-                    self.envoyer_dans_la_discussion();
-                }
-            }
+            Key::Named(NamedKey::Enter) => self.demander_l_envoi(),
             Key::Named(NamedKey::Escape) => self.dock_manager.discussion.tape = false,
             // Le reste par la loi de l'édition d'un nœud : accents des touches mortes, sélection,
             // copier, coller (CHAMP-QUESTION-1).

@@ -334,21 +334,34 @@ fn coller_5_une_question_retiree_oublie_ses_collages() {
     assert!(!app.echanges.en_cours());
 }
 
-/// **Un message à l'IA** ne part pas sans ce qu'on y colle.
+/// **Un message à l'IA** ne part pas sans ce qu'on y colle, par `Entrée` ni par son bouton. Sans clé, partir se lit au
+/// refus que le fil montre.
 #[test]
 fn coller_5_un_message_attend_son_collage() {
-    let mut app = app();
-    if !app.dock_manager.is_open(crate::dock::TabId::Discussion) {
-        app.dock_manager.toggle_tab(crate::dock::TabId::Discussion);
+    use crate::dock::{discussion::DiscussionIntent, TabId};
+    let entree = |app: &mut GlucoseApp| {
+        app.frapper_dans_la_discussion(&Key::Named(NamedKey::Enter), None);
+    };
+    let bouton = |app: &mut GlucoseApp| app.agir_dans_la_discussion(DiscussionIntent::Envoyer);
+    for envoyer in [&entree as &dyn Fn(&mut GlucoseApp), &bouton] {
+        let mut app = app();
+        if !app.dock_manager.is_open(TabId::Discussion) {
+            app.dock_manager.toggle_tab(TabId::Discussion);
+        }
+        app.dock_manager.discussion.tape = true;
+        app.dock_manager.discussion.entree.texte = "Lis ceci".into();
+        let partis = |app: &GlucoseApp| app.dock_manager.discussion.messages.len();
+        let champ = app.le_champ(OuEcrire::Discussion);
+        let de = coller(&mut app, champ.clone());
+        envoyer(&mut app);
+        assert_eq!(partis(&app), 0, "il attend");
+        arrive(&mut app, de, Ok(None));
+        assert_eq!(partis(&app), 0, "rien n'est venu, rien ne part");
+        let de = coller(&mut app, champ);
+        envoyer(&mut app);
+        arrive(&mut app, de, texte("COLLÉ "));
+        assert_eq!(partis(&app), 1, "il part");
     }
-    app.dock_manager.discussion.tape = true;
-    let champ = app.le_champ(OuEcrire::Discussion);
-    let de = coller(&mut app, champ);
-    app.frapper_dans_la_discussion(&Key::Named(NamedKey::Enter), None);
-    let attend = |app: &GlucoseApp| app.echanges.validation.is_some();
-    assert!(attend(&app));
-    arrive(&mut app, de, Ok(None));
-    assert!(!attend(&app));
 }
 
 /// **Un autre supprime le nœud où l'on écrit** : la saisie continue ailleurs, son collage aussi.
