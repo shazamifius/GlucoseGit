@@ -163,12 +163,11 @@ fn acces_560_ce_qu_on_autorise_est_ce_qu_on_a_vu() {
     assert_eq!(dit(app, DUREE), "pour cette fois");
     repondre(app, OU);
     ecrire(app, "missi");
-    assert_eq!(
-        posee(app).choix[0].0,
-        "« Missions »",
-        "{:?}",
-        posee(app).choix
-    );
+    // Son titre d'abord, puis ce qui est rangé dedans ; rien d'autre.
+    let proposees: Vec<&str> = (posee(app).choix.iter())
+        .map(|(dit, _)| dit.as_str())
+        .collect();
+    assert_eq!(proposees, ["« Missions »", "« Dans la sienne »", "Revenir"]);
     frapper(app, NamedKey::Enter);
     assert_eq!(dit(app, OU), "« Missions »");
     assert_eq!(dit(app, LUES), "cette membrane seule");
