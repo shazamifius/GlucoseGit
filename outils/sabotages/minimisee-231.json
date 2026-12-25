@@ -110,7 +110,7 @@
  {
   "nom": "231 — une place libre contourne ce qui vit ailleurs",
   "fichier": "crates/glucose-core/src/store/agents/place.rs",
-  "avant": "            .filter(|d| cadres.du_noeud(&d.id) == le_sien)\n",
+  "avant": "            .filter(|d| cadres.du_noeud(d.id) == le_sien)\n",
   "apres": "            .filter(|_| { let _ = (&cadres, &le_sien); true })\n",
   "cmd": [
    "nix",
@@ -164,8 +164,8 @@
  {
   "nom": "231 — à droite de tout compte la place vraie du dedans",
   "fichier": "crates/glucose-core/src/store/agents.rs",
-  "avant": " && cadres.du_noeud(&d.id).is_none())",
-  "apres": " && (cadres.du_noeud(&d.id).is_none() || true))",
+  "avant": "cadres.du_noeud(d.id).is_none())",
+  "apres": "(cadres.du_noeud(d.id).is_none() || true))",
   "cmd": [
    "nix",
    "develop",

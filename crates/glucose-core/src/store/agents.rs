@@ -42,6 +42,7 @@ pub mod domaines;
 mod place;
 mod rattacher;
 mod refus;
+mod reperes;
 mod repondre;
 mod retirer;
 mod verifier;
@@ -341,21 +342,21 @@ impl Store {
         board_id: &str,
         dans: Option<&str>,
     ) -> Result<(f64, f64), Refus> {
-        let decrits = self.decrire_pour_un_agent(board_id)?;
+        let reperes = self.reperes(board_id)?;
         let Some(m) = dans else {
             // Ce qu'une minimisée porte se voit dans sa boîte : sa place à lui n'en prend aucune dans le monde.
             let cadres = self.cadres(board_id)?;
-            let tout = decrits
+            let tout = reperes
                 .iter()
-                .filter(|d| d.sorte != Sorte::Fleche && cadres.du_noeud(&d.id).is_none())
+                .filter(|d| cadres.du_noeud(d.id).is_none())
                 .map(|d| d.vue())
                 .reduce(|a, b| a.union(b));
             return Ok(tout.map_or((0.0, 0.0), |b| (b.right() + ECART, b.top)));
         };
         let cadre = self.boite_d_un_noeud(board_id, m)?;
-        let contenu = decrits
+        let contenu = reperes
             .iter()
-            .filter(|d| d.membrane.as_deref() == Some(m) && d.sorte != Sorte::Fleche)
+            .filter(|d| d.membrane == Some(m))
             .map(|d| d.boite)
             .reduce(|a, b| a.union(b));
         Ok(match contenu {

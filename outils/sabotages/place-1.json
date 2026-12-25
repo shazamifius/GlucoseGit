@@ -46,7 +46,7 @@
  {
   "nom": "PLACE-1 — sa propre membrane gêne",
   "fichier": "crates/glucose-core/src/store/agents/place.rs",
-  "avant": "            .filter(|d| !chaine.iter().any(|(id, _)| *id == d.id))\n",
+  "avant": "            .filter(|d| !chaine.iter().any(|(id, _)| id == d.id))\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -68,8 +68,8 @@
  {
   "nom": "PLACE-1 — ce qu'elle emporte gêne",
   "fichier": "crates/glucose-core/src/store/agents/place.rs",
-  "avant": "d.sorte != Sorte::Fleche && !emportes.contient(&d.id)",
-  "apres": "d.sorte != Sorte::Fleche && !emportes.contient(\"\")",
+  "avant": "!emportes.contient(d.id)",
+  "apres": "!emportes.contient(\"\")",
   "cmd": [
    "bash",
    "outils/borne.sh",

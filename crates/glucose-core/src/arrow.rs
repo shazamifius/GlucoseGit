@@ -203,9 +203,17 @@ pub fn path_with(arrow: &Annotation, noeuds: impl Noeuds) -> Option<Vec<(f64, f6
     trace_with(arrow, noeuds).map(|(points, _)| points)
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Combien de flèches ce fil a tracées : ce qui ne regarde que des boîtes n'en trace aucune (🐞 340).
+    pub(crate) static TRACEES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
 /// Les points du tracé, et s'il se courbe : une flèche courbe, ou une flèche droite écartée de
 /// ses parallèles (fiche 149 § 2), qui s'arrondit par son point écarté.
 fn trace_with(arrow: &Annotation, noeuds: impl Noeuds) -> Option<(Vec<(f64, f64)>, bool)> {
+    #[cfg(test)]
+    TRACEES.with(|n| n.set(n.get() + 1));
     let Annotation::Arrow {
         x,
         y,

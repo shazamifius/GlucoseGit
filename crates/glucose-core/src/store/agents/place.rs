@@ -282,7 +282,7 @@ impl Store {
         maison: Maison<'_>,
         bougent: &[&str],
     ) -> Result<Terrain, Refus> {
-        let decrits = self.decrire_pour_un_agent(board_id)?;
+        let reperes = self.reperes(board_id)?;
         let cadres = self.cadres(board_id)?;
         // Une place se cherche dans le cadre où le nœud vivra : ce qui a sa place ailleurs n'y gêne pas (🐞 231).
         let le_sien = match maison {
@@ -296,10 +296,10 @@ impl Store {
             Maison::Aucune | Maison::OuIlTombe => Vec::new(),
         };
         let emportes = self.ce_que_bougent(board_id, bougent);
-        let obstacles = (decrits.iter())
-            .filter(|d| d.sorte != Sorte::Fleche && !emportes.contient(&d.id))
-            .filter(|d| cadres.du_noeud(&d.id) == le_sien)
-            .filter(|d| !chaine.iter().any(|(id, _)| *id == d.id))
+        let obstacles = (reperes.iter())
+            .filter(|d| !emportes.contient(d.id))
+            .filter(|d| cadres.du_noeud(d.id) == le_sien)
+            .filter(|d| !chaine.iter().any(|(id, _)| id == d.id))
             .map(|d| Obstacle {
                 boite: d.vue(),
                 cadre: d.boite,
@@ -347,8 +347,8 @@ impl Store {
         if self.est_minimisee(board_id, membrane) {
             return Ok(voulue);
         }
-        let contenu = (self.decrire_pour_un_agent(board_id)?.into_iter())
-            .filter(|d| d.sorte != Sorte::Fleche && d.membrane.as_deref() == Some(membrane))
+        let contenu = (self.reperes(board_id)?.iter())
+            .filter(|d| d.membrane == Some(membrane))
             .map(|d| d.vue())
             .reduce(|a, b| a.union(b));
         Ok(contenu.map_or(voulue, |c| voulue.union(Store::cadre_autour(c))))

@@ -17,6 +17,16 @@ pub struct PlaceDeReponse {
 }
 
 impl Store {
+    /// La boîte de ce nœud et sa membrane ; une flèche, là où son tracé se voit.
+    fn ou_est(&self, board_id: &str, id: &str) -> Result<(Rect, Option<String>), Refus> {
+        if let Some(r) = self.reperes(board_id)?.iter().find(|r| r.id == id) {
+            return Ok((r.boite, r.membrane.map(str::to_string)));
+        }
+        let decrits = self.decrire_pour_un_agent(board_id)?;
+        let fleche = decrits.into_iter().find(|d| d.id == id);
+        (fleche.map(|d| (d.boite, d.membrane))).ok_or_else(|| Refus::NoeudInconnu(id.to_string()))
+    }
+
     /// **La place libre la plus proche** d'une réponse de `taille` au nœud `cible` : à sa droite,
     /// dessous, à sa gauche ou au-dessus, glissée au-delà de chaque nœud qu'elle chevaucherait ;
     /// la plus proche des quatre, dans cet ordre à égalité (on lit de gauche à droite, de haut en
@@ -31,11 +41,7 @@ impl Store {
         cible: &str,
         (l, h): (f64, f64),
     ) -> Result<PlaceDeReponse, Refus> {
-        let decrits = self.decrire_pour_un_agent(board_id)?;
-        let noeud = (decrits.iter())
-            .find(|d| d.id == cible)
-            .ok_or_else(|| Refus::NoeudInconnu(cible.to_string()))?;
-        let (t, membrane) = (noeud.boite, noeud.membrane.clone());
+        let (t, membrane) = self.ou_est(board_id, cible)?;
         let departs = [
             (Rect::new(t.right() + ECART, t.top, l, h), Voie::Droite),
             (Rect::new(t.left, t.bottom() + ECART, l, h), Voie::Dessous),
