@@ -50,6 +50,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 
 ## Ce qui gêne, sans rien perdre
 
+- **Dans un canevas partagé, un rideau personnel peut devenir un onglet.** Quelqu'un supprime l'onglet où vous venez de le
+  créer, et vous faites `Ctrl+Z` puis `Ctrl+Y`. Vous seul voyez cet onglet, et il ne part pas chez les autres.
+  *En attendant* : reprenez-y ce qui compte, puis supprimez-le.
 - **Un document écrit par une version récente ne s'ouvre pas dans une plus ancienne.** Glucose le dit, et ne touche pas
   au fichier.
   *En attendant* : mettez à jour tous vos appareils ensemble.
