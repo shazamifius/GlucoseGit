@@ -16,6 +16,7 @@
 
 use crate::app::GlucoseApp;
 use glucose_core::fixed::Fx;
+use glucose_core::store::noms_de_tableaux::est_d_ici;
 
 /// Un point du monde, en virgule fixe : un endroit se compare, dans une question ou une demande.
 type Point = (Fx, Fx);
@@ -38,6 +39,10 @@ pub(crate) enum Perdu {
     Tableau,
     Membrane,
     Lecteur,
+    /// Le rideau s'est ouvert aux autres : ce qu'on y avait demandé seul ne part pas sans avoir été compté.
+    Ouvert,
+    /// Un rideau qui ne s'écrit pas d'ici : le noyau dit à qui il est.
+    Rideau,
 }
 
 impl Perdu {
@@ -47,6 +52,8 @@ impl Perdu {
             Perdu::Tableau => "Le tableau où tu l'avais demandé n'existe plus : rien n'est posé",
             Perdu::Membrane => "La membrane où tu l'avais demandé n'existe plus : rien n'est posé",
             Perdu::Lecteur => "Ton code ne fait que regarder ce canevas : rien n'est posé",
+            Perdu::Ouvert => "Ce rideau s'est ouvert aux autres entre-temps : rien n'est posé",
+            Perdu::Rideau => "Ce rideau ne s'écrit pas d'ici en ce moment : rien n'est posé",
         }
     }
 }
@@ -81,6 +88,14 @@ impl GlucoseApp {
     ) -> Option<T> {
         let (board, point) = match self.rejoindre(endroit) {
             Ok(place) => place,
+            Err(Perdu::Rideau)
+                if self
+                    .store
+                    .refuse_un_geste_sur(&self.nom_du_tableau(endroit)) =>
+            {
+                self.sonder();
+                return None;
+            }
             Err(perdu) => {
                 self.dire_ce_qui_manque(perdu.dit().to_string());
                 return None;
@@ -103,24 +118,37 @@ impl GlucoseApp {
         if endroit.document != self.depot.document {
             return Err(Perdu::Document);
         }
-        if self.store.board(&endroit.board).is_none() {
+        let board = self.nom_du_tableau(endroit);
+        if board != endroit.board && !est_d_ici(&board) {
+            return Err(Perdu::Ouvert);
+        }
+        if self.store.board(&board).is_none() {
             return Err(Perdu::Tableau);
         }
         let (mut x, mut y) = endroit.point;
         if let Some((id, (gauche, haut))) = &endroit.membrane {
-            let coin = self.store.coin_de_la_membrane(&endroit.board, id);
+            let coin = self.store.coin_de_la_membrane(&board, id);
             let (g, h) = fixe(coin.ok_or(Perdu::Membrane)?);
             (x, y) = (x + (g - *gauche), y + (h - *haut));
         }
         if self.store.lecteur() {
             return Err(Perdu::Lecteur);
         }
-        Ok((endroit.board.clone(), (x.to_f64(), y.to_f64())))
+        if self.store.lecteur_de(&board) {
+            return Err(Perdu::Rideau);
+        }
+        Ok((board, (x.to_f64(), y.to_f64())))
+    }
+
+    /// Le tableau d'un endroit, sous le nom qu'il porte aujourd'hui : un rideau en change quand il s'ouvre ou se reprend.
+    fn nom_du_tableau(&self, endroit: &Endroit) -> String {
+        (self.store.nom_d_aujourd_hui(&endroit.board)).unwrap_or_else(|| endroit.board.clone())
     }
 
     /// L'endroit est-il sur le tableau qu'on regarde ?
     pub(crate) fn est_ici(&self, endroit: &Endroit) -> bool {
-        endroit.document == self.depot.document && endroit.board == self.store.active_board_id()
+        endroit.document == self.depot.document
+            && self.nom_du_tableau(endroit) == self.store.active_board_id()
     }
 }
 

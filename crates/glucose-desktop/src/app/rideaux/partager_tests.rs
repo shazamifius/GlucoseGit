@@ -181,7 +181,7 @@ fn partager_4_ce_qui_retient_un_rideau_se_dit() {
 }
 
 /// Rose, dans la salle, et l'application d'un invité : le rideau de Rose, ouvert, y est à l'écran.
-fn chez_un_invite() -> (Store, GlucoseApp, String) {
+pub(super) fn chez_un_invite() -> (Store, GlucoseApp, String) {
     let mut p = Project::new("salle");
     (p.boards[0].annotations).push(Annotation::membrane("M", 0.0, 0.0, 1000.0, 600.0));
     let mut rose = Store::new("x");
@@ -237,7 +237,7 @@ fn livrer(rose: &mut Store, app: &mut GlucoseApp, depuis: u64) {
     app.store.appliquer_les_arrivees();
 }
 
-const REFUS: &str = "Rien n'a changé : Rose a ouvert ce rideau, et seul son appareil y écrit ou en retire la membrane.";
+pub(super) const REFUS: &str = "Rien n'a changé : Rose a ouvert ce rideau, et seul son appareil y écrit ou en retire la membrane.";
 
 /// **Dans le rideau que Rose montre, un invité ne pose rien** : le geste est refusé et nomme Rose, une fois ; les outils
 /// qui posent sont éteints, et l'IA branchée chez lui lit un refus, pas un succès.

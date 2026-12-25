@@ -307,3 +307,6 @@ impl GlucoseApp {
         self.sonder();
     }
 }
+#[cfg(test)]
+#[path = "arrive_tard_tests.rs"]
+mod arrive_tard_tests;

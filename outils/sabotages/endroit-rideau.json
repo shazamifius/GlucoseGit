@@ -1,0 +1,122 @@
+[
+  {
+    "nom": "ENDROIT — un rideau ouvert entre-temps reçoit ce qui était en chemin",
+    "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+    "avant": "if board != endroit.board && !est_d_ici(&board) {",
+    "apres": "if false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "endroit_"
+    ]
+  },
+  {
+    "nom": "ENDROIT — un rideau repris ne se retrouve pas",
+    "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+    "avant": "(self.store.nom_d_aujourd_hui(&endroit.board)).unwrap_or_else(|| endroit.board.clone())",
+    "apres": "endroit.board.clone()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "endroit_"
+    ]
+  },
+  {
+    "nom": "ENDROIT — on pose pendant que la reprise est en route",
+    "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+    "avant": "if self.store.lecteur_de(&board) {",
+    "apres": "if self.store.montre_par_un_autre(&board).is_some() {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "endroit_"
+    ]
+  },
+  {
+    "nom": "ENDROIT — on pose dans le rideau d'un autre",
+    "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+    "avant": "if self.store.lecteur_de(&board) {",
+    "apres": "if self.store.reprise_demandee(&board) {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "endroit_"
+    ]
+  },
+  {
+    "nom": "ENDROIT — à qui est le rideau ne se dit pas",
+    "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+    "avant": "Err(Perdu::Rideau) if self.store.refuse_un_geste_sur(&self.nom_du_tableau(endroit)) => {",
+    "apres": "Err(Perdu::Rideau) if endroit.board.is_empty() => {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "endroit_"
+    ]
+  },
+  {
+    "nom": "ENDROIT — le marqueur ne suit pas le rideau repris",
+    "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+    "avant": "&& self.nom_du_tableau(endroit) == self.store.active_board_id()",
+    "apres": "&& endroit.board == self.store.active_board_id()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "endroit_"
+    ]
+  }
+]
