@@ -441,7 +441,7 @@ impl GlucoseApp {
 
     /// **Sa membrane neuve**, au milieu de ce que l'utilisateur regarde, sans rien prendre de ce qui y est. C'est
     /// lui qui la pose : `Ctrl+Z` la retire, et l'accès dort.
-    fn naitre_pour(&mut self, titre: &str) -> Result<(Id, Id), String> {
+    pub(super) fn naitre_pour(&mut self, titre: &str) -> Result<(Id, Id), String> {
         use glucose_core::store::agents::Maison;
         let tableau = self.store.project.active_board_id.clone();
         let (largeur, hauteur) = crate::interactions::tools::NEW_CONTAINER_SIZE;

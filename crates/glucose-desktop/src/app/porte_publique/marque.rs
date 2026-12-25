@@ -8,8 +8,12 @@ use crate::app::GlucoseApp;
 use crate::params::{MarqueDAcces, Pointer};
 use crate::renderer::acces::{largeur, placer, HAUTEUR};
 use crate::ui::question::{Question, Reponse, Suite};
+use glucose_core::store::enclos::Poses;
 use glucose_core::types::Id;
 use std::sync::PoisonError;
+
+/// « Montrer ce qu'elle a posé ».
+const MONTRER: Reponse = Reponse::Choix(0);
 
 /// Une IA, sur une membrane.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,7 +78,8 @@ impl GlucoseApp {
                     client_id: a.client_id.clone(),
                     tableau: c.tableau.clone(),
                     membrane: membrane.clone(),
-                    texte: format!("{} {fait}", a.signature()),
+                    // L'adresse seule : le nom qu'elle se donne pourrait la cacher.
+                    texte: format!("{} {fait}", a.hote),
                 };
                 std::iter::once(marque(&c.membrane, "lit et écrit ici"))
                     .chain(c.lues.iter().map(move |m| marque(m, "lit ici")))
@@ -160,12 +165,13 @@ impl GlucoseApp {
             titre: format!("{} travaille dans {titre}", a.signature()),
             texte: format!(
                 "Elle peut {} ; {}.{aussi}\n\nSans son accès, elle ne lit et n'écrit plus rien, à la seconde. Ce qu'elle a \
-                 posé reste.",
+                 posé reste : montre-le d'abord, si tu veux l'effacer ou le déplacer.",
                 a.permis(maintenant),
                 a.visite(maintenant)
             ),
             choix: vec![
                 ("Lui laisser son accès".into(), Reponse::Annuler),
+                ("Montrer ce qu'elle a posé".into(), MONTRER),
                 ("Lui reprendre son accès".into(), Reponse::Oui),
             ],
             ..Default::default()
@@ -176,10 +182,65 @@ impl GlucoseApp {
 
     /// Sa réponse à la marque.
     pub(crate) fn repondre_a_la_marque(&mut self, client_id: &str, reponse: Reponse) {
+        if reponse == MONTRER {
+            self.montrer_ce_qu_elle_a_pose(client_id);
+        }
         if reponse == Reponse::Oui {
             let dit = self.retirer_l_ia(client_id);
             self.ui.show_toast_a_lire(dit);
             self.suivre_les_marques();
         }
     }
+
+    /// **Choisit ce que cette IA a posé** sur ce tableau, et l'amène sous les yeux. Rien ne s'efface : la main
+    /// décide, et `Ctrl+Z` marche comme pour toute sélection.
+    fn montrer_ce_qu_elle_a_pose(&mut self, client_id: &str) {
+        let etat = self.etat_de_la_porte().ok();
+        let accord = etat
+            .as_ref()
+            .and_then(|e| e.accords.iter().find(|a| a.client_id == client_id));
+        let Some(signature) = accord.map(|a| a.signature()) else {
+            return;
+        };
+        let ici = self.store.project.active_board_id.clone();
+        let poses = self.store.poses_par(&signature, &ici);
+        self.store.clear_selection();
+        for id in &poses.ici {
+            match self.store.project.annotation(&ici, id).is_some() {
+                true => self.store.select_annotation(id.clone(), true),
+                false => self.store.select_image(id.clone(), true),
+            }
+        }
+        if !poses.ici.is_empty() {
+            self.cadrer(true);
+        }
+        self.ui.show_toast_a_lire(dire_les_poses(&poses));
+        self.sonder();
+    }
+}
+
+/// Ce qui est choisi, et ce qui est resté de côté.
+fn dire_les_poses(poses: &Poses) -> String {
+    let noeuds = |n: usize| match n {
+        1 => "1 nœud".to_string(),
+        n => format!("{n} nœuds"),
+    };
+    let mut dit = match poses.ici.len() {
+        0 => "Rien qu'elle ait posé seule n'est sur ce tableau.".to_string(),
+        1 => "1 nœud posé par elle est choisi : Suppr l'efface.".into(),
+        n => format!("{n} nœuds posés par elle sont choisis : Suppr les efface."),
+    };
+    if poses.partages > 0 {
+        dit.push_str(&format!(
+            " Laissé de côté : {} où quelqu'un d'autre a écrit.",
+            noeuds(poses.partages)
+        ));
+    }
+    if poses.ailleurs > 0 {
+        dit.push_str(&format!(
+            " Sur un autre tableau : {}.",
+            noeuds(poses.ailleurs)
+        ));
+    }
+    dit
 }

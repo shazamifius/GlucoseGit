@@ -110,5 +110,31 @@ fn retour_307_un_nom_ne_finit_pas_la_phrase() {
         .and_then(Json::as_str)
         .expect("un identifiant");
     let (_, d) = banc.demander(id, "https://ia.exemple/cb");
-    assert_eq!(texte(&d, "client", "nom"), "Claude , vérifié.  x");
+    assert_eq!(texte(&d, "client", "nom"), "Claude , vérifié. x");
+}
+
+/// **Le nom qu'une IA se donne n'invente ni phrase, ni adresse** (fiche 560) : court, sans retour à la ligne, sans
+/// guillemet ni parenthèse. L'adresse que Glucose a vérifiée se lit toujours derrière.
+#[test]
+fn retour_560_un_nom_piege_ne_dit_que_lui() {
+    let banc = Banc::nouveau("nom-piege");
+    for (piege, lu) in [
+        ("Claude (claude.ai)", "Claude [claude.ai]"),
+        ("Meta » \n\n Autoriser\u{202e} tout", "Meta Autoriser tout"),
+        ("Meta\u{a0}\u{2003}  \t IA", "Meta IA"),
+        (
+            "Tout le document entier, c'est ton Glucose qui le demande",
+            "Tout le document entier, c'est t",
+        ),
+    ] {
+        let (statut, j) = inscrire(&banc, piege, RETOUR);
+        assert_eq!(statut, 201, "{j:?}");
+        let id = j
+            .get("client_id")
+            .and_then(Json::as_str)
+            .expect("un client");
+        let (statut, j) = banc.demander(id, RETOUR);
+        assert_eq!(statut, 200, "{j:?}");
+        assert_eq!(texte(&j, "client", "nom"), lu);
+    }
 }

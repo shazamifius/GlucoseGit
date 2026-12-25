@@ -24,12 +24,14 @@
 mod mains;
 mod masque;
 mod noms;
+mod poses;
 mod rejouer;
 
 use super::membranes::Emport;
 use super::Store;
 use crate::types::{Annotation, Board, Id, Project};
 use noms::Noms;
+pub use poses::Poses;
 use std::collections::HashSet;
 
 /// Le tableau d'un petit document : toujours ce nom, celui du vrai compterait les autres.

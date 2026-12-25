@@ -180,6 +180,21 @@
   ]
  },
  {
+  "nom": "ACCES-5 — un endroit passe devant un titre",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/choisir.rs",
+  "avant": "(!repond, !choisies",
+  "apres": "(repond && false, !choisies",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_560"
+  ]
+ },
+ {
   "nom": "ACCES-5 — la liste ne suit pas ce qu'on tape",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/choisir.rs",
   "avant": "mots.iter().all(|m| dit.contains(m))",
@@ -542,8 +557,8 @@
  {
   "nom": "MARQUE-1 — Entrée reprend l'accès",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/marque.rs",
-  "avant": "(\"Lui laisser son accès\".into(), Reponse::Annuler),\n                (\"Lui reprendre son accès\".into(), Reponse::Oui),",
-  "apres": "(\"Lui reprendre son accès\".into(), Reponse::Oui),\n                (\"Lui laisser son accès\".into(), Reponse::Annuler),",
+  "avant": "(\"Lui laisser son accès\".into(), Reponse::Annuler),",
+  "apres": "(\"Lui reprendre son accès…\".into(), Reponse::Oui),\n                (\"Lui laisser son accès\".into(), Reponse::Annuler),",
   "cmd": [
    "cargo",
    "test",
@@ -552,6 +567,111 @@
    "--lib",
    "--",
    "acces_560"
+  ]
+ },
+ {
+  "nom": "MARQUE-1 — la marque dit le nom, pas l'adresse",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/marque.rs",
+  "avant": "texte: format!(\"{} {fait}\", a.hote),",
+  "apres": "texte: format!(\"{} {fait}\", a.signature()),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_560"
+  ]
+ },
+ {
+  "nom": "MARQUE-1 — coupée, l'adresse perd sa fin",
+  "fichier": "crates/glucose-desktop/src/renderer/acces.rs",
+  "avant": "let garde = texte.char_indices().rev().take_while(",
+  "apres": "let garde = texte.char_indices().take_while(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_560"
+  ]
+ },
+ {
+  "nom": "POSES-1 — un nœud récrit par lui se choisit",
+  "fichier": "crates/glucose-core/src/store/enclos/poses.rs",
+  "avant": "(1, true) => poses.ici",
+  "apres": "(_, true) => poses.ici",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_560"
+  ]
+ },
+ {
+  "nom": "POSES-1 — ce qu'une autre main a posé se choisit",
+  "fichier": "crates/glucose-core/src/store/enclos/poses.rs",
+  "avant": ".filter(|p| p.par.first() == Some(&elle))",
+  "apres": ".filter(|p| p.par.first() == Some(&elle) || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_560"
+  ]
+ },
+ {
+  "nom": "NOM-1 — un nom s'invente une adresse",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "            '(' => '[',\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_560"
+  ]
+ },
+ {
+  "nom": "NOM-1 — un nom garde ses retours à la ligne",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "            c if c.is_control() => ' ',\n",
+  "apres": "            c if c.is_control() => '·',\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_560"
+  ]
+ },
+ {
+  "nom": "NOM-1 — un long nom cache l'adresse",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "const NOM_MAX: usize = 32;",
+  "apres": "const NOM_MAX: usize = 60;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_560"
   ]
  },
  {

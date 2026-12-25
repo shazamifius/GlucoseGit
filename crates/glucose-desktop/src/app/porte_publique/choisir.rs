@@ -103,7 +103,12 @@ impl GlucoseApp {
         }
         let choisies = &self.store.selected_annotation_ids;
         let ici = &self.store.project.active_board_id;
-        trouvees.sort_by_key(|t| (!choisies.contains(&t.membrane), t.tableau != *ici));
+        // Un titre qui répond passe devant un endroit : « missions » n'est pas d'abord ce que Missions contient.
+        trouvees.sort_by_key(|t| {
+            let titre = pli(&t.titre);
+            let repond = mots.iter().all(|m| titre.contains(m));
+            (!repond, !choisies.contains(&t.membrane), t.tableau != *ici)
+        });
         trouvees
     }
 

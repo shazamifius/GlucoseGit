@@ -153,6 +153,11 @@ fn acces_560_ce_qu_on_autorise_est_ce_qu_on_a_vu() {
         *text = Some("Mes notes".into());
     }
     porte.app.store.add_annotation(&tableau, notes);
+    let mut dedans = Annotation::membrane("dedans", 100.0, 500.0, 200.0, 200.0);
+    if let Annotation::Membrane { text, .. } = &mut dedans {
+        *text = Some("Dans la sienne".into());
+    }
+    porte.app.store.add_annotation(&tableau, dedans);
     let demande = demander_la_porte(&mut porte, meta());
     let app = &mut porte.app;
     assert_eq!(dit(app, DUREE), "pour cette fois");
@@ -169,6 +174,12 @@ fn acces_560_ce_qu_on_autorise_est_ce_qu_on_a_vu() {
     assert_eq!(dit(app, LUES), "cette membrane seule");
     // Ce que porte déjà la sienne ne se propose pas : seulement les autres.
     repondre(app, LUES);
+    let proposees: Vec<&str> = posee(app)
+        .choix
+        .iter()
+        .map(|(dit, _)| dit.as_str())
+        .collect();
+    assert_eq!(proposees, ["« Mes notes »", "Revenir"]);
     ecrire(app, "notes");
     repondre(app, PREMIERE);
     assert_eq!(posee(app).choix[0].0, "✓ « Mes notes »");

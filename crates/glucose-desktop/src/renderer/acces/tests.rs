@@ -41,3 +41,13 @@ fn acces_560_la_marque_reste_a_l_ecran_avec_sa_membrane() {
         assert_eq!(posee(dehors, 0), None, "{dehors:?}");
     }
 }
+
+/// **Trop étroite, la marque garde la fin de l'adresse** : c'est elle qui dit chez qui l'on est.
+#[test]
+fn acces_560_la_marque_coupee_garde_la_fin_de_l_adresse() {
+    let dix = |_| 10.0;
+    assert_eq!(finir("meta.ai lit ici", 150.0, dix), "meta.ai lit ici");
+    let piege = "claude.ai.pirate.example lit ici";
+    assert_eq!(finir(piege, 160.0, dix), "…example lit ici");
+    assert_eq!(finir(piege, 5.0, dix), "…");
+}

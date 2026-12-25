@@ -47,6 +47,21 @@ pub(crate) fn placer(
     Some((a_gauche.round(), sous.round(), largeur, hauteur))
 }
 
+/// **La fin de ce texte**, tant qu'elle tient : une adresse se reconnaît à sa fin. « claude.ai.pirate.example »
+/// coupée à droite se lirait « claude.ai… ».
+fn finir(texte: &str, place: f32, avance: impl Fn(char) -> f32) -> String {
+    if texte.chars().map(&avance).sum::<f32>() <= place {
+        return texte.to_string();
+    }
+    let mut reste = place - avance('…');
+    let garde = texte.char_indices().rev().take_while(|(_, c)| {
+        reste -= avance(*c);
+        reste >= 0.0
+    });
+    let debut = garde.last().map_or(texte.len(), |(i, _)| i);
+    format!("…{}", &texte[debut..])
+}
+
 /// Dessine les marques.
 pub(super) fn dessiner(
     kit: PaintKit<'_>,
@@ -78,7 +93,7 @@ pub(super) fn dessiner(
         pixmap.tracer(&plaque, &filet, &trait_, Transform::identity());
         let corps = CORPS * s;
         let avance = |c| kit.typography.advance(c, corps, Face::Regular);
-        let texte = super::wrap::tronquer(&m.texte, l - 2.0 * MARGE * s, avance);
+        let texte = finir(&m.texte, l - 2.0 * MARGE * s, avance);
         let style = TextStyle {
             size: corps,
             color: kit.theme.text_primary,

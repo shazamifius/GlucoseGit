@@ -52,7 +52,7 @@ fn acces_560_la_marque_dit_qui_ecrit_et_qui_lit() {
     let mut porte = marquee("acces-560-marque");
     assert_eq!(
         textes(&porte),
-        ["Meta (meta.ai) lit et écrit ici", "Meta (meta.ai) lit ici"]
+        ["meta.ai lit et écrit ici", "meta.ai lit ici"]
     );
     // Un accès d'un autre document n'est pas ici ; la porte fermée, personne n'entre.
     let mut g = porte.guichet.lock().expect("le guichet");
@@ -133,4 +133,53 @@ fn acces_560_la_marque_se_touche_pour_reprendre_l_acces() {
     let (x, y, ..) = porte.app.marques_montrees()[0].place;
     assert!(!porte.app.cliquer_une_marque(Pointer { x: x - 2.0, y }));
     assert!(porte.app.ui.question.is_none());
+}
+
+/// **Montrer ce qu'elle a posé** : ses nœuds, où qu'on les ait mis sur ce tableau ; pas celui où l'utilisateur a
+/// écrit depuis, ni ce qu'elle n'a fait que déplacer. Rien ne s'efface.
+#[test]
+fn acces_560_montrer_ce_qu_elle_a_pose() {
+    let mut porte = marquee("acces-560-montrer");
+    let poser = |porte: &mut Porte, id: &str| {
+        let n = Json::objet([
+            ("id", Json::from(id)),
+            ("texte", Json::from(format!("De {id}."))),
+        ]);
+        let dit = porte.appeler("glucose_poser_texte", &n);
+        assert!(
+            dit.starts_with("200") && !dit.contains("isError\":true"),
+            "{dit}"
+        );
+    };
+    for id in ["un", "deux", "trois"] {
+        poser(&mut porte, id);
+    }
+    let app = &mut porte.app;
+    app.consigner();
+    let tableau = app.store.project.active_board_id.clone();
+    let siens: Vec<String> = (app.store.poses_par("Meta (meta.ai)", &tableau)).ici;
+    assert_eq!(siens.len(), 3, "{siens:?}");
+    // Il récrit l'un, et sort l'autre de la membrane.
+    app.store
+        .ecrire_le_texte(&tableau, &siens[0], "De moi, maintenant.");
+    app.consigner();
+    app.store.select_annotation(siens[1].clone(), false);
+    app.store.move_selected(&tableau, 5000.0, 5000.0);
+    app.store.clear_selection();
+    app.consigner();
+    let version = app.store.version;
+    toucher(&mut porte, 0);
+    repondre(&mut porte.app, Touche::Choix(0));
+    let app = &porte.app;
+    let mut choisis: Vec<&String> = app.store.selected_annotation_ids.iter().collect();
+    choisis.sort();
+    let mut voulus: Vec<&String> = siens[1..].iter().collect();
+    voulus.sort();
+    assert_eq!(choisis, voulus);
+    assert_eq!(app.store.version, version, "rien n'a changé");
+    let dit = app.ui.toast_message().expect("un mot");
+    assert!(
+        dit.contains("2 nœuds") && dit.contains("Laissé de côté : 1 nœud"),
+        "{dit}"
+    );
 }

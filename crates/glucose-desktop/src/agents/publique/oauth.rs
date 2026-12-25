@@ -32,7 +32,7 @@ pub const DUREE: Duration = Duration::from_secs(600);
 /// sa place : un flot de fausses demandes ne chasse jamais celle qu'il lit, et n'empêche pas la vraie d'entrer (🐞 308).
 const ATTENTES_MAX: usize = 8;
 /// Le nom qu'un client se donne, au plus : il s'affiche dans une question.
-const NOM_MAX: usize = 60;
+const NOM_MAX: usize = 32;
 /// Ce que lit une IA dont l'adresse de retour ne convient pas.
 const RETOURS: &str = "des adresses de retour https://, ou de cet ordinateur";
 
@@ -189,7 +189,9 @@ fn retour_permis(declare: &str, demande: &str) -> bool {
 }
 
 /// **Le nom qu'une IA se donne**, tel qu'il s'affiche : ni guillemet, qui le ferait finir avant l'heure et continuer la
-/// phrase de Glucose, ni caractère invisible, qui la ferait lire à l'envers.
+/// phrase de Glucose, ni caractère invisible, qui la ferait lire à l'envers, ni parenthèse : l'adresse que Glucose a
+/// vérifiée s'écrit entre les siennes, « Claude (claude.ai) » s'inventerait la sienne. Court, et d'un seul espace : un
+/// long nom cachait l'adresse qui le suit (fiche 560).
 fn nom_borne(nom: &str) -> String {
     const INVISIBLES: [std::ops::RangeInclusive<char>; 11] = [
         '\u{ad}'..='\u{ad}',
@@ -205,12 +207,18 @@ fn nom_borne(nom: &str) -> String {
         '\u{e0000}'..='\u{e0fff}',
     ];
     let invisible = |c: char| INVISIBLES.iter().any(|r| r.contains(&c));
-    nom.chars()
-        .filter(|c| !c.is_control() && !"«»".contains(*c) && !invisible(*c))
-        .take(NOM_MAX)
-        .collect::<String>()
-        .trim()
-        .to_string()
+    let lisible: String = (nom.chars())
+        .filter(|c| !"«»".contains(*c) && !invisible(*c))
+        .map(|c| match c {
+            '(' => '[',
+            ')' => ']',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect();
+    let mots: Vec<&str> = lisible.split_whitespace().collect();
+    let court: String = mots.join(" ").chars().take(NOM_MAX).collect();
+    court.trim_end().to_string()
 }
 
 /// **Qui demande** : son identité, vérifiée par son document (CIMD) ou par l'inscription que ce
