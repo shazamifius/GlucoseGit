@@ -363,6 +363,19 @@ dans Glucose passe donc par un **relais**, un petit serveur tenu par l'auteur. *
 rien.** Rien n'y passe tant que vous n'ouvrez pas la porte vous-même, et une IA n'y entre qu'après votre accord. Un canevas
 partagé passe par le même relais, mais chiffré : là, il ne peut pas lire.
 
+**Vous choisissez la membrane où elle travaille.** Quand elle demande à entrer, Glucose dit son adresse, puis vous demande :
+
+- **Où elle écrit** : une membrane de ce document, ou une neuve qui naît avec votre accord. Elle n'écrit nulle part ailleurs.
+- **Ce qu'elle lit** : cette membrane seule, et celles que vous cochez en plus. Du reste, elle ne voit rien, pas même que cela
+  existe.
+- **Jusqu'à quand** : pour cette fois, ou jusqu'à ce que vous le repreniez.
+
+« Autoriser » reste éteint tant que vous n'avez pas choisi. « Tout le document… » existe encore, à part : l'IA y lit aussi vos
+membranes personnelles. L'accès vaut pour ce document : il le suit si vous le renommez, pas si vous le copiez.
+
+Sous la membrane, une plaque dit **qui y lit et y écrit**. Touchez-la pour voir ce que l'IA a posé, ou lui reprendre son accès.
+Une IA que vous refusez ne redemande plus d'elle-même : *Collaborer → Les IA qui ont ta porte* lui en rend le droit.
+
 Une école, une entreprise, peut avoir le sien : le code est dans `outils/porte`, et la variable d'environnement
 `GLUCOSE_RELAIS` donne son adresse, en `https://`. Une adresse qui ne convient pas laisse la porte fermée ; Glucose ne
 prend jamais un autre relais à la place.
