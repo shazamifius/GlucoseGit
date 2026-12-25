@@ -79,9 +79,11 @@ fn endroit_un_rideau_repris_entre_temps_garde_ce_qui_arrive() {
     let endroit = demander(&mut app);
     repondre(&mut app, REPRENDRE);
     let en_route = noeuds(&app);
-    app.poser_a(&endroit, |app, board, ou| {
+    let essai = app.poser_a(&endroit, |app, board, ou| {
         app.coller_un_texte(board, ou, "trop tôt");
     });
+    // Le noyau refuserait aussi, mais après que l'écran a cru poser.
+    assert!(essai.is_none(), "rien ne s'essaie pendant la reprise");
     assert_eq!(noeuds(&app), en_route, "la reprise est en route");
     la_salle_numerote(&mut app);
     let ferme = app.store.nom_d_aujourd_hui(&ouvert).expect("repris");
@@ -101,5 +103,10 @@ fn endroit_le_rideau_d_un_autre_ne_recoit_rien() {
     let avant = app.store.project.clone();
     assert_eq!(tout_arrive(&mut app, &endroit), 0);
     assert_eq!(app.store.project, avant);
+    let essai = app.poser_a(&endroit, |_, _, _| ());
+    assert!(
+        essai.is_none(),
+        "rien ne s'essaie dans le rideau d'un autre"
+    );
     assert_eq!(app.dire_les_rideaux().as_deref(), Some(REFUS));
 }
