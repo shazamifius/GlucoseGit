@@ -72,7 +72,12 @@ Var MiseAJour
 Var Relancer
 
 !define MUI_CUSTOMFUNCTION_ABORT RendreLeGlucoseDAvant
+; La première page dit ce que Glucose peut envoyer, avant que rien ne s'installe : le journal technique, et la page
+; qui le décrit en entier. Le choix se pose au premier lancement.
+!define JOURNAL "https://github.com/shazamifius/GlucoseGit/blob/main/TELEMETRIE.md"
+!define MUI_WELCOMEPAGE_TEXT "$(Accueil)"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE PasserSiPassif
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW MontrerLeLienDuJournal
 !insertmacro MUI_PAGE_WELCOME
 Page custom MontrerLAttente
 !insertmacro MUI_PAGE_INSTFILES
@@ -82,6 +87,11 @@ Page custom MontrerLAttente
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "French"
 !insertmacro MUI_LANGUAGE "English"
+
+LangString Accueil ${LANG_FRENCH} "Glucose s'installe pour toi seul, sans droits d'administrateur.$\r$\n$\r$\nGlucose peut envoyer un journal technique, sans rien de ce que tu écris. Il est éteint : Glucose te demandera au premier lancement, et rien ne part sans ton oui.$\r$\n$\r$\n$_CLICK"
+LangString Accueil ${LANG_ENGLISH} "Glucose installs for you only, without administrator rights.$\r$\n$\r$\nGlucose can send a technical log, with nothing of what you write. It is off: Glucose will ask you the first time it opens, and nothing is sent unless you say yes.$\r$\n$\r$\n$_CLICK"
+LangString LienDuJournal ${LANG_FRENCH} "Ce que dit le journal technique"
+LangString LienDuJournal ${LANG_ENGLISH} "What the technical log says (in French)"
 
 ; Ce que la ligne de commande demande, comme chez Glucose Tauri : /P sans question, /R relancer,
 ; /UPDATE une mise à jour.
@@ -119,6 +129,19 @@ Function PasserSiPassif
   ${If} $Passif == 1
     Abort
   ${EndIf}
+FunctionEnd
+
+; Sous le texte de la page, qui descend jusqu'à 175 : plus haut, il cacherait le lien.
+Function MontrerLeLienDuJournal
+  ${NSD_CreateLink} 120u 177u 195u 10u "$(LienDuJournal)"
+  Pop $0
+  SetCtlColors $0 "0000EE" "${MUI_BGCOLOR}"
+  ${NSD_OnClick} $0 OuvrirLeJournal
+FunctionEnd
+
+Function OuvrirLeJournal
+  Pop $0
+  ExecShell "open" "${JOURNAL}"
 FunctionEnd
 
 Function RegarderQuiTient
