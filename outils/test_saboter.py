@@ -100,6 +100,46 @@ class VerdictSansCarte(unittest.TestCase):
         self.assertIn("PASSE (épreuve aveugle !)", self.verdict("test result: ok. 1 passed;\n", 0))
 
 
+class SansFin(unittest.TestCase):
+    """**Une épreuve qui tourne en rond s'arrête, se nomme, et la suivante se joue** : le 25/12, la première a
+    tenu la machine 36 minutes."""
+
+    def jouer(self, sabote, temoin="", marge="1", avant=""):
+        """Deux sabotages de la même commande : le premier joue `sabote`, le second tombe tout de suite."""
+        banc = SaboteurInterrompu("lire")
+        banc.setUp()
+        self.addCleanup(banc.tearDown)
+        cmd = ("import sys, time\n"
+               f"code = open('garde.rs', encoding='utf-8').read()\n{avant}\n"
+               "print('running 2 tests', flush=True); print('test a::vite ... ok', flush=True)\n"
+               f"if 'SABOTE' in code:\n    {sabote}\n"
+               "if 'TOMBE' in code:\n    print('test a::boucle ... FAILED'); sys.exit(101)\n"
+               f"{temoin}\n"
+               "print('test a::boucle ... ok'); print('test result: ok. 2 passed;')\n")
+        s = {"nom": "tourne", "fichier": "garde.rs", "avant": "intact()", "apres": "SABOTE",
+             "cmd": [sys.executable, "-c", cmd, "cargo"]}
+        with open(banc.sabotages, "w", encoding="utf-8") as f:
+            json.dump([s, dict(s, nom="suivant", apres="TOMBE")], f)
+        r = subprocess.run([sys.executable, "-I", os.path.join(banc.racine, "outils", "saboter.py"),
+                            banc.sabotages], cwd=banc.racine, capture_output=True, text=True, timeout=60,
+                           env={**os.environ, "SABOTEUR_MARGE": marge})
+        self.assertEqual(banc.lire(), INTACT, r.stderr)
+        return r.stdout
+
+    def test_elle_s_arrete_se_nomme_et_la_suivante_se_joue(self):
+        dit = self.jouer("time.sleep(600)")
+        self.assertRegex(dit, r"tourne +NE FINIT PAS \(arrêté après \d s\) : a::boucle\n")
+        self.assertRegex(dit, r"suivant +TOMBE : a::boucle")
+
+    def test_une_epreuve_lente_sur_le_code_intact_a_son_temps(self):
+        dit = self.jouer("pass", temoin="time.sleep(2.5)")
+        self.assertRegex(dit, r"tourne +PASSE \(épreuve aveugle !\)")
+
+    def test_compiler_ou_attendre_la_machine_ne_compte_pas(self):
+        dit = self.jouer("pass", avant="if 'SABOTE' in code: time.sleep(2.5)")
+        self.assertRegex(dit, r"tourne +PASSE \(épreuve aveugle !\)")
+
+
 class SaboteurInterrompu(unittest.TestCase):
     def setUp(self):
         self.racine = tempfile.mkdtemp()

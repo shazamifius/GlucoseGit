@@ -91,10 +91,21 @@ fi
 if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une autre : le verrou est déjà le sien
     mkdir -p "$principal/target"
     exec 9> "$principal/target/.borne-verrou"
+    # Celle qui tient la machine l'écrit, pour que celle qui attend dise qui, et depuis quand : le 25/12, une
+    # épreuve sans fin l'a tenue 36 minutes, et rien ne le disait. Tuée, sa note reste, mais elle a rendu le
+    # verrou : personne ne la lit.
+    tenue="$principal/target/.borne-tenue"
     if ! flock -n 9; then
-        echo "borne.sh : une autre commande bornée tourne (l'autre atelier ?) ; celle-ci attend son tour" >&2
+        { read -r pid; read -r depuis; read -r qui; } 2>/dev/null < "$tenue"
+        if [ -n "${qui:-}" ] && kill -0 "$pid" 2>/dev/null; then
+            echo "borne.sh : la machine est tenue depuis $(( ($(date +%s) - depuis) / 60 )) min par $qui" \
+                 "(processus $pid) ; celle-ci attend son tour" >&2
+        else
+            echo "borne.sh : une autre commande bornée tourne (l'autre atelier ?) ; celle-ci attend son tour" >&2
+        fi
         flock 9
     fi
+    printf '%s\n%s\n%s\n' "$$" "$(date +%s)" "« $(printf '%s' "$*" | tr '\n' ' ' | cut -c1-160) », dans $racine" > "$tenue"
     export GLUCOSE_BORNE_TENUE=1
 fi
 # **Un dossier de compilation, un seul arbre** (fiche 482). Cargo nomme nos caisses pareil d'un arbre à l'autre

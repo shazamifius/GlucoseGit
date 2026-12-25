@@ -1,0 +1,67 @@
+[
+ {
+  "nom": "SANS FIN — un sabotage n'a pas de limite",
+  "fichier": "outils/saboter.py",
+  "avant": "                trop_long = True\n                arreter_le_groupe(p.pid)\n                break",
+  "apres": "                pass",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-v",
+   "outils.test_saboter.SansFin"
+  ]
+ },
+ {
+  "nom": "SANS FIN — le temps du témoin ne compte pas",
+  "fichier": "outils/saboter.py",
+  "avant": "limite = VUS[tuple(sab[\"cmd\"])][0] + MARGE",
+  "apres": "limite = MARGE",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-v",
+   "outils.test_saboter.SansFin"
+  ]
+ },
+ {
+  "nom": "SANS FIN — compiler compte dans la durée",
+  "fichier": "outils/saboter.py",
+  "avant": "[None if \"cargo\" in cmd else time.monotonic()]",
+  "apres": "[time.monotonic()]",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-v",
+   "outils.test_saboter.SansFin"
+  ]
+ },
+ {
+  "nom": "SANS FIN — l'épreuve qui tourne n'est pas nommée",
+  "fichier": "outils/saboter.py",
+  "avant": "if n not in finies(sortie)]",
+  "apres": "if n in finies(sortie)]",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-v",
+   "outils.test_saboter.SansFin"
+  ]
+ },
+ {
+  "nom": "BORNE — celle qui attend ne dit pas qui tient la machine",
+  "fichier": "outils/borne.sh",
+  "avant": "if [ -n \"${qui:-}\" ] && kill",
+  "apres": "if false && kill",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-v",
+   "outils.test_borne.Borne.test_deux_arbres_une_seule_commande_a_la_fois"
+  ]
+ }
+]

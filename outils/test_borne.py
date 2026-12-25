@@ -187,6 +187,8 @@ class Borne(unittest.TestCase):
         with open(trace) as f:
             self.assertEqual(f.read().split(), ["debut-ici", "fin-ici", "debut-la", "fin-la"])
         self.assertIn("attend son tour", seconde.stderr)
+        self.assertRegex(seconde.stderr, r"tenue depuis 0 min par « bash -c echo debut-.* », dans " + self.racine)
+        self.assertIn(f"(processus {premiere.pid})", seconde.stderr)
         borne = self.chemin("outils/borne.sh")
         self.assertEqual(self.borner("bash", borne, "bash", "-c", "exit 4").returncode, 4, "l'une dans l'autre")
         self.borner("bash", "-c", "sleep 20 > /dev/null 2>&1 &")

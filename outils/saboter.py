@@ -15,6 +15,11 @@ session, attend la mort du saboteur — fin normale, erreur, signal, SIGKILL com
 le journal garde. Un gardien tué lui aussi laisse le journal : le saboteur suivant le remet en
 premier, avant tout autre geste.
 
+**Une épreuve sans fin s'arrête, et se nomme** : le 25/12/2026, un sabotage a fait tourner une épreuve en
+rond 36 minutes, et la machine attendait. Un sabotage a la durée de son témoin, plus une marge ; au-delà,
+il est arrêté et son verdict est « NE FINIT PAS » — ce n'est pas une garde qui tombe : l'épreuve est à
+réparer, pour qu'elle dise ce qu'elle a vu au lieu de tourner.
+
 **Un seul saboteur par arbre** (fiche 455) : un second avait pris le code saboté du premier pour
 l'original, et l'avait remis. Le second refuse maintenant, et dit lequel tourne. Le verrou est celui du noyau
 (`flock`) sur `target/saboteur.pid` : il se rend à la mort du programme, le fichier qui reste ne verrouille
@@ -30,6 +35,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 # La racine du dépôt : le dossier parent de celui-ci.
@@ -150,12 +156,24 @@ def poster_le_gardien():
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, pass_fds=[v.fileno() for v in VERROU]))
 
 
-def jouer(cmd):
+# Ce qu'un sabotage a de plus que son témoin, en secondes (valeur essayée : 120).
+MARGE = float(os.environ.get("SABOTEUR_MARGE", "120"))
+
+
+class NeFinitPas(Exception):
+    """La commande a joué plus longtemps que permis ; `sortie` est ce qu'elle avait dit."""
+
+    def __init__(self, sortie):
+        super().__init__()
+        self.sortie = sortie
+
+
+def jouer(cmd, limite=None):
     """Joue la commande. **Python compile dans un dossier vierge à chaque essai** : il croit sa copie
     compilée tant que la date (à la seconde) et la taille du source n'ont pas bougé — « min » pour
     « max », rétabli dans la même seconde, rejouait le sabotage sur le code intact, et le code intact
     à la place du sabotage (le 23/11, fiche 132 : une garde prise pour aveugle)."""
-    code, sortie = jouer_une_fois(cmd, {})
+    code, sortie = jouer_une_fois(cmd, {}, limite)
     # **Le compilateur plante sur son cache incrémental** au fil des sabotages (rustc 1.98.1,
     # `dep_graph/serialized.rs`, fiche 174 § 3) : chaque sabotage suivant « ne compilait pas ».
     # Le cache vidé, la commande se rejoue sans lui ; ce n'est jamais la garde qui l'a fait planter.
@@ -163,7 +181,7 @@ def jouer(cmd):
         for incremental in glob.glob(os.path.join(RACINE, "target", "*", "incremental")):
             shutil.rmtree(incremental, ignore_errors=True)
         print("    (le compilateur a planté sur son cache : vidé, rejoué sans lui)", flush=True)
-        code, sortie = jouer_une_fois(cmd, {"CARGO_INCREMENTAL": "0"})
+        code, sortie = jouer_une_fois(cmd, {"CARGO_INCREMENTAL": "0"}, limite)
     return code, sortie
 
 
@@ -184,15 +202,63 @@ def dire_au_gardien(groupe):
     GARDIEN[0].stdin.flush()
 
 
-def jouer_une_fois(cmd, env):
+# Ce que la dernière commande a mis à jouer, en secondes.
+DUREE = [0.0]
+
+
+def jouer_une_fois(cmd, env, limite=None):
+    """Rend `(code, sortie)`. **Seul ce qui joue compte dans la durée** : avec Cargo, elle part de sa première
+    ligne « running N tests » ; attendre la machine et compiler ne sont pas l'épreuve."""
+    dit, erreurs = [], []
+    debut = [None if "cargo" in cmd else time.monotonic()]
+
+    def ecouter():
+        for ligne in p.stdout:
+            dit.append(ligne)
+            if debut[0] is None and re.match(r"running \d+ tests?$", ligne):
+                debut[0] = time.monotonic()
+
     with tempfile.TemporaryDirectory() as vierge:
         p = subprocess.Popen(bornee(cmd), cwd=RACINE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                              encoding="utf-8", errors="replace", start_new_session=True,
                              env={**os.environ, **env, "PYTHONPYCACHEPREFIX": vierge})
         dire_au_gardien(p.pid)
-        sortie, erreurs = p.communicate()
+        oreilles = [threading.Thread(target=ecouter), threading.Thread(target=lambda: erreurs.append(p.stderr.read()))]
+        for o in oreilles:
+            o.start()
+        trop_long = False
+        while any(o.is_alive() for o in oreilles):
+            oreilles[0].join(0.2)
+            oreilles[1].join(0 if oreilles[0].is_alive() else 0.2)
+            if limite is not None and debut[0] is not None and time.monotonic() - debut[0] > limite:
+                trop_long = True
+                arreter_le_groupe(p.pid)
+                break
+        for o in oreilles:
+            o.join()
+        p.wait()
         dire_au_gardien(0)
-    return p.returncode, sortie + erreurs
+    DUREE[0] = time.monotonic() - debut[0] if debut[0] is not None else 0.0
+    sortie = "".join(dit + erreurs)
+    if trop_long:
+        raise NeFinitPas(sortie)
+    return p.returncode, sortie
+
+
+def finies(sortie):
+    """Les épreuves dont le verdict est écrit."""
+    return re.findall(r"^test (\S+)(?: - should panic)? \.\.\. (?:ok|FAILED)\b", sortie, re.MULTILINE)
+
+
+# Pour chaque commande, ce que son témoin a mis à jouer, et les épreuves qu'il a finies.
+VUS = {}
+
+
+def sans_fin(cmd, sortie):
+    """**Le verdict d'un sabotage qui tourne en rond** : les épreuves que le témoin finissait, et pas lui."""
+    restees = [n for n in VUS[tuple(cmd)][1] if n not in finies(sortie)]
+    tombe = f" ; tombées avant : {dire(tombees(sortie))}" if tombees(sortie) else ""
+    return f"NE FINIT PAS (arrêté après {DUREE[0]:.0f} s) : {dire(restees) or 'elle ne dit pas son nom'}{tombe}"
 
 
 def sautees(sortie):
@@ -268,14 +334,17 @@ def lancer(sab):
     try:
         for chemin, texte in actuels.items():
             ecrire(chemin, texte)
-        code, sortie = jouer(sab["cmd"])
+        limite = VUS[tuple(sab["cmd"])][0] + MARGE
+        code, sortie = jouer(sab["cmd"], limite)
         if "error[" in sortie or "could not compile" in sortie:
             return "NE COMPILE PAS"
         if not tombees(sortie) and (code == 0 or sans_promesse(sortie)) and "--" in sab["cmd"]:
             # Une épreuve graphique qui n'obtient pas la carte se saute, et compte comme réussie :
             # en parallèle, plusieurs se la disputent (fiche 110). Avant de dire une épreuve
             # aveugle, la rejouer seule, un fil à la fois — et exiger la même preuve (fiche 126).
-            code, sortie = jouer(sab["cmd"] + ["--test-threads=1"])
+            # Un fil à la fois, le témoin aurait mis plus longtemps : jusqu'à autant de fois qu'il a de cœurs.
+            limite = VUS[tuple(sab["cmd"])][0] * (os.cpu_count() or 1) + MARGE
+            code, sortie = jouer(sab["cmd"] + ["--test-threads=1"], limite)
             if code != 0 and tombees(sortie):
                 return f"TOMBE, un fil à la fois (une épreuve graphique s'était sautée) : {dire(tombees(sortie))}"
         if tombees(sortie):
@@ -286,6 +355,8 @@ def lancer(sab):
             return "PASSE (épreuve aveugle !)"
         dernieres = [l for l in sortie.splitlines() if l.strip()][-1:] or [""]
         return f"ÉCHOUE SANS ÉPREUVE TOMBÉE (code {code}) : {dernieres[0][:120]}"
+    except NeFinitPas as e:
+        return sans_fin(sab["cmd"], e.sortie)
     finally:
         remettre()
 
@@ -311,6 +382,7 @@ def temoin(cmd):
     if code != 0:
         lignes = sortie.splitlines()
         return "tombe", [l for l in lignes if "panicked at" in l or "error[" in l or "FAILED" in l][:6] or lignes[-6:]
+    VUS[tuple(cmd)] = (DUREE[0], finies(sortie))
     n = passees(sortie)
     if n == 0:
         return "vide", ["aucune épreuve ne répond à ce filtre"]
