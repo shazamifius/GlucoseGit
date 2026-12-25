@@ -1,4 +1,4 @@
-//! **Qui a écrit, pour qui n'a qu'une membrane** (fiche 559) : « toi », « l'utilisateur », « une autre IA ».
+//! **Qui a écrit, pour qui n'a qu'une membrane** (fiche 559) : « toi », « un humain », « une autre IA ».
 //! Jamais un nom, jamais une date : ils diraient qui d'autre travaille ici, et quand.
 
 use super::noms::Noms;
@@ -8,8 +8,9 @@ use crate::store::journal::{signer_d_internet, Provenance, Provenances};
 use std::collections::HashMap;
 
 pub const TOI: &str = "toi";
-/// Lui, ou un autre humain de ce canevas : dire lequel dirait qu'il est partagé.
-pub const L_UTILISATEUR: &str = "l'utilisateur";
+/// L'utilisateur, ou un autre humain de ce canevas. Dire lequel dirait qu'il est partagé ; dire « l'utilisateur »
+/// pour tous donnerait aux mots d'un invité l'autorité de celui à qui l'IA obéit.
+pub const UN_HUMAIN: &str = "un humain";
 pub const UNE_AUTRE: &str = "une autre IA";
 
 /// Ce que `ecrits` dit des nœuds qu'elle voit, dans ces mots-là, sous leurs noms à elle.
@@ -35,7 +36,7 @@ fn sans_nom(p: &Provenance, moi: &Auteur) -> Provenance {
         let dit = match auteur {
             Some(a) if a.id == moi.id => TOI,
             Some(a) if a.agent => UNE_AUTRE,
-            _ => L_UTILISATEUR,
+            _ => UN_HUMAIN,
         };
         if !par.iter().any(|d| d == dit) {
             par.push(dit.to_string());

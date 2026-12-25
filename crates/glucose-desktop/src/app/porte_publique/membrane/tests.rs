@@ -359,12 +359,12 @@ fn acces_559_qui_a_ecrit_se_lit_sans_nom() {
         let ecrit = n.get("ecrit").map(Json::ecrire).unwrap_or_default();
         (ecrit, n.get("internet").is_some())
     };
-    assert_eq!(de("a"), (r#"{"par":["l'utilisateur"]}"#.into(), false));
-    assert_eq!(de("b"), (r#"{"par":["l'utilisateur"]}"#.into(), false));
-    let deux = r#"{"par":["l'utilisateur","une autre IA"]}"#;
+    assert_eq!(de("a"), (r#"{"par":["un humain"]}"#.into(), false));
+    assert_eq!(de("b"), (r#"{"par":["un humain"]}"#.into(), false));
+    let deux = r#"{"par":["un humain","une autre IA"]}"#;
     assert_eq!(de("c"), (deux.into(), true));
     assert_eq!(de("n"), (r#"{"par":["toi"]}"#.into(), false));
-    for nom in ["Bob", "laude", "Meta", "humain", "2026"] {
+    for nom in ["Bob", "laude", "Meta", "\"humain", "2026"] {
         assert!(!lu.contains(nom), "{nom}\n{lu}");
     }
 }

@@ -130,7 +130,7 @@ fn lien<'a>(id: &'a str, source: &'a str, cible: &'a str) -> Lien<'a> {
     }
 }
 
-/// **Qui a écrit, sans aucun nom** (fiche 559) : elle, l'utilisateur, une autre IA ; et si cette autre vient
+/// **Qui a écrit, sans aucun nom** (fiche 559) : elle, un humain, une autre IA ; et si cette autre vient
 /// d'internet.
 #[test]
 fn enclos_1_qui_a_ecrit_se_lit_sans_nom() {
@@ -140,12 +140,12 @@ fn enclos_1_qui_a_ecrit_se_lit_sans_nom() {
     /// Ce que l'histoire en sait, les autres mains, ce qu'elle lit, et si la marque y est.
     type Cas<'a> = (&'a [&'a str], Vec<Auteur>, &'a [&'a str], bool);
     let cas: [Cas<'_>; 6] = [
-        (&["humain"], vec![], &["l'utilisateur"], false),
+        (&["humain"], vec![], &["un humain"], false),
         (&["agent Meta"], vec![agent("Meta")], &["toi"], false),
         (
             &["Bob", "humain", "agent claude"],
             vec![Auteur::d_un_participant("b0b", "Bob"), agent("claude")],
-            &["l'utilisateur", "une autre IA"],
+            &["un humain", "une autre IA"],
             false,
         ),
         (
@@ -157,7 +157,7 @@ fn enclos_1_qui_a_ecrit_se_lit_sans_nom() {
         (
             &["Meta"],
             vec![Auteur::d_un_participant("x", "Meta")],
-            &["l'utilisateur"],
+            &["un humain"],
             false,
         ),
         (
