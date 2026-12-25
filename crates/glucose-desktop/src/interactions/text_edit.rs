@@ -81,10 +81,12 @@ impl GlucoseApp {
             return;
         }
         let (id, texte) = (s.ann_id.clone(), s.buffer.clone());
-        self.store.begin_live_edit();
-        self.ecrire_la_saisie(&id, &texte);
-        self.store
-            .end_live_edit_etiquete(self.etiquette_de_la_saisie());
+        self.de_sa_main(|app| {
+            app.store.begin_live_edit();
+            app.ecrire_la_saisie(&id, &texte);
+            app.store
+                .end_live_edit_etiquete(app.etiquette_de_la_saisie());
+        });
     }
 
     /// Le noyau écrit le texte **et** fait suivre les ancres des flèches qui y désignent un passage,

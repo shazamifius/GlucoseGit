@@ -7,8 +7,17 @@
 use crate::app::GlucoseApp;
 use crate::interactions::tools::text_card;
 use crate::ui::question::{Question, Reponse, Suite};
+use glucose_core::store::journal::Main;
 
 impl GlucoseApp {
+    /// **Ce que l'utilisateur tape est de sa main**, même écrit au milieu de l'appel d'une IA : pendant
+    /// l'appel, le journal signe du nom de l'IA, et son texte à lui aurait porté ce nom.
+    pub(super) fn de_sa_main(&mut self, geste: impl FnOnce(&mut Self)) {
+        let main = std::mem::replace(&mut self.store.journal.main, Main::Humain);
+        geste(self);
+        self.store.journal.main = main;
+    }
+
     /// **Après ce qu'un autre a fait** : la saisie a-t-elle encore sa place ?
     pub(crate) fn suivre_la_saisie_delogee(&mut self) {
         let Some(s) = self.editing_session.as_ref() else {
@@ -56,7 +65,7 @@ impl GlucoseApp {
         let id = self.store.generate_id("text");
         let r = &self.renderer;
         let carte = text_card(&r.typography, &r.math, &id, x, y, s.buffer.clone());
-        self.store.add_annotation(&tableau, carte);
+        self.de_sa_main(|app| app.store.add_annotation(&tableau, carte));
         self.ui.show_toast_a_lire(
             "Le nœud où tu écrivais vient d'être supprimé par quelqu'un d'autre. Ton texte continue ici, dans une carte neuve.",
         );

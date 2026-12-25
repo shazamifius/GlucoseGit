@@ -140,6 +140,46 @@ fn delogee_330_une_ia_retire_le_noeud_dans_un_canevas_a_soi() {
     assert_eq!(textes(&app, &ici), [TAPE]);
 }
 
+/// **Ce que l'utilisateur tape est signé de lui**, même quand une IA agit au milieu de sa frappe : ce qui
+/// est déjà écrit entre au document pendant l'appel, et la carte neuve naît pendant l'appel.
+#[test]
+fn delogee_ce_qu_il_tape_reste_signe_de_lui() {
+    use crate::agents::outils::Portee;
+    use crate::agents::protocole::Appel;
+    use glucose_core::store::journal::Main;
+    let ia = || Main::Agent("claude".into());
+    for (nom, arguments, voulues) in [
+        (
+            "glucose_poser_texte",
+            r#"{"id":"n","texte":"De l'IA."}"#,
+            vec![Main::Humain, ia()],
+        ),
+        (
+            "glucose_retirer",
+            r#"{"ids":["c1"]}"#,
+            vec![Main::Humain, ia(), Main::Humain],
+        ),
+    ] {
+        let mut app = application(&dossier("delogee-signe"));
+        noter(&mut app, "c1", "à plusieurs");
+        app.start_text_edit("c1".into(), "à plusieurs".into());
+        app.apply_text_command(Command::Insert(", dix minutes de note".into()), false);
+        app.store.journal.prendre_les_ecrits_signes();
+        let appel = Appel {
+            nom: nom.into(),
+            arguments: Json::lire(arguments).expect("du JSON"),
+            client: "claude".into(),
+            portee: Portee::MACHINE,
+            id: Json::Nul,
+            moderne: true,
+        };
+        app.executer_dans_sa_portee(&appel).expect("fait");
+        let ecrits = app.store.journal.prendre_les_ecrits_signes();
+        let mains: Vec<Main> = ecrits.into_iter().map(|e| e.main).collect();
+        assert_eq!(mains, voulues, "{nom}");
+    }
+}
+
 /// **La salle ne laisse plus Bob écrire** : son texte reste à l'écran, avec la raison ; il le copie, Échap compris.
 #[test]
 fn delogee_331_la_lecture_seule_laisse_le_texte_a_copier() {
