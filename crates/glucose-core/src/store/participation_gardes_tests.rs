@@ -263,7 +263,6 @@ fn lecteur_1_ce_qui_echappe_au_refus_se_defait_et_se_compte() {
 
 /// **Le filet du lecteur** (CLIENT-1) : un geste posé pendant qu'on écrivait, que la salle refuse
 /// avant qu'il parte (« ce code ne fait que lire »), ne part pas — il se défait ici, et se compte.
-/// Le journal refuse déjà ceux d'un lecteur (LECTEUR-1) : seul ce chemin atteint le filet.
 #[test]
 fn client_1_un_geste_d_avant_le_refus_ne_part_pas() {
     let (_salle, mut alice, _bob) = depart();

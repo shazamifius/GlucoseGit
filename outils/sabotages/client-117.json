@@ -146,7 +146,7 @@
       "glucose-core",
       "--lib",
       "--",
-      "client_1"
+      "lecteur_1"
     ]
   },
   {
