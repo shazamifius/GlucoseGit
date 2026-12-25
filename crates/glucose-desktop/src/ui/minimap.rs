@@ -18,7 +18,15 @@ use glucose_core::store::Store;
 use tiny_skia::{Pixmap, Rect};
 
 mod fond;
+pub mod presence;
 pub mod taille;
+
+/// **La minicarte, telle qu'elle est réglée** : sa taille, et quand elle se montre.
+#[derive(Default)]
+pub struct Reglee {
+    pub taille: taille::Taille,
+    pub presence: presence::Presence,
+}
 
 /// Le fond de la minimap, gardé d'une image à l'autre.
 ///
@@ -143,11 +151,24 @@ pub const BORD: f32 = 12.0;
 /// **L'emprise de la minimap** `(x, y, largeur, hauteur)` : la taille choisie ([`taille::cotes`]),
 /// calée au coin bas-droit de ce que le système laisse voir ([`super::UiState::ecran_visible`]). La
 /// minimap s'y dessine, et les barres du bas l'évitent ([`super::bas::poser`]) : une seule géométrie.
-/// Rien quand le clavier du téléphone tient le bas.
+/// Rien quand le clavier du téléphone tient le bas, ni quand elle ne fait que passer : les barres
+/// sauteraient au-dessus d'elle, puis redescendraient, à chaque mouvement de la vue.
 pub fn emprise(visible: Visible, s: f32) -> Option<(f32, f32, f32, f32)> {
+    (visible.minicarte_tient && !visible.clavier).then(|| au_repos(visible, s))
+}
+
+/// Sa place dans son coin, quand rien ne l'en écarte.
+fn au_repos(visible: Visible, s: f32) -> (f32, f32, f32, f32) {
     let (w, h) = taille::cotes(visible, s);
-    let place = (visible.w - w - BORD * s, visible.h - h - BORD * s, w, h);
-    (!visible.clavier).then_some(place)
+    (visible.w - w - BORD * s, visible.h - h - BORD * s, w, h)
+}
+
+/// **Là où elle se voit à cette image**, et là où le doigt la trouve : dans son coin, ou au-dessus de ce
+/// qui le tient quand elle ne fait que passer ([`presence`]). Rien quand elle est partie.
+pub fn place(visible: Visible, s: f32) -> Option<(f32, f32, f32, f32)> {
+    let (x, y, w, h) = au_repos(visible, s);
+    let monte = visible.minicarte_dessous?.round();
+    (visible.minicarte_opacite > 0.0 && !visible.clavier).then_some((x, y - monte, w, h))
 }
 
 /// `visible` : ce que le système laisse voir (BORD-1) — la minimap s'accroche à son coin ; le
@@ -161,7 +182,7 @@ pub fn layout_minimap(
 ) -> Option<MinimapBounds> {
     let board = store.active_board()?;
     let s = crate::theme::clamp_ui_scale(scale);
-    let (mm_x, mm_y, mm_w, mm_h) = emprise(visible, s)?;
+    let (mm_x, mm_y, mm_w, mm_h) = place(visible, s)?;
     let header_h = TOTAL_HEADER_HEIGHT * s;
 
     let vp = &board.viewport;
@@ -273,7 +294,10 @@ pub fn render_minimap(
     let Some(mb) = tenir_la_minimap(store, (theme, sens), (w, h), (scale, visible), cache) else {
         return;
     };
-    for m in morceaux(cache, theme, (&mb, scale)).into_iter().flatten() {
+    for m in morceaux(cache, theme, (&mb, scale, visible.minicarte_opacite))
+        .into_iter()
+        .flatten()
+    {
         m.poser(pixmap);
     }
 }
@@ -286,7 +310,7 @@ pub fn render_minimap(
 pub(super) fn morceaux<'a>(
     cache: &'a Option<MinimapCache>,
     theme: &Theme,
-    (mb, scale): (&MinimapBounds, f32),
+    (mb, scale, opacite): (&MinimapBounds, f32, f32),
 ) -> [Option<super::chrome::Morceau<'a>>; 3] {
     let s = crate::theme::clamp_ui_scale(scale);
     let tampon = |nom, dessins, pixmap| super::chrome::Morceau::Tampon {
@@ -295,11 +319,16 @@ pub(super) fn morceaux<'a>(
         pixmap,
         origine: (mb.mm_x, mb.mm_y),
         melange: glucose_core::report::Melange::Composer,
+        opacite,
     };
     let c = cache.as_ref();
     let cadre = c.map(|c| tampon("minimap", c.dessins_du_cadre, &c.cadre));
     let contenu = c.map(|c| tampon("minimap-contenu", c.dessins, &c.contenu));
-    let vue = super::chrome::Morceau::Cadre(cadre_de_la_vue(theme, mb, s));
+    let mut filets = cadre_de_la_vue(theme, mb, s);
+    for f in &mut filets {
+        f.couleur.apply_opacity(opacite);
+    }
+    let vue = super::chrome::Morceau::Cadre(filets);
     [cadre, contenu, Some(vue)]
 }
 

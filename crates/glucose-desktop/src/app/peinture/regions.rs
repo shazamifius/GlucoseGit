@@ -114,7 +114,12 @@ impl GlucoseApp {
         let ecran = ((l as f32, h as f32), pointer);
         let confiee = ChromeConfiee::de(&self.store, &mut self.ui, kit, ecran);
         let morceaux = confiee.sous_le_cadre().iter().chain(confiee.sur_le_cadre());
-        let mut poses: Vec<(Cle, Pose)> = morceaux.map(|a| (a.cle.clone(), a.pose)).collect();
+        // Ce qui s'efface garde ses pixels : c'est son opacité qui change, et sa place se repeint.
+        let cle = |a: &crate::renderer::voies::APoser| match a.pose.opacite {
+            1.0 => a.cle.clone(),
+            o => Cle::from(format!("{:?}~{o}", a.cle)),
+        };
+        let mut poses: Vec<(Cle, Pose)> = morceaux.map(|a| (cle(a), a.pose)).collect();
         // Le mode référence et la lecture n'ont pas de panneaux (fiche 51 § 5, fiche 67).
         if !self.ui.sans_interface() {
             // Un panneau que son tampon refuse s'y dessine, comme sur la voie graphique : le

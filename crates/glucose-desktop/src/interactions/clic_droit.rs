@@ -44,7 +44,7 @@ impl GlucoseApp {
             crate::ui::couleurs::sommet_des_barres(store, typo, (visible, ecran.scale))
         });
         let s = crate::theme::clamp_ui_scale(ecran.scale);
-        let carte = crate::ui::minimap::emprise(visible, s);
+        let carte = crate::ui::minimap::place(visible, s);
         y < ecran.header_h
             || barres.is_some_and(|sommet| y >= sommet)
             || carte

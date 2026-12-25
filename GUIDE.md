@@ -41,6 +41,7 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 | **Poser un signet** | `Ctrl+1` à `Ctrl+9` : la vue actuelle est retenue dans ce signet |
 | **Revenir à un signet** | `1` à `9` : la vue y vole, à la bonne échelle |
 | **Voyager par la minimap** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
+| **Régler la minimap** | *Réglages → Minicarte…* : sa taille, et quand elle se montre : toujours, quand la vue bouge, ou jamais. Au téléphone, elle ne paraît d'abord que quand la vue bouge |
 | **Changer de tableau** | cliquer un onglet ; `+` crée un nouveau tableau |
 | **Gérer les onglets** | double-clic pour renommer ; glisser pour ranger ; la croix supprime (`Ctrl+Z` le rend) ; clic droit : renommer, supprimer, nouveau tableau, **importer un document** dans un onglet neuf. Un fichier `.glucose` lâché sur la barre d'onglets s'y ajoute aussi |
 | **Importer un canevas d'Obsidian** | `Ctrl+O`, ou clic droit sur les onglets › importer un document, et choisir un `.canvas` : il entre dans un onglet neuf. S'il nomme des fichiers, Glucose demande le dossier où les lire, et n'ouvre rien ailleurs. Un nœud qui montre une section d'une note ne prend que cette section. Une flèche garde ses deux bouts ; Glucose choisit de quel côté elle s'attache. Ce qui n'a pas d'équivalent est compté et dit |

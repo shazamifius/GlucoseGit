@@ -47,14 +47,19 @@ fn barres(
     ecran: (f32, f32),
     k: f32,
 ) -> Vec<(&'static str, Rect, Vec<Rect>)> {
+    barres_dans(store, typo, crate::ui::visible::Visible::nu(ecran), k)
+}
+
+/// Les mêmes, sur cet écran-là : ce que la minicarte y fait compris.
+fn barres_dans(
+    store: &Store,
+    typo: &Typography,
+    visible: Visible,
+    k: f32,
+) -> Vec<(&'static str, Rect, Vec<Rect>)> {
     let mut v = Vec::new();
     for origine in [Origine::Commune, Origine::Individuelle] {
-        if let Some(b) = action_bar::layout_action_bar(
-            store,
-            typo,
-            (crate::ui::visible::Visible::nu(ecran), k),
-            origine,
-        ) {
+        if let Some(b) = action_bar::layout_action_bar(store, typo, (visible, k), origine) {
             v.push((
                 "l'action",
                 b.rect,
@@ -62,21 +67,14 @@ fn barres(
             ));
         }
     }
-    if let Some(b) = options_de_fleche::layout_options_de_fleche(
-        store,
-        typo,
-        crate::ui::visible::Visible::nu(ecran),
-        k,
-    ) {
+    if let Some(b) = options_de_fleche::layout_options_de_fleche(store, typo, visible, k) {
         v.push((
             "les flèches",
             b.rect,
             b.boutons.iter().map(|b| b.rect).collect(),
         ));
     }
-    if let Some(b) =
-        couleurs::layout_barre_de_couleur(store, typo, crate::ui::visible::Visible::nu(ecran), k)
-    {
+    if let Some(b) = couleurs::layout_barre_de_couleur(store, typo, visible, k) {
         v.push((
             "la couleur",
             b.rect,
@@ -362,4 +360,69 @@ fn test_bas_7_aucun_filet_n_ouvre_une_rangee() {
             assert!(a_gauche, "{points} points : le filet {fx} ouvre sa rangée");
         }
     }
+}
+
+/// **La minicarte de passage** : les barres restent où elles sont sans elle, et elle se montre entière,
+/// au-dessus d'elles et du message, ou pas du tout. Un téléphone couché, avec trois barres, n'a pas la place.
+#[test]
+fn minicarte_575_de_passage_rien_ne_la_couvre_et_rien_ne_bouge() {
+    use crate::ui::minimap::{place, presence};
+    let typo = Typography::new();
+    let (mut montees, mut sans_place, mut au_coin) = (0, 0, 0);
+    for (nom, store) in selections() {
+        for (l, h) in [
+            (360.0, 780.0),
+            (780.0, 360.0),
+            (393.0, 873.0),
+            (1440.0, 900.0),
+        ] {
+            for (k, message) in [(1.0_f32, false), (1.0, true), (2.75, false), (2.75, true)] {
+                let ecran = (l * k, h * k);
+                let mut ui = crate::ui::UiState::new();
+                ui.scale_factor = k;
+                ui.current_toast = None;
+                if message {
+                    ui.show_toast(
+                        "Un message assez long pour prendre toute la largeur du téléphone",
+                    );
+                }
+                ui.minicarte.presence = presence::Presence::de(presence::Quand::QuandCaBouge);
+                let avant = barres_dans(&store, &typo, ui.ecran_visible(ecran), k);
+                ui.minicarte.presence.eveiller(std::time::Instant::now());
+                presence::tenir(&store, &mut ui, &typo, ecran);
+                let visible = ui.ecran_visible(ecran);
+                let ou = format!("{nom}, {l} x {h} à {k}, message : {message}");
+                let posees = barres_dans(&store, &typo, visible, k);
+                assert_eq!(posees, avant, "{ou} : une barre a bougé");
+                let Some(carte) = place(visible, ui.scale()) else {
+                    sans_place += 1;
+                    continue;
+                };
+                assert!(carte.1 >= ui.header_height(), "{ou} : sous la bande");
+                for (barre, rect, _) in &posees {
+                    assert!(
+                        !croisent(carte, *rect),
+                        "{ou} : {barre} {rect:?} couvre {carte:?}"
+                    );
+                }
+                if let Some(t) = &ui.current_toast {
+                    let bas = crate::ui::toast::bas_du_toast(Some(&store), &typo, (visible, k));
+                    let (r, _) =
+                        crate::ui::toast::placer_le_toast(&t.message, &typo, (visible, bas), k);
+                    assert!(
+                        !croisent(carte, r),
+                        "{ou} : le message {r:?} couvre {carte:?}"
+                    );
+                }
+                match visible.minicarte_dessous {
+                    Some(d) if d > 0.0 => montees += 1,
+                    _ => au_coin += 1,
+                }
+            }
+        }
+    }
+    assert!(
+        montees > 0 && sans_place > 0 && au_coin > 0,
+        "aveugle : {montees} montées, {sans_place} sans place, {au_coin} dans son coin"
+    );
 }

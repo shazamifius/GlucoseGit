@@ -152,6 +152,7 @@ pub(super) fn morceau(ui: &UiState) -> Option<super::chrome::Morceau<'_>> {
         pixmap: bv.pixmap.as_ref()?,
         origine: bv.origine,
         melange: glucose_core::report::Melange::Composer,
+        opacite: 1.0,
     })
 }
 

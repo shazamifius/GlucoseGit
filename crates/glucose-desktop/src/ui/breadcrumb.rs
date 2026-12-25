@@ -244,6 +244,7 @@ pub(super) fn morceau<'a>(
         pixmap: &cache.pixmap,
         origine: (0.0, cache.haut),
         melange: glucose_core::report::Melange::Composer,
+        opacite: 1.0,
     })
 }
 

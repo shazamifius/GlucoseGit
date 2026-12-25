@@ -122,7 +122,7 @@
  {
   "nom": "455 — l'écran visible l'oublie",
   "fichier": "crates/glucose-desktop/src/ui/visible.rs",
-  "avant": "            minicarte: self.taille_minicarte,",
+  "avant": "            minicarte: self.minicarte.taille,",
   "apres": "            minicarte: Taille::default(),",
   "cmd": [
    "bash",
@@ -142,8 +142,8 @@
  {
   "nom": "455 — la taille ne s'écrit pas",
   "fichier": "crates/glucose-desktop/src/app/minicarte_reglage.rs",
-  "avant": "    std::fs::write(reglages.join(FICHIER), taille.0.to_string())",
-  "apres": "    let _ = taille;\n    Ok(())",
+  "avant": "retenir(&self.lancement.reglages, FICHIER, &taille.0.to_string())",
+  "apres": "Ok::<(), std::io::Error>(())",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -162,7 +162,7 @@
  {
   "nom": "455 — le lancement ne la relit pas",
   "fichier": "crates/glucose-desktop/src/app/reglages.rs",
-  "avant": "        self.ui.taille_minicarte = super::minicarte_reglage::retenue(&dossier);\n",
+  "avant": "        self.ui.minicarte.taille = super::minicarte_reglage::retenue(&dossier);\n",
   "apres": "",
   "cmd": [
    "bash",

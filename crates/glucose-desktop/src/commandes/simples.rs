@@ -356,7 +356,11 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 104] = [
         "mises.a.jour",
         "Version et mises à jour…",
     ),
-    (Commande::Minicarte, "minicarte", "Taille de la minicarte…"),
+    (
+        Commande::Minicarte,
+        "minicarte",
+        "Minicarte : sa taille, quand elle se montre…",
+    ),
     (Commande::Reglages, "reglages", "Réglages…"),
     (
         Commande::Collaborer,

@@ -51,6 +51,8 @@ pub enum Morceau<'a> {
         pixmap: &'a Rc<Pixmap>,
         origine: (f32, f32),
         melange: Melange,
+        /// 1 partout, sauf pour ce qui s'efface sur place (la minicarte de passage).
+        opacite: f32,
     },
     /// Des filets sur la grille de pixels : le rectangle de la vue, sur la minimap.
     Cadre(Vec<Rectangle>),
@@ -64,9 +66,10 @@ impl Morceau<'_> {
                 pixmap: tampon,
                 origine,
                 melange,
+                opacite,
                 ..
             } => {
-                crate::composition::poser(pixmap, tampon, *origine, *melange);
+                crate::composition::poser_fondu(pixmap, tampon, *origine, (*melange, *opacite));
             }
             Self::Cadre(filets) => {
                 for f in filets {
@@ -121,11 +124,16 @@ pub fn parcourir(
     // marque de ce dépôt à absorber ce qui la précède (fiche 19 § 4.4, 22 § 5.4, 23 § 2).
     crate::perf::stage("ariane");
 
+    minimap::presence::tenir(store, ui, typo, taille);
     let mise = (ui.scale_factor, ui.ecran_visible(taille));
     if let Some(mb) =
         minimap::tenir_la_minimap(store, (theme, sens), taille, mise, &mut ui.minimap_cache)
     {
-        let morceaux = minimap::morceaux(&ui.minimap_cache, theme, (&mb, ui.scale_factor));
+        let morceaux = minimap::morceaux(
+            &ui.minimap_cache,
+            theme,
+            (&mb, mise.0, mise.1.minicarte_opacite),
+        );
         morceaux.into_iter().flatten().for_each(&mut recevoir);
     }
     rail::tenir_le_rail(ui, typo, theme, taille);
@@ -185,6 +193,7 @@ impl ChromeConfiee {
                 dessins,
                 pixmap,
                 origine,
+                opacite,
                 ..
             } => {
                 let cle = format!("chrome:{nom}@{dessins}");
@@ -198,7 +207,7 @@ impl ChromeConfiee {
                     y: origine.1.round(),
                     largeur: pixmap.width() as f32,
                     hauteur: pixmap.height() as f32,
-                    opacite: 1.0,
+                    opacite,
                     angle: 0.0,
                     fenetre: Pose::TOUT,
                     bornes: Pose::PARTOUT,

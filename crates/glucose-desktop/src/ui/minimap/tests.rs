@@ -294,7 +294,7 @@ fn une_image(
     let mise = (s, Visible::nu(ecran));
     let mb = tenir_la_minimap(store, (&theme, &sens), ecran, mise, cache).expect("la carte");
     let (mut tampons, mut vue) = (Vec::new(), Vec::new());
-    for m in super::morceaux(cache, &theme, (&mb, s))
+    for m in super::morceaux(cache, &theme, (&mb, s, 1.0))
         .into_iter()
         .flatten()
     {
@@ -513,7 +513,7 @@ fn bug_184_une_lettre_ne_redessine_la_minicarte_qu_une_fois() {
             ui.ecran_visible((1_080.0, 2_400.0)),
         )
         .expect("la carte");
-        let marques = super::morceaux(&ui.minimap_cache, &Theme::dark(), (&mb, s)).map(|m| {
+        let marques = super::morceaux(&ui.minimap_cache, &Theme::dark(), (&mb, s, 1.0)).map(|m| {
             m.and_then(|m| match m {
                 crate::ui::chrome::Morceau::Tampon { dessins, .. } => Some(dessins),
                 _ => None,

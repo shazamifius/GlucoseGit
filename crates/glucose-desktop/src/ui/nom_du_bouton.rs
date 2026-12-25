@@ -163,5 +163,6 @@ pub(in crate::ui) fn morceau(ui: &UiState) -> Option<super::chrome::Morceau<'_>>
         pixmap: &c.pixmap,
         origine: c.origine,
         melange: Melange::Composer,
+        opacite: 1.0,
     })
 }

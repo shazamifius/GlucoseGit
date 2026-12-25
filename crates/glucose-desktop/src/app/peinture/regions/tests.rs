@@ -2,6 +2,7 @@
 //! nœud glissé sous la minimap ne l'efface plus.
 
 use crate::app::GlucoseApp;
+use crate::salissure::Region;
 use glucose_core::types::{Annotation, Viewport};
 
 /// La fenêtre que l'application croit avoir sans écran — celle où les guides se salissent.
@@ -148,6 +149,41 @@ fn test_bug_50_un_morceau_de_chrome_qui_bouge_efface_sa_place_d_avant() {
         ecart, None,
         "par régions ≠ complète (premier pixel, nombre)"
     );
+}
+
+/// Une minicarte de passage s'en va sans que rien d'autre ne change : sa place se repeint.
+#[test]
+fn minicarte_575_partie_elle_ne_laisse_rien() {
+    use crate::ui::minimap::presence::{Presence, Quand};
+    let ecart = changer_la_chrome_pendant_le_geste(|app| {
+        app.ui.minicarte.presence = Presence::de(Quand::Jamais);
+    });
+    assert_eq!(
+        ecart, None,
+        "par régions ≠ complète (premier pixel, nombre)"
+    );
+}
+
+/// **Pendant qu'elle s'efface**, ses pixels restent les mêmes : c'est son opacité qui doit la faire repeindre.
+#[test]
+fn minicarte_575_qui_s_efface_se_repeint() {
+    use crate::ui::minimap::presence::{Presence, Quand};
+    use std::time::{Duration, Instant};
+    let mut app = application((100.0, 120.0));
+    app.une_image_sans_fenetre(TAILLE);
+    app.ui.minicarte.presence = Presence::de(Quand::QuandCaBouge);
+    let il_y_a = Instant::now().checked_sub(Duration::from_millis(1100));
+    app.ui
+        .minicarte
+        .presence
+        .eveiller(il_y_a.expect("une heure"));
+    app.chrome_changee(TAILLE);
+    let (x, y) = (TAILLE.0 - 60, TAILLE.1 - 60);
+    std::thread::sleep(Duration::from_millis(20));
+    let changees = app.chrome_changee(TAILLE).expect("la sonde");
+    let elle =
+        |r: &Region| (r.x..r.x + r.largeur).contains(&x) && (r.y..r.y + r.hauteur).contains(&y);
+    assert!(changees.iter().any(elle), "{changees:?}");
 }
 
 #[test]

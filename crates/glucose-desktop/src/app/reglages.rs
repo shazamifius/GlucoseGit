@@ -17,7 +17,8 @@ pub(super) const CERTIFICATS: Reponse = Reponse::Choix(5);
 impl GlucoseApp {
     /// **Au lancement** : le dossier des réglages, et ceux que l'image lit.
     pub(crate) fn retrouver_les_reglages(&mut self, dossier: std::path::PathBuf) {
-        self.ui.taille_minicarte = super::minicarte_reglage::retenue(&dossier);
+        self.ui.minicarte.taille = super::minicarte_reglage::retenue(&dossier);
+        self.ui.minicarte.presence = super::minicarte_reglage::presence_retenue(&dossier);
         self.lancement.reglages = dossier;
     }
 
@@ -47,8 +48,9 @@ impl GlucoseApp {
             false => "Fichier abîmé : Glucose demande avant de le réparer.",
         };
         let minicarte = self.pour_cent_de_la_minicarte();
+        let presence = self.presence_de_la_minicarte();
         let mut choix = vec![
-            ("Taille de la minicarte…".to_string(), MINICARTE),
+            ("Minicarte…".to_string(), MINICARTE),
             ("Version et mises à jour…".to_string(), MISES_A_JOUR),
             ("Copie de secours en .md…".to_string(), COPIE),
         ];
@@ -74,7 +76,7 @@ impl GlucoseApp {
         let question = Question {
             titre: "Réglages".into(),
             texte: format!(
-                "{gere}{version}.\nMinicarte : {minicarte} % de sa taille d'origine.\n{maj}\n{copie}\n{reparer}{certificats}{documents}"
+                "{gere}{version}.\nMinicarte : {minicarte} % de sa taille d'origine ; se montre : {presence}.\n{maj}\n{copie}\n{reparer}{certificats}{documents}"
             ),
             choix,
             ..Default::default()

@@ -10,6 +10,7 @@
 //! ne laissaient voir du texte qu'on écrit qu'une bande étroite. Elles s'effacent tant qu'il est
 //! là, et reviennent quand il rentre : aucun bouton n'est perdu, le geste retour les rend.
 
+use super::minimap::presence::Quand;
 use super::minimap::taille::Taille;
 use super::UiState;
 
@@ -19,6 +20,12 @@ pub struct Visible {
     pub w: f32,
     pub h: f32,
     pub minicarte: Taille,
+    /// Elle garde son coin, et les barres l'évitent ; sinon elle ne fait que passer, au-dessus d'elles.
+    pub minicarte_tient: bool,
+    /// Son opacité à cette image, de 0 (partie) à 1 (là).
+    pub minicarte_opacite: f32,
+    /// Ce qui la porte, en pixels au-dessus de son coin ; `None` : pas la place, elle ne se montre pas.
+    pub minicarte_dessous: Option<f32>,
     /// Le clavier du téléphone est sorti : ni barre de sélection, ni minicarte.
     pub clavier: bool,
 }
@@ -36,6 +43,9 @@ impl Visible {
             w,
             h,
             minicarte: Taille::default(),
+            minicarte_tient: true,
+            minicarte_opacite: 1.0,
+            minicarte_dessous: Some(0.0),
             clavier: false,
         }
     }
@@ -52,7 +62,10 @@ impl UiState {
         Visible {
             w: w - self.marges.droite,
             h: h - self.sous(),
-            minicarte: self.taille_minicarte,
+            minicarte: self.minicarte.taille,
+            minicarte_tient: self.minicarte.presence.quand == Quand::Toujours,
+            minicarte_opacite: self.minicarte.presence.opacite(),
+            minicarte_dessous: self.minicarte.presence.dessous(),
             clavier: self.marges.clavier > 0.0,
         }
     }

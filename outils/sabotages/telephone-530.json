@@ -40,8 +40,8 @@
  {
   "nom": "La minicarte reste au-dessus du clavier",
   "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
-  "avant": "    (!visible.clavier).then_some(place)",
-  "apres": "    Some(place)",
+  "avant": "visible.minicarte_opacite > 0.0 && !visible.clavier",
+  "apres": "visible.minicarte_opacite > 0.0",
   "cmd": [
    "bash",
    "outils/borne.sh",

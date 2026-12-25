@@ -272,8 +272,8 @@ pub struct UiState {
     pub echelle_choisie: u16,
     /// Le fond de la minimap, déjà dessiné (voir [`MinimapCache`]).
     pub minimap_cache: Option<MinimapCache>,
-    /// Sa taille, qu'il a choisie (fiche 455).
-    pub taille_minicarte: minimap::taille::Taille,
+    /// Sa taille choisie, quand elle se montre, et ce qu'on en voit à cette image.
+    pub minicarte: minimap::Reglee,
     /// La barre et les onglets, déjà dessinés (voir [`bande::BandeCache`]).
     pub bande_cache: Option<bande::BandeCache>,
     /// Le fil d'Ariane, déjà dessiné (voir [`breadcrumb::ArianeCache`]).
@@ -398,7 +398,7 @@ impl UiState {
             scale_factor: 1.0,
             echelle_choisie: 100,
             minimap_cache: None,
-            taille_minicarte: Default::default(),
+            minicarte: Default::default(),
             bande_cache: None,
             ariane_cache: None,
             onglets: onglets::EtatDesOnglets::default(),

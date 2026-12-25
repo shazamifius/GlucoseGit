@@ -114,3 +114,26 @@ fn un_tampon_qui_deborde_se_pose_sans_sortir_de_l_image() {
     let attendu = par_le_rasteriseur(&fond, &tampon, (16, 16), tiny_skia::BlendMode::SourceOver);
     assert_eq!(obtenu.data(), attendu.data());
 }
+
+/// À moitié effacé, un tampon laisse voir la moitié du fond ; opaque, il est posé comme par [`poser`].
+#[test]
+fn minicarte_575_un_tampon_s_efface_sur_place() {
+    let plein = |c: u8| {
+        let mut p = Pixmap::new(4, 4).expect("un tampon");
+        p.fill(tiny_skia::Color::from_rgba8(c, c, c, 255));
+        p
+    };
+    let blanc = plein(255);
+    for (opacite, attendu) in [(1.0, 255), (0.5, 128), (0.0, 0)] {
+        let mut dest = plein(0);
+        let loi = (Melange::Composer, opacite);
+        poser_fondu(&mut dest.as_mut(), &blanc, (1.0, 1.0), loi);
+        let rouge = |x, y| i32::from(dest.pixel(x, y).expect("dedans").red());
+        assert!(
+            (rouge(2, 2) - attendu).abs() <= 1,
+            "{opacite} : {}",
+            rouge(2, 2)
+        );
+        assert_eq!(rouge(0, 0), 0, "rien hors de sa place");
+    }
+}

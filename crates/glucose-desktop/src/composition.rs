@@ -29,6 +29,7 @@
 //! trompés de mode de mélange au moins une fois dans l'histoire du dépôt. Un seul endroit qui
 //! sache poser un tampon, c'est un seul endroit où cette erreur peut exister.
 
+use crate::portee::Portee;
 use glucose_core::occlusion::Boite;
 use glucose_core::report::{reporter, Filtre, Melange, Pose, Vue, VueMut};
 use tiny_skia::{Pixmap, PixmapMut};
@@ -52,6 +53,26 @@ pub fn poser(
         melange,
         Boite::nouvelle(0.0, 0.0, dw, dh),
     )
+}
+
+/// [`poser`], à cette opacité : ce qui s'efface sur place. Opaque, c'est lui, au pixel près.
+pub fn poser_fondu(
+    dest: &mut PixmapMut<'_>,
+    tampon: &Pixmap,
+    (x, y): (f32, f32),
+    (melange, opacite): (Melange, f32),
+) {
+    if opacite >= 1.0 {
+        poser(dest, tampon, (x, y), melange);
+        return;
+    }
+    let peinture = tiny_skia::PixmapPaint {
+        opacity: opacite,
+        ..Default::default()
+    };
+    let (x, y) = (x.round() as i32, y.round() as i32);
+    let droit = tiny_skia::Transform::identity();
+    dest.poser((x, y), tampon.as_ref(), &peinture, droit);
 }
 
 /// **Recopie un rectangle** de `source` — une image de la taille de `dest` — à la même place
