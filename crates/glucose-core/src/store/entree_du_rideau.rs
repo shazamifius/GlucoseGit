@@ -84,3 +84,33 @@ impl Store {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::curtain_model::{create_curtain, CurtainOwner};
+
+    /// **Un document d'avant les noms** : le rideau enfermé s'y appelle comme un onglet, et vient le premier. Sa membrane va
+    /// sur l'onglet, pas en lui.
+    #[test]
+    fn porte_314_un_rideau_d_avant_les_noms_n_est_pas_un_onglet() {
+        let elle = CurtainOwner {
+            id: "Alice".into(),
+            name: "Alice".into(),
+            color: "#ff0000".into(),
+        };
+        let mut rideau = create_curtain("r", elle, 0);
+        rideau.board_id = Some("board-7".into());
+        let mut porte = Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0);
+        if let Annotation::Membrane { curtains, .. } = &mut porte {
+            curtains.push(rideau);
+        }
+        let mut s = Store::new("x");
+        let main = s.project.boards[0].id.clone();
+        let mut enferme = s.project.clone();
+        enferme.boards.insert(0, Board::new("board-7", "Rideau"));
+        enferme.boards[0].annotations.push(porte);
+        s.load_project(enferme);
+        assert_eq!(s.membrane_du_rideau("board-7"), Some((main.as_str(), "m")));
+    }
+}

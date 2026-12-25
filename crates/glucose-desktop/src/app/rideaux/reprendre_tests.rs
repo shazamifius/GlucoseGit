@@ -49,7 +49,7 @@ fn partager_4_un_rideau_repris_attend_la_salle_en_lecture_seule() {
     assert!(!app.ui.reprise_attendue);
     assert_eq!(
         app.dire_les_rideaux().as_deref(),
-        Some(REPRIS),
+        Some(REPRIS_SANS_LES_CODES),
         "sans « refermé »"
     );
     assert_eq!(app.dire_les_rideaux(), None, "une fois");
@@ -117,7 +117,25 @@ fn partager_4_la_reprise_demandee_par_ctrl_z_se_dit() {
     assert!(app.store.reprise_demandee(&ici(&app)));
     app.dire_les_rideaux();
     la_salle_numerote(&mut app);
+    dit_une_fois(&mut app, REPRIS_SANS_LES_CODES);
+}
+
+/// **Qui peut changer les codes l'apprend là** : la salle garde les gestes passés, et qui arrive plus tard les relit.
+#[test]
+fn partager_4_repris_dit_comment_fermer_aux_prochains() {
+    use crate::app::collaborer::{signature::Qui, CanevasPartage, Entree};
+    let mut app = montre();
+    repondre(&mut app, REPRENDRE);
+    app.dire_les_rideaux();
+    la_salle_numerote(&mut app);
+    let (fil, _salle, _confies) = crate::salle::lien::a_l_ecoute();
+    let code = glucose_core::salle::code::Code::neuf([5; 32]);
+    let objets = std::sync::Arc::clone(&app.disque.objets);
+    let qui = Qui::d_epreuve("b0b", "Bob", 0);
+    app.lancement.agents.partage =
+        Some(CanevasPartage::neuf(fil, code, qui, Entree::Dedans, objets));
     dit_une_fois(&mut app, REPRIS);
+    assert!(REPRIS.contains("« Changer les codes »"));
 }
 
 /// **Le réseau tombe pendant qu'elle est en route** : la salle l'a peut-être reçue, et la phrase ne tranche pas. La réponse revient :
@@ -131,7 +149,7 @@ fn partager_4_sans_reponse_rien_ne_se_dit_ferme_ni_ouvert() {
     dit_une_fois(&mut app, SANS_REPONSE);
     app.store.relier_a_la_salle(true);
     la_salle_numerote(&mut app);
-    dit_une_fois(&mut app, REPRIS);
+    dit_une_fois(&mut app, REPRIS_SANS_LES_CODES);
 }
 
 /// **La lettre s'est perdue, et la suivante est revenue** : il n'est pas repris, cela se dit, et la languette le redemande.
@@ -151,7 +169,7 @@ fn partager_4_une_reprise_perdue_se_dit_et_se_redemande() {
     // Le tour de boucle qui envoie la demande la voit d'abord.
     assert_eq!(app.dire_les_rideaux(), None);
     la_salle_numerote(&mut app);
-    dit_une_fois(&mut app, REPRIS);
+    dit_une_fois(&mut app, REPRIS_SANS_LES_CODES);
 }
 
 /// **Un autre document s'ouvre pendant l'attente** : rien ne se dit d'un rideau qui n'y est pas.

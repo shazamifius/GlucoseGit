@@ -8,9 +8,15 @@ use std::time::{Duration, Instant};
 /// Relié, la salle répond d'ordinaire bien avant : en dessous, dire qu'on attend ne ferait que clignoter.
 const PATIENCE: Duration = Duration::from_secs(1);
 
-/// Ce que lit qui a repris son rideau.
+/// Ce que lit qui a repris son rideau, et peut changer les codes : la salle garde les gestes passés, qui arrive plus tard les relit.
 const REPRIS: &str = "Les autres ne voient plus ton rideau. Ce que tu y écris désormais reste chez toi. Ce qu'ils en avaient \
-                      reçu, ils ont pu le garder.";
+                      reçu, ils ont pu le garder. Pour que ceux qui arriveront plus tard n'en aient rien : Collaborer, puis \
+                      « Changer les codes ».";
+
+/// La même, chez qui ne gère pas les codes.
+const REPRIS_SANS_LES_CODES: &str = "Les autres ne voient plus ton rideau. Ce que tu y écris désormais reste chez toi. Ce \
+                                     qu'ils en avaient reçu, ils ont pu le garder. Ceux qui arriveront plus tard peuvent \
+                                     encore le relire, sauf si l'administrateur change les codes.";
 
 /// Le réseau tombe pendant qu'elle est en route : la salle l'a peut-être reçue.
 const SANS_REPONSE: &str = "Pas de réponse du canevas partagé : ton rideau est peut-être encore ouvert aux autres. Vérifie une \
@@ -54,6 +60,10 @@ impl GlucoseApp {
     pub(super) fn suivre_les_reprises(&mut self) -> Suivies {
         let mut suivies = Suivies::default();
         let relie = self.store.partage.as_ref().is_some_and(|p| p.relie());
+        let repris = match self.peut_changer_les_codes() {
+            true => REPRIS,
+            false => REPRIS_SANS_LES_CODES,
+        };
         let store = &self.store;
         let en_route = store.reprises_en_route();
         let attendues = &mut self.lancement.agents.reprises;
@@ -82,7 +92,7 @@ impl GlucoseApp {
                 .is_some_and(|neuf| store.mon_rideau(&neuf) == Some(Ouverture::MoiSeul));
             if ferme {
                 suivies.faites += 1;
-                suivies.phrase = Some(REPRIS);
+                suivies.phrase = Some(repris);
             } else if store.mon_rideau(&a.tableau) == Some(Ouverture::Montre) {
                 let perdue = if relie { PAS_REPRIS } else { SANS_REPONSE };
                 if a.dite != Some(perdue) {

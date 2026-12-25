@@ -72,8 +72,8 @@
  {
   "nom": "ce qui arrive touche tout (l'ancien code)",
   "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
-  "avant": "let geste = ce_qui_arrive(&vivant, project, mes_portes, moi);",
-  "apres": "let geste = vivant.clone();\n                    let _ = (moi, mes_portes.count());",
+  "avant": "let geste = ce_qui_arrive(&vivant, project, moi);",
+  "apres": "let geste = vivant.clone();\n                    let _ = moi;",
   "cmd": [
    "cargo",
    "test",
@@ -86,8 +86,8 @@
  {
   "nom": "à l'arrivée, tous les rideaux personnels sont à moi",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "rideaux_personnels(notes.chain(portes), moi).collect();",
-  "apres": "rideaux_personnels(notes.chain(portes), moi.filter(|_| false)).collect();",
+  "avant": "rideaux_personnels(notes, moi).collect();",
+  "apres": "rideaux_personnels(notes, moi.filter(|_| false)).collect();",
   "cmd": [
    "cargo",
    "test",

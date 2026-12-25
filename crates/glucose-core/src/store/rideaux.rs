@@ -197,9 +197,7 @@ impl Store {
         };
         let mut edits = Vec::new();
         let mut changes = 0;
-        // Dans un rideau qui attend, rien ne s'écrit : ses fiches prennent le nom neuf en se fermant avec lui (`refermer`).
-        let ecrits = (self.project.boards.iter_mut()).filter(|b| !attendent.contains(&b.id));
-        for b in ecrits {
+        for b in &mut self.project.boards {
             for i in 0..b.annotations.len() {
                 let Annotation::Membrane { curtains, .. } = &mut b.annotations[i] else {
                     continue;

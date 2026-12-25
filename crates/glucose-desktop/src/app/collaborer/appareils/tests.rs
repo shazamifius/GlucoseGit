@@ -158,6 +158,7 @@ fn dans_une_salle_administree_un_travailleur_ne_gere_plus_les_codes() {
         app.montrer_collaborer();
         let (q, _) = app.ui.question.as_ref().expect("ouverte");
         let gere = |l: &str| q.choix.iter().any(|c| c.0.starts_with(l));
+        assert_eq!(app.peut_changer_les_codes(), gere("Changer les codes"));
         (
             gere("Changer les codes"),
             gere("Copier le code pour regarder"),

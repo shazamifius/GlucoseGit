@@ -162,6 +162,12 @@ pub(super) fn gere_les_codes(cp: &CanevasPartage) -> bool {
 }
 
 impl GlucoseApp {
+    /// « Changer les codes… » est-il dans ma fenêtre de Collaborer.
+    pub(crate) fn peut_changer_les_codes(&self) -> bool {
+        (self.lancement.agents.partage.as_ref())
+            .is_some_and(|cp| gere_les_codes(cp) && cp.code.peut_ecrire())
+    }
+
     /// Ce que la salle dit d'elle et des accords pour les IA.
     pub(super) fn la_salle_dit(&mut self, mot: Mot) {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {

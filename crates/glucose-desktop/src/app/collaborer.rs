@@ -129,7 +129,7 @@ pub struct CanevasPartage {
 impl CanevasPartage {
     /// **Un partage qui commence** : le fil, le code, qui l'on est, où l'on en est — et le facteur
     /// des photos, qui lit le registre et confie ses lettres au fil.
-    fn neuf(
+    pub(crate) fn neuf(
         lien: Lien,
         code: Code,
         qui: signature::Qui,

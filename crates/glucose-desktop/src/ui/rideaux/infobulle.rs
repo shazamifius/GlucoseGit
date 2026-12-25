@@ -42,7 +42,7 @@ pub fn dire(
         ),
         Geste::Partager if attend => (
             "Rideau en train d'être repris",
-            "les autres le voient encore, et tu ne peux pas y écrire ; un clic pour le laisser ouvert",
+            "les autres le voient encore, et tu ne peux pas y écrire, le temps que le canevas partagé réponde",
         ),
         Geste::Partager => match ouvert {
             Some(Ouverture::Montre) => (

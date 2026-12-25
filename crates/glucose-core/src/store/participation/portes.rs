@@ -82,9 +82,6 @@ impl Store {
         if let Some(p) = self.partage.as_mut() {
             p.portes_reposees.append(&mut revenues);
         }
-        // Rien ne s'y écrit que ma porte : le rideau où elle est peut attendre d'être repris, et ne se lire plus que.
-        let revient = std::mem::replace(&mut self.revient, true);
         self.ecrire_hors_de_la_pile(edits);
-        self.revient = revient;
     }
 }

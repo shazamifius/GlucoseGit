@@ -204,23 +204,6 @@
   ]
  },
  {
-  "nom": "un rideau qui attend fait refuser tous les autres noms",
-  "fichier": "crates/glucose-core/src/store/rideaux.rs",
-  "avant": "filter(|b| !attendent.contains(&b.id));",
-  "apres": "filter(|_| true);",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "participation",
-   "interdit",
-   "rideau"
-  ]
- },
- {
   "nom": "le pas refusé pendant l'attente se perd",
   "fichier": "crates/glucose-core/src/store/participation/pile.rs",
   "avant": "                self.rendre_un_pas(le_pas, en_arriere);\n",
@@ -269,21 +252,6 @@
    "participation",
    "interdit",
    "rideau"
-  ]
- },
- {
-  "nom": "la porte du dedans se perd pendant l'attente",
-  "fichier": "crates/glucose-core/src/store/participation/portes.rs",
-  "avant": "std::mem::replace(&mut self.revient, true)",
-  "apres": "std::mem::replace(&mut self.revient, false)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "attente_13"
   ]
  }
 ]
