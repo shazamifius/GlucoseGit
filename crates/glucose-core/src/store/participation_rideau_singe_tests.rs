@@ -10,9 +10,11 @@ use super::tests::{depart, se_lit_entiere, Salle};
 use super::*;
 use crate::curtain_model::CurtainOwner;
 use crate::hasard::Hasard;
+use crate::store::importer::Reponses;
+use crate::store::lot::Provenance;
 use crate::store::noms_de_tableaux::{est_d_ici, ouvert_par, racine, rideau_dit, rideaux_dits};
 use crate::store::Ouverture;
-use crate::types::{Annotation, CanvasFolder};
+use crate::types::{Annotation, CanvasFolder, Project};
 use std::collections::BTreeMap;
 
 /// **Un pas de la partie** : rien n'y dépend d'un pas voisin, on peut en retirer.
@@ -43,6 +45,8 @@ struct Regle {
     refuser: bool,
     /// On rend un seul nœud à un moment d'avant.
     rendre: bool,
+    /// On copie, on coupe, on colle, d'un rideau au tableau de tous et retour.
+    coller: bool,
 }
 
 const NOMS: [&str; 3] = ["Alice", "Bob", "Alice (mobile)"];
@@ -142,6 +146,8 @@ struct Joueur {
     seule: Vec<String>,
     /// Un nœud revenu porte un nom neuf : ce nom, et le mot qu'il dit.
     revenus: BTreeMap<String, String>,
+    /// Son presse-papiers.
+    lot: Option<Project>,
     /// Le document à des moments d'avant : la Time Machine.
     passes: Vec<Project>,
 }
@@ -158,6 +164,7 @@ impl Joueur {
             ecrits: Vec::new(),
             seule: Vec::new(),
             revenus: BTreeMap::new(),
+            lot: None,
         }
     }
 
@@ -339,6 +346,14 @@ impl Joueur {
             11 if p.lequel.is_multiple_of(3) => {
                 format!("retire {membrane} : {}", self.retirer((tableau, membrane)))
             }
+            11 | 14 if r.coller => {
+                let ou = [vec![tableau.clone()], tous.clone()].concat();
+                self.copier(p, &ou[p.ou % ou.len()])
+            }
+            16 if r.coller && !p.lequel.is_multiple_of(4) => {
+                let ou = [vec![tableau.clone()], tous.clone()].concat();
+                self.coller(p, &ou[p.ou % ou.len()])
+            }
             12 => format!("un rideau dans {membrane} : {}", self.creer(membrane)),
             13 if r.defaire => {
                 let i = p.lequel % self.passes.len();
@@ -393,6 +408,53 @@ impl Joueur {
             self.revenus.insert(nom.clone(), mot);
         }
         format!("rend {id} du moment {i} : {dit:?}, {fait:?}")
+    }
+
+    /// Copie un nœud de ce tableau, membranes comprises ; une fois sur trois, un de ses mots se coupe.
+    fn copier(&mut self, p: &Pas, t: &str) -> String {
+        let la: Vec<String> = textes(&self.s, t).into_keys().collect();
+        let Some(id) = la.get(p.lequel % la.len().max(1)) else {
+            return format!("n'a rien à copier dans {t}");
+        };
+        self.s.clear_selection();
+        self.s.set_selected_annotation_ids(vec![id.clone()]);
+        self.lot = self.s.extraire_la_selection(t);
+        let coupe = p.n.is_multiple_of(3) && id.starts_with("mot-");
+        if coupe && (self.ecrits.contains(id) || self.revenus.contains_key(id)) {
+            self.s.delete_selected(t);
+            let s = &self.s;
+            self.ecrits.retain(|mot| a_le_mot(s, mot));
+        }
+        format!("copie {id} de {t}, coupe : {coupe}")
+    }
+
+    /// Colle. **Sur un tableau que d'autres lisent, c'est son choix** : ces mots-là ne sont plus à lui seul. Dans un rideau fermé,
+    /// rien n'en part avant qu'il l'ouvre.
+    fn coller(&mut self, p: &Pas, t: &str) -> String {
+        let Some(lot) = self.lot.clone() else {
+            return "n'a rien à coller".into();
+        };
+        let dits: Vec<String> = (lot.boards.iter().flat_map(|b| &b.annotations))
+            .filter_map(Annotation::own_text)
+            .collect();
+        let d_ou = match p.n.is_multiple_of(2) {
+            true => Provenance::CeDocument,
+            false => Provenance::Ailleurs,
+        };
+        let centre = (p.n as f64 * 40.0, 100.0);
+        let poses = self
+            .s
+            .coller_un_lot(t, lot, centre, d_ou, &Reponses::default());
+        let poses = poses.expect("aucun domaine");
+        for id in &poses {
+            let b = self.s.project.boards.iter().find(|b| b.id == t);
+            let texte = b.and_then(|b| b.annotation(id)?.own_text());
+            self.revenus.extend(texte.map(|mot| (id.clone(), mot)));
+        }
+        if !est_d_ici(t) {
+            self.seule.retain(|mot| !dits.contains(mot));
+        }
+        format!("colle {dits:?} dans {t}, {d_ou:?} : {poses:?}")
     }
 
     fn ecrire(&mut self, p: &Pas, ou: Option<String>) -> String {
@@ -707,6 +769,7 @@ fn regle(joueurs: usize, defaire: bool, perdre: bool) -> Regle {
         perdre,
         refuser: false,
         rendre: false,
+        coller: false,
     }
 }
 
@@ -718,6 +781,11 @@ fn avec_des_refus(r: Regle) -> Regle {
 /// La même, où l'on rend un nœud à un moment d'avant.
 fn avec_des_noeuds_rendus(r: Regle) -> Regle {
     Regle { rendre: true, ..r }
+}
+
+/// La même, où l'on copie et colle.
+fn avec_des_collages(r: Regle) -> Regle {
+    Regle { coller: true, ..r }
 }
 
 /// Une partie de vingt-quatre pas ; la chute, réduite aux pas qui comptent.
@@ -780,6 +848,15 @@ fn partager_4_singe_un_seul_noeud_revient() {
     parties(0..1000, &regles);
 }
 
+/// **On copie, on coupe, on colle**, d'un rideau fermé au tableau de tous et retour : ce qui n'est collé que chez soi n'est lu que
+/// de soi, une membrane copiée n'emporte pas ce que dit son rideau, et tous finissent pareils.
+#[test]
+fn partager_4_singe_copier_et_coller() {
+    let regles = [(2, false), (2, true), (3, false), (3, true)];
+    let regles = regles.map(|(n, defaire)| avec_des_collages(regle(n, defaire, false)));
+    parties(0..1000, &regles);
+}
+
 /// **La salle se met à refuser ce que l'un d'eux écrit** : ses rideaux gardent leur porte, et ce qu'il a écrit fermé ne bouge pas.
 #[test]
 fn partager_4_singe_la_salle_refuse_d_ecrire() {
@@ -822,7 +899,13 @@ fn partager_4_singe_long() {
                         .map(|(n, defaire)| {
                             let [sans, perdre] = [false, true].map(|p| regle(n, defaire, p));
                             let rendre = avec_des_noeuds_rendus(sans);
-                            [sans, perdre, avec_des_refus(sans), rendre]
+                            [
+                                sans,
+                                perdre,
+                                avec_des_refus(sans),
+                                rendre,
+                                avec_des_collages(sans),
+                            ]
                         })
                         .concat();
                     let jeux = graines.flat_map(|g| regles.iter().map(move |r| partie(g, *r)));

@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "COLLER — une membrane collée garde le rideau de l'autre",
+  "fichier": "crates/glucose-core/src/store/lot.rs",
+  "avant": "curtains.retain(|c| c.board_id.is_none());",
+  "apres": "let _ = &curtains;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "singe_copier"
+  ]
+ },
+ {
+  "nom": "COLLER — le témoin : un mot collé chez tous part bien",
+  "fichier": "crates/glucose-core/src/store/participation_rideau_singe_tests.rs",
+  "avant": "self.seule.retain(|mot| !dits.contains(mot));",
+  "apres": "let _ = &dits;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "singe_copier"
+  ]
+ }
+]
