@@ -1,0 +1,182 @@
+[
+ {
+  "nom": "332 : le téléphone montre un chemin",
+  "fichier": "crates/glucose-desktop/src/persist/recuperation.rs",
+  "avant": "        true => String::new(),\n        false => format!",
+  "apres": "        true if garde.as_os_str().is_empty() => String::new(),\n        _ => format!",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "332 : le bureau tait le chemin",
+  "fichier": "crates/glucose-desktop/src/persist/recuperation.rs",
+  "avant": "false => format!(\" dans {}\", garde.display()),",
+  "apres": "false => String::new(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "332 : un document reçu ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/persist/documents/recus.rs",
+  "avant": "self.disque.recus.insert(place.clone());",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "332 : il reste reçu pour toujours",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "                self.disque.recus.remove(&path);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "332 : un document entier parle d'original",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "match recu && report.abime() {",
+  "apres": "match recu {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "332 : tout document abîmé parle d'original",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "match recu && report.abime() {",
+  "apres": "match report.abime() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "332 : un illisible ne dit plus l'original",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "            Err(err) if recu => et_l_original(dire_l_echec(nom_lu, err)),\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "332 : la fin coupée ne compte pas comme abîmée",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "self.abime != Abime::Intact || self.fin_ignoree > 0 ||",
+  "apres": "self.abime != Abime::Intact ||",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "332 : un document absent dit son chemin au téléphone",
+  "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
+  "avant": "        true => \"il n'est plus dans tes documents. Glucose les garde\".to_string(),\n        false => format!(",
+  "apres": "        _ => format!(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "abri_278_au_lancement"
+  ]
+ }
+]

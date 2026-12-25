@@ -149,7 +149,10 @@ impl GlucoseApp {
         self.disque.reparation.en_cours = None;
         match fait {
             Ok(reparation) => {
-                let dit = super::commands::dire_la_reparation(&reparation.copie);
+                let dit = super::commands::dire_la_reparation(
+                    &reparation.copie,
+                    self.ui.documents_ranges,
+                );
                 self.ui
                     .show_toast_a_lire(format!("{dit}. Ctrl+Z la défait."));
                 self.disque.reparation.faite = Some(Faite {

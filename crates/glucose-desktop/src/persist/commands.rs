@@ -8,6 +8,7 @@
 use super::disque::Abime;
 use super::import::message_d_import;
 use super::objets::Source;
+use super::recuperation::dans;
 use super::{human_size, now_millis, SaveReport, APP_TITLE, DIRTY_MARK, UNTITLED};
 use crate::app::GlucoseApp;
 use crate::error::{DesktopError, DesktopResult};
@@ -298,8 +299,10 @@ impl GlucoseApp {
         }
         let mut alerte = false;
         let nom_lu = super::documents::nom_de(&path);
+        let recu = self.disque.recus.contains(&path);
         let message = match self.try_open(&path) {
             Ok(Ouverture::Glucose(report)) => {
+                self.disque.recus.remove(&path);
                 self.retenir_le_document(&path);
                 // Venu d'un fichier, il en garde le nom d'une session à l'autre (fiche 80).
                 self.store.identite = path.display().to_string();
@@ -311,11 +314,15 @@ impl GlucoseApp {
                     open_message(&self.store.project, &nom, &report, &self.dire_enregistrer());
                 let (message, de_plus) = self.dire_ce_qui_est_rendu(message);
                 alerte |= de_plus;
-                message
+                match recu && report.abime() {
+                    true => et_l_original(message),
+                    false => message,
+                }
             }
             Ok(Ouverture::Tauri(importe)) => {
                 message_d_import(&self.store.project.name, &importe, &self.dire_enregistrer())
             }
+            Err(err) if recu => et_l_original(dire_l_echec(nom_lu, err)),
             Err(err) => dire_l_echec(nom_lu, err),
         };
         self.sync_window_title();
@@ -372,6 +379,7 @@ impl GlucoseApp {
             abime: self.disque.abime,
             refus: adoption.refus,
             texte_rendu: adoption.texte_rendu,
+            au_telephone: self.ui.documents_ranges,
         }))
     }
 }
@@ -400,6 +408,15 @@ struct OpenReport {
     refus: Option<String>,
     /// Le texte qu'on tapait quand Glucose s'est arrêté est revenu.
     texte_rendu: bool,
+    /// Au téléphone, aucun outil n'atteint ce que Glucose met de côté : son chemin ne se dit pas (🐞 332).
+    au_telephone: bool,
+}
+
+impl OpenReport {
+    /// Ce document n'était pas entier.
+    fn abime(&self) -> bool {
+        self.abime != Abime::Intact || self.fin_ignoree > 0 || self.repare.is_some()
+    }
 }
 
 fn save_message(report: &SaveReport, label: &str) -> String {
@@ -423,6 +440,14 @@ fn dire_l_echec(nom: String, err: DesktopError) -> String {
     }
 }
 
+/// **Un document reçu d'une autre application, et abîmé** : ce qui manque ici est peut-être entier là-bas (🐞 332).
+fn et_l_original(mut dit: String) -> String {
+    if !dit.ends_with('.') {
+        dit.push('.');
+    }
+    dit + " C'est une copie : Glucose n'a pas touché à l'original, dans l'application d'où il vient."
+}
+
 /// `nom` : celui du fichier, que la liste des documents montre aussi ; un document peut en porter un autre au dedans.
 fn open_message(project: &Project, nom: &str, report: &OpenReport, enregistrer: &str) -> String {
     let refus = report.refus.as_deref();
@@ -433,6 +458,7 @@ fn open_message(project: &Project, nom: &str, report: &OpenReport, enregistrer: 
         msg.push_str(&en_phrase(&dire_la_fin(
             report.fin_ignoree,
             report.mise_de_cote.as_deref(),
+            report.au_telephone,
         )));
     }
     if report.repaired > 0 {
@@ -470,24 +496,28 @@ fn ouvert_sans_refus(project: &Project, nom: &str, report: &OpenReport) -> Strin
         msg.push_str(&dire_la_fin(
             report.fin_ignoree,
             report.mise_de_cote.as_deref(),
+            report.au_telephone,
         ));
     }
     if report.texte_rendu {
         msg.push_str(", le texte que tu tapais quand Glucose s'est arrêté est revenu : continue");
     }
     if let Some(copie) = &report.repare {
-        msg.push_str(&format!(". {}", dire_la_reparation(copie)));
+        msg.push_str(&format!(
+            ". {}",
+            dire_la_reparation(copie, report.au_telephone)
+        ));
     }
     msg
 }
 
 /// **Un en-tête abîmé, réparé** (fiche 330), en français simple : dit une fois — rouvert, le
 /// fichier est intact et ne dit plus rien.
-pub(super) fn dire_la_reparation(copie: &Path) -> String {
+pub(super) fn dire_la_reparation(copie: &Path, au_telephone: bool) -> String {
     format!(
         "Un endroit abîmé de son histoire a été réparé : rien n'est perdu. Le fichier d'avant la \
-         réparation est gardé dans {}",
-        copie.display()
+         réparation est gardé{}",
+        dans(copie, au_telephone)
     )
 }
 
@@ -552,12 +582,12 @@ fn pas_montres(n: usize) -> String {
 /// Ce qu'une ouverture dit d'une fin ignorée : sa taille, et où elle a été mise de côté —
 /// rien n'est recouvert sans l'avoir été (FIN-1). Sans lieu, le document ne s'écrit pas sur
 /// place, et la fin n'a pas été touchée.
-pub(super) fn dire_la_fin(octets: u64, cote: Option<&Path>) -> String {
+pub(super) fn dire_la_fin(octets: u64, cote: Option<&Path>, au_telephone: bool) -> String {
     let taille = human_size(usize::try_from(octets).unwrap_or(usize::MAX));
     match cote {
         Some(p) => format!(
-            ", la fin d'un enregistrement interrompu ({taille}) mise de côté dans {}",
-            p.display()
+            ", la fin d'un enregistrement interrompu ({taille}) mise de côté{}",
+            dans(p, au_telephone)
         ),
         None => format!(", la fin d'un enregistrement interrompu ({taille}) laissée intacte"),
     }

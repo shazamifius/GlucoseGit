@@ -686,7 +686,7 @@
   {
     "nom": "Au lancement, ce qui attend se tait",
     "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
-    "avant": "        dit.extend(attentes.absents.iter().map(|d| dire_l_absent(d)));\n",
+    "avant": "        dit.extend(\n            attentes\n                .absents\n                .iter()\n                .map(|d| dire_l_absent(d, self.ui.documents_ranges)),\n        );\n",
     "apres": "",
     "cmd": [
       "bash",

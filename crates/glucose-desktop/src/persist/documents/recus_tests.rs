@@ -163,6 +163,8 @@ fn arrive_6_un_document_illisible_se_dit_et_rien_ne_se_ferme() {
         let dit = app.ui.current_toast.as_ref().map(|t| t.message.clone());
         let nu = nom.trim_end_matches(".glucose");
         assert!(dit.as_ref().is_some_and(|d| d.contains(nu)), "{dit:?}");
+        let la_bas = |d: &String| d.contains("pas touché à l'original");
+        assert!(dit.as_ref().is_some_and(la_bas), "{dit:?}");
     }
 }
 
@@ -200,4 +202,60 @@ fn arrive_7_une_copie_coupee_ne_laisse_rien_a_moitie() {
     }
     let restes = std::fs::read_dir(&recus).map_or(0, Iterator::count);
     assert_eq!(restes, 0, "aucun morceau ne reste");
+}
+
+/// Ouvre ce document, et rend ce que Glucose en dit.
+fn dit_en_ouvrant(app: &mut GlucoseApp, chemin: &Path) -> String {
+    app.ui.current_toast = None;
+    app.open_from(chemin.to_path_buf());
+    let dit = app.ui.current_toast.take().map(|t| t.message);
+    dit.expect("une ouverture parle")
+}
+
+/// 🐞 332 : au téléphone, personne n'ouvre le dossier privé de Glucose — un chemin y enverrait pour rien.
+#[test]
+fn arrive_8_un_document_abime_dit_ce_qu_on_peut_faire() {
+    let (bac, mut app) = glucose("abime", true);
+    let entier = un_document(&bac);
+    let coupe = &entier[..entier.len() - 3];
+    partager(&mut app, &bac, &[("Carnet.glucose", coupe)]);
+    app.ui.current_toast = None;
+    app.repondre_a_la_question(Some(Reponse::Oui));
+    let dit = app.ui.current_toast.take().expect("il le dit").message;
+    let prive = bac.0.display().to_string();
+    assert!(dit.contains("mise de côté"), "{dit}");
+    assert!(!dit.contains(&prive), "{dit}");
+    assert!(dit.contains("pas touché à l'original"), "{dit}");
+
+    // Ouvert une fois, il est à lui : ce qui s'y abîme ensuite n'est plus entier ailleurs.
+    let ici = bac.0.join("documents/Carnet.glucose");
+    assert!(app.fermer_le_document());
+    let octets = std::fs::read(&ici).unwrap();
+    std::fs::write(&ici, &octets[..octets.len() - 3]).unwrap();
+    let dit = dit_en_ouvrant(&mut app, &ici);
+    assert!(dit.contains("mise de côté"), "{dit}");
+    assert!(!dit.contains("l'original"), "{dit}");
+}
+
+/// Au bureau, le même document dit où est ce qu'il a mis de côté : là, le chemin s'ouvre.
+#[test]
+fn arrive_9_au_bureau_le_chemin_se_dit() {
+    let (bac, mut app) = glucose("abime-bureau", false);
+    let entier = un_document(&bac);
+    let ici = bac.0.join("Carnet.glucose");
+    std::fs::write(&ici, &entier[..entier.len() - 3]).unwrap();
+    let dit = dit_en_ouvrant(&mut app, &ici);
+    assert!(dit.contains(&bac.0.display().to_string()), "{dit}");
+    assert!(!dit.contains("l'original"), "{dit}");
+}
+
+/// Un document reçu entier ne parle pas d'original : rien n'y manque.
+#[test]
+fn arrive_10_un_document_entier_ne_dit_rien_de_plus() {
+    let (bac, mut app) = glucose("entier", true);
+    partager(&mut app, &bac, &[("Carnet.glucose", &un_document(&bac))]);
+    app.ui.current_toast = None;
+    app.repondre_a_la_question(Some(Reponse::Oui));
+    let dit = app.ui.current_toast.take().expect("il le dit").message;
+    assert!(!dit.contains("l'original"), "{dit}");
 }

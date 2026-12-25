@@ -33,6 +33,7 @@ pub use liberes::Liberes;
 
 use super::disque::Abime;
 use super::frappe::Attente;
+use super::recuperation::dans;
 use super::verrou::tenu_ailleurs;
 use crate::app::GlucoseApp;
 use glucose_core::persist::histoire::{self, Saisie};
@@ -109,11 +110,16 @@ impl GlucoseApp {
                 .unwrap_or_else(|_| fichier.clone());
             dit.push(format!(
                 "Le texte que tu tapais dans « {nom} », introuvable, est revenu dans une carte \
-                 neuve — une copie reste dans {}",
-                range.display()
+                 neuve — une copie est gardée{}",
+                dans(&range, self.ui.documents_ranges)
             ));
         }
-        dit.extend(attentes.absents.iter().map(|d| dire_l_absent(d)));
+        dit.extend(
+            attentes
+                .absents
+                .iter()
+                .map(|d| dire_l_absent(d, self.ui.documents_ranges)),
+        );
         // Au lancement, rien n'était ouvert : le document rouvert ne s'écrit pas sur place, ou
         // il était abîmé — c'est une alerte sur ses données (🐞 100 ; fiche 328).
         let alerte = self.disque.intouchable.is_some() || self.disque.abime != Abime::Intact;
@@ -142,8 +148,8 @@ impl GlucoseApp {
                 self.disque.abime = Abime::Intact;
                 self.disque.objets.suivre_ailleurs(&abime, &range);
                 format!(
-                    "Ton travail abîmé est gardé entier, rien n'est effacé : {}",
-                    range.display()
+                    "Ton travail abîmé est gardé entier{} : rien n'est effacé",
+                    dans(&range, self.ui.documents_ranges)
                 )
             }
             Err(e) => format!(
@@ -186,14 +192,19 @@ impl GlucoseApp {
             Some(Interrompu::Brouillon(chemin)) => match self.ouvrir_un_brouillon(&chemin) {
                 Ok(dit) => (vec![dit], "brouillon", Some(chemin)),
                 Err(e) => {
-                    let dit = format!(
-                        "Un brouillon n'a pas pu se rouvrir : {e} — il reste dans {}",
-                        chemin.display()
-                    );
+                    let dit = self.dire_le_brouillon_ferme(&chemin, &e);
                     (vec![dit], "echec", Some(chemin))
                 }
             },
         }
+    }
+
+    /// Un brouillon qui ne se rouvre pas : pourquoi, et qu'il est toujours là.
+    fn dire_le_brouillon_ferme(&self, chemin: &Path, raison: &str) -> String {
+        format!(
+            "Un brouillon n'a pas pu se rouvrir : {raison} — il est gardé{}",
+            dans(chemin, self.ui.documents_ranges)
+        )
     }
 
     /// Rouvre un brouillon, et rend ce que le lancement en dit.
@@ -228,10 +239,12 @@ impl GlucoseApp {
             message.push_str(&super::commands::en_phrase(&super::commands::dire_la_fin(
                 ouvert.fin_ignoree,
                 adoption.mise_de_cote.as_deref(),
+                self.ui.documents_ranges,
             )));
         }
         if let Some(copie) = &adoption.repare {
-            message.push_str(&format!(" {}.", super::commands::dire_la_reparation(copie)));
+            let dit = super::commands::dire_la_reparation(copie, self.ui.documents_ranges);
+            message.push_str(&format!(" {dit}."));
         }
         Ok(self.dire_ce_qui_est_rendu(message).0)
     }
@@ -255,13 +268,16 @@ struct Attentes {
 }
 
 /// Une clé débranchée, un document déplacé pendant que Glucose dormait : rien n'attend en silence.
-fn dire_l_absent(document: &Path) -> String {
-    format!(
-        "Des changements attendent « {} », que son disque avait refusés ; il est introuvable à {}. Ils y reviendront quand \
-         tu le rouvriras là",
-        document.file_stem().unwrap_or_default().to_string_lossy(),
-        document.display()
-    )
+fn dire_l_absent(document: &Path, au_telephone: bool) -> String {
+    let nom = super::documents::nom_de(document);
+    let la = match au_telephone {
+        true => "il n'est plus dans tes documents. Glucose les garde".to_string(),
+        false => format!(
+            "il est introuvable à {}. Ils y reviendront quand tu le rouvriras là",
+            document.display()
+        ),
+    };
+    format!("Des changements attendent « {nom} », que son disque avait refusés ; {la}")
 }
 
 /// Ce qui attend dans le dossier des brouillons : les brouillons qu'aucun processus ne tient,

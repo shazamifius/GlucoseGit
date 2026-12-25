@@ -77,7 +77,7 @@ impl GlucoseApp {
         if matches!(&fait, Ok(a) if a.copie.is_some()) {
             self.relire_les_copies();
         }
-        let message = dire_l_allegement(&nom, &fait);
+        let message = dire_l_allegement(&nom, &fait, self.ui.documents_ranges);
         match fait {
             Ok(_) => self.ui.show_toast_a_lire(message),
             Err(_) => self.ui.show_alerte(message),
@@ -88,17 +88,21 @@ impl GlucoseApp {
 
 /// **Ce que l'allègement dit**, en français simple : ce qu'il a gagné, et où l'ancien fichier est gardé, avec son
 /// poids — ou pourquoi rien n'a changé. Le gain se dit lui-même : deux poids arrondis peuvent se lire pareils.
-pub(super) fn dire_l_allegement(nom: &str, fait: &Result<Allege, String>) -> String {
+pub(super) fn dire_l_allegement(
+    nom: &str,
+    fait: &Result<Allege, String>,
+    au_telephone: bool,
+) -> String {
     match fait {
         Ok(Allege {
             recrit,
             copie: Some(copie),
         }) => format!(
-            "« {nom} » est allégé de {} : {}, sans rien perdre. L'ancien fichier ({}) est gardé dans {}.",
+            "« {nom} » est allégé de {} : {}, sans rien perdre. L'ancien fichier ({}) est gardé{}.",
             mo(recrit.avant.saturating_sub(recrit.apres)),
             mo(recrit.apres),
             mo(recrit.avant),
-            copie.display()
+            super::recuperation::dans(copie, au_telephone)
         ),
         Ok(Allege {
             recrit,
@@ -131,6 +135,6 @@ fn alleger_331_un_petit_gain_se_lit() {
         },
         copie: Some("copie".into()),
     });
-    let dit = dire_l_allegement("a", &fait);
+    let dit = dire_l_allegement("a", &fait, false);
     assert!(dit.contains("est allégé de 84 Ko : 3 Mo"), "{dit}");
 }
