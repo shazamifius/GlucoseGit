@@ -1,0 +1,236 @@
+[
+ {
+  "nom": "334 — chaque envoi est pris, même dépassé",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "            numero: self.numero,\n            rang,\n        });",
+  "apres": "            numero: self.numero,\n            rang: rang.and(None),\n        });",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "taper_sans_s_arreter"
+  ]
+ },
+ {
+  "nom": "334 — un envoi refusé s'attend toujours",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": ".take_if(|(_, de)| de.is_some_and(|r| r != rang));",
+  "apres": ".take_if(|(_, de)| de.is_some_and(|r| r != rang) && false);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "taper_sans_s_arreter"
+  ]
+ },
+ {
+  "nom": "334 — l'envoi part du rang d'avant",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "accord.rang = rang;",
+  "apres": "accord.rang = rang.min(1);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "taper_sans_s_arreter"
+  ]
+ },
+ {
+  "nom": "334 — deux envois à la fois",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "if accord.attend || accord.envoye.is_some() {",
+  "apres": "if accord.attend {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_334_le_mot"
+  ]
+ },
+ {
+  "nom": "334 — la réponse d'une autre saisie se lit",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "|(b, _)| b.numero == sur",
+  "apres": "|_| sur < u64::MAX",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "n_entre_pas_dans"
+  ]
+ },
+ {
+  "nom": "334 — la lettre entre là où elle était",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "if !change && selection == choisi {",
+  "apres": "if true || (!change && selection == choisi) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_clavier_5_un_etat_perime"
+  ]
+ },
+ {
+  "nom": "334 — la lettre du mot entre après le collage",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "            en_mot,\n            (&base.texte",
+  "apres": "            en_mot && false,\n            (&base.texte",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_mot_en_composition"
+  ]
+ },
+ {
+  "nom": "334 — le mot composé perd sa place",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "(accord.tient.as_ref()).and_then(|t| t.mot_dans(&voulu));",
+  "apres": "(accord.tient.as_ref()).and_then(|t| t.mot_dans(&voulu)).filter(|_| false);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_mot_en_composition"
+  ]
+ },
+ {
+  "nom": "334 — le mot composé ne suit pas ce qui se pose devant",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "let ou = |o: usize| o - retire.end + retire.start + pose.len();",
+  "apres": "let ou = |o: usize| o;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_mot_en_composition"
+  ]
+ },
+ {
+  "nom": "334 — la touche d'avant une commande se perd",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "        self.recueillir_le_clavier();\n        let cible = self.la_saisie_visee();",
+  "apres": "        let cible = self.la_saisie_visee();",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "la_lettre_d_avant_un_collage"
+  ]
+ },
+ {
+  "nom": "334 — la dernière lettre se perd à la fermeture",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "        self.text_drag = None;\n        self.recueillir_le_clavier();",
+  "apres": "        self.text_drag = None;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "taper_sans_s_arreter"
+  ]
+ },
+ {
+  "nom": "334 — la lettre d'avant un toucher se perd",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "        self.recueillir_le_clavier();\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "toucher_ailleurs_garde"
+  ]
+ },
+ {
+  "nom": "334 — le nœud supprimé relance le clavier",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "            (self.lancement.clavier).la_saisie_change_de_noeud(&s.ann_id, &id);\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "une_lettre_tapee_pendant"
+  ]
+ }
+]

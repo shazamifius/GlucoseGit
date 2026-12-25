@@ -27,6 +27,23 @@ fn test_un_document_pousse_au_bout_du_monde_se_rouvre() {
     );
 }
 
+/// **Annuler un geste que le bord a arrêté** rend la place d'avant lui : c'est le trajet fait qui
+/// s'écrit, pas celui qu'on demandait — le défaire en entier emporterait l'image de l'autre côté.
+#[test]
+fn annuler_un_deplacement_arrete_au_bord_rend_la_place_d_avant() {
+    let mut store = Store::new("bout du monde");
+    let board = store.project.active_board_id.clone();
+    store.add_image(&board, BoardImage::new("img-1", 0.0, 0.0, 10.0, 10.0));
+    store.select_image("img-1".into(), false);
+    let ou = |store: &Store| store.project.boards[0].images[0].rect();
+    store.move_selected(&board, MONDE / 2.0, 0.0);
+    let avant = ou(&store);
+    store.move_selected(&board, MONDE, 0.0);
+    assert_eq!(ou(&store).right(), MONDE, "le bord l'arrête");
+    assert!(store.undo());
+    assert_eq!(ou(&store), avant);
+}
+
 #[test]
 fn test_un_nombre_qui_n_en_est_pas_un_ne_condamne_pas_le_document() {
     let mut store = Store::new("pas un nombre");

@@ -165,7 +165,7 @@ fn clavier_251_toucher_un_champ_ouvert_ressort_le_clavier() {
     let (mut app, faux) = au_telephone("le chat dort", 0.0);
     ouvrir(&mut app, &Frappe::Jalon);
     un_tour(&mut app, &faux);
-    faux.0.lock().unwrap().sorti = false;
+    faux.rentrer();
     app.redemander_pour_un_champ();
     un_tour(&mut app, &faux);
     assert!(faux.sorti());
@@ -190,4 +190,24 @@ fn clavier_251_une_valeur_a_remplacer_se_presente_vide() {
     faux.taper("35", 2);
     un_tour(&mut app, &faux);
     assert_eq!(ecrit(&app), ("35".into(), 2));
+}
+
+/// **Toucher ailleurs ferme un champ sur tout ce qui s'y est tapé** (🐞 334) : la dernière lettre,
+/// que personne n'a encore lue, est dans le nom.
+#[test]
+fn clavier_334_toucher_ailleurs_garde_la_derniere_lettre() {
+    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let onglet = app.store.project.active_board_id.clone();
+    ouvrir(&mut app, &Frappe::Onglet(onglet.clone()));
+    un_tour(&mut app, &faux);
+    faux.taper("Recette", 7);
+    un_tour(&mut app, &faux);
+    faux.taper("Recettes", 8);
+    let (w, h) = app.taille_de_la_fenetre();
+    let milieu = (f64::from(w) / 2.0, f64::from(h) / 2.0);
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(milieu.0, milieu.1));
+    app.handle_mouse_down(winit::event::MouseButton::Left, w, h);
+    assert!(app.champ_tape().is_none(), "le champ se ferme");
+    let nom = app.store.active_board().map(|b| b.name.to_string());
+    assert_eq!(nom.as_deref(), Some("Recettes"));
 }

@@ -117,7 +117,7 @@
   "nom": "409 — le collage ne ramène rien",
   "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
   "avant": "let ramenes = lot.ramener_au_monde();",
-  "apres": "let ramenes: Vec<(String, f64)> = Vec::new();",
+  "apres": "let ramenes: Vec<glucose_core::monde::Ramene> = Vec::new();",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -76,3 +76,27 @@ fn test_328_sans_instantane_le_compte_des_changements_non_montres() {
         "rien ne s'écrit après lui"
     );
 }
+
+/// **Une histoire déjà lue ne se prolonge pas par-dessus un endroit abîmé** : elle se relit entière, seule à savoir
+/// où reprendre.
+#[test]
+fn test_328_une_histoire_lue_ne_s_enjambe_pas_en_la_prolongeant() {
+    let d = dossier("prolonger-328");
+    let chemin = document(&d);
+    let mut o = relu(&chemin);
+    let etat = histoire::contenu_instantane(&o.projet);
+    let debut = usize::try_from(o.fin).unwrap();
+    ajouter(&chemin, nature::INSTANTANE, &etat);
+    let suite = std::fs::read(&chemin).unwrap().len();
+    ajouter(&chemin, nature::INSTANTANE, &etat);
+    let prolonger = |o: &mut histoire::Ouvert| {
+        histoire::prolonger(&mut std::fs::File::open(&chemin).unwrap(), o)
+    };
+    prolonger(&mut o.clone()).expect("intacte, elle se prolonge");
+
+    let mut octets = std::fs::read(&chemin).unwrap();
+    octets[(debut + suite) / 2] ^= 0x5a;
+    std::fs::write(&chemin, &octets).unwrap();
+    assert_eq!(relu(&chemin).abimees.len(), 1, "relue, elle l'enjambe");
+    assert!(prolonger(&mut o).is_err());
+}

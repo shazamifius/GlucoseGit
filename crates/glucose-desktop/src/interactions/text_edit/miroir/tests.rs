@@ -1,89 +1,17 @@
 //! CLAVIER-1 à 3 — le clavier du système, miroir de la saisie.
 //!
-//! Le faux clavier fait ce que fait `GameActivity` : ce qu'on lui écrit part dans une file, et
-//! n'est tenu que quand l'épreuve la **sert** — c'est ce qui rend CLAVIER-2 éprouvable.
+//! Le faux clavier ([`faux`]) fait ce que fait `MainActivity` : ce qu'on lui écrit part dans une
+//! file, et n'est tenu que quand l'épreuve la **sert** — c'est ce qui rend CLAVIER-2 éprouvable.
+
+mod faux;
 
 use super::*;
 use crate::app::GlucoseApp;
-use crate::plateforme::clavier::{Clavier, EtatDuClavier, Genre};
+use crate::plateforme::clavier::{EtatDuClavier, Genre};
 use crate::renderer::card::{text_box, TEXT_ORIGIN};
+use faux::Faux;
 use glucose_core::types::{Annotation, Viewport};
-use std::sync::{Arc, Mutex};
 use winit::keyboard::{Key, NamedKey};
-
-#[derive(Default)]
-struct Interieur {
-    tient: EtatDuClavier,
-    file: Vec<EtatDuClavier>,
-    sorti: bool,
-    genre: Option<Genre>,
-}
-
-/// Un clavier dont les écritures attendent qu'on serve sa file.
-#[derive(Clone, Default)]
-struct Faux(Arc<Mutex<Interieur>>);
-
-impl Clavier for Faux {
-    fn montrer(&self, etat: &EtatDuClavier, genre: Genre) {
-        let mut c = self.0.lock().unwrap();
-        c.file.push(etat.clone());
-        c.sorti = true;
-        c.genre = Some(genre);
-    }
-    fn ecrire(&self, etat: &EtatDuClavier) {
-        self.0.lock().unwrap().file.push(etat.clone());
-    }
-    fn cacher(&self) {
-        self.0.lock().unwrap().sorti = false;
-    }
-    fn lire(&self) -> EtatDuClavier {
-        self.0.lock().unwrap().tient.clone()
-    }
-}
-
-impl Faux {
-    /// Le fil de l'interface d'Android passe : tout ce qui attendait est tenu, dans l'ordre.
-    fn servir(&self) {
-        let mut c = self.0.lock().unwrap();
-        if let Some(dernier) = std::mem::take(&mut c.file).pop() {
-            c.tient = au_tampon(dernier);
-        }
-    }
-    /// L'utilisateur tape, ou une suggestion réécrit : le clavier tient un autre état.
-    fn taper(&self, texte: &str, curseur: usize) {
-        self.0.lock().unwrap().tient = au_tampon(EtatDuClavier {
-            texte: texte.into(),
-            selection: (curseur, curseur),
-            composition: None,
-        });
-    }
-    fn tient(&self) -> EtatDuClavier {
-        self.0.lock().unwrap().tient.clone()
-    }
-    fn genre(&self) -> Option<Genre> {
-        self.0.lock().unwrap().genre
-    }
-    fn sorti(&self) -> bool {
-        self.0.lock().unwrap().sorti
-    }
-}
-
-/// Le tampon de `GameTextInput` : 65 536 octets de l'UTF-8 de Java, zéro final compris. Ce qui n'y
-/// tient pas se relit vide (vu au téléphone virtuel).
-fn au_tampon(etat: EtatDuClavier) -> EtatDuClavier {
-    let java: usize = (etat.texte.chars())
-        .map(|c| match c {
-            '\0' => 2,
-            c if c.len_utf8() == 4 => 6,
-            c => c.len_utf8(),
-        })
-        .sum();
-    if java < 65_536 {
-        etat
-    } else {
-        EtatDuClavier::default()
-    }
-}
 
 /// Une carte de texte en saisie, à `y` dans le monde, avec un clavier de téléphone branché.
 fn au_telephone(texte: &str, y: f64) -> (GlucoseApp, Faux) {
@@ -229,7 +157,7 @@ fn test_clavier_1_toucher_le_texte_ressort_le_clavier() {
     let (mut app, faux) = au_telephone("le chat dort", 0.0);
     app.suivre_le_clavier();
     faux.servir();
-    faux.0.lock().unwrap().sorti = false;
+    faux.rentrer();
     assert!(app.click_text_at((30.0, 20.0), 1, false));
     app.suivre_le_clavier();
     assert!(faux.sorti());
@@ -333,7 +261,7 @@ fn test_clavier_1_toucher_le_champ_ressort_le_clavier() {
     app.demander(question.clone(), Suite::Renommer("x".into()));
     app.suivre_le_clavier();
     faux.servir();
-    faux.0.lock().unwrap().sorti = false;
+    faux.rentrer();
     let (w, h) = app.taille_de_la_fenetre();
     let placee = placer(
         &question,
@@ -390,6 +318,7 @@ fn test_recents_2_le_clavier_attend_qu_on_touche_le_champ() {
 
 mod champs;
 mod longs;
+mod retard;
 
 /// **Entrée lance ce qu'on vient d'écrire**, sans attendre l'image d'après : le mot et la touche
 /// arrivent souvent ensemble.
@@ -422,7 +351,7 @@ fn clavier_244_un_champ_se_dit_d_une_ligne() {
     app.ouvrir_la_palette(crate::commandes::palette::But::Lancer);
     app.suivre_le_clavier();
     assert_eq!(faux.genre(), Some(Genre::Ligne), "un champ qui s'ouvre");
-    faux.0.lock().unwrap().genre = None;
+    faux.oublier_le_genre();
     app.lancement.clavier.redemander();
     app.suivre_le_clavier();
     assert_eq!(faux.genre(), Some(Genre::Ligne), "un champ qu'on touche");

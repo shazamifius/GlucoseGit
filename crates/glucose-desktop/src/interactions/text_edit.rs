@@ -110,6 +110,7 @@ impl GlucoseApp {
     /// ainsi que la saisie de texte a cessé d'être annulable sans qu'aucun test ne le voie.
     pub fn commit_editing(&mut self) {
         self.text_drag = None;
+        self.recueillir_le_clavier();
         let Some(session) = self.editing_session.take() else {
             return;
         };

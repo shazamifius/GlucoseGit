@@ -202,6 +202,8 @@ impl GlucoseApp {
 
     /// Exécute une intention sur la saisie en cours ; ce qui s'y colle encore garde sa place.
     pub(crate) fn apply_text_command(&mut self, command: Command, extend: bool) {
+        // Ce qui s'est tapé avant ce geste entre avant lui (CLAVIER-2).
+        self.recueillir_le_clavier();
         let cible = self.la_saisie_visee();
         self.en_suivant_les_places(cible, |app| app.executer_la_commande(command, extend));
     }

@@ -14,7 +14,10 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
@@ -32,7 +35,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
+   "test_clavier_4_la_fenetre_suit_la_frappe"
   ]
  },
  {
@@ -50,7 +53,10 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
@@ -68,7 +74,10 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
@@ -86,25 +95,10 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
-  ]
- },
- {
-  "nom": "un geste de Glucose est défait",
-  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
-  "avant": "if !self.tient_encore(texte, tenait) {",
-  "apres": "if false {",
-  "cmd": [
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
@@ -122,7 +116,10 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
@@ -140,7 +137,10 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
@@ -158,7 +158,10 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
@@ -176,14 +179,17 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
   "nom": "la frappe d'avant entre dans le texte suivant",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
-  "avant": "if !p.texte.is_empty() && plus_pres(&p, &tenait, lu)",
-  "apres": "if false",
+  "avant": "|(b, _)| b.numero == sur",
+  "apres": "|_| sur < u64::MAX",
   "cmd": [
    "nix",
    "develop",
@@ -194,25 +200,10 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
-  ]
- },
- {
-  "nom": "une lettre partie avant la fenêtre se perd",
-  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
-  "avant": "Some((p, Some(confie))) => Some((p, confie)),",
-  "apres": "",
-  "cmd": [
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
@@ -230,25 +221,10 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
-  ]
- },
- {
-  "nom": "un geste de Glucose passe pour un texte illisible",
-  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
-  "avant": "if illisible {",
-  "apres": "if true {",
-  "cmd": [
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
@@ -266,7 +242,10 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
@@ -284,14 +263,17 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  },
  {
   "nom": "après un refus, le clavier garde son texte",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
-  "avant": "std::mem::replace(&mut accord.tient, lu.clone())",
-  "apres": "accord.tient.clone()",
+  "avant": "base.etat = lu;",
+  "apres": "let _ = lu;",
   "cmd": [
    "nix",
    "develop",
@@ -302,7 +284,10 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "text_edit::miroir"
+   "text_edit::miroir::tests::longs",
+   "text_edit::miroir::tests::test_clavier",
+   "--skip",
+   "la_fenetre_suit_la_frappe"
   ]
  }
 ]

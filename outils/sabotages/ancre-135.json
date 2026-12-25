@@ -120,10 +120,10 @@
   ]
  },
  {
-  "nom": "ANCRE-1 — la zone redessinée pendant un glisser lit la copie",
-  "fichier": "crates/glucose-core/src/store/membranes.rs",
-  "avant": ".map(|a| crate::arrow::encre_vue(a, |n: &str| crate::arrow::node_rect(board, n)));",
-  "apres": ".map(Annotation::encre);",
+  "nom": "ANCRE-1 — le cadre du groupe lit la copie (la zone de clic invisible)",
+  "fichier": "crates/glucose-core/src/hit_priority/handles.rs",
+  "avant": "        .map(|a| boite_vue(input, a));",
+  "apres": "        .map(Annotation::bounds);",
   "cmd": [
    "cargo",
    "test",
@@ -135,15 +135,15 @@
   ]
  },
  {
-  "nom": "ANCRE-1 — le cadre du groupe lit la copie (la zone de clic invisible)",
-  "fichier": "crates/glucose-core/src/hit_priority/handles.rs",
-  "avant": "        .map(|a| boite_vue(input, a));",
-  "apres": "        .map(Annotation::bounds);",
+  "nom": "ANCRE-1 — la zone redessinée pendant un glisser lit la copie",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": ".unwrap_or_else(|| glucose_core::arrow::encre_vue(a, self.noeuds)),",
+  "apres": ".unwrap_or_else(|| a.encre()),",
   "cmd": [
    "cargo",
    "test",
    "-p",
-   "glucose-core",
+   "glucose-desktop",
    "--lib",
    "--",
    "ancre_1"

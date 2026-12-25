@@ -62,8 +62,8 @@
  {
   "nom": "244 — un champ qu'on touche oublie son genre",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
-  "avant": "            clavier.montrer(&accord.tient, accord.cible.genre());\n",
-  "apres": "            clavier.montrer(&accord.tient, Genre::Texte);\n",
+  "avant": "clavier.montrer(accord.cible.genre());",
+  "apres": "clavier.montrer(Genre::Texte);",
   "cmd": [
    "bash",
    "outils/borne.sh",

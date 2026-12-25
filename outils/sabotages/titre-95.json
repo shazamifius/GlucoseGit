@@ -309,23 +309,6 @@
   ]
  },
  {
-  "nom": "TITRE-1 l'encre de l'emport oublie le titre",
-  "fichier": "crates/glucose-core/src/store/membranes.rs",
-  "avant": "            .map(|a| crate::arrow::encre_vue(a, |n: &str| crate::arrow::node_rect(board, n)));\n        images.chain(annotations)",
-  "apres": "            .map(|a| a.bounds());\n        images.chain(annotations)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "titre_1",
-   "titre_2",
-   "chantier_2"
-  ]
- },
- {
   "nom": "TITRE-1 le rectangle de sélection ignore le titre",
   "fichier": "crates/glucose-core/src/types/board.rs",
   "avant": "montree.unwrap_or_else(|| crate::arrow::encre_vue(a, boite))",
