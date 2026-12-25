@@ -1,7 +1,9 @@
 //! **Les entrées facultatives** (PERSIST-5) : aucune ne change le document. Qui a fait un geste, ce qu'on en a écrit, la
-//! largeur qu'on donne à un rideau, le nom d'une photo, le jour où l'on est arrivé.
+//! largeur qu'on donne à un rideau, le nom d'une photo, d'où viennent des mots collés, le jour où l'on est arrivé.
 
-use super::super::{arrivee, largeurs, lire_auteur, lire_note, lire_retrait, nature, noms};
+use super::super::{
+    arrivee, largeurs, lire_auteur, lire_note, lire_retrait, nature, noms, origines,
+};
 use super::Ouvert;
 use crate::error::CoreResult;
 use crate::persist::bytes::Reader;
@@ -29,6 +31,7 @@ pub(super) fn ranger(o: &mut Ouvert, n: u8, contenu: &[u8]) -> CoreResult<()> {
             let (cle, nom) = noms::lire(r)?;
             o.noms.retenir(&cle, &nom);
         }
+        nature::ORIGINE => o.provenances.apprendre(origines::lire(r)?),
         // On n'arrive qu'une fois : la première vaut.
         nature::ARRIVEE => {
             let instant = arrivee::lire(r)?;

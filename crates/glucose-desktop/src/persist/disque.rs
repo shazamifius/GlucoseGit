@@ -315,6 +315,7 @@ impl GlucoseApp {
         let Some(ecriture) = self.disque.ecriture.as_mut() else {
             return;
         };
+        ecriture.origines(&self.store.journal.provenances);
         // Qui a écrit quoi (MCP-AUTEUR), à l'instant même que l'histoire donne à ces gestes.
         for e in &transactions {
             let qui = Auteur::d_une_main(&e.main);

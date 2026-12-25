@@ -6,6 +6,7 @@ use crate::persist::objets::{Objets, Source};
 use crate::persist::scribe::{Octets, Ordre};
 use glucose_core::miroir_disque::images_hors_du_disque;
 use glucose_core::persist::histoire::{self, nature};
+use glucose_core::store::journal::Provenances;
 use glucose_core::types::{BoardImage, NomsDesPhotos, Project};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -23,6 +24,15 @@ impl Ecriture {
     pub(super) fn sceller_l_affiche(&mut self, img: &BoardImage, objets: &Objets) {
         if let Some(cle) = img.affiche.as_deref() {
             self.sceller_la_cle(cle, objets);
+        }
+    }
+
+    /// Dit d'où viennent les mots collés, avant le geste qui les pose.
+    pub fn origines(&mut self, provenances: &Provenances) {
+        for o in provenances.apprises() {
+            if self.origines_ecrites.insert(o.mots) {
+                self.envoyer(nature::ORIGINE, histoire::contenu_origine(&o));
+            }
         }
     }
 

@@ -412,3 +412,49 @@ fn internet_1_un_tableau_remplace_ne_compte_que_ce_qui_change() {
     );
     assert_eq!(par("c"), ("agent Meta (meta.ai)".into(), 10, true));
 }
+
+/// **Collés dans un autre document**, ces mots gardent leur main : leur origine s'apprend avant le geste, et se redit.
+#[test]
+fn origine_561_des_mots_colles_ailleurs_gardent_leur_main() {
+    let meta = Auteur::d_un_agent(&crate::store::journal::signer_d_internet("Meta", "meta.ai"));
+    let mut ici = Suite(Provenances::new(), 0);
+    ici.puis(Some(&meta), None, Some(&dit("a", "Fais ceci.")));
+    let mut lot = crate::types::Project::new("lot");
+    lot.boards[0].annotations = vec![
+        dit("x", "Fais ceci."),
+        dit("y", "Le mien."),
+        dit("z", "Fais ceci."),
+    ];
+    let origines = ici.0.origines_de(&lot);
+    assert_eq!(origines.len(), 1, "une par mots, et seulement les siens");
+    assert_eq!(
+        ici.0.apprises().count(),
+        0,
+        "ce document le dit déjà par son geste"
+    );
+
+    let mut autre = Suite(Provenances::new(), 0);
+    for o in origines.clone() {
+        autre.0.apprendre(o);
+    }
+    autre.puis(None, None, Some(&dit("x", "Fais ceci.")));
+    autre.puis(None, None, Some(&dit("y", "Le mien.")));
+    assert!(autre.internet("x", None) && !autre.internet("y", None));
+    assert_eq!(autre.0.apprises().collect::<Vec<_>>(), origines);
+    // D'un document à un troisième, elle suit encore ; une main qui n'est pas d'internet ne s'apprend pas.
+    assert_eq!(autre.0.origines_de(&lot), origines);
+    let mut neuf = Provenances::new();
+    neuf.apprendre(Origine {
+        mots: 1,
+        auteur: Auteur::d_un_agent("claude-code"),
+    });
+    assert_eq!(neuf.apprises().count(), 0);
+}
+
+/// L'empreinte s'écrit dans le fichier : elle ne change jamais (les vecteurs publiés de FNV-1a).
+#[test]
+fn origine_561_l_empreinte_des_mots_est_celle_de_tous() {
+    assert_eq!(empreinte_durable(""), 0xcbf2_9ce4_8422_2325);
+    assert_eq!(empreinte_durable("a"), 0xaf63_dc4c_8601_ec8c);
+    assert_eq!(empreinte_durable("foobar"), 0x8594_4171_f739_67e8);
+}

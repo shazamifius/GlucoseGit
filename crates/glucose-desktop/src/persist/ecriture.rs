@@ -101,6 +101,8 @@ pub struct Ecriture {
     largeurs_ecrites: histoire::Largeurs,
     /// Les noms de photos que le fichier dit déjà.
     noms_ecrits: NomsDesPhotos,
+    /// Les origines de mots que le fichier dit déjà, par l'empreinte de ces mots.
+    origines_ecrites: HashSet<u64>,
     /// De quoi reconnaître ce document, et jusqu'où il va ([`trace`]).
     trace: trace::Trace,
     tenu: Option<fichier::Tenu>,
@@ -157,6 +159,7 @@ impl Ecriture {
         e.declares = ouvert.auteurs.keys().copied().collect();
         e.largeurs_ecrites.clone_from(&ouvert.largeurs);
         e.noms_ecrits.clone_from(&ouvert.noms);
+        e.origines_ecrites = ouvert.provenances.apprises().map(|o| o.mots).collect();
         e.derniers = (ouvert.gestes.iter().enumerate())
             .map(|(rang, g)| (g.auteur, rang))
             .collect();
@@ -214,6 +217,7 @@ impl Ecriture {
             vue_ecrite: None,
             largeurs_ecrites: histoire::Largeurs::new(),
             noms_ecrits: NomsDesPhotos::default(),
+            origines_ecrites: HashSet::new(),
             trace,
             tenu,
         }

@@ -1,8 +1,9 @@
 //! **Le nom d'une photo reste chez soi** (fiche 329) : sa clé, que chaque geste porte, ne le dit pas ; le fichier le garde à
 //! côté, après une réouverture, un allègement, un ajout dans un autre document.
 
-use super::alleger_331_tests::attendre;
-use super::tests::{application, dossier, image_suivante, png, rouvrir};
+use super::tests::{
+    alleger_vraiment, alourdir, application, dossier, image_suivante, png, rouvrir,
+};
 use crate::app::GlucoseApp;
 
 const NOM: &str = "plan-facade-v3.png";
@@ -26,6 +27,7 @@ fn nom_329_le_nom_reste_dans_le_fichier_et_ne_part_dans_aucun_geste() {
     let chemin = d.join("a.glucose");
     let mut app = application(&d);
     app.save_to(chemin.clone());
+    alourdir(&mut app);
     app.importer_des_fichiers(&[png(&d, NOM, 90)]);
     image_suivante(&mut app);
     let (cle, nom) = photo(&app);
@@ -43,8 +45,7 @@ fn nom_329_le_nom_reste_dans_le_fichier_et_ne_part_dans_aucun_geste() {
 
     let mut app = rouvrir(&d, &chemin);
     assert_eq!(photo(&app), (cle.clone(), Some(NOM.into())), "rouvert");
-    app.alleger_le_fichier();
-    attendre(&mut app);
+    alleger_vraiment(&mut app);
     assert!(app.fermer_le_document());
     let app = rouvrir(&d, &chemin);
     assert_eq!(photo(&app), (cle, Some(NOM.into())), "allégé");

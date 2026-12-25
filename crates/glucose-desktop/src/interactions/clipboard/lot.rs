@@ -31,6 +31,7 @@ use crate::persist::objets::Source;
 use crate::persist::sujets::{pas_entre, Contenu};
 use glucose_core::miroir_disque::{reconcilier::vient_de, tableaux_du_disque};
 use glucose_core::persist::GlucoseFile;
+use glucose_core::store::journal::Origine;
 use glucose_core::store::{inventaire, Inventaire, Provenance, Reponses};
 use glucose_core::types::{AssetStore, Domain, Project};
 use std::collections::HashMap;
@@ -118,6 +119,8 @@ struct Copie {
 /// La sélection prête à partir : voir [`GlucoseApp::preparer_le_depart`].
 struct Depart {
     lot: Project,
+    /// D'où viennent ses mots (fiche 561).
+    origines: Vec<Origine>,
     inventaire: Inventaire,
     texte: Option<String>,
 }
@@ -153,6 +156,7 @@ impl GlucoseApp {
         let board = self.store.project.active_board_id.clone();
         let Some(Depart {
             lot,
+            origines,
             inventaire,
             texte,
         }) = self.preparer_le_depart(&board)
@@ -168,7 +172,12 @@ impl GlucoseApp {
         let objets = Arc::clone(&self.disque.objets);
         let (envoi, recu) = channel();
         std::thread::spawn(move || {
-            let _ = envoi.send(super::formes::rassembler(&lot, &objets, (texte, true)));
+            let _ = envoi.send(super::formes::rassembler(
+                &lot,
+                &objets,
+                &origines,
+                (texte, true),
+            ));
         });
         self.echanges.copie = Some(Copie {
             recu,
@@ -191,6 +200,7 @@ impl GlucoseApp {
             .collect();
         Some(Depart {
             inventaire: inventaire(&lot),
+            origines: self.store.journal.provenances.origines_de(&lot),
             lot,
             texte: self.store.selection_as_text(),
         })
@@ -218,8 +228,12 @@ impl GlucoseApp {
         else {
             return;
         };
-        let formes =
-            super::formes::rassembler(&depart.lot, &self.disque.objets, (depart.texte, false));
+        let formes = super::formes::rassembler(
+            &depart.lot,
+            &self.disque.objets,
+            &depart.origines,
+            (depart.texte, false),
+        );
         if let Some(change) = super::formes::ce_qui_change(&depart.lot) {
             self.dire_le_depot(change);
         }
@@ -389,7 +403,18 @@ impl GlucoseApp {
             .get(board)
             .map(|r| r.to_string());
         let ou = (provenance, dossier.as_deref());
+        let cles: Vec<_> = lot.toutes_les_images().map(|i| i.src.clone()).collect();
         self.accueillir_les_images(&mut lot, &fichier.assets, &fichier.manifest, ou);
+        // Une clé neuve ne dit pas le nom : celui que le lot porte la suit.
+        for (avant, i) in cles.iter().zip(lot.toutes_les_images()) {
+            let nom = avant.as_deref().and_then(|c| fichier.noms.retenu(c));
+            if let Some((nom, cle)) = nom.zip(i.src.as_deref()) {
+                self.disque.objets.nommer(cle, nom);
+            }
+        }
+        for o in fichier.origines {
+            self.store.journal.provenances.apprendre(o);
+        }
         // Sans message : le lot apparaît sous le curseur, sélectionné, et cela se regarde.
         let pose = (self.store).coller_un_lot(board, lot, centre, provenance, reponses);
         if pose.is_err() {

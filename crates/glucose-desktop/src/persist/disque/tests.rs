@@ -47,6 +47,41 @@ pub(crate) fn image_suivante(app: &mut GlucoseApp) {
     }
 }
 
+/// **De quoi alléger** : des instantanés entre des caméras qui bougent. Sans eux, un petit document se dit « déjà léger », et
+/// une épreuve de l'allègement n'éprouve rien.
+pub(crate) fn alourdir(app: &mut GlucoseApp) {
+    for i in 0..12 {
+        noter(
+            app,
+            &format!("lourd-{i}"),
+            "une idée parmi d'autres, assez longue",
+        );
+        image_suivante(app);
+        app.store.project.boards[0].viewport.x = f64::from(i) * 10.0;
+        let e = app.disque.ecriture.as_mut().expect("un fichier");
+        e.instantane(&app.store.project);
+        image_suivante(app);
+    }
+}
+
+/// Allège, attend le scribe, et dit s'il a vraiment allégé.
+pub(crate) fn alleger_vraiment(app: &mut GlucoseApp) {
+    app.alleger_le_fichier();
+    let debut = std::time::Instant::now();
+    while app.disque.allegement.is_some() {
+        assert!(debut.elapsed().as_secs() < 30, "le scribe répond");
+        app.consigner();
+        app.suivre_l_allegement();
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    image_suivante(app);
+    let dit = app.ui.current_toast.as_ref().map(|t| t.message.clone());
+    assert!(
+        dit.as_ref().is_some_and(|m| m.contains("est allégé")),
+        "{dit:?}"
+    );
+}
+
 pub(crate) fn png(d: &Path, nom: &str, teinte: u8) -> PathBuf {
     let chemin = d.join(nom);
     let img = image::RgbaImage::from_pixel(8, 6, image::Rgba([teinte, 40, 200, 255]));

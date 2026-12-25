@@ -18,7 +18,7 @@
   "nom": "CHEMIN — le nom seul",
   "fichier": "crates/glucose-core/src/layout/ordre.rs",
   "avant": "    noms.de(i).and(i.src.as_deref())\n",
-  "apres": "    noms.de(i)\n",
+  "apres": "    noms.de(i).and(i.src.as_deref()?.rsplit(['/', '\\\\']).next())\n",
   "cmd": [
    "cargo",
    "test",

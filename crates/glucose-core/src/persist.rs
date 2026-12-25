@@ -162,6 +162,10 @@ pub struct GlucoseFile {
     pub project: Project,
     pub assets: AssetStore,
     pub manifest: Manifest,
+    /// Le nom de ses photos, que leur clé ne dit pas (fiche 329).
+    pub noms: crate::types::NomsDesPhotos,
+    /// D'où viennent les mots qu'une IA d'internet y a écrits (fiche 561).
+    pub origines: Vec<crate::store::journal::Origine>,
 }
 
 #[cfg(test)]
@@ -280,6 +284,21 @@ pub fn encode(project: &Project, assets: &AssetStore, saved_at: i64) -> Vec<u8> 
     container::assemble(&sections)
 }
 
+/// Le même, suivi d'**entrées facultatives** : ce qu'un lot copié dit de plus que ses nœuds. Une version d'avant les enjambe.
+pub fn encode_avec(
+    (project, assets, saved_at): (&Project, &AssetStore, i64),
+    entrees: impl IntoIterator<Item = (u8, Vec<u8>)>,
+) -> Vec<u8> {
+    let mut fichier = encode(project, assets, saved_at);
+    let Ok(mut chaine) = histoire::Chaine::de_la_base(&fichier) else {
+        return fichier;
+    };
+    for (nature, contenu) in entrees {
+        fichier.extend(chaine.encadrer(nature, &contenu));
+    }
+    fichier
+}
+
 /// Relit un fichier `.glucose` complet, **histoire comprise**, depuis la mémoire.
 ///
 /// L'intégrité de la base est prouvée avant tout décodage : en-tête, table, puis **chaque**
@@ -296,6 +315,8 @@ pub fn decode(file: &[u8]) -> CoreResult<GlucoseFile> {
     let ouvert = histoire::ouvrir(&mut std::io::Cursor::new(file))?;
     let assets = rebuild_assets(file, &ouvert)?;
     Ok(GlucoseFile {
+        origines: ouvert.provenances.origines_de(&ouvert.projet),
+        noms: ouvert.noms,
         project: ouvert.projet,
         assets,
         manifest: ouvert.manifeste,

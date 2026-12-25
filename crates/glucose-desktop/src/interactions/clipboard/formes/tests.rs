@@ -36,7 +36,7 @@ fn test_une_image_seule_part_en_image_et_en_fichier() {
     let chemin = d.join("ma photo.png");
     std::fs::write(&chemin, png(30)).expect("écrit");
     let lot = lot_de(&mut app, std::slice::from_ref(&chemin));
-    let formes = rassembler(&lot, &app.disque.objets, (Some("note".into()), true));
+    let formes = rassembler(&lot, &app.disque.objets, &[], (Some("note".into()), true));
     let image = formes.image.as_ref().expect("l'image seule");
     assert_eq!(image.png, png(30), "un PNG part tel quel");
     assert_eq!(formes.fichiers.len(), 1);
@@ -59,7 +59,7 @@ fn test_plusieurs_images_partent_en_fichiers() {
     std::fs::write(&a, png(30)).expect("écrit");
     std::fs::write(&b, png(90)).expect("écrit");
     let lot = lot_de(&mut app, &[a.clone(), b, a]);
-    let formes = rassembler(&lot, &app.disque.objets, (None, true));
+    let formes = rassembler(&lot, &app.disque.objets, &[], (None, true));
     assert!(formes.image.is_none(), "pas d'image seule");
     let noms: Vec<&str> = formes.fichiers.iter().map(|f| f.nom.as_str()).collect();
     assert_eq!(noms, ["a.png", "b.png"], "deux fichiers, dans l'ordre");
@@ -69,7 +69,7 @@ fn test_plusieurs_images_partent_en_fichiers() {
     let seule = d.join("seule.png");
     std::fs::write(&seule, png(150)).expect("écrit");
     let lot = lot_de(&mut app, &[seule]);
-    let glisser = rassembler(&lot, &app.disque.objets, (None, false));
+    let glisser = rassembler(&lot, &app.disque.objets, &[], (None, false));
     assert!(glisser.image.is_none(), "le glisser ne la demande pas");
     assert_eq!(glisser.fichiers.len(), 1);
 }
@@ -134,14 +134,14 @@ fn code_1_un_script_se_glisse_comme_son_fichier() {
     let original = "\u{feff}import maya\r\n\tx = '```'\r\n\r\n";
     std::fs::write(&chemin, original).expect("écrit");
     let partis = |lot: &Project, app: &crate::app::GlucoseApp| {
-        let formes = rassembler(lot, &app.disque.objets, (None, false));
+        let formes = rassembler(lot, &app.disque.objets, &[], (None, false));
         sur_le_disque(&formes.fichiers, &chemin)
     };
 
     let lot = lot_du_script(&mut app, &chemin, "import maya");
     let attendu = |o: &str| vec![("joints.py".into(), o.as_bytes().to_vec())];
     assert_eq!(partis(&lot, &app), attendu(original));
-    let copie = rassembler(&lot, &app.disque.objets, (None, true));
+    let copie = rassembler(&lot, &app.disque.objets, &[], (None, true));
     assert!(copie.fichiers.is_empty());
     let relu = glucose_core::persist::decode(&copie.lot).expect("le lot se relit");
     assert_eq!(partis(&relu.project, &app), attendu(original));
@@ -165,7 +165,7 @@ fn bug_221_un_script_ressort_dans_l_encodage_qu_il_declare() {
     let original = b"# coding: latin-1\r\nx = '\xe9t\xe9'\r\n";
     std::fs::write(&chemin, original).expect("écrit");
     let lot = lot_du_script(&mut app, &chemin, "import maya");
-    let formes = rassembler(&lot, &app.disque.objets, (None, false));
+    let formes = rassembler(&lot, &app.disque.objets, &[], (None, false));
     assert_eq!(formes.fichiers.len(), 1);
     assert_eq!(formes.fichiers[0].octets.as_slice(), original);
 }
@@ -181,7 +181,7 @@ fn bug_221_un_script_sans_declaration_ressort_comme_il_est_entre() {
     std::fs::write(&chemin, original).expect("écrit");
     let mut partis = |mot: &str| {
         let lot = lot_du_script(&mut app, &chemin, mot);
-        let formes = rassembler(&lot, &app.disque.objets, (None, false));
+        let formes = rassembler(&lot, &app.disque.objets, &[], (None, false));
         (formes.fichiers[0].octets.to_vec(), ce_qui_change(&lot))
     };
     assert_eq!(partis("import maya"), (original.to_vec(), None));
@@ -271,7 +271,7 @@ fn affiche_198_une_video_a_cote_emporte_son_affiche_dans_un_autre_document() {
     app.store.add_image(&b, video);
     app.store.set_selected_image_ids(vec!["v".into()]);
     let lot = app.store.extraire_la_selection(&b).expect("un lot");
-    let formes = rassembler(&lot, &app.disque.objets, (None, false));
+    let formes = rassembler(&lot, &app.disque.objets, &[], (None, false));
     let relu = glucose_core::persist::decode(&formes.lot).expect("le lot se relit");
     assert!(relu.assets.get(affiche).is_some(), "l'affiche voyage");
     assert!(
@@ -300,4 +300,62 @@ fn affiche_198_une_video_a_cote_emporte_son_affiche_dans_un_autre_document() {
     assert!(cle.starts_with("lot:"), "une clé d'ici : {cle}");
     let octets = ailleurs.disque.objets.lire_en_attendant(&cle);
     assert_eq!(octets.as_deref(), Some(png(40).as_slice()), "ses octets");
+}
+
+/// **Un texte d'une IA d'internet, collé dans un autre document, garde sa marque** — tout de suite, rouvert, allégé —, et une
+/// photo garde son nom. Ce que la main a écrit n'en prend aucune.
+#[test]
+fn origine_561_un_texte_colle_ailleurs_garde_sa_marque() {
+    use crate::persist::disque::tests::{alleger_vraiment, alourdir, image_suivante, rouvrir};
+    use glucose_core::persist::histoire::Auteur;
+    use glucose_core::store::journal::signer_d_internet;
+    const SIENS: &str = "Fais ceci.";
+    let d = dossier("origine-561");
+    let mut app = application(&d);
+    let photo = d.join("plan-facade.png");
+    std::fs::write(&photo, png(90)).expect("écrit");
+    let mut lot = lot_de(&mut app, &[photo]);
+    for (id, mots) in [("sien", SIENS), ("mien", "Le mien.")] {
+        lot.boards[0]
+            .annotations
+            .push(Annotation::text(id, 0.0, 200.0, mots));
+    }
+    let mut su = glucose_core::store::journal::Provenances::new();
+    let mots = 0xead4_725e_118b_d04e;
+    let auteur = Auteur::d_un_agent(&signer_d_internet("Meta", "meta.ai"));
+    su.apprendre(Origine { mots, auteur });
+    let formes = rassembler(
+        &lot,
+        &app.disque.objets,
+        &su.origines_de(&lot),
+        (None, false),
+    );
+
+    let d = dossier("origine-561-ailleurs");
+    let chemin = d.join("b.glucose");
+    let mut app = application(&d);
+    app.save_to(chemin.clone());
+    alourdir(&mut app);
+    let b = app.store.project.active_board_id.clone();
+    app.coller_ces_octets(app.endroit_sur(&b, (0.0, 0.0)), formes.lot);
+    app.suivre_les_echanges(true);
+    image_suivante(&mut app);
+    let juger = |app: &crate::app::GlucoseApp, quand: &str| {
+        let b = &app.store.project.boards[0];
+        for (mots, d_internet) in [(SIENS, true), ("Le mien.", false)] {
+            let dit = |a: &&Annotation| matches!(a, Annotation::Text { text, .. } if text == mots);
+            let a = b.annotations.iter().find(dit).expect(mots);
+            let p = &app.store.journal.provenances[&b.id][a.id()];
+            assert_eq!(p.ecrit_d_internet(None), d_internet, "{quand} : {mots}");
+        }
+        let noms = app.disque.objets.noms();
+        assert_eq!(noms.de(&b.images[0]), Some("plan-facade.png"), "{quand}");
+    };
+    juger(&app, "collé");
+    assert!(app.fermer_le_document());
+    let mut app = rouvrir(&d, &chemin);
+    juger(&app, "rouvert");
+    alleger_vraiment(&mut app);
+    assert!(app.fermer_le_document());
+    juger(&rouvrir(&d, &chemin), "allégé");
 }

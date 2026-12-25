@@ -91,7 +91,9 @@ fn effet(edit: &Edit) -> Effet {
 }
 
 /// Chaque nœud d'un tableau, et ses mots.
-fn noeuds_du_tableau(b: &Board) -> impl Iterator<Item = (&'static str, &str, Option<String>)> {
+pub(super) fn noeuds_du_tableau(
+    b: &Board,
+) -> impl Iterator<Item = (&'static str, &str, Option<String>)> {
     let photos = b.images.iter().map(|i| ("photo", i.id.as_str(), None));
     let annotations = b.annotations.iter();
     let annotations = annotations.map(|a| (sorte(a), a.id(), super::en_mots::ses_mots(a)));

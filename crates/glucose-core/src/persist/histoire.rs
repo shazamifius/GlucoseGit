@@ -45,6 +45,7 @@ mod difference;
 pub mod geste;
 mod largeurs;
 mod noms;
+mod origines;
 pub mod ouvrir;
 pub mod recrire;
 pub mod saisie;
@@ -55,6 +56,7 @@ pub use difference::calculees_sur_ce_fil as differences_calculees_sur_ce_fil;
 pub use geste::Geste;
 pub use largeurs::{contenu_largeurs, Largeurs};
 pub use noms::contenu_nom;
+pub use origines::contenu_origine;
 pub use ouvrir::{etat_au_geste, ouvrir, parcourir, prolonger, retour_au_geste};
 pub use ouvrir::{Abimee, EnTeteRefait, Ouvert, Pas};
 pub use recrire::{comparer, recrire, Recrit};
@@ -105,6 +107,8 @@ pub mod nature {
     pub const LARGEURS: u8 = 0x84;
     /// **Le nom d'une photo**, que sa clé ne dit plus : il reste dans ce fichier (fiche 329).
     pub const NOM: u8 = 0x85;
+    /// **D'où viennent des mots collés** : l'IA d'internet qui les a écrits, dans un autre document (fiche 561).
+    pub const ORIGINE: u8 = 0x86;
     /// **Quand on est arrivé dans le canevas d'un autre** : ce qui s'y était fait avant porte ici cette heure, et non la sienne.
     pub const ARRIVEE: u8 = 0x87;
 }

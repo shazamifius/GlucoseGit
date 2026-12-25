@@ -20,6 +20,8 @@ use super::menu_image::{extension_de, preparer};
 use super::{Fichier, Formes};
 use crate::persist::objets::Objets;
 use glucose_core::file_kind;
+use glucose_core::persist::histoire::{contenu_nom, contenu_origine, nature};
+use glucose_core::store::journal::Origine;
 use glucose_core::types::{Annotation, AssetStore, NomsDesPhotos, Project};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -35,6 +37,7 @@ use std::sync::Arc;
 pub fn rassembler(
     lot: &Project,
     objets: &Objets,
+    origines: &[Origine],
     (texte, avec_l_image_seule): (Option<String>, bool),
 ) -> Formes {
     let mut actifs = AssetStore::new();
@@ -72,12 +75,16 @@ pub fn rassembler(
     if !avec_l_image_seule {
         fichiers.extend(scripts(lot));
     }
+    // Ce que le lot dit de plus que ses nœuds : il reste sur cet appareil, comme le presse-papiers.
+    let noms_dits = (actifs.blobs.keys())
+        .filter_map(|cle| Some((nature::NOM, contenu_nom(cle, noms.retenu(cle)?))));
+    let origines_dites = (origines.iter()).map(|o| (nature::ORIGINE, contenu_origine(o)));
     let image = match (avec_l_image_seule, fichiers.as_slice()) {
         (true, [seul]) => preparer(&seul.octets).ok(),
         _ => None,
     };
     Formes {
-        lot: glucose_core::persist::encode(lot, &actifs, 0),
+        lot: glucose_core::persist::encode_avec((lot, &actifs, 0), noms_dits.chain(origines_dites)),
         texte,
         image,
         fichiers,

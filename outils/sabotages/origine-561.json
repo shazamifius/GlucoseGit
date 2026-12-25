@@ -1,0 +1,164 @@
+[
+ {
+  "nom": "ORIGINE-561 — le lot copié ne dit pas d'où viennent ses mots",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/formes.rs",
+  "avant": "noms_dits.chain(origines_dites)",
+  "apres": "noms_dits.chain(origines_dites.take(0))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_561"
+  ]
+ },
+ {
+  "nom": "ORIGINE-561 — le lot copié ne dit pas le nom de ses photos",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/formes.rs",
+  "avant": "noms_dits.chain(origines_dites)",
+  "apres": "noms_dits.take(0).chain(origines_dites)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_561"
+  ]
+ },
+ {
+  "nom": "ORIGINE-561 — le collage n'apprend rien",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "            self.store.journal.provenances.apprendre(o);\n",
+  "apres": "            let _ = o;\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_561"
+  ]
+ },
+ {
+  "nom": "ORIGINE-561 — le collage perd le nom des photos",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "                self.disque.objets.nommer(cle, nom);\n",
+  "apres": "                let _ = (cle, nom);\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_561"
+  ]
+ },
+ {
+  "nom": "ORIGINE-561 — le fichier ne le dit pas",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "        ecriture.origines(&self.store.journal.provenances);\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_561"
+  ]
+ },
+ {
+  "nom": "ORIGINE-561 — rouvert, le fichier ne se relit pas",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/facultatives.rs",
+  "avant": "        nature::ORIGINE => o.provenances.apprendre(origines::lire(r)?),\n",
+  "apres": "        nature::ORIGINE => drop(origines::lire(r)?),\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_561"
+  ]
+ },
+ {
+  "nom": "ORIGINE-561 — une main d'ici s'apprend aussi",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "if vient_d_internet(&o.auteur) && !self",
+  "apres": "if !self",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "origine_561"
+  ]
+ },
+ {
+  "nom": "ORIGINE-561 — l'empreinte change d'algorithme",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "(e ^ u64::from(o)).wrapping_mul(0x0100_0000_01b3)",
+  "apres": "e.wrapping_mul(0x0100_0000_01b3) ^ u64::from(o)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "origine_561"
+  ]
+ },
+ {
+  "nom": "ORIGINE-561 — ce qu'un document a appris ne se redit pas",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "            self.apprises.insert(o.mots, o.auteur);\n",
+  "apres": "            let _ = o.auteur;\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "origine_561"
+  ]
+ }
+]

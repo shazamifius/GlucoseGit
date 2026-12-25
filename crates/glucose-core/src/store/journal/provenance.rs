@@ -15,10 +15,12 @@
 //! copie, qui que soit celui qui l'a posé, et garde la main qui les a écrits. Taper les mêmes mots n'est pas
 //! copier : un texte tapé naît vide.
 
+use super::effets::noeuds_du_tableau;
 use super::mains::vient_d_internet;
 use super::Transaction;
 use crate::persist::histoire::Auteur;
-use std::collections::HashMap;
+use crate::types::Project;
+use std::collections::{BTreeMap, HashMap};
 
 /// Les mots de l'humain de ce Glucose : il n'a pas d'auteur déclaré dans l'histoire.
 pub const HUMAIN: &str = "humain";
@@ -56,12 +58,29 @@ impl Provenance {
     }
 }
 
+/// **D'où viennent des mots** : leur empreinte, et l'IA d'internet qui les a écrits. C'est ce qui les suit quand on les
+/// colle dans un autre document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Origine {
+    pub mots: u64,
+    pub auteur: Auteur,
+}
+
+/// L'empreinte de ces mots (FNV-1a), **la même sur toute machine et pour toute version** : elle s'écrit dans le fichier.
+fn empreinte_durable(mots: &str) -> u64 {
+    mots.bytes().fold(0xcbf2_9ce4_8422_2325, |e, o| {
+        (e ^ u64::from(o)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
 /// **Qui a écrit chaque nœud**, par tableau, puis par identifiant.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Provenances {
     tableaux: HashMap<String, HashMap<String, Provenance>>,
     /// L'empreinte de chaque texte qu'une IA d'internet a écrit, et elle : de quoi reconnaître une copie.
     d_internet: HashMap<u64, Auteur>,
+    /// Celles qu'aucun geste de ce document n'a écrites : elles viennent d'un autre, et se disent dans le fichier.
+    apprises: BTreeMap<u64, Auteur>,
 }
 
 impl Provenances {
@@ -74,6 +93,37 @@ impl Provenances {
         *self = Self::default();
     }
 
+    /// **Ces mots viennent d'un autre document** : le geste qui les pose ici, ensuite, portera leur marque.
+    pub fn apprendre(&mut self, o: Origine) {
+        if vient_d_internet(&o.auteur) && !self.d_internet.contains_key(&o.mots) {
+            self.d_internet.insert(o.mots, o.auteur.clone());
+            self.apprises.insert(o.mots, o.auteur);
+        }
+    }
+
+    /// Ce que le fichier doit dire, parce qu'aucun de ses gestes ne le dit.
+    pub fn apprises(&self) -> impl Iterator<Item = Origine> + '_ {
+        (self.apprises.iter()).map(|(m, a)| Origine {
+            mots: *m,
+            auteur: a.clone(),
+        })
+    }
+
+    /// **L'origine de chaque texte de ce projet** qu'une IA d'internet a écrit : ce qu'un lot copié emporte.
+    pub fn origines_de(&self, projet: &Project) -> Vec<Origine> {
+        let noeuds = (projet.boards.iter()).flat_map(noeuds_du_tableau);
+        let mut dites: Vec<Origine> = noeuds
+            .filter_map(|(_, _, mots)| {
+                let mots = empreinte_durable(&mots?);
+                let auteur = self.d_internet.get(&mots)?.clone();
+                Some(Origine { mots, auteur })
+            })
+            .collect();
+        dites.sort_by_key(|o| o.mots);
+        dites.dedup();
+        dites
+    }
+
     /// **Ce que le geste vient d'écrire** : les mots d'une IA d'internet se retiennent, et un nœud `pose` avec
     /// de tels mots prend sa main avant celle de qui le pose.
     fn suivre_internet(&mut self, (tableau, id): (&str, &str), mots: Option<&str>, pose: bool) {
@@ -84,7 +134,7 @@ impl Provenances {
         let Some(p) = noeud else {
             return;
         };
-        let e = empreinte(&Some(mots.to_string()));
+        let e = empreinte_durable(mots);
         if let Some((a, _)) = p.autres.iter().find(|(a, _)| vient_d_internet(a)) {
             self.d_internet.entry(e).or_insert_with(|| a.clone());
         } else if let Some(a) = self.d_internet.get(&e).filter(|_| pose) {
