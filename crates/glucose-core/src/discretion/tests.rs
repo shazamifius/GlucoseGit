@@ -487,6 +487,10 @@ fn discret_323_un_exif_qui_ment_ne_part_pas() {
             "une fraction sans fin",
             un(8, 1, &[ligne(0x010F, 5, u32::MAX, 8)]),
         ),
+        (
+            "un texte entier, mais démesuré",
+            [un(8, 1, &[ligne(0x010F, 2, 4097, 8)]), vec![b'x'; 5000]].concat(),
+        ),
         ("un genre inconnu", un(8, 1, &[ligne(0x0112, 99, 1, 6)])),
         ("une boucle", un(8, 1, &[ligne(0x8769, 4, 1, 8)])),
     ] {
