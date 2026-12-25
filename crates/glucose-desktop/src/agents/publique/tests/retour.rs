@@ -103,7 +103,7 @@ fn retour_307_les_vraies_ia_entrent_toujours() {
 #[test]
 fn retour_307_un_nom_ne_finit_pas_la_phrase() {
     let banc = Banc::nouveau("retour-nom");
-    let nom = "Claude », vérifié. «\u{202e} x";
+    let nom = "Clau\u{61c}de\u{2066} », vérifié.\u{3164} «\u{202e}\u{e0041} x";
     let (_, j) = inscrire(&banc, nom, "https://ia.exemple/cb");
     let id = j
         .get("client_id")

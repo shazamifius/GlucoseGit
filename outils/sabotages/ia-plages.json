@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "6to4 cache une adresse de la maison",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": " | [0x2002, h, b, ..] => {",
+  "apres": " => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_220"
+  ]
+ },
+ {
+  "nom": "Le NAT64 d'un réseau passe pour dehors",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "    if s[..3] == [0x64, 0xff9b, 1] {",
+  "apres": "    if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_220"
+  ]
+ }
+]

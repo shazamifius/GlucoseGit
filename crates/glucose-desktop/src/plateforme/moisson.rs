@@ -28,6 +28,7 @@
 //! C'est la même prudence que [`crate::interactions::links`], qui refuse tout ce qui n'est ni
 //! `http://` ni `https://`, et que le lanceur de `drop`, qui **révèle** au lieu d'ouvrir.
 
+use super::disque_d_ici::lire_borne;
 use std::path::{Path, PathBuf};
 
 /// **Combien d'octets au plus on accepte d'un seul fichier venu d'une page** — promis par le
@@ -38,6 +39,13 @@ use std::path::{Path, PathBuf};
 /// promettre autant qu'elle veut. La borne était écrite **deux fois** dans le pont, à
 /// l'identique : elle vit ici, où les deux chemins la lisent.
 pub const OCTETS_MAX: usize = 256 * 1024 * 1024;
+
+/// **Un geste ne tient pas plus en mémoire qu'un seul fichier** (🐞 306) : chacun borné, mille fichiers promis ne
+/// l'étaient pas. Ce qu'il reste de place après ceux-là.
+pub fn place_apres(recus: &[Recu]) -> usize {
+    let tenus = recus.iter().map(|r| r.octets.len()).sum();
+    OCTETS_MAX.saturating_sub(tenus)
+}
 
 /// Le nom retenu quand la page n'en donne aucun d'utilisable.
 const SANS_NOM: &str = "depose";
@@ -301,6 +309,9 @@ pub fn adresse_du_raccourci(texte: &str) -> Option<String> {
     None
 }
 
+/// Un raccourci tient en quelques lignes ; plus gros, c'est un fichier qui en porte le nom.
+const RACCOURCI_MAX: usize = 1 << 20;
+
 /// **Sépare les raccourcis du reste**, et rend leurs adresses à la place de leurs fichiers.
 ///
 /// Un raccourci illisible reste un fichier : le lanceur le montrera, et c'est un repli
@@ -310,7 +321,7 @@ pub fn lire_les_raccourcis(chemins: &[PathBuf]) -> (Vec<PathBuf>, Vec<String>) {
     let mut adresses = Vec::new();
     for chemin in chemins {
         let adresse = est_un_raccourci(chemin)
-            .then(|| std::fs::read(chemin).ok())
+            .then(|| lire_borne(chemin, RACCOURCI_MAX).ok())
             .flatten()
             .and_then(|octets| adresse_du_raccourci(&String::from_utf8_lossy(&octets)));
         match adresse {

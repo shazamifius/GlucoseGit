@@ -54,8 +54,12 @@ enum Demander {
 /// **Une course du facteur.**
 #[derive(Debug)]
 enum Course {
-    /// Les octets de cette photo, s'ils sont au registre — attendus s'ils sont promis.
-    Photo(String),
+    /// Les octets de cette photo, s'ils sont au registre — attendus s'ils sont promis ; `entiere` : avec tout ce que son
+    /// fichier dit de plus ([`crate::persist::photo_discrete`]).
+    Photo {
+        cle: String,
+        entiere: bool,
+    },
     Demande {
         cles: Vec<String>,
         bonjour: bool,
@@ -103,8 +107,8 @@ impl Photos {
     }
 
     /// Les octets de cette photo partiront dès qu'ils seront là.
-    pub(super) fn porter(&self, cle: String) {
-        let _ = self.facteur.send(Course::Photo(cle));
+    pub(super) fn porter(&self, cle: String, entiere: bool) {
+        let _ = self.facteur.send(Course::Photo { cle, entiere });
     }
 
     /// Faire venir la vidéo `cle` à partir de l'octet `depuis` (fiche 239).
@@ -151,12 +155,16 @@ fn porter(
 ) {
     for (n, course) in courses.iter().enumerate() {
         let (corps, photo, a) = match course {
-            Course::Photo(cle) => {
+            Course::Photo { cle, entiere } => {
                 // Ce qui reste dehors ne part pas, ni ce que le registre ne connaît pas.
                 if matches!(objets.source(&cle), None | Some(Source::Dehors(_))) {
                     continue;
                 }
                 let Some(octets) = objets.lire_en_attendant(&cle) else {
+                    continue;
+                };
+                let Some(octets) = crate::persist::photo_discrete::ce_qui_sort(octets, entiere)
+                else {
                     continue;
                 };
                 (Corps::Objet { cle, octets }, true, None)
@@ -311,12 +319,13 @@ impl GlucoseApp {
         match lettre.corps {
             Corps::Objet { cle, octets } => self.recevoir_la_photo(cle, octets),
             Corps::Demande { cles, bonjour } => {
+                let entieres = self.photos_entieres();
                 let Some(cp) = self.lancement.agents.partage.as_mut() else {
                     return;
                 };
                 if cp.code.peut_ecrire() {
                     for cle in cles {
-                        cp.photos.porter(cle);
+                        cp.photos.porter(cle, entieres);
                     }
                 }
                 if bonjour {

@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "La photo se lit de tous",
+  "fichier": "crates/glucose-desktop/src/agents/terminal.rs",
+  "avant": "crate::persist::atomic::poser_un_secret_d_un_bloc(&chemin, &o)",
+  "apres": "std::fs::write(&chemin, &o)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_320"
+  ]
+ },
+ {
+  "nom": "Les vieilles photos restent",
+  "fichier": "crates/glucose-desktop/src/agents/terminal.rs",
+  "avant": "    effacer_celles_d_hier(dossier);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_320"
+  ]
+ }
+]

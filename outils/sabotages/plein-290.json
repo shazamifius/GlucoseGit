@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "La Time Machine vide se tait",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "            if attend && self.dock_manager.is_open(TabId::Temps) {",
+  "apres": "            if false && attend {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plein_290"
+  ]
+ },
+ {
+  "nom": "Elle parle même fermée",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "            if attend && self.dock_manager.is_open(TabId::Temps) {",
+  "apres": "            if attend {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plein_290"
+  ]
+ },
+ {
+  "nom": "Le disque revenu, elle reste vide",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/temoin.rs",
+  "avant": "            if refusait && refuse == 0 {",
+  "apres": "            if refusait && refuse > 0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plein_290"
+  ]
+ }
+]

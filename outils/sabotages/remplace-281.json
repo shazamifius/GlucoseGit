@@ -211,7 +211,7 @@
   {
     "nom": "Au téléphone, « Enregistrer sous » n'ouvre rien",
     "fichier": "crates/glucose-desktop/src/persist/commands.rs",
-    "avant": "if self.ui.documents_ranges && self.son_nom_est_pris() {",
+    "avant": "if self.ui.documents_ranges && self.il_lui_faut_un_autre_nom() {",
     "apres": "if self.ui.documents_ranges && false {",
     "cmd": [
       "bash",

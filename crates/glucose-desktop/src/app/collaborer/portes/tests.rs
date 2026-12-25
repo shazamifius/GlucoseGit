@@ -68,6 +68,7 @@ fn une_seule_fenetre_dit_tout_et_l_etage_des_ia_remonte() {
         "Rejoindre…",
         "Ton nom et ta couleur…",
         "Les accès à ce document…",
+        "Ce que disent tes photos…",
         "IA…",
         "Les programmes de cette machine…",
         "Fermer",
@@ -132,6 +133,7 @@ fn partage_la_fenetre_dit_qui_est_la_et_donne_les_codes_permis() {
         "Quitter le partage",
         "Ton nom et ta couleur…",
         "Les accès à ce document…",
+        "Ce que disent tes photos…",
         "IA…",
         "Les programmes de cette machine…",
         "Fermer",
@@ -221,6 +223,8 @@ fn refus_255_un_refus_de_la_salle_ne_promet_pas_de_se_reparer() {
     let refus = super::dire_hors_ligne("le relais refuse l'ouverture : HTTP/1.1 403 Forbidden");
     assert!(refus.contains("code neuf") && !refus.contains("réessaie"));
     assert!(super::dire_hors_ligne("pas de réseau").contains("réessaie"));
+    let plein = "le relais refuse l'ouverture : HTTP/1.1 503 Non (1027)";
+    assert!(super::dire_hors_ligne(plein).contains("plein pour aujourd'hui"));
 }
 
 /// **Les accès à ce document, sur une page** (🐞 4) : seul, aucun accès ; partagé, les codes se

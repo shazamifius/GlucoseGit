@@ -627,3 +627,47 @@ fn lecteur_1_l_ia_d_un_lecteur_n_ecrit_pas_et_le_sait() {
     app.suivre_les_agents();
     assert!(!en_erreur(&lire.try_recv().expect("répondu")));
 }
+
+/// 🐞 316 — **la question dit jusqu'où un programme de cet ordinateur peut lire** : tant que sa portée est la machine, les autres
+/// documents en sont.
+#[test]
+fn ia_316_la_question_dit_les_autres_documents() {
+    let portee = crate::agents::outils::Portee::default();
+    for durable in [false, true] {
+        let dit = super::question("proteo", durable).texte;
+        assert_eq!(dit.contains("tes autres documents Glucose"), portee.machine);
+    }
+}
+
+/// 🐞 319 — **un appel hors de sa portée se refuse là où tout passe**, même s'il n'est pas venu par une porte.
+#[test]
+fn ia_319_la_portee_se_juge_ou_tout_passe() {
+    let (mut app, boite) = app_et_boite();
+    let mut demander = |nom: &str, arguments: &str, ecrire: bool| {
+        let (envoi, recue) = channel();
+        boite.deposer(Demande {
+            appel: Appel {
+                id: Json::Nombre(1.0),
+                nom: nom.into(),
+                arguments: Json::lire(arguments).expect("JSON"),
+                client: "Une IA".into(),
+                moderne: true,
+                portee: crate::agents::outils::Portee::publique(ecrire),
+            },
+            reponse: envoi,
+        });
+        app.suivre_les_agents();
+        en_erreur(&recue.try_recv().expect("répondu"))
+    };
+    let texte = r#"{"id":"a","texte":"bonjour"}"#;
+    assert!(
+        demander("glucose_poser_texte", texte, false),
+        "lecture seule"
+    );
+    assert!(
+        demander("glucose_domaines", "{}", true),
+        "les autres fichiers"
+    );
+    assert!(!demander("glucose_poser_texte", texte, true));
+    assert!(!demander("glucose_lire", "{}", false));
+}

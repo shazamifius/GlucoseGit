@@ -101,7 +101,8 @@ fn fermer_la_porte_demande_d_abord_puis_vise_le_bon_appareil() {
     assert_eq!(parti(&confies), [r#"{"t":"bannir","i":"lea"}"#]);
     assert!(app.repondre_a_qui_entre(Reponse::Choix(ROUVRIR_A + 2)));
     assert_eq!(parti(&confies), [r#"{"t":"pardonner","i":"bob"}"#]);
-    assert!(app.repondre_a_qui_entre(NOUVEAUX));
+    // Bob est dehors : la question d'abord (324).
+    assert!(app.repondre_a_qui_entre(OUVRIR_QUAND_MEME));
     assert_eq!(parti(&confies), [r#"{"t":"nouveaux","ouvert":true}"#]);
 }
 
@@ -230,4 +231,64 @@ fn l_administrateur_accorde_les_ia_a_qui_demande() {
 /// Un nonce de test, tiré de sa graine : aucun littéral de nonce dans les épreuves.
 fn nonce_de(graine: u8) -> [u8; 12] {
     std::array::from_fn(|i| graine.wrapping_mul(17).wrapping_add(i as u8))
+}
+
+/// 🐞 319 — **l'administrateur refuse les IA : aucune photo ne part non plus**. Elle se servait avant qu'on le demande.
+#[test]
+fn ia_319_une_photo_ne_part_pas_quand_les_ia_sont_refusees() {
+    let mut app = GlucoseApp::new();
+    let _fil = dedans(&mut app, Code::neuf([5; 32]));
+    app.la_salle_dit(Mot::Etat {
+        administree: true,
+        ia: false,
+        demandes: 0,
+        efface: false,
+    });
+    let boite = crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {}));
+    app.lancement.agents.boite = Some(boite.clone());
+    // Un programme de cet ordinateur, autorisé ici : seul l'administrateur le refuse.
+    app.repondre_a_l_agent("Une IA".into(), Reponse::Oui);
+    let (envoi, recue) = std::sync::mpsc::channel();
+    let lire = |t: &str| crate::agents::json::Json::lire(t).expect("JSON");
+    boite.deposer(crate::agents::Demande {
+        appel: crate::agents::protocole::Appel {
+            id: lire("1"),
+            nom: "glucose_voir".into(),
+            arguments: lire(r#"{"id":"photo"}"#),
+            client: "Une IA".into(),
+            moderne: true,
+            portee: Default::default(),
+        },
+        reponse: envoi,
+    });
+    app.suivre_les_agents();
+    let dit = recue.try_recv().expect("répondu");
+    assert!(dit.contains("l'administrateur de ce canevas"), "{dit}");
+}
+
+/// 🐞 324 — **rouvrir aux nouveaux prévient, si quelqu'un est dehors** : il reviendrait sous un autre nom. Sinon, rien ne se demande.
+#[test]
+fn ia_324_rouvrir_aux_nouveaux_previent_si_quelqu_un_est_dehors() {
+    for dehors in [false, true] {
+        let mut app = GlucoseApp::new();
+        let confies = dedans(&mut app, Code::neuf_administre([5; 32]));
+        let mut l = liste();
+        l.nouveaux = false;
+        l.appareils.iter_mut().for_each(|a| a.banni = false);
+        l.appareils[1].banni = dehors;
+        let cp = app.lancement.agents.partage.as_mut().expect("dedans");
+        cp.qui_entre.liste = Some(l);
+        assert!(app.repondre_a_qui_entre(NOUVEAUX));
+        if dehors {
+            assert!(
+                parti(&confies).is_empty(),
+                "rien ne s'ouvre avant sa réponse"
+            );
+            let (q, _) = app.ui.question.as_ref().expect("la question");
+            assert!(q.texte.contains("revenir sous un autre nom"), "{}", q.texte);
+            assert_eq!(q.choix[0].1, crate::app::collaborer::changer::CHANGER);
+            assert!(app.repondre_a_qui_entre(OUVRIR_QUAND_MEME));
+        }
+        assert_eq!(parti(&confies).len(), 1, "la porte s'ouvre une fois");
+    }
 }

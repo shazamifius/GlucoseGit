@@ -90,6 +90,12 @@ pub fn ouvrir() -> Result<Acces, String> {
 }
 
 impl Acces {
+    /// **Une autre application sert-elle ce qu'on lit ?** Alors on ne l'attend pas sur le fil qui dessine
+    /// (🐞 305). Celui d'une épreuve est là ; celui d'Android, c'est le système qui le sert.
+    pub fn se_fait_attendre(&self) -> bool {
+        matches!(self, Acces::Systeme) && cfg!(not(target_os = "android"))
+    }
+
     /// Le texte qu'il porte ; aucun : `Ok(None)` ; un échec, sa cause (🐞 151).
     pub fn texte(&mut self) -> Lu<String> {
         match self {

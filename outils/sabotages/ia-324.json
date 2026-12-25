@@ -1,0 +1,46 @@
+[
+  {
+    "nom": "Rouvrir ne prévient plus",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/appareils.rs",
+    "avant": "            NOUVEAUX if quelqu_un_est_dehors(cp) => {",
+    "apres": "            NOUVEAUX if false => {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ia_324"
+    ]
+  },
+  {
+    "nom": "Rouvrir prévient pour rien",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/appareils.rs",
+    "avant": "            NOUVEAUX if quelqu_un_est_dehors(cp) => {",
+    "apres": "            NOUVEAUX => {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ia_324"
+    ]
+  },
+  {
+    "nom": "« Plus haut » rouvre la salle aux nouveaux",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/appareils.rs",
+    "avant": "OUVRIR_QUAND_MEME: Reponse = Reponse::Choix(43)",
+    "apres": "OUVRIR_QUAND_MEME: Reponse = Reponse::Choix(31)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "reponses_326"
+    ]
+  }
+]

@@ -18,6 +18,7 @@ use std::time::Duration;
 mod flux;
 #[cfg(target_os = "linux")]
 pub(super) use flux::{configurer, saluer};
+pub mod plein;
 pub mod relance;
 pub mod trames;
 #[cfg(windows)]

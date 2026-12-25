@@ -40,7 +40,12 @@ impl GlucoseApp {
             autre => autre,
         };
         if temoin != self.ui.synchro {
+            let refusait = matches!(self.ui.synchro, Some(Synchro::PasEcrit(..)));
             self.ui.synchro = temoin;
+            // Le disque accepte de nouveau : la Time Machine ouverte retrouve son histoire (🐞 290).
+            if refusait && refuse == 0 {
+                self.suivre_le_document();
+            }
             self.sonder();
         }
     }

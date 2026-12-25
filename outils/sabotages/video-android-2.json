@@ -32,7 +32,7 @@
   {
     "nom": "VIDEO-ANDROID-2 — la tête de la vidéo perdue",
     "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-    "avant": "            sortie.write_all(&octets)?;\n",
+    "avant": "        sortie.write_all(debut)?;\n",
     "apres": "",
     "cmd": [
       "bash",
@@ -52,8 +52,8 @@
   {
     "nom": "VIDEO-ANDROID-2 — la copie bornée comme une lecture",
     "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-    "avant": "let borne = if entier { u64::MAX } else { reste };",
-    "apres": "let borne = reste;",
+    "avant": "let borne = if entier { u64::MAX } else { OCTETS_MAX as u64 };",
+    "apres": "let borne = OCTETS_MAX as u64;",
     "cmd": [
       "bash",
       "outils/borne.sh",

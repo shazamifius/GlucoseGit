@@ -328,6 +328,29 @@ NVIDIA : *Graphiques → Glucose* (ou *Paramètres du programme*), puis désacti
 **RTX Dynamic Vibrance** et la **netteté d'image** (*Image Sharpening*). Nous cherchons un moyen de
 l'éviter sans réglage de votre part : aucun n'est documenté par NVIDIA à ce jour.
 
+### Donner votre porte à une IA d'internet
+
+Une IA qui travaille chez elle (Claude, Mistral…) ne peut pas joindre votre ordinateur directement. Ce qu'elle lit et écrit
+dans Glucose passe donc par un **relais**, un petit serveur tenu par l'auteur. **Il voit passer ce contenu, et n'en garde
+rien.** Rien n'y passe tant que vous n'ouvrez pas la porte vous-même, et une IA n'y entre qu'après votre accord. Un canevas
+partagé passe par le même relais, mais chiffré : là, il ne peut pas lire.
+
+Une école, une entreprise, peut avoir le sien : le code est dans `outils/porte`, et la variable d'environnement
+`GLUCOSE_RELAIS` donne son adresse, en `https://`. Une adresse qui ne convient pas laisse la porte fermée ; Glucose ne
+prend jamais un autre relais à la place.
+
+### Ce que disent vos photos, partagées ou exportées
+
+Un appareil écrit dans une photo où elle a été prise, qui l'a prise, et son propre numéro de série. Glucose ne l'envoie pas :
+dans un canevas partagé, dans un export SVG ou une page web, une photo part sans son lieu, son auteur, son propriétaire ni
+ces numéros. Un copyright, lui, part avec, et
+l'image ne change pas. **Votre document garde vos photos entières.** Pour tout envoyer : *Collaborer → Ce que disent tes
+photos…*.
+
+Ce qui part encore tel quel : les vidéos et les GIF. **Le nom du fichier** part aussi dans un canevas partagé, quel que soit
+ce réglage : « anniversaire Léa Lyon.jpg » se lit chez les autres. Renommez-le avant de le poser, s'il en dit trop. Les photos partagées avant cette version ont
+été envoyées telles quelles. Et un fichier `.glucose` que vous envoyez vous-même porte vos originaux, lieu compris.
+
 ### Réseau fermé, ou machine gérée : couper la recherche de mises à jour
 
 Au lancement, Glucose demande à GitHub s'il existe une version plus récente (rien d'autre ne part sans

@@ -1,0 +1,287 @@
+[
+  {
+    "nom": "Le presse-papiers du système se lit de nouveau sur le fil qui dessine",
+    "fichier": "crates/glucose-desktop/src/interactions/presse_papiers.rs",
+    "avant": "matches!(self, Acces::Systeme) && cfg!",
+    "apres": "false && cfg!",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Un collage muet attend toujours",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+    "avant": "Reponse::PasEncore if attente >= RENONCE",
+    "apres": "Reponse::PasEncore if attente >= RENONCE * 9",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Un collage qui tarde ne se voit pas",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+    "avant": "collage.tarde = true;",
+    "apres": "collage.tarde = false;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Le curseur ne sait rien d'un collage qui tarde",
+    "fichier": "crates/glucose-desktop/src/interactions/cursor.rs",
+    "avant": "self.echanges.un_collage_tarde()",
+    "apres": "false",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Un collage lent retient les suivants",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+    "avant": "                    rang += 1;\n                    continue;",
+    "apres": "                    return;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Un collage retourne le mauvais de la file",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+    "avant": "collages.remove(rang).vise;\n            self.finir",
+    "apres": "collages.remove(0).vise;\n            self.finir",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305_un_collage_lent"
+    ]
+  },
+  {
+    "nom": "Le texte se colle dans ce qu'on écrit à présent",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": ".filter(|s| s.ann_id == *id)",
+    "apres": ".filter(|_| true)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Le texte se colle dans une autre question",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+    "avant": "if self.le_champ(*ou) == *cible =>",
+    "apres": "if self.le_champ(*ou) != Cible::Code =>",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Un retour chariot entre dans le texte",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+    "avant": "t.replace(\"\\r\\n\", \"\\n\").replace('\\r', \"\\n\")",
+    "apres": "t.clone()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Un fil tombé se tait",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+    "avant": "Reponse::Perdue => Err(\"la lecture s'est arrêtée\".into())",
+    "apres": "Reponse::Perdue => Ok(None)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Le fil oublie les autres formes",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+    "avant": "        None => lire_une_forme(acces),",
+    "apres": "        None => Ok(None),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Un lot illisible se tait",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+    "avant": ".ok_or_else(|| \"ce lot de nœuds est illisible\".into())",
+    "apres": ".map_or(Ok(None), Ok)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Un collage ne s'annule pas",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+    "avant": "        self.noter_pour_annulation(&Command::Paste);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Les collages d'un document passent au suivant",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+    "avant": "        self.collages.clear();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  },
+  {
+    "nom": "Une application qui goutte tient la lecture",
+    "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/tuyau.rs",
+    "avant": "en_tout.saturating_sub(debut.elapsed())",
+    "apres": "en_tout",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_305"
+    ]
+  }
+]

@@ -11,6 +11,31 @@ pub fn si_c_est_ici(chemin: &Path, regarder: impl FnOnce(&Path) -> bool) -> bool
     est_ici(chemin) && regarder(chemin)
 }
 
+/// **Ni un fichier ni un dossier** : un tube, une prise, un périphérique. L'ouvrir attendrait quelqu'un, le lire ne
+/// finirait pas.
+pub fn est_sans_fin(chemin: &Path) -> bool {
+    std::fs::metadata(chemin).is_ok_and(|m| !m.is_file() && !m.is_dir())
+}
+
+/// **Lit un fichier ordinaire, jusqu'à `plafond` octets** (🐞 322). Un tube, un périphérique (`/dev/zero`) ne finissent jamais ; un
+/// fichier trop gros se refuse avant de remplir la mémoire. Le refus dit pourquoi.
+pub fn lire_borne(chemin: &Path, plafond: usize) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    // Avant d'ouvrir : ouvrir un tube attend déjà quelqu'un.
+    let dit = std::fs::metadata(chemin).map_err(|e| e.to_string())?;
+    if !dit.is_file() {
+        return Err("ce n'est pas un fichier".into());
+    }
+    let mut octets = Vec::new();
+    let lu = std::fs::File::open(chemin)
+        .and_then(|f| f.take(plafond as u64 + 1).read_to_end(&mut octets));
+    lu.map_err(|e| e.to_string())?;
+    match octets.len() > plafond {
+        true => Err(format!("il pèse plus de {} Mo", plafond >> 20)),
+        false => Ok(octets),
+    }
+}
+
 /// Ailleurs que sous Windows, un partage est monté d'abord, par l'utilisateur : aucun chemin ne mène de lui-même à une autre
 /// machine. Celui qui s'écrit comme pour y aller (`\\machine\…`, `//machine/…`) n'est pas d'ici non plus.
 #[cfg(not(windows))]

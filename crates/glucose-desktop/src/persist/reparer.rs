@@ -12,6 +12,7 @@
 //! tant qu'aucun geste du document n'est venu après elle ; `Ctrl+Y` la refait. Un allègement, ou
 //! un autre document, l'oublie : ses places n'y sont plus les mêmes.
 
+use super::choix_retenu::{choisi, retenir_le_choix};
 use super::scribe::Reparation;
 use crate::app::GlucoseApp;
 use crate::ui::question::{retenue::Retenue, Question, Reponse, Suite};
@@ -25,23 +26,11 @@ const JAMAIS: Reponse = Reponse::Choix(0);
 
 /// Réparer sans demander : l'a-t-il choisi ?
 pub fn sans_demander(reglages: &Path) -> bool {
-    !reglages.as_os_str().is_empty() && reglages.join(SANS_DEMANDER).exists()
+    choisi(reglages, SANS_DEMANDER)
 }
 
-/// Retient son choix. Un dossier de réglages vide n'écrit nulle part (🐞 281).
 pub fn retenir_sans_demander(reglages: &Path, seul: bool) -> std::io::Result<()> {
-    if reglages.as_os_str().is_empty() {
-        return Err(std::io::Error::other("aucun dossier de réglages"));
-    }
-    let chemin = reglages.join(SANS_DEMANDER);
-    if seul {
-        std::fs::create_dir_all(reglages)?;
-        return std::fs::write(chemin, b"");
-    }
-    match std::fs::remove_file(chemin) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
-        _ => Ok(()),
-    }
+    retenir_le_choix(reglages, SANS_DEMANDER, seul)
 }
 
 /// La réparation en cours, puis celle qui est faite.
@@ -125,7 +114,7 @@ impl GlucoseApp {
         std::thread::spawn(move || {
             let fait = scribe
                 .recv()
-                .unwrap_or_else(|_| Err("le fil d'écriture s'est arrêté".to_string()));
+                .unwrap_or_else(|_| Err(super::scribe::chute::SANS_SUITE.to_string()));
             let _ = envoi.send(fait);
             if let Some(r) = reveil {
                 let _ = r.send_event(());
@@ -143,7 +132,7 @@ impl GlucoseApp {
         let fait = match reponse.try_recv() {
             Err(TryRecvError::Empty) => return,
             Ok(fait) => fait,
-            Err(TryRecvError::Disconnected) => Err("le fil d'écriture s'est arrêté".to_string()),
+            Err(TryRecvError::Disconnected) => Err(super::scribe::chute::SANS_SUITE.to_string()),
         };
         let profondeur = *profondeur;
         self.disque.reparation.en_cours = None;

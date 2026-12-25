@@ -69,6 +69,8 @@ impl Lecteur {
         self.conn.flush().ok()?;
         let mut recu = Vec::new();
         let mut par_tranches = false;
+        // Jamais plus que RENONCE en tout : un propriétaire qui goutte ne tient pas ce fil sans fin (🐞 305).
+        let fin = Instant::now() + crate::plateforme::selection::RENONCE;
         let mut echeance = Instant::now() + PATIENCE;
         loop {
             match self.attendre(echeance)? {
@@ -94,7 +96,7 @@ impl Lecteur {
                         return Some(recu);
                     }
                     recu.extend_from_slice(&tranche);
-                    echeance = Instant::now() + PATIENCE;
+                    echeance = (Instant::now() + PATIENCE).min(fin);
                 }
                 Event::DestroyNotify(e) if e.window == proprio => return None,
                 _ => {}

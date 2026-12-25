@@ -273,6 +273,50 @@ fn mcp_voir_l_image_s_ecrit_dans_un_fichier() {
     let _ = std::fs::remove_dir_all(&dossier);
 }
 
+/// 🐞 320 — **la photo n'est qu'à lui** : illisible des autres comptes, jamais écrite au bout d'un lien posé là d'avance, et
+/// effacée le lendemain.
+#[cfg(unix)]
+#[test]
+fn ia_320_la_photo_n_est_qu_a_lui_et_ne_reste_pas() {
+    use std::os::unix::fs::PermissionsExt;
+    let base = std::env::temp_dir().join(format!("glucose-vues-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let dossier = base.join("vues");
+    let voir = |id: &str| {
+        let dit = Json::objet([("id", Json::from(id))]);
+        let octets = glucose_core::encodage::base64_ecrire(&[1, 2, 3]);
+        let bloc = Json::objet([
+            ("type", Json::from("image")),
+            ("mimeType", Json::from("image/png")),
+            ("data", Json::from(octets.as_str())),
+        ]);
+        let resultat = Json::objet([("content", Json::Liste(vec![bloc]))]);
+        let rendu = ecrire_l_image(&resultat, dit, &dossier);
+        let fichier = rendu.get("fichier").and_then(Json::as_str);
+        std::path::PathBuf::from(fichier.expect("le fichier"))
+    };
+    let photo = voir("a");
+    let droits = std::fs::metadata(&photo).expect("écrite").permissions();
+    assert_eq!(droits.mode() & 0o777, 0o600);
+    // Un lien posé d'avance : la photo prend sa place, et ce qu'il visait ne bouge pas.
+    let visee = base.join("visee");
+    std::fs::write(&visee, "à moi").expect("écrit");
+    std::os::unix::fs::symlink(&visee, dossier.join("glucose-voir-b.png")).expect("un lien");
+    assert_eq!(std::fs::read(voir("b")).ok(), Some(vec![1, 2, 3]));
+    assert_eq!(std::fs::read(&visee).ok(), Some("à moi".into()));
+    // Celle d'avant-hier part, celle d'aujourd'hui reste, et rien d'autre ne se touche.
+    let autre = dossier.join("autre-chose.png");
+    std::fs::write(&autre, "x").expect("écrit");
+    let avant_hier = std::time::SystemTime::now() - std::time::Duration::from_secs(48 * 3600);
+    for f in [&photo, &autre] {
+        let f = std::fs::File::options().write(true).open(f).expect("là");
+        f.set_modified(avant_hier).expect("vieilli");
+    }
+    let c = voir("c");
+    assert!(!photo.exists() && autre.exists() && c.exists());
+    let _ = std::fs::remove_dir_all(&base);
+}
+
 /// **L'aide d'une commande** dit chacun de ses arguments, et celui qu'elle exige.
 #[test]
 fn l_aide_d_une_commande_dit_ses_arguments() {

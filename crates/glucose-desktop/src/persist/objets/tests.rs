@@ -193,3 +193,20 @@ fn retouche_6_un_document_dont_les_cles_sont_des_chemins_s_ouvre() {
     assert_ne!(app.disque.objets.lire(&cles[1]).as_ref(), Some(&octets));
     assert_eq!(app.disque.objets.lire(&chemin), Some(octets), "intacte");
 }
+
+/// **🐞 306 — une photo dont le chemin mène à un tube** ne fait pas attendre l'ouvrier qui la décode.
+#[cfg(unix)]
+#[test]
+fn bug_306_une_photo_qui_est_un_tube_ne_se_lit_pas() {
+    let tube = std::env::temp_dir().join(format!("glucose-306-photo-{}", std::process::id()));
+    let _ = std::fs::remove_file(&tube);
+    let fait = std::process::Command::new("mkfifo").arg(&tube).status();
+    assert!(fait.is_ok_and(|s| s.success()), "un tube nommé");
+    let objets = Objets::default();
+    objets.poser("photo", super::Source::Fichier(tube.clone()));
+    let (dire, dit) = std::sync::mpsc::channel();
+    std::thread::spawn(move || dire.send(objets.lire("photo")));
+    let lu = dit.recv_timeout(std::time::Duration::from_secs(5));
+    let _ = std::fs::remove_file(&tube);
+    assert_eq!(lu, Ok(None), "personne n'a attendu");
+}

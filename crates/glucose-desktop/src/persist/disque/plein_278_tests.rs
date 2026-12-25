@@ -415,6 +415,33 @@ fn plein_278_l_etat_ajuste_attend_avec_ses_gestes() {
     relu(&d, &chemin, &["avant", "long", "petit"], "tout y est");
 }
 
+/// 🐞 290 — **la Time Machine ouverte pendant que le disque refuse le dit**, et se remplit d'elle-même quand il accepte.
+#[test]
+fn plein_290_la_time_machine_dit_qu_elle_attend() {
+    let (mut app, ..) = nomme("plein-290");
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "refuse", "refusé");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err());
+    app.suivre_le_canevas_partage();
+    // Le refus du disque a son message à lui ; ici, celui de la Time Machine seul.
+    let elle_attend = |app: &GlucoseApp| {
+        let dit = app.ui.current_toast.as_ref();
+        dit.is_some_and(|t| t.message.contains("La Time Machine attend"))
+    };
+    assert!(app.lire_l_histoire().is_none());
+    assert!(!elle_attend(&app), "fermée, elle ne dit rien");
+    app.basculer_la_machine();
+    assert!(elle_attend(&app));
+    e(&app).laisser_la_place(None);
+    assert!(e(&app).synchroniser().is_ok());
+    app.suivre_le_canevas_partage();
+    assert!(
+        !app.dock_manager.temps.gestes.is_empty(),
+        "elle est revenue"
+    );
+}
+
 /// **L'écran le dit tant que cela dure**, puis se tait.
 #[test]
 fn plein_278_le_temoin_le_dit_tant_que_cela_dure() {
@@ -435,6 +462,8 @@ fn plein_278_le_temoin_le_dit_tant_que_cela_dure() {
 
 #[path = "abri_278_tests.rs"]
 mod abri_278_tests;
+#[path = "chute_286_tests.rs"]
+mod chute_286_tests;
 #[path = "quitter_280_tests.rs"]
 mod quitter_280_tests;
 #[cfg(unix)]

@@ -196,6 +196,22 @@ fn test_334_oui_repare_ctrl_z_la_defait_ctrl_y_la_refait() {
     );
 }
 
+/// 🐞 286 — **tombé en défaisant une réparation**, avant de remettre un en-tête : il recommence du début, et va au bout.
+#[test]
+fn chute_286_defaire_une_reparation_recommence() {
+    use crate::persist::scribe::chute::Lieu;
+    let c = abime("chute-286-reparer");
+    let mut app = c.ouvrir();
+    repondre(&mut app, Reponse::Oui);
+    app.disque
+        .ecriture
+        .as_ref()
+        .unwrap()
+        .faire_tomber(Lieu::EnTete, 1);
+    app.executer(Commande::Annuler);
+    assert_eq!(c.sur_le_disque(&app), c.abime);
+}
+
 /// **Un geste venu après la réparation** : `Ctrl+Z` le défait d'abord, puis la réparation ;
 /// `Ctrl+Y` les refait dans l'ordre inverse.
 #[test]

@@ -135,6 +135,40 @@ fn quitter_280_quitter_quand_meme_le_rend_a_la_reouverture() {
     relu(&d, &chemin, &["avant", "refuse"], "et dans le fichier");
 }
 
+/// 🐞 298 — **« Réessayer », et le disque refuse encore : la question revient**, à la croix comme en ouvrant un autre.
+#[test]
+fn quitter_298_un_second_refus_repose_la_question() {
+    use crate::persist::close::Apres;
+    let (mut app, d, chemin) = nomme("quitter-298");
+    let autre = d.join("autre.glucose");
+    std::fs::copy(&chemin, &autre).unwrap();
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "refuse", "refusé");
+    let titre = |app: &GlucoseApp| app.ui.question.as_ref().map(|(q, _)| q.titre.clone());
+    for quitter in [true, false] {
+        match quitter {
+            true => app.fermer_puis(Apres::Quitter),
+            false => app.laisser_puis(Ensuite::Ouvrir(autre.clone())),
+        }
+        for _ in 0..2 {
+            assert_eq!(
+                titre(&app).as_deref(),
+                Some("Le disque refuse d'enregistrer")
+            );
+            app.repondre_a_la_question(Some(Reponse::Oui));
+        }
+        assert!(!app.ui.fermer_la_fenetre);
+        app.repondre_a_la_question(Some(Reponse::Annuler));
+        assert!(titre(&app).is_none(), "annuler ne la repose pas");
+    }
+    // La place revenue, la même réponse passe à la suite.
+    app.laisser_puis(Ensuite::Ouvrir(autre.clone()));
+    e(&app).laisser_la_place(None);
+    app.repondre_a_la_question(Some(Reponse::Oui));
+    assert_eq!(app.project_path.as_deref(), Some(autre.as_path()));
+    relu(&d, &chemin, &["avant", "refuse"], "rien ne manque");
+}
+
 /// Rouvert pendant que son disque refuse, puis accepte : il s'écrit, et rien ne manque. Avant, il se croyait ouvert ailleurs.
 #[test]
 fn quitter_280_le_meme_document_rouvert_s_ecrit() {
@@ -349,25 +383,25 @@ fn quitter_280_un_canevas_partage_sans_nom_se_ferme() {
     assert!(app.ui.fermer_la_fenetre && brouillon.exists());
 }
 
-/// **Le fil d'écriture est tombé** : ce qu'on écrit depuis n'est nulle part, et la question ne promet pas l'abri — il en avait
-/// un quand il est tombé, ou n'en avait jamais eu besoin. Une réponse qui ne vient pas suffit à le savoir : il a pu ne pas
-/// finir de tomber.
+/// **Un changement ne s'écrit pas, quoi qu'on fasse** (🐞 286) : la question ne parle pas du disque, et ne promet de réessayer
+/// que ce qui est à l'abri.
 #[test]
-fn quitter_280_le_fil_tombe_rien_n_est_promis() {
+fn quitter_286_la_question_dit_ce_qui_se_perdrait() {
     use crate::persist::close::Apres;
-    for refusait in [false, true] {
-        let (mut app, _d, _) = nomme(&format!("quitter-280-fil-{refusait}"));
-        if refusait {
-            e(&app).laisser_la_place(Some(0));
-            noter(&mut app, "refuse", "refusé");
-            app.consigner();
-            assert!(e(&app).synchroniser().is_err() && e(&app).a_l_abri());
+    use crate::persist::scribe::chute::Lieu;
+    for a_l_abri in [false, true] {
+        let (mut app, _d, _) = nomme(&format!("quitter-286-{a_l_abri}"));
+        e(&app).faire_tomber(Lieu::Avant, usize::MAX);
+        if !a_l_abri {
+            e(&app).faire_tomber(Lieu::Abri, usize::MAX);
         }
-        e(&app).faire_tomber();
-        noter(&mut app, "perdu", "le fil n'est plus là");
+        noter(&mut app, "tombe", "ne s'écrit pas");
         app.fermer_puis(Apres::Quitter);
         let (question, _) = app.ui.question.take().expect("la question vient");
-        assert!(question.texte.contains("perdus"), "{}", question.texte);
+        let dit = &question.texte;
+        assert!(dit.contains("n'arrive pas à écrire"), "{dit}");
+        assert_eq!(dit.contains("sera perdu"), !a_l_abri, "{dit}");
+        assert_eq!(dit.contains("réessaiera"), a_l_abri, "{dit}");
         assert!(!app.ui.fermer_la_fenetre);
     }
 }

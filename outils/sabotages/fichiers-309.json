@@ -197,7 +197,7 @@
  {
   "nom": "un fichier inconnu n'a pas de borne",
   "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-  "avant": "n if n == borne =>",
+  "avant": "n if n > reste =>",
   "apres": "n if n == u64::MAX =>",
   "cmd": [
    "cargo",
@@ -212,8 +212,8 @@
  {
   "nom": "la borne refuse un octet trop tôt",
   "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-  "avant": "n if n == borne =>",
-  "apres": "n if n + 1 >= borne =>",
+  "avant": "n if n > reste =>",
+  "apres": "n if n + 1 > reste =>",
   "cmd": [
    "cargo",
    "test",

@@ -19,6 +19,7 @@ mod limiter;
 pub mod nommer;
 mod origine;
 pub mod photos;
+mod photos_discretes;
 mod portes;
 mod presence;
 pub mod regard;
@@ -250,7 +251,7 @@ impl GlucoseApp {
             crate::plateforme::hasard::octets::<32>().map(|h| (m, Code::neuf_administre(h)))
         });
         let (marque, code) = prepare.map_err(|e| format!("Partager : {e}."))?;
-        let lien = self.relier(code.clone(), 0).ok_or(PAS_DE_RESEAU)?;
+        let lien = self.relier(code.clone(), 0)?;
         Ok((marque, code, lien))
     }
 
@@ -284,8 +285,9 @@ impl GlucoseApp {
             Ok(m) => m,
             Err(e) => return self.montrer_collaborer_avec(Some(format!("Rejoindre : {e}."))),
         };
-        let Some(lien) = self.relier(code.clone(), 0) else {
-            return self.montrer_collaborer_avec(Some(PAS_DE_RESEAU.into()));
+        let lien = match self.relier(code.clone(), 0) {
+            Ok(lien) => lien,
+            Err(raison) => return self.montrer_collaborer_avec(Some(raison)),
         };
         self.quitter_le_canevas_partage();
         self.adopter_un_document_vierge();
@@ -511,6 +513,7 @@ impl GlucoseApp {
             .as_mut()
             .map_or(0, |p| std::mem::take(&mut p.defaits_au_lecteur));
         let curseur = self.curseur_a_partir();
+        let entieres = !sortants.is_empty() && self.photos_entieres();
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return defaits;
         };
@@ -524,7 +527,7 @@ impl GlucoseApp {
                         .map(str::to_string)
                         .collect();
                     for cle in photos {
-                        cp.photos.porter(cle);
+                        cp.photos.porter(cle, entieres);
                     }
                     Corps::Geste(g)
                 }

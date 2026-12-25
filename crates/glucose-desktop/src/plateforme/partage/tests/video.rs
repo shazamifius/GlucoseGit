@@ -32,7 +32,13 @@ fn video_android_2_une_video_se_copie_sur_le_disque() {
     fichier.extend(video(70_000));
     fichier.extend(b"QUEUE");
     let longueur = Some(video(70_000).len() as u64);
-    let lu = lire(Cursor::new(fichier), (6, longueur), Some(&d), None);
+    let lu = lire(
+        Cursor::new(fichier),
+        (6, longueur),
+        Some(&d),
+        None,
+        OCTETS_MAX,
+    );
     let Some(Lu::Fichier(chemin)) = lu else {
         panic!("une vidéo se copie : {lu:?}");
     };
@@ -90,7 +96,7 @@ fn video_android_2_une_video_ne_connait_pas_la_borne() {
         zeros: OCTETS_MAX as u64,
         echoue: false,
     };
-    let lu = lire(lourde, (0, None), Some(&d), None);
+    let lu = lire(lourde, (0, None), Some(&d), None, OCTETS_MAX);
     let Some(Lu::Fichier(chemin)) = lu else {
         panic!("une vidéo lourde se copie : {lu:?}");
     };
@@ -104,7 +110,7 @@ fn video_android_2_une_video_ne_connait_pas_la_borne() {
 #[test]
 fn video_android_2_une_image_reste_en_memoire() {
     let d = dossier_d_epreuve("image");
-    let lu = lire(Cursor::new(png()), (0, None), Some(&d), None);
+    let lu = lire(Cursor::new(png()), (0, None), Some(&d), None, OCTETS_MAX);
     assert!(matches!(lu, Some(Lu::Octets(_))), "{lu:?}");
     assert_eq!(fichiers(&d), 0);
 }
@@ -112,7 +118,7 @@ fn video_android_2_une_image_reste_en_memoire() {
 /// **Sans dossier, une vidéo se lit comme avant** : en mémoire, jusqu'à la borne.
 #[test]
 fn video_android_2_sans_dossier_une_video_se_lit() {
-    let lu = lire(Cursor::new(video(100)), (0, None), None, None);
+    let lu = lire(Cursor::new(video(100)), (0, None), None, None, OCTETS_MAX);
     assert!(
         matches!(lu, Some(Lu::Octets(ref r)) if r.octets == video(100)),
         "{lu:?}"
@@ -129,7 +135,7 @@ fn video_android_2_une_copie_interrompue_ne_laisse_rien() {
         zeros: 0,
         echoue: true,
     };
-    assert_eq!(lire(coupee, (0, None), Some(&d), None), None);
+    assert_eq!(lire(coupee, (0, None), Some(&d), None, OCTETS_MAX), None);
     assert_eq!(fichiers(&d), 0, "rien ne reste du fichier réservé");
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -176,7 +182,7 @@ fn recu_2_la_copie_garde_son_nom() {
         Some(Lu::Fichier(chemin)) => chemin.file_name().map(|n| n.to_string_lossy().into_owned()),
         autre => panic!("une vidéo se copie : {autre:?}"),
     };
-    let lire_sous = |n| lire(Cursor::new(video(100)), (0, None), Some(&d), n);
+    let lire_sous = |n| lire(Cursor::new(video(100)), (0, None), Some(&d), n, OCTETS_MAX);
     let premiere = nom(lire_sous(Some("Vacances à Nice.MOV")));
     assert_eq!(premiere.as_deref(), Some("Vacances à Nice.mp4"));
     let seconde = nom(lire_sous(Some("Vacances à Nice.MOV")));

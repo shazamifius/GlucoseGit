@@ -26,6 +26,7 @@
 
 use super::copies::EnFichiers;
 use super::depot_windows::Bloc;
+use super::moisson::OCTETS_MAX;
 use crate::plateforme::selection::{Forme, Formes, Pour};
 use std::cell::RefCell;
 use std::mem::ManuallyDrop;
@@ -34,7 +35,7 @@ use std::path::PathBuf;
 use windows::core::{implement, HSTRING};
 use windows::Win32::Foundation::{
     DATA_S_SAMEFORMATETC, DV_E_FORMATETC, DV_E_TYMED, E_FAIL, E_INVALIDARG, E_NOTIMPL,
-    OLE_E_ADVISENOTSUPPORTED, S_OK,
+    OLE_E_ADVISENOTSUPPORTED, STG_E_MEDIUMFULL, S_OK,
 };
 use windows::Win32::System::Com::{
     IAdviseSink, IDataObject, IDataObject_Impl, IEnumFORMATETC, IEnumSTATDATA, DATADIR_GET,
@@ -270,7 +271,16 @@ impl IDataObject_Impl for Selection_Impl {
             return Err(DV_E_TYMED.into());
         }
         // SAFETY: un `STGMEDIUM` en mémoire globale porte une poignée valide le temps de l'appel.
-        let lu = unsafe { Bloc::prendre(support.u.hGlobal) }.map(|bloc| bloc.copier());
+        let bloc = unsafe { Bloc::prendre(support.u.hGlobal) };
+        // Tout ce qu'on nous confie tient dans une seule borne (🐞 306) ; refusé, le support reste à l'appelant.
+        let autres: usize = (self.rangees.borrow().iter())
+            .filter(|(f, _)| *f != format.cfFormat)
+            .map(|(_, o)| o.len())
+            .sum();
+        if (bloc.as_ref()).is_some_and(|b| b.taille() > OCTETS_MAX.saturating_sub(autres)) {
+            return Err(STG_E_MEDIUMFULL.into());
+        }
+        let lu = bloc.map(|bloc| bloc.copier());
         if liberer.as_bool() {
             // SAFETY: `liberer` nous confie le support, à rendre par nous seuls ; il est copié, et
             // `support` n'est plus lu.

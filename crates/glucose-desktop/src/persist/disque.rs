@@ -17,6 +17,7 @@
 use super::ecriture::{nouveau_brouillon, Ecriture};
 use super::now_millis;
 use super::objets::{Objets, Source};
+use super::scribe::chute::{tenter, Chute, NE_S_ECRIT_PAS};
 use crate::app::GlucoseApp;
 use crate::interactions::script_disque::connu;
 use glucose_core::persist::histoire::{self, Auteur};
@@ -270,13 +271,18 @@ impl GlucoseApp {
 
     fn ecrire_les_gestes(&mut self, transactions: Vec<glucose_core::store::journal::Ecrit>) {
         let instant = now_millis();
+        // Il naît de ce qu'on voit : ces gestes y sont (🐞 286).
+        let compris = self.disque.sans_fichier.tombee;
         if let Err(e) = self.s_assurer_d_un_fichier() {
             if self.disque.sans_fichier.garder(transactions) {
                 self.dire_l_echec(&e);
             }
             return;
         }
-        let transactions = self.disque.sans_fichier.rendre(transactions);
+        let transactions = match compris {
+            true => Vec::new(),
+            false => self.disque.sans_fichier.rendre(transactions),
+        };
         let document = self.nom_du_document();
         connu::suivre(&self.disque.accords_des_scripts, &document, &transactions);
         // RECTIF-1 : ce que ces gestes de l'humain rectifient, lu avant que l'IA ne se refasse.
@@ -341,20 +347,29 @@ impl GlucoseApp {
         instant: i64,
     ) -> Result<(), String> {
         let avant = self.nom_du_document();
+        self.repartir_si_elle_est_tombee();
         let depart = self
             .disque
             .depart
             .take()
             .unwrap_or_else(|| self.store.project.clone());
         let objets = &self.disque.objets;
-        match Ecriture::nouvelle(
-            chemin,
-            &depart,
-            brouillon,
-            objets,
-            instant,
-            &self.disque.brouillons,
-        ) {
+        // Sous un filet (🐞 286) : ce qui fait tomber le scribe peut faire tomber celui-ci, et l'écran avec.
+        let nouvelle = tenter(|| {
+            Ecriture::nouvelle(
+                chemin,
+                &depart,
+                brouillon,
+                objets,
+                instant,
+                &self.disque.brouillons,
+            )
+        });
+        let nouvelle = nouvelle.unwrap_or_else(|Chute| {
+            self.disque.sans_fichier.tombee = true;
+            Err(NE_S_ECRIT_PAS.to_string())
+        });
+        match nouvelle {
             Ok(e) => {
                 self.disque.ecriture = Some(e);
                 self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());

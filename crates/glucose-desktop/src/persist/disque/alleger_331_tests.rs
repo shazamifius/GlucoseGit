@@ -10,7 +10,7 @@ use glucose_core::persist::histoire;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-fn ranges(d: &Path) -> Vec<Vec<u8>> {
+pub(super) fn ranges(d: &Path) -> Vec<Vec<u8>> {
     let Ok(lus) = std::fs::read_dir(d.join("brouillons").join("recuperation")) else {
         return Vec::new();
     };
@@ -28,7 +28,7 @@ fn message(app: &GlucoseApp) -> String {
 }
 
 /// Les images suivantes, jusqu'à la réponse du scribe.
-fn attendre(app: &mut GlucoseApp) {
+pub(super) fn attendre(app: &mut GlucoseApp) {
     let debut = Instant::now();
     while app.disque.allegement.is_some() {
         assert!(
@@ -45,7 +45,7 @@ fn attendre(app: &mut GlucoseApp) {
 /// Un document nommé : des textes, des instantanés posés à la main entre des caméras qui bougent
 /// — ce que l'allègement replace —, puis une image scellée, qui change donc de place. Rend l'application, le chemin et la
 /// clé de l'image avec ses octets.
-fn un_document(d: &Path, nom: &str) -> (GlucoseApp, PathBuf, (String, Vec<u8>)) {
+pub(super) fn un_document(d: &Path, nom: &str) -> (GlucoseApp, PathBuf, (String, Vec<u8>)) {
     let chemin = d.join(nom);
     let source = png(d, "photo.png", 120);
     let octets = std::fs::read(&source).unwrap();

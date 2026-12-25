@@ -2,8 +2,8 @@
   {
     "nom": "328 — la saisie confiée dans le tour de l'allègement reste à l'ancien fichier",
     "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
-    "avant": "        if let Some(Some((point, _))) = &mut self.attente.saisie_due {\n            if *point == ancien {\n                *point = self.dernier_geste;\n            }\n        }\n",
-    "apres": "",
+    "avant": "true => (self.dernier_geste, s),",
+    "apres": "true => (point, s),",
     "cmd": [
       "bash",
       "outils/borne.sh",

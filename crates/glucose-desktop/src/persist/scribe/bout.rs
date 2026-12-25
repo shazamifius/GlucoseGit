@@ -3,6 +3,8 @@
 //! **Tout ou rien** (🐞 278) : une écriture refusée au milieu ne laisse ni ses premiers octets, ni une chaîne avancée d'un pas
 //! que le fichier n'a pas. La suivante s'écrit à sa place exacte, comme si celle-ci n'avait pas eu lieu.
 
+#[cfg(test)]
+use super::chute::{tomber_a, Lieu};
 use super::refus::Refus;
 use super::Plume;
 use crate::persist::objets::{Objets, Source};
@@ -78,10 +80,14 @@ impl Plume {
     }
 
     pub(super) fn entree(&mut self, nature: u8, contenu: &[u8]) -> Result<(), String> {
+        #[cfg(test)]
+        tomber_a(Lieu::Avant);
         self.dire_le_schema(histoire::schema_de_l_entree(nature, contenu))?;
         let mut chaine = self.chaine;
         let e = chaine.encadrer(nature, contenu);
         self.ajouter(&[&e])?;
+        #[cfg(test)]
+        tomber_a(Lieu::Apres);
         self.chaine = chaine;
         if nature == nature::GESTE {
             self.dernier_geste = self.chaine;
@@ -135,6 +141,8 @@ impl Plume {
             self.objets.insert(empreinte, t);
             self.attente.neufs.push(empreinte);
         }
+        #[cfg(test)]
+        tomber_a(Lieu::Lien);
         let mut chaine = self.chaine;
         let lien = chaine.encadrer(nature::LIEN, &histoire::contenu_lien(cle, &empreinte));
         self.ajouter(&[&lien]).map_err(Refus::Disque)?;
@@ -166,6 +174,10 @@ impl Plume {
     /// Pousse le fichier sur le disque. Ratée, elle a pu perdre ce qu'elle portait, et le système ne le redira pas : qui
     /// l'appelle revient en arrière ([`super::refus`]).
     pub(super) fn pousser(&mut self) -> Result<(), String> {
+        // Ce qu'on tient alors est une copie : la pousser ne dirait rien du document.
+        if let Some(r) = &self.attente.remplace {
+            return Err(r.raison.clone());
+        }
         #[cfg(test)]
         let trop = POUSSEE
             .get()
@@ -191,7 +203,7 @@ impl Plume {
     /// **Une image se lit dans le document une fois poussée**, jamais avant : ratée, sa tranche n'existerait plus, et sa
     /// source d'avant serait oubliée. Alors seulement ce qu'elle avait à l'abri s'en va.
     pub(super) fn montrer_les_scellees(&mut self, objets: &Objets) {
-        for (cle, empreinte) in std::mem::take(&mut self.attente.scellees) {
+        while let Some((cle, empreinte)) = self.attente.scellees.pop_front() {
             if let Some(t) = self.objets.get(&empreinte) {
                 let source = Source::Tranche {
                     empreinte,
@@ -219,6 +231,8 @@ impl Plume {
             #[cfg(test)]
             tenir_dans_la_place(&mut self.fichier, m).map_err(dire)?;
             self.fichier.write_all(m).map_err(dire)?;
+            #[cfg(test)]
+            tomber_a(Lieu::Milieu);
             longueur += m.len() as u64;
         }
         Ok(longueur)

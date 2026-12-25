@@ -1,0 +1,667 @@
+[
+  {
+    "nom": "Une faute passagère ne se rejoue pas",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/chute.rs",
+    "avant": "        for _ in 0..2 {\n            let avant",
+    "apres": "        for _ in 0..1 {\n            let avant",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_une_faute"
+    ]
+  },
+  {
+    "nom": "Une écriture tombée laisse ce qu'elle a écrit",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/chute.rs",
+    "avant": "            self.revenir_a(avant);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_une_faute"
+    ]
+  },
+  {
+    "nom": "Une image tombée passe pour déjà dans le fichier",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/chute.rs",
+    "avant": "                    self.objets.remove(&e);\n",
+    "apres": "                    let _ = e;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_une_faute"
+    ]
+  },
+  {
+    "nom": "Le bout du tour ne se rejoue pas",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/chute.rs",
+    "avant": "        for _ in 0..2 {\n            if let Ok(fait) = tenter(|| self.finir",
+    "apres": "        for _ in 0..1 {\n            if let Ok(fait) = tenter(|| self.finir",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_une_faute"
+    ]
+  },
+  {
+    "nom": "Un tour tombé se dit bon quand rien n'attend",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/chute.rs",
+    "avant": "        self.attente.tour_tombe = true;\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_115_dupliquer_s_arrete"
+    ]
+  },
+  {
+    "nom": "Un tour qui tombe toujours ne propose pas un autre fichier",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/chute.rs",
+    "avant": "        self.tombe.store(true, Ordering::Release);\n        if self.attente.c_est",
+    "apres": "        if self.attente.c_est",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_qui_attend"
+    ]
+  },
+  {
+    "nom": "Un tour tombé ne dit pas pourquoi",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "tour_tombe.then(|| NE_S_ECRIT_PAS.to_string())",
+    "apres": "tour_tombe.then(|| \"le disque refuse\".to_string())",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_qui_attend"
+    ]
+  },
+  {
+    "nom": "Une photo qui tombe attend comme devant un disque plein",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/chute.rs",
+    "avant": "            Err(Refus::Lui(dit))",
+    "apres": "            Err(Refus::Disque(dit))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_une_photo"
+    ]
+  },
+  {
+    "nom": "Un changement qui tombe se saute",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "                    self.attente.textes.push_front(ordre);\n                    self.attente.textes_refuses = Some(e);\n",
+    "apres": "                    if !tombe {\n                        self.attente.textes.push_front(ordre);\n                    }\n                    self.attente.textes_refuses = Some(e);\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_ce_qui_tombe"
+    ]
+  },
+  {
+    "nom": "Ce qui tombe toujours ne se distingue pas du disque",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "                        toujours = true;\n",
+    "apres": "                        toujours = false;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_ce_qui_tombe"
+    ]
+  },
+  {
+    "nom": "Aucun repos entre deux essais",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "        if self.attente.en_repos() {\n            return;\n        }\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_entre_deux"
+    ]
+  },
+  {
+    "nom": "Une demande ne lève pas le repos",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/vie.rs",
+    "avant": "            plume.attente.lever_le_repos();\n        }\n",
+    "apres": "        }\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_la_faute_passee"
+    ]
+  },
+  {
+    "nom": "Un retour en arrière tombé s'oublie",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "        #[cfg(test)]\n        super::chute::tomber_a(super::chute::Lieu::Retour);\n",
+    "apres": "        self.poussee_ratee = false;\n        #[cfg(test)]\n        super::chute::tomber_a(super::chute::Lieu::Retour);\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_un_retour"
+    ]
+  },
+  {
+    "nom": "« Enregistrer sous » copie le fichier et sa file",
+    "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+    "avant": "if self.un_changement_ne_s_ecrit_pas() {",
+    "apres": "if self.un_changement_ne_s_ecrit_pas() && false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_ce_qui_tombe"
+    ]
+  },
+  {
+    "nom": "La croix parle du disque",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "        if e.un_changement_ne_s_ecrit_pas() {\n            return Some",
+    "apres": "        if e.un_changement_ne_s_ecrit_pas() && false {\n            return Some",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_286"
+    ]
+  },
+  {
+    "nom": "La question promet toujours l'abri",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "    let sinon = match a_l_abri {\n        true => \"Si tu quittes sans la garder, Glucose",
+    "apres": "    let sinon = match a_l_abri || true {\n        true => \"Si tu quittes sans la garder, Glucose",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_286"
+    ]
+  },
+  {
+    "nom": "L'abri tombé se dit à l'abri",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
+    "avant": "!a.changee && !self.abri.tombe && images",
+    "apres": "!a.changee && images",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "quitter_286"
+    ]
+  },
+  {
+    "nom": "« Enregistrer sous » de la question réécrit au même endroit",
+    "fichier": "crates/glucose-desktop/src/persist/close.rs",
+    "avant": "        self.son_nom_est_pris()\n            || (self.disque.ecriture",
+    "apres": "        self.son_nom_est_pris()\n            || false && (self.disque.ecriture",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_la_question"
+    ]
+  },
+  {
+    "nom": "La naissance tombée emporte l'écran",
+    "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+    "avant": "        let nouvelle = tenter(|| {",
+    "apres": "        let nouvelle: Result<_, Chute> = Ok({",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_ce_qu_on_voit"
+    ]
+  },
+  {
+    "nom": "Une naissance tombée repart de ce qui la faisait tomber",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "            self.disque.depart = None;\n        }\n    }",
+    "apres": "        }\n    }",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_ce_qu_on_voit"
+    ]
+  },
+  {
+    "nom": "Le brouillon né enfin écrit ses gestes deux fois",
+    "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+    "avant": "        let compris = self.disque.sans_fichier.tombee;",
+    "apres": "        let compris = false;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_un_brouillon"
+    ]
+  },
+  {
+    "nom": "Un allègement tombé tient le neuf au lieu de l'original",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
+    "avant": "let tenue = File::open(&copie)",
+    "apres": "let tenue = File::open(&voisin)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_un_autre"
+    ]
+  },
+  {
+    "nom": "Les photos se lisent dans le fichier d'un autre",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
+    "avant": "        objets.porter(Some(copie.clone()));\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_un_autre"
+    ]
+  },
+  {
+    "nom": "On reprend le fichier d'un autre",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
+    "avant": ".is_some_and(|r| !r.est_a_nous(&numero)) {",
+    "apres": ".is_some_and(|r| !r.est_a_nous(&numero) && false) {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_un_autre"
+    ]
+  },
+  {
+    "nom": "Le nom pris pendant la chute ne se dit pas",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/chute.rs",
+    "avant": "        self.pris.store(pris, Ordering::Release);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_un_autre"
+    ]
+  },
+  {
+    "nom": "L'histoire se relit par un nom pris",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
+    "avant": "            return Err(r.raison.clone());",
+    "apres": "            let _ = &r.raison;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_un_autre"
+    ]
+  },
+  {
+    "nom": "Tombé au milieu, le fichier ne se reprend pas",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "        if self.rouvrir(objets).is_ok() {",
+    "apres": "        if self.attente.remplace.is_none() {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_autour"
+    ]
+  },
+  {
+    "nom": "Le neuf reste à côté",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/chute.rs",
+    "avant": "            let _ = std::fs::remove_file(&r.voisin);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_autour"
+    ]
+  },
+  {
+    "nom": "La frappe reste accrochée à l'ancien fichier",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
+    "avant": "                true => (self.dernier_geste, s),",
+    "apres": "                true => (point, s),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_la_frappe_suit"
+    ]
+  },
+  {
+    "nom": "Une frappe qui tombe se perd sans un mot",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+    "avant": "match tenter(|| self.garder(s.clone(), jeton)) {",
+    "apres": "match Ok::<_, Chute>(self.garder(s.clone(), jeton)) {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_la_frappe_qui"
+    ]
+  },
+  {
+    "nom": "Mettre les textes à l'abri arrête le fil",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
+    "avant": "let fait = tenter(|| self.abriter_les_textes(doit));",
+    "apres": "let fait: Result<_, super::chute::Chute> = Ok(self.abriter_les_textes(doit));",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_l_abri"
+    ]
+  },
+  {
+    "nom": "Mettre une photo à l'abri arrête le fil",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
+    "avant": "tenter(|| self.abriter_les_images(lourd)).unwrap_or(false)",
+    "apres": "self.abriter_les_images(lourd)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_l_abri"
+    ]
+  },
+  {
+    "nom": "Changer de nom dépend de la frappe",
+    "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+    "avant": "        let _ = chute::tenter(|| self.la_frappe_suit());",
+    "apres": "        self.la_frappe_suit();",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_changer"
+    ]
+  },
+  {
+    "nom": "Un travail tombé arrête le fil",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/vie.rs",
+    "avant": "tenter(|| plume.traiter(o, objets, &mut attentes))",
+    "apres": "Ok::<_, super::chute::Chute>(plume.traiter(o, objets, &mut attentes))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_autour"
+    ]
+  },
+  {
+    "nom": "Défaire une réparation s'arrête au milieu",
+    "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+    "avant": "(self.sous_filet(|p| p.recrire(&octets)))",
+    "apres": "(chute::tenter(|| self.recrire(&octets)))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "chute_286_defaire"
+    ]
+  }
+]

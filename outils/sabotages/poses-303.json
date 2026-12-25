@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "Un chemin coupé par la fin du bloc passe pour entier",
+  "fichier": "crates/glucose-desktop/src/plateforme/fichiers_poses.rs",
+  "avant": "        let fin = reste.iter().position(|u| *u == T::default())?;",
+  "apres": "        let fin = reste.iter().position(|u| *u == T::default()).unwrap_or(reste.len());\n        if reste.is_empty() {\n            return None;\n        }\n        if fin == reste.len() {\n            return Some(std::mem::take(&mut reste));\n        }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "poses_303"
+  ]
+ },
+ {
+  "nom": "Un début hors du bloc devient sa fin d'en-tête",
+  "fichier": "crates/glucose-desktop/src/plateforme/fichiers_poses.rs",
+  "avant": "bloc.get(usize::try_from(d).ok()?..)",
+  "apres": "bloc.get(usize::try_from(d).ok()?.min(bloc.len().min(20))..)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "poses_303"
+  ]
+ },
+ {
+  "nom": "Le chemin vide ne finit pas la liste",
+  "fichier": "crates/glucose-desktop/src/plateforme/fichiers_poses.rs",
+  "avant": "        (!chemin.is_empty()).then_some(chemin)",
+  "apres": "        Some(chemin)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "poses_303"
+  ]
+ },
+ {
+  "nom": "Une vieille liste se lit large",
+  "fichier": "crates/glucose-desktop/src/plateforme/fichiers_poses.rs",
+  "avant": "        0 => decouper(liste)",
+  "apres": "        9 => decouper(liste)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "poses_303"
+  ]
+ }
+]

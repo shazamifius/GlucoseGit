@@ -7,6 +7,7 @@ use crate::plateforme::disque_d_ici::si_c_est_ici;
 use glucose_core::types::BoardImage;
 use std::path::{Path, PathBuf};
 
+pub(crate) mod collage;
 mod formes;
 pub(crate) mod lot;
 mod menu_image;
@@ -195,66 +196,6 @@ impl GlucoseApp {
         id
     }
 
-    /// Coller depuis le presse-papiers (Image ou Texte).
-    pub fn paste_from_clipboard(&mut self) {
-        let active_bid = self.store.project.active_board_id.clone();
-        let vp = self.store.viewport();
-        let (wx, wy) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
-        // 0. Un lot de nœuds — copié ici ou dans une autre fenêtre de Glucose (fiche 51 § 2).
-        if self.coller_un_lot(&active_bid, (wx, wy)) {
-            return;
-        }
-        // 0 bis. **Le presse-papiers d'Android** (fiche 171) : il se lit une fois — chaque
-        // lecture des données d'une autre application, Android 12 la dit à l'écran.
-        #[cfg(any(target_os = "android", test))]
-        if let Some(colle) = crate::plateforme::presse_papiers::telephone::coller(self.mouse_pos) {
-            if let crate::plateforme::presse_papiers::telephone::Colle::Texte(texte) = colle {
-                self.coller_un_texte(&active_bid, (wx, wy), &texte);
-            }
-            return;
-        }
-
-        let colle = presse_papiers::ouvrir().and_then(|mut clipboard| {
-            self.coller_ce_qu_il_porte(&mut clipboard, &active_bid, (wx, wy))
-        });
-        if let Err(e) = colle {
-            self.echec_presse_papiers(e);
-        }
-    }
-
-    /// **Colle la première forme que porte le presse-papiers** : une image, des fichiers, un
-    /// texte. Vide, rien ne se passe et rien ne se dit. Une forme qui ne se lit pas n'arrête pas
-    /// la suivante (une image illisible n'empêche pas son texte d'être collé) ; si rien ne se
-    /// colle, la première cause est rendue, et le geste la dit (🐞 151) — avant, elle passait
-    /// pour un vide. Collée malgré elle, la cause va à la sortie seule.
-    fn coller_ce_qu_il_porte(
-        &mut self,
-        clipboard: &mut presse_papiers::Acces,
-        board: &str,
-        (wx, wy): (f64, f64),
-    ) -> Result<(), String> {
-        let mut cause = None;
-        // 1. Une image bitmap — navigateur, capture d'écran.
-        if let Some(img_data) = retenir(clipboard.image(), &mut cause) {
-            self.coller_image(board, &img_data, (wx, wy));
-            return colle_malgre(cause);
-        }
-        // 1 bis. Des fichiers copiés dans un gestionnaire de fichiers (fiche 100) : ils se posent
-        // sous le curseur comme s'ils y étaient déposés — une image, un texte lisible, un
-        // lanceur —, en un seul geste.
-        let fichiers = retenir(clipboard.fichiers().map(Some), &mut cause).unwrap_or_default();
-        if !fichiers.is_empty() {
-            self.deposer(&fichiers, Vec::new(), &[], (wx, wy), None);
-            return colle_malgre(cause);
-        }
-        // 2. Un texte, ou le chemin d'un fichier.
-        if let Some(text) = retenir(clipboard.texte(), &mut cause) {
-            self.coller_un_texte(board, (wx, wy), &text);
-            return colle_malgre(cause);
-        }
-        cause.map_or(Ok(()), Err)
-    }
-
     /// **Pose un texte collé** en ce point du monde — ou, s'il est le chemin absolu d'une image
     /// ou d'une vidéo, elle (fiche 172 § 6).
     ///
@@ -367,45 +308,10 @@ impl GlucoseApp {
 
 // ── Le presse-papiers **dans** un texte ─────────────────────────────────────
 //
-// `paste_from_clipboard` colle dans le *canevas* : une image devient une image, un texte
-// devient une carte. Pendant une saisie, `Ctrl+V` veut dire tout autre chose — coller **dans**
-// le texte, à la place de la sélection — et c'est ce que ces deux méthodes servent.
-
-/// Ce qu'une forme du presse-papiers porte ; un échec, retenu dans `cause` s'il est le premier.
-fn retenir<T>(lu: presse_papiers::Lu<T>, cause: &mut Option<String>) -> Option<T> {
-    lu.unwrap_or_else(|e| {
-        cause.get_or_insert(e);
-        None
-    })
-}
-
-/// Une forme collée après l'échec d'une autre : le collage a eu lieu, l'échec va à la sortie.
-fn colle_malgre(cause: Option<String>) -> Result<(), String> {
-    if let Some(e) = cause {
-        crate::dire!(
-            "[Glucose] presse-papiers : une forme ne se lisait pas ({e}), une autre est collée"
-        );
-    }
-    Ok(())
-}
+// Un `Ctrl+V` sur le *canevas* y pose une image ou une carte ; pendant une saisie, il colle **dans** le
+// texte, à la place de la sélection : [`collage::Cible`] dit lequel. Copier, ici.
 
 impl GlucoseApp {
-    /// Le texte du presse-papiers, s'il y en a un ; vide, rien ne se dit (🐞 151 : avant, un
-    /// presse-papiers sans texte faisait dire « ne porte rien de tel » à chaque `Ctrl+V`).
-    ///
-    /// Les fins de ligne Windows sont ramenées à `\n` : le modèle ne connaît qu'un saut de
-    /// ligne, et laisser passer un `\r` ferait apparaître un caractère de contrôle au milieu
-    /// d'une carte — invisible à l'écran, bien présent dans le document et dans l'export.
-    pub(crate) fn clipboard_text(&mut self) -> Option<String> {
-        match presse_papiers::ouvrir().and_then(|mut c| c.texte()) {
-            Ok(texte) => texte.map(|t| t.replace("\r\n", "\n").replace('\r', "\n")),
-            Err(err) => {
-                self.echec_presse_papiers(err);
-                None
-            }
-        }
-    }
-
     /// Copie le texte sélectionné ; `couper` l'efface ensuite.
     ///
     /// Une sélection vide ne copie rien et ne vide pas le presse-papiers : `Ctrl+C` sans

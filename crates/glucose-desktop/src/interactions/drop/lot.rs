@@ -1,5 +1,6 @@
 //! Un lot à poser : ce qu'un dépôt apporte, rangé par nature.
 
+use crate::plateforme::disque_d_ici::est_sans_fin;
 use crate::plateforme::moisson::{self, Recu};
 use std::path::PathBuf;
 
@@ -29,7 +30,11 @@ impl Lot {
     /// les liens, et se pose en carte qu'on peut suivre plutôt qu'en carte qui porte son nom de
     /// fichier.
     pub(crate) fn de(paths: &[PathBuf], recus: Vec<Recu>, liens: &[String]) -> Self {
-        let (fichiers, adresses) = moisson::lire_les_raccourcis(paths);
+        // Un tube, un périphérique ne finissent jamais de se lire : comptés parmi les illisibles, jamais
+        // ouverts. Un chemin qui n'existe plus suit son cours, et se dit plus loin.
+        let (paths, sans_fin): (Vec<PathBuf>, Vec<PathBuf>) =
+            (paths.iter().cloned()).partition(|c| !est_sans_fin(c));
+        let (fichiers, adresses) = moisson::lire_les_raccourcis(&paths);
         let (recus, adresses_recues) = moisson::separer_les_raccourcis(recus);
         let liens = liens
             .iter()
@@ -43,7 +48,7 @@ impl Lot {
             liens,
             apercu: None,
             origine: None,
-            illisibles: 0,
+            illisibles: sans_fin.len(),
             remarque: None,
             texte: None,
             ensemble: None,
@@ -62,6 +67,7 @@ impl Lot {
 
     /// Ce lot compte aussi ce qui n'a pas pu être lu.
     pub(crate) fn avec_des_illisibles(self, illisibles: usize) -> Self {
+        let illisibles = self.illisibles + illisibles;
         Self { illisibles, ..self }
     }
 
@@ -85,3 +91,7 @@ impl Lot {
         self.fichiers.len() + self.recus.len() + self.liens.len() + textes + self.illisibles
     }
 }
+
+// Un tube nommé se fabrique sous Unix.
+#[cfg(all(test, unix))]
+mod tests;

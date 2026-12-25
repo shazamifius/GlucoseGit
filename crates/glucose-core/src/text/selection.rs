@@ -27,6 +27,8 @@
 //! langue à alphabet, et qui se lisent en dix lignes au lieu d'une table de six cents entrées.
 //! Le jour où le thaï comptera, ce sera un remplacement local, derrière [`class_of`].
 
+pub mod retouche;
+
 use super::lettre;
 use std::cmp::Ordering;
 

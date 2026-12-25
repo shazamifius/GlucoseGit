@@ -20,7 +20,7 @@
  },
  {
   "nom": "151 — la cascade avale ses échecs",
-  "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
   "avant": "        cause.get_or_insert(e);\n",
   "apres": "        let _ = e;\n",
   "cmd": [
@@ -39,9 +39,9 @@
  },
  {
   "nom": "151 — une image illisible arrête le collage (le ? remis)",
-  "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
-  "avant": "        if let Some(img_data) = retenir(clipboard.image(), &mut cause) {",
-  "apres": "        if let Some(img_data) = clipboard.image()? {",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+  "avant": "retenir(acces.image(), &mut cause)\n",
+  "apres": "acces.image()?\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -58,9 +58,9 @@
  },
  {
   "nom": "151 — la saisie tait l'échec",
-  "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
-  "avant": "            Err(err) => {\n                self.echec_presse_papiers(err);\n                None\n",
-  "apres": "            Err(_) => {\n                None\n",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+  "avant": "(_, Err(e)) => self.echec_presse_papiers(e),",
+  "apres": "(Cible::Tableau(..), Err(e)) => self.echec_presse_papiers(e),\n            (_, Err(_)) => {}",
   "cmd": [
    "bash",
    "outils/borne.sh",

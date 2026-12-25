@@ -18,6 +18,7 @@ const NOUVEAUX: Reponse = Reponse::Choix(25);
 const CONFIRMER: Reponse = Reponse::Choix(26);
 const IA_LIBRES: Reponse = Reponse::Choix(27);
 const IA_SUR_DEMANDE: Reponse = Reponse::Choix(28);
+const OUVRIR_QUAND_MEME: Reponse = Reponse::Choix(43);
 /// « Laisser cet appareil brancher une IA » : `IA_OUI + rang` ; « les lui retirer » : `IA_NON + rang`.
 const IA_OUI: usize = 400;
 const IA_NON: usize = 500;
@@ -161,6 +162,30 @@ pub(super) fn gere_les_codes(cp: &CanevasPartage) -> bool {
     cp.code.peut_administrer() || !cp.qui_entre.administree
 }
 
+/// A-t-on fermé la porte à un appareil de cette salle ?
+fn quelqu_un_est_dehors(cp: &CanevasPartage) -> bool {
+    let liste = cp.qui_entre.liste.as_ref();
+    liste.is_some_and(|l| l.appareils.iter().any(|a| a.banni))
+}
+
+/// **Rouvrir aux nouveaux laisse revenir celui qu'on a mis dehors** (🐞 324) : la salle ne le reconnaît qu'à ce qu'il dit de lui,
+/// et il a toujours le code. Seuls des codes neufs l'écartent pour de bon.
+fn question_des_nouveaux() -> Question {
+    Question {
+        titre: "Laisser entrer de nouveaux appareils".into(),
+        texte: "Un appareil à qui tu as fermé la porte a encore le code : ouverte aux nouveaux, elle \
+                le laisse revenir sous un autre nom. Pour l'écarter pour de bon, change les codes, et \
+                donne les nouveaux à qui doit rester."
+            .into(),
+        choix: vec![
+            ("Changer les codes…".into(), super::changer::CHANGER),
+            ("Laisser entrer quand même".into(), OUVRIR_QUAND_MEME),
+            (RETOUR.into(), QUI),
+        ],
+        ..Default::default()
+    }
+}
+
 impl GlucoseApp {
     /// Ce que la salle dit d'elle et des accords pour les IA.
     pub(super) fn la_salle_dit(&mut self, mot: Mot) {
@@ -213,15 +238,11 @@ impl GlucoseApp {
     }
 
     /// Le fil vers la salle de ce code, depuis ce numéro.
-    pub(super) fn relier(&self, code: Code, depuis: u64) -> Option<Lien> {
-        let boite = self.lancement.agents.boite.clone()?;
-        let racine = self
-            .lancement
-            .agents
-            .relais
-            .clone()
-            .unwrap_or_else(crate::agents::publique::relais);
-        Some(lien::lancer(
+    pub(super) fn relier(&self, code: Code, depuis: u64) -> Result<Lien, String> {
+        let boite = self.lancement.agents.boite.clone();
+        let boite = boite.ok_or(super::PAS_DE_RESEAU)?;
+        let racine = (self.le_relais()).map_err(|raison| format!("Pas de partage : {raison}."))?;
+        Ok(lien::lancer(
             &racine,
             code,
             depuis,
@@ -312,7 +333,11 @@ impl GlucoseApp {
         }
         let message = match reponse {
             QUI => appareils::dire_qui(),
-            NOUVEAUX => appareils::dire_ouvrir_aux_nouveaux(),
+            NOUVEAUX if quelqu_un_est_dehors(cp) => {
+                self.demander(question_des_nouveaux(), Suite::Collaborer);
+                return true;
+            }
+            NOUVEAUX | OUVRIR_QUAND_MEME => appareils::dire_ouvrir_aux_nouveaux(),
             IA_LIBRES => appareils::dire_ia_libre(true),
             IA_SUR_DEMANDE => appareils::dire_ia_libre(false),
             Reponse::Choix(n) if (IA_OUI..IA_NON + MONTRES).contains(&n) => {

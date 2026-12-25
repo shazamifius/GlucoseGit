@@ -15,6 +15,10 @@ impl GlucoseApp {
             return false;
         };
         let texte = *texte;
+        // Ce qu'on y colle n'est pas encore là : on ne quitte pas la case sans lui (COLLER-5).
+        if self.un_collage_va_a_la_question() {
+            return true;
+        }
         // La voisine dans le storyboard de la case : la suite d'une séquence (fiche 68).
         let sb = self
             .store

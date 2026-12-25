@@ -399,6 +399,38 @@ fn abri_278_enregistrer_ailleurs_quand_la_frappe_ne_se_garde_pas() {
     assert!(chemin.exists() && ailleurs.exists());
 }
 
+/// 🐞 289 — **`Ctrl+S` pendant la frappe, le dossier de Glucose plein** : le document est écrit, et il le dit. Quitter, qui
+/// perdrait la frappe, pose encore sa question.
+#[test]
+fn abri_289_enregistrer_ne_depend_pas_de_la_frappe() {
+    let (mut app, d, chemin) = nomme("abri-289");
+    std::fs::rename(d.join("brouillons"), d.join("parti")).unwrap();
+    std::fs::write(d.join("brouillons"), "").unwrap();
+    app.start_text_edit("avant".into(), "écrit avant".into());
+    app.apply_text_command(
+        crate::interactions::text_edit::keys::Command::Insert(" et la suite".into()),
+        false,
+    );
+    noter(&mut app, "autre", "écrit");
+    app.consigner();
+    assert!(e(&app).synchroniser().is_err(), "la frappe attend");
+    app.ui.current_toast = None;
+    app.save_project();
+    let dit = &app.ui.current_toast.as_ref().expect("dit").message;
+    assert!(dit.contains(" enregistré — "), "{dit}");
+    let o = histoire::ouvrir(&mut std::fs::File::open(&chemin).unwrap()).unwrap();
+    assert!(o.projet.boards[0]
+        .annotations
+        .iter()
+        .any(|a| a.id() == "autre"));
+    // Un geste que son propre disque refuse, lui, reste un échec.
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "refuse", "refusé");
+    app.save_project();
+    let dit = &app.ui.current_toast.as_ref().expect("dit").message;
+    assert!(!dit.contains(" enregistré — "), "{dit}");
+}
+
 /// **Au lancement** : le document qui a quelque chose à l'abri se rouvre, et il revient ; introuvable, il se dit.
 #[test]
 fn abri_278_au_lancement_rien_n_attend_en_silence() {

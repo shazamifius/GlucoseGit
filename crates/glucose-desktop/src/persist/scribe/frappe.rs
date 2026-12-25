@@ -13,6 +13,8 @@ impl Plume {
     pub(super) fn la_frappe_suit(&mut self) {
         let la_bas = chemin_de_saisie(&self.saisies, &self.chemin);
         let ici = std::mem::replace(&mut self.fichier_de_saisie, la_bas);
+        #[cfg(test)]
+        super::chute::tomber_a(super::chute::Lieu::Ailleurs);
         self.suivre_a_l_abri(&ici);
         if let Some(s) = self.saisie.take() {
             if self.ecrire_la_saisie(s.clone()).is_err() {
@@ -45,6 +47,8 @@ impl Plume {
     /// un mélange.
     fn ecrire_la_saisie(&mut self, (point, mut saisie): (Chaine, Saisie)) -> Result<(), String> {
         saisie.document = self.chemin.to_string_lossy().into_owned();
+        #[cfg(test)]
+        super::chute::tomber_a(super::chute::Lieu::Frappe);
         let octets = histoire::saisie::ecrire(point, &saisie);
         std::fs::create_dir_all(&self.saisies)
             .and_then(|()| atomic::ecrire_d_un_bloc(&self.fichier_de_saisie, &octets))

@@ -247,6 +247,15 @@ impl Serveur {
             .send_event(false, e.requestor, EventMask::NO_EVENT, reponse);
     }
 
+    /// Tout ce qu'on peut nous demander.
+    fn cibles(&self, offre: &Offre) -> Vec<Atom> {
+        let a = &self.atomes;
+        [a.TARGETS, a.TIMESTAMP, a.MULTIPLE, a.SAVE_TARGETS]
+            .into_iter()
+            .chain(offre.cibles())
+            .collect()
+    }
+
     /// **Une cible, écrite dans la propriété du demandeur.**
     fn convertir(
         &self,
@@ -257,10 +266,7 @@ impl Serveur {
     ) -> bool {
         let a = &self.atomes;
         if cible == a.TARGETS {
-            let cibles: Vec<Atom> = [a.TARGETS, a.TIMESTAMP, a.MULTIPLE, a.SAVE_TARGETS]
-                .into_iter()
-                .chain(offre.cibles())
-                .collect();
+            let cibles = self.cibles(offre);
             let atome = AtomEnum::ATOM;
             return (self.conn)
                 .change_property32(PropMode::REPLACE, demandeur, propriete, atome, &cibles)
@@ -287,22 +293,29 @@ impl Serveur {
         propriete: Atom,
     ) -> bool {
         let a = &self.atomes;
+        // Une forme se demande une fois : chacune s'écrit chez le serveur, et une liste sans fin l'emplirait (🐞 306).
+        let borne = 2 * self.cibles(offre).len() as u32;
         let Some(paires) = self
             .conn
-            .get_property(false, demandeur, propriete, AtomEnum::ANY, 0, u32::MAX / 4)
+            .get_property(false, demandeur, propriete, AtomEnum::ANY, 0, borne)
             .ok()
             .and_then(|c| c.reply().ok())
+            .filter(|r| r.bytes_after == 0)
             .and_then(|r| r.value32().map(Iterator::collect::<Vec<Atom>>))
             .filter(|p| p.len() % 2 == 0)
         else {
             return false;
         };
+        let mut demandees = Vec::new();
         let resultats: Vec<Atom> = paires
             .as_chunks::<2>()
             .0
             .iter()
             .flat_map(|&[cible, prop]| {
+                let neuve = !demandees.contains(&cible);
+                demandees.push(cible);
                 let faite = cible != a.MULTIPLE
+                    && neuve
                     && prop != NONE
                     && self.convertir(offre, depuis, cible, (demandeur, prop));
                 [cible, if faite { prop } else { NONE }]
