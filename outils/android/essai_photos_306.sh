@@ -24,12 +24,12 @@ for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
 toucher() { local p; for _ in $(seq 8); do p=$(ou "$1"); [ -n "$p" ] && { sh_ input tap $p; sleep 0.7; return 0; }; sleep 0.4; done; echo "introuvable à l'écran : $1" >&2; T capture "$D/introuvable.png"; return 1; }
 presser() { local p; for _ in $(seq 8); do p=$(ou "$1"); [ -n "$p" ] && { sh_ input swipe $p $p 900; sleep 0.7; return 0; }; sleep 0.4; done; echo "introuvable à l'écran : $1" >&2; return 1; }
 
-# Une photo de 9 mégapixels, son numéro dans le coin que la cascade laisse voir. Du bruit, qui ne se compresse pas : 27 Mo en 8 bits, 54 en 16 ;
+# Une photo de 9 mégapixels, son numéro dans les deux coins que la cascade laisse voir : le mot d'accueil en couvre un. Du bruit, qui ne se compresse pas : 27 Mo en 8 bits, 54 en 16 ;
 # ou une couleur, quelques Ko.
 photo() { local serre=0 bruit=(magick -size 3000x3000 "xc:hsl($((10#$1 * 30)),60%,40%)")
   [ "$2" = 0 ] && serre=9 || bruit=(magick -size 3000x3000 -depth "$2" rgb:-)
   head -c $((27000000 * $2 / 8)) /dev/urandom | "${bruit[@]}" -gravity northwest -undercolor white -fill black -pointsize 130 \
-    -annotate +6+0 "$1" -define png:compression-level=$serre "$3" 2> /dev/null; }
+    -annotate +6+0 "$1" -gravity southwest -annotate +6+0 "$1" -define png:compression-level=$serre "$3" 2> /dev/null; }
 # Partage d'un coup les photos de ces profondeurs, dans l'ordre de leurs numéros, vers Glucose neuf et ouvert ; puis « Tout cadrer », et un Ctrl+Z.
 essayer() { local nom=$1 i=0 n avant apres; shift; n=$#; rm -rf "$D/$nom"; mkdir -p "$D/$nom"
   for bits in "$@"; do i=$((i + 1)); photo "$(printf %02d $i)" "$bits" "$D/$nom/photo-$(printf %02d $i).png" & [ $((i % 4)) = 0 ] && wait; done; wait
