@@ -1,6 +1,7 @@
 use super::super::ECART;
-use super::{Maison, Place};
+use super::{sens_de_lecture, Maison, Obstacle, Place, Terrain};
 use crate::geometry::Rect;
+use crate::hasard::Hasard;
 use crate::store::Store;
 use crate::types::Annotation;
 
@@ -178,4 +179,85 @@ fn place_libre_a_egalite_l_ordre_de_lecture() {
     ]);
     let p = place(&store, &board, v, Maison::Aucune);
     assert_eq!((p.x, p.y, p.libre), (v.left, v.bottom() + ECART, true));
+}
+
+/// La même recherche, sans rien épargner : tous les appuis rangés d'avance, tous les croisements essayés.
+fn plus_pres_en_essayant_tout(t: &Terrain, voulue: Rect) -> Option<Rect> {
+    let ranges = |mut places: Vec<f64>, depart: f64| {
+        places.sort_by(|a, b| (a - depart).abs().total_cmp(&(b - depart).abs()));
+        places.dedup();
+        places
+    };
+    let xs = t.appuis(voulue.left, voulue.width, |o| {
+        (o.boite.left, o.boite.right())
+    });
+    let ys = t.appuis(voulue.top, voulue.height, |o| {
+        (o.boite.top, o.boite.bottom())
+    });
+    let (xs, ys) = (
+        ranges(xs.places, voulue.left),
+        ranges(ys.places, voulue.top),
+    );
+    let croisements = xs.iter().flat_map(|&x| ys.iter().map(move |&y| (x, y)));
+    croisements
+        .map(|(x, y)| {
+            let (dx, dy) = (x - voulue.left, y - voulue.top);
+            let r = Rect::new(x, y, voulue.width, voulue.height);
+            (dx.abs() + dy.abs(), sens_de_lecture(dx, dy), r)
+        })
+        .filter(|(_, _, r)| t.libre(*r))
+        // `min_by` garde le premier des égaux.
+        .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+        .map(|t| t.2)
+}
+
+/// **🐞 340 : chercher moins ne change pas la place trouvée.** Mille terrains au hasard, sur une grille grossière pour que
+/// les égalités abondent : la recherche qui s'arrête tôt rend la place de celle qui essaie tout.
+#[test]
+fn bug_340_la_place_est_celle_qu_on_trouve_en_essayant_tout() {
+    let mut h = Hasard::de(340);
+    let (mut deplacees, mut sans_place) = (0, 0);
+    for partie in 0..1_000 {
+        let boite = |h: &mut Hasard, cote: usize| {
+            let mut n = |de: usize| h.sous(de) as f64 * 20.0;
+            Rect::new(n(20), n(20), 20.0 + n(cote), 20.0 + n(cote))
+        };
+        let obstacles = (0..h.sous(14))
+            .map(|_| {
+                let membrane = h.sous(3) == 0;
+                let boite = boite(&mut h, if membrane { 16 } else { 6 });
+                Obstacle {
+                    boite,
+                    cadre: boite,
+                    membrane,
+                }
+            })
+            .collect();
+        let chaine = match h.sous(3) {
+            0 => vec![
+                Rect::new(0.0, 0.0, 200.0, 200.0),
+                Rect::new(-40.0, -40.0, 400.0, 400.0),
+            ],
+            _ => Vec::new(),
+        };
+        let accueille = chaine.is_empty() && h.sous(2) == 0;
+        let t = Terrain {
+            obstacles,
+            chaine,
+            accueille,
+        };
+        let voulue = boite(&mut h, 6);
+        let trouvee = t.plus_pres(voulue);
+        assert_eq!(
+            trouvee,
+            plus_pres_en_essayant_tout(&t, voulue),
+            "partie {partie}"
+        );
+        deplacees += usize::from(trouvee.is_some_and(|r| r != voulue));
+        sans_place += usize::from(trouvee.is_none());
+    }
+    assert!(
+        deplacees > 300,
+        "le hasard ne pousse presque rien : {deplacees}, {sans_place} sans place"
+    );
 }

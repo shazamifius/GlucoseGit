@@ -180,24 +180,26 @@ pub fn carte_des_reductions_figee(
     // membrane a déjà sa parente saine.
     let saine = |p: Option<&str>| p.and_then(|p| rang.get(p)).filter(|&&k| membranes[k].saine);
     let porteuse = |p: Option<&str>| saine(p).and_then(|&k| de_contenu[k]);
-    let porteuse_de = |a: &Annotation| match rang.get(a.id()) {
-        Some(&k) if matches!(a, Annotation::Membrane { .. }) => {
-            membranes[k].parent.and_then(|p| de_contenu[p])
-        }
+    let porteuse_de = |a: &Annotation| match a {
+        Annotation::Membrane { .. } => match rang.get(a.id()) {
+            Some(&k) => membranes[k].parent.and_then(|p| de_contenu[p]),
+            None => porteuse(a.membrane_id()),
+        },
         _ => porteuse(a.membrane_id()),
     };
-    let mut par_rang: Vec<Option<u32>> = Vec::new();
-    par_rang.extend(
-        board
-            .images
-            .iter()
-            .map(|i| porteuse(i.membrane_id.as_deref())),
-    );
-    let bouts: HashMap<&str, Option<u32>> = (board.images.iter())
-        .map(|i| i.id.as_str())
-        .zip(par_rang.iter().copied())
-        .chain((board.annotations.iter()).map(|a| (a.id(), porteuse(a.membrane_id()))))
+    let mut par_rang: Vec<Option<u32>> = (board.images.iter())
+        .map(|i| porteuse(i.membrane_id.as_deref()))
         .collect();
+    // Les nœuds par leur nom : pour les flèches seules. Un tableau sans flèche n'en paie rien.
+    let fleche = |a: &Annotation| matches!(a, Annotation::Arrow { .. });
+    let bouts: HashMap<&str, Option<u32>> = match board.annotations.iter().any(fleche) {
+        true => (board.images.iter())
+            .map(|i| i.id.as_str())
+            .zip(par_rang.iter().copied())
+            .chain((board.annotations.iter()).map(|a| (a.id(), porteuse(a.membrane_id()))))
+            .collect(),
+        false => HashMap::new(),
+    };
     for a in &board.annotations {
         par_rang.push(match a {
             Annotation::Arrow {

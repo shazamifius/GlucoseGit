@@ -25,6 +25,11 @@ impl Cadres {
         self.0.as_ref()?.par_id.get(id).copied()
     }
 
+    /// Le même, par son rang de présentation : sans chercher son nom, quand on les lit tous.
+    pub(super) fn du_rang(&self, rang: u32) -> Cadre {
+        self.0.as_ref()?.cadre_du_rang(rang)
+    }
+
     /// Le cadre de ce que cette membrane porte : le sien, ou son dedans si elle est minimisée.
     pub(super) fn du_contenu(&self, membrane: &str) -> Cadre {
         self.dedans(membrane).or_else(|| self.du_noeud(membrane))

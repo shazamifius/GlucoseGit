@@ -2,13 +2,15 @@
 //! la médiane de quarante poses, sur le quadrillage d'essai.
 //!
 //! ```text
-//! cargo run --profile essai -p glucose-core --example mesurer_une_ecriture -- [nœuds]
+//! cargo run --profile essai -p glucose-core --example mesurer_une_ecriture -- [nœuds] [reel]
 //! ```
+//!
+//! `reel` : chaque texte a une hauteur montrée, et une membrane sur dix est minimisée, comme dans un vrai document.
 
 use glucose_core::geometry::Rect;
 use glucose_core::store::agents::Maison;
 use glucose_core::store::Store;
-use glucose_core::types::Annotation;
+use glucose_core::types::{Annotation, MembraneMode};
 use std::time::Instant;
 
 const POSES: usize = 40;
@@ -43,6 +45,19 @@ fn tableau(n: usize) -> (Store, String) {
     (s, b)
 }
 
+fn comme_un_vrai(s: &mut Store) {
+    let board = s.active_board_mut().expect("un tableau");
+    let mut montrees = Vec::new();
+    for (i, a) in board.annotations.iter_mut().enumerate() {
+        match a {
+            Annotation::Membrane { mode, .. } if i % 1010 == 0 => *mode = MembraneMode::Minimized,
+            Annotation::Text { id, .. } => montrees.push((id.clone(), 60.0)),
+            _ => {}
+        }
+    }
+    s.hauteurs_montrees.extend(montrees);
+}
+
 fn mediane(mut v: Vec<f64>) -> f64 {
     v.sort_by(f64::total_cmp);
     v[v.len() / 2]
@@ -54,6 +69,9 @@ fn main() {
         .and_then(|a| a.parse().ok())
         .unwrap_or(10_000);
     let (mut s, b) = tableau(n);
+    if std::env::args().nth(2).as_deref() == Some("reel") {
+        comme_un_vrai(&mut s);
+    }
     let mut temps: Vec<(&str, Vec<f64>)> = Vec::new();
     let mut noter = |nom: &'static str, debut: Instant| {
         let ms = debut.elapsed().as_secs_f64() * 1000.0;
@@ -69,7 +87,12 @@ fn main() {
         let place = s
             .place_libre(&b, voulue, Maison::OuIlTombe, &[&id])
             .expect("une place");
-        noter("place_libre", t);
+        noter("place_libre, la place est libre", t);
+        let prise = Rect::new(9_100.0 + i as f64 * 30.0, 4_240.0, 300.0, 80.0);
+        let t = Instant::now();
+        let ailleurs = s.place_libre(&b, prise, Maison::OuIlTombe, &[&id]);
+        noter("place_libre, elle est prise", t);
+        std::hint::black_box(ailleurs.expect("une autre place"));
         let t = Instant::now();
         std::hint::black_box(s.decrire_pour_un_agent(&b).expect("décrit"));
         noter("(pour mémoire) décrire tout le tableau", t);

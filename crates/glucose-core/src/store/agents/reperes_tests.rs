@@ -58,6 +58,15 @@ fn bug_340_un_repere_dit_la_meme_place_que_la_description() {
             .map(|r| (r.id, r.sorte, r.boite, r.vue(), r.membrane))
             .collect();
         assert_eq!(dits, attendus, "graine {graine}");
+        // Son rang est celui de la présentation, le même que lit la carte des réductions.
+        let b = s.board(&t).expect("le tableau");
+        let presentes: Vec<&str> = (b.images.iter().map(|i| i.id.as_str()))
+            .chain(b.annotations.iter().map(Annotation::id))
+            .chain(b.folders.iter().map(|f| f.id.as_str()))
+            .collect();
+        for r in &reperes {
+            assert_eq!(presentes[r.rang as usize], r.id, "graine {graine}");
+        }
     }
 }
 

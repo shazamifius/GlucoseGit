@@ -179,3 +179,62 @@ fn bug_231_tombe_dans_une_minimisee_il_ne_couvre_personne() {
     let constat = store.verifier_le_tableau(&b).expect("le tableau");
     assert!(constat.chevauchements.is_empty(), "{constat:?}");
 }
+
+fn fleche(id: &str, de: String, vers: String) -> Annotation {
+    let mut f = Annotation::arrow(id, 0.0, 0.0, 1.0, 1.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut f
+    {
+        (*source_id, *target_id) = (Some(de), Some(vers));
+    }
+    f
+}
+
+/// **🐞 340 : le rang d'un nœud dit le même cadre que son nom**, pour toutes les sortes, dans des membranes emboîtées au
+/// hasard — en boucle parfois.
+#[test]
+fn bug_340_le_rang_d_un_noeud_dit_le_meme_cadre_que_son_nom() {
+    let mut h = crate::hasard::Hasard::de(340);
+    let mut dedans = 0;
+    for partie in 0..200 {
+        let mut b = crate::types::Board::default();
+        let chez =
+            |h: &mut crate::hasard::Hasard| (h.sous(4) > 0).then(|| format!("m{}", h.sous(8)));
+        for i in 0..h.sous(4) {
+            let mut photo = crate::types::BoardImage::new(format!("i{i}"), 10.0, 10.0, 50.0, 50.0);
+            photo.membrane_id = chez(&mut h);
+            b.images.push(photo);
+        }
+        for i in 0..6 {
+            let mut m = Annotation::membrane(format!("m{i}"), M.left, M.top, M.width, M.height);
+            if let Annotation::Membrane { mode, .. } = &mut m {
+                *mode = [MembraneMode::Minimized, MembraneMode::default()][h.sous(2)];
+            }
+            m.set_membrane_id(chez(&mut h));
+            b.annotations.push(m);
+            b.annotations
+                .push(texte(&format!("t{i}"), 60.0, 60.0, chez(&mut h).as_deref()));
+            let bout = |h: &mut crate::hasard::Hasard| format!("t{}", h.sous(6));
+            let (de, vers) = (bout(&mut h), bout(&mut h));
+            b.annotations.push(fleche(&format!("f{i}"), de, vers));
+        }
+        let cadres = super::Cadres::de(&b);
+        let ids = (b.images.iter().map(|i| i.id.as_str()))
+            .chain(b.annotations.iter().map(Annotation::id));
+        for (rang, id) in (0..).zip(ids) {
+            assert_eq!(
+                cadres.du_rang(rang),
+                cadres.du_noeud(id),
+                "partie {partie}, « {id} »"
+            );
+            dedans += usize::from(cadres.du_rang(rang).is_some());
+        }
+    }
+    assert!(
+        dedans > 500,
+        "presque rien n'est dans une minimisée : {dedans}"
+    );
+}

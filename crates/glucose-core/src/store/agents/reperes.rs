@@ -15,6 +15,8 @@ pub(super) struct Repere<'a> {
     /// Telle qu'une IA la lit : un texte a sa hauteur montrée (🐞 203).
     pub boite: Rect,
     pub membrane: Option<&'a str>,
+    /// Son rang de présentation : photos, annotations, dossiers.
+    pub rang: u32,
     titree: bool,
 }
 
@@ -30,14 +32,16 @@ impl Store {
     pub(super) fn reperes(&self, board_id: &str) -> Result<Vec<Repere<'_>>, Refus> {
         let b =
             (self.board(board_id)).ok_or_else(|| Refus::TableauInconnu(board_id.to_string()))?;
-        let photos = b.images.iter().map(|i| Repere {
+        let photos = b.images.iter().zip(0..).map(|(i, rang)| Repere {
             id: &i.id,
             sorte: Sorte::Photo,
             boite: i.rect(),
             membrane: i.membrane_id.as_deref(),
+            rang,
             titree: false,
         });
-        let annotations = b.annotations.iter().filter_map(|a| {
+        let premier = b.images.len() as u32;
+        let annotations = b.annotations.iter().zip(premier..).filter_map(|(a, rang)| {
             let boite = a.rect()?;
             let titre = match a {
                 Annotation::Membrane { text, .. } => text.as_deref(),
@@ -51,14 +55,17 @@ impl Store {
                     _ => boite,
                 },
                 membrane: a.membrane_id(),
+                rang,
                 titree: crate::membrane_titre::porte_un_titre(titre),
             })
         });
-        let dossiers = b.folders.iter().map(|f| Repere {
+        let premier = premier + b.annotations.len() as u32;
+        let dossiers = b.folders.iter().zip(premier..).map(|(f, rang)| Repere {
             id: &f.id,
             sorte: Sorte::Dossier,
             boite: f.rect(),
             membrane: None,
+            rang,
             titree: false,
         });
         Ok(photos.chain(annotations).chain(dossiers).collect())

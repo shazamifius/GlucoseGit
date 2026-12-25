@@ -21,8 +21,8 @@
  {
   "nom": "le premier croisement venu",
   "fichier": "crates/glucose-core/src/store/agents/place.rs",
-  "avant": "        places.sort_by(|a, b| (a - depart).abs().total_cmp(&(b - depart).abs()));\n",
-  "apres": "",
+  "avant": "Reverse(((p - depart).abs().to_bits(), n))",
+  "apres": "Reverse((((p - depart).abs() * 0.0).to_bits(), n))",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -17,6 +17,8 @@ use crate::membrane_space::MARGE_DE_MEMBRANE;
 use crate::store::membranes::Emport;
 use crate::store::Store;
 use crate::types::{Annotation, MembraneMode};
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
 
 /// **Où le nœud habitera** — ce qui décide quelles membranes il peut avoir autour de lui.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -142,18 +144,23 @@ impl Terrain {
     /// plus lointain — les glissements en ligne droite en font partie. À égalité, l'ordre de
     /// lecture ([`sens_de_lecture`]) : à droite, dessous, à gauche, au-dessus, puis en biais.
     fn plus_pres(&self, voulue: Rect) -> Option<Rect> {
+        if self.libre(voulue) {
+            return Some(voulue);
+        }
         let abscisses = |o: &Obstacle| (o.boite.left, o.boite.right());
         let ordonnees = |o: &Obstacle| (o.boite.top, o.boite.bottom());
-        let xs = self.appuis(voulue.left, voulue.width, abscisses);
-        let ys = self.appuis(voulue.top, voulue.height, ordonnees);
+        let mut xs = self.appuis(voulue.left, voulue.width, abscisses);
+        let mut ys = self.appuis(voulue.top, voulue.height, ordonnees);
         let mut trouvee: Option<(f64, u8, Rect)> = None;
         let borne = |t: &Option<(f64, u8, Rect)>| t.map_or(f64::INFINITY, |t| t.0);
-        for &x in &xs {
+        for i in 0.. {
+            let Some(x) = xs.le(i) else { break };
             let dx = x - voulue.left;
             if dx.abs() > borne(&trouvee) {
                 break;
             }
-            for &y in &ys {
+            for j in 0.. {
+                let Some(y) = ys.le(j) else { break };
                 let dy = y - voulue.top;
                 let d = dx.abs() + dy.abs();
                 if d > borne(&trouvee) {
@@ -174,12 +181,7 @@ impl Terrain {
     /// chaque obstacle (à l'écart d'un nœud, ou à la marge de sa membrane qui grandit), et à la
     /// marge du bord dans une membrane qui l'accueillerait ; du plus proche
     /// de `depart` au plus lointain.
-    fn appuis(
-        &self,
-        depart: f64,
-        taille: f64,
-        bords: impl Fn(&Obstacle) -> (f64, f64),
-    ) -> Vec<f64> {
+    fn appuis(&self, depart: f64, taille: f64, bords: impl Fn(&Obstacle) -> (f64, f64)) -> Appuis {
         let mut places = vec![depart];
         for o in &self.obstacles {
             let (debut, fin) = bords(o);
@@ -197,9 +199,40 @@ impl Terrain {
                 places.extend([debut + MARGE_DE_MEMBRANE, fin - MARGE_DE_MEMBRANE - taille]);
             }
         }
-        places.sort_by(|a, b| (a - depart).abs().total_cmp(&(b - depart).abs()));
-        places.dedup();
-        places
+        Appuis::de(places, depart)
+    }
+}
+
+/// **Des appuis, du plus proche au plus lointain, rangés à mesure qu'on les demande** : une place se trouve presque
+/// toujours parmi les premiers, et ranger ceux de dix mille nœuds prenait plus de temps que la chercher.
+struct Appuis {
+    /// Ceux qui restent : l'écart, puis l'ordre où ils sont nés, qui tranche l'égalité.
+    reste: BinaryHeap<Reverse<(u64, usize)>>,
+    places: Vec<f64>,
+    ranges: Vec<f64>,
+}
+
+impl Appuis {
+    fn de(places: Vec<f64>, depart: f64) -> Self {
+        // Un écart n'est jamais négatif : ses bits se rangent comme lui.
+        let cle = |(n, p): (usize, &f64)| Reverse(((p - depart).abs().to_bits(), n));
+        Self {
+            reste: places.iter().enumerate().map(cle).collect(),
+            places,
+            ranges: Vec::new(),
+        }
+    }
+
+    /// Le `rang`-ième, à compter de zéro ; aucun quand tous sont passés.
+    fn le(&mut self, rang: usize) -> Option<f64> {
+        while self.ranges.len() <= rang {
+            let Reverse((_, n)) = self.reste.pop()?;
+            let place = self.places[n];
+            if self.ranges.last() != Some(&place) {
+                self.ranges.push(place);
+            }
+        }
+        Some(self.ranges[rang])
     }
 }
 
@@ -298,7 +331,7 @@ impl Store {
         let emportes = self.ce_que_bougent(board_id, bougent);
         let obstacles = (reperes.iter())
             .filter(|d| !emportes.contient(d.id))
-            .filter(|d| cadres.du_noeud(d.id) == le_sien)
+            .filter(|d| cadres.du_rang(d.rang) == le_sien)
             .filter(|d| !chaine.iter().any(|(id, _)| id == d.id))
             .map(|d| Obstacle {
                 boite: d.vue(),

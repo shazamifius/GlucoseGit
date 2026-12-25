@@ -110,7 +110,7 @@
  {
   "nom": "231 — une place libre contourne ce qui vit ailleurs",
   "fichier": "crates/glucose-core/src/store/agents/place.rs",
-  "avant": "            .filter(|d| cadres.du_noeud(d.id) == le_sien)\n",
+  "avant": "            .filter(|d| cadres.du_rang(d.rang) == le_sien)\n",
   "apres": "            .filter(|_| { let _ = (&cadres, &le_sien); true })\n",
   "cmd": [
    "nix",
