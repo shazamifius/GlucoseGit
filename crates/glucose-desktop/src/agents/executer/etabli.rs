@@ -33,6 +33,8 @@ pub(super) struct Ecran {
 /// **Ce sur quoi travaille un outil.**
 pub(super) struct Etabli<'a> {
     pub(super) store: &'a mut Store,
+    /// La membrane où se pose ce dont l'appel ne dit pas où ; aucune, c'est le tableau.
+    pub(super) chez: Option<&'a str>,
     /// De quoi mesurer un texte.
     pub(super) polices: (&'a Typography, &'a MathRenderer, &'a MisesEnPage),
     pub(super) ecran: Ecran,
@@ -48,7 +50,7 @@ pub(super) struct Etabli<'a> {
     pub(super) index: Option<&'a Index>,
 }
 
-impl Etabli<'_> {
+impl<'a> Etabli<'a> {
     /// **Joue cet outil**, ou dit qu'il n'existe pas.
     pub(super) fn executer(
         &mut self,
@@ -102,6 +104,15 @@ impl Etabli<'_> {
                 .map(|id| Json::from(id.as_str()))
                 .collect(),
         )
+    }
+
+    /// **Où poser ce nœud** : dans la membrane que l'appel nomme ; un nœud neuf dont il ne dit rien va
+    /// chez cette IA, si elle n'a qu'une membrane.
+    pub(super) fn maison<'b>(&self, a: &Args<'b>, neuf: bool) -> Option<&'b str>
+    where
+        'a: 'b,
+    {
+        a.texte("dans").or(self.chez.filter(|_| neuf))
     }
 
     /// Un identifiant donné par l'agent — que le compteur retient, pour ne jamais le refaire

@@ -1,0 +1,198 @@
+[
+ {
+  "nom": "ENCLOS-1 — une flèche à demi dehors se montre",
+  "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
+  "avant": "bouts.iter().flatten().any(|n| !visibles.contains(*n))",
+  "apres": "bouts.iter().flatten().all(|n| !visibles.contains(*n))",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — une flèche vers un autre tableau se montre",
+  "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
+  "avant": "if *ailleurs || ",
+  "apres": "if (*ailleurs && false) || ",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — le tableau garde son vrai nom",
+  "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
+  "avant": "titre.unwrap_or_default()",
+  "apres": "tableau.name.clone()",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — tous les domaines partent",
+  "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
+  "avant": ".filter(|d| portes.contains(d.id.as_str()))",
+  "apres": ".filter(|d| portes.contains(d.id.as_str()) || true)",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — l'adresse d'une photo se lit",
+  "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
+  "avant": "        is_video: *is_video,\n",
+  "apres": "        is_video: *is_video,\n        src: i.src.clone(),\n",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — le fichier d'un texte se lit",
+  "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
+  "avant": "(*cursor_pos, *source_file) = (None, None);",
+  "apres": "*cursor_pos = None;\n            let _ = source_file;",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — les rideaux se lisent",
+  "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
+  "avant": "        curtains.clear();\n",
+  "apres": "        let _ = curtains;\n",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — la membrane qui contient la sienne se lit",
+  "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
+  "avant": "    id.as_deref().and_then(|i| noms.vu(i)).cloned()",
+  "apres": "    id.as_deref().map(|i| noms.vu(i).cloned().unwrap_or_else(|| i.to_string()))",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — la sélection du dehors se lit",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "store.selected_annotation_ids = noms.vus(&self.selected_annotation_ids).collect();",
+  "apres": "store.selected_annotation_ids = self.selected_annotation_ids.clone();",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — un nom pris dehors est pris",
+  "fichier": "crates/glucose-core/src/store/enclos/noms.rs",
+  "avant": "let mut vrai = format!(\"{marque}:{vu}\");",
+  "apres": "let mut vrai = if pris(vu) { format!(\"{marque}:{vu}\") } else { vu.to_string() };",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — la marque ne cherche pas un nom libre",
+  "fichier": "crates/glucose-core/src/store/enclos/noms.rs",
+  "avant": "        while pris(&vrai) {",
+  "apres": "        while false && pris(&vrai) {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — deux nœuds sous le même nom",
+  "fichier": "crates/glucose-core/src/store/enclos/noms.rs",
+  "avant": "            while noms.vrais.contains_key(&vu) {",
+  "apres": "            while false && noms.vrais.contains_key(&vu) {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — un neuf garde son rang du petit",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "ordre.insert(rang.unwrap_or(ordre.len()), ",
+  "apres": "ordre.insert(rang.unwrap_or(ordre.len().min(apres.len() - 1)), ",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — un neuf va toujours en haut",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "let rang = au_dessus.and_then(|n| ordre.iter().position(|o| o == n));",
+  "apres": "let rang: Option<usize> = au_dessus.and(None);",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — l'ordre changé ne se refait pas",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "            true => suite.next().unwrap_or(n).to_string(),",
+  "apres": "            true => suite.next().map(|_| n).unwrap_or(n).to_string(),",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — une édition hors de chez elle passe",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "        permis.then_some(()).ok_or(Refus::PasPermis)",
+  "apres": "        (permis || true).then_some(()).ok_or(Refus::PasPermis)",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — une flèche du dehors ne suit pas",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "|| une_fleche_suit(a, b, &|n| avant.contains(n), &e.retires)",
+  "apres": "|| (false && une_fleche_suit(a, b, &|n| avant.contains(n), &e.retires))",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — la membrane se renomme",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "        if a != b {\n            return Err(Refus::PasPermis);",
+  "apres": "        if a != b && false {\n            return Err(Refus::PasPermis);",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — elle grandit sur un voisin",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "            false => !chez.contains(id) && overlaps(r, neuf) && !overlaps(r, ancien),",
+  "apres": "            false => false && !chez.contains(id) && overlaps(r, neuf) && !overlaps(r, ancien),",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — elle grandit sur un dossier",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": ".chain(dossiers);",
+  "apres": ".chain(dossiers.take(0));",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — elle déborde de celle qui la contient",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "            true => r.contains_rect(ancien) && !r.contains_rect(neuf),",
+  "apres": "            true => false && r.contains_rect(ancien) && !r.contains_rect(neuf),",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — ce qu'elle relira n'est pas vérifié",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "            match sortir(&mut fin.avant)? == neufs {",
+  "apres": "            match sortir(&mut fin.avant)? == neufs || true {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — le reste du petit document n'est pas jugé",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "        if avant != apres {",
+  "apres": "        if avant != apres && false {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-3 — le vrai a bougé, et le geste passe",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "if maintenant.avant != petit.avant || maintenant.noms != petit.noms {",
+  "apres": "if false && maintenant.noms != petit.noms {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — un outil du document entier lui est ouvert",
+  "fichier": "crates/glucose-desktop/src/agents/executer/enclos.rs",
+  "avant": "        if !PERMIS.contains(&nom) {",
+  "apres": "        if false && !PERMIS.contains(&nom) {",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — ce qu'elle pose sans dire où sort de chez elle",
+  "fichier": "crates/glucose-desktop/src/agents/executer/enclos.rs",
+  "avant": "            chez: Some(&acces.membrane),",
+  "apres": "            chez: None.or(Some(&acces.membrane).filter(|_| false)).map(|m: &String| m.as_str()),",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — les autres fichiers lui répondent",
+  "fichier": "crates/glucose-desktop/src/agents/executer/enclos.rs",
+  "avant": "            connus: &Recensement::default(),\n            index: None,",
+  "apres": "            connus: &Recensement::default(),\n            index: self.ui.index_de_recherche.as_ref().map(|(_, i)| i),",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-1 — une photo cachée se voit",
+  "fichier": "crates/glucose-desktop/src/agents/executer/enclos.rs",
+  "avant": "            petit.store.image(tableau.unwrap_or(ICI), id)?;\n            let vraie = self.store.image(&acces.tableau, petit.vrai_nom(id)?)?;",
+  "apres": "            let _ = tableau;\n            let vraie = self.store.image(&acces.tableau, petit.vrai_nom(id).unwrap_or(id))?;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "enclos_"]
+ }
+]

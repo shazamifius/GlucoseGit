@@ -579,3 +579,7 @@ mod rideau_trous;
 #[cfg(test)]
 #[path = "participation_rideau_attente_tests.rs"]
 mod rideau_attente;
+
+#[cfg(test)]
+#[path = "participation_enclos_tests.rs"]
+mod enclos;

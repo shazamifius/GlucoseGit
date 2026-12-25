@@ -44,8 +44,8 @@ impl Etabli<'_> {
             image: capture,
         };
         let mise = Mise::de((self.polices.0, self.polices.1), &page, largeur);
-        let (dans, demandee) = (a.texte("dans"), demandee(a)?);
         let avant = self.boite_d_une_page(board, &id);
+        let (dans, demandee) = (self.maison(a, avant.is_none()), demandee(a)?);
         let (boite, libre) = self
             .store
             .geste_d_agent(|s| {

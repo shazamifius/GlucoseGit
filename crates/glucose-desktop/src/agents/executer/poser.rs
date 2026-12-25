@@ -28,7 +28,7 @@ impl Etabli<'_> {
         // Un opérateur est un post-it : le dire suffit.
         let post_it = a.oui("post_it") || operateur.is_some_and(|o| o.is_some());
         let hauteur = text_card_fit_height(self.polices.0, self.polices.1, texte, largeur);
-        let (dans, demandee) = (a.texte("dans"), demandee(a)?);
+        let (dans, demandee) = (self.maison(a, avant.is_none()), demandee(a)?);
         let (boite, libre) = self
             .store
             .geste_d_agent(|s| {
@@ -78,7 +78,7 @@ impl Etabli<'_> {
             .unwrap_or(defaut_h);
         let titre = a.texte("titre").map(str::to_string);
         let titree = glucose_core::membrane_titre::porte_un_titre(titre.as_deref());
-        let (dans, demandee) = (a.texte("dans"), demandee(a)?);
+        let (dans, demandee) = (self.maison(a, avant.is_none()), demandee(a)?);
         let (boite, libre) = self
             .store
             .geste_d_agent(|s| {

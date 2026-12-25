@@ -10,6 +10,9 @@ mod dater;
 mod decrit;
 mod disposer;
 mod domaines;
+// Branché à l'étape 3 de la fiche 554, avec la question à l'écran.
+#[cfg(test)]
+mod enclos;
 mod etabli;
 mod grouper;
 mod lire;
@@ -154,6 +157,7 @@ impl GlucoseApp {
         let r = &self.renderer;
         Etabli {
             store: &mut self.store,
+            chez: None,
             polices: (&r.typography, &r.math, &r.mises_en_page),
             ecran,
             document,

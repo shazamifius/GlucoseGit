@@ -48,6 +48,7 @@ pub mod colonnes;
 mod dates;
 pub(crate) mod domains;
 mod double;
+pub mod enclos;
 pub mod fenetre;
 mod folders;
 mod garder;

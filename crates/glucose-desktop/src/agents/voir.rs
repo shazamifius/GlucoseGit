@@ -19,7 +19,6 @@ use crate::agents::protocole::{self, Appel};
 use crate::persist::objets::Objets;
 use crate::portee::Portee;
 use crate::renderer::photo::Pyramide;
-use glucose_core::store::Store;
 use std::sync::{mpsc, Arc};
 use tiny_skia::{FilterQuality, Pixmap, PixmapPaint, Transform};
 
@@ -168,13 +167,18 @@ pub fn voir_a_part(
     }
 }
 
-/// **La photo qu'un appel demande à voir** : son identifiant, l'adresse de ses octets, et le côté voulu.
-fn photo_demandee(store: &Store, a: &Json) -> Result<((String, String), Option<u32>), String> {
+/// Une photo à montrer : l'identifiant que l'appel lui donne, et l'adresse de ses octets.
+type Photo = (String, String);
+
+/// **La photo qu'un appel demande à voir**, et le côté voulu. `adresse` rend celle des octets d'un nœud,
+/// sur le tableau que l'appel nomme.
+pub(super) fn photo_demandee(
+    a: &Json,
+    adresse: impl Fn(Option<&str>, &str) -> Option<String>,
+) -> Result<(Photo, Option<u32>), String> {
     let texte = |cle| a.get(cle).and_then(Json::as_str);
-    let board = texte("tableau").unwrap_or(store.active_board_id());
     let id = texte("id").ok_or("l'argument « id » nomme la photo à voir")?;
-    let src = store.image(board, id).and_then(|p| p.src.clone());
-    let src = src
+    let src = adresse(texte("tableau"), id)
         .filter(|s| !s.is_empty())
         .ok_or_else(|| format!("« {id} » n'est pas une photo de ce tableau"))?;
     let cote = (a.get("cote").and_then(Json::as_f64))
@@ -187,7 +191,11 @@ impl crate::app::GlucoseApp {
     /// **Une IA demande à voir une photo** : le nœud se trouve ici, dans la boucle ; la photo se
     /// lit sur un fil, qui répond.
     pub(crate) fn voir_pour_un_agent(&mut self, d: crate::agents::Demande) {
-        match photo_demandee(&self.store, &d.appel.arguments) {
+        let adresse = |tableau: Option<&str>, id: &str| {
+            let tableau = tableau.unwrap_or(self.store.active_board_id());
+            self.store.image(tableau, id)?.src.clone()
+        };
+        match photo_demandee(&d.appel.arguments, adresse) {
             Ok((photo, cote)) => {
                 let objets = Arc::clone(&self.disque.objets);
                 voir_a_part(d.appel, d.reponse, photo, objets, cote);

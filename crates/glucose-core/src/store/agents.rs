@@ -41,6 +41,7 @@ mod deplacer;
 pub mod domaines;
 mod place;
 mod rattacher;
+mod refus;
 mod repondre;
 mod retirer;
 mod verifier;
@@ -49,6 +50,7 @@ pub(crate) use decrit::decrire_le_tableau;
 pub use decrit::{Decrit, Herite};
 pub use domaines::{sigle_de, DomaineDecrit, Naissance, Voulu};
 pub use place::{Maison, Place};
+pub use refus::Refus;
 pub use repondre::PlaceDeReponse;
 pub use verifier::{Appartenance, Constat, TOLERANCE as TOLERANCE_DES_TRACES};
 
@@ -95,87 +97,6 @@ impl Sorte {
             Annotation::Sticky { .. } => Self::PostIt,
             Annotation::Membrane { .. } => Self::Membrane,
             Annotation::Arrow { .. } => Self::Fleche,
-        }
-    }
-}
-
-/// **Pourquoi un appel n'a rien fait**, dans des mots qu'un agent peut corriger.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Refus {
-    TableauInconnu(String),
-    NoeudInconnu(String),
-    AutreSorte {
-        id: String,
-        est: &'static str,
-    },
-    /// Ce qu'un domaine ne permet pas : le noyau dit pourquoi, et quoi faire.
-    Domaine(String),
-    /// L'identifiant est déjà porté ailleurs — sur un autre tableau, ou par un dossier.
-    Pris(String),
-    PassageAbsent {
-        noeud: String,
-        passage: String,
-    },
-    /// L'utilisateur est au milieu d'un geste : l'appel attend qu'il finisse.
-    GesteEnCours,
-    /// On ne pose rien « dans » ce qui n'est pas une membrane (MEMB-8).
-    PasUneMembrane {
-        id: String,
-        est: &'static str,
-    },
-    /// Une membrane ne se pose pas dans ce qu'elle contient (MEMB-8).
-    Emboitement {
-        membrane: String,
-        dans: String,
-    },
-    /// Rien de ce qui est nommé n'a de boîte : il n'y a rien à entourer (GROUPER-1).
-    RienAGrouper,
-    /// Un nom fait de blancs ne nomme rien (MCP-DOSSIER-2).
-    NomVide,
-    /// On ne range que dans un dossier de ce tableau (RANGER-1).
-    PasUnDossier(String),
-    /// Un dossier ne se range pas en lui-même (RANGER-1).
-    DansSoiMeme(String),
-    /// Une flèche ne relie pas un nœud à lui-même : la main non plus ne le peut pas (ARROW-2,
-    /// BOUT-1 ; trouvé par le singe, fiche 230 § 4).
-    SurSoiMeme(String),
-    /// Une photo verrouillée ne bouge pas, sous la main comme sous une IA (DEPLACER-1).
-    Verrouillee(String),
-}
-
-impl std::fmt::Display for Refus {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::TableauInconnu(t) => write!(f, "aucun tableau ne porte l'identifiant « {t} »"),
-            Self::NoeudInconnu(n) => write!(f, "aucun nœud ne porte l'identifiant « {n} »"),
-            Self::AutreSorte { id, est } => {
-                write!(f, "« {id} » est déjà un nœud d'une autre sorte ({est})")
-            }
-            Self::Domaine(pourquoi) => f.write_str(pourquoi),
-            Self::Pris(id) => write!(f, "l'identifiant « {id} » est déjà pris ailleurs"),
-            Self::PassageAbsent { noeud, passage } => write!(
-                f,
-                "le passage « {passage} » n'est pas, mot pour mot, dans le nœud « {noeud} »"
-            ),
-            Self::GesteEnCours => write!(f, "l'utilisateur est au milieu d'un geste"),
-            Self::PasUneMembrane { id, est } => {
-                write!(f, "« {id} » n'est pas une membrane ({est}) : rien ne se pose dedans")
-            }
-            Self::Emboitement { membrane, dans } => write!(
-                f,
-                "« {dans} » est dans « {membrane} » : une membrane ne se pose pas dans ce qu'elle contient"
-            ),
-            Self::RienAGrouper => f.write_str(
-                "rien de ce qui est nommé n'a de boîte : une flèche seule ne se groupe pas",
-            ),
-            Self::NomVide => f.write_str("un nom vide ne nomme rien"),
-            Self::PasUnDossier(d) => write!(f, "« {d} » n'est pas un dossier de ce tableau"),
-            Self::DansSoiMeme(d) => write!(f, "le dossier « {d} » ne se range pas en lui-même"),
-            Self::SurSoiMeme(n) => write!(f, "une flèche ne relie pas « {n} » à lui-même"),
-            Self::Verrouillee(i) => write!(
-                f,
-                "la photo « {i} » est verrouillée : elle ne bouge pas tant que l'utilisateur ne l'a pas déverrouillée"
-            ),
         }
     }
 }

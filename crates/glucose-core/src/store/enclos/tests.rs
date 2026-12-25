@@ -1,0 +1,130 @@
+//! ENCLOS-1, 2, 3 — ce qu'une IA branchée sur une membrane voit, change, et ne peut pas.
+
+mod deux_mondes;
+mod juge;
+
+use super::*;
+use crate::geometry::Rect;
+use crate::store::agents::{Lien, Refus};
+use crate::types::{Annotation, BoardImage, CanvasFolder};
+
+const T: &str = "main";
+const SECRET: &str = "xylophone";
+
+fn acces() -> Acces {
+    Acces {
+        tableau: T.into(),
+        membrane: "m".into(),
+        lues: Vec::new(),
+        marque: "k7".into(),
+    }
+}
+
+/// Un nœud dans cette membrane, ou dans aucune.
+fn dans(mut a: Annotation, membrane: Option<&str>) -> Annotation {
+    if let Annotation::Text { width, height, .. } | Annotation::Sticky { width, height, .. } =
+        &mut a
+    {
+        (*width, *height) = (Some(200.0), Some(50.0));
+    }
+    a.set_membrane_id(membrane.map(str::to_string));
+    a
+}
+
+fn photo(id: &str, (x, y): (f64, f64), membrane: Option<&str>) -> BoardImage {
+    BoardImage {
+        membrane_id: membrane.map(str::to_string),
+        src: Some(format!("/home/{SECRET}/{id}.png")),
+        ..BoardImage::new(id, x, y, 100.0, 80.0)
+    }
+}
+
+/// La membrane `m`, deux textes, un post-it et une photo ; `autour` : le même document, et tout ce qui
+/// ne la regarde pas — avant, entre et après ses nœuds, dont les rangs diffèrent donc.
+fn document(autour: bool) -> Store {
+    let mut p = Project::new("doc");
+    let b = &mut p.boards[0];
+    let cache = |id: &str, y: f64| dans(Annotation::text(id, 5000.0, y, SECRET), None);
+    let mut poser = |a: Annotation, k: usize| {
+        if autour {
+            b.annotations
+                .push(cache(&format!("cache-{k}"), 200.0 * k as f64));
+        }
+        b.annotations.push(a);
+    };
+    let mut m = Annotation::membrane("m", 0.0, 0.0, 900.0, 900.0);
+    if let Annotation::Membrane { text, .. } = &mut m {
+        *text = Some("Missions".into());
+    }
+    poser(m, 0);
+    poser(
+        dans(Annotation::text("a", 50.0, 100.0, "un mot ici"), Some("m")),
+        1,
+    );
+    poser(
+        dans(Annotation::text("b", 50.0, 300.0, "un autre"), Some("m")),
+        2,
+    );
+    poser(
+        dans(
+            Annotation::sticky("c", 400.0, 100.0, "un papier"),
+            Some("m"),
+        ),
+        3,
+    );
+    b.images.push(photo("p", (600.0, 600.0), Some("m")));
+    if autour {
+        b.annotations.push(dans(
+            Annotation::text("cache-9", 1000.0, 400.0, SECRET),
+            None,
+        ));
+        b.images
+            .insert(0, photo("photo-cachee", (7000.0, 0.0), None));
+        b.images
+            .push(photo("photo-cachee-2", (7000.0, 300.0), None));
+        let mut f = Annotation::arrow("fleche-cachee", 0.0, 0.0, 1.0, 1.0);
+        if let Annotation::Arrow {
+            source_id,
+            target_id,
+            text,
+            ..
+        } = &mut f
+        {
+            (*source_id, *target_id) = (Some("cache-1".into()), Some("a".into()));
+            *text = Some(SECRET.into());
+        }
+        b.annotations.push(f);
+        b.folders.push(CanvasFolder {
+            x: 6000.0,
+            ..CanvasFolder::new("dossier", SECRET, "enfant")
+        });
+        p.boards.push(Board::new("enfant", SECRET));
+    }
+    let mut s = Store::new("doc");
+    s.load_project(p);
+    s
+}
+
+/// **Joue ce geste dans le petit document, puis dans le vrai** ; rend ce que le juge a dit.
+fn jouer(s: &mut Store, geste: impl FnOnce(&mut Store) -> Result<(), Refus>) -> Result<(), Refus> {
+    let mut petit = s.petit_document(&acces()).ok_or(Refus::SansMembrane)?;
+    petit.store.geste_d_agent(geste)?;
+    s.rejouer_de_l_enclos(&acces(), petit)
+}
+
+fn noeud<'a>(s: &'a Store, id: &str) -> Option<&'a Annotation> {
+    s.project.annotation(T, id)
+}
+
+fn poser(id: &str, (x, y): (f64, f64), texte: &str) -> Annotation {
+    dans(Annotation::text(id, x, y, texte), None)
+}
+
+fn lien<'a>(id: &'a str, source: &'a str, cible: &'a str) -> Lien<'a> {
+    Lien {
+        id,
+        source,
+        cible,
+        ..Lien::default()
+    }
+}
