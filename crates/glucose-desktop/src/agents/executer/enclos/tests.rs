@@ -279,6 +279,14 @@ fn enclos_1_deux_mondes_repondent_pareil() {
                 *permis.entry(nom).or_insert(0) += 1;
             }
         }
+        // Rien n'attend l'image suivante pour s'écrire à sa place.
+        let avant = plein.store.project.boards.clone();
+        plein.une_image_sans_fenetre((320, 200));
+        plein.une_image_sans_fenetre((320, 200));
+        assert_eq!(
+            plein.store.project.boards, avant,
+            "{graine} : l'image d'après a écrit"
+        );
     }
     assert!(
         faits > 300 && serre > 3 && permis.len() == 10,

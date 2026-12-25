@@ -65,10 +65,12 @@ impl Store {
             s.juger_la_membrane(acces, &avant)?;
             // Ce qu'elle lira au prochain appel est exactement ce qu'elle a laissé.
             let mut fin = s.petit_document(acces).ok_or(Refus::PasPermis)?;
-            match sortir(&mut fin.avant)? == neufs {
-                true => Ok(()),
-                false => Err(Refus::PasPermis),
+            if sortir(&mut fin.avant)? != neufs {
+                return Err(Refus::PasPermis);
             }
+            // Rien ne s'écrit après le juge.
+            s.sans_suite();
+            Ok(())
         })
     }
 

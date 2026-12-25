@@ -149,8 +149,8 @@
  {
   "nom": "ENCLOS-2 — ce qu'elle relira n'est pas vérifié",
   "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
-  "avant": "            match sortir(&mut fin.avant)? == neufs {",
-  "apres": "            match sortir(&mut fin.avant)? == neufs || true {",
+  "avant": "            if sortir(&mut fin.avant)? != neufs {",
+  "apres": "            if sortir(&mut fin.avant)? != neufs && false {",
   "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
  },
  {
@@ -194,5 +194,19 @@
   "avant": "            petit.store.image(tableau.unwrap_or(ICI), id)?;\n            let vraie = self.store.image(&acces.tableau, petit.vrai_nom(id)?)?;",
   "apres": "            let _ = tableau;\n            let vraie = self.store.image(&acces.tableau, petit.vrai_nom(id).unwrap_or(id))?;",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — la suite d'un geste s'écrit après le juge",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "            s.sans_suite();\n",
+  "apres": "",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
+ },
+ {
+  "nom": "ENCLOS-2 — un geste refusé ôte sa suite à l'utilisateur",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "            let avant = s.tableau_de(acces)?.clone();\n",
+  "apres": "            s.sans_suite();\n            let avant = s.tableau_de(acces)?.clone();\n",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
  }
 ]

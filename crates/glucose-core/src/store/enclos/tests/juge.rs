@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::store::journal::Main;
+use crate::types::MembraneMode;
 
 /// Les noms des notes du vrai document, dans l'ordre du dessin.
 fn ordre(s: &Store) -> Vec<&str> {
@@ -185,6 +186,123 @@ fn enclos_2_elle_dispose_sa_membrane() {
     let apres = noeud(&s, "m").expect("là").bounds();
     assert_eq!((apres.left, apres.top), (avant.left, avant.top));
     assert_ne!(apres, avant);
+}
+
+/// **Rien ne s'écrit après le juge.** Une membrane étirée qu'une photo verrouillée arrête reprend sa
+/// croissance dans un geste à part dès qu'un geste la libère, et pousse ce qu'elle rencontre. Sous la
+/// main de l'utilisateur, c'est sa loi ; sous une IA, ce second geste bougerait un voisin caché.
+#[test]
+fn enclos_2_une_etiree_liberee_ne_pousse_pas_un_voisin() {
+    let arretee = || {
+        let mut s = document(true);
+        s.update_annotation(T, "m", |m| {
+            if let Annotation::Membrane { mode, .. } = m {
+                *mode = MembraneMode::Stretched;
+            }
+        });
+        let b = &mut s.project.boards[0];
+        let texte =
+            |id: &str, x: f64, y: f64| dans(Annotation::text(id, x, y, "déborde"), Some("m"));
+        b.annotations.push(texte("a-droite", 750.0, 500.0));
+        b.annotations.push(texte("en-bas", 50.0, 870.0));
+        b.annotations.push(poser("voisin", (50.0, 940.0), SECRET));
+        b.images.push(BoardImage {
+            locked: true,
+            ..photo("mur", (960.0, 450.0), None)
+        });
+        s.bump_version();
+        assert_eq!(s.membranes_arretees(T).len(), 1, "le mur l'arrête");
+        s
+    };
+    let liberer = |s: &mut Store, t: &str| {
+        s.deplacer_pour_un_agent(t, "a-droite", (300.0, 400.0))
+            .map(|_| ())
+    };
+    let boites = |s: &Store| {
+        let boite = |id: &str| noeud(s, id).expect("là").bounds();
+        (boite("m"), boite("voisin"))
+    };
+    // La loi de l'utilisateur : elle finit de grandir, et le voisin descend.
+    let mut par_la_main = arretee();
+    let avant = boites(&par_la_main);
+    par_la_main
+        .geste_d_agent(|s| liberer(s, T))
+        .expect("libérée");
+    let apres = boites(&par_la_main);
+    assert!(
+        apres.0.height > avant.0.height && apres.1.top > avant.1.top,
+        "{avant:?} {apres:?}"
+    );
+
+    let mut s = arretee();
+    let depart = s.project.clone();
+    jouer(&mut s, |p| liberer(p, ICI)).expect("déplacé");
+    assert_ne!(s.project, depart);
+    assert_eq!(boites(&s), avant, "ni elle, ni le voisin");
+    assert!(s.undo());
+    assert_eq!(s.project, depart, "un seul Ctrl+Z");
+    // Un geste refusé n'ôte pas sa loi à l'utilisateur.
+    let dehors = jouer(&mut s, |p| {
+        p.deplacer_pour_un_agent(ICI, "b", (3000.0, 0.0))
+            .map(|_| ())
+    });
+    assert_eq!(dehors, Err(Refus::PasPermis));
+    s.geste_d_agent(|s| liberer(s, T)).expect("libérée");
+    assert_eq!(boites(&s), apres, "sous sa main, elle finit de grandir");
+}
+
+/// La même, quand l'IA lit aussi la membrane où est la photo : elle voit la sienne finir de grandir dans
+/// son petit document ; le vrai le refait dans le même geste, ou refuse s'il y a un voisin.
+#[test]
+fn enclos_2_une_etiree_qu_elle_libere_finit_dans_le_meme_geste() {
+    let essai = |voisin: bool| {
+        let mut s = document(true);
+        s.update_annotation(T, "m", |m| {
+            if let Annotation::Membrane { mode, .. } = m {
+                *mode = MembraneMode::Stretched;
+            }
+        });
+        let b = &mut s.project.boards[0];
+        let texte =
+            |id: &str, x: f64, y: f64| dans(Annotation::text(id, x, y, "déborde"), Some("m"));
+        b.annotations.push(texte("a-droite", 750.0, 500.0));
+        b.annotations.push(texte("en-bas", 50.0, 870.0));
+        b.annotations
+            .push(Annotation::membrane("l", 905.0, 300.0, 300.0, 300.0));
+        b.images.push(BoardImage {
+            locked: true,
+            ..photo("mur", (960.0, 450.0), Some("l"))
+        });
+        if voisin {
+            b.annotations.push(poser("voisin", (400.0, 940.0), SECRET));
+        }
+        s.bump_version();
+        let avant = s.project.clone();
+        let lit = Acces {
+            lues: vec!["l".into()],
+            ..acces()
+        };
+        let mut petit = s.petit_document(&lit).expect("là");
+        assert_eq!(
+            petit.store.membranes_arretees(ICI).len(),
+            1,
+            "elle voit le mur"
+        );
+        (petit
+            .store
+            .geste_d_agent(|p| p.deplacer_pour_un_agent(ICI, "a-droite", (300.0, 400.0))))
+        .expect("déplacé");
+        let issue = s.rejouer_de_l_enclos(&lit, petit);
+        (s, avant, issue)
+    };
+    let (mut s, avant, issue) = essai(false);
+    assert_eq!(issue, Ok(()));
+    assert!(noeud(&s, "m").expect("là").bounds().height > 900.0);
+    assert!(s.undo());
+    assert_eq!(s.project, avant, "un seul Ctrl+Z");
+    let (s, avant, issue) = essai(true);
+    assert_eq!(issue, Err(Refus::PasDePlace));
+    assert_eq!(s.project, avant);
 }
 
 /// **Sortir de chez elle** : refusé en entier, toujours la même phrase.
