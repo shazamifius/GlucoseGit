@@ -1,0 +1,242 @@
+[
+ {
+  "nom": "document reçu : il se pose sur le canevas, comme une archive",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": ".ranger_les_documents_recus(&recolte.chemins)\n            .into_iter()",
+  "apres": ".ranger_les_documents_recus(&[])\n            .into_iter()\n            .chain(recolte.chemins.iter().cloned())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "document reçu : le bureau le range aussi",
+  "fichier": "crates/glucose-desktop/src/persist/documents/recus.rs",
+  "avant": "self.ui.documents_ranges && est_un_glucose(c)",
+  "apres": "est_un_glucose(c)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "document reçu : l'extension en capitales n'est pas reconnue",
+  "fichier": "crates/glucose-desktop/src/persist/documents/recus.rs",
+  "avant": "e.eq_ignore_ascii_case(FILE_EXTENSION)",
+  "apres": "e == FILE_EXTENSION",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "document reçu : un nom pris arrête tout",
+  "fichier": "crates/glucose-desktop/src/persist/documents/recus.rs",
+  "avant": "Err(e) if e.kind() == ErrorKind::AlreadyExists => rang += 1,",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "document reçu : un nom pris s'écrase",
+  "fichier": "crates/glucose-desktop/src/persist/documents/recus.rs",
+  "avant": "match renommer_sans_ecraser(recu, &place) {",
+  "apres": "match std::fs::rename(recu, &place) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "document reçu : il chasse la question posée",
+  "fichier": "crates/glucose-desktop/src/persist/documents/recus.rs",
+  "avant": "_ if self.ui.question.is_some() => self.ui.ajouter_au_toast(dit),",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "document reçu : « L'ouvrir » n'ouvre rien",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "Suite::OuvrirLeRecu(recu) if oui => self.laisser_puis(Ensuite::Ouvrir(recu)),",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "document reçu : « Plus tard » l'ouvre",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "Suite::OuvrirLeRecu(recu) if oui =>",
+  "apres": "Suite::OuvrirLeRecu(recu) =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "document reçu : un grand document s'arrête à la borne",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "    video || nom.is_some_and(|n| est_un_glucose(Path::new(n.trim())))",
+  "apres": "    let _ = nom;\n    video",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "document reçu : ouvert, il dit le nom qu'il porte au dedans",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "let nom = self.document_label();\n                let message =",
+  "apres": "let nom = self.store.project.name.clone();\n                let message =",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "document reçu : illisible, il ne dit pas lequel",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "format!(\"« {nom} » ne s'ouvre pas : {raison}\")",
+  "apres": "{ let _ = nom; raison }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_"
+  ]
+ },
+ {
+  "nom": "document reçu : un point-virgule après chaque phrase",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "        true => \"\",\n        false => \" ;\",",
+  "apres": "        _ => \" ;\",",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "un_message_de_plus"
+  ]
+ }
+]

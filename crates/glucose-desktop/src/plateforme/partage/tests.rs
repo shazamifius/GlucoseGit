@@ -68,6 +68,15 @@ fn test_a_file_beyond_the_bound_is_refused() {
     assert_eq!(en_memoire(Infini, 0, None), None);
 }
 
+/// Un document plein de photos dépasse la borne d'un fichier lu : il se copie entier, comme une vidéo.
+#[test]
+fn arrive_6_un_document_ne_connait_pas_de_borne() {
+    assert!(se_garde_entier(false, Some(" Carnet.glucose ")));
+    assert!(se_garde_entier(true, None));
+    assert!(!se_garde_entier(false, Some("archive.zip")));
+    assert!(!se_garde_entier(false, None));
+}
+
 /// **Les adresses d'un texte** : seules, entourées d'une phrase ou de ponctuation, sans
 /// doublon, et rien qui ne soit `http` ou `https`.
 #[test]

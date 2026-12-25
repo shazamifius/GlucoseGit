@@ -201,7 +201,8 @@ fn test_save_and_open_messages_stay_honest() {
         refus: None,
         texte_rendu: false,
     };
-    let opened = open_message(&project, &sain, "Ctrl+S");
+    let opened = open_message(&project, "Carnet", &sain, "Ctrl+S");
+    assert!(opened.starts_with("« Carnet » ouvert"), "{opened}");
     assert!(opened.contains("2 tableau(x)"));
     for silence in ["réparé", "interrompu", "rejouer", "tapais"] {
         assert!(
@@ -212,6 +213,7 @@ fn test_save_and_open_messages_stay_honest() {
 
     let abime = open_message(
         &project,
+        "Carnet",
         &OpenReport {
             repaired: 4,
             fin_ignoree: 12,

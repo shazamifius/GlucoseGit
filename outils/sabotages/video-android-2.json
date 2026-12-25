@@ -52,7 +52,7 @@
   {
     "nom": "VIDEO-ANDROID-2 — la copie bornée comme une lecture",
     "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-    "avant": "let borne = if video.is_some() { u64::MAX } else { reste };",
+    "avant": "let borne = if entier { u64::MAX } else { reste };",
     "apres": "let borne = reste;",
     "cmd": [
       "bash",

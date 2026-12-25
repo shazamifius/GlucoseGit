@@ -29,6 +29,7 @@ pub use adresse::admise;
 
 use super::moisson::{lien_markdown, sans_doublon, Depot, Moisson, Recu, OCTETS_MAX};
 use super::{rapatrier, sources, telechargements, Reveil};
+use crate::persist::documents::recus::est_un_glucose;
 use crate::renderer::video::signature;
 use crate::ui::choix_de_page::Mots;
 use glucose_core::file_kind;
@@ -110,10 +111,11 @@ pub fn lire(
     let video = signature::extension(&octets);
     // Un fichier de texte garde son nom : c'est lui qui le fait lire, comme au dépôt.
     let lisible = nom.filter(|n| file_kind::readable(n).is_some());
+    let entier = se_garde_entier(video.is_some(), nom);
     let reste = (OCTETS_MAX as u64 + 1).saturating_sub(octets.len() as u64);
-    let en_fichier = video.is_some() || lisible.is_some() || !signature::est_image(&octets);
+    let en_fichier = entier || lisible.is_some() || !signature::est_image(&octets);
     if let Some(dossier) = dossier.filter(|_| en_fichier) {
-        let borne = if video.is_some() { u64::MAX } else { reste };
+        let borne = if entier { u64::MAX } else { reste };
         let copier = |sortie: &mut std::io::BufWriter<std::fs::File>| {
             sortie.write_all(&octets)?;
             match std::io::copy(&mut fichier.take(borne), sortie)? {
@@ -132,6 +134,11 @@ pub fn lire(
         return None;
     }
     Recu::nouveau(lisible.unwrap_or(NOM), octets).map(Lu::Octets)
+}
+
+/// **Ce qui se copie sans borne** : une vidéo, et un document de Glucose, que ses photos rendent souvent plus lourd qu'elle.
+fn se_garde_entier(video: bool, nom: Option<&str>) -> bool {
+    video || nom.is_some_and(|n| est_un_glucose(Path::new(n.trim())))
 }
 
 /// Les octets d'un nom de fichier, sur tous les systèmes.

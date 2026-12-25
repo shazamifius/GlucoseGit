@@ -237,6 +237,7 @@ impl GlucoseApp {
             Suite::RetirerUneIa => self.retirer_une_ia(reponse),
             Suite::AccordPublic(demande) => self.repondre_a_l_ia(&demande, reponse),
             Suite::Gerer(chemin) => self.suivre_la_gestion(chemin, reponse),
+            Suite::OuvrirLeRecu(recu) if oui => self.laisser_puis(Ensuite::Ouvrir(recu)),
             Suite::Oublier(chemin) => self.repondre_a_l_oubli(&chemin, oui),
             Suite::Renommer(chemin) => self.repondre_au_nouveau_nom(&chemin, reponse, champ),
             Suite::Supprimer(chemin) if oui => self.supprimer_le_document(&chemin),
@@ -286,7 +287,7 @@ impl GlucoseApp {
                 self.repondre_au_champ((&board, &storyboard, rang), reponse, champ);
             }
             Suite::Chemin(attente) => self.repondre_au_chemin(attente, reponse, champ),
-            Suite::NouveauDocument | Suite::RetablirLesRaccourcis => {}
+            Suite::NouveauDocument | Suite::RetablirLesRaccourcis | Suite::OuvrirLeRecu(_) => {}
         }
     }
 }

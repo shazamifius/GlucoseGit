@@ -275,7 +275,7 @@ fn test_un_fichier_v2_s_ouvre_recoit_l_histoire_et_passe_en_v3() {
 #[test]
 fn test_une_fin_dechiree_par_un_plantage_laisse_tout_le_reste() {
     let d = dossier("plantage");
-    let chemin = d.join("interrompu.glucose");
+    let chemin = d.join("dechire.glucose");
     let mut app = application(&d);
     app.save_to(chemin.clone());
     noter(&mut app, "gardee", "avant le plantage");

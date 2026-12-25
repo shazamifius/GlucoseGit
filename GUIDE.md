@@ -103,8 +103,9 @@ Déposer autre chose qu'une image marche aussi :
 - **au téléphone** *(Android)*, **Partager → Glucose** depuis une autre application pose l'image, la vidéo,
   le lien ou le **texte** qu'elle donne : une phrase choisie dans une page garde l'adresse de sa page. Des
   **fichiers** aussi : partagés à plusieurs, ils se rangent dans une membrane « Fichiers reçus », et `Ctrl+Z`
-  les retire tous. Un fichier qui n'est ni un texte, ni une image, ni une vidéo ne se pose pas : Glucose dit
-  son nom.
+  les retire tous. Un document **`.glucose`** rejoint vos documents, et Glucose
+  propose de l'ouvrir. Tout autre fichier qui n'est ni un texte, ni une image, ni une vidéo ne se pose pas :
+  Glucose dit son nom.
 
 ---
 

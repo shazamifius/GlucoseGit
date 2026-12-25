@@ -11,6 +11,7 @@ use super::objets::Source;
 use super::{human_size, now_millis, SaveReport, APP_TITLE, DIRTY_MARK, UNTITLED};
 use crate::app::GlucoseApp;
 use crate::error::{DesktopError, DesktopResult};
+use glucose_core::error::CoreError;
 use glucose_core::persist::histoire::{self, Genre};
 use glucose_core::persist::FILE_EXTENSION;
 use glucose_core::types::Project;
@@ -296,6 +297,7 @@ impl GlucoseApp {
             return ("Le canevas se lit…".into(), false);
         }
         let mut alerte = false;
+        let nom_lu = super::documents::nom_de(&path);
         let message = match self.try_open(&path) {
             Ok(Ouverture::Glucose(report)) => {
                 self.retenir_le_document(&path);
@@ -304,7 +306,9 @@ impl GlucoseApp {
                 self.project_path = Some(path);
                 self.saved_version = self.store.version;
                 alerte = report.abime != Abime::Intact || report.refus.is_some();
-                let message = open_message(&self.store.project, &report, &self.dire_enregistrer());
+                let nom = self.document_label();
+                let message =
+                    open_message(&self.store.project, &nom, &report, &self.dire_enregistrer());
                 let (message, de_plus) = self.dire_ce_qui_est_rendu(message);
                 alerte |= de_plus;
                 message
@@ -312,7 +316,7 @@ impl GlucoseApp {
             Ok(Ouverture::Tauri(importe)) => {
                 message_d_import(&self.store.project.name, &importe, &self.dire_enregistrer())
             }
-            Err(err) => err.to_string(),
+            Err(err) => dire_l_echec(nom_lu, err),
         };
         self.sync_window_title();
         self.sonder();
@@ -409,10 +413,21 @@ fn save_message(report: &SaveReport, label: &str) -> String {
     msg
 }
 
-fn open_message(project: &Project, report: &OpenReport, enregistrer: &str) -> String {
+/// Un fichier que Glucose ne sait pas lire : lequel, et pourquoi. Les autres échecs nomment déjà le leur.
+fn dire_l_echec(nom: String, err: DesktopError) -> String {
+    match err {
+        DesktopError::Core(CoreError::DeserializationError(raison)) => {
+            format!("« {nom} » ne s'ouvre pas : {raison}")
+        }
+        autre => autre.to_string(),
+    }
+}
+
+/// `nom` : celui du fichier, que la liste des documents montre aussi ; un document peut en porter un autre au dedans.
+fn open_message(project: &Project, nom: &str, report: &OpenReport, enregistrer: &str) -> String {
     let refus = report.refus.as_deref();
-    let Some(mut msg) = dire_le_refus(refus, report.abime, Some(&project.name), enregistrer) else {
-        return ouvert_sans_refus(project, report);
+    let Some(mut msg) = dire_le_refus(refus, report.abime, Some(nom), enregistrer) else {
+        return ouvert_sans_refus(project, nom, report);
     };
     if report.fin_ignoree > 0 {
         msg.push_str(&en_phrase(&dire_la_fin(
@@ -442,9 +457,9 @@ pub(super) fn en_phrase(fragment: &str) -> String {
 }
 
 /// Ce que dit une ouverture ordinaire.
-fn ouvert_sans_refus(project: &Project, report: &OpenReport) -> String {
+fn ouvert_sans_refus(project: &Project, nom: &str, report: &OpenReport) -> String {
     let boards = project.boards.len();
-    let mut msg = format!("« {} » ouvert — {boards} tableau(x)", project.name);
+    let mut msg = format!("« {nom} » ouvert — {boards} tableau(x)");
     if report.repaired > 0 {
         msg.push_str(&format!(
             ", {} nœud(s) réparé(s) : domaine disparu ou pondération aberrante",
