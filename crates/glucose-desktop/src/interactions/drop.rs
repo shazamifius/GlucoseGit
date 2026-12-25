@@ -283,16 +283,11 @@ impl GlucoseApp {
 
     /// **Pose un lot dans le geste déjà ouvert**, en cascade depuis `(ox, oy)`, et rend combien
     /// de nœuds sont posés. C'est à l'appelant d'ouvrir et de fermer le geste : le remplacement
-    /// d'un lien par son image y retire aussi le lien (DEPOT-WEB-6).
+    /// d'un lien par son image y retire aussi le lien (DEPOT-WEB-6). **Ce qui tient en mémoire d'abord, les fichiers
+    /// ensuite** : c'est l'ordre des photos d'un partage ([`crate::plateforme::partage::Partage`]).
     pub(crate) fn poser_le_lot(&mut self, board: &str, lot: Lot, (ox, oy): (f64, f64)) -> usize {
         let mut placed = 0usize;
         let deja = self.depot.posees.len();
-        for path in &lot.fichiers {
-            let offset = placed as f64 * CASCADE;
-            if self.place_dropped(board, path, (ox + offset, oy + offset)) {
-                placed += 1;
-            }
-        }
         for (rang, recu) in lot.recus.into_iter().enumerate() {
             let offset = placed as f64 * CASCADE;
             if self.place_recu(
@@ -301,6 +296,12 @@ impl GlucoseApp {
                 (rang, lot.apercu.is_some()),
                 (ox + offset, oy + offset),
             ) {
+                placed += 1;
+            }
+        }
+        for path in &lot.fichiers {
+            let offset = placed as f64 * CASCADE;
+            if self.place_dropped(board, path, (ox + offset, oy + offset)) {
                 placed += 1;
             }
         }

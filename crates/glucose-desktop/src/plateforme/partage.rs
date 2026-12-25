@@ -56,6 +56,9 @@ pub struct Partage {
     pub numero: Option<u64>,
     /// Les fichiers lus, dans l'ordre du partage.
     pub recus: Vec<Recu>,
+    /// **Une image n'a pas tenu en mémoire** : celles d'après n'y vont plus, même petites. Ainsi [`Self::recus`], puis
+    /// [`Self::chemins`], c'est l'ordre du partage.
+    pub deborde: bool,
     /// **Les fichiers copiés sur le disque** sans passer par la mémoire : une vidéo, qui pèse souvent plus que la
     /// borne d'un fichier lu, et tout ce qui n'est pas une image.
     pub chemins: Vec<PathBuf>,
@@ -78,6 +81,8 @@ pub enum Lu {
     Octets(Recu),
     /// Le fichier où il a été copié : une vidéo, un texte, tout ce qui n'est pas une image.
     Fichier(PathBuf),
+    /// Le fichier où une image a été copiée, faute de place en mémoire.
+    Deborde(PathBuf),
 }
 
 /// **Lit un fichier partagé** : à partir de `debut`, `longueur` octets quand le système les
@@ -120,7 +125,7 @@ pub fn lire(
     if let Some(dossier) = dossier.filter(|_| en_fichier) {
         let nom = video.map_or_else(|| nom_garde(nom), |e| nom_de_la_copie(nom, e));
         let borne = if entier { u64::MAX } else { OCTETS_MAX as u64 };
-        return copier((&octets, fichier), borne, dossier, &nom);
+        return copier((&octets, fichier), borne, dossier, &nom).map(Lu::Fichier);
     }
     let tient = (place as u64 + 1).saturating_sub(octets.len() as u64);
     (&mut fichier).take(tient).read_to_end(&mut octets).ok()?;
@@ -131,7 +136,8 @@ pub fn lire(
             OCTETS_MAX as u64,
             dossier,
             &nom_garde(nom),
-        );
+        )
+        .map(Lu::Deborde);
     }
     Recu::nouveau(lisible.unwrap_or(NOM), octets).map(Lu::Octets)
 }
@@ -142,7 +148,12 @@ fn se_garde_entier(video: bool, nom: Option<&str>) -> bool {
 }
 
 /// Copie dans ce dossier ces premiers octets et la suite, jusqu'à cette borne ; au-delà, rien n'en reste.
-fn copier((debut, suite): (&[u8], impl Read), borne: u64, dossier: &Path, nom: &str) -> Option<Lu> {
+fn copier(
+    (debut, suite): (&[u8], impl Read),
+    borne: u64,
+    dossier: &Path,
+    nom: &str,
+) -> Option<PathBuf> {
     let reste = borne.saturating_sub(debut.len() as u64);
     let ecrire = |sortie: &mut std::io::BufWriter<std::fs::File>| {
         sortie.write_all(debut)?;
@@ -151,7 +162,7 @@ fn copier((debut, suite): (&[u8], impl Read), borne: u64, dossier: &Path, nom: &
             _ => Ok(()),
         }
     };
-    telechargements::poser_en_flux(dossier, nom, ecrire).map(Lu::Fichier)
+    telechargements::poser_en_flux(dossier, nom, ecrire)
 }
 
 /// Les octets d'un nom de fichier, sur tous les systèmes.
@@ -217,12 +228,19 @@ impl Partage {
         nom: Option<&str>,
         dossier: Option<&Path>,
     ) {
-        let place = place_apres(&self.recus);
+        let place = match self.deborde {
+            true => 0,
+            false => place_apres(&self.recus),
+        };
         let lu =
             ouvert.and_then(|(f, debut, longueur)| lire(f, (debut, longueur), dossier, nom, place));
         match lu {
             Some(Lu::Octets(recu)) => self.recus.push(recu),
             Some(Lu::Fichier(chemin)) => self.chemins.push(chemin),
+            Some(Lu::Deborde(chemin)) => {
+                self.deborde = true;
+                self.chemins.push(chemin);
+            }
             None => {
                 self.illisibles += 1;
                 self.manques.extend(nom.map(super::moisson::nom_sur));
@@ -307,6 +325,8 @@ pub fn router(partage: Partage) -> Route {
         ou,
         // Celui qui confie le partage l'a déjà lu.
         numero: _,
+        // Il n'a servi qu'à la lecture.
+        deborde: _,
     } = partage;
     let remarque = dire_les_manques(&manques);
     let liens = texte.as_deref().map(adresses).unwrap_or_default();

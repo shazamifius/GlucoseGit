@@ -17,7 +17,7 @@ fn png() -> Vec<u8> {
 fn en_memoire(fichier: impl Read + Seek, debut: u64, longueur: Option<u64>) -> Option<Recu> {
     match lire(fichier, (debut, longueur), None, None, OCTETS_MAX)? {
         Lu::Octets(recu) => Some(recu),
-        Lu::Fichier(chemin) => panic!("copié sans dossier : {chemin:?}"),
+        Lu::Fichier(chemin) | Lu::Deborde(chemin) => panic!("copié sans dossier : {chemin:?}"),
     }
 }
 
@@ -102,6 +102,49 @@ fn bug_306_les_photos_partagees_ne_tiennent_pas_toutes_en_memoire() {
             assert_eq!(p.illisibles, 1, "sans dossier, elle se compte");
         }
     }
+    let _ = std::fs::remove_dir_all(dossier);
+}
+
+/// 🐞 306 : **des photos partagées ensemble se posent dans l'ordre du partage**, même quand la mémoire n'en tient qu'une
+/// part. La troisième y tiendrait encore ; elle passerait devant la deuxième.
+#[test]
+fn bug_306_des_photos_partagees_gardent_leur_ordre() {
+    let dossier = std::env::temp_dir().join(format!("glucose-306-ordre-{}", std::process::id()));
+    let photo = |largeur: u32, cote: u32| {
+        let mut points = tiny_skia::Pixmap::new(largeur, cote).expect("des points");
+        for (i, octet) in points.data_mut().iter_mut().enumerate() {
+            *octet = if i % 4 == 3 {
+                255
+            } else {
+                (i * i / 7 % 251) as u8
+            };
+        }
+        points.encode_png().expect("png")
+    };
+    let photos = [photo(11, 4), photo(12, 400), photo(13, 4), photo(14, 4)];
+    let place = photos[0].len() + photos[2].len() + photos[3].len();
+    assert!(photos[1].len() > place, "la deuxième ne tient pas");
+    let mut p = Partage {
+        recus: vec![Recu::nouveau("voisine", vec![0; OCTETS_MAX - place]).expect("pleine")],
+        ..Partage::default()
+    };
+    for octets in photos {
+        let ouvert = Some((Cursor::new(octets), 0, None));
+        p.ajouter_dans(ouvert, Some("photo.png"), Some(&dossier));
+    }
+    p.recus.remove(0);
+    assert_eq!((p.recus.len(), p.chemins.len(), p.illisibles), (1, 3, 0));
+    let Route::Poser(moisson) = router(p) else {
+        panic!("des photos se posent");
+    };
+    let mut app = crate::app::GlucoseApp::new();
+    app.poser_le_depot(None, &moisson);
+    let mut posees: Vec<_> = (app.store.active_board().expect("un tableau").images.iter())
+        .map(|i| (i.x, i.original_width))
+        .collect();
+    posees.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let largeurs: Vec<_> = posees.iter().map(|(_, l)| *l as u32).collect();
+    assert_eq!(largeurs, [11, 12, 13, 14]);
     let _ = std::fs::remove_dir_all(dossier);
 }
 
