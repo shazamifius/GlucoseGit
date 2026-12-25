@@ -94,7 +94,7 @@
   {
     "nom": "le depot ne remplit pas le storyboard",
     "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
-    "avant": "        self.store.ajuster_dans_les_cases(&board, &neuves);",
+    "avant": "        self.store.ajuster_dans_les_cases(board, &neuves);",
     "apres": "        let _ = &neuves;",
     "cmd": [
       "cargo",

@@ -416,10 +416,10 @@ fn test_une_image_annoncee_se_pose_au_point_du_lacher() {
     app.recevoir_le_depot(Depot::EnChemin {
         numero: 7,
         ou: None,
-        hote: "fr.pinterest.com".into(),
+        hote: Some("fr.pinterest.com".into()),
     });
     assert_eq!(app.depot.en_chemin.len(), 1, "le marqueur paraît au lâcher");
-    let annonce = app.depot.en_chemin[0].monde;
+    let annonce = app.marqueurs_d_arrivee()[0].monde;
 
     // La vue part ailleurs pendant la seconde d'attente.
     let board = app.store.project.active_board_id.clone();
@@ -450,7 +450,7 @@ fn test_une_livraison_vide_retire_son_marqueur() {
         app.recevoir_le_depot(Depot::EnChemin {
             numero,
             ou: None,
-            hote: String::new(),
+            hote: Some(String::new()),
         });
     }
     app.recevoir_le_depot(livraison(1, Vec::new()));

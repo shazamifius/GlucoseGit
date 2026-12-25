@@ -141,7 +141,10 @@ fn test_chemin_ecrit_5_ouvrir_ne_demande_pas_de_remplacer() {
     let d = dossier("ouvrir");
     let mut app = GlucoseApp::new();
     app.demander_un_chemin(
-        (Demande::ImporterDesImages, Mode::Un),
+        (
+            Demande::ImporterDesImages(app.endroit((0.0, 0.0))),
+            Mode::Un,
+        ),
         "/".into(),
         (None, None),
     );

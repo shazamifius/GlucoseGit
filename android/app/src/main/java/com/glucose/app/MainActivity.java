@@ -67,10 +67,13 @@ public class MainActivity extends GameActivity {
      * Un partage, confié à Rust : un descripteur par fichier (-1 s'il n'a pas pu s'ouvrir),
      * où le fichier commence dans ce descripteur, sa longueur (-1 : jusqu'au bout), le nom qu'il
      * porte (null s'il est inconnu, RECU-2), et le texte. Rust prend les descripteurs : c'est lui
-     * qui les ferme.
+     * qui les ferme. `numero` est celui de son annonce.
      */
     private static native void recevoirUnPartage(
-            int[] fichiers, long[] debuts, long[] longueurs, String[] noms, String texte);
+            int[] fichiers, long[] debuts, long[] longueurs, String[] noms, String texte, long numero);
+
+    /** Un partage commence : il se posera là où l'on est à cet instant, même si l'ouvrir et le lire durent. */
+    private static native long annoncerUnPartage();
 
     /**
      * **Le dossier privé de Glucose** (VIDEO-ANDROID-2, fiche 172 § 5) : ce qu'il reçoit et qui
@@ -670,6 +673,7 @@ public class MainActivity extends GameActivity {
 
     /** Ouvre chaque fichier comme `openInputStream` l'ouvrirait, et confie le tout à Rust. */
     private void ouvrir(List<Uri> adresses, String texte) {
+        long numero = annoncerUnPartage();
         long[] ouverts = ouvrirLesAdresses(adresses);
         int n = adresses.size();
         int[] fichiers = new int[n];
@@ -680,7 +684,7 @@ public class MainActivity extends GameActivity {
             debuts[i] = ouverts[i * 3 + 1];
             longueurs[i] = ouverts[i * 3 + 2];
         }
-        recevoirUnPartage(fichiers, debuts, longueurs, lesNoms(adresses), texte);
+        recevoirUnPartage(fichiers, debuts, longueurs, lesNoms(adresses), texte, numero);
     }
 
     /**

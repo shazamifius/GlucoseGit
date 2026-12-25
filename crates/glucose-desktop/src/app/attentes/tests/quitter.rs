@@ -81,7 +81,7 @@ fn quitter_274_une_image_lachee_en_route_ne_se_pose_pas_ici() {
     app.recevoir_le_depot(Depot::EnChemin {
         numero: 900_001,
         ou: None,
-        hote: "exemple.fr".into(),
+        hote: Some("exemple.fr".into()),
     });
     let ici = autre_document(&mut app, "p", "t");
     let recus = vec![png()];
@@ -129,7 +129,7 @@ fn quitter_274_ce_qui_se_coupait_ne_retire_rien_ici() {
     app.store.set_selected_annotation_ids(vec!["t".into()]);
     app.copy_selection(true);
     // Un `Ctrl+V` donné pendant que la copie se prépare attend son tour : il visait là-bas, lui aussi.
-    assert!(app.coller_un_lot(&board, (0.0, 0.0)));
+    assert!(app.coller_un_lot(&app.endroit_sur(&board, (0.0, 0.0))));
     let ici = autre_document(&mut app, "p", "t");
     app.suivre_les_echanges(true);
     app.suivre_les_echanges(true);
@@ -151,12 +151,12 @@ fn quitter_274_un_collage_en_route_ne_se_pose_pas_ici() {
         .annotations
         .push(Annotation::text("n", 0.0, 0.0, "d'ailleurs"));
     let octets = glucose_core::persist::encode(&lot, &Default::default(), 0);
-    app.coller_ces_octets(&board, (0.0, 0.0), octets.clone());
+    app.coller_ces_octets(app.endroit_sur(&board, (0.0, 0.0)), octets.clone());
     let ici = autre_document(&mut app, "p", "t");
     assert!(!app.echanges.en_cours(), "plus rien ne se colle");
     app.suivre_les_echanges(true);
     assert_eq!(app.store.project, ici);
-    app.coller_ces_octets(&board, (0.0, 0.0), octets);
+    app.coller_ces_octets(app.endroit_sur(&board, (0.0, 0.0)), octets);
     app.suivre_les_echanges(true);
     assert_ne!(
         app.store.project, ici,

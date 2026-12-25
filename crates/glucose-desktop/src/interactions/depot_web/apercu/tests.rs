@@ -26,7 +26,7 @@ fn poser_une_copie(app: &mut GlucoseApp, numero: u64, dimensions: (u32, u32)) ->
     app.recevoir_le_depot(Depot::EnChemin {
         numero,
         ou: None,
-        hote: "i.pinimg.com".into(),
+        hote: Some("i.pinimg.com".into()),
     });
     app.recevoir_le_depot(Depot::Pose {
         numero: Some(numero),

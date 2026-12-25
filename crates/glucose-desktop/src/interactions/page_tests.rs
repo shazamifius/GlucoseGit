@@ -98,7 +98,7 @@ fn page_202_une_adresse_collee_pose_son_lien_puis_sa_page() {
         "le lien, cliquable"
     );
     assert_eq!(app.depot.en_chemin.len(), 1, "son marqueur");
-    assert_eq!(app.depot.en_chemin[0].monde, (100.0, 200.0));
+    assert_eq!(app.marqueurs_d_arrivee()[0].monde, (100.0, 200.0));
     attendre(&mut app);
 
     let b = app.store.active_board().expect("un tableau");

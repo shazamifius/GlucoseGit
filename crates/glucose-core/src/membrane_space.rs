@@ -5,7 +5,7 @@ use crate::types::{Annotation, Board, MembraneMode};
 use std::collections::{HashMap, HashSet};
 
 mod depot;
-pub use depot::{changements_sous_le_point, translations_au_depot};
+pub use depot::{changements_sous_le_point, membrane_sous, translations_au_depot};
 
 pub const MIN_CONTENT_SCALE: f64 = 0.08;
 pub const MARGE_DE_MEMBRANE: f64 = 32.0;

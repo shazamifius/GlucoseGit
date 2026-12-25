@@ -11,6 +11,7 @@
 * **Changer d'onglet pendant que vous écrivez garde votre texte.** Jusqu'ici, ce que vous veniez de taper se perdait si vous cliquiez un autre onglet sans avoir d'abord cliqué ailleurs.
 * **Quelqu'un supprime le nœud où vous écrivez** : votre texte continue dans un nœud neuf, et Glucose vous le dit. Si le canevas passe en lecture seule, il vous propose de copier ce que vous tapiez.
 * **Coller n'attend plus l'autre application.** Si celle d'où vient le texte est lente, vous continuez à travailler, et le texte se pose où vous l'avez collé, même si vous avez écrit la suite entre-temps. `Entrée` attend qu'il soit là.
+* **Ce qui met du temps à arriver va où vous l'avez demandé** : fichiers collés, image glissée d'une page, photos choisies ou partagées. Vous pouvez changer d'onglet ou déplacer la membrane en attendant. Si l'endroit n'existe plus, rien ne se pose, et Glucose vous le dit.
 
 **Vos documents**
 

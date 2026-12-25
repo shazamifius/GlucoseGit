@@ -309,8 +309,8 @@
  {
   "nom": "VIDEO-2 — chaque vidéo déposée a sa question",
   "fichier": "crates/glucose-desktop/src/interactions/video.rs",
-  "avant": "Some((_, Suite::Videos { board: b, poses })) if b == board => poses,",
-  "apres": "Some((_, Suite::Videos { board: b, .. })) if b == board => Vec::new(),",
+  "avant": "Some((_, Suite::Videos { poses })) => poses,",
+  "apres": "Some((_, Suite::Videos { .. })) => Vec::new(),",
   "cmd": [
    "bash",
    "outils/borne.sh",

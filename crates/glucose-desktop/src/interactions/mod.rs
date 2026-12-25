@@ -26,6 +26,7 @@ pub mod drop;
 pub mod echelle;
 pub mod elan;
 mod emplacement;
+pub mod endroit;
 mod etirer;
 pub mod fenetre;
 pub mod fleche_en_double;

@@ -218,8 +218,8 @@
  {
   "nom": "462 — la photo oublie d'où elle vient",
   "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
-  "avant": "        self.retenir_l_adresse(&board, &posees, page.as_deref());\n",
-  "apres": "",
+  "avant": "        self.retenir_l_adresse(board, &posees, page.as_deref());\n",
+  "apres": "        let _ = &page;\n",
   "cmd": [
    "nix",
    "develop",

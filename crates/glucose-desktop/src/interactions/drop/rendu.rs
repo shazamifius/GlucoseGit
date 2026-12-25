@@ -12,8 +12,26 @@ impl GlucoseApp {
 
     /// **Un dépôt dont une part n'est pas là** : son message reste jusqu'au geste suivant. Un partage au téléphone ramène
     /// Glucose à l'écran ; en deux secondes, le nom du fichier refusé passait avant d'être lu.
-    pub(super) fn dire_ce_qui_manque(&mut self, message: String) {
+    pub(crate) fn dire_ce_qui_manque(&mut self, message: String) {
         self.ui.show_toast_a_lire(message);
+    }
+
+    /// La membrane neuve a pris la place libre, peut-être hors de l'écran : la vue y va — si l'on regarde
+    /// son tableau ; sur un autre, elle ne se choisit ni ne se rejoint.
+    pub(super) fn montrer_l_ensemble(&mut self, board: &str, membrane: String) {
+        if board == self.store.active_board_id() {
+            self.store.clear_selection();
+            self.store.select_annotation(membrane.clone(), false);
+            self.voler_vers_le_noeud(&membrane);
+        }
+    }
+}
+
+/// **Posé sur un tableau qu'on ne regarde plus** : le dire, sinon rien ne se voit et le geste paraît perdu.
+pub(super) fn la_ou_il_etait(rendu: String, ici: bool) -> String {
+    match ici || rendu.is_empty() {
+        true => rendu,
+        false => format!("{rendu}, sur le tableau où tu étais"),
     }
 }
 

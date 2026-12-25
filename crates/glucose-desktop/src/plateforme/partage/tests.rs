@@ -247,6 +247,33 @@ fn test_the_mailbox_waits_for_the_window() {
     );
 }
 
+/// **Un partage s'annonce avant de se lire**, et sa livraison porte le même numéro : c'est ainsi qu'il se pose là où
+/// l'on était, même si le lire a duré.
+#[test]
+fn endroit_un_partage_porte_le_numero_de_son_annonce() {
+    let (vers, recus) = std::sync::mpsc::channel();
+    let pont = || -> (_, Reveil) { (vers.clone(), std::sync::Arc::new(|| {})) };
+    let textes = ["des mots", "https://exemple.fr/page"];
+    for (numero, texte) in textes.into_iter().enumerate() {
+        let numero = numero as u64;
+        livrer(Arrivant::Annonce(numero), pont());
+        let partage = Partage {
+            numero: Some(numero),
+            texte: Some(texte.into()),
+            ..Partage::default()
+        };
+        livrer(Arrivant::Partage(partage), pont());
+        let depots: Vec<Depot> = recus.try_iter().collect();
+        assert!(
+            matches!(&depots[..], [
+                Depot::EnChemin { numero: a, hote: None, .. },
+                Depot::Pose { numero: Some(b), .. } | Depot::Adresse { numero: Some(b), .. },
+            ] if a == b && *a == numero),
+            "{depots:?}"
+        );
+    }
+}
+
 // ── De bout en bout : un partage, tel que l'application le pose ─────────────────────────
 
 /// Glucose sans document : le canevas vide, l'histoire vide.
@@ -267,7 +294,12 @@ fn partager(app: &mut crate::app::GlucoseApp, partage: Partage) {
             numero: None,
             moisson: moisson.into(),
         },
-        Route::Adresse(adresse, mots, ou) => Depot::Adresse { adresse, mots, ou },
+        Route::Adresse(adresse, mots, ou) => Depot::Adresse {
+            numero: None,
+            adresse,
+            mots,
+            ou,
+        },
         Route::Rapatrier(..) => panic!("ce partage se pose sans réseau"),
     });
 }

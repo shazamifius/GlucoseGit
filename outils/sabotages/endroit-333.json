@@ -1,0 +1,523 @@
+[
+ {
+  "nom": "ENDROIT — le document quitté se rejoint",
+  "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+  "avant": "if endroit.document != self.depot.document {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — un tableau retiré se rejoint",
+  "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+  "avant": "if self.store.board(&endroit.board).is_none() {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — une membrane retirée se rejoint",
+  "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+  "avant": "fixe(coin.ok_or(Perdu::Membrane)?)",
+  "apres": "coin.map_or((*gauche, *haut), fixe)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — l'endroit ne suit pas sa membrane",
+  "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+  "avant": "(x, y) = (x + (g - *gauche), y + (h - *haut));",
+  "apres": "let _ = (&mut x, &mut y, g - *gauche, h - *haut);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — un lecteur rejoint l'endroit",
+  "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+  "avant": "if self.store.lecteur() {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — la perte ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+  "avant": "self.dire_ce_qui_manque(perdu.dit().to_string());",
+  "apres": "let _ = perdu.dit();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — ce qui se pose ailleurs se choisit",
+  "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+  "avant": "if !self.est_ici(endroit) {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — la porte pose sur le tableau regardé",
+  "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+  "avant": "let fait = poser(self, &board, point);",
+  "apres": "let _ = board;\n        let board = self.store.active_board_id().to_string();\n        let fait = poser(self, &board, point);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — un marqueur paraît sur tous les tableaux",
+  "fichier": "crates/glucose-desktop/src/interactions/endroit.rs",
+  "avant": "endroit.document == self.depot.document && endroit.board == self.store.active_board_id()",
+  "apres": "endroit.document == self.depot.document",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — quitter le document ne change pas son rang",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "        self.document += 1;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — la seconde annonce refait l'endroit",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "Some(attendue) => attendue.hote = hote,",
+  "apres": "Some(_) => {\n                let endroit = self.endroit(self.drop_origin(ou));\n                let a = (self.depot.en_chemin.iter_mut()).find(|a| a.numero == numero);\n                let a = a.expect(\"là\");\n                (a.endroit, a.hote) = (endroit, hote);\n            }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — une simple lecture montre un marqueur",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "hote: a.hote.clone()?,",
+  "apres": "hote: a.hote.clone().unwrap_or_default(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — la livraison oublie son annonce",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "let posees = self.poser_une_moisson(recolte, recolte.ou, annonce);",
+  "apres": "let _ = annonce;\n        let posees = self.poser_une_moisson(recolte, recolte.ou, None);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — un lâcher annoncé ignore les onglets",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "let sur_les_onglets = self.sur_les_onglets(client);",
+  "apres": "let sur_les_onglets = annonce.is_none() && self.sur_les_onglets(client);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit",
+   "ajout"
+  ]
+ },
+ {
+  "nom": "ENDROIT — un lâcher vide parle",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "let vide = recolte.est_vide() && recolte.echec.is_none();",
+  "apres": "let vide = false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — la copie d'un document quitté reste",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "            self.rendre_les_copies(&recolte.chemins);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — la copie perdue reste",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "            self.rendre_les_copies(&fichiers);\n",
+  "apres": "            let _ = &fichiers;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — l'original cherche sa copie ici",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/apercu.rs",
+  "avant": "self.store.tableau_de_l_image(id)",
+  "apres": "self.store.tableau_de_l_image(id).filter(|(b, _)| *b == self.store.active_board_id())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — l'adresse partagée oublie son annonce",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "let endroit = annonce.unwrap_or_else(|| self.endroit(self.drop_origin(ou)));",
+  "apres": "let _ = annonce;\n        let endroit = self.endroit(self.drop_origin(ou));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — l'image vient où était son lien",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/relance.rs",
+  "avant": "let coin = (boite.left, boite.top);",
+  "apres": "let _ = boite;\n        let coin = (0.0, 0.0);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — le choix se pose où l'on regarde",
+  "fichier": "crates/glucose-desktop/src/persist/choix.rs",
+  "avant": "self.deposer_les_fichiers(&chemins, &endroit);",
+  "apres": "let _ = endroit;\n                self.deposer_les_fichiers(&chemins, &self.endroit((0.0, 0.0)));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — des fichiers collés se posent où l'on regarde",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+  "avant": "app.deposer_les_fichiers(&fichiers, endroit)",
+  "apres": "app.drop_files(&fichiers)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — un lot collé se pose où l'on regarde",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+  "avant": "app.poser_un_lot_lu(*fichier, endroit.clone())",
+  "apres": "app.poser_un_lot_lu(*fichier, app.endroit(ou))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — poser ailleurs ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "let rendu = la_ou_il_etait(rendu, board == self.store.active_board_id());",
+  "apres": "let rendu = la_ou_il_etait(rendu, true);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — le partage ne s'annonce pas",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "            if vers.send(annonce).is_ok() {",
+  "apres": "            if drop(annonce) == () {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ },
+ {
+  "nom": "ENDROIT — le partage perd son numéro",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "    let numero = partage.numero;\n",
+  "apres": "    let numero = None;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "endroit"
+  ]
+ }
+]

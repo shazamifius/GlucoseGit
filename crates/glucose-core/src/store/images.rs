@@ -101,6 +101,14 @@ impl Store {
             .find(|i| i.id == id)
     }
 
+    /// **Cette image, et le tableau qui la porte.**
+    pub fn tableau_de_l_image(&self, id: &str) -> Option<(&str, &BoardImage)> {
+        let boards = self.project.boards.iter();
+        boards
+            .flat_map(|b| b.images.iter().map(|i| (b.id.as_str(), i)))
+            .find(|(_, i)| i.id == id)
+    }
+
     /// Les identifiants des images de ce tableau, dans l'ordre où elles sont posées.
     pub fn ids_des_images(&self, board_id: &str) -> Vec<String> {
         self.project

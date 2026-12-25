@@ -208,7 +208,9 @@ fn test_un_document_lache_sur_les_onglets_s_ajoute_et_sur_le_canevas_se_pose() {
         ..Default::default()
     };
     let y_onglets = f64::from(app.ui.topbar_height() + app.ui.tabs_height() / 2.0);
-    app.poser_une_moisson(&moisson, Some((300.0, y_onglets)), None);
+    // Annoncé avant d'être lu, comme le fait un lâcher sous Wayland.
+    let annonce = app.endroit((0.0, 0.0));
+    app.poser_une_moisson(&moisson, Some((300.0, y_onglets)), Some(annonce));
     assert_eq!(onglets(&app), ["Canvas Principal", "ancien"]);
 
     let onglet_ajoute = app.store.project.active_board_id.clone();

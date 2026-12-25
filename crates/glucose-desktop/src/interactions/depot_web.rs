@@ -25,6 +25,7 @@ mod relance;
 pub use relance::{liens_choisis, LienChoisi, Relances, Voulu};
 
 use crate::app::GlucoseApp;
+use crate::interactions::endroit::Endroit;
 use crate::params::Arrivage;
 use crate::plateforme::moisson::{Depot, Moisson};
 use std::collections::HashSet;
@@ -47,8 +48,10 @@ pub struct Arrivees {
     /// PROMET, et la position où le curseur a lâché, que `winit` reçoit et jette.
     pub pont: Option<crate::plateforme::Depots>,
     /// **Les images annoncées**, pas encore livrées : leur marqueur est à l'écran
-    /// (DEPOT-WEB-5).
-    pub en_chemin: Vec<Arrivage>,
+    /// (DEPOT-WEB-5). Un geste dont la lecture dure y est aussi, sans marqueur.
+    pub en_chemin: Vec<Attendue>,
+    /// Le rang du document ouvert dans cette fenêtre : un endroit pris dans un autre ne se rejoint plus.
+    pub document: u64,
     /// Où va ce qu'une page livre et qui n'est pas une image (DEPOT-4) : les téléchargements
     /// de l'utilisateur, que **seul le vrai lancement** donne ([`GlucoseApp::habiter`]) — une
     /// épreuve n'écrit jamais chez lui.
@@ -74,10 +77,22 @@ pub struct Arrivees {
     quittes: HashSet<u64>,
 }
 
+/// **Une livraison attendue** : son numéro, et l'endroit que son geste visait.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Attendue {
+    pub numero: u64,
+    pub endroit: Endroit,
+    /// Le lien qu'elle remplacera : son marqueur se tient au-dessus de lui.
+    pub lien: Option<glucose_core::geometry::Rect>,
+    /// Le site d'où elle vient, vide s'il est inconnu ; rien tant que l'on ne télécharge pas : pas de marqueur.
+    pub hote: Option<String>,
+}
+
 impl Arrivees {
     /// **Ce qui est en chemin était pour le document qu'on quitte.** L'oublier ne suffirait pas : une
     /// livraison qu'on ne reconnaît plus se pose comme un dépôt neuf, dans le document suivant.
     pub fn quitter_le_document(&mut self) {
+        self.document += 1;
         self.quittes
             .extend(self.en_chemin.drain(..).map(|a| a.numero));
         self.copies.clear();
@@ -113,21 +128,57 @@ impl GlucoseApp {
             Depot::EnChemin { numero, ou, hote } => self.annoncer_l_arrivage(numero, ou, hote),
             Depot::Pose { numero, moisson } => self.poser_le_depot(numero, &moisson),
             Depot::Ameliore { numero, recu } => self.remplacer_la_copie(numero, recu),
-            Depot::Adresse { adresse, mots, ou } => self.recevoir_une_adresse(&adresse, mots, ou),
+            Depot::Adresse {
+                numero,
+                adresse,
+                mots,
+                ou,
+            } => self.recevoir_une_adresse(numero, (&adresse, mots), ou),
         }
     }
 
     /// **Un téléchargement commence** : son marqueur paraît au point de dépôt, et ce point
-    /// se fige dans le monde — l'image s'y posera même si la vue bouge d'ici là.
-    fn annoncer_l_arrivage(&mut self, numero: u64, ou: Option<(f64, f64)>, hote: String) {
-        let monde = self.drop_origin(ou);
-        self.depot.en_chemin.push(Arrivage {
-            numero,
-            monde,
-            lien: None,
-            hote,
-        });
+    /// se fige dans le monde — l'image s'y posera même si la vue bouge d'ici là. Un geste déjà
+    /// annoncé garde son endroit, et apprend son site.
+    fn annoncer_l_arrivage(&mut self, numero: u64, ou: Option<(f64, f64)>, hote: Option<String>) {
+        if self.depot.quittes.contains(&numero) {
+            return;
+        }
+        let mut attendues = self.depot.en_chemin.iter_mut();
+        match attendues.find(|a| a.numero == numero) {
+            Some(attendue) => attendue.hote = hote,
+            None => {
+                let endroit = self.endroit(self.drop_origin(ou));
+                self.depot.en_chemin.push(Attendue {
+                    numero,
+                    endroit,
+                    lien: None,
+                    hote,
+                });
+            }
+        }
         self.sonder();
+    }
+
+    /// **Les marqueurs à montrer** : ceux des téléchargements qui se poseront sur ce tableau, là où ils se poseront.
+    pub(crate) fn marqueurs_d_arrivee(&self) -> Vec<Arrivage> {
+        let miennes = (self.depot.en_chemin.iter()).filter(|a| self.est_ici(&a.endroit));
+        let marqueur = |a: &Attendue| {
+            Some(Arrivage {
+                numero: a.numero,
+                hote: a.hote.clone()?,
+                monde: self.rejoindre(&a.endroit).ok()?.1,
+                lien: a.lien,
+            })
+        };
+        miennes.filter_map(marqueur).collect()
+    }
+
+    /// L'endroit qu'attendait ce numéro ; son annonce est close.
+    pub(super) fn ce_qu_attendait(&mut self, numero: Option<u64>) -> Option<Endroit> {
+        let n = numero?;
+        let rang = self.depot.en_chemin.iter().position(|a| a.numero == n)?;
+        Some(self.depot.en_chemin.remove(rang).endroit)
     }
 
     /// **Pose ce qu'un dépôt du système vient d'apporter.**
@@ -139,44 +190,51 @@ impl GlucoseApp {
     /// Une livraison annoncée se pose au point que son annonce a figé, et retire son marqueur
     /// — dans la même image, pour qu'aucune ne montre ni l'un ni l'autre.
     pub fn poser_le_depot(&mut self, numero: Option<u64>, recolte: &Moisson) {
-        if let Some(n) = numero.filter(|n| self.depot.quittes.remove(n)) {
-            // Un lien garde sa place dans l'autre document ; ce qu'on y avait lâché, lui, n'est nulle part.
-            if !self.depot.relances.abandonner(n) {
-                self.dire_le_depot(
-                    "Arrivé après le changement de document : rien n'est posé. Lâche-le à nouveau"
-                        .to_string(),
-                );
-            }
+        let vide = recolte.est_vide() && recolte.echec.is_none();
+        if numero.is_some_and(|n| self.oublier_un_quitte(n, vide)) {
+            self.rendre_les_copies(&recolte.chemins);
             return;
         }
-        let annonce = numero
-            .and_then(|n| self.depot.en_chemin.iter().position(|a| a.numero == n))
-            .map(|i| self.depot.en_chemin.remove(i));
-        if self.livrer_une_relance(numero, recolte, annonce.as_ref().map(|a| a.monde)) {
+        let annonce = self.ce_qu_attendait(numero);
+        if self.livrer_une_relance(numero, recolte) {
             return;
         }
-        let client = recolte.ou;
-        let posees = self.poser_une_moisson(recolte, client, annonce.map(|a| a.monde));
+        let posees = self.poser_une_moisson(recolte, recolte.ou, annonce);
         if let Some(numero) = recolte.apercu {
             self.retenir_la_copie(numero, posees.first());
         }
     }
 
-    /// **Pose une moisson lâchée en ce point de la fenêtre** — ou au point qu'une annonce a
+    /// **Ce numéro était-il attendu par un document qu'on a quitté ?** Alors rien ne se pose, et cela se dit —
+    /// sauf si rien ne venait.
+    pub(super) fn oublier_un_quitte(&mut self, numero: u64, vide: bool) -> bool {
+        if !self.depot.quittes.remove(&numero) {
+            return false;
+        }
+        // Un lien garde sa place dans l'autre document ; ce qu'on y avait lâché, lui, n'est nulle part.
+        if !self.depot.relances.abandonner(numero) && !vide {
+            self.dire_le_depot(
+                "Arrivé après le changement de document : rien n'est posé. Lâche-le à nouveau"
+                    .to_string(),
+            );
+        }
+        true
+    }
+
+    /// **Pose une moisson lâchée en ce point de la fenêtre** — ou à l'endroit qu'une annonce a
     /// figé. À part de la conversion depuis l'écran, qui demande une fenêtre : c'est la
     /// décision, et elle s'éprouve sans.
     pub(crate) fn poser_une_moisson(
         &mut self,
         recolte: &Moisson,
         client: Option<(f64, f64)>,
-        annonce: Option<(f64, f64)>,
+        annonce: Option<Endroit>,
     ) -> Vec<String> {
-        let sur_les_onglets = annonce.is_none() && self.sur_les_onglets(client);
-        let origine = annonce.unwrap_or_else(|| self.drop_origin(client));
+        let sur_les_onglets = self.sur_les_onglets(client);
+        let endroit = annonce.unwrap_or_else(|| self.endroit(self.drop_origin(client)));
         // Un lot glissé depuis une autre fenêtre de Glucose se colle là où l'on lâche.
         if let Some(lot) = &recolte.lot {
-            let board = self.store.project.active_board_id.clone();
-            self.coller_ces_octets(&board, origine, lot.clone());
+            self.coller_ces_octets(endroit, lot.clone());
             self.sonder();
             return Vec::new();
         }
@@ -196,7 +254,7 @@ impl GlucoseApp {
             .avec_une_remarque(recolte.remarque.clone())
             .avec_un_texte(recolte.texte.clone())
             .en_ensemble(recolte.ensemble.clone());
-        let posees = self.deposer_le_lot(lot, origine, recolte.echec.as_deref());
+        let posees = self.deposer_le_lot(lot, &endroit, recolte.echec.as_deref());
         self.sonder();
         posees
     }

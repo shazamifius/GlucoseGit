@@ -42,12 +42,13 @@ pub type Copies = HashMap<u64, Copie>;
 impl GlucoseApp {
     /// **Retient la copie qu'un rapatriement vient de poser**, pour l'original qui suivra.
     pub(super) fn retenir_la_copie(&mut self, numero: u64, id: Option<&String>) {
-        let board = self.store.project.active_board_id.clone();
-        let Some(image) = id.and_then(|id| self.store.image(&board, id)) else {
+        // Son tableau est celui où elle vient de se poser, qu'on le regarde ou non.
+        let posee = id.and_then(|id| self.store.tableau_de_l_image(id));
+        let Some((board, image)) = posee else {
             return;
         };
         let copie = Copie {
-            board,
+            board: board.to_string(),
             id: image.id.clone(),
             taille: (image.width, image.height),
         };

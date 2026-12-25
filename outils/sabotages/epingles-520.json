@@ -310,8 +310,8 @@
  },
  {
   "nom": "ENSEMBLE — la vue reste où elle était",
-  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
-  "avant": "                self.voler_vers_le_noeud(&m);\n",
+  "fichier": "crates/glucose-desktop/src/interactions/drop/rendu.rs",
+  "avant": "            self.voler_vers_le_noeud(&membrane);\n",
   "apres": "",
   "cmd": [
    "bash",

@@ -24,7 +24,7 @@ use super::journal::{Edit, Slot};
 use super::Store;
 use crate::geometry::Rect;
 use crate::membrane_space::{
-    changements_sous_le_point, items_of_board, reconcile_membership, resolve_items,
+    changements_sous_le_point, items_of_board, membrane_sous, reconcile_membership, resolve_items,
     resolve_items_figes, translations_au_depot, MembershipChange, ResolveOptions,
 };
 use crate::types::{Annotation, Board};
@@ -268,6 +268,31 @@ impl Store {
         let deplacements = translations_au_depot(&items, &vus, &changements);
         self.poser_les_appartenances_et_places(board_id, &changements, &deplacements);
         !changements.is_empty()
+    }
+
+    /// **La membrane qui reçoit ce point du tableau**, et le coin de sa boîte ; aucune si le point est libre.
+    pub fn membrane_sous_le_point(
+        &self,
+        board_id: &str,
+        point: (f64, f64),
+    ) -> Option<(String, (f64, f64))> {
+        let b = self.board(board_id)?;
+        if !b.annotations.iter().any(est_une_membrane) {
+            return None;
+        }
+        let items = items_of_board(b);
+        let vus = resolve_items(&items, ResolveOptions::default());
+        let id = membrane_sous(&items, &vus, point, |_| true)?;
+        let coin = self.coin_de_la_membrane(board_id, &id)?;
+        Some((id, coin))
+    }
+
+    /// **Le coin de cette membrane** ; rien si ce tableau ne la porte plus.
+    pub fn coin_de_la_membrane(&self, board_id: &str, id: &str) -> Option<(f64, f64)> {
+        let mut membranes =
+            (self.board(board_id)?.annotations.iter()).filter(|a| est_une_membrane(a));
+        let boite = membranes.find(|a| a.id() == id)?.rect()?;
+        Some((boite.left, boite.top))
     }
 
     /// Les échelles se recalculent de nouveau, avec le nœud lâché dans leur étendue.

@@ -25,6 +25,7 @@
 //! ([`crate::persist::sujets`]).
 
 use crate::app::GlucoseApp;
+use crate::interactions::endroit::Endroit;
 use crate::interactions::presse_papiers::{self, Prise};
 use crate::persist::objets::Source;
 use crate::persist::sujets::{pas_entre, Contenu};
@@ -46,7 +47,7 @@ pub struct Echanges {
     /// Une `Entrée` qui attend l'un d'eux : dans quel texte, et ce qu'elle validera (COLLER-5).
     pub(super) validation: Option<(super::collage::Cible, super::collage::place::Valider)>,
     /// Un `Ctrl+V` arrivé pendant que la copie se préparait : où il visait.
-    collage_attendu: Option<(String, (f64, f64))>,
+    collage_attendu: Option<Endroit>,
     /// La date du dernier lot copié ici, et le document d'où il venait.
     derniere_copie: Option<(i64, Option<PathBuf>)>,
     /// Ses vidéos gardées à côté que la main d'ici a posées : collées ailleurs, elles le restent.
@@ -67,9 +68,9 @@ impl Echanges {
     }
 
     /// **Un `Ctrl+V` pendant que la copie se prépare** attend son tour ; faux s'il n'y en a pas.
-    pub(super) fn attendre_la_copie(&mut self, board: &str, centre: (f64, f64)) -> bool {
+    pub(super) fn attendre_la_copie(&mut self, endroit: &Endroit) -> bool {
         if self.copie.is_some() {
-            self.collage_attendu = Some((board.to_string(), centre));
+            self.collage_attendu = Some(endroit.clone());
         }
         self.copie.is_some()
     }
@@ -88,8 +89,7 @@ impl Echanges {
 /// **Un lot lu, pas encore posé** : ce qu'il porte, où il visait, et d'où il vient.
 pub(crate) struct LotLu {
     fichier: GlucoseFile,
-    board: String,
-    centre: (f64, f64),
+    endroit: Endroit,
     pub(crate) provenance: Provenance,
 }
 
@@ -233,14 +233,14 @@ impl GlucoseApp {
 
     /// `Ctrl+V` : pose le lot du presse-papiers, s'il en porte un. Rend `false` sinon, et le
     /// collage ordinaire — une image, un texte — prend la suite.
-    pub(crate) fn coller_un_lot(&mut self, board: &str, centre: (f64, f64)) -> bool {
-        if self.echanges.attendre_la_copie(board, centre) {
+    pub(crate) fn coller_un_lot(&mut self, endroit: &Endroit) -> bool {
+        if self.echanges.attendre_la_copie(endroit) {
             return true;
         }
         // Un lot illisible se dit, et le collage s'arrête là (🐞 151) ; aucun lot : la suite colle
         // les autres formes.
         match presse_papiers::ouvrir().and_then(|mut a| a.lot()) {
-            Ok(Some(lire)) => self.coller_ce_lot(board, centre, lire),
+            Ok(Some(lire)) => self.coller_ce_lot(endroit.clone(), lire),
             Ok(None) => return false,
             Err(e) => self.echec_presse_papiers(e),
         }
@@ -248,9 +248,9 @@ impl GlucoseApp {
     }
 
     /// **Colle les octets d'un lot** lâché ici par un glisser.
-    pub(crate) fn coller_ces_octets(&mut self, board: &str, centre: (f64, f64), octets: Vec<u8>) {
+    pub(crate) fn coller_ces_octets(&mut self, endroit: Endroit, octets: Vec<u8>) {
         let lot = crate::plateforme::presse_papiers::lot_deja_la(octets);
-        self.coller_ce_lot(board, centre, lot);
+        self.coller_ce_lot(endroit, lot);
     }
 
     /// **Applique ce que le fond a fini.** `attendre` : les épreuves veulent le résultat ; la
@@ -264,8 +264,8 @@ impl GlucoseApp {
             }
         }
         if self.echanges.copie.is_none() {
-            if let Some((board, centre)) = self.echanges.collage_attendu.take() {
-                self.coller_un_lot(&board, centre);
+            if let Some(endroit) = self.echanges.collage_attendu.take() {
+                self.coller_un_lot(&endroit);
             }
         }
         self.suivre_les_collages(attendre, std::time::Instant::now());
@@ -349,17 +349,11 @@ impl GlucoseApp {
     }
 
     /// Un lot lu demande à entrer sur ce tableau.
-    pub(super) fn poser_un_lot_lu(
-        &mut self,
-        fichier: GlucoseFile,
-        board: &str,
-        centre: (f64, f64),
-    ) {
+    pub(super) fn poser_un_lot_lu(&mut self, fichier: GlucoseFile, endroit: Endroit) {
         let provenance = self.provenance_du_lot(&fichier.project);
         let lot = LotLu {
             fichier,
-            board: board.to_string(),
-            centre,
+            endroit,
             provenance,
         };
         self.faire_entrer("Nœuds copiés".into(), Contenu::Lot(Box::new(lot)));
@@ -367,6 +361,20 @@ impl GlucoseApp {
 
     /// **Pose ce lot**, avec ce qu'on a répondu de ses domaines.
     pub(crate) fn coller_le_lot_lu(&mut self, lu: LotLu, nom: &str, reponses: &Reponses) {
+        // La question des domaines a pu durer : l'endroit se relit.
+        let endroit = lu.endroit.clone();
+        self.poser_a(&endroit, |app, board, centre| {
+            app.coller_le_lot_a((board, centre), lu, nom, reponses);
+        });
+    }
+
+    fn coller_le_lot_a(
+        &mut self,
+        (board, centre): (&str, (f64, f64)),
+        lu: LotLu,
+        nom: &str,
+        reponses: &Reponses,
+    ) {
         let (fichier, provenance) = (lu.fichier, lu.provenance);
         let mut lot = fichier.project;
         let copie_le = lot.created_at;
@@ -374,12 +382,12 @@ impl GlucoseApp {
         let ramenes = lot.ramener_au_monde();
         self.store.ramenes_au_monde.extend(ramenes);
         let dossier = tableaux_du_disque(&self.store.project)
-            .get(&*lu.board)
+            .get(board)
             .map(|r| r.to_string());
         let ou = (provenance, dossier.as_deref());
         self.accueillir_les_images(&mut lot, &fichier.assets, &fichier.manifest, ou);
         // Sans message : le lot apparaît sous le curseur, sélectionné, et cela se regarde.
-        let pose = (self.store).coller_un_lot(&lu.board, lot, lu.centre, provenance, reponses);
+        let pose = (self.store).coller_un_lot(board, lot, centre, provenance, reponses);
         if pose.is_err() {
             self.ui.show_toast(pas_entre(nom));
         }

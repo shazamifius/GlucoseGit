@@ -355,7 +355,12 @@ fn choix_523_une_adresse_partagee_suit_la_meme_loi() {
             panic!("une adresse : {route:?}");
         };
         let mut app = app(riche);
-        app.recevoir_le_depot(Depot::Adresse { adresse, mots, ou });
+        app.recevoir_le_depot(Depot::Adresse {
+            numero: None,
+            adresse,
+            mots,
+            ou,
+        });
         attendre(&mut app);
         app
     };
@@ -411,6 +416,7 @@ fn choix_523_une_adresse_partagee_ne_derange_pas_la_frappe() {
     app.start_text_edit("mien".into(), "J'écris".into());
     let choisis = app.store.selected_annotation_ids.clone();
     app.recevoir_le_depot(Depot::Adresse {
+        numero: None,
         adresse: ADRESSE.into(),
         mots: None,
         ou: None,
@@ -428,6 +434,7 @@ fn choix_523_deux_adresses_ne_se_melangent_pas() {
     let mut app = app(riche);
     for _ in 0..2 {
         app.recevoir_le_depot(Depot::Adresse {
+            numero: None,
             adresse: ADRESSE.into(),
             mots: None,
             ou: None,

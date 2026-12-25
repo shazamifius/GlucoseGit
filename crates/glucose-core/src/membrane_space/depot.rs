@@ -100,6 +100,24 @@ pub fn translations_au_depot(
     out
 }
 
+/// **La plus petite membrane dont la boîte, telle qu'on la voit, contient ce point**, parmi celles que `permise` accepte.
+pub fn membrane_sous(
+    items: &[SpaceItem],
+    vus: &HashMap<String, ResolvedItem>,
+    point: (f64, f64),
+    permise: impl Fn(&str) -> bool,
+) -> Option<String> {
+    items
+        .iter()
+        .filter(|m| m.kind == SpaceItemKind::Membrane && permise(&m.id))
+        .filter_map(|m| Some((m, vus.get(&m.id)?)))
+        .filter(|(_, r)| {
+            (r.x..=r.x + r.width).contains(&point.0) && (r.y..=r.y + r.height).contains(&point.1)
+        })
+        .min_by(|(_, a), (_, b)| (a.width * a.height).total_cmp(&(b.width * b.height)))
+        .map(|(m, _)| m.id.clone())
+}
+
 /// **La sélection en transit est un seul objet, et le curseur décide** (fiche 278, règle
 /// du 09/12) : la membrane qui la reçoit est la plus petite dont la boîte, telle qu'on la voit,
 /// contient `point` — sans jamais être l'un des nœuds tenus ni descendre d'eux. Chaque nœud tenu
@@ -119,16 +137,9 @@ pub fn changements_sous_le_point(
         std::iter::successors(parents.get(id), |p| parents.get(*p))
             .any(|p| en_main.contains(p.as_str()))
     };
-    let cible = items
-        .iter()
-        .filter(|m| m.kind == SpaceItemKind::Membrane)
-        .filter(|m| !en_main.contains(m.id.as_str()) && !emporte(&m.id))
-        .filter_map(|m| Some((m, vus.get(&m.id)?)))
-        .filter(|(_, r)| {
-            (r.x..=r.x + r.width).contains(&point.0) && (r.y..=r.y + r.height).contains(&point.1)
-        })
-        .min_by(|(_, a), (_, b)| (a.width * a.height).total_cmp(&(b.width * b.height)))
-        .map(|(m, _)| m.id.clone());
+    let cible = membrane_sous(items, vus, point, |id| {
+        !en_main.contains(id) && !emporte(id)
+    });
     tenus
         .iter()
         .filter(|t| items.iter().any(|i| &i.id == *t))

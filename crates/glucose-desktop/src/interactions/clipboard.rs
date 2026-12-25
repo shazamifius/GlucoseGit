@@ -76,10 +76,17 @@ impl GlucoseApp {
         #[cfg(target_os = "android")]
         self.choisir_au_telephone(crate::plateforme::partage::Choix::Photos);
         #[cfg(not(target_os = "android"))]
+        self.importer_ce_qu_on_choisit(filtre_de_l_import());
+    }
+
+    /// Le choix peut revenir tard : il se posera sous le curseur d'à présent, sur le tableau d'à présent.
+    #[cfg(not(target_os = "android"))]
+    fn importer_ce_qu_on_choisit(&mut self, dialogue: crate::dialogue::Fichier) {
+        let endroit = self.endroit(self.origine_de_l_import());
         self.demander_un_fichier(
-            filtre_de_l_import(),
+            dialogue,
             crate::dialogue::Mode::Plusieurs,
-            crate::persist::choix::Demande::ImporterDesImages,
+            crate::persist::choix::Demande::ImporterDesImages(endroit),
         );
     }
 
@@ -89,11 +96,7 @@ impl GlucoseApp {
         #[cfg(target_os = "android")]
         self.choisir_au_telephone(crate::plateforme::partage::Choix::Fichiers);
         #[cfg(not(target_os = "android"))]
-        self.demander_un_fichier(
-            crate::dialogue::fichier(),
-            crate::dialogue::Mode::Plusieurs,
-            crate::persist::choix::Demande::ImporterDesImages,
-        );
+        self.importer_ce_qu_on_choisit(crate::dialogue::fichier());
     }
 
     /// Le sélecteur d'Android : ce qu'on y choisit revient comme un partage.
@@ -108,16 +111,21 @@ impl GlucoseApp {
     /// curseur (fiche 172 § 6) : une image se pose, une vidéo pose sa question (VIDEO-2), un
     /// fichier qui n'est ni l'une ni l'autre devient un lanceur — un geste, un compte-rendu.
     /// Il avait sa propre boucle, qui ne savait poser que des images : une vidéo choisie y était
-    /// une erreur. Le curseur sur la barre du haut : à l'origine du monde.
+    /// une erreur.
     pub fn importer_des_fichiers(&mut self, paths: &[PathBuf]) {
-        let origine = if self.mouse_pos.1 < self.ui.header_height() as f64 {
+        let endroit = self.endroit(self.origine_de_l_import());
+        self.deposer_les_fichiers(paths, &endroit);
+    }
+
+    /// Sous le curseur ; s'il est sur la barre du haut, à l'origine du monde.
+    fn origine_de_l_import(&self) -> (f64, f64) {
+        if self.mouse_pos.1 < self.ui.header_height() as f64 {
             (0.0, 0.0)
         } else {
             self.store
                 .viewport()
                 .vers_le_monde((self.mouse_pos.0, self.mouse_pos.1))
-        };
-        self.deposer(paths, Vec::new(), &[], origine, None);
+        }
     }
 
     /// Pose une image à un point du monde, et rend la **largeur** qu'elle occupe.
