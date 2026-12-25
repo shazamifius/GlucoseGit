@@ -418,5 +418,20 @@
    "--",
    "acces_559"
   ]
+ },
+ {
+  "nom": "ACCES-2 — le refus d'un rideau reste à dire",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
+  "avant": "let retenu = !lit && self.un_rideau_a_refuse();",
+  "apres": "let retenu = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_559"
+  ]
  }
 ]

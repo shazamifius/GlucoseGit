@@ -89,7 +89,16 @@ impl GlucoseApp {
         let issue = self.signer_du_nom_de(&d.appel.client, |app| {
             app.executer_dans_un_enclos(&acces, &encore, &d.appel.nom, &d.appel.arguments)
         });
-        rendre(d, issue);
+        // Le rideau d'un autre refuse à sa façon, et dit de qui il est : ce nom n'est pas pour elle. Le refus se
+        // retire même si elle ne l'a pas vu, sinon l'utilisateur le lirait à son geste suivant.
+        let retenu = !lit && self.un_rideau_a_refuse();
+        rendre(d, if retenu { Err(FERME.into()) } else { issue });
+    }
+
+    /// Le dernier geste a-t-il touché un rideau où l'on n'écrit pas ? Le demander l'oublie.
+    fn un_rideau_a_refuse(&mut self) -> bool {
+        let refuse = self.store.rideau_refuse.take().is_some();
+        self.store.rideau_retenu.take().is_some() || refuse
     }
 
     /// **Le document a changé de fichier sous la main de Glucose** : allégé, nommé, renommé. Ses accès le

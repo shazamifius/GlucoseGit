@@ -43,9 +43,14 @@ fn accord(droits: Droits) -> Accord {
 impl Porte {
     /// Donne à Meta la membrane « m » du document ouvert.
     pub(crate) fn sur_m(app: GlucoseApp, d: &Path) -> Self {
+        Self::sur_celle_de(app, d, enclos::T)
+    }
+
+    /// La même, « m » étant sur ce tableau.
+    fn sur_celle_de(app: GlucoseApp, d: &Path, tableau: &str) -> Self {
         let tenu = app.disque.ecriture.as_ref().expect("un fichier");
         let document = tenu.document_tenu().expect("un numéro");
-        let ou = (enclos::T.to_string(), "m".to_string());
+        let ou = (tableau.to_string(), "m".to_string());
         let mut chez = Chez::neuf(document, ou, Vec::new()).expect("du hasard");
         // La même des deux côtés de « Deux mondes ».
         chez.acces.marque = "k7".into();
@@ -362,4 +367,42 @@ fn acces_559_qui_a_ecrit_se_lit_sans_nom() {
     for nom in ["Bob", "laude", "Meta", "humain", "2026"] {
         assert!(!lu.contains(nom), "{nom}\n{lu}");
     }
+}
+
+/// **Dans le rideau d'une autre personne** (la bêta 32) : elle y lit sa membrane, n'y écrit pas, et n'apprend pas de
+/// qui il est. L'utilisateur non plus n'en lit rien à son geste suivant.
+#[test]
+fn acces_559_le_rideau_d_un_autre_la_refuse_sans_nom() {
+    use glucose_core::types::Annotation;
+    let d = dossier("acces-559-rideau");
+    let (_rose, mut app, t) = crate::app::rideaux::partager_tests::chez_un_invite();
+    app.disque.brouillons = d.join("brouillons");
+    let ici = app.store.project.boards.iter_mut().find(|b| b.id == t);
+    let ici = ici.expect("le rideau de Rose");
+    let mut mot = Annotation::text("a", 60.0, 100.0, "Un mot de musique.");
+    mot.set_membrane_id(Some("m".into()));
+    ici.annotations
+        .push(Annotation::membrane("m", 0.0, 0.0, 900.0, 900.0));
+    ici.annotations.push(mot);
+    app.save_to(d.join("salle.glucose"));
+    let mut porte = Porte::sur_celle_de(app, &d, &t);
+    let lu = porte.appeler("glucose_lire", &Json::objet([]));
+    assert!(lu.contains("Un mot de musique."), "{lu}");
+    let avant = porte.app.store.project.boards.clone();
+    let retirer = Json::lire(r#"{"ids":["a"]}"#).expect("du JSON");
+    for (outil, a) in [
+        ("glucose_poser_texte", poser("n")),
+        ("glucose_retirer", retirer),
+    ] {
+        let dit = porte.appeler(outil, &a);
+        assert!(
+            dit.contains(FERME) && !dit.contains("Rose"),
+            "{outil} : {dit}"
+        );
+        assert!(
+            !porte.app.un_rideau_a_refuse(),
+            "{outil} : rien ne reste à dire"
+        );
+    }
+    assert_eq!(porte.app.store.project.boards, avant);
 }
