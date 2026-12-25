@@ -40,8 +40,8 @@
  {
   "nom": "Entrer par la base ne garde pas le canevas",
   "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
-  "avant": "            cp.salle = id;\n            self.garder_le_canevas_partage();",
-  "apres": "            cp.salle = id;\n            self.retenir_le_canevas_en_cours();",
+  "avant": "            self.disque.arrivee_a_dire = cp.a_tout_donne;\n            self.garder_le_canevas_partage();",
+  "apres": "            self.disque.arrivee_a_dire = cp.a_tout_donne;\n            self.retenir_le_canevas_en_cours();",
   "cmd": [
    "bash",
    "outils/borne.sh",

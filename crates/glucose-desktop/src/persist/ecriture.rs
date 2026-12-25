@@ -39,6 +39,7 @@
 //! devient le socle de l'IA de Glucose (demande du 12/11/2026).
 
 mod ajuste;
+mod arrivee;
 pub mod attente;
 mod fichier;
 mod noms;

@@ -66,6 +66,8 @@ pub struct Disque {
     pub abime: Abime,
     /// Les gestes qu'aucun fichier n'a encore pris (🐞 279).
     pub sans_fichier: sans_fichier::SansFichier,
+    /// La salle qu'on rejoint a tout donné : le jour de l'arrivée s'écrit après ses gestes.
+    pub arrivee_a_dire: bool,
     /// Il a dit de le quitter sans l'enregistrer : fait quand un autre document prendra sa place.
     pub sans_le_garder: bool,
     /// Des images à sceller dès qu'un fichier existera : celles, en base64, d'un vieux document Tauri.
@@ -170,6 +172,7 @@ impl Disque {
             intouchable: None,
             abime: Abime::Intact,
             sans_fichier: Default::default(),
+            arrivee_a_dire: false,
             sans_le_garder: false,
             a_sceller: Vec::new(),
             voyage: None,
@@ -260,6 +263,7 @@ impl GlucoseApp {
         {
             self.ecrire_les_gestes(transactions);
         }
+        self.dire_l_arrivee();
         if let Some(e) = self.disque.ecriture.as_mut() {
             e.instantane_s_il_est_du(&self.store.project, self.store.in_live_edit());
             // La réglette de la Time Machine s'allonge sans relire le fichier, des gestes

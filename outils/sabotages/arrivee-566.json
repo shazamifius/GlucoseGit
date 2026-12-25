@@ -1,0 +1,202 @@
+[
+ {
+  "nom": "ARRIVÉE — La dernière entrée l'emporte sur la première",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/facultatives.rs",
+  "avant": "o.arrivee.get_or_insert(instant);",
+  "apres": "o.arrivee = Some(instant);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "histoire::ouvrir"
+  ]
+ },
+ {
+  "nom": "ARRIVÉE — Alléger perd le jour sans le dire",
+  "fichier": "crates/glucose-core/src/persist/histoire/recrire.rs",
+  "avant": "pareil(a.arrivee == n.arrivee, \"le jour de l'arrivée\")?;",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "histoire::recrire"
+  ]
+ },
+ {
+  "nom": "ARRIVÉE — Elle s'écrit au milieu des gestes d'avant",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/arrivee.rs",
+  "avant": "!self.disque.arrivee_a_dire || self.store.des_arrivees_attendent()",
+  "apres": "!self.disque.arrivee_a_dire",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrivee_"
+  ]
+ },
+ {
+  "nom": "ARRIVÉE — Elle se redit à chaque enregistrement",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/arrivee.rs",
+  "avant": "self.disque.arrivee_a_dire = false;",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrivee_"
+  ]
+ },
+ {
+  "nom": "ARRIVÉE — Le réseau qui revient fait arriver encore",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "!std::mem::replace(&mut cp.a_tout_donne, true)",
+  "apres": "{ cp.a_tout_donne = true; true }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrivee_"
+  ]
+ },
+ {
+  "nom": "ARRIVÉE — Partager le sien, c'est arriver",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": " && cp.entree == Entree::Dedans;\n        self.disque.arrivee_a_dire |= arrive;",
+  "apres": ";\n        self.disque.arrivee_a_dire |= arrive;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrivee_"
+  ]
+ },
+ {
+  "nom": "ARRIVÉE — La base venue après ne compte pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "self.disque.arrivee_a_dire = cp.a_tout_donne;",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrivee_"
+  ]
+ },
+ {
+  "nom": "ARRIVÉE — L'arrivée d'un document passe au suivant",
+  "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+  "avant": "        self.disque.arrivee_a_dire = false;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrivee_"
+  ]
+ },
+ {
+  "nom": "ARRIVÉE — Un geste d'avant dit l'heure où on l'a reçu",
+  "fichier": "crates/glucose-desktop/src/dock/temps/arrivee.rs",
+  "avant": "k if self.d_avant_l_arrivee(k) =>",
+  "apres": "k if false && self.d_avant_l_arrivee(k) =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrivee_"
+  ]
+ },
+ {
+  "nom": "ARRIVÉE — Le dernier geste d'avant passe pour fait depuis",
+  "fichier": "crates/glucose-desktop/src/dock/temps/arrivee.rs",
+  "avant": "*instant <= arrivee",
+  "apres": "*instant < arrivee",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrivee_"
+  ]
+ }
+]

@@ -110,6 +110,7 @@ abîmée, seule celle-ci est perdue. Un lecteur simple peut s'en passer.)*
 | 0x82 | note | `instant: i64`, `auteur: u64`, `rang du geste: u64`, `texte`, puis, s'il reste des octets, `[nœud: texte]` |
 | 0x83 | retrait | `instant: i64`, `auteur: u64`, `rang du geste: u64`, `instant de la note: i64`, `retirée: u8` |
 | 0x84 | largeurs | `[ membrane: texte, part de l'écran: f64 ]` |
+| 0x87 | arrivée | `instant: i64` |
 
 **Une nature inconnue de 0x80 ou plus se saute** : elle ne change pas le document. Une nature inconnue plus petite
 interdit d'aller plus loin.
@@ -120,6 +121,9 @@ vite, on part du dernier instantané. Pour l'état d'hier, on s'arrête au geste
 
 Les **largeurs** disent, pour chaque membrane, la part de l'écran que prennent ses rideaux, telle qu'on l'a tirée : chaque
 entrée les dit toutes, la dernière vaut. Sans elle, c'est la part que dit la fiche du premier rideau.
+
+L'**arrivée** dit quand on a rejoint le canevas partagé d'un autre ; la première vaut. Un geste daté de cet instant ou d'avant
+s'est fait avant qu'on arrive : son heure est celle où il a été reçu, pas celle où il s'est fait.
 
 Un auteur que rien ne déclare est l'utilisateur, sur un de ses lancements de Glucose. Le nom d'un auteur est ce qu'il a
 dit de lui : une attribution, pas une signature.

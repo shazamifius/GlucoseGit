@@ -115,6 +115,8 @@ pub struct CanevasPartage {
     retour: Option<Box<revenir::Retour>>,
     /// La salle, par la lettre de sa base (🐞 44) ; vide tant qu'on ne l'a pas vue.
     salle: String,
+    /// La salle a tout donné, une fois au moins : ce qui en vient maintenant se fait maintenant.
+    a_tout_donne: bool,
     /// L'on remplit une salle trouvée vide : un autre peut le faire au même instant.
     remplit: bool,
     /// Ce que la fenêtre Collaborer dit de l'état du partage (🐞 43) : elle se récrit quand il change.
@@ -149,6 +151,7 @@ impl CanevasPartage {
             borne: reprise::Borne::default(),
             retour: None,
             salle: String::new(),
+            a_tout_donne: false,
             remplit: false,
             etat_affiche: String::new(),
             qui_entre: Default::default(),
@@ -409,6 +412,9 @@ impl GlucoseApp {
             return;
         };
         cp.photos.dire_bonjour();
+        // On n'arrive que par `entrer_par_la_base`, et une fois ; le reste du temps, le réseau revient.
+        let arrive = !std::mem::replace(&mut cp.a_tout_donne, true) && cp.entree == Entree::Dedans;
+        self.disque.arrivee_a_dire |= arrive;
         self.dire_mon_regard();
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
@@ -486,6 +492,7 @@ impl GlucoseApp {
         {
             cp.entree = Entree::Dedans;
             cp.salle = id;
+            self.disque.arrivee_a_dire = cp.a_tout_donne;
             self.garder_le_canevas_partage();
         }
     }

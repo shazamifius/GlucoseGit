@@ -164,6 +164,7 @@ impl GlucoseApp {
         self.consigner();
         let t = &mut self.dock_manager.temps;
         t.gestes.clear();
+        t.arrivee = None;
         t.jalons.clear();
         t.decalage = 0;
         let ecriture = self.disque.ecriture.as_mut()?;
@@ -177,6 +178,7 @@ impl GlucoseApp {
         };
         let t = &mut self.dock_manager.temps;
         t.gestes = o.gestes.iter().map(|g| g.instant).collect();
+        t.arrivee = o.arrivee;
         // Qui a fait chaque geste, et ce qu'on en a écrit (MAIN-1, NOTE-1).
         let qui = |id: u64| {
             o.auteurs

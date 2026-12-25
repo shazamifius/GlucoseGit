@@ -15,6 +15,7 @@ use super::WidgetRect;
 use crate::interactions::text_entry::TextEntry;
 use crate::params::{Pointer, ScaledRect};
 
+mod arrivee;
 mod noeud;
 pub mod paint;
 mod replier;
@@ -64,6 +65,8 @@ pub struct TempsUi {
     pub jalons: Vec<JalonVu>,
     /// Le point regardé en aperçu — l'état après ce nombre de gestes. `None` : le présent.
     pub regarde: Option<usize>,
+    /// **Quand on est arrivé dans le canevas d'un autre** : les gestes d'avant portent cette heure, pas la leur.
+    pub arrivee: Option<i64>,
     /// Ce qui se tape au pied : le nom d'un jalon, ou la note du geste regardé (fiche 204).
     pub nom: Option<TextEntry>,
     /// L'instant de référence des « il y a… », posé quand le panneau se remplit.
@@ -127,7 +130,11 @@ impl TempsUi {
         };
         let rang = k - 1;
         let qui = self.auteurs.get(rang).map_or("toi", String::as_str);
-        std::iter::once(format!("Geste {k} · par {qui}"))
+        let avant = match self.arrivee.filter(|_| self.d_avant_l_arrivee(k)) {
+            Some(jour) => arrivee::avant_ton_arrivee(jour),
+            None => String::new(),
+        };
+        std::iter::once(format!("Geste {k} · par {qui}{avant}"))
             .chain(self.ecrits_du_geste().map(|i| self.ecrits[i].ligne()))
             .collect()
     }

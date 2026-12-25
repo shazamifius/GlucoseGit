@@ -16,7 +16,7 @@
 //! └── la QUEUE   des entrées à la suite, chacune :
 //!                  0..1   nature        1 objet, 2 geste, 3 instantané, 4 jalon, 5 lien, 6 vue ;
 //!                                       facultatives (PERSIST-5) : 129 auteur, 130 note,
-//!                                       131 retrait, 132 largeurs
+//!                                       131 retrait, 132 largeurs, 135 arrivée
 //!                  1..4   réservés, nuls
 //!                  4..8   u32 LE        longueur du contenu
 //!                  8..16  somme         chaînée à l'entrée précédente
@@ -40,6 +40,7 @@
 //! ouvrir un document de 180 Mo ne hache pas 180 Mo. Les octets se vérifient contre elle
 //! quand on les lit.
 
+mod arrivee;
 mod difference;
 pub mod geste;
 mod largeurs;
@@ -48,6 +49,7 @@ pub mod recrire;
 pub mod saisie;
 pub mod vue;
 
+pub use arrivee::contenu_arrivee;
 pub use difference::calculees_sur_ce_fil as differences_calculees_sur_ce_fil;
 pub use geste::Geste;
 pub use largeurs::{contenu_largeurs, Largeurs};
@@ -98,6 +100,8 @@ pub mod nature {
     pub const RETRAIT: u8 = 0x83;
     /// **La largeur de chaque rideau**, telle qu'on l'a tirée ici : une façon de regarder, comme la vue.
     pub const LARGEURS: u8 = 0x84;
+    /// **Quand on est arrivé dans le canevas d'un autre** : ce qui s'y était fait avant porte ici cette heure, et non la sienne.
+    pub const ARRIVEE: u8 = 0x87;
 }
 
 /// Longueur de l'en-tête d'une entrée.

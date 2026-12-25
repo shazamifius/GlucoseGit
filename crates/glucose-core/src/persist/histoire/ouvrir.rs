@@ -76,6 +76,9 @@ pub struct Ouvert {
     pub retires: HashSet<NoteVisee>,
     /// **La largeur de chaque rideau**, telle qu'on l'a tirée ici : la dernière écrite.
     pub largeurs: Largeurs,
+    /// **Quand on est arrivé dans le canevas d'un autre** : les gestes d'avant portent cette heure au plus tard, et non la leur.
+    /// `None` : il est né ici, ou une version d'avant l'a rejoint.
+    pub arrivee: Option<i64>,
     /// **Les nœuds qu'un agent a posés et que l'humain n'a pas touchés depuis** (MAIN-1), relus
     /// dans l'histoire — seulement quand un agent y est déclaré : un document où seul l'humain a
     /// travaillé n'en relit aucun geste de plus.
@@ -147,6 +150,7 @@ pub fn ouvrir<R: Read + Seek>(r: &mut R) -> CoreResult<Ouvert> {
         notes: Vec::new(),
         retires: HashSet::new(),
         largeurs: Largeurs::new(),
+        arrivee: None,
         des_agents: HashSet::new(),
         provenances: Provenances::new(),
         instantanes: Vec::new(),

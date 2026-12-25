@@ -28,7 +28,8 @@ fn le_choisi(store: &Store) -> Option<&String> {
     un.next().filter(|_| un.next().is_none())
 }
 
-/// Les points où ce nœud change, parmi les gestes à partir de `depuis`. `None` : un geste ne se relit pas, et le rang du nœud
+/// Les points où ce nœud change, parmi les gestes à partir de `depuis`. Lue depuis son début, l'histoire dit aussi s'il y était
+/// déjà : un canevas rejoint, un document importé commencent pleins, et le point zéro est alors le premier des siens. `None` : un geste ne se relit pas, et le rang du nœud
 /// serait faux dans tous ceux d'avant.
 fn compter(o: &Ouvert, chemin: &Path, id: &str, depuis: usize) -> Option<Vec<usize>> {
     let mut fichier = std::fs::File::open(chemin).ok()?;
@@ -39,6 +40,9 @@ fn compter(o: &Ouvert, chemin: &Path, id: &str, depuis: usize) -> Option<Vec<usi
         if suivi.remonter(&geste.transaction) {
             points.push(rang + 1);
         }
+    }
+    if depuis == 0 && suivi.existe() {
+        points.push(0);
     }
     points.reverse();
     Some(points)

@@ -153,3 +153,25 @@ fn ce_noeud_3_l_onglet_suit_le_choix() {
     app.suivre_le_noeud();
     assert!(app.dock_manager.temps.noeud.is_none(), "fermée");
 }
+
+/// **Un document qui commence plein** : le nœud y était déjà, et son premier état est celui d'avant tout geste. Né d'un geste, non.
+#[test]
+fn ce_noeud_7_deja_la_au_debut_son_premier_etat_se_regarde() {
+    let dossier = Dossier::nouveau("ce-noeud-7");
+    let mut app = GlucoseApp::new();
+    app.habiter(&dossier);
+    let mut plein = glucose_core::store::Store::new("plein");
+    let b = plein.project.active_board_id.clone();
+    plein.add_annotation(&b, Annotation::text("a", 0.0, 0.0, "au départ"));
+    app.adopter_ce_projet(plein.project.clone());
+    ecrire(&mut app, "a", "un");
+    poser(&mut app, "b");
+    app.basculer_la_machine();
+    for (id, attendus) in [("a", vec![0, 1]), ("b", vec![2])] {
+        app.store.select_annotation(id.into(), false);
+        assert_eq!(compte(&mut app), attendus, "{id}");
+    }
+    ecrire(&mut app, "a", "deux");
+    app.store.select_annotation("a".into(), false);
+    assert_eq!(compte(&mut app), [0, 1, 3], "la suite ne le redit pas");
+}

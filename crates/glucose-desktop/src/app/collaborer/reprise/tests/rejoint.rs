@@ -433,3 +433,85 @@ fn marque_282_ce_qui_nait_loin_de_la_salle_la_porte() {
     relance.open_from(un_document_prive(&d));
     assert_eq!(nait(&mut relance), None, "un fichier sans salle, rouvert");
 }
+
+/// Ce que dit le fichier de ce canevas, une fois tout écrit.
+fn l_histoire(app: &mut GlucoseApp) -> std::sync::Arc<glucose_core::persist::histoire::Ouvert> {
+    app.lire_l_histoire().expect("une histoire")
+}
+
+/// Un geste de Bob arrive de la salle.
+fn bob_ecrit(app: &mut GlucoseApp, n: u64, id: &str) {
+    let geste = geste_de_bob(&app.store.project, id);
+    let main = Main::Participant {
+        marque: "b0b".into(),
+        nom: "Bob".into(),
+    };
+    let id = id.to_string();
+    app.store.recevoir(Arrivee { n, id, main, geste });
+}
+
+/// **Le jour de l'arrivée s'écrit quand la salle a tout donné**, après chaque geste d'avant, et une seule fois : ni le réseau qui
+/// revient, ni une relance n'y touchent.
+#[test]
+fn arrivee_2_elle_s_ecrit_une_fois_apres_ce_qui_s_etait_fait() {
+    let d = dossier("arrivee-une-fois");
+    let mut app = entre(&d);
+    bob_ecrit(&mut app, 4, "b0b-1");
+    assert_eq!(l_histoire(&mut app).arrivee, None, "la salle donne encore");
+    app.salle_a_jour(4);
+    assert_eq!(l_histoire(&mut app).arrivee, None, "un geste attend encore");
+    app.suivre_le_canevas_partage();
+    let o = l_histoire(&mut app);
+    let arrivee = o.arrivee.expect("arrivé");
+    assert!(!o.gestes.is_empty(), "le geste de Bob s'est écrit");
+    assert!(o.gestes.iter().all(|g| g.instant <= arrivee));
+
+    std::thread::sleep(std::time::Duration::from_millis(3));
+    bob_ecrit(&mut app, 5, "b0b-2");
+    app.salle_a_jour(5);
+    app.suivre_le_canevas_partage();
+    let o = l_histoire(&mut app);
+    assert_eq!(o.arrivee, Some(arrivee), "le réseau revient : rien de neuf");
+    assert!(o.gestes.last().expect("le second").instant > arrivee);
+    let entrees = |app: &GlucoseApp| {
+        let e = app.disque.ecriture.as_ref().expect("un fichier");
+        assert!(e.synchroniser().is_ok());
+        combien_d_arrivees(&e.chemin)
+    };
+    assert_eq!(entrees(&app), 1);
+    image_suivante(&mut app);
+    drop(app);
+    let mut relance = relancer(&d);
+    relance.salle_a_jour(0);
+    assert_eq!(l_histoire(&mut relance).arrivee, Some(arrivee));
+    assert_eq!(entrees(&relance), 1, "y revenir n'est pas y arriver");
+}
+
+/// **Une salle encore vide, dont la base vient ensuite** : on y est dès qu'elle est là, et ce qui la suit se fait devant nous.
+#[test]
+fn arrivee_3_la_base_venue_apres_le_reste() {
+    let d = dossier("arrivee-salle-vide");
+    let (mut app, base) = attend_la_base(&d);
+    app.salle_a_jour(0);
+    app.entrer_par_la_base(3, "base".into(), base);
+    app.consigner();
+    assert!(l_histoire(&mut app).arrivee.is_some());
+}
+
+/// Son propre canevas partagé, où l'on revient : personne n'y arrive.
+#[test]
+fn arrivee_4_partager_le_sien_n_est_pas_arriver() {
+    let d = dossier("arrivee-le-sien");
+    let (mut app, _, _) = document_partage(&d);
+    app.salle_a_jour(1);
+    app.consigner();
+    assert_eq!(l_histoire(&mut app).arrivee, None);
+}
+
+/// Combien d'entrées d'arrivée ce fichier porte : la lecture n'en garde qu'une, leur en-tête les compte toutes.
+fn combien_d_arrivees(chemin: &Path) -> usize {
+    use glucose_core::persist::histoire::nature::ARRIVEE;
+    let entete = [ARRIVEE, 0, 0, 0, 8, 0, 0, 0];
+    let octets = std::fs::read(chemin).unwrap();
+    octets.windows(8).filter(|w| **w == entete).count()
+}

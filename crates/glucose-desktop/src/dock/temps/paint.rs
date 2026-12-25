@@ -234,10 +234,7 @@ fn compte(
             .measure_text(&gauche, brush.px(9.0), Face::Bold)
             .0;
     }
-    let quand = match ui.point() {
-        0 => "au début".to_string(),
-        k => il_y_a(ui.maintenant, ui.gestes[k - 1]),
-    };
+    let quand = ui.de_quand();
     let rang = match (ui.du_noeud(), ui.regarde) {
         (None, _) => format!("{}/{n} · ", ui.point()),
         (Some(points), Some(_)) => format!("{}/{} · ", ui.cran() + 1, points.len()),

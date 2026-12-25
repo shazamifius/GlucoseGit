@@ -6,8 +6,8 @@
 use super::*;
 use crate::persist::bytes::Writer;
 use crate::persist::histoire::{
-    contenu_auteur, contenu_jalon, contenu_largeurs, contenu_lien, contenu_note, contenu_retrait,
-    contenu_vue, geste, Auteur, Genre, Geste, Jalon, Largeurs, Note, Retrait,
+    contenu_arrivee, contenu_auteur, contenu_jalon, contenu_largeurs, contenu_lien, contenu_note,
+    contenu_retrait, contenu_vue, geste, Auteur, Genre, Geste, Jalon, Largeurs, Note, Retrait,
 };
 use crate::persist::{self, APRES_EN_DIFFERENCE_DEPUIS};
 use crate::store::Store;
@@ -143,6 +143,7 @@ fn document(v: Variante) -> Vec<u8> {
     d.entree(0xF0, b"de l'avenir, facultatif");
     let largeurs = Largeurs::from([("m".to_string(), 0.3)]);
     d.entree(nature::LARGEURS, &contenu_largeurs(&largeurs));
+    d.entree(nature::ARRIVEE, &contenu_arrivee(11));
     d.entree(
         nature::JALON,
         &contenu_jalon(&Jalon {
