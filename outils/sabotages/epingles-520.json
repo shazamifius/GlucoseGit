@@ -291,8 +291,8 @@
  {
   "nom": "RASSEMBLER — elle naît hors de la membrane visée",
   "fichier": "crates/glucose-core/src/store/rassembler.rs",
-  "avant": "(&id, parent.clone())",
-  "apres": "(&id, None)",
+  "avant": "membrane.set_membrane_id(parent.clone());",
+  "apres": "membrane.set_membrane_id(None);",
   "cmd": [
    "bash",
    "outils/borne.sh",

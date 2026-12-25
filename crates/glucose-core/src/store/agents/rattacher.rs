@@ -10,8 +10,15 @@
 //! que l'agent a nommé l'emporte donc sur la géométrie ; sans nom, la naissance décide.
 
 use super::{Refus, Sorte};
+use crate::store::membranes::Accueil;
 use crate::store::Store;
 use crate::types::Annotation;
+
+/// **Nommée, la membrane dit aussi l'espace** : la place est celle de son dedans (🐞 341). Sans nom,
+/// la place est celle du tableau vu du dehors, où que l'humain soit entré.
+pub(super) fn accueil(dans: Option<&str>) -> Accueil<'static> {
+    dans.map_or(Accueil::Vu(None), |_| Accueil::Dit)
+}
 
 impl Store {
     /// **Le nœud `id` appartient à `dans`**, s'il est nommé. Refuse ce qui n'est pas une membrane,

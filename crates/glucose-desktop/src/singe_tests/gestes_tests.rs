@@ -6,6 +6,7 @@ use crate::agents::json::Json;
 use crate::app::GlucoseApp;
 use crate::interactions::shortcuts::Frappe;
 use glucose_core::hasard::Hasard;
+use glucose_core::types::{Annotation, MembraneMode};
 use winit::dpi::PhysicalPosition;
 use winit::event::{MouseButton, MouseScrollDelta};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
@@ -28,6 +29,9 @@ pub(super) enum Geste {
     Outil(&'static str, String),
     /// Une image peinte, sans fenêtre : le dessin passe aussi.
     Peindre,
+    /// La n-ième membrane du tableau (prise modulo leur nombre) devient minimisée (🐞 341) : ce que la
+    /// main et les IA posent ensuite y tombe.
+    Minimiser(usize),
     /// Une image de cette taille, écrite dans la maison puis déposée comme d'un gestionnaire
     /// de fichiers (la porte de winit, `drop_files`) — le singe n'avait aucune image.
     Deposer(u32, u32),
@@ -73,6 +77,7 @@ impl Geste {
             80..=84 => Geste::Commande(h.sous(1000)),
             85..=94 => outil(h, app),
             95..=96 => Geste::Deposer(1 + h.sous(400) as u32, 1 + h.sous(400) as u32),
+            97 => Geste::Minimiser(h.sous(1000)),
             _ => Geste::Peindre,
         }
     }
@@ -130,6 +135,18 @@ impl Geste {
                     .save(&chemin)
                     .expect("l'image du singe s'écrit");
                 app.drop_files(&[chemin]);
+            }
+            Geste::Minimiser(n) => {
+                let membranes: Vec<String> = (app.store.active_board().into_iter())
+                    .flat_map(|b| &b.annotations)
+                    .filter(|a| matches!(a, Annotation::Membrane { .. }))
+                    .map(|a| a.id().to_string())
+                    .collect();
+                if !membranes.is_empty() && !app.store.in_live_edit() {
+                    let m = &membranes[n % membranes.len()];
+                    // Un refus (un lecteur, un mode qui n'en revient pas) est une réponse.
+                    let _ = app.store.changer_le_mode(m, MembraneMode::Minimized);
+                }
             }
             Geste::Peindre => {
                 app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));

@@ -109,7 +109,8 @@ impl Etabli<'_> {
                 let ann = partir::une_membrane(s, board, &id, boite, dit);
                 s.poser_pour_un_agent(board, ann, dans)?;
                 domaines::poser_les_domaines(s, board, &[&id], &voulus)?;
-                Ok((boite, libre))
+                // Née dans une minimisée, sa place est celle du dedans : la vraie se relit.
+                Ok((s.boite_d_un_noeud(board, &id)?, libre))
             })
             .map_err(|r| r.to_string())?;
         Ok(posee(&id, boite, libre))

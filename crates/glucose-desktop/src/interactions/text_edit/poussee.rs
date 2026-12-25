@@ -32,6 +32,8 @@ pub struct Poussee {
     /// quelque chose de tapé, et où le rendre.
     pub(super) depart: String,
     pub(super) place: Option<(f64, f64)>,
+    /// Sa membrane : dans une minimisée, `place` est celle du dedans.
+    pub(super) membrane: Option<String>,
     /// La boîte d'origine de ce que la saisie a touché : le nœud écrit, puis chaque voisin poussé.
     origines: Vec<(String, Rect)>,
     /// Leurs boîtes telles que le dernier pas les a laissées. En retrouver une autre, c'est qu'une
@@ -49,9 +51,10 @@ impl GlucoseApp {
     pub(super) fn ouvrir_la_poussee(&mut self, id: &str) {
         let noeud = (self.store.project).annotation(&self.store.project.active_board_id, id);
         let place = noeud.and_then(Annotation::rect).map(|r| (r.left, r.top));
+        let membrane = noeud.and_then(Annotation::membrane_id).map(str::to_owned);
         let depart = noeud.and_then(Annotation::own_text).unwrap_or_default();
         let p = &mut self.poussee;
-        (p.depart, p.place) = (depart, place);
+        (p.depart, p.place, p.membrane) = (depart, place, membrane);
         p.numero += 1;
         p.tableau.clone_from(&self.store.project.active_board_id);
         p.origines.clear();

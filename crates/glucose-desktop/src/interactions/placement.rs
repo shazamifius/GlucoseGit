@@ -17,6 +17,7 @@
 use crate::app::GlucoseApp;
 use crate::interactions::tools::{text_card, NEW_CONTAINER_SIZE, NEW_TEXT};
 use crate::ui::ActiveTool;
+use glucose_core::geometry::Rect;
 use glucose_core::smart_align::{snap_move_sur, AlignRect, SnapGuides};
 use glucose_core::types::{DEFAULT_STICKY_HEIGHT, DEFAULT_STICKY_WIDTH};
 
@@ -85,7 +86,20 @@ impl GlucoseApp {
 
     /// **Là où l'élément que l'outil crée se poserait** si l'on cliquait au point `(wx, wy)` du
     /// monde : son coin sous le curseur, puis aimanté si l'Aimant est allumé.
-    pub(crate) fn placement_aimante(&mut self, (wx, wy): (f64, f64)) -> Option<Fantome> {
+    pub(crate) fn placement_aimante(&mut self, point: (f64, f64)) -> Option<Fantome> {
+        let mut fantome = self.placement_du_monde(point)?;
+        // Ce qui garde sa taille vraie se verra à l'échelle de la minimisée où il naît (🐞 341).
+        if matches!(self.ui.active_tool, ActiveTool::Text | ActiveTool::Sticky) {
+            let r = &mut fantome.rect;
+            let vue = Rect::new(r.left, r.top, r.width, r.height);
+            let k = self.store.echelle_de_naissance(vue);
+            (r.width, r.height) = (r.width * k, r.height * k);
+        }
+        Some(fantome)
+    }
+
+    /// Le même, à sa taille du monde.
+    fn placement_du_monde(&mut self, (wx, wy): (f64, f64)) -> Option<Fantome> {
         let (width, height) = self.taille_de_naissance()?;
         let propose = AlignRect {
             left: wx,

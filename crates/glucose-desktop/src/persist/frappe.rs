@@ -108,12 +108,8 @@ impl GlucoseApp {
 
     /// La vue se posera sur cette annotation à la prochaine image.
     fn poser_la_vue_sur(&mut self, tableau: &str, annotation: &str) {
-        if let Some(boite) = self
-            .store
-            .project
-            .annotation(tableau, annotation)
-            .and_then(Annotation::rect)
-        {
+        // Là où elle se voit : une minimisée la montre ailleurs qu'à sa place vraie (🐞 341).
+        if let Some(boite) = self.store.boite_vue(tableau, annotation) {
             self.vol.poser_sur(boite);
         }
     }

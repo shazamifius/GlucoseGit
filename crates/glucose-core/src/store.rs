@@ -139,6 +139,8 @@ pub struct Store {
     /// comme la caméra. Une minimisée s'y montre à sa taille vraie : ce qui dit où l'œil voit un nœud
     /// hors du rendu — la minicarte, [`Store::bornes_vues`] — le lit ici.
     pub focus: Option<String>,
+    /// **La membrane où ce qui se pose prend la place d'un nœud parti** ([`Store::poser_chez`]).
+    chez: Option<String>,
     pub folder_stack: Vec<(String, String)>,
     /// **La largeur des rideaux de chaque membrane, tirée ici** : un regard, comme la caméra. Son fichier la garde, à côté
     /// des gestes ; la salle d'un canevas partagé ne la reçoit jamais.
@@ -248,6 +250,7 @@ impl Store {
             selected_folder_ids: choix::Choix::default(),
             k_fige: None,
             focus: None,
+            chez: None,
             folder_stack: Vec::new(),
             largeurs_des_rideaux: crate::persist::histoire::Largeurs::new(),
             temporal_filter: None,

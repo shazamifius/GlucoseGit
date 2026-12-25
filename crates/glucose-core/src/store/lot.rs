@@ -39,7 +39,10 @@ use super::journal::{Edit, Slot};
 use super::membranes::Emport;
 use super::Store;
 use crate::geometry::Rect;
-use crate::membrane_space::{items_of_board, reconcile_membership, resolve_items, ResolveOptions};
+use crate::membrane_reduite::cadre_vu_du_dedans;
+use crate::membrane_space::{
+    items_of_board, reconcile_membership, resolve_items, translations_au_depot, ResolveOptions,
+};
 use crate::types::{Annotation, Board, Domain, Id, Project};
 use std::collections::HashSet;
 
@@ -250,21 +253,12 @@ impl Store {
             .iter()
             .any(|a| matches!(a, Annotation::Membrane { .. }))
         {
-            let items = items_of_board(b);
-            let vus = resolve_items(&items, ResolveOptions::default());
-            for change in reconcile_membership(&items, &vus, &racines) {
-                if let Some(i) = b.images[premiere_image..]
-                    .iter_mut()
-                    .find(|i| i.id == change.id)
-                {
-                    i.membrane_id = change.membrane_id;
-                } else if let Some(a) = b.annotations[premiere_annotation..]
-                    .iter_mut()
-                    .find(|a| a.id() == change.id)
-                {
-                    a.set_membrane_id(change.membrane_id);
-                }
-            }
+            accueillir_le_lot(
+                b,
+                self.focus.as_deref(),
+                (premiere_image, premiere_annotation),
+                &racines,
+            );
         }
         let mut images = Vec::new();
         for (index, img) in b.images.iter().enumerate().skip(premiere_image) {
@@ -337,6 +331,55 @@ fn boite_du_contenu(b: &Board) -> Option<Rect> {
         .map(|i| i.rect())
         .chain(b.annotations.iter().map(Annotation::bounds))
         .reduce(|a, b| a.union(b))
+}
+
+/// **Les nœuds d'un lot, posés là où on les voit, entrent dans la membrane où ils tombent** — ceux
+/// d'après ces rangs : `racines` nomme ceux que rien du lot ne contient.
+fn accueillir_le_lot(
+    b: &mut Board,
+    focused_membrane_id: Option<&str>,
+    (premiere_image, premiere_annotation): (usize, usize),
+    racines: &[String],
+) {
+    let items = items_of_board(b);
+    let vus = resolve_items(
+        &items,
+        ResolveOptions {
+            focused_membrane_id,
+        },
+    );
+    // Entré dans une minimisée, on colle dans le cadre qu'on lui voit (🐞 341).
+    let mut cadres = vus.clone();
+    if let Some((m, r)) = cadre_vu_du_dedans(b, focused_membrane_id) {
+        if let Some(vu) = cadres.get_mut(m) {
+            (vu.x, vu.y, vu.width, vu.height) = (r.left, r.top, r.width, r.height);
+        }
+    }
+    let changements = reconcile_membership(&items, &cadres, racines);
+    // Dans une minimisée, le lot reste sous la main : le centre qu'on voit ne bouge pas.
+    let deplacements = translations_au_depot(&items, &vus, &changements);
+    for (id, dx, dy) in deplacements {
+        if let Some(i) = b.images[premiere_image..].iter_mut().find(|i| i.id == id) {
+            (i.x, i.y) = (i.x + dx, i.y + dy);
+        } else if let Some(a) =
+            (b.annotations[premiere_annotation..].iter_mut()).find(|a| a.id() == id)
+        {
+            a.translate(dx, dy);
+        }
+    }
+    for change in changements {
+        if let Some(i) = b.images[premiere_image..]
+            .iter_mut()
+            .find(|i| i.id == change.id)
+        {
+            i.membrane_id = change.membrane_id;
+        } else if let Some(a) = b.annotations[premiere_annotation..]
+            .iter_mut()
+            .find(|a| a.id() == change.id)
+        {
+            a.set_membrane_id(change.membrane_id);
+        }
+    }
 }
 
 #[cfg(test)]

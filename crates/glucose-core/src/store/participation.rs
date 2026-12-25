@@ -458,6 +458,10 @@ impl Store {
 mod tests;
 
 #[cfg(test)]
+#[path = "participation_minimisee_tests.rs"]
+mod minimisee_tests;
+
+#[cfg(test)]
 #[path = "participation_singe_tests.rs"]
 mod singe_tests;
 

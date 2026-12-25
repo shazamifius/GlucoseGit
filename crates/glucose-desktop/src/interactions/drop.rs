@@ -355,9 +355,11 @@ impl GlucoseApp {
         (x, y): (f64, f64),
     ) -> String {
         let mut carte = self.carte_de_texte(texte, (x, y));
+        let chez = self.store.chez_encore_la(board);
+        let maison = chez.as_deref().map_or(Maison::OuIlTombe, Maison::Dite);
         let libre = carte
             .rect()
-            .and_then(|r| (self.store.place_libre(board, r, Maison::OuIlTombe, &[])).ok());
+            .and_then(|r| (self.store.place_libre(board, r, maison, &[])).ok());
         if let Some(p) = libre {
             carte.translate(p.x - x, p.y - y);
         }

@@ -23,6 +23,7 @@
 use super::journal::{Edit, Slot};
 use super::Store;
 use crate::geometry::Rect;
+use crate::membrane_reduite::{boite_dessinee, carte_des_reductions, naissance, Naissance};
 use crate::membrane_space::{
     changements_sous_le_point, items_of_board, membrane_sous, reconcile_membership, resolve_items,
     resolve_items_figes, translations_au_depot, MembershipChange, ResolveOptions,
@@ -100,22 +101,63 @@ pub(super) fn est_une_membrane(a: &Annotation) -> bool {
     matches!(a, Annotation::Membrane { .. })
 }
 
-/// La membrane qui accueille l'élément `id` déjà posé sur ce tableau, s'il en est une — ce
-/// que sa naissance lui donne. Rien à calculer sur un tableau sans membrane.
-pub(super) fn membrane_d_accueil(board: &Board, id: &str) -> Option<String> {
-    if !board
-        .annotations
-        .iter()
-        .any(|a| est_une_membrane(a) && a.id() != id)
-    {
-        return None;
+/// **Comment un nœud neuf trouve sa membrane.**
+#[derive(Debug, Clone, Copy)]
+pub(super) enum Accueil<'a> {
+    /// Il est posé là où l'on voit, entré ou non dans une membrane : la géométrie décide (MEMB-1).
+    Vu(Option<&'a str>),
+    /// Il dit déjà sa membrane, et sa place est celle du dedans : la géométrie n'en décide pas
+    /// (MEMB-8). Pour ce qui raisonne à la place vraie — un groupe autour de ses nœuds, une IA qui
+    /// nomme la membrane.
+    Dit,
+    /// Il prend la place d'un nœud de cette membrane : sa place est celle du dedans, comme la sienne.
+    Chez(&'a str),
+}
+
+impl<'a> Accueil<'a> {
+    /// L'accueil d'une pose de la main : chez celui qu'elle remplace, ou là où on la voit.
+    pub(super) fn de(chez: Option<&'a str>, focus: Option<&'a str>) -> Self {
+        chez.map_or(Accueil::Vu(focus), Accueil::Chez)
     }
-    let items = items_of_board(board);
-    let vus = resolve_items(&items, ResolveOptions::default());
-    reconcile_membership(&items, &vus, &[id.to_string()])
-        .into_iter()
-        .next()
-        .and_then(|c| c.membrane_id)
+
+    fn naissance(self, board: &Board, id: &str, vue: Option<Rect>) -> Option<Naissance> {
+        match self {
+            Accueil::Vu(focus) => naissance(board, focus, id, vue?),
+            Accueil::Dit => None,
+            Accueil::Chez(membrane) => Some(Naissance {
+                membrane: membrane.to_string(),
+                boite: vue?,
+            }),
+        }
+    }
+
+    /// **Une annotation naît là où on la voit** (🐞 341) : dans une minimisée, son coin reste sous
+    /// la main et sa taille est la vraie, comme au dépôt — un texte garde ses lettres. Une membrane,
+    /// elle, est le cadre qu'on a tracé : elle garde la boîte vue, pour entourer ce qu'on entoure.
+    pub(super) fn annotation(self, board: &mut Board, index: usize) {
+        let ann = &board.annotations[index];
+        let Some(n) = self.naissance(board, ann.id(), ann.rect()) else {
+            return;
+        };
+        let ann = &mut board.annotations[index];
+        ann.set_membrane_id(Some(n.membrane));
+        ann.translate(n.boite.left - ann.x(), n.boite.top - ann.y());
+        if let Annotation::Membrane { width, height, .. } = ann {
+            (*width, *height) = (n.boite.width, n.boite.height);
+        }
+    }
+
+    /// La même, pour une photo : posée par son centre, c'est lui qui reste sous la main.
+    pub(super) fn image(self, board: &mut Board, index: usize) {
+        let img = &board.images[index];
+        let Some(n) = self.naissance(board, &img.id, Some(img.rect())) else {
+            return;
+        };
+        let centre = n.boite.center();
+        let img = &mut board.images[index];
+        img.membrane_id = Some(n.membrane);
+        (img.x, img.y) = (centre.x, centre.y);
+    }
 }
 
 impl Store {
@@ -268,6 +310,41 @@ impl Store {
         let id = membrane_sous(&items, &vus, point, |_| true)?;
         let coin = self.coin_de_la_membrane(board_id, &id)?;
         Some((id, coin))
+    }
+
+    /// **Ce qui se pose désormais prend la place d'un nœud de cette membrane** (🐞 341) : sa place est
+    /// celle du dedans, et ne se convertit pas ; si elle n'est plus là, il naît où on le voit. Rend
+    /// celle d'avant, à remettre une fois posé.
+    pub fn poser_chez(&mut self, membrane: Option<String>) -> Option<String> {
+        std::mem::replace(&mut self.chez, membrane)
+    }
+
+    /// La membrane dite par [`Self::poser_chez`], si ce tableau la porte encore.
+    pub fn chez_encore_la(&self, board_id: &str) -> Option<String> {
+        let m = self.chez.as_ref()?;
+        let a = self.project.annotation(board_id, m)?;
+        est_une_membrane(a).then(|| m.clone())
+    }
+
+    /// **La boîte de ce nœud là où on la voit** : réduite, si une minimisée le porte.
+    pub fn boite_vue(&self, board_id: &str, id: &str) -> Option<Rect> {
+        let b = self.board(board_id)?;
+        let annotation = self.project.annotation(board_id, id);
+        let r = match annotation {
+            Some(a) => a.rect()?,
+            None => self.image(board_id, id)?.rect(),
+        };
+        let carte = carte_des_reductions(b, self.focus.as_deref());
+        Some(boite_dessinee(carte.as_ref(), id, r))
+    }
+
+    /// **À quelle échelle se verra un nœud posé en `vue`** de ce tableau : celle de la minimisée où
+    /// il naîtrait, 1 ailleurs. Rien à calculer sans minimisée.
+    pub fn echelle_de_naissance(&self, vue: Rect) -> f64 {
+        let nee = (self.active_board())
+            .and_then(|b| naissance(b, self.focus.as_deref(), "", vue))
+            .filter(|n| n.boite.width > 0.0);
+        nee.map_or(1.0, |n| vue.width / n.boite.width)
     }
 
     /// **Le coin de cette membrane** ; rien si ce tableau ne la porte plus.

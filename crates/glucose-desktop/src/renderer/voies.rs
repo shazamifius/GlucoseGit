@@ -479,7 +479,7 @@ impl Renderer {
         (overlay, retard): (&SceneOverlay<'_>, Option<&Retard>),
         (taille, ecran): ((u32, u32), (f32, f32)),
     ) -> Confie {
-        let edition = overlay.editing;
+        let edition = self.reduites.saisie_du_monde(overlay.editing);
         let lueurs = lueurs_a_poser(
             (store, kit),
             (pass, overlay.designees, edition),
@@ -518,9 +518,9 @@ impl Renderer {
         header_h: f32,
         (cadrage, overlay, regard): (Cadrage, SceneOverlay<'_>, Regard),
     ) -> Confie {
-        let edition = overlay.editing;
-        self.frappe.oublier_hors(edition.map(|e| e.ann_id.as_str()));
+        (self.frappe).oublier_hors(overlay.editing.map(|e| e.ann_id.as_str()));
         let (vp, rangs, densite) = self.cadrer(store, taille, header_h, cadrage);
+        let edition = self.reduites.saisie_du_monde(overlay.editing);
         // La carte graphique peint ce qui glisse là où on le voit, comme la voie processeur.
         let vues = self.vues_en_glissade(store, Some(&rangs));
         let pass = ViewPass {

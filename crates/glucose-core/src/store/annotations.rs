@@ -1,6 +1,7 @@
 //! Mutations réversibles portant sur les annotations et leurs miroirs.
 
 use super::journal::{Edit, Slot};
+use super::membranes::Accueil;
 use super::Store;
 use crate::error::{CoreError, CoreResult};
 use crate::types::{couleur_de_dossier, Annotation, ArrowPredicate, Point2D, StickyOperator};
@@ -286,6 +287,18 @@ impl Store {
     }
 
     pub fn add_annotation(&mut self, board_id: &str, ann: Annotation) {
+        let (chez, focus) = (self.chez_encore_la(board_id), self.focus.clone());
+        let accueil = Accueil::de(chez.as_deref(), focus.as_deref());
+        self.faire_naitre_l_annotation(board_id, ann, accueil);
+    }
+
+    /// La pose elle-même : `accueil` dit comment elle trouve sa membrane.
+    pub(super) fn faire_naitre_l_annotation(
+        &mut self,
+        board_id: &str,
+        ann: Annotation,
+        accueil: Accueil<'_>,
+    ) {
         let id = ann.id().to_string();
         let Some(b) = self.project.boards.iter_mut().find(|b| b.id == board_id) else {
             return;
@@ -293,9 +306,7 @@ impl Store {
         let index = b.annotations.len();
         b.annotations.push(ann);
         // Posée dans une membrane, elle lui appartient dès sa naissance (MEMB-1).
-        if let Some(m) = super::membranes::membrane_d_accueil(b, &id) {
-            b.annotations[index].set_membrane_id(Some(m));
-        }
+        accueil.annotation(b, index);
         let ann = b.annotations[index].clone();
 
         self.record_edit(Edit::Annotation {

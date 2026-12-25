@@ -60,17 +60,19 @@ impl GlucoseApp {
             // Écrit dans un rideau fermé : une carte ailleurs le montrerait aux autres.
             return self.proposer_de_copier(s.buffer);
         }
-        let (tableau, (x, y)) = match place.filter(|_| encore) {
-            Some(place) => (sien, place),
+        let ((tableau, (x, y)), chez) = match place.filter(|_| encore) {
+            Some(place) => ((sien, place), self.poussee.membrane.clone()),
             None => {
                 let ici = self.store.project.active_board_id.clone();
-                (ici, self.drop_origin(None))
+                ((ici, self.drop_origin(None)), None)
             }
         };
         let id = self.store.generate_id("text");
         let r = &self.renderer;
         let carte = text_card(&r.typography, &r.math, &id, x, y, s.buffer.clone());
+        let avant = self.store.poser_chez(chez);
         self.de_sa_main(|app| app.store.add_annotation(&tableau, carte));
+        self.store.poser_chez(avant);
         self.ui.show_toast_a_lire(
             "Le nœud où tu écrivais vient d'être supprimé par quelqu'un d'autre. Ton texte continue ici, dans une carte neuve.",
         );

@@ -14,6 +14,9 @@
 //! s'aperçoit de rien » ; une minimisée **dans** la membrane focalisée reste minimisée : elle fait
 //! partie de ce qu'on regarde.
 
+mod naissance;
+pub use naissance::{cadre_vu_du_dedans, naissance, Naissance};
+
 use crate::geometry::Rect;
 use crate::membrane_space::{content_scale, point_fixe};
 use crate::types::{Annotation, Board, MembraneMode};

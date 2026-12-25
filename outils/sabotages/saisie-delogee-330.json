@@ -122,8 +122,8 @@
  {
   "nom": "La carte neuve n'est plus à la place du nœud",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
-  "avant": "Some(place) => (sien, place)",
-  "apres": "Some((x, y)) => (sien, (x + 50.0, y))",
+  "avant": "Some(place) => ((sien, place), self",
+  "apres": "Some((x, y)) => ((sien, (x + 50.0, y)), self",
   "cmd": [
    "cargo",
    "test",

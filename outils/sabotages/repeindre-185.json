@@ -242,8 +242,8 @@
  {
   "nom": "185 A1 — la libération n'est pas appelée",
   "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
-  "avant": "        self.frappe.oublier_hors(edition.map(|e| e.ann_id.as_str()));",
-  "apres": "        let _ = edition;",
+  "avant": "        (self.frappe).oublier_hors(overlay.editing.map(|e| e.ann_id.as_str()));",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -457,6 +457,8 @@ use bandes::{peindre_en_bandes, LueurPrete};
 #[cfg(test)]
 mod glisser_102_tests;
 #[cfg(test)]
+mod naissance_341_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod variantes_tests;

@@ -222,6 +222,32 @@ fn endroit_l_image_vient_la_ou_est_son_lien() {
     assert_eq!((image.x, image.y), (boite.left, boite.top));
 }
 
+/// **Un lien d'une minimisée** (🐞 341) : l'image prend sa place du dedans, dans sa membrane.
+#[test]
+fn bug_341_l_image_reste_dans_la_minimisee_de_son_lien() {
+    use glucose_core::types::MembraneMode;
+    let mut app = app();
+    let id = deposer_un_repli(&mut app);
+    let board = app.store.active_board_id().to_string();
+    let b = app.store.active_board_mut().expect("un tableau");
+    let boite = b.annotations[0].rect().expect("sa boîte");
+    let mut m = Annotation::membrane("m", boite.left - 40.0, boite.top - 60.0, 300.0, 200.0);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    b.annotations.push(m);
+    let vraie = (boite.left + 700.0, boite.top + 500.0);
+    b.annotations[0].set_membrane_id(Some("m".into()));
+    b.annotations[0].translate(700.0, 500.0);
+    assert_ne!(app.store.boite_vue(&board, &id), Some(boite), "aveugle");
+    app.depot.relances.recherche = trouve;
+    cliquer(&mut app, MenuAction::RemplacerParLImage);
+    attendre_les_livraisons(&mut app);
+    let image = &app.store.active_board().expect("un tableau").images[0];
+    assert_eq!((image.x, image.y), vraie);
+    assert_eq!(image.membrane_id.as_deref(), Some("m"));
+}
+
 /// **Si l'image ne vient toujours pas, le lien reste, et le message dit pourquoi.**
 #[test]
 fn test_une_relance_qui_echoue_laisse_le_lien_et_le_dit() {

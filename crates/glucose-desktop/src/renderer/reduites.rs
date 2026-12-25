@@ -299,6 +299,16 @@ impl ReduitesDuRendu {
         boite_dessinee(self.carte(), id, r)
     }
 
+    /// **Ce qu'on écrit, si c'est le monde qui le dessine** (🐞 341) : un texte d'une minimisée se
+    /// montre par sa sous-vue, et le monde ne le redessine pas — sa lueur restait seule à sa place
+    /// vraie, là où le texte ne se voit pas.
+    pub fn saisie_du_monde<'e>(
+        &self,
+        saisie: Option<&'e crate::renderer::TextEditSession>,
+    ) -> Option<&'e crate::renderer::TextEditSession> {
+        saisie.filter(|s| self.de(&s.ann_id).is_none())
+    }
+
     /// Retire de la vue de la scène ce qu'une minimisée porte.
     pub fn retirer_le_reduit(&self, rangs: &mut Vec<u32>) {
         if let Some(c) = &self.carte {

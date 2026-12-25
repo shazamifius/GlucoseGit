@@ -1,8 +1,10 @@
 //! **Le singe à deux** (fiche 230 § 4) : Alice et Bob, dans le même canevas, jouent au hasard des
 //! gestes chez eux — photos posées, déplacées, retirées, textes écrits, `Ctrl+Z` et `Ctrl+Y` — et
 //! la salle, simulée, leur livre les lettres dans un ordre et à des moments tirés au sort. **À la
-//! fin ils ont le même canevas**, et rien n'attend plus.
+//! fin ils ont le même canevas**, et rien n'attend plus. Une partie sur deux se joue autour d'une
+//! minimisée, où Bob est entré ; et ce que `Ctrl+Z` puis `Ctrl+Y` rendent n'a pas bougé (🐞 341).
 
+use super::minimisee_tests::depart_minimise;
 use super::tests::{depart, Salle};
 use super::Participation;
 use crate::hasard::Hasard;
@@ -39,6 +41,9 @@ fn tirer(h: &mut Hasard, n: usize) -> Pas {
         livre_soi: h.sous(2) == 0,
     }
 }
+
+/// Ce qu'un `Ctrl+Z` dit quand son `Ctrl+Y` ne rend pas le même canevas.
+const BOUGE: &str = "Ctrl+Z puis Ctrl+Y ne rendent pas le même canevas";
 
 /// Le geste de la main de `qui`. Rend sa phrase.
 fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
@@ -89,7 +94,15 @@ fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
             qui.remove_annotations(T, &[id.as_str()]);
             format!("retire le texte {id}")
         }
-        (7, _, _) => format!("Ctrl+Z : {}", qui.undo()),
+        (7, _, _) => {
+            let avant = sans_l_ordre(qui);
+            let defait = qui.undo();
+            let rendu = !defait || (qui.redo() && sans_l_ordre(qui) == avant && qui.undo());
+            match rendu {
+                true => format!("Ctrl+Z : {defait}"),
+                false => BOUGE.to_string(),
+            }
+        }
         (8, _, _) => format!("Ctrl+Y : {}", qui.redo()),
         (9..=10, Some(source), _) => {
             // Une flèche d'une photo à une photo, ou à un texte.
@@ -190,8 +203,11 @@ fn vise_un_absent(s: &Store) -> bool {
 
 /// Joue ces pas, la salle livrant au gré d'eux, puis tout livré. `Some(phrase)` si les deux
 /// finissent différents ; `None` s'ils finissent pareils, sans rien qui attende.
-fn jouer(pas: &[Pas]) -> Option<String> {
-    let (mut salle, mut alice, mut bob): (Salle, Store, Store) = depart();
+fn jouer(pas: &[Pas], minimisee: bool) -> Option<String> {
+    let (mut salle, mut alice, mut bob): (Salle, Store, Store) = match minimisee {
+        true => depart_minimise(),
+        false => depart(),
+    };
     let mut jeu = Vec::new();
     for p in pas {
         let (qui, marque, autre) = if p.alice {
@@ -199,7 +215,11 @@ fn jouer(pas: &[Pas]) -> Option<String> {
         } else {
             (&mut bob, "k3", &mut alice)
         };
-        jeu.push(format!("{marque} {}", geste(p, qui, marque)));
+        let dit = geste(p, qui, marque);
+        jeu.push(format!("{marque} {dit}"));
+        if dit == BOUGE {
+            return Some(jeu.join("\n  "));
+        }
         if p.poste {
             salle.poster(qui);
         }
@@ -260,7 +280,8 @@ fn jouer(pas: &[Pas]) -> Option<String> {
 fn partie(graine: u64) -> Option<String> {
     let mut h = Hasard::de(graine);
     let mut pas: Vec<Pas> = (0..30).map(|n| tirer(&mut h, n)).collect();
-    jouer(&pas)?;
+    let minimisee = graine % 2 == 1;
+    jouer(&pas, minimisee)?;
     // Réduire : retirer chaque pas dont l'absence ne guérit rien, jusqu'à ce qu'il n'y en ait plus.
     loop {
         let avant = pas.len();
@@ -268,7 +289,7 @@ fn partie(graine: u64) -> Option<String> {
         while i < pas.len() {
             let mut moins = pas.clone();
             moins.remove(i);
-            if jouer(&moins).is_some() {
+            if jouer(&moins, minimisee).is_some() {
                 pas = moins;
             } else {
                 i += 1;
@@ -278,7 +299,7 @@ fn partie(graine: u64) -> Option<String> {
             break;
         }
     }
-    let chute = jouer(&pas)?;
+    let chute = jouer(&pas, minimisee)?;
     Some(format!("graine {graine}, {} pas : {chute}", pas.len()))
 }
 

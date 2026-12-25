@@ -12,7 +12,7 @@
 //! poids l'emporte toujours — il dit autre chose.
 
 use super::domaines::{decrire_les_domaines, DomaineDecrit};
-use super::{texte_porte, Sorte};
+use super::Sorte;
 use crate::geometry::Rect;
 use crate::types::{Annotation, ArrowPredicate, Board, Domain, StickyOperator, TemporalAnchor};
 
@@ -209,6 +209,15 @@ fn decrire_un_dossier(f: &crate::types::CanvasFolder) -> Decrit {
         domaines: Vec::new(),
         herites: Vec::new(),
         date: None,
+    }
+}
+
+/// Le texte qu'une annotation porte — celui d'une flèche compris, que [`Annotation::own_text`]
+/// ne rend pas.
+pub(super) fn texte_porte(a: &Annotation) -> Option<String> {
+    match a {
+        Annotation::Arrow { text, .. } => text.clone(),
+        _ => a.own_text(),
     }
 }
 

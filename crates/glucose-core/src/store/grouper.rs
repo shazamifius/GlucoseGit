@@ -19,6 +19,7 @@
 //!   demande du 27/11, « la position est le seul facteur » (fiche 187).
 //! * Elle est choisie, et rien d'autre ne bouge. L'appelant en fait **un** geste.
 
+use super::membranes::Accueil;
 use super::Store;
 use crate::geometry::Rect;
 use crate::membrane_space::MembershipChange;
@@ -76,16 +77,18 @@ impl Store {
         let parent = ancetre_commun(board, &racines);
         let cadre = Self::cadre_autour(boite);
         let id = self.generate_id("membrane");
-        let membrane = Annotation::membrane(&id, cadre.left, cadre.top, cadre.width, cadre.height);
-        self.add_annotation(board_id, membrane);
-        let mut changements = vec![MembershipChange {
-            id: id.clone(),
-            membrane_id: parent.clone(),
-        }];
-        changements.extend(racines.into_iter().map(|r| MembershipChange {
-            id: r,
-            membrane_id: Some(id.clone()),
-        }));
+        let mut membrane =
+            Annotation::membrane(&id, cadre.left, cadre.top, cadre.width, cadre.height);
+        membrane.set_membrane_id(parent.clone());
+        // Le cadre vient des places vraies de ses nœuds : il est déjà dans leur espace (🐞 341).
+        self.faire_naitre_l_annotation(board_id, membrane, Accueil::Dit);
+        let changements: Vec<MembershipChange> = racines
+            .into_iter()
+            .map(|r| MembershipChange {
+                id: r,
+                membrane_id: Some(id.clone()),
+            })
+            .collect();
         self.poser_les_appartenances(board_id, &changements);
         if let Some(p) = parent {
             // Une membrane qui grandit fait grandir les siennes (MEMB-7).

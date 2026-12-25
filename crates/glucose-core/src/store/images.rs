@@ -2,6 +2,7 @@
 //! (déplacement, duplication, suppression).
 
 use super::journal::{Bouts, Edit, Slot};
+use super::membranes::Accueil;
 use super::Store;
 use crate::geometry::Rect;
 use crate::types::{Annotation, Board, BoardImage};
@@ -69,6 +70,18 @@ impl Store {
     /// **Site migré vers le journal** : l'entrée d'annulation porte l'image insérée et sa
     /// place, soit quelques centaines d'octets — et non plus une copie du document entier.
     pub fn add_image(&mut self, board_id: &str, img: BoardImage) {
+        let (chez, focus) = (self.chez_encore_la(board_id), self.focus.clone());
+        let accueil = Accueil::de(chez.as_deref(), focus.as_deref());
+        self.faire_naitre_l_image(board_id, img, accueil);
+    }
+
+    /// La pose elle-même : `accueil` dit comment elle trouve sa membrane.
+    pub(super) fn faire_naitre_l_image(
+        &mut self,
+        board_id: &str,
+        img: BoardImage,
+        accueil: Accueil<'_>,
+    ) {
         let id = img.id.clone();
         let Some(b) = self.project.boards.iter_mut().find(|b| b.id == board_id) else {
             return;
@@ -76,9 +89,7 @@ impl Store {
         let index = b.images.len();
         b.images.push(img);
         // Posée dans une membrane, elle lui appartient dès sa naissance (MEMB-1).
-        if let Some(m) = super::membranes::membrane_d_accueil(b, &id) {
-            b.images[index].membrane_id = Some(m);
-        }
+        accueil.image(b, index);
         let img = b.images[index].clone();
 
         self.record_edit(Edit::Image {

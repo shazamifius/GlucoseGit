@@ -228,10 +228,14 @@ impl GlucoseApp {
         // Un seul geste : le lien part, l'image arrive à son coin. Une image qui se voit à sa
         // place se tait, comme un collage. Si rien n'a pu se poser, le geste s'abandonne — le
         // lien ne part jamais seul. Son coin est celui du lien d'aujourd'hui : il a pu bouger pendant la recherche.
-        let boite = (self.store.project.annotation(&board, &id)).and_then(Annotation::rect);
-        let Some(boite) = boite else {
+        let lien = self.store.project.annotation(&board, &id);
+        let Some(boite) = lien.and_then(Annotation::rect) else {
             return true;
         };
+        // Dans une minimisée, ce coin est celui du dedans : l'image y naît, sans se convertir (🐞 341).
+        let reduit = self.store.boite_vue(&board, &id) != Some(boite);
+        let chez = lien.and_then(Annotation::membrane_id).filter(|_| reduit);
+        let chez = chez.map(str::to_owned);
         let coin = (boite.left, boite.top);
         self.store.begin_live_edit();
         self.store.remove_annotations(&board, &[id.as_str()]);
@@ -239,7 +243,9 @@ impl GlucoseApp {
         let lot = Lot::de(&[], moisson.recus.clone(), &[])
             .avec_un_texte(mots.map(|m| m.poses))
             .en_ensemble(moisson.ensemble.clone());
+        let avant = self.store.poser_chez(chez);
         let poses = self.poser_le_lot(&board, lot, coin);
+        self.store.poser_chez(avant);
         if poses > 0 {
             match &posee {
                 Some(p) => self.store.end_live_edit_etiquete(Etiquette::Depot(p.geste)),

@@ -6,6 +6,7 @@
 //! l'instant, les uns sur les autres, ceux-ci couvriraient les nœuds de l'utilisateur et les emporteraient.
 
 use super::agents::Maison;
+use super::membranes::Accueil;
 use super::Store;
 use crate::membrane_space::MembershipChange;
 use crate::types::{Annotation, Id};
@@ -33,13 +34,14 @@ impl Store {
         if let Annotation::Membrane { text, .. } = &mut membrane {
             *text = Some(titre.to_string());
         }
-        self.add_annotation(board_id, membrane);
-        let dedans = ids.iter().map(|n| (n, Some(id.clone())));
-        let changements: Vec<MembershipChange> = std::iter::once((&id, parent.clone()))
-            .chain(dedans)
-            .map(|(n, membrane_id)| MembershipChange {
+        membrane.set_membrane_id(parent.clone());
+        // Le cadre vient de la place vraie du premier : il est déjà dans son espace (🐞 341).
+        self.faire_naitre_l_annotation(board_id, membrane, Accueil::Dit);
+        let changements: Vec<MembershipChange> = ids
+            .iter()
+            .map(|n| MembershipChange {
                 id: n.clone(),
-                membrane_id,
+                membrane_id: Some(id.clone()),
             })
             .collect();
         self.poser_les_appartenances(board_id, &changements);

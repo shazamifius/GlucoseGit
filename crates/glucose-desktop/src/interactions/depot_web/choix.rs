@@ -408,7 +408,8 @@ impl Ecriture<'_> {
         let neufs: Vec<String> = (photos.iter().map(|p| p.id.clone())).chain(texte).collect();
         self.retirer_le_reste(s, &neufs);
         for photo in photos {
-            s.add_image(board, photo);
+            // Leur coin est celui du dedans de cette membrane, comme pour une photo seule (🐞 341).
+            s.poser_une_photo_pour_un_agent(board, photo, ou.dans)?;
         }
         if let Some(t) = &self.ecrit {
             let ((x, y), id) = (ou.coin, page.texte.clone());

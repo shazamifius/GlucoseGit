@@ -1,0 +1,257 @@
+[
+ {
+  "nom": "NAISSANCE — la place vue n'est pas convertie",
+  "fichier": "crates/glucose-core/src/membrane_reduite/naissance.rs",
+  "avant": "dedans.map_or(vue, |r| r.boite_depuis_le_monde(vue))",
+  "apres": "dedans.map_or(vue, |_| vue)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — l'échelle de la minimisée englobante est oubliée",
+  "fichier": "crates/glucose-core/src/membrane_reduite/naissance.rs",
+  "avant": "sienne.or_else(|| self.de(membrane))",
+  "apres": "sienne",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — le focus ne compte pas",
+  "fichier": "crates/glucose-core/src/membrane_reduite/naissance.rs",
+  "avant": "let carte = carte_des_reductions(board, focus);",
+  "apres": "let carte = carte_des_reductions(board, None);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — de l'intérieur, l'ancêtre reçoit",
+  "fichier": "crates/glucose-core/src/membrane_reduite/naissance.rs",
+  "avant": "!autour.contains(&a.id())",
+  "apres": "!autour.contains(&a.id()) || true",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — une membrane tracée garde sa taille du monde",
+  "fichier": "crates/glucose-core/src/store/membranes.rs",
+  "avant": "(*width, *height) = (n.boite.width, n.boite.height);",
+  "apres": "let _ = (width, height);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — une photo se place par son coin",
+  "fichier": "crates/glucose-core/src/store/membranes.rs",
+  "avant": "let centre = n.boite.center();",
+  "apres": "let centre = crate::geometry::Point { x: n.boite.left, y: n.boite.top };",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — le cadre d'un groupe se convertit",
+  "fichier": "crates/glucose-core/src/store/grouper.rs",
+  "avant": "Accueil::Dit",
+  "apres": "Accueil::Vu(None)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — une IA qui nomme la membrane est convertie",
+  "fichier": "crates/glucose-core/src/store/agents/rattacher.rs",
+  "avant": "|_| Accueil::Dit",
+  "apres": "|_| Accueil::Vu(None)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — un lot collé ne se convertit pas",
+  "fichier": "crates/glucose-core/src/store/lot.rs",
+  "avant": "            a.translate(dx, dy);\n        }\n    }\n    for change",
+  "apres": "            let _ = (&a, dx, dy);\n        }\n    }\n    for change",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "LUEUR — le monde redessine ce qu'on écrit dans une minimisée",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "saisie.filter(|s| self.de(&s.ann_id).is_none())",
+  "apres": "saisie",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "FANTOME — l'aperçu garde sa taille du monde",
+  "fichier": "crates/glucose-desktop/src/interactions/placement.rs",
+  "avant": "(r.width * k, r.height * k)",
+  "apres": "(r.width, r.height)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — une membrane naît dans sa propre descendance",
+  "fichier": "crates/glucose-core/src/membrane_reduite/naissance.rs",
+  "avant": "!ancetres(board, a).contains(&sauf)",
+  "apres": "!ancetres(board, a).contains(&\"\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "la_boucle_s_arrete"
+  ]
+ },
+ {
+  "nom": "RETOUR — la place d'un nœud parti se convertit",
+  "fichier": "crates/glucose-core/src/store/membranes.rs",
+  "avant": "chez.map_or(Accueil::Vu(focus), Accueil::Chez)",
+  "apres": "{ let _ = chez; Accueil::Vu(focus) }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "RETOUR — une membrane partie accueille encore",
+  "fichier": "crates/glucose-core/src/store/membranes.rs",
+  "avant": "let a = self.project.annotation(board_id, m)?;",
+  "apres": "let Some(a) = self.project.annotation(board_id, m) else {\n            return Some(m.clone());\n        };",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "RETOUR — la carte du texte délogé oublie sa membrane",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "self.poussee.membrane.clone()",
+  "apres": "None",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "RETOUR — l'image d'un lien oublie sa membrane",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/relance.rs",
+  "avant": "let avant = self.store.poser_chez(chez);",
+  "apres": "let _ = chez;\n        let avant = self.store.poser_chez(None);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ },
+ {
+  "nom": "RETOUR — la vue se pose sur la place vraie",
+  "fichier": "crates/glucose-core/src/store/membranes.rs",
+  "avant": "Some(boite_dessinee(carte.as_ref(), id, r))",
+  "apres": "let _ = carte;\n        Some(r)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_341"
+  ]
+ }
+]

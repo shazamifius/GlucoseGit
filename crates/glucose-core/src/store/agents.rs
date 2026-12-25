@@ -58,6 +58,8 @@ use super::Store;
 use crate::geometry::Rect;
 use crate::text_anchors::create_anchor;
 use crate::types::{Annotation, ArrowPredicate, BoardImage, TextAnchor, TextSelection};
+use decrit::texte_porte;
+use rattacher::accueil;
 
 /// L'écart entre deux nœuds qu'un agent pose l'un après l'autre : celui du rangement des zones,
 /// pour qu'un tableau rempli par un agent se lise comme un tableau rangé par Glucose.
@@ -193,18 +195,23 @@ impl Store {
         dans: Option<&str>,
     ) -> Result<(), Refus> {
         let id = ann.id().to_string();
-        self.poser_une_annotation(board_id, ann)?;
+        self.poser_une_annotation(board_id, ann, dans)?;
         self.rattacher(board_id, &id, dans)
     }
 
     /// La pose elle-même. Une mise à jour garde l'appartenance du nœud, et écrit son texte par
     /// [`Store::ecrire_le_texte`] : les flèches ancrées à un passage le suivent.
-    fn poser_une_annotation(&mut self, board_id: &str, ann: Annotation) -> Result<(), Refus> {
+    fn poser_une_annotation(
+        &mut self,
+        board_id: &str,
+        ann: Annotation,
+        dans: Option<&str>,
+    ) -> Result<(), Refus> {
         self.tableau_existe(board_id)?;
         let id = ann.id().to_string();
         let Some(ancienne) = self.project.annotation(board_id, &id).cloned() else {
             self.identifiant_libre(board_id, &id)?;
-            self.add_annotation(board_id, ann);
+            self.faire_naitre_l_annotation(board_id, ann, accueil(dans));
             return Ok(());
         };
         if Sorte::de(&ancienne) != Sorte::de(&ann) {
@@ -238,7 +245,7 @@ impl Store {
         let id = img.id.clone();
         if self.image(board_id, &id).is_none() {
             self.identifiant_libre(board_id, &id)?;
-            self.add_image(board_id, img);
+            self.faire_naitre_l_image(board_id, img, accueil(dans));
         } else {
             self.update_image(board_id, &id, |i| {
                 let (membrane, domaines) = (i.membrane_id.take(), std::mem::take(&mut i.domains));
@@ -501,15 +508,6 @@ impl Store {
             passage: cite.to_string(),
         })?;
         Ok(Some(TextSelection::Anchors(vec![ancre])))
-    }
-}
-
-/// Le texte qu'une annotation porte — celui d'une flèche compris, que [`Annotation::own_text`]
-/// ne rend pas.
-fn texte_porte(a: &Annotation) -> Option<String> {
-    match a {
-        Annotation::Arrow { text, .. } => text.clone(),
-        _ => a.own_text(),
     }
 }
 
