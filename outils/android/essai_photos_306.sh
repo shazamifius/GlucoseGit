@@ -43,4 +43,12 @@ juge "$(attendre 'partage : ')" "le lot est arrivé"; journal | grep 'partage : 
 sleep 8; T capture "$D/1-photos.png"; apres=$(sh_ pidof $A)
 juge "$([ -n "$avant" ] && [ "$avant" = "$apres" ] && echo oui)" "Glucose est resté ouvert ($avant, $apres)"
 sh_ dumpsys meminfo $A | grep -E 'TOTAL PSS|TOTAL:' | head -1
+
+# Coller, puis taper sans attendre : un mot se copie, et `Ctrl+V` part avec la suite dans la même commande. La capture dit « motmotsuite ».
+sh_ pm clear $A > /dev/null; T adb logcat -c
+sh_ "monkey -p $A -c android.intent.category.LAUNCHER 1" > /dev/null; sleep 5
+sh_ 'input tap 540 1100; input tap 540 1100'; sleep 2
+juge "$(sh_ dumpsys input_method | grep -q 'mImeWindowVis=3' && echo oui)" "on écrit dans un texte neuf"
+sh_ 'input text mot; input keycombination 113 29; input keycombination 113 31; input keyevent 123'; sleep 1
+sh_ 'input keycombination 113 50; input text suite'; sleep 2; T capture "$D/2-colle-puis-ecrit.png"
 exit $faux
