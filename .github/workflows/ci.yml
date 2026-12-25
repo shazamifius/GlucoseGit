@@ -305,10 +305,12 @@ jobs:
           echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
 
-      # Toute l'application, pour les deux processeurs des téléphones (fiche 54).
+      # Toute l'application, pour les deux processeurs des téléphones. Les épreuves se compilent aussi,
+      # sans se jouer : deux d'entre elles ne se compilaient plus pour Android, et rien ne le disait.
+      # La règle écartée y prend pour non constant un `thread_local!` qui l'est (rust-clippy #12186).
       - name: Clippy strict, l'application pour Android
         run: |
-          cargo ndk -t arm64-v8a -P 21 clippy -p glucose-android -p glucose-desktop -- -D warnings
+          cargo ndk -t arm64-v8a -P 21 clippy -p glucose-android -p glucose-desktop --all-targets -- -D warnings -A clippy::missing_const_for_thread_local
           cargo ndk -t armeabi-v7a -P 21 clippy -p glucose-android -p glucose-desktop -- -D warnings
 
       - name: L'APK
