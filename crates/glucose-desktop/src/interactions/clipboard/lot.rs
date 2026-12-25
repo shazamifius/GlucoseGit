@@ -58,8 +58,12 @@ pub struct Echanges {
 
 impl Echanges {
     /// Ce qui se collait ne se colle plus ; ce qui se coupait part au presse-papiers, et reste où il est.
+    ///
+    /// Un endroit d'un tableau sait de quel document il est, et dira à l'arrivée qu'il l'a perdu. Un texte n'a que
+    /// son nom, que le document suivant peut porter aussi : celui-là s'oublie tout de suite.
     pub fn quitter_le_document(&mut self) {
-        self.collages.clear();
+        self.collages
+            .retain(super::collage::Collage::vise_un_tableau);
         self.validation = None;
         self.collage_attendu = None;
         if let Some(copie) = &mut self.copie {

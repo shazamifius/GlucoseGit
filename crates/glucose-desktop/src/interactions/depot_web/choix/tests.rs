@@ -58,6 +58,10 @@ fn une_seule(_: &[String]) -> Result<Moisson, String> {
     })
 }
 
+fn rien(_: &[String]) -> Result<Moisson, String> {
+    Err("aucune réponse".into())
+}
+
 fn app(recherche: fn(&[String]) -> Result<Moisson, String>) -> GlucoseApp {
     let mut app = GlucoseApp::new();
     if let Some(b) = app.store.active_board_mut() {
@@ -273,13 +277,16 @@ fn choix_523_ce_qu_il_a_ecrit_ou_efface_ne_se_remplace_pas() {
     app.store.select_annotation(texte.clone(), false);
     assert!(barre(&app).is_empty());
     // Une page, ou une adresse qui se révèle être celle d'une image : l'une et l'autre ont leur chemin.
-    for recherche in [riche, une_seule] {
+    // Une recherche qui échoue n'a plus de lien dont dire qu'il reste.
+    for recherche in [riche, une_seule, rien] {
         let mut app = self::app(recherche);
         coller(&mut app);
         let texte = app.ui.pages[0].texte.clone();
         app.store.remove_annotations(&board, &[&texte]);
         attendre(&mut app);
         assert_eq!(compte(&app), (0, vec![], 0));
+        let dit = app.ui.toast_message().unwrap_or_default();
+        assert!(!dit.contains("reste"), "{dit}");
     }
 }
 

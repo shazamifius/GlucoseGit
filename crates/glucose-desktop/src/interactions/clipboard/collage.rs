@@ -61,6 +61,12 @@ pub(super) struct Collage {
     pub(super) tarde: bool,
 }
 
+impl Collage {
+    pub(super) fn vise_un_tableau(&self) -> bool {
+        matches!(self.vise.cible, Cible::Tableau(_))
+    }
+}
+
 /// Lit un lot, et le relit.
 fn lire_le_lot(lire: LotALire) -> Lu<Forme> {
     lire()

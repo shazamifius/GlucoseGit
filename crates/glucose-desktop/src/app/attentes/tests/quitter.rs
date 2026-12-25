@@ -153,9 +153,11 @@ fn quitter_274_un_collage_en_route_ne_se_pose_pas_ici() {
     let octets = glucose_core::persist::encode(&lot, &Default::default(), 0);
     app.coller_ces_octets(app.endroit_sur(&board, (0.0, 0.0)), octets.clone());
     let ici = autre_document(&mut app, "p", "t");
-    assert!(!app.echanges.en_cours(), "plus rien ne se colle");
     app.suivre_les_echanges(true);
+    assert!(!app.echanges.en_cours(), "plus rien ne se colle");
     assert_eq!(app.store.project, ici);
+    let dit = app.ui.toast_message().unwrap_or_default();
+    assert!(dit.contains("changement de document"), "{dit}");
     app.coller_ces_octets(app.endroit_sur(&board, (0.0, 0.0)), octets);
     app.suivre_les_echanges(true);
     assert_ne!(
