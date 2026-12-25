@@ -52,7 +52,7 @@ impl Sortie {
             clairs
                 .write_all(&(c.len() as u32).to_le_bytes())
                 .expect("le disque");
-            clairs.write_all(sorte[..1].as_bytes()).expect("le disque");
+            clairs.write_all(&sorte.as_bytes()[..1]).expect("le disque");
             clairs.write_all(&c).expect("le disque");
         }
         let (id, clair) = (format!("mesure-{}", self.n), lettre.ecrire());
