@@ -4,10 +4,11 @@
 use super::tests::{depart, Salle};
 use super::*;
 use crate::curtain_model::{create_curtain, CurtainOwner};
+use crate::salle::lettre::{Corps, Lettre};
 use crate::store::journal::partage::EditionPartagee;
 use crate::store::journal::reste_ici::tableaux_d_ici;
 use crate::store::journal::{Edit, Slot};
-use crate::types::{Annotation, Board};
+use crate::types::{Annotation, Board, CanvasFolder};
 
 const T: &str = "main";
 
@@ -184,6 +185,83 @@ fn partage_3_une_note_posee_a_la_place_d_une_autre_reste() {
                 std::slice::from_ref(&neuve),
                 "retirée : {retire}"
             );
+        }
+    }
+}
+
+fn dossier_vers(tableau: &str) -> CanvasFolder {
+    CanvasFolder {
+        id: "d".into(),
+        name: String::new(),
+        color: String::new(),
+        x: 0.0,
+        y: 0.0,
+        width: 100.0,
+        height: 100.0,
+        child_board_id: tableau.into(),
+        mirror_of: None,
+        mirror_source: None,
+    }
+}
+
+/// La base voyage : elle s'écrit, puis se lit chez Bob.
+fn voyager(base: &mut Box<Project>) {
+    let lettre = Lettre {
+        marque: "a7".into(),
+        appareil: "x".into(),
+        nom: "Alice".into(),
+        couleur: 0,
+        main: Main::Humain,
+        corps: Corps::Base(base.clone()),
+    };
+    let Corps::Base(lue) = Lettre::lire(&lettre.ecrire()).unwrap().corps else {
+        panic!("une base")
+    };
+    *base = lue;
+}
+
+/// **Un vrai rideau reste un rideau** : une version d'avant laissait partir le tableau du sien avec sa fiche. Il ne devient pas
+/// un onglet chez qui rejoint.
+#[test]
+fn base_357_le_rideau_d_une_version_d_avant_reste_ferme() {
+    let mut base = Box::new(Project::new("partagé"));
+    base.boards.push(Board::new("board-7", "Rideau"));
+    base.boards[0]
+        .annotations
+        .push(porte("Alice", "board-7", "#1"));
+    voyager(&mut base);
+    assert!(tableaux_d_ici(&base, None).contains("board-7"));
+}
+
+/// **🐞 357 — la base d'un canevas qu'on rejoint n'est pas crue non plus** : son auteur y a glissé une fiche personnelle, au nom
+/// de Bob ou d'un autre, qui ferme le tableau commun où elle est posée — tout droit, ou par un dossier qui y ramène. Ce que Bob
+/// écrit part quand même, et son rideau ne retire le tableau à personne.
+#[test]
+fn base_357_une_porte_ne_ferme_pas_la_piece_ou_elle_est() {
+    for (nom, par_un_dossier) in [("Bob", false), ("Eve", false), ("Bob", true)] {
+        let (mut salle, mut alice, _) = a_deux();
+        let Envoi::Base(base) = &mut salle.lettres[0].1.envoi else {
+            panic!("la base d'abord")
+        };
+        let vise = if par_un_dossier { "board-8" } else { T };
+        base.boards[0].annotations.push(porte(nom, vise, "#1"));
+        let mut detour = Board::new("board-8", "");
+        detour.folders.push(dossier_vers(T));
+        base.boards.push(detour);
+        voyager(base);
+        let mut bob = salle.rejoindre("k9", true);
+        bob.proprietaire = Some("Bob".into());
+        assert!(
+            tableaux_d_ici(&bob.project, None).is_empty(),
+            "{nom}, {par_un_dossier}"
+        );
+        bob.update_image(T, "a", |x| x.x = 42.0);
+        bob.add_annotation(T, Annotation::membrane("m3", 0.0, 900.0, 400.0, 300.0));
+        bob.creer_un_rideau("m3", qui("Bob"), 1).unwrap();
+        salle.poster(&mut bob);
+        livrer(&salle, [&mut alice, &mut bob]);
+        for s in [&alice, &bob] {
+            assert_eq!(super::tests::x_de(s, "a"), Some(42.0), "{nom}");
         }
     }
 }

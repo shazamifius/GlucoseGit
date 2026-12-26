@@ -1,4 +1,4 @@
-//! **Un nœud n'existe qu'une fois** (🐞 372, fiche 593). Je change l'ordre d'une photo, ce qui s'écrit « la retirer, puis la
+//! **Un nœud n'existe qu'une fois** (🐞 372). Je change l'ordre d'une photo, ce qui s'écrit « la retirer, puis la
 //! remettre » ; ou je la supprime, puis `Ctrl+Z`. Si un autre l'a rangée dans un dossier entre-temps, le retrait ne trouve rien
 //! et la pose la fait revivre : elle est dans le dossier **et** sur le tableau, chez tous.
 //!

@@ -476,6 +476,30 @@ pub(in crate::store) fn sans_les_noms_d_ici_d_un_autre(projet: &mut Project) {
     }
 }
 
+/// **Une porte ne ferme pas la pièce où elle est** (🐞 357, fiche 594) : l'auteur d'un canevas qu'on rejoint a pu y poser une
+/// fiche personnelle qui nomme le tableau de sa propre membrane, tout droit ou par des dossiers. Ce tableau commun passerait
+/// alors pour un rideau : rien de ce qu'on y fait ne partirait. Aucun rideau honnête n'est fait ainsi ; la fiche s'en va, à la
+/// lecture de la lettre : ouvrir le document déplacerait déjà la porte, et cacherait la boucle.
+pub(crate) fn sans_une_porte_sur_elle_meme(projet: &mut Project) {
+    let mut fausses: HashSet<(String, String)> = HashSet::new();
+    for b in &projet.boards {
+        for c in rideaux_personnels(b.annotations.iter(), None) {
+            let mut fermes: HashSet<String> = c.board_id.iter().cloned().collect();
+            ouvrir_de_proche_en_proche(projet, &mut fermes);
+            if fermes.contains(&b.id) {
+                fausses.insert((b.id.clone(), c.id.clone()));
+            }
+        }
+    }
+    for b in projet.boards.iter_mut().filter(|_| !fausses.is_empty()) {
+        for a in &mut b.annotations {
+            if let Annotation::Membrane { curtains, .. } = a {
+                curtains.retain(|c| !fausses.contains(&(b.id.clone(), c.id.clone())));
+            }
+        }
+    }
+}
+
 /// **La base d'un canevas partagé** : le document, sans ses tableaux d'ici, ni les fiches des
 /// rideaux personnels. L'onglet regardé, s'il
 /// en était un, devient le premier qui part.

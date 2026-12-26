@@ -13,6 +13,7 @@ use crate::persist::{decode_document_v, DOCUMENT_VERSION};
 use crate::salle::morceaux;
 use crate::store::interdit::ecarter;
 use crate::store::journal::partage::GestePartage;
+use crate::store::journal::reste_ici::sans_une_porte_sur_elle_meme;
 use crate::store::journal::Main;
 use crate::types::Project;
 
@@ -187,6 +188,10 @@ impl Lettre {
         };
         let corps = match lire_corps(&mut r, schema)? {
             Corps::Geste(g) => Corps::Geste(ecarter(g, (&appareil, Some(&nom)))),
+            Corps::Base(mut p) => {
+                sans_une_porte_sur_elle_meme(&mut p);
+                Corps::Base(p)
+            }
             autre => autre,
         };
         r.finish()?;
