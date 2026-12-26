@@ -1,6 +1,9 @@
 //! 🐞 370 : un geste qui déplace des nœuds et en retire un déplace les mêmes chez les autres.
 
+use super::retour_tests::{ferme, revenir};
 use super::tests::{depart, Salle};
+use super::Envoi;
+use crate::store::journal::partage::EditionPartagee;
 use crate::store::Store;
 use crate::types::{BoardImage, CanvasFolder};
 
@@ -70,4 +73,68 @@ fn ranger_370_empiler_se_defait_pareil_chez_l_autre() {
     pareils(&mut salle, &mut alice, &mut bob, "son Ctrl+Z");
     assert!(alice.redo());
     pareils(&mut salle, &mut alice, &mut bob, "son Ctrl+Y");
+}
+
+/// Ce qu'une 34 envoie quand Alice lâche « a » sur le dossier : le déplacement nomme « b », qui a pris son rang.
+fn abimer(salle: &mut Salle, alice: &mut Store, bob: &mut Store) {
+    let mut d = CanvasFolder::new("d", "archive", "");
+    d.x = 3000.0;
+    alice.create_folder(T, d);
+    pareils(salle, alice, bob, "le dossier");
+    alice.begin_live_edit();
+    alice.select_image("a".into(), false);
+    alice.move_selected(T, 400.0, 30.0);
+    assert!(alice.ranger_dans_un_dossier(T, "d", &["a"]).is_ok());
+    alice.end_live_edit();
+    salle.poster(alice);
+    let Some((_, lettre)) = salle.lettres.last_mut() else {
+        panic!("une lettre");
+    };
+    let Envoi::Geste(g) = &mut lettre.envoi else {
+        panic!("un geste");
+    };
+    for e in &mut g.editions {
+        if let EditionPartagee::Deplacement(d) = e {
+            assert_eq!(d.images, ["a"]);
+            d.images = vec!["b".into()];
+        }
+    }
+    salle.livrer(alice);
+    salle.livrer(bob);
+    assert_ne!(places(alice), places(bob), "les deux diffèrent, en silence");
+}
+
+/// **Un canevas déjà abîmé se remet d'accord quand celui qui a fait le geste rouvre** : la salle garde le mauvais nom, son
+/// fichier garde les bonnes places, et l'écart entre les deux part comme un travail fait loin d'elle. Si l'autre rouvre le
+/// premier, rien ne change encore : son canevas est ce que la salle raconte.
+#[test]
+fn ranger_370_un_canevas_deja_abime_se_repare_en_rouvrant() {
+    let (mut salle, mut alice, mut bob) = depart();
+    abimer(&mut salle, &mut alice, &mut bob);
+    let justes = places(&alice);
+    let vu = salle.lettres.len();
+    let mut bob = ferme(&bob);
+    let _ = revenir(&salle, &mut bob, vu, "k3");
+    salle.poster(&mut bob);
+    assert_ne!(places(&bob), justes, "l'autre d'abord : rien");
+    let mut alice = ferme(&alice);
+    let revenu = revenir(&salle, &mut alice, vu, "a7");
+    assert!(revenu.conflits.is_empty(), "{revenu:?}");
+    pareils(&mut salle, &mut alice, &mut bob, "rouvert par elle");
+    assert_eq!(places(&bob), justes);
+}
+
+/// **Si l'autre a bougé la voisine depuis, c'est sa place qui reste**, chez les deux.
+#[test]
+fn ranger_370_deja_abime_et_bouge_depuis_la_salle_l_emporte() {
+    let (mut salle, mut alice, mut bob) = depart();
+    abimer(&mut salle, &mut alice, &mut bob);
+    let vu = salle.lettres.len();
+    let mut alice = ferme(&alice);
+    bob.update_image(T, "b", |i| i.x = 77.0);
+    salle.poster(&mut bob);
+    let _ = revenir(&salle, &mut alice, vu, "a7");
+    pareils(&mut salle, &mut alice, &mut bob, "les deux d'accord");
+    let b = places(&bob);
+    assert!(b.iter().any(|(id, x, _)| id == "b" && *x == 77.0), "{b:?}");
 }

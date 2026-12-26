@@ -54,5 +54,19 @@
    "--lib",
    "370"
   ]
+ },
+ {
+  "nom": "🐞 370 — le singe à deux ne voit pas les photos prendre le nom d'une voisine",
+  "fichier": "crates/glucose-core/src/store/journal/nommer.rs",
+  "avant": "                        remonter(&mut n.images, slot);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "participation::singe_tests"
+  ]
  }
 ]

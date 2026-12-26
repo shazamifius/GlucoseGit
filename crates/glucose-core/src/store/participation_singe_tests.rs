@@ -31,7 +31,7 @@ struct Pas {
 fn tirer(h: &mut Hasard, n: usize) -> Pas {
     Pas {
         alice: h.sous(2) == 0,
-        choix: h.sous(14),
+        choix: h.sous(15),
         image: h.sous(1000),
         texte: h.sous(1000),
         x: h.reel() * 1000.0,
@@ -126,6 +126,17 @@ fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
             qui.select_image(id.clone(), false);
             let m = qui.grouper_dans_une_membrane();
             format!("groupe {id} dans {m:?}")
+        }
+        // Un geste qui déplace et qui retire : ce qui trompait les noms (🐞 370). Changer l'ordre (« Empiler », le premier plan)
+        // n'y est pas encore : une photo rangée par l'un et remise en ordre par l'autre revit en double (fiche 592 § 8).
+        (14, Some(id), _) if dossier.is_some() => {
+            let dans = dossier.unwrap_or_default();
+            qui.begin_live_edit();
+            qui.select_image(id.clone(), false);
+            qui.move_selected(T, 40.0, 70.0);
+            let range = qui.ranger_dans_un_dossier(T, &dans, &[id.as_str()]);
+            qui.end_live_edit();
+            format!("lâche {id} sur {dans} : {}", range.is_ok())
         }
         (11, _, _) => {
             // Un dossier qui aspire ce qui tombe sous lui.
@@ -277,24 +288,27 @@ fn jouer(pas: &[Pas], minimisee: bool) -> Option<String> {
     Some(format!("{fin}\n  {}", jeu.join("\n  ")))
 }
 
-/// Le premier nœud que les deux ne voient pas pareil : ce qu'il faut lire en premier.
+/// Le premier tableau que les deux ne voient pas pareil, puis son premier nœud : ce qu'il faut lire en premier. **Un nœud en
+/// double s'y voit** : chaque liste se compare entière.
 fn premiere_difference(alice: &Store, bob: &Store) -> String {
-    let nommes = |s: &Store| -> std::collections::BTreeMap<String, String> {
-        let tableaux = s.project.boards.iter();
-        let notes = tableaux.clone().flat_map(|b| {
-            (b.annotations.iter()).map(|a| (format!("{} {}", b.id, a.id()), format!("{a:?}")))
-        });
-        let photos = tableaux.flat_map(|b| {
-            (b.images.iter()).map(|i| (format!("{} {}", b.id, i.id), format!("{i:?}")))
-        });
-        notes.chain(photos).collect()
+    let nommes = |s: &Store| -> std::collections::BTreeMap<String, (Vec<String>, Vec<String>)> {
+        let d_un_tableau = |b: &crate::types::Board| {
+            let notes = (b.annotations.iter()).map(|a| (a.id().to_string(), format!("{a:?}")));
+            let photos = (b.images.iter()).map(|i| (i.id.clone(), format!("{i:?}")));
+            let mut tout: Vec<(String, String)> = notes.chain(photos).collect();
+            tout.sort();
+            (b.id.clone(), tout.into_iter().unzip())
+        };
+        s.project.boards.iter().map(d_un_tableau).collect()
     };
     let (a, b) = (nommes(alice), nommes(bob));
-    let noms = a.keys().chain(b.keys());
-    let premier = noms.into_iter().find(|n| a.get(*n) != b.get(*n));
-    premier.map_or_else(String::new, |n| {
-        format!("{n}\n  ALICE {:?}\n  BOB   {:?}", a.get(n), b.get(n))
-    })
+    let Some(t) = (a.keys().chain(b.keys())).find(|t| a.get(*t) != b.get(*t)) else {
+        return String::new();
+    };
+    let rien = (Vec::new(), Vec::new());
+    let ((ids_a, a), (ids_b, b)) = (a.get(t).unwrap_or(&rien), b.get(t).unwrap_or(&rien));
+    let noeud = a.iter().zip(b).find(|(x, y)| x != y);
+    format!("{t}\n  ALICE {ids_a:?}\n  BOB   {ids_b:?}\n  {noeud:?}")
 }
 
 /// Une partie de trente pas ; la chute, réduite aux pas qui comptent.
