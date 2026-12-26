@@ -449,9 +449,7 @@ pub fn composer(encodeur: &mut wgpu::CommandEncoder, cible: &wgpu::TextureView, 
             resolve_target: None,
             depth_slice: None,
             ops: wgpu::Operations {
-                // Rien a effacer : le fond couvre tout, qu'il vienne de la carte ou de la
-                // couche du dessous.
-                load: wgpu::LoadOp::Load,
+                load: super::passes::SANS_RELIRE,
                 store: wgpu::StoreOp::Store,
             },
         })],

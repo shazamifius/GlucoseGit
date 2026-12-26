@@ -435,8 +435,7 @@ impl Presenter for GpuPresenter {
                     resolve_target: None,
                     depth_slice: None,
                     ops: wgpu::Operations {
-                        // Rien à effacer : le triangle couvre toute la surface.
-                        load: wgpu::LoadOp::Load,
+                        load: super::passes::SANS_RELIRE,
                         store: wgpu::StoreOp::Store,
                     },
                 })],

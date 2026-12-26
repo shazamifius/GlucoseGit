@@ -17,6 +17,11 @@ use super::{
 };
 use crate::renderer::Confie;
 
+/// **Une image part d'une cible effacée, jamais de l'image d'avant.** Son fond couvre tout : recharger ne montrait rien. Mais
+/// la carte d'un téléphone dessine carreau par carreau, et `Load` lui faisait relire toute l'image d'avant depuis la
+/// mémoire, à chaque image (« Render Pass Optimisations », Imagination).
+pub const SANS_RELIRE: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Clear(wgpu::Color::BLACK);
+
 /// Les passes de la carte, hors photos et couches du processeur.
 pub struct Passes {
     fond: fond_gpu::FondGpu,

@@ -38,3 +38,17 @@ fn test_the_alpha_never_reaches_the_window() {
         assert_eq!(pixel_fenetre([1, 2, 3, a]) >> 24, 0, "alpha {a} a fuité");
     }
 }
+
+/// **Aucune passe ne relit l'image d'avant** : une carte de téléphone la rechargerait carreau par carreau, à chaque image.
+#[test]
+fn test_aucune_passe_ne_recharge_l_image_d_avant() {
+    use super::passes::SANS_RELIRE;
+    assert!(matches!(SANS_RELIRE, wgpu::LoadOp::Clear(_)));
+    for (nom, source) in [
+        ("gpu.rs", include_str!("gpu.rs")),
+        ("couches.rs", include_str!("couches.rs")),
+    ] {
+        assert!(!source.contains("LoadOp::Load"), "{nom} recharge");
+        assert!(source.contains("load: super::passes::SANS_RELIRE"), "{nom}");
+    }
+}

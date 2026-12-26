@@ -1,0 +1,4 @@
+[
+ {"nom": "SANS-RELIRE-366 — la fenêtre recharge l'image d'avant", "fichier": "crates/glucose-desktop/src/present/gpu.rs", "avant": "load: super::passes::SANS_RELIRE", "apres": "load: wgpu::LoadOp::Load", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "ne_recharge_l_image_d_avant"]},
+ {"nom": "SANS-RELIRE-366 — les couches rechargent l'image d'avant", "fichier": "crates/glucose-desktop/src/present/couches.rs", "avant": "load: super::passes::SANS_RELIRE", "apres": "load: wgpu::LoadOp::Load", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "ne_recharge_l_image_d_avant"]}
+]
