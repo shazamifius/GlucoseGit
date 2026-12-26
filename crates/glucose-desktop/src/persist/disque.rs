@@ -68,6 +68,8 @@ pub struct Disque {
     pub sans_fichier: sans_fichier::SansFichier,
     /// La salle qu'on rejoint a tout donné : le jour de l'arrivée s'écrit après ses gestes.
     pub arrivee_a_dire: bool,
+    /// Un document vient de s'ouvrir : s'il était dans sa salle, il y revient au prochain tour (🐞 365).
+    pub salle_a_reprendre: bool,
     /// Il a dit de le quitter sans l'enregistrer : fait quand un autre document prendra sa place.
     pub sans_le_garder: bool,
     /// Des images à sceller dès qu'un fichier existera : celles, en base64, d'un vieux document Tauri.
@@ -173,6 +175,7 @@ impl Disque {
             abime: Abime::Intact,
             sans_fichier: Default::default(),
             arrivee_a_dire: false,
+            salle_a_reprendre: false,
             sans_le_garder: false,
             a_sceller: Vec::new(),
             voyage: None,
@@ -458,6 +461,7 @@ impl GlucoseApp {
         self.disque.intouchable = None;
         self.disque.abime = Abime::de(ouvert);
         self.reconnaitre_le_document(ouvert, &chemin);
+        self.disque.salle_a_reprendre = true;
         let reprise = self.reprendre_l_ecriture(ouvert, chemin, &saisies);
         match reprise {
             Ok((mut e, saisie)) => {

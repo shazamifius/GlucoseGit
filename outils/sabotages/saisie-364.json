@@ -118,5 +118,20 @@
    "--",
    "364"
   ]
+ },
+ {
+  "nom": "SAISIE-364 — le passé d'une carte déborde sur l'autre",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "        self.historique_du_texte.oublier();\n        self.ouvrir_la_poussee(&ann_id);",
+  "apres": "        self.ouvrir_la_poussee(&ann_id);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "oublie_le_passe"
+  ]
  }
 ]

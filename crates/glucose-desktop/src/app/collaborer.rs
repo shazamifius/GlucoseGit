@@ -317,6 +317,7 @@ impl GlucoseApp {
 
     /// **À chaque tour de la boucle** : ce qui arrive entre, ce qui part s'en va.
     pub(crate) fn suivre_le_canevas_partage(&mut self) {
+        self.revenir_apres_une_ouverture();
         self.dire_qui_est_la();
         self.tenir_le_temoin();
         let Some(cp) = self.lancement.agents.partage.as_ref() else {

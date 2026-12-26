@@ -1,6 +1,6 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.34** — une IA d'internet n'entre plus que dans les documents que vous lui avez nommés, et un texte en cours de frappe ne se perd plus quand on en pose un autre.
+**Ce qui change depuis la 2.0.4-beta.34** — une IA d'internet n'entre plus que dans les documents que vous lui avez nommés, un texte en cours de frappe ne se perd plus quand on en pose un autre, et un canevas partagé qu'on rouvre revient dans sa salle.
 
 **Une IA d'internet, un seul document**
 
@@ -12,8 +12,13 @@
 
 **Un texte tapé ne se perd plus**
 
-* **Poser un nœud pendant qu'on écrit dans un autre garde ce qu'on écrivait.** Avant, au téléphone surtout, prendre l'outil Texte dans la barre de côté, puis toucher le canevas, effaçait sans un mot tout ce qui avait été tapé depuis l'ouverture du premier texte. `Ctrl+Z` défait maintenant l'un, puis l'autre.
+* **Poser un nœud pendant qu'on écrit dans un autre garde ce qu'on écrivait.** Avant, au téléphone, quand un long texte passait sous la languette de la barre de côté, prendre l'outil Texte puis toucher le canevas effaçait sans un mot tout ce qui venait d'être tapé. `Ctrl+Z` défait maintenant l'un, puis l'autre.
 * **Toucher la languette de la barre de côté** ne choisit plus le nœud qui passe dessous.
+
+**Un canevas partagé rouvert revient dans sa salle**
+
+* **Quitter un canevas partagé pour un autre document, puis le rouvrir, vous ramène avec les autres.** Avant, il fallait fermer et relancer Glucose : d'ici là, ce que vous écriviez n'arrivait à personne, et rien ne le disait. Rien ne se perdait, tout partait à la relance.
+* **S'il ne peut pas y revenir, Glucose le dit.**
 
 **Vous aviez déjà donné « Tout le document… » à une IA ?** Glucose vous reposera la question, une fois par document : l'accord d'avant ne disait pas pour lequel il valait. D'ici votre réponse, l'IA n'y entre pas. Un accès donné à une membrane ne change pas.
 

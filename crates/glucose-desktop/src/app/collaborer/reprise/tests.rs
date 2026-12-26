@@ -5,6 +5,7 @@
 mod disque_refuse;
 mod memes_270;
 mod rejoint;
+mod rouvert_365;
 
 use super::super::{lien, CanevasPartage, Entree, QUITTER};
 use super::*;

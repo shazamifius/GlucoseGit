@@ -174,6 +174,11 @@ impl Borne {
     }
 }
 
+/// Hors de sa salle, cela se dit : sinon l'on écrit en se croyant entendu (🐞 365).
+const PAS_REVENU_SEUL: &str =
+    "Ce canevas est partagé, mais n'a pas pu revenir dans sa salle : ce que tu écris reste ici. \
+     « Collaborer » l'y ramène.";
+
 impl GlucoseApp {
     /// Le fichier du document ouvert, s'il en a un : la clé de son souvenir.
     /// Le document dont cette fenêtre tient le partage — **seulement si elle l'écrit** (fiche 144
@@ -488,8 +493,19 @@ impl GlucoseApp {
         }
     }
 
-    /// **Au lancement** : le document rouvert était-il dans sa salle ? Il y revient.
+    /// **Rouvert sans relancer Glucose, un document revient aussi dans sa salle** (🐞 365). Le quitter arrête son partage, et
+    /// seul le lancement l'y ramenait : rouvert cinq secondes après, il restait seul, sans un mot, et ce qu'on y écrivait
+    /// n'arrivait à personne. Au tour suivant, et non à l'ouverture : elle a fini de dire de quel document il s'agit.
+    pub(super) fn revenir_apres_une_ouverture(&mut self) {
+        let ouvert = std::mem::take(&mut self.disque.salle_a_reprendre);
+        if ouvert && self.lancement.agents.partage.is_none() {
+            self.reprendre_le_canevas_partage();
+        }
+    }
+
+    /// **Le document rouvert était-il dans sa salle ?** Il y revient — au lancement, et à chaque ouverture.
     pub(crate) fn reprendre_le_canevas_partage(&mut self) {
+        self.disque.salle_a_reprendre = false;
         let Some(document) = self.document_du_canevas() else {
             return;
         };
@@ -503,7 +519,9 @@ impl GlucoseApp {
         }
         match Code::lire_le_texte(&souvenir.code) {
             Some(code) if souvenir.dedans => {
-                self.revenir_selon(code, souvenir);
+                if !self.revenir_selon(code, souvenir) {
+                    self.ui.ajouter_au_toast(PAS_REVENU_SEUL);
+                }
             }
             Some(_) => {}
             None => {

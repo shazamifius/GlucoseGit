@@ -757,7 +757,15 @@ fn test_ctrl_maj_z_et_ctrl_y_retablissent_ce_qui_vient_d_etre_annule() {
 fn test_ouvrir_une_autre_carte_oublie_le_passe_de_la_precedente() {
     let mut app = app_en_saisie();
     ecrire(&mut app, "Bonjour le monde");
-    app.start_text_edit_at("c1".to_string(), "Autre".to_string(), Selection::at(5));
+    let board = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&board, Annotation::text("c2", 0.0, 300.0, "Autre"));
+    assert!(app.historique_du_texte.profondeur() > 0, "aveugle");
+    app.start_text_edit_at("c2".to_string(), "Autre".to_string(), Selection::at(5));
+    assert_eq!(
+        app.editing_session.as_ref().map(|s| s.ann_id.as_str()),
+        Some("c2")
+    );
     // Rien à défaire dans celle-ci : `Ctrl+Z` y remonterait au geste d'avant,
     // jamais au texte de la carte précédente.
     assert_eq!(
