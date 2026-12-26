@@ -1,6 +1,10 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.38** — une IA ne peut plus figer Glucose en déplaçant une flèche, ni faire descendre une grande membrane ; un autre moteur de dessin s'essaie quand l'écran montre des taches ; Glucose lit les touches d'un Mac.
+**Ce qui change depuis la 2.0.4-beta.38** — Glucose ne se fige plus quand un nœud qu'un texte avait poussé revient à sa place ; une IA ne peut plus le figer en déplaçant une flèche, ni faire descendre une grande membrane ; un autre moteur de dessin s'essaie quand l'écran montre des taches ; Glucose lit les touches d'un Mac.
+
+**Un gel, réparé**
+
+* **Emporter ou retirer un texte pouvait figer Glucose** (beta.37 et beta.38) : un nœud que ce texte avait poussé revient alors à sa place, et il restait parfois pris entre une autre note et le titre d'une grande membrane. Il fallait fermer Glucose de force. Votre travail revenait en le rouvrant, sauf ce dernier geste. Maintenant, un nœud sans place où revenir reste où il est.
 
 **Quand une IA range**
 
