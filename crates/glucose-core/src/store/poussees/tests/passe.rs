@@ -2,7 +2,9 @@
 
 use super::hasard::{deranger, ecrire_au_hasard, serre, Tirage};
 use super::*;
-use crate::persist::histoire::{contenu_geste, contenu_instantane, nature, ouvrir, Chaine, Geste};
+use crate::persist::histoire::{
+    contenu_geste, contenu_instantane, nature, ouvrir, parcourir, Chaine, Geste, Pas,
+};
 use crate::types::AssetStore;
 use std::io::Cursor;
 
@@ -76,7 +78,11 @@ fn poussees_23_le_fichier_rouvert_rend_les_memes_places() {
         for store in [&mut s, &mut rouvert, &mut tot] {
             ecrire_au_hasard(store, &mut d.clone(), "t1");
         }
-        let passe = f.rouvrir(f.gestes).poussees;
+        // Ce que le jour a déjà écrit dans le fichier n'est pas du passé : la table du jour le sait.
+        let a_l_ouverture = f.gestes;
+        f.ecrire(&mut s);
+        assert!(f.gestes > a_l_ouverture);
+        let passe = f.rouvrir(a_l_ouverture).poussees;
         tot.reprendre_les_poussees(passe);
         assert!(memes(&boites(&s), &boites(&rouvert)), "graine {graine}");
         let pousses = boites(&s);
@@ -135,4 +141,36 @@ fn poussees_24_un_trou_dans_l_histoire_s_oublie() {
         let la = boite(&rouvert, "n").top;
         assert_eq!(la < pousse, apres_le_trou, "{la}");
     }
+}
+
+/// **Le passé s'arrête où le document s'est ouvert** : les gestes que le jour ajoute au fichier pendant qu'on le relit n'en
+/// sont pas.
+#[test]
+fn poussees_33_le_passe_s_arrete_a_l_ouverture() {
+    let (mut s, _) = tableau(&[
+        ("t", r(0.0, 0.0, 200.0, 50.0)),
+        ("n", r(0.0, 60.0, 200.0, 50.0)),
+    ]);
+    s.journal.prendre_les_ecrits();
+    let mut f = Fichier::de(&s);
+    ecrire(&mut s, "t", &[300.0]);
+    f.ecrire(&mut s);
+    let (passe, alors) = (f.gestes, boites(&s));
+    glisser(&mut s, &["n"], (900.0, 0.0));
+    f.ecrire(&mut s);
+    assert!(passe > 0 && f.gestes > passe);
+    let mut r = Cursor::new(&f.octets);
+    let o = ouvrir(&mut r).expect("un fichier lisible");
+    let mut lu = Store::new("relu");
+    let mut dits = 0;
+    parcourir(&mut r, &o, passe, |pas| {
+        let Pas::Geste(projet, _) = pas else {
+            panic!("un trou")
+        };
+        dits += 1;
+        lu.load_project(projet.clone());
+    })
+    .expect("son passé");
+    assert_eq!(dits, passe);
+    assert!(memes(&boites(&lu), &alors));
 }
