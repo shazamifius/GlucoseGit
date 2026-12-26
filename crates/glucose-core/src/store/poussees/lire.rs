@@ -24,6 +24,9 @@ pub(super) struct Touche {
     /// Son titre et la marge de son cadre, si c'est une membrane.
     pub(super) titre: Option<String>,
     pub(super) marge: Option<f64>,
+    /// C'est un texte, et le geste en a changé les mots.
+    pub(super) est_un_texte: bool,
+    pub(super) recrit: bool,
 }
 
 impl Touche {
@@ -96,6 +99,7 @@ impl<'a> Lecture<'a> {
                 let etat = |a: &Annotation| Some((a.rect()?, membrane(a)));
                 let nom = |a: &'a Annotation| a.id();
                 self.case((board, Liste::Annotations), slot, (nom, etat), touches);
+                self.mots(board, slot, touches);
             }
             Edit::Image { board, slot } => {
                 let etat = |i: &BoardImage| Some((i.bounds(), i.membrane_id.clone()));
@@ -114,6 +118,19 @@ impl<'a> Lecture<'a> {
                 self.deplaces((b, Liste::Annotations), *delta, annotations, touches);
             }
             _ => {}
+        }
+    }
+
+    /// Un texte, et ses mots ont-ils changé ?
+    fn mots(&self, board: &str, slot: &Slot<Annotation>, touches: &mut HashMap<String, Touches>) {
+        let (Some(a @ Annotation::Text { .. }), Some(b)) =
+            (slot.before.as_deref(), slot.after.as_deref())
+        else {
+            return;
+        };
+        if let Some(t) = touches.get_mut(board).and_then(|t| t.get_mut(b.id())) {
+            t.est_un_texte = true;
+            t.recrit |= a.own_text() != b.own_text();
         }
     }
 

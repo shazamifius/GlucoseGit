@@ -50,10 +50,13 @@ pub(super) struct Etiquettes {
 }
 
 impl Journal {
-    /// Les gestes de la file que la table des poussées n'a pas encore suivis, et ce que le geste ouvert a déjà écrit.
-    pub(in crate::store) fn a_suivre(&self) -> (Vec<&[Edit]>, &[Edit]) {
+    /// Les gestes de la file que la table des poussées n'a pas encore suivis — et si chacun est un pas d'une saisie —, et ce que le geste ouvert a déjà écrit.
+    pub(in crate::store) fn a_suivre(&self) -> (Vec<(&[Edit], bool)>, &[Edit]) {
         let gestes = (self.ecrits.iter().skip(self.suivis))
-            .map(|e| e.transaction.edits.as_slice())
+            .map(|e| {
+                let saisie = matches!(e.etiquette, Some(Etiquette::Saisie(_)));
+                (e.transaction.edits.as_slice(), saisie)
+            })
             .collect();
         (gestes, self.en_cours().map_or(&[], |(_, e)| e))
     }

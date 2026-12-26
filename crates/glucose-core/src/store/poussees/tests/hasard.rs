@@ -218,7 +218,7 @@ fn poussees_22_l_histoire_redonne_la_table() {
         relu.poussees = Poussees::default();
         for t in s.journal.clone().prendre_les_ecrits() {
             assert!(t.apply(&mut projet));
-            relu.poussees.suivre(&projet, &[&t.edits], &[]);
+            relu.poussees.suivre(&projet, &[(&t.edits, false)], &[]);
         }
         relu.journal.prendre_les_ecrits();
         for qui in ["t0", "t1"] {

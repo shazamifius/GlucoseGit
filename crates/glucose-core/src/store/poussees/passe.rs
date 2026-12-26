@@ -13,7 +13,7 @@ impl Poussees {
     pub fn du_passe<R: Read + Seek>(r: &mut R, o: &Ouvert, jusqu_a: usize) -> CoreResult<Self> {
         let mut table = Self::default();
         parcourir(r, o, jusqu_a, |pas| match pas {
-            Pas::Geste(projet, edits) => table.suivre(projet, &[edits], &[]),
+            Pas::Geste(projet, edits) => table.suivre(projet, &[(edits, false)], &[]),
             Pas::Trou => table.tableaux.clear(),
         })?;
         Ok(table)
@@ -46,6 +46,9 @@ impl Tableau {
         }
         for (pousseur, pousses) in neuf.pousses {
             self.pousses.entry(pousseur).or_default().extend(pousses);
+        }
+        for (id, siennes) in neuf.hauteurs {
+            self.prolonger_les_hauteurs(&id, siennes, decale);
         }
         for (id, mut pose) in neuf.poses {
             pose.moment += decale;

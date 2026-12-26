@@ -230,7 +230,7 @@
  {
   "nom": "POUSSER-145 lettre à lettre — le plancher suit la hauteur écrite",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
-  "avant": "hauteur_poussee(mesure, &texte, width, mode, origine.height)",
+  "avant": "hauteur_poussee(mesure, &texte, width, mode, plancher)",
   "apres": "hauteur_poussee(mesure, &texte, width, mode, rect.height)",
   "cmd": [
    "bash",

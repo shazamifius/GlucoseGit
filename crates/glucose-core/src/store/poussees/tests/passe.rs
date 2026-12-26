@@ -9,14 +9,14 @@ use crate::types::AssetStore;
 use std::io::Cursor;
 
 /// Un fichier dont la base est ce document ; ses gestes s'y ajoutent à mesure.
-struct Fichier {
+pub(super) struct Fichier {
     octets: Vec<u8>,
     chaine: Chaine,
-    gestes: usize,
+    pub(super) gestes: usize,
 }
 
 impl Fichier {
-    fn de(s: &Store) -> Self {
+    pub(super) fn de(s: &Store) -> Self {
         let octets = crate::persist::encode(&s.project, &AssetStore::new(), 0);
         let chaine = Chaine::de_la_base(&octets).expect("une base");
         Self {
@@ -34,7 +34,7 @@ impl Fichier {
     }
 
     /// Écrit les gestes que la file du journal attend de donner.
-    fn ecrire(&mut self, s: &mut Store) {
+    pub(super) fn ecrire(&mut self, s: &mut Store) {
         s.suivre_les_poussees();
         for transaction in s.journal.prendre_les_ecrits() {
             self.gestes += 1;
@@ -48,7 +48,7 @@ impl Fichier {
     }
 
     /// Le même document rouvert, sa table tirée de ses `gestes` premiers gestes.
-    fn rouvrir(&self, gestes: usize) -> Store {
+    pub(super) fn rouvrir(&self, gestes: usize) -> Store {
         let mut r = Cursor::new(&self.octets);
         let o = ouvrir(&mut r).expect("un fichier lisible");
         let mut s = Store::new("rouvert");

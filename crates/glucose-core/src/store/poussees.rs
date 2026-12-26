@@ -20,6 +20,7 @@ use crate::geometry::Rect;
 use crate::monde::{meme_boite, meme_place};
 use std::collections::{HashMap, HashSet};
 
+mod hauteurs;
 mod lire;
 mod passe;
 mod raccourcir;
@@ -65,6 +66,8 @@ struct Tableau {
     /// Qui chaque pousseur a poussé.
     pousses: HashMap<String, HashSet<String>>,
     poses: HashMap<String, Pose>,
+    /// Les hauteurs de chaque texte, de la plus ancienne à la plus neuve.
+    hauteurs: HashMap<String, Vec<hauteurs::Hauteur>>,
 }
 
 /// **La table des poussées** de tout le document.

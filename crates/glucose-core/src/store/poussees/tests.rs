@@ -5,6 +5,7 @@ use crate::types::Annotation;
 
 mod etages;
 mod hasard;
+mod hauteurs;
 mod passe;
 mod places;
 mod tenus;
@@ -239,7 +240,7 @@ fn poussees_8_la_file_en_retard_se_rattrape() {
     let mut tard = s.clone();
     tard.poussees = Poussees::default();
     let gestes: Vec<Transaction> = tard.journal.clone().prendre_les_ecrits();
-    let file: Vec<_> = gestes.iter().map(|t| t.edits.as_slice()).collect();
+    let file: Vec<_> = gestes.iter().map(|t| (t.edits.as_slice(), false)).collect();
     let projet = tard.project.clone();
     tard.poussees.suivre(&projet, &file, &[]);
     glisser(&mut tard, &["t"], (0.0, -900.0));

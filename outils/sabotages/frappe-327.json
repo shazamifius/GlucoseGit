@@ -102,8 +102,8 @@
   {
     "nom": "327 — la hauteur se cherche sur le tableau qu'on regarde",
     "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
-    "avant": "        self.ecrire_la_hauteur(&tableau, id, &mut origines, self.poussee.defilait);",
-    "apres": "        let vu = self.store.project.active_board_id.clone();\n        self.ecrire_la_hauteur(&vu, id, &mut origines, self.poussee.defilait);",
+    "avant": "        self.ecrire_la_hauteur(&tableau, id, &mut origines, tenue);",
+    "apres": "        let vu = self.store.project.active_board_id.clone();\n        self.ecrire_la_hauteur(&vu, id, &mut origines, tenue);",
     "cmd": [
       "bash",
       "outils/borne.sh",

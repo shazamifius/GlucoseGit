@@ -131,12 +131,25 @@ impl GlucoseApp {
             let laissee = laissees.iter().find(|l| &l.0 == qui).map(|l| l.1);
             laissee.is_none() || laissee == self.boite_de(&tableau, qui)
         });
-        self.ecrire_la_hauteur(&tableau, id, &mut origines, self.poussee.defilait);
+        // 🐞 373 : validé, il rend ce que la frappe lui avait donné. Pendant qu'on tape, rien ne descend sous l'œil (🐞 83).
+        // Refermé sans rien écrire, rien ne bouge.
+        let plancher = match self.editing_session {
+            None if self.a_change(&tableau, id) => self.store.plancher_du_texte(&tableau, id),
+            _ => None,
+        };
+        let tenue = (self.poussee.defilait, plancher);
+        self.ecrire_la_hauteur(&tableau, id, &mut origines, tenue);
         let laissees = (origines.iter())
             .filter_map(|(qui, _)| Some((qui.clone(), self.boite_de(&tableau, qui)?)))
             .collect();
         self.poussee.origines = origines;
         self.poussee.laissees = laissees;
+    }
+
+    /// Le document dit-il autre chose que ce que la saisie a trouvé en s'ouvrant ?
+    fn a_change(&self, tableau: &str, id: &str) -> bool {
+        let noeud = self.store.project.annotation(tableau, id);
+        noeud.and_then(Annotation::own_text).unwrap_or_default() != self.poussee.depart
     }
 
     /// TEXT-FIT-1 hors d'une saisie : la hauteur que son texte pousse, depuis sa boîte d'aujourd'hui.
@@ -147,13 +160,14 @@ impl GlucoseApp {
 
     /// Le même, sur ce tableau, dans le geste ouvert. Un texte plus long qu'une page n'en prend pas plus.
     pub(crate) fn tenir_son_texte(&mut self, tableau: &str, id: &str) {
-        self.ecrire_la_hauteur(tableau, id, &mut Vec::new(), true);
+        self.ecrire_la_hauteur(tableau, id, &mut Vec::new(), (true, None));
     }
 
     /// **TEXT-FIT-1 et POUSSER-145** : écrit la hauteur que pousse le texte de `ann_id` — celui
     /// qu'on écrit s'il est en saisie, coupé comme on l'édite, comme le dessin le montre —, jamais
     /// sous sa boîte d'origine : une hauteur tirée à la main est un plancher qu'une saisie ne
-    /// reprend pas ; pour la faire redescendre, on tire, et le geste s'arrête au texte. Ses
+    /// reprend pas ; pour la faire redescendre, on tire, et le geste s'arrête au texte. `plancher` dit jusqu'où
+    /// descendre quand la hauteur d'origine vient, elle, de ce qu'on avait écrit (🐞 373). Ses
     /// membranes le suivent, ce qui était dessous s'écarte, ou revient quand il raccourcit. `en_page` : au-delà d'une
     /// page, il défile au lieu de grandir.
     fn ecrire_la_hauteur(
@@ -161,7 +175,7 @@ impl GlucoseApp {
         board: &str,
         ann_id: &str,
         origines: &mut Vec<(String, Rect)>,
-        en_page: bool,
+        (en_page, plancher): (bool, Option<f64>),
     ) {
         let Some((rect, texte, libre)) =
             (self.store.project.annotation(board, ann_id)).and_then(|a| match a {
@@ -176,6 +190,7 @@ impl GlucoseApp {
             origines.push((ann_id.to_string(), rect));
         }
         let origine = (origines.iter().find(|o| o.0 == ann_id)).map_or(rect, |o| o.1);
+        let plancher = plancher.map_or(origine.height, |p| p.min(origine.height));
         let r = &self.renderer;
         let mesure = (&r.typography, &r.math, &r.mises_en_page);
         // TEXT-FIT-3 : un texte libre prend d'abord la largeur de sa plus longue ligne. 🐞 83 (fiche 349) :
@@ -188,7 +203,7 @@ impl GlucoseApp {
         // 🐞 363 : une feuille garde sa largeur. Plus long que sa page, un texte libre changeait de largeur à chaque lettre
         // de sa plus longue ligne, et de hauteur avec elle : toute la page bougeait, et se repeignait. Ouvert en feuille, il
         // la garde jusqu'à la validation, même réduit à quelques mots.
-        let besoin = hauteur_poussee(mesure, &texte, origine.width, mode, origine.height);
+        let besoin = hauteur_poussee(mesure, &texte, origine.width, mode, plancher);
         let ouvert_en_feuille = en_saisie && self.poussee.defilait;
         let feuille = en_page && (ouvert_en_feuille || besoin > plafond_de_page(origine));
         let width = match (libre && !feuille, en_saisie) {
@@ -207,7 +222,7 @@ impl GlucoseApp {
         };
         let height = borne(
             width,
-            hauteur_poussee(mesure, &texte, width, mode, origine.height),
+            hauteur_poussee(mesure, &texte, width, mode, plancher),
         );
         // 🐞 182 (fiche 424) : depuis sa place d'origine — contre un mur il a pu monter, et il
         // redescend quand il raccourcit : la boîte reste une fonction de son texte.
@@ -216,16 +231,30 @@ impl GlucoseApp {
             height,
             ..origine
         };
+        if height < origine.height {
+            self.reprendre_les_departs(board, ann_id, origines);
+        }
         if voulue != rect && self.poussee.ecartee != Some((voulue, rect)) {
             self.en_glissant(board, |app| {
                 let r = &app.renderer;
                 let mesure = (&r.typography, &r.math, &r.mises_en_page);
                 let hauteur_a =
-                    |l: f64| borne(l, hauteur_poussee(mesure, &texte, l, mode, origine.height));
+                    |l: f64| borne(l, hauteur_poussee(mesure, &texte, l, mode, plancher));
                 let boite =
                     (app.store).grandir_en_ecrivant(board, origines, ann_id, voulue, &hauteur_a);
                 app.poussee.ecartee = Some((voulue, boite));
             });
+        }
+    }
+
+    /// **Raccourcir, c'est avoir écrit moins** : ceux qu'une saisie d'avant avait poussés repartent d'où elle les a pris,
+    /// comme sous la poignée. Rien ne change si l'une de ces places a été prise depuis.
+    fn reprendre_les_departs(&self, board: &str, id: &str, origines: &mut Vec<(String, Rect)>) {
+        for (qui, la) in self.store.origines_de_la_poussee(board, id) {
+            match origines.iter_mut().find(|o| o.0 == qui) {
+                Some(o) => o.1 = la,
+                None => origines.push((qui, la)),
+            }
         }
     }
 

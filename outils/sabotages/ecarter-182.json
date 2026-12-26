@@ -142,8 +142,8 @@
   {
     "nom": "182 A — la frappe part de sa place d'aujourd'hui",
     "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
-    "avant": "            ..origine\n        };\n        if voulue != rect",
-    "apres": "            ..rect\n        };\n        if voulue != rect",
+    "avant": "            ..origine\n        };\n        if height <",
+    "apres": "            ..rect\n        };\n        if height <",
     "cmd": [
       "bash",
       "outils/borne.sh",

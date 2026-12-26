@@ -1,0 +1,170 @@
+[
+ {
+  "nom": "🐞 373 — la poignée ne laisse plus de plancher",
+  "fichier": "crates/glucose-core/src/store/poussees/hauteurs.rs",
+  "avant": "            false => apres,\n",
+  "apres": "            false => self.plancher(id, avant).unwrap_or(avant).min(apres),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "373"
+  ]
+ },
+ {
+  "nom": "🐞 373 — écrire laisse un plancher, comme la main",
+  "fichier": "crates/glucose-core/src/store/poussees/hauteurs.rs",
+  "avant": "let en_ecrivant = saisie || t.recrit;",
+  "apres": "let en_ecrivant = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "373"
+  ]
+ },
+ {
+  "nom": "🐞 373 — un pas de la frappe passe pour une main",
+  "fichier": "crates/glucose-core/src/store/poussees/hauteurs.rs",
+  "avant": "let en_ecrivant = saisie || t.recrit;",
+  "apres": "let en_ecrivant = t.recrit;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "373"
+  ]
+ },
+ {
+  "nom": "🐞 373 — récrire en un geste passe pour une main",
+  "fichier": "crates/glucose-core/src/store/poussees/hauteurs.rs",
+  "avant": "let en_ecrivant = saisie || t.recrit;",
+  "apres": "let en_ecrivant = saisie;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "373"
+  ]
+ },
+ {
+  "nom": "🐞 373 — défaire laisse une hauteur de plus",
+  "fichier": "crates/glucose-core/src/store/poussees/hauteurs.rs",
+  "avant": "if siennes.last().is_some_and(defait) {",
+  "apres": "if false && siennes.last().is_some_and(defait) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "373"
+  ]
+ },
+ {
+  "nom": "🐞 373 — rouvert, les hauteurs du jour oublient celles d'avant",
+  "fichier": "crates/glucose-core/src/store/poussees/hauteurs.rs",
+  "avant": "            self.changer_de_hauteur(id, (h.avant, h.apres), h.en_ecrivant, h.moment + decale);",
+  "apres": "            self.hauteurs.entry(id.to_string()).or_default().push(Hauteur { moment: h.moment + decale, ..h });",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "373"
+  ]
+ },
+ {
+  "nom": "🐞 373 — la table des hauteurs grossit sans fin",
+  "fichier": "crates/glucose-core/src/store/poussees/hauteurs.rs",
+  "avant": "siennes.retain(|h| h.moment + UNDO_DEPTH as u64 >= moment || !pareils(h.apres, apres));",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "373"
+  ]
+ },
+ {
+  "nom": "🐞 373 — le texte raccourcit sous la frappe",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "            _ => None,\n        };\n        let tenue",
+  "apres": "            _ => self.store.plancher_du_texte(&tableau, id),\n        };\n        let tenue",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "373"
+  ]
+ },
+ {
+  "nom": "🐞 373 — validé, il garde la hauteur d'ouverture",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "            None if self.a_change(&tableau, id) => self.store.plancher_du_texte(&tableau, id),\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "373"
+  ]
+ },
+ {
+  "nom": "🐞 373 — raccourci, ses voisins restent où il les avait poussés",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "        if height < origine.height {",
+  "apres": "        if false && height < origine.height {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "373"
+  ]
+ },
+ {
+  "nom": "🐞 373 — le plancher de la table remonte au-dessus de l'ouverture",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "plancher.map_or(origine.height, |p| p.min(origine.height))",
+  "apres": "plancher.map_or(origine.height, |p| p.max(origine.height))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "373"
+  ]
+ },
+ {
+  "nom": "🐞 373 — refermer sans écrire bouge les voisins",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "None if self.a_change(&tableau, id) =>",
+  "apres": "None =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "373"
+  ]
+ }
+]

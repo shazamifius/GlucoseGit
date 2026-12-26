@@ -158,10 +158,10 @@ fn rejouer(
 }
 
 impl Poussees {
-    /// **Suit ces gestes**, dans l'ordre ; `projet` est le document après le dernier, et `ouvert` ce qu'un geste
+    /// **Suit ces gestes**, dans l'ordre, chacun avec ce qu'il est (le pas d'une saisie, ou non) ; `projet` est le document après le dernier, et `ouvert` ce qu'un geste
     /// encore en cours y a déjà écrit.
-    pub(super) fn suivre(&mut self, projet: &Project, gestes: &[&[Edit]], ouvert: &[Edit]) {
-        let mut tous = gestes.to_vec();
+    pub(super) fn suivre(&mut self, projet: &Project, gestes: &[(&[Edit], bool)], ouvert: &[Edit]) {
+        let mut tous: Vec<&[Edit]> = gestes.iter().map(|g| g.0).collect();
         tous.push(ouvert);
         let mut lus = lire(projet, &tous);
         lus.truncate(gestes.len());
@@ -176,6 +176,8 @@ impl Poussees {
                 // Seul le dernier geste se compare au document : les autres ont été suivis d'un autre.
                 let document = (dernier == Some(rang)).then_some(b);
                 self.un_geste(&board, &touches, document);
+                let table = self.tableaux.entry(board).or_default();
+                table.suivre_les_hauteurs(&touches, gestes[rang].1, self.moment);
             }
         }
     }
