@@ -232,6 +232,10 @@ public class MainActivity extends GameActivity {
         return (getImeEditorInfo().inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0;
     }
 
+    private boolean unMotSeCompose() {
+        return lien != null && BaseInputConnection.getComposingSpanStart(lien.getEditable()) >= 0;
+    }
+
     /**
      * **Un clavier qui ignore la déclaration valide quand même** : il écrit un saut de ligne, que
      * `games-activity` filtrait sans rien en dire. Seul, c'est la touche Entrée ; au milieu d'un
@@ -240,6 +244,22 @@ public class MainActivity extends GameActivity {
     @Override
     protected InputEnabledSurfaceView createSurfaceView() {
         InputEnabledSurfaceView vue = new InputEnabledSurfaceView(this) {
+            /** Entrée d'un vrai clavier finit-elle d'abord un mot que le clavier compose ? */
+            private boolean finitUnMot;
+
+            /**
+             * Android montre d'abord les touches d'un vrai clavier à celui de l'écran. Entrée ne lui
+             * revient que s'il compose un mot : en japonais, elle choisit ce mot.
+             */
+            @Override
+            public boolean dispatchKeyEventPreIme(KeyEvent touche) {
+                if (touche.getAction() == KeyEvent.ACTION_DOWN && touche.getRepeatCount() == 0) {
+                    finitUnMot = unMotSeCompose();
+                }
+                return (!finitUnMot && entreeSurUneLigne(touche))
+                        || super.dispatchKeyEventPreIme(touche);
+            }
+
             @Override
             public InputConnection onCreateInputConnection(EditorInfo champ) {
                 InputConnection lien = super.onCreateInputConnection(champ);
@@ -271,21 +291,26 @@ public class MainActivity extends GameActivity {
     /**
      * **Entrée d'un vrai clavier va droit à Glucose, sur une ligne** : `InputConnection` en ferait
      * deux actions, à l'appui et au relâchement (lu dans `games-activity` 4.4.0), et la seconde
-     * répondrait à la question d'après. La touche retour, elle, suit le geste retour.
+     * répondrait à la question d'après. Le clavier de l'écran, s'il la voit passer, efface d'abord ce
+     * qui est choisi : le nom proposé partait. La touche retour, elle, suit le geste retour.
      */
-    @Override
-    public boolean dispatchKeyEvent(KeyEvent touche) {
+    private boolean entreeSurUneLigne(KeyEvent touche) {
         int code = touche.getKeyCode();
-        if (code == KeyEvent.KEYCODE_BACK) {
-            return retourAuClavier(touche);
-        }
         boolean entree = code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
         if (!entree || !uneLigne()) {
-            return super.dispatchKeyEvent(touche);
+            return false;
         }
         return touche.getAction() == KeyEvent.ACTION_DOWN
                 ? onKeyDown(code, touche)
                 : onKeyUp(code, touche);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent touche) {
+        if (touche.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            return retourAuClavier(touche);
+        }
+        return entreeSurUneLigne(touche) || super.dispatchKeyEvent(touche);
     }
 
     /** **VIE-3** (fiche 173) : l'activité est détruite — Glucose finit, puis son processus part. */
