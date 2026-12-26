@@ -40,6 +40,11 @@ pub(super) fn par_le_premier_moteur(
             .and_then(|surface| {
                 ouvrir(&instance, &surface, width, height, carte).map(|o| (surface, o))
             })
+            .and_then(|(surface, o)| {
+                let format = wgpu::TextureFormat::Rgba8Unorm;
+                let batir = || super::dessins(&o.1, format);
+                sait_dessiner(o.0.get_info().backend, &o.1, batir).map(|()| (surface, o))
+            })
             .map(|(surface, o)| (instance, surface, o))
     };
     let mut refus = Vec::new();
@@ -50,7 +55,10 @@ pub(super) fn par_le_premier_moteur(
                 return Ok(trouvee)
             }
             Ok(_) => logicielle = logicielle.or(Some((moteur, nom))),
-            Err(e) => refus.push(format!("{nom} : {e}")),
+            Err(e) => {
+                crate::dire!("[Glucose] le moteur {nom} ne convient pas : {e}");
+                refus.push(format!("{nom} : {e}"));
+            }
         }
     }
     if let Some((moteur, nom)) = logicielle {
@@ -63,6 +71,33 @@ pub(super) fn par_le_premier_moteur(
         "aucun moteur n'offre de carte — {}",
         refus.join(" ; ")
     )))
+}
+
+/// **Ce moteur sait-il bâtir tout ce que Glucose dessine ?** Vulkan, Metal et Direct3D 12 le promettent ; OpenGL ES, non :
+/// un téléphone peut y refuser à ses sommets de lire une liste. Glucose s'ouvrirait alors sur un écran vide, sans un mot. On
+/// bâtit donc les vrais dessins une fois, pour voir, et le moteur suivant prend la place de celui qui refuse.
+fn sait_dessiner<T>(
+    moteur: wgpu::Backend,
+    device: &wgpu::Device,
+    batir: impl FnOnce() -> T,
+) -> DesktopResult<()> {
+    if moteur != wgpu::Backend::Gl {
+        return Ok(());
+    }
+    refus_de(device, batir).map_or(Ok(()), |e| {
+        Err(DesktopError::WindowError(format!(
+            "ce moteur ne sait pas tout dessiner : {e}"
+        )))
+    })
+}
+
+/// Ce que la carte refuse pendant ce travail, dont le fruit est jeté.
+fn refus_de<T>(device: &wgpu::Device, travail: impl FnOnce() -> T) -> Option<wgpu::Error> {
+    let regles = device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let pilote = device.push_error_scope(wgpu::ErrorFilter::Internal);
+    drop(travail());
+    let (pilote, regles) = (pilote.pop(), regles.pop());
+    pollster::block_on(pilote).or_else(|| pollster::block_on(regles))
 }
 
 /// **Prend-on une carte imitée par le processeur ?** Non : Glucose dessine lui-même au processeur,
@@ -232,3 +267,6 @@ pub(super) fn accorder_la_surface(
 fn format_sans_conversion(proposes: &[wgpu::TextureFormat]) -> Option<wgpu::TextureFormat> {
     proposes.iter().copied().find(|f| !f.is_srgb())
 }
+
+#[cfg(test)]
+mod tests;

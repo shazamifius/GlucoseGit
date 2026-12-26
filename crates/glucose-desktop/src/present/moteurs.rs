@@ -34,6 +34,17 @@ pub const MOTEURS: [(wgpu::Backends, &str); 4] = [
     (wgpu::Backends::GL, "gl"),
 ];
 
+/// Son nom pour un humain.
+pub fn en_clair(nom: &str) -> &str {
+    match nom {
+        "vulkan" => "Vulkan",
+        "metal" => "Metal",
+        "dx12" => "Direct3D 12",
+        "gl" => "OpenGL",
+        autre => autre,
+    }
+}
+
 /// **Ceux que ce programme sait ouvrir**, sur ce système.
 pub fn ici() -> impl Iterator<Item = (wgpu::Backends, &'static str)> {
     let compiles = wgpu::Instance::enabled_backend_features();

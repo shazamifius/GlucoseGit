@@ -1,0 +1,287 @@
+[
+ {
+  "nom": "MOTEUR-366 — un essai que rien n'a gardé dure",
+  "fichier": "crates/glucose-desktop/src/present/echelle/choix.rs",
+  "avant": "            Self::Aucun | Self::Essai(_) => String::new(),\n            Self::Promis(m) =>",
+  "apres": "            Self::Aucun => String::new(),\n            Self::Essai(m) | Self::Promis(m) =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — « Garder » ne retient rien",
+  "fichier": "crates/glucose-desktop/src/present/echelle/choix.rs",
+  "avant": "            self.choisir(Choix::Garde(m.clone()));",
+  "apres": "            let _ = m;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — une promesse se tient à chaque ouverture",
+  "fichier": "crates/glucose-desktop/src/present/echelle/choix.rs",
+  "avant": ".map(Self::Essai)\n",
+  "apres": ".map(Self::Garde)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — un essai promis s'ouvre tout de suite",
+  "fichier": "crates/glucose-desktop/src/present/echelle/choix.rs",
+  "avant": "            Self::Essai(m) | Self::Garde(m) => Some(m),\n            Self::Aucun | Self::Promis(_) => None,",
+  "apres": "            Self::Essai(m) | Self::Garde(m) | Self::Promis(m) => Some(m),\n            Self::Aucun => None,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — le choisi ne passe pas devant",
+  "fichier": "crates/glucose-desktop/src/present/echelle/choix.rs",
+  "avant": "        permis.sort_by_key(|(_, nom)| self.choix.devant() != Some(*nom));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — fermer une fenêtre vide garde le moteur choisi",
+  "fichier": "crates/glucose-desktop/src/present/echelle/choix.rs",
+  "avant": "        if !self.echelle.ouvre_le_choisi() {\n            self.survecu();\n        }",
+  "apres": "        self.survecu();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — fermer trop vite écarte Vulkan",
+  "fichier": "crates/glucose-desktop/src/present/echelle/choix.rs",
+  "avant": "        if !self.echelle.ouvre_le_choisi() {\n            self.survecu();\n        }",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — le choix tombé ne s'oublie pas",
+  "fichier": "crates/glucose-desktop/src/present/echelle/choix.rs",
+  "avant": "            self.choix = Choix::Aucun;\n        }\n    }",
+  "apres": "        }\n    }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — un moteur écarté se propose encore",
+  "fichier": "crates/glucose-desktop/src/present/echelle/choix.rs",
+  "avant": "            self.tombes.push(moteur.to_string());",
+  "apres": "            let _ = moteur;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — le retour ne se dit pas comme un choix défait",
+  "fichier": "crates/glucose-desktop/src/present/echelle.rs",
+  "avant": "                true => \"choisie\",",
+  "apres": "                true => \"ouverture\",",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — on ne revient plus d'un essai",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "Choix::Essai(_) if actuel == OPENGL && tout_de_suite => &[GARDER, REVENIR],",
+  "apres": "Choix::Essai(_) if actuel == OPENGL && tout_de_suite => &[GARDER],",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — OpenGL s'offre quand il dessine déjà",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "Choix::Aucun if actuel != OPENGL => &[ESSAYER]",
+  "apres": "Choix::Aucun if !actuel.is_empty() => &[ESSAYER]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — OpenGL s'offre où il est écarté",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "!offerts.contains(&OPENGL) || offerts.len() < 2",
+  "apres": "offerts.len() < 2",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — OpenGL s'offre seul",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "!offerts.contains(&OPENGL) || offerts.len() < 2",
+  "apres": "!offerts.contains(&OPENGL)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — la ligne est là sans son bouton",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "        choix.extend(boutons.iter().map(|b| (mots(*b).to_string(), *b)));\n",
+  "apres": "        let _ = (&choix, mots(ESSAYER));\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — on change sans rien mettre à l'abri",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "        self.mettre_le_travail_a_l_abri();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — un OpenGL qui refuse un dessin est gardé",
+  "fichier": "crates/glucose-desktop/src/present/gpu/ouverture.rs",
+  "avant": "refus_de(device, batir).map_or(",
+  "apres": "refus_de(device, batir).filter(|_| false).map_or(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — tous les moteurs bâtissent deux fois",
+  "fichier": "crates/glucose-desktop/src/present/gpu/ouverture.rs",
+  "avant": "if moteur != wgpu::Backend::Gl {",
+  "apres": "if moteur == wgpu::Backend::Metal {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ },
+ {
+  "nom": "MOTEUR-366 — sous Windows, revenir d'un OpenGL gardé ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "match dessine && !tout_de_suite {",
+  "apres": "match false && dessine && !tout_de_suite {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "moteur_366"
+  ]
+ }
+]

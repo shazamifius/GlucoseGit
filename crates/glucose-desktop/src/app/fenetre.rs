@@ -39,7 +39,7 @@ impl GlucoseApp {
     /// **La carte qui dessine, et si c'est elle qui tient l'ecran** (ECRAN-1), pour la
     /// chronique et la banniere. Sa session du 07/10 a gele une heure sur une carte qui
     /// n'affichait rien, et aucune ligne ne le disait.
-    fn nommer_la_carte(
+    pub(super) fn nommer_la_carte(
         &mut self,
         presenter: &dyn crate::present::Presenter,
         window: &winit::window::Window,

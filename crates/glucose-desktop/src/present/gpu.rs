@@ -120,6 +120,25 @@ mod ouverture;
 pub mod succession;
 mod vie;
 
+/// **Tout ce qui dessine**, là où le périphérique vit : l'image, la scène et ses photos, les couches, les passes. Dans le format
+/// de la surface, celui où tout se compose.
+fn dessins(
+    device: &wgpu::Device,
+    format: wgpu::TextureFormat,
+) -> (
+    (wgpu::RenderPipeline, wgpu::BindGroupLayout, wgpu::Sampler),
+    super::scene_gpu::SceneGpu,
+    super::couches::Couches,
+    super::passes::Passes,
+) {
+    (
+        atelier::atelier(device, format),
+        super::scene_gpu::SceneGpu::nouvelle(device, format),
+        super::couches::Couches::nouvelles(device, format),
+        super::passes::Passes::nouvelles(device, format),
+    )
+}
+
 impl GpuPresenter {
     /// Ouvre une présentation graphique sur cette fenêtre, ou dit pourquoi elle ne peut pas.
     ///
@@ -182,14 +201,8 @@ impl GpuPresenter {
         //
         // Un objet naissant pret a servir ne depend d'aucun evenement exterieur.
         surface.configure(&device, &config);
-        let (pipeline, layout, sampler) = atelier::atelier(&device, config.format);
+        let ((pipeline, layout, sampler), scene, couches, passes) = dessins(&device, config.format);
         let format_image = format_de_l_image(config.format);
-
-        // La voie graphique de la scene se construit ici, ou le peripherique vit : elle pose
-        // les photos dans le format de la SURFACE, celui ou tout se compose (fiche 21).
-        let scene = super::scene_gpu::SceneGpu::nouvelle(&device, config.format);
-        let couches = super::couches::Couches::nouvelles(&device, config.format);
-        let passes = super::passes::Passes::nouvelles(&device, config.format);
         let envoi = super::envoi::Envoi::nouveau(&device, &queue);
         Ok(Self {
             scene,

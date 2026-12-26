@@ -119,14 +119,25 @@ fn ouvrir(
 /// **Le moteur qui a fait tomber la session d'avant est écarté** (MOTEUR-1), et Glucose le dit.
 fn ecarter_le_moteur_tombe(app: &mut GlucoseApp, dossier: &Path) {
     let version = cycle::courante().to_string();
-    if let Some(moteur) = crate::present::echelle::habiter(dossier, &version) {
+    if let Some(tombe) = crate::present::echelle::habiter(dossier, &version) {
         crate::dire!(
-            "[Glucose] le moteur {moteur} a fait tomber la session d'avant : il est écarté"
+            "[Glucose] le moteur {} n'a montré aucune image à la session d'avant : il est écarté",
+            tombe.moteur
         );
-        app.ui.show_toast_a_lire(
-            "Le pilote de la carte graphique a fermé Glucose au dernier lancement : \
-             Glucose passe maintenant par un autre chemin.",
-        );
+        app.ui.show_toast_a_lire(dire_le_moteur_tombe(&tombe));
+    }
+}
+
+/// Un moteur choisi peut n'avoir rien montré sans rien fermer : on ne dit que ce qu'on sait.
+fn dire_le_moteur_tombe(tombe: &crate::present::echelle::Tombe) -> String {
+    match tombe.choisi {
+        true => format!(
+            "{} n'a rien montré au dernier lancement : Glucose dessine de nouveau comme avant.",
+            crate::present::moteurs::en_clair(&tombe.moteur)
+        ),
+        false => "Le pilote de la carte graphique a fermé Glucose au dernier lancement : \
+                  Glucose passe maintenant par un autre chemin."
+            .to_string(),
     }
 }
 

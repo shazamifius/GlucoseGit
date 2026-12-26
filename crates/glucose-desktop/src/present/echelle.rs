@@ -30,6 +30,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
+pub mod choix;
+use choix::Choix;
+
 /// Le nom du fichier, dans le dossier de l'application.
 pub const FICHIER: &str = "moteurs.txt";
 
@@ -44,6 +47,8 @@ pub struct Echelle {
     version: String,
     tombes: Vec<String>,
     ouverture: Option<String>,
+    /// Celui que l'utilisateur a choisi.
+    choix: Choix,
 }
 
 /// Ce que le lancement apprend en relisant le fichier.
@@ -52,8 +57,17 @@ pub struct Lecture {
     pub echelle: Echelle,
     /// Le moteur que la session d'avant, de cette même version, n'a pas survécu à ouvrir.
     pub vient_de_tomber: Option<String>,
+    /// Il ne s'ouvrait que parce que l'utilisateur l'avait choisi : ce choix-là s'oublie, et cela se dit.
+    pub choisi: bool,
     /// Les moteurs tombés sous une autre version : la question se repose.
     pub a_sonder: Vec<String>,
+}
+
+/// **Le moteur qui n'a montré aucune image** à l'ouverture d'avant, et s'il avait été choisi.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Tombe {
+    pub moteur: String,
+    pub choisi: bool,
 }
 
 impl Echelle {
@@ -68,25 +82,28 @@ impl Echelle {
                 .filter(|v| !v.is_empty())
         };
         let meme_version = valeurs("version").next() == Some(version);
-        let ouverture = valeurs("ouverture").next().map(str::to_string);
-        let mut tombes: Vec<String> = valeurs("tombe").map(str::to_string).collect();
+        let premier = |cle| valeurs(cle).next().map(str::to_string);
+        let choisie = premier("choisie");
+        let choisi = choisie.is_some();
+        let ouverture = choisie.or(premier("ouverture"));
+        let mut echelle = Self {
+            version: version.to_string(),
+            tombes: valeurs("tombe").map(str::to_string).collect(),
+            ouverture: None,
+            choix: Choix::relire(premier("promis"), premier("garde")),
+        };
         if let Some(o) = &ouverture {
-            if !tombes.contains(o) {
-                tombes.push(o.clone());
-            }
+            echelle.ecarter(o);
         }
         Lecture {
-            vient_de_tomber: ouverture.filter(|_| meme_version),
+            vient_de_tomber: ouverture.filter(|_| meme_version || choisi),
+            choisi,
             a_sonder: if meme_version {
                 Vec::new()
             } else {
-                tombes.clone()
+                echelle.tombes.clone()
             },
-            echelle: Self {
-                version: version.to_string(),
-                tombes,
-                ouverture: None,
-            },
+            echelle,
         }
     }
 
@@ -97,9 +114,13 @@ impl Echelle {
             t.push_str(&format!("tombe={moteur}\n"));
         }
         if let Some(moteur) = &self.ouverture {
-            t.push_str(&format!("ouverture={moteur}\n"));
+            let cle = match self.ouvre_le_choisi() {
+                true => "choisie",
+                false => "ouverture",
+            };
+            t.push_str(&format!("{cle}={moteur}\n"));
         }
-        t
+        t + &self.choix.ligne()
     }
 
     /// Ce moteur peut-il s'ouvrir ?
@@ -123,7 +144,7 @@ struct Habitee {
 impl Habitee {
     /// Relit ce dossier et retient aussitôt ce qui s'en déduit : un moteur tombé le reste, même
     /// si le suivant tombe à son tour.
-    fn ouvrir(dossier: &Path, version: &str) -> (Self, Option<String>, Vec<String>) {
+    fn ouvrir(dossier: &Path, version: &str) -> (Self, Option<Tombe>, Vec<String>) {
         let chemin = dossier.join(FICHIER);
         let texte = std::fs::read_to_string(&chemin).unwrap_or_default();
         let lecture = Echelle::lire(&texte, version);
@@ -132,7 +153,9 @@ impl Habitee {
             echelle: lecture.echelle,
         };
         ici.retenir();
-        (ici, lecture.vient_de_tomber, lecture.a_sonder)
+        let choisi = lecture.choisi;
+        let tombe = (lecture.vient_de_tomber).map(|moteur| Tombe { moteur, choisi });
+        (ici, tombe, lecture.a_sonder)
     }
 
     fn retenir(&self) {
@@ -169,7 +192,7 @@ static EN_OUVERTURE: AtomicBool = AtomicBool::new(false);
 
 /// **Habite ce dossier, pour ce lancement** : rend le moteur que la session d'avant n'a pas
 /// survécu à ouvrir, et lance en fond la sonde de ceux qu'une nouvelle version peut retrouver.
-pub fn habiter(dossier: &Path, version: &str) -> Option<String> {
+pub fn habiter(dossier: &Path, version: &str) -> Option<Tombe> {
     let (ici, vient_de_tomber, a_sonder) = Habitee::ouvrir(dossier, version);
     if ICI.set(Mutex::new(ici)).is_err() {
         return None;
@@ -229,15 +252,9 @@ const fn dire(survit: bool) -> &'static str {
 
 /// **Les moteurs à essayer, dans l'ordre**, sans ceux qui sont tombés.
 pub fn barreaux() -> Vec<(wgpu::Backends, &'static str)> {
-    let permet = |moteur: &str| {
-        ICI.get().is_none_or(|ici| {
-            ici.lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .echelle
-                .permet(moteur)
-        })
-    };
-    moteurs::ici().filter(|(_, nom)| permet(nom)).collect()
+    let mut rangee = Echelle::default().ranger(moteurs::ici());
+    avec_l_echelle(|e| rangee = e.echelle.ranger(moteurs::ici()));
+    rangee
 }
 
 /// **Ce moteur va s'ouvrir.** À appeler avant tout appel qui peut atteindre son pilote.
@@ -247,10 +264,17 @@ pub fn j_ouvre(moteur: &str) {
     tomber_si_demande(moteur);
 }
 
-/// **Il a survécu** : une image est partie à l'écran, ou Glucose se ferme normalement.
+/// **Il a survécu** : une image est partie à l'écran.
 pub fn survecu() {
     if EN_OUVERTURE.swap(false, Ordering::AcqRel) {
         avec_l_echelle(Habitee::survecu);
+    }
+}
+
+/// **Glucose se ferme normalement**, sa première image montrée ou non.
+pub fn fermer() {
+    if EN_OUVERTURE.swap(false, Ordering::AcqRel) {
+        avec_l_echelle(Habitee::fermer);
     }
 }
 

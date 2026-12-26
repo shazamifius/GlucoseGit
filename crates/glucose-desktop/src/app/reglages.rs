@@ -1,6 +1,7 @@
 //! **« Réglages… »** : une seule fenêtre où l'on voit l'état de chaque réglage et d'où l'on ouvre
 //! sa fenêtre. Aucun réglage n'y est recopié : chacun garde sa porte (palette, ou ici).
 
+use super::moteur_reglage::{ESSAYER, GARDER, REVENIR};
 use crate::app::GlucoseApp;
 use crate::mise_a_jour::cycle;
 use crate::plateforme::politique::{self, Sortie};
@@ -70,13 +71,14 @@ impl GlucoseApp {
         let certificats = super::certificats_reglage::dans_les_reglages(&mut choix);
         #[cfg(not(target_os = "linux"))]
         let certificats = "";
+        let dessin = self.moteur_dans_les_reglages(&mut choix);
         choix.push(("Fermer".to_string(), Reponse::Annuler));
         let version = crate::mise_a_jour::origine::dite();
         let gere = politique.annonce().map(|a| a + "\n\n").unwrap_or_default();
         let question = Question {
             titre: "Réglages".into(),
             texte: format!(
-                "{gere}{version}.\nMinicarte : {minicarte} % de sa taille d'origine ; se montre : {presence}.\n{maj}\n{copie}\n{reparer}{certificats}{documents}"
+                "{gere}{version}.\nMinicarte : {minicarte} % de sa taille d'origine ; se montre : {presence}.\n{maj}\n{copie}\n{reparer}{dessin}{certificats}{documents}"
             ),
             choix,
             ..Default::default()
@@ -91,6 +93,7 @@ impl GlucoseApp {
             COPIE => self.montrer_la_copie_md(None),
             MINICARTE => self.montrer_la_minicarte(None),
             SORTIR => self.sortir_tous_les_documents(),
+            moteur @ (ESSAYER | GARDER | REVENIR) => self.changer_de_moteur(moteur),
             #[cfg(target_os = "linux")]
             CERTIFICATS => self.changer_les_certificats(),
             // La fenêtre revient : sa ligne dit le choix retenu (pas de message de plus).

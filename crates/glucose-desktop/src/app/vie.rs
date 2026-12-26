@@ -85,13 +85,7 @@ impl GlucoseApp {
         };
         if let Err(e) = rendue {
             crate::dire_erreur!("[Glucose] vie : {e} -- une presentation neuve s'ouvre");
-            let taille = window.inner_size();
-            let w = NonZeroU32::new(taille.width).unwrap_or(NonZeroU32::MIN);
-            let h = NonZeroU32::new(taille.height).unwrap_or(NonZeroU32::MIN);
-            match self.presentation_neuve(&window, w, h) {
-                Ok(neuve) => self.presenter = Some(neuve),
-                Err(e) => crate::dire_erreur!("[Glucose] vie : aucune presentation possible : {e}"),
-            }
+            self.rouvrir_la_presentation(&window);
         }
         self.sonder();
         crate::dire!(
@@ -102,6 +96,21 @@ impl GlucoseApp {
 }
 
 impl GlucoseApp {
+    /// **Une présentation neuve à la place de l'ancienne**, qui se ferme d'abord : deux moteurs ne tiennent pas une même fenêtre.
+    pub(super) fn rouvrir_la_presentation(
+        &mut self,
+        window: &std::sync::Arc<winit::window::Window>,
+    ) {
+        self.presenter = None;
+        let taille = window.inner_size();
+        let w = NonZeroU32::new(taille.width).unwrap_or(NonZeroU32::MIN);
+        let h = NonZeroU32::new(taille.height).unwrap_or(NonZeroU32::MIN);
+        match self.presentation_neuve(window, w, h) {
+            Ok(neuve) => self.presenter = Some(neuve),
+            Err(e) => crate::dire_erreur!("[Glucose] vie : aucune presentation possible : {e}"),
+        }
+    }
+
     /// **Ce que le système dit** entre deux images : ses marges, puis le clavier du téléphone
     /// (BORD-1, CLAVIER-1), le mouvement qu'il veut (GIF-3), et son geste retour.
     pub(crate) fn suivre_le_systeme(&mut self) {

@@ -2,7 +2,7 @@
  {
   "nom": "MOTEUR-1 un moteur encore ecrit ne tombe pas",
   "fichier": "crates/glucose-desktop/src/present/echelle.rs",
-  "avant": "            if !tombes.contains(o) {\n                tombes.push(o.clone());\n            }\n",
+  "avant": "            echelle.ecarter(o);\n",
   "apres": "",
   "cmd": [
    "cargo",
@@ -44,8 +44,8 @@
  {
   "nom": "MOTEUR-1 une nouvelle version rouvre sans sonder",
   "fichier": "crates/glucose-desktop/src/present/echelle.rs",
-  "avant": "                version: version.to_string(),\n                tombes,\n",
-  "apres": "                version: version.to_string(),\n                tombes: if meme_version { tombes } else { Vec::new() },\n",
+  "avant": "            tombes: valeurs(\"tombe\").map(str::to_string).collect(),\n",
+  "apres": "            tombes: valeurs(\"tombe\").filter(|_| meme_version).map(str::to_string).collect(),\n",
   "cmd": [
    "cargo",
    "test",
@@ -73,7 +73,7 @@
   "nom": "MOTEUR-1 une autre version repose la question a tort",
   "fichier": "crates/glucose-desktop/src/present/echelle.rs",
   "avant": "            a_sonder: if meme_version {\n                Vec::new()\n",
-  "apres": "            a_sonder: if meme_version {\n                tombes.clone()\n",
+  "apres": "            a_sonder: if meme_version {\n                echelle.tombes.clone()\n",
   "cmd": [
    "cargo",
    "test",
