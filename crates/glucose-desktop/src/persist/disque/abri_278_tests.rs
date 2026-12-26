@@ -90,11 +90,17 @@ fn abri_278_tue_pendant_l_attente_tout_revient() {
     assert!(images_a_l_abri(&frappe(&d, &chemin)).is_empty());
 }
 
-/// Rouvert : l'abri est vide, et le fichier entier.
+/// Rouvert : l'abri des textes est vide, chaque photo se lit aussitôt, et le fichier est entier une fois tout écrit. Lu plus
+/// tôt, il peut s'arrêter au milieu d'une photo que le scribe y remet.
 fn relu_apres_l_abri(d: &Path, chemin: &Path, attendus: &[&str]) -> GlucoseApp {
     let app = rouvrir(d, chemin);
     assert_eq!(textes(&app), attendus);
     assert!(!chemin_de_l_abri(&d.join("brouillons"), chemin).exists());
+    for photo in app.store.project.toutes_les_images() {
+        let cle = photo.src.as_ref().expect("une photo");
+        assert!(app.disque.objets.lire(cle).is_some(), "{cle}, aussitôt");
+    }
+    assert!(e(&app).synchroniser().is_ok());
     let o = histoire::ouvrir(&mut std::fs::File::open(chemin).unwrap()).unwrap();
     assert_eq!((o.fin_ignoree, o.geste_en_echec), (0, None));
     app
