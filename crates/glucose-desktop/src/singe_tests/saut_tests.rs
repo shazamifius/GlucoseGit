@@ -53,9 +53,10 @@ pub(super) fn avant(app: &GlucoseApp, g: &Geste) -> Vec<Portee> {
     };
     let minimisee = |a: &&Annotation| matches!(a, Annotation::Membrane { mode, .. } if *mode == MembraneMode::Minimized);
     let portee = |m: &Annotation| {
-        // Portée par une autre minimisée, celle-ci remet tout à son échelle quand ce qu'elle tient grandit.
-        let mere = m.membrane_id().and_then(|id| b.annotation(id));
-        if mere.as_ref().is_some_and(minimisee) {
+        // Portée par une autre minimisée, de près ou de loin, celle-ci remet tout à son échelle quand ce qu'elle tient grandit.
+        let porteuse = |a: &Annotation| a.membrane_id().and_then(|id| b.annotation(id));
+        let mut porteuses = std::iter::successors(porteuse(m), |a| porteuse(a));
+        if (porteuses.by_ref().take(b.annotations.len())).any(|a| minimisee(&a)) {
             return None;
         }
         let a_elle = |de: Option<&str>| de == Some(m.id());
@@ -123,4 +124,36 @@ fn singe_369_retirer_une_minimisee_ne_fait_rien_sauter() {
     let reste = app.store.active_board().expect("le tableau");
     assert!(reste.annotation("m").is_none(), "partie");
     assert_eq!(un_noeud_saute(&app, &portees), None);
+}
+
+/// **Portée de loin** (graine 91496) : une minimisée, une membrane ordinaire, une minimisée. Retirer celle du dedans fait grandir
+/// l'ordinaire, et celle du dehors remet tout à son échelle : la règle ne juge que celle du dehors.
+#[test]
+fn singe_599_une_minimisee_portee_de_loin_ne_se_juge_pas() {
+    let mut app = GlucoseApp::new();
+    let b = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&b, &["welcome-card"]);
+    let membrane = |id: &str, x: f64, dans: Option<&str>, reduite: bool| {
+        let mut m = Annotation::membrane(id, x, x, 300.0, 300.0);
+        if let Annotation::Membrane { mode, .. } = &mut m {
+            *mode = match reduite {
+                true => MembraneMode::Minimized,
+                false => MembraneMode::Stretched,
+            };
+        }
+        m.set_membrane_id(dans.map(String::from));
+        m
+    };
+    app.store
+        .add_annotation(&b, membrane("dehors", 100.0, None, true));
+    app.store
+        .add_annotation(&b, membrane("entre", 150.0, Some("dehors"), false));
+    app.store
+        .add_annotation(&b, membrane("dedans", 200.0, Some("entre"), true));
+    let mut note = Annotation::sticky("note", 1500.0, 1200.0, "note");
+    note.set_membrane_id(Some("dedans".into()));
+    app.store.add_annotation(&b, note);
+    let g = Geste::Outil("glucose_retirer", r#"{"ids":["dedans"]}"#.into());
+    let jugees: Vec<String> = (avant(&app, &g).into_iter()).map(|p| p.membrane).collect();
+    assert_eq!(jugees, ["dehors"]);
 }

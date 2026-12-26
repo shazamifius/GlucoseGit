@@ -7,7 +7,7 @@
 use crate::app::GlucoseApp;
 use crate::renderer::handles::CADRES_DESSINES;
 use crate::renderer::reduites::emprise_du_groupe_dessinee;
-use glucose_core::membrane_reduite::carte_des_reductions;
+use glucose_core::membrane_reduite::carte_des_reductions_figee;
 
 const TAILLE: (u32, u32) = (
     crate::app::fenetre::TAILLE_INITIALE.0 as u32,
@@ -16,6 +16,9 @@ const TAILLE: (u32, u32) = (
 
 /// Ce que l'œil verrait de faux, s'il y a quelque chose.
 pub(super) fn le_cadre_est_a_cote(app: &mut GlucoseApp) -> Option<String> {
+    if app.store.k_fige.is_some() && !app.is_dragging_item {
+        return Some("la main ne tient plus rien, et les échelles restent figées".into());
+    }
     let choisis = app.store.selected_annotation_ids.len()
         + app.store.selected_image_ids.len()
         + app.store.selected_folder_ids.len();
@@ -41,13 +44,10 @@ pub(super) fn le_cadre_est_a_cote(app: &mut GlucoseApp) -> Option<String> {
     }
     let mut dessines = CADRES_DESSINES.with(|c| c.borrow().clone());
     dessines.dedup();
-    // Entré dans une minimisée, on la voit à sa taille vraie. Tant qu'un geste est ouvert, une échelle attend qu'il finisse : les
-    // nœuds se voient alors par la carte du rendu.
-    let vraie = carte_des_reductions(app.store.active_board()?, app.focus.membrane());
-    let carte = match app.store.in_live_edit() {
-        true => app.renderer.reduites.carte().cloned(),
-        false => vraie,
-    };
+    // Entré dans une minimisée, on la voit à sa taille vraie. Tant que la main tient un nœud, les échelles restent figées, même
+    // si une commande a déjà clos le geste dans le journal.
+    let (b, figees) = (app.store.active_board()?, app.store.k_fige.as_ref());
+    let carte = carte_des_reductions_figee(b, app.focus.membrane(), figees);
     let attendu = emprise_du_groupe_dessinee(&app.store, carte.as_ref()).map(|(r, _)| {
         let vue = app.store.viewport();
         let (x, y) = vue.vers_l_ecran((r.left, r.top));
@@ -89,8 +89,8 @@ fn singe_368_le_cadre_est_sur_les_noeuds() {
     assert!(dessines > 0, "la règle a vu un cadre");
 }
 
-/// **Un geste tenu, puis lâché** : le contenu d'une minimisée change sous la main. L'échelle attend, et le cadre avec elle, c'est
-/// juste ; lâché, elle rejoint la vraie, et la règle juge de nouveau.
+/// **Un nœud tenu, puis lâché** : le contenu d'une minimisée change sous la main. L'échelle attend, et le cadre avec elle, c'est
+/// juste, même quand une commande clôt le geste avant la main (graine 91379) ; lâché, elle rejoint la vraie, et la règle juge.
 #[test]
 fn singe_599_le_cadre_se_juge_aussi_au_lacher() {
     use glucose_core::types::{Annotation, MembraneMode};
@@ -114,10 +114,12 @@ fn singe_599_le_cadre_se_juge_aussi_au_lacher() {
     app.store.select_annotation("n1".into(), false);
     app.store.select_annotation("n2".into(), true);
     assert_eq!(le_cadre_est_a_cote(&mut app), None);
-    app.store.begin_live_edit();
+    app.init_item_drag(650.0, 950.0);
     app.store.add_annotation(&b, note("loin", 4_000.0));
     assert_eq!(le_cadre_est_a_cote(&mut app), None, "tenu");
     app.store.end_live_edit();
+    assert_eq!(le_cadre_est_a_cote(&mut app), None, "clos, encore tenu");
+    app.finish_item_drag();
     // L'échelle glisse 200 ms vers la vraie : la règle attend le repos.
     let _ = le_cadre_est_a_cote(&mut app);
     std::thread::sleep(std::time::Duration::from_millis(300));

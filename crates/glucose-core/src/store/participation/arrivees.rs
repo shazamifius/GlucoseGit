@@ -116,13 +116,17 @@ impl Store {
         super::super::undo::oublier_les_retires(self, &retires);
         self.reposer_mes_portes(portes);
         if change {
-            // Un pair d'une autre version peut sortir du monde : ramené, dit (fiche 405 § 6.4).
-            self.ramener_au_monde();
-            self.settle_navigation();
-            self.bump_version();
+            self.le_monde_a_change();
         }
         self.ranger_mes_doubles(doubles);
         rencontres
+    }
+
+    /// Ce qui est arrivé a changé le monde. Un pair d'une autre version peut en sortir : ramené, dit (fiche 405 § 6.4).
+    fn le_monde_a_change(&mut self) {
+        self.ramener_au_monde();
+        self.settle_navigation();
+        self.bump_version();
     }
 
     /// **La salle retire un rideau que j'ai ouvert d'ici** — ma reprise lui est arrivée, ou un autre de mes appareils l'a
