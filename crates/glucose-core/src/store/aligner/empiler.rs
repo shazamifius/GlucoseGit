@@ -12,7 +12,7 @@
 //! **L'ordre est celui où elles se tiennent**, de gauche à droite, comme « Distribuer en ligne » : la
 //! première dessous, la dernière devant. L'aller et retour garde donc leur suite.
 
-use super::super::journal::{Edit, Slot};
+use super::super::journal::{Edit, Placeur, Slot};
 use super::super::Store;
 use super::{proche, Unite};
 use crate::geometry::Rect;
@@ -41,7 +41,7 @@ impl Store {
         self.begin_live_edit();
         // L'ordre d'abord : un canevas partagé nomme un déplacement par les rangs d'après le geste.
         self.monter_dans_l_ordre(board_id, &ids);
-        self.deplacer_les_unites(board_id, &deplacements);
+        self.deplacer_les_unites(board_id, &deplacements, Placeur::Empiler);
         self.end_live_edit();
         ids.len()
     }

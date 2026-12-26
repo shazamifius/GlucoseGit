@@ -314,3 +314,95 @@ fn ranger_380_deux_tris_n_en_font_qu_un() {
     assert_eq!(retires.len(), 1);
     assert!(retires[0].par == Placeur::Trier && retires[0].a_refaire);
 }
+
+/// Choisit ces nœuds, et rien d'autre.
+fn choisir(s: &mut Store, notes: &[&str], images: &[&str]) {
+    s.clear_selection();
+    for id in notes {
+        s.select_annotation(id.to_string(), true);
+    }
+    for id in images {
+        s.select_image(id.to_string(), true);
+    }
+}
+
+/// Deux appareils font ce geste au même moment, chacun à sa façon : celui d'Alice reste, celui de Bob se retire et se dit.
+fn le_premier_reste<T: PartialEq + std::fmt::Debug>(
+    par: Placeur,
+    (mut salle, mut tous): (Salle, Vec<Store>),
+    lire: impl Fn(&Store) -> T,
+    geste: impl Fn(&mut Store, bool),
+) {
+    let avant = lire(&tous[0]);
+    for (k, s) in tous.iter_mut().enumerate() {
+        s.partager_les_gestes();
+        geste(s, k == 0);
+        assert_ne!(lire(s), avant, "{par:?} : l'épreuve déplace quelque chose");
+    }
+    let voulu = lire(&tous[0]);
+    finir(&mut salle, &mut tous);
+    assert_eq!(lire(&tous[0]), voulu, "{par:?}, chez Alice");
+    assert_eq!(lire(&tous[1]), voulu, "{par:?}, chez Bob");
+    let retires = &(tous[1].partage.as_ref().expect("partagé"))
+        .rangements
+        .retires;
+    let vus: Vec<_> = retires.iter().map(|r| (r.par, r.a_refaire)).collect();
+    assert_eq!(vus, [(par, true)]);
+}
+
+/// **« Aligner » et « Distribuer » suivent la même règle** : deux fois le même alignement envoyait les nœuds deux fois trop loin.
+#[test]
+fn ranger_380_deux_alignements_n_en_font_qu_un() {
+    use crate::store::{Bord, Rangee};
+    let notes = &NOMS[1..];
+    for bord_de_bob in [Bord::Gauche, Bord::Droite] {
+        le_premier_reste(Placeur::Aligner, scene(2), boites, |s, alice| {
+            choisir(s, notes, &[]);
+            let bord = if alice { Bord::Gauche } else { bord_de_bob };
+            s.aligner_la_selection(T, bord);
+        });
+    }
+    le_premier_reste(Placeur::Distribuer, scene(2), boites, |s, alice| {
+        choisir(s, notes, &[]);
+        s.distribuer_la_selection(T, Rangee::Colonne, if alice { 50.0 } else { 90.0 });
+    });
+}
+
+/// **« Empiler » aussi**, places et ordre des images ; et « Trier » quand il range des membranes.
+#[test]
+fn ranger_380_deux_eventails_ou_deux_tris_de_membranes_n_en_font_qu_un() {
+    let (mut salle, mut tous) = scene(2);
+    let noms = ["i", "j", "k"];
+    for (k, id) in noms.into_iter().enumerate() {
+        let photo = BoardImage::new(id, 20_000.0 + 700.0 * k as f64, 0.0, 300.0, 200.0);
+        tous[0].add_image(T, photo);
+    }
+    finir(&mut salle, &mut tous);
+    let photos = |s: &Store| -> Vec<(String, Rect)> {
+        let b = s.board(T).expect("là");
+        b.images
+            .iter()
+            .map(|i| (i.id.clone(), i.bounds()))
+            .collect()
+    };
+    le_premier_reste(Placeur::Empiler, (salle, tous), photos, |s, alice| {
+        choisir(s, &[], if alice { &noms } else { &noms[..2] });
+        s.empiler_la_selection(T);
+    });
+
+    let (mut salle, mut tous) = scene(2);
+    let membranes = ["m", "m2", "m3"];
+    for (k, id) in membranes.into_iter().enumerate().skip(1) {
+        let y = 5000.0 + 1500.0 * k as f64;
+        tous[0].add_annotation(
+            T,
+            Annotation::membrane(id, 3000.0 + 90.0 * k as f64, y, 900.0, 600.0),
+        );
+    }
+    finir(&mut salle, &mut tous);
+    let cadres = |s: &Store| membranes.map(|id| s.project.annotation(T, id).expect("là").bounds());
+    let ids = membranes.map(String::from);
+    le_premier_reste(Placeur::Trier, (salle, tous), cadres, |s, alice| {
+        s.ranger_les_membranes(T, &ids, if alice { 40.0 } else { 80.0 }, 3);
+    });
+}

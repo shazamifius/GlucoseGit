@@ -136,7 +136,7 @@ impl Store {
                 self.record_as_one_gesture(vec![t]);
             }
         }
-        self.end_live_edit();
+        self.end_live_edit_etiquete(Etiquette::Place(Placeur::Trier));
         combien
     }
 

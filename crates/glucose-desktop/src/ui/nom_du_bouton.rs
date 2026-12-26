@@ -2,7 +2,8 @@
 //! le dit dessous. Un outil ne se devine pas à son dessin, et sa touche ne se découvrait nulle part.
 //!
 //! La souris qui traverse la barre pour aller ailleurs ne fait rien paraître. Un clic fait taire la bulle : on sait
-//! déjà ce qu'on vient de choisir. Au doigt, jamais — il n'y a pas de survol, et le rail écrit déjà les noms.
+//! déjà ce qu'on vient de choisir. Au doigt, il n'y a pas de survol : tenir l'icône le dit (`interactions/toucher/bouton.rs`), et
+//! le rail écrit déjà les noms.
 //!
 //! **Deux mots presque pareils disent ce qui les sépare** (fiche 587) : « Ranger » et « Trier », même écrits dans la barre.
 
@@ -82,6 +83,13 @@ impl NomDuBouton {
     /// La souris s'est arrêtée assez longtemps.
     pub fn parler(&mut self) {
         self.dit = true;
+    }
+
+    /// Un doigt tient ce bouton : son nom, tout de suite.
+    pub fn dire(&mut self, b: &TopbarButtonDef) {
+        self.suivre(None, Instant::now());
+        self.suivre(Some(b), Instant::now());
+        self.parler();
     }
 
     /// Un clic, une touche : plus un mot sur ce bouton. Rend si l'image change.

@@ -13,11 +13,11 @@
 //! * **ce qu'une membrane emporte** — sa place dans sa membrane n'a pas changé ; seule la membrane
 //!   déplacée, si un agent l'a posée, est nommée ;
 //! * **ce que pousse un texte qu'il écrit** (POUSSER-145) : un pas de saisie (`etiquette`), pas un
-//!   avis sur la place — ni ce que déplace « Ranger » ;
+//!   avis sur la place — ni ce que déplace « Ranger ». Aligner, distribuer ou empiler en est un ;
 //! * les flèches, qui suivent leurs bouts ; ce que l'humain a déjà fait sien (MAIN-1) ; le geste
 //!   d'un agent.
 
-use glucose_core::store::journal::{Ecrit, Edit, Main};
+use glucose_core::store::journal::{Ecrit, Edit, Etiquette, Main};
 use glucose_core::types::{Annotation, Project};
 use std::collections::{HashMap, HashSet};
 
@@ -92,7 +92,12 @@ fn d_un_geste(
     (projet, decalages): (&Project, &Decalages),
     d_un_agent: impl Fn(&str) -> bool,
 ) -> Option<(Vec<String>, String)> {
-    if ecrit.main != Main::Humain || ecrit.etiquette.is_some() {
+    let un_avis = match ecrit.etiquette {
+        None => true,
+        Some(Etiquette::Place(par)) => par.suit_la_main(),
+        Some(_) => false,
+    };
+    if ecrit.main != Main::Humain || !un_avis {
         return None;
     }
     let mut lignes: Vec<(String, String)> = Vec::new();

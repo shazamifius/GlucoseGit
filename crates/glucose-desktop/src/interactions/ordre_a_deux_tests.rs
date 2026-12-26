@@ -65,13 +65,13 @@ fn retailler_le_cadre(app: &mut GlucoseApp) {
     });
 }
 
-/// Bob pousse la réponse de 40 vers la droite.
-fn le_pas_de_bob(app: &GlucoseApp) -> GestePartage {
+/// Bob pousse ce nœud de 40 vers la droite.
+fn le_pas_de_bob(app: &GlucoseApp, id: &str) -> GestePartage {
     let pas = Deplacement {
         board: app.store.project.active_board_id.clone(),
         delta: (40.0, 0.0),
         images: Vec::new(),
-        annotations: vec!["r9".into()],
+        annotations: vec![id.into()],
         bouts: Vec::new(),
         folders: Vec::new(),
     };
@@ -89,7 +89,7 @@ fn ranger_380_retire_il_se_dit_et_se_refait() {
     ranger(&mut app);
     assert_eq!(boite(&app, "r9").left, boite(&app, "r8").left);
     retailler_le_cadre(&mut app);
-    let bob = le_pas_de_bob(&app);
+    let bob = le_pas_de_bob(&app, "r9");
     la_salle_repond(&mut app, &mut n, vec![bob]);
     assert_eq!(
         boite(&app, "r9").left,
@@ -123,7 +123,7 @@ fn ranger_380_un_revenir_retire_rend_son_bouton() {
     assert_ne!(range.0, r8);
     appuyer_sur_revenir(&mut app, ecran);
     assert_eq!(boite(&app, "r8"), r8);
-    let bob = le_pas_de_bob(&app);
+    let bob = le_pas_de_bob(&app, "r9");
     la_salle_repond(&mut app, &mut n, vec![bob]);
     app.dire_les_croisements(Vec::new(), 0);
     assert_eq!(boite(&app, "r8"), range.0, "rangé de nouveau");
@@ -162,7 +162,7 @@ fn ranger_380_un_rangement_remis_n_est_pas_d_une_main() {
     la_salle_repond(&mut app, &mut n, Vec::new());
     appuyer_sur_revenir(&mut app, (1440.0, 900.0));
     retailler_le_cadre(&mut app);
-    let bob = le_pas_de_bob(&app);
+    let bob = le_pas_de_bob(&app, "r9");
     la_salle_repond(&mut app, &mut n, vec![bob]);
     app.dire_les_croisements(Vec::new(), 0);
     app.consigner();
@@ -174,4 +174,29 @@ fn ranger_380_un_rangement_remis_n_est_pas_d_une_main() {
     app.consigner();
     ranger(&mut app);
     assert_eq!(boite(&app, "r9").left, boite(&app, "r8").left);
+}
+
+/// **« Disposer en colonnes » suit la même règle** : croisé, il se retire tout entier et le dit ; demandé par une IA, il se retire
+/// sans rien me dire.
+#[test]
+fn ranger_380_des_colonnes_croisees_se_retirent() {
+    for une_ia in [false, true] {
+        let (mut app, mut n) = un_fil_partage();
+        let noms = ["m", "q", "r", "r8", "r9"];
+        let ou = |app: &GlucoseApp| noms.map(|id| boite(app, id));
+        let mut voulu = ou(&app);
+        let (touche, rang) = if une_ia { ("r", 2) } else { ("r9", 4) };
+        match une_ia {
+            true => poser(&mut app, "glucose_disposer", r#"{"dans":"m"}"#),
+            false => app.disposer_en_colonnes(),
+        }
+        assert_ne!(ou(&app)[rang].left, voulu[rang].left, "il a bougé");
+        let bob = le_pas_de_bob(&app, touche);
+        la_salle_repond(&mut app, &mut n, vec![bob]);
+        voulu[rang].left += 40.0;
+        assert_eq!(ou(&app), voulu, "le pas de Bob, seul ; une IA : {une_ia}");
+        let dit = app.dire_les_rangements_retires().map(|(dit, _)| dit);
+        let phrase = "Quelqu'un a déplacé ces blocs en même temps. Clique encore sur « Disposer en colonnes ».";
+        assert_eq!(dit, (!une_ia).then(|| phrase.to_string()));
+    }
 }

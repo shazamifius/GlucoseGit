@@ -8,6 +8,7 @@
 
 use crate::app::GlucoseApp;
 use glucose_core::store::colonnes::ADisposer;
+use glucose_core::store::journal::{Etiquette, Placeur};
 
 impl GlucoseApp {
     /// **La proportion de l'écran utile** : la largeur de la fenêtre sur sa hauteur sous la bande.
@@ -37,7 +38,8 @@ impl GlucoseApp {
                 }
             }
         }
-        self.store.end_live_edit();
+        // À deux, elles ne valent que pour les places lues (🐞 380).
+        (self.store).end_live_edit_etiquete(Etiquette::Place(Placeur::Colonnes));
         self.sonder();
         if quoi == ADisposer::Tableau {
             self.cadrer(false);

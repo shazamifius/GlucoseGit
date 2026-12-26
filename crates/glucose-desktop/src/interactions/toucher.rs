@@ -27,6 +27,7 @@
 //! ([`Toucher::souris_simulee`]).
 
 mod bord;
+mod bouton;
 mod plusieurs;
 
 use crate::app::GlucoseApp;
@@ -43,6 +44,8 @@ pub struct Toucher {
     pub doigts: Doigts,
     /// Le doigt posé dans la bande du geste retour, qui attend.
     au_bord: Option<bord::Retenu>,
+    /// Le doigt posé sur une icône sans mot, qui attend le lever.
+    sur_un_bouton: Option<bouton::Tenu>,
     /// **Le système simule-t-il encore la souris des doigts ?** Vrai sous Windows quand la
     /// procédure qui l'écarte n'a pas pu se poser (fiche 212) : les doigts ne passent alors pas
     /// par ici, sinon tout arriverait deux fois.
@@ -152,7 +155,8 @@ impl GlucoseApp {
 
     /// Le même, sans le `Touch` de winit, qui ne se construit pas hors de la boucle.
     fn un_doigt(&mut self, id: u64, phase: TouchPhase, ici: (f64, f64)) {
-        if self.retenir_au_bord(id, phase, ici) {
+        // L'icône d'abord : une annulation du système ne la presse pas non plus.
+        if self.tenir_un_bouton(id, phase, ici) || self.retenir_au_bord(id, phase, ici) {
             return;
         }
         match phase {
@@ -255,6 +259,7 @@ impl GlucoseApp {
     /// **L'appui long a pris : c'est le clic droit du doigt** (APPUI-1, fiche 57). Le geste
     /// que le doigt avait commencé se termine sur place — un toucher —, puis :
     ///
+    /// * une icône sans mot dit son nom ([`bouton`]) ;
     /// * sur une question, rien ne répond ;
     /// * dans le texte qu'on écrit, le mot sous le doigt se sélectionne, comme partout sous
     ///   Android ;
@@ -268,7 +273,7 @@ impl GlucoseApp {
         // Le doigt ne mène plus de geste : se lever ne fera plus rien.
         self.toucher.doigts.seul = false;
         crate::plateforme::doigt::sentir_l_appui();
-        if self.appui_long_sur_la_question() {
+        if self.nommer_le_bouton_tenu() || self.appui_long_sur_la_question() {
             return;
         }
         let ici = self.mouse_pos;

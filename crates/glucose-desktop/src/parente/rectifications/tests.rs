@@ -341,6 +341,34 @@ fn rectif_2_deplacer_ce_qu_un_agent_a_pose_s_ecrit() {
     );
 }
 
+/// **Aligner ce qu'une IA a posé est un avis sur sa place** ; ranger en colonnes n'en est pas un, c'est un calcul (🐞 380).
+#[test]
+fn rectif_2_aligner_s_ecrit_disposer_en_colonnes_non() {
+    let (mut app, _d, board) = application("rectif-2-aligner");
+    app.store.journal.main = Main::Agent("squelette".into());
+    for (id, x, y) in [("a", 0.0, 0.0), ("b", 700.0, 900.0), ("c", 5000.0, 90.0)] {
+        app.store
+            .add_annotation(&board, Annotation::text(id, x, y, id));
+    }
+    app.store.journal.main = Main::Humain;
+    app.consigner();
+    app.store.clear_selection();
+    let avant = app.store.project.clone();
+    app.disposer_en_colonnes();
+    assert_ne!(app.store.project, avant, "les colonnes ont bougé");
+    app.consigner();
+    assert!(rectifications(&mut app).0.is_empty());
+
+    app.store.select_annotation("a".into(), true);
+    app.store.select_annotation("c".into(), true);
+    let bougent = app
+        .store
+        .aligner_la_selection(&board, glucose_core::store::Bord::Bas);
+    assert!(bougent > 0);
+    app.consigner();
+    assert_eq!(rectifications(&mut app).0.len(), 1);
+}
+
 /// **Ce que pousse un texte qu'il écrit n'est pas son intention** (POUSSER-145) : un pas de saisie
 /// qui déplace le nœud d'un agent n'écrit rien ; le même geste, hors saisie, s'écrit.
 #[test]

@@ -378,5 +378,119 @@
    "--lib",
    "ranger_380"
   ]
+ },
+ {
+  "nom": "🐞 380 : « Aligner », « Distribuer » et « Empiler » ajoutent leurs pas",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "self.end_live_edit_etiquete(Etiquette::Place(par));",
+  "apres": "let _ = par;\n        self.end_live_edit();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : « Trier » des membranes ajoute ses pas",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "        self.end_live_edit_etiquete(Etiquette::Place(Placeur::Trier));\n        combien",
+  "apres": "        self.end_live_edit();\n        combien",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : « Disposer en colonnes » ajoute ses pas",
+  "fichier": "crates/glucose-desktop/src/interactions/colonnes.rs",
+  "avant": "(self.store).end_live_edit_etiquete(Etiquette::Place(Placeur::Colonnes));",
+  "apres": "let _ = Etiquette::Place(Placeur::Colonnes);\n        self.store.end_live_edit();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : une IA qui dispose en colonnes ajoute ses pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/disposer.rs",
+  "avant": "s.end_live_edit_etiquete(Etiquette::Place(Placeur::Colonnes));",
+  "apres": "let _ = Etiquette::Place(Placeur::Colonnes);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : aligner n'est plus un avis sur la place",
+  "fichier": "crates/glucose-core/src/store/journal/pas.rs",
+  "avant": "matches!(self, Self::Aligner | Self::Distribuer | Self::Empiler)",
+  "apres": "matches!(self, Self::Empiler)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rectif_2"
+  ]
+ },
+ {
+  "nom": "🐞 380 : ranger en colonnes passe pour un avis",
+  "fichier": "crates/glucose-core/src/store/journal/pas.rs",
+  "avant": "matches!(self, Self::Aligner | Self::Distribuer | Self::Empiler)",
+  "apres": "!matches!(self, Self::Ranger)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rectif_2"
+  ]
  }
 ]

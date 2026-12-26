@@ -13,6 +13,7 @@
 //! sélection, séparés par un écart — celui du tiroir Ordonner, que la main règle déjà (l'« écart
 //! d'alignement » de PureRef). Une ligne s'aligne en haut, une colonne à gauche.
 
+use super::journal::{Etiquette, Placeur};
 use super::membranes::{est_une_membrane, Emport};
 use super::Store;
 use crate::geometry::Rect;
@@ -81,7 +82,7 @@ impl Store {
     /// **Aligne la sélection sur ce bord**, en un seul geste ; rend combien de nœuds ont bougé.
     pub fn aligner_la_selection(&mut self, board_id: &str, bord: Bord) -> usize {
         let deplacements = self.alignement(board_id, bord);
-        self.deplacer_les_unites(board_id, &deplacements)
+        self.deplacer_les_unites(board_id, &deplacements, Placeur::Aligner)
     }
 
     /// **La distribution changerait-elle quelque chose ?** (APPLIQUE-1)
@@ -93,14 +94,16 @@ impl Store {
     /// nœuds ont bougé.
     pub fn distribuer_la_selection(&mut self, board_id: &str, rangee: Rangee, ecart: f64) -> usize {
         let deplacements = self.distribution(board_id, rangee, ecart);
-        self.deplacer_les_unites(board_id, &deplacements)
+        self.deplacer_les_unites(board_id, &deplacements, Placeur::Distribuer)
     }
 
-    /// **Chaque nœud par son vecteur**, en un seul geste, puis le dépôt dans sa membrane.
+    /// **Chaque nœud par son vecteur**, en un seul geste, puis le dépôt dans sa membrane. À deux, il ne vaut que pour les places
+    /// qu'il a lues (🐞 380).
     fn deplacer_les_unites(
         &mut self,
         board_id: &str,
         deplacements: &[(Unite, (f64, f64))],
+        par: Placeur,
     ) -> usize {
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
             return 0;
@@ -130,7 +133,7 @@ impl Store {
         let n = edits.len();
         self.record_as_one_gesture(edits);
         self.rattacher_la_selection(board_id);
-        self.end_live_edit();
+        self.end_live_edit_etiquete(Etiquette::Place(par));
         n
     }
 

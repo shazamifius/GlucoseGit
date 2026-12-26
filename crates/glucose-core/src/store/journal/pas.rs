@@ -28,7 +28,7 @@ pub enum Etiquette {
     /// Une image glissée et l'original qui la remplace, par le numéro de leur rapatriement (fiche 462). Le fichier
     /// n'attend pas : rien d'autre ne garde la copie si Glucose s'arrête avant l'original.
     Depot(u64),
-    /// Une machine a posé des nœuds : ce n'est pas un avis de l'humain sur leur place. Deux de suite se défont en deux fois.
+    /// Une machine a posé des nœuds, et sait leur place : deux gestes de suite se défont en deux fois.
     Place(Placeur),
 }
 
@@ -39,6 +39,19 @@ pub enum Placeur {
     /// D'un « Ranger », par un geste neuf.
     Revenir,
     Trier,
+    /// « Disposer en colonnes ».
+    Colonnes,
+    Aligner,
+    Distribuer,
+    Empiler,
+}
+
+impl Placeur {
+    /// **La main a-t-elle choisi où vont ses nœuds ?** Alignés, distribués, empilés, ils vont sur la ligne qu'elle a dite : c'est
+    /// son avis sur leur place. Un rangement calcule la sienne.
+    pub fn suit_la_main(self) -> bool {
+        matches!(self, Self::Aligner | Self::Distribuer | Self::Empiler)
+    }
 }
 
 impl Etiquette {

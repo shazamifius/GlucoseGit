@@ -55,5 +55,157 @@
    "--lib",
    "test_topbar"
   ]
+ },
+ {
+  "nom": "au doigt, l'icône ne répond plus",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
+  "avant": "if t.presse && phase == TouchPhase::Ended {",
+  "apres": "if !t.presse && phase == TouchPhase::Ended {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "nom_600"
+  ]
+ },
+ {
+  "nom": "au doigt, une annulation du système presse l'icône",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
+  "avant": "if t.presse && phase == TouchPhase::Ended {",
+  "apres": "if t.presse {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "nom_600"
+  ]
+ },
+ {
+  "nom": "au doigt, une icône quittée se presse quand même",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
+  "avant": "                if loin {",
+  "apres": "                if loin && t.id > 9 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "nom_600"
+  ]
+ },
+ {
+  "nom": "au doigt, un autre doigt laisse l'icône se presser",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
+  "avant": "            self.ne_plus_presser(t);\n            return false;",
+  "apres": "            return false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "nom_600"
+  ]
+ },
+ {
+  "nom": "au doigt, l'icône tenue se tait",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
+  "avant": "            self.ui.nom_du_bouton.dire(&b);",
+  "apres": "            let _ = &b;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "nom_600"
+  ]
+ },
+ {
+  "nom": "au doigt, le nom d'avant reste pendant l'appui",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
+  "avant": "        self.taire_le_nom_du_bouton();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "nom_600"
+  ]
+ },
+ {
+  "nom": "au doigt, l'icône tenue se presse au lever",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
+  "avant": "        self.ne_plus_presser(t);\n        if let Some(b)",
+  "apres": "        if let Some(b)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "nom_600"
+  ]
+ },
+ {
+  "nom": "au doigt, une icône au bord de l'écran ne dit rien",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": "if self.tenir_un_bouton(id, phase, ici) || self.retenir_au_bord(id, phase, ici) {",
+  "apres": "if self.retenir_au_bord(id, phase, ici) || self.tenir_un_bouton(id, phase, ici) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "nom_600"
+  ]
  }
 ]

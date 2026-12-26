@@ -6,6 +6,7 @@ use super::etabli::Etabli;
 use super::{boite_en_json, Args};
 use crate::agents::json::Json;
 use glucose_core::store::agents::Refus;
+use glucose_core::store::journal::{Etiquette, Placeur};
 use glucose_core::types::Annotation;
 
 impl Etabli<'_> {
@@ -21,7 +22,11 @@ impl Etabli<'_> {
         }
         let n = self
             .store
-            .geste_d_agent(|s| Ok::<_, Refus>(s.disposer_en_colonnes(board, membrane, proportion)))
+            .geste_d_agent(|s| {
+                let n = s.disposer_en_colonnes(board, membrane, proportion);
+                s.end_live_edit_etiquete(Etiquette::Place(Placeur::Colonnes));
+                Ok::<_, Refus>(n)
+            })
             .map_err(|r| r.to_string())?;
         let boite = self
             .store

@@ -23,14 +23,19 @@ use std::sync::mpsc;
 
 const ESSAIS: u8 = 3;
 
-/// Mon rangement s'est retiré : la phrase dit ce qu'on sait, pas qui rangeait, et sur quel bouton recliquer.
+/// Mon rangement s'est retiré : la phrase dit ce qu'on sait, pas qui rangeait, et quoi refaire.
 fn croise(par: Placeur) -> String {
-    let bouton = match par {
-        Placeur::Ranger => "Ranger",
-        Placeur::Revenir => "Revenir",
-        Placeur::Trier => "Trier",
+    let refaire = match par {
+        Placeur::Ranger => "Clique encore sur « Ranger »",
+        Placeur::Revenir => "Clique encore sur « Revenir »",
+        Placeur::Trier => "Clique encore sur « Trier »",
+        Placeur::Colonnes => "Clique encore sur « Disposer en colonnes »",
+        // Ceux-là se font aussi au clavier.
+        Placeur::Aligner => "Aligne-les encore",
+        Placeur::Distribuer => "Distribue-les encore",
+        Placeur::Empiler => "Empile-les encore",
     };
-    format!("Quelqu'un a déplacé ces blocs en même temps. Clique encore sur « {bouton} ».")
+    format!("Quelqu'un a déplacé ces blocs en même temps. {refaire}.")
 }
 
 /// Un rangement qui se calcule.
