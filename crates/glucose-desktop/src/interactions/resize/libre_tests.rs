@@ -1,13 +1,14 @@
 //! **TEXT-FIT-3 — un texte libre s'élargit en écrivant** (fiche 197), joué sur le vrai
 //! `GlucoseApp` : on tape, on tire son bord, on défait.
 
-use super::tests::{app, drag_by, press_handle, release, render};
+use super::tests::{app, drag_by, press_handle, release, render, text_card};
 use super::Handle;
 use crate::app::GlucoseApp;
 use crate::interactions::text_edit::keys::Command;
 use crate::renderer::card::libre::LARGEUR_LIBRE;
 use crate::renderer::card::text_card_fit_height;
 use glucose_core::geometry::Rect;
+use glucose_core::store::pousser::{hauteur_de_page, LARGEUR_DE_LECTURE};
 use glucose_core::types::{Annotation, DEFAULT_TEXT_CARD_WIDTH};
 
 fn boite(app: &GlucoseApp, id: &str) -> Rect {
@@ -256,4 +257,35 @@ fn pousser_198_le_double_clic_qui_libere_ecarte_le_voisin() {
     );
     app.store.undo();
     assert_eq!(boite(&app, "voisin"), depart, "un Ctrl+Z");
+}
+
+/// **Tirer le bas d'un très long texte montre plus de lignes, à la hauteur demandée** : il ne se déroule pas d'un coup, et
+/// ne descend pas sous une page.
+#[test]
+fn bug_363_tirer_le_bas_d_une_page_suit_la_main() {
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    let lignes: Vec<String> = (1..=900).map(|i| format!("- ligne {i}")).collect();
+    let mut long = text_card("T1", 0.0, 0.0, LARGEUR_DE_LECTURE, &lignes.join("\n"));
+    let page = hauteur_de_page(LARGEUR_DE_LECTURE);
+    if let Annotation::Text { height, .. } = &mut long {
+        *height = Some(page);
+    }
+    app.store.add_annotation(&board, long);
+    if let Some(b) = app.store.active_board_mut() {
+        b.viewport.scale = 0.25;
+    }
+    render(&mut app);
+    for (pas, voulue) in [(200.0, page + 200.0), (-900.0, page)] {
+        let ici = boite(&app, "T1");
+        press_handle(&mut app, ici, Handle::Bottom);
+        assert!(app.resize_session.is_some(), "la poignée basse existe");
+        drag_by(&mut app, 0.0, pas, 4);
+        release(&mut app);
+        let h = boite(&app, "T1").height;
+        assert!(
+            (h - voulue).abs() < 1.0,
+            "tirée de {pas} : {h}, voulu {voulue}"
+        );
+    }
 }
