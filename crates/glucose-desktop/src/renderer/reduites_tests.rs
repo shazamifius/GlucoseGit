@@ -659,6 +659,26 @@ fn mode_3_un_noeud_tenu_sort_de_la_minimisee_et_reprend_sa_taille() {
     assert!(app.store.project == avant, "il la rend dedans, à sa place");
 }
 
+/// **Quel que soit le nombre de pas déjà dessinés**, la carte se refait quand un nœud tenu sort : après le dépôt, les pas
+/// d'avant se fondent en un seul, et le geste peut se retrouver aussi long qu'à la dernière image.
+#[test]
+fn mode_3_le_rendu_voit_sortir_un_noeud_apres_n_importe_combien_de_pas() {
+    for pas in 1..=6 {
+        let chemin: Vec<_> = (1..=pas)
+            .map(|k| (225.0 + 8.0 * f64::from(k), 325.0))
+            .collect();
+        let (mut app, _) = tenir_la_petite(&chemin);
+        echelle_de_la_grande(&mut app);
+        // Deux mouvements entre deux images : le second fond les pas d'avant.
+        app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(840.0, 350.0));
+        app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(850.0, 350.0));
+        assert_eq!(la_petite(&app).0, None, "{pas} pas : sortie");
+        echelle_de_la_grande(&mut app);
+        let encore = app.renderer.reduites.de("petite").is_some();
+        assert!(!encore, "{pas} pas : dessinée encore réduite");
+    }
+}
+
 /// **Entrer puis ressortir sans lâcher ne change rien** : la main revient où elle a pris, le nœud
 /// retrouve son appartenance et (à un pixel d'écran près) sa place.
 #[test]
