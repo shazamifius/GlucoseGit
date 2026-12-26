@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "CLIQUET 14 — un crate ne voit plus ceux qu'il compile",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "        a_voir.extend(voisins.filter_map(|v| v.split('\"').next().map(str::to_string)));",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "cliquet_14_les_sabotages_hors"
+  ]
+ },
+ {
+  "nom": "CLIQUET 14 — un sabotage à plusieurs fichiers n'est plus jugé",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "                Some(r) => r.iter().filter_map(|r| r.get(\"fichier\").map(mot)).collect(),",
+  "apres": "                Some(_) => Vec::new(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "cliquet_14_les_sabotages_hors"
+  ]
+ },
+ {
+  "nom": "CLIQUET 14 — un seul fichier hors de vue suffit",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "casses.iter().all(dehors)",
+  "apres": "casses.iter().any(dehors)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "cliquet_14_les_sabotages_hors"
+  ]
+ },
+ {
+  "nom": "CLIQUET 14 — un sabotage hors de vue ne se dit plus",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "crate_.is_some_and(|c| c != \"glucose-android\" && !vus.contains(c))",
+  "apres": "crate_.is_some_and(|c| !vus.contains(c) && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "cliquet_14_les_sabotages_hors"
+  ]
+ },
+ {
+  "nom": "CLIQUET 14 — une page se juge comme du code",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "crate_.is_some_and(|c| c != \"glucose-android\" && !vus.contains(c))",
+  "apres": "crate_.is_none_or(|c| !vus.contains(c))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "cliquet_14_les_sabotages_hors"
+  ]
+ },
+ {
+  "nom": "CLIQUET 14 — le code d'Android se juge comme du code d'ici",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "c != \"glucose-android\" && ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "cliquet_14_les_sabotages_hors"
+  ]
+ }
+]

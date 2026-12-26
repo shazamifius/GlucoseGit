@@ -1542,6 +1542,103 @@ fn test_cliquet_14_le_compte_des_perdus_sur_un_depot_temoin() {
     );
 }
 
+/// Les crates qu'un crate du dépôt compile avec lui, le sien compris : ses `path = "../…"`, de proche en proche.
+fn crates_compiles_avec(racine: &Path, nom: &str) -> BTreeSet<String> {
+    let mut vus = BTreeSet::new();
+    let mut a_voir = vec![nom.to_string()];
+    while let Some(c) = a_voir.pop() {
+        let manifeste = racine.join("crates").join(&c).join("Cargo.toml");
+        if !vus.insert(c) {
+            continue;
+        }
+        let texte = fs::read_to_string(manifeste).unwrap_or_default();
+        let voisins = texte.split("path = \"../").skip(1);
+        a_voir.extend(voisins.filter_map(|v| v.split('"').next().map(str::to_string)));
+    }
+    vus
+}
+
+/// Les sabotages dont la commande ne compile aucun des fichiers qu'ils cassent : `cargo test -p glucose-core`
+/// sur du code de `glucose-desktop`. L'épreuve passe toujours, et la garde n'est prouvée par personne.
+fn sabotages_hors_de_vue(racine: &Path) -> Vec<String> {
+    use glucose_desktop::agents::json::Json;
+    let mut hors = Vec::new();
+    for e in fs::read_dir(racine.join("outils").join("sabotages")).expect("les sabotages") {
+        let f = e.expect("une entrée se lit").path();
+        if f.extension().is_none_or(|x| x != "json") {
+            continue;
+        }
+        let texte = fs::read_to_string(&f).expect("un fichier de sabotages se lit");
+        let liste = Json::lire(&texte).unwrap_or_else(|e| panic!("{} : {e}", court(&f)));
+        for sab in liste.as_liste().expect("une liste de sabotages") {
+            let mot = |j: &Json| j.as_str().unwrap_or_default().to_string();
+            let mots = |c: &str| sab.get(c).and_then(Json::as_liste);
+            let cmd: Vec<String> = mots("cmd").unwrap_or_default().iter().map(mot).collect();
+            let vus: BTreeSet<String> = cmd
+                .windows(2)
+                .filter(|d| d[0] == "-p" && racine.join("crates").join(&d[1]).is_dir())
+                .flat_map(|d| crates_compiles_avec(racine, &d[1]))
+                .collect();
+            let casses: Vec<String> = match mots("remplacements") {
+                Some(r) => r.iter().filter_map(|r| r.get("fichier").map(mot)).collect(),
+                None => sab.get("fichier").map(mot).into_iter().collect(),
+            };
+            // Hors de `crates/` (une page, un script), et pour Android, que rien ne compile ici, l'épreuve lit le
+            // fichier comme un texte : la commande n'en dit rien.
+            let dehors = |c: &String| {
+                let crate_ = c.strip_prefix("crates/").and_then(|c| c.split('/').next());
+                crate_.is_some_and(|c| c != "glucose-android" && !vus.contains(c))
+            };
+            if !vus.is_empty() && !casses.is_empty() && casses.iter().all(dehors) {
+                let nom = sab.get("nom").map(mot).unwrap_or_default();
+                hors.push(format!("{} : {nom}", court(&f)));
+            }
+        }
+    }
+    hors
+}
+
+/// **Un sabotage se joue là où son code se compile.** Un échec : corriger le `-p` de sa commande, puis le rejouer.
+#[test]
+fn test_cliquet_14_un_sabotage_se_joue_ou_son_code_se_compile() {
+    let hors = sabotages_hors_de_vue(&racine_du_workspace());
+    assert!(hors.is_empty(), "épreuves aveugles : {hors:#?}");
+}
+
+/// Sur un dépôt témoin : le haut voit le bas, le bas ne voit pas le haut, une page se lit de partout.
+#[test]
+fn test_cliquet_14_les_sabotages_hors_de_vue_sur_un_depot_temoin() {
+    let racine =
+        std::env::temp_dir().join(format!("glucose-cliquet-14-vue-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&racine);
+    for (nom, deps) in [("bas", ""), ("milieu", "../bas"), ("haut", "../milieu")] {
+        let d = racine.join("crates").join(nom);
+        fs::create_dir_all(&d).expect("un crate témoin");
+        fs::write(d.join("Cargo.toml"), format!("x = {{ path = \"{deps}\" }}"))
+            .expect("son manifeste");
+    }
+    fs::create_dir_all(racine.join("outils").join("sabotages")).expect("le dépôt témoin");
+    let sab = |nom: &str, fichier: &str, cmd: &str| {
+        format!(r#"{{"nom": "{nom}", "fichier": "{fichier}", "cmd": [{cmd}]}}"#)
+    };
+    let sabotages = [
+        sab("aveugle", "crates/haut/a.rs", r#""cargo", "test", "-p", "bas""#),
+        sab("vu de loin", "crates/bas/a.rs", r#""cargo", "test", "-p", "haut""#),
+        sab("chez lui", "crates/bas/a.rs", r#""cargo", "test", "-p", "bas""#),
+        sab("une page", "PAGE.md", r#""cargo", "test", "-p", "bas""#),
+        sab("lu", "crates/glucose-android/a.rs", r#""cargo", "test", "-p", "bas""#),
+        sab("sans crate", "crates/haut/a.rs", r#""node", "a.mjs""#),
+        r#"{"nom": "à deux", "cmd": ["-p", "bas"], "remplacements": [{"fichier": "crates/haut/a.rs"}, {"fichier": "crates/bas/a.rs"}]}"#.to_string(),
+        r#"{"nom": "aveugle à deux", "cmd": ["-p", "bas"], "remplacements": [{"fichier": "crates/haut/a.rs"}, {"fichier": "crates/milieu/a.rs"}]}"#.to_string(),
+    ];
+    let page = racine.join("outils").join("sabotages").join("t.json");
+    fs::write(page, format!("[{}]", sabotages.join(", "))).expect("t.json");
+    let hors = sabotages_hors_de_vue(&racine);
+    let _ = fs::remove_dir_all(&racine);
+    let noms: Vec<_> = hors.iter().filter_map(|h| h.split(" : ").last()).collect();
+    assert_eq!(noms, ["aveugle", "aveugle à deux"], "{hors:#?}");
+}
+
 // ── Cliquet 15 : le bas ne nomme jamais le haut ─────────────────────────────────
 
 /// **Les liens « à rebours » que l'audit de l'architecture a coupés** (11/12/2026) :
