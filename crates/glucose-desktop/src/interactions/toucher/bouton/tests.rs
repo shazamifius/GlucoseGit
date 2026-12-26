@@ -31,6 +31,16 @@ fn jouer(app: &mut GlucoseApp, id: u64, gestes: &[(TouchPhase, (f64, f64))]) {
     }
 }
 
+/// Quelques images passent : un doigt lâché en mouvement ferait encore glisser le canevas.
+fn images(app: &mut GlucoseApp) {
+    let mut t = std::time::Instant::now();
+    for _ in 0..8 {
+        t += std::time::Duration::from_millis(8);
+        app.horloge.presentee(t, true);
+        app.bouger_la_camera(1280, 720);
+    }
+}
+
 /// Le doigt tient jusqu'à l'échéance.
 fn tenir(app: &mut GlucoseApp) {
     let appui = app.toucher.appui.as_mut().expect("un appui attend");
@@ -89,9 +99,12 @@ fn nom_600_un_doigt_qui_part_ne_presse_rien() {
         &[(Started, ici), (Moved, loin), (Moved, ici), (Ended, ici)],
         &[(Started, ici), (Cancelled, ici)],
     ];
+    let vue = app.store.viewport();
     for gestes in partis {
         jouer(&mut app, 1, gestes);
         assert_eq!(app.ui.active_tool, ActiveTool::Select, "{gestes:?}");
+        images(&mut app);
+        assert_eq!(app.store.viewport(), vue, "le canevas ne suit pas");
         assert!(app.toucher.appui.is_none(), "rien n'attend plus");
     }
     jouer(&mut app, 1, &[(Started, ici)]);

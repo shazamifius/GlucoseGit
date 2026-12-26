@@ -362,3 +362,29 @@ fn rester_596_nommer_une_autre_membrane_l_y_envoie() {
         .expect("dit");
     assert_eq!(faits[0].membrane.as_deref(), Some("m"));
 }
+
+/// **Sorti d'une minimisée, ce qu'il y couvrait ne compte plus** : au dedans, sa place se lit dans un autre cadre. Un voisin du
+/// dehors qui a par hasard les mêmes nombres n'était pas couvert, et ne se couvre pas davantage à la sortie.
+#[test]
+fn rester_596_sortir_d_une_minimisee_ne_recouvre_rien() {
+    let r = Rect::new;
+    let mut s = Store::new("596");
+    let b = s.project.active_board_id.clone();
+    let mut m = membrane("m", r(0.0, 0.0, 300.0, 200.0), None);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    s.project.boards[0].annotations = vec![
+        m,
+        texte("lui", r(1500.0, 900.0, 300.0, 300.0), Some("m")),
+        texte("voisin", r(1700.0, 900.0, 50_000.0, 300.0), None),
+    ];
+    // Moins sur le bout du voisin que ce que ses nombres du dedans en couvraient.
+    let ou = (51_640.0, 900.0);
+    s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, "lui", ou))
+        .expect("dit");
+    let chez = s.project.annotation(&b, "lui").expect("là").membrane_id();
+    assert_eq!(chez, None, "il en est sorti");
+    let ici = |id: &str| s.boite_d_un_noeud(&b, id).expect("là");
+    assert!(!ici("lui").overlaps(ici("voisin")), "{:?}", ici("lui"));
+}
