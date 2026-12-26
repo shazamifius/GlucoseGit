@@ -28,7 +28,7 @@
 //! l'emporte : le dernier numéro de la salle gagne (Figma, par propriété). Un élément qu'un autre a
 //! retiré est **absent** : sa modification ne le ressuscite pas.
 
-use super::par_propriete::{entier, Lecture, ParPropriete};
+use super::par_propriete::{Lecture, ParPropriete};
 use super::{portes_ouvertes, Bouts, Edit, Slot, Transaction, Whole};
 use crate::types::{
     Annotation, Board, BoardImage, CanvasFolder, Domain, Preset, Project, Storyboard,
@@ -263,10 +263,7 @@ impl<T: Nomme + ParPropriete> Slot<T> {
                 };
                 let (realisee, pris) = match apres {
                     Some(v) => {
-                        let (fondu, pris) = match lecture {
-                            Lecture::ParChamp => T::fondre(&liste[i], avant, v),
-                            Lecture::NoeudEntier => entier(&liste[i], avant, v),
-                        };
+                        let (fondu, pris) = T::lire(lecture, &liste[i], avant, v);
                         let ancien = std::mem::replace(&mut liste[i], fondu.clone());
                         (Slot::changed(i, ancien, fondu), pris)
                     }

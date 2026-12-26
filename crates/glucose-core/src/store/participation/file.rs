@@ -85,3 +85,9 @@ pub(super) fn rebaser(
     emporter_les_fleches_orphelines(projet, &mut tx);
     (tx, chez_moi, les_miens)
 }
+
+#[cfg(test)]
+mod cases_tests;
+
+#[cfg(test)]
+mod blocs_tests;

@@ -20,20 +20,32 @@ pub fn fondre_les_rideaux(
     avant: &[MembraneCurtain],
     apres: &[MembraneCurtain],
 ) -> (Vec<MembraneCurtain>, bool) {
+    fondre_par_nom(present, avant, apres, |c| &c.id, est_un_squelette)
+}
+
+/// La même règle, pour toute liste dont chaque élément a un nom. `muet` : son retrait ne prend rien à personne.
+pub fn fondre_par_nom<T: Clone + PartialEq>(
+    present: &[T],
+    avant: &[T],
+    apres: &[T],
+    nom: fn(&T) -> &str,
+    muet: fn(&T) -> bool,
+) -> (Vec<T>, bool) {
+    let rang = |liste: &[T], id: &str| liste.iter().position(|c| nom(c) == id);
     let mut fondu = present.to_vec();
     let mut croise = false;
-    for a in avant.iter().filter(|a| rang(apres, &a.id).is_none()) {
-        if let Some(i) = rang(&fondu, &a.id) {
-            croise |= !est_un_squelette(a) && fondu[i] != *a;
+    for a in avant.iter().filter(|a| rang(apres, nom(a)).is_none()) {
+        if let Some(i) = rang(&fondu, nom(a)) {
+            croise |= !muet(a) && fondu[i] != *a;
             fondu.remove(i);
         }
     }
     for (k, z) in apres.iter().enumerate() {
-        let a = avant.iter().find(|a| a.id == z.id);
+        let a = avant.iter().find(|a| nom(a) == nom(z));
         if a == Some(z) {
             continue;
         }
-        match rang(&fondu, &z.id) {
+        match rang(&fondu, nom(z)) {
             Some(i) => {
                 croise |= fondu[i] != *z && a.is_none_or(|a| fondu[i] != *a);
                 fondu[i] = z.clone();
@@ -41,24 +53,16 @@ pub fn fondre_les_rideaux(
             // Retiré ici : il le reste, comme un nœud retiré qu'un autre change.
             None if a.is_some() => {}
             None => {
-                let i = place(&fondu, apres, k);
-                fondu.insert(i, z.clone());
+                // Sa place : après le dernier de ceux qui le précèdent dans le geste, sinon avant le premier de ceux qui le
+                // suivent, sinon à la fin.
+                let avant = (apres[..k].iter().rev()).find_map(|c| rang(&fondu, nom(c)));
+                let suivant = || (apres[k + 1..].iter()).find_map(|c| rang(&fondu, nom(c)));
+                let i = avant.map(|i| i + 1).or_else(suivant);
+                fondu.insert(i.unwrap_or(fondu.len()), z.clone());
             }
         }
     }
     (fondu, croise)
-}
-
-/// La place d'un rideau posé : après le dernier de ceux qui le précèdent dans le geste, sinon avant
-/// le premier de ceux qui le suivent, sinon à la fin.
-fn place(fondu: &[MembraneCurtain], apres: &[MembraneCurtain], k: usize) -> usize {
-    let avant = (apres[..k].iter().rev()).find_map(|c| rang(fondu, &c.id).map(|i| i + 1));
-    let apres = || (apres[k + 1..].iter()).find_map(|c| rang(fondu, &c.id));
-    avant.or_else(apres).unwrap_or(fondu.len())
-}
-
-fn rang(liste: &[MembraneCurtain], id: &str) -> Option<usize> {
-    liste.iter().position(|c| c.id == id)
 }
 
 /// **Le squelette d'un rideau** : son identifiant, rien de ce qu'il dit.

@@ -57,7 +57,8 @@ pub struct Souvenir {
     pub dedans: bool,
     /// **Comment ce fichier a lu les gestes de la salle** (fiche 367) : la clé « par_champ » ;
     /// absente, une version d'avant l'a écrit — ou récrit, après un retour en arrière — et les a
-    /// posés nœud entier. L'ancêtre de REVENIR se rebâtit de même.
+    /// posés nœud entier. L'ancêtre de REVENIR se rebâtit de même. « sans_blocs » dit la même chose des cases d'un storyboard
+    /// (🐞 385).
     pub lecture: Lecture,
     /// **Rien n'y a été écrit d'ici** (fiche 530) : le quitter ne demande rien. Absent : on ne sait
     /// pas, et l'on demande.
@@ -95,14 +96,21 @@ pub fn lire(fichier: &Path, document: &str) -> Option<Souvenir> {
         retenu: nombre("retenu").or_else(|| nombre("confirme")).unwrap_or(0),
         salle: (s.get("salle").and_then(Json::as_str).unwrap_or_default()).to_string(),
         dedans: s.get("dedans").and_then(Json::as_bool).unwrap_or(true),
-        lecture: match s.get("par_champ").and_then(Json::as_bool) {
-            Some(true) => Lecture::ParChamp,
-            _ => Lecture::NoeudEntier,
-        },
+        lecture: lecture_de(&s),
         intact: s.get("intact").and_then(Json::as_bool).unwrap_or(false),
         trace: s.get("trace").and_then(Json::as_str).and_then(Trace::lire),
         rideaux: MesRideaux::lus(&s),
     })
+}
+
+/// La règle de la version qui a écrit ce souvenir : une version d'avant ne connaît pas la clé, et la retire en le récrivant.
+fn lecture_de(s: &Json) -> Lecture {
+    let dit = |cle| s.get(cle).and_then(Json::as_bool).unwrap_or(false);
+    match (dit("par_champ"), dit("sans_blocs")) {
+        (true, true) => Lecture::ParChamp,
+        (true, false) => Lecture::EnBlocs,
+        (false, _) => Lecture::NoeudEntier,
+    }
 }
 
 /// **Les salles des documents qui sont encore sur le disque**, par leur identité.
@@ -134,7 +142,8 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
             ("retenu", Json::Nombre(s.retenu as f64)),
             ("dedans", Json::Bool(s.dedans)),
             ("salle", Json::texte(s.salle.clone())),
-            ("par_champ", Json::Bool(s.lecture == Lecture::ParChamp)),
+            ("par_champ", Json::Bool(s.lecture != Lecture::NoeudEntier)),
+            ("sans_blocs", Json::Bool(s.lecture == Lecture::ParChamp)),
             ("intact", Json::Bool(s.intact)),
             (
                 "trace",

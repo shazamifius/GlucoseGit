@@ -5,10 +5,9 @@
 //! # Plusieurs storyboards dans une liste plate (fiche 68)
 //!
 //! Le tableau garde toutes ses cases dans une seule liste ; chacune nomme son storyboard. Ranger
-//! l'un ne touche **que ses places** dans la liste ([`remplacer_la_suite`]) : la `k`-ième place
-//! de sa suite reçoit sa `k`-ième case, celles de trop partent, celles qui manquent s'ajoutent
-//! au bout. Les cases des autres storyboards ne bougent pas d'un rang — le journal, qui défait
-//! par rangs, ne les écrit pas.
+//! l'un n'écrit **que ses cases, chacune par son nom** ([`remplacer_la_suite`]) : celles de trop
+//! partent, celles qui manquent s'ajoutent au bout. Les cases des autres storyboards ne sont pas
+//! écrites.
 
 use super::super::journal::{Edit, Slot};
 use super::super::Store;
@@ -115,30 +114,34 @@ fn regler_la_grille(
     }
 }
 
-/// **Les cases de `sb` remplacées par `neuves`, à leurs places dans la liste du tableau** : la
-/// `k`-ième place reçoit la `k`-ième ; celles de trop partent, de la dernière à la première ;
-/// celles qui manquent s'ajoutent au bout. Rend les éditions dans l'ordre où elles se rejouent —
-/// une case qui ne change pas en donne une nulle, que le journal jette.
+/// **Les cases de `sb` deviennent `neuves`, chacune par son nom** : elle garde son rang dans la liste du tableau, l'ordre se lit dans
+/// son numéro ; celles de trop partent, de la dernière à la première ; celles qui manquent s'ajoutent au bout. Rend les éditions
+/// dans l'ordre où elles se rejouent — une case qui ne change pas en donne une nulle, que le journal jette.
+///
+/// **Jamais une case écrite à la place d'une autre** (🐞 385) : dans un canevas partagé, le mot qu'un autre tapait dans la première
+/// serait resté dans la seconde.
 pub(super) fn remplacer_la_suite(
     board_id: &str,
     panels: &mut Vec<StoryboardPanel>,
     sb: &str,
     neuves: Vec<StoryboardPanel>,
 ) -> Vec<Edit> {
-    let places: Vec<usize> = (0..panels.len())
-        .filter(|&i| panels[i].storyboard == sb)
-        .collect();
     let edit = |slot| Edit::Panel {
         board: board_id.to_string(),
         slot,
     };
     let mut edits = Vec::new();
-    let mut neuves = neuves.into_iter();
     let mut de_trop = Vec::new();
-    for &i in &places {
-        match neuves.next() {
+    let mut neuves: Vec<Option<StoryboardPanel>> = neuves.into_iter().map(Some).collect();
+    for (i, ici) in panels
+        .iter_mut()
+        .enumerate()
+        .filter(|(_, c)| c.storyboard == sb)
+    {
+        let la = (neuves.iter_mut()).find(|n| n.as_ref().is_some_and(|n| n.id == ici.id));
+        match la.and_then(Option::take) {
             Some(n) => {
-                let avant = std::mem::replace(&mut panels[i], n.clone());
+                let avant = std::mem::replace(ici, n.clone());
                 edits.push(edit(Slot::changed(i, avant, n)));
             }
             None => de_trop.push(i),
@@ -148,7 +151,7 @@ pub(super) fn remplacer_la_suite(
         let partie = panels.remove(i);
         edits.push(edit(Slot::removed(i, partie)));
     }
-    for n in neuves {
+    for n in neuves.into_iter().flatten() {
         edits.push(edit(Slot::inserted(panels.len(), n.clone())));
         panels.push(n);
     }

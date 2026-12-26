@@ -1,0 +1,226 @@
+[
+ {
+  "nom": "🐞 385 : une case est écrite à la place d'une autre",
+  "fichier": "crates/glucose-core/src/store/storyboard/ranger.rs",
+  "avant": "n.id == ici.id",
+  "apres": "{ let _ = &ici.id; !n.id.is_empty() }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : un glisser emporte le mot de la case",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "if avant.id != apres.id {",
+  "apres": "if avant.id != apres.id || avant.id == apres.id {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : le mot de l'une passe à l'autre",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "if avant.id != apres.id {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : la description se prend toujours au geste",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "champ(\n                &present.description,\n                &avant.description,\n                description,\n                \"text\",\n                &mut pris,\n            )",
+  "apres": "description.clone()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : le rang et la colonne se fondent à part",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "let (order, [x, y, width, height]) = champ(&la.0, &la.1, &la.2, \"x\", &mut pris);",
+  "apres": "let (order, [_, _, width, height]) = champ(&la.0, &la.1, &la.2, \"x\", &mut pris);\n        let (x, y) = (champ(&present.x, &avant.x, &apres.x, \"x\", &mut pris), champ(&present.y, &avant.y, &apres.y, \"y\", &mut pris));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : les textes d'une case voyagent ensemble",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "rang_par_rang([&present.textes, &avant.textes, textes], &mut pris)",
+  "apres": "champ(&present.textes, &avant.textes, textes, \"text\", &mut pris)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : un texte effacé laisse un vide au bout",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "while textes.last().is_some_and(String::is_empty) {",
+  "apres": "while false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : les domaines d'un nœud voyagent ensemble",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "(*fondus, croise) = fondre_par_nom(present, avant, apres, |d| &d.domain_id, |_| false);",
+  "apres": "(*fondus, croise) = (if avant == apres { present.to_vec() } else { apres.to_vec() }, false);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : un domaine ôté reste",
+  "fichier": "crates/glucose-core/src/store/journal/rideaux_par_id.rs",
+  "avant": "            fondu.remove(i);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : la case d'un fichier d'avant se relit par champ",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "            Lecture::EnBlocs | Lecture::NoeudEntier => entier(present, avant, apres),\n        }\n    }\n",
+  "apres": "            Lecture::EnBlocs => Self::fondre(present, avant, apres),\n            Lecture::NoeudEntier => entier(present, avant, apres),\n        }\n    }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : le domaine et les réglages d'un fichier d'avant se relisent par champ",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "                    Lecture::EnBlocs | Lecture::NoeudEntier => entier(present, avant, apres),\n                }",
+  "apres": "                    Lecture::EnBlocs => Self::fondre(present, avant, apres),\n                    Lecture::NoeudEntier => entier(present, avant, apres),\n                }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : les domaines d'une photo d'un fichier d'avant se relisent un par un",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "Lecture::EnBlocs => Self::fondre_par_champs(present, avant, apres),",
+  "apres": "Lecture::EnBlocs => Self::fondre(present, avant, apres),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : les domaines d'une note d'un fichier d'avant se relisent un par un",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "Lecture::EnBlocs => Self::fondre_aux_rideaux(present, avant, apres),",
+  "apres": "Lecture::EnBlocs => Self::fondre(present, avant, apres),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : la case perdue se dit « un nœud, retiré depuis »",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "b.panels.iter().find(|c| c.id == nom)",
+  "apres": "b.panels.iter().find(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : le souvenir d'une version d'avant se lit comme le nôtre",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "(true, false) => Lecture::EnBlocs,",
+  "apres": "(true, false) => Lecture::ParChamp,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : le souvenir oublie qu'il lit par champ",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "Json::Bool(s.lecture == Lecture::ParChamp)",
+  "apres": "Json::Bool(false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "385"
+  ]
+ }
+]

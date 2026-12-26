@@ -23,10 +23,11 @@
 //! l'ancêtre s'y rebâtit de même, et ce qu'elle a lu autrement n'est pas pris pour un changement
 //! d'ici — il écraserait la salle.
 
+use super::rideaux_par_id::{fondre_les_rideaux, fondre_par_nom};
 use crate::monde::pas::meme_valeur;
 use crate::types::{
-    Annotation, Board, BoardImage, CanvasFolder, Domain, Preset, Project, Storyboard,
-    StoryboardPanel,
+    Annotation, Board, BoardImage, CanvasFolder, Domain, DomainAssignment, Preset, Project,
+    Storyboard, StoryboardPanel,
 };
 
 /// **Ce que la fusion rend** : le nœud, et les champs qu'elle a pris à quelqu'un.
@@ -46,18 +47,28 @@ pub trait ParPropriete: Clone + PartialEq {
         self == autre
     }
 
+    /// Le geste, lu comme cette version-là le lit.
+    fn lire(lecture: Lecture, present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        match lecture {
+            Lecture::ParChamp | Lecture::EnBlocs => Self::fondre(present, avant, apres),
+            Lecture::NoeudEntier => entier(present, avant, apres),
+        }
+    }
+
     /// Posé là où un autre du même nom est déjà : ce qui en reste. Par défaut, rien.
     fn poser_sur(_present: &Self, pose: &Self) -> Self {
         pose.clone()
     }
 }
 
-/// **Comment se lit un geste reçu** (fiche 367) : par champ (cette version), ou nœud entier (une
-/// version d'avant le 🐞 132, dont un fichier a pu vivre sous cette règle).
+/// **Comment se lit un geste reçu** (fiche 367) : par champ (cette version) ; par champ, mais en un bloc les cases d'un storyboard, ses
+/// réglages, un domaine, un modèle, et la liste des domaines d'un nœud (une version d'avant le 🐞 385) ; ou nœud entier (une version
+/// d'avant le 🐞 132). Un fichier a pu vivre sous chacune de ces règles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Lecture {
     #[default]
     ParChamp,
+    EnBlocs,
     NoeudEntier,
 }
 
@@ -68,10 +79,114 @@ pub fn entier<T: ParPropriete>(present: &T, avant: &T, apres: &T) -> Fondu<T> {
 }
 
 impl ParPropriete for Board {}
-impl ParPropriete for Domain {}
-impl ParPropriete for Preset {}
-impl ParPropriete for Storyboard {}
-impl ParPropriete for StoryboardPanel {}
+
+/// Ce qu'une version d'avant le 🐞 385 lisait en un bloc : un renommage effaçait la couleur qu'un autre choisissait.
+macro_rules! naguere_en_bloc {
+    ($($t:ident),*) => {$(
+        impl ParPropriete for $t {
+            fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+                Self::fondre_par_champs(present, avant, apres)
+            }
+
+            fn lire(lecture: Lecture, present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+                match lecture {
+                    Lecture::ParChamp => Self::fondre(present, avant, apres),
+                    Lecture::EnBlocs | Lecture::NoeudEntier => entier(present, avant, apres),
+                }
+            }
+
+            fn meme(&self, autre: &Self) -> bool {
+                self.memes_champs(autre)
+            }
+        }
+    )*};
+}
+
+naguere_en_bloc!(Domain, Preset, Storyboard);
+
+/// **Une case de storyboard** (🐞 385) : ce qu'on y écrit et sa place sont deux choses. Entière, le glisser d'un autre effaçait le mot
+/// qu'on venait d'y taper, et le mot ramenait la case à sa vieille place.
+impl ParPropriete for StoryboardPanel {
+    fn lire(lecture: Lecture, present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        match lecture {
+            Lecture::ParChamp => Self::fondre(present, avant, apres),
+            Lecture::EnBlocs | Lecture::NoeudEntier => entier(present, avant, apres),
+        }
+    }
+
+    fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        // Une version d'avant rangeait en écrivant une case à la place d'une autre : c'en est une autre, pas la même changée.
+        if avant.id != apres.id {
+            return entier(present, avant, apres);
+        }
+        let mut pris = Vec::new();
+        let Self {
+            id,
+            storyboard,
+            order: _,
+            description,
+            x: _,
+            y: _,
+            width: _,
+            height: _,
+            duree_ms,
+            plan,
+            textes,
+        } = apres;
+        // Sa place est un tout : le rang de l'un et la colonne de l'autre ne feraient la place de personne.
+        let place = |c: &Self| (c.order, [c.x, c.y, c.width, c.height]);
+        let la = (place(present), place(avant), place(apres));
+        let (order, [x, y, width, height]) = champ(&la.0, &la.1, &la.2, "x", &mut pris);
+        let fondu = Self {
+            id: id.clone(),
+            storyboard: champ(
+                &present.storyboard,
+                &avant.storyboard,
+                storyboard,
+                "storyboard",
+                &mut pris,
+            ),
+            order,
+            description: champ(
+                &present.description,
+                &avant.description,
+                description,
+                "text",
+                &mut pris,
+            ),
+            x,
+            y,
+            width,
+            height,
+            duree_ms: champ(
+                &present.duree_ms,
+                &avant.duree_ms,
+                duree_ms,
+                "duree_ms",
+                &mut pris,
+            ),
+            plan: champ(&present.plan, &avant.plan, plan, "plan", &mut pris),
+            textes: rang_par_rang([&present.textes, &avant.textes, textes], &mut pris),
+        };
+        (fondu, pris)
+    }
+}
+
+/// Les textes d'une case, champ du storyboard par champ : la lumière que l'un écrit n'ôte pas le son que l'autre vient d'écrire. Sans
+/// texte vide au bout, comme [`StoryboardPanel::ecrire`].
+fn rang_par_rang(
+    [present, avant, apres]: [&Vec<String>; 3],
+    pris: &mut Vec<&'static str>,
+) -> Vec<String> {
+    let au = |liste: &Vec<String>, k: usize| liste.get(k).cloned().unwrap_or_default();
+    let mut textes: Vec<String> = (0..present.len().max(apres.len()))
+        .map(|k| champ(&au(present, k), &au(avant, k), &au(apres, k), "text", pris))
+        .collect();
+    while textes.last().is_some_and(String::is_empty) {
+        textes.pop();
+    }
+    textes
+}
 
 /// Un champ : celui du geste s'il l'a changé, sinon celui qui est là ; pris à quelqu'un si ce
 /// qui est là avait changé aussi, autrement.
@@ -106,8 +221,8 @@ macro_rules! par_champs {
             }
         }
 
-        impl ParPropriete for $t {
-            fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        impl $t {
+            fn fondre_par_champs(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
                 let mut pris = Vec::new();
                 let $t { $($f),* } = apres;
                 let fondu = $t {
@@ -116,7 +231,7 @@ macro_rules! par_champs {
                 (fondu, pris)
             }
 
-            fn meme(&self, autre: &Self) -> bool {
+            fn memes_champs(&self, autre: &Self) -> bool {
                 let $t { $($f),* } = self;
                 $(meme_valeur($f, &autre.$f))&&*
             }
@@ -166,6 +281,78 @@ par_champs!(CanvasFolder {
     mirror_of,
     mirror_source,
 });
+
+par_champs!(Domain {
+    id,
+    name,
+    color,
+    icon,
+    defini_a,
+});
+
+par_champs!(Preset {
+    id,
+    name,
+    description,
+    slots,
+    is_builtin,
+    created_at,
+});
+
+par_champs!(Storyboard {
+    id,
+    grille,
+    duree_ms,
+    champs,
+    planche,
+    place_du_numero,
+    numerotation,
+});
+
+impl ParPropriete for CanvasFolder {
+    fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        Self::fondre_par_champs(present, avant, apres)
+    }
+
+    fn meme(&self, autre: &Self) -> bool {
+        self.memes_champs(autre)
+    }
+}
+
+impl ParPropriete for BoardImage {
+    fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        let (mut fondu, mut pris) = Self::fondre_par_champs(present, avant, apres);
+        let domaines = [present, avant, apres].map(|i| i.domains.as_slice());
+        fondre_les_domaines(&mut fondu.domains, domaines, &mut pris);
+        (fondu, pris)
+    }
+
+    fn lire(lecture: Lecture, present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        match lecture {
+            Lecture::ParChamp => Self::fondre(present, avant, apres),
+            Lecture::EnBlocs => Self::fondre_par_champs(present, avant, apres),
+            Lecture::NoeudEntier => entier(present, avant, apres),
+        }
+    }
+
+    fn meme(&self, autre: &Self) -> bool {
+        self.memes_champs(autre)
+    }
+}
+
+/// **Les domaines d'un nœud se fondent un par un** (🐞 385) : celui que l'IA pose n'ôte pas celui que l'humain vient de poser.
+fn fondre_les_domaines(
+    fondus: &mut Vec<DomainAssignment>,
+    [present, avant, apres]: [&[DomainAssignment]; 3],
+    pris: &mut Vec<&'static str>,
+) {
+    pris.retain(|c| *c != "domains");
+    let croise;
+    (*fondus, croise) = fondre_par_nom(present, avant, apres, |d| &d.domain_id, |_| false);
+    if croise {
+        pris.push("domains");
+    }
+}
 
 /// Une sorte de note : les trois de la même sorte, chaque champ nommé ; sinon, le nœud entier.
 macro_rules! par_sortes {
@@ -304,8 +491,9 @@ par_sortes!(
 /// Chaque champ nommé ; **les rideaux d'une membrane, un par un** (🐞 145) : chacun est à son
 /// propriétaire, et celui qui reçoit ne voit pas les rideaux personnels des autres — un geste qui
 /// ne nomme pas un rideau ne le touche pas ([`super::rideaux_par_id`]).
-impl ParPropriete for Annotation {
-    fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+impl Annotation {
+    /// Les rideaux un par un ; le reste, domaines compris, champ par champ.
+    fn fondre_aux_rideaux(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
         let (mut fondu, mut pris) = Annotation::fondre_par_champs(present, avant, apres);
         if let (
             Annotation::Membrane { curtains: p, .. },
@@ -316,12 +504,29 @@ impl ParPropriete for Annotation {
         {
             pris.retain(|c| *c != "curtains");
             let croise;
-            (*curtains, croise) = super::rideaux_par_id::fondre_les_rideaux(p, a, z);
+            (*curtains, croise) = fondre_les_rideaux(p, a, z);
             if croise {
                 pris.push("curtains");
             }
         }
         (fondu, pris)
+    }
+}
+
+impl ParPropriete for Annotation {
+    fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        let (mut fondu, mut pris) = Self::fondre_aux_rideaux(present, avant, apres);
+        let domaines = [present, avant, apres].map(Self::domains);
+        fondre_les_domaines(fondu.domains_mut(), domaines, &mut pris);
+        (fondu, pris)
+    }
+
+    fn lire(lecture: Lecture, present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        match lecture {
+            Lecture::ParChamp => Self::fondre(present, avant, apres),
+            Lecture::EnBlocs => Self::fondre_aux_rideaux(present, avant, apres),
+            Lecture::NoeudEntier => entier(present, avant, apres),
+        }
     }
 
     fn meme(&self, autre: &Self) -> bool {
@@ -334,7 +539,7 @@ impl ParPropriete for Annotation {
         if let (Annotation::Membrane { curtains: p, .. }, Annotation::Membrane { curtains, .. }) =
             (present, &mut pose)
         {
-            let (fondu, _) = super::rideaux_par_id::fondre_les_rideaux(p, &[], curtains);
+            let (fondu, _) = fondre_les_rideaux(p, &[], curtains);
             *curtains = fondu;
         }
         pose
@@ -374,6 +579,9 @@ pub fn du_noeud(projet: &Project, nom: &str) -> String {
         }
         if let Some(d) = b.folders.iter().find(|d| d.id == nom) {
             return format!("du dossier « {} »", debut(&d.name));
+        }
+        if let Some(c) = b.panels.iter().find(|c| c.id == nom) {
+            return format!("de la case « {} »", debut(&c.description));
         }
     }
     if let Some(b) = projet.boards.iter().find(|b| b.id == nom) {

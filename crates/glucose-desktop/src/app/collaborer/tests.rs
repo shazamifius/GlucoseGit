@@ -334,6 +334,27 @@ fn fusion_132_le_souvenir_d_une_version_d_avant_se_lit_noeud_entier() {
     );
 }
 
+/// **La clé « sans_blocs »** (🐞 385) : la version d'avant lisait déjà par champ, mais les cases d'un storyboard entières. Elle ne connaît
+/// pas la clé, et son souvenir se relit comme elle a lu.
+#[test]
+fn case_385_le_souvenir_d_une_version_d_avant_lit_les_cases_entieres() {
+    use super::reprise::{lire, retenir};
+    let d = crate::persist::disque::tests::dossier("souvenir-cases-par-champ");
+    let chemin = d.join("canevas.json");
+    let d_avant = r#"{"doc":{"code":"c","retenu":3,"dedans":true,"salle":"s","par_champ":true}}"#;
+    std::fs::write(&chemin, d_avant).unwrap();
+    let mut relu = lire(&chemin, "doc").expect("se relit");
+    for lecture in [Lecture::EnBlocs, Lecture::ParChamp, Lecture::NoeudEntier] {
+        if lecture != Lecture::EnBlocs {
+            relu.lecture = lecture;
+        }
+        assert_eq!(relu.lecture, lecture);
+        retenir(&chemin, "doc", Some(&relu)).unwrap();
+        relu = lire(&chemin, "doc").expect("se relit");
+        assert_eq!(relu.lecture, lecture);
+    }
+}
+
 /// **Une seule phrase pour un champ perdu** (fiche 369) : la couleur d'une flèche changée ici,
 /// hors ligne, et dans la salle par Bob. Au retour, la phrase est celle du direct — le croisement
 /// que le direct rend pour ce conflit (`fusion_132_le_meme_champ_un_seul_gagne_et_le_perdant_le_sait`,
