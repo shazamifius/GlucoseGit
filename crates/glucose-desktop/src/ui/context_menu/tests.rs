@@ -328,9 +328,10 @@ fn test_au_doigt_chaque_entree_fait_quarante_huit_points_sans_raccourci() {
     }
     // À la souris, rien ne change : 24 points, et les raccourcis.
     let m = menu(&store, (100.0, 100.0));
+    let coller = format!("{}+V", glucose_core::raccourcis::COMMANDE);
     assert!(m.rows.iter().any(|r| matches!(
         r,
-        MenuRow::Item { rect, shortcut, .. } if rect.3 == 24.0 && *shortcut == "Ctrl+V"
+        MenuRow::Item { rect, shortcut, .. } if rect.3 == 24.0 && *shortcut == coller
     )));
 }
 

@@ -145,7 +145,10 @@ fn test_la_croix_supprime_et_ctrl_z_rend() {
         (f64::from(cx + cote / 2.0), f64::from(cy + cote / 2.0)),
     );
     assert_eq!(noms(&app), ["A", "C"]);
-    assert!(app.ui.toast_message().is_some_and(|m| m.contains("Ctrl+Z")));
+    assert!(app
+        .ui
+        .toast_message()
+        .is_some_and(|m| m.contains(&format!("{}+Z", glucose_core::raccourcis::COMMANDE))));
     assert!(app.store.undo());
     assert_eq!(noms(&app), ["A", "B", "C"]);
 

@@ -164,11 +164,12 @@ fn lire_1_autoriser_attend_qu_on_ait_lu() {
                     repondre(app, suite);
                 }
             });
+            let annuler = format!("s'annule par {}+Z.", glucose_core::raccourcis::COMMANDE);
             for phrase in [
                 "meta.ai : Glucose a vérifié",
                 "même code ?",
                 "part chez meta.ai",
-                "s'annule par Ctrl+Z.",
+                annuler.as_str(),
             ] {
                 assert!(lu.contains(phrase), "{ecran:?}, « {phrase} » : {lu}");
             }

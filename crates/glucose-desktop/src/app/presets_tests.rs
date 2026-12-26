@@ -18,6 +18,11 @@ fn accords(app: &GlucoseApp, id: &str) -> Vec<String> {
         .collect()
 }
 
+/// Comme Glucose le dit ici : `Cmd` sur un Mac.
+fn accord(touche: &str) -> String {
+    format!("{}+{touche}", glucose_core::raccourcis::COMMANDE)
+}
+
 /// Un preset à lui, « Mien » : ses tiroirs et ses couleurs.
 fn le_mien(ici: &std::path::Path) {
     let mien = ici.join(presets::DOSSIER).join("Mien");
@@ -36,12 +41,12 @@ fn preset_2_le_preset_nomme_se_pose_au_lancement() {
     let mut app = GlucoseApp::new();
     app.habiter(&ici);
     assert_eq!(app.disque.preset_choisi.nom, "PureRef");
-    assert!(accords(&app, "ouvrir").contains(&"Ctrl+L".to_string()));
+    assert!(accords(&app, "ouvrir").contains(&accord("L")));
     assert!(
-        accords(&app, "tout-cadrer").contains(&"Ctrl+K".to_string()),
+        accords(&app, "tout-cadrer").contains(&accord("K")),
         "les siens restent au-dessus"
     );
-    assert!(!accords(&app, "nouveau-document").contains(&"Ctrl+K".to_string()));
+    assert!(!accords(&app, "nouveau-document").contains(&accord("K")));
     let _ = std::fs::remove_dir_all(&ici);
 }
 
@@ -102,7 +107,7 @@ fn preset_2_choisir_un_preset() {
         "ses couleurs, relancé"
     );
     app.choisir_le_preset(&noms, Reponse::Choix(1));
-    assert!(accords(&app, "ouvrir").contains(&"Ctrl+L".to_string()));
+    assert!(accords(&app, "ouvrir").contains(&accord("L")));
     assert_eq!(app.dock_manager.cote(TabId::Temps), Cote::Gauche);
     let _ = std::fs::remove_dir_all(&ici);
 }
@@ -361,7 +366,7 @@ fn preset_3_enregistre_il_redonne_l_interface() {
         let id = commande.id();
         assert_eq!(accords(&neuf, &id), accords(&app, &id), "{id}");
     }
-    assert_eq!(accords(&neuf, "ouvrir"), ["Ctrl+J", "Ctrl+L", "Ctrl+O"]);
+    assert_eq!(accords(&neuf, "ouvrir"), ["J", "L", "O"].map(accord));
     let _ = std::fs::remove_dir_all(&ici);
 }
 

@@ -586,6 +586,10 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 const EMPREINTE_TEMOIN_MENU: &str = "497a29c2018827cf";
 
 #[test]
+#[cfg_attr(
+    target_os = "macos",
+    ignore = "le menu d'un Mac dit « Cmd » (🐞 374) : ces pixels-là se jugent ailleurs"
+)]
 fn test_l_empreinte_du_menu_contextuel_n_a_pas_change() {
     let (w, h) = synth::WITNESS_SIZE;
     let png = capture_with(&synth::witness_selected(), w, h, |ui| {

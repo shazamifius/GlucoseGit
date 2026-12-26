@@ -156,7 +156,10 @@ fn test_p4_la_palette_de_bout_en_bout() {
         app.une_image_sans_fenetre((1280, 720));
     }
     let (question, _) = app.ui.question.clone().expect("la palette");
-    assert_eq!(question.choix[0].0, "Dupliquer   Ctrl+D");
+    assert_eq!(
+        question.choix[0].0,
+        format!("Dupliquer   {}+D", glucose_core::raccourcis::COMMANDE)
+    );
     assert!(app.prendre_la_touche(&Key::Named(NamedKey::Enter), true, None));
     assert!(app.ui.question.is_none(), "la réponse est partie");
     assert_eq!(images(&app), 4, "Entrée a dupliqué");
@@ -211,12 +214,16 @@ fn test_p4_la_palette_au_menu_et_son_raccourci_lu_dans_le_clavier() {
             _ => None,
         })
     };
-    assert_eq!(raccourci_de_la_palette(&app).as_deref(), Some("Ctrl+Maj+P"));
+    let sien = format!("{}+Maj+P", glucose_core::raccourcis::COMMANDE);
+    assert_eq!(
+        raccourci_de_la_palette(&app).as_deref(),
+        Some(sien.as_str())
+    );
     let (dessus, _) = Couche::lire("essai", "F1 palette\n");
     app.ui.clavier = Clavier::de(vec![dessus, clavier_de_glucose().0.couches()[0].clone()]);
     assert_eq!(
         raccourci_de_la_palette(&app).as_deref(),
-        Some("Ctrl+Maj+P"),
+        Some(sien.as_str()),
         "la couche du dessus est la dernière : celle de Glucose"
     );
     let (dessus, _) = Couche::lire("essai", "F1 palette\nCtrl+Maj+P -\n");
@@ -493,7 +500,8 @@ fn bug_111_la_palette_au_pave_fait_la_somme() {
 #[test]
 fn bug_124_une_commande_se_dit_par_son_accord_ou_par_le_menu() {
     let (clavier, _) = clavier_de_glucose();
-    assert_eq!(dire_la_commande(&clavier, Commande::Enregistrer), "Ctrl+S");
+    let accord = format!("{}+S", glucose_core::raccourcis::COMMANDE);
+    assert_eq!(dire_la_commande(&clavier, Commande::Enregistrer), accord);
     let sans = Clavier::de(Vec::new());
     assert_eq!(
         dire_la_commande(&sans, Commande::Enregistrer),

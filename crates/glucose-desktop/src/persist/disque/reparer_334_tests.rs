@@ -162,7 +162,10 @@ fn test_334_oui_repare_ctrl_z_la_defait_ctrl_y_la_refait() {
         "l'original, rangé entier"
     );
     assert!(
-        message(&app).contains("Ctrl+Z la défait"),
+        message(&app).contains(&format!(
+            "{}+Z la défait",
+            glucose_core::raccourcis::COMMANDE
+        )),
         "{}",
         message(&app)
     );
