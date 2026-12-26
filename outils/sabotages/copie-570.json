@@ -2,7 +2,7 @@
  {
   "nom": "COPIE-570 — une autre salle passe pour la même",
   "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
-  "avant": "        if recu != temoin {",
+  "avant": "        if recu != copie.temoin {",
   "apres": "        if recu.is_none() {",
   "cmd": [
    "cargo",
@@ -242,6 +242,34 @@
   "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
   "avant": "Copie::ouvrir(&d, &self.salle)",
   "apres": "Copie::ouvrir(&d, &self.code.texte_lire())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — le scellé se garde en base64",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "    base64(o).unwrap_or_default()",
+  "apres": "    o.as_bytes().to_vec()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — un morceau qui n'est pas du base64 arrête tout",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "    base64(o).unwrap_or_default()",
+  "apres": "    base64(o).expect(\"du base64\")",
   "cmd": [
    "cargo",
    "test",

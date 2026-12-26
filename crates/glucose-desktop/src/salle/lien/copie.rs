@@ -1,7 +1,7 @@
 //! **La copie des lettres** : ce que la salle a déjà donné ne se redemande pas.
 //!
-//! Chaque morceau s'écrit ici tel que la salle le rend, à son numéro, **encore scellé** : qui lit ce fichier sans le code n'y lit
-//! rien. Au retour, le fil relit cette copie par le chemin des morceaux reçus, puis ne demande que la suite. La boucle reçoit les
+//! Chaque morceau s'écrit ici à son numéro, **encore scellé** : qui lit ce fichier sans le code n'y lit rien. La salle rend le
+//! scellé en base64 ; il se garde en octets, un quart plus léger. Au retour, le fil relit cette copie par le chemin des morceaux reçus, puis ne demande que la suite. La boucle reçoit les
 //! mêmes lettres, dans le même ordre : elle ne sait pas d'où elles viennent.
 //!
 //! **Est-ce la même salle ?** Une salle s'efface et se remplit sous le même code. Le dernier morceau gardé se redemande d'abord :
@@ -13,6 +13,7 @@
 
 use super::Fil;
 use crate::persist::verrou;
+use glucose_core::encodage::{base64, base64_ecrire};
 use glucose_core::hash::sha256;
 use std::fs::{File, OpenOptions};
 use std::io::{BufReader, ErrorKind, Read, Seek, SeekFrom, Write};
@@ -27,8 +28,14 @@ const TETE: usize = 8 + 8 + 4 + 4;
 const TROP_LONG: usize = 1 << 22;
 const EXTENSION: &str = "lettres";
 
-/// Un morceau numéroté : son nom et son scellé.
-type Morceau = (String, String);
+/// Un morceau numéroté : son nom et son scellé, en octets.
+type Morceau = (String, Vec<u8>);
+
+/// Le scellé en octets, tel que l'ouvrirait qui le reçoit. Ce qui n'est pas du base64 ne s'ouvre pas, et rien ne s'ouvre pas non
+/// plus : le même morceau illisible, au même numéro.
+fn en_octets(o: &str) -> Vec<u8> {
+    base64(o).unwrap_or_default()
+}
 
 /// **La copie d'une salle**, tenue par cette seule fenêtre.
 pub(super) struct Copie {
@@ -99,8 +106,8 @@ impl Tete {
             return Ok(None);
         }
         let (nom, scelle) = corps.split_at(self.nom);
-        let mots = |o: &[u8]| String::from_utf8(o.to_vec()).ok();
-        Ok(mots(nom).zip(mots(scelle)))
+        let nom = String::from_utf8(nom.to_vec()).ok();
+        Ok(nom.map(|nom| (nom, scelle.to_vec())))
     }
 }
 
@@ -166,10 +173,12 @@ impl Copie {
             return true;
         }
         let numero = n.to_le_bytes();
-        let taille = |t: &str| (t.len() as u32).to_le_bytes();
-        let e = empreinte(&[&numero, l.as_bytes(), o.as_bytes()]);
-        let (nom, scelle) = (taille(l), taille(o));
-        let octets = [&e[..], &numero, &nom, &scelle, l.as_bytes(), o.as_bytes()].concat();
+        let scelle = en_octets(o);
+        let taille = |t: &[u8]| (t.len() as u32).to_le_bytes();
+        let e = empreinte(&[&numero, l.as_bytes(), &scelle]);
+        let (du_nom, du_scelle) = (taille(l.as_bytes()), taille(&scelle));
+        let tete = [&e[..], &numero, &du_nom, &du_scelle].concat();
+        let octets = [&tete[..], l.as_bytes(), &scelle].concat();
         let ecrit = (self.fichier.seek(SeekFrom::Start(self.fin)))
             .and_then(|_| self.fichier.write_all(&octets));
         if ecrit.is_err() {
@@ -177,7 +186,7 @@ impl Copie {
             return false;
         }
         (self.fin, self.dernier) = (self.fin + octets.len() as u64, n);
-        self.temoin = Some((l.to_string(), o.to_string()));
+        self.temoin = Some((l.to_string(), scelle));
         true
     }
 
@@ -268,8 +277,8 @@ impl Fil {
             self.copie = EtatDeLaCopie::AVerifier(copie);
             return Ok(false);
         }
-        let temoin = (copie.temoin.as_ref()).map(|(l, o)| (copie.dernier, l.as_str(), o.as_str()));
-        if recu != temoin {
+        let recu = recu.map(|(_, l, o)| (l.to_string(), en_octets(o)));
+        if recu != copie.temoin {
             if copie.vider().is_ok() {
                 self.copie = EtatDeLaCopie::Suivie(copie);
             }
@@ -278,7 +287,7 @@ impl Fil {
         let garde = copie.dernier;
         let relu = copie.relire(1..=garde, |n, (l, o)| {
             self.dernier = n;
-            self.lire_le_morceau(n, &l, &o, false);
+            self.lire_le_morceau(n, &l, &base64_ecrire(&o), false);
             !self.signaux.arrete()
         });
         if relu.is_ok() {

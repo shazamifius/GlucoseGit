@@ -14,10 +14,13 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+/// Un morceau tel que la salle le rend : son nom, et son scellé en base64.
+type Rendu = (String, String);
+
 /// Le relais : ce qu'il garde, et ce qu'on lui a demandé.
 #[derive(Default)]
 struct Relais {
-    gardes: Vec<Morceau>,
+    gardes: Vec<Rendu>,
     demandes: Vec<u64>,
     /// Un geste d'un autre, parti avant la réponse.
     devance: Option<u64>,
@@ -25,7 +28,7 @@ struct Relais {
 
 struct Connexion(Arc<Mutex<Relais>>, VecDeque<String>);
 
-fn numerote(n: usize, (l, o): &Morceau) -> String {
+fn numerote(n: usize, (l, o): &Rendu) -> String {
     geste(l, o).replacen('{', &format!("{{\"n\":{n},"), 1)
 }
 
@@ -63,7 +66,7 @@ fn un_fil(copies: Option<&Path>) -> (Lien, Fil) {
 }
 
 /// Une lettre de Bob, scellée ; `lourde`, elle part en deux morceaux.
-fn une_lettre(k: usize, lourde: bool) -> Vec<Morceau> {
+fn une_lettre(k: usize, lourde: bool) -> Vec<Rendu> {
     let nom = "Bob".repeat(if lourde { MORCEAU / 3 + 1 } else { 1 });
     let lettre = Lettre {
         marque: format!("b{k}"),
@@ -353,5 +356,39 @@ fn copie_570_ne_dit_jamais_le_code() {
         code.cle().to_vec(),
     ] {
         assert!(!octets.windows(tu.len()).any(|w| w == tu));
+    }
+}
+
+/// **Le scellé se garde en octets**, plus léger que ce que la salle a rendu, et se relit pareil.
+#[test]
+fn copie_570_pese_moins_que_ce_que_la_salle_rend() {
+    let d = Dossier::nouveau("copie-570-poids");
+    let gardes: Vec<Rendu> = une_lettre(0, true);
+    let rendus: usize = gardes.iter().map(|(l, o)| l.len() + o.len()).sum();
+    let relais = Arc::new(Mutex::new(Relais {
+        gardes,
+        ..Default::default()
+    }));
+    let de_la_salle = revenir(&relais, Some(&d));
+    let pese = std::fs::metadata(le_fichier(&d)).expect("la copie").len() as usize;
+    assert!(
+        pese * 100 < rendus * 77,
+        "{pese} octets pour {rendus} rendus"
+    );
+    assert_eq!(revenir(&relais, Some(&d)), de_la_salle);
+}
+
+/// Un morceau qui n'est pas du base64, au milieu comme à la fin : il ne se lit pas, d'ici comme de la salle.
+#[test]
+fn copie_570_un_morceau_qui_n_est_pas_du_base64() {
+    for rang in [1, 2] {
+        let d = Dossier::nouveau("copie-570-pas-base64");
+        let relais = un_relais(0..3);
+        relais.lock().unwrap().gardes[rang].1 = "é !".into();
+        let de_la_salle = revenir(&relais, Some(&d));
+        assert!(de_la_salle.contains(&format!("trou {}", rang + 1)));
+        demandes(&relais);
+        assert_eq!(revenir(&relais, Some(&d)), de_la_salle);
+        assert_eq!(demandes(&relais), [2], "seul le dernier se redemande");
     }
 }
