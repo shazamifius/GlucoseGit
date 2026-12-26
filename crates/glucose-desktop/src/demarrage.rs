@@ -54,6 +54,7 @@ fn ouvrir(
     // plantage a laissé. Ici et non dans `new` : les épreuves créent des centaines
     // d'applications, et aucune ne doit écrire chez l'utilisateur ni rouvrir son travail.
     app.habiter(dossier);
+    app.garder_les_lettres_dans_le_cache(dossier);
     // Ce qu'une page livre et qui n'est pas une image va où un navigateur l'aurait mis
     // (DEPOT-4). Pas dans `habiter`, que `new` ouvre sur un dossier temporaire : ce dossier-ci
     // ne dérive pas de celui de l'application, et seul le vrai lancement le connaît.

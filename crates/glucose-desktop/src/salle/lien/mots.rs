@@ -28,7 +28,17 @@ pub(super) fn geste(l: &str, o: &str) -> String {
 /// de bon », RFC 9110 § 15.5.11), que lui seul donne en refusant l'ouverture — une panne du réseau
 /// dont le texte contiendrait ce nombre n'en est pas une.
 pub(super) fn dit_effacee(raison: &str) -> bool {
-    raison
-        .strip_prefix("le relais refuse l'ouverture : ")
-        .is_some_and(|statut| statut.split_whitespace().take(2).any(|mot| mot == "410"))
+    refus(raison) == Some("410")
+}
+
+/// **Le relais nous refuse** (403) : banni, ou un code qui n'ouvre plus. Il ne redonnerait plus rien.
+pub(super) fn dit_refuse(raison: &str) -> bool {
+    refus(raison) == Some("403")
+}
+
+/// Le code que le relais donne en refusant l'ouverture : « HTTP/1.1 410 Gone », ou « 410 Gone ».
+fn refus(raison: &str) -> Option<&str> {
+    let statut = raison.strip_prefix("le relais refuse l'ouverture : ")?;
+    let mut mots = statut.split_whitespace().take(2);
+    mots.find(|m| m.len() == 3 && m.bytes().all(|b| b.is_ascii_digit()))
 }

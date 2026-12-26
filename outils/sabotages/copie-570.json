@@ -1,0 +1,240 @@
+[
+ {
+  "nom": "COPIE-570 — une autre salle passe pour la même",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "        if recu != temoin {",
+  "apres": "        if recu.is_none() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — un geste venu avant la réponse vide la copie",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "        if recu.is_some_and(|r| r.0 != copie.dernier) {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — un morceau abîmé se lit",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "        if empreinte(&[&self.n.to_le_bytes(), &corps]) != self.empreinte {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — coupée, elle ne se relie pas à nouveau",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "        if self.dernier == garde || self.signaux.arrete() {",
+  "apres": "        if self.dernier <= garde {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — elle redemande tout",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "            EtatDeLaCopie::AVerifier(c) => c.dernier - 1,",
+  "apres": "            EtatDeLaCopie::AVerifier(_) => 0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — elle ne redemande pas son dernier morceau",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "            EtatDeLaCopie::AVerifier(c) => c.dernier - 1,",
+  "apres": "            EtatDeLaCopie::AVerifier(c) => c.dernier,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — ce qui arrive ne s'y ajoute pas",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "            if !c.garder(n, l, o) {",
+  "apres": "            if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — le disque refuse, et elle garde un trou",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "                self.copie = EtatDeLaCopie::Sans;\n            }\n        }\n    }\n\n    /// **La salle ne nous",
+  "apres": "            }\n        }\n    }\n\n    /// **La salle ne nous",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — un morceau coupé en route reste au bout",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "        self.fichier.set_len(self.fin).ok()",
+  "apres": "        Some(())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — une salle effacée laisse sa copie",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "        let _ = std::fs::remove_file(chemin);\n    }",
+  "apres": "        let _ = chemin;\n    }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — le balai prend la copie d'une autre fenêtre",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": " && !verrou::tenu_ailleurs(&chemin) {",
+  "apres": " {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — le balai prend ce qui n'est pas une copie",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "        if est_une_copie && ",
+  "apres": "        if ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — le balai laisse tout",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": " && !connue && ",
+  "apres": " && !connue && gardees.len() > 9 && ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — le balai prend une copie dont le document est là",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "        if est_une_copie && !connue && ",
+  "apres": "        if est_une_copie && ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — lisible par les autres",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "&mut o, 0o600);",
+  "apres": "&mut o, 0o644);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — de tant à tant dit tout",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "            if numeros.contains(&n) && !dire(n, m) {",
+  "apres": "            if !dire(n, m) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ },
+ {
+  "nom": "COPIE-570 — une panne la jette",
+  "fichier": "crates/glucose-desktop/src/salle/lien/mots.rs",
+  "avant": "    refus(raison) == Some(\"403\")",
+  "apres": "    raison.contains(\"403\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
+ }
+]

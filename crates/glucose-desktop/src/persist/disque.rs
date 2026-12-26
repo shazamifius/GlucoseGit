@@ -125,26 +125,24 @@ pub struct Disque {
     pub disposition: PathBuf,
     /// **Pourquoi ce fichier ne doit pas se réécrire**, comme ses raccourcis.
     pub disposition_protegee: Option<String>,
-    /// **Le preset choisi** (PRESET-2) : `preset.txt` le nomme ; ses couches se posent sous les
-    /// siennes. Le vrai lancement seul y met le dossier de l'utilisateur.
+    /// **Le preset choisi** (PRESET-2) : `preset.txt` le nomme ; ses couches se posent sous les siennes.
     pub preset: PathBuf,
     /// Le dossier de ses presets : un sous-dossier par preset.
     pub presets: PathBuf,
     /// Le preset choisi, ses couches lues.
     pub preset_choisi: crate::presets::Preset,
     /// **La porte aux IA publiques** (fiche 116) : son secret, si elle est ouverte, qui l'a.
-    /// Le vrai lancement seul y met le dossier de l'utilisateur.
     pub porte_publique: PathBuf,
     /// **Son nom et sa couleur** dans un canevas partagé (fiche 117).
     pub identite: PathBuf,
+    /// Les copies des lettres des canevas partagés ; au vrai lancement, dans le cache du système.
+    pub lettres: PathBuf,
     /// La marque de cet appareil (PARTAGE-4).
     pub appareil: PathBuf,
-    /// **Les canevas partagés, retenus d'un lancement à l'autre** (PARTAGE-SURVIT, fiche 131) :
-    /// leur code et le numéro que leur fichier contient. Le vrai lancement seul y met le dossier
-    /// de l'utilisateur.
+    /// **Les canevas partagés, retenus d'un lancement à l'autre** (PARTAGE-SURVIT) : leur code, et le numéro que
+    /// leur fichier contient.
     pub canevas: PathBuf,
-    /// **Ce que chaque dossier miroir a vu** (DISQUE-2, fiche 164 § 9) : un fichier par miroir. Le
-    /// vrai lancement seul y met le dossier de l'utilisateur.
+    /// **Ce que chaque dossier miroir a vu** (DISQUE-2) : un fichier par miroir.
     pub miroirs: PathBuf,
     /// **Les vidéos que cet appareil a posées à côté** (fiche 239) : seules celles-là se servent à un
     /// autre appareil. Le vrai lancement seul y met le dossier de l'utilisateur.
@@ -207,6 +205,7 @@ impl Disque {
             identite: PathBuf::new(),
             appareil: PathBuf::new(),
             canevas: PathBuf::new(),
+            lettres: PathBuf::new(),
             miroirs: PathBuf::new(),
             videos_posees: PathBuf::new(),
             dossiers_poses: PathBuf::new(),
@@ -241,6 +240,7 @@ impl Disque {
         self.identite = dossier.join(c::IDENTITE);
         self.appareil = dossier.join(c::APPAREIL);
         self.canevas = dossier.join(c::CANEVAS);
+        self.lettres = dossier.join(c::LETTRES);
         self.miroirs = dossier.join(c::MIROIRS);
         self.videos_posees = dossier.join(c::VIDEOS_POSEES);
         self.dossiers_poses = dossier.join(c::DOSSIERS_POSES);

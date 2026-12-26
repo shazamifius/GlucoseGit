@@ -5,7 +5,7 @@
 //! fichier (le thème, les presets, la disposition, les raccourcis, la porte publique, le canevas
 //! partagé) prend son nom ici : il n'est écrit qu'une fois.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// **Le dossier d'une application qui n'est pas le vrai lancement** : un dossier temporaire
 /// qui n'appartient à personne. `main.rs` seul ouvre l'application sur celui de l'utilisateur
@@ -42,6 +42,8 @@ pub const IDENTITE: &str = "identite.txt";
 pub const APPAREIL: &str = "appareil.txt";
 /// Les canevas partagés retenus d'un lancement à l'autre (PARTAGE-SURVIT, fiche 131).
 pub const CANEVAS: &str = "canevas-partages.json";
+/// Les copies des lettres des canevas partagés, chacune nommée par sa salle.
+pub const LETTRES: &str = "lettres";
 /// Ce que chaque dossier miroir a vu (DISQUE-2, fiche 164 § 9) : un fichier par miroir.
 pub const MIROIRS: &str = "miroirs";
 /// Les dossiers du disque que cet appareil a posés, chacun avec le tableau qui le montre.
@@ -69,6 +71,28 @@ fn empreinte(cle: &str) -> u64 {
     cle.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
     })
+}
+
+/// **Le dossier des copies de lettres, là où le système peut tout jeter** : celui de Glucose dans le cache, un par dossier de
+/// l'application, pour qu'un Glucose d'essai ne balaie jamais les copies du vrai. Pur : les variables lui sont données.
+pub fn lettres_dans_le_cache(
+    dossier: &Path,
+    appdata_local: Option<PathBuf>,
+    cache_xdg: Option<PathBuf>,
+    personnel: Option<PathBuf>,
+) -> PathBuf {
+    let cache = if cfg!(target_os = "android") {
+        // `files`, d'où part celui de Glucose, a `cache` pour voisin.
+        dossier.ancestors().nth(2).map(|d| d.join("cache"))
+    } else if cfg!(target_os = "macos") {
+        personnel.map(|d| d.join("Library").join("Caches").join("Glucose"))
+    } else {
+        (appdata_local.map(|d| d.join("Glucose").join("cache")))
+            .or_else(|| cache_xdg.map(|d| d.join("glucose")))
+            .or_else(|| personnel.map(|d| d.join(".cache").join("glucose")))
+    };
+    let le_sien = format!("{LETTRES}-{:016x}", empreinte(&dossier.to_string_lossy()));
+    cache.map_or_else(|| dossier.join(LETTRES), |c| c.join(le_sien))
 }
 
 /// **Le nom de fichier d'une vidéo reçue**, pour une clé (un chemin d'un autre appareil) : la

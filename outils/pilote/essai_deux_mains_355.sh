@@ -3,7 +3,7 @@
 # locale, le réseau coupé ; chacun glisse les trois, puis le réseau revient. Les deux fichiers doivent dire les mêmes places.
 # Puis chacun rouvre deux fois sans rien toucher : le nombre de lettres de la salle ne doit pas monter.
 #
-#   UN=<binaire> DEUX=<binaire> [PORT=8795] bash outils/pilote/essai_deux_mains_355.sh <dossier neuf>
+#   UN=<binaire> DEUX=<binaire> [PORT=8795] [COPIE=1] bash outils/pilote/essai_deux_mains_355.sh <dossier neuf>
 #
 # UN et DEUX peuvent être deux versions : jamais pire qu'entre deux anciennes. Code 0 si tout est égal et que rien ne part.
 set -u
@@ -84,4 +84,9 @@ for tour in 1 2; do
   echo "rouvert $tour fois : A $(retenu A), B $(retenu B)"
 done
 juge "$([ -n "$n" ] && [ "$(retenu A)" = "$n" ] && [ "$(retenu B)" = "$n" ] && echo oui || echo non)" "rouvrir sans rien toucher n'envoie rien"
+# Rouvert, il relit ses lettres du cache : la salle ne redonne que la dernière. Une version d'avant n'a pas de copie.
+if [ -n "${COPIE:-}" ]; then
+  relus() { grep -ohE '[0-9]+ morceaux relus d.ici' "$D/$1/sortie.txt" | grep -oE '^[0-9]+' | tail -1; }
+  for s in a1 b1 a2 b2; do juge "$([ "$(relus $s)" = "$n" ] && echo oui || echo non)" "$s relit ses $n lettres d'ici ($(relus $s))"; done
+fi
 exit $faux

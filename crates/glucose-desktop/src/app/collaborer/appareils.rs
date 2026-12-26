@@ -247,6 +247,7 @@ impl GlucoseApp {
             depuis,
             boite,
             self.cet_appareil(),
+            Some(self.disque.lettres.clone()),
         ))
     }
 

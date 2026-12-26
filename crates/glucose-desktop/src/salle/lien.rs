@@ -9,9 +9,11 @@
 //! lettre : la boucle ne reçoit que des lettres entières, déjà lues, hors de son image.
 
 pub mod appareils;
+mod copie;
 mod coupure;
 mod miennes;
 mod mots;
+mod numerotes;
 
 use crate::agents::json::Json;
 use crate::agents::publique::lien::EtatDuLien;
@@ -24,9 +26,11 @@ use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::Lettre;
 use glucose_core::salle::morceaux::{self, Reassemblage, MORCEAU};
 use std::collections::VecDeque;
+use std::path::PathBuf;
 use std::sync::{mpsc, Arc, Mutex, OnceLock, PoisonError};
 
 pub use appareils::Moi;
+pub use copie::balayer;
 use coupure::Coupure;
 use mots::{depuis, geste, message};
 
@@ -175,6 +179,9 @@ struct Fil {
     /// Mes lettres scellées, pas encore revenues numérotées.
     envoyes: VecDeque<(String, Vec<(String, String)>)>,
     miennes: miennes::Miennes,
+    /// Le dossier des copies, jusqu'à la première connexion.
+    copies: Option<PathBuf>,
+    copie: copie::EtatDeLaCopie,
     ordres: mpsc::Receiver<Ordre>,
     a_passer: mpsc::Receiver<Passe>,
     nouvelles: mpsc::Sender<Nouvelle>,
@@ -206,10 +213,18 @@ pub fn a_l_ecoute() -> (Lien, mpsc::Sender<Nouvelle>, mpsc::Receiver<Ordre>) {
     (lien, envoi, confies)
 }
 
-/// **Relie ce Glucose à la salle de ce code**, depuis le numéro `depuis` (zéro : depuis la base).
-pub fn lancer(racine: &str, code: Code, depuis: u64, boite: Boite, moi: Moi) -> Lien {
+/// **Relie ce Glucose à la salle de ce code**, depuis le numéro `depuis` (zéro : depuis la base, ou depuis la copie
+/// qu'en garde le dossier `copies`).
+pub fn lancer(
+    racine: &str,
+    code: Code,
+    depuis: u64,
+    boite: Boite,
+    moi: Moi,
+    copies: Option<PathBuf>,
+) -> Lien {
     let (lien, mut fil) = relier(racine, code, depuis, boite);
-    fil.moi = moi;
+    (fil.moi, fil.copies) = (moi, copies);
     let etat = Arc::clone(&lien.etat);
     let _ = std::thread::Builder::new()
         .name("glucose-salle".into())
@@ -243,6 +258,8 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         redemande: None,
         envoyes: VecDeque::new(),
         miennes: miennes::Miennes::de(Arc::clone(&lien.marque)),
+        copies: None,
+        copie: Default::default(),
         ordres: entree,
         a_passer,
         nouvelles: sortie,
@@ -266,6 +283,7 @@ impl Fil {
     fn tourner(&mut self, etat: &Mutex<EtatDuLien>) {
         let mut relance = Relance::default();
         let mut coupure = Coupure::default();
+        self.prendre_la_copie();
         while !self.signaux.arrete() {
             let autorisation = self.code.secret_d_ecriture().map(|s| format!("Bearer {s}"));
             let admin = self.code.secret_d_admin();
@@ -289,8 +307,14 @@ impl Fil {
                     coupure.perdue();
                     self.dire_l_etat(etat, EtatDuLien::Hors(raison));
                 }
-                Err(e) if mots::dit_effacee(&e) => return self.dire(Nouvelle::Effacee),
+                Err(e) if mots::dit_effacee(&e) => {
+                    self.jeter_la_copie();
+                    return self.dire(Nouvelle::Effacee);
+                }
                 Err(e) => {
+                    if mots::dit_refuse(&e) {
+                        self.jeter_la_copie();
+                    }
                     if let Some(echec) = coupure.echec(&e) {
                         crate::dire!("[Glucose] canevas partagé : {echec}");
                     }
@@ -304,8 +328,9 @@ impl Fil {
     /// **Une connexion**, jusqu'à ce qu'elle meure ou qu'on quitte ; rend pourquoi.
     fn servir(&mut self, mut canal: Box<dyn Canal>) -> String {
         let mut a_jour = false;
-        self.redemande = Some(self.dernier);
-        if let Err(e) = canal.envoyer(&depuis(self.dernier)) {
+        let ici = self.depuis_ou_demander();
+        self.redemande = Some(ici);
+        if let Err(e) = canal.envoyer(&depuis(ici)) {
             return e;
         }
         let mut pouls = Battement::default();
@@ -446,16 +471,18 @@ impl Fil {
             Some("geste") => {
                 let n = m.get("n").and_then(Json::as_f64).map_or(0, |n| n as u64);
                 match (champ("l"), champ("o")) {
-                    (Some(l), Some(o)) => self.un_morceau(n, l, o, canal, *a_jour),
+                    (Some(l), Some(o)) => {
+                        if !self.verifier_la_copie(Some((n, l, o)))? {
+                            return Ok(());
+                        }
+                        self.un_morceau(n, l, o, canal, *a_jour)
+                    }
                     _ => Ok(()),
                 }
             }
-            Some("a_jour") if m.get("complet").and_then(Json::as_bool) == Some(false) => {
-                canal.envoyer(&depuis(self.dernier))
-            }
             Some("a_jour") => {
-                *a_jour = true;
-                self.arrive_a_jour(&m, canal)
+                self.verifier_la_copie(None)?;
+                self.la_salle_a_tout_dit(&m, canal, a_jour)
             }
             Some("curseur") => {
                 let clair =
@@ -463,7 +490,7 @@ impl Fil {
                 if let Some(c) = clair {
                     match Lettre::lire(&c) {
                         Ok(l) => self.dire(Nouvelle::Curseur(Box::new(l))),
-                        Err(e) => self.dire(lecture_ratee(&c, e.to_string())),
+                        Err(e) => self.dire(numerotes::lecture_ratee(&c, e.to_string())),
                     }
                 }
                 Ok(())
@@ -476,7 +503,7 @@ impl Fil {
                                 Box::new(lettre),
                                 champ("de").map(str::to_string),
                             )),
-                            Err(e) => self.dire(lecture_ratee(&clair, e.to_string())),
+                            Err(e) => self.dire(numerotes::lecture_ratee(&clair, e.to_string())),
                         },
                         Ok(None) => {}
                         Err(e) => self.dire(Nouvelle::Illisible(e)),
@@ -505,6 +532,20 @@ impl Fil {
         }
     }
 
+    /// « À jour » : la salle a tout dit, ou n'a donné qu'une part, et la suite se demande.
+    fn la_salle_a_tout_dit(
+        &mut self,
+        m: &Json,
+        canal: &mut dyn Canal,
+        a_jour: &mut bool,
+    ) -> Result<(), String> {
+        if m.get("complet").and_then(Json::as_bool) == Some(false) {
+            return canal.envoyer(&depuis(self.dernier));
+        }
+        *a_jour = true;
+        self.arrive_a_jour(m, canal)
+    }
+
     /// **Tout ce que la salle gardait est là** : ce qu'elle dit d'elle, son nom à soi, et les
     /// lettres en attente.
     fn arrive_a_jour(&mut self, m: &Json, canal: &mut dyn Canal) -> Result<(), String> {
@@ -525,62 +566,6 @@ impl Fil {
         }
         self.dire(Nouvelle::AJour(self.dernier));
         Ok(())
-    }
-
-    /// **Un morceau numéroté** : dans l'ordre, sans trou ; une lettre entière part à la boucle, lue.
-    fn un_morceau(
-        &mut self,
-        n: u64,
-        l: &str,
-        o: &str,
-        canal: &mut dyn Canal,
-        vive: bool,
-    ) -> Result<(), String> {
-        if n <= self.dernier {
-            return Ok(()); // Une répétition.
-        }
-        if n > self.dernier + 1 {
-            // Un trou : redemander depuis le dernier vu ; ce qui suit reviendra dans l'ordre.
-            if self.redemande == Some(self.dernier) {
-                return Ok(());
-            }
-            self.redemande = Some(self.dernier);
-            return canal.envoyer(&depuis(self.dernier));
-        }
-        self.dernier = n;
-        self.noter_le_morceau(l, o);
-        match self.reassemblage.recevoir(&self.cle, &self.salle, l, o) {
-            Err(e) => {
-                self.dire(Nouvelle::Trou(n));
-                self.dire(Nouvelle::Illisible(e));
-            }
-            Ok(None) => {}
-            Ok(Some((id, clair))) => {
-                let id = self.nommer(id, n);
-                match Lettre::lire(&clair) {
-                    Ok(lettre) => self.dire(Nouvelle::Lettre {
-                        n,
-                        id,
-                        lettre: Box::new(lettre),
-                        vive,
-                    }),
-                    Err(e) => {
-                        self.dire(Nouvelle::Trou(n));
-                        self.dire(lecture_ratee(&clair, e.to_string()));
-                    }
-                }
-            }
-        }
-        Ok(())
-    }
-}
-
-/// **Pourquoi une lettre ne se lit pas** : l'autre appareil est plus neuf (son schéma dépasse le
-/// nôtre : à lui mettre à jour, jamais à journaliser seul), ou la lettre est abîmée.
-fn lecture_ratee(clair: &[u8], erreur: String) -> Nouvelle {
-    match Lettre::schema_de(clair) {
-        Some(s) if s > glucose_core::persist::DOCUMENT_VERSION => Nouvelle::TropRecent(s),
-        _ => Nouvelle::Illisible(erreur),
     }
 }
 

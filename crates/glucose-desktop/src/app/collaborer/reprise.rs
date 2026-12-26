@@ -105,6 +105,16 @@ pub fn lire(fichier: &Path, document: &str) -> Option<Souvenir> {
     })
 }
 
+/// **Les salles des documents qui sont encore sur le disque**, par leur identité.
+pub(super) fn salles_encore_la(fichier: &Path) -> Vec<String> {
+    let encore = |d: &str| Path::new(d.strip_suffix(PAS_LE_MEME).unwrap_or(d)).exists();
+    (tous(fichier).iter())
+        .filter(|(d, _)| encore(d))
+        .filter_map(|(_, s)| Code::lire_le_texte(s.get("code")?.as_str()?))
+        .map(|c| c.salle())
+        .collect()
+}
+
 /// Combien de fois un souvenir s'est écrit : qui en garde un sait s'il doit le relire.
 static ECRITURES: AtomicU64 = AtomicU64::new(0);
 
@@ -525,6 +535,18 @@ impl GlucoseApp {
         if ouvert && self.lancement.agents.partage.is_none() {
             self.reprendre_le_canevas_partage();
         }
+    }
+
+    /// **Les copies des lettres vivent dans le cache du système**, et celles dont le document n'est plus sur le disque
+    /// s'en vont, à part : un disque lent ne retarde pas le lancement.
+    pub(crate) fn garder_les_lettres_dans_le_cache(&mut self, dossier: &Path) {
+        let var = |nom: &str| std::env::var_os(nom).map(std::path::PathBuf::from);
+        let (local, cache, maison) = (var("LOCALAPPDATA"), var("XDG_CACHE_HOME"), var("HOME"));
+        self.disque.lettres = crate::chemins::lettres_dans_le_cache(dossier, local, cache, maison);
+        let (lettres, canevas) = (self.disque.lettres.clone(), self.disque.canevas.clone());
+        let _ = std::thread::Builder::new()
+            .name("glucose-lettres".into())
+            .spawn(move || crate::salle::lien::balayer(&lettres, &salles_encore_la(&canevas)));
     }
 
     /// **Le document rouvert était-il dans sa salle ?** Il y revient — au lancement, et à chaque ouverture.
