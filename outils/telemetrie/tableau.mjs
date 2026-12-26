@@ -185,6 +185,8 @@ async function main() {
       // 🐞 164 : sous « fifo », une image attend le balayage ; « image_travail_ms » la compte
       // sans cette attente (absente avant la bêta 15).
       presentation: carte?.presentation ?? "",
+      // 🐞 366 : un défaut de dessin peut ne tenir qu'à une version de pilote.
+      pilote: carte?.pilote ?? "",
       sessions: liste.length,
       premiere: liste.map((s) => s.recue).sort()[0],
       derniere: liste.map((s) => s.recue).sort().at(-1),

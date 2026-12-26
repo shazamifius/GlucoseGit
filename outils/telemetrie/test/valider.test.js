@@ -62,6 +62,16 @@ test("🐞 164 : le travail sans l'attente de l'ecran et la presentation entrent
   assert.equal(validerSession(neuve.replace('"travail_median_us":6000', '"travail_median_us":-1')).ok, false);
 });
 
+test("🐞 366 : la version du pilote entre, en nombres ; un mot, jamais", () => {
+  const avec = (p) => SESSION.replace('"plafond":8192}', `"plafond":8192,"pilote":${p}}`);
+  for (const bon of ['"1.15@6133110"', '"25.2.6"', '"32.0.16.1074"', "null"]) {
+    assert.equal(validerSession(avec(bon)).ok, true, bon);
+  }
+  for (const mauvais of ['"marie"', '"Mesa 25.2.6"', '"25.2.6-marie"', '"1.15@marie"', '"7"', '"1.2.3.4.5"', '"1.2\\n"', "7", '""']) {
+    assert.equal(validerSession(avec(mauvais)).ok, false, mauvais);
+  }
+});
+
 test("🐞 165 : le retard de la main entre ; un retard négatif non", () => {
   const neuve = SESSION.replace('"pire_us":27484}', '"pire_us":27484,"retard_main_median_us":4200,"retard_main_pire_us":16000}');
   assert.equal(validerSession(neuve).ok, true, validerSession(neuve).raison);

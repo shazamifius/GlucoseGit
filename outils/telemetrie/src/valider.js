@@ -102,6 +102,8 @@ export const TYPES = {
     plafond: "entier",
     // Comment ses images se succèdent devant l'écran (🐞 164) : facultatif, comme au-dessus.
     presentation: "presentation?",
+    // La version de son pilote (🐞 366), en nombres seulement : facultatif, comme au-dessus.
+    pilote: "pilote?",
   },
   panique: { instant_ms: "entier", fichier: "source", ligne: "entier", principal: "booleen" },
   // **Comment Android a fermé la session d'avant** (SORTIE-1, fiche 72) : la raison qu'il a
@@ -213,6 +215,8 @@ export const NOMS = {
 
 // Une version : `2.0.2-dev`, `2.0.2-beta.1`. Une version d'un module de Windows : `32.0.16.1074`.
 const VERSION = /^\d{1,5}\.\d{1,5}\.\d{1,5}(-(dev|alpha|beta|rc)(\.\d{1,5})?)?$/;
+// Celle d'un pilote : `25.2.6`, ou `1.15@6133110` avec son numéro de fabrication.
+const PILOTE = /^\d{1,10}(\.\d{1,10}){1,3}(@\d{1,10})?$/;
 const VERSION_DU_MODULE = /^\d{1,5}(\.\d{1,5}){0,3}$/;
 // Le fichier source d'une panique, relatif : celui de Glucose tel que le compilateur l'écrit
 // (`crates/glucose-desktop/src/app.rs`), ou celui d'une caisse coupé à elle
@@ -249,6 +253,8 @@ function conforme(sorte, v) {
       return typeof v === "string" && VERSION.test(v);
     case "version_du_module":
       return typeof v === "string" && VERSION_DU_MODULE.test(v);
+    case "pilote":
+      return typeof v === "string" && PILOTE.test(v);
     case "source":
       return typeof v === "string" && SOURCE.test(v);
     case "module":
