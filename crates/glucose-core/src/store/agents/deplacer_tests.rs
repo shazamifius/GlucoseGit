@@ -1,4 +1,5 @@
-//! 🐞 343 : le déplacement d'une IA finit toujours, et le nœud garde la maison où il est tombé.
+//! Le déplacement d'une IA finit toujours, le nœud garde la maison où il est tombé (🐞 343), et sorti d'une minimisée il va
+//! où l'IA l'a dit (🐞 358).
 
 use crate::geometry::Rect;
 use crate::hasard::Hasard;
@@ -124,9 +125,30 @@ fn tableau_au_hasard(h: &mut Hasard) -> (Store, String) {
     (s, b)
 }
 
+/// Rien de ce qu'on voit à moins d'un grand écart de cette boîte.
+fn seul(s: &Store, b: &str, id: &str, r: Rect) -> bool {
+    let large = Rect::new(
+        r.left - 60.0,
+        r.top - 60.0,
+        r.width + 120.0,
+        r.height + 120.0,
+    );
+    let cadres = s.cadres(b).expect("les cadres");
+    let tableau = s
+        .project
+        .boards
+        .iter()
+        .find(|t| t.id == b)
+        .expect("le tableau");
+    (tableau.annotations.iter())
+        .filter(|a| a.id() != id)
+        .all(|a| !cadres.vue_de(None, a.id(), a.encre()).overlaps(large))
+}
+
 /// **Au hasard, un déplacement finit, et rend la boîte où le nœud est vraiment.**
 #[test]
 fn bug_343_un_deplacement_finit() {
+    let mut exacts = 0;
     for graine in 0..4_000 {
         let mut h = Hasard::de(graine);
         let (mut s, b) = tableau_au_hasard(&mut h);
@@ -139,6 +161,93 @@ fn bug_343_un_deplacement_finit() {
             let p = s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, id, xy));
             let (p, la) = (p.expect("déplacé"), boite(&s, &b, id));
             assert_eq!((p.x, p.y), (la.left, la.top), "graine {graine}, {id}");
+            // Libre au bout du compte, il est exactement où l'IA l'a dit, ou à la place libre qu'on lui a trouvée.
+            let libre = s
+                .project
+                .annotation(&b, id)
+                .is_some_and(|a| a.membrane_id().is_none());
+            if libre && p.libre && seul(&s, &b, id, Rect::new(xy.0, xy.1, la.width, la.height)) {
+                assert_eq!((la.left, la.top), xy, "graine {graine}, {id}");
+                exacts += 1;
+            }
         }
+    }
+    assert!(exacts > 1_000, "{exacts} places exactes seulement");
+}
+
+/// **Sorti d'une minimisée, il va où l'IA l'a dit** (🐞 358), d'un seul appel et d'un seul geste : une minimisée loin de
+/// l'origine, puis la même dans une autre. Il arrivait là où la boîte réduite montrait la place demandée.
+#[test]
+fn bug_358_sorti_d_une_minimisee_il_va_ou_on_l_a_dit() {
+    for autour in [None, Some("grande")] {
+        let mut s = Store::new("358");
+        let b = s.project.active_board_id.clone();
+        let mut m = membrane("m", Rect::new(180_000.0, 16_000.0, 600.0, 400.0), true);
+        m.set_membrane_id(autour.map(str::to_string));
+        let noeuds = [
+            membrane("grande", Rect::new(179_000.0, 15_000.0, 900.0, 700.0), true),
+            m,
+            texte(
+                "un",
+                Rect::new(180_050.0, 16_050.0, 300.0, 200.0),
+                Some("m"),
+            ),
+            texte(
+                "reste",
+                Rect::new(182_000.0, 17_500.0, 300.0, 200.0),
+                Some("m"),
+            ),
+        ];
+        let ici = s.project.boards.iter_mut().find(|t| t.id == b);
+        let ici = ici.expect("le tableau");
+        ici.annotations
+            .extend(noeuds.into_iter().skip(usize::from(autour.is_none())));
+        for ou in [(250_000.0, 0.0), (0.0, 90_000.0)] {
+            let p = s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, "un", ou));
+            let p = p.expect("déplacé");
+            assert_eq!((p.x, p.y, p.libre), (ou.0, ou.1, true), "{autour:?}");
+            let la = boite(&s, &b, "un");
+            assert_eq!(la, Rect::new(ou.0, ou.1, 300.0, 200.0));
+            let chez = s.project.annotation(&b, "un").and_then(|a| a.membrane_id());
+            assert_eq!(chez, None, "{autour:?}");
+            s.undo();
+            let la = boite(&s, &b, "un");
+            assert_eq!(la, Rect::new(180_050.0, 16_050.0, 300.0, 200.0));
+            let chez = s.project.annotation(&b, "un").and_then(|a| a.membrane_id());
+            assert_eq!(chez, Some("m"));
+        }
+    }
+}
+
+/// Dit dans une minimisée elle-même dans une autre : le nœud qui en sort va, chez celle qui la porte, à la place dite ; et
+/// qui tombe dans une membrane ouverte de la même minimisée n'en est pas sorti.
+#[test]
+fn bug_358_sorti_ou_non_il_va_a_la_place_dite() {
+    for (ou, chez) in [
+        ((179_100.0, 15_100.0), "grande"),
+        ((181_050.0, 16_550.0), "fille"),
+    ] {
+        let mut s = Store::new("358");
+        let b = s.project.active_board_id.clone();
+        let mut m = membrane("m", Rect::new(180_000.0, 16_000.0, 600.0, 400.0), true);
+        m.set_membrane_id(Some("grande".to_string()));
+        let mut fille = membrane("fille", Rect::new(181_000.0, 16_500.0, 500.0, 400.0), false);
+        fille.set_membrane_id(Some("m".to_string()));
+        let ici = s.project.boards.iter_mut().find(|t| t.id == b);
+        ici.expect("le tableau").annotations.extend([
+            membrane("grande", Rect::new(179_000.0, 15_000.0, 900.0, 700.0), true),
+            m,
+            fille,
+            texte(
+                "un",
+                Rect::new(180_050.0, 16_050.0, 300.0, 200.0),
+                Some("m"),
+            ),
+        ]);
+        let p = s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, "un", ou));
+        let p = p.expect("déplacé");
+        assert_eq!((p.x, p.y, p.libre), (ou.0, ou.1, true), "{chez}");
+        let la = s.project.annotation(&b, "un").and_then(|a| a.membrane_id());
+        assert_eq!(la, Some(chez));
     }
 }

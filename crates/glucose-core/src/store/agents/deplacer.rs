@@ -8,8 +8,10 @@
 use super::place::{Maison, Place};
 use super::Refus;
 use crate::geometry::Rect;
+use crate::membrane_space::MembershipChange;
 use crate::store::Store;
 use crate::types::Annotation;
+use std::collections::HashSet;
 
 impl Store {
     /// **Déplace un nœud comme la main le déplace** (DEPLACER-1) : le coin haut gauche
@@ -37,10 +39,20 @@ impl Store {
         } else {
             self.select_annotation(id.to_string(), false);
         }
-        let avant = self.minimisee_autour(board_id, id)?;
-        let mut place = self.glisser_a_sa_place(board_id, id, (x, y), Maison::OuIlTombe)?;
-        self.rattacher_la_selection(board_id);
-        // Tombé dans une minimisée, ou sorti d'elle, il garde la place où on le voit, et la sienne se dit dans un autre
+        let mut avant = self.minimisee_autour(board_id, id)?;
+        let mut place = self.tomber_a(board_id, id, (x, y))?;
+        // **Sorti d'une minimisée, il va où l'IA l'a dit, et non où sa boîte réduite le montrait** (🐞 358) : la place se
+        // lisait au dedans, à une autre échelle. Elle se relit donc chez qui portait la membrane, et ainsi de suite.
+        while let Some(m) = avant.take_if(|m| !self.habite_sous(board_id, id, m)) {
+            let dehors = MembershipChange {
+                id: id.to_string(),
+                membrane_id: self.maison_de(board_id, &m),
+            };
+            self.poser_les_appartenances(board_id, &[dehors]);
+            avant = self.minimisee_autour(board_id, id)?;
+            place = self.tomber_a(board_id, id, (x, y))?;
+        }
+        // Tombé dans une minimisée, il garde la place où on le voit, et la sienne se dit dans un autre
         // cadre (🐞 231). Libre dans l'un ne dit rien de l'autre : il y cherche sa place à son tour, parmi ceux qui y vivent.
         // **La chute a dit sa maison, il n'en change plus** (🐞 343) : libre d'en ressortir, il y retombait, sans fin.
         if self.minimisee_autour(board_id, id)? != avant {
@@ -59,6 +71,25 @@ impl Store {
             y: la.top,
             ..place
         })
+    }
+
+    /// Va en `(x, y)`, dit dans le cadre où il est, puis habite la membrane où il tombe. Le nœud est la sélection.
+    fn tomber_a(&mut self, board_id: &str, id: &str, xy: (f64, f64)) -> Result<Place, Refus> {
+        let place = self.glisser_a_sa_place(board_id, id, xy, Maison::OuIlTombe)?;
+        self.rattacher_la_selection(board_id);
+        Ok(place)
+    }
+
+    /// Ce nœud est-il encore dans cette membrane, ou dans une autre qu'elle porte ?
+    fn habite_sous(&self, board_id: &str, id: &str, membrane: &str) -> bool {
+        let (mut vues, mut ici) = (HashSet::new(), self.maison_de(board_id, id));
+        while let Some(m) = ici.filter(|m| vues.insert(m.clone())) {
+            if m == membrane {
+                return true;
+            }
+            ici = self.maison_de(board_id, &m);
+        }
+        false
     }
 
     /// **Là où il demande, si c'est libre ; sinon la place libre la plus proche** (PLACE-1) : ni sur un voisin, ni à cheval

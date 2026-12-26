@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "SORTIR — la place lue au dedans est gardée",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "while let Some(m) = avant.take_if(|m| !self.habite_sous(board_id, id, m)) {",
+  "apres": "while let Some(m) = avant.take_if(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "deplacer::"
+  ]
+ },
+ {
+  "nom": "SORTIR — il ne sort que d'une minimisée sur deux",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "                membrane_id: self.maison_de(board_id, &m),",
+  "apres": "                membrane_id: None,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "deplacer::"
+  ]
+ },
+ {
+  "nom": "SORTIR — il retombe d'où il a paru",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "            avant = self.minimisee_autour(board_id, id)?;\n            place",
+  "apres": "            place",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "deplacer::"
+  ]
+ },
+ {
+  "nom": "SORTIR — celle qui porte sa membrane passe pour dehors",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "            ici = self.maison_de(board_id, &m);",
+  "apres": "            ici = None;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "deplacer::"
+  ]
+ }
+]
