@@ -8,6 +8,7 @@
 //!   commence), et chaque `Ctrl+Y` l'état d'où son `Ctrl+Z` était parti : rien ne change hors d'un
 //!   geste.
 //! * **Le cadre d'un groupe est sur les nœuds choisis**, une seule fois ([`cadre_tests`], 🐞 368).
+//! * **Retirer une minimisée ne fait sauter aucun nœud** ([`saut_tests`], 🐞 369).
 //! * **Rejouable** : une partie naît d'une graine ; celle qui tombe se réduit seule aux
 //!   quelques gestes qui suffisent ([`reduire_tests`], le *delta debugging* de Zeller).
 //! * **Dans une maison à part** : des touches au hasard ouvrent « Couleur de l'interface… » ou
@@ -23,6 +24,7 @@ mod gestes_tests;
 mod image_tests;
 mod membranes_tests;
 mod reduire_tests;
+mod saut_tests;
 mod trace_tests;
 
 use crate::app::GlucoseApp;
@@ -90,8 +92,12 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
         if let Some(fichier) = &geste_en_cours {
             let _ = std::fs::write(fichier, format!("{rang} {g:?}"));
         }
+        let portees = saut_tests::avant(&app, g);
         if let Err(e) = catch_unwind(AssertUnwindSafe(|| g.jouer(&mut app))) {
             return Some(chute(Some(rang), "jamais de plantage", message(&e)));
+        }
+        if let Some(detail) = saut_tests::un_noeud_saute(&app, &portees) {
+            return Some(chute(Some(rang), "retirer ne fait rien sauter", detail));
         }
         if let Some(detail) = incoherence(&app.store.project) {
             return Some(chute(Some(rang), "le document cohérent", detail));

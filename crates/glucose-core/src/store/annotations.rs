@@ -394,7 +394,14 @@ impl Store {
     /// **Site migre vers le journal.** Un seul parcours arriere : une annotation part si elle
     /// est de celles qui partent. Parcourir a l'envers rend les index valides a la
     /// reinsertion (voir `remove_images`).
+    ///
+    /// Ce que portait une minimisée reste où on le voyait ([`Store::retirer_en_etalant`], 🐞 369).
     pub fn remove_annotations(&mut self, _board_id: &str, ids: &[&str]) {
+        self.retirer_en_etalant(ids);
+    }
+
+    /// Le retrait seul : personne d'autre ne bouge. Pour qui rejoue un geste déjà fait ailleurs.
+    pub(super) fn retirer_les_annotations(&mut self, ids: &[&str]) {
         let partent = ce_qui_part(&self.project.boards, ids);
         let id_set: HashSet<&str> = partent.iter().map(String::as_str).collect();
         let doomed = |a: &Annotation| id_set.contains(a.id());

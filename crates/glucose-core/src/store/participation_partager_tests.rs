@@ -487,3 +487,35 @@ fn partager_4_annuler_une_reprise_ne_rouvre_jamais() {
         }
     }
 }
+
+/// **Bob ne retire pas la minimisée où Alice montre son rideau, et rien ne s'étale** (🐞 369) : refusé, le geste ne laisse ni ses
+/// nœuds déplacés, ni la membrane d'un autre mode.
+#[test]
+fn partager_369_une_minimisee_sous_un_rideau_montre_ne_bouge_pas() {
+    use crate::types::MembraneMode;
+    let (mut salle, mut alice, mut bob, _) = avec_un_rideau_partage();
+    let main = alice.project.boards[0].id.clone();
+    let mut dedans = Annotation::text("dedans", 2000.0, 1500.0, "loin du coin");
+    dedans.set_membrane_id(Some("m".into()));
+    alice.add_annotation(&main, dedans);
+    alice.add_annotation(&main, Annotation::text("voisine", 30.0, 30.0, "tout près"));
+    alice
+        .changer_le_mode("m", MembraneMode::Minimized)
+        .expect("minimisée");
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(bob.mode_de("m"), Some(MembraneMode::Minimized));
+    let avant = bob.project.clone();
+    bob.remove_annotations(&main, &["m"]);
+    assert_eq!(bob.project, avant, "rien n'a bougé");
+    assert_eq!(bob.rideau_refuse.take().as_deref(), Some("Alice"));
+    // Elle, elle le peut : ses nœuds restent, et Bob voit la même chose qu'elle.
+    alice.remove_annotations(&main, &["m"]);
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    let place = |s: &Store| {
+        s.project.boards[0]
+            .annotation("dedans")
+            .map(Annotation::bounds)
+    };
+    assert!(place(&alice).is_some());
+    assert_eq!(place(&alice), place(&bob));
+}

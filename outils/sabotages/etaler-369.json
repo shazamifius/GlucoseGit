@@ -1,0 +1,86 @@
+[
+ {
+  "nom": "🐞 369 — la minimisée part sans s'étaler",
+  "fichier": "crates/glucose-core/src/store/etaler.rs",
+  "avant": "        if minimisees.is_empty() {",
+  "apres": "        if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "369"
+  ]
+ },
+ {
+  "nom": "🐞 369 — le coin ne va pas où il se voyait",
+  "fichier": "crates/glucose-core/src/store/etaler.rs",
+  "avant": "        if pas != (0.0, 0.0) {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "369"
+  ]
+ },
+ {
+  "nom": "🐞 369 — les voisins ne s'écartent pas",
+  "fichier": "crates/glucose-core/src/store/etaler.rs",
+  "avant": "        self.etirer_pour_contenir(tableau, membrane, &mut Vec::new());\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "369"
+  ]
+ },
+ {
+  "nom": "🐞 369 — deux gestes au lieu d'un",
+  "fichier": "crates/glucose-core/src/store/etaler.rs",
+  "avant": "        if !ouvert {\n            self.begin_live_edit();\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "369"
+  ]
+ },
+ {
+  "nom": "🐞 369 — dans une autre minimisée, le pas se dit à la mauvaise échelle",
+  "fichier": "crates/glucose-core/src/store/etaler.rs",
+  "avant": ".map_or(vu, |r| r.depuis_le_monde(vu));",
+  "apres": ".map_or(vu, |_| vu);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "369"
+  ]
+ },
+ {
+  "nom": "🐞 369 — la règle du singe, sur le code d'avant",
+  "fichier": "crates/glucose-core/src/store/etaler.rs",
+  "avant": "        if minimisees.is_empty() {",
+  "apres": "        if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "369"
+  ]
+ }
+]

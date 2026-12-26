@@ -141,7 +141,7 @@ impl Store {
         }
         let partent: Vec<&str> = e.retires.iter().map(String::as_str).collect();
         self.remove_images(t, &partent);
-        self.remove_annotations(t, &partent);
+        self.retirer_les_annotations(&partent);
         self.ranger_les_photos(t, &apres.0, &e.neufs);
         self.ranger_les_notes(t, &apres.1, &e.neufs);
         for a in fleches {

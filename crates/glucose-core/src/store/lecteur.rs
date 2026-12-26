@@ -111,12 +111,8 @@ impl Store {
         self.rideaux_retires.extend(miens.map(|b| b.id.clone()));
     }
 
-    /// **Les éditions qu'on n'a pas le droit de faire, défaites avant d'être vues** : le geste entier est retourné,
-    /// dans l'ordre inverse, et rien n'entre au journal. Rend `true` s'il est refusé.
-    pub(super) fn refuser_au_lecteur(&mut self, edits: &[Edit]) -> bool {
-        if edits.iter().all(Edit::is_noop) {
-            return false;
-        }
+    /// **Ce qui interdit ces éditions** : le rideau d'un autre (vide : on ne fait que lire), ou un nœud mal rangé.
+    fn ce_qui_refuse(&self, edits: &[Edit]) -> (Option<String>, Option<Retenue>) {
         let touches = || edits.iter().map(Touche::Telle);
         let (appareil, nom) = self.de_qui();
         let de_qui = (appareil, nom.filter(|_| self.emporte));
@@ -127,6 +123,22 @@ impl Store {
             false => interdit(touches(), de_qui, &repris).map(str::to_string),
         };
         let mal_range = mal_range(touches()).filter(|_| rideau.is_none() && !self.revient);
+        (rideau, mal_range)
+    }
+
+    /// Ces éditions seraient-elles refusées ? Rien ne se dit, rien ne change.
+    pub(super) fn serait_refuse(&self, edits: &[Edit]) -> bool {
+        let (rideau, mal_range) = self.ce_qui_refuse(edits);
+        rideau.is_some() || mal_range.is_some()
+    }
+
+    /// **Les éditions qu'on n'a pas le droit de faire, défaites avant d'être vues** : le geste entier est retourné,
+    /// dans l'ordre inverse, et rien n'entre au journal. Rend `true` s'il est refusé.
+    pub(super) fn refuser_au_lecteur(&mut self, edits: &[Edit]) -> bool {
+        if edits.iter().all(Edit::is_noop) {
+            return false;
+        }
+        let (rideau, mal_range) = self.ce_qui_refuse(edits);
         if rideau.is_none() && mal_range.is_none() {
             self.retenir_ceux_que_je_retire(edits);
             return false;
