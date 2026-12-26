@@ -607,8 +607,8 @@
  {
   "nom": "MODE-3 : la sélection élastique ignore les minimisées",
   "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
-  "avant": "board.pris_par(lasso, |id| focus.laisse_voir(id), reduites, &montrees);",
-  "apres": "board.pris_par(lasso, |id| focus.laisse_voir(id), reduites.filter(|_| false), &montrees);",
+  "avant": "            |id| focus.laisse_voir(id),\n            reduites,\n",
+  "apres": "            |id| focus.laisse_voir(id),\n            reduites.filter(|_| false),\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

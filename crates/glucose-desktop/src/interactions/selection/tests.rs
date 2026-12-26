@@ -112,3 +112,24 @@ fn test_parite_19_la_pastille_levee_par_le_predicat_la_choisit() {
     glisser(&mut app, (340.0, 286.0), (340.0, 286.0));
     assert_eq!(choisis(&app), vec!["f".to_string()]);
 }
+
+/// **🐞 367 — un cadre tiré dans le vide d'une flèche ne la prend pas** : la boîte qui l'entoure est grande, son trait ne passe
+/// pas là. Tiré sur son trait, il la prend, à la souris comme au doigt (le même geste finit les deux).
+#[test]
+fn fleche_367_un_cadre_ne_prend_que_ce_qu_il_touche() {
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&board, &["M", "t"]);
+    app.store
+        .add_annotation(&board, Annotation::arrow("f", 100.0, 150.0, 1300.0, 800.0));
+    for (id, x, y) in [("a", 900.0, 160.0), ("b", 1100.0, 260.0)] {
+        app.store
+            .add_annotation(&board, Annotation::text(id, x, y, "Eau"));
+    }
+    app.store.clear_selection();
+    glisser(&mut app, (860.0, 130.0), (1400.0, 420.0));
+    let choisis = |app: &GlucoseApp| app.store.selected_annotation_ids.to_vec();
+    assert_eq!(choisis(&app), ["a", "b"], "pas la flèche");
+    glisser(&mut app, (650.0, 430.0), (760.0, 520.0));
+    assert_eq!(choisis(&app), ["f"], "sur son trait");
+}

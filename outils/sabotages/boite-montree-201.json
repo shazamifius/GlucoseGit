@@ -102,8 +102,8 @@
  {
   "nom": "201 — le cadre prend la boîte enregistrée",
   "fichier": "crates/glucose-core/src/types/board.rs",
-  "avant": "                b.height = *hauteur;",
-  "apres": "                let _ = hauteur; b.height += 0.0;",
+  "avant": "                encre.height = *hauteur;",
+  "apres": "                let _ = hauteur;",
   "cmd": [
    "bash",
    "outils/borne.sh",

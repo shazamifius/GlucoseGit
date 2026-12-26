@@ -209,7 +209,7 @@ impl Board {
     }
 
     /// **Ce que ce rectangle prend** — la sélection élastique : les images, les annotations
-    /// (par leur encre ; une flèche, par l'enveloppe de son tracé) et **les dossiers** (DOSSIER-2,
+    /// (par leur encre ; une flèche, si `fleche` dit que ce rectangle touche son tracé, 🐞 367) et **les dossiers** (DOSSIER-2,
     /// demande du 22/11) qu'il croise, et que `voir` laisse voir — **sauf la membrane dans laquelle
     /// il est tracé tout entier** (MEMB-SEL-1) : tracé dans son vide, il vise ce qu'elle porte. Une seule question au noyau,
     /// sans ouvrir ses listes (le cliquet du couplage, règle S de la fiche 12 § 3).
@@ -223,23 +223,22 @@ impl Board {
         voir: impl Fn(&str) -> bool,
         reduites: Option<&crate::membrane_reduite::CarteDesReductions>,
         montrees: &HashMap<String, f64>,
+        fleche: impl Fn(&Annotation, crate::geometry::Rect) -> bool,
     ) -> Pris {
         let vue = |id: &str, r: crate::geometry::Rect| {
             crate::membrane_reduite::boite_dessinee(reduites, id, r)
         };
-        // Une flèche se prend là où elle se dessine, jamais à la copie de ses bouts (ANCRE-1) ;
-        // dans une minimisée, son tracé entier se voit à son échelle, comme tout nœud.
-        let mut boites = crate::arrow::boites_du_tableau(self);
-        for (id, hauteur) in montrees {
-            if let Some(b) = boites.get_mut(id.as_str()) {
-                b.height = *hauteur;
+        // Une flèche se prend là où elle se dessine, jamais à la copie de ses bouts (ANCRE-1), ni à la boîte qui l'entoure.
+        let croise = |a: &Annotation| {
+            if matches!(a, Annotation::Arrow { .. }) {
+                return fleche(a, lasso);
             }
-        }
-        let boite = |id: &str| boites.get(id).copied();
-        let encre = |a: &Annotation| {
-            let montree = montrees.get(a.id()).and_then(|_| boite(a.id()));
-            let encre = montree.unwrap_or_else(|| crate::arrow::encre_vue(a, boite));
-            vue(a.id(), encre)
+            let mut encre = a.encre();
+            if let (Some(hauteur), Some(boite)) = (montrees.get(a.id()), a.rect()) {
+                encre = boite;
+                encre.height = *hauteur;
+            }
+            lasso.overlaps(vue(a.id(), encre))
         };
         Pris {
             images: (self.images.iter())
@@ -248,7 +247,7 @@ impl Board {
                 .collect(),
             annotations: (self.annotations.iter())
                 .filter(|a| {
-                    lasso.overlaps(encre(a))
+                    croise(a)
                         && !entoure(a, a.rect().map(|r| vue(a.id(), r)), lasso)
                         && voir(a.id())
                 })

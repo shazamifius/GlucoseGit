@@ -104,6 +104,7 @@ fn test_un_tableau_rend_chaque_noeud_par_son_identifiant_et_ce_qu_un_rectangle_p
         |_| true,
         None,
         &Default::default(),
+        |a, r| glucose_core::arrow::touche_in(a, &b, r),
     );
     assert_eq!(pris.images, ["i"]);
     assert_eq!(pris.annotations, ["t"]);
@@ -114,6 +115,7 @@ fn test_un_tableau_rend_chaque_noeud_par_son_identifiant_et_ce_qu_un_rectangle_p
         |_| true,
         None,
         &Default::default(),
+        |a, r| glucose_core::arrow::touche_in(a, &b, r),
     );
     assert_eq!(pris.annotations, ["m", "t"]);
     // Un texte qui entoure le rectangle reste pris : seul le vide d'une membrane s'y soustrait.
@@ -122,6 +124,7 @@ fn test_un_tableau_rend_chaque_noeud_par_son_identifiant_et_ce_qu_un_rectangle_p
         |id| id != "d",
         None,
         &Default::default(),
+        |a, r| glucose_core::arrow::touche_in(a, &b, r),
     );
     assert_eq!(pris.annotations, ["t"]);
     assert!(pris.dossiers.is_empty());

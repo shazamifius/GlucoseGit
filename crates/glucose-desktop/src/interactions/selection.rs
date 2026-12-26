@@ -5,6 +5,7 @@ use glucose_core::geometry::Rect;
 use glucose_core::hit_priority::{
     collect_candidates_du_cadre, PickCandidate, PickInput, PickKind, PickOwner,
 };
+use glucose_core::types::{Annotation, Board};
 
 /// Déplacement, en pixels **logiques**, au-delà duquel un clic maintenu sur le vide devient
 /// une sélection élastique (fiche 07 § 7.3) : en deçà, c'est un clic, qui ne sélectionne rien.
@@ -79,7 +80,7 @@ impl GlucoseApp {
     }
 
     /// Applique la sélection élastique : tout élément dont la boîte croise le rectangle est
-    /// sélectionné — et pour une flèche, la boîte est l'enveloppe de son tracé. **Les dossiers
+    /// sélectionné — et une flèche, si le rectangle touche son tracé dessiné (🐞 367). **Les dossiers
     /// aussi** (DOSSIER-2, fiche 130) : demande du 22/11, *« lorsqu'on maintient l'outil
     /// sélectionner, certains nœuds ne sont pas compris dedans, comme les dossiers »*.
     pub fn finish_selection_box(&mut self) {
@@ -110,7 +111,14 @@ impl GlucoseApp {
         // Un texte se prend à la hauteur qu'il montre (🐞 201).
         let edition = self.editing_session.as_ref();
         let montrees = self.renderer.hauteurs_montrees(board, edition);
-        let pris = board.pris_par(lasso, |id| focus.laisse_voir(id), reduites, &montrees);
+        let touche = |a: &Annotation, r: Rect| self.la_fleche_touche(board, a, r);
+        let pris = board.pris_par(
+            lasso,
+            |id| focus.laisse_voir(id),
+            reduites,
+            &montrees,
+            touche,
+        );
 
         if sens == Sens::Remplacer {
             self.store.clear_selection();
@@ -134,6 +142,49 @@ impl GlucoseApp {
                 true => store.deselect(&id),
                 false => store.select_folder(id, true),
             }
+        }
+    }
+
+    /// **Ce rectangle touche-t-il cette flèche là où elle se dessine ?** (🐞 367) Le même tracé que le clic : ses détours, sa
+    /// pastille, et son échelle dans une minimisée.
+    fn la_fleche_touche(&self, board: &Board, a: &Annotation, r: Rect) -> bool {
+        let noeuds = self.noeuds_du_rendu(board);
+        let mut regard = self.regard_du_trace(board);
+        let carte = self.renderer.reduites.carte();
+        let rang = carte.and_then(|c| c.par_id.get(a.id()).copied());
+        let Some((rang, c)) = rang.zip(carte) else {
+            return glucose_core::arrow::touche(a, noeuds, r, regard);
+        };
+        let reduite = &c.reductions[rang as usize];
+        regard.echelle *= reduite.echelle;
+        let noeuds = crate::renderer::arrow::NoeudsDuRendu {
+            contournement: noeuds.contournement.map(|c| c.dans_le_cadre(rang)),
+            ..noeuds
+        };
+        glucose_core::arrow::touche(a, noeuds, reduite.boite_depuis_le_monde(r), regard)
+    }
+
+    /// Ce que le dessin regarde : la fenêtre et la vue, en pixels physiques (🐞 179).
+    fn regard_du_trace(&self, board: &Board) -> glucose_core::arrow::Regard {
+        let (l, h) = self.taille_de_la_fenetre();
+        glucose_core::arrow::Regard {
+            pixels: f64::from(l.max(h)),
+            echelle: board.viewport.scale,
+        }
+    }
+
+    /// Ce qui mesure les nœuds pour les flèches, comme le dessin les mesure (FLECHE-4).
+    fn noeuds_du_rendu<'a>(
+        &'a self,
+        board: &'a Board,
+    ) -> crate::renderer::arrow::NoeudsDuRendu<'a> {
+        crate::renderer::arrow::NoeudsDuRendu {
+            vues: &[],
+            board,
+            index: Some(&self.renderer.spatial_hash),
+            typographie: &self.renderer.typography,
+            math: &self.renderer.math,
+            contournement: Some(self.renderer.contournement()),
         }
     }
 
@@ -172,14 +223,7 @@ impl GlucoseApp {
             wx,
             wy,
             scale: board.viewport.scale / self.densite(),
-            ecran: Some({
-                // Ce que le dessin regarde : la fenêtre et la vue, en pixels physiques (🐞 179).
-                let (l, h) = self.taille_de_la_fenetre();
-                glucose_core::arrow::Regard {
-                    pixels: f64::from(l.max(h)),
-                    echelle: board.viewport.scale,
-                }
-            }),
+            ecran: Some(self.regard_du_trace(board)),
             images: &board.images,
             annotations: &board.annotations,
             folders: &board.folders,
@@ -219,14 +263,7 @@ impl GlucoseApp {
             return Vec::new();
         };
         // Une flèche ancrée à un passage se vise là où le dessin la pose (FLECHE-4).
-        let noeuds = crate::renderer::arrow::NoeudsDuRendu {
-            vues: &[],
-            board,
-            index: Some(&self.renderer.spatial_hash),
-            typographie: &self.renderer.typography,
-            math: &self.renderer.math,
-            contournement: Some(self.renderer.contournement()),
-        };
+        let noeuds = self.noeuds_du_rendu(board);
         let input = self.entree_du_clic(board, (wx, wy), Some(&noeuds));
         let reduites = &self.renderer.reduites;
         // **Chaque cadre ne mesure que ce qu'il porte** (🐞 138, fiche 373) : mesurer une flèche,

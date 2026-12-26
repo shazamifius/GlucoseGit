@@ -530,3 +530,50 @@ fn l_emprise_d_une_fleche_est_son_encre() {
     assert_eq!(emprise(&board, "note"), node_rect(&board, "note"));
     assert_eq!(emprise(&board, "absent"), None);
 }
+
+/// **🐞 367 — un rectangle prend une flèche par son trait, pas par la boîte qui l'entoure** : dans le vide d'une diagonale, d'un
+/// coude ou d'une courbe, rien ; sur le trait, oui, même sans aucun de ses points.
+#[test]
+fn fleche_367_un_cadre_touche_le_trait_et_rien_d_autre() {
+    let mut fleche = Annotation::arrow("f", 0.0, 0.0, 1000.0, 1000.0);
+    let touche = |a: &Annotation, l: f64, t: f64, w: f64, h: f64| {
+        super::touche_in(a, &Board::new("b", "b"), Rect::new(l, t, w, h))
+    };
+    assert!(
+        !touche(&fleche, 600.0, 50.0, 350.0, 350.0),
+        "le vide au-dessus"
+    );
+    assert!(
+        !touche(&fleche, 50.0, 600.0, 350.0, 350.0),
+        "le vide dessous"
+    );
+    assert!(
+        touche(&fleche, 450.0, 450.0, 100.0, 100.0),
+        "le milieu du trait"
+    );
+    assert!(touche(&fleche, -50.0, -50.0, 60.0, 60.0), "un bout");
+    assert!(
+        touche(&fleche, -10.0, -10.0, 2000.0, 2000.0),
+        "toute entière"
+    );
+    if let Annotation::Arrow { waypoints, .. } = &mut fleche {
+        waypoints.push(Point2D { x: 1000.0, y: 0.0 });
+    }
+    assert!(
+        !touche(&fleche, 450.0, 450.0, 100.0, 100.0),
+        "le coude passe ailleurs"
+    );
+    assert!(
+        touche(&fleche, 950.0, 400.0, 100.0, 100.0),
+        "la seconde branche"
+    );
+    if let Annotation::Arrow { arrow_type, .. } = &mut fleche {
+        *arrow_type = Some("curved".into());
+    }
+    let droite = path_with(&fleche, |_: &str| None).expect("des points");
+    assert!(super::est_courbe(&fleche), "{droite:?}");
+    assert!(
+        !touche(&fleche, 100.0, 600.0, 200.0, 200.0),
+        "le creux de la courbe"
+    );
+}

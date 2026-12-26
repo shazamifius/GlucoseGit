@@ -311,8 +311,8 @@
  {
   "nom": "TITRE-1 le rectangle de sélection ignore le titre",
   "fichier": "crates/glucose-core/src/types/board.rs",
-  "avant": "montree.unwrap_or_else(|| crate::arrow::encre_vue(a, boite))",
-  "apres": "montree.unwrap_or_else(|| a.bounds())",
+  "avant": "            let mut encre = a.encre();",
+  "apres": "            let mut encre = a.bounds();",
   "cmd": [
    "cargo",
    "test",

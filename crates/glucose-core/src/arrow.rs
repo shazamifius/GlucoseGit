@@ -53,7 +53,7 @@ mod noeuds;
 pub mod trace;
 
 pub use accroche::{snap_parmi, snap_to_nearest, Snap, Visee, SNAP_DIST};
-pub use clic::{at, Regard};
+pub use clic::{at, touche, touche_in, Regard};
 pub use double::{
     a_reprendre, qui_relie_deja, Paralleles, ECART_DES_PARALLELES, HAUTEUR_DE_PASTILLE,
 };

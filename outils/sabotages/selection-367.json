@@ -1,0 +1,100 @@
+[
+ {
+  "nom": "🐞 367 — un segment touche toujours",
+  "fichier": "crates/glucose-core/src/arrow/clic.rs",
+  "avant": "    entre <= sort\n",
+  "apres": "    true\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "fleche_367"
+  ]
+ },
+ {
+  "nom": "🐞 367 — un trait parallèle à un bord n'est plus rogné",
+  "fichier": "crates/glucose-core/src/arrow/clic.rs",
+  "avant": "            if reste < 0.0 {\n                return false;\n            }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "fleche_367"
+  ]
+ },
+ {
+  "nom": "🐞 367 — le tracé ne compte plus",
+  "fichier": "crates/glucose-core/src/arrow/clic.rs",
+  "avant": "    ligne.windows(2).any(|s| traverse(s[0], s[1], bords))",
+  "apres": "    false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "fleche_367"
+  ]
+ },
+ {
+  "nom": "🐞 367 — le cadre reprend la boîte de la flèche",
+  "fichier": "crates/glucose-core/src/types/board.rs",
+  "avant": "                return fleche(a, lasso);",
+  "apres": "                return lasso.overlaps(a.encre());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "367"
+  ]
+ },
+ {
+  "nom": "🐞 367 — le bureau dit oui à toute flèche",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "            return glucose_core::arrow::touche(a, noeuds, r, regard);",
+  "apres": "            return true;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "367"
+  ]
+ },
+ {
+  "nom": "🐞 368 — le cadre du groupe revient dans la vue de chaque minimisée",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "        grille::dessiner_les_ornements(kit, pixmap, store, pass);\n",
+  "apres": "        grille::dessiner_les_ornements(kit, pixmap, store, pass);\n        super::handles::dessiner_le_cadre_du_groupe(kit.theme, pixmap, store, pass);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "368"
+  ]
+ },
+ {
+  "nom": "🐞 368 — plus aucun cadre",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "    super::handles::dessiner_le_cadre_du_groupe(kit.theme, pixmap, store, pass);\n    // La zone",
+  "apres": "    // La zone",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "368"
+  ]
+ }
+]

@@ -2,7 +2,8 @@
 //! de la ligne brisée que le dessin trace.
 
 use super::{distance_along, milieu_du_trace, morceaux_with, trace, Noeuds, BAND_PX};
-use crate::types::Annotation;
+use crate::geometry::Rect;
+use crate::types::{Annotation, Board};
 
 /// **Ce que le dessin regarde**, en pixels **physiques** : la plus grande dimension de son écran
 /// et son échelle (celle de sa vue). Le clic les lit telles quelles : sa tolérance et ses coupes
@@ -63,6 +64,58 @@ pub fn at(
                 meilleur
             }
         })
+}
+
+/// **Ce rectangle touche-t-il la flèche telle qu'elle se dessine ?** (🐞 367) Son trait, coudes et courbe compris, ou sa
+/// pastille. La boîte qui l'entoure ne dit rien : une diagonale la remplit de vide, et un cadre tiré loin du trait la prenait.
+pub fn touche(arrow: &Annotation, noeuds: impl Noeuds, cadre: Rect, regard: Regard) -> bool {
+    let Some(morceaux) = morceaux_with(arrow, &noeuds as &dyn Noeuds) else {
+        return false;
+    };
+    let pastille = milieu_du_trace(&morceaux).and_then(|m| noeuds.pastille(arrow, m));
+    if pastille.is_some_and(|p| cadre.overlaps(p)) {
+        return true;
+    }
+    let bords = [cadre.left, cadre.top, cadre.right(), cadre.bottom()];
+    let tolerance = trace::quart_de_pixel(regard.echelle);
+    let ecran = trace::ecran_du_monde(regard.pixels, regard.echelle);
+    let ligne = trace::aplatir_dans(&morceaux, tolerance, bords, ecran);
+    ligne.windows(2).any(|s| traverse(s[0], s[1], bords))
+}
+
+/// [`touche`], quand rien ne se dessine : les bouts sur les boîtes des nœuds, sans contourner personne.
+pub fn touche_in(arrow: &Annotation, board: &Board, cadre: Rect) -> bool {
+    let boites = super::boites_du_tableau(board);
+    let regard = Regard {
+        pixels: cadre.width.max(cadre.height) * board.viewport.scale,
+        echelle: board.viewport.scale,
+    };
+    touche(arrow, |id: &str| boites.get(id).copied(), cadre, regard)
+}
+
+/// Ce segment passe-t-il dans ce rectangle, bords compris ? Il se rogne aux quatre bords (Liang et Barsky, 1984) : ce qu'il en
+/// reste est ce qui est dedans.
+fn traverse(a: (f64, f64), b: (f64, f64), [gauche, haut, droite, bas]: trace::Cadre) -> bool {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let (mut entre, mut sort) = (0.0_f64, 1.0_f64);
+    for (pas, reste) in [
+        (-dx, a.0 - gauche),
+        (dx, droite - a.0),
+        (-dy, a.1 - haut),
+        (dy, bas - a.1),
+    ] {
+        if pas == 0.0 {
+            // Parallèle à ce bord : dehors d'un bout à l'autre, ou jamais.
+            if reste < 0.0 {
+                return false;
+            }
+        } else if pas < 0.0 {
+            entre = entre.max(reste / pas);
+        } else {
+            sort = sort.min(reste / pas);
+        }
+    }
+    entre <= sort
 }
 
 /// La distance du point à la flèche — nulle dans sa pastille, qui la vise autant que son trait
