@@ -1,26 +1,156 @@
 [
- {"nom": "🐞 378 — le contenu se lit comme si l'on n'était pas dedans", "fichier": "crates/glucose-core/src/store/etaler.rs",
-  "avant": "let carte = carte_des_reductions(b, focus);", "apres": "let carte = carte_des_reductions(b, focus.filter(|_| false));",
-  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "etaler_"]},
- {"nom": "🐞 378 — partie, on ne passe pas à celle qui la portait", "fichier": "crates/glucose-desktop/src/app/focus.rs",
-  "avant": "let rang = self.chemin.iter().position(est_la);", "apres": "let rang = self.chemin.iter().take(1).position(est_la);",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "bug_378"]},
- {"nom": "🐞 378 — sorti, elle reprend quand même", "fichier": "crates/glucose-desktop/src/app/focus.rs",
-  "avant": "                self.focus.etat = etat;\n                self.focus.chemin.clear();", "apres": "                self.focus.etat = etat;",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "bug_378"]},
- {"nom": "🐞 378 — revenue loin de la vue, elle reprend", "fichier": "crates/glucose-desktop/src/app/focus.rs",
-  "avant": "entrer(&carte, &id, ecran, 0)?", "apres": "entrer(&carte, &id, ecran, crate::persist::now_millis())?",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "bug_378"]},
- {"nom": "🐞 378 — un autre la supprime, la caméra ne suit pas", "fichier": "crates/glucose-desktop/src/app/focus.rs",
-  "avant": "pas.filter(|p| *p != (0.0, 0.0))", "apres": "pas.filter(|_| false)",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "bug_378"]},
- {"nom": "🐞 378 — un nœud glissé emmène la vue", "fichier": "crates/glucose-desktop/src/app/focus.rs",
-  "avant": ".filter(|t| t.portent != portent)", "apres": ".filter(|_| true)",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "bug_378"]},
- {"nom": "🐞 378 — le témoin reste dans celle d'avant", "fichier": "crates/glucose-desktop/src/app/focus.rs",
-  "avant": "Some(_) => tableau.premier_porte_par(ici)?.to_string(),", "apres": "Some(_) => avant.map_or(tableau.premier_porte_par(ici)?.to_string(), |t| t.noeud),",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "bug_378"]},
- {"nom": "🐞 378 — le chemin s'oublie quand on revient d'un rideau", "fichier": "crates/glucose-desktop/src/app/focus.rs",
-  "avant": "            self.focus.tableau = tableau.id.clone();\n", "apres": "",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "rideau_2_creer"]}
+ {
+  "nom": "🐞 378 — le contenu se lit comme si l'on n'était pas dedans",
+  "fichier": "crates/glucose-core/src/store/etaler.rs",
+  "avant": "let carte = carte_des_reductions(b, focus);",
+  "apres": "let carte = carte_des_reductions(b, focus.filter(|_| false));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "etaler_"
+  ]
+ },
+ {
+  "nom": "🐞 378 — partie, on ne passe pas à celle qui la portait",
+  "fichier": "crates/glucose-desktop/src/app/focus.rs",
+  "avant": "let rang = self.chemin.iter().position(est_la);",
+  "apres": "let rang = self.chemin.iter().take(1).position(est_la);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_378"
+  ]
+ },
+ {
+  "nom": "🐞 378 — sorti, elle reprend quand même",
+  "fichier": "crates/glucose-desktop/src/app/focus.rs",
+  "avant": "                self.focus.etat = etat;\n                self.focus.chemin.clear();",
+  "apres": "                self.focus.etat = etat;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_378"
+  ]
+ },
+ {
+  "nom": "🐞 378 — revenue loin de la vue, elle reprend",
+  "fichier": "crates/glucose-desktop/src/app/focus.rs",
+  "avant": "entrer(&carte, &id, ecran, 0)?",
+  "apres": "entrer(&carte, &id, ecran, crate::persist::now_millis())?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_378"
+  ]
+ },
+ {
+  "nom": "🐞 378 — le chemin s'oublie quand on revient d'un rideau",
+  "fichier": "crates/glucose-desktop/src/app/focus.rs",
+  "avant": "            self.focus.tableau = tableau.id.clone();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rideau_2_creer"
+  ]
+ },
+ {
+  "nom": "🐞 378 — un seul pas, quand il en arrive deux",
+  "fichier": "crates/glucose-desktop/src/app/focus.rs",
+  "avant": "pas.reduce(|a, b| (a.0 + b.0, a.1 + b.1))",
+  "apres": "pas.reduce(|a, _| a)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_378"
+  ]
+ },
+ {
+  "nom": "🐞 378 — la caméra ne suit pas",
+  "fichier": "crates/glucose-desktop/src/app/focus.rs",
+  "avant": "pas.reduce(|a, b| (a.0 + b.0, a.1 + b.1))",
+  "apres": "pas.reduce(|a, b| (a.0 + b.0, a.1 + b.1)).filter(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_378"
+  ]
+ },
+ {
+  "nom": "🐞 378 — un passage d'avant l'entrée se suit après",
+  "fichier": "crates/glucose-desktop/src/app/focus.rs",
+  "avant": "            self.store.prendre_les_passages();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_378"
+  ]
+ },
+ {
+  "nom": "🐞 378 — Ctrl+Y ne se suit pas",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "            self.noter_le_passage_du_pas();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_378"
+  ]
+ },
+ {
+  "nom": "🐞 378 — un nœud qui part ou naît compte pour un pas",
+  "fichier": "crates/glucose-core/src/store/passages.rs",
+  "avant": "    let (Some((id, de, avant)), Some((_, vers, apres))) = (lu(&slot.before), lu(&slot.after))\n    else {\n        return;\n    };",
+  "apres": "    let (avant_, apres_) = (lu(&slot.before), lu(&slot.after));\n    let Some((id, vers, apres)) = apres_.or(avant_) else {\n        return;\n    };\n    let (de, avant) = avant_.map_or(((0.0, 0.0), None), |l| (l.1, l.2));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "passage_378"
+  ]
+ },
+ {
+  "nom": "🐞 378 — le pas suit le premier nœud, pas le plus grand nombre",
+  "fichier": "crates/glucose-core/src/store/passages.rs",
+  "avant": ".max_by_key(|p| combien(*p))",
+  "apres": ".last().filter(|p| combien(*p) > 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "passage_378"
+  ]
+ }
 ]

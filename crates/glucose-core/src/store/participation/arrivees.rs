@@ -47,6 +47,7 @@ impl Store {
             project,
             proprietaire,
             appareil,
+            passages,
             ..
         } = self
         else {
@@ -95,6 +96,12 @@ impl Store {
                 }
                 None => {
                     let serie = p.la_serie(a, &mut arrivees);
+                    // Lu dans sa lettre : ce que mes gestes en attente y changent n'est pas son pas.
+                    passages.extend(
+                        serie
+                            .iter()
+                            .flat_map(|a| super::super::passages::passages(&a.geste)),
+                    );
                     let (poses, croises) =
                         p.poser_la_serie(project, proprietaire.as_deref(), &serie);
                     rencontres.extend(croises);

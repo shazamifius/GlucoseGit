@@ -90,6 +90,7 @@ mod etaler;
 mod etirer;
 mod modes;
 mod noeud_voisin;
+pub mod passages;
 mod rapatrier;
 mod rendre;
 mod reprendre;
@@ -145,6 +146,8 @@ pub struct Store {
     /// comme la caméra. Une minimisée s'y montre à sa taille vraie : ce qui dit où l'œil voit un nœud
     /// hors du rendu — la minicarte, [`Store::bornes_vues`] — le lit ici.
     pub focus: Option<String>,
+    /// Les membranes parties ou revenues, et de combien a bougé ce qu'elles portaient ([`Store::prendre_les_passages`]).
+    passages: Vec<passages::Passage>,
     /// **La membrane où ce qui se pose prend la place d'un nœud parti** ([`Store::poser_chez`]).
     chez: Option<String>,
     pub folder_stack: Vec<(String, String)>,
@@ -261,6 +264,7 @@ impl Store {
             selected_folder_ids: choix::Choix::default(),
             k_fige: None,
             focus: None,
+            passages: Vec::new(),
             chez: None,
             folder_stack: Vec::new(),
             largeurs_des_rideaux: crate::persist::histoire::Largeurs::new(),

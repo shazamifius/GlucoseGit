@@ -376,10 +376,18 @@ impl Store {
 
     /// Un pas d'annulation, dans un sens ou dans l'autre.
     fn step(&mut self, backward: bool) -> bool {
-        // Sur un canevas partagé, chacun défait les siens, par le nom (CLIENT-1, fiche 117).
-        if self.partage.is_some() {
-            return self.pas_partage(backward);
+        // Sur un canevas partagé, chacun défait les siens, par le nom.
+        let fait = match self.partage {
+            Some(_) => self.pas_partage(backward),
+            None => self.pas_d_ici(backward),
+        };
+        if fait {
+            self.noter_le_passage_du_pas();
         }
+        fait
+    }
+
+    fn pas_d_ici(&mut self, backward: bool) -> bool {
         let moved = if backward {
             self.journal.undo(&mut self.project)
         } else {

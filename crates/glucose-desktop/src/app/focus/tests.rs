@@ -347,48 +347,5 @@ fn bug_378_celle_qui_revient_ne_reprend_que_qui_y_etait() {
     assert_eq!(app.store.focus, None, "la vue est loin");
 }
 
-/// **Un autre, resté dehors, supprime la minimisée où je suis** : il en laisse les nœuds là où lui les voyait, et ma caméra les
-/// suit. À mon écran, personne ne saute ; quand il la rend, non plus. Un nœud qu'il glisse, lui, n'emmène pas ma vue.
-#[test]
-fn bug_378_un_autre_supprime_la_minimisee_ou_je_suis() {
-    for (portee, passe_par_une_autre) in [(false, false), (true, false), (true, true)] {
-        let mut app = entre_dans_une_minimisee(portee);
-        let b = app.store.project.active_board_id.clone();
-        if passe_par_une_autre {
-            let vue = app.store.viewport();
-            for m in ["dehors", "m"] {
-                app.entrer_dans(m);
-                app.vol = Default::default();
-                app.focus.etat.t -= 10_000;
-                app.store.set_viewport(&b, vue);
-                app.suivre_le_focus(ECRAN);
-            }
-            assert_eq!(app.store.focus.as_deref(), Some("m"));
-        }
-        let la = a_l_ecran(&app);
-        let place = |app: &GlucoseApp| {
-            app.store
-                .project
-                .annotation(&b, "a")
-                .map(|a| a.bounds().left)
-        };
-        let vraie = place(&app);
-        // Son geste, tel qu'il l'écrit : il n'est entré nulle part.
-        app.store.focus = None;
-        app.store.remove_annotations(&b, &["m"]);
-        assert_ne!(place(&app), vraie, "chez lui, elle se voyait ailleurs");
-        app.suivre_le_focus(ECRAN);
-        assert_eq!(app.store.focus.as_deref(), portee.then_some("dehors"));
-        assert_eq!(a_l_ecran(&app), la, "partie, portée {portee}");
-        assert!(app.store.undo());
-        app.suivre_le_focus(ECRAN);
-        assert_eq!(app.store.focus.as_deref(), Some("m"), "on y est de nouveau");
-        assert_eq!(a_l_ecran(&app), la, "rendue, portée {portee}");
-
-        let vue = app.store.active_board().map(|t| t.viewport);
-        app.store
-            .update_annotation(&b, "a", |a| a.translate(300.0, 0.0));
-        app.suivre_le_focus(ECRAN);
-        assert_eq!(app.store.active_board().map(|t| t.viewport), vue, "glissé");
-    }
-}
+#[path = "a_deux_tests.rs"]
+mod a_deux;

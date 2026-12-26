@@ -164,21 +164,6 @@ impl Board {
         self.annotations.iter().find(|a| a.id() == id)
     }
 
-    /// Le premier nœud que porte cette membrane, note ou photo.
-    pub fn premier_porte_par(&self, membrane: &str) -> Option<&str> {
-        let note = (self.annotations.iter()).find(|a| a.membrane_id() == Some(membrane));
-        let photo = || (self.images.iter()).find(|i| i.membrane_id.as_deref() == Some(membrane));
-        note.map(Annotation::id)
-            .or_else(|| photo().map(|i| i.id.as_str()))
-    }
-
-    /// Le coin de ce nœud, note ou photo.
-    pub fn coin(&self, id: &str) -> Option<(f64, f64)> {
-        let note = self.annotation(id).map(Annotation::bounds);
-        let boite = note.or_else(|| self.image(id).map(BoardImage::bounds))?;
-        Some((boite.left, boite.top))
-    }
-
     /// Le nœud de ce rang dans l'ordre du tableau (l'ordre de dessin).
     pub fn annotation_de_rang(&self, rang: usize) -> &Annotation {
         &self.annotations[rang]
