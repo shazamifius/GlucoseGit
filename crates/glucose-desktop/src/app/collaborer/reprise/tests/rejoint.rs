@@ -17,7 +17,7 @@ fn attend_la_base(d: &Path) -> (GlucoseApp, glucose_core::types::Project) {
     image_suivante(&mut app);
     let code = Code::neuf([8; 32]);
     let boite = crate::agents::Boite::nouvelle(Arc::new(|| {}));
-    let lien = lien::lancer(MORTE, code.clone(), 0, boite, Default::default());
+    let lien = lien::lancer(MORTE, code.clone(), 0, boite, Default::default(), None);
     app.adopter_un_document_vierge();
     let objets = Arc::clone(&app.disque.objets);
     let qui = crate::app::collaborer::signature::Qui::d_epreuve("c0c", "Carla", 1);

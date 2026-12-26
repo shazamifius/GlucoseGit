@@ -37,7 +37,7 @@ pub(in crate::app::collaborer) fn document_partage(d: &Path) -> (GlucoseApp, Pat
     let boite = crate::agents::Boite::nouvelle(Arc::new(|| {}));
     document_partage_par(
         d,
-        lien::lancer(MORTE, code.clone(), 0, boite, Default::default()),
+        lien::lancer(MORTE, code.clone(), 0, boite, Default::default(), None),
         code,
     )
 }
@@ -536,6 +536,7 @@ fn partage_survit_la_base_recue_ne_coupe_pas_le_partage_qu_on_rejoint() {
         0,
         app.lancement.agents.boite.clone().unwrap(),
         Default::default(),
+        None,
     );
     // Rejoindre part toujours d'un document vierge (`commencer_a_rejoindre`).
     app.adopter_un_document_vierge();

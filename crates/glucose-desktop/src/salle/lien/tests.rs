@@ -1,5 +1,6 @@
 //! Ce qui part par le fil, tour après tour (B1) : les lettres devant ce qui passe.
 
+use super::numerotes::lecture_ratee;
 use super::*;
 use std::time::{Duration, Instant};
 
