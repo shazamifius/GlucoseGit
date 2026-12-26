@@ -1,9 +1,12 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.41** — rouvrir un canevas partagé ne retélécharge que ce qui a changé, et une IA qui range votre tableau ne déplace plus que ce qu'elle nomme.
+**Ce qui change depuis la 2.0.4-beta.41** — dans un canevas partagé, ce que vous écrivez reste, même si un autre range au même moment, et le rouvrir ne retélécharge que ce qui a changé. Une IA qui range votre tableau ne déplace plus que ce qu'elle nomme.
 
 **Les canevas partagés**
 
+* **Un mot écrit dans une case de storyboard ne se perd plus** quand une autre personne glisse une case au même moment, ou pendant que vous étiez sans réseau. Le mot reste, l'image suit sa case, et la case va où on l'a mise.
+* **Deux changements sur le même objet restent tous les deux** : deux domaines donnés au même nœud, le nom et la couleur d'un domaine, deux réglages d'un même storyboard, deux textes d'une même case.
+* **Mettez à jour tous les appareils du partage** : un appareil resté sur une version d'avant peut encore effacer votre mot. Il se retrouve dans votre Time Machine (`Ctrl+H`).
 * **Rouvrir un canevas partagé ne retélécharge que ce qui a changé** : ce que cet appareil avait déjà reçu reste chez lui, encore chiffré, dans le dossier de cache du système. Vider ce cache ne perd rien, tout se redemande.
 
 **Les IA**
