@@ -236,5 +236,19 @@
    "--lib",
    "copie_570"
   ]
+ },
+ {
+  "nom": "COPIE-570 — la copie porte le code dans son nom",
+  "fichier": "crates/glucose-desktop/src/salle/lien/copie.rs",
+  "avant": "Copie::ouvrir(&d, &self.salle)",
+  "apres": "Copie::ouvrir(&d, &self.code.texte_lire())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_570"
+  ]
  }
 ]

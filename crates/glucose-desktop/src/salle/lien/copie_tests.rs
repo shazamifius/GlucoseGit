@@ -334,3 +334,24 @@ fn copie_570_reste_scellee() {
         assert_eq!(droits.permissions().mode() & 0o077, 0);
     }
 }
+
+/// **Le code de la salle n'est ni dans la copie, ni dans son nom** : qui trouve ce fichier seul n'entre pas.
+#[test]
+fn copie_570_ne_dit_jamais_le_code() {
+    let d = Dossier::nouveau("copie-570-code");
+    revenir(&un_relais(0..2), Some(&d));
+    let fichier = le_fichier(&d);
+    let mut octets = std::fs::read(&fichier).expect("la copie");
+    octets.extend(fichier.to_string_lossy().bytes());
+    let code = Code::neuf([3; 32]);
+    let ecrire = code.texte_ecrire().expect("il écrit");
+    // Quarante-trois signes, sans ce qui les précède : le secret lui-même.
+    let secret = |t: &str| t.as_bytes()[t.len() - 43..].to_vec();
+    for tu in [
+        secret(&code.texte_lire()),
+        secret(&ecrire),
+        code.cle().to_vec(),
+    ] {
+        assert!(!octets.windows(tu.len()).any(|w| w == tu));
+    }
+}
