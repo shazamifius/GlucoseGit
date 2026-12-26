@@ -30,10 +30,10 @@ fn retire(g: &Geste) -> bool {
     }
 }
 
-/// Où se voit du monde le coin de ces nœuds ; rien si l'un d'eux n'est plus là. Entré dans la minimisée, on les voyait à leur
-/// place vraie : la retirer de là les fait encore bouger, et cette règle ne le juge pas.
-fn coin(b: &Board, ids: &[String]) -> Option<(f64, f64)> {
-    let carte = carte_des_reductions(b, None);
+/// Où se voit du monde le coin de ces nœuds ; rien si l'un d'eux n'est plus là. **Entré dans la minimisée** (`focus`), on les
+/// voyait à leur place vraie (🐞 378).
+fn coin(b: &Board, ids: &[String], focus: Option<&str>) -> Option<(f64, f64)> {
+    let carte = carte_des_reductions(b, focus);
     let boite = |id: &String| -> Option<Rect> {
         let note = b.annotation(id).and_then(|a| Some((a.rect()?, a.encre())));
         let vraie = note
@@ -68,7 +68,7 @@ pub(super) fn avant(app: &GlucoseApp, g: &Geste) -> Vec<Portee> {
             return None;
         }
         let porte: Vec<String> = notes.chain(photos.map(|i| i.id.clone())).collect();
-        let coin = coin(b, &porte)?;
+        let coin = coin(b, &porte, app.store.focus.as_deref())?;
         Some(Portee {
             membrane: m.id().to_string(),
             porte,
@@ -86,7 +86,7 @@ pub(super) fn un_noeud_saute(app: &GlucoseApp, avant: &[Portee]) -> Option<Strin
     (avant.iter())
         .filter(|p| b.annotation(&p.membrane).is_none())
         .find_map(|p| {
-            let (x, y) = coin(b, &p.porte)?;
+            let (x, y) = coin(b, &p.porte, app.store.focus.as_deref())?;
             let saut = (x - p.coin.0).hypot(y - p.coin.1);
             (saut > 0.5).then(|| {
                 format!(

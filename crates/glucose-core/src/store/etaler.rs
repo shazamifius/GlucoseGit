@@ -71,8 +71,8 @@ impl Store {
     }
 
     fn etaler(&mut self, tableau: &str, membrane: &str) {
-        let Some((membres, pas)) =
-            (self.board(tableau)).and_then(|b| vers_la_place_vue(b, membrane))
+        let Some((membres, pas)) = (self.board(tableau))
+            .and_then(|b| vers_la_place_vue(b, membrane, self.focus.as_deref()))
         else {
             return;
         };
@@ -89,8 +89,14 @@ impl Store {
     }
 }
 
-/// Ce que porte cette minimisée, et le pas qui met le coin de l'ensemble là où il se voit. Rien si elle est vide.
-fn vers_la_place_vue(b: &Board, membrane: &str) -> Option<(Vec<String>, (f64, f64))> {
+/// Ce que porte cette minimisée, et le pas qui met le coin de l'ensemble là où il se voit. Rien si elle est vide, ou montre
+/// déjà tout à sa taille. **Entré dedans** (`focus`), on voit son contenu à sa place vraie : le pas est nul, et sa croissance
+/// écarte quand même les voisins.
+fn vers_la_place_vue(
+    b: &Board,
+    membrane: &str,
+    focus: Option<&str>,
+) -> Option<(Vec<String>, (f64, f64))> {
     let notes = (b.annotations.iter())
         .filter(|a| a.membrane_id() == Some(membrane))
         .filter_map(|a| Some((a.id(), encre_de(a.rect()?, a.titre_de_membrane()))));
@@ -99,10 +105,13 @@ fn vers_la_place_vue(b: &Board, membrane: &str) -> Option<(Vec<String>, (f64, f6
         .map(|i| (i.id.as_str(), i.bounds()));
     let portes: Vec<(&str, Rect)> = notes.chain(photos).collect();
     let ensemble = portes.iter().map(|p| p.1).reduce(|a, b| a.union(b))?;
-    let carte = carte_des_reductions(b, None)?;
-    let vu = (carte.de(portes[0].0)?).vers_le_monde((ensemble.left, ensemble.top));
+    carte_des_reductions(b, None)?.de(portes[0].0)?;
+    let carte = carte_des_reductions(b, focus);
+    let de = |id: &str| carte.as_ref().and_then(|c| c.de(id));
+    let coin = (ensemble.left, ensemble.top);
+    let vu = de(portes[0].0).map_or(coin, |r| r.vers_le_monde(coin));
     // Elle-même dans une autre minimisée : le pas se dit à l'échelle de celle-là.
-    let ici = carte.de(membrane).map_or(vu, |r| r.depuis_le_monde(vu));
+    let ici = de(membrane).map_or(vu, |r| r.depuis_le_monde(vu));
     let membres = portes.iter().map(|p| p.0.to_string()).collect();
     Some((membres, (ici.0 - ensemble.left, ici.1 - ensemble.top)))
 }

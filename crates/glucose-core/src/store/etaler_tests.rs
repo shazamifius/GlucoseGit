@@ -165,6 +165,18 @@ fn etaler_369_la_porteuse_reste_minimisee() {
     assert_eq!(vraie(&s, "dehors"), PETITE, "elle garde sa boîte");
 }
 
+/// **Supprimée pendant qu'on est dedans** (🐞 378) : on voit son contenu à sa place vraie, il y reste, et la voisine s'écarte.
+#[test]
+fn etaler_378_entre_dedans_personne_ne_saute() {
+    let (mut s, b) = scene();
+    s.focus = Some("m".into());
+    let la = [vraie(&s, "a"), vraie(&s, "b")];
+    s.remove_annotations(&b, &["m"]);
+    assert_eq!([vraie(&s, "a"), vraie(&s, "b")], la);
+    let voisine = vraie(&s, "voisine");
+    assert!(la.iter().all(|r| !r.overlaps(voisine)), "{voisine:?}");
+}
+
 /// Au bord d'une étirée, elle la fait grandir ; une photo verrouillée voisine ne bouge pas.
 #[test]
 fn etaler_369_dans_une_etiree_et_pres_d_un_mur() {

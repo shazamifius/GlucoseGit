@@ -233,3 +233,162 @@ fn test_l_image_decide_du_focus_d_elle_meme() {
     app.appliquer_l_elan(ECRAN.0, ECRAN.1);
     assert_eq!(app.focus.membrane(), None, "l'image fait sortir");
 }
+
+/// Où ces nœuds se voient à l'écran, sous le focus du moment.
+fn a_l_ecran(app: &GlucoseApp) -> Vec<(String, [f64; 3])> {
+    let b = app.store.active_board().expect("le tableau");
+    let carte = glucose_core::membrane_reduite::carte_des_reductions(b, app.store.focus.as_deref());
+    let v = b.viewport;
+    ["a", "b"]
+        .map(|id| {
+            let r = b.annotation(id).expect(id).bounds();
+            let r = (carte.as_ref().and_then(|c| c.de(id))).map_or(r, |k| k.boite_vers_le_monde(r));
+            let place = [r.left * v.scale + v.x, r.top * v.scale + v.y, r.width];
+            (id.to_string(), place.map(|n| (n * 1e3).round() / 1e3))
+        })
+        .to_vec()
+}
+
+/// `m` minimisée, seule ou dans `dehors`, minimisée elle aussi ; deux notes loin de son coin. On y est entré, la vue posée.
+fn entre_dans_une_minimisee(portee: bool) -> GlucoseApp {
+    let mut app = GlucoseApp::new();
+    let dans = |mut a: Annotation, m: Option<&str>| {
+        a.set_membrane_id(m.map(str::to_string));
+        a
+    };
+    let minimisee = |id: &str, x: f64, l: f64, h: f64| {
+        let mut m = Annotation::membrane(id, x, x, l, h);
+        if let Annotation::Membrane { mode, .. } = &mut m {
+            *mode = glucose_core::types::MembraneMode::Minimized;
+        }
+        m
+    };
+    let mut noeuds = vec![
+        dans(
+            minimisee("m", 400.0, 500.0, 400.0),
+            portee.then_some("dehors"),
+        ),
+        dans(Annotation::sticky("a", 2000.0, 1800.0, "a"), Some("m")),
+        dans(Annotation::sticky("b", 2400.0, 1900.0, "b"), Some("m")),
+        Annotation::sticky("voisine", 920.0, 400.0, "voisine"),
+    ];
+    if portee {
+        noeuds.push(minimisee("dehors", 0.0, 300.0, 200.0));
+    }
+    if let Some(b) = app.store.active_board_mut() {
+        b.images.clear();
+        b.annotations = noeuds;
+        b.viewport = Viewport {
+            x: -1_400.0,
+            y: -1_300.0,
+            scale: 0.9,
+        };
+    }
+    let vue = app.store.active_board().map(|b| b.viewport);
+    app.entrer_dans("m");
+    app.vol = Default::default();
+    app.focus.etat.t -= 10_000;
+    assert_eq!(app.store.active_board().map(|b| b.viewport), vue);
+    app.suivre_le_focus(ECRAN);
+    assert_eq!(app.store.focus.as_deref(), Some("m"), "la vue y reste");
+    app
+}
+
+/// **🐞 378 — entré dans une minimisée, la supprimer ne fait sauter personne** : chaque nœud reste au même point de l'écran,
+/// `Ctrl+Z` et `Ctrl+Y` compris. Portée par une autre, on se retrouve dans celle-là.
+#[test]
+fn bug_378_supprimer_la_minimisee_ou_l_on_est_ne_bouge_personne() {
+    for portee in [false, true] {
+        let mut app = entre_dans_une_minimisee(portee);
+        let la = a_l_ecran(&app);
+        let b = app.store.project.active_board_id.clone();
+        for tour in 0..2 {
+            match tour {
+                0 => app.store.remove_annotations(&b, &["m"]),
+                _ => assert!(app.store.redo()),
+            }
+            app.suivre_le_focus(ECRAN);
+            assert_eq!(app.store.focus.as_deref(), portee.then_some("dehors"));
+            assert_eq!(a_l_ecran(&app), la, "partie, tour {tour}, portée {portee}");
+            assert!(app.store.undo());
+            app.suivre_le_focus(ECRAN);
+            assert_eq!(app.store.focus.as_deref(), Some("m"), "on y est de nouveau");
+            assert_eq!(a_l_ecran(&app), la, "rendue, tour {tour}, portée {portee}");
+        }
+    }
+}
+
+/// Sorti pour de bon, ou parti voir ailleurs : la membrane qui revient ne reprend personne.
+#[test]
+fn bug_378_celle_qui_revient_ne_reprend_que_qui_y_etait() {
+    let mut app = entre_dans_une_minimisee(true);
+    let b = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&b, &["m"]);
+    app.suivre_le_focus(ECRAN);
+    assert!(app.sortir_de_la_membrane());
+    assert!(app.store.undo());
+    app.suivre_le_focus(ECRAN);
+    assert_eq!(app.store.focus, None, "sorti par Échap");
+
+    let mut app = entre_dans_une_minimisee(false);
+    let b = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&b, &["m"]);
+    app.suivre_le_focus(ECRAN);
+    app.store.set_viewport(
+        &b,
+        Viewport {
+            x: 90_000.0,
+            y: 0.0,
+            scale: 0.9,
+        },
+    );
+    assert!(app.store.undo());
+    app.suivre_le_focus(ECRAN);
+    assert_eq!(app.store.focus, None, "la vue est loin");
+}
+
+/// **Un autre, resté dehors, supprime la minimisée où je suis** : il en laisse les nœuds là où lui les voyait, et ma caméra les
+/// suit. À mon écran, personne ne saute ; quand il la rend, non plus. Un nœud qu'il glisse, lui, n'emmène pas ma vue.
+#[test]
+fn bug_378_un_autre_supprime_la_minimisee_ou_je_suis() {
+    for (portee, passe_par_une_autre) in [(false, false), (true, false), (true, true)] {
+        let mut app = entre_dans_une_minimisee(portee);
+        let b = app.store.project.active_board_id.clone();
+        if passe_par_une_autre {
+            let vue = app.store.viewport();
+            for m in ["dehors", "m"] {
+                app.entrer_dans(m);
+                app.vol = Default::default();
+                app.focus.etat.t -= 10_000;
+                app.store.set_viewport(&b, vue);
+                app.suivre_le_focus(ECRAN);
+            }
+            assert_eq!(app.store.focus.as_deref(), Some("m"));
+        }
+        let la = a_l_ecran(&app);
+        let place = |app: &GlucoseApp| {
+            app.store
+                .project
+                .annotation(&b, "a")
+                .map(|a| a.bounds().left)
+        };
+        let vraie = place(&app);
+        // Son geste, tel qu'il l'écrit : il n'est entré nulle part.
+        app.store.focus = None;
+        app.store.remove_annotations(&b, &["m"]);
+        assert_ne!(place(&app), vraie, "chez lui, elle se voyait ailleurs");
+        app.suivre_le_focus(ECRAN);
+        assert_eq!(app.store.focus.as_deref(), portee.then_some("dehors"));
+        assert_eq!(a_l_ecran(&app), la, "partie, portée {portee}");
+        assert!(app.store.undo());
+        app.suivre_le_focus(ECRAN);
+        assert_eq!(app.store.focus.as_deref(), Some("m"), "on y est de nouveau");
+        assert_eq!(a_l_ecran(&app), la, "rendue, portée {portee}");
+
+        let vue = app.store.active_board().map(|t| t.viewport);
+        app.store
+            .update_annotation(&b, "a", |a| a.translate(300.0, 0.0));
+        app.suivre_le_focus(ECRAN);
+        assert_eq!(app.store.active_board().map(|t| t.viewport), vue, "glissé");
+    }
+}

@@ -15,7 +15,7 @@ use crate::app::GlucoseApp;
 use glucose_core::membrane_focus::{
     decider, entrer, hors_focus, CarteDesMembranes, FocusAction, FocusState, ScreenSize,
 };
-use glucose_core::types::Viewport;
+use glucose_core::types::{Annotation, Board, Viewport};
 
 /// Ce qui fait une carte du focus : le tableau, la version du document, la membrane focalisée.
 type CleDeLaCarte = (String, u64, Option<String>);
@@ -24,6 +24,13 @@ type CleDeLaCarte = (String, u64, Option<String>);
 #[derive(Debug, Default)]
 pub struct Focus {
     pub etat: FocusState,
+    /// **La membrane où l'on est entré, puis celles qui la portent**, du dedans au dehors. On est dans la première qui existe :
+    /// supprimée, on se retrouve dans sa porteuse, où ses nœuds sont passés ; rendue par `Ctrl+Z`, on y est de nouveau.
+    chemin: Vec<String>,
+    /// Le tableau de ce chemin.
+    tableau: String,
+    /// Ce que la caméra suit quand une membrane du chemin part ou revient.
+    temoin: Option<Temoin>,
     /// Le tableau, la vue, la version du document et la taille de l'écran de la dernière
     /// décision : tant qu'aucun ne change, il n'y a rien à redécider.
     vu: Option<(String, Viewport, u64, (u32, u32))>,
@@ -37,6 +44,80 @@ impl Focus {
     pub fn membrane(&self) -> Option<&str> {
         self.etat.membrane_id.as_deref()
     }
+
+    /// **Où l'on est, quand une membrane du chemin part ou revient** : l'état neuf, ou rien si l'on n'a pas changé de membrane.
+    /// La caméra ne bouge pas ; daté de zéro, l'état se juge aussitôt : revenue loin de la vue, elle ne reprend personne.
+    fn sur_le_chemin(&mut self, tableau: &Board, ecran: ScreenSize) -> Option<FocusState> {
+        let est_la =
+            |id: &String| matches!(tableau.annotation(id), Some(Annotation::Membrane { .. }));
+        let rang = self.chemin.iter().position(est_la);
+        if let Some(rang) = rang {
+            // Celles qui la portent ont pu changer ; celles qui sont parties se gardent, pour leur retour.
+            let id = self.chemin[rang].clone();
+            self.chemin.truncate(rang);
+            self.chemin.extend(porteuses(tableau, &id));
+        }
+        let ici = rang.map(|r| self.chemin[r].clone());
+        if ici.as_deref() == self.membrane() {
+            return None;
+        }
+        let Some(id) = ici else {
+            return Some(hors_focus(crate::persist::now_millis()));
+        };
+        let carte = carte_vue_du_focus(tableau, Some(&id));
+        match entrer(&carte, &id, ecran, 0)? {
+            FocusAction::Enter { state, .. } => Some(state),
+            FocusAction::Stay(_) | FocusAction::Exit(_) => None,
+        }
+    }
+}
+
+/// Un nœud de la membrane où l'on est entré, sa place, et les membranes qui le portaient quand on l'a lue.
+#[derive(Debug)]
+struct Temoin {
+    noeud: String,
+    place: (f64, f64),
+    portent: Vec<String>,
+}
+
+impl Focus {
+    /// **Quand un autre supprime la membrane où l'on est**, il en laisse les nœuds là où lui les voyait : ils changent de place
+    /// d'un bloc. Rend ce pas, que la caméra suit : à l'écran, personne ne saute. Rien tant que les mêmes membranes nous
+    /// portent : un nœud qu'on glisse n'emmène pas la vue.
+    fn pas_du_temoin(&mut self, tableau: &Board) -> Option<(f64, f64)> {
+        let avant = self.temoin.take();
+        let ici = self.chemin.first()?;
+        let porte = (self.chemin.iter()).find(|m| tableau.annotation(m).is_some());
+        let portent = porte.map_or(Vec::new(), |m| porteuses(tableau, m));
+        let pas = (avant.as_ref())
+            .filter(|t| t.portent != portent)
+            .and_then(|t| Some((t, tableau.coin(&t.noeud)?)))
+            .map(|(t, place)| (place.0 - t.place.0, place.1 - t.place.1));
+        // Elle partie, ses nœuds ne se distinguent plus des autres : on garde le même, qui dira son retour.
+        let noeud = match tableau.annotation(ici) {
+            Some(_) => tableau.premier_porte_par(ici)?.to_string(),
+            None => avant?.noeud,
+        };
+        self.temoin = Some(Temoin {
+            place: tableau.coin(&noeud)?,
+            noeud,
+            portent,
+        });
+        pas.filter(|p| *p != (0.0, 0.0))
+    }
+}
+
+/// Cette membrane, puis celles qui la portent, du dedans au dehors. Une boucle ne se suit pas sans fin.
+fn porteuses(tableau: &Board, id: &str) -> Vec<String> {
+    let porteuse = |m: &&str| tableau.annotation(m)?.membrane_id();
+    let mut chemin: Vec<String> = Vec::new();
+    for m in std::iter::successors(Some(id), porteuse) {
+        if chemin.iter().any(|c| c == m) {
+            break;
+        }
+        chemin.push(m.to_string());
+    }
+    chemin
 }
 
 impl GlucoseApp {
@@ -69,11 +150,30 @@ impl GlucoseApp {
         if self.focus.vu.as_ref() == Some(&vu) {
             return;
         }
+        // Un autre tableau : on n'y est entré nulle part.
+        if self.focus.tableau != tableau.id {
+            self.focus.chemin.clear();
+        }
+        if let Some((dx, dy)) = self.focus.pas_du_temoin(tableau) {
+            let (id, v) = (tableau.id.clone(), tableau.viewport);
+            let suivie = Viewport {
+                x: v.x - dx * v.scale,
+                y: v.y - dy * v.scale,
+                ..v
+            };
+            self.store.set_viewport(&id, suivie);
+        }
+        let Some(tableau) = self.store.active_board() else {
+            return;
+        };
         let bandeau = f64::from(self.ui.header_height());
         let ecran = ScreenSize {
             width: f64::from(largeur),
             height: (f64::from(hauteur) - bandeau).max(1.0),
         };
+        if let Some(etat) = self.focus.sur_le_chemin(tableau, ecran) {
+            self.focus.etat = etat;
+        }
         let vue_du_canevas = Viewport {
             y: tableau.viewport.y - bandeau,
             ..tableau.viewport
@@ -104,6 +204,7 @@ impl GlucoseApp {
             FocusAction::Stay(etat) => self.focus.etat = etat,
             FocusAction::Exit(etat) => {
                 self.focus.etat = etat;
+                self.focus.chemin.clear();
                 self.sonder();
             }
             FocusAction::Enter { state, fit, .. } => {
@@ -141,6 +242,8 @@ impl GlucoseApp {
             height: (f64::from(hauteur) - bandeau).max(1.0),
         };
         if let Some(action) = entrer(&carte, id, ecran, crate::persist::now_millis()) {
+            self.focus.chemin = porteuses(tableau, id);
+            self.focus.tableau = tableau.id.clone();
             self.appliquer_le_focus(action, bandeau);
             self.dire_le_focus();
         }
