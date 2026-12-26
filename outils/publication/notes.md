@@ -1,6 +1,6 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.33** — la Time Machine sait suivre un seul nœud, et lui rendre ce qu'il était sans toucher au reste ; le nom de vos photos reste chez vous dans un canevas partagé ; au téléphone, la minicarte laisse la place quand rien ne bouge.
+**Ce qui change depuis la 2.0.4-beta.34** — la Time Machine sait suivre un seul nœud, et lui rendre ce qu'il était sans toucher au reste ; le nom de vos photos reste chez vous dans un canevas partagé ; au téléphone, la minicarte laisse la place quand rien ne bouge.
 
 **La Time Machine d'un seul nœud**
 
