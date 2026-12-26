@@ -8,6 +8,7 @@ use super::minimisee_tests::depart_minimise;
 use super::tests::{depart, Salle};
 use super::Participation;
 use crate::hasard::Hasard;
+use crate::salle::empreinte::empreintes;
 use crate::store::Store;
 use crate::types::{Annotation, BoardImage, CanvasFolder};
 
@@ -306,6 +307,9 @@ fn jouer(pas: &[Pas], minimisee: bool) -> Option<String> {
         "un nœud existe deux fois"
     } else if (attente(&alice), attente(&bob)) != (Some(0), Some(0)) {
         "des lettres attendent encore"
+    } else if empreintes(&alice.project) != empreintes(&bob.project) {
+        // Une fausse alerte : les deux voient la même chose, et leurs empreintes diraient le contraire (EMPREINTE-1).
+        "deux canevas pareils, deux empreintes"
     } else {
         return None;
     };

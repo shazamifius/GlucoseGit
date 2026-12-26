@@ -458,6 +458,14 @@ impl Store {
         )
     }
 
+    /// **Le numéro de la salle que mon document contient, sans rien de plus ni de moins** : rien ne part, rien n'arrive, aucune
+    /// lettre n'a été refusée. C'est là seulement que deux participants peuvent se comparer (EMPREINTE-1).
+    pub fn geste_que_tous_ont(&self) -> Option<u64> {
+        let p = self.partage.as_ref()?;
+        let calme = p.en_attente.is_empty() && p.arrivees.is_empty() && p.sortants.is_empty();
+        (calme && p.trou.is_none() && !self.journal.is_open()).then_some(p.confirme)
+    }
+
     /// **Un geste est arrivé** de la salle : il attend [`Store::appliquer_les_arrivees`].
     pub fn recevoir(&mut self, arrivee: Arrivee) {
         if let Some(p) = self.partage.as_mut() {

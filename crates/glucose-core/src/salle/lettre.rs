@@ -28,6 +28,7 @@ const VIDEO_MORCEAU: u8 = 8;
 const ECRIT: u8 = 9;
 const LECTURE: u8 = 10;
 const NOM_DE_PHOTO: u8 = 11;
+const EMPREINTE: u8 = 12;
 
 /// **Ce que dit la lettre.**
 #[derive(Debug, Clone, PartialEq)]
@@ -107,6 +108,14 @@ pub enum Corps {
     NomDePhoto {
         cle: String,
         nom: String,
+    },
+    /// **Ce que je vois, en nombres** (EMPREINTE-1, fiche 594) : après le geste `n` de la salle, et sans rien qui attende, un
+    /// nombre par tableau partagé ([`super::empreinte`]) ; les premiers seulement s'ils ne tiennent pas dans un curseur. Elle
+    /// passe comme lui, ni gardée ni numérotée : une version qui ne la connaît pas la dit illisible dans son journal, sans
+    /// rien perdre.
+    Empreinte {
+        n: u64,
+        tableaux: Vec<(u64, u64)>,
     },
 }
 
@@ -210,6 +219,10 @@ impl Lettre {
     /// `en_tout` garde leur nombre. Toute autre lettre reste telle quelle.
     pub fn tenir_dans_un_curseur(mut self) -> Self {
         let trop = self.ecrire().len().saturating_sub(morceaux::CURSEUR_CLAIR);
+        if let Corps::Empreinte { tableaux, .. } = &mut self.corps {
+            // Seize octets chacun ; les noms sont triés, donc tous gardent les mêmes.
+            tableaux.truncate(tableaux.len().saturating_sub(trop.div_ceil(16)));
+        }
         if let Corps::Selection { ids, .. } = &mut self.corps {
             // Chaque nœud retiré rend son nom et sa longueur ; le compte de la suite ne fait que
             // rétrécir, `en_tout` ne bouge pas.
@@ -289,12 +302,33 @@ fn lire_corps(r: &mut Reader<'_>, schema: u16) -> CoreResult<Corps> {
             cle: r.text()?,
             nom: r.text()?,
         },
+        EMPREINTE => Corps::Empreinte {
+            n: r.uvarint()?,
+            tableaux: r.seq(|r| Ok((r.u64()?, r.u64()?)))?,
+        },
         s => {
             return Err(CoreError::DeserializationError(format!(
                 "une lettre inconnue ({s})"
             )))
         }
     })
+}
+
+/// L'empreinte d'un fichier entier, si l'appareil qui le sert la sait.
+fn ecrire_l_empreinte_d_un_fichier(w: &mut Writer, empreinte: Option<&[u8; 32]>) {
+    w.flag(empreinte.is_some());
+    if let Some(e) = empreinte {
+        w.raw(e);
+    }
+}
+
+/// Une empreinte après le geste `n` : un nombre par tableau.
+fn ecrire_une_empreinte(w: &mut Writer, n: u64, tableaux: &[(u64, u64)]) {
+    w.uvarint(n);
+    w.seq(tableaux, |w, (nom, somme)| {
+        w.u64(*nom);
+        w.u64(*somme);
+    });
 }
 
 /// **Écrit ce que dit la lettre** : son code, puis ses champs.
@@ -343,10 +377,7 @@ fn ecrire_corps(w: &mut Writer, corps: &Corps) {
             w.uvarint(*debut);
             w.uvarint(*total);
             w.blob(octets);
-            w.flag(empreinte.is_some());
-            if let Some(e) = empreinte {
-                w.raw(e);
-            }
+            ecrire_l_empreinte_d_un_fichier(w, empreinte.as_ref());
         }
         Corps::Selection {
             tableau,
@@ -373,6 +404,10 @@ fn ecrire_corps(w: &mut Writer, corps: &Corps) {
             w.u8(NOM_DE_PHOTO);
             w.text(cle);
             w.text(nom);
+        }
+        Corps::Empreinte { n, tableaux } => {
+            w.u8(EMPREINTE);
+            ecrire_une_empreinte(w, *n, tableaux);
         }
     }
 }

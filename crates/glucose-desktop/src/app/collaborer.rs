@@ -15,6 +15,7 @@ mod derniere_garde;
 mod donner;
 mod ecrits;
 mod effacer;
+mod empreinte;
 pub mod identite;
 mod lecture;
 mod limiter;
@@ -130,6 +131,8 @@ pub struct CanevasPartage {
     pleine: bool,
     /// La dernière garde a retenu un envoi.
     retenu: std::cell::Cell<bool>,
+    /// Ce que chacun voit, en nombres (EMPREINTE-1).
+    vues: empreinte::Vues,
 }
 
 impl CanevasPartage {
@@ -162,6 +165,7 @@ impl CanevasPartage {
             effacement: Default::default(),
             pleine: false,
             retenu: Default::default(),
+            vues: Default::default(),
         }
     }
 }
@@ -441,7 +445,8 @@ impl GlucoseApp {
                 | Corps::VideoMorceau { .. }
                 | Corps::Ecrit { .. }
                 | Corps::Lecture { .. }
-                | Corps::NomDePhoto { .. },
+                | Corps::NomDePhoto { .. }
+                | Corps::Empreinte { .. },
             ) => {}
         }
     }
@@ -484,6 +489,9 @@ impl GlucoseApp {
 
     fn un_curseur(&mut self, lettre: Lettre) {
         self.un_pair(&lettre);
+        if let Corps::Empreinte { n, tableaux } = lettre.corps {
+            return self.une_empreinte(lettre.marque, (n, tableaux));
+        }
         let Corps::Curseur { tableau, x, y } = lettre.corps else {
             return self.un_regard(&lettre.marque, lettre.corps);
         };
@@ -546,7 +554,12 @@ impl GlucoseApp {
             };
             let lettre = cp.qui.lettre(Main::Humain, corps);
             cp.confier(Ordre::Curseur(lettre.ecrire()), &self.store.project);
+            let la = Some((&tableau, x, y));
+            let immobile = cp.curseur_parti.as_ref().map(|(_, t, x, y)| (t, *x, *y)) == la;
             cp.curseur_parti = Some((Instant::now(), tableau, x, y));
+            if immobile {
+                self.battre_mon_empreinte();
+            }
         }
         defaits
     }

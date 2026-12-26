@@ -15,15 +15,21 @@ pub enum Travail {
     SalleDUnAutre,
     /// Une saisie s'est fermée, et le document ne porte pas ce qu'on y tapait.
     SaisieNonEcrite,
+    /// Un autre et moi, après le même geste de la salle, voyons la même chose.
+    CanevasPareils,
+    /// Après le même geste, nous ne voyons pas la même chose.
+    CanevasDifferents,
 }
 
 impl Travail {
     #[cfg(test)]
-    pub const TOUS: [Self; 4] = [
+    pub const TOUS: [Self; 6] = [
         Self::SalleAttendue,
         Self::SalleRetrouvee,
         Self::SalleDUnAutre,
         Self::SaisieNonEcrite,
+        Self::CanevasPareils,
+        Self::CanevasDifferents,
     ];
 
     pub fn nom(self) -> &'static str {
@@ -32,6 +38,8 @@ impl Travail {
             Self::SalleRetrouvee => "salle_retrouvee",
             Self::SalleDUnAutre => "salle_d_un_autre",
             Self::SaisieNonEcrite => "saisie_non_ecrite",
+            Self::CanevasPareils => "canevas_pareils",
+            Self::CanevasDifferents => "canevas_differents",
         }
     }
 }

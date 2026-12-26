@@ -62,7 +62,7 @@ export const TYPES = {
   pave: { instant_ms: "entier", quoi: "quoi", valeur: "entier" },
   fin: { instant_ms: "entier" },
   // Ce qui est arrivé au travail de l'utilisateur : qu'un texte tapé n'est pas au document, qu'un document partagé
-  // attend sa salle, ou la retrouve. Aucun mot de lui.
+  // attend sa salle, ou la retrouve, que deux personnes voient le même canevas, ou non. Aucun mot de lui.
   travail: { instant_ms: "entier", quoi: "travail" },
   // **Glucose passe en arrière-plan, ou en revient** (BOITE-ANDROID, fiche 65) : sous Android,
   // le système le tue sans prévenir — une session qui finit derrière a fini ordinairement.
@@ -172,7 +172,8 @@ export const NOMS = {
     "propre", "panique", "interrompue", "plantee", "gelee", "arriere_plan", "faute_de_memoire",
     "mise_a_jour",
   ],
-  travail: ["salle_attendue", "salle_retrouvee", "salle_d_un_autre", "saisie_non_ecrite"],
+  travail: ["salle_attendue", "salle_retrouvee", "salle_d_un_autre", "saisie_non_ecrite",
+    "canevas_pareils", "canevas_differents"],
   rouvert: ["rien", "brouillon", "document", "echec"],
   // Les raisons d'une mort qu'Android garde (`ApplicationExitInfo.REASON_*`), par leur nom chez
   // Glucose (`boite_noire::sortie::raison`) : une épreuve de Glucose les lie.

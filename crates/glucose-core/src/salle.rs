@@ -3,6 +3,7 @@
 //! hasard, pour s'éprouver entièrement ici.
 //!
 //! * [`code`] : un code d'invitation, d'où tout se dérive — la salle, la clé, le secret d'écriture ;
+//! * [`empreinte`] : le canevas en un nombre par tableau, pour savoir si deux participants voient la même chose ;
 //! * [`lettre`] : le message en clair — qui parle, et la base, un geste ou un curseur ;
 //! * [`morceaux`] : la lettre scellée en morceaux, et le réassemblage à l'arrivée.
 //!
@@ -10,6 +11,7 @@
 //! les siens — vit dans `store::participation`.
 
 pub mod code;
+pub mod empreinte;
 pub mod lecteur;
 pub mod lettre;
 pub mod morceaux;

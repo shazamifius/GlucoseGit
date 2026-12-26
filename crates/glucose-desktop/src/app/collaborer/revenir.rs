@@ -197,7 +197,8 @@ impl GlucoseApp {
             | Corps::VideoMorceau { .. }
             | Corps::Ecrit { .. }
             | Corps::Lecture { .. }
-            | Corps::NomDePhoto { .. } => {}
+            | Corps::NomDePhoto { .. }
+            | Corps::Empreinte { .. } => {}
         }
     }
 
