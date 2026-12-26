@@ -156,7 +156,7 @@ fn executer(outil: &str, mots: &[String]) -> i32 {
             .map(|_| t)
             .map_err(|e| format!("l'entrée standard ne se lit pas : {e}"))
     };
-    let arguments = match arguments::lire(&schema, mots, &mut entree) {
+    let arguments = match arguments::lire((outil, &schema), mots, &mut entree) {
         Ok(a) => a,
         Err(e) => {
             crate::dire_erreur!("glucose {commande} : {e}");

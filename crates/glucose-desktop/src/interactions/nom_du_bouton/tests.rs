@@ -136,3 +136,20 @@ fn nom_523_la_bulle_se_pose_sous_l_icone_avec_sa_touche() {
     let (_, l2, h2, sans) = bulle(&mut app).expect("toujours là");
     assert!(h2 < h && (l2, sans) != (l, avec), "{h2} contre {h}");
 }
+
+/// **« Ranger » et « Ordonner » disent ce qui les sépare**, même quand leur mot est écrit dans la barre (fiche 587).
+#[test]
+fn ranger_587_deux_mots_presque_pareils_se_precisent() {
+    use crate::ui::UiAction;
+    let mut app = GlucoseApp::new();
+    for (action, dit) in [
+        (UiAction::Ranger, "Ranger les discussions et les membranes"),
+        (UiAction::Organize, "Trier les images"),
+    ] {
+        let b = (boutons(&app).into_iter().find(|b| b.action == action)).expect("dans la barre");
+        assert!(!b.label.is_empty(), "son mot est écrit");
+        aller(&mut app, (b.x + b.w / 2.0, b.y + b.h / 2.0));
+        attendre(&mut app);
+        assert_eq!(app.ui.nom_du_bouton.dite(), Some(dit));
+    }
+}

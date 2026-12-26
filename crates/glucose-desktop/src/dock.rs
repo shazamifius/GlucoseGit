@@ -6,7 +6,7 @@
 //!
 //! | Module | Panneau | État |
 //! |---|---|---|
-//! | [`organize`] | ORDONNER | agit : il réarrange les images du tableau |
+//! | [`organize`] | TRIER | agit : il réarrange les images du tableau |
 //! | [`pomodoro`] | POMODORO | agit : le décompte est réel |
 //! | [`domains`] | DOMAINES | agit : une vue du catalogue du document (DOM-UI-1) |
 //! | [`storyboard`] | STORYBOARD | façade honnête (fiche 09 § 8) |
@@ -77,7 +77,7 @@ pub enum TabId {
 impl TabId {
     pub fn title(&self) -> &'static str {
         match self {
-            Self::Organize => "ORDONNER",
+            Self::Organize => "TRIER",
             Self::Pomodoro => "POMODORO",
             Self::Storyboard => "STORYBOARD",
             Self::Plugins => "PLUGINS",

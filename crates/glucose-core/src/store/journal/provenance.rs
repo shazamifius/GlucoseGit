@@ -33,6 +33,9 @@ pub struct Provenance {
     pub par: Vec<String>,
     /// La dernière fois qu'on l'a écrit, en millisecondes depuis 1970.
     pub le: i64,
+    /// **Le jour où il est né**, si l'histoire l'a vu naître ; celui de la copie, pour une copie. Changer de tableau, partir et
+    /// revenir avec les mêmes mots n'est pas renaître.
+    pub ne: Option<i64>,
     /// **Les mains qui ne sont pas celle d'ici**, et l'instant où chacune l'a écrit la dernière fois. Par leur
     /// identifiant, jamais par leur nom : un invité qui se nommerait « humain » en reste un (fiche 486).
     pub autres: Vec<(Auteur, i64)>,
@@ -203,6 +206,9 @@ pub fn suivre_l_ecriture(
         if let Some((mains, _)) = venu.filter(|(_, mots)| *mots == empreinte(&t.textes[1])) {
             *p = mains;
             continue;
+        }
+        if !t.avant {
+            p.ne = Some(instant);
         }
         if !p.par.iter().any(|m| m == qui) {
             p.par.push(qui.to_string());

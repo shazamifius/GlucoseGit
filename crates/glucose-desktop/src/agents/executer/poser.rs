@@ -3,6 +3,7 @@
 //! Chacun lit ses arguments, mesure ce que le noyau ne sait pas mesurer, et confie l'écriture au
 //! noyau en **un** geste (AGENT-1, AGENT-2).
 
+use super::decrit::coordonnee;
 use super::etabli::{demandee, placer, Etabli};
 use super::{attention, domaines, partir, pose, posee, Args};
 use crate::agents::json::Json;
@@ -10,13 +11,12 @@ use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::card::text_card_fit_height;
 use crate::renderer::richtext::TextMode;
 use glucose_core::geometry::Rect;
-use glucose_core::store::agents::{Lien, Maison, Refus};
+use glucose_core::store::agents::{Deplacement, Lien, Maison, Refus};
 use glucose_core::store::pousser::plafond_de_page;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, ArrowPredicate, DEFAULT_TEXT_CARD_WIDTH};
 
-/// **Un nœud qui existait a pu grandir** (🐞 376) : ses voisins s'écartent, puis la membrane nommée le tient. Un neuf a cherché sa
-/// place.
+/// **Un nœud qui existait a pu grandir** : ses voisins s'écartent, puis la membrane nommée le tient. Un neuf a cherché sa place.
 fn tenir_sa_place(
     s: &mut Store,
     board: &str,
@@ -33,9 +33,17 @@ fn tenir_sa_place(
 
 impl Etabli<'_> {
     pub(super) fn agent_poser_texte(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
-        let texte = a.requis("texte")?;
         let couleur = a.couleur()?;
         let voulus = self.domaines_voulus(a)?;
+        let la = a
+            .texte("id")
+            .and_then(|id| partir::ce_qu_il_dit(self.store, board, id));
+        // Seul ce que l'appel nomme change : le texte d'un nœud qui existe n'a pas à se redire (fiche 593).
+        let texte = match (a.texte("texte"), &la) {
+            (Some(t), _) => t,
+            (None, Some((la, _))) => la.as_str(),
+            (None, None) => a.requis("texte")?,
+        };
         let id = self.id_d_agent(a, "text");
         let avant = self.boite_existante(board, &id);
         let largeur = a
@@ -44,7 +52,9 @@ impl Etabli<'_> {
             .unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
         let operateur = partir::operateur_dit(a.texte("operateur"))?;
         // Un opérateur est un post-it : le dire suffit.
-        let post_it = a.oui("post_it") || operateur.is_some_and(|o| o.is_some());
+        let dit = a.0.get("post_it").and_then(Json::as_bool);
+        let en_est_un = la.as_ref().is_some_and(|(_, post_it)| *post_it);
+        let post_it = dit.unwrap_or(en_est_un) || operateur.is_some_and(|o| o.is_some());
         let entier = text_card_fit_height(self.polices.0, self.polices.1, texte, largeur);
         // Récrire un texte qui défilait dans sa page ne le déplie pas.
         let page = self.page_qui_defile(board, &id);
@@ -99,6 +109,7 @@ impl Etabli<'_> {
             .or(avant.map(|b| b.height))
             .unwrap_or(defaut_h);
         let titre = a.texte("titre").map(str::to_string);
+        let mode = partir::mode_dit(a.texte("mode"))?;
         let titree = glucose_core::membrane_titre::porte_un_titre(titre.as_deref());
         let (dans, demandee) = (self.maison(a, avant.is_none()), demandee(a)?);
         let (boite, libre) = self
@@ -118,7 +129,8 @@ impl Etabli<'_> {
                     )?,
                 };
                 // Puis son cadre, jamais plus serré que son contenu (fiche 185 § 4), sans redresser ce qui
-                // en débordait déjà (🐞 375) ; et s'il grandit sur un voisin qui ne s'écarte pas, l'IA le sait.
+                // en débordait déjà (🐞 375) ; et s'il grandit sur un voisin qui ne s'écarte pas, l'IA
+                // le sait.
                 let voulue = Rect::new(p.x, p.y, largeur, hauteur);
                 let boite = s.cadre_tenu_sur_place(board, &id, voulue)?;
                 if let Some(m) = dans.filter(|_| avant.is_none()) {
@@ -132,6 +144,7 @@ impl Etabli<'_> {
                 let vue = glucose_core::membrane_titre::vue(boite, titree);
                 let ici = s.place_libre(board, vue, maison, &[&id])?;
                 let libre = p.libre && (ici.x, ici.y) == (vue.left, vue.top);
+                partir::le_mode(s, board, &id, mode);
                 domaines::poser_les_domaines(s, board, &[&id], &voulus)?;
                 // Née dans une minimisée, sa place est celle du dedans : la vraie se relit.
                 Ok((s.boite_d_un_noeud(board, &id)?, libre))
@@ -201,18 +214,66 @@ impl Etabli<'_> {
         Ok(Json::objet([("id", Json::from(id))]))
     }
 
+    /// **Déplacer, un nœud ou plusieurs** (DEPLACER-2, fiche 593) : un seul geste, donc un seul `Ctrl+Z`. La réponse dit où
+    /// chacun a fini, et dans quelle membrane.
     pub(super) fn agent_deplacer(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
-        let id = a.requis("id")?;
-        let (Some(x), Some(y)) = (a.coordonnee("x")?, a.coordonnee("y")?) else {
-            return Err("les arguments « x » et « y » sont des nombres".to_string());
+        let plusieurs = a.0.get("noeuds").map(|l| {
+            l.as_liste().filter(|l| !l.is_empty()).ok_or(
+                "l'argument « noeuds » est une liste de déplacements : id, puis x et y, ou dans",
+            )
+        });
+        let plusieurs = plusieurs.transpose()?;
+        let voulus = match plusieurs {
+            Some(l) => (l.iter().map(|n| self.deplacement(board, &Args(n))))
+                .collect::<Result<Vec<_>, _>>()?,
+            None => vec![self.deplacement(board, a)?],
         };
-        let place = self
+        let arrivees = self
             .store
-            .geste_d_agent(|s| s.deplacer_pour_un_agent(board, id, (x, y)))
+            .geste_d_agent(|s| s.deplacer_tout_pour_un_agent(board, &voulus))
             .map_err(|r| r.to_string())?;
-        let ou = Json::objet([("x", Json::Nombre(place.x)), ("y", Json::Nombre(place.y))]);
-        let dit = Json::objet([("id", Json::from(id)), ("place", ou)]);
-        Ok(attention(dit, place.libre))
+        let mut dits: Vec<Json> = (voulus.iter().zip(&arrivees))
+            .map(|(v, a)| {
+                let ou = [("x", coordonnee(a.place.x)), ("y", coordonnee(a.place.y))];
+                let membrane = a.membrane.as_deref().map_or(Json::Nul, Json::from);
+                let dit = Json::objet([
+                    ("id", Json::from(v.id)),
+                    ("place", Json::objet(ou)),
+                    ("membrane", membrane),
+                ]);
+                attention(dit, a.place.libre)
+            })
+            .collect();
+        Ok(match plusieurs {
+            None => dits.remove(0),
+            Some(_) => Json::objet([("noeuds", Json::Liste(dits))]),
+        })
+    }
+
+    /// Un déplacement, tel que l'appel le dit. La hauteur d'un texte est celle de ce qu'il dit, à sa largeur.
+    fn deplacement<'a>(&self, board: &str, a: &Args<'a>) -> Result<Deplacement<'a>, String> {
+        let (x, y) = (a.coordonnee("x")?, a.coordonnee("y")?);
+        if x.is_some() != y.is_some() {
+            return Err("« x » et « y » vont ensemble".to_string());
+        }
+        let id = a.requis("id")?;
+        let (largeur, hauteur) = (a.taille("largeur")?, a.taille("hauteur")?);
+        let la = self.boite_existante(board, id).unwrap_or(Rect::ZERO);
+        let l = largeur.unwrap_or(la.width);
+        let taille = match partir::ce_qu_il_dit(self.store, board, id) {
+            _ if largeur.or(hauteur).is_none() => None,
+            Some((texte, _)) => Some((
+                l,
+                text_card_fit_height(self.polices.0, self.polices.1, &texte, l),
+            )),
+            None => Some((l, hauteur.unwrap_or(la.height))),
+        };
+        Ok(Deplacement {
+            id,
+            ou: x.zip(y),
+            dans: a.texte("dans"),
+            taille,
+        })
     }
 
     pub(super) fn agent_retirer(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {

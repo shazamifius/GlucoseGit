@@ -59,8 +59,7 @@ impl GlucoseApp {
                 true => "Aucune image sur le canvas".to_string(),
                 false => self.ranger_des_membranes(&board_id, &membranes, state),
             };
-            self.ui.show_toast(message);
-            self.sonder();
+            self.dire_ce_qui_est_range(message);
             return;
         }
         // **Le Store dit ce qu'il faut ranger**, parce que « une selection vide veut dire tout
@@ -184,6 +183,11 @@ impl GlucoseApp {
                 compte_rendu(state, combien, sans_couleur)
             }
         };
+        self.dire_ce_qui_est_range(message);
+    }
+
+    /// Ce qu'un rangement vient de faire, ou pourquoi il n'a rien fait : « Ordonner » et « Ranger » le disent au même endroit.
+    pub(crate) fn dire_ce_qui_est_range(&mut self, message: String) {
         self.ui.show_toast(message);
         self.sonder();
     }

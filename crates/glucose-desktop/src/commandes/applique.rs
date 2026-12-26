@@ -48,7 +48,7 @@ impl GlucoseApp {
             Commande::ZoomCent => self.le_zoom_changerait(Zoom::Cent),
             // Où l'on irait dépend de ce que l'écran montre (fiche 538).
             Commande::NoeudVoisin(vers) => self.peut_aller_au_voisin(vers),
-            // L'écart est celui du tiroir Ordonner (fiche 224).
+            // L'écart est celui du tiroir Trier (fiche 224).
             Commande::Distribuer(r) => self.store.peut_distribuer_la_selection(
                 &self.store.project.active_board_id,
                 r,
@@ -129,6 +129,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         C::Echelle(vers) => cran_vers(ui, vers).is_some(),
         // Rien de choisi, elle range le tableau : elle ne dépend pas du choix seul (fiche 488).
         C::DisposerEnColonnes => store.a_disposer() != ADisposer::Rien,
+        C::Ranger => store.a_mettre_en_ordre().is_some(),
         C::SortirDeLaMembrane | C::QuoiDeNeuf | C::OuvrirLEmplacement => false,
         C::Distribuer(_) | C::NoeudVoisin(_) => false,
         // Tout le reste s'offre toujours. Une commande qu'on oublierait de ranger ci-dessus

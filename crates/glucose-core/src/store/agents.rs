@@ -50,6 +50,7 @@ mod verifier;
 
 pub(crate) use decrit::decrire_le_tableau;
 pub use decrit::{Decrit, Herite};
+pub use deplacer::{Arrivee, Deplacement};
 pub use domaines::{sigle_de, DomaineDecrit, Naissance, Voulu};
 pub use place::{Maison, Place};
 pub use refus::Refus;

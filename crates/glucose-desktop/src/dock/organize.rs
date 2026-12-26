@@ -1,4 +1,4 @@
-//! Le panneau ORDONNER : un tri, une disposition, une largeur cible, un espacement — et
+//! Le panneau TRIER : un tri, une disposition, une largeur cible, un espacement — et
 //! `Appliquer`, qui réarrange les images du tableau en un geste annulable.
 //!
 //! # Ce que le panneau dit, et ce qu'il fait

@@ -3,7 +3,7 @@
 Cette page décrit un document Glucose assez précisément pour le relire **sans notre code**. Si Glucose s'arrêtait
 demain, elle suffirait à retrouver vos textes, vos images, leurs places et leurs liens.
 
-*Conteneur 2 à 4, schéma 1 à 16. Vérifiée sur le code du 24 décembre 2026.*
+*Conteneur 2 à 4, schéma 1 à 16. Vérifiée sur le code du 26 décembre 2026.*
 
 À côté : [`exemple.glucose`](outils/format/exemple.glucose), un petit document écrit par Glucose, et
 [`lire_glucose.py`](outils/format/lire_glucose.py), un lecteur en Python écrit d'après cette page seule. Il n'a besoin que de
@@ -30,9 +30,9 @@ Rien n'est chiffré, ni compressé (une image garde ses propres octets : PNG, JP
 |---|---|
 | `u8`, `u16`, `u32`, `u64`, `i32`, `i64` | petit-boutiste (l'octet le plus léger d'abord) |
 | `f64` | 8 octets, IEEE 754, petit-boutiste ; jamais `NaN` ni l'infini |
-| `compte` | entier sans signe en LEB128 : 7 bits par octet, le plus léger d'abord ; le bit 0x80 dit « encore un octet » |
+| `compte` | entier sans signe en LEB128 : 7 bits par octet, le plus léger d'abord ; le bit 0x80 dit « encore un octet » ; 10 octets au plus |
 | `texte` | un `compte` d'octets, puis de l'UTF-8 |
-| `oui/non` | un octet, 0 ou 1 |
+| `oui/non` | un octet, 0 ou 1 ; dans un document, autre chose est une erreur, comme pour l'octet de `T?` |
 | `T?` | un octet : 0, absent ; 1, suivi de `T` |
 | `[T]` | un `compte`, puis autant de `T` |
 | `empreinte` | 32 octets, un SHA-256 |
@@ -62,7 +62,7 @@ CONTENUS, à la suite
 Une nature inconnue se saute. **La base finit** là où finit la section qui va le plus loin : la queue commence là.
 
 **Refusez** un conteneur plus récent que 4, ou un schéma plus récent que 16 : le fichier dit alors des choses que
-cette page ne connaît pas.
+cette page ne connaît pas. Refusez aussi un conteneur 2 ou 3 dont le mot suivant n'est pas 0.
 
 **Le manifeste** :
 
@@ -74,7 +74,8 @@ images               [ clé: texte, empreinte, taille: u64 ]
 ```
 
 Une image du document porte une **clé** (son `source`). Le manifeste, puis la queue, relient chaque clé à une empreinte ;
-l'empreinte mène aux octets : une section de nature 3, ou un objet de la queue. Deux clés peuvent mener aux mêmes octets.
+l'empreinte mène aux octets : une section de nature 3, ou un objet de la queue. Deux clés peuvent mener aux mêmes octets ; une
+clé reliée deux fois suit son dernier lien. Des octets qu'aucun lien ne nomme ne sont à aucune image du document.
 
 ## La queue
 
@@ -117,6 +118,10 @@ abîmée, seule celle-ci est perdue. Un lecteur simple peut s'en passer.)*
 | 0x86 | origine | `mots: u64` (FNV-1a de leurs octets UTF-8), puis un auteur comme en 0x81 : ces mots, collés d'un autre document, sont d'une IA d'internet ; s'écrit avant le geste qui les pose |
 | 0x87 | arrivée | `instant: i64` |
 
+Un octet qui dit une sorte (celle d'une annotation, d'une relation, d'un jalon…) et que cette page ne nomme pas est une erreur : ne
+le remplacez pas par une valeur ordinaire. Dans un geste, l'erreur ne touche que lui, et le rejeu s'arrête là ; ailleurs, Glucose
+refuse le fichier.
+
 **Une nature inconnue de 0x80 ou plus se saute** : elle ne change pas le document. Une nature inconnue plus petite
 interdit d'aller plus loin.
 
@@ -125,7 +130,8 @@ dans l'ordre ; une **vue** pose la caméra et les signets de chaque tableau qu'e
 vite, on part du dernier instantané. Pour l'état d'hier, on s'arrête au geste voulu.
 
 Les **largeurs** disent, pour chaque membrane, la part de l'écran que prennent ses rideaux, telle qu'on l'a tirée : chaque
-entrée les dit toutes, la dernière vaut. Sans elle, c'est la part que dit la fiche du premier rideau.
+entrée les dit toutes, la dernière vaut. Sans elle, c'est la part que dit la fiche du premier rideau. Un auteur déclaré deux
+fois est tel que sa dernière entrée le dit.
 
 L'**arrivée** dit quand on a rejoint le canevas partagé d'un autre ; la première vaut. Un geste daté de cet instant ou d'avant
 s'est fait avant qu'on arrive : son heure est celle où il a été reçu, pas celle où il s'est fait.
@@ -179,7 +185,8 @@ l'après en octets (`compte`), puis des pas jusqu'à l'atteindre. Un pas est un 
 * `p` impair : un `compte` suit, le décalage d'où copier `n` octets **dans les octets de l'avant**, tels qu'ils
   sont écrits juste devant (sans leur octet « présent »).
 
-Les octets ainsi refaits se lisent comme un `T`.
+Les octets ainsi refaits se lisent comme un `T`, en entier. Un pas de longueur nulle, ou une copie qui sort de l'avant, est une
+erreur.
 
 **Un déplacement** : `tableau: texte`, `dx: f64`, `dy: f64`, les rangs des images, des annotations et des dossiers
 (trois `[compte]`), puis `[ rang: compte, bouts: u8 ]` pour les flèches dont un seul bout bouge (1 : l'origine, 2 : la
@@ -202,7 +209,8 @@ panneau, zone), le **coin en haut à gauche**, la largeur allant à droite et la
 `signets`, `créé: i64`, `changé: i64`, puis ses storyboards : `[storyboard]` dès 5 ; `storyboard?` aux schémas 3 et 4 ;
 rien avant
 
-**caméra** : `x: f64`, `y: f64`, `échelle: f64` · **signets** : `[ nom: texte, caméra ]`
+**caméra** : `x: f64`, `y: f64`, `échelle: f64` ; un point du canevas se voit, en pixels, en `point × échelle + (x, y)` ·
+**signets** : `[ nom: texte, caméra ]`
 
 **image** :
 `id: texte`, `membrane: texte?`, `référence?`, `source: texte?`, `x`, `y`, `largeur`, `hauteur`, `rotation` (cinq `f64`,
@@ -236,7 +244,8 @@ fin comptent des octets du texte ; s'ils ne tombent pas sur la citation, c'est e
 
 **poids** (un domaine posé sur un nœud) : `domaine: texte`, `poids: f64`, de 0 à 1
 
-**date** (la place d'un nœud dans le temps, telle que l'utilisateur la donne) : `début: i64`, `fin: i64`, `nom: texte?`
+**date** (la place d'un nœud dans le temps, telle que l'utilisateur la donne) : `début: i64`, `fin: i64`, `nom: texte?`. Ce sont des
+**années**, négatives avant notre ère
 
 **rideau** : `id: texte`, `propriétaire: texte`, `son nom: texte`, `sa couleur: texte`, `visible: u8` (0 de lui seul, 1 de
 tous), `modifiable: u8` (0 par lui, 1 par tous), `replié: f64?`, `déplié: f64?`, `tableau: texte?`,
@@ -279,7 +288,9 @@ anciens), `à relire: oui/non`
   tomber juste.
 * Un champ que le schéma n'a pas encore vaut ce qu'il était avant d'exister : non, rien, ou 255 pour une opacité. Un même
   document peut donc mêler des gestes de schémas différents.
-* Glucose ramène ce qui sort de son monde (± 8 388 608) : un nombre plus grand vient d'un fichier abîmé.
+* Glucose ramène ce qui sort de son monde (± 8 388 608) : un nombre plus grand vient d'un fichier abîmé. Une taille négative est la
+  même boîte, dite depuis son autre coin. Un domaine dont le poids sort de 0 à 1 est retiré.
+* Une image se montre toujours un peu : son opacité ne descend pas sous 31, et son recadrage en laisse au moins un centième.
 * Un nœud est dans la membrane que nomme son champ `membrane`, pas dans celle qui l'entoure à l'écran.
 * Une image « gardée à côté » n'est pas dans le fichier : sa `source` est un chemin sur le disque de son auteur.
 
@@ -299,5 +310,9 @@ un document sans son passé, exportez-le.
 * Ce qui est écrit reste lisible : une version nouvelle ouvre tous les schémas d'avant, depuis le 1.
 * Un numéro donné (une nature, une édition, une relation) ne change jamais de sens.
 * Un champ nouveau s'ajoute avec un numéro de schéma de plus, et un document ne prend ce numéro que s'il s'en sert.
+* Une sorte nouvelle de jalon, de lien ou de vue prendra une **nature nouvelle, de 0x80 ou plus** : toute version la saute, ouvre le
+  document, et la recopie telle quelle quand elle récrit le fichier. Les natures 4, 5 et 6 ne prennent plus rien de nouveau.
+* À la 2.0, un genre inconnu dans une de ces trois entrées (un autre logiciel a pu l'écrire) se gardera de la même façon, au lieu de
+  faire refuser le fichier.
 * **À la 2.0, le format sera gelé** ([pour une institution](INSTITUTION.md#ce-que-nous-ne-garantissons-pas)), et cette
   page avec lui.

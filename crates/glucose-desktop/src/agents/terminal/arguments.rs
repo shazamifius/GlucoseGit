@@ -4,7 +4,7 @@
 //! * `clé=valeur` : la valeur prend le type que le schéma donne à la clé — un texte, un nombre,
 //!   `true` ou `false`, ou un élément d'une liste ; répéter la clé ajoute un élément
 //!   (`ids=a ids=b`). Une liste ou un objet s'écrit aussi en JSON (`domaines='[{"nouveau":"eau"}]'`).
-//! * **un mot sans `=`** va à l'argument que l'outil exige, s'il n'en exige qu'un :
+//! * **un mot sans `=`** va à l'argument que l'outil exige, s'il n'en exige qu'un, ou au sien ([`mot_nu`]) :
 //!   `glucose chercher eau chaude`, `glucose poser-texte "Bonjour"`, `glucose retirer n1 n2`.
 //! * **une option** (`--titre`) n'est pas un mot : refusée, jamais écrite sur le tableau (🐞 212).
 //!   Pour l'écrire quand même : `texte=--titre`.
@@ -33,8 +33,14 @@ pub fn cles(schema: &Json) -> Vec<String> {
     }
 }
 
-/// L'argument que l'outil exige, s'il n'en exige qu'un : celui des mots sans `=`.
-fn requis_unique(schema: &Json) -> Option<String> {
+/// **L'argument des mots sans `=`** : le seul que l'outil exige. Trois outils n'exigent rien, parce qu'ils servent aussi
+/// autrement ; leur mot nu reste celui qu'on attend.
+pub fn mot_nu(outil: &str, schema: &Json) -> Option<String> {
+    match outil {
+        "glucose_poser_texte" => return Some("texte".into()),
+        "glucose_voir" | "glucose_deplacer" => return Some("id".into()),
+        _ => {}
+    }
     match schema.get("required").and_then(Json::as_liste) {
         Some([seul]) => seul.as_str().map(str::to_string),
         _ => None,
@@ -97,10 +103,10 @@ fn poser(
     Ok(())
 }
 
-/// **Les arguments de l'outil**, lus des mots de la commande ; `entree` rend l'entrée standard,
+/// **Les arguments de `outil`**, lus des mots de la commande ; `entree` rend l'entrée standard,
 /// lue une seule fois, pour une valeur `-`.
 pub fn lire(
-    schema: &Json,
+    (outil, schema): (&str, &Json),
     mots: &[String],
     entree: &mut dyn FnMut() -> Result<String, String>,
 ) -> Result<Json, String> {
@@ -130,7 +136,7 @@ pub fn lire(
         ));
     }
     if !nus.is_empty() {
-        let Some(cle) = requis_unique(schema) else {
+        let Some(cle) = mot_nu(outil, schema) else {
             return Err(format!(
                 "« {} » : cette commande ne prend que des clé=valeur ({})",
                 nus.join(" "),

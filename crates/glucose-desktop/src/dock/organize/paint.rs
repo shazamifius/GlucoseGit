@@ -1,4 +1,4 @@
-//! Le dessin du panneau ORDONNER. Il lit la géométrie de [`super::layout_organize_panel`]
+//! Le dessin du panneau TRIER. Il lit la géométrie de [`super::layout_organize_panel`]
 //! et l'état ; il ne décide de rien.
 
 use super::{layout_organize_panel, OrganizePanelLayout};
@@ -19,7 +19,7 @@ pub fn render_organize_panel(
 ) {
     let state = &dock.organize;
     let layout = layout_organize_panel(frame, brush.typo);
-    brush.title(pixmap, frame, "ORDONNER");
+    brush.title(pixmap, frame, "TRIER LES IMAGES");
     draw_target(pixmap, brush, &layout, store);
 
     let x = frame.x + brush.px(14.0);

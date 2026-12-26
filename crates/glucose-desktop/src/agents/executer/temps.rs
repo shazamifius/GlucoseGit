@@ -15,6 +15,7 @@ use crate::app::GlucoseApp;
 use glucose_core::persist::histoire::ouvrir::Repere;
 use glucose_core::persist::histoire::{self, Auteur, Ouvert};
 use glucose_core::store::journal::vient_d_internet;
+use glucose_core::store::mettre_en_ordre::est_un_rangement;
 use std::io::{Read, Seek, SeekFrom};
 
 /// Combien de gestes l'histoire rend par défaut : les plus récents.
@@ -116,6 +117,8 @@ fn geste_en_json(
 pub(super) fn ecrits_du_geste(o: &Ouvert, rang: usize, lecteur: Option<&Auteur>) -> Vec<Json> {
     (o.notes.iter())
         .filter(|n| n.geste == rang as u64 && !o.retires.contains(&n.visee()))
+        // « 43 fils rangés » n'est pas une correction : l'IA lit déjà ce que ce geste a fait.
+        .filter(|n| !est_un_rangement(o.auteurs.get(&n.auteur), &n.texte))
         .map(|n| {
             let sujets = n.sujets.iter().map(|s| Json::texte(s.clone())).collect();
             let ecrit = Json::objet([

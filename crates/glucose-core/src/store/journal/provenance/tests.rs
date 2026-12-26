@@ -61,6 +61,30 @@ fn mcp_auteur_qui_a_ecrit_quoi_et_quand() {
     assert_eq!(de(&p, "a"), Some((humain, 60)), "reposé avec d'autres mots");
 }
 
+/// **Le jour de naissance est celui de la pose** : ni un mot changé, ni un retour avec les mêmes mots ne le changent ; revenu avec
+/// d'autres mots, c'est un autre nœud. Une copie naît quand on la pose. Un nœud d'avant l'histoire n'a pas de jour.
+#[test]
+fn naissance_596_le_jour_est_celui_de_la_pose() {
+    let mut p = Provenances::new();
+    let dit = |id: &str, mots: &str| Annotation::text(id, 0.0, 0.0, mots);
+    let ne = |p: &Provenances, id: &str| p.get("b").and_then(|b| b.get(id)).and_then(|n| n.ne);
+    let (eau, pluie) = (dit("a", "Eau"), dit("a", "Eau et pluie"));
+    suivre_l_ecriture(&mut p, &geste(None, Some(&eau)), None, 10);
+    suivre_l_ecriture(&mut p, &geste(Some(&eau), Some(&pluie)), None, 20);
+    assert_eq!(ne(&p, "a"), Some(10), "écrire n'est pas naître");
+    suivre_l_ecriture(&mut p, &geste(Some(&pluie), None), None, 30);
+    suivre_l_ecriture(&mut p, &geste(None, Some(&pluie)), None, 40);
+    assert_eq!(ne(&p, "a"), Some(10), "défait puis refait");
+    suivre_l_ecriture(&mut p, &geste(Some(&pluie), None), None, 50);
+    suivre_l_ecriture(&mut p, &geste(None, Some(&eau)), None, 60);
+    assert_eq!(ne(&p, "a"), Some(60), "un autre nœud sous le même nom");
+    suivre_l_ecriture(&mut p, &geste(None, Some(&dit("copie", "Eau"))), None, 70);
+    assert_eq!(ne(&p, "copie"), Some(70));
+    let vieux = (dit("vieux", "Sel"), dit("vieux", "Sel et eau"));
+    suivre_l_ecriture(&mut p, &geste(Some(&vieux.0), Some(&vieux.1)), None, 80);
+    assert_eq!(ne(&p, "vieux"), None, "personne ne l'a vu naître");
+}
+
 /// **Le reste du 🐞 49** : un agent pose une question ; un `Ctrl+Z` la retire, un
 /// `Ctrl+Maj+Z` la remet — deux gestes de l'humain — et `glucose_lire` la disait écrite par
 /// « humain » seul. Revenue avec ses mots, elle garde les mains qui les ont écrits, et leur heure ;

@@ -98,7 +98,7 @@ fn un_geste_ferme_le_message_a_lire() {
     let dessus = Some(((x + l / 2.0, y + h / 2.0), ecran));
     assert_eq!(
         ui.un_geste(dessus, &store, &typo),
-        Some(true),
+        Some(super::Trouve::Message),
         "l'appui sur lui le ferme"
     );
     assert!(ui.current_toast.is_none());
@@ -106,7 +106,7 @@ fn un_geste_ferme_le_message_a_lire() {
     vu(&ui);
     assert_eq!(
         ui.un_geste(Some(((5.0, 5.0), ecran)), &store, &typo),
-        Some(false)
+        Some(super::Trouve::Ailleurs)
     );
     assert!(
         ui.current_toast.is_none(),
@@ -126,7 +126,10 @@ fn un_geste_ferme_le_message_a_lire() {
     let a_cote = Some(((5.0, 5.0), ecran));
     assert_eq!(ui.un_geste(a_cote, &store, &typo), None);
     assert!(ui.current_toast.is_some(), "un appui à côté le laisse");
-    assert_eq!(ui.un_geste(dessus, &store, &typo), Some(true));
+    assert_eq!(
+        ui.un_geste(dessus, &store, &typo),
+        Some(super::Trouve::Message)
+    );
     assert!(ui.current_toast.is_none());
 }
 

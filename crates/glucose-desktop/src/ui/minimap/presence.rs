@@ -10,7 +10,7 @@
 use super::{au_repos, BORD};
 use crate::typography::Typography;
 use crate::ui::bas::AU_DESSUS;
-use crate::ui::toast::{bas_du_toast, placer_le_toast, Toast};
+use crate::ui::toast::{bas_du_toast, Toast};
 use crate::ui::visible::Visible;
 use crate::ui::{couleurs, UiState};
 use glucose_core::store::Store;
@@ -178,8 +178,7 @@ fn ce_qui_la_porte(
     let mut bas = sommet.map_or(y + h, |b| b - AU_DESSUS * s);
     if let Some(message) = &ui.current_toast {
         let sol = bas_du_toast(sous, typo, (visible, echelle));
-        let (boite, _) = placer_le_toast(&message.message, typo, (visible, sol), echelle);
-        let (tx, ty, tw, th) = boite;
+        let (tx, ty, tw, th) = message.placer(typo, (visible, sol), echelle).pilule;
         if tx + tw > x && ty < bas && ty + th > bas - h {
             bas = ty - AU_DESSUS * s;
         }

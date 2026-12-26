@@ -37,7 +37,7 @@ const OUTILS: [(&str, &str); 14] = [
          « fleches » (avec « ids ») y ajoute les flèches qui les touchent et leur autre bout ; « cherche » \
          rend la phrase (passage) de chaque nœud qui contient ces mots ; « dans » ne garde qu'une membrane ; \
          niveau « complet » rend tous les textes ; niveau « plan », les membranes et combien de nœuds chacune \
-         porte. Rend aussi ce que l'utilisateur a sélectionné (selection), et les identifiants demandés qui \
+         porte ; niveau « fils », chaque discussion et le dernier qui y a parlé. Rend aussi ce que l'utilisateur a sélectionné (selection), et les identifiants demandés qui \
          n'existent pas (introuvables).",
     ),
     (
@@ -98,8 +98,8 @@ const OUTILS: [(&str, &str); 14] = [
         "glucose_deplacer",
         "Déplace un nœud : le coin haut gauche de sa boîte va en (x, y) — ou, si cette place en chevauche un \
          autre, à la place libre la plus proche, que la réponse dit (place) ; une membrane emporte ce \
-         qu'elle contient, les flèches accrochées suivent. Il reste dans ta membrane. Une photo verrouillée \
-         ne bouge pas.",
+         qu'elle contient, les flèches accrochées suivent. Il reste dans ta membrane ; « dans » en nomme une des tiennes. \
+         « noeuds » en déplace plusieurs en un seul geste. Une photo verrouillée ne bouge pas.",
     ),
     (
         "glucose_disposer",
@@ -160,6 +160,13 @@ fn schema(nom: &str) -> Option<Json> {
                 p.push(("description".to_string(), Json::from(dit)));
             }
         }
+    }
+    // Elle ne voit que des photos : l'image de sa membrane ne lui est pas ouverte (fiche 593).
+    if let ("glucose_voir", Json::Objet(champs)) = (nom, &mut forme) {
+        if let Some((_, Json::Objet(p))) = champs.iter_mut().find(|(k, _)| k == "properties") {
+            p.retain(|(k, _)| k != "dans");
+        }
+        champs.push(("required".into(), Json::Liste(vec![Json::from("id")])));
     }
     Some(forme)
 }

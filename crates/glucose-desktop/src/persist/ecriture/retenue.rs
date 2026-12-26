@@ -94,6 +94,13 @@ impl Ecriture {
         }
     }
 
+    /// **Le fichier, prêt à être relu sur un autre fil** : tout ce qui est fait y est.
+    pub fn pret_a_relire(&mut self) -> Option<std::path::PathBuf> {
+        self.liberer();
+        self.scribe.textes_ecrits().ok()?;
+        Some(self.chemin.clone())
+    }
+
     /// Une rectification d'un geste encore retenu attend qu'il s'écrive. Rend `false` si le rang
     /// n'est pas écrit et que rien ne l'attend : il n'y a rien à rectifier.
     pub(super) fn retenir_la_note(&mut self, rang: usize, note: (&[String], &str)) -> bool {

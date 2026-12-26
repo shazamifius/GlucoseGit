@@ -930,7 +930,7 @@ fn lecteur_1_les_boutons_qui_ecrivent_sont_eteints() {
         .filter(|b| b.eteint)
         .map(|b| b.action.clone())
         .collect();
-    assert_eq!(eteints.len(), 7, "{eteints:?}");
+    assert_eq!(eteints.len(), 8, "{eteints:?}");
     let pale = layout
         .buttons
         .iter()

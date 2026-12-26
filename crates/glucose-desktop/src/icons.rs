@@ -18,6 +18,8 @@ pub enum IconType {
     Folder,
     Membrane,
     Plus,
+    /// Une colonne de nœuds : « Ranger » (ORDRE-2).
+    Ranger,
     Organize,
     Timer,
     /// Une horloge qu'une flèche fait revenir en arrière — la Time Machine.
@@ -70,6 +72,7 @@ pub fn draw_icon_scaled(
     let (src_size, s_width) = match icon {
         IconType::Pan => (20.0, stroke_width * (20.0 / target_size)),
         IconType::Organize
+        | IconType::Ranger
         | IconType::Timer
         | IconType::Histoire
         | IconType::Storyboard
@@ -206,6 +209,17 @@ fn draw_panel_icon(
             push_rounded_rect(&mut pb, 9.0, 1.5, 5.5, 4.5, 1.0);
             push_rounded_rect(&mut pb, 1.5, 8.5, 5.5, 4.5, 1.0);
             push_rounded_rect(&mut pb, 9.0, 8.5, 5.5, 4.5, 1.0);
+            if let Some(path) = pb.finish() {
+                grille::tracer(pixmap, &path, paint, stroke, ts);
+            }
+        }
+        IconType::Ranger => {
+            // Une colonne de trois nœuds, et un bloc aligné sur elle en haut.
+            let mut pb = PathBuilder::new();
+            for haut in [1.5, 6.25, 11.0] {
+                push_rounded_rect(&mut pb, 1.5, haut, 6.0, 3.5, 1.0);
+            }
+            push_rounded_rect(&mut pb, 9.5, 1.5, 5.0, 8.25, 1.0);
             if let Some(path) = pb.finish() {
                 grille::tracer(pixmap, &path, paint, stroke, ts);
             }

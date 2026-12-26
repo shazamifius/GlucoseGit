@@ -31,7 +31,7 @@
 //! # Chaque icône a son nom (fiche 58)
 //!
 //! Demandé : *« une icône et son nom, quitte à faire défiler »* — trois icônes héritées de
-//! Glucose Tauri (Ordonner, Storyboard, Preset) sont quatre carrés presque pareils. Chaque case
+//! Glucose Tauri (Trier, Storyboard, Preset) sont quatre carrés presque pareils. Chaque case
 //! porte donc son nom à droite de l'icône, **quand les colonnes tiennent dans la largeur** ;
 //! sinon, les icônes seules, comme la barre du haut cède ses libellés quand elle ne tient plus.
 //! Aucun bouton n'est jamais caché derrière un défilement : sur son Redmi 9, debout comme

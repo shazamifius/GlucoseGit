@@ -1,0 +1,632 @@
+[
+ {
+  "nom": "REVENIR-1 — le bouton défait le geste d’une IA",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "if self.store.rang_d_annulation() == rangement.rang {",
+  "apres": "if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-1 — le bouton ne défait rien",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "            self.annuler();\n            self.retrouver",
+  "apres": "            self.retrouver",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_594"
+  ]
+ },
+ {
+  "nom": "REVENIR-1 — toujours un geste neuf, Ctrl+Y ne refait plus",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "if self.store.rang_d_annulation() == rangement.rang {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_594"
+  ]
+ },
+ {
+  "nom": "REVENIR-1 — « rien n’a bougé » porte un bouton",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "true => Toast::new(dit),",
+  "apres": "true => Toast::a_revenir(dit, ARevenir { rang, fait, vue }),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_594"
+  ]
+ },
+ {
+  "nom": "REVENIR-1 — l’appui sur le bouton ferme seulement",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "revenir.filter(|_| sur_revenir)",
+  "apres": "revenir.filter(|_| sur_revenir && !sur_lui)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_594"
+  ]
+ },
+ {
+  "nom": "REVENIR-1 — le bouton sort de l’écran",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "pad_x) - bouton).max(corps)",
+  "apres": "pad_x)).max(corps)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "toast_594"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — « Ranger » ne reprend plus ce qui est revenu",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "if !retour.en_fil.is_empty() {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — cet écrit ne se reconnaît plus",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/sortis.rs",
+  "avant": "(texte == RANGEMENT_DEFAIT || ",
+  "apres": "(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — ce qui reste ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": ".chain(reste.into_iter().flatten());\n    dits.collect",
+  "apres": ".chain(reste.into_iter().flatten().take(0));\n    dits.collect",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — ce qui est poussé ne revient plus",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/depuis.rs",
+  "avant": "    pose || !touche\n",
+  "apres": "    pose || touche\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — ce qu’un autre a posé revient",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/depuis.rs",
+  "avant": "    pose || !touche\n",
+  "apres": "    pose\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — ce qu’on a posé ici revient",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/depuis.rs",
+  "avant": "    pose || !touche\n",
+  "apres": "    !touche\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — un texte récrit avec sa place revient",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/depuis.rs",
+  "avant": "que_des_places(t) || t.edits.iter().any(|e| le_pose(e, id))",
+  "apres": "que_des_places(t)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — le dedans d’une membrane partie ailleurs revient seul",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "            porteuse_revient\n                && !n.mur",
+  "apres": "            !n.mur",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — un nœud changé de membrane revient",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "                && p.dans.as_deref() == chez(&arbre, n)\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — ce qu’une membrane porte de neuf ne la suit pas",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "                left: n.boite.left + pas.0,\n                top: n.boite.top + pas.1,\n",
+  "apres": "                left: n.boite.left,\n                top: n.boite.top,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — rien ne s’écarte",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "                if self.ecarter(board_id, &id) {",
+  "apres": "                if false && self.ecarter(board_id, &id) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — un recouvrement voulu se sépare",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "neufs.difference(deja).peekable()",
+  "apres": "neufs.iter().filter(|_| deja.len() < 9999).peekable()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — le cadre ne tient plus ce qui reste",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "            self.tenir_les_cadres(board_id, &portes, tenus);\n",
+  "apres": "            let _ = &portes;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — le cadre grandit sans pousser",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "            self.pousser_autour(board_id, &mut vec![(m.clone(), cadre)], &m, tenus);\n",
+  "apres": "            let _ = tenus;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — un texte qui a grandi ne pousse pas",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "            self.pousser_autour(&fait.tableau, &mut origines, id, &tenus);\n",
+  "apres": "            let _ = (&mut origines, id);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — les flèches retournées le restent",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "(fait.retournees.iter().filter(telle))",
+  "apres": "(fait.retournees.iter().filter(telle).take(0))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — ce qui reste passe pour revenu dans le fil",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "(fait.en_fil.iter().filter(|id| revenus.contains(id))).cloned()",
+  "apres": "(fait.en_fil.iter().filter(|id| revenus.contains(id) || true)).cloned()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — le choix de l’utilisateur se perd",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "        ) = choix;\n",
+  "apres": "        ) = (choix.0, Default::default(), choix.2);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — le retour passe pour un avis de l’humain",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "        self.end_live_edit_etiquete(Etiquette::Rangement);\n",
+  "apres": "        let _ = Etiquette::Rangement;\n        self.end_live_edit();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "MAC-1 — une épreuve qui dit Ctrl en toutes lettres",
+  "fichier": "crates/glucose-core/src/raccourcis/accord.rs",
+  "avant": "pub const COMMANDE: &str = commande(MAC);",
+  "apres": "pub const COMMANDE: &str = commande(!MAC);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "presets"
+  ]
+ },
+ {
+  "nom": "REVENIR-1 — tout revient, hors de l’écran",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "let vue = tout.then(|| self.store.viewport());",
+  "apres": "let vue = None;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_596"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — le geste neuf laisse la vue où elle est",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "        self.retrouver_la_vue(vue);\n        self.ui.show",
+  "apres": "        self.ui.show",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_596"
+  ]
+ },
+ {
+  "nom": "REVENIR-3 — ce qu’une main a posé s’écarte",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "if tenus.contains(id) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-3 — une note d’IA déplacée depuis s’écarte",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "            .filter(|id| !deplaces.contains(id))\n",
+  "apres": "            .filter(|id| !deplaces.contains(id) || true)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-3 — tout est tenu, une note d’IA ne s’écarte plus",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "&& self.journal.des_agents.contains(*id)",
+  "apres": "&& false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-3 — un texte qui grandit pousse une main",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "self.pousser_autour(&fait.tableau, &mut origines, id, &tenus);",
+  "apres": "self.pousser_autour(&fait.tableau, &mut origines, id, &HashSet::new());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-3 — un cadre qui grandit pousse une main",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "&mut vec![(m.clone(), cadre)], &m, tenus)",
+  "apres": "&mut vec![(m.clone(), cadre)], &m, &HashSet::new())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-3 — un cadre qui a grandi recouvre, personne ne regarde",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "if !a_bouge && tour > 0 {",
+  "apres": "if !a_bouge {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-3 — à côté passe pour revenu",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "plan.reviennent.iter().filter(y_est).count()",
+  "apres": "plan.reviennent.len()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-4 — un cadre agrandi perd son agrandissement",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "agrandis.get(n.id).copied().unwrap_or_default()",
+  "apres": "Marges::default()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-4 — un cadre agrandi ne pousse pas",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "if plus(neuve.width, p.avant.width)",
+  "apres": "if !n.sorte.porte() && plus(neuve.width, p.avant.width)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-4 — un cadre qui a grandi pour son contenu passe pour agrandi",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/depuis.rs",
+  "avant": "match touches.count() {",
+  "apres": "match touches.count() * 0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-4 — ce qui est sorti de la membrane s’oublie",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/depuis.rs",
+  "avant": "    porte.extend((gestes.iter().flat_map(|t| &t.edits)).flat_map(|e| nomme_dedans(e, m)));\n",
+  "apres": "    porte.extend(Vec::<String>::new());\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-4 — à deux, l’agrandissement est à l’envers",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/depuis.rs",
+  "avant": ".map(|c| -c)",
+  "apres": ".map(|c| c)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-4 — à deux, tout cadre qui a grandi passe pour agrandi",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/depuis.rs",
+  "avant": "!porte.iter().any(|id| le_touche(g, id))",
+  "apres": "!porte.iter().any(|id| le_touche(g, id) && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-4 — un cadre rétréci depuis revient plus petit",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/depuis.rs",
+  "avant": "marges.map(|c| c.max(0.0))",
+  "apres": "marges.map(|c| c)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-3 — le message tait ce qui est à côté",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "            retour.a_cote,\n",
+  "apres": "            0,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_596"
+  ]
+ },
+ {
+  "nom": "REVENIR-4 — un cadre tiré d’un côté et rentré de l’autre passe pour déplacé",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
+  "avant": "a.abs().min(b.abs()) > RIEN && (*a > 0.0) == (*b > 0.0)",
+  "apres": "a.abs().max(b.abs()) > RIEN && (*a >= 0.0) == (*b >= 0.0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "retour_59"
+  ]
+ },
+ {
+  "nom": "REVENIR-2 — la vue s’en va alors qu’il voit encore un nœud",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "vue.filter(|_| vide)",
+  "apres": "vue.filter(|_| vide || !vide)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_596"
+  ]
+ }
+]

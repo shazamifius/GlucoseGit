@@ -3,10 +3,12 @@
 use super::retour_tests::{ferme, revenir};
 use super::tests::{depart, Salle};
 use super::Envoi;
+use crate::geometry::Rect;
 use crate::store::journal::partage::EditionPartagee;
+use crate::store::mettre_en_ordre::EnOrdre;
 use crate::store::order::StackMove;
 use crate::store::Store;
-use crate::types::{BoardImage, CanvasFolder};
+use crate::types::{Annotation, BoardImage, CanvasFolder};
 
 const T: &str = "main";
 
@@ -239,4 +241,103 @@ fn double_372_une_copie_reste() {
     };
     assert!(noms(&alice).contains(&"copie-de-a".to_string()));
     assert_eq!(noms(&alice), noms(&bob));
+}
+
+/// **REVENIR-2, à deux** (fiche 595) : ma pile dit ce que mes gestes ont poussé, et cela revient ; ce que Bob a mis ailleurs, ou
+/// moi, reste. Les deux voient les mêmes places.
+#[test]
+fn retour_595_a_deux_ce_que_l_autre_a_pose_reste() {
+    let (mut salle, mut alice, mut bob) = depart();
+    let noms = ["haut", "pousse", "de-bob", "a-moi"];
+    for (k, id) in noms.into_iter().enumerate() {
+        let mut a = Annotation::text(id, 2000.0 + 900.0 * k as f64, 5000.0, id);
+        if let Annotation::Text { width, height, .. } = &mut a {
+            (*width, *height) = (Some(600.0), Some(200.0));
+        }
+        alice.add_annotation(T, a);
+    }
+    pareils(&mut salle, &mut alice, &mut bob, "les notes");
+    let boite = |s: &Store, id: &str| s.project.annotation(T, id).expect("là").bounds();
+    let ordre = EnOrdre {
+        places: (noms.iter().enumerate())
+            .map(|(k, id)| {
+                let de = boite(&alice, id);
+                let vers = Rect::new(20_000.0, 5000.0 + 250.0 * k as f64, 600.0, 200.0);
+                (id.to_string(), de, vers)
+            })
+            .collect(),
+        ..EnOrdre::default()
+    };
+    let avant = noms.map(|id| boite(&alice, id));
+    alice.partager_les_gestes();
+    let rang = alice.rang_d_annulation() + 1;
+    let fait = alice.appliquer_l_ordre_a_revenir(T, &ordre).expect("posé");
+    pareils(&mut salle, &mut alice, &mut bob, "le rangement");
+    let ailleurs = |s: &mut Store, id: &str, y: f64| {
+        let pose = s.geste_d_agent(|s| s.deplacer_pour_un_agent(T, id, (30_000.0, y)));
+        assert!(pose.is_ok());
+    };
+    ailleurs(&mut bob, "de-bob", 0.0);
+    pareils(&mut salle, &mut bob, &mut alice, "Bob déplace");
+    ailleurs(&mut alice, "a-moi", 2000.0);
+    let pousse = boite(&alice, "pousse").top;
+    let grandi =
+        alice.geste_d_agent(|s| s.tenir_la_taille_pour_un_agent(T, "haut", 600.0, &|_| 450.0));
+    assert!(grandi.is_ok() && boite(&alice, "pousse").top > pousse);
+    pareils(&mut salle, &mut alice, &mut bob, "une IA allonge");
+    let r = alice.revenir_d_un_ordre(&fait, rang).expect("un retour");
+    assert_eq!((r.revenus, r.laisses), (2, 2), "{r:?}");
+    assert_eq!(boite(&alice, "pousse"), avant[1]);
+    assert_eq!(boite(&alice, "de-bob").left, 30_000.0);
+    assert_eq!(boite(&alice, "a-moi").left, 30_000.0);
+    pareils(&mut salle, &mut alice, &mut bob, "le retour");
+    for id in noms {
+        assert_eq!(boite(&alice, id), boite(&bob, id), "{id}");
+    }
+}
+
+/// **À deux, un cadre que j'ai agrandi garde son agrandissement** (fiche 596) ; celui qui a grandi pour une note reprend sa
+/// taille d'avant.
+#[test]
+fn retour_596_a_deux_un_cadre_agrandi() {
+    for a_la_main in [true, false] {
+        let (mut salle, mut alice, mut bob) = depart();
+        alice.add_annotation(T, Annotation::membrane("m", 3000.0, 5000.0, 900.0, 600.0));
+        for (id, x) in [("dedans", 3100.0), ("autre", 3400.0)] {
+            let mut a = Annotation::text(id, x, 5100.0, id);
+            a.set_membrane_id(Some("m".into()));
+            alice.add_annotation(T, a);
+        }
+        pareils(&mut salle, &mut alice, &mut bob, "la membrane");
+        let boite = |s: &Store, id: &str| s.project.annotation(T, id).expect("là").bounds();
+        let avant = boite(&alice, "m");
+        let loin = |r: Rect| Rect::new(r.left + 20_000.0, r.top, r.width, r.height);
+        let ordre = EnOrdre {
+            places: ["m", "dedans", "autre"]
+                .map(|id| (id.to_string(), boite(&alice, id), loin(boite(&alice, id))))
+                .to_vec(),
+            ..EnOrdre::default()
+        };
+        alice.partager_les_gestes();
+        let rang = alice.rang_d_annulation() + 1;
+        let fait = alice.appliquer_l_ordre_a_revenir(T, &ordre).expect("posé");
+        pareils(&mut salle, &mut alice, &mut bob, "le rangement");
+        let dx = if a_la_main { 0.0 } else { 40.0 };
+        alice.begin_live_edit();
+        alice.update_annotation(T, "m", |a| {
+            if let Annotation::Membrane { width, .. } = a {
+                *width += 300.0;
+            }
+        });
+        alice.select_annotation("dedans".into(), false);
+        alice.move_selected(T, dx, 0.0);
+        alice.end_live_edit();
+        pareils(&mut salle, &mut alice, &mut bob, "le cadre");
+        alice.revenir_d_un_ordre(&fait, rang).expect("un retour");
+        let ajoute = if a_la_main { 300.0 } else { 0.0 };
+        let m = boite(&alice, "m");
+        assert_eq!((m.left, m.width), (avant.left, avant.width + ajoute));
+        pareils(&mut salle, &mut alice, &mut bob, "le retour");
+        assert_eq!(boite(&bob, "m"), m);
+    }
 }

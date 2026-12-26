@@ -87,6 +87,7 @@ pub struct CoudeVise {
 pub enum UiAction {
     SelectTool(ActiveTool),
     AddImages,
+    Ranger,
     Organize,
     ToggleTimer,
     /// Ouvre ou ferme la Time Machine — ce que fait `Ctrl+H`.
@@ -671,8 +672,8 @@ mod tests {
         }
 
         // Sur son écran (2 560 pixels à 150 % : 1 707 de large), la bande garde tous ses
-        // libellés. La densité se mesure (`layout_topbar`) : le seuil était de 1 594 pixels, il
-        // est de 1 626 depuis « Mood board » (fiche 71). Un bouton qui le ferait replier chez
+        // libellés. La densité se mesure (`layout_topbar`) : le seuil était de 1 626 pixels, il
+        // est de 1 695 depuis « Ranger » (fiche 587). Un bouton qui le ferait replier chez
         // lui fait tomber cette épreuve — à trancher, pas à repousser.
         let layout_full = layout_topbar(1707.0, &ui, &typo, 2);
         let plugins_btn = layout_full

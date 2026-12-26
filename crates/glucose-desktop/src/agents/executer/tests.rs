@@ -24,6 +24,7 @@ mod parente_3;
 mod place_1;
 mod plan;
 mod ranger_1;
+mod ranger_593;
 mod repondre;
 mod rester_596;
 mod temps_1;

@@ -12,7 +12,7 @@ fn args_avec(commande: &str, m: &[&str], entree: &str) -> Result<Json, String> {
     let outil = outil_de(commande).expect("une commande");
     let schema = outils::schema(outil).expect("son schéma");
     let mut lue = 0;
-    let r = arguments::lire(&schema, &mots(m), &mut || {
+    let r = arguments::lire((outil, &schema), &mots(m), &mut || {
         lue += 1;
         Ok(entree.to_string())
     });
@@ -323,12 +323,20 @@ fn l_aide_d_une_commande_dit_ses_arguments() {
     let a = aide(Some("poser-texte")).expect("l'aide");
     assert!(a.starts_with("glucose poser-texte — Pose un texte"), "{a}");
     assert!(
-        a.contains("texte : un texte, exigé — s'écrit aussi sans « clé= »"),
+        a.contains("texte : un texte — s'écrit aussi sans « clé= »"),
         "{a}"
+    );
+    let e = aide(Some("chercher")).expect("l'aide");
+    assert!(
+        e.contains("cherche : un texte, exigé — s'écrit aussi sans « clé= »"),
+        "{e}"
     );
     assert!(a.contains("post_it : true ou false"), "{a}");
     let l = aide(Some("lire")).expect("l'aide");
-    assert!(l.contains("niveau : sommaire, complet ou plan"), "{l}");
+    assert!(
+        l.contains("niveau : sommaire, complet, plan ou fils"),
+        "{l}"
+    );
 }
 
 /// **De bout en bout, par une vraie porte** (TERMINAL-2) : la commande attend l'accord, demandé au

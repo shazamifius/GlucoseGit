@@ -167,6 +167,21 @@ fn valeur(h: &mut Hasard, cle: &str, sorte: &str) -> Json {
             0 => Json::objet([("nouveau", Json::from(h.un(&["eau", "feu", "xylo"])))]),
             _ => Json::objet([("domaine", Json::from(h.un(&["eau", "eau", "feu"])))]),
         }]),
+        // Plusieurs déplacements d'un coup : ses nœuds et ceux qu'elle ne voit pas, une membrane nommée ou non.
+        ("noeuds", _) => {
+            let un = |h: &mut Hasard| {
+                let mut n = vec![("id", valeur(h, "id", "string"))];
+                if h.sous(4) > 0 {
+                    n.extend(["x", "y"].map(|c| (c, valeur(h, c, "number"))));
+                }
+                if h.sous(3) == 0 {
+                    n.push(("dans", valeur(h, "dans", "string")));
+                }
+                Json::objet(n)
+            };
+            Json::Liste((0..1 + h.sous(3)).map(|_| un(h)).collect())
+        }
+        ("mode", _) => Json::from(h.un(&["minimisee", "etiree", "classique"])),
         ("x" | "y", _) => Json::Nombre(h.sous(1300) as f64 - 60.0),
         (_, "number") => Json::Nombre(20.0 + h.sous(500) as f64),
         (_, "boolean") => Json::Bool(h.sous(2) == 0),
@@ -175,7 +190,7 @@ fn valeur(h: &mut Hasard, cle: &str, sorte: &str) -> Json {
         ("couleur", _) => Json::from(h.un(&["#ff8800", "#00aa11", "rouge"])),
         ("operateur", _) => Json::from(h.un(&["et", "ou", "aucun", "si"])),
         ("relation", _) => Json::from(h.un(&["contredit", "inspire", "aime"])),
-        ("niveau", _) => Json::from(h.un(&["sommaire", "complet", "plan"])),
+        ("niveau", _) => Json::from(h.un(&["sommaire", "complet", "plan", "fils"])),
         ("adresse", _) => Json::from(h.un(&["https://exemple.org/a", "fichier"])),
         ("domaine", _) => Json::from(h.un(&["eau", "feu", "musique"])),
         ("cherche", _) => Json::from(h.un(&["mot", "musique", "un", "missions", "rien"])),
@@ -205,6 +220,10 @@ pub(crate) fn arguments(h: &mut Hasard, nom: &str) -> Json {
         let sorte = f.get("type").and_then(Json::as_str).unwrap_or("");
         let mis = match cle.as_str() {
             c if requis.contains(&c) => h.sous(40) > 0,
+            // Rien n'y est exigé, parce qu'on peut aussi en donner plusieurs : un déplacement ordinaire est entier.
+            "id" | "x" | "y" if nom == "glucose_deplacer" => h.sous(20) > 0,
+            "texte" if nom == "glucose_poser_texte" => h.sous(5) > 0,
+            "noeuds" | "mode" => h.sous(4) == 0,
             "tableau" | "capture" | "passage_source" | "passage_cible" => h.sous(12) == 0,
             "domaines" | "domaine" | "couleur" | "relation" | "operateur" => h.sous(5) == 0,
             _ => h.sous(2) == 0,
@@ -304,7 +323,7 @@ fn enclos_1_deux_mondes_repondent_pareil() {
 fn enclos_1_un_outil_refuse_n_existe_pas() {
     let mut app = application(true);
     let refuses: Vec<&str> = noms().filter(|n| !permis(n)).collect();
-    assert_eq!(refuses.len(), 9, "{refuses:?}");
+    assert_eq!(refuses.len(), 10, "{refuses:?}");
     for nom in refuses.into_iter().chain(["glucose_rien"]) {
         let dit = appeler(&mut app, nom, &Json::objet([]));
         assert_eq!(dit, format!("NON Glucose n'a pas d'outil « {nom} »"));

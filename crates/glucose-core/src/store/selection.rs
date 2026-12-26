@@ -2,6 +2,7 @@
 
 use super::Store;
 use crate::types::Annotation;
+use std::collections::HashSet;
 
 impl Store {
     pub fn clear_selection(&mut self) {
@@ -196,6 +197,49 @@ impl Store {
             }
         }
         copie
+    }
+
+    /// **Une copie de ce tableau, pour le montrer entier** — ou seulement cette membrane et ce qu'elle porte, flèches entre
+    /// eux comprises. Rien si l'un ou l'autre n'existe pas (fiche 593).
+    pub fn copie_a_montrer(&self, tableau: &str, dans: Option<&str>) -> Option<Store> {
+        let mut copie = self.copie_a_exporter(false);
+        copie.try_set_active_board_id(tableau).ok()?;
+        let Some(m) = dans else {
+            return Some(copie);
+        };
+        let b = copie.active_board_mut()?;
+        matches!(b.annotation(m), Some(Annotation::Membrane { .. })).then_some(())?;
+        let mut dedans: HashSet<String> = HashSet::from([m.to_string()]);
+        // Un étage de plus à chaque tour ; une boucle de membranes n'ajoute plus rien, et s'arrête.
+        loop {
+            let avant = dedans.len();
+            let porte = |chez: Option<&str>| chez.is_some_and(|c| dedans.contains(c));
+            let notes = (b.annotations.iter().filter(|a| porte(a.membrane_id()))).map(|a| a.id());
+            let photos = (b.images.iter()).filter(|i| porte(i.membrane_id.as_deref()));
+            let neufs: Vec<String> = notes
+                .chain(photos.map(|i| i.id.as_str()))
+                .map(str::to_string)
+                .collect();
+            dedans.extend(neufs);
+            if dedans.len() == avant {
+                break;
+            }
+        }
+        let ici = |bout: &Option<String>| bout.as_ref().is_some_and(|b| dedans.contains(b));
+        b.annotations.retain(|a| match a {
+            Annotation::Arrow {
+                source_id,
+                target_id,
+                ..
+            } => ici(source_id) && ici(target_id),
+            _ => dedans.contains(a.id()),
+        });
+        b.images.retain(|i| dedans.contains(&i.id));
+        b.folders.clear();
+        b.panels.clear();
+        b.storyboards.clear();
+        b.zones.clear();
+        Some(copie)
     }
 
     /// **Une copie du storyboard `sb` seul, pour ses planches** (P2.7, fiche 68) : ses cases, et

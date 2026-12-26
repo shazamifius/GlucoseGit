@@ -187,6 +187,12 @@ impl Store {
         true
     }
 
+    /// Ce qui défait mes `n` derniers gestes sur ce canevas partagé ; aucune réponse s'il ne l'est pas.
+    pub(in crate::store) fn mes_gestes_partages(&self, n: usize) -> Option<&[GestePartage]> {
+        let pile = &self.partage.as_ref()?.defaire;
+        Some(&pile[pile.len().saturating_sub(n)..])
+    }
+
     /// Combien de mes gestes je peux défaire, et refaire, sur ce canevas partagé.
     pub(in crate::store) fn profondeurs_partagees(&self) -> Option<(usize, usize)> {
         self.partage

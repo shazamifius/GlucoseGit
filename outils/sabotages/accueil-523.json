@@ -77,7 +77,7 @@
  {
   "nom": "523 — un bouton écrit se répète",
   "fichier": "crates/glucose-desktop/src/ui/nom_du_bouton.rs",
-  "avant": "        .filter(|b| b.label.is_empty())",
+  "avant": "        .filter(|b| b.label.is_empty() || precision(&b.action).is_some())",
   "apres": "",
   "cmd": [
    "cargo",

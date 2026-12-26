@@ -28,6 +28,8 @@ pub enum Etiquette {
     /// Une image glissée et l'original qui la remplace, par le numéro de leur rapatriement (fiche 462). Le fichier
     /// n'attend pas : rien d'autre ne garde la copie si Glucose s'arrête avant l'original.
     Depot(u64),
+    /// Un « Ranger » : des nœuds bougent, et ce n'est pas un avis de l'humain sur leur place. Deux de suite se défont en deux fois.
+    Rangement,
 }
 
 impl Etiquette {
@@ -36,7 +38,7 @@ impl Etiquette {
     pub(in crate::store) fn suit(self, sommet: Option<Self>) -> bool {
         match (self, sommet) {
             (Self::Saisie(n), Some(Self::Naissance(m))) => n == m,
-            (Self::Naissance(_), _) => false,
+            (Self::Naissance(_) | Self::Rangement, _) => false,
             (ici, sommet) => Some(ici) == sommet,
         }
     }
@@ -63,6 +65,11 @@ impl Journal {
 
     pub(in crate::store) fn tout_est_suivi(&mut self) {
         self.suivis = self.ecrits.len();
+    }
+
+    /// Les `n` derniers gestes de la pile, du plus ancien au plus récent ; moins, si elle en a oublié.
+    pub(in crate::store) fn derniers(&self, n: usize) -> &[Transaction] {
+        &self.done[self.done.len().saturating_sub(n)..]
     }
 
     /// Ferme le geste ouvert sous cette étiquette (FONDRE-145) : s'il suit sur la pile un geste de

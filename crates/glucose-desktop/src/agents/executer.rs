@@ -12,6 +12,7 @@ mod disposer;
 mod domaines;
 pub(crate) mod enclos;
 mod etabli;
+mod fils;
 mod grouper;
 mod lire;
 pub(crate) mod neuf;
@@ -27,7 +28,7 @@ use super::json::Json;
 use crate::app::GlucoseApp;
 use crate::plateforme::disque_d_ici::{est_ici, lire_borne};
 use crate::plateforme::moisson::OCTETS_MAX;
-use decrit::boite_en_json;
+pub(crate) use decrit::boite_en_json;
 use etabli::{Ecran, Etabli};
 use glucose_core::geometry::Rect;
 use glucose_core::recensement::Recensement;
@@ -117,6 +118,8 @@ impl GlucoseApp {
                 self.preparer_un_noeud(&a).and_then(|l| l.lire())
             }
             "glucose_histoire" => self.agent_histoire(&a),
+            "glucose_mettre_en_ordre" => (a.requis("dans").map(str::to_string))
+                .and_then(|m| self.ordre_tout_de_suite(&board, &m)),
             "glucose_quoi_de_neuf" => self.agent_quoi_de_neuf(&a),
             "glucose_noter" => self.agent_noter(&a),
             "glucose_domaines" => {

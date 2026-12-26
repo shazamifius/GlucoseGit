@@ -14,7 +14,7 @@
 use glucose_core::geometry::Rect;
 use glucose_core::store::agents::Refus;
 use glucose_core::store::Store;
-use glucose_core::types::{Annotation, StickyOperator};
+use glucose_core::types::{Annotation, MembraneMode, StickyOperator};
 
 /// **Le nœud qu'une pose d'agent écrit** : celui qui porte déjà cet identifiant s'il est de la
 /// même sorte — l'appel n'y changera que ce qu'il nomme —, sinon le neuf. Un nœud d'une autre
@@ -26,7 +26,7 @@ pub(super) fn partir_de(s: &Store, board: &str, neuf: Annotation) -> Annotation 
     }
 }
 
-/// **Un texte ou un post-it, mis à jour** : sa boîte et son texte, que l'appel dit toujours. Le
+/// **Un texte ou un post-it, mis à jour** : sa boîte et son texte. Le
 /// reste — sa couleur (que l'appel pose ensuite par la loi du noyau, COULEUR-2), sa taille de
 /// lettre, son opérateur, son fond, son miroir, son ancrage dans le temps — est celui du nœud.
 pub(super) fn un_texte(s: &Store, board: &str, neuf: Annotation, boite: Rect) -> Annotation {
@@ -122,4 +122,32 @@ pub(super) fn l_operateur(
     Ok(s.project
         .annotation(board, id)
         .map_or(Rect::ZERO, Annotation::bounds))
+}
+
+/// Ce que dit déjà ce nœud, et s'il est un post-it ; rien si ce n'est ni un texte ni un post-it.
+pub(super) fn ce_qu_il_dit(s: &Store, board: &str, id: &str) -> Option<(String, bool)> {
+    match s.project.annotation(board, id)? {
+        Annotation::Text { text, .. } => Some((text.clone(), false)),
+        Annotation::Sticky { text, .. } => Some((text.clone(), true)),
+        _ => None,
+    }
+}
+
+/// Le mode que l'appel demande pour une membrane. Aucune ne redevient classique, sous la main non plus.
+pub(super) fn mode_dit(mot: Option<&str>) -> Result<Option<MembraneMode>, String> {
+    match mot {
+        None => Ok(None),
+        Some("minimisee") => Ok(Some(MembraneMode::Minimized)),
+        Some("etiree") => Ok(Some(MembraneMode::Stretched)),
+        Some(m) => Err(format!("« {m} » n'est pas un mode : minimisee, ou etiree")),
+    }
+}
+
+/// **Change le mode d'une membrane, comme les languettes de l'humain** : étirée, elle grandit aussitôt pour contenir ce
+/// qu'elle porte, et pousse ce qu'elle rencontre.
+pub(super) fn le_mode(s: &mut Store, board: &str, id: &str, mode: Option<MembraneMode>) {
+    // Le seul refus du noyau est « classique », qu'aucun mot ne demande.
+    if mode.is_some_and(|m| s.changer_le_mode(id, m).is_ok()) {
+        s.etirer_pour_contenir(board, id, &mut Vec::new());
+    }
 }

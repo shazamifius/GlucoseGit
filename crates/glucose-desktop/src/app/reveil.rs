@@ -343,6 +343,8 @@ impl GlucoseApp {
     /// rendu — après que la commande a regardé — et que plus rien d'autre ne réveillerait
     /// l'application pour qu'elle s'applique. Une photo arrivée tournée, de même (EXIF-1).
     fn attente_de_la_commande(&mut self) -> Option<u64> {
+        // Le fil de « Ranger » réveille la boucle, il ne demande pas d'image : ce qu'il rapporte se pose ici.
+        self.poursuivre_les_ordres();
         if self.attentes.aucune() && !self.redressement_en_attente() {
             return None;
         }

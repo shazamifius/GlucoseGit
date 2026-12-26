@@ -79,6 +79,18 @@ pub fn preparer(app: &GlucoseApp) -> Option<Scene> {
     Some(Scene::cadrer(copie, region, ECHELLE))
 }
 
+/// **Ce tableau, ou cette membrane, réduit pour tenir dans un carré** ; `None` s'il est vide ou n'existe pas.
+pub fn vue_reduite(
+    app: &GlucoseApp,
+    (tableau, dans): (&str, Option<&str>),
+    cote: impl FnOnce((u32, u32)) -> u32,
+) -> Option<Scene> {
+    let copie = app.store.copie_a_montrer(tableau, dans)?;
+    let copie = app.renderer.telle_que_montree(copie);
+    let entiere = cotes(&copie, copie.content_bounds(tableau)?, ECHELLE);
+    Scene::reduite(copie, cote(entiere))
+}
+
 impl Scene {
     /// La scène de ce document, qui cadre cette région à cette échelle.
     fn cadrer(store: Store, region: Rect, echelle: f64) -> Self {
@@ -109,6 +121,33 @@ impl Scene {
         scene.largeur = scene.largeur.min(cote as u32);
         scene.hauteur = scene.hauteur.min(cote as u32);
         Some(scene)
+    }
+
+    /// Ce que cadre son image, marges comprises, en unités du canevas ; et combien de pixels vaut l'une d'elles.
+    pub fn cadre(&self) -> (Rect, f64) {
+        let (e, (l, h)) = (self.vue.scale, (self.largeur, self.hauteur));
+        let cadre = Rect::new(
+            -self.vue.x / e,
+            -self.vue.y / e,
+            f64::from(l) / e,
+            f64::from(h) / e,
+        );
+        (cadre, e)
+    }
+
+    /// **Son image, d'un bloc**, pour ce qui tient dans un écran.
+    pub fn en_png(self, peintre: Peintre) -> std::io::Result<Vec<u8>> {
+        let vue = (self.vue, self.largeur, self.hauteur);
+        let (mut moteur, mut png) = (moteur(peintre), Vec::new());
+        rendre_en_png(
+            &mut moteur,
+            &self.store,
+            vue,
+            self.hauteur,
+            &mut png,
+            &mut |_| Ok(()),
+        )?;
+        Ok(png)
     }
 
     /// **La même scène à une autre échelle** : la même région, plus ou moins de pixels.

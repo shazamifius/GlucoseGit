@@ -2,8 +2,8 @@
   {
     "nom": "343 — il peut encore changer de maison",
     "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
-    "avant": "            place = self.glisser_a_sa_place(board_id, (id, None), (la.left, la.top), maison)?;",
-    "apres": "            place = self.glisser_a_sa_place(board_id, (id, None), (la.left, la.top), Maison::OuIlTombe)?;\n            self.rattacher_la_selection(board_id);",
+    "avant": "                self.glisser_a_sa_place(board_id, (bougent, None), (la.left, la.top), maison)?;",
+    "apres": "                self.glisser_a_sa_place(board_id, (bougent, None), (la.left, la.top), Maison::OuIlTombe)?;\n            self.rattacher_la_selection(board_id);",
     "cmd": [
       "cargo",
       "test",

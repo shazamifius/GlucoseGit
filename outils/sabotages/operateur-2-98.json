@@ -16,8 +16,8 @@
  {
   "nom": "OPERATEUR-2 un operateur ne fait pas un post-it",
   "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
-  "avant": "        let post_it = a.oui(\"post_it\") || operateur.is_some_and(|o| o.is_some());",
-  "apres": "        let post_it = a.oui(\"post_it\");",
+  "avant": "        let post_it = dit.unwrap_or(en_est_un) || operateur.is_some_and(|o| o.is_some());",
+  "apres": "        let post_it = dit.unwrap_or(en_est_un);",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "operateur_2"]
  },
  {

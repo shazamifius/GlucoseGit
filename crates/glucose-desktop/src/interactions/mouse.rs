@@ -16,6 +16,7 @@
 
 use crate::app::GlucoseApp;
 use crate::params::{Pointer, ScreenFrame};
+use crate::ui::toast::Trouve;
 use winit::dpi::PhysicalPosition;
 use winit::event::MouseButton;
 
@@ -272,13 +273,15 @@ impl GlucoseApp {
         // pas plus loin.
         let p = self.pointer();
         let appui = Some(((p.x, p.y), (screen_w, screen_h)));
-        if let Some(dessus) = self
+        if let Some(trouve) = self
             .ui
             .un_geste(appui, &self.store, &self.renderer.typography)
         {
             self.sonder();
-            if dessus {
-                return;
+            match trouve {
+                Trouve::Ailleurs => {}
+                Trouve::Message => return,
+                Trouve::Revenir(rangement) => return self.revenir_sur(&rangement),
             }
         }
         // La lecture prend toute la main.

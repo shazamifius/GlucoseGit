@@ -1,9 +1,177 @@
 [
  {
+  "nom": "DEPLACER-4 — ce qu’il recouvrait déjà le chasse",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "aires: (self.0.iter().filter(|(_, v)| du_meme(v)).filter_map(commun)).collect(),",
+  "apres": "aires: HashMap::new(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — un débord d’avant fait grandir la mère",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "true => de_trop[k].max(0.0),",
+  "apres": "true => 0.0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — un débord neuf ne fait plus grandir la mère",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "de_trop[k] <= deja[k] + RIEN",
+  "apres": "de_trop[k] <= deja[k] + 1e9",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — ce que l’appel élargit reste sur sa voisine",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "(bougent, deja))?).libre(vue))",
+  "apres": "(bougent, deja))?).libre(vue) || !vue.left.is_nan())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — une place arrondie n’est plus la sienne",
+  "fichier": "crates/glucose-core/src/geometry.rs",
+  "avant": "pub const ARRONDI: f64 = 0.5;",
+  "apres": "pub const ARRONDI: f64 = 0.1;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — ce qu’il faisait déjà ne se lit pas",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "|t| t.deja(id, vue, ou)",
+  "apres": "|_| Deja::default()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — grandi chez lui, il se cherche une place",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "self.grandir_chez_lui(board_id, (v, &avant), &bougent)? {",
+  "apres": "self.grandir_chez_lui(board_id, (v, &avant), &bougent)?.filter(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-5 — dans une minimisée, tout se compare au reste",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "v.monde.as_deref() == monde",
+  "apres": "v.monde.as_deref() == monde || true",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — nommer une autre membrane ne l’y envoie plus",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "!ici || v.dans.is_some_and(|m| chez.as_deref() != Some(m))",
+  "apres": "!ici",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — grandi chez lui, il ne pousse pas ses voisins",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "self.pousser_en_ecrivant(board_id, &mut vec![(id.to_string(), avant)], id);",
+  "apres": "let _ = avant;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — il pousse depuis sa taille neuve",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "Rect::new(la.left, la.top, etait.0, etait.1)",
+  "apres": "Rect::new(la.left, la.top, etait.0.max(la.width), etait.1.max(la.height))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — il grandit sur une photo verrouillée",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "            // Une photo verrouillée ne s'écarte pas : c'est lui qui cherche une place.\n            if !self",
+  "apres": "            if false && !self",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
   "nom": "DEPLACER-4 — une hauteur seule redresse un vieux débord",
   "fichier": "crates/glucose-core/src/store/agents/rester.rs",
-  "avant": "debords(d.vue(), cadre)))",
-  "apres": "[f64::MIN; 4]))",
+  "avant": ".map(|d| sans_debord(d.vue(), voulue, debords(d.vue(), cadre)))",
+  "apres": ".map(|d| sans_debord(d.vue(), voulue, debords(d.vue(), cadre).map(|_| f64::MIN)))",
   "cmd": [
    "cargo",
    "test",
@@ -56,10 +224,10 @@
   ]
  },
  {
-  "nom": "DEPLACER-4 — ce qu’il recouvrait déjà le chasse",
-  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
-  "avant": "aires: (self.0.iter().filter(|(_, v)| du_meme(v)).filter_map(commun)).collect(),",
-  "apres": "aires: HashMap::new(),",
+  "nom": "DEPLACER-4 — sa membrane excusée, tout ce qu’elle porte l’est aussi",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "o.boite.commun(r) > o.deja",
+  "apres": "o.deja < 1.0",
   "cmd": [
    "cargo",
    "test",
@@ -70,29 +238,15 @@
   ]
  },
  {
-  "nom": "DEPLACER-4 — une place arrondie n’est plus la sienne",
-  "fichier": "crates/glucose-core/src/geometry.rs",
-  "avant": "pub const ARRONDI: f64 = 0.5;",
-  "apres": "pub const ARRONDI: f64 = 0.1;",
+  "nom": "DEPLACER-4 — posée plus grande, elle recouvre ses voisins",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": "    s.ecarter_ce_qu_il_recouvre(board, id, (b.width, b.height));\n",
+  "apres": "    let _ = b;\n",
   "cmd": [
    "cargo",
    "test",
    "-p",
-   "glucose-core",
-   "--lib",
-   "rester_596"
-  ]
- },
- {
-  "nom": "DEPLACER-4 — ce qu’il faisait déjà ne se lit pas",
-  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
-  "avant": "|t| t.deja(id, vue, monde.as_deref())",
-  "apres": "|_| Deja::default()",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
+   "glucose-desktop",
    "--lib",
    "rester_596"
   ]
@@ -126,10 +280,10 @@
   ]
  },
  {
-  "nom": "DEPLACER-5 — dans une minimisée, tout se compare au reste",
-  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
-  "avant": "v.monde.as_deref() == monde",
-  "apres": "v.monde.as_deref() == monde || true",
+  "nom": "DEPLACER-5 — le vieux débord de la marge le repousse",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "(x + (dx - g).max(0.0), y + (dy - h).max(0.0))",
+  "apres": "(x + (dx - 0.0 * g).max(0.0), y + (dy - 0.0 * h).max(0.0))",
   "cmd": [
    "cargo",
    "test",
@@ -140,43 +294,29 @@
   ]
  },
  {
-  "nom": "🐞 376 — posée plus grande, elle recouvre ses voisins",
-  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
-  "avant": "    s.ecarter_ce_qu_il_recouvre(board, id, (b.width, b.height));\n",
-  "apres": "    let _ = b;\n",
+  "nom": "DEPLACER-5 — le vieux débord ferme sa mère",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "(Some(deja), Some(cadre)) => sans_debord(r, *cadre, deja),",
+  "apres": "(Some(deja), Some(cadre)) if deja[0] > 1e12 => sans_debord(r, *cadre, deja),",
   "cmd": [
    "cargo",
    "test",
    "-p",
-   "glucose-desktop",
+   "glucose-core",
    "--lib",
    "rester_596"
   ]
  },
  {
-  "nom": "🐞 376 — il pousse depuis sa taille neuve",
-  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
-  "avant": "Rect::new(la.left, la.top, etait.0, etait.1)",
-  "apres": "Rect::new(la.left, la.top, etait.0.max(la.width), etait.1.max(la.height))",
+  "nom": "DEPLACER-5 — le vieux débord fait grandir sa mère",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "let vue = self.sans_son_debord(board_id, (id, vue), m, tableau);",
+  "apres": "let _ = tableau;",
   "cmd": [
    "cargo",
    "test",
    "-p",
-   "glucose-desktop",
-   "--lib",
-   "rester_596"
-  ]
- },
- {
-  "nom": "🐞 376 — sa membrane ne le suit pas",
-  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
-  "avant": "        Some(m) => s.agrandir_la_membrane_pour(board, m, s.boite_d_un_noeud(board, id)?),",
-  "apres": "        Some(_) => Ok(()),",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
+   "glucose-core",
    "--lib",
    "rester_596"
   ]

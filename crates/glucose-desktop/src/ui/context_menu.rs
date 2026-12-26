@@ -201,6 +201,8 @@ pub enum MenuAction {
     FermerLaFenetre,
     /// Ranger en colonnes ce que porte une membrane choisie (COLONNES-1, fiche 92).
     DisposerEnColonnes,
+    /// Les discussions en colonnes, le reste resserré dans son ordre (ORDRE-2, fiche 587).
+    Ranger,
     /// Entourer la sélection d'une membrane neuve (GROUPER-1, fiche 98).
     Grouper,
     /// N'avoir plus que la membrane choisie (FOCUS-1, fiche 95).

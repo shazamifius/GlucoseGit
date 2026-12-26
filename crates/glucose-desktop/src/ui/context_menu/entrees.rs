@@ -306,10 +306,11 @@ fn entrees_des_videos(store: &Store) -> Vec<Def> {
 /// **Les régions** : en faire une de ce qu'on a choisi — entourer d'un geste (GROUPER-1, fiche
 /// 98) ; ranger celle qu'on a choisie (COLONNES-1, fiche 92) et y entrer, par un geste choisi
 /// et plus jamais par le zoom (FOCUS-1, fiche 95).
-fn entrees_des_regions() -> [Def; 4] {
+fn entrees_des_regions() -> [Def; 5] {
     [
         None,
         Some((MenuAction::Grouper, "Grouper dans une membrane", "")),
+        Some((MenuAction::Ranger, "Ranger", "")),
         Some((MenuAction::DisposerEnColonnes, "Disposer en colonnes", "")),
         Some((
             MenuAction::EntrerDansLaMembrane,

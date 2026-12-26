@@ -3,6 +3,8 @@
 //!
 //! La souris qui traverse la barre pour aller ailleurs ne fait rien paraître. Un clic fait taire la bulle : on sait
 //! déjà ce qu'on vient de choisir. Au doigt, jamais — il n'y a pas de survol, et le rail écrit déjà les noms.
+//!
+//! **Deux mots presque pareils disent ce qui les sépare** (fiche 587) : « Ranger » et « Trier », même écrits dans la barre.
 
 use super::boutons::TopbarButtonDef;
 use super::rideaux::infobulle::peindre;
@@ -55,7 +57,7 @@ impl NomDuBouton {
             (Some(b), _) => {
                 self.sous = Some(Bouton {
                     action: b.action.clone(),
-                    nom: b.nom,
+                    nom: precision(&b.action).unwrap_or(b.nom),
                     boite: (b.x, b.y, b.w, b.h),
                     depuis: maintenant,
                 });
@@ -96,7 +98,16 @@ impl NomDuBouton {
     }
 }
 
-/// **Le bouton sans mot sous ce point**, dans la barre du haut.
+/// Ce que range un bouton dont le mot ressemble à celui d'un autre.
+fn precision(action: &UiAction) -> Option<&'static str> {
+    match action {
+        UiAction::Ranger => Some("Ranger les discussions et les membranes"),
+        UiAction::Organize => Some("Trier les images"),
+        _ => None,
+    }
+}
+
+/// **Le bouton qui a quelque chose à dire sous ce point**, dans la barre du haut : sans mot, ou dont le mot ne suffit pas.
 pub fn muet_sous(
     ui: &UiState,
     typo: &Typography,
@@ -109,7 +120,7 @@ pub fn muet_sous(
     let barre = super::bande::la_barre(largeur, ui, typo, images);
     (barre.buttons.into_iter())
         .find(|b| p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h)
-        .filter(|b| b.label.is_empty())
+        .filter(|b| b.label.is_empty() || precision(&b.action).is_some())
 }
 
 /// La commande d'un bouton, s'il en a une que le clavier connaît.

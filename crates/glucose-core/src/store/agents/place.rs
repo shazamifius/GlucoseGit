@@ -12,7 +12,7 @@
 
 use super::cadres::Cadres;
 use super::reperes::Repere;
-use super::rester::Deja;
+use super::rester::{sans_debord, Deja};
 use super::{Refus, Sorte, ECART};
 use crate::geometry::Rect;
 use crate::membrane_space::MARGE_DE_MEMBRANE;
@@ -100,8 +100,9 @@ struct Terrain {
     accueille: bool,
     /// Rien ne se pose à gauche ni au-dessus de ce coin : une membrane qui pousse ne grandit qu'à droite et en bas.
     coin: (f64, f64),
-    /// D'où le nœud part (DEPLACER-5).
+    /// D'où le nœud part, et de combien il y débordait de sa membrane (DEPLACER-4).
     ici: Option<(f64, f64)>,
+    debord: Option<[f64; 4]>,
 }
 
 /// Aucun coin : on se pose partout.
@@ -133,7 +134,10 @@ impl Terrain {
     /// touchait déjà — son contenu, ou un désordre d'avant — ne comptent pas : on ne juge que ce
     /// que la pose change.
     fn croissance_libre(&self, r: Rect) -> bool {
-        let mut boite = r;
+        let mut boite = match (self.debord, self.chaine.first()) {
+            (Some(deja), Some(cadre)) => sans_debord(r, *cadre, deja),
+            _ => r,
+        };
         for cadre in &self.chaine {
             let neuf = cadre.union(Store::cadre_autour(boite));
             if neuf == *cadre {
@@ -313,7 +317,7 @@ impl Store {
     }
 
     /// [`place_libre`](Self::place_libre), pour un nœud qui part d'une place : ce qu'il y recouvrait `deja` ne le chasse pas,
-    /// tant qu'il ne le recouvre pas davantage (DEPLACER-5).
+    /// tant qu'il ne le recouvre pas davantage (DEPLACER-4).
     pub(super) fn place_libre_depuis(
         &self,
         board_id: &str,
@@ -368,6 +372,17 @@ impl Store {
         })
     }
 
+    /// **`vue` peut-elle rester où elle est ?** Rien ne la gêne de neuf, et ses membranes peuvent grandir pour elle.
+    pub(super) fn tient_la(
+        &self,
+        board_id: &str,
+        vue: Rect,
+        maison: Maison<'_>,
+        (bougent, deja): (&[&str], &Deja),
+    ) -> Result<bool, Refus> {
+        Ok((self.terrain(board_id, maison, (bougent, deja))?).libre(vue))
+    }
+
     /// Le terrain d'une pose sur ce tableau. `bougent` part avec tout ce qu'il emporte ; `deja` : ce que le nœud faisait d'où il
     /// part.
     fn terrain(
@@ -399,6 +414,7 @@ impl Store {
             accueille: maison == Maison::OuIlTombe,
             coin: PARTOUT,
             ici: deja.ici,
+            debord: deja.debord,
         })
     }
 
@@ -440,6 +456,7 @@ impl Store {
             accueille: false,
             coin,
             ici: None,
+            debord: None,
         };
         Ok(terrain.plus_pres(voulue).unwrap_or(voulue))
     }

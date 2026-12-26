@@ -20,7 +20,7 @@ pub(crate) const ACTION_LABEL_FONT: f32 = 12.0;
 /// Abscisse du libellé dans un bouton d'action : la marge de l'icône, l'icône, son écart.
 pub(crate) const ACTION_LABEL_X: f32 = 26.0;
 /// Marge entre la fin du libellé et le bord droit d'un bouton d'action.
-pub(crate) const ACTION_LABEL_PAD_RIGHT: f32 = 10.0;
+pub(crate) const ACTION_LABEL_PAD_RIGHT: f32 = 9.0;
 
 /// Largeur d'un bouton d'action pour `label`, à l'échelle `s`.
 ///
@@ -280,6 +280,7 @@ fn ecrit(action: &UiAction) -> bool {
                 | ActiveTool::Folder
                 | ActiveTool::Membrane
         ) | UiAction::AddImages
+            | UiAction::Ranger
             | UiAction::Organize
     )
 }
@@ -407,7 +408,9 @@ fn groupe_des_images(regle: &mut Regle<'_>) {
 
 /// Les panneaux, l'aimant, et Trans-domaines.
 fn groupe_des_panneaux(regle: &mut Regle<'_>, ui: &UiState) {
-    regle.action(UiAction::Organize, IconType::Organize, "Ordonner", false);
+    regle.action(UiAction::Ranger, IconType::Ranger, "Ranger", false);
+    // Son tiroir dit « Trier les images » : ici, ce mot de plus replierait toute la barre en icônes à 1 707 pixels.
+    regle.action(UiAction::Organize, IconType::Organize, "Trier", false);
     regle.action(UiAction::ToggleTimer, IconType::Timer, "Timer", false);
     regle.action(
         UiAction::ToggleTimeMachine,
@@ -430,11 +433,14 @@ fn groupe_des_panneaux(regle: &mut Regle<'_>, ui: &UiState) {
     );
     // Trans-domaines est posé, et sa fonction n'est pas encore définie : il n'a donc pas d'état
     // à montrer, et ne s'allume jamais (fiche 29 § 3.1).
-    regle.action(
+    // Il n'existe pas encore : il cède son mot avec ceux de droite, avant que toute la barre ne perde les siens.
+    let trans = regle.mesurer("Trans-domaines", regle.compact);
+    regle.poser(
         UiAction::TransDomain,
         IconType::TransDomain,
-        "Trans-domaines",
+        trans,
         false,
+        4.0,
     );
 }
 

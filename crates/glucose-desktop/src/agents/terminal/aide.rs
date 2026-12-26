@@ -41,6 +41,7 @@ fn sommaire() -> String {
 /// Ce que fait une commande, et chacun de ses arguments.
 fn detail(outil: &str) -> String {
     let schema = outils::schema(outil).unwrap_or(Json::Nul);
+    let nu = arguments::mot_nu(outil, &schema);
     let requis = schema
         .get("required")
         .and_then(Json::as_liste)
@@ -55,9 +56,9 @@ fn detail(outil: &str) -> String {
         let mut ligne = format!("  {cle} : {}", nature(propriete));
         if requis.iter().any(|r| r.as_str() == Some(cle.as_str())) {
             ligne.push_str(", exigé");
-            if requis.len() == 1 {
-                ligne.push_str(" — s'écrit aussi sans « clé= »");
-            }
+        }
+        if nu.as_deref() == Some(cle.as_str()) {
+            ligne.push_str(" — s'écrit aussi sans « clé= »");
         }
         if let Some(d) = propriete
             .and_then(|p| p.get("description"))

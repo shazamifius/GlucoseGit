@@ -172,6 +172,7 @@ fn enclos_1_qui_a_ecrit_se_lit_sans_nom() {
         let p = Provenance {
             par: par.iter().map(|m| m.to_string()).collect(),
             le: 1_800_000_000_000,
+            ne: Some(1_700_000_000_000),
             autres: autres.into_iter().map(|a| (a, 7)).collect(),
             retire: None,
         };

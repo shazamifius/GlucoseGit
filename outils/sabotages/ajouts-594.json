@@ -1,0 +1,408 @@
+[
+ {
+  "nom": "MAC-1 — Cmd ne vaut plus Ctrl",
+  "fichier": "crates/glucose-desktop/src/app/touches/mac.rs",
+  "avant": "etat.control_key() || etat.super_key(),",
+  "apres": "etat.control_key(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — le vrai Ctrl ne compte plus",
+  "fichier": "crates/glucose-desktop/src/app/touches/mac.rs",
+  "avant": "etat.control_key() || etat.super_key(),",
+  "apres": "etat.super_key(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — Ctrl et un clic reste un clic gauche",
+  "fichier": "crates/glucose-desktop/src/app/touches/mac.rs",
+  "avant": "self.clic_droit = self.ctrl_seul;",
+  "apres": "self.clic_droit = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — Cmd et un clic ouvre le menu",
+  "fichier": "crates/glucose-desktop/src/app/touches/mac.rs",
+  "avant": "etat.control_key() && !etat.super_key()",
+  "apres": "etat.control_key() || etat.super_key()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — le relâchement ne suit plus son appui",
+  "fichier": "crates/glucose-desktop/src/app/touches/mac.rs",
+  "avant": "std::mem::take(&mut self.clic_droit)",
+  "apres": "self.ctrl_seul",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — Option avale le caractère",
+  "fichier": "crates/glucose-desktop/src/app/touches/mac.rs",
+  "avant": "(touche.clone(), sans(ModifiersState::ALT))",
+  "apres": "telle",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — Option+F reste ƒ",
+  "fichier": "crates/glucose-desktop/src/app/touches/mac.rs",
+  "avant": "=> (sans_rien.clone(), mods)",
+  "apres": "=> (touche.clone(), mods)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — Option et une flèche ne vont plus d’un mot",
+  "fichier": "crates/glucose-desktop/src/app/touches/mac.rs",
+  "avant": "sans(ModifiersState::ALT) | ModifiersState::CONTROL",
+  "apres": "sans(ModifiersState::ALT)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — Cmd et une flèche ne va plus au bout de la ligne",
+  "fichier": "crates/glucose-desktop/src/app/touches/mac.rs",
+  "avant": "(Key::Named(NamedKey::Home), sans(ModifiersState::CONTROL))",
+  "apres": "telle",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — les pastilles d’une question perdent Alt",
+  "fichier": "crates/glucose-desktop/src/app/touches/mac.rs",
+  "avant": "(OnEcrit::Champ, _) => telle,",
+  "apres": "(OnEcrit::Champ, _) => (touche.clone(), sans(ModifiersState::ALT)),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — la porte ne sait plus où l’on écrit",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "=> OnEcrit::Texte",
+  "apres": "=> OnEcrit::Champ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — Cmd+H se dit, et ne marche pas",
+  "fichier": "crates/glucose-core/src/raccourcis/accord.rs",
+  "avant": "commande(mac && !self.garde_par_le_mac())",
+  "apres": "commande(mac)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — un fichier de raccourcis change avec la machine",
+  "fichier": "crates/glucose-core/src/raccourcis/accord.rs",
+  "avant": "self.avec([\"Ctrl\", \"Alt\", \"Maj\"]",
+  "apres": "self.avec([\"Cmd\", \"Alt\", \"Maj\"]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mac_374"
+  ]
+ },
+ {
+  "nom": "MAC-1 — Cmd ne se lit plus dans un fichier",
+  "fichier": "crates/glucose-core/src/raccourcis/accord.rs",
+  "avant": "\"ctrl\" | \"control\" | \"cmd\" | \"command\" =>",
+  "apres": "\"ctrl\" | \"control\" =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "raccourcis"
+  ]
+ },
+ {
+  "nom": "🐞 357 — la base n’est pas filtrée",
+  "fichier": "crates/glucose-core/src/salle/lettre.rs",
+  "avant": "sans_une_porte_sur_elle_meme(&mut p);",
+  "apres": "let _ = &mut p;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "base_357"
+  ]
+ },
+ {
+  "nom": "🐞 357 — un détour par un dossier passe",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "ouvrir_de_proche_en_proche(projet, &mut fermes);",
+  "apres": "let _ = &mut fermes;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "base_357"
+  ]
+ },
+ {
+  "nom": "🐞 357 — toute fiche personnelle s’en va",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "if fermes.contains(&b.id) {",
+  "apres": "if !fermes.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "base_357"
+  ]
+ },
+ {
+  "nom": "DEPLACER-3 — la taille se prend après la place",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "        for v in voulus {\n            self.prendre_sa_taille(board_id, v)?;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "deplacer_594"
+  ]
+ },
+ {
+  "nom": "DEPLACER-3 — le cadre coupe ce qu’il porte",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "            self.tenir_ce_qu_elle_porte(board_id, voulus[i].id, &avant)?;\n",
+  "apres": "            let _ = i;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "deplacer_594"
+  ]
+ },
+ {
+  "nom": "DEPLACER-3 — une flèche prend une taille",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "!matches!(a, Annotation::Arrow { .. })",
+  "apres": "matches!(a, _)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "deplacer_594"
+  ]
+ },
+ {
+  "nom": "DEPLACER-3 — un texte garde la hauteur de sa largeur d’avant",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": "text_card_fit_height(self.polices.0, self.polices.1, &texte, l),",
+  "apres": "la.height + 0.0 * texte.len() as f64,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mcp_594"
+  ]
+ },
+ {
+  "nom": "EMPREINTE-1 — l’ordre des piles compte",
+  "fichier": "crates/glucose-core/src/salle/empreinte.rs",
+  "avant": ".fold(0, u64::wrapping_add)",
+  "apres": ".fold(0, |s: u64, e| s.wrapping_mul(3).wrapping_add(e))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "empreinte_594"
+  ]
+ },
+ {
+  "nom": "EMPREINTE-1 — la place d’un texte ne compte pas",
+  "fichier": "crates/glucose-core/src/salle/empreinte.rs",
+  "avant": "            t.nombre(*x);\n            t.nombre(*y);\n            t.nombre(width",
+  "apres": "            let _ = (x, y);\n            t.nombre(width",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "empreinte_594"
+  ]
+ },
+ {
+  "nom": "EMPREINTE-1 — plus fin que le pas compte",
+  "fichier": "crates/glucose-core/src/salle/empreinte.rs",
+  "avant": "(v / GRAIN).round()",
+  "apres": "(v / GRAIN * 64.0).round()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "empreinte_594"
+  ]
+ },
+ {
+  "nom": "EMPREINTE-1 — elle part pendant qu’une lettre attend",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "let calme = p.en_attente.is_empty() &&",
+  "apres": "let calme =",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "empreinte_59"
+  ]
+ },
+ {
+  "nom": "EMPREINTE-1 — deux gestes différents se comparent",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/empreinte.rs",
+  "avant": ".filter(|(ici, _)| ici == n)",
+  "apres": ".filter(|(ici, _)| *ici > 0 || n == ici)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "empreinte_594"
+  ]
+ },
+ {
+  "nom": "EMPREINTE-1 — le même geste se redit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/empreinte.rs",
+  "avant": "if cp.vues.demande == Some(n) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "empreinte_594"
+  ]
+ },
+ {
+  "nom": "EMPREINTE-1 — chaque battement écrit une ligne",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/empreinte.rs",
+  "avant": "!= Some(pareil)).then_some(pareil)",
+  "apres": "!= None || true).then_some(pareil)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "empreinte_594"
+  ]
+ },
+ {
+  "nom": "EMPREINTE-1 — elle part avant ma lettre",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "let calme = p.en_attente.is_empty() && p.arrivees.is_empty() && p.sortants.is_empty();",
+  "apres": "let calme = p.arrivees.is_empty();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "empreinte_59"
+  ]
+ }
+]

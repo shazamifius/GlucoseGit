@@ -40,7 +40,13 @@ impl Etabli<'_> {
             niveau: Niveau::lire(a.texte("niveau"))?,
             fleches: a.oui("fleches"),
         };
-        let noeuds = self.noeuds_en_json(board, &decrits, &demande);
+        let (nom, lus) = match demande.niveau {
+            Niveau::Fils => ("fils", self.fils_en_json(board, &decrits, demande.dans)),
+            _ => (
+                "noeuds",
+                Json::Liste(self.noeuds_en_json(board, &decrits, &demande)),
+            ),
+        };
         // **Une lecture ciblée ne répète pas le paysage** (fiche 142, sa priorité du 24/11 : les
         // jetons) : qui demande des nœuds par leur identifiant, ou une phrase, s'est déjà orienté ;
         // le document, la partie visible, les onglets et les domaines ne viennent qu'avec un
@@ -49,7 +55,7 @@ impl Etabli<'_> {
         // Une IA branchée sur une seule membrane n'a pas de paysage : ni tableau, ni onglet, ni fichier
         // (ENCLOS-1). Lui dire « ici » apprendrait déjà qu'il y a un ailleurs.
         let seule = self.chez.is_some();
-        let cible = demande.ids.is_some() || demande.cherche.is_some();
+        let cible = demande.ids.is_some() || demande.cherche.is_some() || nom == "fils";
         let cible = seule || cible;
         let mut champs = Vec::new();
         if !cible {
@@ -67,7 +73,7 @@ impl Etabli<'_> {
             champs.push(("visible", boite_en_json(self.ecran.visible)));
         }
         champs.push(("selection", self.ce_qu_il_designe(board)));
-        champs.push(("noeuds", Json::Liste(noeuds)));
+        champs.push((nom, lus));
         let absents = introuvables(&decrits, demande.ids.as_deref().unwrap_or_default());
         if !absents.is_empty() {
             champs.push(("introuvables", Json::Liste(absents)));

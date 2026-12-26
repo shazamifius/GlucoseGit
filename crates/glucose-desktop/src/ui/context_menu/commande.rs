@@ -71,6 +71,7 @@ impl MenuAction {
             MenuAction::AllerAuNoeud => Commande::AllerAuNoeud,
             MenuAction::FermerLaFenetre => Commande::Echap,
             MenuAction::DisposerEnColonnes => Commande::DisposerEnColonnes,
+            MenuAction::Ranger => Commande::Ranger,
             MenuAction::Grouper => Commande::Grouper,
             MenuAction::EntrerDansLaMembrane => Commande::EntrerDansLaMembrane,
             MenuAction::Operateur(voulu) => Commande::Operateur(voulu),

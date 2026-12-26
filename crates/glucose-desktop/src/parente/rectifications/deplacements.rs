@@ -13,7 +13,7 @@
 //! * **ce qu'une membrane emporte** — sa place dans sa membrane n'a pas changé ; seule la membrane
 //!   déplacée, si un agent l'a posée, est nommée ;
 //! * **ce que pousse un texte qu'il écrit** (POUSSER-145) : un pas de saisie (`etiquette`), pas un
-//!   avis sur la place ;
+//!   avis sur la place — ni ce que déplace « Ranger » ;
 //! * les flèches, qui suivent leurs bouts ; ce que l'humain a déjà fait sien (MAIN-1) ; le geste
 //!   d'un agent.
 

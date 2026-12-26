@@ -53,6 +53,8 @@ pub enum Niveau {
     Complet,
     /// Les seules membranes : la carte, sans ce qu'elle porte.
     Plan,
+    /// Les discussions, et qui a parlé en dernier dans chacune.
+    Fils,
 }
 
 impl Niveau {
@@ -62,8 +64,9 @@ impl Niveau {
             None | Some("sommaire") => Ok(Self::Sommaire),
             Some("complet") => Ok(Self::Complet),
             Some("plan") => Ok(Self::Plan),
+            Some("fils") => Ok(Self::Fils),
             Some(autre) => Err(format!(
-                "le niveau « {autre} » n'existe pas : sommaire, complet ou plan"
+                "le niveau « {autre} » n'existe pas : sommaire, complet, plan ou fils"
             )),
         }
     }
@@ -118,7 +121,7 @@ pub fn choisir<'d>(decrits: &'d [Decrit], d: &Demande<'_>) -> Vec<(&'d Decrit, R
     }
     let rendu = || match d.niveau {
         Niveau::Complet => Rendu::Entier,
-        Niveau::Sommaire | Niveau::Plan => Rendu::Sommaire,
+        Niveau::Sommaire | Niveau::Plan | Niveau::Fils => Rendu::Sommaire,
     };
     pris.map(|n| (n, rendu())).collect()
 }

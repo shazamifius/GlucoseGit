@@ -35,6 +35,8 @@ pub struct Attentes {
     pub detourage: Option<crate::interactions::detourer::Detourage>,
     /// **Les gestes du nœud choisi**, comptés sur leur fil, qui réveille la boucle.
     pub noeud: Option<crate::interactions::temps::CompteDuNoeud>,
+    /// **Des rangements qui se calculent** (ORDRE-2), chacun sur son fil, qui réveille la boucle.
+    pub ordres: Vec<crate::interactions::ordre::OrdreEnCours>,
     /// **Le document où les nœuds couchés ont été cherchés** (EXIF-1) : son identité, pour les
     /// chercher encore dans un autre qu'on ouvre.
     pub redresse_pour: String,
@@ -63,6 +65,8 @@ impl GlucoseApp {
         self.attentes.rangement = None;
         self.attentes.detourage = None;
         self.attentes.noeud = None;
+        // L'IA qui attendait lit que sa demande est tombée : son canal se ferme.
+        self.attentes.ordres.clear();
         self.dock_manager.temps.noeud = None;
     }
 
@@ -73,6 +77,7 @@ impl GlucoseApp {
         self.suivre_les_miroirs();
         self.poursuivre_les_bordures();
         self.poursuivre_le_rangement();
+        self.poursuivre_les_ordres();
         self.poursuivre_le_detourage();
         self.suivre_la_parente();
         self.redresser_les_photos();

@@ -44,6 +44,12 @@ pub enum Refus {
     Verrouillee(String),
     /// Une flèche tenue par ses deux nœuds va où ils vont.
     FlecheTenue(String),
+    /// Un déplacement qui ne dit ni une place, ni une membrane.
+    SansDestination(String),
+    /// Une photo, un dossier ou une flèche : une IA n'en donne pas la taille par un déplacement.
+    SansTaille(String),
+    /// Un dossier n'appartient à aucune membrane.
+    DossierSansMembrane(String),
     /// La membrane de cette IA n'est plus là : supprimée, ou partie sur un autre tableau (ENCLOS-3).
     SansMembrane,
     /// Ce que cette IA voit a changé pendant son appel (ENCLOS-3).
@@ -80,6 +86,18 @@ impl std::fmt::Display for Refus {
                 "rien de ce qui est nommé n'a de boîte : une flèche seule ne se groupe pas",
             ),
             Self::NomVide => f.write_str("un nom vide ne nomme rien"),
+            Self::SansDestination(id) => write!(
+                f,
+                "« {id} » : il manque quoi changer, « x » et « y », « dans » (une membrane), ou « largeur »"
+            ),
+            Self::SansTaille(id) => write!(
+                f,
+                "« {id} » : seuls un texte, un post-it et une membrane prennent une largeur ici"
+            ),
+            Self::DossierSansMembrane(id) => write!(
+                f,
+                "« {id} » est un dossier : aucune membrane ne le porte, il se place par « x » et « y »"
+            ),
             Self::PasUnDossier(d) => write!(f, "« {d} » n'est pas un dossier de ce tableau"),
             Self::DansSoiMeme(d) => write!(f, "le dossier « {d} » ne se range pas en lui-même"),
             Self::SurSoiMeme(n) => write!(f, "une flèche ne relie pas « {n} » à lui-même"),

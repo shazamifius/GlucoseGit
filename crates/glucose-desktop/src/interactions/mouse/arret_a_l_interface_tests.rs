@@ -128,7 +128,8 @@ fn interface_364_un_message() {
             // Une image l'a montré.
             app.ui.current_toast.as_ref()?.montrer();
             app.ui
-                .boite_du_message(ecran, &app.store, &Typography::new())
+                .pose_du_message(ecran, &app.store, &Typography::new())
+                .map(|p| p.pilule)
         });
     }
 }

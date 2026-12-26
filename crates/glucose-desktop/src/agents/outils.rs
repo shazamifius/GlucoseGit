@@ -55,14 +55,14 @@ const OUTILS: &[(&str, &str, &str)] = &[
          (passage) de chaque nœud qui contient ces mots ; « dans » ne \
          garde qu'une membrane ; « domaine » ne garde que les nœuds qui le portent ; niveau \
          « complet » rend tous les textes ; niveau « plan » rend seulement les membranes et ce que \
-         chacune contient — la carte d'un grand tableau, d'où descendre ensuite par « dans ». Chaque nœud dit ses domaines et leur poids ; chaque texte, sa parenté (parente) : la famille de sens que l'IA de Glucose lui trouve — des textes de la même famille se ressemblent sûrement, et l'humain voit leur halo de la même couleur ; absente s'il est seul et sans lien — et sa sûreté, de 0 à 1 (l'opacité de son halo) ; chaque flèche entre deux textes, la sûreté que ses deux textes parlent de la même chose (sa famille est toujours vide) — quand les liens abondent, l'humain voit les flèches sûres garder leur force et les autres s'effacer. Un dossier (sorte « dossier ») dit son nom, le tableau qu'il ouvre (ouvre) et combien il contient (contient) : lis ce tableau avec « tableau » pour voir dedans. Une membrane « minimisee » montre à l'humain son contenu tassé dans sa boîte : la place de ce qu'elle porte est celle du dedans, à ne comparer qu'entre nœuds de cette membrane. Rend aussi où est le tableau lu (ou : son onglet, puis les dossiers traversés), \
+         chacune contient — la carte d'un grand tableau, d'où descendre ensuite par « dans » ; niveau « fils » rend chaque discussion (les textes que des flèches « réponse » relient) : son premier nœud, ses ids, et le dernier qui y a parlé, qui et quand, le plus récent d'abord. Chaque nœud dit ses domaines et leur poids ; chaque texte, sa parenté (parente) : la famille de sens que l'IA de Glucose lui trouve — des textes de la même famille se ressemblent sûrement, et l'humain voit leur halo de la même couleur ; absente s'il est seul et sans lien — et sa sûreté, de 0 à 1 (l'opacité de son halo) ; chaque flèche entre deux textes, la sûreté que ses deux textes parlent de la même chose (sa famille est toujours vide) — quand les liens abondent, l'humain voit les flèches sûres garder leur force et les autres s'effacer. Un dossier (sorte « dossier ») dit son nom, le tableau qu'il ouvre (ouvre) et combien il contient (contient) : lis ce tableau avec « tableau » pour voir dedans. Une membrane « minimisee » montre à l'humain son contenu tassé dans sa boîte : la place de ce qu'elle porte est celle du dedans, à ne comparer qu'entre nœuds de cette membrane. Rend aussi où est le tableau lu (ou : son onglet, puis les dossiers traversés), \
          ce que l'utilisateur a sélectionné (selection), la partie visible à l'écran, les identifiants \
          demandés qui ne sont pas sur ce tableau (introuvables), la liste des onglets et les \
          domaines de ce document (domaines) — une lecture par « ids » ou « cherche » ne redit ni \
          le document, ni la partie visible, ni les onglets, ni les domaines. Chaque nœud dit qui \
          l'a écrit (ecrit : par, les mains qui l'ont posé ou ont changé son texte, la première \
          d'abord ; le, la dernière fois) — le déplacer n'est pas l'écrire.",
-        r##"{"type":"object","properties":{"tableau":{"type":"string","description":"identifiant d'un tableau ; par défaut celui qu'il regarde"},"dans":{"type":"string","description":"identifiant d'une membrane"},"ids":{"type":"array","items":{"type":"string"},"description":"les nœuds à lire en entier"},"cherche":{"type":"string","description":"des mots à trouver dans les textes"},"domaine":{"type":"string","description":"le nom d'un domaine de ce document"},"niveau":{"type":"string","enum":["sommaire","complet","plan"]},"fleches":{"type":"boolean","description":"avec ids : leurs flèches, et ce qu'elles relient"}}}"##,
+        r##"{"type":"object","properties":{"tableau":{"type":"string","description":"identifiant d'un tableau ; par défaut celui qu'il regarde"},"dans":{"type":"string","description":"identifiant d'une membrane"},"ids":{"type":"array","items":{"type":"string"},"description":"les nœuds à lire en entier"},"cherche":{"type":"string","description":"des mots à trouver dans les textes"},"domaine":{"type":"string","description":"le nom d'un domaine de ce document"},"niveau":{"type":"string","enum":["sommaire","complet","plan","fils"]},"fleches":{"type":"boolean","description":"avec ids : leurs flèches, et ce qu'elles relient"}}}"##,
     ),
     (
         "glucose_poser_texte",
@@ -73,14 +73,14 @@ const OUTILS: &[(&str, &str, &str)] = &[
          en couleur ; mais un sens qui tient à une couleur passe par « couleur » (la teinte du \
          texte) ou par une membrane colorée, jamais par un émoji. À côté d'un nœud d'une membrane \
          « minimisee », nomme-la (dans) : sa place, x et y, est celle du dedans.",
-        r##"{"type":"object","properties":{"id":{"type":"string"},"texte":{"type":"string"},"post_it":{"type":"boolean"},"operateur":{"type":"string","enum":["et","ou","mais","parce-que","aucun"],"description":"un post-it devenu opérateur logique entre deux idées (une pilule ET, OU, MAIS, PARCE QUE) ; aucun le rend papier"},"dans":{"type":"string","description":"identifiant de la membrane où le poser ; elle grandit pour le contenir"},"x":{"type":"number"},"y":{"type":"number"},"largeur":{"type":"number"},"couleur":{"type":"string","description":"#rrggbb : le papier d'un post-it, la teinte d'un texte — celle de la barre de couleur de l'humain ; glucose_lire la dit"},"domaines":{"type":"array","description":"les domaines de ce nœud, posés dans le même geste : [{\"domaine\":\"eau\",\"poids\":0.8}] s'il existe, [{\"nouveau\":\"eau chaude\"}] pour le créer","items":{}},"tableau":{"type":"string"}},"required":["texte"]}"##,
+        r##"{"type":"object","properties":{"id":{"type":"string"},"texte":{"type":"string","description":"à dire pour un nœud neuf ; sans lui, un nœud qui existe garde le sien (changer sa seule largeur, sa couleur)"},"post_it":{"type":"boolean"},"operateur":{"type":"string","enum":["et","ou","mais","parce-que","aucun"],"description":"un post-it devenu opérateur logique entre deux idées (une pilule ET, OU, MAIS, PARCE QUE) ; aucun le rend papier"},"dans":{"type":"string","description":"identifiant de la membrane où le poser ; elle grandit pour le contenir"},"x":{"type":"number"},"y":{"type":"number"},"largeur":{"type":"number"},"couleur":{"type":"string","description":"#rrggbb : le papier d'un post-it, la teinte d'un texte — celle de la barre de couleur de l'humain ; glucose_lire la dit"},"domaines":{"type":"array","description":"les domaines de ce nœud, posés dans le même geste : [{\"domaine\":\"eau\",\"poids\":0.8}] s'il existe, [{\"nouveau\":\"eau chaude\"}] pour le créer","items":{}},"tableau":{"type":"string"}}}"##,
     ),
     (
         "glucose_poser_membrane",
         "Pose une membrane — une bulle qui regroupe des nœuds, avec un titre — ou met à jour celle \
          qui porte cet identifiant : seul ce que l'appel nomme change. Déplacée, elle emporte ce \
          qu'elle contient ; son cadre n'est jamais plus serré que son contenu plus sa marge.",
-        r##"{"type":"object","properties":{"id":{"type":"string"},"titre":{"type":"string"},"dans":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"largeur":{"type":"number"},"hauteur":{"type":"number"},"couleur":{"type":"string","description":"#rrggbb"},"domaines":{"type":"array","description":"les domaines de ce nœud, posés dans le même geste : [{\"domaine\":\"eau\",\"poids\":0.8}] s'il existe, [{\"nouveau\":\"eau chaude\"}] pour le créer","items":{}},"tableau":{"type":"string"}}}"##,
+        r##"{"type":"object","properties":{"id":{"type":"string"},"titre":{"type":"string"},"dans":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"largeur":{"type":"number"},"hauteur":{"type":"number"},"couleur":{"type":"string","description":"#rrggbb"},"mode":{"type":"string","enum":["minimisee","etiree"],"description":"minimisee : son contenu tassé dans sa boîte ; etiree : elle grandit pour le contenir, et pousse ses voisins"},"domaines":{"type":"array","description":"les domaines de ce nœud, posés dans le même geste : [{\"domaine\":\"eau\",\"poids\":0.8}] s'il existe, [{\"nouveau\":\"eau chaude\"}] pour le créer","items":{}},"tableau":{"type":"string"}}}"##,
     ),
     (
         "glucose_ecrire",
@@ -108,9 +108,12 @@ const OUTILS: &[(&str, &str, &str)] = &[
         "Déplace un nœud comme la main de l'utilisateur : le coin haut gauche de sa boîte va en \
          (x, y) — ou, si cette place chevauche un nœud ou une membrane, à la place libre la plus \
          proche, que la réponse dit (place) ; une membrane emporte ce qu'elle contient, les flèches accrochées suivent, un \
-         dossier se déplace aussi. Il appartient ensuite à la membrane où il tombe. Une photo \
-         verrouillée ne bouge pas.",
-        r##"{"type":"object","properties":{"id":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"tableau":{"type":"string"}},"required":["id","x","y"]}"##,
+         dossier se déplace aussi. Il appartient ensuite à la membrane où il tombe, ou à celle que tu nommes (dans) ; la \
+         réponse dit laquelle (membrane). Une photo verrouillée ne bouge pas. Pour en déplacer plusieurs, donne-les \
+         ensemble (noeuds) : un seul geste, que l'utilisateur défait d'un seul Ctrl+Z, et deux nœuds peuvent \
+         échanger leurs places. « largeur » (et « hauteur », pour une membrane) change la taille dans le même geste : \
+         tout un rangement tient en un appel.",
+        r##"{"type":"object","properties":{"id":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"dans":{"type":"string","description":"la membrane où le mettre ; sans x ni y, sous ce qu'elle porte"},"largeur":{"type":"number","description":"d'un texte, d'un post-it ou d'une membrane ; un texte prend la hauteur de ce qu'il dit"},"hauteur":{"type":"number","description":"d'une membrane"},"noeuds":{"type":"array","description":"plusieurs déplacements en un geste, au lieu de id : [{\"id\":\"a\",\"x\":0,\"y\":0},{\"id\":\"b\",\"dans\":\"m\",\"largeur\":600}]","items":{"type":"object"}},"tableau":{"type":"string"}}}"##,
     ),
     (
         "glucose_ouvrir_tableau",
@@ -193,9 +196,23 @@ const OUTILS: &[(&str, &str, &str)] = &[
          dans l'ordre de lecture (de haut en bas, puis de gauche à droite), chaque membrane prenant \
          la proportion de l'écran ; son coin haut-gauche ne bouge pas, chaque nœud reste dans sa \
          membrane. Un seul geste, que l'utilisateur défait par Ctrl+Z. À faire après avoir posé un \
-         long contenu (un article, un rapport) : posé, il s'empile en une seule colonne. Rend le \
+         long contenu (un article, un rapport) : posé, il s'empile en une seule colonne. Pour \
+         des discussions, ou pour garder les places relatives : glucose_mettre_en_ordre. Rend le \
          nombre de nœuds rangés et la boîte de la membrane.",
         r##"{"type":"object","properties":{"dans":{"type":"string","description":"la membrane à ranger"},"proportion":{"type":"number","description":"largeur sur hauteur visée ; par défaut celle de l'écran"},"tableau":{"type":"string"}},"required":["dans"]}"##,
+    ),
+    (
+        "glucose_mettre_en_ordre",
+        "Remet au propre une membrane, sous-membranes comprises : chaque discussion (des textes de \
+         deux mains reliés par des réponses) devient une colonne, un nœud neuf au bout de la sienne ; \
+         les blocs se resserrent en gardant qui est à gauche et qui est au-dessus ; plus rien ne se \
+         recouvre. Déjà rangé, rien ne bouge ; un schéma, des notes seules, une photo verrouillée non \
+         plus. Un seul geste, que l'utilisateur défait par Ctrl+Z. À faire après avoir répondu ou \
+         ajouté des nœuds, au lieu de les déplacer un par un. Un long texte à lire en colonnes : \
+         glucose_disposer ; mettre des nœuds dans un dossier : glucose_ranger. Rend combien de nœuds \
+         ont bougé (deplaces), combien de fils sont rangés (fils) ou laissés parce qu'ils sont dans \
+         deux membranes (fils_a_cheval) ou qu'une photo verrouillée les tient (fils_tenus), et la boîte de la membrane.",
+        r##"{"type":"object","properties":{"dans":{"type":"string","description":"la membrane à remettre au propre"},"tableau":{"type":"string"}},"required":["dans"]}"##,
     ),
     (
         "glucose_retirer",
@@ -250,12 +267,14 @@ const OUTILS: &[(&str, &str, &str)] = &[
     ),
     (
         "glucose_voir",
-        "Montre une photo du tableau (id) : l'image elle-même, à la taille qu'un modèle de Claude \
-         lit sans la réduire (au plus 1 568 px de long et 1 568 jetons), avec sa taille vraie \
-         (native). « cote » en demande une autre, en pixels de son plus long côté — plus petite \
+        "Montre une photo du tableau (id) ; ou, sans id, le tableau entier, ou une membrane (dans), tels que l'œil les \
+         voit : à faire après avoir rangé. L'image est à la taille qu'un modèle de Claude \
+         lit sans la réduire (au plus 1 568 px de long et 1 568 jetons), avec, pour une photo, sa taille vraie \
+         (native) ; pour un tableau, ce qu'elle montre en unités du canevas (montre) et ses pixels_par_unite. « cote » \
+         en demande une autre, en pixels de son plus long côté — plus petite \
          pour un coup d'œil. D'une vidéo, sa première image (video). Pour une capture d'écran, un \
          schéma, ce qu'un texte ne dit pas.",
-        r##"{"type":"object","properties":{"id":{"type":"string","description":"la photo à voir"},"tableau":{"type":"string","description":"identifiant d'un tableau ; par défaut celui qu'il regarde"},"cote":{"type":"number","description":"le plus long côté voulu, en pixels"}},"required":["id"]}"##,
+        r##"{"type":"object","properties":{"id":{"type":"string","description":"la photo à voir"},"dans":{"type":"string","description":"sans id : la membrane à voir, avec ce qu'elle porte"},"tableau":{"type":"string","description":"identifiant d'un tableau ; par défaut celui qu'il regarde"},"cote":{"type":"number","description":"le plus long côté voulu, en pixels"}}}"##,
     ),
     (
         "glucose_noter",
@@ -367,7 +386,7 @@ const LECTEURS: [&str; 7] = [
 /// **Les outils ouverts à une IA du nuage** : ceux qui ne regardent que le document ouvert.
 /// `glucose_domaines` lit les autres fichiers et dit leurs chemins : il reste à cette machine.
 /// Un outil neuf n'est ouvert au nuage que quand on l'ajoute ici, exprès.
-const DU_DOCUMENT: [&str; 21] = [
+const DU_DOCUMENT: [&str; 22] = [
     "glucose_lire",
     "glucose_verifier",
     "glucose_repondre",
@@ -384,6 +403,7 @@ const DU_DOCUMENT: [&str; 21] = [
     "glucose_chercher",
     "glucose_grouper",
     "glucose_disposer",
+    "glucose_mettre_en_ordre",
     "glucose_retirer",
     "glucose_dater",
     "glucose_histoire",

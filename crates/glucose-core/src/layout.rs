@@ -8,6 +8,7 @@ use crate::types::{BoardImage, NomsDesPhotos};
 mod boites;
 pub mod colonnes;
 mod ordre;
+pub mod resserrer;
 mod zones;
 pub use boites::ranger_les_boites;
 use ordre::trier;

@@ -12,7 +12,7 @@ use glucose_core::store::journal::Provenance;
 use glucose_core::timeline::format_anchor;
 use glucose_core::types::TemporalAnchor;
 
-pub(super) fn boite_en_json(b: Rect) -> Json {
+pub(crate) fn boite_en_json(b: Rect) -> Json {
     Json::objet([
         ("x", coordonnee(b.left)),
         ("y", coordonnee(b.top)),

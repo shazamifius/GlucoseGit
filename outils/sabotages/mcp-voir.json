@@ -101,9 +101,9 @@
  },
  {
   "nom": "MCP-VOIR — la boucle sert glucose_voir comme un autre outil",
-  "fichier": "crates/glucose-desktop/src/app/agents.rs",
-  "avant": "if d.appel.nom == \"glucose_voir\" {",
-  "apres": "if false {",
+  "fichier": "crates/glucose-desktop/src/agents/voir.rs",
+  "avant": "            \"glucose_voir\" => self.voir_pour_un_agent(d),\n",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",

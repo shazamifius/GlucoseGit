@@ -248,6 +248,7 @@ fn bug_340_la_place_est_celle_qu_on_trouve_en_essayant_tout() {
             accueille,
             coin: PARTOUT,
             ici: None,
+            debord: None,
         };
         let voulue = boite(&mut h, 6);
         let trouvee = t.plus_pres(voulue);

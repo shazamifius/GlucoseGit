@@ -78,6 +78,10 @@ const EN_FACE: &[(&str, Main)] = &[
         "glucose_disposer",
         Main(&["disposer-en-colonnes"], "une membrane choisie"),
     ),
+    (
+        "glucose_mettre_en_ordre",
+        Main(&["ranger"], "une membrane choisie ; rien de choisi, tout le tableau"),
+    ),
     ("glucose_retirer", Main(&["supprimer"], "")),
     ("glucose_dater", Main(&["dater"], "")),
     (

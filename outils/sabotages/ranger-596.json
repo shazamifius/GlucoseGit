@@ -1,0 +1,268 @@
+[
+ {
+  "nom": "ORDRE-3 — les murs éloignés se contournent sans air",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "let air = air.max(self.airs[b]);",
+  "apres": "let air = 0.0 * air.max(self.airs[b]);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mur_596"
+  ]
+ },
+ {
+  "nom": "ORDRE-3 — un seul mur compte",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "moi[1] = bas;",
+  "apres": "moi[1] = bas; break;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mur_596"
+  ]
+ },
+ {
+  "nom": "ORDRE-3 — celui qui descend ne pousse pas les suivants",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "moi[1] = moi[1].max(separe).max(suivi);",
+  "apres": "let _ = (separe, suivi);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mur_596"
+  ]
+ },
+ {
+  "nom": "ORDRE-3 — un tour, et le vide reste",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "        if suivant.aire() >= (1.0 - VAUT_LA_PEINE) * ici.aire() {\n            return ici.coins();",
+  "apres": "        if suivant.aire() >= 0.0 * ici.aire() {\n            return ici.coins();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mur_596"
+  ]
+ },
+ {
+  "nom": "ORDRE-3 — une descente au bruit près dérange tout",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "(a[1] - b[1]).abs() < RIEN",
+  "apres": "a[1] == b[1]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mur_596"
+  ]
+ },
+ {
+  "nom": "ORDRE-3 — la colonne se moque de sa photo",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/murs.rs",
+  "avant": "(b.left - dx, b.top - dy)",
+  "apres": "(b.left, b.top)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mur_596"
+  ]
+ },
+ {
+  "nom": "ORDRE-3 — deux photos mal alignées se rangent quand même",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/murs.rs",
+  "avant": "(c.0 - x).abs() > RIEN || (c.1 - y).abs() > RIEN",
+  "apres": "false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mur_596"
+  ]
+ },
+ {
+  "nom": "ORDRE-3 — une colonne couvre une autre photo",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/murs.rs",
+  "avant": "return Err(k);",
+  "apres": "let _ = k;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mur_596"
+  ]
+ },
+ {
+  "nom": "ORDRE-3 — ce qui est posé sur ce qui est posé dessus s’en va",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/murs.rs",
+  "avant": "            fixes.extend(groupes);\n",
+  "apres": "            fixes.extend(groupes);\n            immobiles.clear();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mur_596"
+  ]
+ },
+ {
+  "nom": "ORDRE-3 — ce qui reste ne se compte pas",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "bons.iter().filter(tenu).count()",
+  "apres": "bons.iter().filter(tenu).count() * 0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mur_596"
+  ]
+ },
+ {
+  "nom": "ORDRE-3 — un fil déjà en colonne se compte comme resté",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "!ranges.contains(&f[0]) && colonne(&plan.arbre, f).len() < f.len()",
+  "apres": "!ranges.contains(&f[0])",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "mur_596"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — l’ordre du tableau revient",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/fils.rs",
+  "avant": "jour(a).cmp(&jour(b)).then(plus_haut(a, b))",
+  "apres": "a.cmp(b)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "naissance_596"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — nés ensemble, l’écran ne décide pas",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/fils.rs",
+  "avant": "jour(a).cmp(&jour(b)).then(plus_haut(a, b))",
+  "apres": "jour(a).cmp(&jour(b)).then(a.cmp(b))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "naissance_596"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — un nœud sans jour va au bout",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/fils.rs",
+  "avant": "nes.insert(place.unwrap_or(nes.len()), i);",
+  "apres": "let _ = place; nes.push(i);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "naissance_596"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — écrire fait renaître",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "        if !t.avant {\n            p.ne = Some(instant);\n        }\n",
+  "apres": "        p.ne = Some(instant);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "naissance_596"
+  ]
+ },
+ {
+  "nom": "NAISSANCE — « Ranger » ne lit pas le jour",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre.rs",
+  "avant": "Some((id.clone(), p.ne?))",
+  "apres": "Some((id.clone(), p.ne.filter(|_| false)?))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_596"
+  ]
+ },
+ {
+  "nom": "ORDRE — à la marge juste, c’est une légende",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "&vec![MARGE; notes.len()]",
+  "apres": "&vec![MARGE + 1.0; notes.len()]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_2_au_hasard"
+  ]
+ },
+ {
+  "nom": "ORDRE — « déjà rangé » quand un fil est resté",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "rien && restes.iter().any(Option::is_some)",
+  "apres": "rien && false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_596"
+  ]
+ },
+ {
+  "nom": "ORDRE — la raison ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "std::iter::once(fait).chain(restes.into_iter().flatten())",
+  "apres": "std::iter::once(fait).chain(restes.into_iter().flatten().take(0))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_596"
+  ]
+ }
+]

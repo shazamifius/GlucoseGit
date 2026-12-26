@@ -67,6 +67,7 @@ mod lecteur;
 mod lot;
 mod membranes;
 pub mod mesurer;
+pub mod mettre_en_ordre;
 pub mod miroir_disque;
 mod navigation;
 pub mod noms_de_tableaux;

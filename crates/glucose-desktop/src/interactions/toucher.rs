@@ -162,6 +162,11 @@ impl GlucoseApp {
         }
     }
 
+    /// Un doigt tient déjà l'écran.
+    pub(crate) fn un_doigt_est_pose(&self) -> bool {
+        !self.toucher.doigts.poses.is_empty()
+    }
+
     fn poser_un_doigt(&mut self, id: u64, ici: (f64, f64)) {
         self.plusieurs_a_la_pose(id, ici);
         let doigts = &mut self.toucher.doigts;

@@ -301,7 +301,9 @@ fn test_les_definitions_de_reference_incluent_la_4k() {
 /// dans la mini-carte (1619-1785 × 784-863) ; regardée avant/après, agrandie.
 /// **Puis, le 24/12** (fiche 530) : le fond d'un `code` déborde de moitié moins — 118 pixels, ses deux bords
 /// (325-330 et 361-366 × 246-266) ; regardée avant/après, agrandie.
-const EMPREINTE_TEMOIN: &str = "81b4a7ad14597af1";
+/// **Puis, le 26/12** (ORDRE-2, fiche 587) : la barre du haut porte « Ranger », « Ordonner » y devient « Trier », et chaque mot
+/// tient un pixel de moins à sa droite — rien ne change ailleurs (426-1768 × 7-36) ; regardée avant/après.
+const EMPREINTE_TEMOIN: &str = "8914c07625ab0e49";
 
 #[test]
 fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
@@ -444,7 +446,9 @@ fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
 /// dans la mini-carte (1619-1785 × 784-863) ; regardée avant/après, agrandie.
 /// **Puis, le 24/12** (fiche 530) : le fond d'un `code` déborde de moitié moins — 118 pixels, ses deux bords
 /// (325-330 et 361-366 × 246-266) ; regardée avant/après, agrandie.
-const EMPREINTE_TEMOIN_SELECTION: &str = "ea3b4e157de08329";
+/// **Puis, le 26/12** (ORDRE-2, fiche 587) : la barre du haut porte « Ranger », « Ordonner » y devient « Trier », et chaque mot
+/// tient un pixel de moins à sa droite — rien ne change ailleurs (426-1726 × 7-36) ; regardée avant/après.
+const EMPREINTE_TEMOIN_SELECTION: &str = "f1f0a00fa16741b2";
 
 #[test]
 fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
@@ -583,7 +587,9 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// dans la mini-carte (1619-1785 × 784-863) ; regardée avant/après, agrandie.
 /// **Puis, le 24/12** (fiche 530) : le fond d'un `code` déborde de moitié moins — 118 pixels, ses deux bords
 /// (325-330 et 361-366 × 246-266) ; regardée avant/après, agrandie.
-const EMPREINTE_TEMOIN_MENU: &str = "497a29c2018827cf";
+/// **Puis, le 26/12** (ORDRE-2, fiche 587) : la barre du haut porte « Ranger », « Ordonner » y devient « Trier », et chaque mot
+/// tient un pixel de moins à sa droite — rien ne change ailleurs (426-1726 × 7-36) ; regardée avant/après.
+const EMPREINTE_TEMOIN_MENU: &str = "fe9faa3ebe517747";
 
 #[test]
 #[cfg_attr(

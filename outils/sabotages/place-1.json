@@ -90,8 +90,8 @@
  {
   "nom": "PLACE-1 — la croissance n'est jamais jugée",
   "fichier": "crates/glucose-core/src/store/agents/place.rs",
-  "avant": "        let mut boite = r;\n        for cadre",
-  "apres": "        let mut boite = r;\n        if !boite.left.is_nan() {\n            return true;\n        }\n        for cadre",
+  "avant": "    fn croissance_libre(&self, r: Rect) -> bool {\n",
+  "apres": "    fn croissance_libre(&self, r: Rect) -> bool {\n        if !r.left.is_nan() {\n            return true;\n        }\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

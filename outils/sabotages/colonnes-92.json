@@ -93,8 +93,8 @@
   {
     "nom": "COLONNES-1 le menu n'offre pas de disposer",
     "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
-    "avant": "        Some((MenuAction::Grouper, \"Grouper dans une membrane\", \"\")),\n        Some((MenuAction::DisposerEnColonnes, \"Disposer en colonnes\", \"\")),\n",
-    "apres": "        Some((MenuAction::Grouper, \"Grouper dans une membrane\", \"\")),\n        None,\n",
+    "avant": "        Some((MenuAction::Grouper, \"Grouper dans une membrane\", \"\")),\n        Some((MenuAction::Ranger, \"Ranger\", \"\")),\n        Some((MenuAction::DisposerEnColonnes, \"Disposer en colonnes\", \"\")),\n",
+    "apres": "        Some((MenuAction::Grouper, \"Grouper dans une membrane\", \"\")),\n        Some((MenuAction::Ranger, \"Ranger\", \"\")),\n        None,\n",
     "cmd": [
       "cargo",
       "test",

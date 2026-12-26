@@ -37,7 +37,7 @@
 //! d'abord ce que le journal récolte »*).
 
 use crate::renderer::sens::SensDesTextes;
-use glucose_core::store::journal::{Ecrit, Edit, Main};
+use glucose_core::store::journal::{Ecrit, Edit, Etiquette, Main};
 use glucose_core::types::{Annotation, Project};
 use std::collections::HashSet;
 
@@ -71,6 +71,10 @@ pub(crate) fn des_gestes(
         .collect();
     for (geste, ecrit) in ecrits.iter().enumerate() {
         if ecrit.main != Main::Humain {
+            continue;
+        }
+        // « Ranger » retourne des flèches et déplace des nœuds : ce n'est pas l'humain qui corrige.
+        if ecrit.etiquette == Some(Etiquette::Rangement) {
             continue;
         }
         for edit in &ecrit.transaction.edits {

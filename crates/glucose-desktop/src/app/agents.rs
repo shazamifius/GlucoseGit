@@ -346,28 +346,32 @@ impl GlucoseApp {
             );
             self.temoigner(&d.appel.client, &onglet);
         }
-        // Une photo se lit sur un fil, qui répond lui-même (MCP-VOIR) : après chaque refus, comme le reste.
-        if d.appel.nom == "glucose_voir" {
-            return self.voir_pour_un_agent(d);
-        }
-        // Les gestes d'un nœud aussi : il faut relire toute l'histoire.
-        if d.appel.nom == "glucose_histoire" && d.appel.arguments.get("noeud").is_some() {
-            return self.un_noeud_pour_un_agent(d);
-        }
+        // Ce qui demande un fil répond lui-même : après chaque refus, comme le reste.
+        let Some(d) = self.servir_a_part(d) else {
+            return;
+        };
         let issue = self.executer_dans_sa_portee(&d.appel);
         repondre(d, issue);
     }
 
-    /// **Exécute un appel** sous le nom de son agent (MAIN-1 : ce qu'il écrit porte son nom dans
-    /// l'histoire) et dans sa portée.
+    /// **Exécute un appel** sous le nom de son agent et dans sa portée.
     pub(crate) fn executer_dans_sa_portee(
         &mut self,
         appel: &protocole::Appel,
     ) -> Result<Json, String> {
-        let portee = std::mem::replace(&mut self.lancement.agents.portee, appel.portee);
-        let issue = self.signer_du_nom_de(&appel.client, |app| {
+        self.dans_sa_portee(appel, |app| {
             app.executer_pour_un_agent(&appel.nom, &appel.arguments)
-        });
+        })
+    }
+
+    /// Le geste de cet appel (MAIN-1 : ce qu'il écrit porte le nom de l'agent dans l'histoire), dans sa portée.
+    pub(crate) fn dans_sa_portee(
+        &mut self,
+        appel: &protocole::Appel,
+        geste: impl FnOnce(&mut Self) -> Result<Json, String>,
+    ) -> Result<Json, String> {
+        let portee = std::mem::replace(&mut self.lancement.agents.portee, appel.portee);
+        let issue = self.signer_du_nom_de(&appel.client, geste);
         self.lancement.agents.portee = portee;
         // L'IA qui touche au rideau d'un autre l'apprend, au lieu d'un succès dont rien ne resterait.
         if let Some(qui) = self.store.rideau_refuse.take() {

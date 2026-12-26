@@ -283,6 +283,8 @@ fn test_applique_1_ce_qu_elle_offre_fait_quelque_chose_et_rien_d_autre() {
             Commande::PremierPlan
                 | Commande::ArrierePlan
                 | Commande::DisposerEnColonnes
+                // Elle se calcule sur un fil : son effet vient plus tard.
+                | Commande::Ranger
                 | Commande::Relation(_)
         )
     };

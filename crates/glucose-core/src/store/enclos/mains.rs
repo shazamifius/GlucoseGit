@@ -48,6 +48,7 @@ fn sans_nom(p: &Provenance, moi: &Auteur) -> Provenance {
     Provenance {
         par,
         le: 0,
+        ne: None,
         autres: d_internet.then_some((autre, 0)).into_iter().collect(),
         retire: None,
     }

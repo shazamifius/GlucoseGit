@@ -1,0 +1,254 @@
+[
+ {
+  "nom": "DEPLACER-2 — ceux qui bougeront après gênent",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "            bougent.extend(ordre[k + 1..].iter().map(|j| voulus[*j].id));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "deplacer_593"
+  ]
+ },
+ {
+  "nom": "DEPLACER-2 — tout ce qui bouge s'ignore, arrivé ou non",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "ordre[k + 1..].iter()",
+  "apres": "ordre.iter()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "deplacer_593"
+  ]
+ },
+ {
+  "nom": "DEPLACER-2 — la membrane ne part plus avant ce qui finit dedans",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "        ordre.sort_by_key(|i| self.profondeur_voulue(board_id, voulus, voulus[*i].id));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "deplacer_593"
+  ]
+ },
+ {
+  "nom": "DEPLACER-2 — la profondeur ne lit pas la membrane demandée",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "voulus.iter().find(|v| v.id == m).and_then(|v| v.dans)",
+  "apres": "None::<&str>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "deplacer_593"
+  ]
+ },
+ {
+  "nom": "DEPLACER-2 — nommée, la membrane ne grandit pas pour lui",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "        let vue = self.boite_et_titre(board_id, id)?;\n        let vue = self.sans_son_debord(board_id, (id, vue), m, tableau);\n        self.agrandir_la_membrane_pour(board_id, m, vue)?;\n        Ok(place)",
+  "apres": "        Ok(place)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "deplacer_593"
+  ]
+ },
+ {
+  "nom": "DEPLACER-2 — déjà chez elle, il bouge quand même",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "None if self.maison_de(board_id, id).as_deref() == Some(m) => (boite.left, boite.top),",
+  "apres": "None if false => (boite.left, boite.top),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-2 — un déplacement sans destination passe",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "(None, None) => return Err(Refus::SansDestination(v.id.to_string())),",
+  "apres": "(None, None) => self.lacher(board_id, (0.0, 0.0), &bougent)?,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "deplacer_593"
+  ]
+ },
+ {
+  "nom": "MCP-593 — la réponse ne dit plus la membrane",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": "                    (\"membrane\", membrane),\n",
+  "apres": "                    (\"chez\", membrane),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "MCP-593 — un nœud qui existe doit redire son texte",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": "(None, Some((la, _))) => la.as_str(),",
+  "apres": "(None, Some(_)) => a.requis(\"texte\")?,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "MCP-593 — un post-it redevient un texte",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": "dit.unwrap_or(en_est_un)",
+  "apres": "dit.unwrap_or(en_est_un && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "MCP-593 — le mode ne s'écrit pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": "                partir::le_mode(s, board, &id, mode);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "MCP-593 — étirée, elle ne grandit pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/partir.rs",
+  "avant": "        s.etirer_pour_contenir(board, id, &mut Vec::new());\n",
+  "apres": "        let _ = board;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "MCP-593 — les fils ne sont plus rangés par date",
+  "fichier": "crates/glucose-desktop/src/agents/executer/fils.rs",
+  "avant": "        fils.sort_by_key(|(le, _)| std::cmp::Reverse(*le));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "MCP-593 — les fils d'ailleurs passent aussi",
+  "fichier": "crates/glucose-desktop/src/agents/executer/fils.rs",
+  "avant": "if !dans.is_none_or(ici) {",
+  "apres": "if false && !dans.is_none_or(ici) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "MCP-593 — le dernier mot est celui du premier",
+  "fichier": "crates/glucose-desktop/src/agents/executer/fils.rs",
+  "avant": "noeuds.iter().max_by_key(|d| le(d))",
+  "apres": "noeuds.iter().min_by_key(|d| le(d))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "MCP-VOIR-2 — la membrane montre aussi le reste",
+  "fichier": "crates/glucose-core/src/store/selection.rs",
+  "avant": "            _ => dedans.contains(a.id()),",
+  "apres": "            _ => true,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mcp_voir_593"
+  ]
+ },
+ {
+  "nom": "MCP-VOIR-2 — l'image ne dit pas où elle est",
+  "fichier": "crates/glucose-desktop/src/persist/export/png.rs",
+  "avant": "            -self.vue.x / e,",
+  "apres": "            self.vue.x / e,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mcp_voir_593"
+  ]
+ },
+ {
+  "nom": "MCP-VOIR-2 — « cote » ne compte plus",
+  "fichier": "crates/glucose-desktop/src/agents/voir/tableau.rs",
+  "avant": "taille_pour(entiere, cote)",
+  "apres": "taille_pour(entiere, cote.filter(|_| false))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mcp_voir_593"
+  ]
+ }
+]

@@ -92,7 +92,8 @@ impl GlucoseApp {
             }
             // Jamais deux fois : là où le système simule encore leur souris, elle suffit (fiche 212).
             WindowEvent::Touch(doigt) if !self.toucher.souris_simulee => {
-                if doigt.phase == winit::event::TouchPhase::Started {
+                // Le premier doigt appuie comme la souris, et trouve lui-même le message sous lui.
+                if doigt.phase == winit::event::TouchPhase::Started && self.un_doigt_est_pose() {
                     self.un_geste_lit_le_message();
                 }
                 self.toucher(doigt);

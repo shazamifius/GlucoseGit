@@ -3,8 +3,10 @@
 //! rectifications regarde (RECTIF-1, fiche 110). Extrait du journal, qui passait ses six cents
 //! lignes.
 
-use super::{Edit, Transaction};
+use super::{Edit, Slot, Transaction};
 use crate::persist::histoire::Auteur;
+use crate::store::mettre_en_ordre::retourner;
+use crate::types::Annotation;
 use std::collections::HashSet;
 
 /// **Qui fait un geste** (MAIN-1) : l'humain devant Glucose, ou un agent — sous le nom que son
@@ -68,6 +70,10 @@ pub fn nom_d_un_programme_d_ici(declare: &str) -> String {
 /// est à lui ; celle que l'humain pose, change ou retire devient sienne ; une annotation retirée
 /// n'est plus à personne. Un agent qui change ce que l'humain a fait ne le lui prend pas.
 ///
+/// **Une flèche qui suit ses nœuds ne change pas de main** (fiche 593) : déplacer n'est pas écrire. « Ranger » la retourne, et
+/// ses points de passage suivent ; ce qu'elle relie, sa relation et ses mots sont les mêmes. Seule la main qui la prend, elle,
+/// en fait un jugement.
+///
 /// Rend **ce que l'humain vient de reprendre aux agents** (RECTIF-1, fiche 110) : les nœuds qui
 /// étaient à un agent, et que ce geste de l'humain change ou retire — là où il corrige l'IA.
 pub fn suivre_les_mains(
@@ -77,9 +83,12 @@ pub fn suivre_les_mains(
 ) -> Vec<String> {
     let mut repris = Vec::new();
     for edit in &transaction.edits {
-        let Edit::Annotation { slot, .. } = edit else {
+        let Edit::Annotation { board, slot } = edit else {
             continue;
         };
+        if elle_suit(transaction, board, slot) {
+            continue;
+        }
         let Some(id) = slot
             .after
             .as_deref()
@@ -97,6 +106,63 @@ pub fn suivre_les_mains(
         }
     }
     repris
+}
+
+/// **Cette flèche ne fait-elle que suivre ses nœuds ?** Rien d'elle n'a changé que son tracé, et le geste l'a retournée d'un
+/// bloc — ce qu'aucune main ne fait, un bout se tire à la fois —, ou il a déplacé ce qu'elle tient.
+fn elle_suit(t: &Transaction, tableau: &str, slot: &Slot<Annotation>) -> bool {
+    let (Some(avant), Some(apres)) = (slot.before.as_deref(), slot.after.as_deref()) else {
+        return false;
+    };
+    let mut retournee = avant.clone();
+    retourner(&mut retournee);
+    let tient = |a: &Annotation| match a {
+        Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        } => source_id != target_id,
+        _ => false,
+    };
+    tient(avant)
+        && (au_trace_pres(retournee, apres)
+            || au_trace_pres(avant.clone(), apres) && ses_bouts_ont_bouge(t, tableau, slot.index))
+}
+
+/// La même flèche, son tracé mis à part.
+fn au_trace_pres(mut avant: Annotation, apres: &Annotation) -> bool {
+    if let (
+        Annotation::Arrow {
+            x,
+            y,
+            x2,
+            y2,
+            waypoints,
+            ..
+        },
+        Annotation::Arrow {
+            x: a,
+            y: b,
+            x2: c,
+            y2: d,
+            waypoints: points,
+            ..
+        },
+    ) = (&mut avant, apres)
+    {
+        (*x, *y, *x2, *y2) = (*a, *b, *c, *d);
+        waypoints.clone_from(points);
+    }
+    avant == *apres
+}
+
+fn ses_bouts_ont_bouge(t: &Transaction, tableau: &str, rang: usize) -> bool {
+    t.edits.iter().any(|e| match e {
+        Edit::Translation { board, bouts, .. } => {
+            board == tableau && bouts.iter().any(|(r, _)| *r as usize == rang)
+        }
+        _ => false,
+    })
 }
 
 /// **Un geste appliqué, et la main qui l'a fait** : ce que la file de sortie porte (JRN-5,
@@ -119,3 +185,7 @@ pub struct Ecrit {
     /// `None` hors d'un canevas partagé.
     pub nom: Option<String>,
 }
+
+#[cfg(test)]
+#[path = "mains_tests.rs"]
+mod tests;

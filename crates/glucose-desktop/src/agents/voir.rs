@@ -22,6 +22,8 @@ use crate::renderer::photo::Pyramide;
 use std::sync::{mpsc, Arc};
 use tiny_skia::{FilterQuality, Pixmap, PixmapPaint, Transform};
 
+mod tableau;
+
 /// Le côté d'un « patch » de la vision de Claude : une image coûte ⌈l/28⌉ × ⌈h/28⌉ jetons.
 const PATCH: u32 = 28;
 /// Le plus long côté qu'un modèle de Claude lit sans réduire l'image (le palier standard).
@@ -192,13 +194,35 @@ pub(super) fn photo_demandee(
     let src = adresse(texte("tableau"), id)
         .filter(|s| !s.is_empty())
         .ok_or_else(|| format!("« {id} » n'est pas une photo ici"))?;
-    let cote = (a.get("cote").and_then(Json::as_f64))
+    Ok(((id.to_string(), src), cote_voulu(a)))
+}
+
+/// Le plus long côté que l'appel demande, en pixels.
+fn cote_voulu(a: &Json) -> Option<u32> {
+    (a.get("cote").and_then(Json::as_f64))
         .filter(|c| c.is_finite() && *c >= 1.0)
-        .map(|c| c as u32);
-    Ok(((id.to_string(), src), cote))
+        .map(|c| c as u32)
 }
 
 impl crate::app::GlucoseApp {
+    /// **Ce qui se lit ou se calcule sur un fil**, qui répond lui-même : une photo (MCP-VOIR), les gestes d'un nœud, un
+    /// rangement (ORDRE-2). Rend la demande si elle se sert tout de suite.
+    pub(crate) fn servir_a_part(
+        &mut self,
+        d: crate::agents::Demande,
+    ) -> Option<crate::agents::Demande> {
+        match d.appel.nom.as_str() {
+            "glucose_voir" if d.appel.arguments.get("id").is_none() => self.montrer_un_tableau(d),
+            "glucose_voir" => self.voir_pour_un_agent(d),
+            "glucose_histoire" if d.appel.arguments.get("noeud").is_some() => {
+                self.un_noeud_pour_un_agent(d);
+            }
+            "glucose_mettre_en_ordre" => self.ordre_pour_un_agent(d),
+            _ => return Some(d),
+        }
+        None
+    }
+
     /// **Une IA demande à voir une photo** : le nœud se trouve ici, dans la boucle ; la photo se
     /// lit sur un fil, qui répond.
     pub(crate) fn voir_pour_un_agent(&mut self, d: crate::agents::Demande) {

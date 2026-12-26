@@ -4,11 +4,14 @@
 //! sites d'émission pour que cette règle ne se perde pas. Un bouton dont l'action n'existe
 //! pas est absent ou grisé (fiche 05 § 5.4) ; il n'annonce jamais ce qu'il ne fait pas.
 
+use super::question::Rangee;
 use super::visible::Visible;
 use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
+use glucose_core::store::mettre_en_ordre::Fait;
 use glucose_core::store::Store;
+use glucose_core::types::Viewport;
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Stroke, Transform};
@@ -23,6 +26,30 @@ pub struct Toast {
     /// **Un message sur ses données** : bordé et écrit au jaune d'alerte,
     /// comme l'avertissement (`docs/style.md`, l'accent « alerte douce »).
     pub alerte: bool,
+    /// **Un bouton « Revenir »** dans le message (REVENIR-1, fiche 594) : le rangement qu'il raconte. Lui seul se défait par
+    /// là, jamais un autre geste venu depuis.
+    pub revenir: Option<Box<ARevenir>>,
+}
+
+/// **Un rangement dont on peut revenir** : ce qu'il a fait, et son rang dans la pile d'annulation
+/// ([`Store::rang_d_annulation`]).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ARevenir {
+    pub rang: u64,
+    pub fait: Fait,
+    /// La vue d'avant, quand le rangement en a changé : sans elle, tout revient hors de l'écran.
+    pub vue: Option<Viewport>,
+}
+
+/// Ce qu'un appui a trouvé sous lui quand un message à lire est tombé ([`super::UiState::un_geste`]).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Trouve {
+    /// Il était ailleurs : l'appui continue.
+    Ailleurs,
+    /// Sur le message : il le ferme, et ne va pas plus loin.
+    Message,
+    /// Sur « Revenir » : ce rangement se défait.
+    Revenir(Box<ARevenir>),
 }
 
 /// **Combien de temps un message reste.**
@@ -59,6 +86,7 @@ impl Toast {
             montre_depuis: Cell::new(None),
             vie: Vie::Passe(Duration::from_millis(Self::DURATION_MS)),
             alerte: false,
+            revenir: None,
         }
     }
 
@@ -67,6 +95,14 @@ impl Toast {
         Self {
             vie: Vie::JusquAuGeste,
             ..Self::new(message)
+        }
+    }
+
+    /// **Un geste raconté, et le bouton qui le défait** : il reste jusqu'au geste suivant.
+    pub fn a_revenir(message: impl Into<String>, rangement: ARevenir) -> Self {
+        Self {
+            revenir: Some(Box::new(rangement)),
+            ..Self::a_lire(message)
         }
     }
 
@@ -159,43 +195,86 @@ impl super::UiState {
     }
 
     /// Où se pose le message, tel qu'il se dessine.
-    pub(crate) fn boite_du_message(
+    pub(crate) fn pose_du_message(
         &self,
         ecran: (f32, f32),
         store: &Store,
         typo: &Typography,
-    ) -> Option<(f32, f32, f32, f32)> {
-        let t = self.current_toast.as_ref()?;
+    ) -> Option<Pose> {
         let visible = self.ecran_visible(ecran);
         let sous = self.sous_les_barres(store);
         let bas = bas_du_toast(sous, typo, (visible, self.scale_factor));
-        Some(placer_le_toast(&t.message, typo, (visible, bas), self.scale_factor).0)
+        (self.current_toast.as_ref()).map(|t| t.placer(typo, (visible, bas), self.scale_factor))
     }
 
     /// **Un geste de la main** — un appui, une touche, un doigt : le message qui l'attendait,
-    /// déjà vu, tombe. `appui` dit où la main appuie, et la taille de l'écran : rend
-    /// `Some(true)` si elle appuie sur lui — elle le ferme, et ne va pas plus loin ;
-    /// `Some(false)` s'il tombe ; `None` s'il n'y avait rien à lire. Un message qui passe s'en va de lui-même : seul un appui
+    /// déjà vu, tombe. `appui` dit où la main appuie, et la taille de l'écran. Rend ce qu'elle a
+    /// trouvé sous elle ; `None` s'il n'y avait rien à lire. Un message qui passe s'en va de lui-même : seul un appui
     /// sur lui le ferme avant (🐞 364, jamais jusqu'au canevas).
     pub fn un_geste(
         &mut self,
         appui: Option<((f32, f32), (f32, f32))>,
         store: &Store,
         typo: &Typography,
-    ) -> Option<bool> {
+    ) -> Option<Trouve> {
         let t = self.current_toast.as_ref().filter(|t| t.se_voit())?;
-        let dessus = appui.is_some_and(|((x, y), ecran)| {
-            let boite = self.boite_du_message(ecran, store, typo);
-            boite.is_some_and(|(gauche, haut, l, h)| {
-                (gauche..=gauche + l).contains(&x) && (haut..=haut + h).contains(&y)
-            })
+        let (sur_lui, sur_revenir) = appui.map_or((false, false), |((x, y), ecran)| {
+            let Some(pose) = self.pose_du_message(ecran, store, typo) else {
+                return (false, false);
+            };
+            // Un doigt vise un peu à côté d'une pilule de 36 points : autant de marge que le message en laisse au bord.
+            let marge = 4.0 * crate::theme::clamp_ui_scale(self.scale_factor);
+            let dans = |(gauche, haut, l, h): Rangee, m: f32| {
+                (gauche..=gauche + l + m).contains(&x) && (haut - m..=haut + h + m).contains(&y)
+            };
+            let bouton = pose.bouton.is_some_and(|b| dans(b, marge));
+            (dans(pose.pilule, 0.0), bouton)
         });
         // Un message qui passe ne tombe que si on le touche ; ce toucher s'arrête à lui.
-        if !dessus && !t.tombe_au_geste() {
+        if !sur_lui && !sur_revenir && !t.tombe_au_geste() {
             return None;
         }
-        self.current_toast = None;
-        Some(dessus)
+        let revenir = self.current_toast.take().and_then(|t| t.revenir);
+        Some(match revenir.filter(|_| sur_revenir) {
+            Some(rangement) => Trouve::Revenir(rangement),
+            None if sur_lui => Trouve::Message,
+            None => Trouve::Ailleurs,
+        })
+    }
+}
+
+/// Ce que dit le bouton d'un message.
+const REVENIR: &str = "Revenir";
+
+/// **Un message placé** : sa pilule, chaque ligne avec le haut de son texte, et la place de son bouton.
+pub(crate) struct Pose {
+    pub pilule: Rangee,
+    pub lignes: Vec<(String, f32)>,
+    pub bouton: Option<Rangee>,
+}
+
+impl Toast {
+    /// Sa place à l'écran. Le bouton tient le bout droit de la pilule, sur toute sa hauteur ; le message se coupe plus tôt.
+    pub(crate) fn placer(
+        &self,
+        typo: &Typography,
+        (visible, bas): (Visible, f32),
+        scale: f32,
+    ) -> Pose {
+        let s = crate::theme::clamp_ui_scale(scale);
+        let large = match self.revenir {
+            Some(_) => typo.measure_text(REVENIR, 13.0 * s, Face::Bold).0 + 2.0 * 16.0 * s,
+            None => 0.0,
+        };
+        let (pilule, lignes) =
+            poser_les_lignes(&self.message, typo, (visible, bas), (scale, large));
+        let (x, y, l, h) = pilule;
+        let bouton = (large > 0.0).then_some((x + l - large, y, large, h));
+        Pose {
+            pilule,
+            lignes,
+            bouton,
+        }
     }
 }
 
@@ -263,16 +342,18 @@ pub(crate) fn bas_du_toast(
 /// marges, le message se **coupe en lignes** (WRAP-1) au lieu de sortir de l'écran : sur un
 /// téléphone de 360 points, « Glucose reçoit les images et les liens : ce partage n'en porte
 /// aucun » en fait 450 (fiche 56).
-pub(crate) fn placer_le_toast(
+///
+/// `bouton` : la largeur gardée au bout droit, zéro sans bouton.
+fn poser_les_lignes(
     message: &str,
     typo: &Typography,
     (visible, bas): (Visible, f32),
-    scale: f32,
-) -> (crate::ui::question::Rangee, Vec<(String, f32)>) {
+    (scale, bouton): (f32, f32),
+) -> (Rangee, Vec<(String, f32)>) {
     let w = visible.w;
     let s = crate::theme::clamp_ui_scale(scale);
     let (corps, pad_x, une_ligne) = (13.0 * s, 20.0 * s, 36.0 * s);
-    let largeur_max = (w - 2.0 * (16.0 * s + pad_x)).max(corps);
+    let largeur_max = (w - 2.0 * (16.0 * s + pad_x) - bouton).max(corps);
     let avance = |_: usize, c: char| typo.advance(c, corps, Face::Regular);
     let lignes: Vec<String> = crate::renderer::wrap::wrap_paragraph(message, largeur_max, avance)
         .into_iter()
@@ -284,7 +365,7 @@ pub(crate) fn placer_le_toast(
         .map(|l| typo.measure_text(l, corps, Face::Regular).0)
         .fold(0.0f32, f32::max);
     let (toast_w, toast_h) = (
-        large + 2.0 * pad_x,
+        large + 2.0 * pad_x + bouton,
         une_ligne + (lignes.len().max(1) - 1) as f32 * pas,
     );
     let (toast_x, toast_y) = super::bas::poser(visible, s, (toast_w, toast_h), bas);
@@ -312,8 +393,8 @@ pub fn render_toast(
         return;
     }
     let s = crate::theme::clamp_ui_scale(scale);
-    let ((toast_x, toast_y, toast_w, toast_h), lignes) =
-        placer_le_toast(&toast.message, typo, (visible, bas), scale);
+    let pose = toast.placer(typo, (visible, bas), scale);
+    let (toast_x, toast_y, toast_w, toast_h) = pose.pilule;
 
     // L'alerte : bordée et écrite au jaune, sur le fond de la chrome (l'avertissement).
     let (bord, encre) = match toast.alerte {
@@ -338,7 +419,16 @@ pub fn render_toast(
         pixmap.tracer(&path, &border_paint, &stroke, Transform::identity());
     }
 
-    for (ligne, haut) in &lignes {
+    if let Some(bouton) = pose.bouton {
+        dessiner_le_bouton(
+            pixmap,
+            bouton,
+            typo,
+            (fondue(bord, alpha), fondue(encre, alpha)),
+            s,
+        );
+    }
+    for (ligne, haut) in &pose.lignes {
         typo.draw_text(
             pixmap,
             ligne,
@@ -351,6 +441,50 @@ pub fn render_toast(
             },
         );
     }
+}
+
+/// « Revenir », en gras, un trait entre le message et lui.
+fn dessiner_le_bouton(
+    pixmap: &mut PixmapMut,
+    (x, y, _, h): Rangee,
+    typo: &Typography,
+    (bord, encre): (Color, Color),
+    s: f32,
+) {
+    let mut trait_fin = PathBuilder::new();
+    trait_fin.move_to(x, y);
+    trait_fin.line_to(x, y + h);
+    if let Some(chemin) = trait_fin.finish() {
+        let mut encre_du_trait = Paint::default();
+        encre_du_trait.set_color(bord);
+        let stroke = Stroke {
+            width: 1.0 * s,
+            ..Default::default()
+        };
+        pixmap.tracer(&chemin, &encre_du_trait, &stroke, Transform::identity());
+    }
+    let style = TextStyle {
+        size: 13.0 * s,
+        color: encre,
+        face: Face::Bold,
+    };
+    typo.draw_text(
+        pixmap,
+        REVENIR,
+        x + 16.0 * s,
+        y + (h - 13.0 * s) / 2.0,
+        style,
+    );
+}
+
+#[cfg(test)]
+pub(crate) fn placer_le_toast(
+    message: &str,
+    typo: &Typography,
+    ou: (Visible, f32),
+    scale: f32,
+) -> (Rangee, Vec<(String, f32)>) {
+    poser_les_lignes(message, typo, ou, (scale, 0.0))
 }
 
 #[cfg(test)]
@@ -409,6 +543,41 @@ mod tests {
                 "« {ligne} » déborde de la pilule"
             );
         }
+    }
+
+    /// **REVENIR-1 — le bouton tient dans la pilule, et la pilule dans l'écran**, au bureau comme au téléphone ; le message ne
+    /// passe jamais sous lui.
+    #[test]
+    fn toast_594_le_bouton_tient_dans_l_ecran() {
+        let typo = Typography::new();
+        let toast = Toast::a_revenir(
+            "35 fils rangés, 349 nœuds déplacés sur ce tableau",
+            ARevenir::default(),
+        );
+        for (ecran, echelle) in [((1440.0, 900.0), 1.0), ((720.0, 1600.0), 2.0)] {
+            let pose = toast.placer(&typo, (Visible::nu(ecran), ecran.1), echelle);
+            let (x, y, l, h) = pose.pilule;
+            let (bx, by, bl, bh) = pose.bouton.expect("un bouton");
+            assert!(
+                x >= 16.0 * echelle && x + l <= ecran.0 - 16.0 * echelle,
+                "{ecran:?}"
+            );
+            assert!(
+                (bx + bl - x - l).abs() < 0.01 && by == y && bh == h,
+                "{ecran:?}"
+            );
+            for (ligne, _) in &pose.lignes {
+                let large = typo.measure_text(ligne, 13.0 * echelle, Face::Regular).0;
+                assert!(
+                    x + 20.0 * echelle + large <= bx,
+                    "« {ligne} » passe sous le bouton"
+                );
+            }
+        }
+        assert!(Toast::a_lire("x")
+            .placer(&typo, (Visible::nu((1440.0, 900.0)), 900.0), 1.0)
+            .bouton
+            .is_none());
     }
 
     /// Vu au téléphone : « … tes documents. ; « Carnet 2 » est rangé ».

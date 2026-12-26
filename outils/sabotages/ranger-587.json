@@ -1,0 +1,548 @@
+[
+ {
+  "nom": "ORDRE — l'air ne compte plus",
+  "fichier": "crates/glucose-core/src/layout/resserrer/devant.rs",
+  "avant": "[fin + self.airs[a], fin]",
+  "apres": "[fin, fin]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — l'ordre de l'autre axe se perd",
+  "fichier": "crates/glucose-core/src/layout/resserrer/devant.rs",
+  "avant": "suivi[0])\n",
+  "apres": "RIEN_ENCORE.min(suivi[0]))\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — une égalité se départage au bruit",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "separe(a, b, 0, true).0 + RIEN)",
+  "apres": "separe(a, b, 0, true).0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — on dérange pour un rien",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "const VAUT_LA_PEINE: f64 = 0.1;",
+  "apres": "const VAUT_LA_PEINE: f64 = 0.0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — un niveau rangé se resserre quand même",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "        if ecarte.bien_range() {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — en hauteur, plus d'alignement",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "                1 => bord.unwrap_or(bouts),",
+  "apres": "                1 => bouts,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — une réponse suffit à faire un fil",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/fils.rs",
+  "avant": "        && 2 * dits >= entre_mains\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — une flèche qui dit autre chose passe",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/fils.rs",
+  "avant": "    !groupe.iter().any(|l| l.autre_mot)\n        && dits > 0",
+  "apres": "    dits > 0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — un fil sans « Répondre »",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/fils.rs",
+  "avant": "        && dits > 0\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — une suite joint n'importe quoi",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/fils.rs",
+  "avant": "        && suites.all(|l| [l.de, l.vers].map(|i| vrais.contains(&repondus.tete(i))) == [true, true])",
+  "apres": "        && suites.all(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — l'ordre de la main se perd",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/fils.rs",
+  "avant": "    let mut poses: Vec<usize> = colonne(arbre, &membres);",
+  "apres": "    let mut poses: Vec<usize> = Vec::new();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — une membrane de notes se range",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "        if dans.is_some() && sans_rien {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — un nœud verrouillé ne retient rien",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/murs.rs",
+  "avant": "encres.any(|e| immobiles.iter().any(|r| r.overlaps(e)))",
+  "apres": "encres.any(|e| immobiles.iter().any(|r| r.overlaps(e)) && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — l'ancre n'est plus ce qui est verrouillé",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "ramene_a(&repere).contourne",
+  "apres": "a_l_origine().contourne",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — un nœud neuf pousse la colonne",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "        let vus = if en_colonne.is_empty() {",
+  "apres": "        let vus = if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — une photo quitte sa légende",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "                ensemble.joindre(a, b);\n",
+  "apres": "                let _ = (a, b);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — une minimisée change de taille",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "        if self.arbre.noeuds[m].sorte == Sorte::Membrane {",
+  "apres": "        if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — la membrane ne se referme pas",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "        let (coin, taille) = if reste && dans_ses_bords && !retreci {",
+  "apres": "        let (coin, taille) = if reste && dans_ses_bords {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — un fil à cheval se range",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "f.iter().all(|i| chez(i) == chez(&f[0]))",
+  "apres": "f.iter().all(|i| chez(i) == chez(i))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — une relation se retourne",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "            predicate: None,\n            ..\n        } => matches!",
+  "apres": "            ..\n        } => matches!",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — un tableau changé s'écrit",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre.rs",
+  "avant": "        (de == boite).then_some(",
+  "apres": "        true.then_some(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — un nœud parti passe",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre.rs",
+  "avant": "    if !attendus.is_empty() {",
+  "apres": "    if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — les points de passage restent",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre.rs",
+  "avant": "                suivre_le_milieu(&mut apres, (de.0 + vers.0) / 2.0, (de.1 + vers.1) / 2.0);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — les voisines ne s'écartent pas",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre.rs",
+  "avant": "            self.pousser_en_ecrivant(board_id, &mut origines, m);",
+  "apres": "            let _ = (&mut origines, m);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — une boucle de membranes cache la sienne",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/arbre.rs",
+  "avant": "            .take_while(move |p| *p != i)\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — le tableau a changé : le calcul ne repart pas sur son fil",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "        if perime && o.essais < ESSAIS {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_594"
+  ]
+ },
+ {
+  "nom": "ORDRE — un second appui calcule deux fois",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "        if self.attentes.ordres.iter().any(|o| o.pour.is_none()) {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_587"
+  ]
+ },
+ {
+  "nom": "ORDRE — un autre document reçoit le calcul",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.attentes.ordres.clear();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_587"
+  ]
+ },
+ {
+  "nom": "ORDRE — une paire au bord des deux axes n'est sur aucun",
+  "fichier": "crates/glucose-core/src/layout/resserrer/devant.rs",
+  "avant": "            _ => AU_BORD - RIEN,",
+  "apres": "            _ => -1000.0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — le balai lâche un bloc trop tôt",
+  "fichier": "crates/glucose-core/src/layout/resserrer/devant.rs",
+  "avant": " + large > y[k]",
+  "apres": " > y[k] + large",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — le bord posé le plus proche n'est cherché que d'un côté",
+  "fichier": "crates/glucose-core/src/layout/resserrer/devant.rs",
+  "avant": "[avant.filter(|p| p.0 >= bas), apres]",
+  "apres": "[None, apres]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — un schéma garde ce qu'il recouvre",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "if mur { None } else { ecarter(&places, MARGE) }",
+  "apres": "if true || mur { None } else { ecarter(&places, MARGE) }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — les groupes ne se refont pas après s'être écartés",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/plan.rs",
+  "avant": "for sous in self.qui_se_tiennent(&rangs, &places) {",
+  "apres": "for sous in [(0..rangs.len()).collect::<Vec<usize>>()] {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — un « Ranger » passe pour une correction de l'humain",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre.rs",
+  "avant": "self.end_live_edit_etiquete(Etiquette::Rangement);",
+  "apres": "{ let _ = Etiquette::Rangement; self.end_live_edit(); }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_587"
+  ]
+ },
+ {
+  "nom": "ORDRE — deux « Ranger » se défont d'un coup",
+  "fichier": "crates/glucose-core/src/store/journal/pas.rs",
+  "avant": "(Self::Naissance(_) | Self::Rangement, _) => false,",
+  "apres": "(Self::Naissance(_), _) => false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_"
+  ]
+ },
+ {
+  "nom": "ORDRE — un nœud sorti revient",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/sortis.rs",
+  "avant": "dehors.insert(s.noeud.id().to_string());",
+  "apres": "let _ = &dehors;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_587"
+  ]
+ },
+ {
+  "nom": "ORDRE — un « Ranger » défait compte encore",
+  "fichier": "crates/glucose-core/src/store/mettre_en_ordre/sortis.rs",
+  "avant": "    rangements.retain(|rang, _| !defait(*rang));\n",
+  "apres": "    let _ = defait;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_587"
+  ]
+ },
+ {
+  "nom": "ORDRE — l'écrit d'un rangement se lit comme une correction",
+  "fichier": "crates/glucose-desktop/src/agents/executer/temps.rs",
+  "avant": "        .filter(|n| !est_un_rangement(o.auteurs.get(&n.auteur), &n.texte))\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_587"
+  ]
+ },
+ {
+  "nom": "ORDRE — rien ne se pose tant que la main ne bouge pas",
+  "fichier": "crates/glucose-desktop/src/app/reveil.rs",
+  "avant": "        self.poursuivre_les_ordres();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_587_la_commande"
+  ]
+ }
+]

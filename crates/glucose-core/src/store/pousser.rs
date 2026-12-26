@@ -21,6 +21,7 @@ use super::zones::ECART;
 use super::Store;
 use crate::geometry::Rect;
 use crate::types::{Annotation, Board};
+use std::collections::HashSet;
 
 /// **Ce que la loi de la fiche 145 lit d'un nœud** : son nom, sa boîte, sa membrane — un nœud, ou un
 /// nœud vu à sa place d'origine ([`AOrigine`]), jamais une copie du tableau (une annotation pèse
@@ -400,6 +401,17 @@ impl Store {
         origines: &mut Vec<(String, Rect)>,
         id: &str,
     ) {
+        self.pousser_autour(board_id, origines, id, &HashSet::new());
+    }
+
+    /// [`pousser_en_ecrivant`](Self::pousser_en_ecrivant), sans bouger `tenus` : chacun d'eux est un mur.
+    pub(in crate::store) fn pousser_autour(
+        &mut self,
+        board_id: &str,
+        origines: &mut Vec<(String, Rect)>,
+        id: &str,
+        tenus: &HashSet<String>,
+    ) {
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
             return;
         };
@@ -409,7 +421,10 @@ impl Store {
         else {
             return;
         };
-        let depart = a_l_origine(b, origines);
+        let mut depart = a_l_origine(b, origines);
+        for n in depart.iter_mut().filter(|n| tenus.contains(n.id)) {
+            n.mur = true;
+        }
         let faits = pousser_en_ecrivant(&depart, id, neuve);
         let touches = retenir_les_poussees(&depart, &faits, origines, id);
         self.ecrire_les_poussees(board_id, touches);

@@ -276,6 +276,11 @@ impl GlucoseApp {
         match action {
             UiAction::SelectTool(tool) => self.ui.active_tool = tool,
             UiAction::AddImages => self.pick_and_import_images(),
+            // Le bouton range toujours quelque chose : le tableau, si ce qui est choisi n'est dans aucune membrane.
+            UiAction::Ranger => {
+                let dans = self.store.a_mettre_en_ordre().unwrap_or_default();
+                self.mettre_en_ordre(dans);
+            }
             UiAction::Organize => self.dock_manager.toggle_tab(TabId::Organize),
             UiAction::ToggleTimer => self.dock_manager.toggle_tab(TabId::Pomodoro),
             UiAction::ToggleTimeMachine => self.basculer_la_machine(),
@@ -362,5 +367,6 @@ fn se_fait_dans_le_passe(action: &UiAction) -> bool {
         A::ListeDesOnglets | A::DireLeTemoin(_) | A::Rien => true,
         A::SelectTool(_) | A::AddImages | A::ExportMenu | A::CreerUnRideau => false,
         A::ChangerLeMode(_) | A::CloseBoard(_) | A::AddBoard | A::AQuiEstLeRideau => false,
+        A::Ranger => false,
     }
 }

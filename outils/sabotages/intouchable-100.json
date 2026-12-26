@@ -254,8 +254,8 @@
  {
   "nom": "MESSAGE-100 un geste ne le ferme pas",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "        self.current_toast = None;\n        Some(dessus)",
-  "apres": "        Some(dessus)",
+  "avant": "self.current_toast.take().and_then(|t| t.revenir)",
+  "apres": "self.current_toast.as_ref().and_then(|t| t.revenir.clone())",
   "cmd": [
    "cargo",
    "test",
@@ -272,8 +272,8 @@
  {
   "nom": "MESSAGE-100 l'appui sur lui n'est pas reconnu",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "(gauche..=gauche + l).contains(&x) && (haut..=haut + h).contains(&y)",
-  "apres": "false && (gauche..=gauche + l).contains(&x) && (haut..=haut + h).contains(&y)",
+  "avant": "None if sur_lui => Trouve::Message,",
+  "apres": "None if false && sur_lui => Trouve::Message,",
   "cmd": [
    "cargo",
    "test",
@@ -344,8 +344,8 @@
  {
   "nom": "MESSAGE-100 l'appui sur lui va plus loin",
   "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "            if dessus {\n                return;\n            }\n",
-  "apres": "",
+  "avant": "Trouve::Message => return,",
+  "apres": "Trouve::Message => {}",
   "cmd": [
    "cargo",
    "test",
