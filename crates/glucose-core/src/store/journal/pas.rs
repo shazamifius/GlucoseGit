@@ -46,6 +46,8 @@ pub enum Placeur {
     Aligner,
     Distribuer,
     Empiler,
+    /// Une IA, qui donne à des nœuds la place qu'elle a calculée (🐞 382).
+    Deplacer,
 }
 
 impl Placeur {

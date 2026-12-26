@@ -218,3 +218,75 @@ fn ranger_380_des_colonnes_croisees_se_retirent() {
         assert_eq!(dit, (!une_ia).then(|| phrase.to_string()));
     }
 }
+
+/// Ce que cette IA lit de cet appel.
+fn demander(app: &mut GlucoseApp, client: &str, outil: &str, arguments: &str) -> Json {
+    let appel = protocole::Appel {
+        id: Json::Nul,
+        nom: outil.into(),
+        arguments: Json::lire(arguments).expect("JSON"),
+        client: client.into(),
+        moderne: true,
+        portee: Default::default(),
+    };
+    app.executer_dans_sa_portee(&appel).expect("fait")
+}
+
+/// Les nœuds qu'une réponse dit retirés, et leur place.
+fn retires(dit: &Json) -> Vec<(String, f64)> {
+    let liste = dit.get("retires").and_then(|r| r.get("noeuds"));
+    (liste.and_then(Json::as_liste).unwrap_or_default().iter())
+        .map(|n| {
+            let id = n.get("id").and_then(Json::as_str).expect("un nom");
+            (
+                id.to_string(),
+                n.get("x").and_then(Json::as_f64).expect("x"),
+            )
+        })
+        .collect()
+}
+
+/// **Deux IA envoient le même nœud au même endroit** (🐞 382) : il y va une fois. La seconde l'apprend à son appel suivant, une
+/// fois, et elle seule ; ce qui l'a croisée n'est pas caché derrière son retrait.
+#[test]
+fn ranger_382_un_deplacement_d_ia_croise_se_retire_et_s_apprend() {
+    let (mut app, mut n) = un_fil_partage();
+    let avant = boite(&app, "r9").left;
+    let r8 = boite(&app, "r8").left;
+    let deux = r#"{"noeuds":[{"id":"r9","x":20000,"y":3000},{"id":"r8","x":15000,"y":3000}]}"#;
+    demander(&mut app, "une IA", "glucose_deplacer", deux);
+    assert_eq!(boite(&app, "r9").left, 20_000.0);
+    let bob = le_pas_de_bob(&app, "r9");
+    la_salle_repond(&mut app, &mut n, vec![bob]);
+    assert_eq!(app.dire_les_rangements_retires(), None, "rien à l'écran");
+    let ici = (boite(&app, "r9").left, boite(&app, "r8").left);
+    assert_eq!(ici, (avant + 40.0, r8), "le pas de Bob, seul");
+
+    let autre = demander(&mut app, "une autre", "glucose_quoi_de_neuf", "{}");
+    assert_eq!(retires(&autre), [], "ce n'est pas la sienne");
+    let dit = demander(&mut app, "une IA", "glucose_quoi_de_neuf", "{}");
+    let attendus = [("r8".to_string(), r8), ("r9".to_string(), avant + 40.0)];
+    let mut lus = retires(&dit);
+    lus.sort_by(|a, b| a.0.cmp(&b.0));
+    assert_eq!(lus, attendus);
+    // Le pas de Bob, puis son propre retrait : partie de celui-ci, sa lecture serait vide.
+    let autres = dit.get("autres").and_then(Json::as_liste).expect("autres");
+    assert!(!autres.is_empty(), "ce qui l'a croisée se dit");
+    let encore = demander(&mut app, "une IA", "glucose_quoi_de_neuf", "{}");
+    assert_eq!(retires(&encore), [], "une fois");
+}
+
+/// **Rien ne l'a croisé, il reste** ; une main passée après s'ajoute.
+#[test]
+fn ranger_382_un_deplacement_d_ia_que_rien_ne_croise_reste() {
+    let (mut app, mut n) = un_fil_partage();
+    let seul = r#"{"id":"r9","x":20000,"y":3000}"#;
+    demander(&mut app, "une IA", "glucose_deplacer", seul);
+    la_salle_repond(&mut app, &mut n, Vec::new());
+    let bob = le_pas_de_bob(&app, "r9");
+    la_salle_repond(&mut app, &mut n, vec![bob]);
+    app.dire_les_rangements_retires();
+    assert_eq!(boite(&app, "r9").left, 20_040.0);
+    let dit = demander(&mut app, "une IA", "glucose_quoi_de_neuf", "{}");
+    assert_eq!(retires(&dit), []);
+}

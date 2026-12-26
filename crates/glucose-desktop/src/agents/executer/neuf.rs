@@ -14,9 +14,10 @@ use super::Args;
 use crate::agents::json::Json;
 use crate::agents::lecture::premiere_phrase;
 use crate::app::GlucoseApp;
-use glucose_core::persist::histoire::{Auteur, Ouvert};
+use glucose_core::persist::histoire::{Auteur, Note, Ouvert};
 use glucose_core::store::agents::Decrit;
 use glucose_core::store::journal::Effet;
+use glucose_core::store::mettre_en_ordre::RANGEMENT_DEFAIT;
 use std::collections::HashMap;
 
 /// Un nœud que les gestes lus ont touché.
@@ -163,7 +164,14 @@ impl GlucoseApp {
             Some(id) => auteur == id,
             None => !o.auteurs.contains_key(&auteur),
         };
-        o.gestes.iter().rposition(|r| est_moi(r.auteur))
+        // Un déplacement qui s'est retiré n'est pas un geste de l'IA : partir de lui lui cacherait qui l'a croisé (🐞 382).
+        let retire = |rang: usize| {
+            let ici = |n: &&Note| n.geste as usize == rang && n.texte == RANGEMENT_DEFAIT;
+            moi.is_some() && o.notes.iter().any(|n| ici(&n))
+        };
+        (0..o.gestes.len())
+            .rev()
+            .find(|k| est_moi(o.gestes[*k].auteur) && !retire(*k))
     }
 
     /// Chaque nœud en JSON : ce qui lui est arrivé, par qui, quand, et — s'il est encore là — sa

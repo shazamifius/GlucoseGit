@@ -36,6 +36,6 @@ impl GlucoseApp {
         if appel.nom == "glucose_noter" && self.dock_manager.is_open(crate::dock::TabId::Temps) {
             self.lire_l_histoire();
         }
-        issue
+        self.avec_ses_retraits(appel, issue)
     }
 }

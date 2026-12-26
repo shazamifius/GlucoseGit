@@ -11,7 +11,7 @@ use crate::commandes::Commande;
 use crate::ui::toast::{ARevenir, Toast};
 use glucose_core::persist::histoire;
 use glucose_core::store::agents::Refus;
-use glucose_core::store::journal::Placeur;
+use glucose_core::store::journal::{Main, Placeur};
 use glucose_core::store::mettre_en_ordre::{
     calculer, dit_le_rangement, hors_de_leur_fil, sortis, EnOrdre, Retour, Savoir,
     RANGEMENT_DEFAIT, RANGEMENT_REMIS,
@@ -33,6 +33,7 @@ fn croise(par: Placeur) -> String {
         Placeur::Aligner => "Aligne-les encore",
         Placeur::Distribuer => "Distribue-les encore",
         Placeur::Empiler => "Empile-les encore",
+        Placeur::Deplacer => "Déplace-les encore",
     };
     format!("Quelqu'un a déplacé ces blocs en même temps. {refaire}.")
 }
@@ -169,13 +170,18 @@ impl GlucoseApp {
             } else {
                 RANGEMENT_DEFAIT
             };
-            self.ecrire_sur_ce_geste(&r.rendus, ecrit);
-            match r.par {
-                Placeur::Revenir => {
+            let rendus: Vec<String> = r.rendus.iter().map(|(_, id)| id.clone()).collect();
+            self.ecrire_sur_ce_geste(&rendus, ecrit);
+            match (r.main, r.par) {
+                // Le message de la main ne parle pas du rangement d'une IA.
+                (Main::Agent(qui), _) => {
+                    (self.lancement.agents.retraits.entry(qui).or_default()).extend(r.rendus);
+                }
+                (_, Placeur::Revenir) => {
                     let retour = self.attentes.retour.take().filter(|_| remis);
                     self.ui.rangement = retour.or(self.ui.rangement.take());
                 }
-                Placeur::Ranger => self.ui.oublier_le_rangement(),
+                (_, Placeur::Ranger) => self.ui.oublier_le_rangement(),
                 _ => {}
             }
             if r.a_refaire {

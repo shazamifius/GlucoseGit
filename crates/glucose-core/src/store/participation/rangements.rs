@@ -1,6 +1,7 @@
 //! **Une main donne un pas, et les pas s'ajoutent. Une machine donne une place, et cette place ne vaut que pour ce qu'elle a lu**
 //! (RANGER-A-DEUX, 🐞 380). Deux « Ranger » au même moment : un déplacement voyage comme un pas, les deux pas s'ajoutaient, et la
-//! discussion rangée se retrouvait éparpillée, chez tous. « Ranger », « Revenir » et « Trier » suivent ici la même règle.
+//! discussion rangée se retrouvait éparpillée, chez tous. Tout ce qui donne une place ([`Placeur`]) suit
+//! ici la même règle, une IA qui déplace un nœud aussi (🐞 382).
 //!
 //! **La règle** : ma lettre revient numérotée. Si celles que la salle a mises avant elle ont déplacé un nœud que mon rangement
 //! déplace, il part d'une place qui n'est plus la bonne : il se retire, tout entier. À trois, le premier numéroté reste.
@@ -42,8 +43,10 @@ struct EnRoute {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Retire {
     pub par: Placeur,
-    /// Les nœuds qu'il rend : l'écrit qui le défait les nomme.
-    pub rendus: Vec<String>,
+    /// La main qui l'avait fait : une IA l'apprend à son appel suivant.
+    pub main: Main,
+    /// Les nœuds qu'il rend, chacun sur son tableau : l'écrit qui le défait les nomme.
+    pub rendus: Vec<(String, String)>,
     /// De ma main, pas d'une IA, et ce que je voulais n'est pas là : c'est sur ce bouton qu'il faut recliquer.
     pub a_refaire: bool,
     /// Un rangement d'avant l'a emporté avec lui.
@@ -192,7 +195,8 @@ impl Rangements {
                 retour: retour(&r),
                 dit: Retire {
                     par: r.par.0,
-                    rendus: r.pas.keys().map(|(_, id)| id.clone()).collect(),
+                    main: r.par.1.clone(),
+                    rendus: r.pas.keys().cloned().collect(),
                     a_refaire: a_refaire == Some(rang),
                     emporte: rang > 0,
                 },

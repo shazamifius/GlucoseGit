@@ -287,8 +287,8 @@
  {
   "nom": "🐞 380 : sans l'écrit, ses nœuds passent pour sortis par une main",
   "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
-  "avant": "            self.ecrire_sur_ce_geste(&r.rendus, ecrit);\n",
-  "apres": "            let _ = (&r.rendus, ecrit);\n",
+  "avant": "            self.ecrire_sur_ce_geste(&rendus, ecrit);\n",
+  "apres": "            let _ = (&rendus, ecrit);\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

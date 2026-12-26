@@ -12,6 +12,7 @@ use crate::renderer::card::text_card_fit_height;
 use crate::renderer::richtext::TextMode;
 use glucose_core::geometry::Rect;
 use glucose_core::store::agents::{Deplacement, Lien, Maison, Refus};
+use glucose_core::store::journal::{Etiquette, Placeur};
 use glucose_core::store::pousser::plafond_de_page;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, ArrowPredicate, DEFAULT_TEXT_CARD_WIDTH};
@@ -230,7 +231,11 @@ impl Etabli<'_> {
         };
         let arrivees = self
             .store
-            .geste_d_agent(|s| s.deplacer_tout_pour_un_agent(board, &voulus))
+            .geste_d_agent(|s| {
+                let arrivees = s.deplacer_tout_pour_un_agent(board, &voulus)?;
+                s.end_live_edit_etiquete(Etiquette::Place(Placeur::Deplacer));
+                Ok(arrivees)
+            })
             .map_err(|r| r.to_string())?;
         let mut dits: Vec<Json> = (voulus.iter().zip(&arrivees))
             .map(|(v, a)| {

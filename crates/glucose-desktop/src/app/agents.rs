@@ -71,6 +71,8 @@ pub struct Agents {
     /// **Le canevas partagé**, s'il l'est : le fil vers sa salle, son code, les autres
     /// — Collaborer reçoit les humains comme les IA du nuage, par le même relais.
     pub(crate) partage: Option<crate::app::collaborer::CanevasPartage>,
+    /// Ce que chaque IA a déplacé et qui s'est retiré, sans qu'elle le sache encore (🐞 382).
+    pub(crate) retraits: HashMap<String, Vec<(String, String)>>,
     /// Les reprises de rideaux en route, et ce qui s'en est dit.
     pub(crate) reprises: Vec<crate::app::rideaux::reprendre::Attendue>,
     /// Ce que le disque retient des rideaux ouverts d'ici.

@@ -1,0 +1,97 @@
+[
+ {
+  "nom": "🐞 382 : le déplacement d'une IA ajoute ses pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": "                s.end_live_edit_etiquete(Etiquette::Place(Placeur::Deplacer));\n",
+  "apres": "                let _ = Etiquette::Place(Placeur::Deplacer);\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_382"
+  ]
+ },
+ {
+  "nom": "🐞 382 : l'IA ne l'apprend pas",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "            if let Main::Agent(qui) = r.main {",
+  "apres": "            if let Main::Participant { nom: qui, .. } = r.main {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_382"
+  ]
+ },
+ {
+  "nom": "🐞 382 : une autre IA l'apprend à sa place",
+  "fichier": "crates/glucose-desktop/src/agents/executer/retraits.rs",
+  "avant": "self.lancement.agents.retraits.remove(&appel.client)",
+  "apres": "self.lancement.agents.retraits.drain().next().map(|(_, r)| r)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_382"
+  ]
+ },
+ {
+  "nom": "🐞 382 : elle le lit à chaque appel",
+  "fichier": "crates/glucose-desktop/src/agents/executer/retraits.rs",
+  "avant": "self.lancement.agents.retraits.remove(&appel.client)",
+  "apres": "self.lancement.agents.retraits.get(&appel.client).cloned()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_382"
+  ]
+ },
+ {
+  "nom": "🐞 382 : son retrait lui cache qui l'a croisée",
+  "fichier": "crates/glucose-desktop/src/agents/executer/neuf.rs",
+  "avant": "est_moi(o.gestes[*k].auteur) && !retire(*k)",
+  "apres": "est_moi(o.gestes[*k].auteur) && (true || retire(*k))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_382"
+  ]
+ }
+]

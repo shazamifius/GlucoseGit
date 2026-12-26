@@ -132,7 +132,8 @@ fn ranger_380_un_rangement_retire_se_dit_a_l_ecran() {
         if let Some(p) = app.store.partage.as_mut() {
             p.rangements.retires.push(Retire {
                 par: Placeur::Ranger,
-                rendus: vec!["n".into()],
+                main: Main::Humain,
+                rendus: vec![("main".into(), "n".into())],
                 a_refaire: ma_main,
                 emporte: false,
             });

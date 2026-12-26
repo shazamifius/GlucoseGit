@@ -20,6 +20,7 @@ mod page;
 mod partir;
 mod poser;
 mod repondre;
+mod retraits;
 pub(crate) mod temps;
 mod un_noeud;
 mod verifier;
