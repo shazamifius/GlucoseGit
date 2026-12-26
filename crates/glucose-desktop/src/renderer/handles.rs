@@ -185,6 +185,12 @@ pub(super) fn draw_arrow_handles(
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Les cadres de groupe que ce fil a dessinés, à l'écran : le singe y vérifie qu'il n'y en a qu'un, sur les nœuds choisis.
+    pub(crate) static CADRES_DESSINES: std::cell::RefCell<Vec<[f32; 4]>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 /// **Le cadre du groupe et ses quatre poignées** (fiche 53 § 10) : quand la sélection compte
 /// deux nœuds ou plus, un fil autour de leur emprise — la même boîte que l'arbitre de clic lit
 /// ([`glucose_core::hit_priority::emprise_du_groupe`]) —, et ses coins pour la tirer ou, `Alt`
@@ -205,6 +211,8 @@ pub(super) fn dessiner_le_cadre_du_groupe(
         .vp
         .vers_l_ecran((groupe.left + groupe.width, groupe.top + groupe.height));
     let ecran = (x0 as f32, y0 as f32, (x1 - x0) as f32, (y1 - y0) as f32);
+    #[cfg(test)]
+    CADRES_DESSINES.with(|c| c.borrow_mut().push([ecran.0, ecran.1, ecran.2, ecran.3]));
     let scale = pass.echelle();
     if let Some(r) = Rect::from_xywh(ecran.0, ecran.1, ecran.2, ecran.3) {
         let mut paint = Paint {

@@ -947,3 +947,25 @@ fn mode_3_bug_129_au_dezoom_la_poignee_d_une_minimisee_passe_avant_son_contenu()
         "la poignée de la minimisée passe avant son contenu"
     );
 }
+
+/// **🐞 368 — le cadre du groupe se dessine une fois**, autour des nœuds choisis. Une minimisée visible en laissait une copie à son
+/// échelle : deux notes en (700, 100) et (1000, 100), choisies, et un trait en (250, 175), dans le vide.
+#[test]
+fn mode_3_bug_368_le_cadre_du_groupe_ne_se_redessine_pas_dans_une_minimisee() {
+    let mut store = document(MembraneMode::Minimized);
+    let board = store.project.active_board_id.clone();
+    for (id, x) in [("n1", 700.0), ("n2", 1000.0)] {
+        store.add_annotation(&board, Annotation::sticky(id, x, 100.0, id));
+    }
+    store.clear_selection();
+    let sans = rendre(&store);
+    store.select_annotation("n1".into(), false);
+    store.select_annotation("n2".into(), true);
+    let avec = rendre(&store);
+    let change = |x: u32, y: u32| sans.pixel(x, y) != avec.pixel(x, y);
+    assert!((650..1200).any(|x| change(x, 100)), "le vrai cadre se voit");
+    // Loin des deux notes, de la barre du haut et des barres du bas : rien ne change quand on les choisit.
+    let copie = (0..600).flat_map(|x| (130..700).map(move |y| (x, y)));
+    let copie: Vec<(u32, u32)> = copie.filter(|(x, y)| change(*x, *y)).collect();
+    assert!(copie.is_empty(), "une copie : {:?}", copie.first());
+}

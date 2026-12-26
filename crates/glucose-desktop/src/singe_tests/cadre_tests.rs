@@ -1,0 +1,81 @@
+//! **La règle du cadre** (🐞 368) : après chaque geste du singe, le cadre d'un groupe est dessiné une fois, sur les nœuds choisis
+//! tels qu'ils se voient. Une minimisée visible en laissait une copie à son échelle, à côté.
+//!
+//! Elle peint une image : elle ne se joue que si un groupe est choisi et qu'une minimisée est là, le seul cas où deux vues du
+//! même monde se dessinent.
+
+use crate::app::GlucoseApp;
+use crate::renderer::handles::CADRES_DESSINES;
+use crate::renderer::reduites::emprise_du_groupe_dessinee;
+use glucose_core::membrane_reduite::carte_des_reductions;
+
+const TAILLE: (u32, u32) = (
+    crate::app::fenetre::TAILLE_INITIALE.0 as u32,
+    crate::app::fenetre::TAILLE_INITIALE.1 as u32,
+);
+
+/// Ce que l'œil verrait de faux, s'il y a quelque chose.
+pub(super) fn le_cadre_est_a_cote(app: &mut GlucoseApp) -> Option<String> {
+    let choisis = app.store.selected_annotation_ids.len()
+        + app.store.selected_image_ids.len()
+        + app.store.selected_folder_ids.len();
+    let minimisee = (app.store.active_board()).is_some_and(|b| {
+        let mode = |a: &glucose_core::types::Annotation| {
+            matches!(a, glucose_core::types::Annotation::Membrane { mode, .. }
+                if *mode == glucose_core::types::MembraneMode::Minimized)
+        };
+        b.annotations.iter().any(mode)
+    });
+    if choisis < 2 || !minimisee {
+        return None;
+    }
+    CADRES_DESSINES.with(|c| c.borrow_mut().clear());
+    app.pixmap = None;
+    app.une_image_sans_fenetre(TAILLE);
+    // Une échelle qui s'anime change la vue pendant l'image : la règle juge le repos.
+    if app.une_image_est_demandee() {
+        return None;
+    }
+    let mut dessines = CADRES_DESSINES.with(|c| c.borrow().clone());
+    dessines.dedup();
+    let carte = carte_des_reductions(app.store.active_board()?, None);
+    let attendu = emprise_du_groupe_dessinee(&app.store, carte.as_ref()).map(|(r, _)| {
+        let vue = app.store.viewport();
+        let (x, y) = vue.vers_l_ecran((r.left, r.top));
+        let taille = (r.width * vue.scale, r.height * vue.scale);
+        [x as f32, y as f32, taille.0 as f32, taille.1 as f32]
+    });
+    let pres = |a: &[f32; 4], b: &[f32; 4]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.5);
+    let faux: Vec<_> = (dessines.iter())
+        .filter(|d| attendu.is_none_or(|a| !pres(d, &a)))
+        .collect();
+    (!faux.is_empty()).then(|| format!("un cadre en {faux:?}, les nœuds choisis en {attendu:?}"))
+}
+
+/// **La scène de sa capture** (26/12) : une minimisée à l'écran, deux notes choisies à côté.
+#[test]
+fn singe_368_le_cadre_est_sur_les_noeuds() {
+    use glucose_core::types::{Annotation, MembraneMode};
+    let mut app = GlucoseApp::new();
+    let b = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&b, &["welcome-card"]);
+    app.store.set_viewport(&b, Default::default());
+    let mut m = Annotation::membrane("m", 100.0, 300.0, 300.0, 300.0);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    app.store.add_annotation(&b, m);
+    let mut dedans = Annotation::sticky("dedans", 700.0, 900.0, "dedans");
+    dedans.set_membrane_id(Some("m".into()));
+    app.store.add_annotation(&b, dedans);
+    for (id, x) in [("n1", 600.0), ("n2", 900.0)] {
+        app.store
+            .add_annotation(&b, Annotation::sticky(id, x, 200.0, id));
+    }
+    app.store.clear_selection();
+    app.store.select_annotation("n1".into(), false);
+    app.store.select_annotation("n2".into(), true);
+    assert_eq!(le_cadre_est_a_cote(&mut app), None);
+    let dessines = CADRES_DESSINES.with(|c| c.borrow().len());
+    assert!(dessines > 0, "la règle a vu un cadre");
+}

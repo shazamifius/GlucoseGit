@@ -136,9 +136,7 @@ pub(super) fn premier_rang(
 
 /// **Ce qui passe sur les photos** : les ornements, les annotations, les repères du geste.
 ///
-/// La jumelle de [`dessiner_sous_les_photos`], et elles vivent ensemble pour la même raison :
-/// ce sont les deux moitiés d'une frontière, et une frontière dont les deux bords sont écrits
-/// à deux endroits finit par ne plus être la même des deux côtés.
+/// La jumelle de [`dessiner_sous_les_photos`] : les deux bords d'une même frontière s'écrivent au même endroit.
 ///
 /// Une fonction libre, comme sa jumelle : `pass` tient déjà `&self.spatial_hash`, donc un
 /// `&mut self` par-dessus ne compilerait pas.
@@ -155,6 +153,7 @@ pub(super) fn dessiner_sur_les_photos(
         let pass = super::reduites::passe_de(pass, sv);
         dessiner_le_monde_sur_les_photos(pixmap, (store, pass, kit), (ui, overlay), cadrage);
     }
+    dessiner_les_choix(pixmap, (store, pass, kit), ui);
     super::lecture::voiler(kit, pixmap, store, (ui, pass));
     crate::perf::stage("ornements");
     let taille = (pixmap.width(), pixmap.height());
@@ -216,26 +215,34 @@ fn dessiner_le_monde_sur_les_photos(
         (store, overlay.eclairages, pass),
     );
     crate::perf::stage("annotations");
-    // 6 ter. La date des nœuds, au-dessus de ce qu'elle date, sur les deux voies (DATE-1, fiche
-    // 113) : du sens, jamais une prise — elle se pose même pendant une lecture, sous son voile.
+    // 6 ter. La date des nœuds, au-dessus de ce qu'elle date (DATE-1, fiche 113), même pendant une lecture.
     super::date::poser_les_dates(pixmap, (store, pass, kit));
     // Le numéro d'une case dans son coin, au même rang, par-dessus son image (fiche 206).
     super::storyboard::poser_les_numeros_au_coin(pixmap, (store, pass, kit));
     // 6 bis. Les ornements des photos -- cadre de selection, poignees, reglette -- passent
-    // au-dessus de TOUT, sur les deux voies (ORNEMENTS-1). Ils vivaient au bout de la pose de
-    // chaque photo, donc sous les cartes qui la recouvraient : une poignee cachee par une
-    // carte ne s'attrape pas, et les deux voies ne pouvaient pas se ressembler tant que l'une
-    // les posait a un rang et l'autre au-dessus.
-    // Pendant une lecture, aucune prise : rien ne se prend, la case se regarde (fiche 67).
+    // au-dessus de TOUT, sur les deux voies (ORNEMENTS-1) : une poignee cachee par une carte ne
+    // s'attrape pas. Pendant une lecture, aucune prise : la case se regarde (fiche 67).
     if ui.lecture.is_none() {
         grille::dessiner_les_ornements(kit, pixmap, store, pass);
-        super::handles::dessiner_le_cadre_du_groupe(kit.theme, pixmap, store, pass);
-        // La zone de gabarit choisie : ses prises, comme celles d'un nœud choisi (PRESET-1).
-        let choisie = ui.zones.choisie.as_deref();
-        super::zone::orner_la_zone_choisie(pixmap, kit.theme, (store, pass), choisie);
-        let case = ui.storyboard.choisie.as_deref();
-        super::storyboard::orner_la_case_choisie(pixmap, kit.theme, (store, pass), case);
     }
+}
+
+/// **Le cadre du groupe, la zone et la case choisies**, dans la vue du monde seule (🐞 368) : redessinés dans celle de chaque
+/// minimisée visible, ils laissaient une copie réduite à côté des nœuds choisis.
+fn dessiner_les_choix(
+    pixmap: &mut PixmapMut,
+    (store, pass, kit): (&Store, ViewPass<'_>, PaintKit<'_>),
+    ui: &UiState,
+) {
+    if ui.lecture.is_some() {
+        return;
+    }
+    super::handles::dessiner_le_cadre_du_groupe(kit.theme, pixmap, store, pass);
+    // La zone de gabarit choisie : ses prises, comme celles d'un nœud choisi (PRESET-1).
+    let choisie = ui.zones.choisie.as_deref();
+    super::zone::orner_la_zone_choisie(pixmap, kit.theme, (store, pass), choisie);
+    let case = ui.storyboard.choisie.as_deref();
+    super::storyboard::orner_la_case_choisie(pixmap, kit.theme, (store, pass), case);
 }
 
 /// **Les guides de l'aimant à poser**, s'il est armé : des rectangles d'un pixel

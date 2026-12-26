@@ -7,6 +7,7 @@
 //!   rend le même document ; `Ctrl+Z` jusqu'au bout rend celui de départ (là où son histoire
 //!   commence), et chaque `Ctrl+Y` l'état d'où son `Ctrl+Z` était parti : rien ne change hors d'un
 //!   geste.
+//! * **Le cadre d'un groupe est sur les nœuds choisis**, une seule fois ([`cadre_tests`], 🐞 368).
 //! * **Rejouable** : une partie naît d'une graine ; celle qui tombe se réduit seule aux
 //!   quelques gestes qui suffisent ([`reduire_tests`], le *delta debugging* de Zeller).
 //! * **Dans une maison à part** : des touches au hasard ouvrent « Couleur de l'interface… » ou
@@ -14,6 +15,7 @@
 //!   joue donc que dans un processus enfant dont les dossiers (`HOME`, `XDG_*`) sont
 //!   redirigés vers un dossier temporaire ; lancé ailleurs, il refuse de jouer.
 
+mod cadre_tests;
 mod coherence_tests;
 mod difference_tests;
 mod fenetre_tests;
@@ -106,6 +108,13 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
                 }
                 Ok(None) => {}
             }
+        }
+        match catch_unwind(AssertUnwindSafe(|| {
+            cadre_tests::le_cadre_est_a_cote(&mut app)
+        })) {
+            Err(e) => return Some(chute(Some(rang), "jamais de plantage", message(&e))),
+            Ok(Some(d)) => return Some(chute(Some(rang), "le cadre est sur les nœuds", d)),
+            Ok(None) => {}
         }
         // Un geste qui remplace le document ET y défait quelque chose d'un coup (le clic qui
         // répond à la question de Ctrl+N tombe aussi sur le canevas : graine 38864) ne laisse
