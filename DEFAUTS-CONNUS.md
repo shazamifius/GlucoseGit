@@ -65,6 +65,8 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Mis devant ou derrière sans réseau, un élément reprend sa place d'avant au retour.** Dans un canevas partagé
   seulement ; son texte et sa position sont gardés.
   *En attendant* : refaites ce geste une fois relié.
+- **Une membrane qu'une IA agrandit peut recouvrir sa voisine.** Rien ne se perd : l'une passe par-dessus l'autre.
+  *En attendant* : écartez-les à la main, ou `Ctrl+Z`.
 - **Un lecteur d'écran ne lit rien de Glucose.** Une personne aveugle ne peut pas s'en servir.
   *En attendant* : l'export en Markdown (`Ctrl+E`, un nom en `.md`) donne les textes d'un tableau à un lecteur d'écran.
 - **Derrière un réseau d'entreprise qui ouvre le chiffrement pour l'inspecter, rien ne passe.** Sur Mac et
@@ -85,6 +87,8 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **La vitesse d'écriture dans un très long texte, sur un vrai téléphone.** Elle n'est mesurée que sur un téléphone
   imité.
   *En attendant* : si elle vous gêne, coupez le texte en plusieurs cartes, et dites-le-nous.
+- **Le clavier d'un Mac.** `Cmd`, `Option`, et `Ctrl` avec un clic : seules des épreuves automatiques les ont joués.
+  *En attendant* : si un raccourci ne répond pas, le menu du clic droit et la palette font la même chose.
 - **Les vidéos sous Windows et sur Mac.** Seules des épreuves automatiques les y ont jouées.
   *En attendant* : dites-nous si elles marchent chez vous.
 

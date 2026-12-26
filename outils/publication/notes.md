@@ -1,4 +1,4 @@
-**Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
+**Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
 **Ce qui change depuis la 2.0.4-beta.34** — une IA d'internet n'entre plus que dans les documents que vous lui avez nommés, un texte en cours de frappe ne se perd plus, un canevas partagé qu'on rouvre revient dans sa salle, les canevas partagés résistent mieux, ce qu'un texte a écarté revient quand il s'en va, et les fichiers qu'on dépose ne se posent plus les uns sur les autres.
 
@@ -37,9 +37,16 @@
 * **Le journal technique, si vous l'avez accepté, dit aussi la version du pilote de votre carte graphique** : des nombres, pour comprendre les défauts d'affichage. [TELEMETRIE.md](https://github.com/shazamifius/GlucoseGit/blob/main/TELEMETRIE.md) dit tout ce qu'il envoie.
 * **Un document abîmé par une coupure de courant s'ouvre sans attendre**, quand sa fin n'est plus que des zéros.
 * **Un nœud qu'une IA sort d'une membrane minimisée va où elle l'a dit.**
+* **Une IA qui redit à une membrane sa propre place ne la déplace plus.** Avant, une très grande membrane pouvait descendre, loin, avec tout ce qu'elle contient.
 * **Toucher un message le ferme**, sans choisir le nœud qui est dessous.
 * **Ranger une note dans un dossier, puis annuler, ne déplace plus ses voisines**, dans un canevas partagé.
 * **Supprimer une membrane minimisée ne fait plus sauter ce qu'elle contenait** : ses nœuds restent où vous les voyiez, à leur vraie taille, et leurs voisins s'écartent.
+
+**Sur un Mac, pour qui compile Glucose lui-même** (aucune version pour Mac n'est encore à télécharger)
+
+* **`Cmd` commande** : `Cmd+Z` annule, `Cmd+C` copie, et les menus disent `Cmd` et `Option`. Avant, Glucose ne lisait cette touche nulle part.
+* **`Option` écrit** les signes qui en ont besoin (`{`, `[`, `|`, `~`), et **`Ctrl` avec un clic ouvre le menu**.
+* **Personne ne l'a encore essayé sur un vrai Mac**, seulement par des épreuves. Trois gestes nous aideraient, à raconter [ici](https://github.com/shazamifius/GlucoseGit/issues) : déplacez une note puis `Cmd+Z`, elle doit revenir ; dans une note, tapez une accolade avec `Option`, elle doit s'écrire ; tenez `Ctrl` et cliquez sur une note, son menu doit s'ouvrir.
 
 **Une IA d'internet, un seul document**
 
