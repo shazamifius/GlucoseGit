@@ -53,7 +53,7 @@ fn noter(app: &mut GlucoseApp, marque: &str, vue: Vue) -> Option<bool> {
     cp.vues.juger(marque)
 }
 
-/// **Au calme, une seule fois par geste** ; jamais quand une lettre à moi attend encore.
+/// **Au calme, une seule fois par geste.**
 #[test]
 fn empreinte_594_elle_part_au_calme_une_fois_par_geste() {
     let (mut app, confies) = bob();
@@ -65,12 +65,23 @@ fn empreinte_594_elle_part_au_calme_une_fois_par_geste() {
         parties(&confies).is_empty(),
         "le même geste ne se redit pas"
     );
-    let b = app.store.project.active_board_id.clone();
-    app.store
-        .add_annotation(&b, Annotation::text("t", 0.0, 900.0, "à moi"));
-    app.store.partager_les_gestes();
-    battre(&mut app);
-    assert!(parties(&confies).is_empty(), "une lettre attend son numéro");
+}
+
+/// **Une lettre à moi attend, à partir ou déjà partie** : rien ne se dit, mon document a un geste de plus que la salle.
+#[test]
+fn empreinte_596_elle_attend_que_mes_lettres_aient_leur_numero() {
+    for partie in [false, true] {
+        let (mut app, confies) = bob();
+        let b = app.store.project.active_board_id.clone();
+        app.store
+            .add_annotation(&b, Annotation::text("t", 0.0, 900.0, "à moi"));
+        app.store.partager_les_gestes();
+        if partie {
+            assert_eq!(app.store.prendre_les_sortants().len(), 1);
+        }
+        battre(&mut app);
+        assert!(parties(&confies).is_empty(), "partie : {partie}");
+    }
 }
 
 /// **Pas de fausse alerte** : un autre qui en est à un geste d'avant ou d'après ne diffère pas. Après le même, oui, et une
