@@ -9,6 +9,7 @@
 //!   geste.
 //! * **Le cadre d'un groupe est sur les nœuds choisis**, une seule fois ([`cadre_tests`], 🐞 368).
 //! * **Retirer une minimisée ne fait sauter aucun nœud** ([`saut_tests`], 🐞 369).
+//! * **Un geste finit** : au bout d'une minute, la partie échoue et le nomme ([`gel_tests`]).
 //! * **Rejouable** : une partie naît d'une graine ; celle qui tombe se réduit seule aux
 //!   quelques gestes qui suffisent ([`reduire_tests`], le *delta debugging* de Zeller).
 //! * **Dans une maison à part** : des touches au hasard ouvrent « Couleur de l'interface… » ou
@@ -20,6 +21,7 @@ mod cadre_tests;
 mod coherence_tests;
 mod difference_tests;
 mod fenetre_tests;
+mod gel_tests;
 mod gestes_tests;
 mod image_tests;
 mod membranes_tests;
@@ -50,12 +52,10 @@ fn tirer_la_partie(graine: u64, nombre: usize) -> Vec<Geste> {
     let mut h = Hasard::de(graine);
     let mut app = GlucoseApp::new();
     let mut gestes = Vec::with_capacity(nombre);
-    let geste_en_cours = std::env::var_os("GLUCOSE_SINGE_GESTE");
+    let veille = gel_tests::Veille::new();
     for rang in 0..nombre {
         let g = Geste::tirer(&mut h, &app);
-        if let Some(fichier) = &geste_en_cours {
-            let _ = std::fs::write(fichier, format!("tirage {rang} {g:?}"));
-        }
+        veille.au(format!("tirage {rang} {g:?}"));
         // Le tirage s'arrête où une règle casse : un plantage, ou un document incohérent — que
         // le geste suivant pourrait faire déborder sans retour (graine 328 : un cycle de
         // membranes, puis la pile).
@@ -86,12 +86,10 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
     let mut app = GlucoseApp::new();
     let mut depart = Some(contenu(&app.store.project));
     let mut identite = app.store.identite.clone();
-    let geste_en_cours = std::env::var_os("GLUCOSE_SINGE_GESTE");
+    let veille = gel_tests::Veille::new();
     let image = image_tests::demandee();
     for (rang, g) in gestes.iter().enumerate() {
-        if let Some(fichier) = &geste_en_cours {
-            let _ = std::fs::write(fichier, format!("{rang} {g:?}"));
-        }
+        veille.au(format!("{rang} {g:?}"));
         let portees = saut_tests::avant(&app, g);
         if let Err(e) = catch_unwind(AssertUnwindSafe(|| g.jouer(&mut app))) {
             return Some(chute(Some(rang), "jamais de plantage", message(&e)));
@@ -132,6 +130,7 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
             depart = None;
         }
     }
+    veille.au("les règles de la fin".into());
     catch_unwind(AssertUnwindSafe(|| {
         regles_de_fin(&mut app, depart.as_ref())
     }))
@@ -257,6 +256,7 @@ fn noter_au_journal(mots: &str) {
 
 /// **Une partie entière** : tirée, jouée ; si elle tombe, réduite, et le rapport en clair.
 fn partie(graine: u64, nombre: usize) -> Result<(), String> {
+    gel_tests::noter_la_graine(graine);
     let gestes = tirer_la_partie(graine, nombre);
     let Some(c) = jouer(&gestes) else {
         return Ok(());
