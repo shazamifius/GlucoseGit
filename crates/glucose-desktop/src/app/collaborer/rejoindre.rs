@@ -18,13 +18,20 @@ use glucose_core::text::Selection;
 
 /// Ce que la question dit quand le presse-papiers portait un code.
 pub(crate) const DEJA_COPIE: &str = "Le code copié est déjà là.";
+/// Ce qu'elle dit du code que cet appareil avait gardé.
+pub(super) const CODE_GARDE: &str = "Le code du canevas qui portait ce nom est déjà là.";
 /// Ce qu'elle dit d'un texte qui n'est pas un code — gardé dans le champ, pour le corriger.
 pub(crate) const PAS_UN_CODE: &str = "Ce n'est pas un code de Glucose.";
 
 impl GlucoseApp {
     /// **La question du code** : un champ, déjà rempli du code copié s'il y en a un — et seulement
     /// d'un code : ce que le presse-papiers porte d'autre ne s'affiche pas.
+    ///
+    /// L'appareil a connu la salle du document qui portait ce nom : son code est déjà là.
     pub(super) fn demander_le_code(&mut self) {
+        if let Some(s) = self.salle_de_cote() {
+            return self.poser_la_question_du_code(s.code, Some(CODE_GARDE));
+        }
         self.poser_la_question_du_code(String::new(), None);
         self.coller_le_texte_dans(Cible::Code);
     }

@@ -216,6 +216,13 @@ impl GlucoseApp {
         Some(s)
     }
 
+    /// **La salle du document qui portait ce nom** : celui-ci n'est pas lui, ou en est une version plus ancienne. L'appareil
+    /// l'a connue, et garde son code.
+    pub(super) fn salle_de_cote(&self) -> Option<Souvenir> {
+        let document = self.disque.objets.document()?.display().to_string();
+        lire(&self.disque.canevas, &format!("{document}{DE_COTE}"))
+    }
+
     /// **Une salle neuve ouverte sur un document qu'on n'écrit pas** (fichier en lecture seule) :
     /// son code se retient tout de suite, dehors, à zéro — sinon chaque « Partager » en ouvrirait
     /// une de plus. Rien d'autre ne s'y retient ensuite (fiche 144 § 2).

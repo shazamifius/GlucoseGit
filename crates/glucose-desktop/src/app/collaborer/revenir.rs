@@ -23,6 +23,12 @@ use glucose_core::store::journal::Main;
 use glucose_core::store::{CeQueLaSalleGarde, Croisement, Revenu};
 use glucose_core::types::Project;
 
+/// Ce que dit la fenêtre d'un document dont le nom était celui d'un canevas partagé.
+const DEJA_CONNUE: &str = "Ce canevas n'est pas partagé.\n\nRejoindre : retourner dans le canevas partagé qui portait \
+     ce nom ; cet appareil a gardé son code.\n\nPartager dans une autre salle : ce document-ci part dans une salle \
+     neuve, avec d'autres codes. Ceux du canevas d'avant n'y seront pas.";
+pub(super) const UNE_AUTRE_SALLE: &str = "Partager dans une autre salle";
+
 /// Un bouton de la question : son libellé, sa réponse.
 type Choix = (String, Reponse);
 
@@ -117,6 +123,14 @@ impl GlucoseApp {
     /// ou rejoindre. Rend ce qu'en dit la fenêtre, et ses deux boutons.
     pub(super) fn seul(&self) -> (String, Vec<Choix>) {
         let dehors = self.salle_du_document().is_some();
+        if !dehors && self.salle_de_cote().is_some() {
+            // Entrée n'ouvre jamais une seconde salle : deux appareils s'y croiraient ensemble.
+            let choix = [("Rejoindre…", REJOINDRE), (UNE_AUTRE_SALLE, PARTAGER)];
+            return (
+                DEJA_CONNUE.into(),
+                choix.map(|(b, r)| (b.to_string(), r)).into(),
+            );
+        }
         let (bouton, partager) = if dehors {
             (
                 "Revenir dans sa salle",

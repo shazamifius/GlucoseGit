@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "SECONDE SALLE — « Partager » reste en évidence",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "[(\"Rejoindre…\", REJOINDRE), (UNE_AUTRE_SALLE, PARTAGER)]",
+  "apres": "[(UNE_AUTRE_SALLE, PARTAGER), (\"Rejoindre…\", REJOINDRE)]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_"
+  ]
+ },
+ {
+  "nom": "SECONDE SALLE — la salle de côté s'oublie",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "!dehors && self.salle_de_cote().is_some()",
+  "apres": "false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_"
+  ]
+ },
+ {
+  "nom": "SECONDE SALLE — le code gardé ne se propose pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/rejoindre.rs",
+  "avant": "if let Some(s) = self.salle_de_cote() {",
+  "apres": "if let Some(s) = self.salle_de_cote().filter(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_"
+  ]
+ }
+]

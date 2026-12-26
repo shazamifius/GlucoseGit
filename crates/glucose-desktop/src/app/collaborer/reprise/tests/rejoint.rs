@@ -2,7 +2,9 @@
 //! lancement suivant y revient, avec ce qu'on y tapait.
 
 use super::*;
-use crate::app::collaborer::Corps;
+use crate::app::collaborer::rejoindre::CODE_GARDE;
+use crate::app::collaborer::revenir::UNE_AUTRE_SALLE;
+use crate::app::collaborer::{Corps, REJOINDRE};
 use crate::interactions::text_edit::keys::Command;
 use crate::persist::close::Ensuite;
 use crate::ui::question::Suite;
@@ -278,7 +280,36 @@ fn reste_prive(app: &mut GlucoseApp) {
     let (question, _) = app.ui.question.as_ref().expect("Glucose le dit");
     assert!(question.texte.contains(PAS_LE_MEME), "{}", question.texte);
     let boutons: Vec<&str> = question.choix.iter().map(|(b, _)| b.as_str()).collect();
-    assert!(boutons.contains(&"Partager ce canevas"), "{boutons:?}");
+    let attendus = ["Rejoindre…", UNE_AUTRE_SALLE];
+    assert_eq!(boutons[..2], attendus, "une seconde salle se dit");
+    assert_eq!(
+        crate::ui::question::reponse_en_evidence(question),
+        Some(REJOINDRE),
+        "Entrée n'en ouvre pas une"
+    );
+}
+
+/// 🐞 354 — **« Rejoindre » connaît déjà le code** : une copie du fichier d'un autre appareil a pris la place de celui-ci. Sans
+/// ce souvenir, « Partager ce canevas » reste le premier.
+#[test]
+fn rejoint_354_le_canevas_d_avant_se_rejoint_d_une_touche() {
+    let d = dossier("canevas-354");
+    let (app, range) = range_puis_quitte(&d);
+    drop(app);
+    let ancien = code_garde(&d, &range.display().to_string());
+    std::fs::copy(un_document_prive(&d), &range).unwrap();
+    let mut app = lancer(&d);
+    app.open_from(range);
+    app.reprendre_le_canevas_partage();
+    reste_prive(&mut app);
+    app.demander_le_code();
+    let (question, _) = app.ui.question.as_ref().expect("la question du code");
+    let champ = question.champ.as_ref().expect("un champ");
+    assert_eq!(Some(champ.texte.clone()), ancien);
+    assert!(question.texte.contains(CODE_GARDE), "{}", question.texte);
+    app.ui.question = None;
+    app.adopter_un_document_vierge();
+    assert_eq!(app.seul().1[0].0, "Partager ce canevas");
 }
 
 /// 🐞 270 — **remplacé depuis l'explorateur, un autre document n'entre pas** : ni au lancement, ni
