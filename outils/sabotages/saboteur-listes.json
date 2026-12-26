@@ -1,0 +1,52 @@
+[
+ {
+  "nom": "listes : il n'ouvre que la première",
+  "fichier": "outils/saboter.py",
+  "avant": "else sys.argv[1:]\n",
+  "apres": "else sys.argv[1:2]\n",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "listes : une épreuve aveugle ne le fait pas échouer",
+  "fichier": "outils/saboter.py",
+  "avant": "1 if manque or any(",
+  "apres": "1 if any(",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "listes : une option mal placée passe",
+  "fichier": "outils/saboter.py",
+  "avant": "if fichier.startswith(\"-\"):",
+  "apres": "if False:",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "listes : une liste vide passe",
+  "fichier": "outils/saboter.py",
+  "avant": "        if not liste:\n",
+  "apres": "        if False:\n",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "listes : sans fichier, il finit sans un mot",
+  "fichier": "outils/saboter.py",
+  "avant": "in ([\"--en-copie\"], [\"--temoins\"])",
+  "apres": "in ()",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ }
+]

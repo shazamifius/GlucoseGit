@@ -140,6 +140,49 @@ class SansFin(unittest.TestCase):
         self.assertRegex(dit, r"tourne +PASSE \(épreuve aveugle !\)")
 
 
+class RienNeSeSauteEnSilence(unittest.TestCase):
+    """**Ce qui est écrit est joué, ou l'outil échoue** (26/12/2026 : de quatre listes, il n'ouvrait que la première)."""
+
+    def setUp(self):
+        self.banc = SaboteurInterrompu("lire")
+        self.banc.setUp()
+        self.addCleanup(self.banc.tearDown)
+
+    def liste(self, nom, *apres):
+        cmd = [sys.executable, "-c", "import sys\nif 'TOMBE' in open('garde.rs', encoding='utf-8').read():\n"
+               "    print('test a::b ... FAILED'); sys.exit(101)\nprint('test result: ok. 1 passed;')\n", "cargo"]
+        chemin = os.path.join(self.banc.racine, nom)
+        with open(chemin, "w", encoding="utf-8") as f:
+            json.dump([{"nom": f"{nom} {i}", "fichier": "garde.rs", "avant": "intact()", "apres": a, "cmd": cmd}
+                       for i, a in enumerate(apres)], f)
+        return chemin
+
+    def jouer(self, *arguments):
+        return subprocess.run([sys.executable, "-I", os.path.join(self.banc.racine, "outils", "saboter.py"), *arguments],
+                              cwd=self.banc.racine, capture_output=True, text=True, timeout=60)
+
+    def test_toutes_les_listes_se_jouent_et_se_comptent(self):
+        r = self.jouer(self.liste("un.json", "TOMBE"), self.liste("deux.json", "TOMBE", "TOMBE 2"))
+        self.assertIn("deux.json 1", r.stdout, r.stderr)
+        self.assertIn("3 tombés sur 3 écrits, dans 2 fichier(s)", r.stdout)
+        self.assertEqual(r.returncode, 0)
+
+    def test_une_epreuve_aveugle_fait_echouer_l_outil(self):
+        r = self.jouer(self.liste("un.json", "TOMBE", "rien ne change"))
+        self.assertIn("1 tombés sur 2 écrits", r.stdout, r.stderr)
+        self.assertEqual(r.returncode, 1)
+
+    def test_ce_qu_il_ne_jouerait_pas_se_refuse(self):
+        bonne = self.liste("un.json", "TOMBE")
+        for arguments in ([bonne, "--temoins"], ["--tout", bonne], [bonne, self.liste("vide.json")]):
+            r = self.jouer(*arguments)
+            self.assertIn("REFUSÉ", r.stderr, arguments)
+            self.assertNotIn("TOMBE", r.stdout, arguments)
+            self.assertEqual(r.returncode, 1)
+        for arguments in ([], ["--temoins"], ["--en-copie"]):
+            self.assertIn("Usage", self.jouer(*arguments).stderr, arguments)
+
+
 class LeRelaisQuiVeille(unittest.TestCase):
     """**Un sabotage ne casse jamais le relais qui veille** (25/12/2026 : il s'était relancé sur du code cassé)."""
 

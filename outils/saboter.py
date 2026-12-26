@@ -1,6 +1,6 @@
 """Sabote une épreuve (fiche 46 § 5) : remplace un passage, lance les tests, exige qu'ils tombent, restaure.
 
-Usage : python saboter.py <fichier_json>
+Usage : python saboter.py <fichier_json>…   (tous, l'un après l'autre)
         python saboter.py --temoins <fichier_json>…   (le code intact seul, chaque commande une fois)
         python saboter.py --en-copie <fichier_json>…  (dans une copie jetable : le seul chemin pour le relais)
         python saboter.py --arreter   (arrête celui de cet arbre, et lui seul : jamais un « pkill », fiche 456)
@@ -443,7 +443,23 @@ def en_copie(fichiers):
             p.wait()
 
 
+def lire(fichiers):
+    """Les sabotages de tous ces fichiers. **Ce qu'on ne jouerait pas se refuse** : une option mal placée, une liste vide."""
+    sabotages = []
+    for fichier in fichiers:
+        if fichier.startswith("-"):
+            sys.exit(f"REFUSÉ — « {fichier} » n'est pas un fichier de sabotages ; les options : python3 outils/saboter.py")
+        with open(fichier, encoding="utf-8") as f:
+            liste = json.load(f)
+        if not liste:
+            sys.exit(f"REFUSÉ — {fichier} ne porte aucun sabotage")
+        sabotages += [dict(s, fichier_json=os.path.basename(fichier)) for s in liste]
+    return sabotages
+
+
 def main():
+    if not sys.argv[1:] or sys.argv[1:] in (["--en-copie"], ["--temoins"]):
+        sys.exit(__doc__)
     if sys.argv[1:] == ["--gardien"]:
         return gardien()
     if sys.argv[1:] == ["--arreter"]:
@@ -451,15 +467,12 @@ def main():
     if sys.argv[1] == "--en-copie":
         sys.exit(max(en_copie([f]) for f in sys.argv[2:]))
     seulement_les_temoins = sys.argv[1] == "--temoins"
-    fichiers = sys.argv[2:] if seulement_les_temoins else sys.argv[1:2]
+    fichiers = sys.argv[2:] if seulement_les_temoins else sys.argv[1:]
+    sabotages = lire(fichiers)
     prendre_l_arbre(fichiers)
     for chemin in remettre():
         print(f"REMIS — un saboteur d'avant était mort en laissant {os.path.relpath(chemin, RACINE)} saboté",
               flush=True)
-    sabotages = []
-    for fichier in fichiers:
-        with open(fichier, encoding="utf-8") as f:
-            sabotages += [dict(s, fichier_json=os.path.basename(fichier)) for s in json.load(f)]
     if not seulement_les_temoins:
         refuser_le_vrai(sabotages)
     temoins = {}
@@ -477,11 +490,16 @@ def main():
                 print(f"TÉMOIN QUI {quoi} — le code intact, sous « {commande} » ({sab['fichier_json']}) :",
                       *("    " + l for l in detail), sep="\n", flush=True)
     # Les témoins d'abord, tous sur le même code intact : entre deux sabotages, chacun recompilait tout.
+    tombes = 0
     for sab in [] if seulement_les_temoins else sabotages:
         verdict = (lancer(sab) if temoins[tuple(sab["cmd"])][0] is None
                    else "SANS TÉMOIN (voir plus haut)")
+        tombes += verdict.startswith("TOMBE")
         print(f"{sab['nom']:60s} {verdict}", flush=True)
-    sys.exit(1 if any(t[0] is not None for t in temoins.values()) else 0)
+    manque = not seulement_les_temoins and tombes < len(sabotages)
+    if not seulement_les_temoins:
+        print(f"{tombes} tombés sur {len(sabotages)} écrits, dans {len(fichiers)} fichier(s)", flush=True)
+    sys.exit(1 if manque or any(t[0] is not None for t in temoins.values()) else 0)
 
 
 main()
