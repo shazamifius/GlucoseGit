@@ -61,6 +61,25 @@ fn demande(cles: &[&str], bonjour: bool) -> Corps {
     }
 }
 
+/// **PARTAGE-6** : le nom d'une photo en route, et ce dont naît celui de mes lettres, changent à chaque lancement.
+#[test]
+fn partage_6_une_photo_et_une_lettre_ont_un_nom_imprevisible() {
+    let nom = || {
+        let (expediteur, ordres) = mpsc::sync_channel(8);
+        let photos = Photos::lancer(Objets::nouveau(), expediteur, qui());
+        let cles = vec![CLE.into()];
+        let bonjour = false;
+        let _ = photos.facteur.send(Course::Demande { cles, bonjour });
+        ordres.recv_timeout(AU_PLUS).expect("elle part").id
+    };
+    let (un, deux) = (nom(), nom());
+    assert!(un.starts_with("b0b-p0x"), "{un}");
+    assert_ne!(un, deux);
+    let [a, b] = [(); 2].map(|()| GlucoseApp::new().store.secret_des_lettres);
+    assert!(a.is_some());
+    assert_ne!(a, b);
+}
+
 /// Une lettre d'Alice.
 fn d_alice(corps: Corps) -> Lettre {
     Lettre {

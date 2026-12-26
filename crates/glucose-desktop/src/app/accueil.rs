@@ -138,6 +138,7 @@ impl super::GlucoseApp {
         self.store.proprietaire = Some(moi.nom);
         self.store.appareil =
             crate::app::collaborer::signature::de_l_appareil(&self.disque.appareil);
+        self.store.secret_des_lettres = crate::plateforme::hasard::octets().ok();
         // Une image vue une fois s'ouvrira ensuite déjà montrée (ETAGES-4).
         self.renderer
             .magasin

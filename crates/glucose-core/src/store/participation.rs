@@ -41,6 +41,7 @@ use super::journal::partage::{GestePartage, Rencontre};
 use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_d_ici};
 use super::journal::{Ecrit, Etiquette, Main, Transaction};
 use super::Store;
+use crate::hash::{hex_of, sha256};
 use crate::types::Project;
 use file::{etat_present_de, pose_un_tableau, rebaser, retraits_en_squelette, EnAttente};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -100,6 +101,8 @@ pub struct Participation {
     /// pas celle-là : sa borne s'arrête avant ([`Store::borne_sure`]).
     trou: Option<u64>,
     compteur: u64,
+    /// Celui du magasin ([`Store::secret_des_lettres`]).
+    secret: Option<[u8; 32]>,
     /// Mes lettres parties et pas encore revenues numérotées ; la base n'a pas de geste.
     en_attente: VecDeque<EnAttente>,
     /// Mes lettres en attente telles qu'elles sont **réellement** posées ici, aux rangs où elles se
@@ -132,12 +135,25 @@ pub struct Participation {
     sautees_a_dire: (usize, usize),
 }
 
+/// **Le nom d'une lettre ne se devine pas** (PARTAGE-6, 🐞 356) : `<marque>-<suite>x<seize signes>`. Deviné, un autre envoyait
+/// d'avance un morceau sous ce nom ; la lettre, mêlée au sien, ne se lisait chez personne. Rien ne change pour qui la lit : une
+/// version d'avant la lit pareil.
+pub fn nom_imprevisible(marque: &str, suite: &str, secret: Option<[u8; 32]>) -> String {
+    let nom = format!("{marque}-{suite}");
+    let Some(secret) = secret else {
+        return nom;
+    };
+    let empreinte = hex_of(&sha256(&[&secret[..], nom.as_bytes()].concat()));
+    format!("{nom}x{}", &empreinte[..16])
+}
+
 impl Participation {
-    fn nouvelle(marque: &str, ecrivain: bool, confirme: u64) -> Self {
+    fn nouvelle(marque: &str, ecrivain: bool, confirme: u64, secret: Option<[u8; 32]>) -> Self {
         Self {
             marque: marque.to_string(),
             ecrivain,
             confirme,
+            secret,
             ..Self::default()
         }
     }
@@ -145,7 +161,7 @@ impl Participation {
     /// Le nom d'une lettre neuve : la marque, et un compteur qui ne revient jamais en arrière.
     fn nouvel_id(&mut self) -> String {
         self.compteur += 1;
-        format!("{}-{}", self.marque, self.compteur)
+        nom_imprevisible(&self.marque, &self.compteur.to_string(), self.secret)
     }
 
     /// **Une lettre qui ne fait rien ici** : elle n'agit qu'à son retour. `apres` : le document tel qu'elle le ferait.
@@ -286,7 +302,7 @@ impl Store {
         }
         self.nommer_selon_le_lieu(&HashSet::new());
         self.refermer_pour_une_salle_neuve();
-        let mut p = Participation::nouvelle(marque, true, 0);
+        let mut p = Participation::nouvelle(marque, true, 0, self.secret_des_lettres);
         let id = p.nouvel_id();
         p.en_attente
             .push_back((id.clone(), Main::Humain, None, GestePartage::default()));
@@ -314,7 +330,8 @@ impl Store {
     pub(super) fn rentrer(&mut self, marque: &str, ecrivain: bool, n: u64) -> bool {
         let entre = self.participer(marque);
         if entre {
-            self.entrer(Participation::nouvelle(marque, ecrivain, n));
+            let secret = self.secret_des_lettres;
+            self.entrer(Participation::nouvelle(marque, ecrivain, n, secret));
         }
         entre
     }
@@ -457,6 +474,10 @@ impl Store {
 #[cfg(test)]
 #[path = "participation_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "participation_lettres_tests.rs"]
+mod lettres;
 
 #[cfg(test)]
 #[path = "participation_minimisee_tests.rs"]

@@ -41,6 +41,12 @@ pub(in crate::app::collaborer) fn document_partage(d: &Path) -> (GlucoseApp, Pat
     )
 }
 
+/// Le nom que ce lancement a donné à la base d'Alice, et qui est celui de la salle (PARTAGE-6).
+fn nom_de_la_base(app: &GlucoseApp) -> String {
+    let secret = app.store.secret_des_lettres;
+    glucose_core::store::participation::nom_imprevisible("a1b2", "1", secret)
+}
+
 /// Le même, par ce fil.
 pub(in crate::app::collaborer) fn document_partage_par(
     d: &Path,
@@ -63,7 +69,8 @@ pub(in crate::app::collaborer) fn document_partage_par(
         objets,
     ));
     app.retenir_le_canevas_en_cours();
-    app.une_base_numerotee(1, "a1b2-1".into(), Main::Humain, "a1b2");
+    let base = nom_de_la_base(&app);
+    app.une_base_numerotee(1, base, Main::Humain, "a1b2");
     app.store.appliquer_les_arrivees();
     image_suivante(&mut app);
     (app, chemin, code)
@@ -152,7 +159,7 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
     assert!(fermer(&mut app), "une fermeture propre");
     let attendu = Souvenir {
         code: code.texte_ecrire().unwrap(),
-        salle: "a1b2-1".into(),
+        salle: nom_de_la_base(&app),
         retenu: 2,
         dedans: true,
         lecture: Lecture::ParChamp,
@@ -293,7 +300,7 @@ fn revenir_quitter_garde_le_code_et_partager_y_revient() {
     assert!(app.lancement.agents.partage.is_none());
     let dehors = Souvenir {
         code: code.texte_ecrire().unwrap(),
-        salle: "a1b2-1".into(),
+        salle: nom_de_la_base(&app),
         retenu: 2,
         dedans: false,
         lecture: Lecture::ParChamp,

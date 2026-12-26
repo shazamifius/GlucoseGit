@@ -207,6 +207,8 @@ pub struct Store {
     /// vit dans son dossier, jamais dans le document : une copie du fichier ailleurs n'en est pas propriétaire. Vide tant
     /// qu'on ne la sait pas : aucun rideau ne s'ouvre.
     pub appareil: String,
+    /// **Ce qui rend le nom de mes lettres imprévisible** (PARTAGE-6) : tiré au sort à chaque lancement, jamais écrit ni envoyé.
+    pub secret_des_lettres: Option<[u8; 32]>,
     /// Le propriétaire du rideau où un geste vient d'être refusé : ce qu'on dit à qui l'a fait.
     pub rideau_refuse: Option<String>,
     /// Mes rideaux ouverts qui se sont fermés ici sans moi : retirés de chez les autres par un de mes appareils, ou absents de la
@@ -273,6 +275,7 @@ impl Store {
             identite: ids::identite_d_instant(),
             proprietaire: None,
             appareil: String::new(),
+            secret_des_lettres: None,
             rideau_refuse: None,
             rideaux_refermes: 0,
             rideaux_laisses: Vec::new(),

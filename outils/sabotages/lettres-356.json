@@ -1,0 +1,154 @@
+[
+  {
+    "nom": "PARTAGE-6 — le secret ne change rien au nom",
+    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "avant": "&[&secret[..], nom.as_bytes()].concat()",
+    "apres": "&[&secret[..0], nom.as_bytes()].concat()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "partage_6"
+    ]
+  },
+  {
+    "nom": "PARTAGE-6 — toutes les lettres portent la même fin : la voir une fois suffit",
+    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "avant": "&[&secret[..], nom.as_bytes()].concat()",
+    "apres": "&[&secret[..], marque.as_bytes()].concat()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "partage_6"
+    ]
+  },
+  {
+    "nom": "PARTAGE-6 — une fin d'un signe se devine et se répète",
+    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "avant": "&empreinte[..16]",
+    "apres": "&empreinte[..0]",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "partage_6"
+    ]
+  },
+  {
+    "nom": "PARTAGE-6 — un nom trop long pour le relais",
+    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "avant": "&empreinte[..16]",
+    "apres": "&empreinte[..]",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "partage_6"
+    ]
+  },
+  {
+    "nom": "PARTAGE-6 — qui partage signe sans secret",
+    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "avant": "Participation::nouvelle(marque, true, 0, self.secret_des_lettres)",
+    "apres": "Participation::nouvelle(marque, true, 0, None)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "partage_6"
+    ]
+  },
+  {
+    "nom": "PARTAGE-6 — qui entre signe sans secret",
+    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "avant": "let secret = self.secret_des_lettres;",
+    "apres": "let secret = None;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "partage_6"
+    ]
+  },
+  {
+    "nom": "PARTAGE-6 — l'application ne tire aucun secret",
+    "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+    "avant": "crate::plateforme::hasard::octets().ok()",
+    "apres": "None",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "partage_6"
+    ]
+  },
+  {
+    "nom": "PARTAGE-6 — une photo en route garde un nom qui se devine",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
+    "avant": "let secret = crate::plateforme::hasard::octets().ok();",
+    "apres": "let secret = None;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "partage_6"
+    ]
+  }
+]

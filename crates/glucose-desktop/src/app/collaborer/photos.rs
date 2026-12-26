@@ -31,6 +31,7 @@ use crate::salle::lien::Passe;
 use glucose_core::salle::lettre::{Corps, Lettre};
 use glucose_core::store::journal::Main;
 use glucose_core::store::noms_de_tableaux::est_d_ici;
+use glucose_core::store::participation::nom_imprevisible;
 use glucose_core::types::Project;
 use std::collections::HashSet;
 use std::sync::{mpsc, Arc};
@@ -164,6 +165,8 @@ fn porter(
     mut qui: Qui,
     courses: &mpsc::Receiver<Course>,
 ) {
+    // Un nom qui ne se devine pas (PARTAGE-6) : un autre y mêlerait d'avance un morceau à lui.
+    let secret = crate::plateforme::hasard::octets().ok();
     for (n, course) in courses.iter().enumerate() {
         let (corps, photo, a) = match course {
             Course::Photo { cle, entiere } => {
@@ -214,7 +217,7 @@ fn porter(
             }
         };
         let passe = Passe {
-            id: format!("{}-p{n}", qui.marque),
+            id: nom_imprevisible(&qui.marque, &format!("p{n}"), secret),
             clair: qui.lettre(Main::Humain, corps).ecrire(),
             photo,
             a,
