@@ -2,8 +2,8 @@
  {
   "nom": "la fusion remplacée par le nœud entier",
   "fichier": "crates/glucose-core/src/store/journal/partage.rs",
-  "avant": "Lecture::ParChamp => T::fondre(&liste[i], avant, v),",
-  "apres": "Lecture::ParChamp => entier(&liste[i], avant, v),",
+  "avant": "let (fondu, pris) = T::lire(lecture, &liste[i], avant, v);",
+  "apres": "let (fondu, pris) = match lecture { Lecture::ParChamp => super::par_propriete::entier(&liste[i], avant, v), l => T::lire(l, &liste[i], avant, v) };",
   "cmd": [
    "cargo",
    "test",

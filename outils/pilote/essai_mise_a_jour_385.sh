@@ -9,15 +9,15 @@ NEUF=$GLUCOSE_EXE
 # L'œil sur ce que chacun dit, sans juger : deux versions peuvent placer une case autrement.
 montrer() { sleep 2; cases A; cases B; echo "     $1"; paste -d'|' <(suite A) <(suite B) | sed 's/^/     /'; }
 
-for k in 1 2 3; do prendre A 1 1760; ecrire B $k "histoire $k"; prendre B 4 780; ecrire A $k "suite $k"; done
+for k in 1 2 3; do prendre A 1 fin; ecrire B $k "histoire $k"; prendre B 4 debut; ecrire A $k "suite $k"; done
 montrer "tous deux d'avant"
 
-retenir A; ecrire A 2 "attend chez A"; prendre B 1 1760; ecrire B 4 "chez B"
+retenir A; ecrire A 2 "attend chez A"; prendre B 1 fin; ecrire B 4 "chez B"
 rouvrir A "$NEUF"; montrer "A à jour, B d'avant"; la "attend chez A"; la "chez B"
 A capture "$D/A-a-jour.png" moitie
 
-ecrire A 1 "le lendemain"; sleep 1; prendre B 1 1760; montrer "une journée ensemble"; la "le lendemain"
-retenir B; ecrire B 3 "attend chez B"; prendre A 1 1760
+ecrire A 1 "le lendemain"; sleep 1; prendre B 1 fin; montrer "une journée ensemble"; la "le lendemain"
+retenir B; ecrire B 3 "attend chez B"; prendre A 1 fin
 rouvrir B "$NEUF"; juger "tous deux à jour" "attend chez B"
 
 A capture "$D/A.png" moitie; B capture "$D/B.png" moitie; exit $faux

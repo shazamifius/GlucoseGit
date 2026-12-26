@@ -121,8 +121,8 @@
  {
   "nom": "ranger touche les autres storyboards",
   "fichier": "crates/glucose-core/src/store/storyboard/ranger.rs",
-  "avant": "        .filter(|&i| panels[i].storyboard == sb)",
-  "apres": "        .filter(|_| true)",
+  "avant": ".filter(|(_, c)| c.storyboard == sb)",
+  "apres": ".filter(|_| true)",
   "cmd": [
    "cargo",
    "test",

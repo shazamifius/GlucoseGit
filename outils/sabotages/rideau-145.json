@@ -36,7 +36,7 @@
  {
   "nom": "les rideaux se fondent d'un bloc",
   "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
-  "avant": "(*curtains, croise) = super::rideaux_par_id::fondre_les_rideaux(p, a, z);",
+  "avant": "(*curtains, croise) = fondre_les_rideaux(p, a, z);",
   "apres": "croise = false;",
   "cmd": [
    "cargo",
@@ -106,7 +106,7 @@
  {
   "nom": "un squelette de fiche prend quelque chose",
   "fichier": "crates/glucose-core/src/store/journal/rideaux_par_id.rs",
-  "avant": "croise |= !est_un_squelette(a) && fondu[i] != *a;",
+  "avant": "croise |= !muet(a) && fondu[i] != *a;",
   "apres": "croise |= fondu[i] != *a;",
   "cmd": [
    "cargo",

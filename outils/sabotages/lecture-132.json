@@ -44,8 +44,8 @@
  {
   "nom": "la lecture nœud entier fond par champ quand même",
   "fichier": "crates/glucose-core/src/store/journal/partage.rs",
-  "avant": "Lecture::NoeudEntier => entier(&liste[i], avant, v),",
-  "apres": "Lecture::NoeudEntier => T::fondre(&liste[i], avant, v),",
+  "avant": "let (fondu, pris) = T::lire(lecture, &liste[i], avant, v);",
+  "apres": "let (fondu, pris) = match lecture { Lecture::NoeudEntier => T::fondre(&liste[i], avant, v), l => T::lire(l, &liste[i], avant, v) };",
   "cmd": [
    "cargo",
    "test",
@@ -58,8 +58,8 @@
  {
   "nom": "la clé absente se lit par champ",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "            _ => Lecture::NoeudEntier,",
-  "apres": "            _ => Lecture::ParChamp,",
+  "avant": "(false, _) => Lecture::NoeudEntier,",
+  "apres": "(false, _) => Lecture::ParChamp,",
   "cmd": [
    "cargo",
    "test",
@@ -72,7 +72,7 @@
  {
   "nom": "la clé ne s'écrit jamais",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "            (\"par_champ\", Json::Bool(s.lecture == Lecture::ParChamp)),\n",
+  "avant": "            (\"par_champ\", Json::Bool(s.lecture != Lecture::NoeudEntier)),\n",
   "apres": "",
   "cmd": [
    "cargo",
