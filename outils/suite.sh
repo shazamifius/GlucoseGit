@@ -33,7 +33,7 @@ if [ "$(cat "$D/part-compile.code")" = 0 ]; then
   wait
   part doc cargo test -p glucose-desktop --doc
   # Seule, après les autres : elle mesure le processeur du vrai programme quand rien ne change.
-  part repos bash outils/pilote/essai_repos.sh "$(mktemp -d)/repos" "$PWD/target/debug/glucose-desktop"
+  part repos bash outils/pilote/essai_repos.sh "$(mktemp -d)/repos" "${CARGO_TARGET_DIR:-$PWD/target}/debug/glucose-desktop"
 fi
 mauvais=0
 for c in "$D"/part-*.code; do
