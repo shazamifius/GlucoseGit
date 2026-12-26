@@ -12,6 +12,7 @@ mod appareils;
 mod changer;
 mod croisements;
 mod derniere_garde;
+mod donner;
 mod ecrits;
 mod effacer;
 pub mod identite;
@@ -125,6 +126,8 @@ pub struct CanevasPartage {
     qui_entre: appareils::QuiEntre,
     /// La salle s'efface du relais (fiche 503).
     effacement: effacer::Effacement,
+    /// La salle n'a plus de place : ce que j'écris reste ici ([`sautees`]).
+    pleine: bool,
     /// La dernière garde a retenu un envoi.
     retenu: std::cell::Cell<bool>,
 }
@@ -139,6 +142,7 @@ impl CanevasPartage {
         entree: Entree,
         objets: std::sync::Arc<crate::persist::objets::Objets>,
     ) -> Self {
+        lien.signer(&qui.marque);
         let photos = photos::Photos::lancer(objets, lien.expediteur(), qui.clone());
         Self {
             lien,
@@ -156,6 +160,7 @@ impl CanevasPartage {
             etat_affiche: String::new(),
             qui_entre: Default::default(),
             effacement: Default::default(),
+            pleine: false,
             retenu: Default::default(),
         }
     }
@@ -203,22 +208,7 @@ impl GlucoseApp {
             NOMMER => self.demander_son_nom(None, None),
             PORTE => self.montrer_la_porte_publique(),
             crate::app::collaborer::api::MENU => self.montrer_l_api_publique(None),
-            COPIER_ECRIRE | COPIER_LIRE | COPIER_ADMIN => {
-                let texte = self
-                    .lancement
-                    .agents
-                    .partage
-                    .as_ref()
-                    .and_then(|cp| match reponse {
-                        COPIER_ADMIN => cp.code.texte_admin(),
-                        COPIER_ECRIRE => cp.code.texte_ecrire(),
-                        _ => Some(cp.code.texte_lire()),
-                    });
-                if let Some(t) = texte {
-                    let note = self.copier_un_code(t);
-                    self.montrer_collaborer_avec(Some(note));
-                }
-            }
+            COPIER_ECRIRE | COPIER_LIRE | COPIER_ADMIN => self.copier_le_code(reponse),
             QUITTER => {
                 self.laisser_le_canevas();
                 self.quitter_le_canevas_partage();
@@ -228,18 +218,8 @@ impl GlucoseApp {
         }
     }
 
-    /// Copie un code ; rend ce qui s'est passé, pour la question — le code lui-même s'il n'a pas pu
-    /// se copier, à recopier à la main.
-    fn copier_un_code(&self, code: String) -> String {
-        let copie =
-            crate::interactions::presse_papiers::ouvrir().and_then(|mut a| a.ecrire(code.clone()));
-        match copie {
-            Ok(()) => "Code copié : donne-le à qui doit venir.".into(),
-            Err(e) => format!("Le code n'a pas pu se copier ({e}) ; le voici :\n{code}"),
-        }
-    }
-
-    /// **Partage ce canevas** : un code neuf, la base qui part la première, le code copié.
+    /// **Partage ce canevas** : un code neuf, la base qui part la première ; le code se donne quand la salle répond
+    /// ([`donner`]).
     fn partager_ce_canevas(&mut self) {
         if self.revenir_dans_sa_salle() {
             return;
@@ -271,7 +251,7 @@ impl GlucoseApp {
         let objets = std::sync::Arc::clone(&self.disque.objets);
         self.lancement.agents.partage = Some(CanevasPartage::neuf(
             lien,
-            code.clone(),
+            code,
             qui,
             Entree::Partage,
             objets,
@@ -279,8 +259,7 @@ impl GlucoseApp {
         self.ui.porte_ouverte = true;
         self.garder_le_canevas_partage();
         self.retenir_une_salle_sans_ecrire();
-        let note = code.texte_ecrire().map(|t| self.copier_un_code(t));
-        self.montrer_collaborer_avec(note);
+        self.montrer_collaborer();
     }
 
     /// Le document laissé : un canevas vide attend la base, le fil part.
@@ -415,8 +394,11 @@ impl GlucoseApp {
         };
         cp.photos.dire_bonjour();
         // On n'arrive que par `entrer_par_la_base`, et une fois ; le reste du temps, le réseau revient.
-        let arrive = !std::mem::replace(&mut cp.a_tout_donne, true) && cp.entree == Entree::Dedans;
-        self.disque.arrivee_a_dire |= arrive;
+        let premiere = !std::mem::replace(&mut cp.a_tout_donne, true);
+        self.disque.arrivee_a_dire |= premiere && cp.entree == Entree::Dedans;
+        if premiere {
+            self.la_salle_est_nee();
+        }
         self.dire_mon_regard();
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;

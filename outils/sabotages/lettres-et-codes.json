@@ -1,0 +1,249 @@
+[
+ {
+  "nom": "PARTAGE-5 — le nom suffit",
+  "fichier": "crates/glucose-desktop/src/salle/lien/miennes.rs",
+  "avant": "mien == l && scelle == o",
+  "apres": "mien == l && !scelle.is_empty()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_5"
+  ]
+ },
+ {
+  "nom": "PARTAGE-5 — un morceau d'un autre ne compte pas",
+  "fichier": "crates/glucose-desktop/src/salle/lien/miennes.rs",
+  "avant": "            self.miennes.revenus.remove(l);\n        }\n    }",
+  "apres": "            let _ = l;\n        }\n    }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_5"
+  ]
+ },
+ {
+  "nom": "PARTAGE-5 — la lettre d'un autre garde mon nom",
+  "fichier": "crates/glucose-desktop/src/salle/lien/miennes.rs",
+  "avant": "return format!(\"{id}~{n}\");",
+  "apres": "return id;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_5"
+  ]
+ },
+ {
+  "nom": "PARTAGE-5 — ma marque ne dit rien",
+  "fichier": "crates/glucose-desktop/src/salle/lien/miennes.rs",
+  "avant": "if a_mon_nom || self",
+  "apres": "if self",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_5"
+  ]
+ },
+ {
+  "nom": "PARTAGE-5 — la mienne attend toujours",
+  "fichier": "crates/glucose-desktop/src/salle/lien/miennes.rs",
+  "avant": "self.envoyes.drain(..=i)",
+  "apres": "self.envoyes.clone().drain(..=i)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_5"
+  ]
+ },
+ {
+  "nom": "PARTAGE-6 — le code n'attend pas la salle",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/donner.rs",
+  "avant": "_ if !la_salle_existe(cp) => None,",
+  "apres": "_ if !la_salle_existe(cp) && cp.pleine => None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_6"
+  ]
+ },
+ {
+  "nom": "PARTAGE-6 — une salle connue perd ses codes",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/donner.rs",
+  "avant": "cp.a_tout_donne || connue ||",
+  "apres": "cp.a_tout_donne || (connue && cp.pleine) ||",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_6"
+  ]
+ },
+ {
+  "nom": "PARTAGE-6 — la fenêtre fermée revient",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/donner.rs",
+  "avant": "        if !attend {",
+  "apres": "        if !attend && self.store.in_live_edit() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_6"
+  ]
+ },
+ {
+  "nom": "PARTAGE-6 — l'invité n'a plus de code",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/donner.rs",
+  "avant": " || !cp.code.peut_administrer()",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_6"
+  ]
+ },
+ {
+  "nom": "PARTAGE-7 — une salle pleine ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": "if pourquoi == REFUS_FAUTE_DE_PLACE {",
+  "apres": "if pourquoi == REFUS_FAUTE_DE_PLACE && pourquoi.is_empty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_7"
+  ]
+ },
+ {
+  "nom": "PARTAGE-7 — elle se dit à chaque geste",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": "if std::mem::replace(&mut cp.pleine, true) {",
+  "apres": "if std::mem::replace(&mut cp.pleine, true) && cp.pairs.len() > 9 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_7"
+  ]
+ },
+ {
+  "nom": "PARTAGE-7 — l'invité lit ce que seul l'administrateur peut",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": "match cp.code.peut_administrer() {",
+  "apres": "match cp.code.peut_ecrire() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_7"
+  ]
+ },
+ {
+  "nom": "PARTAGE-7 — annuler reste muet",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "self.toast_if(!done && self.store.undo_depth() < pas, PLUS_LA);",
+  "apres": "self.toast_if(done && self.store.undo_depth() > pas, PLUS_LA);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "partage_7"
+  ]
+ }
+]

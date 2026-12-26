@@ -10,6 +10,7 @@
 
 pub mod appareils;
 mod coupure;
+mod miennes;
 mod mots;
 
 use crate::agents::json::Json;
@@ -23,7 +24,7 @@ use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::Lettre;
 use glucose_core::salle::morceaux::{self, Reassemblage, MORCEAU};
 use std::collections::VecDeque;
-use std::sync::{mpsc, Arc, Mutex, PoisonError};
+use std::sync::{mpsc, Arc, Mutex, OnceLock, PoisonError};
 
 pub use appareils::Moi;
 use coupure::Coupure;
@@ -96,6 +97,7 @@ pub struct Lien {
     passes: mpsc::SyncSender<Passe>,
     nouvelles: mpsc::Receiver<Nouvelle>,
     etat: Arc<Mutex<EtatDuLien>>,
+    marque: Arc<OnceLock<String>>,
 }
 
 impl Drop for Lien {
@@ -112,6 +114,12 @@ impl Lien {
     /// tour ; coupé, l'essai suivant part sans attendre.
     pub fn eprouver(&self) {
         self.signaux.presser();
+    }
+
+    /// **La marque de mes lettres**, dite une fois, avant la première : la lettre d'un autre qui la porterait ne passe pas pour la
+    /// mienne ([`miennes`]).
+    pub fn signer(&self, marque: &str) {
+        let _ = self.marque.set(marque.to_string());
     }
 
     pub fn envoyer(&self, ordre: Ordre) {
@@ -166,6 +174,7 @@ struct Fil {
     redemande: Option<u64>,
     /// Mes lettres scellées, pas encore revenues numérotées.
     envoyes: VecDeque<(String, Vec<(String, String)>)>,
+    miennes: miennes::Miennes,
     ordres: mpsc::Receiver<Ordre>,
     a_passer: mpsc::Receiver<Passe>,
     nouvelles: mpsc::Sender<Nouvelle>,
@@ -192,6 +201,7 @@ pub fn a_l_ecoute() -> (Lien, mpsc::Sender<Nouvelle>, mpsc::Receiver<Ordre>) {
         passes: mpsc::sync_channel(1).0,
         nouvelles,
         etat: Arc::new(Mutex::new(EtatDuLien::Relie)),
+        marque: Arc::default(),
     };
     (lien, envoi, confies)
 }
@@ -219,6 +229,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         passes,
         nouvelles,
         etat: Arc::new(Mutex::new(EtatDuLien::EnRoute)),
+        marque: Arc::default(),
     };
     let fil = Fil {
         adresse: super::adresse(racine, &code.salle()),
@@ -231,6 +242,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         passes: Reassemblage::default(),
         redemande: None,
         envoyes: VecDeque::new(),
+        miennes: miennes::Miennes::de(Arc::clone(&lien.marque)),
         ordres: entree,
         a_passer,
         nouvelles: sortie,
@@ -536,6 +548,7 @@ impl Fil {
             return canal.envoyer(&depuis(self.dernier));
         }
         self.dernier = n;
+        self.noter_le_morceau(l, o);
         match self.reassemblage.recevoir(&self.cle, &self.salle, l, o) {
             Err(e) => {
                 self.dire(Nouvelle::Trou(n));
@@ -543,11 +556,7 @@ impl Fil {
             }
             Ok(None) => {}
             Ok(Some((id, clair))) => {
-                // Revenue, reconnue par son nom : celles d'avant, la salle ne
-                // les a pas reçues ; le magasin les renvoie lui-même, le fil ne les garde plus.
-                if let Some(i) = self.envoyes.iter().position(|(e, _)| *e == id) {
-                    self.envoyes.drain(..=i);
-                }
+                let id = self.nommer(id, n);
                 match Lettre::lire(&clair) {
                     Ok(lettre) => self.dire(Nouvelle::Lettre {
                         n,

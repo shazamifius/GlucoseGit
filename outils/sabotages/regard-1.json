@@ -224,8 +224,8 @@
  {
   "nom": "REGARD-1 — pas de redite à mon bonjour",
   "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
-  "avant": "        self.disque.arrivee_a_dire |= arrive;\n        self.dire_mon_regard();\n",
-  "apres": "        self.disque.arrivee_a_dire |= arrive;\n",
+  "avant": "            self.la_salle_est_nee();\n        }\n        self.dire_mon_regard();\n",
+  "apres": "            self.la_salle_est_nee();\n        }\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

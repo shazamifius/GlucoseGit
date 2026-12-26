@@ -8,8 +8,8 @@
 //! par [`GlucoseApp::repondre_a_collaborer`], « Retour » remonte.
 
 use super::{
-    acces, appareils, changer, effacer, limiter, photos, photos_discretes, CanevasPartage,
-    COPIER_ADMIN, COPIER_ECRIRE, COPIER_LIRE, NOMMER, PORTE, QUITTER,
+    acces, appareils, changer, donner, effacer, limiter, photos, photos_discretes, sautees,
+    CanevasPartage, COPIER_ADMIN, COPIER_ECRIRE, COPIER_LIRE, NOMMER, PORTE, QUITTER,
 };
 use crate::app::GlucoseApp;
 use crate::commandes::dire::majuscule;
@@ -41,10 +41,11 @@ impl GlucoseApp {
             None => self.seul(),
             Some(cp) => {
                 let mut liste = Vec::new();
-                if cp.code.peut_administrer() {
+                let existe = donner::la_salle_existe(cp);
+                if existe && cp.code.peut_administrer() {
                     liste.push(choix("Copier le code pour administrer", COPIER_ADMIN));
                 }
-                if appareils::gere_les_codes(cp) {
+                if existe && appareils::gere_les_codes(cp) {
                     if cp.code.peut_ecrire() {
                         liste.push(choix("Copier le code pour y travailler", COPIER_ECRIRE));
                     }
@@ -201,10 +202,18 @@ impl GlucoseApp {
         } else {
             "\n\nTon code ne fait que regarder : tu vois tout, tu ne modifies rien."
         };
+        let bientot = match donner::la_salle_existe(cp) {
+            true => String::new(),
+            false => format!("\n\n{}", donner::BIENTOT),
+        };
+        let pleine = match cp.pleine {
+            true => format!("\n\n{}", sautees::plein(cp)),
+            false => String::new(),
+        };
         let photos = self.photos_en_attente();
         let avec = avec(cp);
         format!(
-            "{lien} Tu es « {} ».\n\n{avec}{photos}{pouvoir}",
+            "{lien} Tu es « {} ».{bientot}{pleine}\n\n{avec}{photos}{pouvoir}",
             cp.qui.nom
         )
     }

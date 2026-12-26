@@ -344,7 +344,7 @@ fn bug_83_une_connexion_qui_tombe_pendant_l_envoi_ne_perd_aucune_lettre() {
     assert_eq!(note.sortes(), ["geste", "geste"], "elles repartent");
 }
 
-/// **🐞 83 — une lettre revenue se reconnaît par son nom, pas par sa place** (fiche 337) : la salle
+/// **🐞 83 — une lettre revenue se reconnaît d'elle-même, pas par sa place** (fiche 337) : la salle
 /// numérote `g2` sans avoir reçu `g1`. Le fil ne garde plus ni l'une ni l'autre — `g1`, le magasin
 /// la renvoie lui-même ; gardée en tête, elle bloquait chaque retour et repartait à chaque reprise.
 #[test]
@@ -381,6 +381,103 @@ fn bug_83_une_lettre_revenue_se_reconnait_par_son_nom() {
     }
     let gardees: Vec<&str> = fil.envoyes.iter().map(|(id, _)| id.as_str()).collect();
     assert_eq!(gardees, ["g3"], "g2 revenue, g1 sautée : seule g3 attend");
+}
+
+/// Une lettre qui se relit, assez longue pour `morceaux` morceaux.
+fn une_lettre(morceaux: usize) -> Vec<u8> {
+    use glucose_core::salle::lettre::{Corps, Lettre};
+    let cle = "c".repeat((morceaux - 1) * MORCEAU + 1);
+    let lettre = Lettre {
+        marque: "a11".into(),
+        appareil: String::new(),
+        nom: "Alice".into(),
+        couleur: 0,
+        main: glucose_core::store::journal::Main::Humain,
+        corps: Corps::Demande {
+            cles: vec![cle],
+            bonjour: false,
+        },
+    };
+    lettre.ecrire()
+}
+
+/// Ces morceaux arrivent de la salle, à la suite ; rend les noms des lettres que la boucle lit.
+fn arrivent(lien: &Lien, fil: &mut Fil, parts: &[(String, String)]) -> Vec<String> {
+    for (l, o) in parts {
+        let n = fil.dernier + 1;
+        fil.un_morceau(n, l, o, &mut Note::default(), true)
+            .expect("reçu");
+    }
+    let dites = std::iter::from_fn(|| lien.nouvelles.try_recv().ok());
+    dites
+        .filter_map(|n| match n {
+            Nouvelle::Lettre { id, .. } => Some(id),
+            _ => None,
+        })
+        .collect()
+}
+
+fn attendent(fil: &Fil) -> Vec<&str> {
+    fil.envoyes.iter().map(|(id, _)| id.as_str()).collect()
+}
+
+/// **PARTAGE-5 — ma lettre est celle que j'ai scellée** : une autre du même nom, venue avant, ne se prend pas pour elle ; la
+/// mienne attend toujours, et se reconnaît à son arrivée.
+#[test]
+fn partage_5_ma_lettre_se_reconnait_a_son_scelle() {
+    let (lien, mut fil) = un_fil();
+    lien.signer("a11");
+    let clair = une_lettre(1);
+    let id = "a11-4".to_string();
+    lien.envoyer(Ordre::Lettre {
+        id: id.clone(),
+        clair: clair.clone(),
+    });
+    fil.un_tour(&mut Note::default(), false).expect("gardée");
+    let autre = fil.sceller(&id, &clair).expect("scellée");
+    assert_eq!(arrivent(&lien, &mut fil, &autre), ["a11-4~1"]);
+    assert_eq!(attendent(&fil), ["a11-4"]);
+    let mienne = fil.envoyes[0].1.clone();
+    assert_eq!(arrivent(&lien, &mut fil, &mienne), ["a11-4"]);
+    assert!(attendent(&fil).is_empty());
+}
+
+/// **PARTAGE-5 — un nom de ma marque que je n'ai pas encore donné** n'est pas le mien non plus ; celui d'un autre reste le sien.
+#[test]
+fn partage_5_un_nom_a_ma_marque_n_est_pas_le_mien() {
+    let (lien, mut fil) = un_fil();
+    lien.signer("a11");
+    let clair = une_lettre(1);
+    for (nom, lu) in [("a11-9", "a11-9~1"), ("b0b-9", "b0b-9"), ("a1-9", "a1-9")] {
+        let parts = fil.sceller(nom, &clair).expect("scellée");
+        assert_eq!(arrivent(&lien, &mut fil, &parts), [lu]);
+    }
+}
+
+/// **PARTAGE-5 — un seul morceau d'un autre suffit** : la lettre qui se réassemble n'est plus la mienne. La mienne repart au
+/// prochain « à jour », et se reconnaît alors.
+#[test]
+fn partage_5_un_morceau_d_un_autre_n_en_fait_pas_la_mienne() {
+    let (lien, mut fil) = un_fil();
+    let clair = une_lettre(3);
+    lien.envoyer(Ordre::Lettre {
+        id: "a11-1".into(),
+        clair: clair.clone(),
+    });
+    fil.un_tour(&mut Note::default(), false).expect("gardée");
+    let mienne = fil.envoyes[0].1.clone();
+    let autre = fil.sceller("a11-1", &clair).expect("scellée");
+    assert_eq!(mienne.len(), 3);
+    let melee = [&mienne[0], &mienne[1], &autre[1], &mienne[2]].map(Clone::clone);
+    assert_eq!(arrivent(&lien, &mut fil, &melee), ["a11-1~4"]);
+    assert_eq!(attendent(&fil), ["a11-1"]);
+    let remise = [&autre[1], &mienne[0], &mienne[1], &mienne[2]].map(Clone::clone);
+    assert_eq!(
+        arrivent(&lien, &mut fil, &remise),
+        ["a11-1"],
+        "le mien, venu après, reprend sa place"
+    );
+    assert!(attendent(&fil).is_empty());
 }
 
 /// **Fiche 503 — seul le 410 du relais dit qu'une salle est effacée** : tout autre refus, et une

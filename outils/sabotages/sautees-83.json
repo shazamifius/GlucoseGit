@@ -46,9 +46,9 @@
  },
  {
   "nom": "SAUTEES-83 le fil ne reconnaît qu'en tête",
-  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
-  "avant": "                if let Some(i) = self.envoyes.iter().position(|(e, _)| *e == id) {",
-  "apres": "                if let Some(i) = self.envoyes.iter().position(|(e, _)| *e == id).filter(|i| *i == 0) {",
+  "fichier": "crates/glucose-desktop/src/salle/lien/miennes.rs",
+  "avant": "if let Some(i) = mienne {",
+  "apres": "if let Some(i) = mienne.filter(|i| *i == 0) {",
   "cmd": [
    "cargo",
    "test",

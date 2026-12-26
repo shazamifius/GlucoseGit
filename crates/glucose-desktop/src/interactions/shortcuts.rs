@@ -44,6 +44,9 @@ pub(crate) struct Frappe<'a> {
     pub repetee: bool,
 }
 
+/// Un pas de la pile qui n'a rien pu faire : dans un canevas partagé, un autre a retiré ce qu'il touchait.
+pub(crate) const PLUS_LA: &str = "Ce que ce geste touchait n'est plus là : un autre l'a retiré.";
+
 impl GlucoseApp {
     /// Une touche arrive de la fenêtre : lue une fois en [`Frappe`], puis [`Self::frapper`].
     pub fn handle_key(&mut self, event: &KeyEvent) {
@@ -316,11 +319,13 @@ impl GlucoseApp {
         }
         let rideau = self.rideau_regarde();
         self.compter_les_glucose_anciens();
+        let pas = self.store.undo_depth();
         let done = self.store.undo();
         self.rendre_le_focus_quitte(rideau);
         // Ce qu'on défait se pose d'un coup, jamais en glissant (🐞 57).
         self.renderer.glissements.poser_tout();
         self.toast_if(done, "Annuler");
+        self.toast_if(!done && self.store.undo_depth() < pas, PLUS_LA);
         self.sonder();
     }
 
@@ -337,10 +342,12 @@ impl GlucoseApp {
         }
         let rideaux = self.rideaux_du_focus();
         self.compter_les_glucose_anciens();
+        let pas = self.store.redo_depth();
         let done = self.store.redo();
         self.rouvrir_le_rideau_rendu(&rideaux);
         self.renderer.glissements.poser_tout();
         self.toast_if(done, "Rétablir");
+        self.toast_if(!done && self.store.redo_depth() < pas, PLUS_LA);
         self.sonder();
     }
 

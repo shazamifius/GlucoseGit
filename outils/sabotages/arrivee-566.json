@@ -102,8 +102,8 @@
  {
   "nom": "ARRIVÉE — Partager le sien, c'est arriver",
   "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
-  "avant": " && cp.entree == Entree::Dedans;\n        self.disque.arrivee_a_dire |= arrive;",
-  "apres": ";\n        self.disque.arrivee_a_dire |= arrive;",
+  "avant": "|= premiere && cp.entree == Entree::Dedans;",
+  "apres": "|= premiere;",
   "cmd": [
    "bash",
    "outils/borne.sh",
