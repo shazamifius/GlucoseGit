@@ -167,7 +167,7 @@
  {
   "nom": "la hauteur ne fait pas grandir la membrane",
   "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
-  "avant": "                let boite = Rect::new(x, y, largeur, hauteur);\n                if let Some(m) = dans {\n                    s.agrandir_la_membrane_pour(board, m, boite)?;\n                }\n",
+  "avant": "                let boite = Rect::new(x, y, largeur, hauteur);\n                if let Some(m) = dans.filter(|_| avant.is_none()) {\n                    s.agrandir_la_membrane_pour(board, m, boite)?;\n                }\n",
   "apres": "                let boite = Rect::new(x, y, largeur, hauteur);\n",
   "cmd": [
    "cargo",
