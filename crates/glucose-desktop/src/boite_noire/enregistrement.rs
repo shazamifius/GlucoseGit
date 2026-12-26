@@ -8,6 +8,7 @@
 mod champs;
 pub mod mise_a_jour;
 
+use super::pilote::Pilote;
 use champs::champs_de_la_sortie;
 
 /// Un enregistrement de la boîte noire.
@@ -261,6 +262,8 @@ pub struct Carte {
     /// `immediate`… — ce qui dit si une image attend le balayage. Rien pour une présentation
     /// sans carte graphique.
     pub presentation: Option<&'static str>,
+    /// La version de son pilote, en nombres (🐞 366) : un défaut de dessin peut ne tenir qu'à elle.
+    pub pilote: Option<Pilote>,
 }
 
 impl Carte {
@@ -273,6 +276,7 @@ impl Carte {
             modele: info.device,
             plafond,
             presentation: None,
+            pilote: Pilote::de(info),
         }
     }
 
@@ -287,6 +291,7 @@ impl Carte {
             ("modele", Entier(u64::from(self.modele))),
             ("plafond", Entier(u64::from(self.plafond))),
             ("presentation", self.presentation.map_or(Champ::Rien, Nom)),
+            ("pilote", self.pilote.map_or(Champ::Rien, Champ::Pilote)),
         ]
     }
 }
@@ -346,6 +351,7 @@ enum Champ {
     Entier(u64),
     Nom(&'static str),
     Booleen(bool),
+    Pilote(Pilote),
     Rien,
 }
 
@@ -400,6 +406,7 @@ impl Enregistrement {
                 Champ::Entier(n) => t.push_str(&n.to_string()),
                 Champ::Nom(s) => t.push_str(&format!("\"{}\"", echapper(s))),
                 Champ::Booleen(b) => t.push_str(if b { "true" } else { "false" }),
+                Champ::Pilote(p) => t.push_str(&format!("\"{p}\"")),
                 Champ::Rien => t.push_str("null"),
             }
         }

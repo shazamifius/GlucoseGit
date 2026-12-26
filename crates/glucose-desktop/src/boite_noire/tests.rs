@@ -245,6 +245,7 @@ fn test_chaque_ligne_est_du_json() {
                 modele: 0x7402_1000,
                 plafond: 8192,
                 presentation: Some("fifo"),
+                pilote: None,
             },
         },
         Enregistrement::Fin { instant_ms: 9 },
@@ -583,6 +584,7 @@ fn test_la_carte_s_ecrit_par_ses_numeros() {
         modele: 0,
         plafond: 4096,
         presentation: None,
+        pilote: super::pilote::Pilote::lire("1.15@6133110", 0),
     });
     b.synchroniser();
     let cartes = lignes_du_type(&lire(b.chemin()), "carte");
@@ -592,6 +594,7 @@ fn test_la_carte_s_ecrit_par_ses_numeros() {
     assert_eq!(cartes[0].entier("fabricant"), Some(0x13B5));
     assert_eq!(cartes[0].entier("modele"), Some(0));
     assert_eq!(cartes[0].entier("plafond"), Some(4096));
+    assert_eq!(cartes[0].texte("pilote"), Some("1.15@6133110"));
 }
 
 /// **POSTES-1 — un épisode trop lent dit où son temps est parti** : les postes du plus cher au

@@ -41,6 +41,7 @@ fn carte(presentation: Option<&'static str>) -> Carte {
         modele: 0,
         plafond: 4096,
         presentation,
+        pilote: None,
     }
 }
 

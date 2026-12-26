@@ -26,7 +26,7 @@ trouve :
 * la version de Glucose, le système (Windows, Linux, macOS, Android) et l'architecture du
   processeur (`x86_64`, `aarch64`), jamais son modèle ;
 * la carte graphique qui dessine, **par ses numéros** — son fabricant, son modèle, son moteur
-  (Vulkan, GL…), si elle est intégrée ou dédiée, la plus grande image qu'elle accepte, et comment
+  (Vulkan, GL…), la version de son pilote, si elle est intégrée ou dédiée, la plus grande image qu'elle accepte, et comment
   ses images se succèdent devant l'écran (si chacune attend son balayage) —, jamais par le nom que
   donne son pilote ;
 * l'état de la batterie, quand l'appareil en a une ;

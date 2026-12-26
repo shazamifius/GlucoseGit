@@ -142,6 +142,8 @@ type « carte » — la carte graphique qui dessine, par ses numéros (jamais so
                            fifo (chaque image attend le balayage de l'écran),
                            fifo_relaxed, mailbox, immediate, auto_vsync,
                            auto_no_vsync
+  pilote                   la version de son pilote, en nombres (null : il ne   25.2.6
+                           la dit pas ainsi)
 
 type « arriere_plan » — au téléphone, Glucose passe derrière une autre application
 

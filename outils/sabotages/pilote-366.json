@@ -1,0 +1,86 @@
+[
+ {
+  "nom": "🐞 366 — la version de la norme OpenGL passe pour celle du pilote",
+  "fichier": "crates/glucose-desktop/src/boite_noire/pilote.rs",
+  "avant": "            .skip(passees)\n",
+  "apres": "            .skip(0 * passees)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "592"
+  ]
+ },
+ {
+  "nom": "🐞 366 — un mot qui commence par une version passe",
+  "fichier": "crates/glucose-desktop/src/boite_noire/pilote.rs",
+  "avant": "    n.parse().ok().filter(|_| chiffres)",
+  "apres": "    n.trim_end_matches(char::is_alphabetic).parse().ok().filter(|_| chiffres || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "592"
+  ]
+ },
+ {
+  "nom": "🐞 366 — un nombre seul passe pour une version",
+  "fichier": "crates/glucose-desktop/src/boite_noire/pilote.rs",
+  "avant": "(combien >= 2)",
+  "apres": "(combien >= 1)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "592"
+  ]
+ },
+ {
+  "nom": "🐞 366 — le numéro de fabrication se perd",
+  "fichier": "crates/glucose-desktop/src/boite_noire/pilote.rs",
+  "avant": "self.fabrication.map_or(Ok(()), |n| write!(f, \"@{n}\"))",
+  "apres": "Ok(())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "592"
+  ]
+ },
+ {
+  "nom": "🐞 366 — la ligne « carte » ne dit pas son pilote",
+  "fichier": "crates/glucose-desktop/src/boite_noire/enregistrement.rs",
+  "avant": "            (\"pilote\", self.pilote.map_or(Champ::Rien, Champ::Pilote)),\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_la_carte_s_ecrit"
+  ]
+ },
+ {
+  "nom": "🐞 366 — le serveur ne connaît plus la forme d'une version",
+  "fichier": "outils/telemetrie/src/valider.js",
+  "avant": "{1,3}(@\\d{1,10})?$/;",
+  "apres": "{1,3}$/;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "592"
+  ]
+ }
+]

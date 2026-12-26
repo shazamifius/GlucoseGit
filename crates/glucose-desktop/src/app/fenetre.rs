@@ -389,6 +389,7 @@ mod tests {
                 modele: 0x7402_1000,
                 plafond: 8192,
                 presentation: Some("fifo"),
+                pilote: None,
             };
             Some(("Mali-G52 du pilote".into(), carte))
         }

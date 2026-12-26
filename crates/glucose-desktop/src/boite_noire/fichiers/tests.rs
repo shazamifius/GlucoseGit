@@ -150,6 +150,7 @@ fn une_ligne_de_chaque_sorte() -> Vec<String> {
                 modele: 0,
                 plafond: 4096,
                 presentation: Some("mailbox"),
+                pilote: None,
             },
         },
         Enregistrement::Poste(crate::boite_noire::enregistrement::Poste {
