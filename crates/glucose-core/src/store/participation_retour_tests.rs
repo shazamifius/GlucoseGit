@@ -74,6 +74,15 @@ fn rouvrir_n_ecrit_rien(salle: &Salle, s: &Store, comment: &str) {
     assert_eq!(s.project, avant, "{comment}");
 }
 
+/// Ce que rouvrir ce document écrit ou envoie, alors que rien n'a changé.
+pub(super) fn ce_que_rouvrir_ecrit(salle: &Salle, s: &Store) -> usize {
+    let mut s = ferme(s);
+    revenir(salle, &mut s, salle.lettres.len(), "z9");
+    let ecrits = s.journal.prendre_les_ecrits().len();
+    s.partager_les_gestes();
+    ecrits + s.prendre_les_sortants().len()
+}
+
 /// D'où Bob regarde ce tableau, et ses signets, ailleurs que ceux de la salle.
 fn regarder_ailleurs(bob: &mut Store, tableau: &str) -> (Viewport, Viewport) {
     let vue = Viewport {

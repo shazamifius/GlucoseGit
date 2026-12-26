@@ -17,6 +17,7 @@
 use crate::fixed::{Fx, FRAC_BITS};
 use crate::geometry::Rect;
 
+pub(crate) mod pas;
 mod ramener;
 pub(crate) use ramener::AuMonde;
 pub use ramener::{Ramene, Ramenes};

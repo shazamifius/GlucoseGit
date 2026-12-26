@@ -278,7 +278,7 @@ fn test_une_photo_tournee_tient_dans_le_monde_coins_compris() {
         coin.x
     );
     let loin = photo(&s, "loin");
-    assert_eq!((loin.x, loin.y), (0.1, 0.2));
+    assert_eq!((loin.x, loin.y), pas::vecteur((0.1, 0.2)));
     assert_eq!(photo(&s, "geante").x, 0.0);
 
     let large = crate::smart_align::AlignRect::new(bord, 0.0, 400.0, 200.0);

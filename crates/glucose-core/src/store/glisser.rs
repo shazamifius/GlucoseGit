@@ -31,6 +31,7 @@
 
 use super::journal::{Bouts, Edit};
 use super::Store;
+use crate::monde::pas;
 use crate::types::{Annotation, Board};
 
 /// Un glisser en cours : ce qu'il emporte, d'où chaque chose part, et où il en est.
@@ -162,6 +163,8 @@ impl Store {
     ///
     /// Hors geste, c'est un déplacement ordinaire, qui est un geste à lui seul.
     pub fn glisser_la_selection(&mut self, board_id: &str, total: (f64, f64)) {
+        // Il tombe sur le pas du monde (🐞 355) : deux appareils qui glissent le même nœud finissent pareil.
+        let total = pas::vecteur(total);
         let Some((geste, ecrits)) = self.journal.en_cours().map(|(n, e)| (n, e.len())) else {
             self.move_selected(board_id, total.0, total.1);
             return;

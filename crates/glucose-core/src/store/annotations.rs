@@ -4,6 +4,7 @@ use super::journal::{Edit, Slot};
 use super::membranes::Accueil;
 use super::Store;
 use crate::error::{CoreError, CoreResult};
+use crate::monde::pas::Place;
 use crate::types::{couleur_de_dossier, Annotation, ArrowPredicate, Point2D, StickyOperator};
 
 /// Un réglage d'une flèche (FLECHE-3) : ce que la barre d'options d'une flèche propose.
@@ -296,9 +297,10 @@ impl Store {
     pub(super) fn faire_naitre_l_annotation(
         &mut self,
         board_id: &str,
-        ann: Annotation,
+        mut ann: Annotation,
         accueil: Accueil<'_>,
     ) {
+        ann.tomber_juste();
         let id = ann.id().to_string();
         let Some(b) = self.project.boards.iter_mut().find(|b| b.id == board_id) else {
             return;

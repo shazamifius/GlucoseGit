@@ -1,0 +1,152 @@
+[
+  {
+    "nom": "PAS-355 — un glisser ne tombe plus sur le pas",
+    "fichier": "crates/glucose-core/src/store/glisser.rs",
+    "avant": "        let total = pas::vecteur(total);\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pas_355"
+    ]
+  },
+  {
+    "nom": "PAS-355 — une photo naît hors du pas",
+    "fichier": "crates/glucose-core/src/store/images.rs",
+    "avant": "        img.tomber_juste();\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pas_355"
+    ]
+  },
+  {
+    "nom": "PAS-355 — un texte naît hors du pas",
+    "fichier": "crates/glucose-core/src/store/annotations.rs",
+    "avant": "        ann.tomber_juste();\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pas_355"
+    ]
+  },
+  {
+    "nom": "PAS-355 — la salle garde ses décimales au retour",
+    "fichier": "crates/glucose-core/src/store/revenir.rs",
+    "avant": "        la_bas.garder_les_decimales_de(&self.project);\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pas_355"
+    ]
+  },
+  {
+    "nom": "PAS-355 — le passé commun garde ses décimales",
+    "fichier": "crates/glucose-core/src/store/revenir.rs",
+    "avant": "        ancetre.garder_les_decimales_de(&self.project);\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pas_355"
+    ]
+  },
+  {
+    "nom": "PAS-355 — un champ se dit pris pour une décimale",
+    "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+    "avant": "if !meme_valeur(present, avant) && !meme_valeur(present, apres) {",
+    "apres": "if present != avant && present != apres {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pas_355"
+    ]
+  },
+  {
+    "nom": "PAS-355 — un nœud retiré se dit changé pour une décimale",
+    "fichier": "crates/glucose-core/src/store/journal/partage.rs",
+    "avant": "(!liste[i].meme(avant) && ",
+    "apres": "(liste[i] != **avant && ",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pas_355"
+    ]
+  },
+  {
+    "nom": "PAS-355 — le pas se compte dix fois trop grand",
+    "fichier": "crates/glucose-core/src/monde/pas.rs",
+    "avant": "is_some_and(|(a, b)| (a - b).abs() < PAS)",
+    "apres": "is_some_and(|(a, b)| (a - b).abs() < 10.0 * PAS)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pas_355"
+    ]
+  },
+  {
+    "nom": "PAS-355 — le pas suit mal le monde",
+    "fichier": "crates/glucose-core/src/monde/pas.rs",
+    "avant": "pub const PAS: f64 = MONDE * f64::EPSILON;",
+    "apres": "pub const PAS: f64 = MONDE * f64::EPSILON / 8.0;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pas_355"
+    ]
+  },
+  {
+    "nom": "PAS-355 — les flèches gardent leurs décimales",
+    "fichier": "crates/glucose-core/src/monde/pas.rs",
+    "avant": "[x, y, x2, y2].into_iter().chain(points).collect()",
+    "apres": "[x, y, x2, y2].into_iter().chain(points).take(0).collect()",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pas_355"
+    ]
+  }
+]

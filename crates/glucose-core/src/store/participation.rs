@@ -594,3 +594,7 @@ mod noms_recus;
 #[cfg(test)]
 #[path = "participation_serie_tests.rs"]
 mod serie;
+
+#[cfg(test)]
+#[path = "participation_pas_tests.rs"]
+mod pas;

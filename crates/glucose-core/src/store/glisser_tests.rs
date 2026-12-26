@@ -1,6 +1,7 @@
 //! GLISSER-1 : un glisser s'écrit en une translation, et le fichier rejoue l'écran au bit près.
 
 use super::*;
+use crate::monde::pas::vecteur;
 use crate::store::journal::Bouts;
 use crate::store::journal::Transaction;
 use crate::types::BoardImage;
@@ -73,7 +74,7 @@ fn test_glisser_1_un_glisser_s_ecrit_en_une_translation_qui_rejoue_l_ecran() {
             bouts,
             ..
         }] => {
-            assert_eq!(*delta, dernier, "du départ à l'arrivée");
+            assert_eq!(*delta, vecteur(dernier), "du départ à l'arrivée");
             assert_eq!((images.len(), annotations.len(), bouts.len()), (1, 2, 2));
         }
         autre => panic!("une seule translation attendue : {autre:?}"),

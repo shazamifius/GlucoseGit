@@ -107,6 +107,9 @@ impl Store {
             Some(r) => self.le_passe_commun(&salle, r),
             None => sans_ancetre(&self.project, &la_bas),
         };
+        // Ce qui ne diffère que d'une décimale n'a changé ni ici, ni là-bas (🐞 355).
+        la_bas.garder_les_decimales_de(&self.project);
+        ancetre.garder_les_decimales_de(&self.project);
         let repris = self.accorder_mes_rideaux(&la_bas, &mut ancetre);
         // Un rideau d'avant les noms en prend un, loin de la salle ; ceux qu'elle connaît, une fois rentré.
         let connus = self.noms_connus_de(&[&la_bas, &ancetre]);

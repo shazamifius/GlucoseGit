@@ -240,10 +240,11 @@ impl<T: Nomme + ParPropriete> Slot<T> {
                 Some(i) => {
                     let pose = T::poser_sur(&liste[i], v);
                     let ancien = std::mem::replace(&mut liste[i], pose.clone());
-                    let conflit = ancien != pose;
+                    let conflit = !ancien.meme(&pose);
                     let r =
                         conflit.then(|| Rencontre::Conflit(v.nom().to_string(), vec!["le tout"]));
-                    (conflit.then(|| Slot::changed(i, ancien, pose)), r)
+                    let change = ancien != pose;
+                    (change.then(|| Slot::changed(i, ancien, pose)), r)
                 }
                 None => {
                     let i = self.index.min(liste.len());
@@ -271,8 +272,8 @@ impl<T: Nomme + ParPropriete> Slot<T> {
                     }
                     // Retiré : ce qu'un autre y avait changé part avec lui.
                     None => {
-                        let pris =
-                            (liste[i] != **avant && !avant.est_un_squelette()).then_some("le tout");
+                        let pris = (!liste[i].meme(avant) && !avant.est_un_squelette())
+                            .then_some("le tout");
                         (
                             Slot::removed(i, liste.remove(i)),
                             pris.into_iter().collect(),

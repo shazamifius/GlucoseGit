@@ -23,6 +23,7 @@
 //! l'ancêtre s'y rebâtit de même, et ce qu'elle a lu autrement n'est pas pris pour un changement
 //! d'ici — il écraserait la salle.
 
+use crate::monde::pas::meme_valeur;
 use crate::types::{
     Annotation, Board, BoardImage, CanvasFolder, Domain, Preset, Project, Storyboard,
     StoryboardPanel,
@@ -38,6 +39,11 @@ pub trait ParPropriete: Clone + PartialEq {
     /// remplace d'un bloc, et un changement d'un autre y est un conflit.
     fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
         entier(present, avant, apres)
+    }
+
+    /// **Le même nœud**, à moins d'un pas du monde près (🐞 355) : ce qui se dit, jamais ce qui s'écrit.
+    fn meme(&self, autre: &Self) -> bool {
+        self == autre
     }
 
     /// Posé là où un autre du même nom est déjà : ce qui en reste. Par défaut, rien.
@@ -56,8 +62,8 @@ pub enum Lecture {
 }
 
 /// Le nœud entier : l'après du geste ; ce qui était là, s'il avait changé autrement, est pris.
-pub fn entier<T: Clone + PartialEq>(present: &T, avant: &T, apres: &T) -> Fondu<T> {
-    let pris = (present != avant && present != apres).then_some("le tout");
+pub fn entier<T: ParPropriete>(present: &T, avant: &T, apres: &T) -> Fondu<T> {
+    let pris = (!present.meme(avant) && !present.meme(apres)).then_some("le tout");
     (apres.clone(), pris.into_iter().collect())
 }
 
@@ -69,7 +75,7 @@ impl ParPropriete for StoryboardPanel {}
 
 /// Un champ : celui du geste s'il l'a changé, sinon celui qui est là ; pris à quelqu'un si ce
 /// qui est là avait changé aussi, autrement.
-fn champ<T: Clone + PartialEq>(
+fn champ<T: Clone + PartialEq + 'static>(
     present: &T,
     avant: &T,
     apres: &T,
@@ -79,7 +85,7 @@ fn champ<T: Clone + PartialEq>(
     if avant == apres {
         return present.clone();
     }
-    if present != avant && present != apres {
+    if !meme_valeur(present, avant) && !meme_valeur(present, apres) {
         pris.push(nom);
     }
     apres.clone()
@@ -108,6 +114,11 @@ macro_rules! par_champs {
                     $($f: champ(&present.$f, &avant.$f, $f, stringify!($f), &mut pris)),*
                 };
                 (fondu, pris)
+            }
+
+            fn meme(&self, autre: &Self) -> bool {
+                let $t { $($f),* } = self;
+                $(meme_valeur($f, &autre.$f))&&*
             }
         }
     };
@@ -175,6 +186,16 @@ macro_rules! par_sortes {
         }
 
         impl Annotation {
+            fn memes_champs(&self, autre: &Self) -> bool {
+                match (self, autre) {
+                    $((Annotation::$v { $($f),* }, Annotation::$v { .. }) => true $(&& {
+                        let Annotation::$v { $f: a, .. } = autre else { unreachable!() };
+                        meme_valeur($f, a)
+                    })*,)*
+                    _ => false,
+                }
+            }
+
             fn fondre_par_champs(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
                 let mut pris = Vec::new();
                 match (present, avant, apres) {
@@ -301,6 +322,10 @@ impl ParPropriete for Annotation {
             }
         }
         (fondu, pris)
+    }
+
+    fn meme(&self, autre: &Self) -> bool {
+        self.memes_champs(autre)
     }
 
     /// Les rideaux que la membrane posée ne nomme pas restent : elle ne les connaît pas.

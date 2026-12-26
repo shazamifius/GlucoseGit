@@ -5,6 +5,7 @@ use super::journal::{Bouts, Edit, Slot};
 use super::membranes::Accueil;
 use super::Store;
 use crate::geometry::Rect;
+use crate::monde::pas::Place;
 use crate::types::{Annotation, Board, BoardImage};
 use std::collections::HashSet;
 
@@ -79,9 +80,10 @@ impl Store {
     pub(super) fn faire_naitre_l_image(
         &mut self,
         board_id: &str,
-        img: BoardImage,
+        mut img: BoardImage,
         accueil: Accueil<'_>,
     ) {
+        img.tomber_juste();
         let id = img.id.clone();
         let Some(b) = self.project.boards.iter_mut().find(|b| b.id == board_id) else {
             return;
