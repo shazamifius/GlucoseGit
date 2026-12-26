@@ -67,6 +67,8 @@ struct Calcul<'v, 'b, 't> {
     /// Les nœuds que sa main vient de poser : le retour ne les touche pas.
     en_main: &'t dyn Fn(&str) -> bool,
     vus: HashSet<usize>,
+    /// Ceux qui ont déjà appelé les leurs. Une fois chacun : deux nœuds retenus dans deux membranes se rappelaient sans fin.
+    ont_appele: HashSet<usize>,
 }
 
 /// **Ce que le départ de `partis` fait revenir**, un étage après l'autre, l'intérieur d'abord.
@@ -81,6 +83,7 @@ pub(super) fn calculer(
         table,
         en_main,
         vus: HashSet::new(),
+        ont_appele: HashSet::new(),
     };
     let mut attente: HashSet<usize> = partis.iter().flat_map(|p| c.pousses_de(p)).collect();
     let mut etages = Vec::new();
@@ -146,8 +149,11 @@ impl Calcul<'_, '_, '_> {
             let origines = self.origines(&rangs);
             // Qui revient en tenait peut-être un autre : il s'en va, lui aussi.
             let connus = attente.len();
-            let tenus = |r: &usize| self.pousses_de(self.vue.noeuds[*r].id);
-            attente.extend(origines.keys().flat_map(tenus));
+            for &r in origines.keys() {
+                if self.ont_appele.insert(r) {
+                    attente.extend(self.pousses_de(self.vue.noeuds[r].id));
+                }
+            }
             if attente.len() > connus {
                 continue;
             }

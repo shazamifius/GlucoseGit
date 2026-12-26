@@ -95,3 +95,55 @@ fn poussees_13_range_ailleurs_il_reste() {
     glisser(&mut s, &["t"], (0.0, -900.0));
     assert!(meme_boite(boite(&s, "a"), a));
 }
+
+/// **Deux nœuds retenus, chacun dans sa membrane, s'étaient poussés l'un l'autre** quand ils vivaient ensemble. Rangés à part
+/// depuis, chacun rappelait l'autre, un étage après l'autre : le calcul ne finissait pas, et Glucose se figeait.
+#[test]
+fn poussees_14_deux_retenus_ne_se_rappellent_pas_sans_fin() {
+    qui_finit(deux_retenus_ne_se_rappellent_pas_sans_fin);
+}
+
+fn deux_retenus_ne_se_rappellent_pas_sans_fin() {
+    let (mut s, b) = tableau(&[]);
+    let mut table = Tableau::default();
+    for (m, n, x) in [("ma", "a", 0.0), ("mb", "b", 1_000.0)] {
+        let ici = r(x, 400.0, 300.0, 50.0);
+        let obstacle = format!("sur-{n}");
+        let boite = r(x, 60.0, 300.0, 335.0);
+        if let Some(board) = s.active_board_mut() {
+            let membrane = Annotation::membrane(m, x - 50.0, 0.0, 400.0, 600.0);
+            let retenu = dans(texte(n, ici), m);
+            let obstacle = dans(texte(&obstacle, boite), m);
+            board.annotations.extend([membrane, retenu, obstacle]);
+        }
+        let lien = Lien {
+            pousseur: "parti".into(),
+            pousseur_avant: r(x, 0.0, 10.0, 10.0),
+            pousseur_apres: r(x, 0.0, 10.0, 390.0),
+            avant: r(x, 80.0, 300.0, 50.0),
+            apres: ici,
+            membrane: Some(m.into()),
+            moment: 1,
+            depuis: 1,
+            remplace: None,
+        };
+        table.liens.insert(n.into(), vec![lien]);
+        let pose = Pose {
+            moment: 5,
+            place: boite,
+            // Revenu là de lui-même : il retient, il ne suit pas.
+            rendu: true,
+        };
+        table.poses.insert(obstacle, pose);
+    }
+    for (pousseur, pousse) in [("parti", "a"), ("a", "b"), ("b", "a")] {
+        let siens = table.pousses.entry(pousseur.into()).or_default();
+        siens.insert(pousse.into());
+    }
+    let board = s.board(&b).expect("le tableau");
+    let partis = ["parti".to_string()];
+    let etages = rendre::calculer(&mut vue::Vue::de(board), &table, &partis, &|_| false);
+    let retenus: Vec<&str> = etages.iter().flatten().map(|r| r.id.as_str()).collect();
+    assert!(retenus.contains(&"a") && retenus.contains(&"b"));
+    assert!(etages.iter().flatten().all(|r| r.sur_place), "{etages:#?}");
+}

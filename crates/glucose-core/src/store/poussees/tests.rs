@@ -5,10 +5,26 @@ use crate::types::Annotation;
 
 mod etages;
 mod hasard;
+pub(super) use hasard::Tirage;
 mod hauteurs;
 mod passe;
 mod places;
 mod tenus;
+
+/// **Un calcul qui doit finir** : à part, pour qu'un tour sans fin fasse tomber l'épreuve au lieu de la figer. Dix secondes ne
+/// sont pas un budget : il en prend des centièmes.
+pub(super) fn qui_finit(calcul: impl FnOnce() + Send + 'static) {
+    let (dire, dit) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        calcul();
+        let _ = dire.send(());
+    });
+    let fin = dit.recv_timeout(std::time::Duration::from_secs(10));
+    assert!(
+        fin.is_ok(),
+        "le calcul ne finit pas, ou il a paniqué : {fin:?}"
+    );
+}
 
 /// Un tableau de textes, par leurs boîtes.
 pub(super) fn tableau(boites: &[(&str, Rect)]) -> (Store, String) {

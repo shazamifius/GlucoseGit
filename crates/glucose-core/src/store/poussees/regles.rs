@@ -5,8 +5,8 @@
 //!    sauf s'il devait en doubler un autre ;
 //! 3. **une place prise repousse, elle ne retient pas** : l'obstacle écarte ceux qui reviennent comme le
 //!    pousseur le faisait. Retenir un seul nœud d'une colonne la mélangerait ;
-//! 4. **personne ne finit plus loin qu'il n'est** : repoussé au-delà, il reste où il est. Sa place d'aujourd'hui ne
-//!    recouvre personne, même plus près d'un obstacle que l'écart de la loi.
+//! 4. **personne ne finit plus loin qu'il n'est** : repoussé au-delà, il reste où il est, et n'en bouge plus. Repoussé vers le
+//!    haut, par le titre d'une membrane, de même : on ne va que vers le bas, donc on finit toujours.
 
 use super::super::pousser::voisins_pousses;
 use super::super::zones::ECART;
@@ -166,6 +166,9 @@ fn mal_places(places: &[Place<'_>], buts: &[Option<But>]) -> Vec<usize> {
 
 /// **Une place prise repousse** : chaque obstacle, le plus haut d'abord, écarte par la loi de l'écriture ceux
 /// qu'il recouvre, comme s'il venait de grandir là, et jamais plus loin qu'ils ne sont. `None` si la loi ne sait pas.
+///
+/// **Cela finit** : chacun ne fait que descendre, jusqu'à sa place d'aujourd'hui, où il reste. Sans cela, un titre qui repousse
+/// vers le haut et un obstacle vers le bas se le renvoyaient sans fin, et Glucose se figeait.
 fn repousser(places: &[Place<'_>], buts: &[Option<But>]) -> Option<Vec<Rendu>> {
     let fixes: Vec<usize> = (0..places.len()).filter(|&i| buts[i].is_none()).collect();
     let obstacles = Rangees::new(fixes.iter().map(|&i| places[i].noeud.encre()).collect());
@@ -202,7 +205,8 @@ fn repousser(places: &[Place<'_>], buts: &[Option<But>]) -> Option<Vec<Rendu>> {
         let bouges = ecarter(places[f].noeud, &noeuds, |j| arrive_depuis(f, j))?;
         for (j, boite) in bouges {
             let ici = places[mouvants[j]].noeud.boite;
-            let boite = if boite.top > ici.top { ici } else { boite };
+            let reste = boite.top > ici.top || boite.top < noeuds[j].boite.top;
+            let boite = if reste { ici } else { boite };
             par[j] = Some(f);
             if boite != noeuds[j].boite {
                 noeuds[j].boite = boite;

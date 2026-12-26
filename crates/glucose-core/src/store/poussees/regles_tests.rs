@@ -1,5 +1,6 @@
 //! Les règles du retour, sur des boîtes nues.
 
+use super::super::tests::{qui_finit, Tirage};
 use super::*;
 
 fn r(x: f64, y: f64, l: f64, h: f64) -> Rect {
@@ -151,4 +152,61 @@ fn regles_6_deux_qui_reviennent_ne_se_recouvrent_pas() {
     ];
     assert_eq!(rendre(&places[..2]).len(), 2, "sans f, les deux reviennent");
     assert!(rendre(&places).is_empty(), "{:?}", rendre(&places));
+}
+
+/// **Deux obstacles se disputent sa place** : une carte le repousse vers le bas, le titre d'une grande membrane vers le haut. Il
+/// reste où il est, et le calcul finit ; il ne finissait pas, et Glucose se figeait.
+#[test]
+fn regles_7_deux_obstacles_ne_se_le_renvoient_pas_sans_fin() {
+    qui_finit(deux_obstacles_ne_se_le_renvoient_pas_sans_fin);
+}
+
+fn deux_obstacles_ne_se_le_renvoient_pas_sans_fin() {
+    let ici = r(0.0, 760.0, 900.0, 51.6);
+    let n = pousse("n", r(0.0, 80.0, 900.0, 51.6), ici);
+    let carte = reste("carte", r(400.0, -20.0, 200.0, 120.0), Some(9));
+    let mut groupe = reste("groupe", r(400.0, 210.0, 700.0, 500.0), Some(9));
+    groupe.noeud.titre = Some("Groupe");
+    for places in [[n, carte, groupe], [n, groupe, carte]] {
+        assert_eq!(vers(&rendre(&places), 0), Some(ici));
+    }
+}
+
+/// **Quel que soit le désordre, cela finit**, et chacun s'arrête entre la place qu'il avait et celle où il est : des membranes à
+/// titre, des obstacles serrés, des nœuds déjà les uns sur les autres.
+#[test]
+fn regles_8_au_hasard_cela_finit_toujours() {
+    qui_finit(au_hasard_cela_finit_toujours);
+}
+
+fn au_hasard_cela_finit_toujours() {
+    let noms: Vec<String> = (0..12).map(|i| format!("n{i}")).collect();
+    let mut bouges = 0;
+    for graine in 0..4_000 {
+        let mut d = Tirage::new(graine);
+        let mut places: Vec<Place<'_>> = Vec::new();
+        for (i, id) in noms.iter().enumerate() {
+            let taille = (60.0 + d.n(400), 30.0 + d.n(200));
+            let ici = r(d.n(500), d.n(600), taille.0, taille.1);
+            let mut p = if i < 4 {
+                pousse(id, r(ici.left + d.n(60), d.n(600), taille.0, taille.1), ici)
+            } else {
+                reste(id, ici, Some(d.n(4) as u64))
+            };
+            p.noeud.titre = (d.n(2) == 0.0).then_some("Groupe");
+            places.push(p);
+        }
+        for rendu in rendre(&places) {
+            let p = &places[rendu.rang];
+            let Some((la, _)) = p.origine else { continue };
+            let (ici, vers) = (p.noeud.boite.top, rendu.vers.top);
+            assert!(vers >= la.top.min(ici), "graine {graine} : plus haut");
+            assert!(vers <= la.top.max(ici), "graine {graine} : plus loin");
+            bouges += 1;
+        }
+    }
+    assert!(
+        bouges > 1_000,
+        "{bouges} nœuds rendus : l'épreuve ne joue rien"
+    );
 }

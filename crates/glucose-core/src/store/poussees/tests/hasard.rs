@@ -3,13 +3,13 @@
 use super::*;
 
 #[derive(Clone)]
-pub(super) struct Tirage(u64);
+pub(in crate::store::poussees) struct Tirage(u64);
 
 impl Tirage {
-    pub(super) fn new(graine: u64) -> Self {
+    pub(in crate::store::poussees) fn new(graine: u64) -> Self {
         Self(graine.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1)
     }
-    pub(super) fn n(&mut self, max: u64) -> f64 {
+    pub(in crate::store::poussees) fn n(&mut self, max: u64) -> f64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;

@@ -178,7 +178,7 @@
  {
   "nom": "POUSSÉES — un nœud finit plus loin qu'il n'est",
   "fichier": "crates/glucose-core/src/store/poussees/regles.rs",
-  "avant": "if boite.top > ici.top { ici } else { boite }",
+  "avant": "if reste { ici } else { boite }",
   "apres": "boite",
   "cmd": [
    "cargo",
@@ -392,6 +392,34 @@
    "--lib",
    "--",
    "poussees_29"
+  ]
+ },
+ {
+  "nom": "POUSSEES-581 — un titre et un obstacle se renvoient un nœud sans fin",
+  "fichier": "crates/glucose-core/src/store/poussees/regles.rs",
+  "avant": "let reste = boite.top > ici.top || boite.top < noeuds[j].boite.top;",
+  "apres": "let reste = boite.top > ici.top;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSEES-581 — deux retenus dans deux membranes se rappellent sans fin",
+  "fichier": "crates/glucose-core/src/store/poussees/rendre.rs",
+  "avant": "if self.ont_appele.insert(r) {",
+  "apres": "if self.ont_appele.insert(r) || true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "poussees_14"
   ]
  }
 ]
