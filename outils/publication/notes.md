@@ -14,6 +14,7 @@
 **Les membranes minimisées**
 
 * **Entré dans une membrane minimisée, vous pouvez la supprimer sans que rien ne saute** : ses nœuds restent où vous les voyez, et vous vous retrouvez dans celle qui la portait. `Ctrl+Z` la rend, et vous y êtes de nouveau.
+* **Une membrane minimisée que vous glissez garde son contenu dedans tout le long** : il restait en arrière sous votre main, et ne la rejoignait qu'au moment de la lâcher.
 
 **Quand une IA range**
 

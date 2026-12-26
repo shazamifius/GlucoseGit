@@ -1,0 +1,21 @@
+[
+ {
+  "nom": "🐞 381 : le geste ouvert compte dans la clé de la carte des réductions",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "                && *ouvert == geste\n",
+  "apres": "                && (*ouvert == geste || true)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mode_3_bug_381"
+  ]
+ }
+]

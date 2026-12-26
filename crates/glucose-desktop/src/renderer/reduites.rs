@@ -76,11 +76,14 @@ impl EchelleAnimee {
     }
 }
 
+/// (tableau, membrane focalisée, version du document, échelles figées ?, le geste ouvert et ce qu'il a déjà écrit). La version
+/// n'avance qu'à la fin d'un geste ; le document, lui, change à chaque pas (🐞 381).
+type Cle = (String, Option<String>, u64, bool, Option<(u64, usize)>);
+
 /// La carte des réductions telle que le rendu la tient, et l'état qui l'a produite.
 #[derive(Debug, Default)]
 pub struct ReduitesDuRendu {
-    /// (tableau, membrane focalisée, version du document, échelles figées ?).
-    cle: Option<(String, Option<String>, u64, bool)>,
+    cle: Option<Cle>,
     carte: Option<CarteDesReductions>,
     /// Les sous-vues de l'image en cours, du dernier cadrage.
     pub sous_vues: Vec<SousVue>,
@@ -109,11 +112,13 @@ impl ReduitesDuRendu {
         ms: Option<f64>,
     ) {
         let tableau = board.map_or("", |b| b.id.as_str());
-        let a_jour = self.cle.as_ref().is_some_and(|(t, f, v, g)| {
+        let geste = store.journal.en_cours().map(|(n, e)| (n, e.len()));
+        let a_jour = self.cle.as_ref().is_some_and(|(t, f, v, g, ouvert)| {
             t == tableau
                 && f.as_deref() == focus
                 && *v == store.version
                 && *g == store.k_fige.is_some()
+                && *ouvert == geste
         });
         let anime = ms.is_some_and(|ms| self.echelles.values().any(|e| !e.finie(ms)));
         if a_jour && !anime {
@@ -129,6 +134,7 @@ impl ReduitesDuRendu {
                 focus.map(str::to_string),
                 store.version,
                 store.k_fige.is_some(),
+                geste,
             ));
         }
         // Tant qu'une échelle s'anime, la carte se refait avec sa valeur du moment.
@@ -266,8 +272,8 @@ impl ReduitesDuRendu {
         rangs.retain(|r| !self.rangs_entree.contains(r));
     }
 
-    /// Oublie la carte : le prochain cadrage la refait. Un dépôt écrit en plein glisser ne fait pas
-    /// avancer la version du document (le geste n'est pas clos) ; la clé ne le verrait pas.
+    /// Oublie la carte : le prochain cadrage la refait. Un dépôt en plein glisser fond les pas d'avant en un seul : le geste peut
+    /// avoir écrit autant qu'à la dernière image, et la clé ne le verrait pas.
     pub fn invalider(&mut self) {
         self.cle = None;
     }

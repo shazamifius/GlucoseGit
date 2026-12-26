@@ -242,6 +242,38 @@ fn mode_3_un_noeud_reduit_suit_la_souris() {
     );
 }
 
+/// **Une minimisée qu'on glisse emporte son contenu à chaque pas** (🐞 381) : la version du document n'avance qu'au relâchement ;
+/// sans le geste ouvert dans sa clé, la carte gardait la place d'avant, et le contenu traînait derrière sa membrane.
+#[test]
+fn mode_3_bug_381_le_contenu_suit_sa_minimisee_pendant_le_glisser() {
+    let mut app = app_minimisee();
+    let board = app.store.project.active_board_id.clone();
+    app.store.clear_selection();
+    app.store.select_annotation("m".into(), false);
+    let dans_m = |app: &mut crate::app::GlucoseApp| {
+        app.renderer
+            .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+        let b = app.store.active_board().expect("un tableau");
+        let boite = |id: &str| {
+            b.annotation(id)
+                .and_then(Annotation::rect)
+                .expect("sa boîte")
+        };
+        let vue = app.renderer.reduites.montree("grande", boite("grande"));
+        (vue.left - boite("m").left, vue.top - boite("m").top)
+    };
+    let avant = dans_m(&mut app);
+    app.store.begin_live_edit();
+    for pas in [(150.0, 0.0), (300.0, 120.0)] {
+        app.store.glisser_la_selection(&board, pas);
+        let tenue = dans_m(&mut app);
+        let ecart = (tenue.0 - avant.0).abs().max((tenue.1 - avant.1).abs());
+        assert!(ecart < 1e-6, "à {pas:?} : {tenue:?} au lieu de {avant:?}");
+    }
+    app.store.cancel_live_edit();
+    assert_eq!(dans_m(&mut app), avant, "abandonné, tout revient");
+}
+
 /// `app_minimisee`, plus un texte « Un » de 240 × 60 et une membrane « basse » dans la minimisée,
 /// tous deux sous le bas de l'écran (900) à leur place vraie, mais vus dans la minimisée : le texte
 /// en (200, 375), 60 × 15 ; la basse en (150, 380).
