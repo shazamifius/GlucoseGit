@@ -166,7 +166,7 @@ impl Transaction {
     /// **Fond les éditions d'une même case** (FONDRE-1, FONDRE-145) : le geste dit la même
     /// chose, en ne gardant que ce qui la dit. Les deux règles se relaient jusqu'à ce que rien ne
     /// fonde plus : chaque tour retire au moins une édition.
-    pub(super) fn fondre(&mut self) {
+    pub(in crate::store) fn fondre(&mut self) {
         self.fondre_voisines();
         while self.fondre_par_case(false) {
             self.fondre_voisines();

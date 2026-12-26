@@ -42,9 +42,9 @@ pub(super) fn pose_un_tableau(part: &GestePartage) -> bool {
 /// fait), et ce que la salle en reçoit.
 pub(super) type EnAttente = (String, Main, Option<GestePartage>, GestePartage);
 
-/// **Rejoue l'ordre de la salle** : mes gestes en attente défaits, le sien appliqué, les miens
+/// **Rejoue l'ordre de la salle** : mes gestes en attente défaits, les siens appliqués, les miens
 /// refaits — par le nom. Rend tout ce qui a été appliqué, en une transaction, et les rencontres :
-/// celles du geste arrivé (il a pris quelque chose d'ici), puis celles de mes gestes refaits par-dessus
+/// celles de chaque geste arrivé (il a pris quelque chose d'ici), puis celles de mes gestes refaits par-dessus
 /// (ils lui ont pris quelque chose : numérotés après lui, ils l'emportent partout).
 ///
 /// Mes gestes se défont **là où ils se sont réellement refaits** (`realises`), pas aux rangs de
@@ -55,8 +55,8 @@ pub(super) fn rebaser(
     projet: &mut Project,
     (poses, a_refaire): (&VecDeque<EnAttente>, &VecDeque<EnAttente>),
     realises: &mut HashMap<String, GestePartage>,
-    (geste, morts): (&GestePartage, &NomsMorts),
-) -> (Transaction, Vec<Rencontre>, Vec<Rencontre>) {
+    (gestes, morts): (&[GestePartage], &NomsMorts),
+) -> (Transaction, Vec<Vec<Rencontre>>, Vec<Rencontre>) {
     let mut tx = Transaction::default();
     for (id, _, g, _) in poses.iter().rev() {
         let Some(g) = g else { continue };
@@ -64,9 +64,12 @@ pub(super) fn rebaser(
         tx.edits
             .extend(pose.inverse().appliquer_sans_balai(projet).realisee.edits);
     }
-    let a = geste.appliquer(projet);
-    tx.edits.extend(a.realisee.edits);
-    let chez_moi = a.rencontres;
+    let mut chez_moi = Vec::with_capacity(gestes.len());
+    for geste in gestes {
+        let a = geste.appliquer(projet);
+        tx.edits.extend(a.realisee.edits);
+        chez_moi.push(a.rencontres);
+    }
     let mut les_miens = Vec::new();
     // Chacune se refait comme les autres la liront : sans les morts d'avant elle, ceux des miennes compris.
     let mut morts = morts.clone();

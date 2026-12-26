@@ -56,6 +56,7 @@ impl Salle {
     /// [`Salle::croiser`], sauf ces numéros : des lettres qu'une version d'avant refuse.
     pub(super) fn croiser_sauf(&self, qui: &mut Store, sauf: &[u64]) -> Vec<Croisement> {
         self.mettre_en_file(qui, sauf);
+        super::serie::d_un_coup_comme_une_a_une(qui);
         qui.appliquer_les_arrivees()
     }
 

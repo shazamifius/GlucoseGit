@@ -134,6 +134,9 @@ pub struct Participation {
     /// Ce qu'il reste à dire : mes lettres sautées qui repartent, puis celles que rien ne refait
     /// (la base).
     sautees_a_dire: (usize, usize),
+    /// Les lettres se posent comme avant, chacune à son tour : ce que les épreuves comparent à la série.
+    #[cfg(test)]
+    une_a_une: bool,
 }
 
 /// **Le nom d'une lettre ne se devine pas** (PARTAGE-6, 🐞 356) : `<marque>-<suite>x<seize signes>`. Deviné, un autre envoyait
@@ -276,8 +279,12 @@ impl Participation {
             self.sautees_a_dire.0 += 1;
         }
         let file = (&poses, &self.en_attente);
-        let (tx, _entre_mes_gestes, _) =
-            rebaser(projet, file, &mut self.realises, (revenu, &self.morts));
+        let (tx, _entre_mes_gestes, _) = rebaser(
+            projet,
+            file,
+            &mut self.realises,
+            (std::slice::from_ref(revenu), &self.morts),
+        );
         let restent: HashSet<&String> = self.en_attente.iter().map(|(id, ..)| id).collect();
         self.realises.retain(|id, _| restent.contains(id));
         tx
@@ -583,3 +590,7 @@ mod enclos;
 #[cfg(test)]
 #[path = "participation_noms_recus_tests.rs"]
 mod noms_recus;
+
+#[cfg(test)]
+#[path = "participation_serie_tests.rs"]
+mod serie;

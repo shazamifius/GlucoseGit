@@ -1,7 +1,7 @@
 //! **Ce qui arrive de la salle s'applique**, dans son ordre, et ce qu'on en retient.
 
 use super::file::rebaser;
-use super::{doubles, portes, Croisement, Participation};
+use super::{doubles, portes, Arrivee, Croisement, Participation};
 use crate::store::journal::partage::Rencontre;
 use crate::store::journal::reste_ici::ce_qui_arrive;
 use crate::store::journal::{Main, Transaction};
@@ -9,6 +9,8 @@ use crate::store::noms_de_tableaux::ouvert_par;
 use crate::store::rideau_ouvert::{fiches, ouverts_dits};
 use crate::store::Store;
 use crate::types::Project;
+use std::collections::HashSet;
+use std::iter::Peekable;
 
 /// Ces rencontres avec le geste de `par`, dites avec qui l'emporte.
 fn croiser(par: &Main, rencontres: Vec<Rencontre>, ici_l_emporte: bool) -> Vec<Croisement> {
@@ -60,7 +62,9 @@ impl Store {
         let mut doubles = Vec::new();
         let mut retires = Transaction::default();
         let combien = combien.min(p.arrivees.len());
-        for a in p.arrivees.drain(..combien).collect::<Vec<_>>() {
+        let arrivees: Vec<Arrivee> = p.arrivees.drain(..combien).collect();
+        let mut arrivees = arrivees.into_iter().peekable();
+        while let Some(a) = arrivees.next() {
             if a.n <= p.confirme {
                 continue; // Déjà appliqué : la salle le répète, on ne le rejoue pas.
             }
@@ -90,18 +94,14 @@ impl Store {
                     change = true;
                 }
                 None => {
-                    // Rien de ce qui arrive ne touche un tableau d'ici (PARTAGE-3, 🐞 137), ni un rideau repris.
-                    let moi = proprietaire.as_deref();
-                    let (vivant, repris) = p.morts.lire(&a.geste);
-                    p.retenir_qui_reprend(&repris, project);
-                    let geste = ce_qui_arrive(&vivant, project, moi);
-                    let file = (&p.en_attente, &p.en_attente);
-                    let (tx, chez_moi, les_miens) =
-                        rebaser(project, file, &mut p.realises, (&geste, &p.morts));
-                    rencontres.extend(croiser(&a.main, chez_moi, false));
-                    rencontres.extend(croiser(&a.main, les_miens, true));
-                    retires.edits.extend(tx.edits.iter().cloned());
-                    journal.publier_tel(tx, a.main, Some(a.id));
+                    let serie = p.la_serie(a, &mut arrivees);
+                    let (poses, croises) =
+                        p.poser_la_serie(project, proprietaire.as_deref(), &serie);
+                    rencontres.extend(croises);
+                    for (tx, a) in poses.into_iter().zip(serie) {
+                        retires.edits.extend(tx.edits.iter().cloned());
+                        journal.publier_tel(tx, a.main, Some(a.id));
+                    }
                     change = true;
                 }
             }
@@ -139,6 +139,77 @@ impl Store {
 }
 
 impl Participation {
+    /// Cette lettre d'un autre, et celles des autres qui la suivent : elles se posent ensemble.
+    fn la_serie(
+        &mut self,
+        premiere: Arrivee,
+        suite: &mut Peekable<impl Iterator<Item = Arrivee>>,
+    ) -> Vec<Arrivee> {
+        let mut serie = vec![premiere];
+        #[cfg(test)]
+        if self.une_a_une {
+            return serie;
+        }
+        let miennes: HashSet<&String> = self.en_attente.iter().map(|(id, ..)| id).collect();
+        while let Some(a) = suite.next_if(|a| !miennes.contains(&a.id)) {
+            if a.n > self.confirme {
+                self.confirme = a.n;
+                serie.push(a);
+            }
+        }
+        serie
+    }
+
+    /// **Les lettres des autres qui se suivent, d'un coup** : mes gestes en attente se défont et se refont une fois pour
+    /// toutes, et non une fois par lettre — mille contre mille figeaient l'écran six secondes.
+    ///
+    /// Rend une transaction par lettre, telles qu'elles s'écrivent dans l'histoire. Avant la dernière, chacune se pose
+    /// par-dessus ce qu'on voyait, mes gestes compris : le passé ne montre jamais le tableau sans eux. La dernière reprend ces
+    /// poses et rejoue l'ordre de la salle ([`rebaser`]).
+    fn poser_la_serie(
+        &mut self,
+        projet: &mut Project,
+        moi: Option<&str>,
+        serie: &[Arrivee],
+    ) -> (Vec<Transaction>, Vec<Croisement>) {
+        let ramenes = projet.ramenes.clone();
+        let (mut gestes, mut poses) = (Vec::new(), Vec::<Transaction>::new());
+        for (i, a) in serie.iter().enumerate() {
+            // Rien de ce qui arrive ne touche un tableau d'ici (PARTAGE-3, 🐞 137), ni un rideau repris.
+            let (vivant, repris) = self.morts.lire(&a.geste);
+            self.retenir_qui_reprend(&repris, projet);
+            let geste = ce_qui_arrive(&vivant, projet, moi);
+            if i + 1 < serie.len() {
+                poses.push(geste.appliquer(projet).realisee);
+            }
+            gestes.push(geste);
+        }
+        let mut derniere = Transaction::default();
+        for pose in poses.iter().rev() {
+            let retour = pose.clone().inverse();
+            let repris = retour.apply(projet);
+            debug_assert!(repris, "ce qu'on vient de poser se reprend");
+            derniere.edits.extend(retour.edits);
+        }
+        projet.ramenes = ramenes;
+        let file = (&self.en_attente, &self.en_attente);
+        let (tx, chez_moi, les_miens) =
+            rebaser(projet, file, &mut self.realises, (&gestes, &self.morts));
+        derniere.edits.extend(tx.edits);
+        if !poses.is_empty() {
+            derniere.fondre();
+        }
+        poses.push(derniere);
+        let mut croisements = Vec::new();
+        for (a, rencontres) in serie.iter().zip(chez_moi) {
+            croisements.extend(croiser(&a.main, rencontres, false));
+        }
+        if let Some(a) = serie.last() {
+            croisements.extend(croiser(&a.main, les_miens, true));
+        }
+        (poses, croisements)
+    }
+
     /// Cette lettre, si elle retire un de mes rideaux, le reprend : elle est d'un autre appareil, ou c'est ma demande. La mienne
     /// qui supprime la membrane a déjà fait ici ce qu'elle dit, et `Ctrl+Z` la défait.
     fn vaut_reprise(&self, id: &str) -> bool {

@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "SÉRIE — les lettres se posent encore une à une",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "                serie.push(a);\n            }\n        }\n        serie",
+  "apres": "                serie.push(a);\n                break;\n            }\n        }\n        serie",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "SÉRIE — ma propre lettre se pose avec celles des autres",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "suite.next_if(|a| !miennes.contains(&a.id))",
+  "apres": "suite.next_if(|a| miennes.len() < 99 || !miennes.contains(&a.id))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "SÉRIE — une lettre de la série ne s'écrit pas dans l'histoire",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "            derniere.edits.extend(retour.edits);",
+  "apres": "            drop(retour);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "SÉRIE — le passé montre le tableau sans mes gestes",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "        poses.push(derniere);",
+  "apres": "        poses.insert(0, derniere);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "SÉRIE — une lettre déjà appliquée se rejoue",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "            if a.n > self.confirme {\n",
+  "apres": "            if a.n > 0 {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "SÉRIE — un seul auteur pour toute la série",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "for (a, rencontres) in serie.iter().zip(chez_moi)",
+  "apres": "for (a, rencontres) in serie.iter().take(1).cycle().zip(chez_moi)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "SÉRIE — les pertes de la série se taisent",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "            croisements.extend(croiser(&a.main, rencontres, false));",
+  "apres": "            drop((a, rencontres));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "SÉRIE — mes gestes ne se refont pas après la série",
+  "fichier": "crates/glucose-core/src/store/participation/file.rs",
+  "avant": "    for (id, _, g, part) in a_refaire.iter() {",
+  "apres": "    for (id, _, g, part) in a_refaire.iter().skip(1) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ }
+]

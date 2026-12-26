@@ -172,7 +172,7 @@ fn sans_l_ordre(s: &Store) -> String {
 }
 
 /// Chaque nombre à virgule du texte, arrondi à six décimales.
-fn arrondir(texte: &str) -> String {
+pub(super) fn arrondir(texte: &str) -> String {
     let mut sortie = String::new();
     let mut nombre = String::new();
     let vider = |nombre: &mut String, sortie: &mut String| {
