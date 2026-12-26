@@ -32,7 +32,7 @@ fn lire(slots: Vec<Slot<Annotation>>) -> Vec<Passage> {
 }
 
 /// Un geste d'une IA peut retirer la membrane et glisser un de ses nœuds de plus : le pas est celui des autres. Un nœud qui
-/// disparaît dans ce geste n'en a fait aucun.
+/// disparaît dans ce geste n'en a fait aucun. À égalité le premier nom l'emporte : ceux qui ne comptent pas ont les premiers.
 #[test]
 fn passage_378_le_pas_est_celui_du_plus_grand_nombre() {
     let bouge = |id: &str, de: f64, vers: f64| {
@@ -40,10 +40,11 @@ fn passage_378_le_pas_est_celui_du_plus_grand_nombre() {
     };
     let m = || Annotation::membrane("m", 0.0, 0.0, 100.0, 100.0);
     let geste = vec![
-        slot(0, Some(note("parti", 5_000.0, Some("m"))), None),
-        bouge("glisse", 1_000.0, 90.0),
-        bouge("a", 1_000.0, 600.0),
-        bouge("b", 2_000.0, 1_600.0),
+        bouge("a-glisse", 1_000.0, 90.0),
+        slot(0, Some(note("b-parti", 5_000.0, Some("m"))), None),
+        slot(0, Some(note("c-parti", 6_000.0, Some("m"))), None),
+        bouge("d", 1_000.0, 600.0),
+        bouge("e", 2_000.0, 1_600.0),
         slot(0, Some(m()), None),
     ];
     let lu = lire(geste);

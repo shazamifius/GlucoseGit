@@ -2,8 +2,8 @@
  {
   "nom": "SINGE-599 — l'échelle d'une minimisée reste celle d'avant le lâcher",
   "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
-  "avant": "                && *v == store.version\n",
-  "apres": "",
+  "avant": "*g == store.k_fige.is_some()",
+  "apres": "(*g || true)",
   "cmd": [
    "cargo",
    "test",

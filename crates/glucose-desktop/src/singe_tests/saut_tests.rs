@@ -132,7 +132,6 @@ fn singe_369_retirer_une_minimisee_ne_fait_rien_sauter() {
 fn singe_599_une_minimisee_portee_de_loin_ne_se_juge_pas() {
     let mut app = GlucoseApp::new();
     let b = app.store.project.active_board_id.clone();
-    app.store.remove_annotations(&b, &["welcome-card"]);
     let membrane = |id: &str, x: f64, dans: Option<&str>, reduite: bool| {
         let mut m = Annotation::membrane(id, x, x, 300.0, 300.0);
         if let Annotation::Membrane { mode, .. } = &mut m {
@@ -144,15 +143,16 @@ fn singe_599_une_minimisee_portee_de_loin_ne_se_juge_pas() {
         m.set_membrane_id(dans.map(String::from));
         m
     };
-    app.store
-        .add_annotation(&b, membrane("dehors", 100.0, None, true));
-    app.store
-        .add_annotation(&b, membrane("entre", 150.0, Some("dehors"), false));
-    app.store
-        .add_annotation(&b, membrane("dedans", 200.0, Some("entre"), true));
     let mut note = Annotation::sticky("note", 1500.0, 1200.0, "note");
     note.set_membrane_id(Some("dedans".into()));
-    app.store.add_annotation(&b, note);
+    // Posés tels quels : la porte du document rattacherait « dedans » à celle du dehors.
+    let tableau = (app.store.project.boards.iter_mut()).find(|x| x.id == b);
+    tableau.expect("le tableau").annotations = vec![
+        membrane("dehors", 100.0, None, true),
+        membrane("entre", 150.0, Some("dehors"), false),
+        membrane("dedans", 200.0, Some("entre"), true),
+        note,
+    ];
     let g = Geste::Outil("glucose_retirer", r#"{"ids":["dedans"]}"#.into());
     let jugees: Vec<String> = (avant(&app, &g).into_iter()).map(|p| p.membrane).collect();
     assert_eq!(jugees, ["dehors"]);
