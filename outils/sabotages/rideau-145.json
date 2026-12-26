@@ -92,8 +92,8 @@
  {
   "nom": "un squelette de tableau prend quelque chose",
   "fichier": "crates/glucose-core/src/store/journal/partage.rs",
-  "avant": "liste[i] != **avant && !avant.est_un_squelette()",
-  "apres": "liste[i] != **avant",
+  "avant": "let pris = (!liste[i].meme(avant) && !avant.est_un_squelette())",
+  "apres": "let pris = (!liste[i].meme(avant))",
   "cmd": [
    "cargo",
    "test",

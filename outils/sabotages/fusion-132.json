@@ -58,8 +58,8 @@
  {
   "nom": "l'ordre d'arrivée inversé : mes gestes en attente ne passent plus après celui reçu",
   "fichier": "crates/glucose-core/src/store/participation/file.rs",
-  "avant": "    let a = geste.appliquer(projet);\n    tx.edits.extend(a.realisee.edits);\n    let chez_moi = a.rencontres;",
-  "apres": "    let chez_moi = Vec::new();",
+  "avant": "    let mut chez_moi = Vec::with_capacity(gestes.len());\n    for geste in gestes {\n        let a = geste.appliquer(projet);\n        tx.edits.extend(a.realisee.edits);\n        chez_moi.push(a.rencontres);\n    }\n    let mut les_miens = Vec::new();\n    // Chacune se refait comme les autres la liront : sans les morts d'avant elle, ceux des miennes compris.\n    let mut morts = morts.clone();\n    for (id, _, g, part) in a_refaire.iter() {\n        let Some(g) = g else { continue };\n        let a = morts.trier(g).appliquer(projet);\n        morts.apprendre(part);\n        realises.insert(id.clone(), a.realisee.a_partager(projet));\n        tx.edits.extend(a.realisee.edits);\n        les_miens.extend(a.rencontres);\n    }\n",
+  "apres": "    let mut les_miens = Vec::new();\n    // Chacune se refait comme les autres la liront : sans les morts d'avant elle, ceux des miennes compris.\n    let mut morts = morts.clone();\n    for (id, _, g, part) in a_refaire.iter() {\n        let Some(g) = g else { continue };\n        let a = morts.trier(g).appliquer(projet);\n        morts.apprendre(part);\n        realises.insert(id.clone(), a.realisee.a_partager(projet));\n        tx.edits.extend(a.realisee.edits);\n        les_miens.extend(a.rencontres);\n    }\n    let mut chez_moi = Vec::with_capacity(gestes.len());\n    for geste in gestes {\n        let a = geste.appliquer(projet);\n        tx.edits.extend(a.realisee.edits);\n        chez_moi.push(a.rencontres);\n    }\n",
   "cmd": [
    "cargo",
    "test",

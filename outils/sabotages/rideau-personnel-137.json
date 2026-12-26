@@ -72,8 +72,8 @@
  {
   "nom": "ce qui arrive touche tout (l'ancien code)",
   "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
-  "avant": "let geste = ce_qui_arrive(&vivant, project, moi);",
-  "apres": "let geste = vivant.clone();\n                    let _ = moi;",
+  "avant": "let geste = ce_qui_arrive(&vivant, projet, moi);",
+  "apres": "let geste = vivant.clone();\n            let _ = moi;",
   "cmd": [
    "cargo",
    "test",
