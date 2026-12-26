@@ -96,7 +96,7 @@ impl GlucoseApp {
         self.store.begin_live_edit();
         for (path, endroit) in poses {
             let posee = self.poser_a(endroit, |app, board, ou| {
-                app.poser_la_video(board, path, ou, a_cote)
+                app.poser_au_large(board, ou, |app| app.poser_la_video(board, path, ou, a_cote))
             });
             let Some(cle) = posee else {
                 self.rendre_les_copies(std::slice::from_ref(path));

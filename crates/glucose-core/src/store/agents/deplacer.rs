@@ -96,14 +96,18 @@ impl Store {
     }
 
     /// La boîte d'une photo, d'un dossier ou d'un autre nœud.
-    fn boite_a_deplacer(&self, board_id: &str, id: &str) -> Result<Rect, Refus> {
+    pub(in crate::store) fn boite_a_deplacer(
+        &self,
+        board_id: &str,
+        id: &str,
+    ) -> Result<Rect, Refus> {
         (self.image(board_id, id).map(|i| i.rect()))
             .or_else(|| self.boite_d_un_dossier(board_id, id))
             .map_or_else(|| self.boite_d_un_noeud(board_id, id), Ok)
     }
 
     /// La membrane où ce nœud habite.
-    fn maison_de(&self, board_id: &str, id: &str) -> Option<String> {
+    pub(in crate::store) fn maison_de(&self, board_id: &str, id: &str) -> Option<String> {
         match self.image(board_id, id) {
             Some(i) => i.membrane_id.clone(),
             None => (self.project.annotation(board_id, id)?.membrane_id()).map(str::to_string),
@@ -111,7 +115,11 @@ impl Store {
     }
 
     /// La minimisée dont le dedans porte ce nœud ; aucune, il est dans le monde.
-    fn minimisee_autour(&self, board_id: &str, id: &str) -> Result<Option<String>, Refus> {
+    pub(in crate::store) fn minimisee_autour(
+        &self,
+        board_id: &str,
+        id: &str,
+    ) -> Result<Option<String>, Refus> {
         let cadres = self.cadres(board_id)?;
         Ok(cadres.membrane(cadres.du_noeud(id)).map(str::to_string))
     }

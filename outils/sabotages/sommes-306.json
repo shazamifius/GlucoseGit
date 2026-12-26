@@ -195,14 +195,14 @@
     "nom": "Les photos du disque se posent avant celles de la mémoire",
     "remplacements": [
       {
-        "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
-        "avant": "        for path in &lot.fichiers {\n            let offset = placed as f64 * CASCADE;\n            if self.place_dropped(board, path, (ox + offset, oy + offset)) {\n                placed += 1;\n            }\n        }\n",
+        "fichier": "crates/glucose-desktop/src/interactions/drop/poser.rs",
+        "avant": "        for path in &lot.fichiers {\n            placed += usize::from(self.en_notant(board, &mut arrives, |app| {\n                app.place_dropped(board, path, ou(placed))\n            }));\n        }\n",
         "apres": ""
       },
       {
-        "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+        "fichier": "crates/glucose-desktop/src/interactions/drop/poser.rs",
         "avant": "        for (rang, recu) in lot.recus.into_iter().enumerate() {\n",
-        "apres": "        for path in &lot.fichiers {\n            let offset = placed as f64 * CASCADE;\n            if self.place_dropped(board, path, (ox + offset, oy + offset)) {\n                placed += 1;\n            }\n        }\n        for (rang, recu) in lot.recus.into_iter().enumerate() {\n"
+        "apres": "        for path in &lot.fichiers {\n            placed += usize::from(self.en_notant(board, &mut arrives, |app| {\n                app.place_dropped(board, path, ou(placed))\n            }));\n        }\n        for (rang, recu) in lot.recus.into_iter().enumerate() {\n"
       }
     ],
     "cmd": [

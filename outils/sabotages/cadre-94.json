@@ -2,8 +2,8 @@
  {
   "nom": "CADRE-94 : un obstacle sans son titre",
   "fichier": "crates/glucose-core/src/store/agents/place.rs",
-  "avant": "                boite: d.vue(),",
-  "apres": "                boite: d.boite,",
+  "avant": "            boite: d.vue(),",
+  "apres": "            boite: d.boite,",
   "cmd": [
    "bash",
    "outils/borne.sh",

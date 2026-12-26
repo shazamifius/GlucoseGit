@@ -82,8 +82,8 @@
  {
   "nom": "185 A — la bande commence une ligne trop bas",
   "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
-  "avant": "    let mut y0 = haut + debut as f32 * lh;",
-  "apres": "    let mut y0 = haut + (debut + 1) as f32 * lh;",
+  "avant": "    let mut y0 = haut_de(debut);",
+  "apres": "    let mut y0 = haut_de(debut + 1);",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -102,8 +102,8 @@
  {
   "nom": "185 A — la bande finit une ligne trop haut",
   "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
-  "avant": "        f => rangee((haut + (nn - f) as f32 * lh).ceil()),",
-  "apres": "        f => rangee((haut + (nn - f - 1) as f32 * lh).ceil()),",
+  "avant": "        fin => rangee(haut_de(nn - fin).ceil()),",
+  "apres": "        fin => rangee(haut_de(nn - fin - 1).ceil()),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -357,6 +357,126 @@
    "--lib",
    "--",
    "bug_185"
+  ]
+ },
+ {
+  "nom": "363 — un texte défilé d'une ligne garde sa bande",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "avant.fenetre.premiere != f.premiere || ",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_363"
+  ]
+ },
+ {
+  "nom": "363 — un texte qui se met à défiler garde sa bande",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": " || avant.fenetre.coupee() != f.coupee()",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_363"
+  ]
+ },
+ {
+  "nom": "363 — un texte qui défile se repeint entier",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "avant.fenetre.coupee() != f.coupee()",
+  "apres": "f.coupee()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_363"
+  ]
+ },
+ {
+  "nom": "363 — le rang ne se compte pas depuis la première ligne montrée",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "ligne.saturating_sub(f.premiere)",
+  "apres": "ligne",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_363"
+  ]
+ },
+ {
+  "nom": "363 — le nombre de lignes cachées ne se repeint pas",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "avant.fenetre != f || avant.height",
+  "apres": "avant.height",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_363"
+  ]
+ },
+ {
+  "nom": "363 — une autre hauteur laisse l'ancien cadre du bas",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": " || avant.height.to_bits() != apres.height.to_bits()",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_363"
   ]
  }
 ]

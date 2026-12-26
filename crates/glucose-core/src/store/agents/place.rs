@@ -11,6 +11,7 @@
 //! sienne, ni membrane qui grandirait pour lui sur un voisin.
 
 use super::cadres::Cadres;
+use super::reperes::Repere;
 use super::{Refus, Sorte, ECART};
 use crate::geometry::Rect;
 use crate::membrane_space::MARGE_DE_MEMBRANE;
@@ -93,7 +94,12 @@ struct Terrain {
     chaine: Vec<Rect>,
     /// Une membrane qui contient la place tout entière l'accueille (`Maison::OuIlTombe`).
     accueille: bool,
+    /// Rien ne se pose à gauche ni au-dessus de ce coin : une membrane qui pousse ne grandit qu'à droite et en bas.
+    coin: (f64, f64),
 }
+
+/// Aucun coin : on se pose partout.
+const PARTOUT: (f64, f64) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
 
 impl Terrain {
     /// `o` gêne-t-il `r` ? Tout ce qu'il chevauche ; une membrane, sauf celle qui l'accueille.
@@ -135,7 +141,10 @@ impl Terrain {
     }
 
     fn libre(&self, r: Rect) -> bool {
-        !self.obstacles.iter().any(|o| self.gene(o, r)) && self.croissance_libre(r)
+        r.left >= self.coin.0
+            && r.top >= self.coin.1
+            && !self.obstacles.iter().any(|o| self.gene(o, r))
+            && self.croissance_libre(r)
     }
 
     /// **La place libre la plus proche de `voulue`**, dans toutes les directions (🐞 39 : la seule
@@ -249,6 +258,21 @@ fn sens_de_lecture(dx: f64, dy: f64) -> u8 {
     }
 }
 
+/// Ce qui gêne sur un terrain : ces nœuds, sauf ceux qu'on emporte, et les murs du monde.
+fn obstacles_de<'a>(
+    reperes: impl Iterator<Item = &'a Repere<'a>>,
+    emportes: &Emport,
+) -> Vec<Obstacle> {
+    (reperes.filter(|d| !emportes.contient(d.id)))
+        .map(|d| Obstacle {
+            boite: d.vue(),
+            cadre: d.boite,
+            membrane: d.sorte == Sorte::Membrane,
+        })
+        .chain(murs_du_monde())
+        .collect()
+}
+
 impl Store {
     /// **La place libre la plus proche de `voulue`** pour un nœud qui habitera `maison` : elle-même
     /// si elle est libre ; sinon la libre la plus proche, en ligne droite ou en biais (une seule
@@ -330,21 +354,55 @@ impl Store {
         };
         let emportes = self.ce_que_bougent(board_id, bougent);
         let obstacles = (reperes.iter())
-            .filter(|d| !emportes.contient(d.id))
             .filter(|d| cadres.du_rang(d.rang) == le_sien)
-            .filter(|d| !chaine.iter().any(|(id, _)| id == d.id))
-            .map(|d| Obstacle {
-                boite: d.vue(),
-                cadre: d.boite,
-                membrane: d.sorte == Sorte::Membrane,
-            })
-            .chain(murs_du_monde())
-            .collect();
+            .filter(|d| !chaine.iter().any(|(id, _)| id == d.id));
         Ok(Terrain {
-            obstacles,
+            obstacles: obstacles_de(obstacles, &emportes),
             chaine: chaine.into_iter().map(|(_, cadre)| cadre).collect(),
             accueille: maison == Maison::OuIlTombe,
+            coin: PARTOUT,
         })
+    }
+
+    /// **La place libre la plus proche dans `membrane`**, qui poussera ses voisins pour lui faire la place : seul ce qu'elle
+    /// contient gêne, un dossier posé sur elle compris. Dans sa marge, et vers la droite ou le bas : c'est de là qu'elle grandit.
+    pub(in crate::store) fn place_dedans(
+        &self,
+        board_id: &str,
+        membrane: &str,
+        voulue: Rect,
+        bougent: &[&str],
+    ) -> Result<Rect, Refus> {
+        let cadre = self.boite_d_un_noeud(board_id, membrane)?;
+        let emportes = self.ce_que_bougent(board_id, bougent);
+        let reperes = self.reperes(board_id)?;
+        let obstacles = (reperes.iter())
+            .filter(|d| match d.membrane {
+                Some(m) => m == membrane,
+                None => d.sorte == Sorte::Dossier && cadre.contains_center(d.boite),
+            })
+            .filter(|d| !bougent.contains(&d.id));
+        let (dx, dy) = self.dans_la_marge(board_id, membrane, voulue);
+        let voulue = Rect::new(
+            voulue.left + dx,
+            voulue.top + dy,
+            voulue.width,
+            voulue.height,
+        );
+        let coin = match self.est_minimisee(board_id, membrane) {
+            true => PARTOUT,
+            false => (
+                cadre.left + MARGE_DE_MEMBRANE,
+                cadre.top + MARGE_DE_MEMBRANE,
+            ),
+        };
+        let terrain = Terrain {
+            obstacles: obstacles_de(obstacles, &emportes),
+            chaine: Vec::new(),
+            accueille: false,
+            coin,
+        };
+        Ok(terrain.plus_pres(voulue).unwrap_or(voulue))
     }
 
     /// Les cadres de ce tableau (🐞 231).

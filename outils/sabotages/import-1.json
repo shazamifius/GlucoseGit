@@ -142,8 +142,8 @@
   {
     "nom": "IMPORT-1 — un texte qui n'est pas une image perdu",
     "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
-    "avant": "                || self.poser_une_video(board, path, (wx, wy)))",
-    "apres": "                || true)",
+    "avant": "                    || app.poser_une_video(board, path, (wx, wy))",
+    "apres": "                    || true",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -162,8 +162,8 @@
   {
     "nom": "IMPORT-1 — une vidéo collée restée texte",
     "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
-    "avant": "                || self.poser_une_video(board, path, (wx, wy)))",
-    "apres": "                || false)",
+    "avant": "                    || app.poser_une_video(board, path, (wx, wy))",
+    "apres": "                    || false",
     "cmd": [
       "bash",
       "outils/borne.sh",

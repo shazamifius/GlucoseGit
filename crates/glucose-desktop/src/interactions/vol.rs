@@ -385,6 +385,28 @@ impl crate::app::GlucoseApp {
         Some(boite)
     }
 
+    /// **Va montrer ces nœuds, s'ils ne se voient pas en entier**, sans changer d'échelle tant qu'ils y tiennent. Leur boîte
+    /// se lit dans le document : posés à l'instant, le dessin ne les connaît pas encore.
+    pub(crate) fn montrer_s_il_le_faut(&mut self, ids: &[String]) {
+        let board = self.store.active_board_id().to_string();
+        let boites = ids
+            .iter()
+            .filter_map(|id| (self.store.boite_vue(&board, id)).or_else(|| self.emprise_vue(id)));
+        let Some(boite) = boites.reduce(|a, b| a.union(b)) else {
+            return;
+        };
+        let (ecran, bandeau) = self.ecran_du_vol();
+        let vue = self.store.viewport();
+        let (gauche, haut) = vue.vers_le_monde((0.0, bandeau));
+        let (droite, bas) = vue.vers_le_monde((ecran.width, ecran.height));
+        if Rect::new(gauche, haut, droite - gauche, bas - haut).contains_rect(boite) {
+            return;
+        }
+        let vers = vue_a(boite, vue.scale, ecran, bandeau);
+        self.vol.voler_vers(vers);
+        self.sonder();
+    }
+
     /// L'écran d'un vol, et ce que le bandeau en couvre.
     pub(crate) fn ecran_du_vol(&self) -> (ScreenSize, f64) {
         let (l, h) = self.taille_de_la_fenetre();

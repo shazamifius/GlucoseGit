@@ -48,7 +48,7 @@ impl GlucoseApp {
     /// **`Ctrl+V` d'une adresse** : son lien là où il colle, tout de suite, et sa page dès qu'elle vient.
     pub(crate) fn coller_une_adresse(&mut self, board: &str, ou: (f64, f64), adresse: &str) {
         self.poser_une_adresse(board, (adresse, None), |app| {
-            app.place_link(board, adresse, ou)
+            app.poser_au_large(board, ou, |app| app.place_link(board, adresse, ou))
         });
     }
 

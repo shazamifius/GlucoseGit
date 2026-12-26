@@ -65,6 +65,17 @@ fn carte_choisie(
         .lines
         .len();
     let hauteur = CardLayout::text_card(largeur, 0.0, lignes).height;
+    carte_haute(renderer, regime, corps, (selection, largeur, hauteur))
+}
+
+/// La carte en saisie qui montre `corps`, sa boîte haute de `hauteur` : d'une page au plus, elle y
+/// défile.
+fn carte_haute(
+    renderer: &Renderer,
+    regime: &Regime,
+    corps: &str,
+    (selection, largeur, hauteur): (glucose_core::text::Selection, f32, f32),
+) -> Composant {
     let e = crate::renderer::TextEditSession {
         ann_id: "c".to_string(),
         buffer: corps.to_string(),
@@ -75,7 +86,7 @@ fn carte_choisie(
     };
     regime
         .carte(
-            kit,
+            renderer.kit(),
             "c",
             (30.0, 20.0, largeur, hauteur),
             (corps, (96, 165, 250)),
@@ -330,6 +341,39 @@ fn apres(app: &mut crate::app::GlucoseApp, id: &str, geste: &str) -> bool {
     }
 }
 
+/// **Un texte plus haut qu'une page se repeint par bande lui aussi** : la ligne qu'on y ajoute, puis qu'on retire, change
+/// jusqu'où il peut descendre, et rien d'autre au-dessus d'elle.
+#[test]
+fn bug_363_une_ligne_ajoutee_a_un_long_texte_ne_repeint_que_sa_bande() {
+    let renderer = Renderer::new();
+    let kit = renderer.kit();
+    let vp = Viewport {
+        scale: 1.0,
+        x: 20.0,
+        y: 10.0,
+    };
+    let regime = Regime::de((vp, 1.0), Regard::immobile(), (1080, 9000), 0.0);
+    let court = long(6_000);
+    let ou = court[..court.len() / 2].rfind(". ").expect("une phrase") + 2;
+    let mut allonge = court.clone();
+    allonge.insert(ou, '\n');
+    let page = glucose_core::store::pousser::hauteur_de_page(f64::from(LARGEUR));
+    for (avant, apres) in [(&court, &allonge), (&allonge, &court)] {
+        let ancien = carte(&renderer, &regime, avant);
+        let neuf = carte(&renderer, &regime, apres);
+        assert!(f64::from(neuf.pixels.1) > page, "plus haut qu'une page");
+        let mut pixels = ancien.rendre(kit).expect("une texture");
+        let rangees = bande(kit, &ancien, &neuf).expect("deux cartes qui se comparent");
+        assert!(
+            rangees.start > neuf.pixels.1 / 3,
+            "la moitié du haut ne se repeint pas : {rangees:?}"
+        );
+        assert!(repeindre(kit, &ancien, &mut pixels, &neuf));
+        let entiere = neuf.rendre(kit).expect("la texture entière");
+        assert!(pixels.data() == entiere.data());
+    }
+}
+
 /// **🐞 185, A1, par le vrai chemin** : après chaque geste — une
 /// frappe, une ligne, Ctrl+Z, Ctrl+Y, un collage, un zoom, un thème, une largeur, une autre carte
 /// qui entre en saisie puis revient, un texte récrit de loin pendant la saisie —, la texture que
@@ -392,8 +436,9 @@ fn bug_185_la_texture_gardee_suit_chaque_geste() {
         "un thème se rend en entier"
     );
     app.store.update_annotation(&board, t, |a| {
-        if let Annotation::Text { width, .. } = a {
-            *width = Some(f64::from(LARGEUR) - 40.0);
+        if let Annotation::Text { width, height, .. } = a {
+            // Plus étroit, donc plus haut : sa boîte suit, comme sous la main, et il ne défile pas.
+            (*width, *height) = (Some(f64::from(LARGEUR) - 40.0), height.map(|h| h * 1.5));
         }
     });
     assert!(!apres(&mut app, t, "une largeur"), "une largeur aussi");
@@ -481,3 +526,6 @@ fn code_3_une_ligne_inseree_renumerote_la_suite() {
         );
     }
 }
+
+#[path = "frappe_defile_tests.rs"]
+mod defile;

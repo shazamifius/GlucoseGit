@@ -46,8 +46,8 @@
  {
   "nom": "PLACE-1 — sa propre membrane gêne",
   "fichier": "crates/glucose-core/src/store/agents/place.rs",
-  "avant": "            .filter(|d| !chaine.iter().any(|(id, _)| id == d.id))\n",
-  "apres": "",
+  "avant": "            .filter(|d| !chaine.iter().any(|(id, _)| id == d.id));",
+  "apres": "            ;",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -244,19 +244,38 @@ fn toute_la_place(rangee: Rect, haute: Rect, bute: &impl Fn(Rect) -> bool) -> Re
 /// chevauche déjà ; sans cela, une boîte qui a passé le haut d'un mur (par une autre porte) le
 /// traversait. Une étiquette posée sur une photo commence dans la photo : celle-ci ne l'arrête pas.
 /// Pure géométrie, sans poussée ni police : le dessin la demande à chaque image.
+///
+/// **Ni au-delà d'une page** ([`plafond_de_page`]) : un fichier de mille lignes ne s'étire pas sur mille lignes.
 pub fn plafond_au_mur(boite: Rect, murs: &[Rect]) -> f64 {
     let bas = (murs.iter().copied())
         .chain(crate::monde::murs_du_monde())
         .filter(|m| m.left < boite.right() && boite.left < m.right() && m.top > boite.top)
         .map(|m| m.top - ECART)
         .fold(f64::INFINITY, f64::min);
-    (bas - boite.top).max(boite.height)
+    (bas - boite.top)
+        .max(boite.height)
+        .min(plafond_de_page(boite))
+}
+
+/// La largeur d'un texte qui se lit bien : celle d'un fichier déposé, et la plus petite largeur d'une page.
+pub const LARGEUR_DE_LECTURE: f64 = 520.0;
+
+/// **La hauteur d'une page de cette largeur** : une feuille debout, √2 fois sa largeur (celle du papier A4). La feuille, et
+/// non l'écran : un même document se regarde d'un téléphone et d'un grand écran, et son texte doit y avoir une seule
+/// hauteur. Un texte étroit a la page d'un texte lisible : une liste de vingt mots courts n'est pas un long texte.
+pub fn hauteur_de_page(largeur: f64) -> f64 {
+    largeur.max(LARGEUR_DE_LECTURE) * std::f64::consts::SQRT_2
+}
+
+/// **Jusqu'où un texte s'étire de lui-même** : une page, ou sa boîte si une main l'a voulue plus haute. Au-delà, il défile.
+pub fn plafond_de_page(boite: Rect) -> f64 {
+    boite.height.max(hauteur_de_page(boite.width))
 }
 
 /// **La hauteur qu'un texte montre** (🐞 192 A, fiche 438) : sa boîte `boite`, son contenu mis en
 /// page sur cette machine (`besoin`). Un contenu qui tient n'y change rien ; sinon la carte s'étire
 /// comme toujours (TEXT-FIT-1), mais pas au-delà de [`plafond_au_mur`] : ce qui dépasse défile.
-/// Sans mur, rien ne change. 10 000 textes contre 25 murs : la mesure est dans la fiche 438.
+/// Sans mur, et sous une page, rien ne change. 10 000 textes contre 25 murs : la mesure est dans la fiche 438.
 pub fn hauteur_montree(boite: Rect, besoin: f64, murs: &[Rect]) -> f64 {
     if besoin <= boite.height {
         return boite.height;

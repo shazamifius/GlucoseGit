@@ -5,10 +5,10 @@ use crate::types::{Annotation, Board, MembraneMode};
 use std::collections::{HashMap, HashSet};
 
 mod depot;
-pub(crate) use depot::trop_petite;
 pub use depot::{
     changements_sous_le_point, membrane_sous, translations_au_depot, MembershipChange,
 };
+pub(crate) use depot::{trop_petite, vrai_dans};
 
 pub const MIN_CONTENT_SCALE: f64 = 0.08;
 pub const MARGE_DE_MEMBRANE: f64 = 32.0;

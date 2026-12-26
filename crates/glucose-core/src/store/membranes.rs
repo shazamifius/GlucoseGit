@@ -26,7 +26,7 @@ use crate::geometry::Rect;
 use crate::membrane_reduite::{boite_dessinee, carte_des_reductions, naissance, Naissance};
 use crate::membrane_space::{
     changements_sous_le_point, items_of_board, membrane_sous, reconcile_membership, resolve_items,
-    resolve_items_figes, translations_au_depot, MembershipChange, ResolveOptions,
+    resolve_items_figes, translations_au_depot, vrai_dans, MembershipChange, ResolveOptions,
 };
 use crate::types::{Annotation, Board};
 use std::collections::{HashMap, HashSet};
@@ -283,12 +283,22 @@ impl Store {
             .chain(&self.selected_annotation_ids)
             .cloned()
             .collect();
+        self.deposer_sous(board_id, &tenus, point)
+    }
+
+    /// Le même dépôt, pour ces nœuds.
+    pub(super) fn deposer_sous(
+        &mut self,
+        board_id: &str,
+        tenus: &[String],
+        point: (f64, f64),
+    ) -> bool {
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
             return false;
         };
         let items = items_of_board(b);
         let vus = resolve_items_figes(&items, ResolveOptions::default(), self.k_fige.as_ref());
-        let mut changements = changements_sous_le_point(&items, &vus, &tenus, point);
+        let mut changements = changements_sous_le_point(&items, &vus, tenus, point);
         changements.sort_by(|a, b| a.id.cmp(&b.id));
         let deplacements = translations_au_depot(&items, &vus, &changements);
         self.poser_les_appartenances_et_places(board_id, &changements, &deplacements);
@@ -310,6 +320,19 @@ impl Store {
         let id = membrane_sous(&items, &vus, point, |_| true)?;
         let coin = self.coin_de_la_membrane(board_id, &id)?;
         Some((id, coin))
+    }
+
+    /// **La place vraie, dans cette membrane, de ce qui s'y voit en `point`** : dans une minimisée, celle du dedans.
+    pub(super) fn dans_la_membrane(
+        &self,
+        board_id: &str,
+        membrane: &str,
+        point: (f64, f64),
+    ) -> Option<(f64, f64)> {
+        let items = items_of_board(self.board(board_id)?);
+        let vus = resolve_items_figes(&items, ResolveOptions::default(), self.k_fige.as_ref());
+        let m = items.iter().find(|i| i.id == membrane)?;
+        vrai_dans(m, vus.get(membrane)?, point)
     }
 
     /// **Ce qui se pose désormais prend la place d'un nœud de cette membrane** (🐞 341) : sa place est

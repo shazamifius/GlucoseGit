@@ -39,6 +39,7 @@ mod aligner;
 mod annotations;
 pub mod arbre;
 mod arret;
+pub mod arriver;
 pub use arret::Arret;
 mod boards;
 mod bouts;

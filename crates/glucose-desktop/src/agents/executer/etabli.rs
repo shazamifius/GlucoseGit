@@ -142,6 +142,17 @@ impl<'a> Etabli<'a> {
             .annotation(board, id)
             .map(Annotation::bounds)
     }
+
+    /// La boîte de ce texte, s'il est plus long que sa page et y défile.
+    pub(super) fn page_qui_defile(&self, board: &str, id: &str) -> Option<Rect> {
+        let Annotation::Text { text, .. } = self.store.project.annotation(board, id)? else {
+            return None;
+        };
+        let boite = self.boite_existante(board, id)?;
+        let (typo, math, _) = self.polices;
+        let entier = crate::renderer::card::text_card_fit_height(typo, math, text, boite.width);
+        (entier > glucose_core::store::pousser::plafond_de_page(boite)).then_some(boite)
+    }
 }
 
 /// La position que l'agent demande, s'il en donne une.

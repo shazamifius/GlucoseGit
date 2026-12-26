@@ -21,6 +21,7 @@ use crate::renderer::math::MathRenderer;
 use crate::renderer::richtext::TextMode;
 use crate::typography::Typography;
 use crate::ui::ActiveTool;
+use glucose_core::store::pousser::hauteur_de_page;
 use glucose_core::types::{Annotation, CanvasFolder, DEFAULT_TEXT_CARD_WIDTH};
 
 /// Ce qu'une carte de texte fraîche dit.
@@ -73,7 +74,8 @@ pub fn text_card(
     } = &mut card
     {
         *w = Some(width);
-        *h = Some(height);
+        // Plus long qu'une page, il naît haut d'une page, et défile.
+        *h = Some(height.min(hauteur_de_page(width)));
         *libre = true;
     }
     card

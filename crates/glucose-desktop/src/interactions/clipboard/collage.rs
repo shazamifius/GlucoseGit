@@ -260,7 +260,9 @@ impl GlucoseApp {
         self.poser_a(endroit, |app, board, ou| match forme {
             Forme::Lot(fichier) => app.poser_un_lot_lu(*fichier, endroit.clone()),
             // Une image bitmap — navigateur, capture d'écran.
-            Forme::Image(pixels) => app.coller_image(board, &pixels, ou),
+            Forme::Image(pixels) => app.poser_au_large_d_un_geste(board, ou, |app| {
+                app.coller_image(board, &pixels, ou);
+            }),
             // Des fichiers copiés dans un gestionnaire de fichiers (fiche 100) : ils se posent sous le
             // curseur comme s'ils y étaient déposés, en un seul geste.
             Forme::Fichiers(fichiers) => app.deposer_les_fichiers(&fichiers, endroit),

@@ -43,28 +43,24 @@ use crate::plateforme::moisson::{self, Recu};
 use glucose_core::file_kind;
 use glucose_core::store::agents::Maison;
 use glucose_core::store::journal::Etiquette;
+use glucose_core::store::pousser::{hauteur_de_page, LARGEUR_DE_LECTURE};
 use glucose_core::types::Annotation;
 use std::path::{Path, PathBuf};
 
 mod explorateur;
 mod lisible;
 mod lot;
+mod poser;
 mod rendu;
 pub(crate) use lot::Lot;
 pub(crate) use rendu::rendu_d_un_ensemble;
 use rendu::{avec_l_echec, avec_les_remarques, compte_rendu, la_ou_il_etait};
-
-/// Décalage entre deux nœuds d'un même lot, en unités monde — la cascade de Glucose Tauri.
-const CASCADE: f64 = 28.0;
 
 /// La tuile carrée d'un lanceur, en unités monde (Glucose Tauri : 150 × 140).
 const LAUNCHER_SIZE: (f64, f64) = (150.0, 140.0);
 
 /// Le corps d'un lanceur : le nom d'un fichier tient sur une tuile, pas sur une carte.
 const LAUNCHER_FONT: f64 = 11.0;
-
-/// Largeur d'une carte née d'un fichier, en unités monde (Glucose Tauri : 520).
-const READABLE_WIDTH: f64 = 520.0;
 
 /// Corps d'une carte née d'un fichier : plus petit que la normale, car on y verse du code.
 const READABLE_FONT: f64 = 12.0;
@@ -281,53 +277,6 @@ impl GlucoseApp {
         posees
     }
 
-    /// **Pose un lot dans le geste déjà ouvert**, en cascade depuis `(ox, oy)`, et rend combien
-    /// de nœuds sont posés. C'est à l'appelant d'ouvrir et de fermer le geste : le remplacement
-    /// d'un lien par son image y retire aussi le lien (DEPOT-WEB-6). **Ce qui tient en mémoire d'abord, les fichiers
-    /// ensuite** : c'est l'ordre des photos d'un partage ([`crate::plateforme::partage::Partage`]).
-    pub(crate) fn poser_le_lot(&mut self, board: &str, lot: Lot, (ox, oy): (f64, f64)) -> usize {
-        let mut placed = 0usize;
-        let deja = self.depot.posees.len();
-        for (rang, recu) in lot.recus.into_iter().enumerate() {
-            let offset = placed as f64 * CASCADE;
-            if self.place_recu(
-                board,
-                recu,
-                (rang, lot.apercu.is_some()),
-                (ox + offset, oy + offset),
-            ) {
-                placed += 1;
-            }
-        }
-        for path in &lot.fichiers {
-            let offset = placed as f64 * CASCADE;
-            if self.place_dropped(board, path, (ox + offset, oy + offset)) {
-                placed += 1;
-            }
-        }
-        for lien in &lot.liens {
-            let offset = placed as f64 * CASCADE;
-            self.place_link(board, lien, (ox + offset, oy + offset));
-            placed += 1;
-        }
-        if let Some(texte) = lot.texte {
-            // Sous l'image qui l'accompagne : par-dessus, on ne lirait ni l'une ni l'autre.
-            let image = (self.depot.posees.last()).and_then(|id| self.store.image(board, id));
-            let y = image
-                .filter(|_| placed > 0)
-                .map_or(oy, |i| i.y + i.height + CASCADE);
-            self.poser_une_carte_au_large(board, texte, (ox, y));
-            placed += 1;
-        }
-        if let Some(nom) = &lot.ensemble {
-            let (posees, proportion) = (&self.depot.posees[deja..], self.proportion_de_l_ecran());
-            if let Some(m) = self.store.rassembler(board, posees, nom, proportion) {
-                self.montrer_l_ensemble(board, m);
-            }
-        }
-        placed
-    }
-
     /// **Une adresse déposée, posée en carte et cliquable** (DEPOT-WEB-1).
     ///
     /// Elle s'écrit en Markdown `[adresse](adresse)`, et non en texte nu : `links::url_at`
@@ -488,7 +437,8 @@ impl GlucoseApp {
         true
     }
 
-    /// La carte de ce Markdown, lu de ce fichier : à la largeur d'un texte lisible, à sa hauteur.
+    /// La carte de ce Markdown, lu de ce fichier : à la largeur d'un texte lisible, à sa hauteur — une page s'il est
+    /// plus long, où il défile.
     pub(crate) fn carte_de_markdown(
         &mut self,
         path: &Path,
@@ -500,7 +450,7 @@ impl GlucoseApp {
             &self.renderer.typography,
             &self.renderer.math,
             &markdown,
-            READABLE_WIDTH,
+            LARGEUR_DE_LECTURE,
         );
         let mut card = Annotation::text(id, x, y, markdown);
         if let Annotation::Text {
@@ -511,8 +461,8 @@ impl GlucoseApp {
             ..
         } = &mut card
         {
-            *w = Some(READABLE_WIDTH);
-            *h = Some(height);
+            *w = Some(LARGEUR_DE_LECTURE);
+            *h = Some(height.min(hauteur_de_page(LARGEUR_DE_LECTURE)));
             *font_size = Some(READABLE_FONT);
             // Le chemin est gardé : la carte sait d'où elle vient, et le double-clic peut
             // y revenir même quand le contenu a été tronqué.

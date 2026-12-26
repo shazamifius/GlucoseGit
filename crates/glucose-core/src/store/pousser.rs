@@ -563,7 +563,10 @@ pub(super) use cotes::pousser_les_voisins;
 mod montrees;
 mod mur;
 mod niveau;
-pub use mur::{hauteur_montree, jusqu_au_mur, murs_du_tableau, murs_qui_arretent, plafond_au_mur};
+pub use mur::{
+    hauteur_de_page, hauteur_montree, jusqu_au_mur, murs_du_tableau, murs_qui_arretent,
+    plafond_au_mur, plafond_de_page, LARGEUR_DE_LECTURE,
+};
 #[cfg(test)]
 mod ecarter;
 #[cfg(test)]

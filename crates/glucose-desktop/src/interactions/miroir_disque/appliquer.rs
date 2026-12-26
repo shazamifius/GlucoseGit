@@ -5,8 +5,10 @@
 
 use super::{source_en_attente, Entree, Sorte};
 use crate::app::GlucoseApp;
+use glucose_core::geometry::Rect;
 use glucose_core::miroir_disque::reconcilier::{Noeud, Plan, Suivi};
 use glucose_core::store::miroir_disque::{Niveau, Reconciliation};
+use glucose_core::store::pousser::plafond_de_page;
 use glucose_core::types::{Annotation, AssetRef, BoardImage, CanvasFolder, FolderSortMode};
 use std::collections::HashMap;
 use std::path::Path;
@@ -107,7 +109,7 @@ impl GlucoseApp {
     /// Un texte ou une tuile qui suit son fichier : son chemin ; le nom d'une tuile qu'il n'a pas
     /// renommée ; le texte relu, à sa hauteur, s'il ne l'a pas récrit (le noyau l'a dit).
     fn note_suivie(&self, a: &Annotation, e: &Entree, relu: Option<&String>) -> Annotation {
-        let largeur = a.rect().map_or(0.0, |r| r.width);
+        let boite = a.rect().unwrap_or(Rect::ZERO);
         let mut a = a.clone();
         match &mut a {
             Annotation::Text {
@@ -117,12 +119,13 @@ impl GlucoseApp {
                 ..
             } => {
                 if let Some(markdown) = relu {
-                    *height = Some(crate::renderer::card::text_card_fit_height(
+                    let entier = crate::renderer::card::text_card_fit_height(
                         &self.renderer.typography,
                         &self.renderer.math,
                         markdown,
-                        largeur,
-                    ));
+                        boite.width,
+                    );
+                    *height = Some(entier.min(plafond_de_page(boite)));
                     text.clone_from(markdown);
                 }
                 *source_file = Some(e.chemin.clone());

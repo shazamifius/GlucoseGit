@@ -26,9 +26,9 @@
 #   bash outils/pilote/piloter.sh porte <verbe glucose> <arguments>   (écrire dans le Glucose du PILOTE, jamais le sien : refuse toute prise hors /tmp/gp.*)
 #   bash outils/pilote/piloter.sh capture <f.png> ["x,y LxH"|moitie] | filmer <f.mkv> <secondes> | arreter
 #   bash outils/pilote/piloter.sh differents <sortieA> <sortieB>   (refuse une comparaison dont les deux essais ont lancé le même binaire)
-#   bash outils/pilote/piloter.sh presse-lire | presse-ecrire <texte> | presse-image <f.png> | presse-fichiers <chemin>
-#        (le presse-papiers de son compositeur ; `presse-fichiers` : un fichier ou un dossier copié,
-#        comme dans un gestionnaire de fichiers — `Ctrl+V` le pose comme un dépôt)
+#   bash outils/pilote/piloter.sh presse-lire | presse-ecrire <texte> | presse-image <f.png> | presse-fichiers <chemin> [<chemin>…]
+#        (le presse-papiers de son compositeur ; `presse-fichiers` : des fichiers ou des dossiers copiés,
+#        comme dans un gestionnaire de fichiers — `Ctrl+V` les pose comme un dépôt)
 #
 # **Un sélecteur de fichier** (Exporter, Ouvrir…) passe par le portail de sa vraie session, hors de la
 # capture. Pour l'essayer ici : `demarrer … DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part` — sans
@@ -305,7 +305,7 @@ filmer) (wl timeout -s INT "$3" "$(outil wf-recorder)/bin/wf-recorder" -y -c ffv
 presse-lire) wl timeout 5 "$(outil wl-clipboard)/bin/wl-paste" --no-newline ;;
 presse-ecrire) printf '%s' "$2" | wl "$(outil wl-clipboard)/bin/wl-copy" ;;
 presse-image) wl "$(outil wl-clipboard)/bin/wl-copy" --type image/png < "$2" ;;
-presse-fichiers) printf 'file://%s\r\n' "$2" | wl "$(outil wl-clipboard)/bin/wl-copy" --type text/uri-list ;;
+presse-fichiers) shift; printf 'file://%s\r\n' "$@" | wl "$(outil wl-clipboard)/bin/wl-copy" --type text/uri-list ;;
 arreter)
   c=$(compo)
   ordre 'fin\n' 2>/dev/null

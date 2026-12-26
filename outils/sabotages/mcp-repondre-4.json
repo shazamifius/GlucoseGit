@@ -82,7 +82,7 @@
   {
     "nom": "MCP-REPONDRE-4 — une membrane grandie peut recouvrir sa voisine",
     "fichier": "crates/glucose-core/src/store/agents/place.rs",
-    "avant": "!self.obstacles.iter().any(|o| self.gene(o, r)) && self.croissance_libre(r)",
+    "avant": "!self.obstacles.iter().any(|o| self.gene(o, r))\n            && self.croissance_libre(r)",
     "apres": "!self.obstacles.iter().any(|o| self.gene(o, r))",
     "cmd": [
       "bash",

@@ -11,6 +11,7 @@ use crate::renderer::card::text_card_fit_height;
 use crate::renderer::richtext::TextMode;
 use glucose_core::geometry::Rect;
 use glucose_core::store::agents::{Lien, Maison};
+use glucose_core::store::pousser::plafond_de_page;
 use glucose_core::types::{Annotation, ArrowPredicate, DEFAULT_TEXT_CARD_WIDTH};
 
 impl Etabli<'_> {
@@ -27,7 +28,10 @@ impl Etabli<'_> {
         let operateur = partir::operateur_dit(a.texte("operateur"))?;
         // Un opérateur est un post-it : le dire suffit.
         let post_it = a.oui("post_it") || operateur.is_some_and(|o| o.is_some());
-        let hauteur = text_card_fit_height(self.polices.0, self.polices.1, texte, largeur);
+        let entier = text_card_fit_height(self.polices.0, self.polices.1, texte, largeur);
+        // Récrire un texte qui défilait dans sa page ne le déplie pas.
+        let page = self.page_qui_defile(board, &id);
+        let hauteur = page.map_or(entier, |p| entier.min(plafond_de_page(p)));
         let (dans, demandee) = (self.maison(a, avant.is_none()), demandee(a)?);
         let (boite, libre) = self
             .store
@@ -120,6 +124,7 @@ impl Etabli<'_> {
         let (id, texte) = (a.requis("id")?, a.requis("texte")?);
         let ajouter = a.oui("ajouter");
         let mesure = self.polices;
+        let page = self.page_qui_defile(board, id);
         self.store
             .geste_d_agent(|s| {
                 s.ecrire_pour_un_agent(board, id, texte, ajouter)?;
@@ -136,7 +141,10 @@ impl Etabli<'_> {
                         true => largeur_libre(mesure, &texte, TextMode::Rendered),
                         false => largeur,
                     };
-                    let hauteur_a = |l: f64| text_card_fit_height(mesure.0, mesure.1, &texte, l);
+                    let hauteur_a = |l: f64| {
+                        let entier = text_card_fit_height(mesure.0, mesure.1, &texte, l);
+                        page.map_or(entier, |p| entier.min(plafond_de_page(p)))
+                    };
                     s.tenir_la_taille_pour_un_agent(board, id, largeur, &hauteur_a)?;
                 }
                 Ok(())

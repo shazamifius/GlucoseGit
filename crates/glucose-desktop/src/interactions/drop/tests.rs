@@ -10,24 +10,24 @@ use glucose_core::types::Annotation;
 use std::path::PathBuf;
 
 /// Un dossier de travail à soi, effacé à la fin du test.
-struct Bac(PathBuf);
+pub(super) struct Bac(PathBuf);
 
 impl Bac {
-    fn neuf(nom: &str) -> Self {
+    pub(super) fn neuf(nom: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("glucose-drop-{nom}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("dossier de test");
         Self(dir)
     }
 
-    fn ecrit(&self, nom: &str, contenu: &[u8]) -> PathBuf {
+    pub(super) fn ecrit(&self, nom: &str, contenu: &[u8]) -> PathBuf {
         let path = self.0.join(nom);
         std::fs::write(&path, contenu).expect("écriture de test");
         path
     }
 
     /// Un PNG minuscule mais **vrai** : c'est le décodeur qui doit le reconnaître.
-    fn png(&self, nom: &str) -> PathBuf {
+    pub(super) fn png(&self, nom: &str) -> PathBuf {
         let mut pixmap = tiny_skia::Pixmap::new(3, 2).expect("pixmap");
         pixmap.fill(tiny_skia::Color::from_rgba8(200, 30, 30, 255));
         self.ecrit(nom, &pixmap.encode_png().expect("png"))
@@ -90,7 +90,7 @@ fn test_a_source_file_becomes_a_card_carrying_its_content() {
         text.contains("```rust"),
         "le bloc est marqué de son langage"
     );
-    assert_eq!(*width, Some(READABLE_WIDTH));
+    assert_eq!(*width, Some(LARGEUR_DE_LECTURE));
 }
 
 /// Un Markdown se pose tel quel, sans se faire enrober dans un bloc de code.
@@ -212,7 +212,7 @@ fn test_a_folder_becomes_its_mirror_rather_than_a_markdown() {
 /// qui fait que huit fichiers déposés d'un geste se défont d'un seul `Ctrl+Z`, et non de
 /// huit — et qu'ils ne se superposent pas tous au même point.
 #[test]
-fn test_a_batch_cascades_and_undoes_in_one_step() {
+fn bug_363_un_lot_se_pose_cote_a_cote_et_se_defait_d_un_geste() {
     let bac = Bac::neuf("lot");
     let lot = vec![
         bac.ecrit("un.md", b"premier"),
@@ -224,12 +224,10 @@ fn test_a_batch_cascades_and_undoes_in_one_step() {
 
     let posees = annotations(&app);
     assert_eq!(posees.len(), 3);
-    let points: Vec<(f64, f64)> = posees.iter().map(|a| (a.x(), a.y())).collect();
-    for paire in points.windows(2) {
-        assert!(
-            (paire[1].0 - paire[0].0 - CASCADE).abs() < 1e-9,
-            "la cascade n'avance pas de {CASCADE} : {points:?}"
-        );
+    for (i, a) in posees.iter().enumerate() {
+        for b in &posees[i + 1..] {
+            assert!(!a.bounds().overlaps(b.bounds()), "l'un couvre l'autre");
+        }
     }
 
     app.store.undo();

@@ -9,6 +9,7 @@ use crate::renderer::card::text_card_fit_height;
 use glucose_core::resize::{depuis_le_centre, resize_rect, snap_resized_rect, Handle, ResizeRule};
 use glucose_core::smart_align::proposition::Lieux;
 use glucose_core::smart_align::{snap_resize_sur, AlignRect, Lignes, SnapGuides, SnapOptions};
+use glucose_core::store::pousser::{hauteur_de_page, plafond_de_page};
 use glucose_core::types::Annotation;
 use std::collections::HashSet;
 
@@ -57,7 +58,8 @@ impl GlucoseApp {
         let essai = resize_rect(s.start, s.handle, delta, rule);
         let essai = self.depuis_le_centre(s, essai, rule);
         ResizeRule {
-            min_height: self.fitted_height_of(id, essai.width),
+            // Une page suffit : au-delà, le texte défile.
+            min_height: (self.fitted_height_of(id, essai.width)).min(hauteur_de_page(essai.width)),
             ..rule
         }
     }
@@ -85,7 +87,13 @@ impl GlucoseApp {
         // le plancher de la règle, qui sait laquelle des deux arêtes est ancrée.
         if let ResizeTarget::TextCard { id } = &s.target {
             if matches!(s.handle, Handle::Left | Handle::Right) {
-                rect.height = rect.height.max(self.fitted_height_of(id, rect.width));
+                // Il montrait tout, il montre tout ; il défilait, il défile encore.
+                let defile = self.fitted_height_of(id, s.start.width) > plafond_de_page(s.start);
+                let entier = self.fitted_height_of(id, rect.width);
+                rect.height = rect.height.max(match defile {
+                    true => entier.min(hauteur_de_page(rect.width)),
+                    false => entier,
+                });
             }
         }
         // Depuis le centre, le reflet se pose en dernier : la règle porte déjà le plancher du

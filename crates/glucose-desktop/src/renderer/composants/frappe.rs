@@ -13,10 +13,13 @@
 //! haut de la première ligne changée, sans marge. Quand le compte des lignes change, tout ce qui
 //! suit se décale d'une hauteur de ligne, une fraction de pixel à l'échelle exacte du repos : la
 //! bande va alors jusqu'au bas de la carte, et remonte jusqu'à son ancien cadre du bas.
+//!
+//! Un texte qui défile suit la même loi, ses lignes comptées depuis la première qu'il montre
+//! (🐞 363) ; il ne se repeint entier que lorsqu'il défile.
 
 use super::{Composant, Contenu};
 use crate::present::scene_gpu::Pixels;
-use crate::renderer::card::CardLayout;
+use crate::renderer::card::{defile::Defile, CardLayout};
 use crate::renderer::richtext::{Fragment, TextLayout, VisualLine};
 use crate::renderer::scale::WorldScale;
 use crate::renderer::PaintKit;
@@ -126,44 +129,49 @@ pub(super) fn bande(
     let (la, ln) = (mise_en_page(texte_a), mise_en_page(texte_n));
     let (debut, fin) = lignes_partagees((&la, texte_a), (&ln, texte_n));
     let (na, nn) = (la.lines.len(), ln.lines.len());
-    // Une carte qui défile se repeint entière (🐞 192 A) : ses lignes ne sont plus à leur rang.
-    let serree = |c: &Composant, n| {
-        c.contenu.carte().is_some_and(|c| {
-            CardLayout::text_card(largeur, c.size.1, n)
-                .dans_sa_place(c.defile)
-                .fenetre
-                .coupee()
-        })
+    let echelle = WorldScale::new(neuf.echelle, neuf.densite);
+    let posee = |c: &Composant, n| {
+        let (h, defile) =
+            (c.contenu.carte()).map_or((0.0, Defile::default()), |c| (c.size.1, c.defile));
+        CardLayout::text_card(largeur, h, n)
+            .dans_sa_place(defile)
+            .scaled(echelle)
     };
-    if serree(ancien, na) || serree(neuf, nn) {
+    let (avant, apres) = (posee(ancien, na), posee(neuf, nn));
+    // Un texte qui défile garde sa bande tant que sa première ligne montrée ne bouge pas (🐞 363) :
+    // le rang d'une ligne se compte depuis elle. Défilé, plus aucune n'est à sa place ; et qui se met à défiler se peint
+    // dans une couche, dont les bords des lettres s'arrondissent autrement au dernier bit.
+    let f = apres.fenetre;
+    if avant.fenetre.premiere != f.premiere || avant.fenetre.coupee() != f.coupee() {
         return None;
     }
-    // Les lignes d'après ne restent en place que si le compte ne change pas.
-    let decale = na != nn;
+    // Les lignes d'après, le cadre du bas et le nombre de lignes cachées ne restent en place que si
+    // la fenêtre et la hauteur sont les mêmes.
+    let decale = avant.fenetre != f || avant.height.to_bits() != apres.height.to_bits();
     let fin = if decale { 0 } else { fin };
-    let echelle = WorldScale::new(neuf.echelle, neuf.densite);
-    let page = |n| CardLayout::text_card(largeur, 0.0, n).scaled(echelle);
     let (carte, h) = (neuf.gabarit().debut.1, neuf.pixels.1);
-    let (haut, lh) = (carte + page(nn).pad_y, page(nn).line_height);
     let rangee = |y: f32| (y.max(0.0) as u32).min(h);
+    let haut_de = |ligne: usize| {
+        let rang = ligne.saturating_sub(f.premiere);
+        carte + apres.pad_y + rang as f32 * apres.line_height
+    };
     // Le haut de la première ligne changée. Quand la carte change de hauteur, son ancien cadre
     // du bas se repeint aussi : ses coins arrondis remontent au-dessus de sa dernière ligne.
-    let mut y0 = haut + debut as f32 * lh;
+    let mut y0 = haut_de(debut);
     if decale {
-        let avant = page(na);
         y0 = y0.min(carte + avant.height - avant.radius.max(avant.pad_y) - avant.border);
     }
     let y1 = match fin {
         0 => h,
-        f => rangee((haut + (nn - f) as f32 * lh).ceil()),
+        fin => rangee(haut_de(nn - fin).ceil()),
     };
     let y0 = rangee(y0.floor());
     Some(y0..y1.max(y0))
 }
 
 /// **Les deux textes, si seule leur frappe sépare les deux cartes** : la même carte, à la même
-/// place, de la même largeur, au même rendu, sans sélection ni passage éclairé — sa hauteur
-/// seule peut avoir suivi son texte.
+/// place, de la même largeur, au même rendu, sans sélection ni passage éclairé. Sa hauteur, et ce
+/// qu'elle montre de ses lignes, peuvent avoir suivi son texte : [`bande`] les compare.
 fn comparables<'a>(ancien: &'a Composant, neuf: &'a Composant) -> Option<(&'a str, &'a str)> {
     let (
         Contenu::Carte {
@@ -174,7 +182,7 @@ fn comparables<'a>(ancien: &'a Composant, neuf: &'a Composant) -> Option<(&'a st
             fond: fa,
             eclaires: ea,
             edition: da,
-            defile: dfa,
+            defile: _,
         },
         Contenu::Carte {
             origine: on,
@@ -184,7 +192,7 @@ fn comparables<'a>(ancien: &'a Composant, neuf: &'a Composant) -> Option<(&'a st
             fond: fn_,
             eclaires: en,
             edition: dn,
-            defile: dfn,
+            defile: _,
         },
     ) = (ancien.contenu.as_ref(), neuf.contenu.as_ref())
     else {
@@ -200,8 +208,6 @@ fn comparables<'a>(ancien: &'a Composant, neuf: &'a Composant) -> Option<(&'a st
         && ancien.marge.to_bits() == neuf.marge.to_bits()
         && ancien.pixels.0 == neuf.pixels.0;
     let meme_carte = oa == on && ta.0.to_bits() == tn.0.to_bits() && tea == ten && fa == fn_;
-    // Serrée contre un mur, la carte se compare seulement si sa place n'a pas bougé (🐞 192 A).
-    let meme_carte = meme_carte && dfa == dfn;
     (meme_rendu
         && meme_carte
         && ea.is_none()

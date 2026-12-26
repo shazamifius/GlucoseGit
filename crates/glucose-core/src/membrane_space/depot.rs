@@ -25,7 +25,7 @@ pub(crate) fn trop_petite(accueil: f64, nee: Option<f64>) -> bool {
 
 /// **La place vraie, dans la membrane `m` (résolue en `rm`), du point qui s'y voit en `vu`** : sa
 /// réduction défaite autour du point fixe (`Marche::pas`) ; `None` à une échelle nulle.
-fn vrai_dans(m: &SpaceItem, rm: &ResolvedItem, vu: (f64, f64)) -> Option<(f64, f64)> {
+pub(crate) fn vrai_dans(m: &SpaceItem, rm: &ResolvedItem, vu: (f64, f64)) -> Option<(f64, f64)> {
     let k = rm.scale * rm.content_scale.unwrap_or(1.0);
     let (pm, s) = (super::MARGE_DE_MEMBRANE, rm.scale);
     (k > 0.0).then_some((

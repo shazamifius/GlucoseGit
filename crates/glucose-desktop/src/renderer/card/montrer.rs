@@ -6,7 +6,7 @@
 use super::boite_montree;
 use crate::renderer::{Renderer, TextEditSession};
 use glucose_core::geometry::Rect;
-use glucose_core::store::pousser::{hauteur_montree, murs_du_tableau};
+use glucose_core::store::pousser::{hauteur_montree, murs_du_tableau, plafond_de_page};
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, Board, Project};
 use std::borrow::Cow;
@@ -49,6 +49,12 @@ impl Renderer {
         let polices = (&self.typography, &self.math);
         let largeur = texte.rect()?.width;
         Some((self.mises_en_page).besoin(polices, texte.id(), text, largeur))
+    }
+
+    /// **Ce texte est-il plus long que sa page ?** Il y défile alors.
+    pub(crate) fn defile_en_page(&self, texte: &Annotation) -> bool {
+        let boite = texte.rect().unwrap_or(Rect::ZERO);
+        (self.besoin_d_un_texte(texte)).is_some_and(|besoin| besoin > plafond_de_page(boite))
     }
 
     /// **La copie d'un document pour un export, ses textes à la hauteur qu'ils y montrent** : la

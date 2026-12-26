@@ -126,28 +126,10 @@
   ]
  },
  {
-  "nom": "PARTAGE-3 — le texte couvre l'image",
-  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
-  "avant": "i.y + i.height + CASCADE",
-  "apres": "i.y",
-  "cmd": [
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "partage_3"
-  ]
- },
- {
   "nom": "PARTAGE-3 — le texte partagé se colle comme un chemin",
-  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
-  "avant": "            self.poser_une_carte_au_large(board, texte, (ox, y));",
-  "apres": "            self.coller_un_texte(board, (ox, y), &texte);",
+  "fichier": "crates/glucose-desktop/src/interactions/drop/poser.rs",
+  "avant": ".map(|texte| self.poser_une_carte(board, texte, (ox, oy)));",
+  "apres": ".map(|texte| {\n                self.coller_un_texte(board, (ox, oy), &texte);\n                Id::new()\n            });",
   "cmd": [
    "nix",
    "develop",

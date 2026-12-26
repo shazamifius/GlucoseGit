@@ -217,8 +217,10 @@ impl GlucoseApp {
         let path = Path::new(trimmed);
         if path.is_absolute()
             && si_c_est_ici(path, Path::is_file)
-            && (self.place_image_file(board, path, (wx, wy)).is_ok()
-                || self.poser_une_video(board, path, (wx, wy)))
+            && self.poser_au_large_d_un_geste(board, (wx, wy), |app| {
+                app.place_image_file(board, path, (wx, wy)).is_ok()
+                    || app.poser_une_video(board, path, (wx, wy))
+            })
         {
             self.sonder();
             return;
@@ -253,7 +255,7 @@ impl GlucoseApp {
             trimmed,
         );
         // Sans message : la carte apparaît sous le curseur, et cela se regarde.
-        self.store.add_annotation(board, ann);
+        self.poser_au_large_d_un_geste(board, (wx, wy), |app| app.store.add_annotation(board, ann));
         self.sonder();
     }
 }

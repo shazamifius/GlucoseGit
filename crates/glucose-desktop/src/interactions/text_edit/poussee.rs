@@ -12,6 +12,7 @@ use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::richtext::TextMode;
 use glucose_core::geometry::Rect;
 use glucose_core::store::journal::Etiquette;
+use glucose_core::store::pousser::plafond_de_page;
 use glucose_core::text::Selection;
 use glucose_core::types::Annotation;
 
@@ -34,6 +35,8 @@ pub struct Poussee {
     pub(super) place: Option<(f64, f64)>,
     /// Sa membrane : dans une minimisée, `place` est celle du dedans.
     pub(super) membrane: Option<String>,
+    /// Le texte défilait-il déjà quand la saisie s'est ouverte ? Alors écrire n'agrandit pas sa page.
+    defilait: bool,
     /// La boîte d'origine de ce que la saisie a touché : le nœud écrit, puis chaque voisin poussé.
     origines: Vec<(String, Rect)>,
     /// Leurs boîtes telles que le dernier pas les a laissées. En retrouver une autre, c'est qu'une
@@ -53,6 +56,7 @@ impl GlucoseApp {
         let place = noeud.and_then(Annotation::rect).map(|r| (r.left, r.top));
         let membrane = noeud.and_then(Annotation::membrane_id).map(str::to_owned);
         let depart = noeud.and_then(Annotation::own_text).unwrap_or_default();
+        let defilait = noeud.is_some_and(|n| self.renderer.defile_en_page(n));
         let p = &mut self.poussee;
         (p.depart, p.place, p.membrane) = (depart, place, membrane);
         p.numero += 1;
@@ -60,6 +64,7 @@ impl GlucoseApp {
         p.origines.clear();
         p.laissees.clear();
         p.ecartee = None;
+        p.defilait = defilait;
     }
 
     /// Le tableau de la saisie en cours, et de sa validation, sous le nom qu'il porte aujourd'hui : un rideau en change
@@ -126,7 +131,7 @@ impl GlucoseApp {
             let laissee = laissees.iter().find(|l| &l.0 == qui).map(|l| l.1);
             laissee.is_none() || laissee == self.boite_de(&tableau, qui)
         });
-        self.ecrire_la_hauteur(&tableau, id, &mut origines);
+        self.ecrire_la_hauteur(&tableau, id, &mut origines, self.poussee.defilait);
         let laissees = (origines.iter())
             .filter_map(|(qui, _)| Some((qui.clone(), self.boite_de(&tableau, qui)?)))
             .collect();
@@ -140,17 +145,24 @@ impl GlucoseApp {
         self.tenir_son_texte(&tableau, ann_id);
     }
 
-    /// Le même, sur ce tableau, dans le geste ouvert.
+    /// Le même, sur ce tableau, dans le geste ouvert. Un texte plus long qu'une page n'en prend pas plus.
     pub(crate) fn tenir_son_texte(&mut self, tableau: &str, id: &str) {
-        self.ecrire_la_hauteur(tableau, id, &mut Vec::new());
+        self.ecrire_la_hauteur(tableau, id, &mut Vec::new(), true);
     }
 
     /// **TEXT-FIT-1 et POUSSER-145** : écrit la hauteur que pousse le texte de `ann_id` — celui
     /// qu'on écrit s'il est en saisie, coupé comme on l'édite, comme le dessin le montre —, jamais
     /// sous sa boîte d'origine : une hauteur tirée à la main est un plancher qu'une saisie ne
     /// reprend pas ; pour la faire redescendre, on tire, et le geste s'arrête au texte. Ses
-    /// membranes le suivent, ce qui était dessous s'écarte, ou revient quand il raccourcit.
-    fn ecrire_la_hauteur(&mut self, board: &str, ann_id: &str, origines: &mut Vec<(String, Rect)>) {
+    /// membranes le suivent, ce qui était dessous s'écarte, ou revient quand il raccourcit. `en_page` : au-delà d'une
+    /// page, il défile au lieu de grandir.
+    fn ecrire_la_hauteur(
+        &mut self,
+        board: &str,
+        ann_id: &str,
+        origines: &mut Vec<(String, Rect)>,
+        en_page: bool,
+    ) {
         let Some((rect, texte, libre)) =
             (self.store.project.annotation(board, ann_id)).and_then(|a| match a {
                 Annotation::Text { text, libre, .. } => Some((a.rect()?, text.clone(), *libre)),
@@ -173,14 +185,30 @@ impl GlucoseApp {
         // fermée), il prend la largeur de son texte : un seul mouvement, l'œil a quitté la frappe.
         // Le texte se mesure tel qu'on l'édite exactement quand la saisie est ouverte.
         let en_saisie = mode == TextMode::Source;
-        let width = match (libre, en_saisie) {
+        // 🐞 363 : une feuille garde sa largeur. Plus long que sa page, un texte libre changeait de largeur à chaque lettre
+        // de sa plus longue ligne, et de hauteur avec elle : toute la page bougeait, et se repeignait. Ouvert en feuille, il
+        // la garde jusqu'à la validation, même réduit à quelques mots.
+        let besoin = hauteur_poussee(mesure, &texte, origine.width, mode, origine.height);
+        let ouvert_en_feuille = en_saisie && self.poussee.defilait;
+        let feuille = en_page && (ouvert_en_feuille || besoin > plafond_de_page(origine));
+        let width = match (libre && !feuille, en_saisie) {
             (true, true) => largeur_libre(mesure, &texte, mode).max(origine.width),
             (true, false) => largeur_libre(mesure, &texte, mode),
             // 🐞 192 B (fiche 435) : sa largeur d'origine — serré, le mur a pu l'élargir, et il
             // la retrouve quand il raccourcit.
             (false, _) => origine.width,
         };
-        let height = hauteur_poussee(mesure, &texte, width, mode, origine.height);
+        let borne = |l: f64, h: f64| match en_page {
+            true => h.min(plafond_de_page(Rect {
+                width: l,
+                ..origine
+            })),
+            false => h,
+        };
+        let height = borne(
+            width,
+            hauteur_poussee(mesure, &texte, width, mode, origine.height),
+        );
         // 🐞 182 (fiche 424) : depuis sa place d'origine — contre un mur il a pu monter, et il
         // redescend quand il raccourcit : la boîte reste une fonction de son texte.
         let voulue = Rect {
@@ -192,7 +220,8 @@ impl GlucoseApp {
             self.en_glissant(board, |app| {
                 let r = &app.renderer;
                 let mesure = (&r.typography, &r.math, &r.mises_en_page);
-                let hauteur_a = |l: f64| hauteur_poussee(mesure, &texte, l, mode, origine.height);
+                let hauteur_a =
+                    |l: f64| borne(l, hauteur_poussee(mesure, &texte, l, mode, origine.height));
                 let boite =
                     (app.store).grandir_en_ecrivant(board, origines, ann_id, voulue, &hauteur_a);
                 app.poussee.ecartee = Some((voulue, boite));

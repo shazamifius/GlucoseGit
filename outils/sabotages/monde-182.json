@@ -2,7 +2,7 @@
   {
     "nom": "182 — le terrain sans les murs",
     "fichier": "crates/glucose-core/src/store/agents/place.rs",
-    "avant": "            .chain(murs_du_monde())\n",
+    "avant": "        .chain(murs_du_monde())\n",
     "apres": "",
     "cmd": [
       "bash",

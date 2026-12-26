@@ -62,8 +62,8 @@
  {
   "nom": "192 A — sa boîte n'est plus un plancher",
   "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
-  "avant": "    (bas - boite.top).max(boite.height)",
-  "apres": "    bas - boite.top",
+  "avant": "(bas - boite.top)\n        .max(boite.height)",
+  "apres": "bas - boite.top",
   "cmd": [
    "bash",
    "outils/borne.sh",

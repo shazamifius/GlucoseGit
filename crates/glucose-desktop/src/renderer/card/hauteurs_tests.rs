@@ -17,12 +17,13 @@ fn app(n: usize) -> GlucoseApp {
     for k in 0..n {
         let mut long = Annotation::text(
             format!("t{k}"),
-            k as f64 * 600.0,
+            k as f64 * 1200.0,
             0.0,
             "ligne\n\n".repeat(40),
         );
         if let Annotation::Text { width, height, .. } = &mut long {
-            (*width, *height) = (Some(300.0), Some(40.0));
+            // Large : sa page (√2 fois sa largeur) descend plus loin que la zone regardée.
+            (*width, *height) = (Some(900.0), Some(40.0));
         }
         app.store.add_annotation(&tableau, long);
     }
@@ -59,7 +60,7 @@ fn bug_215_la_partie_qui_depasse_est_dans_l_index() {
     assert_eq!(dans(&mut app, LOIN), ["t0"]);
     assert!(dans(&mut app, (100.0, bas + 5.0, 120.0, bas + 20.0)).is_empty());
     assert!(
-        dans(&mut app, (400.0, 1100.0, 420.0, 1120.0)).is_empty(),
+        dans(&mut app, (1000.0, 1100.0, 1020.0, 1120.0)).is_empty(),
         "à côté"
     );
 }

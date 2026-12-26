@@ -1,5 +1,5 @@
 use super::super::ECART;
-use super::{sens_de_lecture, Maison, Obstacle, Place, Terrain};
+use super::{sens_de_lecture, Maison, Obstacle, Place, Terrain, PARTOUT};
 use crate::geometry::Rect;
 use crate::hasard::Hasard;
 use crate::store::Store;
@@ -245,6 +245,7 @@ fn bug_340_la_place_est_celle_qu_on_trouve_en_essayant_tout() {
             obstacles,
             chaine,
             accueille,
+            coin: PARTOUT,
         };
         let voulue = boite(&mut h, 6);
         let trouvee = t.plus_pres(voulue);
