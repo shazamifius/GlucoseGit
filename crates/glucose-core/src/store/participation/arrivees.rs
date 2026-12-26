@@ -115,15 +115,16 @@ impl Store {
         }
         super::super::undo::oublier_les_retires(self, &retires);
         self.reposer_mes_portes(portes);
-        if change {
-            self.le_monde_a_change();
-        }
+        self.apres(change);
         self.ranger_mes_doubles(doubles);
         rencontres
     }
 
-    /// Ce qui est arrivé a changé le monde. Un pair d'une autre version peut en sortir : ramené, dit (fiche 405 § 6.4).
-    fn le_monde_a_change(&mut self) {
+    /// Ce qui est arrivé a-t-il changé le monde ? Un pair d'une autre version peut en sortir : ramené, dit (fiche 405 § 6.4).
+    fn apres(&mut self, change: bool) {
+        if !change {
+            return;
+        }
         self.ramener_au_monde();
         self.settle_navigation();
         self.bump_version();

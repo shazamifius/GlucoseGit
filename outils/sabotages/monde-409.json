@@ -97,8 +97,8 @@
  {
   "nom": "409 — la salle ne ramène rien",
   "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
-  "avant": "            self.ramener_au_monde();\n            self.settle_navigation();",
-  "apres": "            self.settle_navigation();",
+  "avant": "        self.ramener_au_monde();\n        self.settle_navigation();",
+  "apres": "        self.settle_navigation();",
   "cmd": [
    "bash",
    "outils/borne.sh",
