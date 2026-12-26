@@ -4,6 +4,7 @@ use super::{appeler, board};
 use crate::agents::json::Json;
 use crate::app::GlucoseApp;
 use glucose_core::geometry::Rect;
+use glucose_core::types::BoardImage;
 
 fn vide() -> GlucoseApp {
     let mut app = GlucoseApp::new();
@@ -74,26 +75,29 @@ fn place_1_une_membrane_deplacee_emporte_son_contenu() {
     assert!(m.contains_rect(t2), "{m:?} {t2:?}");
 }
 
-/// **Agrandie sur une voisine, elle le dit** : le cadre demandé est tenu, et l'IA est avertie.
+/// **Agrandie sur un voisin, elle l'écarte** (fiche 596) ; sur une photo verrouillée, qui ne s'écarte pas, l'IA est avertie.
 #[test]
-fn place_1_une_membrane_agrandie_sur_un_voisin_le_dit() {
+fn place_1_une_membrane_agrandie_ecarte_son_voisin_ou_le_dit() {
     let mut app = une_membrane_et_son_texte();
     appeler(
         &mut app,
         "glucose_poser_texte",
         r#"{"id":"v","texte":"Voisin.","x":1000,"y":100}"#,
     );
-    let dit = appeler(
-        &mut app,
-        "glucose_poser_membrane",
-        r#"{"id":"m","largeur":700,"hauteur":600}"#,
-    );
+    let agrandir = |app: &mut GlucoseApp, largeur: u32| {
+        let a = format!(r#"{{"id":"m","largeur":{largeur},"hauteur":600}}"#);
+        appeler(app, "glucose_poser_membrane", &a)
+    };
+    let dit = agrandir(&mut app, 1500);
     assert!(dit.get("attention").is_none(), "{}", dit.ecrire());
-    let dit = appeler(
-        &mut app,
-        "glucose_poser_membrane",
-        r#"{"id":"m","largeur":1500,"hauteur":600}"#,
-    );
+    let (m, v) = (boite(&app, "m"), boite(&app, "v"));
+    assert_eq!(m.width, 1500.0);
+    assert!(!m.overlaps(v), "{m:?} {v:?}");
+    let b = board(&app);
+    let mut mur = BoardImage::new("p", 6000.0, 300.0, 200.0, 200.0);
+    mur.locked = true;
+    app.store.add_image(&b, mur);
+    let dit = agrandir(&mut app, 7000);
     assert!(dit.get("attention").is_some(), "{}", dit.ecrire());
 }
 

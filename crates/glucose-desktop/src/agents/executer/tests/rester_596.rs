@@ -45,6 +45,9 @@ fn boite(app: &GlucoseApp, id: &str) -> Rect {
 fn rester_596_redire_une_mesure_ne_deplace_personne() {
     let mut app = app();
     let ids = ["mere", "dessus", "grande", "note"];
+    // La note prend d'abord la hauteur de son texte.
+    let note = r#"{"id":"note","texte":"Sous le titre.","x":300,"y":9200}"#;
+    appeler(&mut app, "glucose_poser_texte", note);
     let avant = ids.map(|id| boite(&app, id));
     appeler(
         &mut app,
