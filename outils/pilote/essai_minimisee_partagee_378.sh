@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # **L'essai du 🐞 378 à deux** : B est entré dans une membrane minimisée d'un canevas partagé ; A, resté dehors, la supprime, puis la
 # rend. À l'écran de B, les deux nœuds restent au même point sur les captures 1 à 3 : seul le cadre change. Deux minutes environ.
+# A ou B dans une autre version : GLUCOSE_EXE_A, GLUCOSE_EXE_B.
 #   GLUCOSE_EXE=<binaire> [PORT=8895] bash outils/pilote/essai_minimisee_partagee_378.sh <dossier neuf>
 set -u
 D=$1; ICI=$(cd "$(dirname "$0")" && pwd); PORT=${PORT:-8895}; RELAIS=http://127.0.0.1:$PORT; N=/tmp/glucose-pilote-378p-$PORT
@@ -10,7 +11,7 @@ A() { PILOTE_ETAT=$N-a bash "$ICI/piloter.sh" "$@"; }
 B() { PILOTE_ETAT=$N-b bash "$ICI/piloter.sh" "$@"; }
 palette() { "$1" ctrlmaj p; sleep 0.8; "$1" taper "$2"; sleep 0.8; "$1" touche Return; sleep 1.5; }
 choisir() { "$1" ctrl f; sleep 0.8; "$1" taper Cachette; sleep 1; "$1" touche Return; sleep 1.5; }
-demarrer() { "$1" demarrer "$D/$1" "$D/s$1" GLUCOSE_RELAIS="$RELAIS" GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null; }
+demarrer() { local v=GLUCOSE_EXE_$1; "$1" demarrer "$D/$1" "$D/s$1" GLUCOSE_EXE="${!v:-$GLUCOSE_EXE}" GLUCOSE_RELAIS="$RELAIS" GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null; }
 setsid bash -c 'echo $$ > "$1"; cd "$2" && exec npx wrangler dev --ip 127.0.0.1 --port "$3" --inspector-port "$(($3 + 1000))" --persist-to "$4"' \
   _ "$D/relais.pid" "$ICI/../porte" "$PORT" "$D/salle" > "$D/relais.txt" 2>&1 &
 trap 'A arreter; B arreter; pkill -s "$(cat "$D/relais.pid")"' EXIT
