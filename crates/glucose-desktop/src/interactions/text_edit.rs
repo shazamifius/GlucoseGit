@@ -24,6 +24,9 @@ pub mod poussee;
 #[cfg(test)]
 #[path = "text_edit/titre_tests.rs"]
 mod titre_tests;
+#[cfg(test)]
+#[path = "text_edit/une_a_la_fois_tests.rs"]
+mod une_a_la_fois_tests;
 
 use crate::app::GlucoseApp;
 use crate::renderer::TextEditSession;
@@ -51,6 +54,20 @@ impl GlucoseApp {
             && self.store.project.annotation(tableau, &ann_id).is_none()
         {
             return;
+        }
+        // **Une saisie ouverte se valide avant qu'une autre s'ouvre** (🐞 364) : un texte posé pendant qu'on tapait dans un
+        // autre prenait sa place, et cinq minutes de frappe partaient sans un mot. La même se garde telle quelle :
+        // `initial_text` vient du document, qui n'a pas encore ce qui est tapé.
+        if let Some(ouverte) = &self.editing_session {
+            if ouverte.ann_id == ann_id {
+                return;
+            }
+            let tableau = tableau.clone();
+            self.commit_editing();
+            // Vidée, la carte qu'on quitte s'en va, et ses flèches avec elle : rien ne s'ouvre dans le vide.
+            if self.store.project.annotation(&tableau, &ann_id).is_none() {
+                return;
+            }
         }
         let selection = selection.clamped(&initial_text);
         // **Le passe d'une saisie ne se prolonge pas dans une autre** (TEXTE-UNDO-1). Sans

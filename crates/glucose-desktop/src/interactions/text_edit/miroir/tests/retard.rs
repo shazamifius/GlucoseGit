@@ -366,3 +366,23 @@ fn clavier_334_une_lettre_en_route_n_entre_pas_dans_un_autre_noeud() {
     app.suivre_le_clavier();
     assert_eq!(texte_de(&app), "le chat dort ici");
 }
+
+/// **La lettre en route finit son texte quand un autre s'ouvre** (🐞 364) : le clavier l'a écrite, Glucose ne l'a pas encore
+/// lue, et l'on pose un nœud. Elle est à celui qu'on quitte, jamais au neuf.
+#[test]
+fn clavier_364_la_derniere_lettre_reste_au_texte_qu_on_quitte() {
+    let (mut app, faux) = prete(Geste::Toucher);
+    app.suivre_le_clavier();
+    faux.servir();
+    app.suivre_le_clavier();
+    faux.composer('1');
+    faux.arriver();
+    app.ui.active_tool = crate::ui::ActiveTool::Text;
+    assert!(app.place_with_tool(900.0, 900.0));
+    let quitte = app.editable_text_of("c").expect("la carte quittée");
+    assert_eq!(compter(&quitte), 1, "{quitte}");
+    app.suivre_le_clavier();
+    faux.servir();
+    app.suivre_le_clavier();
+    assert_eq!(compter(texte_de(&app)), 0, "{}", texte_de(&app));
+}

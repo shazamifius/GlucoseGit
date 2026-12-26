@@ -187,20 +187,21 @@ fn dans((x, y, w, h): Boite, px: f32, py: f32) -> bool {
 }
 
 /// **Un clic au rail** : `None` s'il n'y est pas — le clic continue sa descente ; sinon ce
-/// qu'il déclenche, qui peut n'être rien (la languette, le fond du panneau).
+/// qu'il déclenche, qui peut n'être rien (la languette, le fond du panneau). Ce rien se dit : pris pour un clic ailleurs,
+/// il descendait au nœud dessous, qu'il choisissait, et la saisie ouverte y restait (🐞 364).
 pub fn clic(
     (x, y): (f32, f32),
     ecran: (f32, f32),
     ui: &mut UiState,
     typo: &Typography,
-) -> Option<Option<UiAction>> {
+) -> Option<UiAction> {
     if !ui.rail.actif {
         return None;
     }
     let rail = layout_rail(ui, typo, ecran);
     if dans(rail.languette, x, y) {
         ui.rail.ouvert = !ui.rail.ouvert;
-        return Some(None);
+        return Some(UiAction::Rien);
     }
     if let Some(b) = rail
         .boutons
@@ -208,9 +209,11 @@ pub fn clic(
         .find(|b| dans((b.x, b.y, b.w, b.h), x, y))
     {
         ui.rail.ouvert = false;
-        return Some(effet_du_bouton(ui, b.action.clone()));
+        return Some(effet_du_bouton(ui, b.action.clone()).unwrap_or(UiAction::Rien));
     }
-    rail.panneau.filter(|p| dans(*p, x, y)).map(|_| None)
+    rail.panneau
+        .filter(|p| dans(*p, x, y))
+        .map(|_| UiAction::Rien)
 }
 
 /// Ce dont le dessin du rail dépend : chaque case (sa place, son état, son icône), la

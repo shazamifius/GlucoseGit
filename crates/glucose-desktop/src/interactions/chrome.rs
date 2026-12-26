@@ -285,7 +285,7 @@ impl GlucoseApp {
             UiAction::ToggleDomains => self.dock_manager.toggle_tab(TabId::Domains),
             // L'aimant et Trans-domaines ont déjà dit ou basculé ce qu'ils avaient à dire dans
             // `handle_ui_click`.
-            UiAction::ToggleMagnet | UiAction::TransDomain => {}
+            UiAction::ToggleMagnet | UiAction::TransDomain | UiAction::Rien => {}
             // La porte aux IA publiques, et plus tard le co-working (fiche 116).
             UiAction::ToggleCollab => self.montrer_collaborer(),
             UiAction::Reglages => self.montrer_les_reglages(),
@@ -359,7 +359,7 @@ fn se_fait_dans_le_passe(action: &UiAction) -> bool {
         A::TogglePlugins | A::TogglePreset | A::ToggleDomains | A::SelectBoard(_) => true,
         A::OuvrirLeRideau(_) | A::MontrerLeRideau(_) | A::VolerVersLeMur(_) => true,
         A::RevenirALaMembrane | A::PrendreLaBande | A::MinimapPan(..) | A::MiseAJour => true,
-        A::ListeDesOnglets | A::DireLeTemoin(_) => true,
+        A::ListeDesOnglets | A::DireLeTemoin(_) | A::Rien => true,
         A::SelectTool(_) | A::AddImages | A::ExportMenu | A::CreerUnRideau => false,
         A::ChangerLeMode(_) | A::CloseBoard(_) | A::AddBoard | A::AQuiEstLeRideau => false,
     }

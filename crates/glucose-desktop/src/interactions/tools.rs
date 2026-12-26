@@ -111,6 +111,11 @@ impl GlucoseApp {
             .placement_aimante((wx, wy))
             .map_or((wx, wy), |f| (f.rect.left, f.rect.top));
         self.ui.placement.fantome = None;
+        if matches!(self.ui.active_tool, ActiveTool::Select | ActiveTool::Pan) {
+            return false;
+        }
+        // Poser valide ce qu'on tapait, comme cliquer ailleurs, et avant la pose : `Ctrl+Z` les défait dans l'ordre (🐞 364).
+        self.commit_editing();
         let (w, h) = NEW_CONTAINER_SIZE;
         match self.ui.active_tool {
             ActiveTool::Select | ActiveTool::Pan => return false,
@@ -128,6 +133,7 @@ impl GlucoseApp {
     /// **Pose une membrane ou un dossier sur ce rectangle du monde** — sa taille de naissance
     /// au clic, celle que la main a tracée sinon (TRACE-1). Rend `false` sous un autre outil.
     pub(crate) fn poser_le_contenant(&mut self, (x, y, w, h): (f64, f64, f64, f64)) -> bool {
+        self.commit_editing();
         match self.ui.active_tool {
             ActiveTool::Membrane => self.place_membrane((x, y, w, h)),
             ActiveTool::Folder => self.place_folder((x, y, w, h)),

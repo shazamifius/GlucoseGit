@@ -1,6 +1,6 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.34** — une IA d'internet n'entre plus que dans les documents que vous lui avez nommés.
+**Ce qui change depuis la 2.0.4-beta.34** — une IA d'internet n'entre plus que dans les documents que vous lui avez nommés, et un texte en cours de frappe ne se perd plus quand on en pose un autre.
 
 **Une IA d'internet, un seul document**
 
@@ -9,6 +9,11 @@
 * **« Tous mes documents » se choisit à part**, et dit ce que cela veut dire : y compris ceux que vous ouvrirez plus tard. Ce choix n'est jamais coché d'avance.
 * **La liste des IA dit où chacune entre.** « Retirer » peut reprendre un seul document et lui laisser les autres.
 * **L'accès suit le document renommé ou déplacé sur le même disque.** Une copie, elle, n'en hérite pas. Sur un Mac, une vieille sauvegarde remise à la place du document fait reposer la question.
+
+**Un texte tapé ne se perd plus**
+
+* **Poser un nœud pendant qu'on écrit dans un autre garde ce qu'on écrivait.** Avant, au téléphone surtout, prendre l'outil Texte dans la barre de côté, puis toucher le canevas, effaçait sans un mot tout ce qui avait été tapé depuis l'ouverture du premier texte. `Ctrl+Z` défait maintenant l'un, puis l'autre.
+* **Toucher la languette de la barre de côté** ne choisit plus le nœud qui passe dessous.
 
 **Vous aviez déjà donné « Tout le document… » à une IA ?** Glucose vous reposera la question, une fois par document : l'accord d'avant ne disait pas pour lequel il valait. D'ici votre réponse, l'IA n'y entre pas. Un accès donné à une membrane ne change pas.
 

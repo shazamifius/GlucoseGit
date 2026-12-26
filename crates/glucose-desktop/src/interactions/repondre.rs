@@ -72,6 +72,8 @@ pub(crate) fn le_noeud_a_qui_repondre(store: &Store) -> Option<String> {
 impl GlucoseApp {
     /// **« Répondre »** : la réponse posée à côté du nœud choisi, et ouverte en écriture.
     pub(crate) fn repondre_au_noeud_choisi(&mut self) {
+        // Ce qu'on tapait se valide avant la pose : `Ctrl+Z` les défait dans l'ordre (🐞 364).
+        self.commit_editing();
         let Some(cible) = le_noeud_a_qui_repondre(&self.store) else {
             return;
         };

@@ -88,7 +88,7 @@ fn test_la_languette_et_les_boutons() {
     let (lx, ly, ..) = layout_rail(&ui, &typo, TELEPHONE).languette;
     assert_eq!(
         clic((lx + 1.0, ly + 1.0), TELEPHONE, &mut ui, &typo),
-        Some(None)
+        Some(UiAction::Rien)
     );
     assert!(ui.rail.ouvert, "déplié");
     let rail = layout_rail(&ui, &typo, TELEPHONE);
@@ -99,7 +99,7 @@ fn test_la_languette_et_les_boutons() {
         .expect("l'aimant");
     let avant = ui.smart_align;
     let action = clic((aimant.x + 2.0, aimant.y + 2.0), TELEPHONE, &mut ui, &typo);
-    assert_eq!(action, Some(Some(UiAction::ToggleMagnet)));
+    assert_eq!(action, Some(UiAction::ToggleMagnet));
     assert_eq!(ui.smart_align, !avant, "basculé une fois");
     assert!(!ui.rail.ouvert, "un bouton choisi replie le panneau");
     assert_eq!(
@@ -109,46 +109,111 @@ fn test_la_languette_et_les_boutons() {
     );
 }
 
-/// **À la vraie souris, sur une fenêtre d'un téléphone** : l'image rendue décide le rail ; un
-/// appui sur la languette le déplie, un appui sur le bouton Texte arme l'outil Texte.
-#[test]
-fn test_a_la_vraie_souris_sur_son_telephone() {
+/// L'image rendue à la taille d'un téléphone : elle décide le rail.
+fn rendre(app: &mut crate::app::GlucoseApp) {
     use crate::params::{Pointer, SceneOverlay};
-    use winit::dpi::PhysicalPosition;
-    use winit::event::MouseButton;
-    let mut app = crate::app::GlucoseApp::new();
-    app.ui.scale_factor = 2.0;
     let mut image = Pixmap::new(TELEPHONE.0 as u32, TELEPHONE.1 as u32).expect("une image");
-    let mut rendre = |app: &mut crate::app::GlucoseApp| {
-        let overlay = SceneOverlay::sans_rien(&app.active_guides);
-        app.renderer.render(
-            &mut image.as_mut(),
-            &app.store,
-            &mut app.ui,
-            overlay,
-            Pointer { x: 0.0, y: 0.0 },
-            crate::renderer::Regard::immobile(),
-        );
-    };
-    rendre(&mut app);
-    assert!(app.ui.rail.actif, "la barre est partie sur le côté");
-    let appuyer = |app: &mut crate::app::GlucoseApp, (x, y): (f32, f32)| {
-        app.handle_cursor_moved(PhysicalPosition::new(f64::from(x), f64::from(y)));
-        app.handle_mouse_down(MouseButton::Left, TELEPHONE.0, TELEPHONE.1);
-        app.handle_mouse_up(MouseButton::Left);
-    };
-    let (lx, ly, ..) = layout_rail(&app.ui, &app.renderer.typography, TELEPHONE).languette;
-    appuyer(&mut app, (lx + 4.0, ly + 4.0));
+    let overlay = SceneOverlay::sans_rien(&app.active_guides);
+    app.renderer.render(
+        &mut image.as_mut(),
+        &app.store,
+        &mut app.ui,
+        overlay,
+        Pointer { x: 0.0, y: 0.0 },
+        crate::renderer::Regard::immobile(),
+    );
+}
+
+fn appuyer(app: &mut crate::app::GlucoseApp, (x, y): (f32, f32)) {
+    use winit::event::MouseButton;
+    let ici = winit::dpi::PhysicalPosition::new(f64::from(x), f64::from(y));
+    app.handle_cursor_moved(ici);
+    app.handle_mouse_down(MouseButton::Left, TELEPHONE.0, TELEPHONE.1);
+    app.handle_mouse_up(MouseButton::Left);
+}
+
+fn languette(app: &crate::app::GlucoseApp) -> (f32, f32) {
+    let (x, y, ..) = layout_rail(&app.ui, &app.renderer.typography, TELEPHONE).languette;
+    (x + 4.0, y + 4.0)
+}
+
+/// Déplie le rail, et prend l'outil Texte.
+fn prendre_l_outil_texte(app: &mut crate::app::GlucoseApp) {
+    let ici = languette(app);
+    appuyer(app, ici);
     assert!(app.ui.rail.ouvert);
-    rendre(&mut app);
+    rendre(app);
     let texte = layout_rail(&app.ui, &app.renderer.typography, TELEPHONE)
         .boutons
         .into_iter()
         .find(|b| b.action == UiAction::SelectTool(crate::ui::ActiveTool::Text))
         .expect("le bouton Texte");
-    appuyer(&mut app, (texte.x + 4.0, texte.y + 4.0));
+    appuyer(app, (texte.x + 4.0, texte.y + 4.0));
     assert_eq!(app.ui.active_tool, crate::ui::ActiveTool::Text);
     assert!(!app.ui.rail.ouvert);
+}
+
+/// **À la vraie souris, sur une fenêtre d'un téléphone** : un appui sur la languette le déplie, un
+/// appui sur le bouton Texte arme l'outil Texte.
+#[test]
+fn test_a_la_vraie_souris_sur_son_telephone() {
+    let mut app = crate::app::GlucoseApp::new();
+    app.ui.scale_factor = 2.0;
+    rendre(&mut app);
+    assert!(app.ui.rail.actif, "la barre est partie sur le côté");
+    prendre_l_outil_texte(&mut app);
+}
+
+/// Un texte qui remplit l'écran, la languette posée dessus.
+fn un_texte_sous_la_languette() -> crate::app::GlucoseApp {
+    let mut app = crate::app::GlucoseApp::new();
+    app.ui.scale_factor = 2.0;
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+    }
+    let vue = glucose_core::types::Viewport {
+        x: 0.0,
+        y: 0.0,
+        scale: 1.0,
+    };
+    app.store.set_viewport(&board, vue);
+    let mut long = glucose_core::types::Annotation::text("long", 0.0, 0.0, "déjà écrit");
+    if let glucose_core::types::Annotation::Text { width, height, .. } = &mut long {
+        (*width, *height) = (Some(600.0), Some(900.0));
+    }
+    app.store.add_annotation(&board, long);
+    app.store.clear_selection();
+    rendre(&mut app);
+    app
+}
+
+/// **Le clic sur la languette reste à la languette** : le nœud qui passe dessous n'est pas choisi.
+#[test]
+fn saisie_364_la_languette_ne_touche_pas_ce_qui_est_dessous() {
+    let mut app = un_texte_sous_la_languette();
+    let ici = languette(&app);
+    appuyer(&mut app, ici);
+    assert!(app.ui.rail.ouvert);
+    assert_eq!(app.store.compte_de_la_selection(), 0);
+}
+
+/// **Sa scène, au téléphone** (🐞 364) : il écrit dans un texte qui remplit l'écran, déplie le rail, prend l'outil Texte,
+/// touche le vide. Le nœud neuf s'ouvre, et ce qu'il tapait est gardé.
+#[test]
+fn saisie_364_sa_scene_au_telephone_garde_le_long_texte() {
+    use crate::interactions::text_edit::keys::Command;
+    let mut app = un_texte_sous_la_languette();
+    app.start_text_edit("long".into(), "déjà écrit".into());
+    app.apply_text_command(Command::Insert(", et cinq minutes".into()), false);
+    prendre_l_outil_texte(&mut app);
+    let ouverte = app.editing_session.as_ref().map(|s| s.ann_id.clone());
+    assert_eq!(ouverte.as_deref(), Some("long"), "rien n'a fermé la saisie");
+    appuyer(&mut app, (TELEPHONE.0 / 2.0, TELEPHONE.1 * 0.7));
+    let garde = app.editable_text_of("long");
+    assert_eq!(garde.as_deref(), Some("déjà écrit, et cinq minutes"));
+    let ouverte = app.editing_session.as_ref().map(|s| s.ann_id.clone());
+    assert!(ouverte.is_some_and(|id| id != "long"), "le neuf est ouvert");
 }
 
 /// **Le rail se dessine une fois par changement** : deux images identiques, un seul dessin.

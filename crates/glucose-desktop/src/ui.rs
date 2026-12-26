@@ -151,6 +151,8 @@ pub enum UiAction {
     ToggleStoryboard,
     ToggleMagnet,
     TransDomain,
+    /// Le clic est à l'interface, et ne demande rien : il ne descend pas au canevas.
+    Rien,
     ToggleCollab,
     /// Le mot « GLUCOSE », en haut à gauche : la fenêtre des réglages.
     Reglages,
@@ -555,7 +557,7 @@ pub fn handle_ui_click(
         return Some(UiAction::VolerVersLeMur(mur));
     }
     if let Some(action) = rail::clic((x, y), (screen_w, screen_h), ui, typo) {
-        return action;
+        return Some(action);
     }
 
     if y < topbar_h {

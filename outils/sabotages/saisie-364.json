@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "SAISIE-364 — une saisie en écrase une autre",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "            let tableau = tableau.clone();\n            self.commit_editing();",
+  "apres": "            let tableau = tableau.clone();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "364"
+  ]
+ },
+ {
+  "nom": "SAISIE-364 — le même nœud se rouvre sur l'ancien texte",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "if ouverte.ann_id == ann_id {",
+  "apres": "if ouverte.ann_id == ann_id && ann_id.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "364"
+  ]
+ },
+ {
+  "nom": "SAISIE-364 — une saisie s'ouvre dans le vide",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "if self.store.project.annotation(&tableau, &ann_id).is_none() {\n                return;",
+  "apres": "if self.store.project.annotation(&tableau, &ann_id).is_none() && ann_id.is_empty() {\n                return;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "364"
+  ]
+ },
+ {
+  "nom": "SAISIE-364 — l'outil pose sans valider",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "défait dans l'ordre (🐞 364).\n        self.commit_editing();",
+  "apres": "défait dans l'ordre (🐞 364).",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "364"
+  ]
+ },
+ {
+  "nom": "SAISIE-364 — le contenant tracé sans valider",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "(x, y, w, h): (f64, f64, f64, f64)) -> bool {\n        self.commit_editing();",
+  "apres": "(x, y, w, h): (f64, f64, f64, f64)) -> bool {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "364"
+  ]
+ },
+ {
+  "nom": "SAISIE-364 — « Répondre » pose sans valider",
+  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
+  "avant": "défait dans l'ordre (🐞 364).\n        self.commit_editing();",
+  "apres": "défait dans l'ordre (🐞 364).",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "364"
+  ]
+ },
+ {
+  "nom": "SAISIE-364 — la dernière lettre du clavier se perd",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "        self.recueillir_le_clavier();\n        let Some(session)",
+  "apres": "        let Some(session)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "364"
+  ]
+ },
+ {
+  "nom": "SAISIE-364 — le clic de la languette descend au canevas",
+  "fichier": "crates/glucose-desktop/src/ui.rs",
+  "avant": "        return Some(action);\n    }\n\n    if y < topbar_h {",
+  "apres": "        return Some(action).filter(|a| *a != UiAction::Rien);\n    }\n\n    if y < topbar_h {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "364"
+  ]
+ }
+]
