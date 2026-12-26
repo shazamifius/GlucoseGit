@@ -193,7 +193,10 @@ type « travail » — quelque chose est arrivé au travail de l'utilisateur : l
                            cherche les autres), salle_retrouvee,
                            salle_d_un_autre (ce document n'est pas le leur),
                            saisie_non_ecrite (une saisie s'est fermée, et le
-                           document ne porte pas ce qu'on y tapait)
+                           document ne porte pas ce qu'on y tapait),
+                           canevas_pareils (deux personnes d'un canevas
+                           partagé y voient la même chose), ou
+                           canevas_differents
 
 type « fin » — Glucose s'est fermé normalement (la dernière ligne)
 

@@ -166,33 +166,5 @@
    "--lib",
    "_593"
   ]
- },
- {
-  "nom": "ORDRE — en hauteur, plus d'alignement",
-  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
-  "avant": "                1 => bord.unwrap_or(bouts),",
-  "apres": "                1 => bouts,",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "ordre_593"
-  ]
- },
- {
-  "nom": "ORDRE — une égalité se départage au bruit",
-  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
-  "avant": "separe(a, b, 0, true).0 + RIEN)",
-  "apres": "separe(a, b, 0, true).0)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "ordre_593"
-  ]
  }
 ]

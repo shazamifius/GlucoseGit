@@ -8,8 +8,8 @@ part jamais. Le code est public : tout ce qui est écrit ici se vérifie.
 ## Rien ne part sans ton accord
 
 Au premier lancement, Glucose te pose la question, une seule fois. Si tu réponds « non », rien ne
-change dans le programme. Tu peux changer d'avis à tout moment : clic droit sur le canevas, puis
-**Journal technique…**.
+change dans le programme. **Pour l'éteindre, à tout moment** : clic droit sur le canevas, **Journal technique…**, puis « non ».
+Plus rien ne part, et ce qui était parti s'efface.
 
 ## Ce qui part
 
@@ -43,8 +43,7 @@ trouve :
   chemin de l'ordinateur où Glucose a été compilé (le serveur refuse un chemin qui en porte un) ;
 * quand quelque chose arrive à ton travail : une saisie qui s'est fermée sans que le document la porte, un document partagé
   qui se rouvre et cherche les autres, puis les retrouve ou non, deux personnes d'un canevas partagé qui voient la même chose ou
-  non — le fait et l'instant, jamais un mot de ton texte, ni le
-  code du canevas ;
+  non — le fait et l'instant, jamais un mot de ton texte, ni le code du canevas ;
 * au téléphone, les instants où Glucose passe derrière une autre application et en revient ;
 * **la mémoire**, en mégaoctets, quand elle atteint un record de la session : ce que Glucose
   occupe en tout, ce qu'il tient d'images décodées, ce qu'il en a rendu au système, ce que ses
