@@ -68,9 +68,31 @@ fn test_accord_1_s_ecrit_et_se_relit() {
         "Ctrl+Maj+Z",
         "les alias anglais se lisent"
     );
+    assert_eq!(a("Cmd+F"), a("Ctrl+F"), "un Mac s'écrit aussi");
+    assert_eq!(a("Option+F"), a("Alt+F"));
     assert_eq!(a("Maj+Gauche").dire(), "Maj+←");
     assert_eq!(a("Echap").dire(), "Échap");
     assert_eq!(a("Échap"), a("Echap"), "le nom affiché se relit aussi");
+}
+
+/// **MAC-1 (🐞 374) — un accord se dit par les touches de la machine**, et s'écrit partout pareil dans un fichier. `Cmd+H` et
+/// `Cmd+Q` sont au système : leurs commandes se demandent par le vrai `Ctrl`.
+#[test]
+fn mac_374_un_accord_se_dit_par_les_touches_de_la_machine() {
+    for (ecrit, mac, ailleurs) in [
+        ("Ctrl+Z", "Cmd+Z", "Ctrl+Z"),
+        ("Ctrl+Maj+Gauche", "Cmd+Maj+←", "Ctrl+Maj+←"),
+        ("Alt+F", "Option+F", "Alt+F"),
+        ("Ctrl+H", "Ctrl+H", "Ctrl+H"),
+        ("Ctrl+Q", "Ctrl+Q", "Ctrl+Q"),
+        ("Ctrl+Maj+H", "Cmd+Maj+H", "Ctrl+Maj+H"),
+        ("Suppr", "Suppr", "Suppr"),
+    ] {
+        assert_eq!(a(ecrit).dire_sur(true), mac);
+        assert_eq!(a(ecrit).dire_sur(false), ailleurs);
+        assert_eq!(a(ecrit).ecrire(), ecrit);
+    }
+    assert_eq!(a("Ctrl+Z").dire(), format!("{COMMANDE}+Z"));
 }
 
 /// **Ce qui ne pourrait jamais se déclencher est refusé, avec sa raison.**

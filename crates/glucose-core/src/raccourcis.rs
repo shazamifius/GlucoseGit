@@ -39,7 +39,7 @@
 mod accord;
 mod couche;
 
-pub use accord::{Accord, Nommee, Touche};
+pub use accord::{Accord, Nommee, Touche, COMMANDE, MAC};
 pub use couche::{Clavier, Couche, ErreurDeLigne};
 
 #[cfg(test)]

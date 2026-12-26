@@ -9,6 +9,7 @@
 use crate::app::GlucoseApp;
 use crate::commandes::dire::AU_DOIGT;
 use crate::ui::question::{Question, Reponse, Suite};
+use glucose_core::raccourcis::COMMANDE;
 use glucose_core::types::Viewport;
 
 /// Les neuf emplacements, dans l'ordre des touches.
@@ -58,7 +59,7 @@ impl GlucoseApp {
         let Some(vue) = self.vue_du_signet(cle) else {
             return Some(match AU_DOIGT {
                 true => format!("Signet {cle} vide"),
-                false => format!("Signet {cle} vide -- Ctrl+{cle} le pose ici"),
+                false => format!("Signet {cle} vide -- {COMMANDE}+{cle} le pose ici"),
             });
         };
         self.vol.voler_vers(vue);

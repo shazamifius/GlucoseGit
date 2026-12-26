@@ -49,8 +49,12 @@ pub struct Voyage {
 
 /// Ce qu'un geste dans le passé apprend (`refuser_dans_le_passe`).
 pub(crate) const PASSE_INTOUCHABLE: &str = selon_la_main(
-    "C'est le passé : on le regarde, on y choisit et on y copie, rien ne s'y change. \
-     « Restaurer cet état » le reprend au présent (Ctrl+Z le défait) ; Échap revient au présent.",
+    concat!(
+        "C'est le passé : on le regarde, on y choisit et on y copie, rien ne s'y change. \
+         « Restaurer cet état » le reprend au présent (",
+        crate::commandes::dire::ctrl!(),
+        "+Z le défait) ; Échap revient au présent."
+    ),
     "C'est le passé : on le regarde, on y choisit et on y copie, rien ne s'y change. \
      « Restaurer cet état » le reprend au présent (un toucher à deux doigts le défait) ; le geste retour revient au présent.",
 );

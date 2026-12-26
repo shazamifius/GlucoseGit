@@ -53,7 +53,10 @@ impl fmt::Display for DesktopError {
                  choisis un autre dossier {}",
                 path,
                 reason,
-                selon_la_main("avec Ctrl+Maj+S", "par « Enregistrer sous… » (menu)")
+                selon_la_main(
+                    concat!("avec ", crate::commandes::dire::ctrl!(), "+Maj+S"),
+                    "par « Enregistrer sous… » (menu)"
+                )
             ),
             Self::OpenFailed { path, reason } => write!(
                 f,

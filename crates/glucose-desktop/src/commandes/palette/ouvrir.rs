@@ -21,8 +21,12 @@ pub(super) const PARCOURIR: Reponse = Reponse::Oui;
 
 /// Ce qu'elle dit tant qu'on n'a rien écrit.
 pub(super) const AIDE: &str = selon_la_main(
-    "Écris un nom ou un dossier ; Entrée ouvre le document en évidence. \
-     L'étoile, ou Ctrl+D, le garde en tête de la liste.",
+    concat!(
+        "Écris un nom ou un dossier ; Entrée ouvre le document en évidence. \
+         L'étoile, ou ",
+        crate::commandes::dire::ctrl!(),
+        "+D, le garde en tête de la liste."
+    ),
     AIDE_AU_DOIGT,
 );
 

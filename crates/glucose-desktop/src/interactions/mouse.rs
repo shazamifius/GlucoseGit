@@ -36,6 +36,8 @@ pub struct Boutons {
     /// redimensionnement, les mouvements d'une image se regroupent en un — le travail suit la
     /// cadence de l'écran, pas celle de la souris.
     pub mouvement_en_attente: Option<(f64, f64)>,
+    /// Ce qu'un Mac dit autrement (MAC-1).
+    pub mac: crate::app::touches::mac::Porte,
 }
 
 impl GlucoseApp {

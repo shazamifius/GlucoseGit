@@ -12,7 +12,10 @@ use glucose_core::store::Store;
 use tiny_skia::PixmapMut;
 
 /// Ce qui trouve les lignes que l'arbre ne montre pas.
-const CHERCHER: &str = selon_la_main("Ctrl+F", "« Chercher… »");
+const CHERCHER: &str = selon_la_main(
+    concat!(crate::commandes::dire::ctrl!(), "+F"),
+    "« Chercher… »",
+);
 
 /// Ce que dit une membrane sans titre, un texte vide.
 pub const SANS_TITRE: &str = "(sans titre)";

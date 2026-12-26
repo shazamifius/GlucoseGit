@@ -51,6 +51,18 @@ impl GlucoseApp {
     /// Une touche arrive de la fenêtre : lue une fois en [`Frappe`], puis [`Self::frapper`].
     pub fn handle_key(&mut self, event: &KeyEvent) {
         let logique = crate::app::touches::touche_nommee(&event.logical_key);
+        #[cfg(target_os = "macos")]
+        let tenus = self.modifiers;
+        #[cfg(target_os = "macos")]
+        let (logique, lus) = {
+            use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
+            let sans_rien = event.key_without_modifiers();
+            crate::app::touches::mac::frappe(&logique, &sans_rien, tenus, self.on_ecrit())
+        };
+        #[cfg(target_os = "macos")]
+        {
+            self.modifiers = lus;
+        }
         self.frapper(&Frappe {
             logique: &logique,
             raccourci: touche_des_raccourcis(event.physical_key, &logique),
@@ -58,6 +70,10 @@ impl GlucoseApp {
             texte: event.text.as_ref().map(|t| t.as_str()),
             repetee: event.repeat,
         });
+        #[cfg(target_os = "macos")]
+        {
+            self.modifiers = tenus;
+        }
     }
 
     /// **Une frappe, d'où qu'elle vienne** — la fenêtre, ou le singe (fiche 230), par le même

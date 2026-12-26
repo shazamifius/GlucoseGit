@@ -5,6 +5,8 @@
 
 use super::{text_card, Renderer, Store};
 
+use crate::commandes::dire::ctrl;
+
 use crate::chemins::NOM_D_UN_DOCUMENT_NEUF;
 
 /// **Ce que dit la carte d'accueil** : les gestes, ceux de la main qui la lit. Chacun est
@@ -21,15 +23,21 @@ fn bienvenue(doigt: bool) -> &'static str {
          **Revenir en arrière** : toucher l'écran à deux doigts.\n\n\
          Tout se garde au fur et à mesure."
     } else {
-        "# Bienvenue dans Glucose !\n\n\
+        concat!(
+            "# Bienvenue dans Glucose !\n\n\
          - **Écrire** : `T` puis un clic\n\
          - **Relier** : `A` puis glisser d'un nœud à l'autre\n\
          - **Entourer** : `M` puis glisser autour\n\
          - **Se déplacer** : la molette zoome, le clic droit maintenu déplace\n\
-         - **Retrouver** : `Ctrl+F`\n\
-         - **Revenir en arrière** : `Ctrl+Z`\n\n\
+         - **Retrouver** : `",
+            ctrl!(),
+            "+F`\n\
+         - **Revenir en arrière** : `",
+            ctrl!(),
+            "+Z`\n\n\
          Un clic droit dans le vide ouvre le menu.\n\n\
          Tout se garde au fur et à mesure."
+        )
     }
 }
 

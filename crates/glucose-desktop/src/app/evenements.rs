@@ -14,10 +14,11 @@
 
 use super::GlucoseApp;
 use crate::chronique::entracte::Poste;
+use glucose_core::raccourcis::MAC;
 use std::num::NonZeroU32;
 use tiny_skia::Pixmap;
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, WindowEvent};
+use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow};
 use winit::window::WindowId;
 
@@ -35,7 +36,12 @@ impl GlucoseApp {
             self.vider_le_mouvement();
         }
         match event {
-            WindowEvent::ModifiersChanged(mods) => self.modifiers = mods.state(),
+            WindowEvent::ModifiersChanged(mods) => {
+                self.modifiers = match MAC {
+                    true => self.boutons.mac.modificateurs(mods.state()),
+                    false => mods.state(),
+                };
+            }
             // **Le focus n'etait ecoute nulle part** (REVEIL-1). Le clic qui ramene Glucose au
             // premier plan s'executait donc sur le canevas.
             // Armé jusqu'à la fin de cette salve seulement (🐞 130, `fin_de_salve`).
@@ -54,6 +60,7 @@ impl GlucoseApp {
                 // Les modificateurs sont perimes des qu'on a quitte la fenetre : personne ne
                 // nous a dit que Ctrl avait ete relache pendant qu'un autre logiciel l'avait.
                 self.modifiers = winit::keyboard::ModifiersState::empty();
+                self.boutons.mac.modificateurs(self.modifiers);
             }
             // Le mouvement ne touche pas au réveil (🐞 131) : seule la fin de la salve le fait
             // tomber. macOS envoie un mouvement juste avant l'appui qui l'active.
@@ -114,11 +121,25 @@ impl GlucoseApp {
         }
     }
 
+    /// `Ctrl` et un clic : un clic droit, que `Ctrl` ne modifie plus (MAC-1).
+    fn clic_d_un_mac(&mut self, button: MouseButton, state: ElementState) -> MouseButton {
+        let (lu, par_ctrl) = self.boutons.mac.bouton(button, state);
+        if par_ctrl {
+            self.modifiers -= winit::keyboard::ModifiersState::CONTROL;
+        }
+        lu
+    }
+
     /// Un appui ou un relachement, une fois la garde du reveil passee (REVEIL-1).
-    fn clic(&mut self, button: winit::event::MouseButton, state: ElementState) {
+    fn clic(&mut self, button: MouseButton, state: ElementState) {
         if !self.ce_clic_agit(state) {
             return;
         }
+        let button = if MAC {
+            self.clic_d_un_mac(button, state)
+        } else {
+            button
+        };
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         match state {
             ElementState::Pressed => self.handle_mouse_down(button, largeur, hauteur),

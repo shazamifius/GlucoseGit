@@ -323,6 +323,17 @@ impl GlucoseApp {
         Some((Cible::Noeud(s.ann_id.clone()), &s.buffer, s.selection))
     }
 
+    /// Où la frappe s'écrit : un Mac y lit `Option` et `Cmd` autrement (MAC-1).
+    #[cfg(any(target_os = "macos", test))]
+    pub(crate) fn on_ecrit(&self) -> crate::app::touches::mac::OnEcrit {
+        use crate::app::touches::mac::OnEcrit;
+        match self.saisie() {
+            None => OnEcrit::Rien,
+            Some((Cible::Noeud(_), ..)) => OnEcrit::Texte,
+            Some(_) => OnEcrit::Champ,
+        }
+    }
+
     /// Ce que le clavier a écrit devient la saisie : dans un nœud, une commande d'écriture,
     /// puis sa sélection ; dans un champ, son texte — un nom ne s'annule pas mot par mot —, ou les
     /// touches qui l'écrivent. Ce qui ne vient pas de ce qu'on lui a confié ne change rien (CLAVIER-5).

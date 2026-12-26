@@ -5,6 +5,22 @@ use super::Commande;
 use crate::app::GlucoseApp;
 use glucose_core::raccourcis::Clavier;
 
+/// **La touche des raccourcis dans une phrase écrite d'avance**, à mettre dans un `concat!` : `Cmd` sur un Mac (🐞 374).
+/// Un accord, lui, se dit par `Accord::dire`.
+#[cfg(target_os = "macos")]
+macro_rules! ctrl {
+    () => {
+        "Cmd"
+    };
+}
+#[cfg(not(target_os = "macos"))]
+macro_rules! ctrl {
+    () => {
+        "Ctrl"
+    };
+}
+pub(crate) use ctrl;
+
 /// Cet appareil se tient dans la main : ni clavier, ni souris.
 pub const AU_DOIGT: bool = cfg!(target_os = "android");
 
@@ -77,7 +93,8 @@ mod tests {
     fn main_1_une_commande_se_dit_par_la_main_qui_est_la() {
         let (clavier, _) = crate::commandes::clavier_de_glucose();
         let dit = |c, doigt| dire(&clavier, c, doigt);
-        assert_eq!(dit(Commande::Annuler, false), "Ctrl+Z");
+        assert_eq!(dit(Commande::Annuler, false), concat!(ctrl!(), "+Z"));
+        assert_eq!(ctrl!(), glucose_core::raccourcis::COMMANDE);
         assert_eq!(dit(Commande::Annuler, true), "un toucher à deux doigts");
         assert_eq!(dit(Commande::Retablir, true), "un toucher à trois doigts");
         assert_eq!(dit(Commande::Enregistrer, true), "« Enregistrer » (menu)");

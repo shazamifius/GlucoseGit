@@ -387,7 +387,7 @@ fn entrees_du_vide() -> Vec<Def> {
         Some((MenuAction::VuePrecedente, "Vue précédente", "Alt+Z")),
         Some((MenuAction::Signets, "Signets…", "1…9")),
         // Chercher (fiche 89) : au doigt, il n'y a pas de `Ctrl+F`.
-        Some((MenuAction::Chercher, "Chercher…", "Ctrl+F")),
+        Some((MenuAction::Chercher, "Chercher…", "")),
         // La palette (P4, fiche 72) : au doigt, il n'y a pas de `Ctrl+Maj+P`.
         Some((MenuAction::Palette, "Palette de commandes…", "")),
         // L'animatique, quand le tableau a des cases à lire (fiche 67), et ses planches, PDF ou
@@ -404,7 +404,7 @@ fn entrees_du_vide() -> Vec<Def> {
         // cadre, au-dessus des autres : un téléphone n'en a pas (fiche 56).
         None,
         Some((MenuAction::PleinEcran, "Plein écran", "F11")),
-        Some((MenuAction::ModeReference, "Mode référence", "Ctrl+Maj+A")),
+        Some((MenuAction::ModeReference, "Mode référence", "")),
         Some((MenuAction::ModeZen, "Mode zen", "Maj+F11")),
         // L'échelle de l'interface, à son choix (ECHELLE-1, fiche 121).
         Some((MenuAction::AgrandirLInterface, "Agrandir l'interface", "")),

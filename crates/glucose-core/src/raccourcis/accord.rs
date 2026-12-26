@@ -17,6 +17,20 @@
 //! Un accord se construit toujours par [`Accord::de`], qui applique la loi : deux accords
 //! égaux sont le même geste, au clavier comme dans un fichier.
 
+/// Cet appareil est un Mac.
+pub const MAC: bool = cfg!(target_os = "macos");
+
+/// **La touche des raccourcis, telle qu'elle est marquée ici** : `Cmd` sur un Mac, `Ctrl` ailleurs (🐞 374).
+pub const COMMANDE: &str = commande(MAC);
+
+const fn commande(mac: bool) -> &'static str {
+    if mac {
+        "Cmd"
+    } else {
+        "Ctrl"
+    }
+}
+
 /// Une touche nommée, celles que le clavier n'écrit pas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Nommee {
@@ -167,8 +181,8 @@ impl Accord {
         let (mut ctrl, mut alt, mut maj) = (false, false, false);
         for m in mods.split('+').filter(|m| !m.is_empty()) {
             match m.to_lowercase().as_str() {
-                "ctrl" | "control" => ctrl = true,
-                "alt" => alt = true,
+                "ctrl" | "control" | "cmd" | "command" => ctrl = true,
+                "alt" | "option" => alt = true,
                 "maj" | "shift" => maj = true,
                 autre => {
                     return Err(format!(
@@ -197,30 +211,48 @@ impl Accord {
 
     /// **L'accord écrit**, tel qu'un fichier le porte et que [`Self::lire`] le relit.
     pub fn ecrire(&self) -> String {
-        self.avec(match self.touche {
+        self.avec(["Ctrl", "Alt", "Maj"], &self.touche_ecrite())
+    }
+
+    fn touche_ecrite(&self) -> String {
+        match self.touche {
             Touche::Lettre(c) => c.to_uppercase().collect(),
             Touche::Chiffre(n) => n.to_string(),
             Touche::Signe(c) => c.to_string(),
             Touche::Nommee(n) => n.nom(),
-        })
+        }
     }
 
     /// **L'accord dit à l'écran** — `Ctrl+Z`, `Maj+←`, `Suppr` : ce que le menu et la palette
-    /// montrent à côté d'une commande.
+    /// montrent à côté d'une commande —, par les touches de cette machine.
     pub fn dire(&self) -> String {
-        self.avec(match self.touche {
-            Touche::Nommee(n) => n.dit(),
-            _ => return self.ecrire(),
-        })
+        self.dire_sur(MAC)
     }
 
-    fn avec(&self, touche: String) -> String {
+    /// Le même, sur un Mac ou ailleurs : `Cmd+Z`, `Option+F`.
+    pub fn dire_sur(&self, mac: bool) -> String {
+        let touche = match self.touche {
+            Touche::Nommee(n) => n.dit(),
+            _ => self.touche_ecrite(),
+        };
+        let ctrl = commande(mac && !self.garde_par_le_mac());
+        self.avec([ctrl, if mac { "Option" } else { "Alt" }, "Maj"], &touche)
+    }
+
+    /// **Le système d'un Mac garde `Cmd+H` (masquer) et `Cmd+Q` (quitter)** : ils n'arrivent jamais ici, et c'est par le vrai
+    /// `Ctrl` qu'on les demande.
+    fn garde_par_le_mac(&self) -> bool {
+        !self.maj && matches!(self.touche, Touche::Lettre('h' | 'q'))
+    }
+
+    fn avec(&self, [ctrl, alt, maj]: [&str; 3], touche: &str) -> String {
         let mut t = String::new();
-        for (oui, nom) in [(self.ctrl, "Ctrl+"), (self.alt, "Alt+"), (self.maj, "Maj+")] {
+        for (oui, nom) in [(self.ctrl, ctrl), (self.alt, alt), (self.maj, maj)] {
             if oui {
                 t.push_str(nom);
+                t.push('+');
             }
         }
-        t + &touche
+        t + touche
     }
 }

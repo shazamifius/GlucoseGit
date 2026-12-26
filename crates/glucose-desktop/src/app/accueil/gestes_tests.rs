@@ -94,9 +94,11 @@ fn taper(app: &mut GlucoseApp, commande: Commande) {
         carte.contains(&format!("`{accord}`")),
         "{accord} n'est pas sur la carte"
     );
-    let lettre = accord.strip_prefix("Ctrl+").inspect(|_| {
-        app.modifiers = ModifiersState::CONTROL;
-    });
+    let lettre = accord
+        .strip_prefix(concat!(crate::commandes::dire::ctrl!(), "+"))
+        .inspect(|_| {
+            app.modifiers = ModifiersState::CONTROL;
+        });
     let lettre = lettre.unwrap_or(&accord).to_lowercase();
     app.handle_shortcut_input(
         &Key::Character(lettre.as_str().into()),

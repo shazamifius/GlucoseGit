@@ -154,7 +154,7 @@ pub const CONSIGNE_1: &str = selon_la_main(
     "Glissez sur le passage exact, ou touchez un mot.",
 );
 pub const CONSIGNE_2: (&str, &str) = ("Maintenez", "pour en ajouter plusieurs.");
-pub const TOUCHE: &str = "Ctrl";
+pub const TOUCHE: &str = glucose_core::raccourcis::COMMANDE;
 
 /// **La fenêtre de l'édition en cours**, pour le texte `texte` de la carte de l'étape.
 pub fn layout_ancrage(

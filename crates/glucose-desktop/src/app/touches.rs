@@ -1,5 +1,7 @@
 //! **Les touches, telles que winit les donne sous Android**, ramenées à ce qu'elles sont ailleurs.
 
+pub mod mac;
+
 use winit::keyboard::{Key, NamedKey};
 #[cfg(any(target_os = "android", test))]
 use winit::{
