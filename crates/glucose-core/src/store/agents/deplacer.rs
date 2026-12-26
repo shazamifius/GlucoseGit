@@ -32,6 +32,11 @@ impl Store {
             return Err(Refus::Verrouillee(id.to_string()));
         }
         self.boite_a_deplacer(board_id, id)?;
+        // Tenue par ses deux nœuds, une flèche n'a ni place ni maison à elle : elle se voit pourtant dans leur minimisée, et
+        // l'en croire sortie ne finissait pas.
+        if (self.project.annotation(board_id, id)).is_some_and(fleche_tenue) {
+            return Err(Refus::FlecheTenue(id.to_string()));
+        }
         if self.image(board_id, id).is_some() {
             self.select_image(id.to_string(), false);
         } else if self.boite_d_un_dossier(board_id, id).is_some() {
@@ -164,6 +169,17 @@ impl Store {
         let b = self.project.boards.iter().find(|b| b.id == board_id)?;
         b.folders.iter().find(|f| f.id == id).map(|f| f.rect())
     }
+}
+
+fn fleche_tenue(a: &Annotation) -> bool {
+    matches!(
+        a,
+        Annotation::Arrow {
+            source_id: Some(_),
+            target_id: Some(_),
+            ..
+        }
+    )
 }
 
 #[cfg(test)]

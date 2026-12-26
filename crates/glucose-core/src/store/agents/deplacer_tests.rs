@@ -3,6 +3,7 @@
 
 use crate::geometry::Rect;
 use crate::hasard::Hasard;
+use crate::store::agents::Refus;
 use crate::store::Store;
 use crate::types::{Annotation, MembraneMode};
 
@@ -249,5 +250,40 @@ fn bug_358_sorti_ou_non_il_va_a_la_place_dite() {
         assert_eq!((p.x, p.y, p.libre), (ou.0, ou.1, true), "{chez}");
         let la = s.project.annotation(&b, "un").and_then(|a| a.membrane_id());
         assert_eq!(la, Some(chez));
+    }
+}
+
+/// **Une flèche suit ses nœuds** : dite ailleurs, elle le refuse et rien ne bouge. Dans une minimisée, la déplacer ne finissait
+/// pas. Une flèche libre, elle, se déplace.
+#[test]
+fn deplacer_une_fleche_tenue_se_refuse_et_finit() {
+    for minimisee in [false, true] {
+        let mut s = Store::new("fleche");
+        let b = s.project.active_board_id.clone();
+        let mut tenue = Annotation::arrow("tenue", 190.0, 140.0, 1050.0, 800.0);
+        if let Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        } = &mut tenue
+        {
+            (*source_id, *target_id) = (Some("un".into()), Some("deux".into()));
+        }
+        let noeuds = [
+            membrane("m", Rect::new(0.0, 0.0, 400.0, 300.0), minimisee),
+            texte("un", Rect::new(40.0, 40.0, 300.0, 200.0), Some("m")),
+            texte("deux", Rect::new(900.0, 700.0, 300.0, 200.0), Some("m")),
+            tenue,
+            Annotation::arrow("libre", 3000.0, 0.0, 3100.0, 50.0),
+        ];
+        let ici = s.project.boards.iter_mut().find(|t| t.id == b);
+        ici.expect("le tableau").annotations.extend(noeuds);
+        let avant = s.project.annotation(&b, "tenue").cloned();
+        let dit = s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, "tenue", (2000.0, 100.0)));
+        assert_eq!(dit.err(), Some(Refus::FlecheTenue("tenue".to_string())));
+        assert_eq!(s.project.annotation(&b, "tenue").cloned(), avant);
+        let p = s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, "libre", (4000.0, 100.0)));
+        let p = p.expect("déplacée");
+        assert_eq!((p.x, p.y), (4000.0, 100.0));
     }
 }

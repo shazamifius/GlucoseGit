@@ -1,0 +1,77 @@
+[
+  {
+    "nom": "gel — une flèche tenue se déplace encore",
+    "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+    "avant": "        if (self.project.annotation(board_id, id)).is_some_and(fleche_tenue) {",
+    "apres": "        if id.is_empty() && (self.project.annotation(board_id, id)).is_some_and(fleche_tenue) {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "deplacer_une_fleche"
+    ]
+  },
+  {
+    "nom": "gel — une flèche libre se refuse aussi",
+    "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+    "avant": "            source_id: Some(_),\n            target_id: Some(_),\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "deplacer_une_fleche"
+    ]
+  },
+  {
+    "nom": "image lente — l'échelle finie pendant l'image ne demande rien",
+    "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+    "avant": "        court || finies\n",
+    "apres": "        court || entree_finie\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "echelle_1"
+    ]
+  },
+  {
+    "nom": "image lente — une lueur qui s'allume l'oublie",
+    "fichier": "crates/glucose-desktop/src/animation/designation.rs",
+    "avant": "            let depart = deja.map_or(0.0, |t| t.vivacite(ms));\n            self.due.set(true);",
+    "apres": "            let depart = deja.map_or(0.0, |t| t.vivacite(ms));",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "lueur_2"
+    ]
+  },
+  {
+    "nom": "image lente — une lueur qui s'éteint l'oublie",
+    "fichier": "crates/glucose-desktop/src/animation/designation.rs",
+    "avant": "            if t.cible == 1.0 && !designees.contains(id) {\n                self.due.set(true);",
+    "apres": "            if t.cible == 1.0 && !designees.contains(id) {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "lueur_2"
+    ]
+  }
+]

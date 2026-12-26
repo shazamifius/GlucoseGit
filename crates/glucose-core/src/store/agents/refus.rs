@@ -42,6 +42,8 @@ pub enum Refus {
     SurSoiMeme(String),
     /// Une photo verrouillée ne bouge pas, sous la main comme sous une IA (DEPLACER-1).
     Verrouillee(String),
+    /// Une flèche tenue par ses deux nœuds va où ils vont.
+    FlecheTenue(String),
     /// La membrane de cette IA n'est plus là : supprimée, ou partie sur un autre tableau (ENCLOS-3).
     SansMembrane,
     /// Ce que cette IA voit a changé pendant son appel (ENCLOS-3).
@@ -84,6 +86,10 @@ impl std::fmt::Display for Refus {
             Self::Verrouillee(i) => write!(
                 f,
                 "la photo « {i} » est verrouillée : elle ne bouge pas tant que l'utilisateur ne l'a pas déverrouillée"
+            ),
+            Self::FlecheTenue(a) => write!(
+                f,
+                "« {a} » est une flèche : elle suit les nœuds qu'elle relie, déplace-les"
             ),
             Self::SansMembrane => f.write_str("ta membrane n'est plus là"),
             Self::MembraneBouge => {

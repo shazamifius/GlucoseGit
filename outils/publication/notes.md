@@ -37,6 +37,8 @@
 * **Le journal technique, si vous l'avez accepté, dit aussi la version du pilote de votre carte graphique** : des nombres, pour comprendre les défauts d'affichage. [TELEMETRIE.md](https://github.com/shazamifius/GlucoseGit/blob/main/TELEMETRIE.md) dit tout ce qu'il envoie.
 * **Un document abîmé par une coupure de courant s'ouvre sans attendre**, quand sa fin n'est plus que des zéros.
 * **Un nœud qu'une IA sort d'une membrane minimisée va où elle l'a dit.**
+* **Une IA qui déplace une flèche entre deux nœuds d'une membrane minimisée ne fige plus Glucose.** La flèche suit ses nœuds, et l'IA l'apprend.
+* **Sur un appareil lent, un nœud écarté ou une membrane minimisée ne restent plus affichés où ils étaient** jusqu'au geste suivant.
 * **Une IA qui redit à une membrane sa propre place ne la déplace plus.** Avant, une très grande membrane pouvait descendre, loin, avec tout ce qu'elle contient.
 * **Toucher un message le ferme**, sans choisir le nœud qui est dessous.
 * **Ranger une note dans un dossier, puis annuler, ne déplace plus ses voisines**, dans un canevas partagé.
