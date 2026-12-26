@@ -99,9 +99,10 @@ impl Etabli<'_> {
                         &[&id],
                     )?,
                 };
-                // Puis son cadre, jamais plus serré que son contenu (fiche 185 § 4) ; et s'il
-                // grandit sur un voisin, l'IA le sait.
-                let boite = s.cadre_tenu(board, &id, Rect::new(p.x, p.y, largeur, hauteur))?;
+                // Puis son cadre, jamais plus serré que son contenu (fiche 185 § 4), sans redresser ce qui
+                // en débordait déjà (🐞 375) ; et s'il grandit sur un voisin, l'IA le sait.
+                let voulue = Rect::new(p.x, p.y, largeur, hauteur);
+                let boite = s.cadre_tenu_sur_place(board, &id, voulue)?;
                 let maison = dans.map_or(Maison::OuIlTombe, Maison::Dite);
                 let vue = glucose_core::membrane_titre::vue(boite, titree);
                 let ici = s.place_libre(board, vue, maison, &[&id])?;

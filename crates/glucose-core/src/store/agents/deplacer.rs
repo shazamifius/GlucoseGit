@@ -39,6 +39,10 @@ impl Store {
         } else {
             self.select_annotation(id.to_string(), false);
         }
+        // À qui on redit sa place, il y reste (DEPLACER-4, `rester.rs`).
+        if let Some(place) = self.rester(board_id, id, (x, y))? {
+            return Ok(place);
+        }
         let mut avant = self.minimisee_autour(board_id, id)?;
         let mut place = self.tomber_a(board_id, id, (x, y))?;
         // **Sorti d'une minimisée, il va où l'IA l'a dit, et non où sa boîte réduite le montrait** (🐞 358) : la place se

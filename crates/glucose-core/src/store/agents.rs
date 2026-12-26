@@ -44,6 +44,7 @@ mod rattacher;
 mod refus;
 mod reperes;
 mod repondre;
+mod rester;
 mod retirer;
 mod verifier;
 

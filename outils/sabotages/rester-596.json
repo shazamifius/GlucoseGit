@@ -1,0 +1,114 @@
+[
+ {
+  "nom": "DEPLACER-4 — à sa propre place, il en cherche une autre",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "self.rester(board_id, id, (x, y))? {",
+  "apres": "self.rester(board_id, id, (x, y))?.filter(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — une place arrondie n’est plus la sienne",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "(x - la.left).abs() >= 0.5",
+  "apres": "(x - la.left).abs() >= 0.1",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — ailleurs, il reste quand même",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "(x - la.left).abs() >= 0.5 || (y - la.top).abs() >= 0.5",
+  "apres": "false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "343"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — il change de maison là où il est, et y garde sa place du monde",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "(self.maison_de(board_id, id) == chez).then_some",
+  "apres": "true.then_some",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — une hauteur seule redresse un vieux débord",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "debords(d.vue(), cadre)))",
+  "apres": "[f64::MIN; 4]))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — un cadre rétréci lâche ce qu’il porte",
+  "fichier": "crates/glucose-core/src/store/agents/rester.rs",
+  "avant": "tenus.fold(voulue, |c, vue| c.union(Store::cadre_autour(vue)))",
+  "apres": "tenus.fold(voulue, |c, _| c)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — la porte redresse un vieux débord",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": "s.cadre_tenu_sur_place(board, &id, voulue)?",
+  "apres": "s.cadre_tenu(board, &id, voulue)?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rester_596"
+  ]
+ },
+ {
+  "nom": "DEPLACER-4 — une note redite se cherche une place",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
+  "avant": "demandee.filter(|p| !ici(p))",
+  "apres": "demandee.filter(|p| !ici(p) || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rester_596"
+  ]
+ }
+]
