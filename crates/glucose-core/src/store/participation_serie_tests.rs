@@ -109,6 +109,28 @@ fn serie_une_longue_coupure_refait_mes_gestes_une_fois() {
     assert!(combien < 4 * 80, "{combien} éditions pour 80 gestes");
 }
 
+/// **La salle redit ce qu'elle a déjà dit** — une connexion rouverte le fait : dans une même série, une lettre ne se pose qu'une fois.
+#[test]
+fn serie_une_lettre_redite_ne_se_rejoue_pas() {
+    let (mut salle, mut alice, mut bob) = super::tests::depart();
+    for _ in 0..2 {
+        bob.select_image("a".into(), false);
+        bob.move_selected("main", 10.0, 0.0);
+        bob.partager_les_gestes();
+    }
+    salle.poster(&mut bob);
+    alice.journal.prendre_les_ecrits();
+    salle.mettre_en_file(&mut alice, &[]);
+    salle.mettre_en_file(&mut alice, &[]);
+    alice.appliquer_les_arrivees();
+    assert_eq!(
+        alice.journal.prendre_les_ecrits().len(),
+        2,
+        "deux lettres, deux gestes"
+    );
+    assert_eq!(ecart(&alice, &bob), 0.0);
+}
+
 /// Ce qui sépare au plus deux canevas, photo par photo.
 fn ecart(a: &Store, b: &Store) -> f64 {
     let place = |s: &Store| -> HashMap<String, (f64, f64)> {
