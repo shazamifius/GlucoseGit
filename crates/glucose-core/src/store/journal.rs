@@ -131,6 +131,7 @@ pub mod partage;
 mod partir;
 mod pas;
 pub use pas::Etiquette;
+mod nommer;
 pub mod noms_morts;
 pub(in crate::store) mod portes_ouvertes;
 mod provenance;

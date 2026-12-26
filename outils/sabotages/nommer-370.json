@@ -1,0 +1,58 @@
+[
+ {
+  "nom": "🐞 370 — un déplacement prend les rangs de la fin du geste",
+  "fichier": "crates/glucose-core/src/store/journal/nommer.rs",
+  "avant": "                        remonter(&mut n.annotations, slot);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "370"
+  ]
+ },
+ {
+  "nom": "🐞 370 — le même, pour les photos",
+  "fichier": "crates/glucose-core/src/store/journal/nommer.rs",
+  "avant": "                        remonter(&mut n.images, slot);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "370"
+  ]
+ },
+ {
+  "nom": "🐞 370 — les éditions se lisent dans l'ordre du geste",
+  "fichier": "crates/glucose-core/src/store/journal/nommer.rs",
+  "avant": "self.edits.iter().rev()",
+  "apres": "self.edits.iter()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "370"
+  ]
+ },
+ {
+  "nom": "🐞 370 — ce que le geste a retiré n'y revient pas",
+  "fichier": "crates/glucose-core/src/store/journal/nommer.rs",
+  "avant": "            noms.insert(slot.index, parti.nom().to_string());\n",
+  "apres": "            let _ = parti;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "370"
+  ]
+ }
+]

@@ -115,60 +115,6 @@ pub struct GestePartage {
     pub editions: Vec<EditionPartagee>,
 }
 
-impl Transaction {
-    /// **Le geste à partager**, nommé dans l'état du projet qui le suit — celui où ses rangs sont
-    /// justes. L'onglet regardé reste à soi.
-    pub fn a_partager(&self, projet: &Project) -> GestePartage {
-        let editions = self
-            .edits
-            .iter()
-            .filter(|e| !matches!(e, Edit::ActiveBoard { .. }))
-            .map(|e| nommer(e, projet))
-            .collect();
-        GestePartage { editions }
-    }
-}
-
-fn nommer(edit: &Edit, projet: &Project) -> EditionPartagee {
-    let Edit::Translation {
-        board,
-        delta,
-        images,
-        annotations,
-        folders,
-        bouts,
-    } = edit
-    else {
-        return EditionPartagee::Telle(edit.clone());
-    };
-    let tableau = projet.boards.iter().find(|b| b.id == *board);
-    let images = noms_de(tableau.map(|t| t.images.as_slice()), images);
-    let annotations = noms_de(tableau.map(|t| t.annotations.as_slice()), annotations);
-    let folders = noms_de(tableau.map(|t| t.folders.as_slice()), folders);
-    let bouts = bouts
-        .iter()
-        .filter_map(|&(i, q)| {
-            let a = tableau?.annotations.get(i as usize)?;
-            Some((a.nom().to_string(), q))
-        })
-        .collect();
-    EditionPartagee::Deplacement(Deplacement {
-        board: board.clone(),
-        delta: *delta,
-        images,
-        annotations,
-        bouts,
-        folders,
-    })
-}
-
-fn noms_de<T: Nomme>(liste: Option<&[T]>, rangs: &[u32]) -> Vec<String> {
-    rangs
-        .iter()
-        .filter_map(|&i| liste?.get(i as usize).map(|e| e.nom().to_string()))
-        .collect()
-}
-
 /// **Ce qu'un geste partagé a fait chez celui qui le reçoit.**
 #[must_use = "ce qui a été refusé est dans `rencontres`"]
 #[derive(Debug, Clone, PartialEq, Default)]

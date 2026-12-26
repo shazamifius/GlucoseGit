@@ -46,9 +46,9 @@
   },
   {
     "nom": "PARTAGE-1 — l'onglet regardé part aux autres",
-    "fichier": "crates/glucose-core/src/store/journal/partage.rs",
-    "avant": "            .filter(|e| !matches!(e, Edit::ActiveBoard { .. }))",
-    "apres": "            .filter(|_| true)",
+    "fichier": "crates/glucose-core/src/store/journal/nommer.rs",
+    "avant": "                Edit::ActiveBoard { .. } => continue,\n",
+    "apres": "",
     "cmd": [
       "cargo",
       "test",
@@ -61,9 +61,9 @@
   },
   {
     "nom": "PARTAGE-1 — le déplacement part avec ses rangs",
-    "fichier": "crates/glucose-core/src/store/journal/partage.rs",
-    "avant": "        return EditionPartagee::Telle(edit.clone());\n    };\n    let tableau",
-    "apres": "        return EditionPartagee::Telle(edit.clone());\n    };\n    if true {\n        return EditionPartagee::Telle(edit.clone());\n    }\n    let tableau",
+    "fichier": "crates/glucose-core/src/store/journal/nommer.rs",
+    "avant": "        return EditionPartagee::Telle(edit.clone());\n    };\n    let aucun",
+    "apres": "        return EditionPartagee::Telle(edit.clone());\n    };\n    if true {\n        return EditionPartagee::Telle(edit.clone());\n    }\n    let aucun",
     "cmd": [
       "cargo",
       "test",

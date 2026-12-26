@@ -267,6 +267,7 @@ fn jouer(pas: &[Pas], minimisee: bool) -> Option<String> {
     } else if sans_l_ordre(&alice) != sans_l_ordre(&bob) {
         jeu.push(format!("ALICE {}", vu(&alice)));
         jeu.push(format!("BOB   {}", vu(&bob)));
+        jeu.push(premiere_difference(&alice, &bob));
         "les deux canevas diffèrent"
     } else if (attente(&alice), attente(&bob)) != (Some(0), Some(0)) {
         "des lettres attendent encore"
@@ -274,6 +275,26 @@ fn jouer(pas: &[Pas], minimisee: bool) -> Option<String> {
         return None;
     };
     Some(format!("{fin}\n  {}", jeu.join("\n  ")))
+}
+
+/// Le premier nœud que les deux ne voient pas pareil : ce qu'il faut lire en premier.
+fn premiere_difference(alice: &Store, bob: &Store) -> String {
+    let nommes = |s: &Store| -> std::collections::BTreeMap<String, String> {
+        let tableaux = s.project.boards.iter();
+        let notes = tableaux.clone().flat_map(|b| {
+            (b.annotations.iter()).map(|a| (format!("{} {}", b.id, a.id()), format!("{a:?}")))
+        });
+        let photos = tableaux.flat_map(|b| {
+            (b.images.iter()).map(|i| (format!("{} {}", b.id, i.id), format!("{i:?}")))
+        });
+        notes.chain(photos).collect()
+    };
+    let (a, b) = (nommes(alice), nommes(bob));
+    let noms = a.keys().chain(b.keys());
+    let premier = noms.into_iter().find(|n| a.get(*n) != b.get(*n));
+    premier.map_or_else(String::new, |n| {
+        format!("{n}\n  ALICE {:?}\n  BOB   {:?}", a.get(n), b.get(n))
+    })
 }
 
 /// Une partie de trente pas ; la chute, réduite aux pas qui comptent.
