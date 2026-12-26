@@ -134,8 +134,8 @@
  {
   "nom": "ce qui arrive touche ma fiche",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "    let pas_les_miens = |c: &MembraneCurtain| (!miens.contains(c.id.as_str())).then(|| c.clone());",
-  "apres": "    let pas_les_miens = |c: &MembraneCurtain| Some(c.clone());",
+  "avant": "(!miens.contains(c.id.as_str())).then(|| fiche_d_un_autre(c.clone(), &siens))",
+  "apres": "Some(fiche_d_un_autre(c.clone(), &siens))",
   "cmd": [
    "cargo",
    "test",

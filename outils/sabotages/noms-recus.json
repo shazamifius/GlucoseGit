@@ -1,0 +1,154 @@
+[
+ {
+  "nom": "PARTAGE-3 — la fiche d'un autre nomme n'importe quel tableau",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "c.board_id = c.board_id.filter(|t| siens.contains(t));",
+  "apres": "c.board_id = c.board_id.filter(|t| siens.contains(t) || !t.is_empty());",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "noms_recus"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — un tableau déjà là compte comme venu avec la fiche",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "let neufs = poses.filter(|id| projet.boards.iter().all(|b| b.id != *id));",
+  "apres": "let neufs = poses.filter(|id| !id.is_empty());",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "noms_recus"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — la fiche d'un autre perd son tableau",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "deja.chain(neufs.map(str::to_string)).collect()",
+  "apres": "deja.chain(neufs.map(str::to_string)).filter(|_| false).collect()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "noms_recus"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — ce qui est déjà derrière un rideau s'oublie",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "deja.chain(neufs.map(str::to_string)).collect()",
+  "apres": "deja.filter(|_| false).chain(neufs.map(str::to_string)).collect()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "noms_recus"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — les fiches d'un tableau posé ne se lisent pas",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "*a = fiches(a, |c| Some(fiche_d_un_autre(c.clone(), &siens)));",
+  "apres": "*a = fiches(a, |c| Some(c.clone()));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "noms_recus"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — le nom d'avant ne protège plus",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "if slot.before.as_deref().is_some_and(|b| reste(&b.id, ici)) {",
+  "apres": "if slot.before.as_deref().is_some_and(|b| reste(&b.id, ici) && b.id.is_empty()) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "noms_recus"
+  ]
+ },
+ {
+  "nom": "FONDRE-1 — deux nœuds n'en font qu'un (à deux)",
+  "fichier": "crates/glucose-core/src/store/journal/fondre.rs",
+  "avant": "if un_seul && self.index",
+  "apres": "if (un_seul || self.index == suite.index) && self.index",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "noms_recus"
+  ]
+ },
+ {
+  "nom": "FONDRE-1 — deux nœuds n'en font qu'un (le geste)",
+  "fichier": "crates/glucose-core/src/store/journal/fondre.rs",
+  "avant": "if un_seul && self.index",
+  "apres": "if (un_seul || self.index == suite.index) && self.index",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "fondre_1"
+  ]
+ }
+]

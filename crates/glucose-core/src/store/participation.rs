@@ -549,3 +549,7 @@ mod rideau_attente;
 #[cfg(test)]
 #[path = "participation_enclos_tests.rs"]
 mod enclos;
+
+#[cfg(test)]
+#[path = "participation_noms_recus_tests.rs"]
+mod noms_recus;

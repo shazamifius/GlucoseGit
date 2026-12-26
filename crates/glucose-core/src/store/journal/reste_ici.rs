@@ -142,9 +142,20 @@ pub(in crate::store) fn ce_qui_arrive(
         .collect();
     let ici = crate::store::boards::atteints(&projet.boards, &tableaux);
     let miens: HashSet<&str> = personnels.iter().map(|c| c.id.as_str()).collect();
-    let pas_les_miens = |c: &MembraneCurtain| (!miens.contains(c.id.as_str())).then(|| c.clone());
+    let siens = tableaux_de_ses_rideaux(geste, projet);
+    let pas_les_miens = |c: &MembraneCurtain| {
+        (!miens.contains(c.id.as_str())).then(|| fiche_d_un_autre(c.clone(), &siens))
+    };
     let tels = sans_ici(geste, &ici, false).editions.into_iter();
     let editions = tels.filter_map(|e| match e {
+        EditionPartagee::Telle(Edit::Board { mut slot }) => {
+            for b in slot.before.iter_mut().chain(&mut slot.after) {
+                for a in &mut b.annotations {
+                    *a = fiches(a, |c| Some(fiche_d_un_autre(c.clone(), &siens)));
+                }
+            }
+            Some(EditionPartagee::Telle(Edit::Board { slot }))
+        }
         EditionPartagee::Telle(Edit::Annotation { board, slot }) => {
             let slot = Slot {
                 before: slot.before.map(|a| Box::new(fiches(&a, pas_les_miens))),
@@ -159,6 +170,27 @@ pub(in crate::store) fn ce_qui_arrive(
     GestePartage {
         editions: editions.collect(),
     }
+}
+
+/// **Les tableaux que la fiche personnelle d'un autre peut nommer** : ceux qui viennent avec elle, dans la même lettre, et ceux
+/// que la fiche d'un rideau personnel dit déjà d'ici. Un tableau à tous le reste, quoi qu'une fiche en dise ensuite.
+fn tableaux_de_ses_rideaux(geste: &GestePartage, projet: &Project) -> HashSet<String> {
+    let notes = projet.boards.iter().flat_map(|b| &b.annotations);
+    let deja = rideaux_personnels(notes, None).filter_map(|c| c.board_id.clone());
+    let poses = geste.editions.iter().filter_map(|e| match e {
+        EditionPartagee::Telle(Edit::Board { slot }) if slot.before.is_none() => slot_nom(slot),
+        _ => None,
+    });
+    let neufs = poses.filter(|id| projet.boards.iter().all(|b| b.id != *id));
+    deja.chain(neufs.map(str::to_string)).collect()
+}
+
+/// La fiche du rideau d'un autre : personnelle, elle ne nomme que l'un de `siens`.
+fn fiche_d_un_autre(mut c: MembraneCurtain, siens: &HashSet<String>) -> MembraneCurtain {
+    if c.visibility == CurtainVisibility::Private {
+        c.board_id = c.board_id.filter(|t| siens.contains(t));
+    }
+    c
 }
 
 /// **Une édition sans les fiches des rideaux personnels** (🐞 145) : l'après n'en a aucune ;
@@ -323,6 +355,12 @@ fn edition_sans_ici(edit: &Edit, ici: &HashSet<String>) -> Option<Edit> {
         let mut whole = whole.clone();
         (whole.before, whole.after) = (garder(&whole.before), garder(&whole.after));
         return (whole.before != whole.after).then_some(Edit::BoardOrder { whole });
+    }
+    // Un tableau d'ici ne prend pas un autre nom de la main d'un autre : le nom d'avant compte autant que celui d'après.
+    if let Edit::Board { slot } = edit {
+        if slot.before.as_deref().is_some_and(|b| reste(&b.id, ici)) {
+            return None;
+        }
     }
     match tableau_touche(edit) {
         Some(id) if reste(id, ici) => None,

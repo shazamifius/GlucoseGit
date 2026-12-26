@@ -190,6 +190,26 @@ fn test_fondre_145_une_insertion_entre_deux_garde_tout() {
     assert_eq!(fondre(coupees.clone()), coupees);
 }
 
+/// **Un élément posé au rang d'un autre reste un autre** : retiré puis remplacé, deux éditions ; le même, retiré puis reposé
+/// changé, une seule.
+#[test]
+fn test_fondre_1_un_autre_element_ne_se_fond_pas() {
+    let remplacer = |par: &str| {
+        let retrait = Slot::removed(0, image("a", 1.0));
+        let pose = Slot::inserted(0, image(par, 2.0));
+        fondre(
+            [retrait, pose]
+                .map(|slot| Edit::Image {
+                    board: "main".into(),
+                    slot,
+                })
+                .into(),
+        )
+    };
+    assert_eq!(remplacer("b").len(), 2);
+    assert_eq!(remplacer("a").len(), 1);
+}
+
 /// L'image 0 déplacée de `d`.
 fn translation(d: f64) -> Edit {
     Edit::Translation {
@@ -296,14 +316,20 @@ fn test_fondre_145_chaque_liste_se_rejoint_par_dessus_une_autre_case() {
         (case(5), case(6)),
     );
     assert_eq!(n, 2, "case de storyboard");
-    let planches = |id: &str| Storyboard::neuf(id, Grille::default());
+    let planches = |colonnes: usize| {
+        let grille = Grille {
+            colonnes,
+            ..Grille::default()
+        };
+        Storyboard::neuf("s", grille)
+    };
     let n = en_sandwich(
         |slot| Edit::Storyboard {
             board: main(),
             slot,
         },
-        ["a", "b", "c"].map(planches),
-        (planches("x"), planches("y")),
+        [1, 2, 3].map(planches),
+        (planches(5), planches(6)),
     );
     assert_eq!(n, 2, "storyboard");
     let tableau = |nom: &str| {

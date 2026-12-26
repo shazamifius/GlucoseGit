@@ -30,13 +30,19 @@
 //! qu'ils ont laissée — le glisser s'en charge autrement (GLISSER-1).
 
 use super::edit::Edit;
+use super::slot::Case;
 use super::{Slot, Transaction, Whole};
 
-impl<T: PartialEq> Slot<T> {
+impl<T: PartialEq + Case> Slot<T> {
     /// `self` puis `suite`, en une seule édition — si `suite` part de là où `self` arrive, à la
     /// même case. Sinon, les deux, rendues telles quelles.
+    ///
+    /// **Un élément retiré, puis un autre posé à son rang, restent deux éditions** : dans un canevas partagé, une case se
+    /// cherche par son nom. « A est devenu B » ne se retrouverait plus chez qui a déjà retiré A, et B n'y serait jamais posé.
     fn suivie_de(self, suite: Self) -> Result<Self, (Self, Self)> {
-        if self.index == suite.index && self.after == suite.before {
+        let bouts = self.before.as_deref().zip(suite.after.as_deref());
+        let un_seul = bouts.is_none_or(|(a, b)| a.cle() == b.cle());
+        if un_seul && self.index == suite.index && self.after == suite.before {
             Ok(Self {
                 index: self.index,
                 before: self.before,
