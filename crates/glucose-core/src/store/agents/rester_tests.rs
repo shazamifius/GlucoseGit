@@ -159,37 +159,28 @@ fn rester_596_moins_sur_l_un_ne_paie_pas_l_autre() {
     );
 }
 
-/// **Ce qu'il couvrait dehors ne compte pas dedans** : posé sur une minimisée, un nœud y entre sans recouvrir ce qu'elle porte,
-/// d'où qu'il vienne et où qu'on le dise.
+/// **Sorti d'une minimisée, ce qu'il y couvrait ne compte plus** : au dedans, sa place se lit dans un autre cadre. Un voisin du
+/// dehors qui a par hasard les mêmes nombres n'était pas couvert, et ne se couvre pas davantage à la sortie.
 #[test]
-fn rester_596_entrer_dans_une_minimisee_ne_recouvre_rien() {
+fn rester_596_sortir_d_une_minimisee_ne_recouvre_rien() {
     let r = Rect::new;
-    let mut entres = 0;
-    for pas in 0..40 {
-        let mut s = Store::new("596");
-        let b = s.project.active_board_id.clone();
-        let mut m = membrane("m", r(0.0, 0.0, 1000.0, 1000.0), None);
-        if let Annotation::Membrane { mode, .. } = &mut m {
-            *mode = MembraneMode::Minimized;
-        }
-        s.project.boards[0].annotations = vec![
-            m,
-            texte("dedans", r(100.0, 100.0, 300.0, 300.0), Some("m")),
-            texte("dehors", r(50.0, 50.0, 300.0, 300.0), None),
-        ];
-        let ou = (50.0 + 15.0 * f64::from(pas), 100.0);
-        s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, "dehors", ou))
-            .expect("dit");
-        let ici = |id: &str| s.boite_d_un_noeud(&b, id).expect("là");
-        let chez = (s.project.annotation(&b, "dehors")).and_then(|a| a.membrane_id());
-        if chez == Some("m") {
-            entres += 1;
-            assert!(
-                !ici("dehors").overlaps(ici("dedans")),
-                "{ou:?} : {:?}",
-                ici("dehors")
-            );
-        }
+    let mut s = Store::new("596");
+    let b = s.project.active_board_id.clone();
+    let mut m = membrane("m", r(0.0, 0.0, 300.0, 200.0), None);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
     }
-    assert!(entres > 20, "{entres} seulement y sont entrés");
+    s.project.boards[0].annotations = vec![
+        m,
+        texte("lui", r(1500.0, 900.0, 300.0, 300.0), Some("m")),
+        texte("voisin", r(1700.0, 900.0, 50_000.0, 300.0), None),
+    ];
+    // Moins sur le bout du voisin que ce que ses nombres du dedans en couvraient.
+    let ou = (51_640.0, 900.0);
+    s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, "lui", ou))
+        .expect("dit");
+    let chez = s.project.annotation(&b, "lui").expect("là").membrane_id();
+    assert_eq!(chez, None, "il en est sorti");
+    let ici = |id: &str| s.boite_d_un_noeud(&b, id).expect("là");
+    assert!(!ici("lui").overlaps(ici("voisin")), "{:?}", ici("lui"));
 }

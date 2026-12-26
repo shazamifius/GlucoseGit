@@ -116,14 +116,15 @@ fn rester_596_ce_qui_grandit_ecarte_ses_voisins() {
         assert!(!g.overlaps(v), "{grand} {g:?} sur {sous} {v:?}");
     }
     assert!(boite(&app, "mere").contains_rect(boite(&app, "sous-f")));
-    // Seule dans la sienne : aucun voisin écarté ne fait grandir la mère à sa place.
+    // Seule dans la sienne, elle change de place sans grandir : rien d'autre ne fait suivre la mère.
     for a in [
         r#"{"id":"mere-2","x":20000,"y":0,"largeur":1400,"hauteur":700}"#,
         r#"{"id":"seule","dans":"mere-2","x":20100,"y":100,"largeur":800,"hauteur":400}"#,
-        r#"{"id":"seule","dans":"mere-2","hauteur":1300}"#,
+        r#"{"id":"seule","dans":"mere-2","x":21200,"y":100}"#,
     ] {
         appeler(&mut app, "glucose_poser_membrane", a);
     }
     let (mere, seule) = (boite(&app, "mere-2"), boite(&app, "seule"));
+    assert_eq!((seule.left, seule.top), (21_200.0, 100.0));
     assert!(mere.contains_rect(seule), "{mere:?} sans {seule:?}");
 }
