@@ -625,8 +625,8 @@ fn partage_survit_une_seconde_fenetre_ne_reprend_pas_la_salle() {
 }
 
 /// **SYNCHRO-1** (demande du 25/11 : *« je note plein de trucs dans le vide »*) :
-/// la rangée des onglets dit le lien — relié ; coupé, et ce qui attend d'en partir ; rien hors
-/// d'un partage.
+/// la rangée des onglets dit le lien — relié ; coupé, et ce qui attend d'en partir ; quitté
+/// exprès, il le dit en partant, puis se tait.
 #[test]
 fn synchro_le_temoin_dit_le_lien_et_ce_qui_attend() {
     use crate::agents::publique::lien::EtatDuLien;
@@ -643,7 +643,9 @@ fn synchro_le_temoin_dit_le_lien_et_ce_qui_attend() {
     image_suivante(&mut app);
     app.suivre_le_canevas_partage();
     assert_eq!(app.ui.synchro, Some(Synchro::Coupee(1)));
-    app.quitter_le_canevas_partage();
+    app.repondre_a_collaborer(crate::app::collaborer::QUITTER);
+    let dit = app.ui.toast_message().expect("rien à l'écran");
+    assert!(dit.starts_with("Partage quitté"), "{dit}");
     app.suivre_le_canevas_partage();
     assert_eq!(app.ui.synchro, None);
 }

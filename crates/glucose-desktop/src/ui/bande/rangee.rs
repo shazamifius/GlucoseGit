@@ -98,9 +98,11 @@ fn dessiner_le_temoin(
     let (couleur, plein) = match synchro {
         Synchro::Reliee => (theme.text_muted, true),
         Synchro::EnRoute => (theme.text_muted, false),
-        Synchro::Regarde | Synchro::Coupee(_) | Synchro::PasEcrit(..) | Synchro::Remplace => {
-            (theme.danger, false)
-        }
+        Synchro::Dehors
+        | Synchro::Regarde
+        | Synchro::Coupee(_)
+        | Synchro::PasEcrit(..)
+        | Synchro::Remplace => (theme.danger, false),
     };
     let (s, y, h) = (ui.scale(), ui.topbar_height(), ui.tabs_height());
     let corps = onglets::CORPS * s;
@@ -145,6 +147,7 @@ pub(crate) fn mots_du_temoin(synchro: Synchro) -> [String; 2] {
             format!("synchro coupée · {n} en attente"),
             format!("coupée · {n}"),
         ],
+        Synchro::Dehors => ["hors du partage".into(), "hors".into()],
         Synchro::Remplace => pareils("pas enregistré"),
         Synchro::PasEcrit(n, _) => [
             format!("pas enregistré · {n} en attente"),
@@ -165,6 +168,9 @@ pub(crate) fn phrase_du_temoin(synchro: Synchro, ailleurs: &str) -> String {
         }
         Synchro::Coupee(0) => format!("Synchro coupée : {reste}."),
         Synchro::Coupee(n) => format!("Synchro coupée · {n} en attente : {reste}."),
+        Synchro::Dehors => "Hors du partage : ce canevas a sa salle, et n'y est pas. Ce que tu écris reste ici, et \
+             n'arrive à personne ; « Collaborer » l'y ramène."
+            .into(),
         Synchro::Remplace => format!(
             "Pas enregistré : un autre programme a remplacé ou effacé ce fichier, une synchronisation peut-être. Ta version \
              n'est plus qu'ici : enregistre-la ailleurs ({ailleurs})."

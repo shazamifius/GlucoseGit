@@ -432,9 +432,7 @@ impl GlucoseApp {
                 // Un appui dans la fenêtre des liens, relâché sans bouger, y mène (LIEN-3).
                 self.relacher_dans_la_fenetre(false);
                 self.dock_manager.temps.glisse = false;
-                if let Some(dismissed) = self.lacher_le_tiroir() {
-                    self.ui
-                        .show_toast(format!("Panneau {} fermé", dismissed.title()));
+                if self.lacher_le_tiroir().is_some() {
                     self.sonder();
                     return;
                 }

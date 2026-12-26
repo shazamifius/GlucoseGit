@@ -2,6 +2,7 @@
 //! secondes plus tard, il est resté vingt minutes seul, sans un mot.
 
 use super::*;
+use crate::ui::Synchro;
 
 /// Le document partagé, quitté pour un document vierge : plus aucun partage.
 fn quitte(d: &Path) -> (GlucoseApp, PathBuf) {
@@ -48,6 +49,10 @@ fn revenir_365_quitte_a_la_main_il_reste_dehors() {
     app.open_from(chemin);
     app.suivre_le_canevas_partage();
     assert_eq!(entree(&app), None);
+    assert_eq!(
+        app.ui.synchro, None,
+        "dehors, et il l'a voulu : rien à redire"
+    );
 }
 
 /// Une ouverture qui rate laisse le partage en cours tel quel : ni coupé, ni recommencé.
@@ -73,6 +78,23 @@ fn revenir_365_pas_revenu_se_dit() {
     assert_eq!(entree(&app), None);
     let dit = app.ui.toast_message().expect("rien à l'écran");
     assert!(dit.contains("n'a pas pu revenir dans sa salle"), "{dit}");
+    // Le message passe ; le mot reste, tant qu'il n'y est pas.
+    assert_eq!(app.ui.synchro, Some(Synchro::Dehors));
+}
+
+/// Le mot suit le document qu'on regarde, et le souvenir : ni sur un document sans salle, ni sur une salle oubliée.
+#[test]
+fn revenir_365_hors_du_partage_ne_se_dit_que_de_lui() {
+    let d = dossier("canevas-hors-du-partage");
+    let (mut app, chemin) = quitte(&d);
+    assert_eq!(app.ui.synchro, None, "un document vierge n'a pas de salle");
+    app.lancement.agents.boite = None;
+    app.open_from(chemin.clone());
+    app.suivre_le_canevas_partage();
+    assert_eq!(app.ui.synchro, Some(Synchro::Dehors));
+    app.oublier_la_salle(&chemin);
+    app.suivre_le_canevas_partage();
+    assert_eq!(app.ui.synchro, None, "sa salle est oubliée");
 }
 
 /// Qui attend la base d'un code qu'il vient de donner l'attend encore : rouvrir un document ne l'en détourne pas.

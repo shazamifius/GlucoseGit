@@ -74,6 +74,8 @@ pub struct Agents {
     pub(crate) reprises: Vec<crate::app::rideaux::reprendre::Attendue>,
     /// Ce que le disque retient des rideaux ouverts d'ici.
     pub(crate) rideaux_retenus: crate::app::collaborer::reprise::rideaux::MesRideaux,
+    /// Si ce document a une salle où il n'est pas, et pour quel état des souvenirs cela vaut (🐞 365).
+    pub(crate) dehors: Option<((std::path::PathBuf, u64), Option<crate::ui::Synchro>)>,
     /// **Sa dernière sélection** : ce qu'une IA lit de son attention.
     pub(crate) regards: crate::app::collaborer::regard::Regards,
     /// **La portée de l'appel en cours** : ce que l'outil peut atteindre — toute la machine, ou

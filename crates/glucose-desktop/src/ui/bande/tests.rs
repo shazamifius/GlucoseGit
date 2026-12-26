@@ -234,6 +234,8 @@ fn test_ce_qui_change_l_aspect_redessine_la_bande() {
     change(&mut ui, &store, "deux gestes en attente");
     ui.synchro = Some(crate::ui::Synchro::Regarde);
     change(&mut ui, &store, "un code qui ne fait que regarder");
+    ui.synchro = Some(crate::ui::Synchro::Dehors);
+    change(&mut ui, &store, "hors de sa salle (365)");
 }
 
 /// Une fenêtre qui change de largeur refait la bande à sa taille.

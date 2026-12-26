@@ -33,6 +33,7 @@ use glucose_core::persist::histoire::Ouvert;
 use glucose_core::salle::code::Code;
 use glucose_core::store::journal::par_propriete::Lecture;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 pub(crate) mod rideaux;
@@ -103,6 +104,13 @@ pub fn lire(fichier: &Path, document: &str) -> Option<Souvenir> {
     })
 }
 
+/// Combien de fois un souvenir s'est écrit : qui en garde un sait s'il doit le relire.
+static ECRITURES: AtomicU64 = AtomicU64::new(0);
+
+pub(super) fn ecritures() -> u64 {
+    ECRITURES.load(Ordering::Relaxed)
+}
+
 /// Retient ce souvenir pour ce document — ou l'oublie (`None`).
 pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> Result<(), String> {
     let mut tous = tous(fichier);
@@ -125,7 +133,9 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
         ]);
         tous.push((document.to_string(), valeur));
     }
-    crate::ia::cles::ecrire_secret(fichier, Json::Objet(tous).ecrire().as_bytes())
+    let ecrit = crate::ia::cles::ecrire_secret(fichier, Json::Objet(tous).ecrire().as_bytes());
+    ECRITURES.fetch_add(1, Ordering::Relaxed);
+    ecrit
 }
 
 /// Ce document n'est pas celui de cette salle : son souvenir se garde à côté, et ne le vise plus.
@@ -178,6 +188,10 @@ impl Borne {
 const PAS_REVENU_SEUL: &str =
     "Ce canevas est partagé, mais n'a pas pu revenir dans sa salle : ce que tu écris reste ici. \
      « Collaborer » l'y ramène.";
+
+/// Quitté exprès, cela se dit une fois, au moment où l'on part.
+pub(super) const QUITTE: &str =
+    "Partage quitté : ce que tu écris reste ici. « Collaborer » te ramène dans sa salle.";
 
 impl GlucoseApp {
     /// Le fichier du document ouvert, s'il en a un : la clé de son souvenir.

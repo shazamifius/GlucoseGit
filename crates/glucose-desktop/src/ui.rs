@@ -62,6 +62,9 @@ pub enum Synchro {
     Coupee(usize),
     /// Un code qui ne fait que regarder : ses gestes ne partent jamais.
     Regarde,
+    /// **Il devrait être dans sa salle, et n'y est pas** (🐞 365) : ce qu'on écrit reste ici. Qui l'a quittée exprès le
+    /// sait, et ne le lit qu'une fois, en partant.
+    Dehors,
     /// **Le disque refuse** (🐞 278), partagé ou non : ce qu'on fait attend, et s'écrira dès qu'il acceptera —
     /// combien d'écritures, et si elles survivraient à Glucose, gardées sur un autre disque.
     PasEcrit(usize, bool),

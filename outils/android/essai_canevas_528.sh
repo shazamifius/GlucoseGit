@@ -19,8 +19,8 @@ dit() { T adb logcat -d -s Glucose 2>/dev/null | grep -q "$1"; }
 nomme() { sh_ cat $F/identite.txt | grep -q choisie; }
 lance() { T adb logcat -c; sh_ am start -n $A/.MainActivity > /dev/null; attendre dit 'fenetre :' > /dev/null; sleep 2; }
 tuer() { sh_ am force-stop $A; }
-menu() { sh_ "input tap 540 1900; input tap 540 1900"; sleep 1.5; }
-collaborer() { menu; sh_ input tap 300 1377; sleep 1.2; sh_ input text collaborer; sleep 1.2; sh_ input keyevent 66; sleep 1.8; }
+# Par le clavier (Ctrl+Maj+P) : la place de la palette dans le menu change avec lui.
+collaborer() { sh_ input keycombination 113 59 44; sleep 1.2; sh_ input text collaborer; sleep 1.2; sh_ input keyevent 66; sleep 1.8; }
 entree() { sh_ input tap 985 2220; }
 
 if [ -z "${EN_LIGNE:-}" ]; then

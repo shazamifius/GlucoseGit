@@ -21,6 +21,7 @@ impl GlucoseApp {
                 EtatDuLien::Relie if !cp.entree.attend() => Synchro::Reliee,
                 _ => Synchro::EnRoute,
             });
+        let temoin = temoin.or_else(|| self.hors_de_sa_salle());
         // Ce qui n'est pas sur le disque passe devant : lui se perdrait avec Glucose (🐞 278).
         let (refuse, abri) = (self.disque.ecriture.as_ref()).map_or_else(
             || {
@@ -48,5 +49,18 @@ impl GlucoseApp {
             }
             self.sonder();
         }
+    }
+
+    /// **Ce document devrait être dans sa salle, et n'y est pas** (🐞 365) : le témoin disparaissait avec le partage, et rien
+    /// ne disait qu'on n'écrivait plus que pour soi. Quitté exprès, il se tait : « Quitter le partage » l'a dit. Son souvenir vit sur le disque ; il ne se relit que si le document change, ou si un
+    /// souvenir s'écrit.
+    fn hors_de_sa_salle(&mut self) -> Option<Synchro> {
+        let document = self.disque.objets.document()?;
+        let cle = (document, super::reprise::ecritures());
+        if self.lancement.agents.dehors.as_ref().map(|(c, _)| c) != Some(&cle) {
+            let dehors = (self.salle_du_document().filter(|s| s.dedans)).map(|_| Synchro::Dehors);
+            self.lancement.agents.dehors = Some((cle, dehors));
+        }
+        self.lancement.agents.dehors.as_ref().and_then(|(_, d)| *d)
     }
 }

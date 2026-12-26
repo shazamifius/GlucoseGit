@@ -222,6 +222,7 @@ impl GlucoseApp {
             QUITTER => {
                 self.laisser_le_canevas();
                 self.quitter_le_canevas_partage();
+                self.ui.show_toast(reprise::QUITTE);
             }
             autre => self.repondre_aux_portes(autre),
         }
