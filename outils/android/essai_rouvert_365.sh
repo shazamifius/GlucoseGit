@@ -33,7 +33,8 @@ T adb logcat -c; sh_ am start -n $A/.MainActivity > /dev/null; attendre dit 'fen
 sh_ input tap 540 1665; sleep 1
 
 sh_ input keycombination 113 59 44; sleep 1.2; sh_ input text collaborer; sleep 1.2; sh_ input keyevent 66; sleep 1.8
-sh_ input keyevent 66; sleep 2; sh_ input keyevent 66
+sh_ input keyevent 66; sleep 2.5
+sh_ input tap 540 1032 # « Garder » : Entrée d'un clavier physique vide le nom proposé.
 [ "$(attendre monte 0)" = oui ] || { echo "Pas jouée : rien n'est partagé"; T capture "$D/pas.png"; exit 2; }
 sh_ input keyevent 111; sleep 1
 

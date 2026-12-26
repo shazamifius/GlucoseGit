@@ -25,6 +25,15 @@ fn dossier(nom: &str) -> PathBuf {
     d
 }
 
+/// La porte coupe le réseau de ce qu'elle lance. Les machines de GitHub l'interdisent à un programme : là, le pilote d'essai
+/// se dit relié. Ces épreuves gardent son dossier, pas le réseau.
+fn le_reseau_se_coupe() -> bool {
+    let essai = Command::new("unshare")
+        .args(["--map-current-user", "--net", "--", "true"])
+        .output();
+    essai.is_ok_and(|e| e.status.success())
+}
+
 /// Appelle `piloter.sh porte lire` avec « son » HOME d'essai, la maison du pilote que `maison`
 /// dit (`None` : aucune retenue). Rend `(son HOME, la maison, l'environnement du faux Glucose s'il
 /// a été lancé)`.
@@ -43,6 +52,9 @@ fn porte(
         std::fs::write(etat.join("maison"), m.to_string_lossy().as_bytes()).unwrap();
     }
     std::fs::write(etat.join("prise"), "wayland-9").unwrap();
+    if !le_reseau_se_coupe() {
+        std::fs::write(etat.join("reseau"), "oui").unwrap();
+    }
     // Le Glucose du pilote écoute : la porte ne lance rien tant que cette prise n'est pas là.
     let _ecoute = std::os::unix::net::UnixListener::bind(prise.join("glucose-agents.sock"))
         .expect("la prise du Glucose du pilote");
