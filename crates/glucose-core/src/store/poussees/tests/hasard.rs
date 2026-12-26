@@ -3,9 +3,9 @@
 use super::*;
 
 #[derive(Clone)]
-pub(super) struct Des(u64);
+pub(super) struct Tirage(u64);
 
-impl Des {
+impl Tirage {
     pub(super) fn new(graine: u64) -> Self {
         Self(graine.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1)
     }
@@ -22,7 +22,7 @@ fn libre(r: Rect, autres: &[(String, Rect)], sauf: &str) -> bool {
 }
 
 /// Un tableau serré : les `textes` premiers écriront.
-pub(super) fn serre(d: &mut Des, textes: usize) -> Store {
+pub(super) fn serre(d: &mut Tirage, textes: usize) -> Store {
     let mut boites: Vec<(String, Rect)> = Vec::new();
     for k in 0..textes {
         let gauche = 300.0 * k as f64 + d.n(60);
@@ -38,7 +38,7 @@ pub(super) fn serre(d: &mut Des, textes: usize) -> Store {
     tableau(&nus).0
 }
 
-pub(super) fn ecrire_au_hasard(s: &mut Store, d: &mut Des, id: &str) {
+pub(super) fn ecrire_au_hasard(s: &mut Store, d: &mut Tirage, id: &str) {
     let h = boite(s, id).height;
     let hauteurs = [h + d.n(200), h + d.n(300), h + 60.0 + d.n(500)];
     ecrire(s, id, &hauteurs);
@@ -62,7 +62,7 @@ fn poussees_20_tout_revient_quel_que_soit_l_ordre_des_departs() {
     let mut rendues = 0;
     for graine in 1..=300 {
         for ordre in ordres {
-            let mut d = Des::new(graine);
+            let mut d = Tirage::new(graine);
             let mut s = serre(&mut d, ordre.len());
             let depart = boites(&s);
             for k in 0..ordre.len() {
@@ -99,7 +99,7 @@ fn ecarts(depart: &[(String, Rect)], pousses: &[(String, Rect)], fin: &[(String,
 
 /// Ce qu'une main fait entre la poussée et le départ : déplacer un nœud, ou en poser un, là où c'est libre — une fois sur
 /// deux contre un autre.
-pub(super) fn deranger(s: &mut Store, d: &mut Des, n: u32) {
+pub(super) fn deranger(s: &mut Store, d: &mut Tirage, n: u32) {
     let b = s.project.active_board_id.clone();
     let ici = boites(s);
     let (qui, la) = ici[1 + d.n(ici.len() as u64 - 1) as usize].clone();
@@ -131,7 +131,7 @@ pub(super) fn deranger(s: &mut Store, d: &mut Des, n: u32) {
 fn poussees_21_une_main_qui_derange() {
     let (mut parties, mut revenus) = (0, 0);
     for graine in 1..=3000 {
-        let mut d = Des::new(graine);
+        let mut d = Tirage::new(graine);
         let mut s = serre(&mut d, 1);
         let depart = boites(&s);
         ecrire_au_hasard(&mut s, &mut d, "t0");
@@ -205,7 +205,7 @@ fn cote_a_cote(depart: &[(String, Rect)], a: &str, b: &str) -> bool {
 #[test]
 fn poussees_22_l_histoire_redonne_la_table() {
     for graine in 1..=400 {
-        let mut d = Des::new(graine);
+        let mut d = Tirage::new(graine);
         let mut s = serre(&mut d, 2);
         let mut projet = s.project.clone();
         ecrire_au_hasard(&mut s, &mut d, "t0");

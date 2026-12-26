@@ -2,12 +2,12 @@
 
 use super::super::regles::{rendre, Place};
 use super::super::vue::Noeud;
-use super::hasard::Des;
+use super::hasard::Tirage;
 use super::r;
 use crate::geometry::Rect;
 
 /// Douze nœuds qui ne se touchent pas, chacun plus bas que son origine ; les origines ne se touchent pas non plus.
-fn etage(d: &mut Des) -> Vec<(Rect, Option<Rect>, Option<u64>)> {
+fn etage(d: &mut Tirage) -> Vec<(Rect, Option<Rect>, Option<u64>)> {
     let mut mis: Vec<(Rect, Option<Rect>, Option<u64>)> = Vec::new();
     for _ in 0..80 {
         let ici = r(d.n(500), d.n(1200), 60.0 + d.n(200), 30.0 + d.n(100));
@@ -33,7 +33,7 @@ fn etage(d: &mut Des) -> Vec<(Rect, Option<Rect>, Option<u64>)> {
 fn poussees_28_ceux_qui_reviennent_ne_se_recouvrent_pas() {
     let (mut revenus, mut tenus) = (0, 0);
     for graine in 1..=4000 {
-        let mis = etage(&mut Des::new(graine));
+        let mis = etage(&mut Tirage::new(graine));
         let noms: Vec<String> = (0..mis.len()).map(|i| format!("n{i}")).collect();
         let places: Vec<Place<'_>> = (mis.iter().zip(&noms))
             .map(|(&(boite, origine, depuis), id)| Place {

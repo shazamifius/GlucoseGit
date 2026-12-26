@@ -1,6 +1,6 @@
 //! Fermer, rouvrir : la table tirée du fichier vaut celle qu'on a suivie en direct.
 
-use super::hasard::{deranger, ecrire_au_hasard, serre, Des};
+use super::hasard::{deranger, ecrire_au_hasard, serre, Tirage};
 use super::*;
 use crate::persist::histoire::{contenu_geste, contenu_instantane, nature, ouvrir, Chaine, Geste};
 use crate::types::AssetStore;
@@ -61,7 +61,7 @@ impl Fichier {
 fn poussees_23_le_fichier_rouvert_rend_les_memes_places() {
     let mut revenus = 0;
     for graine in 1..=300 {
-        let mut d = Des::new(graine);
+        let mut d = Tirage::new(graine);
         let mut s = serre(&mut d, 2);
         s.journal.prendre_les_ecrits();
         let mut f = Fichier::de(&s);

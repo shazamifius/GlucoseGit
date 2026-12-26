@@ -1,6 +1,6 @@
 //! Celui qui ne peut pas revenir tout de suite : il attend sa place, et rien ne dérive à force.
 
-use super::hasard::{serre, Des};
+use super::hasard::{serre, Tirage};
 use super::*;
 
 /// Trois textes, `f` sous le deuxième, et `n` sous les trois. À la fin de l'écriture, `f` est si près de `n` que la loi
@@ -57,7 +57,7 @@ fn poussees_26_les_six_ordres_finissent_pareil() {
 #[test]
 fn poussees_27_dix_fois_de_suite_rien_ne_derive() {
     for graine in 1..=60 {
-        let mut d = Des::new(graine);
+        let mut d = Tirage::new(graine);
         let mut s = serre(&mut d, 1);
         let depart = boites(&s);
         let h = depart[0].1.height;
