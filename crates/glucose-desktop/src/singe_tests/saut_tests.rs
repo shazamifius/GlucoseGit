@@ -30,7 +30,8 @@ fn retire(g: &Geste) -> bool {
     }
 }
 
-/// Où se voit le coin de ces nœuds ; rien si l'un d'eux n'est plus là.
+/// Où se voit du monde le coin de ces nœuds ; rien si l'un d'eux n'est plus là. Entré dans la minimisée, on les voyait à leur
+/// place vraie : la retirer de là les fait encore bouger, et cette règle ne le juge pas.
 fn coin(b: &Board, ids: &[String]) -> Option<(f64, f64)> {
     let carte = carte_des_reductions(b, None);
     let boite = |id: &String| -> Option<Rect> {
@@ -52,6 +53,11 @@ pub(super) fn avant(app: &GlucoseApp, g: &Geste) -> Vec<Portee> {
     };
     let minimisee = |a: &&Annotation| matches!(a, Annotation::Membrane { mode, .. } if *mode == MembraneMode::Minimized);
     let portee = |m: &Annotation| {
+        // Portée par une autre minimisée, celle-ci remet tout à son échelle quand ce qu'elle tient grandit.
+        let mere = m.membrane_id().and_then(|id| b.annotation(id));
+        if mere.as_ref().is_some_and(minimisee) {
+            return None;
+        }
         let a_elle = |de: Option<&str>| de == Some(m.id());
         let notes = (b.annotations.iter())
             .filter(|a| a.rect().is_some() && a_elle(a.membrane_id()))

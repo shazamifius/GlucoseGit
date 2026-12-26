@@ -33,12 +33,16 @@ pub(super) fn le_cadre_est_a_cote(app: &mut GlucoseApp) -> Option<String> {
     app.pixmap = None;
     app.une_image_sans_fenetre(TAILLE);
     // Une échelle qui s'anime change la vue pendant l'image : la règle juge le repos.
-    if app.une_image_est_demandee() {
+    // Elle ne le dit qu'à la boucle, au réveil.
+    let ms = app.horloge_ms();
+    let anime = (app.renderer).demande_une_image_de_glissade(&app.store, ms);
+    if anime || app.une_image_est_demandee() {
         return None;
     }
     let mut dessines = CADRES_DESSINES.with(|c| c.borrow().clone());
     dessines.dedup();
-    let carte = carte_des_reductions(app.store.active_board()?, None);
+    // Entré dans une minimisée, on la voit à sa taille vraie.
+    let carte = carte_des_reductions(app.store.active_board()?, app.focus.membrane());
     let attendu = emprise_du_groupe_dessinee(&app.store, carte.as_ref()).map(|(r, _)| {
         let vue = app.store.viewport();
         let (x, y) = vue.vers_l_ecran((r.left, r.top));
