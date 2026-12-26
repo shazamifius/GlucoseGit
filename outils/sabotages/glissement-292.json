@@ -40,8 +40,8 @@
  {
   "nom": "la fin ne demande plus son image",
   "fichier": "crates/glucose-desktop/src/animation/glissement.rs",
-  "avant": "self.courait.replace(court) || court",
-  "apres": "court",
+  "avant": "let due = !self.glissades.is_empty();",
+  "apres": "let due = self.en_cours(ms);",
   "cmd": [
    "bash",
    "outils/borne.sh",

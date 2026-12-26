@@ -71,6 +71,21 @@ fn echelle_1_un_changement_hors_geste_s_anime_en_200_ms() {
     assert!(!r.demande_une_image(2300.0), "puis le repos");
 }
 
+/// La première image a duré plus que l'animation : elle montre encore l'échelle d'avant.
+#[test]
+fn echelle_1_bis_une_image_plus_longue_que_l_animation_en_demande_une_autre() {
+    let mut store = document();
+    let mut r = ReduitesDuRendu::default();
+    regler(&mut r, &store, Some(1000.0));
+    elargir(&mut store, 400.0);
+    regler(&mut r, &store, Some(2000.0));
+    assert!((k(&r) - 0.25).abs() < 1e-9, "l'image peinte");
+    assert!(r.demande_une_image(2600.0), "elle n'est pas la dernière");
+    regler(&mut r, &store, Some(2610.0));
+    assert!((k(&r) - 0.5).abs() < 1e-9, "l'échelle vraie");
+    assert!(!r.demande_une_image(2620.0), "puis le repos");
+}
+
 #[test]
 fn echelle_2_en_plein_geste_elle_suit_la_main_sans_retard() {
     let mut store = document();

@@ -96,8 +96,6 @@ pub struct ReduitesDuRendu {
     rangs_entree: Vec<u32>,
     /// La réduction (décalage, échelle composée) que chacune montrait au départ de son animation.
     departs: HashMap<String, ((f64, f64), f64)>,
-    /// Une animation courait à la dernière question : si elle a fini depuis, une image reste due.
-    courait: std::cell::Cell<bool>,
 }
 
 impl ReduitesDuRendu {
@@ -212,7 +210,8 @@ impl ReduitesDuRendu {
     }
 
     /// **Le réveil des échelles qui s'animent** : vrai tant qu'elles courent, et une fois de plus
-    /// quand elles finissent (l'image où chaque échelle est la vraie). Les finies s'oublient.
+    /// quand elles finissent (l'image où chaque échelle est la vraie), même si la peindre une première fois a duré plus que
+    /// l'animation. Les finies s'oublient.
     pub fn demande_une_image(&mut self, ms: f64) -> bool {
         let entree_finie = self.entree.as_ref().is_some_and(|e| e.marche.finie(ms));
         if entree_finie {
@@ -228,7 +227,7 @@ impl ReduitesDuRendu {
         self.echelles.retain(|_, e| !e.finie(ms));
         let en_cours = &self.echelles;
         self.departs.retain(|id, _| en_cours.contains_key(id));
-        self.courait.replace(court) || court
+        court || finies
     }
 
     /// La réduction que cette membrane montrait au départ de son animation, **tant qu'elle

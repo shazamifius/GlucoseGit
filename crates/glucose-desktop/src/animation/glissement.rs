@@ -16,7 +16,6 @@
 //! attendre. Il ne vit jamais dans le document : rien ici ne s'enregistre.
 
 use glucose_core::anim::{timing, Curve};
-use std::cell::Cell;
 use std::collections::HashMap;
 
 const DUREE_MS: f64 = timing::MEMBRANE_TWEEN_MS as f64;
@@ -63,10 +62,6 @@ impl Glissade {
 #[derive(Debug, Default)]
 pub struct Glissements {
     glissades: HashMap<String, Glissade>,
-    /// Une glissade courait à la dernière question : si elle a fini depuis, une image reste due —
-    /// celle où chaque nœud est à sa place vraie, que la dernière image du glissement n'est pas
-    /// (fiche 290, la même faute que la lueur).
-    courait: Cell<bool>,
 }
 
 impl Glissements {
@@ -100,12 +95,13 @@ impl Glissements {
         self.glissades.values().any(|g| !g.finie(ms))
     }
 
-    /// **Le réveil des glissades** : vrai tant qu'elles courent, et une fois de plus quand elles
-    /// viennent de finir. Les glissades finies s'oublient alors : la table ne grandit pas.
+    /// **Le réveil des glissades** : vrai tant qu'il en reste dans la table, donc une fois de plus pour celle qui vient de
+    /// finir : la dernière image peinte n'a pas son nœud à sa place vraie, et la toute première non plus quand la peindre a
+    /// duré plus que la glissade. Les finies s'oublient alors.
     pub fn demande_une_image(&mut self, ms: f64) -> bool {
-        let court = self.en_cours(ms);
+        let due = !self.glissades.is_empty();
         self.glissades.retain(|_, g| !g.finie(ms));
-        self.courait.replace(court) || court
+        due
     }
 
     /// **Le plus grand écart entre une place vue et sa place vraie**, à `ms`, en unités du monde :
@@ -196,6 +192,15 @@ mod tests {
         );
         assert!(!g.demande_une_image(410.0), "une seule, puis le repos");
         assert!(g.est_vide(), "la table s'est vidée");
+    }
+
+    /// La première image a duré plus que la glissade : elle montre encore la place d'avant.
+    #[test]
+    fn glissement_6_une_image_plus_longue_que_la_glissade_en_demande_une_autre() {
+        let mut g = Glissements::default();
+        g.declarer("a", (0.0, 0.0), (0.0, 30.0), 100.0);
+        assert!(g.demande_une_image(700.0), "le nœud se voit où il était");
+        assert!(!g.demande_une_image(710.0), "une seule, puis le repos");
     }
 
     /// Le débord dit de combien l'index des places vraies se trompe, et rend zéro au repos.

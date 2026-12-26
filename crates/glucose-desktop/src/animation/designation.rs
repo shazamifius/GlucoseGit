@@ -39,6 +39,9 @@ impl Transition {
 #[derive(Debug, Default)]
 pub struct Designation {
     cartes: HashMap<String, Transition>,
+    /// Une transition est partie, ou courait au dernier réveil : si elle a fini depuis, il reste une image à
+    /// peindre — celle où chaque lueur est posée, que la dernière image du glissement n'est pas.
+    due: std::cell::Cell<bool>,
 }
 
 impl Designation {
@@ -52,6 +55,7 @@ impl Designation {
                 continue;
             }
             let depart = deja.map_or(0.0, |t| t.vivacite(ms));
+            self.due.set(true);
             self.cartes.insert(
                 id.clone(),
                 Transition {
@@ -63,6 +67,7 @@ impl Designation {
         }
         for (id, t) in &mut self.cartes {
             if t.cible == 1.0 && !designees.contains(id) {
+                self.due.set(true);
                 *t = Transition {
                     depart: t.vivacite(ms),
                     cible: 0.0,
@@ -86,6 +91,11 @@ impl Designation {
     pub fn en_cours(&self, ms: f64) -> bool {
         self.cartes.values().any(|t| !t.finie(ms))
     }
+
+    fn demande_une_image(&self, ms: f64) -> bool {
+        let court = self.en_cours(ms);
+        self.due.replace(court) || court
+    }
 }
 
 /// **Ce qui glisse en deux cents millisecondes, sur l'amorti commun** : la lueur des cartes
@@ -96,9 +106,6 @@ impl Designation {
 pub struct Vivacites {
     pub cartes: Designation,
     pub badges: Designation,
-    /// La transition courait au dernier réveil : si elle a fini depuis, il reste une image à
-    /// peindre — celle où chaque lueur est posée, que la dernière image du glissement n'est pas.
-    courait: std::cell::Cell<bool>,
 }
 
 impl Vivacites {
@@ -111,10 +118,11 @@ impl Vivacites {
     /// vient de finir** — la dernière image peinte pendant le glissement a la vivacité d'un
     /// instant avant la fin (0,99…), jamais la posée ; sans cette image, la lueur restait à un
     /// cheveu de sa vivacité tant qu'un autre geste ne repeignait pas (CI du 09/12, le singe,
-    /// quand l'image arrive plus de 200 ms après le geste).
+    /// quand l'image arrive plus de 200 ms après le geste) ; et la première image, si la peindre a duré
+    /// plus que la transition, montre encore la lueur d'avant.
     pub fn demande_une_image(&self, ms: f64) -> bool {
-        let court = self.en_cours(ms);
-        self.courait.replace(court) || court
+        // Les deux se demandent, l'une ne cache pas l'autre.
+        self.cartes.demande_une_image(ms) | self.badges.demande_une_image(ms)
     }
 }
 
@@ -178,6 +186,18 @@ mod tests {
             "finie depuis : l'image où tout est posé"
         );
         assert!(!v.demande_une_image(1_510.0), "une seule, puis le repos");
+    }
+
+    /// La première image a duré plus que la transition : allumée ou éteinte, la carte s'y voit encore comme avant.
+    #[test]
+    fn test_lueur_2_une_image_plus_longue_que_la_transition_en_demande_une_autre() {
+        let mut v = Vivacites::default();
+        v.badges.suivre(&["a".into()], 1_000.0);
+        assert!(v.demande_une_image(1_600.0), "elle s'allumait");
+        assert!(!v.demande_une_image(1_610.0), "une seule");
+        v.badges.suivre(&[], 2_000.0);
+        assert!(v.demande_une_image(2_600.0), "elle s'éteignait");
+        assert!(!v.demande_une_image(2_610.0), "puis le repos");
     }
 
     /// Suivre deux fois le même ensemble ne redémarre rien : la souris qui bouge sur la carte
