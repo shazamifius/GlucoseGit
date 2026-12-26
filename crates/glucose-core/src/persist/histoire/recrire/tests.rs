@@ -26,6 +26,8 @@ struct Variante {
     faux_en_dernier: bool,
     /// Un dernier instantané dont seule la caméra a bougé, sans vue écrite.
     camera_en_dernier: bool,
+    /// Le jour de l'arrivée, un autre.
+    autre_arrivee: bool,
 }
 
 struct Disque {
@@ -143,7 +145,8 @@ fn document(v: Variante) -> Vec<u8> {
     d.entree(0xF0, b"de l'avenir, facultatif");
     let largeurs = Largeurs::from([("m".to_string(), 0.3)]);
     d.entree(nature::LARGEURS, &contenu_largeurs(&largeurs));
-    d.entree(nature::ARRIVEE, &contenu_arrivee(11));
+    let arrivee = 11 + i64::from(v.autre_arrivee);
+    d.entree(nature::ARRIVEE, &contenu_arrivee(arrivee));
     d.entree(
         nature::JALON,
         &contenu_jalon(&Jalon {
@@ -258,7 +261,8 @@ fn test_331_un_instantane_qui_ne_suit_pas_ses_gestes_est_garde() {
 }
 
 /// **La comparaison refuse ce qui diffère** : un geste daté autrement ; un instantané faux au
-/// milieu (la fin est la même, un point du passé ne l'est pas) ; un présent faux.
+/// milieu (la fin est la même, un point du passé ne l'est pas) ; un présent faux ; un autre jour
+/// d'arrivée.
 #[test]
 fn test_331_la_comparaison_refuse_ce_qui_differe() {
     let ancien = document(Variante::default());
@@ -283,6 +287,13 @@ fn test_331_la_comparaison_refuse_ce_qui_differe() {
                 ..Variante::default()
             },
             "l'état du document",
+        ),
+        (
+            Variante {
+                autre_arrivee: true,
+                ..Variante::default()
+            },
+            "le jour de l'arrivée",
         ),
     ] {
         let autre = document(v);
