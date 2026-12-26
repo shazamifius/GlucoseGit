@@ -27,6 +27,18 @@ impl Participation {
         self.refaire.clear();
     }
 
+    /// Le dernier pas de cette pile qui répond à `est` en sort : ce qu'il ferait n'a plus de sens.
+    pub(super) fn oublier_ce_pas(&mut self, est: impl Fn(&GestePartage) -> bool, en_arriere: bool) {
+        let pile = match en_arriere {
+            true => &mut self.defaire,
+            false => &mut self.refaire,
+        };
+        if let Some(k) = pile.iter().rposition(est) {
+            pile.remove(k);
+            self.sommet = None;
+        }
+    }
+
     /// Chaque rideau que ma pile garde prend le nom neuf (`journal/signataires.rs`).
     pub(in crate::store) fn signer_les_rideaux(&mut self, signer: Signer<'_>) {
         for geste in self.defaire.iter_mut().chain(&mut self.refaire) {

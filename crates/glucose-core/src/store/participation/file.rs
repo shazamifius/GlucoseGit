@@ -1,10 +1,12 @@
 //! **La file des lettres en attente** : ce qui attend son numéro de la salle, et comment elle se rejoue.
 
+use super::Envoi;
 use crate::store::journal::noms_morts::NomsMorts;
 use crate::store::journal::partage::{
     emporter_les_fleches_orphelines, EditionPartagee, GestePartage, Rencontre,
 };
 use crate::store::journal::{Edit, Main, Transaction};
+use crate::store::Store;
 use crate::types::Project;
 use std::collections::{HashMap, VecDeque};
 
@@ -84,6 +86,21 @@ pub(super) fn rebaser(
     // Au bout, quel qu'ait été le chemin : aucune flèche ne reste sur un bout qui n'est plus là.
     emporter_les_fleches_orphelines(projet, &mut tx);
     (tx, chez_moi, les_miens)
+}
+
+impl Store {
+    /// **Une lettre qui ouvre un rideau attend de partir** : elle ne part qu'une fois l'ouverture sur le disque. Partie avant,
+    /// et le courant coupé, la salle montrerait ouvert ce que mon fichier dit fermé.
+    pub fn une_ouverture_part(&self) -> bool {
+        self.partage.as_ref().is_some_and(|p| {
+            p.sortants.iter().any(|s| match &s.envoi {
+                Envoi::Geste(g) => super::super::rideau_ouvert::ouverts_dits(g, true)
+                    .next()
+                    .is_some(),
+                Envoi::Base(_) | Envoi::Ecrit { .. } => false,
+            })
+        })
+    }
 }
 
 #[cfg(test)]

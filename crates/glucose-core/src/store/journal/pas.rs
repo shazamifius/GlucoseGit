@@ -30,6 +30,8 @@ pub enum Etiquette {
     Depot(u64),
     /// Un « Ranger » : des nœuds bougent, et ce n'est pas un avis de l'humain sur leur place. Deux de suite se défont en deux fois.
     Rangement,
+    /// « Revenir » d'un « Ranger », quand d'autres ont écrit depuis : pas plus un avis, et il ne se retire pas de lui-même.
+    Retour,
 }
 
 impl Etiquette {
@@ -38,7 +40,7 @@ impl Etiquette {
     pub(in crate::store) fn suit(self, sommet: Option<Self>) -> bool {
         match (self, sommet) {
             (Self::Saisie(n), Some(Self::Naissance(m))) => n == m,
-            (Self::Naissance(_) | Self::Rangement, _) => false,
+            (Self::Naissance(_) | Self::Rangement | Self::Retour, _) => false,
             (ici, sommet) => Some(ici) == sommet,
         }
     }

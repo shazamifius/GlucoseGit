@@ -86,7 +86,7 @@ fn retour_595_tout_revient_en_un_geste() {
     let dernier = ecrits.last().and_then(|e| e.etiquette);
     assert_eq!(
         dernier,
-        Some(Etiquette::Rangement),
+        Some(Etiquette::Retour),
         "pas un avis sur les places"
     );
     let ici = &s.project.boards[0];

@@ -60,7 +60,7 @@ impl Store {
         let mut portes = portes::portes_de(project);
         let mut rencontres = Vec::new();
         let mut change = false;
-        let mut doubles = Vec::new();
+        let (mut doubles, mut perimes) = (Vec::new(), Vec::new());
         let mut retires = Transaction::default();
         let combien = combien.min(p.arrivees.len());
         let arrivees: Vec<Arrivee> = p.arrivees.drain(..combien).collect();
@@ -70,6 +70,8 @@ impl Store {
                 continue; // Déjà appliqué : la salle le répète, on ne le rejoue pas.
             }
             p.confirme = a.n;
+            let pose = p.realises.get(&a.id);
+            perimes.extend(p.rangements.revenu(&a, &p.en_attente, pose));
             // Le mien, revenu, reconnu par son nom et non par sa place (🐞 83, fiche 337).
             match p.en_attente.iter().position(|(id, ..)| *id == a.id) {
                 Some(0) => {
@@ -117,6 +119,7 @@ impl Store {
         self.reposer_mes_portes(portes);
         self.apres(change);
         self.ranger_mes_doubles(doubles);
+        self.retirer_mes_rangements(perimes);
         rencontres
     }
 
@@ -191,6 +194,7 @@ impl Participation {
             let (vivant, repris) = self.morts.lire(&a.geste);
             self.retenir_qui_reprend(&repris, projet);
             let geste = ce_qui_arrive(&vivant, projet, moi);
+            self.rangements.croiser(&geste);
             if i + 1 < serie.len() {
                 poses.push(geste.appliquer(projet).realisee);
             }

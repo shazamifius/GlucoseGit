@@ -21,6 +21,10 @@ use std::sync::mpsc;
 
 const ESSAIS: u8 = 3;
 
+/// Mon rangement s'est retiré : elle dit ce qu'on sait, pas qui rangeait.
+const RANGEMENT_CROISE: &str =
+    "Quelqu'un a déplacé ces blocs en même temps. Clique encore sur « Ranger ».";
+
 /// Un rangement qui se calcule.
 pub struct OrdreEnCours {
     tableau: String,
@@ -137,6 +141,20 @@ impl GlucoseApp {
         if let Some(e) = self.disque.ecriture.as_mut() {
             e.rectifier(None, (sujets, dit), crate::persist::now_millis());
         }
+    }
+
+    /// **Un rangement que la salle a mis après un autre déplacement vient de se retirer** (🐞 380) : l'écrit qui le défait, pour que
+    /// « Ranger » reprenne ses nœuds, et la phrase, si c'était ma main. Le bouton « Revenir » part avec elle : il n'y a plus rien
+    /// dont revenir.
+    pub(crate) fn dire_les_rangements_retires(&mut self) -> Option<String> {
+        let r = &mut self.store.partage.as_mut()?.rangements;
+        let rendus = std::mem::take(&mut r.rendus);
+        let ma_main = std::mem::take(&mut r.de_ma_main);
+        if rendus.is_empty() {
+            return None;
+        }
+        self.ecrire_sur_ce_geste(&rendus, RANGEMENT_DEFAIT);
+        ma_main.then(|| RANGEMENT_CROISE.to_string())
     }
 
     fn poser_l_ordre(&mut self, o: OrdreEnCours, ordre: Option<EnOrdre>) {

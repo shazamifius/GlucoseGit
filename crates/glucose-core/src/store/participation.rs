@@ -34,6 +34,7 @@ mod doubles;
 mod file;
 mod pile;
 pub(super) mod portes;
+mod rangements;
 mod refus;
 
 use super::interdit::{sans_ceux_des_autres, DeQui};
@@ -45,6 +46,7 @@ use super::Store;
 use crate::hash::{hex_of, sha256};
 use crate::types::Project;
 use file::{etat_present_de, pose_un_tableau, rebaser, retraits_en_squelette, EnAttente};
+use rangements::Rangements;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 /// **Ce qui part** : la base du canevas, une fois, puis des gestes.
@@ -134,6 +136,8 @@ pub struct Participation {
     /// Ce qu'il reste à dire : mes lettres sautées qui repartent, puis celles que rien ne refait
     /// (la base).
     sautees_a_dire: (usize, usize),
+    /// Mes « Ranger » en route ([`rangements`]).
+    pub rangements: Rangements,
     /// Les lettres se posent comme avant, chacune à son tour : ce que les épreuves comparent à la série.
     #[cfg(test)]
     une_a_une: bool,
@@ -401,7 +405,11 @@ impl Store {
                 continue;
             }
             p.empiler(geste.inverse(), etiquette);
+            let range = (etiquette == Some(Etiquette::Rangement)).then(|| geste.clone());
             if let Some(nom) = p.envoyer(main, geste, (&ici, (appareil, proprietaire.as_deref()))) {
+                if let Some(range) = range {
+                    p.rangements.partir(&nom, &range);
+                }
                 journal.nommer_dans_la_salle(place, nom);
             }
         }
@@ -410,17 +418,6 @@ impl Store {
             self.settle_navigation();
             self.bump_version();
         }
-    }
-
-    /// **Une lettre qui ouvre un rideau attend de partir** : elle ne part qu'une fois l'ouverture sur le disque. Partie avant,
-    /// et le courant coupé, la salle montrerait ouvert ce que mon fichier dit fermé.
-    pub fn une_ouverture_part(&self) -> bool {
-        self.partage.as_ref().is_some_and(|p| {
-            p.sortants.iter().any(|s| match &s.envoi {
-                Envoi::Geste(g) => super::rideau_ouvert::ouverts_dits(g, true).next().is_some(),
-                Envoi::Base(_) | Envoi::Ecrit { .. } => false,
-            })
-        })
     }
 
     /// Les lettres à sceller et envoyer, dans l'ordre.

@@ -123,6 +123,22 @@ fn porte_260_la_membrane_revenue_se_dit_une_fois() {
     assert!(!dit(&app).contains("ton rideau"), "{}", dit(&app));
 }
 
+/// **Un rangement retiré se dit avec le reste** (🐞 380) : rien ne recouvre la phrase. Celui d'une IA se tait.
+#[test]
+fn ranger_380_un_rangement_retire_se_dit_a_l_ecran() {
+    for ma_main in [true, false] {
+        let mut app = GlucoseApp::new();
+        assert!(app.store.partager_ce_canevas("moi"));
+        if let Some(p) = app.store.partage.as_mut() {
+            p.rangements.rendus = vec!["n".into()];
+            p.rangements.de_ma_main = ma_main;
+        }
+        app.dire_les_croisements(Vec::new(), 0);
+        let dit = app.ui.toast_message().unwrap_or_default();
+        assert_eq!(dit.contains("Clique encore"), ma_main, "{dit}");
+    }
+}
+
 /// **🐞 42 : revenir dans une salle VIDE la remplit** (un autre serveur, une salle effacée) : celui
 /// qui peut écrire redonne son canevas, il entre ; un lecteur, lui, attend.
 #[test]

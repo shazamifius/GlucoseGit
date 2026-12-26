@@ -1,0 +1,230 @@
+[
+ {
+  "nom": "🐞 380 : un rangement croisé reste",
+  "fichier": "crates/glucose-core/src/store/participation/rangements.rs",
+  "avant": "        if !r.depuis.values().any(|p| bouge(*p)) {",
+  "apres": "        if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : croisé ou non, il se retire",
+  "fichier": "crates/glucose-core/src/store/participation/rangements.rs",
+  "avant": "        if !r.depuis.values().any(|p| bouge(*p)) {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : un nœud qu'il ne déplace pas le retire",
+  "fichier": "crates/glucose-core/src/store/participation/rangements.rs",
+  "avant": "                if r.pas.contains_key(&cle) {",
+  "apres": "                if !r.pas.is_empty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : déjà défait, il se retire encore",
+  "fichier": "crates/glucose-core/src/store/participation/rangements.rs",
+  "avant": "        let retour = match defaits > refaits {",
+  "apres": "        let retour = match false && defaits > refaits {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : refait, il compte pour défait",
+  "fichier": "crates/glucose-core/src/store/participation/rangements.rs",
+  "avant": "            refaits += usize::from(les_memes(&pas, &r.pas, 1.0));",
+  "apres": "            refaits += 0 * pas.len();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : le retrait reprend le cadre que j'ai retaillé",
+  "fichier": "crates/glucose-core/src/store/participation/rangements.rs",
+  "avant": "    present.is_some_and(|p| T::fondre(p, a, b).1.is_empty())",
+  "apres": "    present.is_some_and(|p| T::fondre(p, a, b).1.is_empty() || true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : `Ctrl+Z` refait le retrait",
+  "fichier": "crates/glucose-core/src/store/participation/rangements.rs",
+  "avant": "            p.oublier_ce_pas(|g| les_memes(&les_pas(g), &perime.pas, -1.0), true);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : `Ctrl+Y` ramène le rangement",
+  "fichier": "crates/glucose-core/src/store/participation/rangements.rs",
+  "avant": "            p.oublier_ce_pas(|g| les_memes(&les_pas(g), &perime.pas, 1.0), false);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : le retrait d'une IA se dit de ma main",
+  "fichier": "crates/glucose-core/src/store/participation/rangements.rs",
+  "avant": "            p.rangements.de_ma_main |= perime.main == Main::Humain;",
+  "apres": "            p.rangements.de_ma_main |= true;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : la phrase dit un rangement d'une IA",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "        ma_main.then(|| RANGEMENT_CROISE.to_string())",
+  "apres": "        (ma_main || true).then(|| RANGEMENT_CROISE.to_string())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : sans l'écrit, ses nœuds passent pour sortis par une main",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "        self.ecrire_sur_ce_geste(&rendus, RANGEMENT_DEFAIT);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "🐞 380 : la phrase se perd",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": "            .chain(range)\n",
+  "apres": "            .chain(range.filter(|_| false))\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_380"
+  ]
+ }
+]

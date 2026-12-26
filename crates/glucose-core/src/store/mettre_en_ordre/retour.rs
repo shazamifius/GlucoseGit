@@ -142,7 +142,7 @@ impl Store {
             self.selected_annotation_ids,
             self.selected_folder_ids,
         ) = choix;
-        self.end_live_edit_etiquete(Etiquette::Rangement);
+        self.end_live_edit_etiquete(Etiquette::Retour);
         Some(plan.retour)
     }
 
