@@ -158,3 +158,38 @@ fn rester_596_moins_sur_l_un_ne_paie_pas_l_autre() {
         "elle recouvrirait davantage la droite"
     );
 }
+
+/// **Ce qu'il couvrait dehors ne compte pas dedans** : posé sur une minimisée, un nœud y entre sans recouvrir ce qu'elle porte,
+/// d'où qu'il vienne et où qu'on le dise.
+#[test]
+fn rester_596_entrer_dans_une_minimisee_ne_recouvre_rien() {
+    let r = Rect::new;
+    let mut entres = 0;
+    for pas in 0..40 {
+        let mut s = Store::new("596");
+        let b = s.project.active_board_id.clone();
+        let mut m = membrane("m", r(0.0, 0.0, 1000.0, 1000.0), None);
+        if let Annotation::Membrane { mode, .. } = &mut m {
+            *mode = MembraneMode::Minimized;
+        }
+        s.project.boards[0].annotations = vec![
+            m,
+            texte("dedans", r(100.0, 100.0, 300.0, 300.0), Some("m")),
+            texte("dehors", r(50.0, 50.0, 300.0, 300.0), None),
+        ];
+        let ou = (50.0 + 15.0 * f64::from(pas), 100.0);
+        s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, "dehors", ou))
+            .expect("dit");
+        let ici = |id: &str| s.boite_d_un_noeud(&b, id).expect("là");
+        let chez = (s.project.annotation(&b, "dehors")).and_then(|a| a.membrane_id());
+        if chez == Some("m") {
+            entres += 1;
+            assert!(
+                !ici("dehors").overlaps(ici("dedans")),
+                "{ou:?} : {:?}",
+                ici("dehors")
+            );
+        }
+    }
+    assert!(entres > 20, "{entres} seulement y sont entrés");
+}

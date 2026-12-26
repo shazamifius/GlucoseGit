@@ -79,7 +79,8 @@ fn rester_596_redire_une_mesure_ne_deplace_personne() {
     );
     let ici = ids.map(|id| boite(&app, id));
     assert_eq!(ici[..3], avant[..3]);
-    assert_eq!((ici[3].left, ici[3].top), (avant[3].left, avant[3].top));
+    // Là où il l'a posée : le premier appel lui redisait déjà sa place.
+    assert_eq!((ici[3].left, ici[3].top), (300.0, 9200.0));
 }
 
 /// **Celui qui grandit chez lui écarte ses voisins** : une membrane par sa seule hauteur, un texte par ses mots, au tableau et
@@ -115,4 +116,14 @@ fn rester_596_ce_qui_grandit_ecarte_ses_voisins() {
         assert!(!g.overlaps(v), "{grand} {g:?} sur {sous} {v:?}");
     }
     assert!(boite(&app, "mere").contains_rect(boite(&app, "sous-f")));
+    // Seule dans la sienne : aucun voisin écarté ne fait grandir la mère à sa place.
+    for a in [
+        r#"{"id":"mere-2","x":20000,"y":0,"largeur":1400,"hauteur":700}"#,
+        r#"{"id":"seule","dans":"mere-2","x":20100,"y":100,"largeur":800,"hauteur":400}"#,
+        r#"{"id":"seule","dans":"mere-2","hauteur":1300}"#,
+    ] {
+        appeler(&mut app, "glucose_poser_membrane", a);
+    }
+    let (mere, seule) = (boite(&app, "mere-2"), boite(&app, "seule"));
+    assert!(mere.contains_rect(seule), "{mere:?} sans {seule:?}");
 }
