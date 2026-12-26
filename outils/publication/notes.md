@@ -1,6 +1,14 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.34** — une IA d'internet n'entre plus que dans les documents que vous lui avez nommés, un texte en cours de frappe ne se perd plus, un canevas partagé qu'on rouvre revient dans sa salle, et les fichiers qu'on dépose ne se posent plus les uns sur les autres.
+**Ce qui change depuis la 2.0.4-beta.34** — une IA d'internet n'entre plus que dans les documents que vous lui avez nommés, un texte en cours de frappe ne se perd plus, un canevas partagé qu'on rouvre revient dans sa salle, ce qu'un texte a écarté revient quand il s'en va, et les fichiers qu'on dépose ne se posent plus les uns sur les autres.
+
+**Ce qu'un texte écarte revient**
+
+* **Un texte qui grandit écarte ses voisins ; déplacez-le ou supprimez-le, ils reviennent** d'où ils étaient, et la membrane qui avait grandi reprend sa taille. Même après avoir fermé et rouvert Glucose. Avant, le trou restait.
+* **Raccourcir un texte par son bord** les fait revenir d'autant.
+* **Ce que vous avez déplacé vous-même entre-temps ne bouge pas**, et rien ne revient sur une place prise depuis.
+* **Tirer une flèche entre un nœud d'une membrane et un nœud qui touche son bord fait entrer celui-ci** dans la membrane. Une flèche posée par une IA ne range rien.
+* **Un seul `Ctrl+Z`** défait le geste et ce qui a bougé avec lui.
 
 **Déposer, coller, partager**
 
@@ -16,6 +24,8 @@
 
 **Et aussi**
 
+* **Au téléphone ou à la tablette avec un clavier branché, `Entrée` ne vide plus un champ déjà rempli** : le nom proposé dans « Collaborer », la date d'un nœud, une case de storyboard.
+* **Le journal technique, si vous l'avez accepté, dit aussi la version du pilote de votre carte graphique** : des nombres, pour comprendre les défauts d'affichage. [TELEMETRIE.md](https://github.com/shazamifius/GlucoseGit/blob/main/TELEMETRIE.md) dit tout ce qu'il envoie.
 * **Toucher un message le ferme**, sans choisir le nœud qui est dessous.
 * **Ranger une note dans un dossier, puis annuler, ne déplace plus ses voisines**, dans un canevas partagé.
 * **Supprimer une membrane minimisée ne fait plus sauter ce qu'elle contenait** : ses nœuds restent où vous les voyiez, à leur vraie taille, et leurs voisins s'écartent.
