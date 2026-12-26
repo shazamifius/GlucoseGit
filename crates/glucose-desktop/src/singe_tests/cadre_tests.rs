@@ -41,8 +41,13 @@ pub(super) fn le_cadre_est_a_cote(app: &mut GlucoseApp) -> Option<String> {
     }
     let mut dessines = CADRES_DESSINES.with(|c| c.borrow().clone());
     dessines.dedup();
-    // Entré dans une minimisée, on la voit à sa taille vraie.
-    let carte = carte_des_reductions(app.store.active_board()?, app.focus.membrane());
+    // Entré dans une minimisée, on la voit à sa taille vraie. Tant qu'un geste est ouvert, une échelle attend qu'il finisse : les
+    // nœuds se voient alors par la carte du rendu.
+    let vraie = carte_des_reductions(app.store.active_board()?, app.focus.membrane());
+    let carte = match app.store.in_live_edit() {
+        true => app.renderer.reduites.carte().cloned(),
+        false => vraie,
+    };
     let attendu = emprise_du_groupe_dessinee(&app.store, carte.as_ref()).map(|(r, _)| {
         let vue = app.store.viewport();
         let (x, y) = vue.vers_l_ecran((r.left, r.top));
