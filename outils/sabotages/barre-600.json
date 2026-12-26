@@ -1,0 +1,59 @@
+[
+ {
+  "nom": "la barre perd tous ses mots d'un coup",
+  "fichier": "crates/glucose-desktop/src/ui/boutons.rs",
+  "avant": "    essai(assez).0",
+  "apres": "    essai(if assez > 0 { CEDENT.len() } else { 0 }).0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_topbar"
+  ]
+ },
+ {
+  "nom": "un mot existant se tait avant Trans-domaines",
+  "fichier": "crates/glucose-desktop/src/ui/boutons.rs",
+  "avant": "    UiAction::TransDomain,\n    UiAction::ToggleDomains,\n    UiAction::TogglePreset,",
+  "apres": "    UiAction::ToggleDomains,\n    UiAction::TransDomain,\n    UiAction::TogglePreset,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_topbar"
+  ]
+ },
+ {
+  "nom": "un bouton ne cède jamais son mot",
+  "fichier": "crates/glucose-desktop/src/ui/boutons.rs",
+  "avant": "    UiAction::Organize,\n    UiAction::Ranger,\n];",
+  "apres": "    UiAction::Organize,\n    UiAction::Rien,\n];",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_topbar"
+  ]
+ }
+]

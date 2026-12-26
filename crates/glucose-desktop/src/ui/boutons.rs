@@ -20,7 +20,7 @@ pub(crate) const ACTION_LABEL_FONT: f32 = 12.0;
 /// Abscisse du libellé dans un bouton d'action : la marge de l'icône, l'icône, son écart.
 pub(crate) const ACTION_LABEL_X: f32 = 26.0;
 /// Marge entre la fin du libellé et le bord droit d'un bouton d'action.
-pub(crate) const ACTION_LABEL_PAD_RIGHT: f32 = 9.0;
+pub(crate) const ACTION_LABEL_PAD_RIGHT: f32 = 10.0;
 
 /// Largeur d'un bouton d'action pour `label`, à l'échelle `s`.
 ///
@@ -107,22 +107,30 @@ struct Regle<'a> {
     lecteur: bool,
     /// Dans un rideau ouvert, qui ne contient que des nœuds : le dossier est éteint.
     que_des_noeuds: bool,
-    /// Les libellés cèdent la place quand la barre ne tient pas : d'abord ceux de droite
-    /// (compact), puis tous (ultra-compact).
-    compact: bool,
-    ultra: bool,
+    /// Combien de boutons ont cédé leur mot, dans l'ordre de [`CEDENT`].
+    muets: usize,
 }
 
-/// Combien de libellés la barre garde, du plus riche au plus sobre.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Densite {
-    Complete,
-    Compacte,
-    Icones,
-}
+/// **Qui cède son mot quand la barre ne tient pas**, du premier au dernier : ce qui n'existe pas encore, les tiroirs de droite,
+/// puis ce que son icône dit le mieux. « Ranger » et « Trier » se ressemblent : ils le gardent longtemps.
+static CEDENT: [UiAction; 13] = [
+    UiAction::TransDomain,
+    UiAction::ToggleDomains,
+    UiAction::TogglePreset,
+    UiAction::TogglePlugins,
+    UiAction::ToggleMagnet,
+    UiAction::ToggleTimer,
+    UiAction::ToggleStoryboard,
+    UiAction::ToggleTimeMachine,
+    UiAction::AddImages,
+    UiAction::ExportMenu,
+    UiAction::ToggleCollab,
+    UiAction::Organize,
+    UiAction::Ranger,
+];
 
 impl<'a> Regle<'a> {
-    fn nouvelle(ui: &UiState, typo: &'a Typography, densite: Densite) -> Self {
+    fn nouvelle(ui: &UiState, typo: &'a Typography, muets: usize) -> Self {
         let s = ui.scale();
         // Les boutons se centrent sur la barre sous la barre d'état (BORD-1).
         let marge = ui.marge_du_haut();
@@ -139,15 +147,14 @@ impl<'a> Regle<'a> {
             outil: (cote, marge + (topbar_h - cote) / 2.0),
             action: (haut_action, marge + (topbar_h - haut_action) / 2.0),
             typo,
-            compact: densite != Densite::Complete,
-            ultra: densite == Densite::Icones,
+            muets,
         }
     }
 
     /// La largeur d'un bouton d'action et le libellé qu'il gardera : un bouton sans libellé
     /// est carré comme un outil.
-    fn mesurer(&self, nom: &'static str, efface: bool) -> Libelle {
-        let (largeur, montre) = if efface {
+    fn mesurer(&self, action: &UiAction, nom: &'static str) -> Libelle {
+        let (largeur, montre) = if CEDENT[..self.muets].contains(action) {
             (self.outil.0, "")
         } else {
             (action_button_width(self.typo, nom, self.s), nom)
@@ -182,7 +189,7 @@ impl<'a> Regle<'a> {
 
     /// Un bouton d'action, avec son libellé tant que la fenêtre le permet.
     fn action(&mut self, action: UiAction, icon: IconType, label: &'static str, actif: bool) {
-        let libelle = self.mesurer(label, self.ultra);
+        let libelle = self.mesurer(&action, label);
         self.poser(action, icon, libelle, actif, 4.0);
     }
 
@@ -230,24 +237,30 @@ impl<'a> Regle<'a> {
 ///
 /// La barre cédait ses libellés à des largeurs de fenêtre écrites en dur (1 320, puis 1 050
 /// pixels) : un bouton de plus — la Time Machine — et le groupe de droite sortait de l'écran
-/// avant que le seuil ne tombe. Elle se pose maintenant du plus riche au plus sobre — tous
-/// les libellés, puis sans ceux de droite, puis des icônes seules — et garde **la première
-/// qui tient**. Les libellés sont mesurés ; la fenêtre décide.
+/// avant que le seuil ne tombe. Puis elle en cédait beaucoup d'un coup, et un pixel de trop
+/// éteignait tous les mots. **Ils cèdent maintenant un par un**, dans l'ordre de [`CEDENT`],
+/// jusqu'à ce que la barre tienne : chacun qui se tait la raccourcit, la moitié des essais suffit.
 pub fn layout_topbar(
     width: f32,
     ui: &UiState,
     typo: &Typography,
     board_img_count: usize,
 ) -> TopbarLayout {
-    let mut barre = poser_la_barre(width, ui, typo, board_img_count, Densite::Icones).0;
-    for densite in [Densite::Complete, Densite::Compacte] {
-        let (essai, tient) = poser_la_barre(width, ui, typo, board_img_count, densite);
-        if tient {
-            barre = essai;
-            break;
+    let essai = |muets| poser_la_barre(width, ui, typo, board_img_count, muets);
+    let (barre, tient) = essai(0);
+    if tient {
+        return barre;
+    }
+    // `peu` de silences ne suffisent pas ; `assez` suffisent, ou tous se taisent.
+    let (mut peu, mut assez) = (0, CEDENT.len());
+    while assez - peu > 1 {
+        let milieu = (peu + assez) / 2;
+        match essai(milieu).1 {
+            true => assez = milieu,
+            false => peu = milieu,
         }
     }
-    barre
+    essai(assez).0
 }
 
 /// **La barre tient-elle en icônes seules** dans `width` ? Sinon, elle part sur le côté
@@ -258,13 +271,13 @@ pub(crate) fn tient_en_icones(
     typo: &Typography,
     board_img_count: usize,
 ) -> bool {
-    poser_la_barre(width, ui, typo, board_img_count, Densite::Icones).1
+    poser_la_barre(width, ui, typo, board_img_count, CEDENT.len()).1
 }
 
 /// **Les boutons de la barre, dans leur ordre** — ce que le rail repose en grille. La même
 /// liste, produite par la même fonction : aucun bouton n'existe dans l'un sans l'autre.
 pub(crate) fn les_boutons(ui: &UiState, typo: &Typography) -> Vec<TopbarButtonDef> {
-    poser_la_barre(f32::MAX, ui, typo, 0, Densite::Icones)
+    poser_la_barre(f32::MAX, ui, typo, 0, CEDENT.len())
         .0
         .buttons
 }
@@ -334,7 +347,7 @@ pub(crate) fn effet_du_bouton(ui: &mut UiState, action: UiAction) -> Option<UiAc
     Some(action)
 }
 
-/// La barre à cette densité, et si elle tient dans une fenêtre large de `width`.
+/// La barre avec ce nombre de boutons muets, et si elle tient dans une fenêtre large de `width`.
 ///
 /// **BARRE-2 — la place des boutons de la fenêtre se retire ici, et seulement ici.** Sous
 /// Windows, réduire, agrandir et fermer occupent le bout de la bande (BARRE-1). Le dessin, le
@@ -349,10 +362,10 @@ fn poser_la_barre(
     ui: &UiState,
     typo: &Typography,
     board_img_count: usize,
-    densite: Densite,
+    muets: usize,
 ) -> (TopbarLayout, bool) {
     let width = width - super::cadre::largeur_reservee(ui);
-    let mut regle = Regle::nouvelle(ui, typo, densite);
+    let mut regle = Regle::nouvelle(ui, typo, muets);
     groupe_des_outils(&mut regle, ui);
     groupe_des_images(&mut regle);
     groupe_des_panneaux(&mut regle, ui);
@@ -401,7 +414,7 @@ fn groupe_des_outils(regle: &mut Regle<'_>, ui: &UiState) {
 
 /// Le bouton qui ajoute des photos, seul de son groupe.
 fn groupe_des_images(regle: &mut Regle<'_>) {
-    let libelle = regle.mesurer("Images", regle.ultra);
+    let libelle = regle.mesurer(&UiAction::AddImages, "Images");
     regle.poser(UiAction::AddImages, IconType::Plus, libelle, false, 6.0);
     regle.separateur(1.0, 7.0);
 }
@@ -409,7 +422,6 @@ fn groupe_des_images(regle: &mut Regle<'_>) {
 /// Les panneaux, l'aimant, et Trans-domaines.
 fn groupe_des_panneaux(regle: &mut Regle<'_>, ui: &UiState) {
     regle.action(UiAction::Ranger, IconType::Ranger, "Ranger", false);
-    // Son tiroir dit « Trier les images » : ici, ce mot de plus replierait toute la barre en icônes à 1 707 pixels.
     regle.action(UiAction::Organize, IconType::Organize, "Trier", false);
     regle.action(UiAction::ToggleTimer, IconType::Timer, "Timer", false);
     regle.action(
@@ -433,14 +445,11 @@ fn groupe_des_panneaux(regle: &mut Regle<'_>, ui: &UiState) {
     );
     // Trans-domaines est posé, et sa fonction n'est pas encore définie : il n'a donc pas d'état
     // à montrer, et ne s'allume jamais (fiche 29 § 3.1).
-    // Il n'existe pas encore : il cède son mot avec ceux de droite, avant que toute la barre ne perde les siens.
-    let trans = regle.mesurer("Trans-domaines", regle.compact);
-    regle.poser(
+    regle.action(
         UiAction::TransDomain,
         IconType::TransDomain,
-        trans,
+        "Trans-domaines",
         false,
-        4.0,
     );
 }
 
@@ -458,24 +467,23 @@ fn groupe_de_droite(
 ) -> (Option<(f32, String)>, bool) {
     let fin_de_gauche = regle.x;
     let s = regle.s;
-    // Les deux premiers gardent leur libellé plus longtemps que les trois derniers.
-    let collab = regle.mesurer("Collaborer", regle.ultra);
-    let export = regle.mesurer("Exporter", regle.ultra);
+    let collab = regle.mesurer(&UiAction::ToggleCollab, "Collaborer");
+    let export = regle.mesurer(&UiAction::ExportMenu, "Exporter");
     let droite = [
         (
             UiAction::TogglePlugins,
             IconType::Plugins,
-            regle.mesurer("Plugins", regle.compact),
+            regle.mesurer(&UiAction::TogglePlugins, "Plugins"),
         ),
         (
             UiAction::TogglePreset,
             IconType::Preset,
-            regle.mesurer("Mood board", regle.compact),
+            regle.mesurer(&UiAction::TogglePreset, "Mood board"),
         ),
         (
             UiAction::ToggleDomains,
             IconType::Domains,
-            regle.mesurer("Domaines", regle.compact),
+            regle.mesurer(&UiAction::ToggleDomains, "Domaines"),
         ),
     ];
 

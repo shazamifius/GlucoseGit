@@ -3,7 +3,7 @@
 # les deux portent les mêmes nœuds aux mêmes places, aucun n'en recouvre un autre, et un second « Ranger » ne bouge plus rien. Puis une IA
 # écrit, et « Revenir » rend les places d'avant. Deux minutes.
 #
-#   GLUCOSE_EXE=<binaire> DIRE=<l'exemple dire_les_noeuds de glucose-core> [PORT=8971] bash outils/pilote/essai_ranger_595.sh <dossier neuf>
+#   GLUCOSE_EXE=<binaire> DIRE=<l'exemple dire_les_noeuds de glucose-core> [PORT=8971] [COMPTE=20] bash outils/pilote/essai_ranger_595.sh <dossier neuf>
 set -u
 D=$1; ICI=$(cd "$(dirname "$0")" && pwd); PORT=${PORT:-8971}; N=/tmp/glucose-pilote-595d-$PORT
 EXE_A=$GLUCOSE_EXE; EXE_B=$GLUCOSE_EXE
@@ -67,6 +67,15 @@ semer 40; pose; ranger A; juger_tour "A range"
 semer 90; pose; ranger B; juger_tour "B range"
 semer 150; pose; ranger A & pa=$!; ranger B; wait "$pa"; juger_tour "ensemble"
 A capture "$D/A.png" moitie; B capture "$D/B.png" moitie
+
+# COMPTE=<n> : B range n fois pendant qu'une main déplace un nœud du fil chez A, deux fois par seconde — combien se retirent (🐞 380).
+if [ -n "${COMPTE:-}" ]; then
+  retraits() { cat "$D"/B/state/glucose/brouillons/*.glucose | grep -ao 'Rangement défait' | wc -l; }
+  avant=$(retraits); touch "$D/bouge"
+  (k=0; while [ -e "$D/bouge" ]; do k=$((k + 1)); A porte deplacer id=r1 x=$((3000 + k % 7 * 90)) y=$((1200 + k % 5 * 70)) > /dev/null; sleep 0.4; done) & bouge=$!
+  for _ in $(seq "$COMPTE"); do ranger B; done; rm "$D/bouge"; wait "$bouge"; sleep 3
+  echo "     $(($(retraits) - avant)) rangements retirés sur $COMPTE"; juge "$(attendre memes)" "le compte : les deux portent la même chose"
+fi
 
 # « Revenir », après qu'une IA a écrit.
 semer 200; pose; ranger A; sleep 0.5

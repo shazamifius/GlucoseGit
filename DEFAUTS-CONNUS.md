@@ -72,6 +72,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
   partagé. Le champ ajouté par l'autre disparaît, et ce qu'elle y a écrit passe sous le vôtre. Un champ retiré pendant qu'on
   y écrit peut aussi décaler ou effacer le mot de cette case ; il reste dans la Time Machine (`Ctrl+H`) de qui l'a tapé.
   *En attendant* : décidez des champs avant d'écrire à plusieurs, et changez-les un à la fois.
+- **« Ranger » cliqué à deux au même moment peut encore éparpiller les blocs**, si l'un des deux ferme Glucose dans la
+  seconde qui suit, ou s'il a une version plus ancienne. *En attendant* : `Ctrl+Z`, puis « Ranger » encore, chacun son
+  tour.
 - **Mis devant ou derrière sans réseau, un élément reprend sa place d'avant au retour.** Dans un canevas partagé
   seulement ; son texte et sa position sont gardés.
   *En attendant* : refaites ce geste une fois relié.

@@ -663,26 +663,33 @@ mod tests {
         let ui = UiState::new();
         let typo = Typography::new();
 
-        // Mode ultra-compact (< 1050px) : les boutons d'action doivent être réduits à 30px
-        let layout_ultra = layout_topbar(900.0, &ui, &typo, 0);
-        for btn in &layout_ultra.buttons {
-            if btn.label.is_empty() {
-                assert_eq!(btn.w, 30.0);
-            }
+        let mots = |largeur: f32| -> Vec<&str> {
+            let barre = layout_topbar(largeur, &ui, &typo, 2);
+            let muets = barre.buttons.iter().filter(|b| b.label.is_empty());
+            assert!(muets.into_iter().all(|b| b.w == 30.0), "un muet est carré");
+            (barre.buttons.iter().map(|b| b.label))
+                .filter(|l| !l.is_empty())
+                .collect()
+        };
+        // Une fenêtre qui rétrécit perd ses mots un par un, jamais deux d'un coup, et ne finit qu'en icônes.
+        let mut avant = mots(3000.0);
+        assert_eq!(avant.len(), 13, "{avant:?}");
+        for largeur in (600..3000).rev() {
+            let ici = mots(largeur as f32);
+            assert!(
+                avant.len() - ici.len() <= 1,
+                "à {largeur} : {avant:?} {ici:?}"
+            );
+            assert!(ici.iter().all(|m| avant.contains(m)), "un mot revient");
+            avant = ici;
         }
+        assert!(avant.is_empty(), "{avant:?}");
 
-        // Sur son écran (2 560 pixels à 150 % : 1 707 de large), la bande garde tous ses
-        // libellés. La densité se mesure (`layout_topbar`) : le seuil était de 1 626 pixels, il
-        // est de 1 695 depuis « Ranger » (fiche 587). Un bouton qui le ferait replier chez
-        // lui fait tomber cette épreuve — à trancher, pas à repousser.
-        let layout_full = layout_topbar(1707.0, &ui, &typo, 2);
-        let plugins_btn = layout_full
-            .buttons
-            .iter()
-            .find(|b| b.action == UiAction::TogglePlugins)
-            .unwrap();
-        assert_eq!(plugins_btn.label, "Plugins");
-        assert!(plugins_btn.w > 30.0);
+        // Sur son écran (2 560 pixels à 150 % : 1 707 de large), seul se tait ce qui n'existe pas encore. Un bouton de plus qui
+        // ferait taire un autre mot chez lui fait tomber cette épreuve — à trancher, pas à repousser.
+        let chez_lui = mots(1707.0);
+        assert!(chez_lui.len() >= 12, "{chez_lui:?}");
+        assert!(chez_lui.contains(&"Domaines"));
     }
 
     #[test]

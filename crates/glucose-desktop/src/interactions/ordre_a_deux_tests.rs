@@ -55,6 +55,16 @@ fn un_fil_partage() -> (GlucoseApp, u64) {
     (app, n)
 }
 
+/// Le cadre retaillé à la main : ce qui défait le rangement n'en est plus l'inverse exact, et seul un écrit dit qui a déplacé.
+fn retailler_le_cadre(app: &mut GlucoseApp) {
+    let b = app.store.project.active_board_id.clone();
+    app.store.update_annotation(&b, "m", |a| {
+        if let Annotation::Membrane { width, .. } = a {
+            *width += 333.0;
+        }
+    });
+}
+
 /// Bob pousse la réponse de 40 vers la droite.
 fn le_pas_de_bob(app: &GlucoseApp) -> GestePartage {
     let pas = Deplacement {
@@ -78,6 +88,7 @@ fn ranger_380_retire_il_se_dit_et_se_refait() {
     let r9 = boite(&app, "r9");
     ranger(&mut app);
     assert_eq!(boite(&app, "r9").left, boite(&app, "r8").left);
+    retailler_le_cadre(&mut app);
     let bob = le_pas_de_bob(&app);
     la_salle_repond(&mut app, &mut n, vec![bob]);
     assert_eq!(
@@ -150,6 +161,7 @@ fn ranger_380_un_rangement_remis_n_est_pas_d_une_main() {
     ranger(&mut app);
     la_salle_repond(&mut app, &mut n, Vec::new());
     appuyer_sur_revenir(&mut app, (1440.0, 900.0));
+    retailler_le_cadre(&mut app);
     let bob = le_pas_de_bob(&app);
     la_salle_repond(&mut app, &mut n, vec![bob]);
     app.dire_les_croisements(Vec::new(), 0);
