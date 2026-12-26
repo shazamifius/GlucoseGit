@@ -31,7 +31,7 @@ struct Pas {
 fn tirer(h: &mut Hasard, n: usize) -> Pas {
     Pas {
         alice: h.sous(2) == 0,
-        choix: h.sous(15),
+        choix: h.sous(16),
         image: h.sous(1000),
         texte: h.sous(1000),
         x: h.reel() * 1000.0,
@@ -127,8 +127,12 @@ fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
             let m = qui.grouper_dans_une_membrane();
             format!("groupe {id} dans {m:?}")
         }
-        // Un geste qui déplace et qui retire : ce qui trompait les noms (🐞 370). Changer l'ordre (« Empiler », le premier plan)
-        // n'y est pas encore : une photo rangée par l'un et remise en ordre par l'autre revit en double (fiche 592 § 8).
+        // Changer l'ordre, puis les places : la photo que l'autre range pendant ce temps revivait en double (🐞 372).
+        (15, Some(_), _) => {
+            qui.set_selected_image_ids(images.iter().take(3).cloned().collect());
+            format!("empile {} photos", qui.empiler_la_selection(T))
+        }
+        // Un geste qui déplace et qui retire : ce qui trompait les noms (🐞 370).
         (14, Some(id), _) if dossier.is_some() => {
             let dans = dossier.unwrap_or_default();
             qui.begin_live_edit();
@@ -212,6 +216,19 @@ fn vise_un_absent(s: &Store) -> bool {
     })
 }
 
+/// Le premier nœud qui vit sur deux tableaux.
+fn en_double(s: &Store) -> Option<String> {
+    let mut vus = std::collections::HashSet::new();
+    let tous = s.project.boards.iter().flat_map(|b| {
+        let photos = b.images.iter().map(|i| i.id.as_str());
+        let notes = b.annotations.iter().map(Annotation::id);
+        photos
+            .chain(notes)
+            .chain(b.folders.iter().map(|d| d.id.as_str()))
+    });
+    tous.map(str::to_string).find(|id| !vus.insert(id.clone()))
+}
+
 /// Joue ces pas, la salle livrant au gré d'eux, puis tout livré. `Some(phrase)` si les deux
 /// finissent différents ; `None` s'ils finissent pareils, sans rien qui attende.
 fn jouer(pas: &[Pas], minimisee: bool) -> Option<String> {
@@ -241,11 +258,14 @@ fn jouer(pas: &[Pas], minimisee: bool) -> Option<String> {
             salle.livrer(qui);
         }
     }
-    for s in [&mut alice, &mut bob] {
-        salle.poster(s);
-    }
-    for s in [&mut alice, &mut bob] {
-        salle.livrer(s);
+    // Un double se range par une lettre de plus : quelques allers suffisent, et plus rien ne part.
+    for _ in 0..4 {
+        for s in [&mut alice, &mut bob] {
+            salle.poster(s);
+        }
+        for s in [&mut alice, &mut bob] {
+            salle.livrer(s);
+        }
     }
     let attente = |s: &Store| s.partage.as_ref().map(Participation::en_attente);
     let vu = |s: &Store| -> String {
@@ -280,6 +300,10 @@ fn jouer(pas: &[Pas], minimisee: bool) -> Option<String> {
         jeu.push(format!("BOB   {}", vu(&bob)));
         jeu.push(premiere_difference(&alice, &bob));
         "les deux canevas diffèrent"
+    } else if let Some(double) = en_double(&alice) {
+        jeu.push(format!("ALICE {}", vu(&alice)));
+        jeu.push(double);
+        "un nœud existe deux fois"
     } else if (attente(&alice), attente(&bob)) != (Some(0), Some(0)) {
         "des lettres attendent encore"
     } else {

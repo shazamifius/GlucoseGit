@@ -1,6 +1,6 @@
 //! **Ma pile sur un canevas partagé** : ce qui défait mes gestes, et ce qui refait ce que j'ai défait.
 
-use super::{portes, Participation};
+use super::{doubles, portes, Participation};
 use crate::store::journal::partage::GestePartage;
 use crate::store::journal::reste_ici::tableaux_d_ici;
 use crate::store::journal::{Etiquette, Main, Signer};
@@ -138,6 +138,7 @@ impl Store {
         }
         let le_pas = geste.clone();
         let geste = morts.trier(&au_present(geste, project, appareil));
+        let geste = doubles::sans_les_revenants(geste, project);
         let mut portes = portes::portes_de(project);
         let realisee = geste.appliquer(project).realisee;
         // Ce qu'il retire peut porter aujourd'hui le rideau d'un autre : c'est le pas réalisé qui le dit, pas celui d'alors.

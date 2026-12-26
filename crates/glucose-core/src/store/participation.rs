@@ -30,6 +30,7 @@
 //! la file sans être parti.
 
 mod arrivees;
+mod doubles;
 mod file;
 mod pile;
 pub(super) mod portes;

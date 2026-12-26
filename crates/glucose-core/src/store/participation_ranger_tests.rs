@@ -4,6 +4,7 @@ use super::retour_tests::{ferme, revenir};
 use super::tests::{depart, Salle};
 use super::Envoi;
 use crate::store::journal::partage::EditionPartagee;
+use crate::store::order::StackMove;
 use crate::store::Store;
 use crate::types::{BoardImage, CanvasFolder};
 
@@ -137,4 +138,105 @@ fn ranger_370_deja_abime_et_bouge_depuis_la_salle_l_emporte() {
     pareils(&mut salle, &mut alice, &mut bob, "les deux d'accord");
     let b = places(&bob);
     assert!(b.iter().any(|(id, x, _)| id == "b" && *x == 77.0), "{b:?}");
+}
+
+/// Combien de fois la photo « a » existe, et sur quels tableaux.
+fn ou_est_a(s: &Store) -> Vec<String> {
+    let la = |b: &&crate::types::Board| b.images.iter().any(|i| i.id == "a");
+    (s.project.boards.iter().filter(la))
+        .map(|b| b.id.clone())
+        .collect()
+}
+
+/// Alice range « a » dans un dossier ; Bob, qui ne le sait pas encore, change son ordre. La lettre d'Alice est la première.
+fn deux_a_la_fois() -> (Salle, Store, Store, String) {
+    let (mut salle, mut alice, mut bob) = depart();
+    let mut d = CanvasFolder::new("d", "archive", "");
+    d.x = 3000.0;
+    alice.create_folder(T, d);
+    pareils(&mut salle, &mut alice, &mut bob, "le dossier");
+    let dans = alice.project.boards[0].folders[0].child_board_id.clone();
+    assert!(alice.ranger_dans_un_dossier(T, "d", &["a"]).is_ok());
+    bob.select_image("a".into(), false);
+    bob.move_selection_in_stack(T, StackMove::Front);
+    salle.poster(&mut alice);
+    salle.poster(&mut bob);
+    (salle, alice, bob, dans)
+}
+
+fn finir(salle: &mut Salle, alice: &mut Store, bob: &mut Store) {
+    for _ in 0..3 {
+        salle.poster(alice);
+        salle.poster(bob);
+        salle.livrer(alice);
+        salle.livrer(bob);
+    }
+}
+
+/// **Une photo n'existe qu'une fois** (🐞 372) : dans le dossier où Alice l'a rangée, chez les deux. Bob seul écrit la lettre de
+/// plus ; son `Ctrl+Z` et son `Ctrl+Y` ne la ramènent pas sur le tableau.
+#[test]
+fn double_372_une_photo_rangee_et_remise_en_ordre_n_existe_qu_une_fois() {
+    let (mut salle, mut alice, mut bob, dans) = deux_a_la_fois();
+    let avant = salle.lettres.len();
+    finir(&mut salle, &mut alice, &mut bob);
+    assert_eq!(
+        salle.lettres.len(),
+        avant + 1,
+        "une lettre de plus, une seule"
+    );
+    for s in [&alice, &bob] {
+        assert_eq!(ou_est_a(s), std::slice::from_ref(&dans));
+    }
+    for quoi in ["Ctrl+Z", "Ctrl+Y"] {
+        match quoi {
+            "Ctrl+Z" => bob.undo(),
+            _ => bob.redo(),
+        };
+        assert_eq!(
+            ou_est_a(&bob),
+            std::slice::from_ref(&dans),
+            "{quoi}, tout de suite"
+        );
+        finir(&mut salle, &mut alice, &mut bob);
+        for s in [&alice, &bob] {
+            assert_eq!(ou_est_a(s), std::slice::from_ref(&dans), "{quoi}");
+        }
+    }
+}
+
+/// **Rien ne se perd** : Alice défait son rangement pendant que la lettre de plus voyage. Il en reste une, quelque part.
+#[test]
+fn double_372_alice_defait_pendant_ce_temps_il_en_reste_une() {
+    let (mut salle, mut alice, mut bob, _) = deux_a_la_fois();
+    salle.livrer(&mut bob);
+    alice.undo();
+    salle.poster(&mut alice);
+    finir(&mut salle, &mut alice, &mut bob);
+    assert_eq!(ou_est_a(&alice).len(), 1, "{:?}", ou_est_a(&alice));
+    assert_eq!(ou_est_a(&alice), ou_est_a(&bob));
+}
+
+/// **Une copie n'est pas un double** : elle a son nom. Et changer l'ordre d'une photo que personne n'a rangée n'écrit rien de plus.
+#[test]
+fn double_372_une_copie_reste() {
+    let (mut salle, mut alice, mut bob) = depart();
+    let mut copie = alice.project.boards[0].images[0].clone();
+    copie.id = "copie-de-a".into();
+    alice.add_image(T, copie);
+    pareils(&mut salle, &mut alice, &mut bob, "la copie");
+    let avant = salle.lettres.len();
+    bob.select_image("a".into(), false);
+    bob.move_selection_in_stack(T, StackMove::Front);
+    finir(&mut salle, &mut alice, &mut bob);
+    assert_eq!(salle.lettres.len(), avant + 1, "son geste, et lui seul");
+    let noms = |s: &Store| {
+        s.project.boards[0]
+            .images
+            .iter()
+            .map(|i| i.id.clone())
+            .collect::<Vec<_>>()
+    };
+    assert!(noms(&alice).contains(&"copie-de-a".to_string()));
+    assert_eq!(noms(&alice), noms(&bob));
 }

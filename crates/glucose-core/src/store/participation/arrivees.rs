@@ -1,7 +1,7 @@
 //! **Ce qui arrive de la salle s'applique**, dans son ordre, et ce qu'on en retient.
 
 use super::file::rebaser;
-use super::{portes, Croisement, Participation};
+use super::{doubles, portes, Croisement, Participation};
 use crate::store::journal::partage::Rencontre;
 use crate::store::journal::reste_ici::ce_qui_arrive;
 use crate::store::journal::{Main, Transaction};
@@ -57,6 +57,7 @@ impl Store {
         let mut portes = portes::portes_de(project);
         let mut rencontres = Vec::new();
         let mut change = false;
+        let mut doubles = Vec::new();
         let mut retires = Transaction::default();
         let combien = combien.min(p.arrivees.len());
         for a in p.arrivees.drain(..combien).collect::<Vec<_>>() {
@@ -69,6 +70,8 @@ impl Store {
                 Some(0) => {
                     p.en_attente.pop_front(); // En tête : il était déjà là.
                     p.morts.apprendre(&a.geste);
+                    // À cet instant précis : ce que la salle a mis après lui n'est pas de son fait.
+                    doubles.extend(doubles::fait_vivre_deux_fois(project, &a.geste));
                     p.realises.remove(&a.id);
                     p.renvoyees.remove(&a.id);
                 }
@@ -111,6 +114,7 @@ impl Store {
             self.settle_navigation();
             self.bump_version();
         }
+        self.ranger_mes_doubles(doubles);
         rencontres
     }
 
