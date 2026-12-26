@@ -74,10 +74,7 @@ pub(crate) fn des_gestes(
             continue;
         }
         // « Ranger » retourne des flèches et déplace des nœuds : ce n'est pas l'humain qui corrige.
-        if matches!(
-            ecrit.etiquette,
-            Some(Etiquette::Rangement | Etiquette::Retour)
-        ) {
+        if matches!(ecrit.etiquette, Some(Etiquette::Place(_))) {
             continue;
         }
         for edit in &ecrit.transaction.edits {

@@ -177,6 +177,7 @@ impl Store {
         else {
             return false;
         };
+        p.rangements.suivre_la_pile(&le_pas, en_arriere);
         let fait = realisee.a_partager(project);
         let retour = portes::avec_ses_portes(&fait, &geste).inverse();
         if en_arriere {

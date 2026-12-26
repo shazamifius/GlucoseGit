@@ -18,7 +18,7 @@ use super::arbre::{Arbre, Noeud, Sorte};
 use super::depuis::Marges;
 use super::{EnOrdre, SUR_PLACE};
 use crate::geometry::{Rect, RIEN};
-use crate::store::journal::Etiquette;
+use crate::store::journal::{Etiquette, Placeur};
 use crate::store::Store;
 use crate::types::{Annotation, Board};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -142,7 +142,7 @@ impl Store {
             self.selected_annotation_ids,
             self.selected_folder_ids,
         ) = choix;
-        self.end_live_edit_etiquete(Etiquette::Retour);
+        self.end_live_edit_etiquete(Etiquette::Place(Placeur::Revenir));
         Some(plan.retour)
     }
 

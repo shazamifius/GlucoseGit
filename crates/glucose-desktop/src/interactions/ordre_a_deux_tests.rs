@@ -1,0 +1,165 @@
+//! **« Ranger » et « Revenir » à deux** (🐞 380) : ce que l'écran en dit quand la salle les fait se retirer.
+
+use super::tests::{app, appuyer_sur_revenir, boite, poser, ranger};
+use super::*;
+use glucose_core::store::journal::partage::{Deplacement, EditionPartagee, GestePartage};
+use glucose_core::store::journal::Main;
+use glucose_core::store::{Arrivee, Envoi};
+use glucose_core::types::Annotation;
+
+/// Ce qui est parti revient numéroté, comme la salle le ferait, après ces lettres d'un autre.
+fn la_salle_repond(app: &mut GlucoseApp, n: &mut u64, des_autres: Vec<GestePartage>) {
+    app.store.partager_les_gestes();
+    let mut lettres: Vec<_> = (des_autres.into_iter().enumerate())
+        .map(|(k, g)| (format!("k3-{n}-{k}"), g))
+        .collect();
+    for s in app.store.prendre_les_sortants() {
+        match s.envoi {
+            Envoi::Geste(g) => lettres.push((s.id, g)),
+            Envoi::Base(_) => lettres.push((s.id, GestePartage::default())),
+            Envoi::Ecrit { .. } => {}
+        }
+    }
+    for (id, geste) in lettres {
+        *n += 1;
+        let main = Main::Participant {
+            nom: "Bob".into(),
+            marque: "k3".into(),
+        };
+        app.store.recevoir(Arrivee {
+            n: *n,
+            id,
+            main,
+            geste,
+        });
+    }
+    app.store.appliquer_les_arrivees();
+}
+
+/// Une question et sa réponse, loin l'une de l'autre, dans un canevas partagé ; et la dernière lettre de sa salle.
+fn un_fil_partage() -> (GlucoseApp, u64) {
+    let mut app = app();
+    let b = app.store.project.active_board_id.clone();
+    let question = Annotation::text("r8", 9000.0, 0.0, "Pourquoi la nuit est noire ?");
+    app.store.add_annotation(&b, question);
+    let reponse = r#"{"id":"r9","texte":"Le paradoxe d'Olbers.","x":12000,"y":1500}"#;
+    poser(&mut app, "glucose_poser_texte", reponse);
+    let fleche = r#"{"id":"f9","source":"r8","cible":"r9","texte":"réponse"}"#;
+    poser(&mut app, "glucose_relier", fleche);
+    app.store.clear_selection();
+    assert!(app.store.partager_ce_canevas("a7"));
+    app.store.relier_a_la_salle(true);
+    let mut n = 0;
+    la_salle_repond(&mut app, &mut n, Vec::new());
+    app.consigner();
+    (app, n)
+}
+
+/// Bob pousse la réponse de 40 vers la droite.
+fn le_pas_de_bob(app: &GlucoseApp) -> GestePartage {
+    let pas = Deplacement {
+        board: app.store.project.active_board_id.clone(),
+        delta: (40.0, 0.0),
+        images: Vec::new(),
+        annotations: vec!["r9".into()],
+        bouts: Vec::new(),
+        folders: Vec::new(),
+    };
+    GestePartage {
+        editions: vec![EditionPartagee::Deplacement(pas)],
+    }
+}
+
+/// **Retiré parce qu'un autre a déplacé un de ses nœuds** (🐞 380), le rangement se dit, et un second « Ranger » reprend tout : ses
+/// nœuds ne sont pas sortis de leur fil par une main.
+#[test]
+fn ranger_380_retire_il_se_dit_et_se_refait() {
+    let (mut app, mut n) = un_fil_partage();
+    let r9 = boite(&app, "r9");
+    ranger(&mut app);
+    assert_eq!(boite(&app, "r9").left, boite(&app, "r8").left);
+    let bob = le_pas_de_bob(&app);
+    la_salle_repond(&mut app, &mut n, vec![bob]);
+    assert_eq!(
+        boite(&app, "r9").left,
+        r9.left + 40.0,
+        "le pas de Bob, seul"
+    );
+    let dit = "Quelqu'un a déplacé ces blocs en même temps. Clique encore sur « Ranger ».";
+    assert_eq!(
+        app.dire_les_rangements_retires(),
+        Some((dit.to_string(), None))
+    );
+    assert_eq!(app.dire_les_rangements_retires(), None, "une fois");
+    la_salle_repond(&mut app, &mut n, Vec::new());
+    app.consigner();
+    ranger(&mut app);
+    assert_eq!(boite(&app, "r9").left, boite(&app, "r8").left, "repris");
+    la_salle_repond(&mut app, &mut n, Vec::new());
+    assert_eq!(app.dire_les_rangements_retires(), None, "il reste");
+}
+
+/// **Un « Revenir » croisé se retire, et rend son bouton** : le fil est de nouveau rangé, plus le pas de Bob. Recliqué, la question
+/// revient, et la réponse reste où Bob l'a mise. « Ranger » reprend tout ensuite.
+#[test]
+fn ranger_380_un_revenir_retire_rend_son_bouton() {
+    let ecran = (1440.0, 900.0);
+    let (mut app, mut n) = un_fil_partage();
+    let r8 = boite(&app, "r8");
+    ranger(&mut app);
+    la_salle_repond(&mut app, &mut n, Vec::new());
+    let range = (boite(&app, "r8"), boite(&app, "r9"));
+    assert_ne!(range.0, r8);
+    appuyer_sur_revenir(&mut app, ecran);
+    assert_eq!(boite(&app, "r8"), r8);
+    let bob = le_pas_de_bob(&app);
+    la_salle_repond(&mut app, &mut n, vec![bob]);
+    app.dire_les_croisements(Vec::new(), 0);
+    assert_eq!(boite(&app, "r8"), range.0, "rangé de nouveau");
+    assert_eq!(boite(&app, "r9").left, range.1.left + 40.0);
+    let dit = app.ui.toast_message().expect("il le dit");
+    assert!(dit.ends_with("Clique encore sur « Revenir »."), "{dit}");
+    appuyer_sur_revenir(&mut app, ecran);
+    la_salle_repond(&mut app, &mut n, Vec::new());
+    assert_eq!(app.dire_les_rangements_retires(), None, "il reste");
+    assert_eq!(boite(&app, "r8"), r8);
+    assert_eq!(boite(&app, "r9").left, range.1.left + 40.0);
+    app.consigner();
+    ranger(&mut app);
+    assert_eq!(boite(&app, "r9").left, boite(&app, "r8").left, "repris");
+}
+
+/// **Un canevas à soi n'a pas changé** : « Revenir » y est un `Ctrl+Z`. Partagé, c'est un geste neuf, qu'un `Ctrl+Z` défait.
+#[test]
+fn ranger_380_partage_revenir_est_un_geste_neuf() {
+    let (mut app, mut n) = un_fil_partage();
+    let avant = (boite(&app, "r8"), boite(&app, "r9"));
+    ranger(&mut app);
+    let range = boite(&app, "r9");
+    appuyer_sur_revenir(&mut app, (360.0, 760.0));
+    assert_eq!((boite(&app, "r8"), boite(&app, "r9")), avant);
+    la_salle_repond(&mut app, &mut n, Vec::new());
+    assert!(app.executer(Commande::Annuler));
+    assert_eq!(boite(&app, "r9"), range);
+}
+
+/// **Le rangement remis est l'œuvre de la salle, pas d'une main** : une IA emmène ensuite la réponse, et « Ranger » la reprend.
+#[test]
+fn ranger_380_un_rangement_remis_n_est_pas_d_une_main() {
+    let (mut app, mut n) = un_fil_partage();
+    ranger(&mut app);
+    la_salle_repond(&mut app, &mut n, Vec::new());
+    appuyer_sur_revenir(&mut app, (1440.0, 900.0));
+    let bob = le_pas_de_bob(&app);
+    la_salle_repond(&mut app, &mut n, vec![bob]);
+    app.dire_les_croisements(Vec::new(), 0);
+    app.consigner();
+    poser(
+        &mut app,
+        "glucose_deplacer",
+        r#"{"id":"r9","x":20000,"y":3000}"#,
+    );
+    app.consigner();
+    ranger(&mut app);
+    assert_eq!(boite(&app, "r9").left, boite(&app, "r8").left);
+}

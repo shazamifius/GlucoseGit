@@ -15,6 +15,7 @@
 use super::agents::Maison;
 use super::cadre::encre_de;
 use super::choix::Choix;
+use super::journal::{Etiquette, Placeur};
 use super::membranes::{est_une_membrane, Emport};
 use super::pousser::{a_l_origine, pousser_les_voisins, Boite};
 use super::Store;
@@ -53,7 +54,7 @@ impl Store {
             }
             _ => {}
         }
-        self.end_live_edit();
+        self.end_live_edit_etiquete(Etiquette::Place(Placeur::Trier));
     }
 
     /// **Les membranes qu'« Ordonner » range** : celles de la sélection, sans celles qu'une autre

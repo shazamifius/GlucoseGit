@@ -37,6 +37,8 @@ pub struct Attentes {
     pub noeud: Option<crate::interactions::temps::CompteDuNoeud>,
     /// **Des rangements qui se calculent** (ORDRE-2), chacun sur son fil, qui réveille la boucle.
     pub ordres: Vec<crate::interactions::ordre::OrdreEnCours>,
+    /// **Mon dernier « Revenir » dans un canevas partagé** : retiré par la salle, il rend son bouton (🐞 380).
+    pub retour: Option<crate::ui::toast::ARevenir>,
     /// **Le document où les nœuds couchés ont été cherchés** (EXIF-1) : son identité, pour les
     /// chercher encore dans un autre qu'on ouvre.
     pub redresse_pour: String,
@@ -67,6 +69,7 @@ impl GlucoseApp {
         self.attentes.noeud = None;
         // L'IA qui attendait lit que sa demande est tombée : son canal se ferme.
         self.attentes.ordres.clear();
+        self.attentes.retour = None;
         self.dock_manager.temps.noeud = None;
     }
 

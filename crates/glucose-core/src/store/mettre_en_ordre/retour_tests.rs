@@ -5,7 +5,7 @@ use super::super::tests::{au_hasard, avec, boite, discussion, membrane, savoir, 
 use super::*;
 use crate::hasard::Hasard;
 use crate::store::agents::Refus;
-use crate::store::journal::Main;
+use crate::store::journal::{Main, Placeur};
 
 /// Range tout, et rend le tableau d'avant, ce qui a été fait, et son rang.
 fn ranger(s: &mut Store) -> (Board, Fait, u64) {
@@ -86,7 +86,7 @@ fn retour_595_tout_revient_en_un_geste() {
     let dernier = ecrits.last().and_then(|e| e.etiquette);
     assert_eq!(
         dernier,
-        Some(Etiquette::Retour),
+        Some(Etiquette::Place(Placeur::Revenir)),
         "pas un avis sur les places"
     );
     let ici = &s.project.boards[0];

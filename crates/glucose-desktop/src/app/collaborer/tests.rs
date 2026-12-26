@@ -5,8 +5,8 @@ use crate::ui::question::Question;
 use glucose_core::salle::lettre::Corps;
 use glucose_core::store::journal::par_propriete::Lecture;
 use glucose_core::store::journal::partage::Rencontre;
-use glucose_core::store::journal::Main;
-use glucose_core::store::Croisement;
+use glucose_core::store::journal::{Main, Placeur};
+use glucose_core::store::{Croisement, Retire};
 
 fn pair(nom: &str, couleur: u8, curseur: Option<(&str, f64, f64)>) -> Pair {
     Pair {
@@ -130,8 +130,12 @@ fn ranger_380_un_rangement_retire_se_dit_a_l_ecran() {
         let mut app = GlucoseApp::new();
         assert!(app.store.partager_ce_canevas("moi"));
         if let Some(p) = app.store.partage.as_mut() {
-            p.rangements.rendus = vec!["n".into()];
-            p.rangements.de_ma_main = ma_main;
+            p.rangements.retires.push(Retire {
+                par: Placeur::Ranger,
+                rendus: vec!["n".into()],
+                a_refaire: ma_main,
+                emporte: false,
+            });
         }
         app.dire_les_croisements(Vec::new(), 0);
         let dit = app.ui.toast_message().unwrap_or_default();

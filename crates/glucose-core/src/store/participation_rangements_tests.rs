@@ -2,10 +2,10 @@
 
 use super::super::tests::{depart, Salle};
 use crate::geometry::Rect;
-use crate::store::journal::Main;
-use crate::store::mettre_en_ordre::EnOrdre;
+use crate::store::journal::{Main, Placeur};
+use crate::store::mettre_en_ordre::{EnOrdre, Fait};
 use crate::store::Store;
-use crate::types::Annotation;
+use crate::types::{Annotation, BoardImage};
 
 const T: &str = "main";
 const NOMS: [&str; 4] = ["m", "un", "deux", "trois"];
@@ -43,8 +43,8 @@ fn finir(salle: &mut Salle, tous: &mut [Store]) {
     }
 }
 
-/// « Ranger » : les notes en colonne à `x`, et le cadre retaillé.
-fn ranger(s: &mut Store, x: f64) {
+/// « Ranger » : les notes en colonne à `x`, et le cadre retaillé. Rend de quoi en revenir, et son rang.
+fn ranger(s: &mut Store, x: f64) -> (Fait, u64) {
     let vers = |k: usize, r: Rect| match k {
         0 => Rect::new(r.left, r.top, 700.0, 500.0),
         _ => Rect::new(x, 5000.0 + 250.0 * k as f64, r.width, r.height),
@@ -57,7 +57,9 @@ fn ranger(s: &mut Store, x: f64) {
         ..EnOrdre::default()
     };
     s.partager_les_gestes();
-    assert!(s.appliquer_l_ordre(T, &ordre));
+    let rang = s.rang_d_annulation() + 1;
+    let fait = s.appliquer_l_ordre_a_revenir(T, &ordre).expect("posé");
+    (fait, rang)
 }
 
 fn glisser(s: &mut Store, id: &str, dx: f64) {
@@ -68,10 +70,11 @@ fn glisser(s: &mut Store, id: &str, dx: f64) {
     s.end_live_edit();
 }
 
-/// Les nœuds rendus, et si c'était de ma main.
+/// Les nœuds rendus, et s'il y a quelque chose à refaire de ma main.
 fn dit(s: &Store) -> (usize, bool) {
-    let r = &s.partage.as_ref().expect("partagé").rangements;
-    (r.rendus.len(), r.de_ma_main)
+    let r = &s.partage.as_ref().expect("partagé").rangements.retires;
+    let rendus = r.iter().map(|r| r.rendus.len()).sum();
+    (rendus, r.iter().any(|r| r.a_refaire))
 }
 
 /// **Deux rangements au même moment n'en font qu'un**, pareils ou différents : le premier numéroté reste. `Ctrl+Z` chez le premier
@@ -214,4 +217,100 @@ fn ranger_380_une_ia_qui_range_signe_son_retrait() {
     assert_eq!(dit(&tous[1]), (3, false));
     let signe = salle.lettres.last().map(|(_, s)| s.main.clone());
     assert_eq!(signe, Some(Main::Agent("Une IA".into())));
+}
+
+/// **Un « Revenir » croisé se retire tout entier**, et mon « Ranger » reste : le rangement est de nouveau là, plus le pas de
+/// l'autre. Recliqué, il revient ; ce que l'autre a déplacé reste où il l'a mis.
+#[test]
+fn ranger_380_un_revenir_croise_se_retire() {
+    let (mut salle, mut tous) = scene(2);
+    let avant = boites(&tous[1]);
+    let (fait, rang) = ranger(&mut tous[1], 9000.0);
+    finir(&mut salle, &mut tous);
+    glisser(&mut tous[0], "un", 40.0);
+    let range = boites(&tous[0]);
+    tous[1].revenir_d_un_ordre(&fait, rang).expect("un retour");
+    assert_eq!(boites(&tous[1]), avant);
+    finir(&mut salle, &mut tous);
+    assert_eq!(boites(&tous[1]), range);
+    let retires = &tous[1]
+        .partage
+        .as_ref()
+        .expect("partagé")
+        .rangements
+        .retires;
+    let vus: Vec<_> = (retires.iter())
+        .map(|r| (r.par, r.a_refaire, r.emporte))
+        .collect();
+    assert_eq!(vus, [(Placeur::Revenir, true, false)]);
+    tous[1].revenir_d_un_ordre(&fait, rang).expect("recliqué");
+    finir(&mut salle, &mut tous);
+    let mut voulu = avant;
+    voulu[1] = range[1];
+    assert_eq!(boites(&tous[0]), voulu);
+    assert!(tous[1].undo() && tous[1].undo(), "le retour, le rangement");
+    assert!(!tous[1].undo(), "le retour retiré n'est plus dans la pile");
+    finir(&mut salle, &mut tous);
+}
+
+/// **Rangé, puis revenu, avant le retour de ma première lettre** : le rangement croisé emporte son « Revenir », même quand l'autre
+/// a déplacé un nœud que « Revenir » laissait. On est revenu, il n'y a rien à redire. Défait par `Ctrl+Z` une fois ou deux, pareil.
+#[test]
+fn ranger_380_un_rangement_retire_emporte_son_revenir() {
+    for (a_moi, defaits) in [(0.0, 0), (500.0, 0), (0.0, 1), (0.0, 2)] {
+        let (mut salle, mut tous) = scene(2);
+        let mut voulu = boites(&tous[0]);
+        glisser(&mut tous[0], "un", 40.0);
+        let (fait, rang) = ranger(&mut tous[1], 9000.0);
+        if a_moi != 0.0 {
+            glisser(&mut tous[1], "un", a_moi);
+        }
+        tous[1].revenir_d_un_ordre(&fait, rang).expect("un retour");
+        for _ in 0..defaits {
+            assert!(tous[1].undo());
+        }
+        finir(&mut salle, &mut tous);
+        voulu[1].left += 40.0 + a_moi;
+        assert_eq!(boites(&tous[0]), voulu, "{a_moi}, {defaits} Ctrl+Z");
+        assert_eq!(
+            dit(&tous[1]).1,
+            defaits == 1,
+            "seul le rangement qu'il voulait se redemande"
+        );
+        assert_eq!(tous[1].undo(), a_moi != 0.0, "à défaire : mon glisser");
+        finir(&mut salle, &mut tous);
+    }
+}
+
+/// **« Trier » suit la même règle** : deux au même moment, le premier numéroté reste, places et tailles.
+#[test]
+fn ranger_380_deux_tris_n_en_font_qu_un() {
+    let (mut salle, mut tous) = scene(2);
+    let noms = ["i", "j", "k"];
+    for (k, id) in noms.into_iter().enumerate() {
+        let photo = BoardImage::new(id, 20_000.0 + 700.0 * k as f64, 0.0, 300.0, 200.0);
+        tous[0].add_image(T, photo);
+    }
+    finir(&mut salle, &mut tous);
+    let ou = |s: &Store| noms.map(|id| s.image(T, id).expect("là").bounds());
+    let trier = |s: &mut Store, pas: f64, taille: f64| {
+        s.partager_les_gestes();
+        let places: Vec<_> = (noms.iter().enumerate())
+            .map(|(k, id)| (id.to_string(), 30_000.0, pas * k as f64, taille, taille))
+            .collect();
+        s.poser_le_rangement(T, &places, false);
+    };
+    trier(&mut tous[0], 400.0, 250.0);
+    let voulu = ou(&tous[0]);
+    trier(&mut tous[1], 900.0, 150.0);
+    finir(&mut salle, &mut tous);
+    assert_eq!((ou(&tous[0]), ou(&tous[1])), (voulu, voulu));
+    let retires = &tous[1]
+        .partage
+        .as_ref()
+        .expect("partagé")
+        .rangements
+        .retires;
+    assert_eq!(retires.len(), 1);
+    assert!(retires[0].par == Placeur::Trier && retires[0].a_refaire);
 }

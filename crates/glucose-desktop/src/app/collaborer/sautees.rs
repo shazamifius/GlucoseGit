@@ -3,6 +3,7 @@
 use super::croisements::ce_qui_n_a_pas_tenu;
 use super::CanevasPartage;
 use crate::app::GlucoseApp;
+use crate::ui::toast::Toast;
 use glucose_core::store::journal::partage::Rencontre;
 use glucose_core::store::Croisement;
 
@@ -85,11 +86,7 @@ impl GlucoseApp {
 
     /// **Ce que les autres viennent de changer ici** : une membrane revenue parce qu'un de mes rideaux personnels y vit,
     /// puis ce qui n'a pas tenu. D'elle, la rencontre dirait qu'on l'a remplacée : elle se tait.
-    pub(in crate::app) fn dire_les_croisements(
-        &mut self,
-        mut croises: Vec<Croisement>,
-        defaits: usize,
-    ) {
+    pub(crate) fn dire_les_croisements(&mut self, mut croises: Vec<Croisement>, defaits: usize) {
         let p = self.store.partage.as_mut();
         let revenues = p.map_or_else(Vec::new, |p| std::mem::take(&mut p.portes_reposees));
         croises.retain(
@@ -98,13 +95,16 @@ impl GlucoseApp {
         let porte = (!revenues.is_empty()).then(|| PORTE_REPOSEE.to_string());
         let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits, &self.ui.clavier);
         let rideaux = self.dire_les_rideaux();
-        let range = self.dire_les_rangements_retires();
+        let (range, bouton) = self.dire_les_rangements_retires().unzip();
         let phrases: Vec<String> = (porte.into_iter().chain(reste))
             .chain(range)
             .chain(rideaux)
             .collect();
-        if !phrases.is_empty() {
-            self.ui.show_toast_a_lire(phrases.join("\n"));
+        let dit = phrases.join("\n");
+        match bouton.flatten() {
+            Some(b) => self.ui.current_toast = Some(Toast::a_revenir(dit, b)),
+            None if !dit.is_empty() => self.ui.show_toast_a_lire(dit),
+            None => {}
         }
     }
 }

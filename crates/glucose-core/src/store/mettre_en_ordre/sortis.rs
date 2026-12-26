@@ -27,12 +27,16 @@ pub fn dit_le_rangement(fils: usize) -> String {
 /// les nœuds qu'il a ramenés ne sont pas sortis de leur fil par une main, et « Ranger » les reprend.
 pub const RANGEMENT_DEFAIT: &str = "Rangement défait";
 
+/// **La ligne d'un « Revenir » qui se retire** (🐞 380) : le rangement est de nouveau là, sans qu'une main ait rien déplacé.
+pub const RANGEMENT_REMIS: &str = "Rangement remis";
+
 /// Cet écrit est-il celui d'un rangement, ou de son retour ? Il n'est pas une correction : une IA qui relit ce que l'humain a
 /// changé l'écarte.
 pub fn est_un_rangement(auteur: Option<&Auteur>, texte: &str) -> bool {
     let nombre = texte.split(' ').next().and_then(|n| n.parse().ok());
     auteur.is_some_and(|a| a.agent && a.nom == L_IA_DE_GLUCOSE)
-        && (texte == RANGEMENT_DEFAIT || nombre.is_some_and(|n| dit_le_rangement(n) == texte))
+        && ([RANGEMENT_DEFAIT, RANGEMENT_REMIS].contains(&texte)
+            || nombre.is_some_and(|n| dit_le_rangement(n) == texte))
 }
 
 /// **Les nœuds hors de la colonne de leur fil** : neufs, ou sortis. L'histoire ne se lit que s'il y en a.

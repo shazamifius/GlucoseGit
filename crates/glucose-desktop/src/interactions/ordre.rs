@@ -12,8 +12,10 @@ use crate::ui::toast::{ARevenir, Toast};
 use glucose_core::geometry::Rect;
 use glucose_core::persist::histoire;
 use glucose_core::store::agents::Refus;
+use glucose_core::store::journal::Placeur;
 use glucose_core::store::mettre_en_ordre::{
-    calculer, dit_le_rangement, hors_de_leur_fil, sortis, EnOrdre, Retour, Savoir, RANGEMENT_DEFAIT,
+    calculer, dit_le_rangement, hors_de_leur_fil, sortis, EnOrdre, Retour, Savoir,
+    RANGEMENT_DEFAIT, RANGEMENT_REMIS,
 };
 use glucose_core::types::{Board, Viewport};
 use std::path::Path;
@@ -21,9 +23,15 @@ use std::sync::mpsc;
 
 const ESSAIS: u8 = 3;
 
-/// Mon rangement s'est retiré : elle dit ce qu'on sait, pas qui rangeait.
-const RANGEMENT_CROISE: &str =
-    "Quelqu'un a déplacé ces blocs en même temps. Clique encore sur « Ranger ».";
+/// Mon rangement s'est retiré : la phrase dit ce qu'on sait, pas qui rangeait, et sur quel bouton recliquer.
+fn croise(par: Placeur) -> String {
+    let bouton = match par {
+        Placeur::Ranger => "Ranger",
+        Placeur::Revenir => "Revenir",
+        Placeur::Trier => "Trier",
+    };
+    format!("Quelqu'un a déplacé ces blocs en même temps. Clique encore sur « {bouton} ».")
+}
 
 /// Un rangement qui se calcule.
 pub struct OrdreEnCours {
@@ -143,18 +151,29 @@ impl GlucoseApp {
         }
     }
 
-    /// **Un rangement que la salle a mis après un autre déplacement vient de se retirer** (🐞 380) : l'écrit qui le défait, pour que
-    /// « Ranger » reprenne ses nœuds, et la phrase, si c'était ma main. Le bouton « Revenir » part avec elle : il n'y a plus rien
-    /// dont revenir.
-    pub(crate) fn dire_les_rangements_retires(&mut self) -> Option<String> {
-        let r = &mut self.store.partage.as_mut()?.rangements;
-        let rendus = std::mem::take(&mut r.rendus);
-        let ma_main = std::mem::take(&mut r.de_ma_main);
-        if rendus.is_empty() {
-            return None;
+    /// **Un rangement que la salle a mis après un autre déplacement vient de se retirer** (🐞 380) : l'écrit qui le raconte, pour que
+    /// « Ranger » reprenne ses nœuds, et la phrase, si c'était ma main. Un « Revenir » retiré rend son bouton ; de tout autre, il
+    /// n'y a plus rien dont revenir.
+    pub(crate) fn dire_les_rangements_retires(&mut self) -> Option<(String, Option<ARevenir>)> {
+        let retires = std::mem::take(&mut self.store.partage.as_mut()?.rangements.retires);
+        let mut a_dire = None;
+        for r in retires {
+            let remis = r.par == Placeur::Revenir && !r.emporte;
+            let ecrit = if remis {
+                RANGEMENT_REMIS
+            } else {
+                RANGEMENT_DEFAIT
+            };
+            self.ecrire_sur_ce_geste(&r.rendus, ecrit);
+            let retour = match r.par {
+                Placeur::Revenir => self.attentes.retour.take(),
+                _ => None,
+            };
+            if r.a_refaire {
+                a_dire = Some((croise(r.par), retour.filter(|_| remis)));
+            }
         }
-        self.ecrire_sur_ce_geste(&rendus, RANGEMENT_DEFAIT);
-        ma_main.then(|| RANGEMENT_CROISE.to_string())
+        a_dire
     }
 
     fn poser_l_ordre(&mut self, o: OrdreEnCours, ordre: Option<EnOrdre>) {
@@ -209,7 +228,8 @@ impl GlucoseApp {
 
     /// **Le bouton « Revenir »** (REVENIR-1) : le rangement que le message raconte se défait. Rien n'a été écrit depuis, c'est un
     /// `Ctrl+Z`, que `Ctrl+Y` refait. Une IA a écrit entre-temps, c'est un geste neuf : ce que personne n'a posé ailleurs
-    /// reprend sa place, le reste ne bouge pas (REVENIR-2, fiche 595).
+    /// reprend sa place, le reste ne bouge pas (REVENIR-2, fiche 595). Dans un canevas partagé, c'en est toujours un : il ne vaut
+    /// que pour ce qu'il a lu, et peut se retirer (🐞 380).
     ///
     /// **La vue ne revient que s'il ne voit plus rien** (fiche 596) : le rangement l'avait emmenée voir ses colonnes, et tout en
     /// est reparti. Tant qu'un nœud reste sous ses yeux, elle ne bouge pas. `Alt+Z` y repart.
@@ -218,7 +238,8 @@ impl GlucoseApp {
         let tableau = rangement.fait.tableau().to_string();
         let ici = self.store.project.active_board_id == tableau;
         let vue = rangement.vue.filter(|_| ici);
-        if self.store.rang_d_annulation() == rangement.rang {
+        let a_deux = self.store.partage.is_some();
+        if !a_deux && self.store.rang_d_annulation() == rangement.rang {
             self.annuler();
             self.retrouver_la_vue(vue);
             return;
@@ -234,6 +255,7 @@ impl GlucoseApp {
                 .show_toast("Ce tableau n'est plus là : rien n'a bougé".to_string());
             return self.sonder();
         };
+        self.attentes.retour = a_deux.then(|| rangement.clone());
         if !retour.en_fil.is_empty() {
             self.ecrire_sur_ce_geste(&retour.en_fil, RANGEMENT_DEFAIT);
         }
@@ -412,3 +434,7 @@ fn ce_qui_est_fait(ordre: &EnOrdre) -> String {
 #[cfg(test)]
 #[path = "ordre_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "ordre_a_deux_tests.rs"]
+mod a_deux;

@@ -70,8 +70,7 @@ impl Store {
                 continue; // Déjà appliqué : la salle le répète, on ne le rejoue pas.
             }
             p.confirme = a.n;
-            let pose = p.realises.get(&a.id);
-            perimes.extend(p.rangements.revenu(&a, &p.en_attente, pose));
+            perimes.extend(p.rangements.revenu(&a, &p.en_attente, &p.realises));
             // Le mien, revenu, reconnu par son nom et non par sa place (🐞 83, fiche 337).
             match p.en_attente.iter().position(|(id, ..)| *id == a.id) {
                 Some(0) => {

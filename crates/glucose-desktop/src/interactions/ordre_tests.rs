@@ -2,9 +2,6 @@
 
 use super::*;
 use glucose_core::geometry::Rect;
-use glucose_core::store::journal::partage::{Deplacement, EditionPartagee, GestePartage};
-use glucose_core::store::journal::Main;
-use glucose_core::store::{Arrivee, Envoi};
 use glucose_core::types::Annotation;
 use glucose_core::types::Viewport;
 
@@ -20,12 +17,12 @@ fn ia(app: &mut GlucoseApp, outil: &str, arguments: &str) -> Result<Json, String
     })
 }
 
-fn poser(app: &mut GlucoseApp, outil: &str, a: &str) {
+pub(super) fn poser(app: &mut GlucoseApp, outil: &str, a: &str) {
     ia(app, outil, a).expect("posé");
 }
 
 /// Une question à lui, la réponse d'une IA à l'autre bout de la membrane.
-fn app() -> GlucoseApp {
+pub(super) fn app() -> GlucoseApp {
     let mut app = GlucoseApp::new();
     let b = app.store.project.active_board_id.clone();
     app.store.remove_annotations(&b, &["welcome-card"]);
@@ -53,7 +50,7 @@ fn app() -> GlucoseApp {
     app
 }
 
-fn boite(app: &GlucoseApp, id: &str) -> Rect {
+pub(super) fn boite(app: &GlucoseApp, id: &str) -> Rect {
     let b = app.store.project.active_board_id.clone();
     app.store.project.annotation(&b, id).expect(id).bounds()
 }
@@ -159,7 +156,7 @@ fn ranger_594_une_copie_d_avant_repart_puis_se_fait_sur_place() {
 }
 
 /// Le message affiché a été vu, et la main appuie au milieu de son bouton.
-fn appuyer_sur_revenir(app: &mut GlucoseApp, (l, h): (f32, f32)) {
+pub(super) fn appuyer_sur_revenir(app: &mut GlucoseApp, (l, h): (f32, f32)) {
     let vu = app.ui.current_toast.as_ref().expect("un message");
     vu.montrer();
     let visible = app.ui.ecran_visible((l, h));
@@ -266,84 +263,6 @@ fn ranger_596_ce_qui_est_revenu_se_range_encore() {
     app.consigner();
     ranger(&mut app);
     assert_eq!(boite(&app, "r9").left, boite(&app, "r8").left, "repris");
-}
-
-/// Ce qui est parti revient numéroté, comme la salle le ferait, après ces lettres d'un autre.
-fn la_salle_repond(app: &mut GlucoseApp, n: &mut u64, des_autres: Vec<GestePartage>) {
-    app.store.partager_les_gestes();
-    let mut lettres: Vec<_> = (des_autres.into_iter().enumerate())
-        .map(|(k, g)| (format!("k3-{n}-{k}"), g))
-        .collect();
-    for s in app.store.prendre_les_sortants() {
-        match s.envoi {
-            Envoi::Geste(g) => lettres.push((s.id, g)),
-            Envoi::Base(_) => lettres.push((s.id, GestePartage::default())),
-            Envoi::Ecrit { .. } => {}
-        }
-    }
-    for (id, geste) in lettres {
-        *n += 1;
-        let main = Main::Participant {
-            nom: "Bob".into(),
-            marque: "k3".into(),
-        };
-        app.store.recevoir(Arrivee {
-            n: *n,
-            id,
-            main,
-            geste,
-        });
-    }
-    app.store.appliquer_les_arrivees();
-}
-
-/// **Retiré parce qu'un autre a déplacé un de ses nœuds** (🐞 380), le rangement se dit, et un second « Ranger » reprend tout : ses
-/// nœuds ne sont pas sortis de leur fil par une main.
-#[test]
-fn ranger_380_retire_il_se_dit_et_se_refait() {
-    let mut app = app();
-    let b = app.store.project.active_board_id.clone();
-    let question = Annotation::text("r8", 9000.0, 0.0, "Pourquoi la nuit est noire ?");
-    app.store.add_annotation(&b, question);
-    let reponse = r#"{"id":"r9","texte":"Le paradoxe d'Olbers.","x":12000,"y":1500}"#;
-    poser(&mut app, "glucose_poser_texte", reponse);
-    let fleche = r#"{"id":"f9","source":"r8","cible":"r9","texte":"réponse"}"#;
-    poser(&mut app, "glucose_relier", fleche);
-    app.store.clear_selection();
-    assert!(app.store.partager_ce_canevas("a7"));
-    app.store.relier_a_la_salle(true);
-    let mut n = 0;
-    la_salle_repond(&mut app, &mut n, Vec::new());
-    app.consigner();
-    let r9 = boite(&app, "r9");
-    ranger(&mut app);
-    assert_eq!(boite(&app, "r9").left, boite(&app, "r8").left);
-    let pas = Deplacement {
-        board: b,
-        delta: (40.0, 0.0),
-        images: Vec::new(),
-        annotations: vec!["r9".into()],
-        bouts: Vec::new(),
-        folders: Vec::new(),
-    };
-    let editions = vec![EditionPartagee::Deplacement(pas)];
-    la_salle_repond(&mut app, &mut n, vec![GestePartage { editions }]);
-    assert_eq!(
-        boite(&app, "r9").left,
-        r9.left + 40.0,
-        "le pas de Bob, seul"
-    );
-    assert_eq!(
-        app.dire_les_rangements_retires().as_deref(),
-        Some(RANGEMENT_CROISE)
-    );
-    assert_eq!(app.dire_les_rangements_retires(), None, "une fois");
-    la_salle_repond(&mut app, &mut n, Vec::new());
-    app.consigner();
-    ranger(&mut app);
-    assert_eq!(boite(&app, "r9").left, boite(&app, "r8").left, "repris");
-    la_salle_repond(&mut app, &mut n, Vec::new());
-    assert_eq!(app.dire_les_rangements_retires(), None, "il reste");
 }
 
 /// **La vue ne revient que s'il ne voit plus rien** : là où il s'est mis pour regarder la réponse, elle est repartie, et la
@@ -516,7 +435,7 @@ fn glisser(app: &mut GlucoseApp, id: &str, (dx, dy): (f64, f64)) {
     app.store.clear_selection();
 }
 
-fn ranger(app: &mut GlucoseApp) {
+pub(super) fn ranger(app: &mut GlucoseApp) {
     app.executer(Commande::Ranger);
     attendre(app);
 }

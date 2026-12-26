@@ -47,6 +47,7 @@ use crate::hash::{hex_of, sha256};
 use crate::types::Project;
 use file::{etat_present_de, pose_un_tableau, rebaser, retraits_en_squelette, EnAttente};
 use rangements::Rangements;
+pub use rangements::Retire;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 /// **Ce qui part** : la base du canevas, une fois, puis des gestes.
@@ -405,10 +406,13 @@ impl Store {
                 continue;
             }
             p.empiler(geste.inverse(), etiquette);
-            let range = (etiquette == Some(Etiquette::Rangement)).then(|| geste.clone());
+            let place_par = match etiquette {
+                Some(Etiquette::Place(qui)) => Some((qui, main.clone(), geste.clone())),
+                _ => None,
+            };
             if let Some(nom) = p.envoyer(main, geste, (&ici, (appareil, proprietaire.as_deref()))) {
-                if let Some(range) = range {
-                    p.rangements.partir(&nom, &range);
+                if let Some((qui, main, geste)) = place_par {
+                    p.rangements.partir(&nom, (qui, main), &geste);
                 }
                 journal.nommer_dans_la_salle(place, nom);
             }

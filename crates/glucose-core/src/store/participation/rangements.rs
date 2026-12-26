@@ -1,8 +1,12 @@
-//! **Un rangement ne vaut que pour ce qu'il a lu** (RANGER-A-DEUX, 🐞 380). Deux « Ranger » au même moment : un déplacement voyage
-//! comme un pas, les deux pas s'ajoutaient, et la discussion rangée se retrouvait éparpillée, chez tous.
+//! **Une main donne un pas, et les pas s'ajoutent. Une machine donne une place, et cette place ne vaut que pour ce qu'elle a lu**
+//! (RANGER-A-DEUX, 🐞 380). Deux « Ranger » au même moment : un déplacement voyage comme un pas, les deux pas s'ajoutaient, et la
+//! discussion rangée se retrouvait éparpillée, chez tous. « Ranger », « Revenir » et « Trier » suivent ici la même règle.
 //!
 //! **La règle** : ma lettre revient numérotée. Si celles que la salle a mises avant elle ont déplacé un nœud que mon rangement
 //! déplace, il part d'une place qui n'est plus la bonne : il se retire, tout entier. À trois, le premier numéroté reste.
+//!
+//! **Il emporte ceux d'après** : un « Revenir » a lu les places de mon « Ranger ». Ils se retirent ensemble, le dernier d'abord, et
+//! rendent ce qu'on voyait avant, plus le pas de l'autre.
 //!
 //! **La lettre ne se relit pas autrement** : celui qui a rangé envoie une lettre de plus, que toutes les versions jouent pareil.
 //!
@@ -14,10 +18,10 @@ use crate::monde::pas::PAS;
 use crate::store::journal::par_propriete::ParPropriete;
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
 use crate::store::journal::reste_ici::tableaux_d_ici;
-use crate::store::journal::{Edit, Main, Slot};
+use crate::store::journal::{Edit, Main, Placeur, Slot};
 use crate::store::Store;
 use crate::types::{Annotation, Project};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 /// De combien chaque nœud a bougé, par son tableau et son nom.
 type LesPas = HashMap<(String, String), (f64, f64)>;
@@ -26,26 +30,39 @@ type LesPas = HashMap<(String, String), (f64, f64)>;
 #[derive(Debug, Clone)]
 struct EnRoute {
     lettre: String,
+    par: (Placeur, Main),
     pas: LesPas,
     /// Ce que les lettres d'avant la mienne ont fait à ces nœuds, depuis.
     depuis: LesPas,
+    /// Mon `Ctrl+Z` l'a déjà défait : la lettre qui le défait est en route.
+    defait: bool,
 }
 
-/// Mes rangements en route, et ce qu'il reste à dire de ceux qui se sont retirés.
+/// **Un rangement qui vient de se retirer**, tel que l'écran l'apprend.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Retire {
+    pub par: Placeur,
+    /// Les nœuds qu'il rend : l'écrit qui le défait les nomme.
+    pub rendus: Vec<String>,
+    /// De ma main, pas d'une IA, et ce que je voulais n'est pas là : c'est sur ce bouton qu'il faut recliquer.
+    pub a_refaire: bool,
+    /// Un rangement d'avant l'a emporté avec lui.
+    pub emporte: bool,
+}
+
+/// Mes rangements en route, et ceux qui se sont retirés sans qu'on l'ait encore dit.
 #[derive(Debug, Clone, Default)]
 pub struct Rangements {
     en_route: Vec<EnRoute>,
-    /// Les nœuds qu'un rangement retiré vient de rendre : l'écrit qui le défait les nomme.
-    pub rendus: Vec<String>,
-    /// Un de ceux-là était de ma main, pas d'une IA.
-    pub de_ma_main: bool,
+    pub retires: Vec<Retire>,
 }
 
-/// Un rangement à retirer : ce qui le défait, et qui l'avait fait.
+/// Un rangement à retirer : ce qui le défait, et ce qu'il y a à en dire.
 pub(super) struct Perime {
     retour: GestePartage,
     pas: LesPas,
     main: Main,
+    dit: Retire,
 }
 
 /// Ce geste déplace-t-il quelque chose ? Un nœud change de place par un pas, ou par sa case quand sa taille change aussi.
@@ -104,12 +121,32 @@ fn les_memes(a: &LesPas, b: &LesPas, sens: f64) -> bool {
 
 impl Rangements {
     /// Mon rangement part sous ce nom.
-    pub(super) fn partir(&mut self, lettre: &str, geste: &GestePartage) {
+    pub(super) fn partir(&mut self, lettre: &str, par: (Placeur, Main), geste: &GestePartage) {
         self.en_route.push(EnRoute {
             lettre: lettre.to_string(),
+            par,
             pas: les_pas(geste),
             depuis: LesPas::new(),
+            defait: false,
         });
+    }
+
+    /// Mon `Ctrl+Z` vient de jouer ce pas de ma pile, ou mon `Ctrl+Y` : était-ce un rangement en route ? La pile défait le dernier
+    /// d'abord, et refait dans l'autre sens.
+    pub(super) fn suivre_la_pile(&mut self, joue: &GestePartage, en_arriere: bool) {
+        if self.en_route.is_empty() {
+            return;
+        }
+        let pas = les_pas(joue);
+        let sens = if en_arriere { -1.0 } else { 1.0 };
+        let est = |r: &&mut EnRoute| r.defait != en_arriere && les_memes(&pas, &r.pas, sens);
+        let r = match en_arriere {
+            true => self.en_route.iter_mut().rev().find(est),
+            false => self.en_route.iter_mut().find(est),
+        };
+        if let Some(r) = r {
+            r.defait = en_arriere;
+        }
     }
 
     /// La lettre d'un autre s'applique avant les miennes.
@@ -127,38 +164,74 @@ impl Rangements {
         }
     }
 
-    /// Cette lettre à moi revient numérotée. Était-ce un rangement, et l'a-t-on croisé ? `file` : mes lettres en attente, elle
-    /// comprise ; `pose` : ce qu'elle a vraiment fait ici.
-    ///
-    /// Déjà défait par mon `Ctrl+Z`, il n'y a rien de plus à retirer : la lettre qui le défait est en route.
+    /// Cette lettre à moi revient numérotée. Était-ce un rangement, et l'a-t-on croisé ? Rend tout ce qui se retire, le dernier
+    /// d'abord. `file` : mes lettres en attente, elle comprise ; `poses` : ce que chacune a vraiment fait ici.
     pub(super) fn revenu(
         &mut self,
         lettre: &Arrivee,
         file: &VecDeque<EnAttente>,
-        pose: Option<&GestePartage>,
-    ) -> Option<Perime> {
-        let k = self.en_route.iter().position(|r| r.lettre == lettre.id)?;
+        poses: &HashMap<String, GestePartage>,
+    ) -> Vec<Perime> {
+        let Some(k) = self.en_route.iter().position(|r| r.lettre == lettre.id) else {
+            return Vec::new();
+        };
         let r = self.en_route.remove(k);
         if !r.depuis.values().any(|p| bouge(*p)) {
-            return None;
+            return Vec::new();
         }
-        let (mut defaits, mut refaits) = (0, 0);
-        for part in file.iter().skip_while(|l| l.0 != lettre.id).skip(1) {
-            let pas = les_pas(&part.3);
-            defaits += usize::from(les_memes(&pas, &r.pas, -1.0));
-            refaits += usize::from(les_memes(&pas, &r.pas, 1.0));
-        }
-        let main = file.iter().find(|l| l.0 == lettre.id)?.1.clone();
-        let retour = match defaits > refaits {
-            true => GestePartage::default(),
-            false => pose.unwrap_or(&lettre.geste).inverse(),
+        let chaine = self.avec_ceux_d_apres(k, r);
+        let a_refaire = a_refaire(&chaine);
+        let retour = |r: &EnRoute| {
+            let envoye = || file.iter().find(|l| l.0 == r.lettre).map(|l| &l.3);
+            // Déjà défait par mon `Ctrl+Z`, il n'y a rien de plus à retirer : la lettre qui le défait est en route.
+            let pose = (poses.get(&r.lettre).or_else(envoye)).filter(|_| !r.defait);
+            pose.map(GestePartage::inverse).unwrap_or_default()
         };
-        Some(Perime {
-            retour,
-            pas: r.pas,
-            main,
-        })
+        (chaine.into_iter().enumerate().rev())
+            .map(|(rang, r)| Perime {
+                retour: retour(&r),
+                dit: Retire {
+                    par: r.par.0,
+                    rendus: r.pas.keys().map(|(_, id)| id.clone()).collect(),
+                    a_refaire: a_refaire == Some(rang),
+                    emporte: rang > 0,
+                },
+                pas: r.pas,
+                main: r.par.1,
+            })
+            .collect()
     }
+
+    /// Ce rangement, et ceux de rang `k` et plus qui ont lu une place qu'il retire. Déjà défait, il n'en retire aucune.
+    fn avec_ceux_d_apres(&mut self, k: usize, premier: EnRoute) -> Vec<EnRoute> {
+        let noeuds = |r: &EnRoute| match r.defait {
+            true => Vec::new(),
+            false => r.pas.keys().cloned().collect(),
+        };
+        let mut retires: HashSet<(String, String)> = noeuds(&premier).into_iter().collect();
+        let mut chaine = vec![premier];
+        for r in self.en_route.split_off(k) {
+            if r.pas.keys().any(|n| retires.contains(n)) {
+                retires.extend(noeuds(&r));
+                chaine.push(r);
+            } else {
+                self.en_route.push(r);
+            }
+        }
+        chaine
+    }
+}
+
+/// Dans cette chaîne qui se retire, le rang de celui que je voulais voir à l'écran : un « Revenir » annule celui d'avant, et
+/// ensemble ils n'ont rien à redire. Une IA n'a pas de bouton.
+fn a_refaire(chaine: &[EnRoute]) -> Option<usize> {
+    let mut voulus = Vec::new();
+    for (rang, r) in chaine.iter().enumerate().filter(|(_, r)| !r.defait) {
+        if r.par.0 != Placeur::Revenir || voulus.pop().is_none() {
+            voulus.push(rang);
+        }
+    }
+    (voulus.pop()).filter(|rang| chaine[*rang].par.1 == Main::Humain)
 }
 
 /// Cette case, si personne n'a changé depuis ce qu'elle rendrait.
@@ -209,8 +282,7 @@ impl Store {
                 continue;
             }
             let ici = tableaux_d_ici(project, None);
-            p.rangements.de_ma_main |= perime.main == Main::Humain;
-            (p.rangements.rendus).extend(perime.pas.into_keys().map(|(_, id)| id));
+            p.rangements.retires.push(perime.dit);
             let nom = p.envoyer(
                 perime.main.clone(),
                 realisee.a_partager(project),

@@ -9,7 +9,7 @@
 //! touche, un fil à cheval sur deux membranes, le dedans d'un rideau (il vit sur un autre tableau).
 
 use super::colonnes::ADisposer;
-use super::journal::{Bouts, Edit, Etiquette, Slot, Transaction, HUMAIN};
+use super::journal::{Bouts, Edit, Etiquette, Placeur, Slot, Transaction, HUMAIN};
 use super::Store;
 use crate::geometry::Rect;
 use crate::persist::histoire::L_IA_DE_GLUCOSE;
@@ -27,7 +27,9 @@ mod sortis;
 pub use fils::{les_discussions, REPONSE};
 pub use plan::{calculer, Savoir};
 pub use retour::{Fait, Retour};
-pub use sortis::{dit_le_rangement, est_un_rangement, hors_de_leur_fil, sortis, RANGEMENT_DEFAIT};
+pub use sortis::{
+    dit_le_rangement, est_un_rangement, hors_de_leur_fil, sortis, RANGEMENT_DEFAIT, RANGEMENT_REMIS,
+};
 
 /// Le rangement d'un tableau, calculé : rien n'a encore bougé.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -141,7 +143,7 @@ impl Store {
                 let mut origines = vec![(m.clone(), *avant)];
                 self.pousser_en_ecrivant(board_id, &mut origines, m);
             }
-            self.end_live_edit_etiquete(Etiquette::Rangement);
+            self.end_live_edit_etiquete(Etiquette::Place(Placeur::Ranger));
         }
         true
     }
