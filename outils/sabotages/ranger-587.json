@@ -464,8 +464,8 @@
  {
   "nom": "ORDRE — un « Ranger » passe pour une correction de l'humain",
   "fichier": "crates/glucose-core/src/store/mettre_en_ordre.rs",
-  "avant": "self.end_live_edit_etiquete(Etiquette::Rangement);",
-  "apres": "{ let _ = Etiquette::Rangement; self.end_live_edit(); }",
+  "avant": "self.end_live_edit_etiquete(Etiquette::Place(Placeur::Ranger));",
+  "apres": "{ let _ = Etiquette::Place(Placeur::Ranger); self.end_live_edit(); }",
   "cmd": [
    "cargo",
    "test",
@@ -478,7 +478,7 @@
  {
   "nom": "ORDRE — deux « Ranger » se défont d'un coup",
   "fichier": "crates/glucose-core/src/store/journal/pas.rs",
-  "avant": "(Self::Naissance(_) | Self::Rangement, _) => false,",
+  "avant": "(Self::Naissance(_) | Self::Place(_), _) => false,",
   "apres": "(Self::Naissance(_), _) => false,",
   "cmd": [
    "cargo",

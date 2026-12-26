@@ -318,7 +318,7 @@
   },
   {
     "nom": "PUBLIQUE-1 — Boucle : l'appel s'exécute avec la portée de la machine",
-    "fichier": "crates/glucose-desktop/src/app/agents.rs",
+    "fichier": "crates/glucose-desktop/src/app/agents/portee.rs",
     "avant": "        let portee = std::mem::replace(&mut self.lancement.agents.portee, appel.portee);",
     "apres": "        let portee = self.lancement.agents.portee;",
     "cmd": [

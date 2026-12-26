@@ -277,12 +277,7 @@ impl GlucoseApp {
         let (x0, y0) = ici.vers_le_monde((0.0, haut));
         let (x1, y1) = ici.vers_le_monde((f64::from(l), f64::from(h)));
         let montre = Rect::new(x0, y0, x1 - x0, y1 - y0);
-        let vide = self.store.active_board().is_none_or(|b| {
-            let notes = b.annotations.iter().filter_map(|a| a.rect());
-            let photos = b.images.iter().map(|i| i.bounds());
-            let dossiers = b.folders.iter().map(|d| d.rect());
-            !(notes.chain(photos).chain(dossiers)).any(|r| r.overlaps(montre))
-        });
+        let vide = !self.store.un_noeud_touche(montre);
         if let Some(v) = vue.filter(|_| vide) {
             self.vol.voler_vers(v);
         }

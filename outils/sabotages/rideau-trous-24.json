@@ -61,9 +61,9 @@
  },
  {
   "nom": "Aucune ouverture n'est vue dans ce qui part",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "super::rideau_ouvert::ouverts_dits(g, true).next().is_some()",
-  "apres": "super::rideau_ouvert::ouverts_dits(g, true).next().is_some() && false",
+  "fichier": "crates/glucose-core/src/store/participation/file.rs",
+  "avant": "                    .next()\n                    .is_some(),",
+  "apres": "                    .next()\n                    .is_some_and(|_| false),",
   "cmd": [
    "cargo",
    "test",

@@ -296,5 +296,4 @@ impl Store {
 }
 
 #[cfg(test)]
-#[path = "../participation_rangements_tests.rs"]
 mod tests;

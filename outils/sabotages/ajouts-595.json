@@ -2,7 +2,7 @@
  {
   "nom": "REVENIR-1 — le bouton défait le geste d’une IA",
   "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
-  "avant": "if self.store.rang_d_annulation() == rangement.rang {",
+  "avant": "if !a_deux && self.store.rang_d_annulation() == rangement.rang {",
   "apres": "if true {",
   "cmd": [
    "cargo",
@@ -30,7 +30,7 @@
  {
   "nom": "REVENIR-1 — toujours un geste neuf, Ctrl+Y ne refait plus",
   "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
-  "avant": "if self.store.rang_d_annulation() == rangement.rang {",
+  "avant": "if !a_deux && self.store.rang_d_annulation() == rangement.rang {",
   "apres": "if false {",
   "cmd": [
    "cargo",
@@ -100,7 +100,7 @@
  {
   "nom": "REVENIR-2 — cet écrit ne se reconnaît plus",
   "fichier": "crates/glucose-core/src/store/mettre_en_ordre/sortis.rs",
-  "avant": "(texte == RANGEMENT_DEFAIT || ",
+  "avant": "([RANGEMENT_DEFAIT, RANGEMENT_REMIS].contains(&texte)\n            ||",
   "apres": "(",
   "cmd": [
    "cargo",
@@ -338,8 +338,8 @@
  {
   "nom": "REVENIR-2 — le retour passe pour un avis de l’humain",
   "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
-  "avant": "        self.end_live_edit_etiquete(Etiquette::Rangement);\n",
-  "apres": "        let _ = Etiquette::Rangement;\n        self.end_live_edit();\n",
+  "avant": "        self.end_live_edit_etiquete(Etiquette::Place(Placeur::Revenir));\n",
+  "apres": "        let _ = Etiquette::Place(Placeur::Revenir);\n        self.end_live_edit();\n",
   "cmd": [
    "cargo",
    "test",

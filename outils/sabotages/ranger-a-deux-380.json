@@ -230,8 +230,8 @@
  {
   "nom": "🐞 380 : « Trier » ajoute ses pas",
   "fichier": "crates/glucose-core/src/store/ordonner.rs",
-  "avant": "self.end_live_edit_etiquete(Etiquette::Place(Placeur::Trier));",
-  "apres": "self.end_live_edit();",
+  "avant": "            _ => {}\n        }\n        self.end_live_edit_etiquete(Etiquette::Place(Placeur::Trier));",
+  "apres": "            _ => {}\n        }\n        self.end_live_edit();",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -288,7 +288,7 @@
   "nom": "🐞 380 : sans l'écrit, ses nœuds passent pour sortis par une main",
   "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
   "avant": "            self.ecrire_sur_ce_geste(&r.rendus, ecrit);\n",
-  "apres": "",
+  "apres": "            let _ = (&r.rendus, ecrit);\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

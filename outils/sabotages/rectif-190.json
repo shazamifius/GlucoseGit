@@ -2,7 +2,7 @@
  {
   "nom": "190 RECTIF-2 — la poussée d'une saisie s'écrit",
   "fichier": "crates/glucose-desktop/src/parente/rectifications/deplacements.rs",
-  "avant": "if ecrit.main != Main::Humain || ecrit.etiquette.is_some() {",
+  "avant": "if ecrit.main != Main::Humain || !un_avis {",
   "apres": "if ecrit.main != Main::Humain {",
   "cmd": [
    "bash",
@@ -22,8 +22,8 @@
  {
   "nom": "190 RECTIF-2 — le geste d'un agent s'écrit",
   "fichier": "crates/glucose-desktop/src/parente/rectifications/deplacements.rs",
-  "avant": "if ecrit.main != Main::Humain || ecrit.etiquette.is_some() {",
-  "apres": "if ecrit.etiquette.is_some() {",
+  "avant": "if ecrit.main != Main::Humain || !un_avis {",
+  "apres": "if !un_avis {",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -30,8 +30,8 @@
  {
   "nom": "EMPILER — l'ordre après les places : deux gestes, et des rangs faux chez les autres",
   "fichier": "crates/glucose-core/src/store/aligner/empiler.rs",
-  "avant": "        self.monter_dans_l_ordre(board_id, &ids);\n        self.deplacer_les_unites(board_id, &deplacements);\n",
-  "apres": "        self.deplacer_les_unites(board_id, &deplacements);\n        self.monter_dans_l_ordre(board_id, &ids);\n",
+  "avant": "        self.monter_dans_l_ordre(board_id, &ids);\n        self.deplacer_les_unites(board_id, &deplacements, Placeur::Empiler);\n",
+  "apres": "        self.deplacer_les_unites(board_id, &deplacements, Placeur::Empiler);\n        self.monter_dans_l_ordre(board_id, &ids);\n",
   "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-core", "--lib", "empiler"]
  },
  {
