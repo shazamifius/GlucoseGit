@@ -6,7 +6,7 @@ use crate::store::domains::DomainPatch;
 use crate::store::journal::par_propriete::{Lecture, ParPropriete};
 use crate::store::storyboard::Texte;
 use crate::store::Store;
-use crate::types::{Annotation, Domain, Grille, Numerotation, Reglage, StoryboardPanel};
+use crate::types::{Annotation, Domain, Grille, Numerotation, Preset, Reglage, StoryboardPanel};
 
 const T: &str = "main";
 
@@ -98,6 +98,27 @@ fn bloc_385_le_nom_et_la_couleur_d_un_domaine() {
         let d = s.domain("eau").expect("là");
         assert_eq!((d.name.as_str(), d.color.as_str()), ("H2O", "#ff0000"));
     });
+}
+
+/// Aucun geste ne change encore que le nom d'un modèle : le reste se joue sur la loi elle-même.
+#[test]
+fn bloc_385_le_nom_et_la_description_d_un_modele() {
+    let avant = Preset {
+        id: "m".into(),
+        name: "Trois colonnes".into(),
+        description: String::new(),
+        slots: Vec::new(),
+        is_builtin: false,
+        created_at: 1,
+    };
+    let (mut nomme, mut decrit) = (avant.clone(), avant.clone());
+    nomme.name = "Trois actes".into();
+    decrit.description = "le début, le milieu, la fin".into();
+    let mut les_deux = nomme.clone();
+    les_deux.description.clone_from(&decrit.description);
+    for [premier, second] in [[&nomme, &decrit], [&decrit, &nomme]] {
+        assert_eq!(Preset::fondre(premier, &avant, second).0, les_deux);
+    }
 }
 
 #[test]

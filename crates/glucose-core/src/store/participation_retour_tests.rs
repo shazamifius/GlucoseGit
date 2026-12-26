@@ -4,6 +4,7 @@ use super::tests::{depart, Salle};
 use super::*;
 use crate::curtain_model::CurtainOwner;
 use crate::hasard::Hasard;
+use crate::store::journal::par_propriete::Lecture;
 use crate::store::journal::partage::EditionPartagee;
 use crate::store::journal::{Edit, Slot};
 use crate::store::revenir::{CeQueLaSalleGarde, Revenu};
@@ -30,7 +31,7 @@ pub(super) fn rentrer(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> 
 
 /// Le même retour, et tout ce qu'il a fait.
 pub(super) fn revenir(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> Revenu {
-    revenir_de(salle, s, Some(vu as u64), marque)
+    revenir_de(salle, s, Some((vu as u64, Lecture::ParChamp)), marque)
 }
 
 /// Cette salle n'est pas celle qu'il a connue : aucun passé commun.
@@ -38,7 +39,13 @@ pub(super) fn revenir_sans_passe(salle: &Salle, s: &mut Store, marque: &str) {
     revenir_de(salle, s, None, marque);
 }
 
-fn revenir_de(salle: &Salle, s: &mut Store, vu: Option<u64>, marque: &str) -> Revenu {
+/// `vu`, et comment ce fichier l'a lu.
+pub(super) fn revenir_de(
+    salle: &Salle,
+    s: &mut Store,
+    vu: Option<(u64, Lecture)>,
+    marque: &str,
+) -> Revenu {
     let gestes: Vec<(u64, GestePartage)> = (salle.lettres[1..].iter())
         .filter_map(|(n, s)| match &s.envoi {
             Envoi::Geste(g) => Some((*n, g.clone())),
@@ -53,8 +60,7 @@ fn revenir_de(salle: &Salle, s: &mut Store, vu: Option<u64>, marque: &str) -> Re
         gestes: &gestes,
         n: salle.lettres.len() as u64,
     };
-    let lecture = crate::store::journal::par_propriete::Lecture::ParChamp;
-    let revenu = s.revenir_dans_la_salle(garde, vu.map(|vu| (vu, lecture)), marque, true);
+    let revenu = s.revenir_dans_la_salle(garde, vu, marque, true);
     s.relier_a_la_salle(true);
     revenu.unwrap()
 }

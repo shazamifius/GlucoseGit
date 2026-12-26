@@ -91,3 +91,6 @@ mod cases_tests;
 
 #[cfg(test)]
 mod blocs_tests;
+
+#[cfg(test)]
+mod mise_a_jour_tests;

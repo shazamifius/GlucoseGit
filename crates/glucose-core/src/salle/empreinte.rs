@@ -6,7 +6,7 @@
 //!
 //! **Ce qui n'y entre pas**, parce que deux Glucose d'accord peuvent y différer : ce qui reste ici (un rideau personnel, son
 //! tableau), la hauteur d'un texte et le bout d'une flèche accrochée (chaque machine les mesure), ce qui est plus fin que le pas
-//! du monde, les heures. Les champs sont nommés un à un : un champ de plus dans une version neuve ne la fait pas mentir.
+//! du monde, les heures ; et les cases d'un storyboard, qu'une version d'avant le 🐞 385 lit autrement. Les champs sont nommés un à un : un champ de plus dans une version neuve ne la fait pas mentir.
 
 use crate::monde::GRAIN;
 use crate::store::journal::reste_ici::projet_pour_la_salle;

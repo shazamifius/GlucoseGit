@@ -1,6 +1,21 @@
 //! FUSION-132 : un geste ne pose que les champs qu'il a changés.
 
 use super::*;
+use std::cell::Cell;
+
+thread_local! {
+    pub(super) static EN_DIRECT: Cell<Lecture> = const { Cell::new(Lecture::ParChamp) };
+}
+
+impl Lecture {
+    /// Ce que fait un appareil dont la version lit ainsi ce qui lui arrive.
+    pub(crate) fn chez_qui_lit_ainsi<R>(self, fait: impl FnOnce() -> R) -> R {
+        let avant = EN_DIRECT.replace(self);
+        let rendu = fait();
+        EN_DIRECT.set(avant);
+        rendu
+    }
+}
 
 fn texte(t: &str, largeur: Option<f64>) -> Annotation {
     let mut a = Annotation::text("t", 0.0, 0.0, t);

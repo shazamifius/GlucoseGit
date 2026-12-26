@@ -12,7 +12,7 @@ mod garde;
 mod rideaux;
 
 use super::images::ECART_D_UNE_COPIE;
-use super::journal::fusion_projet::{rebatir_avec, sans_ancetre};
+use super::journal::fusion_projet::{fondre_le_document, rebatir_avec, sans_ancetre};
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Slot};
@@ -154,7 +154,11 @@ impl Store {
 
     /// **La salle, jusqu'où ce document la contient à coup sûr** — et les ouvertures de mes rideaux : une lettre refusée retient ce
     /// numéro bien avant elles, mais ils portent leur nom.
-    fn le_passe_commun(&self, salle: &CeQueLaSalleGarde, (n, lecture): (u64, Lecture)) -> Project {
+    fn le_passe_commun(
+        &mut self,
+        salle: &CeQueLaSalleGarde,
+        (n, lecture): (u64, Lecture),
+    ) -> Project {
         let su = |r: &str| {
             self.rideaux_retires.contains(r) || self.project.boards.iter().any(|b| b.id == r)
         };
@@ -162,7 +166,25 @@ impl Store {
             ouverts_dits(g, true).any(|r| ouvert_par(r, &self.appareil) && su(r))
         };
         let compris = |m, g: &GestePartage| m <= n || mienne(g);
-        rebatir_avec(salle.base, salle.gestes, &compris, lecture).0
+        let lu = |lecture| rebatir_avec(salle.base, salle.gestes, &compris, lecture).0;
+        let commun = lu(Lecture::ParChamp);
+        if lecture != Lecture::ParChamp {
+            self.relire_comme_aujourd_hui(lu(lecture), commun.clone());
+        }
+        commun
+    }
+
+    /// **Un document qu'une version d'avant a tenu devient ce qu'elle aurait dû y lire** (🐞 385), et mes gestes restent par-dessus. Un
+    /// mot qu'elle avait perdu y revient donc avant la fusion : il passerait sinon pour écrit dans la salle depuis, et l'emporterait
+    /// sur celui que je viens d'écrire à sa place.
+    fn relire_comme_aujourd_hui(&mut self, mut lu: Project, mut commun: Project) {
+        lu.garder_les_decimales_de(&self.project);
+        commun.garder_les_decimales_de(&self.project);
+        if lu != commun {
+            // Les miens l'emportent : c'est la place de la salle, dans une fusion.
+            let relu = fondre_le_document(&lu, &commun, &self.project).projet;
+            self.changer_d_un_bloc(|p| *p = relu);
+        }
     }
 
     /// Les tableaux que ces documents ont, et ceux de mes rideaux dont ils n'ont que la fiche : renommés avant le retour, elle

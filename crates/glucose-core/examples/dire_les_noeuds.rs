@@ -12,6 +12,7 @@ fn main() {
     for b in &projet.boards {
         lignes.extend(b.annotations.iter().map(|a| format!("{} {a:?}", b.id)));
         lignes.extend(b.images.iter().map(|i| format!("{} {i:?}", b.id)));
+        lignes.extend(b.panels.iter().map(|c| format!("{} {c:?}", b.id)));
     }
     lignes.sort();
     for l in lignes {

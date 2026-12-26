@@ -12,9 +12,9 @@ use crate::store::Store;
 use crate::types::{BoardImage, Format, Grille, StoryboardPanel};
 use std::collections::BTreeMap;
 
-const T: &str = "main";
+pub(super) const T: &str = "main";
 
-fn scene() -> (Salle, [Store; 2], String) {
+pub(super) fn scene() -> (Salle, [Store; 2], String) {
     scene_de(6)
 }
 
@@ -56,24 +56,24 @@ fn finir(salle: &mut Salle, tous: &mut [Store; 2]) {
     assert_eq!((&a.panels, &a.images), (&b.panels, &b.images), "les écrans");
 }
 
-fn noms(s: &Store, sb: &str) -> Vec<String> {
+pub(super) fn noms(s: &Store, sb: &str) -> Vec<String> {
     s.cases(T, sb).iter().map(|c| c.id.clone()).collect()
 }
 
 /// Ce que dit chaque case.
-fn mots(s: &Store) -> BTreeMap<String, String> {
+pub(super) fn mots(s: &Store) -> BTreeMap<String, String> {
     let cases = s.toutes_les_cases(T).iter();
     cases
         .map(|c| (c.id.clone(), c.description.clone()))
         .collect()
 }
 
-fn ecrire(s: &mut Store, id: &str, mot: &str) {
+pub(super) fn ecrire(s: &mut Store, id: &str, mot: &str) {
     s.ecrire_dans_la_case(T, id, Texte::Description, mot);
 }
 
 /// Glisse cette case à ce rang, comme la main la lâche.
-fn glisser(s: &mut Store, sb: &str, (id, vers): (&str, usize)) {
+pub(super) fn glisser(s: &mut Store, sb: &str, (id, vers): (&str, usize)) {
     let premiere = s.cases(T, sb)[0];
     let origine = (premiere.x, premiere.y);
     let portees = s.images_de_la_case(T, id);

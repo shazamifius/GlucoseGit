@@ -22,10 +22,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **À deux sur le même texte au même moment, une seule version reste.** Dans un canevas partagé, l'autre personne
   est prévenue à l'écran, et sa version reste dans la Time Machine (`Ctrl+H`). Deux textes différents ne se gênent pas.
   *En attendant* : écrivez chacun dans le vôtre.
-- **Dans un canevas partagé, glisser une case d'un storyboard peut effacer le mot qu'une autre personne y écrit.** Au même
-  moment, et sans prévenir ; une image posée à cet instant peut finir dans la case d'à côté. Le risque dure tant que l'un
-  des deux est sans réseau. Le mot reste dans la Time Machine (`Ctrl+H`) de la personne qui l'a écrit.
-  *En attendant* : ne glissez pas de case pendant que quelqu'un écrit dans ce storyboard, ou qu'il est sans réseau.
+- **Un appareil resté sur une version d'avant peut encore effacer un mot.** Dans un canevas partagé, s'il glisse une case d'un
+  storyboard pendant que vous y écrivez, votre mot se perd, chez les deux. Il reste dans votre Time Machine (`Ctrl+H`).
+  *En attendant* : mettez à jour tous les appareils du partage.
 - **Un texte effacé reste dans le fichier.** L'histoire du document le garde, pour `Ctrl+Z` et la Time Machine. Qui
   reçoit votre fichier `.glucose` peut donc relire ce que vous aviez effacé.
   *En attendant* : donnez un export (`Ctrl+E`), ou copiez ce que vous voulez donner dans un document neuf (`Ctrl+N`).
@@ -66,6 +65,13 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Qui rejoint un canevas partagé en voit le passé à la mauvaise heure.** Sa Time Machine montre ce qui s'est fait depuis
   le partage, mais tout y porte l'heure de son arrivée.
   *En attendant* : pour savoir quand une chose s'est faite, demandez à quelqu'un qui était là.
+- **Deux cases d'un storyboard glissées au même moment peuvent finir l'une sur l'autre.** Dans un canevas partagé ; aucune
+  n'est perdue. Une image posée pendant qu'un autre glisse des cases peut, elle, finir dans la case d'à côté.
+  *En attendant* : glissez une case de plus, toutes reprennent leur place ; et remettez l'image dans la sienne.
+- **Deux personnes qui changent la liste des champs d'un storyboard au même moment : une seule liste reste.** Dans un canevas
+  partagé. Le champ ajouté par l'autre disparaît, et ce qu'elle y a écrit passe sous le vôtre. Un champ retiré pendant qu'on
+  y écrit peut aussi décaler ou effacer le mot de cette case ; il reste dans la Time Machine (`Ctrl+H`) de qui l'a tapé.
+  *En attendant* : décidez des champs avant d'écrire à plusieurs, et changez-les un à la fois.
 - **Mis devant ou derrière sans réseau, un élément reprend sa place d'avant au retour.** Dans un canevas partagé
   seulement ; son texte et sa position sont gardés.
   *En attendant* : refaites ce geste une fois relié.

@@ -183,7 +183,7 @@
  },
  {
   "nom": "🐞 385 : la case perdue se dit « un nœud, retiré depuis »",
-  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete/phrases.rs",
   "avant": "b.panels.iter().find(|c| c.id == nom)",
   "apres": "b.panels.iter().find(|_| false)",
   "cmd": [
@@ -219,6 +219,62 @@
    "test",
    "-p",
    "glucose-desktop",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : un mot que la version d'avant avait perdu l'emporte sur celui qu'on vient d'écrire",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "if lu != commun {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : la relecture d'un vieux fichier efface les gestes d'ici",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "fondre_le_document(&lu, &commun, &self.project).projet",
+  "apres": "fondre_le_document(&lu, &self.project, &commun).projet",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : un vieux fichier passe pour lu comme aujourd'hui",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "self.relire_comme_aujourd_hui(lu(lecture), commun.clone());",
+  "apres": "self.relire_comme_aujourd_hui(commun.clone(), commun.clone());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "385"
+  ]
+ },
+ {
+  "nom": "🐞 385 : le nom et la description d'un modèle voyagent ensemble",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "naguere_en_bloc!(Domain, Preset, Storyboard);",
+  "apres": "naguere_en_bloc!(Domain, Storyboard);\nimpl ParPropriete for Preset {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
    "--lib",
    "385"
   ]

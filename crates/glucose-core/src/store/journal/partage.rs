@@ -129,7 +129,7 @@ pub struct Application {
 impl GestePartage {
     /// **Applique le geste par le nom** de ce qu'il touche.
     pub fn appliquer(&self, projet: &mut Project) -> Application {
-        self.appliquer_lu(projet, Lecture::ParChamp)
+        self.appliquer_lu(projet, Lecture::en_direct())
     }
 
     /// Appliqué selon cette lecture : une version d'avant le lisait nœud entier (fiche 367).
@@ -146,7 +146,7 @@ impl GestePartage {
     /// Le geste appliqué tel quel, sans ramasser les flèches orphelines : pour défaire (rebasage),
     /// où l'état d'entre-deux n'est pas un état à nettoyer.
     pub fn appliquer_sans_balai(&self, projet: &mut Project) -> Application {
-        self.sans_balai(projet, Lecture::ParChamp)
+        self.sans_balai(projet, Lecture::en_direct())
     }
 
     fn sans_balai(&self, projet: &mut Project, lecture: Lecture) -> Application {
