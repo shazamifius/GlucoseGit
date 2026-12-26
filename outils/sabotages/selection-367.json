@@ -96,5 +96,19 @@
    "--lib",
    "368"
   ]
+ },
+ {
+  "nom": "🐞 367 — un cadre cherche les détours que le dessin n'a pas cherchés",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "self.renderer.itineraires.sans_chercher(|| {",
+  "apres": "Some(()).map_or_else(|| unreachable!(), |()| {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "367"
+  ]
  }
 ]

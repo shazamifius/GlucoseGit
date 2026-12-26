@@ -133,3 +133,27 @@ fn fleche_367_un_cadre_ne_prend_que_ce_qu_il_touche() {
     glisser(&mut app, (650.0, 430.0), (760.0, 520.0));
     assert_eq!(choisis(&app), ["f"], "sur son trait");
 }
+
+/// **Le cadre prend les flèches telles qu'elles sont à l'écran** : il ne cherche aucun détour. Le premier cadre tiré sur deux
+/// mille flèches les cherchait tous, et l'image se figeait un dixième de seconde (fiche 592).
+#[test]
+fn fleche_367_un_cadre_ne_cherche_aucun_detour() {
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&board, &["M", "t"]);
+    app.store
+        .add_annotation(&board, Annotation::arrow("f", 100.0, 150.0, 1300.0, 800.0));
+    app.store
+        .add_annotation(&board, Annotation::text("mur", 600.0, 420.0, "Eau"));
+    app.une_image_sans_fenetre((1440, 900));
+    // Le document change, et aucune image n'est encore passée : son détour est à refaire.
+    app.store
+        .update_annotation(&board, "f", |a| a.translate(1.0, 0.0));
+    app.renderer.itineraires.perimer();
+    app.start_selection_box(100.0, 130.0);
+    app.update_selection_box(1310.0, 820.0);
+    let cherches = app.renderer.itineraires.recherches();
+    app.finish_selection_box();
+    assert!(app.store.selected_annotation_ids.contains(&"f".to_string()));
+    assert_eq!(app.renderer.itineraires.recherches(), cherches);
+}

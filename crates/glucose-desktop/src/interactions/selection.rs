@@ -112,13 +112,12 @@ impl GlucoseApp {
         let edition = self.editing_session.as_ref();
         let montrees = self.renderer.hauteurs_montrees(board, edition);
         let touche = |a: &Annotation, r: Rect| self.la_fleche_touche(board, a, r);
-        let pris = board.pris_par(
-            lasso,
-            |id| focus.laisse_voir(id),
-            reduites,
-            &montrees,
-            touche,
-        );
+        // Une flèche se prend telle qu'elle est à l'écran : chercher ici les détours que le dessin n'a pas encore cherchés figeait
+        // l'image d'un dixième de seconde sur deux mille flèches (fiche 592).
+        let pris = self.renderer.itineraires.sans_chercher(|| {
+            let voir = |id: &str| focus.laisse_voir(id);
+            board.pris_par(lasso, voir, reduites, &montrees, touche)
+        });
 
         if sens == Sens::Remplacer {
             self.store.clear_selection();
