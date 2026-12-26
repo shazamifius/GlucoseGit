@@ -42,6 +42,9 @@ LIGNES_NEUVES = [
     '"cause":"serveur"}',
     '{"type":"carte","instant_ms":1,"moteur":"vulkan","genre":"dediee","fabricant":4318,'
     '"modele":1,"plafond":4096,"presentation":"fifo"}',
+    # 🐞 366 : la version du pilote, en nombres.
+    '{"type":"carte","instant_ms":1,"moteur":"vulkan","genre":"dediee","fabricant":4318,'
+    '"modele":1,"plafond":4096,"presentation":"fifo","pilote":"1.15@6133110"}',
 ]
 RACINE = __import__("pathlib").Path(__file__).resolve().parents[2]
 
