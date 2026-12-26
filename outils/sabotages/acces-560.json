@@ -31,9 +31,18 @@
  },
  {
   "nom": "ACCES-5 — une réponse éteinte répond à Entrée",
-  "fichier": "crates/glucose-desktop/src/ui/question/clavier.rs",
-  "avant": "q.eteintes.contains(&r) || ",
-  "apres": "",
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-desktop/src/ui/question/clavier.rs",
+    "avant": "q.eteintes.contains(&r) || ",
+    "apres": ""
+   },
+   {
+    "fichier": "crates/glucose-desktop/src/interactions/question/lire.rs",
+    "avant": "        if !evidence.is_some_and(|r| placee.eteintes.contains(&r)) {",
+    "apres": "        if !evidence.is_some_and(|r| placee.eteintes.contains(&r) && !matches!(r, Reponse::Oui)) {"
+   }
+  ],
   "cmd": [
    "cargo",
    "test",

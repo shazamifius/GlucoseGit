@@ -421,9 +421,18 @@
  },
  {
   "nom": "ACCES-2 — le rideau d'un autre a refusé, et on lui dit que c'est fait",
-  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
-  "avant": "        match refuse.is_some() || retenu.is_some() {",
-  "apres": "        match false && (refuse.is_some() || retenu.is_some()) {",
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+    "avant": "        match refuse.is_some() || retenu.is_some() {",
+    "apres": "        match false && (refuse.is_some() || retenu.is_some()) {"
+   },
+   {
+    "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+    "avant": "            if sortir(&mut fin.avant)? != neufs {",
+    "apres": "            if sortir(&mut fin.avant)? != neufs && s.rideau_refuse.is_none() {"
+   }
+  ],
   "cmd": [
    "cargo",
    "test",
@@ -436,9 +445,18 @@
  },
  {
   "nom": "ENCLOS-2 — le même, dans la salle",
-  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
-  "avant": "        match refuse.is_some() || retenu.is_some() {",
-  "apres": "        match false && (refuse.is_some() || retenu.is_some()) {",
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+    "avant": "        match refuse.is_some() || retenu.is_some() {",
+    "apres": "        match false && (refuse.is_some() || retenu.is_some()) {"
+   },
+   {
+    "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+    "avant": "            if sortir(&mut fin.avant)? != neufs {",
+    "apres": "            if sortir(&mut fin.avant)? != neufs && s.rideau_refuse.is_none() {"
+   }
+  ],
   "cmd": [
    "cargo",
    "test",
