@@ -247,13 +247,23 @@ fn regles_de_fin(app: &mut GlucoseApp, depart: Option<&Contenu>) -> Option<Chute
     None
 }
 
+/// La graine en cours s'écrit dans ce fichier : une partie tuée (mémoire) dit où elle en était, ce que la sortie du test, rendue à
+/// la fin seulement, ne dit pas (fiche 230, bulle 32).
+fn noter_au_journal(mots: &str) {
+    if let Some(fichier) = std::env::var_os("GLUCOSE_SINGE_JOURNAL") {
+        let _ = std::fs::write(fichier, mots);
+    }
+}
+
 /// **Une partie entière** : tirée, jouée ; si elle tombe, réduite, et le rapport en clair.
 fn partie(graine: u64, nombre: usize) -> Result<(), String> {
     let gestes = tirer_la_partie(graine, nombre);
     let Some(c) = jouer(&gestes) else {
         return Ok(());
     };
-    let reduits = reduire_tests::reduire(&gestes, &c);
+    // Dit avant de réduire : une partie qu'on arrête en route a déjà nommé sa règle.
+    noter_au_journal(&format!("{graine} : « {} » cassée — {}", c.regle, c.detail));
+    let reduits = reduire_tests::reduire(&gestes, &c, reduire_tests::TEMPS);
     let fin = jouer(&reduits).unwrap_or(c);
     Err(format!(
         "le singe, graine {graine} : « {} » cassée — {}\n{} gestes suffisent :\n{:#?}",
@@ -391,13 +401,8 @@ fn singe_la_longue_partie() {
     let fin = std::time::Instant::now()
         + std::time::Duration::from_secs(lire("GLUCOSE_SINGE_SECONDES").unwrap_or(60));
     let mut graine = lire("GLUCOSE_SINGE_GRAINE").unwrap_or(1000);
-    // La graine en cours s'écrit dans ce fichier : une partie tuée (mémoire) dit où elle en était,
-    // ce que la sortie du test, rendue à la fin seulement, ne dit pas (fiche 230, bulle 32).
-    let journal = std::env::var_os("GLUCOSE_SINGE_JOURNAL");
     while std::time::Instant::now() < fin {
-        if let Some(fichier) = &journal {
-            let _ = std::fs::write(fichier, graine.to_string());
-        }
+        noter_au_journal(&graine.to_string());
         if let Err(rapport) = partie(graine, 1000) {
             let _ = std::panic::take_hook();
             panic!("{rapport}");
