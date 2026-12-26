@@ -45,6 +45,13 @@ LIGNES_NEUVES = [
     # 🐞 366 : la version du pilote, en nombres.
     '{"type":"carte","instant_ms":1,"moteur":"vulkan","genre":"dediee","fabricant":4318,'
     '"modele":1,"plafond":4096,"presentation":"fifo","pilote":"1.15@6133110"}',
+    # Ce qui arrive au travail de l'utilisateur, chaque fait par son nom.
+    '{"type":"travail","instant_ms":1,"quoi":"salle_attendue"}',
+    '{"type":"travail","instant_ms":1,"quoi":"salle_retrouvee"}',
+    '{"type":"travail","instant_ms":1,"quoi":"salle_d_un_autre"}',
+    '{"type":"travail","instant_ms":1,"quoi":"saisie_non_ecrite"}',
+    '{"type":"travail","instant_ms":1,"quoi":"canevas_pareils"}',
+    '{"type":"travail","instant_ms":1,"quoi":"canevas_differents"}',
 ]
 RACINE = __import__("pathlib").Path(__file__).resolve().parents[2]
 
