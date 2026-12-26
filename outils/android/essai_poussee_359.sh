@@ -63,11 +63,13 @@ juge "$(chez)" "-" "posé sur le bord, il est dehors"
 sh_ input keyevent 29; sleep 0.6; sh_ input swipe 900 1162 220 970 700; sleep 1.5; T capture "$D/2-relie.png"
 relie=$(places); echo "relié : $relie"; juge "$(chez) $([[ $relie = *fleche* ]] && echo fleche)" "m fleche" "la flèche est là, et il est entré"
 sh_ input keycombination 113 54; sleep 1; T capture "$D/3-defait.png"; juge "$(places)" "$depart" "un seul Ctrl+Z rend tout"
-# Le texte du haut : un double toucher, six lignes ; puis on le retire. Une saisie neuve garde sa hauteur : raccourcir ne rend rien.
+# Le texte du haut : un double toucher, six lignes ; puis on le retire ; puis, rendu, on l'écrit court dans une autre saisie.
 ecrire() { sh_ "input tap 260 $1; input tap 260 $1"; sleep 1.5; sh_ input keycombination 113 29; sleep 0.4; }
 ecrire 1670; sh_ "input text un; for i in 1 2 3 4 5 6; do input keyevent 66; input text ligne; done"; sleep 0.8; T capture "$D/4-long.png"; sh_ input keyevent 111; sleep 0.5; sh_ input keyevent 111
 long=$(places); echo "long : $long"; juge "$([ "${long##*bas:}" != "${depart##*bas:}" ] && echo oui)" oui "le texte du haut a écarté celui du bas"
 cadrer; sh_ input tap 260 1640; sleep 0.8; sh_ input keyevent 112; sleep 1; T capture "$D/5-parti.png"
 juge "$(places | sed 's/ haut:[^ ]*//')" "$(sed 's/ haut:[^ ]*//' <<< "$depart")" "retiré, celui du bas est revenu à sa place"
 sh_ input keycombination 113 54; sleep 1; juge "$(places)" "$long" "un seul Ctrl+Z rend le texte et ce qu'il écartait"
+sh_ input keyevent 111; sleep 0.4; ecrire 1640; sh_ input text court; sleep 0.8; sh_ input keyevent 111; sleep 0.8; T capture "$D/6-court.png"
+juge "$(places)" "$depart" "raccourci, celui du bas est revenu à sa place" # 🐞 373
 exit $faux
