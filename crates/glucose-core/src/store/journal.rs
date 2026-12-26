@@ -283,6 +283,8 @@ pub struct Journal {
     /// Ce qui a été appliqué au document depuis la dernière lecture de la file (JRN-5), et par
     /// quelle main (MAIN-1).
     ecrits: Vec<Ecrit>,
+    /// Combien de ces gestes la table des poussées a déjà suivis.
+    suivis: usize,
     /// **La main qui agit en ce moment** (MAIN-1) : l'humain, sauf pendant l'appel d'un agent.
     pub main: Main,
     /// **Les nœuds qu'un agent a posés et que l'humain n'a pas touchés depuis** (MAIN-1, fiche
@@ -317,6 +319,7 @@ impl Journal {
             undone: Vec::new(),
             open: None,
             ecrits: Vec::new(),
+            suivis: 0,
             main: Main::Humain,
             des_agents: HashSet::new(),
             provenances: Provenances::new(),
@@ -379,6 +382,7 @@ impl Journal {
 
     /// **La même file, chaque geste avec sa main** (MAIN-1) : ce que l'histoire écrit.
     pub fn prendre_les_ecrits_signes(&mut self) -> Vec<Ecrit> {
+        self.suivis = 0;
         std::mem::take(&mut self.ecrits)
     }
 

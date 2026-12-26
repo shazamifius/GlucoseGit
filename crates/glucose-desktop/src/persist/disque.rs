@@ -56,6 +56,9 @@ pub struct Disque {
     /// L'état de départ d'un document qui n'a encore aucun fichier : la base qu'écrira son
     /// brouillon, ou son premier enregistrement.
     pub depart: Option<Project>,
+    /// Qui avait poussé qui avant l'ouverture : relu de l'histoire sur un autre fil.
+    pub poussees_du_passe:
+        Option<std::sync::mpsc::Receiver<glucose_core::store::poussees::Poussees>>,
     /// **Le fichier ouvert qui ne s'écrit pas sur place** (🐞 100, fiche 327) : un geste ne s'y
     /// rejoue pas, il est en lecture seule, ou une autre fenêtre le tient. Ce qu'on y change part
     /// dans un brouillon ; enregistrer ne le recouvre jamais — on lui donne un autre nom.
@@ -171,6 +174,7 @@ impl Disque {
             objets: Objets::nouveau(),
             ecriture: None,
             depart: Some(depart),
+            poussees_du_passe: None,
             intouchable: None,
             abime: Abime::Intact,
             sans_fichier: Default::default(),
@@ -462,6 +466,7 @@ impl GlucoseApp {
         self.disque.abime = Abime::de(ouvert);
         self.reconnaitre_le_document(ouvert, &chemin);
         self.disque.salle_a_reprendre = true;
+        self.relire_les_poussees(ouvert, &chemin);
         let reprise = self.reprendre_l_ecriture(ouvert, chemin, &saisies);
         match reprise {
             Ok((mut e, saisie)) => {
@@ -629,6 +634,9 @@ mod passe_31_tests;
 #[cfg(test)]
 #[path = "disque/plein_278_tests.rs"]
 mod plein_278_tests;
+#[cfg(test)]
+#[path = "disque/poussees_581_tests.rs"]
+mod poussees_581_tests;
 #[cfg(test)]
 #[path = "disque/promesse_tests.rs"]
 mod promesse_tests;

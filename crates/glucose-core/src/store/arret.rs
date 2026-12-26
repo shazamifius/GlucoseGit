@@ -118,11 +118,13 @@ impl Store {
     /// ce qu'elle ne voit pas. À dire dans le geste, une fois qu'il est sûr de s'écrire.
     pub(super) fn sans_suite(&mut self) {
         self.arretees = Some((self.version, Vec::new()));
+        self.poussees.se_taire();
     }
 
     /// **Un geste vient de s'écrire** : la version avance, les étirées qu'il a libérées reprennent,
     /// et celles qui restent arrêtées sont retenues pour le geste suivant.
     pub(super) fn geste_ecrit(&mut self) {
+        self.suivre_les_poussees();
         let avant = self.arretees.take().map(|(_, a)| a).unwrap_or_default();
         self.bump_version();
         self.reprendre_les_arretees(&avant);

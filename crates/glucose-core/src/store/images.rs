@@ -469,6 +469,9 @@ impl Store {
             self.journal.begin();
         }
         self.supprimer_la_selection(board_id);
+        if !ouvert {
+            self.rendre_les_places();
+        }
         if !ouvert && self.journal.end() {
             self.geste_ecrit();
         }

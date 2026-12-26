@@ -49,6 +49,22 @@ pub fn taille(t: f64) -> f64 {
     }
 }
 
+/// **Deux places à moins d'un grain sont la même** : le monde ne les distingue pas. Avancer puis reculer du
+/// même pas, en nombres à virgule, peut manquer la place d'un milliardième.
+pub fn meme_place(a: Rect, b: Rect) -> bool {
+    pareils(a.left, b.left) && pareils(a.top, b.top)
+}
+
+/// La même place ([`meme_place`]) et la même taille.
+pub fn meme_boite(a: Rect, b: Rect) -> bool {
+    meme_place(a, b) && pareils(a.width, b.width) && pareils(a.height, b.height)
+}
+
+/// Deux nombres du monde que moins d'un grain sépare.
+pub fn pareils(a: f64, b: f64) -> bool {
+    (a - b).abs() < GRAIN
+}
+
 /// **Ce segment tient-il déjà dans le monde ?** À un demi-grain près, ce que le monde ne distingue
 /// pas : un nœud poussé contre le bord peut en dépasser d'un arrondi, et n'en est pas sorti.
 fn tient(debut: f64, longueur: f64) -> bool {

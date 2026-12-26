@@ -126,6 +126,7 @@ impl Store {
     pub fn end_live_edit(&mut self) {
         // Les pas d'un glisser deviennent une seule translation, du départ à l'arrivée.
         self.clore_le_glisser();
+        self.rendre_les_places();
         self.donner_leur_cle_aux_sorties();
         self.nommer_ce_que_le_geste_deplace();
         if self.journal.end() {
@@ -138,6 +139,7 @@ impl Store {
     /// `Participation::empiler`).
     pub fn end_live_edit_etiquete(&mut self, etiquette: super::journal::Etiquette) {
         self.clore_le_glisser();
+        self.rendre_les_places();
         self.donner_leur_cle_aux_sorties();
         self.nommer_ce_que_le_geste_deplace();
         if self.journal.end_etiquete(etiquette) {
@@ -208,12 +210,12 @@ impl Store {
     /// un geste.
     pub(super) fn record_as_one_gesture(&mut self, edits: Vec<crate::store::journal::Edit>) {
         if !edits.is_empty() && !self.refuser_au_lecteur(&edits) {
-            self.enregistrer_un_geste(edits);
+            self.enregistrer_un_geste(edits, true);
         }
     }
 
-    /// Le même, une fois permis.
-    fn enregistrer_un_geste(&mut self, edits: Vec<crate::store::journal::Edit>) {
+    /// Le même, une fois permis ; `revient` : ce que ses nœuds avaient poussé reprend sa place.
+    fn enregistrer_un_geste(&mut self, edits: Vec<crate::store::journal::Edit>, revient: bool) {
         let already_open = self.journal.is_open();
         if !already_open {
             self.retenir_les_arretees();
@@ -224,6 +226,9 @@ impl Store {
         }
         if already_open {
             return;
+        }
+        if revient {
+            self.rendre_les_places();
         }
         self.donner_leur_cle_aux_sorties();
         self.nommer_ce_que_le_geste_deplace();
@@ -330,7 +335,7 @@ impl Store {
         oublier_les_retires(self, &t);
         let refuse = self.refuser_au_lecteur(&t.edits);
         if !refuse {
-            self.enregistrer_un_geste(t.edits);
+            self.enregistrer_un_geste(t.edits, false);
         }
         self.settle_navigation();
         !refuse
@@ -347,7 +352,9 @@ impl Store {
             .realisee;
         self.laisser_a_dire(Ramenes::default());
         oublier_les_retires(self, &faite);
-        self.record_as_one_gesture(faite.edits);
+        if !faite.edits.is_empty() && !self.refuser_au_lecteur(&faite.edits) {
+            self.enregistrer_un_geste(faite.edits, false);
+        }
         self.settle_navigation();
     }
 
@@ -384,6 +391,7 @@ impl Store {
         if let Some(geste) = self.journal.dernier_publie().cloned() {
             oublier_les_retires(self, &geste);
         }
+        self.suivre_les_poussees();
         self.laisser_a_dire(Ramenes::default());
         self.settle_navigation();
         self.bump_version();

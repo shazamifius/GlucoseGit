@@ -187,6 +187,9 @@ impl GlucoseApp {
             .unwrap_or_default();
 
         let reduction = self.renderer.reduites.de(target.id()).cloned();
+        // Raccourcir rend leur place à ceux qu'il avait poussés : le tirage part d'où il les a pris.
+        let pousses =
+            (self.store).origines_de_la_poussee(&self.store.project.active_board_id, target.id());
         self.resize_session = Some(ResizeSession {
             pointer_start: vers_le_contenu(reduction.as_ref(), (wx, wy)),
             target,
@@ -196,7 +199,7 @@ impl GlucoseApp {
             geste,
             crop_start,
             reduction,
-            pousses: Vec::new(),
+            pousses,
             delta: (0.0, 0.0),
             propose: Proposition::default(),
             fantome: None,

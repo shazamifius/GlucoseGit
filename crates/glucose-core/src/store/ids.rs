@@ -154,6 +154,8 @@ impl Store {
         // ouvre dit le sien, lu dans son histoire.
         self.journal.des_agents.clear();
         self.journal.provenances.clear();
+        self.poussees = Default::default();
+        self.journal.tout_est_suivi();
         // RETOUR-1 : les lieux de l'autre document ne mènent nulle part dans celui-ci.
         self.histoire_de_la_vue.oublier();
         self.revoir(project)

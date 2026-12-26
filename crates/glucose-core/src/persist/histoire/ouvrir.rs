@@ -586,6 +586,9 @@ pub fn etat_au_geste<R: Read + Seek>(r: &mut R, o: &Ouvert, k: usize) -> CoreRes
 mod retour;
 pub use retour::retour_au_geste;
 
+mod parcourir;
+pub use parcourir::{parcourir, Pas};
+
 mod enjamber;
 mod facultatives;
 pub use enjamber::{Abimee, EnTeteRefait};

@@ -420,7 +420,7 @@ impl Store {
     /// translation, pas 6 000 qui relisent chacune le tableau (🐞 69, fiche 299). Les membranes
     /// (qui emportent leur contenu, et changent parfois de taille) gardent le chemin d'un nœud à
     /// la fois, relu à chaque pas.
-    fn ecrire_les_poussees(&mut self, board_id: &str, touches: Vec<(String, Rect)>) {
+    pub(super) fn ecrire_les_poussees(&mut self, board_id: &str, touches: Vec<(String, Rect)>) {
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
             return;
         };

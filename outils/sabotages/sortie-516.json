@@ -2,8 +2,8 @@
  {
   "nom": "516 — un geste qui continue ne donne pas de clé",
   "fichier": "crates/glucose-core/src/store/undo.rs",
-  "avant": "        self.clore_le_glisser();\n        self.donner_leur_cle_aux_sorties();\n        self.nommer_ce_que_le_geste_deplace();\n        if self.journal.end() {",
-  "apres": "        self.clore_le_glisser();\n        self.nommer_ce_que_le_geste_deplace();\n        if self.journal.end() {",
+  "avant": "        self.clore_le_glisser();\n        self.rendre_les_places();\n        self.donner_leur_cle_aux_sorties();\n        self.nommer_ce_que_le_geste_deplace();\n        if self.journal.end() {",
+  "apres": "        self.clore_le_glisser();\n        self.rendre_les_places();\n        self.nommer_ce_que_le_geste_deplace();\n        if self.journal.end() {",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -150,6 +150,8 @@ impl GlucoseApp {
     /// 67), la palette, la date, et la boîte du texte qu'on écrit, que ses flèches liront
     /// (FLECHE-EDITION).
     fn suivre_avant_l_image(&mut self) {
+        self.recevoir_les_poussees();
+        self.faire_glisser_les_revenus();
         self.suivre_la_camera_du_passe();
         self.dock_manager
             .storyboard

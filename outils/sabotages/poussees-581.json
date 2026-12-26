@@ -1,0 +1,382 @@
+[
+ {
+  "nom": "POUSSÉES — un nœud remis à sa place passe pour posé à la main",
+  "fichier": "crates/glucose-core/src/store/poussees/rendre.rs",
+  "avant": " && !self.table.rendu(noeud.id)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — une saisie qui raccourcit passe pour une main",
+  "fichier": "crates/glucose-core/src/store/poussees/suivre.rs",
+  "avant": "rendus.contains(*id) || revenu(id, t) == Some(true)",
+  "apres": "rendus.contains(*id)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — grandir est un départ",
+  "fichier": "crates/glucose-core/src/store/poussees/rendre.rs",
+  "avant": "                !meme_place(a.boite, b.boite)\n                    && pareils(a.boite.width, b.boite.width)",
+  "apres": "                !meme_place(a.boite, b.boite)\n                    || !pareils(a.boite.width, b.boite.width)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — retirer n'est pas partir",
+  "fichier": "crates/glucose-core/src/store/poussees/rendre.rs",
+  "avant": "            (Some(_), None) => true,",
+  "apres": "            (Some(_), None) => false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — un poussé passe pour parti",
+  "fichier": "crates/glucose-core/src/store/poussees/rendre.rs",
+  "avant": "        partis.retain(|id| !pousses.contains_key(id));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — la membrane se referme sur ce qu'elle porte",
+  "fichier": "crates/glucose-core/src/store/poussees/rendre.rs",
+  "avant": ".filter(|n| n.membrane == Some(id))",
+  "apres": ".filter(|n| n.membrane == Some(\"\"))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — un nœud rangé ailleurs revient quand même",
+  "fichier": "crates/glucose-core/src/store/poussees.rs",
+  "avant": "l.moment < avant && l.membrane.as_deref() == ici.1 && ",
+  "apres": "l.moment < avant && ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — un seul départ suffit quand deux textes le tiennent",
+  "fichier": "crates/glucose-core/src/store/poussees.rs",
+  "avant": "lien.filter(|l| !pousse_encore(l))",
+  "apres": "lien.filter(|l| origine.is_some() || !pousse_encore(l) || l.depuis > 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — ce qui est posé contre ne suit pas",
+  "fichier": "crates/glucose-core/src/store/poussees/regles.rs",
+  "avant": "let suivable = places[m].pose && places[m].origine.is_none() && !refuses[m];",
+  "apres": "let suivable = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — contre un resté aussi, il s'en va",
+  "fichier": "crates/glucose-core/src/store/poussees/regles.rs",
+  "avant": " || reste_contre(places, ici, m, &posee_depuis)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — un suivant en double un autre",
+  "fichier": "crates/glucose-core/src/store/poussees/regles.rs",
+  "avant": "(autre.vers.overlaps(but.vers) || double)",
+  "apres": "autre.vers.overlaps(but.vers)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — un nœud finit plus loin qu'il n'est",
+  "fichier": "crates/glucose-core/src/store/poussees/regles.rs",
+  "avant": "if boite.top > ici.top { ici } else { boite }",
+  "apres": "boite",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — une place prise se recouvre",
+  "fichier": "crates/glucose-core/src/store/poussees/regles.rs",
+  "avant": "    tient(places, buts, &fin).then_some(fin)",
+  "apres": "    Some(fin)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — la poignée recouvre qui s'est installé",
+  "fichier": "crates/glucose-core/src/store/poussees/raccourcir.rs",
+  "avant": "if tenus.iter().any(|t| prise(&vue, table, &tenus, t)) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — un geste muet rend les places",
+  "fichier": "crates/glucose-core/src/store/poussees/rendre.rs",
+  "avant": "if muet || self.poussees.vide()",
+  "apres": "if self.poussees.vide()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — un trou dans l'histoire ne s'oublie pas",
+  "fichier": "crates/glucose-core/src/store/poussees/passe.rs",
+  "avant": "Pas::Trou => table.tableaux.clear(),",
+  "apres": "Pas::Trou => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — le passé se croit d'après le jour",
+  "fichier": "crates/glucose-core/src/store/poussees/passe.rs",
+  "avant": "        let decale = passe.moment;",
+  "apres": "        let decale = 0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — le passé se lit au-delà de l'ouverture",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/parcourir.rs",
+  "avant": "let fin = jusqu_a.min(o.gestes.len());",
+  "apres": "let fin = o.gestes.len().max(jusqu_a.min(0));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — rouvert, rien ne revient",
+  "fichier": "crates/glucose-desktop/src/persist/poussees.rs",
+  "avant": "Ok(passe) => self.store.reprendre_les_poussees(passe),",
+  "apres": "Ok(_) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "poussees_3"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — le passé change de document",
+  "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+  "avant": "        self.disque.poussees_du_passe = None;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "poussees_3"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — un retour glisse deux fois",
+  "fichier": "crates/glucose-desktop/src/interactions/glisse.rs",
+  "avant": "        self.store.prendre_les_revenus();\n        let bouges",
+  "apres": "        let bouges",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "poussees_3"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — un retour saute à sa place",
+  "fichier": "crates/glucose-desktop/src/interactions/glisse.rs",
+  "avant": "        self.declarer_les_glissades(revenus);",
+  "apres": "        drop(revenus);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "poussees_3"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — tenu sur place, son nouvel obstacle s'oublie",
+  "fichier": "crates/glucose-core/src/store/poussees/rendre.rs",
+  "avant": "!r.sur_place || r.repousse.is_some()",
+  "apres": "!r.sur_place",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — partis au même geste, ils peuvent se recouvrir au retour",
+  "fichier": "crates/glucose-core/src/store/poussees/regles.rs",
+  "avant": "|(a, b)| a.overlaps(b)",
+  "apres": "|_| true",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_",
+   "regles_"
+  ]
+ }
+]

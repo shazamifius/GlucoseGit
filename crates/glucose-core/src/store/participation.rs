@@ -341,6 +341,7 @@ impl Store {
 
     /// **La file à écrire au disque** (JRN-5), une fois parti ce qui part.
     pub fn ecrits_a_consigner(&mut self) -> Vec<Ecrit> {
+        self.suivre_les_poussees();
         self.partager_les_gestes();
         self.journal.prendre_les_ecrits_signes()
     }

@@ -92,8 +92,8 @@
   {
     "nom": "CLIENT-1 — le disque lit la file avant qu'elle parte",
     "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "    pub fn ecrits_a_consigner(&mut self) -> Vec<Ecrit> {\n        self.partager_les_gestes();",
-    "apres": "    pub fn ecrits_a_consigner(&mut self) -> Vec<Ecrit> {",
+    "avant": "    pub fn ecrits_a_consigner(&mut self) -> Vec<Ecrit> {\n        self.suivre_les_poussees();\n        self.partager_les_gestes();",
+    "apres": "    pub fn ecrits_a_consigner(&mut self) -> Vec<Ecrit> {\n        self.suivre_les_poussees();",
     "cmd": [
       "cargo",
       "test",

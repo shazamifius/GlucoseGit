@@ -39,6 +39,7 @@ impl GlucoseApp {
         self.disque.sans_fichier.oublier();
         self.disque.arrivee_a_dire = false;
         self.disque.intouchable = None;
+        self.disque.poussees_du_passe = None;
         // Sa vignette se refait sur un autre fil, du fichier qu'il vient de laisser (RECENTS-3).
         let document = self.project_path.as_deref();
         self.disque.recents.vignettes.quitter(document);

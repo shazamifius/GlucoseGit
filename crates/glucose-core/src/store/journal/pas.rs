@@ -50,6 +50,18 @@ pub(super) struct Etiquettes {
 }
 
 impl Journal {
+    /// Les gestes de la file que la table des poussées n'a pas encore suivis, et ce que le geste ouvert a déjà écrit.
+    pub(in crate::store) fn a_suivre(&self) -> (Vec<&[Edit]>, &[Edit]) {
+        let gestes = (self.ecrits.iter().skip(self.suivis))
+            .map(|e| e.transaction.edits.as_slice())
+            .collect();
+        (gestes, self.en_cours().map_or(&[], |(_, e)| e))
+    }
+
+    pub(in crate::store) fn tout_est_suivi(&mut self) {
+        self.suivis = self.ecrits.len();
+    }
+
     /// Ferme le geste ouvert sous cette étiquette (FONDRE-145) : s'il suit sur la pile un geste de
     /// la même, il s'y fond. Rend `true` s'il publie.
     pub fn end_etiquete(&mut self, etiquette: Etiquette) -> bool {
