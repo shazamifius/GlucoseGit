@@ -184,11 +184,13 @@ demarrer)
   # **`GLUCOSE_EXE=<binaire>` passé en argument compte aussi** (10/12) : il n'était lu que dans l'environnement
   # du script, et les essais « deux binaires en alternance » lançaient toujours le même (fiche 304).
   for a in "$@"; do case $a in GLUCOSE_EXE=*) exe=${a#GLUCOSE_EXE=} ;; esac; done
+  (cd "$racine" && realpath "$exe") > "$etat/programme"   # la porte parle par ce même programme
   # Un réseau vide à lui, sous son propre nom : les prises du compositeur et du bus sont des fichiers, elles restent.
   reseau=${PILOTE_RESEAU:-${GLUCOSE_RELAIS:+oui}}
   for a in "$@"; do case $a in PILOTE_RESEAU=*) reseau=${a#PILOTE_RESEAU=}; break ;; GLUCOSE_RELAIS=?*) reseau=oui ;; esac; done
   coupe=(unshare --map-current-user --net --); [ "$reseau" = oui ] && coupe=()
   if [ "$reseau" != oui ] && ! "${coupe[@]}" true; then echo "demarrer : le réseau ne se coupe pas ici, rien n'est lancé" >&2; bash "$0" arreter; exit 1; fi
+  echo "$reseau" > "$etat/reseau"
   echo "pilote : $([ "$reseau" = oui ] && echo "avec le réseau" || echo "sans réseau")" > "$sortie/sortie.txt"
   (cd "$racine" && nix develop "$racine" --no-write-lock-file -c env -u DISPLAY -u NIRI_SOCKET \
     ${niri_prise:+NIRI_SOCKET="$niri_prise"} HOME="$maison" XDG_RUNTIME_DIR="$c" WAYLAND_DISPLAY="$(prise)" XDG_DATA_HOME="$maison/data" \
@@ -291,14 +293,20 @@ porte)
   "") echo "porte : la maison du pilote est inconnue (redémarrer le pilote)" >&2; exit 1 ;;
   "$HOME" | "$HOME/.local"*) echo "porte : refusé — la maison du pilote est la tienne" >&2; exit 1 ;;
   esac
+  # Appelé trop tôt, ce programme ne trouvait personne et ouvrait lui-même un second Glucose, sur la même copie.
+  for _ in $(seq "$((delai * 5))"); do [ -S "$prise_reelle/glucose-agents.sock" ] && break; sleep 0.2; done
+  [ -S "$prise_reelle/glucose-agents.sock" ] ||
+    { echo "porte : le Glucose du pilote n'écoute pas après ${delai} s ; rien n'est lancé à sa place" >&2; exit 1; }
   # Le programme lui-même, pas la commande `glucose` : elle cherche le dépôt sous HOME. Ses
   # bibliothèques, comme elle les prend (le profil du dépôt).
+  # Sans le réseau si son pilote n'en a pas : appelé trop tôt, ce programme ouvre lui-même la copie.
+  coupe=(unshare --map-current-user --net --); [ "$(cat "$etat/reseau" 2>/dev/null)" = oui ] && coupe=()
   profil="$HOME/.local/share/glucose-depot/environnement"; bibs=
   [ -e "$profil" ] && bibs=$(nix develop "$profil" -c printenv LD_LIBRARY_PATH 2>/dev/null)
   env HOME="$maison" XDG_DATA_HOME="$maison/data" XDG_STATE_HOME="$maison/state" \
     XDG_CONFIG_HOME="$maison/config" XDG_CACHE_HOME="$maison/cache" LD_LIBRARY_PATH="$bibs" \
     XDG_RUNTIME_DIR="$prise_reelle" WAYLAND_DISPLAY="$(prise)" \
-    timeout "$delai" "${GLUCOSE_EXE:-$racine/target/essai/glucose-desktop}" "$@"; code=$?
+    timeout "$delai" "${coupe[@]}" "${GLUCOSE_EXE:-$(cat "$etat/programme" 2>/dev/null)}" "$@"; code=$?
   if [ $code -eq 124 ]; then
     echo "porte : aucune réponse en ${delai} s — Glucose attend peut-être une réponse à une question (capture : piloter.sh capture <f.png>), ou la prise ($prise_reelle) est morte" >&2
   fi

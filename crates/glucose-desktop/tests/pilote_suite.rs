@@ -43,6 +43,9 @@ fn porte(
         std::fs::write(etat.join("maison"), m.to_string_lossy().as_bytes()).unwrap();
     }
     std::fs::write(etat.join("prise"), "wayland-9").unwrap();
+    // Le Glucose du pilote écoute : la porte ne lance rien tant que cette prise n'est pas là.
+    let _ecoute = std::os::unix::net::UnixListener::bind(prise.join("glucose-agents.sock"))
+        .expect("la prise du Glucose du pilote");
     let note = t.join("env.txt");
     let faux = t.join("faux-glucose.sh");
     std::fs::write(

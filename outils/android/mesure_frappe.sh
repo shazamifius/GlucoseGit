@@ -3,6 +3,7 @@
 # donné, et le geste « éditer du texte » de sa chronique (médiane, p90, p99, pire). La carte graphique y est imitée par
 # le processeur : une durée n'y vaut que comparée à une autre du même tour, sans compilation à côté.
 #   bash outils/android/mesure_frappe.sh <dossier des captures> <doc.glucose…>
+# `LIGNES=1` : douze lignes ajoutées à la fin du texte au lieu des lettres ; en page, chacune le fait défiler.
 # Les documents viennent de `outils/pilote/mesure_frappe.sh` : ils s'ouvrent là où l'on écrivait. Une capture après la frappe dit
 # où elle est tombée. Le brouillon du téléphone virtuel est mis de côté dans son `files/garde`.
 set -u
@@ -20,7 +21,8 @@ for doc in "$@"; do
     A shell 'input tap 800 700; input tap 800 700'; sleep 1.5
     A shell 'dumpsys input_method' | grep -q 'mImeWindowVis=3' && break
   done; sleep 1
-  A shell 'for i in 1 2 3 4 5 6; do input text abcde; sleep 0.4; done'; sleep 1
+  if [ -n "${LIGNES:-}" ]; then A shell 'input keycombination 113 123; sleep 1; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do input keyevent 66; sleep 0.3; done'
+  else A shell 'for i in 1 2 3 4 5 6; do input text abcde; sleep 0.4; done'; fi; sleep 1
   nom=$(basename "$(dirname "$doc")")-$(basename "$doc" .glucose); A exec-out screencap -p > "$S/$nom.png"
   A shell input keyevent HOME; sleep 1
   R 'cat cache/glucose-chronique/derniere-session.txt' > "$S/$nom.txt"   # ses pires images y sont, poste par poste
