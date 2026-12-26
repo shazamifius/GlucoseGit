@@ -588,7 +588,7 @@ const EMPREINTE_TEMOIN_MENU: &str = "497a29c2018827cf";
 #[test]
 #[cfg_attr(
     target_os = "macos",
-    ignore = "le menu d'un Mac dit « Cmd » (🐞 374) : ces pixels-là se jugent ailleurs"
+    ignore = "le menu d'un Mac dit « Cmd » : ces pixels-là se jugent ailleurs"
 )]
 fn test_l_empreinte_du_menu_contextuel_n_a_pas_change() {
     let (w, h) = synth::WITNESS_SIZE;
