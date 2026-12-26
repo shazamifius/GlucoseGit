@@ -75,7 +75,7 @@ fn rester_596_redire_une_mesure_ne_deplace_personne() {
     appeler(
         &mut app,
         "glucose_poser_texte",
-        r#"{"id":"note","x":300,"y":9200}"#,
+        r#"{"id":"note","texte":"Sous le titre.","x":300,"y":9200}"#,
     );
     let ici = ids.map(|id| boite(&app, id));
     assert_eq!(ici[..3], avant[..3]);
