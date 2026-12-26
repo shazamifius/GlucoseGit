@@ -1,6 +1,10 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.42** — une IA qui range votre tableau ne déplace plus que ce qu'elle nomme.
+**Ce qui change depuis la 2.0.4-beta.41** — rouvrir un canevas partagé ne retélécharge que ce qui a changé, et une IA qui range votre tableau ne déplace plus que ce qu'elle nomme.
+
+**Les canevas partagés**
+
+* **Rouvrir un canevas partagé ne retélécharge que ce qui a changé** : ce que cet appareil avait déjà reçu reste chez lui, encore chiffré, dans le dossier de cache du système. Vider ce cache ne perd rien, tout se redemande.
 
 **Les IA**
 
@@ -9,7 +13,7 @@
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci. Une version d'avant la beta.13 ne les ouvre pas, et dans un canevas partagé, elle ne voit pas les textes neufs.
 
-* **Vous venez de la beta.38 ou de la beta.37 ?** Elles pouvaient se figer, à la main comme par une IA : c'est réparé depuis la [2.0.4-beta.40](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.40), dont la page dit tout ce qu'elle a changé.
+* **Vous venez de la beta.38 ou de la beta.37 ?** Elles pouvaient se figer, à la main comme par une IA : c'est réparé depuis la [2.0.4-beta.41](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.41), dont la page dit tout ce qu'elle a changé.
 * **D'avant la beta.38 ?** La [2.0.4-beta.38](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.38) a réparé un texte en cours de frappe qui pouvait se perdre et un canevas partagé rouvert qui restait hors de sa salle, et rendu les canevas partagés plus solides : mettez à jour tous les appareils du partage. Si vous aviez donné « Tout le document… » à une IA, Glucose vous reposera la question, une fois par document. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.33 ou d'avant ?** Le nom de vos photos partait avec elles dans un canevas partagé : il reste chez vous depuis la [2.0.4-beta.34](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.34), dont la page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.32 ou d'avant ?** Glucose pouvait se fermer d'un coup pendant qu'une IA rangeait vos nœuds : c'est réparé depuis la [2.0.4-beta.33](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.33), dont la page dit tout ce qu'elle a changé.

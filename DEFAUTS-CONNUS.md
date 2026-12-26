@@ -22,6 +22,10 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **À deux sur le même texte au même moment, une seule version reste.** Dans un canevas partagé, l'autre personne
   est prévenue à l'écran, et sa version reste dans la Time Machine (`Ctrl+H`). Deux textes différents ne se gênent pas.
   *En attendant* : écrivez chacun dans le vôtre.
+- **Dans un canevas partagé, glisser une case d'un storyboard peut effacer le mot qu'une autre personne y écrit.** Au même
+  moment, et sans prévenir ; une image posée à cet instant peut finir dans la case d'à côté. Le risque dure tant que l'un
+  des deux est sans réseau. Le mot reste dans la Time Machine (`Ctrl+H`) de la personne qui l'a écrit.
+  *En attendant* : ne glissez pas de case pendant que quelqu'un écrit dans ce storyboard, ou qu'il est sans réseau.
 - **Un texte effacé reste dans le fichier.** L'histoire du document le garde, pour `Ctrl+Z` et la Time Machine. Qui
   reçoit votre fichier `.glucose` peut donc relire ce que vous aviez effacé.
   *En attendant* : donnez un export (`Ctrl+E`), ou copiez ce que vous voulez donner dans un document neuf (`Ctrl+N`).
