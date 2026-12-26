@@ -184,6 +184,15 @@ fn acces_580_le_document_change_pendant_la_question() {
     assert!(porte.etat().accords[0].attend_sa_reponse());
 }
 
+/// **Un accès d'avant n'ouvre rien par lui-même**, et pas seulement parce que la question l'arrête avant : ni un document,
+/// ni un brouillon sans numéro.
+#[test]
+fn acces_580_un_acces_d_avant_n_ouvre_aucun_document() {
+    for tenu in [Some("12/34"), None] {
+        assert!(!Lesquels::DAvant.couvre(tenu), "{tenu:?}");
+    }
+}
+
 /// **« Tout le document… »** donne celui qu'elle nomme ; « Tous mes documents » se choisit, et ne se retient pas
 /// d'une question à l'autre.
 #[test]

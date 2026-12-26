@@ -18,7 +18,7 @@
   "nom": "ACCES-1 — un accord illisible s'ouvre en grand",
   "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
   "avant": "\"membrane\" => Droits::Membrane(Chez::lire(j.get(\"chez\")?)?),",
-  "apres": "\"membrane\" => (j.get(\"chez\").and_then(Chez::lire)).map_or(Droits::Ecrire, Droits::Membrane),",
+  "apres": "\"membrane\" => (j.get(\"chez\").and_then(Chez::lire)).map_or(Droits::Tout { ecrire: true, ou: Lesquels::Tous }, Droits::Membrane),",
   "cmd": [
    "cargo",
    "test",
