@@ -119,6 +119,15 @@ fn un_geste_ferme_le_message_a_lire() {
         None,
         "ce qui passe n'attend pas le geste"
     );
+    // Encore à l'écran, un appui à côté le laisse, et continue ; un appui sur lui le ferme (🐞 364).
+    ui.show_toast("Enregistré");
+    let t = ui.current_toast.as_ref().expect("il est là");
+    t.montre_depuis.set(Some(Instant::now()));
+    let a_cote = Some(((5.0, 5.0), ecran));
+    assert_eq!(ui.un_geste(a_cote, &store, &typo), None);
+    assert!(ui.current_toast.is_some(), "un appui à côté le laisse");
+    assert_eq!(ui.un_geste(dessus, &store, &typo), Some(true));
+    assert!(ui.current_toast.is_none());
 }
 
 /// L'alerte est au jaune (l'avertissement) ; le message ordinaire, jamais.

@@ -1,0 +1,5 @@
+[
+ {"nom": "INTERFACE-364 — un message qui passe laisse passer le toucher", "fichier": "crates/glucose-desktop/src/ui/toast.rs", "avant": "filter(|t| t.se_voit())?", "apres": "filter(|t| t.tombe_au_geste())?", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "interface_364"]},
+ {"nom": "INTERFACE-364 — un message touché tombe, et le toucher continue", "fichier": "crates/glucose-desktop/src/ui/toast.rs", "avant": "        Some(dessus)\n", "apres": "        Some(false)\n", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "interface_364"]},
+ {"nom": "INTERFACE-364 — un message qui passe tombe au toucher d'à côté", "fichier": "crates/glucose-desktop/src/ui/toast.rs", "avant": "if !dessus && !t.tombe_au_geste() {", "apres": "if false && !t.tombe_au_geste() {", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "un_geste_ferme_le_message"]}
+]

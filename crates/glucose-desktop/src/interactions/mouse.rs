@@ -476,4 +476,6 @@ impl GlucoseApp {
 }
 
 #[cfg(test)]
+mod arret_a_l_interface_tests;
+#[cfg(test)]
 mod tests;

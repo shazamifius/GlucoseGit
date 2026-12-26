@@ -103,6 +103,11 @@ impl Toast {
         self.vie == Vie::JusquAuGeste && self.montre_depuis.get().is_some()
     }
 
+    /// Une image l'a montré, et il n'a pas fini.
+    fn se_voit(&self) -> bool {
+        self.montre_depuis.get().is_some() && !self.is_expired()
+    }
+
     pub fn alpha(&self) -> f32 {
         let Some(vu) = self.vu_depuis() else {
             return 0.0; // aucune image ne l'a encore dessiné
@@ -153,28 +158,42 @@ impl super::UiState {
         self.current_toast = Some(Toast::alerte(msg));
     }
 
+    /// Où se pose le message, tel qu'il se dessine.
+    pub(crate) fn boite_du_message(
+        &self,
+        ecran: (f32, f32),
+        store: &Store,
+        typo: &Typography,
+    ) -> Option<(f32, f32, f32, f32)> {
+        let t = self.current_toast.as_ref()?;
+        let visible = self.ecran_visible(ecran);
+        let sous = self.sous_les_barres(store);
+        let bas = bas_du_toast(sous, typo, (visible, self.scale_factor));
+        Some(placer_le_toast(&t.message, typo, (visible, bas), self.scale_factor).0)
+    }
+
     /// **Un geste de la main** — un appui, une touche, un doigt : le message qui l'attendait,
     /// déjà vu, tombe. `appui` dit où la main appuie, et la taille de l'écran : rend
     /// `Some(true)` si elle appuie sur lui — elle le ferme, et ne va pas plus loin ;
-    /// `Some(false)` s'il tombe ; `None` s'il n'y avait rien à lire.
+    /// `Some(false)` s'il tombe ; `None` s'il n'y avait rien à lire. Un message qui passe s'en va de lui-même : seul un appui
+    /// sur lui le ferme avant (🐞 364, jamais jusqu'au canevas).
     pub fn un_geste(
         &mut self,
         appui: Option<((f32, f32), (f32, f32))>,
         store: &Store,
         typo: &Typography,
     ) -> Option<bool> {
-        let t = self.current_toast.as_ref().filter(|t| t.tombe_au_geste())?;
+        let t = self.current_toast.as_ref().filter(|t| t.se_voit())?;
         let dessus = appui.is_some_and(|((x, y), ecran)| {
-            let visible = self.ecran_visible(ecran);
-            let bas = bas_du_toast(
-                self.sous_les_barres(store),
-                typo,
-                (visible, self.scale_factor),
-            );
-            let ((gauche, haut, l, h), _) =
-                placer_le_toast(&t.message, typo, (visible, bas), self.scale_factor);
-            (gauche..=gauche + l).contains(&x) && (haut..=haut + h).contains(&y)
+            let boite = self.boite_du_message(ecran, store, typo);
+            boite.is_some_and(|(gauche, haut, l, h)| {
+                (gauche..=gauche + l).contains(&x) && (haut..=haut + h).contains(&y)
+            })
         });
+        // Un message qui passe ne tombe que si on le touche ; ce toucher s'arrête à lui.
+        if !dessus && !t.tombe_au_geste() {
+            return None;
+        }
         self.current_toast = None;
         Some(dessus)
     }
