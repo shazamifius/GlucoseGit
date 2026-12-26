@@ -182,8 +182,8 @@
  {
   "nom": "503 — toute panne au nombre 410 efface",
   "fichier": "crates/glucose-desktop/src/salle/lien/mots.rs",
-  "avant": ".strip_prefix(\"le relais refuse l'ouverture : \")\n        .is_some_and(",
-  "apres": ".split_once(\" : \").map(|(_, s)| s)\n        .is_some_and(",
+  "avant": "raison.strip_prefix(\"le relais refuse l'ouverture : \")?;",
+  "apres": "raison.split_once(\" : \").map(|(_, s)| s)?;",
   "cmd": [
    "nix",
    "develop",
@@ -200,8 +200,8 @@
  {
   "nom": "503 — le fil insiste devant un 410",
   "fichier": "crates/glucose-desktop/src/salle/lien.rs",
-  "avant": "Err(e) if mots::dit_effacee(&e) => return self.dire(Nouvelle::Effacee),",
-  "apres": "Err(e) if mots::dit_effacee(&e) => self.dire(Nouvelle::Effacee),",
+  "avant": "self.jeter_la_copie();\n                    return self.dire(Nouvelle::Effacee);",
+  "apres": "self.jeter_la_copie();\n                    self.dire(Nouvelle::Effacee);",
   "cmd": [
    "nix",
    "develop",

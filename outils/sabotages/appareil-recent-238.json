@@ -1,7 +1,7 @@
 [
  {
   "nom": "BETA6-2 — la lettre d'un schéma plus neuf ne se dit plus",
-  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "fichier": "crates/glucose-desktop/src/salle/lien/numerotes.rs",
   "avant": "Some(s) if s > glucose_core::persist::DOCUMENT_VERSION",
   "apres": "Some(s) if s < glucose_core::persist::DOCUMENT_VERSION",
   "cmd": [
