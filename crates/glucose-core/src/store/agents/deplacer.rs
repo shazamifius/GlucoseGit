@@ -6,6 +6,7 @@
 //! rangeait des membranes laissait leur contenu derrière elles.
 
 use super::place::{Maison, Place};
+use super::rester::{Avant, Deja};
 use super::Refus;
 use crate::geometry::Rect;
 use crate::membrane_space::MembershipChange;
@@ -37,6 +38,8 @@ impl Store {
         if (self.project.annotation(board_id, id)).is_some_and(fleche_tenue) {
             return Err(Refus::FlecheTenue(id.to_string()));
         }
+        // Ce qu'il recouvrait déjà ne le chasse pas, ni de chez lui ni pour un pas (DEPLACER-4 et 5, `rester.rs`).
+        let tableau = self.avant_l_appel(board_id)?;
         if self.image(board_id, id).is_some() {
             self.select_image(id.to_string(), false);
         } else if self.boite_d_un_dossier(board_id, id).is_some() {
@@ -44,12 +47,8 @@ impl Store {
         } else {
             self.select_annotation(id.to_string(), false);
         }
-        // À qui on redit sa place, il y reste (DEPLACER-4, `rester.rs`).
-        if let Some(place) = self.rester(board_id, id, (x, y))? {
-            return Ok(place);
-        }
         let mut avant = self.minimisee_autour(board_id, id)?;
-        let mut place = self.tomber_a(board_id, id, (x, y))?;
+        let mut place = self.tomber_a(board_id, (id, &tableau), (x, y))?;
         // **Sorti d'une minimisée, il va où l'IA l'a dit, et non où sa boîte réduite le montrait** (🐞 358) : la place se
         // lisait au dedans, à une autre échelle. Elle se relit donc chez qui portait la membrane, et ainsi de suite.
         while let Some(m) = avant.take_if(|m| !self.habite_sous(board_id, id, m)) {
@@ -59,7 +58,7 @@ impl Store {
             };
             self.poser_les_appartenances(board_id, &[dehors]);
             avant = self.minimisee_autour(board_id, id)?;
-            place = self.tomber_a(board_id, id, (x, y))?;
+            place = self.tomber_a(board_id, (id, &tableau), (x, y))?;
         }
         // Tombé dans une minimisée, il garde la place où on le voit, et la sienne se dit dans un autre
         // cadre (🐞 231). Libre dans l'un ne dit rien de l'autre : il y cherche sa place à son tour, parmi ceux qui y vivent.
@@ -68,7 +67,7 @@ impl Store {
             let la = self.boite_a_deplacer(board_id, id)?;
             let chez = self.maison_de(board_id, id);
             let maison = chez.as_deref().map_or(Maison::Aucune, Maison::Dite);
-            place = self.glisser_a_sa_place(board_id, id, (la.left, la.top), maison)?;
+            place = self.glisser_a_sa_place(board_id, (id, None), (la.left, la.top), maison)?;
             if let Some(m) = &chez {
                 let vue = self.boite_et_titre(board_id, id)?;
                 self.agrandir_la_membrane_pour(board_id, m, vue)?;
@@ -83,8 +82,14 @@ impl Store {
     }
 
     /// Va en `(x, y)`, dit dans le cadre où il est, puis habite la membrane où il tombe. Le nœud est la sélection.
-    fn tomber_a(&mut self, board_id: &str, id: &str, xy: (f64, f64)) -> Result<Place, Refus> {
-        let place = self.glisser_a_sa_place(board_id, id, xy, Maison::OuIlTombe)?;
+    fn tomber_a(
+        &mut self,
+        board_id: &str,
+        (id, tableau): (&str, &Avant),
+        xy: (f64, f64),
+    ) -> Result<Place, Refus> {
+        let depuis = (id, Some(tableau));
+        let place = self.glisser_a_sa_place(board_id, depuis, xy, Maison::OuIlTombe)?;
         self.rattacher_la_selection(board_id);
         Ok(place)
     }
@@ -107,15 +112,22 @@ impl Store {
     fn glisser_a_sa_place(
         &mut self,
         board_id: &str,
-        id: &str,
+        (id, tableau): (&str, Option<&Avant>),
         (x, y): (f64, f64),
         maison: Maison<'_>,
     ) -> Result<Place, Refus> {
         let boite = self.boite_a_deplacer(board_id, id)?;
         let vue = self.boite_et_titre(board_id, id)?;
         let titre = boite.top - vue.top;
+        // Redite à l'arrondi près, c'est sa place.
+        let (x, y) = match boite.est_en((x, y)) {
+            true => (boite.left, boite.top),
+            false => (x, y),
+        };
         let voulue = Rect::new(x, y - titre, boite.width, boite.height + titre);
-        let place = self.place_libre(board_id, voulue, maison, &[id])?;
+        let monde = self.minimisee_autour(board_id, id)?;
+        let deja = tableau.map_or_else(Deja::default, |t| t.deja(id, vue, monde.as_deref()));
+        let place = self.place_libre_depuis(board_id, voulue, maison, (&[id], &deja))?;
         self.move_selected(board_id, place.x - boite.left, place.y + titre - boite.top);
         Ok(place)
     }

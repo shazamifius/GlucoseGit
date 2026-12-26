@@ -12,6 +12,7 @@
 
 use super::cadres::Cadres;
 use super::reperes::Repere;
+use super::rester::Deja;
 use super::{Refus, Sorte, ECART};
 use crate::geometry::Rect;
 use crate::membrane_space::MARGE_DE_MEMBRANE;
@@ -74,6 +75,8 @@ struct Obstacle {
     boite: Rect,
     cadre: Rect,
     membrane: bool,
+    /// La surface que le nœud en recouvrait déjà : il peut en recouvrir autant, jamais plus.
+    deja: f64,
 }
 
 /// **Le bord du monde, pour la place** (🐞 182, fiche 418) : ce qui sort du monde est occupé. Une
@@ -84,6 +87,7 @@ fn murs_du_monde() -> [Obstacle; 4] {
         boite,
         cadre: boite,
         membrane: false,
+        deja: 0.0,
     })
 }
 
@@ -96,6 +100,8 @@ struct Terrain {
     accueille: bool,
     /// Rien ne se pose à gauche ni au-dessus de ce coin : une membrane qui pousse ne grandit qu'à droite et en bas.
     coin: (f64, f64),
+    /// D'où le nœud part (DEPLACER-5).
+    ici: Option<(f64, f64)>,
 }
 
 /// Aucun coin : on se pose partout.
@@ -104,7 +110,9 @@ const PARTOUT: (f64, f64) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
 impl Terrain {
     /// `o` gêne-t-il `r` ? Tout ce qu'il chevauche ; une membrane, sauf celle qui l'accueille.
     fn gene(&self, o: &Obstacle, r: Rect) -> bool {
-        o.boite.overlaps(r) && !(o.membrane && self.accueille && o.cadre.contains_rect(r))
+        o.boite.overlaps(r)
+            && o.boite.commun(r) > o.deja
+            && !(o.membrane && self.accueille && o.cadre.contains_rect(r))
     }
 
     /// Glisse `r` dans la direction `voie` au-delà de chaque obstacle qu'il chevauche : il n'y
@@ -158,8 +166,16 @@ impl Terrain {
         }
         let abscisses = |o: &Obstacle| (o.boite.left, o.boite.right());
         let ordonnees = |o: &Obstacle| (o.boite.top, o.boite.bottom());
-        let mut xs = self.appuis(voulue.left, voulue.width, abscisses);
-        let mut ys = self.appuis(voulue.top, voulue.height, ordonnees);
+        let mut xs = self.appuis(
+            (voulue.left, self.ici.map(|p| p.0)),
+            voulue.width,
+            abscisses,
+        );
+        let mut ys = self.appuis(
+            (voulue.top, self.ici.map(|p| p.1)),
+            voulue.height,
+            ordonnees,
+        );
         let mut trouvee: Option<(f64, u8, Rect)> = None;
         let borne = |t: &Option<(f64, u8, Rect)>| t.map_or(f64::INFINITY, |t| t.0);
         for i in 0.. {
@@ -189,9 +205,15 @@ impl Terrain {
     /// Sur un axe, où un côté de `taille` peut s'appuyer : `depart`, juste avant ou juste après
     /// chaque obstacle (à l'écart d'un nœud, ou à la marge de sa membrane qui grandit), et à la
     /// marge du bord dans une membrane qui l'accueillerait ; du plus proche
-    /// de `depart` au plus lointain.
-    fn appuis(&self, depart: f64, taille: f64, bords: impl Fn(&Obstacle) -> (f64, f64)) -> Appuis {
+    /// de `depart` au plus lointain. Et là où il est (`ici`) : ne pas bouger est une place.
+    fn appuis(
+        &self,
+        (depart, ici): (f64, Option<f64>),
+        taille: f64,
+        bords: impl Fn(&Obstacle) -> (f64, f64),
+    ) -> Appuis {
         let mut places = vec![depart];
+        places.extend(ici);
         for o in &self.obstacles {
             let (debut, fin) = bords(o);
             places.extend([fin + ECART, debut - ECART - taille]);
@@ -262,12 +284,14 @@ fn sens_de_lecture(dx: f64, dy: f64) -> u8 {
 fn obstacles_de<'a>(
     reperes: impl Iterator<Item = &'a Repere<'a>>,
     emportes: &Emport,
+    deja: &Deja,
 ) -> Vec<Obstacle> {
     (reperes.filter(|d| !emportes.contient(d.id)))
         .map(|d| Obstacle {
             boite: d.vue(),
             cadre: d.boite,
             membrane: d.sorte == Sorte::Membrane,
+            deja: deja.aire(d.id),
         })
         .chain(murs_du_monde())
         .collect()
@@ -285,7 +309,19 @@ impl Store {
         maison: Maison<'_>,
         bougent: &[&str],
     ) -> Result<Place, Refus> {
-        let terrain = self.terrain(board_id, maison, bougent)?;
+        self.place_libre_depuis(board_id, voulue, maison, (bougent, &Deja::default()))
+    }
+
+    /// [`place_libre`](Self::place_libre), pour un nœud qui part d'une place : ce qu'il y recouvrait `deja` ne le chasse pas,
+    /// tant qu'il ne le recouvre pas davantage (DEPLACER-5).
+    pub(super) fn place_libre_depuis(
+        &self,
+        board_id: &str,
+        voulue: Rect,
+        maison: Maison<'_>,
+        (bougent, deja): (&[&str], &Deja),
+    ) -> Result<Place, Refus> {
+        let terrain = self.terrain(board_id, maison, (bougent, deja))?;
         if let Some(r) = terrain.plus_pres(voulue) {
             return Ok(Place {
                 x: r.left,
@@ -308,7 +344,7 @@ impl Store {
         maison: Maison<'_>,
         bougent: &[&str],
     ) -> Result<Place, Refus> {
-        let terrain = self.terrain(board_id, maison, bougent)?;
+        let terrain = self.terrain(board_id, maison, (bougent, &Deja::default()))?;
         let places = departs.map(|(d, v)| (d, terrain.glisser(d, v)));
         let distance = |(d, r): &(Rect, Rect)| (r.left - d.left).abs() + (r.top - d.top).abs();
         let plus_proche = |candidates: Vec<(Rect, Rect)>| {
@@ -332,12 +368,13 @@ impl Store {
         })
     }
 
-    /// Le terrain d'une pose sur ce tableau.
+    /// Le terrain d'une pose sur ce tableau. `bougent` part avec tout ce qu'il emporte ; `deja` : ce que le nœud faisait d'où il
+    /// part.
     fn terrain(
         &self,
         board_id: &str,
         maison: Maison<'_>,
-        bougent: &[&str],
+        (bougent, deja): (&[&str], &Deja),
     ) -> Result<Terrain, Refus> {
         let reperes = self.reperes(board_id)?;
         let cadres = self.cadres(board_id)?;
@@ -357,10 +394,11 @@ impl Store {
             .filter(|d| cadres.du_rang(d.rang) == le_sien)
             .filter(|d| !chaine.iter().any(|(id, _)| id == d.id));
         Ok(Terrain {
-            obstacles: obstacles_de(obstacles, &emportes),
+            obstacles: obstacles_de(obstacles, &emportes, deja),
             chaine: chaine.into_iter().map(|(_, cadre)| cadre).collect(),
             accueille: maison == Maison::OuIlTombe,
             coin: PARTOUT,
+            ici: deja.ici,
         })
     }
 
@@ -397,10 +435,11 @@ impl Store {
             ),
         };
         let terrain = Terrain {
-            obstacles: obstacles_de(obstacles, &emportes),
+            obstacles: obstacles_de(obstacles, &emportes, &Deja::default()),
             chaine: Vec::new(),
             accueille: false,
             coin,
+            ici: None,
         };
         Ok(terrain.plus_pres(voulue).unwrap_or(voulue))
     }

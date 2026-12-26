@@ -18,6 +18,13 @@ impl Point {
     }
 }
 
+/// **Ce qu'une somme de flottants perd**, et jamais ce qu'un œil voit : un peu plus de deux pas du monde (1/256, `fixed`),
+/// l'écart le plus grand entre deux bords posés égaux.
+pub const RIEN: f64 = 0.01;
+
+/// **La même place, redite à l'unité près** : une IA arrondit celle qu'elle a lue.
+pub const ARRONDI: f64 = 0.5;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rect {
     pub left: f64,
@@ -27,6 +34,11 @@ pub struct Rect {
 }
 
 impl Rect {
+    /// Cette place est-elle la sienne, à l'arrondi près ([`ARRONDI`]) ?
+    pub fn est_en(&self, (x, y): (f64, f64)) -> bool {
+        (self.left - x).abs() < ARRONDI && (self.top - y).abs() < ARRONDI
+    }
+
     pub const ZERO: Self = Self {
         left: 0.0,
         top: 0.0,
@@ -80,6 +92,13 @@ impl Rect {
             && other.left < self.right()
             && self.top < other.bottom()
             && other.top < self.bottom()
+    }
+
+    /// La surface que ces deux boîtes ont en commun.
+    pub fn commun(&self, other: Rect) -> f64 {
+        let large = self.right().min(other.right()) - self.left.max(other.left);
+        let haut = self.bottom().min(other.bottom()) - self.top.max(other.top);
+        large.max(0.0) * haut.max(0.0)
     }
 
     pub fn union(&self, other: Rect) -> Rect {

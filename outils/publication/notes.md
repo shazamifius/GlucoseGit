@@ -1,10 +1,11 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.41** — rouvrir un canevas partagé ne retélécharge que ce qui a changé.
+**Ce qui change depuis la 2.0.4-beta.42** — une IA qui range votre tableau ne déplace plus que ce qu'elle nomme.
 
-**Les canevas partagés**
+**Les IA**
 
-* **Rouvrir un canevas partagé ne retélécharge que ce qui a changé** : ce que cet appareil avait déjà reçu reste chez lui, encore chiffré, dans le dossier de cache du système. Vider ce cache ne perd rien, tout se redemande.
+* **Un petit pas reste un petit pas** : une IA qui bougeait d'un rien une grande membrane, dont le titre touchait déjà sa voisine, l'envoyait des centaines d'unités plus loin, avec tout ce qu'elle porte. Elle va maintenant là où on le lui dit tant qu'elle ne recouvre personne davantage ; sinon elle reste où elle est.
+* **Ce qu'une IA agrandit ne recouvre plus ses voisins** : une membrane plus haute, un texte plus long les écartent, comme quand vous écrivez.
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci. Une version d'avant la beta.13 ne les ouvre pas, et dans un canevas partagé, elle ne voit pas les textes neufs.
 

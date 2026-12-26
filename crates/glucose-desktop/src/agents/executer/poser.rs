@@ -10,9 +10,26 @@ use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::card::text_card_fit_height;
 use crate::renderer::richtext::TextMode;
 use glucose_core::geometry::Rect;
-use glucose_core::store::agents::{Lien, Maison};
+use glucose_core::store::agents::{Lien, Maison, Refus};
 use glucose_core::store::pousser::plafond_de_page;
+use glucose_core::store::Store;
 use glucose_core::types::{Annotation, ArrowPredicate, DEFAULT_TEXT_CARD_WIDTH};
+
+/// **Un nœud qui existait a pu grandir** (🐞 376) : ses voisins s'écartent, puis la membrane nommée le tient. Un neuf a cherché sa
+/// place.
+fn tenir_sa_place(
+    s: &mut Store,
+    board: &str,
+    (id, avant): (&str, Option<Rect>),
+    dans: Option<&str>,
+) -> Result<(), Refus> {
+    let Some(b) = avant else { return Ok(()) };
+    s.ecarter_ce_qu_il_recouvre(board, id, (b.width, b.height));
+    match dans {
+        Some(m) => s.agrandir_la_membrane_pour(board, m, s.boite_d_un_noeud(board, id)?),
+        None => Ok(()),
+    }
+}
 
 impl Etabli<'_> {
     pub(super) fn agent_poser_texte(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
@@ -40,7 +57,7 @@ impl Etabli<'_> {
                 let p = placer(s, board, (demandee, avant), taille, (dans, false), &[&id])?;
                 let (x, y) = (p.x, p.y);
                 let boite = Rect::new(x, y, largeur, hauteur);
-                if let Some(m) = dans {
+                if let Some(m) = dans.filter(|_| avant.is_none()) {
                     s.agrandir_la_membrane_pour(board, m, boite)?;
                 }
                 let neuf = if post_it {
@@ -50,6 +67,7 @@ impl Etabli<'_> {
                 };
                 let ann = partir::un_texte(s, board, neuf, boite);
                 s.poser_pour_un_agent(board, ann, dans)?;
+                tenir_sa_place(s, board, (&id, avant), dans)?;
                 // La couleur par la loi du noyau, celle de la barre de l'humain (COULEUR-2).
                 if let Some(c) = couleur.as_deref() {
                     s.colorer(board, std::slice::from_ref(&id), Some(c));
@@ -100,19 +118,20 @@ impl Etabli<'_> {
                     )?,
                 };
                 // Puis son cadre, jamais plus serré que son contenu (fiche 185 § 4), sans redresser ce qui
-                // en débordait déjà (🐞 375) ; et s'il grandit sur un voisin, l'IA le sait.
+                // en débordait déjà (🐞 375) ; et s'il grandit sur un voisin qui ne s'écarte pas, l'IA le sait.
                 let voulue = Rect::new(p.x, p.y, largeur, hauteur);
                 let boite = s.cadre_tenu_sur_place(board, &id, voulue)?;
-                let maison = dans.map_or(Maison::OuIlTombe, Maison::Dite);
-                let vue = glucose_core::membrane_titre::vue(boite, titree);
-                let ici = s.place_libre(board, vue, maison, &[&id])?;
-                let libre = p.libre && (ici.x, ici.y) == (vue.left, vue.top);
-                if let Some(m) = dans {
+                if let Some(m) = dans.filter(|_| avant.is_none()) {
                     s.agrandir_la_membrane_pour(board, m, boite)?;
                 }
                 let dit = (titre.as_deref(), couleur.as_deref());
                 let ann = partir::une_membrane(s, board, &id, boite, dit);
                 s.poser_pour_un_agent(board, ann, dans)?;
+                tenir_sa_place(s, board, (&id, avant), dans)?;
+                let maison = dans.map_or(Maison::OuIlTombe, Maison::Dite);
+                let vue = glucose_core::membrane_titre::vue(boite, titree);
+                let ici = s.place_libre(board, vue, maison, &[&id])?;
+                let libre = p.libre && (ici.x, ici.y) == (vue.left, vue.top);
                 domaines::poser_les_domaines(s, board, &[&id], &voulus)?;
                 // Née dans une minimisée, sa place est celle du dedans : la vraie se relit.
                 Ok((s.boite_d_un_noeud(board, &id)?, libre))

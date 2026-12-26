@@ -69,7 +69,8 @@ fn rester_596_redire_une_mesure_ne_deplace_personne() {
     appeler(
         &mut app,
         "glucose_poser_membrane",
-        r#"{"id":"grande","x":53,"y":9400}"#,
+        // Arrondie, comme une IA la redit.
+        &format!(r#"{{"id":"grande","x":53,"y":{}}}"#, avant[2].top.round()),
     );
     appeler(
         &mut app,
@@ -79,4 +80,39 @@ fn rester_596_redire_une_mesure_ne_deplace_personne() {
     let ici = ids.map(|id| boite(&app, id));
     assert_eq!(ici[..3], avant[..3]);
     assert_eq!((ici[3].left, ici[3].top), (avant[3].left, avant[3].top));
+}
+
+/// **Celui qui grandit chez lui écarte ses voisins** : une membrane par sa seule hauteur, un texte par ses mots, au tableau et
+/// dans une membrane, qui les suit.
+#[test]
+fn rester_596_ce_qui_grandit_ecarte_ses_voisins() {
+    let mut app = GlucoseApp::new();
+    for a in [
+        r#"{"id":"m","x":5000,"y":0,"largeur":800,"hauteur":400}"#,
+        r#"{"id":"mere","x":8000,"y":0,"largeur":1400,"hauteur":1400}"#,
+        r#"{"id":"f","dans":"mere","x":8100,"y":100,"largeur":800,"hauteur":400}"#,
+    ] {
+        appeler(&mut app, "glucose_poser_membrane", a);
+    }
+    for a in [
+        r#"{"id":"sous-m","texte":"Dessous.","x":5100,"y":430}"#,
+        r#"{"id":"sous-f","dans":"mere","texte":"Dessous.","x":8200,"y":540}"#,
+        r#"{"id":"t","texte":"Court.","x":12000,"y":0}"#,
+        r#"{"id":"sous-t","texte":"Dessous.","x":12000,"y":150}"#,
+    ] {
+        appeler(&mut app, "glucose_poser_texte", a);
+    }
+    for id in ["m", "f"] {
+        let a = format!(r#"{{"id":"{id}","hauteur":1300}}"#);
+        appeler(&mut app, "glucose_poser_membrane", &a);
+    }
+    let long = "Une phrase qui revient. ".repeat(60);
+    let a = format!(r#"{{"id":"t","texte":"{long}"}}"#);
+    appeler(&mut app, "glucose_poser_texte", &a);
+    for (grand, sous) in [("m", "sous-m"), ("f", "sous-f"), ("t", "sous-t")] {
+        let (g, v) = (boite(&app, grand), boite(&app, sous));
+        assert!(g.height > 300.0, "{grand} a grandi : {g:?}");
+        assert!(!g.overlaps(v), "{grand} {g:?} sur {sous} {v:?}");
+    }
+    assert!(boite(&app, "mere").contains_rect(boite(&app, "sous-f")));
 }

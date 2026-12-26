@@ -33,7 +33,7 @@ fn tableau() -> (Store, String) {
         membrane("dessus", r(53.0, 159.0, 4408.0, 2600.0), Some("mere")),
         membrane("grande", r(53.0, 2940.0, 4407.0, 10_396.0), Some("mere")),
         texte("dedans", r(200.0, 3100.0, 600.0, 8000.0), Some("grande")),
-        texte("voisine", r(-800.0, -400.0, 600.0, 200.0), None),
+        texte("voisine", r(100.0, -250.0, 600.0, 200.0), None),
     ];
     (s, b)
 }
@@ -101,4 +101,60 @@ fn rester_596_redire_sa_place_le_remet_chez_lui() {
     assert_eq!(chez, Some("pleine"));
     let ici = |id: &str| s.boite_d_un_noeud(&b, id).expect("là");
     assert!(!ici("perdu").overlaps(ici("dedans")), "{:?}", ici("perdu"));
+}
+
+/// **Un petit pas** (DEPLACER-5) : la grande va où on le dit tant qu'elle ne recouvre pas davantage la voisine ; vers elle, elle
+/// reste où elle est, et la réponse le dit. Jamais envoyée au loin. La première, dont le titre sort de la marge, pareil.
+#[test]
+fn rester_596_un_petit_pas_n_envoie_pas_au_loin() {
+    for id in ["grande", "dessus"] {
+        for dy in [5.0, 100.0, 300.0, -5.0, -200.0] {
+            let (mut s, b) = tableau();
+            // La mère a la place de les laisser bouger.
+            s.update_annotation(&b, "mere", |a| {
+                if let Annotation::Membrane { height, .. } = a {
+                    *height += 1000.0;
+                }
+            });
+            let (la, autres) = (s.boite_d_un_noeud(&b, id).expect("là"), boites(&s, &b));
+            let ou = (la.left, la.top + dy);
+            let dit = s
+                .geste_d_agent(|s| s.deplacer_pour_un_agent(&b, id, ou))
+                .expect("dit");
+            let ici = s.boite_d_un_noeud(&b, id).expect("là");
+            assert_eq!((dit.x, dit.y, dit.libre), (ici.left, ici.top, true));
+            // La grande s'éloigne de sa voisine en descendant. Celle du dessus est tenue des deux côtés.
+            let voulu = if id == "grande" && dy > 0.0 {
+                ou.1
+            } else {
+                la.top
+            };
+            assert_eq!((ici.left, ici.top), (la.left, voulu), "{id} {dy}");
+            let suit = |autre: &str| autre == id || (id == "grande" && autre == "dedans");
+            for (autre, r) in autres.iter().filter(|(a, _)| !suit(a)) {
+                assert_eq!(s.boite_d_un_noeud(&b, autre), Ok(*r), "{id} {dy} : {autre}");
+            }
+        }
+    }
+}
+
+/// **« Davantage » se compte voisin par voisin** : moins sur l'un ne paie pas plus sur l'autre.
+#[test]
+fn rester_596_moins_sur_l_un_ne_paie_pas_l_autre() {
+    let r = Rect::new;
+    let mut s = Store::new("596");
+    let b = s.project.active_board_id.clone();
+    s.project.boards[0].annotations = vec![
+        texte("t", r(0.0, 0.0, 400.0, 100.0), None),
+        texte("gauche", r(-300.0, 0.0, 400.0, 100.0), None),
+        texte("droite", r(380.0, 0.0, 400.0, 100.0), None),
+    ];
+    s.geste_d_agent(|s| s.deplacer_pour_un_agent(&b, "t", (50.0, 0.0)))
+        .expect("dit");
+    let ici = s.boite_d_un_noeud(&b, "t").expect("là");
+    assert_eq!(
+        (ici.left, ici.top),
+        (0.0, 0.0),
+        "elle recouvrirait davantage la droite"
+    );
 }

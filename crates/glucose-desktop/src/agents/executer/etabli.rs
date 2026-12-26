@@ -176,9 +176,7 @@ pub(super) fn placer(
     // coin rendu est celui de sa boîte, `titre` plus bas.
     let titre = glucose_core::membrane_titre::vue(Rect::new(0.0, 0.0, l, h), titree).height - h;
     // Redire à un nœud la place qu'il a, c'est l'y laisser (🐞 375).
-    let ici = |(x, y): &(f64, f64)| {
-        avant.is_some_and(|b| (b.left - x).abs() < 0.5 && (b.top - y).abs() < 0.5)
-    };
+    let ici = |place: &(f64, f64)| avant.is_some_and(|b| b.est_en(*place));
     let (x, y) = match (demandee.filter(|p| !ici(p)), avant) {
         (Some(p), _) => p,
         (None, Some(b)) => {

@@ -188,10 +188,10 @@ fn plus_pres_en_essayant_tout(t: &Terrain, voulue: Rect) -> Option<Rect> {
         places.dedup();
         places
     };
-    let xs = t.appuis(voulue.left, voulue.width, |o| {
+    let xs = t.appuis((voulue.left, None), voulue.width, |o| {
         (o.boite.left, o.boite.right())
     });
-    let ys = t.appuis(voulue.top, voulue.height, |o| {
+    let ys = t.appuis((voulue.top, None), voulue.height, |o| {
         (o.boite.top, o.boite.bottom())
     });
     let (xs, ys) = (
@@ -230,6 +230,7 @@ fn bug_340_la_place_est_celle_qu_on_trouve_en_essayant_tout() {
                     boite,
                     cadre: boite,
                     membrane,
+                    deja: 0.0,
                 }
             })
             .collect();
@@ -246,6 +247,7 @@ fn bug_340_la_place_est_celle_qu_on_trouve_en_essayant_tout() {
             chaine,
             accueille,
             coin: PARTOUT,
+            ici: None,
         };
         let voulue = boite(&mut h, 6);
         let trouvee = t.plus_pres(voulue);
