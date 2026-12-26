@@ -594,12 +594,16 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// **Puis, le 30/12** (🐞 475) : les mêmes 77 pixels que la sélection.
 const EMPREINTE_TEMOIN_MENU: &str = "c68a534ccf7b1f6c";
 
+/// Sur un Mac, le menu dit `Cmd` (🐞 374) : ces pixels-là se jugent ailleurs.
 #[test]
 #[cfg_attr(
     target_os = "macos",
     ignore = "le menu d'un Mac dit « Cmd » : ces pixels-là se jugent ailleurs"
 )]
 fn test_l_empreinte_du_menu_contextuel_n_a_pas_change() {
+    if glucose_core::raccourcis::MAC {
+        return;
+    }
     let (w, h) = synth::WITNESS_SIZE;
     let png = capture_with(&synth::witness_selected(), w, h, |ui| {
         ui.context_menu_at = Some((640.0, 320.0));
