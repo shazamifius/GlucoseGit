@@ -85,6 +85,7 @@ pub use ordonner::Place as PlaceRangee;
 pub use ranger::Rangement;
 mod cadre;
 mod entree_du_rideau;
+mod entrer;
 mod etaler;
 mod etirer;
 mod modes;

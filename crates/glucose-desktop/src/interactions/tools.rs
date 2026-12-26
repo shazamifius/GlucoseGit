@@ -313,6 +313,8 @@ impl GlucoseApp {
         }
         // Les mêmes bouts qu'une autre : la question, avant que le geste n'existe (fiche 149 § 2).
         if !self.demander_si_en_double(&board, &session.id) {
+            // Relié à un nœud du dedans, celui qui est posé sur le bord entre : le même geste (🐞 359).
+            self.faire_entrer_par_la_fleche(&board, &session.id);
             self.store.end_live_edit();
         }
         self.sonder();

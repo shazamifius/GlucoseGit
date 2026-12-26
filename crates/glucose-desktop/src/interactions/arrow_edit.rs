@@ -69,6 +69,8 @@ pub struct BendSession {
     pub a_figer: Vec<(f64, f64)>,
     /// Le bout qu'on tient, quand ce n'est pas un coude (BOUT-1).
     pub bout: Option<Extremite>,
+    /// Le nœud auquel ce bout tenait quand on l'a pris.
+    pub tenait: Option<String>,
 }
 
 /// Une poignée de flèche trouvée sous la main, et les étapes du détour qu'elle porte si la
@@ -169,11 +171,13 @@ impl GlucoseApp {
             // Un bout ne change rien tant qu'il ne bouge pas : un clic le laisse où il est.
             HandleKind::Extremite(bout) => (0, Vec::new(), Some(bout)),
         };
+        let tenait = bout.and_then(|b| self.noeud_du_bout(&arrow_id, b));
         self.bend_session = Some(BendSession {
             arrow_id,
             bend,
             a_figer,
             bout,
+            tenait,
         });
         self.sonder();
         true
@@ -259,12 +263,30 @@ impl GlucoseApp {
         self.sonder();
     }
 
-    /// Referme le geste du coude sur une seule entrée d'annulation.
+    /// Le nœud auquel ce bout tient.
+    fn noeud_du_bout(&self, fleche: &str, bout: Extremite) -> Option<String> {
+        let autre = match bout {
+            Extremite::Depart => Extremite::Arrivee,
+            Extremite::Arrivee => Extremite::Depart,
+        };
+        self.store.noeud_de_l_autre_bout(fleche, autre)
+    }
+
+    /// Referme le geste du coude sur une seule entrée d'annulation. Un bout qui vient de rejoindre un autre nœud relie :
+    /// il fait entrer celui du bord (🐞 359) ; un coude déplacé, un bout reposé où il était, ne rangent rien.
     pub fn finish_bend(&mut self) {
-        if self.bend_session.take().is_some() {
-            self.store.end_live_edit();
-            self.sonder();
+        let Some(session) = self.bend_session.take() else {
+            return;
+        };
+        let tient = session
+            .bout
+            .and_then(|b| self.noeud_du_bout(&session.arrow_id, b));
+        if tient != session.tenait {
+            let board = self.store.project.active_board_id.clone();
+            self.faire_entrer_par_la_fleche(&board, &session.arrow_id);
         }
+        self.store.end_live_edit();
+        self.sonder();
     }
 }
 

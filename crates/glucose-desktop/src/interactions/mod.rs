@@ -30,6 +30,7 @@ pub mod endroit;
 mod etirer;
 pub mod fenetre;
 pub mod fleche_en_double;
+mod fleche_fait_entrer;
 pub mod frise;
 pub mod gabarit;
 mod glisse;

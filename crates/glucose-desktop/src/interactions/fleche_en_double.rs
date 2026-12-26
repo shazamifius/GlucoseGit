@@ -79,7 +79,11 @@ impl GlucoseApp {
             *source_id = Some(source);
             *target_id = Some(cible);
         }
+        // La seconde aussi fait entrer le nœud du bord (🐞 359), d'un seul geste avec elle.
+        self.store.begin_live_edit();
         self.store.add_annotation(&board, fleche);
+        self.faire_entrer_par_la_fleche(&board, &id);
+        self.store.end_live_edit();
         self.store.clear_selection();
         self.store.select_annotation(id, false);
         self.sonder();

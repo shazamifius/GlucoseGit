@@ -1,0 +1,218 @@
+[
+ {
+  "nom": "359 — un nœud loin de la membrane entre",
+  "fichier": "crates/glucose-core/src/store/entrer.rs",
+  "avant": "la.overlaps(cadre) && ",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ },
+ {
+  "nom": "359 — une membrane plus grande entre",
+  "fichier": "crates/glucose-core/src/store/entrer.rs",
+  "avant": " && !trop_petite(cadre.width * cadre.height, aire)",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ },
+ {
+  "nom": "359 — une photo verrouillée entre",
+  "fichier": "crates/glucose-core/src/store/entrer.rs",
+  "avant": ".filter(|_| !verrouille(dehors))",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ },
+ {
+  "nom": "359 — la flèche ne se lit que dans un sens",
+  "fichier": "crates/glucose-core/src/store/entrer.rs",
+  "avant": "entre(source, cible).or_else(|| entre(cible, source))",
+  "apres": "entre(source, cible)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ },
+ {
+  "nom": "359 — un nœud rangé ailleurs change de membrane",
+  "fichier": "crates/glucose-core/src/store/entrer.rs",
+  "avant": "autour(dedans, lui.membrane_id.as_deref())",
+  "apres": "autour(dedans, None)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ },
+ {
+  "nom": "359 — l'étirée ne l'entoure pas",
+  "fichier": "crates/glucose-core/src/store/entrer.rs",
+  "avant": "        self.etirer_autour(board_id, std::slice::from_ref(&id), &mut Vec::new());\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ },
+ {
+  "nom": "359 — il recouvre ceux du dedans",
+  "fichier": "crates/glucose-core/src/store/entrer.rs",
+  "avant": "            self.translater_ensemble(board_id, std::slice::from_ref(&id), pas);\n",
+  "apres": "            let _ = pas;\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ },
+ {
+  "nom": "359 — la flèche tirée ne range rien",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "            self.faire_entrer_par_la_fleche(&board, &session.id);\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ },
+ {
+  "nom": "359 — la seconde acceptée ne range rien",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_en_double.rs",
+  "avant": "        self.faire_entrer_par_la_fleche(&board, &id);\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ },
+ {
+  "nom": "359 — la seconde se défait en deux fois",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_en_double.rs",
+  "avant": "        self.store.begin_live_edit();\n        self.store.add_annotation(&board, fleche);\n",
+  "apres": "        self.store.add_annotation(&board, fleche);\n        self.store.begin_live_edit();\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ },
+ {
+  "nom": "359 — un bout reposé où il était range",
+  "fichier": "crates/glucose-desktop/src/interactions/arrow_edit.rs",
+  "avant": "if tient != session.tenait {",
+  "apres": "if session.bout.is_some() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ },
+ {
+  "nom": "359 — un bout rebranché ne range rien",
+  "fichier": "crates/glucose-desktop/src/interactions/arrow_edit.rs",
+  "avant": "if tient != session.tenait {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_359"
+  ]
+ }
+]
