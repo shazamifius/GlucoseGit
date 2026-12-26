@@ -1,10 +1,19 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.39** — un autre moteur de dessin s'essaie quand l'écran montre des taches, et le journal technique, pour qui l'a accepté, dit quand un travail a été en danger.
+**Ce qui change depuis la 2.0.4-beta.38** — une IA ne peut plus figer Glucose en déplaçant une flèche, ni faire descendre une grande membrane ; un autre moteur de dessin s'essaie quand l'écran montre des taches ; Glucose lit les touches d'un Mac.
+
+**Quand une IA range**
+
+* **Une IA qui déplaçait une flèche entre deux nœuds d'une membrane minimisée pouvait figer Glucose** : c'est réparé. Seule la beta.38 avait ce défaut. La flèche suit ses nœuds, et l'IA l'apprend.
+* **Une IA qui redit à une membrane sa propre place ne la déplace plus.** Avant, une très grande membrane pouvait descendre, loin, avec tout ce qu'elle contient.
+
+**Sur un appareil lent**
+
+* **Un nœud écarté ou une membrane minimisée ne restent plus affichés où ils étaient** jusqu'au geste suivant.
 
 **Des blocs de couleur ou des taches à l'écran ?**
 
-* **Un autre moteur de dessin s'essaie** : « Réglages », puis « Dessiner par OpenGL ». Si c'est mieux, « Garder OpenGL ». Sinon, « Dessiner comme avant », ou fermez et rouvrez Glucose : un essai que vous n'avez pas gardé s'oublie. Le bouton n'est là que si votre appareil a les deux.
+* **Un autre moteur de dessin s'essaie** : « Réglages », puis « Dessiner par OpenGL ». Si c'est mieux, « Garder OpenGL ». Sinon, « Dessiner comme avant », ou fermez et rouvrez Glucose : un essai que vous n'avez pas gardé s'oublie. Le bouton n'est là que si votre appareil a les deux. Si Glucose répond que cet appareil ne sait pas, écrivez-le-nous [ici](https://github.com/shazamifius/GlucoseGit/issues) : c'est aussi une réponse.
 
 **Le journal technique, si vous l'avez accepté**
 
@@ -12,9 +21,14 @@
 * **Une mise à jour au téléphone n'y passe plus pour une panne.**
 * **Pour l'éteindre** : clic droit sur le canevas (ou deux touchers sur le vide), « Journal technique… », puis « Non ». Ce qui était parti s'efface. [TELEMETRIE.md](https://github.com/shazamifius/GlucoseGit/blob/main/TELEMETRIE.md) dit tout ce qu'il envoie.
 
+**Sur un Mac, pour qui compile Glucose lui-même** (aucune version pour Mac n'est encore à télécharger)
+
+* **`Cmd` commande** : `Cmd+Z` annule, `Cmd+C` copie, et les menus disent `Cmd` et `Option`. Avant, Glucose ne lisait cette touche nulle part.
+* **`Option` écrit** les signes qui en ont besoin (`{`, `[`, `|`, `~`), et **`Ctrl` avec un clic ouvre le menu**.
+* **Personne ne l'a encore essayé sur un vrai Mac**, seulement par des épreuves. Trois gestes nous aideraient, à raconter [ici](https://github.com/shazamifius/GlucoseGit/issues) : déplacez une note puis `Cmd+Z`, elle doit revenir ; dans une note, tapez une accolade avec `Option`, elle doit s'écrire ; tenez `Ctrl` et cliquez sur une note, son menu doit s'ouvrir.
+
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci. Une version d'avant la beta.13 ne les ouvre pas, et dans un canevas partagé, elle ne voit pas les textes neufs.
 
-* **Vous venez de la beta.38 ?** Une IA pouvait la figer en déplaçant une flèche : c'est réparé depuis la [2.0.4-beta.39](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.39).
 * **Vous venez de la beta.37 ou d'avant ?** La [2.0.4-beta.38](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.38) a réparé un texte en cours de frappe qui pouvait se perdre et un canevas partagé rouvert qui restait hors de sa salle, et rendu les canevas partagés plus solides : mettez à jour tous les appareils du partage. Si vous aviez donné « Tout le document… » à une IA, Glucose vous reposera la question, une fois par document. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.33 ou d'avant ?** Le nom de vos photos partait avec elles dans un canevas partagé : il reste chez vous depuis la [2.0.4-beta.34](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.34), dont la page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.32 ou d'avant ?** Glucose pouvait se fermer d'un coup pendant qu'une IA rangeait vos nœuds : c'est réparé depuis la [2.0.4-beta.33](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.33), dont la page dit tout ce qu'elle a changé.
