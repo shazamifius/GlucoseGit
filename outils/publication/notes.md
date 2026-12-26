@@ -1,14 +1,23 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.34** — une IA d'internet n'entre plus que dans les documents que vous lui avez nommés, un texte en cours de frappe ne se perd plus, un canevas partagé qu'on rouvre revient dans sa salle, ce qu'un texte a écarté revient quand il s'en va, et les fichiers qu'on dépose ne se posent plus les uns sur les autres.
+**Ce qui change depuis la 2.0.4-beta.34** — une IA d'internet n'entre plus que dans les documents que vous lui avez nommés, un texte en cours de frappe ne se perd plus, un canevas partagé qu'on rouvre revient dans sa salle, les canevas partagés résistent mieux, ce qu'un texte a écarté revient quand il s'en va, et les fichiers qu'on dépose ne se posent plus les uns sur les autres.
 
 **Ce qu'un texte écarte revient**
 
 * **Un texte qui grandit écarte ses voisins ; déplacez-le ou supprimez-le, ils reviennent** d'où ils étaient, et la membrane qui avait grandi reprend sa taille. Même après avoir fermé et rouvert Glucose. Avant, le trou restait.
-* **Raccourcir un texte par son bord** les fait revenir d'autant.
+* **Raccourcir un texte** les fait revenir d'autant : par son bord, ou en effaçant des lignes, même un autre jour. Une hauteur que vous avez tirée à la main reste. Un texte collé, ou tapé sur un autre appareil, garde sa hauteur : tirez son bord.
 * **Ce que vous avez déplacé vous-même entre-temps ne bouge pas**, et rien ne revient sur une place prise depuis.
 * **Tirer une flèche entre un nœud d'une membrane et un nœud qui touche son bord fait entrer celui-ci** dans la membrane. Une flèche posée par une IA ne range rien.
 * **Un seul `Ctrl+Z`** défait le geste et ce qui a bougé avec lui.
+
+**Des canevas partagés plus solides**
+
+* **Quelqu'un qui a le code et voudrait nuire a moins de prise** : il ne peut plus empêcher ce qu'un autre écrit d'arriver. Mettez à jour tous les appareils du partage.
+* **« Rejoindre… » passe devant quand cet appareil connaît déjà ce partage.** Avant, une touche `Entrée` pouvait ouvrir une seconde salle, et deux appareils se croyaient ensemble.
+* **Une photo rangée dans un dossier par l'un, pendant qu'un autre la remet sur le tableau,** n'existe plus en double.
+* **Un canevas partagé plein le dit**, une fois, et garde votre travail sur votre appareil.
+* **Une note posée à la place d'une autre qu'on vient de retirer** reste, chez tout le monde.
+* **Un texte écrit par une IA d'internet garde sa marque** quand vous le collez dans un autre document : une autre IA ne le prend plus pour vos mots. Dans un canevas partagé, cette marque ne se voit encore que chez vous.
 
 **Déposer, coller, partager**
 
@@ -26,6 +35,8 @@
 
 * **Au téléphone ou à la tablette avec un clavier branché, `Entrée` ne vide plus un champ déjà rempli** : le nom proposé dans « Collaborer », la date d'un nœud, une case de storyboard.
 * **Le journal technique, si vous l'avez accepté, dit aussi la version du pilote de votre carte graphique** : des nombres, pour comprendre les défauts d'affichage. [TELEMETRIE.md](https://github.com/shazamifius/GlucoseGit/blob/main/TELEMETRIE.md) dit tout ce qu'il envoie.
+* **Un document abîmé par une coupure de courant s'ouvre sans attendre**, quand sa fin n'est plus que des zéros.
+* **Un nœud qu'une IA sort d'une membrane minimisée va où elle l'a dit.**
 * **Toucher un message le ferme**, sans choisir le nœud qui est dessous.
 * **Ranger une note dans un dossier, puis annuler, ne déplace plus ses voisines**, dans un canevas partagé.
 * **Supprimer une membrane minimisée ne fait plus sauter ce qu'elle contenait** : ses nœuds restent où vous les voyiez, à leur vraie taille, et leurs voisins s'écartent.
