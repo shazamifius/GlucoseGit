@@ -9,6 +9,7 @@ mod rouvert_365;
 
 use super::super::{lien, CanevasPartage, Entree, QUITTER};
 use super::*;
+use crate::boite_noire::enregistrement::travail::tests::travail_note;
 use crate::persist::close::tests::fermer;
 use crate::persist::disque::tests::{application, dossier, image_suivante, noter};
 use glucose_core::store::journal::partage::GestePartage;
@@ -122,6 +123,7 @@ pub(in crate::app::collaborer) fn souvenir(d: &Path, chemin: &Path) -> Option<So
 /// Le document de ce dossier, relancé : il revient dans sa salle, s'il y était.
 pub(in crate::app::collaborer) fn relancer(d: &Path) -> GlucoseApp {
     let mut relance = lancer(d);
+    let _ = (relance.chronique).ouvrir_la_boite_noire(&d.join("boite"));
     relance.retrouver_le_travail(None);
     relance.reprendre_le_canevas_partage();
     relance
@@ -398,12 +400,18 @@ fn revenir_la_salle_arrive_et_les_deux_se_rejoignent() {
         },
         lien::Nouvelle::AJour(2),
     ];
+    // Le journal technique dit qu'il l'attend, puis qu'il l'a : sans la seconde ligne, il ne l'a pas retrouvée.
+    assert_eq!(travail_note(&relance), ["salle_attendue"]);
     for nouvelle in nouvelles {
         salle.send(nouvelle).expect("la file");
     }
     relance.suivre_le_canevas_partage();
 
     assert_eq!(entree(&relance), Some(Entree::Dedans));
+    assert_eq!(
+        travail_note(&relance),
+        ["salle_attendue", "salle_retrouvee"]
+    );
     let p = relance.store.partage.as_ref().expect("il participe");
     assert_eq!(
         (p.confirme, p.en_attente()),

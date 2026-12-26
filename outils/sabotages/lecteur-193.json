@@ -222,7 +222,7 @@
  {
   "nom": "193 LECTEUR-1 — sortir écrit",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
-  "avant": "        if self.store.lecteur_de(&board) {\n            return;\n        }\n        let is_empty",
+  "avant": "        if self.store.lecteur_de(&board) {\n            return self.noter_une_saisie_perdue(&session);\n        }\n        let is_empty",
   "apres": "        let is_empty",
   "cmd": [
    "bash",

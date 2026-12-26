@@ -4,7 +4,9 @@
 //! Regardé là où un autre agit — les gestes reçus de la salle, ceux d'une IA —, et nulle part ailleurs : un nœud que
 //! l'utilisateur supprime lui-même ne revient pas.
 
+use super::TextEditSession;
 use crate::app::GlucoseApp;
+use crate::boite_noire::enregistrement::travail::Travail;
 use crate::interactions::tools::text_card;
 use crate::ui::question::{Question, Reponse, Suite};
 use glucose_core::store::journal::Main;
@@ -84,9 +86,19 @@ impl GlucoseApp {
         }
     }
 
+    /// **Le journal technique compte une saisie que le document ne porte pas** (fiche 593) : qu'elle a eu lieu, jamais un mot.
+    pub(crate) fn noter_une_saisie_perdue(&self, s: &TextEditSession) {
+        let noeud = (self.store.project).annotation(&self.tableau_de_la_saisie(), &s.ann_id);
+        let ecrit = noeud.and_then(|a| a.own_text()).unwrap_or_default();
+        if ecrit != s.buffer {
+            (self.chronique).noter_le_travail(Travail::SaisieNonEcrite);
+        }
+    }
+
     /// **Le canevas ne se modifie plus**, ou le rideau fermé où l'on tapait n'est plus là : le texte ne peut plus y entrer. Il reste à l'écran, à copier, avec la raison.
     fn rendre_ce_qui_ne_s_ecrit_plus(&mut self) {
         if let Some(s) = self.editing_session.take() {
+            self.noter_une_saisie_perdue(&s);
             self.proposer_de_copier(s.buffer);
         }
     }

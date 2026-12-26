@@ -42,6 +42,11 @@ const MEMOIRE_BASSE: i32 = 3;
 const PLANTAGE_JAVA: i32 = 4;
 const PLANTAGE_NATIF: i32 = 5;
 const GEL: i32 = 6;
+/// `REASON_USER_REQUESTED` : avant Android 14, une mise à jour de l'application se disait ainsi, comme une fermeture par
+/// l'utilisateur (la documentation d'`ApplicationExitInfo`, lue le 26/12).
+const DEMANDEE: i32 = 10;
+/// `REASON_PACKAGE_UPDATED`, depuis Android 14.
+const PAQUET_MIS_A_JOUR: i32 = 16;
 
 /// **Le nom fermé d'une raison d'Android** — `ApplicationExitInfo.REASON_*`, dans l'ordre de
 /// leurs valeurs (0 à 16) ; une raison qu'Android ajoutera se dit « inconnue ».
@@ -56,13 +61,13 @@ pub fn raison(code: i32) -> &'static str {
         7 => "echec_au_demarrage",
         8 => "permission_changee",
         9 => "ressources_excessives",
-        10 => "demandee_par_l_utilisateur",
+        DEMANDEE => "demandee_par_l_utilisateur",
         11 => "arretee_par_l_utilisateur",
         12 => "dependance_morte",
         13 => "autre",
         14 => "gelee_par_le_systeme",
         15 => "etat_du_paquet",
-        16 => "mise_a_jour",
+        PAQUET_MIS_A_JOUR => "mise_a_jour",
         _ => "inconnue",
     }
 }
@@ -102,6 +107,12 @@ impl Fermeture {
     /// Gelée, puis fermée par le système.
     pub fn gelee(&self) -> bool {
         self.raison == raison(GEL)
+    }
+
+    /// **Fermée pour être remplacée** : Android ferme une application qu'on met à jour, sans la prévenir. Avant Android 14, sa
+    /// raison ne le dit pas seule : il faut aussi que Glucose ait changé de version depuis (`autre_version`).
+    pub fn mise_a_jour(&self, autre_version: bool) -> bool {
+        self.raison == raison(PAQUET_MIS_A_JOUR) || self.raison == raison(DEMANDEE) && autre_version
     }
 
     /// Ce qu'on en dit, en une proposition.
@@ -226,6 +237,35 @@ mod tests {
         let p = p.expect("bilan");
         assert_eq!(p.fin, super::super::bilan::Fin::Interrompue);
         assert_eq!(p.sortie.map(|f| f.raison), Some("memoire_basse"));
+    }
+
+    /// **Une mise à jour ferme Glucose, et ce n'est pas une panne** (fiche 593) : Android 14 le dit ; avant lui, une fermeture
+    /// demandée n'en est une que si la version a changé. Un plantage reste un plantage, même suivi d'une mise à jour.
+    #[test]
+    fn fin_593_une_mise_a_jour_n_est_pas_une_panne() {
+        use super::super::bilan::Fin;
+        for (nom, raison, autre_version, attendue) in [
+            ("seize", PAQUET_MIS_A_JOUR, false, Fin::MiseAJour),
+            ("dix-autre", DEMANDEE, true, Fin::MiseAJour),
+            ("dix-meme", DEMANDEE, false, Fin::Interrompue),
+            ("plantee", PLANTAGE_NATIF, true, Fin::Plantee),
+            ("signal", 2, true, Fin::Interrompue),
+        ] {
+            let d = crate::epreuve::Dossier::nouveau(&format!("fin-593-{nom}"));
+            let (tombee, sa_mort) = session_tuee(&d, raison, 100);
+            if autre_version {
+                let texte = std::fs::read_to_string(&tombee).expect("lisible");
+                let ici = format!("\"version\":\"{}\"", env!("CARGO_PKG_VERSION"));
+                assert!(texte.contains(&ici), "{texte}");
+                let avant = texte.replace(&ici, "\"version\":\"2.0.2-beta.1\"");
+                std::fs::write(&tombee, avant).expect("récrite");
+            }
+            let (_, p) =
+                super::super::BoiteNoire::ouvrir_avec(&d, |_| Vec::new(), move || vec![sa_mort])
+                    .expect("rouverte");
+            assert_eq!(p.expect("bilan").fin, attendue, "{nom}");
+        }
+        assert!(Fin::MiseAJour.est_ordinaire() && !Fin::Interrompue.est_ordinaire());
     }
 
     /// **Chaque raison d'Android a son nom**, distinct ; une raison inconnue se dit telle.

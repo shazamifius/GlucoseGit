@@ -11,6 +11,7 @@ use super::reprise::Souvenir;
 use super::{nouvelle_marque, reprise, CanevasPartage, Entree};
 use super::{PARTAGER, PAS_DE_RESEAU, REJOINDRE, SALLE_VIDE};
 use crate::app::GlucoseApp;
+use crate::boite_noire::enregistrement::travail::Travail;
 use crate::commandes::dire::entre_parentheses;
 use crate::commandes::Commande;
 use crate::ui::question::Reponse;
@@ -213,6 +214,7 @@ impl GlucoseApp {
             cp.entree = Entree::Dedans;
             cp.remplit = true;
         }
+        (self.chronique).noter_le_travail(Travail::SalleRetrouvee);
         self.sonder();
         crate::dire!("[Glucose] canevas partagé : salle vide, le canevas d'ici la remplit");
     }
@@ -262,6 +264,7 @@ impl GlucoseApp {
         };
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
             cp.entree = Entree::Dedans;
+            (self.chronique).noter_le_travail(Travail::SalleRetrouvee);
             // Revenu, le document est celui de la salle, lue d'ici : par champ (fiche 367).
             cp.borne.lecture = Lecture::ParChamp;
         }

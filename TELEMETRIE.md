@@ -20,7 +20,8 @@ trouve :
 * le temps que chaque image a pris à dessiner, geste par geste (déplacer la vue, zoomer, glisser
   un nœud…) — en entier, sans le temps passé à attendre l'écran, et depuis combien de temps ta main
   attendait l'image qu'elle avait demandée ;
-* quand un geste a été trop lent — plus de dix millisecondes par image —, les étapes du dessin
+* quand un geste a été trop lent — plus de dix millisecondes de travail par image, sans
+  compter l'attente de l'écran —, les étapes du dessin
   qui l'ont ralenti, par leur nom fixé dans le code (« textures », « présenter »…) et leur
   durée ;
 * la version de Glucose, le système (Windows, Linux, macOS, Android) et l'architecture du
@@ -34,11 +35,15 @@ trouve :
   et son fil de dessin ; le nombre de cœurs ; combien de nœuds a le tableau et combien sont à l'écran
   — des nombres, jamais ce que le tableau contient ;
 * comment la session a fini : fermée normalement, plantée (et dans quel module du système),
-  gelée, ou — au téléphone — fermée par le système pendant que Glucose était en arrière-plan ;
+  gelée, ou — au téléphone — fermée par le système pendant que Glucose était en arrière-plan, ou
+  pour le mettre à jour ;
 * quand Glucose rencontre une erreur interne (une « panique ») : **le fichier du code et la
   ligne** où elle a eu lieu — dans Glucose (`crates/glucose-desktop/src/app.rs`, ligne 412) ou dans
   une bibliothèque qu'il emploie (`wgpu-core-25.0.0/src/device.rs`) —, jamais son message, ni un
   chemin de l'ordinateur où Glucose a été compilé (le serveur refuse un chemin qui en porte un) ;
+* quand quelque chose arrive à ton travail : une saisie qui s'est fermée sans que le document la porte, un document partagé
+  qui se rouvre et cherche les autres, puis les retrouve ou non — le fait et l'instant, jamais un mot de ton texte, ni le
+  code du canevas ;
 * au téléphone, les instants où Glucose passe derrière une autre application et en revient ;
 * **la mémoire**, en mégaoctets, quand elle atteint un record de la session : ce que Glucose
   occupe en tout, ce qu'il tient d'images décodées, ce qu'il en a rendu au système, ce que ses

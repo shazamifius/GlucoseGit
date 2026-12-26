@@ -216,6 +216,10 @@ fn une_ligne_de_chaque_sorte() -> Vec<String> {
                 visibles: 7421,
             },
         },
+        Enregistrement::Travail {
+            instant_ms: 0,
+            quoi: crate::boite_noire::enregistrement::travail::Travail::SalleAttendue,
+        },
         Enregistrement::Fin { instant_ms: 0 },
     ];
     let plantage = crate::boite_noire::plantage::Plantage {

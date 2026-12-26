@@ -28,6 +28,7 @@
 
 use crate::agents::json::Json;
 use crate::app::GlucoseApp;
+use crate::boite_noire::enregistrement::travail::Travail;
 use crate::persist::ecriture::{trace::Trace, Ecriture};
 use glucose_core::persist::histoire::Ouvert;
 use glucose_core::salle::code::Code;
@@ -353,6 +354,7 @@ impl GlucoseApp {
         }
         // Une fois de côté seulement : la fenêtre proposait sinon de « Revenir dans sa salle ».
         if dire {
+            (self.chronique).noter_le_travail(Travail::SalleDUnAutre);
             self.montrer_collaborer_avec(Some(PAS_LE_MEME.into()));
         }
     }
@@ -370,6 +372,7 @@ impl GlucoseApp {
                 crate::dire_erreur!("[Glucose] canevas partagé : souvenir pas mis à jour ({e})");
             }
         }
+        (self.chronique).noter_le_travail(Travail::SalleDUnAutre);
         self.montrer_collaborer_avec(Some(PAS_LE_MEME.into()));
         self.sonder();
     }
@@ -540,6 +543,7 @@ impl GlucoseApp {
         }
         match Code::lire_le_texte(&souvenir.code) {
             Some(code) if souvenir.dedans => {
+                (self.chronique).noter_le_travail(Travail::SalleAttendue);
                 if !self.revenir_selon(code, souvenir) {
                     self.ui.ajouter_au_toast(PAS_REVENU_SEUL);
                 }

@@ -305,11 +305,14 @@ impl BoiteNoire {
         // une machine qu'on ne possède pas — un téléphone, 19 ms par image en déplaçant la vue
         // —, la durée seule ne désignait aucun coupable. Au-dessous du plancher, rien : il n'y a
         // rien à expliquer, et le poids d'une session reste celui d'aujourd'hui.
+        //
+        // C'est son **travail** qui se juge, sans l'attente de l'écran (🐞 164) : à 60 Hz sous `fifo`, une image dure 16,7 ms
+        // quoi qu'elle coûte, et chaque épisode d'un téléphone écrivait ses postes, l'attente en tête (fiche 593).
         let plancher = u32::try_from(crate::cadence::BUDGET_TOTAL.as_micros()).unwrap_or(u32::MAX);
-        if median_us <= plancher {
-            return;
-        }
-        for (nom, median_us, p99_us) in postes_qui_expliquent(&e.postes, median_us - plancher) {
+        let exces = e.travail.centile(0.5).saturating_sub(plancher);
+        let mut postes = e.postes;
+        postes.retain(|(nom, _)| !self.attente.contains(nom));
+        for (nom, median_us, p99_us) in postes_qui_expliquent(&postes, exces) {
             self.envoyer(Enregistrement::Poste(enregistrement::Poste {
                 instant_ms: e.debut_ms,
                 geste: e.geste.nom(),

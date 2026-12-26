@@ -337,6 +337,7 @@ fn test_le_serveur_connait_chaque_nom_que_la_boite_noire_ecrit() {
         Fin::Plantee,
         Fin::Gelee,
         Fin::ArrierePlan,
+        Fin::MiseAJour,
         Fin::FauteDeMemoire,
     ]
     .map(Fin::nom);

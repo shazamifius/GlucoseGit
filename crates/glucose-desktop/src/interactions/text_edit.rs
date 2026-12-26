@@ -137,7 +137,7 @@ impl GlucoseApp {
         // même la hauteur que sa machine mesurerait autrement.
         let board = self.tableau_de_la_saisie();
         if self.store.lecteur_de(&board) {
-            return;
+            return self.noter_une_saisie_perdue(&session);
         }
         let is_empty = session.buffer.trim().is_empty();
         let is_text_card = self

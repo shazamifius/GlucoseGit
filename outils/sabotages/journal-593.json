@@ -1,0 +1,198 @@
+[
+ {
+  "nom": "FIN — Android 14 dit la mise à jour, et on ne l'entend pas",
+  "fichier": "crates/glucose-desktop/src/boite_noire/sortie.rs",
+  "avant": "self.raison == raison(PAQUET_MIS_A_JOUR) || ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "FIN — une fermeture demandée passe pour une mise à jour",
+  "fichier": "crates/glucose-desktop/src/boite_noire/sortie.rs",
+  "avant": "raison(DEMANDEE) && autre_version",
+  "apres": "raison(DEMANDEE) && (autre_version || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "FIN — la version d'avant ne se lit pas",
+  "fichier": "crates/glucose-desktop/src/boite_noire/bilan.rs",
+  "avant": "version.is_some_and(|v| v != env!(\"CARGO_PKG_VERSION\"))",
+  "apres": "version.is_some_and(|v| v == \"?\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "FIN — une mise à jour reste une mauvaise fin",
+  "fichier": "crates/glucose-desktop/src/boite_noire/bilan.rs",
+  "avant": "Fin::Propre | Fin::ArrierePlan | Fin::MiseAJour)",
+  "apres": "Fin::Propre | Fin::ArrierePlan)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "POSTES — l'attente de l'écran compte pour du travail lent",
+  "fichier": "crates/glucose-desktop/src/boite_noire.rs",
+  "avant": "let exces = e.travail.centile(0.5)",
+  "apres": "let exces = e.durees.centile(0.5)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "POSTES — l'attente de l'écran se nomme comme un travail",
+  "fichier": "crates/glucose-desktop/src/boite_noire.rs",
+  "avant": "        postes.retain(|(nom, _)| !self.attente.contains(nom));\n",
+  "apres": "        postes.retain(|_| true);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "TRAVAIL — un autre document emporte la saisie sans un mot",
+  "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+  "avant": "            self.noter_une_saisie_perdue(&s);",
+  "apres": "            let _ = &s;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "TRAVAIL — un lecteur perd sa saisie sans un mot",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "return self.noter_une_saisie_perdue(&session);",
+  "apres": "return;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "TRAVAIL — une saisie écrite se compte comme perdue",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "if ecrit != s.buffer {",
+  "apres": "if ecrit != s.buffer || true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "TRAVAIL — la salle attendue ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "                (self.chronique).noter_le_travail(Travail::SalleAttendue);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "revenir_la_salle_arrive"
+  ]
+ },
+ {
+  "nom": "TRAVAIL — la salle retrouvée ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "            (self.chronique).noter_le_travail(Travail::SalleRetrouvee);\n            // Revenu",
+  "apres": "            // Revenu",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "revenir_la_salle_arrive"
+  ]
+ },
+ {
+  "nom": "TRAVAIL — le serveur ignore un nom",
+  "fichier": "outils/telemetrie/src/valider.js",
+  "avant": "\"salle_d_un_autre\", ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "_593"
+  ]
+ },
+ {
+  "nom": "ORDRE — en hauteur, plus d'alignement",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "                1 => bord.unwrap_or(bouts),",
+  "apres": "                1 => bouts,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_593"
+  ]
+ },
+ {
+  "nom": "ORDRE — une égalité se départage au bruit",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "separe(a, b, 0, true).0 + RIEN)",
+  "apres": "separe(a, b, 0, true).0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordre_593"
+  ]
+ }
+]

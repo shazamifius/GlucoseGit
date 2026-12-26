@@ -57,9 +57,11 @@ type « precedente » — comment la session d'avant a fini
   instant_ms               toujours 0 : écrit à l'ouverture                    0
   fin                      propre, panique, interrompue, plantee, gelee,       propre
                            arriere_plan (au téléphone : fermée par le système
-                           pendant que Glucose était derrière), ou
+                           pendant que Glucose était derrière),
                            faute_de_memoire (au téléphone : tuée par le
-                           système faute de mémoire, sous les yeux)
+                           système faute de mémoire, sous les yeux), ou
+                           mise_a_jour (au téléphone : fermée par le système
+                           pour installer une version neuve)
   appareil_redemarre       l'appareil a-t-il redémarré depuis ?                false
   duree_ms                 combien de temps elle a duré                        415940
   batterie_pct             sa dernière batterie, en pour cent                  87
@@ -88,7 +90,8 @@ type « episode » — une suite d'images d'un même geste, et ce qu'elles ont c
                            l'image commence : la médiane
   retard_main_pire_us      la plus longue de ces attentes                      16000
 
-type « poste » — après un épisode trop lent (plus de 10 ms par image), une étape du dessin
+type « poste » — après un épisode trop lent (plus de 10 ms de travail par image,
+                 l'attente de l'écran non comptée), une étape du dessin
                  qui l'a ralenti : celles sans lesquelles une image ordinaire tiendrait
                  dans les 10 ms
 
@@ -179,6 +182,18 @@ type « alerte_memoire » — le système demande de rendre de la mémoire
   -----------------------  --------------------------------------------------  -------------
   instant_ms               quand                                               90400
   arriere_plan             Glucose était-il derrière une autre application ?   true
+
+type « travail » — quelque chose est arrivé au travail de l'utilisateur : le fait et l'instant, jamais
+                    un mot de lui
+
+  champ                    ce qu'il dit                                        exemple
+  -----------------------  --------------------------------------------------  -------------
+  instant_ms               quand                                               90400
+  quoi                     salle_attendue (un document partagé se rouvre et    salle_retrouvee
+                           cherche les autres), salle_retrouvee,
+                           salle_d_un_autre (ce document n'est pas le leur),
+                           saisie_non_ecrite (une saisie s'est fermée, et le
+                           document ne porte pas ce qu'on y tapait)
 
 type « fin » — Glucose s'est fermé normalement (la dernière ligne)
 

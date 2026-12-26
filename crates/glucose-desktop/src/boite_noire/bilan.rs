@@ -45,6 +45,8 @@ pub enum Fin {
     ArrierePlan,
     /// **Tuée par Android faute de mémoire, pendant qu'on la regardait** (SORTIE-1).
     FauteDeMemoire,
+    /// **Fermée par Android pour être mise à jour** (fiche 593) : chaque version neuve en comptait une « interrompue ».
+    MiseAJour,
 }
 
 impl Fin {
@@ -57,13 +59,14 @@ impl Fin {
             Fin::Gelee => "gelee",
             Fin::ArrierePlan => "arriere_plan",
             Fin::FauteDeMemoire => "faute_de_memoire",
+            Fin::MiseAJour => "mise_a_jour",
         }
     }
 
-    /// **Une fin ordinaire** : fermée par l'utilisateur, ou par le système en arrière-plan.
+    /// **Une fin ordinaire** : fermée par l'utilisateur, par le système en arrière-plan, ou par une mise à jour.
     /// Aucune faute à chercher, rien à garder.
     pub fn est_ordinaire(self) -> bool {
-        matches!(self, Fin::Propre | Fin::ArrierePlan)
+        matches!(self, Fin::Propre | Fin::ArrierePlan | Fin::MiseAJour)
     }
 }
 
@@ -95,6 +98,7 @@ impl Bilan {
             Fin::ArrierePlan => {
                 format!("fermée par le système en arrière-plan, après {min} min {s} s")
             }
+            Fin::MiseAJour => format!("fermée par une mise à jour, après {min} min {s} s"),
             Fin::Plantee | Fin::Gelee | Fin::FauteDeMemoire => {
                 match (&self.plantage, &self.sortie) {
                     (Some(p), _) => format!("{}, après {min} min {s} s", p.dire()),
@@ -240,7 +244,7 @@ pub fn ranger(
     }
     if !matches!(b.fin, Fin::Propre | Fin::Panique) {
         b.sortie = sortie::reconnaitre(&sorties(), processus, debut_ms);
-        b.fin = fin_selon_android(b.fin, b.sortie.as_ref());
+        b.fin = fin_selon_android(b.fin, b.sortie.as_ref(), autre_version(&texte));
     }
     Some(b)
 }
@@ -248,11 +252,19 @@ pub fn ranger(
 /// **Ce qu'Android dit change la fin** d'une session qui ne l'a pas écrite : plantée, gelée —
 /// au premier plan comme derrière —, ou tuée faute de mémoire pendant qu'on la regardait. Tuée
 /// en cache, elle reste ordinaire : Android y prend la mémoire de qui il veut.
-fn fin_selon_android(fin: Fin, sortie: Option<&Fermeture>) -> Fin {
+fn fin_selon_android(fin: Fin, sortie: Option<&Fermeture>, autre_version: bool) -> Fin {
     match sortie {
         Some(f) if f.plantee() => Fin::Plantee,
         Some(f) if f.gelee() => Fin::Gelee,
         Some(f) if f.faute_de_memoire() => Fin::FauteDeMemoire,
+        Some(f) if f.mise_a_jour(autre_version) => Fin::MiseAJour,
         _ => fin,
     }
+}
+
+/// La version qui a écrit cette session n'est pas celle qui la relit.
+fn autre_version(texte: &str) -> bool {
+    let debut = texte.lines().next().and_then(|l| json::lire(l).ok());
+    let version = debut.as_ref().and_then(|d| d.texte("version"));
+    version.is_some_and(|v| v != env!("CARGO_PKG_VERSION"))
 }

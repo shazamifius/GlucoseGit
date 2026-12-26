@@ -25,6 +25,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** Les fins sans faute, comme `Fin::est_ordinaire` chez Glucose. */
+const ORDINAIRES = new Set(["propre", "arriere_plan", "mise_a_jour"]);
+
 const ICI = dirname(fileURLToPath(import.meta.url));
 const SORTIE = process.argv[2] ?? ".";
 
@@ -159,7 +162,7 @@ async function main() {
         s.redemarre && suivante.demarrage != null
           ? Math.round((suivante.demarrage - s.derniereTrace) / 60000)
           : null;
-      if (s.fin && s.fin !== "propre" && s.fin !== "arriere_plan") {
+      if (s.fin && !ORDINAIRES.has(s.fin)) {
         fins.push({
           installation: id.slice(0, 8),
           jour: s.recue,
@@ -191,9 +194,9 @@ async function main() {
       premiere: liste.map((s) => s.recue).sort()[0],
       derniere: liste.map((s) => s.recue).sort().at(-1),
       version: derniere.version,
-      fins_propres: liste.filter((s) => s.fin === "propre" || s.fin === "arriere_plan").length,
+      fins_propres: liste.filter((s) => ORDINAIRES.has(s.fin)).length,
       fins_anormales: liste.filter(
-        (s) => s.fin && s.fin !== "propre" && s.fin !== "arriere_plan",
+        (s) => s.fin && !ORDINAIRES.has(s.fin),
       ).length,
       redemarrages: liste.filter((s) => s.redemarre).length,
       image_typique_ms: ms(typique(deplacer)),

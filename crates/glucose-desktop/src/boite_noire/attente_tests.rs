@@ -188,3 +188,33 @@ fn test_185_l_episode_compte_la_frappe_a_part_du_curseur() {
     let e = session(&[clignote, clignote]);
     assert_eq!(e[0].entier("frappes"), None, "aucune frappe");
 }
+
+/// Les postes que dit une session d'une image de ces durées, sous cette carte.
+fn postes_dits(nom: &str, presentation: Option<&'static str>, us: &[u32]) -> Vec<String> {
+    let d = Dossier::nouveau(nom);
+    let (mut b, _) = BoiteNoire::ouvrir(&d).expect("ouverte");
+    b.carte(carte(presentation));
+    let noms: &[&str] = &["acquerir", "textures", "present"];
+    b.image(Geste::DeplacerLaVue, us.iter().sum(), (noms, us));
+    let chemin = b.chemin().to_path_buf();
+    b.clore();
+    (std::fs::read_to_string(chemin).expect("lisible").lines())
+        .filter_map(|l| json::lire(l).ok())
+        .filter(|v| v.texte("type") == Some("poste"))
+        .filter_map(|v| v.texte("nom").map(str::to_string))
+        .collect()
+}
+
+/// **Attendre l'écran n'est pas être lent** (fiche 593) : une image de 16,7 ms qui n'en travaille que six n'explique rien ;
+/// lente pour de bon, elle nomme ce qui a travaillé, jamais l'attente. Sans chaîne d'images, rendre est un travail.
+#[test]
+fn postes_593_l_attente_de_l_ecran_n_explique_rien() {
+    let ordinaire = [3_000, 6_000, 7_700];
+    assert!(postes_dits("postes-fifo", Some("fifo"), &ordinaire).is_empty());
+    let lente = [3_000, 14_000, 20_000];
+    assert_eq!(
+        postes_dits("postes-lents", Some("fifo"), &lente),
+        ["textures"]
+    );
+    assert_eq!(postes_dits("postes-sans", None, &ordinaire), ["present"]);
+}

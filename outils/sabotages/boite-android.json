@@ -16,8 +16,8 @@
  {
   "nom": "l'arriere-plan n'est pas une fin ordinaire",
   "fichier": "crates/glucose-desktop/src/boite_noire/bilan.rs",
-  "avant": "        matches!(self, Fin::Propre | Fin::ArrierePlan)",
-  "apres": "        matches!(self, Fin::Propre)",
+  "avant": "        matches!(self, Fin::Propre | Fin::ArrierePlan | Fin::MiseAJour)",
+  "apres": "        matches!(self, Fin::Propre | Fin::MiseAJour)",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "vie", "boite_noire"]
  },
  {

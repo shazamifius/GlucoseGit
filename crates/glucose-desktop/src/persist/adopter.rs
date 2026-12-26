@@ -58,7 +58,9 @@ impl GlucoseApp {
     /// les trois chemins. Pour un canevas rejoint, elle ne change rien quand celui qui partage
     /// l'a déjà faite (la même mesure, la même police).
     pub(crate) fn adopter_le_projet(&mut self, projet: Project, memoire: Memoire) -> usize {
-        self.editing_session = None;
+        if let Some(s) = self.editing_session.take() {
+            self.noter_une_saisie_perdue(&s);
+        }
         self.historique_du_texte.oublier();
         self.selection_box = None;
         self.dock_manager.domains.reset();

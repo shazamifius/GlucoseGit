@@ -7,6 +7,7 @@
 
 mod champs;
 pub mod mise_a_jour;
+pub mod travail;
 
 use super::pilote::Pilote;
 use champs::champs_de_la_sortie;
@@ -116,6 +117,11 @@ pub enum Enregistrement {
     MiseAJour {
         instant_ms: u64,
         maj: mise_a_jour::MiseAJour,
+    },
+    /// **Ce qui est arrivé au travail de l'utilisateur** (fiche 593).
+    Travail {
+        instant_ms: u64,
+        quoi: travail::Travail,
     },
     /// La fin propre de la session.
     Fin { instant_ms: u64 },
@@ -393,6 +399,7 @@ impl Enregistrement {
             Self::Reprise { .. } => "reprise",
             Self::Charge { .. } => "charge",
             Self::MiseAJour { .. } => "mise_a_jour",
+            Self::Travail { .. } => "travail",
             Self::Fin { .. } => "fin",
         }
     }
@@ -468,6 +475,10 @@ impl Enregistrement {
             } => reprise.champs(instant_ms),
             Self::Charge { instant_ms, charge } => charge.champs(instant_ms),
             Self::MiseAJour { instant_ms, maj } => maj.champs(instant_ms),
+            Self::Travail { instant_ms, quoi } => vec![
+                ("instant_ms", Champ::Entier(instant_ms)),
+                ("quoi", Champ::Nom(quoi.nom())),
+            ],
             Self::Poste(poste) => poste.champs(),
             Self::Memoire { .. } | Self::AlerteMemoire { .. } => self.champs_de_la_memoire(),
             Self::Sortie {
