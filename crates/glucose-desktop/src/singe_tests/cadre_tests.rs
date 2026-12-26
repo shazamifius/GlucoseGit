@@ -88,3 +88,46 @@ fn singe_368_le_cadre_est_sur_les_noeuds() {
     let dessines = CADRES_DESSINES.with(|c| c.borrow().len());
     assert!(dessines > 0, "la règle a vu un cadre");
 }
+
+/// **Un geste tenu, puis lâché** : le contenu d'une minimisée change sous la main. L'échelle attend, et le cadre avec elle, c'est
+/// juste ; lâché, elle rejoint la vraie, et la règle juge de nouveau.
+#[test]
+fn singe_599_le_cadre_se_juge_aussi_au_lacher() {
+    use glucose_core::types::{Annotation, MembraneMode};
+    let mut app = GlucoseApp::new();
+    let b = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&b, &["welcome-card"]);
+    app.store.set_viewport(&b, Default::default());
+    let mut m = Annotation::membrane("m", 100.0, 300.0, 300.0, 300.0);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    app.store.add_annotation(&b, m);
+    let note = |id: &str, x: f64| {
+        let mut n = Annotation::sticky(id, x, 900.0, id);
+        n.set_membrane_id(Some("m".into()));
+        n
+    };
+    app.store.add_annotation(&b, note("n1", 600.0));
+    app.store.add_annotation(&b, note("n2", 900.0));
+    app.store.clear_selection();
+    app.store.select_annotation("n1".into(), false);
+    app.store.select_annotation("n2".into(), true);
+    assert_eq!(le_cadre_est_a_cote(&mut app), None);
+    app.store.begin_live_edit();
+    app.store.add_annotation(&b, note("loin", 4_000.0));
+    assert_eq!(le_cadre_est_a_cote(&mut app), None, "tenu");
+    app.store.end_live_edit();
+    // L'échelle glisse 200 ms vers la vraie : la règle attend le repos.
+    let _ = le_cadre_est_a_cote(&mut app);
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let _ = le_cadre_est_a_cote(&mut app);
+    CADRES_DESSINES.with(|c| c.borrow_mut().clear());
+    assert_eq!(le_cadre_est_a_cote(&mut app), None, "lâché");
+    let ms = app.horloge_ms();
+    let glisse = (app.renderer).demande_une_image_de_glissade(&app.store, ms);
+    assert!(
+        !glisse && !app.une_image_est_demandee(),
+        "elle a jugé, au repos"
+    );
+}

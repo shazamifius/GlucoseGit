@@ -1,0 +1,66 @@
+[
+ {
+  "nom": "SINGE-599 — l'échelle d'une minimisée reste celle d'avant le lâcher",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "                && *v == store.version\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_599",
+   "singe_368"
+  ]
+ },
+ {
+  "nom": "SINGE-599 — la règle du cadre ne connaît pas le geste tenu",
+  "fichier": "crates/glucose-desktop/src/singe_tests/cadre_tests.rs",
+  "avant": "    let carte = match app.store.in_live_edit() {",
+  "apres": "    let carte = match false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_599",
+   "singe_368"
+  ]
+ },
+ {
+  "nom": "SINGE-599 — la veille nomme le geste d'avant",
+  "fichier": "crates/glucose-desktop/src/singe_tests/gel_tests.rs",
+  "avant": "Ok(geste) => en_cours = geste,",
+  "apres": "Ok(_) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_599",
+   "singe_368"
+  ]
+ },
+ {
+  "nom": "SINGE-599 — la veille crie quand la partie est finie",
+  "fichier": "crates/glucose-desktop/src/singe_tests/gel_tests.rs",
+  "avant": "Err(RecvTimeoutError::Disconnected) => return,",
+  "apres": "Err(RecvTimeoutError::Disconnected) => return au_gel(en_cours),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_599",
+   "singe_368"
+  ]
+ }
+]
