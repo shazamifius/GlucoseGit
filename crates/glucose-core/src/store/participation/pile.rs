@@ -39,6 +39,16 @@ impl Participation {
         }
     }
 
+    /// Ce pas de ma pile devient `neuf`, ou en sort s'il n'en reste rien.
+    pub(super) fn corriger_ce_pas(&mut self, ancien: &GestePartage, neuf: GestePartage) {
+        if neuf.editions.is_empty() {
+            return self.oublier_ce_pas(|g| g == ancien, true);
+        }
+        if let Some(pas) = self.defaire.iter_mut().rfind(|g| *g == ancien) {
+            *pas = neuf;
+        }
+    }
+
     /// Chaque rideau que ma pile garde prend le nom neuf (`journal/signataires.rs`).
     pub(in crate::store) fn signer_les_rideaux(&mut self, signer: Signer<'_>) {
         for geste in self.defaire.iter_mut().chain(&mut self.refaire) {
@@ -178,6 +188,7 @@ impl Store {
             return false;
         };
         p.rangements.suivre_la_pile(&le_pas, en_arriere);
+        p.etalements.suivre_la_pile(&le_pas);
         let fait = realisee.a_partager(project);
         let retour = portes::avec_ses_portes(&fait, &geste).inverse();
         if en_arriere {

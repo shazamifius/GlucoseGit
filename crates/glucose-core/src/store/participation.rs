@@ -31,6 +31,7 @@
 
 mod arrivees;
 mod doubles;
+mod etalements;
 mod file;
 mod pile;
 pub(super) mod portes;
@@ -139,6 +140,8 @@ pub struct Participation {
     sautees_a_dire: (usize, usize),
     /// Mes « Ranger » en route ([`rangements`]).
     pub rangements: Rangements,
+    /// Mes minimisées ouvertes, en route ([`etalements`]).
+    etalements: etalements::Etalements,
     /// Les lettres se posent comme avant, chacune à son tour : ce que les épreuves comparent à la série.
     #[cfg(test)]
     une_a_une: bool,
@@ -406,14 +409,9 @@ impl Store {
                 continue;
             }
             p.empiler(geste.inverse(), etiquette);
-            let place_par = match etiquette {
-                Some(Etiquette::Place(qui)) => Some((qui, main.clone(), geste.clone())),
-                _ => None,
-            };
+            let suivi = etalements::Suivi::de(etiquette, &main, &geste);
             if let Some(nom) = p.envoyer(main, geste, (&ici, (appareil, proprietaire.as_deref()))) {
-                if let Some((qui, main, geste)) = place_par {
-                    p.rangements.partir(&nom, (qui, main), &geste);
-                }
+                p.suivre(&nom, suivi);
                 journal.nommer_dans_la_salle(place, nom);
             }
         }

@@ -1,0 +1,114 @@
+[
+ {
+  "nom": "🐞 383 : rien n'est de trop : les deux étalements s'ajoutent",
+  "fichier": "crates/glucose-core/src/store/participation/etalements.rs",
+  "avant": "        if r.deja.is_empty() {\n",
+  "apres": "        if true {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "etaler_383"
+  ]
+ },
+ {
+  "nom": "🐞 383 : croisé par n'importe quoi, il se retire",
+  "fichier": "crates/glucose-core/src/store/participation/etalements.rs",
+  "avant": "        if r.deja.is_empty() {\n            return None;\n        }\n        let tout = r.deja.len() == r.ouvre.len();",
+  "apres": "        let tout = true;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "etaler_383"
+  ]
+ },
+ {
+  "nom": "🐞 383 : tout se retire, la seconde minimisée comprise",
+  "fichier": "crates/glucose-core/src/store/participation/etalements.rs",
+  "avant": "        let tout = r.deja.len() == r.ouvre.len();",
+  "apres": "        let tout = true;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "etaler_383"
+  ]
+ },
+ {
+  "nom": "🐞 383 : ce que l'autre a poussé, je le pousse encore",
+  "fichier": "crates/glucose-core/src/store/participation/etalements.rs",
+  "avant": "partis.contains(id) || r.ouvre[m].contains(id)",
+  "apres": "{ let _ = partis; r.ouvre[m].contains(id) }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "etaler_383"
+  ]
+ },
+ {
+  "nom": "🐞 383 : l'autre s'est ravisé, le mien se retire quand même",
+  "fichier": "crates/glucose-core/src/store/participation/etalements.rs",
+  "avant": "                r.deja.remove(m);\n",
+  "apres": "                let _ = m;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "etaler_383"
+  ]
+ },
+ {
+  "nom": "🐞 383 : défait en route, il se retire une fois de trop",
+  "fichier": "crates/glucose-core/src/store/participation/etalements.rs",
+  "avant": "        self.0.retain(|r| r.geste.inverse() != *joue);",
+  "apres": "        let _ = joue;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "etaler_383"
+  ]
+ },
+ {
+  "nom": "🐞 383 : ma pile défait encore l'étalement retiré",
+  "fichier": "crates/glucose-core/src/store/participation/etalements.rs",
+  "avant": "            p.corriger_ce_pas(&defaire, reste);",
+  "apres": "            let _ = (&defaire, reste);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "etaler_383"
+  ]
+ },
+ {
+  "nom": "🐞 383 : `Ctrl+Z` rend la membrane comme je l'avais vue, pas comme elle était",
+  "fichier": "crates/glucose-core/src/store/participation/etalements.rs",
+  "avant": "portes::avec_ses_portes(pose, &r.geste)",
+  "apres": "portes::avec_ses_portes(&r.geste, &r.geste)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "etaler_383"
+  ]
+ }
+]

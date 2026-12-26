@@ -69,7 +69,7 @@ pub(super) struct Perime {
 }
 
 /// Ce geste déplace-t-il quelque chose ? Un nœud change de place par un pas, ou par sa case quand sa taille change aussi.
-fn les_pas(geste: &GestePartage) -> LesPas {
+pub(super) fn les_pas(geste: &GestePartage) -> LesPas {
     let mut pas = LesPas::new();
     let mut ajouter = |board: &str, id: &str, (x, y): (f64, f64)| {
         let p = pas.entry((board.into(), id.into())).or_insert((0.0, 0.0));
