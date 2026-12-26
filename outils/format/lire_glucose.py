@@ -4,6 +4,9 @@
     python3 lire_glucose.py document.glucose                  le document en JSON
     python3 lire_glucose.py document.glucose --images DOSSIER ses images, en fichiers
     python3 lire_glucose.py document.glucose --gestes         combien d'entrées, et si tout se vérifie
+
+Rend 0 si tout s'est vérifié. Rend 3 si le fichier est abîmé : ce qui a pu se lire est écrit quand même, et la sortie
+d'erreur dit ce qui manque.
 """
 import hashlib
 import json
@@ -302,7 +305,7 @@ def ouvrir(o):
     doc = document(r)
     r.fini()
 
-    somme, p, auteurs = sha(table)[:8], bout, {}
+    somme, p, auteurs, abimes = sha(table)[:8], bout, {}, []
     while p + 16 <= len(o):
         nature, longueur, ecrite = o[p], struct.unpack("<I", o[p + 4:p + 8])[0], o[p + 8:p + 16]
         c = o[p + 16:p + 16 + longueur]
@@ -316,6 +319,8 @@ def ouvrir(o):
         if nature == 1:
             if sha(c[32:]) == h:
                 objets[h] = c[32:]
+            else:
+                abimes.append(f"une image est abîmée (empreinte {h.hex()[:12]}…)")
         elif nature == 2:
             r.v = verifier_le_schema(r.u16())
             r.i64(), r.u64()
@@ -347,6 +352,10 @@ def ouvrir(o):
         elif nature < 0x80 and nature != 4:
             raise ValueError(f"nature {nature} inconnue : ce fichier est plus récent que cette page")
     vu["octets de fin illisibles"] = len(o) - p
+    if p < len(o):
+        abimes.append(f"les {len(o) - p} derniers octets ne se vérifient pas : ce qui a été fait après manque, "
+                      "ce document est plus ancien que le fichier")
+    vu["abîmé"] = abimes
     vu["auteurs"] = list(auteurs.values())
     return doc, {cle: objets.get(e) for cle, e in liens.items()}, vu
 
@@ -365,3 +374,6 @@ if __name__ == "__main__":
         print(json.dumps(vu, ensure_ascii=False, indent=1))
     else:
         print(json.dumps(doc, ensure_ascii=False, indent=1))
+    for quoi in vu["abîmé"]:
+        print(f"ATTENTION : {quoi}.", file=sys.stderr)
+    sys.exit(3 if vu["abîmé"] else 0)

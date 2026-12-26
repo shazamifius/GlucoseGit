@@ -9,6 +9,9 @@ demain, elle suffirait à retrouver vos textes, vos images, leurs places et leur
 [`lire_glucose.py`](outils/format/lire_glucose.py), un lecteur en Python écrit d'après cette page seule. Il n'a besoin que de
 Python : `python3 lire_glucose.py exemple.glucose` écrit le document en JSON, et `--images DOSSIER` en sort les images.
 
+Pour éprouver un lecteur : `essai-schema-6.glucose`, `-7`, `-10` et `-11`, dans le même dossier. Le même petit document, chacun
+au schéma de son nom, avec un storyboard, une image recadrée, et les octets de cette image dans la base.
+
 ## En bref
 
 Un fichier a deux parties, à la suite :
@@ -127,6 +130,9 @@ entrée les dit toutes, la dernière vaut. Sans elle, c'est la part que dit la f
 L'**arrivée** dit quand on a rejoint le canevas partagé d'un autre ; la première vaut. Un geste daté de cet instant ou d'avant
 s'est fait avant qu'on arrive : son heure est celle où il a été reçu, pas celle où il s'est fait.
 
+Le **rang du geste** d'une note ou d'un retrait compte les seuls gestes (nature 2), à partir de zéro. Un retrait désigne sa note par
+son auteur, ce rang et son instant ; le dernier dit si elle est retirée.
+
 Un auteur que rien ne déclare est l'utilisateur, sur un de ses lancements de Glucose. Le nom d'un auteur est ce qu'il a
 dit de lui : une attribution, pas une signature.
 
@@ -158,6 +164,14 @@ au moment du geste.
 * un avant, pas d'après : retirer ;
 * les deux : remplacer.
 
+**Ce qui doit tomber juste** : l'insertion refuse un rang plus grand que la longueur de la liste ; le retrait et le
+remplacement refusent un rang où ne se trouve pas l'élément que nomme l'avant. Seul son **`id`** se compare, pas le reste.
+Les zones, les noms et le tableau actif se remplacent sans regarder l'avant. L'ordre des tableaux doit les nommer tous, une fois.
+
+**Un geste s'applique entier, ou pas du tout** : si une de ses éditions est refusée, ou vise un tableau absent, les
+précédentes se défont, et **le rejeu s'arrête là** : les gestes d'après supposent celui-ci. Glucose ouvre alors le document dans
+son dernier état juste, et le dit. Un instantané plus loin dans la queue remet tout à jour : on repart de lui.
+
 **L'après** commence par un octet : 0, absent ; 1, un `T` entier ; **2, une différence** (schéma 16) : la longueur de
 l'après en octets (`compte`), puis des pas jusqu'à l'atteindre. Un pas est un `compte` `p`, et `n = p >> 1` :
 
@@ -173,8 +187,13 @@ cible, 3 : les deux). Une flèche citée parmi les annotations bouge entière, s
 
 ## Le document
 
-Les champs se suivent, sans nom ni séparateur, dans cet ordre exact. **« dès 7 »** : le champ n'existe que si le schéma
-est 7 ou plus. Le schéma est celui du manifeste pour la base, et celui que porte chaque geste ou instantané pour lui.
+Les champs se suivent, sans nom ni séparateur, dans cet ordre exact. **« dès 7 ( … ) »** : les champs entre ces
+parenthèses, et eux seuls, n'existent que si le schéma est 7 ou plus ; ce qui suit la parenthèse existe toujours. Le schéma
+est celui du manifeste pour la base, et celui que porte chaque geste ou instantané pour lui.
+
+**Où est un nœud** : `x` et `y` sont le **centre** d'une image ; pour tout le reste (texte, post-it, membrane, dossier,
+panneau, zone), le **coin en haut à gauche**, la largeur allant à droite et la hauteur vers le bas. Une flèche va de
+(`x`, `y`) à (`x2`, `y2`).
 
 **document** : `version: texte`, `nom: texte`, `[tableau]`, `tableau actif: texte`, `[preset]`, `[domaine]`,
 `adresse de partage: texte?`, `adresse des images: texte?`, `créé: i64`, `changé: i64`
@@ -185,13 +204,13 @@ rien avant
 
 **caméra** : `x: f64`, `y: f64`, `échelle: f64` · **signets** : `[ nom: texte, caméra ]`
 
-**image** — `x` et `y` sont son **centre** :
+**image** :
 `id: texte`, `membrane: texte?`, `référence?`, `source: texte?`, `x`, `y`, `largeur`, `hauteur`, `rotation` (cinq `f64`,
 la rotation en radians), `verrouillée: oui/non`, `étiquettes: [texte]`, `case: texte?`, `adresse web: texte?`,
-`largeur d'origine: f64`, `hauteur d'origine: f64`, `vidéo: oui/non`, dès 2 : le recadrage, quatre `f64` (gauche, haut,
-droite, bas : la part de l'original retirée à chaque bord, de 0 à 1), `ajustement: texte?`, `[poids]`, `miroir de: texte?`, `date?`,
-dès 6 : `retournée: oui/non`, dès 7 : `joue seule: oui/non`, `gardée à côté: oui/non`, dès 8 : `affiche: texte?` (la clé
-d'une autre image), dès 13 : `pixels nets: oui/non`, dès 14 : `en gris: oui/non`, dès 15 : `opacité: u8`
+`largeur d'origine: f64`, `hauteur d'origine: f64`, `vidéo: oui/non`, dès 2 (le recadrage, quatre `f64` : gauche, haut,
+droite, bas, la part de l'original retirée à chaque bord, de 0 à 1), `ajustement: texte?`, `[poids]`, `miroir de: texte?`, `date?`,
+dès 6 (`retournée: oui/non`), dès 7 (`joue seule: oui/non`, `gardée à côté: oui/non`), dès 8 (`affiche: texte?`, la clé
+d'une autre image), dès 13 (`pixels nets: oui/non`), dès 14 (`en gris: oui/non`), dès 15 (`opacité: u8`)
 
 **référence** : un `u8` ; 0 : `sha256: texte`, `type: texte`, `taille: u64?` ; 1 : `adresse: texte`, `sha256: texte?`,
 `taille: u64?`
@@ -200,7 +219,7 @@ d'une autre image), dès 13 : `pixels nets: oui/non`, dès 14 : `en gris: oui/no
 
 * **0, un texte** (Markdown) : `id: texte`, `x: f64`, `y: f64`, `largeur: f64?`, `hauteur: f64?`, `texte`, `corps: f64?`,
   `couleur: texte?`, `curseur: compte?`, `fichier d'origine: texte?`, `membrane: texte?`, `[poids]`, `miroir de: texte?`,
-  `date?`, dès 9 : `largeur libre: oui/non`
+  `date?`, dès 9 (`largeur libre: oui/non`)
 * **1, un post-it** : `id: texte`, `x: f64`, `y: f64`, `largeur: f64?`, `hauteur: f64?`, `texte`, `corps: f64?`,
   `couleur: texte?`, `fond: texte?`, `curseur: compte?`, `opérateur: u8?` (0 et, 1 ou, 2 mais, 3 parce que),
   `fichier d'origine: texte?`, `membrane: texte?`, `[poids]`, `miroir de: texte?`, `date?`
@@ -227,14 +246,25 @@ tous), `modifiable: u8` (0 par lui, 1 par tous), `replié: f64?`, `déplié: f64
 `tableau qu'il ouvre: texte`, `miroir de: texte?`, `miroir du disque?`
 
 **miroir du disque** : `dossier: texte`, `mode: texte`, `lu le: i64`, `filtre: texte?`, `sous-dossiers: oui/non`,
-`ordre: u8?`, `à relire: oui/non`
+`ordre: u8?` (0 nom, 1 nom à l'envers, 2 type, 3 les plus gros d'abord, 4 les plus petits, 5 les plus récents, 6 les plus
+anciens), `à relire: oui/non`
 
 **panneau** (une case de storyboard) : `id: texte`, `rang: i32`, `description: texte`, `x`, `y`, `largeur`, `hauteur` (quatre
-`f64`), dès 4 : `durée en ms: compte?`, `plan: u8?`, `textes: [texte]`, dès 5 : `storyboard: texte`
+`f64`), dès 4 (`durée en ms: compte?`, `plan: u8?`, `textes: [texte]`), dès 5 (`storyboard: texte`)
 
-**storyboard** : `format: u8`, `largeur: f64`, `colonnes: compte`, `écart: f64`, dès 4 : `durée d'une case en ms: compte`,
-`champs: [texte]`, dès 5 : `id: texte`, dès 10 : `papier: u8`, dès 11 : `place du numéro: u8`, `numérotation: u8`, dès 12 :
-un `oui/non` par champ (écrit sous les cases ; sans compte devant)
+**storyboard** : `format: u8`, `largeur: f64`, `colonnes: compte`, `écart: f64`, dès 4 (`durée d'une case en ms: compte`,
+`champs: [texte]`), dès 5 (`id: texte`), dès 10 (`papier: u8`), dès 11 (`place du numéro: u8`, `numérotation: u8`), dès 12 (un
+`oui/non` par champ : écrit sous les cases ; sans compte devant)
+
+* `format` : 0 cinéma (16/9), 1 classique (4/3), 2 scope (2,35), 3 carré, 4 vertical (9/16)
+* `plan` : 0 général, 1 ensemble, 2 moyen, 3 américain, 4 rapproché taille, 5 rapproché poitrine, 6 gros, 7 très gros
+* `papier` : 0 clair, 1 sombre · `place du numéro` : 0 dans la bande, 1 dans le coin · `numérotation` : 0 pour « 1, 2, 3 »,
+  1 pour « 2.1, 2.2 »
+* avant le schéma 4, une case dure 2 000 ms et les champs sont « Dialogue », « Action », « Notes » ; avant le schéma 5,
+  l'identifiant est `storyboard`
+* **un panneau nomme son storyboard**. En lisant un **tableau** entier (la base, un instantané, une case de tableau),
+  Glucose range un panneau dont le storyboard n'existe pas dans `storyboard`, qu'il crée au besoin, et retire un storyboard
+  sans aucun panneau
 
 **zone** : `case: texte`, `x`, `y`, `largeur`, `hauteur` (quatre `f64`)
 
@@ -252,6 +282,9 @@ un `oui/non` par champ (écrit sous les cases ; sans compte devant)
 * Glucose ramène ce qui sort de son monde (± 8 388 608) : un nombre plus grand vient d'un fichier abîmé.
 * Un nœud est dans la membrane que nomme son champ `membrane`, pas dans celle qui l'entoure à l'écran.
 * Une image « gardée à côté » n'est pas dans le fichier : sa `source` est un chemin sur le disque de son auteur.
+
+* **Dites ce qui manque.** Une queue qui ne se vérifie pas jusqu'au bout donne un document juste, mais plus ancien :
+  `lire_glucose.py` l'écrit, le dit sur la sortie d'erreur, et rend 3. Une coupure exactement entre deux entrées ne se voit pas.
 
 ## Ce qui n'est pas dans ce fichier
 
