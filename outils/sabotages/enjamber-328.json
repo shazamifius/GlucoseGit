@@ -34,8 +34,8 @@
  {
   "nom": "ENJAMBER-328 la longueur ne se cherche pas",
   "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
-  "avant": "    for autre in a_un_octet_pres(longueur) {",
-  "apres": "    for autre in a_un_octet_pres(longueur).take(0) {",
+  "avant": "a_un_octet_pres(annoncee).collect();",
+  "apres": "a_un_octet_pres(annoncee).take(0).collect();",
   "cmd": [
    "cargo",
    "test",
@@ -50,8 +50,8 @@
  {
   "nom": "ENJAMBER-328 une autre longueur se croit sans sa somme",
   "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
-  "avant": "    Ok((refaite == Some(ecrite)).then(|| entiere(e[0], contenu, longueur, ecrite)))",
-  "apres": "    Ok(Some(entiere(e[0], contenu, longueur, ecrite)))",
+  "avant": "        if refaite == Some(ecrite) {",
+  "apres": "        if true {",
   "cmd": [
    "cargo",
    "test",

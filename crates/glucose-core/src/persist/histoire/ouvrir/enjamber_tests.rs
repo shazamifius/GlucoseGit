@@ -124,3 +124,47 @@ fn deux_octets_de_la_longueur_ou_une_fin_dechiree_mettent_la_suite_de_cote() {
     );
     assert!(o.abimees.is_empty() && o.fin_ignoree > 0);
 }
+
+/// Un lecteur qui compte les octets qu'on lui demande.
+struct Compte(Cursor<Vec<u8>>, u64);
+
+impl std::io::Read for Compte {
+    fn read(&mut self, dans: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.0.read(dans)?;
+        self.1 += n as u64;
+        Ok(n)
+    }
+}
+
+impl std::io::Seek for Compte {
+    fn seek(&mut self, ou: std::io::SeekFrom) -> std::io::Result<u64> {
+        self.0.seek(ou)
+    }
+}
+
+/// **🐞 360 — une queue de zéros ne se relit pas mille fois** : une coupure de courant laisse parfois des zéros au bout d'un
+/// fichier, et chaque longueur à un octet près y ressemble à une entrée. Compté en octets lus, pas en secondes : l'épreuve
+/// dit la même chose sur toute machine. Un en-tête de zéros, puis un en-tête qui annonce tout ce qui le suit.
+#[test]
+fn enjamber_360_des_zeros_se_lisent_une_fois() {
+    let doc = histoire(true);
+    const ZEROS: usize = 300_000;
+    for annoncee in [0u32, ZEROS as u32 - 70_000] {
+        let mut octets = doc.octets.clone();
+        let mut entete = [0u8; ENTETE];
+        entete[0] = nature::GESTE * u8::from(annoncee > 0);
+        entete[4..8].copy_from_slice(&annoncee.to_le_bytes());
+        octets.extend_from_slice(&entete);
+        octets.resize(octets.len() + ZEROS, 0);
+        let taille = octets.len() as u64;
+        let mut lecteur = Compte(Cursor::new(octets), 0);
+        let o = ouvrir(&mut lecteur).expect("le fichier s'ouvre");
+        assert_eq!(o.gestes.len(), 4, "les gestes d'avant sont là");
+        assert_eq!(o.fin_ignoree, (ENTETE + ZEROS) as u64);
+        assert!(
+            lecteur.1 < 4 * taille,
+            "{} octets lus pour un fichier de {taille}",
+            lecteur.1
+        );
+    }
+}

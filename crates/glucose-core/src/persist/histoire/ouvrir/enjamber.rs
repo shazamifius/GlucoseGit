@@ -22,7 +22,7 @@
 use super::super::{nature, suivante, Chaine, ENTETE};
 use super::{entree_suivante, io, ARejouer, Ouvert, Repere, Tranche};
 use crate::error::{CoreError, CoreResult};
-use crate::hash::sha256;
+use crate::hash::{sha256, Sha256Flux};
 use std::io::{Read, Seek, SeekFrom};
 
 /// Une entrée abîmée, enjambée : où elle est, et le geste en échec qui la tient (aucun pour
@@ -67,16 +67,10 @@ pub(super) fn enjamber<R: Read + Seek>(
     let mut e = [0u8; ENTETE];
     r.seek(SeekFrom::Start(pos)).map_err(io)?;
     r.read_exact(&mut e).map_err(io)?;
-    let longueur = u32::from_le_bytes([e[4], e[5], e[6], e[7]]);
     if let Some(trouvee) = a_sa_longueur(r, taille, (pos, &e), chaine)? {
         return Ok(Some(trouvee));
     }
-    for autre in a_un_octet_pres(longueur) {
-        if let Some(trouvee) = d_une_autre_longueur(r, taille, (pos, &e), autre, chaine)? {
-            return Ok(Some(trouvee));
-        }
-    }
-    Ok(None)
+    d_une_autre_longueur(r, taille, (pos, &e), chaine)
 }
 
 /// L'entrée lue à sa longueur écrite : sa nature, un octet réservé ou sa somme abîmés, elle
@@ -129,26 +123,58 @@ fn a_un_octet_pres(longueur: u32) -> impl Iterator<Item = u32> {
     })
 }
 
-/// L'entrée relue à une autre longueur : seulement si ce qui la suivrait ressemble à un
+/// L'entrée relue à une longueur à un octet près : seulement si ce qui la suivrait ressemble à un
 /// en-tête (trois octets réservés nuls : un faux candidat passe une fois sur 16 millions) ou
 /// est la fin du fichier ; puis elle doit refaire la somme écrite — son octet abîmé était dans
 /// sa longueur, tout le reste est intact. Un faux positif : au plus 1 020 × 2⁻⁶⁴.
+///
+/// **Le contenu ne se lit qu'une fois** (🐞 360), de la plus courte longueur à la plus longue : l'empreinte avance, et se
+/// finit à chacune. Dans des zéros, toutes ressemblent ; relues chacune depuis le début, deux mébioctets prenaient des
+/// secondes, trente-deux une minute.
 fn d_une_autre_longueur<R: Read + Seek>(
     r: &mut R,
     taille: u64,
     (pos, e): (u64, &[u8; ENTETE]),
-    longueur: u32,
     chaine: Chaine,
 ) -> CoreResult<Option<Enjambee>> {
-    let suite = pos + ENTETE as u64 + u64::from(longueur);
-    if suite > taille || (suite < taille && !ressemble_a_un_entete(r, taille, suite)?) {
-        return Ok(None);
-    }
-    let contenu = lire(r, pos, longueur)?;
+    let debut = pos + ENTETE as u64;
     let ecrite: [u8; 8] = e[8..16].try_into().expect("huit octets");
-    let refaite =
-        empreinte(e[0], &contenu, sha256(&contenu)).map(|h| suivante(chaine.0, e[0], longueur, &h));
-    Ok((refaite == Some(ecrite)).then(|| entiere(e[0], contenu, longueur, ecrite)))
+    let annoncee = u32::from_le_bytes([e[4], e[5], e[6], e[7]]);
+    let mut autres: Vec<u32> = a_un_octet_pres(annoncee).collect();
+    autres.sort_unstable();
+    let (mut flux, mut lus) = (Sha256Flux::new(), 0);
+    for longueur in autres {
+        let suite = debut + u64::from(longueur);
+        if suite > taille {
+            break;
+        }
+        if suite < taille && !ressemble_a_un_entete(r, taille, suite)? {
+            continue;
+        }
+        r.seek(SeekFrom::Start(debut + lus)).map_err(io)?;
+        avancer(r, &mut flux, u64::from(longueur) - lus)?;
+        lus = u64::from(longueur);
+        let tete = lire(r, pos, longueur.min(32))?;
+        let refaite = empreinte(e[0], &tete, flux.clone().finir())
+            .map(|h| suivante(chaine.0, e[0], longueur, &h));
+        if refaite == Some(ecrite) {
+            let contenu = lire(r, pos, longueur)?;
+            return Ok(Some(entiere(e[0], contenu, longueur, ecrite)));
+        }
+    }
+    Ok(None)
+}
+
+/// Donne à l'empreinte les `reste` octets qui viennent, par morceaux : la mémoire ne suit pas la taille du fichier.
+fn avancer<R: Read>(r: &mut R, flux: &mut Sha256Flux, mut reste: u64) -> CoreResult<()> {
+    let mut morceau = [0u8; 8192];
+    while reste > 0 {
+        let n = reste.min(morceau.len() as u64) as usize;
+        r.read_exact(&mut morceau[..n]).map_err(io)?;
+        flux.donner(&morceau[..n]);
+        reste -= n as u64;
+    }
+    Ok(())
 }
 
 /// Seize octets à `pos` qui pourraient être un en-tête : ses octets réservés nuls, son contenu
