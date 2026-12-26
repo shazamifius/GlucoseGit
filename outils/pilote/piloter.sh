@@ -35,6 +35,10 @@
 # portail, Glucose pose sa question, où l'on tape le chemin (`taper`, puis `touche Return` ;
 # decisions/23, étape 3) ; l'extension choisit le format. Le vrai portail : fiche 393 § 2.
 #
+# **Glucose n'a pas de réseau ici** : une copie d'un vrai document, ouverte avec le réseau, rejoindrait ses salles et chercherait
+# ses adresses. Nommer un relais (`demarrer … GLUCOSE_RELAIS=http://127.0.0.1:…`) le rend ; sinon `PILOTE_RESEAU=oui`, pour un
+# essai qui en a besoin. La première ligne de sa sortie dit lequel des deux.
+#
 # `PILOTE_ETAT=<dossier>` (par défaut /tmp/glucose-pilote) : l'état d'un pilote — deux dossiers, deux
 # Glucose à la fois, chacun dans son compositeur (le canevas partagé, fiche 117).
 #
@@ -180,11 +184,17 @@ demarrer)
   # **`GLUCOSE_EXE=<binaire>` passé en argument compte aussi** (10/12) : il n'était lu que dans l'environnement
   # du script, et les essais « deux binaires en alternance » lançaient toujours le même (fiche 304).
   for a in "$@"; do case $a in GLUCOSE_EXE=*) exe=${a#GLUCOSE_EXE=} ;; esac; done
+  # Un réseau vide à lui, sous son propre nom : les prises du compositeur et du bus sont des fichiers, elles restent.
+  reseau=${PILOTE_RESEAU:-${GLUCOSE_RELAIS:+oui}}
+  for a in "$@"; do case $a in PILOTE_RESEAU=*) reseau=${a#PILOTE_RESEAU=}; break ;; GLUCOSE_RELAIS=?*) reseau=oui ;; esac; done
+  coupe=(unshare --map-current-user --net --); [ "$reseau" = oui ] && coupe=()
+  if [ "$reseau" != oui ] && ! "${coupe[@]}" true; then echo "demarrer : le réseau ne se coupe pas ici, rien n'est lancé" >&2; bash "$0" arreter; exit 1; fi
+  echo "pilote : $([ "$reseau" = oui ] && echo "avec le réseau" || echo "sans réseau")" > "$sortie/sortie.txt"
   (cd "$racine" && nix develop "$racine" --no-write-lock-file -c env -u DISPLAY -u NIRI_SOCKET \
     ${niri_prise:+NIRI_SOCKET="$niri_prise"} HOME="$maison" XDG_RUNTIME_DIR="$c" WAYLAND_DISPLAY="$(prise)" XDG_DATA_HOME="$maison/data" \
     XDG_STATE_HOME="$maison/state" XDG_CONFIG_HOME="$maison/config" XDG_CACHE_HOME="$maison/cache" \
-    GLUCOSE_MISE_A_JOUR=non GLUCOSE_SCENARIO="$etat/scenario.txt" "$@" "$exe" \
-    > "$sortie/sortie.txt" 2>&1; echo "CODE $?" >> "$sortie/sortie.txt") &
+    GLUCOSE_MISE_A_JOUR=non GLUCOSE_SCENARIO="$etat/scenario.txt" "$@" "${coupe[@]}" "$exe" \
+    >> "$sortie/sortie.txt" 2>&1; echo "CODE $?" >> "$sortie/sortie.txt") &
   echo $! | tee "$c/glucose.pid" > "$etat/glucose.pid"
   # **L'empreinte du binaire qui tourne vraiment** (sha256 de /proc/<pid>/exe, le processus lancé, pas
   # l'argument reçu) : `differents` s'en sert pour refuser un essai « deux binaires » qui n'en lance qu'un

@@ -10,7 +10,7 @@ A=${2:-https://fr.wikipedia.org/wiki/Glucose}
 mkdir -p "$D"
 p() { PILOTE_ETAT="$D/etat" bash "$P" "$@"; }
 trap 'p arreter' EXIT
-p demarrer "$D/maison" "$D/sortie" GLUCOSE_EXE="$EXE" DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null 2>&1; sleep 6
+p demarrer "$D/maison" "$D/sortie" GLUCOSE_EXE="$EXE" PILOTE_RESEAU=oui DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null 2>&1; sleep 6
 p aller 100 700; sleep 0.5; p ctrl a; p touche Delete; sleep 0.8
 p presse-ecrire "$A"; p aller 700 300; sleep 0.4; p ctrl v; sleep 0.3; p capture "$D/1-lien.png" moitie
 sleep 5; p capture "$D/2-apercu.png" moitie
