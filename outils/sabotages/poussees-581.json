@@ -210,8 +210,8 @@
  {
   "nom": "POUSSÉES — la poignée recouvre qui s'est installé",
   "fichier": "crates/glucose-core/src/store/poussees/raccourcir.rs",
-  "avant": "if tenus.iter().any(|t| prise(&vue, table, &tenus, t)) {",
-  "apres": "if false {",
+  "avant": "prise(&vue, table, &tenus, t) || ",
+  "apres": "",
   "cmd": [
    "cargo",
    "test",
@@ -377,6 +377,21 @@
    "--",
    "poussees_",
    "regles_"
+  ]
+ },
+ {
+  "nom": "POUSSÉES — la poignée écarte ce qu'on a posé sur le texte",
+  "fichier": "crates/glucose-core/src/store/poussees/raccourcir.rs",
+  "avant": " || couvert(&vue, &tenus, t)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_29"
   ]
  }
 ]

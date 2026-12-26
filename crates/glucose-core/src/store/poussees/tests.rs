@@ -287,6 +287,24 @@ fn poussees_15_raccourcir_ne_recouvre_personne() {
     assert!(memes(&boites(&s)[1..], &avant[1..]), "{:?}", boites(&s));
 }
 
+/// **Une note posée sur le texte agrandi** y reste quand la poignée le raccourcit.
+#[test]
+fn poussees_29_raccourcir_n_ecarte_pas_ce_qu_on_a_pose_dessus() {
+    let (mut s, b) = tableau(&[
+        ("t", r(0.0, 0.0, 300.0, 50.0)),
+        ("dessous", r(0.0, 80.0, 300.0, 50.0)),
+    ]);
+    ecrire(&mut s, "t", &[260.0]);
+    let note = r(100.0, 55.0, 60.0, 20.0);
+    s.add_annotation(&b, texte("note", note));
+    let mut origines = s.origines_de_la_poussee(&b, "t");
+    s.begin_live_edit();
+    s.set_annotation_rect(&b, "t", r(0.0, 0.0, 300.0, 130.0));
+    s.pousser_en_ecrivant(&b, &mut origines, "t");
+    s.end_live_edit();
+    assert!(meme_boite(boite(&s, "note"), note), "{:?}", boites(&s));
+}
+
 /// **Un geste muet ne rend rien** : celui d'une IA qui ne voit pas tout.
 #[test]
 fn poussees_9_un_geste_muet_ne_rend_rien() {

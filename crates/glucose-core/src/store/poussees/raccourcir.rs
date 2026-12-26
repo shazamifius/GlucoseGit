@@ -12,7 +12,7 @@ use std::collections::HashSet;
 impl Store {
     /// **D'où ce nœud a poussé**, au moment où sa main prend la poignée : sa boîte d'alors, et la place d'avant de
     /// chacun de ceux qu'il tient encore, membranes grandies comprises. Vide s'il n'a rien poussé, ou si l'une de
-    /// ces places a été prise depuis : le tirage part alors d'aujourd'hui.
+    /// ces places a été prise depuis, ou si l'on a posé quelqu'un sur lui : le tirage part alors d'aujourd'hui.
     pub fn origines_de_la_poussee(&self, board_id: &str, id: &str) -> Vec<(String, Rect)> {
         let rien = Vec::new;
         let Some(table) = self.poussees.tableaux.get(board_id) else {
@@ -33,7 +33,7 @@ impl Store {
         else {
             return rien();
         };
-        if tenus.iter().any(|t| prise(&vue, table, &tenus, t)) {
+        if (tenus.iter()).any(|t| prise(&vue, table, &tenus, t) || couvert(&vue, &tenus, t)) {
             return rien();
         }
         let mut origines = vec![(id.to_string(), premier.pousseur_avant)];
@@ -97,5 +97,21 @@ fn prise(vue: &Vue<'_>, table: &Tableau, tenus: &[Tenu<'_>], t: &Tenu<'_>) -> bo
             && n.id != t.pousseur
             && tenus.iter().all(|autre| autre.rang != r)
             && table.arrive(n) > Some(t.depuis)
+    })
+}
+
+/// **Quelqu'un est-il posé sur la place que son pousseur a gagnée** ? Reparti de moins loin, il l'écarterait, quand une main
+/// l'a mis là exprès.
+fn couvert(vue: &Vue<'_>, tenus: &[Tenu<'_>], t: &Tenu<'_>) -> bool {
+    let Some(rang) = vue.rang(t.pousseur) else {
+        return false;
+    };
+    let lui = &vue.noeuds[rang];
+    (vue.noeuds.iter().enumerate()).any(|(r, n)| {
+        n.membrane == lui.membrane
+            && r != rang
+            && n.boite.overlaps(lui.boite)
+            && !n.boite.overlaps(t.pousseur_avant)
+            && tenus.iter().all(|autre| autre.rang != r)
     })
 }
