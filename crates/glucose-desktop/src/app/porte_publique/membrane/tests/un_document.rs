@@ -282,6 +282,8 @@ fn acces_580_l_acces_suit_le_fichier_pas_le_nom() {
     assert_eq!(les_siens(&sur_le_disque(&porte)), ["« Rapport »"]);
 
     porte.app.open_from(b.clone());
+    // Un autre s'ouvre d'abord : Windows ne déplace pas un document qu'on tient.
+    porte.app.open_from(d.join("copie.glucose"));
     std::fs::rename(&b, &a).expect("il prend le nom de l'autre");
     porte.app.open_from(a);
     let dit = lire(&mut porte);
@@ -289,6 +291,36 @@ fn acces_580_l_acces_suit_le_fichier_pas_le_nom() {
         dit.contains(PAS_OUVERT) && !dit.contains("Journal"),
         "{dit}"
     );
+}
+
+/// **Une sauvegarde aux vieilles dates versée dans son document** : un Mac change alors son numéro (`plateforme::numero`),
+/// et l'accès s'y redemande ; ailleurs il le garde. Nulle part il ne passe à un autre.
+#[test]
+fn acces_580_de_vieilles_dates_ne_l_ouvrent_a_aucun_autre() {
+    let (mut porte, a, b) = deux("acces-580-dates", celui);
+    // Rien de tenu : Windows ne verse pas dans un document ouvert.
+    page_neuve(&mut porte.app);
+    let sauvegarde = a.with_file_name("sauvegarde.glucose");
+    std::fs::copy(&a, &sauvegarde).expect("copié");
+    let en_2001 = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+    let dates = std::fs::FileTimes::new().set_modified(en_2001);
+    let source = std::fs::File::options().write(true).open(&sauvegarde);
+    source.expect("ouverte").set_times(dates).expect("vieillie");
+    std::fs::copy(&sauvegarde, &a).expect("versée");
+
+    porte.app.open_from(a);
+    if cfg!(target_os = "macos") {
+        assert!(lire(&mut porte).contains(PAS_OUVERT), "un Mac redemande");
+        repondre(&mut porte.app, AUTORISER);
+    }
+    let dit = lire(&mut porte);
+    assert!(dit.contains("le mot de Projet"), "{dit}");
+    for autre in [sauvegarde, b] {
+        porte.app.open_from(autre);
+        let dit = lire(&mut porte);
+        assert!(dit.contains(PAS_OUVERT) && !dit.contains("le mot"), "{dit}");
+        repondre(&mut porte.app, Touche::Annuler);
+    }
 }
 
 /// **Un document repris** : les autres restent, et une réponse déjà faite ne part plus.

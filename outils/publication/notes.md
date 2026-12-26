@@ -8,7 +8,7 @@
 * **Vous ouvrez un autre document et l'IA y frappe** : Glucose vous le demande, une fois, avec le nom de celui-là. « Refuser » tient pour ce document jusqu'à ce que Glucose se ferme.
 * **« Tous mes documents » se choisit à part**, et dit ce que cela veut dire : y compris ceux que vous ouvrirez plus tard. Ce choix n'est jamais coché d'avance.
 * **La liste des IA dit où chacune entre.** « Retirer » peut reprendre un seul document et lui laisser les autres.
-* **L'accès suit le document renommé ou déplacé sur le même disque.** Une copie, elle, n'en hérite pas.
+* **L'accès suit le document renommé ou déplacé sur le même disque.** Une copie, elle, n'en hérite pas. Sur un Mac, une vieille sauvegarde remise à la place du document fait reposer la question.
 
 **Vous aviez déjà donné « Tout le document… » à une IA ?** Glucose vous reposera la question, une fois par document : l'accord d'avant ne disait pas pour lequel il valait. D'ici votre réponse, l'IA n'y entre pas. Un accès donné à une membrane ne change pas.
 

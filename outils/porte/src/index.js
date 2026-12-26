@@ -3,8 +3,9 @@
 //
 // Une IA publique (Claude.ai, ChatGPT) ne parle qu'à une adresse `https://` ; un ordinateur
 // derrière sa box n'en a pas. Glucose se relie donc **lui-même** au relais, par un WebSocket
-// sortant, et le relais lui passe chaque demande qui arrive à son adresse. **Le relais ne lit
-// rien, ne garde rien** : ni les clés d'accès (Glucose les donne et les vérifie), ni le contenu.
+// sortant, et le relais lui passe chaque demande qui arrive à son adresse. **Le relais voit passer
+// en clair** les demandes, les réponses et les clés d'accès : le chiffrement s'arrête chez Cloudflare et repart de
+// là. Il n'en garde rien ; c'est Glucose qui donne ces clés et les vérifie.
 // Une connexion qui attend ne coûte rien (la mise en sommeil des WebSockets) ; le ping de Glucose
 // reçoit son pong sans réveiller l'objet.
 //

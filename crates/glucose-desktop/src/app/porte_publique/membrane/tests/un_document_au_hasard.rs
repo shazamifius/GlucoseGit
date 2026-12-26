@@ -103,7 +103,9 @@ impl Partie {
                 if de == lequel {
                     return "ne verse rien".into();
                 }
-                std::fs::copy(source, chemin).expect("versé");
+                // Les octets seuls : sur un Mac, `copy` ramène aussi la date de naissance (`plateforme::numero`).
+                let octets = std::fs::read(source).expect("lu");
+                std::fs::write(chemin, octets).expect("versé");
                 self.fichiers[lequel].1 = self.fichiers[de].1;
                 format!("verse {de} dans {lequel}")
             }

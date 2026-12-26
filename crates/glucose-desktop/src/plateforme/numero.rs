@@ -13,6 +13,10 @@
 //! fichier garde la sienne ; un inode réutilisé naît de nouveau. Sous Windows, l'index du fichier
 //! porte déjà, dans ses seize bits hauts, le compte de ses réemplois (NTFS).
 //!
+//! Sur un Mac, une date de modification ramenée avant la naissance ramène la naissance avec elle (APFS) : versé par
+//! une copie qui garde les dates, un fichier change de numéro. Un accès donné à une IA se redemande alors, il ne passe jamais
+//! à un autre document.
+//!
 //! Sa limite, dite : copié puis effacé (vers une clé USB, un autre disque), un fichier change de
 //! numéro. La liste ne s'y fie donc que pour un document introuvable, et seulement vers un autre
 //! document de Glucose.
