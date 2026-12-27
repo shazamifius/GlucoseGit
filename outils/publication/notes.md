@@ -1,6 +1,6 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.47** — revenir dans un canevas partagé après une absence montre qui a fait quoi, geste par geste ; « Rejoindre » un canevas déjà connu vous y ramène avec votre document ; et un tableau de mille photos se parcourt sans que l'image s'arrête.
+**Ce qui change depuis la 2.0.4-beta.48** — revenir dans un canevas partagé après une absence montre qui a fait quoi, geste par geste ; « Rejoindre » un canevas déjà connu vous y ramène avec votre document ; et un tableau de mille photos se parcourt sans que l'image s'arrête.
 
 **Les canevas partagés**
 
