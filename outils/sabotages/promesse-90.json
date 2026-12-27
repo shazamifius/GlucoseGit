@@ -22,8 +22,8 @@
  {
   "nom": "PROMESSE-98 : un décodage sans rien ne devient jamais un échec",
   "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
-  "avant": "                    if !self.arrives.remove(&src) {\n                        self.echoue(src);",
-  "apres": "                    if !self.arrives.remove(&src) && false {\n                        self.echoue(src);",
+  "avant": "                    if !self.arrives.remove(&src) {\n                        if sorte != Sorte::Video {\n                            self.constater_illisible(&src);\n                        }\n                        self.echoue(src);",
+  "apres": "                    if !self.arrives.remove(&src) && false {\n                        if sorte != Sorte::Video {\n                            self.constater_illisible(&src);\n                        }\n                        self.echoue(src);",
   "cmd": [
    "bash",
    "outils/borne.sh",
