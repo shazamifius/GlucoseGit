@@ -1,0 +1,32 @@
+# **Une application Glucose pour Mac, essayée sur les machines de GitHub.** Lancé à la main : `gh workflow run mac-essai`.
+# Rien d'ici ne va dans une version, et aucun secret n'entre dans cette tâche. Les réponses sont au résumé, les captures en pièce jointe :
+# la garde d'Apple est-elle en marche, la fenêtre s'ouvre-t-elle, que dit la garde d'une application venue d'internet, un texte
+# écrit est-il là à la réouverture, et la version suivante s'ouvre-t-elle sans question ?
+name: mac-essai
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  essayer:
+    name: ${{ matrix.systeme }}
+    runs-on: ${{ matrix.systeme }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        systeme: [macos-15, macos-15-intel, macos-26, macos-26-intel]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - run: cargo build --profile essai -p glucose-desktop --bin glucose-desktop
+      - run: bash outils/mac/essayer.sh target/essai/glucose-desktop "$RUNNER_TEMP/mac"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mac-${{ matrix.systeme }}
+          path: ${{ runner.temp }}/mac/vu
