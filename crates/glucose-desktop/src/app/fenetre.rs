@@ -20,9 +20,8 @@ use winit::window::WindowAttributes;
 /// La taille d'une fenêtre qui naît, en unités logiques.
 pub(crate) const TAILLE_INITIALE: (f64, f64) = (1440.0, 900.0);
 
-/// **L'icône de Glucose** — celle de Glucose Tauri —, dans la barre de titre et la barre des
-/// tâches. Sans elle, ses utilisateurs basculés retrouveraient une fenêtre à l'icône vierge.
-/// Une image illisible ne coûte que l'icône.
+/// **L'icône de Glucose**, dans la barre de titre et la barre des tâches. Elle sort du dessin commun à
+/// tous les systèmes (`outils/icone/fabriquer.py`). Une image illisible ne coûte que l'icône.
 fn icone() -> Option<winit::window::Icon> {
     let png = image::load_from_memory(include_bytes!("../../assets/icone-128.png")).ok()?;
     let rgba = png.to_rgba8();

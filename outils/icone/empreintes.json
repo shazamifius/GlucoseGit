@@ -1,0 +1,10 @@
+{
+  "outils/icone/glucose.svg": "bb733747e6fbd7ad69268d61aa28f05384ef74633dbe460ebd02ac7542aca481",
+  "crates/glucose-desktop/assets/icone-128.png": "c27d227bc4e17414af9cb359a5a1f03fab9aaa8b7b68389d27a652492bc414cf",
+  "outils/paquets/icones/32x32.png": "01ae126b9a64916e7401fb5b09e43025dc8192f8697df966948bc7ea134b7ad1",
+  "outils/paquets/icones/128x128.png": "c27d227bc4e17414af9cb359a5a1f03fab9aaa8b7b68389d27a652492bc414cf",
+  "outils/paquets/icones/256x256.png": "66706d8a1cc2e3e8b251d05772a7447474fefb8231b419fbbbe1673fad5f1a47",
+  "android/app/src/main/res/drawable-nodpi/icone.png": "1cc0f9f1e01d56f544a3b362833641116a401db2fbc9cf60686bf32dfdfc4e82",
+  "outils/installeur/glucose.ico": "16c884a6a56081ad8facd26d532ee747b6ba19a56ba6a5d6247436efcab6f713",
+  "outils/mac/glucose.icns": "072c09d8d7188fa1c2109cc4cb57b37aea7e55626432a6a36794f1f989b8f903"
+}
