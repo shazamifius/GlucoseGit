@@ -204,6 +204,7 @@ fn test_l_eviction_s_arrete_des_que_la_borne_est_tenue() {
 
 mod etages;
 mod gifs;
+mod traverser;
 mod videos;
 
 /// **Une image reconduite garde ses photos à l'abri de l'éviction** (LOT-1) : elle ne les réclame

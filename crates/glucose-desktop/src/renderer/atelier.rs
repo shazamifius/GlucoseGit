@@ -66,7 +66,7 @@ pub struct Partage {
     /// La boucle à réveiller quand une photo est prête : la même pour les deux.
     reveil: Option<crate::plateforme::Reveil>,
 }
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::{Arc, Condvar, Mutex};
@@ -200,8 +200,10 @@ pub struct Atelier {
     prets: Receiver<Fait>,
     /// Ce qui est parti au décodage et n'est pas revenu. Sert à ne pas redemander à chaque
     /// image la même photo — sans quoi une seule image en cours de décodage saturerait la
-    /// file en quelques dixièmes de seconde.
-    en_cours: HashSet<String>,
+    /// file en quelques dixièmes de seconde. Et la dernière image du rendu qui l'a voulu.
+    en_cours: HashMap<String, u64>,
+    /// L'image du rendu en cours : elle avance quand une image se ferme.
+    image: u64,
     /// Les reprises parties et pas revenues : comme un décodage, elles apporteront quelque
     /// chose à montrer.
     reprises: usize,
@@ -261,7 +263,8 @@ impl Atelier {
         Self {
             commandes,
             prets,
-            en_cours: HashSet::new(),
+            en_cours: HashMap::new(),
+            image: 0,
             reprises: 0,
             offres: 0,
             apercus: None,
@@ -285,7 +288,8 @@ impl Atelier {
     }
 
     fn decoder_par(&mut self, src: &str, apercus: Option<std::sync::Arc<std::path::Path>>) -> bool {
-        if self.en_cours.contains(src) {
+        if let Some(voulue) = self.en_cours.get_mut(src) {
+            *voulue = self.image;
             return false;
         }
         if !self.confier(Travail::Decoder(
@@ -295,8 +299,36 @@ impl Atelier {
         )) {
             return false;
         }
-        self.en_cours.insert(src.to_string());
+        self.en_cours.insert(src.to_string(), self.image);
         true
+    }
+
+    /// **L'image se ferme : ce qu'elle n'a pas voulu ne se décode plus.**
+    ///
+    /// Un décodage attend son tour derrière tous ceux demandés avant lui. En traversant mille
+    /// photos, l'écran où l'on s'arrête attendait celles qu'on avait seulement survolées : trois
+    /// secondes de flou. Ce qui n'a pas commencé et que cette image n'a pas redemandé sort de la
+    /// file ; l'image qui le reverra le redemandera. Un décodage commencé va à son terme.
+    ///
+    /// À n'appeler qu'après une image **entière** : une photo visible qu'une image partielle
+    /// n'aurait pas regardée serait oubliée, et rien ne la redemanderait.
+    pub fn oublier_ce_que_l_image_ne_veut_plus(&mut self) {
+        let image = self.image;
+        self.image += 1;
+        let Ok(mut files) = self.commandes.files.lock() else {
+            return;
+        };
+        let en_cours = &mut self.en_cours;
+        files.decodages.retain(|travail| {
+            let Travail::Decoder(src, ..) = travail else {
+                return true;
+            };
+            let voulu = en_cours.get(src).is_none_or(|voulue| *voulue == image);
+            if !voulu {
+                en_cours.remove(src);
+            }
+            voulu
+        });
     }
 
     /// **Adopte des pixels déjà là** — une image collée — sous cette clé : un ouvrier encode
@@ -313,12 +345,12 @@ impl Atelier {
         dimensions: (u32, u32),
         parole: Parole,
     ) -> bool {
-        if self.en_cours.contains(src)
+        if self.en_cours.contains_key(src)
             || !self.confier(Travail::Adopter(src.to_string(), rgba, dimensions, parole))
         {
             return false;
         }
-        self.en_cours.insert(src.to_string());
+        self.en_cours.insert(src.to_string(), self.image);
         true
     }
 
@@ -477,6 +509,18 @@ impl Atelier {
         moisson
     }
 
+    /// Les images qui attendent un ouvrier, dans l'ordre où il les prendra.
+    #[cfg(test)]
+    pub fn a_decoder(&self) -> Vec<String> {
+        let files = self.commandes.files.lock().expect("les files");
+        (files.decodages.iter())
+            .filter_map(|t| match t {
+                Travail::Decoder(src, ..) => Some(src.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// Combien de décodages et de reprises sont encore en chantier.
     ///
     /// C'est ce qui dit à la boucle d'événements de repasser bientôt : tant qu'il reste du
@@ -488,7 +532,7 @@ impl Atelier {
 
     /// Si cette image est en chantier : un décodage parti, pas encore récolté.
     pub fn en_cours(&self, src: &str) -> bool {
-        self.en_cours.contains(src)
+        self.en_cours.contains_key(src)
     }
 
     /// Tout ce qui est parti et pas revenu, offres et écritures comprises.

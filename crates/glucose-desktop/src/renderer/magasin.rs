@@ -270,8 +270,10 @@ impl Magasin {
     /// la machine réclame.
     pub fn fermer(&mut self) {
         self.vignettes.fermer();
+        // Une image reconduite n'a rien réclamé de neuf : ce que la précédente voulait le reste.
         if !self.reconduite {
             self.etager();
+            self.atelier.oublier_ce_que_l_image_ne_veut_plus();
         }
         self.ramener_sous_la_borne();
         // Un poste à lui (CEDER-1). Sans cette marque, son coût tombait dans celui des
