@@ -169,6 +169,23 @@ fn ancre_602_ce_qu_on_regarde() {
     assert_eq!(choisi(&app).as_deref(), Some("m"), "la minimisée");
 }
 
+/// **Une petite membrane dans une grande, vues en entier toutes les deux** : c'est la grande qu'on regarde.
+#[test]
+fn ancre_602_la_plus_grande_vue_en_entier() {
+    let mut app = app();
+    let dedans =
+        r#"{"id":"m2","titre":"Dedans","x":1600,"y":500,"largeur":1000,"hauteur":1000,"dans":"m"}"#;
+    poser(&mut app, "glucose_poser_membrane", dedans);
+    regarder(&mut app, "m", (300.0, 250.0), 0.2);
+    let vue = app.store.viewport();
+    let (x, y) = (f64::from(ECRAN.0) / 2.0, f64::from(ECRAN.1) / 2.0);
+    let (x, y) = vue.vers_le_monde((x, y));
+    let centre = glucose_core::geometry::Point::new(x, y);
+    assert!(boite(&app, "m2").contains_point(centre), "sous le centre");
+    let choisi = app.choisir_l_ancre(vue, None).map(|a| a.id);
+    assert_eq!(choisi.as_deref(), Some("m"));
+}
+
 /// **« Revenir » reste offert** : la main se promène, choisit un nœud, une IA écrit, il est toujours là. La main écrit, le
 /// message part, et « Défaire le rangement » prend la suite, au clic droit et dans la palette.
 #[test]
@@ -202,6 +219,23 @@ fn revenir_602_il_reste_tant_que_la_main_n_ecrit_pas() {
     assert_eq!(boite(&app, "r").left, avant.left);
     assert!(app.store.project.annotation(&b, "n").is_some());
     assert!(!app.s_applique(Commande::DefaireLeRangement), "une fois");
+}
+
+/// **Un rangement sans aucun fil** n'écrit rien sur son geste : ce geste s'écrit quand même avant le message, qui reste offert.
+#[test]
+fn revenir_602_un_rangement_sans_fil_le_garde() {
+    let mut app = app();
+    let b = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&b, &["f"]);
+    let loin = r#"{"id":"loin","texte":"Loin de tout.","x":60000,"y":0}"#;
+    poser(&mut app, "glucose_poser_texte", loin);
+    app.consigner();
+    ranger(&mut app);
+    assert!(boite(&app, "loin").left < 60_000.0, "il s'est rapproché");
+    app.consigner();
+    let toast = app.ui.current_toast.as_ref().expect("dit");
+    assert!(toast.revenir, "{}", toast.message);
+    assert!(!toast.message.contains("fil"), "{}", toast.message);
 }
 
 /// **Un nœud choisi depuis ne prend pas la place du rangement** : « Revenir » défait le rangement, pas le choix.
