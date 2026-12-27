@@ -47,8 +47,8 @@
  {
   "nom": "602 — elle tient contre un vol",
   "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
-  "avant": " || self.vol.en_cours()",
-  "apres": "",
+  "avant": "        if self.vol.en_cours() || ",
+  "apres": "        if ",
   "cmd": [
    "cargo",
    "test",

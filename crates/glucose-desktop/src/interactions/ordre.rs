@@ -48,10 +48,11 @@ pub struct OrdreEnCours {
 }
 
 impl GlucoseApp {
-    /// « Disposer en colonnes », ou « Ranger ».
-    pub(crate) fn disposer_ou_ranger(&mut self, commande: Commande) {
+    /// « Disposer en colonnes », « Ranger », ou défaire ce rangement.
+    pub(crate) fn agencer(&mut self, commande: Commande) {
         match commande {
             Commande::DisposerEnColonnes => self.disposer_en_colonnes(),
+            Commande::DefaireLeRangement => self.revenir_du_rangement(),
             _ => {
                 if let Some(dans) = self.store.a_mettre_en_ordre() {
                     self.mettre_en_ordre(dans);

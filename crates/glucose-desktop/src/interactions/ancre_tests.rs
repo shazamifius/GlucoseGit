@@ -3,6 +3,7 @@
 use super::super::ordre::tests::{app, appuyer_sur_revenir, boite, poser, ranger};
 use super::*;
 use crate::commandes::Commande;
+use glucose_core::types::Annotation;
 
 const ECRAN: (f32, f32) = (1440.0, 900.0);
 

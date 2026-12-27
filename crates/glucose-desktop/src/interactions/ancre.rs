@@ -6,7 +6,7 @@
 use crate::app::GlucoseApp;
 use glucose_core::geometry::Rect;
 use glucose_core::membrane_reduite::carte_des_reductions;
-use glucose_core::types::{Annotation, Viewport};
+use glucose_core::types::Viewport;
 
 /// Un nœud que la vue tient en place.
 #[derive(Debug, Clone, PartialEq)]
@@ -53,7 +53,6 @@ impl GlucoseApp {
         let Some(mut ancre) = self.attentes.ancre.take() else {
             return;
         };
-        let tableau = self.store.active_board_id().to_string();
         if self.vol.en_cours() || self.store.in_live_edit() {
             return;
         }
@@ -64,12 +63,7 @@ impl GlucoseApp {
         let v = self.store.viewport();
         let pas = (ancre.vue.0 - ici.0, ancre.vue.1 - ici.1);
         if pas != (0.0, 0.0) {
-            let suivie = Viewport {
-                x: v.x + pas.0 * v.scale,
-                y: v.y + pas.1 * v.scale,
-                scale: v.scale,
-            };
-            self.store.set_viewport(&tableau, suivie);
+            self.store.pan(pas.0 * v.scale, pas.1 * v.scale);
             self.sonder();
         }
         ancre.vue = ici;
@@ -94,13 +88,7 @@ impl GlucoseApp {
         let reduits = carte_des_reductions(b, focus);
         let reduit = |id: &str| reduits.as_ref().is_some_and(|c| c.de(id).is_some());
         let ms = self.horloge_ms();
-        let notes = (b.annotations.iter()).filter_map(|a| {
-            let membrane = matches!(a, Annotation::Membrane { .. });
-            Some((a.id(), a.rect()?, membrane))
-        });
-        let photos = b.images.iter().map(|i| (i.id.as_str(), i.bounds(), false));
-        let dossiers = (b.folders.iter()).map(|d| (d.id.as_str(), d.rect(), false));
-        (notes.chain(photos).chain(dossiers))
+        b.noeuds_en_boite()
             .map(|(id, r, membrane)| {
                 let (dx, dy) = self.renderer.glissements.decalage(id, ms);
                 let r = Rect::new(r.left + dx, r.top + dy, r.width, r.height);
@@ -133,10 +121,7 @@ impl GlucoseApp {
     /// Le coin de ce nœud, à sa place vraie.
     fn coin(&self, id: &str) -> Option<(f64, f64)> {
         let b = self.store.active_board()?;
-        let note = (b.annotations.iter()).find(|a| a.id() == id);
-        let r = (note.and_then(Annotation::rect))
-            .or_else(|| (b.images.iter().find(|i| i.id == id)).map(|i| i.bounds()))
-            .or_else(|| (b.folders.iter().find(|d| d.id == id)).map(|d| d.rect()))?;
+        let (_, r, _) = b.noeuds_en_boite().find(|(la, ..)| *la == id)?;
         Some((r.left, r.top))
     }
 }

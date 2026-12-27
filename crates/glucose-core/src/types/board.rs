@@ -1,6 +1,7 @@
 //! Le tableau : sa caméra, ses nœuds, ses panneaux de storyboard, ses signets.
 
 use super::{Annotation, BoardImage, BoardZone, CanvasFolder, Id, Storyboard, StoryboardPanel};
+use crate::geometry::Rect;
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -154,6 +155,20 @@ fn entoure(
 }
 
 impl Board {
+    /// **Chaque nœud qui a une boîte**, à sa place vraie, et si c'est une membrane. Une flèche n'en a pas.
+    pub fn noeuds_en_boite(&self) -> impl Iterator<Item = (&str, Rect, bool)> {
+        let notes = (self.annotations.iter()).filter_map(|a| {
+            let membrane = matches!(a, Annotation::Membrane { .. });
+            Some((a.id(), a.rect()?, membrane))
+        });
+        let photos = self
+            .images
+            .iter()
+            .map(|i| (i.id.as_str(), i.bounds(), false));
+        let dossiers = (self.folders.iter()).map(|d| (d.id.as_str(), d.rect(), false));
+        notes.chain(photos).chain(dossiers)
+    }
+
     /// **Le nœud de ce tableau qui porte cet identifiant**, par sa sorte : ce qu'un lecteur cherche
     /// sans ouvrir les listes du modèle (le cliquet du couplage, règle S de la fiche 12 § 3).
     pub fn image(&self, id: &str) -> Option<&BoardImage> {
