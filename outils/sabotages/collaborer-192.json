@@ -102,8 +102,8 @@
  {
   "nom": "192 COLLAB-1 — seul, il ne dit plus qu'il n'est pas partagé",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "\"Ce canevas n'est pas partagé.\\n\\n{partager}",
-  "apres": "\"{partager}",
+  "avant": "\"Ce canevas n'est pas partagé.\\n\\nPartager ce canevas :",
+  "apres": "\"Partager ce canevas :",
   "cmd": [
    "bash",
    "outils/borne.sh",

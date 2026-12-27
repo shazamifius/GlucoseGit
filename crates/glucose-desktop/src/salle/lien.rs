@@ -32,6 +32,7 @@ use std::sync::{mpsc, Arc, Mutex, OnceLock, PoisonError};
 pub use appareils::Moi;
 pub use copie::balayer;
 use coupure::Coupure;
+pub(crate) use mots::dit_refuse;
 use mots::{depuis, geste, message};
 
 /// **Ce que la boucle demande au fil.**
@@ -312,7 +313,7 @@ impl Fil {
                     return self.dire(Nouvelle::Effacee);
                 }
                 Err(e) => {
-                    if mots::dit_refuse(&e) {
+                    if dit_refuse(&e) {
                         self.jeter_la_copie();
                     }
                     if let Some(echec) = coupure.echec(&e) {

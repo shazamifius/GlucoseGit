@@ -90,8 +90,8 @@
   {
     "nom": "PORTES-1 — la porte humain perd « Rejoindre… »",
     "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-    "avant": "vec![(bouton.into(), PARTAGER), (\"Rejoindre…\".into(), REJOINDRE)],",
-    "apres": "vec![(bouton.into(), PARTAGER)],",
+    "avant": "                (\"Partager ce canevas\".into(), PARTAGER),\n                (\"Rejoindre…\".into(), REJOINDRE),\n",
+    "apres": "                (\"Partager ce canevas\".into(), PARTAGER),\n",
     "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "rejoindre_1"]
   },
   {

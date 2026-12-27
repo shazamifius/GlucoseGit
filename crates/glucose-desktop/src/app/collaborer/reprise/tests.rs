@@ -6,6 +6,7 @@ mod absence_582;
 mod disque_refuse;
 mod memes_270;
 mod rejoint;
+mod retrouver_402;
 mod rouvert_365;
 
 use super::super::{lien, CanevasPartage, Entree, QUITTER};
@@ -321,6 +322,7 @@ fn revenir_quitter_garde_le_code_et_partager_y_revient() {
         intact: false,
         trace: souvenir(&d, &chemin).and_then(|s| s.trace),
         vu: vu_a(2, &souvenir(&d, &chemin).unwrap()),
+        attendaient: Some(0),
         ..Souvenir::default()
     };
     assert_eq!(

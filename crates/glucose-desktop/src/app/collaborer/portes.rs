@@ -37,8 +37,9 @@ impl GlucoseApp {
     /// Avec ce qui vient d'avoir lieu en tête (un code copié, un partage qui n'a pas pu se
     /// faire) : ce qu'on a fait se dit là où on l'a fait.
     pub(crate) fn montrer_collaborer_avec(&mut self, note: Option<String>) {
+        let seul = (self.lancement.agents.partage.is_none()).then(|| self.seul());
         let (partage, mut liste) = match &self.lancement.agents.partage {
-            None => self.seul(),
+            None => seul.unwrap_or_default(),
             Some(cp) => {
                 let mut liste = Vec::new();
                 let existe = donner::la_salle_existe(cp);

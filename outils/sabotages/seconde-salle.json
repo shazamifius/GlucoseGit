@@ -17,7 +17,7 @@
  {
   "nom": "SECONDE SALLE — la salle de côté s'oublie",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "!dehors && self.salle_de_cote().is_some()",
+  "avant": "souvenir.is_none() && self.salle_de_cote().is_some()",
   "apres": "false",
   "cmd": [
    "cargo",

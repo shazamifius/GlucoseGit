@@ -2,8 +2,8 @@
  {
   "nom": "REVENIR-148 — le bouton dit toujours « Partager »",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "let (bouton, partager) = if dehors {",
-  "apres": "let (bouton, partager) = if false && dehors {",
+  "avant": "(\"Revenir dans sa salle\".into(), PARTAGER),",
+  "apres": "(\"Partager ce canevas\".into(), PARTAGER),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -21,8 +21,8 @@
  {
   "nom": "REVENIR-148 — le bouton dit toujours « Revenir »",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "let (bouton, partager) = if dehors {",
-  "apres": "let (bouton, partager) = if true || dehors {",
+  "avant": "(\"Partager ce canevas\".into(), PARTAGER),",
+  "apres": "(\"Revenir dans sa salle\".into(), PARTAGER),",
   "cmd": [
    "bash",
    "outils/borne.sh",

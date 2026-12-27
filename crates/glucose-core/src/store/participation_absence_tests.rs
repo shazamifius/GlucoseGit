@@ -1,6 +1,7 @@
 //! **Ce qui s'est fait pendant une absence s'écrit geste par geste** (fiche 582). La salle simulée ramène chacun par les deux
 //! chemins, celui-ci et l'ancien, d'un seul bloc : toutes les épreuves et tous les singes qui reviennent les comparent.
 
+use super::partager_tests::{avec_un_rideau_partage, echanger, ouvrir};
 use super::retour_tests::ferme;
 use super::singe_tests::arrondir;
 use super::tests::{depart, Salle};
@@ -10,7 +11,9 @@ use crate::store::journal::par_propriete::Lecture;
 use crate::store::journal::partage::EditionPartagee;
 use crate::store::journal::reste_ici::tableaux_d_ici;
 use crate::store::journal::{Ecrit, Edit};
+use crate::store::noms_de_tableaux::ouvert_dit;
 use crate::store::revenir::{CeQueLaSalleGarde, Manquee, Revenu};
+use crate::store::Ouverture;
 use crate::types::Annotation;
 
 const T: &str = "main";
@@ -240,4 +243,33 @@ fn absence_582_ce_qui_n_a_fait_que_passer_se_voit() {
     let (ecrits, etats, bob) = absence(passe, |_| ());
     assert_eq!(ecrits.len(), 2);
     assert!(a(&etats[0], "passe") && !a(&bob.project, "passe"));
+}
+
+/// **Un rideau repris avant l'absence ne se montre pas dans le passé** : la salle numérote une seconde fois l'ouverture, pendant
+/// que Bob n'est pas là. Sa propriétaire l'avait repris : aucun geste écrit au retour ne le rouvre, même un instant.
+#[test]
+fn absence_582_un_rideau_repris_ne_se_rouvre_pas_dans_le_passe() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
+    let ouverture = salle.lettres.last().unwrap().1.clone();
+    assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
+    for _ in 0..2 {
+        echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    }
+    let mut absent = ferme(&bob);
+    let vu = salle.lettres.len() as u64;
+    salle.lettres.push((vu + 1, ouverture));
+    absent.journal.prendre_les_ecrits();
+    let mut etat = absent.project.clone();
+    revenir_des_deux_facons(&salle, &mut absent, Some((vu, Lecture::ParChamp)), "b9").unwrap();
+    let ouverts = |p: &Project| {
+        p.boards
+            .iter()
+            .filter(|b| ouvert_dit(&b.id).is_some())
+            .count()
+    };
+    assert_eq!(ouverts(&etat), 0, "la prémisse : Bob l'a vu repris");
+    for (i, e) in absent.journal.prendre_les_ecrits().iter().enumerate() {
+        assert!(e.apply(&mut etat), "l'histoire se rejoue");
+        assert_eq!(ouverts(&etat), 0, "rouvert après le geste {i}");
+    }
 }

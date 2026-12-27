@@ -32,7 +32,7 @@ pub(super) fn dit_effacee(raison: &str) -> bool {
 }
 
 /// **Le relais nous refuse** (403) : banni, ou un code qui n'ouvre plus. Il ne redonnerait plus rien.
-pub(super) fn dit_refuse(raison: &str) -> bool {
+pub(crate) fn dit_refuse(raison: &str) -> bool {
     refus(raison) == Some("403")
 }
 

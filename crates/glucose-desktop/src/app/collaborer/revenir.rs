@@ -124,9 +124,13 @@ impl GlucoseApp {
     /// **Collaborer, seul** : partager ce canevas — ou, s'il a gardé sa salle en la quittant,
     /// **y revenir** (fiche 148 § 3, le 1) : le bouton dit ce qu'il fera, sous les mêmes codes —,
     /// ou rejoindre. Rend ce qu'en dit la fenêtre, et ses deux boutons.
-    pub(super) fn seul(&self) -> (String, Vec<Choix>) {
-        let dehors = self.salle_du_document().is_some();
-        if !dehors && self.salle_de_cote().is_some() {
+    pub(super) fn seul(&mut self) -> (String, Vec<Choix>) {
+        let souvenir = self.salle_du_document();
+        let code = (souvenir.as_ref()).and_then(|s| Code::lire_le_texte(&s.code));
+        if let Some((s, code)) = souvenir.as_ref().zip(code) {
+            return self.seul_hors_de_sa_salle(s, &code);
+        }
+        if souvenir.is_none() && self.salle_de_cote().is_some() {
             // Entrée n'ouvre jamais une seconde salle : deux appareils s'y croiraient ensemble.
             let choix = [("Rejoindre…", REJOINDRE), (UNE_AUTRE_SALLE, PARTAGER)];
             return (
@@ -134,25 +138,33 @@ impl GlucoseApp {
                 choix.map(|(b, r)| (b.to_string(), r)).into(),
             );
         }
-        let (bouton, partager) = if dehors {
-            (
-                "Revenir dans sa salle",
-                "Revenir dans sa salle : ce canevas a gardé ses codes quand tu l'as quitté ; tu y \
-                 retrouves ceux qui y travaillent.",
-            )
-        } else {
-            (
-                "Partager ce canevas",
-                "Partager ce canevas : d'autres y travaillent avec toi, chacun dans son Glucose ; \
-                 tu leur donnes un code.",
-            )
-        };
+        (
+            "Ce canevas n'est pas partagé.\n\nPartager ce canevas : d'autres y travaillent avec toi, chacun dans son \
+             Glucose ; tu leur donnes un code.\n\nRejoindre : avec le code qu'on t'a donné."
+                .into(),
+            vec![
+                ("Partager ce canevas".into(), PARTAGER),
+                ("Rejoindre…".into(), REJOINDRE),
+            ],
+        )
+    }
+
+    /// Celle d'un document qui a gardé sa salle en la quittant : y revenir, et ce qui en partira.
+    fn seul_hors_de_sa_salle(&mut self, s: &Souvenir, code: &Code) -> (String, Vec<Choix>) {
+        let (part, quitterait) = self.avant_d_y_revenir(code, s);
+        let mut choix: Vec<Choix> = vec![
+            ("Revenir dans sa salle".into(), PARTAGER),
+            ("Rejoindre…".into(), REJOINDRE),
+        ];
+        if quitterait {
+            choix.swap(0, 1);
+        }
         (
             format!(
-                "Ce canevas n'est pas partagé.\n\n{partager}\n\nRejoindre : avec le code qu'on \
-                 t'a donné."
+                "Ce canevas n'est pas partagé.\n\nRevenir dans sa salle : ce canevas a gardé ses codes quand tu l'as \
+                 quitté ; tu y retrouves ceux qui y travaillent. {part}\n\nRejoindre : avec le code qu'on t'a donné."
             ),
-            vec![(bouton.into(), PARTAGER), ("Rejoindre…".into(), REJOINDRE)],
+            choix,
         )
     }
 
@@ -381,7 +393,7 @@ fn les_conflits(conflits: usize, poses: usize, histoire: &str) -> Option<String>
     }
 }
 
-const REVENU: &str =
+pub(super) const REVENU: &str =
     "Ce canevas revient dans sa salle, sous les mêmes codes : ce qui a changé ici \
                       et là-bas se rejoint.";
 const PAS_REVENU: &str = "Ce canevas n'a pas pu revenir dans sa salle : il reste ici, à toi seul.";

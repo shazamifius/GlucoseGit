@@ -48,6 +48,7 @@ impl Suite {
             | Suite::Sujets
             | Suite::CopieDeSecours(_)
             | Suite::Rejoindre
+            | Suite::Retrouver(_)
             | Suite::Identite(_)
             | Suite::ApiPublique
             | Suite::ClefIa(_)

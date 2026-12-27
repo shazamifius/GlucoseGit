@@ -1,0 +1,257 @@
+[
+ {
+  "nom": "402 : le code donné vaut, plus faible ou non",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "    match pouvoir(&un) >= pouvoir(&autre) {",
+  "apres": "    match pouvoir(&un) < pouvoir(&autre) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : toute salle passe pour la sienne",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": ".filter(|c| c.salle() == code.salle())",
+  "apres": ".filter(|c| c.salle() == code.salle() || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : ce qui attendait ne se compte pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "let mut combien = attendaient;",
+  "apres": "let mut combien = attendaient * 0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : les gestes de mes rideaux se comptent",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "combien += usize::from(!part.editions.is_empty());",
+  "apres": "combien += usize::from(!part.editions.is_empty() || true);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : toute l'histoire se compte",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": ".skip(trace.gestes())",
+  "apres": ".skip(trace.gestes() * 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : le travail qui quitterait l'écran reste sous Entrée",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "    !peut_ecrire && gestes != Some(0)",
+  "apres": "    !peut_ecrire && gestes != Some(0) && false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : rien d'écrit met aussi « à part » en évidence",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "    !peut_ecrire && gestes != Some(0)",
+  "apres": "    !peut_ecrire && gestes != Some(usize::MAX)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : Collaborer garde Revenir sous Entrée",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "        if quitterait {\n            choix.swap(0, 1);\n        }\n        (",
+  "apres": "        if quitterait && false {\n            choix.swap(0, 1);\n        }\n        (",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : l'autre code ne se présente jamais",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "        if !refuse || cp.autre_code",
+  "apres": "        if refuse || cp.autre_code",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : refusés tous deux, on tourne en rond",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "is_none_or(|a| a.refuse)",
+  "apres": "is_none_or(|a| a.refuse && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : relié, l'ancien reste retenu",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "                if cp.autre_code.take().is_some() {",
+  "apres": "                if cp.autre_code.take().is_some() && false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : avant la réponse, le plus faible se retient",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "Some(a) => par_pouvoir(self.code.clone(), a.code.clone()).0,",
+  "apres": "Some(a) => par_pouvoir(self.code.clone(), a.code.clone()).1,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : à part y revient",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "            (Suite::Retrouver(code), Reponse::Non) => self.laisser_puis(Ensuite::Rejoindre(code)),",
+  "apres": "            (Suite::Retrouver(code), Reponse::Non) => self.retrouver_la_salle(code),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : Ne pas enregistrer se tait",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "        (!quoi.is_empty()).then(|| {",
+  "apres": "        (!quoi.is_empty() && false).then(|| {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : Ne pas enregistrer oublie les jalons",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "            (jalons, \"tes jalons\"),",
+  "apres": "            (jalons && false, \"tes jalons\"),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : Ne pas enregistrer oublie les rideaux",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "            (rideaux, \"tes rideaux personnels\"),",
+  "apres": "            (rideaux && false, \"tes rideaux personnels\"),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ },
+ {
+  "nom": "402 : quitter ne retient pas ce qui attendait",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": ".map(|(_, s)| Souvenir { attendaient, ..s })",
+  "apres": ".map(|(_, s)| Souvenir { attendaient: attendaient.map(|_| 0), ..s })",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_402"
+  ]
+ }
+]

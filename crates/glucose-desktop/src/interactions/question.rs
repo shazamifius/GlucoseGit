@@ -253,7 +253,7 @@ impl GlucoseApp {
             Suite::Sujets => self.repondre_aux_sujets(reponse, champ),
             Suite::Reparer => self.repondre_a_la_reparation(reponse),
             Suite::CopieDeSecours(copie) => self.repondre_a_la_copie(copie, reponse),
-            Suite::Rejoindre => self.rejoindre_par_le_code(reponse, champ),
+            Suite::Rejoindre | Suite::Retrouver(_) => self.suivre_l_entree(suite, reponse, champ),
             Suite::Identite(puis) => self.repondre_a_l_identite(reponse, (champ, pastille), puis),
             Suite::ApiPublique => self.repondre_a_l_api_publique(reponse),
             Suite::ClefIa(fournisseur) => self.enregistrer_la_cle(fournisseur, reponse, champ),

@@ -79,10 +79,11 @@ pub enum Ensuite {
 
 /// **La question du travail non enregistré** : « Enregistrer » d'abord, la réponse qui ne
 /// perd rien, et que donne Entrée.
-fn question_du_travail(label: &str) -> Question {
+fn question_du_travail(label: &str, seul_ici: Option<String>) -> Question {
+    let seul_ici = seul_ici.map_or_else(String::new, |s| format!("\n\n{s}"));
     Question {
         titre: "Modifications non enregistrées".into(),
-        texte: format!("« {label} » contient des modifications non enregistrées."),
+        texte: format!("« {label} » contient des modifications non enregistrées.{seul_ici}"),
         choix: vec![
             ("Enregistrer".into(), Reponse::Oui),
             ("Ne pas enregistrer".into(), Reponse::Non),
@@ -221,7 +222,8 @@ impl GlucoseApp {
         self.terminer_les_gestes_en_cours();
         self.consigner();
         if self.is_dirty() {
-            let question = question_du_travail(&self.document_label());
+            let seul_ici = self.ce_que_la_salle_n_a_pas();
+            let question = question_du_travail(&self.document_label(), seul_ici);
             self.demander(question, Suite::Fermer(apres));
             return;
         }
@@ -345,7 +347,8 @@ impl GlucoseApp {
             // salle se retrouve parmi ses documents.
             self.ranger_dans_les_documents()
         } else {
-            let question = question_du_travail(&self.document_label());
+            let seul_ici = self.ce_que_la_salle_n_a_pas();
+            let question = question_du_travail(&self.document_label(), seul_ici);
             self.demander(question, Suite::Laisser(ensuite));
             return;
         };

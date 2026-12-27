@@ -17,8 +17,8 @@
   {
     "nom": "REJOINDRE-1 — la réponse n'est branchée à rien",
     "fichier": "crates/glucose-desktop/src/interactions/question.rs",
-    "avant": "            Suite::Rejoindre => self.rejoindre_par_le_code(reponse, champ),\n",
-    "apres": "            Suite::Rejoindre => {}\n",
+    "avant": "            Suite::Rejoindre | Suite::Retrouver(_) => self.suivre_l_entree(suite, reponse, champ),\n",
+    "apres": "            Suite::Rejoindre | Suite::Retrouver(_) => {}\n",
     "cmd": [
       "cargo",
       "test",

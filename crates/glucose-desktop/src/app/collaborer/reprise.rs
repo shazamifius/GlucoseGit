@@ -71,6 +71,8 @@ pub struct Souvenir {
     /// **De quoi reconnaître ce document** (🐞 270) : un nom de fichier se reprend. `None` : écrit par
     /// une version d'avant ; le contenu de la salle en décidera.
     pub trace: Option<Trace>,
+    /// Combien de mes gestes attendaient leur numéro quand on a quitté la salle. `None` : on y est, ou l'on ne sait pas.
+    pub attendaient: Option<usize>,
     /// Ce que cet appareil retient de ses rideaux ouverts.
     pub rideaux: MesRideaux,
     /// Jusqu'où l'histoire d'ici va dans la salle, et quand on y était.
@@ -243,11 +245,11 @@ impl GlucoseApp {
 
     /// Le code du partage en cours : le plus haut qu'on ait (administrer, écrire, lire).
     fn code_du_partage(&self) -> Option<String> {
-        let cp = self.lancement.agents.partage.as_ref()?;
+        let code = self.lancement.agents.partage.as_ref()?.le_plus_fort();
         Some(
-            (cp.code.texte_admin())
-                .or_else(|| cp.code.texte_ecrire())
-                .unwrap_or_else(|| cp.code.texte_lire()),
+            (code.texte_admin())
+                .or_else(|| code.texte_ecrire())
+                .unwrap_or_else(|| code.texte_lire()),
         )
     }
 
@@ -274,6 +276,7 @@ impl GlucoseApp {
             lecture: cp.borne.lecture,
             intact: self.sans_nom_ni_geste(),
             trace,
+            attendaient: None,
             rideaux: MesRideaux::de(&self.store),
             vu,
             absences: self.lancement.agents.absences.clone(),
@@ -446,8 +449,9 @@ impl GlucoseApp {
         };
         // Pas encore revenu (sans réseau, une salle fermée), rien ne se calcule : celui du disque dit la salle, et c'est lui
         // qu'il faut mettre dehors. Sans cela, on y retournait au lancement suivant (fiche 530).
+        let attendaient = self.store.partage.as_ref().map(|p| p.en_attente());
         let souvenir = (sur.then(|| self.souvenir_du_canevas()).flatten())
-            .map(|(_, s)| s)
+            .map(|(_, s)| Souvenir { attendaient, ..s })
             .or_else(|| lire(&self.disque.canevas, &document));
         if let Some(s) = souvenir {
             let dehors = Souvenir { dedans: false, ..s };

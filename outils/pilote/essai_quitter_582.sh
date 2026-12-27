@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# **« Quitter », puis « Rejoindre » avec son code : ce qu'on y perd** (fiche 582). Deux vrais Glucose dans un canevas partagé.
+# **« Quitter », puis « Rejoindre » avec son code : ce qu'on y retrouve** (fiche 582, 🐞 402). Deux vrais Glucose dans un canevas partagé.
 # B y a un rideau personnel (« secretun »), un jalon, une note, un texte que tous ont (« chezlesdeux »). Son envoi traîne, il écrit
 # « pasparti » et quitte aussitôt ; il écrit encore « apresquitter ». Puis il rejoint par le code, au lieu de « Revenir dans sa salle ».
-# Dit, mot par mot, ce que porte le document où il arrive, ce que porte l'ancien, et où est l'ancien.
+# Glucose lui dit combien de gestes partiront, et il y revient avec ce document : tout y est encore, A reçoit les deux textes, et
+# jamais le rideau. Dit, mot par mot, ce que porte chaque document de B.
 #
 #   GLUCOSE_EXE=<binaire> bash outils/pilote/essai_quitter_582.sh <dossier>
 #
-# `GARDER=1` : il enregistre l'ancien document au lieu de « Ne pas enregistrer ». Lance son relais local (`PORT`, 8861 ; 8862, la ligne
+# `APART=1` : il choisit « L'ouvrir à part », et « Ne pas enregistrer » l'ancien ; avec `GARDER=1`, il l'enregistre. Lance son relais local (`PORT`, 8861 ; 8862, la ligne
 # lente de B) : les deux façons se jouent en même temps, chacune son port. Regarder les captures `b-*.png`.
 set -u
 D=$1; ICI=$(cd "$(dirname "$0")" && pwd); PORT=${PORT:-8861}; RELAIS=http://127.0.0.1:$PORT; LENTE=http://127.0.0.1:$((PORT + 1))
@@ -63,9 +64,19 @@ juge "$(manque A apresquitter && echo oui)" "« apresquitter » reste chez B"
 ls "$D/b/state/glucose/brouillons" > "$D/avant.txt"; cp -r "$D/b/state/glucose" "$D/etat-avant"
 
 collaborer B 1; sleep 1.5; B capture "$D/b-code.png" moitie; B touche Return; sleep 1.5; B capture "$D/b-question.png" moitie
-# La réponse à l'ancien document : `GARDER=1` l'enregistre, sinon « Ne pas enregistrer ».
-[ -n "${GARDER:-}" ] || { B touche Tab; sleep 0.3; }; B touche Return; sleep 2; B capture "$D/b-reponse.png" moitie
-[ -z "${GARDER:-}" ] || { B taper ancien; B touche Return; }; sleep 5; B touche Escape; sleep 1; B capture "$D/b-revenu.png" moitie
+if [ -z "${APART:-}" ]; then
+  B touche Return; sleep 5; B touche Escape; sleep 1; B capture "$D/b-revenu.png" moitie
+  juge "$(attendre porte A pasparti)" "A reçoit « pasparti »"; juge "$(attendre porte A apresquitter)" "A reçoit « apresquitter »"
+  juge "$(manque A secretun && echo oui)" "le rideau personnel n'arrive pas chez A"
+  for m in publique chezlesdeux secretun pasparti apresquitter; do juge "$(attendre porte B $m)" "le document de B porte « $m »"; done
+  for m in monjalon manote; do juge "$(grep -aq $m "$D/B.copie" && echo oui)" "le document de B porte « $m »"; done
+  juge "$([ "$(ls "$D/b/state/glucose/brouillons" | grep -c 'glucose$')" = "$(grep -c 'glucose$' "$D/avant.txt")" ] && echo oui)" "B n'a pas de second document"
+else
+  B touche Tab; sleep 0.3; B touche Return; sleep 1.5; B capture "$D/b-efface.png" moitie
+  # La réponse à l'ancien document : `GARDER=1` l'enregistre, sinon « Ne pas enregistrer ».
+  [ -n "${GARDER:-}" ] || { B touche Tab; sleep 0.3; }; B touche Return; sleep 2; B capture "$D/b-reponse.png" moitie
+  [ -z "${GARDER:-}" ] || { B taper ancien; B touche Return; }; sleep 5; B touche Escape; sleep 1; B capture "$D/b-revenu.png" moitie
+fi
 B ctrl h; sleep 1.5; B capture "$D/b-machine.png" moitie; B ctrl h
 echo "les documents de B, et ce que chacun porte :"
 find "$D/b" -name '*.glucose' -size +0 | while read -r f; do cp "$f" "$D/un.copie"

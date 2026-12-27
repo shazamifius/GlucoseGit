@@ -176,7 +176,7 @@ fn test_save_3_a_failed_save_does_not_close_the_window() {
 /// réponse qui ne perd rien, celle d'Entrée —, « Annuler » pour Échap.
 #[test]
 fn test_save_3_chaque_reponse_dit_ce_qu_elle_fait() {
-    let q = question_du_travail("carnet");
+    let q = question_du_travail("carnet", None);
     assert!(q.texte.contains("carnet"));
     let libelles: Vec<&str> = q.choix.iter().map(|(l, _)| l.as_str()).collect();
     assert_eq!(libelles, ["Enregistrer", "Ne pas enregistrer", "Annuler"]);

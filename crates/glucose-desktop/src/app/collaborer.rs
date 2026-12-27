@@ -28,6 +28,7 @@ mod presence;
 pub mod regard;
 mod rejoindre;
 pub mod reprise;
+mod retrouver;
 mod revenir;
 mod sautees;
 pub mod signature;
@@ -115,6 +116,8 @@ pub struct CanevasPartage {
     pub borne: reprise::Borne,
     /// Ce que la salle a donné, pendant qu'on y revient.
     retour: Option<Box<revenir::Retour>>,
+    /// Le code qui sert si la salle refuse celui-ci.
+    autre_code: Option<retrouver::AutreCode>,
     /// La salle, par la lettre de sa base (🐞 44) ; vide tant qu'on ne l'a pas vue.
     salle: String,
     /// La salle a tout donné, une fois au moins : ce qui en vient maintenant se fait maintenant.
@@ -157,6 +160,7 @@ impl CanevasPartage {
             photos,
             borne: reprise::Borne::default(),
             retour: None,
+            autre_code: None,
             salle: String::new(),
             a_tout_donne: false,
             remplit: false,
@@ -314,6 +318,7 @@ impl GlucoseApp {
             self.ui.porte_ouverte = self.lancement.agents.publique.is_some();
             return;
         }
+        self.presenter_l_autre_code();
         self.rafraichir_la_fenetre_collaborer();
         let Some(cp) = self.lancement.agents.partage.as_ref() else {
             return;

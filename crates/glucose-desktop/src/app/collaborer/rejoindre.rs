@@ -78,6 +78,7 @@ impl GlucoseApp {
         }
         let texte = texte.unwrap_or_default();
         match Code::lire_le_texte(&texte) {
+            Some(code) if self.proposer_d_y_revenir(&code) => {}
             Some(code) => self.laisser_puis(Ensuite::Rejoindre(code)),
             None => self.poser_la_question_du_code(texte, Some(PAS_UN_CODE)),
         }

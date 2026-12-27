@@ -171,6 +171,8 @@ pub enum Suite {
     CopieDeSecours(std::path::PathBuf),
     /// **Rejoindre un canevas** par le code écrit dans le champ (REJOINDRE-1).
     Rejoindre,
+    /// Ce code est celui de la salle de ce document : y revenir, ou l'ouvrir à part (🐞 402).
+    Retrouver(glucose_core::salle::code::Code),
     /// **Son nom et sa couleur** dans un canevas partagé (Q19, IDENTITE-2) : le champ et les
     /// pastilles ; puis, la première fois, le partage ou l'entrée qui attendait.
     Identite(Option<crate::app::collaborer::nommer::Puis>),
