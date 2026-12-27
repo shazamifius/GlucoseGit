@@ -108,7 +108,7 @@ pub fn lire(fichier: &Path, document: &str) -> Option<Souvenir> {
 
 /// **Les salles des documents qui sont encore sur le disque**, par leur identité.
 pub(super) fn salles_encore_la(fichier: &Path) -> Vec<String> {
-    let encore = |d: &str| Path::new(d.strip_suffix(PAS_LE_MEME).unwrap_or(d)).exists();
+    let encore = |d: &str| Path::new(d.strip_suffix(DE_COTE).unwrap_or(d)).exists();
     (tous(fichier).iter())
         .filter(|(d, _)| encore(d))
         .filter_map(|(_, s)| Code::lire_le_texte(s.get("code")?.as_str()?))

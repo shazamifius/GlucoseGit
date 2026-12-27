@@ -562,3 +562,21 @@ fn combien_d_arrivees(chemin: &Path) -> usize {
     let octets = std::fs::read(chemin).unwrap();
     octets.windows(8).filter(|w| **w == entete).count()
 }
+
+/// 🐞 406 — **Mis de côté, le document est encore sur le disque** : sa salle garde la copie de ses lettres, pour le jour où le vrai
+/// revient. Disparu, elle se rend.
+#[test]
+fn rejoint_406_mis_de_cote_garde_la_copie_de_ses_lettres() {
+    let d = dossier("canevas-406");
+    let (app, range) = range_puis_quitte(&d);
+    drop(app);
+    let code = code_garde(&d, &range.display().to_string()).expect("retenu");
+    let salle = Code::lire_le_texte(&code).expect("son code").salle();
+    std::fs::copy(un_document_prive(&d), &range).unwrap();
+    lancer(&d).open_from(range.clone());
+    let document = range.display().to_string();
+    assert!(lire(&d.join(FICHIER), &document).is_none(), "mis de côté");
+    assert_eq!(salles_encore_la(&d.join(FICHIER)), [salle]);
+    std::fs::remove_file(&range).unwrap();
+    assert!(salles_encore_la(&d.join(FICHIER)).is_empty());
+}

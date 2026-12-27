@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "406 : mis de côté, le document passe pour disparu",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "d.strip_suffix(DE_COTE).unwrap_or(d)",
+  "apres": "d.strip_suffix(DE_COTE).map_or(d, |_| d)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_406"
+  ]
+ }
+]
