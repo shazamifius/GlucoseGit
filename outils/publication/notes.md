@@ -1,24 +1,23 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.48** — revenir dans un canevas partagé après une absence montre qui a fait quoi, geste par geste ; « Rejoindre » un canevas déjà connu vous y ramène avec votre document ; et un tableau de mille photos se parcourt sans que l'image s'arrête.
+**Ce qui change depuis la 2.0.4-beta.48** — à plusieurs, ce qu'on écrivait dans un nœud qu'un autre supprime revient, et se dit ; revenir dans un canevas partagé n'arrête presque plus l'image ; et la Time Machine ouvre un onglet supprimé.
 
 **Les canevas partagés**
 
-* **Ce que les autres ont fait en votre absence se lit geste par geste** dans la Time Machine (`Ctrl+H`), chacun sous le nom de son auteur, avec les moments entre lesquels il s'est fait. Tout arrivait en un seul geste, sous votre nom. Si Glucose est coupé pendant ce retour, il le refait en entier à l'ouverture suivante, sans trou ni double.
-* **Le retour se dit** : « Tu reviens : 120 gestes à reprendre. Ne ferme pas Glucose. » Après une longue absence, l'image reste figée le temps de les écrire : une seconde pour un mois très chargé sur un ordinateur rapide, plus de dix sur un appareil lent.
-* **« Rejoindre » un canevas que ce document connaît déjà vous y ramène avec lui** : vos rideaux personnels, vos jalons et ce que vous aviez écrit seul restent là. Un second document s'ouvrait, sans eux. Glucose dit d'abord combien de gestes partiront chez les autres, et « L'ouvrir à part » reste possible. « Ne pas enregistrer » dit maintenant ce que vous seul avez.
-* **Un onglet supprimé puis rendu après avoir fermé Glucose** garde les derniers mots que les autres y écrivaient.
+* **Supprimé par un autre pendant que vous y écriviez, un nœud revient avec vos mots**, à sa place : « « Bob » a supprimé le texte « … » sans avoir vu tes derniers mots : il est revenu, avec eux. » Un texte, un pense-bête, le titre d'une membrane, le mot d'une flèche, une case de storyboard. Ce que l'autre avait lu avant de le supprimer reste supprimé. Il faut cette version chez celui qui écrit.
+* **Un onglet entier supprimé pendant que vous y écriviez se dit**, avec le nom de celui qui l'a fait, et où retrouver vos mots : la Time Machine (`Ctrl+H`). Il ne revient pas tout seul.
+* **Revenir après une absence courte n'arrête plus l'image** : quelques millièmes de seconde sur un ordinateur rapide, au lieu d'un huitième. Après un mois très chargé, elle reste figée quatre dixièmes de seconde. Un appareil lent met plus longtemps.
+* **Un onglet créé hors réseau garde sa place** quand le réseau revient.
+* **Une salle vidée, puis remplie par quelqu'un d'autre**, ne laisse plus son administrateur dehors : il y revient seul, et l'écran dit avec quel droit.
+* **Un document mis de côté** garde ce qu'il lui faut pour revenir dans son canevas partagé.
 
-**Les photos**
+**La Time Machine**
 
-* **S'arrêter au milieu de mille photos** : celles de l'écran deviennent nettes d'abord. Elles attendaient derrière toutes celles qu'on avait seulement survolées.
-* **Attendre des photos ne fait plus travailler l'ordinateur pour rien** : Glucose redessinait tout l'écran des centaines de fois par seconde.
-* **Une grande photo n'arrête plus l'image quand elle arrive** : elle se pose par morceaux, une version plus petite dessous jusqu'au bout.
-* **Sans carte graphique**, se déplacer dans beaucoup de photos est environ quatre fois plus rapide, et une photo retirée ne reste plus à l'écran.
-* **Une image que Glucose ne peut pas lire le dit** : « Image illisible », dans son cadre. Son fichier reste dans le document. Certaines images abîmées, qui prenaient des gigaoctets de mémoire, n'en prennent plus.
+* **Un onglet ou un dossier supprimé s'y ouvre**, tel qu'il était, et s'y parcourt. Rien ne s'écrit dans le document ; « Restaurer » le rend, et vous y laisse.
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci. Une version d'avant la beta.13 ne les ouvre pas, et dans un canevas partagé, elle ne voit pas les textes neufs.
 
+* **Vous venez de la beta.47 ou d'avant ?** La [2.0.4-beta.48](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.48) montre geste par geste ce que les autres ont fait en votre absence, et parcourt mille photos sans que l'image s'arrête. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.41 ou d'avant ?** La [2.0.4-beta.47](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.47) empêche un mot écrit dans une case de storyboard de se perdre à deux, rend ce qu'un autre écrivait quand on annule une suppression, et apporte le bouton « Ranger ». Mettez à jour tous les appareils du partage : un appareil resté sur une version d'avant peut encore effacer un de ces mots. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.39, de la beta.38 ou de la beta.37 ?** Elles pouvaient se figer, à la main comme par une IA : c'est réparé depuis la [2.0.4-beta.41](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.41), dont la page dit tout ce qu'elle a changé.
 * **D'avant la beta.38 ?** La [2.0.4-beta.38](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.38) a réparé un texte en cours de frappe qui pouvait se perdre et un canevas partagé rouvert qui restait hors de sa salle, et rendu les canevas partagés plus solides : mettez à jour tous les appareils du partage. Si vous aviez donné « Tout le document… » à une IA, Glucose vous reposera la question, une fois par document. Sa page dit tout ce qu'elle a changé.
