@@ -9,7 +9,7 @@
 
 use super::reprise::Souvenir;
 use super::revenir::REVENU;
-use super::{CanevasPartage, PAS_DE_RESEAU};
+use super::{nouvelle_marque, CanevasPartage, Entree, PAS_DE_RESEAU};
 use crate::agents::executer::temps::relire;
 use crate::agents::publique::lien::EtatDuLien;
 use crate::app::GlucoseApp;
@@ -19,11 +19,44 @@ use glucose_core::persist::histoire::Genre;
 use glucose_core::salle::code::Code;
 use glucose_core::store::journal::reste_ici::{pour_la_file, tableaux_d_ici};
 
-/// Un autre code de la même salle, tant qu'elle n'a pas répondu à celui qu'on présente.
-pub(super) struct AutreCode {
-    pub(super) code: Code,
-    /// Elle l'a déjà refusé.
-    refuse: bool,
+const ENTRE_POUR_ECRIRE: &str = "Ton code n'administre plus ce canevas, qu'un autre a rouvert : tu y es entré avec le droit d'y travailler.";
+const ENTRE_POUR_REGARDER: &str = "Ce canevas refuse ton ancien code : tu y es entré avec celui qui permet seulement de regarder.";
+
+/// **Les codes de cette salle qu'on a en main**, du plus fort au plus faible, tant qu'elle n'a pas choisi (🐞 408).
+#[derive(Default)]
+pub(super) struct Trousseau {
+    restent: Vec<Code>,
+    /// Ceux qu'elle a refusés.
+    refuses: Vec<Code>,
+    /// Elle a ouvert à celui qu'on présente.
+    choisi: bool,
+}
+
+impl Trousseau {
+    /// Ce qui se présentera après celui-ci : l'autre, et le code d'écriture que contient un code d'administrateur. La salle qu'un
+    /// autre a remplie n'a plus le même administrateur, mais ce code-là l'ouvre.
+    ///
+    /// Un code d'écriture n'essaie pas de lui-même celui qui regarde : aucune salle ne refuse l'un pour accepter l'autre, et ce
+    /// qu'on a écrit ici quitterait l'écran sans un mot.
+    pub(super) fn de(presente: &Code, autre: Option<Code>) -> Self {
+        let mut restent: Vec<Code> = autre.into_iter().collect();
+        if presente.peut_administrer() {
+            let ecrire = presente.texte_ecrire();
+            restent.extend(ecrire.and_then(|t| Code::lire_le_texte(&t)));
+        }
+        restent.retain(|c| pouvoir(c) < pouvoir(presente));
+        restent.sort_by_key(|c| std::cmp::Reverse(pouvoir(c)));
+        restent.dedup_by_key(|c| pouvoir(c));
+        Self {
+            restent,
+            ..Self::default()
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn combien(&self) -> usize {
+        self.restent.len()
+    }
 }
 
 /// Ce qu'un code permet, du moins au plus.
@@ -74,10 +107,10 @@ fn quitterait_l_ecran(peut_ecrire: bool, gestes: Option<usize>) -> bool {
 impl CanevasPartage {
     /// Le plus fort de ses codes : tant que la salle n'a pas choisi, c'est lui qu'on retient.
     pub(super) fn le_plus_fort(&self) -> Code {
-        match &self.autre_code {
-            Some(a) => par_pouvoir(self.code.clone(), a.code.clone()).0,
-            None => self.code.clone(),
-        }
+        let t = &self.trousseau;
+        (t.refuses.iter().chain(&t.restent)).fold(self.code.clone(), |fort, autre| {
+            par_pouvoir(fort, autre.clone()).0
+        })
     }
 }
 
@@ -167,51 +200,78 @@ impl GlucoseApp {
             return self.laisser_puis(Ensuite::Rejoindre(donne));
         };
         let (fort, autre) = par_pouvoir(sien, donne);
-        let differe = pouvoir(&fort) != pouvoir(&autre);
+        let trousseau = Trousseau::de(&fort, Some(autre));
         let note = if self.revenir_selon(fort, s) {
             REVENU
         } else {
             PAS_DE_RESEAU
         };
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
-            cp.autre_code = differe.then_some(AutreCode {
-                code: autre,
-                refuse: false,
-            });
+            cp.trousseau = trousseau;
         }
         self.montrer_collaborer_avec(Some(note.into()));
     }
 
     /// **La salle refuse ce code, et l'on en a un autre** : il se présente à son tour, une fois. Reliée, elle a choisi.
-    pub(super) fn presenter_l_autre_code(&mut self) {
+    pub(super) fn presenter_un_autre_code(&mut self) {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        let refuse = match cp.lien.etat() {
-            EtatDuLien::Relie => {
-                if cp.autre_code.take().is_some() {
-                    self.retenir_le_canevas_en_cours();
-                }
-                return;
+        match cp.lien.etat() {
+            EtatDuLien::Relie if !cp.trousseau.choisi => self.la_salle_a_choisi(),
+            EtatDuLien::Hors(raison)
+                if crate::salle::lien::dit_refuse(&raison) && !cp.trousseau.restent.is_empty() =>
+            {
+                self.presenter_le_suivant();
             }
-            EtatDuLien::Hors(raison) => crate::salle::lien::dit_refuse(&raison),
-            EtatDuLien::EnRoute => false,
-        };
-        if !refuse || cp.autre_code.as_ref().is_none_or(|a| a.refuse) {
-            return;
+            _ => {}
         }
-        let presente = cp.code.clone();
-        let (Some(autre), Some(s)) = (cp.autre_code.take(), self.salle_du_document()) else {
+    }
+
+    /// Le code qui ouvre est celui qu'on retient ; moins fort que celui qu'on avait, cela se dit.
+    fn la_salle_a_choisi(&mut self) {
+        let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        if self.revenir_selon(autre.code, s) {
-            if let Some(cp) = self.lancement.agents.partage.as_mut() {
-                cp.autre_code = Some(AutreCode {
-                    code: presente,
-                    refuse: true,
-                });
-            }
+        let refuse = !cp.trousseau.refuses.is_empty();
+        cp.trousseau = Trousseau::de(&cp.code, None);
+        cp.trousseau.choisi = true;
+        if refuse {
+            let dit = match cp.code.peut_ecrire() {
+                true => ENTRE_POUR_ECRIRE,
+                false => ENTRE_POUR_REGARDER,
+            };
             self.retenir_le_canevas_en_cours();
+            self.dire_ce_qui_arrive_au_canevas(dit.into());
+        }
+    }
+
+    fn presenter_le_suivant(&mut self) {
+        let souvenir = self.salle_du_document();
+        let Some(cp) = self.lancement.agents.partage.as_mut() else {
+            return;
+        };
+        let mut trousseau = std::mem::take(&mut cp.trousseau);
+        let suivant = trousseau.restent.remove(0);
+        trousseau.refuses.push(cp.code.clone());
+        trousseau.choisi = false;
+        match (cp.entree, souvenir) {
+            (Entree::AttendLaBase, _) => self.attendre_avec(suivant),
+            (_, Some(s)) => {
+                self.store.quitter_le_partage();
+                self.revenir_selon(suivant, s);
+            }
+            (_, None) => {}
+        }
+        if let Some(cp) = self.lancement.agents.partage.as_mut() {
+            cp.trousseau = trousseau;
+        }
+        self.retenir_le_canevas_en_cours();
+    }
+
+    fn attendre_avec(&mut self, code: Code) {
+        if let (Ok(marque), Ok(lien)) = (nouvelle_marque(), self.relier(code.clone(), 0)) {
+            self.attendre_la_base(lien, code, marque);
         }
     }
 

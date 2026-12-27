@@ -49,7 +49,7 @@ fn la_salle_refuse(app: &mut GlucoseApp) {
     let refus = "le relais refuse l'ouverture : HTTP/1.1 403 Forbidden";
     let cp = app.lancement.agents.partage.as_ref().unwrap();
     cp.lien.poser_l_etat(EtatDuLien::Hors(refus.into()));
-    app.presenter_l_autre_code();
+    app.presenter_un_autre_code();
 }
 
 /// **On y revient avec ce document**, après avoir dit combien de gestes partiront ; les deux portes disent la même phrase.
@@ -163,7 +163,7 @@ fn salle_402_refuse_le_code_donne_sert() {
         cp.code.peut_ecrire()
     };
     repondre(&mut app, &regarder, Reponse::Oui);
-    app.presenter_l_autre_code();
+    app.presenter_un_autre_code();
     assert!(ecrit(&app), "pas de réponse encore : le sien");
     la_salle_refuse(&mut app);
     assert!(!ecrit(&app), "refusé : le donné");
@@ -179,7 +179,7 @@ fn salle_402_refuse_le_code_donne_sert() {
     );
     let cp = app.lancement.agents.partage.as_ref().unwrap();
     cp.lien.poser_l_etat(EtatDuLien::Relie);
-    app.presenter_l_autre_code();
+    app.presenter_un_autre_code();
     assert_eq!(
         souvenir(&d, &chemin).unwrap().code,
         code.texte_lire(),
@@ -257,4 +257,20 @@ fn salle_402_ne_pas_enregistrer_dit_ce_que_la_salle_n_a_pas() {
     let dit = texte(&app);
     let attendu = "« Ne pas enregistrer » efface ce que les autres n'ont pas : ce que tu as écrit ici, tes jalons.";
     assert!(dit.contains(attendu), "{dit}");
+    app.ui.question = None;
+    let t = app.store.active_board_id().to_string();
+    let bulle = Annotation::membrane("m", 0.0, 600.0, 400.0, 300.0);
+    app.store.add_annotation(&t, bulle);
+    let moi = CurtainOwner {
+        id: "moi".into(),
+        name: "moi".into(),
+        color: "#ff0000".into(),
+    };
+    app.store.creer_un_rideau("m", moi, 1).expect("un rideau");
+    app.laisser_puis(Ensuite::Vierge);
+    let dit = texte(&app);
+    assert!(
+        dit.contains("ce que tu as écrit ici, tes rideaux personnels, tes jalons."),
+        "{dit}"
+    );
 }

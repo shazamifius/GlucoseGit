@@ -122,8 +122,8 @@
  {
   "nom": "402 : l'autre code ne se présente jamais",
   "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
-  "avant": "        if !refuse || cp.autre_code",
-  "apres": "        if refuse || cp.autre_code",
+  "avant": "dit_refuse(&raison) && !cp",
+  "apres": "dit_refuse(&raison) && cp",
   "cmd": [
    "cargo",
    "test",
@@ -137,8 +137,8 @@
  {
   "nom": "402 : refusés tous deux, on tourne en rond",
   "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
-  "avant": "is_none_or(|a| a.refuse)",
-  "apres": "is_none_or(|a| a.refuse && false)",
+  "avant": "        trousseau.refuses.push(cp.code.clone());\n",
+  "apres": "        trousseau.restent.push(cp.code.clone());\n",
   "cmd": [
    "cargo",
    "test",
@@ -152,8 +152,8 @@
  {
   "nom": "402 : relié, l'ancien reste retenu",
   "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
-  "avant": "                if cp.autre_code.take().is_some() {",
-  "apres": "                if cp.autre_code.take().is_some() && false {",
+  "avant": "            self.retenir_le_canevas_en_cours();\n            self.dire_ce_qui_arrive_au_canevas(dit.into());",
+  "apres": "            self.dire_ce_qui_arrive_au_canevas(dit.into());",
   "cmd": [
    "cargo",
    "test",
@@ -167,8 +167,8 @@
  {
   "nom": "402 : avant la réponse, le plus faible se retient",
   "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
-  "avant": "Some(a) => par_pouvoir(self.code.clone(), a.code.clone()).0,",
-  "apres": "Some(a) => par_pouvoir(self.code.clone(), a.code.clone()).1,",
+  "avant": "            par_pouvoir(fort, autre.clone()).0",
+  "apres": "            par_pouvoir(fort, autre.clone()).1",
   "cmd": [
    "cargo",
    "test",

@@ -116,8 +116,8 @@ pub struct CanevasPartage {
     pub borne: reprise::Borne,
     /// Ce que la salle a donné, pendant qu'on y revient.
     retour: Option<Box<revenir::Retour>>,
-    /// Le code qui sert si la salle refuse celui-ci.
-    autre_code: Option<retrouver::AutreCode>,
+    /// Les codes qui servent si la salle refuse celui-ci.
+    trousseau: retrouver::Trousseau,
     /// La salle, par la lettre de sa base (🐞 44) ; vide tant qu'on ne l'a pas vue.
     salle: String,
     /// La salle a tout donné, une fois au moins : ce qui en vient maintenant se fait maintenant.
@@ -150,6 +150,7 @@ impl CanevasPartage {
     ) -> Self {
         lien.signer(&qui.marque);
         let photos = photos::Photos::lancer(objets, lien.expediteur(), qui.clone());
+        let trousseau = retrouver::Trousseau::de(&code, None);
         Self {
             lien,
             code,
@@ -160,7 +161,7 @@ impl CanevasPartage {
             photos,
             borne: reprise::Borne::default(),
             retour: None,
-            autre_code: None,
+            trousseau,
             salle: String::new(),
             a_tout_donne: false,
             remplit: false,
@@ -282,6 +283,12 @@ impl GlucoseApp {
         };
         self.quitter_le_canevas_partage();
         self.adopter_un_document_vierge();
+        self.attendre_la_base(lien, code, marque);
+        self.montrer_collaborer_avec(None);
+    }
+
+    /// Ce canevas vide attend la base, par ce fil.
+    fn attendre_la_base(&mut self, lien: Lien, code: Code, marque: String) {
         let qui = self.qui_je_suis(marque);
         let objets = std::sync::Arc::clone(&self.disque.objets);
         self.lancement.agents.partage = Some(CanevasPartage::neuf(
@@ -292,7 +299,6 @@ impl GlucoseApp {
             objets,
         ));
         self.ui.porte_ouverte = true;
-        self.montrer_collaborer_avec(None);
     }
 
     /// **Quitte le partage** : le canevas reste ici, à soi seul ; les autres continuent sans soi.
@@ -319,7 +325,7 @@ impl GlucoseApp {
             self.ui.porte_ouverte = self.lancement.agents.publique.is_some();
             return;
         }
-        self.presenter_l_autre_code();
+        self.presenter_un_autre_code();
         self.rafraichir_la_fenetre_collaborer();
         let Some(cp) = self.lancement.agents.partage.as_ref() else {
             return;

@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "408 : l'administrateur n'essaie pas son code d'écriture",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "if presente.peut_administrer() {",
+  "apres": "if presente.peut_administrer() && false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_408"
+  ]
+ },
+ {
+  "nom": "408 : un code aussi fort se représente",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "pouvoir(c) < pouvoir(presente)",
+  "apres": "pouvoir(c) <= pouvoir(presente)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_408"
+  ]
+ },
+ {
+  "nom": "408 : l'écran ne dit pas avec quel droit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "            self.dire_ce_qui_arrive_au_canevas(dit.into());",
+  "apres": "            let _ = dit;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_408"
+  ]
+ },
+ {
+  "nom": "408 : accepté du premier coup, il le dit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "let refuse = !cp.trousseau.refuses.is_empty();",
+  "apres": "let refuse = true;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_408"
+  ]
+ },
+ {
+  "nom": "408 : la salle vidée pendant qu'il y est le laisse dehors",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "cp.trousseau = Trousseau::de(&cp.code, None);",
+  "apres": "cp.trousseau = Trousseau::default();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_408"
+  ]
+ },
+ {
+  "nom": "408 : « Rejoindre » n'essaie pas le code contenu",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "(Entree::AttendLaBase, _) => self.attendre_avec(suivant),",
+  "apres": "(Entree::AttendLaBase, _) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_408"
+  ]
+ },
+ {
+  "nom": "408 : la salle d'avant n'est pas quittée",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
+  "avant": "                self.store.quitter_le_partage();\n                self.revenir_selon(suivant, s);",
+  "apres": "                self.revenir_selon(suivant, s);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle_408"
+  ]
+ }
+]
