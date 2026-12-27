@@ -27,10 +27,13 @@
 * **Deux changements sur le même objet restent tous les deux** : deux domaines donnés au même nœud, le nom et la couleur d'un domaine, deux réglages d'un même storyboard, deux textes d'une même case.
 * **Rouvrir un canevas partagé ne retélécharge que ce qui a changé** : ce que cet appareil avait déjà reçu reste chez lui, encore chiffré, dans le dossier de cache du système. Vider ce cache ne perd rien, tout se redemande.
 * **Aligner, distribuer ou empiler les mêmes blocs à deux** ne les envoie plus deux fois trop loin.
+* **Glisser chacun une case du même storyboard au même moment** : chaque case garde sa place et son numéro. Deux cases pouvaient finir l'une cachée sous l'autre.
+* **Ouvrir à deux la même membrane minimisée** n'envoie plus son contenu deux fois trop loin.
 
 **Les IA**
 
 * **Un petit pas reste un petit pas** : une IA qui bougeait d'un rien une grande membrane, dont le titre touchait déjà sa voisine, l'envoyait des centaines d'unités plus loin, avec tout ce qu'elle porte. Elle va maintenant là où on le lui dit tant qu'elle ne recouvre personne davantage ; sinon elle reste où elle est.
+* **Deux IA qui déplacent le même bloc au même moment** : un seul déplacement reste, et l'autre IA apprend quels blocs n'ont pas bougé, et où ils sont.
 * **Ce qu'une IA agrandit ne recouvre plus ses voisins** : une membrane plus haute, un texte plus long les écartent, comme quand vous écrivez.
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci. Une version d'avant la beta.13 ne les ouvre pas, et dans un canevas partagé, elle ne voit pas les textes neufs.
