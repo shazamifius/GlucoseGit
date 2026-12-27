@@ -136,6 +136,11 @@ pub(super) fn revenir_des_deux_facons(
             .map(|r| (r.conflits.clone(), r.croises.clone(), r.gardes))
     };
     assert_eq!(rencontres(&revenu), rencontres(&avant));
+    // L'index de l'écran, les tuiles, l'enregistrement se règlent sur la version (🐞 419).
+    assert!(
+        s.project.boards == ferme.project.boards || s.version != ferme.version,
+        "le document a changé au retour, sa version non"
+    );
     mes_rideaux_ne_bougent_pas(
         &ferme,
         s,

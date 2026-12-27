@@ -30,7 +30,7 @@ mod saut_tests;
 mod trace_tests;
 
 use crate::app::GlucoseApp;
-use coherence_tests::incoherence;
+use coherence_tests::{incoherence, un_noeud_que_l_index_perd};
 use difference_tests::difference;
 use gestes_tests::Geste;
 use glucose_core::hasard::Hasard;
@@ -99,6 +99,9 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
         }
         if let Some(detail) = incoherence(&app.store.project) {
             return Some(chute(Some(rang), "le document cohérent", detail));
+        }
+        if let Some(detail) = un_noeud_que_l_index_perd(&mut app) {
+            return Some(chute(Some(rang), "l'index dit le document", detail));
         }
         if image {
             let trompe = catch_unwind(AssertUnwindSafe(|| {

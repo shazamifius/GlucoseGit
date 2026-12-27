@@ -66,6 +66,7 @@ mod bande;
 pub mod cadrage;
 pub mod card;
 mod cible;
+use cible::geste_ouvert;
 pub mod composants;
 pub(crate) mod curseur;
 pub mod curseurs;
@@ -251,6 +252,8 @@ pub struct Renderer {
     pavage: composants::Pavage,
     pub tableau_cible: Option<String>, // si ce n'est pas l'actif : `cible.rs`, fiche 277
     pub spatial_version: u64,
+    /// Le geste ouvert quand l'index s'est rangé, s'il y en avait un ([`Self::l_index_est_d_accord`]).
+    index_en_geste: Option<u64>,
     /// Les itinéraires des flèches pour cette version du document (FLECHE-5) : oubliés quand
     /// l'index se resynchronise, parce qu'ils dépendent exactement de ce qu'il range.
     pub itineraires: arrow::Itineraires,
@@ -313,6 +316,7 @@ impl Renderer {
             pavage: composants::Pavage::default(),
             tableau_cible: None,
             spatial_version: 0,
+            index_en_geste: None,
             itineraires: arrow::Itineraires::default(),
             active_board_id: String::new(),
             carte: Default::default(),
@@ -337,8 +341,9 @@ impl Renderer {
         let Some(board) = self.cible(store) else {
             return;
         };
-        if self.spatial_version != store.version || self.active_board_id != board.id {
+        if !self.l_index_est_d_accord(store, board) {
             self.ranger_aux_boites_montrees(board);
+            self.index_en_geste = geste_ouvert(store);
             self.itineraires
                 .document_change(board, self.active_board_id == board.id);
             if !self.active_board_id.is_empty() && self.active_board_id != board.id {

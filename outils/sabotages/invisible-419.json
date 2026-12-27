@@ -1,0 +1,48 @@
+[
+ {
+  "nom": "419 — au retour, poser les gestes des autres n'avance pas la version",
+  "fichier": "crates/glucose-core/src/store/revenir/un_par_un.rs",
+  "avant": "            self.bump_version();\n        }\n        ecrits",
+  "apres": "        }\n        ecrits",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "revenir",
+   "absence"
+  ]
+ },
+ {
+  "nom": "419 — un index rangé pendant un geste vaut encore après lui",
+  "fichier": "crates/glucose-desktop/src/renderer/cible.rs",
+  "avant": "            && self\n                .index_en_geste\n                .is_none_or(|n| geste_ouvert(store) == Some(n))\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_419"
+  ]
+ },
+ {
+  "nom": "419 — l'index rangé par une image en plein geste ne dit pas lequel",
+  "fichier": "crates/glucose-desktop/src/renderer/cadrage.rs",
+  "avant": "            self.index_en_geste = geste.map(|g| g.0);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_419"
+  ]
+ }
+]

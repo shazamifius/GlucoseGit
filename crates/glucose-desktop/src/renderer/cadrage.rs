@@ -351,6 +351,7 @@ impl Renderer {
             .completer(geste, board, &self.spatial_hash, &mut rangs);
         if !lisible {
             self.ranger_aux_boites_montrees(board);
+            self.index_en_geste = geste.map(|g| g.0);
             self.suivi_du_geste.absorbe(geste, &self.spatial_hash);
             self.itineraires.perimer();
             rangs = self.spatial_hash.query_rect_ranks(x0, y0, x1, y1, marge);

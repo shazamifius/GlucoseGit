@@ -60,7 +60,13 @@ impl Store {
                 self.journal.publier_tel(retire, main, None);
             }
         }
-        debut..self.journal.en_attente_d_ecriture()
+        let ecrits = debut..self.journal.en_attente_d_ecriture();
+        if !ecrits.is_empty() {
+            // Quand ils suffisent à devenir la salle, rien d'autre au retour n'avancera la version : l'écran gardait l'index
+            // d'avant, et ce que les autres ont posé n'avait que sa lueur (🐞 419).
+            self.bump_version();
+        }
+        ecrits
     }
 
     /// Ce que mes lettres ont retiré, si quelqu'un a écrit pendant mon absence.

@@ -12,4 +12,6 @@
 
 **Avant la première version stable** : le format de vos fichiers sera figé, pour qu'ils se relisent toujours.
 
+**Un jour, sans la vue aussi** : une personne aveugle pourra s'en servir avec son lecteur d'écran. Aujourd'hui, il n'y lit rien.
+
 **Ce qui ne changera pas** : vos documents sont des fichiers chez vous ; Glucose est libre ; aucune machine n'est exclue.

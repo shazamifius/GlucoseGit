@@ -1,5 +1,6 @@
 //! **Le document cohérent** : ce que le singe vérifie après chaque geste (fiche 230).
 
+use crate::app::GlucoseApp;
 use glucose_core::types::{Annotation, Board, Project};
 use std::collections::{HashMap, HashSet};
 
@@ -61,6 +62,58 @@ fn cycle_de_membranes(b: &Board) -> Option<String> {
         }
     }
     None
+}
+
+/// **Ce que l'index rend est ce que le document porte** (🐞 419) : hors d'un geste, chaque texte et chaque photo du tableau
+/// regardé se retrouve à sa place. Un texte que l'index ignore n'est ni posé ni remplacé par ses barres, et sa lueur, qui se
+/// lit dans le document, reste seule à l'écran.
+pub(super) fn un_noeud_que_l_index_perd(app: &mut GlucoseApp) -> Option<String> {
+    if app.store.in_live_edit() || app.renderer.focus.membrane().is_some() {
+        return None;
+    }
+    let board = app.store.active_board()?;
+    let debut = board.images.len();
+    let photos = (board.images.iter().enumerate()).map(|(i, p)| (i, p.id.clone(), p.rect()));
+    let textes = (board.annotations.iter().enumerate())
+        .filter(|(_, a)| matches!(a, Annotation::Text { .. }))
+        .filter_map(|(i, a)| Some((debut + i, a.id().to_string(), a.rect()?)));
+    let noeuds: Vec<_> = photos.chain(textes).collect();
+    noeuds.into_iter().find_map(|(rang, id, r)| {
+        let zone = (r.left, r.top, r.right(), r.bottom());
+        let rangs = app.renderer.rangs_du_present(&app.store, zone);
+        (!rangs.contains(&(rang as u32)))
+            .then(|| format!("« {id} » (rang {rang}) absent de l'index"))
+    })
+}
+
+/// **Un geste abandonné rend l'index avec le document** (🐞 419) : le retrait l'avait remis d'accord en plein geste, et la
+/// version, qui ne bouge pas, disait à tort qu'il l'était encore.
+#[test]
+fn bug_419_un_retrait_abandonne_rend_le_noeud_a_l_ecran() {
+    let mut app = GlucoseApp::new();
+    let tableau = app.store.project.active_board_id.clone();
+    for (k, id) in ["a", "b", "c"].into_iter().enumerate() {
+        let t = Annotation::text(id, k as f64 * 3000.0, 0.0, "des mots");
+        app.store.add_annotation(&tableau, t);
+    }
+    assert_eq!(un_noeud_que_l_index_perd(&mut app), None);
+    for finir in [
+        |app: &mut GlucoseApp| assert!(app.store.cancel_live_edit()),
+        |app: &mut GlucoseApp| {
+            let t = Annotation::text("a", 0.0, 0.0, "des mots");
+            let tableau = app.store.project.active_board_id.clone();
+            app.store.add_annotation(&tableau, t);
+            app.store.end_live_edit();
+        },
+    ] {
+        app.store.begin_live_edit();
+        app.store.remove_annotations(&tableau, &["a"]);
+        // Une image, en plein geste.
+        app.renderer
+            .rangs_du_present(&app.store, (0.0, 0.0, 10.0, 10.0));
+        finir(&mut app);
+        assert_eq!(un_noeud_que_l_index_perd(&mut app), None);
+    }
 }
 
 #[test]

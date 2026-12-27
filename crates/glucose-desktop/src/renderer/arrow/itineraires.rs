@@ -378,7 +378,7 @@ impl crate::renderer::Renderer {
             return None;
         }
         let board = self.cible(store)?;
-        if self.spatial_version != store.version || self.active_board_id != board.id {
+        if !self.l_index_est_d_accord(store, board) {
             self.itineraires.prendre_les_dettes();
             return Some(true);
         }

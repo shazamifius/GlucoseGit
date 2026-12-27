@@ -35,4 +35,20 @@ impl Renderer {
         self.sync_spatial_index(store);
         crate::perf::stage("index");
     }
+
+    /// **L'index range-t-il ce tableau tel qu'il est ?** La version ne le dit pas seule : un geste qui retire un nœud fait
+    /// ranger l'index avant sa fin, et abandonné, il rend le document sans avancer la version (🐞 419). Rangé pendant un geste,
+    /// l'index ne vaut que pendant lui.
+    pub(super) fn l_index_est_d_accord(&self, store: &Store, board: &Board) -> bool {
+        self.spatial_version == store.version
+            && self.active_board_id == board.id
+            && self
+                .index_en_geste
+                .is_none_or(|n| geste_ouvert(store) == Some(n))
+    }
+}
+
+/// Le numéro du geste ouvert, s'il y en a un.
+pub(super) fn geste_ouvert(store: &Store) -> Option<u64> {
+    store.journal.en_cours().map(|g| g.0)
 }
