@@ -10,12 +10,13 @@ use super::*;
 
 /// Les nœuds d'un document, par leur nom. Sans les flèches : elles partent avec leur bout, qu'un autre retire.
 fn noms(p: &Project) -> HashSet<String> {
-    let notes = p.boards.iter().flat_map(|b| &b.annotations);
+    p.boards.iter().flat_map(noms_du_tableau).collect()
+}
+
+fn noms_du_tableau(b: &crate::types::Board) -> impl Iterator<Item = String> + '_ {
+    let notes = b.annotations.iter();
     let notes = notes.filter(|a| !matches!(a, crate::types::Annotation::Arrow { .. }));
-    let photos = p.boards.iter().flat_map(|b| &b.images);
-    (notes.map(|a| a.id().to_string()))
-        .chain(photos.map(|i| i.id.clone()))
-        .collect()
+    (notes.map(|a| a.id().to_string())).chain(b.images.iter().map(|i| i.id.clone()))
 }
 
 /// Un geste glissé puis repris se recalcule : au dernier chiffre près, le même document.
@@ -74,10 +75,16 @@ pub(super) fn d_un_coup_comme_une_a_une(qui: &Store) {
     let etats = rejouer(&avant, &mut serie);
     let fin = etats.last().unwrap_or(&avant);
     assert_eq!(dit(fin), dit(&serie.project), "l'histoire mène au document");
-    // Un nœud d'ici dont aucune lettre arrivée ne parle est là tout du long.
+    // Un nœud d'ici dont aucune lettre arrivée ne parle est là tout du long, tant que son tableau y est. Un autre qui retire
+    // l'onglet l'emporte sans le nommer ; il le rend vide, et c'est mon geste, refait après, qui y remet le nœud (🐞 388).
     let mut restent = &noms(&avant) & &noms(&serie.project);
     restent.retain(|nom| !arrive.contains(nom.as_str()));
     for (i, etat) in etats.iter().enumerate() {
+        for b in &avant.boards {
+            if etat.boards.iter().all(|e| e.id != b.id) {
+                restent = &restent - &noms_du_tableau(b).collect();
+            }
+        }
         let la = noms(etat);
         let cache = restent.iter().find(|nom| !la.contains(*nom));
         assert_eq!(
