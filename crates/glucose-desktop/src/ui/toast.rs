@@ -522,6 +522,10 @@ mod tests {
         assert_eq!(t.repaint_need(), ToastRepaint::Tient, "rien à redessiner");
         assert!(t.tombe_au_geste(), "vu : le geste suivant le lit");
         assert!(
+            !Toast::a_lire("x").tombe_au_geste(),
+            "aucune image ne l'a montré"
+        );
+        assert!(
             !Toast::new("x").tombe_au_geste(),
             "ce qui passe ne tombe pas au geste"
         );
