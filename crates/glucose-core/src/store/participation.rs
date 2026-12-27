@@ -37,6 +37,7 @@ mod pile;
 pub(super) mod portes;
 mod rangements;
 mod refus;
+mod suites;
 
 use super::interdit::{sans_ceux_des_autres, DeQui};
 use super::journal::noms_morts::NomsMorts;
@@ -142,6 +143,7 @@ pub struct Participation {
     pub rangements: Rangements,
     /// Mes minimisées ouvertes, en route ([`etalements`]).
     etalements: etalements::Etalements,
+    suites: suites::Suites,
     /// Les lettres se posent comme avant, chacune à son tour : ce que les épreuves comparent à la série.
     #[cfg(test)]
     une_a_une: bool,
@@ -593,6 +595,11 @@ mod noms_recus;
 #[cfg(test)]
 #[path = "participation_serie_tests.rs"]
 mod serie;
+#[cfg(test)]
+#[path = "participation_temoin_tests.rs"]
+mod temoin;
+#[cfg(test)]
+pub(super) use temoin::Temoin;
 
 #[cfg(test)]
 #[path = "participation_pas_tests.rs"]

@@ -187,6 +187,7 @@ fn double_372_une_photo_rangee_et_remise_en_ordre_n_existe_qu_une_fois() {
         avant + 1,
         "une lettre de plus, une seule"
     );
+    super::tests::de_la_salle(&mut bob);
     for s in [&alice, &bob] {
         assert_eq!(ou_est_a(s), std::slice::from_ref(&dans));
     }

@@ -120,6 +120,9 @@ pub mod edit;
 mod slot;
 pub use slot::{Case, Slot};
 mod effets;
+mod images;
+pub(crate) use images::images_changees;
+pub use images::ImageChangee;
 mod en_mots;
 pub use effets::{Effet, Touche};
 mod fondre;
@@ -159,13 +162,6 @@ pub struct Transaction {
     pub edits: Vec<Edit>,
 }
 
-/// Une image qu'un geste écrit : son tableau, ce qu'elle y était avant, ce qu'elle devient.
-pub type ImageChangee<'a> = (
-    &'a str,
-    Option<&'a crate::types::BoardImage>,
-    &'a crate::types::BoardImage,
-);
-
 impl Transaction {
     pub fn is_empty(&self) -> bool {
         self.edits.is_empty()
@@ -173,30 +169,6 @@ impl Transaction {
 
     pub fn push(&mut self, edit: Edit) {
         self.edits.push(edit);
-    }
-
-    /// Les images que ce geste **pose** dans le document — celles dont il écrit l'« après » :
-    /// une image ajoutée ou changée, et les images d'un tableau rétabli. C'est ce qu'il faut
-    /// savoir pour mettre leurs octets dans le fichier (HISTOIRE-1).
-    pub fn images_posees(&self) -> Vec<&crate::types::BoardImage> {
-        self.images_posees_et_ou()
-            .into_iter()
-            .map(|(_, i)| i)
-            .collect()
-    }
-
-    /// Les mêmes, chacune avec le tableau où elle se pose : une photo d'un miroir du disque ne se
-    /// scelle pas (DISQUE-1, [`crate::miroir_disque::tableaux_du_disque`]).
-    pub fn images_posees_et_ou(&self) -> Vec<(&str, &crate::types::BoardImage)> {
-        (self.images_changees().into_iter())
-            .map(|(board, _, img)| (board, img))
-            .collect()
-    }
-
-    /// Les mêmes encore, chacune avec ce qu'elle était sur ce tableau avant le geste — rien, si le
-    /// geste l'y pose : une image qui arrive ne se confond pas avec une image qu'on déplace.
-    pub fn images_changees(&self) -> Vec<ImageChangee<'_>> {
-        images_changees(&self.edits)
     }
 
     /// Somme des poids — la taille du geste, au sens de JRN-1.
@@ -245,32 +217,6 @@ impl Transaction {
     }
 }
 
-/// Les images que ces éditions posent ou changent ([`Transaction::images_changees`]).
-pub(crate) fn images_changees(edits: &[Edit]) -> Vec<ImageChangee<'_>> {
-    let mut out = Vec::new();
-    for e in edits {
-        match e {
-            Edit::Image { board, slot } => {
-                let avant = slot.before.as_deref();
-                out.extend(slot.after.as_deref().map(|i| (board.as_str(), avant, i)));
-            }
-            Edit::Board { slot } => {
-                let avant: std::collections::HashMap<&str, _> = (slot.before.iter())
-                    .flat_map(|b| b.images.iter().map(|i| (i.id.as_str(), i)))
-                    .collect();
-                if let Some(b) = slot.after.as_deref() {
-                    out.extend(
-                        (b.images.iter())
-                            .map(|i| (b.id.as_str(), avant.get(i.id.as_str()).copied(), i)),
-                    );
-                }
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
 /// La pile d'annulation : deux piles de gestes, et un geste en cours.
 ///
 /// Rien ici ne grandit avec le document : une pile pleine pèse la somme des gestes qu'elle
@@ -283,6 +229,9 @@ pub struct Journal {
     /// Ce qui a été appliqué au document depuis la dernière lecture de la file (JRN-5), et par
     /// quelle main (MAIN-1).
     ecrits: Vec<Ecrit>,
+    /// Combien ont déjà été pris : ce que le témoin de l'histoire n'a plus à lire.
+    #[cfg(test)]
+    pris: usize,
     /// Combien de ces gestes la table des poussées a déjà suivis.
     suivis: usize,
     /// **La main qui agit en ce moment** (MAIN-1) : l'humain, sauf pendant l'appel d'un agent.
@@ -319,6 +268,8 @@ impl Journal {
             undone: Vec::new(),
             open: None,
             ecrits: Vec::new(),
+            #[cfg(test)]
+            pris: 0,
             suivis: 0,
             main: Main::Humain,
             des_agents: HashSet::new(),
@@ -383,6 +334,10 @@ impl Journal {
     /// **La même file, chaque geste avec sa main** (MAIN-1) : ce que l'histoire écrit.
     pub fn prendre_les_ecrits_signes(&mut self) -> Vec<Ecrit> {
         self.suivis = 0;
+        #[cfg(test)]
+        {
+            self.pris += self.ecrits.len();
+        }
         std::mem::take(&mut self.ecrits)
     }
 

@@ -202,6 +202,9 @@ pub struct Store {
     /// session à l'autre. Chaque document nomme son premier tableau `main` : sans elle, un agent
     /// prendrait un autre document pour celui qu'il connaît, et ses nœuds absents pour des retraits.
     pub identite: String,
+    /// Ce que l'histoire doit rendre ([`participation`], son témoin).
+    #[cfg(test)]
+    temoin: Option<participation::Temoin>,
     /// **Qui je suis, pour mes rideaux** (PARTAGE-3, 🐞 137) : le propriétaire que portent les
     /// rideaux que je crée (`owner_id`, encore le nom, 🐞 82). Ce qui arrive de la salle ne touche
     /// jamais le tableau de l'un d'eux. Inconnu : tous les rideaux personnels sont protégés.
@@ -273,6 +276,8 @@ impl Store {
             domaine_regarde: None,
             cles: sorties::Cles::default(),
             journal: journal::Journal::new(UNDO_DEPTH),
+            #[cfg(test)]
+            temoin: None,
             next_id: 1,
             participant: None,
             partage: None,

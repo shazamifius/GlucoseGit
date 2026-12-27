@@ -30,9 +30,18 @@ pub(super) struct Salle {
     pub(super) lettres: Vec<(u64, Sortant)>,
 }
 
+/// **Personne ne l'a décidé** : son dernier geste écrit dit que la salle l'a fait défaire ou refaire. Lu comme un avis de l'humain,
+/// une IA croirait qu'il a choisi ces places.
+pub(super) fn de_la_salle(qui: &mut Store) {
+    let ecrits = qui.journal.prendre_les_ecrits_signes();
+    let dit = ecrits.last().and_then(|e| e.etiquette);
+    assert_eq!(dit, Some(crate::store::journal::Etiquette::DeLaSalle));
+}
+
 impl Salle {
     /// Ce que ce Glucose a fait part (la boucle le fait à chaque image).
     pub(super) fn poster(&mut self, qui: &mut Store) {
+        super::temoin::l_histoire_suit(qui);
         qui.partager_les_gestes();
         for s in qui.prendre_les_sortants() {
             se_lit_entiere(qui, &s);
@@ -57,7 +66,10 @@ impl Salle {
     pub(super) fn croiser_sauf(&self, qui: &mut Store, sauf: &[u64]) -> Vec<Croisement> {
         self.mettre_en_file(qui, sauf);
         super::serie::d_un_coup_comme_une_a_une(qui);
-        qui.appliquer_les_arrivees()
+        super::temoin::l_histoire_suit(qui);
+        let croisements = qui.appliquer_les_arrivees();
+        super::temoin::l_histoire_suit(qui);
+        croisements
     }
 
     /// Tout est arrivé jusqu'à lui, et rien n'est encore appliqué.

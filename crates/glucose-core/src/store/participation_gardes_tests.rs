@@ -257,6 +257,7 @@ fn lecteur_1_ce_qui_echappe_au_refus_se_defait_et_se_compte() {
         assert!(alice.prendre_les_sortants().is_empty());
         assert_eq!(alice.project.boards[0].images.len(), avant);
         assert_eq!(alice.partage.as_ref().unwrap().defaits_au_lecteur, k);
+        super::tests::de_la_salle(&mut alice);
         alice.partage.as_mut().unwrap().ecrivain = true;
     }
 }

@@ -538,6 +538,7 @@ impl Store {
 
 mod case;
 mod ranger;
+pub(super) mod rejouer;
 mod remplir;
 
 pub use case::Texte;

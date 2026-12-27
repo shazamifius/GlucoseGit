@@ -50,7 +50,7 @@
  {
   "nom": "ranger ne numerote pas",
   "fichier": "crates/glucose-core/src/store/storyboard/ranger.rs",
-  "avant": "                    order: i as i32,\n",
+  "avant": "                order: i as i32,\n",
   "apres": "",
   "cmd": [
    "cargo",

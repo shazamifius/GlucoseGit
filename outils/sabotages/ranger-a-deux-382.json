@@ -21,8 +21,8 @@
  {
   "nom": "🐞 382 : l'IA ne l'apprend pas",
   "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
-  "avant": "            if let Main::Agent(qui) = r.main {",
-  "apres": "            if let Main::Participant { nom: qui, .. } = r.main {",
+  "avant": "                (Main::Agent(qui), _) => {",
+  "apres": "                (Main::Participant { nom: qui, .. }, _) => {",
   "cmd": [
    "bash",
    "outils/borne.sh",

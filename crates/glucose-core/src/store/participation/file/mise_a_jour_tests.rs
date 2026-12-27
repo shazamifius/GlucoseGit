@@ -17,6 +17,10 @@ struct Appareil {
 
 impl Appareil {
     fn fait<R>(&mut self, geste: impl FnOnce(&mut Store) -> R) -> R {
+        // Une version d'avant ne répare pas non plus une suite croisée (🐞 384).
+        if let Some(p) = &mut self.store.partage {
+            p.suites.d_avant = self.lit == Lecture::EnBlocs;
+        }
         self.lit.chez_qui_lit_ainsi(|| geste(&mut self.store))
     }
 

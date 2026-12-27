@@ -161,6 +161,14 @@ impl Journal {
         }
     }
 
+    /// Combien de gestes sont sortis d'ici depuis le début, et ceux d'après le `n`-ième s'ils y sont encore.
+    #[cfg(test)]
+    pub(crate) fn ecrits_depuis(&self, n: usize) -> (usize, Option<Vec<Transaction>>) {
+        let reste = n.checked_sub(self.pris).and_then(|k| self.ecrits.get(k..));
+        let gestes = reste.map(|r| r.iter().map(|e| e.transaction.clone()).collect());
+        (self.pris + self.ecrits.len(), gestes)
+    }
+
     /// La pile a bougé sans geste (défaire, refaire) : son sommet n'a plus d'étiquette.
     pub(super) fn oublier_le_sommet(&mut self) {
         self.etiquettes.sommet = None;

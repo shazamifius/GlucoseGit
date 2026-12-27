@@ -114,6 +114,7 @@ fn bug_83_un_refus_de_la_salle_defait_ici() {
         (false, 1),
         "lecteur, et ça se dit"
     );
+    super::tests::de_la_salle(&mut alice);
     salle.livrer(&mut bob);
     assert_eq!(alice.project.boards, bob.project.boards, "comme la salle");
 }

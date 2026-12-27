@@ -14,6 +14,7 @@ use super::{portes, Participation};
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
 use crate::store::journal::reste_ici::tableaux_d_ici;
 use crate::store::journal::{Edit, Etiquette, Main, Placeur};
+use crate::store::storyboard::rejouer::{suites_touchees, Lequel};
 use crate::store::Store;
 use crate::types::{Annotation, MembraneMode};
 use std::collections::{HashMap, HashSet};
@@ -82,6 +83,8 @@ pub(super) enum Suivi {
     Rien,
     Place(Placeur, Main, GestePartage),
     Ouvre(Main, GestePartage),
+    /// Une suite de cases ([`super::suites`]).
+    Suite(Main, HashSet<Lequel>),
 }
 
 impl Suivi {
@@ -89,7 +92,10 @@ impl Suivi {
         match etiquette {
             Some(Etiquette::Place(qui)) => Suivi::Place(qui, main.clone(), geste.clone()),
             _ if change(geste, true).next().is_some() => Suivi::Ouvre(main.clone(), geste.clone()),
-            _ => Suivi::Rien,
+            _ => match suites_touchees(geste) {
+                suites if suites.is_empty() => Suivi::Rien,
+                suites => Suivi::Suite(main.clone(), suites),
+            },
         }
     }
 }
@@ -101,6 +107,7 @@ impl Participation {
             Suivi::Rien => {}
             Suivi::Place(qui, main, geste) => self.rangements.partir(nom, (qui, main), &geste),
             Suivi::Ouvre(main, geste) => self.etalements.partir(nom, main, geste),
+            Suivi::Suite(main, suites) => self.suites.partir(nom, main, suites),
         }
     }
 }
@@ -242,5 +249,5 @@ impl Store {
 }
 
 #[cfg(test)]
-#[path = "../participation_etaler_tests.rs"]
+#[path = "etalements_tests.rs"]
 mod tests;

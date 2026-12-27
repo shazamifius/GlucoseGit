@@ -1,0 +1,211 @@
+[
+ {
+  "nom": "le geste d'un autre ne croise plus le mien",
+  "fichier": "crates/glucose-core/src/store/participation/suites.rs",
+  "avant": "r.croisee |= !r.suites.is_disjoint(&siennes);",
+  "apres": "r.croisee |= false && !r.suites.is_disjoint(&siennes);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "storyboard_384"
+  ]
+ },
+ {
+  "nom": "chacun répare, même dépassé",
+  "fichier": "crates/glucose-core/src/store/participation/suites.rs",
+  "avant": "if !r.croisee || r.suites.iter().any(depassee) {",
+  "apres": "if !r.croisee || (false && r.suites.iter().any(depassee)) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "storyboard_384"
+  ]
+ },
+ {
+  "nom": "Ctrl+Z rend des places sans regarder la suite",
+  "fichier": "crates/glucose-core/src/store/participation/suites.rs",
+  "avant": "if droites.iter().all(|l| en_suite(projet, l)) {",
+  "apres": "if true || droites.iter().all(|l| en_suite(projet, l)) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "storyboard_384"
+  ]
+ },
+ {
+  "nom": "mes glissers d'après ne se refont pas avec lui",
+  "fichier": "crates/glucose-core/src/store/participation/suites.rs",
+  "avant": "if !apres.suites.is_disjoint(&suites) {",
+  "apres": "if false && !apres.suites.is_disjoint(&suites) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "storyboard_384"
+  ]
+ },
+ {
+  "nom": "une réparation sans place changée ne s'écrit pas",
+  "fichier": "crates/glucose-core/src/store/participation/suites.rs",
+  "avant": "let suites = suites_touchees(&lettre);",
+  "apres": "let suites = suites_touchees(&lettre);\n            if suites.is_empty() {\n                continue;\n            }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "case_385"
+  ]
+ },
+ {
+  "nom": "la main prise pour les cases qui ont glissé",
+  "fichier": "crates/glucose-core/src/store/storyboard/rejouer.rs",
+  "avant": ".filter(|(k, _)| !gardees.contains(k));",
+  "apres": ".filter(|(k, _)| gardees.contains(k));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "storyboard_384"
+  ]
+ },
+ {
+  "nom": "un rangement se retire sans s'écrire : le témoin de l'histoire",
+  "fichier": "crates/glucose-core/src/store/participation/rangements.rs",
+  "avant": "journal.publier_de_la_salle(realisee, perime.main, nom);",
+  "apres": "let _ = (&journal, realisee, perime.main, nom);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ranger_380"
+  ]
+ },
+ {
+  "nom": "un refus de la salle passe pour l'avis de l'humain",
+  "fichier": "crates/glucose-core/src/store/participation/refus.rs",
+  "avant": "journal.publier_de_la_salle(defait,",
+  "apres": "journal.publier_tel(defait,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_83_un_refus"
+  ]
+ },
+ {
+  "nom": "le filet du lecteur passe pour l'avis de l'humain",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "journal.publier_de_la_salle(defait,",
+  "apres": "journal.publier_tel(defait,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "lecteur_1"
+  ]
+ },
+ {
+  "nom": "un double rangé passe pour l'avis de l'humain",
+  "fichier": "crates/glucose-core/src/store/participation/doubles.rs",
+  "avant": "journal.publier_de_la_salle(realisee.clone(),",
+  "apres": "journal.publier_tel(realisee.clone(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "double_372"
+  ]
+ },
+ {
+  "nom": "une réparation vide part quand même",
+  "fichier": "crates/glucose-core/src/store/participation/suites.rs",
+  "avant": "            refait.edits.retain(|e| !e.is_noop());\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "storyboard_384"
+  ]
+ }
+]

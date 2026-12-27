@@ -12,7 +12,7 @@
 use super::super::journal::{Edit, Slot};
 use super::super::Store;
 use super::{suivre_le_cadre, Disposition};
-use crate::types::{BoardImage, Storyboard, StoryboardPanel};
+use crate::types::{Board, BoardImage, Storyboard, StoryboardPanel};
 
 impl Store {
     /// **La suite, rangée à la disposition** : chaque case à sa place et à sa taille, numérotée
@@ -29,30 +29,42 @@ impl Store {
         suite: Vec<StoryboardPanel>,
         tenue: Option<(&str, &[String])>,
     ) {
-        let neuves: Vec<StoryboardPanel> = suite
-            .iter()
-            .enumerate()
-            .map(|(i, c)| {
-                let (x, y) = d.coin(i);
-                StoryboardPanel {
-                    order: i as i32,
-                    x,
-                    y,
-                    width: d.grille.largeur,
-                    height: d.grille.hauteur(),
-                    ..c.clone()
-                }
-            })
-            .collect();
         let Some(b) = self.project.boards.iter_mut().find(|b| b.id == board_id) else {
             return;
         };
-        let mut edits = suivre_les_images(board_id, &mut b.images, (&suite, &neuves), tenue);
-        // Le storyboard d'abord : ses cases le nomment, il existe avant elles (SEQUENCE-1).
-        edits.push(regler_la_grille(board_id, &mut b.storyboards, sb, d));
-        edits.extend(remplacer_la_suite(board_id, &mut b.panels, sb, neuves));
+        let edits = ranger_les_cases(b, sb, d, suite, tenue);
         self.record_as_one_gesture(edits);
     }
+}
+
+/// [`Store::ranger`], sur ce tableau, sans rien écrire à l'histoire : rend ses éditions.
+pub(super) fn ranger_les_cases(
+    b: &mut Board,
+    sb: &str,
+    d: Disposition,
+    suite: Vec<StoryboardPanel>,
+    tenue: Option<(&str, &[String])>,
+) -> Vec<Edit> {
+    let neuves: Vec<StoryboardPanel> = suite
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let (x, y) = d.coin(i);
+            StoryboardPanel {
+                order: i as i32,
+                x,
+                y,
+                width: d.grille.largeur,
+                height: d.grille.hauteur(),
+                ..c.clone()
+            }
+        })
+        .collect();
+    let mut edits = suivre_les_images(&b.id, &mut b.images, (&suite, &neuves), tenue);
+    // Le storyboard d'abord : ses cases le nomment, il existe avant elles (SEQUENCE-1).
+    edits.push(regler_la_grille(&b.id, &mut b.storyboards, sb, d));
+    edits.extend(remplacer_la_suite(&b.id, &mut b.panels, sb, neuves));
+    edits
 }
 
 /// Chaque image suit la première case de la suite où son centre est posé — lue à sa place

@@ -2,7 +2,9 @@
 
 use super::file::rebaser;
 use super::{doubles, portes, Arrivee, Croisement, Participation};
+use crate::store::interdit::DeQui;
 use crate::store::journal::partage::Rencontre;
+use crate::store::journal::portes_ouvertes::Porte;
 use crate::store::journal::reste_ici::ce_qui_arrive;
 use crate::store::journal::{Main, Transaction};
 use crate::store::noms_de_tableaux::ouvert_par;
@@ -20,6 +22,42 @@ fn croiser(par: &Main, rencontres: Vec<Rencontre>, ici_l_emporte: bool) -> Vec<C
         ici_l_emporte,
     };
     rencontres.into_iter().map(croise).collect()
+}
+
+impl Participation {
+    /// La mienne revient, et rien des miennes n'est passé devant : elle était déjà là. Rend ce qu'elle fait vivre deux fois.
+    fn revenue_en_tete(&mut self, projet: &Project, a: &Arrivee) -> Vec<doubles::Double> {
+        self.en_attente.pop_front();
+        self.morts.apprendre(&a.geste);
+        self.realises.remove(&a.id);
+        self.renvoyees.remove(&a.id);
+        // À cet instant précis : ce que la salle a mis après lui n'est pas de son fait.
+        doubles::fait_vivre_deux_fois(projet, &a.geste)
+    }
+
+    /// La mienne revient avant les `i` que j'avais envoyées d'abord : elles se refont après elle. Sur une membrane retirée
+    /// depuis, leurs rideaux perdraient leur porte.
+    fn revenue_apres(
+        &mut self,
+        i: usize,
+        a: &Arrivee,
+        ici: (&mut Project, DeQui),
+        portes: &mut Vec<Porte>,
+    ) -> Transaction {
+        for g in self.en_attente.iter().take(i).filter_map(|l| l.2.as_ref()) {
+            portes.extend(portes::portes_voulues(g));
+        }
+        self.reprendre_les_sautees(ici, i, &a.geste)
+    }
+
+    /// Celles qui attendent encore reprennent la tête, dans leur ordre. Rend combien elles sont.
+    fn remettre(&mut self, restent: impl DoubleEndedIterator<Item = Arrivee>) -> usize {
+        let avant = self.arrivees.len();
+        for a in restent.rev() {
+            self.arrivees.push_front(a);
+        }
+        self.arrivees.len() - avant
+    }
 }
 
 impl Store {
@@ -40,7 +78,19 @@ impl Store {
     }
 
     /// Les `combien` premières arrivées, dans l'ordre.
-    fn appliquer_les_premieres(&mut self, combien: usize) -> Vec<Croisement> {
+    fn appliquer_les_premieres(&mut self, mut combien: usize) -> Vec<Croisement> {
+        let mut croisements = Vec::new();
+        while combien > 0 {
+            let (rencontres, restent) = self.appliquer_d_une_traite(combien);
+            croisements.extend(rencontres);
+            combien = restent;
+        }
+        croisements
+    }
+
+    /// Les `combien` premières, ou celles d'avant une suite de cases à refaire (🐞 384) : elle se refait à cet instant précis, ce que
+    /// la salle a mis après n'est pas de son fait. Rend combien il en reste.
+    fn appliquer_d_une_traite(&mut self, combien: usize) -> (Vec<Croisement>, usize) {
         let Store {
             partage: Some(p),
             journal,
@@ -51,47 +101,43 @@ impl Store {
             ..
         } = self
         else {
-            return Vec::new();
+            return (Vec::new(), 0);
         };
         if journal.is_open() || p.arrivees.is_empty() || combien == 0 {
-            return Vec::new();
+            return (Vec::new(), 0);
         }
         // Rien de ce qui arrive ne ferme la porte d'un de mes rideaux personnels.
         let mut portes = portes::portes_de(project);
         let mut rencontres = Vec::new();
         let mut change = false;
-        let (mut doubles, mut perimes, mut de_trop) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut doubles, mut perimes) = (Vec::new(), Vec::new());
+        let (mut de_trop, mut refaites) = (Vec::new(), Vec::new());
         let mut retires = Transaction::default();
+        let dernieres = p.suites.dernieres_des_autres(&p.arrivees, &p.en_attente);
         let combien = combien.min(p.arrivees.len());
         let arrivees: Vec<Arrivee> = p.arrivees.drain(..combien).collect();
         let mut arrivees = arrivees.into_iter().peekable();
-        while let Some(a) = arrivees.next() {
+        while refaites.is_empty() {
+            let Some(a) = arrivees.next() else { break };
             if a.n <= p.confirme {
                 continue; // Déjà appliqué : la salle le répète, on ne le rejoue pas.
             }
             p.confirme = a.n;
             perimes.extend(p.rangements.revenu(&a, &p.en_attente, &p.realises));
+            refaites.extend(p.suites.revenu(
+                (&a.id, a.n),
+                &dernieres,
+                (&p.en_attente, &p.realises),
+            ));
             de_trop.extend(p.etalements.revenu(&a.id, p.realises.get(&a.id)));
             // Le mien, revenu, reconnu par son nom et non par sa place (🐞 83, fiche 337).
             match p.en_attente.iter().position(|(id, ..)| *id == a.id) {
                 Some(0) => {
-                    p.en_attente.pop_front(); // En tête : il était déjà là.
-                    p.morts.apprendre(&a.geste);
-                    // À cet instant précis : ce que la salle a mis après lui n'est pas de son fait.
-                    doubles.extend(doubles::fait_vivre_deux_fois(project, &a.geste));
-                    p.realises.remove(&a.id);
-                    p.renvoyees.remove(&a.id);
+                    doubles.extend(p.revenue_en_tete(project, &a));
                 }
                 Some(i) => {
-                    // Refaites après elle, sur une membrane retirée depuis, elles perdraient leur porte.
-                    for g in p.en_attente.iter().take(i).filter_map(|l| l.2.as_ref()) {
-                        portes.extend(portes::portes_voulues(g));
-                    }
-                    let tx = p.reprendre_les_sautees(
-                        (project, (appareil, proprietaire.as_deref())),
-                        i,
-                        &a.geste,
-                    );
+                    let ici = (&mut *project, (appareil.as_str(), proprietaire.as_deref()));
+                    let tx = p.revenue_apres(i, &a, ici, &mut portes);
                     retires.edits.extend(tx.edits.iter().cloned());
                     journal.publier_tel(tx, a.main, Some(a.id));
                     change = true;
@@ -112,13 +158,15 @@ impl Store {
                 }
             }
         }
+        let restent = p.remettre(arrivees);
         super::super::undo::oublier_les_retires(self, &retires);
         self.reposer_mes_portes(portes);
         self.apres(change);
         self.ranger_mes_doubles(doubles);
         self.retirer_mes_rangements(perimes);
         self.retirer_mes_etalements(de_trop);
-        rencontres
+        self.refaire_mes_suites(refaites);
+        (rencontres, restent)
     }
 
     /// Ce qui est arrivé a-t-il changé le monde ? Un pair d'une autre version peut en sortir : ramené, dit (fiche 405 § 6.4).
@@ -194,6 +242,7 @@ impl Participation {
             let geste = ce_qui_arrive(&vivant, projet, moi);
             self.rangements.croiser(&geste);
             self.etalements.croiser(&geste);
+            self.suites.croiser(&geste);
             if i + 1 < serie.len() {
                 poses.push(geste.appliquer(projet).realisee);
             }

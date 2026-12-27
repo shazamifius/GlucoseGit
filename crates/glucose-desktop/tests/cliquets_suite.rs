@@ -89,7 +89,7 @@ fn sans_les_tests(texte: &str) -> String {
             continue;
         }
         // L'item retiré commence à la ligne suivante, et finit là où sa syntaxe le dit.
-        let mut profondeur = 0i32;
+        let (mut profondeur, mut signature) = (0i32, 0i32);
         let mut ouverte = false;
         let mut j = i + 1;
         while j < lignes.len() {
@@ -99,6 +99,8 @@ fn sans_les_tests(texte: &str) -> String {
             }
             for c in propre.chars() {
                 match c {
+                    '(' => signature += 1,
+                    ')' => signature -= 1,
                     '{' => {
                         profondeur += 1;
                         ouverte = true;
@@ -108,6 +110,10 @@ fn sans_les_tests(texte: &str) -> String {
                 }
             }
             if ouverte && profondeur <= 0 {
+                break;
+            }
+            // Un champ, ou sa valeur : il n'a pas de corps, et finit à sa virgule. Celles d'une signature n'en finissent pas.
+            if !ouverte && signature <= 0 && propre.trim_end().ends_with(',') {
                 break;
             }
             j += 1;
@@ -138,6 +144,21 @@ pub fn pour_les_tests(&self) -> u32 {
     }
 }
 
+fn milieu() -> Self {
+    Self {
+        #[cfg(test)]
+        compte: 0,
+        a: 0,
+    }
+}
+
+#[cfg(test)]
+fn longue(
+    a: u32,
+) {
+    cache(a);
+}
+
 fn apres() {
     x();
 }
@@ -148,10 +169,11 @@ mod tests {
 }
 ";
     let production = sans_les_tests(texte);
-    let noms: Vec<String> = fonctions(&production).into_iter().map(|(n, _)| n).collect();
+    let lues = fonctions(&production);
+    let lues: Vec<(&str, usize)> = lues.iter().map(|(n, l)| (n.as_str(), *l)).collect();
     assert_eq!(
-        noms,
-        vec!["avant".to_string(), "apres".to_string()],
+        lues,
+        [("avant", 3), ("milieu", 5), ("apres", 3)],
         "la production est ce qui n'est pas sous un #[cfg(test)], et tout cela : {production}"
     );
     assert!(

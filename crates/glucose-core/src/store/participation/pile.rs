@@ -1,11 +1,12 @@
 //! **Ma pile sur un canevas partagé** : ce qui défait mes gestes, et ce qui refait ce que j'ai défait.
 
-use super::{doubles, portes, Participation};
+use super::{doubles, portes, suites, Participation};
 use crate::store::journal::partage::GestePartage;
 use crate::store::journal::reste_ici::tableaux_d_ici;
 use crate::store::journal::{Etiquette, Main, Signer};
 use crate::store::noms_de_tableaux::{au_present as nom_present, ouvert_par, renommer_l_edition};
 use crate::store::rideau_ouvert::{ouverts_dits, referme};
+use crate::store::storyboard::rejouer::suites_touchees;
 use crate::store::{Retenue, Store};
 use crate::types::Project;
 
@@ -162,7 +163,9 @@ impl Store {
         let geste = morts.trier(&au_present(geste, project, appareil));
         let geste = doubles::sans_les_revenants(geste, project);
         let mut portes = portes::portes_de(project);
-        let realisee = geste.appliquer(project).realisee;
+        let droites = suites::droites(project, &geste);
+        let mut realisee = geste.appliquer(project).realisee;
+        suites::tenir_les_suites(project, &droites, (&geste, &mut realisee));
         // Ce qu'il retire peut porter aujourd'hui le rideau d'un autre : c'est le pas réalisé qui le dit, pas celui d'alors.
         if realisee.is_empty() {
             return false;
@@ -197,11 +200,15 @@ impl Store {
             p.defaire.push(retour);
         }
         let ici = tableaux_d_ici(project, None);
+        let touchees = suites_touchees(&fait);
         let nom = p.envoyer(
             Main::Humain,
             fait,
             (&ici, (appareil, proprietaire.as_deref())),
         );
+        if let Some(nom) = &nom {
+            p.suites.partir(nom, Main::Humain, touchees);
+        }
         journal.publier_tel(realisee.clone(), Main::Humain, nom);
         crate::store::undo::oublier_les_retires(self, &realisee);
         portes.extend(portes::portes_voulues(&geste));
