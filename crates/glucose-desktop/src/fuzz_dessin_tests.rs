@@ -319,15 +319,6 @@ fn tour(projet: &Project, focus: Option<&str>, vue: Viewport, app: &mut GlucoseA
         .expect("ce que l'application garde se rouvre");
 }
 
-/// **Une miniature construit un moteur entier**, douze fois le prix d'un tour : à chaque document, la nuit ne finissait plus. Au
-/// dixième, elle en prend la moitié, et en montre deux mille.
-const UNE_MINIATURE_SUR: usize = 10;
-
-/// Ce que l'explorateur de fichiers montrerait de ce document (MINIATURE-2).
-fn en_miniature(projet: &Project) {
-    let _ = du_projet(projet.clone(), &Objets::nouveau(), 64, Instant::now());
-}
-
 /// L'image du fuzz.
 const ECRAN: (f32, f32) = (640.0, 400.0);
 
@@ -425,11 +416,14 @@ fn test_197_le_tour_qui_gelait_se_joue() {
 
 /// La partie, sur son fil : avant chaque tour, elle dit son numéro et ce qu'il joue — de quoi
 /// nommer un tour qui ne finit plus. Un tour qui panique tombe avec sa graine et son document.
-fn jouer(depart: u64, battements: &Sender<(usize, String)>) {
+fn jouer(
+    (depart, nombre): (u64, usize),
+    battements: &Sender<(usize, String)>,
+    mut un_tour: impl FnMut(&Project, Option<&str>, Viewport),
+) {
     let mut h = Hasard(depart);
-    let mut app = GlucoseApp::new();
-    let mut durees = Vec::with_capacity(tours(80));
-    for n in 0..tours(80) {
+    let mut durees = Vec::with_capacity(nombre);
+    for n in 0..nombre {
         let (projet, focus, vue) = tirer(&mut h);
         let noeuds = &projet.boards[0].annotations;
         let joue = format!("focus : {focus:?}\nvue : {vue:?}\ndocument : {noeuds:#?}");
@@ -438,17 +432,8 @@ fn jouer(depart: u64, battements: &Sender<(usize, String)>) {
         }
         let _ = battements.send((n, joue.clone()));
         let debut = Instant::now();
-        let issue = catch_unwind(AssertUnwindSafe(|| {
-            tour(&projet, focus.as_deref(), vue, &mut app)
-        }));
+        let issue = catch_unwind(AssertUnwindSafe(|| un_tour(&projet, focus.as_deref(), vue)));
         durees.push(debut.elapsed());
-        let issue = issue.and_then(|()| {
-            catch_unwind(AssertUnwindSafe(|| {
-                if n % UNE_MINIATURE_SUR == 0 {
-                    en_miniature(&projet);
-                }
-            }))
-        });
         if let Err(e) = issue {
             let msg = e
                 .downcast_ref::<String>()
@@ -479,7 +464,7 @@ fn dire_le_plus_lent(depart: u64, durees: &[Duration]) {
     };
     let rapport = lent.as_secs_f64() / mediane.as_secs_f64().max(f64::MIN_POSITIVE);
     let ligne = format!(
-        "Le tour le plus lent du dessin : tour {n} (partie {depart}), {:.0} ms, {rapport:.1} fois \
+        "Le tour le plus lent : tour {n} (partie {depart}), {:.0} ms, {rapport:.1} fois \
          la médiane ({:.1} ms), sur {} tours\n",
         lent.as_secs_f64() * 1e3,
         mediane.as_secs_f64() * 1e3,
@@ -488,28 +473,49 @@ fn dire_le_plus_lent(depart: u64, durees: &[Duration]) {
     let _ = std::fs::write(fichier, ligne);
 }
 
-/// **Un document au hasard se sert sans faire paniquer ni geler Glucose** : il se charge, prend
-/// le focus, se dessine, se réenregistre. Un tour qui ne finit pas en une minute est un gel : il
-/// tombe, dit, au lieu de geler la suite.
-#[test]
-fn fuzz_406_un_document_au_hasard_se_charge_se_dessine_et_se_reenregistre() {
-    let depart = graine(0x0de5_5106);
+/// Joue cette partie, et tombe si un tour ne finit pas en une minute : un gel se dit, au lieu de geler la suite. `preparer` : ce
+/// qui se construit une fois, sur son fil.
+fn sans_gel<T: FnMut(&Project, Option<&str>, Viewport)>(
+    partie: (u64, usize),
+    preparer: impl FnOnce() -> T + Send + 'static,
+) {
     let (envoi, battements) = channel();
-    let fil = std::thread::spawn(move || jouer(depart, &envoi));
+    let fil = std::thread::spawn(move || jouer(partie, &envoi, preparer()));
     let mut dernier = (0, String::new());
     loop {
         match battements.recv_timeout(Duration::from_secs(60)) {
             Ok(battement) => dernier = battement,
             Err(RecvTimeoutError::Disconnected) => break,
             Err(RecvTimeoutError::Timeout) => panic!(
-                "tour {} (graine {depart}) : ne finit pas en une minute, un gel\n{}",
-                dernier.0, dernier.1
+                "tour {} (graine {}) : ne finit pas en une minute, un gel\n{}",
+                dernier.0, partie.0, dernier.1
             ),
         }
     }
     if let Err(chute) = fil.join() {
         std::panic::resume_unwind(chute);
     }
+}
+
+/// **Un document au hasard se sert sans faire paniquer ni geler Glucose** : il se charge, prend
+/// le focus, se dessine, se réenregistre.
+#[test]
+fn fuzz_406_un_document_au_hasard_se_charge_se_dessine_et_se_reenregistre() {
+    sans_gel((graine(0x0de5_5106), tours(80)), || {
+        let mut app = GlucoseApp::new();
+        move |projet: &Project, focus: Option<&str>, vue| tour(projet, focus, vue, &mut app)
+    });
+}
+
+/// **Un document au hasard se montre en miniature dans l'explorateur de fichiers** (MINIATURE-2). À part : chaque miniature
+/// construit un moteur entier, douze fois le prix d'un tour du dessin, et la nuit ne finissait plus.
+#[test]
+fn fuzz_518_un_document_au_hasard_se_montre_en_miniature() {
+    sans_gel((graine(0x0518_0403), tours(8)), || {
+        |projet: &Project, _: Option<&str>, _: Viewport| {
+            let _ = du_projet(projet.clone(), &Objets::nouveau(), 64, Instant::now());
+        }
+    });
 }
 
 /// **Le gel, joué jusqu'à l'utilisateur** (fiche 406) : un agent posait un nœud à y = 10²⁰,

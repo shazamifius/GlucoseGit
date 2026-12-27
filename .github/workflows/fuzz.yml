@@ -31,6 +31,7 @@ jobs:
           - { nom: la salle, fois: 3000, cible: "-p glucose-core --release --test fuzz_salle_suite", filtre: "" }
           # Un document au hasard, chargé, dessiné sans écran, réenregistré (fiche 406) : vingt mille.
           - { nom: le dessin, fois: 250, cible: "-p glucose-desktop --release --lib", filtre: fuzz_406 }
+          - { nom: les miniatures, fois: 1000, cible: "-p glucose-desktop --release --lib", filtre: fuzz_518 }
     env:
       FUZZ_TOURS: ${{ matrix.fuzz.fois }}
       CIBLE: ${{ matrix.fuzz.cible }}
@@ -113,11 +114,9 @@ jobs:
           mkdir -p "fuzz/corpus/$CIBLE"
           cargo fuzz run --target x86_64-unknown-linux-gnu "$CIBLE" "fuzz/corpus/$CIBLE" "fuzz/graines/$CIBLE" -- -max_total_time=600 -rss_limit_mb=4096
 
-      # Aussi celui qu'elle a lu trop lentement (`slow-unit`), qui ne la fait pas tomber.
-      - name: Le fichier qui a fait tomber la cible, ou l'a ralentie
-        if: ${{ !cancelled() }}
+      - name: Le fichier qui a fait tomber la cible
+        if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fuzz-${{ matrix.cible }}
           path: fuzz/artifacts/
-          if-no-files-found: ignore
