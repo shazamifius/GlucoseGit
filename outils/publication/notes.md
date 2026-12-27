@@ -4,7 +4,7 @@
 
 **Les canevas partagés**
 
-* **Des blocs restaient invisibles au retour** : ce que les autres avaient posé pendant votre absence n'avait que sa lueur, sans fond ni texte, jusqu'à ce que vous changiez quelque chose. Rien n'était perdu. La beta.48 et la beta.49 l'ont : mettez-vous à jour.
+* **Des blocs restaient invisibles au retour** : ce que les autres avaient posé pendant votre absence n'avait que sa lueur, sans fond ni texte, jusqu'à ce que vous changiez quelque chose. Rien n'était perdu. La beta.48 et la beta.49 ont ce défaut : mettez à jour chaque appareil. Sur l'un d'eux en attendant, déplacer un bloc ou en écrire un les ramène tous.
 
 **Les photos**
 
