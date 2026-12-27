@@ -1,22 +1,21 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.49** — à plusieurs, ce qu'on écrivait dans un nœud qu'un autre supprime revient, et se dit ; revenir dans un canevas partagé n'arrête presque plus l'image ; et la Time Machine ouvre un onglet supprimé.
+**Ce qui change depuis la 2.0.4-beta.49** — en revenant dans un canevas partagé, on voit tout de suite les blocs que les autres ont posés ; et une photo trop grande pour la mémoire de l'appareil s'affiche en plus petit, au lieu de le mettre à genoux.
 
 **Les canevas partagés**
 
-* **Supprimé par un autre pendant que vous y écriviez, un nœud revient avec vos mots**, à sa place : « « Bob » a supprimé le texte « … » sans avoir vu tes derniers mots : il est revenu, avec eux. » Un texte, un pense-bête, le titre d'une membrane, le mot d'une flèche, une case de storyboard. Ce que l'autre avait lu avant de le supprimer reste supprimé. Il faut cette version chez celui qui écrit.
-* **Un onglet entier supprimé pendant que vous y écriviez se dit**, avec le nom de celui qui l'a fait, et où retrouver vos mots : la Time Machine (`Ctrl+H`). Il ne revient pas tout seul.
-* **Revenir après une absence courte n'arrête plus l'image** : quelques millièmes de seconde sur un ordinateur rapide, au lieu d'un huitième. Après un mois très chargé, elle reste figée quatre dixièmes de seconde. Un appareil lent met plus longtemps.
-* **Un onglet créé hors réseau garde sa place** quand le réseau revient.
-* **Une salle vidée, puis remplie par quelqu'un d'autre**, ne laisse plus son administrateur dehors : il y revient seul, et l'écran dit avec quel droit.
-* **Un document mis de côté** garde ce qu'il lui faut pour revenir dans son canevas partagé.
+* **Des blocs restaient invisibles au retour** : ce que les autres avaient posé pendant votre absence n'avait que sa lueur, sans fond ni texte, jusqu'à ce que vous changiez quelque chose. Rien n'était perdu. La beta.48 et la beta.49 l'ont : mettez-vous à jour.
 
-**La Time Machine**
+**Les photos**
 
-* **Un onglet ou un dossier supprimé s'y ouvre**, tel qu'il était, et s'y parcourt. Rien ne s'écrit dans le document ; « Restaurer » le rend, et vous y laisse.
+* **Une très grande photo se prépare avec bien moins de mémoire.** Un JPEG ordinaire ou un PNG se lit ligne à ligne : sur un téléphone imité, un PNG de 144 millions de points laisse 945 Mo libres, là où il en restait 17.
+* **Si elle ne tient pas en entier, elle s'affiche un peu moins nette**, et reprend sa taille quand la mémoire revient. Le document, lui, la garde toujours entière. Si elle ne tient pas du tout, son cadre le dit.
+* **Recadrer, détourer et exporter préviennent** quand ils ne peuvent pas lire une photo à sa taille, au lieu de rendre une image moins bonne sans un mot.
+* **Une image abîmée, ou fabriquée exprès, ne remplit plus la mémoire** d'un téléphone.
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci. Une version d'avant la beta.13 ne les ouvre pas, et dans un canevas partagé, elle ne voit pas les textes neufs.
 
+* **Vous venez de la beta.48 ou d'avant ?** La [2.0.4-beta.49](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.49) rend ce que vous écriviez dans un nœud qu'un autre supprime, et ouvre un onglet supprimé dans la Time Machine. Mettez à jour tous les appareils du partage. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.47 ou d'avant ?** La [2.0.4-beta.48](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.48) montre geste par geste ce que les autres ont fait en votre absence, et parcourt mille photos sans que l'image s'arrête. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.41 ou d'avant ?** La [2.0.4-beta.47](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.47) empêche un mot écrit dans une case de storyboard de se perdre à deux, rend ce qu'un autre écrivait quand on annule une suppression, et apporte le bouton « Ranger ». Mettez à jour tous les appareils du partage : un appareil resté sur une version d'avant peut encore effacer un de ces mots. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.39, de la beta.38 ou de la beta.37 ?** Elles pouvaient se figer, à la main comme par une IA : c'est réparé depuis la [2.0.4-beta.41](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.41), dont la page dit tout ce qu'elle a changé.

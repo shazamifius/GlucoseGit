@@ -694,8 +694,8 @@
   {
     "nom": "LOT-1 un échec ne compte pas",
     "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
-    "avant": "                Fait::Decodee((src, None, _, sorte)) => {\n                    self.changements += 1;\n",
-    "apres": "                Fait::Decodee((src, None, _, sorte)) => {\n",
+    "avant": "Fait::Decodee((src, Err(refus), _, sorte)) => {\n                    self.changements += 1;\n",
+    "apres": "Fait::Decodee((src, Err(refus), _, sorte)) => {\n",
     "cmd": [
       "cargo",
       "test",

@@ -192,6 +192,10 @@ impl GlucoseApp {
         } else {
             format!("{nombre} planches")
         };
+        let reserve = self.photos_moins_nettes(
+            &planches.store,
+            planches.vues.first().map_or(png::ECHELLE, |v| v.scale),
+        );
         let mut peintre = self.peintre_de_l_export();
         if planches.planche == Planche::Claire {
             peintre.theme = Theme::papier();
@@ -201,7 +205,8 @@ impl GlucoseApp {
         let travail =
             move |rangees: png::Avancee<'_>| ecrire(planches, peintre, (&ici, surface), rangees);
         let recu = png::lancer_le_travail(self.reveil_de_l_export(), travail);
-        self.attentes.export = Some(EnCours::new(recu, chemin, (total, resume)));
+        self.attentes.export =
+            Some(EnCours::new(recu, chemin, (total, resume)).avec_reserve(reserve));
     }
 }
 

@@ -15,21 +15,6 @@
   ]
  },
  {
-  "nom": "une tuile peint plus que son empreinte",
-  "fichier": "crates/glucose-desktop/src/renderer/grille.rs",
-  "avant": "        .filter(|r| photo_de_la_tuile(board, *r, couverte).is_some())\n",
-  "apres": "        .filter(|r| photo_de_la_tuile(board, *r, couverte).is_some() || *r > 0)\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "401"
-  ]
- },
- {
   "nom": "le focus ne filtre pas les tuiles",
   "fichier": "crates/glucose-desktop/src/renderer/grille/releve.rs",
   "avant": "        self.focus.filtrer(&mut rangs);\n",

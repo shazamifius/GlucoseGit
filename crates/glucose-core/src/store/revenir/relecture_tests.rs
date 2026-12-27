@@ -129,3 +129,15 @@ fn relire_407_sans_absence_une_seule_lecture() {
     assert_eq!(commun, relue.la_bas.projet);
     assert!(autrement.is_none());
 }
+
+/// **Reprise, elle ne relit pas ce qu'elle a lu** : une lettre d'avant, même changée depuis, n'y passe plus.
+#[test]
+fn relire_407_reprise_elle_part_d_ou_elle_en_etait() {
+    let (_, base, mut gestes) = cinq_lettres();
+    let mut relue = Relecture::depuis(&base, None);
+    relue.suivre(&gestes[..2], u64::MAX);
+    let lue = relue.la_bas.projet.clone();
+    gestes[0].1 = gestes[4].1.clone();
+    relue.suivre(&gestes[..2], u64::MAX);
+    assert_eq!(relue.la_bas.projet, lue);
+}

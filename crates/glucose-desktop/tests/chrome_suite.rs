@@ -28,7 +28,7 @@ const TELEPHONE: (u32, u32) = (1080, 1800);
 const ECART_COURANT: u8 = 3;
 
 /// Un téléphone debout, à l'échelle du sien, le rail déplié.
-fn au_telephone() -> UiState {
+fn sur_petit_ecran() -> UiState {
     let mut ui = UiState::new();
     ui.scale_factor = 2.75;
     ui.rail = Rail {
@@ -55,7 +55,7 @@ fn par_le_processeur(store: &Store) -> Pixmap {
     Renderer::new().render(
         &mut image.as_mut(),
         store,
-        &mut au_telephone(),
+        &mut sur_petit_ecran(),
         SceneOverlay::sans_rien(&guides),
         Pointer { x: -1.0, y: -1.0 },
         Regard::immobile(),
@@ -72,7 +72,7 @@ fn par_la_carte(store: &Store) -> Option<(Pixmap, Confie)> {
         &mut dessous.as_mut(),
         &mut dessus.as_mut(),
         store,
-        (&mut au_telephone(), Pointer { x: -1.0, y: -1.0 }),
+        (&mut sur_petit_ecran(), Pointer { x: -1.0, y: -1.0 }),
         SceneOverlay::sans_rien(&guides),
         Regard::immobile(),
     );

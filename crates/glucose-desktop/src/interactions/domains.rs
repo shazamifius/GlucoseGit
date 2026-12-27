@@ -106,8 +106,7 @@ impl GlucoseApp {
 
     fn start_domain_rename(&mut self, id: &str) {
         let Some(domain) = self.store.domain(id) else {
-            self.ui
-                .show_toast("Ce domaine n'existe plus — le panneau vient d'être rafraîchi");
+            // Il n'est plus là : le panneau, refait, le montre.
             self.dock_manager.domains.reset();
             return;
         };

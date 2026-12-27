@@ -6,6 +6,7 @@
 //! après les gestes.
 
 use super::super::*;
+use crate::renderer::photo::lignes::Photo;
 use crate::renderer::photo::{Retour, Transit};
 
 /// Une photo de 512 × 384 aux pixels tous différents : ses premiers niveaux occupent des
@@ -590,4 +591,59 @@ fn test_photo_1_une_image_remise_deux_fois_ne_s_examine_qu_une() {
         Etat::Tenu,
         "l'écran le montre : il reste"
     );
+}
+
+/// **Lue en plus petit faute de mémoire, une photo se montre et ne se relit pas à chaque image**
+/// (LIGNES-1) ; la place revenue, son étage natif se relit.
+#[test]
+fn lignes_1_l_etage_qui_manque_se_relit_quand_la_place_revient() {
+    let src = grande_photo("lignes-etage.png");
+    let octets = std::fs::read(&src).expect("la photo témoin");
+    let lue_des_le_second = |demande: u64| {
+        let photo = Photo::ouvrir(&octets, Some(image::ImageFormat::Png)).expect("un PNG");
+        let pyramide = photo.pyramide(1).expect("lue");
+        pyramide.commencee_a(1, Some(demande))
+    };
+    let mut magasin = Magasin::nouveau();
+    magasin.ouvrir();
+    let jamais = lue_des_le_second(u64::MAX);
+    magasin.accueillir(src.clone(), jamais, Duration::ZERO, false);
+    for _ in 0..3 {
+        une_image(&mut magasin, montree_a(512.0, &src));
+        assert_eq!(magasin.en_travail(), 0);
+        assert_eq!(magasin.original(&src), Some(Original::TropGrand));
+        let tenu = magasin.cache[&src].pyramide.meilleur_pour(512.0);
+        assert_eq!(tenu.map(|(facteur, _)| facteur), Some(2), "elle se montre");
+    }
+
+    // Une autre fois : la même photo relue sans gagner d'étage en demanderait le double.
+    let mut magasin = Magasin::nouveau();
+    magasin.ouvrir();
+    magasin.accueillir(src.clone(), lue_des_le_second(0), Duration::ZERO, false);
+    let revenu = (0..1000).any(|_| {
+        une_image(&mut magasin, montree_a(512.0, &src));
+        magasin.original(&src) == Some(Original::Tenu)
+    });
+    assert!(revenu, "l'étage natif n'est jamais revenu");
+}
+
+/// **La mémoire va et vient autour du seuil** : relue sans gagner d'étage, une photo en demande le
+/// double la fois d'après. Un étage gagné remet le compte à zéro.
+#[test]
+fn lignes_1_relue_pour_rien_elle_en_demande_le_double() {
+    let octets = std::fs::read(grande_photo("lignes-seuil.png")).expect("la photo témoin");
+    let lue = |rang: usize| {
+        let photo = Photo::ouvrir(&octets, Some(image::ImageFormat::Png)).expect("un PNG");
+        let pyramide = photo.pyramide(rang).expect("lue");
+        pyramide.commencee_a(rang, Some(1_000 >> rang))
+    };
+    let mut magasin = Magasin::nouveau();
+    let mut demande = |rang: usize| {
+        magasin.accueillir("photo".into(), lue(rang), Duration::ZERO, false);
+        magasin.cache["photo"].pyramide.demande_pour(0)
+    };
+    assert_eq!(demande(2), Some(250));
+    assert_eq!(demande(2), Some(500));
+    assert_eq!(demande(2), Some(1_000));
+    assert_eq!(demande(1), Some(500), "un étage de gagné");
 }

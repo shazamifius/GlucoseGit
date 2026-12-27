@@ -65,6 +65,7 @@
 
 mod decodage;
 pub mod heic;
+pub mod lignes;
 mod niveau;
 pub(crate) mod orientation;
 mod pixels;
@@ -136,6 +137,9 @@ pub struct Pyramide {
     /// Atomique et non `Cell` : la composition se découpe en bandes sur plusieurs fils, qui
     /// empruntent la même pyramide en même temps.
     voulus: AtomicU64,
+    /// Commencée plus bas que sa taille native (LIGNES-1) : à quel étage, et ce que la machine
+    /// devrait laisser pour lire celui d'au-dessus.
+    au_dessus: Option<(usize, u64)>,
 }
 
 impl Pyramide {
@@ -204,13 +208,7 @@ impl Pyramide {
                 let (dw, dh) = dimensions_au_rang((dernier.largeur, dernier.hauteur), 1)?;
                 let mut suivant = Niveau::vide(dw, dh)?;
                 let rang = niveaux.len() - 1;
-                reduire_par_deux(
-                    dernier.vue()?,
-                    suivant.octets_mut()?,
-                    (dw, dh),
-                    natives,
-                    rang,
-                );
+                reduire_par_deux(dernier.vue()?, suivant.octets_mut()?, dw, natives, rang);
                 suivant
             };
             niveaux.push(suivant);
@@ -220,6 +218,7 @@ impl Pyramide {
             opaque,
             orientation: image::metadata::Orientation::NoTransforms,
             voulus: AtomicU64::new(0),
+            au_dessus: None,
         })
     }
 
@@ -500,6 +499,7 @@ impl Pyramide {
             opaque: a.opaque,
             orientation: a.orientation,
             voulus: AtomicU64::new(0),
+            au_dessus: None,
         })
     }
 

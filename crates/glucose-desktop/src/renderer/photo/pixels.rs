@@ -51,73 +51,89 @@ pub(super) fn premultiplier(rgba: &[u8], dest: &mut [u8]) {
 
 /// **Ce que couvre chaque colonne (ou rangée) d'un niveau**, en pixels natifs : `2^rang`,
 /// sauf la dernière, qui garde ce qui reste.
-fn couvertures(natif: u32, cote: u32, rang: usize) -> Vec<u64> {
+pub(super) fn couvertures(natif: u32, cote: u32, rang: usize) -> Vec<u64> {
     let pas = 1u64 << rang;
     (0..u64::from(cote))
         .map(|i| pas.min(u64::from(natif) - i * pas))
         .collect()
 }
 
-/// Réduit le niveau `source`, de rang `rang` d'une image aux dimensions `natives`, de moitié
-/// sur chaque côté : chaque pixel produit est la moyenne de ses (au plus) quatre sources,
-/// **pondérées par la surface native qu'elles couvrent** (MOYENNE-1), arrondie au plus proche.
+/// Réduit deux rangées voisines d'un niveau de rang `rang` en une rangée du suivant : chaque pixel
+/// produit est la moyenne de ses (au plus) quatre sources, **pondérées par la surface native
+/// qu'elles couvrent** (MOYENNE-1), arrondie au plus proche. La dernière rangée d'une hauteur
+/// impaire est seule : `bas` est absente.
 ///
-/// Les côtés impairs sont arrondis vers le haut : le dernier pixel d'une ligne impaire n'a pas
-/// de voisin de droite, et la moyenne porte sur ce qui existe.
+/// `cx` dit ce que couvre chaque colonne, `cy` ce que couvrent les deux rangées. Les côtés impairs
+/// sont arrondis vers le haut : le dernier pixel d'une ligne impaire n'a pas de voisin de droite,
+/// et la moyenne porte sur ce qui existe.
 ///
 /// La moyenne se fait sur les octets tels quels, donc sur des valeurs prémultipliées en sRGB.
 /// C'est ce que fait déjà le filtre bilinéaire du rasteriseur : le niveau réduit et la
 /// réduction à la volée sont ainsi cohérents entre eux, ce qui est ce qui compte ici.
+///
+/// **La seule réduction de Glucose** (LIGNES-1) : une photo lue au fil de ses lignes et une image
+/// tenue entière passent ici, et donnent donc les mêmes points.
+pub(super) fn reduire_deux_rangees(
+    (haut, bas): (&[u8], Option<&[u8]>),
+    dst: &mut [u8],
+    cx: &[u64],
+    cy: (u64, u64),
+    rang: usize,
+) {
+    let pas = 1u64 << rang;
+    let (haut, _) = haut.as_chunks::<4>();
+    let bas = bas.map(|b| b.as_chunks::<4>().0);
+    let (sorties, _) = dst.as_chunks_mut::<4>();
+    // Un bloc **entier** — quatre sources qui couvrent chacune `2^rang` de côté — se moyenne sans
+    // poids : ils sont tous égaux. Seuls la dernière colonne et la dernière rangée en demandent.
+    let entiers = match bas {
+        Some(bas) if cy == (pas, pas) => {
+            let n = cx.iter().take_while(|&&c| c == pas).count() / 2;
+            let blocs = haut.as_chunks::<2>().0.iter().zip(bas.as_chunks::<2>().0);
+            for (([a, b], [c, d]), px) in blocs.zip(sorties.iter_mut()).take(n) {
+                *px = std::array::from_fn(|i| {
+                    let s = u32::from(a[i]) + u32::from(b[i]) + u32::from(c[i]) + u32::from(d[i]);
+                    ((s + 2) >> 2) as u8
+                });
+            }
+            n
+        }
+        _ => 0,
+    };
+    for (x, px) in sorties.iter_mut().enumerate().skip(entiers) {
+        let mut somme = [0u64; 4];
+        let mut poids = 0u64;
+        for (rangee, poids_y) in [(Some(haut), cy.0), (bas, cy.1)] {
+            let Some(rangee) = rangee else { continue };
+            for (source, &poids_x) in rangee.iter().zip(cx).skip(2 * x).take(2) {
+                let p = poids_x * poids_y;
+                for (s, &c) in somme.iter_mut().zip(source) {
+                    *s += p * u64::from(c);
+                }
+                poids += p;
+            }
+        }
+        *px = somme.map(|s| ((s + poids / 2) / poids.max(1)) as u8);
+    }
+}
+
+/// Réduit le niveau `source`, de rang `rang` d'une image aux dimensions `natives`, de moitié sur
+/// chaque côté, rangée par rangée ([`reduire_deux_rangees`]).
 pub(super) fn reduire_par_deux(
     source: PixmapRef<'_>,
     dst: &mut [u8],
-    (dw, dh): (u32, u32),
+    dw: u32,
     natives: (u32, u32),
     rang: usize,
 ) {
     let (sw, sh) = (source.width(), source.height());
-    let (cx, cy) = (
-        couvertures(natives.0, sw, rang),
-        couvertures(natives.1, sh, rang),
-    );
-    let src = source.data();
-    // Un bloc **entier** — quatre sources qui couvrent chacune `2^rang` de côté — se moyenne
-    // sans poids : ils sont tous égaux. Seuls la dernière colonne et la dernière rangée
-    // peuvent en demander.
-    let pas = 1u64 << rang;
-    let entier = |c: &[u64], i: u32| c.get(2 * i as usize + 1).is_some_and(|&d| d == pas);
-    for y in 0..dh {
-        let rangee_entiere = entier(&cy, y);
-        for x in 0..dw {
-            let j = ((y * dw + x) * 4) as usize;
-            if rangee_entiere && entier(&cx, x) {
-                let (i, k) = (((2 * y * sw + 2 * x) * 4) as usize, (sw * 4) as usize);
-                for c in 0..4 {
-                    let s = u32::from(src[i + c])
-                        + u32::from(src[i + 4 + c])
-                        + u32::from(src[i + k + c])
-                        + u32::from(src[i + k + 4 + c]);
-                    dst[j + c] = ((s + 2) >> 2) as u8;
-                }
-                continue;
-            }
-            let mut somme = [0u64; 4];
-            let mut poids = 0u64;
-            for (ox, oy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-                let (sx, sy) = (x * 2 + ox, y * 2 + oy);
-                if sx >= sw || sy >= sh {
-                    continue;
-                }
-                let p = cx[sx as usize] * cy[sy as usize];
-                let i = ((sy * sw + sx) * 4) as usize;
-                for c in 0..4 {
-                    somme[c] += p * u64::from(src[i + c]);
-                }
-                poids += p;
-            }
-            for c in 0..4 {
-                dst[j + c] = ((somme[c] + poids / 2) / poids) as u8;
-            }
-        }
+    let cx = couvertures(natives.0, sw, rang);
+    let cy = couvertures(natives.1, sh, rang);
+    let paires = source.data().chunks(sw as usize * 8).zip(cy.chunks(2));
+    for ((paire, cy), sortie) in paires.zip(dst.chunks_exact_mut(dw as usize * 4)) {
+        let (haut, bas) = paire.split_at(sw as usize * 4);
+        let bas = (!bas.is_empty()).then_some(bas);
+        let cy = (cy[0], cy.get(1).copied().unwrap_or(0));
+        reduire_deux_rangees((haut, bas), sortie, &cx, cy, rang);
     }
 }

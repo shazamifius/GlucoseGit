@@ -29,7 +29,7 @@ fn dans_un_dossier(nom: &str) -> Store {
 }
 
 /// Le rail déplié d'un téléphone.
-fn au_telephone() -> UiState {
+fn sur_petit_ecran() -> UiState {
     let mut ui = UiState::new();
     ui.scale_factor = 2.75;
     ui.rail = super::super::rail::Rail {
@@ -68,7 +68,7 @@ fn ordre(store: &Store, ui: &mut UiState) -> Vec<&'static str> {
 #[test]
 fn test_l_ordre_de_la_chrome() {
     let store = dans_un_dossier("Recherches");
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     assert_eq!(
         ordre(&store, &mut ui),
         [
@@ -97,7 +97,7 @@ fn test_l_ordre_de_la_chrome() {
 fn test_la_carte_recoit_la_chrome_dans_l_ordre_et_sans_copie() {
     let (typo, theme) = kit();
     let store = dans_un_dossier("Recherches");
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     let dehors = Pointer { x: -1.0, y: -1.0 };
     let confiee = ChromeConfiee::de(
         &store,

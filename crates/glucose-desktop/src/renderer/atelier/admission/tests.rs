@@ -158,7 +158,7 @@ fn jpeg((l, h): (u32, u32), uni: bool) -> Vec<u8> {
 fn memoire_405_un_jpeg_reduit_a_son_debut_ne_reserve_rien() {
     let taille = (2_048, 2_048);
     let porte = Admission::avec(|| None);
-    let lit = |octets: &[u8]| super::super::decoder_les_octets(octets, &porte).is_some();
+    let lit = |octets: &[u8]| super::super::decoder_les_octets(octets, &porte).is_ok();
     let (uni, photo) = (jpeg(taille, true), jpeg(taille, false));
     assert!(lit(&uni), "d'une seule couleur, entier");
     assert!(lit(&photo), "une photo, entière");
@@ -189,4 +189,80 @@ fn memoire_405_un_jpeg_arithmetique_ne_se_juge_pas_au_bit() {
         !porte_ses_carres(&[0xFF, 0xD8, 0xFF, 0xC4, 0, 11], (4_096, 4_096)),
         "une table n'en est pas un"
     );
+}
+
+/// **Au premier étage qui tient** dans la part d'un cache, cinq cents octets ici ; et ce qu'il
+/// faudrait pour celui d'au-dessus : le double de ce qu'il demande.
+#[test]
+fn lignes_1_une_photo_commence_au_premier_etage_qui_tient() {
+    let p = porte(mille);
+    let lue = |pics: &[u64]| p.au_premier_etage(pics, |rang, manque| Some((rang, manque)));
+    assert_eq!(lue(&[500, 125, 31]), Ok((0, None)));
+    assert_eq!(lue(&[501, 125, 31]), Ok((1, Some(1_002))));
+    assert_eq!(lue(&[8_000, 2_000, 500]), Ok((2, Some(4_000))));
+    // Rien ne tient dans la part, le dernier tient dans ce qui reste.
+    assert_eq!(lue(&[1_000]), Ok((0, None)));
+    assert_eq!(lue(&[1_001]), Err(Refus::TropGrande(1_001)));
+    assert_eq!(p.en_vol(), 0);
+    let sans_mesure = porte(|| None);
+    assert_eq!(
+        sans_mesure.au_premier_etage(&[u64::MAX], |rang, _| Some(rang)),
+        Ok(0)
+    );
+    assert_eq!(
+        p.au_premier_etage(&[1], |_, _| None::<()>),
+        Err(Refus::Illisible)
+    );
+}
+
+/// **Un voisin qui se décode ne la fait pas lire en plus petit** : elle attend qu'il finisse.
+#[test]
+fn lignes_1_un_voisin_ne_la_reduit_pas() {
+    let p = porte(mille);
+    let voisin = decoder(p, 400);
+    assert_eq!(voisin.entre.recv_timeout(ENTRER), Ok(400));
+    let (dire, lue) = channel();
+    let photo = std::thread::spawn(move || {
+        let _ = dire.send(p.au_premier_etage(&[450, 112], |rang, _| Some(rang)));
+    });
+    assert!(lue.recv_timeout(RESTER_DEHORS).is_err(), "elle attend");
+    voisin.finir();
+    assert_eq!(lue.recv_timeout(ENTRER), Ok(Ok(0)), "en entier");
+    photo.join().expect("finie");
+}
+
+/// **De bout en bout** : la même photo, sur une machine serrée, commence plus bas, garde sa taille
+/// native et les mêmes points ; sur une machine pleine, elle le dit.
+#[test]
+fn lignes_1_sur_une_machine_serree_les_memes_points_en_moins() {
+    // Une photo de 512 × 512 : 1,4 Mo de pyramide, dont un pour l'étage natif.
+    fn serree() -> Option<Memoire> {
+        Some(Memoire {
+            totale: 100_000_000,
+            disponible: 2_000_000,
+        })
+    }
+    fn pleine() -> Option<Memoire> {
+        Some(Memoire {
+            disponible: 100_000,
+            ..serree()?
+        })
+    }
+    let octets = jpeg((512, 512), true);
+    let lire = |machine| super::super::decoder_les_octets(&octets, &Admission::avec(machine));
+    let (entiere, reduite) = (lire(|| None).expect("lue"), lire(serree).expect("lue"));
+    assert!(entiere.entiere() && !reduite.entiere());
+    assert_eq!(reduite.dimensions_natives(), (512, 512));
+    assert!(reduite.native().is_none());
+    let besoin = reduite.demande_pour(0).expect("son étage natif manque");
+    assert!((2_000_001..4_000_000).contains(&besoin), "{besoin}");
+    assert_eq!(reduite.demande_pour(1), None);
+    assert_eq!(entiere.demande_pour(0), None);
+    for facteur in [2, 4, 512] {
+        let points = |p: &crate::renderer::photo::Pyramide| {
+            p.niveau(facteur).map(|n| n.data().to_vec()).expect("tenu")
+        };
+        assert_eq!(points(&entiere), points(&reduite), "réduite {facteur} fois");
+    }
+    assert!(matches!(lire(pleine), Err(Refus::TropGrande(_))));
 }

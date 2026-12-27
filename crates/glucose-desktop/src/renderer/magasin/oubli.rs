@@ -44,6 +44,7 @@ impl Magasin {
         self.oublier(src);
         self.introuvables.remove(src);
         self.illisibles.remove(src);
+        self.trop_grandes.remove(src);
         self.videos.remove(src);
         self.videos_muettes.remove(src);
     }

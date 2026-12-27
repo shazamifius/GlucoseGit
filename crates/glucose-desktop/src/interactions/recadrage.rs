@@ -41,6 +41,7 @@
 //! l'image où le dernier est revenu.
 
 use crate::app::GlucoseApp;
+use crate::renderer::magasin::Original;
 use glucose_core::bordures;
 use glucose_core::report::Vue;
 use glucose_core::types::Recadrage;
@@ -78,7 +79,7 @@ impl GlucoseApp {
             .collect();
         let en_route = fichiers
             .iter()
-            .filter(|src| self.renderer.magasin.original_tenu(src) == Some(false))
+            .filter(|src| self.renderer.magasin.original(src) == Some(Original::EnRoute))
             .count();
         if en_route > 0 {
             return;
@@ -96,7 +97,15 @@ impl GlucoseApp {
             .iter()
             .filter_map(|id| Some((id.clone(), self.bandes_de(&board, id)?)))
             .collect();
-        let sans_pixels = ids.len() - decisions.len();
+        // Lu en plus petit, un original trop grand n'a pas de bandes au pixel près : il ne se recadre pas, et cela se dit.
+        let trop_grandes = ids
+            .iter()
+            .filter(|id| {
+                let src = self.store.image(&board, id).and_then(|i| i.src.clone());
+                src.is_some_and(|s| self.renderer.magasin.original(&s) == Some(Original::TropGrand))
+            })
+            .count();
+        let sans_pixels = (ids.len() - decisions.len()).saturating_sub(trop_grandes);
 
         self.store.begin_live_edit();
         let mut changees = 0usize;
@@ -113,8 +122,9 @@ impl GlucoseApp {
 
         self.ui.show_toast(compte_rendu(
             changees,
-            ids.len() - changees - sans_pixels,
+            ids.len() - changees - sans_pixels - trop_grandes,
             sans_pixels,
+            trop_grandes,
         ));
         self.sonder();
     }
@@ -182,7 +192,12 @@ pub struct LotDeBordures {
 }
 
 /// Ce qu'un lot a donné, en une phrase — pure, donc testable sans fenêtre.
-fn compte_rendu(changees: usize, deja_nettes: usize, sans_pixels: usize) -> String {
+fn compte_rendu(
+    changees: usize,
+    deja_nettes: usize,
+    sans_pixels: usize,
+    trop_grandes: usize,
+) -> String {
     let s = |n: usize| if n > 1 { "s" } else { "" };
     let mut parts = Vec::new();
     if changees > 0 {
@@ -199,6 +214,12 @@ fn compte_rendu(changees: usize, deja_nettes: usize, sans_pixels: usize) -> Stri
         parts.push(format!(
             "{sans_pixels} pas encore décodée{}",
             s(sans_pixels)
+        ));
+    }
+    if trop_grandes > 0 {
+        parts.push(format!(
+            "{trop_grandes} trop grande{} pour la mémoire de cet appareil",
+            s(trop_grandes)
         ));
     }
     if parts.is_empty() {

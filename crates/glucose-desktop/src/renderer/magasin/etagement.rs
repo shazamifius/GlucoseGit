@@ -3,6 +3,7 @@
 //! Extrait de [`super`], à six cent quinze lignes quand PHOTO-1 y a ajouté le numéro des images :
 //! ici ce que chaque niveau devient, là-bas ce que le magasin tient.
 
+use super::super::atelier::admission::de_la_machine;
 use super::super::atelier::{Atelier, Deplacement};
 use super::super::photo::{Etat, Transit};
 use super::{Entree, Magasin};
@@ -73,7 +74,9 @@ fn examiner(
             Etat::Offert => garder,
             Etat::Tenu => !garder && entree.pyramide.offrable(rang),
             Etat::Perdu => {
-                redecoder |= garder;
+                // Lue en plus petit faute de place : l'étage se redemande quand la place revient.
+                let demande = entree.pyramide.demande_pour(rang);
+                redecoder |= garder && demande.is_none_or(|o| de_la_machine().laisse(o));
                 false
             }
             Etat::EnChemin => false,

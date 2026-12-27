@@ -199,6 +199,8 @@ pub struct EnCours {
     pub chemin: PathBuf,
     total: u32,
     resume: String,
+    /// Ce qui sortira moins net, faute de mémoire : dit pendant, et à la fin.
+    reserve: Option<String>,
     /// Les rangées écrites, à la dernière nouvelle relevée.
     ecrites: u32,
 }
@@ -214,8 +216,14 @@ impl EnCours {
             chemin,
             total,
             resume,
+            reserve: None,
             ecrites: 0,
         }
+    }
+
+    /// Le même, avec ce qu'il n'écrira pas à sa pleine taille.
+    pub fn avec_reserve(self, reserve: Option<String>) -> Self {
+        Self { reserve, ..self }
     }
 
     /// Le nom de son fichier : « tableau.png ».
@@ -223,6 +231,10 @@ impl EnCours {
         self.chemin
             .file_name()
             .map_or_else(|| "l'image".into(), |n| n.to_string_lossy().into_owned())
+    }
+
+    fn la_reserve(&self) -> String {
+        (self.reserve.as_ref()).map_or_else(String::new, |r| format!(". {r}"))
     }
 
     /// Où il en est : « 42 % ».
@@ -404,11 +416,13 @@ impl GlucoseApp {
     pub(crate) fn lancer_l_image(&mut self, scene: Scene, chemin: PathBuf) {
         let resume = format!("{} × {} pixels", scene.largeur, scene.hauteur);
         let total = scene.hauteur;
+        let reserve = self.photos_moins_nettes(&scene.store, scene.vue.scale);
         let (peintre, surface) = (self.peintre_de_l_export(), self.surface_d_une_bande());
         let ici = chemin.clone();
         let travail = move |rangees: Avancee<'_>| ecrire(scene, peintre, &ici, surface, rangees);
         let recu = lancer_le_travail(self.reveil_de_l_export(), travail);
-        self.attentes.export = Some(EnCours::new(recu, chemin, (total, resume)));
+        let en_cours = EnCours::new(recu, chemin, (total, resume));
+        self.attentes.export = Some(en_cours.avec_reserve(reserve));
         self.dire_l_avancee(0, total);
     }
 
@@ -448,7 +462,7 @@ impl GlucoseApp {
             return;
         };
         let (nouvelles, total) = (export.nouvelles(), export.total);
-        let (resume, nom) = (export.resume.clone(), export.nom());
+        let (resume, nom, reserve) = (export.resume.clone(), export.nom(), export.la_reserve());
         let mut faites = None;
         for nouvelle in nouvelles {
             match nouvelle {
@@ -460,7 +474,7 @@ impl GlucoseApp {
                     }
                     self.ui.show_toast(match fin {
                         Ok(octets) => format!(
-                            "{nom} exporté — {resume}, {}",
+                            "{nom} exporté — {resume}, {}{reserve}",
                             crate::persist::human_size(octets as usize)
                         ),
                         Err(e) => format!("L'export n'a pas pu s'écrire : {e}"),
@@ -479,12 +493,14 @@ impl GlucoseApp {
 
     /// Où en est l'export : la part des rangées écrites — au départ, zéro.
     pub(crate) fn dire_l_avancee(&mut self, ecrites: u32, total: u32) {
+        let reserve = (self.attentes.export.as_ref()).map_or_else(String::new, EnCours::la_reserve);
         self.ui
-            .show_toast(format!("Export : {}", pourcent(ecrites, total)));
+            .show_toast(format!("Export : {}{reserve}", pourcent(ecrites, total)));
     }
 }
 
 pub mod arreter;
+mod moins_nettes;
 pub mod taille;
 
 #[cfg(test)]

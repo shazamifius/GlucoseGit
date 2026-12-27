@@ -63,9 +63,14 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Revenir dans un canevas partagé fige l'image un moment.** Un instant d'habitude ; plus de dix secondes sur un appareil lent,
   après un mois très chargé. Glucose le dit. Fermé pendant ce temps, il ne perd rien : il recommence à l'ouverture suivante.
   *En attendant* : laissez-le finir.
-- **Une image abîmée, ou fabriquée exprès, peut encore prendre beaucoup de mémoire.** Au téléphone, le système pourrait alors
-  fermer Glucose. Vos photos ordinaires ne sont pas concernées.
-  *En attendant* : ne posez pas d'image venue d'un inconnu, et ne donnez vos codes qu'à des gens de confiance.
+- **Un fichier abîmé sur un appareil peut retirer un bloc chez les autres.** Si un défaut fait disparaître un bloc du document
+  d'un seul appareil, ce bloc disparaît aussi chez les autres quand cet appareil revient dans le canevas partagé. Vu dans nos
+  essais, jamais ailleurs à notre connaissance. La réparation est écrite et arrive.
+  *En attendant* : le bloc se retrouve dans la Time Machine de ceux chez qui il était (`Ctrl+H`).
+- **Une très grande photo peut s'afficher moins nette.** Quand la mémoire de l'appareil ne la tient pas en entier, Glucose la
+  montre en plus petit ; un WebP ou un JPEG « progressif » géant peut ne pas s'afficher du tout, et son cadre le dit.
+  *En attendant* : rien n'est perdu, le document la garde entière. Fermez d'autres applications, ou ouvrez-le sur un
+  appareil qui a plus de mémoire.
 - **Un fichier texte de plus de 100 000 octets n'entre qu'en partie.** Déposé dans Glucose, il est coupé là, et la
   carte le dit sous son titre. Le fichier du disque ne change pas.
   *En attendant* : coupez-le en plusieurs fichiers.

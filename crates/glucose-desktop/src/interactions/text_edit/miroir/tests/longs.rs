@@ -67,7 +67,7 @@ fn test_clavier_4_une_lettre_entre_dans_un_texte_plus_long_que_le_tampon() {
         assert_eq!(texte.len(), octets);
         for ou in [0, octets / 2, octets] {
             let ou = pres_de(&texte, ou);
-            let (mut app, faux) = au_telephone(&texte, 0.0);
+            let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
             choisir(&mut app, ou, ou);
             accorder(&mut app, &faux);
             commettre(&faux, 0, "é");
@@ -86,7 +86,7 @@ fn test_clavier_4_le_bord_ne_coupe_ni_un_accent_ni_un_emoji() {
         for decalage in 0..4 {
             let texte = "a".repeat(decalage) + &motif.repeat(99_000 / motif.len());
             let ou = pres_de(&texte, 50_000);
-            let (mut app, faux) = au_telephone(&texte, 0.0);
+            let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
             choisir(&mut app, ou, ou);
             accorder(&mut app, &faux);
             assert!(!faux.tient().texte.is_empty(), "le clavier tient sa part");
@@ -104,7 +104,7 @@ fn test_clavier_4_corriger_dicter_effacer_au_milieu_d_un_long_texte() {
     let ou = pres_de(&texte, 50_000);
     let texte = [&texte[..ou], " bonjoue", &texte[ou..]].concat();
     let fin = ou + " bonjoue".len();
-    let (mut app, faux) = au_telephone(&texte, 0.0);
+    let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
     choisir(&mut app, fin, fin);
     accorder(&mut app, &faux);
     commettre(&faux, 7, "bonjour");
@@ -122,7 +122,7 @@ fn test_clavier_4_corriger_dicter_effacer_au_milieu_d_un_long_texte() {
 fn test_clavier_4_la_fenetre_suit_la_frappe_et_l_effacement() {
     let texte = long(99_000);
     let ou = pres_de(&texte, 50_000);
-    let (mut app, faux) = au_telephone(&texte, 0.0);
+    let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
     choisir(&mut app, ou, ou);
     accorder(&mut app, &faux);
     let mot = "des mots écrits d'un trait, comme une phrase que l'on dicte sans s'arrêter ";
@@ -146,7 +146,7 @@ fn test_clavier_4_la_fenetre_suit_la_frappe_et_l_effacement() {
 #[test]
 fn test_clavier_4_le_clavier_voit_toujours_une_marge_de_chaque_cote() {
     let texte = long(99_000);
-    let (mut app, faux) = au_telephone(&texte, 0.0);
+    let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
     // Du début vers le milieu, puis de la fin : la fenêtre n'y est coupée que d'un côté.
     for ou in [100, 8_000, 50_000, 57_000, 98_900, 91_000] {
         let ou = pres_de(&texte, ou);
@@ -168,7 +168,7 @@ fn test_clavier_4_tout_selectionner_puis_effacer_efface_tout() {
         let texte = long(octets);
         for mots in ["", "p", &texte[..pres_de(&texte, 2_900)]] {
             for (a, b) in [(0, octets), (octets, 0)] {
-                let (mut app, faux) = au_telephone(&texte, 0.0);
+                let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
                 choisir(&mut app, a, b);
                 accorder(&mut app, &faux);
                 commettre(&faux, 0, mots);
@@ -188,7 +188,7 @@ fn test_clavier_4_tout_selectionner_puis_effacer_efface_tout() {
 fn test_clavier_4_ce_qui_remplace_une_longue_selection_n_en_garde_pas_le_milieu() {
     let texte = long(99_000);
     for debut in [true, false] {
-        let (mut app, faux) = au_telephone(&texte, 0.0);
+        let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
         choisir(&mut app, 0, texte.len());
         accorder(&mut app, &faux);
         let vu = faux.tient().texte;
@@ -206,7 +206,7 @@ fn test_clavier_4_ce_qui_remplace_une_longue_selection_n_en_garde_pas_le_milieu(
 #[test]
 fn test_clavier_4_une_longue_selection_garde_son_milieu() {
     let texte = long(99_000);
-    let (mut app, faux) = au_telephone(&texte, 0.0);
+    let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
     choisir(&mut app, 0, texte.len());
     accorder(&mut app, &faux);
     let mut etat = faux.tient();
@@ -226,7 +226,7 @@ fn test_clavier_4_le_bout_de_la_fenetre_est_le_bout_du_texte() {
     let texte = long(99_000);
     let ou = pres_de(&texte, 50_000);
     let bouger = |de: usize, a: usize| {
-        let (mut app, faux) = au_telephone(&texte, 0.0);
+        let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
         choisir(&mut app, ou, ou);
         accorder(&mut app, &faux);
         let mut etat = faux.tient();
@@ -255,7 +255,7 @@ fn test_clavier_4_le_bout_de_la_fenetre_est_le_bout_du_texte() {
 #[test]
 fn test_clavier_5_passer_d_un_texte_court_a_un_long_n_efface_rien() {
     let texte = long(99_000);
-    let (mut app, faux) = au_telephone("court", 0.0);
+    let (mut app, faux) = sur_petit_ecran("court", 0.0);
     let board = app.store.project.active_board_id.clone();
     let carte = Annotation::text("long", 900.0, 0.0, &texte);
     app.store.add_annotation(&board, carte);
@@ -282,7 +282,7 @@ fn test_clavier_5_passer_d_un_texte_court_a_un_long_n_efface_rien() {
 /// second, et ce n'est pas un refus à dire.
 #[test]
 fn test_clavier_5_la_frappe_d_avant_n_entre_pas_dans_un_texte_qui_ressemble() {
-    let (mut app, faux) = au_telephone("le chat dort bien", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort bien", 0.0);
     let board = app.store.project.active_board_id.clone();
     let autre = "un chien dort bien";
     app.store
@@ -306,7 +306,7 @@ fn test_clavier_5_un_bord_coupe_qui_change_ne_remplace_rien() {
     let texte = long(99_000);
     let ou = pres_de(&texte, 50_000);
     for debut in [true, false] {
-        let (mut app, faux) = au_telephone(&texte, 0.0);
+        let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
         choisir(&mut app, ou, ou);
         accorder(&mut app, &faux);
         let vu = faux.tient().texte;
@@ -330,7 +330,7 @@ fn test_clavier_5_un_etat_illisible_ne_remplace_rien() {
         for rendu in ["", "tout autre chose", "\u{1F600}"] {
             for ou in [0, octets / 2, octets] {
                 let ou = pres_de(&texte, ou);
-                let (mut app, faux) = au_telephone(&texte, 0.0);
+                let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
                 choisir(&mut app, ou, ou);
                 accorder(&mut app, &faux);
                 let tenait = faux.tient();
@@ -353,7 +353,7 @@ fn test_clavier_5_apres_un_refus_la_lettre_suivante_entre() {
         for refus in [1, 2] {
             let texte = long(octets);
             let ou = pres_de(&texte, octets / 2);
-            let (mut app, faux) = au_telephone(&texte, 0.0);
+            let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
             choisir(&mut app, ou, ou);
             accorder(&mut app, &faux);
             for rendu in ["", "tout autre chose"].iter().take(refus) {
@@ -376,7 +376,7 @@ fn test_clavier_5_apres_un_refus_la_lettre_suivante_entre() {
 #[test]
 fn test_clavier_5_un_collage_trop_long_ne_detruit_rien() {
     let texte = long(5_000);
-    let (mut app, faux) = au_telephone(&texte, 0.0);
+    let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
     choisir(&mut app, 3_000, 3_000);
     accorder(&mut app, &faux);
     commettre(&faux, 0, &long(20_000));
@@ -395,7 +395,7 @@ fn test_clavier_5_un_collage_trop_long_ne_detruit_rien() {
 /// Remplacer tout ce qui est entre deux parenthèses ne laisse aucun mot, et c'est voulu.
 #[test]
 fn test_clavier_5_ce_qui_etait_selectionne_se_remplace() {
-    let (mut app, faux) = au_telephone("(deux mots)", 0.0);
+    let (mut app, faux) = sur_petit_ecran("(deux mots)", 0.0);
     choisir(&mut app, 1, 10);
     accorder(&mut app, &faux);
     commettre(&faux, 0, "x");
@@ -406,7 +406,7 @@ fn test_clavier_5_ce_qui_etait_selectionne_se_remplace() {
 /// Une dictée que le clavier compose encore se réécrit en entier ; un mot seul aussi.
 #[test]
 fn test_clavier_5_ce_que_le_clavier_compose_se_recrit_en_entier() {
-    let (mut app, faux) = au_telephone("", 0.0);
+    let (mut app, faux) = sur_petit_ecran("", 0.0);
     accorder(&mut app, &faux);
     faux.tenir(EtatDuClavier {
         texte: "bonsoir a tous".into(),
@@ -424,7 +424,7 @@ fn test_clavier_5_ce_que_le_clavier_compose_se_recrit_en_entier() {
 fn test_clavier_4_une_lettre_partie_pendant_que_la_fenetre_bouge_entre_a_sa_place() {
     let texte = long(99_000);
     let (ici, la) = (pres_de(&texte, 20_000), pres_de(&texte, 80_000));
-    let (mut app, faux) = au_telephone(&texte, 0.0);
+    let (mut app, faux) = sur_petit_ecran(&texte, 0.0);
     choisir(&mut app, ici, ici);
     accorder(&mut app, &faux);
     choisir(&mut app, la, la);
@@ -438,7 +438,7 @@ fn test_clavier_4_une_lettre_partie_pendant_que_la_fenetre_bouge_entre_a_sa_plac
 /// périmé, et ne défait pas le geste — ni ne se perd (🐞 334).
 #[test]
 fn test_clavier_5_un_etat_perime_ne_defait_pas_un_geste() {
-    let (mut app, faux) = au_telephone("le chat dort bien", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort bien", 0.0);
     choisir(&mut app, 0, 7);
     accorder(&mut app, &faux);
     app.apply_text_command(Command::Insert("un chien".into()), false);

@@ -10,6 +10,7 @@
 //! garde le cadre gris : il n'est pas introuvable.
 
 use super::Magasin;
+use crate::renderer::atelier::admission::{de_la_machine, Refus};
 use glucose_core::types::{AssetRef, BoardImage};
 
 /// **Ce que dit le cadre d'une image qui n'est pas là**, et s'il la dit introuvable — alors son
@@ -20,8 +21,10 @@ pub struct Cadre {
     pub introuvable: bool,
 }
 
-/// Une image dont les octets sont là, et que Glucose n'a pas pu lire : abîmée, ou trop grande. Court, pour tenir dans un petit cadre.
+/// Une image dont les octets sont là, et que Glucose n'a pas pu lire. Court, pour tenir dans un petit cadre.
 const ILLISIBLE: &str = "Image illisible";
+/// Une image entière et saine, que la mémoire ne tient pas ici : elle se verra sur un autre appareil, ou quand la place revient.
+const TROP_GRANDE: &str = "Image trop grande pour la mémoire de cet appareil";
 
 impl Magasin {
     /// **Une image n'a rien donné** : un échec, qui ne se redemande pas ; et, si son fichier
@@ -37,8 +40,35 @@ impl Magasin {
         self.echecs.insert(src);
     }
 
-    /// **Ses octets sont ici, et ne donnent pas d'image** : le cadre le dit, au lieu de l'attendre.
-    pub(super) fn constater_illisible(&mut self, src: &str) {
+    /// **Pourquoi cette image n'a rien donné** : le cadre le dit, au lieu de l'attendre.
+    pub(super) fn constater(&mut self, src: &str, refus: Refus) {
+        match refus {
+            Refus::Illisible => {
+                self.trop_grandes.remove(src);
+                self.constater_illisible(src);
+            }
+            Refus::TropGrande(octets) => {
+                self.illisibles.remove(src);
+                // Refusée une fois de plus, elle en demandera le double : jamais sans fin.
+                let deja = self.trop_grandes.get(src).copied().unwrap_or(0);
+                let demande = octets.max(deja.saturating_mul(2));
+                self.trop_grandes.insert(src.to_string(), demande);
+            }
+        }
+    }
+
+    /// **Trop grande tout à l'heure, elle tiendrait maintenant** : ce n'est plus un échec, elle se redemande. Le cadre garde sa
+    /// phrase jusqu'à ce qu'elle arrive : il ne clignote pas.
+    pub(super) fn retenter(&mut self, src: &str) -> bool {
+        let revient = (self.trop_grandes.get(src)).is_some_and(|&o| de_la_machine().laisse(o));
+        if revient {
+            self.echecs.remove(src);
+        }
+        revient
+    }
+
+    /// Ses octets sont ici, et ne donnent pas d'image.
+    fn constater_illisible(&mut self, src: &str) {
         let ici = match self.atelier.objets() {
             Some(o) => o.empreinte(src).is_some() || o.fichier(src).is_some_and(|f| f.is_file()),
             None => std::path::Path::new(src).is_file(),
@@ -71,6 +101,7 @@ impl Magasin {
                     Some(s) if self.echecs.contains(s) && self.illisibles.contains(s) => {
                         ILLISIBLE.into()
                     }
+                    Some(s) if self.trop_grandes.contains_key(s) => TROP_GRANDE.into(),
                     _ => self.libelle(src, &img.id),
                 },
                 introuvable: false,
@@ -152,6 +183,53 @@ mod tests {
             "oublié, il se redemande"
         );
         std::fs::remove_dir_all(&dossier).ok();
+    }
+
+    /// **Trop grande pour la mémoire qui reste** : le cadre le dit, elle ne se redemande pas sans cesse, et revient dès que la
+    /// place revient.
+    #[test]
+    fn lignes_1_trop_grande_elle_le_dit_et_revient_avec_la_place() {
+        let mut m = Magasin::nouveau();
+        let mut img = liee("enorme");
+        img.asset = None;
+        m.constater("enorme", Refus::TropGrande(u64::MAX));
+        m.echoue("enorme".into());
+        assert_eq!(m.cadre(&img).texte, TROP_GRANDE);
+        assert!(!m.retenter("enorme"));
+        assert!(
+            m.echecs.contains("enorme"),
+            "aucune machine n'en laisse autant"
+        );
+
+        m.trop_grandes.clear();
+        m.constater("enorme", Refus::TropGrande(0));
+        assert!(m.retenter("enorme"));
+        assert!(!m.echecs.contains("enorme"));
+        assert_eq!(
+            m.cadre(&img).texte,
+            TROP_GRANDE,
+            "en route, elle ne clignote pas"
+        );
+
+        m.echoue("abimee".into());
+        assert!(!m.retenter("abimee"), "un autre échec ne se redemande pas");
+    }
+
+    /// **La mémoire va et vient autour du seuil** : chaque essai raté en demande le double, une machine en laisse vite moins.
+    #[test]
+    fn lignes_1_trop_grande_elle_ne_se_relit_pas_sans_fin() {
+        let mut m = Magasin::nouveau();
+        let mut essais = 0;
+        loop {
+            m.constater("enorme", Refus::TropGrande(1));
+            m.echoue("enorme".into());
+            if !m.retenter("enorme") {
+                break;
+            }
+            essais += 1;
+            assert!(essais <= 64);
+        }
+        assert!(essais > 0, "elle revient quand la place est là");
     }
 
     #[test]

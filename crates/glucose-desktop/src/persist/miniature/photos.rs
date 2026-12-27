@@ -92,7 +92,7 @@ fn largeur_de_la_source(img: &BoardImage, echelle: f64) -> f32 {
 
 /// **Une photo décodée, dont ne reste que le niveau qu'on verra.**
 fn reduite(cle: &str, largeur: f32, objets: &Objets) -> Option<Pyramide> {
-    let entiere = decoder(cle, Some(objets), admission::de_la_machine())?;
-    let niveau = entiere.niveau_pour(largeur)?.to_owned();
+    let lue = decoder(cle, Some(objets), admission::de_la_machine()).ok()?;
+    let niveau = lue.meilleur_pour(largeur)?.1.to_owned();
     Some(Pyramide::nouvelle(niveau))
 }

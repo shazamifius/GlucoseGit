@@ -55,7 +55,7 @@ fn prete(geste: Geste) -> (GlucoseApp, Faux) {
     } else {
         "le chat dort ici"
     };
-    let (mut app, faux) = au_telephone(texte, 0.0);
+    let (mut app, faux) = sur_petit_ecran(texte, 0.0);
     let ou = if geste == Geste::Glisser {
         3 * MARGE
     } else {

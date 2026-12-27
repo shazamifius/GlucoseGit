@@ -34,6 +34,14 @@
 //! de la machine est désormais refusé** : même seul, il ne tiendrait pas. Le seuil n'est pas un
 //! nombre : c'est la machine (`Memoire::totale`, pas ce qui est libre — une photo qui tiendrait
 //! sur la machine vidée garde sa chance, comme avant).
+//!
+//! # Une photo trop grande commence plus bas
+//!
+//! Entre ce qui reste et toute la mémoire, seul, un décodage passait encore — et prenait tout : un
+//! téléphone de 2,5 Go y gardait 6 Mo (fiche 609). Une photo se lit désormais **au premier étage
+//! qui tient** dans la part d'un cache ([`Admission::au_premier_etage`]) : c'est celle du magasin,
+//! qui n'aurait pas pu garder davantage. Celle qui ne se lit qu'entière passe tant qu'elle tient
+//! dans ce qui reste ; au-delà, elle attend que la mémoire revienne, et l'écran le dit.
 
 use crate::memoire::Memoire;
 use std::sync::{Condvar, Mutex, PoisonError};
@@ -45,6 +53,15 @@ pub struct Admission {
     /// Ce que la machine dit d'elle-même : le système pour l'atelier, une valeur choisie pour
     /// une épreuve — la règle se prouve sur des nombres fixés.
     machine: fn() -> Option<Memoire>,
+}
+
+/// **Pourquoi une image n'a rien donné.**
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refus {
+    /// Son fichier manque, ou ses octets ne sont pas une image que Glucose lit.
+    Illisible,
+    /// La machine ne la tiendrait pas : ce qu'elle devrait laisser pour qu'on y revienne.
+    TropGrande(u64),
 }
 
 /// **Un décodage admis** : ses octets restent comptés tant qu'il vit, et sa fin réveille ceux
@@ -106,6 +123,65 @@ impl Admission {
                 .wait(en_vol)
                 .unwrap_or_else(PoisonError::into_inner);
         }
+    }
+
+    /// **Fait `travail` au premier étage qui tient**, sachant ce que chacun demanderait, du plus
+    /// grand au plus petit, et lui dit lequel, et ce qu'il faudrait pour celui d'au-dessus.
+    ///
+    /// L'étage natif attend, comme partout, que les autres finissent : on ne lit pas en plus petit
+    /// pour une affaire de voisins. Seule, l'image prend le premier qui tient dans la part d'un
+    /// cache ; à défaut, le dernier s'il tient dans tout ce qui reste.
+    pub fn au_premier_etage<T>(
+        &self,
+        pics: &[u64],
+        travail: impl FnOnce(usize, Option<u64>) -> Option<T>,
+    ) -> Result<T, Refus> {
+        let (rang, _admis) = self.entrer_a(pics)?;
+        // Une part est la moitié de ce qui reste.
+        let au_dessus = rang.checked_sub(1).map(|r| pics[r].saturating_mul(2));
+        travail(rang, au_dessus).ok_or(Refus::Illisible)
+    }
+
+    fn entrer_a(&self, pics: &[u64]) -> Result<(usize, Jeton<'_>), Refus> {
+        let (Some(&natif), Some(&dernier)) = (pics.first(), pics.last()) else {
+            return Err(Refus::Illisible);
+        };
+        let mut en_vol = self.en_vol.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            let machine = (self.machine)();
+            let part = machine.map_or(u64::MAX, |m| m.part_pour_un_cache());
+            let rang = if en_vol.saturating_add(natif) <= part {
+                Some(0)
+            } else if *en_vol > 0 {
+                None
+            } else if let Some(rang) = pics.iter().position(|&p| p <= part) {
+                Some(rang)
+            } else if machine.is_none_or(|m| dernier <= m.disponible) {
+                Some(pics.len() - 1)
+            } else {
+                return Err(Refus::TropGrande(dernier));
+            };
+            if let Some(rang) = rang {
+                *en_vol += pics[rang];
+                let octets = pics[rang];
+                return Ok((
+                    rang,
+                    Jeton {
+                        admission: self,
+                        octets,
+                    },
+                ));
+            }
+            en_vol = self
+                .libere
+                .wait(en_vol)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
+    }
+
+    /// La machine laisse-t-elle autant, maintenant ? Oui, si elle ne le dit pas.
+    pub fn laisse(&self, octets: u64) -> bool {
+        (self.machine)().is_none_or(|m| octets <= m.disponible)
     }
 
     /// Ce que les décodages admis tiennent en ce moment.

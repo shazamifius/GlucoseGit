@@ -17,7 +17,7 @@ impl Magasin {
             match fait {
                 // La pyramide arrive **faite** : il ne reste ici qu'un déplacement de
                 // pointeurs. La construire ici coûtait 73 ms en pleine image (DECODE-1).
-                Fait::Decodee((src, Some(pyramide), cout, sorte)) => {
+                Fait::Decodee((src, Ok(pyramide), cout, sorte)) => {
                     self.arrives.remove(&src);
                     match sorte {
                         Sorte::Animee => drop(self.gifs.insert(src.clone())),
@@ -31,15 +31,15 @@ impl Magasin {
                     }
                     self.accueillir(src, pyramide, cout, false);
                 }
-                // Absent, illisible, ou trop grand pour tenir en mémoire : les trois se
-                // constatent de la même façon, et aucun ne se redemande.
-                Fait::Decodee((src, None, _, sorte)) => {
+                // Absent, illisible, ou trop grand pour tenir en mémoire : seul le dernier se
+                // redemande, quand la mémoire revient (`Magasin::retenter`).
+                Fait::Decodee((src, Err(refus), _, sorte)) => {
                     self.changements += 1;
                     // Des octets promis ont été attendus par l'ouvrier (🐞 90, 🐞 98) : sans
                     // rien, la promesse a été abandonnée.
                     if !self.arrives.remove(&src) {
                         if sorte != Sorte::Video {
-                            self.constater_illisible(&src);
+                            self.constater(&src, refus);
                         }
                         self.echoue(src);
                     }
@@ -79,6 +79,11 @@ impl Magasin {
             let droite = (orientation.to_exif(), pyramide.dimensions_natives());
             self.tournees.insert(src.clone(), droite);
             self.tournees_neuves = true;
+        }
+        let mut pyramide = pyramide;
+        self.trop_grandes.remove(&src);
+        if let Some(ancienne) = self.cache.get(&src) {
+            pyramide.relue_apres(&ancienne.pyramide);
         }
         let mut entree = Entree::nouvelle(pyramide, cout, self.image, self.generations);
         entree.apercu_a_ecrire = a_ecrire;

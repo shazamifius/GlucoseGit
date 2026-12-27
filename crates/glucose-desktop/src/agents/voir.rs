@@ -32,6 +32,7 @@ const COTE: u32 = 1568;
 const JETONS: u32 = 1568;
 /// Le plus long côté que lit le modèle le plus fin : « cote » ne demande jamais plus.
 const COTE_FIN: u32 = 2576;
+const TROP_GRANDE: &str = "cette image est trop grande pour la mémoire qui reste à cet appareil";
 
 /// **La taille à envoyer**, proportions gardées, jamais plus grande que la photo : par défaut la
 /// plus grande que Claude lit sans la réduire ; avec `cote`, le plus long côté demandé, jusqu'à
@@ -59,14 +60,17 @@ pub fn image_pour_une_ia(
     objets: &Objets,
     cote: Option<u32>,
 ) -> Result<(Json, Vec<u8>, &'static str), String> {
-    use crate::renderer::atelier;
+    use crate::renderer::atelier::{self, admission::Refus};
     let porte = atelier::admission::de_la_machine();
     let video = atelier::est_une_video(src, Some(objets));
     let pyramide = match video {
-        true => atelier::par_son_image_fixe(src, Some(objets), porte),
+        true => atelier::par_son_image_fixe(src, Some(objets), porte).ok_or(Refus::Illisible),
         false => atelier::decoder(src, Some(objets), porte),
     }
-    .ok_or_else(|| pourquoi_illisible(src, objets, video))?;
+    .map_err(|refus| match refus {
+        Refus::TropGrande(_) => TROP_GRANDE.into(),
+        Refus::Illisible => pourquoi_illisible(src, objets, video),
+    })?;
     let (nl, nh) = pyramide.dimensions_natives();
     let (l, h) = taille_pour((nl, nh), cote);
     let reduite = reduire(&pyramide, (l, h)).ok_or("cette photo ne se réduit pas")?;

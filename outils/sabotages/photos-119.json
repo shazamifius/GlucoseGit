@@ -137,7 +137,7 @@
   {
     "nom": "B1 — un échec d'avant les octets condamne la photo (grise pour toujours)",
     "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
-    "avant": "                    if !self.arrives.remove(&src) {\n                        if sorte != Sorte::Video {\n                            self.constater_illisible(&src);\n                        }\n                        self.echoue(src);\n                    }",
+    "avant": "                    if !self.arrives.remove(&src) {\n                        if sorte != Sorte::Video {\n                            self.constater(&src, refus);\n                        }\n                        self.echoue(src);\n                    }",
     "apres": "                    self.echoue(src);",
     "cmd": [
       "cargo",

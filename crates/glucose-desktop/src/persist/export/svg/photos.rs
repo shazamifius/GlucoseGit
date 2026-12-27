@@ -50,7 +50,7 @@ pub fn reduire(img: &BoardImage, octets: &[u8]) -> Option<Vec<u8>> {
     if densite <= 1.0 || octets.starts_with(b"GIF8") {
         return None;
     }
-    let lue = image::load_from_memory(octets).ok()?;
+    let lue = lire(octets)?;
     let cote = |c: u32| ((f64::from(c) / densite).round() as u32).max(1);
     let (largeur, hauteur) = (cote(lue.width()), cote(lue.height()));
     let petite = lue.resize_exact(largeur, hauteur, image::imageops::FilterType::Lanczos3);
@@ -65,6 +65,17 @@ pub fn reduire(img: &BoardImage, octets: &[u8]) -> Option<Vec<u8>> {
         petite.to_rgb8().write_with_encoder(encodeur).ok()?;
     }
     (sortie.len() < octets.len()).then_some(sortie)
+}
+
+/// L'image entière, si cet appareil a la mémoire de la réduire : elle, puis sa copie.
+fn lire(octets: &[u8]) -> Option<image::DynamicImage> {
+    use crate::renderer::atelier::admission;
+    let lecteur = image::ImageReader::new(std::io::Cursor::new(octets)).with_guessed_format();
+    let (l, h) = lecteur.ok()?.into_dimensions().ok()?;
+    let pic = admission::pic(octets.len() as u64, (l, h)).saturating_mul(2);
+    let porte = admission::de_la_machine();
+    let lue = porte.au_premier_etage(&[pic], |_, _| image::load_from_memory(octets).ok());
+    lue.ok()
 }
 
 /// « 12,4 millions de pixels », « 48 millions de pixels », « 840 000 pixels », « 400 pixels ».

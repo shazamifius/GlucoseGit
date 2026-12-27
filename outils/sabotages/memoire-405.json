@@ -2,8 +2,8 @@
  {
   "nom": "405 : un JPEG abîmé réserve ses points",
   "fichier": "crates/glucose-desktop/src/renderer/atelier/ouvrier.rs",
-  "avant": "    if jpeg && !admission::porte_ses_carres(octets, (l, h)) {",
-  "apres": "    if false && jpeg && !admission::porte_ses_carres(octets, (l, h)) {",
+  "avant": "let vide = format == Some(image::ImageFormat::Jpeg)\n",
+  "apres": "let vide = false && format == Some(image::ImageFormat::Jpeg)\n",
   "cmd": [
    "cargo",
    "test",
@@ -62,8 +62,8 @@
  {
   "nom": "405 : l'image abîmée s'attend toujours",
   "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
-  "avant": "self.constater_illisible(&src);",
-  "apres": "let _ = &src;",
+  "avant": "self.constater(&src, refus);",
+  "apres": "let _ = (&src, refus);",
   "cmd": [
    "cargo",
    "test",

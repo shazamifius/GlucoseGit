@@ -21,6 +21,7 @@
 
 use crate::app::GlucoseApp;
 use crate::persist::objets::{Promesse, Source};
+use crate::renderer::magasin::Original;
 use std::sync::mpsc;
 
 /// Ce que le geste retire.
@@ -135,16 +136,21 @@ impl GlucoseApp {
             return;
         };
         let magasin = &mut self.renderer.magasin;
-        let etats: Vec<Option<bool>> = d
-            .cibles
-            .iter()
-            .map(|c| magasin.original_tenu(&c.src))
-            .collect();
-        if etats.contains(&Some(false)) {
+        let etats: Vec<Option<Original>> =
+            d.cibles.iter().map(|c| magasin.original(&c.src)).collect();
+        if etats.contains(&Some(Original::EnRoute)) {
             return;
         }
+        let trop_grandes = etats
+            .iter()
+            .filter(|e| **e == Some(Original::TropGrand))
+            .count();
+        if trop_grandes > 0 {
+            self.ui.show_toast(trop_grandes_pour_detourer(trop_grandes));
+        }
         let mut etats = etats.into_iter();
-        d.cibles.retain(|_| etats.next().flatten().is_some());
+        d.cibles
+            .retain(|_| etats.next().flatten() == Some(Original::Tenu));
         let travail: Vec<(Cible, Vec<u8>, (u32, u32))> = std::mem::take(&mut d.cibles)
             .into_iter()
             .filter_map(|c| {
@@ -213,6 +219,15 @@ impl GlucoseApp {
         }
         self.store.end_live_edit();
         self.sonder();
+    }
+}
+
+fn trop_grandes_pour_detourer(n: usize) -> String {
+    match n {
+        1 => "Image trop grande pour la mémoire de cet appareil : elle garde son fond".into(),
+        n => format!(
+            "{n} images trop grandes pour la mémoire de cet appareil : elles gardent leur fond"
+        ),
     }
 }
 

@@ -66,7 +66,7 @@ fn ecrit(app: &GlucoseApp) -> (String, usize) {
 #[test]
 fn clavier_251_chaque_champ_d_une_ligne_recoit_le_clavier() {
     for champ in tous() {
-        let (mut app, faux) = au_telephone("le chat dort", 0.0);
+        let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
         ouvrir(&mut app, &champ);
         un_tour(&mut app, &faux);
         assert!(faux.sorti(), "{champ:?}");
@@ -103,7 +103,7 @@ fn clavier_251_chaque_champ_d_une_ligne_recoit_le_clavier() {
 fn clavier_251_entree_valide_chaque_champ_d_une_ligne() {
     let entree = Key::Named(NamedKey::Enter);
     for champ in tous() {
-        let (mut app, faux) = au_telephone("le chat dort", 0.0);
+        let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
         ouvrir(&mut app, &champ);
         un_tour(&mut app, &faux);
         faux.taper("12", 2);
@@ -126,7 +126,7 @@ fn clavier_251_entree_valide_chaque_champ_d_une_ligne() {
 /// Un nom qui porte des accents et des espaces ; une lettre qu'un nombre refuse revient au clavier.
 #[test]
 fn clavier_251_ce_qu_un_champ_refuse_revient_au_clavier() {
-    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
     ouvrir(&mut app, &Frappe::Jalon);
     un_tour(&mut app, &faux);
     faux.taper("été à la mer", 12);
@@ -146,7 +146,7 @@ fn clavier_251_ce_qu_un_champ_refuse_revient_au_clavier() {
 #[test]
 fn clavier_251_un_nom_choisi_se_remplace() {
     for (ecrit_par, attendu) in [("M", "M"), ("", "")] {
-        let (mut app, faux) = au_telephone("le chat dort", 0.0);
+        let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
         ouvrir(&mut app, &Frappe::Domaine("d".into()));
         let nom = app.dock_manager.domains.rename.as_mut().unwrap();
         nom.entry = TextEntry::new_choisi("Domaine 1");
@@ -161,7 +161,7 @@ fn clavier_251_un_nom_choisi_se_remplace() {
 /// Le geste retour a rentré le clavier : toucher l'écran sans fermer le champ le ressort.
 #[test]
 fn clavier_251_toucher_un_champ_ouvert_ressort_le_clavier() {
-    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
     ouvrir(&mut app, &Frappe::Jalon);
     un_tour(&mut app, &faux);
     faux.rentrer();
@@ -174,7 +174,7 @@ fn clavier_251_toucher_un_champ_ouvert_ressort_le_clavier() {
 /// un chiffre tapé sur une sélection ferait perdre le suivant.
 #[test]
 fn clavier_251_une_valeur_a_remplacer_se_presente_vide() {
-    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
     ouvrir(&mut app, &Frappe::Nombre(Nombre::OrdonnerTaille));
     app.dock_manager.champ = Some(Saisie::Frappe {
         champ: Nombre::OrdonnerTaille,
@@ -194,7 +194,7 @@ fn clavier_251_une_valeur_a_remplacer_se_presente_vide() {
 /// que personne n'a encore lue, est dans le nom.
 #[test]
 fn clavier_334_toucher_ailleurs_garde_la_derniere_lettre() {
-    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
     let onglet = app.store.project.active_board_id.clone();
     ouvrir(&mut app, &Frappe::Onglet(onglet.clone()));
     un_tour(&mut app, &faux);

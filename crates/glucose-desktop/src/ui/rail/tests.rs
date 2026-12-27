@@ -7,7 +7,7 @@ use crate::ui::{layout_topbar, TABS_HEIGHT};
 /// Un téléphone : 720 × 1600 pixels, interface à 200 %.
 const TELEPHONE: (f32, f32) = (720.0, 1600.0);
 
-fn au_telephone() -> UiState {
+fn sur_petit_ecran() -> UiState {
     let mut ui = UiState::new();
     ui.scale_factor = 2.0;
     ui
@@ -18,7 +18,7 @@ fn au_telephone() -> UiState {
 #[test]
 fn test_la_mesure_decide_barre_ou_rail() {
     let (typo, store) = (Typography::new(), Store::new("t"));
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     decider(&mut ui, &typo, &store, TELEPHONE.0);
     assert!(ui.rail.actif, "un téléphone debout");
     let mut ui = UiState::new();
@@ -30,7 +30,7 @@ fn test_la_mesure_decide_barre_ou_rail() {
 /// canevas, les clics — commence sous eux.
 #[test]
 fn test_avec_le_rail_la_bande_n_a_que_les_onglets() {
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     ui.rail.actif = true;
     assert_eq!(ui.topbar_height(), 0.0);
     assert_eq!(ui.header_height(), TABS_HEIGHT * 2.0);
@@ -41,7 +41,7 @@ fn test_avec_le_rail_la_bande_n_a_que_les_onglets() {
 #[test]
 fn test_le_rail_porte_les_boutons_de_la_barre() {
     let typo = Typography::new();
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     ui.rail = Rail {
         actif: true,
         ouvert: true,
@@ -59,7 +59,7 @@ fn test_le_rail_porte_les_boutons_de_la_barre() {
 #[test]
 fn test_chaque_case_fait_48_points_et_tout_tient() {
     let typo = Typography::new();
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     ui.rail = Rail {
         actif: true,
         ouvert: true,
@@ -83,7 +83,7 @@ fn test_chaque_case_fait_48_points_et_tout_tient() {
 #[test]
 fn test_la_languette_et_les_boutons() {
     let typo = Typography::new();
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     ui.rail.actif = true;
     let (lx, ly, ..) = layout_rail(&ui, &typo, TELEPHONE).languette;
     assert_eq!(
@@ -220,7 +220,7 @@ fn saisie_364_sa_scene_au_telephone_garde_le_long_texte() {
 #[test]
 fn test_le_rail_se_dessine_une_fois_par_changement() {
     let (typo, theme) = (Typography::new(), Theme::default());
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     ui.rail = Rail {
         actif: true,
         ouvert: true,
@@ -245,7 +245,7 @@ fn test_le_rail_se_dessine_une_fois_par_changement() {
 #[test]
 fn test_avec_le_rail_la_bande_ne_porte_aucun_bouton() {
     let (typo, store) = (Typography::new(), Store::new("t"));
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     ui.rail.actif = true;
     let premier = layout_topbar(TELEPHONE.0, &ui, &typo, 0).buttons[0].clone();
     let pointer = crate::params::Pointer {
@@ -264,7 +264,7 @@ fn test_la_premiere_image_est_deja_au_rail() {
     let store = crate::bench::ouvert(Store::new("t"));
     let premiere = crate::bench::capture_with(&store, 720, 1600, |ui| ui.scale_factor = 2.0);
     let mut renderer = crate::renderer::Renderer::new();
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     let une = crate::bench::render_frame(&mut renderer, &mut ui, &store, 720, 1600);
     assert!(ui.rail.actif, "le rail dès la première image");
     let deux = crate::bench::render_frame(&mut renderer, &mut ui, &store, 720, 1600);
@@ -278,7 +278,7 @@ fn test_la_premiere_image_est_deja_au_rail() {
 #[test]
 fn test_chaque_icone_a_son_nom_sur_son_telephone() {
     let typo = Typography::new();
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     ui.rail = Rail {
         actif: true,
         ouvert: true,
@@ -308,7 +308,7 @@ fn test_chaque_icone_a_son_nom_sur_son_telephone() {
 #[test]
 fn test_sans_la_place_les_icones_seules() {
     let typo = Typography::new();
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     ui.rail = Rail {
         actif: true,
         ouvert: true,
@@ -348,7 +348,7 @@ fn test_avec_le_rail_la_barre_d_etat_a_son_fond() {
 #[test]
 fn test_le_rail_se_lit_colonne_apres_colonne() {
     let typo = Typography::new();
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     ui.rail = Rail {
         actif: true,
         ouvert: true,
@@ -364,7 +364,7 @@ fn test_le_rail_se_lit_colonne_apres_colonne() {
 #[test]
 fn test_le_rail_se_redessine_quand_les_noms_changent() {
     let (typo, theme) = (Typography::new(), Theme::default());
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     ui.rail = Rail {
         actif: true,
         ouvert: true,
@@ -388,7 +388,7 @@ fn test_le_rail_se_redessine_quand_les_noms_changent() {
 #[test]
 fn test_le_nom_se_dessine_a_cote_de_l_icone() {
     let (typo, theme) = (Typography::new(), Theme::default());
-    let mut ui = au_telephone();
+    let mut ui = sur_petit_ecran();
     ui.rail = Rail {
         actif: true,
         ouvert: true,

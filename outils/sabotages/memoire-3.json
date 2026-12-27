@@ -65,8 +65,8 @@
  {
   "nom": "le decodeur passe a cote de la porte",
   "fichier": "crates/glucose-desktop/src/renderer/atelier/ouvrier.rs",
-  "avant": "    porte.pendant(pic, || Pyramide::depuis_le_decodeur(decodeur))",
-  "apres": "    admission::de_la_machine().pendant(0, || Pyramide::depuis_le_decodeur(decodeur))",
+  "avant": "porte.au_premier_etage(&[pic], |_, _| Pyramide::depuis_le_decodeur(decodeur))",
+  "apres": "admission::de_la_machine().au_premier_etage(&[0 * pic], |_, _| Pyramide::depuis_le_decodeur(decodeur))",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "memoire_3"]
  },
  {
@@ -124,5 +124,12 @@
   "avant": "        Enregistrement::ArrierePlan { instant_ms: 0 },\n",
   "apres": "",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "lisez_moi"]
+ },
+ {
+   "nom": "une photo au fil de ses lignes passe a cote de la porte",
+   "fichier": "crates/glucose-desktop/src/renderer/atelier/ouvrier.rs",
+   "avant": "return porte.au_premier_etage(&pics,",
+   "apres": "return admission::de_la_machine().au_premier_etage(&pics,",
+   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "memoire_3"]
  }
 ]

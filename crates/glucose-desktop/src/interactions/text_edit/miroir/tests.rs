@@ -14,7 +14,7 @@ use glucose_core::types::{Annotation, Viewport};
 use winit::keyboard::{Key, NamedKey};
 
 /// Une carte de texte en saisie, à `y` dans le monde, avec un clavier de téléphone branché.
-fn au_telephone(texte: &str, y: f64) -> (GlucoseApp, Faux) {
+fn sur_petit_ecran(texte: &str, y: f64) -> (GlucoseApp, Faux) {
     let mut app = GlucoseApp::new();
     let board = app.store.project.active_board_id.clone();
     let vue = Viewport {
@@ -80,7 +80,7 @@ fn test_clavier_1_l_epissure_est_la_plus_petite_reecriture() {
 /// Une saisie qui s'ouvre sort le clavier sur son texte, le curseur compté en UTF-16.
 #[test]
 fn test_clavier_1_une_saisie_sort_le_clavier_sur_son_texte() {
-    let (mut app, faux) = au_telephone("café", 0.0);
+    let (mut app, faux) = sur_petit_ecran("café", 0.0);
     app.suivre_le_clavier();
     faux.servir();
     assert!(faux.sorti());
@@ -99,7 +99,7 @@ fn test_clavier_1_une_saisie_sort_le_clavier_sur_son_texte() {
 /// Ce que le clavier réécrit devient la saisie — et s'annule comme une frappe.
 #[test]
 fn test_clavier_1_une_reecriture_du_clavier_devient_la_saisie_et_s_annule() {
-    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
     app.suivre_le_clavier();
     faux.servir();
     app.suivre_le_clavier();
@@ -126,7 +126,7 @@ fn test_clavier_1_une_reecriture_du_clavier_devient_la_saisie_et_s_annule() {
 /// vient d'écrire — ni à l'ouverture, ni quand un toucher déplace le curseur.
 #[test]
 fn test_clavier_2_l_etat_d_avant_l_envoi_ne_defait_rien() {
-    let (mut app, faux) = au_telephone("abc", 0.0);
+    let (mut app, faux) = sur_petit_ecran("abc", 0.0);
     app.suivre_le_clavier();
     // La file n'est pas servie : le clavier rend encore son texte vide d'avant.
     app.suivre_le_clavier();
@@ -154,7 +154,7 @@ fn test_clavier_2_l_etat_d_avant_l_envoi_ne_defait_rien() {
 /// Toucher le texte en saisie ressort le clavier, que le geste retour a rentré.
 #[test]
 fn test_clavier_1_toucher_le_texte_ressort_le_clavier() {
-    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
     app.suivre_le_clavier();
     faux.servir();
     faux.rentrer();
@@ -169,7 +169,7 @@ fn test_clavier_1_toucher_le_texte_ressort_le_clavier() {
 /// ligne visible ne bouge rien.
 #[test]
 fn test_clavier_3_la_ligne_ecrite_reste_au_dessus_du_bas() {
-    let (mut app, _) = au_telephone("une ligne", 2000.0);
+    let (mut app, _) = sur_petit_ecran("une ligne", 2000.0);
     app.garder_la_ligne_en_vue();
     let vue = app.store.active_board().unwrap().viewport;
     let hauteur = f64::from(text_box(400.0).line_height);
@@ -183,7 +183,7 @@ fn test_clavier_3_la_ligne_ecrite_reste_au_dessus_du_bas() {
         "le bas de la ligne au bas : {bas}"
     );
     // Au milieu de la fenêtre, rien ne bouge : le décalage le plus proche de zéro est zéro.
-    let (mut app, _) = au_telephone("une ligne", 300.0);
+    let (mut app, _) = sur_petit_ecran("une ligne", 300.0);
     let vue = app.store.active_board().unwrap().viewport;
     app.garder_la_ligne_en_vue();
     assert_eq!(
@@ -196,7 +196,7 @@ fn test_clavier_3_la_ligne_ecrite_reste_au_dessus_du_bas() {
 /// Une ligne passée au-dessus — sous la bande — redescend juste sous elle.
 #[test]
 fn test_clavier_3_la_ligne_ecrite_redescend_sous_la_bande() {
-    let (mut app, _) = au_telephone("une ligne", -500.0);
+    let (mut app, _) = sur_petit_ecran("une ligne", -500.0);
     app.garder_la_ligne_en_vue();
     let vue = app.store.active_board().unwrap().viewport;
     let haut = -500.0 + f64::from(TEXT_ORIGIN.1) + vue.y;
@@ -212,7 +212,7 @@ fn test_clavier_3_la_ligne_ecrite_redescend_sous_la_bande() {
 #[test]
 fn test_clavier_1_le_champ_d_une_question_prend_le_clavier() {
     use crate::ui::question::{Champ, Question, Suite};
-    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
     app.suivre_le_clavier();
     faux.servir();
     let question = Question {
@@ -249,7 +249,7 @@ fn test_clavier_1_le_champ_d_une_question_prend_le_clavier() {
 #[test]
 fn test_clavier_1_toucher_le_champ_ressort_le_clavier() {
     use crate::ui::question::{placer, Champ, Question, Suite};
-    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
     let question = Question {
         titre: "Renommer".into(),
         champ: Some(Champ {
@@ -324,7 +324,7 @@ mod retard;
 /// arrivent souvent ensemble.
 #[test]
 fn clavier_244_entree_vise_ce_que_le_clavier_vient_d_ecrire() {
-    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
     app.ouvrir_la_palette(crate::commandes::palette::But::Lancer);
     app.suivre_le_clavier();
     faux.servir();
@@ -345,7 +345,7 @@ fn clavier_244_entree_vise_ce_que_le_clavier_vient_d_ecrire() {
 /// plusieurs. Android tire de là sa touche Entrée et sa correction.
 #[test]
 fn clavier_244_un_champ_se_dit_d_une_ligne() {
-    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
     app.suivre_le_clavier();
     assert_eq!(faux.genre(), Some(Genre::Texte), "un nœud");
     app.ouvrir_la_palette(crate::commandes::palette::But::Lancer);

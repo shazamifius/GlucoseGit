@@ -85,7 +85,7 @@ impl Pyramide {
 
 /// **Ramène chaque pixel de seize bits à huit**, prémultiplié, dans la page : `brut` tient
 /// `canaux` canaux de deux octets par pixel, dans l'ordre de la machine (`read_image`).
-fn ramener(brut: &[u8], page: &mut [u8], canaux: usize) {
+pub(super) fn ramener(brut: &[u8], page: &mut [u8], canaux: usize) {
     let huit = |o: &[u8]| ((u32::from(u16::from_ne_bytes([o[0], o[1]])) + 128) / 257) as u8;
     for (pixel, sortie) in brut
         .chunks_exact(canaux * 2)

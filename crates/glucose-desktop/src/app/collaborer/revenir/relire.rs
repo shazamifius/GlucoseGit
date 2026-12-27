@@ -183,12 +183,13 @@ mod tests {
         assert_eq!(r.dernier(), 5);
         finir(&mut r);
         assert!(r.arrivees.is_empty(), "un second tour, d'une lettre");
-        r.ranger();
         let Relue::Faite(relue) = std::mem::take(&mut r.relue) else {
             panic!("relue");
         };
-        r.relire(move || *relue, None);
+        // Un tour d'une lettre, pendant lequel il en vient une.
         r.ajouter(6, GestePartage::default());
+        r.relire(move || *relue, None);
+        r.ajouter(7, GestePartage::default());
         finir(&mut r);
         assert_eq!(
             r.arrivees.len(),
@@ -197,6 +198,6 @@ mod tests {
         );
         r.ranger();
         let recues: Vec<u64> = r.gestes.iter().map(|g| g.0).collect();
-        assert_eq!(recues, [2, 3, 4, 5, 6]);
+        assert_eq!(recues, [2, 3, 4, 5, 6, 7]);
     }
 }

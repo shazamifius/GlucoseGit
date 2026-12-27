@@ -1,0 +1,332 @@
+[
+ {
+  "nom": "405 : une rangée du bas se compte du haut",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes.rs",
+  "avant": "let y = if du_bas { hauteur - 1 - lues } else { lues };",
+  "apres": "let y = lues;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_au_fil"
+  ]
+ },
+ {
+  "nom": "405 : une photo retournée garde ses rangées à l'endroit",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes.rs",
+  "avant": "    if retournee {\n",
+  "apres": "    if retournee && canaux > 4 {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_au_fil"
+  ]
+ },
+ {
+  "nom": "405 : la dernière rangée, seule, attend une voisine",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes.rs",
+  "avant": "if !seule && !seconde {",
+  "apres": "if !seconde {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_au_fil"
+  ]
+ },
+ {
+  "nom": "405 : les côtés échangés ne s'échangent pas",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes.rs",
+  "avant": "let gardes = self.gardes.into_iter().map(|n| match echangee {",
+  "apres": "let gardes = self.gardes.into_iter().map(|n| match echangee && n.largeur == 0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_au_fil"
+  ]
+ },
+ {
+  "nom": "405 : un point transparent passe pour opaque",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes.rs",
+  "avant": "self.opaque &= ",
+  "apres": "self.opaque |= ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_au_fil"
+  ]
+ },
+ {
+  "nom": "405 : seize bits lus dans l'ordre du fichier",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes/png.rs",
+  "avant": "u16::from_be_bytes(*canal).to_ne_bytes()",
+  "apres": "*canal",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_au_fil"
+  ]
+ },
+ {
+  "nom": "405 : une photo incomplète passe pour entière",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes.rs",
+  "avant": "        if lues < hauteur {\n            return None;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1"
+  ]
+ },
+ {
+  "nom": "405 : les bords pèsent autant que le reste",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/pixels.rs",
+  "avant": "let p = poids_x * poids_y;",
+  "apres": "let p = 1 + 0 * poids_x * poids_y;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photo::"
+  ]
+ },
+ {
+  "nom": "405 : un étage trop grand se prend quand même",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
+  "avant": "pics.iter().position(|&p| p <= part)",
+  "apres": "pics.iter().position(|&p| p <= u64::MAX)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1"
+  ]
+ },
+ {
+  "nom": "405 : un voisin fait lire en plus petit",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
+  "avant": "            } else if *en_vol > 0 {\n                None\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1"
+  ]
+ },
+ {
+  "nom": "405 : ce qui ne tient nulle part se décode",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
+  "avant": "machine.is_none_or(|m| dernier <= m.disponible)",
+  "apres": "machine.is_none_or(|m| dernier <= m.totale)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1"
+  ]
+ },
+ {
+  "nom": "405 : l'étage manquant s'oublie",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes.rs",
+  "avant": "self.au_dessus = au_dessus.map(|octets| (rang, octets));",
+  "apres": "let _ = (rang, au_dessus);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1"
+  ]
+ },
+ {
+  "nom": "405 : trop grande, elle se redemande sans cesse",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/cadre.rs",
+  "avant": "is_some_and(|&o| de_la_machine().laisse(o))",
+  "apres": "is_some()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_trop_grande"
+  ]
+ },
+ {
+  "nom": "405 : trop grande, elle ne revient jamais",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/cadre.rs",
+  "avant": "            self.echecs.remove(src);\n        }\n        revient",
+  "apres": "        }\n        revient",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_trop_grande"
+  ]
+ },
+ {
+  "nom": "405 : trop grande, elle se dit illisible",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/cadre.rs",
+  "avant": "TROP_GRANDE.into()",
+  "apres": "ILLISIBLE.into()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_trop_grande"
+  ]
+ },
+ {
+  "nom": "405 : l'étage qui ne tient pas se relit à chaque image",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/etagement.rs",
+  "avant": "garder && demande.is_none_or(|o| de_la_machine().laisse(o))",
+  "apres": "garder && (demande.is_none() || demande.is_some())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_l_etage"
+  ]
+ },
+ {
+  "nom": "405 : l'étage qui manque ne revient jamais",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/etagement.rs",
+  "avant": "demande.is_none_or(|o| de_la_machine().laisse(o))",
+  "apres": "demande.is_none()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_l_etage"
+  ]
+ },
+ {
+  "nom": "405 : relue pour rien, elle se relit au même seuil",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes.rs",
+  "avant": "demande.saturating_mul(2).max(*octets)",
+  "apres": "demande.min(*octets)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_relue"
+  ]
+ },
+ {
+  "nom": "405 : refusée encore, elle se redemande au même seuil",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/cadre.rs",
+  "avant": "octets.max(deja.saturating_mul(2))",
+  "apres": "octets.max(deja)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_trop_grande"
+  ]
+ },
+ {
+  "nom": "405 : son cadre clignote quand elle se redemande",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/cadre.rs",
+  "avant": "Some(s) if self.trop_grandes.contains_key(s) => TROP_GRANDE.into(),",
+  "apres": "Some(s) if self.echecs.contains(s) && self.trop_grandes.contains_key(s) => TROP_GRANDE.into(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_trop_grande"
+  ]
+ },
+ {
+  "nom": "405 : une photo coupée ne se montre plus",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes/jpeg.rs",
+  "avant": "        fini.extend_from_slice(&FIN);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_au_fil"
+  ]
+ },
+ {
+  "nom": "405 : les lignes déjà données se donnent deux fois",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes/jpeg.rs",
+  "avant": "                    if lues == *dues {",
+  "apres": "                    if lues == *dues || true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lignes_1_une_photo_coupee"
+  ]
+ }
+]

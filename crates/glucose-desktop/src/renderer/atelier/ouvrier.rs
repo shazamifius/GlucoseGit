@@ -2,7 +2,9 @@
 //! qu'il sait faire d'une image (la lire, l'encoder). Sorti d'`atelier.rs`, qui touchait son
 //! plafond de 600 lignes (fiche 159).
 
-use super::{admission, apercu, Commandes, Deplacement, Fait, Partis, Sorte, Travail};
+use super::admission::{self, Refus};
+use super::{apercu, Commandes, Deplacement, Fait, Partis, Sorte, Travail};
+use crate::renderer::photo::lignes::Photo;
 use crate::renderer::photo::{Pyramide, Retour};
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::Sender;
@@ -22,7 +24,9 @@ pub(super) fn ouvrier(commandes: &Commandes, retour: &Sender<Fait>, partis: &Par
                 // entre eux. Un fichier écrit ici, puis relu, s'est scellé vide le 28/09
                 // (COLLER-2) ; une promesse ne se lit qu'entière.
                 let tenue = encoder_en_png(&rgba, (l, h)).map(|png| parole.tenir(png));
-                let pyramide = tenue.and_then(|()| Pyramide::depuis_rgba(l, h, &rgba));
+                let pyramide = tenue
+                    .and_then(|()| Pyramide::depuis_rgba(l, h, &rgba))
+                    .ok_or(Refus::Illisible);
                 Fait::Decodee((src, pyramide, debut.elapsed(), Sorte::Fixe))
             }
             Travail::Ecrire(src, dossier, a, empreinte) => {
@@ -113,10 +117,13 @@ fn decoder_la_demande(
         .and_then(|d| apercu::lire(&apercu::chemin(&d, &src, empreinte)?))
         .or_else(|| permis.then(|| par_sa_vignette(&src, objets.as_deref()))?)
         .and_then(Pyramide::depuis_apercu)
-        .or_else(|| match video {
-            true => par_son_image_fixe(&src, objets.as_deref(), porte),
-            false => decoder(&src, objets.as_deref(), porte),
-        });
+        .map_or_else(
+            || match video {
+                true => par_son_image_fixe(&src, objets.as_deref(), porte).ok_or(Refus::Illisible),
+                false => decoder(&src, objets.as_deref(), porte),
+            },
+            Ok,
+        );
     let sorte = if video {
         Sorte::Video
     } else if est_anime(&src, objets.as_deref()) {
@@ -143,35 +150,57 @@ pub(crate) fn decoder(
     src: &str,
     objets: Option<&crate::persist::objets::Objets>,
     porte: &admission::Admission,
-) -> Option<Pyramide> {
+) -> Result<Pyramide, Refus> {
     let octets = match objets {
-        Some(o) => o.lire(src)?,
-        None => std::fs::read(src).ok()?,
+        Some(o) => o.lire(src),
+        None => std::fs::read(src).ok(),
     };
-    decoder_les_octets(&octets, porte)
+    decoder_les_octets(&octets.ok_or(Refus::Illisible)?, porte)
 }
 
 /// **Ces octets, décodés en photo** — d'où qu'ils viennent : un fichier, un document, un autre
 /// appareil. Public pour le fuzz (`fuzz/cibles/image.rs`, decisions/28) : des octets qu'on ne
 /// choisit pas ne doivent jamais faire tomber Glucose.
-pub fn decoder_les_octets(octets: &[u8], porte: &admission::Admission) -> Option<Pyramide> {
+///
+/// Un JPEG ordinaire et un PNG se lisent au fil de leurs lignes, au premier étage qui tient
+/// (LIGNES-1) ; les autres, en entier ou pas du tout.
+pub fn decoder_les_octets(octets: &[u8], porte: &admission::Admission) -> Result<Pyramide, Refus> {
     use image::ImageDecoder;
     let lecteur = image::ImageReader::new(std::io::Cursor::new(octets))
         .with_guessed_format()
-        .ok()?;
-    let jpeg = lecteur.format() == Some(image::ImageFormat::Jpeg);
-    let decodeur = lecteur.into_decoder().ok()?;
-    let (l, h) = decodeur.dimensions();
-    if jpeg && !admission::porte_ses_carres(octets, (l, h)) {
-        return None;
+        .map_err(|_| Refus::Illisible)?;
+    let format = lecteur.format();
+    let porte_ses_points = |taille| {
+        let vide = format == Some(image::ImageFormat::Jpeg)
+            && !admission::porte_ses_carres(octets, taille);
+        (!vide).then_some(()).ok_or(Refus::Illisible)
+    };
+    let encodes = octets.len() as u64;
+    if let Some(photo) = Photo::ouvrir(octets, format) {
+        porte_ses_points(photo.dimensions())?;
+        let pics: Vec<u64> = (0..=photo.sommet())
+            // Deux fois ses octets : un JPEG coupé se relit d'une copie.
+            .map(|rang| photo.pic(rang).saturating_add(encodes.saturating_mul(2)))
+            .collect();
+        return porte.au_premier_etage(&pics, |rang, au_dessus| {
+            Some(photo.pyramide(rang)?.commencee_a(rang, au_dessus))
+        });
     }
+    let decodeur = lecteur.into_decoder().map_err(|_| Refus::Illisible)?;
+    porte_ses_points(decodeur.dimensions())?;
+    let pic = pic_en_entier(&decodeur, encodes);
+    porte.au_premier_etage(&[pic], |_, _| Pyramide::depuis_le_decodeur(decodeur))
+}
+
+/// Ce que cette image prendra au plus, décodée en entier.
+fn pic_en_entier(decodeur: &impl image::ImageDecoder, encodes: u64) -> u64 {
+    let (l, h) = decodeur.dimensions();
     // Sur seize bits, le tampon brut s'ajoute au pic : ses canaux de deux octets, par pixel.
     let brut = match Pyramide::forme_du_pixel(decodeur.color_type()) {
         Some((canaux, 2)) => (u64::from(l) * u64::from(h)).saturating_mul(canaux as u64 * 2),
         _ => 0,
     };
-    let pic = admission::pic(octets.len() as u64, (l, h)).saturating_add(brut);
-    porte.pendant(pic, || Pyramide::depuis_le_decodeur(decodeur))
+    admission::pic(encodes, (l, h)).saturating_add(brut)
 }
 
 /// Les pixels d'une image, encodés en PNG, en mémoire.

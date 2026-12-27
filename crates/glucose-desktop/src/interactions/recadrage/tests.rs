@@ -169,11 +169,15 @@ fn test_ce_qui_ne_change_pas_se_dit() {
     assert!(image(&app, "nette").crop.est_entier());
     assert!(image(&app, "absente").crop.est_entier());
     assert_eq!(
-        compte_rendu(0, 1, 1),
+        compte_rendu(0, 1, 1, 0),
         "1 sans bordure, 1 pas encore décodée"
     );
-    assert_eq!(compte_rendu(3, 0, 0), "3 images recadrées");
-    assert_eq!(compte_rendu(1, 2, 0), "1 image recadrée, 2 sans bordure");
+    assert_eq!(compte_rendu(3, 0, 0, 0), "3 images recadrées");
+    assert_eq!(compte_rendu(1, 2, 0, 0), "1 image recadrée, 2 sans bordure");
+    assert_eq!(
+        compte_rendu(1, 0, 0, 2),
+        "1 image recadrée, 2 trop grandes pour la mémoire de cet appareil"
+    );
 }
 
 /// **Une image tournée recule le long de son propre axe**, pas de l'axe de l'écran.

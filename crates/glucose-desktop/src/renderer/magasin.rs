@@ -18,12 +18,12 @@
 //! chose impossible ; des champs distincts s'empruntent séparément, ce que le compilateur sait
 //! vérifier. Le type gagne la cohésion sans rien perdre.
 
-use super::atelier::{Atelier, Deplacement};
+use super::atelier::{admission, Atelier, Deplacement};
 use super::photo::{Etat, Pyramide};
 use super::vignette::Vignettes;
 use crate::memoire::Memoire;
 use glucose_core::store::Store;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 mod attentes;
@@ -50,6 +50,16 @@ pub enum Moyenne {
     EnChemin,
     /// Elle ne se lira jamais : un fichier absent ou illisible.
     Illisible,
+}
+
+/// Où en est la taille native d'une image.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Original {
+    Tenu,
+    /// Redemandé : il arrive.
+    EnRoute,
+    /// La mémoire de cet appareil ne le tient pas en ce moment.
+    TropGrand,
 }
 
 /// Une image décodée, et ce qu'on sait d'elle.
@@ -138,6 +148,9 @@ pub struct Magasin {
     introuvables: HashSet<String>,
     /// Celles dont les octets sont ici, et ne donnent pas d'image.
     illisibles: HashSet<String>,
+    /// Celles que la mémoire de l'appareil ne tenait pas, et ce qu'elle devrait laisser pour qu'on
+    /// y revienne.
+    trop_grandes: HashMap<String, u64>,
     /// Les images dont les octets sont arrivés pendant leur décodage (B1) : l'échec qu'il rendra
     /// est d'avant eux, il ne compte pas.
     arrives: HashSet<String>,
@@ -320,7 +333,7 @@ impl Magasin {
     /// **La même réclamation, qui rend le numéro de l'image** : c'est par lui que le rendu la lit
     /// ensuite (PHOTO-1). Le chemin se cherche ici, une fois par photo et par image.
     pub fn reclamer_par_numero(&mut self, src: &str, largeur_monde: f64) -> Option<Numero> {
-        if self.echecs.contains(src) {
+        if self.echecs.contains(src) && !self.retenter(src) {
             return None;
         }
         let image = self.image;
@@ -392,18 +405,23 @@ impl Magasin {
         self.cache.get(src)?.pyramide.pixel_a(point, largeur_ecran)
     }
 
-    /// **L'original de cette image est-il tenu ?** `None` si l'image n'est pas dans le magasin.
+    /// **Où en est l'original de cette image ?** `None` si l'image n'est pas dans le magasin.
     ///
     /// S'il ne l'est pas, il est redemandé : le lire le marque voulu, et l'image est revue à la
     /// fermeture — même hors de l'écran, où rien d'autre ne la ferait revoir. C'est ce qu'un
     /// `Ctrl+B` sur une sélection qui dépasse l'écran attend (ETAGES-1).
-    pub fn original_tenu(&mut self, src: &str) -> Option<bool> {
-        let tenu = self.cache.get(src)?.pyramide.native().is_some();
-        if !tenu {
-            let numero = self.cache.numero(src);
-            self.remettre_a_revoir(numero);
+    pub fn original(&mut self, src: &str) -> Option<Original> {
+        let pyramide = &self.cache.get(src)?.pyramide;
+        if pyramide.native().is_some() {
+            return Some(Original::Tenu);
         }
-        Some(tenu)
+        let demande = pyramide.demande_pour(0);
+        if demande.is_some_and(|octets| !admission::de_la_machine().laisse(octets)) {
+            return Some(Original::TropGrand);
+        }
+        let numero = self.cache.numero(src);
+        self.remettre_a_revoir(numero);
+        Some(Original::EnRoute)
     }
 
     /// **Les octets de cette image viennent d'arriver** — d'un autre participant (B1) : elle n'est

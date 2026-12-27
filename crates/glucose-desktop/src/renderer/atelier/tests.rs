@@ -96,10 +96,7 @@ fn test_un_fichier_absent_revient_sans_image_et_sans_bloquer() {
     let moisson = moisson_complete(&mut atelier);
 
     assert_eq!(moisson.len(), 1);
-    assert!(
-        moisson[0].1.is_none(),
-        "pas d'image, et c'est un cas normal"
-    );
+    assert!(moisson[0].1.is_err(), "pas d'image, et c'est un cas normal");
     assert_eq!(atelier.en_travail(), 0, "un échec libère le chantier");
 }
 
@@ -121,7 +118,7 @@ fn test_un_lot_entier_se_decode_sans_qu_aucune_demande_se_perde() {
         assert!(
             moisson
                 .iter()
-                .any(|(rendu, img, ..)| rendu == src && img.is_some()),
+                .any(|(rendu, img, ..)| rendu == src && img.is_ok()),
             "{src} n'est pas revenu"
         );
     }
@@ -295,26 +292,32 @@ fn test_memoire_4_ce_qui_rend_la_memoire_passe_devant_les_decodages() {
 
 /// **MEMOIRE-3 — le décodage passe par la porte** (fiche 66) : la porte pleine, il attend ;
 /// un autre décodage fini, il entre, et rend une pyramide entière. La porte est une machine qui
-/// laisse mille octets, et un jeton en tient déjà cinq cents — la moitié. La machine entière
-/// en a cent mille : de quoi tenir la photo témoin, que la porte refuserait sinon (fiche 393).
+/// laisse quarante mille octets, et un jeton en tient déjà vingt mille — la moitié. Seule, la photo
+/// témoin y tient à sa taille — au fil de ses lignes (un PNG) comme lue d'un bloc (un BMP).
 #[test]
 fn test_memoire_3_un_decodage_attend_que_la_porte_s_ouvre() {
+    for nom in ["temoin-porte.png", "temoin-porte.bmp"] {
+        attend_que_la_porte_s_ouvre(nom);
+    }
+}
+
+fn attend_que_la_porte_s_ouvre(nom: &str) {
     use std::sync::mpsc::channel;
     use std::time::Duration;
-    fn mille() -> Option<crate::memoire::Memoire> {
+    fn quarante_mille() -> Option<crate::memoire::Memoire> {
         Some(crate::memoire::Memoire {
             totale: 100_000,
-            disponible: 1_000,
+            disponible: 40_000,
         })
     }
     let porte: &'static admission::Admission =
-        Box::leak(Box::new(admission::Admission::avec(mille)));
-    let chemin = photo_temoin("temoin-porte.png", 32, 24);
+        Box::leak(Box::new(admission::Admission::avec(quarante_mille)));
+    let chemin = photo_temoin(nom, 32, 24);
     // Un autre décodage tient la moitié de ce que la machine laisse, jusqu'à ce qu'on le lâche.
     let (entre, tenu) = channel();
     let (lacher, attendre) = channel::<()>();
     let plein = std::thread::spawn(move || {
-        porte.pendant(500, || {
+        porte.pendant(20_000, || {
             let _ = entre.send(());
             let _ = attendre.recv();
             Some(())
@@ -325,19 +328,19 @@ fn test_memoire_3_un_decodage_attend_que_la_porte_s_ouvre() {
     let (fini, vu) = channel();
     let ouvrier = std::thread::spawn(move || {
         let p = decoder(&chemin.to_string_lossy(), None, porte);
-        fini.send(p.map(|p| p.dimensions_natives()))
+        fini.send(p.ok().map(|p| p.dimensions_natives()))
             .expect("envoyé");
     });
     assert!(
         vu.recv_timeout(Duration::from_millis(500)).is_err(),
-        "la porte est pleine : il attend"
+        "{nom}, la porte est pleine : il attend"
     );
     let _ = lacher.send(());
     plein.join().expect("le premier a fini");
     assert_eq!(
         vu.recv_timeout(Duration::from_secs(30)),
         Ok(Some((32, 24))),
-        "la porte rouverte, il décode"
+        "{nom}, la porte rouverte, il décode"
     );
     ouvrier.join().expect("l'ouvrier a fini");
     assert_eq!(porte.en_vol(), 0, "son jeton est rendu");
@@ -389,7 +392,8 @@ fn video_1_une_video_revient_de_l_atelier_en_video_avec_sa_premiere_image() {
     let servie = !cfg!(target_os = "macos");
     let attendu = (crate::renderer::video::presence::present() && servie).then_some((64, 48));
     assert_eq!(
-        dimensions, attendu,
+        dimensions.ok(),
+        attendu,
         "l'image fixe : la première image, ou rien"
     );
 }
