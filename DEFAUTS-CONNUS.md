@@ -22,6 +22,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **À deux sur le même texte au même moment, une seule version reste.** Dans un canevas partagé, l'autre personne
   est prévenue à l'écran, et sa version reste dans la Time Machine (`Ctrl+H`). Deux textes différents ne se gênent pas.
   *En attendant* : écrivez chacun dans le vôtre.
+- **Supprimer un texte pendant qu'une autre personne y écrit perd ses mots.** Dans un canevas partagé, au même moment : le texte
+  disparaît chez les deux, avec ce qu'elle venait d'écrire, et rien ne le lui dit.
+  *En attendant* : avant de supprimer un texte qui n'est pas à vous, regardez que personne n'y écrit.
 - **Un appareil resté sur une version d'avant peut encore effacer un mot.** Dans un canevas partagé, s'il glisse une case d'un
   storyboard pendant que vous y écrivez, votre mot se perd, chez les deux. Il reste dans votre Time Machine (`Ctrl+H`).
   *En attendant* : mettez à jour tous les appareils du partage.
@@ -56,6 +59,10 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Un document écrit par une version récente ne s'ouvre pas dans une plus ancienne.** Glucose le dit, et ne touche pas
   au fichier.
   *En attendant* : mettez à jour tous vos appareils ensemble.
+- **Un onglet créé sans réseau peut changer de place au retour.** Dans un canevas partagé, si vous avez aussi des rideaux
+  personnels : l'onglet se range parfois un peu plus loin que là où vous l'aviez mis. Tous les appareils finissent avec le même
+  ordre, et rien ne se perd.
+  *En attendant* : glissez-le à sa place une fois revenu.
 - **Revenir dans un canevas partagé fige l'image un moment.** Un instant d'habitude ; plus de dix secondes sur un appareil lent,
   après un mois très chargé. Glucose le dit. Fermé pendant ce temps, il ne perd rien : il recommence à l'ouverture suivante.
   *En attendant* : laissez-le finir.
