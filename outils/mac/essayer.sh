@@ -72,8 +72,9 @@ F=$(ecrit motsdumac); [ -n "$F" ]; juger $? "le texte est dans son fichier ${F:-
 
 dire "## Rouverte, un autre à la suite"
 ouvrir "$A" rouverte; tourne "$A"; juger $? "elle se rouvre"
-ecrire encore 300 540; fermer "$A"
-[ -n "$F" ] && grep -qa motsdumac "$F" && grep -qa encore "$F"; juger $? "le même document porte les deux textes"
+# Le fichier garde la différence avec « Nouveau texte » : un mot qui finit comme lui n'y serait pas entier.
+ecrire second 300 540; fermer "$A"
+[ -n "$F" ] && grep -qa motsdumac "$F" && grep -qa second "$F"; juger $? "le même document porte les deux textes"
 
 dire "## Remplacée par la suivante"
 rm -rf "$A"; deballer "$A"; ouvrir "$A" suivante; tourne "$A"; juger $? "elle s'ouvre sans question"; fermer "$A"
