@@ -1,0 +1,33 @@
+[
+ {
+  "nom": "418 : un doigt voit les raccourcis",
+  "fichier": "crates/glucose-desktop/src/commandes/dire.rs",
+  "avant": "accords.first().filter(|_| !doigt)",
+  "apres": "accords.first().filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "418 : la palette lit le clavier elle-même",
+  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+  "avant": "match raccourci_a_montrer(&self.ui.clavier, c) {",
+  "apres": "match self.ui.clavier.accords_de(&c.id()).first().map(|a| a.dire()) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "cliquet_25"
+  ]
+ }
+]

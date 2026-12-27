@@ -167,9 +167,9 @@
   },
  {
   "nom": "le menu dit le dernier accord",
-  "fichier": "crates/glucose-desktop/src/ui/context_menu.rs",
-  "avant": "            .accords_de(&c.id())\n            .first()",
-  "apres": "            .accords_de(&c.id())\n            .last()",
+  "fichier": "crates/glucose-desktop/src/commandes/dire.rs",
+  "avant": "accords.first().filter(|_| !doigt)",
+  "apres": "accords.last().filter(|_| !doigt)",
   "cmd": [
    "cargo",
    "test",

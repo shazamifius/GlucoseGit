@@ -31,6 +31,7 @@
 //! d'action, qui est la surface flottante voisine, et n'ont pas à être défendues comme une
 //! parité.
 
+use crate::commandes::dire::accord_a_montrer;
 use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
@@ -51,11 +52,7 @@ fn raccourci((action, indication): (MenuAction, &str), clavier: &Clavier, doigt:
         return String::new();
     }
     match action.commande() {
-        Some(c) => clavier
-            .accords_de(&c.id())
-            .first()
-            .map(|a| a.dire())
-            .unwrap_or_else(|| indication.to_string()),
+        Some(c) => accord_a_montrer(clavier, c, doigt).unwrap_or_else(|| indication.to_string()),
         None => indication.to_string(),
     }
 }

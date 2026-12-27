@@ -10,6 +10,7 @@
 use super::boutons::TopbarButtonDef;
 use super::rideaux::infobulle::peindre;
 use super::{UiAction, UiState};
+use crate::commandes::dire::raccourci_a_montrer;
 use crate::commandes::Commande;
 use crate::params::Pointer;
 use crate::theme::Theme;
@@ -151,8 +152,8 @@ pub(in crate::ui) fn tenir(ui: &mut UiState, typo: &Typography, theme: &Theme, e
     };
     let (nom, (bx, by, bw, bh)) = (b.nom, b.boite);
     let accord = commande(&b.action)
-        .and_then(|c| ui.clavier.accords_de(&c.id()).into_iter().next())
-        .map(|a| format!("touche {}", a.dire()));
+        .and_then(|c| raccourci_a_montrer(&ui.clavier, c))
+        .map(|a| format!("touche {a}"));
     let touche = accord.unwrap_or_default();
     let cle = (format!("{nom}{touche}{bx}"), s.to_bits(), theme.empreinte());
     let cache = &mut ui.nom_du_bouton.cache;

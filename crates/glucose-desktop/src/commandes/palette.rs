@@ -18,7 +18,7 @@
 
 use super::Commande;
 use crate::app::GlucoseApp;
-use crate::commandes::dire::selon_la_main;
+use crate::commandes::dire::{raccourci_a_montrer, selon_la_main};
 use crate::ui::question::{Champ, Question, Reponse, Suite};
 
 mod chercher;
@@ -297,8 +297,8 @@ impl GlucoseApp {
 
     /// Le nom d'une commande, et son raccourci lu dans le clavier.
     fn libelle(&self, c: Commande) -> String {
-        match self.ui.clavier.accords_de(&c.id()).first() {
-            Some(a) => format!("{}   {}", c.nom(), a.dire()),
+        match raccourci_a_montrer(&self.ui.clavier, c) {
+            Some(a) => format!("{}   {a}", c.nom()),
             None => c.nom(),
         }
     }

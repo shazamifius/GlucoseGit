@@ -1367,6 +1367,33 @@ fn test_cliquet_20_chaque_champ_d_une_ligne_a_son_clavier() {
 
 // ── Cliquet 18 : rien ne sort de la machine que par la porte ──
 
+/// **Un raccourci ne se montre que par `commandes/dire.rs`**, qui se tait sur un téléphone (🐞 418). Seule la fenêtre qui les
+/// change lit le clavier elle-même : c'est son sujet.
+#[test]
+fn test_cliquet_25_un_raccourci_ne_se_montre_que_par_sa_porte() {
+    const PORTES: [&str; 2] = ["commandes/dire.rs", "commandes/utilisateur.rs"];
+    let toutes = sources(&src_desktop());
+    let lit = |s: &&Source| {
+        let code = s.texte.split("#[cfg(test)]").next().unwrap_or_default();
+        !s.chemin.to_string_lossy().contains("tests")
+            && code.lines().any(|l| nue(l).contains(".accords_de("))
+    };
+    let (portes, fautes): (Vec<_>, Vec<_>) = (toutes
+        .iter()
+        .filter(lit)
+        .map(|s| s.chemin.display().to_string()))
+    .partition(|c| PORTES.iter().any(|p| c.ends_with(p)));
+    assert_eq!(
+        portes.len(),
+        PORTES.len(),
+        "le lecteur ne voit plus rien : il est aveugle"
+    );
+    assert!(
+        fautes.is_empty(),
+        "un raccourci s'y montre sans demander si une main tient un clavier : {fautes:?}"
+    );
+}
+
 /// **Le réseau ne s'ouvre que dans les voies de `plateforme`**, qui exigent le passe de l'administrateur
 /// (`plateforme::politique`) : une connexion ouverte ailleurs échapperait à ce qu'il a coupé.
 #[test]

@@ -2,8 +2,8 @@
  {
   "nom": "MAIN-1 — au téléphone, annuler dit Ctrl+Z",
   "fichier": "crates/glucose-desktop/src/commandes/dire.rs",
-  "avant": "        true => geste_du_doigt(commande).map(str::to_string),",
-  "apres": "        true => accord.map(|a| a.dire()),",
+  "avant": "geste_du_doigt(commande).filter(|_| doigt)",
+  "apres": "geste_du_doigt(commande).filter(|_| false)",
   "cmd": [
    "nix",
    "develop",
@@ -56,7 +56,7 @@
  {
   "nom": "MAIN-1 — le raccourci de la Time Machine se perd",
   "fichier": "crates/glucose-desktop/src/commandes/dire.rs",
-  "avant": ".map_or_else(String::new, |a| format!(\" ({})\", a.dire()))",
+  "avant": ".map_or_else(String::new, |a| format!(\" ({a})\"))",
   "apres": ".map_or_else(String::new, |_| String::new())",
   "cmd": [
    "nix",

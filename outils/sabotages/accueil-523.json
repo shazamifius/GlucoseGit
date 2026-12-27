@@ -92,8 +92,8 @@
  {
   "nom": "523 — sa touche ne vient plus du clavier",
   "fichier": "crates/glucose-desktop/src/ui/nom_du_bouton.rs",
-  "avant": "ui.clavier.accords_de(&c.id()).into_iter().next()",
-  "apres": "crate::commandes::clavier_de_glucose().0.accords_de(&c.id()).into_iter().next()",
+  "avant": "raccourci_a_montrer(&ui.clavier, c)",
+  "apres": "raccourci_a_montrer(&crate::commandes::clavier_de_glucose().0, c)",
   "cmd": [
    "cargo",
    "test",

@@ -53,20 +53,27 @@ pub fn dire_la_commande(clavier: &Clavier, commande: Commande) -> String {
 }
 
 fn dire(clavier: &Clavier, commande: Commande, doigt: bool) -> String {
-    let accord = clavier.accords_de(&commande.id()).into_iter().next();
-    let dit = match doigt {
-        true => geste_du_doigt(commande).map(str::to_string),
-        false => accord.map(|a| a.dire()),
-    };
-    dit.unwrap_or_else(|| format!("« {} » (menu)", commande.nom()))
+    let du_doigt = geste_du_doigt(commande).filter(|_| doigt);
+    du_doigt
+        .map(str::to_string)
+        .or_else(|| accord_a_montrer(clavier, commande, doigt))
+        .unwrap_or_else(|| format!("« {} » (menu)", commande.nom()))
 }
 
 /// **Le raccourci d'une chose que la phrase nomme déjà** : « la Time Machine (Ctrl+H) » ; sans accord, rien de plus.
 pub fn entre_parentheses(clavier: &Clavier, commande: Commande) -> String {
-    let accord = clavier.accords_de(&commande.id()).into_iter().next();
-    accord
-        .filter(|_| !AU_DOIGT)
-        .map_or_else(String::new, |a| format!(" ({})", a.dire()))
+    raccourci_a_montrer(clavier, commande).map_or_else(String::new, |a| format!(" ({a})"))
+}
+
+/// **Le raccourci à écrire à côté d'une commande** (🐞 418) : sous un doigt, aucun. Tout ce qui en montre un passe par ici.
+pub fn raccourci_a_montrer(clavier: &Clavier, commande: Commande) -> Option<String> {
+    accord_a_montrer(clavier, commande, AU_DOIGT)
+}
+
+/// Le même, pour un menu qu'un doigt vient d'ouvrir sur un ordinateur.
+pub fn accord_a_montrer(clavier: &Clavier, commande: Commande, doigt: bool) -> Option<String> {
+    let accords = clavier.accords_de(&commande.id());
+    accords.first().filter(|_| !doigt).map(|a| a.dire())
 }
 
 impl GlucoseApp {
@@ -98,6 +105,9 @@ mod tests {
         assert_eq!(dit(Commande::Annuler, true), "un toucher à deux doigts");
         assert_eq!(dit(Commande::Retablir, true), "un toucher à trois doigts");
         assert_eq!(dit(Commande::Enregistrer, true), "« Enregistrer » (menu)");
+        let montre = |doigt| accord_a_montrer(&clavier, Commande::TimeMachine, doigt);
+        assert_eq!(montre(false).as_deref(), Some(concat!(ctrl!(), "+H")));
+        assert_eq!(montre(true), None);
         assert_eq!(choisie(true, "Entrée", "touche"), "touche");
         assert_eq!(choisie(false, "Entrée", "touche"), "Entrée");
     }
