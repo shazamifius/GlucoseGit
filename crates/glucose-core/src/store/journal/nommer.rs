@@ -44,6 +44,11 @@ fn remonter<T: Nomme>(noms: &mut Vec<String>, slot: &Slot<T>) {
 }
 
 impl Transaction {
+    /// Porte-t-elle un déplacement, qui ne garde que des rangs ?
+    pub(crate) fn deplace(&self) -> bool {
+        (self.edits.iter()).any(|e| matches!(e, Edit::Translation { .. }))
+    }
+
     /// **Le geste à partager**, nommé en remontant depuis l'état du projet qui le suit. L'onglet regardé reste à soi.
     pub fn a_partager(&self, projet: &Project) -> GestePartage {
         // Presque aucun geste n'en déplace : les noms d'un tableau ne se lisent que s'il en a besoin.

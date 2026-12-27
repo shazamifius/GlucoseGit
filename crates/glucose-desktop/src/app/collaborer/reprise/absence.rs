@@ -22,6 +22,9 @@ pub struct Vu {
     pub marque: String,
     /// La dernière fois qu'on y était, en millisecondes Unix ; zéro : on ne sait pas.
     pub le: i64,
+    /// Combien de gestes le fichier portait, la dernière fois que la salle avait tout de lui, et lui tout d'elle (🐞 417).
+    /// `None` : écrit par une version d'avant.
+    pub calme: Option<usize>,
 }
 
 impl Vu {
@@ -38,14 +41,17 @@ impl Vu {
             n: nombre("n") as u64,
             marque: (vu.get("marque").and_then(Json::as_str).unwrap_or_default()).to_string(),
             le: nombre("le") as i64,
+            calme: vu.get("calme").and_then(Json::as_f64).map(|c| c as usize),
         }
     }
 
     pub(super) fn ecrit(&self) -> Json {
+        let calme = (self.calme).map_or(Json::Nul, |c| Json::Nombre(c as f64));
         Json::objet([
             ("n", Json::Nombre(self.n as f64)),
             ("marque", Json::texte(self.marque.clone())),
             ("le", Json::Nombre(self.le as f64)),
+            ("calme", calme),
         ])
     }
 
@@ -156,6 +162,7 @@ impl GlucoseApp {
             n: self.store.partage.as_ref()?.confirme,
             marque: self.lancement.agents.partage.as_ref()?.qui.marque.clone(),
             le: now_millis(),
+            calme: self.gestes_au_calme(),
         })
     }
 

@@ -41,6 +41,7 @@ pub(crate) mod absence;
 pub(crate) mod en_cours;
 mod ligne;
 pub(crate) mod rideaux;
+mod touches;
 use absence::{Absence, Vu};
 use en_cours::{ARetenir, EnCours};
 use rideaux::MesRideaux;
@@ -516,6 +517,10 @@ impl GlucoseApp {
         self.consigner();
         // Le disque refuse : inutile de le presser à chaque tour, le scribe réessaie de lui-même (🐞 278).
         let accepte = (self.disque.ecriture.as_ref()).filter(|e| e.en_attente() == 0);
+        let vu = Vu {
+            calme: self.gestes_au_calme(),
+            ..vu
+        };
         let partie = accepte.map(|e| EnVol {
             reponse: e.synchroniser_plus_tard(),
             n: confirme,

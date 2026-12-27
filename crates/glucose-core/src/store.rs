@@ -126,7 +126,7 @@ pub use order::StackMove;
 pub use participation::{Arrivee, Croisement, Envoi, OngletPerdu, Participation, Retire, Sortant};
 pub use rendre::{Quoi, Rendu, RienARendre};
 pub use revenir::{appartient::BIENVENUE, dernier_a_toucher};
-pub use revenir::{CeQueLaSalleGarde, Connu, Manquee, Relecture, Revenu};
+pub use revenir::{CeQueLaSalleGarde, Connu, Manquee, Relecture, Revenu, Touches};
 pub use voisine::Voisine;
 
 use crate::types::{AssetStore, Project};

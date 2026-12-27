@@ -19,7 +19,7 @@ use crate::types::Annotation;
 const T: &str = "main";
 
 /// Les lettres des autres après le n° `vu`, signées comme la salle les livre.
-fn manquees(salle: &Salle, vu: u64, miennes: &[(u64, Main)]) -> Vec<Manquee> {
+pub(super) fn manquees(salle: &Salle, vu: u64, miennes: &[(u64, Main)]) -> Vec<Manquee> {
     let mienne = |n| miennes.binary_search_by_key(&n, |m| m.0).is_ok();
     let apres = (salle.lettres.iter()).filter(|(n, _)| *n > vu && !mienne(*n));
     let une = |(n, s): &(u64, Sortant)| {
@@ -41,7 +41,7 @@ fn manquees(salle: &Salle, vu: u64, miennes: &[(u64, Main)]) -> Vec<Manquee> {
 }
 
 /// Les siennes d'avant : qui revient sous « k9 » écrivait sous « k3 ».
-fn miennes(salle: &Salle, marque: &str) -> Vec<(u64, Main)> {
+pub(super) fn miennes(salle: &Salle, marque: &str) -> Vec<(u64, Main)> {
     let siennes = (salle.lettres.iter()).filter(|(_, s)| s.id[..1] == marque[..1]);
     siennes.map(|(n, s)| (*n, s.main.clone())).collect()
 }

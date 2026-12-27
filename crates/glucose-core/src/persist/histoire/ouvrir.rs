@@ -587,7 +587,7 @@ mod retour;
 pub use retour::retour_au_geste;
 
 mod parcourir;
-pub use parcourir::{parcourir, Pas};
+pub use parcourir::{parcourir, touches_depuis, Pas};
 
 mod enjamber;
 mod facultatives;

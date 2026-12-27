@@ -1,0 +1,182 @@
+[
+ {
+  "nom": "417 : l'écart passe encore pour un travail",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "touches.filter(|_| a_un_passe)",
+  "apres": "touches.filter(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecart_417"
+  ]
+ },
+ {
+  "nom": "417 : le moment calme ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
+  "avant": "calme: self.gestes_au_calme(),",
+  "apres": "calme: None,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecart_417"
+  ]
+ },
+ {
+  "nom": "417 : ce qui s'écrit pendant la relecture s'oublie",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/touches.rs",
+  "avant": "        touches.apprendre(&Transaction { edits }.a_partager(&self.store.project));\n",
+  "apres": "        let _ = (touches, edits);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecart_417"
+  ]
+ },
+ {
+  "nom": "417 : le fichier rouvert ne dit pas ses gestes",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/touches.rs",
+  "avant": "(calme != ecrits).then(",
+  "apres": "(calme > ecrits).then(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecart_417"
+  ]
+ },
+ {
+  "nom": "417 : un geste abîmé ne fait pas douter",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/parcourir.rs",
+  "avant": "        enjamber::abime(o, rang).ok()?;\n        let contenu = lire_la_tranche(r, o.gestes[rang].tranche).ok()?;\n        let mut",
+  "apres": "        let contenu = lire_la_tranche(r, o.gestes[rang].tranche).ok()?;\n        let mut",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ecart_417"
+  ]
+ },
+ {
+  "nom": "417 : l'instantané ne redonne pas les rangs",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/parcourir.rs",
+  "avant": "find(|i| i.apres == rang)",
+  "apres": "find(|i| i.apres == rang && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ecart_417"
+  ]
+ },
+ {
+  "nom": "417 : un tableau perdu oublie ce qu'il portait",
+  "fichier": "crates/glucose-core/src/store/revenir/ecarts.rs",
+  "avant": "noms_du_tableau(b).all(libre)",
+  "apres": "libre(&b.id)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ecart_417"
+  ]
+ },
+ {
+  "nom": "417 : un élément touché passe pour un écart",
+  "fichier": "crates/glucose-core/src/store/revenir/ecarts.rs",
+  "avant": "        if !libre(a.nom()) {\n            return true;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ecart_417"
+  ]
+ },
+ {
+  "nom": "417, au singe : l'écart passe encore pour un travail",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "touches.filter(|_| a_un_passe)",
+  "apres": "touches.filter(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ecart_417_singe"
+  ]
+ },
+ {
+  "nom": "417, au singe : l'instantané ne redonne pas les rangs",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/parcourir.rs",
+  "avant": "find(|i| i.apres == rang)",
+  "apres": "find(|i| i.apres == rang && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ecart_417_singe"
+  ]
+ },
+ {
+  "nom": "417, au singe : un élément touché passe pour un écart",
+  "fichier": "crates/glucose-core/src/store/revenir/ecarts.rs",
+  "avant": "        if !libre(a.nom()) {\n            return true;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ecart_417_singe"
+  ]
+ },
+ {
+  "nom": "417 : un rideau personnel passe pour un écart",
+  "fichier": "crates/glucose-core/src/store/revenir/ecarts.rs",
+  "avant": " && !est_d_ici(&b.id))",
+  "apres": ")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ecart_417"
+  ]
+ }
+]

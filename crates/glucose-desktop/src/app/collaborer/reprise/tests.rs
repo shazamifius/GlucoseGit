@@ -4,6 +4,7 @@
 
 mod absence_582;
 mod disque_refuse;
+mod ecart_417;
 mod memes_270;
 mod rejoint;
 mod retrouver_402;
@@ -126,6 +127,7 @@ fn vu_a(n: u64, s: &Souvenir) -> Vu {
         n,
         marque: "a1b2".into(),
         le: s.vu.le,
+        calme: s.vu.calme,
     }
 }
 

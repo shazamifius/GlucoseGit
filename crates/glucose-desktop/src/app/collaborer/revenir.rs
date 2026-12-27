@@ -278,6 +278,7 @@ impl GlucoseApp {
         // Jamais pendant un geste ouvert : la fusion se ferait sur un état qui bouge encore.
         self.terminer_les_gestes_en_cours();
         self.consigner();
+        let touches = self.disque.touches.take();
         let manque = self.ce_qui_manque(&retour);
         let mut salle = CeQueLaSalleGarde {
             base,
@@ -298,7 +299,11 @@ impl GlucoseApp {
         }
         let retenu = commun.then_some(retour.retenu);
         let rendu = match relue {
-            relire::Relue::Faite(relue) => {
+            relire::Relue::Faite(mut relue) => {
+                relue.touches = relue.touches.zip(touches).map(|(mut lus, depuis)| {
+                    lus.joindre(depuis);
+                    lus
+                });
                 (self.store).revenir_avec(salle, *relue, &marque, ecrivain)
             }
             _ => (self.store).revenir_dans_la_salle(salle, retenu, &marque, ecrivain),
@@ -318,12 +323,14 @@ impl GlucoseApp {
         self.ecrire_le_retour(avant, revenu.de_l_absence.clone());
         crate::dire!(
             "[Glucose] canevas partagé : revenu au n° {n}, {} conflit(s), {} croisé(s), \
-             {} tableau(x) pris entier(s), {} élément(s) refusé(s) et gardé(s), {} geste(s) de l'absence",
+             {} tableau(x) pris entier(s), {} élément(s) refusé(s) et gardé(s), {} geste(s) de l'absence, \
+             {} écart(s) sans geste",
             revenu.conflits.len(),
             revenu.croises.len(),
             revenu.pris_entiers,
             revenu.gardes,
-            revenu.de_l_absence.len()
+            revenu.de_l_absence.len(),
+            revenu.ecarts.len()
         );
         self.dire_le_retour(&revenu, &retour, retenu.map_or(0, |r| r.0));
     }
@@ -386,6 +393,9 @@ fn au_retour(revenu: &Revenu, histoire: &str) -> Vec<String> {
     if revenu.gardes > 0 {
         phrases.push(les_gardes(revenu.gardes, histoire));
     }
+    if !revenu.ecarts.is_empty() {
+        phrases.push(les_ecarts(revenu.ecarts.len(), histoire));
+    }
     if revenu.rapatries > 0 {
         phrases.push(RAPATRIES.into());
     }
@@ -397,6 +407,18 @@ fn les_gardes(combien: usize, histoire: &str) -> String {
     format!(
         "{combien} élément(s) écrit(s) sans réseau n'ont pas retrouvé leur place : ils sont gardés, à la fin de leur \
          tableau ou à côté. Ton document d'avant est dans la Time Machine{histoire}"
+    )
+}
+
+/// Ce document différait de la salle sans qu'aucun geste d'ici l'explique (🐞 417).
+fn les_ecarts(combien: usize, histoire: &str) -> String {
+    let (debut, suite) = match combien {
+        1 => ("1 élément différait".to_string(), "ce qu'il était"),
+        n => (format!("{n} éléments différaient"), "ce qu'ils étaient"),
+    };
+    format!(
+        "{debut} de la salle sans que tu y aies touché : la salle l'a emporté, et {suite} ici reste dans la Time \
+         Machine{histoire}"
     )
 }
 
@@ -453,6 +475,7 @@ mod au_retour_tests {
             gardes: 0,
             pris_entiers: 1,
             de_l_absence: 0..0,
+            ecarts: Vec::new(),
         };
         assert!(au_retour(&revenu, H).is_empty());
         revenu.rapatries = 2;
@@ -463,5 +486,8 @@ mod au_retour_tests {
             phrases[0].starts_with("3 élément(s)") && phrases[0].contains("gardés"),
             "{phrases:?}"
         );
+        (revenu.gardes, revenu.rapatries) = (0, 0);
+        revenu.ecarts = vec!["a".into()];
+        assert!(au_retour(&revenu, H)[0].starts_with("1 élément différait de la salle"));
     }
 }

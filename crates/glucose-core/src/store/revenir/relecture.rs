@@ -3,7 +3,7 @@
 //!
 //! **Une seule lecture pour les deux** : jusqu'à la première lettre que ce document n'a pas, elles sont la même.
 
-use super::{CeQueLaSalleGarde, Store};
+use super::{CeQueLaSalleGarde, Store, Touches};
 use crate::store::journal::fusion_projet::Relue;
 use crate::store::journal::noms_morts::NomsMorts;
 use crate::store::journal::par_propriete::Lecture;
@@ -40,6 +40,9 @@ pub struct Relecture {
     a_la_fourche: Option<(u64, NomsMorts)>,
     /// Les rideaux ouverts d'ici dont une lettre a parlé, et si ce document les avait.
     miens: Vec<(String, bool)>,
+    /// Ce que les gestes d'ici ont touché depuis que la salle avait tout de ce document ; `None` : on ne le sait pas, et tout ce
+    /// qui diffère passe pour un travail (🐞 417).
+    pub touches: Option<Touches>,
 }
 
 impl Relecture {
@@ -56,6 +59,7 @@ impl Relecture {
             autrement,
             a_la_fourche: None,
             miens: Vec::new(),
+            touches: None,
         }
     }
 
@@ -94,6 +98,11 @@ impl Relecture {
     /// Ce document a-t-il encore, de mes rideaux ouverts, ce qu'il en avait au départ ?
     fn vaut_encore(&self, rideaux: &HashSet<String>) -> bool {
         self.miens.iter().all(|(r, su)| rideaux.contains(r) == *su)
+    }
+
+    /// Ce document a-t-il un passé avec la salle ?
+    pub(super) fn a_un_passe(&self) -> bool {
+        self.connu.is_some()
     }
 
     /// Les noms morts avant la lettre `n`, s'ils sont sus : rien de repris entre la fourche et elle.
@@ -147,9 +156,10 @@ impl Store {
             return relue;
         }
         let connu = (relue.connu.take()).map(|c| Connu { rideaux, ..c });
-        let mut relue = Relecture::depuis(salle.base, connu);
-        relue.suivre(salle.gestes, salle.n);
-        relue
+        let mut refaite = Relecture::depuis(salle.base, connu);
+        refaite.touches = relue.touches;
+        refaite.suivre(salle.gestes, salle.n);
+        refaite
     }
 }
 

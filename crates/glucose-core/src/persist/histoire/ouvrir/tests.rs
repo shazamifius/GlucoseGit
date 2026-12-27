@@ -7,10 +7,11 @@ use super::super::{
     contenu_largeurs, contenu_note, contenu_vue, nature, Auteur, Chaine, Genre, Geste, Jalon,
     Largeurs, Note, Vue,
 };
-use super::{ouvrir, prolonger, Ouvert};
+use super::{ouvrir, prolonger, touches_depuis, Abimee, Ouvert};
 use crate::persist::annotation::write_annotation;
 use crate::persist::bytes::Writer;
 use crate::persist::APRES_EN_DIFFERENCE_DEPUIS;
+use crate::store::journal::{Edit, Transaction};
 use crate::store::Store;
 use crate::types::{Annotation, AssetStore, BoardImage};
 use std::io::Cursor;
@@ -323,4 +324,53 @@ fn dilatation_302_un_grand_document_honnete_s_ouvre() {
     let o = lu(&f.octets);
     assert!(o.geste_en_echec.is_none() && o.projet.boards == store.project.boards);
     assert!(o.reste.paye() < f.octets.len(), "{} payés", o.reste.paye());
+}
+
+/// 🐞 417 — **Un déplacement se nomme d'après le document où il s'est fait** : un instantané qui a perdu un nœud sans geste
+/// décale les rangs, et le voisin passerait pour touché. Un geste abîmé, lui, ne laisse rien dire.
+#[test]
+fn ecart_417_ce_que_les_gestes_ont_touche_se_lit_apres_un_defaut() {
+    let mut store = Store::new("x");
+    let b = store.project.active_board_id.clone();
+    let octets = crate::persist::encode(&store.project, &AssetStore::new(), 0);
+    let chaine = Chaine::de_la_base(&octets).expect("une base neuve a sa table");
+    let mut f = Fichier {
+        octets,
+        chaine,
+        bornes: Vec::new(),
+    };
+    for (id, x) in [("a", 0.0), ("b", 300.0), ("c", 600.0)] {
+        store.add_image(&b, image(id, x));
+    }
+    f.gestes(&mut store, 7);
+    store.project.boards[0].images.remove(0);
+    f.ajouter(nature::INSTANTANE, &contenu_instantane(&store.project));
+    store.select_image("b".into(), false);
+    store.move_selected(&b, 40.0, 0.0);
+    f.gestes(&mut store, 7);
+
+    let o = lu(&f.octets);
+    assert_eq!(o.gestes.len(), 4);
+    let touches = |o: &Ouvert, depuis| touches_depuis(&mut Cursor::new(&f.octets), o, depuis);
+    let noms = |noms: &[&str]| {
+        let mut t = crate::store::Touches::default();
+        for id in noms {
+            let slot = crate::store::journal::Slot::inserted(0, image(id, 0.0));
+            let edits = vec![Edit::Image {
+                board: b.clone(),
+                slot,
+            }];
+            t.apprendre(&Transaction { edits }.a_partager(&store.project));
+        }
+        Some(t)
+    };
+    assert_eq!(touches(&o, 4), noms(&[]), "rien depuis");
+    assert_eq!(touches(&o, 3), noms(&["b"]), "b, et non son voisin perdu");
+    assert_eq!(touches(&o, 2), noms(&["b", "c"]));
+    assert_eq!(touches(&o, 5), None, "le fichier ne va pas jusque-là");
+    let mut abime = lu(&f.octets);
+    let tranche = abime.gestes[3].tranche;
+    let geste = Some(3);
+    abime.abimees.push(Abimee { tranche, geste });
+    assert_eq!(touches(&abime, 3), None, "un geste abîmé");
 }

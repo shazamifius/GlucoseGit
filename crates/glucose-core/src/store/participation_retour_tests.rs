@@ -125,7 +125,7 @@ fn retour_266_ma_vue_et_mes_signets_restent_les_miens() {
 }
 
 /// Les notes du premier tableau, par leur nom : leur ordre n'est pas comparé.
-fn notes(s: &Store) -> BTreeMap<String, String> {
+pub(super) fn notes(s: &Store) -> BTreeMap<String, String> {
     let notes = s.project.boards[0].annotations.iter();
     notes
         .map(|a| (a.id().to_string(), format!("{a:?}")))
@@ -133,7 +133,7 @@ fn notes(s: &Store) -> BTreeMap<String, String> {
 }
 
 /// Les notes du premier tableau, de la plus au fond à la plus devant.
-fn ordre(s: &Store) -> Vec<String> {
+pub(super) fn ordre(s: &Store) -> Vec<String> {
     (s.project.boards[0].annotations.iter())
         .map(|a| a.id().to_string())
         .collect()
@@ -193,7 +193,7 @@ fn revenir_3_singe_rien_de_ce_qui_s_ecrit_loin_de_la_salle_ne_se_perd() {
 }
 
 /// Pose une note, en glisse une, ou en retire une.
-fn un_geste(s: &mut Store, tableau: &str, id: &str, h: &mut Hasard) {
+pub(super) fn un_geste(s: &mut Store, tableau: &str, id: &str, h: &mut Hasard) {
     let la: Vec<String> = notes(s).into_keys().collect();
     match (h.sous(6), la.get(h.sous(la.len().max(1)))) {
         (0, Some(un)) => {
@@ -582,3 +582,6 @@ fn porte_260_retiree_deux_fois_avec_un_homonyme_elle_garde_le_rideau() {
     assert!(b.annotation("secret").is_some(), "son mot est là");
     assert_eq!(alice.onglets().count(), 1);
 }
+
+#[path = "participation_ecart_tests.rs"]
+mod ecart;

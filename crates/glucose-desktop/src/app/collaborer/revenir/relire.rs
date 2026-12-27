@@ -95,7 +95,7 @@ impl Retour {
 
 impl GlucoseApp {
     /// **Commence à relire la salle.** Un document qu'elle doit d'abord reconnaître attend le retour : lui seul le dira.
-    pub(super) fn relire_la_salle(&mut self) {
+    pub(in crate::app::collaborer) fn relire_la_salle(&mut self) {
         let partage = self.lancement.agents.partage.as_ref();
         let Some(retour) = partage.and_then(|cp| cp.retour.as_ref()) else {
             return;
@@ -107,10 +107,16 @@ impl GlucoseApp {
             let manque = self.ce_qui_manque(retour);
             self.store.ce_que_je_connais(retour.retenu, &manque.deja)
         });
+        let touches = self.touches_a_lire();
         let reveil = self.lancement.reveil.clone();
+        let depart = move || {
+            let mut relue = Relecture::depuis(&base, connu);
+            relue.touches = touches();
+            relue
+        };
         let partage = self.lancement.agents.partage.as_mut();
         if let Some(retour) = partage.and_then(|cp| cp.retour.as_mut()) {
-            retour.relire(move || Relecture::depuis(&base, connu), reveil);
+            retour.relire(depart, reveil);
         }
     }
 }

@@ -8,6 +8,7 @@
 //! alors exactement *la salle, plus mes gestes en attente* (CLIENT-1).
 
 pub(super) mod appartient;
+pub(super) mod ecarts;
 mod garde;
 mod relecture;
 mod rideaux;
@@ -20,6 +21,7 @@ use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Main, Slot};
 use super::Store;
 use crate::types::{Annotation, Board, BoardImage, Project};
+pub use ecarts::Touches;
 pub use relecture::{Connu, Relecture};
 use std::collections::HashSet;
 use std::ops::Range;
@@ -63,6 +65,8 @@ pub struct Revenu {
     pub pris_entiers: usize,
     /// Où sont, dans ce que ce retour écrit, les gestes faits en mon absence.
     pub de_l_absence: Range<usize>,
+    /// Le nom de chaque élément qui différait de la salle sans qu'aucun geste d'ici y ait touché : elle l'a emporté (🐞 417).
+    pub ecarts: Vec<String>,
 }
 
 /// **Qui a changé cet élément le dernier** parmi ces gestes de la salle, après le n° `depuis` : le numéro de sa lettre — pour
@@ -122,6 +126,8 @@ impl Store {
         }
         self.revient = true;
         let mut relue = self.finir_la_relecture(relue, &salle);
+        let touches = relue.touches.take();
+        let a_un_passe = relue.a_un_passe();
         let mut ancetre = match relue.passe_commun() {
             Some((commun, autrement)) => {
                 if let Some(lu) = autrement {
@@ -140,6 +146,10 @@ impl Store {
         let connus = self.noms_connus_de(&[&la_bas, &ancetre]);
         self.nommer_selon_le_lieu(&connus);
         self.mes_tableaux_tels_qu_ici(&mut [&mut la_bas, &mut ancetre]);
+        let ecarts = match touches.filter(|_| a_un_passe) {
+            Some(t) => ecarts::oublier_les_ecarts(&mut ancetre, &self.project, &t),
+            None => Vec::new(),
+        };
         let fusion = self.fondre_avec_les_rideaux(&ancetre, &la_bas);
         let ecrits = (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1));
         let noms = (fusion.conflits.iter()).chain(ecrits.map(|c| &c.0));
@@ -179,6 +189,7 @@ impl Store {
             gardes,
             pris_entiers,
             de_l_absence,
+            ecarts,
         })
     }
 

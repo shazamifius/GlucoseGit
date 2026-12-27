@@ -75,6 +75,8 @@ pub struct Disque {
     pub salle_a_reprendre: bool,
     /// À l'ouverture, combien de lettres de chaque autre le fichier portait après cette trace.
     pub(crate) recues: Option<(crate::persist::ecriture::trace::Trace, HashMap<u64, usize>)>,
+    /// Ce qu'on touche pendant que la salle se relit (🐞 417). `None` : elle ne se relit pas, ou on ne sait pas le dire.
+    pub(crate) touches: Option<glucose_core::store::Touches>,
     /// Il a dit de le quitter sans l'enregistrer : fait quand un autre document prendra sa place.
     pub sans_le_garder: bool,
     /// Des images à sceller dès qu'un fichier existera : celles, en base64, d'un vieux document Tauri.
@@ -181,6 +183,7 @@ impl Disque {
             arrivee_a_dire: false,
             salle_a_reprendre: false,
             recues: None,
+            touches: None,
             sans_le_garder: false,
             a_sceller: Vec::new(),
             voyage: None,
@@ -266,6 +269,7 @@ impl GlucoseApp {
         // Ce qui part à un canevas partagé part d'abord (CLIENT-1) : rien ne quitte la file sans.
         let transactions = self.store.ecrits_a_consigner();
         self.promettre_le_retour(transactions.len());
+        self.noter_les_touches(&transactions);
         if !transactions.is_empty()
             || self
                 .disque

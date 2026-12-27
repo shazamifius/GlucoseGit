@@ -5,7 +5,8 @@ use super::super::{lire_geste_en_notant, lire_instantane};
 use super::{enjamber, lire_la_tranche, Ouvert};
 use crate::error::CoreResult;
 use crate::persist::bytes::Reste;
-use crate::store::journal::Edit;
+use crate::store::journal::{Edit, Transaction};
+use crate::store::Touches;
 use crate::types::Project;
 use std::io::{Read, Seek};
 
@@ -56,4 +57,38 @@ fn un_geste<R: Read + Seek>(
     g.transaction.apply(projet).then_some(())?;
     dire(Pas::Geste(projet, &g.transaction.edits));
     Some(())
+}
+
+/// **Ce que les gestes d'après le `depuis`-ième ont touché** (🐞 417). Rien si l'un d'eux ne se lit pas, ou déplace des nœuds
+/// qu'on ne sait plus nommer : au retour, tout ce qui diffère passe alors pour un travail.
+///
+/// Un déplacement ne garde que des rangs, ceux du document où il s'est fait. Un instantané dit ce qu'était ce document, même
+/// quand aucun geste n'y mène : on repart de lui.
+pub fn touches_depuis<R: Read + Seek>(r: &mut R, o: &Ouvert, depuis: usize) -> Option<Touches> {
+    let mut touches = Touches::default();
+    if depuis >= o.gestes.len() {
+        return (depuis == o.gestes.len()).then_some(touches);
+    }
+    let mut projet = super::etat_au_geste(r, o, depuis).ok();
+    let mut reste = Reste::entier();
+    for rang in depuis..o.gestes.len() {
+        if let Some(i) = o.instantanes.iter().rev().find(|i| i.apres == rang) {
+            let lu = lire_la_tranche(r, i.tranche).and_then(|c| lire_instantane(&c));
+            projet = lu.ok();
+        }
+        enjamber::abime(o, rang).ok()?;
+        let contenu = lire_la_tranche(r, o.gestes[rang].tranche).ok()?;
+        let mut ramenes = Default::default();
+        let transaction: Transaction = lire_geste_en_notant(&contenu, &mut ramenes, &mut reste)
+            .ok()?
+            .transaction;
+        projet = projet.and_then(|mut p| transaction.apply(&mut p).then_some(p));
+        let geste = match &projet {
+            Some(p) => transaction.a_partager(p),
+            None if transaction.deplace() => return None,
+            None => transaction.a_partager(&Project::new("")),
+        };
+        touches.apprendre(&geste);
+    }
+    Some(touches)
 }
