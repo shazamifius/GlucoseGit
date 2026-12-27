@@ -2,6 +2,8 @@
 # **Un tableau de photos au téléphone virtuel** : l'ouvrir, tout voir, entrer sur une photo, revenir. Par temps : la mémoire de
 # Glucose et celle qui reste au téléphone, au pire et à la fin, en Mo ; et s'il vit encore. Les images par seconde n'y
 # veulent rien dire : la carte graphique est imitée. Glucose est déjà installé ; ses données s'effacent.
+# Avec `MEMOIRE=1` seulement : lire `smaps_rollup` gèle les images de Glucose pendant qu'on les compte (fiche 607). Sans, il reste
+# les durées, les captures, et la mémoire libre du téléphone.
 # `VISE="x y"` : la photo où l'on entre, une fois tout cadré (regarder `entrer.png` : un vide ne mesure rien).
 #   bash outils/android/mesure_photos.sh <document.glucose> <dossier des sorties>
 set -u
@@ -17,12 +19,13 @@ T adb push "$doc" "$nom" > "$D/pousser.txt" 2>&1 || { echo "Pas joué : $(tail -
 sh_ "chown \$(stat -c %u:%g $F) '$nom'; restorecon '$nom'; sync; echo 3 > /proc/sys/vm/drop_caches"; T adb logcat -c
 : > "$D/memoire.txt"
 ( while :; do p=$(sh_ pidof $A)
-    sh_ "echo \$(date +%s) \$(awk '/^Anonymous:/{a=\$2} /^LazyFree:/{o=\$2} /^Swap:/{s=\$2} END{print int((a-o)/1024), int(o/1024), int(s/1024)}' /proc/${p:-0}/smaps_rollup) \$(awk '/^MemAvailable/{print int(\$2/1024)}' /proc/meminfo)" | awk 'NF == 5' >> "$D/memoire.txt"
+    sh_ "echo \$(date +%s) \$([ -n '${MEMOIRE:-}' ] || { echo 0 0 0; exit; }; awk '/^Anonymous:/{a=\$2} /^LazyFree:/{o=\$2} /^Swap:/{s=\$2} END{print int((a-o)/1024), int(o/1024), int(s/1024)}' /proc/${p:-0}/smaps_rollup) \$(awk '/^MemAvailable/{print int(\$2/1024)}' /proc/meminfo)" | awk 'NF == 5' >> "$D/memoire.txt"
     sleep 0.5; done ) &
 temps() {
   local nom=$1 d; shift; d=$(sh_ date +%s); "$@"; T capture "$D/$nom.png" > /dev/null 2>&1
-  awk -v d="$d" -v nom="$nom" '$1 >= d { if ($2 > t) t = $2; if ($3 > o) o = $3; if (!r || $5 < r) r = $5; l = $0 } END { split(l, z, " ")
-    printf "%-9s tenue %d Mo (offerte %d, au swap %d), libre au pire %d ; à la fin %d (%d), libre %d", nom, t, o, z[4], r, z[2], z[3], z[5] }' "$D/memoire.txt"
+  awk -v m="${MEMOIRE:-}" -v d="$d" -v nom="$nom" '$1 >= d { if ($2 > t) t = $2; if ($3 > o) o = $3; if (!r || $5 < r) r = $5; l = $0 } END { split(l, z, " ")
+    printf "%-9s", nom; if (m) printf " tenue %d Mo (offerte %d, au swap %d), à la fin %d (%d) ;", t, o, z[4], z[2], z[3]
+    printf " libre au pire %d, à la fin %d", r, z[5] }' "$D/memoire.txt"
   [ -n "$(sh_ pidof $A)" ] && echo " | vit" || { echo " | MORT"; sh_ "logcat -d | grep -iE 'lowmemorykiller|$A.*died|Fatal signal' | tail -5"; exit 1; }
 }
 ouvrir() { sh_ am start -n $A/.MainActivity > /dev/null; sleep 12; }
