@@ -124,7 +124,8 @@ pub use navigation::build_folder_stack;
 pub use order::StackMove;
 pub use participation::{Arrivee, Croisement, Envoi, OngletPerdu, Participation, Retire, Sortant};
 pub use rendre::{Quoi, Rendu, RienARendre};
-pub use revenir::{appartient::BIENVENUE, dernier_a_toucher, CeQueLaSalleGarde, Manquee, Revenu};
+pub use revenir::{appartient::BIENVENUE, dernier_a_toucher};
+pub use revenir::{CeQueLaSalleGarde, Connu, Manquee, Relecture, Revenu};
 pub use voisine::Voisine;
 
 use crate::types::{AssetStore, Project};

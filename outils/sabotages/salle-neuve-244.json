@@ -2,8 +2,8 @@
  {
   "nom": "44 — sans passé commun, l'ancêtre est la salle",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "None => sans_ancetre(&self.project, &la_bas),",
-  "apres": "None => la_bas.clone(),",
+  "avant": "None => sans_ancetre(&self.project, &relue.la_bas.projet),",
+  "apres": "None => relue.la_bas.projet.clone(),",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",

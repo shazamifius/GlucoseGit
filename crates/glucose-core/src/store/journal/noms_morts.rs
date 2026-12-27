@@ -11,7 +11,7 @@ use crate::store::noms_de_tableaux::ouvert_dit;
 use std::collections::HashSet;
 
 /// Les rideaux repris par leur propriétaire, sous le nom qu'ils avaient ouverts.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NomsMorts(HashSet<String>);
 
 impl NomsMorts {

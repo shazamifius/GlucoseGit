@@ -324,9 +324,9 @@
  },
  {
   "nom": "REVENIR — l'ancêtre pris à la salle d'aujourd'hui",
-  "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "rebatir_avec(salle.base, salle.gestes, &compris, lecture).0",
-  "apres": "rebatir_avec(salle.base, salle.gestes, &|m, g| compris(m, g) || m > 0, lecture).0",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "if n <= c.retenu.0 || c.deja",
+  "apres": "if n > 0 || c.deja",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",

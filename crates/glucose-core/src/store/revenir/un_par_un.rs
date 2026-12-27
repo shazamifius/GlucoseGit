@@ -4,8 +4,7 @@
 //! **La fusion n'en dépend pas** : ces gestes se posent d'abord, puis le document devient la salle par le même chemin qu'avant,
 //! qui remet tout ce qui s'en écarterait.
 
-use super::{CeQueLaSalleGarde, Store};
-use crate::store::journal::noms_morts::NomsMorts;
+use super::{CeQueLaSalleGarde, Relecture, Store};
 use crate::store::journal::reste_ici::ce_qui_arrive;
 use crate::store::journal::{Edit, Main, Whole};
 use crate::store::participation::Emportes;
@@ -24,12 +23,21 @@ impl Store {
     /// Pose les gestes manqués par-dessus ce qu'on voyait, mes gestes d'ici compris, dans l'ordre de la salle. Rend leur place
     /// dans ce qui attend de s'écrire : celui qui ne change plus rien ici n'en est pas un. Ce qu'ils disent dans ce que j'avais
     /// retiré se voit un instant, puis repart de ma main, comme en direct (🐞 399).
-    pub(super) fn ecrire_l_absence(&mut self, salle: &CeQueLaSalleGarde) -> Range<usize> {
+    pub(super) fn ecrire_l_absence(
+        &mut self,
+        salle: &CeQueLaSalleGarde,
+        relue: &Relecture,
+    ) -> Range<usize> {
+        let debut = self.journal.en_attente_d_ecriture();
         let mut manquees = salle.manquees.iter().peekable();
+        let Some(premiere) = manquees.peek().map(|m| m.n) else {
+            return debut..debut;
+        };
         let mut emportes = self.ce_que_j_ai_retire(salle);
-        let (mut morts, debut) = (NomsMorts::default(), self.journal.en_attente_d_ecriture());
-        for (n, geste) in salle.gestes.iter().filter(|(n, _)| *n <= salle.n) {
-            // Les noms morts s'apprennent depuis le début : une lettre manquée peut en citer un d'avant elle.
+        // Une lettre manquée peut citer un nom mort avant elle : la relecture les a appris jusque-là, sinon depuis le début.
+        let (depuis, mut morts) = relue.morts_avant(premiere).cloned().unwrap_or_default();
+        let d_avant = salle.gestes.partition_point(|g| g.0 < depuis);
+        for (n, geste) in (salle.gestes[d_avant..].iter()).take_while(|g| g.0 <= salle.n) {
             let (vivant, _) = morts.lire(geste);
             while manquees.next_if(|m| m.n < *n).is_some() {}
             let Some(m) = manquees.next_if(|m| m.n == *n) else {

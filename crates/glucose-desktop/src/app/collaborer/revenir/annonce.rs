@@ -1,7 +1,8 @@
-//! **Le retour s'annonce avant de figer l'image** (fiche 582). Relire la salle tient l'écran immobile : un instant ici, dix
+//! **Le retour s'annonce avant de figer l'image** (fiche 582). Rejoindre la salle tient l'écran immobile : un instant ici, des
 //! secondes sur un appareil lent après un mois. Sans un mot, on ferme Glucose, et tout recommence à l'ouverture suivante.
 //!
-//! La salle a tout donné : le message se pose, une image le dessine, et seulement alors le retour se fait. Il part avec lui.
+//! La salle a tout donné : le message se pose, un fil la relit (`relire.rs`), une image le dessine, et seulement alors le retour se
+//! fait. Il part avec lui.
 
 use super::Retour;
 use crate::app::collaborer::Entree;
@@ -92,16 +93,21 @@ impl GlucoseApp {
             message,
             avant: self.ui.current_toast.replace(toast),
         });
+        self.relire_la_salle();
         self.sonder();
     }
 
     fn combien_manquent(&self, retour: &Retour) -> Option<usize> {
-        let commun = !retour.connue.is_empty() && retour.connue == retour.trouvee;
-        commun.then(|| self.ce_qui_manque(retour).manquees.len())
+        (retour.a_un_passe_commun()).then(|| self.ce_qui_manque(retour).manquees.len())
     }
 
-    /// **Le message est à l'écran** : il rend sa place, et le retour se fait. L'image suivante montre le canevas.
+    /// **Le message est à l'écran, et la salle relue** : il rend sa place, et le retour se fait. L'image suivante montre le canevas.
     pub(in crate::app::collaborer) fn revenir_une_fois_annonce(&mut self) {
+        let reveil = self.lancement.reveil.clone();
+        let partage = self.lancement.agents.partage.as_mut();
+        if (partage.and_then(|cp| cp.retour.as_mut())).is_some_and(|r| !r.est_relue(reveil)) {
+            return;
+        }
         let toast = self.ui.current_toast.as_ref();
         let pret = |a: &mut Annonce| a.reste(toast).is_zero();
         let attendu =
@@ -122,14 +128,19 @@ impl GlucoseApp {
             // Ce que les autres ont écrit pendant cette image est du retour aussi.
             let partage = self.lancement.agents.partage.as_ref();
             let retour = partage.and_then(|cp| cp.retour.as_ref());
-            let dernier = retour.and_then(|r| r.gestes.last()).map_or(0, |g| g.0);
+            let dernier = retour.map_or(0, |r| r.dernier());
             self.revenir_quand_la_salle_est_la(annonce.n.max(dernier));
         }
     }
 
-    /// Le réveil : l'image demandée suffit ; sans elle, on repasse quand elle ne viendra plus.
+    /// Le réveil : l'image demandée suffit ; sans elle, on repasse quand elle ne viendra plus. Le fil qui relit la salle réveille
+    /// lui-même.
     pub(crate) fn attente_de_l_annonce(&mut self) -> Option<u64> {
         let annonce = self.attentes.annonce.as_ref()?;
+        let partage = self.lancement.agents.partage.as_ref();
+        if (partage.and_then(|cp| cp.retour.as_ref())).is_some_and(|r| r.se_relit()) {
+            return None;
+        }
         let reste = annonce.reste(self.ui.current_toast.as_ref());
         Some(reste.as_millis() as u64)
     }

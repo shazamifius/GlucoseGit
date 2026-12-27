@@ -254,8 +254,8 @@
  {
   "nom": "🐞 385 : un vieux fichier passe pour lu comme aujourd'hui",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "self.relire_comme_aujourd_hui(lu(lecture), commun.clone());",
-  "apres": "self.relire_comme_aujourd_hui(commun.clone(), commun.clone());",
+  "avant": "self.relire_comme_aujourd_hui(lu, commun.clone());",
+  "apres": "let _ = lu; self.relire_comme_aujourd_hui(commun.clone(), commun.clone());",
   "cmd": [
    "cargo",
    "test",

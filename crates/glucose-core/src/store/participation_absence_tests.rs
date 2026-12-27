@@ -1,5 +1,5 @@
 //! **Ce qui s'est fait pendant une absence s'écrit geste par geste** (fiche 582). La salle simulée ramène chacun par les deux
-//! chemins, celui-ci et l'ancien, d'un seul bloc : toutes les épreuves et tous les singes qui reviennent les comparent.
+//! chemins, celui-ci, la salle relue en deux fois (🐞 407), et l'ancien, d'un seul bloc : toutes les épreuves et tous les singes qui reviennent les comparent.
 
 use super::partager_tests::{avec_un_rideau_partage, echanger, ouvrir};
 use super::retour_tests::ferme;
@@ -12,7 +12,7 @@ use crate::store::journal::partage::EditionPartagee;
 use crate::store::journal::reste_ici::tableaux_d_ici;
 use crate::store::journal::{Ecrit, Edit};
 use crate::store::noms_de_tableaux::ouvert_dit;
-use crate::store::revenir::{CeQueLaSalleGarde, Manquee, Revenu};
+use crate::store::revenir::{CeQueLaSalleGarde, Manquee, Relecture, Revenu};
 use crate::store::Ouverture;
 use crate::types::Annotation;
 
@@ -110,7 +110,8 @@ pub(super) fn revenir_des_deux_facons(
     let mut d_un_bloc = s.clone();
     let ferme = s.clone();
     let avant = d_un_bloc.revenir_dans_la_salle(garde(&[]), retenu, marque, true);
-    let revenu = s.revenir_dans_la_salle(garde(&manquees), retenu, marque, true);
+    let relue = Relecture::commencee_ailleurs(s, &garde(&manquees), retenu);
+    let revenu = s.revenir_avec(garde(&manquees), relue, marque, true);
     // Le rang d'un tableau caché, d'un rideau ou d'un dossier, ne se voit nulle part et dépend du chemin, comme en direct ; celui
     // des onglets se voit : le même par les deux chemins, ou celui de la salle, que l'ancien manquait quand j'ai un rideau.
     let onglets = |s: &Store| s.onglets().map(|b| b.0.to_string()).collect::<Vec<_>>();
@@ -301,5 +302,52 @@ fn absence_409_l_onglet_ne_loin_de_la_salle_garde_sa_place() {
         let mut s = loin.clone();
         revenir_des_deux_facons(&salle, &mut s, Some((vu, Lecture::ParChamp)), "a8").unwrap();
         assert_eq!(onglets(&s), avant, "le retour n° {fois}");
+    }
+}
+
+/// **Un document qui n'est plus celui que son histoire raconte** — un défaut, un fichier touché ailleurs : au retour, il finit
+/// égal à celui des autres. Rien ne dit ce qui l'a abîmé : l'écart passe pour un travail d'ici, et tous le reçoivent.
+#[test]
+fn absence_407_un_document_abime_finit_comme_celui_des_autres() {
+    type Abimer = fn(&mut Project);
+    let abimes: [(&str, Abimer); 4] = [
+        ("un texte récrit", |p| {
+            if let Some(Annotation::Text { text, .. }) = p.boards[0].annotations.first_mut() {
+                *text = "abîmé".into();
+            }
+        }),
+        ("un nœud perdu", |p| {
+            drop(p.boards[0].annotations.remove(0))
+        }),
+        ("un nœud de trop", |p| {
+            let de_trop = Annotation::text("de-trop", 5.0, 5.0, "de trop");
+            p.boards[0].annotations.push(de_trop);
+        }),
+        ("deux nœuds échangés", |p| {
+            p.boards[0].annotations.swap(0, 1);
+        }),
+    ];
+    for (quoi, abimer) in abimes {
+        for pendant in [false, true] {
+            let (mut salle, mut alice, mut bob) = depart();
+            cinq_textes(&mut alice);
+            for _ in 0..2 {
+                echanger(&mut salle, &mut [&mut alice, &mut bob]);
+            }
+            let vu = salle.lettres.len() as u64;
+            let mut bob = ferme(&bob);
+            abimer(&mut bob.project);
+            if pendant {
+                alice.ecrire_le_texte(T, "abs2", "pendant");
+                salle.poster(&mut alice);
+            }
+            assert_ne!(alice.project.boards, bob.project.boards, "{quoi}");
+            revenir_des_deux_facons(&salle, &mut bob, Some((vu, Lecture::ParChamp)), "b9");
+            for _ in 0..3 {
+                echanger(&mut salle, &mut [&mut alice, &mut bob]);
+            }
+            let dit = |s: &Store| arrondir(&format!("{:?}", s.project.boards));
+            pareils(&dit(&bob), &dit(&alice), &format!("{quoi}, {pendant}"));
+        }
     }
 }

@@ -1,0 +1,227 @@
+[
+ {
+  "nom": "407 : les noms morts oubliés à la fourche",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "Some((*n, self.la_bas.morts.clone()))",
+  "apres": "Some((*n, NomsMorts::default()))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "407 : le passé commun ne se sépare jamais de la salle",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "self.commun = self.connu.is_some().then(|| self.la_bas.clone());",
+  "apres": "self.commun = None;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ },
+ {
+  "nom": "407 : après la fourche, le passé commun n'avance plus",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "(self.commun.iter_mut().chain(&mut self.autrement))",
+  "apres": "(self.autrement.iter_mut())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ },
+ {
+  "nom": "407 : reprise, elle relit depuis le début",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "            self.n = *n;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ },
+ {
+  "nom": "407 : un rideau venu entre-temps ne fait rien refaire",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "rideaux.contains(r) == *su)",
+  "apres": "rideaux.contains(r) == *su || *su || !*su)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "407 : une lettre reprise au fichier reste comprise",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "if suite && relue",
+  "apres": "if relue",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ },
+ {
+  "nom": "407 : une lettre de plus au fichier s'ignore",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "            c.deja.clone_from(&deja);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ },
+ {
+  "nom": "407 : la première lettre manquée se saute",
+  "fichier": "crates/glucose-core/src/store/revenir/un_par_un.rs",
+  "avant": "partition_point(|g| g.0 < depuis)",
+  "apres": "partition_point(|g| g.0 <= depuis)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "407 : les lettres venues pendant la relecture se perdent",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/relire.rs",
+  "avant": "Arc::make_mut(&mut self.gestes).append(&mut self.arrivees);",
+  "apres": "self.arrivees.clear();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ },
+ {
+  "nom": "407 : le retour n'attend pas le fil",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/relire.rs",
+  "avant": "Err(TryRecvError::Empty) => return false,",
+  "apres": "Err(TryRecvError::Empty) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ },
+ {
+  "nom": "407 : un fil perdu retient le retour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/relire.rs",
+  "avant": "Err(TryRecvError::Disconnected) => self.relue = Relue::Pas,",
+  "apres": "Err(TryRecvError::Disconnected) => return false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ },
+ {
+  "nom": "407 : jamais un second tour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/relire.rs",
+  "avant": "if (1..*combien).contains(&self.arrivees.len())",
+  "apres": "if *combien == usize::MAX",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ },
+ {
+  "nom": "407 : un tour de plus tant qu'on écrit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/relire.rs",
+  "avant": "(1..*combien).contains(&self.arrivees.len())",
+  "apres": "!self.arrivees.is_empty() && *combien > 0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ },
+ {
+  "nom": "407 : la boucle tourne en attendant le fil",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": ".is_some_and(|r| r.se_relit())",
+  "apres": ".is_some_and(|r| r.se_relit() && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ },
+ {
+  "nom": "407 : la salle ne se relit pas ailleurs",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "        self.relire_la_salle();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "relire_407"
+  ]
+ }
+]

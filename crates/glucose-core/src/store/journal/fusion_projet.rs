@@ -84,15 +84,41 @@ pub fn rebatir_avec(
     compte: &dyn Fn(u64, &GestePartage) -> bool,
     lecture: Lecture,
 ) -> (Project, NomsMorts) {
-    let (mut projet, mut morts) = (base.clone(), NomsMorts::default());
-    sans_un_nom_d_ici(&mut projet);
-    let rien = HashSet::new();
+    let mut relue = Relue::depuis(base, lecture);
     for (_, geste) in gestes.iter().filter(|(n, g)| compte(*n, g)) {
-        let (geste, _) = morts.lire(geste);
-        // Un geste venu trop tard pour ce qu'il touchait ne fait rien chez personne : c'est ainsi que la salle l'a lu.
-        let _ = sans_ici(&geste, &rien, false).appliquer_lu(&mut projet, lecture);
+        relue.lire(geste);
     }
-    (projet, morts)
+    (relue.projet, relue.morts)
+}
+
+/// **Une salle relue lettre après lettre** : arrêtée quelque part, elle reprend là.
+#[derive(Debug, Clone)]
+pub struct Relue {
+    pub projet: Project,
+    /// Les noms ouverts qu'elle a repris.
+    pub morts: NomsMorts,
+    lecture: Lecture,
+}
+
+impl Relue {
+    /// À sa base, avant sa première lettre.
+    pub fn depuis(base: &Project, lecture: Lecture) -> Self {
+        let mut projet = base.clone();
+        sans_un_nom_d_ici(&mut projet);
+        Self {
+            projet,
+            morts: NomsMorts::default(),
+            lecture,
+        }
+    }
+
+    /// La lettre suivante. Un geste venu trop tard pour ce qu'il touchait ne fait rien chez personne : c'est ainsi que la salle
+    /// l'a lu.
+    pub fn lire(&mut self, geste: &GestePartage) {
+        let (geste, _) = self.morts.lire(geste);
+        let _ =
+            sans_ici(&geste, &HashSet::new(), false).appliquer_lu(&mut self.projet, self.lecture);
+    }
 }
 
 /// **Revenir dans sa salle** (fiche 146 § 4, le 2) : la salle rebâtie au numéro `retenu`, le dernier

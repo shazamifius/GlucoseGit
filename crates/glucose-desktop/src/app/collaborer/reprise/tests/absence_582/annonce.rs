@@ -3,8 +3,15 @@
 use super::*;
 use crate::app::collaborer::revenir::annonce::Annonce;
 
-/// Alice rouvre ; la salle lui a donné ces lettres, et son retour s'annonce.
+/// Alice rouvre ; la salle lui a donné ces lettres, elle est relue, et son retour s'annonce.
 fn annonce(d: &Path, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseApp {
+    let mut app = annonce_a_peine(d, lettres);
+    app.attendre_la_relecture();
+    assert!(app.la_salle_est_relue());
+    app
+}
+
+fn annonce_a_peine(d: &Path, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseApp {
     let (_, base) = alice_s_absente(d);
     let mut app = relancer(d);
     let nom =
@@ -89,4 +96,49 @@ fn annonce_582_quitter_retire_le_message() {
     app.suivre_le_canevas_partage();
     assert_ne!(app.ui.toast_message(), Some(CINQ));
     assert!(app.attentes.annonce.is_none());
+}
+
+/// 🐞 407 — **Tant que le fil relit la salle, on écrit** : le retour ne se fait pas, rien ne réveille la boucle en vain, et ce qui
+/// s'est écrit entre-temps reste.
+#[test]
+fn relire_407_on_ecrit_pendant_que_la_salle_se_relit() {
+    let mut app = annonce(&dossier("relire-407"), cinq_gestes);
+    let fil = app.tenir_la_relecture();
+    app.ui.current_toast.as_ref().expect("il est là").montrer();
+    app.suivre_le_canevas_partage();
+    assert_eq!(entree(&app), Some(Entree::Revient), "le fil n'a pas fini");
+    assert_eq!(app.attente_de_l_annonce(), None, "c'est lui qui réveille");
+    let tableau = app.store.project.active_board_id.clone();
+    let pendant = Annotation::text("pendant", 0.0, 9000.0, "écrit pendant");
+    app.store.add_annotation(&tableau, pendant);
+    // Le fil s'arrête sans répondre : le retour se fait quand même.
+    drop(fil);
+    app.suivre_le_canevas_partage();
+    assert_eq!(entree(&app), Some(Entree::Dedans));
+    let vus = ce_qu_on_voit(&app.store.project);
+    for attendu in ["écrit pendant", "abs2"] {
+        assert!(
+            vus.iter().any(|v| v.starts_with(attendu)),
+            "{attendu} : {vus:?}"
+        );
+    }
+}
+
+/// 🐞 407 — Relue avant que j'écrive, la salle ne sait rien de ma note : elle reste, et part.
+#[test]
+fn relire_407_ce_qui_s_ecrit_apres_la_relecture_reste() {
+    let mut app = annonce(&dossier("relire-407-apres"), cinq_gestes);
+    let tableau = app.store.project.active_board_id.clone();
+    let pendant = Annotation::text("pendant", 0.0, 9000.0, "écrit pendant");
+    app.store.add_annotation(&tableau, pendant);
+    app.ui.current_toast.as_ref().expect("il est là").montrer();
+    app.suivre_le_canevas_partage();
+    assert_eq!(entree(&app), Some(Entree::Dedans));
+    let vus = ce_qu_on_voit(&app.store.project);
+    for attendu in ["écrit pendant", "abs2"] {
+        assert!(
+            vus.iter().any(|v| v.starts_with(attendu)),
+            "{attendu} : {vus:?}"
+        );
+    }
 }

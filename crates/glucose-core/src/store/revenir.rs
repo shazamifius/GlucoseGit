@@ -9,18 +9,18 @@
 
 pub(super) mod appartient;
 mod garde;
+mod relecture;
 mod rideaux;
 mod un_par_un;
 
 use super::images::ECART_D_UNE_COPIE;
-use super::journal::fusion_projet::{fondre_le_document, rebatir_avec, sans_ancetre};
+use super::journal::fusion_projet::{fondre_le_document, sans_ancetre};
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Main, Slot};
-use super::noms_de_tableaux::ouvert_par;
-use super::rideau_ouvert::ouverts_dits;
 use super::Store;
 use crate::types::{Annotation, Board, BoardImage, Project};
+pub use relecture::{Connu, Relecture};
 use std::collections::HashSet;
 use std::ops::Range;
 pub use un_par_un::Manquee;
@@ -102,20 +102,36 @@ impl Store {
         marque: &str,
         ecrivain: bool,
     ) -> Option<Revenu> {
+        let connu = retenu.map(|r| self.ce_que_je_connais(r, salle.deja));
+        let relue = Relecture::depuis(salle.base, connu);
+        self.revenir_avec(salle, relue, marque, ecrivain)
+    }
+
+    /// **Le même retour, la salle déjà relue** (🐞 407) : ce qui reste suit le document, et ce qui a manqué. Les lettres venues depuis
+    /// la relecture s'y ajoutent, et le document est pris tel qu'il est maintenant.
+    #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
+    pub fn revenir_avec(
+        &mut self,
+        salle: CeQueLaSalleGarde,
+        relue: Relecture,
+        marque: &str,
+        ecrivain: bool,
+    ) -> Option<Revenu> {
         if self.journal.is_open() {
             return None;
         }
         self.revient = true;
-        let (mut la_bas, morts) = rebatir_avec(
-            salle.base,
-            salle.gestes,
-            &|n, _| n <= salle.n,
-            Lecture::ParChamp,
-        );
-        let mut ancetre = match retenu {
-            Some(r) => self.le_passe_commun(&salle, r),
-            None => sans_ancetre(&self.project, &la_bas),
+        let mut relue = self.finir_la_relecture(relue, &salle);
+        let mut ancetre = match relue.passe_commun() {
+            Some((commun, autrement)) => {
+                if let Some(lu) = autrement {
+                    self.relire_comme_aujourd_hui(lu, commun.clone());
+                }
+                commun
+            }
+            None => sans_ancetre(&self.project, &relue.la_bas.projet),
         };
+        let mut la_bas = std::mem::replace(&mut relue.la_bas.projet, Project::new(""));
         // Ce qui ne diffère que d'une décimale n'a changé ni ici, ni là-bas (🐞 355).
         la_bas.garder_les_decimales_de(&self.project);
         ancetre.garder_les_decimales_de(&self.project);
@@ -131,7 +147,7 @@ impl Store {
         let a_cote = versions.iter().map(|v| v.1.nom().to_string()).collect();
         let vue = self.project.active_board_id.clone();
         let portes = super::participation::portes::portes_de(&self.project);
-        let de_l_absence = self.ecrire_l_absence(&salle);
+        let de_l_absence = self.ecrire_l_absence(&salle, &relue);
         let pris_entiers = self.devenir_la_salle(&la_bas);
         if !de_l_absence.is_empty() {
             self.ranger_les_onglets_comme(&la_bas);
@@ -139,7 +155,7 @@ impl Store {
         self.resync_next_id();
         let entre = self.rentrer(marque, ecrivain, salle.n);
         if let Some(p) = self.partage.as_mut() {
-            p.morts = morts;
+            p.morts = relue.la_bas.morts;
             p.rideaux_repris.extend(repris);
         }
         let mut voulu = fusion.projet;
@@ -164,29 +180,6 @@ impl Store {
             pris_entiers,
             de_l_absence,
         })
-    }
-
-    /// **La salle, jusqu'où ce document la contient à coup sûr** — et les ouvertures de mes rideaux : une lettre refusée retient ce
-    /// numéro bien avant elles, mais ils portent leur nom.
-    fn le_passe_commun(
-        &mut self,
-        salle: &CeQueLaSalleGarde,
-        (n, lecture): (u64, Lecture),
-    ) -> Project {
-        let su = |r: &str| {
-            self.rideaux_retires.contains(r) || self.project.boards.iter().any(|b| b.id == r)
-        };
-        let mienne = |g: &GestePartage| {
-            ouverts_dits(g, true).any(|r| ouvert_par(r, &self.appareil) && su(r))
-        };
-        let compris =
-            |m, g: &GestePartage| m <= n || salle.deja.binary_search(&m).is_ok() || mienne(g);
-        let lu = |lecture| rebatir_avec(salle.base, salle.gestes, &compris, lecture).0;
-        let commun = lu(Lecture::ParChamp);
-        if lecture != Lecture::ParChamp {
-            self.relire_comme_aujourd_hui(lu(lecture), commun.clone());
-        }
-        commun
     }
 
     /// **Un document qu'une version d'avant a tenu devient ce qu'elle aurait dû y lire** (🐞 385), et mes gestes restent par-dessus. Un

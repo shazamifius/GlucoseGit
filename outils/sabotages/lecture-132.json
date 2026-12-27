@@ -1,9 +1,9 @@
 [
  {
   "nom": "l'ancêtre de REVENIR ignore la lecture du fichier (toujours par champ)",
-  "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "rebatir_avec(salle.base, salle.gestes, &compris, lecture).0",
-  "apres": "rebatir_avec(salle.base, salle.gestes, &compris, { let _ = lecture; Lecture::ParChamp }).0",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": ".filter(|c| c.retenu.1 != Lecture::ParChamp)",
+  "apres": ".filter(|_| false)",
   "cmd": [
    "cargo",
    "test",
@@ -15,9 +15,9 @@
  },
  {
   "nom": "l'ancêtre toujours nœud entier, même pour un fichier d'après",
-  "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "rebatir_avec(salle.base, salle.gestes, &compris, lecture).0",
-  "apres": "rebatir_avec(salle.base, salle.gestes, &compris, { let _ = lecture; Lecture::NoeudEntier }).0",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": ".filter(|c| c.retenu.1 != Lecture::ParChamp)\n            .map(|c| Relue::depuis(base, c.retenu.1));",
+  "apres": ".map(|_| Relue::depuis(base, Lecture::NoeudEntier));",
   "cmd": [
    "cargo",
    "test",

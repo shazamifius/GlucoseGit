@@ -7,6 +7,7 @@
 //! d'un document resté dedans, et « Partager » un document qui a sa salle, passent par là.
 
 pub(crate) mod annonce;
+mod relire;
 
 use super::croisements::ce_qui_n_a_pas_tenu;
 use super::reprise::Souvenir;
@@ -25,6 +26,7 @@ use glucose_core::store::journal::partage::Rencontre;
 use glucose_core::store::journal::Main;
 use glucose_core::store::{dernier_a_toucher, CeQueLaSalleGarde, Croisement, Manquee, Revenu};
 use glucose_core::types::Project;
+use std::sync::Arc;
 
 /// Ce que dit la fenêtre d'un document dont le nom était celui d'un canevas partagé.
 const DEJA_CONNUE: &str = "Ce canevas n'est pas partagé.\n\nRejoindre : retourner dans le canevas partagé qui portait \
@@ -43,11 +45,21 @@ pub struct Retour {
     trouvee: String,
     /// Le souvenir ne disait pas de quel document il parle : le contenu en décidera (🐞 270).
     a_reconnaitre: bool,
-    base: Option<Project>,
-    gestes: Vec<(u64, GestePartage)>,
+    base: Option<Arc<Project>>,
+    /// Ses gestes, que le fil relit ; ceux qui arrivent entre-temps ; et ce qu'il en a fait.
+    gestes: Arc<Vec<(u64, GestePartage)>>,
+    arrivees: Vec<(u64, GestePartage)>,
+    relue: relire::Relue,
     /// De chaque geste, son numéro, son nom et sa main : qui a remplacé un champ croisé (fiche 369), et qui signe un geste manqué
     /// (fiche 582).
     pub(super) lettres: Vec<Manquee>,
+}
+
+impl Retour {
+    /// La salle trouvée est celle qu'on a connue.
+    fn a_un_passe_commun(&self) -> bool {
+        !self.connue.is_empty() && self.connue == self.trouvee
+    }
 }
 
 impl GlucoseApp {
@@ -81,7 +93,9 @@ impl GlucoseApp {
             trouvee: String::new(),
             a_reconnaitre: false,
             base: None,
-            gestes: Vec::new(),
+            gestes: Arc::default(),
+            arrivees: Vec::new(),
+            relue: relire::Relue::Pas,
             lettres: Vec::new(),
         }));
         self.lancement.agents.partage = Some(cp);
@@ -197,12 +211,12 @@ impl GlucoseApp {
         };
         match corps {
             Corps::Base(base) if r.base.is_none() => {
-                r.base = Some(*base);
+                r.base = Some(Arc::new(*base));
                 r.trouvee = id;
             }
-            Corps::Base(_) => r.gestes.push((n, GestePartage::default())),
+            Corps::Base(_) => r.ajouter(n, GestePartage::default()),
             Corps::Geste(g) => {
-                r.gestes.push((n, g));
+                r.ajouter(n, g);
                 r.lettres.push(Manquee { n, id, main });
             }
             Corps::Curseur { .. }
@@ -243,9 +257,11 @@ impl GlucoseApp {
             return;
         };
         let (marque, ecrivain) = (cp.qui.marque.clone(), cp.code.peut_ecrire());
-        let Some(retour) = cp.retour.take() else {
+        let Some(mut retour) = cp.retour.take() else {
             return;
         };
+        retour.ranger();
+        let relue = std::mem::take(&mut retour.relue);
         let Some(base) = &retour.base else {
             // 🐞 42 : la salle est VIDE (un autre serveur, une salle effacée) et ce fichier a le
             // droit d'écrire : il la remplit, comme au premier partage. Sans cela, tous attendent
@@ -281,7 +297,12 @@ impl GlucoseApp {
             (salle.manquees, salle.deja, salle.miennes) = (&[], &[], &[]);
         }
         let retenu = commun.then_some(retour.retenu);
-        let rendu = (self.store).revenir_dans_la_salle(salle, retenu, &marque, ecrivain);
+        let rendu = match relue {
+            relire::Relue::Faite(relue) => {
+                (self.store).revenir_avec(salle, *relue, &marque, ecrivain)
+            }
+            _ => (self.store).revenir_dans_la_salle(salle, retenu, &marque, ecrivain),
+        };
         self.sonder();
         let Some(revenu) = rendu else {
             self.lancement.agents.partage = None;

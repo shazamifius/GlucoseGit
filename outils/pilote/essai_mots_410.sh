@@ -11,7 +11,7 @@
 #   GLUCOSE_EXE=<binaire> [EXE_A=… EXE_B=…] bash outils/pilote/essai_mots_410.sh <dossier neuf>
 #
 # Les quatre scènes se jouent ensemble, chacune ses deux Glucose et sa salle : une minute environ. `SCENE=2` : elle seule.
-# Chacune lance son relais local (8841, 8851, 8861, 8871 ; +1, la ligne de B ; +2, celle de A). 1920 × 1080.
+# `PORTS=8931` : à côté d'un autre essai. Chacune lance son relais local (8841, 8851, 8861, 8871 ; +1, la ligne de B ; +2, celle de A). 1920 × 1080.
 set -u
 D=$(realpath -m "$1"); ICI=$(cd "$(dirname "$0")" && pwd); [ -e "$D" ] && { echo "$D existe déjà : un dossier neuf" >&2; exit 2; }
 mkdir -p "$D"; export GLUCOSE_EXE
@@ -19,7 +19,7 @@ if [ -z "${SCENE:-}" ]; then
   for i in 1 2 3 4; do SCENE=$i bash "$0" "$D/$i" > "$D/$i.txt" 2>&1 & p[$i]=$!; done
   pire=0; for i in 1 2 3 4; do wait "${p[$i]}" || pire=1; cat "$D/$i.txt"; done; exit $pire
 fi
-PORT=$((8831 + SCENE * 10)); RELAIS=http://127.0.0.1:$PORT
+PORT=$((${PORTS:-8831} + SCENE * 10)); RELAIS=http://127.0.0.1:$PORT
 A() { GLUCOSE_EXE=${EXE_A:-$GLUCOSE_EXE} PILOTE_ETAT=/tmp/glucose-pilote-410-$PORT-a bash "$ICI/piloter.sh" "$@"; }
 B() { GLUCOSE_EXE=${EXE_B:-$GLUCOSE_EXE} PILOTE_ETAT=/tmp/glucose-pilote-410-$PORT-b bash "$ICI/piloter.sh" "$@"; }
 DIRE=${DIRE:-$ICI/../../target/debug/examples/dire_les_noeuds}
@@ -34,6 +34,7 @@ noeuds() { local c="$D/$1.copie"; cp "$(ls -t "$D/${1,,}"/state/glucose/brouillo
 porte_les() { noeuds "$1" 2>/dev/null | grep -q "$2"; }
 combien() { noeuds "$1" 2>/dev/null | grep -c "id: \"$2\""; }
 textes() { noeuds "$1" 2>/dev/null | grep -oE '(id: "[^"]*"|text: (Some\()?"[^"]*")' | sort; }
+une_fois() { [ "$(combien A c1)$(combien B c1)" = 11 ]; }
 pareils() { [ "$(textes A)" = "$(textes B)" ]; }
 curl -s -m1 -o /dev/null "$RELAIS" && { echo "le port $PORT est pris" >&2; exit 2; }
 trap 'exit 143' TERM INT
@@ -58,6 +59,10 @@ juge "$(attendre porte_les B '"avant"')" "B a rejoint"
 A capture "$D/a-0.png" moitie; B capture "$D/b-0.png" moitie
 # Le texte, chez A et chez B.
 read -r XA YA <<< "${OU_A:-146 556}"; read -r XB YB <<< "${OU_B:-146 556}"
+# Le cadrage d'une machine chargée tarde : A ne vise son texte qu'une fois son clic l'a choisi, sinon rien ne se joue.
+choisi() { A clic "$XA" "$YA"; sleep 0.4; A porte lire 2>/dev/null | python3 -I -c 'import json,sys; sys.exit("c1" not in json.dumps(json.load(sys.stdin)["selection"]))'; }
+viser() { for _ in $(seq 8); do choisi && { A touche Escape; sleep 0.6; echo oui; return; }; A touche Escape; A aller 100 700; A ctrl 0; sleep 1.2; done; echo non; }
+B aller 100 700; B ctrl 0; juge "$(viser)" "A a son texte sous la main"
 ecrire() { A double "$XA" "$YA"; sleep 0.5; A touche End; A taper " $1"; }
 supprimer() { B clic "$XB" "$YB"; sleep 0.3; B touche Delete; }
 finir() { sleep 0.3; A touche Escape; sleep 0.3; A touche Escape; }
@@ -92,7 +97,7 @@ esac
 # Celui qui a supprimé se reprend : le texte, déjà revenu, n'y est qu'une fois. Une version d'avant y remet ses vieux mots.
 if [ "$SCENE" -le 2 ] && [ "${ATTENDU:-garde}" = garde ]; then
   echo 0 > "$D/lente-b"; echo 0 > "$D/lente-a"; B ctrl z; sleep 2; mots=$([ "$SCENE" = 1 ] && echo motsun || echo motsdeux)
-  juge "$([ "$(combien A c1)$(combien B c1)" = 11 ] && echo oui || echo non)" "$SCENE. après le Ctrl+Z de B, le texte n'y est qu'une fois"
+  juge "$(attendre une_fois)" "$SCENE. après le Ctrl+Z de B, le texte n'y est qu'une fois"
   juge "$(attendre pareils)" "$SCENE. et les deux documents sont pareils"
   [ -n "${EXE_B:-}" ] || juge "$(attendre porte_les B $mots)" "$SCENE. et il garde les mots de A"
 fi

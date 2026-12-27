@@ -76,9 +76,9 @@
  },
  {
   "nom": "le passé commun ignore ce que le fichier a déjà",
-  "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "m <= n || salle.deja.binary_search(&m).is_ok() || mienne(g)",
-  "apres": "m <= n || mienne(g)",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "n <= c.retenu.0 || c.deja.binary_search(&n).is_ok()",
+  "apres": "n <= c.retenu.0",
   "cmd": [
    "cargo",
    "test",
@@ -137,7 +137,7 @@
  {
   "nom": "les gestes de l'absence ne s'écrivent pas un par un",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "let de_l_absence = self.ecrire_l_absence(&salle);",
+  "avant": "let de_l_absence = self.ecrire_l_absence(&salle, &relue);",
   "apres": "let de_l_absence = 0..0;",
   "cmd": [
    "cargo",
