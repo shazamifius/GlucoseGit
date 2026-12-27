@@ -192,7 +192,7 @@
  {
   "nom": "une réparation vide part quand même",
   "fichier": "crates/glucose-core/src/store/participation/suites.rs",
-  "avant": "            refait.edits.retain(|e| !e.is_noop());\n",
+  "avant": "refait.edits.retain(|e| !e.is_noop());",
   "apres": "",
   "cmd": [
    "bash",

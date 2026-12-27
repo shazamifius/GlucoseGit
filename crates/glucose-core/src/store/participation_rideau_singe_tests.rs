@@ -913,6 +913,7 @@ fn partager_4_singe_celles_qui_sont_tombees() {
         70_046_940,
         70_104_905,
         410_072_523,
+        490_401_940,
     ] {
         parties(graine..graine + 1, &regles);
     }

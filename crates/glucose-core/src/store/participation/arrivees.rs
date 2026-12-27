@@ -71,6 +71,11 @@ impl Participation {
     }
 }
 
+/// Lu dans sa lettre : ce que mes gestes en attente y changent n'est pas son pas.
+fn son_pas(a: &Arrivee) -> impl Iterator<Item = crate::store::passages::Passage> {
+    crate::store::passages::passages(&a.geste).into_iter()
+}
+
 impl Store {
     /// **Applique ce qui est arrivé**, dans l'ordre de la salle — sauf pendant un geste ouvert. Rend
     /// les croisements : où un autre et moi avons touché la même chose, et qui l'a emporté.
@@ -103,6 +108,7 @@ impl Store {
     /// Les `combien` premières, ou celles d'avant une suite de cases à refaire (🐞 384) : elle se refait à cet instant précis, ce que
     /// la salle a mis après n'est pas de son fait. Rend combien il en reste.
     fn appliquer_d_une_traite(&mut self, combien: usize) -> (Vec<Croisement>, usize) {
+        let choisis = self.selected_annotation_ids.clone();
         let Store {
             partage: Some(p),
             journal,
@@ -122,7 +128,7 @@ impl Store {
         let mut portes = portes::portes_de(project);
         let (mut rencontres, mut change) = (Vec::new(), false);
         let (mut doubles, mut perimes, mut de_trop) = (Vec::new(), Vec::new(), Vec::new());
-        let (mut refaites, mut emportes) = (Vec::new(), Vec::new());
+        let (mut refaites, mut emportes, mut non_lus) = (Vec::new(), Vec::new(), Vec::new());
         let mut retires = Transaction::default();
         let dernieres = p.suites.dernieres_des_autres(&p.arrivees, &p.en_attente);
         let combien = combien.min(p.arrivees.len());
@@ -144,9 +150,7 @@ impl Store {
             de_trop.extend(p.etalements.revenu(&a.id, p.realises.get(&a.id)));
             // Le mien, revenu, reconnu par son nom et non par sa place (🐞 83, fiche 337).
             match p.en_attente.iter().position(|(id, ..)| *id == a.id) {
-                Some(0) => {
-                    doubles.extend(p.revenue_en_tete(project, &a));
-                }
+                Some(0) => doubles.extend(p.revenue_en_tete(project, &a)),
                 Some(i) => {
                     let ici = (&mut *project, (appareil.as_str(), proprietaire.as_deref()));
                     let tx = p.revenue_apres(i, &a, ici, &mut portes);
@@ -155,9 +159,8 @@ impl Store {
                 }
                 None => {
                     let serie = p.la_serie(a, &mut arrivees);
-                    // Lu dans sa lettre : ce que mes gestes en attente y changent n'est pas son pas.
-                    let pas = |a: &Arrivee| crate::store::passages::passages(&a.geste);
-                    passages.extend(serie.iter().flat_map(pas));
+                    passages.extend(serie.iter().flat_map(son_pas));
+                    p.retires_sans_lire(&serie, project, &mut non_lus);
                     let (poses, croises, retire) =
                         p.poser_la_serie(project, proprietaire.as_deref(), &serie);
                     rencontres.extend(croises);
@@ -174,6 +177,7 @@ impl Store {
         super::super::undo::oublier_les_retires(self, &retires);
         self.apres(change);
         self.rendre_l_ecart(&emportes);
+        self.reposer_mes_mots(non_lus, &choisis);
         self.ranger_mes_doubles(doubles);
         self.retirer_mes_rangements(perimes);
         self.retirer_mes_etalements(de_trop);
@@ -243,7 +247,8 @@ impl Participation {
 
     /// Cette lettre d'un autre, et celles des autres qui la suivent : elles se posent ensemble. Celle qui repose un tableau où
     /// j'écris finit la série : elle le rend tel que l'autre le connaît, et mes gestes s'y refont aussitôt (🐞 388). Celle qui
-    /// touche ce que j'ai retiré n'est suivie que de la même main : ce qu'elle y apporte se montre sous son nom (🐞 399).
+    /// touche ce que j'ai retiré n'est suivie que de la même main : ce qu'elle y apporte se montre sous son nom (🐞 399). Celle qui retire un nœud où j'ai écrit,
+    /// ou le repose, en commence une : ce que j'y rendrais se lit juste avant elle (🐞 410).
     fn la_serie(
         &mut self,
         premiere: Arrivee,
@@ -262,8 +267,11 @@ impl Participation {
             .is_some_and(|a| pose_un_de(&a.geste, &j_y_ecris))
         {
             let derniere = &serie[serie.len() - 1].main;
-            let suit =
-                |a: &Arrivee| !miennes.contains(&a.id) && (!dans_le_retire || a.main == *derniere);
+            let suit = |a: &Arrivee| {
+                !miennes.contains(&a.id)
+                    && (!dans_le_retire || a.main == *derniere)
+                    && !self.mes_mots.en_retire_ou_repose_un(&a.geste)
+            };
             let Some(a) = suite.next_if(suit) else {
                 break;
             };

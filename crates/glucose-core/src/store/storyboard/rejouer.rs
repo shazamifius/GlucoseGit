@@ -5,11 +5,11 @@
 //! **La règle** : mes places se retirent, et ce que ma main voulait se refait sur la suite telle que l'autre l'a laissée. La même case
 //! glissée par les deux va où le second l'a mise.
 
-use super::ranger::ranger_les_cases;
+use super::ranger::{ranger_les_cases, remplacer_la_suite};
 use super::Disposition;
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
 use crate::store::journal::{Edit, Slot};
-use crate::types::{Board, Project, StoryboardPanel};
+use crate::types::{Board, Project, Storyboard, StoryboardPanel};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Un geste : ce qu'il voulait, et ce qu'il a vraiment changé ici.
@@ -237,5 +237,68 @@ pub(in crate::store) fn refaire_les_suites(projet: &mut Project, gestes: &[Pose]
         };
         edits.extend(ranger_les_cases(b, sb, d, suite, None));
     }
+    edits
+}
+
+/// **Repose cette case, sous son nom, à son rang** dans la suite telle qu'elle est (🐞 410) : les suivantes reculent d'une place, leurs
+/// images avec elles. Rien si elle y est encore, ou si son storyboard n'est plus là.
+pub(in crate::store) fn reposer_la_case(
+    projet: &mut Project,
+    tableau: &str,
+    case: &StoryboardPanel,
+) -> Vec<Edit> {
+    let Some(b) = projet.boards.iter_mut().find(|b| b.id == tableau) else {
+        return Vec::new();
+    };
+    let mut suite = les_cases(b, &case.storyboard);
+    let sien = b.storyboards.iter().find(|s| s.id == case.storyboard);
+    let (Some(sien), Some(premiere)) = (sien, suite.first()) else {
+        return Vec::new();
+    };
+    if b.panels.iter().any(|c| c.id == case.id) {
+        return Vec::new();
+    }
+    let d = Disposition {
+        grille: sien.grille,
+        origine: (premiere.x, premiere.y),
+        nombre: suite.len() + 1,
+        bande: sien.bande(),
+    };
+    let rang = usize::try_from(case.order).unwrap_or(0).min(suite.len());
+    // Sans cadre jusqu'à ce qu'elle ait sa place : là où elle était, les images sont à une autre.
+    let (width, height) = (0.0, 0.0);
+    let sienne = StoryboardPanel {
+        width,
+        height,
+        ..case.clone()
+    };
+    suite.insert(rang, sienne);
+    ranger_les_cases(b, &case.storyboard, d, suite, None)
+}
+
+/// **Repose ce storyboard, ses cases où elles étaient** (🐞 410). Rien s'il y est encore, ou si son tableau n'est plus là.
+pub(in crate::store) fn reposer_le_storyboard(
+    projet: &mut Project,
+    tableau: &str,
+    (rang, storyboard): (usize, &Storyboard),
+    cases: &[StoryboardPanel],
+) -> Vec<Edit> {
+    let ici = projet.boards.iter_mut().find(|b| b.id == tableau);
+    let Some(b) = ici.filter(|b| b.storyboards.iter().all(|s| s.id != storyboard.id)) else {
+        return Vec::new();
+    };
+    let rang = rang.min(b.storyboards.len());
+    b.storyboards.insert(rang, storyboard.clone());
+    let mut edits = vec![Edit::Storyboard {
+        board: tableau.to_string(),
+        slot: Slot::inserted(rang, storyboard.clone()),
+    }];
+    let cases = cases.to_vec();
+    edits.extend(remplacer_la_suite(
+        tableau,
+        &mut b.panels,
+        &storyboard.id,
+        cases,
+    ));
     edits
 }

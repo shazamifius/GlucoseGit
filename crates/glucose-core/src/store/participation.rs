@@ -35,6 +35,9 @@ mod emportes;
 pub(super) use emportes::Emportes;
 mod etalements;
 mod file;
+mod mes_mots;
+mod onglets_perdus;
+pub use onglets_perdus::OngletPerdu;
 mod pile;
 pub(super) mod portes;
 pub use portes::PortesVues;
@@ -148,6 +151,11 @@ pub struct Participation {
     etalements: etalements::Etalements,
     suites: suites::Suites,
     emportes: Emportes,
+    mes_mots: mes_mots::MesMots,
+    /// Ce qu'il reste à dire : les nœuds revenus avec mes mots, et qui les avait retirés sans les lire (🐞 410).
+    pub mots_reposes: Vec<(String, Main)>,
+    /// Et les onglets supprimés avec des mots à moi que l'autre n'avait pas lus (🐞 412).
+    pub onglets_perdus: Vec<OngletPerdu>,
     /// Mes gestes que tous auraient écartés, défaits ici : un filet, qui ne sert jamais.
     #[cfg(test)]
     ecartes: usize,
@@ -227,6 +235,7 @@ impl Participation {
         let id = self.nouvel_id();
         let fait = pour_la_file(&geste, ici, moi);
         self.emportes.partir(&id, &main, &fait);
+        self.mes_mots.partir(&main, &fait);
         self.en_attente
             .push_back((id.clone(), main.clone(), Some(fait), part.clone()));
         self.sortants.push(Sortant {
@@ -641,3 +650,6 @@ mod absence;
 #[cfg(test)]
 #[path = "participation_pas_tests.rs"]
 mod pas;
+#[cfg(test)]
+#[path = "participation_retire_et_change_tests.rs"]
+mod retire_et_change;

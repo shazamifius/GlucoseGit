@@ -17,8 +17,8 @@
  {
   "nom": "SÉRIE — ma propre lettre se pose avec celles des autres",
   "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
-  "avant": "|a: &Arrivee| !miennes.contains(&a.id) && (",
-  "apres": "|a: &Arrivee| (miennes.len() < 99 || !miennes.contains(&a.id)) && (",
+  "avant": "                !miennes.contains(&a.id)\n                    && (!dans",
+  "apres": "                (miennes.len() < 99 || !miennes.contains(&a.id))\n                    && (!dans",
   "cmd": [
    "cargo",
    "test",

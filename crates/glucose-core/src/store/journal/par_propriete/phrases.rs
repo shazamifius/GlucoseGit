@@ -39,6 +39,9 @@ pub fn du_noeud(projet: &Project, nom: &str) -> String {
         if let Some(c) = b.panels.iter().find(|c| c.id == nom) {
             return format!("de la case « {} »", debut(&c.description));
         }
+        if b.storyboards.iter().any(|s| s.id == nom) {
+            return "du storyboard".into();
+        }
     }
     if let Some(b) = projet.boards.iter().find(|b| b.id == nom) {
         return format!("de l'onglet « {} »", debut(&b.name));

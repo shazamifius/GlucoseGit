@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "412 : lu ou pas, l'onglet supprimé se dit",
+  "fichier": "crates/glucose-core/src/store/participation/onglets_perdus.rs",
+  "avant": "                && mots(a) != vu.annotation(a.id()).and_then(mots)\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "onglet_412"
+  ]
+ },
+ {
+  "nom": "412 : un dossier passe pour un onglet",
+  "fichier": "crates/glucose-core/src/store/participation/onglets_perdus.rs",
+  "avant": "return (id, nom_du_dossier, true);",
+  "apres": "return (id, nom, nom_du_dossier.is_empty());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "onglet_412"
+  ]
+ },
+ {
+  "nom": "412 : écrit dans un dossier, l'onglet ne se nomme pas",
+  "fichier": "crates/glucose-core/src/store/participation/onglets_perdus.rs",
+  "avant": "        (id, nom) = (&dessus.id, &dessus.name);\n        montee.push((id, nom));\n",
+  "apres": "        break;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "onglet_412"
+  ]
+ },
+ {
+  "nom": "412 : rien ne se dit",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "            self.perdre_des_onglets(&a.geste, &a.main, projet);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "onglet_412"
+  ]
+ },
+ {
+  "nom": "412 : deux dossiers croisés se disent deux fois",
+  "fichier": "crates/glucose-core/src/store/participation/onglets_perdus.rs",
+  "avant": "montee[debut..].iter().copied().min()",
+  "apres": "montee[debut..].iter().copied().next()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "onglet_412"
+  ]
+ }
+]

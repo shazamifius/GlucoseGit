@@ -141,40 +141,43 @@ pub(super) fn droites(projet: &Project, geste: &GestePartage) -> Vec<Lequel> {
 impl Store {
     pub(super) fn refaire_mes_suites(&mut self, a_refaire: Vec<ARefaire>) {
         for (main, gestes) in a_refaire {
-            let Store {
-                partage: Some(p),
-                journal,
-                project,
-                proprietaire,
-                appareil,
-                ..
-            } = self
-            else {
-                return;
-            };
-            let mut refait = Transaction {
-                edits: refaire_les_suites(project, &gestes),
-            };
-            refait.edits.retain(|e| !e.is_noop());
-            refait.fondre();
-            if refait.is_empty() {
-                continue; // La suite était déjà comme il faut : rien ne part, rien ne s'écrit.
-            }
-            // Ce qui a changé s'écrit et part, même si aucune case n'a changé de place au bout : sans cela, l'histoire l'ignorerait.
-            let lettre = refait.a_partager(project);
-            let suites = suites_touchees(&lettre);
-            let ici = tableaux_d_ici(project, None);
-            let nom = p.envoyer(
-                main.clone(),
-                lettre,
-                (&ici, (appareil, proprietaire.as_deref())),
-            );
-            if let Some(nom) = &nom {
-                p.suites.partir(nom, main.clone(), suites);
-            }
-            journal.publier_de_la_salle(refait, main, nom);
-            self.bump_version();
+            let edits = refaire_les_suites(&mut self.project, &gestes);
+            self.publier_une_suite(main, Transaction { edits });
         }
+    }
+
+    /// **Une suite déjà rangée ici** s'écrit et part, sous cette main. Croisée en route, elle se refera.
+    pub(super) fn publier_une_suite(&mut self, main: Main, mut refait: Transaction) {
+        let Store {
+            partage: Some(p),
+            journal,
+            project,
+            proprietaire,
+            appareil,
+            ..
+        } = self
+        else {
+            return;
+        };
+        refait.edits.retain(|e| !e.is_noop());
+        refait.fondre();
+        if refait.is_empty() {
+            return; // La suite était déjà comme il faut : rien ne part, rien ne s'écrit.
+        }
+        // Ce qui a changé s'écrit et part, même si aucune case n'a changé de place au bout : sans cela, l'histoire l'ignorerait.
+        let lettre = refait.a_partager(project);
+        let suites = suites_touchees(&lettre);
+        let ici = tableaux_d_ici(project, None);
+        let nom = p.envoyer(
+            main.clone(),
+            lettre,
+            (&ici, (appareil, proprietaire.as_deref())),
+        );
+        if let Some(nom) = &nom {
+            p.suites.partir(nom, main.clone(), suites);
+        }
+        journal.publier_de_la_salle(refait, main, nom);
+        self.bump_version();
     }
 }
 

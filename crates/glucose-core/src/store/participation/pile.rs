@@ -1,5 +1,6 @@
 //! **Ma pile sur un canevas partagé** : ce qui défait mes gestes, et ce qui refait ce que j'ai défait.
 
+use super::mes_mots::avec_les_mots_d_ici;
 use super::{doubles, portes, suites, Participation};
 use crate::store::journal::partage::GestePartage;
 use crate::store::journal::portes_ouvertes::Porte;
@@ -163,6 +164,7 @@ impl Store {
         let le_pas = geste.clone();
         let geste = morts.trier(&au_present(geste, project, appareil));
         let geste = doubles::sans_les_revenants(geste, project);
+        let geste = avec_les_mots_d_ici(geste, project);
         let mut portes = portes::portes_de(project);
         let droites = suites::droites(project, &geste);
         let mut realisee = geste.appliquer(project).realisee;

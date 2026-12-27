@@ -1,6 +1,6 @@
 //! Ce que le canevas partagé dit des gestes que la salle a sautés (🐞 83, fiche 337).
 
-use super::croisements::ce_qui_n_a_pas_tenu;
+use super::croisements::{ce_qui_est_revenu, ce_qui_est_supprime, ce_qui_n_a_pas_tenu};
 use super::CanevasPartage;
 use crate::app::GlucoseApp;
 use crate::ui::toast::Toast;
@@ -85,18 +85,30 @@ impl GlucoseApp {
     }
 
     /// **Ce que les autres viennent de changer ici** : une membrane revenue parce qu'un de mes rideaux personnels y vit,
-    /// puis ce qui n'a pas tenu. D'elle, la rencontre dirait qu'on l'a remplacée : elle se tait.
+    /// un nœud revenu avec mes mots, un onglet supprimé avec eux, puis ce qui n'a pas tenu. Des premiers, la rencontre dirait qu'on les a
+    /// remplacés : elle se tait.
     pub(crate) fn dire_les_croisements(&mut self, mut croises: Vec<Croisement>, defaits: usize) {
         let p = self.store.partage.as_mut();
-        let revenues = p.map_or_else(Vec::new, |p| std::mem::take(&mut p.portes_reposees));
-        croises.retain(
-            |c| !matches!(&c.rencontre, Rencontre::Conflit(nom, _) if revenues.contains(nom)),
-        );
+        let (revenues, mots, mut perdus) = p.map_or_else(Default::default, |p| {
+            let portes = std::mem::take(&mut p.portes_reposees);
+            let mots = std::mem::take(&mut p.mots_reposes);
+            (portes, mots, std::mem::take(&mut p.onglets_perdus))
+        });
+        // Remis entre-temps : il n'a manqué à personne.
+        perdus.retain(|o| self.store.board(&o.id).is_none());
+        let revenu = |nom: &String| {
+            revenues.contains(nom)
+                || mots.iter().any(|(id, _)| id == nom)
+                || perdus.iter().any(|o| o.id == *nom)
+        };
+        croises.retain(|c| !matches!(&c.rencontre, Rencontre::Conflit(nom, _) if revenu(nom)));
         let porte = (!revenues.is_empty()).then(|| PORTE_REPOSEE.to_string());
+        let mots = ce_qui_est_revenu(&mots, &self.store.project);
+        let supprime = ce_qui_est_supprime(&perdus, &self.ui.clavier);
         let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits, &self.ui.clavier);
         let rideaux = self.dire_les_rideaux();
         let (range, bouton) = self.dire_les_rangements_retires().unzip();
-        let phrases: Vec<String> = (porte.into_iter().chain(reste))
+        let phrases: Vec<String> = (porte.into_iter().chain(mots).chain(supprime).chain(reste))
             .chain(range)
             .chain(rideaux)
             .collect();
@@ -118,8 +130,9 @@ mod tests {
     use glucose_core::salle::code::Code;
     use glucose_core::store::journal::partage::{EditionPartagee, GestePartage};
     use glucose_core::store::journal::{Edit, Main, Slot};
-    use glucose_core::store::Arrivee;
-    use glucose_core::types::BoardImage;
+    use glucose_core::store::{Arrivee, Envoi};
+    use glucose_core::text::Selection;
+    use glucose_core::types::{Annotation, BoardImage};
 
     fn partage(code: Code) -> GlucoseApp {
         let mut app = GlucoseApp::new();
@@ -206,5 +219,78 @@ mod tests {
         app.annuler();
         assert_eq!(app.ui.toast_message(), Some("Annuler"));
         assert_eq!(app.store.project.boards[0].images[0].x, 0.0);
+    }
+
+    /// **MOTS-410 — « Bob » supprime la note où j'écris, sans avoir lu mes mots** : elle revient, l'écran le dit une fois, et ce que
+    /// je tape encore continue dedans.
+    #[test]
+    fn mots_410_la_note_revient_la_saisie_y_reste_et_cela_se_dit() {
+        let mut app = partage(Code::neuf([7; 32]));
+        let board = app.store.project.active_board_id.clone();
+        app.store
+            .add_annotation(&board, Annotation::text("n", 0.0, 0.0, "avant"));
+        let lue = app.store.project.annotation(&board, "n").cloned();
+        app.store.ecrire_le_texte(&board, "n", "mes mots");
+        app.start_text_edit_at("n".into(), "mes mots, et la suite".into(), Selection::at(8));
+        app.store.partager_les_gestes();
+        // La salle a numéroté ce que j'ai écrit.
+        let mut n = 0;
+        for s in app.store.prendre_les_sortants() {
+            let geste = match s.envoi {
+                Envoi::Geste(geste) => geste,
+                Envoi::Base(_) => GestePartage::default(),
+                Envoi::Ecrit { .. } => continue,
+            };
+            n += 1;
+            app.store.recevoir(Arrivee {
+                n,
+                id: s.id,
+                main: s.main,
+                geste,
+            });
+        }
+        app.store.appliquer_les_arrivees();
+        let edit = Edit::Annotation {
+            board: board.clone(),
+            slot: Slot::removed(0, lue.unwrap()),
+        };
+        let par = Main::Participant {
+            marque: "b0b".into(),
+            nom: "Bob".into(),
+        };
+        let geste = GestePartage {
+            editions: vec![EditionPartagee::Telle(edit)],
+        };
+        app.store.recevoir(Arrivee {
+            n: n + 1,
+            id: "b0b-1".into(),
+            main: par,
+            geste,
+        });
+        app.suivre_le_canevas_partage();
+        let ecrit = app
+            .store
+            .project
+            .annotation(&board, "n")
+            .and_then(Annotation::own_text);
+        assert_eq!(ecrit.as_deref(), Some("mes mots"));
+        let saisie = app.editing_session.as_ref().expect("la saisie continue");
+        assert_eq!(
+            (saisie.ann_id.as_str(), saisie.buffer.as_str()),
+            ("n", "mes mots, et la suite")
+        );
+        let dit = app.ui.toast_message().unwrap_or_default().to_string();
+        assert!(
+            dit.starts_with("« Bob » a supprimé le texte « mes mots » sans avoir vu"),
+            "{dit}"
+        );
+        assert!(!dit.contains("a remplacé"), "{dit}");
+        app.ui.show_toast("autre chose");
+        app.suivre_le_canevas_partage();
+        assert_eq!(
+            app.ui.toast_message(),
+            Some("autre chose"),
+            "une seule fois"
+        );
     }
 }

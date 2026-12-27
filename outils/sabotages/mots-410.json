@@ -1,0 +1,392 @@
+[
+ {
+  "nom": "410 : retiré en connaissance de cause, il revient",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "(miens.is_some() && miens != lu).then",
+  "apres": "miens.is_some().then",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : ce qui est retiré sans être lu ne se repose pas",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "        self.reposer_mes_mots(non_lus, &choisis);",
+  "apres": "        self.reposer_mes_mots(Vec::new(), &choisis);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : récrits par un autre, ils restent les miens",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "        self.mes_mots.miens.remove(c.id);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : rangé ailleurs, il garde les vieux mots",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "dire(&mut apres, mots(noeud));",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : la note choisie ne le reste pas",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "            if choisis.contains(&id) &&",
+  "apres": "            if false && choisis.contains(&id) &&",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : celui qui écrivait n'en sait rien",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": "chain(mots)",
+  "apres": "chain(mots.filter(|_| false))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : cela se redit à chaque tour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": "std::mem::take(&mut p.mots_reposes)",
+  "apres": "p.mots_reposes.clone()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : le même nœud compte deux fois",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/croisements.rs",
+  "avant": "            Some((_, siens)) if siens.contains(&id.as_str()) => {}\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : le mot d'une flèche se perd",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "        Annotation::Arrow { text, .. } => text.clone(),",
+  "apres": "        Annotation::Arrow { .. } => None,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : il revient dans une membrane partie",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "        noeud.set_membrane_id(None);\n    }\n}",
+  "apres": "    }\n}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : la flèche garde un bout parti",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "                    (*bout, *phrase) = (None, None);",
+  "apres": "                    let _ = (bout, phrase);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : vidé, il revient quand même",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "quoi.mots().filter(|m| !m.trim().is_empty())",
+  "apres": "quoi.mots()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : les mots d'une case se perdent",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "None => reposer_la_case(projet, &self.tableau, case),",
+  "apres": "None => Vec::new(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : le champ d'une case ne compte pas",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "    lignes.extend(c.textes.iter().map(String::as_str));\n",
+  "apres": "    lignes.extend(c.textes.iter().take(0).map(String::as_str));\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : mes mots en route ne comptent plus",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "} else if !self.j_y_ecris_encore(c.id) {",
+  "apres": "} else {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : un autre a écrit après moi, je rends les miens",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "        non_lus.retain(|n| n.quoi.id() != c.id);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : le Ctrl+Z de l'autre écrase mes mots",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "self.mes_mots.rendus.get(c.id) == Some(&c.ecrit)",
+  "apres": "false && self.mes_mots.rendus.get(c.id) == Some(&c.ecrit)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : remis aussitôt, il passe pour récrit",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "c.pose && retire.is_some_and(|n| n.lu == c.ecrit)",
+  "apres": "false && c.pose && retire.is_some_and(|n| n.lu == c.ecrit)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : son Ctrl+Z remet le texte d'avant chez lui",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
+  "avant": "        let geste = avec_les_mots_d_ici(geste, project);\n",
+  "apres": "        let _ = avec_les_mots_d_ici;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : la case remise garde les vieux mots",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "Some((rang, la)) => self.recrire_la_case(rang, la, case),",
+  "apres": "Some(_) => Vec::new(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : rangé ailleurs, on le dit supprimé",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "                if parti {",
+  "apres": "                if parti || true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : un champ récrit prend toute la case",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "            if !textes.is_empty() {\n                return;\n            }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : le retrait se lit avec les lettres d'avant",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "                    && !self.mes_mots.en_retire_ou_repose_un(&a.geste)\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_17"
+  ]
+ },
+ {
+  "nom": "410 : le storyboard entier ne revient pas",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "            non_lus.extend(entiers);\n",
+  "apres": "            drop(entiers);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : la case rendue avec son storyboard s'oublie",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "                    p.mes_mots.rendus.insert(id, n.lu);\n",
+  "apres": "                    let _ = (p, id, n.lu);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ },
+ {
+  "nom": "410 : reposé en pleine série, il rend des mots déjà lus",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "(c.retire || c.pose) && self.miens",
+  "apres": "c.retire && self.miens",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_410"
+  ]
+ }
+]

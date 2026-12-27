@@ -101,8 +101,8 @@
  {
   "nom": "la phrase du retrait recouvre celle du retour",
   "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
-  "avant": "if revenues.contains(nom))",
-  "apres": "if nom.is_empty())",
+  "avant": "            revenues.contains(nom)\n                || mots",
+  "apres": "            nom.is_empty()\n                || mots",
   "cmd": [
    "cargo",
    "test",

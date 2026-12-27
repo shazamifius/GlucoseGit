@@ -122,7 +122,7 @@ pub use lot::{inventaire, Inventaire, Provenance};
 pub use membranes::Emport;
 pub use navigation::build_folder_stack;
 pub use order::StackMove;
-pub use participation::{Arrivee, Croisement, Envoi, Participation, Retire, Sortant};
+pub use participation::{Arrivee, Croisement, Envoi, OngletPerdu, Participation, Retire, Sortant};
 pub use rendre::{Quoi, Rendu, RienARendre};
 pub use revenir::{appartient::BIENVENUE, dernier_a_toucher, CeQueLaSalleGarde, Manquee, Revenu};
 pub use voisine::Voisine;

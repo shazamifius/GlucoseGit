@@ -85,3 +85,52 @@ fn fusion_132_au_dela_de_trois_les_autres_se_comptent() {
     let retire = ce_qui_n_a_pas_tenu(&c[4..5], &p, 0, &clavier()).expect("une phrase");
     assert!(retire.contains("d'un nœud, retiré depuis"), "{retire}");
 }
+
+/// **MOTS-410** : un nœud revenu se nomme, plusieurs se comptent, un même nœud revenu deux fois compte pour un.
+#[test]
+fn mots_410_ce_qui_est_revenu_se_nomme_ou_se_compte() {
+    let mut p = projet();
+    let m = Annotation::membrane("m", 0.0, 0.0, 9.0, 9.0);
+    p.boards[0].annotations.push(m);
+    let de = |id: &str, nom: &str| {
+        let (marque, nom) = (nom.into(), nom.into());
+        (id.to_string(), Main::Participant { marque, nom })
+    };
+    let dit = |r: &[(String, Main)]| ce_qui_est_revenu(r, &p).unwrap_or_default();
+    assert_eq!(ce_qui_est_revenu(&[], &p), None);
+    assert_eq!(
+        dit(&[de("t", "Bob"), de("t", "Bob")]),
+        "« Bob » a supprimé le texte « Les courses de la semaine proc… » sans avoir vu tes derniers mots : il est revenu, avec eux."
+    );
+    assert_eq!(
+        dit(&[de("m", "Bob")]),
+        "« Bob » a supprimé la membrane sans avoir vu tes derniers mots : elle est revenue, avec eux."
+    );
+    let deux = dit(&[de("a", "Bob"), de("b", "Bob"), de("t", "Léa")]);
+    assert!(deux.starts_with("« Bob » a supprimé 2 nœuds"), "{deux}");
+    assert!(deux.contains("\n« Léa » a supprimé le texte"), "{deux}");
+}
+
+/// **ONGLET-412** : l'onglet supprimé se nomme, un dossier aussi, et la phrase dit où retrouver ses mots.
+#[test]
+fn onglet_412_supprime_il_se_nomme_et_dit_ou_sont_les_mots() {
+    let perdu = |nom: &str, dossier| OngletPerdu {
+        id: nom.into(),
+        nom: nom.into(),
+        dossier,
+        par: Main::Participant {
+            marque: "b0b".into(),
+            nom: "Bob".into(),
+        },
+    };
+    assert_eq!(ce_qui_est_supprime(&[], &clavier()), None);
+    let dit = ce_qui_est_supprime(
+        &[perdu("idées", false), perdu("plus loin", true)],
+        &clavier(),
+    );
+    assert_eq!(
+        dit.unwrap(),
+        "« Bob » a supprimé l'onglet « idées », où tu écrivais. Tes mots sont dans la Time Machine (Ctrl+H).\n\
+         « Bob » a supprimé le dossier « plus loin », où tu écrivais. Tes mots sont dans la Time Machine (Ctrl+H)."
+    );
+}

@@ -13,7 +13,7 @@ use glucose_core::raccourcis::Clavier;
 use glucose_core::store::journal::par_propriete::{du_noeud, en_mots};
 use glucose_core::store::journal::partage::Rencontre;
 use glucose_core::store::journal::Main;
-use glucose_core::store::Croisement;
+use glucose_core::store::{Croisement, OngletPerdu};
 use glucose_core::types::Project;
 
 /// Au-delà, les autres se comptent.
@@ -54,6 +54,50 @@ pub(super) fn ce_qui_n_a_pas_tenu(
         phrases.join(" ; "),
         entre_parentheses(clavier, Commande::TimeMachine)
     ))
+}
+
+/// **Ce qui est revenu avec les mots d'ici** (🐞 410) : qui l'avait supprimé sans les avoir lus.
+pub(super) fn ce_qui_est_revenu(reposes: &[(String, Main)], projet: &Project) -> Option<String> {
+    let mut par_qui: Vec<(String, Vec<&str>)> = Vec::new();
+    for (id, par) in reposes {
+        let nom = qui(par);
+        match par_qui.iter_mut().find(|(n, _)| *n == nom) {
+            Some((_, siens)) if siens.contains(&id.as_str()) => {}
+            Some((_, siens)) => siens.push(id),
+            None => par_qui.push((nom, vec![id])),
+        }
+    }
+    let phrases = par_qui.iter().map(|(nom, siens)| match siens[..] {
+        [un] => {
+            let du = du_noeud(projet, un);
+            let (le, revenu) = match du.strip_prefix("de la ") {
+                Some(elle) => (format!("la {elle}"), "elle est revenue"),
+                None => (du.replacen("du ", "le ", 1), "il est revenu"),
+            };
+            format!("{nom} a supprimé {le} sans avoir vu tes derniers mots : {revenu}, avec eux.")
+        }
+        _ => format!(
+            "{nom} a supprimé {} nœuds sans avoir vu tes derniers mots : ils sont revenus, avec eux.",
+            siens.len()
+        ),
+    });
+    let dit: Vec<String> = phrases.collect();
+    (!dit.is_empty()).then(|| dit.join("\n"))
+}
+
+/// **L'onglet où j'écrivais, supprimé par un autre** (🐞 412) : qui, lequel, et où il se retrouve.
+pub(super) fn ce_qui_est_supprime(perdus: &[OngletPerdu], clavier: &Clavier) -> Option<String> {
+    let phrases = perdus.iter().map(|p| {
+        let quoi = if p.dossier { "le dossier" } else { "l'onglet" };
+        format!(
+            "{} a supprimé {quoi} « {} », où tu écrivais. Tes mots sont dans la Time Machine{}.",
+            qui(&p.par),
+            p.nom,
+            entre_parentheses(clavier, Commande::TimeMachine)
+        )
+    });
+    let dit: Vec<String> = phrases.collect();
+    (!dit.is_empty()).then(|| dit.join("\n"))
 }
 
 fn remplace(qui: &str, quoi: &str, du_noeud: &str) -> String {

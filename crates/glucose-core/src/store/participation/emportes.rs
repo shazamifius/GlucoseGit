@@ -428,6 +428,11 @@ impl Store {
 
     /// **Un geste de plus, qui répare ce que la salle a croisé** : il part entier, sans passer par la main ni par la pile.
     pub(super) fn faire_de_la_salle(&mut self, geste: &GestePartage) {
+        self.faire_de_la_salle_de(Main::Humain, geste);
+    }
+
+    /// Le même, de cette main.
+    pub(super) fn faire_de_la_salle_de(&mut self, main: Main, geste: &GestePartage) {
         let Store {
             partage: Some(p),
             journal,
@@ -442,11 +447,11 @@ impl Store {
         let realisee = geste.appliquer(project).realisee;
         let ici = tableaux_d_ici(project, None);
         let nom = p.envoyer(
-            Main::Humain,
+            main.clone(),
             realisee.a_partager(project),
             (&ici, (appareil, proprietaire.as_deref())),
         );
-        journal.publier_de_la_salle(realisee.clone(), Main::Humain, nom);
+        journal.publier_de_la_salle(realisee.clone(), main, nom);
         crate::store::undo::oublier_les_retires(self, &realisee);
         self.settle_navigation();
         self.bump_version();
