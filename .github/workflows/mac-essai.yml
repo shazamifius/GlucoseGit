@@ -73,3 +73,48 @@ jobs:
         with:
           name: vu-${{ matrix.systeme }}
           path: ${{ runner.temp }}/mac/vu
+
+  # À la main seulement : ce programme-là lit un serveur local et une clé d'essai, il ne se publie jamais.
+  se-mettre-a-jour:
+    name: Mac, la mise à jour sur ${{ matrix.systeme }}
+    if: inputs.version == ''
+    runs-on: ${{ matrix.systeme }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        systeme: [macos-15-intel, macos-26-intel, macos-26]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - name: Clé d'essai
+        run: |
+          npx --yes @tauri-apps/cli@2 signer generate --ci -p essai -w "$RUNNER_TEMP/cle-d-essai.key"
+          echo "GLUCOSE_CLE_PUBLIQUE=$(cat "$RUNNER_TEMP/cle-d-essai.key.pub")" >> "$GITHUB_ENV"
+          echo "GLUCOSE_MISE_A_JOUR=http://127.0.0.1:8765/latest.json" >> "$GITHUB_ENV"
+      - name: Les versions N et N+1, signées
+        run: |
+          for v in 9.0.0 9.0.1; do
+            sed -i '' -E "1,/^version = /s/^version = \".*\"/version = \"$v\"/" crates/glucose-desktop/Cargo.toml
+            cargo build --release -p glucose-desktop --bin glucose-desktop
+            bash outils/mac/construire.sh "$v" "$RUNNER_TEMP/$v" target/release/glucose-desktop
+          done
+          Z=Glucose_9.0.1_mac.zip
+          npx --yes @tauri-apps/cli@2 signer sign -f "$RUNNER_TEMP/cle-d-essai.key" -p essai "$RUNNER_TEMP/9.0.1/$Z"
+          python3 - "$RUNNER_TEMP/9.0.1" "$Z" <<'FIN'
+          import json, pathlib, sys
+          d, z = pathlib.Path(sys.argv[1]), sys.argv[2]
+          mac = {"signature": (d / (z + ".sig")).read_text().strip(), "url": "http://127.0.0.1:8765/" + z}
+          (d / "latest.json").write_text(json.dumps({"version": "9.0.1", "notes": "epreuve", "pub_date": "2026-01-01T00:00:00Z",
+              "platforms": {"darwin-aarch64-zip": mac, "darwin-x86_64-zip": mac}}))
+          FIN
+      - run: bash outils/mac/mettre_a_jour.sh "$RUNNER_TEMP/9.0.0/Glucose_9.0.0_mac.zip" "$RUNNER_TEMP/9.0.1" 9.0.0 9.0.1 "$RUNNER_TEMP/maj"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: maj-${{ matrix.systeme }}
+          path: ${{ runner.temp }}/maj/vu
