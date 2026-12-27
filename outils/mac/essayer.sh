@@ -81,8 +81,19 @@ rm -rf "$A"; deballer "$A"; ouvrir "$A" suivante; tourne "$A"; juger $? "elle s'
 
 dire "## Venue d'internet"
 spctl --status 2>&1 | grep -q enabled; juger $? "la garde d'Apple est en marche"
-# En français : la page de téléchargement cite cette phrase mot pour mot.
-defaults write -g AppleLanguages -array fr-FR; defaults write -g AppleLocale fr_FR; killall cfprefsd CoreServicesUIAgent 2> /dev/null; sleep 2
+# Les mots français de cette fenêtre, lus dans le système : la page de téléchargement les cite.
+dire "- en français :"; python3 - <<'P' 2>&1 | head -12 | tee -a "$R"
+import glob, plistlib
+VUS = ("free of malware that may harm", "Not Opened", "Move to Trash", "Done")
+for f in sorted(glob.glob("/System/Library/CoreServices/CoreServicesUIAgent.app/Contents/Resources/**/*", recursive=True)):
+    if not f.endswith((".loctable", "en.lproj/Localizable.strings")):
+        continue
+    t = plistlib.load(open(f, "rb"))
+    en, fr = (t.get(l, {}) for l in ("en", "fr")) if f.endswith(".loctable") else (t, plistlib.load(open(f.replace("/en.", "/fr."), "rb")))
+    for cle, mots in en.items():
+        if isinstance(mots, str) and any(v == mots or (len(v) > 8 and v in mots) for v in VUS):
+            print("  -", mots.replace("\n", " "), "->", str(fr.get(cle)).replace("\n", " "))
+P
 X=$D/internet/Glucose.app; deballer "$X"; d_internet "$X"; ouvrir "$X" internet
 # La fenêtre d'Apple met parfois une demi-minute à venir.
 for _ in 1 2 3 4 5 6; do MOTS=$(mots_d_apple); [ -n "$MOTS" ] && break; sleep 5; done; capture internet; dire "- ce qu'Apple dit : $([ -n "$MOTS" ] && echo "$MOTS" | head -c 400 || echo "pas lu sur cette machine, voir la capture")"
