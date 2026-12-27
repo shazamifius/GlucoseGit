@@ -92,8 +92,8 @@
  {
   "nom": "la borne seule dit ce qui manque",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
-  "avant": "l.n > vu.n.max(retenu)",
-  "apres": "l.n > retenu",
+  "avant": "lettre.n <= vu.n.max(retenu)",
+  "apres": "lettre.n <= retenu",
   "cmd": [
    "cargo",
    "test",

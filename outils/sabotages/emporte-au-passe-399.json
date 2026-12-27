@@ -1,0 +1,152 @@
+[
+ {
+  "nom": "les mots arrivés après ma lettre ne se montrent pas",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "self.a_montrer |= !fait.realisee.is_empty();",
+  "apres": "self.a_montrer |= false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_"
+  ]
+ },
+ {
+  "nom": "les mots numérotés avant ma lettre ne se montrent pas",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "e.a_montrer |= vrai != e.vrai;",
+  "apres": "e.a_montrer |= false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_"
+  ]
+ },
+ {
+  "nom": "les voisins ne refont pas de place",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "(Some((_, avant, _)), _) => avant,",
+  "apres": "(Some(_), _) => false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_"
+  ]
+ },
+ {
+  "nom": "ce qui se repose n'a pas les mots de l'autre",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/au_passe.rs",
+  "avant": "repose.edits.extend(ecart.realisee.edits);",
+  "apres": "let _ = ecart;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_"
+  ]
+ },
+ {
+  "nom": "ce qu'un autre a remis se montre encore",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/au_passe.rs",
+  "avant": " && !e.tout_est_la(projet)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_"
+  ]
+ },
+ {
+  "nom": "deux auteurs se fondent en un",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "(!dans_le_retire || a.main == *derniere)",
+  "apres": "{ let _ = (dans_le_retire, derniere); true }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_"
+  ]
+ },
+ {
+  "nom": "au retour, rien ne se montre",
+  "fichier": "crates/glucose-core/src/store/revenir/un_par_un.rs",
+  "avant": "emportes.recevoir(&arrive);",
+  "apres": "let _ = &emportes;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_"
+  ]
+ },
+ {
+  "nom": "au retour, un instant par geste",
+  "fichier": "crates/glucose-core/src/store/revenir/un_par_un.rs",
+  "avant": "let la_derniere = manquees",
+  "apres": "let la_derniere = true || manquees",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_"
+  ]
+ },
+ {
+  "nom": "au retour, le retrait n'est pas de moi",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
+  "avant": "        _ => Main::Humain,\n    }",
+  "apres": "        _ => main.clone(),\n    }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "mes lettres d'avant ne se reconnaissent pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
+  "avant": "manque.miennes.push((lettre.n, ma_main(&lettre.main)));",
+  "apres": "let _ = ma_main(&lettre.main);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ }
+]

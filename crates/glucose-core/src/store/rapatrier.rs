@@ -120,6 +120,7 @@ mod tests {
             n: 2,
             manquees: &[],
             deja: &[],
+            miennes: &[],
         };
         let retenu = Some((1, Lecture::ParChamp));
         assert!(alice

@@ -22,10 +22,6 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **À deux sur le même texte au même moment, une seule version reste.** Dans un canevas partagé, l'autre personne
   est prévenue à l'écran, et sa version reste dans la Time Machine (`Ctrl+H`). Deux textes différents ne se gênent pas.
   *En attendant* : écrivez chacun dans le vôtre.
-- **Un onglet rendu après avoir fermé Glucose revient sans ce qu'un autre y écrivait.** Dans un canevas partagé : vous supprimez un
-  onglet où quelqu'un écrit, vous fermez Glucose, puis vous rendez l'onglet par la Time Machine. Ses derniers mots n'y sont pas.
-  Il les garde dans sa Time Machine à lui (`Ctrl+H`).
-  *En attendant* : rendez l'onglet par `Ctrl+Z` avant de fermer Glucose, ou laissez l'autre le rendre.
 - **Un appareil resté sur une version d'avant peut encore effacer un mot.** Dans un canevas partagé, s'il glisse une case d'un
   storyboard pendant que vous y écrivez, votre mot se perd, chez les deux. Il reste dans votre Time Machine (`Ctrl+H`).
   *En attendant* : mettez à jour tous les appareils du partage.

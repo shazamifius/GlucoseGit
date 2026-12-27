@@ -32,6 +32,7 @@
 mod arrivees;
 mod doubles;
 mod emportes;
+pub(super) use emportes::Emportes;
 mod etalements;
 mod file;
 mod pile;
@@ -146,7 +147,7 @@ pub struct Participation {
     /// Mes minimisées ouvertes, en route ([`etalements`]).
     etalements: etalements::Etalements,
     suites: suites::Suites,
-    emportes: emportes::Emportes,
+    emportes: Emportes,
     /// Mes gestes que tous auraient écartés, défaits ici : un filet, qui ne sert jamais.
     #[cfg(test)]
     ecartes: usize,
@@ -225,7 +226,7 @@ impl Participation {
         }
         let id = self.nouvel_id();
         let fait = pour_la_file(&geste, ici, moi);
-        self.emportes.partir(&id, &fait);
+        self.emportes.partir(&id, &main, &fait);
         self.en_attente
             .push_back((id.clone(), main.clone(), Some(fait), part.clone()));
         self.sortants.push(Sortant {

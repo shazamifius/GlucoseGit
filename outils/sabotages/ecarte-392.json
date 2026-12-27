@@ -58,8 +58,8 @@
  {
   "nom": "397 : ce que les autres y ont mis après ma lettre se perd",
   "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
-  "avant": "                if !part.editions.is_empty() {",
-  "apres": "                if !part.editions.is_empty() && false {",
+  "avant": "        if !part.editions.is_empty() {",
+  "apres": "        if !part.editions.is_empty() && false {",
   "cmd": [
    "cargo",
    "test",

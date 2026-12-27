@@ -248,13 +248,14 @@ impl GlucoseApp {
         // Jamais pendant un geste ouvert : la fusion se ferait sur un état qui bouge encore.
         self.terminer_les_gestes_en_cours();
         self.consigner();
-        let (manquees, deja) = self.ce_qui_manque(&retour);
+        let manque = self.ce_qui_manque(&retour);
         let mut salle = CeQueLaSalleGarde {
             base,
             gestes: &retour.gestes,
             n,
-            manquees: &manquees,
-            deja: &deja,
+            manquees: &manque.manquees,
+            deja: &manque.deja,
+            miennes: &manque.miennes,
         };
         if retour.a_reconnaitre && !self.store.vient_de_cette_salle(&salle, retour.retenu) {
             return self.ne_pas_entrer();
@@ -263,7 +264,7 @@ impl GlucoseApp {
         let commun = self.reconnaitre_la_salle(&retour.connue, &retour.trouvee);
         if !commun {
             // Sans passé commun, rien ne dit ce qui manque.
-            (salle.manquees, salle.deja) = (&[], &[]);
+            (salle.manquees, salle.deja, salle.miennes) = (&[], &[], &[]);
         }
         let retenu = commun.then_some(retour.retenu);
         let rendu = (self.store).revenir_dans_la_salle(salle, retenu, &marque, ecrivain);

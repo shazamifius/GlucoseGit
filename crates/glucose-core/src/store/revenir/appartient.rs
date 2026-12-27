@@ -84,6 +84,7 @@ mod tests {
             n: 1,
             manquees: &[],
             deja: &[],
+            miennes: &[],
         };
         ici.vient_de_cette_salle(&salle, (1, Lecture::ParChamp))
     }
@@ -163,6 +164,7 @@ mod tests {
             n: gestes.len() as u64,
             manquees: &[],
             deja: &[],
+            miennes: &[],
         };
         assert!(document(&vecu).vient_de_cette_salle(&garde, (0, Lecture::ParChamp)));
     }

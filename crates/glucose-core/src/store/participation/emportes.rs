@@ -20,6 +20,9 @@ use crate::store::Store;
 use crate::types::{Annotation, Board, Project};
 use std::collections::{HashMap, HashSet, VecDeque};
 
+mod au_passe;
+pub(in crate::store) use au_passe::UnInstant;
+
 /// Un nœud : son tableau, et son nom.
 type Place = (String, String);
 
@@ -35,6 +38,11 @@ pub(super) struct Emporte {
     /// Tel que je le connaissais, et tel qu'il serait chez tous.
     connu: Project,
     vrai: Project,
+    /// Qui l'a retiré, et ce qui remet tout comme avant ce retrait, rideaux compris.
+    main: Main,
+    defait: GestePartage,
+    /// Un autre vient d'y écrire, et mon histoire ne le montre pas encore.
+    a_montrer: bool,
 }
 
 /// Ce que cette édition fait d'un nœud : sa place, et s'il était là avant, s'il l'est après.
@@ -183,7 +191,7 @@ fn sans_les_rideaux(mut p: Project) -> Project {
 
 impl Emporte {
     /// Ce que ma lettre retire, et qu'elle ne repose pas elle-même.
-    fn de(lettre: &str, geste: &GestePartage) -> Option<Self> {
+    fn de(lettre: &str, main: &Main, geste: &GestePartage) -> Option<Self> {
         let poses = Poses::de(geste);
         let garde = |place: &Place| !poses.noeuds.contains(place);
         let connu = sans_les_rideaux(retire(geste, &garde));
@@ -204,9 +212,26 @@ impl Emporte {
                 _ => {}
             }
         }
+        // Mon geste à l'envers, voisins compris : une case rendue veut que les autres lui refassent sa place. Sauf ce qu'il a posé
+        // ou changé de tableau : c'est là où c'est, avec ce que d'autres y ont écrit depuis.
+        let a_defaire = |e: &&EditionPartagee| match e {
+            EditionPartagee::Telle(e) => match (case(e), e) {
+                (Some((place, true, false)), _) => garde(&place),
+                (Some((_, avant, _)), _) => avant,
+                (_, Edit::Board { slot }) => slot.before.is_some(),
+                _ => true,
+            },
+            EditionPartagee::Deplacement(_) => true,
+        };
+        let a_defaire = GestePartage {
+            editions: geste.editions.iter().filter(a_defaire).cloned().collect(),
+        };
         Some(Self {
             retire: lettre.to_string(),
             repose: None,
+            main: main.clone(),
+            defait: a_defaire.inverse(),
+            a_montrer: false,
             tableaux,
             noeuds,
             vrai: connu.clone(),
@@ -232,6 +257,15 @@ impl Emporte {
         };
         let editions = geste.editions.iter().filter(touche).cloned().collect();
         GestePartage { editions }
+    }
+
+    /// Ce qu'un autre y écrit après moi se rejoue à part.
+    fn recevoir(&mut self, geste: &GestePartage) {
+        let part = self.sa_part(geste);
+        if !part.editions.is_empty() {
+            let fait = part.appliquer_sans_balai(&mut self.vrai);
+            self.a_montrer |= !fait.realisee.is_empty();
+        }
     }
 
     /// Ce qui en est là aujourd'hui.
@@ -310,17 +344,17 @@ impl Poses {
 
 /// Ce que mes lettres ont retiré, dans leur ordre.
 #[derive(Debug, Clone, Default)]
-pub(super) struct Emportes(Vec<Emporte>);
+pub(in crate::store) struct Emportes(Vec<Emporte>);
 
 impl Emportes {
     /// Ma lettre part : ce qu'elle retire vit désormais à part, ce qu'elle repose est à compléter.
-    pub(super) fn partir(&mut self, lettre: &str, geste: &GestePartage) {
+    pub(super) fn partir(&mut self, lettre: &str, main: &Main, geste: &GestePartage) {
         let poses = Poses::de(geste);
         let attendent = self.0.iter_mut().filter(|e| e.repose.is_none());
         for e in attendent.filter(|e| e.est_repose_par(&poses)) {
             e.repose = Some(lettre.to_string());
         }
-        self.0.extend(Emporte::de(lettre, geste));
+        self.0.extend(Emporte::de(lettre, main, geste));
     }
 
     /// Les lettres des autres viennent de s'appliquer. Tant que la mienne attend, elle se refait après elles, et ce qu'elle retire
@@ -333,14 +367,13 @@ impl Emportes {
         for e in &mut self.0 {
             let attend = file.iter().any(|(id, ..)| *id == e.retire);
             if let Some(pose) = poses.get(&e.retire).filter(|_| attend) {
-                e.vrai = sans_les_rideaux(retire(pose, &|place| e.noeuds.contains(place)));
+                let vrai = sans_les_rideaux(retire(pose, &|place| e.noeuds.contains(place)));
+                e.a_montrer |= vrai != e.vrai;
+                e.vrai = vrai;
                 continue;
             }
             for g in gestes {
-                let part = e.sa_part(g);
-                if !part.editions.is_empty() {
-                    let _ = part.appliquer_sans_balai(&mut e.vrai);
-                }
+                e.recevoir(g);
             }
         }
     }

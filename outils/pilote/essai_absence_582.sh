@@ -60,5 +60,8 @@ juge "$(attendre manque A texttard)" "l'onglet part chez A aussi"; juge "$(atten
 echo 0 > "$D/retard"; B arreter; demarrer B b3; attendre vit B >/dev/null; sleep 4
 gestes B > "$D/b-fin.txt"; tail -4 "$D/b-fin.txt" | sed 's/^/     chez B : /'
 B ctrl h; sleep 1.5; B capture "$D/b-399-0.png" moitie
-for k in 1 2 3; do B clic 190 153; sleep 1; B clic 184 61; sleep 1; B capture "$D/b-399-$k.png" moitie; done
+# L’avant-dernier geste : l’onglet, complet. « Restaurer cet état », et le fichier porte les deux textes.
+B clic 276 143; sleep 1; B clic 206 185; sleep 2; B clic 184 61; sleep 1; B capture "$D/b-399-1.png" moitie
+juge "$(attendre porte B textdeja)" "rendu par la Time Machine, l’onglet porte ce que B connaissait"
+juge "$(attendre porte B texttard)" "et les derniers mots de A"
 grep -h "panicked" "$D"/*[0-9]/sortie.txt | head -5; exit $faux

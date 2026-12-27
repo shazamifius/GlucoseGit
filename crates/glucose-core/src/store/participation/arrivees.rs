@@ -1,12 +1,13 @@
 //! **Ce qui arrive de la salle s'applique**, dans son ordre, et ce qu'on en retient.
 
+use super::emportes::UnInstant;
 use super::file::rebaser;
 use super::{doubles, portes, Arrivee, Croisement, Participation};
 use crate::store::interdit::DeQui;
 use crate::store::journal::partage::{EditionPartagee, GestePartage, Rencontre};
 use crate::store::journal::portes_ouvertes::Porte;
 use crate::store::journal::reste_ici::ce_qui_arrive;
-use crate::store::journal::{Edit, Main, Transaction};
+use crate::store::journal::{Edit, Journal, Main, Transaction};
 use crate::store::noms_de_tableaux::ouvert_par;
 use crate::store::rideau_ouvert::{fiches, ouverts_dits};
 use crate::store::Store;
@@ -22,6 +23,16 @@ fn croiser(par: &Main, rencontres: Vec<Rencontre>, ici_l_emporte: bool) -> Vec<C
         ici_l_emporte,
     };
     rencontres.into_iter().map(croise).collect()
+}
+
+/// Écrit ce pas dans l'histoire, et retient ce qu'il retire.
+fn publier(
+    journal: &mut Journal,
+    retires: &mut Transaction,
+    (pas, main, nom): (Transaction, Main, Option<String>),
+) {
+    retires.edits.extend(pas.edits.iter().cloned());
+    journal.publier_tel(pas, main, nom);
 }
 
 impl Participation {
@@ -139,8 +150,7 @@ impl Store {
                 Some(i) => {
                     let ici = (&mut *project, (appareil.as_str(), proprietaire.as_deref()));
                     let tx = p.revenue_apres(i, &a, ici, &mut portes);
-                    retires.edits.extend(tx.edits.iter().cloned());
-                    journal.publier_tel(tx, a.main, Some(a.id));
+                    publier(journal, &mut retires, (tx, a.main, Some(a.id)));
                     change = true;
                 }
                 None => {
@@ -148,12 +158,13 @@ impl Store {
                     // Lu dans sa lettre : ce que mes gestes en attente y changent n'est pas son pas.
                     let pas = |a: &Arrivee| crate::store::passages::passages(&a.geste);
                     passages.extend(serie.iter().flat_map(pas));
-                    let (poses, croises) =
+                    let (poses, croises, retire) =
                         p.poser_la_serie(project, proprietaire.as_deref(), &serie);
                     rencontres.extend(croises);
-                    for (tx, a) in poses.into_iter().zip(serie) {
-                        retires.edits.extend(tx.edits.iter().cloned());
-                        journal.publier_tel(tx, a.main, Some(a.id));
+                    let pas =
+                        (poses.into_iter().zip(serie)).map(|(tx, a)| (tx, a.main, Some(a.id)));
+                    for pas in pas.chain(retire.map(|(tx, main)| (tx, main, None))) {
+                        publier(journal, &mut retires, pas);
                     }
                     change = true;
                 }
@@ -231,7 +242,8 @@ impl Participation {
     }
 
     /// Cette lettre d'un autre, et celles des autres qui la suivent : elles se posent ensemble. Celle qui repose un tableau où
-    /// j'écris finit la série : elle le rend tel que l'autre le connaît, et mes gestes s'y refont aussitôt (🐞 388).
+    /// j'écris finit la série : elle le rend tel que l'autre le connaît, et mes gestes s'y refont aussitôt (🐞 388). Celle qui
+    /// touche ce que j'ai retiré n'est suivie que de la même main : ce qu'elle y apporte se montre sous son nom (🐞 399).
     fn la_serie(
         &mut self,
         premiere: Arrivee,
@@ -244,15 +256,20 @@ impl Participation {
         }
         let miennes: HashSet<&String> = self.en_attente.iter().map(|(id, ..)| id).collect();
         let j_y_ecris = self.tableaux_en_attente();
+        let mut dans_le_retire = self.emportes.touche(&serie[0].geste);
         while !serie
             .last()
             .is_some_and(|a| pose_un_de(&a.geste, &j_y_ecris))
         {
-            let Some(a) = suite.next_if(|a| !miennes.contains(&a.id)) else {
+            let derniere = &serie[serie.len() - 1].main;
+            let suit =
+                |a: &Arrivee| !miennes.contains(&a.id) && (!dans_le_retire || a.main == *derniere);
+            let Some(a) = suite.next_if(suit) else {
                 break;
             };
             if a.n > self.confirme {
                 self.confirme = a.n;
+                dans_le_retire |= self.emportes.touche(&a.geste);
                 serie.push(a);
             }
         }
@@ -264,13 +281,17 @@ impl Participation {
     ///
     /// Rend une transaction par lettre, telles qu'elles s'écrivent dans l'histoire. Avant la dernière, chacune se pose
     /// par-dessus ce qu'on voyait, mes gestes compris : le passé ne montre jamais le tableau sans eux. La dernière reprend ces
-    /// poses et rejoue l'ordre de la salle ([`rebaser`]).
+    /// poses et rejoue l'ordre de la salle ([`rebaser`]). Puis, de ma main, ce qui n'a été là qu'un instant ([`UnInstant`]).
     fn poser_la_serie(
         &mut self,
         projet: &mut Project,
         moi: Option<&str>,
         serie: &[Arrivee],
-    ) -> (Vec<Transaction>, Vec<Croisement>) {
+    ) -> (
+        Vec<Transaction>,
+        Vec<Croisement>,
+        Option<(Transaction, Main)>,
+    ) {
         let ramenes = projet.ramenes.clone();
         let (mut gestes, mut poses) = (Vec::new(), Vec::<Transaction>::new());
         for (i, a) in serie.iter().enumerate() {
@@ -300,6 +321,17 @@ impl Participation {
         self.emportes
             .suivre(&gestes, (&self.en_attente, &self.realises));
         derniere.edits.extend(tx.edits);
+        let instant = self.emportes.au_passe(projet);
+        let retire = instant.map(
+            |UnInstant {
+                 repose,
+                 retire,
+                 main,
+             }| {
+                derniere.edits.extend(repose.edits);
+                (retire, main)
+            },
+        );
         if !poses.is_empty() {
             derniere.fondre();
         }
@@ -311,7 +343,7 @@ impl Participation {
         if let Some(a) = serie.last() {
             croisements.extend(croiser(&a.main, les_miens, true));
         }
-        (poses, croisements)
+        (poses, croisements, retire)
     }
 
     /// Cette lettre, si elle retire un de mes rideaux, le reprend : elle est d'un autre appareil, ou c'est ma demande. La mienne

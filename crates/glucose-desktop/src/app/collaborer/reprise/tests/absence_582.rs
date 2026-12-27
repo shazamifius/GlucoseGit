@@ -2,6 +2,7 @@
 //! relancée, la salle rejouée, et tuée à chaque endroit du fichier où le retour s'écrit.
 
 mod mois;
+mod retire_399;
 
 use super::*;
 use crate::app::collaborer::reprise::absence::Absence;

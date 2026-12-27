@@ -15,9 +15,10 @@ use crate::types::Annotation;
 
 const T: &str = "main";
 
-/// Les lettres de la salle après le n° `vu`, signées comme elle les livre.
-fn manquees(salle: &Salle, vu: u64) -> Vec<Manquee> {
-    let apres = salle.lettres.iter().filter(|(n, _)| *n > vu);
+/// Les lettres des autres après le n° `vu`, signées comme la salle les livre.
+fn manquees(salle: &Salle, vu: u64, miennes: &[(u64, Main)]) -> Vec<Manquee> {
+    let mienne = |n| miennes.binary_search_by_key(&n, |m| m.0).is_ok();
+    let apres = (salle.lettres.iter()).filter(|(n, _)| *n > vu && !mienne(*n));
     let une = |(n, s): &(u64, Sortant)| {
         let marque = s.id.rsplit_once('-').map_or("", |(m, _)| m).to_string();
         let main = match &s.main {
@@ -34,6 +35,12 @@ fn manquees(salle: &Salle, vu: u64) -> Vec<Manquee> {
         }
     };
     apres.map(une).collect()
+}
+
+/// Les siennes d'avant : qui revient sous « k9 » écrivait sous « k3 ».
+fn miennes(salle: &Salle, marque: &str) -> Vec<(u64, Main)> {
+    let siennes = (salle.lettres.iter()).filter(|(_, s)| s.id[..1] == marque[..1]);
+    siennes.map(|(n, s)| (*n, s.main.clone())).collect()
 }
 
 /// Ce qui part de lui vers la salle, sans les noms tirés au hasard, ni le rang d'un onglet : il compte aussi les tableaux cachés de
@@ -85,13 +92,15 @@ pub(super) fn revenir_des_deux_facons(
         })
         .collect();
     // Sans passé commun, rien ne dit ce qui manque : l'ancien chemin seul.
-    let manquees = retenu.map_or_else(Vec::new, |(n, _)| manquees(salle, n));
+    let miennes = miennes(salle, marque);
+    let manquees = retenu.map_or_else(Vec::new, |(n, _)| manquees(salle, n, &miennes));
     let garde = |manquees| CeQueLaSalleGarde {
         base,
         gestes: &gestes,
         n: salle.lettres.len() as u64,
         manquees,
         deja: &[],
+        miennes: &miennes,
     };
     // Revenir part toujours d'un document rouvert : ce qui s'y pose avant d'entrer ne repart pas.
     s.quitter_le_partage();

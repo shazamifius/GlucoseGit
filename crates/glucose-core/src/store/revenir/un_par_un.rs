@@ -8,6 +8,7 @@ use super::{CeQueLaSalleGarde, Store};
 use crate::store::journal::noms_morts::NomsMorts;
 use crate::store::journal::reste_ici::ce_qui_arrive;
 use crate::store::journal::{Edit, Main, Whole};
+use crate::store::participation::Emportes;
 use crate::types::Project;
 use std::ops::Range;
 
@@ -21,9 +22,11 @@ pub struct Manquee {
 
 impl Store {
     /// Pose les gestes manqués par-dessus ce qu'on voyait, mes gestes d'ici compris, dans l'ordre de la salle. Rend leur place
-    /// dans ce qui attend de s'écrire : celui qui ne change plus rien ici n'en est pas un.
+    /// dans ce qui attend de s'écrire : celui qui ne change plus rien ici n'en est pas un. Ce qu'ils disent dans ce que j'avais
+    /// retiré se voit un instant, puis repart de ma main, comme en direct (🐞 399).
     pub(super) fn ecrire_l_absence(&mut self, salle: &CeQueLaSalleGarde) -> Range<usize> {
         let mut manquees = salle.manquees.iter().peekable();
+        let mut emportes = self.ce_que_j_ai_retire(salle);
         let (mut morts, debut) = (NomsMorts::default(), self.journal.en_attente_d_ecriture());
         for (n, geste) in salle.gestes.iter().filter(|(n, _)| *n <= salle.n) {
             // Les noms morts s'apprennent depuis le début : une lettre manquée peut en citer un d'avant elle.
@@ -33,10 +36,36 @@ impl Store {
                 continue;
             };
             let arrive = ce_qui_arrive(&vivant, &self.project, self.proprietaire.as_deref());
-            let faite = arrive.appliquer(&mut self.project).realisee;
+            let mut faite = arrive.appliquer(&mut self.project).realisee;
+            emportes.recevoir(&arrive);
+            // Ses lettres de suite se montrent ensemble : chaque instant repose tout ce que j'avais retiré.
+            let la_derniere = manquees
+                .peek()
+                .is_none_or(|suivante| suivante.main != m.main);
+            let instant = (la_derniere.then(|| emportes.au_passe(&mut self.project))).flatten();
+            let retire = instant.map(|i| {
+                faite.edits.extend(i.repose.edits);
+                (i.retire, i.main)
+            });
             (self.journal).publier_tel(faite, m.main.clone(), Some(m.id.clone()));
+            if let Some((retire, main)) = retire {
+                self.journal.publier_tel(retire, main, None);
+            }
         }
         debut..self.journal.en_attente_d_ecriture()
+    }
+
+    /// Ce que mes lettres ont retiré, si quelqu'un a écrit pendant mon absence.
+    fn ce_que_j_ai_retire(&self, salle: &CeQueLaSalleGarde) -> Emportes {
+        if salle.manquees.is_empty() {
+            return Emportes::default();
+        }
+        let mienne = |(n, main): &'_ (u64, Main)| {
+            let rang = salle.gestes.binary_search_by_key(n, |g| g.0).ok()?;
+            Some((main.clone(), &salle.gestes[rang].1))
+        };
+        let miennes: Vec<_> = salle.miennes.iter().filter_map(mienne).collect();
+        Emportes::de_mes_lettres(miennes.iter().map(|(main, geste)| (main, *geste)))
     }
 
     /// **Les onglets reprennent l'ordre de la salle** après ces gestes : une lettre dit un rang, et le même rang compte ici les

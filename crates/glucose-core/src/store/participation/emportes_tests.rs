@@ -372,3 +372,6 @@ fn emporte_17_au_hasard_supprimer_puis_se_reprendre_ne_change_rien() {
         );
     }
 }
+
+#[path = "emportes_au_passe_tests.rs"]
+mod au_passe;

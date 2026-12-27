@@ -16,7 +16,7 @@ use super::images::ECART_D_UNE_COPIE;
 use super::journal::fusion_projet::{fondre_le_document, rebatir_avec, sans_ancetre};
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
-use super::journal::{Edit, Slot};
+use super::journal::{Edit, Main, Slot};
 use super::noms_de_tableaux::ouvert_par;
 use super::rideau_ouvert::ouverts_dits;
 use super::Store;
@@ -36,6 +36,8 @@ pub struct CeQueLaSalleGarde<'a> {
     pub manquees: &'a [Manquee],
     /// Les lettres d'après le passé commun que ce document contient à coup sûr : son fichier les porte. Dans l'ordre.
     pub deja: &'a [u64],
+    /// Mes lettres de la dernière fois, et la main qui a fait chacune : ce qu'elles ont retiré, les manquées ont pu y écrire (🐞 399).
+    pub miennes: &'a [(u64, Main)],
 }
 
 /// **Ce qui s'est rencontré au retour.**

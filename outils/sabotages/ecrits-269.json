@@ -13,8 +13,8 @@
  {
   "nom": "ECRITS-269 — un geste reçu n'est pas nommé",
   "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
-  "avant": "                        journal.publier_tel(tx, a.main, Some(a.id));\n                    }\n                    change = true;\n",
-  "apres": "                        journal.publier_tel(tx, a.main, None);\n                    }\n                    change = true;\n",
+  "avant": ".map(|(tx, a)| (tx, a.main, Some(a.id)));",
+  "apres": ".map(|(tx, a)| (tx, a.main, None));",
   "cmd": [
    "bash",
    "-c",

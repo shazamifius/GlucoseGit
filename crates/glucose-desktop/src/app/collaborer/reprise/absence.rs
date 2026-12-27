@@ -110,6 +110,25 @@ impl Absence {
     }
 }
 
+/// **Ce que l'histoire d'ici n'a pas de la salle**, et les lettres qui le disent.
+#[derive(Default)]
+pub(in crate::app::collaborer) struct CeQuiManque {
+    /// À écrire une par une.
+    pub manquees: Vec<Manquee>,
+    /// D'après la borne, et pourtant dans le fichier.
+    pub deja: Vec<u64>,
+    /// Les miennes de la dernière fois, et la main qui a fait chacune.
+    pub miennes: Vec<(u64, Main)>,
+}
+
+/// La salle signe mes gestes de mon nom chez les autres ; ici, ils sont de moi.
+fn ma_main(main: &Main) -> Main {
+    match main {
+        Main::Agent(_) => main.clone(),
+        _ => Main::Humain,
+    }
+}
+
 /// **Combien de lettres de chaque autre ce fichier porte après cette trace** : écrites juste avant un arrêt net, sans que le
 /// souvenir ait eu le temps de le dire. Les agents n'y sont pas : le même nom peut écrire ici et ailleurs.
 pub(super) fn recues_apres(trace: &Trace, ouvert: &Ouvert) -> HashMap<u64, usize> {
@@ -140,21 +159,22 @@ impl GlucoseApp {
         })
     }
 
-    /// **Ce qui manque à l'histoire d'ici** parmi ce que la salle a donné, et les lettres d'après la borne que le fichier porte
-    /// déjà : celles d'un même autre s'y sont écrites dans l'ordre de la salle, les premières sont donc là.
-    pub(in crate::app::collaborer) fn ce_qui_manque(
-        &self,
-        retour: &Retour,
-    ) -> (Vec<Manquee>, Vec<u64>) {
+    /// **Ce qui manque à l'histoire d'ici** parmi ce que la salle a donné. Les lettres d'un même autre s'y sont écrites dans l'ordre
+    /// de la salle : après la borne, celles que le fichier porte déjà sont donc les premières.
+    pub(in crate::app::collaborer) fn ce_qui_manque(&self, retour: &Retour) -> CeQuiManque {
         let Some(cp) = self.lancement.agents.partage.as_ref() else {
             return Default::default();
         };
         let (vu, (retenu, _)) = (&cp.borne.vu, retour.retenu);
         let recues = (self.disque.recues.as_ref()).filter(|r| Some(r.0) == cp.borne.trace);
         let mut recues = recues.map_or_else(HashMap::new, |r| r.1.clone());
-        let (mut manquees, mut deja) = (Vec::new(), Vec::new());
-        for lettre in retour.lettres.iter().filter(|l| l.n > vu.n.max(retenu)) {
+        let mut manque = CeQuiManque::default();
+        for lettre in &retour.lettres {
             if vu.est_de_moi(lettre) {
+                manque.miennes.push((lettre.n, ma_main(&lettre.main)));
+                continue;
+            }
+            if lettre.n <= vu.n.max(retenu) {
                 continue;
             }
             let id = match &lettre.main {
@@ -164,11 +184,11 @@ impl GlucoseApp {
             match recues.get_mut(&id).filter(|reste| **reste > 0) {
                 Some(reste) => {
                     *reste -= 1;
-                    deja.push(lettre.n);
+                    manque.deja.push(lettre.n);
                 }
-                None => manquees.push(lettre.clone()),
+                None => manque.manquees.push(lettre.clone()),
             }
         }
-        (manquees, deja)
+        manque
     }
 }
