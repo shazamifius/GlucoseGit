@@ -2,6 +2,7 @@
 //! relancer. Le fil vers la salle part vers une adresse morte — jamais le réseau, jamais le
 //! presse-papiers de l'utilisateur.
 
+mod absence_582;
 mod disque_refuse;
 mod memes_270;
 mod rejoint;
@@ -116,6 +117,16 @@ pub(in crate::app::collaborer) fn geste_de_bob(
     }
 }
 
+/// L'histoire d'Alice va jusqu'à cette lettre ; l'heure, elle, est celle du souvenir.
+fn vu_a(n: u64, s: &Souvenir) -> Vu {
+    assert!(s.vu.le > 0, "le souvenir dit quand on y était");
+    Vu {
+        n,
+        marque: "a1b2".into(),
+        le: s.vu.le,
+    }
+}
+
 pub(in crate::app::collaborer) fn souvenir(d: &Path, chemin: &Path) -> Option<Souvenir> {
     lire(&d.join(FICHIER), &chemin.display().to_string())
 }
@@ -167,7 +178,8 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
         lecture: Lecture::ParChamp,
         intact: false,
         trace: souvenir(&d, &chemin).and_then(|s| s.trace),
-        rideaux: Default::default(),
+        vu: vu_a(2, &souvenir(&d, &chemin).unwrap()),
+        ..Souvenir::default()
     };
     assert_eq!(souvenir(&d, &chemin), Some(attendu.clone()));
     drop(app);
@@ -308,7 +320,8 @@ fn revenir_quitter_garde_le_code_et_partager_y_revient() {
         lecture: Lecture::ParChamp,
         intact: false,
         trace: souvenir(&d, &chemin).and_then(|s| s.trace),
-        rideaux: Default::default(),
+        vu: vu_a(2, &souvenir(&d, &chemin).unwrap()),
+        ..Souvenir::default()
     };
     assert_eq!(
         souvenir(&d, &chemin),

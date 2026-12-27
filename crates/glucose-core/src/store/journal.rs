@@ -341,6 +341,11 @@ impl Journal {
         std::mem::take(&mut self.ecrits)
     }
 
+    /// Combien de gestes appliqués attendent de s'écrire au disque.
+    pub(crate) fn en_attente_d_ecriture(&self) -> usize {
+        self.ecrits.len()
+    }
+
     /// La file d'un geste appliqué : la transaction, la main qui l'a fait, et s'il part.
     fn publier(&mut self, transaction: Transaction, main: Main, part: bool, nom: Option<String>) {
         let repris = suivre_les_mains(&mut self.des_agents, &transaction, main.est_un_agent());

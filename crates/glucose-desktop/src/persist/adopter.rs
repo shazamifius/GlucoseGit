@@ -38,6 +38,7 @@ impl GlucoseApp {
         self.le_partage_s_arrete_avec_son_document();
         self.disque.sans_fichier.oublier();
         self.disque.arrivee_a_dire = false;
+        self.lancement.agents.absences.clear();
         self.disque.intouchable = None;
         self.disque.poussees_du_passe = None;
         // Sa vignette se refait sur un autre fil, du fichier qu'il vient de laisser (RECENTS-3).

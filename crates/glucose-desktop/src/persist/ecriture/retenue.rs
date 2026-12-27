@@ -94,6 +94,12 @@ impl Ecriture {
         }
     }
 
+    /// Combien de gestes le fichier porte, les pas retenus compris : ils s'écrivent d'abord.
+    pub(crate) fn combien_de_gestes(&mut self) -> usize {
+        self.liberer();
+        self.gestes
+    }
+
     /// **Le fichier, prêt à être relu sur un autre fil** : tout ce qui est fait y est.
     pub fn pret_a_relire(&mut self) -> Option<std::path::PathBuf> {
         self.liberer();

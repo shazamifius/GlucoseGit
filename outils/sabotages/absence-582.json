@@ -1,0 +1,212 @@
+[
+ {
+  "nom": "un retour coupé ne se défait pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+  "avant": "let (ouvert, s) = if la >= fin {",
+  "apres": "let (ouvert, s) = if la >= fin || la > 0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "un retour entier se défait quand même",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+  "avant": "let (ouvert, s) = if la >= fin {",
+  "apres": "let (ouvert, s) = if la > fin {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "rien n'est promis",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+  "avant": "        self.retenir_le_canevas(Some((document, promis)));\n",
+  "apres": "        let _ = (document, promis);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "le souvenir bouge avant que le disque ait tout",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "borne.filter(|b| !b.a_retenir.s_ecrit())",
+  "apres": "borne",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "mes lettres passent pour manquées",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
+  "avant": "            if vu.est_de_moi(lettre) {",
+  "apres": "            if false && vu.est_de_moi(lettre) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "le passé commun ignore ce que le fichier a déjà",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "m <= n || salle.deja.binary_search(&m).is_ok() || mienne(g)",
+  "apres": "m <= n || mienne(g)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "la borne seule dit ce qui manque",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
+  "avant": "l.n > vu.n.max(retenu)",
+  "apres": "l.n > retenu",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "l'absence ne se note pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+  "avant": "        if !ou.is_empty() {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "l'heure du retour passe pour la leur",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
+  "avant": "absences.iter().find(|a| a.contient(rang))",
+  "apres": "absences.iter().find(|a| a.contient(rang) && a.combien == 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "les gestes de l'absence ne s'écrivent pas un par un",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "let de_l_absence = self.ecrire_l_absence(&salle);",
+  "apres": "let de_l_absence = 0..0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "absence"
+  ]
+ },
+ {
+  "nom": "les noms morts ne s'apprennent pas",
+  "fichier": "crates/glucose-core/src/store/revenir/un_par_un.rs",
+  "avant": "            let (vivant, _) = morts.lire(geste);",
+  "apres": "            let (vivant, _) = NomsMorts::default().lire(geste);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "absence"
+  ]
+ },
+ {
+  "nom": "les onglets gardent l'ordre d'ici",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "            self.ranger_les_onglets_comme(&la_bas);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "absence"
+  ]
+ },
+ {
+  "nom": "ce que le fichier a déjà se récrit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
+  "avant": ".filter(|r| Some(r.0) == cp.borne.trace)",
+  "apres": ".filter(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ },
+ {
+  "nom": "un trou n'arrête plus la borne à la fermeture",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "(self.store.borne_sure()?, self.vu_maintenant()?)",
+  "apres": "(self.store.partage.as_ref()?.confirme, self.vu_maintenant()?)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582"
+  ]
+ }
+]

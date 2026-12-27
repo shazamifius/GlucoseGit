@@ -76,6 +76,8 @@ pub struct Agents {
     /// Les reprises de rideaux en route, et ce qui s'en est dit.
     pub(crate) reprises: Vec<crate::app::rideaux::reprendre::Attendue>,
     /// Ce que le disque retient des rideaux ouverts d'ici.
+    /// Ce qui s'est fait dans la salle sans qu'on y soit : où, dans l'histoire de ce document.
+    pub(crate) absences: Vec<crate::app::collaborer::reprise::absence::Absence>,
     pub(crate) rideaux_retenus: crate::app::collaborer::reprise::rideaux::MesRideaux,
     /// Si ce document a une salle où il n'est pas, et pour quel état des souvenirs cela vaut (🐞 365).
     pub(crate) dehors: Option<((std::path::PathBuf, u64), Option<crate::ui::Synchro>)>,

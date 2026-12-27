@@ -197,7 +197,7 @@
  },
  {
   "nom": "🐞 385 : le souvenir d'une version d'avant se lit comme le nôtre",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/ligne.rs",
   "avant": "(true, false) => Lecture::EnBlocs,",
   "apres": "(true, false) => Lecture::ParChamp,",
   "cmd": [
@@ -211,8 +211,8 @@
  },
  {
   "nom": "🐞 385 : le souvenir oublie qu'il lit par champ",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "Json::Bool(s.lecture == Lecture::ParChamp)",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/ligne.rs",
+  "avant": "Json::Bool(self.lecture == Lecture::ParChamp)",
   "apres": "Json::Bool(false)",
   "cmd": [
    "cargo",

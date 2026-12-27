@@ -13,7 +13,7 @@ use super::{human_size, now_millis, SaveReport, APP_TITLE, DIRTY_MARK, UNTITLED}
 use crate::app::GlucoseApp;
 use crate::error::{DesktopError, DesktopResult};
 use glucose_core::error::CoreError;
-use glucose_core::persist::histoire::{self, Genre};
+use glucose_core::persist::histoire::Genre;
 use glucose_core::persist::FILE_EXTENSION;
 use glucose_core::types::Project;
 use std::io::Read;
@@ -374,7 +374,7 @@ impl GlucoseApp {
         }
         self.rendre_ce_qui_attendait(path);
         let f = std::fs::File::open(path).map_err(ouvrir_err)?;
-        let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(f))?;
+        let ouvert = self.lire_et_accorder(path, f)?;
         let adoption = self.adopter_un_ouvert(&ouvert, path.to_path_buf());
         Ok(Ouverture::Glucose(OpenReport {
             repaired: adoption.repares,

@@ -118,6 +118,8 @@ mod tests {
             base: &base,
             gestes: &[(2, lettre)],
             n: 2,
+            manquees: &[],
+            deja: &[],
         };
         let retenu = Some((1, Lecture::ParChamp));
         assert!(alice

@@ -73,6 +73,7 @@ fn temps(regarde: Option<usize>, nom: Option<&str>) -> TempsUi {
         deplies: Default::default(),
         noeud: None,
         arrivee: None,
+        absences: Vec::new(),
     }
 }
 

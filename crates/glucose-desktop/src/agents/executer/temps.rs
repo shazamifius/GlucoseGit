@@ -11,6 +11,7 @@
 use super::decrit::internet_en_json;
 use super::Args;
 use crate::agents::json::Json;
+use crate::app::collaborer::reprise::absence::{date_d_un_geste, Absence};
 use crate::app::GlucoseApp;
 use glucose_core::persist::histoire::ouvrir::Repere;
 use glucose_core::persist::histoire::{self, Auteur, Ouvert};
@@ -56,7 +57,14 @@ impl GlucoseApp {
         let depuis = o.gestes.len().saturating_sub(nombre);
         let moi = Auteur::d_une_main(&self.store.journal.main);
         let gestes = (depuis..o.gestes.len())
-            .map(|rang| geste_en_json(&o, rang, moi.as_ref(), &mut fichier))
+            .map(|rang| {
+                geste_en_json(
+                    (&o, &self.lancement.agents.absences),
+                    rang,
+                    moi.as_ref(),
+                    &mut fichier,
+                )
+            })
             .collect();
         let jalons = (o.jalons.iter())
             .filter(|(apres, _)| *apres > depuis)
@@ -89,14 +97,13 @@ pub(super) fn auteur_en_mots(o: &Ouvert, id: u64) -> String {
 /// Un geste de l'histoire : son rang, sa date, son auteur, ce qu'il a fait — relu dans le
 /// fichier —, et les écrits qui s'y attachent.
 fn geste_en_json(
-    o: &Ouvert,
+    (o, absences): (&Ouvert, &[Absence]),
     rang: usize,
     lecteur: Option<&Auteur>,
     fichier: &mut std::fs::File,
 ) -> Json {
     let repere: Repere = o.gestes[rang];
-    let date = crate::plateforme::heure::heure_locale(repere.instant)
-        .map_or_else(String::new, |h| h.to_string());
+    let date = date_d_un_geste(absences, rang, repere.instant);
     let fait = relire(fichier, repere)
         .map(|g| g.transaction.en_mots())
         .unwrap_or_default();

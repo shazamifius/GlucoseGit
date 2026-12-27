@@ -30,8 +30,8 @@
  {
   "nom": "la borne tenue sur le dernier appliqué",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "let Some(confirme) = self.store.borne_sure() else {",
-  "apres": "let Some(confirme) = self.store.partage.as_ref().map(|p| p.confirme) else {",
+  "avant": "let (Some(confirme), Some(vu)) = (self.store.borne_sure(), self.vu_maintenant()) else {",
+  "apres": "let (Some(confirme), Some(vu)) = (self.store.partage.as_ref().map(|p| p.confirme), self.vu_maintenant()) else {",
   "cmd": [
    "cargo",
    "test",

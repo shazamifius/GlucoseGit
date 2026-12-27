@@ -7,7 +7,7 @@ use crate::hasard::Hasard;
 use crate::store::journal::par_propriete::Lecture;
 use crate::store::journal::partage::EditionPartagee;
 use crate::store::journal::{Edit, Slot};
-use crate::store::revenir::{CeQueLaSalleGarde, Revenu};
+use crate::store::revenir::Revenu;
 use crate::types::{Annotation, Viewport};
 use std::collections::BTreeMap;
 
@@ -46,21 +46,7 @@ pub(super) fn revenir_de(
     vu: Option<(u64, Lecture)>,
     marque: &str,
 ) -> Revenu {
-    let gestes: Vec<(u64, GestePartage)> = (salle.lettres[1..].iter())
-        .filter_map(|(n, s)| match &s.envoi {
-            Envoi::Geste(g) => Some((*n, g.clone())),
-            _ => None,
-        })
-        .collect();
-    let Envoi::Base(base) = &salle.lettres[0].1.envoi else {
-        unreachable!()
-    };
-    let garde = CeQueLaSalleGarde {
-        base,
-        gestes: &gestes,
-        n: salle.lettres.len() as u64,
-    };
-    let revenu = s.revenir_dans_la_salle(garde, vu, marque, true);
+    let revenu = super::absence::revenir_des_deux_facons(salle, s, vu, marque);
     s.relier_a_la_salle(true);
     revenu.unwrap()
 }

@@ -635,5 +635,8 @@ mod temoin;
 pub(super) use temoin::Temoin;
 
 #[cfg(test)]
+#[path = "participation_absence_tests.rs"]
+mod absence;
+#[cfg(test)]
 #[path = "participation_pas_tests.rs"]
 mod pas;

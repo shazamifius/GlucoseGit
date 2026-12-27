@@ -138,8 +138,8 @@
  {
   "nom": "le retour ne sait plus mes ouvertures sous une borne basse",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "m <= n || mienne(g)",
-  "apres": "m <= n || (mienne(g) && n == 0)",
+  "avant": "m <= n || salle.deja.binary_search(&m).is_ok() || mienne(g)",
+  "apres": "m <= n || salle.deja.binary_search(&m).is_ok() || (mienne(g) && n == 0)",
   "cmd": [
    "cargo",
    "test",

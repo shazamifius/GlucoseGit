@@ -10,6 +10,7 @@
 pub(super) mod appartient;
 mod garde;
 mod rideaux;
+mod un_par_un;
 
 use super::images::ECART_D_UNE_COPIE;
 use super::journal::fusion_projet::{fondre_le_document, rebatir_avec, sans_ancetre};
@@ -21,6 +22,8 @@ use super::rideau_ouvert::ouverts_dits;
 use super::Store;
 use crate::types::{Annotation, BoardImage, Project};
 use std::collections::HashSet;
+use std::ops::Range;
+pub use un_par_un::Manquee;
 
 /// **Ce que la salle garde**, reçu depuis son début.
 pub struct CeQueLaSalleGarde<'a> {
@@ -29,6 +32,10 @@ pub struct CeQueLaSalleGarde<'a> {
     pub gestes: &'a [(u64, GestePartage)],
     /// Le numéro où elle en est.
     pub n: u64,
+    /// Les lettres que l'histoire de ce document n'a pas, dans l'ordre : elles s'y écrivent une par une (fiche 582).
+    pub manquees: &'a [Manquee],
+    /// Les lettres d'après le passé commun que ce document contient à coup sûr : son fichier les porte. Dans l'ordre.
+    pub deja: &'a [u64],
 }
 
 /// **Ce qui s'est rencontré au retour.**
@@ -52,27 +59,27 @@ pub struct Revenu {
     pub gardes: usize,
     /// Combien de tableaux ont dû prendre d'un bloc l'état de la salle : le plus souvent, un ordre changé loin d'elle.
     pub pris_entiers: usize,
+    /// Où sont, dans ce que ce retour écrit, les gestes faits en mon absence.
+    pub de_l_absence: Range<usize>,
 }
 
-impl CeQueLaSalleGarde<'_> {
-    /// **Qui a changé cet élément le dernier**, après le n° `depuis` : le numéro de sa lettre — pour
-    /// nommer, au retour, celui qui a remplacé un champ croisé (fiche 369), comme en direct.
-    pub fn dernier_a_toucher(&self, nom: &str, depuis: u64) -> Option<u64> {
-        let touche = |g: &GestePartage| {
-            g.editions.iter().any(|e| match e {
-                EditionPartagee::Telle(Edit::Image { slot, .. }) => nomme(slot, nom),
-                EditionPartagee::Telle(Edit::Annotation { slot, .. }) => nomme(slot, nom),
-                EditionPartagee::Telle(_) => false,
-                EditionPartagee::Deplacement(d) => {
-                    d.images.iter().chain(&d.annotations).any(|n| n == nom)
-                }
-            })
-        };
-        (self.gestes.iter().rev())
-            .take_while(|(n, _)| *n > depuis)
-            .find(|(_, g)| touche(g))
-            .map(|(n, _)| *n)
-    }
+/// **Qui a changé cet élément le dernier** parmi ces gestes de la salle, après le n° `depuis` : le numéro de sa lettre — pour
+/// nommer, au retour, celui qui a remplacé un champ croisé (fiche 369), comme en direct.
+pub fn dernier_a_toucher(gestes: &[(u64, GestePartage)], nom: &str, depuis: u64) -> Option<u64> {
+    let touche = |g: &GestePartage| {
+        g.editions.iter().any(|e| match e {
+            EditionPartagee::Telle(Edit::Image { slot, .. }) => nomme(slot, nom),
+            EditionPartagee::Telle(Edit::Annotation { slot, .. }) => nomme(slot, nom),
+            EditionPartagee::Telle(_) => false,
+            EditionPartagee::Deplacement(d) => {
+                d.images.iter().chain(&d.annotations).any(|n| n == nom)
+            }
+        })
+    };
+    (gestes.iter().rev())
+        .take_while(|(n, _)| *n > depuis)
+        .find(|(_, g)| touche(g))
+        .map(|(n, _)| *n)
 }
 
 fn nomme<T: Nomme>(slot: &Slot<T>, nom: &str) -> bool {
@@ -122,7 +129,11 @@ impl Store {
         let a_cote = versions.iter().map(|v| v.1.nom().to_string()).collect();
         let vue = self.project.active_board_id.clone();
         let portes = super::participation::portes::portes_de(&self.project);
+        let de_l_absence = self.ecrire_l_absence(&salle);
         let pris_entiers = self.devenir_la_salle(&la_bas);
+        if !de_l_absence.is_empty() {
+            self.ranger_les_onglets_comme(&la_bas);
+        }
         self.resync_next_id();
         let entre = self.rentrer(marque, ecrivain, salle.n);
         if let Some(p) = self.partage.as_mut() {
@@ -149,6 +160,7 @@ impl Store {
             rapatries,
             gardes,
             pris_entiers,
+            de_l_absence,
         })
     }
 
@@ -165,7 +177,8 @@ impl Store {
         let mienne = |g: &GestePartage| {
             ouverts_dits(g, true).any(|r| ouvert_par(r, &self.appareil) && su(r))
         };
-        let compris = |m, g: &GestePartage| m <= n || mienne(g);
+        let compris =
+            |m, g: &GestePartage| m <= n || salle.deja.binary_search(&m).is_ok() || mienne(g);
         let lu = |lecture| rebatir_avec(salle.base, salle.gestes, &compris, lecture).0;
         let commun = lu(Lecture::ParChamp);
         if lecture != Lecture::ParChamp {

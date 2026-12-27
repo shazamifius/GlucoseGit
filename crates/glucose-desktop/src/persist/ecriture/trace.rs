@@ -32,9 +32,18 @@ impl Trace {
     /// Celle de ce fichier, tel qu'on l'a lu.
     pub(super) fn de(ouvert: &Ouvert) -> Self {
         let neuve = Self::neuve(ouvert.manifeste.saved_at);
-        (ouvert.gestes.last()).map_or(neuve, |g| {
-            neuve.apres(ouvert.gestes.len(), g.instant, g.auteur)
-        })
+        Self::au_geste(ouvert, ouvert.gestes.len()).unwrap_or(neuve)
+    }
+
+    /// Celle de ce document après son `gestes`-ième geste, tel que ce fichier le dit.
+    pub(crate) fn au_geste(ouvert: &Ouvert, gestes: usize) -> Option<Self> {
+        let g = ouvert.gestes.get(gestes.checked_sub(1)?)?;
+        Some(Self::neuve(ouvert.manifeste.saved_at).apres(gestes, g.instant, g.auteur))
+    }
+
+    /// Combien de gestes le document portait.
+    pub(crate) fn gestes(&self) -> usize {
+        self.gestes
     }
 
     /// L'instant où le document est né.

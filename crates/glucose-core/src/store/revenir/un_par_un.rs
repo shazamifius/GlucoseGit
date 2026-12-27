@@ -1,0 +1,60 @@
+//! **Ce qui s'est fait dans la salle pendant une absence s'écrit geste par geste** (fiche 582), chacun de la main de son auteur, comme
+//! pour qui est resté là. En un seul geste, la Time Machine de celui qui revient n'avait plus rien à montrer de son absence.
+//!
+//! **La fusion n'en dépend pas** : ces gestes se posent d'abord, puis le document devient la salle par le même chemin qu'avant,
+//! qui remet tout ce qui s'en écarterait.
+
+use super::{CeQueLaSalleGarde, Store};
+use crate::store::journal::noms_morts::NomsMorts;
+use crate::store::journal::reste_ici::ce_qui_arrive;
+use crate::store::journal::{Edit, Main, Whole};
+use crate::types::Project;
+use std::ops::Range;
+
+/// **Une lettre qui manque à l'histoire de ce document** : son numéro, son nom, et la main qui l'a écrite.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Manquee {
+    pub n: u64,
+    pub id: String,
+    pub main: Main,
+}
+
+impl Store {
+    /// Pose les gestes manqués par-dessus ce qu'on voyait, mes gestes d'ici compris, dans l'ordre de la salle. Rend leur place
+    /// dans ce qui attend de s'écrire : celui qui ne change plus rien ici n'en est pas un.
+    pub(super) fn ecrire_l_absence(&mut self, salle: &CeQueLaSalleGarde) -> Range<usize> {
+        let mut manquees = salle.manquees.iter().peekable();
+        let (mut morts, debut) = (NomsMorts::default(), self.journal.en_attente_d_ecriture());
+        for (n, geste) in salle.gestes.iter().filter(|(n, _)| *n <= salle.n) {
+            // Les noms morts s'apprennent depuis le début : une lettre manquée peut en citer un d'avant elle.
+            let (vivant, _) = morts.lire(geste);
+            while manquees.next_if(|m| m.n < *n).is_some() {}
+            let Some(m) = manquees.next_if(|m| m.n == *n) else {
+                continue;
+            };
+            let arrive = ce_qui_arrive(&vivant, &self.project, self.proprietaire.as_deref());
+            let faite = arrive.appliquer(&mut self.project).realisee;
+            (self.journal).publier_tel(faite, m.main.clone(), Some(m.id.clone()));
+        }
+        debut..self.journal.en_attente_d_ecriture()
+    }
+
+    /// **Les onglets reprennent l'ordre de la salle** après ces gestes : une lettre dit un rang, et le même rang compte ici les
+    /// tableaux cachés de mes rideaux. Ce que la salle n'a pas garde sa place.
+    pub(super) fn ranger_les_onglets_comme(&mut self, la_bas: &Project) {
+        let rang = |id: &str| la_bas.boards.iter().position(|b| b.id == id);
+        let avant: Vec<String> = self.project.boards.iter().map(|b| b.id.clone()).collect();
+        let mut siens: Vec<(usize, &String)> = (avant.iter())
+            .filter_map(|id| Some((rang(id)?, id)))
+            .collect();
+        siens.sort_unstable();
+        let mut siens = siens.into_iter().map(|(_, id)| id);
+        let apres: Vec<String> = (avant.iter())
+            .map(|id| rang(id).and_then(|_| siens.next()).unwrap_or(id).clone())
+            .collect();
+        if apres != avant {
+            let whole = Whole::new(avant, apres);
+            self.appliquer_par_le_nom(vec![Edit::BoardOrder { whole }]);
+        }
+    }
+}

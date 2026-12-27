@@ -21,7 +21,7 @@ use glucose_core::store::journal::par_propriete::Lecture;
 use glucose_core::store::journal::partage::GestePartage;
 use glucose_core::store::journal::partage::Rencontre;
 use glucose_core::store::journal::Main;
-use glucose_core::store::{CeQueLaSalleGarde, Croisement, Revenu};
+use glucose_core::store::{dernier_a_toucher, CeQueLaSalleGarde, Croisement, Manquee, Revenu};
 use glucose_core::types::Project;
 
 /// Ce que dit la fenêtre d'un document dont le nom était celui d'un canevas partagé.
@@ -35,7 +35,7 @@ type Choix = (String, Reponse);
 
 /// **Ce que la salle a donné** depuis sa base, et la borne d'où l'on revient.
 pub struct Retour {
-    retenu: (u64, Lecture),
+    pub(super) retenu: (u64, Lecture),
     /// La salle qu'on a connue, et celle qu'on trouve : le nom de la lettre de leur base.
     connue: String,
     trouvee: String,
@@ -43,8 +43,9 @@ pub struct Retour {
     a_reconnaitre: bool,
     base: Option<Project>,
     gestes: Vec<(u64, GestePartage)>,
-    /// L'auteur de chaque geste, par son numéro : qui a remplacé un champ croisé (fiche 369).
-    auteurs: Vec<(u64, Main)>,
+    /// De chaque geste, son numéro, son nom et sa main : qui a remplacé un champ croisé (fiche 369), et qui signe un geste manqué
+    /// (fiche 582).
+    pub(super) lettres: Vec<Manquee>,
 }
 
 impl GlucoseApp {
@@ -79,7 +80,7 @@ impl GlucoseApp {
             a_reconnaitre: false,
             base: None,
             gestes: Vec::new(),
-            auteurs: Vec::new(),
+            lettres: Vec::new(),
         }));
         self.lancement.agents.partage = Some(cp);
         self.ui.porte_ouverte = true;
@@ -98,6 +99,7 @@ impl GlucoseApp {
         }
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
             cp.borne.trace = s.trace;
+            cp.borne.vu = s.vu;
             if let Some(r) = cp.retour.as_mut() {
                 r.a_reconnaitre = s.trace.is_none();
             }
@@ -187,7 +189,7 @@ impl GlucoseApp {
             Corps::Base(_) => r.gestes.push((n, GestePartage::default())),
             Corps::Geste(g) => {
                 r.gestes.push((n, g));
-                r.auteurs.push((n, main));
+                r.lettres.push(Manquee { n, id, main });
             }
             Corps::Curseur { .. }
             | Corps::Selection { .. }
@@ -246,15 +248,23 @@ impl GlucoseApp {
         // Jamais pendant un geste ouvert : la fusion se ferait sur un état qui bouge encore.
         self.terminer_les_gestes_en_cours();
         self.consigner();
-        let salle = CeQueLaSalleGarde {
+        let (manquees, deja) = self.ce_qui_manque(&retour);
+        let mut salle = CeQueLaSalleGarde {
             base,
             gestes: &retour.gestes,
             n,
+            manquees: &manquees,
+            deja: &deja,
         };
         if retour.a_reconnaitre && !self.store.vient_de_cette_salle(&salle, retour.retenu) {
             return self.ne_pas_entrer();
         }
+        let avant = self.souvenir_d_avant();
         let commun = self.reconnaitre_la_salle(&retour.connue, &retour.trouvee);
+        if !commun {
+            // Sans passé commun, rien ne dit ce qui manque.
+            (salle.manquees, salle.deja) = (&[], &[]);
+        }
         let retenu = commun.then_some(retour.retenu);
         let rendu = (self.store).revenir_dans_la_salle(salle, retenu, &marque, ecrivain);
         self.sonder();
@@ -269,21 +279,22 @@ impl GlucoseApp {
             // Revenu, le document est celui de la salle, lue d'ici : par champ (fiche 367).
             cp.borne.lecture = Lecture::ParChamp;
         }
+        self.ecrire_le_retour(avant, revenu.de_l_absence.clone());
         crate::dire!(
             "[Glucose] canevas partagé : revenu au n° {n}, {} conflit(s), {} croisé(s), \
-             {} tableau(x) pris entier(s), {} élément(s) refusé(s) et gardé(s)",
+             {} tableau(x) pris entier(s), {} élément(s) refusé(s) et gardé(s), {} geste(s) de l'absence",
             revenu.conflits.len(),
             revenu.croises.len(),
             revenu.pris_entiers,
-            revenu.gardes
+            revenu.gardes,
+            revenu.de_l_absence.len()
         );
-        let salle = CeQueLaSalleGarde {
-            base,
-            gestes: &retour.gestes,
-            n,
-        };
-        let depuis = retenu.map_or(0, |r| r.0);
-        let croises = croisements(&revenu, &salle, depuis, &retour.auteurs);
+        self.dire_le_retour(&revenu, &retour, retenu.map_or(0, |r| r.0));
+    }
+
+    /// Ce que ce retour a changé sans qu'on le demande, en une fois.
+    fn dire_le_retour(&mut self, revenu: &Revenu, retour: &Retour, depuis: u64) {
+        let croises = croisements(revenu, retour, depuis);
         let mut phrases = Vec::new();
         if let Some(phrase) =
             ce_qui_n_a_pas_tenu(&croises, &self.store.project, 0, &self.ui.clavier)
@@ -296,7 +307,7 @@ impl GlucoseApp {
             });
         }
         let histoire = entre_parentheses(&self.ui.clavier, Commande::TimeMachine);
-        phrases.extend(au_retour(&revenu, &histoire));
+        phrases.extend(au_retour(revenu, &histoire));
         if !phrases.is_empty() {
             self.ui.show_toast_a_lire(phrases.join(" — "));
         }
@@ -311,17 +322,12 @@ const RAPATRIES: &str =
 /// **Les croisés du retour, en croisements** (fiche 369) : un seul chemin pour dire un champ perdu,
 /// en direct comme au retour — le nœud, le champ, et qui : l'auteur de la dernière lettre de la
 /// salle qui l'a touché depuis l'ancêtre (sinon « quelqu'un »).
-fn croisements(
-    revenu: &Revenu,
-    salle: &CeQueLaSalleGarde,
-    depuis: u64,
-    auteurs: &[(u64, Main)],
-) -> Vec<Croisement> {
+fn croisements(revenu: &Revenu, retour: &Retour, depuis: u64) -> Vec<Croisement> {
     (revenu.croises.iter())
         .map(|(nom, champs)| {
-            let n = salle.dernier_a_toucher(nom, depuis);
-            let par =
-                (auteurs.iter().find(|a| Some(a.0) == n)).map_or(Main::Humain, |a| a.1.clone());
+            let n = dernier_a_toucher(&retour.gestes, nom, depuis);
+            let lettre = retour.lettres.iter().find(|l| Some(l.n) == n);
+            let par = lettre.map_or(Main::Humain, |l| l.main.clone());
             Croisement {
                 rencontre: Rencontre::Conflit(nom.clone(), champs.clone()),
                 par,
@@ -410,6 +416,7 @@ mod au_retour_tests {
             rapatries: 0,
             gardes: 0,
             pris_entiers: 1,
+            de_l_absence: 0..0,
         };
         assert!(au_retour(&revenu, H).is_empty());
         revenu.rapatries = 2;

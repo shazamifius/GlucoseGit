@@ -7,7 +7,6 @@ use crate::store::images::ECART_D_UNE_COPIE;
 use crate::store::journal::par_propriete::Lecture;
 use crate::store::journal::partage::{EditionPartagee, Rencontre};
 use crate::store::journal::{Edit, Etiquette};
-use crate::store::CeQueLaSalleGarde;
 use crate::types::{Annotation, BoardImage};
 
 const T: &str = "main";
@@ -547,23 +546,8 @@ pub(super) fn revenir(
     alice: &mut Store,
     retenu: Option<u64>,
 ) -> Option<Vec<String>> {
-    let Envoi::Base(base) = &salle.lettres[0].1.envoi else {
-        panic!("la base d'abord");
-    };
-    let gestes: Vec<(u64, GestePartage)> = (salle.lettres[1..].iter())
-        .filter_map(|(n, s)| match &s.envoi {
-            Envoi::Geste(g) => Some((*n, g.clone())),
-            Envoi::Base(_) | Envoi::Ecrit { .. } => None,
-        })
-        .collect();
-    let n = salle.lettres.len() as u64;
-    let ce_qu_elle_garde = CeQueLaSalleGarde {
-        base,
-        gestes: &gestes,
-        n,
-    };
     let retenu = retenu.map(|n| (n, Lecture::ParChamp));
-    (alice.revenir_dans_la_salle(ce_qu_elle_garde, retenu, "a7", true)).map(|r| {
+    super::absence::revenir_des_deux_facons(salle, alice, retenu, "a7").map(|r| {
         (r.conflits.into_iter())
             .chain(r.croises.into_iter().map(|c| c.0))
             .collect()

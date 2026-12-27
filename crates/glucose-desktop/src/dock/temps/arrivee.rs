@@ -2,6 +2,7 @@
 //! Time Machine ne la donne donc pas pour la leur.
 
 use super::{il_y_a, TempsUi};
+use crate::app::collaborer::reprise::absence::Absence;
 
 impl TempsUi {
     /// L'état après `k` gestes était déjà là quand on est arrivé.
@@ -10,11 +11,17 @@ impl TempsUi {
         (self.arrivee).is_some_and(|arrivee| fait.is_none_or(|instant| *instant <= arrivee))
     }
 
+    /// L'absence pendant laquelle le geste de ce rang s'est fait.
+    pub(super) fn absence_de(&self, rang: usize) -> Option<&Absence> {
+        self.absences.iter().find(|a| a.contient(rang))
+    }
+
     /// De quand est l'état qu'on regarde.
     pub(super) fn de_quand(&self) -> String {
         match self.point() {
             k if self.d_avant_l_arrivee(k) => "avant ton arrivée".to_string(),
             0 => "au début".to_string(),
+            k if self.absence_de(k - 1).is_some() => "pendant ton absence".to_string(),
             k => il_y_a(self.maintenant, self.gestes[k - 1]),
         }
     }
@@ -25,6 +32,11 @@ pub(super) fn avant_ton_arrivee(jour: i64) -> String {
     let date = crate::plateforme::heure::date_locale(jour.unsigned_abs() / 1000);
     let le = date.map_or_else(String::new, |d| format!(", le {d}"));
     format!(" · avant ton arrivée{le}")
+}
+
+/// « · pendant ton absence, entre le 26/12/2026 23:10 et le 27/12/2026 08:05 ».
+pub(super) fn pendant_ton_absence(absence: &Absence) -> String {
+    format!(" · pendant ton absence, {}", absence.entre())
 }
 
 #[cfg(test)]

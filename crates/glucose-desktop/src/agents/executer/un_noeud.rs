@@ -11,6 +11,7 @@ use crate::agents::json::Json;
 use crate::agents::lecture::premiere_phrase;
 use crate::agents::protocole::reponse_d_outil;
 use crate::agents::Demande;
+use crate::app::collaborer::reprise::absence::{date_d_un_geste, Absence};
 use crate::app::GlucoseApp;
 use glucose_core::persist::histoire::{Auteur, Ouvert};
 use glucose_core::store::journal::{Effet, Suivi, Transaction};
@@ -28,6 +29,8 @@ pub(super) struct Lecture {
     nombre: usize,
     /// Ne rendre que les gestes d'avant ce rang.
     avant: usize,
+    /// Les gestes qui portent l'heure d'un retour, et non la leur.
+    absences: Vec<Absence>,
 }
 
 /// Ce qu'un geste a fait au nœud : là avant, là après, et ce qu'il disait.
@@ -52,6 +55,7 @@ impl GlucoseApp {
         Ok(Lecture {
             fichier: std::fs::File::open(&chemin).map_err(|e| e.to_string())?,
             suivi: Suivi::de(&self.store.project, id),
+            absences: self.lancement.agents.absences.clone(),
             lecteur: Auteur::d_une_main(&self.store.journal.main),
             nombre: a.nombre("nombre").map_or(DERNIERS, |n| n.max(1.0) as usize),
             avant: (a.nombre("avant")).map_or(usize::MAX, |n| n.max(0.0) as usize),
@@ -155,8 +159,7 @@ impl Lecture {
     fn en_json(&self, rang: usize, fait: Fait) -> Json {
         let o = &*self.histoire;
         let repere = o.gestes[rang];
-        let date = crate::plateforme::heure::heure_locale(repere.instant)
-            .map_or_else(String::new, |h| h.to_string());
+        let date = date_d_un_geste(&self.absences, rang, repere.instant);
         let [avant, apres] = &fait.textes;
         let recrit = fait.avant && fait.apres && avant != apres;
         let mot = match (fait.avant, fait.apres) {

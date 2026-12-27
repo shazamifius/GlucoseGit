@@ -57,7 +57,7 @@
  },
  {
   "nom": "la clé absente se lit par champ",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/ligne.rs",
   "avant": "(false, _) => Lecture::NoeudEntier,",
   "apres": "(false, _) => Lecture::ParChamp,",
   "cmd": [
@@ -71,8 +71,8 @@
  },
  {
   "nom": "la clé ne s'écrit jamais",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "            (\"par_champ\", Json::Bool(s.lecture != Lecture::NoeudEntier)),\n",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/ligne.rs",
+  "avant": "            (\n                \"par_champ\",\n                Json::Bool(self.lecture != Lecture::NoeudEntier),\n            ),\n",
   "apres": "",
   "cmd": [
    "cargo",

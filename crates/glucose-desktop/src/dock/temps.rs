@@ -12,6 +12,7 @@
 //! rien de ce qu'il défait.
 
 use super::WidgetRect;
+use crate::app::collaborer::reprise::absence::Absence;
 use crate::commandes::dire::selon_la_main;
 use crate::interactions::text_entry::TextEntry;
 use crate::params::{Pointer, ScaledRect};
@@ -70,6 +71,8 @@ pub struct TempsUi {
     pub regarde: Option<usize>,
     /// **Quand on est arrivé dans le canevas d'un autre** : les gestes d'avant portent cette heure, pas la leur.
     pub arrivee: Option<i64>,
+    /// Les gestes faits dans la salle pendant qu'on n'y était pas : ils portent l'heure du retour.
+    pub absences: Vec<Absence>,
     /// Ce qui se tape au pied : le nom d'un jalon, ou la note du geste regardé (fiche 204).
     pub nom: Option<TextEntry>,
     /// L'instant de référence des « il y a… », posé quand le panneau se remplit.
@@ -141,7 +144,7 @@ impl TempsUi {
         let qui = self.auteurs.get(rang).map_or("toi", String::as_str);
         let avant = match self.arrivee.filter(|_| self.d_avant_l_arrivee(k)) {
             Some(jour) => arrivee::avant_ton_arrivee(jour),
-            None => String::new(),
+            None => (self.absence_de(rang)).map_or_else(String::new, arrivee::pendant_ton_absence),
         };
         std::iter::once(format!("Geste {k} · par {qui}{avant}"))
             .chain(self.ecrits_du_geste().map(|i| self.ecrits[i].ligne()))

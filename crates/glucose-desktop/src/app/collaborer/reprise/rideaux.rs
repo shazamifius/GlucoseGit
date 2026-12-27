@@ -56,7 +56,11 @@ impl GlucoseApp {
         let Some(mut s) = lire(&self.disque.canevas, &document) else {
             return;
         };
-        s.rideaux.clone_from(&rideaux);
+        // Un retour coupé défait aussi ce retrait-là : l'état d'avant lui garde les siens.
+        match s.en_cours.as_mut() {
+            Some(retour) => retour.apres.rideaux.clone_from(&rideaux),
+            None => s.rideaux.clone_from(&rideaux),
+        }
         // Un échec se redit au prochain changement ; le retrait, lui, tient tant que Glucose est ouvert.
         match retenir(&self.disque.canevas, &document, Some(&s)) {
             Ok(()) => self.lancement.agents.rideaux_retenus = rideaux,

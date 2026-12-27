@@ -269,6 +269,8 @@ fn rideau_137_un_rideau_parti_se_rapatrie_au_retour() {
         base,
         gestes: &gestes,
         n: salle.lettres.len() as u64,
+        manquees: &[],
+        deja: &[],
     };
     let retenu = Some((1, crate::store::journal::par_propriete::Lecture::ParChamp));
     let revenu = alice
@@ -420,6 +422,8 @@ fn rideau_145_une_fiche_partie_se_rapatrie_au_retour() {
         base: &base,
         gestes: &[],
         n: 1,
+        manquees: &[],
+        deja: &[],
     };
     let retenu = Some((1, crate::store::journal::par_propriete::Lecture::ParChamp));
     let revenu = alice.revenir_dans_la_salle(garde, retenu, "a7", true);

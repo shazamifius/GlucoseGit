@@ -37,14 +37,19 @@ use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
+pub(crate) mod absence;
+pub(crate) mod en_cours;
+mod ligne;
 pub(crate) mod rideaux;
+use absence::{Absence, Vu};
+use en_cours::{ARetenir, EnCours};
 use rideaux::MesRideaux;
 
 /// Le fichier, dans le dossier de Glucose.
 pub const FICHIER: &str = crate::chemins::CANEVAS;
 
 /// **Ce que Glucose retient d'un document partagé.**
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Souvenir {
     /// Le code de la salle — celui qui écrit, s'il l'a.
     pub code: String,
@@ -68,6 +73,12 @@ pub struct Souvenir {
     pub trace: Option<Trace>,
     /// Ce que cet appareil retient de ses rideaux ouverts.
     pub rideaux: MesRideaux,
+    /// Jusqu'où l'histoire d'ici va dans la salle, et quand on y était.
+    pub vu: Vu,
+    /// Où, dans l'histoire d'ici, sont les gestes faits sans qu'on y soit.
+    pub absences: Vec<Absence>,
+    /// Un retour qui s'écrit : tant que le disque ne l'a pas entier, tout le reste dit l'état d'avant lui.
+    pub en_cours: Option<EnCours>,
 }
 
 /// Ce qui suit le nom d'un fichier dont un autre a pris la place, dans les souvenirs.
@@ -90,27 +101,7 @@ fn tous(fichier: &Path) -> Vec<(String, Json)> {
 /// lit encore : il était dedans, et sa borne vaut au moins zéro.
 pub fn lire(fichier: &Path, document: &str) -> Option<Souvenir> {
     let (_, s) = tous(fichier).into_iter().find(|(d, _)| d == document)?;
-    let nombre = |cle| s.get(cle).and_then(Json::as_f64).map(|n| n as u64);
-    Some(Souvenir {
-        code: s.get("code")?.as_str()?.to_string(),
-        retenu: nombre("retenu").or_else(|| nombre("confirme")).unwrap_or(0),
-        salle: (s.get("salle").and_then(Json::as_str).unwrap_or_default()).to_string(),
-        dedans: s.get("dedans").and_then(Json::as_bool).unwrap_or(true),
-        lecture: lecture_de(&s),
-        intact: s.get("intact").and_then(Json::as_bool).unwrap_or(false),
-        trace: s.get("trace").and_then(Json::as_str).and_then(Trace::lire),
-        rideaux: MesRideaux::lus(&s),
-    })
-}
-
-/// La règle de la version qui a écrit ce souvenir : une version d'avant ne connaît pas la clé, et la retire en le récrivant.
-fn lecture_de(s: &Json) -> Lecture {
-    let dit = |cle| s.get(cle).and_then(Json::as_bool).unwrap_or(false);
-    match (dit("par_champ"), dit("sans_blocs")) {
-        (true, true) => Lecture::ParChamp,
-        (true, false) => Lecture::EnBlocs,
-        (false, _) => Lecture::NoeudEntier,
-    }
+    Souvenir::lu(&s)
 }
 
 /// **Les salles des documents qui sont encore sur le disque**, par leur identité.
@@ -135,23 +126,7 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
     let mut tous = tous(fichier);
     tous.retain(|(d, _)| d != document);
     if let Some(s) = souvenir {
-        // Jamais « confirme » : un Glucose d'avant y lirait un numéro exact.
-        let retires = s.rideaux.ecrits();
-        let valeur = Json::objet([
-            ("code", Json::texte(s.code.clone())),
-            ("retenu", Json::Nombre(s.retenu as f64)),
-            ("dedans", Json::Bool(s.dedans)),
-            ("salle", Json::texte(s.salle.clone())),
-            ("par_champ", Json::Bool(s.lecture != Lecture::NoeudEntier)),
-            ("sans_blocs", Json::Bool(s.lecture == Lecture::ParChamp)),
-            ("intact", Json::Bool(s.intact)),
-            (
-                "trace",
-                Json::texte(s.trace.map_or_else(String::new, |t| t.ecrire())),
-            ),
-            retires,
-        ]);
-        tous.push((document.to_string(), valeur));
+        tous.push((document.to_string(), s.en_ligne()));
     }
     let ecrit = crate::ia::cles::ecrire_secret(fichier, Json::Objet(tous).ecrire().as_bytes());
     ECRITURES.fetch_add(1, Ordering::Relaxed);
@@ -173,6 +148,9 @@ pub struct Borne {
     pub lecture: Lecture,
     /// La trace du document tel que le disque le tient à coup sûr.
     pub trace: Option<Trace>,
+    pub vu: Vu,
+    /// Un retour s'écrit : le souvenir garde celui d'avant jusqu'à ce que le disque l'ait entier.
+    pub(super) a_retenir: ARetenir,
     en_vol: Option<EnVol>,
 }
 
@@ -180,6 +158,7 @@ pub struct Borne {
 struct EnVol {
     reponse: Receiver<Result<(), String>>,
     n: u64,
+    vu: Vu,
     trace: Trace,
 }
 
@@ -198,8 +177,7 @@ impl Borne {
         Self {
             retenue,
             lecture,
-            trace: None,
-            en_vol: None,
+            ..Self::default()
         }
     }
 }
@@ -256,13 +234,9 @@ impl GlucoseApp {
         };
         let s = Souvenir {
             code,
-            retenu: 0,
-            salle: String::new(),
-            dedans: false,
             lecture: Lecture::ParChamp,
-            intact: false,
-            trace: None,
             rideaux: MesRideaux::de(&self.store),
+            ..Souvenir::default()
         };
         self.retenir_le_canevas(Some((document.display().to_string(), s)));
     }
@@ -280,20 +254,31 @@ impl GlucoseApp {
     /// **Ce que le document partagé laisse en se fermant**, tout consigné : son code, et le dernier
     /// numéro de la salle qu'il contient — retenu une fois le fichier synchronisé.
     pub(crate) fn souvenir_du_canevas(&self) -> Option<(String, Souvenir)> {
-        let retenu = self.store.partage.as_ref()?.confirme;
-        let code = self.code_du_partage()?;
+        // Une lettre refusée arrête la borne avant elle (🐞 133), pas ce que l'histoire d'ici contient.
+        let (retenu, vu) = (self.store.borne_sure()?, self.vu_maintenant()?);
+        let trace = self.disque.ecriture.as_ref().map(Ecriture::trace);
+        Some((
+            self.document_du_canevas()?,
+            self.souvenir_dedans(retenu, vu, trace)?,
+        ))
+    }
+
+    /// Dans la salle, le fichier contenant ceci d'elle.
+    fn souvenir_dedans(&self, retenu: u64, vu: Vu, trace: Option<Trace>) -> Option<Souvenir> {
         let cp = self.lancement.agents.partage.as_ref()?;
-        let s = Souvenir {
-            code,
+        Some(Souvenir {
+            code: self.code_du_partage()?,
             retenu,
             salle: cp.salle.clone(),
             dedans: true,
             lecture: cp.borne.lecture,
             intact: self.sans_nom_ni_geste(),
-            trace: self.disque.ecriture.as_ref().map(Ecriture::trace),
+            trace,
             rideaux: MesRideaux::de(&self.store),
-        };
-        Some((self.document_du_canevas()?, s))
+            vu,
+            absences: self.lancement.agents.absences.clone(),
+            en_cours: None,
+        })
     }
 
     /// Le retient, une fois le document écrit et synchronisé. **Un échec se dit à l'écran** : le
@@ -339,7 +324,10 @@ impl GlucoseApp {
         self.garder_ou_mettre_de_cote_sa_salle(ouvert, chemin);
         let retenu = lire(&self.disque.canevas, &chemin.display().to_string());
         let sans_salle = retenu.is_none();
-        self.retrouver_mes_rideaux(retenu.map(|s| s.rideaux).unwrap_or_default());
+        let mut retenu = retenu.unwrap_or_default();
+        self.lancement.agents.absences = std::mem::take(&mut retenu.absences);
+        self.disque.recues = retenu.trace.map(|t| (t, absence::recues_apres(&t, ouvert)));
+        self.retrouver_mes_rideaux(retenu.rideaux);
         if sans_salle {
             return;
         }
@@ -414,23 +402,12 @@ impl GlucoseApp {
     /// **Le partage commence, revient, ou sa borne monte** : son souvenir dit « dedans », à la borne
     /// que le disque a rendue sûre.
     pub(crate) fn retenir_le_canevas_en_cours(&mut self) {
-        let (Some(cp), Some(code)) = (
-            self.lancement.agents.partage.as_ref(),
-            self.code_du_partage(),
-        ) else {
+        let borne = self.lancement.agents.partage.as_ref().map(|cp| &cp.borne);
+        let Some(borne) = borne.filter(|b| !b.a_retenir.s_ecrit()) else {
             return;
         };
-        let s = Souvenir {
-            code,
-            retenu: cp.borne.retenue,
-            salle: cp.salle.clone(),
-            dedans: true,
-            lecture: cp.borne.lecture,
-            intact: self.sans_nom_ni_geste(),
-            trace: cp.borne.trace,
-            rideaux: MesRideaux::de(&self.store),
-        };
-        self.retenir_le_canevas(self.document_du_canevas().map(|d| (d, s)));
+        let s = self.souvenir_dedans(borne.retenue, borne.vu.clone(), borne.trace);
+        self.retenir_le_canevas(self.document_du_canevas().zip(s));
     }
 
     /// **Un canevas partagé a son fichier dès qu'on y entre** (🐞 263) : sans lui, son code ne se
@@ -495,13 +472,19 @@ impl GlucoseApp {
 
     /// `attendre` : la réponse du disque en vol est attendue plutôt que regardée en passant.
     fn tenir_la_borne_ainsi(&mut self, attendre: bool) {
-        let Some(confirme) = self.store.borne_sure() else {
+        let (Some(confirme), Some(vu)) = (self.store.borne_sure(), self.vu_maintenant()) else {
             return;
         };
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        if let Some(EnVol { reponse, n, trace }) = &cp.borne.en_vol {
+        if let Some(EnVol {
+            reponse,
+            n,
+            vu,
+            trace,
+        }) = &cp.borne.en_vol
+        {
             let revenue = match attendre {
                 true => reponse.recv().map_err(|_| TryRecvError::Disconnected),
                 false => reponse.try_recv(),
@@ -511,6 +494,8 @@ impl GlucoseApp {
                 Ok(Ok(())) => {
                     cp.borne.retenue = cp.borne.retenue.max(*n);
                     cp.borne.trace = Some(*trace);
+                    cp.borne.vu = vu.clone();
+                    cp.borne.a_retenir = ARetenir::Rien;
                     cp.borne.en_vol = None;
                     self.retenir_le_canevas_en_cours();
                     return;
@@ -520,7 +505,8 @@ impl GlucoseApp {
                 Ok(Err(_)) | Err(TryRecvError::Disconnected) => cp.borne.en_vol = None,
             }
         }
-        if confirme <= cp.borne.retenue {
+        let borne = &cp.borne;
+        if confirme <= borne.retenue && vu.n <= borne.vu.n && !borne.a_retenir.s_ecrit() {
             return;
         }
         self.consigner();
@@ -529,6 +515,7 @@ impl GlucoseApp {
         let partie = accepte.map(|e| EnVol {
             reponse: e.synchroniser_plus_tard(),
             n: confirme,
+            vu,
             trace: e.trace(),
         });
         if let (Some(partie), Some(cp)) = (partie, self.lancement.agents.partage.as_mut()) {

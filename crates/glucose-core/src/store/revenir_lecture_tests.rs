@@ -44,6 +44,8 @@ fn revenir_avec(ici: BoardImage, lecture: Lecture) -> ((f64, f64), Vec<String>, 
         base: &base,
         gestes: &gestes,
         n: 3,
+        manquees: &[],
+        deja: &[],
     };
     let conflits =
         (st.revenir_dans_la_salle(salle, Some((3, lecture)), "z9", true)).expect("on participe");
