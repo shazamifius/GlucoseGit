@@ -48,6 +48,7 @@
 //! octets, décodés, les voici » — et il y répond quand il peut.
 
 pub mod admission;
+mod annonce;
 mod ouvrier;
 
 use super::apercu::{self, Apercu};
@@ -62,6 +63,8 @@ pub(crate) use ouvrier::{decoder, encoder_en_png, est_une_video, par_son_image_f
 pub struct Partage {
     objets: Option<Arc<crate::persist::objets::Objets>>,
     apercus: Option<Arc<std::path::Path>>,
+    /// La boucle à réveiller quand une photo est prête : la même pour les deux.
+    reveil: Option<crate::plateforme::Reveil>,
 }
 use std::collections::{HashSet, VecDeque};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -188,6 +191,7 @@ struct Partis {
 struct Commandes {
     files: Mutex<Files>,
     reveil: Condvar,
+    annonce: annonce::Annonce,
 }
 
 /// Les fils qui décodent, reprennent et offrent, et ce qu'ils ont en chantier.
@@ -339,6 +343,7 @@ impl Atelier {
         Partage {
             objets: self.objets.clone(),
             apercus: self.apercus.clone(),
+            reveil: self.commandes.annonce.reveil(),
         }
     }
 
@@ -346,6 +351,19 @@ impl Atelier {
     pub fn partager_avec(&mut self, partage: Partage) {
         self.objets = partage.objets;
         self.apercus = partage.apercus;
+        if let Some(reveil) = partage.reveil {
+            self.brancher_le_reveil(reveil);
+        }
+    }
+
+    /// **Ce qui réveille la boucle** quand un ouvrier rend de quoi montrer.
+    pub fn brancher_le_reveil(&self, reveil: crate::plateforme::Reveil) {
+        self.commandes.annonce.brancher(reveil);
+    }
+
+    /// **Un ouvrier a-t-il rendu de quoi montrer**, qu'aucune image n'a encore pris ?
+    pub fn du_neuf(&self) -> bool {
+        self.commandes.annonce.entendue()
     }
 
     /// **Où lire les octets des images** — pour un joueur de GIF (GIF-2).
@@ -442,6 +460,7 @@ impl Atelier {
     /// C'est le seul point de contact entre les fils de fond et le rendu, et il ne bloque
     /// pas : ce qui n'est pas fini sera récolté à l'image suivante.
     pub fn recolter(&mut self) -> Vec<Fait> {
+        self.commandes.annonce.prendre();
         let mut moisson = Vec::new();
         while let Ok(fait) = self.prets.try_recv() {
             match &fait {

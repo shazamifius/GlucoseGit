@@ -5,7 +5,7 @@
 
 use super::rideaux::{bande, Boite, LANGUETTE, LISERE};
 use super::UiState;
-use crate::renderer::atelier::Partage;
+use crate::renderer::atelier::{Atelier, Partage};
 use crate::renderer::{PolicesDuRendu, Renderer};
 use crate::theme::Theme;
 use glucose_core::membrane_focus::{fit_viewport, ScreenSize};
@@ -41,6 +41,11 @@ impl BandeVivante {
     #[cfg(test)]
     pub(crate) fn rendu_mut(&mut self) -> Option<&mut Renderer> {
         self.rendu.as_deref_mut()
+    }
+
+    /// Les fils qui décodent les photos de la bande, quand elle se montre.
+    pub(crate) fn atelier(&self) -> Option<&Atelier> {
+        self.rendu.as_deref().map(|r| &r.magasin.atelier)
     }
 
     pub fn partager(&mut self, partage: Partage, polices: PolicesDuRendu) {

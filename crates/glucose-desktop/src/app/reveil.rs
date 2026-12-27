@@ -16,6 +16,8 @@
 //! Aucune borne arbitraire ne subsiste : l'ancien plafond d'une seconde n'était que la valeur
 //! initiale de ce minimum, et il disparaît avec lui.
 
+mod photos;
+
 use super::GlucoseApp;
 use crate::ui::ToastRepaint;
 
@@ -499,35 +501,6 @@ impl GlucoseApp {
             return None;
         }
         self.sonder();
-        Some(self.animation_interval_ms())
-    }
-
-    /// **Un GIF bouge à l'écran** (GIF-2, fiche 159) : revenir à l'heure de sa toile suivante,
-    /// et ne demander une image qu'à cette heure-là — un GIF de dix toiles par seconde en coûte
-    /// dix. Une toile encore en préparation n'attend rien d'ici : son fil réveille la boucle en la
-    /// tendant. Une animation parmi les autres : le masque des raisons est plein (seize bits, la
-    /// chronique avec lui).
-    fn attente_des_gifs(&mut self) -> Option<u64> {
-        let heure = self.renderer.magasin.prochaine_toile()?;
-        let reste = heure.saturating_duration_since(std::time::Instant::now());
-        if reste.is_zero() {
-            // L'image suivante d'un GIF : la sonde ne la voit pas (fiche 281).
-            self.tout_repeindre();
-        }
-        Some(u64::try_from(reste.as_millis()).unwrap_or(u64::MAX))
-    }
-
-    /// Des images se décodent sur les fils de fond (DECODE-1).
-    ///
-    /// Tant qu'il en reste, l'application a une raison de se réveiller même si personne ne
-    /// touche à rien : c'est ce qui fait paraître une photo dès qu'elle est prête, sans que
-    /// le rendu ait eu à l'attendre.
-    fn attente_du_decodage(&mut self) -> Option<u64> {
-        if self.renderer.magasin.en_travail() == 0 {
-            return None;
-        }
-        // Une photo décodée change ses pixels, pas sa donnée : la sonde ne la voit pas (fiche 281).
-        self.tout_repeindre();
         Some(self.animation_interval_ms())
     }
 

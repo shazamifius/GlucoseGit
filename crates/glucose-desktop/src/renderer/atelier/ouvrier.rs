@@ -3,7 +3,7 @@
 //! plafond de 600 lignes (fiche 159).
 
 use super::{admission, apercu, Commandes, Deplacement, Fait, Partis, Sorte, Travail};
-use crate::renderer::photo::Pyramide;
+use crate::renderer::photo::{Pyramide, Retour};
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::Sender;
 use std::time::Instant;
@@ -51,8 +51,14 @@ pub(super) fn ouvrier(commandes: &Commandes, retour: &Sender<Fait>, partis: &Par
                 charge: d.charge.accomplir(),
             }),
         };
+        // Un niveau offert ne montre rien de neuf : il attendra l'image suivante.
+        let a_montrer =
+            !matches!(&fait, Fait::Deplace(d) if matches!(d.charge, Retour::Offerts(_)));
         if retour.send(fait).is_err() {
             return;
+        }
+        if a_montrer {
+            commandes.annonce.dire();
         }
     }
 }

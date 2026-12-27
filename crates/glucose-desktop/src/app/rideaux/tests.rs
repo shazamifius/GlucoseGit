@@ -284,6 +284,20 @@ fn bande_vivante_7_une_image_collee_se_lit_dans_la_bande() {
     // contre un fil perdu (60 s, comme `attendre_le_chantier`) borne la boucle ; la fin normale est
     // la lecture de la pyramide, quelques millisecondes.
     let debut = std::time::Instant::now();
+    // Ses photos à elle réveillent la boucle : la scène, qui n'en attend aucune, ne le ferait pas.
+    crate::ui::bande_vivante::peindre(&mut app.ui, &app.store, &theme, ecran);
+    app.renderer.magasin.attendre_le_chantier();
+    while !app.ui.bande_vivante.atelier().is_some_and(|a| a.du_neuf()) {
+        assert!(debut.elapsed().as_secs() < 60, "la bande ne décode rien");
+        std::thread::yield_now();
+    }
+    let _ = app.provenance.de_l_image();
+    let _ = app.prochain_reveil();
+    let pour_une_photo = crate::app::reveil::Raison::Decodage.bit();
+    assert!(
+        app.provenance.de_l_image() & pour_une_photo != 0,
+        "la bande demande l'image de sa photo"
+    );
     let mut lue = false;
     while !lue && debut.elapsed() < std::time::Duration::from_secs(60) {
         crate::ui::bande_vivante::peindre(&mut app.ui, &app.store, &theme, ecran);

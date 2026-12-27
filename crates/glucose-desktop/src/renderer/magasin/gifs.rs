@@ -78,8 +78,9 @@ impl Magasin {
         self.mouvement_reduit
     }
 
-    /// **Ce qui réveille la boucle** quand un joueur tend sa toile.
+    /// **Ce qui réveille la boucle** quand un joueur tend sa toile, ou un ouvrier une photo.
     pub fn brancher_le_reveil(&mut self, reveil: crate::plateforme::Reveil) {
+        self.atelier.brancher_le_reveil(reveil.clone());
         self.reveil = Some(reveil);
     }
 }
