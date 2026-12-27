@@ -56,6 +56,12 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Un document écrit par une version récente ne s'ouvre pas dans une plus ancienne.** Glucose le dit, et ne touche pas
   au fichier.
   *En attendant* : mettez à jour tous vos appareils ensemble.
+- **Revenir dans un canevas partagé fige l'image un moment.** Un instant d'habitude ; plus de dix secondes sur un appareil lent,
+  après un mois très chargé. Glucose le dit. Fermé pendant ce temps, il ne perd rien : il recommence à l'ouverture suivante.
+  *En attendant* : laissez-le finir.
+- **Une image abîmée, ou fabriquée exprès, peut encore prendre beaucoup de mémoire.** Au téléphone, le système pourrait alors
+  fermer Glucose. Vos photos ordinaires ne sont pas concernées.
+  *En attendant* : ne posez pas d'image venue d'un inconnu, et ne donnez vos codes qu'à des gens de confiance.
 - **Un fichier texte de plus de 100 000 octets n'entre qu'en partie.** Déposé dans Glucose, il est coupé là, et la
   carte le dit sous son titre. Le fichier du disque ne change pas.
   *En attendant* : coupez-le en plusieurs fichiers.

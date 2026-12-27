@@ -1,6 +1,6 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.41** — dans un canevas partagé, un mot écrit dans une case de storyboard ne se perd plus quand un autre glisse une case au même moment, et annuler une suppression rend aussi ce que l'autre y écrivait. Et un bouton « Ranger » remet un tableau en ordre ; « Revenir » rend sa place à chacun.
+**Ce qui change depuis la 2.0.4-beta.41** — dans un canevas partagé, un mot écrit dans une case de storyboard ne se perd plus quand un autre glisse une case au même moment, et annuler une suppression rend aussi ce que l'autre y écrivait. Revenir après une absence montre qui a fait quoi, geste par geste. Et un bouton « Ranger » remet un tableau en ordre ; « Revenir » rend sa place à chacun.
 
 **Mettez à jour tous les appareils du partage** : un appareil resté sur une version d'avant peut encore effacer un mot écrit dans un storyboard, ou annuler une suppression sans rendre ce que vous y écriviez. Tout se retrouve dans votre Time Machine (`Ctrl+H`).
 
@@ -8,6 +8,10 @@
 
 * **Un mot écrit dans une case de storyboard ne se perd plus** quand une autre personne glisse une case au même moment, ou pendant que vous étiez sans réseau. Le mot reste, l'image suit sa case, et la case va où on l'a mise.
 * **Annuler une suppression rend aussi ce qu'un autre y écrivait.** Vous supprimez un onglet, un dossier, un storyboard ou un texte pendant que quelqu'un y écrit, puis vous faites `Ctrl+Z` : ses mots reviennent avec. Ils se perdaient, pour tout le monde. Si vous n'annulez pas, il les retrouve dans sa Time Machine (`Ctrl+H`).
+* **Ce que les autres ont fait en votre absence se lit geste par geste** dans la Time Machine (`Ctrl+H`), chacun sous le nom de son auteur, avec les moments entre lesquels il s'est fait. Tout arrivait en un seul geste, sous votre nom. Si Glucose est coupé pendant ce retour, il le refait en entier à l'ouverture suivante, sans trou ni double.
+* **Le retour se dit** : « Tu reviens : 120 gestes à reprendre. Ne ferme pas Glucose. » Après une longue absence, l'image reste figée le temps de les écrire : une seconde pour un mois très chargé sur un ordinateur rapide, plus de dix sur un appareil lent.
+* **« Rejoindre » un canevas que ce document connaît déjà vous y ramène avec lui** : vos rideaux personnels, vos jalons et ce que vous aviez écrit seul restent là. Un second document s'ouvrait, sans eux. Glucose dit d'abord combien de gestes partiront chez les autres, et « L'ouvrir à part » reste possible. « Ne pas enregistrer » dit maintenant ce que vous seul avez.
+* **Un onglet supprimé puis rendu après avoir fermé Glucose** garde les derniers mots que les autres y écrivaient.
 * **Une membrane ne reste plus en double** chez l'un et pas chez l'autre, quand on se reprend pendant que quelqu'un ouvre un rideau à tous.
 * **La Time Machine ne montre plus un onglet vide de ce que vous y aviez écrit hors ligne**, quand un autre l'avait supprimé puis rendu entre-temps.
 * **Deux changements sur le même objet restent tous les deux** : deux domaines donnés au même nœud, le nom et la couleur d'un domaine, deux réglages d'un même storyboard, deux textes d'une même case.
@@ -16,6 +20,14 @@
 * **Glisser chacun une case du même storyboard au même moment** : chaque case garde sa place et son numéro. Deux cases pouvaient finir l'une cachée sous l'autre.
 * **Un rideau personnel garde sa membrane** quand un autre remonte dans la Time Machine. Il pouvait la perdre et devenir un onglet, visible de vous seul ; celui qui l'avait perdue la retrouve à l'ouverture du document. Rien n'en était sorti.
 * **Ouvrir à deux la même membrane minimisée** n'envoie plus son contenu deux fois trop loin.
+
+**Les photos**
+
+* **S'arrêter au milieu de mille photos** : celles de l'écran deviennent nettes d'abord. Elles attendaient derrière toutes celles qu'on avait seulement survolées.
+* **Attendre des photos ne fait plus travailler l'ordinateur pour rien** : Glucose redessinait tout l'écran des centaines de fois par seconde.
+* **Une grande photo n'arrête plus l'image quand elle arrive** : elle se pose par morceaux, une version plus petite dessous jusqu'au bout.
+* **Sans carte graphique**, se déplacer dans beaucoup de photos est environ quatre fois plus rapide, et une photo retirée ne reste plus à l'écran.
+* **Une image que Glucose ne peut pas lire le dit** : « Image illisible », dans son cadre. Son fichier reste dans le document. Certaines images abîmées, qui prenaient des gigaoctets de mémoire, n'en prennent plus.
 
 **Ranger un tableau**
 
