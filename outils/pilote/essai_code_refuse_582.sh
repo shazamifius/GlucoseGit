@@ -6,6 +6,9 @@
 #
 #   GLUCOSE_EXE=<binaire> bash outils/pilote/essai_code_refuse_582.sh <dossier>
 #
+# `SEUL=oui` (🐞 408) : A n'a pas quitté, il ferme Glucose et le rouvre, et personne ne lui redonne de code. Son code d'administrateur
+# contient pourtant celui qui ouvrirait : reste-t-il dehors, et que lui dit l'écran ?
+#
 # Lance son relais local (`PORT`, 8871). Regarder `a-*.png`.
 set -u
 D=$1; ICI=$(cd "$(dirname "$0")" && pwd); PORT=${PORT:-8871}; RELAIS=http://127.0.0.1:$PORT
@@ -35,16 +38,25 @@ B presse-ecrire "$(cat "$D/code.txt")"
 collaborer B 1; B touche Return; sleep 1.5; B touche Return; sleep 1.5; B touche Return; sleep 1.5; B touche Tab; sleep 0.3; B touche Return; sleep 3
 B touche Escape; juge "$(attendre porte B publique)" "B a rejoint, avec le code « $(cut -d- -f2 "$D/code.txt") »"
 
-collaborer A "${RANG:-6}"; A capture "$D/a-avant-quitter.png" moitie; A touche Return; sleep 1.5; A capture "$D/a-quitte.png" moitie; A touche Escape
+if [ -z "${SEUL:-}" ]; then
+  collaborer A "${RANG:-6}"; A capture "$D/a-avant-quitter.png" moitie; A touche Return; sleep 1.5; A capture "$D/a-quitte.png" moitie; A touche Escape
+else
+  A arreter # avant que la salle ne se vide : resté là, c'est lui qui la remplirait.
+fi
 [ -n "${VOIR:-}" ] && exit 0
 B arreter; pkill -s "$(cat "$D/relais.pid")"; sleep 1; relais salle-neuve
 demarrer B b2; attendre vit B >/dev/null; sleep 2; B porte poser-texte deb >/dev/null
-A porte poser-texte dea >/dev/null; A presse-ecrire "$(cat "$D/code.txt")"
-collaborer A 1; A touche Return; sleep 1.5; A touche Return; sleep 1.5; A capture "$D/a-question.png" moitie; A touche Return; sleep 4; A capture "$D/a-revenu.png" moitie; A touche Escape
+if [ -n "${SEUL:-}" ]; then
+  demarrer A a2; attendre vit A >/dev/null; A porte poser-texte dea >/dev/null; sleep 6
+  A capture "$D/a-seul.png" moitie; collaborer A 0; A capture "$D/a-seul-collaborer.png" moitie; A touche Escape
+else
+  A porte poser-texte dea >/dev/null; A presse-ecrire "$(cat "$D/code.txt")"
+  collaborer A 1; A touche Return; sleep 1.5; A touche Return; sleep 1.5; A capture "$D/a-question.png" moitie; A touche Return; sleep 4; A capture "$D/a-revenu.png" moitie; A touche Escape
+fi
 juge "$(attendre porte A deb)" "A a ce que B écrit"; juge "$(attendre porte B dea)" "B a ce que A écrit"
 juge "$(ls "$D/a/state/glucose/brouillons" | grep -c 'glucose$' | grep -qx 1 && echo oui)" "A n'a qu'un document"
-juge "$(grep -h 'canevas partagé' "$D/a1/sortie.txt" | grep -q 403 && echo oui)" "la salle a bien refusé son ancien code"
-grep -h "canevas partagé" "$D/a1/sortie.txt" | tail -8 | cut -c1-200; python3 -I - "$D/a/state/glucose/canevas-partages.json" <<'P'
+juge "$(grep -h 'canevas partagé' "$D"/a[12]/sortie.txt | grep -q 403 && echo oui)" "la salle a bien refusé son ancien code"
+grep -h "canevas partagé" "$D"/a[12]/sortie.txt | tail -8 | cut -c1-200; python3 -I - "$D/a/state/glucose/canevas-partages.json" <<'P'
 import re, sys
 print("A retient un code :", re.findall(r"glucose-(\w+)-", open(sys.argv[1]).read()))
 P
