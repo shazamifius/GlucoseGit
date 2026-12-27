@@ -23,8 +23,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
   est prévenue à l'écran, et sa version reste dans la Time Machine (`Ctrl+H`). Deux textes différents ne se gênent pas.
   *En attendant* : écrivez chacun dans le vôtre.
 - **Supprimer un texte pendant qu'une autre personne y écrit perd ses mots.** Dans un canevas partagé, au même moment : le texte
-  disparaît chez les deux, avec ce qu'elle venait d'écrire, et rien ne le lui dit.
-  *En attendant* : avant de supprimer un texte qui n'est pas à vous, regardez que personne n'y écrit.
+  disparaît chez les deux, avec ce qu'elle venait d'écrire, et Glucose ne le lui dit pas toujours.
+  *En attendant* : ses mots restent dans sa Time Machine (`Ctrl+H`). Juste après, un pas en arrière puis « Restaurer cet état »
+  les rend à tous.
 - **Un appareil resté sur une version d'avant peut encore effacer un mot.** Dans un canevas partagé, s'il glisse une case d'un
   storyboard pendant que vous y écrivez, votre mot se perd, chez les deux. Il reste dans votre Time Machine (`Ctrl+H`).
   *En attendant* : mettez à jour tous les appareils du partage.
