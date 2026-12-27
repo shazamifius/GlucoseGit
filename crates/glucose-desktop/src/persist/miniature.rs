@@ -130,7 +130,7 @@ fn lire(document: &Path) -> Option<(Project, Arc<Objets>)> {
     let fichier = std::fs::File::open(document).ok()?;
     let ouvert = histoire::ouvrir(&mut BufReader::new(fichier)).ok()?;
     objets.porter(Some(document.to_path_buf()));
-    super::disque::porter_ses_tranches(&objets, &ouvert);
+    super::objets::tranches::porter_ses_tranches(&objets, &ouvert);
     Some((ouvert.projet, objets))
 }
 

@@ -234,3 +234,6 @@ fn ecart_417_singe_un_defaut_ne_laisse_aucune_trace() {
     }
     assert!(vus > 1000, "{vus} écarts seulement");
 }
+
+#[path = "participation_ecart_enclos_tests.rs"]
+mod enclos;

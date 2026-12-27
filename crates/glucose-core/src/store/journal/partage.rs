@@ -43,6 +43,14 @@ pub trait Nomme {
     fn est_un_squelette(&self) -> bool {
         false
     }
+    /// **Différent, à le voir.** Ouvrir un document remesure ses textes, et la membrane qu'ils poussent, sans aucun geste
+    /// (TEXT-FIT) : cette différence-là ne se dit à personne.
+    fn differe_a_voir(&self, autre: &Self) -> bool
+    where
+        Self: PartialEq,
+    {
+        self != autre
+    }
 }
 
 macro_rules! nomme_par_son_id {
@@ -75,6 +83,27 @@ impl Nomme for Board {
 impl Nomme for Annotation {
     fn nom(&self) -> &str {
         self.id()
+    }
+    fn differe_a_voir(&self, autre: &Self) -> bool {
+        let mut autre = autre.clone();
+        match (self, &mut autre) {
+            (
+                Self::Text {
+                    width: l,
+                    height: h,
+                    ..
+                },
+                Self::Text { width, height, .. },
+            ) => {
+                if l.is_none() || width.is_none() {
+                    *width = *l;
+                }
+                *height = *h;
+            }
+            (Self::Membrane { height: h, .. }, Self::Membrane { height, .. }) => *height = *h,
+            _ => {}
+        }
+        *self != autre
     }
 }
 

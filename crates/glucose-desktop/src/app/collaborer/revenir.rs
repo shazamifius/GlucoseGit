@@ -321,17 +321,7 @@ impl GlucoseApp {
             cp.borne.lecture = Lecture::ParChamp;
         }
         self.ecrire_le_retour(avant, revenu.de_l_absence.clone());
-        crate::dire!(
-            "[Glucose] canevas partagé : revenu au n° {n}, {} conflit(s), {} croisé(s), \
-             {} tableau(x) pris entier(s), {} élément(s) refusé(s) et gardé(s), {} geste(s) de l'absence, \
-             {} écart(s) sans geste",
-            revenu.conflits.len(),
-            revenu.croises.len(),
-            revenu.pris_entiers,
-            revenu.gardes,
-            revenu.de_l_absence.len(),
-            revenu.ecarts.len()
-        );
+        consigner_le_retour(n, &revenu);
         self.dire_le_retour(&revenu, &retour, retenu.map_or(0, |r| r.0));
     }
 
@@ -380,6 +370,21 @@ fn croisements(revenu: &Revenu, retour: &Retour, depuis: u64) -> Vec<Croisement>
         .collect()
 }
 
+/// Ce qu'un retour a fait, pour le journal du terminal.
+fn consigner_le_retour(n: u64, revenu: &Revenu) {
+    crate::dire!(
+        "[Glucose] canevas partagé : revenu au n° {n}, {} conflit(s), {} croisé(s), \
+         {} tableau(x) pris entier(s), {} élément(s) refusé(s) et gardé(s), {} geste(s) de l'absence, \
+         {} écart(s) sans geste",
+        revenu.conflits.len(),
+        revenu.croises.len(),
+        revenu.pris_entiers,
+        revenu.gardes,
+        revenu.de_l_absence.len(),
+        revenu.ecarts.len()
+    );
+}
+
 /// **Ce qui se dit au retour** (FUSION-132, fiche 366) : la salle l'a emporté ; ce qui est posé à
 /// côté (une photo, une note) se dit posé, le reste (une flèche, un nom) se retrouve dans la Time
 /// Machine — l'histoire d'ici le garde. Des rideaux personnels rapatriés se disent (🐞 137).
@@ -410,16 +415,18 @@ fn les_gardes(combien: usize, histoire: &str) -> String {
     )
 }
 
-/// Ce document différait de la salle sans qu'aucun geste d'ici l'explique (🐞 417).
+/// Ce document différait de celui des autres sans qu'aucun geste d'ici l'explique (🐞 417).
 fn les_ecarts(combien: usize, histoire: &str) -> String {
-    let (debut, suite) = match combien {
-        1 => ("1 élément différait".to_string(), "ce qu'il était"),
-        n => (format!("{n} éléments différaient"), "ce qu'ils étaient"),
-    };
-    format!(
-        "{debut} de la salle sans que tu y aies touché : la salle l'a emporté, et {suite} ici reste dans la Time \
-         Machine{histoire}"
-    )
+    match combien {
+        1 => format!(
+            "Un élément différait de celui des autres sans que tu y aies touché : le leur est là, le tien se retrouve dans \
+             la Time Machine{histoire}"
+        ),
+        n => format!(
+            "{n} éléments différaient de ceux des autres sans que tu y aies touché : les leurs sont là, les tiens se \
+             retrouvent dans la Time Machine{histoire}"
+        ),
+    }
 }
 
 fn les_conflits(conflits: usize, poses: usize, histoire: &str) -> Option<String> {
@@ -488,6 +495,6 @@ mod au_retour_tests {
         );
         (revenu.gardes, revenu.rapatries) = (0, 0);
         revenu.ecarts = vec!["a".into()];
-        assert!(au_retour(&revenu, H)[0].starts_with("1 élément différait de la salle"));
+        assert!(au_retour(&revenu, H)[0].starts_with("Un élément différait de celui des autres"));
     }
 }

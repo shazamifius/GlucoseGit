@@ -178,5 +178,50 @@
    "--",
    "ecart_417"
   ]
+ },
+ {
+  "nom": "417 : une taille remesurée à l'ouverture se dit",
+  "fichier": "crates/glucose-core/src/store/revenir/ecarts.rs",
+  "avant": "l.differe_a_voir(a)",
+  "apres": "**l != *a",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ecart_417_une_taille"
+  ]
+ },
+ {
+  "nom": "417 : après une semaine, une taille remesurée se dit",
+  "fichier": "crates/glucose-core/src/store/revenir/ecarts.rs",
+  "avant": "l.differe_a_voir(a)",
+  "apres": "**l != *a",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecart_417_une_semaine"
+  ]
+ },
+ {
+  "nom": "417 : une largeur tirée ne se dit plus",
+  "fichier": "crates/glucose-core/src/store/journal/partage.rs",
+  "avant": "if l.is_none() || width.is_none() {",
+  "apres": "if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ecart_417_une_taille"
+  ]
  }
 ]

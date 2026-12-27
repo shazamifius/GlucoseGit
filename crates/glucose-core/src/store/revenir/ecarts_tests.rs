@@ -60,3 +60,44 @@ fn ecart_417_un_rideau_personnel_n_est_jamais_un_ecart() {
     assert!(oublier_les_ecarts(&mut a, &ici, &touches(&[])).is_empty());
     assert_eq!(a, commun, "la fusion le lit comme né ici : il reste");
 }
+
+/// Rouvrir remesure les textes et pousse leur membrane, sans geste : la salle l'emporte là aussi, et rien ne s'en dit. Une largeur
+/// tirée à la main, une place, un mot se disent.
+#[test]
+fn ecart_417_une_taille_remesuree_a_l_ouverture_ne_se_dit_pas() {
+    let taille = |p: &mut Project, l: Option<f64>, h: Option<f64>| {
+        for a in &mut p.boards[0].annotations {
+            match a {
+                Annotation::Text { width, height, .. } => (*width, *height) = (l, h),
+                Annotation::Membrane { height, .. } => *height = h.unwrap_or(900.0),
+                _ => {}
+            }
+        }
+    };
+    let mut commun = document(&[("a", "1")]);
+    let m = Annotation::membrane("m", 0.0, 0.0, 900.0, 900.0);
+    commun.boards[0].annotations.push(m);
+    let dits = |avant: (Option<f64>, Option<f64>), apres: (Option<f64>, Option<f64>)| {
+        let (mut a, mut ici) = (commun.clone(), commun.clone());
+        taille(&mut a, avant.0, avant.1);
+        taille(&mut ici, apres.0, apres.1);
+        let dits = oublier_les_ecarts(&mut a, &ici, &touches(&[]));
+        assert_eq!(a, ici, "la salle l'emporte");
+        dits
+    };
+    assert!(dits((None, None), (Some(240.0), Some(52.0))).is_empty());
+    assert!(dits((Some(300.0), Some(40.0)), (Some(300.0), Some(64.0))).is_empty());
+    assert_eq!(
+        dits((Some(300.0), Some(40.0)), (Some(200.0), Some(40.0))),
+        ["a"]
+    );
+    for change in [
+        (|a: &mut Annotation| a.translate(5.0, 0.0)) as fn(&mut Annotation),
+        |a| *a = Annotation::text(a.id().to_string(), 0.0, 0.0, "autre"),
+    ] {
+        let (mut a, mut ici) = (commun.clone(), commun.clone());
+        taille(&mut ici, Some(240.0), Some(52.0));
+        change(&mut ici.boards[0].annotations[0]);
+        assert_eq!(oublier_les_ecarts(&mut a, &ici, &touches(&[])), ["a"]);
+    }
+}

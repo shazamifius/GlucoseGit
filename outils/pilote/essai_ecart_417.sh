@@ -72,7 +72,16 @@ else
   juge "$("$DIRE/dire_les_noeuds" "$D/A.copie" "$RANG" | grep -q abime && echo oui || echo non)" "la Time Machine de A garde ce que c3 disait chez lui"
 fi
 juge "$(attendre pareils)" "les deux documents sont pareils"
-A ctrl h; sleep 1.5; A capture "$D/a-machine.png" moitie
+# Ce que c3 disait chez A se rend, à la main : ce moment-là sur la réglette, le bloc, « Restaurer ce nœud ».
+if [ "${ATTENDU:-garde}" != perdu ]; then
+  TOTAL=$(A porte histoire nombre=200 | python3 -I -c 'import json,sys; print(len(json.load(sys.stdin)["gestes"]))')
+  A ctrl h; sleep 1.5; A clic $((14 + 296 * RANG / TOTAL)) 152; sleep 1.2; A clic 530 587; sleep 1.2; A capture "$D/a-passe.png" moitie
+  A clic 220 186; sleep 2; A capture "$D/a-rendu.png" moitie
+  juge "$(attendre porte_les A '"abime')" "restauré par A, c3 redit ce qu'il disait chez lui"
+  juge "$(attendre porte_les B '"abime')" "et chez B aussi : c'est son geste"
+  juge "$(attendre pareils)" "les deux documents restent pareils"
+fi
+[ "${ATTENDU:-garde}" = perdu ] && { A ctrl h; sleep 1.5; A capture "$D/a-machine.png" moitie; }
 textes A > "$D/a-textes.txt"; textes B > "$D/b-textes.txt"
 grep -h "panicked" "$D"/*[12]/sortie.txt | head -5
 exit $faux

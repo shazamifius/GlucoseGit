@@ -23,6 +23,7 @@
 //! octets d'une autre.
 
 mod noms;
+pub(super) mod tranches;
 
 use crate::plateforme::disque_d_ici::est_sans_fin;
 use glucose_core::hash::sha256;

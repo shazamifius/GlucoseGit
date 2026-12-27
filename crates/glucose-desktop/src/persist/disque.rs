@@ -16,7 +16,7 @@
 
 use super::ecriture::{nouveau_brouillon, Ecriture};
 use super::now_millis;
-use super::objets::{Objets, Source};
+use super::objets::{tranches, Objets};
 use super::scribe::chute::{tenter, Chute, NE_S_ECRIT_PAS};
 use crate::app::GlucoseApp;
 use crate::interactions::script_disque::connu;
@@ -461,7 +461,7 @@ impl GlucoseApp {
         self.quitter_le_document();
         let objets = &self.disque.objets;
         objets.porter(Some(chemin.clone()));
-        porter_les_liens(objets, ouvert, &self.disque.videos_recues);
+        tranches::porter_les_liens(objets, ouvert, &self.disque.videos_recues);
         // Ce que les agents y ont posé et qui a écrit quoi, lus dans son histoire.
         let memoire = super::adopter::Memoire {
             des_agents: ouvert.des_agents.clone(),
@@ -551,37 +551,6 @@ impl GlucoseApp {
                 let seul = super::reparer::sans_demander(&self.lancement.reglages);
                 Ecriture::reprendre(ouvert, chemin, &self.disque.objets, (saisies, seul))
             }
-        }
-    }
-}
-
-/// **Chaque image que le document porte se lit dans sa tranche**, et la copie qu'une vidéo reçue
-/// avait laissée à côté s'efface.
-fn porter_les_liens(objets: &Objets, ouvert: &histoire::Ouvert, videos_recues: &std::path::Path) {
-    porter_ses_tranches(objets, ouvert);
-    for cle in ouvert.liens.keys().filter(|c| objets.est_scellee(c)) {
-        // La copie qu'une vidéo reçue avait laissée à côté (🐞 35) : la clé que le document porte
-        // n'en a plus besoin. Jamais pendant la séance : le décodeur et le lecteur l'ouvrent à
-        // leur heure. Le nom vient de la clé : seul un fichier de ce dossier part.
-        let _ =
-            std::fs::remove_file(videos_recues.join(crate::chemins::nom_d_une_video_recue(cle)));
-    }
-}
-
-/// Chaque image que le document porte se lit dans sa tranche.
-pub(super) fn porter_ses_tranches(objets: &Objets, ouvert: &histoire::Ouvert) {
-    for (cle, empreinte) in &ouvert.liens {
-        // Un objet vide n'est jamais une image : c'est ce que le défaut COLLER-2 a scellé.
-        // Sans lui, l'image est introuvable : son fichier se retrouve à la main (ABSENT-1).
-        if let Some(t) = ouvert.objets.get(empreinte).filter(|t| t.longueur > 0) {
-            objets.poser(
-                cle,
-                Source::Tranche {
-                    empreinte: *empreinte,
-                    offset: t.offset,
-                    longueur: t.longueur,
-                },
-            );
         }
     }
 }

@@ -130,7 +130,8 @@ pub(super) fn oublier_les_ecarts(
     ecarts
 }
 
-/// Une liste : chaque élément `libre` y devient celui d'ici, ou en part s'il n'y est pas.
+/// Une liste : chaque élément `libre` y devient celui d'ici, ou en part s'il n'y est pas. Une taille remesurée à l'ouverture suit
+/// la même règle, sans se compter.
 fn une_liste<T: Nomme + Clone + PartialEq>(
     ancetre: &mut Vec<T>,
     ici: &[T],
@@ -146,7 +147,7 @@ fn une_liste<T: Nomme + Clone + PartialEq>(
             return true;
         }
         let l = d_ici.get(a.nom());
-        if l.is_none_or(|l| **l != *a) {
+        if l.is_none_or(|l| l.differe_a_voir(a)) {
             ecarts.push(a.nom().to_string());
         }
         if let Some(l) = l {

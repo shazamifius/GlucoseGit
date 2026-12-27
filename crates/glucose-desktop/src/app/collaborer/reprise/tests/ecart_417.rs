@@ -26,6 +26,8 @@ struct Scene {
     seule: fn(&mut GlucoseApp),
     /// Un défaut, dans le fichier fermé.
     abimer: fn(&mut Project),
+    /// Autant de journées sans réseau, Glucose rouvert et fermé à chacune.
+    jours: usize,
     rouvert: fn(&mut GlucoseApp),
     pendant_la_relecture: fn(&mut GlucoseApp),
 }
@@ -34,6 +36,7 @@ const RIEN: Scene = Scene {
     nom: "",
     seule: |_| {},
     abimer: |_| {},
+    jours: 0,
     rouvert: |_| {},
     pendant_la_relecture: |_| {},
 };
@@ -43,6 +46,7 @@ fn revenir(scene: &Scene) -> GlucoseApp {
     let d = dossier(&format!("canevas-417-{}", scene.nom));
     let (mut app, chemin, _) = document_partage(&d);
     let base = app.store.project.clone();
+    let sa_lettre = nom_de_la_base(&app);
     let de_bob = geste_de_bob(&base, "b0b-1");
     // Le fil les a prises : la salle a répondu à toutes.
     app.store.prendre_les_sortants();
@@ -55,6 +59,12 @@ fn revenir(scene: &Scene) -> GlucoseApp {
     assert!(fermer(&mut app));
     drop(app);
     un_defaut_ecrit(&chemin, scene.abimer);
+    for jour in 0..scene.jours {
+        let mut app = relancer(&d);
+        assert_eq!(entree(&app), Some(Entree::Revient), "sans réseau");
+        une_journee(&mut app, jour);
+        assert!(fermer(&mut app));
+    }
     let mut app = relancer(&d);
     (scene.rouvert)(&mut app);
     image_suivante(&mut app);
@@ -63,7 +73,7 @@ fn revenir(scene: &Scene) -> GlucoseApp {
         nom: "Bob".into(),
     };
     let base = Corps::Base(Box::new(base));
-    app.recueillir(1, "a1b2-1".into(), Main::Humain, base);
+    app.recueillir(1, sa_lettre, Main::Humain, base);
     app.recueillir(2, "b0b-1".into(), bob, Corps::Geste(de_bob));
     app.relire_la_salle();
     (scene.pendant_la_relecture)(&mut app);
@@ -175,6 +185,72 @@ fn ecart_417_un_vrai_geste_part_chez_les_autres() {
             let la = app.store.project.annotation(&t, "b0b-1").map(|a| a.x());
             let attendu = (quoi == "deplace").then_some(40.0);
             assert_eq!(la, attendu, "{ou}");
+        }
+    }
+}
+
+/// Chaque sorte de geste, sur ce qui date de la veille, de l'avant-veille, ou d'avant l'absence.
+fn une_journee(app: &mut GlucoseApp, jour: usize) {
+    let t = app.store.project.active_board_id.clone();
+    let jadis = |n: usize| format!("jour{}", jour.wrapping_sub(n));
+    noter(app, &format!("jour{jour}"), "écrit sans réseau");
+    image_suivante(app);
+    if jour > 0 {
+        app.store.select_annotation(jadis(1), false);
+        app.store.move_selected(&t, 500.0, 0.0);
+        image_suivante(app);
+    }
+    match jour {
+        2 => {
+            let deux = app.store.add_board("Deux");
+            let note = Annotation::text("dans-deux", 0.0, 0.0, "l'autre onglet");
+            app.store.add_annotation(&deux, note);
+            app.store.set_active_board_id(t);
+        }
+        3 => app.store.ecrire_le_texte(&t, "c1", "récrit sans réseau"),
+        4 => {
+            app.store.remove_annotations(&t, &["jour0"]);
+        }
+        5 => {
+            app.store.select_annotation(jadis(3), false);
+            app.store.move_selected(&t, 7.0, 0.0);
+            image_suivante(app);
+            assert!(app.store.undo());
+        }
+        _ => {}
+    }
+    image_suivante(app);
+}
+
+/// **Une semaine sans réseau, Glucose fermé chaque soir** : tout part, et rien n'est pris pour un écart ; un défaut d'avant
+/// cette semaine, lui, en reste un.
+#[test]
+fn ecart_417_une_semaine_sans_reseau_part_entiere() {
+    for perdu in [false, true] {
+        let abimer: fn(&mut Project) = match perdu {
+            true => |p| p.boards[0].annotations.retain(|a| a.id() != "b0b-1"),
+            false => |_| {},
+        };
+        let mut app = revenir(&Scene {
+            nom: if perdu { "semaine-abimee" } else { "semaine" },
+            abimer,
+            jours: 7,
+            ..RIEN
+        });
+        let dit = app.ui.toast_message().unwrap_or_default().to_string();
+        assert_eq!(dit.contains("sans que tu y aies touché"), perdu, "{dit}");
+        let partis = partis(&mut app);
+        for mot in ["jour1", "jour6", "dans-deux", "récrit sans réseau"] {
+            assert!(partis.contains(mot), "{mot} : {partis}");
+        }
+        assert!(!partis.contains("b0b-1"), "il ne l'a pas touché");
+        assert_eq!(texte(&app, "b0b-1").as_deref(), Some("posé de loin"));
+        assert_eq!(texte(&app, "c1").as_deref(), Some("récrit sans réseau"));
+        assert_eq!(texte(&app, "jour0"), None, "supprimé");
+        let t = app.store.project.active_board_id.clone();
+        for jour in 1..6 {
+            let la = app.store.project.annotation(&t, &format!("jour{jour}"));
+            assert_eq!(la.map(|a| a.x()), Some(510.0), "jour{jour} glissé");
         }
     }
 }
