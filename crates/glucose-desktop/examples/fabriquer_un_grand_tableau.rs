@@ -3,8 +3,10 @@
 //! images que deux téléphones ont perdu le 15/10, à rejouer sur le téléphone virtuel.
 //!
 //! ```text
-//! cargo run --release -p glucose-desktop --example fabriquer_un_grand_tableau -- <sortie.glucose> <nombre> [largeur hauteur]
+//! cargo run --release -p glucose-desktop --example fabriquer_un_grand_tableau -- <sortie.glucose> <nombre> [largeur hauteur [grain]]
 //! ```
+//!
+//! Une photo de téléphone : `4000 3000 31`, trois à quatre mégaoctets chacune.
 //!
 //! Les images naissent dans `<sortie>.images/`, par lots de cent ; chaque lot se pose à sa place
 //! sur une grille, comme des dépôts successifs. Du bruit dans chaque image : sans lui, le JPEG
@@ -18,14 +20,14 @@ const PAR_LOT: usize = 100;
 /// Les lots d'une rangée de la grille.
 const LOTS_PAR_RANGEE: usize = 8;
 
-/// Une photo de `l` × `h`, sa teinte tirée de `rang`, du bruit déterministe par-dessus.
-fn photo(chemin: &Path, rang: usize, (l, h): (u32, u32)) {
+/// Une photo de `l` × `h`, sa teinte tirée de `rang`, du bruit déterministe par-dessus : `grain`, son masque.
+fn photo(chemin: &Path, rang: usize, (l, h): (u32, u32), grain: u8) {
     let mut graine = (rang as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
     let mut bruit = move || {
         graine ^= graine << 13;
         graine ^= graine >> 7;
         graine ^= graine << 17;
-        (graine & 0x3F) as u8
+        (graine as u8) & grain
     };
     let teinte = (rang * 37 % 256) as u8;
     let image = image::RgbImage::from_fn(l, h, |x, y| {
@@ -39,10 +41,25 @@ fn photo(chemin: &Path, rang: usize, (l, h): (u32, u32)) {
     image.save(chemin).expect("la photo s'écrit");
 }
 
+/// Les photos d'un lot qui n'existent pas encore, une part par cœur.
+fn fabriquer(chemins: &[PathBuf], premier: usize, taille: (u32, u32), grain: u8) {
+    let coeurs = std::thread::available_parallelism().map_or(4, usize::from);
+    std::thread::scope(|s| {
+        for k in 0..coeurs {
+            s.spawn(move || {
+                let miennes = chemins.iter().enumerate().skip(k).step_by(coeurs);
+                for (i, chemin) in miennes.filter(|(_, c)| !c.exists()) {
+                    photo(chemin, premier + i, taille, grain);
+                }
+            });
+        }
+    });
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.len() < 3 {
-        eprintln!("usage : fabriquer_un_grand_tableau <sortie.glucose> <nombre> [largeur hauteur]");
+        eprintln!("usage : fabriquer_un_grand_tableau <sortie.glucose> <nombre> [largeur hauteur [grain]]");
         std::process::exit(2);
     }
     let sortie = PathBuf::from(&args[1]);
@@ -51,6 +68,7 @@ fn main() {
         (Some(l), Some(h)) => (l.parse().expect("largeur"), h.parse().expect("hauteur")),
         _ => (600, 900),
     };
+    let grain = args.get(5).map_or(0x3F, |g| g.parse().expect("un grain"));
     let atelier = sortie.with_extension("images");
     std::fs::create_dir_all(&atelier).expect("le dossier des images");
     let maison = sortie.with_extension("maison");
@@ -63,14 +81,9 @@ fn main() {
     let debut = std::time::Instant::now();
     for (lot, premier) in (0..nombre).step_by(PAR_LOT).enumerate() {
         let chemins: Vec<PathBuf> = (premier..(premier + PAR_LOT).min(nombre))
-            .map(|rang| {
-                let chemin = atelier.join(format!("photo-{rang:05}.jpg"));
-                if !chemin.exists() {
-                    photo(&chemin, rang, taille);
-                }
-                chemin
-            })
+            .map(|rang| atelier.join(format!("photo-{rang:05}.jpg")))
             .collect();
+        fabriquer(&chemins, premier, taille, grain);
         // Le lot se pose au centre de la vue : la vue va à sa place sur la grille.
         let (colonne, rangee) = (lot % LOTS_PAR_RANGEE, lot / LOTS_PAR_RANGEE);
         let tableau = app.store.project.active_board_id.clone();

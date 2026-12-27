@@ -15,6 +15,8 @@
 # **Un autre Android** : `GLUCOSE_ANDROID=33` donne Android 13, celui de son téléphone (36 par défaut, Android 16),
 # toujours sur un second téléphone. Son SDK vit dans `target/` lui aussi.
 #
+# **Un téléphone à l'étroit** : `GLUCOSE_TELEPHONE_MO=2048 … demarrer`, sa mémoire (4 096 Mo par défaut).
+#
 # Le SDK vient de `sdk.nix` (`~/.cache/glucose-android/sdk`, construit au premier appel) ; le
 # téléphone vit dans `~/.cache/glucose-android/avd`. Ses gestes : `adb shell input tap x y`,
 # `input text`, `input keycombination 113 50` (Ctrl+V : Glucose colle comme au bureau).
@@ -51,7 +53,7 @@ demarrer)
   # Sans fenêtre, sans son, sans instantané : chaque démarrage part propre. La carte graphique
   # passe par SwiftShader (le processeur) : le rendu du téléphone ne dépend pas de celle du PC.
   nohup "$ANDROID_HOME/emulator/emulator" -avd "$NOM" -no-window -no-audio -no-boot-anim \
-    -no-snapshot -gpu swangle_indirect -memory 4096 -port "$PORT" > "$MAISON/emulateur.txt" 2>&1 &
+    -no-snapshot -gpu swangle_indirect -memory "${GLUCOSE_TELEPHONE_MO:-4096}" -port "$PORT" > "$MAISON/emulateur.txt" 2>&1 &
   echo $! > "$MAISON/emulateur.pid"
   "$ADB" wait-for-device
   until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 2; done
