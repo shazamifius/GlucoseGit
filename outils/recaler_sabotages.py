@@ -107,7 +107,8 @@ def suivre(r, code, histoire):
         if perte is None:
             return None
         gagnants = [f for f in git("show", "--format=", "--name-only", perte)
-                    if histoire.lire(perte, f).count(cle) > histoire.lire(perte + "^", f).count(cle)]
+                    if not f.startswith("outils/sabotages/")  # un sabotage neuf cite le passage, il ne l'accueille pas
+                    and histoire.lire(perte, f).count(cle) > histoire.lire(perte + "^", f).count(cle)]
         if len(gagnants) != 1:
             return None
         fichier, depuis = gagnants[0], perte

@@ -53,6 +53,19 @@ class RecalageSansFausseAlerte(unittest.TestCase):
                                 capture_output=True, text=True, check=True).stdout
         return sortie
 
+    def test_un_sabotage_neuf_qui_cite_le_passage_ne_l_accueille_pas(self):
+        """Le 27/12 : un passage récrit, et le sabotage qui en cite l'ancien texte, dans le même commit."""
+        ecrire(self.racine, "code.rs", "si_ici(tableau, moi)\n")
+        git(self.racine, "add", "code.rs")
+        git(self.racine, "commit", "-q", "-m", "trois")
+        ecrire(self.racine, "code.rs", "reste(tableau)\n")
+        ecrire(self.racine, "outils/sabotages/neuf.json", json.dumps(
+            [{"nom": "n", "fichier": "code.rs", "avant": "reste(tableau)", "apres": "si_ici(tableau, moi)", "cmd": ["true"]}]))
+        git(self.racine, "add", "-A")
+        git(self.racine, "commit", "-q", "-m", "quatre")
+        sortie = self.recaler("code.rs", "si_ici(tableau, moi)")
+        self.assertIn("0 recalée(s), 1 à la main", sortie, sortie)
+
     def test_un_fichier_present_hors_de_crates_n_est_pas_disparu(self):
         for fichier, avant in [("android/app/AndroidManifest.xml", "exported=\"false\""),
                                ("outils/git/commit-msg", "if len(sujet) > 72:")]:
