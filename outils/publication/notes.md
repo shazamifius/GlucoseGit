@@ -1,14 +1,27 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.41** — dans un canevas partagé, ce que vous écrivez reste, même si un autre range au même moment, et le rouvrir ne retélécharge que ce qui a changé. Une IA qui range votre tableau ne déplace plus que ce qu'elle nomme.
+**Ce qui change depuis la 2.0.4-beta.41** — un bouton « Ranger » remet un tableau en ordre, et « Revenir » rend sa place à chacun. Dans un canevas partagé, ce que vous écrivez reste, même si un autre range au même moment.
 
 **Mettez à jour tous les appareils du partage** : un appareil resté sur une version d'avant peut encore effacer un mot écrit dans un storyboard. Il se retrouve dans votre Time Machine (`Ctrl+H`).
+
+**Ranger un tableau**
+
+* **« Ranger »**, dans la barre et au clic droit : chaque discussion devient une colonne, ses flèches vers le bas ; le reste se resserre en gardant qui est à gauche et qui est au-dessus, et plus rien ne se recouvre. Une membrane choisie, elle seule ; rien de choisi, tout le tableau. Aucun texte ne change.
+* **Ce qui ne bouge pas** : ce qui est déjà rangé, un schéma, des notes seules, une photo verrouillée, et ce que votre main a sorti exprès d'une discussion. Ce qui n'a pas pu être rangé, le message le dit.
+* **« Revenir »**, sur le message : ce que personne n'a déplacé depuis reprend sa place, même si une IA a écrit entre-temps ; ce qu'une main a posé depuis ne bouge pas. `Ctrl+Z` rend tout, lui aussi.
+* **À deux au même moment**, dans un canevas partagé, un seul rangement reste ; l'autre se retire, et Glucose le dit.
+* **« Ordonner » s'appelle maintenant « Trier »** : il range les images, comme avant.
+
+**La barre du haut**
+
+* **Quand la place manque, les mots cèdent un par un**, les moins utiles d'abord ; ils disparaissaient tous d'un coup.
 
 **Les canevas partagés**
 
 * **Un mot écrit dans une case de storyboard ne se perd plus** quand une autre personne glisse une case au même moment, ou pendant que vous étiez sans réseau. Le mot reste, l'image suit sa case, et la case va où on l'a mise.
 * **Deux changements sur le même objet restent tous les deux** : deux domaines donnés au même nœud, le nom et la couleur d'un domaine, deux réglages d'un même storyboard, deux textes d'une même case.
 * **Rouvrir un canevas partagé ne retélécharge que ce qui a changé** : ce que cet appareil avait déjà reçu reste chez lui, encore chiffré, dans le dossier de cache du système. Vider ce cache ne perd rien, tout se redemande.
+* **Aligner, distribuer ou empiler les mêmes blocs à deux** ne les envoie plus deux fois trop loin.
 
 **Les IA**
 
