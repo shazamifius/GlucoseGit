@@ -12,9 +12,9 @@ use winit::keyboard::{Key, NamedKey};
 fn taper_au_pied(app: &mut GlucoseApp, texte: &str) {
     app.agir_dans_le_temps(TempsIntent::CommencerAuPied);
     for c in texte.chars() {
-        assert!(app.frapper_au_pied(&Key::Character(c.to_string().into())));
+        assert!(app.frapper_dans_un_champ(&Key::Character(c.to_string().into()), None));
     }
-    assert!(app.frapper_au_pied(&Key::Named(NamedKey::Enter)));
+    assert!(app.frapper_dans_un_champ(&Key::Named(NamedKey::Enter), None));
     assert!(
         app.dock_manager.temps.nom.is_none(),
         "Entrée ferme le champ"

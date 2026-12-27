@@ -11,7 +11,7 @@ use crate::dock::domains::{
 use crate::dock::{compute_panel_layouts, TabId};
 use crate::params::{Pointer, ScreenFrame};
 use glucose_core::types::{Annotation, BoardImage};
-use winit::keyboard::{ModifiersState, SmolStr};
+use winit::keyboard::{Key, ModifiersState, NamedKey, SmolStr};
 
 const SCREEN: ScreenFrame = ScreenFrame {
     width: 1440.0,
@@ -146,15 +146,15 @@ fn test_typing_a_name_and_pressing_enter_renames_the_domain() {
 
     // Le nom est effacé puis remplacé, touche par touche.
     for _ in 0..40 {
-        app.handle_domain_rename_input(&key(NamedKey::Backspace));
+        app.frapper_dans_un_champ(&key(NamedKey::Backspace), None);
     }
     for letter in ["C", "o", "n", "l", "a", "n", "g"] {
         assert!(
-            app.handle_domain_rename_input(&character(letter)),
+            app.frapper_dans_un_champ(&character(letter), None),
             "« {letter} » non consommé"
         );
     }
-    assert!(app.handle_domain_rename_input(&key(NamedKey::Enter)));
+    assert!(app.frapper_dans_un_champ(&key(NamedKey::Enter), None));
 
     assert_eq!(
         app.store.domain(&id).expect("le domaine existe").name,
@@ -178,8 +178,8 @@ fn test_escape_abandons_a_rename_without_touching_the_document() {
         .clone();
 
     app.apply_domain_intent(DomainIntent::StartRename(id.clone()));
-    app.handle_domain_rename_input(&character("X"));
-    app.handle_domain_rename_input(&key(NamedKey::Escape));
+    app.frapper_dans_un_champ(&character("X"), None);
+    app.frapper_dans_un_champ(&key(NamedKey::Escape), None);
 
     assert!(app.dock_manager.domains.rename.is_none());
     assert_eq!(
@@ -201,9 +201,9 @@ fn test_an_empty_name_is_refused_and_says_so() {
 
     app.apply_domain_intent(DomainIntent::StartRename(id.clone()));
     for _ in 0..60 {
-        app.handle_domain_rename_input(&key(NamedKey::Backspace));
+        app.frapper_dans_un_champ(&key(NamedKey::Backspace), None);
     }
-    app.handle_domain_rename_input(&key(NamedKey::Enter));
+    app.frapper_dans_un_champ(&key(NamedKey::Enter), None);
 
     assert_eq!(
         app.store.domain(&id).expect("le domaine existe").name,
@@ -229,15 +229,15 @@ fn test_a_control_chord_commits_the_name_and_falls_through() {
     let id = create_domain(&mut app);
     app.apply_domain_intent(DomainIntent::StartRename(id.clone()));
     for _ in 0..40 {
-        app.handle_domain_rename_input(&key(NamedKey::Backspace));
+        app.frapper_dans_un_champ(&key(NamedKey::Backspace), None);
     }
     for letter in ["A", "r", "t"] {
-        app.handle_domain_rename_input(&character(letter));
+        app.frapper_dans_un_champ(&character(letter), None);
     }
 
     app.modifiers = ModifiersState::CONTROL;
     assert!(
-        !app.handle_domain_rename_input(&character("s")),
+        !app.frapper_dans_un_champ(&character("s"), None),
         "Ctrl+S doit descendre jusqu'aux raccourcis de fichier"
     );
     assert_eq!(
@@ -252,7 +252,7 @@ fn test_a_control_chord_commits_the_name_and_falls_through() {
 fn test_no_key_is_swallowed_while_no_name_is_being_typed() {
     let mut app = app_with_panel();
     for event in [character("a"), key(NamedKey::Enter), key(NamedKey::Escape)] {
-        assert!(!app.handle_domain_rename_input(&event));
+        assert!(!app.frapper_dans_un_champ(&event, None));
     }
 }
 
@@ -499,12 +499,12 @@ fn test_a_domain_created_by_clicking_survives_save_and_reopen() {
 
     // 2. Le nom, tapé.
     for _ in 0..40 {
-        app.handle_domain_rename_input(&key(NamedKey::Backspace));
+        app.frapper_dans_un_champ(&key(NamedKey::Backspace), None);
     }
     for letter in ["S", "c", "i", "e", "n", "c", "e"] {
-        app.handle_domain_rename_input(&character(letter));
+        app.frapper_dans_un_champ(&character(letter), None);
     }
-    app.handle_domain_rename_input(&key(NamedKey::Enter));
+    app.frapper_dans_un_champ(&key(NamedKey::Enter), None);
     let id = app.store.project.domains[0].id.clone();
     app.apply_domain_intent(DomainIntent::CycleColor(id.clone()));
     let expected = app.store.domain(&id).expect("le domaine existe").clone();

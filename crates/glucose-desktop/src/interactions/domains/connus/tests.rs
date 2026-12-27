@@ -56,19 +56,23 @@ fn recense(app: &mut GlucoseApp, chemin: &str, s: &Store) {
 fn taper_le_nom(app: &mut GlucoseApp, nom: &str) {
     for lettre in nom.chars() {
         let lettre = lettre.to_string();
-        assert!(app
-            .handle_domain_rename_input(&winit::keyboard::Key::Character(lettre.as_str().into())));
+        assert!(app.frapper_dans_un_champ(
+            &winit::keyboard::Key::Character(lettre.as_str().into()),
+            None
+        ));
     }
-    assert!(app.handle_domain_rename_input(&winit::keyboard::Key::Named(
-        winit::keyboard::NamedKey::Enter
-    )));
+    assert!(app.frapper_dans_un_champ(
+        &winit::keyboard::Key::Named(winit::keyboard::NamedKey::Enter),
+        None
+    ));
 }
 
 fn effacer(app: &mut GlucoseApp, n: usize) {
     for _ in 0..n {
-        app.handle_domain_rename_input(&winit::keyboard::Key::Named(
-            winit::keyboard::NamedKey::Backspace,
-        ));
+        app.frapper_dans_un_champ(
+            &winit::keyboard::Key::Named(winit::keyboard::NamedKey::Backspace),
+            None,
+        );
     }
 }
 
@@ -201,9 +205,10 @@ fn un_nom_pris_dans_un_autre_fichier_est_refuse_et_demande() {
     app.apply_domain_intent(DomainIntent::Create);
     effacer(&mut app, 20);
     for lettre in "python".chars() {
-        app.handle_domain_rename_input(&winit::keyboard::Key::Character(
-            lettre.to_string().as_str().into(),
-        ));
+        app.frapper_dans_un_champ(
+            &winit::keyboard::Key::Character(lettre.to_string().as_str().into()),
+            None,
+        );
     }
     app.commit_domain_rename();
     assert_eq!(app.store.project.domains[0].name, "Domaine 1", "refusé");
@@ -309,9 +314,10 @@ fn non_ouvre_le_nom_a_preciser() {
     assert!(app.dock_manager.domains.rename.is_some());
 
     for lettre in " code".chars() {
-        app.handle_domain_rename_input(&winit::keyboard::Key::Character(
-            lettre.to_string().as_str().into(),
-        ));
+        app.frapper_dans_un_champ(
+            &winit::keyboard::Key::Character(lettre.to_string().as_str().into()),
+            None,
+        );
     }
     app.commit_domain_rename();
     assert_eq!(app.store.domain(&ici).unwrap().name, "Python code");

@@ -231,9 +231,11 @@ fn ecrits_269_sa_note_dans_la_time_machine_part_aussi() {
     for c in "à revoir".chars() {
         assert!(alice
             .app
-            .frapper_au_pied(&Key::Character(c.to_string().into())));
+            .frapper_dans_un_champ(&Key::Character(c.to_string().into()), None));
     }
-    assert!(alice.app.frapper_au_pied(&Key::Named(NamedKey::Enter)));
+    assert!(alice
+        .app
+        .frapper_dans_un_champ(&Key::Named(NamedKey::Enter), None));
     alice.app.agir_dans_le_temps(TempsIntent::Maintenant);
     une_image(&mut alice);
     let ecrits: Vec<Corps> = partis(&alice).into_iter().map(|(_, l)| l.corps).collect();

@@ -230,12 +230,18 @@ fn dessiner_le_champ(
         face: Face::Regular,
     };
     let mesure = |t: &str| typo.measure_text(t, corps, Face::Regular).0;
-    let montre = entree.ce_qui_se_voit(largeur - 8.0 * s, &mesure);
-    typo.draw_text(pixmap, montre.1, x + 4.0 * s, y_start + 10.0 * s, style);
-    let avant = mesure(montre.0);
-    if let Some(r) = Rect::from_xywh(x + 4.0 * s + avant, y_start + 10.0 * s, 1.0, corps * 1.2) {
-        fill_crisp(pixmap, r, theme.text_primary);
+    let [avant, choisi, apres] = entree.ce_qui_se_voit(largeur - 8.0 * s, &mesure);
+    let (gauche, haut) = (x + 4.0 * s, y_start + 10.0 * s);
+    // Ce qui est choisi, ou le curseur.
+    let (large, teinte) = match choisi {
+        "" => (1.0, theme.text_primary),
+        _ => (mesure(choisi), theme.text_selection),
+    };
+    if let Some(r) = Rect::from_xywh(gauche + mesure(avant), haut, large, corps * 1.2) {
+        fill_crisp(pixmap, r, teinte);
     }
+    let montre = [avant, choisi, apres].concat();
+    typo.draw_text(pixmap, &montre, gauche, haut, style);
 }
 
 /// Un onglet nommé : son survol, son nom, et le trait de l'onglet actif.

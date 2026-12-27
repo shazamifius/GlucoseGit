@@ -18,14 +18,16 @@
 use crate::app::GlucoseApp;
 use crate::interactions::text_edit::keys::Command;
 use crate::ui::question::Champ;
-use glucose_core::text::selection::{delete, move_offset, replace, Motion, Selection};
+use glucose_core::text::selection::{replace, Selection};
 use winit::keyboard::{Key, NamedKey};
 
-/// **Où vit le champ qu'on frappe** : la question posée, ou la discussion (fiche 129).
+/// **Où vit le champ qu'on frappe** : la question posée, la discussion (fiche 129), ou la ligne ouverte
+/// ([`crate::interactions::ligne`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum OuEcrire {
     Question,
     Discussion,
+    Ligne,
 }
 
 impl GlucoseApp {
@@ -71,7 +73,16 @@ impl GlucoseApp {
                 let cible = self.le_champ(ou);
                 self.coller_le_texte_dans(cible);
             }
-            autre => self.modifier_le_champ(ou, |c| appliquer(c, autre, etendre)),
+            Command::Insert(t) => {
+                let remplace = self
+                    .champ_ecrit(ou)
+                    .map_or(Selection::default(), |c| c.selection);
+                let admis = self.ce_que_le_champ_admet(ou, remplace, &t);
+                if !admis.is_empty() {
+                    self.modifier_le_champ(ou, |c| c.appliquer(Command::Insert(admis), etendre));
+                }
+            }
+            autre => self.modifier_le_champ(ou, |c| c.appliquer(autre, etendre)),
         }
         self.sonder();
         true
@@ -88,12 +99,14 @@ impl GlucoseApp {
         match ou {
             OuEcrire::Question => (self.ui.question.as_ref()).and_then(|(q, _)| q.champ.as_ref()),
             OuEcrire::Discussion => Some(&self.dock_manager.discussion.entree),
+            OuEcrire::Ligne => self.ligne_ecrite(),
         }
     }
 
     /// Change le champ, sans regarder ce qui s'y colle.
     pub(crate) fn retoucher_le_champ(&mut self, ou: OuEcrire, f: impl FnOnce(&mut Champ)) {
         let champ = match ou {
+            OuEcrire::Ligne => return self.retoucher_la_ligne(f),
             OuEcrire::Question => self
                 .ui
                 .question
@@ -118,37 +131,5 @@ impl GlucoseApp {
         if couper {
             self.modifier_le_champ(ou, |c| c.selection = replace(&mut c.texte, c.selection, ""));
         }
-    }
-}
-
-/// **Une commande d'écriture sur le champ** — d'une seule ligne : monter, descendre, le début
-/// et la fin d'une ligne vont à ses bords.
-fn appliquer(champ: &mut Champ, commande: Command, etendre: bool) {
-    let sel = champ.selection;
-    let tete = match commande {
-        Command::Insert(t) => {
-            champ.selection = replace(&mut champ.texte, sel, &t);
-            return;
-        }
-        Command::Delete(motion, dir) => {
-            champ.selection = delete(&mut champ.texte, sel, motion, dir);
-            return;
-        }
-        Command::SelectAll => {
-            champ.selection = Selection::all(&champ.texte);
-            return;
-        }
-        // Sans `Maj`, une flèche sur une sélection retombe de son côté (SEL-1).
-        Command::Move(Motion::Char, dir) if !etendre && !sel.is_empty() => sel.collapsed(dir).head,
-        Command::Move(motion, dir) => move_offset(&champ.texte, sel.head, motion, dir),
-        Command::MoveLine(dir) | Command::MoveVisualEdge(dir) => {
-            move_offset(&champ.texte, sel.head, Motion::DocEdge, dir)
-        }
-        Command::Copy | Command::Cut | Command::Paste => return,
-        Command::Commit | Command::Undo | Command::Redo | Command::Indent(_) => return,
-    };
-    champ.selection.head = tete;
-    if !etendre {
-        champ.selection.anchor = tete;
     }
 }

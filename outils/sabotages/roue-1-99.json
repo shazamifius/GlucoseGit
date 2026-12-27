@@ -226,9 +226,9 @@
   },
   {
     "nom": "ROUE-1 le code ecrit autre chose que de l hexadecimal",
-    "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
-    "avant": "            Key::Character(c) if c.chars().all(|c| c.is_ascii_hexdigit()) => {",
-    "apres": "            Key::Character(c) => {",
+    "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+    "avant": "filter(char::is_ascii_hexdigit)",
+    "apres": "filter(|_| true)",
     "cmd": [
       "cargo",
       "test",
@@ -241,9 +241,9 @@
   },
   {
     "nom": "ROUE-1 Entree ne referme pas le champ",
-    "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
-    "avant": "            Key::Named(NamedKey::Enter | NamedKey::Escape) => {",
-    "apres": "            Key::Named(NamedKey::Escape) => {",
+    "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+    "avant": "Some(Frappe::Code) => self.renoncer_a_la_ligne(),",
+    "apres": "Some(Frappe::Code) => {}",
     "cmd": [
       "cargo",
       "test",

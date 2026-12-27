@@ -17,7 +17,6 @@ use crate::interactions::text_entry::TextEntry;
 use glucose_core::couleur::roue::PlaceDansLaRoue;
 use glucose_core::couleur::Oklch;
 use glucose_core::hit_priority::PickOwner;
-use winit::keyboard::{Key, NamedKey};
 
 impl GlucoseApp {
     /// Le champ du code s'ouvre, vide ; la pipette se désarme.
@@ -40,39 +39,12 @@ impl GlucoseApp {
         self.sonder();
     }
 
-    /// **Une touche pour le champ du code**, s'il est ouvert. Rend `false` s'il ne l'est pas.
-    pub(super) fn frapper_le_code(&mut self, key: &Key) -> bool {
-        let Some(saisie) = self.ui.roue.as_mut().and_then(|r| r.code.as_mut()) else {
-            return false;
-        };
-        match key {
-            Key::Named(NamedKey::Enter | NamedKey::Escape) => {
-                if let Some(roue) = self.ui.roue.as_mut() {
-                    roue.code = None;
-                }
-            }
-            // Seuls des chiffres hexadécimaux : un « # » tapé est déjà écrit devant.
-            Key::Character(c) if c.chars().all(|c| c.is_ascii_hexdigit()) => {
-                if saisie.text().len() + c.len() <= 6 {
-                    saisie.insert(&c.to_ascii_lowercase());
-                }
-            }
-            Key::Character(_) => {}
-            autre => {
-                saisie.editer(autre);
-            }
-        }
-        let tape = self
-            .ui
-            .roue
-            .as_ref()
-            .and_then(|r| r.code.as_ref())
-            .and_then(|s| crate::renderer::parse_hex_rgb(s.text()));
-        if let Some(octets) = tape {
+    /// **La couleur suit son code**, dès qu'il en dit une.
+    pub(in crate::interactions) fn poser_le_code(&mut self) {
+        let code = (self.ui.roue.as_ref()).and_then(|r| r.code.as_ref());
+        if let Some(octets) = code.and_then(|c| crate::renderer::parse_hex_rgb(c.text())) {
             self.poser_la_couleur(octets);
         }
-        self.sonder();
-        true
     }
 
     /// **La pipette prend la couleur du nœud sous ce point de l'écran**, et se désarme.

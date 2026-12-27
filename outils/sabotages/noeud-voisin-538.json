@@ -481,9 +481,9 @@
  },
  {
   "nom": "Tab traverse le nom qu'on tape",
-  "fichier": "crates/glucose-desktop/src/interactions/text_entry.rs",
-  "avant": "        if matches!(key, Key::Named(NamedKey::Tab)) {\n            return true;\n        }\n",
-  "apres": "",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "        self.sonder();\n        true\n    }\n\n    /// **Ce qui est tapé se pose**",
+  "apres": "        self.sonder();\n        !matches!(key, Key::Named(NamedKey::Tab))\n    }\n\n    /// **Ce qui est tapé se pose**",
   "cmd": [
    "bash",
    "outils/borne.sh",

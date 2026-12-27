@@ -48,7 +48,7 @@ fn clic(app: &mut GlucoseApp, p: (f64, f64)) {
 
 fn taper(app: &mut GlucoseApp, texte: &str) {
     for c in texte.chars() {
-        assert!(app.frapper_le_nom_de_l_onglet(&Key::Character(c.to_string().into())));
+        assert!(app.frapper_dans_un_champ(&Key::Character(c.to_string().into()), None));
     }
 }
 
@@ -74,10 +74,10 @@ fn test_un_double_clic_renomme_l_onglet() {
         "le second clic ouvre le champ"
     );
     for _ in 0.."B".len() {
-        app.frapper_le_nom_de_l_onglet(&Key::Named(NamedKey::Backspace));
+        app.frapper_dans_un_champ(&Key::Named(NamedKey::Backspace), None);
     }
     taper(&mut app, "Références");
-    assert!(app.frapper_le_nom_de_l_onglet(&Key::Named(NamedKey::Enter)));
+    assert!(app.frapper_dans_un_champ(&Key::Named(NamedKey::Enter), None));
     assert_eq!(noms(&app), ["A", "Références", "C"]);
     assert!(app.store.undo(), "un geste");
     assert_eq!(noms(&app), ["A", "B", "C"]);
@@ -90,7 +90,7 @@ fn test_echap_renonce_et_un_clic_ailleurs_valide() {
     let (mut app, [a, b, _]) = trois_onglets();
     app.commencer_le_renommage(&b);
     taper(&mut app, " bis");
-    assert!(app.frapper_le_nom_de_l_onglet(&Key::Named(NamedKey::Escape)));
+    assert!(app.frapper_dans_un_champ(&Key::Named(NamedKey::Escape), None));
     assert_eq!(noms(&app), ["A", "B", "C"]);
 
     app.commencer_le_renommage(&b);

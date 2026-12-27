@@ -335,9 +335,6 @@ impl GlucoseApp {
         if self.ui.roue.is_none() {
             return false;
         }
-        if self.frapper_le_code(key) {
-            return true;
-        }
         match key {
             Key::Named(NamedKey::Escape) => self.annuler_la_roue(),
             Key::Named(NamedKey::Enter) => self.valider_la_roue(),

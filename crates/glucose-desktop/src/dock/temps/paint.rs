@@ -446,7 +446,7 @@ fn pied(pixmap: &mut PixmapMut, brush: &Brush, r: WidgetRect, ui: &TempsUi) {
     match &ui.nom {
         Some(entree) => {
             brush.fill(pixmap, r, brush.px(3.0), brush.theme.input_bg);
-            brush.saisie(pixmap, r, entree, entree.est_choisi());
+            brush.saisie(pixmap, r, entree);
             brush.stroke(
                 pixmap,
                 r,

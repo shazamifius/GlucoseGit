@@ -155,7 +155,6 @@ impl GlucoseApp {
             Ouvert::Clavier => {
                 let echap = Key::Named(NamedKey::Escape);
                 let _ = self.prendre_la_touche(&echap, true, None)
-                    || self.handle_domain_rename_input(&echap)
                     || self.saisie_prend(&echap, true, None);
             }
             Ouvert::Menu => self.ui.context_menu_at = None,

@@ -10,14 +10,13 @@ use super::fenetre::Reecriture;
 use crate::app::GlucoseApp;
 use crate::dock::champ::{Champ as Nombre, Saisie};
 use crate::dock::TabId;
-use crate::interactions::text_entry::TextEntry;
 use crate::plateforme::clavier::Genre;
 use glucose_core::text::Selection;
 use winit::keyboard::{Key, NamedKey};
 
 /// Le champ qu'on tape.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum Frappe {
+pub(crate) enum Frappe {
     Code,
     Jalon,
     Discussion,
@@ -35,18 +34,10 @@ impl Frappe {
     }
 }
 
-fn choix(entree: &TextEntry) -> Selection {
-    if entree.est_choisi() {
-        Selection::all(entree.text())
-    } else {
-        Selection::at(entree.before_cursor().len())
-    }
-}
-
 impl GlucoseApp {
     /// **Le champ ouvert**, son texte et sa sélection, dans l'ordre où les touches se prennent
     /// (`prendre_la_touche`).
-    pub(super) fn champ_tape(&self) -> Option<(Frappe, &str, Selection)> {
+    pub(crate) fn champ_tape(&self) -> Option<(Frappe, &str, Selection)> {
         // Sous une question ou une lecture, aucun ne reçoit de touche.
         if self.ui.question.is_some() || self.ui.lecture.is_some() {
             return None;
@@ -55,38 +46,35 @@ impl GlucoseApp {
         // La roue ouverte prend toutes les touches, que son code s'écrive ou non.
         if let Some(roue) = &self.ui.roue {
             let e = roue.code.as_ref()?;
-            return Some((Frappe::Code, e.text(), choix(e)));
+            return Some((Frappe::Code, e.text(), e.selection));
         }
         if let Some(e) = &dock.temps.nom {
-            return Some((Frappe::Jalon, e.text(), choix(e)));
+            return Some((Frappe::Jalon, e.text(), e.selection));
         }
         let discussion = &dock.discussion;
         if discussion.tape && dock.is_open(TabId::Discussion) {
             let e = &discussion.entree;
             return Some((Frappe::Discussion, &e.texte, e.selection));
         }
-        if let Some(Saisie::Frappe {
-            champ,
-            entree,
-            entiere,
-        }) = &dock.champ
-        {
+        if let Some(Saisie::Frappe { champ, entree }) = &dock.champ {
             if dock.is_open(champ.panneau()) {
                 // Une valeur à remplacer se présente vide : un chiffre tapé sur un texte choisi
                 // fait refermer la connexion du clavier à `games-activity` 4.4.0, et le chiffre
                 // suivant se perd.
-                let texte = if *entiere { "" } else { entree.text() };
-                let s = Selection::at(entree.before_cursor().len().min(texte.len()));
+                let (texte, s) = match entree.est_choisi() {
+                    true => ("", Selection::default()),
+                    false => (entree.text(), entree.selection),
+                };
                 return Some((Frappe::Nombre(*champ), texte, s));
             }
         }
         if let Some((id, e)) = &self.ui.onglets.renomme {
-            return Some((Frappe::Onglet(id.clone()), e.text(), choix(e)));
+            return Some((Frappe::Onglet(id.clone()), e.text(), e.selection));
         }
         let domaine = dock.domains.rename.as_ref();
         let r = domaine.filter(|_| dock.is_open(TabId::Domains))?;
         let quoi = Frappe::Domaine(r.domain_id.clone());
-        Some((quoi, r.entry.text(), choix(&r.entry)))
+        Some((quoi, r.entry.text(), r.entry.selection))
     }
 
     /// Écrit-on dans un champ d'une ligne ?
@@ -152,7 +140,6 @@ impl GlucoseApp {
     }
 
     fn donner_au_champ(&mut self, touche: &Key) {
-        let _ =
-            self.prendre_la_touche(touche, true, None) || self.handle_domain_rename_input(touche);
+        let _ = self.prendre_la_touche(touche, true, None);
     }
 }

@@ -1,0 +1,198 @@
+[
+ {
+  "nom": "390 — ce qu'une ligne ne connaît pas descend",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "        self.sonder();\n        true\n    }\n\n    /// **Ce qui est tapé se pose**",
+  "apres": "        self.sonder();\n        !self.modifiers.control_key()\n    }\n\n    /// **Ce qui est tapé se pose**",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ligne_390"
+  ]
+ },
+ {
+  "nom": "390 — la discussion laisse passer",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "ecrit || (self.un_champ_est_ouvert() && !sort)",
+  "apres": "ecrit",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ligne_390"
+  ]
+ },
+ {
+  "nom": "390 — ce qui sort ne valide pas",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "            self.valider_la_ligne();\n            return false;",
+  "apres": "            return false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ligne_390"
+  ]
+ },
+ {
+  "nom": "390 — rien ne sort du champ",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "let sort = sort_de_la_saisie(&self.modifiers, key);",
+  "apres": "let sort = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ligne_390"
+  ]
+ },
+ {
+  "nom": "390 — l'accent composé se perd",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "texte.or(elle)",
+  "apres": "elle.or(texte)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ligne_390"
+  ]
+ },
+ {
+  "nom": "390 — la touche rejouée ne s'écrit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "texte.or(elle)",
+  "apres": "texte",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_251"
+  ]
+ },
+ {
+  "nom": "390 — Entrée n'attend pas le collage",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "if !self.valider_attend(cible, Valider::Ligne) {",
+  "apres": "if !self.valider_attend(cible, Valider::Ligne) || true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ligne_390"
+  ]
+ },
+ {
+  "nom": "390 — un nombre prend tout",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "texte.chars().filter(|c| n.admet(*c)).collect()",
+  "apres": "texte.to_string()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ligne_390",
+   "clavier_251"
+  ]
+ },
+ {
+  "nom": "390 — un nom garde ses lignes",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "Some(_) => texte.split(['\\r', '\\n']).collect::<Vec<_>>().join(\" \"),",
+  "apres": "Some(_) => texte.to_string(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ligne_390"
+  ]
+ },
+ {
+  "nom": "390 — la couleur ne suit pas son code",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "        if quoi == Frappe::Code {",
+  "apres": "        if false && quoi == Frappe::Code {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ligne_390"
+  ]
+ },
+ {
+  "nom": "390 — un code collé compte ce qu'il remplace",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage/place.rs",
+  "avant": "ce_que_le_champ_admet(*ou, vise.place, colle)",
+  "apres": "ce_que_le_champ_admet(*ou, choix, colle)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ligne_390"
+  ]
+ },
+ {
+  "nom": "390 — un choix se réduit au curseur",
+  "fichier": "crates/glucose-desktop/src/interactions/text_entry.rs",
+  "avant": "        if !etendre {\n            self.selection.anchor = tete;\n        }",
+  "apres": "        self.selection.anchor = tete;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ligne_390"
+  ]
+ },
+ {
+  "nom": "390 — la bande oublie un choix coupé",
+  "fichier": "crates/glucose-desktop/src/interactions/text_entry.rs",
+  "avant": "(de.clamp(debut, fin), a.clamp(debut, fin))",
+  "apres": "(curseur, curseur)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_entry"
+  ]
+ }
+]

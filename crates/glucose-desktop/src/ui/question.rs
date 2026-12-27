@@ -32,7 +32,6 @@
 use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
-use glucose_core::text::Selection;
 use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 
 mod boutons;
@@ -264,11 +263,7 @@ pub enum Suite {
 /// **Un champ de texte** dans une question — le nom d'un document qu'on renomme
 /// (DOCUMENTS-2). Le clavier du système y écrit par le miroir (CLAVIER-1) ; la question le
 /// dessine.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Champ {
-    pub texte: String,
-    pub selection: Selection,
-}
+pub type Champ = crate::interactions::text_entry::TextEntry;
 
 /// **Une question** : son titre, son texte, et ses réponses, dans l'ordre où elles s'affichent
 /// — chacune avec son libellé, qui dit ce qu'elle fait.

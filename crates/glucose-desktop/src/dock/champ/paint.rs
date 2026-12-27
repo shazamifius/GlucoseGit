@@ -27,10 +27,7 @@ pub fn peindre(
         Face::Bold,
     );
     let saisie = dock.champ.as_ref().filter(|s| s.champ() == champ);
-    let Some(Saisie::Frappe {
-        entree, entiere, ..
-    }) = saisie
-    else {
+    let Some(Saisie::Frappe { entree, .. }) = saisie else {
         brush.field(pixmap, rect, &champ.montre(champ.lire(dock)));
         let tenu = saisie.is_some();
         if tenu || brush.hovered(rect) {
@@ -44,7 +41,7 @@ pub fn peindre(
         return;
     };
     brush.fill(pixmap, rect, brush.px(3.0), theme.input_bg);
-    brush.saisie(pixmap, rect, entree, *entiere);
+    brush.saisie(pixmap, rect, entree);
     brush.stroke(
         pixmap,
         rect,

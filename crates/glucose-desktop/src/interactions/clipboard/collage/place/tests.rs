@@ -376,3 +376,64 @@ fn coller_5_le_collage_suit_la_saisie_delogee() {
     arrive(&mut app, de, texte("COLLÉ"));
     assert_eq!(lit(&app), "avant COLLÉ|");
 }
+
+/// L'onglet se renomme, « 12 » tapé.
+fn renommer(app: &mut GlucoseApp) -> Cible {
+    let onglet = app.store.project.active_board_id.clone();
+    app.ui.onglets.renomme = Some((onglet, Champ::new("12")));
+    app.le_champ(OuEcrire::Ligne)
+}
+
+/// **Ce qui se colle suit la règle du champ** (LIGNE-1) : un nom reste sur une ligne, un nombre n'en prend que les
+/// chiffres, une couleur les siens, et elle se pose aussitôt.
+#[test]
+fn ligne_390_un_collage_suit_la_regle_du_champ() {
+    use crate::dock::champ::{Champ as Nombre, Saisie};
+    use crate::dock::TabId;
+    let ecrit = |app: &GlucoseApp| app.ligne_ecrite().map(|e| e.texte.clone());
+
+    let mut app = app();
+    let cible = renommer(&mut app);
+    let de = coller(&mut app, cible);
+    arrive(&mut app, de, texte(" des\nrecettes"));
+    assert_eq!(ecrit(&app).as_deref(), Some("12 des recettes"));
+
+    app.ui.onglets.renomme = None;
+    app.dock_manager.toggle_tab(TabId::Organize);
+    app.dock_manager.champ = Some(Saisie::Frappe {
+        champ: Nombre::OrdonnerTaille,
+        entree: Champ::new_choisi("16"),
+    });
+    let cible = app.le_champ(OuEcrire::Ligne);
+    let de = coller(&mut app, cible);
+    arrive(&mut app, de, texte("280 px"));
+    assert_eq!(ecrit(&app).as_deref(), Some("280"));
+
+    app.dock_manager.champ = None;
+    let board = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&board, Annotation::text("n", 0.0, 0.0, "n"));
+    app.store.select_annotation("n".into(), false);
+    assert!(app.ouvrir_la_roue());
+    app.ui.roue.as_mut().expect("la roue").code = Some(Champ::new_choisi("123456"));
+    let cible = app.le_champ(OuEcrire::Ligne);
+    let de = coller(&mut app, cible);
+    arrive(&mut app, de, texte("#FF0D4B ; 77"));
+    assert_eq!(ecrit(&app).as_deref(), Some("ff0d4b"), "six chiffres");
+    let apres = app.ui.roue.as_ref().and_then(|r| r.apres);
+    assert_eq!(apres, Some((0xff, 0x0d, 0x4b)));
+}
+
+/// **`Entrée` attend le collage d'une ligne**, comme celui d'un titre : le nom posé est le nom collé.
+#[test]
+fn ligne_390_entree_attend_le_collage() {
+    let mut app = app();
+    let cible = renommer(&mut app);
+    let de = coller(&mut app, cible);
+    assert!(app.frapper_dans_un_champ(&Key::Named(NamedKey::Enter), None));
+    assert!(app.la_ligne().is_some(), "il attend");
+    arrive(&mut app, de, texte(" recettes"));
+    assert!(app.la_ligne().is_none(), "puis se pose");
+    let nom = app.store.active_board().map(|b| b.name.to_string());
+    assert_eq!(nom.as_deref(), Some("12 recettes"));
+}

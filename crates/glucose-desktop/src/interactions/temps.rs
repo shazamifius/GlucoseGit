@@ -338,33 +338,9 @@ impl GlucoseApp {
         histoire::retour_au_geste(&mut std::io::BufReader::new(fichier), &ouvert, k).ok()
     }
 
-    /// Une touche pendant que le pied se tape — le nom d'un jalon, ou la note d'un geste (fiche
-    /// 204). Rend `true` si elle est consommée.
-    pub fn frapper_au_pied(&mut self, key: &Key) -> bool {
-        let Some(entree) = self.dock_manager.temps.nom.as_mut() else {
-            return false;
-        };
-        match key {
-            Key::Named(NamedKey::Escape) => self.dock_manager.temps.nom = None,
-            Key::Named(NamedKey::Enter) => self.poser_la_saisie(),
-            _ if self.modifiers.control_key() || self.modifiers.alt_key() => {
-                // Un raccourci pendant la frappe : la saisie s'abandonne, la touche descend.
-                self.dock_manager.temps.nom = None;
-                return false;
-            }
-            autre => {
-                if !entree.editer(autre) {
-                    return false;
-                }
-            }
-        }
-        self.sonder();
-        true
-    }
-
     /// **Pose ce qui s'est tapé au pied** : sur un geste du passé, sa note — le droit qu'une IA
     /// avait seule (`glucose_noter`, fiche 204) ; au présent, un jalon nommé. Le message le dit.
-    fn poser_la_saisie(&mut self) {
+    pub(super) fn poser_la_saisie(&mut self) {
         let Some(entree) = self.dock_manager.temps.nom.take() else {
             return;
         };

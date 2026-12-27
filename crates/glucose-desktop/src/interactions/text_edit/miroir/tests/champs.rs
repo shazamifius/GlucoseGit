@@ -37,7 +37,6 @@ fn ouvrir(app: &mut GlucoseApp, champ: &Frappe) {
             dock.champ = Some(Saisie::Frappe {
                 champ: *n,
                 entree: TextEntry::default(),
-                entiere: false,
             });
         }
         Frappe::Onglet(id) => app.ui.onglets.renomme = Some((id.clone(), TextEntry::new(""))),
@@ -179,8 +178,7 @@ fn clavier_251_une_valeur_a_remplacer_se_presente_vide() {
     ouvrir(&mut app, &Frappe::Nombre(Nombre::OrdonnerTaille));
     app.dock_manager.champ = Some(Saisie::Frappe {
         champ: Nombre::OrdonnerTaille,
-        entree: TextEntry::new("280"),
-        entiere: true,
+        entree: TextEntry::new_choisi("280"),
     });
     un_tour(&mut app, &faux);
     let tient = faux.tient();

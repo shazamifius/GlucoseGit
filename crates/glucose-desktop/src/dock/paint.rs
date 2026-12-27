@@ -343,23 +343,28 @@ impl<'a> Brush<'a> {
         );
     }
 
-    /// **Ce qu'on tape dans un champ, et son curseur** : un texte trop long défile pour les garder
-    /// dans le champ. Choisi en entier, il porte une bande, et la première touche le remplace.
-    pub fn saisie(&self, pixmap: &mut PixmapMut, r: WidgetRect, entree: &TextEntry, choisi: bool) {
+    /// **Ce qu'on tape dans un champ, et son curseur** : un texte trop long défile pour les garder dans le champ. Ce qui
+    /// est choisi porte une bande, et la première touche le remplace.
+    pub fn saisie(&self, pixmap: &mut PixmapMut, r: WidgetRect, entree: &TextEntry) {
         let corps = self.px(11.0);
         let mesure = |t: &str| self.typo.measure_text(t, corps, Face::Regular).0;
-        let (avant, montre) = entree.ce_qui_se_voit(r.w - self.px(16.0), &mesure);
+        let [avant, choisi, apres] = entree.ce_qui_se_voit(r.w - self.px(16.0), &mesure);
         let gauche = r.x + self.px(8.0);
         let haut = r.y + (r.h - corps * 1.6) / 2.0;
         let bande = |x: f32, w: f32| WidgetRect::new(x, haut, w, corps * 1.6);
-        if choisi {
-            let bande = bande(gauche - self.px(2.0), mesure(montre) + self.px(4.0));
+        let ici = gauche + mesure(avant);
+        if !choisi.is_empty() {
+            let bande = bande(ici - self.px(2.0), mesure(choisi) + self.px(4.0));
             self.fill(pixmap, bande, self.px(2.0), self.theme.text_selection);
         }
-        self.field_text(pixmap, r, montre);
-        if !choisi {
-            let curseur = bande(gauche + mesure(avant), self.px(1.0));
-            self.fill(pixmap, curseur, 0.0, self.theme.text_primary);
+        self.field_text(pixmap, r, &[avant, choisi, apres].concat());
+        if choisi.is_empty() {
+            self.fill(
+                pixmap,
+                bande(ici, self.px(1.0)),
+                0.0,
+                self.theme.text_primary,
+            );
         }
     }
 
@@ -416,12 +421,12 @@ mod tests {
         let dehors = Pointer { x: -1.0, y: -1.0 };
         let brush = Brush::nouveau((&typo, &theme), 2.0, dehors, (0.0, 0.0));
         let champ = WidgetRect::new(100.0, 20.0, 120.0, 44.0);
-        let mut au_debut = TextEntry::new("un nom bien plus long que son champ");
-        let au_bout = au_debut.clone();
-        au_debut.home();
-        for (entree, choisi) in [(&au_bout, false), (&au_debut, false), (&au_bout, true)] {
+        let long = "un nom bien plus long que son champ";
+        let mut au_debut = TextEntry::new(long);
+        au_debut.selection = Default::default();
+        for entree in [TextEntry::new(long), au_debut, TextEntry::new_choisi(long)] {
             let mut image = Pixmap::new(600, 80).expect("image");
-            brush.saisie(&mut image.as_mut(), champ, entree, choisi);
+            brush.saisie(&mut image.as_mut(), champ, &entree);
             let ecrits: Vec<u32> = (0..80 * 600)
                 .filter(|i| image.pixels()[*i as usize].alpha() > 0)
                 .map(|i| i % 600)
@@ -429,7 +434,8 @@ mod tests {
             let (de, a) = (ecrits.iter().min(), ecrits.iter().max());
             assert!(
                 de >= Some(&100) && a < Some(&220),
-                "{choisi} : {de:?} à {a:?}"
+                "{:?} : {de:?} à {a:?}",
+                entree.selection
             );
         }
     }

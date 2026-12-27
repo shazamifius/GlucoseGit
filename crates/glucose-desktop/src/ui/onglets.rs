@@ -401,7 +401,8 @@ pub(super) fn empreinte(onglets: &[TabButtonLayout], etat: &EtatDesOnglets) -> u
     if let Some((id, entree)) = &etat.renomme {
         id.hash(&mut h);
         entree.text().hash(&mut h);
-        entree.before_cursor().len().hash(&mut h);
+        entree.selection.range().hash(&mut h);
+        entree.selection.head.hash(&mut h);
     }
     etat.tenu
         .as_ref()

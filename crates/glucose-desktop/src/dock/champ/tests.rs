@@ -21,10 +21,6 @@ fn cadre() -> ScaledRect {
     }
 }
 
-fn caractere(c: &str) -> Key {
-    Key::Character(c.into())
-}
-
 /// **Ce qui s'écrit est toujours permis** : borné, entier ; ce qui n'est pas un nombre ne
 /// change rien.
 #[test]
@@ -67,44 +63,37 @@ fn test_champ_1_cliquer_puis_taper_remplace_la_valeur() {
     let mut d = dock();
     d.tenir_le_champ(Champ::OrdonnerEcart, cadre(), (100.0, 8.0));
     assert!(d.lacher_le_champ());
-    assert!(matches!(
-        d.champ,
-        Some(Saisie::Frappe { entiere: true, .. })
-    ));
-    for c in ["2", "x", "4"] {
-        assert!(
-            d.frapper_le_champ(&caractere(c)),
-            "toute touche est pour lui"
-        );
-    }
+    let Some(Saisie::Frappe { champ, entree }) = &mut d.champ else {
+        panic!("cliqué, il s'ouvre à la frappe");
+    };
+    assert!(entree.est_choisi(), "la première touche la remplace");
+    assert!(champ.admet('2') && !champ.admet('x'));
+    *entree = TextEntry::new("24");
     assert_eq!(d.organize.gap, 16.0, "rien avant Entrée");
-    d.frapper_le_champ(&Key::Named(NamedKey::Enter));
-    assert_eq!(d.organize.gap, 24.0, "« x » n'est pas un chiffre");
+    d.valider_le_champ();
+    assert_eq!(d.organize.gap, 24.0);
     assert_eq!(d.champ, None);
-    assert!(!d.frapper_le_champ(&caractere("5")), "le clavier est rendu");
 }
 
-/// **Échap renonce, les flèches montent d'un pas, Tab passe au champ suivant.**
+/// **Les flèches montent d'un pas, Tab passe au champ suivant.** Une autre touche n'est pas au nombre.
 #[test]
-fn test_champ_1_echap_fleches_et_tab() {
+fn test_champ_1_fleches_et_tab() {
     let mut d = dock();
+    assert!(
+        !d.touche_du_nombre(&Key::Named(NamedKey::Tab)),
+        "aucun champ"
+    );
     d.tenir_le_champ(Champ::OrdonnerTaille, cadre(), (0.0, 8.0));
     d.lacher_le_champ();
-    d.frapper_le_champ(&caractere("9"));
-    d.frapper_le_champ(&Key::Named(NamedKey::Escape));
-    assert_eq!(d.organize.size, 280.0, "Échap renonce");
-
-    d.tenir_le_champ(Champ::OrdonnerTaille, cadre(), (0.0, 8.0));
-    d.lacher_le_champ();
-    d.frapper_le_champ(&Key::Named(NamedKey::ArrowUp));
-    d.frapper_le_champ(&Key::Named(NamedKey::Tab));
+    d.touche_du_nombre(&Key::Named(NamedKey::ArrowUp));
+    d.touche_du_nombre(&Key::Named(NamedKey::Tab));
     assert_eq!(d.organize.size, 290.0, "un pas, validé par Tab");
     // Ordonner est en rangées compactes : pas de colonnes — Tab va à l'espacement.
     assert_eq!(
         d.champ.as_ref().map(Saisie::champ),
         Some(Champ::OrdonnerEcart)
     );
-    d.frapper_le_champ(&Key::Named(NamedKey::Tab));
+    d.touche_du_nombre(&Key::Named(NamedKey::Tab));
     assert_eq!(
         d.champ.as_ref().map(Saisie::champ),
         Some(Champ::OrdonnerTaille)
@@ -118,7 +107,7 @@ fn test_champ_1_un_panneau_ferme_rend_le_clavier() {
     d.tenir_le_champ(Champ::StoryLargeur, cadre(), (0.0, 8.0));
     d.lacher_le_champ();
     d.toggle_tab(TabId::Storyboard);
-    assert!(!d.frapper_le_champ(&caractere("1")));
+    d.oublier_le_champ_ferme();
     assert_eq!(d.champ, None);
 }
 
@@ -238,7 +227,7 @@ fn test_tab_ne_passe_jamais_a_un_champ_absent() {
         });
         d.tenir_le_champ(Champ::StoryDuree, cadre(), (0.0, 8.0));
         d.lacher_le_champ();
-        d.frapper_le_champ(&Key::Named(NamedKey::Tab));
+        d.touche_du_nombre(&Key::Named(NamedKey::Tab));
         d.champ.as_ref().map(Saisie::champ)
     };
     assert_eq!(

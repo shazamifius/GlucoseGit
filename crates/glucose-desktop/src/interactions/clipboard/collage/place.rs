@@ -33,6 +33,8 @@ pub(crate) enum Valider {
     Message,
     /// Le titre d'une membrane.
     Saisie,
+    /// Le champ d'une ligne.
+    Ligne,
 }
 
 impl Echanges {
@@ -152,7 +154,11 @@ impl GlucoseApp {
             return false;
         };
         let mut texte = texte.to_string();
-        let retouche = Retouche::remplacer(&mut texte, vise.place, colle);
+        let admis = match &vise.cible {
+            Cible::Champ(ou, _) => self.ce_que_le_champ_admet(*ou, vise.place, colle),
+            _ => colle.to_string(),
+        };
+        let retouche = Retouche::remplacer(&mut texte, vise.place, &admis);
         let choix = retouche.pousser(choix);
         self.echanges.suivre(&vise.cible, |autre, sa_place| {
             if autre < rang {
@@ -228,6 +234,7 @@ impl GlucoseApp {
             None => {}
             Some(Valider::Message) => self.envoyer_dans_la_discussion(),
             Some(Valider::Saisie) => self.commit_editing(),
+            Some(Valider::Ligne) => self.valider_la_ligne(),
             Some(Valider::Question(reponse)) => {
                 // Les rangées d'une palette sont celles de ce qui vient de s'écrire.
                 self.suivre_la_palette();

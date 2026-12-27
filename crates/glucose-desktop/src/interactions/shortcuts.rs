@@ -77,7 +77,7 @@ impl GlucoseApp {
     }
 
     /// **Une frappe, d'où qu'elle vienne** — la fenêtre, ou le singe (fiche 230), par le même
-    /// chemin. Trois preneurs, dans l'ordre : la saisie d'un nom de domaine, l'édition d'une
+    /// chemin. Trois preneurs, dans l'ordre : ce qui passe avant tout, l'édition d'une
     /// annotation, puis les raccourcis globaux. Chacun rend `false` quand la touche ne le
     /// concerne pas ; aucun ne contient de logique (§ 1.7).
     pub(crate) fn frapper(&mut self, f: &Frappe<'_>) {
@@ -89,8 +89,7 @@ impl GlucoseApp {
         if self.prendre_avant_tout((f.logique, &f.raccourci), f.appuyee, f.texte) {
             return;
         }
-        let nom_de_domaine = f.appuyee && self.handle_domain_rename_input(f.logique);
-        if nom_de_domaine || self.saisie_prend(f.logique, f.appuyee, f.texte) {
+        if self.saisie_prend(f.logique, f.appuyee, f.texte) {
             return;
         }
         if f.repetee && !self.la_repetition_passe(&f.raccourci) {
@@ -119,7 +118,7 @@ impl GlucoseApp {
     }
 
     /// **Les preneurs qui passent avant tout**, sans le `KeyEvent` de winit qui ne se
-    /// construit pas hors de la boucle : une question, puis les saisies du dock et de la bande.
+    /// construit pas hors de la boucle : une question, puis le champ qu'on tape (LIGNE-1).
     /// `texte` est ce que la composition du clavier a produit (un accent de touche morte).
     pub(crate) fn prendre_la_touche(
         &mut self,
@@ -132,12 +131,9 @@ impl GlucoseApp {
         self.touche_de_la_lecture(key, appuyee)
             || self.touche_de_la_question(key, appuyee, texte)
             || appuyee
-                && (self.touche_de_la_roue(key)
+                && (self.frapper_dans_un_champ(key, texte)
+                    || self.touche_de_la_roue(key)
                     || self.touche_de_l_ancrage(key)
-                    || self.frapper_au_pied(key)
-                    || self.frapper_dans_la_discussion(key, texte)
-                    || self.frapper_dans_le_champ(key)
-                    || self.frapper_le_nom_de_l_onglet(key)
                     || self.touche_du_temps(key))
     }
 

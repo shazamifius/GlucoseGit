@@ -14,7 +14,6 @@
 use crate::app::GlucoseApp;
 use crate::interactions::text_entry::TextEntry;
 use crate::ui::onglets::{cible, CibleOnglet, MenuDesOnglets, OngletTenu, TabButtonLayout};
-use winit::keyboard::{Key, NamedKey};
 
 impl GlucoseApp {
     /// **La rangée des onglets**, posée dans la fenêtre d'aujourd'hui — la même que le dessin.
@@ -94,30 +93,6 @@ impl GlucoseApp {
         self.ui.onglets.tenu = None;
         self.ui.onglets.renomme = Some((id.to_string(), TextEntry::new(nom)));
         self.sonder();
-    }
-
-    /// Une touche pendant qu'un onglet se renomme. Rend `true` si elle est consommée.
-    ///
-    /// `Entrée` valide, `Échap` renonce ; un raccourci valide ce qui est tapé et descend.
-    pub fn frapper_le_nom_de_l_onglet(&mut self, key: &Key) -> bool {
-        let Some((_, entree)) = self.ui.onglets.renomme.as_mut() else {
-            return false;
-        };
-        match key {
-            Key::Named(NamedKey::Escape) => self.ui.onglets.renomme = None,
-            Key::Named(NamedKey::Enter) => self.valider_le_renommage(),
-            _ if self.modifiers.control_key() || self.modifiers.alt_key() => {
-                self.valider_le_renommage();
-                return false;
-            }
-            autre => {
-                if !entree.editer(autre) {
-                    return false;
-                }
-            }
-        }
-        self.sonder();
-        true
     }
 
     /// **Pose le nom tapé** : un geste, s'il a changé et n'est pas vide. C'est aussi ce que fait

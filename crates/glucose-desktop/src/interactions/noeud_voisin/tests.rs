@@ -253,6 +253,7 @@ fn noeud_voisin_laisse_tab_aux_noms_qu_on_tape() {
             }
             1 => app.dock_manager.temps.nom = Some(TextEntry::default()),
             _ => {
+                app.dock_manager.toggle_tab(crate::dock::TabId::Domains);
                 app.dock_manager.domains.rename = Some(DomainRename {
                     domain_id: "d".into(),
                     entry: TextEntry::new("domaine"),

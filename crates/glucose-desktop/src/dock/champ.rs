@@ -229,7 +229,7 @@ impl Champ {
     }
 
     /// Ce caractère peut-il s'écrire dans ce champ ? Des chiffres, et la virgule d'une durée.
-    fn admet(self, c: char) -> bool {
+    pub fn admet(self, c: char) -> bool {
         c.is_ascii_digit() || (self.est_une_duree() && matches!(c, ',' | '.'))
     }
 
@@ -266,12 +266,11 @@ pub enum Saisie {
         jeu: f32,
         bouge: bool,
     },
-    /// La valeur se tape. `entiere` : toute la valeur est choisie, la première touche la
-    /// remplace.
+    /// La valeur se tape ; ouverte choisie en entier, la première touche la remplace.
     Frappe {
         champ: Champ,
+        // Une ligne par champ : le cliquet du clavier les lit une à une.
         entree: TextEntry,
-        entiere: bool,
     },
 }
 
@@ -350,8 +349,7 @@ impl DockManager {
         };
         self.champ = (!bouge).then(|| Saisie::Frappe {
             champ,
-            entree: TextEntry::new(champ.a_taper(champ.lire(self))),
-            entiere: true,
+            entree: TextEntry::new_choisi(champ.a_taper(champ.lire(self))),
         });
         true
     }
@@ -359,68 +357,41 @@ impl DockManager {
     /// **La valeur tapée devient celle du champ**, bornée ; une frappe qui n'est pas un nombre
     /// laisse la valeur d'avant.
     pub fn valider_le_champ(&mut self) {
-        if let Some(Saisie::Frappe { champ, entree, .. }) = self.champ.take() {
+        if let Some(Saisie::Frappe { champ, entree }) = self.champ.take() {
             if let Some(v) = champ.lu(entree.text()) {
                 champ.ecrire(self, v);
             }
         }
     }
 
-    /// **Une touche dans le champ qu'on tape** : elle est pour lui, toute — une lettre ne
-    /// doit pas devenir un raccourci. Rend vrai si une frappe était ouverte.
-    pub fn frapper_le_champ(&mut self, key: &Key) -> bool {
-        // Le panneau refermé emporte sa frappe : elle ne doit pas garder le clavier.
-        if self
-            .champ
-            .as_ref()
-            .is_some_and(|c| !self.is_open(c.champ().panneau()))
-        {
+    /// **Le panneau refermé emporte sa frappe** : elle ne doit pas garder le clavier.
+    pub fn oublier_le_champ_ferme(&mut self) {
+        let ferme = (self.champ.as_ref()).is_some_and(|c| !self.is_open(c.champ().panneau()));
+        if ferme {
             self.champ = None;
         }
-        let Some(Saisie::Frappe {
-            champ,
-            entree,
-            entiere,
-        }) = self.champ.as_mut()
-        else {
+    }
+
+    /// **Les touches qui sont au nombre** : les flèches montent et descendent d'un pas, `Tab` valide et passe au
+    /// suivant. Rend vrai si c'en était une.
+    pub fn touche_du_nombre(&mut self, key: &Key) -> bool {
+        let Some(Saisie::Frappe { champ, entree }) = self.champ.as_ref() else {
             return false;
         };
         let champ = *champ;
-        match key {
-            Key::Named(NamedKey::Enter) => self.valider_le_champ(),
+        let signe = match key {
             Key::Named(NamedKey::Tab) => {
                 self.valider_le_champ();
                 self.ouvrir_le_suivant(champ);
+                return true;
             }
-            Key::Named(NamedKey::Escape) => self.champ = None,
-            Key::Named(fleche @ (NamedKey::ArrowUp | NamedKey::ArrowDown)) => {
-                let signe = if *fleche == NamedKey::ArrowUp {
-                    1.0
-                } else {
-                    -1.0
-                };
-                let tape = champ.lu(entree.text());
-                let v = champ.cran(tape.unwrap_or(champ.lire(self)), signe);
-                if let Some(Saisie::Frappe {
-                    entree, entiere, ..
-                }) = self.champ.as_mut()
-                {
-                    (*entree, *entiere) = (TextEntry::new(champ.a_taper(v)), true);
-                }
-            }
-            // Une valeur choisie entière s'efface, ou se remplace, d'une touche.
-            Key::Named(NamedKey::Backspace | NamedKey::Delete) if *entiere => {
-                (*entree, *entiere) = (TextEntry::default(), false);
-            }
-            Key::Character(t) if t.chars().all(|c| champ.admet(c)) => {
-                if std::mem::take(entiere) {
-                    *entree = TextEntry::default();
-                }
-                entree.insert(t);
-            }
-            Key::Character(_) => {}
-            autre => *entiere &= !entree.editer(autre),
-        }
+            Key::Named(NamedKey::ArrowUp) => 1.0,
+            Key::Named(NamedKey::ArrowDown) => -1.0,
+            _ => return false,
+        };
+        let tape = champ.lu(entree.text()).unwrap_or(champ.lire(self));
+        let entree = TextEntry::new_choisi(champ.a_taper(champ.cran(tape, signe)));
+        self.champ = Some(Saisie::Frappe { champ, entree });
         true
     }
 
@@ -436,8 +407,7 @@ impl DockManager {
         if let Some(c) = suivant {
             self.champ = Some(Saisie::Frappe {
                 champ: c,
-                entree: TextEntry::new(c.a_taper(c.lire(self))),
-                entiere: true,
+                entree: TextEntry::new_choisi(c.a_taper(c.lire(self))),
             });
         }
     }

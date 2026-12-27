@@ -46,7 +46,7 @@ pub(crate) enum Cible {
     Tableau(Endroit),
     /// Le texte qu'on écrivait, par son identifiant.
     Saisie(String),
-    /// Le champ d'une question, ou la discussion ; et le titre de la question alors posée.
+    /// Le champ d'une question, la discussion ou une ligne ; et laquelle, question ou ligne.
     Champ(OuEcrire, Option<String>),
     /// La question du code, qui se remplit du code copié.
     Code,
@@ -251,6 +251,7 @@ impl GlucoseApp {
         let titre = match ou {
             OuEcrire::Question => (self.ui.question.as_ref()).map(|(q, _)| q.titre.clone()),
             OuEcrire::Discussion => None,
+            OuEcrire::Ligne => self.la_ligne().map(|l| format!("{l:?}")),
         };
         Cible::Champ(ou, titre)
     }

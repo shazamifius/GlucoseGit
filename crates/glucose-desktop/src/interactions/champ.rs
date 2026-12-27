@@ -5,7 +5,6 @@
 use crate::app::GlucoseApp;
 use crate::dock::champ::{champ_sous, Champ, Saisie};
 use crate::params::{Pointer, ScreenFrame};
-use winit::keyboard::Key;
 use winit::window::CursorIcon;
 
 impl GlucoseApp {
@@ -47,7 +46,7 @@ impl GlucoseApp {
     /// document dit — un geste chacune. Tenues, elles attendent qu'on les lâche : un glisser
     /// est un seul `Ctrl+Z` — seuls la frappe, sa validation et le lâcher appellent ceci, et
     /// jamais le glisser (fiche 68 : une garde de l'état « tenu » ici ne servait à rien).
-    fn pousser_les_durees(&mut self) {
+    pub(super) fn pousser_les_durees(&mut self) {
         let panneau = &self.dock_manager.storyboard;
         let Some(lecture) = &panneau.contenu.lecture else {
             return;
@@ -110,16 +109,6 @@ impl GlucoseApp {
             self.sonder();
         }
         tenu
-    }
-
-    /// Une touche pour le champ qu'on tape.
-    pub(crate) fn frapper_dans_le_champ(&mut self, key: &Key) -> bool {
-        let pris = self.dock_manager.frapper_le_champ(key);
-        if pris {
-            self.pousser_les_durees();
-            self.sonder();
-        }
-        pris
     }
 
     /// **Le curseur d'un champ** : `↔` sur un champ qu'on peut glisser, et tant qu'on le tient ;

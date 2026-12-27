@@ -26,7 +26,6 @@ use crate::dock::domains::{next_color, next_sigil, DomainIntent, DomainRename};
 use crate::interactions::text_entry::TextEntry;
 use glucose_core::store::agents::sigle_de;
 use glucose_core::store::DomainPatch;
-use winit::keyboard::{Key, NamedKey};
 
 mod connus;
 
@@ -257,52 +256,6 @@ impl GlucoseApp {
     }
 
     // ── Saisie du nom ───────────────────────────────────────────────────────
-
-    /// Traite une touche pendant qu'un nom de domaine est en cours de frappe.
-    ///
-    /// Rend `true` si la touche a été consommée. Un accord `Ctrl` ou `Alt` valide d'abord la
-    /// saisie puis laisse la touche descendre : sans cela, `Ctrl+S` serait impossible tant
-    /// qu'un nom est ouvert, exactement le piège que `text_edit` documente déjà. Elle arrive
-    /// d'une frappe ([`GlucoseApp::frapper`]), sans le `KeyEvent` de winit.
-    ///
-    /// Séparé parce qu'un `KeyEvent` ne se construit pas hors de la boucle d'événements — son
-    /// champ `platform_specific` est un type opaque propre à chaque plateforme. Tout ce qui
-    /// décide, décide ici, et se teste donc sans fenêtre (§ 7.1).
-    pub fn handle_domain_rename_input(&mut self, key: &Key) -> bool {
-        if self.dock_manager.domains.rename.is_none() {
-            return false;
-        }
-        if self.modifiers.control_key() || self.modifiers.alt_key() {
-            self.commit_domain_rename();
-            return false;
-        }
-        let consumed = self.edit_domain_name(key);
-        if consumed {
-            self.sonder();
-        }
-        consumed
-    }
-
-    /// Applique une touche au tampon de saisie. Séparée pour que l'aiguillage ci-dessus reste
-    /// une suite de décisions, sans corps de `match` (§ 1.7).
-    fn edit_domain_name(&mut self, key: &Key) -> bool {
-        let produces_text = !self.modifiers.control_key() && !self.modifiers.alt_key();
-        let Some(rename) = &mut self.dock_manager.domains.rename else {
-            return false;
-        };
-        match key {
-            Key::Named(NamedKey::Escape) => {
-                self.dock_manager.domains.rename = None;
-                true
-            }
-            Key::Named(NamedKey::Enter) => {
-                self.commit_domain_rename();
-                true
-            }
-            Key::Character(_) if !produces_text => false,
-            autre => rename.entry.editer(autre),
-        }
-    }
 
     /// **Valide le nom saisi.** Un nom vide est refusé : un domaine sans nom ne se distingue plus de
     /// ses voisins. **Un nom pris aussi** (DOM-4, la règle) : la saisie reste ouverte, et la question

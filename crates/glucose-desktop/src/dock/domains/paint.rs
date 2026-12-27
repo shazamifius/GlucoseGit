@@ -355,7 +355,7 @@ fn draw_entry(p: &Painter, pixmap: &mut PixmapMut, rect: WidgetRect, entry: &Tex
         p.brush.theme.border_accent,
         m.pad / 12.0,
     );
-    p.brush.saisie(pixmap, rect, entry, entry.est_choisi());
+    p.brush.saisie(pixmap, rect, entry);
 }
 
 /// Les cinq paliers de pondération.

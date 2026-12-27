@@ -34,7 +34,7 @@
 //! Le tampon d'Android est borné : le clavier ne tient que les alentours du curseur
 //! ([`fenetre`]), et chaque état lu se comprend dans la fenêtre où il a été écrit.
 
-mod champs;
+pub(crate) mod champs;
 mod fenetre;
 
 use super::keys::Command;

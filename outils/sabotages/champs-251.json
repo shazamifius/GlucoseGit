@@ -123,8 +123,8 @@
  {
   "nom": "251 — une valeur choisie se confie au clavier",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/champs.rs",
-  "avant": "let texte = if *entiere { \"\" } else { entree.text() };",
-  "apres": "let texte = entree.text();",
+  "avant": "match entree.est_choisi() {",
+  "apres": "match entree.est_choisi() && false {",
   "cmd": [
    "bash",
    "outils/borne.sh",

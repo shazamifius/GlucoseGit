@@ -38,6 +38,7 @@ mod glisse;
 pub mod grouper;
 mod ici;
 pub mod lecture;
+pub(crate) mod ligne;
 pub mod links;
 pub mod miroir_disque;
 pub mod mouse;

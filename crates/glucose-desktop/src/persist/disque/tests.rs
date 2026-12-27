@@ -439,9 +439,9 @@ fn test_un_jalon_se_nomme_et_se_relit() {
     let (mut app, chemin, _) = trois_gestes("jalon");
     app.agir_dans_le_temps(TempsIntent::CommencerAuPied);
     for c in "Avant la refonte".chars() {
-        assert!(app.frapper_au_pied(&Key::Character(c.to_string().into())));
+        assert!(app.frapper_dans_un_champ(&Key::Character(c.to_string().into()), None));
     }
-    assert!(app.frapper_au_pied(&Key::Named(NamedKey::Enter)));
+    assert!(app.frapper_dans_un_champ(&Key::Named(NamedKey::Enter), None));
     assert!(app.dock_manager.temps.nom.is_none());
     // Deux jalons : le Ctrl+S du début (enregistré), et celui qu'on vient de nommer.
     let jalons = &app.dock_manager.temps.jalons;

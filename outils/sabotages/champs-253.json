@@ -121,9 +121,9 @@
  },
  {
   "nom": "251 — Entrée ne valide plus le nom d'un jalon",
-  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "Key::Named(NamedKey::Enter) => self.poser_la_saisie(),",
-  "apres": "Key::Named(NamedKey::Enter) => {}",
+  "fichier": "crates/glucose-desktop/src/interactions/ligne.rs",
+  "avant": "Some(Frappe::Jalon) => self.poser_la_saisie(),",
+  "apres": "Some(Frappe::Jalon) => {}",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -121,9 +121,9 @@
  },
  {
   "nom": "204 — la barre d'espace n'écrit rien",
-  "fichier": "crates/glucose-desktop/src/interactions/text_entry.rs",
-  "avant": "Key::Named(NamedKey::Space) => self.insert(\" \"),",
-  "apres": "Key::Named(NamedKey::Space) => return false,",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "Self::Insert(\" \".into())",
+  "apres": "Self::Insert(String::new())",
   "cmd": [
    "bash",
    "outils/borne.sh",
