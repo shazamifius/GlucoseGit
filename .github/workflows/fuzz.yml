@@ -15,10 +15,26 @@ permissions:
   contents: read
 
 jobs:
+  # **Une tâche par fuzz** : à la file, ils dépassaient les 45 minutes, et aucune nuit n'a fini du 23 au 27/12. `fois` : combien de
+  # fois la suite. Un dessin importé coûte dix fois une lecture ; sa cible guidée (`excalidraw`, plus bas) le cherche aussi.
+  # **Trop long, un fuzz échoue** (`timeout`) : arrêté par GitHub, il était « annulé », et personne ne l'a vu pendant quatre jours.
   maison:
-    name: Le fuzz maison, une graine au hasard, la mémoire bornée
+    name: Le fuzz maison, ${{ matrix.fuzz.nom }}, une graine au hasard, la mémoire bornée
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        fuzz:
+          - { nom: les fichiers, fois: 3000, cible: "-p glucose-core --release --test fuzz_fichiers_suite", filtre: "-- --skip des_dessins_abimes" }
+          - { nom: les dessins importés, fois: 1500, cible: "-p glucose-core --release --test fuzz_fichiers_suite", filtre: des_dessins_abimes }
+          - { nom: la salle, fois: 3000, cible: "-p glucose-core --release --test fuzz_salle_suite", filtre: "" }
+          # Un document au hasard, chargé, dessiné sans écran, réenregistré (fiche 406) : vingt mille.
+          - { nom: le dessin, fois: 250, cible: "-p glucose-desktop --release --lib", filtre: fuzz_406 }
+    env:
+      FUZZ_TOURS: ${{ matrix.fuzz.fois }}
+      CIBLE: ${{ matrix.fuzz.cible }}
+      FILTRE: ${{ matrix.fuzz.filtre }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -36,35 +52,22 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
-      - name: "Compiler les fuzz (sans borne : rustc réserve large)"
-        run: |
-          cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite --no-run
-          cargo test -p glucose-desktop --release --lib --no-run
+      - name: "Compiler (sans borne : rustc réserve large)"
+        run: cargo test $CIBLE --no-run
 
-      - name: Les fuzz, sous 4 Gio de mémoire
+      - name: Le fuzz, sous 4 Gio de mémoire
         run: |
           set -eu
           graine=$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')
-          echo "Pour rejouer : FUZZ_GRAINE=$graine FUZZ_TOURS=3000 cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite"
+          echo "Pour rejouer : FUZZ_GRAINE=$graine FUZZ_TOURS=$FUZZ_TOURS cargo test $CIBLE $FILTRE"
           ulimit -v 4194304
-          FUZZ_GRAINE=$graine FUZZ_TOURS=3000 cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite
-
-      # Un document au hasard, chargé, dessiné sans écran, réenregistré (fiche 406). Un tour coûte
-      # ~50 ms (le dessin d'une image), contre quelques µs pour une lecture : 250 fois la suite,
-      # dix mille documents, un quart d'heure au plus.
-      - name: Le fuzz du dessin, sous 4 Gio de mémoire
-        run: |
-          set -eu
-          graine=$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')
-          echo "Pour rejouer : FUZZ_GRAINE=$graine FUZZ_TOURS=250 cargo test -p glucose-desktop --release --lib fuzz_406"
-          ulimit -v 4194304
-          # Un processus qui meurt (la mémoire, 🐞 177) ne dit pas son tour : chaque tour s'écrit
+          # Un processus qui meurt (la mémoire, 🐞 177) ne dit pas son tour : chaque tour du dessin s'écrit
           # d'abord dans ce fichier, montré en cas d'échec.
           trace="$RUNNER_TEMP/tour-du-dessin.txt"
           # Le temps se signale sans juger (fiche 411) : le tour le plus lent, au résumé de la nuit.
           lenteur="$RUNNER_TEMP/le-plus-lent.txt"
-          FUZZ_TRACE="$trace" FUZZ_LENTEUR="$lenteur" FUZZ_GRAINE=$graine FUZZ_TOURS=250 cargo test -p glucose-desktop --release --lib fuzz_406 || {
-            echo "Le dernier tour commencé :"; cat "$trace" || true; exit 1; }
+          FUZZ_TRACE="$trace" FUZZ_LENTEUR="$lenteur" FUZZ_GRAINE=$graine timeout 30m cargo test $CIBLE $FILTRE || {
+            [ ! -f "$trace" ] || { echo "Le dernier tour commencé :"; cat "$trace"; }; exit 1; }
           if [ -f "$lenteur" ]; then cat "$lenteur"; cat "$lenteur" >> "$GITHUB_STEP_SUMMARY"; fi
 
   # **Le fuzz guidé par la couverture** (decisions/28) : `cargo-fuzz` et libFuzzer, sous Rust
@@ -110,9 +113,11 @@ jobs:
           mkdir -p "fuzz/corpus/$CIBLE"
           cargo fuzz run --target x86_64-unknown-linux-gnu "$CIBLE" "fuzz/corpus/$CIBLE" "fuzz/graines/$CIBLE" -- -max_total_time=600 -rss_limit_mb=4096
 
-      - name: Le fichier qui a fait tomber la cible
-        if: failure()
+      # Aussi celui qu'elle a lu trop lentement (`slow-unit`), qui ne la fait pas tomber.
+      - name: Le fichier qui a fait tomber la cible, ou l'a ralentie
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fuzz-${{ matrix.cible }}
           path: fuzz/artifacts/
+          if-no-files-found: ignore

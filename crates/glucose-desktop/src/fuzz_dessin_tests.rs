@@ -317,7 +317,14 @@ fn tour(projet: &Project, focus: Option<&str>, vue: Viewport, app: &mut GlucoseA
     travail_tenu(app);
     persist::decode_document(&persist::encode_document(&app.store.project))
         .expect("ce que l'application garde se rouvre");
-    // Ce que l'explorateur de fichiers en montrerait (MINIATURE-2, fiche 518).
+}
+
+/// **Une miniature construit un moteur entier**, douze fois le prix d'un tour : à chaque document, la nuit ne finissait plus. Au
+/// dixième, elle en prend la moitié, et en montre deux mille.
+const UNE_MINIATURE_SUR: usize = 10;
+
+/// Ce que l'explorateur de fichiers montrerait de ce document (MINIATURE-2).
+fn en_miniature(projet: &Project) {
     let _ = du_projet(projet.clone(), &Objets::nouveau(), 64, Instant::now());
 }
 
@@ -435,6 +442,13 @@ fn jouer(depart: u64, battements: &Sender<(usize, String)>) {
             tour(&projet, focus.as_deref(), vue, &mut app)
         }));
         durees.push(debut.elapsed());
+        let issue = issue.and_then(|()| {
+            catch_unwind(AssertUnwindSafe(|| {
+                if n % UNE_MINIATURE_SUR == 0 {
+                    en_miniature(&projet);
+                }
+            }))
+        });
         if let Err(e) = issue {
             let msg = e
                 .downcast_ref::<String>()

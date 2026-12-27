@@ -9,6 +9,15 @@ SHA="$1"; SORTIE="$2"; WORKFLOW="${3:-ci.yml}"
 # Le jeton : celui de l'environnement (`GH_TOKEN=… bash outils/suivre_ci.sh …`), ou celui de l'adresse du dépôt.
 T=${GH_TOKEN:-$(git remote get-url origin | sed -n 's#https://\([^@]*\)@github.com.*#\1#p' | sed 's/^[^:]*://')}
 api() { curl -s -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/shazamifius/GlucoseGit/$1"; }
+# **La dernière nuit du Fuzz** se dit avec chaque suivi : quatre nuits « annulées » sont passées sans que personne le sache.
+nuit() {
+  api "actions/workflows/fuzz.yml/runs?event=schedule&status=completed&per_page=1" | python3 -c "
+import json,sys
+r=json.load(sys.stdin).get('workflow_runs')
+bien=r and r[0]['conclusion']=='success'
+print('Fuzz de la nuit :', (r[0]['created_at'][:10], r[0]['conclusion'], 'run', r[0]['id']) if r else 'aucune', '' if bien else '— À REGARDER')
+"
+}
 for i in $(seq 1 120); do
   RUN=$(api "actions/workflows/$WORKFLOW/runs?head_sha=$SHA&per_page=1" | python3 -c "import json,sys; r=json.load(sys.stdin)['workflow_runs']; print(r[0]['id'], r[0]['status'], r[0]['conclusion']) if r else print('')")
   if [ -n "$RUN" ]; then
@@ -21,7 +30,7 @@ for j in d['jobs']:
     print(j['name'], '|', j['status'], j['conclusion'], '| etapes en echec:', rate, '| id', j['id'])
 " > "$SORTIE"
     echo "run $ID $ETAT $3" >> "$SORTIE"
-    [ "$ETAT" = "completed" ] && exit 0
+    [ "$ETAT" = "completed" ] && { nuit | tee -a "$SORTIE"; exit 0; }
   fi
   sleep 60
 done
