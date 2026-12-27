@@ -118,5 +118,35 @@
    "--",
    "regard_404"
   ]
+ },
+ {
+  "nom": "404 : l'onglet regardé s'écrit dans le document",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/regard.rs",
+  "avant": "                .preter_un_tableau(v.passe.board(&choisi).cloned());",
+  "apres": "                .project\n                .boards\n                .extend(v.passe.board(&choisi).cloned());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "regard_404"
+  ]
+ },
+ {
+  "nom": "404 : l'onglet regardé reste dans le document au retour",
+  "fichier": "crates/glucose-core/src/store/prete.rs",
+  "avant": "            self.prete = tableau;",
+  "apres": "            self.project.boards.extend(self.prete.take());\n            self.prete = tableau;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "regard_404"
+  ]
  }
 ]

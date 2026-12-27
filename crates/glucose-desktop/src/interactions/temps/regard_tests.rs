@@ -162,3 +162,76 @@ fn regard_404_le_passe_se_lit_de_la_meme_main() {
     assert_eq!(passe.proprietaire.as_deref(), Some("k1"));
     assert_eq!(passe.appareil, app.store.appareil);
 }
+
+/// **Le fichier est le même qu'on ait regardé ou non** : chaque moment du passé, chaque tableau supprimé où l'on se promène, un
+/// `Ctrl+S` au milieu du regard ; fermé puis rouvert, c'est le présent, à l'octet près de celui qu'on n'a fait qu'enregistrer.
+#[test]
+fn regard_404_regarder_puis_enregistrer_ne_change_pas_le_fichier() {
+    let dossier = Dossier::nouveau("regard-404-fichier");
+    let (mut app, reste, _) = onglet_supprime(&dossier);
+    poser(&mut app, &reste, "rangé");
+    (app.store
+        .ranger_dans_un_dossier_neuf(&reste, "dossier", &["rangé"]))
+    .expect("rangé");
+    app.consigner();
+    let id = app.store.board(&reste).expect("lui").folders[0].id.clone();
+    app.store.remove_folders(&reste, &[&id]);
+    app.consigner();
+    let origine = dossier.join("origine.glucose");
+    app.save_to(origine.clone());
+    assert!(app.fermer_le_document());
+    drop(app);
+
+    let passer = |nom: &str, regarder: bool| {
+        let chemin = dossier.join(nom);
+        std::fs::copy(&origine, &chemin).expect("copié");
+        let mut app = GlucoseApp::new();
+        app.habiter(&dossier);
+        app.open_from(chemin.clone());
+        if regarder {
+            app.basculer_la_machine();
+            let mut supprimes = 0;
+            for k in 0..gestes(&app) {
+                app.voir_le_geste(k);
+                let tableaux: Vec<_> = app
+                    .vu()
+                    .project
+                    .boards
+                    .iter()
+                    .map(|b| b.id.clone())
+                    .collect();
+                for t in tableaux.iter().filter(|t| **t != reste) {
+                    assert!(app.regarder_le_tableau(t));
+                    let vue = app.store.viewport();
+                    let loin = Viewport {
+                        x: 90.0,
+                        scale: 3.0,
+                        ..vue
+                    };
+                    app.store.set_viewport(t, loin);
+                    app.suivre_la_camera_du_passe();
+                    supprimes += 1;
+                }
+                app.consigner();
+            }
+            assert!(
+                supprimes > 2,
+                "l'onglet et le dossier se sont vus : {supprimes}"
+            );
+            assert!(app.disque.voyage.is_some(), "on y est encore");
+        }
+        app.save_project();
+        assert!(app.fermer_le_document());
+        drop(app);
+        let mut relu = GlucoseApp::new();
+        relu.habiter(&dossier);
+        relu.open_from(chemin.clone());
+        let projet = relu.store.project.clone();
+        assert!(relu.fermer_le_document());
+        (projet, std::fs::read(&chemin).expect("lu"))
+    };
+    let (sans, octets_sans) = passer("sans.glucose", false);
+    let (avec, octets_avec) = passer("avec.glucose", true);
+    assert_eq!(avec, sans);
+    assert!(octets_avec == octets_sans, "à l'octet près");
+}
