@@ -48,11 +48,13 @@ temps() {
 ouvrir() { until [ "$(images || true)" -gt 0 ] 2>/dev/null; do sleep 0.05; done; echo "première image : $(($(ms) - t0)) ms"; calme 80; }
 aller_retour() { for x in "1500 700 400 300" "400 300 1500 700" "1500 300 400 800" "400 800 1500 300"; do set -- $x; G glisser "$1" "$2" "$3" "$4" 700 125; sleep 0.75; done; }
 glisser() { G aller 1500 700; sleep 0.3; G milieu-presser; sleep 0.2; aller_retour; G milieu-relacher; nettes; sleep 0.5; }
-# Le geste, puis l'attente : combien de temps après lui la dernière photo de l'écran est encore floue.
+# Le geste, puis l'attente : combien de temps après lui la dernière photo de l'écran est encore floue. Une seconde et demie sans image
+# neuve finit aussi l'attente, et le temps s'arrête à la dernière : sans carte, son compteur ne redescend jamais.
 nettes() {
-  local d z; d=$(ms); for _ in $(seq 300); do
-    z=$(grep -a 'frame #' "$T" | tail -1 | grep -oaE '(textures_perimees|textures_trous|photos_en_chemin|vign_perimees|vign_attente|vign_atelier)=[1-9]'); [ -n "$z" ] || break; sleep 0.05
-  done; echo $(($(ms) - d)) > "$D/nettes.txt"
+  local d f z n a=-1 rien=0; d=$(ms); f=$d; for _ in $(seq 300); do
+    z=$(grep -a 'frame #' "$T" | tail -1 | grep -oaE '(textures_perimees|textures_trous|photos_en_chemin|vign_perimees|vign_attente|vign_atelier)=[1-9]'); [ -n "$z" ] || { f=$(ms); break; }
+    n=$(images); if [ "$n" = "$a" ]; then rien=$((rien + 1)); [ $rien -lt 30 ] || break; else a=$n; rien=0; f=$(ms); fi; sleep 0.05
+  done; echo $((f - d)) > "$D/nettes.txt"
 }
 molette() { G molette "$1" 50; sleep 1.2; nettes; sleep 1.5; }
 mot() { G porte poser-texte id=mesure-mot texte="Un mot, pour l'enregistrement." > "$D/mot.txt" 2>&1; calme 20; }

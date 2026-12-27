@@ -164,6 +164,29 @@ fn test_395_une_montee_que_rien_ne_demande_s_arrete() {
     assert!(banc.scene.montees.is_empty());
 }
 
+/// **Le niveau qui montait devient le repli d'un plus fin** : il est encore demandé, donc gardé ; ses rangées ne passent pas pour
+/// celles du plus fin.
+#[test]
+fn test_395_un_autre_niveau_recommence_sa_montee() {
+    let Some(mut banc) = Banc::ouvrir(&[1, 2, 4]) else {
+        crate::present::banc_gpu::sans_carte();
+        return;
+    };
+    let net = banc.d_un_coup(1);
+    banc.une_image(&[demande(2)], Duration::ZERO);
+    banc.une_image(&[demande(2)], Duration::ZERO);
+    assert_eq!(banc.scene.montees.len(), 1, "aveugle : rien ne montait");
+    let plus_fin = APoser {
+        repli: Some(Box::new(demande(2))),
+        ..demande(1)
+    };
+    let mut vu = Vec::new();
+    for _ in 0..=2 * MORCEAUX {
+        vu = banc.une_image(std::slice::from_ref(&plus_fin), Duration::ZERO);
+    }
+    assert!(vu == net, "la photo entière, sans couture");
+}
+
 /// Deux grandes photos et une petite carte : chacune finit, une texture par image.
 #[test]
 fn test_395_tout_finit_meme_sans_temps() {

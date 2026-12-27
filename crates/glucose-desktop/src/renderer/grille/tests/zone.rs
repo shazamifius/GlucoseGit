@@ -62,3 +62,38 @@ fn test_401_le_focus_cache_aussi_dans_les_tuiles() {
         "sa voisine cachée se voit"
     );
 }
+
+/// Une photo pas encore décodée ne retient que sa tuile : les autres se gardent dès cette image.
+#[test]
+fn test_401_une_photo_en_chemin_ne_retient_que_sa_tuile() {
+    let gardees = |en_chemin: bool| {
+        let (mut store, mut renderer) = document(vue(0.0, 0.0, 1.0));
+        if en_chemin {
+            let board = store.project.active_board_id.clone();
+            let mut img = glucose_core::types::BoardImage::new("tard", 400.0, 320.0, 60.0, 40.0);
+            img.src = Some("tard.png".to_string());
+            store.add_image(&board, img);
+            store.clear_selection();
+            renderer.sync_spatial_index(&store);
+        }
+        une_image(&mut renderer, &store, Cadrage::plein());
+        renderer.tuiles.peintes()
+    };
+    let toutes = gardees(false);
+    assert!(toutes > 1, "l'épreuve veut plusieurs tuiles : {toutes}");
+    assert_eq!(gardees(true), toutes - 1);
+}
+
+/// Une région ne peint que les tuiles qu'elle touche ; le reste attend l'image entière.
+#[test]
+fn test_401_une_region_laisse_les_autres_tuiles() {
+    let (store, mut renderer) = document(vue(0.0, 0.0, 1.0));
+    une_image(&mut renderer, &store, bande());
+    let bande = renderer.tuiles.peintes();
+    une_image(&mut renderer, &store, Cadrage::plein());
+    let toutes = renderer.tuiles.peintes();
+    assert!(
+        0 < bande && bande < toutes,
+        "la région : {bande}, l'écran entier : {toutes}"
+    );
+}
