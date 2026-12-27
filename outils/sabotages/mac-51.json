@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "51 : une copie du système se croit rangée",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/installation.rs",
+  "avant": "        (!application_mac::est_une_copie_du_systeme(exe))\n            .then(",
+  "apres": "        true\n            .then(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mac_51"
+  ]
+ },
+ {
+  "nom": "51 : elle ne dit plus de la glisser",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/installation.rs",
+  "avant": "            false if application_mac::est_une_copie_du_systeme(exe) => Self::PasRangee,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mac_51"
+  ]
+ },
+ {
+  "nom": "51 : un programme nu passe pour une application",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/application_mac.rs",
+  "avant": ".filter(|d| d.ends_with(\"Contents/MacOS\"))?",
+  "apres": "?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mac_51"
+  ]
+ }
+]

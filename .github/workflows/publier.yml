@@ -316,9 +316,40 @@ jobs:
             ${{ runner.temp }}/publie/dependances-android.txt
           if-no-files-found: error
 
+  # Bâtie, puis ouverte et utilisée sur quatre Mac : ce qui se publie est le fichier qui a passé cet essai.
+  mac:
+    needs: garde
+    uses: ./.github/workflows/mac-essai.yml
+    with:
+      version: ${{ inputs.version }}
+
+  # Aucun Mac ne voit la clé : elle signe ici le fichier déjà essayé.
+  mac-signe:
+    name: Mac, signé par la clé de Glucose
+    needs: mac
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mac
+          path: ${{ runner.temp }}/publie
+      - name: Signer par la clé de Glucose
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          MOT_DE_PASSE: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] || { echo "::error::le secret TAURI_SIGNING_PRIVATE_KEY manque"; exit 1; }
+          cd "$RUNNER_TEMP/publie"
+          npx --yes "$SIGNATAIRE" signer sign --password "$MOT_DE_PASSE" "Glucose_${VERSION}_mac.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mac-signature
+          path: ${{ runner.temp }}/publie/*.sig
+          if-no-files-found: error
+
   manifeste:
     name: Le latest.json, et le brouillon
-    needs: [windows, linux, android]
+    needs: [windows, linux, android, mac-signe]
     runs-on: windows-latest
     permissions:
       contents: write
@@ -372,6 +403,7 @@ jobs:
             ${{ runner.temp }}/publie/Glucose*.deb
             ${{ runner.temp }}/publie/Glucose*.rpm
             ${{ runner.temp }}/publie/Glucose*.apk
+            ${{ runner.temp }}/publie/Glucose*_mac.zip
           sbom-path: ${{ runner.temp }}/publie/Glucose_${{ inputs.version }}_sbom.spdx.json
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

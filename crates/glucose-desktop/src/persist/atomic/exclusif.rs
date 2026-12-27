@@ -40,6 +40,17 @@ pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
     sinon_par_un_lien(fait, &[libc::ENOTSUP, libc::EINVAL], source, path)
 }
 
+/// Les deux noms changent de fichier ensemble (`RENAME_SWAP`, 10.12) ; un disque qui ne le sait pas refuse, et rien ne bouge.
+#[cfg(target_os = "macos")]
+pub(super) fn echanger(a: &Path, b: &Path) -> io::Result<()> {
+    let (de, vers) = (chaine_c(a)?, chaine_c(b)?);
+    // SAFETY: deux chaînes C terminées par un zéro, qui vivent pendant tout l'appel.
+    match unsafe { libc::renamex_np(de.as_ptr(), vers.as_ptr(), libc::RENAME_SWAP) } {
+        0 => Ok(()),
+        _ => Err(io::Error::last_os_error()),
+    }
+}
+
 /// Les autres Unix : le lien dur, directement.
 #[cfg(all(
     unix,

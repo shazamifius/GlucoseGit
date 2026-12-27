@@ -90,6 +90,7 @@ fn ouvrir(
     // « Fermer la porte » touché dans la notification de la garde (🐞 141, fiche 376).
     crate::plateforme::garde::brancher(reveil_de(&event_loop));
     app.retrouver_le_travail(document);
+    app.dire_de_la_ranger();
     // Après la reprise, dont les messages passeraient devant celui-ci (MOTEUR-1).
     ecarter_le_moteur_tombe(&mut app, dossier);
     brancher_les_reveils(&mut app, &event_loop);

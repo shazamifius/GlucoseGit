@@ -276,6 +276,13 @@ impl GlucoseApp {
         ));
     }
 
+    /// **Sur un Mac, ouverte sans avoir été rangée**, elle ne pourra pas se remplacer : elle le dit en s'ouvrant.
+    pub(crate) fn dire_de_la_ranger(&mut self) {
+        if self.lancement.mis_a_jour_ailleurs == Some(Ailleurs::PasRangee) {
+            self.ui.ajouter_au_toast(Ailleurs::PasRangee.quoi_faire());
+        }
+    }
+
     /// **La seule voix de la mise à jour** : un toast, pour tout ce qu'elle a à dire.
     fn dire_la_mise_a_jour(&mut self, message: String) {
         self.ui.show_toast(format!("Mise à jour : {message}"));

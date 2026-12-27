@@ -162,10 +162,18 @@ fn signatures(fichiers: &[&str]) -> Result<(), String> {
     Ok(())
 }
 
+/// Le Mac de cette puce.
+fn mac(puce: &str) -> (String, Vec<Installation>) {
+    (
+        plateforme_de("macos", puce),
+        vec![Installation::Mac(PathBuf::new())],
+    )
+}
+
 /// Les formes d'installation de chaque plateforme, dans l'ordre de Tauri. La première est aussi
 /// ce que sert la clé de la plateforme seule — l'installeur NSIS, l'AppImage qui marche sur tout
 /// Linux —, pour un programme de mise à jour qui ne sait pas comment il est installé.
-fn formes() -> [(String, Vec<Installation>); 4] {
+fn formes() -> [(String, Vec<Installation>); 6] {
     [
         (plateforme_de("windows", "x86_64"), vec![Installation::Nsis]),
         (
@@ -179,6 +187,9 @@ fn formes() -> [(String, Vec<Installation>); 4] {
         // Un seul APK porte les deux processeurs des téléphones (MAJ-ANDROID-1, fiche 58).
         (plateforme_de("android", "aarch64"), vec![Installation::Apk]),
         (plateforme_de("android", "arm"), vec![Installation::Apk]),
+        // Une seule application porte les deux puces des Mac.
+        mac("aarch64"),
+        mac("x86_64"),
     ]
 }
 
@@ -200,6 +211,12 @@ fn manifeste(fichier: &Path, version: &str) -> Result<(), String> {
         let generique = formes[0].extension();
         for forme in &formes {
             let [la_sienne, la_plateforme] = forme.cles(&plateforme);
+            // Le Glucose Tauri du Mac lit la clé de sa plateforme seule, et n'ouvrirait pas cette archive : elle n'y est pas.
+            if matches!(forme, Installation::Mac(_)) {
+                une_entree(&texte, &la_sienne, &attendue, &prefixe, generique, dossier)?;
+                vues.push(la_sienne);
+                continue;
+            }
             for (cle, extension) in [(la_sienne, forme.extension()), (la_plateforme, generique)] {
                 if !vues.contains(&cle) {
                     une_entree(&texte, &cle, &attendue, &prefixe, extension, dossier)?;

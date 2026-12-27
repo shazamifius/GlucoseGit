@@ -15,9 +15,12 @@
 //!   « poser » l'APK, c'est le **confier à l'installeur du système**
 //!   ([`crate::plateforme::installation`]) — qui remplace Glucose lui-même. Rien à relancer.
 //!
+//! * **Mac** : l'application, un dossier, échangée d'un bloc avec la suivante ([`super::application_mac`]).
+//!
 //! Un Glucose installé autrement — par NixOS, qui le met à jour lui-même ; lancé par `cargo run`
 //! — n'a pas d'installation : il ne se propose aucune mise à jour qu'il ne saurait pas poser.
 
+use super::application_mac;
 use std::path::{Path, PathBuf};
 
 /// Le désinstalleur que l'installeur Windows écrit à côté de `glucose.exe`.
@@ -36,10 +39,17 @@ pub enum Installation {
     Rpm(PathBuf),
     /// Android : un APK, que le système installe à la place de Glucose.
     Apk,
+    /// Mac : cette application.
+    Mac(PathBuf),
     /// Dans le magasin de Nix, une version publiée (fiche 530) : Glucose y dit la suivante, et Nix
     /// seul la pose.
     Nix,
 }
+
+/// Ce que lit la personne qui ouvre Glucose depuis Téléchargements, sur un Mac.
+pub const GLISSE_MOI: &str =
+    "Glisse Glucose dans le dossier Applications, puis ouvre-le de là : il se mettra à jour tout \
+                              seul. Ton travail te suit.";
 
 /// Où Nix range tout ce qu'il pose.
 const MAGASIN_DE_NIX: &str = "/nix/store";
@@ -50,6 +60,8 @@ const MAGASIN_DE_NIX: &str = "/nix/store";
 pub enum Ailleurs {
     /// Dans le magasin de Nix.
     Nix,
+    /// Sur un Mac, ouverte sans avoir été rangée : le système la lance d'une copie.
+    PasRangee,
     /// Une construction de travail, un système sans installeur.
     Autre,
 }
@@ -59,6 +71,7 @@ impl Ailleurs {
     pub fn de(exe: &Path) -> Self {
         match exe.starts_with(MAGASIN_DE_NIX) {
             true => Self::Nix,
+            false if application_mac::est_une_copie_du_systeme(exe) => Self::PasRangee,
             false => Self::Autre,
         }
     }
@@ -72,6 +85,7 @@ impl Ailleurs {
     pub fn en_bref(self) -> &'static str {
         match self {
             Self::Nix => "Mises à jour : par Nix, qui a installé ce Glucose.",
+            Self::PasRangee => "Mises à jour : dès que Glucose sera dans Applications.",
             Self::Autre => "Mises à jour : à la main, ce Glucose ne se remplace pas lui-même.",
         }
     }
@@ -83,6 +97,7 @@ impl Ailleurs {
                 "C'est Nix qui met ce Glucose à jour. Lancé par « nix run », ajoute « --refresh » : \
                  sans lui, Nix peut redonner pendant une heure le code qu'il a déjà pris."
             }
+            Self::PasRangee => GLISSE_MOI,
             Self::Autre => {
                 "Ce Glucose ne se remplace pas lui-même et ne cherche aucune version : la plus \
                  neuve se prend sur sa page GitHub."
@@ -99,6 +114,10 @@ impl Installation {
         }
         if cfg!(windows) {
             return Self::de_windows(&std::env::current_exe().ok()?);
+        }
+        if cfg!(target_os = "macos") {
+            let exe = std::env::current_exe().ok()?;
+            return Self::de_mac(&exe);
         }
         if !cfg!(target_os = "linux") {
             return None;
@@ -134,6 +153,13 @@ impl Installation {
         (!version.de_travail()).then_some(Self::Nix)
     }
 
+    /// **Sur un Mac, l'application qui porte ce programme** ; lancée d'une copie du système, elle ne se remplace pas.
+    fn de_mac(exe: &Path) -> Option<Self> {
+        (!application_mac::est_une_copie_du_systeme(exe))
+            .then(|| application_mac::de(exe).map(Self::Mac))
+            .flatten()
+    }
+
     /// **Glucose sait-il se remplacer lui-même ?** Sinon, il dit quoi faire.
     pub fn se_remplace(&self) -> bool {
         *self != Self::Nix
@@ -160,6 +186,7 @@ impl Installation {
             Self::Deb(_) | Self::Nix => "deb",
             Self::Rpm(_) => "rpm",
             Self::Apk => "apk",
+            Self::Mac(_) => "zip",
         }
     }
 
@@ -171,6 +198,7 @@ impl Installation {
             Self::Deb(_) | Self::Nix => ".deb",
             Self::Rpm(_) => ".rpm",
             Self::Apk => ".apk",
+            Self::Mac(_) => ".zip",
         }
     }
 
@@ -196,6 +224,7 @@ impl Installation {
                 en_administrateur(programme, installeur, signature)
             }
             Self::Apk => crate::plateforme::installation::confier(installeur),
+            Self::Mac(app) => application_mac::poser(installeur, app),
             Self::Nix => Err("Nix pose lui-même les versions de Glucose".to_string()),
         }
     }
@@ -209,6 +238,7 @@ impl Installation {
             Self::AppImage(programme) | Self::Deb(programme) | Self::Rpm(programme) => {
                 Some((programme.clone(), &[]))
             }
+            Self::Mac(app) => Some((application_mac::son_programme(app), &[])),
             Self::Apk | Self::Nix => None,
         }
     }
@@ -322,6 +352,24 @@ mod tests {
         assert!(!nix.se_remplace() && nix.poser(Path::new("g.deb"), "").is_err());
         assert_eq!(nix.relance(Path::new("g.deb")), None);
         assert!(Installation::Apk.se_remplace());
+    }
+
+    /// **Sur un Mac** : l'application rangée se remplace et se relance ; la copie du système dit de la glisser.
+    #[test]
+    fn mac_51_rangee_elle_se_remplace_sinon_elle_le_dit() {
+        let exe = Path::new("/Applications/Glucose.app/Contents/MacOS/glucose");
+        let mac = Installation::de_mac(exe).expect("rangée");
+        assert!(mac.se_remplace());
+        assert_eq!(mac.cles("darwin-aarch64")[0], "darwin-aarch64-zip");
+        let relancee = mac.relance(Path::new("g.zip")).map(|r| r.0);
+        assert_eq!(relancee.as_deref(), Some(exe));
+        let copie =
+            "/private/var/folders/x/T/AppTranslocation/1/d/Glucose.app/Contents/MacOS/glucose";
+        assert_eq!(Installation::de_mac(Path::new(copie)), None);
+        assert_eq!(Ailleurs::de(Path::new(copie)).quoi_faire(), GLISSE_MOI);
+        assert_eq!(Installation::de_mac(Path::new("/x/glucose-desktop")), None);
+        let ailleurs = "/Applications/Glucose.app/Contents/Resources/glucose";
+        assert_eq!(Installation::de_mac(Path::new(ailleurs)), None);
     }
 
     /// **Sous Android, l'APK et ses clés** (MAJ-ANDROID-1) : `android-aarch64-apk`, puis la

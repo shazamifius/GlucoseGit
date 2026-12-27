@@ -51,10 +51,12 @@ default:
 }
 S
 swiftc -o "$D/main" "$D/main.swift" 2>&1 | grep error
-# Pose un texte à cette hauteur, et y écrit ces mots.
+# Écrit ces mots à cet endroit. Le premier clic amène la question du journal technique, à chaque ouverture tant qu'on n'y a pas
+# répondu : elle se referme sans réponse, et rien ne part.
 ecrire() {
-  "$D/main" taper t; sleep 1; "$D/main" clic 600 "$2"; sleep 1; capture "$3-pose"
-  "$D/main" taper "$1"; sleep 1; capture "$3-tape"; "$D/main" echap; sleep 6
+  "$D/main" clic 700 600; sleep 2; "$D/main" echap; sleep 1
+  "$D/main" taper t; sleep 1; "$D/main" clic "$2" "$3"; sleep 1
+  "$D/main" taper "$1"; sleep 1; capture "$1"; "$D/main" echap; sleep 6
 }
 
 dire "# $(sw_vers -productVersion), $(uname -m)"
@@ -65,14 +67,12 @@ montrer codesign -dv "$A"; codesign --verify --strict "$A" 2>> "$R"; juger $? "l
 
 dire "## Ouverte, un texte écrit"
 touch "$D/avant"; ouvrir "$A" ouverte; tourne "$A"; juger $? "elle s'ouvre"
-# Le premier clic amène la question du journal technique : elle se referme sans réponse, et rien ne part.
-"$D/main" clic 700 600; sleep 2; capture question; "$D/main" echap; sleep 1
-ecrire motsdumac 520 premier; fermer "$A"
+ecrire motsdumac 600 520; fermer "$A"
 F=$(ecrit motsdumac); [ -n "$F" ]; juger $? "le texte est dans son fichier ${F:-}"
 
 dire "## Rouverte, un autre à la suite"
 ouvrir "$A" rouverte; tourne "$A"; juger $? "elle se rouvre"
-ecrire encore 760 second; fermer "$A"
+ecrire encore 300 540; fermer "$A"
 [ -n "$F" ] && grep -qa motsdumac "$F" && grep -qa encore "$F"; juger $? "le même document porte les deux textes"
 
 dire "## Remplacée par la suivante"
@@ -80,8 +80,11 @@ rm -rf "$A"; deballer "$A"; ouvrir "$A" suivante; tourne "$A"; juger $? "elle s'
 
 dire "## Venue d'internet"
 spctl --status 2>&1 | grep -q enabled; juger $? "la garde d'Apple est en marche"
+# En français : la page de téléchargement cite cette phrase mot pour mot.
+defaults write -g AppleLanguages -array fr-FR; defaults write -g AppleLocale fr_FR; killall cfprefsd CoreServicesUIAgent 2> /dev/null; sleep 2
 X=$D/internet/Glucose.app; deballer "$X"; d_internet "$X"; ouvrir "$X" internet
-MOTS=$(mots_d_apple); dire "- ce qu'Apple dit : $(echo "$MOTS" | head -c 400)"
+# La fenêtre d'Apple met parfois une demi-minute à venir.
+for _ in 1 2 3 4 5 6; do MOTS=$(mots_d_apple); [ -n "$MOTS" ] && break; sleep 5; done; capture internet; dire "- ce qu'Apple dit : $([ -n "$MOTS" ] && echo "$MOTS" | head -c 400 || echo "pas lu sur cette machine, voir la capture")"
 ! tourne "$X"; juger $? "elle attend l'accord de la personne"
 ! { echo "$MOTS"; spctl --assess --type execute -vv "$X" 2>&1; } | grep -qiE "damaged|endommag|invalid"; juger $? "rien ne la dit endommagée"
 fermer "$X"

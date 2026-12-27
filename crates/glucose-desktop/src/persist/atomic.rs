@@ -169,6 +169,13 @@ pub fn renommer_sans_ecraser(source: &Path, path: &Path) -> std::io::Result<()> 
     sync_parent(path)
 }
 
+/// **Deux dossiers échangent leur place**, d'un seul geste : aucun instant où l'un des deux noms manque.
+#[cfg(target_os = "macos")]
+pub fn echanger(a: &Path, b: &Path) -> std::io::Result<()> {
+    exclusif::echanger(a, b)?;
+    sync_parent(b)
+}
+
 /// **Le voisin, déjà écrit et poussé sur le disque, prend la place de `path`** (l'allègement,
 /// fiche 331) : celui qui l'a écrit l'a aussi relu et comparé ; il ne reste qu'à renommer, puis
 /// à pousser l'entrée du dossier.
