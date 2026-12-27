@@ -11,6 +11,7 @@
 #   GLUCOSE_EXE=<binaire> [EXE_A=… EXE_B=…] bash outils/pilote/essai_mots_410.sh <dossier neuf>
 #
 # Les quatre scènes se jouent ensemble, chacune ses deux Glucose et sa salle : une minute environ. `SCENE=2` : elle seule.
+# `SCENE=4 ECRAN_A=1080x2400 ECHELLE_A=2.75 OU_A="…" ONGLET_A="…"` : A sur un écran de téléphone (où sont son texte, son onglet).
 # `PORTS=8931` : à côté d'un autre essai. Chacune lance son relais local (8841, 8851, 8861, 8871 ; +1, la ligne de B ; +2, celle de A). 1920 × 1080.
 set -u
 D=$(realpath -m "$1"); ICI=$(cd "$(dirname "$0")" && pwd); [ -e "$D" ] && { echo "$D existe déjà : un dossier neuf" >&2; exit 2; }
@@ -29,6 +30,7 @@ attendre() { for _ in $(seq 24); do "$@" && { echo oui; return; }; sleep 0.5; do
 collaborer() { "$1" ctrlmaj p; sleep 0.8; "$1" taper collaborer; sleep 0.8; "$1" touche Return; sleep 1.5
   for _ in $(seq 1 "$2"); do "$1" touche Tab; sleep 0.3; done; "$1" touche Return; }
 demarrer() { local n=$((PORT + 2)); [ "$1" = B ] && n=$((PORT + 1))
+  [ "$1" = A ] && export PILOTE_ECRAN=${ECRAN_A:-1920x1080} PILOTE_ECHELLE=${ECHELLE_A:-1}
   "$1" demarrer "$D/${1,,}" "$D/${1,,}1" GLUCOSE_RELAIS="http://127.0.0.1:$n" DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null 2>&1; sleep 4; }
 noeuds() { local c="$D/$1.copie"; cp "$(ls -t "$D/${1,,}"/state/glucose/brouillons/*.glucose | head -1)" "$c" && "$DIRE" "$c"; }
 porte_les() { noeuds "$1" 2>/dev/null | grep -q "$2"; }
@@ -88,7 +90,7 @@ case $SCENE in
   A capture "$D/a-apres.png" moitie ;;
 4) A porte ouvrir-tableau nom=Neuf > "$D/neuf.json"; T=$(grep -oE 'board-[A-Za-z0-9-]+' "$D/neuf.json" | head -1)
   A porte poser-texte tableau="$T" id=c4 x=0 y=0 texte="ailleurs" > /dev/null
-  juge "$(attendre porte_les B '"ailleurs"')" "4. B reçoit l'onglet"; B clic 184 61; sleep 1; A clic 184 61; sleep 0.5; B capture "$D/b-onglet.png" moitie
+  juge "$(attendre porte_les B '"ailleurs"')" "4. B reçoit l'onglet"; B clic 184 61; sleep 1; read -r x y <<< "${ONGLET_A:-184 61}"; A clic "$x" "$y"; sleep 0.5; A capture "$D/a-onglet.png" moitie; B capture "$D/b-onglet.png" moitie
   echo 4 > "$D/lente-b"; B clic 208 61; sleep 0.3; A porte ecrire tableau="$T" id=c4 texte="motsquatre" > /dev/null
   sleep 5; A capture "$D/a-apres.png" moitie; B capture "$D/b-apres.png" moitie
   juge "$([ "$(combien A c4)$(combien B c4)" = 00 ] && echo oui || echo non)" "4. l'onglet est parti chez les deux"
