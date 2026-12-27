@@ -22,6 +22,10 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **À deux sur le même texte au même moment, une seule version reste.** Dans un canevas partagé, l'autre personne
   est prévenue à l'écran, et sa version reste dans la Time Machine (`Ctrl+H`). Deux textes différents ne se gênent pas.
   *En attendant* : écrivez chacun dans le vôtre.
+- **Un onglet rendu après avoir fermé Glucose revient sans ce qu'un autre y écrivait.** Dans un canevas partagé : vous supprimez un
+  onglet où quelqu'un écrit, vous fermez Glucose, puis vous rendez l'onglet par la Time Machine. Ses derniers mots n'y sont pas.
+  Il les garde dans sa Time Machine à lui (`Ctrl+H`).
+  *En attendant* : rendez l'onglet par `Ctrl+Z` avant de fermer Glucose, ou laissez l'autre le rendre.
 - **Un appareil resté sur une version d'avant peut encore effacer un mot.** Dans un canevas partagé, s'il glisse une case d'un
   storyboard pendant que vous y écrivez, votre mot se perd, chez les deux. Il reste dans votre Time Machine (`Ctrl+H`).
   *En attendant* : mettez à jour tous les appareils du partage.
@@ -78,6 +82,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **« Ranger » cliqué à deux au même moment peut encore éparpiller les blocs.** Il faut que l'un des deux ferme Glucose
   dans la seconde qui suit, ou qu'il ait une version plus ancienne.
   *En attendant* : `Ctrl+Z`, puis « Ranger » encore, chacun son tour.
+- **Une case glissée peut revenir à son ancien rang.** Dans un canevas partagé, quelqu'un supprime le storyboard au moment où vous
+  y glissez une case, puis annule. Tout revient, vos mots aussi, mais la case est à la place d'avant.
+  *En attendant* : glissez-la de nouveau.
 - **Mis devant ou derrière sans réseau, un élément reprend sa place d'avant au retour.** Dans un canevas partagé
   seulement ; son texte et sa position sont gardés.
   *En attendant* : refaites ce geste une fois relié.
