@@ -6,7 +6,7 @@ BIN=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); D=$2; VU=$D/vu; ICI=$(cd "$
 mkdir -p "$VU"; R=${GITHUB_STEP_SUMMARY:-$VU/resume.md}
 dire() { echo "$*" | tee -a "$R"; }
 montrer() { dire '```'; "$@" 2>&1 | head -25 | tee -a "$R"; dire "code ${PIPESTATUS[0]}"; dire '```'; }
-capture() { screencapture -x "$VU/$1.png" && sips -Z 1400 "$VU/$1.png" > /dev/null; }
+capture() { screencapture -x -C "$VU/$1.png" && sips -Z 1400 "$VU/$1.png" > /dev/null; }
 tourne() { pgrep -f "$1/Contents/MacOS/" > /dev/null && echo oui || echo non; }
 # Au plus tant de secondes : une question d'Apple à l'écran fait attendre `open` et `osascript` sans fin.
 borne() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
@@ -65,8 +65,14 @@ case "taper": for c in a[2] { touche(codes[c]!, String(c)) }
 case "echap": touche(53, nil)
 default:
   let p = CGPoint(x: Double(a[2])!, y: Double(a[3])!)
-  for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-    CGEvent(mouseEventSource: source, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap); usleep(80000)
+  // La souris arrive par petits pas, comme une vraie : un saut seul ne dit pas toujours à la fenêtre où elle est.
+  for k in 0...10 {
+    let q = CGPoint(x: p.x - 50 + Double(k) * 5, y: p.y)
+    CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: q, mouseButton: .left)!.post(tap: .cghidEventTap); usleep(20000)
+  }
+  for t in [CGEventType.leftMouseDown, .leftMouseUp] {
+    let e = CGEvent(mouseEventSource: source, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!
+    e.setIntegerValueField(.mouseEventClickState, value: 1); e.post(tap: .cghidEventTap); usleep(150000)
   }
 }
 S
@@ -83,7 +89,7 @@ dire "## 2. Bâtie ici, ouverte"; montrer codesign -dv "$A"; ouvrir "$A" 2-ouver
 
 dire "## 4. Un texte écrit, puis rouvert"
 touch "$D/avant"
-"$D/main" clic 700 600; sleep 1; "$D/main" taper t; sleep 1; "$D/main" clic 600 520; sleep 1
+"$D/main" clic 700 600; sleep 1; "$D/main" taper t; sleep 1; capture 4-outil; "$D/main" clic 600 520; sleep 1; capture 4-clic
 "$D/main" taper motsdumac; sleep 1; capture 4-tape; "$D/main" echap; sleep 6; capture 4-ecrit; fermer "$A"
 dire "- dans ses fichiers : $(find "$HOME" -name '*.glucose*' -newer "$D/avant" -not -path '*/work/*' 2> /dev/null | while read -r f; do echo "$f : $(grep -ac motsdumac "$f")"; done | head -5 | tr '\n' ' ')"
 ouvrir "$A" 4-rouverte; fermer "$A"
