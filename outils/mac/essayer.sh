@@ -1,50 +1,24 @@
 #!/usr/bin/env bash
-# **Les cinq questions d'une application pour Mac**, posées à une vraie machine : `essayer.sh <binaire> <dossier neuf>`.
-# Un essai, pas une épreuve : il dit ce qu'il voit, et ne tombe pas. À lancer sur une machine qu'on jette ensuite.
+# **L'application pour Mac, telle qu'on la télécharge, ouverte et utilisée** : `essayer.sh <archive.zip> <dossier neuf>`.
+# Aucune version ne se publie sans que ce fichier-là ait passé ici : signature entière, ouvert, un texte écrit, rouvert, un autre
+# écrit à la suite, remplacé par lui-même ; et, venu d'internet, refusé avec les mots que la page de téléchargement annonce,
+# jamais « endommagé ». Un non rend un code d'échec. À lancer sur une machine qu'on jette ensuite.
 set -u
-BIN=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); D=$2; VU=$D/vu; ICI=$(cd "$(dirname "$0")" && pwd)
-mkdir -p "$VU"; R=${GITHUB_STEP_SUMMARY:-$VU/resume.md}
+ZIP=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); D=$2; VU=$D/vu
+mkdir -p "$VU"; R=${GITHUB_STEP_SUMMARY:-$VU/resume.md}; RATE=0
 dire() { echo "$*" | tee -a "$R"; }
 montrer() { dire '```'; "$@" 2>&1 | head -25 | tee -a "$R"; dire "code ${PIPESTATUS[0]}"; dire '```'; }
+juger() { if [ "$1" = 0 ]; then dire "- **oui** : $2"; else dire "- **NON** : $2"; RATE=1; fi; }
 capture() { screencapture -x -C "$VU/$1.png" && sips -Z 1400 "$VU/$1.png" > /dev/null; }
-tourne() { pgrep -f "$1/Contents/MacOS/" > /dev/null && echo oui || echo non; }
+tourne() { pgrep -f "$1/Contents/MacOS/" > /dev/null; }
 # Au plus tant de secondes : une question d'Apple à l'écran fait attendre `open` et `osascript` sans fin.
 borne() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
-fenetres() { borne 10 osascript -e 'tell application "System Events" to get name of every window of (every process whose name contains "lucose")' 2>&1; }
-
-# Une application entière : son nom, sa version. Signée ad hoc, sans identité.
-batir() {
-  local app=$1 version=$2; rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-  cp "$BIN" "$app/Contents/MacOS/glucose"
-  local i="$D/Glucose.iconset"; mkdir -p "$i"
-  for t in 16 32 128; do sips -z $t $t "$ICI/../../crates/glucose-desktop/assets/icone-128.png" --out "$i/icon_${t}x$t.png" > /dev/null; done
-  iconutil -c icns "$i" -o "$app/Contents/Resources/Glucose.icns"
-  cat > "$app/Contents/Info.plist" <<P
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>app.glucose.essai</string>
-<key>CFBundleName</key><string>Glucose</string>
-<key>CFBundleExecutable</key><string>glucose</string>
-<key>CFBundleIconFile</key><string>Glucose</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>$version</string>
-<key>CFBundleVersion</key><string>$version</string>
-<key>LSMinimumSystemVersion</key><string>11.0</string>
-<key>NSHighResolutionCapable</key><true/>
-</dict></plist>
-P
-  codesign --force --deep --sign - "$app"
-}
+deballer() { rm -rf "$1"; mkdir -p "$(dirname "$1")"; ditto -x -k "$ZIP" "$(dirname "$1")"; }
 d_internet() { xattr -w com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$1"; }
-# Ouvre, regarde, ferme. La question d'Apple, s'il y en a une, est sur la capture ; ses mots sont dits à côté.
-ouvrir() {
-  borne 15 open "$1" > "$VU/$2.txt" 2>&1 & local p=$!; sleep 12; capture "$2"; wait $p
-  dire "- \`open\` : code $? (142 : il attendait encore une réponse) $(head -c 300 "$VU/$2.txt")"
-  dire "- elle tourne : **$(tourne "$1")** ; ses fenêtres : $(fenetres)"
-  dire "- ce qu'Apple dit : $(borne 10 osascript -e 'tell application "System Events" to get value of every static text of every window of process "CoreServicesUIAgent"' 2>&1 | head -c 400)"
-}
+ouvrir() { borne 15 open "$1" > "$VU/$2.txt" 2>&1 & local p=$!; sleep 12; capture "$2"; wait $p; }
+mots_d_apple() { borne 10 osascript -e 'tell application "System Events" to get value of every static text of every window of process "CoreServicesUIAgent"' 2>&1; }
 fermer() { pkill -f "$1/Contents/MacOS/"; killall CoreServicesUIAgent 2> /dev/null; sleep 3; }
+ecrit() { find "$HOME" -name '*.glucose*' -newer "$D/avant" -not -path '*/work/*' -print0 2> /dev/null | xargs -0 grep -la "$1" 2> /dev/null | head -1; }
 
 # La main : de vrais évènements du clavier et de la souris.
 cat > "$D/main.swift" <<'S'
@@ -59,7 +33,7 @@ func touche(_ code: CGKeyCode, _ lettre: String?) {
     e.post(tap: .cghidEventTap); usleep(40000)
   }
 }
-let codes: [Character: CGKeyCode] = ["a": 0, "s": 1, "d": 2, "c": 8, "t": 17, "o": 31, "u": 32, "m": 46]
+let codes: [Character: CGKeyCode] = ["a": 0, "s": 1, "d": 2, "c": 8, "e": 14, "r": 15, "t": 17, "o": 31, "u": 32, "n": 45, "m": 46]
 switch a[1] {
 case "taper": for c in a[2] { touche(codes[c]!, String(c)) }
 case "echap": touche(53, nil)
@@ -77,33 +51,38 @@ default:
 }
 S
 swiftc -o "$D/main" "$D/main.swift" 2>&1 | grep error
+# Pose un texte à cette hauteur, et y écrit ces mots.
+ecrire() {
+  "$D/main" taper t; sleep 1; "$D/main" clic 600 "$2"; sleep 1; capture "$3-pose"
+  "$D/main" taper "$1"; sleep 1; capture "$3-tape"; "$D/main" echap; sleep 6
+}
 
 dire "# $(sw_vers -productVersion), $(uname -m)"
-dire "## 1. La garde d'Apple"; montrer spctl --status; montrer csrutil status
-if ! spctl --status 2>&1 | grep -q enabled; then
-  dire "Éteinte : on essaie de la remettre."; montrer sudo spctl --global-enable; montrer sudo spctl --master-enable; montrer spctl --status
-fi
+A=$D/Glucose.app; deballer "$A"
+dire "## La signature"
+montrer codesign -dv "$A"; codesign --verify --strict "$A" 2>> "$R"; juger $? "la signature est entière"
+[ "$(lipo -archs "$A/Contents/MacOS/glucose" | tr ' ' '\n' | sort | tr '\n' ' ')" = "arm64 x86_64 " ]; juger $? "les deux puces y sont"
 
-A=$D/Glucose.app; batir "$A" 0.0.1
-dire "## 2. Bâtie ici, ouverte"; montrer codesign -dv "$A"; ouvrir "$A" 2-ouverte
-
-dire "## 4. Un texte écrit, puis rouvert"
-touch "$D/avant"
+dire "## Ouverte, un texte écrit"
+touch "$D/avant"; ouvrir "$A" ouverte; tourne "$A"; juger $? "elle s'ouvre"
 # Le premier clic amène la question du journal technique : elle se referme sans réponse, et rien ne part.
-"$D/main" clic 700 600; sleep 2; capture 4-question; "$D/main" echap; sleep 1; "$D/main" taper t; sleep 1; capture 4-outil; "$D/main" clic 600 520; sleep 1; capture 4-clic
-"$D/main" taper motsdumac; sleep 1; capture 4-tape; "$D/main" echap; sleep 6; capture 4-ecrit; fermer "$A"
-dire "- dans ses fichiers : $(find "$HOME" -name '*.glucose*' -newer "$D/avant" -not -path '*/work/*' 2> /dev/null | while read -r f; do echo "$f : $(grep -ac motsdumac "$f")"; done | head -5 | tr '\n' ' ')"
-ouvrir "$A" 4-rouverte; fermer "$A"
+"$D/main" clic 700 600; sleep 2; capture question; "$D/main" echap; sleep 1
+ecrire motsdumac 520 premier; fermer "$A"
+F=$(ecrit motsdumac); [ -n "$F" ]; juger $? "le texte est dans son fichier ${F:-}"
 
-dire "## 5. Remplacée par la suivante"
-B=$D/suivante/Glucose.app; batir "$B" 0.0.2; rm -rf "$A"; mv "$B" "$A"; ouvrir "$A" 5-suivante; fermer "$A"
+dire "## Rouverte, un autre à la suite"
+ouvrir "$A" rouverte; tourne "$A"; juger $? "elle se rouvre"
+ecrire encore 760 second; fermer "$A"
+[ -n "$F" ] && grep -qa motsdumac "$F" && grep -qa encore "$F"; juger $? "le même document porte les deux textes"
 
-dire "## 3. Venue d'internet"
-for sorte in adhoc sans-signature cassee; do
-  X=$D/$sorte/Glucose.app; batir "$X" 0.0.1
-  [ $sorte = sans-signature ] && codesign --remove-signature "$X"
-  [ $sorte = cassee ] && echo "de trop" >> "$X/Contents/Info.plist"
-  d_internet "$X"; dire "### $sorte"
-  montrer spctl --assess --type execute -vv "$X"; montrer syspolicy_check distribution "$X"; ouvrir "$X" "3-$sorte"; fermer "$X"
-done
-exit 0
+dire "## Remplacée par la suivante"
+rm -rf "$A"; deballer "$A"; ouvrir "$A" suivante; tourne "$A"; juger $? "elle s'ouvre sans question"; fermer "$A"
+
+dire "## Venue d'internet"
+spctl --status 2>&1 | grep -q enabled; juger $? "la garde d'Apple est en marche"
+X=$D/internet/Glucose.app; deballer "$X"; d_internet "$X"; ouvrir "$X" internet
+MOTS=$(mots_d_apple); dire "- ce qu'Apple dit : $(echo "$MOTS" | head -c 400)"
+! tourne "$X"; juger $? "elle attend l'accord de la personne"
+! { echo "$MOTS"; spctl --assess --type execute -vv "$X" 2>&1; } | grep -qiE "damaged|endommag|invalid"; juger $? "rien ne la dit endommagée"
+fermer "$X"
+exit $RATE

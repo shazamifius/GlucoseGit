@@ -1,17 +1,59 @@
-# **Une application Glucose pour Mac, essayée sur les machines de GitHub.** Lancé à la main : `gh workflow run mac-essai`.
-# Rien d'ici ne va dans une version, et aucun secret n'entre dans cette tâche. Les réponses sont au résumé, les captures en pièce jointe :
-# la garde d'Apple est-elle en marche, la fenêtre s'ouvre-t-elle, que dit la garde d'une application venue d'internet, un texte
-# écrit est-il là à la réouverture, et la version suivante s'ouvre-t-elle sans question ?
+# **L'application pour Mac : bâtie, puis ouverte et utilisée** sur les quatre Mac de GitHub (`outils/mac/essayer.sh`).
+# La publication l'appelle, et ne part pas si une seule répond non. À la main : `gh workflow run mac-essai`, et rien ne se publie.
+# Aucun secret n'entre ici. Les réponses sont au résumé ; les captures, en pièce jointe d'un essai ou d'un échec.
 name: mac-essai
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
 permissions:
   contents: read
+env:
+  VERSION: ${{ inputs.version }}
 jobs:
+  construire:
+    name: Mac, l'application
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - name: La version, et rien d'une épreuve
+        run: |
+          if [ -n "${GLUCOSE_MISE_A_JOUR:-}${GLUCOSE_CLE_PUBLIQUE:-}" ]; then echo "::error::une adresse ou une clé d'épreuve"; exit 1; fi
+          [ -n "$VERSION" ] || exit 0
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::« $VERSION » n'est pas une version"; exit 1; }
+          sed -i '' -E "1,/^version = /s/^version = \".*\"/version = \"$VERSION\"/" crates/glucose-desktop/Cargo.toml
+      - name: Construire
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: |
+          cargo build --release -p glucose-desktop --bins --example publication --target aarch64-apple-darwin
+          cargo build --release -p glucose-desktop --bins --target x86_64-apple-darwin
+      - name: Le programme est publiable
+        if: inputs.version != ''
+        run: target/aarch64-apple-darwin/release/examples/publication programme target/aarch64-apple-darwin/release/glucose-desktop "$VERSION"
+      - name: L'application
+        run: bash outils/mac/construire.sh "${VERSION:-0.0.0-essai}" "$RUNNER_TEMP/publie" target/{aarch64,x86_64}-apple-darwin/release/glucose-desktop
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mac
+          path: ${{ runner.temp }}/publie/Glucose*
+          if-no-files-found: error
+
   essayer:
-    name: ${{ matrix.systeme }}
+    name: Mac, ouverte sur ${{ matrix.systeme }}
+    needs: construire
     runs-on: ${{ matrix.systeme }}
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -20,13 +62,13 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          toolchain: stable
-      - run: cargo build --profile essai -p glucose-desktop --bin glucose-desktop
-      - run: bash outils/mac/essayer.sh target/essai/glucose-desktop "$RUNNER_TEMP/mac"
-      - if: always()
+          name: mac
+          path: ${{ runner.temp }}/publie
+      - run: bash outils/mac/essayer.sh "$RUNNER_TEMP"/publie/Glucose_*_mac.zip "$RUNNER_TEMP/mac"
+      - if: failure() || (success() && inputs.version == '')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: mac-${{ matrix.systeme }}
+          name: vu-${{ matrix.systeme }}
           path: ${{ runner.temp }}/mac/vu

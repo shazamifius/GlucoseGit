@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.glucose.app</string>
+<key>CFBundleName</key><string>Glucose</string>
+<key>CFBundleExecutable</key><string>glucose</string>
+<key>CFBundleIconFile</key><string>Glucose</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundleDevelopmentRegion</key><string>fr</string>
+<key>CFBundleShortVersionString</key><string>@VERSION@</string>
+<key>CFBundleVersion</key><string>@NOMBRES@</string>
+<key>LSMinimumSystemVersion</key><string>11.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSDocumentsFolderUsageDescription</key><string>Glucose y ouvre et y enregistre les documents que tu choisis.</string>
+<key>NSDesktopFolderUsageDescription</key><string>Glucose y ouvre et y enregistre les documents que tu choisis.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>Glucose y ouvre les images et les documents que tu choisis.</string>
+</dict></plist>
