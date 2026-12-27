@@ -492,5 +492,24 @@
    "--lib",
    "rectif_2"
   ]
+ },
+ {
+  "nom": "🐞 380 : un rangement retiré passe pour une correction de l'humain",
+  "fichier": "crates/glucose-core/src/store/participation/rangements.rs",
+  "avant": "journal.publier_de_la_salle(realisee,",
+  "apres": "journal.publier_tel(realisee,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ranger_380"
+  ]
  }
 ]

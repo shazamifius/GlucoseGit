@@ -41,6 +41,8 @@ fn la_salle_repond(app: &mut GlucoseApp, n: &mut u64, des_autres: Vec<GesteParta
 fn un_fil_partage() -> (GlucoseApp, u64) {
     let mut app = app();
     let b = app.store.project.active_board_id.clone();
+    // « Ranger » la retournerait, et le geste ne serait plus fait que de places : rien n'y ressemblerait à une main.
+    app.store.remove_annotations(&b, &["f"]);
     let question = Annotation::text("r8", 9000.0, 0.0, "Pourquoi la nuit est noire ?");
     app.store.add_annotation(&b, question);
     let reponse = r#"{"id":"r9","texte":"Le paradoxe d'Olbers.","x":12000,"y":1500}"#;
@@ -70,6 +72,14 @@ fn retailler_le_cadre(app: &mut GlucoseApp) {
             *width += 333.0;
         }
     });
+}
+
+/// Ce qui s'est retiré ou remis tout seul ne se lit pas comme une correction de l'humain : une IA croirait qu'il a choisi ces places.
+fn aucun_avis_de_l_humain(app: &mut GlucoseApp) {
+    app.consigner();
+    let o = app.lire_l_histoire().expect("une histoire");
+    let avis = |n: &&glucose_core::persist::histoire::Note| n.texte.starts_with("L'humain");
+    assert_eq!(o.notes.iter().find(avis), None);
 }
 
 /// Bob pousse ce nœud de 40 vers la droite.
@@ -109,6 +119,7 @@ fn ranger_380_retire_il_se_dit_et_se_refait() {
         Some((dit.to_string(), None))
     );
     assert_eq!(app.dire_les_rangements_retires(), None, "une fois");
+    aucun_avis_de_l_humain(&mut app);
     la_salle_repond(&mut app, &mut n, Vec::new());
     app.consigner();
     ranger(&mut app);
@@ -172,7 +183,7 @@ fn ranger_380_un_rangement_remis_n_est_pas_d_une_main() {
     let bob = le_pas_de_bob(&app, "r9");
     la_salle_repond(&mut app, &mut n, vec![bob]);
     app.dire_les_croisements(Vec::new(), 0);
-    app.consigner();
+    aucun_avis_de_l_humain(&mut app);
     poser(
         &mut app,
         "glucose_deplacer",

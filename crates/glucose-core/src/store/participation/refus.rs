@@ -68,7 +68,7 @@ impl Store {
         }
         p.renvoyees.clear();
         if !defait.edits.is_empty() {
-            journal.publier_tel(defait, Main::Humain, None);
+            journal.publier_de_la_salle(defait, Main::Humain, None);
             self.settle_navigation();
             self.bump_version();
         }

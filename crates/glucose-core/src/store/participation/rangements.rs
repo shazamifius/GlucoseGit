@@ -288,7 +288,7 @@ impl Store {
                 realisee.a_partager(project),
                 (&ici, (appareil, proprietaire.as_deref())),
             );
-            journal.publier_tel(realisee, perime.main, nom);
+            journal.publier_de_la_salle(realisee, perime.main, nom);
             self.settle_navigation();
             self.bump_version();
         }

@@ -13,7 +13,7 @@
 //!
 //! La copie d'une image glissée, puis l'original qui prend sa place, suivent le même chemin (fiche 462).
 
-use super::{Edit, Journal, Transaction};
+use super::{Edit, Journal, Main, Transaction};
 
 /// **Ce que des gestes courts ont en commun** : de quelle suite ils sont les pas. Des sortes jamais confondues,
 /// même sous le même numéro.
@@ -30,6 +30,8 @@ pub enum Etiquette {
     Depot(u64),
     /// Une machine a posé des nœuds, et sait leur place : deux gestes de suite se défont en deux fois.
     Place(Placeur),
+    /// **La salle l'a fait défaire ou refaire ici** : aucune main n'a rien décidé, et l'histoire n'en fait pas l'avis de l'humain.
+    DeLaSalle,
 }
 
 /// **Qui donne une place, et non un pas** (🐞 380) : cette place ne vaut que pour ce qu'il a lu (`participation/rangements.rs`).
@@ -131,6 +133,21 @@ impl Journal {
     pub(super) fn etiqueter_le_dernier_ecrit(&mut self) {
         if let Some(ecrit) = self.ecrits.last_mut() {
             ecrit.etiquette = self.etiquettes.prochaine;
+        }
+    }
+
+    /// **Publie ce que la salle fait défaire ou refaire ici**, sous la main du geste d'origine.
+    pub(crate) fn publier_de_la_salle(
+        &mut self,
+        transaction: Transaction,
+        main: Main,
+        nom: Option<String>,
+    ) {
+        if !transaction.is_empty() {
+            self.publier_tel(transaction, main, nom);
+            if let Some(ecrit) = self.ecrits.last_mut() {
+                ecrit.etiquette = Some(Etiquette::DeLaSalle);
+            }
         }
     }
 

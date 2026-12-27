@@ -401,7 +401,7 @@ impl Store {
                 // Un filet : le journal refuse déjà ce qu'un lecteur ferait (LECTEUR-1) ; ce qui
                 // y échapperait ne part pas, et se défait aussitôt.
                 let defait = geste.inverse().appliquer(project).realisee;
-                journal.publier_tel(defait, Main::Humain, None);
+                journal.publier_de_la_salle(defait, Main::Humain, None);
                 refuses += 1;
                 continue;
             }

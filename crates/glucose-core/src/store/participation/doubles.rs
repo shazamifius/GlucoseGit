@@ -201,7 +201,7 @@ impl Store {
                 realisee.a_partager(project),
                 (&ici, (appareil, proprietaire.as_deref())),
             );
-            journal.publier_tel(realisee.clone(), Main::Humain, nom);
+            journal.publier_de_la_salle(realisee.clone(), Main::Humain, nom);
             crate::store::undo::oublier_les_retires(self, &realisee);
             self.settle_navigation();
             self.bump_version();
