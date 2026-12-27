@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "582 annonce : le retour n'attend pas d'être vu",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "t.montre_depuis.get().is_none() => {",
+  "apres": "t.montre_depuis.get().is_none() && false => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "582 annonce : sans image, le retour attend pour toujours",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "Self::SANS_IMAGE.saturating_sub(self.depuis.elapsed())",
+  "apres": "Self::SANS_IMAGE.saturating_sub(self.depuis.elapsed() * 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "582 annonce : le message d'avant ne revient pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "self.ui.current_toast = annonce.avant;",
+  "apres": "self.ui.current_toast = None;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "582 annonce : quitté, le message reste",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "false => self.attentes.annonce.take(),",
+  "apres": "false => None,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "582 annonce : les lettres de l'attente n'ont pas leur numéro",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "annonce.n.max(dernier)",
+  "apres": "annonce.n.max(dernier * 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "582 annonce : le message paraît en fondu",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "        if self.vie == Vie::PendantUnTravail {\n            return 1.0;",
+  "apres": "        if self.vie == Vie::PendantUnTravail && false {\n            return 1.0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "582 annonce : les milliers se collent",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "format!(\"{} {:03}\", en_milliers(milliers), n % 1000)",
+  "apres": "format!(\"{}{:03}\", en_milliers(milliers), n % 1000)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "582 annonce : le compte est celui de toutes les lettres",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "self.ce_qui_manque(retour).manquees.len()",
+  "apres": "retour.lettres.len() + self.ce_qui_manque(retour).miennes.len() + 1",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ }
+]

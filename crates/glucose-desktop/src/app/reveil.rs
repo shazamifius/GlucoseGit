@@ -247,9 +247,10 @@ impl GlucoseApp {
         type Attente = fn(&mut GlucoseApp) -> Option<u64>;
         // Chaque raison et ce qui dit ce qu'elle attend, ensemble : deux listes accordées par
         // leur seul ordre finissent par ne plus l'être.
-        let attentes: [(Raison, Attente); 24] = [
+        let attentes: [(Raison, Attente); 25] = [
             (Raison::Curseur, Self::attente_du_curseur),
             (Raison::Toast, Self::attente_du_toast),
+            (Raison::Toast, Self::attente_de_l_annonce),
             (Raison::Animation, Self::attente_du_nom_du_bouton),
             (Raison::Animation, Self::attente_de_la_minicarte),
             (Raison::Animation, Self::attente_de_la_retenue),

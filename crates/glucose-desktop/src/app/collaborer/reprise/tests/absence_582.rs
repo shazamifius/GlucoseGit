@@ -1,6 +1,7 @@
 //! **Les gestes faits sans qu'on y soit s'écrivent un par un, ou pas du tout** (fiche 582), par la vraie application : fermée,
 //! relancée, la salle rejouée, et tuée à chaque endroit du fichier où le retour s'écrit.
 
+mod annonce;
 mod mois;
 mod retire_399;
 
@@ -76,12 +77,24 @@ fn la_salle_rejoue(app: &mut GlucoseApp, base: &Project, lettres: &[Sortant]) {
     );
 }
 
-/// La base et ces gestes, chacun sous son nom.
+/// La base et ces gestes, chacun sous son nom, puis « à jour ».
 fn la_salle_donne(
     app: &mut GlucoseApp,
     base: (String, Project),
     gestes: Vec<(String, GestePartage)>,
 ) {
+    let (salle, n) = la_salle_envoie(app, base, gestes);
+    salle.send(lien::Nouvelle::AJour(n)).expect("la file");
+    app.suivre_le_canevas_partage();
+    assert_eq!(entree(app), Some(Entree::Dedans));
+}
+
+/// La base et ces gestes, sans dire que c'est tout ; rend la file, et le numéro du dernier.
+fn la_salle_envoie(
+    app: &mut GlucoseApp,
+    base: (String, Project),
+    gestes: Vec<(String, GestePartage)>,
+) -> (std::sync::mpsc::Sender<lien::Nouvelle>, u64) {
     let (fil, salle) = lien::d_epreuve();
     (app.lancement.agents.partage.as_mut())
         .expect("il revient")
@@ -114,9 +127,7 @@ fn la_salle_donne(
         };
         salle.send(une).expect("la file");
     }
-    salle.send(lien::Nouvelle::AJour(n)).expect("la file");
-    app.suivre_le_canevas_partage();
-    assert_eq!(entree(app), Some(Entree::Dedans));
+    (salle, n)
 }
 
 fn relu(chemin: &Path) -> Ouvert {

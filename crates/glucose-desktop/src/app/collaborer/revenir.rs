@@ -6,6 +6,8 @@
 //! comme mon geste ; ce qui a changé des deux côtés, la salle l'emporte — et on le dit. Le lancement
 //! d'un document resté dedans, et « Partager » un document qui a sa salle, passent par là.
 
+pub(crate) mod annonce;
+
 use super::croisements::ce_qui_n_a_pas_tenu;
 use super::reprise::Souvenir;
 use super::{nouvelle_marque, reprise, CanevasPartage, Entree};

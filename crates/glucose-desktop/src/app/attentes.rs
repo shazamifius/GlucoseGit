@@ -39,6 +39,8 @@ pub struct Attentes {
     pub ordres: Vec<crate::interactions::ordre::OrdreEnCours>,
     /// **Mon dernier « Revenir » dans un canevas partagé** : retiré par la salle, il rend son bouton (🐞 380).
     pub retour: Option<crate::ui::toast::ARevenir>,
+    /// **Un retour dans un canevas partagé, annoncé** : il se fait quand une image a montré son message.
+    pub annonce: Option<super::collaborer::revenir::annonce::Annonce>,
     /// Le nœud que la vue tient en place pendant qu'un rangement glisse.
     pub ancre: Option<crate::interactions::ancre::Ancre>,
     /// **Le document où les nœuds couchés ont été cherchés** (EXIF-1) : son identité, pour les

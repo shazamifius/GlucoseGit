@@ -60,6 +60,9 @@ pub enum Vie {
     /// (« un message sur ses données ne part pas sur une minuterie »).
     /// Le temps de lire ses lettres (MOTEUR-1) était encore une durée devinée : il disparaît.
     JusquAuGeste,
+    /// **Ce qui se dit pendant que l'écran va se figer** : entier dès sa première image, la seule, et là jusqu'à ce que le travail
+    /// le retire.
+    PendantUnTravail,
 }
 
 /// Deux messages en un : une phrase finie est suivie de la suivante, un simple membre de phrase d'un point-virgule.
@@ -106,6 +109,14 @@ impl Toast {
         }
     }
 
+    /// **Un travail qui va figer l'écran** se dit d'abord : aucun geste ne le ferme, celui qui l'a posé le retire.
+    pub fn pendant_un_travail(message: impl Into<String>) -> Self {
+        Self {
+            vie: Vie::PendantUnTravail,
+            ..Self::new(message)
+        }
+    }
+
     /// **Un message sur ses données** : à lire, et au jaune d'alerte.
     pub fn alerte(message: impl Into<String>) -> Self {
         Self {
@@ -129,7 +140,7 @@ impl Toast {
     pub fn is_expired(&self) -> bool {
         match self.vie {
             Vie::Passe(duree) => self.vu_depuis().is_some_and(|d| d >= duree),
-            Vie::JusquAuGeste => false,
+            Vie::JusquAuGeste | Vie::PendantUnTravail => false,
         }
     }
 
@@ -148,6 +159,9 @@ impl Toast {
         let Some(vu) = self.vu_depuis() else {
             return 0.0; // aucune image ne l'a encore dessiné
         };
+        if self.vie == Vie::PendantUnTravail {
+            return 1.0;
+        }
         let elapsed = vu.as_millis() as f32;
         let Vie::Passe(duree) = self.vie else {
             return (elapsed / Self::FADE_IN_MS).clamp(0.0, 1.0);
