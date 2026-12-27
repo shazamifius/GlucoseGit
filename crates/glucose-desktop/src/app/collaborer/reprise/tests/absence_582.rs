@@ -382,6 +382,26 @@ fn absence_582_tue_a_chaque_endroit_le_retour_se_refait_entier() {
     }
 }
 
+/// **La promesse tient jusqu'à ce que le disque ait tout le retour**, même si le partage se retient entre-temps : effacée trop tôt, un
+/// retour coupé passerait pour entier.
+#[test]
+fn absence_582_la_promesse_tient_jusqu_au_disque() {
+    let d = dossier("absence-582-promesse");
+    let (chemin, base) = alice_s_absente(&d);
+    let mut app = relancer(&d);
+    la_salle_rejoue(&mut app, &base, &cinq_gestes(&base));
+    let promis = |quand: &str| {
+        let s = souvenir(&d, &chemin).unwrap();
+        assert!(s.en_cours.is_some() && s.vu.n == 1, "{quand}");
+    };
+    promis("juste après le retour");
+    app.garder_le_canevas_partage();
+    promis("le partage se retient");
+    app.attendre_la_borne();
+    let s = souvenir(&d, &chemin).unwrap();
+    assert!(s.en_cours.is_none() && s.vu.n == 6, "le disque a tout");
+}
+
 /// **Mes lettres d'avant de partir ne reviennent pas sous un autre nom** : la salle les a, mon histoire aussi, même si je suis partie
 /// sans qu'elle me les confirme.
 #[test]
