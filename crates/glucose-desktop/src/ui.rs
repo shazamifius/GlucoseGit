@@ -674,6 +674,7 @@ mod tests {
         // Une fenêtre qui rétrécit perd ses mots un par un, jamais deux d'un coup, et ne finit qu'en icônes.
         let mut avant = mots(3000.0);
         assert_eq!(avant.len(), 13, "{avant:?}");
+        let mut cedes = Vec::new();
         for largeur in (600..3000).rev() {
             let ici = mots(largeur as f32);
             assert!(
@@ -681,9 +682,13 @@ mod tests {
                 "à {largeur} : {avant:?} {ici:?}"
             );
             assert!(ici.iter().all(|m| avant.contains(m)), "un mot revient");
+            cedes.extend(avant.iter().filter(|m| !ici.contains(m)).copied());
             avant = ici;
         }
         assert!(avant.is_empty(), "{avant:?}");
+        // Ce qui n'existe pas encore se tait le premier ; les deux qui se ressemblent, les derniers.
+        assert_eq!(cedes[0], "Trans-domaines", "{cedes:?}");
+        assert_eq!(cedes[11..], ["Trier", "Ranger"], "{cedes:?}");
 
         // Sur son écran (2 560 pixels à 150 % : 1 707 de large), seul se tait ce qui n'existe pas encore. Un bouton de plus qui
         // ferait taire un autre mot chez lui fait tomber cette épreuve — à trancher, pas à repousser.

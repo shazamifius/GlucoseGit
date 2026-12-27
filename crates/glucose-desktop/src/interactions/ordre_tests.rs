@@ -230,6 +230,8 @@ fn ranger_595_revenir_apres_une_ia() {
 fn ranger_596_ce_qui_est_revenu_se_range_encore() {
     let mut app = app();
     let b = app.store.project.active_board_id.clone();
+    // « Ranger » la retournerait, et le retour ne serait plus fait que de places.
+    app.store.remove_annotations(&b, &["f"]);
     let question = Annotation::text("r8", 9000.0, 0.0, "Pourquoi la nuit est noire ?");
     app.store.add_annotation(&b, question);
     for (outil, a) in [
@@ -238,8 +240,16 @@ fn ranger_596_ce_qui_est_revenu_se_range_encore() {
             r#"{"id":"r9","texte":"Le paradoxe d'Olbers.","x":12000,"y":1500}"#,
         ),
         (
+            "glucose_poser_texte",
+            r#"{"id":"r10","texte":"Elle ne l'est pas partout.","x":9000,"y":300}"#,
+        ),
+        (
             "glucose_relier",
             r#"{"id":"f9","source":"r8","cible":"r9","texte":"réponse"}"#,
+        ),
+        (
+            "glucose_relier",
+            r#"{"id":"f10","source":"r8","cible":"r10","texte":"réponse"}"#,
         ),
     ] {
         poser(&mut app, outil, a);

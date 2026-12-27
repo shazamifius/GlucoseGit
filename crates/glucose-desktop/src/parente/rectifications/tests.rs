@@ -350,6 +350,9 @@ fn rectif_2_aligner_s_ecrit_disposer_en_colonnes_non() {
         app.store
             .add_annotation(&board, Annotation::text(id, x, y, id));
     }
+    // Seule une membrane se déplace d'un pas : un texte rangé en colonnes s'écrit tel quel, et ne passerait jamais pour un avis.
+    let m = Annotation::membrane("m", 3000.0, 2000.0, 400.0, 300.0);
+    app.store.add_annotation(&board, m);
     app.store.journal.main = Main::Humain;
     app.consigner();
     app.store.clear_selection();

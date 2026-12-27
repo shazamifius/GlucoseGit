@@ -36,7 +36,8 @@ fn la_salle_repond(app: &mut GlucoseApp, n: &mut u64, des_autres: Vec<GesteParta
     app.store.appliquer_les_arrivees();
 }
 
-/// Une question et sa réponse, loin l'une de l'autre, dans un canevas partagé ; et la dernière lettre de sa salle.
+/// Une question, une réponse sous elle et une autre au loin, dans un canevas partagé ; et la dernière lettre de sa salle. Il faut
+/// une colonne déjà là pour qu'un nœud passe pour en être sorti : la question et sa réponse au loin, seules, n'en sont pas une.
 fn un_fil_partage() -> (GlucoseApp, u64) {
     let mut app = app();
     let b = app.store.project.active_board_id.clone();
@@ -44,8 +45,14 @@ fn un_fil_partage() -> (GlucoseApp, u64) {
     app.store.add_annotation(&b, question);
     let reponse = r#"{"id":"r9","texte":"Le paradoxe d'Olbers.","x":12000,"y":1500}"#;
     poser(&mut app, "glucose_poser_texte", reponse);
-    let fleche = r#"{"id":"f9","source":"r8","cible":"r9","texte":"réponse"}"#;
-    poser(&mut app, "glucose_relier", fleche);
+    let dessous = r#"{"id":"r10","texte":"Elle ne l'est pas partout.","x":9000,"y":300}"#;
+    poser(&mut app, "glucose_poser_texte", dessous);
+    for fleche in [
+        r#"{"id":"f9","source":"r8","cible":"r9","texte":"réponse"}"#,
+        r#"{"id":"f10","source":"r8","cible":"r10","texte":"réponse"}"#,
+    ] {
+        poser(&mut app, "glucose_relier", fleche);
+    }
     app.store.clear_selection();
     assert!(app.store.partager_ce_canevas("a7"));
     app.store.relier_a_la_salle(true);
