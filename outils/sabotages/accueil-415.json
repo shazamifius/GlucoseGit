@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "415 : la première vue ne s'écrit qu'à la fermeture",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "    pub fn premier_regard(&mut self, store: &glucose_core::store::Store) {\n        self.vue(&store.project);\n",
+  "apres": "    pub fn premier_regard(&mut self, store: &glucose_core::store::Store) {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_415"
+  ]
+ }
+]

@@ -322,7 +322,7 @@
  {
   "nom": "RIDEAU-largeur : un fichier neuf ne la reçoit pas",
   "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "                e.largeurs(&self.store.largeurs_des_rideaux);\n",
+  "avant": "                e.premier_regard(&self.store);\n",
   "apres": "                let _ = &mut e;\n",
   "cmd": [
    "cargo",

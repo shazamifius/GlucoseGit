@@ -438,6 +438,13 @@ impl Ecriture {
         self.vue_ecrite = Some(vue);
     }
 
+    /// D'où l'on regarde, dès la naissance du fichier. Son départ date d'avant le premier regard : arrêté sans fermer,
+    /// Glucose rouvrirait à l'origine du tableau, le haut du premier texte derrière la barre.
+    pub fn premier_regard(&mut self, store: &glucose_core::store::Store) {
+        self.vue(&store.project);
+        self.largeurs(&store.largeurs_des_rideaux);
+    }
+
     /// La même, si elle a changé depuis la dernière écrite : passer dix fois derrière une autre
     /// application n'allonge pas le fichier (🐞 266).
     pub fn vue_si_elle_a_change(&mut self, projet: &Project) {

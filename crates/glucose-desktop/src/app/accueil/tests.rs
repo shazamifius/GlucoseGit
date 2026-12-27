@@ -90,6 +90,31 @@ fn test_accueil_2_le_noeud_de_bienvenue_ne_nait_pas_sous_la_barre() {
     );
 }
 
+/// **Glucose s'arrête sans se fermer** (tué, une panne) après les premiers mots : rouvert, le document se regarde d'où on
+/// l'écrivait, le titre de l'accueil sous la barre et non derrière.
+#[test]
+fn accueil_415_la_premiere_vue_survit_a_un_arret_sans_fermeture() {
+    let dossier = crate::epreuve::Dossier::nouveau("accueil-415");
+    let mut app = GlucoseApp::new();
+    app.habiter(&dossier);
+    app.montrer_l_accueil(ECRAN);
+    let vue = app.store.viewport();
+    let tableau = app.store.active_board_id().to_string();
+    let mot = glucose_core::types::Annotation::text("mot", 0.0, 0.0, "mot");
+    app.store.add_annotation(&tableau, mot);
+    app.consigner();
+    let ecriture = app.disque.ecriture.as_ref().expect("le brouillon est né");
+    ecriture.synchroniser().expect("écrit");
+    // Le fichier tel qu'il est à cet instant : personne n'a fermé.
+    let laisse = dossier.join("laisse.glucose");
+    std::fs::copy(&ecriture.chemin, &laisse).expect("copié");
+    let mut relu = GlucoseApp::new();
+    relu.habiter(&dossier);
+    relu.open_from(laisse);
+    assert!(relu.store.project.annotation(&tableau, "mot").is_some());
+    assert_eq!(relu.store.viewport(), vue);
+}
+
 /// **La carte se lit au téléphone** : ses lettres à la taille de l'interface, ou moins pour tenir dans l'écran — debout,
 /// couché ; au bureau, rien ne change.
 #[test]

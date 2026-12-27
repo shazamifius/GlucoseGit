@@ -397,7 +397,7 @@ impl GlucoseApp {
         });
         match nouvelle {
             Ok(mut e) => {
-                e.largeurs(&self.store.largeurs_des_rideaux);
+                e.premier_regard(&self.store);
                 self.disque.ecriture = Some(e);
                 self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());
                 // Rangé d'abord : le neuf lit ses photos là où il est rangé, pas là d'où il part.
