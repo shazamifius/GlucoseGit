@@ -265,24 +265,36 @@ impl GlucoseApp {
             && (dehors || self.modifiers.control_key())
     }
 
+    /// Un message à lire tombe au premier appui ; appuyer sur lui le ferme, ou touche son bouton, et l'appui ne va pas plus
+    /// loin : rend `true`.
+    fn appuyer_sur_le_message(&mut self, ecran: (f32, f32)) -> bool {
+        let p = self.pointer();
+        let trouve = (self.ui).un_geste(
+            Some(((p.x, p.y), ecran)),
+            &self.store,
+            &self.renderer.typography,
+        );
+        let Some(trouve) = trouve else {
+            return false;
+        };
+        self.sonder();
+        if trouve == Trouve::Ailleurs {
+            return false;
+        }
+        // Le doigt qui l'a touché n'appuie sur rien d'autre, même s'il reste.
+        self.toucher.appui = None;
+        if let Trouve::Revenir(rangement) = trouve {
+            self.revenir_sur(&rangement);
+        }
+        true
+    }
+
     /// Enfoncement d'un bouton de la souris.
     pub fn handle_mouse_down(&mut self, button: MouseButton, screen_w: f32, screen_h: f32) {
         self.taire_le_nom_du_bouton();
         self.recueillir_le_clavier();
-        // Un message à lire tombe au premier appui ; appuyer sur lui le ferme, et l'appui ne va
-        // pas plus loin.
-        let p = self.pointer();
-        let appui = Some(((p.x, p.y), (screen_w, screen_h)));
-        if let Some(trouve) = self
-            .ui
-            .un_geste(appui, &self.store, &self.renderer.typography)
-        {
-            self.sonder();
-            match trouve {
-                Trouve::Ailleurs => {}
-                Trouve::Message => return,
-                Trouve::Revenir(rangement) => return self.revenir_sur(&rangement),
-            }
+        if self.appuyer_sur_le_message((screen_w, screen_h)) {
+            return;
         }
         // La lecture prend toute la main.
         if self.bouton_pendant_la_lecture(button) {

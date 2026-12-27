@@ -249,6 +249,7 @@ fn echeance_atteinte(app: &mut GlucoseApp) {
     let maintenant = std::time::Instant::now();
     if let Some(appui) = &mut app.toucher.appui {
         appui.echeance = maintenant;
+        assert_eq!(app.attente_de_l_appui(), Some(0), "elle relit les doigts");
     }
 }
 

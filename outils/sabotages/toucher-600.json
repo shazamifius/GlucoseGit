@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "600 — le message touché laisse l'appui long attendre",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "        self.toucher.appui = None;\n        if let Trouve::Revenir",
+  "apres": "        if let Trouve::Revenir",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "ranger_600_revenir_au_doigt"]
+ },
+ {
+  "nom": "600 — l'échéance passée, les doigts ne se relisent pas",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": "if !std::mem::replace(&mut appui.relu, true) {",
+  "apres": "if false {",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "toucher_600_une_image_longue"]
+ }
+]

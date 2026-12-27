@@ -253,6 +253,7 @@ fn test_documents_2_l_appui_long_sur_la_liste_demande_quoi_faire() {
     let maintenant = std::time::Instant::now();
     if let Some(appui) = &mut app.toucher.appui {
         appui.echeance = maintenant;
+        assert_eq!(app.attente_de_l_appui(), Some(0), "elle relit les doigts");
     }
     app.attente_de_l_appui();
     app.toucher(&doigt(winit::event::TouchPhase::Ended));

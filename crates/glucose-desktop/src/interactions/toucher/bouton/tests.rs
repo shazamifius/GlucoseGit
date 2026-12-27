@@ -45,6 +45,7 @@ fn images(app: &mut GlucoseApp) {
 fn tenir(app: &mut GlucoseApp) {
     let appui = app.toucher.appui.as_mut().expect("un appui attend");
     appui.echeance = std::time::Instant::now();
+    assert_eq!(app.attente_de_l_appui(), Some(0), "elle relit les doigts");
     assert_eq!(app.attente_de_l_appui(), None);
 }
 

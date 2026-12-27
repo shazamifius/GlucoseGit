@@ -155,8 +155,8 @@ fn ranger_594_une_copie_d_avant_repart_puis_se_fait_sur_place() {
     assert_eq!(boite(&app, "r").left, boite(&app, "q").left);
 }
 
-/// Le message affiché a été vu, et la main appuie au milieu de son bouton.
-pub(super) fn appuyer_sur_revenir(app: &mut GlucoseApp, (l, h): (f32, f32)) {
+/// Le message affiché a été vu : le milieu de son bouton.
+pub(super) fn milieu_de_revenir(app: &GlucoseApp, (l, h): (f32, f32)) -> (f64, f64) {
     let vu = app.ui.current_toast.as_ref().expect("un message");
     vu.montrer();
     let visible = app.ui.ecran_visible((l, h));
@@ -164,7 +164,12 @@ pub(super) fn appuyer_sur_revenir(app: &mut GlucoseApp, (l, h): (f32, f32)) {
     let sous = app.ui.sous_les_barres(&app.store);
     let bas = crate::ui::toast::bas_du_toast(sous, typo, (visible, echelle));
     let (x, y, bl, bh) = (vu.placer(typo, (visible, bas), echelle).bouton).expect("un bouton");
-    app.mouse_pos = (f64::from(x + bl / 2.0), f64::from(y + bh / 2.0));
+    (f64::from(x + bl / 2.0), f64::from(y + bh / 2.0))
+}
+
+/// La main appuie au milieu de ce bouton.
+pub(super) fn appuyer_sur_revenir(app: &mut GlucoseApp, (l, h): (f32, f32)) {
+    app.mouse_pos = milieu_de_revenir(app, (l, h));
     app.handle_mouse_down(winit::event::MouseButton::Left, l, h);
     app.handle_mouse_up(winit::event::MouseButton::Left);
 }

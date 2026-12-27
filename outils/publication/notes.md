@@ -16,6 +16,10 @@
 
 * **Quand la place manque, les mots cèdent un par un**, les moins utiles d'abord ; ils disparaissaient tous d'un coup.
 
+**Au doigt**
+
+* **Un toucher bref reste un toucher** : sur un appareil lent, quand l'image d'après était longue à dessiner, il ouvrait le menu comme un appui long.
+
 **Les canevas partagés**
 
 * **Un mot écrit dans une case de storyboard ne se perd plus** quand une autre personne glisse une case au même moment, ou pendant que vous étiez sans réseau. Le mot reste, l'image suit sa case, et la case va où on l'a mise.

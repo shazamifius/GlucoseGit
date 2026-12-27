@@ -438,3 +438,7 @@ mod tests;
 #[cfg(test)]
 #[path = "ordre_a_deux_tests.rs"]
 mod a_deux;
+
+#[cfg(test)]
+#[path = "ordre_au_doigt_tests.rs"]
+mod au_doigt;

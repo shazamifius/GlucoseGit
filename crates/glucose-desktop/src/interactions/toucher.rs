@@ -72,6 +72,19 @@ pub struct Toucher {
 pub(crate) struct Appui {
     pub depart: (f64, f64),
     pub echeance: std::time::Instant,
+    /// L'échéance est passée, et la boucle est repartie lire les doigts.
+    pub relu: bool,
+}
+
+impl Appui {
+    /// Un doigt se pose ici, maintenant.
+    pub(crate) fn nouveau(depart: (f64, f64)) -> Self {
+        Self {
+            depart,
+            echeance: std::time::Instant::now() + crate::plateforme::doigt::appui_long(),
+            relu: false,
+        }
+    }
 }
 
 impl Toucher {
@@ -180,11 +193,9 @@ impl GlucoseApp {
                 doigts.seul = true;
                 self.handle_cursor_moved(winit::dpi::PhysicalPosition::new(ici.0, ici.1));
                 let (largeur, hauteur) = self.taille_de_la_fenetre();
+                // Avant ce que l'appui fait : un message touché le prend pour lui.
+                self.toucher.appui = Some(Appui::nouveau(ici));
                 self.handle_mouse_down(MouseButton::Left, largeur, hauteur);
-                self.toucher.appui = Some(Appui {
-                    depart: ici,
-                    echeance: std::time::Instant::now() + crate::plateforme::doigt::appui_long(),
-                });
             }
             2 if doigts.seul => {
                 // Le deuxième doigt termine ce que le premier faisait.
@@ -245,10 +256,17 @@ impl GlucoseApp {
 impl GlucoseApp {
     /// **L'appui long attend son échéance** (APPUI-1) : la boucle se réveille à l'instant où il
     /// prend, et le fait prendre. Sans doigt posé, rien n'attend.
+    ///
+    /// **Une image longue n'allonge pas un toucher** : pendant qu'elle se dessine, le doigt se
+    /// lève sans que personne ne le lise. L'échéance passée, la boucle relit donc les doigts une
+    /// fois ; celui qui est encore là tenait vraiment.
     pub(crate) fn attente_de_l_appui(&mut self) -> Option<u64> {
-        let echeance = self.toucher.appui?.echeance;
-        let reste = echeance.saturating_duration_since(std::time::Instant::now());
+        let appui = self.toucher.appui.as_mut()?;
+        let reste = (appui.echeance).saturating_duration_since(std::time::Instant::now());
         if reste.is_zero() {
+            if !std::mem::replace(&mut appui.relu, true) {
+                return Some(0);
+            }
             self.appui_long();
             return None;
         }

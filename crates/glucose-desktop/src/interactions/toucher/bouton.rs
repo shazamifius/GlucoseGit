@@ -9,7 +9,6 @@ use super::Appui;
 use crate::app::GlucoseApp;
 use crate::params::Pointer;
 use crate::ui::nom_du_bouton::muet_sous;
-use std::time::Instant;
 use winit::event::TouchPhase;
 
 /// Le doigt posé sur une icône.
@@ -63,10 +62,7 @@ impl GlucoseApp {
             depart: ici,
             presse: true,
         });
-        self.toucher.appui = Some(Appui {
-            depart: ici,
-            echeance: Instant::now() + crate::plateforme::doigt::appui_long(),
-        });
+        self.toucher.appui = Some(Appui::nouveau(ici));
         true
     }
 

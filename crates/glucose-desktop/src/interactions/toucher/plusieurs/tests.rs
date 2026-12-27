@@ -42,6 +42,7 @@ fn deux_images() -> (GlucoseApp, (f64, f64), (f64, f64)) {
 fn l_appui_prend(app: &mut GlucoseApp) {
     if let Some(appui) = &mut app.toucher.appui {
         appui.echeance = std::time::Instant::now();
+        assert_eq!(app.attente_de_l_appui(), Some(0), "elle relit les doigts");
     }
     assert_eq!(app.attente_de_l_appui(), None, "l'appui a pris");
 }
