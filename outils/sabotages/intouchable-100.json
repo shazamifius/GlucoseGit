@@ -290,8 +290,8 @@
  {
   "nom": "MESSAGE-100 l'appui n'est pas branché",
   "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "            .un_geste(appui, &self.store, &self.renderer.typography)\n",
-  "apres": "            .un_geste(None, &self.store, &self.renderer.typography)\n",
+  "avant": "            Some(((p.x, p.y), ecran)),\n",
+  "apres": "            None,\n",
   "cmd": [
    "cargo",
    "test",
@@ -344,8 +344,8 @@
  {
   "nom": "MESSAGE-100 l'appui sur lui va plus loin",
   "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "Trouve::Message => return,",
-  "apres": "Trouve::Message => {}",
+  "avant": "            self.revenir_sur(&rangement);\n        }\n        true\n",
+  "apres": "            self.revenir_sur(&rangement);\n        }\n        false\n",
   "cmd": [
    "cargo",
    "test",
