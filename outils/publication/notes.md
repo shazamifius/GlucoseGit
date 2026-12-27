@@ -1,6 +1,6 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.48** — à plusieurs, ce qu'on écrivait dans un nœud qu'un autre supprime revient, et se dit ; revenir dans un canevas partagé n'arrête presque plus l'image ; et la Time Machine ouvre un onglet supprimé.
+**Ce qui change depuis la 2.0.4-beta.49** — à plusieurs, ce qu'on écrivait dans un nœud qu'un autre supprime revient, et se dit ; revenir dans un canevas partagé n'arrête presque plus l'image ; et la Time Machine ouvre un onglet supprimé.
 
 **Les canevas partagés**
 
