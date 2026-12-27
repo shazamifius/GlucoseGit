@@ -65,9 +65,12 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Qui rejoint un canevas partagé en voit le passé à la mauvaise heure.** Sa Time Machine montre ce qui s'est fait depuis
   le partage, mais tout y porte l'heure de son arrivée.
   *En attendant* : pour savoir quand une chose s'est faite, demandez à quelqu'un qui était là.
-- **Deux cases d'un storyboard glissées au même moment peuvent finir l'une sur l'autre.** Dans un canevas partagé ; aucune
-  n'est perdue. Une image posée pendant qu'un autre glisse des cases peut, elle, finir dans la case d'à côté.
-  *En attendant* : glissez une case de plus, toutes reprennent leur place ; et remettez l'image dans la sienne.
+- **Une image posée pendant qu'un autre glisse des cases peut finir dans la case d'à côté.** Dans un canevas partagé, sur le
+  même storyboard ; elle n'est pas perdue.
+  *En attendant* : remettez-la dans la sienne.
+- **Un rideau personnel qui avait perdu sa membrane peut rester un onglet.** Si vous avez changé de nom dans le partage depuis,
+  il ne la retrouve pas à l'ouverture. Vous seul le voyez, et tout ce que vous y avez écrit y est.
+  *En attendant* : rangez-le dans un dossier, il s'ouvrira de là.
 - **Deux personnes qui changent la liste des champs d'un storyboard au même moment : une seule liste reste.** Dans un canevas
   partagé. Le champ ajouté par l'autre disparaît, et ce qu'elle y a écrit passe sous le vôtre. Un champ retiré pendant qu'on
   y écrit peut aussi décaler ou effacer le mot de cette case ; il reste dans la Time Machine (`Ctrl+H`) de qui l'a tapé.
