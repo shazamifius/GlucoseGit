@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "409 : mes tableaux d'ici repris au hasard",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "        for local in self.project.boards.iter().filter(miens) {",
+  "apres": "        let hasard: std::collections::HashMap<&String, &Board> = self.project.boards.iter().filter(miens).map(|b| (&b.id, b)).collect();\n        for local in hasard.into_values() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "absence_409"
+  ]
+ }
+]

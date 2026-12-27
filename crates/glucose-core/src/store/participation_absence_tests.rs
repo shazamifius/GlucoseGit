@@ -273,3 +273,33 @@ fn absence_582_un_rideau_repris_ne_se_rouvre_pas_dans_le_passe() {
         assert_eq!(ouverts(&etat), 0, "rouvert après le geste {i}");
     }
 }
+
+/// 🐞 409 — **Le même retour range toujours les onglets pareil** : mes rideaux y étaient repris au hasard, et l'onglet né loin de la
+/// salle changeait de place d'une fois à l'autre.
+#[test]
+fn absence_409_l_onglet_ne_loin_de_la_salle_garde_sa_place() {
+    let (mut salle, mut alice, mut bob, _) = super::partager_tests::avec_un_rideau();
+    for m in ["m1", "m2", "m3"] {
+        if m == "m3" {
+            alice.add_board("à tous");
+        }
+        alice.add_annotation(T, Annotation::membrane(m, 0.0, 900.0, 400.0, 300.0));
+        let moi = crate::curtain_model::CurtainOwner {
+            id: "Alice".into(),
+            name: "Alice".into(),
+            color: "#ff0000".into(),
+        };
+        alice.creer_un_rideau(m, moi, 1).expect("un rideau");
+    }
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    let vu = salle.lettres.len() as u64;
+    let mut loin = ferme(&alice);
+    loin.add_board("né loin");
+    let onglets = |s: &Store| s.onglets().map(|b| b.1.to_string()).collect::<Vec<_>>();
+    let avant = onglets(&loin);
+    for fois in 0..40 {
+        let mut s = loin.clone();
+        revenir_des_deux_facons(&salle, &mut s, Some((vu, Lecture::ParChamp)), "a8").unwrap();
+        assert_eq!(onglets(&s), avant, "le retour n° {fois}");
+    }
+}

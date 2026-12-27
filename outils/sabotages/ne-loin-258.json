@@ -2,8 +2,8 @@
  {
   "nom": "REVENIR-3 — né loin de la salle, un rideau défait reste, et part",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "in ici.difference(&nes_loin) {",
-  "apres": "in ici.iter().filter(|_| nes_loin.len() < usize::MAX) {",
+  "avant": "ici.contains(&b.id) && !nes_loin.contains(&b.id);",
+  "apres": "ici.contains(&b.id) && nes_loin.len() < usize::MAX;",
   "cmd": [
    "cargo",
    "test",

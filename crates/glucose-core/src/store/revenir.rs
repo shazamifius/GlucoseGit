@@ -20,7 +20,7 @@ use super::journal::{Edit, Main, Slot};
 use super::noms_de_tableaux::ouvert_par;
 use super::rideau_ouvert::ouverts_dits;
 use super::Store;
-use crate::types::{Annotation, BoardImage, Project};
+use crate::types::{Annotation, Board, BoardImage, Project};
 use std::collections::HashSet;
 use std::ops::Range;
 pub use un_par_un::Manquee;
@@ -222,12 +222,11 @@ impl Store {
         use super::journal::reste_ici::tableaux_d_ici;
         let ici = tableaux_d_ici(&self.project, self.proprietaire.as_deref());
         let nes_loin = self.rideaux_nes_loin(&ici, documents);
-        for id in ici.difference(&nes_loin) {
-            let Some(local) = self.project.boards.iter().find(|b| b.id == *id) else {
-                continue;
-            };
+        let miens = |b: &&Board| ici.contains(&b.id) && !nes_loin.contains(&b.id);
+        // Dans l'ordre du document : repris au hasard, ils décalaient un onglet né loin de la salle, une fois sur cinq (🐞 409).
+        for local in self.project.boards.iter().filter(miens) {
             for doc in documents.iter_mut() {
-                match doc.boards.iter_mut().find(|b| b.id == *id) {
+                match doc.boards.iter_mut().find(|b| b.id == local.id) {
                     Some(b) => b.clone_from(local),
                     None => doc.boards.push(local.clone()),
                 }
