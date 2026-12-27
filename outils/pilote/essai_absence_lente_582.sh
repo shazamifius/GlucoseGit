@@ -5,7 +5,8 @@
 #
 #   GLUCOSE_EXE=<binaire> bash outils/pilote/essai_absence_lente_582.sh <dossier>
 #
-# Lance son relais local (`PORT`, 8891). `PART=100%` : sans brider.
+# Lance son relais local (`PORT`, 8891). `PART=100%` : sans brider. `ECRAN_B=720x1600 ECHELLE_B=2` : B finit son retour sur un écran
+# de téléphone, pour juger si le message s'y lit ; `COUPS=` (vide) ne le tue pas avant, `PART_FIN=5%` laisse le temps d'une capture.
 set -u
 D=$1; ICI=$(cd "$(dirname "$0")" && pwd); PORT=${PORT:-8891}; RELAIS=http://127.0.0.1:$PORT; LENTE=http://127.0.0.1:$((PORT + 1))
 EX=${EXEMPLES:-$ICI/../../target/debug/examples}; export GLUCOSE_EXE
@@ -50,7 +51,7 @@ bride() { local u=glucose-lente-$PORT-$1; export -f B; export GLUCOSE_EXE
   until pid=$(pgrep -f "^$GLUCOSE_EXE" | while read -r p; do tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -q "^HOME=$D/b\$" && echo "$p"; done | head -1); [ -n "$pid" ]; do sleep 0.05; done
   systemctl --user set-property --runtime "$u.scope" CPUQuota="${PART:-20%}"; }
 base=$(stat -c %s "$(document)"); plein=$((N * 110))
-for k in 0 1 2; do
+for k in ${COUPS-0 1 2}; do
   bride "b-tue$k"
   # Il retire d'abord ce que le retour coupé avait laissé : on ne compte qu'à partir de là. Trente secondes au plus.
   python3 -I -c 'import os, signal, sys, time
@@ -65,8 +66,11 @@ print("tué" if propre and t > seuil else "PAS TUÉ", round((time.time() - debut
   juge "$(grep -q ^tué "$D/tue$k.txt" && grep -q en_cours "$D/b/state/glucose/canevas-partages.json" && echo oui)" "tué pendant l'écriture, sa promesse en cours"
   laisse=$(stat -c %s "$(document)"); B arreter >/dev/null 2>&1; sleep 0.5
 done
-# Ce que l'écran montre pendant ce temps : le message du retour doit s'y lire (`vue-*.png`).
-(for i in $(seq -w 200); do [ -e "$D/fini" ] && break; B capture "$D/vue-$i.png" moitie; done) >/dev/null 2>&1 &
+# Ce que l'écran montre pendant ce temps : le message du retour doit s'y lire (`vue.mkv` ; `ffmpeg -i` le sépare).
+# Filmé, pas photographié : une image d'un instant échappe aux captures. Le film commence quand l'écran existe.
+(until B capture "$D/ecran.png" moitie; do sleep 0.1; done; B filmer "$D/vue.mkv" 40) >/dev/null 2>&1 &
+[ -n "${ECRAN_B:-}" ] && export PILOTE_ECRAN=$ECRAN_B PILOTE_ECHELLE=${ECHELLE_B:-1}
+PART=${PART_FIN:-${PART:-20%}}
 bride b-fin; debut=$(date +%s%N); juge "$(for _ in 1 2 3; do [ "$(attendre porte B "pendant$N")" = oui ] && { echo oui; break; }; done)" "la quatrième fois, il ouvre et a tout"
 touch "$D/fini"; echo "     en $(( ($(date +%s%N) - debut) / 1000000 )) ms"; sleep 4; juge "$(memes)" "les mêmes nœuds chez les deux"
 gestes B > "$D/b-apres.txt"; gagnes=$(($(wc -l < "$D/b-apres.txt") - $(wc -l < "$D/b-avant.txt")))
