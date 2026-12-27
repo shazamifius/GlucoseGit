@@ -89,7 +89,8 @@ dire "## 2. Bâtie ici, ouverte"; montrer codesign -dv "$A"; ouvrir "$A" 2-ouver
 
 dire "## 4. Un texte écrit, puis rouvert"
 touch "$D/avant"
-"$D/main" clic 700 600; sleep 1; "$D/main" taper t; sleep 1; capture 4-outil; "$D/main" clic 600 520; sleep 1; capture 4-clic
+# Le premier clic amène la question du journal technique : elle se referme sans réponse, et rien ne part.
+"$D/main" clic 700 600; sleep 2; capture 4-question; "$D/main" echap; sleep 1; "$D/main" taper t; sleep 1; capture 4-outil; "$D/main" clic 600 520; sleep 1; capture 4-clic
 "$D/main" taper motsdumac; sleep 1; capture 4-tape; "$D/main" echap; sleep 6; capture 4-ecrit; fermer "$A"
 dire "- dans ses fichiers : $(find "$HOME" -name '*.glucose*' -newer "$D/avant" -not -path '*/work/*' 2> /dev/null | while read -r f; do echo "$f : $(grep -ac motsdumac "$f")"; done | head -5 | tr '\n' ' ')"
 ouvrir "$A" 4-rouverte; fermer "$A"
