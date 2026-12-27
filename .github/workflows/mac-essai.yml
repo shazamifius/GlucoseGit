@@ -16,7 +16,8 @@ env:
 jobs:
   construire:
     name: Mac, l'application
-    runs-on: macos-15
+    # Un Mac Intel bâtit pour les deux puces, et GitHub en a plus souvent un de libre qu'à puce Apple.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -36,11 +37,11 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: |
-          cargo build --release -p glucose-desktop --bins --example publication --target aarch64-apple-darwin
-          cargo build --release -p glucose-desktop --bins --target x86_64-apple-darwin
+          cargo build --release -p glucose-desktop --bins --target aarch64-apple-darwin
+          cargo build --release -p glucose-desktop --bins --example publication --target x86_64-apple-darwin
       - name: Le programme est publiable
         if: inputs.version != ''
-        run: target/aarch64-apple-darwin/release/examples/publication programme target/aarch64-apple-darwin/release/glucose-desktop "$VERSION"
+        run: target/x86_64-apple-darwin/release/examples/publication programme target/x86_64-apple-darwin/release/glucose-desktop "$VERSION"
       - name: L'application
         run: bash outils/mac/construire.sh "${VERSION:-0.0.0-essai}" "$RUNNER_TEMP/publie" target/{aarch64,x86_64}-apple-darwin/release/glucose-desktop
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
