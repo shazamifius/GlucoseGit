@@ -63,7 +63,7 @@ pub(super) fn dessiner_sous_les_photos(
     // 4. Membranes. Leur FORME se peint ici quand le processeur porte le fond, et sur la
     // carte sinon (MEMB-FORME-1) ; leurs titres, poignées et réglettes, ici sur les deux voies.
     let membranes = if cadrage.couche.porte_le_fond() {
-        let fond_visible = grille::poser_le_fond(fond, pixmap, store, pass, cadrage);
+        let fond_visible = grille::poser_le_fond(fond, pixmap, cadrage);
         // Le sol des régions, puis ce qui doit rester visible dans une membrane — la grille, le
         // corps des zones d'un gabarit et des cases (PRESET-1) —, puis les frontières (REGION-1).
         // La carte graphique pose les mêmes listes dans le même ordre.

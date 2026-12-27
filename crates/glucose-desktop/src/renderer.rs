@@ -518,8 +518,10 @@ impl Renderer {
         let (width, height) = (pixmap.width(), pixmap.height());
         self.densite = ui.scale();
         let (vp, rangs, densite) = self.cadrer(store, (width, height), header_h, cadrage);
-        let contour = contour_par_champs!(self);
         let vues = self.vues_en_glissade(store, Some(&rangs));
+        let ecran = (width as f32, height as f32);
+        self.relever_les_tuiles(store, cadrage, (vp, ecran), &vues);
+        let contour = contour_par_champs!(self);
         let pass = ViewPass {
             board: self.cible(store),
             vp,
@@ -536,8 +538,7 @@ impl Renderer {
         if cadrage.couche.porte_le_dessous() {
             encre = dessiner_sous_les_photos(
                 grille::Fond {
-                    couverture: &mut self.couverture,
-                    tuiles: &self.tuiles,
+                    couverture: &self.couverture,
                     theme: &self.theme,
                 },
                 pixmap,

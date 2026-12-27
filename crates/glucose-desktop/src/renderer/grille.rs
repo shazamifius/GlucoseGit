@@ -44,7 +44,7 @@
 //! qu'elle se repeigne dès que les octets arrivent.
 
 use super::scene::image::{draw_image_ornaments, draw_images, PasseImages};
-use super::tuiles::{a_l_ecran, ce_que_porte, Portee, Tuiles, COTE_TUILE};
+use super::tuiles::{photo_de_la_tuile, Portee, Tuiles, COTE_TUILE};
 #[allow(unused_imports)]
 use super::Regard;
 use super::{Cadrage, PaintKit};
@@ -132,8 +132,7 @@ pub(super) struct Atelier<'a> {
 /// spatial en lecture, et `&mut self` serait refusé. C'est la même raison qui a fait naître
 /// l'atelier de la grille.
 pub(super) struct Fond<'a> {
-    pub couverture: &'a mut Couverture,
-    pub tuiles: &'a Tuiles,
+    pub couverture: &'a Couverture,
     pub theme: &'a super::Theme,
 }
 
@@ -141,28 +140,10 @@ pub(super) struct Fond<'a> {
 /// que personne ne lira jamais : un cinquième d'une image sur 2560 × 1600. Rend vrai s'il se voit :
 /// la grille de points, qui se pose après le sol des régions (REGION-1), ne se pose que là.
 ///
-/// C'est ici que l'écran se relève, une fois pour les deux questions qui en dépendent : « le
-/// fond se verra-t-il ? », posée maintenant, et « que faut-il poser ? », posée par la passe
-/// des images. Les séparer, c'était calculer les mêmes empreintes deux fois.
-pub(super) fn poser_le_fond(
-    fond: Fond<'_>,
-    pixmap: &mut PixmapMut,
-    store: &Store,
-    pass: ViewPass<'_>,
-    cadrage: Cadrage,
-) -> bool {
-    let (width, height) = (pixmap.width(), pixmap.height());
-    relever(
-        fond.couverture,
-        fond.tuiles,
-        store,
-        pass,
-        cadrage,
-        (width as f32, height as f32),
-    );
+/// Le relevé des tuiles répond : il est fait avant toute passe ([`releve`]).
+pub(super) fn poser_le_fond(fond: Fond<'_>, pixmap: &mut PixmapMut, cadrage: Cadrage) -> bool {
     let recouvert = fond.couverture.recouvre_tout();
     crate::perf::compteur("fond_saute", f64::from(u8::from(recouvert)));
-    crate::perf::stage("releve");
     if recouvert {
         return false;
     }
@@ -193,115 +174,6 @@ fn remplir_la_zone(
     }
 }
 
-/// Ce que l'écran porte en tuiles, **relevé une fois par image**.
-///
-/// # Pourquoi ce relevé existe, et pourquoi il est réutilisé
-///
-/// Deux questions ont besoin des mêmes empreintes : « le fond va-t-il se voir ? », qui se
-/// pose **avant** d'effacer, et « que faut-il poser ? », qui se pose après. Les calculer deux
-/// fois, c'est la géométrie calculée deux fois que la charte interdit — et c'est mesurable :
-/// la vérification seule a fait monter le poste du fond de 0,98 à 1,11 ms, pour un gain nul
-/// sur un document dont les photos ne pavent pas l'écran.
-///
-/// Le relevé est donc gardé d'une passe à l'autre, dans un tampon que le moteur réutilise :
-/// aucune allocation par image (fiche 05 § 4.3).
-#[derive(Default)]
-pub(super) struct Couverture {
-    /// Les tuiles de l'écran et ce que chacune porte, dans l'ordre où elles se poseront.
-    tuiles: Vec<(Adresse, Empreinte)>,
-    /// Le niveau dyadique de ce relevé, et le facteur d'agrandissement qui en découle.
-    niveau: i32,
-    /// Les tuiles relevées recouvrent-elles l'écran, sans laisser voir le fond ?
-    recouvre_tout: bool,
-}
-
-impl Couverture {
-    /// Un releve fabrique de toutes pieces, pour les tests.
-    #[cfg(test)]
-    pub(super) fn pour_test(tuiles: Vec<(Adresse, Empreinte)>, niveau: i32) -> Self {
-        Self {
-            tuiles,
-            niveau,
-            recouvre_tout: false,
-        }
-    }
-
-    /// Les tuiles recouvrent-elles tout ce que le fond aurait rempli ?
-    pub(super) fn recouvre_tout(&self) -> bool {
-        self.recouvre_tout
-    }
-}
-
-/// Relève ce que l'écran porte, et si cela suffit à cacher le fond.
-///
-/// # Pourquoi la réponse est exacte, et non prudente
-///
-/// Une tuile n'est comptée que si **son rendu est déjà là** — donc sa portée est connue, et
-/// non supposée — et si cette portée est opaque **sur la tuile entière**. La pose d'une telle
-/// tuile est alors un `Remplacer` sur toute sa surface, et les poses pavent l'écran sans trou
-/// ni recouvrement, puisque le bord droit d'une tuile **est** le bord gauche de la suivante
-/// (le partage des bords qui a supprimé les « croix noires »).
-///
-/// Une seule tuile manquante, transparente ou partielle, et la réponse est non : on efface,
-/// comme hier. Il n'y a donc aucune zone à calculer, aucun bord à arrondir, et aucun pixel
-/// périmé possible — le pire défaut qui soit, puisqu'il se voit sans qu'on sache d'où il
-/// vient.
-///
-/// Ce que le test prouve, et c'est la bonne formulation : quand cette fonction dit oui,
-/// **peindre sur un fond rouge ou sur un fond noir donne les mêmes pixels**.
-pub(super) fn relever(
-    releve: &mut Couverture,
-    tuiles: &Tuiles,
-    store: &Store,
-    pass: ViewPass<'_>,
-    cadrage: Cadrage,
-    ecran: (f32, f32),
-) {
-    releve.tuiles.clear();
-    releve.recouvre_tout = false;
-    if Regime::pour(cadrage, pass.vp) == Regime::Direct {
-        return;
-    }
-    let (niveau, adresses) = a_l_ecran(pass.vp, ecran);
-    releve.niveau = niveau;
-    let mut tout = true;
-    for adresse in adresses {
-        let empreinte = ce_que_porte((store, pass.board), adresse, pass.visibles);
-        // Opaque, et sur la tuile ENTIÈRE : une photo qui ne remplit pas sa tuile laisse
-        // voir le fond autour d'elle.
-        tout &= tuiles
-            .portee_de(empreinte)
-            .is_some_and(|p| p.opaque && p.boite == Some((0, 0, COTE_TUILE, COTE_TUILE)));
-        releve.tuiles.push((adresse, empreinte));
-    }
-    releve.recouvre_tout = tout && !releve.tuiles.is_empty();
-}
-
-/// **Les tuiles de cet écran vont-elles le recouvrir entièrement ?**
-///
-/// # Pourquoi la question se pose avant d'effacer, et ce qu'elle épargne
-///
-/// Le fond se remplit d'une couleur unie, puis la grille de points s'y pose, puis les tuiles
-/// se composent par-dessus. Sur un mur de photos, ces tuiles sont **opaques** et se posent
-/// par `Melange::Remplacer` : chaque pixel du fond est écrasé sans jamais avoir été lu.
-/// `bench_salissure` chiffre ce travail jeté à 1,1 ms par image sur 2560 × 1600 — un
-/// cinquième de l'image, pour un fond que personne ne verra.
-///
-/// # Pourquoi c'est exact, et non prudent
-///
-/// Une tuile n'est comptée que si **son rendu est déjà là** — donc sa portée est connue, et
-/// non supposée — et si cette portée est opaque **sur la tuile entière**. La pose d'une telle
-/// tuile est alors un `Remplacer` sur toute sa surface, et les poses pavent l'écran sans trou
-/// ni recouvrement, puisque le bord droit d'une tuile **est** le bord gauche de la suivante
-/// (le partage des bords qui a supprimé les « croix noires »).
-///
-/// Une seule tuile manquante, transparente ou partielle, et la réponse est non : on efface,
-/// comme hier. Il n'y a donc aucune zone à calculer, aucun bord à arrondir, et aucun pixel
-/// périmé possible — le pire défaut qui soit, puisqu'il se voit sans qu'on sache d'où il
-/// vient.
-///
-/// Ce que le test prouve, et c'est la bonne formulation : quand cette fonction dit oui,
-/// **peindre sur un fond rouge ou sur un fond noir donne les mêmes pixels**.
 /// Pose les images : par la grille quand la vue le permet, en direct sinon.
 pub(super) fn poser_les_images(
     atelier: &mut Atelier<'_>,
@@ -311,10 +183,7 @@ pub(super) fn poser_les_images(
     cadrage: Cadrage,
     releve: &Couverture,
 ) {
-    // Une tuile ne connaît que le document : une photo qui glisse se pose en direct (🐞 80).
-    let glisse = (pass.vues.iter()).any(|(_, v)| matches!(v, glucose_core::quadtree::Vu::Image(_)));
-    let regime = Regime::pour(cadrage, pass.vp);
-    if regime == Regime::Direct || glisse {
+    if !releve.par_la_grille {
         draw_images(
             atelier.magasin,
             atelier.cout,
@@ -331,7 +200,7 @@ pub(super) fn poser_les_images(
         crate::perf::compteur("tuiles_reprises", 0.0);
         return;
     }
-    let (peintes, reprises) = poser_par_la_grille(atelier, pixmap, pass, releve);
+    let (peintes, reprises) = poser_par_la_grille(atelier, pixmap, (pass, cadrage), releve);
     crate::perf::compteur("tuiles_peintes", peintes as f64);
     crate::perf::compteur("tuiles_reprises", reprises as f64);
 }
@@ -365,12 +234,15 @@ pub(super) fn poser_les_images_des_reduites(
 fn poser_par_la_grille(
     atelier: &mut Atelier<'_>,
     pixmap: &mut PixmapMut,
-    pass: ViewPass<'_>,
+    (pass, cadrage): (ViewPass<'_>, Cadrage),
     releve: &Couverture,
 ) -> (u64, u64) {
     let (largeur, hauteur) = (pixmap.width(), pixmap.height());
     let ecran = (largeur as f32, hauteur as f32);
-    let clip = Boite::nouvelle(0.0, pass.header_h, ecran.0, ecran.1 - pass.header_h);
+    // Une région ne pose que ce qu'elle montre.
+    let (x0, y0, x1, y1) = cadrage.zone.unwrap_or((0.0, 0.0, ecran.0, ecran.1));
+    let y0 = y0.max(pass.header_h);
+    let clip = Boite::nouvelle(x0, y0, x1 - x0, (y1 - y0).max(0.0));
     let facteur = pass.vp.scale / Adresse::echelle(releve.niveau);
     let cote_ecran = f64::from(COTE_TUILE) * facteur;
     // **La grille interpole, toujours — et c'est ce qui retire a la pixelisation sa raison
@@ -392,6 +264,9 @@ fn poser_par_la_grille(
 
     let (peintes_avant, reprises_avant) = (atelier.tuiles.peintes(), atelier.tuiles.reprises());
     atelier.tuiles.ouvrir();
+    for adresse in &releve.ailleurs {
+        atelier.tuiles.garder(*adresse);
+    }
     let mut pixels: u64 = 0;
     // **Les postes se ferment l'un l'autre, et chacun porte le nom de ce qu'il mesure.** La
     // première version marquait « empreintes » avant la boucle et « grille » après : le
@@ -445,10 +320,14 @@ fn peindre_ce_qui_manque(
     for (adresse, empreinte) in &releve.tuiles {
         // Une tuile vide n'a rien à peindre : c'est le cas le plus fréquent d'un canevas
         // infini, et c'est lui qui rend le déplacement sur du vide gratuit.
-        if *empreinte == Empreinte::vide() || atelier.tuiles.deja_peinte(*empreinte).is_some() {
+        if *empreinte == Empreinte::vide() {
             continue;
         }
-        let Some((peinte, complete)) = rendre_une_tuile(atelier, *adresse) else {
+        atelier.tuiles.noter(*adresse, *empreinte);
+        if atelier.tuiles.deja_peinte(*empreinte).is_some() {
+            continue;
+        }
+        let Some((peinte, complete)) = rendre_une_tuile(atelier, *adresse, &releve.rangs) else {
             continue;
         };
         // Une tuile dont une photo manquait encore ne se garde pas : elle se repeindra à
@@ -467,20 +346,25 @@ fn peindre_ce_qui_manque(
 ///
 /// Rend aussi si **toutes** ces photos étaient décodées. Sinon, la tuile montre un cadre
 /// en chemin, et l'appelant ne doit pas la garder.
-fn rendre_une_tuile(atelier: &mut Atelier<'_>, adresse: Adresse) -> Option<(Pixmap, bool)> {
+fn rendre_une_tuile(
+    atelier: &mut Atelier<'_>,
+    adresse: Adresse,
+    rangs: &[u32],
+) -> Option<(Pixmap, bool)> {
     let store = atelier.store;
     let cote = COTE_TUILE;
     let mut pixmap = Pixmap::new(cote, cote)?;
     let couverte = adresse.couvre();
     let cadrage = Cadrage::tuile(adresse.niveau, (couverte.left, couverte.top));
     let vp = cadrage.vue?;
-    let (min_wx, min_wy) = vp.vers_le_monde((0.0, 0.0));
-    let (max_wx, max_wy) = vp.vers_le_monde((f64::from(cote), f64::from(cote)));
-    let rangs = atelier
-        .index
-        .query_rect_ranks(min_wx, min_wy, max_wx, max_wy, 200.0);
+    let board = store.active_board();
+    // Les photos de son empreinte, et aucune autre : ce que le focus ou une membrane minimisée
+    // cache n'y entre pas (🐞 401).
+    let rangs: Vec<u32> = (rangs.iter().copied())
+        .filter(|r| photo_de_la_tuile(board, *r, couverte).is_some())
+        .collect();
     let pass = ViewPass {
-        board: store.active_board(),
+        board,
         vp,
         visibles: &rangs,
         vues: &[],
@@ -567,8 +451,10 @@ fn noter_ce_que_l_ecran_a_recu(pixmap: &PixmapMut, pass: ViewPass<'_>, pixels: u
 }
 
 mod bandes;
+mod releve;
 
 use bandes::composer_en_bandes;
+pub(super) use releve::Couverture;
 
 #[cfg(test)]
 mod tests;

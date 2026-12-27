@@ -16,6 +16,8 @@ use crate::renderer::Renderer;
 use glucose_core::types::BoardImage;
 use tiny_skia::Pixmap;
 
+mod zone;
+
 /// Un écran modeste, pour que les tests restent rapides.
 const ECRAN: (u32, u32) = (512, 384);
 

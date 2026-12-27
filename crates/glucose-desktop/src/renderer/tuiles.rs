@@ -183,6 +183,15 @@ impl Tuiles {
         self.rendus.get(&empreinte.valeur()).map(|r| &r.portee)
     }
 
+    /// Garde le rendu de cette case sans le peindre : elle est à l'écran, hors de ce qui se repeint.
+    pub fn garder(&mut self, adresse: Adresse) {
+        let image = self.image;
+        let rendu = (self.portees.get(&adresse)).and_then(|e| self.rendus.get_mut(e));
+        if let Some(rendu) = rendu {
+            rendu.vu = image;
+        }
+    }
+
     /// Range les pixels d'une empreinte qu'on vient de peindre.
     pub fn ranger(&mut self, empreinte: Empreinte, pixels: Pixmap) {
         self.peintes += 1;
@@ -226,6 +235,16 @@ pub fn a_l_ecran(vue: Viewport, ecran: (f32, f32)) -> (i32, impl Iterator<Item =
     (niveau, couvrant(niveau, region))
 }
 
+/// La photo de ce rang, si elle touche cette tuile — tournée, par son étendue tournée.
+pub fn photo_de_la_tuile(
+    board: Option<&glucose_core::types::Board>,
+    rang: u32,
+    tuile: glucose_core::geometry::Rect,
+) -> Option<&glucose_core::types::BoardImage> {
+    let img = board?.images.get(rang as usize)?;
+    img.bounds().overlaps(tuile).then_some(img)
+}
+
 /// Ce que cette tuile porte, lu dans le document.
 ///
 /// Les coordonnées sont **relatives au coin de la tuile et en pixels de son niveau** — c'est
@@ -245,7 +264,8 @@ pub fn ce_que_porte(
 
     let mut empreinte = Empreinte::vide();
     for rang in rangs {
-        let Some(img) = board.images.get(*rang as usize) else {
+        // Hors de la tuile : elle n'en montre rien, donc elle ne doit pas s'en souvenir.
+        let Some(img) = photo_de_la_tuile(Some(board), *rang, couverte) else {
             continue;
         };
         // **La boîte, et non `x`/`y` nus.** Une photo range son CENTRE dans `x` et `y`
@@ -254,14 +274,6 @@ pub fn ce_que_porte(
         // droite -- la moitié gauche disparaissait de l'écran. La preuve de redimensionnement
         // l'a vu au premier branchement : « bord à 500 px, le document dit 400 ».
         let boite = img.rect();
-        // Hors de la tuile : elle n'en montre rien, donc elle ne doit pas s'en souvenir.
-        if boite.right() <= couverte.left
-            || boite.left >= couverte.right()
-            || boite.bottom() <= couverte.top
-            || boite.top >= couverte.bottom()
-        {
-            continue;
-        }
         empreinte.ajouter(Occupant {
             boite: glucose_core::geometry::Rect::new(
                 boite.left * echelle - ox,
