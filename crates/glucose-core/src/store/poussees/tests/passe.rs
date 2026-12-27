@@ -53,7 +53,7 @@ impl Fichier {
         let o = ouvrir(&mut r).expect("un fichier lisible");
         let mut s = Store::new("rouvert");
         s.load_project(o.projet.clone());
-        s.reprendre_les_poussees(Poussees::du_passe(&mut r, &o, gestes).expect("son passé"));
+        s.reprendre_les_poussees(Poussees::du_passe(&mut r, &o, gestes).expect("son passé").0);
         s
     }
 }

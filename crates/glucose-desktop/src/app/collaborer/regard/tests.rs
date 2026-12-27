@@ -259,9 +259,16 @@ fn bug_46_sans_rien_de_choisi_je_dis_quand_meme_que_je_suis_la() {
 }
 
 /// **Derrière un rideau personnel, rien ne dit où je suis** (🐞 277) : ni la souris ni la sélection ne nomment son tableau
-/// ou ses nœuds ; je suis là quand même, et de retour au grand jour, tout repart.
+/// ou ses nœuds ; je suis là quand même, et de retour au grand jour, tout repart. **De même s'il a perdu sa membrane** (🐞 387) :
+/// la dernière garde les retenait, et le disait à chaque pas comme un défaut.
 #[test]
 fn regard_277_derriere_un_rideau_personnel_rien_ne_le_nomme() {
+    for sans_porte in [false, true] {
+        rien_ne_nomme_le_rideau(sans_porte);
+    }
+}
+
+fn rien_ne_nomme_le_rideau(sans_porte: bool) {
     use glucose_core::curtain_model::CurtainOwner;
     use glucose_core::types::Annotation;
     let mut app = app();
@@ -276,6 +283,14 @@ fn regard_277_derriere_un_rideau_personnel_rien_ne_le_nomme() {
     let rideau = app.store.creer_un_rideau("m", moi, 1).expect("un rideau");
     let photo = BoardImage::new("secrete", 0.0, 0.0, 10.0, 10.0);
     app.store.add_image(&rideau, photo);
+    if sans_porte {
+        app.store.update_annotation(&main, "m", |a| {
+            if let Annotation::Membrane { curtains, .. } = a {
+                curtains.clear();
+            }
+        });
+        assert!(app.store.membrane_du_rideau(&rideau).is_none());
+    }
     let confies = dedans(&mut app);
     app.curseur.vu = true;
     for (tableau, choisi) in [(&main, "a"), (&rideau, "secrete"), (&main, "b")] {
@@ -316,4 +331,7 @@ fn regard_277_derriere_un_rideau_personnel_rien_ne_le_nomme() {
     app.suivre_le_regard();
     let ici = app.lancement.agents.regards.ici.as_ref();
     assert_eq!(ici.expect("retenu").ids, ["secrete"]);
+    app.dire_mon_regard();
+    let cp = app.lancement.agents.partage.as_ref().expect("partagé");
+    assert_eq!(cp.dire_ce_qui_est_retenu(), None, "aucune fausse alarme");
 }

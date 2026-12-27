@@ -60,8 +60,9 @@ pub(crate) fn rideaux_personnels<'a>(
         .filter(move |c| a_moi.is_none_or(|m| c.owner_id == m))
 }
 
-/// **Ce tableau reste ici** : son nom le dit, ou la fiche d'un rideau.
-fn reste(tableau: &str, ici: &HashSet<String>) -> bool {
+/// **Ce tableau reste ici** : son nom le dit, ou la fiche d'un rideau. Le nom seul suffit : un rideau qui a perdu sa membrane
+/// (🐞 387) est toujours personnel. `ici` : [`tableaux_d_ici`].
+pub fn reste(tableau: &str, ici: &HashSet<String>) -> bool {
     est_d_ici(tableau) || ici.contains(tableau)
 }
 

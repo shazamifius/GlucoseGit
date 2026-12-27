@@ -35,6 +35,7 @@ mod etalements;
 mod file;
 mod pile;
 pub(super) mod portes;
+pub use portes::PortesVues;
 mod rangements;
 mod refus;
 mod suites;
@@ -543,6 +544,10 @@ mod secret_singe;
 #[cfg(test)]
 #[path = "participation_partager_tests.rs"]
 mod partager_tests;
+
+#[cfg(test)]
+#[path = "participation_rideau_sans_porte_tests.rs"]
+mod rideau_sans_porte;
 
 #[cfg(test)]
 #[path = "participation_rideau_scenes_tests.rs"]

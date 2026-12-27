@@ -56,9 +56,8 @@ pub struct Disque {
     /// L'état de départ d'un document qui n'a encore aucun fichier : la base qu'écrira son
     /// brouillon, ou son premier enregistrement.
     pub depart: Option<Project>,
-    /// Qui avait poussé qui avant l'ouverture : relu de l'histoire sur un autre fil.
-    pub poussees_du_passe:
-        Option<std::sync::mpsc::Receiver<glucose_core::store::poussees::Poussees>>,
+    /// Qui avait poussé qui avant l'ouverture, et les portes des rideaux : relus de l'histoire sur un autre fil.
+    pub poussees_du_passe: Option<std::sync::mpsc::Receiver<super::poussees::Passe>>,
     /// **Le fichier ouvert qui ne s'écrit pas sur place** (🐞 100, fiche 327) : un geste ne s'y
     /// rejoue pas, il est en lecture seule, ou une autre fenêtre le tient. Ce qu'on y change part
     /// dans un brouillon ; enregistrer ne le recouvre jamais — on lui donne un autre nom.

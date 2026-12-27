@@ -1,12 +1,15 @@
 //! **La porte d'un rideau personnel** : la membrane où il vit. Les autres ont la membrane sans savoir qu'il y est ; s'ils la
 //! retirent, il ne doit ni disparaître, ni se montrer.
 
+use crate::store::boards::racines;
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
 use crate::store::journal::portes_ouvertes::{rendre_la_porte, sans_porte, Porte};
 use crate::store::journal::Edit;
+use crate::store::noms_de_tableaux::est_d_ici;
 use crate::store::rideau_ouvert::fiches_de;
 use crate::store::Store;
 use crate::types::{Annotation, CurtainVisibility, MembraneCurtain, Project};
+use std::collections::HashMap;
 
 /// Celles d'un document.
 pub(in crate::store) fn portes_de(p: &Project) -> Vec<Porte> {
@@ -52,6 +55,38 @@ pub(super) fn avec_ses_portes(fait: &GestePartage, voulu: &GestePartage) -> Gest
     entier
 }
 
+/// **La dernière porte de chaque rideau, telle que l'histoire l'a vue** : une version d'avant pouvait la perdre (🐞 387), et le
+/// geste qui l'a retirée la dit encore.
+#[derive(Debug, Clone, Default)]
+pub struct PortesVues(HashMap<String, Porte>);
+
+impl PortesVues {
+    /// Ce que ces éditions disent des portes : ce qu'elles posent et ce qu'elles retirent.
+    pub fn suivre(&mut self, edits: &[Edit]) {
+        for e in edits {
+            match e {
+                Edit::Annotation { board, slot } => {
+                    for note in [&slot.before, &slot.after].into_iter().flatten() {
+                        self.voir(board, note);
+                    }
+                }
+                Edit::Board { slot } => {
+                    for b in [&slot.before, &slot.after].into_iter().flatten() {
+                        b.annotations.iter().for_each(|a| self.voir(&b.id, a));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn voir(&mut self, tableau: &str, note: &Annotation) {
+        for t in fiches_de(note).iter().filter_map(|c| c.board_id.clone()) {
+            (self.0).insert(t, (tableau.to_string(), note.clone()));
+        }
+    }
+}
+
 fn porte_un_rideau(a: &Annotation) -> bool {
     fiches_de(a).iter().any(|c| c.board_id.is_some())
 }
@@ -64,6 +99,31 @@ fn est_le_mien(c: &MembraneCurtain, moi: Option<&str>) -> bool {
 }
 
 impl Store {
+    /// **Mes rideaux devenus des onglets retrouvent leur membrane** : celle que l'histoire a vue la dernière, là où elle est
+    /// aujourd'hui, ou remise à sa place. Un rideau qu'on a rangé depuis dans un dossier s'ouvre : il y reste. Rend leur nombre.
+    pub fn rendre_les_portes_perdues(&mut self, vues: &PortesVues) -> usize {
+        let perdus = |s: &Self| {
+            let mut onglets = racines(&s.project.boards);
+            onglets.retain(|t| est_d_ici(t));
+            onglets
+        };
+        let avant = perdus(self);
+        let portes = avant.iter().filter_map(|t| {
+            let (tableau, mut note) = vues.0.get(t)?.clone();
+            if let Annotation::Membrane { curtains, .. } = &mut note {
+                curtains.retain(|c| c.board_id.as_ref() == Some(t));
+            }
+            Some((tableau, note))
+        });
+        self.reposer_mes_portes(portes.collect());
+        let rendues = avant.len() - perdus(self).len();
+        if rendues > 0 {
+            self.settle_navigation();
+            self.bump_version();
+        }
+        rendues
+    }
+
     /// **Un autre a retiré la membrane où vit mon rideau** : elle revient, avec lui seul. Sans elle, plus rien ne mènerait à son
     /// tableau, qui deviendrait un onglet. Celui qui la retirait ne savait pas qu'il y était. Celle d'un rideau ouvert revient
     /// d'elle-même, chez tous (`journal/portes_ouvertes.rs`).

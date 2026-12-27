@@ -62,8 +62,8 @@
   {
     "nom": "277 — tout tableau est derrière un rideau",
     "fichier": "crates/glucose-desktop/src/app/collaborer/presence.rs",
-    "avant": "tableaux_d_ici(&self.store.project, None).contains(tableau)",
-    "apres": "tableaux_d_ici(&self.store.project, None).contains(tableau) || !tableau.is_empty()",
+    "avant": "reste(tableau, &tableaux_d_ici(&self.store.project, None))",
+    "apres": "reste(tableau, &tableaux_d_ici(&self.store.project, None)) || !tableau.is_empty()",
     "cmd": [
       "cargo",
       "test",

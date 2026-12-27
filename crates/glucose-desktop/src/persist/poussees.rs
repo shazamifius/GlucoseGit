@@ -1,26 +1,38 @@
 //! **Ce qu'un texte avait poussé avant la fermeture revient encore** (POUSSEES-1) : l'histoire du fichier se relit sur un autre
 //! fil, à l'ouverture, et la table qu'on en tire rejoint celle du jour. D'ici là, seules les poussées du jour se rendent.
+//!
+//! **De la même lecture, un rideau personnel qui avait perdu sa membrane la retrouve** (🐞 387).
 
 use crate::app::GlucoseApp;
 use glucose_core::persist::histoire::{self, Ouvert};
+use glucose_core::store::participation::PortesVues;
 use glucose_core::store::poussees::Poussees;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
+/// Ce que l'histoire du fichier savait déjà.
+pub(super) type Passe = (Poussees, PortesVues);
+
+const PORTE_RENDUE: &str = "Un rideau personnel avait perdu sa membrane : il y est revenu.";
+
 /// Les `gestes` premiers gestes de ce fichier : ceux d'après, la table du jour les suit déjà.
-fn lire(chemin: &Path, gestes: usize) -> Option<Poussees> {
+fn lire(chemin: &Path, gestes: usize) -> Option<Passe> {
     let mut r = BufReader::new(std::fs::File::open(chemin).ok()?);
     let ouvert = histoire::ouvrir(&mut r).ok()?;
     Poussees::du_passe(&mut r, &ouvert, gestes).ok()
 }
 
 /// Un fil absent ou tombé ne coûte que les poussées d'avant.
-fn relire(chemin: PathBuf, gestes: usize) -> Option<Receiver<Poussees>> {
+fn relire(chemin: PathBuf, gestes: usize) -> Option<Receiver<Passe>> {
     let (envoi, recu) = channel();
     std::thread::Builder::new()
         .name("poussees".into())
-        .spawn(move || lire(&chemin, gestes).map(|p| envoi.send(p)))
+        .spawn(move || {
+            if let Some(passe) = lire(&chemin, gestes) {
+                let _ = envoi.send(passe);
+            }
+        })
         .ok()?;
     Some(recu)
 }
@@ -39,7 +51,12 @@ impl GlucoseApp {
             return;
         };
         match recu.try_recv() {
-            Ok(passe) => self.store.reprendre_les_poussees(passe),
+            Ok((poussees, portes)) => {
+                self.store.reprendre_les_poussees(poussees);
+                if self.store.rendre_les_portes_perdues(&portes) > 0 {
+                    self.ui.ajouter_au_toast(PORTE_RENDUE);
+                }
+            }
             Err(TryRecvError::Empty) => return,
             Err(TryRecvError::Disconnected) => {}
         }

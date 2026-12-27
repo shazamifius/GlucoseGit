@@ -16,8 +16,7 @@
 //! C'est un geste comme un autre : il passe par les mêmes portes que la main, `Ctrl+Z` le défait, l'histoire le garde.
 
 use super::journal::par_propriete::Meler;
-use super::journal::reste_ici::tableaux_d_ici;
-use super::noms_de_tableaux::est_d_ici;
+use super::journal::reste_ici::{reste, tableaux_d_ici};
 use super::Store;
 use crate::membrane_reduite::reduit_son_contenu;
 use crate::types::{Annotation, Board, BoardImage, CanvasFolder, DomainAssignment, Id, Project};
@@ -153,7 +152,7 @@ impl Store {
                 (b.id.clone(), quoi, neuf, chez.map(str::to_string), fleches)
             }
         };
-        let secret = |p: &Project, t: &str| est_d_ici(t) || tableaux_d_ici(p, None).contains(t);
+        let secret = |p: &Project, t: &str| reste(t, &tableaux_d_ici(p, None));
         let pour_tous = salle
             && quoi != Quoi::Place
             && secret(passe, &avant.id)

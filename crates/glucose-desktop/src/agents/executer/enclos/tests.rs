@@ -5,6 +5,7 @@
 use super::*;
 use crate::agents::outils::enclos::permis;
 use crate::agents::outils::{noms, schema};
+use glucose_core::curtain_model::CurtainOwner;
 use glucose_core::store::journal::Main;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, BoardImage, CanvasFolder, Domain, DomainAssignment};
@@ -48,6 +49,17 @@ fn creer_un_domaine(s: &mut Store, nom: &str) {
         defini_a: 0,
     };
     s.try_add_domain(domaine).expect("un nom libre");
+}
+
+fn un_rideau(s: &mut Store) {
+    let moi = CurtainOwner {
+        id: SECRET.into(),
+        name: SECRET.into(),
+        color: "#ff0000".into(),
+    };
+    let rideau = s.creer_un_rideau("m", moi, 1).expect("la membrane est là");
+    s.rename_board(&rideau, SECRET);
+    s.add_annotation(&rideau, Annotation::text("cache-rideau", 0.0, 0.0, SECRET));
 }
 
 /// Ce document, `autour` avec tout ce que l'IA ne doit pas savoir : des nœuds avant, entre et après les
@@ -122,11 +134,20 @@ pub(crate) fn remplir(app: &mut GlucoseApp, autour: bool) {
             ..CanvasFolder::new("dossier", SECRET, "enfant")
         };
         s.create_folder(T, dossier);
+        // Deux rideaux personnels de sa membrane : l'un a perdu sa porte (🐞 387), l'autre l'a encore.
+        un_rideau(s);
+        s.update_annotation(T, "m", |a| {
+            if let Annotation::Membrane { curtains, .. } = a {
+                curtains.clear();
+            }
+        });
+        un_rideau(s);
+        assert_eq!(s.onglets().count(), 3, "le sien, l'autre, et l'orphelin");
     }
     s.clear_selection();
 }
 
-const NOEUDS: [&str; 18] = [
+const NOEUDS: [&str; 19] = [
     "a",
     "b",
     "c",
@@ -141,6 +162,7 @@ const NOEUDS: [&str; 18] = [
     "cache-1",
     "cache-voisin",
     "cache-loin",
+    "cache-rideau",
     "fleche-cachee",
     "dossier",
     "enfant",

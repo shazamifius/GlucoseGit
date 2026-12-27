@@ -1,6 +1,7 @@
 //! **Les poussées d'avant l'ouverture** : la table se retrouve dans l'histoire du fichier, par la même lecture que les gestes
 //! d'aujourd'hui. Relue à part, pendant qu'on travaille déjà ; elle se pose ensuite sous celle du jour.
 
+use super::super::participation::PortesVues;
 use super::super::Store;
 use super::{Poussees, Tableau};
 use crate::error::CoreResult;
@@ -9,14 +10,21 @@ use std::io::{Read, Seek};
 
 impl Poussees {
     /// **La table des `jusqu_a` premiers gestes de ce fichier.** Un trou dans l'histoire l'oublie : ne rien rendre, plutôt
-    /// que rendre de travers.
-    pub fn du_passe<R: Read + Seek>(r: &mut R, o: &Ouvert, jusqu_a: usize) -> CoreResult<Self> {
-        let mut table = Self::default();
+    /// que rendre de travers. De la même lecture, les portes des rideaux que l'histoire a vues : un trou n'y change rien.
+    pub fn du_passe<R: Read + Seek>(
+        r: &mut R,
+        o: &Ouvert,
+        jusqu_a: usize,
+    ) -> CoreResult<(Self, PortesVues)> {
+        let (mut table, mut portes) = (Self::default(), PortesVues::default());
         parcourir(r, o, jusqu_a, |pas| match pas {
-            Pas::Geste(projet, edits) => table.suivre(projet, &[(edits, false)], &[]),
+            Pas::Geste(projet, edits) => {
+                table.suivre(projet, &[(edits, false)], &[]);
+                portes.suivre(edits);
+            }
             Pas::Trou => table.tableaux.clear(),
         })?;
-        Ok(table)
+        Ok((table, portes))
     }
 
     /// Pose `passe` sous cette table : tout ce qu'elle a suivi elle-même est arrivé après.

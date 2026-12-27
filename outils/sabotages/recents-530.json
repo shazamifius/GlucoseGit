@@ -262,8 +262,8 @@
  {
   "nom": "RECENTS-3 — Un rideau personnel se voit dans la vignette",
   "fichier": "crates/glucose-desktop/src/persist/miniature.rs",
-  "avant": "        .filter(|id| !personnels.contains(*id))\n",
-  "apres": "        .filter(|_| !personnels.is_empty() || true)\n",
+  "avant": ".filter(|id| !reste(id, &personnels))",
+  "apres": ".filter(|id| !reste(id, &personnels) || true)",
   "cmd": [
    "bash",
    "outils/borne.sh",

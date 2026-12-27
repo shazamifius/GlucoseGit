@@ -155,6 +155,19 @@ fn miniature_518_le_tableau_regarde_en_dernier_sinon_le_premier_qui_montre_quelq
     assert_eq!(taille("vide"), (128, 64), "le premier, où est la photo");
 }
 
+/// Un rideau personnel qui a perdu sa membrane est un onglet, et n'est toujours pas à montrer (🐞 387).
+#[test]
+fn miniature_387_un_rideau_sans_porte_ne_se_montre_pas() {
+    let d = Dossier::nouveau("miniature");
+    let mut projet = Project::new("essai");
+    let mut rideau = Board::new("ici-a-1", "Rideau");
+    rideau.images = vec![noeud("i", "a.png")];
+    projet.boards.push(rideau);
+    projet.active_board_id = "ici-a-1".into();
+    let doc = ecrire(&d, &projet, &[("a.png", photo((80, 40)))]);
+    assert_eq!(dessiner(&doc, 128, a_temps()), None);
+}
+
 #[test]
 fn miniature_518_un_petit_tableau_ne_se_grossit_pas() {
     let d = Dossier::nouveau("miniature");

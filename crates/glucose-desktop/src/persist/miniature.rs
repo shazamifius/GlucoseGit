@@ -28,7 +28,7 @@ use super::objets::{Objets, Source};
 use crate::renderer::Renderer;
 use glucose_core::persist::histoire;
 use glucose_core::persist::tauri::{self, projet::Provenance};
-use glucose_core::store::journal::reste_ici::tableaux_d_ici;
+use glucose_core::store::journal::reste_ici::{reste, tableaux_d_ici};
 use glucose_core::store::Store;
 use glucose_core::types::Project;
 use std::io::{BufReader, Read};
@@ -109,7 +109,7 @@ fn a_montrer(store: &Store) -> Option<String> {
     let personnels = tableaux_d_ici(&store.project, None);
     std::iter::once(store.active_board_id())
         .chain(store.onglets().map(|(id, ..)| id))
-        .filter(|id| !personnels.contains(*id))
+        .filter(|id| !reste(id, &personnels))
         .find(|id| store.content_bounds(id).is_some())
         .map(str::to_owned)
 }

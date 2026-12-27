@@ -290,8 +290,8 @@
  {
   "nom": "POUSSÉES — rouvert, rien ne revient",
   "fichier": "crates/glucose-desktop/src/persist/poussees.rs",
-  "avant": "Ok(passe) => self.store.reprendre_les_poussees(passe),",
-  "apres": "Ok(_) => {}",
+  "avant": "self.store.reprendre_les_poussees(poussees);",
+  "apres": "drop(poussees);",
   "cmd": [
    "cargo",
    "test",

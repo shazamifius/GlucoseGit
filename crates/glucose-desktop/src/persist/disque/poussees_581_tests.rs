@@ -121,3 +121,44 @@ fn poussees_32_le_passe_ne_change_pas_de_document() {
     app.quitter_le_document();
     assert!(app.disque.poussees_du_passe.is_none());
 }
+
+/// **Un rideau qui avait perdu sa membrane la retrouve à l'ouverture** (🐞 387), et Glucose le dit ; ce qu'on y avait écrit y est, et
+/// rouvert encore, il y est toujours, sans un mot de plus.
+#[test]
+fn porte_387_un_rideau_perdu_retrouve_sa_membrane_a_l_ouverture() {
+    let d = dossier("porte-387");
+    let chemin = d.join("a.glucose");
+    let mut app = application(&d);
+    app.save_to(chemin.clone());
+    let b = app.store.project.active_board_id.clone();
+    let m = Annotation::membrane("m", 900.0, 0.0, 400.0, 300.0);
+    app.store.add_annotation(&b, m);
+    let moi = glucose_core::curtain_model::CurtainOwner {
+        id: "Bob".into(),
+        name: "Bob".into(),
+        color: "#ff0000".into(),
+    };
+    let rideau = app.store.creer_un_rideau("m", moi, 1).expect("un rideau");
+    let mot = Annotation::text("mot", 0.0, 0.0, "à moi");
+    app.store.add_annotation(&rideau, mot);
+    app.store.update_annotation(&b, "m", |a| {
+        if let Annotation::Membrane { curtains, .. } = a {
+            curtains.clear();
+        }
+    });
+    assert!(app.fermer_le_document());
+    for fois in 0..2 {
+        let mut app = rouvrir(&d, &chemin);
+        assert_eq!(app.store.membrane_du_rideau(&rideau).is_none(), fois == 0);
+        app.store.proprietaire = Some("Bob".into());
+        app.ui.current_toast = None;
+        le_passe_est_lu(&mut app);
+        let la = Some((b.as_str(), "m"));
+        assert_eq!(app.store.membrane_du_rideau(&rideau), la);
+        assert!(app.store.project.annotation(&rideau, "mot").is_some());
+        assert_eq!(app.store.onglets().count(), 1);
+        let dit = app.ui.current_toast.as_ref().map(|t| t.message.clone());
+        assert_eq!(dit.is_some(), fois == 0, "{dit:?}");
+        assert!(app.fermer_le_document());
+    }
+}

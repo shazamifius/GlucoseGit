@@ -4,7 +4,7 @@
 use super::{CanevasPartage, Pair, BATTEMENT, CURSEUR, SILENCE};
 use crate::app::GlucoseApp;
 use glucose_core::salle::lettre::Lettre;
-use glucose_core::store::journal::reste_ici::tableaux_d_ici;
+use glucose_core::store::journal::reste_ici::{reste, tableaux_d_ici};
 use std::time::Instant;
 
 impl CanevasPartage {
@@ -48,7 +48,7 @@ impl GlucoseApp {
 
     /// **Ce tableau est derrière un rideau personnel** : personne d'autre ne l'a, et rien n'en dit le nom (🐞 277).
     pub(super) fn derriere_un_rideau_personnel(&self, tableau: &str) -> bool {
-        tableaux_d_ici(&self.store.project, None).contains(tableau)
+        reste(tableau, &tableaux_d_ici(&self.store.project, None))
     }
 
     /// Sa souris dans le monde, si elle a bougé depuis le dernier curseur parti et qu'il est temps ;

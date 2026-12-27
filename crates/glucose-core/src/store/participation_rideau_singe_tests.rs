@@ -299,6 +299,20 @@ impl Joueur {
             color: "#ff0000".into(),
         };
         let cree = self.s.creer_un_rideau(membrane, elle, 1).is_ok();
+        if cree && std::env::var("SONDE").is_ok() {
+            let t = rideaux(&self.s, true).into_iter().next_back().unwrap();
+            let t = self
+                .s
+                .project
+                .boards
+                .iter()
+                .rev()
+                .find(|b| b.id.starts_with("ici"))
+                .map_or(t, |b| b.id.clone());
+            let mot = format!("dedans-{}", t.trim_start_matches("ici-"));
+            self.s
+                .add_annotation(&t, Annotation::text(&mot, 0.0, 0.0, &mot));
+        }
         assert!(!(cree && ouvert), "un rideau dans un rideau ouvert");
         cree
     }
@@ -660,7 +674,14 @@ fn un_pas(
         let mut portes = tous.iter().zip(NOMS);
         portes.find_map(|(j, nom)| {
             let double = j.en_double().map(|t| format!("{t} est en double, {nom}"));
-            double.or_else(|| Some(format!("{} n'a plus de porte, {nom}", j.sans_porte()?)))
+            double.or_else(|| {
+                let t = j.sans_porte()?;
+                let o: Vec<_> = j.s.onglets().map(|(i, n, _)| format!("{i}={n}")).collect();
+                Some(format!(
+                    "{t} n'a plus de porte, {nom} SONDE mots {:?} onglets {o:?}",
+                    textes(&j.s, &t)
+                ))
+            })
         })
     })
 }
@@ -727,7 +748,11 @@ fn ce_qui_manque(tous: &[Joueur], r: Regle) -> Option<String> {
             return Some(format!("une lettre de {nom} attend encore"));
         }
         if let Some(t) = j.sans_porte() {
-            return Some(format!("{t} n'a plus de porte, {nom}"));
+            let o: Vec<_> = j.s.onglets().map(|(i, n, _)| format!("{i}={n}")).collect();
+            return Some(format!(
+                "{t} n'a plus de porte, {nom} SONDE mots {:?} onglets {o:?}",
+                textes(&j.s, &t)
+            ));
         }
         let oubli = j
             .ecrits

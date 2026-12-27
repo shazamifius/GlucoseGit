@@ -160,12 +160,13 @@ impl Store {
         }
         let restent = p.remettre(arrivees);
         super::super::undo::oublier_les_retires(self, &retires);
-        self.reposer_mes_portes(portes);
         self.apres(change);
         self.ranger_mes_doubles(doubles);
         self.retirer_mes_rangements(perimes);
         self.retirer_mes_etalements(de_trop);
         self.refaire_mes_suites(refaites);
+        // Après tout ce qui range : ma membrane revenue ailleurs, puis rangée dans la sienne, y perdait mon rideau (🐞 387).
+        self.reposer_mes_portes(portes);
         (rencontres, restent)
     }
 
