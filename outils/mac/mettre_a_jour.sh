@@ -34,15 +34,28 @@ suivante() { # <nom> <comment>
   pgrep -f "$A/Contents/MacOS/" > /dev/null; juger $? "$2 : la suivante s'ouvre"; }
 dire "## À la demande"; par_open demande --mettre-a-jour; suivante demande "à la demande"
 
-# Venue d'internet, puis acceptée dans les Réglages : la marque du système le dit, et il surveille qui change cette application.
-dire "## Venue d'internet, et acceptée"
-installer; xattr -w com.apple.quarantine "00c1;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$A"
+# Venue d'internet, acceptée dans les Réglages, puis glissée dans Applications par le Finder, le seul geste qui compte : sans lui,
+# le système l'ouvre depuis une copie cachée, et Glucose demande seulement qu'on l'y glisse. La marque se lit avant et après ; si le
+# Finder n'obéit pas ici, elle s'écrit à la main, et la réponse le dit.
+dire "## Venue d'internet, acceptée, et glissée dans Applications"
+pkill -f "$A/Contents/MacOS/"; sleep 2; rm -rf "$A"; T=$HOME/Downloads; mkdir -p "$T"; rm -rf "$T/Glucose.app"; ditto -x -k "$N" "$T"
+xattr -w com.apple.quarantine "00c1;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$T/Glucose.app"
+marque() { xattr -p com.apple.quarantine "$1" 2>&1 | cut -c1-60; }
+dire "- la marque avant : $(marque "$T/Glucose.app")"
+borne 60 osascript -e 'on run a' -e 'tell application "Finder" to move (POSIX file (item 1 of a) as alias) to (POSIX file "/Applications/" as alias)' \
+  -e 'end run' "$T/Glucose.app" > "$VU/finder.txt" 2>&1
+if [ ! -d "$A" ]; then
+  dire "- le Finder n'a pas obéi ici ($(tail -1 "$VU/finder.txt" | cut -c1-120)) : la marque est écrite à la main"
+  ditto "$T/Glucose.app" "$A"; xattr -w com.apple.quarantine "01c1;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$A"
+fi
+dire "- la marque après : $(marque "$A")"
 borne 15 open "$A" > "$VU/acceptee.txt" 2>&1; sleep 15; capture acceptee
 if pgrep -f "$A/Contents/MacOS/" > /dev/null; then
   # Ouverte, elle cherche et pose la suivante d'elle-même.
   for _ in $(seq 30); do [ "$(version)" = "Glucose $VN1" ] && break; sleep 3; done; capture acceptee-apres
   suivante acceptee "ouverte, d'elle-même"
 else
-  dire "- pas jouable ici : le système ne l'ouvre pas sans les Réglages, voir la capture"
+  ailleurs=$(pgrep -fl 'Contents/MacOS/glucose' | head -1)
+  juger 1 "elle s'ouvre depuis Applications (${ailleurs:-pas ouverte}), voir la capture"
 fi
 exit $RATE
