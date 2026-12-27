@@ -22,12 +22,12 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **À deux sur le même texte au même moment, une seule version reste.** Dans un canevas partagé, l'autre personne
   est prévenue à l'écran, et sa version reste dans la Time Machine (`Ctrl+H`). Deux textes différents ne se gênent pas.
   *En attendant* : écrivez chacun dans le vôtre.
-- **Supprimer un texte pendant qu'une autre personne y écrit perd ses mots.** Dans un canevas partagé, au même moment : le texte
-  disparaît chez les deux, avec ce qu'elle venait d'écrire, et Glucose ne le lui dit pas toujours.
-  *En attendant* : ses mots restent dans sa Time Machine (`Ctrl+H`). Juste après, un pas en arrière puis « Restaurer cet état »
-  les rend à tous.
+- **Un onglet supprimé pendant qu'une autre personne y écrit emporte ses mots.** Dans un canevas partagé, au même moment.
+  Glucose lui dit qui l'a supprimé, et l'onglet ne revient pas tout seul. Un texte seul, lui, revient avec ses mots.
+  *En attendant* : l'onglet s'ouvre dans sa Time Machine (`Ctrl+H`), tel qu'il était, et « Restaurer » le rend à tous.
 - **Un appareil resté sur une version d'avant peut encore effacer un mot.** Dans un canevas partagé, s'il glisse une case d'un
-  storyboard pendant que vous y écrivez, votre mot se perd, chez les deux. Il reste dans votre Time Machine (`Ctrl+H`).
+  storyboard pendant que vous y écrivez, votre mot se perd, chez les deux. Et ce qu'on y écrit dans un texte supprimé au même
+  moment par un autre ne revient pas. Ces mots restent dans la Time Machine (`Ctrl+H`) de qui les a tapés.
   *En attendant* : mettez à jour tous les appareils du partage.
 - **Un texte effacé reste dans le fichier.** L'histoire du document le garde, pour `Ctrl+Z` et la Time Machine. Qui
   reçoit votre fichier `.glucose` peut donc relire ce que vous aviez effacé.
@@ -60,10 +60,6 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Un document écrit par une version récente ne s'ouvre pas dans une plus ancienne.** Glucose le dit, et ne touche pas
   au fichier.
   *En attendant* : mettez à jour tous vos appareils ensemble.
-- **Un onglet créé sans réseau peut changer de place au retour.** Dans un canevas partagé, si vous avez aussi des rideaux
-  personnels : l'onglet se range parfois un peu plus loin que là où vous l'aviez mis. Tous les appareils finissent avec le même
-  ordre, et rien ne se perd.
-  *En attendant* : glissez-le à sa place une fois revenu.
 - **Revenir dans un canevas partagé fige l'image un moment.** Un instant d'habitude ; plus de dix secondes sur un appareil lent,
   après un mois très chargé. Glucose le dit. Fermé pendant ce temps, il ne perd rien : il recommence à l'ouverture suivante.
   *En attendant* : laissez-le finir.
