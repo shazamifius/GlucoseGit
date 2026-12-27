@@ -11,7 +11,7 @@ jobs:
   essayer:
     name: ${{ matrix.systeme }}
     runs-on: ${{ matrix.systeme }}
-    timeout-minutes: 45
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:

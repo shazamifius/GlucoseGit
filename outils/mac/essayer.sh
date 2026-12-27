@@ -8,7 +8,9 @@ dire() { echo "$*" | tee -a "$R"; }
 montrer() { dire '```'; "$@" 2>&1 | head -25 | tee -a "$R"; dire "code ${PIPESTATUS[0]}"; dire '```'; }
 capture() { screencapture -x "$VU/$1.png" && sips -Z 1400 "$VU/$1.png" > /dev/null; }
 tourne() { pgrep -f "$1/Contents/MacOS/" > /dev/null && echo oui || echo non; }
-fenetres() { osascript -e 'tell application "System Events" to get name of every window of (every process whose name contains "lucose")' 2>&1; }
+# Au plus tant de secondes : une question d'Apple à l'écran fait attendre `open` et `osascript` sans fin.
+borne() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
+fenetres() { borne 10 osascript -e 'tell application "System Events" to get name of every window of (every process whose name contains "lucose")' 2>&1; }
 
 # Une application entière : son nom, sa version. Signée ad hoc, sans identité.
 batir() {
@@ -35,12 +37,40 @@ P
   codesign --force --deep --sign - "$app"
 }
 d_internet() { xattr -w com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$1"; }
-# Ouvre, regarde, ferme.
+# Ouvre, regarde, ferme. La question d'Apple, s'il y en a une, est sur la capture ; ses mots sont dits à côté.
 ouvrir() {
-  open "$1" > "$VU/$2.txt" 2>&1; dire "- \`open\` : code $? $(head -c 300 "$VU/$2.txt")"; sleep 12; capture "$2"
+  borne 15 open "$1" > "$VU/$2.txt" 2>&1 & local p=$!; sleep 12; capture "$2"; wait $p
+  dire "- \`open\` : code $? (142 : il attendait encore une réponse) $(head -c 300 "$VU/$2.txt")"
   dire "- elle tourne : **$(tourne "$1")** ; ses fenêtres : $(fenetres)"
+  dire "- ce qu'Apple dit : $(borne 10 osascript -e 'tell application "System Events" to get value of every static text of every window of process "CoreServicesUIAgent"' 2>&1 | head -c 400)"
 }
-fermer() { pkill -f "$1/Contents/MacOS/"; sleep 2; osascript -e 'tell application "System Events" to key code 53' > /dev/null 2>&1; sleep 1; }
+fermer() { pkill -f "$1/Contents/MacOS/"; killall CoreServicesUIAgent 2> /dev/null; sleep 3; }
+
+# La main : de vrais évènements du clavier et de la souris.
+cat > "$D/main.swift" <<'S'
+import CoreGraphics
+import Foundation
+let a = CommandLine.arguments
+let source = CGEventSource(stateID: .hidSystemState)
+func touche(_ code: CGKeyCode, _ lettre: String?) {
+  for bas in [true, false] {
+    let e = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: bas)!
+    if let l = lettre { let u = Array(l.utf16); e.keyboardSetUnicodeString(stringLength: u.count, unicodeString: u) }
+    e.post(tap: .cghidEventTap); usleep(40000)
+  }
+}
+let codes: [Character: CGKeyCode] = ["a": 0, "s": 1, "d": 2, "c": 8, "t": 17, "o": 31, "u": 32, "m": 46]
+switch a[1] {
+case "taper": for c in a[2] { touche(codes[c]!, String(c)) }
+case "echap": touche(53, nil)
+default:
+  let p = CGPoint(x: Double(a[2])!, y: Double(a[3])!)
+  for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+    CGEvent(mouseEventSource: source, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap); usleep(80000)
+  }
+}
+S
+swiftc -o "$D/main" "$D/main.swift" 2>&1 | grep error
 
 dire "# $(sw_vers -productVersion), $(uname -m)"
 dire "## 1. La garde d'Apple"; montrer spctl --status; montrer csrutil status
@@ -52,24 +82,10 @@ A=$D/Glucose.app; batir "$A" 0.0.1
 dire "## 2. Bâtie ici, ouverte"; montrer codesign -dv "$A"; ouvrir "$A" 2-ouverte
 
 dire "## 4. Un texte écrit, puis rouvert"
-osascript > "$VU/4-frappe.txt" 2>&1 <<'S'
-tell application "System Events"
-  set p to first process whose name contains "lucose"
-  set frontmost of p to true
-  delay 1
-  set {x, y} to position of window 1 of p
-  set {l, h} to size of window 1 of p
-  keystroke "t"
-  delay 0.5
-  click at {x + (l div 2), y + (h * 3 div 4)}
-  delay 1
-  keystroke "motsdumac"
-  delay 1
-  key code 53
-end tell
-S
-dire "- la frappe : code $? $(head -c 300 "$VU/4-frappe.txt")"; sleep 2; capture 4-ecrit; fermer "$A"
-dire "- dans ses fichiers : $(grep -rla motsdumac "$HOME/Library/Application Support" 2>/dev/null | head -5 | tr '\n' ' ')"
+touch "$D/avant"
+"$D/main" clic 700 600; sleep 1; "$D/main" taper t; sleep 1; "$D/main" clic 600 520; sleep 1
+"$D/main" taper motsdumac; sleep 1; capture 4-tape; "$D/main" echap; sleep 6; capture 4-ecrit; fermer "$A"
+dire "- dans ses fichiers : $(find "$HOME" -name '*.glucose*' -newer "$D/avant" -not -path '*/work/*' 2> /dev/null | while read -r f; do echo "$f : $(grep -ac motsdumac "$f")"; done | head -5 | tr '\n' ' ')"
 ouvrir "$A" 4-rouverte; fermer "$A"
 
 dire "## 5. Remplacée par la suivante"
