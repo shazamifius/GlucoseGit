@@ -576,7 +576,7 @@ impl Joueur {
 }
 
 /// La Time Machine, qui peut se refuser : la membrane d'alors emporterait le rideau d'un autre.
-fn remonter(s: &mut Store, passe: &Project) {
+pub(super) fn remonter(s: &mut Store, passe: &Project) {
     let avant = s.project.clone();
     let edits =
         crate::store::journal::fusion_projet::fondre_le_document(&avant, passe, &avant).a_envoyer;
@@ -678,7 +678,7 @@ fn un_pas(
                 let t = j.sans_porte()?;
                 let o: Vec<_> = j.s.onglets().map(|(i, n, _)| format!("{i}={n}")).collect();
                 Some(format!(
-                    "{t} n'a plus de porte, {nom} SONDE mots {:?} onglets {o:?}",
+                    "{t} n'a plus de porte, {nom} mots {:?} onglets {o:?}",
                     textes(&j.s, &t)
                 ))
             })
@@ -750,7 +750,7 @@ fn ce_qui_manque(tous: &[Joueur], r: Regle) -> Option<String> {
         if let Some(t) = j.sans_porte() {
             let o: Vec<_> = j.s.onglets().map(|(i, n, _)| format!("{i}={n}")).collect();
             return Some(format!(
-                "{t} n'a plus de porte, {nom} SONDE mots {:?} onglets {o:?}",
+                "{t} n'a plus de porte, {nom} mots {:?} onglets {o:?}",
                 textes(&j.s, &t)
             ));
         }
@@ -900,8 +900,19 @@ fn partager_4_singe_celles_qui_sont_tombees() {
         .map(|(n, defaire)| [false, true].map(|p| regle(n, defaire, p)))
         .concat();
     for graine in [
-        815, 1005, 8199, 9991, 10278, 11871, 14948, 16683, 10_020_697, 60_021_281, 70_046_940,
+        815,
+        1005,
+        8199,
+        9991,
+        10278,
+        11871,
+        14948,
+        16683,
+        10_020_697,
+        60_021_281,
+        70_046_940,
         70_104_905,
+        410_072_523,
     ] {
         parties(graine..graine + 1, &regles);
     }

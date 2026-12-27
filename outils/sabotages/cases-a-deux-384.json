@@ -154,8 +154,8 @@
  {
   "nom": "le filet du lecteur passe pour l'avis de l'humain",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "journal.publier_de_la_salle(defait,",
-  "apres": "journal.publier_tel(defait,",
+  "avant": "journal.publier_de_la_salle(defait, Main::Humain, None);\n                refuses += 1;",
+  "apres": "journal.publier_tel(defait, Main::Humain, None);\n                refuses += 1;",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -172,7 +172,7 @@
  },
  {
   "nom": "un double rangé passe pour l'avis de l'humain",
-  "fichier": "crates/glucose-core/src/store/participation/doubles.rs",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
   "avant": "journal.publier_de_la_salle(realisee.clone(),",
   "apres": "journal.publier_tel(realisee.clone(),",
   "cmd": [

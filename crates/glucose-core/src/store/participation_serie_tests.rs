@@ -75,17 +75,17 @@ pub(super) fn d_un_coup_comme_une_a_une(qui: &Store) {
     let etats = rejouer(&avant, &mut serie);
     let fin = etats.last().unwrap_or(&avant);
     assert_eq!(dit(fin), dit(&serie.project), "l'histoire mène au document");
-    // Un nœud d'ici dont aucune lettre arrivée ne parle est là tout du long, tant que son tableau y est. Un autre qui retire
-    // l'onglet l'emporte sans le nommer ; il le rend vide, et c'est mon geste, refait après, qui y remet le nœud (🐞 388).
+    // Un nœud d'ici dont aucune lettre arrivée ne parle est là tout du long, partout où son tableau y est : un autre qui retire
+    // l'onglet l'emporte sans le nommer, et l'onglet rendu le montre aussitôt (🐞 388).
     let mut restent = &noms(&avant) & &noms(&serie.project);
     restent.retain(|nom| !arrive.contains(nom.as_str()));
     for (i, etat) in etats.iter().enumerate() {
+        let mut la = noms(etat);
         for b in &avant.boards {
             if etat.boards.iter().all(|e| e.id != b.id) {
-                restent = &restent - &noms_du_tableau(b).collect();
+                la.extend(noms_du_tableau(b));
             }
         }
-        let la = noms(etat);
         let cache = restent.iter().find(|nom| !la.contains(*nom));
         assert_eq!(
             cache, None,
@@ -183,4 +183,33 @@ fn serie_mille_retours_ne_separent_pas_deux_appareils() {
         let e = ecart(&tous[0], &tous[1]);
         assert!(e < 1e-9, "graine {graine} : {e:e}");
     }
+}
+
+/// **Un autre retire mon onglet, puis se reprend, pendant que j'y écris hors ligne.** Ses lettres arrivent ensemble : l'onglet
+/// rendu montre aussitôt mon texte, à chaque pas de la Time Machine (🐞 388).
+#[test]
+fn serie_un_onglet_rendu_montre_aussitot_ce_que_j_y_ai_ecrit() {
+    let (mut salle, mut alice, mut bob) = super::tests::depart();
+    let b = alice.add_board("B");
+    salle.poster(&mut alice);
+    salle.livrer(&mut bob);
+    alice.add_annotation(&b, crate::types::Annotation::text("n", 0.0, 0.0, "x"));
+    alice.partager_les_gestes();
+    assert!(bob.try_remove_board(&b).is_ok());
+    salle.poster(&mut bob);
+    assert!(bob.undo());
+    salle.poster(&mut bob);
+    bob.update_image("main", "a", |i| i.x = 50.0);
+    salle.poster(&mut bob);
+    let avant = alice.project.clone();
+    alice.journal.prendre_les_ecrits();
+    salle.livrer(&mut alice);
+    let mut rendu = 0;
+    for etat in rejouer(&avant, &mut alice) {
+        if let Some(b) = etat.boards.iter().find(|x| x.id == b) {
+            assert_eq!(b.annotations.len(), 1, "l'onglet rendu, sans mon texte");
+            rendu += 1;
+        }
+    }
+    assert!(rendu > 0, "aveugle");
 }

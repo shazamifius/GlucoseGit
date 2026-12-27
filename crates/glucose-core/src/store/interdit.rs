@@ -36,13 +36,24 @@ impl GestePartage {
     }
 }
 
+/// Pourquoi une lettre est écartée : le rideau d'un autre qu'elle touche, ou la règle qu'elle ne suit pas.
+pub(super) enum Ecarte {
+    Rideau(String),
+    Regle(Retenue),
+}
+
+/// **Tous écarteraient-ils cette lettre ?** Qui la lit et qui l'envoie le demandent à ce seul juge.
+pub(super) fn ecartee(geste: &GestePartage, de_qui: DeQui) -> Option<Ecarte> {
+    let rideau = interdit(geste.touches(), de_qui, &|_| false);
+    let rideau = rideau.map(|r| Ecarte::Rideau(r.to_string()));
+    rideau.or_else(|| mal_range(geste.touches()).map(Ecarte::Regle))
+}
+
 /// **Cette lettre, ou rien** si elle touche au rideau qu'un autre appareil a ouvert.
 pub fn ecarter(geste: GestePartage, de_qui: DeQui) -> GestePartage {
-    let permis = interdit(geste.touches(), de_qui, &|_| false).is_none()
-        && mal_range(geste.touches()).is_none();
-    match permis {
-        true => geste,
-        false => GestePartage::default(),
+    match ecartee(&geste, de_qui) {
+        None => geste,
+        Some(_) => GestePartage::default(),
     }
 }
 
@@ -84,9 +95,13 @@ pub(super) fn sans_ceux_des_autres(mut geste: GestePartage, appareil: &str) -> G
     let reste = |nom: &str| d_un_autre(nom) && !retires.contains(nom);
     for e in &mut geste.editions {
         match e {
-            EditionPartagee::Telle(Edit::Annotation { slot, .. }) if slot.before.is_none() => {
-                let note = slot.after.take();
-                slot.after = note.map(|a| Box::new(note_sans_ces_noms(*a, &d_un_autre, false)));
+            EditionPartagee::Telle(Edit::Annotation { slot, .. }) => {
+                match (&mut slot.before, &mut slot.after) {
+                    (None, Some(a)) => **a = note_sans_ces_noms((**a).clone(), &d_un_autre, false),
+                    // Ôtée par `Ctrl+Z`, son rideau ouvert entre-temps : elle revient chez tous avec lui (🐞 392).
+                    (Some(a), None) => **a = note_sans_ces_noms((**a).clone(), &reste, false),
+                    _ => {}
+                }
             }
             EditionPartagee::Telle(Edit::Board { slot }) => {
                 match (&mut slot.before, &mut slot.after) {

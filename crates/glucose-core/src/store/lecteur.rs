@@ -14,7 +14,7 @@
 //! **Le rideau qu'un autre appareil a ouvert** se refuse par la même porte ([`interdit`]) — loin de la salle aussi : ce qu'on y
 //! écrirait serait écarté au retour.
 
-use super::interdit::{interdit, mal_range, DeQui, Touche};
+use super::interdit::{interdit, mal_range, DeQui, Ecarte, Touche};
 use super::journal::Edit;
 use super::noms_de_tableaux::{ouvert_dit, ouvert_par};
 use super::rideau_ouvert::{fiches_de, Retenue};
@@ -78,6 +78,15 @@ impl Store {
     /// Qui fait les gestes d'ici.
     pub(super) fn de_qui(&self) -> DeQui<'_> {
         (&self.appareil, self.proprietaire.as_deref())
+    }
+
+    /// Mon geste vient de se défaire, tous l'auraient écarté : ce que l'interface en dira.
+    pub(super) fn dire_l_ecarte(&mut self, ecarte: Option<Ecarte>) {
+        match ecarte {
+            Some(Ecarte::Rideau(r)) => self.rideau_refuse = Some(r),
+            Some(Ecarte::Regle(r)) => self.rideau_retenu = Some(r),
+            None => {}
+        }
     }
 
     /// **Un geste refusé sur ce tableau**, avant qu'il ne fasse rien : rend `true`, et retient ce que l'interface en

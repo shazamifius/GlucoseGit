@@ -43,6 +43,11 @@ impl Salle {
     pub(super) fn poster(&mut self, qui: &mut Store) {
         super::temoin::l_histoire_suit(qui);
         qui.partager_les_gestes();
+        let ecartes = qui.partage.as_ref().map_or(0, |p| p.ecartes);
+        assert_eq!(
+            ecartes, 0,
+            "la main a laissé passer un geste que tous écartent"
+        );
         for s in qui.prendre_les_sortants() {
             se_lit_entiere(qui, &s);
             let n = self.lettres.len() as u64 + 1;

@@ -69,11 +69,14 @@ fn appeler(
 }
 
 fn tout_livrer(salle: &mut Salle, alice: &mut Store, bob: &mut Store) {
-    for s in [&mut *alice, &mut *bob] {
-        salle.poster(s);
-    }
-    for s in [alice, bob] {
-        salle.livrer(s);
+    // Deux tours : ce qu'on repose se complète d'une lettre de plus (🐞 397).
+    for _ in 0..2 {
+        for s in [&mut *alice, &mut *bob] {
+            salle.poster(s);
+        }
+        for s in [&mut *alice, &mut *bob] {
+            salle.livrer(s);
+        }
     }
 }
 

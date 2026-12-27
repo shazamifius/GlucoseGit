@@ -271,6 +271,43 @@ fn storyboard_384_trois_appareils_au_hasard() {
     }
 }
 
+/// **Un storyboard entier supprimé puis rendu**, pendant que deux autres y glissent des cases : la suite reste droite, et rien ne manque.
+#[test]
+fn storyboard_384_supprime_puis_rendu_pendant_que_d_autres_glissent() {
+    let combien = std::env::var("PARTIES").map_or(400, |n| n.parse().expect("PARTIES=nombre"));
+    for graine in 0..combien {
+        let mut h = Hasard::de(graine);
+        let (mut salle, mut tous, sb) = scene(3);
+        let mut depart = noms(&tous[0], &sb);
+        for _ in 0..10 {
+            let qui = h.sous(3);
+            let n = tous[qui].cases(T, &sb).len();
+            if qui == 1 && n > 0 && h.sous(2) == 0 {
+                tous[1].effacer_le_storyboard(T, &sb);
+                salle.poster(&mut tous[1]);
+                if h.sous(2) == 0 {
+                    salle.livrer(&mut tous[1]);
+                }
+                assert!(tous[1].undo());
+            } else if n > 0 {
+                glisser(&mut tous[qui], &sb, (h.sous(n), h.sous(n)));
+            }
+            let qui = h.sous(3);
+            match h.sous(3) {
+                0 => salle.poster(&mut tous[qui]),
+                1 => drop(salle.livrer(&mut tous[qui])),
+                _ => {}
+            }
+        }
+        finir(&mut salle, &mut tous);
+        droit(&tous[0], &sb, &format!("graine {graine}"));
+        let mut ici = noms(&tous[0], &sb);
+        ici.sort();
+        depart.sort();
+        assert_eq!(ici, depart, "graine {graine}");
+    }
+}
+
 /// **Personne ne répare** : celui qui le devait est resté sur une version d'avant, ou s'est éteint avant que la salle ait répondu. Rien
 /// ne se perd, ni une case ni ce qu'elle porte, et les écrans sont les mêmes ; deux cases se cachent jusqu'à ce que quelqu'un
 /// glisse, ajoute ou retire une case de ce storyboard, et tout est droit.

@@ -1,0 +1,170 @@
+[
+ {
+  "nom": "392 : la membrane ôtée part avec la fiche du rideau d'un autre",
+  "fichier": "crates/glucose-core/src/store/interdit.rs",
+  "avant": "(Some(a), None) => **a = note_sans_ces_noms((**a).clone(), &reste, false),",
+  "apres": "(Some(_), None) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "emporte_6"
+  ]
+ },
+ {
+  "nom": "388 : la série continue après l'onglet reposé",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "pose.is_some_and(|b| tableaux.contains(&b.id))",
+  "apres": "pose.is_some_and(|b| tableaux.contains(&b.id) && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "serie_un_onglet_rendu"
+  ]
+ },
+ {
+  "nom": "392 : ce que tous écarteraient reste chez soi",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "if let Some(refus) = ecartee(&part, (appareil, moi)) {",
+  "apres": "if let Some(refus) = ecartee(&part, (appareil, moi)).filter(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "emporte_12"
+  ]
+ },
+ {
+  "nom": "397 : ce que les autres y ont mis avant ma lettre ne se lit pas",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "            if let Some(pose) = poses.get(&e.retire).filter(|_| attend) {",
+  "apres": "            if let Some(pose) = poses.get(&e.retire).filter(|_| attend && false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "emporte_16"
+  ]
+ },
+ {
+  "nom": "397 : ce que les autres y ont mis après ma lettre se perd",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "                if !part.editions.is_empty() {",
+  "apres": "                if !part.editions.is_empty() && false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "emporte_7"
+  ]
+ },
+ {
+  "nom": "397 : ce qu'on sait déjà attend la réponse de la salle",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "            if e.repose.is_some() && e.connu != e.vrai {",
+  "apres": "            if false && e.repose.is_some() && e.connu != e.vrai {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "emporte_13"
+  ]
+ },
+ {
+  "nom": "397 : ce qui arrive après la reprise ne se rend pas",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "        self.rendre_l_ecart(&emportes);\n",
+  "apres": "        drop(emportes);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "emporte_7"
+  ]
+ },
+ {
+  "nom": "397 : ce que l'autre avait effacé seul s'efface encore quand je le repose",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "            let seuls = !self.tableaux.contains(&b.id);",
+  "apres": "            let seuls = false && !self.tableaux.contains(&b.id);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "emporte_14"
+  ]
+ },
+ {
+  "nom": "397 : l'écart retire la membrane où vit mon rideau",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "        self.reposer_mes_portes(portes);\n",
+  "apres": "        let _ = portes;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "celles_qui_sont_tombees"
+  ]
+ },
+ {
+  "nom": "397 : les cases d'un storyboard ne reviennent pas",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "                chez(&mut parti, board).panels.extend(case);",
+  "apres": "                let _ = case;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "emporte_15"
+  ]
+ },
+ {
+  "nom": "397 : les réglages d'un storyboard ne reviennent pas",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "                chez(&mut parti, board).storyboards.extend(storyboard);",
+  "apres": "                let _ = storyboard;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "emporte_15"
+  ]
+ },
+ {
+  "nom": "397 : l'écart dit aussi le rang des cases",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "                sans_les_places(b, v);",
+  "apres": "                let _ = (&mut *b, v);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "storyboard_384_"
+  ]
+ }
+]

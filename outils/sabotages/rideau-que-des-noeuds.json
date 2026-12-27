@@ -47,8 +47,8 @@
  {
   "nom": "une lettre qui n'obéit pas s'applique",
   "fichier": "crates/glucose-core/src/store/interdit.rs",
-  "avant": "        && mal_range(geste.touches()).is_none();",
-  "apres": "        ;",
+  "avant": "    rideau.or_else(|| mal_range(geste.touches()).map(Ecarte::Regle))",
+  "apres": "    rideau",
   "cmd": [
    "cargo",
    "test",

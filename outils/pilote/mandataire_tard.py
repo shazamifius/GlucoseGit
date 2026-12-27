@@ -1,8 +1,10 @@
-"""Le relais, vu d'une ligne lente à l'envoi : ce qui part arrive plus tard, dans l'ordre ; ce qui revient n'attend pas.
+"""Le relais, vu d'une ligne lente à l'envoi : ce qui part arrive plus tard, dans l'ordre ; ce qui revient n'attend pas — sauf si un
+second fichier le dit : tant qu'il existe, ce qui revient est retenu, puis tout arrive d'un coup.
 
-Usage : python3 -I outils/pilote/mandataire_tard.py <port d'écoute> <port du relais> <fichier : secondes de retard>
+Usage : python3 -I outils/pilote/mandataire_tard.py <port d'écoute> <port du relais> <fichier : secondes de retard> [<fichier : retenir>]
 """
 import collections
+import os
 import select
 import socket
 import sys
@@ -10,6 +12,7 @@ import threading
 import time
 
 ecoute, relais, retard = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+retenir = sys.argv[4] if len(sys.argv) > 4 else None
 
 
 def secondes():
@@ -19,6 +22,7 @@ def secondes():
 
 def servir(client):
     file = collections.deque()
+    retenus = []
     with client, socket.create_connection(("127.0.0.1", relais), 5) as salle:
         while True:
             prets, _, _ = select.select([client, salle], [], [], 0.05)
@@ -32,7 +36,10 @@ def servir(client):
                 if s is client:
                     file.append((time.monotonic() + secondes(), morceau))
                 else:
-                    client.sendall(morceau)
+                    retenus.append(morceau)
+            if retenus and not (retenir and os.path.exists(retenir)):
+                client.sendall(b"".join(retenus))
+                retenus.clear()
             while file and file[0][0] <= time.monotonic():
                 salle.sendall(file.popleft()[1])
 

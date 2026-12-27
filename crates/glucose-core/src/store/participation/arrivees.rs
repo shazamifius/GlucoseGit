@@ -3,10 +3,10 @@
 use super::file::rebaser;
 use super::{doubles, portes, Arrivee, Croisement, Participation};
 use crate::store::interdit::DeQui;
-use crate::store::journal::partage::Rencontre;
+use crate::store::journal::partage::{EditionPartagee, GestePartage, Rencontre};
 use crate::store::journal::portes_ouvertes::Porte;
 use crate::store::journal::reste_ici::ce_qui_arrive;
-use crate::store::journal::{Main, Transaction};
+use crate::store::journal::{Edit, Main, Transaction};
 use crate::store::noms_de_tableaux::ouvert_par;
 use crate::store::rideau_ouvert::{fiches, ouverts_dits};
 use crate::store::Store;
@@ -65,6 +65,7 @@ impl Store {
     /// les croisements : où un autre et moi avons touché la même chose, et qui l'a emporté.
     pub fn appliquer_les_arrivees(&mut self) -> Vec<Croisement> {
         self.partager_les_gestes();
+        self.completer_ce_qui_revient();
         let mut croisements = Vec::new();
         // Un rideau se ferme quand vient le tour de la lettre qui le retire : ce que les lettres d'avant y posent y est encore
         // posé, et rien ne le refait sous un nom ouvert.
@@ -108,10 +109,9 @@ impl Store {
         }
         // Rien de ce qui arrive ne ferme la porte d'un de mes rideaux personnels.
         let mut portes = portes::portes_de(project);
-        let mut rencontres = Vec::new();
-        let mut change = false;
-        let (mut doubles, mut perimes) = (Vec::new(), Vec::new());
-        let (mut de_trop, mut refaites) = (Vec::new(), Vec::new());
+        let (mut rencontres, mut change) = (Vec::new(), false);
+        let (mut doubles, mut perimes, mut de_trop) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut refaites, mut emportes) = (Vec::new(), Vec::new());
         let mut retires = Transaction::default();
         let dernieres = p.suites.dernieres_des_autres(&p.arrivees, &p.en_attente);
         let combien = combien.min(p.arrivees.len());
@@ -129,6 +129,7 @@ impl Store {
                 &dernieres,
                 (&p.en_attente, &p.realises),
             ));
+            emportes.extend(p.emportes.revenu(&a.id));
             de_trop.extend(p.etalements.revenu(&a.id, p.realises.get(&a.id)));
             // Le mien, revenu, reconnu par son nom et non par sa place (🐞 83, fiche 337).
             match p.en_attente.iter().position(|(id, ..)| *id == a.id) {
@@ -161,6 +162,7 @@ impl Store {
         let restent = p.remettre(arrivees);
         super::super::undo::oublier_les_retires(self, &retires);
         self.apres(change);
+        self.rendre_l_ecart(&emportes);
         self.ranger_mes_doubles(doubles);
         self.retirer_mes_rangements(perimes);
         self.retirer_mes_etalements(de_trop);
@@ -200,8 +202,36 @@ impl Store {
     }
 }
 
+/// Cette lettre pose un de ces tableaux.
+fn pose_un_de(geste: &GestePartage, tableaux: &HashSet<String>) -> bool {
+    geste.editions.iter().any(|e| match e {
+        EditionPartagee::Telle(Edit::Board { slot }) => {
+            let pose = slot.after.as_ref().filter(|_| slot.before.is_none());
+            pose.is_some_and(|b| tableaux.contains(&b.id))
+        }
+        _ => false,
+    })
+}
+
 impl Participation {
-    /// Cette lettre d'un autre, et celles des autres qui la suivent : elles se posent ensemble.
+    /// Les tableaux où mes gestes en attente écrivent.
+    fn tableaux_en_attente(&self) -> HashSet<String> {
+        let gestes = self.en_attente.iter().filter_map(|(_, _, g, _)| g.as_ref());
+        let tableau = |e: &EditionPartagee| match e {
+            EditionPartagee::Telle(Edit::Board { slot }) => {
+                slot.after.as_ref().map(|b| b.id.clone())
+            }
+            EditionPartagee::Telle(e) => e.board_id().map(str::to_string),
+            EditionPartagee::Deplacement(d) => Some(d.board.clone()),
+        };
+        gestes
+            .flat_map(|g| &g.editions)
+            .filter_map(tableau)
+            .collect()
+    }
+
+    /// Cette lettre d'un autre, et celles des autres qui la suivent : elles se posent ensemble. Celle qui repose un tableau où
+    /// j'écris finit la série : elle le rend tel que l'autre le connaît, et mes gestes s'y refont aussitôt (🐞 388).
     fn la_serie(
         &mut self,
         premiere: Arrivee,
@@ -213,7 +243,14 @@ impl Participation {
             return serie;
         }
         let miennes: HashSet<&String> = self.en_attente.iter().map(|(id, ..)| id).collect();
-        while let Some(a) = suite.next_if(|a| !miennes.contains(&a.id)) {
+        let j_y_ecris = self.tableaux_en_attente();
+        while !serie
+            .last()
+            .is_some_and(|a| pose_un_de(&a.geste, &j_y_ecris))
+        {
+            let Some(a) = suite.next_if(|a| !miennes.contains(&a.id)) else {
+                break;
+            };
             if a.n > self.confirme {
                 self.confirme = a.n;
                 serie.push(a);
@@ -260,6 +297,8 @@ impl Participation {
         let file = (&self.en_attente, &self.en_attente);
         let (tx, chez_moi, les_miens) =
             rebaser(projet, file, &mut self.realises, (&gestes, &self.morts));
+        self.emportes
+            .suivre(&gestes, (&self.en_attente, &self.realises));
         derniere.edits.extend(tx.edits);
         if !poses.is_empty() {
             derniere.fondre();

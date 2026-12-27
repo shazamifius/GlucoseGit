@@ -31,6 +31,7 @@
 
 mod arrivees;
 mod doubles;
+mod emportes;
 mod etalements;
 mod file;
 mod pile;
@@ -40,7 +41,7 @@ mod rangements;
 mod refus;
 mod suites;
 
-use super::interdit::{sans_ceux_des_autres, DeQui};
+use super::interdit::{ecartee, sans_ceux_des_autres, DeQui};
 use super::journal::noms_morts::NomsMorts;
 use super::journal::partage::{GestePartage, Rencontre};
 use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_d_ici};
@@ -145,6 +146,10 @@ pub struct Participation {
     /// Mes minimisées ouvertes, en route ([`etalements`]).
     etalements: etalements::Etalements,
     suites: suites::Suites,
+    emportes: emportes::Emportes,
+    /// Mes gestes que tous auraient écartés, défaits ici : un filet, qui ne sert jamais.
+    #[cfg(test)]
+    ecartes: usize,
     /// Les lettres se posent comme avant, chacune à son tour : ce que les épreuves comparent à la série.
     #[cfg(test)]
     une_a_une: bool,
@@ -204,16 +209,25 @@ impl Participation {
         (ici, (appareil, moi)): (&HashSet<String>, DeQui),
     ) -> Option<String> {
         let part = sans_ceux_des_autres(pour_la_salle(&geste, ici, moi), appareil);
+        self.envoyer_tel(main, (geste, part), ici, moi)
+    }
+
+    /// Le même, ce qui en part déjà dit.
+    fn envoyer_tel(
+        &mut self,
+        main: Main,
+        (geste, part): (GestePartage, GestePartage),
+        ici: &HashSet<String>,
+        moi: Option<&str>,
+    ) -> Option<String> {
         if part.editions.is_empty() {
             return None;
         }
         let id = self.nouvel_id();
-        self.en_attente.push_back((
-            id.clone(),
-            main.clone(),
-            Some(pour_la_file(&geste, ici, moi)),
-            part.clone(),
-        ));
+        let fait = pour_la_file(&geste, ici, moi);
+        self.emportes.partir(&id, &fait);
+        self.en_attente
+            .push_back((id.clone(), main.clone(), Some(fait), part.clone()));
         self.sortants.push(Sortant {
             id: id.clone(),
             main,
@@ -396,7 +410,7 @@ impl Store {
         else {
             return;
         };
-        let mut refuses = 0;
+        let (mut refuses, mut ecarte) = (0, None);
         let faits = journal.nommer_ce_qui_part(project);
         let ici = tableaux_d_ici(project, None);
         for (place, geste, main, etiquette) in faits {
@@ -411,15 +425,28 @@ impl Store {
                 refuses += 1;
                 continue;
             }
+            let moi = proprietaire.as_deref();
+            let part = sans_ceux_des_autres(pour_la_salle(&geste, &ici, moi), appareil);
+            // **Le même juge que ceux qui liront** : ce qu'ils écarteraient ne vaut pas chez moi seul (🐞 392). Un filet, comme
+            // au-dessus : la main l'a déjà refusé.
+            if let Some(refus) = ecartee(&part, (appareil, moi)) {
+                let defait = geste.inverse().appliquer(project).realisee;
+                journal.publier_de_la_salle(defait, Main::Humain, None);
+                ecarte = Some(refus);
+                #[cfg(test)]
+                (p.ecartes += 1);
+                continue;
+            }
             p.empiler(geste.inverse(), etiquette);
             let suivi = etalements::Suivi::de(etiquette, &main, &geste);
-            if let Some(nom) = p.envoyer(main, geste, (&ici, (appareil, proprietaire.as_deref()))) {
+            if let Some(nom) = p.envoyer_tel(main, (geste, part), &ici, moi) {
                 p.suivre(&nom, suivi);
                 journal.nommer_dans_la_salle(place, nom);
             }
         }
-        if refuses > 0 {
-            p.defaits_au_lecteur += refuses;
+        p.defaits_au_lecteur += refuses;
+        if refuses > 0 || ecarte.is_some() {
+            self.dire_l_ecarte(ecarte);
             self.settle_navigation();
             self.bump_version();
         }
@@ -427,6 +454,7 @@ impl Store {
 
     /// Les lettres à sceller et envoyer, dans l'ordre.
     pub fn prendre_les_sortants(&mut self) -> Vec<Sortant> {
+        self.completer_ce_qui_revient();
         self.partage
             .as_mut()
             .map(|p| std::mem::take(&mut p.sortants))

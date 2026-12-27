@@ -2,8 +2,8 @@
  {
   "nom": "FILE-261 — la file défait et refait le rideau personnel avec elle",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "            Some(pour_la_file(&geste, ici, moi)),",
-  "apres": "            Some(geste),",
+  "avant": "        let fait = pour_la_file(&geste, ici, moi);",
+  "apres": "        let fait = geste;",
   "cmd": [
    "cargo",
    "test",

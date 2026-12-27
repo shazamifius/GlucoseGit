@@ -2,6 +2,7 @@
 
 use super::{doubles, portes, suites, Participation};
 use crate::store::journal::partage::GestePartage;
+use crate::store::journal::portes_ouvertes::Porte;
 use crate::store::journal::reste_ici::tableaux_d_ici;
 use crate::store::journal::{Etiquette, Main, Signer};
 use crate::store::noms_de_tableaux::{au_present as nom_present, ouvert_par, renommer_l_edition};
@@ -212,10 +213,16 @@ impl Store {
         journal.publier_tel(realisee.clone(), Main::Humain, nom);
         crate::store::undo::oublier_les_retires(self, &realisee);
         portes.extend(portes::portes_voulues(&geste));
+        self.apres_le_pas(portes);
+        true
+    }
+
+    /// Un pas est joué : mes rideaux gardent leur porte, et ce qu'il rend se complète de ce que les autres y écrivaient.
+    fn apres_le_pas(&mut self, portes: Vec<Porte>) {
         self.reposer_mes_portes(portes);
+        self.completer_ce_qui_revient();
         self.settle_navigation();
         self.bump_version();
-        true
     }
 
     /// Ce qui défait mes `n` derniers gestes sur ce canevas partagé ; aucune réponse s'il ne l'est pas.

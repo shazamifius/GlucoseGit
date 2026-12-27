@@ -10,8 +10,7 @@
 //! n'existerait plus nulle part ; rangé, il en reste un.
 
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
-use crate::store::journal::reste_ici::tableaux_d_ici;
-use crate::store::journal::{Edit, Main, Slot};
+use crate::store::journal::{Edit, Slot};
 use crate::store::Store;
 use crate::types::{Annotation, Board, Project};
 use std::collections::{HashMap, HashSet};
@@ -180,31 +179,9 @@ impl Store {
     /// et il ne resterait que le retrait.
     pub(super) fn ranger_mes_doubles(&mut self, doubles: Vec<Double>) {
         for (place, la) in doubles {
-            let Store {
-                partage: Some(p),
-                journal,
-                project,
-                proprietaire,
-                appareil,
-                ..
-            } = self
-            else {
-                return;
-            };
-            let Some(geste) = ranger_le_double(project, &place, &la) else {
-                continue;
-            };
-            let realisee = geste.appliquer(project).realisee;
-            let ici = tableaux_d_ici(project, None);
-            let nom = p.envoyer(
-                Main::Humain,
-                realisee.a_partager(project),
-                (&ici, (appareil, proprietaire.as_deref())),
-            );
-            journal.publier_de_la_salle(realisee.clone(), Main::Humain, nom);
-            crate::store::undo::oublier_les_retires(self, &realisee);
-            self.settle_navigation();
-            self.bump_version();
+            if let Some(geste) = ranger_le_double(&self.project, &place, &la) {
+                self.faire_de_la_salle(&geste);
+            }
         }
     }
 }
