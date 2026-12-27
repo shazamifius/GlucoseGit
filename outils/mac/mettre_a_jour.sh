@@ -49,6 +49,12 @@ if [ ! -d "$A" ]; then
   ditto "$T/Glucose.app" "$A"; xattr -w com.apple.quarantine "01c1;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$A"
 fi
 dire "- la marque après : $(marque "$A")"
+# Un Finder conduit par un script déplace l'application sans poser le drapeau du vrai glisser (0100, « ne pas ouvrir d'une copie
+# cachée »), lu le 27/12 sur les trois Mac. On le pose, et la réponse le dit : ce geste-là, seule une main le prouve.
+if [ "$(( 0x$(marque "$A" | cut -d';' -f1) & 0x100 ))" = 0 ]; then
+  xattr -w com.apple.quarantine "01c1;$(marque "$A" | cut -d';' -f2-)" "$A"
+  dire "- le Finder n'a pas posé la marque du glisser à la main : elle est écrite ($(marque "$A"))"
+fi
 borne 15 open "$A" > "$VU/acceptee.txt" 2>&1; sleep 15; capture acceptee
 if pgrep -f "$A/Contents/MacOS/" > /dev/null; then
   # Ouverte, elle cherche et pose la suivante d'elle-même.
