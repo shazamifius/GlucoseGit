@@ -1,8 +1,18 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.41** — un bouton « Ranger » remet un tableau en ordre, et « Revenir » rend sa place à chacun. Dans un canevas partagé, ce que vous écrivez reste, même si un autre range au même moment.
+**Ce qui change depuis la 2.0.4-beta.41** — dans un canevas partagé, un mot écrit dans une case de storyboard ne se perd plus quand un autre glisse une case au même moment. Et un bouton « Ranger » remet un tableau en ordre ; « Revenir » rend sa place à chacun.
 
 **Mettez à jour tous les appareils du partage** : un appareil resté sur une version d'avant peut encore effacer un mot écrit dans un storyboard. Il se retrouve dans votre Time Machine (`Ctrl+H`).
+
+**Les canevas partagés**
+
+* **Un mot écrit dans une case de storyboard ne se perd plus** quand une autre personne glisse une case au même moment, ou pendant que vous étiez sans réseau. Le mot reste, l'image suit sa case, et la case va où on l'a mise.
+* **Deux changements sur le même objet restent tous les deux** : deux domaines donnés au même nœud, le nom et la couleur d'un domaine, deux réglages d'un même storyboard, deux textes d'une même case.
+* **Rouvrir un canevas partagé ne retélécharge que ce qui a changé** : ce que cet appareil avait déjà reçu reste chez lui, encore chiffré, dans le dossier de cache du système. Vider ce cache ne perd rien, tout se redemande.
+* **Aligner, distribuer ou empiler les mêmes blocs à deux** ne les envoie plus deux fois trop loin.
+* **Glisser chacun une case du même storyboard au même moment** : chaque case garde sa place et son numéro. Deux cases pouvaient finir l'une cachée sous l'autre.
+* **Un rideau personnel garde sa membrane** quand un autre remonte dans la Time Machine. Il pouvait la perdre et devenir un onglet, visible de vous seul ; celui qui l'avait perdue la retrouve à l'ouverture du document. Rien n'en était sorti.
+* **Ouvrir à deux la même membrane minimisée** n'envoie plus son contenu deux fois trop loin.
 
 **Ranger un tableau**
 
@@ -24,16 +34,6 @@
 **Les champs où l'on tape**
 
 * **Ce qu'on tape dans un champ y reste** : pendant qu'on renommait un onglet, `Ctrl+A` choisissait tous les blocs du tableau, et `Suppr` ensuite les effaçait. Dans chaque champ (un nom, une date, une note, une couleur, un nombre), `Ctrl+A`, copier, couper, coller et les flèches agissent maintenant sur ce qu'on y écrit.
-
-**Les canevas partagés**
-
-* **Un mot écrit dans une case de storyboard ne se perd plus** quand une autre personne glisse une case au même moment, ou pendant que vous étiez sans réseau. Le mot reste, l'image suit sa case, et la case va où on l'a mise.
-* **Deux changements sur le même objet restent tous les deux** : deux domaines donnés au même nœud, le nom et la couleur d'un domaine, deux réglages d'un même storyboard, deux textes d'une même case.
-* **Rouvrir un canevas partagé ne retélécharge que ce qui a changé** : ce que cet appareil avait déjà reçu reste chez lui, encore chiffré, dans le dossier de cache du système. Vider ce cache ne perd rien, tout se redemande.
-* **Aligner, distribuer ou empiler les mêmes blocs à deux** ne les envoie plus deux fois trop loin.
-* **Glisser chacun une case du même storyboard au même moment** : chaque case garde sa place et son numéro. Deux cases pouvaient finir l'une cachée sous l'autre.
-* **Un rideau personnel garde sa membrane** quand un autre remonte dans la Time Machine. Il pouvait la perdre et devenir un onglet, visible de vous seul ; celui qui l'avait perdue la retrouve à l'ouverture du document. Rien n'en était sorti.
-* **Ouvrir à deux la même membrane minimisée** n'envoie plus son contenu deux fois trop loin.
 
 **Les IA**
 
