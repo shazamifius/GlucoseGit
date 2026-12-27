@@ -39,6 +39,8 @@ pub struct Attentes {
     pub ordres: Vec<crate::interactions::ordre::OrdreEnCours>,
     /// **Mon dernier « Revenir » dans un canevas partagé** : retiré par la salle, il rend son bouton (🐞 380).
     pub retour: Option<crate::ui::toast::ARevenir>,
+    /// Le nœud que la vue tient en place pendant qu'un rangement glisse.
+    pub ancre: Option<crate::interactions::ancre::Ancre>,
     /// **Le document où les nœuds couchés ont été cherchés** (EXIF-1) : son identité, pour les
     /// chercher encore dans un autre qu'on ouvre.
     pub redresse_pour: String,
@@ -70,6 +72,8 @@ impl GlucoseApp {
         // L'IA qui attendait lit que sa demande est tombée : son canal se ferme.
         self.attentes.ordres.clear();
         self.attentes.retour = None;
+        self.attentes.ancre = None;
+        self.ui.oublier_le_rangement();
         self.dock_manager.temps.noeud = None;
     }
 

@@ -1,6 +1,6 @@
 //! « Revenir » touché du doigt : il défait le rangement, et n'ouvre rien d'autre.
 
-use super::tests::{app, milieu_de_revenir, ranger};
+use super::tests::{app, milieu_de_revenir, ranger, tableaux};
 use super::*;
 use std::time::Instant;
 use winit::dpi::PhysicalPosition;
@@ -21,13 +21,13 @@ fn doigt(app: &mut GlucoseApp, phase: TouchPhase, (x, y): (f64, f64)) {
 #[test]
 fn ranger_600_revenir_au_doigt_n_ouvre_pas_le_menu() {
     let mut app = app();
-    let avant = app.store.project.boards.clone();
+    let avant = tableaux(&app);
     ranger(&mut app);
-    assert_ne!(app.store.project.boards, avant, "rangé");
+    assert_ne!(tableaux(&app), avant, "rangé");
     let ecran = app.taille_de_la_fenetre();
     let ici = milieu_de_revenir(&app, ecran);
     doigt(&mut app, TouchPhase::Started, ici);
-    assert_eq!(app.store.project.boards, avant, "revenu");
+    assert_eq!(tableaux(&app), avant, "revenu");
     if let Some(appui) = &mut app.toucher.appui {
         (appui.echeance, appui.relu) = (Instant::now(), true);
     }

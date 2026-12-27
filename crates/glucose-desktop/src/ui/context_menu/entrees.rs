@@ -303,14 +303,19 @@ fn entrees_des_videos(store: &Store) -> Vec<Def> {
     defs
 }
 
+/// Offerte tant qu'il y a de quoi : au doigt, il n'y a pas de `Ctrl+Z`, et le message a pu partir.
+const DEFAIRE_LE_RANGEMENT: Def =
+    Some((MenuAction::DefaireLeRangement, "Défaire le rangement", ""));
+
 /// **Les régions** : en faire une de ce qu'on a choisi — entourer d'un geste (GROUPER-1, fiche
 /// 98) ; ranger celle qu'on a choisie (COLONNES-1, fiche 92) et y entrer, par un geste choisi
 /// et plus jamais par le zoom (FOCUS-1, fiche 95).
-fn entrees_des_regions() -> [Def; 5] {
+fn entrees_des_regions() -> [Def; 6] {
     [
         None,
         Some((MenuAction::Grouper, "Grouper dans une membrane", "")),
         Some((MenuAction::Ranger, "Ranger", "")),
+        DEFAIRE_LE_RANGEMENT,
         Some((MenuAction::DisposerEnColonnes, "Disposer en colonnes", "")),
         Some((
             MenuAction::EntrerDansLaMembrane,
@@ -382,6 +387,7 @@ fn entrees_du_vide() -> Vec<Def> {
         Some((MenuAction::Paste, "Coller", "")),
         Some((MenuAction::SelectAll, "Tout sélectionner", "")),
         Some((MenuAction::ToutCadrer, "Tout cadrer", "")),
+        DEFAIRE_LE_RANGEMENT,
         Some((MenuAction::DisposerEnColonnes, "Disposer en colonnes", "")),
         // RETOUR-1 (fiche 99) : au doigt, il n'y a pas d'`Alt+Z` ; l'entrée n'existe que s'il y a
         // où revenir, comme « Annuler ».

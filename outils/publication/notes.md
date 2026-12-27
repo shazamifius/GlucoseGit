@@ -8,7 +8,8 @@
 
 * **« Ranger »**, dans la barre et au clic droit : chaque discussion devient une colonne, ses flèches vers le bas ; le reste se resserre en gardant qui est à gauche et qui est au-dessus, et plus rien ne se recouvre. Une membrane choisie, elle seule ; rien de choisi, tout le tableau. Aucun texte ne change.
 * **Ce qui ne bouge pas** : ce qui est déjà rangé, un schéma, des notes seules, une photo verrouillée, et ce que votre main a sorti exprès d'une discussion. Ce qui n'a pas pu être rangé, le message le dit.
-* **« Revenir »**, sur le message : ce que personne n'a déplacé depuis reprend sa place, même si une IA a écrit entre-temps ; ce qu'une main a posé depuis ne bouge pas. `Ctrl+Z` rend tout, lui aussi.
+* **Ce que vous regardez reste au même endroit de l'écran** : le reste glisse autour. Le message dit ce qui a été rangé, tout le tableau ou la membrane, par son nom.
+* **« Revenir »**, sur le message, qui attend que vous ayez regardé : ce que personne n'a déplacé depuis reprend sa place, même si une IA a écrit entre-temps ; ce qu'une main a posé depuis ne bouge pas. Le message parti, « Défaire le rangement » le remplace au clic droit. `Ctrl+Z` rend tout, lui aussi.
 * **À deux au même moment**, dans un canevas partagé, un seul rangement reste ; l'autre se retire, et Glucose le dit.
 * **« Ordonner » s'appelle maintenant « Trier »** : il range les images, comme avant.
 

@@ -16,8 +16,8 @@
  {
   "nom": "REVENIR-1 — le bouton ne défait rien",
   "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
-  "avant": "            self.annuler();\n            self.retrouver",
-  "apres": "            self.retrouver",
+  "avant": "            return self.annuler_un_geste();",
+  "apres": "            return;",
   "cmd": [
    "cargo",
    "test",
@@ -58,8 +58,8 @@
  {
   "nom": "REVENIR-1 — l’appui sur le bouton ferme seulement",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "revenir.filter(|_| sur_revenir)",
-  "apres": "revenir.filter(|_| sur_revenir && !sur_lui)",
+  "avant": "            (true, _) => Trouve::Revenir,",
+  "apres": "            (true, false) => Trouve::Revenir,",
   "cmd": [
    "cargo",
    "test",
@@ -364,34 +364,6 @@
   ]
  },
  {
-  "nom": "REVENIR-1 — tout revient, hors de l’écran",
-  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
-  "avant": "let vue = tout.then(|| self.store.viewport());",
-  "apres": "let vue = None;",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "ranger_596"
-  ]
- },
- {
-  "nom": "REVENIR-2 — le geste neuf laisse la vue où elle est",
-  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
-  "avant": "        self.retrouver_la_vue(vue);\n        self.ui.show",
-  "apres": "        self.ui.show",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "ranger_596"
-  ]
- },
- {
   "nom": "REVENIR-3 — ce qu’une main a posé s’écarte",
   "fichier": "crates/glucose-core/src/store/mettre_en_ordre/retour.rs",
   "avant": "if tenus.contains(id) {",
@@ -613,20 +585,6 @@
    "glucose-core",
    "--lib",
    "retour_59"
-  ]
- },
- {
-  "nom": "REVENIR-2 — la vue s’en va alors qu’il voit encore un nœud",
-  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
-  "avant": "vue.filter(|_| vide)",
-  "apres": "vue.filter(|_| vide || !vide)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "ranger_596"
   ]
  }
 ]

@@ -101,10 +101,10 @@ impl GlucoseApp {
             .chain(rideaux)
             .collect();
         let dit = phrases.join("\n");
-        match bouton.flatten() {
-            Some(b) => self.ui.current_toast = Some(Toast::a_revenir(dit, b)),
-            None if !dit.is_empty() => self.ui.show_toast_a_lire(dit),
-            None => {}
+        match bouton {
+            Some(true) => self.ui.current_toast = Some(Toast::a_revenir(dit)),
+            _ if !dit.is_empty() => self.ui.show_toast_a_lire(dit),
+            _ => {}
         }
     }
 }

@@ -21,7 +21,7 @@ use super::scribe::chute::{tenter, Chute, NE_S_ECRIT_PAS};
 use crate::app::GlucoseApp;
 use crate::interactions::script_disque::connu;
 use glucose_core::persist::histoire::{self, Auteur};
-use glucose_core::store::journal::suivre_l_ecriture;
+use glucose_core::store::journal::{suivre_l_ecriture, Main};
 use glucose_core::types::Project;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -288,6 +288,9 @@ impl GlucoseApp {
     }
 
     fn ecrire_les_gestes(&mut self, transactions: Vec<glucose_core::store::journal::Ecrit>) {
+        if transactions.iter().any(|e| e.main == Main::Humain) {
+            self.ui.la_main_a_ecrit();
+        }
         let instant = now_millis();
         // Il naît de ce qu'on voit : ces gestes y sont (🐞 286).
         let compris = self.disque.sans_fichier.tombee;

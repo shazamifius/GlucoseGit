@@ -180,6 +180,8 @@ pub struct UiState {
     /// **La frise chronologique**, quand elle est ouverte (FRISE-1, fiche 114).
     pub frise: Option<frise::Frise>,
     pub current_toast: Option<Toast>,
+    /// **Le dernier rangement dont on peut revenir** : par le bouton de son message, puis par « Défaire le rangement ».
+    pub rangement: Option<toast::ARevenir>,
     /// Le menu contextuel ouvert, et le point où il l'a été. `None` quand il est fermé.
     ///
     /// Dans l'état d'interface et non dans l'application : un menu ouvert n'est pas un geste
@@ -331,6 +333,7 @@ impl UiState {
             pages: Vec::new(),
             frise: None,
             current_toast: None,
+            rangement: None,
             context_menu_at: None,
             menu_au_doigt: false,
             au_passe: false,

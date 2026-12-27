@@ -82,6 +82,7 @@ impl GlucoseApp {
             Commande::MontrerLesLiens => return self.montrer_les_liens(),
             Commande::AllerAuNoeud => return self.aller_au_noeud_montre(),
             C::DisposerEnColonnes | C::Ranger => self.disposer_ou_ranger(commande),
+            C::DefaireLeRangement => self.revenir_du_rangement(),
             Commande::EntrerDansLaMembrane => self.entrer_dans_la_membrane(),
             Commande::SortirDeLaMembrane => _ = self.sortir_de_la_membrane(),
             Commande::ModeReference => self.basculer_le_mode_reference(),

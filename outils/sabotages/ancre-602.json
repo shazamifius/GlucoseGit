@@ -1,0 +1,392 @@
+[
+ {
+  "nom": "602 — la vue ne suit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
+  "avant": "        if pas != (0.0, 0.0) {",
+  "apres": "        if false && pas != (0.0, 0.0) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — la vue saute au lieu de glisser",
+  "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
+  "avant": "        let Some(ici) = self.coin_vu(&ancre.id, ms) else {",
+  "apres": "        let Some(ici) = self.coin(&ancre.id) else {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — elle lâche à la première image",
+  "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
+  "avant": "            self.attentes.ancre = Some(ancre);\n        }\n    }",
+  "apres": "            self.attentes.ancre = None;\n        }\n    }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — elle tient contre un vol",
+  "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
+  "avant": " || self.vol.en_cours()",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — elle tient contre un geste",
+  "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
+  "avant": " || self.store.in_live_edit()",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — un vol arrive à côté",
+  "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
+  "avant": "                self.vol.decaler(",
+  "apres": "                let _ = (",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — revenir tourne autour d'un autre nœud",
+  "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
+  "avant": "let autre = |id: &str| voulu != Some(id);",
+  "apres": "let autre = |_: &str| voulu.is_none();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — ce que cache le focus se choisit",
+  "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
+  "avant": " && !cache(id)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — un nœud d'une minimisée se choisit",
+  "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
+  "avant": " && !reduit(id)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — la plus petite vue en entier",
+  "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
+  "avant": "        (0, -aire)",
+  "apres": "        (0, aire)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — une membrane qui déborde passe devant",
+  "fichier": "crates/glucose-desktop/src/interactions/ancre.rs",
+  "avant": "} else if sous && !membrane {",
+  "apres": "} else if sous {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — rien sous les yeux, la vue reste",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "        if !tenue && self",
+  "apres": "        if false && !tenue && self",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ },
+ {
+  "nom": "602 — le message part au premier geste",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "        self.vie == Vie::JusquAuGeste && !self.revenir &&",
+  "apres": "        self.vie == Vie::JusquAuGeste &&",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_602"
+  ]
+ },
+ {
+  "nom": "602 — le message part avec le rangement",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "            self.consigner();\n            let etendue",
+  "apres": "            let etendue",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_602"
+  ]
+ },
+ {
+  "nom": "602 — le message reste quand la main écrit",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "        self.current_toast.take_if(|t| t.revenir);\n    }\n\n    /// Le bouton",
+  "apres": "    }\n\n    /// Le bouton",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_602"
+  ]
+ },
+ {
+  "nom": "602 — une IA qui écrit le fait partir",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "transactions.iter().any(|e| e.main == Main::Humain)",
+  "apres": "!transactions.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_602"
+  ]
+ },
+ {
+  "nom": "602 — un choix détourne « Revenir »",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "            return self.annuler_un_geste();",
+  "apres": "            return self.annuler();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_602"
+  ]
+ },
+ {
+  "nom": "602 — après un Ctrl+Z, il défait le geste suivant",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "        if self.store.rang_d_annulation() < sommet {",
+  "apres": "        if false && self.store.rang_d_annulation() < sommet {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_602"
+  ]
+ },
+ {
+  "nom": "602 — tout Ctrl+Z l'oublie",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": ".filter(|r| sommet <= r.rang)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_602"
+  ]
+ },
+ {
+  "nom": "602 — il s'offre sur un autre tableau",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": ".is_some_and(|r| r.fait.tableau() == store.active_board_id())",
+  "apres": ".is_some()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_602"
+  ]
+ },
+ {
+  "nom": "602 — le bouton reste sur un autre tableau",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "t.revenir && !la",
+  "apres": "t.revenir && !la && false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_602"
+  ]
+ },
+ {
+  "nom": "602 — un autre document s'en souvient",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.ui.oublier_le_rangement();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_602"
+  ]
+ },
+ {
+  "nom": "602 — la membrane rangée n'a pas de nom",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "Some(t) => format!(\"« {} » est rangée\", court(t)),",
+  "apres": "Some(_) => \"La membrane est rangée\".to_string(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ranger_602"
+  ]
+ },
+ {
+  "nom": "602 — tout le tableau se dit d'une membrane",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "[] => \"Tout le tableau est rangé\".to_string(),",
+  "apres": "[] => \"La membrane est rangée\".to_string(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ranger_602"
+  ]
+ },
+ {
+  "nom": "602 — un long titre prend tout le message",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "const LETTRES: usize = 32;",
+  "apres": "const LETTRES: usize = 320;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ranger_602"
+  ]
+ },
+ {
+  "nom": "602 — la peinture lit une autre heure que la caméra",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "self.vues.heure.take().unwrap_or_else(|| self.horloge_ms())",
+  "apres": "self.horloge_ms()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ancre_602"
+  ]
+ }
+]

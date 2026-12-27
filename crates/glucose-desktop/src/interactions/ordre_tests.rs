@@ -17,12 +17,12 @@ fn ia(app: &mut GlucoseApp, outil: &str, arguments: &str) -> Result<Json, String
     })
 }
 
-pub(super) fn poser(app: &mut GlucoseApp, outil: &str, a: &str) {
+pub(crate) fn poser(app: &mut GlucoseApp, outil: &str, a: &str) {
     ia(app, outil, a).expect("posé");
 }
 
 /// Une question à lui, la réponse d'une IA à l'autre bout de la membrane.
-pub(super) fn app() -> GlucoseApp {
+pub(crate) fn app() -> GlucoseApp {
     let mut app = GlucoseApp::new();
     let b = app.store.project.active_board_id.clone();
     app.store.remove_annotations(&b, &["welcome-card"]);
@@ -50,14 +50,14 @@ pub(super) fn app() -> GlucoseApp {
     app
 }
 
-pub(super) fn boite(app: &GlucoseApp, id: &str) -> Rect {
+pub(crate) fn boite(app: &GlucoseApp, id: &str) -> Rect {
     let b = app.store.project.active_board_id.clone();
     app.store.project.annotation(&b, id).expect(id).bounds()
 }
 
 /// La boucle repasse jusqu'à ce que le calcul soit posé. **Aucune image ne passe** : le fil la réveille, il n'en demande pas, et
 /// « Ranger » attendait que la souris bouge (fiche 592).
-fn attendre(app: &mut GlucoseApp) {
+pub(crate) fn attendre(app: &mut GlucoseApp) {
     let debut = std::time::Instant::now();
     while !app.attentes.ordres.is_empty() {
         assert!(debut.elapsed().as_secs() < 20, "le calcul ne revient pas");
@@ -70,17 +70,14 @@ fn attendre(app: &mut GlucoseApp) {
 #[test]
 fn ranger_587_la_commande_range_et_se_defait() {
     let mut app = app();
-    let avant = app.store.project.clone();
+    let avant = tableaux(&app);
     assert!(app.executer(Commande::Ranger));
     assert!(
         app.executer(Commande::Ranger),
         "un second appui pendant le calcul"
     );
     assert_eq!(app.attentes.ordres.len(), 1, "un seul calcul");
-    assert_eq!(
-        app.store.project, avant,
-        "rien ne bouge avant qu'il finisse"
-    );
+    assert_eq!(tableaux(&app), avant, "rien ne bouge avant qu'il finisse");
     attendre(&mut app);
     let (q, r) = (boite(&app, "q"), boite(&app, "r"));
     let ecart = (r.left - q.left).abs() + (r.top - q.bottom() - 32.0).abs();
@@ -108,7 +105,7 @@ fn ranger_587_la_commande_range_et_se_defait() {
         "déjà rangé : aucun geste de plus"
     );
     assert!(app.store.undo());
-    assert_eq!(app.store.project, avant);
+    assert_eq!(tableaux(&app), avant);
 }
 
 /// **Il écrit pendant le calcul** : ce qu'il a fait reste, et le rangement se fait quand même.
@@ -155,8 +152,15 @@ fn ranger_594_une_copie_d_avant_repart_puis_se_fait_sur_place() {
     assert_eq!(boite(&app, "r").left, boite(&app, "q").left);
 }
 
+/// Les tableaux, où qu'on les regarde : la vue suit ce qu'on regarde, au dernier bit près.
+pub(crate) fn tableaux(app: &GlucoseApp) -> Vec<Board> {
+    let mut b = app.store.project.boards.clone();
+    b.iter_mut().for_each(|b| b.viewport = Viewport::default());
+    b
+}
+
 /// Le message affiché a été vu : le milieu de son bouton.
-pub(super) fn milieu_de_revenir(app: &GlucoseApp, (l, h): (f32, f32)) -> (f64, f64) {
+pub(crate) fn milieu_de_revenir(app: &GlucoseApp, (l, h): (f32, f32)) -> (f64, f64) {
     let vu = app.ui.current_toast.as_ref().expect("un message");
     vu.montrer();
     let visible = app.ui.ecran_visible((l, h));
@@ -168,7 +172,7 @@ pub(super) fn milieu_de_revenir(app: &GlucoseApp, (l, h): (f32, f32)) -> (f64, f
 }
 
 /// La main appuie au milieu de ce bouton.
-pub(super) fn appuyer_sur_revenir(app: &mut GlucoseApp, (l, h): (f32, f32)) {
+pub(crate) fn appuyer_sur_revenir(app: &mut GlucoseApp, (l, h): (f32, f32)) {
     app.mouse_pos = milieu_de_revenir(app, (l, h));
     app.handle_mouse_down(winit::event::MouseButton::Left, l, h);
     app.handle_mouse_up(winit::event::MouseButton::Left);
@@ -179,16 +183,16 @@ pub(super) fn appuyer_sur_revenir(app: &mut GlucoseApp, (l, h): (f32, f32)) {
 fn ranger_594_revenir_defait_ce_rangement() {
     for ecran in [(1440.0, 900.0), (360.0, 760.0)] {
         let mut app = app();
-        let avant = app.store.project.boards.clone();
+        let avant = tableaux(&app);
         ranger(&mut app);
-        let range = app.store.project.boards.clone();
+        let range = tableaux(&app);
         appuyer_sur_revenir(&mut app, ecran);
-        assert_eq!(app.store.project.boards, avant, "{ecran:?}");
+        assert_eq!(tableaux(&app), avant, "{ecran:?}");
         assert!(app.executer(Commande::Retablir));
-        assert_eq!(app.store.project.boards, range, "{ecran:?} : refait");
+        assert_eq!(tableaux(&app), range, "{ecran:?} : refait");
         ranger(&mut app);
         let dit = app.ui.current_toast.as_ref().expect("dit");
-        assert_eq!(dit.revenir, None, "rien n'a bougé : rien à défaire");
+        assert!(!dit.revenir, "rien n'a bougé : rien à défaire");
     }
 }
 
@@ -280,50 +284,6 @@ fn ranger_596_ce_qui_est_revenu_se_range_encore() {
     assert_eq!(boite(&app, "r9").left, boite(&app, "r8").left, "repris");
 }
 
-/// **La vue ne revient que s'il ne voit plus rien** : là où il s'est mis pour regarder la réponse, elle est repartie, et la
-/// vue d'avant le rangement revient. La question, elle, est encore sous ses yeux : rien ne bouge. Une IA a écrit, ou non.
-#[test]
-fn ranger_596_la_vue_revient_s_il_ne_voit_plus_rien() {
-    for (regarde, une_ia) in [("r", false), ("r", true), ("q", false), ("q", true)] {
-        let mut app = app();
-        // Hors de toute membrane, dont le cadre se verrait encore.
-        let b = app.store.project.active_board_id.clone();
-        for id in ["q", "r"] {
-            app.store
-                .update_annotation(&b, id, |a| a.set_membrane_id(None));
-        }
-        app.store.remove_annotations(&b, &["m"]);
-        app.consigner();
-        app.store.journal.clear();
-        let vue = app.store.viewport();
-        ranger(&mut app);
-        assert_ne!(app.vol.cible(), Some(vue), "la vue part voir les colonnes");
-        let la = boite(&app, regarde);
-        assert_ne!(boite(&app, "r").left, 3000.0, "rangée");
-        app.vol.poser();
-        let pres = Viewport {
-            x: 20.0 - la.left * 8.0,
-            y: 130.0 - la.top * 8.0,
-            scale: 8.0,
-        };
-        app.store.set_viewport(&b, pres);
-        if une_ia {
-            poser(
-                &mut app,
-                "glucose_poser_texte",
-                r#"{"id":"r3","texte":"Plus loin.","x":60000,"y":0}"#,
-            );
-        }
-        appuyer_sur_revenir(&mut app, (1440.0, 900.0));
-        let voulue = (regarde == "r").then_some(vue);
-        assert_eq!(
-            app.vol.cible(),
-            voulue,
-            "il regarde {regarde}, une IA a écrit : {une_ia}"
-        );
-    }
-}
-
 /// Ce qu'une IA a mis ailleurs depuis y reste, et se compte.
 #[test]
 fn ranger_595_revenir_laisse_ce_qu_une_ia_a_deplace() {
@@ -396,18 +356,21 @@ fn ranger_596_l_ordre_est_celui_de_l_histoire() {
 fn ranger_596_le_message_dit_ce_qui_reste() {
     let dit = |bougent: usize, fils, tenus, a_cheval| {
         let r = Rect::new(0.0, 0.0, 1.0, 1.0);
-        ce_qui_a_bouge(&EnOrdre {
-            places: vec![("a".to_string(), r, r); bougent],
-            fils,
-            tenus,
-            a_cheval,
-            ..EnOrdre::default()
-        })
+        ce_qui_a_bouge(
+            "Tout est rangé",
+            &EnOrdre {
+                places: vec![("a".to_string(), r, r); bougent],
+                fils,
+                tenus,
+                a_cheval,
+                ..EnOrdre::default()
+            },
+        )
     };
     assert_eq!(dit(0, 0, 0, 0), "Déjà rangé : rien n'a bougé");
     assert_eq!(
         dit(30, 12, 1, 0),
-        "12 fils rangés, 30 nœuds déplacés · 1 fil est resté, une photo verrouillée le tient"
+        "Tout est rangé : 12 fils rangés, 30 nœuds déplacés · 1 fil est resté, une photo verrouillée le tient"
     );
     assert_eq!(
         dit(0, 0, 2, 1),
@@ -450,7 +413,7 @@ fn glisser(app: &mut GlucoseApp, id: &str, (dx, dy): (f64, f64)) {
     app.store.clear_selection();
 }
 
-pub(super) fn ranger(app: &mut GlucoseApp) {
+pub(crate) fn ranger(app: &mut GlucoseApp) {
     app.executer(Commande::Ranger);
     attendre(app);
 }

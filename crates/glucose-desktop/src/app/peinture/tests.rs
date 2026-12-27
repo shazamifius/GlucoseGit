@@ -571,3 +571,18 @@ fn le_fantome_de_l_aimant_arrive_a_la_scene() {
     let dessus = app.ce_qui_se_pose_dessus();
     assert!(dessus.scene(&app.active_guides).fantome.is_none());
 }
+
+/// **La caméra et la peinture lisent la même heure** (fiche 602) : la vue qui tient un nœud pendant qu'il glisse le poserait,
+/// sinon, là où il était un peu plus tôt, et il tremblerait. Une image sans caméra lit l'heure qu'il est.
+#[test]
+fn ancre_602_une_image_a_une_seule_heure() {
+    let mut app = GlucoseApp::new();
+    app.bouger_la_camera(320, 240);
+    let lue = app.vues.heure;
+    std::thread::sleep(std::time::Duration::from_millis(3));
+    app.une_image_sans_fenetre((320, 240));
+    assert!(lue.is_some());
+    assert_eq!(app.renderer.horloge_ms, lue);
+    app.une_image_sans_fenetre((320, 240));
+    assert!(app.renderer.horloge_ms > lue);
+}

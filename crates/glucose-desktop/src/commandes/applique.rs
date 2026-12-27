@@ -130,6 +130,9 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         // Rien de choisi, elle range le tableau : elle ne dépend pas du choix seul (fiche 488).
         C::DisposerEnColonnes => store.a_disposer() != ADisposer::Rien,
         C::Ranger => store.a_mettre_en_ordre().is_some(),
+        C::DefaireLeRangement => {
+            (ui.rangement.as_ref()).is_some_and(|r| r.fait.tableau() == store.active_board_id())
+        }
         C::SortirDeLaMembrane | C::QuoiDeNeuf | C::OuvrirLEmplacement => false,
         C::Distribuer(_) | C::NoeudVoisin(_) => false,
         // Tout le reste s'offre toujours. Une commande qu'on oublierait de ranger ci-dessus

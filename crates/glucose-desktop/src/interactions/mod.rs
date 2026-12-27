@@ -6,6 +6,7 @@
 
 mod aimant;
 pub mod ancrage;
+pub(crate) mod ancre;
 pub mod arrow_edit;
 pub mod barre;
 pub mod bord;

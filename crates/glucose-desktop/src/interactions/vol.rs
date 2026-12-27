@@ -152,6 +152,20 @@ impl Vol {
         }
     }
 
+    /// **Ce qu'on allait voir a bougé** : l'arrivée le suit, de `pas` pixels, et la vue repart d'où elle est.
+    pub fn decaler(&mut self, pas: (f64, f64)) {
+        if let Some(cible) = self.cible.as_mut() {
+            (cible.x, cible.y) = (cible.x + pas.0, cible.y + pas.1);
+        }
+        if let Some(depart) = self.depart.as_mut() {
+            depart.chemin = None;
+            // Un départ sans vol arrive toujours dès la prochaine image.
+            if depart.ecoule.is_finite() {
+                depart.ecoule = 0.0;
+            }
+        }
+    }
+
     /// Abandonne le vol en cours : la vue reste où elle est.
     ///
     /// Appelé dès que la main reprend la navigation — un vol est une intention passée, et

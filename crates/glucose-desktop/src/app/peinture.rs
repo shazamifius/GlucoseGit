@@ -153,6 +153,7 @@ impl GlucoseApp {
         self.recevoir_les_poussees();
         self.faire_glisser_les_revenus();
         self.suivre_la_camera_du_passe();
+        self.ui.quitter_le_rangement(self.store.active_board_id());
         self.dock_manager
             .storyboard
             .suivre(vu(&self.store, &self.disque.voyage), &self.ui.storyboard);
@@ -162,7 +163,8 @@ impl GlucoseApp {
         self.renderer
             .poser_la_boite_vivante(&self.store, self.editing_session.as_ref());
         // L'heure de cette image, la même pour la sonde et pour la peinture (🐞 57).
-        self.renderer.horloge_ms = Some(self.horloge_ms());
+        let ms = self.vues.heure.take().unwrap_or_else(|| self.horloge_ms());
+        self.renderer.horloge_ms = Some(ms);
         // La bande des rideaux dessine avec son propre rendu : elle lui prête les polices et
         // les octets des photos de la scène (fiche 277). Ici, et pas dans la chrome : le
         // processeur et la carte graphique posent la chrome par deux chemins ; celui-ci est

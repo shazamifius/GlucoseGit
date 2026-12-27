@@ -11,7 +11,6 @@ use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::store::mettre_en_ordre::Fait;
 use glucose_core::store::Store;
-use glucose_core::types::Viewport;
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Stroke, Transform};
@@ -26,9 +25,9 @@ pub struct Toast {
     /// **Un message sur ses données** : bordé et écrit au jaune d'alerte,
     /// comme l'avertissement (`docs/style.md`, l'accent « alerte douce »).
     pub alerte: bool,
-    /// **Un bouton « Revenir »** dans le message (REVENIR-1, fiche 594) : le rangement qu'il raconte. Lui seul se défait par
-    /// là, jamais un autre geste venu depuis.
-    pub revenir: Option<Box<ARevenir>>,
+    /// **Un bouton « Revenir »** dans le message (REVENIR-1, fiche 594) : il défait [`super::UiState::rangement`], jamais un
+    /// autre geste venu depuis.
+    pub revenir: bool,
 }
 
 /// **Un rangement dont on peut revenir** : ce qu'il a fait, et son rang dans la pile d'annulation
@@ -37,8 +36,8 @@ pub struct Toast {
 pub struct ARevenir {
     pub rang: u64,
     pub fait: Fait,
-    /// La vue d'avant, quand le rangement en a changé : sans elle, tout revient hors de l'écran.
-    pub vue: Option<Viewport>,
+    /// Ce qu'on regardait en rangeant : si on le voit encore, c'est autour de lui que tout revient.
+    pub ancre: Option<String>,
 }
 
 /// Ce qu'un appui a trouvé sous lui quand un message à lire est tombé ([`super::UiState::un_geste`]).
@@ -48,8 +47,8 @@ pub enum Trouve {
     Ailleurs,
     /// Sur le message : il le ferme, et ne va pas plus loin.
     Message,
-    /// Sur « Revenir » : ce rangement se défait.
-    Revenir(Box<ARevenir>),
+    /// Sur « Revenir » : le rangement se défait.
+    Revenir,
 }
 
 /// **Combien de temps un message reste.**
@@ -86,7 +85,7 @@ impl Toast {
             montre_depuis: Cell::new(None),
             vie: Vie::Passe(Duration::from_millis(Self::DURATION_MS)),
             alerte: false,
-            revenir: None,
+            revenir: false,
         }
     }
 
@@ -98,10 +97,11 @@ impl Toast {
         }
     }
 
-    /// **Un geste raconté, et le bouton qui le défait** : il reste jusqu'au geste suivant.
-    pub fn a_revenir(message: impl Into<String>, rangement: ARevenir) -> Self {
+    /// **Un rangement raconté, et le bouton qui le défait** : il reste tant que la main n'écrit rien, qu'elle ait le temps
+    /// d'aller voir (fiche 602).
+    pub fn a_revenir(message: impl Into<String>) -> Self {
         Self {
-            revenir: Some(Box::new(rangement)),
+            revenir: true,
             ..Self::a_lire(message)
         }
     }
@@ -136,7 +136,7 @@ impl Toast {
     /// **Un geste de la main l'a-t-il lu ?** Un message qui reste jusqu'au geste, et qu'une
     /// image a déjà montré : jamais celui qu'aucun œil n'a pu voir.
     pub fn tombe_au_geste(&self) -> bool {
-        self.vie == Vie::JusquAuGeste && self.montre_depuis.get().is_some()
+        self.vie == Vie::JusquAuGeste && !self.revenir && self.montre_depuis.get().is_some()
     }
 
     /// Une image l'a montré, et il n'a pas fini.
@@ -234,12 +234,29 @@ impl super::UiState {
         if !sur_lui && !sur_revenir && !t.tombe_au_geste() {
             return None;
         }
-        let revenir = self.current_toast.take().and_then(|t| t.revenir);
-        Some(match revenir.filter(|_| sur_revenir) {
-            Some(rangement) => Trouve::Revenir(rangement),
-            None if sur_lui => Trouve::Message,
-            None => Trouve::Ailleurs,
+        self.current_toast = None;
+        Some(match (sur_revenir, sur_lui) {
+            (true, _) => Trouve::Revenir,
+            (_, true) => Trouve::Message,
+            _ => Trouve::Ailleurs,
         })
+    }
+
+    /// **La main vient d'écrire** : elle a vu le rangement, et l'accepte. Son message part ; « Défaire le rangement » reste.
+    pub fn la_main_a_ecrit(&mut self) {
+        self.current_toast.take_if(|t| t.revenir);
+    }
+
+    /// Le bouton d'un message ne vaut que sur le tableau qu'on regarde : ailleurs, il déferait ce qu'on ne voit pas.
+    pub fn quitter_le_rangement(&mut self, tableau: &str) {
+        let la = (self.rangement.as_ref()).is_some_and(|r| r.fait.tableau() == tableau);
+        self.current_toast.take_if(|t| t.revenir && !la);
+    }
+
+    /// Plus rien dont revenir : ni l'entrée du menu, ni le bouton.
+    pub fn oublier_le_rangement(&mut self) {
+        self.rangement = None;
+        self.current_toast.take_if(|t| t.revenir);
     }
 }
 
@@ -263,8 +280,8 @@ impl Toast {
     ) -> Pose {
         let s = crate::theme::clamp_ui_scale(scale);
         let large = match self.revenir {
-            Some(_) => typo.measure_text(REVENIR, 13.0 * s, Face::Bold).0 + 2.0 * 16.0 * s,
-            None => 0.0,
+            true => typo.measure_text(REVENIR, 13.0 * s, Face::Bold).0 + 2.0 * 16.0 * s,
+            false => 0.0,
         };
         let (pilule, lignes) =
             poser_les_lignes(&self.message, typo, (visible, bas), (scale, large));
@@ -550,10 +567,7 @@ mod tests {
     #[test]
     fn toast_594_le_bouton_tient_dans_l_ecran() {
         let typo = Typography::new();
-        let toast = Toast::a_revenir(
-            "35 fils rangés, 349 nœuds déplacés sur ce tableau",
-            ARevenir::default(),
-        );
+        let toast = Toast::a_revenir("35 fils rangés, 349 nœuds déplacés sur ce tableau");
         for (ecran, echelle) in [((1440.0, 900.0), 1.0), ((720.0, 1600.0), 2.0)] {
             let pose = toast.placer(&typo, (Visible::nu(ecran), ecran.1), echelle);
             let (x, y, l, h) = pose.pilule;

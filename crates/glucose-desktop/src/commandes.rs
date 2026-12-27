@@ -170,6 +170,8 @@ pub enum Commande {
     DisposerEnColonnes,
     /// Les discussions en colonnes, le reste resserré dans son ordre (ORDRE-2, fiche 587).
     Ranger,
+    /// Revenir du dernier rangement, son message parti (fiche 602).
+    DefaireLeRangement,
     /// N'avoir plus que la membrane choisie, et la quitter (FOCUS-1, fiche 95) : un geste
     /// choisi, plus un effet du zoom.
     EntrerDansLaMembrane,
@@ -432,7 +434,7 @@ impl Commande {
             }
             C::RetirerLeFondUni | C::Verrouiller | C::Pousser(..) | C::Aligner(_) => false,
             C::Distribuer(_) | C::Empiler | C::RedresserLaFleche | C::MontrerLesLiens => false,
-            C::DisposerEnColonnes | C::Ranger => false,
+            C::DisposerEnColonnes | C::Ranger | C::DefaireLeRangement => false,
             C::EntrerDansLaMembrane | C::SortirDeLaMembrane => false,
             C::RenommerLeDossier | C::Outil(_) | C::Relation(_) | C::Operateur(_) => false,
             C::Couleur(_) | C::Dater | C::CopieMd | C::Repondre | C::RoueDeCouleur => false,

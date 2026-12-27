@@ -254,8 +254,8 @@
  {
   "nom": "MESSAGE-100 un geste ne le ferme pas",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "self.current_toast.take().and_then(|t| t.revenir)",
-  "apres": "self.current_toast.as_ref().and_then(|t| t.revenir.clone())",
+  "avant": "        self.current_toast = None;\n        Some(match (sur_revenir",
+  "apres": "        Some(match (sur_revenir",
   "cmd": [
    "cargo",
    "test",
@@ -272,8 +272,8 @@
  {
   "nom": "MESSAGE-100 l'appui sur lui n'est pas reconnu",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "None if sur_lui => Trouve::Message,",
-  "apres": "None if false && sur_lui => Trouve::Message,",
+  "avant": "            (_, true) => Trouve::Message,\n",
+  "apres": "            (_, true) if false => Trouve::Message,\n",
   "cmd": [
    "cargo",
    "test",
@@ -326,8 +326,8 @@
  {
   "nom": "MESSAGE-100 le jamais vu tombe au geste",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "        self.vie == Vie::JusquAuGeste && self.montre_depuis.get().is_some()",
-  "apres": "        self.vie == Vie::JusquAuGeste",
+  "avant": "        self.vie == Vie::JusquAuGeste && !self.revenir && self.montre_depuis.get().is_some()",
+  "apres": "        self.vie == Vie::JusquAuGeste && !self.revenir",
   "cmd": [
    "cargo",
    "test",
@@ -344,8 +344,8 @@
  {
   "nom": "MESSAGE-100 l'appui sur lui va plus loin",
   "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "            self.revenir_sur(&rangement);\n        }\n        true\n",
-  "apres": "            self.revenir_sur(&rangement);\n        }\n        false\n",
+  "avant": "            self.executer(crate::commandes::Commande::DefaireLeRangement);\n        }\n        true\n",
+  "apres": "            self.executer(crate::commandes::Commande::DefaireLeRangement);\n        }\n        false\n",
   "cmd": [
    "cargo",
    "test",

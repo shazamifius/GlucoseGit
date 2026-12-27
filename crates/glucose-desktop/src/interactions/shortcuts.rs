@@ -333,13 +333,16 @@ impl GlucoseApp {
             self.sonder();
             return;
         }
+        self.annuler_un_geste();
+    }
+
+    /// Défait le dernier geste du document, quoi qu'on ait choisi depuis.
+    pub(crate) fn annuler_un_geste(&mut self) {
         let rideau = self.rideau_regarde();
         self.compter_les_glucose_anciens();
         let pas = self.store.undo_depth();
-        let done = self.store.undo();
+        let done = self.defaire_sans_perdre_la_vue();
         self.rendre_le_focus_quitte(rideau);
-        // Ce qu'on défait se pose d'un coup, jamais en glissant (🐞 57).
-        self.renderer.glissements.poser_tout();
         self.toast_if(done, "Annuler");
         self.toast_if(!done && self.store.undo_depth() < pas, PLUS_LA);
         self.sonder();

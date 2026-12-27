@@ -116,7 +116,7 @@ fn ranger_380_retire_il_se_dit_et_se_refait() {
     let dit = "Quelqu'un a déplacé ces blocs en même temps. Clique encore sur « Ranger ».";
     assert_eq!(
         app.dire_les_rangements_retires(),
-        Some((dit.to_string(), None))
+        Some((dit.to_string(), false))
     );
     assert_eq!(app.dire_les_rangements_retires(), None, "une fois");
     aucun_avis_de_l_humain(&mut app);

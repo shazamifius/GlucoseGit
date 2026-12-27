@@ -5,7 +5,6 @@
 
 use super::Store;
 use crate::error::{CoreError, CoreResult};
-use crate::geometry::Rect;
 use crate::types::{Annotation, Board, FolderTreeNode, Viewport};
 
 /// Reconstruit la pile des portes menant au board actif : les dossiers traversés, et la membrane
@@ -64,16 +63,6 @@ impl Store {
             .boards
             .iter()
             .find(|b| b.id == self.project.active_board_id)
-    }
-
-    /// Un nœud du tableau ouvert, photo, note ou dossier, est-il au moins en partie dans ce rectangle ?
-    pub fn un_noeud_touche(&self, r: Rect) -> bool {
-        self.active_board().is_some_and(|b| {
-            let notes = b.annotations.iter().filter_map(|a| a.rect());
-            let photos = b.images.iter().map(|i| i.bounds());
-            let dossiers = b.folders.iter().map(|d| d.rect());
-            (notes.chain(photos).chain(dossiers)).any(|n| n.overlaps(r))
-        })
     }
 
     /// **Le tableau du document qui porte cet identifiant.**

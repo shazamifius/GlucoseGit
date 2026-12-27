@@ -6,7 +6,7 @@ use glucose_core::store::Voisine;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 105] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 106] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -194,6 +194,11 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 105] = [
         "Disposer en colonnes",
     ),
     (Commande::Ranger, "ranger", "Ranger"),
+    (
+        Commande::DefaireLeRangement,
+        "defaire-le-rangement",
+        "Défaire le rangement",
+    ),
     (
         Commande::EntrerDansLaMembrane,
         "entrer-dans-la-membrane",

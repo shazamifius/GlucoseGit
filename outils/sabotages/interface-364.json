@@ -1,5 +1,47 @@
 [
- {"nom": "INTERFACE-364 — un message qui passe laisse passer le toucher", "fichier": "crates/glucose-desktop/src/ui/toast.rs", "avant": "filter(|t| t.se_voit())?", "apres": "filter(|t| t.tombe_au_geste())?", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "interface_364"]},
- {"nom": "INTERFACE-364 — un message touché tombe, et le toucher continue", "fichier": "crates/glucose-desktop/src/ui/toast.rs", "avant": "            None if sur_lui => Trouve::Message,\n", "apres": "            None if sur_lui => Trouve::Ailleurs,\n", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "interface_364"]},
- {"nom": "INTERFACE-364 — un message qui passe tombe au toucher d'à côté", "fichier": "crates/glucose-desktop/src/ui/toast.rs", "avant": "if !sur_lui && !sur_revenir && !t.tombe_au_geste() {", "apres": "if false && !sur_lui && !sur_revenir && !t.tombe_au_geste() {", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "un_geste_ferme_le_message"]}
+ {
+  "nom": "INTERFACE-364 — un message qui passe laisse passer le toucher",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "filter(|t| t.se_voit())?",
+  "apres": "filter(|t| t.tombe_au_geste())?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "interface_364"
+  ]
+ },
+ {
+  "nom": "INTERFACE-364 — un message touché tombe, et le toucher continue",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "            (_, true) => Trouve::Message,\n",
+  "apres": "            (_, true) => Trouve::Ailleurs,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "interface_364"
+  ]
+ },
+ {
+  "nom": "INTERFACE-364 — un message qui passe tombe au toucher d'à côté",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "if !sur_lui && !sur_revenir && !t.tombe_au_geste() {",
+  "apres": "if false && !sur_lui && !sur_revenir && !t.tombe_au_geste() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "un_geste_ferme_le_message"
+  ]
+ }
 ]

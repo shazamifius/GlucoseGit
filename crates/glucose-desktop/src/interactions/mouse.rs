@@ -283,8 +283,8 @@ impl GlucoseApp {
         }
         // Le doigt qui l'a touché n'appuie sur rien d'autre, même s'il reste.
         self.toucher.appui = None;
-        if let Trouve::Revenir(rangement) = trouve {
-            self.revenir_sur(&rangement);
+        if trouve == Trouve::Revenir {
+            self.executer(crate::commandes::Commande::DefaireLeRangement);
         }
         true
     }

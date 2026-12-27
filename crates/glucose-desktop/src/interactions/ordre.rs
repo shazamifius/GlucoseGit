@@ -9,7 +9,6 @@ use crate::agents::{protocole, Demande};
 use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use crate::ui::toast::{ARevenir, Toast};
-use glucose_core::geometry::Rect;
 use glucose_core::persist::histoire;
 use glucose_core::store::agents::Refus;
 use glucose_core::store::journal::Placeur;
@@ -17,7 +16,7 @@ use glucose_core::store::mettre_en_ordre::{
     calculer, dit_le_rangement, hors_de_leur_fil, sortis, EnOrdre, Retour, Savoir,
     RANGEMENT_DEFAIT, RANGEMENT_REMIS,
 };
-use glucose_core::types::{Board, Viewport};
+use glucose_core::types::Board;
 use std::path::Path;
 use std::sync::mpsc;
 
@@ -159,7 +158,7 @@ impl GlucoseApp {
     /// **Un rangement que la salle a mis après un autre déplacement vient de se retirer** (🐞 380) : l'écrit qui le raconte, pour que
     /// « Ranger » reprenne ses nœuds, et la phrase, si c'était ma main. Un « Revenir » retiré rend son bouton ; de tout autre, il
     /// n'y a plus rien dont revenir.
-    pub(crate) fn dire_les_rangements_retires(&mut self) -> Option<(String, Option<ARevenir>)> {
+    pub(crate) fn dire_les_rangements_retires(&mut self) -> Option<(String, bool)> {
         let retires = std::mem::take(&mut self.store.partage.as_mut()?.rangements.retires);
         let mut a_dire = None;
         for r in retires {
@@ -170,12 +169,16 @@ impl GlucoseApp {
                 RANGEMENT_DEFAIT
             };
             self.ecrire_sur_ce_geste(&r.rendus, ecrit);
-            let retour = match r.par {
-                Placeur::Revenir => self.attentes.retour.take(),
-                _ => None,
-            };
+            match r.par {
+                Placeur::Revenir => {
+                    let retour = self.attentes.retour.take().filter(|_| remis);
+                    self.ui.rangement = retour.or(self.ui.rangement.take());
+                }
+                Placeur::Ranger => self.ui.oublier_le_rangement(),
+                _ => {}
+            }
             if r.a_refaire {
-                a_dire = Some((croise(r.par), retour.filter(|_| remis)));
+                a_dire = Some((croise(r.par), remis && self.ui.rangement.is_some()));
             }
         }
         a_dire
@@ -204,83 +207,119 @@ impl GlucoseApp {
         let _ = d.reponse.send(protocole::reponse_d_outil(&d.appel, issue));
     }
 
-    /// Les nœuds glissent à leur place, et une ligne dit ce qui a été fait.
+    /// Les nœuds glissent à leur place autour de ce qu'on regardait, et une ligne dit ce qui a été fait.
     fn ranger_sous_les_yeux(&mut self, tableau: &str, ordre: &EnOrdre) {
         // Dans un canevas partagé, un geste n'entre dans ma pile qu'en partant.
         self.store.partager_les_gestes();
         let rang = self.store.rang_d_annulation() + 1;
-        let fait = self.en_glissant(tableau, |app| {
-            app.store.appliquer_l_ordre_a_revenir(tableau, ordre)
+        let (fait, ancre) = self.sans_perdre_la_vue((tableau, None), |app| {
+            app.en_glissant(tableau, |app| {
+                app.store.appliquer_l_ordre_a_revenir(tableau, ordre)
+            })
         });
         if let Some(fait) = fait {
             self.retenir_l_ordre(ordre);
-            // Tout le tableau a changé de forme : la vue le montre entier, comme « Disposer en colonnes ».
-            let tout = ordre.membranes.is_empty() && !ordre.places.is_empty();
-            let vue = tout.then(|| self.store.viewport());
-            let dit = ce_qui_a_bouge(ordre);
-            self.ui.current_toast = Some(
-                match ordre.places.is_empty() && ordre.retournees.is_empty() {
-                    true => Toast::new(dit),
-                    false => Toast::a_revenir(dit, ARevenir { rang, fait, vue }),
-                },
-            );
-            if tout {
-                self.cadrer(false);
+            // Son geste s'écrit avant son message, qui part au premier geste écrit ensuite.
+            self.consigner();
+            let etendue = self.ce_qui_est_range(tableau, ordre);
+            let dit = ce_qui_a_bouge(&etendue, ordre);
+            let rien = ordre.places.is_empty() && ordre.retournees.is_empty();
+            if !rien {
+                self.montrer_si_rien_ne_se_voit(tableau, ancre.is_some());
+                self.ui.rangement = Some(ARevenir { rang, fait, ancre });
             }
+            let ailleurs = self.store.active_board_id() != tableau;
+            self.ui.current_toast = Some(match rien || ailleurs {
+                true => Toast::new(dit),
+                false => Toast::a_revenir(dit),
+            });
         }
         self.sonder();
     }
 
-    /// **Le bouton « Revenir »** (REVENIR-1) : le rangement que le message raconte se défait. Rien n'a été écrit depuis, c'est un
-    /// `Ctrl+Z`, que `Ctrl+Y` refait. Une IA a écrit entre-temps, c'est un geste neuf : ce que personne n'a posé ailleurs
-    /// reprend sa place, le reste ne bouge pas (REVENIR-2, fiche 595). Dans un canevas partagé, c'en est toujours un : il ne vaut
-    /// que pour ce qu'il a lu, et peut se retirer (🐞 380).
-    ///
-    /// **La vue ne revient que s'il ne voit plus rien** (fiche 596) : le rangement l'avait emmenée voir ses colonnes, et tout en
-    /// est reparti. Tant qu'un nœud reste sous ses yeux, elle ne bouge pas. `Alt+Z` y repart.
-    pub(crate) fn revenir_sur(&mut self, rangement: &ARevenir) {
+    /// Rien n'était sous les yeux : la vue va montrer tout le tableau, comme « Disposer en colonnes ».
+    fn montrer_si_rien_ne_se_voit(&mut self, tableau: &str, tenue: bool) {
+        if !tenue && self.store.active_board_id() == tableau {
+            self.cadrer(false);
+        }
+    }
+
+    /// **Ce qui vient d'être rangé**, nommé : un seul appui peut remuer tout un tableau.
+    fn ce_qui_est_range(&self, tableau: &str, ordre: &EnOrdre) -> String {
+        match ordre.membranes.as_slice() {
+            [] => "Tout le tableau est rangé".to_string(),
+            [(m, _)] => {
+                let a = self.store.project.annotation(tableau, m);
+                let titre = a.and_then(|a| a.titre_de_membrane()).unwrap_or_default();
+                match titre.lines().map(str::trim).find(|l| !l.is_empty()) {
+                    Some(t) => format!("« {} » est rangée", court(t)),
+                    None => "La membrane est rangée".to_string(),
+                }
+            }
+            plusieurs => format!("{} membranes sont rangées", plusieurs.len()),
+        }
+    }
+
+    /// **« Revenir »**, sur le message, puis **« Défaire le rangement »** (REVENIR-1) : le dernier rangement se défait. Rien
+    /// n'a été écrit depuis, c'est un `Ctrl+Z`, que `Ctrl+Y` refait. Sinon c'est un geste neuf : ce que personne n'a posé
+    /// ailleurs reprend sa place, le reste ne bouge pas (REVENIR-2, fiche 595). Dans un canevas partagé, c'en est toujours un :
+    /// il ne vaut que pour ce qu'il a lu, et peut se retirer (🐞 380).
+    pub(crate) fn revenir_du_rangement(&mut self) {
+        // Un texte qu'on écrivait est un geste de plus : il s'écrit d'abord.
+        self.commit_editing();
+        let Some(rangement) = self.ui.rangement.clone() else {
+            return;
+        };
         self.store.partager_les_gestes();
         let tableau = rangement.fait.tableau().to_string();
-        let ici = self.store.project.active_board_id == tableau;
-        let vue = rangement.vue.filter(|_| ici);
         let a_deux = self.store.partage.is_some();
         if !a_deux && self.store.rang_d_annulation() == rangement.rang {
-            self.annuler();
-            self.retrouver_la_vue(vue);
-            return;
+            // Un nœud choisi depuis n'y change rien : c'est le rangement qui se défait.
+            return self.annuler_un_geste();
         }
         if self.store.refuse_un_geste_sur(&tableau) {
             return;
         }
-        let retour = self.en_glissant(&tableau, |app| {
-            (app.store).revenir_d_un_ordre(&rangement.fait, rangement.rang)
+        self.ui.oublier_le_rangement();
+        let voulu = rangement.ancre.as_deref();
+        let (retour, ancre) = self.sans_perdre_la_vue((&tableau, voulu), |app| {
+            app.en_glissant(&tableau, |app| {
+                (app.store).revenir_d_un_ordre(&rangement.fait, rangement.rang)
+            })
         });
         let Some(retour) = retour else {
             self.ui
                 .show_toast("Ce tableau n'est plus là : rien n'a bougé".to_string());
             return self.sonder();
         };
-        self.attentes.retour = a_deux.then(|| rangement.clone());
+        self.montrer_si_rien_ne_se_voit(&tableau, ancre.is_some());
+        self.attentes.retour = a_deux.then_some(rangement);
         if !retour.en_fil.is_empty() {
             self.ecrire_sur_ce_geste(&retour.en_fil, RANGEMENT_DEFAIT);
         }
-        self.retrouver_la_vue(vue);
         self.ui.show_toast_a_lire(ce_qui_est_revenu(&retour));
         self.sonder();
     }
 
-    /// La vue repart en `vue` si celle d'ici, ou celle où elle vole, ne montre plus un seul nœud.
-    fn retrouver_la_vue(&mut self, vue: Option<Viewport>) {
-        let ici = self.vol.cible().unwrap_or_else(|| self.store.viewport());
-        let (l, h) = self.taille_de_la_fenetre();
-        let haut = f64::from(self.ui.header_height());
-        let (x0, y0) = ici.vers_le_monde((0.0, haut));
-        let (x1, y1) = ici.vers_le_monde((f64::from(l), f64::from(h)));
-        let montre = Rect::new(x0, y0, x1 - x0, y1 - y0);
-        let vide = !self.store.un_noeud_touche(montre);
-        if let Some(v) = vue.filter(|_| vide) {
-            self.vol.voler_vers(v);
+    /// **Un pas de `Ctrl+Z` dans le document.** Celui du rangement garde ce qu'on regarde à sa place, et il n'y a plus rien
+    /// dont revenir : un geste fait ensuite prendrait son rang, et « Revenir » le déferait à sa place.
+    pub(crate) fn defaire_sans_perdre_la_vue(&mut self) -> bool {
+        let defaire = |app: &mut Self| {
+            let fait = app.store.undo();
+            // Ce qu'on défait se pose d'un coup, jamais en glissant (🐞 57).
+            app.renderer.glissements.poser_tout();
+            fait
+        };
+        let sommet = self.store.rang_d_annulation();
+        let Some(r) = (self.ui.rangement.as_ref()).filter(|r| sommet <= r.rang) else {
+            return defaire(self);
+        };
+        let (tableau, voulu) = (r.fait.tableau().to_string(), r.ancre.clone());
+        let (fait, _) = self.sans_perdre_la_vue((&tableau, voulu.as_deref()), defaire);
+        if self.store.rang_d_annulation() < sommet {
+            self.ui.oublier_le_rangement();
         }
+        fait
     }
 
     /// Ce qu'une IA demande, le calcul fait : le geste signé de son nom, et ce qu'elle en lit.
@@ -355,6 +394,15 @@ fn avec_les_sortis(tableau: &Board, mut savoir: Savoir, histoire: Option<&Path>)
     savoir
 }
 
+/// Un titre long se coupe : le message a d'autres mots à dire.
+fn court(titre: &str) -> String {
+    const LETTRES: usize = 32;
+    match titre.char_indices().nth(LETTRES) {
+        Some((i, _)) => format!("{}…", titre[..i].trim_end()),
+        None => titre.to_string(),
+    }
+}
+
 /// Ce que « Revenir » a rendu, à sa place ou à côté, ce qu'il a laissé, et ce qui s'est écarté.
 fn ce_qui_est_revenu(retour: &Retour) -> String {
     let des = |n: usize, un: &str, plusieurs: &str| match n {
@@ -391,7 +439,7 @@ fn ce_qui_est_revenu(retour: &Retour) -> String {
 
 /// Ce qui vient d'être fait, en une ligne ; le bouton du message le défait. **Ce qui n'a pas pu se ranger se dit, avec sa
 /// raison** : « déjà rangé » ne s'écrit que si c'est vrai.
-fn ce_qui_a_bouge(ordre: &EnOrdre) -> String {
+fn ce_qui_a_bouge(etendue: &str, ordre: &EnOrdre) -> String {
     let reste = |n: usize, raison: &str, raisons: &str| match n {
         0 => None,
         1 => Some(format!("1 fil est resté, {raison}")),
@@ -412,7 +460,8 @@ fn ce_qui_a_bouge(ordre: &EnOrdre) -> String {
     let rien = ordre.places.is_empty() && ordre.retournees.is_empty();
     let fait = match rien && restes.iter().any(Option::is_some) {
         true => "Rien n'a bougé".to_string(),
-        false => ce_qui_est_fait(ordre),
+        false if rien => ce_qui_est_fait(ordre),
+        false => format!("{etendue} : {}", ce_qui_est_fait(ordre)),
     };
     let dits = std::iter::once(fait).chain(restes.into_iter().flatten());
     dits.collect::<Vec<_>>().join(" · ")
@@ -433,7 +482,7 @@ fn ce_qui_est_fait(ordre: &EnOrdre) -> String {
 
 #[cfg(test)]
 #[path = "ordre_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "ordre_a_deux_tests.rs"]

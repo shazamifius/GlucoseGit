@@ -306,8 +306,8 @@
  {
   "nom": "🐞 380 : un « Revenir » retiré garde son bouton pour lui",
   "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
-  "avant": "retour.filter(|_| remis)",
-  "apres": "retour.filter(|_| remis && false)",
+  "avant": "remis && self.ui.rangement.is_some()",
+  "apres": "false && remis",
   "cmd": [
    "bash",
    "outils/borne.sh",

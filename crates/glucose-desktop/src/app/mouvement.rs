@@ -18,6 +18,8 @@ pub(crate) struct VuesRetenues {
     repos: Option<glucose_core::types::Viewport>,
     /// **Le pas de caméra en cours** (RETOUR-2).
     pas: Option<PasDeLaCamera>,
+    /// **L'heure de l'image qui vient** : la caméra et la peinture lisent la même, sans quoi ce que la vue tient tremblerait.
+    pub(super) heure: Option<f64>,
 }
 
 /// **Le pas de caméra en cours** (RETOUR-2) : quand la vue a bougé, ou la main l'a tenue, pour la
@@ -74,6 +76,9 @@ impl GlucoseApp {
             return;
         }
         let avant = self.store.viewport();
+        let ms = self.horloge_ms();
+        self.vues.heure = Some(ms);
+        self.suivre_l_ancre(ms);
         self.suivre_le_pave();
         let pas = self.horloge.pas().as_secs_f64();
         self.defiler_au_bord((largeur as f32, hauteur as f32), pas);
