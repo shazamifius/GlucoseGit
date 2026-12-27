@@ -21,9 +21,9 @@
  },
  {
   "nom": "GLISSADE-80 : les tuiles du monde posent la photo qui glisse (elles ignorent la place vue)",
-  "fichier": "crates/glucose-desktop/src/renderer/grille.rs",
-  "avant": "if regime == Regime::Direct || glisse {",
-  "apres": "if regime == Regime::Direct {",
+  "fichier": "crates/glucose-desktop/src/renderer/grille/releve.rs",
+  "avant": "            && !glisse\n",
+  "apres": "            && (glisse || !glisse)\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

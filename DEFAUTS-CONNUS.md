@@ -63,6 +63,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Un fichier texte de plus de 100 000 octets n'entre qu'en partie.** Déposé dans Glucose, il est coupé là, et la
   carte le dit sous son titre. Le fichier du disque ne change pas.
   *En attendant* : coupez-le en plusieurs fichiers.
+- **Sans carte graphique, zoomer dans un millier de photos avance par à-coups**, tant qu'elles se préparent : une image
+  peut prendre 30 à 180 millisecondes. Déplacer la vue reste fluide.
+  *En attendant* : laissez la vue immobile une seconde, puis zoomez.
 - **Dans un canevas partagé, une photo peut rester grise.** Le serveur ne garde pas les photos : elle vient quand
   quelqu'un qui l'a est connecté.
   *En attendant* : demandez à qui l'a posée d'ouvrir le canevas.

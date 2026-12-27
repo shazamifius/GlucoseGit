@@ -94,7 +94,7 @@ impl Banc {
 #[test]
 fn test_395_un_morceau_par_image_et_le_flou_reste_dessous_jusqu_au_bout() {
     let Some(mut banc) = Banc::ouvrir(&[1, 2, 4]) else {
-        eprintln!("aucune carte graphique : test saute");
+        crate::present::banc_gpu::sans_carte();
         return;
     };
     let (flou, net) = (banc.d_un_coup(4), banc.d_un_coup(1));
@@ -114,7 +114,7 @@ fn test_395_un_morceau_par_image_et_le_flou_reste_dessous_jusqu_au_bout() {
 #[test]
 fn test_395_avec_du_temps_la_photo_monte_en_une_image() {
     let Some(mut banc) = Banc::ouvrir(&[1, 2, 4]) else {
-        eprintln!("aucune carte graphique : test saute");
+        crate::present::banc_gpu::sans_carte();
         return;
     };
     let net = banc.d_un_coup(1);
@@ -127,7 +127,7 @@ fn test_395_avec_du_temps_la_photo_monte_en_une_image() {
 #[test]
 fn test_395_ce_qui_etait_a_l_ecran_y_reste() {
     let Some(mut banc) = Banc::ouvrir(&[1, 4, 8]) else {
-        eprintln!("aucune carte graphique : test saute");
+        crate::present::banc_gpu::sans_carte();
         return;
     };
     let avant = banc.une_image(&[demande(8)], Duration::ZERO);
@@ -141,7 +141,7 @@ fn test_395_ce_qui_etait_a_l_ecran_y_reste() {
 #[test]
 fn test_395_une_montee_que_rien_ne_demande_s_arrete() {
     let Some(mut banc) = Banc::ouvrir(&[1, 2, 4]) else {
-        eprintln!("aucune carte graphique : test saute");
+        crate::present::banc_gpu::sans_carte();
         return;
     };
     for _ in 0..3 {
@@ -168,7 +168,7 @@ fn test_395_une_montee_que_rien_ne_demande_s_arrete() {
 #[test]
 fn test_395_tout_finit_meme_sans_temps() {
     let Some(mut banc) = Banc::ouvrir(&[1, 2, 4]) else {
-        eprintln!("aucune carte graphique : test saute");
+        crate::present::banc_gpu::sans_carte();
         return;
     };
     let autre = APoser {

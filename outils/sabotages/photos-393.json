@@ -1,0 +1,137 @@
+[
+ {
+  "nom": "l'image d'une autre raison ne repeint pas la photo qu'elle prend",
+  "fichier": "crates/glucose-desktop/src/app/reveil/photos.rs",
+  "avant": "        self.salissure.set(Salissure::Tout);\n",
+  "apres": "        let _ = Salissure::Tout;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "393"
+  ]
+ },
+ {
+  "nom": "en arrière-plan, la boucle tourne",
+  "fichier": "crates/glucose-desktop/src/app/reveil/photos.rs",
+  "avant": "if self.en_arriere_plan() {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "393"
+  ]
+ },
+ {
+  "nom": "les photos de la bande ne comptent pas",
+  "fichier": "crates/glucose-desktop/src/app/reveil/photos.rs",
+  "avant": "Some(&self.renderer.magasin.atelier), bande]",
+  "apres": "Some(&self.renderer.magasin.atelier), bande.filter(|_| false)]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bande_vivante_7"
+  ]
+ },
+ {
+  "nom": "l'image ne prend pas l'annonce",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier.rs",
+  "avant": "        self.commandes.annonce.prendre();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "393"
+  ]
+ },
+ {
+  "nom": "rien ne s'oublie",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin.rs",
+  "avant": "            self.atelier.oublier_ce_que_l_image_ne_veut_plus();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "394"
+  ]
+ },
+ {
+  "nom": "une image reconduite oublie",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin.rs",
+  "avant": "            self.atelier.oublier_ce_que_l_image_ne_veut_plus();\n        }\n",
+  "apres": "        }\n        self.atelier.oublier_ce_que_l_image_ne_veut_plus();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "394"
+  ]
+ },
+ {
+  "nom": "redemander ne compte pas",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier.rs",
+  "avant": "            *voulue = self.image;\n",
+  "apres": "            let _ = voulue;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "394"
+  ]
+ },
+ {
+  "nom": "l'oubliée reste en chemin",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier.rs",
+  "avant": "                en_cours.remove(src);\n            }\n            voulu\n",
+  "apres": "            }\n            voulu\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "394"
+  ]
+ },
+ {
+  "nom": "l'oubliée reste dans la file",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier.rs",
+  "avant": "                en_cours.remove(src);\n            }\n            voulu\n",
+  "apres": "                en_cours.remove(src);\n            }\n            true\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "394"
+  ]
+ }
+]

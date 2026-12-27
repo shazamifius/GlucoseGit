@@ -1,0 +1,167 @@
+[
+ {
+  "nom": "aucun niveau réduit d'abord",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/montee.rs",
+  "avant": "        if !self.detient(&t.identite) {",
+  "apres": "        if false && !self.detient(&t.identite) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
+ },
+ {
+  "nom": "le niveau réduit remplace ce qu'on voyait",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/montee.rs",
+  "avant": "        if !self.detient(&t.identite) {",
+  "apres": "        if self.montees.get(&t.identite).is_none() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
+ },
+ {
+  "nom": "tout monte d'un coup",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/montee.rs",
+  "avant": "        pixels.height() > self.rangees_d_un_morceau(pixels.width())",
+  "apres": "        let _ = pixels;\n        false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
+ },
+ {
+  "nom": "un morceau ne se mesure pas au temps",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/montee.rs",
+  "avant": "            let Some(promesse) = prendre_la_suivante(appris, moment) else {",
+  "apres": "            let _ = prendre_la_suivante(appris, moment);\n            let Some(promesse) = Some(std::time::Duration::ZERO) else {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
+ },
+ {
+  "nom": "la montée recommence à chaque image",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/montee.rs",
+  "avant": "                self.montees.insert(t.identite.clone(), montee);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
+ },
+ {
+  "nom": "les rangées se posent au mauvais endroit",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/montee.rs",
+  "avant": "                (0, montee.rangees),\n",
+  "apres": "                (0, 0),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
+ },
+ {
+  "nom": "les rangées se lisent au mauvais endroit",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/montee.rs",
+  "avant": "&pixels.data()[montee.rangees as usize * rang..]",
+  "apres": "&pixels.data()[..]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
+ },
+ {
+  "nom": "ce qui reste ne demande pas d'image",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/montee.rs",
+  "avant": "                tranche.reportees += 1.0;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
+ },
+ {
+  "nom": "une montée abandonnée reste",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+  "avant": "        self.lacher_les_montees(a_poser);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
+ },
+ {
+  "nom": "une montée ne se compte pas",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/memoire.rs",
+  "avant": "textures + montees +",
+  "apres": "textures + 0 * montees +",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
+ },
+ {
+  "nom": "une montée d'un autre niveau continue",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/montee.rs",
+  "avant": "            .filter(|m| m.cle == t.cle)\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
+ }
+]

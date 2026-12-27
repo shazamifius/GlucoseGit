@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "les photos cherchées dans la zone, pas dans ses tuiles",
+  "fichier": "crates/glucose-desktop/src/renderer/grille/releve.rs",
+  "avant": "            etendue = Some(etendue.map_or(couverte, |e| e.union(couverte)));",
+  "apres": "            etendue = etendue.or(Some(couverte));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "401"
+  ]
+ },
+ {
+  "nom": "une tuile peint plus que son empreinte",
+  "fichier": "crates/glucose-desktop/src/renderer/grille.rs",
+  "avant": "        .filter(|r| photo_de_la_tuile(board, *r, couverte).is_some())\n",
+  "apres": "        .filter(|r| photo_de_la_tuile(board, *r, couverte).is_some() || *r > 0)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "401"
+  ]
+ },
+ {
+  "nom": "le focus ne filtre pas les tuiles",
+  "fichier": "crates/glucose-desktop/src/renderer/grille/releve.rs",
+  "avant": "        self.focus.filtrer(&mut rangs);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "401"
+  ]
+ },
+ {
+  "nom": "la région oublie les autres tuiles",
+  "fichier": "crates/glucose-desktop/src/renderer/grille.rs",
+  "avant": "        atelier.tuiles.garder(*adresse);\n",
+  "apres": "        let _ = adresse;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "401"
+  ]
+ },
+ {
+  "nom": "la case ne se note pas",
+  "fichier": "crates/glucose-desktop/src/renderer/grille.rs",
+  "avant": "        atelier.tuiles.noter(*adresse, *empreinte);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "401"
+  ]
+ },
+ {
+  "nom": "la région pose toutes les tuiles",
+  "fichier": "crates/glucose-desktop/src/renderer/grille/releve.rs",
+  "avant": "            if !zone.is_none_or(|z| touche(vp, couverte, z)) {",
+  "apres": "            if false && !zone.is_none_or(|z| touche(vp, couverte, z)) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "401"
+  ]
+ },
+ {
+  "nom": "une photo qui glisse passe par la grille",
+  "fichier": "crates/glucose-desktop/src/renderer/grille/releve.rs",
+  "avant": "            && !glisse\n",
+  "apres": "            && (glisse || !glisse)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer"
+  ]
+ }
+]
