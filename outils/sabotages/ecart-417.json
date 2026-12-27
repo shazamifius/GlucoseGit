@@ -1,8 +1,8 @@
 [
  {
   "nom": "417 : l'écart passe encore pour un travail",
-  "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "touches.filter(|_| a_un_passe)",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "touches.filter(|_| self.a_un_passe())",
   "apres": "touches.filter(|_| false)",
   "cmd": [
    "cargo",
@@ -121,8 +121,8 @@
  },
  {
   "nom": "417, au singe : l'écart passe encore pour un travail",
-  "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "touches.filter(|_| a_un_passe)",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "touches.filter(|_| self.a_un_passe())",
   "apres": "touches.filter(|_| false)",
   "cmd": [
    "cargo",

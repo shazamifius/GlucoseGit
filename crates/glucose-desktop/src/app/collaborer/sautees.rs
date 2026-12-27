@@ -37,12 +37,11 @@ pub(super) fn plein(cp: &CanevasPartage) -> String {
 
 impl GlucoseApp {
     /// **La salle refuse** : la raison se dit ; si c'est qu'on ne peut plus écrire, ce Glucose
-    /// devient lecteur, et ses gestes en attente se défont — l'écran le dit comme pour un lecteur.
+    /// devient lecteur, et reprend la salle telle qu'elle est.
     pub(super) fn la_salle_refuse(&mut self, pourquoi: &str) {
         crate::dire_erreur!("[Glucose] la salle refuse : {pourquoi}");
         if pourquoi == REFUS_DU_LECTEUR {
-            self.store.la_salle_refuse_d_ecrire();
-            self.sonder();
+            self.reprendre_la_salle();
         }
         if pourquoi == REFUS_FAUTE_DE_PLACE {
             self.la_salle_est_pleine();
@@ -50,6 +49,23 @@ impl GlucoseApp {
         if pourquoi.starts_with("message inconnu") {
             self.le_relais_n_efface_pas();
         }
+    }
+
+    /// **Refusé, on revient dans la salle, et elle l'emporte partout** (🐞 398) : elle seule sait ce qu'elle a reçu. Jusque-là,
+    /// l'on ne fait que regarder.
+    fn reprendre_la_salle(&mut self) {
+        self.store.la_salle_refuse_d_ecrire();
+        let partage = self.lancement.agents.partage.as_ref();
+        let Some((retenu, cp)) = self.store.borne_sure().zip(partage) else {
+            return;
+        };
+        let (code, lecture, salle) = (cp.code.clone(), cp.borne.lecture, cp.salle.clone());
+        self.revenir_par_le_code(code, (retenu, lecture), salle);
+        let partage = self.lancement.agents.partage.as_mut();
+        if let Some(retour) = partage.and_then(|cp| cp.retour.as_mut()) {
+            retour.refuse = true;
+        }
+        self.sonder();
     }
 
     /// **Une fois à l'écran**, pas à chaque geste ; la fenêtre de Collaborer le garde écrit.

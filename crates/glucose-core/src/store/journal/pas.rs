@@ -153,6 +153,18 @@ impl Journal {
         }
     }
 
+    /// Combien de gestes attendent le fichier.
+    pub(crate) fn a_ecrire(&self) -> usize {
+        self.ecrits.len()
+    }
+
+    /// **Ceux d'après le `n`-ième viennent de la salle** : un retour la reprend, et aucune main n'a choisi ce qu'il change ici.
+    pub(crate) fn sont_de_la_salle(&mut self, n: usize) {
+        for ecrit in self.ecrits.iter_mut().skip(n) {
+            ecrit.etiquette = Some(Etiquette::DeLaSalle);
+        }
+    }
+
     /// **Nomme le geste qui vient de se faire** : la pile et l'écrit, s'il n'est pas encore lu.
     pub fn etiqueter_le_dernier_geste(&mut self, etiquette: Etiquette) {
         self.etiquettes.sommet = (!self.done.is_empty()).then_some(etiquette);

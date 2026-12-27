@@ -126,8 +126,7 @@ impl Store {
         }
         self.revient = true;
         let mut relue = self.finir_la_relecture(relue, &salle);
-        let touches = relue.touches.take();
-        let a_un_passe = relue.a_un_passe();
+        let touches = relue.ce_que_j_ai_touche(ecrivain);
         let mut ancetre = match relue.passe_commun() {
             Some((commun, autrement)) => {
                 if let Some(lu) = autrement {
@@ -146,10 +145,9 @@ impl Store {
         let connus = self.noms_connus_de(&[&la_bas, &ancetre]);
         self.nommer_selon_le_lieu(&connus);
         self.mes_tableaux_tels_qu_ici(&mut [&mut la_bas, &mut ancetre]);
-        let ecarts = match touches.filter(|_| a_un_passe) {
-            Some(t) => ecarts::oublier_les_ecarts(&mut ancetre, &self.project, &t),
-            None => Vec::new(),
-        };
+        let ecarts = touches.map_or_else(Vec::new, |t| {
+            ecarts::oublier_les_ecarts(&mut ancetre, &self.project, &t)
+        });
         let fusion = self.fondre_avec_les_rideaux(&ancetre, &la_bas);
         let ecrits = (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1));
         let noms = (fusion.conflits.iter()).chain(ecrits.map(|c| &c.0));
@@ -172,12 +170,13 @@ impl Store {
         let a_cote_poses = self.poser_a_cote(versions, &mut voulu);
         let mut edits = fusion.a_envoyer;
         edits.extend(a_cote_poses);
-        let gardes = self.poser_mon_travail(edits, voulu);
+        let gardes = self.garder_mon_travail(edits, voulu, ecrivain);
         // Le tableau regardé, né loin de la salle, s'est retiré puis reposé : on le regarde encore.
         if self.project.active_board_id != vue {
             self.set_active_board_id(vue);
         }
         self.reposer_mes_portes(portes);
+        self.separer_ceux_qui_restent_ouverts();
         let rapatries = self.rapatrier_mes_rideaux();
         self.rideaux_retires.clear();
         self.revient = false;

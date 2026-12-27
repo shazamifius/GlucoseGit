@@ -4,6 +4,7 @@
 use super::partager_tests::{
     a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, mots, nomme, ouvrir, textes,
 };
+use super::retour_tests::ecart::refuser;
 use super::retour_tests::{ferme, rentrer};
 use super::rideau_scenes::remonter;
 use super::tests::Salle;
@@ -430,7 +431,7 @@ fn retire_deux_fois(sort: Sort, mobile_d_abord: bool, recu: bool) -> Scene {
     match sort {
         Sort::Refuse => {
             s.salle.mettre_en_file(&mut s.fixe, &[]);
-            s.fixe.la_salle_refuse_d_ecrire();
+            refuser(&s.salle, &mut s.fixe);
         }
         Sort::Quitte => s.fixe.quitter_le_partage(),
         Sort::FermeAvant | Sort::FermeApres => {
@@ -501,7 +502,7 @@ fn appareil_un_rideau_rendu_puis_retire_se_rend_encore() {
 #[test]
 fn appareil_une_lectrice_garde_la_porte_de_son_rideau() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
-    alice.la_salle_refuse_d_ecrire();
+    refuser(&salle, &mut alice);
     let main = bob.project.boards[0].id.clone();
     bob.remove_annotations(&main, &["m"]);
     echanger(&mut salle, &mut [&mut bob, &mut alice]);
@@ -523,7 +524,7 @@ fn appareil_un_rideau_que_la_salle_garde_reste_dit_ouvert_au_refus() {
     s.fixe.remove_annotations(&main, &["m"]);
     assert!(s.fixe.undo());
     s.fixe.partager_les_gestes();
-    s.fixe.la_salle_refuse_d_ecrire();
+    refuser(&s.salle, &mut s.fixe);
     s.tous_echangent();
     let ouvert = vec![(Some(Ouverture::Montre), vec!["ferme".to_string()])];
     assert_eq!(ses_rideaux(&s.fixe), ouvert);
@@ -544,7 +545,7 @@ fn appareil_rendu_ferme_et_toujours_ouvert_dans_la_salle_ce_sont_deux_rideaux() 
     let ferme = nomme(&alice, &t);
     assert_eq!(a_qui(&alice, &ferme), Some(Ouverture::MoiSeul));
     ecrire(&mut alice, &ferme, "secret");
-    alice.la_salle_refuse_d_ecrire();
+    refuser(&salle, &mut alice);
     let fiches: Vec<(String, String)> = (alice.project.boards[0].annotations.iter())
         .flat_map(fiches_de)
         .map(|c| (c.id.clone(), c.board_id.clone().unwrap()))

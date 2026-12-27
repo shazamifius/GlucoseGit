@@ -584,4 +584,4 @@ fn porte_260_retiree_deux_fois_avec_un_homonyme_elle_garde_le_rideau() {
 }
 
 #[path = "participation_ecart_tests.rs"]
-mod ecart;
+pub(super) mod ecart;

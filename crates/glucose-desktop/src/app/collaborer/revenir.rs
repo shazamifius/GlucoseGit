@@ -45,6 +45,8 @@ pub struct Retour {
     trouvee: String,
     /// Le souvenir ne disait pas de quel document il parle : le contenu en décidera (🐞 270).
     a_reconnaitre: bool,
+    /// La salle vient de refuser que j'écrive : elle l'emporte partout (🐞 398).
+    pub(super) refuse: bool,
     base: Option<Arc<Project>>,
     /// Ses gestes, que le fil relit ; ceux qui arrivent entre-temps ; et ce qu'il en a fait.
     gestes: Arc<Vec<(u64, GestePartage)>>,
@@ -92,6 +94,7 @@ impl GlucoseApp {
             connue,
             trouvee: String::new(),
             a_reconnaitre: false,
+            refuse: false,
             base: None,
             gestes: Arc::default(),
             arrivees: Vec::new(),
@@ -256,10 +259,11 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        let (marque, ecrivain) = (cp.qui.marque.clone(), cp.code.peut_ecrire());
+        let (marque, mut ecrivain) = (cp.qui.marque.clone(), cp.code.peut_ecrire());
         let Some(mut retour) = cp.retour.take() else {
             return;
         };
+        ecrivain &= !retour.refuse;
         retour.ranger();
         let relue = std::mem::take(&mut retour.relue);
         let Some(base) = &retour.base else {
@@ -298,6 +302,9 @@ impl GlucoseApp {
             (salle.manquees, salle.deja, salle.miennes) = (&[], &[], &[]);
         }
         let retenu = commun.then_some(retour.retenu);
+        if retour.refuse {
+            self.store.quitter_le_partage();
+        }
         let rendu = match relue {
             relire::Relue::Faite(mut relue) => {
                 relue.touches = relue.touches.zip(touches).map(|(mut lus, depuis)| {
@@ -340,7 +347,11 @@ impl GlucoseApp {
             });
         }
         let histoire = entre_parentheses(&self.ui.clavier, Commande::TimeMachine);
-        phrases.extend(au_retour(revenu, &histoire));
+        if retour.refuse {
+            phrases.push(refuse_d_ecrire(revenu.ecarts.len(), &histoire));
+        } else {
+            phrases.extend(au_retour(revenu, &histoire));
+        }
         if !phrases.is_empty() {
             self.ui.show_toast_a_lire(phrases.join(" — "));
         }
@@ -413,6 +424,21 @@ fn les_gardes(combien: usize, histoire: &str) -> String {
         "{combien} élément(s) écrit(s) sans réseau n'ont pas retrouvé leur place : ils sont gardés, à la fin de leur \
          tableau ou à côté. Ton document d'avant est dans la Time Machine{histoire}"
     )
+}
+
+/// La salle a refusé que j'écrive : ce qu'elle n'avait pas reçu n'est plus à l'écran.
+fn refuse_d_ecrire(combien: usize, histoire: &str) -> String {
+    let perdu = match combien {
+        0 => {
+            return "Ton code ne fait plus que regarder : ce canevas ne se modifie plus d'ici"
+                .into()
+        }
+        1 => "Ta dernière modification n'est pas partie : elle se copie depuis".to_string(),
+        n => {
+            format!("Tes {n} dernières modifications ne sont pas parties : elles se copient depuis")
+        }
+    };
+    format!("Ton code ne fait plus que regarder. {perdu} la Time Machine{histoire}")
 }
 
 /// Ce document différait de celui des autres sans qu'aucun geste d'ici l'explique (🐞 417).

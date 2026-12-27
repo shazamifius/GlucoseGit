@@ -7,7 +7,10 @@
 //!    autre de mes appareils l'a retiré ; ou ma reprise lui est arrivée, et son retour s'est perdu.
 
 use super::super::journal::fusion_projet::{fondre_le_document, FusionDuDocument};
-use super::super::noms_de_tableaux::{oter, ouvert_dit, ouvert_par, rideaux_dits, tel_que};
+use super::super::noms_de_tableaux::{
+    est_d_ici, noms_sous, oter, ouvert_dit, ouvert_par, racine, renommer_partout, rideaux_dits,
+    tel_que,
+};
 use super::super::rideau_ouvert::fiches;
 use super::super::Store;
 use crate::types::Project;
@@ -61,6 +64,25 @@ impl Store {
                 self.changer_d_un_bloc(|p| tel_que(p, la_bas, &nom));
             }
             tel_que(ancetre, la_bas, &nom);
+        }
+    }
+
+    /// **Rendu fermé par la Time Machine, et toujours ouvert dans la salle, qui n'a pas pris son retrait** : ce sont désormais deux
+    /// rideaux, et le fermé prend un nom à lui. Sous l'ancien, l'ouvert n'aurait plus de nom où se refermer.
+    ///
+    /// Qui écrit le retire ou le ferme : ses gestes partent.
+    pub(super) fn separer_ceux_qui_restent_ouverts(&mut self) {
+        if !self.lecteur() {
+            return;
+        }
+        let noms = || rideaux_dits(&self.project);
+        let ouvert = |r: &&str| noms().any(|o| ouvert_dit(o).is_some() && racine(o) == racine(r));
+        let fermes = noms().filter(|r| est_d_ici(r)).filter(ouvert);
+        let fermes: Vec<String> = fermes.map(str::to_string).collect();
+        for ferme in fermes {
+            let neuf = self.nommer_un_rideau();
+            let neufs = noms_sous(&self.project, &ferme, &neuf);
+            self.sans_le_dire(|s| s.changer_d_un_bloc(|p| renommer_partout(p, &neufs)));
         }
     }
 

@@ -174,6 +174,7 @@ mod tests {
             connue: String::new(),
             trouvee: String::new(),
             a_reconnaitre: false,
+            refuse: false,
             base: None,
             gestes: Arc::default(),
             arrivees: Vec::new(),

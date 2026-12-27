@@ -235,5 +235,74 @@ fn ecart_417_singe_un_defaut_ne_laisse_aucune_trace() {
     assert!(vus > 1000, "{vus} écarts seulement");
 }
 
+/// **La salle refuse qu'il écrive, ou son code ne fait que regarder** : il y revient en lecteur, son document la contenant
+/// jusqu'à `vu`.
+pub(in super::super) fn revenir_lecteur(
+    salle: &Salle,
+    s: &mut Store,
+    vu: usize,
+    marque: &str,
+) -> Revenu {
+    let Envoi::Base(base) = &salle.lettres[0].1.envoi else {
+        panic!("la base d'abord");
+    };
+    let gestes: Vec<_> = (salle.lettres[1..].iter())
+        .filter_map(|(n, s)| match &s.envoi {
+            Envoi::Geste(g) => Some((*n, g.clone())),
+            Envoi::Base(_) | Envoi::Ecrit { .. } => None,
+        })
+        .collect();
+    let garde = CeQueLaSalleGarde {
+        base,
+        gestes: &gestes,
+        n: salle.lettres.len() as u64,
+        manquees: &[],
+        deja: &[],
+        miennes: &miennes(salle, marque),
+    };
+    s.quitter_le_partage();
+    let retenu = Some((vu as u64, Lecture::ParChamp));
+    let revenu = s.revenir_dans_la_salle(garde, retenu, marque, false);
+    s.relier_a_la_salle(true);
+    revenu.expect("il revient")
+}
+
+/// **La salle refuse ce qu'il écrit**, et il y revient aussitôt, comme l'application le fait.
+pub(in super::super) fn refuser(salle: &Salle, s: &mut Store) -> Revenu {
+    s.la_salle_refuse_d_ecrire();
+    let vu = s.borne_sure().expect("dans la salle");
+    let marque = s.partage.as_ref().map(|p| p.marque.clone());
+    revenir_lecteur(salle, s, vu as usize, &marque.expect("dans la salle"))
+}
+
+/// **Une lectrice ferme Glucose, et un autre retire la membrane où vit son rideau personnel** : au retour, il garde ses mots et
+/// sa porte ; ce qu'elle a changé dans le canevas pendant ce temps cède à la salle, et se compte ; rien n'en part.
+#[test]
+fn refus_398_une_lectrice_revient_ses_rideaux_restent_le_reste_est_a_la_salle() {
+    let (mut salle, alice, mut bob, t) = super::super::partager_tests::avec_un_rideau();
+    let vu = salle.lettres.len();
+    let main = bob.project.boards[0].id.clone();
+    let mut alice = ferme(&alice);
+    alice.update_image(&main, "a", |i| i.x = 77.0);
+    bob.remove_annotations(&main, &["m"]);
+    salle.poster(&mut bob);
+    let lettres = salle.lettres.len();
+    let revenu = revenir_lecteur(&salle, &mut alice, vu, "a7");
+    assert_eq!(revenu.ecarts, ["a"]);
+    let mots: Vec<_> = alice
+        .project
+        .boards
+        .iter()
+        .find(|b| b.id == t)
+        .into_iter()
+        .flat_map(|b| b.annotations.iter().filter_map(Annotation::own_text))
+        .collect();
+    assert_eq!(mots, ["ferme"]);
+    assert!(alice.membrane_du_rideau(&t).is_some(), "sa porte");
+    assert_eq!(alice.project.boards[0].images, bob.project.boards[0].images);
+    salle.poster(&mut alice);
+    assert_eq!(salle.lettres.len(), lettres, "une lectrice n'envoie rien");
+}
+
 #[path = "participation_ecart_enclos_tests.rs"]
 mod enclos;

@@ -2,6 +2,7 @@
 //! simulée ne reçoit pas une lettre du milieu : les retours qui suivent se reconnaissent par leur
 //! nom, la sautée repart une fois, et arrive chez l'autre ; sautée encore, elle est perdue et se dit.
 
+use super::retour_tests::ecart::refuser;
 use super::tests::{depart, Salle};
 use super::*;
 
@@ -97,7 +98,7 @@ fn bug_83_une_lettre_sautee_deux_fois_reste_ici_et_arrive_ailleurs() {
 }
 
 /// **Un refus de la salle défait ici** : « ce code ne fait que lire » vaut pour toutes les lettres
-/// qui attendent. Ce Glucose devient lecteur ; ses gestes en attente se défont et se comptent pour
+/// qui attendent. Ce Glucose devient lecteur ; ses gestes en attente cèdent à la salle et se comptent pour
 /// le dire ; le canevas redevient celui de la salle.
 #[test]
 fn bug_83_un_refus_de_la_salle_defait_ici() {
@@ -105,15 +106,11 @@ fn bug_83_un_refus_de_la_salle_defait_ici() {
     alice.update_image(T, "b", |i| i.x = 20.0);
     alice.partager_les_gestes();
     assert_eq!(attente(&alice), 1);
-    alice.la_salle_refuse_d_ecrire();
+    let revenu = refuser(&salle, &mut alice);
+    assert_eq!(revenu.ecarts, ["b"], "et ça se dit");
     assert_eq!(x_de(&alice, "b"), Some(1.0), "défait ici");
     assert_eq!(attente(&alice), 0, "plus rien n'attend");
-    let p = alice.partage.as_ref().expect("partagé");
-    assert_eq!(
-        (p.ecrivain, p.defaits_au_lecteur),
-        (false, 1),
-        "lecteur, et ça se dit"
-    );
+    assert!(alice.lecteur());
     super::tests::de_la_salle(&mut alice);
     salle.livrer(&mut bob);
     assert_eq!(alice.project.boards, bob.project.boards, "comme la salle");

@@ -46,6 +46,16 @@ pub struct Relecture {
 }
 
 impl Relecture {
+    /// **Ce que j'ai touché d'ici** : le reste est à la salle (🐞 417). Rien, pour un lecteur : ce qu'il a changé n'est pas un
+    /// travail, et elle l'emporte partout (🐞 398). `None` : on ne sait pas, ou rien ne nous est commun.
+    pub(super) fn ce_que_j_ai_touche(&mut self, ecrivain: bool) -> Option<Touches> {
+        let touches = self.touches.take();
+        match ecrivain {
+            true => touches.filter(|_| self.a_un_passe()),
+            false => Some(Touches::default()),
+        }
+    }
+
     /// À la base de la salle. `connu` : rien si ce document n'a aucun passé avec elle.
     pub fn depuis(base: &Project, connu: Option<Connu>) -> Self {
         let autrement = (connu.as_ref())

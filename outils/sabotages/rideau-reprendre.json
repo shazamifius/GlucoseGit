@@ -325,25 +325,8 @@
  {
   "nom": "le refus passe avant ce que la salle a numéroté",
   "fichier": "crates/glucose-core/src/store/participation/refus.rs",
-  "avant": "    pub fn la_salle_refuse_d_ecrire(&mut self) {\n        self.appliquer_les_arrivees();",
-  "apres": "    pub fn la_salle_refuse_d_ecrire(&mut self) {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "participation",
-   "interdit",
-   "rideau"
-  ]
- },
- {
-  "nom": "une porte rendue se perd au refus",
-  "fichier": "crates/glucose-core/src/store/participation/refus.rs",
-  "avant": "        self.reposer_mes_portes(portes);",
-  "apres": "        let _ = portes;",
+  "avant": "        self.appliquer_les_arrivees();\n        if let Some(p) = self.partage.as_mut() {\n            p.ecrivain = false;",
+  "apres": "        if let Some(p) = self.partage.as_mut() {\n            p.ecrivain = false;",
   "cmd": [
    "cargo",
    "test",
@@ -371,53 +354,6 @@
    "participation",
    "interdit",
    "rideau"
-  ]
- },
- {
-  "nom": "au refus, un rideau que la salle garde se dit fermé",
-  "fichier": "crates/glucose-core/src/store/participation/refus.rs",
-  "avant": "filter(|r| !la(r));",
-  "apres": "filter(|r| !la(r) || true);",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "participation",
-   "interdit",
-   "rideau"
-  ]
- },
- {
-  "nom": "337 : le fermé garde le nom que l'ouvert reprendrait",
-  "fichier": "crates/glucose-core/src/store/participation/refus.rs",
-  "avant": "        self.separer_ceux_qui_restent_ouverts();\n",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "appareil_rendu_ferme"
-  ]
- },
- {
-  "nom": "337 : le fermé change de nom avant que sa porte ne revienne",
-  "fichier": "crates/glucose-core/src/store/participation/refus.rs",
-  "avant": "        self.reposer_mes_portes(portes);\n        self.separer_ceux_qui_restent_ouverts();\n",
-  "apres": "        self.separer_ceux_qui_restent_ouverts();\n        self.reposer_mes_portes(portes);\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "appareil_rendu_ferme"
   ]
  }
 ]

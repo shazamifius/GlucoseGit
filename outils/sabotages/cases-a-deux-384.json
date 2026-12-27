@@ -133,25 +133,6 @@
   ]
  },
  {
-  "nom": "un refus de la salle passe pour l'avis de l'humain",
-  "fichier": "crates/glucose-core/src/store/participation/refus.rs",
-  "avant": "journal.publier_de_la_salle(defait,",
-  "apres": "journal.publier_tel(defait,",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "bug_83_un_refus"
-  ]
- },
- {
   "nom": "le filet du lecteur passe pour l'avis de l'humain",
   "fichier": "crates/glucose-core/src/store/participation.rs",
   "avant": "journal.publier_de_la_salle(defait, Main::Humain, None);\n                refuses += 1;",

@@ -1,0 +1,152 @@
+[
+ {
+  "nom": "398 : ce qu'un lecteur a changé passe pour un travail",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "            false => Some(Touches::default()),",
+  "apres": "            false => touches.filter(|_| self.a_un_passe()),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::"
+  ]
+ },
+ {
+  "nom": "398 : ses rideaux personnels cèdent aussi",
+  "fichier": "crates/glucose-core/src/store/revenir/ecarts.rs",
+  "avant": "!des_deux.contains(&b.id) && !est_d_ici(&b.id))",
+  "apres": "!des_deux.contains(&b.id))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::"
+  ]
+ },
+ {
+  "nom": "398 : ce qu'il garde se refuse à lui-même",
+  "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+  "avant": "        self.sans_le_dire(|s| gardes = s.poser_mon_travail(edits, voulu));",
+  "apres": "        gardes += self.poser_mon_travail(edits, voulu);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::"
+  ]
+ },
+ {
+  "nom": "398 : ce qui attendait part quand même",
+  "fichier": "crates/glucose-core/src/store/participation/refus.rs",
+  "avant": "            p.sortants.clear();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::"
+  ]
+ },
+ {
+  "nom": "398 : refusé, on n'y revient pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": "        self.revenir_par_le_code(code, (retenu, lecture), salle);\n",
+  "apres": "        let _ = (code, (retenu, lecture), salle);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "refus_398"
+  ]
+ },
+ {
+  "nom": "398 : revenu, on écrit encore",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "        ecrivain &= !retour.refuse;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "refus_398"
+  ]
+ },
+ {
+  "nom": "398 : le refus ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "        if retour.refuse {\n            phrases.push(",
+  "apres": "        if false {\n            phrases.push(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "refus_398"
+  ]
+ },
+ {
+  "nom": "398 : le fermé garde le nom que l'ouvert reprendrait",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "        self.separer_ceux_qui_restent_ouverts();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "appareil_rendu_ferme"
+  ]
+ },
+ {
+  "nom": "398 : reprendre la salle passe pour l'avis de l'humain",
+  "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+  "avant": "        self.journal.sont_de_la_salle(ecrits);\n",
+  "apres": "        let _ = ecrits;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_83_un_refus"
+  ]
+ },
+ {
+  "nom": "398 : toute panne met en lecteur",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": "        if pourquoi == REFUS_DU_LECTEUR {\n            self.reprendre_la_salle();",
+  "apres": "        if pourquoi != REFUS_FAUTE_DE_PLACE {\n            self.reprendre_la_salle();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "refus_398"
+  ]
+ }
+]

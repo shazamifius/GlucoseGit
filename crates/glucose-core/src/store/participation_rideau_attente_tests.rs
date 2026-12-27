@@ -3,6 +3,7 @@
 use super::partager_tests::{
     a_alice, a_qui, avec_un_rideau, avec_un_rideau_partage, ecrire, nomme, ouvrir, textes,
 };
+use super::retour_tests::ecart::refuser;
 use super::retour_tests::{ferme, rentrer};
 use super::rideau_retour::{deux_tours, dit_a_la_salle, dit_ici};
 use super::rideau_scenes::remonter;
@@ -95,11 +96,11 @@ fn attente_3_remonter_puis_annuler_rend_le_rideau_ouvert_depuis() {
 /// **6. La salle dit « lecture seule » pendant qu'une ouverture attend son numéro** : le rideau se referme ici, entier.
 #[test]
 fn attente_6_une_ouverture_refusee_se_referme() {
-    let (_salle, mut alice, _bob, t) = avec_un_rideau();
+    let (salle, mut alice, _bob, t) = avec_un_rideau();
     assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
     alice.partager_les_gestes();
     alice.prendre_les_sortants();
-    alice.la_salle_refuse_d_ecrire();
+    refuser(&salle, &mut alice);
     assert_eq!(textes(&alice, &t), Some(vec!["ferme".to_string()]));
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
 }
@@ -125,18 +126,18 @@ fn attente_7_sans_reseau_ctrl_z_ne_reprend_pas_et_garde_son_pas() {
 /// **9. La salle refuse d'écrire pendant qu'une reprise est en route** : l'attente finit.
 #[test]
 fn attente_9_le_refus_de_la_salle_finit_l_attente() {
-    let (_salle, mut alice, _bob, t) = avec_un_rideau_partage();
+    let (salle, mut alice, _bob, t) = avec_un_rideau_partage();
     assert!(ouvrir(&mut alice, &t, Ouverture::MoiSeul));
     alice.prendre_les_sortants();
-    alice.la_salle_refuse_d_ecrire();
+    refuser(&salle, &mut alice);
     assert!(!alice.reprise_demandee(&nomme(&alice, &t)));
 }
 
 /// **11. Elle ne fait que lire ce canevas, et change de nom** (🐞 315) : ses rideaux fermés se montrent toujours.
 #[test]
 fn attente_11_un_lecteur_qui_change_de_nom_garde_ses_rideaux() {
-    let (_salle, mut alice, _bob, _) = avec_un_rideau();
-    alice.la_salle_refuse_d_ecrire();
+    let (salle, mut alice, _bob, _) = avec_un_rideau();
+    refuser(&salle, &mut alice);
     alice.changer_le_proprietaire("Alice", &alix());
     alice.proprietaire = Some("Alix".into());
     assert_eq!(alice.rideaux_montrables("m").len(), 1);

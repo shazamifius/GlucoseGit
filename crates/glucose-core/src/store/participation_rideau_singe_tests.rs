@@ -5,6 +5,7 @@
 //! voient les mêmes rideaux ouverts, et rien de ce que quelqu'un a écrit chez lui n'a disparu.
 
 use super::partager_tests::ouvrir;
+use super::retour_tests::ecart::refuser;
 use super::retour_tests::{ferme, rentrer};
 use super::tests::{depart, se_lit_entiere, Salle};
 use super::*;
@@ -263,7 +264,7 @@ impl Joueur {
         self.s.prendre_les_sortants();
         salle.mettre_en_file(&mut self.s, &[]);
         self.vu = salle.lettres.len();
-        self.s.la_salle_refuse_d_ecrire();
+        refuser(salle, &mut self.s);
         assert_eq!(la(self), avant, "le refus emporte un mot d'un rideau fermé");
         let s = &self.s;
         self.ecrits.retain(|mot| a_le_mot(s, mot));

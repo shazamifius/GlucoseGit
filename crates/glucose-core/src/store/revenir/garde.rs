@@ -67,6 +67,7 @@ impl Store {
     /// **Le document devient celui de la salle**, nœud par nœud ; un tableau qui n'est pas encore le sien ensuite, ordre
     /// compris, est pris entier — sauf d'où je le regarde. Rend combien l'ont été.
     pub(super) fn devenir_la_salle(&mut self, la_bas: &Project) -> usize {
+        let ecrits = self.journal.a_ecrire();
         self.appliquer_par_le_nom(chemin(&self.project, la_bas));
         let mut entiers = Vec::new();
         for (rang, ici) in self.project.boards.iter_mut().enumerate() {
@@ -83,22 +84,34 @@ impl Store {
         }
         let combien = entiers.len();
         self.record_as_one_gesture(entiers);
+        self.journal.sont_de_la_salle(ecrits);
         combien
+    }
+
+    /// **Ce qui est à moi se pose** ; rend combien d'éléments ont été gardés autrement. D'un lecteur, il ne reste que ce qui vit
+    /// dans ses rideaux personnels : cela se garde ici, et rien n'en part.
+    pub(super) fn garder_mon_travail(
+        &mut self,
+        edits: Vec<Edit>,
+        voulu: Project,
+        ecrivain: bool,
+    ) -> usize {
+        if ecrivain {
+            return self.poser_mon_travail(edits, voulu);
+        }
+        let mut gardes = 0;
+        self.sans_le_dire(|s| gardes = s.poser_mon_travail(edits, voulu));
+        gardes
     }
 
     /// **Mon geste du retour** : ces éditions, puis ce qu'elles n'ont pas pu poser de ce que la fusion voulait, en un seul
     /// geste. Rend combien d'éléments ont été gardés ainsi.
-    pub(super) fn poser_mon_travail(&mut self, edits: Vec<Edit>, mut voulu: Project) -> usize {
+    fn poser_mon_travail(&mut self, edits: Vec<Edit>, mut voulu: Project) -> usize {
         ramasser_les_fleches_orphelines(&mut voulu);
         self.begin_live_edit();
         self.appliquer_par_le_nom(edits);
-        // Un lecteur n'écrit rien dans la salle : ce qui lui est refusé l'est exprès, et se dit ailleurs.
-        let manque = if self.lecteur() {
-            Vec::new()
-        } else {
-            dans_l_ordre_d_ici(&mut voulu, &self.project);
-            chemin(&self.project, &voulu)
-        };
+        dans_l_ordre_d_ici(&mut voulu, &self.project);
+        let manque = chemin(&self.project, &voulu);
         let gardes: Vec<Edit> = (manque.into_iter().filter_map(|e| self.garder(e))).collect();
         let combien = gardes.len();
         self.record_as_one_gesture(gardes);

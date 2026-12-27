@@ -1,6 +1,7 @@
 //! Les gardes du partage que le singe disait aveugles (cargo-mutants) : ce que chaque sorte
 //! d'édition fait chez celui qui la reçoit, et ce que le partage compte.
 
+use super::retour_tests::ecart::refuser;
 use super::tests::{depart, Salle};
 use super::*;
 use crate::store::journal::partage::{
@@ -266,16 +267,13 @@ fn lecteur_1_ce_qui_echappe_au_refus_se_defait_et_se_compte() {
 /// avant qu'il parte (« ce code ne fait que lire »), ne part pas — il se défait ici, et se compte.
 #[test]
 fn client_1_un_geste_d_avant_le_refus_ne_part_pas() {
-    let (_salle, mut alice, _bob) = depart();
+    let (salle, mut alice, _bob) = depart();
     alice.add_image("main", photo("z"));
-    alice.la_salle_refuse_d_ecrire();
+    let revenu = refuser(&salle, &mut alice);
     alice.partager_les_gestes();
     assert!(alice.prendre_les_sortants().is_empty());
     assert_eq!(super::tests::x_de(&alice, "z"), None);
-    assert_eq!(
-        alice.partage.as_ref().map(|p| p.defaits_au_lecteur),
-        Some(1)
-    );
+    assert_eq!(revenu.ecarts, ["z"]);
 }
 
 /// **Un mot qu'un autre fait disparaître reste dans la Time Machine d'ici** (🐞 282) : le tableau où il vit part par une
