@@ -47,7 +47,8 @@ B presse-ecrire "$(cat "$D/code.txt")"
 collaborer B 1; sleep 1.5; B touche Return; sleep 1.5; B touche Return; sleep 4; B touche Escape; B aller 100 700; sleep 0.3; B ctrl 0; sleep 0.8
 juge "$(attendre porte_les B '"avant2"')" "B a rejoint"
 B capture "$D/b-0.png" moitie
-B touche t; sleep 0.4; B clic 1500 800; sleep 1; B taper refuse; B touche Escape
+# Dans un bloc qui existe : poser un bloc neuf suffit à se faire refuser, encore vide, et les lettres arrivent après.
+B double 245 855; sleep 0.5; B ctrl a; sleep 0.2; B taper refuse; B touche Escape
 for i in 1 2 3 4 5 6; do sleep 0.7; B capture "$D/b-refus-$i.png" moitie; done
 juge "$(grep -q 'la salle refuse : ce code ne fait que lire' "$D/b1/sortie.txt" && echo oui || echo non)" "la salle a refusé"
 juge "$(attendre n_a_pas B '"refuse"')" "ce que la salle a refusé n'est plus chez B"
@@ -59,16 +60,15 @@ juge "$(n_a_pas B '"encore"' && echo oui || echo non)" "B ne fait plus que regar
 juge "$(attendre pareils)" "les deux documents sont pareils"
 juge "$(for r in $(seq 1 40); do noeuds B "$r" 2>/dev/null | grep -q '"refuse"' && { echo oui; break; }; done | grep . || echo non)" "la Time Machine de B garde ses mots"
 # Il reprend ses mots, sans rien rendre aux autres : ce moment-là sur la réglette, le nœud, copier, un document à lui, coller.
-TOTAL=0; RANG=0
-for r in $(seq 1 60); do
-  n=$(noeuds B "$r" 2>/dev/null) && [ -n "$n" ] || break
-  TOTAL=$r; grep -q '"refuse"' <<< "$n" && RANG=$r
-done
+noeuds B > /dev/null; TOTAL=$("$DIRE/dire_les_gestes" "$D/B.copie" | wc -l); RANG=0
+for r in $(seq 1 "$TOTAL"); do noeuds B "$r" 2>/dev/null | grep -q '"refuse"' && RANG=$r; done
 B presse-ecrire rien
 B ctrl h; sleep 1.5; B clic $((14 + 296 * RANG / TOTAL)) 152; sleep 1.2; B capture "$D/b-passe.png" moitie
-B clic 1520 812; sleep 0.8; B ctrl c; sleep 0.8; B capture "$D/b-copie.png" moitie
+B clic 245 855; sleep 0.8; B ctrl c; sleep 0.8; B capture "$D/b-copie.png" moitie
 juge "$(B presse-lire | grep -q refuse && echo oui || echo non)" "B a copié ses mots depuis le passé (geste $RANG sur $TOTAL)"
-B touche Escape; sleep 0.8; B ctrl h; sleep 0.8; B ctrl n; sleep 2; B clic 900 500; sleep 0.4; B ctrl v; sleep 2.5; B capture "$D/b-document-a-lui.png" moitie
+B touche Escape; sleep 0.8; B ctrl h; sleep 0.8; B ctrl n; sleep 1.5
+B touche Tab; sleep 0.3; B touche Return; sleep 2   # Glucose demande d'abord : « Ne pas enregistrer »
+B clic 900 500; sleep 0.4; B ctrl v; sleep 2.5; B capture "$D/b-document-a-lui.png" moitie
 juge "$(attendre porte_les B 'refuse')" "et les a collés dans un document à lui"
 juge "$(n_a_pas A '"refuse"' && echo oui || echo non)" "rien n'en est parti chez A"
 textes A > "$D/a-textes.txt"; textes B > "$D/b-textes.txt"
