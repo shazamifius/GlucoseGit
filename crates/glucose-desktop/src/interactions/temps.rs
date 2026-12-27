@@ -33,6 +33,7 @@ use std::sync::Arc;
 use winit::keyboard::{Key, NamedKey};
 
 mod noeud;
+mod regard;
 mod un_noeud;
 pub use noeud::CompteDuNoeud;
 
@@ -45,6 +46,8 @@ pub struct Voyage {
     pub ouvert: Arc<Ouvert>,
     /// L'état après `k` gestes, sa caméra suivant celle du présent à chaque image.
     pub passe: Store,
+    /// Le tableau choisi dans le passé : d'un pas à l'autre, on y reste tant qu'il y est.
+    pub voulu: Option<String>,
 }
 
 /// Ce qu'un geste dans le passé apprend (`refuser_dans_le_passe`).
@@ -249,9 +252,13 @@ impl GlucoseApp {
         };
         // On regarde le passé d'où l'on est : la caméra ne saute pas.
         Vue::de(&self.store.project).poser(&mut projet);
+        let voulu = (self.disque.voyage.take()).and_then(|v| v.voulu);
         // Le même document, un autre instant : son identité reste (🐞 122).
         let mut passe = Store::new(self.store.project.name.clone());
         passe.identite = self.store.identite.clone();
+        // Et la même main : le rideau personnel d'un autre ne s'y montre pas plus qu'au présent.
+        passe.proprietaire.clone_from(&self.store.proprietaire);
+        passe.appareil.clone_from(&self.store.appareil);
         passe.revoir(projet);
         passe.bump_version();
         // Ce que la main avait choisi au présent ne se montre pas sur le passé, ni sa fenêtre
@@ -259,7 +266,12 @@ impl GlucoseApp {
         self.store.clear_selection();
         self.fermer_la_fenetre_des_liens();
         self.ui.noeud_survole = None;
-        self.disque.voyage = Some(Voyage { ouvert, passe });
+        self.disque.voyage = Some(Voyage {
+            ouvert,
+            passe,
+            voulu,
+        });
+        self.poser_le_regard();
         self.ui.au_passe = true;
         self.dock_manager.temps.regarde = Some(k);
     }
@@ -269,16 +281,6 @@ impl GlucoseApp {
         let chemin = self.disque.ecriture.as_ref()?.chemin.clone();
         let fichier = std::fs::File::open(chemin).ok()?;
         histoire::etat_au_geste(&mut std::io::BufReader::new(fichier), ouvert, k).ok()
-    }
-
-    /// **La caméra du passé suit celle du présent**, à chaque image : la main se déplace au
-    /// présent comme d'habitude, et l'on regarde le passé d'où l'on est.
-    pub(crate) fn suivre_la_camera_du_passe(&mut self) {
-        if let Some(v) = self.disque.voyage.as_mut() {
-            Vue::de(&self.store.project).poser(&mut v.passe.project);
-            v.passe.focus.clone_from(&self.store.focus);
-            (v.passe.largeurs_des_rideaux).clone_from(&self.store.largeurs_des_rideaux);
-        }
     }
 
     /// Le Store que l'écran montre (`vu`).
@@ -303,6 +305,7 @@ impl GlucoseApp {
             return;
         }
         self.ui.au_passe = false;
+        self.store.preter_un_tableau(None);
         self.store.bump_version();
         self.dock_manager.temps.regarde = None;
         self.sonder();
@@ -316,12 +319,17 @@ impl GlucoseApp {
 
     /// Fait de l'état après `k` gestes l'état présent — par un geste annulable.
     pub fn restaurer_le_geste(&mut self, k: usize) {
+        let regarde = self.store.tableau_prete().map(|b| b.id.clone());
         self.revenir_au_present();
         let message = match self.retour_au(k) {
             Some((retour, _)) if retour.is_empty() => DEJA_LE_PRESENT.to_string(),
             Some((retour, ramenes)) => {
                 if self.store.appliquer_comme_un_geste(retour) {
                     self.store.laisser_a_dire(ramenes);
+                    // L'onglet supprimé qu'on regardait est revenu : on y reste.
+                    if let Some(regarde) = regarde {
+                        self.store.set_active_board_id(regarde);
+                    }
                     let annuler = self.dire_annuler();
                     format!("État du geste {k} restauré — {annuler} pour revenir à celui d'avant")
                 } else {

@@ -242,7 +242,7 @@
  {
   "nom": "Le tableau actif ignore la fenêtre",
   "fichier": "crates/glucose-core/src/store/navigation.rs",
-  "avant": "        if let Some(f) = &self.fenetre_des_liens {\n            return Some(&f.tableau);\n        }\n",
+  "avant": "        if let Some(passager) = self.passager() {\n            return Some(passager);\n        }\n",
   "apres": "",
   "cmd": [
    "cargo",
@@ -257,8 +257,8 @@
  {
   "nom": "La vue de la fenêtre ne se pose pas",
   "fichier": "crates/glucose-core/src/store/navigation.rs",
-  "avant": "            f.tableau.viewport = vp.normalized();\n            return;\n",
-  "apres": "            let _ = (f, vp);\n            return;\n",
+  "avant": "            passager.viewport = vp.normalized();\n            return;\n",
+  "apres": "            let _ = (passager, vp);\n            return;\n",
   "cmd": [
    "cargo",
    "test",
@@ -287,8 +287,8 @@
  {
   "nom": "Changer de tableau ne la ferme pas",
   "fichier": "crates/glucose-core/src/store/navigation.rs",
-  "avant": "        self.fenetre_des_liens = None;\n        self.project.active_board_id = bid.clone();\n",
-  "apres": "        self.project.active_board_id = bid.clone();\n",
+  "avant": "        self.fenetre_des_liens = None;\n        self.prete = None;\n",
+  "apres": "        self.prete = None;\n",
   "cmd": [
    "cargo",
    "test",

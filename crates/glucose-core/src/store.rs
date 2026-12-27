@@ -92,6 +92,7 @@ mod etirer;
 mod modes;
 mod noeud_voisin;
 pub mod passages;
+mod prete;
 mod rapatrier;
 mod rendre;
 mod reprendre;
@@ -167,6 +168,8 @@ pub struct Store {
     /// **La fenêtre des liens**, si elle est ouverte (LIEN-3, fiche 102) : un tableau de copies,
     /// montré à la place du tableau actif, à côté du projet — jamais dans le document.
     fenetre_des_liens: Option<fenetre::FenetreDesLiens>,
+    /// Le tableau du passé qu'on regarde, et que le présent n'a plus (🐞 404).
+    prete: Option<crate::types::Board>,
     /// **Ce que la dernière adoption a ramené dans le monde** (fiche 409) : chaque nœud et ce
     /// qu'il avait de plus loin. La porte qui a adopté le prend et le dit.
     pub ramenes_au_monde: Vec<crate::monde::Ramene>,
@@ -302,6 +305,7 @@ impl Store {
             histoire_des_choix: histoire_des_choix::HistoireDesChoix::default(),
             histoire_de_la_vue: retour::HistoireDeLaVue::default(),
             fenetre_des_liens: None,
+            prete: None,
             ramenes_au_monde: Vec::new(),
             hauteurs_montrees: std::collections::HashMap::new(),
         }

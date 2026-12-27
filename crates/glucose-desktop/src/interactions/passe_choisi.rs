@@ -22,7 +22,11 @@ impl GlucoseApp {
     }
 
     /// **Un clic sur le canevas du passé** choisit ce qu'il touche, et dit ce qu'on peut en faire. Faux au présent.
+    /// Le second clic sur un dossier y entre : regarder n'y change rien.
     pub(crate) fn choisir_dans_le_passe(&mut self) -> bool {
+        if self.entrer_dans_un_dossier_du_passe() {
+            return true;
+        }
         self.dans_le_passe(|app| {
             let vue = app.store.viewport();
             let (x, y) = vue.vers_le_monde((app.mouse_pos.0, app.mouse_pos.1));
@@ -38,6 +42,29 @@ impl GlucoseApp {
             app.au_relache = None;
         });
         self.refuser_dans_le_passe()
+    }
+
+    fn entrer_dans_un_dossier_du_passe(&mut self) -> bool {
+        let sous_la_main = self.dans_le_passe(|app| {
+            let vue = app.store.viewport();
+            let (x, y) = vue.vers_le_monde((app.mouse_pos.0, app.mouse_pos.1));
+            app.renderer.sync_spatial_index(&app.store);
+            let mut sous_la_main = app.pick_candidates_at(x, y).into_iter();
+            let touche = sous_la_main.find(|c| c.owner != PickOwner::Groupe)?;
+            let dossier = app.store.active_board()?.dossier(&touche.id)?;
+            Some(dossier.child_board_id.clone())
+        });
+        let Some(dedans) = sous_la_main.flatten() else {
+            return false;
+        };
+        let cle = format!("dossier du passé:{dedans}");
+        let rang = self.click_count_at(&cle);
+        self.remember_click(cle, rang);
+        if rang < 2 || !self.regarder_le_tableau(&dedans) {
+            return false;
+        }
+        self.sonder();
+        true
     }
 
     /// `Ctrl+C`, `Ctrl+A` : ce que la commande a fait dans le passé ; `None` au présent, ou si elle y changerait le document.

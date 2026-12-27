@@ -100,12 +100,7 @@ impl GlucoseApp {
         self.ui.derniere_recherche = Some((requete.to_string(), rang));
         // Son tableau, même rangé dans un dossier : la pile des dossiers se refait. Un tableau qui
         // n'existe plus n'emmène nulle part.
-        if self.store.project.active_board_id != t.tableau
-            && self
-                .store
-                .try_set_active_board_id(t.tableau.clone())
-                .is_err()
-        {
+        if self.vu().active_board_id() != t.tableau && !self.regarder_le_tableau(&t.tableau) {
             return;
         }
         // L'onglet a pu changer, la sélection va changer : l'image suivante les montre.

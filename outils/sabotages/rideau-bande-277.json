@@ -336,8 +336,8 @@
  },
  {
   "nom": "RIDEAU-largeur : le passé l'ignore",
-  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "            (v.passe.largeurs_des_rideaux).clone_from(&self.store.largeurs_des_rideaux);\n",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/regard.rs",
+  "avant": "        (v.passe.largeurs_des_rideaux).clone_from(&self.store.largeurs_des_rideaux);\n",
   "apres": "",
   "cmd": [
    "cargo",

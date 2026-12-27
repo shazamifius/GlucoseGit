@@ -53,11 +53,11 @@ impl Store {
     }
 
     /// **Le tableau qu'on regarde** : celui du document, ou la fenêtre des liens tant qu'elle est
-    /// ouverte (LIEN-3) — elle se dessine, se vise et se zoome comme lui. Ce qui écrit le document
+    /// ouverte (LIEN-3), ou un tableau du passé (🐞 404) — elle se dessine, se vise et se zoome comme lui. Ce qui écrit le document
     /// nomme un tableau du projet, et ne l'atteint jamais.
     pub fn active_board(&self) -> Option<&Board> {
-        if let Some(f) = &self.fenetre_des_liens {
-            return Some(&f.tableau);
+        if let Some(passager) = self.passager() {
+            return Some(passager);
         }
         self.project
             .boards
@@ -83,8 +83,8 @@ impl Store {
 
     /// Le tableau qu'on regarde, pour en changer la vue — la fenêtre des liens comprise.
     pub fn active_board_mut(&mut self) -> Option<&mut Board> {
-        if let Some(f) = &mut self.fenetre_des_liens {
-            return Some(&mut f.tableau);
+        if self.passager().is_some() {
+            return self.passager_mut();
         }
         let id = self.project.active_board_id.clone();
         self.project.boards.iter_mut().find(|b| b.id == id)
@@ -98,6 +98,7 @@ impl Store {
         }
         // Un autre tableau : la fenêtre des liens montrait ceux du précédent (LIEN-3).
         self.fenetre_des_liens = None;
+        self.prete = None;
         self.project.active_board_id = bid.clone();
         self.folder_stack = build_folder_stack(&self.project.boards, &bid);
         self.clear_selection();
@@ -117,12 +118,8 @@ impl Store {
     /// ([`Viewport::normalized`]) : c'est ici, et dans [`Store::zoom`], que la borne d'échelle
     /// de la fiche 09 § 1 devient une propriété du store plutôt qu'une précaution d'appelant.
     pub fn set_viewport(&mut self, board_id: &str, vp: Viewport) {
-        if let Some(f) = self
-            .fenetre_des_liens
-            .as_mut()
-            .filter(|f| f.tableau.id == board_id)
-        {
-            f.tableau.viewport = vp.normalized();
+        if let Some(passager) = self.passager_mut().filter(|t| t.id == board_id) {
+            passager.viewport = vp.normalized();
             return;
         }
         if let Some(b) = self.project.boards.iter_mut().find(|b| b.id == board_id) {

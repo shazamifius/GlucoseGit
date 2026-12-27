@@ -170,6 +170,7 @@ impl Store {
         self.project = project;
         // L'état a changé : la fenêtre des liens montrait ceux d'avant (LIEN-3).
         self.fenetre_des_liens = None;
+        self.prete = None;
         self.resync_next_id();
         self.raccrocher_les_rideaux();
         let repaired = self.repair_domain_assignments();

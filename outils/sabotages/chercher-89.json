@@ -122,8 +122,8 @@
  {
   "nom": "Un résultat dans un dossier ne s'atteint pas",
   "fichier": "crates/glucose-desktop/src/commandes/palette/chercher.rs",
-  "avant": "                .try_set_active_board_id(t.tableau.clone())",
-  "apres": "                .try_set_active_board_id(String::new())",
+  "avant": "!self.regarder_le_tableau(&t.tableau)",
+  "apres": "!self.regarder_le_tableau(\"\")",
   "cmd": [
    "cargo",
    "test",
@@ -184,6 +184,13 @@
   "fichier": "crates/glucose-desktop/src/agents/executer.rs",
   "avant": "                    self.tenir_l_index_de_recherche();\n",
   "apres": "",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "agent_7"]
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "agent_7"
+  ]
  }
 ]

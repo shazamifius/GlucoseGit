@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "404 : l'onglet supprimé ne se prête pas",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/regard.rs",
+  "avant": "                .preter_un_tableau(v.passe.board(&choisi).cloned());",
+  "apres": "                .preter_un_tableau(None);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "regard_404"
+  ]
+ },
+ {
+  "nom": "404 : le prêt survit au retour au présent",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "        self.store.preter_un_tableau(None);\n        self.store.bump_version();",
+  "apres": "        self.store.bump_version();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "regard_404"
+  ]
+ },
+ {
+  "nom": "404 : d'un pas à l'autre, le choix s'oublie",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "            voulu,\n        });",
+  "apres": "            voulu: voulu.filter(|_| false),\n        });",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "regard_404"
+  ]
+ },
+ {
+  "nom": "404 : rendu, on repart ailleurs",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "                        self.store.set_active_board_id(regarde);",
+  "apres": "                        drop(regarde);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "regard_404"
+  ]
+ },
+ {
+  "nom": "404 : le passé se lit d'une autre main",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "        passe.proprietaire.clone_from(&self.store.proprietaire);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "regard_404"
+  ]
+ },
+ {
+  "nom": "404 : la vue du passé ne suit plus la main",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/regard.rs",
+  "avant": "            v.passe.set_viewport(&b.id, b.viewport);",
+  "apres": "            let _ = (v, b);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "regard_404"
+  ]
+ },
+ {
+  "nom": "404 : dans le passé, un clic choisit l'onglet du présent",
+  "fichier": "crates/glucose-desktop/src/interactions/onglets.rs",
+  "avant": "            self.regarder_le_tableau(&id);\n            return self.sonder();",
+  "apres": "            return self.sonder();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "regard_404"
+  ]
+ },
+ {
+  "nom": "404 : avant mon onglet, le présent le quitte",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/regard.rs",
+  "avant": "v.voulu.as_ref() == Some(&choisi) && self",
+  "apres": "self",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "regard_404"
+  ]
+ }
+]

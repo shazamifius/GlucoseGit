@@ -2,8 +2,8 @@
  {
   "nom": "IA-PRESENT — le passé remis à la place du présent (🐞 31)",
   "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "        self.disque.voyage = Some(Voyage { ouvert, passe });",
-  "apres": "        std::mem::swap(&mut self.store, &mut passe);\n        self.disque.voyage = Some(Voyage { ouvert, passe });",
+  "avant": "        self.disque.voyage = Some(Voyage {\n            ouvert,\n            passe,\n            voulu,\n        });",
+  "apres": "        std::mem::swap(&mut self.store, &mut passe);\n        self.disque.voyage = Some(Voyage {\n            ouvert,\n            passe,\n            voulu,\n        });",
   "cmd": [
    "cargo",
    "test",

@@ -19,7 +19,7 @@ impl GlucoseApp {
     /// **La rangée des onglets**, posée dans la fenêtre d'aujourd'hui — la même que le dessin.
     pub(crate) fn rangee_des_onglets(&self) -> Vec<TabButtonLayout> {
         let largeur = self.taille_de_la_fenetre().0;
-        crate::ui::layout_tabs(&self.store, &self.ui, &self.renderer.typography, largeur)
+        crate::ui::layout_tabs(self.vu(), &self.ui, &self.renderer.typography, largeur)
     }
 
     /// **« … N », touché** (🐞 190) : la liste de tous les onglets s'ouvre sous lui, en menu — au
@@ -40,21 +40,22 @@ impl GlucoseApp {
 
     /// **Un onglet choisi dans la liste** : il s'ouvre, et la rangée le montre.
     pub(crate) fn aller_a_l_onglet(&mut self, rang: usize) {
-        let Some(id) = self
-            .store
-            .onglets()
-            .nth(rang)
-            .map(|(id, ..)| id.to_string())
-        else {
+        let Some(id) = (self.vu().onglets().nth(rang)).map(|(id, ..)| id.to_string()) else {
             return;
         };
-        self.store.set_active_board_id(&id);
+        self.regarder_le_tableau(&id);
         self.sonder();
     }
 
     /// **Un clic sur un onglet** : le choisir, et le prendre pour le ranger s'il glisse. Le
     /// second clic d'un double-clic l'ouvre au renommage — comme dans Glucose Tauri.
+    ///
+    /// Dans le passé, il se regarde seulement : ni son nom ni son rang n'y changent.
     pub(crate) fn cliquer_un_onglet(&mut self, id: String) {
+        if self.disque.voyage.is_some() {
+            self.regarder_le_tableau(&id);
+            return self.sonder();
+        }
         let cle = format!("onglet:{id}");
         let rang = self.click_count_at(&cle);
         self.remember_click(cle, rang);

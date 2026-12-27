@@ -7,6 +7,7 @@
 use crate::animation::fly_out_to_depth;
 use crate::app::GlucoseApp;
 use crate::dock::TabId;
+use crate::interactions::temps::vu;
 use crate::params::{Pointer, ScreenFrame};
 use crate::ui::action_bar::ActionBarClick;
 use crate::ui::context_menu::MenuAction;
@@ -19,7 +20,7 @@ impl GlucoseApp {
     /// pas pu partir.
     pub fn click_breadcrumb(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
         let Some(depth) = crate::ui::breadcrumb::hit_breadcrumb(
-            &self.store,
+            self.vu(),
             &self.renderer.typography,
             screen.header_h,
             screen.scale,
@@ -33,6 +34,12 @@ impl GlucoseApp {
 
     /// **Remonte à cette profondeur** : le fil d'Ariane, et le geste retour d'Android.
     pub(crate) fn remonter_au_niveau(&mut self, depth: usize, screen: ScreenFrame) {
+        if self.disque.voyage.is_some() {
+            if let Some((porteur, _)) = self.vu().folder_stack.get(depth).cloned() {
+                self.regarder_le_tableau(&porteur);
+            }
+            return self.sonder();
+        }
         // D'un rideau au tableau de sa membrane : en focus sur elle, comme sa languette (RIDEAU-2).
         if depth + 1 == self.store.folder_stack.len() && self.revenir_a_la_membrane() {
             return;
@@ -260,7 +267,7 @@ impl GlucoseApp {
             pointer.y,
             screen.width,
             screen.height,
-            &self.store,
+            vu(&self.store, &self.disque.voyage),
             &mut self.ui,
             &self.renderer.typography,
         ) else {
