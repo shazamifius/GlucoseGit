@@ -17,6 +17,8 @@ part() {
   echo "$code" > "$D/part-$nom.code"
   echo "$nom : code $code, $(awk '/^test result:/{p+=$4; f+=$6} END{print p+0 " passées, " f+0 " tombées"}' "$D/part-$nom.txt")"
 }
+# Deux secondes, et GitHub refusait après coup : les notes, les défauts connus, le paquet.
+part publication env -C outils/publication python3 -m unittest
 part clippy cargo clippy --workspace --all-targets -- -D warnings
 # Les binaires qu'elle construit iront aux singes (fiche 461) : la photo dit de quel code ils sont, si rien n'a bougé
 # pendant la compilation. Les singes vivent dans le dépôt du relais : absents ailleurs.
@@ -39,7 +41,7 @@ mauvais=0
 for c in "$D"/part-*.code; do
   [ "$(cat "$c")" = 0 ] && continue
   mauvais=1; echo "== ${c%.code}.txt"
-  grep -hE -A12 '^error|^---- .* stdout ----|^test .* FAILED|TOMBE$|pas parti$' "${c%.code}.txt" | head -80
+  grep -hE -A12 '^error|^FAIL: |^---- .* stdout ----|^test .* FAILED|TOMBE$|pas parti$' "${c%.code}.txt" | head -80
 done
 # Ce qui manquait, compté par chose ; puis les épreuves qui se sont tues malgré la promesse.
 manque=$(cat "$D"/part-*.txt | grep -a '^PROMESSE MANQUÉE : ' | sort | uniq -c)
