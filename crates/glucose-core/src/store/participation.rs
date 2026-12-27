@@ -35,7 +35,7 @@ mod emportes;
 pub(super) use emportes::Emportes;
 mod etalements;
 mod file;
-mod mes_mots;
+pub(super) mod mes_mots;
 mod onglets_perdus;
 pub use onglets_perdus::OngletPerdu;
 mod pile;

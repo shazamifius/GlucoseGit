@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "411 : un nœud seulement déplacé revient",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": ".filter(|c| !partis.contains(c.as_str()))",
+  "apres": ".filter(|c| !partis.contains(c.as_str()) || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "retire_et_change"
+  ]
+ },
+ {
+  "nom": "411 : une photo seulement agrandie revient",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "partis.extend(tus.chain(photos)",
+  "apres": "partis.extend(tus.chain(photos.take(0))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "retire_et_change"
+  ]
+ },
+ {
+  "nom": "411 : des mots neufs partent avec le nœud",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "|lu| *lu == mots(a))",
+  "apres": "|lu| *lu == mots(a) || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "retire_et_change"
+  ]
+ },
+ {
+  "nom": "411 : un nœud gardé par la salle passe pour parti",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": ".filter(|id| !reste(id)));",
+  "apres": ");",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "retire_et_change"
+  ]
+ }
+]

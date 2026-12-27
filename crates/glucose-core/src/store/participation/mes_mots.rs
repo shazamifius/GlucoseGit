@@ -116,7 +116,7 @@ pub(super) fn mots_de_la_case(c: &StoryboardPanel) -> String {
 }
 
 /// Les mots de ce nœud : un texte, un pense-bête, le titre d'une membrane, ou le mot d'une flèche.
-pub(super) fn mots(a: &Annotation) -> Option<String> {
+pub(in crate::store) fn mots(a: &Annotation) -> Option<String> {
     match a {
         Annotation::Arrow { text, .. } => text.clone(),
         autre => autre.own_text(),

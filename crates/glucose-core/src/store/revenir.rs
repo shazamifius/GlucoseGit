@@ -19,11 +19,12 @@ use super::journal::fusion_projet::{fondre_le_document, sans_ancetre};
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Main, Slot};
+use super::participation::mes_mots::mots;
 use super::Store;
 use crate::types::{Annotation, Board, BoardImage, Project};
 pub use ecarts::Touches;
 pub use relecture::{Connu, Relecture};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 pub use un_par_un::Manquee;
 
@@ -150,7 +151,10 @@ impl Store {
         });
         let fusion = self.fondre_avec_les_rideaux(&ancetre, &la_bas);
         let ecrits = (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1));
-        let noms = (fusion.conflits.iter()).chain(ecrits.map(|c| &c.0));
+        let partis = sans_mots_neufs(&ancetre, &self.project, &la_bas);
+        let noms = (fusion.conflits.iter())
+            .filter(|c| !partis.contains(c.as_str()))
+            .chain(ecrits.map(|c| &c.0));
         let versions = versions_d_ici(&self.project, &noms.cloned().collect::<Vec<_>>());
         let a_cote = versions.iter().map(|v| v.1.nom().to_string()).collect();
         let vue = self.project.active_board_id.clone();
@@ -325,6 +329,25 @@ impl Version {
 /// double qu'en perte ; une couleur, une taille ou une place perdues se disent, sans double.
 fn perd_des_mots(champs: &[&str]) -> bool {
     (champs.iter()).any(|c| matches!(par_propriete::en_mots(c), "le texte" | "le tout"))
+}
+
+/// **Ce qu'un autre a retiré de son tableau sans qu'aucun de mes mots s'y perde** (🐞 411) : déplacé, recoloré ou agrandi ici, il
+/// part, comme en direct. Seuls des mots font revenir un nœud. Rangé ailleurs, il y est déjà.
+fn sans_mots_neufs<'a>(ancetre: &Project, ici: &'a Project, la_bas: &Project) -> HashSet<&'a str> {
+    let notes = ancetre.boards.iter().flat_map(|b| &b.annotations);
+    let lus: HashMap<&str, Option<String>> = notes.map(|a| (a.id(), mots(a))).collect();
+    let mut partis = HashSet::new();
+    for b in &ici.boards {
+        let reste = la_bas.boards.iter().find(|r| r.id == b.id);
+        let reste =
+            |id: &str| reste.is_some_and(|r| r.image(id).is_some() || r.annotation(id).is_some());
+        let tus = (b.annotations.iter())
+            .filter(|a| lus.get(a.id()).is_some_and(|lu| *lu == mots(a)))
+            .map(Annotation::id);
+        let photos = b.images.iter().map(|i| i.id.as_str());
+        partis.extend(tus.chain(photos).filter(|id| !reste(id)));
+    }
+    partis
 }
 
 /// Le tableau où elle vit, et elle.
