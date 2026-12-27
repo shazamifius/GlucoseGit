@@ -21,6 +21,10 @@
 
 * **Un toucher bref reste un toucher** : sur un appareil lent, quand l'image d'après était longue à dessiner, il ouvrait le menu comme un appui long.
 
+**Les champs où l'on tape**
+
+* **Ce qu'on tape dans un champ y reste** : pendant qu'on renommait un onglet, `Ctrl+A` choisissait tous les blocs du tableau, et `Suppr` ensuite les effaçait. Dans chaque champ (un nom, une date, une note, une couleur, un nombre), `Ctrl+A`, copier, couper, coller et les flèches agissent maintenant sur ce qu'on y écrit.
+
 **Les canevas partagés**
 
 * **Un mot écrit dans une case de storyboard ne se perd plus** quand une autre personne glisse une case au même moment, ou pendant que vous étiez sans réseau. Le mot reste, l'image suit sa case, et la case va où on l'a mise.
@@ -28,6 +32,7 @@
 * **Rouvrir un canevas partagé ne retélécharge que ce qui a changé** : ce que cet appareil avait déjà reçu reste chez lui, encore chiffré, dans le dossier de cache du système. Vider ce cache ne perd rien, tout se redemande.
 * **Aligner, distribuer ou empiler les mêmes blocs à deux** ne les envoie plus deux fois trop loin.
 * **Glisser chacun une case du même storyboard au même moment** : chaque case garde sa place et son numéro. Deux cases pouvaient finir l'une cachée sous l'autre.
+* **Un rideau personnel garde sa membrane** quand un autre remonte dans la Time Machine. Il pouvait la perdre et devenir un onglet, visible de vous seul ; celui qui l'avait perdue la retrouve à l'ouverture du document. Rien n'en était sorti.
 * **Ouvrir à deux la même membrane minimisée** n'envoie plus son contenu deux fois trop loin.
 
 **Les IA**
