@@ -1,12 +1,15 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.41** — dans un canevas partagé, un mot écrit dans une case de storyboard ne se perd plus quand un autre glisse une case au même moment. Et un bouton « Ranger » remet un tableau en ordre ; « Revenir » rend sa place à chacun.
+**Ce qui change depuis la 2.0.4-beta.41** — dans un canevas partagé, un mot écrit dans une case de storyboard ne se perd plus quand un autre glisse une case au même moment, et annuler une suppression rend aussi ce que l'autre y écrivait. Et un bouton « Ranger » remet un tableau en ordre ; « Revenir » rend sa place à chacun.
 
-**Mettez à jour tous les appareils du partage** : un appareil resté sur une version d'avant peut encore effacer un mot écrit dans un storyboard. Il se retrouve dans votre Time Machine (`Ctrl+H`).
+**Mettez à jour tous les appareils du partage** : un appareil resté sur une version d'avant peut encore effacer un mot écrit dans un storyboard, ou annuler une suppression sans rendre ce que vous y écriviez. Tout se retrouve dans votre Time Machine (`Ctrl+H`).
 
 **Les canevas partagés**
 
 * **Un mot écrit dans une case de storyboard ne se perd plus** quand une autre personne glisse une case au même moment, ou pendant que vous étiez sans réseau. Le mot reste, l'image suit sa case, et la case va où on l'a mise.
+* **Annuler une suppression rend aussi ce qu'un autre y écrivait.** Vous supprimez un onglet, un dossier, un storyboard ou un texte pendant que quelqu'un y écrit, puis vous faites `Ctrl+Z` : ses mots reviennent avec. Ils se perdaient, pour tout le monde. Si vous n'annulez pas, il les retrouve dans sa Time Machine (`Ctrl+H`).
+* **Une membrane ne reste plus en double** chez l'un et pas chez l'autre, quand on se reprend pendant que quelqu'un ouvre un rideau à tous.
+* **La Time Machine ne montre plus un onglet vide de ce que vous y aviez écrit hors ligne**, quand un autre l'avait supprimé puis rendu entre-temps.
 * **Deux changements sur le même objet restent tous les deux** : deux domaines donnés au même nœud, le nom et la couleur d'un domaine, deux réglages d'un même storyboard, deux textes d'une même case.
 * **Rouvrir un canevas partagé ne retélécharge que ce qui a changé** : ce que cet appareil avait déjà reçu reste chez lui, encore chiffré, dans le dossier de cache du système. Vider ce cache ne perd rien, tout se redemande.
 * **Aligner, distribuer ou empiler les mêmes blocs à deux** ne les envoie plus deux fois trop loin.
