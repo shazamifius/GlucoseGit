@@ -6,6 +6,9 @@
 //! change — là-bas la mémoire de la carte, ici le temps qu'on lui donne.
 
 mod file;
+mod montee;
+
+pub(super) use self::montee::Montee;
 
 use self::file::{ce_qui_se_voit, File, Rang};
 use super::{SceneGpu, Source};
@@ -89,6 +92,7 @@ impl SceneGpu {
         // plancher — le téléphone.
         self.inachevee = tranche.reportees > 0.0;
         self.regards = tranche.regards;
+        self.lacher_les_montees(a_poser);
         // Ce qui se prépare se garde, comme ce qui se pose : oublié à la fin de chaque image où
         // il ne sert pas, il ne serait jamais là quand il sert.
         let image = self.image;
@@ -212,6 +216,12 @@ impl SceneGpu {
         tranche.regards += 1;
         if self.connait(&t.identite, &t.cle) || self.detient(&t.identite) == urgent {
             return true;
+        }
+        // Une photo plus lourde qu'un écran monte par morceaux (🐞 395).
+        if t.cle.est_une_photo() {
+            if let Some(pixels) = source(&t.cle).filter(|p| self.monte_par_morceaux(p.vue())) {
+                return self.monter((peripherique, envoi), (t, source), pixels.vue(), tranche);
+            }
         }
         // **CASCADE-3 : on prévoit avant d'entamer.** Vérifier qu'il reste du temps ne suffit
         // pas : une carte de texte grande comme l'écran, commencée avec une milliseconde de

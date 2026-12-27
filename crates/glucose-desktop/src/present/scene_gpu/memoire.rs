@@ -16,7 +16,9 @@ impl SceneGpu {
     /// bel et bien sa place sur la carte (ATLAS-1).
     pub fn octets(&self) -> u64 {
         let textures: u64 = self.photos.values().map(|t| t.octets).sum();
-        textures + self.atlas.octets_vides()
+        // Une photo à moitié montée tient déjà toute sa place.
+        let montees: u64 = self.montees.values().map(|m| m.octets).sum();
+        textures + montees + self.atlas.octets_vides()
     }
 
     /// **Rend à la carte ce qui se reconstruit** quand le système le demande (MEMOIRE-2).
@@ -29,6 +31,7 @@ impl SceneGpu {
     pub fn rendre(&mut self, arriere_plan: bool) {
         if arriere_plan {
             self.photos.clear();
+            self.montees.clear();
             // Ce qui était posé ne l'est plus : ses barres tiendront sa place (🐞 84).
             self.posees.clear();
             self.atlas.vider();

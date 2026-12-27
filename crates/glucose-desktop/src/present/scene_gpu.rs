@@ -107,6 +107,10 @@ pub struct SceneGpu {
     en_cache: u64,
     /// Ce qu'une texture a coûté sur cette machine, par pixel posé (CASCADE-3).
     debit: cascade::Droite,
+    /// Ce qu'un morceau de grande photo a coûté, par point (🐞 395) : une copie, pas un dessin.
+    montage: cascade::Droite,
+    /// **Les grandes photos à moitié montées**, sous leur identité.
+    montees: std::collections::HashMap<Cle, cascade::Montee>,
     /// **Ce que coûte la fin de l'image** après la cascade — poser, envoyer, présenter —, selon
     /// le nombre de textures qu'elle a faites (QUEUE-1, fiche 110).
     queue: cascade::Droite,
@@ -204,6 +208,8 @@ impl SceneGpu {
             atlas: atlas::Atlas::default(),
             sans_atlas: std::env::var_os("GLUCOSE_SANS_ATLAS").is_some(),
             debit: cascade::Droite::default(),
+            montage: cascade::Droite::default(),
+            montees: Default::default(),
             queue: cascade::Droite::default(),
             fin_de_cascade: None,
             ecart: crate::chronique::histogramme::Histogramme::nouveau(),
@@ -242,24 +248,18 @@ impl SceneGpu {
             return;
         }
         let (l, h) = (source.width(), source.height());
-        let taille = wgpu::Extent3d {
-            width: l,
-            height: h,
-            depth_or_array_layers: 1,
-        };
-        let texture = peripherique.create_texture(&wgpu::TextureDescriptor {
-            label: Some("photo"),
-            size: taille,
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            // `tiny-skia` produit du RGBA huit bits premultiplie : les octets partent tels
-            // quels, comme pour l'image de presentation.
-            format: wgpu::TextureFormat::Rgba8Unorm,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
+        let texture = Self::texture_de(peripherique, (l, h));
         envoi.texture(&texture, (0, 0), (l, h), (source.data(), l as usize * 4));
+        self.garder_la_texture(peripherique, (identite, cle), (&texture, (l, h)));
+    }
+
+    /// Une texture entière prend sa place sous cette identité, et se posera dès cette image.
+    fn garder_la_texture(
+        &mut self,
+        peripherique: &wgpu::Device,
+        (identite, cle): (&Cle, &Cle),
+        (texture, (l, h)): (&wgpu::Texture, (u32, u32)),
+    ) {
         let vue = texture.create_view(&wgpu::TextureViewDescriptor::default());
         let liaison = peripherique.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("photo"),

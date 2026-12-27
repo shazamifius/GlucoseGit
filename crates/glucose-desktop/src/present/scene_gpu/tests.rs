@@ -15,6 +15,8 @@ use crate::renderer::voies::APoser;
 
 use crate::present::banc_gpu::carte;
 
+mod montee;
+
 /// Une photo unie et opaque, de la couleur donnée.
 fn photo(cote: u32, couleur: [u8; 4]) -> Pixmap {
     let mut p = Pixmap::new(cote, cote).expect("une photo");

@@ -158,4 +158,24 @@ impl SceneGpu {
             ],
         })
     }
+
+    /// Une texture neuve de cette taille, que rien ne remplit encore.
+    pub(super) fn texture_de(peripherique: &wgpu::Device, (l, h): (u32, u32)) -> wgpu::Texture {
+        peripherique.create_texture(&wgpu::TextureDescriptor {
+            label: Some("photo"),
+            size: wgpu::Extent3d {
+                width: l,
+                height: h,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            // `tiny-skia` produit du RGBA huit bits premultiplie : les octets partent tels
+            // quels, comme pour l'image de presentation.
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        })
+    }
 }

@@ -16,12 +16,15 @@ sync "$B/mesure.glucose"; dd if="$B/mesure.glucose" iflag=nocache count=0 status
 ms() { date +%s%3N; }
 G demarrer "$D/maison" "$D/sortie" GLUCOSE_EXE="$exe" GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part "$@" >/dev/null 2>&1 &
 until pid=$(pgrep -n -f "^$exe" 2>/dev/null) && [ -n "$pid" ]; do sleep 0.05; done; t0=$(ms)
-# Le relevé, cinq fois par seconde, en Mo : l'heure, la mémoire que Glucose tient, celle qu'il offre au système (reprise sans rien
-# écrire, comptée encore tant que personne n'en manque), la carte. Sous 2 Go de libre, l'essai s'arrête et le dit.
+# Sous 2 Go de libre, l'essai s'arrête et le dit. Avec `MEMOIRE=1`, un relevé cinq fois par seconde, en Mo : l'heure, la mémoire que
+# Glucose tient, celle qu'il offre au système (reprise sans rien écrire, comptée encore tant que personne n'en manque), la carte.
+# **Alors les temps ne valent rien** : lire `smaps_rollup` tient la carte mémoire du processus, et une image y attend 30 à 60 ms (fiche 607).
 ( while [ -d "/proc/$pid" ]; do
-    c=$(nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader,nounits 2>/dev/null | awk -F', ' -v p="$pid" '$1 == p { print $2 }')
-    [ -n "$c" ] || c=$(nvidia-smi 2>/dev/null | awk -v p="$pid" '$0 ~ " " p " " { sub(/MiB.*/, ""); print $NF }' | head -1)
-    awk -v t="$(ms)" -v c="${c:-0}" '/^Anonymous:/ { a = $2 } /^LazyFree:/ { o = $2 } END { print t, int((a - o) / 1024), int(o / 1024), c }' "/proc/$pid/smaps_rollup" 2>/dev/null
+    if [ -n "${MEMOIRE:-}" ]; then
+      c=$(nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader,nounits 2>/dev/null | awk -F', ' -v p="$pid" '$1 == p { print $2 }')
+      [ -n "$c" ] || c=$(nvidia-smi 2>/dev/null | awk -v p="$pid" '$0 ~ " " p " " { sub(/MiB.*/, ""); print $NF }' | head -1)
+      awk -v t="$(ms)" -v c="${c:-0}" '/^Anonymous:/ { a = $2 } /^LazyFree:/ { o = $2 } END { print t, int((a - o) / 1024), int(o / 1024), c }' "/proc/$pid/smaps_rollup" 2>/dev/null
+    fi
     [ "$(awk '/^MemAvailable/ { print int($2 / 1024) }' /proc/meminfo)" -gt 2000 ] || { echo "ARRÊT : moins de 2 Go libres" >&2; kill "$pid"; }
     sleep 0.2
   done >> "$S/memoire.txt" ) & : > "$S/memoire.txt"
@@ -38,6 +41,7 @@ temps() {
     if (n) printf "%-10s %5.1f s, %5d images, %3d ratées, médiane %6.2f, p99 %6.2f, pire %7.2f ms", nom, s, n, r, t[int((n + 1) / 2)], t[int(n * .99) + (n < 100)], t[n]; else printf "%-10s aucune image", nom }'
   [ -s "$D/nettes.txt" ] && printf ' | nettes %d ms après' "$(cat "$D/nettes.txt")"
   printf ' | à l'"'"'écran %s photos, %s en chemin' "$(grep -oaE 'photos_vues=[0-9]+' "$D/t.txt" | tail -1 | cut -d= -f2)" "$(grep -oaE 'photos_en_chemin=[0-9]+' "$D/t.txt" | tail -1 | cut -d= -f2)"
+  [ -n "${MEMOIRE:-}" ] || { echo; return; }
   awk -v d="$d" -v f="$f" '$1 >= d && $1 <= f { if ($2 > r) r = $2; if ($3 > a) a = $3; if ($4 > c) c = $4; l = $0 } END { split(l, z, " ")
     printf " | tenue %d Mo (offerte %d), carte %d ; à la fin %d (%d), %d\n", r, a, c, z[2], z[3], z[4] }' "$S/memoire.txt"
 }
