@@ -43,6 +43,7 @@ impl Magasin {
     pub fn quitter(&mut self, src: &str) {
         self.oublier(src);
         self.introuvables.remove(src);
+        self.illisibles.remove(src);
         self.videos.remove(src);
         self.videos_muettes.remove(src);
     }

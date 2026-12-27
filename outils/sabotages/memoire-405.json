@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "405 : un JPEG abîmé réserve ses points",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/ouvrier.rs",
+  "avant": "    if jpeg && !admission::porte_ses_carres(octets, (l, h)) {",
+  "apres": "    if false && jpeg && !admission::porte_ses_carres(octets, (l, h)) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "memoire_405"
+  ]
+ },
+ {
+  "nom": "405 : deux bits par carré refusent trop",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
+  "avant": "octets.len() as u64 * 8 >= carres",
+  "apres": "octets.len() as u64 * 4 >= carres",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "memoire_405"
+  ]
+ },
+ {
+  "nom": "405 : un carré entamé ne compte pas",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
+  "avant": "u64::from(largeur.div_ceil(8))",
+  "apres": "u64::from(largeur / 8)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "memoire_405"
+  ]
+ },
+ {
+  "nom": "405 : le codage arithmétique se juge au bit",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
+  "avant": " || octets.windows(2).any(arithmetique)",
+  "apres": " || octets.windows(2).any(|p| false && arithmetique(p))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "memoire_405"
+  ]
+ },
+ {
+  "nom": "405 : l'image abîmée s'attend toujours",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
+  "avant": "self.constater_illisible(&src);",
+  "apres": "let _ = &src;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "memoire_405"
+  ]
+ }
+]

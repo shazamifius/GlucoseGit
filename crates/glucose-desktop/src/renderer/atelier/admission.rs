@@ -147,5 +147,16 @@ pub fn pic(encodes: u64, (largeur, hauteur): (u32, u32)) -> u64 {
     encodes.saturating_add(pyramide).saturating_add(travail)
 }
 
+/// **Ce JPEG a-t-il de quoi remplir sa taille ?** Chaque carré de huit points sur huit y prend au moins un bit. En deçà, le fichier
+/// est abîmé, ou presque rien n'en est arrivé : ses points ne se réservent pas. Coupée au milieu, une vraie photo en a encore bien
+/// plus, et montre ce qu'elle a.
+///
+/// Le codage arithmétique, rare, descend sous le bit par carré : ses marqueurs (T.81, tableau B.1) l'en dispensent.
+pub fn porte_ses_carres(octets: &[u8], (largeur, hauteur): (u32, u32)) -> bool {
+    let carres = u64::from(largeur.div_ceil(8)) * u64::from(hauteur.div_ceil(8));
+    let arithmetique = |paire: &[u8]| matches!(paire, [0xFF, 0xC9..=0xCB | 0xCD..=0xCF]);
+    octets.len() as u64 * 8 >= carres || octets.windows(2).any(arithmetique)
+}
+
 #[cfg(test)]
 mod tests;

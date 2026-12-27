@@ -136,6 +136,8 @@ pub struct Magasin {
     /// 176) : tant qu'elles restent des échecs, leur cadre les dit introuvables. Constaté une
     /// fois, à l'échec ; un échec oublié se redemande, et se constatera de nouveau.
     introuvables: HashSet<String>,
+    /// Celles dont les octets sont ici, et ne donnent pas d'image.
+    illisibles: HashSet<String>,
     /// Les images dont les octets sont arrivés pendant leur décodage (B1) : l'échec qu'il rendra
     /// est d'avant eux, il ne compte pas.
     arrives: HashSet<String>,

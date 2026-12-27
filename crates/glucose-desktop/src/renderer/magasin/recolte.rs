@@ -33,11 +33,14 @@ impl Magasin {
                 }
                 // Absent, illisible, ou trop grand pour tenir en mémoire : les trois se
                 // constatent de la même façon, et aucun ne se redemande.
-                Fait::Decodee((src, None, ..)) => {
+                Fait::Decodee((src, None, _, sorte)) => {
                     self.changements += 1;
                     // Des octets promis ont été attendus par l'ouvrier (🐞 90, 🐞 98) : sans
                     // rien, la promesse a été abandonnée.
                     if !self.arrives.remove(&src) {
+                        if sorte != Sorte::Video {
+                            self.constater_illisible(&src);
+                        }
                         self.echoue(src);
                     }
                 }

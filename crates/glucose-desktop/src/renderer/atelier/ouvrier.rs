@@ -156,12 +156,15 @@ pub(crate) fn decoder(
 /// choisit pas ne doivent jamais faire tomber Glucose.
 pub fn decoder_les_octets(octets: &[u8], porte: &admission::Admission) -> Option<Pyramide> {
     use image::ImageDecoder;
-    let decodeur = image::ImageReader::new(std::io::Cursor::new(octets))
+    let lecteur = image::ImageReader::new(std::io::Cursor::new(octets))
         .with_guessed_format()
-        .ok()?
-        .into_decoder()
         .ok()?;
+    let jpeg = lecteur.format() == Some(image::ImageFormat::Jpeg);
+    let decodeur = lecteur.into_decoder().ok()?;
     let (l, h) = decodeur.dimensions();
+    if jpeg && !admission::porte_ses_carres(octets, (l, h)) {
+        return None;
+    }
     // Sur seize bits, le tampon brut s'ajoute au pic : ses canaux de deux octets, par pixel.
     let brut = match Pyramide::forme_du_pixel(decodeur.color_type()) {
         Some((canaux, 2)) => (u64::from(l) * u64::from(h)).saturating_mul(canaux as u64 * 2),

@@ -134,3 +134,59 @@ fn test_memoire_3_le_pic_se_somme_niveau_par_niveau() {
     // Un côté impair s'arrondit vers le haut à chaque étage : 3 × 1, puis 2 × 1, puis 1 × 1.
     assert_eq!(pic(0, (3, 1)), (3 + 2 + 1) * 4 + 3 * 4);
 }
+
+/// Un JPEG gris de ces dimensions, uni ou plein de détails.
+fn jpeg((l, h): (u32, u32), uni: bool) -> Vec<u8> {
+    let point = |i: u32| {
+        if uni {
+            128
+        } else {
+            (i.wrapping_mul(2_654_435_761) >> 24) as u8
+        }
+    };
+    let points: Vec<u8> = (0..l * h).map(point).collect();
+    let mut sortie = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut sortie, 60)
+        .encode(&points, l, h, image::ExtendedColorType::L8)
+        .expect("un JPEG");
+    sortie
+}
+
+/// **Un JPEG dont presque rien n'est arrivé ne réserve pas ses points** ; entier, il se lit toujours, même d'une seule couleur, et
+/// une photo coupée au milieu montre ce qu'elle a.
+#[test]
+fn memoire_405_un_jpeg_reduit_a_son_debut_ne_reserve_rien() {
+    let taille = (2_048, 2_048);
+    let porte = Admission::avec(|| None);
+    let lit = |octets: &[u8]| super::super::decoder_les_octets(octets, &porte).is_some();
+    let (uni, photo) = (jpeg(taille, true), jpeg(taille, false));
+    assert!(lit(&uni), "d'une seule couleur, entier");
+    assert!(lit(&photo), "une photo, entière");
+    assert!(lit(&photo[..photo.len() / 2]), "une photo coupée au milieu");
+    let debut = &uni[..1_000];
+    assert!(
+        !porte_ses_carres(debut, taille),
+        "huit mille bits, soixante-cinq mille carrés"
+    );
+    assert!(!lit(debut));
+    let un_bit = vec![0; 8_192];
+    assert!(porte_ses_carres(&un_bit, taille), "un bit par carré suffit");
+    assert!(!porte_ses_carres(&un_bit[1..], taille));
+    assert!(
+        !porte_ses_carres(&un_bit, (2_049, 2_048)),
+        "un carré entamé en est un"
+    );
+}
+
+/// Le codage arithmétique tient plusieurs carrés dans un bit : il ne se juge pas ainsi.
+#[test]
+fn memoire_405_un_jpeg_arithmetique_ne_se_juge_pas_au_bit() {
+    assert!(porte_ses_carres(
+        &[0xFF, 0xD8, 0xFF, 0xC9, 0, 11],
+        (4_096, 4_096)
+    ));
+    assert!(
+        !porte_ses_carres(&[0xFF, 0xD8, 0xFF, 0xC4, 0, 11], (4_096, 4_096)),
+        "une table n'en est pas un"
+    );
+}

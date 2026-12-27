@@ -20,6 +20,9 @@ pub struct Cadre {
     pub introuvable: bool,
 }
 
+/// Une image dont les octets sont là, et que Glucose n'a pas pu lire : abîmée, ou trop grande. Court, pour tenir dans un petit cadre.
+const ILLISIBLE: &str = "Image illisible";
+
 impl Magasin {
     /// **Une image n'a rien donné** : un échec, qui ne se redemande pas ; et, si son fichier
     /// n'existe pas ici, un introuvable.
@@ -32,6 +35,19 @@ impl Magasin {
             self.introuvables.insert(src.clone());
         }
         self.echecs.insert(src);
+    }
+
+    /// **Ses octets sont ici, et ne donnent pas d'image** : le cadre le dit, au lieu de l'attendre.
+    pub(super) fn constater_illisible(&mut self, src: &str) {
+        let ici = match self.atelier.objets() {
+            Some(o) => o.empreinte(src).is_some() || o.fichier(src).is_some_and(|f| f.is_file()),
+            None => std::path::Path::new(src).is_file(),
+        };
+        if ici {
+            self.illisibles.insert(src.to_string());
+        } else {
+            self.illisibles.remove(src);
+        }
     }
 
     /// **Le cadre de ce nœud**, dont l'image n'est pas là : son fichier introuvable s'il est lié,
@@ -51,7 +67,12 @@ impl Magasin {
                 introuvable: true,
             },
             None => Cadre {
-                texte: self.libelle(src, &img.id),
+                texte: match src {
+                    Some(s) if self.echecs.contains(s) && self.illisibles.contains(s) => {
+                        ILLISIBLE.into()
+                    }
+                    _ => self.libelle(src, &img.id),
+                },
                 introuvable: false,
             },
         }

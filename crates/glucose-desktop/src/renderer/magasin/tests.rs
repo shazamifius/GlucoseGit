@@ -443,3 +443,25 @@ fn garder_512_les_pixels_suivent_la_photo_sous_sa_cle_neuve() {
         "elle se montre tout de suite"
     );
 }
+
+/// **Une image abîmée se dit abîmée** (🐞 405), dans un canevas partagé aussi : ses octets sont là, personne ne va les apporter.
+#[test]
+fn memoire_405_une_image_abimee_se_dit_et_ne_s_attend_pas() {
+    let bonne = std::fs::read(photo_temoin("magasin-405.png")).expect("la photo témoin");
+    let chemin = std::env::temp_dir().join(format!("abimee-405-{}.png", std::process::id()));
+    std::fs::write(&chemin, &bonne[..40]).expect("son début seul");
+    let src = chemin.to_string_lossy().to_string();
+    let mut img = glucose_core::types::BoardImage::new("i", 0.0, 0.0, 48.0, 32.0);
+    img.src = Some(src.clone());
+    let mut magasin = Magasin::nouveau();
+    magasin.posee_par(&src, "l0up", "Loup Émeraude");
+    assert!(
+        magasin.cadre(&img).texte.starts_with("Image ["),
+        "pas encore lue"
+    );
+    assert!(magasin.pyramide(&src).is_none());
+    magasin.attendre_le_chantier();
+    magasin.recolter();
+    assert_eq!(magasin.cadre(&img).texte, "Image illisible");
+    std::fs::remove_file(&chemin).ok();
+}
