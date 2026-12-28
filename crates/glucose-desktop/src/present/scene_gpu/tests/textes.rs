@@ -117,7 +117,10 @@ fn textes_10_l_image_attend_jusqu_a_son_heure() {
     banc.une_image((std::slice::from_ref(&deux), &[]), Duration::from_millis(5));
     assert!(banc.tient(&un), "l'heure passée, l'ancien reste");
     assert!(!banc.scene.inachevee(), "la boucle dort en attendant");
-    assert_eq!(banc.reveils.load(SeqCst), 0);
+    // Le second commencé, le fil a fini de dire le premier. Sur une machine chargée, celui-ci est prêt avant que l'image l'attende,
+    // et réveille la boucle à raison (28/12, sur GitHub) : ce réveil-là ne compte pas ici, `textes_7` garde l'autre.
+    (0..2).for_each(|_| (banc.commence.recv_timeout(LONGTEMPS)).expect("un fil commence"));
+    banc.reveils.store(0, SeqCst);
     banc.laisser(1);
     banc.attendre_le_reveil();
     assert!(banc.scene.inachevee(), "une image le montrerait");

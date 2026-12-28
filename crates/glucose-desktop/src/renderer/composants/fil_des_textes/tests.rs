@@ -204,9 +204,11 @@ fn textes_7_la_boucle_se_reveille_une_fois() {
     assert_eq!(t.reveils.load(SeqCst), 1, "deux textes prêts, un réveil");
     assert_eq!(t.prend().map(|r| r.1), Some(1));
     assert_eq!(t.prend().map(|r| r.1), Some(2));
-    let laisser = t.laisser.clone();
+    let (laisser, commun) = (t.laisser.clone(), Arc::clone(&t.file.commun));
     let attend = std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(30));
+        while !commun.ouvrir().attendue {
+            std::thread::sleep(Duration::from_millis(1));
+        }
         laisser.send(()).expect("un fil écoute");
     });
     assert_eq!(t.prend().map(|r| r.1), Some(3));
