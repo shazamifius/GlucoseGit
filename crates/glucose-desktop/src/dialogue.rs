@@ -91,16 +91,22 @@ pub fn oui_ou_non(sans_fenetre: SansFenetre, titre: &str, question: &str) -> boo
         not(all(unix, not(target_os = "macos")))
     ))]
     {
+        // Sur Mac, `rfd` écrit « Yes » et « No » quelle que soit la langue ; Windows met les siens.
+        #[cfg(target_os = "macos")]
+        let boutons = rfd::MessageButtons::OkCancelCustom("Oui".into(), "Non".into());
+        #[cfg(not(target_os = "macos"))]
+        let boutons = rfd::MessageButtons::YesNo;
         let reponse = rfd::MessageDialog::new()
             .set_level(rfd::MessageLevel::Info)
             .set_title(titre)
             .set_description(question)
-            .set_buttons(rfd::MessageButtons::YesNo)
+            .set_buttons(boutons)
             .show();
-        matches!(
-            reponse,
-            rfd::MessageDialogResult::Yes | rfd::MessageDialogResult::Ok
-        )
+        match reponse {
+            rfd::MessageDialogResult::Yes | rfd::MessageDialogResult::Ok => true,
+            rfd::MessageDialogResult::Custom(mot) => mot == "Oui",
+            _ => false,
+        }
     }
 }
 

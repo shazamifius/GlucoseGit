@@ -57,9 +57,11 @@ if [ "$(( 0x$(marque "$A" | cut -d';' -f1) & 0x100 ))" = 0 ]; then
 fi
 borne 15 open "$A" > "$VU/acceptee.txt" 2>&1; sleep 15; capture acceptee
 if pgrep -f "$A/Contents/MacOS/" > /dev/null; then
-  # Ouverte, elle cherche et pose la suivante d'elle-même.
-  for _ in $(seq 30); do [ "$(version)" = "Glucose $VN1" ] && break; sleep 3; done; capture acceptee-apres
-  suivante acceptee "ouverte, d'elle-même"
+  # Glucose ne pose jamais rien sans un oui. Le `pkill` d'avant lui fait poser sa question par le système, avant sa fenêtre.
+  swift "$(dirname "$0")/oui.swift" "$(pgrep -f "$A/Contents/MacOS/" | head -1)" | tee -a "$R"; juger "${PIPESTATUS[0]}" "elle propose la suivante, et on répond oui"
+  for _ in $(seq 30); do [ "$(version)" = "Glucose $VN1" ] && break; sleep 3; done; sleep 10; capture acceptee-apres
+  pgrep -f "$A/Contents/MacOS/" > /dev/null; juger $? "ouverte, sur un oui : elle se relance seule"
+  suivante acceptee "ouverte, sur un oui"
 else
   ailleurs=$(pgrep -fl 'Contents/MacOS/glucose' | head -1)
   juger 1 "elle s'ouvre depuis Applications (${ailleurs:-pas ouverte}), voir la capture"

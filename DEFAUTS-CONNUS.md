@@ -122,6 +122,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **La vitesse d'écriture dans un très long texte, sur un vrai téléphone.** Elle n'est mesurée que sur un téléphone
   imité.
   *En attendant* : si elle vous gêne, coupez le texte en plusieurs cartes, et dites-le-nous.
+- **Glucose sur un Mac, à la main.** Des machines l'ont ouvert, y ont écrit et l'ont rouvert, sur macOS 15 et 26. Personne n'a
+  encore fait les trois pas de la première ouverture, ni touché le pavé.
+  *En attendant* : gardez une copie de vos documents importants, et dites-nous ce que vous voyez.
 - **Le clavier d'un Mac.** `Cmd`, `Option`, et `Ctrl` avec un clic : seules des épreuves automatiques les ont joués.
   *En attendant* : si un raccourci ne répond pas, le menu du clic droit et la palette font la même chose.
 - **Les vidéos sous Windows et sur Mac.** Seules des épreuves automatiques les y ont jouées.

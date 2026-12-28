@@ -1,6 +1,17 @@
-**Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
+**Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Mac, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.49** — en revenant dans un canevas partagé, on voit tout de suite les blocs que les autres ont posés ; et une photo trop grande pour la mémoire de l'appareil s'affiche en plus petit, au lieu de le mettre à genoux. L'écran ne tremble plus après un déplacement à la souris. Il y a bien moins de blocs qui arrivent en retard pendant un déplacement ou un zoom. Et une touche Entrée égarée ne répond plus « Oui » à une question que vous n'avez pas vue venir.
+**Ce qui change depuis la 2.0.4-beta.49** — Glucose existe pour Mac, à l'essai ; et il a son icône. En revenant dans un canevas partagé, on voit tout de suite les blocs que les autres ont posés ; et une photo trop grande pour la mémoire de l'appareil s'affiche en plus petit, au lieu de le mettre à genoux. L'écran ne tremble plus après un déplacement à la souris. Il y a bien moins de blocs qui arrivent en retard pendant un déplacement ou un zoom. Et une touche Entrée égarée ne répond plus « Oui » à une question que vous n'avez pas vue venir.
+
+**Sur Mac, à l'essai**
+
+* **Un seul fichier, `Glucose_{version}_mac.zip`**, pour les puces Apple et les Mac Intel. Double-cliquez dessus, puis glissez Glucose dans le dossier Applications.
+* **La première ouverture demande trois pas**, parce qu'Apple ne connaît pas Glucose : nous ne payons pas son inscription. Il n'y a rien trouvé de mauvais, et ne dit pas non plus qu'il est sûr.
+  1. Ouvrez Glucose : macOS l'arrête. Fermez sa fenêtre, sans le mettre à la corbeille.
+  2. Menu Apple › Réglages Système › Confidentialité et sécurité ; descendez jusqu'à « Sécurité », et cliquez « Ouvrir quand même ». Ce bouton reste environ une heure.
+  3. Confirmez, avec le mot de passe de votre Mac.
+* **Ensuite, un double-clic suffit**, et Glucose vous propose les versions suivantes : un oui, et il se met à jour lui-même. Ouvert depuis Téléchargements, il vous dit de l'y glisser.
+* **Vous aviez déjà Glucose sur ce Mac ?** Cette version-là (la 1) ne vous proposera pas celle-ci : téléchargez-la ici, puis remplacez l'ancienne dans Applications.
+* **Ce qui est essayé**, sur quatre Mac de GitHub (macOS 15 et 26, puces Apple et Intel) : ouvrir, écrire, rouvrir ; et sur trois d'entre eux, passer d'une version à la suivante. **Ce qui ne l'est pas** : l'application glissée à la main dans Applications, et ces trois pas faits par une main, le pavé tactile, un macOS plus ancien. Si vous avez un Mac, [dites-nous ce que vous voyez](https://github.com/shazamifius/GlucoseGit/discussions).
 
 **Les canevas partagés**
 
@@ -23,6 +34,11 @@
 * **Si elle ne tient pas en entier, elle s'affiche un peu moins nette**, et reprend sa taille quand la mémoire revient. Le document, lui, la garde toujours entière. Si elle ne tient pas du tout, son cadre le dit.
 * **Recadrer, détourer et exporter préviennent** quand ils ne peuvent pas lire une photo à sa taille, au lieu de rendre une image moins bonne sans un mot.
 * **Une image abîmée, ou fabriquée exprès, ne remplit plus la mémoire** d'un téléphone.
+
+**Partout**
+
+* **Glucose a son icône**, la même sur tous les systèmes.
+* **Un document neuf rouvre où vous étiez**, même si Glucose s'est arrêté net juste après sa création.
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci. Une version d'avant la beta.13 ne les ouvre pas, et dans un canevas partagé, elle ne voit pas les textes neufs.
 
