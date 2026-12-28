@@ -292,9 +292,8 @@ impl SceneGpu {
 /// montre : aucun nombre n'est choisi.
 ///
 /// Cumulée et non glissante — glisser demanderait une fenêtre, donc un nombre à choisir —, tenue
-/// par les moyennes et les écarts (Welford), que de grandes sommes n'abîment pas. Photos et cartes
-/// de texte y sont mêlées : le rôle de la prévision est d'écarter la texture de quinze
-/// millisecondes et de borner la rafale, pas de compter à la microseconde.
+/// par les moyennes et les écarts (Welford), que de grandes sommes n'abîment pas. Elle prévoit la
+/// copie d'une photo, et la fin de l'image ; un texte se rend ailleurs, et ne s'y compte pas.
 #[derive(Debug, Default, Clone, Copy)]
 pub(super) struct Droite {
     n: f64,
@@ -390,8 +389,13 @@ pub(super) fn prendre_la_suivante(
     (points, faites, ecoule, part): (u64, u64, Duration, Duration),
 ) -> bool {
     let prevu = copie.and_then(|c| c.prevoir(points)).unwrap_or_default();
-    let fin = queue.prevoir(faites + 1).unwrap_or_default();
-    faites == 0 || ecoule + prevu + fin < part
+    faites == 0 || ecoule + prevu < part_des_textures(queue, faites, part)
+}
+
+/// **Ce que l'image laisse à ses textures** : sa part, moins ce que coûtera sa fin avec une texture de plus. Les photos et les
+/// textes s'arrêtent à cette heure-là, calculée ici seulement.
+pub(super) fn part_des_textures(queue: &Droite, faites: u64, part: Duration) -> Duration {
+    part.saturating_sub(queue.prevoir(faites + 1).unwrap_or_default())
 }
 
 #[cfg(test)]

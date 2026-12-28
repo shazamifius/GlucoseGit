@@ -167,8 +167,8 @@
   {
     "nom": "621 : une copie ne se prevoit plus",
     "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-    "avant": "ecoule + prevu + fin < part",
-    "apres": "ecoule + fin < part",
+    "avant": "ecoule + prevu < part_des_textures",
+    "apres": "ecoule < part_des_textures",
     "cmd": [
       "cargo",
       "test",

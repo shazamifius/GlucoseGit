@@ -228,6 +228,11 @@ fn textes_15_un_echec_laisse_passer_les_autres() {
             "{fils} fils"
         );
         assert!(!banc.scene.inachevee(), "{fils} fils : la boucle dort");
+        // Sorti de l'écran, son échec s'oublie ; revenu, il s'essaie de nouveau.
+        banc.une_image((&cartes[1..], &[]), LONGTEMPS);
+        banc.laisser(1);
+        banc.une_image((&cartes, &[]), LONGTEMPS);
+        assert!(banc.tient(&cartes[0]), "{fils} fils : revenu, il se rend");
     }
 }
 

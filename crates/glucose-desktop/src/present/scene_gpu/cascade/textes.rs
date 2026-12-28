@@ -6,7 +6,7 @@
 //!
 //! Reste ici ce qui ne peut pas attendre : la carte qu'on écrit, les menus et les questions.
 
-use super::{replis_a_rendre, SceneGpu, Tranche};
+use super::{part_des_textures, replis_a_rendre, SceneGpu, Tranche};
 use crate::present::envoi::Envoi;
 use crate::present::scene_gpu::Cle;
 use crate::renderer::composants::fil_des_textes::outils::{Texte, Textes};
@@ -107,6 +107,8 @@ impl SceneGpu {
         } else {
             fils.file.demander([]);
         }
+        let voulus = &fils.voulus;
+        (fils.file).oublier_les_echecs_sauf(|t| voulus.contains(&Cle::Nom(t.to_string())));
         self.textes = Some(fils);
     }
 
@@ -124,8 +126,8 @@ impl SceneGpu {
         let (mut poses, mut dus, mut attente) = (0, None, Duration::ZERO);
         loop {
             // L'image ne finit pas avec ses textes : poser, envoyer et présenter tiennent dans sa part aussi (QUEUE-1).
-            let fin = (self.queue.prevoir(tranche.faites as u64 + 1)).unwrap_or_default();
-            let heure = tranche.debut + tranche.budget.saturating_sub(fin);
+            let heure = tranche.debut
+                + part_des_textures(&self.queue, tranche.faites as u64, tranche.budget);
             let maintenant = Instant::now();
             if maintenant >= heure {
                 // **Ce qui est déjà rendu part quand même** : l'envoi d'un texte ne coûte presque rien, et un par image en laissait

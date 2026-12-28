@@ -463,5 +463,35 @@
    "--",
    "presentation"
   ]
+ },
+ {
+  "nom": "423 : un échec ne s'oublie jamais",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/textes.rs",
+  "avant": "        (fils.file).oublier_les_echecs_sauf(|t| voulus.contains(&Cle::Nom(t.to_string())));",
+  "apres": "        (fils.file).oublier_les_echecs_sauf(|t| voulus.contains(&Cle::Nom(t.to_string())) || !t.is_empty());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "textes_15"
+  ]
+ },
+ {
+  "nom": "423 : un échec s'oublie à chaque image",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/textes.rs",
+  "avant": "        (fils.file).oublier_les_echecs_sauf(|t| voulus.contains(&Cle::Nom(t.to_string())));",
+  "apres": "        (fils.file).oublier_les_echecs_sauf(|t| voulus.contains(&Cle::Nom(t.to_string())) && t.is_empty());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "textes_15"
+  ]
  }
 ]

@@ -2,8 +2,8 @@
  {
   "nom": "QUEUE-1 : la fin de l'image hors du budget",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "ecoule + prevu + fin < part",
-  "apres": "ecoule + prevu + 0 * fin < part",
+  "avant": "part.saturating_sub(queue.prevoir(faites + 1).unwrap_or_default())",
+  "apres": "{\n        let _ = (queue, faites);\n        part\n    }",
   "cmd": [
    "cargo",
    "test",

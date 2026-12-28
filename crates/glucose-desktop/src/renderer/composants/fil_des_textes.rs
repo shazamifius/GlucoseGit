@@ -60,7 +60,8 @@ struct Commun<D, P> {
     au_travail: Condvar,
     /// Un texte est rendu, ou n'a pas pu l'être.
     a_poser: Condvar,
-    /// Au-delà, les fils attendent que l'image prenne ce qui est prêt.
+    /// Au-delà, les fils attendent que l'image prenne ce qui est prêt. Un texte se pèse une fois rendu : elle peut être dépassée
+    /// d'un texte par fil.
     borne: usize,
     poids: fn(&P) -> usize,
     reveil: Option<Reveil>,
@@ -235,6 +236,11 @@ impl<D: Send + 'static, P: Send + 'static> FilDesTextes<D, P> {
     pub fn refuse(&self, identite: &str, cle: &str) -> bool {
         let etat = self.commun.ouvrir();
         etat.echoues.get(identite).is_some_and(|c| c == cle)
+    }
+
+    /// **Un échec s'oublie avec son texte** : effacé, ou sorti de l'écran, il ne se retient plus. Revenu, il s'essaie une fois.
+    pub fn oublier_les_echecs_sauf(&mut self, voulu: impl Fn(&str) -> bool) {
+        (self.commun.ouvrir().echoues).retain(|identite, _| voulu(identite));
     }
 
     /// **Combien de textes sont prêts** : une image les montrerait.
