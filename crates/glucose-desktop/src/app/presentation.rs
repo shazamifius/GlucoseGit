@@ -15,9 +15,61 @@
 //! [`crate::present::Issue`] qui sépare les deux, et c'est ici qu'on en tient compte.
 
 use super::GlucoseApp;
-use crate::cadence::Cadence;
 
 impl GlucoseApp {
+    /// **L'image dessinée va à l'écran** : ce qu'elle a de neuf part à la carte, puis elle attend son
+    /// heure, puis elle se montre.
+    ///
+    /// TEMPO-1 : elle ne part pas quand elle est prête, elle part quand c'est l'heure — un nombre
+    /// entier et **constant** de balayages après la précédente. Ce qui reste d'ici là sert au
+    /// travail de fond.
+    pub(super) fn montrer_l_image(
+        &mut self,
+        debut_du_rendu: std::time::Instant,
+        due: Option<std::time::Instant>,
+    ) {
+        self.preparer_les_couches(debut_du_rendu);
+        self.attendre_l_heure_de_soumettre();
+        self.presenter_et_noter_le_rythme(debut_du_rendu, due);
+    }
+
+    /// **Donne à la carte graphique ce que cette image a de neuf** — les textures qui manquent,
+    /// puis les deux couches —, avant d'attendre l'heure de la soumettre.
+    ///
+    /// # Avant l'attente, et c'est tout le sujet (🐞 423, fiche 620)
+    ///
+    /// Les textures se rendaient au moment de présenter, donc **après** l'attente du tempo, et
+    /// leur budget comptait ce sommeil comme du rendu. À 60 Hz, une image rendue en une
+    /// milliseconde dormait treize millisecondes, et il ne restait rien : une texture par image,
+    /// tant que la vue bougeait. Au pavé tactile et dans un vol, les textes restaient flous, ou
+    /// absents, à côté d'un processeur qui dormait.
+    pub(super) fn preparer_les_couches(&mut self, debut_du_rendu: std::time::Instant) {
+        // Ce qui ne rentre pas dans la part attend l'image suivante, en gardant son ancien
+        // palier posé (CASCADE-2). En mouvement, la part va jusqu'à l'heure du tempo ; au repos,
+        // jusqu'au balayage.
+        let au_tempo = (self.la_vue_bouge())
+            .then(|| self.tempo.reste(std::time::Instant::now()))
+            .flatten();
+        let part = au_tempo
+            .unwrap_or_else(|| (self.cadence).tranche_de_la_cascade(debut_du_rendu.elapsed()));
+        let (Some(dessous), Some(dessus), Some(presenter)) =
+            (&self.pixmap, &self.tampons.dessus, &mut self.presenter)
+        else {
+            return;
+        };
+        if !presenter.pose_les_photos() {
+            return;
+        }
+        let (renderer, confie, panneaux) = (&self.renderer, &self.confie, &self.dock_cache);
+        let decision = &self.tampons.decision;
+        // Ce que la carte ne connait pas encore : une photo vient du magasin, un composant --
+        // carte de texte, photo en chemin -- se rend a la demande, une fois, puis plus jamais
+        // tant que son empreinte ne change pas (COMPOSANT-1).
+        presenter.preparer_les_couches((dessous, dessus), (confie, part), &|cle| {
+            (confie.pixels(renderer, cle)).or_else(|| hors_de_la_scene(panneaux, decision, cle))
+        });
+    }
+
     /// Attend l'instant que le tempo fixe pour cette image, en faisant avancer le travail de
     /// fond pendant ce temps.
     ///
@@ -151,42 +203,10 @@ impl GlucoseApp {
         if let (Some(pixmap), Some(presenter)) = (&self.pixmap, &mut self.presenter) {
             // On presente meme quand rien n'a ete redessine : la demande peut venir du
             // systeme -- une fenetre recouverte puis degagee -- et non de nous.
-            let issue = match self
-                .tampons
-                .dessus
-                .as_ref()
-                .filter(|_| presenter.pose_les_photos())
+            let issue = match (self.tampons.dessus.as_ref()).filter(|_| presenter.pose_les_photos())
             {
-                // La voie graphique : le dessous, les photos, le dessus.
-                Some(dessus) => {
-                    let (renderer, confie, panneaux) =
-                        (&self.renderer, &self.confie, &self.dock_cache);
-                    let decision = &self.tampons.decision;
-                    // **Ce qui sépare l'image du plancher de la charte**
-                    // (`Cadence::tranche_de_la_cascade`, fiche 282), et c'est tout le budget
-                    // que le rendu des textures manquantes a le droit de prendre, **la fin de
-                    // l'image comprise** : la cascade la prévoit (QUEUE-1, fiche 110).
-                    //
-                    // Il ne se choisit pas : l'image a déjà coûté ce qu'elle a coûté. Ce qui ne
-                    // rentre pas attend l'image suivante, en gardant son ancien palier posé
-                    // (CASCADE-2). Sur une image déjà en retard, la cascade en fait une seule :
-                    // on ne creuse pas un trou en le remplissant.
-                    let budget = Cadence::tranche_de_la_cascade(debut_du_rendu.elapsed());
-                    // Ce que la carte ne connait pas encore : une photo vient du magasin,
-                    // un composant -- carte de texte, photo en chemin -- se rend a la
-                    // demande, une fois, puis plus jamais tant que son empreinte ne change
-                    // pas (COMPOSANT-1).
-                    presenter.presenter_en_couches(
-                        pixmap,
-                        (confie, budget),
-                        &|cle| {
-                            confie
-                                .pixels(renderer, cle)
-                                .or_else(|| hors_de_la_scene(panneaux, decision, cle))
-                        },
-                        dessus,
-                    )
-                }
+                // La voie graphique : le dessous, les photos, le dessus, déjà chez elle.
+                Some(_) => presenter.presenter_en_couches(&self.confie),
                 None => presenter.present(pixmap),
             };
             self.noter_ce_que_la_surface_a_fait(issue);

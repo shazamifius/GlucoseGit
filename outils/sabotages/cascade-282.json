@@ -75,10 +75,10 @@
     ]
   },
   {
-    "nom": "La cascade reprend la periode de l'ecran",
+    "nom": "La cascade s'arrete a la charte, meme a 60 Hz",
     "fichier": "crates/glucose-desktop/src/cadence.rs",
-    "avant": "        BUDGET_TOTAL.saturating_sub(rendu)\n    }\n\n    /// Ce qui reste",
-    "apres": "        Cadence::depuis_millihertz(60_000).tranche_de_fond(rendu)\n    }\n\n    /// Ce qui reste",
+    "avant": "let mut fin = self.periode.max(BUDGET_TOTAL);",
+    "apres": "let mut fin = BUDGET_TOTAL;",
     "cmd": [
       "cargo",
       "test",
@@ -86,14 +86,14 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "la_cascade_s_arrete_au_plancher_de_la_charte"
+      "la_cascade_va_jusqu_au_balayage"
     ]
   },
   {
-    "nom": "L'image confie a la cascade la periode de l'ecran",
+    "nom": "L'image au repos ne confie a la cascade que la charte",
     "fichier": "crates/glucose-desktop/src/app/presentation.rs",
-    "avant": "let budget = Cadence::tranche_de_la_cascade(debut_du_rendu.elapsed());",
-    "apres": "let budget = self.cadence.tranche_de_fond(debut_du_rendu.elapsed());",
+    "avant": "(self.cadence).tranche_de_la_cascade(debut_du_rendu.elapsed())",
+    "apres": "crate::cadence::BUDGET_TOTAL.saturating_sub(debut_du_rendu.elapsed())",
     "cmd": [
       "cargo",
       "test",
@@ -101,7 +101,7 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "test_la_part_de_la_cascade_vient_de_la_charte_et_pas_de_l_ecran"
+      "test_au_repos_la_cascade_a_jusqu_au_balayage"
     ]
   },
   {
@@ -177,6 +177,96 @@
       "--lib",
       "--",
       "test_la_marge_apprise_tient_la_charte_une_image_sur_cent"
+    ]
+  },
+  {
+    "nom": "423 : un rendu qui a manque son balayage ne laisse rien",
+    "fichier": "crates/glucose-desktop/src/cadence.rs",
+    "avant": "        if rendu >= fin {",
+    "apres": "        if rendu >= fin && rendu.is_zero() {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "la_cascade_va_jusqu_au_balayage"
+    ]
+  },
+  {
+    "nom": "423 : a cent hertz et plus, la part suit la periode",
+    "fichier": "crates/glucose-desktop/src/cadence.rs",
+    "avant": "let mut fin = self.periode.max(BUDGET_TOTAL);",
+    "apres": "let mut fin = self.periode;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "la_cascade_garde_le_plancher"
+    ]
+  },
+  {
+    "nom": "423 : cinquante textes, la borne d'avant",
+    "fichier": "crates/glucose-desktop/src/cadence.rs",
+    "avant": "let mut fin = self.periode.max(BUDGET_TOTAL);\n        if rendu >= fin {",
+    "apres": "let mut fin = BUDGET_TOTAL;\n        if rendu >= fin && rendu.is_zero() {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "cinquante_textes_redeviennent_nets"
+    ]
+  },
+  {
+    "nom": "423 : les textures se font apres l'attente",
+    "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+    "avant": "        self.preparer_les_couches(debut_du_rendu);\n        self.attendre_l_heure_de_soumettre();\n",
+    "apres": "        self.attendre_l_heure_de_soumettre();\n        self.preparer_les_couches(debut_du_rendu);\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_en_mouvement_les_textures"
+    ]
+  },
+  {
+    "nom": "423 : l'image se montre sans attendre son heure",
+    "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+    "avant": "        self.preparer_les_couches(debut_du_rendu);\n        self.attendre_l_heure_de_soumettre();\n",
+    "apres": "        self.preparer_les_couches(debut_du_rendu);\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_en_mouvement_les_textures"
+    ]
+  },
+  {
+    "nom": "423 : l'heure manquee ne laisse rien",
+    "fichier": "crates/glucose-desktop/src/tempo.rs",
+    "avant": "        if retard == 0 || periode == 0 {",
+    "apres": "        if retard < u128::MAX || periode == 0 {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "le_reste_va_jusqu_a_l_heure"
     ]
   }
 ]

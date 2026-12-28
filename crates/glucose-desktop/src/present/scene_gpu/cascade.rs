@@ -170,6 +170,7 @@ impl SceneGpu {
             "fin_prevue_us",
             fin_prevue.unwrap_or_default().as_secs_f64() * 1e6,
         );
+        crate::perf::compteur("marge_us", marge_apprise(&self.ecart).as_secs_f64() * 1e6);
         crate::perf::compteur("textures_kpx", tranche.surface);
         crate::perf::compteur("textures_rendu_us", tranche.rendu.as_secs_f64() * 1e6);
         crate::perf::compteur("textures_faites", tranche.faites);

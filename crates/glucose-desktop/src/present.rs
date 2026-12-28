@@ -196,24 +196,29 @@ pub trait Presenter {
     /// tout derrière une autre application, et au premier plan tout sauf ce que l'écran pose.
     fn rendre_la_memoire(&mut self, _arriere_plan: bool) {}
 
-    /// Présente la scène en cinq temps. N'est appelée que si [`Presenter::pose_les_photos`].
-    ///
-    /// L'ordre est tout, et il est celui du modèle : **le fond**, **les lueurs**, la couche du
-    /// dessous (membranes et dossiers), **les photos**, la couche du dessus. Les intervertir
-    /// mettrait une membrane par-dessus la photo qu'elle contient.
+    /// **Donne à la carte ce que l'image a de neuf**, sans toucher à l'écran : ce qui peut se faire
+    /// avant l'heure de la soumettre. N'est appelée que si [`Presenter::pose_les_photos`].
     ///
     /// `source` donne les pixels d'une photo que la carte ne connaît pas encore : elle ne les
     /// demande qu'une fois, au premier affichage, et jamais plus.
     ///
-    /// Le **budget** est ce qui sépare cette image du plancher de la charte : ce qu'on
-    /// s'autorise à rendre de textures manquantes avant de reporter le reste (CASCADE-2).
-    fn presenter_en_couches(
+    /// Le **budget** est ce qu'on s'autorise à rendre de textures manquantes avant de reporter le
+    /// reste (CASCADE-2).
+    fn preparer_les_couches(
         &mut self,
-        _dessous: &Pixmap,
+        (_dessous, _dessus): (&Pixmap, &Pixmap),
         (_confie, _budget): (&crate::renderer::Confie, std::time::Duration),
         _source: &crate::present::scene_gpu::Source<'_>,
-        _dessus: &Pixmap,
-    ) -> DesktopResult<Issue> {
+    ) {
+    }
+
+    /// Présente la scène en cinq temps, une fois ses couches préparées
+    /// ([`Presenter::preparer_les_couches`]).
+    ///
+    /// L'ordre est tout, et il est celui du modèle : **le fond**, **les lueurs**, la couche du
+    /// dessous (membranes et dossiers), **les photos**, la couche du dessus. Les intervertir
+    /// mettrait une membrane par-dessus la photo qu'elle contient.
+    fn presenter_en_couches(&mut self, _confie: &crate::renderer::Confie) -> DesktopResult<Issue> {
         Err(DesktopError::WindowError(
             "cette presentation ne pose pas les photos".into(),
         ))

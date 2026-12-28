@@ -71,6 +71,8 @@ pub struct GpuPresenter {
     format_image: wgpu::TextureFormat,
     /// Les photos que la carte detient, et de quoi les poser (fiche 21, etape 1).
     scene: super::scene_gpu::SceneGpu,
+    /// Ce que la carte saura poser de l'image préparée, et l'instant où elle a fini de l'être.
+    prete: Option<(super::scene_gpu::Retenues, std::time::Instant)>,
     /// Les deux couches du processeur, autour des photos.
     couches: super::couches::Couches,
     /// Le fond, les lueurs, les zones, le rectangle de la vue, les membranes, les flèches et le
@@ -219,6 +221,7 @@ impl GpuPresenter {
             layout,
             anneau: anneau::Anneau::nouveau(),
             envoi,
+            prete: None,
             bandes_envoyees: super::bandes::Bandes::default(),
             bandes_du_dessous_envoyees: super::bandes::Bandes::default(),
             adaptateur,
@@ -526,18 +529,21 @@ impl Presenter for GpuPresenter {
         ))
     }
 
+    fn preparer_les_couches(
+        &mut self,
+        couches: (&Pixmap, &Pixmap),
+        (confie, budget): (&crate::renderer::Confie, std::time::Duration),
+        source: &crate::present::scene_gpu::Source<'_>,
+    ) {
+        cinq_temps::preparer(self, couches, (confie, budget), source);
+    }
+
     /// **La scene en cinq temps** : le fond, les lueurs, le dessous, les photos, le dessus.
     ///
     /// Le corps vit dans [`cinq_temps`] : ce fichier decrivait deja la presentation d'une
     /// image finie, et melanger les deux le faisait passer les six cents lignes.
-    fn presenter_en_couches(
-        &mut self,
-        dessous: &Pixmap,
-        (confie, budget): (&crate::renderer::Confie, std::time::Duration),
-        source: &crate::present::scene_gpu::Source<'_>,
-        dessus: &Pixmap,
-    ) -> DesktopResult<Issue> {
-        cinq_temps::presenter(self, (dessous, dessus), (confie, budget), source)
+    fn presenter_en_couches(&mut self, confie: &crate::renderer::Confie) -> DesktopResult<Issue> {
+        cinq_temps::presenter(self, confie)
     }
 
     fn nom(&self) -> &'static str {

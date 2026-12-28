@@ -518,11 +518,7 @@ impl GlucoseApp {
             self.preparer_la_carte((width, height));
             self.peindre_ce_qui_a_change((width, height), tampon_neuf);
 
-            // TEMPO-1 : l'image ne part pas quand elle est prete, elle part quand c'est
-            // l'heure -- un nombre entier et CONSTANT de balayages apres la precedente. Ce
-            // qui reste d'ici la sert au travail de fond.
-            self.attendre_l_heure_de_soumettre();
-            self.presenter_et_noter_le_rythme(frame_started, due);
+            self.montrer_l_image(frame_started, due);
             let dormi = crate::plateforme::veille::depuis(endormi);
             self.clore_l_image(frame_started, dormi, (width, height));
         }

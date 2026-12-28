@@ -209,6 +209,20 @@ impl Tempo {
         })
     }
 
+    /// **Ce qui reste d'ici l'heure de soumettre** cette image : le temps que ses textures ont le
+    /// droit de prendre avant l'attente (🐞 423). L'heure passée, le balayage est manqué, et c'est
+    /// le suivant qui compte. Rien tant qu'aucune image n'a posé la grille.
+    pub fn reste(&self, maintenant: Instant) -> Option<Duration> {
+        let cible = self.derniere_soumission? + self.intervalle();
+        let retard = maintenant.saturating_duration_since(cible).as_nanos();
+        let periode = self.periode.as_nanos();
+        if retard == 0 || periode == 0 {
+            return Some(cible.saturating_duration_since(maintenant));
+        }
+        let reste = u64::try_from(periode - retard % periode).unwrap_or(u64::MAX);
+        Some(Duration::from_nanos(reste))
+    }
+
     /// L'image est prête : dit combien attendre avant de la soumettre, fixe le départ de la
     /// grille pour la suivante, et ajuste `k`.
     ///

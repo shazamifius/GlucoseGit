@@ -113,23 +113,41 @@ fn un_ecran_lent_offre_son_temps_mort_entier() {
     );
 }
 
-/// **La cascade s'arrête au plancher de la charte, quel que soit l'écran** (fiche 282, la
-/// décision : « A »). À 60 Hz, la période laisse à l'atelier bien plus que la charte ;
-/// la cascade, qui travaille dans l'image, n'a que ce qui sépare l'image des dix millisecondes.
+/// **La cascade va jusqu'au balayage qui montrera l'image, jamais au-delà** (🐞 423) : à 60 Hz, une
+/// image finie à dix ou à seize millisecondes se montre au même. Un rendu qui a manqué le sien laisse
+/// ce qui reste d'ici le suivant.
 #[test]
-fn la_cascade_s_arrete_au_plancher_de_la_charte_meme_sur_un_ecran_lent() {
+fn la_cascade_va_jusqu_au_balayage_qui_montrera_l_image() {
+    let ms = |x: f64| Duration::from_secs_f64(x / 1000.0);
     let soixante = Cadence::depuis_millihertz(60_000);
-    let rendu = Duration::from_millis(4);
-    let cascade = Cadence::tranche_de_la_cascade(rendu);
-    assert_eq!(cascade, BUDGET_TOTAL - rendu);
-    assert!(
-        soixante.tranche_de_fond(rendu) > cascade,
-        "l'atelier garde la période : {:?} contre {cascade:?}",
-        soixante.tranche_de_fond(rendu)
-    );
-    assert_eq!(
-        Cadence::tranche_de_la_cascade(BUDGET_TOTAL),
-        Duration::ZERO,
-        "une image qui a mangé le plancher ne laisse rien — « au moins une » fait le reste"
-    );
+    for (rendu, reste) in [
+        (4.0, 12.667),
+        (12.0, 4.667),
+        (15.0, 1.667),
+        (20.0, 13.333),
+        (40.0, 10.0),
+    ] {
+        let part = soixante.tranche_de_la_cascade(ms(rendu));
+        assert!(
+            part.abs_diff(ms(reste)) < ms(0.01),
+            "{rendu} ms de rendu : {part:?}, et {reste} ms d'ici le balayage"
+        );
+    }
+}
+
+/// **À 100 Hz et plus, un rendu sous le plancher laisse ce qu'il laissait** : dix millisecondes moins
+/// lui. Et à tout écran, la part ne dépasse jamais la plus grande de la période et du plancher.
+#[test]
+fn la_cascade_garde_le_plancher_sur_un_ecran_rapide() {
+    for hz in [100_000, 144_000, 240_000, 500_000] {
+        let c = Cadence::depuis_millihertz(hz);
+        for us in (0..10_000).step_by(250) {
+            let rendu = Duration::from_micros(us);
+            assert_eq!(c.tranche_de_la_cascade(rendu), BUDGET_TOTAL - rendu);
+        }
+        for us in (10_000..60_000).step_by(250) {
+            let part = c.tranche_de_la_cascade(Duration::from_micros(us));
+            assert!(part <= c.periode(), "à {hz} mHz, {us} µs : {part:?}");
+        }
+    }
 }

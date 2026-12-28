@@ -22,21 +22,35 @@
 use super::{DesktopResult, GpuPresenter, Pixmap};
 use crate::present::couches;
 
-/// Presente une image en cinq temps.
+/// **Tout ce qui se fait avant l'heure de soumettre** : les textures, les poses, les deux couches.
+/// Rien n'y attend l'écran.
 ///
 /// Une fonction libre plutot qu'une methode : elle touche cinq champs du presentateur en
 /// meme temps, et le compilateur autorise des emprunts disjoints sur des champs distincts,
 /// jamais a travers `&mut self`.
-pub(super) fn presenter(
+pub(super) fn preparer(
     p: &mut GpuPresenter,
     (dessous, dessus): (&Pixmap, &Pixmap),
     (confie, budget): (&crate::renderer::Confie, std::time::Duration),
     source: &crate::present::scene_gpu::Source<'_>,
-) -> DesktopResult<crate::present::Issue> {
+) {
     let retenues = preparer_la_scene(p, (dessous, confie, budget), source);
     envoyer_les_couches(p, (dessous, dessus), confie);
     crate::perf::stage("blit");
+    p.prete = Some((retenues, std::time::Instant::now()));
+}
 
+/// Presente en cinq temps l'image que [`preparer`] a preparee.
+pub(super) fn presenter(
+    p: &mut GpuPresenter,
+    confie: &crate::renderer::Confie,
+) -> DesktopResult<crate::present::Issue> {
+    let (retenues, prete) = p
+        .prete
+        .take()
+        .unwrap_or_else(|| (Default::default(), std::time::Instant::now()));
+    // L'attente du tempo n'est pas du travail : la fin de l'image ne la compte pas (QUEUE-1).
+    let du_tempo = prete.elapsed();
     let avant_l_ecran = std::time::Instant::now();
     let frame = match p.acquerir()? {
         Ok(frame) => frame,
@@ -51,7 +65,7 @@ pub(super) fn presenter(
     };
     crate::perf::stage("acquerir");
     // Ce que l'image a attendu de l'écran : pas du travail, la fin de l'image ne le compte pas.
-    let attente = avant_l_ecran.elapsed();
+    let attente = du_tempo + avant_l_ecran.elapsed();
     let cible = frame
         .texture
         .create_view(&wgpu::TextureViewDescriptor::default());

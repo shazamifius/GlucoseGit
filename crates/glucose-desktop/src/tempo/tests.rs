@@ -412,3 +412,18 @@ fn test_a_60_hz_une_rafale_ne_fait_pas_tomber_la_cadence_a_trente() {
     migrant.accorder(P60);
     assert_eq!(migrant.balayages(), 1);
 }
+
+/// **Ce qui reste d'ici l'heure** (🐞 423) : rien à dire sans grille ; l'heure, tant qu'elle est devant ;
+/// le balayage suivant, une fois manquée.
+#[test]
+fn le_reste_va_jusqu_a_l_heure_puis_jusqu_au_balayage_suivant() {
+    let ms = Duration::from_millis;
+    let mut t = Tempo::nouveau();
+    t.accorder(ms(16));
+    let zero = Instant::now();
+    assert_eq!(t.reste(zero), None);
+    t.attente_avant_de_soumettre(zero);
+    assert_eq!(t.reste(zero + ms(3)), Some(ms(13)));
+    assert_eq!(t.reste(zero + ms(20)), Some(ms(12)), "le suivant est à 32");
+    assert_eq!(t.reste(zero + ms(50)), Some(ms(14)), "à 64");
+}

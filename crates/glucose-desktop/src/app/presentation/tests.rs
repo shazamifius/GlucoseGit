@@ -1,6 +1,7 @@
 //! Ce que la présentation note de chaque image, par le vrai chemin de l'application.
 
 use super::*;
+use std::time::{Duration, Instant};
 
 /// **Une image en retard sur le tempo est comptée comme ratée par la chronique** (TEMPO-2) —
 /// par le vrai chemin : le tempo juge, la présentation le note, le relevé le recopie.
@@ -115,8 +116,10 @@ fn test_paru_1_chaque_image_confiee_est_demandee_au_compositeur() {
     assert!(t.contains("2 image(s) confiee(s) : 2 montree(s)"), "{t}");
 }
 
-/// Une présentation qui pose les photos, et note la part que l'image lui confie pour la cascade.
-struct Espion(std::sync::Arc<std::sync::Mutex<Vec<std::time::Duration>>>);
+/// Une présentation qui pose les photos, et note ce que l'image lui confie : la part de la cascade et
+/// l'instant où elle l'a eue, puis l'instant où l'image se montre.
+type Vu = (Duration, Instant, Option<Instant>);
+struct Espion(std::sync::Arc<std::sync::Mutex<Vec<Vu>>>);
 
 impl crate::present::Presenter for Espion {
     fn resize(
@@ -135,14 +138,21 @@ impl crate::present::Presenter for Espion {
     fn pose_les_photos(&self) -> bool {
         true
     }
+    fn preparer_les_couches(
+        &mut self,
+        _: (&tiny_skia::Pixmap, &tiny_skia::Pixmap),
+        (_, budget): (&crate::renderer::Confie, Duration),
+        _: &crate::present::scene_gpu::Source<'_>,
+    ) {
+        self.0.lock().unwrap().push((budget, Instant::now(), None));
+    }
     fn presenter_en_couches(
         &mut self,
-        _: &tiny_skia::Pixmap,
-        (_, budget): (&crate::renderer::Confie, std::time::Duration),
-        _: &crate::present::scene_gpu::Source<'_>,
-        _: &tiny_skia::Pixmap,
+        _: &crate::renderer::Confie,
     ) -> crate::error::DesktopResult<crate::present::Issue> {
-        self.0.lock().unwrap().push(budget);
+        if let Some(vu) = self.0.lock().unwrap().last_mut() {
+            vu.2 = Some(Instant::now());
+        }
         Ok(crate::present::Issue::Presentee)
     }
     fn nom(&self) -> &'static str {
@@ -150,32 +160,48 @@ impl crate::present::Presenter for Espion {
     }
 }
 
-/// **La part de la cascade vient de la charte, jamais de la période de l'écran** (fiche 282, la
-/// décision : A ; demande du 08/12 : par le vrai chemin). Un écran à 60 Hz, une image
-/// dont le rendu a déjà pris 4 ms : la période laisserait 12,4 ms à la cascade, la charte n'en
-/// laisse que ce qui sépare l'image des 10 ms. L'image passe par `presenter_et_noter_le_rythme`,
-/// celui qui confie la part à la carte graphique.
-#[test]
-fn test_la_part_de_la_cascade_vient_de_la_charte_et_pas_de_l_ecran() {
-    let budgets = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+/// Une application devant un écran à 60 Hz, et ce que sa présentation a vu.
+fn devant_l_espion() -> (GlucoseApp, std::sync::Arc<std::sync::Mutex<Vec<Vu>>>) {
+    let vus = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let mut app = GlucoseApp::new();
     app.pixmap = tiny_skia::Pixmap::new(8, 8);
     app.tampons.dessus = tiny_skia::Pixmap::new(8, 8);
     app.cadence = crate::cadence::Cadence::depuis_millihertz(60_000);
-    app.presenter = Some(Box::new(Espion(budgets.clone())));
-    let rendu = std::time::Duration::from_millis(4);
-    let debut = std::time::Instant::now() - rendu;
-    app.presenter_et_noter_le_rythme(debut, None);
-    let confiees = budgets.lock().unwrap().clone();
-    assert_eq!(confiees.len(), 1, "l'image passe par la cascade");
+    app.tempo.accorder(app.cadence.periode());
+    app.presenter = Some(Box::new(Espion(vus.clone())));
+    (app, vus)
+}
+
+/// **Au repos, la part de la cascade va jusqu'au balayage** (🐞 423) : à 60 Hz, un rendu de 4 ms lui
+/// laisse plus que les dix millisecondes de la charte, et jamais plus que la période.
+#[test]
+fn test_au_repos_la_cascade_a_jusqu_au_balayage() {
+    let (mut app, vus) = devant_l_espion();
+    let rendu = Duration::from_millis(4);
+    app.montrer_l_image(Instant::now() - rendu, None);
+    let vus = vus.lock().unwrap();
+    assert_eq!(vus.len(), 1, "l'image passe par la cascade");
+    let total = rendu + vus[0].0;
+    assert!(total <= app.cadence.periode(), "{total:?}");
+    assert!(total > crate::cadence::BUDGET_TOTAL, "{total:?}");
+}
+
+/// **En mouvement, les textures se font avant l'attente, et non après** (🐞 423) : l'image prête tôt a
+/// tout le temps d'ici son heure pour ses textures, et se montre à l'heure. Le budget se comptait après
+/// le sommeil : il n'en restait rien, et une seule texture se faisait par image.
+#[test]
+fn test_en_mouvement_les_textures_se_font_avant_l_attente() {
+    let (mut app, vus) = devant_l_espion();
+    app.elan.pousser_pan(10_000.0, 0.0, Instant::now());
+    app.montrer_l_image(Instant::now(), None);
+    app.montrer_l_image(Instant::now(), None);
+    let vus = vus.lock().unwrap();
+    let (part, prete, montree) = vus[1];
+    let heure = prete + part;
+    assert!(part > Duration::from_millis(5), "il reste {part:?}");
+    assert!(part <= app.cadence.periode(), "{part:?}");
     assert!(
-        rendu + confiees[0] <= crate::cadence::BUDGET_TOTAL,
-        "le rendu et la cascade tiennent dans la charte : {:?} + {:?}",
-        rendu,
-        confiees[0]
-    );
-    assert!(
-        app.cadence.tranche_de_fond(rendu) + rendu > crate::cadence::BUDGET_TOTAL,
-        "à 60 Hz, la période laisserait plus : l'épreuve départage bien les deux"
+        montree.is_some_and(|m| m + crate::cadence::MARGE >= heure),
+        "l'image se montre à l'heure, pas avant"
     );
 }
