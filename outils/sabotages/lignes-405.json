@@ -328,5 +328,19 @@
    "--",
    "lignes_1_une_photo_coupee"
   ]
+ },
+ {
+  "nom": "430 : ce que couvre chaque rangée se garde, une case par ligne annoncée",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/lignes.rs",
+  "avant": "cx: couvertures(natives.0, l, rang),",
+  "apres": "cx: {\n                    std::hint::black_box(&couvertures(natives.1, h, rang));\n                    couvertures(natives.0, l, rang)\n                },",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "image_piegee_suite"
+  ]
  }
 ]

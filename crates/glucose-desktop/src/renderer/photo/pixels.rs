@@ -49,13 +49,16 @@ pub(super) fn premultiplier(rgba: &[u8], dest: &mut [u8]) {
     }
 }
 
-/// **Ce que couvre chaque colonne (ou rangée) d'un niveau**, en pixels natifs : `2^rang`,
-/// sauf la dernière, qui garde ce qui reste.
-pub(super) fn couvertures(natif: u32, cote: u32, rang: usize) -> Vec<u64> {
+/// **Ce que couvre une colonne (ou une rangée) d'un niveau**, en pixels natifs : `2^rang`, sauf la
+/// dernière, qui garde ce qui reste ; rien au-delà.
+pub(super) fn couverture(natif: u32, rang: usize, i: u32) -> u64 {
     let pas = 1u64 << rang;
-    (0..u64::from(cote))
-        .map(|i| pas.min(u64::from(natif) - i * pas))
-        .collect()
+    pas.min(u64::from(natif).saturating_sub(u64::from(i) * pas))
+}
+
+/// Celle de chaque colonne (ou rangée) d'un niveau.
+pub(super) fn couvertures(natif: u32, cote: u32, rang: usize) -> Vec<u64> {
+    (0..cote).map(|i| couverture(natif, rang, i)).collect()
 }
 
 /// Réduit deux rangées voisines d'un niveau de rang `rang` en une rangée du suivant : chaque pixel

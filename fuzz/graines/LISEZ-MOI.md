@@ -18,4 +18,6 @@ Le point de départ de chaque cible : de vrais fichiers, en copie.
 - `image/` : une photo de 24 pixels par format et par cas que Glucose lit, écrite par de vrais
   encodeurs (ImageMagick, depuis l'icône de Glucose, le 17/12/2026) : PNG RGBA, gris, à palette et
   sur seize bits ; JPEG de base, progressif 4:4:4, et tourné par l'EXIF (orientation 6) ; GIF animé ;
-  WebP avec et sans perte ; BMP.
+  WebP avec et sans perte ; BMP. Et `deux-milliards-de-lignes.png`, que le fuzz a trouvée le
+  28/12/2026 : vingt-quatre points de large, deux milliards de haut d'après son en-tête. Ses sommes de
+  contrôle sont refaites : le fuzz ne les vérifie pas, Glucose si.

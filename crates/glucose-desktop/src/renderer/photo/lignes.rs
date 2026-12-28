@@ -24,7 +24,7 @@
 
 use super::decodage::ramener;
 use super::niveau::Niveau;
-use super::pixels::{couvertures, premultiplier, reduire_deux_rangees};
+use super::pixels::{couverture, couvertures, premultiplier, reduire_deux_rangees};
 use super::{dimensions_au_rang, Pyramide};
 use image::metadata::Orientation;
 use std::sync::atomic::AtomicU64;
@@ -154,11 +154,12 @@ fn poser(ligne: &[u8], rangee: &mut [u8], (canaux, taille): (usize, usize), reto
     }
 }
 
-/// Un étage traversé : ce que couvrent ses colonnes et ses rangées, la rangée qui vient d'arriver
-/// et celle qui attend sa voisine.
+/// Un étage traversé : ce que couvrent ses colonnes, sa hauteur, la rangée qui vient d'arriver et
+/// celle qui attend sa voisine. **Rien n'y grandit avec la hauteur** : [`Photo::pic`] ne la compte
+/// pas, et un en-tête forgé en annonce deux milliards.
 struct Etage {
     cx: Vec<u64>,
-    cy: Vec<u64>,
+    hauteur: u32,
     neuve: Vec<u8>,
     en_attente: Vec<u8>,
 }
@@ -188,7 +189,7 @@ impl Cascade {
         let etages = dimensions.iter().enumerate().map(|(rang, &(l, h))| {
             Some(Etage {
                 cx: couvertures(natives.0, l, rang),
-                cy: couvertures(natives.1, h, rang),
+                hauteur: h,
                 neuve: rangee(l)?,
                 en_attente: rangee(l)?,
             })
@@ -210,6 +211,7 @@ impl Cascade {
         let Some(natif) = self.etages.first_mut() else {
             return;
         };
+        let native = natif.hauteur;
         ecrire(&mut natif.neuve);
         self.opaque &= natif.neuve.as_chunks::<4>().0.iter().all(|p| p[3] == 255);
         for rang in 0..self.etages.len() {
@@ -218,20 +220,22 @@ impl Cascade {
             let (Some(etage), Some(suivant)) = (hauts.last_mut(), bas.first_mut()) else {
                 return;
             };
-            let seule = y ^ 1 >= etage.cy.len() as u32;
+            let seule = y ^ 1 >= etage.hauteur;
             // La seconde de sa paire : l'impaire en descendant, la paire en remontant.
             let seconde = (y % 2 == 1) != self.du_bas;
             if !seule && !seconde {
                 std::mem::swap(&mut etage.neuve, &mut etage.en_attente);
                 return;
             }
-            let couvre = |y: u32| etage.cy.get(y as usize).copied().unwrap_or(0);
             let (haut, bas) = match (seule, y % 2) {
                 (true, _) => (&etage.neuve, None),
                 (_, 1) => (&etage.en_attente, Some(etage.neuve.as_slice())),
                 _ => (&etage.neuve, Some(etage.en_attente.as_slice())),
             };
-            let cy = (couvre(y & !1), couvre(y | 1));
+            let cy = (
+                couverture(native, rang, y & !1),
+                couverture(native, rang, y | 1),
+            );
             reduire_deux_rangees((haut, bas), &mut suivant.neuve, &etage.cx, cy, rang);
             y /= 2;
         }
@@ -253,7 +257,7 @@ impl Cascade {
 
     fn finir(self, echangee: bool, orientation: Orientation) -> Option<Pyramide> {
         let natif = self.etages.first()?;
-        let (l, h) = (natif.cx.len() as u32, natif.cy.len() as u32);
+        let (l, h) = (natif.cx.len() as u32, natif.hauteur);
         let natives = if echangee { (h, l) } else { (l, h) };
         let perdus = (0..self.plancher).map(|rang| {
             let (l, h) = dimensions_au_rang(natives, rang)?;
