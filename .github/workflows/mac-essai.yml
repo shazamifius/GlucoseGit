@@ -78,6 +78,9 @@ jobs:
   se-mettre-a-jour:
     name: Mac, la mise à jour sur ${{ matrix.systeme }}
     if: inputs.version == ''
+    # Là, le programme de macOS qui montre la question tarde de plusieurs minutes (28/12, lu dans `qui-tarde.txt`) : son « non » se lit,
+    # sans rien retenir. S'il passe trois fois de suite, il redevient une garde.
+    continue-on-error: ${{ matrix.systeme == 'macos-26-intel' }}
     runs-on: ${{ matrix.systeme }}
     timeout-minutes: 60
     strategy:

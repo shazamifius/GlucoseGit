@@ -65,7 +65,7 @@ if pgrep -f "$A/Contents/MacOS/" > /dev/null; then
   swift "$(dirname "$0")/oui.swift" | tee -a "$R"; juger "${PIPESTATUS[0]}" "elle propose la suivante, et on répond oui"
   # Qui a tardé, Glucose ou macOS ? L'heure où chacun s'est lancé, et les premiers mots du programme qui montre la question.
   dire "- lancés : $(ps -axo lstart=,comm= | grep -E 'UserNotificationCenter|Contents/MacOS/glucose' | tr -s ' ' | tr '\n' ';')"
-  log show --last 6m --style compact --predicate 'process == "UserNotificationCenter" OR process BEGINSWITH "glucose"' 2>/dev/null | head -400 > "$VU/qui-tarde.txt"
+  log show --last 6m --style compact --predicate 'process == "UserNotificationCenter" OR process BEGINSWITH "glucose"' 2>/dev/null | grep -avE "Retrieve User|activating connection" | tail -2000 > "$VU/qui-tarde.txt"
   for _ in $(seq 30); do [ "$(version)" = "Glucose $VN1" ] && break; sleep 3; done; sleep 10; capture acceptee-apres
   pgrep -f "$A/Contents/MacOS/" > /dev/null; juger $? "ouverte, sur un oui : elle se relance seule"
   suivante acceptee "ouverte, sur un oui"
