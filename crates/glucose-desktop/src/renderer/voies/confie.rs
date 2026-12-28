@@ -14,6 +14,8 @@ use crate::present::scene_gpu::{Cle, Gabarit, Pose};
 /// à des instants différents.
 #[derive(Debug, Default, Clone)]
 pub struct Confie {
+    /// Le temps d'un balayage de l'écran : ce qu'un envoi en retard a encore devant lui avant d'en manquer un second.
+    pub balayage: std::time::Duration,
     /// Le fond, ou `None` quand la couche du dessous le porte encore.
     pub fond: Option<crate::present::fond_gpu::Fond>,
     /// Les lueurs des cartes visibles, dans l'ordre où le processeur les peindrait.

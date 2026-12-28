@@ -27,6 +27,9 @@ pub(in crate::present::scene_gpu) struct AuxFils {
     absents: Vec<Cle>,
     /// Combien il en manque encore, que cette image n'a pas demandés : la suivante le fera, et il faut qu'elle vienne.
     a_demander: usize,
+    /// Le temps d'un balayage : l'heure passée, l'envoi a jusqu'au suivant. Des centaines de textes prêts ensemble gèleraient sinon
+    /// l'image qui les reçoit.
+    balayage: Duration,
 }
 
 /// Ce texte se rend loin d'ici : un composant, sauf celui qu'on écrit.
@@ -43,6 +46,7 @@ impl SceneGpu {
             attendues: HashSet::new(),
             absents: Vec::new(),
             a_demander: 0,
+            balayage: Duration::ZERO,
         });
     }
 
@@ -61,6 +65,7 @@ impl SceneGpu {
         fils.absents.clear();
         fils.attendues.clear();
         fils.a_demander = 0;
+        fils.balayage = confie.balayage;
         let manquent = self.en_retard(a_poser, &se_confie).dans_l_ordre();
         let replis = replis_a_rendre(a_poser, &confie.a_preparer);
         let replis = (replis.into_iter())
@@ -125,9 +130,11 @@ impl SceneGpu {
             if maintenant >= heure {
                 // **Ce qui est déjà rendu part quand même** : l'envoi d'un texte ne coûte presque rien, et un par image en laissait
                 // dehors vingt à la fois. Rien de prêt : un au moins, une scène doit finir par se compléter. Un repli ne force rien.
+                // Le balayage suivant atteint, le reste attend l'image d'après, et la demande.
                 let au_moins = usize::from(poses == 0 && !fils.attendues.is_empty());
                 let dus = dus.get_or_insert_with(|| fils.file.prets().max(au_moins));
-                if *dus == 0 {
+                let trop_tard = poses > 0 && maintenant >= heure + fils.balayage;
+                if *dus == 0 || trop_tard {
                     break;
                 }
                 *dus -= 1;

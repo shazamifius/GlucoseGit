@@ -22,6 +22,7 @@ struct Banc {
     laisser: Sender<bool>,
     commence: Receiver<()>,
     reveils: Arc<AtomicUsize>,
+    balayage: Duration,
 }
 
 impl Banc {
@@ -47,6 +48,7 @@ impl Banc {
             laisser,
             commence,
             reveils,
+            balayage: LONGTEMPS,
         })
     }
 
@@ -73,6 +75,7 @@ impl Banc {
             composants: cartes.iter().chain(a_preparer).cloned().collect(),
             a_preparer: a_preparer.iter().map(APoser::from).collect(),
             habits: Some(self.rendu.habits(None)),
+            balayage: self.balayage,
             ..Confie::default()
         };
         self.scene.ouvrir();
@@ -240,4 +243,22 @@ fn textes_16_tout_ce_qui_est_pret_part_ensemble() {
     banc.une_image((&cartes, &[]), Duration::ZERO);
     let tenues = cartes.each_ref().map(|c| banc.tient(c));
     assert_eq!(tenues, [true, true, true, false]);
+}
+
+/// **Mais jamais au-delà du balayage suivant** : passé lui, un seul part, et les autres demandent l'image d'après.
+#[test]
+fn textes_17_un_envoi_en_retard_s_arrete_au_balayage_suivant() {
+    let Some(mut banc) = Banc::ouvrir(1) else {
+        return;
+    };
+    banc.balayage = Duration::ZERO;
+    let cartes = ["a", "b", "c", "d"].map(|id| banc.une_carte(id, "un texte"));
+    banc.une_image((&cartes, &[]), Duration::ZERO);
+    banc.laisser(3);
+    (0..4).for_each(|_| (banc.commence.recv_timeout(LONGTEMPS)).expect("un fil commence"));
+    for tenus in 1..=3 {
+        assert!(banc.scene.inachevee(), "le reste demande une image");
+        banc.une_image((&cartes, &[]), Duration::ZERO);
+        assert_eq!(cartes.iter().filter(|c| banc.tient(c)).count(), tenus);
+    }
 }

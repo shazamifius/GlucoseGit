@@ -60,6 +60,7 @@ impl GlucoseApp {
         if !presenter.pose_les_photos() {
             return;
         }
+        self.confie.balayage = self.cadence.periode();
         let (renderer, confie, panneaux) = (&self.renderer, &self.confie, &self.dock_cache);
         let decision = &self.tampons.decision;
         // Ce que la carte ne connait pas encore : une photo vient du magasin, un composant --

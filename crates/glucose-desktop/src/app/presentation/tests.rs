@@ -141,9 +141,11 @@ impl crate::present::Presenter for Espion {
     fn preparer_les_couches(
         &mut self,
         _: (&tiny_skia::Pixmap, &tiny_skia::Pixmap),
-        (_, budget): (&crate::renderer::Confie, Duration),
+        (confie, budget): (&crate::renderer::Confie, Duration),
         _: &crate::present::scene_gpu::Source<'_>,
     ) {
+        let a_60_hz = crate::cadence::Cadence::depuis_millihertz(60_000).periode();
+        assert_eq!(confie.balayage, a_60_hz, "l'envoi en retard s'y arrête");
         self.0.lock().unwrap().push((budget, Instant::now(), None));
     }
     fn presenter_en_couches(

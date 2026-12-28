@@ -418,5 +418,50 @@
    "--",
    "textes_11"
   ]
+ },
+ {
+  "nom": "423 : un envoi en retard n'a plus de borne",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/textes.rs",
+  "avant": "if *dus == 0 || trop_tard {",
+  "apres": "if *dus == 0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "textes_17"
+  ]
+ },
+ {
+  "nom": "423 : la carte ne sait plus ce que dure un balayage",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/textes.rs",
+  "avant": "        fils.balayage = confie.balayage;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "textes_16"
+  ]
+ },
+ {
+  "nom": "423 : l'image ne dit plus à la carte ce que dure un balayage",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "        self.confie.balayage = self.cadence.periode();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "presentation"
+  ]
  }
 ]
