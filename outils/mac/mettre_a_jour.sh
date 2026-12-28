@@ -14,7 +14,11 @@ installer() { pkill -f "$A/Contents/MacOS/"; sleep 2; rm -rf "$A"; ditto -x -k "
 version() { "$P" --version 2> /dev/null; }
 # Glucose lancé par le système, avec ces mots, et ce qu'il écrit.
 par_open() { local ou=$1; shift; borne 150 open -W -n --stdout "$VU/$ou.txt" --stderr "$VU/$ou.txt" "$A" --args "$@"; capture "$ou"; dire "- ce qu'il dit : $(tail -3 "$VU/$ou.txt" | tr '\n' ' ')"; }
-python3 -m http.server 8765 --bind 127.0.0.1 --directory "$SERVI" > "$VU/serveur.txt" 2>&1 & SERVEUR=$!
+# `python3 -m http.server` cherche le nom de la machine sur le réseau, et macOS demande s'il en a le droit, par-dessus la question de Glucose.
+python3 -c 'import functools, http.server, socketserver, sys
+socketserver.TCPServer.allow_reuse_address = True
+sert = functools.partial(http.server.SimpleHTTPRequestHandler, directory=sys.argv[1])
+socketserver.ThreadingTCPServer(("127.0.0.1", 8765), sert).serve_forever()' "$SERVI" > "$VU/serveur.txt" 2>&1 & SERVEUR=$!
 trap 'kill $SERVEUR; pkill -f "$A/Contents/MacOS/"' EXIT
 for _ in $(seq 50); do curl -sf -o /dev/null http://127.0.0.1:8765/latest.json && break; sleep 0.2; done
 
@@ -58,7 +62,7 @@ fi
 borne 15 open "$A" > "$VU/acceptee.txt" 2>&1; sleep 15; capture acceptee
 if pgrep -f "$A/Contents/MacOS/" > /dev/null; then
   # Glucose ne pose jamais rien sans un oui. Le `pkill` d'avant lui fait poser sa question par le système, avant sa fenêtre.
-  swift "$(dirname "$0")/oui.swift" "$(pgrep -f "$A/Contents/MacOS/" | head -1)" | tee -a "$R"; juger "${PIPESTATUS[0]}" "elle propose la suivante, et on répond oui"
+  swift "$(dirname "$0")/oui.swift" | tee -a "$R"; juger "${PIPESTATUS[0]}" "elle propose la suivante, et on répond oui"
   for _ in $(seq 30); do [ "$(version)" = "Glucose $VN1" ] && break; sleep 3; done; sleep 10; capture acceptee-apres
   pgrep -f "$A/Contents/MacOS/" > /dev/null; juger $? "ouverte, sur un oui : elle se relance seule"
   suivante acceptee "ouverte, sur un oui"
