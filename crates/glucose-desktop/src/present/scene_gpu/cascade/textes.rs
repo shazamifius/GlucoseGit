@@ -23,6 +23,8 @@ pub(in crate::present::scene_gpu) struct AuxFils {
     voulus: HashSet<Cle>,
     /// Les clés qu'elle attend avant de partir. Un repli n'en est pas : il ne montre rien de lui-même.
     attendues: HashSet<String>,
+    /// **Ce qui manquait déjà à l'image d'avant** : un texte entre à l'écran avec une image de retard au plus, ou il est dans cette liste.
+    absents: Vec<Cle>,
     /// Combien il en manque encore, que cette image n'a pas demandés : la suivante le fera, et il faut qu'elle vienne.
     a_demander: usize,
 }
@@ -39,6 +41,7 @@ impl SceneGpu {
             file,
             voulus: HashSet::new(),
             attendues: HashSet::new(),
+            absents: Vec::new(),
             a_demander: 0,
         });
     }
@@ -54,7 +57,8 @@ impl SceneGpu {
         let (Some(mut fils), Some(habits)) = (self.textes.take(), confie.habits.as_ref()) else {
             return;
         };
-        fils.voulus.clear();
+        let avant = std::mem::take(&mut fils.voulus);
+        fils.absents.clear();
         fils.attendues.clear();
         fils.a_demander = 0;
         let manquent = self.en_retard(a_poser, &se_confie).dans_l_ordre();
@@ -74,6 +78,9 @@ impl SceneGpu {
             let ecran = f64::from(self.ecran_vu.0) * f64::from(self.ecran_vu.1);
             let ecran = if ecran > 0.0 { ecran } else { f64::INFINITY };
             for (t, attendu) in manquent {
+                if attendu && avant.contains(&t.identite) && !self.detient(&t.identite) {
+                    fils.absents.push(t.identite.clone());
+                }
                 fils.voulus.insert(t.identite.clone());
                 let composant = t.cle.nom().and_then(|nom| par_cle.get(nom));
                 // Ce qui n'a pas pu se rendre ne pèse rien : compté, il prendrait la place des autres à chaque image.
@@ -151,6 +158,8 @@ impl SceneGpu {
         }
         // Attendre n'est pas travailler : l'image ne le compte pas dans ce qu'elle a coûté, ni le tempo.
         crate::perf::compteur("textes_attente_us", attente.as_secs_f64() * 1e6);
+        let encore = fils.absents.iter().filter(|t| !self.detient(t)).count();
+        crate::perf::compteur("textes_absents_encore", encore as f64);
         tranche.reportees += (fils.attendues.len() + fils.a_demander) as f64;
         self.textes = Some(fils);
     }
