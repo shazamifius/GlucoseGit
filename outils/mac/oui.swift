@@ -1,6 +1,6 @@
 // **Répond oui à la question que Glucose pose par le système**, d'un vrai clic : `swift oui.swift`. Tant qu'il n'a pas de fenêtre,
 // macOS la montre à sa place, par un programme à lui (lu sur la capture du 28/12) : c'est la fenêtre de ce programme qu'on cherche. Le
-// bouton de droite, celui d'un oui, est à mi-hauteur de la dernière rangée. Un code d'échec : pas de question en 90 s, et ce qu'il y a à l'écran.
+// bouton de droite, celui d'un oui, est à mi-hauteur de la dernière rangée. Un code d'échec : pas de question en quatre minutes, et ce qu'il y a à l'écran.
 import CoreGraphics
 import Foundation
 func aLEcran() -> [(String, CGRect)] {
@@ -13,9 +13,10 @@ func aLEcran() -> [(String, CGRect)] {
 func lesQuestions() -> [CGRect] {
   aLEcran().filter { $0.0 == "UserNotificationCenter" && $0.1.width > 200 && $0.1.height > 150 }.map { $0.1 }
 }
-// Elle ne vient qu'une fois la version suivante connue : le 28/12, quinze secondes après l'ouverture, elle n'était pas encore là.
+// Elle ne vient qu'une fois la version suivante connue : le 28/12, quinze secondes après l'ouverture, elle n'était pas encore là ; sur le Mac Intel
+// de macOS 26, une minute et demie non plus, la version suivante pourtant lue dès la première seconde.
 let debut = Date()
-while lesQuestions().isEmpty && Date().timeIntervalSince(debut) < 90 { usleep(500000) }
+while lesQuestions().isEmpty && Date().timeIntervalSince(debut) < 240 { usleep(500000) }
 sleep(1)
 let questions = lesQuestions()
 guard questions.count == 1, let f = questions.first else {

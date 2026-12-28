@@ -52,11 +52,16 @@ default:
 S
 swiftc -o "$D/main" "$D/main.swift" 2>&1 | grep error
 # Écrit ces mots à cet endroit. Le premier clic amène la question du journal technique, à chaque ouverture tant qu'on n'y a pas
-# répondu : elle se referme sans réponse, et rien ne part.
+# répondu : elle se referme sans réponse, et rien ne part. Sur un Mac lent, elle vient après le geste et prend les mots pour elle
+# (lu sur la capture du 28/12) : ils ne sont alors dans aucun fichier, et on les écrit une seconde fois.
 ecrire() {
-  "$D/main" clic 700 600; sleep 2; "$D/main" echap; sleep 1
-  "$D/main" taper t; sleep 1; "$D/main" clic "$2" "$3"; sleep 1
-  "$D/main" taper "$1"; sleep 1; capture "$1"; "$D/main" echap; sleep 6
+  local essai; for essai in 1 2; do
+    "$D/main" clic 700 600; sleep 2; "$D/main" echap; sleep 1
+    "$D/main" taper t; sleep 1; "$D/main" clic "$2" "$3"; sleep 1
+    "$D/main" taper "$1"; sleep 1; capture "$1"; "$D/main" echap; sleep 6
+    [ -z "$(ecrit "$1")" ] || return
+    dire "- « $1 » n'est dans aucun fichier après l'essai $essai"
+  done
 }
 
 dire "# $(sw_vers -productVersion), $(uname -m)"
