@@ -1,6 +1,6 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.49** — en revenant dans un canevas partagé, on voit tout de suite les blocs que les autres ont posés ; et une photo trop grande pour la mémoire de l'appareil s'affiche en plus petit, au lieu de le mettre à genoux. L'écran ne tremble plus après un déplacement à la souris. Et les textes restent nets pendant qu'on se déplace.
+**Ce qui change depuis la 2.0.4-beta.49** — en revenant dans un canevas partagé, on voit tout de suite les blocs que les autres ont posés ; et une photo trop grande pour la mémoire de l'appareil s'affiche en plus petit, au lieu de le mettre à genoux. L'écran ne tremble plus après un déplacement à la souris. Et il y a bien moins de flou quand on se déplace, et à l'arrêt.
 
 **Les canevas partagés**
 
@@ -10,7 +10,7 @@
 
 * **La vue pouvait trembler d'un pixel, sans fin, main immobile**, après un déplacement à la souris. Elle s'arrête maintenant net, et Glucose dort quand rien ne bouge : un portable y gagne de la batterie.
 
-* **Au pavé tactile, et quand la vue vole vers un bloc, les textes étaient flous, ou arrivaient en retard** : Glucose n'en préparait qu'un par image, puis attendait. Il se sert maintenant de cette attente pour les rendre nets. À l'arrêt, un écran à 60 images par seconde redevient net plus vite.
+* **Au pavé tactile, et quand la vue vole vers un bloc, les textes étaient flous, ou arrivaient en retard** : Glucose n'en préparait qu'un par image, puis attendait. Il se sert maintenant de cette attente pour les rendre nets. À l'arrêt, un écran à 60 images par seconde redevient net plus vite. Pendant un zoom, il peut rester du flou sur un appareil lent.
 
 **Les photos**
 

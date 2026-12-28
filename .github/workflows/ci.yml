@@ -5,7 +5,7 @@ name: CI
 # dépendance. Ce sont les critères de sortie que les fiches 04 (0.6) et 11 (A) demandaient.
 #
 # Toutes les machines qu'on ne possède pas (fiche 44, phase 1) : Windows, où le projet est
-# développé et mesuré ; Linux ; Mac à puce Apple et Mac Intel ; et le noyau compilé pour les
+# développé et mesuré ; Linux ; Mac Intel (celui à puce Apple : `mac-puce.yml`) ; et le noyau compilé pour les
 # téléphones Android. Ces machines n'ont pas de carte graphique : les épreuves graphiques y
 # passent par les rendus logiciels — WARP sous Windows, Mesa sous Linux, Metal sur Mac —, comme
 # celles de wgpu. Le dépôt est public : elles ne coûtent rien (vérifié le 29/09, fiche 44 § 1.2).
@@ -37,7 +37,6 @@ jobs:
         include:
           - { os: windows-latest, nom: Windows x64 }
           - { os: ubuntu-latest, nom: Linux x64 }
-          - { os: macos-15, nom: Mac à puce Apple }
           - { os: macos-15-intel, nom: Mac Intel }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

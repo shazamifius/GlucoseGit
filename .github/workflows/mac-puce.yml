@@ -1,0 +1,39 @@
+name: Mac à puce Apple
+
+# **Les épreuves sur un Mac à puce Apple, à part de la CI** : GitHub n'en prête pas toujours un, et une tâche qui attend une
+# machine retenait toute la vérification, donc la publication, sans rien dire du code. Ici, un rouge se voit comme les autres, et
+# une machine qui n'est jamais venue aussi. Rien n'attend cette réponse. Le Mac Intel, lui, reste dans la CI.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: mac-puce-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+jobs:
+  epreuves:
+    name: Mac à puce Apple
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Clippy strict
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --no-fail-fast
+        env:
+          GLUCOSE_EXIGER_UNE_CARTE: "1"
