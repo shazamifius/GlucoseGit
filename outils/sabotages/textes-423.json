@@ -167,8 +167,8 @@
  {
   "nom": "423 : sans autre fil, l'heure passée arrête tout",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/textes.rs",
-  "avant": "let du = poses == 0 &&",
-  "apres": "let du = false &&",
+  "avant": "usize::from(poses == 0 && !fils.attendues.is_empty())",
+  "apres": "0",
   "cmd": [
    "cargo",
    "test",
@@ -182,8 +182,8 @@
  {
   "nom": "423 : sans autre fil, l'heure ne s'arrête plus",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/textes.rs",
-  "avant": "if maintenant >= heure && !du {",
-  "apres": "if maintenant >= heure && !du && !fils.file.est_ici() {",
+  "avant": "if maintenant >= heure {",
+  "apres": "if maintenant >= heure && false {",
   "cmd": [
    "cargo",
    "test",
@@ -302,7 +302,7 @@
  {
   "nom": "423 : un texte prêt ne demande pas d'image",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/textes.rs",
-  "avant": " || t.file.presse()\n",
+  "avant": " || t.file.prets() > 0\n",
   "apres": "\n",
   "cmd": [
    "cargo",
@@ -387,6 +387,36 @@
    "--lib",
    "--",
    "test_le_rapport_dit_ce_que_dessiner"
+  ]
+ },
+ {
+  "nom": "423 : un seul texte prêt part par image",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/textes.rs",
+  "avant": "fils.file.prets().max(au_moins)",
+  "apres": "au_moins",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "textes_16"
+  ]
+ },
+ {
+  "nom": "423 : l'heure passée, l'envoi ne s'arrête plus",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/textes.rs",
+  "avant": "                *dus -= 1;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "textes_11"
   ]
  }
 ]

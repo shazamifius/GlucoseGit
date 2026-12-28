@@ -224,3 +224,20 @@ fn textes_15_un_echec_laisse_passer_les_autres() {
         assert!(!banc.scene.inachevee(), "{fils} fils : la boucle dort");
     }
 }
+
+/// **L'heure passée, tout ce qui est déjà rendu part dans la même image** : un par image, vingt petits textes mettaient vingt images à
+/// paraître. Ce qui n'est pas prêt ne la retient pas.
+#[test]
+fn textes_16_tout_ce_qui_est_pret_part_ensemble() {
+    let Some(mut banc) = Banc::ouvrir(1) else {
+        return;
+    };
+    let cartes = ["a", "b", "c", "d"].map(|id| banc.une_carte(id, "un texte"));
+    banc.une_image((&cartes, &[]), Duration::ZERO);
+    banc.laisser(3);
+    // Le quatrième commencé, les trois premiers sont prêts.
+    (0..4).for_each(|_| (banc.commence.recv_timeout(LONGTEMPS)).expect("un fil commence"));
+    banc.une_image((&cartes, &[]), Duration::ZERO);
+    let tenues = cartes.each_ref().map(|c| banc.tient(c));
+    assert_eq!(tenues, [true, true, true, false]);
+}

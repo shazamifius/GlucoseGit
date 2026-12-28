@@ -1240,6 +1240,7 @@ fn test_la_cascade_prevoit_avant_d_entamer() {
     for _ in 0..3 {
         scene.montage.noter(16, std::time::Duration::from_secs(1));
     }
+    let semee = scene.montage.prevoir(16);
     scene.ouvrir();
     let niveau = |n| Cle::Niveau(crate::renderer::magasin::Numero(n), 1, 0);
     let (premiere, seconde) = (niveau(1), niveau(2));
@@ -1279,6 +1280,10 @@ fn test_la_cascade_prevoit_avant_d_entamer() {
     assert!(
         !scene.connait(&seconde, &seconde),
         "prevue bien au-dela des cinq millisecondes du budget : elle attend"
+    );
+    assert!(
+        scene.montage.prevoir(16) < semee,
+        "la copie faite, bien plus courte, s'apprend"
     );
 }
 

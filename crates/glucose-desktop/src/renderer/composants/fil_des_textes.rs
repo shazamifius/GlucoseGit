@@ -237,9 +237,9 @@ impl<D: Send + 'static, P: Send + 'static> FilDesTextes<D, P> {
         etat.echoues.get(identite).is_some_and(|c| c == cle)
     }
 
-    /// **Un texte est prêt** : une image le montrerait.
-    pub fn presse(&self) -> bool {
-        !self.commun.ouvrir().rendus.is_empty()
+    /// **Combien de textes sont prêts** : une image les montrerait.
+    pub fn prets(&self) -> usize {
+        self.commun.ouvrir().rendus.len()
     }
 
     /// Personne d'autre ne rend : ce qui manque attend qu'une image le prenne.

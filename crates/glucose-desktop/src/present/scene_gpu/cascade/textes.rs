@@ -116,16 +116,21 @@ impl SceneGpu {
             return;
         };
         crate::perf::stage("textures");
-        let (mut poses, mut attente) = (0, Duration::ZERO);
+        let (mut poses, mut dus, mut attente) = (0, None, Duration::ZERO);
         loop {
             // L'image ne finit pas avec ses textes : poser, envoyer et présenter tiennent dans sa part aussi (QUEUE-1).
             let fin = (self.queue.prevoir(tranche.faites as u64 + 1)).unwrap_or_default();
             let heure = tranche.debut + tranche.budget.saturating_sub(fin);
             let maintenant = Instant::now();
-            // **Au moins un par image**, l'heure passée ou non : une scène doit finir par se compléter. Un repli ne force rien.
-            let du = poses == 0 && (fils.file.presse() || !fils.attendues.is_empty());
-            if maintenant >= heure && !du {
-                break;
+            if maintenant >= heure {
+                // **Ce qui est déjà rendu part quand même** : l'envoi d'un texte ne coûte presque rien, et un par image en laissait
+                // dehors vingt à la fois. Rien de prêt : un au moins, une scène doit finir par se compléter. Un repli ne force rien.
+                let au_moins = usize::from(poses == 0 && !fils.attendues.is_empty());
+                let dus = dus.get_or_insert_with(|| fils.file.prets().max(au_moins));
+                if *dus == 0 {
+                    break;
+                }
+                *dus -= 1;
             }
             let jusqu_a = if fils.attendues.is_empty() {
                 maintenant
@@ -183,7 +188,7 @@ impl SceneGpu {
     pub(super) fn des_textes_veulent_une_image(&self) -> bool {
         (self.textes.as_ref()).is_some_and(|t| {
             let a_rendre_ici = t.file.est_ici() && !t.attendues.is_empty();
-            t.a_demander > 0 || a_rendre_ici || t.file.presse()
+            t.a_demander > 0 || a_rendre_ici || t.file.prets() > 0
         })
     }
 }
