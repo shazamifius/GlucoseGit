@@ -4,6 +4,7 @@
 
 Lit des ordres sur un tuyau nommé, une ligne chacun :
   aller <x> <y>      (pixels de la sortie : 1920 x 1080, ou `PILOTE_ECRAN`)
+  aller-juste <x> <y> (au 256e de pixel, sans arrondir : une souris accélérée livre des fractions, 🐞 424)
   presser | relacher (bouton gauche)
   milieu-presser | milieu-relacher (le bouton de la molette)
   glisser <x0> <y0> <x1> <y1> <ms> <hz>
@@ -73,10 +74,19 @@ def aller(x, y):
     display.flush()
 
 
+def aller_juste(x, y):
+    """Va en (x, y) au 256e de pixel, le grain de Wayland."""
+    pointeur.motion_absolute(t(), round(x * 256), round(y * 256), LARGEUR * 256, HAUTEUR * 256)
+    pointeur.frame()
+    display.flush()
+
+
 def jouer(mots):
     """Joue un ordre."""
     if mots[0] == "aller":
         aller(float(mots[1]), float(mots[2]))
+    elif mots[0] == "aller-juste":
+        aller_juste(float(mots[1]), float(mots[2]))
     elif mots[0] == "presser":
         bouton(BTN_GAUCHE, 1)
     elif mots[0] == "relacher":

@@ -1,10 +1,14 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.49** — en revenant dans un canevas partagé, on voit tout de suite les blocs que les autres ont posés ; et une photo trop grande pour la mémoire de l'appareil s'affiche en plus petit, au lieu de le mettre à genoux.
+**Ce qui change depuis la 2.0.4-beta.49** — en revenant dans un canevas partagé, on voit tout de suite les blocs que les autres ont posés ; et une photo trop grande pour la mémoire de l'appareil s'affiche en plus petit, au lieu de le mettre à genoux. L'écran ne tremble plus après un déplacement à la souris.
 
 **Les canevas partagés**
 
 * **Des blocs restaient invisibles au retour** : ce que les autres avaient posé pendant votre absence n'avait que sa lueur, sans fond ni texte, jusqu'à ce que vous changiez quelque chose. Rien n'était perdu. La beta.48 et la beta.49 ont ce défaut : mettez à jour chaque appareil. Sur l'un d'eux en attendant, déplacer un bloc ou en écrire un les ramène tous.
+
+**L'écran**
+
+* **La vue pouvait trembler d'un pixel, sans fin, main immobile**, après un déplacement à la souris. Elle s'arrête maintenant net, et Glucose dort quand rien ne bouge : un portable y gagne de la batterie.
 
 **Les photos**
 

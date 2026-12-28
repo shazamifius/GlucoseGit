@@ -7,6 +7,7 @@
 #   bash outils/pilote/piloter.sh demarrer <maison> <sortie> [VAR=valeur…]
 #        (le document : le dernier brouillon de <maison>/state/glucose/brouillons ; jamais le sien)
 #   bash outils/pilote/piloter.sh clic|maj-clic|double|droit|aller <x> <y>
+#   bash outils/pilote/piloter.sh aller-juste <x> <y>   (des coordonnées à virgule, au 256e de pixel)
 #   bash outils/pilote/piloter.sh viser <x> <y> <largeur> <hauteur> <nw|ne|sw|se|centre>   (le coin d'une boîte du monde, par la caméra de la trace : GLUCOSE_PERF=1)
 #   bash outils/pilote/piloter.sh languette <ouvrir|creer|revenir|partager|minimiser|etirer|classique>   (une languette du rideau en focus, à la place que l'application calcule pour son clic : GLUCOSE_PERF=1)
 #   bash outils/pilote/piloter.sh maj-tenir|ctrl-tenir <ms>   (Maj ou Ctrl tenu, en fond, pour les ordres qui suivent)
@@ -244,6 +245,7 @@ languette) # languette <ouvrir|creer|revenir|partager|minimiser|etirer|classique
 aller) ordre 'aller %s %s\n' "$(($2 + 1))" "$3"; sleep 0.3; ordre 'aller %s %s\n' "$2" "$3" ;;
 presser) ordre 'presser\n' ;;
 relacher) ordre 'relacher\n' ;;
+aller-juste) ordre 'aller-juste %s %s\n' "$2" "$3" ;;
 milieu-presser) ordre 'milieu-presser\n' ;;
 droit-presser) ordre 'droit-presser\n' ;;
 droit-relacher) ordre 'droit-relacher\n' ;;

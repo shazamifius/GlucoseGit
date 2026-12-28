@@ -17,7 +17,7 @@
  {
   "nom": "La souris avance la vue de fractions de pixel",
   "fichier": "crates/glucose-desktop/src/interactions/elan.rs",
-  "avant": "            (du.0.round(), du.1.round())",
+  "avant": "            (pixels_entiers(du.0), pixels_entiers(du.1))",
   "apres": "                du",
   "cmd": [
    "cargo",

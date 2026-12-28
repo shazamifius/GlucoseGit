@@ -409,14 +409,15 @@ impl Elan {
     /// **Le pas montré, en pixels entiers quand il ne fait que déplacer** — la souris comme le
     /// pavé (🐞 53). Seule une translation pure garde la phase des nœuds, et seule elle laisse
     /// l'image d'avant valoir encore, décalée ; un pas qui zoome la change de toute façon, et la
-    /// similitude du pavé (pan et zoom mêlés) doit rester exacte. Le reste attend le pas suivant.
+    /// similitude du pavé (pan et zoom mêlés) doit rester exacte. Le reste attend une demande de
+    /// plus : seul, il ne bouge rien ([`pixels_entiers`]).
     fn au_pixel(&mut self, mut montre: Mouvement) -> Option<Mouvement> {
         let du = (
             montre.pan.0 + self.sous_le_pixel.0,
             montre.pan.1 + self.sous_le_pixel.1,
         );
         montre.pan = if montre.octaves == 0.0 {
-            (du.0.round(), du.1.round())
+            (pixels_entiers(du.0), pixels_entiers(du.1))
         } else {
             du
         };
@@ -469,6 +470,15 @@ impl Elan {
         }
         TAU_CONDUITE
     }
+}
+
+/// **Les pixels entiers les plus proches, un demi-pixel tout juste revenant vers zéro** (🐞 424).
+///
+/// `round` l'éloignait de zéro : un reste d'un demi tout juste valait un pas, qui laissait un demi
+/// de l'autre côté, qui valait un pas en arrière — la vue sautait d'un pixel à chaque image, main
+/// immobile, sans fin. Un reste vaut au plus un demi : arrondi ainsi, il vaut toujours zéro.
+fn pixels_entiers(du: f64) -> f64 {
+    (du.abs() - 0.5).ceil().max(0.0).copysign(du)
 }
 
 #[cfg(test)]

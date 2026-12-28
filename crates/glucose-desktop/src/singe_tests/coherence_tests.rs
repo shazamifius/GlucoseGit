@@ -1,6 +1,7 @@
 //! **Le document cohérent** : ce que le singe vérifie après chaque geste (fiche 230).
 
 use crate::app::GlucoseApp;
+use crate::interactions::temps::vu;
 use glucose_core::types::{Annotation, Board, Project};
 use std::collections::{HashMap, HashSet};
 
@@ -67,11 +68,15 @@ fn cycle_de_membranes(b: &Board) -> Option<String> {
 /// **Ce que l'index rend est ce que le document porte** (🐞 419) : hors d'un geste, chaque texte et chaque photo du tableau
 /// regardé se retrouve à sa place. Un texte que l'index ignore n'est ni posé ni remplacé par ses barres, et sa lueur, qui se
 /// lit dans le document, reste seule à l'écran.
+///
+/// Le document est **celui que l'écran montre** : dans la Time Machine, l'instant regardé, et non le présent, qui garde sa
+/// version pendant qu'un autre tableau lui est prêté à chaque instant (🐞 426).
 pub(super) fn un_noeud_que_l_index_perd(app: &mut GlucoseApp) -> Option<String> {
-    if app.store.in_live_edit() || app.renderer.focus.membrane().is_some() {
+    let store = vu(&app.store, &app.disque.voyage);
+    if store.in_live_edit() || app.renderer.focus.membrane().is_some() {
         return None;
     }
-    let board = app.store.active_board()?;
+    let board = store.active_board()?;
     let debut = board.images.len();
     let photos = (board.images.iter().enumerate()).map(|(i, p)| (i, p.id.clone(), p.rect()));
     let textes = (board.annotations.iter().enumerate())
@@ -80,7 +85,7 @@ pub(super) fn un_noeud_que_l_index_perd(app: &mut GlucoseApp) -> Option<String> 
     let noeuds: Vec<_> = photos.chain(textes).collect();
     noeuds.into_iter().find_map(|(rang, id, r)| {
         let zone = (r.left, r.top, r.right(), r.bottom());
-        let rangs = app.renderer.rangs_du_present(&app.store, zone);
+        let rangs = app.renderer.rangs_du_present(store, zone);
         (!rangs.contains(&(rang as u32)))
             .then(|| format!("« {id} » (rang {rang}) absent de l'index"))
     })
@@ -128,4 +133,48 @@ fn singe_230_un_cycle_de_membranes_est_incoherent() {
         b.annotations.push(m);
     }
     assert!(incoherence(&p).is_some_and(|d| d.contains("tournent en rond")));
+}
+
+/// **La frise de la Time Machine se parcourt, et chaque instant montre ses nœuds** (🐞 426) : l'onglet ouvert ici est né
+/// après eux, le tableau d'avant lui est donc prêté au présent. La garde lisait le présent, que l'écran ne montre pas.
+#[test]
+fn bug_426_chaque_instant_parcouru_montre_ses_noeuds() {
+    use super::gestes_tests::Geste as G;
+    use crate::commandes::Commande;
+    let commande =
+        |c: Commande| G::Commande(Commande::toutes().iter().position(|t| *t == c).unwrap());
+    let mut app = GlucoseApp::new();
+    let gestes = [
+        G::Deposer(169, 264),
+        commande(Commande::TimeMachine),
+        commande(Commande::NouvelOnglet),
+        G::Aller(17.2, 144.3),
+        G::Appuyer(winit::event::MouseButton::Left),
+        G::Aller(104.5, 64.6),
+    ];
+    let mut instants = Vec::new();
+    for g in gestes {
+        g.jouer(&mut app);
+        assert_eq!(un_noeud_que_l_index_perd(&mut app), None, "{g:?}");
+        if app.disque.voyage.is_some() {
+            let photos = app.vu().active_board().map(|b| b.images.len());
+            instants.push((app.store.version, photos));
+            if let Some(d) = std::env::var_os("GLUCOSE_SINGE_PNG") {
+                app.pixmap = None;
+                app.une_image_sans_fenetre((1000, 700));
+                let nom = format!("passe-{}.png", photos.unwrap_or(9));
+                app.pixmap
+                    .as_ref()
+                    .unwrap()
+                    .save_png(std::path::Path::new(&d).join(nom))
+                    .unwrap();
+            }
+        }
+    }
+    let version = app.store.version;
+    assert_eq!(
+        instants,
+        [(version, Some(0)), (version, Some(1))],
+        "deux instants du passé, sous une seule version du présent"
+    );
 }

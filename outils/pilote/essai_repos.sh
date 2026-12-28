@@ -12,7 +12,7 @@ D=$(realpath -m "$1"); exe=${2:-$(cd "$(dirname "$0")/../.." && pwd)/target/essa
 [ -e "$D" ] && { echo "$D existe déjà : un dossier neuf" >&2; exit 2; }
 ici=$(cd "$(dirname "$0")" && pwd); P=$ici/piloter.sh; mkdir -p "$D"
 shift; [ $# -gt 0 ] && shift
-[ $# -gt 0 ] || set -- rien saisie palette question message minuteur gif ${PARTAGE_PAR:+partage}
+[ $# -gt 0 ] || set -- rien glisse saisie palette question message minuteur gif ${PARTAGE_PAR:+partage}
 SECONDES=${SECONDES_DE_REPOS:-10}
 
 # L'état : ses gestes, puis ce qu'il a à faire par seconde — un curseur clignote deux fois, le minuteur avance d'une
@@ -21,6 +21,10 @@ palette() { G ctrlmaj p; sleep 1.2; }
 poser() {
   case $1 in
     rien) echeances=0 ;;
+    # La vue lâchée sur un demi-pixel tout juste : elle sautait d'un pixel à chaque image, sans fin (🐞 424).
+    glisse) G touche t; sleep 0.5; G clic 1300 700; sleep 0.8; G taper un; G touche Escape; sleep 0.5; G clic 700 800; sleep 0.5
+            G aller-juste 700 800; sleep 0.3; G milieu-presser; sleep 0.3; G aller-juste 720 800; sleep 0.3
+            G aller-juste 740.5 830.5; sleep 0.3; G milieu-relacher; echeances=0 ;;
     saisie) G touche t; sleep 1; G clic 1300 700; sleep 1; G taper court; echeances=2 ;;
     palette) palette; echeances=2 ;;
     question) palette; G taper "enregistrer sous"; sleep 0.8; G touche Return; echeances=2 ;;

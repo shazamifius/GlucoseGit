@@ -193,6 +193,41 @@ fn un_glisser_avance_par_pixels_entiers_sans_s_ecarter_de_la_main() {
     );
 }
 
+/// **Main immobile, aucune image ne bouge** (🐞 424), quel que soit le reste : toutes les fractions
+/// de 1/256 de pixel, dans les deux sens, sur les deux axes. Un reste d'un demi tout juste faisait
+/// sauter la vue d'un pixel à chaque image, sans fin.
+#[test]
+fn bug_424_main_immobile_aucun_reste_ne_fait_bouger_la_vue() {
+    for f in -512..=512 {
+        let part = f64::from(f) / 256.0;
+        for (dx, dy) in [(part, 0.0), (0.0, part), (part, -part)] {
+            let mut elan = Elan::default();
+            let t = Instant::now();
+            elan.placer_pan(dx, dy);
+            elan.avancer(t + IMAGE, IMAGE, DIAGONALE);
+            for n in 2..6 {
+                let montre = elan.avancer(t + IMAGE * n, IMAGE, DIAGONALE);
+                assert_eq!(montre, None, "demandé ({dx}, {dy}), image {n}");
+                assert!(!elan.bouge(), "demandé ({dx}, {dy}) : la boucle s'endort");
+            }
+        }
+    }
+}
+
+/// **Un reste sur un axe ne bouge pas quand la main tire sur l'autre** (🐞 424).
+#[test]
+fn bug_424_un_glisser_vertical_ne_tremble_pas_de_cote() {
+    let mut elan = Elan::default();
+    let t = Instant::now();
+    elan.placer_pan(10.5, 0.0);
+    elan.avancer(t + IMAGE, IMAGE, DIAGONALE);
+    for n in 2..40 {
+        elan.placer_pan(0.0, 3.0);
+        let montre = elan.avancer(t + IMAGE * n, IMAGE, DIAGONALE);
+        assert_eq!(montre.map(|m| m.pan), Some((0.0, 3.0)), "image {n}");
+    }
+}
+
 /// **La souris arrête net la glissade du doigt**, comme un nouveau geste du doigt le fait :
 /// la glissade était une prédiction, la souris vient de dire autre chose.
 #[test]

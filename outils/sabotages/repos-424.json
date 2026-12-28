@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "424 — un demi-pixel tout juste s'arrondit loin de zéro",
+  "fichier": "crates/glucose-desktop/src/interactions/elan.rs",
+  "avant": "    (du.abs() - 0.5).ceil().max(0.0).copysign(du)\n",
+  "apres": "    du.round()\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_424"
+  ]
+ },
+ {
+  "nom": "424 — la vue ne bouge que par pixels entiers vers zéro : elle s'écarte de la main",
+  "fichier": "crates/glucose-desktop/src/interactions/elan.rs",
+  "avant": "    (du.abs() - 0.5).ceil().max(0.0).copysign(du)\n",
+  "apres": "    du.trunc()\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "elan"
+  ]
+ },
+ {
+  "nom": "426 — la garde lit le présent, pas ce que l'écran montre",
+  "fichier": "crates/glucose-desktop/src/singe_tests/coherence_tests.rs",
+  "avant": "    let store = vu(&app.store, &app.disque.voyage);\n",
+  "apres": "    let store = &app.store;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_426"
+  ]
+ }
+]
