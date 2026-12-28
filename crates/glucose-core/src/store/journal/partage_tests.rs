@@ -382,3 +382,24 @@ fn partage_1_les_bouts_qui_suivent_un_deplacement_se_relisent_un_a_un() {
     let relu = lire_partage(&mut r, crate::persist::DOCUMENT_VERSION).expect("se relit");
     assert_eq!(relu, partage);
 }
+
+/// **Un déplacement qui ne trouve plus rien à déplacer n'est pas un geste** (🐞 429) : vide, il s'écrivait dans l'histoire.
+#[test]
+fn partage_1_deplacer_ce_qui_n_est_plus_la_ne_fait_rien() {
+    let (mut ici, mut la_bas) = (depart(), depart());
+    let part = faire(
+        &mut ici,
+        &geste(vec![Edit::Translation {
+            board: "main".into(),
+            delta: (5.0, 0.0),
+            images: vec![1],
+            annotations: Vec::new(),
+            folders: Vec::new(),
+            bouts: Vec::new(),
+        }]),
+    );
+    la_bas.boards[0].images.remove(1);
+    let avant = la_bas.clone();
+    assert!(part.appliquer(&mut la_bas).realisee.is_empty());
+    assert_eq!(la_bas, avant);
+}

@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "429 : un déplacement vide est un geste",
+  "fichier": "crates/glucose-core/src/store/journal/partage.rs",
+  "avant": "(!rien || !bouts.is_empty()).then(",
+  "apres": "(rien || !rien || !bouts.is_empty()).then(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partage_1_deplacer_ce_qui"
+  ]
+ },
+ {
+  "nom": "429 : une place compte comme des mots",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "self.a_montrer |= en_apporte(&fait.realisee);",
+  "apres": "self.a_montrer |= !fait.realisee.is_empty();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_26"
+  ]
+ },
+ {
+  "nom": "429 : en route, une place compte comme des mots",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "is_none_or(|d| en_apporte(&d))",
+  "apres": "is_none_or(|d| !d.is_empty())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_26"
+  ]
+ },
+ {
+  "nom": "429 : des mots neufs ne se montrent plus",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "|| sont_neufs(&c.ecrit, &c.lu)",
+  "apres": "|| (false && sont_neufs(&c.ecrit, &c.lu))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_26"
+  ]
+ },
+ {
+  "nom": "429 : un nœud né là ne se montre plus",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "(c.pose && !c.retire) ||",
+  "apres": "(false && c.pose && !c.retire) ||",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_18"
+  ]
+ }
+]

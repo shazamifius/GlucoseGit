@@ -192,9 +192,9 @@ impl GestePartage {
                 EditionPartagee::Deplacement(d) => {
                     let realise = projet
                         .boards
-                        .iter_mut()
+                        .iter()
                         .find(|b| b.id == d.board)
-                        .map(|t| d.realiser(t));
+                        .and_then(|t| d.realiser(t));
                     // Une seule façon de déplacer : la loi du journal, aux rangs de l'instant.
                     realise.filter(|e| e.apply(projet))
                 }
@@ -529,8 +529,9 @@ fn ordonner(tableaux: &mut [Board], ordre: &[String]) {
 
 impl Deplacement {
     /// Le déplacement réalisé : chaque élément retrouvé par son nom, à son rang de l'instant ; un
-    /// absent est passé.
-    fn realiser(&self, t: &Board) -> Edit {
+    /// absent est passé. **Tous absents, il ne s'est rien passé** : un déplacement vide comptait pour un changement, et chaque
+    /// nœud bougé par un autre reposait, puis retirait, tout ce qu'on avait supprimé du même tableau (🐞 429).
+    fn realiser(&self, t: &Board) -> Option<Edit> {
         let rangs = |noms: &[String], ids: &mut dyn Iterator<Item = &str>| -> Vec<u32> {
             ids.enumerate()
                 .filter(|(_, id)| noms.iter().any(|n| n == id))
@@ -552,14 +553,15 @@ impl Deplacement {
                 Some((i as u32, *q))
             })
             .collect();
-        Edit::Translation {
+        let rien = images.is_empty() && annotations.is_empty() && folders.is_empty();
+        (!rien || !bouts.is_empty()).then(|| Edit::Translation {
             board: t.id.clone(),
             delta: self.delta,
             images,
             annotations,
             folders,
             bouts,
-        }
+        })
     }
 }
 

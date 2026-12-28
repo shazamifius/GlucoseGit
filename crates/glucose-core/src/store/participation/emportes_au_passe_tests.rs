@@ -240,6 +240,89 @@ fn emporte_23_chacun_apporte_ses_mots_sous_son_nom() {
     }
 }
 
+/// **Alice déplace le voisin, et rien de ce que Bob a retiré ne se repose** (🐞 429) : son histoire dit le retrait, puis ce
+/// déplacement. Chez lui, un même texte s'était posé et retiré cinquante fois en deux heures.
+#[test]
+fn emporte_25_deplacer_le_voisin_ne_repose_rien() {
+    for quand in TOUS_LES_QUANDS {
+        let (mut salle, mut alice, mut bob, b) = avec_un_onglet();
+        let (_, etats) = croiser(
+            (&mut salle, &mut alice, &mut bob),
+            quand,
+            &|s| {
+                s.select_annotation("deux".into(), false);
+                s.move_selected(&b, 10.0, 5.0);
+            },
+            &|s| s.remove_annotations(&b, &["un"]),
+        );
+        assert_eq!(departs(&etats, &b), 1, "{quand:?}");
+        assert_eq!(
+            etats.len(),
+            3,
+            "le retrait, le déplacement, et rien d'autre, {quand:?}"
+        );
+    }
+}
+
+/// **Le nœud retiré, déplacé là-bas pendant ce temps, reste parti** (🐞 429) : seuls des mots le montrent un instant. Trois retours de
+/// suite n'ajoutent rien non plus ; avec un mot, il se montre une fois, et une seule.
+#[test]
+fn emporte_26_deplace_la_bas_un_noeud_retire_n_ajoute_rien_a_l_histoire() {
+    for quand in TOUS_LES_QUANDS {
+        for des_mots in [false, true] {
+            let (mut salle, mut alice, mut bob, b) = avec_un_onglet();
+            let (_, etats) = croiser(
+                (&mut salle, &mut alice, &mut bob),
+                quand,
+                &|s| {
+                    s.select_annotation("un".into(), false);
+                    s.move_selected(&b, 10.0, 5.0);
+                    if des_mots {
+                        recrire(s, &b, "un", "un d'Alice");
+                    }
+                },
+                &|s| s.remove_annotations(&b, &["un"]),
+            );
+            assert_eq!(departs(&etats, &b), 1 + usize::from(des_mots), "{quand:?}");
+            for cle in ["k9", "k10", "k11"] {
+                let vu = salle.lettres.len();
+                bob = ferme(&bob);
+                let revenu = bob.project.clone();
+                poser(&mut alice, &b, cle, cle);
+                salle.poster(&mut alice);
+                rentrer(&salle, &mut bob, vu, cle);
+                let (_, etats) = son_histoire(&mut bob, revenu);
+                assert_eq!(departs(&etats, &b), 0, "{quand:?}");
+            }
+        }
+    }
+}
+
+/// Combien de fois « un » s'en va d'un geste à l'autre : son retrait, puis chaque instant où il s'est montré. S'il revient à la fin,
+/// c'est qu'Alice y rend ses mots (🐞 410).
+fn departs(etats: &[Project], b: &str) -> usize {
+    let la = |p: &Project| {
+        let b = p.boards.iter().find(|x| x.id == b);
+        b.is_some_and(|b| b.annotation("un").is_some())
+    };
+    etats.windows(2).filter(|w| la(&w[0]) && !la(&w[1])).count()
+}
+
+/// Ce qui est écrit, sans la place ni la durée.
+fn mots_de(s: &Store) -> Vec<String> {
+    let mut tout = Vec::new();
+    for b in &s.project.boards {
+        let notes = b.annotations.iter();
+        tout.extend(notes.map(|a| format!("{{ id: \"{}\" {:?}", a.id(), a.own_text())));
+        tout.extend(b.panels.iter().map(|c| {
+            let mots = (&c.storyboard, &c.description, &c.textes);
+            format!("{{ id: \"{}\" {mots:?}", c.id)
+        }));
+    }
+    tout.sort();
+    tout
+}
+
 /// **Au hasard : supprimer, fermer, puis rendre par la Time Machine ne change rien**, quoi que chacun ait écrit, et quoi que Bob
 /// supprime. Le moment rendu est le dernier où c'était encore là.
 #[test]
@@ -304,8 +387,11 @@ fn emporte_20_au_hasard_ferme_puis_rendu_ne_change_rien() {
             _ => l.contains(&format!("{{ id: \"{texte}\"")),
         };
         let compare = |l: &String| dernier > 0 || du_retire(l);
-        let garde =
-            |s: &Store| -> Vec<String> { contenus(s).into_iter().filter(compare).collect() };
+        // Sans mots neufs, aucun instant : seule une place ou une durée a pu changer, et l'histoire garde celle d'avant (🐞 429).
+        let garde = |s: &Store| -> Vec<String> {
+            let tout = if dernier > 0 { contenus(s) } else { mots_de(s) };
+            tout.into_iter().filter(compare).collect()
+        };
         assert!(!garde(&sans).is_empty(), "rien à comparer");
         assert_eq!(garde(&bob), garde(&sans));
     }

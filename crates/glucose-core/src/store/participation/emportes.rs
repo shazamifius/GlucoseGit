@@ -9,8 +9,10 @@
 //! **Deux fois** : en le reposant, pour ce qui est déjà arrivé ; au retour de la lettre qui le repose, pour ce que la salle a mis
 //! avant elle.
 
+use super::mes_mots::en_apporte;
 use super::portes::portes_de;
 use super::EnAttente;
+use crate::store::journal::difference;
 use crate::store::journal::fusion_projet::fondre_le_document;
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
 use crate::store::journal::reste_ici::tableaux_d_ici;
@@ -41,7 +43,7 @@ pub(super) struct Emporte {
     /// Qui l'a retiré, et ce qui remet tout comme avant ce retrait, rideaux compris.
     main: Main,
     defait: GestePartage,
-    /// Un autre vient d'y écrire, et mon histoire ne le montre pas encore.
+    /// Un autre vient d'y écrire des mots, ou d'y poser un nœud, et mon histoire ne le montre pas encore.
     a_montrer: bool,
 }
 
@@ -264,7 +266,7 @@ impl Emporte {
         let part = self.sa_part(geste);
         if !part.editions.is_empty() {
             let fait = part.appliquer_sans_balai(&mut self.vrai);
-            self.a_montrer |= !fait.realisee.is_empty();
+            self.a_montrer |= en_apporte(&fait.realisee);
         }
     }
 
@@ -368,7 +370,7 @@ impl Emportes {
             let attend = file.iter().any(|(id, ..)| *id == e.retire);
             if let Some(pose) = poses.get(&e.retire).filter(|_| attend) {
                 let vrai = sans_les_rideaux(retire(pose, &|place| e.noeuds.contains(place)));
-                e.a_montrer |= vrai != e.vrai;
+                e.a_montrer |= difference(&e.vrai, &vrai).is_none_or(|d| en_apporte(&d));
                 e.vrai = vrai;
                 continue;
             }

@@ -32,8 +32,8 @@
  {
   "nom": "411 : des mots neufs partent avec le nœud",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "|lu| *lu == mots(a))",
-  "apres": "|lu| *lu == mots(a) || true)",
+  "avant": "|lu| !sont_neufs(&mots(a), lu))",
+  "apres": "|lu| !sont_neufs(&mots(a), lu) || true)",
   "cmd": [
    "cargo",
    "test",

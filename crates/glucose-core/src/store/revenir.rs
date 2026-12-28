@@ -19,7 +19,7 @@ use super::journal::fusion_projet::{fondre_le_document, sans_ancetre};
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Main, Slot};
-use super::participation::mes_mots::mots;
+use super::participation::mes_mots::{mots, sont_neufs};
 use super::Store;
 use crate::types::{Annotation, Board, BoardImage, Project};
 pub use ecarts::Touches;
@@ -342,7 +342,7 @@ fn sans_mots_neufs<'a>(ancetre: &Project, ici: &'a Project, la_bas: &Project) ->
         let reste =
             |id: &str| reste.is_some_and(|r| r.image(id).is_some() || r.annotation(id).is_some());
         let tus = (b.annotations.iter())
-            .filter(|a| lus.get(a.id()).is_some_and(|lu| *lu == mots(a)))
+            .filter(|a| lus.get(a.id()).is_some_and(|lu| !sont_neufs(&mots(a), lu)))
             .map(Annotation::id);
         let photos = b.images.iter().map(|i| i.id.as_str());
         partis.extend(tus.chain(photos).filter(|id| !reste(id)));

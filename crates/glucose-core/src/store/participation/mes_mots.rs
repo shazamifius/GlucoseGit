@@ -115,6 +115,24 @@ pub(super) fn mots_de_la_case(c: &StoryboardPanel) -> String {
     lignes.join("\n")
 }
 
+/// **Seuls des mots neufs font revenir ce qui est retiré** (🐞 411, 429) : écrits là, et pas ceux que lisait qui a retiré. Déplacé,
+/// recoloré ou agrandi, un nœud reste parti. La loi du direct, du retour d'une absence, et de ce que la Time Machine montre.
+pub(in crate::store) fn sont_neufs(mots: &Option<String>, lus: &Option<String>) -> bool {
+    mots.as_ref().is_some_and(|m| !m.trim().is_empty()) && mots != lus
+}
+
+/// **Ce geste réalisé apporte-t-il de quoi faire revenir ce qu'il touche ?** Des mots neufs, ou un nœud né là, que rien d'autre ne
+/// garde.
+pub(super) fn en_apporte(faite: &Transaction) -> bool {
+    faite.edits.iter().any(|e| match e {
+        Edit::Image { slot, .. } => slot.before.is_none(),
+        Edit::Folder { slot, .. } => slot.before.is_none(),
+        Edit::Storyboard { slot, .. } => slot.before.is_none(),
+        Edit::Board { slot } => slot.before.is_none(),
+        e => texte_change(e).is_some_and(|c| (c.pose && !c.retire) || sont_neufs(&c.ecrit, &c.lu)),
+    })
+}
+
 /// Les mots de ce nœud : un texte, un pense-bête, le titre d'une membrane, ou le mot d'une flèche.
 pub(in crate::store) fn mots(a: &Annotation) -> Option<String> {
     match a {
@@ -151,6 +169,10 @@ fn change_de_texte(e: &EditionPartagee) -> Option<Change<'_>> {
     let EditionPartagee::Telle(e) = e else {
         return None;
     };
+    texte_change(e)
+}
+
+fn texte_change(e: &Edit) -> Option<Change<'_>> {
     let (id, lu, ecrit, textes, pose, retire) = match e {
         Edit::Annotation { slot, .. } => {
             let (avant, apres) = (slot.before.as_deref(), slot.after.as_deref());
@@ -345,8 +367,7 @@ fn non_lu(
     par: &Main,
 ) -> Option<NonLu> {
     let (tableau, quoi) = Quoi::chercher(projet, id)?;
-    let miens = quoi.mots().filter(|m| !m.trim().is_empty());
-    (miens.is_some() && miens != lu).then(|| NonLu {
+    sont_neufs(&quoi.mots(), &lu).then(|| NonLu {
         tableau,
         quoi,
         lu,

@@ -2,8 +2,8 @@
  {
   "nom": "410 : retiré en connaissance de cause, il revient",
   "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
-  "avant": "(miens.is_some() && miens != lu).then",
-  "apres": "miens.is_some().then",
+  "avant": "sont_neufs(&quoi.mots(), &lu).then",
+  "apres": "sont_neufs(&quoi.mots(), &None).then",
   "cmd": [
    "cargo",
    "test",
@@ -167,8 +167,8 @@
  {
   "nom": "410 : vidé, il revient quand même",
   "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
-  "avant": "quoi.mots().filter(|m| !m.trim().is_empty())",
-  "apres": "quoi.mots()",
+  "avant": "mots.as_ref().is_some_and(|m| !m.trim().is_empty()) && mots != lus",
+  "apres": "mots.is_some() && mots != lus",
   "cmd": [
    "cargo",
    "test",
