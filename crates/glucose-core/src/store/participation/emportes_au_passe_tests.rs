@@ -2,9 +2,10 @@
 
 use super::*;
 use crate::store::journal::{Ecrit, Main};
+use crate::store::participation::emportes::y_est;
 use crate::store::participation::partager_tests::a_alice;
 use crate::store::participation::retour_tests::{ferme, rentrer};
-use crate::types::Project;
+use crate::types::{BoardImage, Project};
 
 /// Ce que l'histoire de Bob a gagné, et le document après chacun de ces gestes, celui d'avant d'abord.
 fn son_histoire(bob: &mut Store, avant: Project) -> (Vec<Ecrit>, Vec<Project>) {
@@ -294,6 +295,78 @@ fn emporte_26_deplace_la_bas_un_noeud_retire_n_ajoute_rien_a_l_histoire() {
                 let (_, etats) = son_histoire(&mut bob, revenu);
                 assert_eq!(departs(&etats, &b), 0, "{quand:?}");
             }
+        }
+    }
+}
+
+/// Ce tableau porte ce nœud, dans ce document.
+fn le_porte(p: &Project, b: &str, id: &str) -> bool {
+    p.boards.iter().any(|x| x.id == b && y_est(x, id))
+}
+
+/// **Un nœud neuf sans un mot, posé dans un onglet que Bob supprime, se montre une fois** (🐞 429) : il n'existerait plus nulle part.
+/// Trois retours de suite n'ajoutent rien.
+#[test]
+fn emporte_27_un_noeud_neuf_sans_mots_se_montre_une_fois() {
+    let poses: [fn(&mut Store, &str); 2] = [
+        |s, b| s.add_annotation(b, Annotation::membrane("vide", 900.0, 900.0, 400.0, 300.0)),
+        |s, b| s.add_image(b, BoardImage::new("vide", 900.0, 900.0, 40.0, 30.0)),
+    ];
+    for quand in TOUS_LES_QUANDS {
+        for pose in poses {
+            let (mut salle, mut alice, mut bob, b) = avec_un_onglet();
+            let (_, etats) = croiser(
+                (&mut salle, &mut alice, &mut bob),
+                quand,
+                &|s| pose(s, &b),
+                &|s| assert!(s.try_remove_board(&b).is_ok()),
+            );
+            let combien =
+                |etats: &[Project]| etats.iter().filter(|p| le_porte(p, &b, "vide")).count();
+            assert_eq!(combien(&etats), 1, "{quand:?}");
+            let ailleurs = alice.project.boards[0].id.clone();
+            for cle in ["k9", "k10", "k11"] {
+                let vu = salle.lettres.len();
+                bob = ferme(&bob);
+                let revenu = bob.project.clone();
+                poser(&mut alice, &ailleurs, cle, cle);
+                salle.poster(&mut alice);
+                rentrer(&salle, &mut bob, vu, cle);
+                let (_, etats) = son_histoire(&mut bob, revenu);
+                assert_eq!(combien(&etats), 0, "{quand:?}, {cle}");
+            }
+        }
+    }
+}
+
+/// **Rangé dans l'onglet que Bob supprime, un nœud n'est pas neuf** : l'histoire l'a montré d'où il venait. Récrit là, il l'est.
+#[test]
+fn emporte_28_un_noeud_qui_change_d_onglet_n_est_pas_neuf() {
+    for quand in TOUS_LES_QUANDS {
+        for des_mots in [false, true] {
+            let (mut salle, mut alice, mut bob) = depart();
+            let ici = alice.project.boards[0].id.clone();
+            poser(&mut alice, &ici, "range", "range");
+            // Loin du texte : un dossier prend ce qu'il couvre en naissant.
+            let mut dossier = CanvasFolder::new("d".to_string(), "D", "");
+            dossier.x = 5000.0;
+            alice.create_folder(&ici, dossier);
+            let b = alice.project.boards[0].folders[0].child_board_id.clone();
+            let (_, etats) = croiser(
+                (&mut salle, &mut alice, &mut bob),
+                quand,
+                &|s| {
+                    assert!(s.ranger_dans_un_dossier(&ici, "d", &["range"]).is_ok());
+                    if des_mots {
+                        recrire(s, &b, "range", "range, et des mots");
+                    }
+                },
+                &|s| s.remove_folders(&ici, &["d"]),
+            );
+            assert!(!le_porte(&bob.project, &b, "range"), "{quand:?}");
+            assert!(etats.iter().any(|p| le_porte(p, &ici, "range")));
+            let la = etats.iter().filter(|p| le_porte(p, &b, "range")).count();
+            assert_eq!(la, usize::from(des_mots), "{quand:?}");
         }
     }
 }

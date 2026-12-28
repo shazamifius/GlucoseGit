@@ -304,5 +304,22 @@ fn refus_398_une_lectrice_revient_ses_rideaux_restent_le_reste_est_a_la_salle() 
     assert_eq!(salle.lettres.len(), lettres, "une lectrice n'envoie rien");
 }
 
+/// **Refusée, rien de ce qui attendait ne part plus** : une lettre postée après coup dirait à la salle ce qu'elle vient de refuser.
+#[test]
+fn refus_398_ce_qui_attendait_ne_part_plus() {
+    let (_, mut alice, _) = super::super::tests::depart();
+    alice.update_image("main", "a", |i| i.x = 77.0);
+    alice.partager_les_gestes();
+    let attendaient = alice.partage.as_ref().map(|p| p.sortants.len());
+    assert_eq!(attendaient, Some(1), "un geste attend");
+    alice.la_salle_refuse_d_ecrire();
+    assert!(alice.prendre_les_sortants().is_empty(), "rien ne part");
+    // Elle lit, dès maintenant : ce qu'elle ferait avant d'être revenue ne part pas non plus.
+    assert!(alice.lecteur());
+    alice.update_image("main", "a", |i| i.x = 99.0);
+    alice.partager_les_gestes();
+    assert!(alice.prendre_les_sortants().is_empty(), "ni ensuite");
+}
+
 #[path = "participation_ecart_enclos_tests.rs"]
 mod enclos;

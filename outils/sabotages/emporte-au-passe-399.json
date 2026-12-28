@@ -2,7 +2,7 @@
  {
   "nom": "les mots arrivés après ma lettre ne se montrent pas",
   "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
-  "avant": "self.a_montrer |= en_apporte(&fait.realisee);",
+  "avant": "self.a_montrer |= en_apporte(&fait.realisee, &partis(std::slice::from_ref(geste)));",
   "apres": "self.a_montrer |= false;",
   "cmd": [
    "cargo",
@@ -17,8 +17,8 @@
  {
   "nom": "les mots numérotés avant ma lettre ne se montrent pas",
   "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
-  "avant": "e.a_montrer |= difference(&e.vrai, &vrai).is_none_or(|d| en_apporte(&d));",
-  "apres": "e.a_montrer |= false;",
+  "avant": "difference(&e.vrai, &vrai).is_none_or(|d| en_apporte(&d, &partis(gestes)));",
+  "apres": "false;",
   "cmd": [
    "cargo",
    "test",

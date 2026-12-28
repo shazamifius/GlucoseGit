@@ -9,7 +9,7 @@
 //! **Deux fois** : en le reposant, pour ce qui est déjà arrivé ; au retour de la lettre qui le repose, pour ce que la salle a mis
 //! avant elle.
 
-use super::mes_mots::en_apporte;
+use super::mes_mots::{lus_et_ecrits, sont_neufs};
 use super::portes::portes_de;
 use super::EnAttente;
 use crate::store::journal::difference;
@@ -79,6 +79,39 @@ fn case(e: &Edit) -> Option<(Place, bool, bool)> {
     };
     let id = avant.or(apres)?.to_string();
     Some(((board.clone(), id), avant.is_some(), apres.is_some()))
+}
+
+/// Les nœuds que des gestes prennent quelque part, et les mots qu'ils y avaient.
+type Partis = HashMap<String, Option<String>>;
+
+fn partis(gestes: &[GestePartage]) -> Partis {
+    let editions = gestes.iter().flat_map(|g| &g.editions);
+    let parti = editions.filter_map(|e| match e {
+        EditionPartagee::Telle(e) => match case(e)? {
+            ((_, id), true, false) => Some((id, lus_et_ecrits(e).0)),
+            _ => None,
+        },
+        EditionPartagee::Deplacement(_) => None,
+    });
+    parti.collect()
+}
+
+/// **Se garde ce qui n'existerait plus nulle part** (🐞 429) : des mots neufs, ou un nœud neuf. Rangé là depuis un autre onglet, il
+/// n'est pas neuf : l'histoire l'a montré où il était.
+fn en_apporte(faite: &Transaction, partis: &Partis) -> bool {
+    faite.edits.iter().any(|e| {
+        if let Edit::Board { slot } = e {
+            return slot.before.is_none();
+        }
+        let Some(((_, id), avant, apres)) = case(e) else {
+            return false;
+        };
+        let (lus, ecrits) = lus_et_ecrits(e);
+        match partis.get(&id).filter(|_| !avant) {
+            Some(ailleurs) => sont_neufs(&ecrits, ailleurs),
+            None => (apres && !avant) || sont_neufs(&ecrits, &lus),
+        }
+    })
 }
 
 /// Le tableau de ce nom dans ce petit document, né s'il n'y est pas.
@@ -266,7 +299,7 @@ impl Emporte {
         let part = self.sa_part(geste);
         if !part.editions.is_empty() {
             let fait = part.appliquer_sans_balai(&mut self.vrai);
-            self.a_montrer |= en_apporte(&fait.realisee);
+            self.a_montrer |= en_apporte(&fait.realisee, &partis(std::slice::from_ref(geste)));
         }
     }
 
@@ -370,7 +403,8 @@ impl Emportes {
             let attend = file.iter().any(|(id, ..)| *id == e.retire);
             if let Some(pose) = poses.get(&e.retire).filter(|_| attend) {
                 let vrai = sans_les_rideaux(retire(pose, &|place| e.noeuds.contains(place)));
-                e.a_montrer |= difference(&e.vrai, &vrai).is_none_or(|d| en_apporte(&d));
+                e.a_montrer |=
+                    difference(&e.vrai, &vrai).is_none_or(|d| en_apporte(&d, &partis(gestes)));
                 e.vrai = vrai;
                 continue;
             }

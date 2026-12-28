@@ -121,16 +121,9 @@ pub(in crate::store) fn sont_neufs(mots: &Option<String>, lus: &Option<String>) 
     mots.as_ref().is_some_and(|m| !m.trim().is_empty()) && mots != lus
 }
 
-/// **Ce geste réalisé apporte-t-il de quoi faire revenir ce qu'il touche ?** Des mots neufs, ou un nœud né là, que rien d'autre ne
-/// garde.
-pub(super) fn en_apporte(faite: &Transaction) -> bool {
-    faite.edits.iter().any(|e| match e {
-        Edit::Image { slot, .. } => slot.before.is_none(),
-        Edit::Folder { slot, .. } => slot.before.is_none(),
-        Edit::Storyboard { slot, .. } => slot.before.is_none(),
-        Edit::Board { slot } => slot.before.is_none(),
-        e => texte_change(e).is_some_and(|c| (c.pose && !c.retire) || sont_neufs(&c.ecrit, &c.lu)),
-    })
+/// Les mots que cette édition trouve dans un nœud, et ceux qu'elle y laisse.
+pub(super) fn lus_et_ecrits(e: &Edit) -> (Option<String>, Option<String>) {
+    texte_change(e).map_or((None, None), |c| (c.lu, c.ecrit))
 }
 
 /// Les mots de ce nœud : un texte, un pense-bête, le titre d'une membrane, ou le mot d'une flèche.

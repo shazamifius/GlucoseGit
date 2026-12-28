@@ -17,7 +17,7 @@
  {
   "nom": "429 : une place compte comme des mots",
   "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
-  "avant": "self.a_montrer |= en_apporte(&fait.realisee);",
+  "avant": "self.a_montrer |= en_apporte(&fait.realisee, &partis(std::slice::from_ref(geste)));",
   "apres": "self.a_montrer |= !fait.realisee.is_empty();",
   "cmd": [
    "cargo",
@@ -32,7 +32,7 @@
  {
   "nom": "429 : en route, une place compte comme des mots",
   "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
-  "avant": "is_none_or(|d| en_apporte(&d))",
+  "avant": "is_none_or(|d| en_apporte(&d, &partis(gestes)))",
   "apres": "is_none_or(|d| !d.is_empty())",
   "cmd": [
    "cargo",
@@ -46,9 +46,9 @@
  },
  {
   "nom": "429 : des mots neufs ne se montrent plus",
-  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
-  "avant": "|| sont_neufs(&c.ecrit, &c.lu)",
-  "apres": "|| (false && sont_neufs(&c.ecrit, &c.lu))",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "|| sont_neufs(&ecrits, &lus)",
+  "apres": "|| (false && sont_neufs(&ecrits, &lus))",
   "cmd": [
    "cargo",
    "test",
@@ -61,9 +61,9 @@
  },
  {
   "nom": "429 : un nœud né là ne se montre plus",
-  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
-  "avant": "(c.pose && !c.retire) ||",
-  "apres": "(false && c.pose && !c.retire) ||",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "(apres && !avant) ||",
+  "apres": "(false && apres && !avant) ||",
   "cmd": [
    "cargo",
    "test",
@@ -71,7 +71,37 @@
    "glucose-core",
    "--lib",
    "--",
-   "emporte_18"
+   "emporte_27"
+  ]
+ },
+ {
+  "nom": "429 : rangé là, un nœud passe pour neuf",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": ".filter(|_| !avant)",
+  "apres": ".filter(|_| false && !avant)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_28"
+  ]
+ },
+ {
+  "nom": "429 : récrit après avoir changé d'onglet, il ne se montre plus",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "Some(ailleurs) => sont_neufs(&ecrits, ailleurs)",
+  "apres": "Some(ailleurs) => false && sont_neufs(&ecrits, ailleurs)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_28"
   ]
  }
 ]
