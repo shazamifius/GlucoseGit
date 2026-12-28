@@ -125,6 +125,11 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Glucose sur un Mac, à la main.** Des machines l'ont ouvert, y ont écrit et l'ont rouvert, sur macOS 15 et 26. Personne n'a
   encore fait les trois pas de la première ouverture, ni touché le pavé.
   *En attendant* : gardez une copie de vos documents importants, et dites-nous ce que vous voyez.
+- **Un Mac à puce Intel, sous macOS 26, peut rester plusieurs minutes sans rien montrer.** Seulement si Glucose s'est arrêté net
+  la fois d'avant et qu'une version neuve existe : il la propose avant d'ouvrir sa fenêtre, et macOS peut mettre plusieurs
+  minutes à montrer cette question, ou ne pas la montrer. Le forcer à quitter puis le rouvrir la repose. Vu sur un Mac d'essai.
+  *En attendant* : téléchargez la version neuve depuis la page, et remplacez Glucose dans Applications ; il s'ouvre alors
+  sans rien demander.
 - **Le clavier d'un Mac.** `Cmd`, `Option`, et `Ctrl` avec un clic : seules des épreuves automatiques les ont joués.
   *En attendant* : si un raccourci ne répond pas, le menu du clic droit et la palette font la même chose.
 - **Les vidéos sous Windows et sur Mac.** Seules des épreuves automatiques les y ont jouées.
