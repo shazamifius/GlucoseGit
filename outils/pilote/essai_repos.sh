@@ -17,6 +17,7 @@ SECONDES=${SECONDES_DE_REPOS:-10}
 
 # L'état : ses gestes, puis ce qu'il a à faire par seconde — un curseur clignote deux fois, le minuteur avance d'une
 # seconde, un GIF change de toile. Une échéance vaut au plus cinq éveils et quatre millisecondes ; hors d'elles, cinq millisecondes, la mesure en ayant une de grain.
+# **Une échéance qui ne bat pas fait tomber l'essai** : le bouton du minuteur avait bougé, et l'essai mesurait un repos vide.
 palette() { G ctrlmaj p; sleep 1.2; }
 poser() {
   case $1 in
@@ -26,12 +27,13 @@ poser() {
             G aller-juste 700 800; sleep 0.3; G milieu-presser; sleep 0.3; G aller-juste 720 800; sleep 0.3
             G aller-juste 740.5 830.5; sleep 0.3; G milieu-relacher; echeances=0 ;;
     saisie) G touche t; sleep 1; G clic 1300 700; sleep 1; G taper court; echeances=2 ;;
-    palette) palette; echeances=2 ;;
-    question) palette; G taper "enregistrer sous"; sleep 0.8; G touche Return; echeances=2 ;;
+    # Le curseur de la palette et des questions ne clignote pas.
+    palette) palette; echeances=0 ;;
+    question) palette; G taper "enregistrer sous"; sleep 0.8; G touche Return; echeances=0 ;;
     # Écrire dans le passé se refuse, et le refus reste affiché jusqu'au geste suivant.
     message) G touche t; sleep 0.5; G clic 900 600; sleep 0.8; G taper un; G touche Escape; sleep 0.5; G ctrl h; sleep 1
              G clic 20 152; sleep 1; G touche t; sleep 0.5; G clic 900 800; echeances=0 ;;
-    minuteur) G clic 562 24; sleep 1; G clic 57 213; echeances=1 ;;
+    minuteur) G clic 617 24; sleep 1; G clic 57 213; echeances=1 ;;
     gif) G presse-fichiers "$ici/../../fuzz/graines/image/anime.gif"; G ctrl v; echeances=10 ;;
     # Demande un relais : `PARTAGE_PAR=http://127.0.0.1:8787`, celui de `npx wrangler dev` dans `outils/porte`.
     partage) palette; G taper collaborer; sleep 0.8; G touche Return; sleep 1.5; G touche Return; sleep 2; G touche Return
@@ -56,8 +58,8 @@ jouer() {
   a=$(processeur "$pid"); b=$(eveils "$pid"); sleep "$SECONDES"; c=$(processeur "$pid"); d=$(eveils "$pid")
   G capture "$D/$etat.png" moitie
   awk -v e="$etat" -v ms=$((c - a)) -v n=$((d - b)) -v s="$SECONDES" -v k="$echeances" 'BEGIN {
-    ms /= s; n /= s; bon = (ms <= 5 + 4 * k && n <= 1 + 5 * k)
-    printf "%-9s %7.1f ms/s (au plus %d)   %5.1f éveils/s (au plus %d)   %s\n", e, ms, 5 + 4 * k, n, 1 + 5 * k, bon ? "ok" : "TOMBE"
+    ms /= s; n /= s; parti = (n >= k / 2); bon = (parti && ms <= 5 + 4 * k && n <= 1 + 5 * k)
+    printf "%-9s %7.1f ms/s (au plus %d)   %5.1f éveils/s (au plus %d)   %s\n", e, ms, 5 + 4 * k, n, 1 + 5 * k, bon ? "ok" : parti ? "TOMBE" : "TOMBE : rien ne bat"
     exit !bon }'
 }
 fils=(); mauvais=0
