@@ -80,6 +80,7 @@ fn arrive_1_un_document_partage_se_range_puis_s_ouvre() {
     assert_eq!(ranges(&bac), ["Carnet"], "rangé avant toute réponse");
     assert_eq!(textes(&app), avant, "rien ne se pose sur le canevas");
     assert!(matches!(app.ui.question, Some((_, Suite::OuvrirLeRecu(_)))));
+    crate::interactions::question::tests::entree_n_y_fait_rien(&mut app);
     app.repondre_a_la_question(Some(Reponse::Oui));
     assert_eq!(
         app.project_path,

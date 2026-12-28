@@ -278,6 +278,14 @@ impl GlucoseApp {
         }
     }
 
+    /// **Une IA demande** : la question s'ouvre au milieu de ce qu'on fait, sans réponse en évidence (🐞 433).
+    pub(super) fn montrer_l_acces_demande(&mut self, e: EnCours) {
+        self.montrer_l_acces(e, None);
+        if let Some((question, _)) = &mut self.ui.question {
+            question.venue_seule = true;
+        }
+    }
+
     /// **Montre où l'on en est**, l'évidence sur cette réponse si elle y est, sur la première sinon.
     pub(super) fn montrer_l_acces(&mut self, e: EnCours, evidence: Option<Reponse>) {
         if let Etape::Membranes(liste) = e.etape.clone() {
@@ -307,7 +315,7 @@ impl GlucoseApp {
         if let Some(rang) = evidence.and_then(rang) {
             question.focus = rang;
         }
-        self.demander(question, Suite::AccordPublic(Box::new(e)));
+        self.demander_sur_un_geste(question, Suite::AccordPublic(Box::new(e)));
     }
 
     /// Le document ouvert, tel qu'un accès le reconnaît.
@@ -502,7 +510,7 @@ impl GlucoseApp {
             return;
         }
         let e = EnCours::avant(accord, self.ici(), crate::app::agents::a_present());
-        self.montrer_l_acces(e, None);
+        self.montrer_l_acces_demande(e);
     }
 
     /// Depuis la liste de la porte : la même question, même après « Plus tard ».

@@ -174,7 +174,7 @@ impl GlucoseApp {
         question.focus = evidence.and_then(rang).unwrap_or(0);
         let etape = Etape::Membranes(liste);
         let e = Box::new(EnCours { etape, ..e });
-        self.demander(question, Suite::AccordPublic(e));
+        self.demander_sur_un_geste(question, Suite::AccordPublic(e));
     }
 
     /// **La liste suit son champ**, à chaque image : l'évidence revient sur la première.

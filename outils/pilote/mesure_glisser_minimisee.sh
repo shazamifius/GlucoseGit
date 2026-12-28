@@ -14,7 +14,7 @@ mkdir -p "$D/maison/state/glucose/brouillons"
 lancer() { G demarrer "$D/maison" "$D/sortie" GLUCOSE_EXE="$exe" GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part >/dev/null 2>&1; sleep 5; G touche Escape; }
 if [ -n "$doc" ]; then cp "$doc" "$D/maison/state/glucose/brouillons/mesure.glucose"; else
   lancer; G touche t; sleep 0.4; G clic 900 900; sleep 0.8; G taper x; G touche Escape; sleep 2; G arreter >/dev/null 2>&1; fi
-lancer; (G porte lire niveau=plan > /dev/null 2>&1 &); sleep 2; G touche Return; sleep 1
+lancer; (G porte lire niveau=plan > /dev/null 2>&1 &); sleep 2; G touche Tab; sleep 0.2; G touche Return; sleep 1
 [ -n "$oter" ] && G porte retirer tableau=main "ids=$(cat "$oter")" > /dev/null 2>&1
 boite() { G porte lire tableau=main ids="$1" 2>/dev/null | python3 -Ic 'import json,sys; b=json.load(sys.stdin)["noeuds"][0]["boite"]; print(b["x"],b["y"],b["largeur"],b["hauteur"])'; }
 # va <nom> <id> <titre> : la recherche la choisit et y vole ; son bord la tire, deux secondes ; puis les images de ce temps.

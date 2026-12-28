@@ -1,0 +1,257 @@
+[
+ {
+  "nom": "433 : Entrée répond à une question que personne n'a demandée",
+  "fichier": "crates/glucose-desktop/src/ui/question/clavier.rs",
+  "avant": "q.choix.get(q.focus).filter(|_| !q.venue_seule)",
+  "apres": "q.choix.get(q.focus)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accord_433"
+  ]
+ },
+ {
+  "nom": "433 : Entrée retire une question que personne n'a demandée",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "evidence_retenue(question) || question.venue_seule",
+  "apres": "evidence_retenue(question)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accord_433"
+  ]
+ },
+ {
+  "nom": "433 : choisir ne lève pas la retenue",
+  "fichier": "crates/glucose-desktop/src/ui/question/clavier.rs",
+  "avant": "std::mem::take(&mut q.venue_seule)",
+  "apres": "q.venue_seule",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accord_433"
+  ]
+ },
+ {
+  "nom": "433 : Tab commence à la seconde réponse",
+  "fichier": "crates/glucose-desktop/src/ui/question/clavier.rs",
+  "avant": "q.focus = if pas < 0 {",
+  "apres": "q.focus = if pas > 0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accord_433"
+  ]
+ },
+ {
+  "nom": "433 : le journal chasse une autre question",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": " || self.ui.question.is_some() {",
+  "apres": " {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accord_433"
+  ]
+ },
+ {
+  "nom": "433 : le journal s'ouvre sur « Oui »",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "self.demander(question(QUESTION)",
+  "apres": "self.demander_sur_un_geste(question(QUESTION)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accord_433"
+  ]
+ },
+ {
+  "nom": "433 : une IA s'ouvre sur « Autoriser »",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "self.demander(\n                            question(&client",
+  "apres": "self.demander_sur_un_geste(\n                            question(&client",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "agents_1"
+  ]
+ },
+ {
+  "nom": "433 : une IA du web s'ouvre sur une réponse",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "question.venue_seule = true;",
+  "apres": "question.venue_seule = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "porte_publique"
+  ]
+ },
+ {
+  "nom": "433 : la mise à jour s'ouvre sur « Installer »",
+  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+  "avant": "self.demander(self.la_mise_a_jour",
+  "apres": "self.demander_sur_un_geste(self.la_mise_a_jour",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "popup_1"
+  ]
+ },
+ {
+  "nom": "433 : la mise à jour chasse une autre question",
+  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+  "avant": "        if self.ui.question.is_some() {\n            return;\n        }\n        if let Some(p) = self.lancement.a_proposer",
+  "apres": "        if let Some(p) = self.lancement.a_proposer",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "popup_1"
+  ]
+ },
+ {
+  "nom": "433 : les certificats s'ouvrent sur une réponse",
+  "fichier": "crates/glucose-desktop/src/app/certificats_reglage.rs",
+  "avant": "self.demander(la_question()",
+  "apres": "self.demander_sur_un_geste(la_question()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_530"
+  ]
+ },
+ {
+  "nom": "433 : un document arrivé s'ouvre d'une Entrée",
+  "fichier": "crates/glucose-desktop/src/persist/documents/recus.rs",
+  "avant": "self.demander(question, Suite::OuvrirLeRecu",
+  "apres": "self.demander_sur_un_geste(question, Suite::OuvrirLeRecu",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrive_1"
+  ]
+ },
+ {
+  "nom": "433 : une réparation part d'une Entrée",
+  "fichier": "crates/glucose-desktop/src/persist/reparer.rs",
+  "avant": "self.demander(",
+  "apres": "self.demander_sur_un_geste(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reparer_334"
+  ]
+ },
+ {
+  "nom": "433 : la copie de secours répond à une Entrée",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "self.demander(",
+  "apres": "self.demander_sur_un_geste(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reparer_334"
+  ]
+ },
+ {
+  "nom": "433 : un texte délogé se copie d'une Entrée",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "self.demander(",
+  "apres": "self.demander_sur_un_geste(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee"
+  ]
+ },
+ {
+  "nom": "433 : aucune question ne sait plus qu'elle vient seule",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "question.venue_seule = suite.vient_seule();",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accord_433"
+  ]
+ },
+ {
+  "nom": "433 : l'écran montre une évidence qui n'en est pas une",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": " && !q.venue_seule",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accord_433"
+  ]
+ }
+]

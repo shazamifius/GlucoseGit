@@ -22,8 +22,8 @@
   {
     "nom": "189, la ligne — le toucher ne rouvre pas la question",
     "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-    "avant": "            Some(Ligne::Proposee(p)) => self.proposer_la_mise_a_jour(p),",
-    "apres": "            Some(Ligne::Proposee(_)) => {}",
+    "avant": "                self.demander_sur_un_geste(self.la_mise_a_jour(&p), Suite::MiseAJour(p));\n            }\n            Some(Ligne::Injoignable",
+    "apres": "                let _ = p;\n            }\n            Some(Ligne::Injoignable",
     "cmd": [
       "bash",
       "outils/borne.sh",

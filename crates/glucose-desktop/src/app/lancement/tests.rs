@@ -5,9 +5,9 @@ use crate::app::GlucoseApp;
 use crate::interactions::question::tests::repondre;
 use crate::mise_a_jour::version::Version;
 use crate::mise_a_jour::Proposition;
-use crate::ui::question::{echappatoire, Reponse, Suite};
+use crate::ui::question::{echappatoire, Question, Reponse, Suite};
 
-fn proposition(notes: &str) -> Proposition {
+pub(crate) fn proposition(notes: &str) -> Proposition {
     Proposition {
         version: Version::lire("9.9.9").expect("une version"),
         notes: notes.into(),
@@ -21,7 +21,16 @@ fn proposition(notes: &str) -> Proposition {
 #[test]
 fn test_popup_1_la_mise_a_jour_se_propose_dessinee() {
     let mut app = GlucoseApp::new();
-    app.proposer_la_mise_a_jour(proposition("Les popups se dessinent."));
+    app.proposer_si_neuve(proposition("Les popups se dessinent."));
+    app.demander(Question::default(), Suite::Telemetrie);
+    app.suivre_la_mise_a_jour();
+    assert!(
+        matches!(app.ui.question, Some((_, Suite::Telemetrie))),
+        "elle attend que l'autre question soit partie"
+    );
+    app.ui.question = None;
+    app.suivre_la_mise_a_jour();
+    crate::interactions::question::tests::entree_n_y_fait_rien(&mut app);
     let Some((question, Suite::MiseAJour(p))) = &app.ui.question else {
         panic!("la question de la mise à jour");
     };
@@ -41,7 +50,8 @@ fn test_popup_1_la_mise_a_jour_se_propose_dessinee() {
 fn test_popup_1_plus_tard_ne_prepare_rien() {
     let mut app = GlucoseApp::new();
     app.ui.current_toast = None;
-    app.proposer_la_mise_a_jour(proposition(""));
+    app.proposer_si_neuve(proposition(""));
+    app.suivre_la_mise_a_jour();
     repondre(&mut app, Reponse::Annuler);
     assert!(app.ui.question.is_none());
     assert!(app.ui.current_toast.is_none(), "rien ne se télécharge");

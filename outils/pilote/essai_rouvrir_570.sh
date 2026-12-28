@@ -27,7 +27,7 @@ python3 -I "$ICI/mandataire_compteur.py" "$COMPTE" "$PORT" "$D/recu.txt" & compt
 trap 'A arreter; B arreter; kill $compteur; pkill -s "$(cat "$D/relais.pid")"' EXIT
 for _ in $(seq 60); do curl -s -m1 -o /dev/null "http://127.0.0.1:$PORT" && break; sleep 0.5; done
 demarrer A sA "$PORT" & demarrer B sB1 "$COMPTE" & sleep 6
-(A porte lire > /dev/null 2>&1 &); sleep 3; A touche Return; sleep 1   # la question de la porte : Autoriser
+(A porte lire > /dev/null 2>&1 &); sleep 3; A touche Tab; sleep 0.2; A touche Return; sleep 1   # la question de la porte : Autoriser
 A porte poser-texte id=t0 x=0 y=0 "premier" > /dev/null
 palette A collaborer; A touche Return; sleep 1.5; A touche Return; sleep 3
 A presse-lire > "$D/code.txt" 2>/dev/null; A touche Escape

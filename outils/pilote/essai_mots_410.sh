@@ -50,7 +50,7 @@ for _ in $(seq 60); do curl -s -m1 -o /dev/null "$RELAIS" && break; sleep 0.5; d
 demarrer A & a=$!; demarrer B & wait $a $!
 
 A aller 100 700; A ctrl 0; sleep 0.8
-A porte lire > /dev/null 2>&1; sleep 1; A touche Return; sleep 1   # la question de la porte : Autoriser
+A porte lire > /dev/null 2>&1; sleep 1; A touche Tab; sleep 0.2; A touche Return; sleep 1   # la question de la porte : Autoriser
 BIENVENUE=$(A porte lire | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["noeuds"][0]["id"])')
 A porte retirer ids="$BIENVENUE" > /dev/null
 A porte poser-texte id=c1 x=0 y=0 texte="avant" > /dev/null; sleep 0.6

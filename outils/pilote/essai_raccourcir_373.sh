@@ -19,7 +19,7 @@ ecrire() { # shellcheck disable=SC2046
   P double $(P viser $(boite haut) centre | tail -1); sleep 0.8; P ctrl a; sleep 0.3
   for ligne in "$@"; do [ "$ligne" = "$1" ] || P touche Return; P taper "$ligne"; done; sleep 0.5; P touche Escape; sleep 0.8; }
 
-ouvrir "$D/sortie"; (P porte lire niveau=plan > /dev/null 2>&1 &); sleep 1.5; P touche Return; sleep 0.8
+ouvrir "$D/sortie"; (P porte lire niveau=plan > /dev/null 2>&1 &); sleep 1.5; P touche Tab; sleep 0.2; P touche Return; sleep 0.8
 P touche Escape; P ctrl a; sleep 0.4; P touche Delete; sleep 0.6 # la note de bienvenue
 P porte poser-texte id=haut texte="Le haut" x=2000 y=2700 largeur=400 > /dev/null
 P porte poser-texte id=bas texte="Le bas" x=2000 y=2790 largeur=400 > /dev/null
@@ -27,7 +27,7 @@ cadrer; depart=$(places); echo "au départ : $depart"
 ecrire "Le haut" deux trois quatre cinq six sept; long=$(places); echo "écrit : $long"
 [ "$long" != "$depart" ] || { echo "Pas joué : écrire n'a rien poussé"; exit 2; }
 P capture "$D/1-ecrit.png" moitie; P arreter > /dev/null 2>&1; sleep 1
-ouvrir "$D/sortie-2"; (P porte lire niveau=plan > /dev/null 2>&1 &); sleep 1.5; P touche Return; sleep 0.8; cadrer
+ouvrir "$D/sortie-2"; (P porte lire niveau=plan > /dev/null 2>&1 &); sleep 1.5; P touche Tab; sleep 0.2; P touche Return; sleep 0.8; cadrer
 juge "$(places)" "$long" "rouvert, rien n'a bougé"
 ecrire "Le haut"; P capture "$D/2-court.png" moitie
 juge "$(places)" "$depart" "raccourci après la réouverture, tout reprend sa place"

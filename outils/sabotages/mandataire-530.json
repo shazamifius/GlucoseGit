@@ -285,10 +285,10 @@
   ]
  },
  {
-  "nom": "Entrée accepte sans lire",
+  "nom": "Demandée dans les réglages, Entrée accepte sans lire",
   "fichier": "crates/glucose-desktop/src/app/certificats_reglage.rs",
-  "avant": "            focus: 1,",
-  "apres": "            focus: 0,",
+  "avant": "        focus: 1,",
+  "apres": "        focus: 0,",
   "cmd": [
    "bash",
    "outils/borne.sh",

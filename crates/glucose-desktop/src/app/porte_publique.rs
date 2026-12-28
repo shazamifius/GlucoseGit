@@ -276,7 +276,7 @@ impl GlucoseApp {
                 })
         };
         if let Some(e) = a_poser {
-            self.montrer_l_acces(e, None);
+            self.montrer_l_acces_demande(e);
         }
     }
 

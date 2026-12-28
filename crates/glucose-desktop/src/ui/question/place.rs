@@ -175,7 +175,7 @@ pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -
         champ,
         pastilles,
         focus: (m.montrees.iter())
-            .position(|m| *m == Montree::Choix(q.focus))
+            .position(|m| *m == Montree::Choix(q.focus) && !q.venue_seule)
             .unwrap_or(usize::MAX),
         precisions: q.precisions.clone(),
         retenue: q.retenue.as_ref().map(retenue::Retenue::maintenant),

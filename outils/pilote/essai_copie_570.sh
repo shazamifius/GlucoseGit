@@ -25,7 +25,7 @@ arreter_b() { local p; for p in $(pgrep -f -- "^$EXE_B( |\$)"); do
 copie() { find "$D/B/cache" -name '*.lettres' | head -1; }
 ecrire() { for i in $(seq "$1" "$2"); do A porte poser-texte id="t$i" x=$((500 * (i % 10))) y=$((600 + 900 * (i / 10))) "texte$i. $long" > /dev/null; done; }
 # Chez B, un agent n'entre qu'avec l'accord de l'administrateur : on lit chaque document là où il s'écrit, et B écrit à la main.
-autoriser() { ("$1" porte lire > /dev/null 2>&1 &); sleep 3; "$1" touche Return; sleep 1; }
+autoriser() { ("$1" porte lire > /dev/null 2>&1 &); sleep 3; "$1" touche Tab; sleep 0.2; "$1" touche Return; sleep 1; }
 texte() { "$1" touche t; sleep 0.4; "$1" clic "$2" "$3"; sleep 1; "$1" taper "$4"; "$1" touche Escape; sleep 0.4; "$1" touche Escape; }
 noeuds() { cp "$(ls -t "$D/$1"/state/glucose/brouillons/*.glucose | head -1)" "$D/$1.copie" && "$DIRE" "$D/$1.copie" > "$D/$1.noeuds"; }
 memes() { noeuds A; noeuds B; [ -s "$D/A.noeuds" ] && cmp -s "$D/A.noeuds" "$D/B.noeuds"; }

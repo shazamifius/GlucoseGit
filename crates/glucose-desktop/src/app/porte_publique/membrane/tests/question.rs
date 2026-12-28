@@ -134,10 +134,11 @@ fn acces_560_rien_ne_s_autorise_par_accident() {
     assert_eq!(posee(&porte.app).eteintes, [AUTORISER], "le clavier");
     assert_eq!(issue(&porte, &demande), Issue::Attente);
 
-    // Depuis le début, Entrée tenue : elle va de la question à la liste, et en revient.
+    // La première réponse choisie au clavier (🐞 433), puis Entrée tenue : elle va de la question à la liste, et en revient.
     let mut porte = ouverte("acces-560-tenue", vec![]);
     let demande = demander_la_porte(&mut porte, meta());
     let avant = membranes(&porte.app);
+    frapper(&mut porte.app, NamedKey::Tab);
     let mut choisie = false;
     for _ in 0..30 {
         frapper(&mut porte.app, NamedKey::Enter);

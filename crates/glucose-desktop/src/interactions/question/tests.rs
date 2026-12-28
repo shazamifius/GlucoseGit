@@ -4,7 +4,7 @@ use crate::app::GlucoseApp;
 use crate::epreuve::Dossier;
 use crate::persist::close::Apres;
 use crate::telemetrie::Telemetrie;
-use crate::ui::question::{Reponse, Suite};
+use crate::ui::question::{Question, Reponse, Suite};
 use winit::event::MouseButton;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
@@ -38,6 +38,20 @@ fn frapper(app: &mut GlucoseApp, touche: NamedKey) -> bool {
     let encore = app.ui.question.is_some();
     assert_eq!(app.touche_de_la_question(&touche, false, None), encore);
     prise
+}
+
+/// **Une question que personne n'a demandée** (🐞 433) : une phrase finie par Entrée pendant qu'elle s'ouvre n'accorde rien, et
+/// elle est toujours là, sans réponse en évidence. On la laisse comme on l'a trouvée.
+pub(crate) fn entree_n_y_fait_rien(app: &mut GlucoseApp) {
+    let avant = app.ui.question.clone().expect("la question");
+    for touche in ["o", "u", "i"] {
+        let lettre = Key::Character(touche.into());
+        assert!(app.touche_de_la_question(&lettre, true, Some(touche)));
+    }
+    assert!(frapper(app, NamedKey::Enter));
+    let apres = app.ui.question.as_ref().expect("elle attend toujours");
+    assert_eq!(apres.0, avant.0);
+    assert_eq!(crate::ui::question::reponse_en_evidence(&apres.0), None);
 }
 
 /// Un dossier d'épreuve, effacé à la fin.
@@ -272,4 +286,76 @@ fn question_560_un_rang_ne_veut_dire_qu_une_chose_sous_une_suite() {
     );
     noms.retain(|_, n| n.len() > 1);
     assert!(noms.is_empty(), "un rang, deux sens : {noms:#?}");
+}
+
+/// **Le journal technique ne s'accorde pas d'une phrase finie par Entrée** (🐞 433) : la question s'ouvre avec la fenêtre. Choisie au
+/// clavier, « Oui » part ; et elle ne chasse pas une question déjà là.
+#[test]
+fn accord_433_le_journal_attend_un_geste_voulu() {
+    let d = Dossier::nouveau("accord-433");
+    let serveur = Some("http://127.0.0.1:9".to_string());
+    let mut app = GlucoseApp::new();
+    app.lancement.telemetrie = Telemetrie::habiter_avec(d.to_path_buf(), None, serveur);
+    app.demander(Question::default(), Suite::NouveauDocument);
+    app.demander_la_telemetrie();
+    assert!(matches!(app.ui.question, Some((_, Suite::NouveauDocument))));
+    app.ui.question = None;
+    app.demander_la_telemetrie();
+    entree_n_y_fait_rien(&mut app);
+    assert_eq!(app.lancement.telemetrie.accorde(), None, "rien d'accordé");
+    frapper(&mut app, NamedKey::Tab);
+    let choisie = |app: &GlucoseApp| {
+        let (q, _) = app.ui.question.as_ref().expect("la question");
+        crate::ui::question::reponse_en_evidence(q)
+    };
+    assert_eq!(choisie(&app), Some(Reponse::Oui), "Tab choisit la première");
+    app.ui.question = None;
+    app.demander_la_telemetrie();
+    frapper(&mut app, NamedKey::ArrowUp);
+    assert_eq!(
+        choisie(&app),
+        Some(Reponse::Non),
+        "en reculant, la dernière"
+    );
+    frapper(&mut app, NamedKey::Enter);
+    assert_eq!(app.lancement.telemetrie.accorde(), Some(false));
+}
+
+/// **Toutes celles qui viennent seules, d'un seul tenant** (🐞 433) : Entrée n'y fait rien, le premier Tab choisit la première, et
+/// cela se voit. Une sorte de question neuve ne compile pas sans dire d'où elle vient (`Suite::vient_seule`).
+#[test]
+fn accord_433_aucune_question_venue_seule_n_a_de_reponse_en_evidence() {
+    let p = crate::app::lancement::tests::proposition("");
+    let seules = [
+        Suite::Telemetrie,
+        Suite::MiseAJour(p),
+        Suite::Certificats,
+        Suite::Agent("une IA".into()),
+        Suite::TexteDeloge("des mots".into()),
+        Suite::CopieDeSecours("copie".into()),
+        Suite::Reparer,
+        Suite::OuvrirLeRecu("recu".into()),
+    ];
+    let question = Question {
+        choix: vec![
+            ("Oui".into(), Reponse::Oui),
+            ("Non".into(), Reponse::Annuler),
+        ],
+        ..Default::default()
+    };
+    for suite in seules {
+        let mut app = GlucoseApp::new();
+        app.demander(question.clone(), suite.clone());
+        let montree = |app: &GlucoseApp| {
+            let (q, _) = app.ui.question.as_ref().expect("la question");
+            let p = crate::ui::question::placer(q, &app.renderer.typography, (1200.0, 900.0), 1.0);
+            p.boutons.get(p.focus).map(|(_, _, r)| *r)
+        };
+        entree_n_y_fait_rien(&mut app);
+        assert_eq!(montree(&app), None, "{suite:?}");
+        frapper(&mut app, NamedKey::Tab);
+        assert_eq!(montree(&app), Some(Reponse::Oui), "{suite:?}");
+        app.demander_sur_un_geste(question.clone(), suite.clone());
+        assert_eq!(montree(&app), Some(Reponse::Oui), "{suite:?}");
+    }
 }

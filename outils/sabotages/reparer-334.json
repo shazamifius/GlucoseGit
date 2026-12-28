@@ -152,8 +152,8 @@
   {
     "nom": "REPARER-334 Entrée passe la retenue",
     "fichier": "crates/glucose-desktop/src/interactions/question.rs",
-    "avant": "let retenue = evidence_retenue(question);",
-    "apres": "let retenue = false && evidence_retenue(question);",
+    "avant": "let retenue = evidence_retenue(question) || question.venue_seule;",
+    "apres": "let retenue = question.venue_seule;",
     "cmd": [
       "cargo",
       "test",

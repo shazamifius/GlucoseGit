@@ -274,6 +274,7 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
         .expect("demande")
         .to_string();
     app.suivre_la_porte_publique();
+    crate::interactions::question::tests::entree_n_y_fait_rien(&mut app);
     let Some((q, Suite::AccordPublic(_))) = &app.ui.question else {
         panic!("la question d'accord");
     };

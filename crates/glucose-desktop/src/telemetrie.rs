@@ -227,7 +227,8 @@ impl crate::app::GlucoseApp {
     /// **La question, une seule fois** : à l'ouverture de la fenêtre, s'il y a un serveur et que
     /// personne n'a encore répondu.
     pub(crate) fn demander_la_telemetrie(&mut self) {
-        if !self.lancement.telemetrie.a_demander() {
+        // Une autre question est déjà là : celle-ci se posera à la prochaine ouverture.
+        if !self.lancement.telemetrie.a_demander() || self.ui.question.is_some() {
             return;
         }
         self.demander(question(QUESTION), crate::ui::question::Suite::Telemetrie);
@@ -243,7 +244,7 @@ impl crate::app::GlucoseApp {
         } else {
             QUESTION
         };
-        self.demander(question(texte), crate::ui::question::Suite::Telemetrie);
+        self.demander_sur_un_geste(question(texte), crate::ui::question::Suite::Telemetrie);
     }
 
     /// **Voir ce qui part** : le dossier de la boîte noire, dans l'explorateur du système.

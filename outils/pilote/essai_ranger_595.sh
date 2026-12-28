@@ -18,7 +18,7 @@ chez() { grep -aqs "$2" "$D/$1"/state/glucose/brouillons/*.glucose; }
 palette() { "$1" ctrlmaj p; sleep 0.8; "$1" taper "$2"; sleep 0.8; "$1" touche Return; sleep 1.5; }
 demarrer() { "$1" demarrer "$D/$1" "$D/$2" GLUCOSE_RELAIS="http://127.0.0.1:$PORT" GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null; }
 # Chez B, un agent n'entre qu'avec l'accord de l'administrateur : on lit chaque document là où il s'écrit, et B écrit à la main.
-autoriser() { ("$1" porte lire > /dev/null 2>&1 &); sleep 3; "$1" touche Return; sleep 1; }
+autoriser() { ("$1" porte lire > /dev/null 2>&1 &); sleep 3; "$1" touche Tab; sleep 0.2; "$1" touche Return; sleep 1; }
 noeuds() { cp "$(ls -t "$D/$1"/state/glucose/brouillons/*.glucose | head -1)" "$D/$1.copie" && "$DIRE" "$D/$1.copie" > "$D/$1.noeuds"; }
 memes() { noeuds A; noeuds B; [ -s "$D/A.noeuds" ] && cmp -s "$D/A.noeuds" "$D/B.noeuds"; }
 setsid bash -c 'echo $$ > "$1"; cd "$2" && exec npx wrangler dev --ip 127.0.0.1 --port "$3" --inspector-port "$(($3 + 1000))" --persist-to "$4"' \

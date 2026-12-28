@@ -9,7 +9,7 @@ G() { bash "$P" "$@"; }
 D=$(mktemp -d /tmp/gp.f359.XXXX); export PILOTE_ETAT=$D/etat; trap 'G arreter >/dev/null 2>&1; rm -rf "$D"' EXIT
 G demarrer "$D/maison" "$D/sortie" GLUCOSE_EXE="$exe" GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null 2>&1
 for _ in $(seq 40); do [ "$(grep -ac 'frame #' "$D/sortie/sortie.txt" 2>/dev/null)" -gt 3 ] && break; sleep 0.25; done; sleep 1
-(G porte lire niveau=plan > /dev/null 2>&1 &); sleep 1; G touche Return; sleep 0.5   # l'accord que l'écran demande
+(G porte lire niveau=plan > /dev/null 2>&1 &); sleep 1; G touche Tab; sleep 0.2; G touche Return; sleep 0.5   # l'accord que l'écran demande
 G porte poser-membrane id=m titre=Projet x=2000 y=2000 largeur=600 hauteur=400 > "$D/pose" 2>&1 || cat "$D/pose"
 G porte poser-texte id=dedans texte="Le dedans" x=2040 y=2080 largeur=200 dans=m > "$D/pose" 2>&1 || cat "$D/pose"
 G porte poser-texte id=voisin texte="Le voisin" x=2900 y=2160 largeur=200 > "$D/pose" 2>&1 || cat "$D/pose"

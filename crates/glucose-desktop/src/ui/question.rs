@@ -22,7 +22,8 @@
 //! évidence, cernée d'un filet ([`Question::focus`]) ; **Tab** et les flèches la déplacent ;
 //! **Échap** donne « Annuler », la réponse qui ne change rien ([`echappatoire`]). Une question
 //! sans « Annuler » — le journal technique — se retire sans réponse : on ne répond jamais à la
-//! place de quelqu'un (VUE-1), elle se reposera.
+//! place de quelqu'un (VUE-1), elle se reposera. Une question que personne n'a demandée s'ouvre
+//! sans évidence ([`Question::venue_seule`]).
 //!
 //! # Ce module est pur
 //!
@@ -45,6 +46,7 @@ mod place;
 mod rails;
 pub mod retenue;
 pub mod tuiles;
+mod venue;
 pub use champ::fenetre;
 pub use clavier::{deplacer_le_focus, echappatoire, evidence_retenue, reponse_en_evidence};
 
@@ -290,6 +292,9 @@ pub struct Question {
     /// la première, sauf quand elle détruit — « Supprimer » laisse l'évidence à « Annuler »,
     /// comme le veut le motif de dialogue du W3C.
     pub focus: usize,
+    /// **Personne ne l'a demandée** (🐞 433) : elle s'ouvre sans réponse en évidence, et Entrée n'y fait rien tant qu'on
+    /// n'en a pas choisi une. Un accord est un geste voulu, jamais la fin d'une phrase tapée pendant qu'elle arrivait.
+    pub venue_seule: bool,
     /// **Ce que certaines réponses disent de plus**, à droite de leur nom (RECENTS-1) : le dossier
     /// et l'âge d'un document, en rouge s'il est introuvable.
     pub precisions: Vec<(Reponse, Precision)>,

@@ -65,6 +65,7 @@ fn agents_1_le_premier_appel_lit_tout_de_suite_pourquoi_puis_le_suivant_passe() 
         r#"{"id":"a","texte":"x"}"#,
     );
     app.suivre_les_agents();
+    crate::interactions::question::tests::entree_n_y_fait_rien(&mut app);
     let Some((question, Suite::Agent(client))) = &app.ui.question else {
         panic!("la question d'accord");
     };

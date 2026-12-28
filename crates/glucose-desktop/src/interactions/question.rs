@@ -33,11 +33,20 @@ impl GlucoseApp {
             "deux rangées répondent la même chose : {:?}",
             question.choix
         );
+        question.venue_seule = suite.vient_seule();
         question.a_lire_d_abord(&suite, &self.ui.texte_lu);
         if let Some((_, remplacee)) = self.ui.question.replace((question, suite)) {
             self.laisser(remplacee);
         }
         self.sonder();
+    }
+
+    /// **Pose sur un geste une question qui vient d'habitude seule** (🐞 433) : Entrée y donne la réponse en évidence.
+    pub(crate) fn demander_sur_un_geste(&mut self, question: Question, suite: Suite) {
+        self.demander(question, suite);
+        if let Some((question, _)) = &mut self.ui.question {
+            question.venue_seule = false;
+        }
     }
 
     /// **La question prend tout ce qui la touche** tant qu'elle est posée : ce qui est
@@ -137,7 +146,7 @@ impl GlucoseApp {
                 deplacer_le_focus(question, -1);
             }
             Key::Named(NamedKey::Enter) => {
-                let retenue = evidence_retenue(question);
+                let retenue = evidence_retenue(question) || question.venue_seule;
                 if self.lire_avant_d_accorder() {
                     return true;
                 }

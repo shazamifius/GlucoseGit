@@ -23,7 +23,7 @@ fn reglages(app: &mut GlucoseApp) -> (String, Option<String>) {
     (q.texte.clone(), bouton.map(|(l, _)| l.clone()))
 }
 
-/// **Elle attend son tour, vient une fois, et Entrée dit « Non »** : rien n'est alors cru ni retenu.
+/// **Elle attend son tour, vient une fois, et Entrée n'y accorde rien** (🐞 433) : rien n'est alors cru ni retenu.
 #[test]
 fn mandataire_530_la_question_attend_son_tour_et_entree_refuse() {
     let poste = Poste::qui_propose();
@@ -42,9 +42,8 @@ fn mandataire_530_la_question_attend_son_tour_et_entree_refuse() {
     for vrai in ["et leurs clés", "canevas partagés restent chiffrés"] {
         assert!(q.texte.contains(vrai), "{}", q.texte);
     }
-    let evidence = q.choix[q.focus].1;
-    assert_eq!(evidence, Reponse::Annuler);
-    app.repondre_a_la_question(Some(evidence));
+    crate::interactions::question::tests::entree_n_y_fait_rien(&mut app);
+    app.repondre_a_la_question(Some(Reponse::Annuler));
     app.suivre_les_certificats();
     assert!(app.ui.question.is_none(), "une fois par session");
     assert!(!retenu(poste.reglages()));
@@ -67,7 +66,11 @@ fn mandataire_530_le_choix_se_voit_et_se_defait_dans_les_reglages() {
     assert!(texte.contains("ne croit que les siens"), "{texte}");
     assert!(bouton.is_some_and(|b| b.starts_with("Croire")));
     app.repondre_a_la_question(Some(CERTIFICATS));
-    assert!(matches!(app.ui.question, Some((_, Suite::Certificats))));
+    let Some((question, Suite::Certificats)) = &app.ui.question else {
+        panic!("la question se repose");
+    };
+    let evidence = crate::ui::question::reponse_en_evidence(question);
+    assert_eq!(evidence, Some(Reponse::Annuler), "Entrée y dit « Non »");
 }
 
 /// Là où aucun mandataire n'a rien demandé, « Réglages » n'en parle pas.

@@ -14,7 +14,7 @@ trap 'P arreter > /dev/null 2>&1' EXIT
 faux=0; juge() { if [ "$1" = "$2" ]; then echo "OUI  $3"; else echo "NON  $3 : « $1 », voulu « $2 »"; faux=1; fi; }
 # ouvrir <maison> <sortie> <binaire>, l'accord donné
 ouvrir() { P demarrer "$D/$1" "$D/$2" GLUCOSE_EXE="$(realpath "$3")" DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null 2>&1; sleep 5
-  (P porte lire niveau=plan > /dev/null 2>&1 &); sleep 1.5; P touche Return; sleep 0.8; }
+  (P porte lire niveau=plan > /dev/null 2>&1 &); sleep 1.5; P touche Tab; sleep 0.2; P touche Return; sleep 0.8; }
 voir() { P ctrlmaj p; sleep 0.8; P taper "Tout cadrer"; sleep 0.6; P touche Return; sleep 1.5; P capture "$D/$1" moitie; }
 fermer() { P arreter > /dev/null 2>&1; sleep 1; }
 boite() { P porte lire niveau=complet 2> /dev/null | python3 -I -c 'import json, sys

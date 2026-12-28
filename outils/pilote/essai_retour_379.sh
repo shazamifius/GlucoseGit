@@ -32,7 +32,7 @@ ou() { p viser "$1" "$2" 0 0 nw; }          # un point du monde
 tirer() { # <x0> <y0> <x1> <y1> du monde
   local a b; a=$(ou $1 $2); b=$(python3 -I "$(dirname "$P")/viser.py" "$D/sortie/sortie.txt" $3 $4 0 0 nw); sleep 0.4
   p presser; sleep 0.2; p glisser $a $b 500 60; sleep 0.8; p relacher; sleep 0.8; }
-p porte lire > /dev/null 2>&1; sleep 1; p touche Return; sleep 1   # Autoriser
+p porte lire > /dev/null 2>&1; sleep 1; p touche Tab; sleep 0.2; p touche Return; sleep 1   # Autoriser
 echo "== départ"; boites; p capture "$D/1.png"
 read x y l h < <(boite Le_texte)
 a=$(ou $(awk "BEGIN{print $x+$l/2, $y+$h/2}")); p double $a; sleep 0.8; p ctrl End; for i in $(seq 36); do p touche Return; p taper "ligne"; done; sleep 0.5; p touche Escape; sleep 0.4; p touche Escape; sleep 0.8

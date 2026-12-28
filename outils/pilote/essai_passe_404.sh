@@ -16,7 +16,7 @@ gestes() { P porte histoire nombre=200 | python3 -I -c 'import json,sys; print(l
 onglets() { P porte lire niveau=plan | python3 -I -c 'import json,sys; print(*(t["nom"] for t in json.load(sys.stdin)["tableaux"]))'; }
 trap 'P arreter' EXIT
 P demarrer "$D/maison" "$D/sortie" DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null 2>&1; sleep 4
-P aller 100 700; P porte lire > /dev/null 2>&1; sleep 1; P touche Return; sleep 1   # la question de la porte : Autoriser
+P aller 100 700; P porte lire > /dev/null 2>&1; sleep 1; P touche Tab; sleep 0.2; P touche Return; sleep 1   # la question de la porte : Autoriser
 P porte ouvrir-tableau nom=Perdu > "$D/perdu.json"; T=$(grep -oE 'board-[A-Za-z0-9-]+' "$D/perdu.json" | head -1)
 P porte poser-texte tableau="$T" id=mot x=700 y=300 texte="# motperdu" > /dev/null; sleep 0.5
 P clic 184 61; sleep 0.8; P ctrl 0; sleep 0.5; P capture "$D/avant.png" moitie

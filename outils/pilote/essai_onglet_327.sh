@@ -12,7 +12,7 @@ p() { PILOTE_ETAT="$D/etat" bash "$P" "$@"; }
 trap 'p arreter' EXIT
 p demarrer "$D/maison" "$D/sortie" GLUCOSE_EXE="$EXE" > /dev/null 2>&1; sleep 6; p aller 100 700; sleep 0.5
 p ctrl a; p touche Delete; sleep 0.8; p ctrl 0; sleep 0.8
-p porte lire > /dev/null 2>&1; sleep 1; p touche Return; sleep 1   # la question de la porte : Autoriser
+p porte lire > /dev/null 2>&1; sleep 1; p touche Tab; sleep 0.2; p touche Return; sleep 1   # la question de la porte : Autoriser
 ICI=$(p porte lire | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["tableau"])')
 p porte ouvrir-tableau nom=Deux > "$D/deux.json"
 DEUX=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["tableau"])' "$D/deux.json")

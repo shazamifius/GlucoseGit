@@ -37,30 +37,29 @@ pub(super) fn dans_les_reglages(choix: &mut Vec<(String, Reponse)>) -> &'static 
     etat
 }
 
+/// Demandée dans les réglages, Entrée y dit « Non ».
+fn la_question() -> Question {
+    Question {
+        titre: "Croire un certificat ajouté ici ?".into(),
+        texte: TEXTE.into(),
+        choix: vec![
+            (
+                "Croire les certificats de cet ordinateur".into(),
+                Reponse::Oui,
+            ),
+            ("Non".into(), Reponse::Annuler),
+        ],
+        focus: 1,
+        ..Default::default()
+    }
+}
+
 impl GlucoseApp {
     /// **À chaque tour** : la question se pose, sans jamais en chasser une autre.
     pub(crate) fn suivre_les_certificats(&mut self) {
         if self.ui.question.is_none() && certificats::a_demander() {
-            self.demander_les_certificats();
+            self.demander(la_question(), Suite::Certificats);
         }
-    }
-
-    /// Entrée dit « Non » : une question qui arrive pendant qu'on écrit ne s'accepte pas par mégarde.
-    fn demander_les_certificats(&mut self) {
-        let question = Question {
-            titre: "Croire un certificat ajouté ici ?".into(),
-            texte: TEXTE.into(),
-            choix: vec![
-                (
-                    "Croire les certificats de cet ordinateur".into(),
-                    Reponse::Oui,
-                ),
-                ("Non".into(), Reponse::Annuler),
-            ],
-            focus: 1,
-            ..Default::default()
-        };
-        self.demander(question, Suite::Certificats);
     }
 
     /// Oui : le choix se retient, et ce qui avait échoué se réessaie.
@@ -73,7 +72,7 @@ impl GlucoseApp {
     /// Son bouton dans « Réglages » : défaire tout de suite, ou reposer la question, qui dit qui lira.
     pub(super) fn changer_les_certificats(&mut self) {
         if certificats::etat() == Choix::Proposes {
-            self.demander_les_certificats();
+            self.demander_sur_un_geste(la_question(), Suite::Certificats);
         } else if self.choisir_les_certificats(false) {
             self.montrer_les_reglages();
         }

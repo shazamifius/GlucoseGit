@@ -23,7 +23,7 @@ use crate::mise_a_jour::installation::{Ailleurs, Installation};
 use crate::mise_a_jour::Proposition;
 use crate::persist::close::Apres;
 use crate::ui::ligne_de_mise_a_jour::Ligne;
-use crate::ui::question::Reponse;
+use crate::ui::question::{Question, Reponse, Suite};
 use std::path::Path;
 
 /// **De quoi réveiller la boucle : un seul mandataire, partagé.** Sous Wayland, en abandonner un
@@ -53,6 +53,8 @@ pub struct Lancement {
     pub mise_a_jour: Option<Veille>,
     /// La copie de secours en `.md` (conformité NASA) : éteinte tant qu'il ne l'a pas allumée.
     pub copie_md: crate::app::copie_md::CopieMd,
+    /// La version qu'il reste à proposer, dès qu'aucune autre question n'est posée (🐞 433).
+    pub a_proposer: Option<Proposition>,
     /// La boîte noire qui voyage, et l'accord de cette machine (fiche 54).
     pub telemetrie: crate::telemetrie::Telemetrie,
     /// La porte des agents, et ce que l'utilisateur a accordé à chacun (fiche 75).
@@ -97,6 +99,7 @@ impl GlucoseApp {
         if avant.is_some_and(|a| a != self.ui.mise_a_jour) {
             self.sonder();
         }
+        self.proposer_la_mise_a_jour();
         // Ce qu'Android dit de l'APK qu'on lui a confié (MAJ-ANDROID-1).
         for etat in crate::plateforme::installation::relever() {
             self.chronique.noter_la_mise_a_jour(ligne_d_android(&etat));
@@ -107,10 +110,7 @@ impl GlucoseApp {
     /// **Glucose revient au premier plan** : la veille vérifie de nouveau, au plus une fois par
     /// heure (🐞 189, `cycle::ENTRE_DEUX_RETOURS`) — sauf si une mise à jour est déjà proposée.
     pub(crate) fn reverifier_la_mise_a_jour(&mut self) {
-        let proposee = matches!(
-            self.ui.question,
-            Some((_, crate::ui::question::Suite::MiseAJour(_)))
-        );
+        let proposee = matches!(self.ui.question, Some((_, Suite::MiseAJour(_))));
         if let (Some(veille), false) = (&self.lancement.mise_a_jour, proposee) {
             veille.revenir();
         }
@@ -120,7 +120,9 @@ impl GlucoseApp {
     /// question d'une version à installer, ou réessayer une vérification qui a échoué.
     pub(crate) fn toucher_la_ligne_de_mise_a_jour(&mut self) {
         match self.ui.mise_a_jour.clone() {
-            Some(Ligne::Proposee(p)) => self.proposer_la_mise_a_jour(p),
+            Some(Ligne::Proposee(p)) => {
+                self.demander_sur_un_geste(self.la_mise_a_jour(&p), Suite::MiseAJour(p));
+            }
             Some(Ligne::Injoignable(_)) => {
                 if let Some(veille) = &self.lancement.mise_a_jour {
                     veille.reessayer();
@@ -139,7 +141,7 @@ impl GlucoseApp {
             return;
         }
         self.ui.mise_a_jour = Some(Ligne::Proposee(p.clone()));
-        self.proposer_la_mise_a_jour(p);
+        self.lancement.a_proposer = Some(p);
     }
 
     /// Une vérification a échoué : la ligne dit pourquoi — sauf si une version est déjà connue,
@@ -165,27 +167,36 @@ impl GlucoseApp {
         self.chronique.noter_la_mise_a_jour(maj);
     }
 
-    /// Une version plus récente existe : on la propose. « Plus tard » : la ligne la garde.
-    fn proposer_la_mise_a_jour(&mut self, p: Proposition) {
+    /// **Une version plus récente existe : on la propose**, sans jamais chasser une autre question (🐞 433). « Plus tard » : la
+    /// ligne la garde.
+    fn proposer_la_mise_a_jour(&mut self) {
+        if self.ui.question.is_some() {
+            return;
+        }
+        if let Some(p) = self.lancement.a_proposer.take() {
+            self.demander(self.la_mise_a_jour(&p), Suite::MiseAJour(p));
+        }
+    }
+
+    fn la_mise_a_jour(&self, p: &Proposition) -> Question {
         let veille = self.lancement.mise_a_jour.as_ref();
         let seul = veille.is_none_or(|v| v.installation().se_remplace());
         let (texte, choix) = match seul {
             true => (
-                question(&p),
+                question(p),
                 vec![
                     ("Installer".into(), Reponse::Oui),
                     ("Plus tard".into(), Reponse::Annuler),
                 ],
             ),
-            false => (par_nix(&p), vec![("Compris".into(), Reponse::Annuler)]),
+            false => (par_nix(p), vec![("Compris".into(), Reponse::Annuler)]),
         };
-        let question = crate::ui::question::Question {
+        Question {
             titre: TITRE.into(),
             texte,
             choix,
             ..Default::default()
-        };
-        self.demander(question, crate::ui::question::Suite::MiseAJour(p));
+        }
     }
 
     /// Oui : un autre fil la télécharge et vérifie sa signature.
@@ -401,4 +412,4 @@ impl GlucoseApp {
 #[path = "lancement/ligne_tests.rs"]
 mod ligne_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

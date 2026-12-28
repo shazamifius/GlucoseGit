@@ -23,7 +23,7 @@ n = int(sys.argv[1]); p = "Une phrase ordinaire, avec des mots courts et longs, 
 def long(k): return "".join((p * 6 + "\n\n") for _ in range(k // (len(p) * 6) + 1))[:k]
 print(long(n // 2 - 40) + "\n\nZzmilieu ici\n\n" + long(n // 2 - 40) + " Zzfin", end="")
 P
-  (G porte lire niveau=plan > /dev/null 2>&1 &); sleep 1; G touche Return; sleep 0.5
+  (G porte lire niveau=plan > /dev/null 2>&1 &); sleep 1; G touche Tab; sleep 0.2; G touche Return; sleep 0.5
   if [ -n "${COLLE:-}" ]; then G presse-ecrire "$(cat "$D/texte")"; G aller $((L / 2)) $((H / 3)); sleep 0.3; G ctrl v; sleep 1.5; G touche Escape
   else G porte poser-texte id=long texte="$(cat "$D/texte")" largeur=600 > "$D/poser.txt" 2>&1 || cat "$D/poser.txt" | head -c 300; fi
   # Le nœud entier à l'écran, puis à 100 % autour de son milieu : un clic y entre.

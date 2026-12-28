@@ -48,7 +48,7 @@ finir() { local q; for q in $TOUS; do rendre $q; $q arreter; kill "$(cat "$D/res
 [ -n "${GARDER:-}" ] || trap finir EXIT
 for _ in $(seq 60); do curl -s -m1 -o /dev/null "http://127.0.0.1:$PORT" && break; sleep 0.5; done
 demarrer A sA & demarrer B sB1 & { [ -z "${TROIS:-}" ] || demarrer C sC & } ; sleep 6
-(A porte lire > /dev/null 2>&1 &); sleep 3; A touche Return; sleep 1
+(A porte lire > /dev/null 2>&1 &); sleep 3; A touche Tab; sleep 0.2; A touche Return; sleep 1
 palette A collaborer; A touche Return; sleep 1.5; A touche Return; sleep 1.5; A touche Escape
 # Le code pour administrer, dans la maison de l'essai : l'IA de B n'attend alors aucun accord de A.
 souvenir=$D/A/state/glucose/canevas-partages.json; for _ in $(seq 20); do [ -s "$souvenir" ] && break; sleep 0.5; done

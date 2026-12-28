@@ -219,6 +219,7 @@ fn delogee_331_la_lecture_seule_laisse_le_texte_a_copier() {
         let refus = Nouvelle::Refus("ce code ne fait que lire".into());
         bob.salle.send(refus).expect("le fil");
         une_image(&mut bob);
+        crate::interactions::question::tests::entree_n_y_fait_rien(&mut bob.app);
         let (question, suite) = bob.app.ui.question.as_ref().expect("il l'apprend");
         assert!(question.texte.contains(TAPE), "{}", question.texte);
         assert_eq!(*suite, Suite::TexteDeloge(TAPE.into()));

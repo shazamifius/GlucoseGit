@@ -19,7 +19,7 @@ trap 'G arreter >/dev/null 2>&1' EXIT
 mkdir -p "$D/maison/state/glucose/brouillons"
 G demarrer "$D/maison" "$D/sortie" GLUCOSE_EXE="$exe" GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part >/dev/null 2>&1
 for _ in $(seq 60); do [ -n "$(ls "$D/maison/state/glucose/attention" 2>/dev/null)" ] && break; sleep 0.5; done; sleep 2
-G porte lire > /dev/null 2>&1; sleep 0.5; G touche Return; sleep 0.5
+G porte lire > /dev/null 2>&1; sleep 0.5; G touche Tab; sleep 0.2; G touche Return; sleep 0.5
 accueil=$(G porte lire 2>&1 | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
 {
   G porte retirer ids="$accueil"

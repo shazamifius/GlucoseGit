@@ -14,7 +14,7 @@ trap 'G arreter >/dev/null 2>&1; rm -rf "$D"' EXIT
 mkdir -p "$D/maison/state/glucose/brouillons"; cp "$doc" "$D/maison/state/glucose/brouillons/mesure.glucose"
 G demarrer "$D/maison" "$D/sortie" GLUCOSE_EXE="$exe" GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part >/dev/null 2>&1
 for _ in $(seq 40); do [ -n "$(ls "$D/maison/state/glucose/attention" 2>/dev/null)" ] && break; sleep 0.5; done; sleep 3
-(G porte lire niveau=plan > /dev/null 2>&1 &) ; sleep 1; G touche Return; sleep 0.5
+(G porte lire niveau=plan > /dev/null 2>&1 &) ; sleep 1; G touche Tab; sleep 0.2; G touche Return; sleep 0.5
 long="Zzmesure. $(for i in $(seq 40); do printf 'Paragraphe %s : une phrase assez longue pour revenir à la ligne plusieurs fois quand son bord se resserre, avec **du gras**, et une suite.\n\n' "$i"; done)"
 G porte poser-membrane id=mesure-m titre=M largeur=1000 hauteur=900 > "$D/poser.txt" 2>&1
 G porte poser-texte id=mesure-t texte="$long" largeur=800 dans=mesure-m >> "$D/poser.txt" 2>&1

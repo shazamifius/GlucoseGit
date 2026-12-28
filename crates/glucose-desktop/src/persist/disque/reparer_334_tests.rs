@@ -88,6 +88,7 @@ fn la_copie_se_demande(app: &mut GlucoseApp) {
         matches!(question, Some(Suite::CopieDeSecours(_))),
         "{question:?}"
     );
+    crate::interactions::question::tests::entree_n_y_fait_rien(app);
 }
 
 /// Répond, puis attend le scribe comme la boucle l'attend.
@@ -256,7 +257,10 @@ fn test_334_la_retenue_est_muette_avant_cinq_secondes() {
         let (r, _, _) = p.boutons.iter().find(|(_, _, r)| *r == JAMAIS).unwrap();
         question::reponse_sous(&p, r.0 + r.2 / 2.0, r.1 + r.3 / 2.0)
     };
-    la_question(&mut app).focus = 2;
+    crate::interactions::question::tests::entree_n_y_fait_rien(&mut app);
+    // Choisie au clavier : la question est venue seule (🐞 433).
+    let q = la_question(&mut app);
+    (q.venue_seule, q.focus) = (false, 2);
     assert!(question::evidence_retenue(la_question(&mut app)));
     assert_eq!(clic(&mut app), None, "le clic avant la fin du compte");
     let entree = Key::Named(NamedKey::Enter);
