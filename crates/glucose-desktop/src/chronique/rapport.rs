@@ -371,6 +371,16 @@ impl Chronique {
                     barre(f64::from(h.centile(0.99)) / f64::from(tete))
                 ));
             }
+            let dessiner = self.dessiner_du_geste(geste);
+            if dessiner.compte() > 0 {
+                t.push_str(&format!(
+                    "      dessiner des textes, a part : {} images, median {:.2}ms, p99 {:.2}ms, pire {:.2}ms\n",
+                    dessiner.compte(),
+                    ms(dessiner.centile(0.5)),
+                    ms(dessiner.centile(0.99)),
+                    ms(dessiner.pire())
+                ));
+            }
             t.push('\n');
         }
     }

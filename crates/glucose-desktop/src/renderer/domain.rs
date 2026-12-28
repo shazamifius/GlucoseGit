@@ -146,7 +146,7 @@ pub struct DomainTint {
 }
 
 /// `domain_id → teinte`, reconstruite une fois par version du document (DOMAIN-TINT-1).
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct DomainTints {
     built_for: Option<u64>,
     entries: HashMap<String, DomainTint>,
@@ -183,6 +183,11 @@ impl DomainTints {
                 },
             );
         }
+    }
+
+    /// Bâties pour la même version du document.
+    pub fn sont_les_memes(&self, autres: &Self) -> bool {
+        self.built_for == autres.built_for
     }
 
     pub fn get(&self, domain_id: &str) -> Option<&DomainTint> {

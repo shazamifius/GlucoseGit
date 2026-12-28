@@ -561,6 +561,11 @@ impl Chronique {
         )
     }
 
+    /// Ce que dessiner les textes de ce geste a coûté, sur les images qui en ont reçu.
+    pub fn dessiner_du_geste(&self, geste: Geste) -> &Histogramme {
+        &self.par_geste[geste.indice()].dessiner
+    }
+
     /// La durée médiane d'une image de ce geste, en microsecondes — la référence à laquelle un
     /// poste se compare.
     pub fn median_du_geste(&self, geste: Geste) -> u32 {

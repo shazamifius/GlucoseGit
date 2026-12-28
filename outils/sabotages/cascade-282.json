@@ -75,24 +75,9 @@
     ]
   },
   {
-    "nom": "La cascade s'arrete a la charte, meme a 60 Hz",
-    "fichier": "crates/glucose-desktop/src/cadence.rs",
-    "avant": "let mut fin = self.periode.max(BUDGET_TOTAL);",
-    "apres": "let mut fin = BUDGET_TOTAL;",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "la_cascade_va_jusqu_au_balayage"
-    ]
-  },
-  {
     "nom": "L'image au repos ne confie a la cascade que la charte",
     "fichier": "crates/glucose-desktop/src/app/presentation.rs",
-    "avant": "(self.cadence).tranche_de_la_cascade(debut_du_rendu.elapsed())",
+    "avant": "(self.cadence).jusqu_au_balayage(debut_du_rendu.elapsed())",
     "apres": "crate::cadence::BUDGET_TOTAL.saturating_sub(debut_du_rendu.elapsed())",
     "cmd": [
       "cargo",
@@ -102,126 +87,6 @@
       "--lib",
       "--",
       "test_au_repos_la_cascade_a_jusqu_au_balayage"
-    ]
-  },
-  {
-    "nom": "La moyenne seule : aucune marge apprise",
-    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-    "avant": "    if ecart.compte() == 0 {\n        return Duration::ZERO;\n    }",
-    "apres": "    if ecart.compte() < u64::MAX {\n        return Duration::ZERO;\n    }",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "test_la_marge_apprise_tient_la_charte_une_image_sur_cent"
-    ]
-  },
-  {
-    "nom": "La cascade ne promet rien",
-    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-    "avant": "        tranche.promesse = Some(tranche.debut + promesse);",
-    "apres": "        let _ = promesse;\n        tranche.promesse = None;",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "test_la_cascade_promet_et_l_image_apprend_son_retard"
-    ]
-  },
-  {
-    "nom": "L'image n'apprend pas son retard",
-    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-    "avant": "                apprendre(&mut self.ecart, reelle.saturating_duration_since(promesse));",
-    "apres": "                let _ = (promesse, reelle);",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "test_la_cascade_promet_et_l_image_apprend_son_retard"
-    ]
-  },
-  {
-    "nom": "La marge n'entre pas dans la decision",
-    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-    "avant": "if faites > 0 && promesse + marge_apprise(ecart) >= part {",
-    "apres": "if faites > 0 && promesse >= part {",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "la_marge_apprise"
-    ]
-  },
-  {
-    "nom": "La marge apprise est la mediane",
-    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-    "avant": "ecart.centile(1.0 - crate::cadence::PART_TOLEREE)",
-    "apres": "ecart.centile(0.5)",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "test_la_marge_apprise_tient_la_charte_une_image_sur_cent"
-    ]
-  },
-  {
-    "nom": "423 : un rendu qui a manque son balayage ne laisse rien",
-    "fichier": "crates/glucose-desktop/src/cadence.rs",
-    "avant": "        if rendu >= fin {",
-    "apres": "        if rendu >= fin && rendu.is_zero() {",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "la_cascade_va_jusqu_au_balayage"
-    ]
-  },
-  {
-    "nom": "423 : a cent hertz et plus, la part suit la periode",
-    "fichier": "crates/glucose-desktop/src/cadence.rs",
-    "avant": "let mut fin = self.periode.max(BUDGET_TOTAL);",
-    "apres": "let mut fin = self.periode;",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "la_cascade_garde_le_plancher"
-    ]
-  },
-  {
-    "nom": "423 : cinquante textes, la borne d'avant",
-    "fichier": "crates/glucose-desktop/src/cadence.rs",
-    "avant": "let mut fin = self.periode.max(BUDGET_TOTAL);\n        if rendu >= fin {",
-    "apres": "let mut fin = BUDGET_TOTAL;\n        if rendu >= fin && rendu.is_zero() {",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "cinquante_textes_redeviennent_nets"
     ]
   },
   {
@@ -267,6 +132,81 @@
       "--lib",
       "--",
       "le_reste_va_jusqu_a_l_heure"
+    ]
+  },
+  {
+    "nom": "621 : un rendu qui a manque son balayage ne laisse rien",
+    "fichier": "crates/glucose-desktop/src/cadence.rs",
+    "avant": "rendu.as_nanos() % periode",
+    "apres": "rendu.as_nanos().min(periode)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "la_cascade_"
+    ]
+  },
+  {
+    "nom": "621 : la cascade s'arrete dix millisecondes apres le debut",
+    "fichier": "crates/glucose-desktop/src/cadence.rs",
+    "avant": "self.periode.saturating_sub(Duration::from_nanos(entame))",
+    "apres": "BUDGET_TOTAL.saturating_sub(Duration::from_nanos(entame))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "la_cascade_"
+    ]
+  },
+  {
+    "nom": "621 : une copie ne se prevoit plus",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+    "avant": "ecoule + prevu + fin < part",
+    "apres": "ecoule + fin < part",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "une_copie_se_prevoit"
+    ]
+  },
+  {
+    "nom": "621 : une photo entiere se copie sans etre prevue",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+    "avant": "        if !prendre_la_suivante(appris, tranche.moment(points)) {",
+    "apres": "        if !prendre_la_suivante((None, appris.1), tranche.moment(points)) {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_la_cascade_prevoit_avant_d_entamer"
+    ]
+  },
+  {
+    "nom": "621 : ce qu'une copie coute ne s'apprend plus",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+    "avant": "        self.montage.noter(points, debut.elapsed());\n",
+    "apres": "        let _ = debut;\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "cascade"
     ]
   }
 ]

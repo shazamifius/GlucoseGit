@@ -1,5 +1,5 @@
 //! **Les polices d'un rendu, prêtées à un autre** (fiche 277, bande vivante) : lire les polices
-//! coûtait 33 à 54 ms à la première image du second rendu ; ici, un `Rc` chacune.
+//! coûtait 33 à 54 ms à la première image du second rendu ; ici, un `Arc` chacune.
 
 use super::{math, Renderer};
 use crate::typography::Typography;
@@ -7,21 +7,21 @@ use crate::typography::Typography;
 /// Ce qu'un rendu prête à un autre pour ne pas relire les polices.
 #[derive(Clone)]
 pub struct PolicesDuRendu {
-    typographie: crate::typography::PolicesPartagees,
-    formules: math::FontesMath,
+    pub(super) typographie: crate::typography::PolicesPartagees,
+    pub(super) formules: math::FontesMath,
 }
 
 impl PolicesDuRendu {
     /// Ce sont les mêmes polices (texte et formules), pas deux lectures.
     pub fn sont_les_memes(&self, autres: &Self) -> bool {
         self.typographie.sont_les_memes(&autres.typographie)
-            && std::rc::Rc::ptr_eq(&self.formules, &autres.formules)
+            && std::sync::Arc::ptr_eq(&self.formules, &autres.formules)
     }
 }
 
 impl Renderer {
     /// **Un rendu sur les polices d'un autre** — la bande des rideaux (fiche 277) : lire les
-    /// polices coûtait 33 à 54 ms à la première image de la bande ; ici, un `Rc` chacune.
+    /// polices coûtait 33 à 54 ms à la première image de la bande ; ici, un `Arc` chacune.
     pub fn avec_les_polices(polices: PolicesDuRendu) -> Self {
         Self::assembler(
             Typography::avec_les_polices(polices.typographie),

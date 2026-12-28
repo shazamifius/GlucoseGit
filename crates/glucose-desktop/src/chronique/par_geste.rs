@@ -29,6 +29,9 @@ pub(super) struct Poste {
     /// Le coût est de 356 octets par poste et par geste, soit 142 Ko pour la session entière,
     /// quelle que soit sa durée. Le tableau vit dans un `Vec`, donc rien ne passe par la pile.
     pub(super) postes: Vec<Histogramme>,
+    /// Ce que **dessiner** ses textes a coûté, image par image, pour celles qui en ont reçu : à part des postes, puisque d'autres fils
+    /// le font (fiche 621). Le poste `textures` ne garde que leur envoi à la carte.
+    pub(super) dessiner: Histogramme,
 }
 
 impl Default for Poste {
@@ -36,6 +39,7 @@ impl Default for Poste {
         Self {
             durees: Histogramme::nouveau(),
             postes: vec![Histogramme::nouveau(); POSTES],
+            dessiner: Histogramme::nouveau(),
         }
     }
 }
@@ -48,6 +52,9 @@ impl Poste {
         // une image typique, et c'est précisément ce qu'on veut lire.
         for (distribution, us) in self.postes.iter_mut().zip(vu.postes_us.iter()) {
             distribution.ajouter(*us);
+        }
+        if vu.textures_rendu_us > 0 {
+            self.dessiner.ajouter(vu.textures_rendu_us);
         }
     }
 }

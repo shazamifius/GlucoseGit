@@ -47,8 +47,8 @@
  {
   "nom": "un morceau ne se mesure pas au temps",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/montee.rs",
-  "avant": "            let Some(promesse) = prendre_la_suivante(appris, moment) else {",
-  "apres": "            let _ = prendre_la_suivante(appris, moment);\n            let Some(promesse) = Some(std::time::Duration::ZERO) else {",
+  "avant": "            if !prendre_la_suivante(appris, tranche.moment(points)) {",
+  "apres": "            let _ = prendre_la_suivante(appris, tranche.moment(points));\n            if false {",
   "cmd": [
    "cargo",
    "test",

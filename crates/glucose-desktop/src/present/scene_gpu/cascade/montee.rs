@@ -68,19 +68,12 @@ impl SceneGpu {
         while montee.rangees < hauteur {
             let rangees = morceau.min(hauteur - montee.rangees);
             let points = u64::from(largeur) * u64::from(rangees);
-            let moment = (
-                points,
-                tranche.faites as u64,
-                tranche.debut.elapsed(),
-                tranche.budget,
-            );
-            let appris = (&self.montage, &self.queue, &self.ecart);
-            let Some(promesse) = prendre_la_suivante(appris, moment) else {
+            let appris = (Some(&self.montage), &self.queue);
+            if !prendre_la_suivante(appris, tranche.moment(points)) {
                 tranche.reportees += 1.0;
                 self.montees.insert(t.identite.clone(), montee);
                 return false;
-            };
-            tranche.promesse = Some(tranche.debut + promesse);
+            }
             envoi.texture(
                 &montee.texture,
                 (0, montee.rangees),

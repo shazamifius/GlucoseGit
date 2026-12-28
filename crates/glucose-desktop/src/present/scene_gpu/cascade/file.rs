@@ -76,6 +76,16 @@ impl<'a> File<'a> {
     }
 }
 
+impl<'a> File<'a> {
+    /// Tout ce qui est en retard, le plus prioritaire d'abord.
+    pub(super) fn dans_l_ordre(self) -> Vec<&'a APoser> {
+        let tour = |tas: BinaryHeap<Reverse<Rang<'a>>>| {
+            tas.into_sorted_vec().into_iter().rev().map(|r| r.0.t)
+        };
+        tour(self.absents).chain(tour(self.perimes)).collect()
+    }
+}
+
 /// La part de la pose qui est à l'écran, et la distance au carré de son centre à celui de
 /// l'écran. Un écran inconnu (nul) ne départage rien : (0, 0), l'ordre du dessin reste.
 pub(super) fn ce_qui_se_voit(p: &super::super::Pose, (largeur, hauteur): (f32, f32)) -> (f32, f32) {

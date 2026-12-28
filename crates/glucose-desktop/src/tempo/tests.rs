@@ -24,7 +24,7 @@ fn rejouer(tempo: &mut Tempo, rendus: &[Duration], presentation: Duration) -> Ve
     let mut soumissions = Vec::with_capacity(rendus.len());
     for rendu in rendus {
         let pret = t + *rendu;
-        let attente = tempo.attente_avant_de_soumettre(pret);
+        let attente = tempo.attente_avant_de_soumettre(pret, Duration::ZERO);
         let soumission = pret + attente;
         soumissions.push(soumission);
         t = soumission + presentation;
@@ -77,12 +77,12 @@ fn test_la_grille_des_soumissions_ne_derive_pas() {
     let mut tempo = Tempo::nouveau();
     tempo.accorder(P240);
     let depart = Instant::now();
-    tempo.attente_avant_de_soumettre(depart);
+    tempo.attente_avant_de_soumettre(depart, Duration::ZERO);
     let mut t = depart;
     for _ in 0..100 {
         // Le rendu prend un temps qui n'est pas un multiple de quoi que ce soit.
         let pret = t + Duration::from_micros(3_333);
-        let attente = tempo.attente_avant_de_soumettre(pret);
+        let attente = tempo.attente_avant_de_soumettre(pret, Duration::ZERO);
         // L'horloge réelle a un peu de retard sur la cible : c'est le cas normal d'un sommeil.
         t = pret + attente + Duration::from_micros(40);
     }
@@ -113,7 +113,7 @@ fn test_une_presentation_lente_ne_recale_pas_la_grille() {
     let mut soumissions = Vec::new();
     for _ in 0..300 {
         let pret = t + Duration::from_micros(2_000);
-        let attente = tempo.attente_avant_de_soumettre(pret);
+        let attente = tempo.attente_avant_de_soumettre(pret, Duration::ZERO);
         let soumission = pret + attente;
         soumissions.push(soumission);
         let presentation = Duration::from_micros(1_500 + (uniforme(&mut graine) * 3_500.0) as u64);
@@ -145,7 +145,7 @@ fn test_k_redescend_a_la_fin_de_l_echantillon_et_pas_avant() {
     let mut k_par_image = Vec::new();
     for rendu in &rendus {
         let pret = t + *rendu;
-        let attente = tempo.attente_avant_de_soumettre(pret);
+        let attente = tempo.attente_avant_de_soumettre(pret, Duration::ZERO);
         t = pret + attente;
         k_par_image.push(tempo.balayages());
     }
@@ -286,7 +286,7 @@ fn test_la_distribution_du_terrain_ne_fait_pas_trembler_k() {
     let mut k_par_image = Vec::with_capacity(rendus.len());
     for rendu in &rendus {
         let pret = t + *rendu;
-        let attente = tempo.attente_avant_de_soumettre(pret);
+        let attente = tempo.attente_avant_de_soumettre(pret, Duration::ZERO);
         t = pret + attente + Duration::from_micros(2_000);
         k_par_image.push(tempo.balayages());
     }
@@ -311,8 +311,8 @@ fn test_la_distribution_du_terrain_ne_fait_pas_trembler_k() {
 fn test_sans_periode_aucune_attente() {
     let mut tempo = Tempo::nouveau();
     let t = Instant::now();
-    tempo.attente_avant_de_soumettre(t);
-    let attente = tempo.attente_avant_de_soumettre(t + Duration::from_millis(1));
+    tempo.attente_avant_de_soumettre(t, Duration::ZERO);
+    let attente = tempo.attente_avant_de_soumettre(t + Duration::from_millis(1), Duration::ZERO);
     assert_eq!(attente, Duration::ZERO);
     assert!(tempo.derniere_soumission.is_none());
 }
@@ -366,14 +366,14 @@ fn test_le_tempo_dit_quelle_image_a_rate_son_balayage() {
     let mut tempo = Tempo::nouveau();
     tempo.accorder(periode);
     let debut = Instant::now();
-    tempo.attente_avant_de_soumettre(debut);
+    tempo.attente_avant_de_soumettre(debut, Duration::ZERO);
     assert!(!tempo.a_rate(), "la premiere image pose la grille");
     // Cinq periodes plus tard, pour un tempo d'un balayage : ratee.
     let tard = debut + periode * 5;
-    tempo.attente_avant_de_soumettre(tard);
+    tempo.attente_avant_de_soumettre(tard, Duration::ZERO);
     assert!(tempo.a_rate(), "l'image en retard a rate son balayage");
     // La suivante arrive avant sa cible : a l'heure.
-    tempo.attente_avant_de_soumettre(tard + periode / 2);
+    tempo.attente_avant_de_soumettre(tard + periode / 2, Duration::ZERO);
     assert!(!tempo.a_rate(), "l'image a l'heure n'a rien rate");
 }
 
@@ -422,8 +422,36 @@ fn le_reste_va_jusqu_a_l_heure_puis_jusqu_au_balayage_suivant() {
     t.accorder(ms(16));
     let zero = Instant::now();
     assert_eq!(t.reste(zero), None);
-    t.attente_avant_de_soumettre(zero);
+    t.attente_avant_de_soumettre(zero, Duration::ZERO);
     assert_eq!(t.reste(zero + ms(3)), Some(ms(13)));
     assert_eq!(t.reste(zero + ms(20)), Some(ms(12)), "le suivant est à 32");
     assert_eq!(t.reste(zero + ms(50)), Some(ms(14)), "à 64");
+}
+
+/// **Attendre un texte n'est pas travailler** (fiche 621) : une image prête en deux millisecondes, qui attend ses textes jusqu'à son
+/// heure, laisse le tempo redescendre. Le même temps passé à travailler l'en empêche.
+#[test]
+fn test_attendre_un_texte_n_empeche_pas_de_redescendre() {
+    for (attend, voulu) in [(true, 1), (false, 2)] {
+        let mut tempo = Tempo::nouveau();
+        tempo.accorder(P240);
+        rejouer(
+            &mut tempo,
+            &[Duration::from_micros(4_870); 5],
+            Duration::ZERO,
+        );
+        assert_eq!(tempo.balayages(), 2);
+        let mut t = tempo.derniere_soumission.expect("la grille est posée");
+        for _ in 0..600 {
+            let travail = t + Duration::from_micros(2_000);
+            let pret = travail + tempo.reste(travail).expect("la grille est posée");
+            let attendu = if attend {
+                pret - travail
+            } else {
+                Duration::ZERO
+            };
+            t = pret + tempo.attente_avant_de_soumettre(pret, attendu);
+        }
+        assert_eq!(tempo.balayages(), voulu, "attendu à part : {attend}");
+    }
 }

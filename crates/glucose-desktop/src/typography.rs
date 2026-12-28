@@ -207,17 +207,17 @@ struct Polices {
 
 /// Les polices parsées d'une typographie, prêtées à une autre (voir `Typography::polices_a_partager`).
 #[derive(Clone)]
-pub struct PolicesPartagees(Rc<Polices>);
+pub struct PolicesPartagees(std::sync::Arc<Polices>);
 
 impl PolicesPartagees {
     /// Ce sont les mêmes polices, pas deux lectures du même fichier.
     pub fn sont_les_memes(&self, autres: &Self) -> bool {
-        Rc::ptr_eq(&self.0, &autres.0)
+        std::sync::Arc::ptr_eq(&self.0, &autres.0)
     }
 }
 
 pub struct Typography {
-    polices: Rc<Polices>,
+    polices: std::sync::Arc<Polices>,
     /// **Posée sur l'écran** (GRILLE-1, `typography/ecran.rs`) : la typographie de l'interface,
     /// alignée sur la grille des pixels. Celle du canevas ne l'est pas : ses lettres vivent dans le
     /// monde et changent de taille au zoom.
@@ -262,7 +262,7 @@ impl Typography {
                 .map(|x| f32::from(x) / f32::from(face.units_per_em()))
         });
         Self::de(
-            Rc::new(Polices {
+            std::sync::Arc::new(Polices {
                 faces,
                 reste,
                 hauteurs_d_x,
@@ -271,7 +271,7 @@ impl Typography {
         )
     }
 
-    fn de(polices: Rc<Polices>, sur_l_ecran: bool) -> Self {
+    fn de(polices: std::sync::Arc<Polices>, sur_l_ecran: bool) -> Self {
         let octets = toutes_les_polices().map(|p| p.octets);
         Self {
             polices,

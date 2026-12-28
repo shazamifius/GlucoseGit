@@ -369,3 +369,21 @@ fn test_le_rapport_dit_la_part_des_entrees_recreees() {
         "aucune recréée : rien à dire"
     );
 }
+
+/// **Dessiner et envoyer un texte se lisent à part, geste par geste** (🐞 423, fiche 621) : c'est ce qui dit lequel des deux pèse.
+#[test]
+fn test_le_rapport_dit_ce_que_dessiner_les_textes_coute() {
+    let mut c = Chronique::nouvelle();
+    let textures = c.poste("textures").expect("poste");
+    for i in 0..10 {
+        let mut vu = image(Geste::Zoomer, 4_000);
+        vu.postes_us[textures] = 1_000;
+        vu.textures_rendu_us = if i < 4 { 9_000 } else { 0 };
+        c.enregistrer(vu);
+    }
+    assert_eq!(c.dessiner_du_geste(Geste::Zoomer).compte(), 4);
+    assert_eq!(c.dessiner_du_geste(Geste::Repos).compte(), 0);
+    let rapport = c.rapport();
+    let dit = (rapport.lines()).filter(|l| l.contains("dessiner des textes, a part : 4 images"));
+    assert_eq!(dit.count(), 1, "{rapport}");
+}

@@ -181,36 +181,17 @@ impl Cadence {
         dans_la_periode.max(sous_le_plancher)
     }
 
-    /// **Ce que la cascade de la carte graphique a le droit de prendre** sur une image qui a
-    /// déjà coûté `rendu`, la vue immobile : ce qui la sépare du balayage qui la montrera, ou du
-    /// plancher de la charte s'il est plus loin — sa fin comprise, que la cascade prévoit
-    /// (QUEUE-1, fiche 110). En mouvement, c'est le tempo qui le dit ([`crate::tempo::Tempo::reste`]).
+    /// **Ce qui sépare une image qui a déjà coûté `rendu` du balayage qui la montrera**, la vue immobile : l'heure où la cascade
+    /// cesse d'attendre ses textes (🐞 423, fiches 620 et 621). En mouvement, c'est le tempo qui la dit
+    /// ([`crate::tempo::Tempo::reste`]).
     ///
-    /// # Le balayage, et non dix millisecondes (🐞 423, fiche 620)
-    ///
-    /// Du 08/12 au 28/12, elle s'arrêtait à dix millisecondes quel que soit l'écran. À 60 Hz, une
-    /// image finie à dix ou à seize se montre au même balayage : le reste se perdait, et un texte
-    /// restait flou une image de plus pour un chiffre que l'écran ne montre pas. Sa parole du
-    /// 28/12 tranche : la netteté d'abord.
-    ///
-    /// Un rendu plus long que la période a déjà manqué son balayage : ce qui reste d'ici le
-    /// suivant est libre aussi. À 100 Hz et plus, un rendu sous le plancher laisse ce qu'il
-    /// laissait.
-    ///
-    /// Ce qui n'y tient pas attend l'image suivante, ancien palier posé (CASCADE-2) ; « au
-    /// moins une par image » fait finir la scène même quand ceci rend zéro.
-    ///
-    /// **Sans [`MARGE`]** : la cascade apprend la sienne — l'erreur de ses promesses au centile
-    /// de la charte (`scene_gpu::cascade::marge_apprise`, fiche 282). Les 300 µs fixes, plus la
-    /// prévision par la moyenne, laissaient 1 à 3 % des images du zoom à 10,1–10,7 ms.
-    pub fn tranche_de_la_cascade(&self, rendu: Duration) -> Duration {
-        let mut fin = self.periode.max(BUDGET_TOTAL);
-        if rendu >= fin {
-            let passes = rendu.as_nanos() / self.periode.as_nanos().max(1);
-            let passes = u32::try_from(passes).unwrap_or(u32::MAX);
-            fin = self.periode.saturating_mul(passes.saturating_add(1));
-        }
-        fin.saturating_sub(rendu)
+    /// Une image finie tôt ou tard entre deux balayages se montre au même : s'arrêter avant ne sert à personne, et un rendu plus
+    /// long que la période a déjà manqué le sien, donc ce qui reste d'ici le suivant est libre. Ce qui n'y tient pas se pose à
+    /// l'image d'après, l'ancien palier affiché d'ici là (CASCADE-2).
+    pub fn jusqu_au_balayage(&self, rendu: Duration) -> Duration {
+        let periode = self.periode.as_nanos().max(1);
+        let entame = u64::try_from(rendu.as_nanos() % periode).unwrap_or(0);
+        self.periode.saturating_sub(Duration::from_nanos(entame))
     }
 
     /// Ce qui reste de la période après une image qui a coûté `rendu`, s'il reste quelque

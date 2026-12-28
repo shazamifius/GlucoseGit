@@ -495,6 +495,13 @@ impl Presenter for GpuPresenter {
         }
     }
 
+    fn brancher_les_textes(
+        &mut self,
+        textes: crate::renderer::composants::fil_des_textes::outils::Textes,
+    ) {
+        self.scene.brancher_les_textes(textes);
+    }
+
     fn suivre_le_budget(&mut self) {
         if self.sonde.as_ref().is_some_and(|s| s.a_change()) {
             cinq_temps::fermer_la_scene(self);

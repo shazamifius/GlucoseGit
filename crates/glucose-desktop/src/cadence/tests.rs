@@ -127,7 +127,7 @@ fn la_cascade_va_jusqu_au_balayage_qui_montrera_l_image() {
         (20.0, 13.333),
         (40.0, 10.0),
     ] {
-        let part = soixante.tranche_de_la_cascade(ms(rendu));
+        let part = soixante.jusqu_au_balayage(ms(rendu));
         assert!(
             part.abs_diff(ms(reste)) < ms(0.01),
             "{rendu} ms de rendu : {part:?}, et {reste} ms d'ici le balayage"
@@ -135,19 +135,20 @@ fn la_cascade_va_jusqu_au_balayage_qui_montrera_l_image() {
     }
 }
 
-/// **À 100 Hz et plus, un rendu sous le plancher laisse ce qu'il laissait** : dix millisecondes moins
-/// lui. Et à tout écran, la part ne dépasse jamais la plus grande de la période et du plancher.
+/// **À tout écran, la part va d'un rien à une période**, jamais plus : la cascade ne retient pas l'image d'un second balayage.
 #[test]
-fn la_cascade_garde_le_plancher_sur_un_ecran_rapide() {
-    for hz in [100_000, 144_000, 240_000, 500_000] {
+fn la_cascade_ne_retient_jamais_plus_d_un_balayage() {
+    for hz in [60_000, 100_000, 144_000, 240_000, 500_000] {
         let c = Cadence::depuis_millihertz(hz);
-        for us in (0..10_000).step_by(250) {
+        for us in (0..60_000).step_by(250) {
             let rendu = Duration::from_micros(us);
-            assert_eq!(c.tranche_de_la_cascade(rendu), BUDGET_TOTAL - rendu);
-        }
-        for us in (10_000..60_000).step_by(250) {
-            let part = c.tranche_de_la_cascade(Duration::from_micros(us));
-            assert!(part <= c.periode(), "à {hz} mHz, {us} µs : {part:?}");
+            let part = c.jusqu_au_balayage(rendu);
+            assert!(
+                !part.is_zero() && part <= c.periode(),
+                "à {hz} mHz, {us} µs : {part:?}"
+            );
+            let fin = (rendu + part).as_nanos() % c.periode().as_nanos();
+            assert_eq!(fin, 0, "elle finit sur un balayage");
         }
     }
 }

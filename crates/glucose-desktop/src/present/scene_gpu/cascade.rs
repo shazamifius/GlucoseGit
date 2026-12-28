@@ -7,12 +7,13 @@
 
 mod file;
 mod montee;
+mod textes;
 
 pub(super) use self::montee::Montee;
+pub(super) use self::textes::AuxFils;
 
 use self::file::{ce_qui_se_voit, File, Rang};
 use super::{SceneGpu, Source};
-use crate::chronique::histogramme::Histogramme;
 use crate::renderer::voies::APoser;
 use std::time::{Duration, Instant};
 
@@ -38,12 +39,12 @@ impl SceneGpu {
             reportees: 0.0,
             surface: 0.0,
             rendu: Duration::ZERO,
-            promesse: None,
             regards: 0,
         };
         // Les replis — le niveau tenu d'une photo dont le voulu ne l'est pas (ETAGES-1), et la
         // texture de ce que la carte dessine en formes (fiche 73) —, une fois chacun.
-        let replis = replis_a_rendre(a_poser, a_preparer);
+        let mut replis = replis_a_rendre(a_poser, a_preparer);
+        replis.retain(|t| self.se_rend_ici(t));
         // **Deux tours, et leur ordre EST la priorité.** Au premier, ce que la carte n'a pas
         // du tout : sans texture, un composant ne se dessine pas, et un trou se voit plus
         // qu'un flou. Au second, ce qu'elle détient mais qui a vieilli. L'urgent mange donc
@@ -55,7 +56,8 @@ impl SceneGpu {
         // Mais ils sont toujours demandés tant qu'ils peuvent servir — les réserver à ce qui
         // manque les laissait sans jamais de temps, puisque ce qui manque passe avant eux.
         //
-        let mut file = self.en_retard(a_poser);
+        let sans_fils = self.textes.is_none();
+        let mut file = self.en_retard(a_poser, &|t| sans_fils || !textes::se_confie(t));
         for urgent in [true, false] {
             let tas = if urgent {
                 &mut file.absents
@@ -92,6 +94,7 @@ impl SceneGpu {
         // plancher — le téléphone.
         self.inachevee = tranche.reportees > 0.0;
         self.regards = tranche.regards;
+        self.recevoir_les_textes((peripherique, envoi), &mut tranche);
         self.lacher_les_montees(a_poser);
         // Ce qui se prépare se garde, comme ce qui se pose : oublié à la fin de chaque image où
         // il ne sert pas, il ne serait jamais là quand il sert.
@@ -128,11 +131,15 @@ impl SceneGpu {
     /// une ») : elle paraît dans l'image même de la frappe, sans un rendu de plus — elle se
     /// refaisait de toute façon une image ou deux plus tard, derrière ce qui était faux avant
     /// elle, et sa texture d'avant se montrait en attendant.
-    fn en_retard<'a>(&mut self, a_poser: &'a [APoser]) -> File<'a> {
+    fn en_retard<'a>(
+        &mut self,
+        a_poser: &'a [APoser],
+        voulu: &dyn Fn(&APoser) -> bool,
+    ) -> File<'a> {
         let image = self.image;
         let ecran = self.ecran_vu;
         let (mut absents, mut perimes) = (Vec::new(), Vec::new());
-        for (ordre, t) in a_poser.iter().enumerate() {
+        for (ordre, t) in a_poser.iter().enumerate().filter(|(_, t)| voulu(t)) {
             let juste = match self.photos.get_mut(&t.identite) {
                 Some(gardee) if gardee.cle == t.cle => {
                     gardee.juste = image;
@@ -162,7 +169,7 @@ impl SceneGpu {
     /// **La cascade se ferme** : l'instant d'où la fin de l'image se mesure (QUEUE-1), et ce
     /// qu'elle a fait, pour la mesure.
     fn clore(&mut self, tranche: &Tranche) {
-        self.fin_de_cascade = Some((Instant::now(), tranche.faites as u64, tranche.promesse));
+        self.fin_de_cascade = Some((Instant::now(), tranche.faites as u64));
         // Ce que la fin de cette image devrait coûter : nul tant que la présentation ne l'a
         // jamais apprise — c'est la mesure réelle qui dit qu'elle l'apprend.
         let fin_prevue = self.queue.prevoir(tranche.faites as u64);
@@ -170,7 +177,6 @@ impl SceneGpu {
             "fin_prevue_us",
             fin_prevue.unwrap_or_default().as_secs_f64() * 1e6,
         );
-        crate::perf::compteur("marge_us", marge_apprise(&self.ecart).as_secs_f64() * 1e6);
         crate::perf::compteur("textures_kpx", tranche.surface);
         crate::perf::compteur("textures_rendu_us", tranche.rendu.as_secs_f64() * 1e6);
         crate::perf::compteur("textures_faites", tranche.faites);
@@ -185,7 +191,7 @@ impl SceneGpu {
 
     /// **La dernière cascade a-t-elle reporté du contenu ?** (NETTETE-1)
     pub fn inachevee(&self) -> bool {
-        self.inachevee
+        self.inachevee || self.des_textes_veulent_une_image()
     }
 
     /// **L'image est à l'écran** : ce que sa fin a coûté depuis la cascade s'apprend (QUEUE-1) —
@@ -194,15 +200,9 @@ impl SceneGpu {
     /// bouge, sur les images qui ne font aucune texture) tordait la droite, qui prévoyait quatre
     /// millisecondes de fin pour une texture et zéro pour deux cent quatre-vingts (fiche 110).
     pub fn noter_la_fin_de_l_image(&mut self, attente: Duration) {
-        if let Some((fin, faites, promesse)) = self.fin_de_cascade.take() {
+        if let Some((fin, faites)) = self.fin_de_cascade.take() {
             self.queue
                 .noter(faites, fin.elapsed().saturating_sub(attente));
-            // L'image a fini là, l'attente de l'écran retirée : ce qu'elle a dépassé de la
-            // promesse s'apprend — une image finie plus tôt apprend un retard nul (fiche 282).
-            let reelle = Instant::now().checked_sub(attente);
-            if let (Some(promesse), Some(reelle)) = (promesse, reelle) {
-                apprendre(&mut self.ecart, reelle.saturating_duration_since(promesse));
-            }
         }
     }
 
@@ -218,50 +218,58 @@ impl SceneGpu {
         if self.connait(&t.identite, &t.cle) || self.detient(&t.identite) == urgent {
             return true;
         }
-        // Une photo plus lourde qu'un écran monte par morceaux (🐞 395).
+        // Une photo est déjà décodée : il ne reste qu'à la copier, par morceaux si elle est plus lourde qu'un écran (🐞 395).
         if t.cle.est_une_photo() {
-            if let Some(pixels) = source(&t.cle).filter(|p| self.monte_par_morceaux(p.vue())) {
+            let debut = Instant::now();
+            let Some(pixels) = source(&t.cle) else {
+                return true;
+            };
+            tranche.rendu += debut.elapsed();
+            if self.monte_par_morceaux(pixels.vue()) {
                 return self.monter((peripherique, envoi), (t, source), pixels.vue(), tranche);
             }
+            return self.copier_une_photo((peripherique, envoi), t, pixels.vue(), tranche);
         }
-        // **CASCADE-3 : on prévoit avant d'entamer.** Vérifier qu'il reste du temps ne suffit
-        // pas : une carte de texte grande comme l'écran, commencée avec une milliseconde de
-        // marge, en prend quinze — l'image de zoom de 35 ms du 24/09, dont 28 en textures.
-        // Ce qu'elle coûtera se lit sur ce qu'ont coûté les précédentes, par pixel posé : la
-        // seule grandeur connue avant de la rendre. Rien n'est choisi, et tant que rien n'est
-        // mesuré, la règle d'avant.
-        let surface =
-            (f64::from(t.pose.largeur.max(1.0)) * f64::from(t.pose.hauteur.max(1.0))) as u64;
-        let appris = (&self.debit, &self.queue, &self.ecart);
-        let moment = (
-            surface,
-            tranche.faites as u64,
-            tranche.debut.elapsed(),
-            tranche.budget,
-        );
-        let Some(promesse) = prendre_la_suivante(appris, moment) else {
+        if !prendre_la_suivante((None, &self.queue), tranche.moment(0)) {
             tranche.reportees += 1.0;
             return false;
-        };
-        tranche.promesse = Some(tranche.debut + promesse);
+        }
         let debut = Instant::now();
         if let Some(pixels) = source(&t.cle) {
             tranche.rendu += debut.elapsed();
             let pixels = pixels.vue();
-            // **Ce qu'une texture pese vraiment**, en kilopixels. Les chroniques du 21/09
-            // montrent UNE texture a dix-neuf millisecondes, ce qu'aucune carte de texte
-            // ordinaire ne peut couter : il faut donc savoir laquelle, et la surface est la
-            // seule grandeur qui puisse l'expliquer.
+            // **Ce qu'une texture pèse vraiment**, en kilopixels : la seule grandeur qui explique son prix.
             tranche.surface += f64::from(pixels.width()) * f64::from(pixels.height()) / 1000.0;
             self.televerser(peripherique, envoi, (&t.identite, &t.cle), pixels);
             self.noter_le_gabarit(&t.identite, t.gabarit);
-            // Ce que la clé montre, et non d'où viennent les pixels (PHOTO-2).
-            if t.cle.est_une_photo() {
-                self.marquer_photo(&t.identite);
-            }
-            self.debit.noter(surface, debut.elapsed());
+            self.numeroter_ici(&t.identite);
             tranche.faites += 1.0;
         }
+        true
+    }
+
+    /// **Copie une photo entière sur la carte**, si sa copie tient dans ce qui reste de l'image.
+    fn copier_une_photo(
+        &mut self,
+        (peripherique, envoi): (&wgpu::Device, &mut crate::present::envoi::Envoi),
+        t: &APoser,
+        pixels: tiny_skia::PixmapRef<'_>,
+        tranche: &mut Tranche,
+    ) -> bool {
+        let points = u64::from(pixels.width()) * u64::from(pixels.height());
+        let appris = (Some(&self.montage), &self.queue);
+        if !prendre_la_suivante(appris, tranche.moment(points)) {
+            tranche.reportees += 1.0;
+            return false;
+        }
+        let debut = Instant::now();
+        self.televerser(peripherique, envoi, (&t.identite, &t.cle), pixels);
+        self.noter_le_gabarit(&t.identite, t.gabarit);
+        // Ce que la clé montre, et non d'où viennent les pixels (PHOTO-2).
+        self.marquer_photo(&t.identite);
+        self.montage.noter(points, debut.elapsed());
+        tranche.surface += points as f64 / 1000.0;
+        tranche.faites += 1.0;
         true
     }
 }
@@ -342,80 +350,44 @@ struct Tranche {
     /// Le temps passé à **obtenir** les pixels — rendre un composant au processeur, ou lire
     /// une photo déjà décodée —, à part de leur téléversement.
     rendu: Duration,
-    /// **L'instant où la cascade a promis que l'image finirait** : à la dernière texture
-    /// acceptée, sa fin prévue et celle de l'image. Rien si elle n'en a accepté aucune.
-    promesse: Option<Instant>,
     /// **Le travail de la cascade, compté** : combien de fois elle a regardé une texture (un nombre,
     /// le même sur toutes les machines — 🐞 71 : une file de 25 000 ne coûte pas 25 000 regards).
     regards: u64,
 }
 
-/// **La marge que la cascade se garde** : le retard de ses promesses au centile de la charte
-/// (une image sur cent a le droit de rater, [`crate::cadence::PART_TOLEREE`]). Nulle tant que
-/// rien n'est appris.
-///
-/// La distribution est celle de la chronique (`Histogramme`, mémoire fixe, cumulée comme la
-/// droite) : son centile est majoré d'au plus 19 % et ne dépasse jamais le pire vu — le sens
-/// prudent pour une marge, et un seul mécanisme de distribution dans Glucose.
-pub(super) fn marge_apprise(ecart: &Histogramme) -> Duration {
-    if ecart.compte() == 0 {
-        return Duration::ZERO;
+impl Tranche {
+    /// Où en est l'image, avant d'entamer une copie de tant de points.
+    fn moment(&self, points: u64) -> (u64, u64, Duration, Duration) {
+        (
+            points,
+            self.faites as u64,
+            self.debut.elapsed(),
+            self.budget,
+        )
     }
-    Duration::from_micros(u64::from(ecart.centile(1.0 - crate::cadence::PART_TOLEREE)))
 }
 
-/// Note le retard d'une image sur la promesse de sa cascade, en microsecondes.
-pub(super) fn apprendre(ecart: &mut Histogramme, retard: Duration) {
-    ecart.ajouter(u32::try_from(retard.as_micros()).unwrap_or(u32::MAX));
-}
-
-/// **Prendre la texture suivante, ou la reporter** — la décision de la cascade, seule, sans carte
-/// graphique : la vraie cascade l'appelle, et l'épreuve des vingt mille images aussi (fiche 282,
-/// demandé : une simulation qui recopie la boucle garde la copie, pas la cascade).
+/// **Prendre la texture suivante, ou la reporter** — la décision de la cascade, seule, sans carte graphique : la vraie cascade
+/// l'appelle, et ses épreuves aussi (fiche 282).
 ///
-/// `appris` : ce qu'une texture coûte par pixel (CASCADE-3), ce que coûte la fin de l'image
-/// (QUEUE-1), le retard des promesses passées (la marge). `moment` : la surface de la texture,
-/// combien la cascade en a déjà fait, le temps écoulé depuis qu'elle a commencé, et sa part.
-/// Rend **la promesse** — l'instant, compté depuis le début de la cascade, où l'image finira avec
-/// elle — ou rien, si elle ne tient pas.
+/// `appris` : ce que coûte la copie d'une photo selon ses points — rien pour ce qui se dessine ici —, et ce que coûte la fin de
+/// l'image (QUEUE-1). `moment` : les points à copier, combien la cascade a déjà fait de textures, le temps écoulé, et sa part.
+///
+/// **Une copie se prévoit, un dessin se regarde finir** (fiche 621). Copier coûte selon les points, et cela s'apprend. Ce que coûte
+/// un texte ne se lisait pas sur sa surface : il se rend ailleurs, et ce qui se dessine encore ici — la carte qu'on écrit, un
+/// menu — ne regarde que l'heure.
+///
+/// **L'image ne finit pas avec la cascade** (QUEUE-1, fiche 110) : poser, envoyer et présenter tiennent dans la part aussi.
+///
+/// **Au moins une par image, toujours** : une scène finit par se compléter, même quand sa part est nulle. Au-delà, le budget vaut
+/// pour ce qui manque comme pour ce qui a vieilli : geler une image se voit plus que des blocs qui paraissent à la suivante (21/09).
 pub(super) fn prendre_la_suivante(
-    (debit, queue, ecart): (&Droite, &Droite, &Histogramme),
-    (surface, faites, ecoule, part): (u64, u64, Duration, Duration),
-) -> Option<Duration> {
-    // **CASCADE-3 : on prévoit avant d'entamer.** Vérifier qu'il reste du temps ne suffit
-    // pas : une carte de texte grande comme l'écran, commencée avec une milliseconde de
-    // marge, en prend quinze — l'image de zoom de 35 ms du 24/09, dont 28 en textures.
-    // Ce qu'elle coûtera se lit sur ce qu'ont coûté les précédentes, par pixel posé : la
-    // seule grandeur connue avant de la rendre. Rien n'est choisi, et tant que rien n'est
-    // mesuré, la règle d'avant.
-    let prevu = debit.prevoir(surface).unwrap_or_default();
-    // **QUEUE-1 : l'image ne finit pas avec la cascade** (fiche 110). Après elle viennent
-    // les poses, l'envoi à la carte et la présentation — de 1 à 4 ms sur sa carte de
-    // Wikipédia, d'autant plus que la cascade a fait de textures. La fin de l'image tient
-    // dans la part aussi, ou l'écran saute un battement et la netteté d'un cran de molette
-    // arrive une image plus tard (fiche 109 § 2).
+    (copie, queue): (Option<&Droite>, &Droite),
+    (points, faites, ecoule, part): (u64, u64, Duration, Duration),
+) -> bool {
+    let prevu = copie.and_then(|c| c.prevoir(points)).unwrap_or_default();
     let fin = queue.prevoir(faites + 1).unwrap_or_default();
-    let promesse = ecoule + prevu + fin;
-    // **Le budget vaut pour les deux tours**, et la première version se trompait ici.
-    // Elle n'en exemptait que l'urgent, au motif qu'un trou est pire qu'un flou — vrai
-    // pour une carte isolée, faux pour quatre cent quatre-vingts. Le terrain a tranché :
-    // les douze images les plus lentes de la session du 21/09 au soir sont toutes des
-    // dézooms et des vols de caméra, où toutes les cartes entrent à l'écran ensemble, et
-    // `textures` y coûte jusqu'à 57,6 ms. Geler une image d'un vingtième de seconde se
-    // voit bien plus que deux cents cartes qui paraissent une image plus tard.
-    //
-    // **Au moins une par image, toujours.** C'est ce qui garantit qu'une scène finit par
-    // se compléter, même quand chaque image dépasse déjà le plancher et que le budget est
-    // nul — la même raison qui fait que `tranche_de_fond` ne rend jamais zéro à l'atelier
-    // de décodage.
-    //
-    // **Et sa marge s'apprend** (fiche 282) : la fin et la texture se prévoient par des
-    // moyennes, qui se trompent par défaut une fois sur deux. La marge est le retard que les
-    // promesses ont laissé au centile de la charte, sur cette machine.
-    if faites > 0 && promesse + marge_apprise(ecart) >= part {
-        return None;
-    }
-    Some(promesse)
+    faites == 0 || ecoule + prevu + fin < part
 }
 
 #[cfg(test)]

@@ -87,6 +87,8 @@ pub struct Confie {
     /// pose juste après la couche du dessus — un trait qui traverse l'écran n'y touche plus
     /// toutes les lignes.
     pub guides: Vec<crate::renderer::zone::Rectangle>,
+    /// Ce que les textes de cette image partagent, s'ils se rendent sur d'autres fils (fiche 621).
+    pub habits: Option<std::sync::Arc<crate::renderer::composants::fil_des_textes::outils::Habits>>,
     /// Le liseré du passé, quand la Time Machine en montre un : la carte le pose par-dessus
     /// tout.
     pub lisere: Option<crate::present::lisere_gpu::Lisere>,

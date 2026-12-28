@@ -69,7 +69,7 @@ impl Tenue {
     }
 
     fn prend(&mut self) -> Option<(u64, u32)> {
-        let rendu = self.file.prendre(dans(JAMAIS), false)?;
+        let rendu = self.file.prendre(dans(JAMAIS))?;
         Some((rendu.numero, rendu.pixels))
     }
 }
@@ -104,7 +104,7 @@ fn textes_2_l_image_part_a_l_heure() {
             let _ = laisser.send(());
         }
     });
-    let rendu = t.file.prendre(dans(Duration::from_millis(5)), true);
+    let rendu = t.file.prendre(dans(Duration::from_millis(5)));
     let _ = partie.send(());
     secours.join().expect("il n'a rien à faire");
     assert!(rendu.is_none());
@@ -162,7 +162,8 @@ fn textes_5_un_echec_ne_se_redemande_que_si_le_texte_change() {
             (0..9).for_each(|_| t.laisser());
             t.file
                 .demander([demande("a", "1", rate), demande("b", "1", 2)]);
-            assert_eq!(t.prend().map(|r| r.1), Some(2), "le suivant se rend");
+            let suivant = t.prend().or_else(|| t.prend());
+            assert_eq!(suivant.map(|r| r.1), Some(2), "le suivant se rend");
             t.file.demander([demande("a", "1", rate)]);
             assert!(!t.file.en_attend(), "il ne se redemande pas");
             t.file.demander([demande("a", "2", 6)]);
@@ -197,10 +198,7 @@ fn textes_7_la_boucle_se_reveille_une_fois() {
         demande("b", "1", 2),
         demande("c", "1", 3),
     ]);
-    assert!(t
-        .file
-        .prendre(dans(Duration::from_millis(1)), true)
-        .is_none());
+    assert!(t.file.prendre(dans(Duration::from_millis(1))).is_none());
     (0..2).for_each(|_| t.laisser());
     assert_eq!([t.a_commence(), t.a_commence(), t.a_commence()], [1, 2, 3]);
     assert_eq!(t.reveils.load(SeqCst), 1, "deux textes prêts, un réveil");
@@ -216,15 +214,19 @@ fn textes_7_la_boucle_se_reveille_une_fois() {
     assert_eq!(t.reveils.load(SeqCst), 1, "l'image l'attendait déjà");
 }
 
-/// **Sans autre fil, l'image en rend au moins un**, et regarde l'heure avant chacun des suivants.
+/// **Sans autre fil, celui qui prend un texte le rend**, un seul par appel, l'heure passée ou non.
 #[test]
-fn textes_8_sur_place_l_heure_se_regarde_avant_chacun() {
+fn textes_8_sans_autre_fil_celui_qui_attend_rend() {
     let mut t = tenue(0, 9);
-    (0..9).for_each(|_| t.laisser());
+    (0..2).for_each(|_| t.laisser());
     t.file
         .demander([demande("a", "1", 1), demande("b", "1", 2)]);
+    assert!(t.file.est_ici());
     let passee = Instant::now();
-    assert_eq!(t.file.prendre(passee, true).map(|r| r.pixels), Some(1));
-    assert!(t.file.prendre(passee, false).is_none());
-    assert!(t.file.en_attend());
+    assert_eq!(t.file.prendre(passee).map(|r| r.pixels), Some(1));
+    assert_eq!(t.a_commence(), 1);
+    assert!(t.commence.try_recv().is_err(), "un seul par appel");
+    assert_eq!(t.file.prendre(passee).map(|r| r.pixels), Some(2));
+    assert!(t.file.prendre(passee).is_none());
+    assert_eq!(t.reveils.load(SeqCst), 0, "personne à réveiller");
 }

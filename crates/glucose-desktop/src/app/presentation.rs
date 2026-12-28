@@ -50,8 +50,8 @@ impl GlucoseApp {
         let au_tempo = (self.la_vue_bouge())
             .then(|| self.tempo.reste(std::time::Instant::now()))
             .flatten();
-        let part = au_tempo
-            .unwrap_or_else(|| (self.cadence).tranche_de_la_cascade(debut_du_rendu.elapsed()));
+        let part =
+            au_tempo.unwrap_or_else(|| (self.cadence).jusqu_au_balayage(debut_du_rendu.elapsed()));
         let (Some(dessous), Some(dessus), Some(presenter)) =
             (&self.pixmap, &self.tampons.dessus, &mut self.presenter)
         else {
@@ -102,7 +102,8 @@ impl GlucoseApp {
             return;
         }
         let maintenant = std::time::Instant::now();
-        let attente = self.tempo.attente_avant_de_soumettre(maintenant);
+        let des_textes = crate::perf::duree_du_compteur("textes_attente_us");
+        let attente = (self.tempo).attente_avant_de_soumettre(maintenant, des_textes);
         crate::perf::compteur("tempo_balayages", f64::from(self.tempo.balayages()));
         crate::perf::compteur("tempo_attente_us", attente.as_micros() as f64);
         crate::perf::compteur("tempo_ratee", f64::from(u8::from(self.tempo.a_rate())));

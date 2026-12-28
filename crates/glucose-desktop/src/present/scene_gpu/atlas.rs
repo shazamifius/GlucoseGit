@@ -216,6 +216,7 @@ impl SceneGpu {
                 octets: octets_d_une_texture(l, h),
                 photo: false,
                 gabarit: None,
+                numero: 0,
             },
         );
         true

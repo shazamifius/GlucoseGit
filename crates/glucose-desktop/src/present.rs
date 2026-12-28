@@ -159,6 +159,14 @@ pub trait Presenter {
     /// carte (ETAGES-2). Sans effet pour une présentation qui ne tient rien sur une carte.
     fn brancher_le_reveil(&mut self, _reveil: crate::plateforme::graphique::Reveil) {}
 
+    /// **Branche les fils qui rendent les textes** (fiche 621). Sans effet pour une présentation qui
+    /// reçoit une image finie.
+    fn brancher_les_textes(
+        &mut self,
+        _textes: crate::renderer::composants::fil_des_textes::outils::Textes,
+    ) {
+    }
+
     /// **Suit le budget de la carte, même sans dessiner** : si le système l'a changé depuis la
     /// dernière fois, rend ce que le cache des textures garde au-delà (ETAGES-2).
     fn suivre_le_budget(&mut self) {}

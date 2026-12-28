@@ -77,6 +77,12 @@ pub fn postes() -> Vec<(&'static str, f64)> {
     STAGES.with(|s| s.borrow().clone())
 }
 
+/// La durée qu'un compteur de microsecondes a dite pendant la frame en cours, nulle s'il n'a rien dit.
+pub fn duree_du_compteur(label: &str) -> std::time::Duration {
+    let us = valeur_du_compteur(label).unwrap_or(0.0);
+    std::time::Duration::from_micros(us.max(0.0) as u64)
+}
+
 /// La derniere valeur declaree sous ce nom pendant la frame en cours.
 pub fn valeur_du_compteur(label: &str) -> Option<f64> {
     COMPTEURS.with(|c| {

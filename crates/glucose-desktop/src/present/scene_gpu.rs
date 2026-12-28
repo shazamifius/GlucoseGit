@@ -105,8 +105,6 @@ pub struct SceneGpu {
     image: u64,
     /// Ce que les textures gardées hors de l'écran occupent, en octets (VRAM-1).
     en_cache: u64,
-    /// Ce qu'une texture a coûté sur cette machine, par pixel posé (CASCADE-3).
-    debit: cascade::Droite,
     /// Ce qu'un morceau de grande photo a coûté, par point (🐞 395) : une copie, pas un dessin.
     montage: cascade::Droite,
     /// **Les grandes photos à moitié montées**, sous leur identité.
@@ -114,17 +112,14 @@ pub struct SceneGpu {
     /// **Ce que coûte la fin de l'image** après la cascade — poser, envoyer, présenter —, selon
     /// le nombre de textures qu'elle a faites (QUEUE-1, fiche 110).
     queue: cascade::Droite,
-    /// L'instant où la dernière cascade a fini, combien de textures elle a faites, et l'instant
-    /// où elle a promis que l'image finirait : la fin de l'image se mesure de là
-    /// ([`SceneGpu::noter_la_fin_de_l_image`]).
-    fin_de_cascade: Option<(std::time::Instant, u64, Option<std::time::Instant>)>,
-    /// **De combien la fin réelle de l'image a dépassé la promesse de la cascade**, en
-    /// microsecondes (fiche 282) : son centile de la charte est la marge que la cascade se
-    /// garde, apprise et non choisie.
-    ecart: crate::chronique::histogramme::Histogramme,
+    /// L'instant où la dernière cascade a fini, et combien de textures elle a faites : la fin de
+    /// l'image se mesure de là ([`SceneGpu::noter_la_fin_de_l_image`]).
+    fin_de_cascade: Option<(std::time::Instant, u64)>,
     /// **La dernière cascade a-t-elle reporté quelque chose ?** (NETTETE-1) Ce qui attend
     /// demande l'image suivante, même quand plus rien ne bouge.
     inachevee: bool,
+    /// Les fils qui rendent les textes, s'ils sont branchés (fiche 621).
+    textes: Option<cascade::AuxFils>,
     /// Les textures que la dernière cascade a regardées (son travail, compté).
     regards: u64,
     /// **Les poses que le tampon garde** (LOT-1) : les premières, écrites par une image complète.
@@ -159,6 +154,8 @@ struct Televersee {
     photo: bool,
     /// Ce que montre cette texture, si c'est celle d'un composant (🐞 83, fiche 412).
     gabarit: Option<Gabarit>,
+    /// L'ordre de sa demande, si c'est un texte (fiche 621) : un rendu plus ancien ne la remplace pas.
+    numero: u64,
 }
 
 /// Combien de poses le tampon porte au départ — il grandit si l'écran en demande plus.
@@ -207,12 +204,11 @@ impl SceneGpu {
             en_cache: 0,
             atlas: atlas::Atlas::default(),
             sans_atlas: std::env::var_os("GLUCOSE_SANS_ATLAS").is_some(),
-            debit: cascade::Droite::default(),
+            textes: None,
             montage: cascade::Droite::default(),
             montees: Default::default(),
             queue: cascade::Droite::default(),
             fin_de_cascade: None,
-            ecart: crate::chronique::histogramme::Histogramme::nouveau(),
             inachevee: false,
             regards: 0,
             lot: None,
@@ -286,6 +282,7 @@ impl SceneGpu {
                 octets: u64::from(l) * u64::from(h) * 4,
                 photo: false,
                 gabarit: None,
+                numero: 0,
             },
         );
     }

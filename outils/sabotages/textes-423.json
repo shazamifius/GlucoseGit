@@ -1,7 +1,7 @@
 [
  {
   "nom": "423 : l'heure ne se regarde plus",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/fil_des_textes.rs",
   "avant": "if reste.is_zero() || (etat",
   "apres": "if (etat",
   "cmd": [
@@ -16,7 +16,7 @@
  },
  {
   "nom": "423 : ce qu'un fil tient se redemande",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/fil_des_textes.rs",
   "avant": "if deja {",
   "apres": "if false && deja {",
   "cmd": [
@@ -31,9 +31,9 @@
  },
  {
   "nom": "423 : le numéro ne monte plus",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
-  "avant": "self.numero += 1;",
-  "apres": "self.numero = 1;",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/fil_des_textes.rs",
+  "avant": "let numero = self.numero + 1;",
+  "apres": "let numero = 1;",
   "cmd": [
    "cargo",
    "test",
@@ -46,7 +46,7 @@
  },
  {
   "nom": "423 : la liste d'avant reste",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/fil_des_textes.rs",
   "avant": "etat.attendent.clear();",
   "apres": "",
   "cmd": [
@@ -61,7 +61,7 @@
  },
  {
   "nom": "423 : un échec se redemande",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/fil_des_textes.rs",
   "avant": "Some(cle) if *cle == d.cle => continue,",
   "apres": "Some(cle) if false && *cle == d.cle => continue,",
   "cmd": [
@@ -76,7 +76,7 @@
  },
  {
   "nom": "423 : un texte changé reste échoué",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/fil_des_textes.rs",
   "avant": "Some(cle) if *cle == d.cle => continue,",
   "apres": "Some(_) if true => continue,",
   "cmd": [
@@ -91,7 +91,7 @@
  },
  {
   "nom": "423 : la mémoire n'a plus de borne",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/fil_des_textes.rs",
   "avant": "(etat.octets < commun.borne)",
   "apres": "(etat.octets < commun.borne || true)",
   "cmd": [
@@ -106,7 +106,7 @@
  },
  {
   "nom": "423 : une place faite ne se dit pas",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/fil_des_textes.rs",
   "avant": "                drop(etat);\n                commun.au_travail.notify_all();",
   "apres": "                drop(etat);",
   "cmd": [
@@ -121,7 +121,7 @@
  },
  {
   "nom": "423 : chaque texte réveille la boucle",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/fil_des_textes.rs",
   "avant": "!etat.attendue && !std::mem::replace(&mut etat.prevenue, true)",
   "apres": "!etat.attendue",
   "cmd": [
@@ -136,7 +136,7 @@
  },
  {
   "nom": "423 : le texte attendu réveille la boucle",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/fil_des_textes.rs",
   "avant": "!etat.attendue && !std::mem::replace",
   "apres": "!std::mem::replace",
   "cmd": [
@@ -151,7 +151,7 @@
  },
  {
   "nom": "423 : personne ne réveille la boucle",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/fil_des_textes.rs",
   "avant": "filter(|_| prevenir)",
   "apres": "filter(|_| false && prevenir)",
   "cmd": [
@@ -162,51 +162,6 @@
    "--lib",
    "--",
    "textes_7"
-  ]
- },
- {
-  "nom": "423 : sur place, l'heure ne se regarde plus",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
-  "avant": "if !premier && Instant::now() >= heure",
-  "apres": "if false && !premier && Instant::now() >= heure",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "textes_8"
-  ]
- },
- {
-  "nom": "423 : sur place, pas même un",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
-  "avant": "if !premier && Instant::now() >= heure",
-  "apres": "if Instant::now() >= heure",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "textes_8"
-  ]
- },
- {
-  "nom": "423 : sur place, l'ordre à l'envers",
-  "fichier": "crates/glucose-desktop/src/renderer/fil_des_textes.rs",
-  "avant": "commun.ouvrir().attendent.pop_front()?",
-  "apres": "commun.ouvrir().attendent.pop_back()?",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "textes_1"
   ]
  }
 ]

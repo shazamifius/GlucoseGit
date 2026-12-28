@@ -103,10 +103,9 @@ impl GlucoseApp {
         // La compter faisait lire « 98 % des images au-dessus de dix millisecondes » sur une
         // session ou elles en coutaient cinq et en attendaient seize -- et faisait rapetisser
         // la scene pour un budget qu'elle tenait.
-        let attente = crate::perf::valeur_du_compteur("tempo_attente_us")
-            .map_or(std::time::Duration::ZERO, |us| {
-                std::time::Duration::from_micros(us.max(0.0) as u64)
-            });
+        // Attendre un texte qu'un autre fil rend n'en est pas non plus (fiche 621).
+        let attente = crate::perf::duree_du_compteur("tempo_attente_us")
+            + crate::perf::duree_du_compteur("textes_attente_us");
         // **Ni le temps endormi** (VEILLE-1) : une veille au milieu d'une image n'est pas un gel —
         // sous Windows, l'horloge des images la compte (`plateforme::veille`).
         let ecoule = debut

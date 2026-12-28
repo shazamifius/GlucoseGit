@@ -94,6 +94,7 @@ use std::sync::Arc;
 use tiny_skia::Pixmap;
 
 mod contenu;
+pub mod fil_des_textes;
 mod formes;
 mod frappe;
 pub use frappe::Memoire;

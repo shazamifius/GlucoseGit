@@ -2,8 +2,8 @@
  {
   "nom": "QUEUE-1 : la fin de l'image hors du budget",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "let promesse = ecoule + prevu + fin;",
-  "apres": "let promesse = ecoule + prevu + 0 * fin;",
+  "avant": "ecoule + prevu + fin < part",
+  "apres": "ecoule + prevu + 0 * fin < part",
   "cmd": [
    "cargo",
    "test",
@@ -36,8 +36,8 @@
  {
   "nom": "QUEUE-1 : la cascade ne dit pas quand elle a fini",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "self.fin_de_cascade = Some((Instant::now(), tranche.faites as u64, tranche.promesse));",
-  "apres": "let _ = (tranche.faites as u64, tranche.promesse);",
+  "avant": "self.fin_de_cascade = Some((Instant::now(), tranche.faites as u64));",
+  "apres": "let _ = tranche.faites as u64;",
   "cmd": [
    "cargo",
    "test",

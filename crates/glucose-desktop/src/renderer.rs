@@ -78,7 +78,6 @@ pub mod domain;
 pub(crate) mod estompe;
 pub mod export;
 mod fenetre_d_ancrage;
-pub mod fil_des_textes;
 mod fils;
 pub mod focus;
 mod polices;

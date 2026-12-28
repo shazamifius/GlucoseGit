@@ -10,7 +10,7 @@
 use super::GlucoseApp;
 use crate::error::{DesktopError, DesktopResult};
 use crate::ui::fenetre::ModeDeFenetre;
-use std::num::NonZeroU32;
+use std::num::{NonZeroU32, NonZeroUsize};
 use std::sync::Arc;
 use tiny_skia::Pixmap;
 use winit::dpi::LogicalSize;
@@ -203,7 +203,26 @@ impl GlucoseApp {
         if let Some(proxy) = self.lancement.reveil.clone() {
             presenter.brancher_le_reveil(Box::new(move || proxy.send_event(()).is_ok()));
         }
+        presenter.brancher_les_textes(self.fils_des_textes((w, h)));
         Ok(presenter)
+    }
+
+    /// **Un fil pour les textes** (fiche 621), là où la machine a un cœur à lui donner : il travaille pendant que l'image dort. Ce
+    /// qu'il garde prêt pèse au plus un écran.
+    fn fils_des_textes(
+        &self,
+        (w, h): (NonZeroU32, NonZeroU32),
+    ) -> crate::renderer::composants::fil_des_textes::outils::Textes {
+        let coeurs = std::thread::available_parallelism().map_or(1, NonZeroUsize::get);
+        // Sans personne pour réveiller la boucle, un texte rendu après l'heure n'arriverait jamais à l'écran : aucun fil.
+        let proxy = self.lancement.reveil.clone().filter(|_| coeurs > 1);
+        let reveil = proxy.map(|proxy| -> crate::plateforme::Reveil {
+            Arc::new(move || {
+                let _ = proxy.send_event(());
+            })
+        });
+        let ecran = w.get() as usize * h.get() as usize * 4;
+        (self.renderer).ouvrir_les_textes(usize::from(reveil.is_some()), ecran, reveil)
     }
 
     /// **La taille de la fenêtre**, ou celle qu'elle a à sa naissance tant qu'elle n'existe pas —

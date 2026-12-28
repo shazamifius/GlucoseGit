@@ -152,6 +152,7 @@ fn preparer_la_scene(
         p.scene.ouvrir();
     }
     let a_preparer = &confie.a_preparer[..];
+    p.scene.demander_les_textes(confie, &textures);
     p.scene.assurer(
         &p.device,
         &mut p.envoi,

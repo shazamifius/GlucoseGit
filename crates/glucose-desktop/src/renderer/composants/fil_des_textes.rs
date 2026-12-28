@@ -7,8 +7,12 @@
 //! **Chaque image dit tout ce qui lui manque**, dans son ordre : sa liste remplace celle d'avant. Ce que
 //! l'écran ne veut plus s'oublie donc de lui-même, et une seule demande attend par texte.
 //!
+//! **Sans autre fil** — le navigateur, une machine à un cœur — la même boucle : celui qui attend un texte le rend.
+//!
 //! Rien ici ne sait ce qu'est un texte : ce qu'on demande, ce qui revient et de quoi le faire sont à
 //! l'appelant. La file s'éprouve sans police ni carte graphique.
+
+pub mod outils;
 
 use crate::plateforme::Reveil;
 use std::collections::{HashMap, VecDeque};
@@ -99,12 +103,12 @@ impl<D, P> Commun<D, P> {
 /// De quoi rendre un texte, propre à un fil : ses polices, ses lettres déjà dessinées.
 type Outils<D, P> = Box<dyn FnMut(&D) -> Option<P>>;
 
-/// La file des textes, et les fils qui la vident — ou l'image elle-même, là où il n'y en a pas.
+/// La file des textes, et les fils qui la vident.
 pub struct FilDesTextes<D, P> {
     commun: Arc<Commun<D, P>>,
+    /// Aucun fil n'a pu partir : celui qui attend rend lui-même.
+    ici: Option<Outils<D, P>>,
     numero: u64,
-    /// Sans autre fil, celui qui attend fait le travail.
-    sur_place: Option<Outils<D, P>>,
 }
 
 impl<D, P> Drop for FilDesTextes<D, P> {
@@ -116,7 +120,8 @@ impl<D, P> Drop for FilDesTextes<D, P> {
 
 impl<D: Send + 'static, P: Send + 'static> FilDesTextes<D, P> {
     /// `outils` se joue une fois sur chaque fil. `borne` : ce que les rendus en attente peuvent peser, selon `poids`.
-    /// `reveil` : la boucle, quand un texte arrive et qu'aucune image ne l'attend.
+    /// `reveil` : la boucle, quand un texte arrive et qu'aucune image ne l'attend. Sans
+    /// un seul fil, celui qui prend un texte le rend.
     pub fn nouveau(
         fils: usize,
         outils: impl Fn() -> Outils<D, P> + Send + Sync + 'static,
@@ -146,11 +151,11 @@ impl<D: Send + 'static, P: Send + 'static> FilDesTextes<D, P> {
             let fil = std::thread::Builder::new().name("textes".into());
             fil.spawn(move || travailler(&commun, outils())).is_ok()
         });
-        let sur_place = (partis.count() == 0).then(|| outils());
+        let ici = (partis.count() == 0).then(|| outils());
         Self {
             commun,
+            ici,
             numero: 0,
-            sur_place,
         }
     }
 
@@ -173,21 +178,17 @@ impl<D: Send + 'static, P: Send + 'static> FilDesTextes<D, P> {
                 Some(_) => drop(etat.echoues.remove(&d.identite)),
                 None => {}
             }
-            self.numero += 1;
-            etat.attendent.push_back((self.numero, d));
+            let numero = self.numero + 1;
+            self.numero = numero;
+            etat.attendent.push_back((numero, d));
         }
         drop(etat);
         self.commun.au_travail.notify_all();
     }
 
-    /// **Le prochain texte rendu**, attendu jusqu'à `heure`. Rien : l'heure est passée, ou plus rien ne viendra.
-    ///
-    /// Sans autre fil, il se rend ici : l'heure se regarde avant chacun, et `premier` en fait un quoi qu'il arrive —
-    /// une scène finit ainsi par se compléter, même quand chaque image est déjà en retard.
-    pub fn prendre(&mut self, heure: Instant, premier: bool) -> Option<Rendu<P>> {
-        if let Some(outils) = &mut self.sur_place {
-            return sur_place(&self.commun, outils, heure, premier);
-        }
+    /// **Le prochain texte rendu**, attendu jusqu'à `heure`. Rien : l'heure est passée, ou plus rien ne viendra. Ce qui est déjà
+    /// prêt se donne toujours. Sans autre fil, **un** texte se rend ici, l'heure passée ou non : c'est à l'appelant de la regarder.
+    pub fn prendre(&mut self, heure: Instant) -> Option<Rendu<P>> {
         let commun = &self.commun;
         let mut etat = commun.ouvrir();
         etat.prevenue = false;
@@ -197,6 +198,21 @@ impl<D: Send + 'static, P: Send + 'static> FilDesTextes<D, P> {
                 drop(etat);
                 commun.au_travail.notify_all();
                 return Some(rendu);
+            }
+            if let Some(outils) = &mut self.ici {
+                let (numero, d) = etat.attendent.pop_front()?;
+                drop(etat);
+                if let Some(pixels) = proteger(outils, &d.travail) {
+                    return Some(Rendu {
+                        identite: d.identite,
+                        cle: d.cle,
+                        numero,
+                        pixels,
+                    });
+                }
+                etat = commun.ouvrir();
+                etat.echoues.insert(d.identite, d.cle);
+                return None;
             }
             let reste = heure.saturating_duration_since(Instant::now());
             if reste.is_zero() || (etat.attendent.is_empty() && etat.en_main.is_empty()) {
@@ -209,37 +225,33 @@ impl<D: Send + 'static, P: Send + 'static> FilDesTextes<D, P> {
         }
     }
 
-    /// **Il en viendra encore** : l'image qui part n'est pas finie.
-    pub fn en_attend(&self) -> bool {
+    /// Un numéro neuf, pour un texte rendu ailleurs qu'ici : plus neuf que tout ce qui est demandé.
+    pub fn numeroter(&mut self) -> u64 {
+        self.numero += 1;
+        self.numero
+    }
+
+    /// **Ce texte n'a pas pu se rendre**, sous cette clé : le redemander ne servirait à rien.
+    pub fn refuse(&self, identite: &str, cle: &str) -> bool {
+        let etat = self.commun.ouvrir();
+        etat.echoues.get(identite).is_some_and(|c| c == cle)
+    }
+
+    /// **Un texte est prêt** : une image le montrerait.
+    pub fn presse(&self) -> bool {
+        !self.commun.ouvrir().rendus.is_empty()
+    }
+
+    /// Personne d'autre ne rend : ce qui manque attend qu'une image le prenne.
+    pub fn est_ici(&self) -> bool {
+        self.ici.is_some()
+    }
+
+    /// Il en viendra encore, prêt ou pas.
+    #[cfg(test)]
+    fn en_attend(&self) -> bool {
         let etat = self.commun.ouvrir();
         !(etat.attendent.is_empty() && etat.en_main.is_empty() && etat.rendus.is_empty())
-    }
-}
-
-/// Un texte rendu ici même, s'il en reste et que l'heure le permet.
-fn sur_place<D, P>(
-    commun: &Commun<D, P>,
-    outils: &mut Outils<D, P>,
-    heure: Instant,
-    mut premier: bool,
-) -> Option<Rendu<P>> {
-    loop {
-        if !premier && Instant::now() >= heure {
-            return None;
-        }
-        premier = false;
-        let (numero, d) = commun.ouvrir().attendent.pop_front()?;
-        match proteger(outils, &d.travail) {
-            Some(pixels) => {
-                return Some(Rendu {
-                    identite: d.identite,
-                    cle: d.cle,
-                    numero,
-                    pixels,
-                })
-            }
-            None => drop(commun.ouvrir().echoues.insert(d.identite, d.cle)),
-        }
     }
 }
 

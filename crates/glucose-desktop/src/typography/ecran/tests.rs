@@ -146,6 +146,6 @@ fn test_grille_1_la_mesure_et_les_avances_ne_changent_pas() {
 fn test_grille_1_les_deux_typographies_partagent_leurs_polices() {
     let monde = Typography::new();
     let ecran = monde.posee_sur_l_ecran();
-    assert!(std::rc::Rc::ptr_eq(&monde.polices, &ecran.polices));
+    assert!(std::sync::Arc::ptr_eq(&monde.polices, &ecran.polices));
     assert!(ecran.sur_l_ecran && !monde.sur_l_ecran);
 }

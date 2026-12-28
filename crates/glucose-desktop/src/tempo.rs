@@ -229,7 +229,14 @@ impl Tempo {
     /// Rend zéro quand il faut soumettre tout de suite — parce qu'on est à l'heure, ou parce
     /// qu'on est en retard. Rien d'autre n'a à être signalé ensuite : la soumission qui suit
     /// est réputée avoir lieu à l'instant que cette fonction a retenu.
-    pub fn attente_avant_de_soumettre(&mut self, maintenant: Instant) -> Duration {
+    ///
+    /// `attendu` : ce que l'image a déjà attendu de ses textes (fiche 621). Elle attend jusqu'à son heure tant qu'il en manque :
+    /// comptée comme du travail, cette attente interdirait au tempo de redescendre.
+    pub fn attente_avant_de_soumettre(
+        &mut self,
+        maintenant: Instant,
+        attendu: Duration,
+    ) -> Duration {
         self.ratee = false;
         if self.periode.is_zero() {
             return Duration::ZERO;
@@ -249,7 +256,7 @@ impl Tempo {
         }
         // L'aurait-elle été un cran plus bas ? Même règle, une période plus tôt : c'est ce
         // qui permet de redescendre sur ce qui a été VU, et non sur ce qu'on suppose.
-        if maintenant > cible - self.periode + crate::cadence::MARGE {
+        if maintenant - attendu > cible - self.periode + crate::cadence::MARGE {
             self.rateraient_en_dessous += 1;
         }
         self.derniere_soumission = Some(if rate { maintenant } else { cible });

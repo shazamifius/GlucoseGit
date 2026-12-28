@@ -238,6 +238,7 @@ impl GlucoseApp {
             // On ne reduit alors PAS : la carte filtre en bilineaire sans rien payer,
             // donc abimer l'image n'achete plus rien. C'est tout le but de l'etape 1.
             None if par_la_carte => {
+                let habits = self.confie.habits.take();
                 self.confie = peindre_par_la_carte(
                     (&mut pixmap, &mut self.tampons),
                     &mut self.renderer,
@@ -245,6 +246,7 @@ impl GlucoseApp {
                     chrome,
                     (overlay, regard),
                 );
+                self.confie.habits = Some(self.renderer.habits(habits));
             }
             None => peindre_tout(
                 &mut pixmap,

@@ -165,7 +165,7 @@ fn bande_vivante_5_le_second_rendu_partage_les_polices_de_la_scene() {
         "mêmes polices de texte"
     );
     assert!(
-        std::rc::Rc::ptr_eq(
+        std::sync::Arc::ptr_eq(
             &rendu.math.fontes_a_partager(),
             &scene.math.fontes_a_partager()
         ),
