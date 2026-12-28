@@ -1,6 +1,6 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.49** — en revenant dans un canevas partagé, on voit tout de suite les blocs que les autres ont posés ; et une photo trop grande pour la mémoire de l'appareil s'affiche en plus petit, au lieu de le mettre à genoux. L'écran ne tremble plus après un déplacement à la souris. Et il y a bien moins de flou quand on se déplace, et à l'arrêt.
+**Ce qui change depuis la 2.0.4-beta.49** — en revenant dans un canevas partagé, on voit tout de suite les blocs que les autres ont posés ; et une photo trop grande pour la mémoire de l'appareil s'affiche en plus petit, au lieu de le mettre à genoux. L'écran ne tremble plus après un déplacement à la souris. Il y a bien moins de blocs qui arrivent en retard pendant un déplacement ou un zoom. Et une touche Entrée égarée ne répond plus « Oui » à une question que vous n'avez pas vue venir.
 
 **Les canevas partagés**
 
@@ -10,7 +10,12 @@
 
 * **La vue pouvait trembler d'un pixel, sans fin, main immobile**, après un déplacement à la souris. Elle s'arrête maintenant net, et Glucose dort quand rien ne bouge : un portable y gagne de la batterie.
 
-* **Au pavé tactile, et quand la vue vole vers un bloc, les textes étaient flous, ou arrivaient en retard** : Glucose n'en préparait qu'un par image, puis attendait. Il se sert maintenant de cette attente pour les rendre nets. À l'arrêt, un écran à 60 images par seconde redevient net plus vite. Pendant un zoom, il peut rester du flou sur un appareil lent.
+* **Bien moins de blocs arrivent en retard pendant un déplacement ou un zoom**, au pavé tactile et quand la vue vole vers un bloc. Glucose n'en préparait qu'un par image, puis attendait ; il les prépare maintenant à côté, pendant que l'image se dessine, et tous ceux qui sont prêts paraissent ensemble. À l'arrêt, l'écran redevient net plus vite. Sur un appareil lent, un bloc peut encore paraître une image trop tard, et le mouvement peut être un peu moins régulier.
+
+**Les questions de Glucose**
+
+* **Une touche Entrée égarée n'accepte plus rien.** Au premier lancement, Glucose demande s'il peut envoyer son journal technique : une phrase finie par Entrée à ce moment-là répondait « Oui ». De même pour une IA qui demande l'accès, ou une mise à jour. Une question que vous n'avez pas demandée s'ouvre maintenant sans réponse choisie : un clic y répond, ou `Tab` puis `Entrée`. Pour revoir votre choix : la commande « Journal technique… », dans la palette.
+* **La question d'une mise à jour ne chasse plus celle qui était ouverte** : elle attend son tour.
 
 **Les photos**
 
