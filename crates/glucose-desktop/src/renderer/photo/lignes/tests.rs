@@ -150,3 +150,26 @@ fn lignes_1_une_photo_coupee_montre_autant() {
     assert!(entiere(coupe, Orientation::NoTransforms).is_none());
     assert!(au_fil(coupe, ImageFormat::Png, Orientation::NoTransforms, 0).is_none());
 }
+
+/// Un décodeur qui finit sans erreur après ces lignes-là.
+struct Donne(u32);
+
+impl super::Lignes for Donne {
+    fn lire(&mut self, verser: &mut dyn FnMut(&[u8])) -> Option<()> {
+        (0..self.0).for_each(|_| verser(&[7; 4]));
+        Some(())
+    }
+}
+
+/// **Un décodeur qui s'arrête trop tôt sans le dire ne passe pas pour une photo entière** : ses dernières rangées seraient vides.
+#[test]
+fn lignes_1_une_ligne_manque_et_la_photo_ne_se_montre_pas() {
+    let photo = |lignes| Photo {
+        lignes: Box::new(Donne(lignes)),
+        dimensions: (4, 6),
+        forme: (1, 1),
+        orientation: Orientation::NoTransforms,
+    };
+    assert!(photo(6).pyramide(0).is_some());
+    assert!(photo(5).pyramide(0).is_none());
+}

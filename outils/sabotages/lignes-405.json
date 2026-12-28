@@ -101,7 +101,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "lignes_1"
+   "lignes_1_une_ligne_manque"
   ]
  },
  {
@@ -311,7 +311,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "lignes_1_au_fil"
+   "lignes_1_une_photo_coupee"
   ]
  },
  {
