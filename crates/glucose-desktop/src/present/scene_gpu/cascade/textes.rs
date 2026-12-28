@@ -135,7 +135,8 @@ impl SceneGpu {
             let recu = fils.file.prendre(jusqu_a);
             if !fils.file.est_ici() {
                 attente += maintenant.elapsed();
-                crate::perf::stage("attendre les textes");
+                // Le même sommeil que celui du tempo, pris plus tôt et utile : le même poste.
+                crate::perf::stage("tempo");
             }
             let Some(recu) = recu else {
                 break;

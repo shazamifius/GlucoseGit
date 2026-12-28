@@ -7,7 +7,7 @@ use crate::renderer::composants::Regime;
 use glucose_core::types::Viewport;
 use std::time::{Duration, Instant};
 
-const CORPS: &str = "# Un titre\nDu **gras**, une formule $\\frac{a}{b}$, un émoji 🎯 et `du code`.\n- une ligne\n- une autre";
+const CORPS: &str = "# Un titre\nDu **gras**, une formule $\\frac{a}{b}$, un émoji \u{1F3AF} et `du code`.\n- une ligne\n- une autre";
 
 /// Une carte et un titre de membrane, à cette échelle.
 fn composants(rendu: &Renderer, echelle: f64) -> Vec<Composant> {
@@ -92,17 +92,26 @@ pub(crate) fn une_carte(rendu: &Renderer, id: &str, corps: &str) -> Composant {
 }
 
 /// **Des fils qui attendent qu'on les laisse** : chaque texte se rend pour de vrai quand l'épreuve dit oui, et rate quand elle dit non.
+/// Le dernier canal dit chaque texte qu'un fil commence.
 pub(crate) fn textes_tenus(
     rendu: &Renderer,
     fils: usize,
     reveil: Reveil,
-) -> (Textes, std::sync::mpsc::Sender<bool>) {
+) -> (
+    Textes,
+    std::sync::mpsc::Sender<bool>,
+    std::sync::mpsc::Receiver<()>,
+) {
     let (laisser, permis) = std::sync::mpsc::channel::<bool>();
     let permis = Arc::new(std::sync::Mutex::new(permis));
+    let (dit, commence) = std::sync::mpsc::channel();
+    let dit = std::sync::Mutex::new(dit);
     let vrais = rendu.outils_des_textes();
     let outils = move || -> super::super::Outils<Texte, TexteRendu> {
         let (mut vrais, permis) = (vrais(), Arc::clone(&permis));
+        let dit = dit.lock().expect("la file se bâtit d'un fil").clone();
         Box::new(move |t| {
+            let _ = dit.send(());
             let oui = permis
                 .lock()
                 .expect("personne ne tombe en le tenant")
@@ -111,5 +120,5 @@ pub(crate) fn textes_tenus(
         })
     };
     let textes = FilDesTextes::nouveau(fils, outils, (usize::MAX, poids), Some(reveil));
-    (textes, laisser)
+    (textes, laisser, commence)
 }

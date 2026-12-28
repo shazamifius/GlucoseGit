@@ -7,7 +7,7 @@ use crate::renderer::composants::fil_des_textes::outils::tests::{textes_tenus, u
 use crate::renderer::composants::Composant;
 use crate::renderer::{Confie, Renderer};
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -20,6 +20,7 @@ struct Banc {
     scene: SceneGpu,
     rendu: Renderer,
     laisser: Sender<bool>,
+    commence: Receiver<()>,
     reveils: Arc<AtomicUsize>,
 }
 
@@ -35,7 +36,7 @@ impl Banc {
         let reveil: crate::plateforme::Reveil = Arc::new(move || {
             compte.fetch_add(1, SeqCst);
         });
-        let (textes, laisser) = textes_tenus(&rendu, fils, reveil);
+        let (textes, laisser, commence) = textes_tenus(&rendu, fils, reveil);
         let mut scene = SceneGpu::nouvelle(&carte.0, wgpu::TextureFormat::Rgba8Unorm);
         scene.brancher_les_textes(textes);
         Some(Self {
@@ -44,6 +45,7 @@ impl Banc {
             scene,
             rendu,
             laisser,
+            commence,
             reveils,
         })
     }
@@ -149,6 +151,8 @@ fn textes_12_un_ancien_ne_remplace_pas_la_frappe() {
     };
     let (avant, tapee) = (banc.une_carte("c", "un mo"), banc.une_carte("c", "un mot"));
     banc.une_image((std::slice::from_ref(&avant), &[]), Duration::ZERO);
+    // Un fil le tient : l'image suivante, qui ne le demande plus, ne peut pas le retirer de la file.
+    (banc.commence.recv_timeout(LONGTEMPS)).expect("un fil le prend");
     let ecrite = [APoser {
         saisie: true,
         ..APoser::from(&tapee)

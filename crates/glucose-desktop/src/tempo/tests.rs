@@ -424,6 +424,11 @@ fn le_reste_va_jusqu_a_l_heure_puis_jusqu_au_balayage_suivant() {
     assert_eq!(t.reste(zero), None);
     t.attente_avant_de_soumettre(zero, Duration::ZERO);
     assert_eq!(t.reste(zero + ms(3)), Some(ms(13)));
+    assert_eq!(
+        t.reste(zero + ms(16)),
+        Some(ms(0)),
+        "à l'heure pile, plus rien"
+    );
     assert_eq!(t.reste(zero + ms(20)), Some(ms(12)), "le suivant est à 32");
     assert_eq!(t.reste(zero + ms(50)), Some(ms(14)), "à 64");
 }

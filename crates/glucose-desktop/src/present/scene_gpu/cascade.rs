@@ -96,15 +96,19 @@ impl SceneGpu {
         self.regards = tranche.regards;
         self.recevoir_les_textes((peripherique, envoi), &mut tranche);
         self.lacher_les_montees(a_poser);
-        // Ce qui se prépare se garde, comme ce qui se pose : oublié à la fin de chaque image où
-        // il ne sert pas, il ne serait jamais là quand il sert.
+        self.garder_ce_qui_se_prepare(a_preparer);
+        self.clore(&tranche);
+    }
+
+    /// **Ce qui se prépare se garde, comme ce qui se pose** : oublié à la fin de chaque image où il ne sert pas, il ne serait jamais
+    /// là quand il sert.
+    fn garder_ce_qui_se_prepare(&mut self, a_preparer: &[APoser]) {
         let image = self.image;
         for t in a_preparer {
             if let Some(gardee) = self.photos.get_mut(&t.identite) {
                 gardee.vue = image;
             }
         }
-        self.clore(&tranche);
     }
 
     /// **Ce qui est en retard : le plus longtemps faux d'abord, puis ce qui se voit le plus.**

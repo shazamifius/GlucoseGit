@@ -208,5 +208,20 @@
       "--",
       "cascade"
     ]
+  },
+  {
+    "nom": "423 : a l'heure pile, un balayage entier",
+    "fichier": "crates/glucose-desktop/src/tempo.rs",
+    "avant": "if retard == 0 || periode == 0 {",
+    "apres": "if maintenant < cible || periode == 0 {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "le_reste_va_jusqu_a_l_heure"
+    ]
   }
 ]
