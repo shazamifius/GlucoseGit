@@ -3,6 +3,7 @@
 use crate::geometry::Rect;
 use crate::layout::colonnes::Bloc;
 use crate::membrane_space::MARGE_DE_MEMBRANE;
+use crate::store::arbre::PROFONDEUR_MAX;
 use crate::store::cadre::encre_de;
 use crate::types::{Annotation, Board, MembraneMode};
 use std::collections::{HashMap, HashSet};
@@ -193,7 +194,7 @@ impl<'a> Arbre<'a> {
         let enfants: Vec<Bloc> = (self.ranges(dans, ordre).into_iter())
             // Le dedans des membranes d'un tableau reste intact.
             .map(|n| match dans {
-                Some(_) => self.bloc(n, ordre, &mut vues),
+                Some(_) => self.bloc(n, ordre, 1, &mut vues),
                 None => feuille(n),
             })
             .collect();
@@ -206,12 +207,19 @@ impl<'a> Arbre<'a> {
         })
     }
 
-    fn bloc<'n>(&'n self, n: &'n Noeud<'a>, ordre: Ordre, vues: &mut HashSet<&'n str>) -> Bloc {
+    /// Au-delà d'une profondeur qu'aucun document sain n'atteint, une membrane se pose d'un bloc, son dedans intact.
+    fn bloc<'n>(
+        &'n self,
+        n: &'n Noeud<'a>,
+        ordre: Ordre,
+        profondeur: usize,
+        vues: &mut HashSet<&'n str>,
+    ) -> Bloc {
         let mut bloc = feuille(n);
-        if n.sorte == Sorte::Membrane && vues.insert(n.id) {
+        if n.sorte == Sorte::Membrane && profondeur < PROFONDEUR_MAX && vues.insert(n.id) {
             let dedans = self.ranges(Some(n.id), ordre);
             bloc.enfants = (dedans.into_iter())
-                .map(|e| self.bloc(e, ordre, vues))
+                .map(|e| self.bloc(e, ordre, profondeur + 1, vues))
                 .collect();
         }
         bloc

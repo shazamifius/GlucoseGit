@@ -33,7 +33,7 @@ pub struct LigneArbre {
 
 /// Une profondeur qu'aucun document sain n'atteint : elle arrête une boucle de membranes
 /// (A dans B dans A), que le modèle n'interdit pas dans un fichier abîmé.
-const PROFONDEUR_MAX: usize = 32;
+pub(super) const PROFONDEUR_MAX: usize = 32;
 
 impl Store {
     /// **L'arbre du tableau** `tableau`, dans l'ordre de lecture ; vide si le tableau n'existe pas.

@@ -2,8 +2,8 @@
  {
   "nom": "488 une minimisée se range comme une autre",
   "fichier": "crates/glucose-core/src/store/colonnes/arbre.rs",
-  "avant": "if n.sorte == Sorte::Membrane && vues",
-  "apres": "if n.sorte != Sorte::Autre && vues",
+  "avant": "if n.sorte == Sorte::Membrane && profondeur",
+  "apres": "if n.sorte != Sorte::Autre && profondeur",
   "cmd": [
    "nix",
    "develop",
@@ -193,7 +193,7 @@
   "nom": "488 le dedans d'une membrane du tableau se range aussi",
   "fichier": "crates/glucose-core/src/store/colonnes/arbre.rs",
   "avant": "None => feuille(n),",
-  "apres": "None => self.bloc(n, ordre, &mut vues),",
+  "apres": "None => self.bloc(n, ordre, 1, &mut vues),",
   "cmd": [
    "nix",
    "develop",

@@ -900,7 +900,6 @@ const FONCTIONS_LONGUES_ADMISES: &[(&str, &str, usize)] = &[
 /// Les fichiers de production plus longs que [`FICHIER_MAX`], admis tels quels.
 const FICHIERS_LONGS_ADMIS: &[(&str, usize)] = &[
     // (fichier, lignes de production admises) — mesurées après le passage sous rustfmt.
-    ("crates/glucose-core/src/membrane_space.rs", 661),
 ];
 
 fn mesure_fonctions_longues() -> BTreeMap<(String, String), usize> {
