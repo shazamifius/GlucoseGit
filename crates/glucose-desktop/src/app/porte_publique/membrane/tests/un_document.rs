@@ -359,7 +359,7 @@ fn acces_580_reprendre_un_seul_document() {
         .starts_with("« Journal » n'est plus à elle."));
     assert_eq!(les_siens(&sur_le_disque(&porte)), ["« Projet »"]);
     let partie = deja_lue.laisser_partir(&porte.guichet);
-    assert_eq!((partie.statut, partie.corps.as_str()), (503, "{}"));
+    assert_eq!((partie.statut, partie.corps.as_str()), (504, "{}"));
     repondre(&mut porte.app, Touche::De(Famille::IaARetirer, 0));
     assert!(
         porte.etat().accords.is_empty(),

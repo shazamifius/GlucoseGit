@@ -137,6 +137,7 @@ fn un_noeud_3_la_reponse_vient_d_un_fil() {
         appel,
         reponse,
         cle: None,
+        sort: Default::default(),
     });
     let texte = recue
         .recv_timeout(std::time::Duration::from_secs(20))

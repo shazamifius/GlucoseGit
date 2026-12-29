@@ -11,14 +11,16 @@ use super::oauth::{self, Guichet, Refus};
 use super::Adresses;
 use crate::agents::json::Json;
 use crate::agents::outils::Portee;
-use crate::agents::protocole::{self, Connexion, Suite};
+use crate::agents::protocole::{self, Appel, Connexion, Suite};
+use crate::agents::sort::Sort;
 use crate::agents::{Boite, Demande};
 use std::path::Path;
-use std::sync::{Mutex, PoisonError};
+use std::sync::atomic::AtomicBool;
+use std::sync::{mpsc, Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 /// Le plus long qu'un appel d'outil attend la boucle de Glucose — sous l'attente du relais.
-const ATTENTE_DE_LA_BOUCLE: Duration = Duration::from_secs(50);
+pub const ATTENTE_DE_LA_BOUCLE: Duration = Duration::from_secs(50);
 
 /// **Le plus long corps lu de qui n'a pas montré de clé** (🐞 436) : une inscription, une demande d'accord, l'échange
 /// d'un code. Une borne de sûreté : une inscription donne au plus 4 096 signes (`oauth::inscrire`), et ce que la page
@@ -113,7 +115,8 @@ impl Reponse {
         let g = guichet.lock().unwrap_or_else(PoisonError::into_inner);
         match g.etat.accord_de(cle) {
             Some(a) if a.portee() == *portee && a.retraits == *retraits => self,
-            Some(_) => Reponse::json(503, "{}".into()),
+            // Pas « fermé » (503) : si c'était une écriture, elle est faite, et la refaire la doublerait (🐞 437).
+            Some(_) => Reponse::json(504, "{}".into()),
             None => sans_cle(),
         }
     }
@@ -154,6 +157,10 @@ pub struct Contexte<'a> {
     pub chercher: &'a dyn Fn(&str) -> Result<String, String>,
     /// Les secondes depuis 1970 : la date d'un accord.
     pub maintenant: u64,
+    /// Le plus long qu'un appel attende la boucle ([`ATTENTE_DE_LA_BOUCLE`]).
+    pub patience: Duration,
+    /// La connexion qui a apporté la requête est coupée : sa réponse n'irait plus à personne.
+    pub coupee: &'a Arc<AtomicBool>,
 }
 
 /// **Répond à une requête.** Un corps trop long de qui n'a pas de clé se refuse sans se lire : lu, un JSON prend
@@ -284,20 +291,27 @@ fn servir(r: &Requete, c: &Contexte<'_>, accord: &Accord) -> Reponse {
     }
     let mut connexion = Connexion::publique(&accord.signature(), accord.portee());
     match connexion.traiter(&r.corps) {
-        Suite::Executer(appel) => {
-            let (envoi, attente) = std::sync::mpsc::channel();
-            c.boite.deposer(Demande {
-                appel,
-                reponse: envoi,
-                cle: Some(accord.empreinte.clone()),
-            });
-            match attente.recv_timeout(ATTENTE_DE_LA_BOUCLE) {
-                Ok(ligne) => Reponse::json(200, ligne),
-                Err(_) => Reponse::json(503, "{}".into()),
-            }
-        }
+        Suite::Executer(appel) => Reponse::json(200, executer(appel, accord, c)),
         autre => reponse_de(autre),
     }
+}
+
+/// **L'appel passe par la boucle**, et sa réponse revient. Au bout de la patience, il s'abandonne, et l'IA lit s'il a pu
+/// se faire (🐞 437) : un résultat d'outil, qu'elle comprend, et non un statut que le relais traduirait par « fermé ».
+fn executer(appel: Appel, accord: &Accord, c: &Contexte<'_>) -> String {
+    let (envoi, attente) = mpsc::channel();
+    let (sort, bref) = (Sort::par(c.coupee), appel.sans_arguments());
+    c.boite.deposer(Demande {
+        appel,
+        reponse: envoi,
+        cle: Some(accord.empreinte.clone()),
+        sort: sort.clone(),
+    });
+    attente.recv_timeout(c.patience).unwrap_or_else(|_| {
+        let abandon = sort.abandonner(&bref);
+        // Elle a pu arriver entre les deux.
+        attente.try_recv().unwrap_or(abandon)
+    })
 }
 
 fn reponse_de(suite: Suite) -> Reponse {

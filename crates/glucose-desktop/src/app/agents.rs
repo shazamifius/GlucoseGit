@@ -271,6 +271,8 @@ impl GlucoseApp {
         if let Some(boite) = &agents.boite {
             agents.attente.extend(boite.relever());
         }
+        // Celui qui l'attendait est parti : rien ne se fera à son insu (🐞 437).
+        agents.attente.retain(|d| d.sort.attendu());
         loop {
             let agents = &self.lancement.agents;
             let toujours = agents.toujours.vaut(&self.store.identite);
@@ -321,6 +323,9 @@ impl GlucoseApp {
         let Some(d) = self.lancement.agents.attente.remove(rang) else {
             return;
         };
+        if !d.sort.commencer() {
+            return;
+        }
         let Some(d) = self.selon_son_acces(d) else {
             return;
         };

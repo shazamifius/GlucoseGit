@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 
+mod abandon;
 mod derriere_une_copie;
 mod passage;
 
@@ -37,6 +38,7 @@ pub(super) fn appeler(boite: &Boite, client: &str, nom: &str, arguments: &str) -
         },
         reponse: envoi,
         cle: None,
+        sort: Default::default(),
     });
     attente
 }
@@ -658,6 +660,7 @@ fn ia_319_la_portee_se_juge_ou_tout_passe() {
             },
             reponse: envoi,
             cle: None,
+            sort: Default::default(),
         });
         app.suivre_les_agents();
         en_erreur(&recue.try_recv().expect("répondu"))

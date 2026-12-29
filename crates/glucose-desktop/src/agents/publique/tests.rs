@@ -3,7 +3,7 @@
 //! puis les outils, dans leur portée.
 
 use super::accords::{Droits, Duree, Etat};
-use super::http::{traiter, Contexte, Requete};
+use super::http::{self, traiter, Contexte, Requete};
 use super::oauth::{Guichet, Issue};
 use super::Adresses;
 use crate::agents::json::Json;
@@ -13,6 +13,7 @@ use glucose_core::hash::sha256;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+mod abandon;
 mod duree;
 mod identite;
 mod retire;
@@ -80,6 +81,8 @@ struct Banc {
     guichet: Mutex<Guichet>,
     fichier: PathBuf,
     boite: Boite,
+    /// Ce qu'une IA attend de la boucle.
+    patience: std::time::Duration,
 }
 
 impl Banc {
@@ -99,6 +102,7 @@ impl Banc {
             guichet: Mutex::new(Guichet::nouveau(etat)),
             fichier: dossier.join(super::accords::FICHIER),
             boite: Boite::nouvelle(Arc::new(|| {})),
+            patience: http::ATTENTE_DE_LA_BOUCLE,
         }
     }
 
@@ -126,6 +130,8 @@ impl Banc {
             boite: &self.boite,
             chercher: &chercher,
             maintenant: 1_800_000_000,
+            patience: self.patience,
+            coupee: &Default::default(),
         };
         let rep = traiter(&r, &c);
         let json = Json::lire(&rep.corps).unwrap_or(Json::Nul);

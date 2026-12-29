@@ -112,6 +112,7 @@ pub fn servir(lecteur: impl Read, mut ecrivain: impl Write, boite: &Boite) {
                     appel,
                     reponse: envoi,
                     cle: None,
+                    sort: Default::default(),
                 });
                 match attente.recv() {
                     Ok(r) => r,

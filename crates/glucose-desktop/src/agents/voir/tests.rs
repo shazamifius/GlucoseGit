@@ -180,6 +180,7 @@ fn mcp_voir_un_agent_voit_la_photo_par_la_porte() {
             },
             reponse: envoi,
             cle: None,
+            sort: Default::default(),
         });
         recue
     };

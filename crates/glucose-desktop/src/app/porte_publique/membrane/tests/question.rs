@@ -408,7 +408,7 @@ fn acces_560_restreindre_vaut_pour_ce_qui_est_en_route() {
         .expect("elle a la porte");
     drop(g);
     let partie = deja_lue.laisser_partir(&porte.guichet);
-    assert_eq!((partie.statut, partie.corps.as_str()), (503, "{}"));
+    assert_eq!((partie.statut, partie.corps.as_str()), (504, "{}"));
 
     let (envoi, recu) = std::sync::mpsc::channel();
     let appel = Appel {
@@ -423,6 +423,7 @@ fn acces_560_restreindre_vaut_pour_ce_qui_est_en_route() {
         appel,
         reponse: envoi,
         cle: Some(empreinte(CLE)),
+        sort: Default::default(),
     });
     assert!(rendue.is_none(), "il ne suit pas le chemin de tous");
     let dit = recu.recv().expect("une réponse");

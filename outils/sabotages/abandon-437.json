@@ -1,0 +1,114 @@
+[
+ {
+  "nom": "ABANDON — un appel abandonné se commence quand même",
+  "fichier": "crates/glucose-desktop/src/agents/sort.rs",
+  "avant": "self.attendu() && self.passer(COMMENCE)",
+  "apres": "{ self.passer(COMMENCE); true }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sort_1",
+   "abandon_437"
+  ]
+ },
+ {
+  "nom": "ABANDON — une connexion coupée attend toujours",
+  "fichier": "crates/glucose-desktop/src/agents/sort.rs",
+  "avant": "!self.coupee.load(Ordering::SeqCst) && self",
+  "apres": "self",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sort_1",
+   "abandon_437"
+  ]
+ },
+ {
+  "nom": "ABANDON — on dit « redemande » de ce qui a commencé",
+  "fichier": "crates/glucose-desktop/src/agents/sort.rs",
+  "avant": "(false, false) => PEUT_ETRE_FAIT,",
+  "apres": "(false, false) => PAS_FAIT,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sort_1",
+   "abandon_437"
+  ]
+ },
+ {
+  "nom": "ABANDON — une lecture se dit comme une écriture",
+  "fichier": "crates/glucose-desktop/src/agents/sort.rs",
+  "avant": "(false, true) => LECTURE_TROP_LONGUE,",
+  "apres": "(false, true) => PEUT_ETRE_FAIT,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sort_1",
+   "abandon_437"
+  ]
+ },
+ {
+  "nom": "ABANDON — la file garde ce que plus personne n'attend",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "agents.attente.retain(|d| d.sort.attendu());",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sort_1",
+   "abandon_437"
+  ]
+ },
+ {
+  "nom": "ABANDON — la boucle ne dit pas qu'elle commence",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "if !d.sort.commencer() {",
+  "apres": "if !d.sort.attendu() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sort_1",
+   "abandon_437"
+  ]
+ },
+ {
+  "nom": "ABANDON — celui qui part ne le dit pas",
+  "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
+  "avant": "let abandon = sort.abandonner(&bref);",
+  "apres": "let abandon = Sort::default().abandonner(&bref);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sort_1",
+   "abandon_437"
+  ]
+ }
+]

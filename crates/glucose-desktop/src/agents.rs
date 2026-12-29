@@ -50,6 +50,7 @@ pub mod protocole;
 pub mod publique;
 #[cfg(not(target_os = "android"))]
 pub mod relais;
+pub mod sort;
 #[cfg(not(target_os = "android"))]
 pub mod terminal;
 pub mod toujours;
@@ -67,6 +68,8 @@ pub struct Demande {
     /// **La clé qui l'a apportée**, par son empreinte ; aucune, elle vient de cet ordinateur. Son accès se
     /// relit par elle au moment de s'en servir : l'utilisateur a pu le retirer entre-temps (fiche 559).
     pub cle: Option<String>,
+    /// **Quelqu'un l'attend-il encore ?** (🐞 437) Une connexion de cet ordinateur attend toujours.
+    pub sort: sort::Sort,
 }
 
 /// **La boîte aux lettres** entre les fils de la porte et la boucle de Glucose.

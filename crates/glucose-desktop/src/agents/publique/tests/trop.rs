@@ -79,6 +79,8 @@ fn trop_308_une_demande_mal_faite_ne_cherche_rien() {
             boite: &banc.boite,
             chercher: &chercher,
             maintenant: 1_800_000_000,
+            patience: banc.patience,
+            coupee: &Default::default(),
         };
         traiter(&r, &c).statut
     };

@@ -14,7 +14,7 @@ use crate::plateforme::telecharger_sur;
 use crate::plateforme::websocket::relance::{Battement, Relance, Signaux, ECOUTE};
 use crate::plateforme::websocket::{self, Canal};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -195,7 +195,10 @@ fn tourner(partage: &Partage, signaux: &Signaux, etat: &Mutex<EtatDuLien>) {
             Ok(canal) => {
                 dire(etat, partage, EtatDuLien::Relie);
                 relance.relie();
-                let raison = servir(canal, partage, signaux);
+                let coupee = Arc::default();
+                let raison = servir(canal, partage, signaux, &coupee);
+                // Ce qu'elle avait apporté et qui attend encore son tour ne se fera pas (🐞 437).
+                coupee.store(true, Ordering::SeqCst);
                 crate::dire!("[Glucose] porte publique : {raison}");
                 dire(etat, partage, EtatDuLien::Hors(raison));
             }
@@ -206,7 +209,12 @@ fn tourner(partage: &Partage, signaux: &Signaux, etat: &Mutex<EtatDuLien>) {
 }
 
 /// **Sert une connexion** jusqu'à ce qu'elle meure ou que la porte se ferme ; rend pourquoi.
-fn servir(mut canal: Box<dyn Canal>, partage: &Partage, signaux: &Signaux) -> String {
+fn servir(
+    mut canal: Box<dyn Canal>,
+    partage: &Partage,
+    signaux: &Signaux,
+    coupee: &Arc<AtomicBool>,
+) -> String {
     let (envoi, reponses) = mpsc::channel::<(f64, Reponse)>();
     let mut pouls = Battement::default();
     loop {
@@ -223,7 +231,7 @@ fn servir(mut canal: Box<dyn Canal>, partage: &Partage, signaux: &Signaux) -> St
             Ok(Some(m)) if pouls.pong(&m) => {}
             Ok(Some(m)) => {
                 if let Some(requete) = Requete::lire(&m) {
-                    repondre_a_part(requete, partage, &envoi);
+                    repondre_a_part(requete, partage, &envoi, coupee);
                 }
             }
             Ok(None) => {}
@@ -245,7 +253,12 @@ pub(super) fn rendre(
 }
 
 /// Une requête, sur son fil : un appel d'outil attend la boucle, un jeton se donne tout de suite.
-fn repondre_a_part(requete: Requete, partage: &Partage, envoi: &mpsc::Sender<(f64, Reponse)>) {
+fn repondre_a_part(
+    requete: Requete,
+    partage: &Partage,
+    envoi: &mpsc::Sender<(f64, Reponse)>,
+    coupee: &Arc<AtomicBool>,
+) {
     let Some(place) = partage.places.prendre(requete.sans_cle()) else {
         let occupe = Reponse {
             statut: 503,
@@ -256,12 +269,12 @@ fn repondre_a_part(requete: Requete, partage: &Partage, envoi: &mpsc::Sender<(f6
         let _ = envoi.send((requete.n, occupe));
         return;
     };
-    let (p, envoi) = (partage.clone(), envoi.clone());
+    let (p, envoi, coupee) = (partage.clone(), envoi.clone(), Arc::clone(coupee));
     // Un fil qui ne se lance pas lâche ce qu'on lui confiait : la place se rend avec.
     let _ = std::thread::Builder::new()
         .name("glucose-porte-requete".into())
         .spawn(move || {
-            let reponse = http::traiter(&requete, &contexte(&p, &chercher));
+            let reponse = http::traiter(&requete, &contexte(&p, &chercher, &coupee));
             drop(place);
             let _ = envoi.send((requete.n, reponse));
         });
@@ -270,6 +283,7 @@ fn repondre_a_part(requete: Requete, partage: &Partage, envoi: &mpsc::Sender<(f6
 fn contexte<'a>(
     p: &'a Partage,
     chercher: &'a dyn Fn(&str) -> Result<String, String>,
+    coupee: &'a Arc<AtomicBool>,
 ) -> Contexte<'a> {
     Contexte {
         adresses: &p.adresses,
@@ -280,6 +294,8 @@ fn contexte<'a>(
         maintenant: SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_secs()),
+        patience: http::ATTENTE_DE_LA_BOUCLE,
+        coupee,
     }
 }
 

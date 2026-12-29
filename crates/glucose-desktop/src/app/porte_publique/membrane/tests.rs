@@ -101,6 +101,8 @@ impl Porte {
             boite: &self.boite,
             chercher: &|_| Err("introuvable".into()),
             maintenant: 1_800_000_000,
+            patience: crate::agents::publique::http::ATTENTE_DE_LA_BOUCLE,
+            coupee: &Default::default(),
         };
         let boite = &self.boite;
         let app = &mut self.app;

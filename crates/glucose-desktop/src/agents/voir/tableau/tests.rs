@@ -36,6 +36,7 @@ fn voir(app: &mut GlucoseApp, arguments: &str) -> Result<(Json, image::RgbImage)
         },
         reponse: envoi,
         cle: None,
+        sort: Default::default(),
     });
     assert!(reste.is_none(), "servie à part");
     let ligne = recue
