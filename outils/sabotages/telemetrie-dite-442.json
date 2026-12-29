@@ -58,5 +58,35 @@
    "--",
    "le_lisez_moi_dit_chaque_champ"
   ]
+ },
+ {
+  "nom": "442 — la question passe pour la liste complète",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "\"mesures, surtout de sa vitesse et de ton appareil. ",
+  "apres": "\"mesures de sa vitesse et de ton appareil. ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_442_la_question"
+  ]
+ },
+ {
+  "nom": "442 — la question nomme une page qui n'existe pas",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "La liste complète : TELEMETRIE.md",
+  "apres": "La liste complète : JOURNAL.md",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_442_la_question"
+  ]
  }
 ]

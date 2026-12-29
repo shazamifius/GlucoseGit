@@ -174,13 +174,13 @@ macro_rules! la_question {
     ($geste:expr) => {
         concat!(
             "Aider à améliorer Glucose ?\n\n",
-            "À la fin de chaque session, Glucose peut envoyer son journal technique : le temps ",
-            "que chaque image a pris, le système et le processeur, la façon ",
-            "dont la session a fini. Jamais le contenu de tes documents, ni un nom, ni un fichier, ",
-            "ni ton adresse.\n\n",
+            "À la fin de chaque session, Glucose peut envoyer son journal technique : des ",
+            "mesures, surtout de sa vitesse et de ton appareil. Jamais le contenu de tes ",
+            "documents, ni un nom, ni un fichier, ni ton adresse.\n\n",
+            "La liste complète : TELEMETRIE.md, sur la page GitHub de Glucose.\n\n",
             "Tu peux changer d'avis à tout moment (",
             $geste,
-            ", puis Journal technique) : ce qui est parti s'efface alors."
+            ", puis Journal technique) : ce qui est parti s'efface."
         )
     };
 }

@@ -292,6 +292,31 @@ fn test_vue_1_une_reponse_que_personne_n_a_vue_ne_compte_pas_au_telephone() {
     assert_eq!(Accord::lire_ici(&a.ecrire(), true).envoyer, Some(false));
 }
 
+/// **La question ne passe pas pour la liste de ce qui part** (🐞 442) : c'est elle qu'on lit avant de dire oui. Elle nomme la page
+/// qui dit tout, et cette page se trouve là où elle l'annonce ; au téléphone, elle se lit d'un coup, sans tourner de page.
+#[test]
+fn bug_442_la_question_dit_ou_est_la_liste_complete() {
+    use crate::ui::question::placer;
+    assert!(super::QUESTION.contains("des mesures, surtout"));
+    let (_, apres) = (super::QUESTION.split_once("La liste complète : ")).expect("où tout lire");
+    let page = apres.split(',').next().expect("un nom");
+    let racine = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let liste = std::fs::read_to_string(racine.join(page)).expect("la page annoncée existe");
+    assert!(liste.contains("## Ce qui part"));
+    let typo = crate::typography::Typography::new();
+    let placee = placer(
+        &super::question(super::QUESTION),
+        &typo,
+        (720.0, 1600.0),
+        2.0,
+    );
+    let lu: Vec<&str> = placee.texte.iter().map(|(l, _)| l.as_str()).collect();
+    assert!(
+        lu.join(" ").ends_with("ce qui est parti s'efface."),
+        "{lu:?}"
+    );
+}
+
 /// **QUESTION-1, au doigt** : la question se dessine — partout, désormais (POPUP-1) — et
 /// attend ; ce qui touche à côté n'y répond pas ; « Oui », touché, l'accorde — et la question
 /// s'en va. C'est le chemin d'un téléphone, joué par la vraie souris de Glucose.
