@@ -398,7 +398,7 @@ fn liens_435_une_lecture_trouve_ce_que_chaque_crochet_trouvait() {
 #[test]
 fn liens_435_le_double_de_texte_le_double_de_travail() {
     type Forme = (&'static str, fn(usize) -> String);
-    let formes: [Forme; 7] = [
+    let formes: [Forme; 8] = [
         ("des crochets seuls", |n| "[".repeat(n)),
         ("du JSON coupé", |n| "[1,[2,".repeat(n)),
         ("des adresses jamais fermées", |n| "[a](".repeat(n)),
@@ -408,6 +408,9 @@ fn liens_435_le_double_de_texte_le_double_de_travail() {
         }),
         ("des étoiles que rien ne ferme", |n| {
             "*a ".repeat(n) + &"b_ ".repeat(n)
+        }),
+        ("des étoiles ouvertes, puis des mots soulignés", |n| {
+            "*a ".repeat(n) + &"_b_ ".repeat(n)
         }),
         ("des emphases l'une dans l'autre", |n| {
             "*_".repeat(n) + "a" + &"_*".repeat(n)
@@ -423,4 +426,11 @@ fn liens_435_le_double_de_texte_le_double_de_travail() {
         assert!(un >= 500, "{nom} : les pas se comptent ({un})");
         assert!(deux <= 2 * un, "{nom} : {un} pas, puis {deux}");
     }
+}
+
+/// Le `]` d'un lien peut tomber dans du code, qui se lit d'un bloc : le lien qui l'entoure garde son adresse à lui.
+#[test]
+fn liens_435_un_crochet_dans_du_code_ne_retient_pas_le_lien_autour() {
+    let lues = lu("[x [a `](b)` y](u*v*w)");
+    assert!(lues.iter().all(|(_, e)| !e.italic()), "{lues:?}");
 }
