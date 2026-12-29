@@ -26,8 +26,8 @@ pub(super) fn question_sa_membrane(e: &EnCours, titre: &str) -> Question {
     Question {
         titre: format!("{hote} attend sa membrane"),
         texte: format!(
-            "{qui} avait la membrane {titre} dans un autre fichier. {nom}, que tu as ouvert, porte la même : c'est ce \
-             qui arrive quand on rejoint un canevas partagé avec son code.\n\nSi tu la lui rends ici, elle y lira et y \
+            "{qui} avait la membrane {titre} dans un autre fichier. La même est dans {nom}, que tu as ouvert : c'est \
+             ce qui arrive quand on rejoint un canevas partagé avec son code.\n\nSi tu la lui rends ici, elle y lira et y \
              écrira, et ne l'aura plus dans l'autre fichier.{lit} Ce qu'elle lit part chez {hote}, et ne se reprend \
              pas. Si ce document te vient de quelqu'un d'autre, regarde d'abord ce qu'elle porte."
         ),
