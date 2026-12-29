@@ -30,6 +30,8 @@ struct Marque {
 pub(crate) struct Suivis {
     marques: Vec<Marque>,
     pub(super) tues: super::tues::Tues,
+    /// Qui attend une membrane que ce document n'a pas, et dans quel document : la phrase ne se dit qu'une fois.
+    pub(super) dites: Vec<(String, Option<String>)>,
 }
 
 impl GlucoseApp {

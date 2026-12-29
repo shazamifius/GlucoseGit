@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "SA MEMBRANE — l'utilisateur ne voit pas qui attend",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
+  "avant": "self.dire_qu_elle_attend(d.cle.as_deref());",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_432"
+  ]
+ },
+ {
+  "nom": "SA MEMBRANE — l'accès rendu change de marque",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "        neuf.acces.marque.clone_from(&chez.acces.marque);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_432"
+  ]
+ },
+ {
+  "nom": "SA MEMBRANE — « pas ici » ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/sa_membrane.rs",
+  "avant": "if tues.se_tait_ici(&a.hote, ici.as_deref()) || self",
+  "apres": "if self",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_432"
+  ]
+ },
+ {
+  "nom": "SA MEMBRANE — la liste ne repose pas la question",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "d_un_autre(a, ici.as_deref()).is_some()\n",
+  "apres": "false\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_432"
+  ]
+ },
+ {
+  "nom": "SA MEMBRANE — un document sans elle pose la question quand même",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/sa_membrane.rs",
+  "avant": "if !self.est_une_membrane(&c.tableau, &c.membrane) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_432"
+  ]
+ },
+ {
+  "nom": "SA MEMBRANE — l'évidence la rend",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/sa_membrane.rs",
+  "avant": "        focus: 2,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_432"
+  ]
+ },
+ {
+  "nom": "SA MEMBRANE — la phrase vaut un refus",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/sa_membrane.rs",
+  "avant": "self.lancement.agents.acces.dites.push(dite);",
+  "apres": "self.lancement.agents.acces.tues.taire_ici(&a.hote, dite.1);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "acces_432"
+  ]
+ }
+]

@@ -25,7 +25,10 @@ use std::sync::PoisonError;
 /// elle n'en avait pas.
 const RETIRE: &str = "l'utilisateur t'a retiré cet accès";
 /// Un autre document est ouvert, ou aucun fichier ne le tient : l'accès dort.
-const PAS_OUVERT: &str = "ce document n'est pas ouvert : réessaie plus tard";
+const PAS_OUVERT: &str =
+    "l'accès que l'utilisateur t'a donné vaut pour un document qui n'est pas ouvert : réessayer seul n'y changera rien. \
+     Dis-le-lui : qu'il le rouvre, ou, s'il a rejoint ce canevas avec son code, qu'il regarde dans son Glucose ce qui \
+     t'attend. Puis réessaie, pas en boucle";
 /// Le canevas ne se modifie plus sur cet appareil, ou n'y laisse entrer aucune IA. Pas la raison : elle
 /// dirait avec qui il est partagé.
 const FERME: &str = "ta membrane est fermée pour l'instant : demande à l'utilisateur";
@@ -112,7 +115,12 @@ impl GlucoseApp {
         };
         let acces = match acces {
             Ok(acces) => acces,
-            Err(pourquoi) => return rendre(d, Err(pourquoi)),
+            Err(pourquoi) => {
+                if !ferme {
+                    self.dire_qu_elle_attend(d.cle.as_deref());
+                }
+                return rendre(d, Err(pourquoi));
+            }
         };
         self.temoigner(&d.appel.client, &acces.tableau);
         if d.appel.nom == "glucose_voir" {

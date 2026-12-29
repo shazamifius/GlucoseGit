@@ -281,6 +281,17 @@ impl Etat {
         None
     }
 
+    /// **La même membrane, dans un autre fichier** (ACCES-7) : l'accès y va, et garde sa marque.
+    pub fn rendre_sa_membrane(&mut self, client_id: &str, mut neuf: Chez) -> Option<Accord> {
+        let a = self.celui_de(client_id)?;
+        let Droits::Membrane(chez) = &mut a.droits else {
+            return None;
+        };
+        neuf.acces.marque.clone_from(&chez.acces.marque);
+        *chez = neuf;
+        Some(a.clone())
+    }
+
     /// **Un document de moins** : l'IA garde les autres. Rend celui qui se ferme.
     pub fn fermer_un_document(&mut self, client_id: &str, tenu: &str) -> Option<Document> {
         let a = self.celui_de(client_id)?;

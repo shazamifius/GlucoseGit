@@ -6,6 +6,7 @@
 //! de Collaborer. Chacune la compose, y répond et la rouvre par ce fichier.
 
 use super::documents::dire_les_introuvables;
+use super::sa_membrane::d_un_autre;
 use super::tues::a_redemande;
 use super::une_ligne_par_ia;
 use crate::agents::porte;
@@ -172,8 +173,9 @@ impl GlucoseApp {
         let ici = self.document_tenu();
         let tues = &self.lancement.agents.acces.tues;
         let pas_ici = |a: &Accord| {
-            (a.lesquels()).is_some_and(|ou| !ou.couvre(ici.as_deref()))
-                && tues.se_tait_ici(&a.hote, ici.as_deref())
+            let ailleurs = d_un_autre(a, ici.as_deref()).is_some()
+                || (a.lesquels()).is_some_and(|ou| !ou.couvre(ici.as_deref()));
+            ailleurs && tues.se_tait_ici(&a.hote, ici.as_deref())
         };
         let mut rangees: Vec<Rangee> = (accords.iter())
             .map(|a| match pas_ici(a) {

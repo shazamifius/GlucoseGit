@@ -64,6 +64,8 @@ pub enum Etape {
     Avant,
     /// Une IA qui a d'autres documents : celui-ci aussi, ou pas.
     IciAussi,
+    /// Une IA dont la membrane est aussi dans ce document : la lui rendre ici (ACCES-7).
+    SaMembrane,
     /// La liste où l'on cherche une membrane.
     Membranes(Liste),
 }
@@ -144,7 +146,9 @@ impl EnCours {
     /// Cette réponse donne-t-elle un accès (LIRE-1) ?
     pub(crate) fn donne(&self, reponse: Reponse) -> bool {
         match self.etape {
-            Etape::Accord | Etape::Tout | Etape::IciAussi => reponse == Reponse::Oui,
+            Etape::Accord | Etape::Tout | Etape::IciAussi | Etape::SaMembrane => {
+                reponse == Reponse::Oui
+            }
             Etape::Avant => reponse == TOUT,
             Etape::Membranes(_) => false,
         }
@@ -294,6 +298,13 @@ impl GlucoseApp {
         let mut question = match &e.etape {
             Etape::Accord | Etape::Membranes(_) => self.question_d_accord(&e),
             Etape::Tout => question_tout_le_document(&e, &self.dire_annuler()),
+            Etape::SaMembrane => {
+                let titre = match &e.ou {
+                    Some(Ou::Celle { tableau, membrane }) => self.titre_de(tableau, membrane),
+                    _ => String::new(),
+                };
+                super::sa_membrane::question_sa_membrane(&e, &titre)
+            }
             Etape::Avant | Etape::IciAussi => {
                 let permis = match &e.pour {
                     Pour::Avant { permis } | Pour::Ailleurs { permis } => permis.as_str(),
@@ -365,11 +376,12 @@ impl GlucoseApp {
             (Etape::Tout, _) => self.montrer_l_acces(e.a(Etape::Accord), None),
             (Etape::Avant, TOUT) => self.laisser_ce_document(&e),
             (Etape::IciAussi, Reponse::Oui) => self.ouvrir_ce_document_aussi(&e),
-            (Etape::Avant | Etape::IciAussi, RETIRER) => {
+            (Etape::SaMembrane, Reponse::Oui) => self.rendre_sa_membrane(&e),
+            (Etape::Avant | Etape::IciAussi | Etape::SaMembrane, RETIRER) => {
                 let dit = self.retirer_l_ia(&e.client.id);
                 self.ui.show_toast_a_lire(dit);
             }
-            (Etape::IciAussi, _) => self.refuser_ce_document(&e),
+            (Etape::IciAussi | Etape::SaMembrane, _) => self.refuser_ce_document(&e),
             (Etape::Avant, _) => self.lancement.agents.acces.tues.taire(&e.client.hote),
         }
     }
@@ -399,7 +411,7 @@ impl GlucoseApp {
     }
 
     /// L'accès choisi, et le titre de sa membrane ; rien ne naît si un choix ne tient plus.
-    fn chez_elle(&mut self, e: &EnCours) -> Result<(Chez, String), String> {
+    pub(super) fn chez_elle(&mut self, e: &EnCours) -> Result<(Chez, String), String> {
         let qui = e.signature();
         if !self.attend_encore(e) {
             return Err(e.n_attend_plus());
@@ -427,7 +439,7 @@ impl GlucoseApp {
         Ok((Chez::neuf(document, (tableau, membrane), lues)?, titre))
     }
 
-    fn est_une_membrane(&self, tableau: &str, id: &str) -> bool {
+    pub(super) fn est_une_membrane(&self, tableau: &str, id: &str) -> bool {
         let a = self.store.project.annotation(tableau, id);
         matches!(a, Some(Annotation::Membrane { .. }))
     }
@@ -472,7 +484,10 @@ impl GlucoseApp {
         };
         self.etat_de_la_porte().is_ok_and(|etat| {
             let elle = etat.accords.iter().find(|a| a.client_id == e.client.id);
-            elle.is_some_and(|a| a.attend_sa_reponse() == d_avant && a.lesquels().is_some())
+            elle.is_some_and(|a| match e.etape {
+                Etape::SaMembrane => a.lesquels().is_none(),
+                _ => a.attend_sa_reponse() == d_avant && a.lesquels().is_some(),
+            })
         })
     }
 
@@ -523,6 +538,9 @@ impl GlucoseApp {
             let tues = &mut self.lancement.agents.acces.tues;
             if !accord.attend_sa_reponse() {
                 tues.laisser_demander_ici(&accord.hote, ici.as_deref());
+                if accord.lesquels().is_none() {
+                    return self.demander_pour_sa_membrane(&accord);
+                }
                 return self.demander_pour_ce_document(&accord);
             }
             tues.laisser_demander(&accord.hote);
