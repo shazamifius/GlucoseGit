@@ -66,6 +66,16 @@ impl Emphasis {
     /// est interprété** : le LaTeX est à `glucose_math`, pas au Markdown.
     pub const MATH: Self = Self(1 << 5);
 
+    /// Chacune seule : les bits dont toute emphase est faite.
+    pub(crate) const SIMPLES: [Self; 6] = [
+        Self::BOLD,
+        Self::ITALIC,
+        Self::STRIKE,
+        Self::CODE,
+        Self::LINK,
+        Self::MATH,
+    ];
+
     pub const fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
     }

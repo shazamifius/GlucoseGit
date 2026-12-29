@@ -16,6 +16,12 @@
 //!
 //! Le résultat est une partition exacte de la source (SPAN-1, voir [`super`]).
 //!
+//! # Le double de texte, le double de travail (🐞 435)
+//!
+//! Aucun signe ne relit le paragraphe pour savoir s'il se ferme : un journal coupé, un JSON collé en ouvrent des
+//! milliers qui ne se ferment jamais. Ce qui se ferme se sait par des piles, en une lecture ([`les_liens`]), et
+//! l'emphase courante par un compte, pas par la liste des paires ouvertes. Les épreuves comptent les pas ([`un_pas`]).
+//!
 //! # Ce qui décide qu'un délimiteur ouvre ou ferme
 //!
 //! La règle est celle de CommonMark, restreinte à ce qu'un lecteur attend :
@@ -50,12 +56,34 @@ struct Pair {
     emphasis: Emphasis,
 }
 
-/// Un délimiteur ouvert, en attente de son pendant.
-#[derive(Clone, Copy)]
-struct Open {
-    start: usize,
-    len: usize,
-    ch: u8,
+/// **Les délimiteurs ouverts, en attente de leur pendant** : une pile par sorte — un signe, une longueur. Le dernier
+/// ouvert d'une sorte se trouve ainsi sans parcourir les autres.
+#[derive(Default)]
+struct Ouverts([Vec<usize>; 9]);
+
+impl Ouverts {
+    /// La pile de cette sorte ; `len` est de 1 à 3 ([`emphasis_of`]).
+    fn de(&mut self, ch: u8, len: usize) -> &mut Vec<usize> {
+        let signe = match ch {
+            b'*' => 0,
+            b'_' => 1,
+            _ => 2,
+        };
+        &mut self.0[signe * 3 + len - 1]
+    }
+
+    /// Ferme le dernier ouvert de cette sorte. Ce qui s'est ouvert à l'intérieur et n'a pas fermé est abandonné :
+    /// dans `**a *b**`, l'étoile solitaire redevient une étoile.
+    fn fermer(&mut self, ch: u8, len: usize) -> Option<usize> {
+        let debut = self.de(ch, len).pop()?;
+        for pile in &mut self.0 {
+            while pile.last().is_some_and(|&d| d > debut) {
+                un_pas();
+                pile.pop();
+            }
+        }
+        Some(debut)
+    }
 }
 
 /// Le caractère qui précède l'octet `at`, qui doit être une frontière de caractère.
@@ -106,6 +134,7 @@ fn flanking(source: &str, start: usize, len: usize, ch: u8) -> (bool, bool) {
 fn closing_backticks(bytes: &[u8], from: usize, n: usize) -> Option<usize> {
     let mut i = from;
     while i < bytes.len() {
+        un_pas();
         if bytes[i] != b'`' {
             i += 1;
             continue;
@@ -148,54 +177,71 @@ fn closing_dollar(source: &str, at: usize) -> Option<usize> {
     None
 }
 
-/// Les bornes d'un `[texte](url)` qui commence au `[` en `at`.
+/// **Un `[texte](url)`** : son `[`, son `]`, et l'octet après sa parenthèse fermante.
 ///
-/// Rend la tranche du `]`…`)` de fermeture. Un lien est une **paire** comme une autre : son
-/// ouverture est le `[`, sa fermeture est tout le reste — crochet, parenthèses et adresse.
-/// L'adresse est donc un signe, et disparaît au repos exactement comme les `**` d'un gras,
+/// Un lien est une **paire** comme une autre : son ouverture est le `[`, sa fermeture est tout le reste — crochet,
+/// parenthèses et adresse. L'adresse est donc un signe, et disparaît au repos exactement comme les `**` d'un gras,
 /// sans une seule ligne de traitement particulier.
+#[derive(Clone, Copy)]
+struct Lien {
+    ouvre: usize,
+    crochet: usize,
+    fin: usize,
+}
+
+/// **Tous les liens, en une seule lecture**, dans l'ordre de leur `[` (🐞 435).
 ///
-/// Les crochets s'imbriquent (`[a [b] c](url)`), les parenthèses aussi (`[a](b(c)d)` — une
-/// adresse en porte parfois) : les deux se comptent plutôt que de s'arrêter au premier
-/// fermant venu.
-fn link_close(bytes: &[u8], at: usize) -> Option<(usize, usize)> {
-    let mut profondeur = 1usize;
-    let mut i = at + 1;
+/// Les crochets s'imbriquent (`[a [b] c](url)`), les parenthèses aussi (`[a](b(c)d)` — une adresse en porte
+/// parfois) : chacun a sa pile. Un fermant ferme le dernier ouvert ; ce qui reste dans une pile ne se ferme jamais.
+fn les_liens(bytes: &[u8]) -> Vec<Lien> {
+    let mut liens = Vec::new();
+    if !bytes.contains(&b'[') {
+        return liens;
+    }
+    let mut crochets: Vec<usize> = Vec::new();
+    // Chaque parenthèse ouverte, avec le `[` et le `]` dont elle porte l'adresse.
+    let mut parens: Vec<Option<(usize, usize)>> = Vec::new();
+    let mut i = 0;
     while i < bytes.len() {
+        un_pas();
         match bytes[i] {
             b'\\' => i += 1,
-            b'[' => profondeur += 1,
+            b'[' => crochets.push(i),
             b']' => {
-                profondeur -= 1;
-                if profondeur == 0 {
-                    break;
+                let ouvre = crochets.pop();
+                if bytes.get(i + 1) == Some(&b'(') {
+                    parens.push(ouvre.map(|ouvre| (ouvre, i)));
+                    i += 1;
                 }
             }
-            _ => {}
-        }
-        i += 1;
-    }
-    if profondeur != 0 || bytes.get(i + 1) != Some(&b'(') {
-        return None;
-    }
-    let crochet = i;
-    let mut parens = 1usize;
-    i += 2;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'\\' => i += 1,
-            b'(' => parens += 1,
+            b'(' => parens.push(None),
             b')' => {
-                parens -= 1;
-                if parens == 0 {
-                    return Some((crochet, i + 1));
+                if let Some(Some((ouvre, crochet))) = parens.pop() {
+                    liens.push(Lien {
+                        ouvre,
+                        crochet,
+                        fin: i + 1,
+                    });
                 }
             }
             _ => {}
         }
         i += 1;
     }
-    None
+    liens.sort_unstable_by_key(|l| l.ouvre);
+    liens
+}
+
+/// Un octet lu, ou un signe retrouvé : ce que les épreuves comptent. Rien, hors d'elles.
+#[inline(always)]
+fn un_pas() {
+    #[cfg(test)]
+    PAS.with(|pas| pas.set(pas.get() + 1));
+}
+
+#[cfg(test)]
+thread_local! {
+    static PAS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// Passe 1 — les paires de délimiteurs, et les `\` qui en désamorcent un.
@@ -203,14 +249,21 @@ fn pair_up(source: &str) -> (Vec<Pair>, Vec<usize>) {
     let bytes = source.as_bytes();
     let mut pairs = Vec::new();
     let mut escapes = Vec::new();
-    let mut open: Vec<Open> = Vec::new();
-    // Les tranches à ne pas lire : l'adresse d'un lien, où un `*` n'ouvre rien.
-    let mut sautees: Vec<(usize, usize)> = Vec::new();
+    let mut open = Ouverts::default();
+    let mut liens = les_liens(bytes).into_iter().peekable();
+    // Les liens où l'on est, le plus proche en dernier : ils s'imbriquent, le dernier entré se ferme le premier.
+    let mut dedans: Vec<Lien> = Vec::new();
     let mut i = 0;
 
     while i < bytes.len() {
-        if let Some(&(_, fin)) = sautees.iter().find(|(d, _)| *d == i) {
-            i = fin;
+        un_pas();
+        // Un `]` que du code ou une formule a enjambé ne se rencontre plus.
+        while dedans.last().is_some_and(|l| l.crochet < i) {
+            dedans.pop();
+        }
+        // L'adresse d'un lien ne se lit pas : un `*` n'y ouvre rien.
+        if let Some(l) = dedans.pop_if(|l| l.crochet == i) {
+            i = l.fin;
             continue;
         }
         match bytes[i] {
@@ -248,20 +301,18 @@ fn pair_up(source: &str) -> (Vec<Pair>, Vec<usize>) {
                 None => i += run_len(bytes, i, b'$'),
             },
             b'[' => {
-                match link_close(bytes, i) {
-                    Some((crochet, fin)) => {
-                        pairs.push(Pair {
-                            open: (i, i + 1),
-                            close: (crochet, fin),
-                            emphasis: Emphasis::LINK,
-                        });
-                        // L'intérieur reste analysé — un lien peut porter du gras — mais son
-                        // adresse, non : `[a](b*c*d)` n'a pas d'italique dans son URL.
-                        sautees.push((crochet, fin));
-                        i += 1;
-                    }
-                    None => i += 1,
+                while liens.next_if(|l| l.ouvre < i).is_some() {}
+                if let Some(l) = liens.next_if(|l| l.ouvre == i) {
+                    pairs.push(Pair {
+                        open: (i, i + 1),
+                        close: (l.crochet, l.fin),
+                        emphasis: Emphasis::LINK,
+                    });
+                    // L'intérieur reste analysé — un lien peut porter du gras — mais son
+                    // adresse, non : `[a](b*c*d)` n'a pas d'italique dans son URL.
+                    dedans.push(l);
                 }
+                i += 1;
             }
             ch @ (b'*' | b'_' | b'~') => {
                 i += emphasis_run(source, i, ch, &mut open, &mut pairs);
@@ -278,7 +329,7 @@ fn emphasis_run(
     source: &str,
     at: usize,
     ch: u8,
-    open: &mut Vec<Open>,
+    open: &mut Ouverts,
     pairs: &mut Vec<Pair>,
 ) -> usize {
     let n = run_len(source.as_bytes(), at, ch);
@@ -287,27 +338,40 @@ fn emphasis_run(
     };
     let (opens, closes) = flanking(source, at, n, ch);
     // Une fermeture d'abord : `*a*` referme avant d'ouvrir quoi que ce soit.
-    let matched = closes
-        .then(|| open.iter().rposition(|d| d.ch == ch && d.len == n))
-        .flatten();
-    if let Some(index) = matched {
-        let d = open[index];
-        // Ce qui s'est ouvert à l'intérieur et n'a pas fermé est abandonné : dans
-        // `**a *b**`, l'étoile solitaire redevient une étoile.
-        open.truncate(index);
+    if let Some(debut) = closes.then(|| open.fermer(ch, n)).flatten() {
         pairs.push(Pair {
-            open: (d.start, d.start + d.len),
+            open: (debut, debut + n),
             close: (at, at + n),
             emphasis,
         });
     } else if opens {
-        open.push(Open {
-            start: at,
-            len: n,
-            ch,
-        });
+        open.de(ch, n).push(at);
     }
     n
+}
+
+/// **Combien de paires couvrent l'endroit où l'on est**, par emphase simple.
+#[derive(Default)]
+struct Actives([i32; Emphasis::SIMPLES.len()]);
+
+impl Actives {
+    fn compter(&mut self, emphase: Emphasis, un: i32) {
+        un_pas();
+        for (compte, simple) in self.0.iter_mut().zip(Emphasis::SIMPLES) {
+            if emphase.contains(simple) {
+                *compte += un;
+            }
+        }
+    }
+
+    fn emphase(&self) -> Emphasis {
+        let couvrent = self
+            .0
+            .iter()
+            .zip(Emphasis::SIMPLES)
+            .filter(|(n, _)| **n > 0);
+        couvrent.fold(Emphasis::NONE, |acc, (_, simple)| acc | simple)
+    }
 }
 
 /// Le découpage inline de `source` : une partition exacte, chaque tranche avec son emphase
@@ -316,7 +380,7 @@ fn emphasis_run(
 /// Les tranches vides ne sont pas émises ; celles qui restent s'enchaînent bout à bout et
 /// couvrent toute la source.
 pub fn inline_spans(source: &str) -> Vec<Span> {
-    let (mut pairs, escapes) = pair_up(source);
+    let (pairs, escapes) = pair_up(source);
     if pairs.is_empty() && escapes.is_empty() {
         return if source.is_empty() {
             Vec::new()
@@ -351,27 +415,28 @@ pub fn inline_spans(source: &str) -> Vec<Span> {
     markers.sort_unstable();
     let mut next_marker = 0;
 
-    // Les paires sont bien imbriquées — la pile de la passe 1 le garantit — donc les
-    // parcourir dans l'ordre d'ouverture suffit à tenir l'emphase courante à jour.
-    pairs.sort_unstable_by_key(|p| p.open.0);
-    let mut active: Vec<Pair> = Vec::new();
-    let mut next = 0;
+    // Chaque paire commence à couvrir après son ouvrant, et cesse à son fermant.
+    let mut debuts: Vec<(usize, Emphasis)> = pairs.iter().map(|p| (p.open.1, p.emphasis)).collect();
+    let mut fins: Vec<(usize, Emphasis)> = pairs.iter().map(|p| (p.close.0, p.emphasis)).collect();
+    debuts.sort_unstable_by_key(|d| d.0);
+    fins.sort_unstable_by_key(|f| f.0);
+    let (mut debuts, mut fins) = (debuts.into_iter().peekable(), fins.into_iter().peekable());
+    let mut actives = Actives::default();
 
     let mut spans = Vec::with_capacity(cuts.len());
     for window in cuts.windows(2) {
         let (start, end) = (window[0], window[1]);
-        while next < pairs.len() && pairs[next].open.1 <= start {
-            active.push(pairs[next]);
-            next += 1;
+        while let Some((_, e)) = debuts.next_if(|d| d.0 <= start) {
+            actives.compter(e, 1);
         }
-        active.retain(|p| p.close.0 > start);
+        while let Some((_, e)) = fins.next_if(|f| f.0 <= start) {
+            actives.compter(e, -1);
+        }
 
         // Un délimiteur porte l'emphase de ce qui l'entoure, jamais la sienne : il est hors
-        // du contenu de sa propre paire, donc `active` ne le couvre pas. C'est ce qui fait
+        // du contenu de sa propre paire, qui ne le couvre donc pas. C'est ce qui fait
         // qu'un `**` grisé pendant l'édition n'est pas lui-même en gras.
-        let emphasis = active
-            .iter()
-            .fold(Emphasis::NONE, |acc, p| acc | p.emphasis);
+        let emphasis = actives.emphase();
         while next_marker < markers.len() && markers[next_marker] < start {
             next_marker += 1;
         }

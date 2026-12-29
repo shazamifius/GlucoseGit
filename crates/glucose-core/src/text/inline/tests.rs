@@ -337,3 +337,90 @@ fn test_a_formula_inside_a_sentence_is_opaque_and_prices_are_not() {
         );
     }
 }
+
+// ── Le double de texte, le double de travail (🐞 435) ───────────────────────
+
+/// Les bornes du lien qui commence au `[` en `at`, cherchées depuis lui seul : la règle, écrite sans pile.
+fn lien_cherche(bytes: &[u8], at: usize) -> Option<(usize, usize)> {
+    let fermant = |depuis: usize, ouvre: u8, ferme: u8| {
+        let (mut profondeur, mut i) = (1usize, depuis);
+        while i < bytes.len() {
+            match bytes[i] {
+                b'\\' => i += 1,
+                o if o == ouvre => profondeur += 1,
+                o if o == ferme => profondeur -= 1,
+                _ => {}
+            }
+            if profondeur == 0 {
+                return Some(i);
+            }
+            i += 1;
+        }
+        None
+    };
+    let crochet = fermant(at + 1, b'[', b']')?;
+    let adresse = bytes.get(crochet + 1) == Some(&b'(');
+    let fin = adresse.then(|| fermant(crochet + 2, b'(', b')'))??;
+    Some((crochet, fin + 1))
+}
+
+/// **Une seule lecture trouve les mêmes liens** que chaque `[` cherchant le sien, sur des textes au hasard.
+#[test]
+fn liens_435_une_lecture_trouve_ce_que_chaque_crochet_trouvait() {
+    let signes = [
+        "[", "]", "(", ")", "](", "[a](", "\\", "`", "$", "**", "a", "é", " ",
+    ];
+    let mut de = crate::hasard::Hasard::de(435);
+    let mut trouves = 0;
+    for _ in 0..20_000 {
+        let long = 1 + de.sous(24);
+        let source: String = (0..long).map(|_| signes[de.sous(signes.len())]).collect();
+        let octets = source.as_bytes();
+        let (mut attendus, mut i) = (Vec::new(), 0);
+        while i < octets.len() {
+            match octets[i] {
+                b'\\' => i += 1,
+                b'[' => attendus.extend(lien_cherche(octets, i).map(|(c, f)| (i, c, f))),
+                _ => {}
+            }
+            i += 1;
+        }
+        let liens = les_liens(octets).into_iter();
+        let lus: Vec<_> = liens.map(|l| (l.ouvre, l.crochet, l.fin)).collect();
+        assert_eq!(lus, attendus, "{source:?}");
+        partition_holds(&source).expect("SPAN-1");
+        trouves += lus.len();
+    }
+    assert!(trouves > 1_000, "des liens s'y trouvent : {trouves}");
+}
+
+/// **Le double de texte, le double de pas** : ce qui s'ouvre sans se fermer ne fait rien relire, ni ce qui s'imbrique.
+#[test]
+fn liens_435_le_double_de_texte_le_double_de_travail() {
+    type Forme = (&'static str, fn(usize) -> String);
+    let formes: [Forme; 7] = [
+        ("des crochets seuls", |n| "[".repeat(n)),
+        ("du JSON coupé", |n| "[1,[2,".repeat(n)),
+        ("des adresses jamais fermées", |n| "[a](".repeat(n)),
+        ("des liens à la suite", |n| "[a](b) ".repeat(n)),
+        ("des liens l'un dans l'autre", |n| {
+            "[".repeat(n) + &"](b)".repeat(n)
+        }),
+        ("des étoiles que rien ne ferme", |n| {
+            "*a ".repeat(n) + &"b_ ".repeat(n)
+        }),
+        ("des emphases l'une dans l'autre", |n| {
+            "*_".repeat(n) + "a" + &"_*".repeat(n)
+        }),
+    ];
+    let pas = |source: &str| {
+        PAS.with(|p| p.set(0));
+        inline_spans(source);
+        PAS.with(std::cell::Cell::get)
+    };
+    for (nom, forme) in formes {
+        let (un, deux) = (pas(&forme(500)), pas(&forme(1_000)));
+        assert!(un >= 500, "{nom} : les pas se comptent ({un})");
+        assert!(deux <= 2 * un, "{nom} : {un} pas, puis {deux}");
+    }
+}

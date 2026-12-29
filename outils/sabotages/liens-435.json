@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "LIENS — chaque crochet se ferme au premier fermant venu",
+  "fichier": "crates/glucose-core/src/text/inline.rs",
+  "avant": "b'[' => crochets.push(i),",
+  "apres": "b'[' => crochets = vec![i],",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "liens_435"
+  ]
+ },
+ {
+  "nom": "LIENS — une parenthèse de l'adresse la ferme",
+  "fichier": "crates/glucose-core/src/text/inline.rs",
+  "avant": "b'(' => parens.push(None),",
+  "apres": "b'(' => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "liens_435"
+  ]
+ },
+ {
+  "nom": "LIENS — un crochet échappé compte",
+  "fichier": "crates/glucose-core/src/text/inline.rs",
+  "avant": "            b'\\\\' => i += 1,\n            b'[' => crochets",
+  "apres": "            b'[' => crochets",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "liens_435"
+  ]
+ },
+ {
+  "nom": "LIENS — les délimiteurs ouverts se cherchent un à un",
+  "fichier": "crates/glucose-core/src/text/inline.rs",
+  "avant": "            while pile.last().is_some_and(|&d| d > debut) {\n                un_pas();",
+  "apres": "            pile.iter().for_each(|_| un_pas());\n            while pile.last().is_some_and(|&d| d > debut) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "liens_435"
+  ]
+ },
+ {
+  "nom": "LIENS — une adresse se lit comme du texte",
+  "fichier": "crates/glucose-core/src/text/inline.rs",
+  "avant": "            i = l.fin;",
+  "apres": "            i += 1;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "text::inline"
+  ]
+ },
+ {
+  "nom": "LIENS — ce que du code enjambe retient les adresses",
+  "fichier": "crates/glucose-core/src/text/inline.rs",
+  "avant": "dedans.last().is_some_and(|l| l.crochet < i)",
+  "apres": "false && dedans.last().is_some_and(|l| l.crochet < i)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "text::inline"
+  ]
+ },
+ {
+  "nom": "LIENS — une paire fermée couvre encore",
+  "fichier": "crates/glucose-core/src/text/inline.rs",
+  "avant": "actives.compter(e, -1);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "text::inline"
+  ]
+ }
+]
