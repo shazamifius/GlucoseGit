@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "SANS CLE — un corps trop long se lit quand même",
+  "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
+  "avant": "if r.sans_cle() && r.corps.len() > CORPS_SANS_CLE_MAX {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "trop_436"
+  ]
+ },
+ {
+  "nom": "SANS CLE — la borne vaut aussi pour la porte MCP",
+  "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
+  "avant": "if r.sans_cle() && r.corps.len()",
+  "apres": "if r.corps.len()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "trop_436"
+  ]
+ },
+ {
+  "nom": "SANS CLE — toutes les places se prennent sans clé",
+  "fichier": "crates/glucose-desktop/src/agents/publique/lien.rs",
+  "avant": "const SANS_CLE_MAX: usize = 4;",
+  "apres": "const SANS_CLE_MAX: usize = 16;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "trop_436"
+  ]
+ },
+ {
+  "nom": "SANS CLE — une place ne se rend pas",
+  "fichier": "crates/glucose-desktop/src/agents/publique/lien.rs",
+  "avant": "compte.fetch_sub(1, Ordering::Relaxed);",
+  "apres": "let _ = compte;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "trop_436"
+  ]
+ }
+]

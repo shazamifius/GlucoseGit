@@ -92,3 +92,43 @@ fn trop_308_une_demande_mal_faite_ne_cherche_rien() {
     assert_eq!(demander("code", banc.adresses.mcp(), &defi), 200);
     assert_eq!(cherche.get(), 1);
 }
+
+/// 🐞 436 — sans clé, un corps qui passe quelques kilo-octets ne se lit pas : chacun de ceux-ci est bien fait, et
+/// recevrait une autre réponse s'il était lu.
+#[test]
+fn trop_436_sans_cle_un_corps_trop_long_ne_se_lit_pas() {
+    let banc = Banc::nouveau("trop-lourd");
+    let inscription = |blancs: usize| {
+        let bourre = " ".repeat(blancs);
+        format!(r#"{{"redirect_uris":["{ICI}"],"client_name":"une IA"{bourre}}}"#)
+    };
+    let poster = |chemin: &str, corps: &str| banc.requete("POST", chemin, &[], corps).0;
+    assert_eq!(poster("/register", &inscription(0)), 201);
+    // Une inscription bavarde (des logos, des conditions, des clés) passe encore.
+    assert_eq!(poster("/register", &inscription(12 << 10)), 201);
+    for chemin in [
+        "/register",
+        "/authorize/demande",
+        "/authorize/attente",
+        "/token",
+    ] {
+        assert_eq!(poster(chemin, &inscription(16 << 10)), 413, "{chemin}");
+    }
+    // La porte MCP, elle, demande la clé d'abord, quelle que soit la taille.
+    assert_eq!(poster("/mcp", &inscription(16 << 10)), 401);
+}
+
+/// 🐞 436 — ceux qui n'ont pas de clé n'occupent jamais toutes les places : une IA qui a la sienne passe.
+#[test]
+fn trop_436_sans_cle_on_ne_prend_pas_toutes_les_places() {
+    let places = super::super::lien::Places::default();
+    let sans: Vec<_> = (0..16).filter_map(|_| places.prendre(true)).collect();
+    assert_eq!(sans.len(), 4);
+    let avec: Vec<_> = (0..16).filter_map(|_| places.prendre(false)).collect();
+    assert_eq!(avec.len(), 12, "un refus ne garde pas de place");
+    drop(sans);
+    assert!(
+        places.prendre(true).is_some(),
+        "une place lâchée se reprend"
+    );
+}

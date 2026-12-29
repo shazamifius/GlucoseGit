@@ -21,6 +21,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// Les requêtes servies en même temps ; au-delà, `503` tout de suite — une IA qui s'emballe ne
 /// lance pas mille fils.
 const EN_COURS_MAX: usize = 16;
+/// Celles d'entre elles que quelqu'un sans clé peut occuper (🐞 436) : une demande d'accord lit un document sur le
+/// réseau, chez un serveur que le demandeur choisit, et qui peut traîner. Le reste attend les IA qui ont leur clé.
+const SANS_CLE_MAX: usize = 4;
 /// Le plus gros document d'identité qu'on lise.
 const DOCUMENT_MAX: usize = 64 << 10;
 
@@ -105,7 +108,44 @@ struct Partage {
     guichet: Arc<Mutex<Guichet>>,
     fichier: PathBuf,
     boite: Boite,
-    en_cours: Arc<AtomicUsize>,
+    places: Places,
+}
+
+/// **Les places** des requêtes servies en même temps : toutes, et celles d'entre elles prises sans clé.
+#[derive(Clone, Default)]
+pub(super) struct Places {
+    toutes: Arc<AtomicUsize>,
+    sans_cle: Arc<AtomicUsize>,
+}
+
+/// **Une place prise**, rendue quand on la lâche — même si le fil qui la tenait s'est arrêté net.
+pub(super) struct Place(Vec<Arc<AtomicUsize>>);
+
+impl Places {
+    /// Prend une place ; rien s'il n'y en a plus pour cette sorte de requête.
+    pub(super) fn prendre(&self, sans_cle: bool) -> Option<Place> {
+        let mut place = Place(Vec::new());
+        let voulues = [
+            (&self.toutes, EN_COURS_MAX, true),
+            (&self.sans_cle, SANS_CLE_MAX, sans_cle),
+        ];
+        for (compte, max, _) in voulues.into_iter().filter(|(_, _, compter)| *compter) {
+            let pris = compte.fetch_add(1, Ordering::Relaxed);
+            place.0.push(Arc::clone(compte));
+            if pris >= max {
+                return None;
+            }
+        }
+        Some(place)
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        for compte in &self.0 {
+            compte.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
 }
 
 /// **Lance le lien** de ce Glucose, avec l'état de sa porte.
@@ -123,7 +163,7 @@ pub fn lancer(racine: &str, etat: Etat, fichier: PathBuf, boite: Boite) -> Lien 
         guichet: Arc::clone(&lien.guichet),
         fichier,
         boite,
-        en_cours: Arc::default(),
+        places: Places::default(),
     };
     let (signaux, etat) = (Arc::clone(&lien.signaux), Arc::clone(&lien.etat));
     let _ = std::thread::Builder::new()
@@ -206,8 +246,7 @@ pub(super) fn rendre(
 
 /// Une requête, sur son fil : un appel d'outil attend la boucle, un jeton se donne tout de suite.
 fn repondre_a_part(requete: Requete, partage: &Partage, envoi: &mpsc::Sender<(f64, Reponse)>) {
-    if partage.en_cours.fetch_add(1, Ordering::Relaxed) >= EN_COURS_MAX {
-        partage.en_cours.fetch_sub(1, Ordering::Relaxed);
+    let Some(place) = partage.places.prendre(requete.sans_cle()) else {
         let occupe = Reponse {
             statut: 503,
             entetes: Vec::new(),
@@ -216,18 +255,16 @@ fn repondre_a_part(requete: Requete, partage: &Partage, envoi: &mpsc::Sender<(f6
         };
         let _ = envoi.send((requete.n, occupe));
         return;
-    }
+    };
     let (p, envoi) = (partage.clone(), envoi.clone());
-    let lance = std::thread::Builder::new()
+    // Un fil qui ne se lance pas lâche ce qu'on lui confiait : la place se rend avec.
+    let _ = std::thread::Builder::new()
         .name("glucose-porte-requete".into())
         .spawn(move || {
             let reponse = http::traiter(&requete, &contexte(&p, &chercher));
-            p.en_cours.fetch_sub(1, Ordering::Relaxed);
+            drop(place);
             let _ = envoi.send((requete.n, reponse));
         });
-    if lance.is_err() {
-        partage.en_cours.fetch_sub(1, Ordering::Relaxed);
-    }
 }
 
 fn contexte<'a>(

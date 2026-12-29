@@ -20,6 +20,11 @@ use std::time::{Duration, Instant};
 /// Le plus long qu'un appel d'outil attend la boucle de Glucose — sous l'attente du relais.
 const ATTENTE_DE_LA_BOUCLE: Duration = Duration::from_secs(50);
 
+/// **Le plus long corps lu de qui n'a pas montré de clé** (🐞 436) : une inscription, une demande d'accord, l'échange
+/// d'un code. Une borne de sûreté : une inscription donne au plus 4 096 signes (`oauth::inscrire`), et ce que la page
+/// d'accord transmet est venu dans une adresse, que Cloudflare borne à 16 Ko.
+const CORPS_SANS_CLE_MAX: usize = 16 << 10;
+
 /// **Une requête**, telle que le relais la passe.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Requete {
@@ -63,6 +68,11 @@ impl Requete {
                 .unwrap_or_default()
                 .to_string(),
         })
+    }
+
+    /// Tout sauf la porte MCP se demande sans clé : c'est par là qu'on en obtient une.
+    pub(super) fn sans_cle(&self) -> bool {
+        self.chemin != "/mcp"
     }
 
     fn entete(&self, nom: &str) -> Option<&str> {
@@ -146,8 +156,17 @@ pub struct Contexte<'a> {
     pub maintenant: u64,
 }
 
-/// **Répond à une requête.**
+/// **Répond à une requête.** Un corps trop long de qui n'a pas de clé se refuse sans se lire : lu, un JSON prend
+/// jusqu'à seize fois sa taille.
 pub fn traiter(r: &Requete, c: &Contexte<'_>) -> Reponse {
+    if r.sans_cle() && r.corps.len() > CORPS_SANS_CLE_MAX {
+        return Refus {
+            statut: 413,
+            code: "trop_lourd",
+            description: "cette demande est trop lourde pour une demande sans clé".into(),
+        }
+        .into();
+    }
     let guichet = || c.guichet.lock().unwrap_or_else(PoisonError::into_inner);
     let corps_json = || Json::lire(&r.corps).unwrap_or(Json::objet([]));
     let issue = match (r.methode.as_str(), r.chemin.as_str()) {
