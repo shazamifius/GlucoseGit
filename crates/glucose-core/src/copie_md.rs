@@ -93,7 +93,7 @@ fn titre_du_texte(texte: &str) -> String {
 #[derive(Default)]
 struct Pris {
     noms: HashSet<String>,
-    dernier: std::collections::HashMap<String, usize>,
+    dernier: HashMap<String, usize>,
     /// Les numéros essayés, tous noms confondus : le travail de la recherche, compté (pas chronométré).
     essais: u64,
 }
@@ -125,49 +125,11 @@ fn titre_de_membrane(a: &Annotation) -> String {
     }
 }
 
-/// **Le chemin de dossiers d'une membrane** : du dehors au dedans, chaque niveau d'un nom libre
-/// parmi ses frères. Une membrane qui s'enroule sur elle-même s'arrête au premier tour.
-fn chemin_de_membrane(
-    b: &Board,
-    id: &str,
-    noms: &mut std::collections::HashMap<String, Vec<String>>,
-    pris: &mut std::collections::HashMap<Vec<String>, Pris>,
-    vues: &mut Vec<String>,
-) -> Vec<String> {
-    if let Some(deja) = noms.get(id) {
-        return deja.clone();
-    }
-    let Some(m) = b
-        .annotations
-        .iter()
-        .find(|a| a.id() == id && matches!(a, Annotation::Membrane { .. }))
-    else {
-        return Vec::new();
-    };
-    if vues.iter().any(|v| v == id) {
-        return Vec::new();
-    }
-    vues.push(id.to_string());
-    let mut chemin = match m.membrane_id() {
-        Some(parent) => chemin_de_membrane(b, parent, noms, pris, vues),
-        None => Vec::new(),
-    };
-    vues.pop();
-    let frere = pris.entry(chemin.clone()).or_default();
-    let nom = nom_libre(frere, &nom_sur(&titre_de_membrane(m)), "");
-    chemin.push(nom);
-    noms.insert(id.to_string(), chemin.clone());
-    chemin
-}
-
-/// **Un tableau qu'on copie** : sa racine, les noms déjà pris dans chacun de ses dossiers, le chemin
-/// de chaque membrane, et le fichier de chaque nœud copié (que la carte cite).
+/// **Un tableau qu'on copie** : ses dossiers, et le fichier de chaque nœud copié (que la carte cite).
 struct Tableau<'a> {
     b: &'a Board,
     photos: &'a NomsDesPhotos,
-    racine: String,
-    noms: HashMap<String, Vec<String>>,
-    pris: HashMap<Vec<String>, Pris>,
+    dossiers: Dossiers<'a>,
     places: HashMap<String, Vec<String>>,
     /// L'en-tête des domaines de chaque texte qui en a ([`domaines`]).
     en_tetes: HashMap<String, String>,
@@ -182,15 +144,9 @@ impl Tableau<'_> {
         nom: &str,
         extension: &str,
     ) -> Vec<String> {
-        let mut dossiers = vec![self.racine.clone()];
-        if let Some(m) = membrane {
-            let c = chemin_de_membrane(self.b, m, &mut self.noms, &mut self.pris, &mut Vec::new());
-            dossiers.extend(c);
-        }
-        let freres = self.pris.entry(dossiers.clone()).or_default();
-        dossiers.push(nom_libre(freres, &nom_sur(nom), extension));
-        self.places.insert(id.to_string(), dossiers.clone());
-        dossiers
+        let chemin = self.dossiers.fichier(membrane, &nom_sur(nom), extension);
+        self.places.insert(id.to_string(), chemin.clone());
+        chemin
     }
 
     /// Les textes et post-it qui disent quelque chose, sauf les miroirs (leur original suffit).
@@ -277,18 +233,20 @@ fn nom_de_photo(img: &BoardImage, noms: &NomsDesPhotos) -> (String, String) {
 
 /// **Tous les fichiers de la copie** d'un document, dans l'ordre de ses tableaux.
 pub fn arbre(projet: &Project, photos: &NomsDesPhotos) -> Vec<Fichier> {
+    let mut tableaux = Pris::default();
     let mut sortie = vec![Fichier {
-        chemin: vec!["LISEZ-MOI.md".into()],
+        chemin: vec![nom_libre(&mut tableaux, "LISEZ-MOI", ".md")],
         contenu: Contenu::Texte(LISEZ_MOI.into()),
     }];
-    let mut tableaux = Pris::default();
     for b in &projet.boards {
+        let racine = nom_libre(&mut tableaux, &nom_sur(&b.name), "");
+        let mut dossiers = Dossiers::du_tableau(b, racine.clone());
+        // La carte prend son nom avant tout le monde : le tableau et elle portent le même.
+        let carte = dossiers.fichier(None, &racine, ".canvas");
         let mut t = Tableau {
             b,
             photos,
-            racine: nom_libre(&mut tableaux, &nom_sur(&b.name), ""),
-            noms: HashMap::new(),
-            pris: HashMap::new(),
+            dossiers,
             places: HashMap::new(),
             en_tetes: domaines::en_tetes(b, &projet.domains),
         };
@@ -297,7 +255,7 @@ pub fn arbre(projet: &Project, photos: &NomsDesPhotos) -> Vec<Fichier> {
         let titres = b.annotations.iter().map(|a| (a.id(), titre_de_membrane(a)));
         let titres: HashMap<&str, String> = titres.collect();
         sortie.push(Fichier {
-            chemin: vec![t.racine.clone(), format!("{}.canvas", t.racine)],
+            chemin: carte,
             contenu: Contenu::Texte(canvas::du_tableau(b, &t.places, &titres, &projet.domains)),
         });
     }
@@ -314,7 +272,9 @@ sujets qui traversent les membranes) : `tags` pour Obsidian, `domaines` avec leu
 
 pub(crate) mod canvas;
 mod domaines;
+mod dossiers;
 pub use domaines::sans_en_tete;
+use dossiers::Dossiers;
 
 #[cfg(test)]
 #[path = "copie_md_tests.rs"]

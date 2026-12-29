@@ -46,10 +46,7 @@ impl CopieMd {
     /// **Ce que l'écriture a dit** ; elle n'est plus en route.
     fn dire(&mut self, r: Result<ecrire::Rapport, String>) {
         self.dernier = Some(match r {
-            Ok(r) => format!(
-                "{} fichier(s) écrit(s), {} inchangé(s), {} retiré(s).",
-                r.ecrits, r.inchanges, r.retires
-            ),
+            Ok(r) => r.en_mots(),
             Err(e) => format!("échec — {e}"),
         });
         self.en_route = None;
@@ -102,8 +99,8 @@ impl GlucoseApp {
                 "Éteinte. Quand tu l'allumes, tout le texte de ce document (textes, post-it) se \
                  recopie en fichiers Markdown, un dossier par tableau et par membrane : si Glucose \
                  casse un jour, tes mots restent lisibles partout. Sens unique : Glucose écrit, \
-                 il ne relit jamais ce que tu changes dans ces fichiers. Les images et les \
-                 flèches ne sont pas copiées."
+                 il ne relit jamais ce que tu changes dans ces fichiers. Les photos y sont aussi, \
+                 et une carte par tableau garde les places et les flèches."
                     .to_string(),
                 vec![("Choisir le dossier…".to_string(), CHOISIR)],
             ),

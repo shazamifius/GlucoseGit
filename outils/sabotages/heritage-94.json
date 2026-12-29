@@ -2,8 +2,8 @@
  {
   "nom": "DOM-6 on n'hérite que de sa membrane directe",
   "fichier": "crates/glucose-core/src/store/agents/decrit.rs",
-  "avant": "            membrane = decrits[j].membrane.clone();",
-  "apres": "            membrane = None;",
+  "avant": "portes.chain(membrane.herites.iter().cloned())",
+  "apres": "portes.chain(membrane.herites.iter().take(0).cloned())",
   "cmd": [
    "cargo",
    "test",
@@ -17,8 +17,8 @@
  {
   "nom": "DOM-6 ce qu'on porte s'hérite aussi",
   "fichier": "crates/glucose-core/src/store/agents/decrit.rs",
-  "avant": "                let deja = decrits[i].domaines.iter().any(|q| q.id == p.id)\n                    || herites",
-  "apres": "                let deja = false\n                    || herites",
+  "avant": "let deja = noeud.domaines.iter().any(|q| q.id == h.domaine.id)",
+  "apres": "let deja = noeud.domaines.iter().any(|q| q.id == h.domaine.id && false)",
   "cmd": [
    "cargo",
    "test",
@@ -32,8 +32,8 @@
  {
   "nom": "DOM-6 un domaine s'hérite deux fois",
   "fichier": "crates/glucose-core/src/store/agents/decrit.rs",
-  "avant": "                    || herites.iter().any(|h| h.domaine.id == p.id);",
-  "apres": "                    || herites.iter().any(|h| h.domaine.id == p.id && false);",
+  "avant": "|| herites.iter().any(|d| d.domaine.id == h.domaine.id);",
+  "apres": "|| herites.iter().any(|d| d.domaine.id == h.domaine.id && false);",
   "cmd": [
    "cargo",
    "test",

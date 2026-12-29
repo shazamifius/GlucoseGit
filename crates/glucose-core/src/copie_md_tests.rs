@@ -2,6 +2,7 @@
 
 use super::{arbre, nom_libre, nom_sur, Contenu, Fichier, Pris};
 use crate::types::{Annotation, Project};
+use std::collections::HashSet;
 
 /// Les fichiers `.md` (la carte `.canvas` de chaque tableau a ses propres épreuves).
 fn chemins(f: &[Fichier]) -> Vec<String> {
@@ -221,6 +222,78 @@ fn une_membrane_disparue_ne_range_pas_le_texte_dans_une_autre() {
     assert_eq!(
         chemins(&arbre(&p, &Default::default())),
         ["LISEZ-MOI.md", "Idées/perdu.md"]
+    );
+}
+
+/// **Un fichier et un dossier ne portent jamais le même nom** : un disque le refuse, et la copie s'arrêtait là. Une
+/// membrane « Note.md » à côté d'un texte « Note », une autre qui prend le nom de la carte, un tableau celui du mot
+/// d'accueil.
+#[test]
+fn un_dossier_ne_prend_jamais_le_nom_d_un_fichier() {
+    let mut p = projet(vec![
+        bulle("m1", "Note.md"),
+        bulle("m2", "LISEZ-MOI.md (2).canvas"),
+        dans(Annotation::text("t1", 0.0, 0.0, "a"), "m1"),
+        Annotation::text("t2", 0.0, 0.0, "note"),
+        dans(Annotation::text("t3", 0.0, 0.0, "b"), "m2"),
+    ]);
+    p.boards[0].name = "LISEZ-MOI.md".into();
+    let f = arbre(&p, &Default::default());
+    let tous: HashSet<String> = f
+        .iter()
+        .map(|x| x.chemin.join("/").to_lowercase())
+        .collect();
+    assert_eq!(tous.len(), f.len());
+    for x in &f {
+        for n in 1..x.chemin.len() {
+            let dossier = x.chemin[..n].join("/").to_lowercase();
+            assert!(
+                !tous.contains(&dossier),
+                "« {dossier} » est aussi un fichier"
+            );
+        }
+    }
+}
+
+/// **Cinq mille membranes l'une dans l'autre, un texte dans chacune** (🐞 439), sur la pile d'un petit fil : tout se
+/// copie, chaque texte a son fichier, et aucun chemin ne dépasse ce qu'un disque accepte. Avant, la remontée
+/// débordait de cette pile, et les chemins s'allongeaient sans fin.
+#[test]
+fn bug_439_des_membranes_sans_fin_se_copient() {
+    const N: usize = 5_000;
+    let mut annotations = Vec::new();
+    for i in 0..N {
+        let mut m = bulle(&format!("m{i}"), "Une boîte");
+        m.set_membrane_id(i.checked_sub(1).map(|d| format!("m{d}")));
+        let t = Annotation::text(format!("t{i}"), 0.0, 0.0, format!("texte {i}"));
+        annotations.extend([dans(t, &format!("m{i}")), m]);
+    }
+    // La plus profonde d'abord : c'est elle qui fait remonter toute la chaîne.
+    annotations.reverse();
+    let p = projet(annotations);
+    let petit = std::thread::Builder::new().stack_size(256 << 10);
+    let f = petit
+        .spawn(move || arbre(&p, &Default::default()))
+        .expect("un fil")
+        .join()
+        .expect("aucune panique");
+    let copies: HashSet<&str> = f.iter().filter_map(|x| x.contenu.texte()).collect();
+    assert!((0..N).all(|i| copies.contains(format!("texte {i}\n").as_str())));
+    let noms: HashSet<String> = f.iter().map(|x| x.chemin.join("/")).collect();
+    assert_eq!(noms.len(), f.len(), "deux fichiers au même endroit");
+    let dossiers = f.iter().map(|x| &x.chemin[..x.chemin.len() - 1]);
+    let fond = dossiers
+        .clone()
+        .max_by_key(|d| d.len())
+        .expect("un dossier");
+    for d in dossiers {
+        assert!(fond.starts_with(d), "{d:?} n'est pas sur le chemin du fond");
+    }
+    let plus_long = fond.join("/").len();
+    let borne = super::dossiers::DOSSIERS_MAX;
+    assert!(
+        (borne - 20..=borne).contains(&plus_long),
+        "{plus_long} octets de dossiers pour {borne}"
     );
 }
 

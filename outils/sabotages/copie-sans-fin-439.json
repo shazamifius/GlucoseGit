@@ -1,0 +1,301 @@
+[
+ {
+  "nom": "439 — la mère vient après ce qu'elle contient",
+  "fichier": "crates/glucose-core/src/membrane_space/meres.rs",
+  "avant": "        ordre[debut..].reverse();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_439"
+  ]
+ },
+ {
+  "nom": "439 — un nœud sous une boucle garde sa mère",
+  "fichier": "crates/glucose-core/src/membrane_space/meres.rs",
+  "avant": "        au_bord[i] = meres[i].is_none_or(|m| au_bord[m]);",
+  "apres": "        au_bord[i] = true;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_439"
+  ]
+ },
+ {
+  "nom": "439 — un nœud dont la membrane n'existe plus la garde",
+  "fichier": "crates/glucose-core/src/membrane_space/meres.rs",
+  "avant": "mere != id && membranes.contains(mere)",
+  "apres": "mere != id",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "membrane_space_suite"
+  ]
+ },
+ {
+  "nom": "439 — un nœud n'attend plus que sa membrane ait hérité",
+  "fichier": "crates/glucose-core/src/store/agents/decrit.rs",
+  "avant": "    for i in crate::membrane_space::meres_d_abord(&meres) {",
+  "apres": "    for i in 0..meres.len() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "dom_6"
+  ]
+ },
+ {
+  "nom": "439 — un chemin de dossiers sans borne",
+  "fichier": "crates/glucose-core/src/copie_md/dossiers.rs",
+  "avant": "        if pris + nom.len() <= DOSSIERS_MAX {",
+  "apres": "        if pris + nom.len() < usize::MAX {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_439"
+  ]
+ },
+ {
+  "nom": "439 — un dossier trop loin perd ceux d'avant",
+  "fichier": "crates/glucose-core/src/copie_md/dossiers.rs",
+  "avant": "        if pris + nom.len() <= DOSSIERS_MAX {",
+  "apres": "        if pris + nom.len() > DOSSIERS_MAX {\n            chemin.truncate(1);\n        } else {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_439"
+  ]
+ },
+ {
+  "nom": "439 — une membrane déjà nommée prend un second dossier",
+  "fichier": "crates/glucose-core/src/copie_md/dossiers.rs",
+  "avant": "            if let Some(deja) = self.chemins.get(m.id()) {",
+  "apres": "            if let Some(deja) = self.chemins.get(m.id()).filter(|_| false) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "439 — un fichier prend le nom d'un dossier",
+  "fichier": "crates/glucose-core/src/copie_md/dossiers.rs",
+  "avant": "        let freres = self.pris.entry(chemin.clone()).or_default();\n        chemin.push(nom_libre(freres, nom, extension));",
+  "apres": "        let mut cle = chemin.clone();\n        cle.push(String::new());\n        let freres = self.pris.entry(cle).or_default();\n        chemin.push(nom_libre(freres, nom, extension));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "un_dossier_ne_prend_jamais"
+  ]
+ },
+ {
+  "nom": "439 — un tableau prend le nom du mot d'accueil",
+  "fichier": "crates/glucose-core/src/copie_md.rs",
+  "avant": "chemin: vec![nom_libre(&mut tableaux, \"LISEZ-MOI\", \".md\")],",
+  "apres": "chemin: vec![\"LISEZ-MOI.md\".into()],",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "un_dossier_ne_prend_jamais"
+  ]
+ },
+ {
+  "nom": "439 — un fichier refusé arrête la copie",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "        match copie.unwrap_or_else(|e| rapport.refuser(e)) {",
+  "apres": "        match copie? {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "439 — un refus se tait",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "        self.refuses += 1;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "439 — la fenêtre ne dit pas le refus",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "            None => fait,\n            Some(r) =>",
+  "apres": "            _ if true => fait,\n            None => String::new(),\n            Some(r) =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "439 — la liste ne s'écrit plus qu'à la fin",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "    if ancienne.as_ref() != Some(&avant) {",
+  "apres": "    if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "439 — la liste d'avant reste, avec ce qui n'est plus là",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "    if neuve != avant {",
+  "apres": "    if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "439 — une liste coupée ferme le dossier",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "nom.contains(LISTE) && nom.ends_with(\".tmp\")",
+  "apres": "nom.is_empty()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ }
+]

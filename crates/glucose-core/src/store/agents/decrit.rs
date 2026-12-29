@@ -116,37 +116,41 @@ pub(crate) fn decrire_le_tableau(board: &Board, catalogue: &[Domain]) -> Vec<Dec
 }
 
 /// **DOM-6** : chaque nœud reçoit les domaines de ses membranes, de la plus proche à la plus
-/// lointaine, sans ceux qu'il porte ni ceux qu'une plus proche a déjà donnés.
+/// lointaine, sans ceux qu'il porte ni ceux qu'une plus proche a déjà donnés. Sa membrane d'abord : ce
+/// qu'elle porte, puis ce qu'elle hérite, dit tous ses étages d'un coup (🐞 439 : les remonter depuis chaque
+/// nœud coûtait le cube de la profondeur, 6 s pour 3 000 membranes l'une dans l'autre).
 fn heriter(decrits: &mut [Decrit]) {
-    let rang: std::collections::HashMap<String, usize> = decrits
+    let rang: std::collections::HashMap<&str, usize> = decrits
         .iter()
         .enumerate()
-        .map(|(i, d)| (d.id.clone(), i))
+        .map(|(i, d)| (d.id.as_str(), i))
         .collect();
-    for i in 0..decrits.len() {
-        let mut herites: Vec<Herite> = Vec::new();
-        let mut vues: Vec<String> = Vec::new();
-        let mut membrane = decrits[i].membrane.clone();
-        // Une membrane ne se contient jamais elle-même (MEMB-1) ; si elle le faisait, on s'arrête.
-        while let Some(m) = membrane.filter(|m| !vues.contains(m)) {
-            let Some(&j) = rang.get(&m) else {
-                break;
-            };
-            for p in &decrits[j].domaines {
-                let deja = decrits[i].domaines.iter().any(|q| q.id == p.id)
-                    || herites.iter().any(|h| h.domaine.id == p.id);
-                if !deja {
-                    herites.push(Herite {
-                        domaine: p.clone(),
-                        de: m.clone(),
-                    });
-                }
-            }
-            membrane = decrits[j].membrane.clone();
-            vues.push(m);
+    let meres: Vec<Option<usize>> = decrits
+        .iter()
+        .map(|d| rang.get(d.membrane.as_deref()?).copied())
+        .collect();
+    for i in crate::membrane_space::meres_d_abord(&meres) {
+        if let Some(m) = meres[i] {
+            decrits[i].herites = de_sa_membrane(&decrits[i], &decrits[m]);
         }
-        decrits[i].herites = herites;
     }
+}
+
+/// Ce qu'un nœud hérite, sa membrane ayant déjà ce qu'elle hérite elle-même.
+fn de_sa_membrane(noeud: &Decrit, membrane: &Decrit) -> Vec<Herite> {
+    let portes = membrane.domaines.iter().map(|p| Herite {
+        domaine: p.clone(),
+        de: membrane.id.clone(),
+    });
+    let mut herites: Vec<Herite> = Vec::new();
+    for h in portes.chain(membrane.herites.iter().cloned()) {
+        let deja = noeud.domaines.iter().any(|q| q.id == h.domaine.id)
+            || herites.iter().any(|d| d.domaine.id == h.domaine.id);
+        if !deja {
+            herites.push(h);
+        }
+    }
+    herites
 }
 
 fn decrire_une_annotation(a: &Annotation, catalogue: &[Domain]) -> Decrit {

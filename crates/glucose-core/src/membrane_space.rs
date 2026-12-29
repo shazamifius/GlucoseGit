@@ -11,6 +11,9 @@ pub use depot::{
 pub(crate) use depot::{trop_petite, vrai_dans};
 mod marche;
 pub use marche::{resolve_items, resolve_items_figes};
+mod meres;
+pub(crate) use meres::meres_d_abord;
+pub use meres::parent_map;
 
 pub const MIN_CONTENT_SCALE: f64 = 0.08;
 pub const MARGE_DE_MEMBRANE: f64 = 32.0;
@@ -51,41 +54,6 @@ pub fn overlaps(a: Rect, b: Rect) -> bool {
 
 fn clamp(v: f64, lo: f64, hi: f64) -> f64 {
     v.max(lo).min(hi)
-}
-
-/// Table `élément -> membrane propriétaire` validée et sans cycle.
-pub fn parent_map(items: &[SpaceItem]) -> HashMap<String, String> {
-    let membranes: HashSet<&str> = items
-        .iter()
-        .filter(|i| i.kind == SpaceItemKind::Membrane)
-        .map(|i| i.id.as_str())
-        .collect();
-
-    let mut raw = HashMap::new();
-    for it in items {
-        if let Some(ref p) = it.membrane_id {
-            if p == &it.id || !membranes.contains(p.as_str()) {
-                continue;
-            }
-            raw.insert(it.id.clone(), p.clone());
-        }
-    }
-
-    let mut out = raw.clone();
-    for id in raw.keys() {
-        let mut seen = HashSet::new();
-        seen.insert(id.as_str());
-        let mut cur = raw.get(id);
-        while let Some(c) = cur {
-            if seen.contains(c.as_str()) {
-                out.remove(id);
-                break;
-            }
-            seen.insert(c.as_str());
-            cur = raw.get(c);
-        }
-    }
-    out
 }
 
 /// Éléments dont le centre tombe dans la boîte de `membrane` (coordonnées naturelles).
