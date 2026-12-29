@@ -2,8 +2,8 @@
 //! montrer à qui ne devait pas le lire.
 
 use super::partager_tests::{
-    a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, mots, nomme, ouvrir, repris,
-    textes,
+    a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, jusqu_au_bout, mots, nomme,
+    ouvrir, repris, textes,
 };
 use super::retour_tests::{ferme, rentrer};
 use super::tests::Salle;
@@ -95,7 +95,7 @@ fn scene_5_un_rideau_ne_se_reprend_et_ne_se_rouvre_que_la_ou_il_a_ete_ouvert() {
     rien_chez(&fixe, &t);
     ecrire(&mut mobile, &t, "du-mobile");
     assert!(!ouvrir(&mut fixe, &t, Ouverture::Montre));
-    while fixe.undo() {}
+    jusqu_au_bout(&mut fixe, Store::undo, |_| ());
     echanger(&mut salle, &mut [&mut fixe, &mut mobile, &mut bob]);
     assert!(!dit(&salle, "du-mobile"), "personne ne l'a montré");
     assert!(ouvrir(&mut mobile, &t, Ouverture::Montre));
@@ -141,17 +141,17 @@ fn scene_7_tout_defaire_puis_tout_refaire() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau_partage();
     ecrire(&mut alice, &t, "ouvert");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    while alice.undo() {}
+    jusqu_au_bout(&mut alice, Store::undo, |_| ());
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::Montre), "elle attend");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    while alice.undo() {}
+    jusqu_au_bout(&mut alice, Store::undo, |_| ());
     assert_eq!(textes(&alice, &t), None);
     assert_eq!(alice.onglets().count(), 1, "aucun tableau n'en reste");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     rien_chez(&bob, &t);
-    while alice.redo() {
-        echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    }
+    jusqu_au_bout(&mut alice, Store::redo, |alice| {
+        echanger(&mut salle, &mut [alice, &mut bob]);
+    });
     assert_eq!(textes(&alice, &t), mots(&["ferme", "ouvert"]));
     assert_eq!(a_qui(&alice, &t), Some(Ouverture::MoiSeul));
     assert_eq!(alice.rideaux_de("m").len(), 1);

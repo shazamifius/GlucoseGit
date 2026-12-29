@@ -79,7 +79,7 @@
   "nom": "une réparation sans place changée ne s'écrit pas",
   "fichier": "crates/glucose-core/src/store/participation/suites.rs",
   "avant": "let suites = suites_touchees(&lettre);",
-  "apres": "let suites = suites_touchees(&lettre);\n            if suites.is_empty() {\n                continue;\n            }",
+  "apres": "let suites = suites_touchees(&lettre);\n            if suites.is_empty() {\n            return;\n        }",
   "cmd": [
    "bash",
    "outils/borne.sh",

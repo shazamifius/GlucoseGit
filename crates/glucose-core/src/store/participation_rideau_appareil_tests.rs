@@ -2,7 +2,8 @@
 //! par lequel un autre pourrait s'en croire le maître. Une exception : le retirer, si cet appareil est perdu.
 
 use super::partager_tests::{
-    a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, mots, nomme, ouvrir, textes,
+    a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, jusqu_au_bout, mots, nomme,
+    ouvrir, textes,
 };
 use super::retour_tests::ecart::refuser;
 use super::retour_tests::{ferme, rentrer};
@@ -121,9 +122,9 @@ fn ouvert_partout() -> Scene {
 #[test]
 fn appareil_une_membrane_refaite_ouvre_un_rideau_entier() {
     let (mut salle, mut alice, mut bob, t) = avec_un_rideau();
-    while alice.undo() {}
+    jusqu_au_bout(&mut alice, Store::undo, |_| ());
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    while alice.redo() {}
+    jusqu_au_bout(&mut alice, Store::redo, |_| ());
     salle.poster(&mut alice);
     assert!(ouvrir(&mut alice, &t, Ouverture::Montre));
     for _ in 0..2 {

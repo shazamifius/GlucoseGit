@@ -96,6 +96,23 @@ pub(super) fn echanger(salle: &mut Salle, tous: &mut [&mut Store]) {
     }
 }
 
+/// **Annule, ou refait, jusqu'au bout.** Jamais plus de pas qu'il n'y a de gestes : une annulation qui en remettrait un tournerait
+/// sans fin, et l'épreuve ne dirait rien.
+pub(super) fn jusqu_au_bout(
+    s: &mut Store,
+    pas: fn(&mut Store) -> bool,
+    mut puis: impl FnMut(&mut Store),
+) {
+    let gestes = s.undo_depth() + s.redo_depth();
+    for _ in 0..=gestes {
+        if !pas(s) {
+            return;
+        }
+        puis(s);
+    }
+    panic!("{gestes} gestes, et il reste toujours un pas : il ne finirait jamais");
+}
+
 /// **Ouvert, il arrive entier** ; elle y écrit encore, Bob le lit.
 #[test]
 fn partager_4_un_rideau_arrive_entier() {

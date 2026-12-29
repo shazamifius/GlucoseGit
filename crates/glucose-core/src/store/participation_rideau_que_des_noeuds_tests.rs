@@ -1,7 +1,8 @@
 //! **Un rideau ouvert ne contient que des nœuds**, et sa membrane est à tous : ni rideau ni dossier dedans, par aucun chemin.
 
 use super::partager_tests::{
-    a_alice, a_qui, avec_un_rideau, avec_un_rideau_partage, ecrire, nomme, ouvrir, textes,
+    a_alice, a_qui, avec_un_rideau, avec_un_rideau_partage, ecrire, jusqu_au_bout, nomme, ouvrir,
+    textes,
 };
 use super::rideau_retour::{deux_tours, dit_ici};
 use super::rideau_scenes::remonter;
@@ -95,12 +96,12 @@ fn noeuds_3_le_passe_n_y_ramene_pas_un_dossier() {
     remonter(&mut alice, &alors);
     que_des_noeuds(&alice, &t);
     assert!(dit_ici(&alice, "ouvert"));
-    while alice.undo() {
-        if a_qui(&alice, &t) == Some(Ouverture::Montre) {
-            que_des_noeuds(&alice, &t);
+    jusqu_au_bout(&mut alice, Store::undo, |alice| {
+        if a_qui(alice, &t) == Some(Ouverture::Montre) {
+            que_des_noeuds(alice, &t);
         }
-        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
-    }
+        deux_tours(&mut salle, &mut [alice, &mut bob]);
+    });
     // Tout est défait, jusqu'à la naissance du rideau.
     assert_eq!(a_qui(&alice, &t), None);
     assert_eq!(bob.project.boards.len(), 1);

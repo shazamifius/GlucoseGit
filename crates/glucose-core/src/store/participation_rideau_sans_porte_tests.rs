@@ -1,6 +1,6 @@
 //! **Un rideau personnel garde sa porte** quand un autre remonte le temps, et celui qui l'a perdue son secret (🐞 387, fiche 603).
 
-use super::partager_tests::{echanger, ecrire, textes};
+use super::partager_tests::{echanger, ecrire, jusqu_au_bout, textes};
 use super::retour_tests::{ferme, rentrer};
 use super::rideau_scenes::{dit, remonter};
 use super::tests::{depart, Salle};
@@ -93,8 +93,8 @@ fn sans_porte_387_le_secret_tient() {
     alice.rename_board(&t, "nomloinsecret");
     rentrer(&salle, &mut alice, vu, "a8");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
-    while alice.undo() {}
-    while alice.redo() {}
+    jusqu_au_bout(&mut alice, Store::undo, |_| ());
+    jusqu_au_bout(&mut alice, Store::redo, |_| ());
     ecrire(&mut alice, &main, "publique");
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     assert!(dit(&salle, "publique"));

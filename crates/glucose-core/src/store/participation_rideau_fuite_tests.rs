@@ -2,7 +2,7 @@
 //! Par chaque chemin qui touche au passé : annuler, refaire, remonter le temps, fermer, revenir d'une coupure.
 
 use super::partager_tests::{
-    a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, nomme, ouvrir,
+    a_qui, avec_un_rideau, avec_un_rideau_partage, echanger, ecrire, jusqu_au_bout, nomme, ouvrir,
     reprendre_sans_reponse, textes,
 };
 use super::retour_tests::{ferme, rentrer};
@@ -198,7 +198,7 @@ fn fuite_un_rideau_refait_garde_sa_porte() {
         assert!(alice.undo());
     }
     alice.partager_les_gestes();
-    while alice.redo() {}
+    jusqu_au_bout(&mut alice, Store::redo, |_| ());
     for id in ["un", "deux", "trois"] {
         ecrire(&mut alice, "main", id);
         poster_sauf(1, &mut salle, &mut alice);
@@ -216,7 +216,9 @@ fn fuite_un_rideau_refait_garde_sa_porte() {
 fn fuite_une_salle_neuve_ne_dit_rien_d_un_rideau_repris() {
     let chemins: [Chemin; 3] = [
         ("rien de plus", |_| {}),
-        ("annuler", |s| while s.alice.undo() {}),
+        ("annuler", |s| {
+            jusqu_au_bout(&mut s.alice, Store::undo, |_| ())
+        }),
         ("remonter au partage", |s| {
             let partage = s.partage.clone();
             remonter(&mut s.alice, &partage);
