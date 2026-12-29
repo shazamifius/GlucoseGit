@@ -43,6 +43,7 @@
 mod chemin;
 mod feuille;
 mod pont;
+mod reprises;
 
 pub use chemin::{Ajustement, Calage, Commande, Forme};
 
@@ -233,6 +234,7 @@ pub fn layout_avec(latex: &str, mode: Mode, avance: Avance) -> Result<MathLayout
     let ctx = katex::KatexContext::default();
     let options = katex::Settings {
         display_mode: mode == Mode::Display,
+        macros: std::cell::RefCell::new(reprises::bornees()),
         ..Default::default()
     };
 

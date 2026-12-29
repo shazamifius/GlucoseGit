@@ -24,6 +24,7 @@
 
 **Partout**
 
+* **Une formule trop imbriquée** (plus de quinze fractions l'une dans l'autre, plus de quatre cadres) se montre maintenant en rouge au lieu de se dessiner.
 * **Glucose a son icône**, la même sur tous les systèmes.
 * **Un document neuf rouvre où vous étiez**, même si Glucose s'est arrêté net juste après sa création.
 
