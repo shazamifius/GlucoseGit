@@ -528,30 +528,12 @@ impl GlucoseApp {
         chemin: PathBuf,
         saisies: &Path,
     ) -> Result<(Ecriture, Option<histoire::Saisie>), String> {
-        // 🐞 97 : jamais d'écriture après un rejeu incomplet. Un geste qui ne se rejoue pas
-        // laissait écrire un instantané de l'état lu, qui recouvrait pour toujours ce qui le
-        // suivait — le travail d'une version plus récente, ou ce qu'une version réparée saurait
-        // relire. Le fichier reste tel quel ; ce qu'on change part dans un brouillon.
-        // Une copie de secours se regarde, elle ne s'écrit pas (fiche 455).
-        if super::copies::est_une_copie(&chemin) {
-            return Err("c'est une copie de secours".to_string());
+        if let Some(refus) = self.pourquoi_ne_pas_y_ecrire(ouvert, &chemin) {
+            return Err(refus);
         }
-        if let Some(e) = &self.disque.refuse_encore {
-            return Err(format!(
-                "des changements attendent d'y être écrits, et le disque les refuse encore ({e}) : ils sont à l'abri, et \
-                 reviendront quand tu le rouvriras, la place faite"
-            ));
-        }
-        match ouvert.geste_en_echec {
-            Some(rang) => Err(format!(
-                "rien ne s'écrit après son geste n° {rang}, qui ne se rejoue pas"
-            )),
-            None => {
-                // Réparer sans demander : seulement s'il l'a choisi (fiche 334).
-                let seul = super::reparer::sans_demander(&self.lancement.reglages);
-                Ecriture::reprendre(ouvert, chemin, &self.disque.objets, (saisies, seul))
-            }
-        }
+        // Réparer sans demander : seulement s'il l'a choisi (fiche 334).
+        let seul = super::reparer::sans_demander(&self.lancement.reglages);
+        Ecriture::reprendre(ouvert, chemin, &self.disque.objets, (saisies, seul))
     }
 }
 
@@ -621,6 +603,7 @@ mod poussees_581_tests;
 #[cfg(test)]
 #[path = "disque/promesse_tests.rs"]
 mod promesse_tests;
+mod refus;
 #[cfg(test)]
 #[path = "disque/reparer_334_tests.rs"]
 mod reparer_334_tests;

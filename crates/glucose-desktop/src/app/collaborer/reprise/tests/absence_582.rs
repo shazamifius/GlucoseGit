@@ -3,6 +3,7 @@
 
 mod annonce;
 mod mois;
+mod pas_defait_441;
 mod refuse_398;
 mod retire_399;
 
@@ -356,9 +357,13 @@ fn absence_582_tue_a_chaque_endroit_le_retour_se_refait_entier() {
     coupes.sort_unstable();
     coupes.dedup();
     assert!(coupes.len() > 20, "aveugle : {} endroits", coupes.len());
-    for coupe in coupes {
+    let milieu = coupes[coupes.len() / 2];
+    for (coupe, tenu) in (coupes.into_iter().map(|c| (c, false))).chain([(milieu, true)]) {
         std::fs::write(&chemin, &entier[..coupe]).unwrap();
         std::fs::write(d.join(FICHIER), &promesse).unwrap();
+        if tenu {
+            un_lancement_qui_le_trouve_tenu(&d, &chemin);
+        }
         let mut app = relancer(&d);
         assert!(
             souvenir(&d, &chemin).unwrap().en_cours.is_none(),
@@ -394,6 +399,24 @@ fn absence_582_tue_a_chaque_endroit_le_retour_se_refait_entier() {
         drop(app);
     }
 }
+
+/// **Un autre Glucose tient le document à ce lancement-là** (🐞 441) : rien ne se défait, rien ne s'écrit, et la promesse reste
+/// pour le lancement d'après, qui refait tout.
+#[cfg(not(windows))]
+fn un_lancement_qui_le_trouve_tenu(d: &Path, chemin: &Path) {
+    let avant = std::fs::read(chemin).unwrap();
+    let autre = std::fs::File::open(chemin).unwrap();
+    autre.try_lock().expect("libre");
+    let app = relancer(d);
+    assert!(souvenir(d, chemin).unwrap().en_cours.is_some());
+    drop(app);
+    assert_eq!(std::fs::read(chemin).unwrap(), avant, "pas un octet");
+    autre.unlock().unwrap();
+}
+
+/// Sous Windows, un document tenu ne s'ouvre pas du tout.
+#[cfg(windows)]
+fn un_lancement_qui_le_trouve_tenu(_: &Path, _: &Path) {}
 
 /// **La promesse tient jusqu'à ce que le disque ait tout le retour**, même si le partage se retient entre-temps : effacée trop tôt, un
 /// retour coupé passerait pour entier.

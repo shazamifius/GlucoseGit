@@ -1,0 +1,151 @@
+[
+ {
+  "nom": "441 — fermer ne rend plus le verrou",
+  "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
+  "avant": "        let _ = self.0.unlock();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_441"
+  ]
+ },
+ {
+  "nom": "441 — poser la question tient le document",
+  "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
+  "avant": "match f.try_lock_shared() {",
+  "apres": "match f.try_lock() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_441"
+  ]
+ },
+ {
+  "nom": "441 — on écrit après une moitié de retour, comme avant : c'est perdu",
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-desktop/src/persist/disque/refus.rs",
+    "avant": "        if self.un_retour_reste_a_defaire(chemin, ouvert) {",
+    "apres": "        if false {"
+   },
+   {
+    "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+    "avant": "return lire_avant(chemin, &ouvert, retour.depuis).unwrap_or(ouvert);",
+    "apres": "return ouvert;"
+   }
+  ],
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_441"
+  ]
+ },
+ {
+  "nom": "441 — la moitié de retour se montre, et part dans le brouillon",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+  "avant": "return lire_avant(chemin, &ouvert, retour.depuis).unwrap_or(ouvert);",
+  "apres": "return ouvert;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_441"
+  ]
+ },
+ {
+  "nom": "441 — on écrit dans le document qu'un retour coupé attend",
+  "fichier": "crates/glucose-desktop/src/persist/disque/refus.rs",
+  "avant": "        if self.un_retour_reste_a_defaire(chemin, ouvert) {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_441"
+  ]
+ },
+ {
+  "nom": "441 — un retour entier passe pour coupé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+  "avant": ".is_some_and(|r| ouvert.gestes.len() < r.depuis + r.combien)",
+  "apres": ".is_some_and(|r| ouvert.gestes.len() <= r.depuis + r.combien)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_441"
+  ]
+ },
+ {
+  "nom": "441 — un autre fichier au même nom ne s'écrit plus",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+  "avant": "        le_sien.then_some((s, retour))\n",
+  "apres": "        (le_sien || true).then_some((s, retour))\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_441"
+  ]
+ }
+]

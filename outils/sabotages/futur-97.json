@@ -57,9 +57,9 @@
  },
  {
   "nom": "FUTUR-97 un rejeu incomplet laisse écrire",
-  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "match ouvert.geste_en_echec {",
-  "apres": "match ouvert.geste_en_echec.filter(|_| false) {",
+  "fichier": "crates/glucose-desktop/src/persist/disque/refus.rs",
+  "avant": "ouvert.geste_en_echec?;",
+  "apres": "ouvert.geste_en_echec.filter(|_| false)?;",
   "cmd": [
    "cargo",
    "test",

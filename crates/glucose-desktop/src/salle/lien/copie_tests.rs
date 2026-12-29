@@ -248,7 +248,8 @@ fn copie_570_un_disque_plein_ne_prend_rien_a_personne() {
         panic!("la copie d'avant");
     };
     // Un fichier ouvert pour être lu refuse d'écrire, comme un disque plein.
-    c.fichier = File::open(&c.chemin).expect("lu seulement");
+    let lu_seulement = std::fs::File::open(&c.chemin).expect("lu seulement");
+    c.fichier = lu_seulement.into();
     fil.servir(Box::new(Connexion(Arc::clone(&relais), VecDeque::new())));
     assert!(matches!(fil.copie, EtatDeLaCopie::Sans));
     assert_eq!(lien.relever().len(), voulu.len());

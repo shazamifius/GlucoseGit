@@ -94,7 +94,7 @@ impl Plume {
         })?;
         let numeros = [numero::du_fichier(&self.fichier), numero::de(&voisin)];
         objets.porter(Some(copie.clone()));
-        self.fichier = tenue;
+        self.fichier = tenue.into();
         self.attente.remplace = Some(Remplace {
             numeros,
             voisin: voisin.clone(),
@@ -158,7 +158,7 @@ impl Plume {
         }
         #[cfg(test)]
         tomber_a(Lieu::Relu);
-        let o = histoire::ouvrir(&mut BufReader::new(&fichier)).map_err(|e| e.to_string())?;
+        let o = histoire::ouvrir(&mut BufReader::new(&*fichier)).map_err(|e| e.to_string())?;
         objets.replacer(self.chemin.clone(), &o.objets);
         self.fichier = fichier;
         self.noter_son_numero();

@@ -137,6 +137,7 @@ fn attendre_un(chemin: PathBuf, vers: Sender<PathBuf>, reveil: Option<Reveil>) {
             if let Ok(f) = std::fs::File::open(&chemin) {
                 // Bloque jusqu'à ce que l'autre Glucose le lâche : sa mort, ou sa fermeture.
                 let _ = f.lock();
+                let _ = f.unlock(); // 🐞 441 : fermer ne suffit pas, un programme lancé peut en garder une copie.
             }
             if vers.send(chemin).is_ok() {
                 if let Some(r) = reveil {

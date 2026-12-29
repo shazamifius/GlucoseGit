@@ -11,12 +11,49 @@
 //! changements vont dans un brouillon, et l'ouverture dit pourquoi.
 
 use std::fs::{File, OpenOptions};
+use std::ops::{Deref, DerefMut};
 use std::path::Path;
+
+/// **Un fichier que ce Glucose tient seul**, et qu'il rend en le lâchant (🐞 441).
+///
+/// Hors de Windows, fermer ne suffit pas : le verrou tient tant qu'il reste une copie du fichier ouvert, et un
+/// programme lancé à cet instant en hérite une, le temps de démarrer. Le document qu'on venait de fermer se disait alors
+/// « ouvert dans une autre fenêtre ». Le rendre par `unlock` le lâche pour toutes les copies à la fois.
+#[derive(Debug)]
+pub struct Tenu(File);
+
+/// Un fichier ouvert sans son verrou : la copie qu'on lit pendant un allègement.
+impl From<File> for Tenu {
+    fn from(f: File) -> Self {
+        Self(f)
+    }
+}
+
+impl Deref for Tenu {
+    type Target = File;
+
+    fn deref(&self) -> &File {
+        &self.0
+    }
+}
+
+impl DerefMut for Tenu {
+    fn deref_mut(&mut self) -> &mut File {
+        &mut self.0
+    }
+}
+
+#[cfg(not(windows))]
+impl Drop for Tenu {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
 
 /// Ouvre ce fichier pour y écrire, seul. Rien n'y est vidé ni écrit ici : un fichier qu'une
 /// autre fenêtre tient ne doit pas être touché par celle-ci — hors de Windows, le verrou ne
 /// se prend qu'une fois le fichier ouvert.
-pub fn ouvrir_seul(o: &mut OpenOptions, chemin: &Path) -> Result<File, String> {
+pub fn ouvrir_seul(o: &mut OpenOptions, chemin: &Path) -> Result<Tenu, String> {
     o.read(true).write(true);
     #[cfg(windows)]
     {
@@ -30,7 +67,7 @@ pub fn ouvrir_seul(o: &mut OpenOptions, chemin: &Path) -> Result<File, String> {
     if let Err(std::fs::TryLockError::WouldBlock) = f.try_lock() {
         return Err(deja_tenu(chemin));
     }
-    Ok(f)
+    Ok(Tenu(f))
 }
 
 /// Un autre Glucose écrit-il dans ce fichier ? Sous Windows, s'ouvrir sans aucun partage
@@ -46,15 +83,30 @@ pub fn tenu_ailleurs(chemin: &Path) -> bool {
         .is_err_and(|e| e.raw_os_error() == Some(32))
 }
 
-/// Un autre Glucose écrit-il dans ce fichier ? Ailleurs qu'à Windows, son verrou le dit.
+/// Un autre Glucose écrit-il dans ce fichier ? Ailleurs qu'à Windows, son verrou le dit : la question en prend un
+/// **partagé**, qui n'arrête pas une autre question posée au même instant, et le rend aussitôt.
 #[cfg(not(windows))]
 pub fn tenu_ailleurs(chemin: &Path) -> bool {
-    File::open(chemin).is_ok_and(|f| matches!(f.try_lock(), Err(std::fs::TryLockError::WouldBlock)))
+    let libre = |f: File| match f.try_lock_shared() {
+        Err(std::fs::TryLockError::WouldBlock) => false,
+        _ => {
+            drop(Tenu(f));
+            true
+        }
+    };
+    File::open(chemin).is_ok_and(|f| !libre(f))
 }
 
 /// **Une autre fenêtre de Glucose écrit-elle ce document ?** L'épreuve même que passerait son
 /// scribe — l'ouvrir seul en écriture, puis le lâcher —, si bien qu'un lecteur ordinaire (un
-/// antivirus, l'aperçu de l'Explorateur) ne la fait pas échouer : seul un autre écrivain.
+/// antivirus, l'aperçu de l'Explorateur) ne la fait pas échouer : seul un autre écrivain. Hors de Windows, le verrou le
+/// dit déjà, sans le prendre pour soi ([`tenu_ailleurs`]).
+#[cfg(not(windows))]
+pub fn ecrit_ailleurs(chemin: &Path) -> bool {
+    tenu_ailleurs(chemin)
+}
+
+#[cfg(windows)]
 pub fn ecrit_ailleurs(chemin: &Path) -> bool {
     matches!(
         ouvrir_seul(&mut OpenOptions::new(), chemin),
@@ -107,6 +159,44 @@ pub fn deja_tenu(chemin: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **Un programme lancé ne garde pas le document** (🐞 441). `try_clone` est ce que l'enfant hérite : le même fichier
+    /// ouvert, donc le même verrou. Le document fermé est libre, même tant que cette copie vit ; ouvert, il est bien tenu.
+    #[cfg(not(windows))]
+    #[test]
+    fn bug_441_un_document_ferme_est_libre_malgre_une_copie_heritee() {
+        let d = crate::epreuve::Dossier::nouveau("verrou-441");
+        let chemin = d.join("a.glucose");
+        std::fs::write(&chemin, "x").expect("écrit");
+        let seul = || ouvrir_seul(&mut OpenOptions::new(), &chemin);
+        let tenu = seul().expect("libre");
+        let herite = tenu.try_clone().expect("une copie");
+        assert!(tenu_ailleurs(&chemin) && ecrit_ailleurs(&chemin));
+        drop(tenu);
+        assert!(
+            !tenu_ailleurs(&chemin),
+            "il se croit encore ouvert ailleurs"
+        );
+        assert!(!ecrit_ailleurs(&chemin));
+        drop(seul().expect("il se rouvre"));
+        drop(herite);
+    }
+
+    /// Deux Glucose qui se demandent en même temps si un document est libre ne se répondent pas « non » l'un à l'autre.
+    #[cfg(not(windows))]
+    #[test]
+    fn bug_441_poser_la_question_ne_tient_pas_le_document() {
+        let d = crate::epreuve::Dossier::nouveau("verrou-441-question");
+        let chemin = d.join("a.glucose");
+        std::fs::write(&chemin, "x").expect("écrit");
+        let l_autre = File::open(&chemin).expect("ouvert");
+        l_autre.try_lock_shared().expect("sa question");
+        assert!(!tenu_ailleurs(&chemin) && !ecrit_ailleurs(&chemin));
+        // Ce qui reste vrai : celui qui ouvre pour écrire pendant la question est refusé, le temps qu'elle dure.
+        assert!(ouvrir_seul(&mut OpenOptions::new(), &chemin).is_err());
+        drop(Tenu(l_autre));
+        ouvrir_seul(&mut OpenOptions::new(), &chemin).expect("la question finie, il s'ouvre");
+    }
 
     /// **Le 5 se traduit seulement si un autre tient le fichier** ; le 32, toujours.
     #[test]

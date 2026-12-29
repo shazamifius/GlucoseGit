@@ -83,7 +83,7 @@ impl Plume {
 
     /// Le document tel qu'il est écrit, de la poignée qu'on tient, dans `temp`, poussé à son tour.
     pub(super) fn verser(&self, temp: &Path) -> std::io::Result<()> {
-        let mut source = &self.fichier;
+        let mut source = &*self.fichier;
         source.seek(SeekFrom::Start(0))?;
         let mut la_bas = File::create(temp)?;
         if std::io::copy(&mut source.take(self.fin), &mut la_bas)? < self.fin {

@@ -15,7 +15,7 @@ use super::Fil;
 use crate::persist::verrou;
 use glucose_core::encodage::{base64, base64_ecrire};
 use glucose_core::hash::sha256;
-use std::fs::{File, OpenOptions};
+use std::fs::OpenOptions;
 use std::io::{BufReader, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
@@ -39,7 +39,7 @@ fn en_octets(o: &str) -> Vec<u8> {
 
 /// **La copie d'une salle**, tenue par cette seule fenêtre.
 pub(super) struct Copie {
-    fichier: File,
+    fichier: verrou::Tenu,
     chemin: PathBuf,
     /// Là où finit le dernier morceau juste.
     fin: u64,
@@ -137,7 +137,7 @@ impl Copie {
     /// si ce dernier morceau est abîmé.
     fn retrouver_la_fin(&mut self) -> Option<()> {
         let taille = self.fichier.metadata().ok()?.len();
-        let mut r = BufReader::new(&self.fichier);
+        let mut r = BufReader::new(&*self.fichier);
         r.seek(SeekFrom::Start(0)).ok()?;
         (lire_tout(&mut r, ENTETE.len()).ok()?? == ENTETE).then_some(())?;
         let (mut ici, mut dernier) = (ENTETE.len() as u64, None);

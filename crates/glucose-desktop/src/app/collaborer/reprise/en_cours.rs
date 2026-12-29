@@ -16,7 +16,7 @@ use crate::persist::{pousser, recuperation, verrou};
 use glucose_core::error::CoreResult;
 use glucose_core::persist::histoire::{self, Ouvert};
 use std::fs::File;
-use std::io::BufReader;
+use std::io::{BufReader, Read, Seek, SeekFrom};
 use std::ops::Range;
 use std::path::Path;
 
@@ -133,12 +133,7 @@ impl GlucoseApp {
 
     /// **Un retour s'écrivait quand Glucose s'est arrêté** : entier, il a eu lieu ; coupé, il se défait. Rend le document à ouvrir.
     fn accorder_un_retour(&mut self, chemin: &Path, ouvert: Ouvert) -> Ouvert {
-        let document = chemin.display().to_string();
-        let Some(mut s) = lire(&self.disque.canevas, &document) else {
-            return ouvert;
-        };
-        let le_sien = s.trace.is_some_and(|t| t.est_dans(&ouvert));
-        let Some(retour) = s.en_cours.take().filter(|_| le_sien) else {
+        let Some((s, retour)) = self.retour_promis(chemin, &ouvert) else {
             return ouvert;
         };
         let (la, fin) = (ouvert.gestes.len(), retour.depuis + retour.combien);
@@ -164,14 +159,32 @@ impl GlucoseApp {
                     crate::dire_erreur!(
                         "[Glucose] canevas partagé : retour coupé, pas défait ({e})"
                     );
-                    return ouvert;
+                    return lire_avant(chemin, &ouvert, retour.depuis).unwrap_or(ouvert);
                 }
             }
         };
+        let document = chemin.display().to_string();
         if let Err(e) = retenir(&self.disque.canevas, &document, Some(&s)) {
             crate::dire_erreur!("[Glucose] canevas partagé : souvenir pas mis à jour ({e})");
         }
         ouvert
+    }
+
+    /// **Ce document s'arrête au milieu d'un retour qui n'a pas pu se défaire** (🐞 441) : le disque a refusé, ou un autre Glucose
+    /// le tenait à cet instant. Rien ne s'y écrit : l'ouverture d'après le défait, et emporterait ce qu'on y aurait ajouté. On le montre tel qu'il
+    /// était avant ce retour.
+    pub(crate) fn un_retour_reste_a_defaire(&self, chemin: &Path, ouvert: &Ouvert) -> bool {
+        self.retour_promis(chemin, ouvert)
+            .is_some_and(|(_, r)| ouvert.gestes.len() < r.depuis + r.combien)
+    }
+
+    /// **Le retour promis à ce document**, et ce que son souvenir dit sans lui. À ce document, pas à ce nom : une copie de secours
+    /// remise à sa place n'a rien à défaire, et s'écrit.
+    fn retour_promis(&self, chemin: &Path, ouvert: &Ouvert) -> Option<(Souvenir, EnCours)> {
+        let mut s = lire(&self.disque.canevas, &chemin.display().to_string())?;
+        let retour = s.en_cours.take()?;
+        let le_sien = s.trace.is_some_and(|t| t.est_dans(ouvert));
+        le_sien.then_some((s, retour))
     }
 
     /// Le fichier, tel qu'il était avant le geste de ce rang ; `None` s'il n'y est pas encore.
@@ -181,7 +194,7 @@ impl GlucoseApp {
         ouvert: &Ouvert,
         depuis: usize,
     ) -> Result<Option<Ouvert>, String> {
-        let Some(premier) = ouvert.gestes.get(depuis) else {
+        let Some(coupe) = debut_du_geste(ouvert, depuis) else {
             return Ok(None);
         };
         let ici = (self.disque.ecriture.as_ref())
@@ -190,7 +203,6 @@ impl GlucoseApp {
             return Err("un autre l'écrit".into());
         }
         let dit = |e: std::io::Error| e.to_string();
-        let coupe = premier.tranche.offset - histoire::ENTETE as u64;
         let mut f = (std::fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -208,6 +220,50 @@ impl GlucoseApp {
         );
         let relu = histoire::ouvrir(&mut BufReader::new(f)).map_err(|e| e.to_string())?;
         Ok(Some(relu))
+    }
+}
+
+/// Où commence ce geste dans le fichier ; `None` : il n'y est pas.
+fn debut_du_geste(ouvert: &Ouvert, rang: usize) -> Option<u64> {
+    let geste = ouvert.gestes.get(rang)?;
+    Some(geste.tranche.offset - histoire::ENTETE as u64)
+}
+
+/// **Le document d'avant ce retour, sans toucher au fichier** : c'est lui qu'on montre tant que le retour ne se défait pas, et de
+/// lui que part le brouillon. Une moitié de retour n'est l'état de personne.
+fn lire_avant(chemin: &Path, ouvert: &Ouvert, depuis: usize) -> Option<Ouvert> {
+    let debut = Debut {
+        taille: debut_du_geste(ouvert, depuis)?,
+        dedans: File::open(chemin).ok()?,
+        ici: 0,
+    };
+    histoire::ouvrir(&mut BufReader::new(debut)).ok()
+}
+
+/// Le début d'un fichier, lu comme s'il s'arrêtait là.
+struct Debut {
+    dedans: File,
+    taille: u64,
+    ici: u64,
+}
+
+impl Read for Debut {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let reste = self.taille.saturating_sub(self.ici);
+        let lus = (&mut self.dedans).take(reste).read(buf)?;
+        self.ici += lus as u64;
+        Ok(lus)
+    }
+}
+
+impl Seek for Debut {
+    fn seek(&mut self, vers: SeekFrom) -> std::io::Result<u64> {
+        let vers = match vers {
+            SeekFrom::End(n) => SeekFrom::Start(self.taille.saturating_add_signed(n)),
+            autre => autre,
+        };
+        self.ici = self.dedans.seek(vers)?;
+        Ok(self.ici)
     }
 }
 

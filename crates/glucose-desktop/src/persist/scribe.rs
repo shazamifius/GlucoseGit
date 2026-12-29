@@ -353,7 +353,7 @@ impl Drop for Scribe {
 /// L'état du fil d'écriture.
 struct Plume {
     chemin: PathBuf,
-    fichier: File,
+    fichier: verrou::Tenu,
     fin: u64,
     chaine: Chaine,
     /// Vrai tant que l'en-tête dit encore « version 2 » : il passe à 3 avant la première

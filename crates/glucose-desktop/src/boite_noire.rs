@@ -40,7 +40,7 @@ pub mod sortie;
 
 use crate::chronique::{Chronique, Geste, Histogramme};
 use enregistrement::Enregistrement;
-use std::fs::{File, OpenOptions};
+use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -477,7 +477,7 @@ impl Drop for BoiteNoire {
 
 /// **Le fil d'écriture.** Il dort tant que rien n'arrive ; réveillé, il écrit tout ce qui
 /// attend, l'état de la machine s'il a changé, puis synchronise le disque.
-fn ecrire(mut fichier: File, recu: Receiver<Ordre>, depart: Instant) {
+fn ecrire(mut fichier: crate::persist::verrou::Tenu, recu: Receiver<Ordre>, depart: Instant) {
     let mut machine = None;
     while let Ok(premier) = recu.recv() {
         let mut lot = String::new();

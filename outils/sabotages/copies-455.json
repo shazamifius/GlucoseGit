@@ -301,9 +301,9 @@
  },
  {
   "nom": "455 — une copie ouverte s'écrit",
-  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "        if super::copies::est_une_copie(&chemin) {",
-  "apres": "        if false && super::copies::est_une_copie(&chemin) {",
+  "fichier": "crates/glucose-desktop/src/persist/disque/refus.rs",
+  "avant": "        if crate::persist::copies::est_une_copie(chemin) {",
+  "apres": "        if false && crate::persist::copies::est_une_copie(chemin) {",
   "cmd": [
    "bash",
    "outils/borne.sh",
