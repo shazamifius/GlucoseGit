@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # **Ce que coûte une lettre tapée dans un très long texte** : un nœud de tant de caractères, trente lettres tapées en
-# son milieu, trente à sa fin. Par endroit : les images dessinées, la médiane, le p99 et la pire, en millisecondes,
+# son milieu, trente au début, trente à sa fin. Par endroit : les images dessinées, la médiane, le p99 et la pire, en millisecondes,
 # puis les postes de l'image médiane et de la pire. Une capture avant chaque frappe dit où le curseur est vraiment.
 #   bash outils/pilote/mesure_frappe.sh <binaire> <dossier neuf> [caractères…]      (2000 20000 99000)
+# Une taille finie par `l` compte des lignes courtes, de 18 lettres (`5000l`) : un texte a une taille limite, ses lignes non.
+# `LENT=3` : le processeur trois fois plus lent, par tranches d'une milliseconde ; plus longues, elles gèleraient des images entières.
 # `COLLE=1` : le texte se colle, et naît en page, à lire en défilant ; sinon il se pose par la porte, déroulé en entier.
 # Puis douze lignes ajoutées à la fin (`Entrée`) : le texte collé y défile d'une ligne à chaque fois. Leur chiffre est la médiane
 # des douze images les plus lourdes : les autres ne redessinent pas le texte.
@@ -19,13 +21,16 @@ for n in "$@"; do
   for _ in $(seq 40); do [ "$(grep -ac 'frame #' "$T" 2>/dev/null)" -gt 3 ] && break; sleep 0.25; done; sleep 1.5
   python3 -I - "$n" > "$D/texte" <<'P'
 import sys
+if sys.argv[1].endswith("l"):
+    k = int(sys.argv[1][:-1]) // 2; ligne = "Une ligne de mots."
+    sys.exit(print("\n".join([ligne] * k + ["", "Zzmilieu ici", ""] + [ligne] * k) + " Zzfin", end=""))
 n = int(sys.argv[1]); p = "Une phrase ordinaire, avec des mots courts et longs, des accents et une fin. "
 def long(k): return "".join((p * 6 + "\n\n") for _ in range(k // (len(p) * 6) + 1))[:k]
 print(long(n // 2 - 40) + "\n\nZzmilieu ici\n\n" + long(n // 2 - 40) + " Zzfin", end="")
 P
   (G porte lire niveau=plan > /dev/null 2>&1 &); sleep 1; G touche Tab; sleep 0.2; G touche Return; sleep 0.5
   if [ -n "${COLLE:-}" ]; then G presse-ecrire "$(cat "$D/texte")"; G aller $((L / 2)) $((H / 3)); sleep 0.3; G ctrl v; sleep 1.5; G touche Escape
-  else G porte poser-texte id=long texte="$(cat "$D/texte")" largeur=600 > "$D/poser.txt" 2>&1 || cat "$D/poser.txt" | head -c 300; fi
+  else G porte poser-texte id=long texte="$(cat "$D/texte")" largeur=600 > "$D/poser.txt" 2>&1 || { head -c 300 "$D/poser.txt" >&2; echo "le texte ne s'est pas posé : rien n'est mesuré" >&2; exit 1; }; fi
   # Le nœud entier à l'écran, puis à 100 % autour de son milieu : un clic y entre.
   G ctrl f; sleep 0.6; G taper Zzmilieu; sleep 0.8; G touche Return; sleep 1; G touche Escape; sleep 0.3; G touche Escape; sleep 0.5
   G aller $((L / 2)) $((H / 2)); G ctrl 0; sleep 0.8; G double $((L / 2)) $((H / 2)); sleep 0.8
@@ -40,7 +45,13 @@ P
       function postes(k,  i, q, s) { $0 = l[k]; s = ""; for (i = 2; i <= NF; i++) { split($i, q, "="); if (q[2] + 0 >= 0.8 && q[1] !~ /_|kpx|region|vue|lignes/) s = s " " $i } return s }
       END { m = int((NR + 1) / 2); if (nom ~ /lignes$/ && NR > 12) m = NR - 6; printf "%s : %d images, médiane %.2f, p99 %.2f, pire %.2f ms\n   médiane :%s\n   pire :%s\n", nom, NR, t[m], t[int(NR * .99) + (NR < 100)], t[NR], postes(m), postes(NR) }' | cut -c1-400
   }
-  mesure milieu; G ctrl End; sleep 0.8; mesure fin; mesure lignes
-  G touche Escape; sleep 0.6; G porte lire niveau=complet 2>/dev/null | python3 -c "import sys; t = sys.stdin.read(); print('   lettres entrées :', t.count('abcde'), 'sur 12')"
+  if [ -n "${LENT:-}" ]; then
+    for pid in $(pgrep -f "^$exe"); do tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -q "^HOME=$D/maison$" && break; pid=; done
+    [ -n "$pid" ] && busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \
+      StartTransientUnit 'ssa(sv)a(sa(sv))' "frappe-$pid.scope" fail 3 PIDs au 1 "$pid" CPUQuotaPerSecUSec t "$((1000000 / LENT))" \
+      CPUQuotaPeriodUSec t 1000 0 > /dev/null || { echo "le processeur n'est pas ralenti : rien n'est mesuré" >&2; exit 1; }
+  fi
+  mesure milieu; G ctrl Home; sleep 0.8; mesure debut; G ctrl End; sleep 0.8; mesure fin; mesure lignes
+  G touche Escape; sleep 0.6; G porte lire niveau=complet 2>/dev/null | python3 -c "import sys; t = sys.stdin.read(); print('   lettres entrées :', t.count('abcde'), 'sur 18')"
   G arreter >/dev/null 2>&1; cp "$T" "$S/$n.txt"; cp "$(find "$D/maison" -name derniere-session.txt | head -1)" "$S/$n-chronique.txt" 2>/dev/null; cp "$D"/maison/state/glucose/brouillons/*.glucose "$S/$n.glucose" 2>/dev/null; rm -rf "$D"
 done
