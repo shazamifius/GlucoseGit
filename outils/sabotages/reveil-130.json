@@ -22,8 +22,8 @@
  {
   "nom": "🐞 130 : le focus n'arme plus le réveil (REVEIL-1 perdu)",
   "fichier": "crates/glucose-desktop/src/app/evenements.rs",
-  "avant": "                self.clic_de_reveil = *actif;",
-  "apres": "                self.clic_de_reveil = false && *actif;",
+  "avant": "        self.clic_de_reveil = actif;",
+  "apres": "        self.clic_de_reveil = false && actif;",
   "cmd": [
    "bash",
    "outils/borne.sh",

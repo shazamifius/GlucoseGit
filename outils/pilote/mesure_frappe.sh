@@ -40,6 +40,9 @@ P
     if [ "$1" = lignes ]; then for _ in $(seq 12); do G touche Return; sleep 0.2; done
     else for _ in 1 2 3 4 5 6; do G taper "abcde"; sleep 0.25; done; fi; sleep 0.5; b=$(wc -l < "$T")
     sed -n "$((a + 1)),${b}p" "$T" | grep -a 'frame #' > "$D/images"
+    # La touche elle-même, avant l'image : la moitié des lignes sont des relâchements, presque nuls ; les plus lourdes sont les appuis.
+    sed -n "$((a + 1)),${b}p" "$T" | grep -a '^\[perf\] touche=' | sed 's/.*=\([0-9.]*\)ms/\1/' | sort -rn | awk -v nom="$n, $1" '
+      { t[NR] = $1 } END { if (NR) printf "%s : %d touches, appui médian %.2f, pire %.2f ms\n", nom, NR, t[int((NR + 3) / 4)], t[1]; else print nom " : aucune touche chronométrée" }'
     sed 's/.*total=\([0-9.]*\)ms/\1/' "$D/images" | sort -n | awk -v nom="$n caractères, $1" '
       { t[NR] = $1; l[NR] = $0 }
       function postes(k,  i, q, s) { $0 = l[k]; s = ""; for (i = 2; i <= NF; i++) { split($i, q, "="); if (q[2] + 0 >= 0.8 && q[1] !~ /_|kpx|region|vue|lignes/) s = s " " $i } return s }

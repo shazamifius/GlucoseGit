@@ -45,23 +45,7 @@ impl GlucoseApp {
             // **Le focus n'etait ecoute nulle part** (REVEIL-1). Le clic qui ramene Glucose au
             // premier plan s'executait donc sur le canevas.
             // Armé jusqu'à la fin de cette salve seulement (🐞 130, `fin_de_salve`).
-            WindowEvent::Focused(actif) => {
-                self.clic_de_reveil = *actif;
-                // On revient peut-être d'avoir changé le réglage du mouvement (GIF-3).
-                if *actif {
-                    crate::plateforme::mouvement::relire();
-                    // Ou d'avoir changé le dossier d'un miroir, dans l'explorateur (DISQUE-2).
-                    self.relire_le_miroir();
-                }
-                // La fenêtre existe chez le bureau : le mode référence retenu s'y pose devant.
-                if *actif && std::mem::take(&mut self.fenetre_de_reference.devant_au_focus) {
-                    self.garder_devant(true);
-                }
-                // Les modificateurs sont perimes des qu'on a quitte la fenetre : personne ne
-                // nous a dit que Ctrl avait ete relache pendant qu'un autre logiciel l'avait.
-                self.modifiers = winit::keyboard::ModifiersState::empty();
-                self.boutons.mac.modificateurs(self.modifiers);
-            }
+            WindowEvent::Focused(actif) => self.la_fenetre_a_le_focus(*actif),
             // Le mouvement ne touche pas au réveil (🐞 131) : seule la fin de la salve le fait
             // tomber. macOS envoie un mouvement juste avant l'appui qui l'active.
             WindowEvent::CursorMoved { position, .. } => {
@@ -88,7 +72,10 @@ impl GlucoseApp {
                 if event.state == ElementState::Pressed && !event.repeat {
                     self.un_geste_lit_le_message();
                 }
+                // GLUCOSE_PERF : le texte se remet en page avant l'image, qui ne le compte pas (🐞 431).
+                let debut = std::time::Instant::now();
                 self.handle_key(event);
+                crate::perf::event("touche", debut);
             }
             // Jamais deux fois : là où le système simule encore leur souris, elle suffit (fiche 212).
             WindowEvent::Touch(doigt) if !self.toucher.souris_simulee => {
@@ -108,6 +95,24 @@ impl GlucoseApp {
         }
         self.provenance.noter_la_main();
         true
+    }
+
+    fn la_fenetre_a_le_focus(&mut self, actif: bool) {
+        self.clic_de_reveil = actif;
+        // On revient peut-être d'avoir changé le réglage du mouvement (GIF-3).
+        if actif {
+            crate::plateforme::mouvement::relire();
+            // Ou d'avoir changé le dossier d'un miroir, dans l'explorateur (DISQUE-2).
+            self.relire_le_miroir();
+        }
+        // La fenêtre existe chez le bureau : le mode référence retenu s'y pose devant.
+        if actif && std::mem::take(&mut self.fenetre_de_reference.devant_au_focus) {
+            self.garder_devant(true);
+        }
+        // Les modificateurs sont périmés dès qu'on a quitté la fenêtre : personne ne nous a dit que Ctrl avait été relâché
+        // pendant qu'un autre logiciel l'avait.
+        self.modifiers = winit::keyboard::ModifiersState::empty();
+        self.boutons.mac.modificateurs(self.modifiers);
     }
 
     /// Une touche, un doigt : le message à lire, déjà vu, tombe — avant ce que le geste fait,
