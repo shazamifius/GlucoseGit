@@ -133,14 +133,16 @@ fn attente_9_le_refus_de_la_salle_finit_l_attente() {
     assert!(!alice.reprise_demandee(&nomme(&alice, &t)));
 }
 
-/// **11. Elle ne fait que lire ce canevas, et change de nom** (🐞 315) : ses rideaux fermés se montrent toujours.
+/// **11. Elle ne fait que lire ce canevas, et change de nom** (🐞 315) : ses rideaux fermés se montrent toujours, à son nom neuf.
 #[test]
 fn attente_11_un_lecteur_qui_change_de_nom_garde_ses_rideaux() {
     let (salle, mut alice, _bob, _) = avec_un_rideau();
     refuser(&salle, &mut alice);
     alice.changer_le_proprietaire("Alice", &alix());
     alice.proprietaire = Some("Alix".into());
-    assert_eq!(alice.rideaux_montrables("m").len(), 1);
+    let montres = alice.rideaux_montrables("m");
+    assert_eq!(montres.len(), 1);
+    assert_eq!(montres[0].owner_name, "Alix", "son nom d'aujourd'hui");
     assert!(alice.prendre_les_sortants().is_empty(), "rien ne part");
 }
 
