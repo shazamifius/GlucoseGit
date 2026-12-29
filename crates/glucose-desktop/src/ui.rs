@@ -25,6 +25,7 @@ pub mod fenetre;
 pub mod frise;
 pub mod ligne_de_mise_a_jour;
 pub mod minimap;
+mod mise_en_lignes;
 pub mod nom_du_bouton;
 pub mod onglets;
 pub mod options_de_fleche;

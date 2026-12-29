@@ -9,10 +9,10 @@
 //! ([`super::lecture`]).
 
 use super::fenetre::{montrees, Montree};
-use super::mise_en_lignes::{lignes, superposer};
 use super::{boutons, pastilles, retenue, Placee, Question, Rangee, Reponse};
 use super::{BOUTON, CORPS, INTERLIGNE, LARGEUR_MAX, MARGE_ECRAN, PAD, TITRE};
 use crate::typography::{Face, Typography};
+use crate::ui::mise_en_lignes::{lignes, superposer};
 
 const LA_SUITE: &str = "… touche pour lire la suite";
 const LE_DEBUT: &str = "↑ touche pour relire le début";

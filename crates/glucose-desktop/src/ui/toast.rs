@@ -385,11 +385,8 @@ fn poser_les_lignes(
     let s = crate::theme::clamp_ui_scale(scale);
     let (corps, pad_x, une_ligne) = (13.0 * s, 20.0 * s, 36.0 * s);
     let largeur_max = (w - 2.0 * (16.0 * s + pad_x) - bouton).max(corps);
-    let avance = |_: usize, c: char| typo.advance(c, corps, Face::Regular);
-    let lignes: Vec<String> = crate::renderer::wrap::wrap_paragraph(message, largeur_max, avance)
-        .into_iter()
-        .map(|(debut, fin)| message[debut..fin].to_string())
-        .collect();
+    let style = (corps, Face::Regular);
+    let lignes = super::mise_en_lignes::lignes(typo, message, style, largeur_max);
     let pas = corps * 1.4;
     let large = lignes
         .iter()
@@ -401,11 +398,7 @@ fn poser_les_lignes(
     );
     let (toast_x, toast_y) = super::bas::poser(visible, s, (toast_w, toast_h), bas);
     let haut = toast_y + (une_ligne - corps) / 2.0;
-    let lignes = lignes
-        .into_iter()
-        .enumerate()
-        .map(|(i, l)| (l, haut + i as f32 * pas))
-        .collect();
+    let (lignes, _) = super::mise_en_lignes::superposer(lignes, haut, pas);
     ((toast_x, toast_y, toast_w, toast_h), lignes)
 }
 
@@ -578,6 +571,36 @@ mod tests {
                 "« {ligne} » déborde de la pilule"
             );
         }
+    }
+
+    /// **Un message ne laisse pas un guillemet seul au bout d'une ligne** (WRAP-1), à aucune largeur d'écran, et rien ne se perd :
+    /// la même coupe que les questions. Un nombre dont les tranches sont déjà liées reste entier.
+    #[test]
+    fn test_wrap_1_le_message_garde_ses_guillemets_avec_leurs_mots() {
+        let typo = Typography::new();
+        let message =
+            "Retour à l'état de « Projet », de 12\u{a0}000 blocs : tout est dans « Time Machine ».";
+        let mut coupes = std::collections::HashSet::new();
+        for largeur in 200..900 {
+            let ecran = Visible::nu((largeur as f32, 900.0));
+            let (_, lignes) = placer_le_toast(message, &typo, (ecran, 872.0), 1.0);
+            let lignes: Vec<String> = lignes.into_iter().map(|(l, _)| l).collect();
+            for l in &lignes {
+                assert!(!l.ends_with('«'), "{largeur} : {l}");
+                assert!(!l.starts_with(['»', ':']), "{largeur} : {l}");
+                assert!(
+                    !l.ends_with("12") && !l.starts_with("000"),
+                    "{largeur} : {l}"
+                );
+            }
+            assert_eq!(
+                lignes.join(" "),
+                message.replace('\u{a0}', " "),
+                "{largeur}"
+            );
+            coupes.insert(lignes.len());
+        }
+        assert!(coupes.len() > 2, "le message se coupe de plusieurs façons");
     }
 
     /// **REVENIR-1 — le bouton tient dans la pilule, et la pilule dans l'écran**, au bureau comme au téléphone ; le message ne

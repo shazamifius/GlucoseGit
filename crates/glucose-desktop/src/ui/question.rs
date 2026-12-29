@@ -40,7 +40,6 @@ mod champ;
 mod clavier;
 mod fenetre;
 mod lecture;
-mod mise_en_lignes;
 pub mod pastilles;
 mod place;
 mod rails;

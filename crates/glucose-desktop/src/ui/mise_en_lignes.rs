@@ -1,4 +1,4 @@
-//! Les textes d'une question, coupés en lignes et posés l'une sous l'autre.
+//! Les textes d'une question ou d'un message, coupés en lignes et posés l'une sous l'autre.
 
 use crate::typography::{Face, Typography};
 
@@ -44,11 +44,17 @@ pub(super) fn lignes(
 
 /// Le blanc où une ligne ne se coupe pas.
 const LIE: char = '\u{a0}';
+/// Le même, étroit : celui d'un grand nombre.
+const LIE_FIN: char = '\u{202f}';
 
-/// Les mots d'une ligne, un seul blanc entre deux : [`LIE`] là où le français ne coupe pas.
+/// Les mots d'une ligne, un seul blanc entre deux : [`LIE`] là où le français ne coupe pas, et là où le texte
+/// liait déjà.
 fn d_un_seul_blanc(brute: &str) -> String {
     let mut ligne = String::with_capacity(brute.len());
-    for mot in brute.split_whitespace() {
+    for mot in brute
+        .split(|c: char| c.is_whitespace() && c != LIE && c != LIE_FIN)
+        .filter(|mot| !mot.is_empty())
+    {
         if !ligne.is_empty() {
             let lie = ligne.ends_with('«') || mot.starts_with(['»', ';', ':', '!', '?']);
             ligne.push(if lie { LIE } else { ' ' });

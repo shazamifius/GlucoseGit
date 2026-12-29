@@ -286,7 +286,7 @@
  },
  {
   "nom": "WRAP-1 — le guillemet ouvrant reste seul en bout de ligne",
-  "fichier": "crates/glucose-desktop/src/ui/question/mise_en_lignes.rs",
+  "fichier": "crates/glucose-desktop/src/ui/mise_en_lignes.rs",
   "avant": "ligne.ends_with('«') || ",
   "apres": "",
   "cmd": [
@@ -301,7 +301,7 @@
  },
  {
   "nom": "WRAP-1 — le guillemet fermant passe seul à la ligne",
-  "fichier": "crates/glucose-desktop/src/ui/question/mise_en_lignes.rs",
+  "fichier": "crates/glucose-desktop/src/ui/mise_en_lignes.rs",
   "avant": " || mot.starts_with(['»', ';', ':', '!', '?'])",
   "apres": "",
   "cmd": [
@@ -312,6 +312,36 @@
    "--lib",
    "--",
    "un_guillemet_reste"
+  ]
+ },
+ {
+  "nom": "WRAP-1 — le message se coupe sans la règle des guillemets",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "let lignes = super::mise_en_lignes::lignes(typo, message, style, largeur_max);",
+  "apres": "let _ = (style, super::mise_en_lignes::lignes);\n    let avance = |_: usize, c: char| typo.advance(c, corps, Face::Regular);\n    let lignes: Vec<String> = crate::renderer::wrap::wrap_paragraph(message, largeur_max, avance)\n        .into_iter()\n        .map(|(a, b)| message[a..b].to_string())\n        .collect();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_message_garde_ses_guillemets"
+  ]
+ },
+ {
+  "nom": "WRAP-1 — un nombre déjà lié se coupe",
+  "fichier": "crates/glucose-desktop/src/ui/mise_en_lignes.rs",
+  "avant": "c.is_whitespace() && c != LIE && c != LIE_FIN",
+  "apres": "c.is_whitespace() && c != LIE_FIN",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_message_garde_ses_guillemets"
   ]
  }
 ]

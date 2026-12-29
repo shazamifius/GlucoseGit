@@ -75,7 +75,7 @@ fn test_wrap_1_un_guillemet_reste_avec_son_mot() {
     let mut coupes = std::collections::HashSet::new();
     for largeur in 110..700 {
         let style = (16.0, crate::typography::Face::default());
-        let lignes = mise_en_lignes::lignes(&typo, texte, style, largeur as f32);
+        let lignes = crate::ui::mise_en_lignes::lignes(&typo, texte, style, largeur as f32);
         for l in &lignes {
             assert!(!l.ends_with('«'), "{largeur} : {l}");
             assert!(!l.starts_with(['»', ';', ':', '!', '?']), "{largeur} : {l}");
