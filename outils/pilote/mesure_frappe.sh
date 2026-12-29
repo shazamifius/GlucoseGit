@@ -29,7 +29,7 @@ if sys.argv[1].endswith("l"):
     k = int(sys.argv[1][:-1]) // 2; ligne = "Une ligne de mots."
     sys.exit(print("\n".join([ligne] * k + ["", "Zzmilieu ici", ""] + [ligne] * k) + " Zzfin", end=""))
 if sys.argv[1].endswith("s"):
-    k = int(sys.argv[1][:-1]) // 2; ligne = "    total = calcul(total, 'mot') + 12  # une note"
+    k = int(sys.argv[1][:-1]) // 2; ligne = "  t = f(t, 'm') # u"  # courte : un argument de la porte tient en 128 Ko
     sys.exit(print("### essai.py\n```python\n" + "\n".join([ligne] * k + ["Zzmilieu = 1"] + [ligne] * k) + "\nZzfin = 2\n```", end=""))
 if sys.argv[1].endswith("p"):
     k = int(sys.argv[1][:-1]) // 2; m = "des mots courts et longs, des accents déjà vus, "
