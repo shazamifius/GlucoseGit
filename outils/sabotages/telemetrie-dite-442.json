@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "442 — le lisez-moi oublie un champ de la frappe",
+  "fichier": "crates/glucose-desktop/assets/journal-technique/LISEZ-MOI.txt",
+  "avant": "  caracteres_max           la longueur",
+  "apres": "                           la longueur",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_lisez_moi_dit_chaque_champ"
+  ]
+ },
+ {
+  "nom": "442 — le serveur accepte un champ que rien n'explique",
+  "fichier": "outils/telemetrie/src/valider.js",
+  "avant": "    caracteres_max: \"entier?\",",
+  "apres": "    caracteres_max: \"entier?\",\n    mots_max: \"entier?\",",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_lisez_moi_dit_chaque_champ"
+  ]
+ },
+ {
+  "nom": "442 — Glucose écrit un champ que le serveur ne connaît pas",
+  "fichier": "crates/glucose-desktop/src/boite_noire/enregistrement/champs.rs",
+  "avant": "(\"caracteres_max\", Entier(f.caracteres_max)),",
+  "apres": "(\"caracteres_max\", Entier(f.caracteres_max)),\n                    (\"mots_max\", Entier(f.caracteres_max)),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_lisez_moi_dit_chaque_champ"
+  ]
+ },
+ {
+  "nom": "442 — le lisez-moi explique une sorte de ligne qui ne part pas",
+  "fichier": "crates/glucose-desktop/assets/journal-technique/LISEZ-MOI.txt",
+  "avant": "type « fin » —",
+  "apres": "type « adieu » —",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_lisez_moi_dit_chaque_champ"
+  ]
+ }
+]

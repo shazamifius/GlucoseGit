@@ -89,6 +89,14 @@ type « episode » — une suite d'images d'un même geste, et ce qu'elles ont c
                            demandée (un mouvement, une touche), au moment où
                            l'image commence : la médiane
   retard_main_pire_us      la plus longue de ces attentes                      16000
+  frappes                  si tu as écrit pendant ce temps : combien d'images  42
+                           ont suivi une touche qui change un texte
+  frappe_median_us         le temps d'une de ces images, l'attente de l'écran  8300
+                           comprise : la médiane
+  frappe_p99_us            les 1 % les plus lentes                             14100
+  frappe_pire_us           la plus lente                                       22700
+  caracteres_max           la longueur du plus long texte où tu as écrit, en   927
+                           caractères : un nombre, jamais un mot du texte
 
 type « poste » — après un épisode trop lent (plus de 10 ms de travail par image,
                  l'attente de l'écran non comptée), une étape du dessin

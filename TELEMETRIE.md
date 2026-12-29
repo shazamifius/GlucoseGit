@@ -20,10 +20,14 @@ trouve :
 * le temps que chaque image a pris à dessiner, geste par geste (déplacer la vue, zoomer, glisser
   un nœud…) — en entier, sans le temps passé à attendre l'écran, et depuis combien de temps ta main
   attendait l'image qu'elle avait demandée ;
+* **quand tu écris** : combien d'images ont suivi une touche, le temps qu'elles ont pris — cette fois l'attente de l'écran
+  comprise —, et la longueur du plus long texte où tu as écrit, en caractères. Des nombres : jamais une touche, jamais un mot ;
 * quand un geste a été trop lent — plus de dix millisecondes de travail par image, sans
   compter l'attente de l'écran —, les étapes du dessin
   qui l'ont ralenti, par leur nom fixé dans le code (« textures », « présenter »…) et leur
   durée ;
+* **l'heure où Glucose s'ouvre**, combien de temps la session a duré, quand l'appareil a démarré, et s'il a redémarré depuis la
+  session d'avant ;
 * la version de Glucose, le système (Windows, Linux, macOS, Android) et l'architecture du
   processeur (`x86_64`, `aarch64`), jamais son modèle ;
 * la carte graphique qui dessine, **par ses numéros** — son fabricant, son modèle, son moteur
@@ -34,9 +38,13 @@ trouve :
 * **ce que l'ordinateur fait**, en pourcentages, tant que Glucose dessine : tout l'ordinateur, Glucose,
   et son fil de dessin ; le nombre de cœurs ; combien de nœuds a le tableau et combien sont à l'écran
   — des nombres, jamais ce que le tableau contient ;
-* comment la session a fini : fermée normalement, plantée (et dans quel module du système),
-  gelée, ou — au téléphone — fermée par le système pendant que Glucose était en arrière-plan, ou
-  pour le mettre à jour ;
+* comment la session a fini : fermée normalement, plantée (dans quel module du système, sa version, à quel endroit, avec quel
+  code d'erreur), gelée, ou — au téléphone — fermée par le système : pour quelle raison, si Glucose était à l'écran ou derrière,
+  et la mémoire qu'il occupait ;
+* **ce que le lancement a rouvert** : rien, un travail pas encore enregistré ou ton dernier document, combien d'images il porte
+  et son poids, combien de travaux attendaient ainsi, et la place du disque, libre et totale — jamais un nom de fichier ;
+* **chaque étape d'une mise à jour** : proposée, reportée, acceptée, prête, échouée et pour quelle sorte de raison (le réseau, le
+  disque…), et la version proposée ;
 * quand Glucose rencontre une erreur interne (une « panique ») : **le fichier du code et la
   ligne** où elle a eu lieu — dans Glucose (`crates/glucose-desktop/src/app.rs`, ligne 412) ou dans
   une bibliothèque qu'il emploie (`wgpu-core-25.0.0/src/device.rs`) —, jamais son message, ni un
@@ -50,7 +58,12 @@ trouve :
   décodages en cours prennent, ce qu'il a confié à la carte graphique — et ce que l'appareil
   laisse encore de libre ; ainsi que les instants où le système demande de rendre de la
   mémoire ;
-* l'état du pavé tactile, pour comprendre une panne de navigation.
+* l'état du pavé tactile, pour comprendre une panne de navigation ;
+* si la session est trop longue pour partir entière, combien de ses plus anciennes mesures ont été retirées.
+
+**La liste complète, champ par champ**, est dans le [`LISEZ-MOI.txt`](crates/glucose-desktop/assets/journal-technique/LISEZ-MOI.txt)
+que Glucose pose à côté du journal. Le serveur refuse un champ qu'il ne connaît pas, et une épreuve du code tombe si un seul de
+ceux qu'il accepte n'y est pas expliqué.
 
 Un identifiant tiré au hasard relie les sessions d'une même installation. Il ne dit rien de
 toi.
@@ -63,7 +76,7 @@ choisis à l'avance dans le code de Glucose. Le serveur refuse tout envoi qui co
 chose.
 
 **Ton adresse IP n'est pas gardée** : le serveur ne la lit pas, et sa base n'a aucune place pour
-elle. Seul le jour de réception est noté, pas l'heure.
+elle. Il note le jour où un journal arrive, pas l'heure ; le journal, lui, dit l'heure où Glucose s'est ouvert.
 
 **À part, et sans rien dire de toi** : au lancement, Glucose demande à GitHub quelle est sa dernière version — lancé
 par Nix aussi. Ce n'est pas ce journal, et cela se coupe à part : « Version et mises à jour… » ([guide](GUIDE.md)).

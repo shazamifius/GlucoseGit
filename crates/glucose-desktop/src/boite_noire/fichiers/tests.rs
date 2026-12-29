@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::epreuve::Dossier;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// **Un nom se lit** : une date, une heure, le processus, et `.txt` — et il se relit.
 #[test]
@@ -123,8 +123,14 @@ fn une_ligne_de_chaque_sorte() -> Vec<String> {
             p99_us: 1,
             pire_us: 1,
             travail_us: (1, 1),
-            retard_main_us: None,
-            frappe: None,
+            retard_main_us: Some((1, 1)),
+            frappe: Some(crate::boite_noire::enregistrement::Frappe {
+                frappes: 1,
+                median_us: 1,
+                p99_us: 1,
+                pire_us: 1,
+                caracteres_max: 1,
+            }),
         },
         Enregistrement::Machine {
             instant_ms: 0,
@@ -236,57 +242,79 @@ fn une_ligne_de_chaque_sorte() -> Vec<String> {
     lignes
 }
 
-/// Les types de ligne que le serveur accepte (`outils/telemetrie/src/valider.js`, `TYPES`) :
-/// ce qui part, exactement.
-fn types_du_serveur() -> BTreeSet<String> {
+/// Chaque sorte de ligne que le serveur accepte, et ses champs (`outils/telemetrie/src/valider.js`, `TYPES`) : il refuse tout
+/// le reste, donc c'est ce qui part, exactement.
+fn champs_du_serveur() -> BTreeMap<String, BTreeSet<String>> {
     let serveur = include_str!("../../../../../outils/telemetrie/src/valider.js");
     let debut = serveur
         .find("export const TYPES = {")
         .expect("la loi des types");
     let fin = debut + serveur[debut..].find("\n};").expect("sa fin");
-    serveur[debut..fin]
+    // Sans ses commentaires, la table n'est faite que de « sorte: { champ: "nature", … }, ».
+    let table: String = serveur[debut..fin]
         .lines()
-        .filter_map(|l| l.strip_prefix("  ")?.split_once(": {"))
-        .map(|(nom, _)| nom.to_string())
-        .filter(|nom| nom.chars().all(|c| c.is_ascii_lowercase() || c == '_'))
+        .skip(1)
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .collect();
+    table
+        .split('}')
+        .filter_map(|sorte| sorte.split_once(": {"))
+        .map(|(nom, champs)| {
+            let champs = (champs.split(',').filter_map(|c| c.split_once(':')))
+                .map(|(champ, _)| champ.trim().to_string());
+            let nom = nom.trim_start_matches([',', ' ']);
+            (nom.to_string(), champs.collect())
+        })
         .collect()
 }
 
-/// **Le lisez-moi n'oublie rien** : chaque sorte de ligne a sa section, et chaque champ de
-/// chacune sa rangée — un champ ajouté demain sans le dire ferait tomber cette épreuve. Et les
-/// sortes sont **celles que le serveur accepte** : la liste de cette épreuve, écrite à la main,
-/// avait laissé passer les deux lignes de BOITE-ANDROID sans section (fiche 66).
+/// Les champs que cette section du lisez-moi explique : ses rangées, au même retrait, sous son trait.
+fn champs_de_la_section(section: &str) -> BTreeSet<String> {
+    let rangees = section
+        .lines()
+        .skip_while(|l| !l.starts_with("  ---"))
+        .skip(1);
+    rangees
+        .take_while(|l| l.starts_with("  "))
+        .filter_map(|l| l[2..].split(' ').next())
+        .filter(|champ| !champ.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// **Le lisez-moi dit tout ce qui part, et rien d'autre** : chaque sorte de ligne que le serveur accepte a sa section, et chacun
+/// de ses champs sa rangée. La liste vient du serveur : écrite à la main ici, elle avait oublié les deux lignes de BOITE-ANDROID
+/// (fiche 66), puis, son épisode n'ayant pas de frappe, les cinq champs de la frappe (🐞 442).
 #[test]
 fn test_le_lisez_moi_dit_chaque_champ_de_chaque_ligne() {
     use glucose_core::persist::tauri::json;
     let sections: Vec<&str> = TEXTE_DU_LISEZ_MOI.split("\ntype « ").skip(1).collect();
-    let mut sortes = BTreeSet::new();
-    for ligne in une_ligne_de_chaque_sorte() {
-        let v = json::lire(ligne.trim()).expect("du JSON");
-        let sorte = v.texte("type").expect("un type").to_string();
+    let serveur = champs_du_serveur();
+    for (sorte, champs) in &serveur {
         let section = sections
             .iter()
             .find(|s| s.starts_with(&format!("{sorte} »")))
             .unwrap_or_else(|| panic!("le lisez-moi n'a pas de section « {sorte} »"));
+        assert_eq!(&champs_de_la_section(section), champs, "« {sorte} »");
+    }
+    assert_eq!(sections.len(), serveur.len(), "et pas une section de plus");
+    let mut sortes = BTreeSet::new();
+    for ligne in une_ligne_de_chaque_sorte() {
+        let v = json::lire(ligne.trim()).expect("du JSON");
+        let sorte = v.texte("type").expect("un type").to_string();
         let glucose_core::persist::tauri::Valeur::Carte(champs) = &v else {
             panic!("une ligne est un objet");
         };
         for champ in champs.keys().filter(|c| *c != "type") {
             assert!(
-                section
-                    .lines()
-                    .any(|l| l.starts_with(&format!("  {champ} "))),
-                "« {sorte} » : le champ {champ} n'est pas dit"
+                serveur.get(&sorte).is_some_and(|s| s.contains(champ)),
+                "« {sorte} » : le serveur refuserait le champ {champ}"
             );
         }
         sortes.insert(sorte);
     }
-    assert_eq!(
-        sortes,
-        types_du_serveur(),
-        "les sortes que le serveur accepte"
-    );
-    assert_eq!(sections.len(), sortes.len(), "et pas une section de plus");
+    let attendues: BTreeSet<String> = serveur.into_keys().collect();
+    assert_eq!(sortes, attendues, "les sortes que le serveur accepte");
 }
 
 /// **Les répétitions de la bascule plantent leur témoin dans le dossier de Glucose** : le
