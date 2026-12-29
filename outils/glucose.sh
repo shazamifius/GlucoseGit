@@ -38,7 +38,7 @@ lancer() {
 
   # Seulement les bibliothèques : `nix develop` changerait aussi TMPDIR (un dossier neuf à chaque
   # lancement : la chronique, les copies et le relais s'y perdraient) et ~80 variables de compilation.
-  bibliotheques="$(nix develop "$profil" -c printenv LD_LIBRARY_PATH 2>/dev/null)"
+  bibliotheques="$(bash "$depot/outils/bibliotheques.sh" "$profil")"
   export LD_LIBRARY_PATH="$bibliotheques${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
   case "${1:-}" in

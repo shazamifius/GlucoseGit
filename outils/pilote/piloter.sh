@@ -304,7 +304,7 @@ porte)
   # Sans le réseau si son pilote n'en a pas : appelé trop tôt, ce programme ouvre lui-même la copie.
   coupe=(unshare --map-current-user --net --); [ "$(cat "$etat/reseau" 2>/dev/null)" = oui ] && coupe=()
   profil="$HOME/.local/share/glucose-depot/environnement"; bibs=
-  [ -e "$profil" ] && bibs=$(nix develop "$profil" -c printenv LD_LIBRARY_PATH 2>/dev/null)
+  [ -e "$profil" ] && bibs=$(bash "$racine/outils/bibliotheques.sh" "$profil")
   env HOME="$maison" XDG_DATA_HOME="$maison/data" XDG_STATE_HOME="$maison/state" \
     XDG_CONFIG_HOME="$maison/config" XDG_CACHE_HOME="$maison/cache" LD_LIBRARY_PATH="$bibs" \
     XDG_RUNTIME_DIR="$prise_reelle" WAYLAND_DISPLAY="$(prise)" \
