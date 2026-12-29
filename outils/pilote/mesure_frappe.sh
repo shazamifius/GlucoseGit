@@ -5,6 +5,7 @@
 #   bash outils/pilote/mesure_frappe.sh <binaire> <dossier neuf> [caractères…]      (2000 20000 99000)
 # Une taille finie par `l` compte des lignes courtes, de 18 lettres (`5000l`) : un texte a une taille limite, ses lignes non.
 # `LENT=3` : le processeur trois fois plus lent, par tranches d'une milliseconde ; plus longues, elles gèleraient des images entières.
+# Il ne vaut que pour ce qui dure plusieurs millisecondes : un effort plus court passe à pleine vitesse (fiche 627).
 # `COLLE=1` : le texte se colle, et naît en page, à lire en défilant ; sinon il se pose par la porte, déroulé en entier.
 # Puis douze lignes ajoutées à la fin (`Entrée`) : le texte collé y défile d'une ligne à chaque fois. Leur chiffre est la médiane
 # des douze images les plus lourdes : les autres ne redessinent pas le texte.
