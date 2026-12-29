@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "GRAIN — une membrane poussée passe pour une membrane qui grandit",
+  "fichier": "crates/glucose-core/src/store/pousser.rs",
+  "avant": "            if !crate::monde::meme_taille(cible, actuel) {\n                self.set",
+  "apres": "            if (cible.height - actuel.height).abs() > 1e-9 {\n                self.set",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_438"
+  ]
+ }
+]

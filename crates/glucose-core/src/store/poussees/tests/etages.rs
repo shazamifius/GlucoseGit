@@ -147,3 +147,37 @@ fn deux_retenus_ne_se_rappellent_pas_sans_fin() {
     assert!(retenus.contains(&"a") && retenus.contains(&"b"));
     assert!(etages.iter().flatten().all(|r| r.sur_place), "{etages:#?}");
 }
+
+/// 🐞 438 — **une membrane dont la taille a bougé de moins d'un grain n'a pas grandi** : poussée puis rendue, elle remonte
+/// avec ce qu'elle porte.
+#[test]
+fn poussees_438_moins_d_un_grain_n_est_pas_grandir() {
+    for retouche in [0.0, 0.003] {
+        let (mut s, b) = tableau(&[("t", r(0.0, 0.0, 300.0, 50.0))]);
+        let n = dans(texte("n", r(50.0, 130.0, 300.0, 50.0)), "m");
+        if let Some(board) = s.active_board_mut() {
+            let m = Annotation::membrane("m", 0.0, 80.0, 400.0, 300.0);
+            board.annotations.extend([m, n]);
+        }
+        let porte = |s: &Store| boite(s, "n").top - boite(s, "m").top;
+        let (dedans, en_haut) = (porte(&s), boite(&s, "m").top);
+        ecrire(&mut s, "t", &[300.0]);
+        assert!(boite(&s, "m").top > en_haut + 200.0, "elle est poussée");
+        let m = boite(&s, "m");
+        s.begin_live_edit();
+        let height = m.height + retouche;
+        s.set_annotation_rect(&b, "m", Rect { height, ..m });
+        s.end_live_edit();
+        assert_eq!(boite(&s, "m").height, height, "la retouche est là");
+        retirer(&mut s, "t");
+        assert!(
+            boite(&s, "m").top < en_haut + 1.0,
+            "{retouche} : elle remonte"
+        );
+        let ecart = porte(&s) - dedans;
+        assert!(
+            ecart.abs() < 0.01,
+            "{retouche} : son contenu est à {ecart} de sa place"
+        );
+    }
+}

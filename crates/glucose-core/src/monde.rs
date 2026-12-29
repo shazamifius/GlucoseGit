@@ -58,7 +58,12 @@ pub fn meme_place(a: Rect, b: Rect) -> bool {
 
 /// La même place ([`meme_place`]) et la même taille.
 pub fn meme_boite(a: Rect, b: Rect) -> bool {
-    meme_place(a, b) && pareils(a.width, b.width) && pareils(a.height, b.height)
+    meme_place(a, b) && meme_taille(a, b)
+}
+
+/// **Deux tailles à moins d'un grain sont la même** : une membrane qui passe de l'une à l'autre n'a pas grandi.
+pub fn meme_taille(a: Rect, b: Rect) -> bool {
+    pareils(a.width, b.width) && pareils(a.height, b.height)
 }
 
 /// Deux nombres du monde que moins d'un grain sépare.

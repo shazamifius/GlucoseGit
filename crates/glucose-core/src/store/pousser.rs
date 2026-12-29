@@ -471,9 +471,7 @@ impl Store {
                     None => groupes.push((cle, delta, vec![qui.clone()])),
                 }
             }
-            if (cible.width - actuel.width).abs() > 1e-9
-                || (cible.height - actuel.height).abs() > 1e-9
-            {
+            if !crate::monde::meme_taille(cible, actuel) {
                 tailles.push((qui, cible));
             }
         }
@@ -491,10 +489,9 @@ impl Store {
                 continue;
             };
             // Une membrane qui grandit (de n'importe quel côté, fiche 397) change de taille et
-            // laisse son contenu en place ; une membrane poussée garde sa taille et l'emporte.
-            if (cible.width - actuel.width).abs() > 1e-9
-                || (cible.height - actuel.height).abs() > 1e-9
-            {
+            // laisse son contenu en place ; une membrane poussée garde sa taille et l'emporte. Au grain
+            // du monde, comme `poussees` : sinon, un milliardième d'écart la remonte sans lui (🐞 438).
+            if !crate::monde::meme_taille(cible, actuel) {
                 self.set_annotation_rect(board_id, &qui, cible);
                 continue;
             }
