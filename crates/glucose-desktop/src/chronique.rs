@@ -184,10 +184,18 @@ pub struct Chronique {
     pub(crate) boite: Option<crate::boite_noire::BoiteNoire>,
     /// Le retard de la main que l'image en cours a lu en commençant (🐞 165).
     pub(crate) retard_de_l_image: Option<u32>,
-    /// **Une frappe attend sa première image** (🐞 185) : la longueur du plus long texte
-    /// qu'elle a trouvé, en caractères. L'image qui la suit la prend ; les suivantes — le curseur
+    /// **Une frappe attend sa première image** (🐞 185) : l'image qui la suit la prend ; les suivantes — le curseur
     /// qui clignote — ne la trouvent plus.
-    pub(crate) frappe_de_l_image: Option<u64>,
+    pub(crate) frappe_de_l_image: Option<FrappeDue>,
+}
+
+/// Une frappe dont l'image n'est pas encore venue.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct FrappeDue {
+    /// La longueur du plus long texte qu'elle a trouvé, en caractères.
+    pub caracteres: u64,
+    /// Ce que ses touches ont coûté avant l'image, qui ne le compte pas (🐞 431) : le texte remis en page, ses voisins poussés.
+    pub touches_us: u32,
 }
 
 impl Default for Chronique {
@@ -404,6 +412,15 @@ impl Chronique {
         Some(self.noms_des_postes.len() - 1)
     }
 
+    /// La frappe qui attend son image a pris ce temps, avant elle (🐞 431) ; sans frappe, rien ne se note.
+    pub(crate) fn la_touche_a_pris(&mut self, duree: Duration) {
+        if let Some(f) = &mut self.frappe_de_l_image {
+            f.touches_us = f
+                .touches_us
+                .saturating_add(duree.as_micros().min(u128::from(u32::MAX)) as u32);
+        }
+    }
+
     /// Enregistre une image.
     pub fn enregistrer(&mut self, mut vu: Instantane) {
         vu.instant_ms = self.debut.elapsed().as_millis().min(u128::from(u32::MAX)) as u32;
@@ -416,7 +433,7 @@ impl Chronique {
                 (&self.noms_des_postes, vu.postes_us.as_slice()),
             );
             retard.inspect(|&us| b.retard_de_la_main(us));
-            frappe.inspect(|&caracteres| b.frappe(vu.duree_us, caracteres));
+            frappe.inspect(|f| b.frappe(vu.duree_us.saturating_add(f.touches_us), f.caracteres));
         }
         self.rendues += 1;
         self.photos_posees += u64::from(vu.photos);

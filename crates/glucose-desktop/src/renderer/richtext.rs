@@ -45,6 +45,7 @@ mod genre;
 pub mod hit;
 mod numeros;
 pub(crate) mod place;
+pub(crate) mod reprise;
 pub mod table;
 mod tons;
 
@@ -289,12 +290,32 @@ pub fn layout_rich_text(
     bx: TextBox,
     mode: TextMode,
 ) -> TextLayout {
+    let liste: Vec<Block> = blocks(source).collect();
     let mut out = TextLayout::default();
+    poser_les_blocs(&mut out, (typography, math), source, &liste, bx, mode);
+    habiller(&mut out, source);
+    out
+}
+
+/// Ce qui regarde le texte entier, une fois ses paragraphes posés : les numéros d'un script, les tons de son code.
+fn habiller(out: &mut TextLayout, source: &str) {
+    numeros::numeroter(out, source);
+    tons::teinter(out, source);
+}
+
+/// Pose ces blocs à la suite de ce que `out` porte déjà.
+fn poser_les_blocs(
+    out: &mut TextLayout,
+    (typography, math): (&Typography, &MathRenderer),
+    source: &str,
+    liste: &[Block],
+    bx: TextBox,
+    mode: TextMode,
+) {
     // Les blocs sont collectés plutôt que parcourus au fil de l'eau : un tableau ne se met en
     // page qu'en voyant **toutes** ses lignes d'un coup, puisque la largeur d'une colonne est
     // la plus large de ses cellules. Une allocation par carte visible, contre des colonnes
     // qui ne s'alignent pas.
-    let liste: Vec<Block> = blocks(source).collect();
     let mut i = 0usize;
     while i < liste.len() {
         let block = liste[i];
@@ -303,14 +324,7 @@ pub fn layout_rich_text(
         // (MODE-1), et le curseur, qui suit des lignes sans trou, y marche comme partout.
         if block.kind.in_table() && mode == TextMode::Rendered {
             let fin = liste[i..].iter().take_while(|b| b.kind.in_table()).count() + i;
-            table::layout_table(
-                &mut out,
-                (typography, math),
-                source,
-                &liste[i..fin],
-                bx,
-                mode,
-            );
+            table::layout_table(out, (typography, math), source, &liste[i..fin], bx, mode);
             i = fin;
             continue;
         }
@@ -322,25 +336,18 @@ pub fn layout_rich_text(
             // deux cas la hauteur du résultat et posait la source en un seul fragment. Deux
             // conséquences : une source plus large que la carte débordait sans se couper, et
             // ses `$` n'étaient pas des signes, donc rien ne pouvait les colorer.
-            BlockKind::Math { display } if mode == TextMode::Rendered => layout_formula(
-                &mut out,
-                (typography, math),
-                source,
-                block,
-                (display, bx.body),
-            ),
+            BlockKind::Math { display } if mode == TextMode::Rendered => {
+                layout_formula(out, (typography, math), source, block, (display, bx.body))
+            }
             // Un trait, une clôture : rien à mesurer. Au repos la clôture ne prend même pas
             // de place — on n'a pas à voir un blanc là où un signe s'est effacé. En édition
             // elle redevient une ligne comme une autre, parce qu'on doit pouvoir la corriger.
             BlockKind::Fence if mode == TextMode::Rendered => {}
             // La séparation d'un tableau reste un filet en édition, comme un `---`.
             BlockKind::Rule | BlockKind::TableRule => out.lines.push(bare_line(block, block.kind)),
-            _ => layout_paragraph(&mut out, (typography, math), source, block, bx, mode),
+            _ => layout_paragraph(out, (typography, math), source, block, bx, mode),
         }
     }
-    numeros::numeroter(&mut out, source);
-    tons::teinter(&mut out, source);
-    out
 }
 
 /// Une ligne sans texte : elle occupe son rang et ne porte aucun fragment.
@@ -367,6 +374,8 @@ fn layout_paragraph(
     bx: TextBox,
     mode: TextMode,
 ) {
+    #[cfg(test)]
+    reprise::PARAGRAPHES.set(reprise::PARAGRAPHES.get() + 1);
     let paragraph = block.slice(source);
     let mut spans = paragraph_spans(paragraph, block);
     let mut atomes = match mode {

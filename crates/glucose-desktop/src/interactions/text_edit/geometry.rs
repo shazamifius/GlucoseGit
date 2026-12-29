@@ -11,7 +11,7 @@
 //! carte au repos sélectionne le mot visé, alors qu'aucune session ne le porte encore.
 
 use crate::app::GlucoseApp;
-use crate::renderer::card::{card_text_layout, text_box, TEXT_ORIGIN};
+use crate::renderer::card::{text_box, TEXT_ORIGIN};
 use crate::renderer::composants::titre::mesures_du_monde;
 use crate::renderer::curseur;
 use crate::renderer::note::{sticky_text_box, STICKY_TEXT_ORIGIN};
@@ -20,6 +20,7 @@ use crate::renderer::richtext::hit::offset_at;
 use crate::renderer::richtext::{TextBox, TextLayout, TextMode};
 use glucose_core::text::Emphasis;
 use glucose_core::types::Annotation;
+use std::rc::Rc;
 
 /// Ce qu'il faut d'un nœud pour y poser un point : son coin, sa largeur, la boîte de son texte
 /// et le coin de celui-ci, en unités monde — et, s'il est brut, l'emphase de toutes ses lettres
@@ -107,18 +108,24 @@ impl GlucoseApp {
         id: &str,
         text: &str,
         mode: TextMode,
-    ) -> Option<(TextLayout, TextBox)> {
+    ) -> Option<(Rc<TextLayout>, TextBox)> {
         let boite = self.card_box(id, text)?;
         let typo = &self.renderer.typography;
         let layout = match boite.brut {
-            Some(emphase) => layout_brut(typo, text, boite.corps, emphase),
-            None => card_text_layout(typo, &self.renderer.math, text, boite.width, mode),
+            Some(emphase) => Rc::new(layout_brut(typo, text, boite.corps, emphase)),
+            // La mémoire du dessin (🐞 431) : le même texte se remettait en page à chaque lettre, à côté d'elle.
+            None => (self.renderer.mises_en_page).de(
+                (typo, &self.renderer.math),
+                text,
+                boite.width,
+                mode,
+            ),
         };
         Some((layout, boite.corps))
     }
 
     /// La mise en page du texte en cours de saisie — **celle qui est dessinée** (MODE-1).
-    pub(crate) fn editing_layout(&self) -> Option<(TextLayout, TextBox)> {
+    pub(crate) fn editing_layout(&self) -> Option<(Rc<TextLayout>, TextBox)> {
         let session = self.editing_session.as_ref()?;
         self.card_layout_of(&session.ann_id, &session.buffer, TextMode::Source)
     }

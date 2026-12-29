@@ -294,8 +294,8 @@ impl GlucoseApp {
             return;
         };
         let caracteres = session.buffer.chars().count() as u64;
-        let deja = self.chronique.frappe_de_l_image.unwrap_or(0);
-        self.chronique.frappe_de_l_image = Some(deja.max(caracteres));
+        let due = self.chronique.frappe_de_l_image.get_or_insert_default();
+        due.caracteres = due.caracteres.max(caracteres);
     }
 
     /// Pose la colonne visée si elle ne l'est pas déjà (COLUMN-1).
@@ -473,6 +473,7 @@ impl GlucoseApp {
     /// Le curseur se rallume à chaque geste : il ne doit pas être éteint au moment précis où
     /// l'on vient de taper, sinon on croit que la frappe n'a pas été prise.
     fn after_text_change(&mut self) {
+        let debut = std::time::Instant::now();
         if let Some(session) = &mut self.editing_session {
             session.blink_timer = std::time::Instant::now();
         }
@@ -483,6 +484,7 @@ impl GlucoseApp {
         self.sonder();
         // Ce qu'on écrit reste à l'écran (SUIVRE-1).
         self.garder_la_ligne_en_vue();
+        self.chronique.la_touche_a_pris(debut.elapsed());
     }
 }
 

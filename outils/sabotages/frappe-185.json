@@ -94,8 +94,8 @@
  {
   "nom": "185 — le dernier texte, pas le plus long, avant l'image",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
-  "avant": "Some(deja.max(caracteres))",
-  "apres": "Some(caracteres.max(deja * 0))",
+  "avant": "due.caracteres = due.caracteres.max(caracteres);",
+  "apres": "due.caracteres = caracteres.max(due.caracteres * 0);",
   "cmd": [
    "bash",
    "outils/borne.sh",

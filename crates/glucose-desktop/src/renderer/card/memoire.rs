@@ -26,8 +26,8 @@
 //! demander une mise en page est, pour l'appelant, une question sans effet ; qu'elle soit retenue
 //! est un détail interne, et le rendu est mono-fil.
 
-use super::card_text_layout;
 use crate::renderer::math::MathRenderer;
+use crate::renderer::richtext::reprise::reprendre;
 use crate::renderer::richtext::{TextLayout, TextMode};
 use crate::typography::Typography;
 use std::cell::{Cell, RefCell};
@@ -38,6 +38,8 @@ use std::rc::Rc;
 /// Une mise en page retenue, et la dernière image qui l'a demandée.
 struct Entree {
     mise_en_page: Rc<TextLayout>,
+    /// La même, avant ses numéros et ses tons : ce dont la suivante peut partir (REPRISE-1). C'est elle quand il n'y en a pas.
+    nue: Rc<TextLayout>,
     vue: u64,
 }
 
@@ -67,7 +69,7 @@ struct Besoin {
 
 impl MisesEnPage {
     /// **La mise en page de ce texte** dans un nœud large de `largeur` unités du monde — celle
-    /// de [`card_text_layout`], retenue.
+    /// de [`card_text_layout`](super::card_text_layout), retenue.
     pub fn de(
         &self,
         (typographie, math): (&Typography, &MathRenderer),
@@ -82,11 +84,18 @@ impl MisesEnPage {
             e.vue = image;
             return Rc::clone(&e.mise_en_page);
         }
-        let mise_en_page = Rc::new(card_text_layout(typographie, math, texte, largeur, mode));
+        // Le texte qu'on écrit change à chaque lettre : il part de sa mise en page d'avant, la dernière montrée.
+        let avant = (par_texte.iter())
+            .filter(|_| mode == TextMode::Source)
+            .max_by_key(|(_, e)| e.vue)
+            .map(|(texte, e)| (&**texte, &*e.nue));
+        let boite = super::text_box(largeur);
+        let (nue, mise_en_page) = reprendre((typographie, math), avant, texte, boite, mode);
         par_texte.insert(
             texte.into(),
             Entree {
                 mise_en_page: Rc::clone(&mise_en_page),
+                nue,
                 vue: image,
             },
         );

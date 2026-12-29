@@ -1,0 +1,152 @@
+[
+ {
+  "nom": "REPRISE-1 — le bas repris sans son décalage",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/reprise.rs",
+  "avant": "*place = *place - vieux + neuf;",
+  "apres": "let _ = (&place, vieux, neuf);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_"
+  ]
+ },
+ {
+  "nom": "REPRISE-1 — les morceaux du bas sans leur décalage",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/reprise.rs",
+  "avant": "start: f.start - vieux + neuf,",
+  "apres": "start: f.start,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_"
+  ]
+ },
+ {
+  "nom": "REPRISE-1 — le genre n'est plus comparé",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/reprise.rs",
+  "avant": "(a.kind, a.prefix, a.suffix) == (b.kind, b.prefix, b.suffix)\n            && ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_"
+  ]
+ },
+ {
+  "nom": "REPRISE-1 — le bas dépasse là où le haut a fini",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/reprise.rs",
+  "avant": "anciens.len().min(liste.len()) - haut;",
+  "apres": "anciens.len().min(liste.len());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_"
+  ]
+ },
+ {
+  "nom": "REPRISE-1 — la page reprise garde ses tons et ses numéros",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/reprise.rs",
+  "avant": "(nue, Rc::new(habillee))",
+  "apres": "(Rc::new(habillee.clone()), Rc::new(habillee))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_"
+  ]
+ },
+ {
+  "nom": "REPRISE-1 — le haut n'est jamais repris",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/reprise.rs",
+  "avant": "let haut = anciens.iter().zip(liste).take_while(pareils).count();",
+  "apres": "let haut = 0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_1"
+  ]
+ },
+ {
+  "nom": "REPRISE-1 — le bas n'est jamais repris",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/reprise.rs",
+  "avant": "let bas = du_bas.take(reste).take_while(pareils).count();",
+  "apres": "let bas = du_bas.take(0).take_while(pareils).count();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_1"
+  ]
+ },
+ {
+  "nom": "REPRISE-1 — la saisie refait sa page à côté de la mémoire",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/geometry.rs",
+  "avant": "None => (self.renderer.mises_en_page).de(",
+  "apres": "None => crate::renderer::card::MisesEnPage::default().de(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_431"
+  ]
+ },
+ {
+  "nom": "REPRISE-1 — la touche ne se compte plus",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "        self.chronique.la_touche_a_pris(debut.elapsed());\n",
+  "apres": "        let _ = debut;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_185"
+  ]
+ },
+ {
+  "nom": "REPRISE-1 — le journal oublie la touche",
+  "fichier": "crates/glucose-desktop/src/chronique.rs",
+  "avant": "vu.duree_us.saturating_add(f.touches_us)",
+  "apres": "vu.duree_us",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_185"
+  ]
+ }
+]

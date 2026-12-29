@@ -407,18 +407,33 @@ fn test_185_une_frappe_marque_l_image_qui_la_suit() {
     // Le curseur au bout du texte (9 octets) : effacer puis écrire y reste.
     pose(&mut app, Selection::at("déjà vu".len()));
     app.apply_text_command(Command::Move(Motion::Char, Direction::Forward), false);
-    assert_eq!(app.chronique.frappe_de_l_image, None, "bouger n'écrit pas");
+    let trouve = |app: &GlucoseApp| app.chronique.frappe_de_l_image.map(|f| f.caracteres);
+    assert_eq!(trouve(&app), None, "bouger n'écrit pas");
     app.apply_text_command(Command::Delete(Motion::Char, Direction::Backward), false);
-    assert_eq!(
-        app.chronique.frappe_de_l_image,
-        Some(7),
-        "7 caractères, 9 octets"
-    );
+    assert_eq!(trouve(&app), Some(7), "7 caractères, 9 octets");
     assert_eq!(tampon(&app), "déjà v");
+    let pris = |app: &GlucoseApp| app.chronique.frappe_de_l_image.map_or(0, |f| f.touches_us);
+    let effacer = pris(&app);
+    assert!(effacer > 0, "le temps de la touche se compte");
     app.apply_text_command(Command::Insert("é".into()), false);
     assert_eq!(
-        app.chronique.frappe_de_l_image,
+        trouve(&app),
         Some(7),
         "deux frappes, une image : la plus longue des deux"
     );
+    assert!(pris(&app) > effacer, "et leurs deux temps s'ajoutent");
+}
+
+/// **REPRISE-1, de la touche à la vue** (🐞 431) : dans un texte de 300 lignes, une lettre ne remet en page que son paragraphe. Elle
+/// refaisait le texte entier deux fois, pour la hauteur du nœud, puis pour garder la ligne en vue.
+#[test]
+fn test_431_une_lettre_ne_refait_que_son_paragraphe() {
+    use crate::renderer::richtext::reprise::PARAGRAPHES;
+    let mut app = app_en_edition();
+    app.editing_session.as_mut().expect("session").buffer = "Une ligne.\n".repeat(300);
+    pose(&mut app, Selection::at(11 * 150));
+    app.apply_text_command(Command::Insert("a".into()), false);
+    let avant = PARAGRAPHES.get();
+    app.apply_text_command(Command::Insert("b".into()), false);
+    assert_eq!(PARAGRAPHES.get() - avant, 1);
 }

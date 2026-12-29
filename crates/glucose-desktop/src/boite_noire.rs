@@ -269,7 +269,7 @@ impl BoiteNoire {
     }
 
     /// **L'image qui vient d'être rendue suivait une frappe** (🐞 185), dans un texte de
-    /// `caracteres` : elle compte à part, et le curseur qui clignote n'y entre jamais.
+    /// `caracteres` ; `duree_us` va de la touche à la fin de l'image (🐞 431). Elle compte à part, et le curseur qui clignote n'y entre jamais.
     pub fn frappe(&mut self, duree_us: u32, caracteres: u64) {
         if let Some(e) = self.episode.as_mut() {
             e.frappe.ajouter(duree_us);

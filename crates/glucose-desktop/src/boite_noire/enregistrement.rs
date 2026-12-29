@@ -127,7 +127,7 @@ pub enum Enregistrement {
     Fin { instant_ms: u64 },
 }
 
-/// **Les images qui suivaient une frappe** (🐞 184, 185) : leur nombre, leur médiane, leur p99,
+/// **Les images qui suivaient une frappe** (🐞 184, 185), le temps de la touche compris (🐞 431) : leur nombre, leur médiane, leur p99,
 /// la pire — et le plus long texte qu'elles ont trouvé, en caractères (un nombre, jamais le
 /// texte). Un très long texte ralentissait la frappe au téléphone ; aucune autre ligne ne le dit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

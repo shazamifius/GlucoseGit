@@ -1,5 +1,6 @@
 //! Ce que la mémoire des mises en page doit garantir (P8 bis, fiche 73 § 7).
 
+use super::super::card_text_layout;
 use super::*;
 
 fn outils() -> (Typography, MathRenderer) {

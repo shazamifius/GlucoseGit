@@ -137,18 +137,22 @@ fn test_165_l_episode_dit_le_retard_de_la_main() {
     );
 }
 
-/// **🐞 185 — l'épisode compte à part les images qui suivent une frappe** : leur nombre, leur
+/// **🐞 185 — l'épisode compte à part les images qui suivent une frappe**, de la touche à la fin de l'image (🐞 431) : leur nombre, leur
 /// médiane, leur pire, et le plus long texte trouvé. Les images du curseur qui clignote, plus
 /// lentes ici exprès, n'y entrent jamais ; un épisode sans frappe n'en dit rien.
 #[test]
 fn test_185_l_episode_compte_la_frappe_a_part_du_curseur() {
-    let session = |images: &[(u32, Option<u64>)]| {
+    let session = |images: &[(u32, Option<(u64, u64)>)]| {
         let d = Dossier::nouveau("frappe");
         let mut c = crate::chronique::Chronique::nouvelle();
         c.boite = Some(BoiteNoire::ouvrir(&d).expect("ouverte").0);
         for &(duree_us, frappe) in images {
-            if frappe.is_some() {
-                c.frappe_de_l_image = frappe;
+            if let Some((touche_us, caracteres)) = frappe {
+                c.frappe_de_l_image = Some(crate::chronique::FrappeDue {
+                    caracteres,
+                    touches_us: 0,
+                });
+                c.la_touche_a_pris(std::time::Duration::from_micros(touche_us));
             }
             c.enregistrer(crate::chronique::Instantane {
                 duree_us,
@@ -159,9 +163,9 @@ fn test_185_l_episode_compte_la_frappe_a_part_du_curseur() {
     };
     let clignote = (30_000, None);
     let e = session(&[
-        (4_000, Some(120)),
+        (3_000, Some((1_000, 120))),
         clignote,
-        (6_000, Some(90)),
+        (1_000, Some((5_000, 90))),
         clignote,
         clignote,
     ]);
