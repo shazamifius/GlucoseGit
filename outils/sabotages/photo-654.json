@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "PHOTO 654 — l'opacité armée ne se règle pas au doigt",
+  "fichier": "crates/glucose-desktop/src/interactions/opacite_image.rs",
+  "avant": "let arme = self.geste_arme() == Some(super::geste_de_photo::GesteDePhoto::Opacite);",
+  "apres": "let arme = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_654_l_opacite"
+  ]
+ },
+ {
+  "nom": "PHOTO 654 — armé, un côté change la taille",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "if self.geste_arme() == Some(GesteDePhoto::Recadrer) =>",
+  "apres": "if false =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_654_un_cote"
+  ]
+ },
+ {
+  "nom": "PHOTO 654 — le geste reste armé sur un autre choix",
+  "fichier": "crates/glucose-desktop/src/interactions/geste_de_photo.rs",
+  "avant": "!a.photos.is_empty() && a.photos == store.selected_image_ids.to_vec()",
+  "apres": "!a.photos.is_empty() && store.active_board().is_some()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_654_un_cote"
+  ]
+ },
+ {
+  "nom": "PHOTO 654 — la photo ne tourne que d'un huitième",
+  "fichier": "crates/glucose-core/src/store/images/gestes.rs",
+  "avant": "std::f64::consts::FRAC_PI_2",
+  "apres": "std::f64::consts::FRAC_PI_4",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_654_un_quart"
+  ]
+ }
+]

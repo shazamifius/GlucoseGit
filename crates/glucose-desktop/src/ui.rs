@@ -235,6 +235,8 @@ pub struct UiState {
     pub onglets: onglets::EtatDesOnglets,
     /// **Le coude sous le clic droit**, que le menu propose de retirer (COUDE-1).
     pub coude_vise: Option<CoudeVise>,
+    /// Le geste que le menu a armé sur les photos choisies (fiche 654).
+    pub geste_de_photo: Option<crate::interactions::geste_de_photo::Arme>,
     /// Le script choisi a-t-il un ancien à montrer ? Lu sur ce poste à l'ouverture du menu (fiche 486).
     pub ancien_du_script: bool,
     pub script_a_son_fichier: bool,
@@ -358,6 +360,7 @@ impl UiState {
             ariane_cache: None,
             onglets: onglets::EtatDesOnglets::default(),
             coude_vise: None,
+            geste_de_photo: None,
             ancien_du_script: false,
             script_a_son_fichier: false,
             fenetre: fenetre::ModeDeFenetre::Normale,

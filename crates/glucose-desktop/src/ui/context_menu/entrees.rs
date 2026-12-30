@@ -10,6 +10,7 @@
 
 use super::MenuAction;
 use crate::commandes::applique::s_applique;
+use crate::interactions::geste_de_photo::{arme, GesteDePhoto};
 use crate::ui::onglets::MenuDesOnglets;
 use crate::ui::UiState;
 use glucose_core::store::Store;
@@ -97,7 +98,7 @@ pub(super) fn entrees(
                 )));
                 defs.push(None);
             }
-            defs.extend(entrees_de_selection(store)?);
+            defs.extend(entrees_de_selection(store, ui)?);
         } else {
             defs.extend(entrees_du_vide());
         }
@@ -153,7 +154,7 @@ fn entrees_de_l_historique() -> Vec<Def> {
 }
 
 /// Les entrées d'un menu ouvert sur une sélection : ce qu'on fait de ce qu'on a choisi.
-fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
+fn entrees_de_selection(store: &Store, ui: &UiState) -> Option<Vec<Def>> {
     // **Un dossier seul** (DOSSIER-1) : copier, dupliquer et l'ordre ne portent pas encore les
     // dossiers — les proposer mentirait. Le renommer (RENOMMER-1) et le supprimer, si.
     if store.selected_image_ids.is_empty() && store.selected_annotation_ids.is_empty() {
@@ -222,6 +223,7 @@ fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
     defs.extend(entrees_des_regions());
     defs.extend(entrees_des_operateurs());
     defs.push(None);
+    defs.extend(entrees_sans_clavier(store, ui));
     defs.extend(entrees_des_images(store)?);
     defs.extend([
         None,
@@ -231,6 +233,30 @@ fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
         Some((MenuAction::Delete, "Supprimer", "")),
     ]);
     Some(defs)
+}
+
+/// **Ce qu'une photo ne savait faire qu'avec `Alt`** (fiche 654) : tourner, se recadrer, s'effacer. Un
+/// geste armé dit comment en sortir.
+fn entrees_sans_clavier(store: &Store, ui: &UiState) -> [Def; 3] {
+    let arme = arme(store, ui);
+    let dit = |geste, sinon, fini| if arme == Some(geste) { fini } else { sinon };
+    [
+        Some((MenuAction::TournerDUnQuart, "Tourner de 90°", "")),
+        Some((
+            MenuAction::ArmerLaPhoto(GesteDePhoto::Recadrer),
+            dit(GesteDePhoto::Recadrer, "Recadrer", "Finir de recadrer"),
+            "",
+        )),
+        Some((
+            MenuAction::ArmerLaPhoto(GesteDePhoto::Opacite),
+            dit(
+                GesteDePhoto::Opacite,
+                "Régler l'opacité",
+                "Finir de régler l'opacité",
+            ),
+            "",
+        )),
+    ]
 }
 
 /// **Ce qu'on fait des images choisies** : le verrou et le choix des vidéos, chacun dit par ce

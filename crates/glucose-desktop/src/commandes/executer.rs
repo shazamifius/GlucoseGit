@@ -65,6 +65,7 @@ impl GlucoseApp {
             C::RetirerLesBordures | C::Retourner(_) | C::Video(_) => self.sur_les_images(commande),
             C::Detourer | C::Remettre(_) | C::Affichage(_) => self.sur_les_images(commande),
             C::RetirerLeFondUni | C::EnregistrerLImage => self.sur_les_images(commande),
+            C::TournerDUnQuart | C::ArmerLaPhoto(_) => self.sur_les_images(commande),
             C::RetrouverLeFichier | C::RemplacerParLImage => self.sur_les_images(commande),
             C::EnregistrerLeScript | C::EnregistrerLeScriptSous => self.sur_le_script(commande),
             C::MontrerLAncienScript => self.sur_le_script(commande),
@@ -199,6 +200,8 @@ impl GlucoseApp {
         match commande {
             Commande::RetirerLesBordures => self.retirer_les_bordures_de_la_selection(),
             Commande::Retourner(sens) => self.retourner(sens),
+            Commande::TournerDUnQuart => self.tourner_d_un_quart(),
+            Commande::ArmerLaPhoto(geste) => self.armer_la_photo(geste),
             Commande::Remettre(remise) => self.remettre(remise),
             Commande::Affichage(affichage) => self.basculer_l_affichage(affichage),
             Commande::Video(choix) => self.choisir_pour_les_videos(choix),

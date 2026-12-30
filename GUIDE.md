@@ -164,10 +164,10 @@ de son centre à lui, ou chaque élément autour du sien.
 
 | Pour… | Faites… |
 |---|---|
-| **Faire tourner** | Glisser **juste à l'extérieur d'un coin** d'une image ou d'un groupe choisis (le curseur devient une flèche courbe), ou `Alt` + glisser un **coin**. Avec `Maj`, l'angle se cale par huitièmes de tour |
-| **Recadrer** | `Alt` + glisser un **côté**. L'image d'origine n'est pas touchée : le recadrage se défait à tout moment |
+| **Faire tourner** | Glisser **juste à l'extérieur d'un coin** d'une image ou d'un groupe choisis (le curseur devient une flèche courbe), ou `Alt` + glisser un **coin**. Avec `Maj`, l'angle se cale par huitièmes de tour. Au menu : « Tourner de 90° » |
+| **Recadrer** | `Alt` + glisser un **côté**. L'image d'origine n'est pas touchée : le recadrage se défait à tout moment. Ou, au menu, « Recadrer », puis tirer un côté |
 | **Retirer les bordures** | `Ctrl+B` : les bandes unies (noires, blanches…) autour des images sélectionnées disparaissent, sur tout le lot d'un coup |
-| **Régler l'opacité** | `Ctrl+Alt+Maj` + glisser sur l'image : vers la gauche, elle s'efface ; vers la droite, elle revient. *Rendre opaque*, au clic droit, la remet |
+| **Régler l'opacité** | `Ctrl+Alt+Maj` + glisser sur l'image : vers la gauche, elle s'efface ; vers la droite, elle revient. *Rendre opaque*, au clic droit, la remet. Au doigt : « Régler l'opacité » au menu, puis glisser sur la photo |
 | **Retourner** | `Alt+Maj+H` de gauche à droite, `Alt+Maj+V` de haut en bas |
 | **Niveaux de gris** | `Alt+G` ; encore, et les couleurs reviennent |
 | **Pixels nets** | `Alt+P` : agrandie, l'image montre ses pixels au lieu de les lisser |

@@ -106,6 +106,8 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::AllerAuNoeud
         | C::EntrerDansLaMembrane
         | C::OuvrirLeChoisi
+        | C::TournerDUnQuart
+        | C::ArmerLaPhoto(_)
         | C::Relation(_)
         | C::Operateur(_)
         | C::Couleur(_)
@@ -181,6 +183,10 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         | C::Affichage(_)
         | C::Verrouiller
         | C::StoryboardDeLaSelection => images,
+        // Une photo verrouillée refuse qu'on la change : le proposer mentirait.
+        C::TournerDUnQuart | C::ArmerLaPhoto(_) => (store.selected_image_ids.iter())
+            .filter_map(|id| store.image(&store.project.active_board_id, id))
+            .any(|i| !i.locked),
         // Déjà à son origine, rien ne changerait (fiche 213).
         C::Remettre(remise) => images_a_remettre(store, remise),
         C::Normaliser(m) => store.peut_normaliser_la_selection(&store.project.active_board_id, m),

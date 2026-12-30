@@ -52,7 +52,7 @@ pub(super) fn render(app: &mut GlucoseApp) {
 }
 
 /// Une application dont la caméra place l'origine au milieu du canevas.
-pub(super) fn app() -> GlucoseApp {
+pub(in crate::interactions) fn app() -> GlucoseApp {
     let mut app = GlucoseApp::new();
     if let Some(b) = app.store.active_board_mut() {
         b.annotations.clear();
@@ -62,7 +62,7 @@ pub(super) fn app() -> GlucoseApp {
     app
 }
 
-pub(super) fn with_image(app: &mut GlucoseApp, id: &str, cx: f64, cy: f64, w: f64, h: f64) {
+pub(in crate::interactions) fn with_image(app: &mut GlucoseApp, id: &str, cx: f64, cy: f64, w: f64, h: f64) {
     let board = app.store.project.active_board_id.clone();
     app.store
         .add_image(&board, BoardImage::new(id, cx, cy, w, h));
@@ -117,7 +117,7 @@ pub(in crate::interactions) fn press_handle(app: &mut GlucoseApp, rect: AlignRec
 }
 
 /// Déplace le pointeur de `(dx, dy)` unités monde, en `steps` événements.
-pub(super) fn drag_by(app: &mut GlucoseApp, dx: f64, dy: f64, steps: usize) {
+pub(in crate::interactions) fn drag_by(app: &mut GlucoseApp, dx: f64, dy: f64, steps: usize) {
     let vp = app.store.viewport();
     let (x0, y0) = app.mouse_pos;
     for i in 1..=steps {

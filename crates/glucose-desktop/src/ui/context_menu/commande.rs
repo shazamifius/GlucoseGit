@@ -76,6 +76,8 @@ impl MenuAction {
             MenuAction::Grouper => Commande::Grouper,
             MenuAction::EntrerDansLaMembrane => Commande::EntrerDansLaMembrane,
             MenuAction::OuvrirLeChoisi => Commande::OuvrirLeChoisi,
+            MenuAction::TournerDUnQuart => Commande::TournerDUnQuart,
+            MenuAction::ArmerLaPhoto(geste) => Commande::ArmerLaPhoto(geste),
             MenuAction::Operateur(voulu) => Commande::Operateur(voulu),
             MenuAction::Signets => Commande::Signets,
             MenuAction::Enregistrer => Commande::Enregistrer,

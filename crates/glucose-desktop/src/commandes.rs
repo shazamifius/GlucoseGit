@@ -12,6 +12,7 @@
 //! table au lieu d'être écrits dans cinq `match`. Rien n'a changé à l'écran.
 
 use crate::interactions::echelle::Vers;
+use crate::interactions::geste_de_photo::GesteDePhoto;
 use crate::interactions::video::Choix;
 use crate::ui::couleurs::NOMS;
 use crate::ui::ActiveTool;
@@ -181,6 +182,10 @@ pub enum Commande {
     RenommerLeDossier,
     /// **Écrire dans le nœud choisi, ou y entrer** (`Entrée`, fiche 654) : ce que fait un double-clic.
     OuvrirLeChoisi,
+    /// Tourner d'un quart de tour les photos choisies (fiche 654).
+    TournerDUnQuart,
+    /// Armer un geste sur les photos choisies : les recadrer, régler leur opacité (fiche 654).
+    ArmerLaPhoto(GesteDePhoto),
     /// Un dossier du disque devient un dossier du document, photos comprises (fiche 504).
     GarderLesPhotos,
     /// **La barre de Windows** à la place de la bande, ou la bande de nouveau (BARRE-3, fiche 120).
@@ -438,7 +443,7 @@ impl Commande {
             C::Distribuer(_) | C::Empiler | C::RedresserLaFleche | C::MontrerLesLiens => false,
             C::DisposerEnColonnes | C::Ranger | C::DefaireLeRangement => false,
             C::EntrerDansLaMembrane | C::SortirDeLaMembrane => false,
-            C::OuvrirLeChoisi => false,
+            C::OuvrirLeChoisi | C::TournerDUnQuart | C::ArmerLaPhoto(_) => false,
             C::RenommerLeDossier | C::Outil(_) | C::Relation(_) | C::Operateur(_) => false,
             C::Couleur(_) | C::Dater | C::CopieMd | C::Repondre | C::RoueDeCouleur => false,
             C::EnregistrerLImage | C::RetrouverLeFichier | C::RemplacerParLImage => false,

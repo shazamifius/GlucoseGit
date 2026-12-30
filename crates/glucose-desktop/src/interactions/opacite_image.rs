@@ -24,14 +24,16 @@ impl GlucoseApp {
     /// **`Ctrl+Alt+Maj` + appui sur une image** : ouvre le geste et rend `true`.
     pub(crate) fn commencer_l_opacite(&mut self, wx: f64, wy: f64) -> bool {
         let m = self.modifiers;
-        if !(m.control_key() && m.alt_key() && m.shift_key()) {
+        let arme = self.geste_arme() == Some(super::geste_de_photo::GesteDePhoto::Opacite);
+        if !arme && !(m.control_key() && m.alt_key() && m.shift_key()) {
             return false;
         }
         self.renderer.sync_spatial_index(&self.store);
         let Some(visee) = self
             .pick_candidates_at(wx, wy)
             .into_iter()
-            .find(|c| c.kind == PickKind::Image)
+            // Armé par le menu, le geste ne vaut que sur les photos choisies : ailleurs, on clique.
+            .find(|c| c.kind == PickKind::Image && (!arme || self.est_deja_selectionne(c)))
         else {
             return false;
         };

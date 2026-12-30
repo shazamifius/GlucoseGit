@@ -208,6 +208,9 @@ pub enum MenuAction {
     EntrerDansLaMembrane,
     /// Écrire dans le nœud choisi, ou entrer dans le dossier choisi (fiche 654).
     OuvrirLeChoisi,
+    /// Une photo sans clavier : un quart de tour, son cadre, son opacité (fiche 654).
+    TournerDUnQuart,
+    ArmerLaPhoto(crate::interactions::geste_de_photo::GesteDePhoto),
     /// Un opérateur sur les post-it choisis, ou plus aucun (OPERATEUR-1, fiche 98).
     Operateur(Option<glucose_core::types::StickyOperator>),
     /// Les signets de vue : y voler, en poser un (fiche 53 ; ACCES-1).

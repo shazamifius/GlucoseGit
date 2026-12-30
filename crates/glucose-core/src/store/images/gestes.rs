@@ -19,6 +19,14 @@ impl Store {
         self.changer_les_images_libres(board_id, ids, |img| img.retourner(sens));
     }
 
+    /// **Tourne d'un quart de tour les images nommées, chacune sur elle-même**, dans le sens des
+    /// aiguilles d'une montre (fiche 654) ; le verrou les garde.
+    pub fn tourner_les_images(&mut self, board_id: &str, ids: &[String]) {
+        self.changer_les_images_libres(board_id, ids, |img| {
+            img.rotation = crate::rotate::normalize(img.rotation + std::f64::consts::FRAC_PI_2);
+        });
+    }
+
     /// **Remet les images nommées à leur origine** (fiche 213) — leur taille et leur angle, ou
     /// leur cadre —, sauf celles qu'un verrou garde.
     pub fn remettre_les_images(

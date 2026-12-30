@@ -2,11 +2,12 @@
 //! où la palette les montre. Sortie de `commandes.rs` à 600 lignes (le cliquet des 600 lignes).
 
 use super::Commande;
+use crate::interactions::geste_de_photo::GesteDePhoto;
 use glucose_core::store::Voisine;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 107] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 110] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -77,6 +78,21 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 107] = [
         Commande::Retourner(Retournement::Vertical),
         "image.retourner-v",
         "Retourner verticalement",
+    ),
+    (
+        Commande::TournerDUnQuart,
+        "image.quart-de-tour",
+        "Tourner de 90°",
+    ),
+    (
+        Commande::ArmerLaPhoto(GesteDePhoto::Recadrer),
+        "image.recadrer",
+        "Recadrer",
+    ),
+    (
+        Commande::ArmerLaPhoto(GesteDePhoto::Opacite),
+        "image.opacite",
+        "Régler l'opacité",
     ),
     (
         Commande::Remettre(Remise::TailleEtAngle),

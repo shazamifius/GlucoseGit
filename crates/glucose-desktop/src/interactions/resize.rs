@@ -21,6 +21,7 @@
 //! qu'elle sait faire, et le même modificateur dit « pas la taille, autre chose ».
 
 use crate::app::GlucoseApp;
+use crate::interactions::geste_de_photo::GesteDePhoto;
 use glucose_core::hit_priority::{handle_cursor, PickCandidate, PickKind, PickOwner};
 use glucose_core::resize::{Handle, ResizeRule};
 use glucose_core::smart_align::proposition::Proposition;
@@ -178,6 +179,12 @@ impl GlucoseApp {
                 Geste::Tourner
             }
             (ResizeTarget::Image { .. }, true, false) => Geste::Recadrer,
+            // Armé par le menu, un côté recadre sans touche (fiche 654).
+            (ResizeTarget::Image { .. }, false, false)
+                if self.geste_arme() == Some(GesteDePhoto::Recadrer) =>
+            {
+                Geste::Recadrer
+            }
             _ => Geste::Redimensionner,
         };
         let crop_start = self
