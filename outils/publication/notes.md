@@ -1,46 +1,50 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Mac, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.53** — Glucose suit un fichier qui bouge, et finit d'écrire avant qu'Android ne le ferme ; défaire à plusieurs est plus sûr ; et un long texte ne ferme plus Glucose.
+**Ce qui change depuis la 2.0.4-beta.54** — Glucose tient ce qu'il promet : ce qu'il dit effacé l'est, ce que vous coupez, collez ou restaurez revient entier, et une conversation avec l'IA reste dans son document.
+
+**Ce que Glucose promet**
+
+* **« Effacer ce qui est parti » va au bout.** Si notre serveur ne peut pas répondre, Glucose redemande plus tard, et vous dit tant que ce n'est pas fait. Il abandonnait sans un mot.
+* **Un oui au journal technique ne vaut que pour la suite** : ce qui s'est noté avant ne part jamais. Quand la carte graphique ne répond plus, ce journal dit maintenant depuis quand, et à quelle étape.
+* **Nos pages disent mieux ce qui part, et vers qui**, à commencer par l'IA de Google.
+
+**L'IA dans Glucose**
+
+* **Chaque document a sa conversation.** L'IA pouvait continuer d'écrire dans le document que vous veniez d'ouvrir, et emporter chez Google ce qu'elle avait lu du premier.
+* **« Arrêter » arrête à l'instant** : plus rien ne s'écrit après.
+* **Avant la première question, Glucose dit où partent vos mots** : chez Google, avec votre clé, et à quelles conditions.
 
 **Vos données**
 
-* **Un long texte avec un tableau, un trait ou une formule ne ferme plus Glucose** quand on le fait défiler. Tout texte de plus d'une page pouvait le faire depuis la beta.36. Rien n'était perdu, mais il pouvait se refermer en le rouvrant.
-* **Un document déplacé pendant que vous y écrivez se suit**, sous Linux et Android : son titre change avec lui. Mis à la corbeille, Glucose vous le dit, et un bouton le remet à sa place.
-* **Sur un disque réseau qui ne sait pas réserver un fichier**, deux fenêtres pouvaient écrire dans le même document et abîmer son histoire. La seconde l'ouvre maintenant sans y écrire. Entre deux ordinateurs, Glucose ne peut pas le voir : il vous prévient.
-* **Sous Android, passer à une autre application attend que votre dernier geste soit écrit** (trois secondes au plus). Android pouvait fermer Glucose juste avant.
-* **Sous Windows, une mise à jour interrompue laisse le Glucose d'avant, entier.** Disque plein ou installeur arrêté, il n'en restait parfois qu'un morceau. Les noms très longs, les dossiers profonds et les fichiers tenus par un autre programme passent aussi.
-* **La Time Machine ne montre plus les notes du document d'avant**, et « Retirer » écrit dans le bon fichier.
-* **La copie en Markdown se retente** après un échec.
-* **Couper ne retire plus un dossier choisi avec d'autres blocs** : une copie n'en emporte pas, et le coller ne le rendait pas. Il reste, et Glucose le dit.
+* **Couper garde ce qui a changé pendant la copie**, et une photo illisible reste à sa place. Glucose dit ce qui reste.
+* **Restaurer rend exactement l'état que la Time Machine montrait**, sans toucher à la hauteur des autres blocs.
+* **Une photo collée garde ses octets**, sans être recompressée.
+* **Fermer attend un disque lent une seconde, puis vous demande** : réessayer, quitter quand même ou annuler. La fenêtre restait figée. Après « Ne pas enregistrer », plus rien ne s'écrit.
+* **Un document au nom très long** se duplique et se met de côté comme les autres.
+* **La liste de vos documents ne se vide plus** quand le disque ne sait pas la lire.
+* **Un export arrêté n'écrit aucun fichier.**
+* **Deux Glucose lancés ensemble** n'ouvrent qu'une fenêtre.
 
 **À plusieurs**
 
-* **Annuler un geste qui touchait plusieurs blocs va au bout**, même si un autre en avait supprimé un : quand ce bloc revient, refaire puis annuler le reprend aussi. Si un autre a supprimé tout ce que le geste touchait, Glucose le dit, avec son nom.
-* **Un bloc récrit par quelqu'un pendant que vous y tapez se dit**, une fois, sans que rien bouge sous vos doigts. Vos mots et les siens sont dans la Time Machine.
-* **Donner un accès à une IA pour tout un canevas partagé**, que n'importe lequel de ses administrateurs peut reprendre : cet écran paraîtra de lui-même quand notre serveur sera mis à jour. D'ici là, rien ne change.
+* **Votre dernier geste part avant la fermeture** : Glucose laisse deux secondes au plus au canevas partagé pour le recevoir.
+* **Partager un second canevas n'efface plus le premier partage** : Glucose refuse, et le dit.
 
-**L'écran**
+**Les gestes**
 
-* **Annuler ne vous fait plus quitter l'onglet que vous regardez.**
-* **Une IA qui range beaucoup de blocs ne fige plus l'image** : elle pouvait s'arrêter une demi-seconde.
-* **Une photo prise téléphone debout se copie et s'exporte debout** : collée dans une autre application, elle arrivait couchée.
-* **Les coins d'un bloc qui grandit pendant qu'on y écrit** restent dans son contour.
-* **Les membranes et les flèches demandent moins à la carte graphique**, sans rien changer à l'image. Une racine carrée très grande, vue de près, ne prend plus toute la mémoire.
-* **Derrière une autre application, Glucose se rendort** au lieu de continuer à tourner.
-* **Si la carte graphique s'arrête**, Glucose continue sans elle, plus lentement, et vous le dit. L'image restait figée.
+* **Une photo se tourne, se recadre et s'éclaircit** depuis son menu (clic droit).
+* **Entrée écrit dans le texte choisi**, ou entre dans la membrane choisie. Gardée enfoncée, elle n'ajoute plus de lignes vides.
+* **Un double-clic au milieu d'une flèche** ouvre son texte, et `Ctrl` + clic la retire de votre choix.
+* **Choisir un texte éclaire ceux que ses flèches relient.**
+* **« Ranger » ne range plus tout le tableau** quand un seul bloc est choisi.
+* **Au doigt, glisser dans le vide d'une membrane** déplace la vue. Un geste que le téléphone interrompt ne fait plus rien.
+* **Chercher ne distingue plus l'apostrophe du téléphone de celle du PC** : « l’eau » et « l'eau » se trouvent.
+* **`Ctrl+Z` ne s'arrête plus sur un geste vide** quand couper ou effacer n'avait rien changé.
+* **Un écran qui annonce une cadence impossible**, ou une carte graphique bloquée, ne fige plus Glucose.
 
-**La barre du haut et les mises à jour**
+**Pour les IA qui ont votre porte**
 
-* **« Pas de réseau » ne reste plus affiché** : une recherche de mise à jour que vous n'avez pas demandée se tait, et se refait seule plus tard, quand vous revenez dans Glucose. Le journal technique, si vous l'avez accepté, repart aussi à ce moment-là.
-* **Aucun message n'y prend plus la place de vos onglets.** Faute de place, une nouvelle version n'y laisse qu'une flèche, « ↑ », qui se touche.
-* **Une mise à jour ne s'installe que si sa signature nomme la version annoncée.**
-
-**Et aussi**
-
-* **Chercher deux mots** trouve d'abord ceux qui se suivent.
-* **Sous Android, toucher un fichier `.glucose`** l'ouvre. C'est une copie : l'original, dans l'autre application, ne change pas. Des photos envoyées vers Glucose par « Partager » se posent même si Android l'a fermé en route, quand vous le rouvrez depuis les applications récentes.
-* **Un plugin qui n'a pas tous ses fichiers facultatifs s'installe**, l'exemple compris.
-* **Une IA peut changer un passage** sans récrire tout le bloc, et relit bien moins pour savoir ce qui a changé.
+* **Elles lisent un tableau en une seule table**, avec bien moins de mots. Quand elles retirent un bloc, Glucose leur dit quels textes le nomment encore.
 
 **Installer sur Mac, toujours à l'essai**
 
@@ -55,8 +59,21 @@
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci. Une version d'avant la beta.13 ne les ouvre pas, et dans un canevas partagé, elle ne voit pas les textes neufs.
 
+* **Vous venez de la beta.53 ou d'avant ?** La [2.0.4-beta.54](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.54) suit un document déplacé pendant qu'on y écrit, finit d'écrire avant qu'Android ne ferme Glucose, et rend une mise à jour interrompue sans danger sous Windows. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.52 ou d'avant, sur un téléphone à puce PowerVR ?** La [2.0.4-beta.53](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.53) n'y dessine plus par Vulkan, par prudence : un de ces téléphones s'est figé en entier. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.49 ou de la beta.48 ?** En revenant dans un canevas partagé, les blocs posés par les autres pouvaient rester invisibles, sans être perdus : c'est réparé depuis la [2.0.4-beta.50](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.50), qui prépare aussi une très grande photo avec bien moins de mémoire. Mettez à jour tous les appareils du partage. Sa page dit tout ce qu'elle a changé.
-* **D'une version plus ancienne ?** Mettez à jour tous vos appareils, téléphone compris, surtout ceux qui partagent un canevas : des défauts de sécurité et des textes perdus ont été réparés depuis. [Toutes les versions](https://github.com/shazamifius/GlucoseGit/releases), chacune avec ce qu'elle a changé.
+* **Vous venez de la beta.48 ou d'avant ?** La [2.0.4-beta.49](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.49) rend ce que vous écriviez dans un nœud qu'un autre supprime, et ouvre un onglet supprimé dans la Time Machine. Mettez à jour tous les appareils du partage. Sa page dit tout ce qu'elle a changé.
+* **Vous venez de la beta.47 ou d'avant ?** La [2.0.4-beta.48](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.48) montre geste par geste ce que les autres ont fait en votre absence, et parcourt mille photos sans que l'image s'arrête. Sa page dit tout ce qu'elle a changé.
+* **Vous venez de la beta.41 ou d'avant ?** La [2.0.4-beta.47](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.47) empêche un mot écrit dans une case de storyboard de se perdre à deux, rend ce qu'un autre écrivait quand on annule une suppression, et apporte le bouton « Ranger ». Mettez à jour tous les appareils du partage : un appareil resté sur une version d'avant peut encore effacer un de ces mots. Sa page dit tout ce qu'elle a changé.
+* **Vous venez de la beta.39, de la beta.38 ou de la beta.37 ?** Elles pouvaient se figer, à la main comme par une IA : c'est réparé depuis la [2.0.4-beta.41](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.41), dont la page dit tout ce qu'elle a changé.
+* **D'avant la beta.38 ?** La [2.0.4-beta.38](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.38) a réparé un texte en cours de frappe qui pouvait se perdre et un canevas partagé rouvert qui restait hors de sa salle, et rendu les canevas partagés plus solides : mettez à jour tous les appareils du partage. Si vous aviez donné « Tout le document… » à une IA, Glucose vous reposera la question, une fois par document. Sa page dit tout ce qu'elle a changé.
+* **Vous venez de la beta.33 ou d'avant ?** Le nom de vos photos partait avec elles dans un canevas partagé : il reste chez vous depuis la [2.0.4-beta.34](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.34), dont la page dit tout ce qu'elle a changé.
+* **Vous venez de la beta.32 ou d'avant ?** Glucose pouvait se fermer d'un coup pendant qu'une IA rangeait vos nœuds : c'est réparé depuis la [2.0.4-beta.33](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.33), dont la page dit tout ce qu'elle a changé.
+* **Vous venez d'une version d'avant la beta.32 ?** La [2.0.4-beta.32](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.32) a réparé plusieurs défauts de sécurité et des textes qui pouvaient se perdre ; sa page dit tout ce qu'elle a changé.
+* **Vous venez de la beta.27 ou d'avant ?** Un document privé pouvait entrer dans un canevas partagé : c'est réparé depuis la [2.0.4-beta.28](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.28), dont la page dit tout ce qu'elle a changé.
+* **Vous venez de la beta.24 ou d'avant, au téléphone ou à la tablette ?** Un très long texte (plus de 60 000 lettres environ) pouvait s'effacer quand on l'ouvrait pour l'écrire ; c'est réparé depuis la [2.0.4-beta.25](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.25), dont la page dit comment retrouver le vôtre.
+* **De la beta.19 ou d'avant ?** Une faille de sécurité des canevas partagés est corrigée depuis la [2.0.4-beta.20](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.20). Glucose vous demandera, une seule fois, de poser à nouveau vos dossiers du disque et vos vidéos gardées à côté ; la page de la beta.20 dit le détail.
+* **De la beta.13 ou d'avant ?** Une fenêtre de l'ancienne version et une de la nouvelle ne se préviennent pas quand elles ouvrent le même document.
+* **De la beta.7 ou d'avant ?** Le serveur de partage a changé à la beta.8. Un élément retiré sur une machine peut revenir d'une autre, et un élément différent des deux côtés est gardé en double.
 
 {defauts}
