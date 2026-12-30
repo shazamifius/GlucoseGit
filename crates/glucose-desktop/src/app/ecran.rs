@@ -69,9 +69,9 @@ mod tests {
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
 
-    /// Un compositeur qui montre chaque image au battement suivant, sur l'écran du moment.
+    /// Un compositeur qui montre chaque image au battement suivant, sur l'écran du moment ; sans écran, il les jette.
     struct Compositeur {
-        ns: Arc<Mutex<u32>>,
+        ns: Arc<Mutex<Option<u32>>>,
         envois: Mutex<Vec<u64>>,
         compte: Mutex<u64>,
     }
@@ -85,16 +85,18 @@ mod tests {
         }
         fn relever(&self) -> Vec<Retour> {
             let periode_ns = *self.ns.lock().unwrap();
-            let vue = |us| Vue {
-                us,
-                battement: 0,
-                periode_ns,
+            let vue = |us| {
+                periode_ns.map(|periode_ns| Vue {
+                    us,
+                    battement: 0,
+                    periode_ns,
+                })
             };
             let envois = std::mem::take(&mut *self.envois.lock().unwrap());
             (envois.into_iter())
                 .map(|e| Retour {
                     envoi_us: e,
-                    vue: Some(vue(e + 5_000)),
+                    vue: vue(e + 5_000),
                 })
                 .collect()
         }
@@ -116,7 +118,7 @@ mod tests {
     #[test]
     fn bug_459_l_ecran_arrive_apres_la_fenetre_puis_change() {
         let mut app = GlucoseApp::new();
-        let ns = Arc::new(Mutex::new(6_062_152));
+        let ns = Arc::new(Mutex::new(Some(6_062_152)));
         app.chronique.ecran.brancher(Some(Box::new(Compositeur {
             ns: Arc::clone(&ns),
             envois: Mutex::default(),
@@ -129,7 +131,7 @@ mod tests {
             "aucun écran : aucune grille inventée"
         );
         for hz in [6_062_152, 16_666_667, 4_166_667] {
-            *ns.lock().unwrap() = hz;
+            *ns.lock().unwrap() = Some(hz);
             une_image(&mut app);
             une_image(&mut app);
             let p = Duration::from_nanos(u64::from(hz));
@@ -138,11 +140,39 @@ mod tests {
             assert!(app.tempo.cale(), "l'envoi suit les battements");
         }
         // Un écran à période variable n'en dit aucune : la dernière connue tient.
-        *ns.lock().unwrap() = 0;
+        *ns.lock().unwrap() = Some(0);
         une_image(&mut app);
         une_image(&mut app);
         assert_eq!(app.horloge.periode(), Some(Duration::from_nanos(4_166_667)));
         assert!(!app.tempo.cale(), "aucun battement régulier à suivre");
+    }
+
+    /// **L'écran s'allume après l'ouverture** : personne ne montrait rien, puis la vue bat à 165 Hz sans relance. Éteint de nouveau,
+    /// il laisse sa période ; un autre, rallumé, donne la sienne.
+    #[test]
+    fn bug_459_un_ecran_allume_apres_l_ouverture_donne_sa_cadence() {
+        let mut app = GlucoseApp::new();
+        let ns = Arc::new(Mutex::new(None));
+        app.chronique.ecran.brancher(Some(Box::new(Compositeur {
+            ns: Arc::clone(&ns),
+            envois: Mutex::default(),
+            compte: Mutex::default(),
+        })));
+        for _ in 0..300 {
+            une_image(&mut app);
+        }
+        assert!(!app.cadence.annoncee(), "aucun écran n'a rien dit");
+        assert_eq!(app.horloge.periode(), None);
+        let mut connue = Duration::ZERO;
+        for allume in [Some(6_062_152), None, Some(16_666_667)] {
+            *ns.lock().unwrap() = allume;
+            for _ in 0..3 {
+                une_image(&mut app);
+            }
+            connue = allume.map_or(connue, |n: u32| Duration::from_nanos(u64::from(n)));
+            assert_eq!(periodes(&app), [Some(connue); 3], "{allume:?}");
+            assert_eq!(app.tempo.intervalle(), connue);
+        }
     }
 
     /// Le plus grand écart à la ligne droite, en pixels, d'une vue lancée à mille pixels par seconde qu'un écran à 164,958 Hz
