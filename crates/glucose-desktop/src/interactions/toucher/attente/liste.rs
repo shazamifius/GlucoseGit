@@ -53,13 +53,13 @@ impl GlucoseApp {
         self.molette_prise_avant_le_canevas(pave);
     }
 
-    /// **Un panneau est sous ce doigt** : l'appui long n'y est pas le clic droit du canevas. Il l'ouvrait, et lâchait ce que le
-    /// doigt tirait.
-    pub(in crate::interactions::toucher) fn un_panneau_tient_le_doigt(
+    /// **L'interface est sous ce doigt** : l'appui long n'y est pas le clic droit du canevas. Il l'ouvrait, et lâchait ce que le
+    /// doigt tirait ; sur le vide de la bande du haut, le menu du canevas venait aussi (🐞 518).
+    pub(in crate::interactions::toucher) fn l_interface_tient_le_doigt(
         &self,
-        (x, y): (f64, f64),
+        ici: (f64, f64),
     ) -> bool {
         let devant = self.ui.question.is_some() || self.toucher.attente_du_doigt.is_some();
-        !devant && !self.ui.sans_interface() && self.un_tiroir_sous((x as f32, y as f32))
+        !devant && self.un_morceau_sous(ici)
     }
 }

@@ -41,6 +41,8 @@ impl GlucoseApp {
 
     /// **Le système reprend la surface.**
     pub(super) fn suspendre(&mut self) {
+        // Avant d'écrire : un geste coupé en route ne s'enregistre pas (🐞 518).
+        self.oublier_les_doigts();
         if let Some(presenter) = self.presenter.as_mut() {
             presenter.lacher_la_surface();
         }

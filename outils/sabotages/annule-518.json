@@ -1,0 +1,137 @@
+[
+ {
+  "nom": "518 — annulé vaut levé",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": "TouchPhase::Cancelled => self.annuler_un_doigt(id),",
+  "apres": "TouchPhase::Cancelled => self.lever_un_doigt(id),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_518"
+  ]
+ },
+ {
+  "nom": "518 — un nœud reste où le doigt l'a mené",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/annule.rs",
+  "avant": "        self.abandonner_le_glisser();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_518"
+  ]
+ },
+ {
+  "nom": "518 — un coin reste où le doigt l'a mené",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/annule.rs",
+  "avant": "        self.cancel_resize();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_518"
+  ]
+ },
+ {
+  "nom": "518 — un tracé ouvert reste écrit",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/annule.rs",
+  "avant": "            self.store.cancel_live_edit();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_518"
+  ]
+ },
+ {
+  "nom": "518 — un contenant attend encore d'être posé",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/annule.rs",
+  "avant": "        self.ui.placement.trace = None;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_518"
+  ]
+ },
+ {
+  "nom": "518 — la réponse pressée reste pressée",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/annule.rs",
+  "avant": "            question.sous_le_doigt = None;\n",
+  "apres": "            let _ = question;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_518"
+  ]
+ },
+ {
+  "nom": "518 — deux doigts annulés annulent",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/annule.rs",
+  "avant": "        self.toucher.bref = None;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_518"
+  ]
+ },
+ {
+  "nom": "518 — la bande du haut est le canevas",
+  "fichier": "crates/glucose-desktop/src/interactions/clic_droit.rs",
+  "avant": "        y < ecran.header_h\n            || carte.is_some_and(dans)",
+  "apres": "        carte.is_some_and(dans)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_518"
+  ]
+ },
+ {
+  "nom": "518 — un second doigt presse l'icône",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/plusieurs.rs",
+  "avant": "        if self.un_morceau_sous(ici) {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_518"
+  ]
+ }
+]

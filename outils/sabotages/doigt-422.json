@@ -282,7 +282,7 @@
  {
   "nom": "422 — l'appui long d'un panneau ouvre le menu du canevas",
   "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
-  "avant": "self.la_rangee_tenue_attend() || self.un_panneau_tient_le_doigt(appui.depart)",
+  "avant": "self.la_rangee_tenue_attend() || self.l_interface_tient_le_doigt(appui.depart)",
   "apres": "self.la_rangee_tenue_attend() || (appui.relu && false)",
   "cmd": [
    "bash",

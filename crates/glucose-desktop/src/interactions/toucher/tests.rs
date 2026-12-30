@@ -6,7 +6,7 @@ use glucose_core::types::BoardImage;
 use winit::dpi::PhysicalPosition;
 use winit::event::DeviceId;
 
-fn doigt(app: &mut GlucoseApp, id: u64, phase: TouchPhase, (x, y): (f64, f64)) {
+pub(super) fn doigt(app: &mut GlucoseApp, id: u64, phase: TouchPhase, (x, y): (f64, f64)) {
     app.toucher(&Touch {
         device_id: DeviceId::dummy(),
         phase,
@@ -17,7 +17,7 @@ fn doigt(app: &mut GlucoseApp, id: u64, phase: TouchPhase, (x, y): (f64, f64)) {
 }
 
 /// Une application sans rien, vue centrée.
-fn app() -> GlucoseApp {
+pub(super) fn app() -> GlucoseApp {
     let mut app = GlucoseApp::new();
     if let Some(b) = app.store.active_board_mut() {
         b.annotations.clear();
@@ -245,7 +245,7 @@ fn test_le_clic_droit_ouvre_le_menu_de_la_souris() {
 // ── APPUI-1 : l'appui long, le clic droit du doigt ──────────────────────────
 
 /// L'échéance de l'appui en cours est atteinte : le temps a passé, doigt immobile.
-fn echeance_atteinte(app: &mut GlucoseApp) {
+pub(super) fn echeance_atteinte(app: &mut GlucoseApp) {
     let maintenant = std::time::Instant::now();
     if let Some(appui) = &mut app.toucher.appui {
         appui.echeance = maintenant;
@@ -346,7 +346,7 @@ fn test_appui_1_dans_le_texte_le_mot_se_selectionne() {
 }
 
 /// Le centre de la réponse `r` de la question posée.
-fn centre_de(app: &GlucoseApp, r: crate::ui::question::Reponse) -> (f64, f64) {
+pub(super) fn centre_de(app: &GlucoseApp, r: crate::ui::question::Reponse) -> (f64, f64) {
     let (question, _) = app.ui.question.clone().expect("une question");
     let (w, h) = app.taille_de_la_fenetre();
     let placee = crate::ui::question::placer(

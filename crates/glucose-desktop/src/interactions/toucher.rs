@@ -26,6 +26,7 @@
 //! fiche 212, `plateforme::doigts_windows`) ; si Windows la refuse, les doigts restent à elle
 //! ([`Toucher::souris_simulee`]).
 
+mod annule;
 mod attente;
 mod coller;
 mod plusieurs;
@@ -181,7 +182,8 @@ impl GlucoseApp {
         match phase {
             TouchPhase::Started => self.poser_un_doigt(id, ici),
             TouchPhase::Moved => self.bouger_un_doigt(id, ici),
-            TouchPhase::Ended | TouchPhase::Cancelled => self.lever_un_doigt(id),
+            TouchPhase::Ended => self.lever_un_doigt(id),
+            TouchPhase::Cancelled => self.annuler_un_doigt(id),
         }
     }
 
@@ -295,7 +297,7 @@ impl GlucoseApp {
     /// que le doigt avait commencé se termine sur place — un toucher —, puis :
     ///
     /// * une icône sans mot dit son nom, une rangée d'une liste attend encore ([`attente`]) ;
-    /// * dans un panneau, le doigt reste ce qu'il était : ce n'est pas le canevas, aucun menu n'y répond (🐞 422) ;
+    /// * sur l'interface, le doigt reste ce qu'il était : ce n'est pas le canevas, aucun menu n'y répond (🐞 422, 518) ;
     /// * sur une question, rien ne répond ;
     /// * dans un champ, « Coller » se propose ([`coller`]) ;
     /// * dans le texte qu'on écrit, le mot sous le doigt se sélectionne, comme partout sous
@@ -310,7 +312,7 @@ impl GlucoseApp {
         if self.proposer_de_coller(appui.depart) {
             return;
         }
-        if self.la_rangee_tenue_attend() || self.un_panneau_tient_le_doigt(appui.depart) {
+        if self.la_rangee_tenue_attend() || self.l_interface_tient_le_doigt(appui.depart) {
             return;
         }
         // Un document de la palette a rendu le doigt : son appui a déjà pris.

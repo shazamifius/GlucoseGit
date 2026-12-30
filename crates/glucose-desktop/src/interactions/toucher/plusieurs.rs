@@ -182,6 +182,10 @@ impl GlucoseApp {
     /// Le nœud sous ce point rejoint la sélection, comme un clic avec `Maj` — et le pointeur
     /// revient au doigt qui tient. Sur le vide, rien : un clic y viderait la sélection.
     fn ajouter_a_la_selection(&mut self, ici: (f64, f64)) {
+        // Un nœud passe sous la bande du haut : le clic y presserait l'icône, pas lui (🐞 518).
+        if self.un_morceau_sous(ici) {
+            return;
+        }
         let vue = self.store.viewport();
         let (wx, wy) = vue.vers_le_monde((ici.0, ici.1));
         // Devant le passé, le clic y cherche lui-même.
