@@ -118,5 +118,50 @@
    "--",
    "bug_483"
   ]
+ },
+ {
+  "nom": "483 — l'image qui attendait part à la carte perdue",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "        let suit = (self.presenter.as_mut()).is_none_or(|p| p.suit());\n",
+  "apres": "        let deja = self.la_carte_est_perdue();\n        let suit = (self.presenter.as_mut()).is_none_or(|p| p.suit());\n        if !deja {\n            return suit;\n        }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483_la_carte_perdue"
+  ]
+ },
+ {
+  "nom": "483 — un tampon détruit ferme Glucose",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "            let Ok(mut vue) = tranche.get_mapped_range_mut() else {\n                self.perdue.store(true, Ordering::Release);\n                return;\n            };",
+  "apres": "            let mut vue = tranche.get_mapped_range_mut().expect(\"projeté\");",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483_une_carte_perdue_au"
+  ]
+ },
+ {
+  "nom": "483 — une carte perdue garde des travaux à attendre",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "        if self.perdue() {\n            self.confie.clear();\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483_une_carte_perdue_au"
+  ]
  }
 ]

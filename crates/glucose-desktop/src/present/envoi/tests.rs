@@ -168,3 +168,36 @@ fn bug_483_une_carte_perdue_ne_ferme_pas_glucose() {
     }
     assert_eq!(demandes.get(), 1, "perdue, elle ne s'attend plus");
 }
+
+/// 🐞 483 : la carte se perd au milieu d'une image, avant ou après qu'on l'apprenne. Ce qui devait encore y partir ne part pas.
+#[test]
+fn bug_483_une_carte_perdue_au_milieu_d_une_image_ne_ferme_pas_glucose() {
+    let taille = (16, 16);
+    let octets = motif(taille, 1);
+    for deja_dite in [false, true] {
+        let Some((peripherique, file)) = banc_gpu::carte() else {
+            eprintln!("aucune carte graphique : test saute");
+            return;
+        };
+        let cible = texture(&peripherique, taille);
+        let mut envoi = Envoi::nouveau(&peripherique, &file);
+        for tour in 0..4 {
+            if tour == 2 {
+                peripherique.destroy();
+                envoi
+                    .perdue
+                    .store(deja_dite, std::sync::atomic::Ordering::Release);
+            }
+            envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+            envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+            envoi.soumettre(None);
+        }
+        assert!(envoi.perdue() && envoi.confie.len() <= 2);
+        let attendue = std::cell::Cell::new(false);
+        assert!(envoi.suit_par(1, |_, _| {
+            attendue.set(true);
+            Ok(wgpu::PollStatus::QueueEmpty)
+        }));
+        assert!(!attendue.get(), "perdue, elle ne s'attend plus");
+    }
+}

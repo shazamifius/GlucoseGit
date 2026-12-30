@@ -107,8 +107,8 @@
  {
   "nom": "483 — perdue, elle s'attend encore",
   "fichier": "crates/glucose-desktop/src/present/envoi.rs",
-  "avant": " && !self.perdue() {",
-  "apres": " {",
+  "avant": "        if self.perdue() {\n            self.copies = None;\n            return;\n        }\n",
+  "apres": "",
   "cmd": [
    "cargo",
    "test",

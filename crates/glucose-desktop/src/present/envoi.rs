@@ -109,6 +109,9 @@ impl Envoi {
         ) -> Result<wgpu::PollStatus, wgpu::PollError>,
     ) -> bool {
         // Dans un navigateur, rien n'attend la carte : il rythme les images lui-même.
+        if self.perdue() {
+            self.confie.clear();
+        }
         while self.confie.len() >= combien.max(1) && !cfg!(target_arch = "wasm32") {
             let Some(travail) = self.confie.front().cloned() else {
                 break;
@@ -132,6 +135,9 @@ impl Envoi {
     /// Une copie de tampon vers texture exige des rangées alignées sur 256 octets : elles le
     /// sont dans le tampon de transfert, qui les reçoit une par une. La source, elle, garde les
     /// siennes — une couche de 2 160 pixels a des rangées de 8 640 octets.
+    ///
+    /// **Une carte perdue n'en reçoit plus rien** : ses tampons sont détruits avec elle, et `wgpu` ne les ouvre plus. Elle se perd
+    /// quand elle veut, au milieu d'une image aussi.
     pub fn texture(
         &mut self,
         cible: &wgpu::Texture,
@@ -144,6 +150,9 @@ impl Envoi {
         let Some(total) = wgpu::BufferSize::new(u64::from(aligne) * u64::from(hauteur)) else {
             return;
         };
+        if self.perdue() {
+            return;
+        }
         let copies = self.copies.get_or_insert_with(|| {
             self.peripherique
                 .create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -153,10 +162,10 @@ impl Envoi {
         let tranche = self.tapis.allocate(total, DEBUT_D_UN_TEXEL);
         {
             // La vue se rend avant la commande : une tranche projetée ne se copie pas.
-            let mut vue = tranche.get_mapped_range_mut().expect(
-                "le tapis ne rend que des tranches de tampons projetés en écriture : il les crée \
-                 projetés, et ne les reprend qu'une fois projetés de nouveau",
-            );
+            let Ok(mut vue) = tranche.get_mapped_range_mut() else {
+                self.perdue.store(true, Ordering::Release);
+                return;
+            };
             let (rang, aligne) = (rang as usize, aligne as usize);
             for y in 0..hauteur as usize {
                 let depart = y * rang_source;
@@ -206,6 +215,10 @@ impl Envoi {
     /// soumission : chacune réveille le pilote de la carte, et sur un téléphone ce réveil se compte
     /// en millisecondes. Les tampons reviennent d'eux-mêmes quand la carte les a lus.
     pub fn soumettre(&mut self, image: Option<wgpu::CommandBuffer>) {
+        if self.perdue() {
+            self.copies = None;
+            return;
+        }
         let copies = self.copies.take().map(|copies| {
             self.tapis.finish_and_recall_on_submit(&copies);
             copies.finish()
@@ -213,7 +226,7 @@ impl Envoi {
         self.perdre_si_demande();
         if copies.is_some() || image.is_some() {
             let travail = self.file.submit(copies.into_iter().chain(image));
-            if !cfg!(target_arch = "wasm32") && !self.perdue() {
+            if !cfg!(target_arch = "wasm32") {
                 self.confie.push_back(travail);
             }
         }

@@ -296,6 +296,44 @@ fn bug_483_une_carte_perdue_laisse_la_place_au_processeur() {
     assert!(source.contains("(w, h), self.lancement.sans_carte)?"));
 }
 
+/// Une présentation dont la carte se perd pendant qu'on l'attend.
+struct SePerd(bool);
+
+impl crate::present::Presenter for SePerd {
+    fn resize(
+        &mut self,
+        _: std::num::NonZeroU32,
+        _: std::num::NonZeroU32,
+    ) -> crate::error::DesktopResult<()> {
+        Ok(())
+    }
+    fn present(
+        &mut self,
+        _: &tiny_skia::Pixmap,
+    ) -> crate::error::DesktopResult<crate::present::Issue> {
+        panic!("plus rien ne lui part")
+    }
+    fn suit(&mut self) -> bool {
+        self.0 = true;
+        true
+    }
+    fn perdue(&self) -> bool {
+        self.0
+    }
+    fn nom(&self) -> &'static str {
+        "se perd"
+    }
+}
+
+/// 🐞 483 : perdue pendant l'attente, l'image qui attendait se passe déjà d'elle.
+#[test]
+fn bug_483_la_carte_perdue_en_l_attendant_ne_recoit_pas_cette_image() {
+    let mut app = GlucoseApp::new();
+    app.presenter = Some(Box::new(SePerd(false)));
+    assert!(app.la_carte_suit());
+    assert!(app.presenter.is_none() && app.lancement.sans_carte);
+}
+
 /// 🐞 483 : le premier refus se redemande tout de suite ; les suivants attendent, de plus en plus, jamais plus d'une seconde ; une image
 /// montrée remet tout à zéro.
 #[test]
