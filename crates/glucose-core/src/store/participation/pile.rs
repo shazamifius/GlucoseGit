@@ -1,8 +1,9 @@
 //! **Ma pile sur un canevas partagé** : ce qui défait mes gestes, et ce qui refait ce que j'ai défait.
 
 use super::mes_mots::avec_les_mots_d_ici;
-use super::{doubles, portes, suites, Participation};
-use crate::store::journal::partage::GestePartage;
+use super::{doubles, manquees, portes, suites, Participation};
+use crate::store::journal::noms_morts::NomsMorts;
+use crate::store::journal::partage::{EditionPartagee, GestePartage};
 use crate::store::journal::portes_ouvertes::Porte;
 use crate::store::journal::reste_ici::tableaux_d_ici;
 use crate::store::journal::{Etiquette, Main, Signer};
@@ -12,18 +13,51 @@ use crate::store::storyboard::rejouer::suites_touchees;
 use crate::store::{Retenue, Store};
 use crate::types::Project;
 
+/// **Un pas de ma pile** : ce qu'il fera, et ce qu'il devra laisser à son retour.
+#[derive(Debug, Clone, Default)]
+pub(in crate::store) struct Pas {
+    geste: GestePartage,
+    /// **Ce que le pas d'avant n'a pas pu faire**, sa cible retirée par un autre (🐞 464). Ce pas-ci ne le touche pas — il
+    /// ne refait que ce qui a été défait —, mais son retour le retente : un geste fini de défaire l'est en entier.
+    reste: Vec<EditionPartagee>,
+}
+
+impl From<GestePartage> for Pas {
+    fn from(geste: GestePartage) -> Self {
+        let reste = Vec::new();
+        Self { geste, reste }
+    }
+}
+
 impl Participation {
+    /// Les noms que ce pas ne rendra pas.
+    fn morts_pour(&self, le_pas: &Pas, project: &Project, appareil: &str) -> NomsMorts {
+        // Les noms que mes lettres en route tuent ne reviennent pas davantage. Une reprise ne tue le sien qu'à son retour : d'ici là,
+        // ce pas l'attend.
+        let mut morts = self.morts.clone();
+        for (.., part) in (self.en_attente.iter()).filter(|(_, _, geste, _)| geste.is_some()) {
+            morts.apprendre(part);
+        }
+        // Le rideau d'un autre appareil, qui n'est plus là, ne se rend pas ; le reste du pas, si.
+        for nom in ouverts_dits(&le_pas.geste, true) {
+            if !ouvert_par(nom, appareil) && project.boards.iter().all(|b| b.id != nom) {
+                morts.tenir_pour_mort(nom);
+            }
+        }
+        morts
+    }
+
     /// Ce qui défait mon geste entre dans la pile — fondu dans le sommet s'il est un pas de la même
     /// saisie (FONDRE-145, fiche 145) : on défait alors le dernier pas d'abord, son inverse devant.
     pub(super) fn empiler(&mut self, inverse: GestePartage, etiquette: Option<Etiquette>) {
         let meme = etiquette.is_some_and(|e| e.suit(self.sommet));
         match self.defaire.last_mut().filter(|_| meme) {
             Some(sommet) => {
-                let anciens = std::mem::replace(&mut sommet.editions, inverse.editions);
-                sommet.editions.extend(anciens);
+                let anciens = std::mem::replace(&mut sommet.geste.editions, inverse.editions);
+                sommet.geste.editions.extend(anciens);
             }
             None => {
-                self.defaire.push(inverse);
+                self.defaire.push(inverse.into());
                 self.sommet = etiquette;
             }
         }
@@ -36,7 +70,7 @@ impl Participation {
             true => &mut self.defaire,
             false => &mut self.refaire,
         };
-        if let Some(k) = pile.iter().rposition(est) {
+        if let Some(k) = pile.iter().rposition(|p| est(&p.geste)) {
             pile.remove(k);
             self.sommet = None;
         }
@@ -47,29 +81,25 @@ impl Participation {
         if neuf.editions.is_empty() {
             return self.oublier_ce_pas(|g| g == ancien, true);
         }
-        if let Some(pas) = self.defaire.iter_mut().rfind(|g| *g == ancien) {
-            *pas = neuf;
+        if let Some(pas) = self.defaire.iter_mut().rfind(|p| p.geste == *ancien) {
+            pas.geste = neuf;
         }
     }
 
     /// Chaque rideau que ma pile garde prend le nom neuf (`journal/signataires.rs`).
     pub(in crate::store) fn signer_les_rideaux(&mut self, signer: Signer<'_>) {
-        for geste in self.defaire.iter_mut().chain(&mut self.refaire) {
-            geste.signer_les_rideaux(signer);
+        for pas in self.defaire.iter_mut().chain(&mut self.refaire) {
+            pas.geste.signer_les_rideaux(signer);
         }
     }
 
     /// Ce que je pouvais refaire, pris avant un geste qui ne doit rien effacer.
-    pub(in crate::store) fn prendre_le_refaisable(&mut self) -> Vec<GestePartage> {
+    pub(in crate::store) fn prendre_le_refaisable(&mut self) -> Vec<Pas> {
         std::mem::take(&mut self.refaire)
     }
 
     /// Le geste du sommet, parti, sort de ma pile ; ce que je pouvais refaire revient.
-    pub(in crate::store) fn sortir_de_la_pile(
-        &mut self,
-        ecrit: bool,
-        refaisable: Vec<GestePartage>,
-    ) {
+    pub(in crate::store) fn sortir_de_la_pile(&mut self, ecrit: bool, refaisable: Vec<Pas>) {
         if ecrit {
             self.defaire.pop();
             self.sommet = None;
@@ -100,23 +130,25 @@ impl Store {
         if self.journal.is_open() {
             return false;
         }
-        while let Some(geste) = self.prendre_un_pas(en_arriere) {
-            let ouverture = referme(&geste).filter(|_| en_arriere).map(str::to_string);
+        while let Some(pas) = self.prendre_un_pas(en_arriere) {
+            let ouverture = referme(&pas.geste)
+                .filter(|_| en_arriere)
+                .map(str::to_string);
             let Some(ouvert) = ouverture else {
-                return self.rejouer_un_pas(geste, en_arriere);
+                return self.rejouer_un_pas(pas, en_arriere);
             };
             // **Défaire une ouverture demande sa reprise.** Son pas reste au sommet tant qu'il est ouvert : c'est lui qui
             // empêche `Ctrl+Z` de rendre dans un rideau ouvert un mot effacé pendant qu'il était fermé. Fermé, il ne défait
             // plus rien, et ne se refait pas : rouvrir est une décision, pas un pas de pile.
             if self.mon_rideau(&ouvert).is_some() {
-                self.rendre_un_pas(geste, true);
+                self.rendre_un_pas(pas, true);
                 return self.reprendre_mon_rideau(&ouvert);
             }
         }
         false
     }
 
-    fn prendre_un_pas(&mut self, en_arriere: bool) -> Option<GestePartage> {
+    fn prendre_un_pas(&mut self, en_arriere: bool) -> Option<Pas> {
         let p = self.partage.as_mut()?;
         let pile = if en_arriere {
             &mut p.defaire
@@ -129,7 +161,7 @@ impl Store {
     }
 
     /// Ce pas revient au sommet de sa pile.
-    fn rendre_un_pas(&mut self, pas: GestePartage, en_arriere: bool) {
+    fn rendre_un_pas(&mut self, pas: Pas, en_arriere: bool) {
         if let Some(p) = self.partage.as_mut() {
             match en_arriere {
                 true => p.defaire.push(pas),
@@ -139,7 +171,7 @@ impl Store {
     }
 
     /// Un pas ordinaire : par le nom que mes rideaux portent aujourd'hui, sans rien rendre sous un nom mort.
-    fn rejouer_un_pas(&mut self, geste: GestePartage, en_arriere: bool) -> bool {
+    fn rejouer_un_pas(&mut self, le_pas: Pas, en_arriere: bool) -> bool {
         let Store {
             partage: Some(p),
             project,
@@ -149,24 +181,13 @@ impl Store {
         else {
             return false;
         };
-        // Les noms que mes lettres en route tuent ne reviennent pas davantage. Une reprise ne tue le sien qu'à son retour : d'ici là,
-        // ce pas l'attend.
-        let mut morts = p.morts.clone();
-        for (.., part) in (p.en_attente.iter()).filter(|(_, _, geste, _)| geste.is_some()) {
-            morts.apprendre(part);
-        }
-        // Le rideau d'un autre appareil, qui n'est plus là, ne se rend pas ; le reste du pas, si.
-        for nom in ouverts_dits(&geste, true) {
-            if !ouvert_par(nom, appareil) && project.boards.iter().all(|b| b.id != nom) {
-                morts.tenir_pour_mort(nom);
-            }
-        }
-        let le_pas = geste.clone();
-        let geste = morts.trier(&au_present(geste, project, appareil));
+        let morts = p.morts_pour(&le_pas, project, appareil);
+        let geste = morts.trier(&au_present(le_pas.geste.clone(), project, appareil));
         let geste = doubles::sans_les_revenants(geste, project);
         let geste = avec_les_mots_d_ici(geste, project);
         let mut portes = portes::portes_de(project);
         let droites = suites::droites(project, &geste);
+        let absentes = manquees::manquees(&geste, project);
         let mut realisee = geste.appliquer(project).realisee;
         suites::tenir_les_suites(project, &droites, (&geste, &mut realisee));
         // Ce qu'il retire peut porter aujourd'hui le rideau d'un autre : c'est le pas réalisé qui le dit, pas celui d'alors.
@@ -193,10 +214,16 @@ impl Store {
         else {
             return false;
         };
-        p.rangements.suivre_la_pile(&le_pas, en_arriere);
-        p.etalements.suivre_la_pile(&le_pas);
+        p.rangements.suivre_la_pile(&le_pas.geste, en_arriere);
+        p.etalements.suivre_la_pile(&le_pas.geste);
         let fait = realisee.a_partager(project);
-        let retour = portes::avec_ses_portes(&fait, &geste).inverse();
+        let mut geste_du_retour = portes::avec_ses_portes(&fait, &geste).inverse();
+        geste_du_retour.editions.extend(le_pas.reste);
+        let retour = Pas {
+            geste: geste_du_retour,
+            // Une cible que ce pas a posée lui-même n'a pas manqué.
+            reste: manquees::manquees(&absentes, project).editions,
+        };
         if en_arriere {
             p.refaire.push(retour);
         } else {
@@ -228,9 +255,10 @@ impl Store {
     }
 
     /// Ce qui défait mes `n` derniers gestes sur ce canevas partagé ; aucune réponse s'il ne l'est pas.
-    pub(in crate::store) fn mes_gestes_partages(&self, n: usize) -> Option<&[GestePartage]> {
+    pub(in crate::store) fn mes_gestes_partages(&self, n: usize) -> Option<Vec<&GestePartage>> {
         let pile = &self.partage.as_ref()?.defaire;
-        Some(&pile[pile.len().saturating_sub(n)..])
+        let miens = &pile[pile.len().saturating_sub(n)..];
+        Some(miens.iter().map(|p| &p.geste).collect())
     }
 
     /// Combien de mes gestes je peux défaire, et refaire, sur ce canevas partagé.

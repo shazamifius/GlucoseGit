@@ -18,7 +18,7 @@ impl Store {
     pub(super) fn poses_expres(&self, rang: u64, deplaces: Vec<String>) -> HashSet<String> {
         let depuis = self.rang_d_annulation().saturating_sub(rang) as usize;
         let expres = |id: &String| match self.mes_gestes_partages(depuis) {
-            Some(gestes) => expres_par_le_nom(gestes, id),
+            Some(gestes) => expres_par_le_nom(&gestes, id),
             None => expres_par_le_rang(self.journal.derniers(depuis), &self.project, id),
         };
         deplaces.into_iter().filter(expres).collect()
@@ -33,7 +33,7 @@ impl Store {
         let depuis = self.rang_d_annulation().saturating_sub(rang) as usize;
         let agrandi = |(m, porte): (String, HashSet<String>)| {
             let marges = match self.mes_gestes_partages(depuis) {
-                Some(gestes) => agrandi_par_le_nom(gestes, &m, porte),
+                Some(gestes) => agrandi_par_le_nom(&gestes, &m, porte),
                 None => {
                     agrandi_par_le_rang(self.journal.derniers(depuis), &self.project, &m, porte)
                 }
@@ -61,7 +61,7 @@ fn expres_par_le_rang(gestes: &[Transaction], projet: &Project, id: &str) -> boo
     }))
 }
 
-fn expres_par_le_nom(gestes: &[GestePartage], id: &str) -> bool {
+fn expres_par_le_nom(gestes: &[&GestePartage], id: &str) -> bool {
     juger(gestes.iter().map(|g| {
         let que_des_places = g.editions.iter().all(|e| match e {
             EditionPartagee::Telle(e) => une_place(e),
@@ -178,7 +178,7 @@ fn agrandi_par_le_rang(
     })
 }
 
-fn agrandi_par_le_nom(gestes: &[GestePartage], m: &str, mut porte: HashSet<String>) -> Marges {
+fn agrandi_par_le_nom(gestes: &[&GestePartage], m: &str, mut porte: HashSet<String>) -> Marges {
     let telles = |g: &GestePartage| -> Vec<Edit> {
         let telle = |e: &EditionPartagee| match e {
             EditionPartagee::Telle(e) => Some(e.clone()),
@@ -190,7 +190,7 @@ fn agrandi_par_le_nom(gestes: &[GestePartage], m: &str, mut porte: HashSet<Strin
         porte.extend(telles(g).iter().flat_map(|e| nomme_dedans(e, m)));
     }
     let intact = |g: &&GestePartage| !porte.iter().any(|id| le_touche(g, id));
-    (gestes.iter().filter(intact))
+    (gestes.iter().copied().filter(intact))
         .flat_map(telles)
         // Cette pile garde de quoi défaire : ce qu'elle rétrécirait a grandi.
         .map(|e| agrandit(&e, m).map(|c| -c))

@@ -35,10 +35,12 @@ mod emportes;
 pub(super) use emportes::Emportes;
 mod etalements;
 mod file;
+mod manquees;
 pub(super) mod mes_mots;
 mod onglets_perdus;
 pub use onglets_perdus::OngletPerdu;
 mod pile;
+use pile::Pas;
 pub(super) mod portes;
 pub use portes::PortesVues;
 mod rangements;
@@ -122,8 +124,8 @@ pub struct Participation {
     realises: HashMap<String, GestePartage>,
     sortants: Vec<Sortant>,
     /// Ce qui défait mes gestes, et ce qui refait ce que j'ai défait — par le nom.
-    defaire: Vec<GestePartage>,
-    refaire: Vec<GestePartage>,
+    defaire: Vec<Pas>,
+    refaire: Vec<Pas>,
     /// L'étiquette du sommet de `defaire` (FONDRE-145).
     sommet: Option<Etiquette>,
     arrivees: VecDeque<Arrivee>,

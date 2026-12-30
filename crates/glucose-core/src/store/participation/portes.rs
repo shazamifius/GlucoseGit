@@ -34,7 +34,7 @@ fn porte_voulue(e: &EditionPartagee) -> Option<(&str, &Annotation)> {
 }
 
 /// La membrane d'un rideau que cette édition pose **ou retire** : ce qu'elle retire, son inverse le pose.
-fn porte_touchee(e: &EditionPartagee) -> Option<&str> {
+pub(super) fn porte_touchee(e: &EditionPartagee) -> Option<&str> {
     let EditionPartagee::Telle(Edit::Annotation { slot, .. }) = e else {
         return None;
     };

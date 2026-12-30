@@ -223,8 +223,8 @@
  {
   "nom": "le pas de l'ouverture se perd sans réseau",
   "fichier": "crates/glucose-core/src/store/participation/pile.rs",
-  "avant": "                self.rendre_un_pas(geste, true);\n",
-  "apres": "                let _ = &geste;\n",
+  "avant": "                self.rendre_un_pas(pas, true);\n",
+  "apres": "                let _ = &pas;\n",
   "cmd": [
    "cargo",
    "test",

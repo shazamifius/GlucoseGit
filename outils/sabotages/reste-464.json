@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "464 — la part manquée se perd",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
+  "avant": "            reste: manquees::manquees(&absentes, project).editions,\n",
+  "apres": "            reste: { let _ = &absentes; Vec::new() },\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_464"
+  ]
+ },
+ {
+  "nom": "464 — le retour ne la retente pas",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
+  "avant": "        geste_du_retour.editions.extend(le_pas.reste);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_464"
+  ]
+ },
+ {
+  "nom": "464 — un déplacement garde toute sa part",
+  "fichier": "crates/glucose-core/src/store/participation/manquees.rs",
+  "avant": "            let absents = noms.iter().filter(|n| !la.contains(n.as_str()));",
+  "apres": "            let absents = noms.iter().filter(|n| !la.is_empty() || !n.is_empty());",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_464"
+  ]
+ }
+]

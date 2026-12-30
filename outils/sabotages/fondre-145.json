@@ -154,8 +154,8 @@
  {
   "nom": "FONDRE-145 partagé — l'inverse neuf derrière",
   "fichier": "crates/glucose-core/src/store/participation/pile.rs",
-  "avant": "sommet.editions.extend(anciens);",
-  "apres": "sommet.editions.splice(0..0, anciens);",
+  "avant": "sommet.geste.editions.extend(anciens);",
+  "apres": "sommet.geste.editions.splice(0..0, anciens);",
   "cmd": [
    "bash",
    "outils/borne.sh",
