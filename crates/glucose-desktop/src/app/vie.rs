@@ -444,6 +444,28 @@ pub(crate) mod tests {
         );
     }
 
+    /// **🐞 458 : derrière, « à la prochaine image » n'attend rien**, quelle que soit la raison — une vignette au chantier, un
+    /// message qui s'efface. Un délai compté tient, et le retour reprend tout.
+    #[test]
+    fn bug_458_derriere_ce_qui_attend_une_image_ne_reveille_pas() {
+        let mut app = GlucoseApp::new();
+        app.presenter = Some(Box::new(Inachevee(true)));
+        let forme = crate::renderer::photo::Forme::posee(0.0, 0.0, 32.0, 32.0);
+        for _ in 0..2 {
+            let vignettes = &mut app.renderer.magasin.vignettes;
+            vignettes.ouvrir();
+            vignettes.pour("n", "photo.png", forme, 1024.0);
+            vignettes.fermer();
+        }
+        assert_eq!(app.prochain_reveil(), Some(0), "devant, la suite");
+        app.suspendre();
+        assert_eq!(app.renderer.magasin.vignettes.en_chantier(), 1, "due");
+        assert_eq!(app.prochain_reveil(), None, "derrière, rien");
+        app.dock_manager.pomodoro.running = true;
+        let compte = app.prochain_reveil();
+        assert!(compte.is_some_and(|ms| ms > 0), "{compte:?}");
+    }
+
     /// **winit sous Android en pause**, tel que ses sources le disent (fiche 377) : une attente
     /// finit sur un réveil — une image demandée, un délai échu, ou ce qui vient de dehors — et
     /// le réveil est jeté ; un délai échu fait un tour, une attente nulle aussi. Un tour, c'est

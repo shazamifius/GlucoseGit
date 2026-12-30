@@ -160,6 +160,37 @@ fn test_une_photo_disparue_quitte_le_chantier() {
     assert_eq!(v.en_chantier(), 0, "le chantier sans source est abandonne");
 }
 
+/// **Un niveau perdu ne tient pas le chantier** (🐞 458) : sa vignette en sort, celle d'à côté se fait, et plus rien ne demande
+/// d'image. Le niveau revenu, l'image qui le montre remet la vignette au chantier.
+#[test]
+fn bug_458_un_niveau_perdu_n_attend_pas_au_chantier() {
+    let entiere = Pyramide::nouvelle(bicolore(256, 256));
+    let perdue = Pyramide::depuis_apercu(entiere.apercu(2).expect("un aperçu")).expect("reprise");
+    let forme = Forme::posee(0.0, 0.0, 256.0, 256.0);
+    let mut v = Vignettes::new();
+    let image = |v: &mut Vignettes, grande: &Pyramide| {
+        v.ouvrir();
+        v.pour("grande", "perdue.png", forme, 9000.0);
+        v.pour("autre", "la.png", forme, 10.0);
+        v.fermer();
+        v.avancer_le_chantier(Duration::from_secs(3600), |src| {
+            Some(if src == "perdue.png" {
+                grande
+            } else {
+                &entiere
+            })
+        })
+    };
+    image(&mut v, &perdue);
+    assert_eq!(image(&mut v, &perdue), 1, "celle d'à côté se fait");
+    for _ in 0..3 {
+        assert_eq!(v.en_chantier(), 0, "personne n'attend");
+        assert_eq!(image(&mut v, &perdue), 0);
+    }
+    assert_eq!(image(&mut v, &entiere), 1, "le niveau revenu, elle se fait");
+    assert_eq!(v.en_chantier(), 0);
+}
+
 /// La deuxième demande consécutive de la même forme la construit, et les suivantes la
 /// réutilisent sans rien refaire.
 #[test]

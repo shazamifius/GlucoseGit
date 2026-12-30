@@ -361,11 +361,7 @@ impl Vignettes {
                 // La photo a quitté le cache : sa vignette n'a plus d'objet. Il faut retirer
                 // la demande ELLE-MÊME, et pas seulement le chantier ouvert — sans quoi le
                 // tour suivant rouvrirait exactement le même, sans fin.
-                let noeud = std::mem::take(&mut chantier.noeud);
-                self.en_cours = None;
-                if let Some(e) = self.par_noeud.get_mut(&noeud) {
-                    e.en_chantier = None;
-                }
+                self.renoncer();
                 continue;
             };
 
@@ -382,11 +378,13 @@ impl Vignettes {
 
             let t = Instant::now();
             let fin = chantier.ligne + combien;
-            // Le niveau qu'il faut n'est pas tenu (ETAGES-1) : le lire l'a redemandé, et le
-            // chantier reprendra quand il sera revenu. Le bâtir sur un autre y figerait un
-            // flou ou un crénelage pour toutes les images qui s'en serviront.
+            // Le niveau qu'il faut n'est pas tenu (ETAGES-1) : le lire l'a redemandé. Le bâtir sur un autre y figerait un flou
+            // ou un crénelage pour toutes les images qui s'en serviront. Il sort du chantier, qui passe au suivant : resté là,
+            // il en demandait une image après l'autre tant que le niveau ne revenait pas, sans fin faute de mémoire (🐞 458).
+            // Le niveau revenu fait une image, et la forme qui s'y répète le remet.
             if !pyramide.rendre_bande(chantier.forme, &mut chantier.vignette, chantier.ligne, fin) {
-                break;
+                self.renoncer();
+                continue;
             }
             let passees = t.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64;
             chantier.ligne = fin;
@@ -413,6 +411,14 @@ impl Vignettes {
             }
         }
         sorties
+    }
+
+    /// Le chantier ouvert ne se finira pas : son nœud cesse de l'attendre.
+    fn renoncer(&mut self) {
+        let laisse = self.en_cours.take();
+        if let Some(e) = laisse.and_then(|c| self.par_noeud.get_mut(&c.noeud)) {
+            e.en_chantier = None;
+        }
     }
 
     /// Ouvre le chantier du nœud dont on voit la plus grande surface. Faux s'il n'y a rien.

@@ -28,17 +28,19 @@
   ]
  },
  {
-  "nom": "la netteté attend encore sans surface (un délai à chaque tour : la boucle tourne seule)",
+  "nom": "🐞 142, 458 : derrière, « à la prochaine image » réveille quand même (la boucle tourne seule)",
   "fichier": "crates/glucose-desktop/src/app/reveil.rs",
-  "avant": "        if self.en_arriere_plan() {\n            return None;\n        }\n",
-  "apres": "",
+  "avant": ".filter(|ms| *ms > 0 || !derriere)",
+  "apres": ".filter(|_| !derriere || derriere)",
   "cmd": [
    "cargo",
    "test",
    "-p",
    "glucose-desktop",
    "--lib",
-   "test_142"
+   "--",
+   "test_142",
+   "bug_458"
   ]
  },
  {
@@ -53,6 +55,36 @@
    "glucose-desktop",
    "--lib",
    "test_142"
+  ]
+ },
+ {
+  "nom": "🐞 458 : derrière, un délai compté se perd aussi",
+  "fichier": "crates/glucose-desktop/src/app/reveil.rs",
+  "avant": ".filter(|ms| *ms > 0 || !derriere)",
+  "apres": ".filter(|_| !derriere)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_458"
+  ]
+ },
+ {
+  "nom": "🐞 458 : un niveau perdu arrête le chantier, comme avant",
+  "fichier": "crates/glucose-desktop/src/renderer/vignette.rs",
+  "avant": "                self.renoncer();\n                continue;\n            }\n            let passees",
+  "apres": "                break;\n            }\n            let passees",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_458"
   ]
  }
 ]

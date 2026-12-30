@@ -243,6 +243,12 @@ impl GlucoseApp {
     /// a tiré une conclusion que rien n'établissait. Une raison compte désormais si elle a
     /// franchi la seule porte par où l'on demande une image, `demander_une_image`, pendant qu'on
     /// l'interrogeait.
+    ///
+    /// # Derrière une autre application, « à la prochaine image » n'attend rien
+    ///
+    /// Zéro le dit ([`Self::animation_interval_ms`]). Sans surface, aucune image ne vient et le retour repeint tout : la boucle
+    /// tournait alors chaque milliseconde, pour un message, un GIF, une vignette (🐞 142, 458). Un délai compté, lui, tient : un
+    /// enregistrement à réessayer se réessaie.
     pub(crate) fn prochain_reveil(&mut self) -> Option<u64> {
         type Attente = fn(&mut GlucoseApp) -> Option<u64>;
         // Chaque raison et ce qui dit ce qu'elle attend, ensemble : deux listes accordées par
@@ -275,9 +281,10 @@ impl GlucoseApp {
             (Raison::Nettete, Self::attente_de_la_nettete),
         ];
         let (mut masque, mut plus_proche) = (0u16, None::<u64>);
+        let derriere = self.en_arriere_plan();
         for (raison, attente) in attentes {
             let avant = self.provenance.demandes();
-            let delai = attente(self);
+            let delai = attente(self).filter(|ms| *ms > 0 || !derriere);
             if self.provenance.demandes() != avant {
                 masque |= raison.bit();
             }
@@ -315,10 +322,6 @@ impl GlucoseApp {
     /// Chacun finit de lui-même — un geste fini ne recommence pas, le facteur ne fait que
     /// descendre, la cascade rend au moins une texture par image — : le repos reste à zéro.
     fn attente_de_la_nettete(&mut self) -> Option<u64> {
-        // Sans surface, aucune image n'est à finir : le retour repeint tout (🐞 142, fiche 378).
-        if self.en_arriere_plan() {
-            return None;
-        }
         let arret_a_montrer = self.elan.bouge() && !self.elan.en_cours();
         let finesse_a_rendre = self.resolution.reduite() && !self.la_vue_bouge();
         if finesse_a_rendre {
