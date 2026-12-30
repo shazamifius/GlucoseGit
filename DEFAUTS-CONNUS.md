@@ -108,6 +108,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
   *En attendant* : refaites ce geste une fois relié.
 - **Un lecteur d'écran ne lit rien de Glucose.** Une personne aveugle ne peut pas s'en servir.
   *En attendant* : l'export en Markdown (`Ctrl+E`, un nom en `.md`) donne les textes d'un tableau à un lecteur d'écran.
+- **L'arabe, l'hébreu, le chinois, le japonais et le coréen ne s'affichent pas.** Leurs lettres deviennent des carrés, ou se
+  suivent mal. Le texte, lui, est entier : il s'enregistre, se copie et se cherche.
+  *En attendant* : pour le lire, copiez-le dans une autre application.
 - **Derrière un réseau d'entreprise qui ouvre le chiffrement pour l'inspecter, rien ne passe.** Sur Mac et
   Android : ni partage, ni IA du nuage, ni mise à jour. Glucose refuse la connexion. Sous Linux, il demande s'il faut
   croire le certificat de l'entreprise.

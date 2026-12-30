@@ -3,7 +3,7 @@
 Cette page décrit un document Glucose assez précisément pour le relire **sans notre code**. Si Glucose s'arrêtait
 demain, elle suffirait à retrouver vos textes, vos images, leurs places et leurs liens.
 
-*Conteneur 2 à 4, schéma 1 à 16. Vérifiée sur le code du 26 décembre 2026.*
+*Conteneur 2 à 4, schéma 1 à 16. Vérifiée sur le code du 30 décembre 2026.*
 
 À côté : [`exemple.glucose`](outils/format/exemple.glucose), un petit document écrit par Glucose, et
 [`lire_glucose.py`](outils/format/lire_glucose.py), un lecteur en Python écrit d'après cette page seule. Il n'a besoin que de
@@ -60,6 +60,13 @@ CONTENUS, à la suite
 ```
 
 Une nature inconnue se saute. **La base finit** là où finit la section qui va le plus loin : la queue commence là.
+
+* **Il faut un manifeste et un document** ; sans l'un des deux, refusez. En double, le premier de la table compte. De deux images de
+  même empreinte, la dernière.
+* L'ordre des lignes ne dit rien d'autre. Des octets entre deux contenus ne sont à personne.
+* **L'empreinte est celle du contenu seul.** Fausse sur le manifeste ou le document, refusez ; sur une image, dites-la manquante.
+* **Pour écrire** : un manifeste, un document, une section par image différente ; les contenus à la suite, dans l'ordre de la table,
+  sans trou ni recouvrement ; les zéros à zéro. Une base écrite autrement peut être refusée.
 
 **Refusez** un conteneur plus récent que 4, ou un schéma plus récent que 16 : le fichier dit alors des choses que
 cette page ne connaît pas. Refusez aussi un conteneur 2 ou 3 dont le mot suivant n'est pas 0.
@@ -122,12 +129,19 @@ Un octet qui dit une sorte (celle d'une annotation, d'une relation, d'un jalon�
 le remplacez pas par une valeur ordinaire. Dans un geste, l'erreur ne touche que lui, et le rejeu s'arrête là ; ailleurs, Glucose
 refuse le fichier.
 
+Les trois octets « zéros » d'une entrée sont à zéro : autrement, la queue s'arrête là, comme pour une somme fausse.
+
 **Une nature inconnue de 0x80 ou plus se saute** : elle ne change pas le document. Une nature inconnue plus petite
 interdit d'aller plus loin.
 
 **Rejouer** : partir du document de la base ; un **instantané** le remplace entier ; un **geste** applique ses éditions
-dans l'ordre ; une **vue** pose la caméra et les signets de chaque tableau qu'elle nomme, et le tableau actif. Pour aller
+dans l'ordre ; une **vue** pose la caméra et les signets de chaque tableau qu'elle nomme, et le tableau actif. Un tableau
+qu'elle nomme et qui n'existe pas s'ignore. Pour aller
 vite, on part du dernier instantané. Pour l'état d'hier, on s'arrête au geste voulu.
+
+**Un instantané ne remplace que le document**, sa caméra et ses signets compris. Ce que la queue a dit à côté reste : les liens, les
+objets, les auteurs, les notes, les jalons, les largeurs, les noms, l'arrivée. Partir du dernier instantané demande donc de lire quand même
+toute la queue ; on ne saute que l'application des gestes et des vues d'avant lui. Un geste refusé avant lui n'arrête plus rien.
 
 Les **largeurs** disent, pour chaque membrane, la part de l'écran que prennent ses rideaux, telle qu'on l'a tirée : chaque
 entrée les dit toutes, la dernière vaut. Sans elle, c'est la part que dit la fiche du premier rideau. Un auteur déclaré deux
@@ -136,7 +150,8 @@ fois est tel que sa dernière entrée le dit.
 L'**arrivée** dit quand on a rejoint le canevas partagé d'un autre ; la première vaut. Un geste daté de cet instant ou d'avant
 s'est fait avant qu'on arrive : son heure est celle où il a été reçu, pas celle où il s'est fait.
 
-Le **rang du geste** d'une note ou d'un retrait compte les seuls gestes (nature 2), à partir de zéro. Un retrait désigne sa note par
+Le **rang du geste** d'une note ou d'un retrait compte les seuls gestes (nature 2), à partir de zéro. Il les compte tous depuis le début
+du fichier, ceux d'avant un instantané compris. Un retrait désigne sa note par
 son auteur, ce rang et son instant ; le dernier dit si elle est retirée.
 
 Un auteur que rien ne déclare est l'utilisateur, sur un de ses lancements de Glucose. Le nom d'un auteur est ce qu'il a
@@ -189,8 +204,10 @@ Les octets ainsi refaits se lisent comme un `T`, en entier. Un pas de longueur n
 erreur.
 
 **Un déplacement** : `tableau: texte`, `dx: f64`, `dy: f64`, les rangs des images, des annotations et des dossiers
-(trois `[compte]`), puis `[ rang: compte, bouts: u8 ]` pour les flèches dont un seul bout bouge (1 : l'origine, 2 : la
-cible, 3 : les deux). Une flèche citée parmi les annotations bouge entière, ses points de passage compris.
+(trois `[compte]`), puis `[ rang: compte, bouts: u8 ]` pour les flèches dont les bouts suivent un nœud (1 : l'origine, 2 : la
+cible, 3 : les deux). **Leurs points de passage ne bougent pas**, même à 3. Une flèche citée parmi les annotations bouge entière, points de
+passage compris. Les rangs sont ceux d'avant le geste ; un rang hors de sa liste refuse le geste. *(Glucose n'écrit ni 0, ni deux fois le même
+rang ; en lisant, il ignore les autres bits, et applique deux fois ce qui est cité deux fois.)*
 
 ## Le document
 
@@ -281,6 +298,51 @@ anciens), `à relire: oui/non`
 `[ id: texte, nom: texte, couleur: texte, description: texte, rang: i32 ]`, `fourni: oui/non`, `créé: i64`
 
 **domaine** : `id: texte`, `nom: texte`, `couleur: texte`, `icône: texte`, `défini le: i64`
+
+## Ce que ces champs montrent
+
+De quoi redonner au document son allure, et pas seulement ses mots.
+
+**Qui est devant** : du fond vers l'avant, les membranes (la plus grande d'abord), les dossiers, les images, les textes, puis les post-its et les
+flèches ensemble. Entre deux nœuds de même rang, le dernier de la liste est devant.
+
+**Un texte**
+* Son Markdown est le nôtre, court : titres `#`, petit texte `-# `, citations `> `, listes à puces et numérotées, tableaux `|`, trait, code entre
+  ` ``` `, formules `$…$` et `$$…$$` (LaTeX), **gras**, *italique*, ~~barré~~, `code`, `[liens](adresse)`. Le reste n'est pas
+  reconnu : ni HTML, ni image dans le texte, ni case à cocher.
+* **Un retour à la ligne est une ligne neuve**, et non une espace.
+* Sans largeur, 240 unités ; sans hauteur, 48 ; un post-it, 160 sur 120. La hauteur d'un texte n'est qu'un souvenir : Glucose la remesure, et
+  un lecteur le peut aussi.
+* Les lettres font 14 unités. `corps` et `curseur` sont écrits, plus personne ne les lit.
+* Le `fichier d'origine` est un chemin sur le disque de son auteur.
+
+**Une image**
+* Ses octets se trouvent par `source`, la clé. `référence` dit seulement d'où elle vient ; l'adresse web, la page qu'elle montre. Ne suivez ni l'une ni
+  l'autre sans qu'on vous le demande. Son format se lit dans ses premiers octets.
+* **L'orientation que porte la photo (EXIF) s'applique d'abord**, puis le recadrage, puis le retournement de gauche à droite, puis la rotation, autour du
+  centre, dans le sens des aiguilles.
+* `largeur` et `hauteur` sont celles de ce qu'on voit, une fois recadré. La gauche et la droite d'un recadrage sont celles de l'original, même
+  retourné. Les dimensions d'origine sont celles du fichier, en pixels, la photo debout.
+* `ajustement` n'a aucune valeur connue : ignorez-le. `case` vient de la première version de Glucose et ne se montre pas.
+
+**Une flèche**
+* **Le nœud fait foi, pas le point.** Un bout qui nomme un nœud de ce tableau s'arrête à son bord, du côté d'où vient la flèche ; ou à la hauteur du
+  passage, s'il en désigne un. `x`, `y` (ou `x2`, `y2`) ne servent que sans nœud, ou si le nœud n'existe plus.
+* `forme` vaut `curved` pour une courbe ; tout autre mot, ou rien, est une ligne droite, d'un point de passage au suivant.
+* `texte` est écrit sur elle ; `texte long` ne l'est pas. `bloc d'origine`, `bloc cible` et `tableau de la cible` ne se montrent nulle part.
+* **Une citation qui revient plusieurs fois** : celle dont le voisinage ressemble le plus à `avant` et `après` ; à égalité, la plus proche de `début`. Un
+  passage de sorte 0 est une suite de citations séparées par « ‖ ».
+
+**Un rideau** est un canevas de plus dans une membrane : `tableau` le nomme. `replié` et `déplié` sont des parts de l'écran (0,1 et 0,9 sans eux) ; la liste
+est faite de notes. Un rideau « de lui seul » est privé : ne le montrez pas sans le dire.
+
+**`miroir de`** : d'un nœud, il dit de qui il est la copie, et rien ne les tient ensemble : ce que porte le nœud est vrai. D'un dossier, il ouvre le même
+tableau que son modèle.
+
+**Un nom qui ne mène nulle part** (une membrane, un modèle, un domaine, le bout d'une flèche) n'est pas une erreur : gardez-le, et faites comme s'il
+était absent.
+
+**`changé`** ne bouge plus depuis que l'histoire existe, et vaut souvent 0 : l'heure du dernier geste dit quand le document a changé.
 
 ## Lire sans se tromper
 
