@@ -1,0 +1,62 @@
+[
+  {
+    "nom": "632 — une compilation coupée se reprend",
+    "fichier": "outils/borne.sh",
+    "avant": "            -prune -exec rm -rf -- {} +",
+    "apres": "            -prune",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "outils.test_borne.Borne.test_une_compilation_coupee_ne_se_reprend_pas"
+    ]
+  },
+  {
+    "nom": "632 — tuée par la mémoire, elle passe pour finie",
+    "fichier": "outils/borne.sh",
+    "avant": "[ \"$code\" -lt 128 ] && rm",
+    "apres": "rm",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "outils.test_borne.Borne.test_une_compilation_coupee_ne_se_reprend_pas"
+    ]
+  },
+  {
+    "nom": "632 — un échec passe pour une coupure",
+    "fichier": "outils/borne.sh",
+    "avant": "[ \"$code\" -lt 128 ] && rm",
+    "apres": "[ \"$code\" -lt 1 ] && rm",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "outils.test_borne.Borne.test_une_compilation_coupee_ne_se_reprend_pas"
+    ]
+  },
+  {
+    "nom": "632 — les dépendances partent aussi",
+    "fichier": "outils/borne.sh",
+    "avant": "'*/.fingerprint/glucose-*'",
+    "apres": "'*/.fingerprint/*'",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "outils.test_borne.Borne.test_une_compilation_coupee_ne_se_reprend_pas"
+    ]
+  },
+  {
+    "nom": "632 — la marque ne se pose plus",
+    "fichier": "outils/borne.sh",
+    "avant": "cut -c1-160 > \"$coupee\"",
+    "apres": "cut -c1-160 > /dev/null",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "outils.test_borne.Borne.test_une_compilation_coupee_ne_se_reprend_pas"
+    ]
+  }
+]

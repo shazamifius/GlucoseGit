@@ -8,6 +8,7 @@ Lancer : `python3 -m unittest -v test_borne` dans `outils/`.
 """
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -218,6 +219,41 @@ class Borne(unittest.TestCase):
         self.assertEqual(ailleurs().returncode, 0, "sans nos caisses, il change de main")
         os.makedirs(caisse)
         self.assertEqual(self.borner("true").returncode, 75, "et il est à l'autre")
+
+    def test_une_compilation_coupee_ne_se_reprend_pas(self):
+        """Fiche 632 : tuée, une commande laisse nos caisses à moitié écrites ; la suivante les refait. Finie, même en
+        échec, elle les garde ; les dépendances restent toujours."""
+        nos = [self.chemin("target/debug/.fingerprint/glucose-desktop-0123456789abcdef"),
+               self.chemin("target/debug/incremental/glucose_desktop-abc")]
+        autre = self.chemin("target/debug/.fingerprint/wgpu-0123456789abcdef")
+        for d in [*nos, autre]:
+            os.makedirs(d)
+        la = lambda: [os.path.exists(d) for d in nos]
+        self.assertEqual(self.borner("false").returncode, 1)
+        self.borner("true")
+        self.assertEqual(la(), [True, True], "un échec n'est pas une coupure")
+        self.assertGreaterEqual(self.borner("bash", "-c", "kill -KILL $$").returncode, 128)
+        self.assertEqual(la(), [True, True])
+        suite = self.borner("true")
+        self.assertIn("la commande d'avant a été tuée (bash -c kill -KILL $$)", suite.stderr)
+        self.assertEqual(la(), [False, False], "tuée par la mémoire")
+        self.assertTrue(os.path.exists(autre), "les dépendances restent")
+        for d in nos:
+            os.makedirs(d)
+        self.assertNotIn("a été tuée", self.borner("true").stderr, "une seule fois")
+        self.assertEqual(la(), [True, True])
+        # La borne elle-même, tuée avec sa session.
+        borne = subprocess.Popen(["bash", self.chemin("outils/borne.sh"), "sleep", "20"], cwd=self.racine, env=self.env,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        marque = self.chemin("target/.borne-coupee")
+        for _ in range(100):
+            if os.path.exists(marque):
+                break
+            time.sleep(0.05)
+        os.killpg(borne.pid, signal.SIGKILL)
+        borne.wait()
+        self.borner("true")
+        self.assertEqual(la(), [False, False], "tuée avec sa session")
 
     def test_un_numero_parti_n_ecrit_rien(self):
         """🐞 200 (fiche 437) : un processus parti entre la liste et la lecture n'écrit rien sur la

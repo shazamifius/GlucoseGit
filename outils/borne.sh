@@ -107,6 +107,7 @@ if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une 
     fi
     printf '%s\n%s\n%s\n' "$$" "$(date +%s)" "« $(printf '%s' "$*" | tr '\n' ' ' | cut -c1-160) », dans $racine" > "$tenue"
     export GLUCOSE_BORNE_TENUE=1
+    premiere=1
 fi
 # **Un dossier de compilation, un seul arbre** (fiche 482). Cargo nomme nos caisses pareil d'un arbre à l'autre
 # et juge leur fraîcheur aux dates : le code d'un arbre passe pour celui de l'autre, sans un mot. Le 22/12, des
@@ -123,6 +124,20 @@ if [ -n "$autre" ] && [ "$autre" != "$arbre" ] \
     exit 75
 fi
 mkdir -p "$cible" && printf '%s\n' "$arbre" > "$cible/.borne-arbre"
+# **Une compilation coupée ne sert plus à personne** (fiche 632). Un `rustc` tué laisse sa caisse et son cache
+# incrémental à moitié écrits, et la compilation suivante les reprend : le 30/12, une session coupée en plein sabotage a
+# fait tomber deux épreuves sur le code intact, puis l'édition de liens. La commande laisse donc une marque tant
+# qu'elle vit ; une marque restée là dit qu'on l'a tuée, et nos caisses se recompilent. La nuit ne compile pas.
+coupee="$cible/.borne-coupee"
+[ -n "${GLUCOSE_NUIT:-}" ] && premiere=
+if [ -n "${premiere:-}" ]; then
+    if [ -e "$coupee" ]; then
+        echo "borne.sh : la commande d'avant a été tuée ($(cat "$coupee")) ; nos caisses se recompilent (fiche 632)" >&2
+        find "$cible" -maxdepth 4 \( -path '*/.fingerprint/glucose-*' -o -path '*/incremental/glucose_*' \) \
+            -prune -exec rm -rf -- {} +
+    fi
+    printf '%s' "$*" | tr '\n' ' ' | cut -c1-160 > "$coupee"
+fi
 for profil in "$racine"/target/*/; do
     [ -d "$profil.fingerprint" ] && garder_le_plus_recent "${profil%/}"
 done
@@ -186,6 +201,7 @@ veilleur=$!
 systemd-run --user --scope --quiet -p MemoryMax="${borne_ko}K" -p MemorySwapMax=0 \
     nice -n 10 "$@" 9>&-
 code=$?
+[ -n "${premiere:-}" ] && [ "$code" -lt 128 ] && rm -f "$coupee"
 kill "$veilleur" 2>/dev/null
 pris_ko=$(( libre_avant - $(cat "$plus_bas") ))
 rm -f "$plus_bas"

@@ -2,8 +2,8 @@
   {
     "nom": "🐞 196 — le cache mort n'est jamais retiré",
     "fichier": "outils/borne.sh",
-    "avant": "-exec rm -rf -- {} +",
-    "apres": "-print",
+    "avant": "! -newer \"$evenement\" -exec rm -rf -- {} +",
+    "apres": "! -newer \"$evenement\" -print",
     "cmd": [
       "python3",
       "-m",
