@@ -2341,3 +2341,43 @@ fn test_cliquet_24_une_touche_ne_s_ecrit_pas_en_dur() {
     assert_eq!(touches_en_dur("let a = \"par Ctrl+Z\";").len(), 1);
     assert!(touches_en_dur("// par Ctrl+Z").is_empty());
 }
+
+/// Les endroits d'un fichier qui cherchent un nœud dans une sélection en la parcourant.
+fn selections_parcourues(texte: &str) -> usize {
+    let serre: String = texte.split_whitespace().collect();
+    [
+        "images",
+        "annotations",
+        "folders",
+        "image",
+        "annotation",
+        "folder",
+    ]
+    .iter()
+    .map(|n| {
+        serre
+            .matches(&format!("selected_{n}_ids.iter().any(|s|s=="))
+            .count()
+    })
+    .sum()
+}
+
+/// **« Ce nœud est-il choisi ? » se demande à l'ensemble, jamais à la liste** : la parcourir pour chaque nœud du tableau
+/// coûte le carré. Deux mille textes choisis prenaient deux millisecondes à chaque mouvement de la souris (fiche 630).
+#[test]
+fn test_cliquet_25_une_selection_se_demande_sans_se_parcourir() {
+    let parcourent: Vec<String> = [src_desktop(), src_core()]
+        .iter()
+        .flat_map(|d| sources(d))
+        .filter(|s| selections_parcourues(&s.texte) > 0)
+        .map(|s| court(&s.chemin))
+        .collect();
+    assert!(
+        parcourent.is_empty(),
+        "à demander par `contains` : {parcourent:?}"
+    );
+    assert_eq!(
+        selections_parcourues("x.selected_annotation_ids\n .iter().any(|s| s == a.id())"),
+        1
+    );
+}

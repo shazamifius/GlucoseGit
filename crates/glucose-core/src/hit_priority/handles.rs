@@ -174,7 +174,7 @@ pub fn emprise_du_groupe(input: &PickInput) -> Option<AlignRect> {
     let annotations = input
         .annotations
         .iter()
-        .filter(|a| input.selected_annotation_ids.iter().any(|s| s == a.id()))
+        .filter(|a| input.selected_annotation_ids.contains(a.id()))
         .map(|a| boite_vue(input, a));
     let dossier = input
         .folders
@@ -256,7 +256,7 @@ pub(super) fn collect_handles(input: &PickInput, out: &mut Vec<PickCandidate>) {
 
     if !input.selected_annotation_ids.is_empty() {
         for (z, ann) in input.annotations.iter().enumerate() {
-            if !input.selected_annotation_ids.iter().any(|s| s == ann.id()) {
+            if !input.selected_annotation_ids.contains(ann.id()) {
                 continue;
             }
             if let Some((owner, rect, handles)) = annotation_handles(ann, input.noeuds) {

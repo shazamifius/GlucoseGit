@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "cliquet 25 — les couleurs choisies relisent la sélection pour chaque nœud",
+  "fichier": "crates/glucose-core/src/store/selection.rs",
+  "avant": "            .filter(|a| self.selected_annotation_ids.contains(a.id()))\n            .collect()",
+  "apres": "            .filter(|a| self.selected_annotation_ids.iter().any(|s| s == a.id()))\n            .collect()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "cliquet_25"
+  ]
+ }
+]

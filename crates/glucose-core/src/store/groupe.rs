@@ -151,7 +151,7 @@ impl Store {
             .filter(|i| !i.locked && self.selected_image_ids.contains(&i.id))
             .map(|i| (i.id.clone(), i.bounds()));
         let annotations = (b.annotations.iter())
-            .filter(|a| self.selected_annotation_ids.iter().any(|s| s == a.id()))
+            .filter(|a| self.selected_annotation_ids.contains(a.id()))
             .map(|a| (a.id().to_string(), a.bounds()));
         let dossiers = (b.folders.iter())
             .filter(|f| self.selected_folder_ids.contains(&f.id))

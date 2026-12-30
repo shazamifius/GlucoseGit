@@ -64,9 +64,7 @@ impl Store {
             return Vec::new();
         };
         let choisies: Vec<&Annotation> = (board.annotations.iter())
-            .filter(|a| {
-                est_une_membrane(a) && self.selected_annotation_ids.iter().any(|s| s == a.id())
-            })
+            .filter(|a| est_une_membrane(a) && self.selected_annotation_ids.contains(a.id()))
             .collect();
         let emportee = |a: &Annotation| {
             let mut parent = a.membrane_id();

@@ -167,7 +167,7 @@ impl Store {
             .annotations
             .iter()
             .filter(|a| sorte(a))
-            .filter(|a| self.selected_annotation_ids.iter().any(|s| s == a.id()))
+            .filter(|a| self.selected_annotation_ids.contains(a.id()))
             .collect()
     }
 
@@ -180,12 +180,10 @@ impl Store {
         copie.project = self.project.clone();
         copie.assets = self.assets.clone();
         if la_selection {
-            let choisie = |ids: &[String], id: &str| ids.iter().any(|s| s == id);
             if let Some(b) = copie.active_board_mut() {
-                b.images
-                    .retain(|i| choisie(&self.selected_image_ids, &i.id));
+                b.images.retain(|i| self.selected_image_ids.contains(&i.id));
                 b.annotations
-                    .retain(|a| choisie(&self.selected_annotation_ids, a.id()));
+                    .retain(|a| self.selected_annotation_ids.contains(a.id()));
                 b.folders
                     .retain(|f| self.selected_folder_ids.contains(&f.id));
                 // Les cases d'un storyboard et les zones d'un gabarit ne se choisissent pas :
