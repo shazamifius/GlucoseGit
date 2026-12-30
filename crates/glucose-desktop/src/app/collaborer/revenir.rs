@@ -302,7 +302,6 @@ impl GlucoseApp {
     fn dire_le_retour(&mut self, revenu: &Revenu, retour: &Retour, depuis: u64) {
         let croises = croisements(revenu, retour, depuis);
         let mut phrases = Vec::new();
-        phrases.extend(les_arrives(revenu.de_l_absence.len()));
         if let Some(phrase) =
             ce_qui_n_a_pas_tenu(&croises, &self.store.project, 0, &self.ui.clavier)
         {
@@ -319,10 +318,12 @@ impl GlucoseApp {
         } else {
             phrases.extend(au_retour(revenu, &histoire));
         }
-        // Que des gestes soient arrivés ne recouvre pas un message sur ses données.
+        // Ce qui touche à ses données d'abord. Que des gestes soient arrivés ne recouvre pas une alerte.
         let alerte = self.ui.current_toast.as_ref().is_some_and(|t| t.alerte);
-        let seulement_arrives = phrases.len() == 1 && !revenu.de_l_absence.is_empty();
-        if !phrases.is_empty() && !(alerte && seulement_arrives) {
+        if !(alerte && phrases.is_empty()) {
+            phrases.extend(les_arrives(revenu.de_l_absence.len()));
+        }
+        if !phrases.is_empty() {
             self.ui.show_toast_a_lire(phrases.join(" — "));
         }
     }

@@ -3,6 +3,7 @@
 
 use super::annonce::{annonce, mener};
 use super::*;
+use crate::agents::publique::lien::EtatDuLien;
 use crate::interactions::text_edit::keys::Command;
 
 /// Une phrase d'une ligne, et une page qui grandit : chaque ligne gagnée est un geste, et refait un tour.
@@ -20,9 +21,17 @@ fn taper(app: &mut GlucoseApp, lettre: char) {
     app.apply_text_command(Command::Insert(lettre.into()), false);
 }
 
+/// La salle a tout donné, et le fil est dans cet état.
+fn le_fil(app: &mut GlucoseApp, etat: EtatDuLien) {
+    let cp = app.lancement.agents.partage.as_mut().expect("partagé");
+    cp.a_tout_donne = true;
+    cp.lien.poser_l_etat(etat);
+}
+
 /// Alice rouvre et tape dans « c1 », une lettre par image, tant que le retour n'est pas posé ; puis une phrase encore, et elle
 /// ferme sa saisie. Rend ce qu'elle a tapé derrière « à plusieurs ».
 fn taper_pendant_le_retour(app: &mut GlucoseApp, phrase: &str) -> String {
+    le_fil(app, EtatDuLien::Relie);
     app.start_text_edit("c1".into(), "à plusieurs".into());
     let mut tape = String::from("à plusieurs");
     let debut = std::time::Instant::now();
@@ -41,6 +50,9 @@ fn taper_pendant_le_retour(app: &mut GlucoseApp, phrase: &str) -> String {
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
     assert!(app.canevas_a_jour(), "posé en entier");
+    le_fil(app, EtatDuLien::Hors("pas de réseau".into()));
+    assert!(!app.canevas_a_jour(), "sans réseau, rien ne le dit");
+    le_fil(app, EtatDuLien::Relie);
     for lettre in " et ensuite".chars() {
         taper(app, lettre);
         tape.push(lettre);

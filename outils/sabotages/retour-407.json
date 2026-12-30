@@ -327,8 +327,8 @@
  {
   "nom": "407 — ce qui est arrivé recouvre une alerte",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "!(alerte && seulement_arrives)",
-  "apres": "!(alerte && seulement_arrives && false)",
+  "avant": "!(alerte && phrases.is_empty())",
+  "apres": "!(alerte && phrases.is_empty() && false)",
   "cmd": [
    "cargo",
    "test",
@@ -337,6 +337,51 @@
    "--lib",
    "--",
    "annonce_582"
+  ]
+ },
+ {
+  "nom": "407 — à jour avant que le retour soit posé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/poser.rs",
+  "avant": "cp.a_tout_donne && !cp.entree.attend() && ",
+  "apres": "cp.a_tout_donne && ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saisie_407"
+  ]
+ },
+ {
+  "nom": "407 — à jour sans réseau",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/poser.rs",
+  "avant": " && cp.lien.etat() == EtatDuLien::Relie",
+  "apres": " && cp.lien.etat() != EtatDuLien::EnRoute",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saisie_407"
+  ]
+ },
+ {
+  "nom": "407 — les gestes arrivés passent avant ses données",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "            phrases.extend(les_arrives(revenu.de_l_absence.len()));",
+  "apres": "            phrases.splice(0..0, les_arrives(revenu.de_l_absence.len()));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collaborer"
   ]
  }
 ]
