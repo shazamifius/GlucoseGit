@@ -41,6 +41,11 @@ impl GlucoseApp {
         let Some(vise) = self.pick_candidate_at(wx, wy) else {
             return false;
         };
+        // Déjà choisie, elle se retire de la sélection, comme tout autre nœud (592 § 9, fiche 654) :
+        // `Ctrl` retire ce qui est pris, et va au bout de ce qui ne l'est pas.
+        if self.est_deja_selectionne(&vise) {
+            return false;
+        }
         self.suivre_le_lien(&vise.id, (wx, wy))
     }
 

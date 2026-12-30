@@ -261,3 +261,17 @@ fn test_lien_2_une_fleche_libre_se_cadre_elle_meme() {
         "sur la flèche"
     );
 }
+
+/// **Déjà choisie, `Ctrl`+clic la retire, même sur le losange de son milieu** ; le suivant la suit
+/// (592 § 9, fiche 654).
+#[test]
+fn lien_654_ctrl_clic_retire_la_fleche_choisie() {
+    let mut app = application();
+    app.store.select_annotation("f".to_string(), false);
+    let milieu = sur_la_fleche(&app, 0.5);
+    cliquer(&mut app, milieu, ModifiersState::CONTROL);
+    assert!(app.store.selected_annotation_ids.is_empty(), "retirée");
+    assert!(!app.vol.en_cours(), "la vue ne part pas");
+    cliquer(&mut app, milieu, ModifiersState::CONTROL);
+    assert!(app.vol.en_cours(), "pas choisie, elle se suit");
+}

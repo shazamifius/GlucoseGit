@@ -141,6 +141,10 @@ impl GlucoseApp {
     /// Rend `true` quand le clic a été consommé — l'appelant ne doit alors ni sélectionner
     /// ni commencer un glisser de nœud.
     pub fn begin_arrow_bend(&mut self, wx: f64, wy: f64) -> bool {
+        // `Ctrl` retire la flèche de la sélection, même au milieu, où est son losange.
+        if self.modifiers.control_key() {
+            return false;
+        }
         let Some((arrow_id, handle, detour)) = self.arrow_handle_at(wx, wy) else {
             return false;
         };

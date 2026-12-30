@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "CTRL 654 — la flèche choisie se suit encore",
+  "fichier": "crates/glucose-desktop/src/interactions/suivre.rs",
+  "avant": "if self.est_deja_selectionne(&vise) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lien_654"
+  ]
+ },
+ {
+  "nom": "CTRL 654 — le losange prend le clic",
+  "fichier": "crates/glucose-desktop/src/interactions/arrow_edit.rs",
+  "avant": "if self.modifiers.control_key() {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lien_654"
+  ]
+ }
+]

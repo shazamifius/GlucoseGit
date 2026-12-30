@@ -119,7 +119,7 @@ Déposer autre chose qu'une image marche aussi :
 |---|---|
 | **Sélectionner** | un clic |
 | **Ajouter à la sélection** | `Maj` + clic ; `Maj` tenu puis glisser : un rectangle qui ajoute, même parti d'un nœud |
-| **Retirer de la sélection** | `Ctrl` + clic ; `Ctrl` tenu puis glisser : un rectangle qui retire, même parti d'un nœud. Sur un lien, `Ctrl` + clic l'ouvre ; sur une flèche, il la suit |
+| **Retirer de la sélection** | `Ctrl` + clic ; `Ctrl` tenu puis glisser : un rectangle qui retire, même parti d'un nœud. Sur un lien, `Ctrl` + clic l'ouvre ; sur une flèche, il la suit ; déjà choisie, il la retire |
 | **Sélectionner une zone** | glisser dans le vide : un rectangle se dessine |
 | **Tout sélectionner** | `Ctrl+A` |
 | **Choisir tout ce qui est relié** | clic droit sur un nœud ou une flèche, ou la palette (`Ctrl+Maj+P`) : tout ce que les flèches relient, de proche en proche. Absent si rien n'est relié |
