@@ -27,7 +27,7 @@ use std::path::Path;
 /// **Prépare une image pour le presse-papiers.** Lourd — un décodage, parfois un encodage — :
 /// jamais sur le fil qui dessine.
 pub fn preparer(octets: &[u8]) -> Result<ImagePosee, String> {
-    let pixels = image::load_from_memory(octets)
+    let pixels = crate::renderer::photo::orientation::decodee_debout(octets)
         .map_err(|e| format!("l'image ne se décode pas : {e}"))?
         .to_rgba8();
     let (largeur, hauteur) = pixels.dimensions();

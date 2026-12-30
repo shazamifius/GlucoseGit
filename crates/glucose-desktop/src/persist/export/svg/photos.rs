@@ -22,6 +22,7 @@
 
 use super::super::Format;
 use crate::app::GlucoseApp;
+use crate::renderer::photo::orientation::decodee_debout;
 use crate::ui::question::{Precision, Question, Reponse, Suite};
 use glucose_core::types::BoardImage;
 use std::path::PathBuf;
@@ -74,7 +75,7 @@ fn lire(octets: &[u8]) -> Option<image::DynamicImage> {
     let (l, h) = lecteur.ok()?.into_dimensions().ok()?;
     let pic = admission::pic(octets.len() as u64, (l, h)).saturating_mul(2);
     let porte = admission::de_la_machine();
-    let lue = porte.au_premier_etage(&[pic], |_, _| image::load_from_memory(octets).ok());
+    let lue = porte.au_premier_etage(&[pic], |_, _| decodee_debout(octets).ok());
     lue.ok()
 }
 

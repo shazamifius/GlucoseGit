@@ -9,6 +9,19 @@
 
 use super::niveau::Niveau;
 use image::metadata::Orientation;
+use image::{DynamicImage, ImageDecoder, ImageReader, ImageResult, Limits};
+
+/// **Ces octets décodés, debout** — pour ce qui récrit une photo : son image neuve ne porte plus la balise qui la
+/// redressait. La borne de mémoire est celle d'`image::load_from_memory`.
+pub(crate) fn decodee_debout(octets: &[u8]) -> ImageResult<DynamicImage> {
+    let lecteur = ImageReader::new(std::io::Cursor::new(octets)).with_guessed_format()?;
+    let mut decodeur = lecteur.into_decoder()?;
+    Limits::default().reserve(decodeur.total_bytes())?;
+    let orientation = decodeur.orientation()?;
+    let mut image = DynamicImage::from_decoder(decodeur)?;
+    image.apply_orientation(orientation);
+    Ok(image)
+}
 
 impl super::Pyramide {
     /// Comment ses pixels ont été tournés pour paraître debout.

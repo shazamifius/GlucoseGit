@@ -268,3 +268,17 @@ fn fil_211_arrete_plus_aucune_photo_ne_se_reduit() {
     assert!(fin.is_ok());
     assert_eq!(dites, vec![1, 2, 3], "chaque photo dite");
 }
+
+/// **Une photo de téléphone tenue debout se réduit debout** : ses pixels sont écrits en paysage, sa boîte est en portrait.
+#[test]
+fn debout_705_une_photo_debout_se_reduit_debout() {
+    let octets = crate::renderer::photo::orientation::tests::jpeg_marque((640, 320), 6);
+    let mut img = BoardImage::new("photo", 0.0, 0.0, 80.0, 160.0);
+    (img.original_width, img.original_height) = (320.0, 640.0);
+    let reduite = reduire(&img, &octets).expect("réduite");
+    let lue = image::load_from_memory(&reduite)
+        .expect("lisible")
+        .to_luma8();
+    assert_eq!(lue.dimensions(), (80, 160));
+    assert!(lue.get_pixel(70, 80)[0] < 60 && lue.get_pixel(10, 80)[0] > 200);
+}

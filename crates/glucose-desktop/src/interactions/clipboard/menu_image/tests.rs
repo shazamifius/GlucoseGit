@@ -139,3 +139,18 @@ fn le_menu_nomme_un_heic() {
     let heic = heifer::encode_rgba8(16, 16, &gris, &heifer::EncodeOptions::new()).unwrap();
     assert_eq!(extension_de(&heic), ("heic", "Image HEIC"));
 }
+
+/// **Une photo de téléphone tenue debout se copie debout** : le PNG ne porte pas la balise qui la redressait. Ses pixels
+/// sont écrits en paysage, le haut noir ; droite, c'est sa moitié droite qui l'est.
+#[test]
+fn debout_705_une_photo_debout_se_copie_debout() {
+    let octets = crate::renderer::photo::orientation::tests::jpeg_marque((64, 32), 6);
+    let posee = preparer(&octets).expect("prête");
+    assert_eq!((posee.largeur, posee.hauteur), (32, 64));
+    let lue = image::load_from_memory(&posee.png)
+        .expect("un PNG")
+        .to_luma8();
+    assert_eq!(lue.dimensions(), (32, 64));
+    assert!(lue.get_pixel(28, 60)[0] < 60, "la moitié droite, noire");
+    assert!(lue.get_pixel(4, 4)[0] > 200, "la moitié gauche, blanche");
+}

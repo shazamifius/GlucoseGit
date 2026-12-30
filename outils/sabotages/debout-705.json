@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "DEBOUT 705 — une photo récrite perd son sens",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/orientation.rs",
+  "avant": "    image.apply_orientation(orientation);\n",
+  "apres": "    let _ = orientation;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "--command",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "debout_705"
+  ]
+ }
+]
