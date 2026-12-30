@@ -82,6 +82,17 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
             </intent-filter>
+
+            <!-- **« Ouvrir avec »** (🐞 470) : taper un `.glucose` dans Fichiers, Drive ou une pièce jointe. Android
+                 ne connaît pas ce type, et le dit `application/octet-stream` ; l'adresse d'un fournisseur ne montre
+                 pas l'extension. Glucose se propose donc pour les fichiers sans type connu, et pour eux seuls. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/x-glucose" />
+            </intent-filter>
         </activity>
 
         <!-- **La feuille de partage** (PARTAGE-2, fiche 63) : ce que Glucose écrit dans

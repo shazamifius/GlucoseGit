@@ -26,6 +26,7 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.text.Selection;
 import android.text.Spanned;
+import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
@@ -49,10 +50,12 @@ import com.google.androidgamesdk.gametextinput.InputConnection;
 import com.google.androidgamesdk.gametextinput.State;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * L'activité de Glucose : elle charge la bibliothèque Rust, dont `android_main` prend ensuite
@@ -748,9 +751,10 @@ public class MainActivity extends GameActivity {
         getOnBackPressedDispatcher().addCallback(this, retour);
         // Une activité recréée (le système avait tué Glucose), ou rouverte depuis les
         // applications récentes, reçoit l'intention d'origine une seconde fois : le partage
-        // ne doit pas se poser deux fois.
+        // ne doit pas se poser deux fois — sauf si Glucose a été tué avant de l'avoir reçu (🐞 470).
         boolean rejouee = (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
-        if (etat == null && !rejouee) {
+        boolean interrompu = PARTAGES_EN_COURS.get() == 0 && partageEnCours().delete();
+        if ((etat == null && !rejouee) || interrompu) {
             recevoir(getIntent());
         }
     }
@@ -811,6 +815,15 @@ public class MainActivity extends GameActivity {
         recevoir(intention);
     }
 
+    /** Les partages que ce processus lit en ce moment. */
+    private static final AtomicInteger PARTAGES_EN_COURS = new AtomicInteger();
+
+    /** **Un partage se lit** (🐞 470) : ce fichier vit de l'intention reçue à sa remise à Rust. Le trouver au lancement,
+     *  c'est savoir que Glucose a été tué entre les deux, et que l'intention rejouée n'a rien posé. */
+    private File partageEnCours() {
+        return new File(getNoBackupFilesDir(), "partage-en-cours");
+    }
+
     private void recevoir(Intent intention) {
         String action = intention.getAction();
         List<Uri> adresses = new ArrayList<>();
@@ -825,6 +838,9 @@ public class MainActivity extends GameActivity {
             if (plusieurs != null) {
                 adresses.addAll(plusieurs);
             }
+        } else if (Intent.ACTION_VIEW.equals(action) && intention.getData() != null) {
+            // « Ouvrir avec Glucose », depuis Fichiers ou une pièce jointe (🐞 470) : le même chemin qu'un partage.
+            adresses.add(intention.getData());
         } else {
             return;
         }
@@ -832,7 +848,21 @@ public class MainActivity extends GameActivity {
         String leTexte = texte == null ? null : texte.toString();
         // Ouvrir un fichier peut attendre (une photo encore dans le nuage) : jamais sur le fil
         // de l'interface. La permission de lire vaut tant que l'activité vit.
-        new Thread(() -> ouvrir(adresses, leTexte), "partage").start();
+        PARTAGES_EN_COURS.incrementAndGet();
+        try {
+            partageEnCours().createNewFile();
+        } catch (IOException e) {
+            Log.w("Glucose", "partage : " + e);
+        }
+        new Thread(() -> {
+            try {
+                ouvrir(adresses, leTexte);
+            } finally {
+                if (PARTAGES_EN_COURS.decrementAndGet() == 0) {
+                    partageEnCours().delete();
+                }
+            }
+        }, "partage").start();
     }
 
     /** Glucose ouvre-t-il cette adresse pour une autre application ? Rust décide : jamais un chemin
