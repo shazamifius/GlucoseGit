@@ -333,3 +333,28 @@ fn test_focus_2_le_double_clic_dans_le_vide_entre_sur_le_titre_le_modifie() {
     );
     assert_eq!(app.focus.membrane(), None, "sans entrer");
 }
+
+/// **Cliquer un dossier parmi d'autres nœuds choisis ne garde que lui**, comme pour une photo ou un texte (SEL-MULTI-1).
+#[test]
+fn clic_651_un_dossier_parmi_d_autres_se_garde_seul() {
+    let mut app = GlucoseApp::new();
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+        b.viewport.x = 100.0;
+        b.viewport.y = 100.0;
+    }
+    let mut dossier = glucose_core::types::CanvasFolder::new("d", "Dossier", "");
+    (dossier.x, dossier.y, dossier.width, dossier.height) = (0.0, 0.0, 300.0, 200.0);
+    app.store.create_folder(&board, dossier);
+    app.store
+        .add_annotation(&board, Annotation::text("t", 600.0, 0.0, "un texte"));
+    app.store.clear_selection();
+    app.store.select_folder("d".to_string(), true);
+    app.store.select_annotation("t".to_string(), true);
+    app.une_image_sans_fenetre((1440, 900));
+    let milieu = app.store.viewport().vers_l_ecran((150.0, 120.0));
+    click_at(&mut app, milieu);
+    assert_eq!(app.store.compte_de_la_selection(), 1, "un seul nœud choisi");
+    assert!(app.store.selected_folder_ids.contains(&"d".to_string()));
+}

@@ -422,6 +422,9 @@ impl GlucoseApp {
         } else if self.store.selected_annotation_ids.contains(&id) {
             self.store.clear_selection();
             self.store.select_annotation(id, false);
+        } else if self.store.selected_folder_ids.contains(&id) {
+            self.store.clear_selection();
+            self.store.select_folder(id, false);
         }
         // Le relâchement qui l'appelle demande la sonde : elle repeint ce que le choix change.
     }

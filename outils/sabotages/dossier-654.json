@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "DOSSIER 654 — un dossier cliqué parmi d'autres garde les autres",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "} else if self.store.selected_folder_ids.contains(&id) {",
+  "apres": "} else if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clic_651"
+  ]
+ }
+]
