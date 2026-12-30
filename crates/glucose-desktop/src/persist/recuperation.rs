@@ -51,7 +51,8 @@ pub fn mettre_de_cote(
     let nom = document
         .file_stem()
         .map_or_else(|| "document".into(), |n| n.to_string_lossy());
-    let chemin = dossier.join(format!("{nom}-{debut}-{}.fin", super::now_millis()));
+    let suite = format!("-{debut}-{}.fin", super::now_millis());
+    let chemin = dossier.join(super::atomic::nom_suivi_de(&nom, &suite));
     let mut cote = OpenOptions::new()
         .write(true)
         .create_new(true)

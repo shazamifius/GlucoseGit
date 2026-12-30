@@ -58,9 +58,10 @@ pub(crate) fn noms_de_copie(chemin: &Path) -> impl Iterator<Item = PathBuf> {
     let dossier = chemin.parent().unwrap_or(Path::new("")).to_path_buf();
     (1u32..)
         .map(move |n| match n {
-            1 => dossier.join(format!("{nom} copie.{FILE_EXTENSION}")),
-            n => dossier.join(format!("{nom} copie {n}.{FILE_EXTENSION}")),
+            1 => format!(" copie.{FILE_EXTENSION}"),
+            n => format!(" copie {n}.{FILE_EXTENSION}"),
         })
+        .map(move |suite| dossier.join(crate::persist::atomic::nom_suivi_de(&nom, &suite)))
         .filter(|p| !p.exists())
 }
 

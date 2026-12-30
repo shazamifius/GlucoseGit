@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "🐞 496 — un nom long ne cède rien",
+  "fichier": "crates/glucose-desktop/src/persist/atomic.rs",
+  "avant": "debut_qui_tient(nom, NOM_LE_PLUS_LONG.saturating_sub(suite.len()))",
+  "apres": "debut_qui_tient(nom, NOM_LE_PLUS_LONG)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_496"
+  ]
+ },
+ {
+  "nom": "🐞 496 — la fin mise de côté déborde",
+  "fichier": "crates/glucose-desktop/src/persist/recuperation.rs",
+  "avant": "super::atomic::nom_suivi_de(&nom, &suite)",
+  "apres": "format!(\"{nom}{suite}\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_496"
+  ]
+ },
+ {
+  "nom": "🐞 496 — le rappel de la copie déborde",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "{instant}.{EXTENSION}{GARDER}\"",
+  "apres": "{instant}.{EXTENSION}\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_496"
+  ]
+ }
+]

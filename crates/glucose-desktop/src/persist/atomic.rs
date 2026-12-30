@@ -45,6 +45,13 @@ fn debut_qui_tient(nom: &str, octets: usize) -> &str {
         .unwrap_or(0)]
 }
 
+/// **Un nom fait d'un autre nom, qui tient toujours** (🐞 496) : `suite` est là en entier, et `nom` cède ce qu'il faut. Un nom
+/// légal donnait sinon une copie au nom trop long, que le disque refuse.
+pub(crate) fn nom_suivi_de(nom: &str, suite: &str) -> String {
+    let garde = debut_qui_tient(nom, NOM_LE_PLUS_LONG.saturating_sub(suite.len()));
+    format!("{}{suite}", garde.trim_end())
+}
+
 /// Nom du fichier temporaire : voisin de la destination, caché, et unique par processus et par
 /// instant, pour que deux enregistrements concurrents ne se marchent pas dessus.
 pub(super) fn temp_sibling(path: &Path) -> PathBuf {

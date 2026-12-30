@@ -456,3 +456,28 @@ fn bug_119_sans_fichier_il_ne_nait_pas_par_dessus() {
     );
     assert_eq!(app.project_path, None, "il n'a pas pris ce nom");
 }
+
+/// **🐞 496 : un document au nom le plus long que le disque accepte se duplique**, deux fois, se met de côté, et reçoit sa
+/// copie de secours — dont le rappel tient aussi. Son nom cède la place qu'il faut, jamais au milieu d'une lettre.
+#[test]
+fn bug_496_un_nom_tres_long_a_ses_copies() {
+    use crate::persist::{copies, recuperation};
+    let bac = Bac::neuf("nom-long-496");
+    for nom in ["n".repeat(247), "é".repeat(123)] {
+        let x = bac.0.join(format!("{nom}.glucose"));
+        std::fs::write(&x, b"original").expect("un nom légal");
+        for fin in [" copie.glucose", " copie 2.glucose"] {
+            let copie = crate::persist::atomic::copier_sous_un_nom_libre(&x, noms_de_copie(&x));
+            let copie = copie.expect("dupliqué");
+            assert!(copie.to_string_lossy().ends_with(fin), "{copie:?}");
+            assert_eq!(std::fs::read(&copie).expect("lue"), b"original");
+        }
+        let mut fichier = std::fs::File::open(&x).expect("ouvert");
+        let fin = recuperation::mettre_de_cote(&mut fichier, &x, (2, 8), &bac.0).expect("la fin");
+        assert_eq!(std::fs::read(fin).expect("lue"), b"iginal");
+        let secours = copies::nom_de_la_copie(&nom, copies::Raison::Allegement, 1_790_000_000_000);
+        assert!(secours.len() + ".garder".len() <= 255, "{}", secours.len());
+        assert!(copies::est_une_copie(Path::new(&secours)), "{secours}");
+        std::fs::write(bac.0.join(format!("{secours}.garder")), b"1").expect("son rappel tient");
+    }
+}
