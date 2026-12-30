@@ -7,6 +7,9 @@ use crate::app::GlucoseApp;
 use crate::renderer::card::Mesuree;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
+const AUTRE_DOCUMENT: &str =
+    "l'utilisateur a ouvert un autre document avant que ce soit fait : rien n'est écrit. Relis-le avec glucose_lire";
+
 /// Ce qu'un fil mesure, et si une épreuve l'attend sur place.
 #[derive(Default)]
 pub(crate) struct Mesures {
@@ -51,6 +54,17 @@ impl GlucoseApp {
             self.sonder();
         }
         None
+    }
+
+    /// **On quitte le document pendant une mesure** : l'appel arrêté visait celui-là, et ceux qui le suivent aussi. Rejoués
+    /// dans le suivant, ils y écriraient, ou y remplaceraient un nœud du même nom.
+    pub(crate) fn quitter_les_mesures(&mut self) {
+        let agents = &mut self.lancement.agents;
+        if agents.mesures.en_route.take().is_some() {
+            for d in std::mem::take(&mut agents.attente) {
+                super::repondre(d, Err(AUTRE_DOCUMENT.into()));
+            }
+        }
     }
 
     /// **Ce qu'un fil mesurait est-il là ?** Tant qu'il ne l'est pas, aucun appel ne se sert : celui qui

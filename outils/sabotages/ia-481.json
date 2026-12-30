@@ -98,5 +98,25 @@
    "--",
    "bug_481"
   ]
+ },
+ {
+  "nom": "481 — un appel arrêté se rejoue dans le document d'après",
+  "fichier": "crates/glucose-desktop/src/app/agents/mesurer.rs",
+  "avant": "if agents.mesures.en_route.take().is_some() {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_481"
+  ]
  }
 ]

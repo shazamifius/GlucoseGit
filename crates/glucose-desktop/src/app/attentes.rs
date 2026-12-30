@@ -68,6 +68,7 @@ impl GlucoseApp {
     /// détourage, ce qu'un `Ctrl+X` devait retirer. Le document suivant a ses propres numéros, qui
     /// peuvent être les mêmes : y poser ce qui arrive remplacerait ses nœuds, sans aucun geste.
     pub(crate) fn oublier_ce_qui_attendait(&mut self) {
+        self.quitter_les_mesures();
         self.ui.pages.clear();
         self.depot.quitter_le_document();
         self.echanges.quitter_le_document();

@@ -146,3 +146,22 @@ fn bug_481_un_geste_ouvert_pendant_la_mesure_le_fait_attendre() {
     fini(&mut app, &reponse);
     assert!(existe(&app, "neuf"));
 }
+
+/// Il ouvre un autre document pendant la mesure : l'appel visait l'ancien. Il ne s'écrit pas dans le neuf, et l'IA le sait.
+#[test]
+fn bug_481_un_autre_document_ouvert_pendant_la_mesure_ne_le_recoit_pas() {
+    let (mut app, boite) = de_longs_textes();
+    let neuf = format!(r#"{{"id":"neuf","texte":"{}"}}"#, "Un mot. ".repeat(50));
+    let reponse = appeler(&boite, "nova", "glucose_poser_texte", &neuf);
+    app.suivre_les_agents();
+    assert!(reponse.try_recv().is_err(), "il attend sa mesure");
+    app.quitter_le_document();
+    std::thread::sleep(Duration::from_millis(200));
+    app.suivre_les_agents();
+    let dit = reponse.try_recv().expect("elle a sa réponse");
+    assert!(
+        en_erreur(&dit) && dit.contains("un autre document"),
+        "{dit}"
+    );
+    assert!(!existe(&app, "neuf"), "posé dans le document d'après");
+}
