@@ -167,6 +167,7 @@ impl Store {
                     let pas =
                         (poses.into_iter().zip(serie)).map(|(tx, a)| (tx, a.main, Some(a.id)));
                     for pas in pas.chain(retire.map(|(tx, main)| (tx, main, None))) {
+                        p.partis.suivre(&pas.0, &pas.1);
                         publier(journal, &mut retires, pas);
                     }
                     change = true;

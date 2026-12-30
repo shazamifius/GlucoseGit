@@ -13,7 +13,7 @@ use glucose_core::raccourcis::Clavier;
 use glucose_core::store::journal::par_propriete::{du_noeud, en_mots};
 use glucose_core::store::journal::partage::Rencontre;
 use glucose_core::store::journal::Main;
-use glucose_core::store::{Croisement, OngletPerdu};
+use glucose_core::store::{Croisement, OngletPerdu, PasPerdu};
 use glucose_core::types::Project;
 
 /// Au-delà, les autres se comptent.
@@ -69,10 +69,10 @@ pub(super) fn ce_qui_est_revenu(reposes: &[(String, Main)], projet: &Project) ->
     }
     let phrases = par_qui.iter().map(|(nom, siens)| match siens[..] {
         [un] => {
-            let du = du_noeud(projet, un);
-            let (le, revenu) = match du.strip_prefix("de la ") {
-                Some(elle) => (format!("la {elle}"), "elle est revenue"),
-                None => (du.replacen("du ", "le ", 1), "il est revenu"),
+            let le = le_noeud(&du_noeud(projet, un));
+            let revenu = match le.starts_with("la ") {
+                true => "elle est revenue",
+                false => "il est revenu",
             };
             format!("{nom} a supprimé {le} sans avoir vu tes derniers mots : {revenu}, avec eux.")
         }
@@ -98,6 +98,27 @@ pub(super) fn ce_qui_est_supprime(perdus: &[OngletPerdu], clavier: &Clavier) -> 
     });
     let dit: Vec<String> = phrases.collect();
     (!dit.is_empty()).then(|| dit.join("\n"))
+}
+
+/// **Mon `Ctrl+Z`, ou mon retour en avant, sur ce qu'un autre a supprimé** : qui, et quoi. Le pas est parti : s'il restait, il bloquerait
+/// tous ceux d'avant.
+pub(crate) fn rien_a_reprendre(perdu: &PasPerdu, verbe: &str) -> String {
+    let quoi = match &perdu.noeuds[..] {
+        [un] => le_noeud(un),
+        tous => format!("{} nœuds", tous.len()),
+    };
+    format!(
+        "{} a supprimé {quoi} : rien à {verbe} ici.",
+        qui(&perdu.par)
+    )
+}
+
+/// « du texte » devient « le texte ».
+fn le_noeud(du: &str) -> String {
+    match du.strip_prefix("de ") {
+        Some(elle) => elle.into(),
+        None => du.replacen("du ", "le ", 1),
+    }
 }
 
 fn remplace(qui: &str, quoi: &str, du_noeud: &str) -> String {

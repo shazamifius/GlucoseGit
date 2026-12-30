@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "464 — le pas parti ne dit pas qui",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
+  "avant": "            p.perdre_un_pas(&absentes);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_7_annuler"
+  ]
+ },
+ {
+  "nom": "464 — ce que les autres retirent ne se retient pas",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "                        p.partis.suivre(&pas.0, &pas.1);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_7_annuler"
+  ]
+ },
+ {
+  "nom": "464 — un seul nom pour deux mains",
+  "fichier": "crates/glucose-core/src/store/participation/partis.rs",
+  "avant": "un_seul.then(",
+  "apres": "(un_seul || true).then(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partis"
+  ]
+ },
+ {
+  "nom": "464 — un nœud revenu passe pour supprimé",
+  "fichier": "crates/glucose-core/src/store/participation/partis.rs",
+  "avant": "None => self.0.remove(id),",
+  "apres": "None => None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partis"
+  ]
+ }
+]

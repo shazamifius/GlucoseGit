@@ -192,6 +192,7 @@ impl Store {
         suites::tenir_les_suites(project, &droites, (&geste, &mut realisee));
         // Ce qu'il retire peut porter aujourd'hui le rideau d'un autre : c'est le pas réalisé qui le dit, pas celui d'alors.
         if realisee.is_empty() {
+            p.perdre_un_pas(&absentes);
             return false;
         }
         if self.refuser_au_lecteur(&realisee.edits) {

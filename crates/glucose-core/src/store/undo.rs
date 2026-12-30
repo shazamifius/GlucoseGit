@@ -30,38 +30,13 @@ pub(super) fn oublier_les_retires(store: &mut Store, geste: &Transaction) {
     // attente) reste choisi.
     let mut retires: std::collections::HashSet<&str> = std::collections::HashSet::new();
     for e in &geste.edits {
-        let (id, present) = match e {
-            Edit::Image { slot, .. } => (
-                slot.after
-                    .as_deref()
-                    .or(slot.before.as_deref())
-                    .map(|i| i.id.as_str()),
-                slot.after.is_some(),
-            ),
-            Edit::Annotation { slot, .. } => (
-                slot.after
-                    .as_deref()
-                    .or(slot.before.as_deref())
-                    .map(|a| a.id()),
-                slot.after.is_some(),
-            ),
-            Edit::Folder { slot, .. } => (
-                slot.after
-                    .as_deref()
-                    .or(slot.before.as_deref())
-                    .map(|f| f.id.as_str()),
-                slot.after.is_some(),
-            ),
-            _ => continue,
+        let Some((id, present)) = e.noeud() else {
+            continue;
         };
-        match (id, present) {
-            (Some(id), true) => {
-                retires.remove(id);
-            }
-            (Some(id), false) => {
-                retires.insert(id);
-            }
-            (None, _) => {}
+        if present {
+            retires.remove(id);
+        } else {
+            retires.insert(id);
         }
     }
     if retires.is_empty() {

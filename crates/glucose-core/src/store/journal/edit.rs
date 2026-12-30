@@ -135,6 +135,20 @@ pub enum Edit {
 }
 
 impl Edit {
+    /// La photo, la note ou le dossier que cette édition change, et s'il est encore là après elle.
+    pub(crate) fn noeud(&self) -> Option<(&str, bool)> {
+        fn la<T>(slot: &Slot<T>, id: impl Fn(&T) -> &str) -> Option<(&str, bool)> {
+            let vu = slot.after.as_deref().or(slot.before.as_deref())?;
+            Some((id(vu), slot.after.is_some()))
+        }
+        match self {
+            Self::Image { slot, .. } => la(slot, |i| &i.id),
+            Self::Annotation { slot, .. } => la(slot, |a| a.id()),
+            Self::Folder { slot, .. } => la(slot, |f| &f.id),
+            _ => None,
+        }
+    }
+
     /// Identifiant du board porteur de la liste éditée, s'il y en a un.
     ///
     /// Les éditions qui portent sur le projet lui-même — ses boards, ses domaines, ses

@@ -230,8 +230,8 @@
  {
   "nom": "PARTAGE-7 — annuler reste muet",
   "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
-  "avant": "self.toast_if(!done && self.store.undo_depth() < pas, PLUS_LA);",
-  "apres": "self.toast_if(done && self.store.undo_depth() > pas, PLUS_LA);",
+  "avant": "self.dire_le_pas_perdu(!done && self.store.undo_depth() < pas, \"défaire\");",
+  "apres": "self.dire_le_pas_perdu(done && self.store.undo_depth() > pas, \"défaire\");",
   "cmd": [
    "bash",
    "outils/borne.sh",

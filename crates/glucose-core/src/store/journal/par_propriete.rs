@@ -25,7 +25,7 @@
 
 mod phrases;
 
-pub use phrases::{du_noeud, en_mots};
+pub use phrases::{du_noeud, du_retire, en_mots};
 
 use super::rideaux_par_id::{fondre_les_rideaux, fondre_par_nom};
 use crate::monde::pas::meme_valeur;

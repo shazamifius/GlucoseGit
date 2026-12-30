@@ -38,7 +38,9 @@ mod file;
 mod manquees;
 pub(super) mod mes_mots;
 mod onglets_perdus;
+mod partis;
 pub use onglets_perdus::OngletPerdu;
+pub use partis::PasPerdu;
 mod pile;
 use pile::Pas;
 pub(super) mod portes;
@@ -158,6 +160,9 @@ pub struct Participation {
     pub mots_reposes: Vec<(String, Main)>,
     /// Et les onglets supprimés avec des mots à moi que l'autre n'avait pas lus (🐞 412).
     pub onglets_perdus: Vec<OngletPerdu>,
+    partis: partis::Partis,
+    /// Et mon dernier `Ctrl+Z` qui n'a rien trouvé à défaire.
+    pub pas_perdu: Option<PasPerdu>,
     /// Mes gestes que tous auraient écartés, défaits ici : un filet, qui ne sert jamais.
     #[cfg(test)]
     ecartes: usize,

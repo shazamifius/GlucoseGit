@@ -11,6 +11,7 @@
 //!
 //! Les gestes, eux, n'ont pas bougé : ils sont ici, et les commandes les appellent.
 
+use crate::app::collaborer::rien_a_reprendre;
 use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use crate::ui::ActiveTool;
@@ -45,7 +46,7 @@ pub(crate) struct Frappe<'a> {
 }
 
 /// Un pas de la pile qui n'a rien pu faire : dans un canevas partagé, un autre a retiré ce qu'il touchait.
-pub(crate) const PLUS_LA: &str = "Ce que ce geste touchait n'est plus là : un autre l'a retiré.";
+const PLUS_LA: &str = "Ce que ce geste touchait n'est plus là : un autre l'a retiré.";
 
 impl GlucoseApp {
     /// Une touche arrive de la fenêtre : lue une fois en [`Frappe`], puis [`Self::frapper`].
@@ -346,7 +347,7 @@ impl GlucoseApp {
         let done = self.defaire_sans_perdre_la_vue();
         self.rendre_le_focus_quitte(rideau);
         self.toast_if(done, "Annuler");
-        self.toast_if(!done && self.store.undo_depth() < pas, PLUS_LA);
+        self.dire_le_pas_perdu(!done && self.store.undo_depth() < pas, "défaire");
         self.sonder();
     }
 
@@ -368,8 +369,15 @@ impl GlucoseApp {
         self.rouvrir_le_rideau_rendu(&rideaux);
         self.renderer.glissements.poser_tout();
         self.toast_if(done, "Rétablir");
-        self.toast_if(!done && self.store.redo_depth() < pas, PLUS_LA);
+        self.dire_le_pas_perdu(!done && self.store.redo_depth() < pas, "refaire");
         self.sonder();
+    }
+
+    /// Ce pas est parti sans rien faire : celui qui a supprimé ce qu'il touchait, par son nom s'il se sait.
+    fn dire_le_pas_perdu(&mut self, parti: bool, verbe: &str) {
+        let perdu = (self.store.partage.as_mut()).and_then(|p| p.pas_perdu.take());
+        let dit = perdu.map(|p| rien_a_reprendre(&p, verbe));
+        self.toast_if(parti, dit.as_deref().unwrap_or(PLUS_LA));
     }
 
     pub(crate) fn toast_if(&mut self, happened: bool, message: &str) {

@@ -1,5 +1,6 @@
 //! **Ce qui s'est perdu, en mots** : le champ, et le nœud qui le portait.
 
+use crate::store::journal::Edit;
 use crate::types::{Annotation, Project};
 
 /// **Un champ en mots**, pour la phrase de celui qui perd.
@@ -51,6 +52,18 @@ pub fn du_noeud(projet: &Project, nom: &str) -> String {
         return format!("du {reste}");
     }
     "d'un nœud, retiré depuis".into()
+}
+
+/// Le nœud que cette édition retire, dit de même : il n'est plus dans le document, elle seule le porte encore.
+pub fn du_retire(e: &Edit) -> Option<String> {
+    match e {
+        Edit::Annotation { slot, .. } => slot.before.as_deref().map(une_note),
+        Edit::Image { slot, .. } => slot.before.as_ref().map(|_| "de la photo".into()),
+        Edit::Folder { slot, .. } => {
+            (slot.before.as_ref()).map(|d| format!("du dossier « {} »", debut(&d.name)))
+        }
+        _ => None,
+    }
 }
 
 fn une_note(a: &Annotation) -> String {

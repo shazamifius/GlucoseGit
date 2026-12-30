@@ -141,7 +141,6 @@ impl GlucoseApp {
 mod tests {
     use super::super::{Entree, QUITTER};
     use super::*;
-    use crate::interactions::shortcuts::PLUS_LA;
     use crate::salle::lien::{self, Nouvelle};
     use glucose_core::salle::code::Code;
     use glucose_core::store::journal::partage::{EditionPartagee, GestePartage};
@@ -201,6 +200,10 @@ mod tests {
     /// **`Ctrl+Z` sur ce qu'un autre a retiré le dit** ; l'appui suivant défait le geste d'avant.
     #[test]
     fn partage_7_annuler_ce_qu_un_autre_a_retire_se_dit() {
+        let bob = Main::Participant {
+            marque: "b0b".into(),
+            nom: "Bob".into(),
+        };
         let mut app = partage(Code::neuf([7; 32]));
         let board = app.store.project.active_board_id.clone();
         for id in ["a", "b"] {
@@ -222,7 +225,7 @@ mod tests {
             app.store.recevoir(Arrivee {
                 n,
                 id,
-                main: Main::Humain,
+                main: bob.clone(),
                 geste: GestePartage {
                     editions: editions.clone(),
                 },
@@ -231,7 +234,10 @@ mod tests {
         app.store.appliquer_les_arrivees();
         assert_eq!(app.store.project.boards[0].images.len(), 1);
         app.annuler();
-        assert_eq!(app.ui.toast_message(), Some(PLUS_LA));
+        assert_eq!(
+            app.ui.toast_message(),
+            Some("« Bob » a supprimé la photo : rien à défaire ici.")
+        );
         app.annuler();
         assert_eq!(app.ui.toast_message(), Some("Annuler"));
         assert_eq!(app.store.project.boards[0].images[0].x, 0.0);

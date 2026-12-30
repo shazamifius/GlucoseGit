@@ -11,6 +11,7 @@ pub mod api;
 mod appareils;
 mod changer;
 mod croisements;
+pub(crate) use croisements::rien_a_reprendre;
 mod derniere_garde;
 mod donner;
 mod ecrits;
