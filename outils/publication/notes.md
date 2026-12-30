@@ -1,61 +1,15 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Mac, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.51** — les canevas partagés sont plus sûrs au retour d'une absence ; « Restaurer » dit d'avance ce que les autres y perdraient ; au doigt, toutes les listes défilent jusqu'au bout et « Coller » se montre dans les champs ; choisir un bloc ou écrire dans un très long texte ne ralentit plus.
-
-**Les canevas partagés**
-
-* **Un document abîmé ne l'emporte plus sur le canevas partagé.** Si votre fichier diffère de la salle sans qu'aucun de vos gestes l'explique, c'est la salle qui a raison : l'écran le dit, et la Time Machine garde ce qui était chez vous.
-* **« Restaurer cet état » dit, avant le clic, combien de blocs des autres partiraient, et de qui.** Si ce compte change entre-temps, rien ne se fait et Glucose le redit. Chez les autres, un message dit ce qui a changé et où le retrouver.
-* **Quand le canevas refuse ce que vous écrivez**, votre écran revient à ce que les autres voient, au lieu d'en différer parfois. Vos mots se copient depuis la Time Machine, et l'écran le dit.
-* **Ouvrir un bloc pour le lire, puis le refermer, n'efface plus ce qu'un autre vient d'y écrire**, une personne ou une IA. Ses mots se montrent aussitôt. Si vous y aviez déjà tapé, vos mots prennent la place des siens, que la Time Machine garde.
-* **Un bloc supprimé par un autre ne revient plus parce que vous l'aviez déplacé, agrandi ou recoloré** pendant votre absence. Il ne revient que si vous y aviez écrit des mots.
-* **Rouvrir un document n'annonce plus de différences qui n'en sont pas** : la hauteur d'un texte, mesurée à nouveau à l'ouverture, passait pour un changement.
-* **Si Glucose s'arrête net pendant qu'il revient dans un canevas partagé**, ce que vous écrivez ensuite ne sort plus du document, même quand le disque refuse d'écrire à cet instant. Nous ne l'avons vu arriver à personne.
-* **L'histoire d'un canevas partagé est plus courte** : chaque bloc déplacé par un autre y reposait, puis y retirait, tout ce que vous aviez supprimé du même tableau.
-* **Dans un canevas partagé, un texte vidé pendant une absence, qu'un autre a récrit entre-temps,** ne laisse plus un bloc vide à côté du sien au retour.
-
-**Sur téléphone et tablette**
-
-* **Les listes plus hautes que l'écran défilent au doigt** : la palette, les tiroirs, les domaines et la Time Machine. On lève le doigt sans avoir bougé pour choisir une ligne.
-* **La palette montre autant de lignes que l'écran en tient**, clavier sorti ou non, et compte juste ce qui reste plus haut et plus bas. Le clavier attend que vous touchiez le champ quand la liste se parcourt.
-* **Téléphone couché, une question ne cache plus une réponse** quand il y a la place de la montrer.
-* **Plus aucun raccourci de clavier ne s'affiche** là où il n'y a pas de clavier.
-* **Un champ vide montre « Coller » quand un texte est copié.** Un code copié après avoir ouvert « Rejoindre… » se colle d'un toucher.
-* **Tenir le doigt dans un champ propose « Coller »**, partout où l'on écrit : une question, un onglet, un domaine, un moment nommé, un nombre, une couleur, la discussion.
-* **Le bouton se montre sans que Glucose lise ce qui est copié.** Il ne le lit que quand vous collez, et quand vous ouvrez « Rejoindre… », pour y chercher un code : c'est là qu'Android affiche son message.
-* **Le doigt levé, rien ne reste éclairé** : ni une ligne d'une liste, ni un bouton. Une souris branchée éclaire comme avant.
-
-**Écrire**
-
-* **Une lettre tapée dans un très long texte ne refait que son paragraphe.** Un seul paragraphe immense, sans aucun retour à la ligne, reste plus lent.
-* **Un long texte plein de crochets jamais fermés**, comme du code coupé en route, ne ralentit plus Glucose.
-
-**Les IA**
-
-* **Une IA qui attend devant un canevas rouvert par son code** : Glucose vous le dit, et vous lui rendez sa membrane d'un clic. Rien ne lui est rendu sans ce clic.
-* **Une IA qui a trop attendu ne fait plus deux fois la même chose** : ce qu'elle n'attend plus ne se fait plus, et elle sait ce qui a été fait. Un programme de votre ordinateur n'est pas concerné : il attend toujours aussi longtemps qu'il le faut.
-* **Glucose prend beaucoup moins de mémoire** quand des IA inconnues lui envoient de gros messages.
+**Ce qui change depuis la 2.0.4-beta.52** — sous Linux, l'image ne tremble plus sur un écran rapide ; et la porte aux IA, une fois fermée, le reste.
 
 **L'écran**
 
-* **Choisir un bloc coûte beaucoup moins de travail à chaque image** : son cadre et ses poignées sont posés par la carte graphique, au lieu de lui être renvoyés en entier. Plus il y a de blocs choisis, plus l'écart est grand.
-* **La barre d'action ne se redessine que quand elle change**, et non plus à chaque image.
-* **Une membrane poussée par une voisine, puis rendue à sa place**, revient avec ce qu'elle porte.
-* **Un tiroir ouvert passe devant la minicarte** : un clic sur la ligne qui la couvre allait à la carte.
+* **Sous Linux avec Wayland, sur un écran de plus de 60 images par seconde, le canevas ne tremble plus quand on s'arrête net.** Glucose croyait l'écran à 60 images par seconde et n'avançait pas du même pas à chaque image. Il lit maintenant la vraie cadence de l'écran où sa fenêtre se trouve, et la relit quand elle en change.
 
-**Le journal technique**
+**La porte aux IA**
 
-* **La page [TELEMETRIE.md](https://github.com/shazamifius/GlucoseGit/blob/main/TELEMETRIE.md) dit tout ce qui part**, et la question posée au premier lancement y renvoie.
-* **Le temps d'une frappe se compte depuis la touche**, et non plus depuis l'image qui la suit. Toujours des nombres : jamais une touche, jamais un mot.
-* **Une image venue d'internet ne laisse au journal que le nom de son site**, et non plus son adresse entière.
-
-**Corrigé aussi**
-
-* **Agrandir une vidéo par sa poignée** ne coupe plus son son quand le bouton du son se trouve sous la main.
-* **Retoucher le nom d'un domaine, ou le code d'une couleur, qu'on est en train d'écrire** n'efface plus ce qui était tapé.
-* **« Rejoindre » et « partager » trouvent « Collaborer »** dans la palette de commandes.
-* **La copie de secours en Markdown va jusqu'au bout.** Un fichier que le disque refuse n'arrête plus les autres, une copie coupée se reprend au lancement suivant, et un document très imbriqué ne la fige plus.
-* **Une formule fausse se lit jusqu'au bout**, en rouge, sur plusieurs lignes si le bloc est étroit.
+* **Fermée, elle le reste, même quand le disque refuse d'écrire.** Sur un disque plein, elle pouvait se rouvrir seule au lancement suivant. Glucose le dit, et réessaie jusqu'à ce que ce soit écrit.
+* **Si elle ne peut pas s'ouvrir pour la même raison, Glucose le dit** au lieu de ne rien montrer.
 
 **Installer sur Mac, toujours à l'essai**
 
