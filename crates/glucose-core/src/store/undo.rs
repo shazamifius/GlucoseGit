@@ -20,6 +20,7 @@
 use super::journal::{Edit, Transaction};
 use super::{build_folder_stack, Store};
 use crate::monde::Ramenes;
+use crate::types::Project;
 
 /// **SELECTION-1 — ce qu'un geste appliqué retire sort de la sélection** (fiche 117). Un pas
 /// d'annulation, ou le geste d'un autre participant, peut retirer le nœud qu'on avait choisi : la
