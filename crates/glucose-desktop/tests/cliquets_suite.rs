@@ -1536,12 +1536,10 @@ fn depots_prives(racine: &Path) -> Vec<String> {
 #[test]
 fn test_cliquet_14_les_sabotages_perdus_ne_remontent_jamais() {
     // Pendant un sabotage, le passage qu'il remplace manque : elle tomberait à chacun, et passerait pour sa garde.
-    if std::env::var_os("SABOTAGE").is_some() {
-        return;
-    }
+    let sabote = std::env::var_os("SABOTAGE").is_some();
     let perdus = sabotages_perdus(&racine_du_workspace());
     assert!(
-        perdus.is_empty(),
+        sabote || perdus.is_empty(),
         "{} sabotages ne visent plus rien : un passage gardé a changé — recaler ou récrire son \
          sabotage (outils/recaler_sabotages.py) : {perdus:#?}",
         perdus.len()
