@@ -77,7 +77,7 @@
  {
   "nom": "Le papier d'un nœud vu de loin n'est pas noté",
   "fichier": "crates/glucose-desktop/src/renderer/card/de_loin.rs",
-  "avant": "        self.traces.push(Trace::Membrane(papier));",
+  "avant": "        self.traces.extend(papier.map(Trace::Membrane));",
   "apres": "        let _ = papier;",
   "cmd": [
    "cargo",

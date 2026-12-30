@@ -29,14 +29,9 @@ impl GlucoseApp {
         let nu = !self.lancement.texte_nu;
         self.poser_le_texte_nu(nu);
         let mot = if nu { "oui" } else { "non" };
-        match retenir(&self.lancement.reglages, FICHIER, mot) {
-            Ok(()) => self.ui.show_toast(match nu {
-                true => "Texte nu : tes textes n'ont plus de papier. Il revient le temps d'écrire.",
-                false => "Tes textes ont retrouvé leur papier.",
-            }),
-            Err(e) => self
-                .ui
-                .show_alerte(format!("Ce choix ne sera pas retenu : {e}")),
+        // Rien à annoncer : ses textes changent sous ses yeux.
+        if let Err(e) = retenir(&self.lancement.reglages, FICHIER, mot) {
+            (self.ui).show_alerte(format!("Ce choix ne sera pas retenu : {e}"));
         }
         self.sonder();
     }
