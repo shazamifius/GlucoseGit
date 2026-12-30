@@ -180,6 +180,9 @@ impl GlucoseApp {
         self.consigner();
         let t = &mut self.dock_manager.temps;
         t.gestes.clear();
+        // Avec le reste : les écrits d'un autre document s'y montraient, et « Retirer » visait ce fichier-ci (🐞 478).
+        t.auteurs.clear();
+        t.ecrits.clear();
         t.arrivee = None;
         t.absences.clear();
         t.jalons.clear();

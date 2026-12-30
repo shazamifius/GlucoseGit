@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "478 — les écrits du document d'avant restent",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "        t.ecrits.clear();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_478"
+  ]
+ },
+ {
+  "nom": "478 — les auteurs du document d'avant restent",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "        t.auteurs.clear();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_478"
+  ]
+ }
+]

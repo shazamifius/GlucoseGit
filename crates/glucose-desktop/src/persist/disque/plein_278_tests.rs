@@ -7,6 +7,7 @@ use crate::app::GlucoseApp;
 use crate::persist::ecriture::Ecriture;
 use crate::ui::Synchro;
 use glucose_core::persist::histoire;
+use glucose_core::store::journal::Main;
 use std::path::{Path, PathBuf};
 
 fn e(app: &GlucoseApp) -> &Ecriture {
@@ -440,6 +441,37 @@ fn plein_290_la_time_machine_dit_qu_elle_attend() {
         !app.dock_manager.temps.gestes.is_empty(),
         "elle est revenue"
     );
+}
+
+/// **🐞 478 : la Time Machine ne garde rien du document d'avant** : ni ses gestes, ni leurs auteurs, ni ses écrits — un document
+/// neuf n'en a pas, et une histoire que le disque retient ne se lit pas. « Retirer » y visait le mauvais fichier.
+#[test]
+fn bug_478_les_ecrits_d_un_document_ne_passent_pas_au_suivant() {
+    let avec_un_ecrit = |nom: &str| {
+        let (mut app, ..) = nomme(nom);
+        let ecriture = app.disque.ecriture.as_mut().expect("il s'écrit");
+        let note = (Some(0), "à moi seul");
+        ecriture.noter(&Main::Humain, note, 1).expect("écrit");
+        app.basculer_la_machine();
+        let t = &app.dock_manager.temps;
+        assert_eq!((t.ecrits.len(), t.auteurs.is_empty()), (1, false));
+        app
+    };
+    let vide = |app: &GlucoseApp, quoi: &str| {
+        let t = &app.dock_manager.temps;
+        let reste = (t.gestes.len(), t.auteurs.len(), t.ecrits.len());
+        assert_eq!(reste, (0, 0, 0), "{quoi}");
+    };
+    let mut app = avec_un_ecrit("temps-478-neuf");
+    app.adopter_un_document_vierge();
+    vide(&app, "un document neuf, la Time Machine restée ouverte");
+
+    let mut app = avec_un_ecrit("temps-478-retenue");
+    e(&app).laisser_la_place(Some(0));
+    noter(&mut app, "refuse", "refusé");
+    app.consigner();
+    assert!(app.lire_l_histoire().is_none());
+    vide(&app, "une histoire que le disque retient");
 }
 
 /// **L'écran le dit tant que cela dure**, puis se tait.
