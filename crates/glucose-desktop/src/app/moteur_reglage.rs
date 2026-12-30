@@ -157,12 +157,30 @@ impl GlucoseApp {
     /// **La carte graphique est perdue** : le processeur prend la fenêtre jusqu'à la fermeture, et Glucose le dit. La rouvrir la
     /// perdrait sans doute encore, et sur un téléphone, une carte qui se perd peut arrêter l'appareil.
     pub(super) fn se_passer_de_la_carte(&mut self) {
+        self.passer_au_processeur(
+            "La carte graphique s'est arrêtée. Glucose dessine sans elle, plus lentement, jusqu'à ce que tu le fermes.",
+        );
+    }
+
+    fn passer_au_processeur(&mut self, pourquoi: &str) {
         self.lancement.sans_carte = true;
         self.presenter = None;
         self.changer_la_presentation();
-        self.ui.show_alerte(
-            "La carte graphique s'est arrêtée. Glucose dessine sans elle, plus lentement, jusqu'à ce que tu le fermes.",
-        );
+        self.ui.show_alerte(pourquoi);
+    }
+
+    /// **La carte a refusé de la place** (🐞 532) : ce qui devait y entrer manque à l'écran. Une présentation neuve lâche tout ce que
+    /// Glucose y tenait, et recommence. Refusée encore avant d'avoir montré une vue entière, elle laisse la fenêtre au processeur :
+    /// lent vaut mieux que troué.
+    pub(super) fn refaire_la_place(&mut self) {
+        if std::mem::replace(&mut self.lancement.place_refaite, true) {
+            self.passer_au_processeur(
+                "La carte graphique n'a plus de place. Glucose dessine sans elle, plus lentement, jusqu'à ce que tu le fermes.",
+            );
+            return;
+        }
+        self.presenter = None;
+        self.changer_la_presentation();
     }
 
     /// L'autre moteur prend la fenêtre, tout de suite.

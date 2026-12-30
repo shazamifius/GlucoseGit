@@ -49,6 +49,8 @@ pub struct Lancement {
     pub reveil: Option<Mandataire>,
     /// La carte graphique s'est perdue : le processeur dessine jusqu'à la fermeture.
     pub sans_carte: bool,
+    /// La carte a refusé de la place, et une présentation neuve recommence : au second refus avant une vue entière, le processeur.
+    pub place_refaite: bool,
     /// Le dossier de ses réglages (vide dans les épreuves, qui posent le leur).
     pub reglages: std::path::PathBuf,
     /// Qui met ce Glucose à jour, quand ce n'est pas lui (🐞 257).

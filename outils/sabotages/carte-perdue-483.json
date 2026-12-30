@@ -2,8 +2,8 @@
  {
   "nom": "483 — une carte perdue ne redemande rien",
   "fichier": "crates/glucose-desktop/src/app/presentation.rs",
-  "avant": "        if self.la_carte_est_perdue() {\n            // L'image",
-  "apres": "        if false {\n            // L'image",
+  "avant": "        if self.la_carte_est_perdue() || self.la_place_manque() {",
+  "apres": "        if self.la_place_manque() {",
   "cmd": [
    "cargo",
    "test",

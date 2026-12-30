@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "532 — la place refusée ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "        sans_place.store(true, Ordering::Release);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_532_une_place_refusee_se"
+  ]
+ },
+ {
+  "nom": "532 — toute erreur passe pour une place refusée",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "if matches!(e, wgpu::Error::OutOfMemory { .. }) {",
+  "apres": "if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_532_une_place_refusee_se"
+  ]
+ },
+ {
+  "nom": "532 — le trou reste",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "        } else if self.la_place_manque() {\n            self.refaire_la_place();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_532_une_place_refusee_ne"
+  ]
+ },
+ {
+  "nom": "532 — aucune image ne se redemande",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "if self.la_carte_est_perdue() || self.la_place_manque() {",
+  "apres": "if self.la_carte_est_perdue() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_532_une_place_refusee_ne"
+  ]
+ },
+ {
+  "nom": "532 — on recommence sans fin",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "if std::mem::replace(&mut self.lancement.place_refaite, true) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_532_une_place_refusee_ne"
+  ]
+ },
+ {
+  "nom": "532 — un seul refus, même vieux, suffit à perdre la carte",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "                self.lancement.place_refaite &= !self.la_vue_est_entiere();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_532_une_place_refusee_ne"
+  ]
+ },
+ {
+  "nom": "532 — une vue trouée passe pour entière",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "!p.manque_de_place() && !p.scene_inachevee()",
+  "apres": "!p.scene_inachevee()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_532_une_place_refusee_ne"
+  ]
+ },
+ {
+  "nom": "531 — un échec ne redemande rien",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "                // Ce qui devait changer est déjà effacé de la liste : sans une autre image, l'ancienne reste.\n                self.chronique.ecran.rien_n_est_parti();\n                self.redemander_a_son_heure();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_531"
+  ]
+ }
+]

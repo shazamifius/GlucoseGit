@@ -57,10 +57,25 @@ pub struct Envoi {
     confie: VecDeque<wgpu::SubmissionIndex>,
     /// La carte est perdue : il n'y a plus rien à en attendre.
     perdue: Arc<AtomicBool>,
+    /// La carte a refusé de la place : une texture, un tampon (🐞 532).
+    sans_place: Arc<AtomicBool>,
     /// Elle n'a rien rendu en [`PATIENCE`] : jusqu'à ce qu'elle rende, on regarde sans attendre (🐞 510).
     muette: bool,
     /// Pour l'essai : combien d'envois avant de perdre la carte ([`PERDRE`]).
     perdre_apres: Option<usize>,
+}
+
+/// **Ce que la couche graphique refuse se dit, et ne ferme pas Glucose** : sans cela, la moindre erreur de validation le tuerait par un
+/// `panic!` au fond de la pile. Une place refusée se retient dans `sans_place`.
+pub fn ecouter_les_refus(peripherique: &wgpu::Device, sans_place: Arc<AtomicBool>) {
+    peripherique.on_uncaptured_error(Arc::new(move |e| retenir_le_refus(&e, &sans_place)));
+}
+
+fn retenir_le_refus(e: &wgpu::Error, sans_place: &AtomicBool) {
+    crate::dire_erreur!("[Glucose] la couche graphique a refusé une commande : {e}");
+    if matches!(e, wgpu::Error::OutOfMemory { .. }) {
+        sans_place.store(true, Ordering::Release);
+    }
 }
 
 impl Envoi {
@@ -71,6 +86,8 @@ impl Envoi {
             crate::dire_erreur!("[Glucose] la carte graphique est perdue ({raison:?}) : {quoi}");
             dite.store(true, Ordering::Release);
         });
+        let sans_place = Arc::new(AtomicBool::new(false));
+        ecouter_les_refus(peripherique, Arc::clone(&sans_place));
         Self {
             peripherique: peripherique.clone(),
             file: file.clone(),
@@ -78,6 +95,7 @@ impl Envoi {
             copies: None,
             confie: VecDeque::new(),
             perdue,
+            sans_place,
             muette: false,
             perdre_apres: std::env::var(PERDRE).ok().and_then(|n| n.parse().ok()),
         }
@@ -86,6 +104,12 @@ impl Envoi {
     /// **La carte est-elle perdue ?** Le pilote l'a arrêtée : plus aucune image ne viendra d'elle.
     pub fn perdue(&self) -> bool {
         self.perdue.load(Ordering::Acquire)
+    }
+
+    /// **A-t-elle refusé de la place ?** `wgpu` rend alors un objet vide que rien ne distingue d'un vrai : ce qui devait y entrer ne se
+    /// montrera pas, et passe pour posé.
+    pub fn manque_de_place(&self) -> bool {
+        self.sans_place.load(Ordering::Acquire)
     }
 
     /// **La carte suit-elle ?** Attend qu'il lui reste moins de `combien` travaux, et dit non si elle n'en rend aucun.

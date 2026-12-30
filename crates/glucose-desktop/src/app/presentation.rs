@@ -171,6 +171,7 @@ impl GlucoseApp {
             Ok(Issue::Presentee) => {
                 crate::present::echelle::survecu();
                 self.refus.oublier();
+                self.lancement.place_refaite &= !self.la_vue_est_entiere();
             }
             Ok(Issue::Cachee) => {
                 crate::perf::compteur("images_cachees", 1.0);
@@ -186,12 +187,25 @@ impl GlucoseApp {
                 crate::dire_erreur!(
                     "[GlucoseDesktop] presentation du framebuffer impossible : {e}"
                 );
+                // Ce qui devait changer est déjà effacé de la liste : sans une autre image, l'ancienne reste.
+                self.chronique.ecran.rien_n_est_parti();
+                self.redemander_a_son_heure();
             }
         }
-        if self.la_carte_est_perdue() {
-            // L'image suivante se passera d'elle.
+        if self.la_carte_est_perdue() || self.la_place_manque() {
+            // L'image suivante se passera d'elle, ou recommencera.
             self.sonder();
         }
+    }
+
+    /// Rien n'a été refusé ni reporté : tout ce que cette vue montre est sur la carte.
+    fn la_vue_est_entiere(&self) -> bool {
+        let p = self.presenter.as_ref();
+        p.is_some_and(|p| !p.manque_de_place() && !p.scene_inachevee())
+    }
+
+    fn la_place_manque(&self) -> bool {
+        self.presenter.as_ref().is_some_and(|p| p.manque_de_place())
     }
 
     /// L'image refusée se redemande : tout de suite la première fois, puis de moins en moins souvent ([`Refus`]).
@@ -225,6 +239,8 @@ impl GlucoseApp {
         // L'attendre peut apprendre qu'elle est perdue : cette image-ci se passe déjà d'elle.
         if self.la_carte_est_perdue() {
             self.se_passer_de_la_carte();
+        } else if self.la_place_manque() {
+            self.refaire_la_place();
         }
         if !suit {
             crate::perf::compteur("images_attendues", 1.0);
