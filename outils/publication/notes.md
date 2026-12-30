@@ -1,24 +1,41 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Mac, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.52** — sur certains téléphones, Glucose n'utilise plus le moteur graphique qui peut les figer ; sous Linux, l'image ne tremble plus sur un écran rapide ; et la porte aux IA, une fois fermée, le reste.
+**Ce qui change depuis la 2.0.4-beta.53** — rien de ce que vous écrivez ne se perd quand un fichier bouge ou qu'Android ferme Glucose ; défaire à plusieurs est plus sûr ; et une IA qui range ne fige plus l'image.
 
-**Les téléphones à puce graphique PowerVR**
+**Vos données**
 
-* **Glucose y dessine maintenant par OpenGL au lieu de Vulkan** (les PowerVR d'avant la série CXT). Un téléphone à puce BXM-8-256 s'est figé en entier pendant que Glucose y tournait : écran noir, vingt secondes sur le bouton pour le rallumer. Nous n'avons pas prouvé que Vulkan en est la cause. C'est une prudence, la même que celle de Flutter, qui sert à dessiner beaucoup d'applications. Rien à régler : cela se fait seul à l'ouverture, et vos documents ne changent pas.
-* **Vulkan reste possible**, dans « Réglages », après une phrase qui dit le risque. S'il n'est pas gardé, Glucose l'oublie à l'ouverture suivante.
-* **Sur tous les appareils, Glucose attend que la carte graphique ait rendu ses images avant de lui en donner d'autres.**
-* **Sur tous les appareils, deux calculs du dessin, celui des lettres et celui des flèches, ont maintenant une limite.** Un nombre mal lu dans la mémoire de la carte graphique aurait pu les faire tourner sans fin. Nous ne l'avons jamais vu arriver : c'est une protection, pas la cause trouvée.
-* **Votre téléphone se fige encore avec Glucose ?** [Dites-le-nous](https://github.com/shazamifius/GlucoseGit/discussions), avec son modèle : c'est ce qui nous manque.
+* **Le document déplacé ou jeté pendant que vous y écrivez se suit**, ou un bouton l'y remet : Glucose le dit au lieu de continuer ailleurs.
+* **Un disque qui ne sait pas réserver un fichier** (certains disques réseau) ne passe plus pour un document déjà ouvert.
+* **Sous Android, passer à une autre application attend que votre dernier geste soit écrit** (trois secondes au plus). Android pouvait fermer Glucose juste avant.
+* **Sous Windows, une mise à jour interrompue laisse le Glucose d'avant, entier.** Disque plein ou installeur arrêté, il n'en restait parfois qu'un morceau. Les noms très longs, les dossiers profonds et les fichiers tenus par un autre programme passent aussi.
+* **La Time Machine ne montre plus les notes du document d'avant**, et « Retirer » écrit dans le bon fichier.
+* **La copie en Markdown se retente** après un échec.
+
+**À plusieurs**
+
+* **Annuler un geste qui touchait plusieurs blocs l'annule en entier**, même quand un autre en a changé un. Si un autre a supprimé le bloc, Glucose le dit, avec son nom.
+* **Un bloc récrit par quelqu'un pendant que vous y tapez se dit**, une fois, sans que rien bouge sous vos doigts. Vos mots et les siens sont dans la Time Machine.
+* **Annuler ne vous fait plus quitter l'onglet que vous regardez.**
 
 **L'écran**
 
-* **Sous Linux avec Wayland, sur un écran de plus de 60 images par seconde, le canevas ne tremble plus quand on s'arrête net.** Glucose croyait l'écran à 60 images par seconde et n'avançait pas du même pas à chaque image. Il lit maintenant la vraie cadence de l'écran où sa fenêtre se trouve, et la relit quand elle en change.
-* **Entrer dans une membrane tient, même si l'ordinateur s'arrête un instant à ce moment-là.** Glucose pouvait vous en faire ressortir aussitôt.
+* **Une IA qui range beaucoup de blocs ne fige plus l'image** : elle pouvait s'arrêter une demi-seconde.
+* **Les coins d'un bloc qui grandit pendant qu'on y écrit** restent dans son contour.
+* **Les membranes et les flèches demandent moins à la carte graphique**, sans rien changer à l'image. Une racine carrée très grande, vue de près, ne prend plus toute la mémoire.
+* **Derrière une autre application, Glucose se rendort** au lieu de continuer à tourner.
 
-**La porte aux IA**
+**La barre du haut et les mises à jour**
 
-* **Fermée, elle le reste, même quand le disque refuse d'écrire.** Sur un disque plein, elle pouvait se rouvrir seule au lancement suivant. Glucose le dit, et réessaie jusqu'à ce que ce soit écrit.
-* **Si elle ne peut pas s'ouvrir pour la même raison, Glucose le dit** au lieu de ne rien montrer.
+* **« Pas de réseau » ne reste plus affiché** : une recherche de mise à jour que vous n'avez pas demandée se tait, et se refait seule au retour du réseau. Le journal technique, si vous l'avez accepté, repart aussi à ce moment-là.
+* **Aucun message n'y prend plus la place de vos onglets.** Faute de place, une nouvelle version n'y laisse qu'une flèche, « ↑ », qui se touche.
+* **Une mise à jour ne s'installe que si sa signature nomme la version annoncée.**
+
+**Et aussi**
+
+* **Chercher deux mots** trouve d'abord ceux qui se suivent.
+* **Sous Android, toucher un fichier `.glucose`** l'ouvre, et des photos envoyées vers Glucose par « Partager » se posent même s'il a été fermé en route.
+* **Un plugin qui n'a pas tous ses fichiers facultatifs s'installe**, l'exemple compris.
+* **Une IA peut changer un passage** sans récrire tout le bloc, et relit bien moins pour savoir ce qui a changé.
 
 **Installer sur Mac, toujours à l'essai**
 
@@ -33,6 +50,7 @@
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci. Une version d'avant la beta.13 ne les ouvre pas, et dans un canevas partagé, elle ne voit pas les textes neufs.
 
+* **Vous venez de la beta.52 ou d'avant, sur un téléphone à puce PowerVR ?** La [2.0.4-beta.53](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.53) n'y dessine plus par Vulkan, par prudence : un de ces téléphones s'est figé en entier. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.49 ou de la beta.48 ?** En revenant dans un canevas partagé, les blocs posés par les autres pouvaient rester invisibles, sans être perdus : c'est réparé depuis la [2.0.4-beta.50](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.50), qui prépare aussi une très grande photo avec bien moins de mémoire. Mettez à jour tous les appareils du partage. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.48 ou d'avant ?** La [2.0.4-beta.49](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.49) rend ce que vous écriviez dans un nœud qu'un autre supprime, et ouvre un onglet supprimé dans la Time Machine. Mettez à jour tous les appareils du partage. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.47 ou d'avant ?** La [2.0.4-beta.48](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.48) montre geste par geste ce que les autres ont fait en votre absence, et parcourt mille photos sans que l'image s'arrête. Sa page dit tout ce qu'elle a changé.
