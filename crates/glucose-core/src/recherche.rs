@@ -6,7 +6,7 @@
 //! « ete » trouve « Été », « oeuvre » trouve « Œuvre » : [`pli`] ramène chaque lettre latine à sa
 //! lettre de base, et retire les accents écrits à part (U+0300 à U+036F). Le noyau n'a aucune
 //! dépendance, donc aucune table Unicode : la table est écrite ici, pour le latin (le Latin-1 et le
-//! Latin étendu A). Une écriture qui n'est pas latine se cherche telle quelle, en minuscules.
+//! Latin étendu A). L'apostrophe courbe d'un téléphone vaut la droite d'un PC, et les guillemets se valent (🐞 520). Une écriture qui n'est pas latine se cherche telle quelle, en minuscules.
 //!
 //! **Chercher n'est pas nommer** : un nom de domaine garde ses accents (« pêche » n'est pas
 //! « péché », DOM-4), parce qu'il désigne ; une recherche les ignore, parce qu'elle trouve.
@@ -46,7 +46,7 @@ pub fn pli(texte: &str) -> String {
             out.push(' ');
             continue;
         }
-        match base_latine(c) {
+        match base_latine(c).or_else(|| guillemet_droit(c)) {
             Some(base) => out.push_str(base),
             None => out.extend(c.to_lowercase()),
         }
@@ -79,6 +79,15 @@ pub fn eclats(texte: &str, requete: &str) -> Vec<(usize, usize)> {
         }
     }
     fondues
+}
+
+/// L'apostrophe et le guillemet tels qu'un clavier de PC les tape.
+fn guillemet_droit(c: char) -> Option<&'static str> {
+    match c as u32 {
+        0x2018..=0x201B | 0x2BC | 0x2032 => Some("'"),
+        0xAB | 0xBB | 0x201C..=0x201F | 0x2033 => Some("\""),
+        _ => None,
+    }
 }
 
 /// La lettre de base d'une lettre latine accentuée, majuscule ou minuscule.

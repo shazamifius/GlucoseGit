@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "520 — l'apostrophe courbe reste à part",
+  "fichier": "crates/glucose-core/src/recherche.rs",
+  "avant": "0x2018..=0x201B | 0x2BC | 0x2032 => Some(\"'\"),",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pli_520"
+  ]
+ },
+ {
+  "nom": "520 — les guillemets restent à part",
+  "fichier": "crates/glucose-core/src/recherche.rs",
+  "avant": "0xAB | 0xBB | 0x201C..=0x201F | 0x2033 => Some(\"\\\"\"),",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pli_520"
+  ]
+ }
+]

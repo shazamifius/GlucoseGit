@@ -199,6 +199,18 @@ fn eclats_1_ce_qu_on_cherche_se_situe_dans_la_phrase_d_origine() {
     );
 }
 
+/// 🐞 520 : écrit au téléphone, « l’été » se trouve depuis un PC qui tape « l'été », et l'inverse ; les guillemets de même.
+#[test]
+fn pli_520_apostrophes_et_guillemets_se_valent() {
+    for a in ["l’été", "l‘été", "lʼété", "l′été", "l'été"] {
+        assert_eq!(pli(a), "l'ete", "{a}");
+        assert_eq!(eclats(a, "l'ete"), [(0, a.len())]);
+    }
+    for g in ["“oui”", "„oui‟", "«oui»", "″oui″", "\"oui\""] {
+        assert_eq!(pli(g), "\"oui\"", "{g}");
+    }
+}
+
 /// **PLI-1, chaque famille du latin** : une lettre de chacune, car en retirer une ne faisait
 /// tomber aucune épreuve (trouvé par cargo-mutants).
 #[test]
