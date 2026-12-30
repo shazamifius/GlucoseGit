@@ -87,14 +87,31 @@ fn table_665_le_dernier_d_abord_et_rien_ne_se_tait() {
     let libre = glucose_core::types::Annotation::arrow("libre", 0.0, 3000.0, 400.0, 3000.0);
     app.store.add_annotation(&b, libre);
     app.consigner();
-    let par_date = app.store.journal.provenances.get_mut(&b).expect("ses dates");
-    for (id, le) in [("libre", 1), ("note-1", 9), ("note-2", 5), ("note-3", 7), ("eau", 3)] {
+    let par_date = app
+        .store
+        .journal
+        .provenances
+        .get_mut(&b)
+        .expect("ses dates");
+    for (id, le) in [
+        ("libre", 1),
+        ("note-1", 9),
+        ("note-2", 5),
+        ("note-3", 7),
+        ("eau", 3),
+    ] {
         par_date.get_mut(id).expect("sa date").le = le;
     }
     let r = appeler(&mut app, "glucose_lire", r#"{"niveau":"table"}"#);
-    let lignes = r.get("lignes").and_then(Json::as_liste).expect("des lignes");
+    let lignes = r
+        .get("lignes")
+        .and_then(Json::as_liste)
+        .expect("des lignes");
     let ids = lignes.iter().filter_map(|l| l.as_liste()?[0].as_str());
-    assert_eq!(ids.collect::<Vec<_>>(), ["note-1", "note-3", "note-2", "eau", "libre"]);
+    assert_eq!(
+        ids.collect::<Vec<_>>(),
+        ["note-1", "note-3", "note-2", "eau", "libre"]
+    );
 }
 
 /// « dans » la resserre ; des nœuds nommés se rendent en entier, comme à tout niveau.

@@ -230,8 +230,8 @@
   {
     "nom": "Un collage ne s'annule pas",
     "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
-    "avant": "        self.noter_pour_annulation(&Command::Paste);\n",
-    "apres": "",
+    "avant": "        let avant = self.avant_d_ecrire(&Command::Paste);\n",
+    "apres": "        let avant = None;\n",
     "cmd": [
       "bash",
       "outils/borne.sh",

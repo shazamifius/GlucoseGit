@@ -18,6 +18,7 @@
 //! est enfoncé, ou à la ramener sur la tête sinon. C'est la même ligne pour `←`, `Ctrl+→`,
 //! `↑`, `Début` et `Ctrl+Fin`.
 
+use super::historique::{Instant, Nature};
 use crate::app::GlucoseApp;
 use crate::interactions::clipboard::collage::place::Valider;
 use crate::interactions::clipboard::collage::Cible;
@@ -232,7 +233,7 @@ impl GlucoseApp {
         }
         // **Le point unique ou toute modification passe** : c'est donc le seul endroit ou
         // l'historique ait a se tenir, et aucune commande ne peut lui echapper par distraction.
-        self.noter_pour_annulation(&command);
+        let avant = self.avant_d_ecrire(&command);
         match command {
             Command::Undo => {
                 self.annuler_la_saisie(true);
@@ -280,6 +281,7 @@ impl GlucoseApp {
                 self.move_head(extend, |app, sel| app.visual_edge(sel, dir))
             }
         }
+        self.noter_si_le_texte_a_change(avant);
         if let Some(session) = &mut self.editing_session {
             session.goal_x = None;
         }
@@ -448,11 +450,12 @@ impl GlucoseApp {
     /// **Le texte d'un collage est arrivé** : le texte entier, avec lui. Il s'annule à part de ce qu'on tapait.
     pub(crate) fn ecrire_le_texte_colle(&mut self, texte: String, choix: Selection) {
         self.noter_la_frappe();
-        self.noter_pour_annulation(&Command::Paste);
+        let avant = self.avant_d_ecrire(&Command::Paste);
         if let Some(session) = &mut self.editing_session {
             (session.buffer, session.selection) = (texte, choix);
             session.goal_x = None;
         }
+        self.noter_si_le_texte_a_change(avant);
         self.after_text_change();
     }
 
@@ -492,27 +495,30 @@ impl GlucoseApp {
 mod tests;
 
 impl crate::app::GlucoseApp {
-    /// **Note l'etat d'avant si cette commande ouvre une nouvelle entree** (TEXTE-UNDO-1).
-    ///
-    /// Seules les commandes qui CHANGENT le texte comptent : deplacer le curseur ou etendre la
-    /// selection ne s'annule pas, et les empiler noierait les vraies modifications sous des
-    /// dizaines d'entrees vides.
-    fn noter_pour_annulation(&mut self, command: &Command) {
-        use super::historique::{Instant, Nature};
+    /// **L'état d'avant une commande qui peut changer le texte** (TEXTE-UNDO-1). Déplacer le curseur ou étendre la sélection ne
+    /// s'annule pas : ces entrées vides noieraient les vraies.
+    fn avant_d_ecrire(&self, command: &Command) -> Option<(Instant, Nature)> {
         let nature = match command {
             Command::Insert(texte) => Nature::du_texte(texte),
             Command::Delete(..) => Nature::Effacement,
             Command::Paste | Command::Cut | Command::Indent(_) => Nature::Isole,
-            _ => return,
+            _ => return None,
         };
-        let Some(session) = &self.editing_session else {
-            return;
-        };
+        let session = self.editing_session.as_ref()?;
         let avant = Instant {
             texte: session.buffer.clone(),
             selection: session.selection,
         };
-        self.historique_du_texte.noter(avant, nature);
+        Some((avant, nature))
+    }
+
+    /// **Une commande qui n'a rien changé ne laisse rien à annuler**, et garde ce qu'on pouvait rétablir : couper quand le
+    /// presse-papiers refuse, effacer au tout début du texte (🐞 504).
+    fn noter_si_le_texte_a_change(&mut self, avant: Option<(Instant, Nature)>) {
+        let texte = self.editing_session.as_ref().map(|s| s.buffer.as_str());
+        if let Some((avant, nature)) = avant.filter(|(a, _)| texte != Some(a.texte.as_str())) {
+            self.historique_du_texte.noter(avant, nature);
+        }
     }
 
     /// **Le titre d'une membrane est un nom, sur une ligne** : `Entrée` le valide, comme le nom
@@ -530,7 +536,6 @@ impl crate::app::GlucoseApp {
 
     /// Revient d'une entree, ou repart vers l'avant.
     fn annuler_la_saisie(&mut self, en_arriere: bool) {
-        use super::historique::Instant;
         let Some(session) = &self.editing_session else {
             return;
         };

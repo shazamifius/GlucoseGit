@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "🐞 504 — ce qui n'a rien changé s'annule quand même",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "avant.filter(|(a, _)| texte != Some(a.texte.as_str()))",
+  "apres": "avant.filter(|(a, _)| texte.is_some() || a.texte.is_empty())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_504"
+  ]
+ }
+]

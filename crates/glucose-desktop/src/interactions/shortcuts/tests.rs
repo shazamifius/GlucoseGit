@@ -749,6 +749,37 @@ fn test_ctrl_maj_z_et_ctrl_y_retablissent_ce_qui_vient_d_etre_annule() {
     );
 }
 
+/// **🐞 504 : ce qui n'a rien changé ne s'annule pas, et ne coûte pas le Rétablir** — couper quand le presse-papiers refuse, couper
+/// sans rien de choisi, effacer au tout début du texte.
+#[test]
+fn bug_504_ce_qui_n_a_rien_change_garde_le_retablir() {
+    let effacer = Command::Delete(
+        glucose_core::text::Motion::Char,
+        glucose_core::text::Direction::Backward,
+    );
+    for (commande, choix) in [
+        (Command::Cut, Selection { anchor: 0, head: 7 }),
+        (Command::Cut, Selection::at(0)),
+        (effacer, Selection::at(0)),
+    ] {
+        let mut app = app_en_saisie();
+        ecrire(&mut app, "Bonjour le monde");
+        app.apply_text_command(Command::Undo, false);
+        let profondeur = app.historique_du_texte.profondeur();
+        app.editing_session.as_mut().expect("en saisie").selection = choix;
+        crate::interactions::presse_papiers::tomber_en_panne(Some("écriture"), "occupé");
+        app.apply_text_command(commande.clone(), false);
+        assert_eq!(
+            app.historique_du_texte.profondeur(),
+            profondeur,
+            "{commande:?}"
+        );
+        app.apply_text_command(Command::Redo, false);
+        let texte = app.editing_session.as_ref().map(|s| s.buffer.as_str());
+        assert_eq!(texte, Some("Bonjour le monde"), "{commande:?}");
+    }
+}
+
 /// **Le passe d'une saisie ne se prolonge pas dans une autre.**
 ///
 /// Sans cet oubli, annuler dans une carte y reposerait le texte d'une carte precedente : le
