@@ -99,6 +99,11 @@ impl Historique {
         self.derniere = None;
     }
 
+    /// Rien ne s'est tapé depuis l'ouverture : ni passé, ni avenir à perdre.
+    pub fn est_vierge(&self) -> bool {
+        self.passe.is_empty() && self.futur.is_empty()
+    }
+
     /// Combien d'annulations sont disponibles — ce que les tests lisent.
     pub fn profondeur(&self) -> usize {
         self.passe.len()

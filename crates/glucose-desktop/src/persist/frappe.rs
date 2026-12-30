@@ -116,7 +116,7 @@ impl GlucoseApp {
 }
 
 /// Le texte qu'une annotation porte dans le document, tel qu'une saisie l'écrit.
-fn texte_porte<'a>(p: &'a Project, tableau: &str, annotation: &str) -> Option<&'a str> {
+pub(crate) fn texte_porte<'a>(p: &'a Project, tableau: &str, annotation: &str) -> Option<&'a str> {
     Some(match p.annotation(tableau, annotation)? {
         Annotation::Text { text, .. } | Annotation::Sticky { text, .. } => text,
         Annotation::Membrane { text, .. } | Annotation::Arrow { text, .. } => {

@@ -7,6 +7,7 @@
 //! La loi étant une fonction pure de la boîte neuve (`Store::pousser_en_ecrivant`), effacer fait revenir.
 
 use crate::app::GlucoseApp;
+use crate::persist::frappe::texte_porte;
 use crate::renderer::card::hauteur_poussee;
 use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::richtext::TextMode;
@@ -32,6 +33,8 @@ pub struct Poussee {
     /// Ce que le document disait du nœud à l'ouverture, et où il était : si un autre le supprime, on sait s'il y avait
     /// quelque chose de tapé, et où le rendre.
     pub(super) depart: String,
+    /// Cette saisie a déjà mis ses mots dans le document, sans se fermer.
+    pub(super) a_ecrit: bool,
     pub(super) place: Option<(f64, f64)>,
     /// Sa membrane : dans une minimisée, `place` est celle du dedans.
     pub(super) membrane: Option<String>,
@@ -55,10 +58,11 @@ impl GlucoseApp {
         let noeud = (self.store.project).annotation(&self.store.project.active_board_id, id);
         let place = noeud.and_then(Annotation::rect).map(|r| (r.left, r.top));
         let membrane = noeud.and_then(Annotation::membrane_id).map(str::to_owned);
-        let depart = noeud.and_then(Annotation::own_text).unwrap_or_default();
+        let depart = self.texte_au_document(&self.store.project.active_board_id, id);
         let defilait = noeud.is_some_and(|n| self.renderer.defile_en_page(n));
         let p = &mut self.poussee;
         (p.depart, p.place, p.membrane) = (depart, place, membrane);
+        p.a_ecrit = false;
         p.numero += 1;
         p.tableau.clone_from(&self.store.project.active_board_id);
         p.origines.clear();
@@ -148,8 +152,34 @@ impl GlucoseApp {
 
     /// Le document dit-il autre chose que ce que la saisie a trouvé en s'ouvrant ?
     fn a_change(&self, tableau: &str, id: &str) -> bool {
-        let noeud = self.store.project.annotation(tableau, id);
-        noeud.and_then(Annotation::own_text).unwrap_or_default() != self.poussee.depart
+        self.texte_au_document(tableau, id) != self.poussee.depart
+    }
+
+    /// Ce que le document dit de ce nœud, le mot d'une flèche compris.
+    fn texte_au_document(&self, tableau: &str, id: &str) -> String {
+        let porte = texte_porte(&self.store.project, tableau, id);
+        porte.unwrap_or_default().to_string()
+    }
+
+    /// **Rien n'est tapé, et un autre a récrit ce nœud** : ses mots (🐞 450). En se fermant, la saisie remettait sinon les anciens
+    /// par-dessus. Un curseur bougé, une lettre tapée puis effacée ne sont pas des mots.
+    pub(super) fn mots_d_un_autre(&self) -> Option<String> {
+        let s = self.editing_session.as_ref()?;
+        if self.poussee.a_ecrit || s.buffer != self.poussee.depart {
+            return None;
+        }
+        let dit = texte_porte(&self.store.project, &self.tableau_de_la_saisie(), &s.ann_id)?;
+        (dit != s.buffer).then(|| dit.to_string())
+    }
+
+    /// La saisie les prend pour siens.
+    pub(super) fn prendre_les_mots_d_un_autre(&mut self, dit: String) {
+        if let Some(s) = self.editing_session.as_mut() {
+            s.selection = s.selection.clamped(&dit);
+            s.buffer.clone_from(&dit);
+            self.poussee.depart = dit;
+            self.sonder();
+        }
     }
 
     /// TEXT-FIT-1 hors d'une saisie : la hauteur que son texte pousse, depuis sa boîte d'aujourd'hui.

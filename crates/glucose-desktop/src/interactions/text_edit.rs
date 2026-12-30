@@ -114,6 +114,7 @@ impl GlucoseApp {
     /// optionnel ; une carte garde sa chaîne.
     fn ecrire_la_saisie(&mut self, id: &str, texte: &str) {
         let board = self.tableau_de_la_saisie();
+        self.poussee.a_ecrit |= texte != self.poussee.depart;
         self.store.ecrire_le_texte(&board, id, texte);
         self.pas_de_la_saisie(id);
     }
@@ -130,6 +131,9 @@ impl GlucoseApp {
     pub fn commit_editing(&mut self) {
         self.text_drag = None;
         self.recueillir_le_clavier();
+        if let Some(dit) = self.mots_d_un_autre() {
+            self.prendre_les_mots_d_un_autre(dit);
+        }
         let Some(session) = self.editing_session.take() else {
             return;
         };

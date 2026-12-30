@@ -36,6 +36,11 @@ impl GlucoseApp {
         let id = s.ann_id.clone();
         let (p, ici) = (&self.store.project, self.tableau_de_la_saisie());
         if p.annotation(&ici, &id).is_some() {
+            // Un passé à annuler ou à rétablir ne se perd pas sous les doigts : la fermeture en décidera.
+            let libre = self.historique_du_texte.est_vierge();
+            if let Some(dit) = self.mots_d_un_autre().filter(|_| libre) {
+                self.prendre_les_mots_d_un_autre(dit);
+            }
             return;
         }
         if let Some(la) = self.store.tableau_du_noeud(&id) {

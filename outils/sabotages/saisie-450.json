@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "450 — refermer sans rien taper remet les anciens mots",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "if let Some(dit) = self.mots_d_un_autre() {",
+  "apres": "if let Some(dit) = self.mots_d_un_autre().filter(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_450"
+  ]
+ },
+ {
+  "nom": "450 — la saisie ouverte ne montre pas les mots d'un autre",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "self.mots_d_un_autre().filter(|_| libre)",
+  "apres": "self.mots_d_un_autre().filter(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_450"
+  ]
+ },
+ {
+  "nom": "450 — un passé à annuler se perd sous les doigts",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "self.mots_d_un_autre().filter(|_| libre)",
+  "apres": "self.mots_d_un_autre()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_450"
+  ]
+ },
+ {
+  "nom": "450 — ce qui est tapé cède aux mots d'un autre",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "if self.poussee.a_ecrit || s.buffer != self.poussee.depart {",
+  "apres": "if self.poussee.a_ecrit {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_450"
+  ]
+ },
+ {
+  "nom": "450 — ce qu'une IA a fait entrer revient, une fois effacé",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "if self.poussee.a_ecrit || s.buffer != self.poussee.depart {",
+  "apres": "if s.buffer != self.poussee.depart {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_450"
+  ]
+ },
+ {
+  "nom": "450 — le mot d'une flèche ne se connaît pas",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "        let porte = texte_porte(&self.store.project, tableau, id);\n        porte.unwrap_or_default().to_string()",
+  "apres": "        let noeud = self.store.project.annotation(tableau, id);\n        noeud.and_then(Annotation::own_text).unwrap_or_default()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_450"
+  ]
+ }
+]

@@ -342,9 +342,7 @@ fn poser_les_blocs(
                         let outils = (typography, math);
                         layout_formula(out, outils, source, block, (display, bx.body));
                     }
-                    Err(_) => {
-                        layout_formule_fausse(out, (typography, math), source, block, bx)
-                    }
+                    Err(_) => layout_formule_fausse(out, (typography, math), source, block, bx),
                 }
             }
             // Un trait, une clôture : rien à mesurer. Au repos la clôture ne prend même pas

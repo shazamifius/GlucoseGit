@@ -5,6 +5,7 @@
 mod delogee;
 mod deux_ia;
 mod retour_420;
+mod saisie_450;
 
 use super::super::{lien, CanevasPartage, Entree};
 use super::*;

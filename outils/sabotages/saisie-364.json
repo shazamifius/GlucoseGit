@@ -92,8 +92,8 @@
  {
   "nom": "SAISIE-364 — la dernière lettre du clavier se perd",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
-  "avant": "        self.recueillir_le_clavier();\n        let Some(session)",
-  "apres": "        let Some(session)",
+  "avant": "        self.recueillir_le_clavier();\n        if let Some(dit)",
+  "apres": "        if let Some(dit)",
   "cmd": [
    "cargo",
    "test",
