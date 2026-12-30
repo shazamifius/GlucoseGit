@@ -1,0 +1,102 @@
+[
+ {
+  "nom": "🐞 500 — la dernière photo seule reste choisie",
+  "fichier": "crates/glucose-desktop/src/interactions/drop/poser.rs",
+  "avant": "if arrives.len() > 1 {",
+  "apres": "if arrives.len() > 100 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_500"
+  ]
+ },
+ {
+  "nom": "🐞 500 — l'ancien choix reste avec le lot",
+  "fichier": "crates/glucose-core/src/store/arriver.rs",
+  "avant": "        self.clear_selection();\n        for id in ids {",
+  "apres": "        for id in ids {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_500"
+  ]
+ },
+ {
+  "nom": "🐞 501 — la poignée garde le double-clic",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "if rang.max(sur_le_bord) == 2",
+  "apres": "if rang == 200",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_501"
+  ]
+ },
+ {
+  "nom": "🐞 501 — le premier clic sur le bord nu ne compte pas",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "if rang.max(sur_le_bord) == 2",
+  "apres": "if rang == 2",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_501"
+  ]
+ },
+ {
+  "nom": "🐞 501 — un simple clic nomme",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "if rang.max(sur_le_bord) == 2",
+  "apres": "if rang.max(sur_le_bord) >= 1",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_501"
+  ]
+ }
+]

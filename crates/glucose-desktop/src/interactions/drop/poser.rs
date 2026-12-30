@@ -47,6 +47,10 @@ impl GlucoseApp {
         placed += usize::from(texte.is_some());
         let Some(nom) = &lot.ensemble else {
             self.installer_ce_qui_arrive(board, &arrives, texte.as_ref(), (ox, oy));
+            // Un seul garde le choix que sa pose a fait : la phrase qui l'accompagne, s'il y en a une.
+            if arrives.len() > 1 {
+                self.store.choisir_ce_qui_arrive(board, &arrives);
+            }
             return placed;
         };
         self.installer_ce_qui_arrive(board, &[], texte.as_ref(), (ox, oy));

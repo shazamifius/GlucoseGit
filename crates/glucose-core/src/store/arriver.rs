@@ -61,6 +61,22 @@ impl Store {
             .collect()
     }
 
+    /// **Choisit tout ce qui vient d'arriver** (🐞 500) : chaque pose choisit son nœud à la place du précédent, et de vingt photos
+    /// posées d'un coup, il ne restait que la dernière.
+    pub fn choisir_ce_qui_arrive(&mut self, board_id: &str, ids: &[Id]) {
+        self.clear_selection();
+        for id in ids {
+            let (photo, dossier) = (self.board(board_id)).map_or((false, false), |b| {
+                (b.image(id).is_some(), b.dossier(id).is_some())
+            });
+            match (photo, dossier) {
+                (true, _) => self.select_image(id.clone(), true),
+                (_, true) => self.select_folder(id.clone(), true),
+                _ => self.select_annotation(id.clone(), true),
+            }
+        }
+    }
+
     /// **Installe ce qui vient d'arriver à `point`** : ces nœuds, le premier posé là où le geste le voulait, prennent leur
     /// membrane et leur place. Le bloc approche `proportion` (largeur sur hauteur) ; `dessous`, s'il est dit, va sous tous les autres — la phrase
     /// qui accompagne des photos. Rend vrai si le bloc a dû quitter le point demandé.

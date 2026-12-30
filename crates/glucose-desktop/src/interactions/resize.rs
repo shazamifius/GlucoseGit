@@ -44,6 +44,8 @@ mod libre_tests;
 #[cfg(test)]
 mod monde_tests;
 #[cfg(test)]
+mod nommer_tests;
+#[cfg(test)]
 mod proof;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -156,7 +158,7 @@ impl GlucoseApp {
         let Some((target, start)) = self.resize_target_of(&candidate) else {
             return false;
         };
-        if self.double_clic_sur_le_cote(&target, handle) {
+        if self.double_clic_sur_la_poignee(&target, handle) {
             return true;
         }
         if self
@@ -414,22 +416,43 @@ impl GlucoseApp {
         };
     }
 
-    /// **TEXT-FIT-3 — le double-clic sur le côté d'un texte lui rend sa largeur libre** (fiche
-    /// 197, comme dans Figma). Chaque appui sur une poignée se compte ; le second, sur le côté
-    /// gauche ou droit d'un texte, ne tire pas : il libère.
-    fn double_clic_sur_le_cote(&mut self, target: &ResizeTarget, handle: Handle) -> bool {
+    /// **Le second appui sur une poignée ne tire pas.** Chacun se compte :
+    /// - TEXT-FIT-3 (fiche 197, comme dans Figma) : sur le côté gauche ou droit d'un texte, il lui rend sa largeur libre ;
+    /// - 🐞 501 : sur une membrane, il écrit son nom, comme partout sur son bord. Le milieu de chaque côté porte une poignée dès
+    ///   qu'elle est choisie, et c'est là qu'on vise ; le premier appui a pu tomber sur le bord nu, et faire naître la poignée.
+    fn double_clic_sur_la_poignee(&mut self, target: &ResizeTarget, handle: Handle) -> bool {
         let cle = format!("poignee:{}:{handle:?}", target.id());
+        let sur_le_bord = self.click_count_at(target.id());
         let rang = self.click_count_at(&cle);
         self.remember_click(cle, rang);
         let cote = matches!(handle, Handle::Left | Handle::Right);
-        let ResizeTarget::TextCard { id } = target else {
-            return false;
+        match target {
+            ResizeTarget::TextCard { id } if rang == 2 && cote => {
+                self.rendre_la_largeur_libre(id);
+                true
+            }
+            ResizeTarget::Annotation { id, .. } if rang.max(sur_le_bord) == 2 => {
+                self.nommer_la_membrane(id)
+            }
+            _ => false,
+        }
+    }
+
+    /// **Ouvre le nom de cette membrane à la saisie.** Faux si ce n'en est pas une, ou s'il s'écrit déjà.
+    pub(crate) fn nommer_la_membrane(&mut self, id: &str) -> bool {
+        let nom = match (self.store.active_board()).and_then(|b| b.annotation(id)) {
+            Some(Annotation::Membrane { text, .. }) => text.clone().unwrap_or_default(),
+            _ => return false,
         };
-        if rang != 2 || !cote {
+        if self
+            .editing_session
+            .as_ref()
+            .is_some_and(|s| s.ann_id == id)
+        {
             return false;
         }
-        let id = id.clone();
-        self.rendre_la_largeur_libre(&id);
+        let selection = self.selection_opening_at(id, &nom, self.mouse_pos);
+        self.start_text_edit_at(id.to_string(), nom, selection);
         true
     }
 
