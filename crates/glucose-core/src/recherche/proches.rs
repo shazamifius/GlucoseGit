@@ -4,13 +4,18 @@
 //!
 //! Un mot du document répond à un mot cherché s'il **sonne pareil** ([`son`] : « farmacie » et « pharmacie »), s'il n'en est qu'à
 //! **une lettre** — en trop, en moins, changée, ou deux échangées ; deux à partir de huit lettres —, ou s'il est le même coupé par
-//! une espace (« chat gpt »). La différence est aussi souvent dans la note que dans la recherche : on ne regarde pas de quel côté
+//! une espace (« chat gpt »). **Un trait d'union, une espace ou rien se valent** : « rendez-vous », « rendezvous ». La différence est aussi souvent dans la note que dans la recherche : on ne regarde pas de quel côté
 //! elle est. Un mot de moins de quatre lettres ne se devine pas, un nombre non plus.
 //!
 //! # PROCHE-2 — l'exact ne bouge pas
 //!
 //! Ce qui répond mot pour mot garde sa place et son ordre ; ce qui répond à peu près vient **après**, à chaque fois. L'attendre
 //! d'une recherche vide n'aiderait pas : sur un vrai tableau, le mot juste est presque toujours écrit quelque part.
+//!
+//! # PROCHE-3 — le plus proche d'abord
+//!
+//! Le même mot autrement lié, puis ce qui sonne pareil ; puis une lettre oubliée, en trop ou échangée avec sa voisine ; puis une
+//! lettre changée, qui fait plus souvent un autre mot. À égalité, celui qui s'écrit le plus comme lui.
 //!
 //! # Le coût
 //!
@@ -25,11 +30,18 @@ use std::collections::HashMap;
 const COURT: usize = 4;
 /// À partir de cette longueur, un mot peut différer de deux lettres.
 const LONG: usize = 8;
+/// **De combien un mot s'écarte de celui qu'on cherche** : au plus près, de l'oreille ou de l'écrit ; puis, à égalité, de l'écrit —
+/// « lis » et « lycée » sonnent pareil à trop d'autres.
+type Ecart = (u8, u8);
 /// L'écart d'un mot qui ne répond pas.
-const LOIN: u8 = u8::MAX;
+const LOIN: Ecart = (u8::MAX, u8::MAX);
 /// L'écart d'un mot qui se lit au milieu d'un autre, et celui d'un mot coupé par une espace.
-const DEDANS: u8 = 1;
-const COUPE: u8 = 2;
+const DEDANS: Ecart = (1, 0);
+const COUPE: Ecart = (0, 0);
+/// Ce que pèse une lettre oubliée, en trop ou échangée avec sa voisine, et une lettre changée. Deux des plus lourdes pèsent moins
+/// que trois des plus légères : le poids dit aussi leur nombre.
+const OUBLIEE: usize = 4;
+const CHANGEE: usize = 5;
 
 /// Les mots d'un texte plié, et l'octet où chacun commence.
 fn mots_situes(plie: &str) -> impl Iterator<Item = (usize, &str)> {
@@ -38,6 +50,26 @@ fn mots_situes(plie: &str) -> impl Iterator<Item = (usize, &str)> {
         .filter(|m| !m.is_empty())
         .map(move |m| (m.as_ptr() as usize - depart, m))
 }
+
+/// **Les mots liés par un trait d'union**, et l'octet où chacun commence. Une date ou un numéro n'en est pas un.
+fn mots_lies(plie: &str) -> impl Iterator<Item = (usize, &str)> {
+    let depart = plie.as_ptr() as usize;
+    plie.split(|c: char| c != '-' && !c.is_alphanumeric())
+        .map(|m| m.trim_matches('-'))
+        .filter(|m| m.contains('-') && m.contains(char::is_alphabetic))
+        .map(move |m| (m.as_ptr() as usize - depart, m))
+}
+
+/// « ch » se dit « k » devant une consonne, et au début de ces mots venus du grec ; « ps » y perd son « p ».
+const DEBUTS: [(&str, &str); 7] = [
+    ("ps", "s"),
+    ("chao", "kao"),
+    ("charis", "karis"),
+    ("chiro", "kiro"),
+    ("choeu", "keu"),
+    ("chol", "kol"),
+    ("chor", "kor"),
+];
 
 /// **La forme d'un mot à l'oreille** : « pharmacie » et « farmacie », « œil » et « oeuil », « cheval » et « chevaux » y sont le même.
 /// Le mot est déjà plié. Trop court, il reste comme il s'écrit.
@@ -52,12 +84,19 @@ fn son(mot: &str) -> String {
         Some(debut) => format!("{debut}al"),
         None => mot.to_string(),
     };
+    let debut = (DEBUTS.iter()).find_map(|(ecrit, dite)| Some((dit.strip_prefix(ecrit)?, dite)));
+    if let Some((suite, dite)) = debut {
+        dit = format!("{dite}{suite}");
+    }
     for (ecrit, entendu) in [("oeu", "eu"), ("oei", "oi"), ("eui", "oi"), ("uei", "oi")] {
         dit = dit.replace(ecrit, entendu);
     }
     dit = nasales(&dit);
     for (ecrit, entendu) in [
         ("ph", "f"),
+        ("chr", "kr"),
+        ("chl", "kl"),
+        ("chn", "kn"),
         ("eau", "o"),
         ("au", "o"),
         ("ck", "k"),
@@ -132,8 +171,8 @@ impl Forme {
         }
     }
 
-    /// **Combien de lettres séparent ces deux formes** : en trop, en moins, changées, ou deux voisines échangées. Rien au-delà de ce
-    /// qu'on admet pour leur longueur.
+    /// **Ce qui sépare ces deux formes** : le poids des lettres en trop, en moins, changées, ou échangées avec leur voisine. Rien
+    /// au-delà du nombre qu'on admet pour leur longueur.
     fn fautes(&self, autre: &Self) -> Option<u8> {
         if self.lettres == autre.lettres {
             return Some(0);
@@ -152,21 +191,21 @@ impl Forme {
         #[cfg(test)]
         tests::COMPARES.with(|n| n.set(n.get() + 1));
         let ecart = lettres_d_ecart(a, b);
-        (ecart <= admises).then_some(ecart as u8)
+        (ecart <= admises * CHANGEE).then_some(ecart as u8)
     }
 }
 
-/// La distance de Damerau et Levenshtein, sans retoucher deux fois la même lettre.
+/// La distance de Damerau et Levenshtein, sans retoucher deux fois la même lettre, chaque faute à son poids (PROCHE-3).
 fn lettres_d_ecart(a: &[char], b: &[char]) -> usize {
     let mut avant: Vec<usize> = vec![0; b.len() + 1];
-    let mut ligne: Vec<usize> = (0..=b.len()).collect();
+    let mut ligne: Vec<usize> = (0..=b.len()).map(|j| j * OUBLIEE).collect();
     for i in 1..=a.len() {
-        let mut suivante = vec![i];
+        let mut suivante = vec![i * OUBLIEE];
         for j in 1..=b.len() {
-            let changee = ligne[j - 1] + usize::from(a[i - 1] != b[j - 1]);
-            let mut v = changee.min(ligne[j] + 1).min(suivante[j - 1] + 1);
+            let changee = ligne[j - 1] + CHANGEE * usize::from(a[i - 1] != b[j - 1]);
+            let mut v = changee.min(ligne[j].min(suivante[j - 1]) + OUBLIEE);
             if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                v = v.min(avant[j - 2] + 1);
+                v = v.min(avant[j - 2] + OUBLIEE);
             }
             suivante.push(v);
         }
@@ -199,10 +238,10 @@ impl Mot {
         self.de_lettres && self.ecrit.lettres.len() >= COURT
     }
 
-    /// **À quel point `autre` répond à ce mot cherché** : 0, le même ; [`LOIN`], pas du tout.
-    fn ecart(&self, autre: &Self) -> u8 {
+    /// **À quel point `autre` répond à ce mot cherché** : rien, le même ; [`LOIN`], pas du tout.
+    fn ecart(&self, autre: &Self) -> Ecart {
         if self.plie == autre.plie {
-            return 0;
+            return (0, 0);
         }
         if !self.se_devine() || !autre.de_lettres {
             return LOIN;
@@ -211,11 +250,15 @@ impl Mot {
             self.entendu.fautes(&autre.entendu),
             self.ecrit.fautes(&autre.ecrit),
         ];
-        (deux.into_iter().flatten().min()).map_or(LOIN, |fautes| 1 + 2 * fautes)
+        (deux.into_iter().flatten().min()).map_or(LOIN, |fautes| {
+            let ecrit = lettres_d_ecart(&self.ecrit.lettres, &autre.ecrit.lettres);
+            (1 + fautes, ecrit.min(u8::MAX as usize) as u8)
+        })
     }
 }
 
-/// **Un texte du document, lu une fois** : tel qu'il s'écrit, plié (PLI-1), et ses mots par leur rang dans le [`Lexique`].
+/// **Un texte du document, lu une fois** : tel qu'il s'écrit, plié (PLI-1), et ses mots par leur rang dans le [`Lexique`] —
+/// ceux qu'un trait d'union lie, d'un bloc, après tous les autres.
 #[derive(Debug, Clone)]
 pub(super) struct Lu {
     pub(super) dit: String,
@@ -239,7 +282,8 @@ impl Lexique {
         #[cfg(test)]
         tests::LUS.with(|n| n.set(n.get() + 1));
         let plie = pli(dit);
-        let mots = mots_situes(&plie).map(|(_, m)| self.rang(m)).collect();
+        let mut mots: Vec<u32> = mots_situes(&plie).map(|(_, m)| self.rang(m)).collect();
+        mots.extend(mots_lies(&plie).map(|(_, m)| self.rang(&m.replace('-', ""))));
         Lu {
             dit: dit.to_string(),
             plie,
@@ -277,14 +321,14 @@ impl Lexique {
 struct Cherche {
     mot: Mot,
     /// L'écart de chaque mot du lexique, à son rang.
-    ecarts: Vec<u8>,
+    ecarts: Vec<Ecart>,
     /// Les paires de mots du document qui, collés, font celui-ci.
     coupes: Vec<(u32, u32)>,
 }
 
 impl Cherche {
     /// **Ce qui lui répond le mieux dans ce texte**, et de combien il s'en écarte : le premier mot, à égalité.
-    fn meilleur(&self, mots: &[u32]) -> (u8, Option<u32>) {
+    fn meilleur(&self, mots: &[u32]) -> (Ecart, Option<u32>) {
         let mut meilleur = (LOIN, None);
         for rang in mots {
             let ecart = self.ecarts[*rang as usize];
@@ -304,7 +348,7 @@ impl Cherche {
     /// Les mots du texte qui se lisent à la place de celui-ci : lui-même s'il y est, le sien sinon, ou les deux morceaux.
     fn lus(
         &self,
-        (ecart, rang): (u8, Option<u32>),
+        (ecart, rang): (Ecart, Option<u32>),
         mots: &[u32],
         lexique: &Lexique,
     ) -> Vec<String> {
@@ -332,16 +376,26 @@ impl Index {
     fn proches(&self, requete: &str) -> Vec<Trouve> {
         let exacts = mots_de(requete);
         let plie = pli(requete);
-        let cherches: Vec<Cherche> = mots_situes(&plie)
-            .map(|(_, m)| self.lexique.chercher(m))
-            .collect();
-        // Rien à deviner : « 3.5 » ne ramène pas tout ce qui porte un 3 et un 5.
-        if !cherches.iter().any(|c| c.mot.se_devine()) {
-            return Vec::new();
+        let mut colle = plie.clone();
+        // Du dernier au premier : ôter un trait ne déplace que ce qui le suit.
+        for (debut, lie) in mots_lies(&plie).collect::<Vec<_>>().into_iter().rev() {
+            colle.replace_range(debut..debut + lie.len(), &lie.replace('-', ""));
         }
-        let mut notes: Vec<(u32, bool, Trouve)> = (self.entrees.iter())
+        // Un mot lié se cherche morceau par morceau, et d'un bloc.
+        let mut lectures = vec![self.lire_la_recherche(&plie)];
+        if colle != plie {
+            lectures.push(self.lire_la_recherche(&colle));
+        }
+        // Rien à deviner : « 3.5 » ne ramène pas tout ce qui porte un 3 et un 5.
+        lectures.retain(|l| l.iter().any(|c| c.mot.se_devine()));
+        let mut notes: Vec<((u32, u32), bool, Trouve)> = (self.entrees.iter())
             .filter_map(|e| {
-                let (note, lus) = self.a_peu_pres(e, &cherches, &exacts)?;
+                if exacts.iter().all(|m| e.plie.contains(m.as_str())) {
+                    return None;
+                }
+                let (note, lus) = (lectures.iter())
+                    .filter_map(|cherches| self.a_peu_pres(e, cherches))
+                    .min_by_key(|(note, _)| *note)?;
                 let trouve = Trouve {
                     tableau: self.tableaux[e.tableau].clone(),
                     id: e.id.clone(),
@@ -359,15 +413,16 @@ impl Index {
             .collect()
     }
 
+    fn lire_la_recherche(&self, plie: &str) -> Vec<Cherche> {
+        (mots_situes(plie))
+            .map(|(_, m)| self.lexique.chercher(m))
+            .collect()
+    }
+
     /// **De combien ce texte s'écarte de ce qu'on cherche**, et ses mots qui y répondent — rien si l'un des mots cherchés n'y a
-    /// aucun répondant, ou s'il les dit tous exactement.
-    fn a_peu_pres(
-        &self,
-        e: &Entree,
-        cherches: &[Cherche],
-        exacts: &[String],
-    ) -> Option<(u32, Vec<String>)> {
-        let mut meilleurs: Vec<(u8, Option<u32>)> =
+    /// aucun répondant.
+    fn a_peu_pres(&self, e: &Entree, cherches: &[Cherche]) -> Option<((u32, u32), Vec<String>)> {
+        let mut meilleurs: Vec<(Ecart, Option<u32>)> =
             cherches.iter().map(|c| c.meilleur(&e.mots)).collect();
         // Sans un seul mot qui réponde, il ne reste que ce qui se lit au milieu des siens : c'est l'affaire de l'exact.
         if meilleurs.iter().all(|m| m.0 == LOIN) {
@@ -381,10 +436,9 @@ impl Index {
                 return None;
             }
         }
-        if exacts.iter().all(|m| e.plie.contains(m.as_str())) {
-            return None;
-        }
-        let note = meilleurs.iter().map(|m| u32::from(m.0)).sum();
+        let note = (meilleurs.iter()).fold((0, 0), |(pres, ecrit), (m, _)| {
+            (pres + u32::from(m.0), ecrit + u32::from(m.1))
+        });
         let lus = (cherches.iter().zip(meilleurs))
             .flat_map(|(c, meilleur)| c.lus(meilleur, &e.mots, &self.lexique))
             .collect();
@@ -392,10 +446,11 @@ impl Index {
     }
 }
 
-/// Où ce mot se lit dans un texte plié : là où il est un mot entier, sinon au milieu des autres.
+/// Où ce mot se lit dans un texte plié : là où il est un mot entier, lié ou non, sinon au milieu des autres.
 fn ou_se_lit(plie: &str, mot: &str) -> Vec<(usize, usize)> {
     let entiers: Vec<(usize, usize)> = mots_situes(plie)
         .filter(|(_, m)| *m == mot)
+        .chain(mots_lies(plie).filter(|(_, m)| m.replace('-', "") == mot))
         .map(|(debut, m)| (debut, m.len()))
         .collect();
     match entiers.is_empty() {

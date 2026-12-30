@@ -1,0 +1,242 @@
+[
+ {
+  "nom": "691 — un mot lié ne se lit plus d'un bloc dans la note",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "        mots.extend(mots_lies(&plie)",
+  "apres": "        mots.extend(mots_lies(\"\")",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ },
+ {
+  "nom": "691 — un mot lié ne se cherche plus d'un bloc",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "        if colle != plie {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ },
+ {
+  "nom": "691 — un mot lié ne se cherche plus morceau par morceau",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "        let mut lectures = vec![self.lire_la_recherche(&plie)];",
+  "apres": "        let mut lectures = vec![self.lire_la_recherche(&colle)];",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ },
+ {
+  "nom": "691 — une date passe pour un mot lié",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": ".filter(|m| m.contains('-') && m.contains(char::is_alphabetic))",
+  "apres": ".filter(|m| m.contains('-'))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ },
+ {
+  "nom": "691 — un mot lié ne s'éclaire plus",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "        .chain(mots_lies(plie).filter(",
+  "apres": "        .chain(mots_lies(\"\").filter(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ },
+ {
+  "nom": "691 — les traits s'ôtent du premier au dernier",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": ".collect::<Vec<_>>().into_iter().rev() {",
+  "apres": ".collect::<Vec<_>>().into_iter() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ },
+ {
+  "nom": "691 — le trait insécable n'est plus un trait",
+  "fichier": "crates/glucose-core/src/recherche.rs",
+  "avant": "0x2010..=0x2011 => \"-\"",
+  "apres": "0x2010 => \"-\"",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ },
+ {
+  "nom": "691 — un mot coupé par une espace passe après ce qui sonne pareil",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "const COUPE: Ecart = (0, 0);",
+  "apres": "const COUPE: Ecart = (2, 0);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ },
+ {
+  "nom": "691 — une lettre changée pèse autant qu'une oubliée",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "const CHANGEE: usize = 5;",
+  "apres": "const CHANGEE: usize = 4;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ },
+ {
+  "nom": "691 — l'écrit ne départage plus",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "(1 + fautes, ecrit.min(u8::MAX as usize) as u8)",
+  "apres": "(1 + fautes, 0 * ecrit as u8)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ },
+ {
+  "nom": "691 — « ch » reste « ch » devant une consonne",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "        (\"chr\", \"kr\"),",
+  "apres": "        (\"chr\", \"chr\"),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ },
+ {
+  "nom": "691 — les débuts ne se disent plus autrement",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "dit.strip_prefix(ecrit)?",
+  "apres": "dit.strip_prefix(ecrit).filter(|_| false)?",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_691"
+  ]
+ }
+]

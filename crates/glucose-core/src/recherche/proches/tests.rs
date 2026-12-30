@@ -70,6 +70,96 @@ fn proche_688_un_mot_court_ne_se_devine_pas() {
     }
 }
 
+/// **PROCHE-1 : le trait d'union, l'espace et rien se valent**, des deux côtés, et le mot s'éclaire d'un bloc. Une date n'est pas un
+/// mot lié ; un trait n'empêche pas de se tromper d'une lettre.
+#[test]
+fn proche_691_le_trait_d_union() {
+    let s = feuille(&[
+        ("loin", "À vous un vase, l'arc du ciel, le temps de Noël."),
+        (
+            "lie",
+            "Le rendez\u{2011}vous sous l'arc-en-ciel, en tee-shirt.",
+        ),
+        ("colle", "Un rendezvous, un mitemps, une ёлка-палка."),
+        ("ouvert", "Le rendez vous, en mi temps, le 2026-12-30."),
+    ]);
+    for (tape, attendus, eclaire) in [
+        ("rendez-vous", vec!["lie", "colle", "ouvert"], ""),
+        (
+            "rendezvous",
+            vec!["colle", "lie", "ouvert"],
+            "rendez\u{2011}vous",
+        ),
+        ("arcenciel", vec!["lie"], "arc-en-ciel"),
+        ("mi-temps", vec!["colle", "ouvert"], ""),
+        ("randez-vous", vec!["lie", "colle", "ouvert"], "rendez"),
+        ("teeshirte", vec!["lie"], "tee-shirt"),
+        ("20261230 rendezvous", vec![], ""),
+        ("ёлкапалка", vec!["colle"], ""),
+        ("ёл-капалка rendez-vous", vec!["colle"], ""),
+    ] {
+        let trouves = chercher(&s.project, tape);
+        assert_eq!(ids(&trouves), attendus, "« {tape} »");
+        let lie = trouves.iter().find(|t| t.id.as_deref() == Some("lie"));
+        if let Some(t) = lie.filter(|_| !eclaire.is_empty()) {
+            let phrase = passage_du(&s.project, t, tape);
+            let (a, b) = t.eclats(&phrase, tape)[0];
+            assert_eq!(&phrase[a..b], eclaire, "« {tape} »");
+        }
+    }
+    let s = feuille(&[("son", "un randezvous"), ("ouvert", "un rendez vous")]);
+    let trouves = chercher(&s.project, "rendezvous");
+    assert_eq!(ids(&trouves), ["ouvert", "son"], "le même mot d'abord");
+}
+
+/// **PROCHE-1 : « ps » où le p se tait, « ch » qui se dit « k »**, au début d'un mot — et « chaise » n'est pas « caisse ».
+#[test]
+fn proche_691_les_sons_du_debut() {
+    let s = feuille(&[
+        ("psy", "Le psychologue"),
+        ("chorale", "La chorale"),
+        ("choeur", "Un chœur"),
+        ("chaos", "Quel chaos"),
+        ("chrono", "Le chronomètre"),
+        ("kine", "Le chiropracteur"),
+        ("chaise", "La chaise"),
+        ("colere", "Le choléra"),
+        ("charme", "Un charisme"),
+    ]);
+    for (tape, id) in [
+        ("sikologue", "psy"),
+        ("korale", "chorale"),
+        ("keur", "choeur"),
+        ("kaos", "chaos"),
+        ("kronomaitre", "chrono"),
+        ("kiropraktere", "kine"),
+        ("kolera", "colere"),
+        ("karisme", "charme"),
+    ] {
+        assert_eq!(ids(&chercher(&s.project, tape)), [id], "« {tape} »");
+    }
+    assert!(chercher(&s.project, "caisse").is_empty());
+}
+
+/// **PROCHE-3 : le plus proche d'abord** — le même son, la lettre oubliée, doublée ou échangée, puis la lettre changée ; à égalité
+/// d'oreille, ce qui s'écrit le plus comme lui.
+#[test]
+fn proche_691_le_plus_proche_d_abord() {
+    let s = feuille(&[
+        ("changee", "la verture"),
+        ("oubliee", "la vedure"),
+        ("echangee", "la verudre"),
+        ("doublee", "la verddure"),
+        ("loin", "les lis"),
+        ("pres", "le lycée"),
+    ]);
+    assert_eq!(
+        ids(&chercher(&s.project, "verdure")),
+        ["doublee", "oubliee", "echangee", "changee"]
+    );
+    assert_eq!(ids(&chercher(&s.project, "lyceee")), ["pres", "loin"]);
+}
+
 /// Deux lettres de travers : seulement dans un mot long.
 #[test]
 fn proche_688_deux_lettres_dans_un_mot_long() {
@@ -87,7 +177,7 @@ fn proche_688_l_exact_devant() {
         ("loin", "la versoin"),
     ]);
     let trouves = chercher(&s.project, "version");
-    assert_eq!(ids(&trouves), ["juste", "faute", "loin"]);
+    assert_eq!(ids(&trouves), ["juste", "loin", "faute"]);
     let dessous: Vec<bool> = trouves.iter().map(Trouve::a_peu_pres).collect();
     assert_eq!(dessous, [false, true, true]);
 }
@@ -156,7 +246,7 @@ fn proche_688_la_personne_avant_les_ia_a_egalite() {
     index.suivre(&s.project, |_, id| id.starts_with("ia"));
     assert_eq!(
         ids(&index.chercher("version")),
-        ["main", "ia", "main, proche", "main, aussi", "ia, proche"]
+        ["main", "ia", "main, aussi", "main, proche", "ia, proche"]
     );
     let s = feuille(&[("main", "la versin"), ("ia", "la version")]);
     index.suivre(&s.project, |_, id| id == "ia");

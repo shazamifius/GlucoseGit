@@ -22,8 +22,8 @@
  {
   "nom": "688 — un exact se redit dessous",
   "fichier": "crates/glucose-core/src/recherche/proches.rs",
-  "avant": "        if exacts.iter().all(|m| e.plie.contains(m.as_str())) {",
-  "apres": "        if false && exacts.iter().all(|m| e.plie.contains(m.as_str())) {",
+  "avant": "                if exacts.iter().all(",
+  "apres": "                if false && exacts.iter().all(",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -122,8 +122,8 @@
  {
   "nom": "688 — deux lettres échangées sont deux fautes",
   "fichier": "crates/glucose-core/src/recherche/proches.rs",
-  "avant": "                v = v.min(avant[j - 2] + 1);",
-  "apres": "                v = v.min(avant[j - 2] + 2);",
+  "avant": "                v = v.min(avant[j - 2] + OUBLIEE);",
+  "apres": "                v = v.min(avant[j - 2] + 2 * CHANGEE);",
   "cmd": [
    "bash",
    "outils/borne.sh",

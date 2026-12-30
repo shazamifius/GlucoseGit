@@ -131,6 +131,8 @@ fn base_latine(c: char) -> Option<&'static str> {
         0x174..=0x175 => "w",
         0xDD | 0xFD | 0xFF | 0x176..=0x178 => "y",
         0x179..=0x17E => "z",
+        // Le trait d'union de l'imprimeur, et l'insécable qu'un téléphone ou un traitement de texte met tout seul.
+        0x2010..=0x2011 => "-",
         _ => return None,
     };
     Some(b)
