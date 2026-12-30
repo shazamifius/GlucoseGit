@@ -124,20 +124,20 @@ impl Emporte {
 
 /// **Un tableau que ma suppression n'a pas pu emporter** : son nom, et si un dossier l'ouvre encore ; sinon, c'était le dernier onglet.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Rendu {
+pub struct OngletRendu {
     pub nom: String,
     pub dossier: bool,
 }
 
 /// Ce qui se dit de ces tableaux revenus : ceux par où l'on y entre, pas ce qu'ils contiennent.
-fn a_dire(rendus: &[Board], projet: &Project) -> Vec<Rendu> {
+fn a_dire(rendus: &[Board], projet: &Project) -> Vec<OngletRendu> {
     let revenu = |b: &Board| rendus.iter().any(|r| r.id == b.id);
     let portes = ouverts(projet.boards.iter().filter(|b| !revenu(b)));
     let dedans = ouverts(rendus.iter());
     (rendus.iter())
         .map(|b| (b, portes.contains(b.id.as_str())))
         .filter(|(b, dossier)| *dossier || !dedans.contains(b.id.as_str()))
-        .map(|(b, dossier)| Rendu {
+        .map(|(b, dossier)| OngletRendu {
             nom: b.name.clone(),
             dossier,
         })
@@ -208,7 +208,7 @@ pub(in crate::store::participation) fn ouverts_par_les_miens(
     serie: &[Arrivee],
 ) -> Vec<(Main, Board)> {
     let mut retires = (serie.iter())
-        .flat_map(|a| tableaux_de(&a.geste, false).map(|b| (a, b.id.as_str())))
+        .flat_map(|a| tableaux_de(&a.geste, false).map(move |b| (a, b.id.as_str())))
         .peekable();
     if retires.peek().is_none() {
         return Vec::new();
@@ -252,7 +252,7 @@ impl Store {
         &self,
         salle: &CeQueLaSalleGarde,
         fusion: &mut FusionDuDocument,
-    ) -> Vec<Rendu> {
+    ) -> Vec<OngletRendu> {
         let voulu = &mut fusion.projet;
         let la: HashSet<&str> = voulu.boards.iter().map(|b| b.id.as_str()).collect();
         let sur_rien = ouverts(voulu.boards.iter()).iter().any(|t| !la.contains(t));

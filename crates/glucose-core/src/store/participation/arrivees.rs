@@ -161,7 +161,7 @@ impl Store {
                 Some(0) => doubles.extend(p.revenue_en_tete(project, &a)),
                 Some(i) => {
                     let ici = (&*project, (appareil.as_str(), proprietaire.as_deref()));
-                    p.revenue_apres(i, ici, &mut portes);
+                    p.revenue_apres(i, &a, ici, &mut portes);
                     change = true;
                 }
                 None => {

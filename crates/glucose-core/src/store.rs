@@ -127,7 +127,7 @@ pub use membranes::Emport;
 pub use navigation::build_folder_stack;
 pub use order::StackMove;
 pub use participation::{
-    Arrivee, Croisement, Envoi, OngletPerdu, Participation, PasPerdu, Rendu, Retire, Sortant,
+    Arrivee, Croisement, Envoi, OngletPerdu, OngletRendu, Participation, PasPerdu, Retire, Sortant,
 };
 pub(crate) use rendre::trouver;
 pub use rendre::{le_seul_disparu, Alors, Quoi, Rendu, RienARendre};

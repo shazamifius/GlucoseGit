@@ -1,5 +1,5 @@
 //! **Ce qui revient n'a pas bougé** (🐞 341) : ce qui se pose dans une minimisée prend la place du
-//! dedans, une fois. Rendu par `Ctrl+Z`, par la salle, par un retour ou par un fichier, il l'a déjà : la
+//! dedans, une fois. OngletRendu par `Ctrl+Z`, par la salle, par un retour ou par un fichier, il l'a déjà : la
 //! convertir encore l'enverrait ailleurs, sans un mot.
 
 use super::retour_tests::{ferme, rentrer};

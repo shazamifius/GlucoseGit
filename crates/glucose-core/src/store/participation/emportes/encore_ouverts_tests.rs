@@ -1,6 +1,6 @@
 //! 🐞 506 et 507 : à deux, le canevas garde un onglet, et ce qu'un dossier ouvre encore reste.
 
-use super::{onglets, ouverts, Rendu};
+use super::{onglets, ouverts, OngletRendu};
 use crate::store::participation::retour_tests::{ferme, revenir};
 use crate::store::participation::rideau_retour::deux_tours;
 use crate::store::participation::tests::{depart, Salle};
@@ -49,7 +49,7 @@ fn tient(qui: &[&Store], quoi: &str) {
     }
 }
 
-fn rendus(s: &mut Store) -> Vec<Rendu> {
+fn rendus(s: &mut Store) -> Vec<OngletRendu> {
     std::mem::take(&mut s.partage.as_mut().expect("partagé").rendus)
 }
 
@@ -195,7 +195,7 @@ fn bug_507_un_miroir_croise_garde_son_tableau() {
         assert_eq!(ou(&alice, "au-fond"), [fond.clone()], "{quoi}");
         assert_eq!(ou(&alice, "neuf"), [fond.clone()], "{quoi}");
         let (chez_alice, chez_bob) = (rendus(&mut alice), rendus(&mut bob));
-        let dit = [Rendu {
+        let dit = [OngletRendu {
             nom: "archive".into(),
             dossier: true,
         }];

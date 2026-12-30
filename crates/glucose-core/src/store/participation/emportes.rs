@@ -25,7 +25,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 mod au_passe;
 mod encore_ouverts;
 pub(in crate::store) use au_passe::UnInstant;
-pub use encore_ouverts::Rendu;
+pub use encore_ouverts::OngletRendu;
 pub(super) use encore_ouverts::{ouverts_par_les_miens, sans_ce_qui_s_ouvre};
 
 /// Un nœud : son tableau, et son nom.

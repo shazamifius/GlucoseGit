@@ -13,7 +13,7 @@ use glucose_core::raccourcis::Clavier;
 use glucose_core::store::journal::par_propriete::{du_noeud, en_mots};
 use glucose_core::store::journal::partage::Rencontre;
 use glucose_core::store::journal::Main;
-use glucose_core::store::{Croisement, OngletPerdu, PasPerdu, Rendu};
+use glucose_core::store::{Croisement, OngletPerdu, OngletRendu, PasPerdu};
 use glucose_core::types::Project;
 
 /// Au-delà, les autres se comptent.
@@ -122,7 +122,7 @@ pub(super) fn ce_qui_est_supprime(perdus: &[OngletPerdu], clavier: &Clavier) -> 
 }
 
 /// **Ce que je venais de supprimer et qui revient** (🐞 506, 507) : lequel, et pourquoi.
-pub(super) fn ce_qui_devait_rester(rendus: &[Rendu]) -> Option<String> {
+pub(super) fn ce_qui_devait_rester(rendus: &[OngletRendu]) -> Option<String> {
     let phrases = rendus.iter().map(|r| match r.dossier {
         true => format!(
             "« {} » est revenu : un autre dossier l'ouvre encore.",

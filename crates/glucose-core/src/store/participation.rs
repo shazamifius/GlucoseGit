@@ -33,7 +33,7 @@ mod arrivees;
 mod doubles;
 mod emportes;
 pub(super) use emportes::Emportes;
-pub use emportes::Rendu;
+pub use emportes::OngletRendu;
 mod etalements;
 mod file;
 mod manquees;
@@ -164,7 +164,7 @@ pub struct Participation {
     recouverts: Vec<recouverts::Recouvert>,
     /// Les tableaux que ma lettre retirait et qui sont revenus : une porte les ouvrait encore, ou c'était le dernier onglet
     /// (🐞 506, 507). À lire une fois.
-    pub rendus: Vec<Rendu>,
+    pub rendus: Vec<OngletRendu>,
     a_rendre: Vec<Board>,
     partis: partis::Partis,
     /// Et mon dernier `Ctrl+Z` qui n'a rien trouvé à défaire.
