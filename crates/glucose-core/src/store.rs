@@ -58,6 +58,7 @@ mod glisser;
 mod groupe;
 mod grouper;
 mod histoire_des_choix;
+pub use histoire_des_choix::Choisis;
 mod ids;
 pub(crate) use ids::numeric_suffix;
 mod images;

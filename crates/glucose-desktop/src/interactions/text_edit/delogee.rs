@@ -152,6 +152,11 @@ impl GlucoseApp {
                 "Le rideau où tu écrivais a été retiré",
             ),
         };
+        self.rendre_les_mots((titre, pourquoi), texte);
+    }
+
+    /// **Ces mots n'ont plus où aller** : ils restent à l'écran, à copier, avec la raison.
+    pub(crate) fn rendre_les_mots(&mut self, (titre, pourquoi): (&str, &str), texte: String) {
         let question = Question {
             titre: titre.into(),
             texte: format!(

@@ -194,7 +194,10 @@ impl GlucoseApp {
             _ => None,
         };
         let titre = self.titre_de_la_palette(&etat);
+        let choisis = self.store.choisis();
         if let Some((q, suite)) = &mut self.ui.question {
+            // Ses rangées dépendent de ce qui est choisi à présent : sa réponse aussi (🐞 509).
+            q.choisis = Some(choisis);
             q.titre = titre;
             q.choix = choix;
             q.focus = focus;

@@ -537,11 +537,13 @@ impl Store {
 }
 
 mod case;
+mod champ_vu;
 mod ranger;
 pub(super) mod rejouer;
 mod remplir;
 
 pub use case::Texte;
+pub use champ_vu::ChampVu;
 
 #[cfg(test)]
 mod tests;

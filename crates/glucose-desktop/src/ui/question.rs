@@ -234,6 +234,8 @@ pub enum Suite {
         board: String,
         case: String,
         texte: glucose_core::store::storyboard::Texte,
+        /// Le champ où l'on écrit, retenu par son nom (🐞 508) ; rien pour la description.
+        champ: Option<glucose_core::store::storyboard::ChampVu>,
     },
     /// **Dater ce qui est choisi** (DATE-1, fiche 113) : le tableau, les nœuds, et ce que le champ
     /// disait quand les ères proposées ont été calculées.
@@ -261,12 +263,12 @@ pub enum Suite {
     },
     /// **Le nouveau nom de ce dossier** (RENOMMER-1, fiche 120).
     RenommerLeDossier { board: String, id: String },
-    /// Le nom d'un champ de ce storyboard — son rang, ou `None` pour en ajouter un (fiches 67
+    /// Le nom d'un champ de ce storyboard — celui qu'on a montré (🐞 508), ou `None` pour en ajouter un (fiches 67
     /// et 68).
     NommerLeChamp {
         board: String,
         storyboard: String,
-        rang: Option<usize>,
+        champ: Option<glucose_core::store::storyboard::ChampVu>,
     },
     /// Le chemin écrit à la main, là où aucun sélecteur n'a répondu (decisions/23, étape 3).
     Chemin(crate::dialogue::Attente),
@@ -320,6 +322,9 @@ pub struct Question {
     pub lu: bool,
     /// Les réponses qui attendent qu'il le soit ([`Suite::engage`]).
     pub apres_lecture: Vec<Reponse>,
+    /// **Ce qui était choisi quand elle s'est posée** (🐞 509) : sa réponse se fait sous ce choix-là. Rien : une fenêtre qui se
+    /// récrit elle-même, et ne regarde pas ce qui est choisi.
+    pub choisis: Option<glucose_core::store::Choisis>,
 }
 
 /// Un rectangle de l'écran : gauche, haut, largeur, hauteur.

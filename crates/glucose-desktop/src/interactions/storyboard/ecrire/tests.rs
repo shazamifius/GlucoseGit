@@ -270,3 +270,48 @@ fn test_tab_dans_un_champ_passe_au_meme_champ_de_la_suivante() {
         ["Halte"]
     );
 }
+
+/// **🐞 508 : un autre retire un champ pendant que la question attend** : « Retirer », « Renommer » et « Écrire » vont à celui qu'elle
+/// nommait, jamais à son voisin ; et s'il n'est plus là, rien ne change et les mots restent à copier.
+#[test]
+fn bug_508_la_reponse_va_au_champ_nomme() {
+    use crate::ui::question::Reponse;
+    let (mut app, board, ids) = app();
+    let sb = crate::epreuve::seul_storyboard(&app.store, &board).expect("posé");
+    let textes = |app: &GlucoseApp| {
+        crate::epreuve::les_cases(&app.store, &board)[0]
+            .textes
+            .clone()
+    };
+    let champs = |app: &GlucoseApp| -> Vec<String> {
+        let s = app.store.storyboard(&board, &sb).expect("posé");
+        s.champs.iter().map(|c| c.nom.clone()).collect()
+    };
+    let depart = champs(&app);
+    assert_eq!(depart.len(), 3, "{depart:?}");
+    app.store
+        .ecrire_dans_la_case(&board, &ids[0], Texte::Champ(2), "pluie");
+
+    app.ecrire_la_case(&ids[0], Texte::Champ(1));
+    app.store.retirer_le_champ((&board, &sb), 0);
+    taper(&mut app, "il court");
+    entree(&mut app);
+    assert_eq!(
+        textes(&app),
+        ["il court", "pluie"],
+        "à sa place d'à présent"
+    );
+
+    app.store.ajouter_un_champ((&board, &sb), "Son");
+    app.nommer_le_champ(Some(1));
+    app.store.retirer_le_champ((&board, &sb), 0);
+    app.repondre_a_la_question(Some(Reponse::Non));
+    assert_eq!(champs(&app), ["Son"], "c'est {} qui part", depart[2]);
+
+    app.ecrire_la_case(&ids[0], Texte::Champ(0));
+    app.store.retirer_le_champ((&board, &sb), 0);
+    taper(&mut app, "du vent");
+    entree(&mut app);
+    let deloge = Suite::TexteDeloge("du vent".into());
+    assert_eq!(app.ui.question.as_ref().map(|(_, s)| s), Some(&deloge));
+}

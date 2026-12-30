@@ -34,6 +34,7 @@ impl GlucoseApp {
             question.choix
         );
         question.venue_seule = suite.vient_seule();
+        question.choisis = Some(self.store.choisis());
         question.a_lire_d_abord(&suite, &self.ui.texte_lu);
         self.ui.coller = None;
         if let Some((_, remplacee)) = self.ui.question.replace((question, suite)) {
@@ -255,7 +256,13 @@ impl GlucoseApp {
         match reponse {
             Some(reponse) => {
                 let pastille = question.pastilles.as_ref().map(|p| p.choisie);
+                // Sous le choix de la question, jamais celui d'un collage arrivé pendant qu'elle attendait (🐞 509).
+                let ecarte = (question.choisis.as_ref())
+                    .and_then(|alors| self.store.remettre_le_choix(alors));
                 self.suivre(suite, reponse, (question.champ.map(|c| c.texte), pastille));
+                if let Some(ecarte) = ecarte {
+                    self.store.redonner_le_choix(&ecarte);
+                }
             }
             None => self.laisser(suite),
         }
@@ -316,9 +323,12 @@ impl GlucoseApp {
             Suite::ArreterLExport => self.arreter_l_export(reponse),
             Suite::RemplacerUnSignet => self.remplacer_le_signet(reponse),
             Suite::Ajouter(chemins) => self.ajouter_le_choisi(&chemins, reponse),
-            Suite::EcrireLaCase { board, case, texte } => {
-                self.repondre_a_la_case((&board, &case, texte), champ.filter(|_| oui))
-            }
+            Suite::EcrireLaCase {
+                board,
+                case,
+                texte,
+                champ: ou,
+            } => self.repondre_a_la_case((&board, &case), (texte, ou), champ.filter(|_| oui)),
             Suite::FlecheEnDouble {
                 board,
                 source,
@@ -334,10 +344,8 @@ impl GlucoseApp {
             Suite::NommerLeChamp {
                 board,
                 storyboard,
-                rang,
-            } => {
-                self.repondre_au_champ((&board, &storyboard, rang), reponse, champ);
-            }
+                champ: vu,
+            } => self.repondre_au_champ((&board, &storyboard), vu, (reponse, champ)),
             Suite::Chemin(attente) => self.repondre_au_chemin(attente, reponse, champ),
             Suite::NouveauDocument | Suite::RetablirLesRaccourcis | Suite::OuvrirLeRecu(_) => {}
         }
@@ -363,18 +371,6 @@ impl GlucoseApp {
     fn ajouter_le_choisi(&mut self, chemins: &[std::path::PathBuf], reponse: Reponse) {
         if let Some(chemin) = reponse_choisie(reponse).and_then(|i| chemins.get(i)) {
             self.ajouter_un_document(chemin);
-        }
-    }
-
-    /// Le texte d'une case s'écrit, si la réponse était oui.
-    fn repondre_a_la_case(
-        &mut self,
-        (board, case, texte): (&str, &str, glucose_core::store::storyboard::Texte),
-        ecrit: Option<String>,
-    ) {
-        if let Some(ecrit) = ecrit {
-            self.store.ecrire_dans_la_case(board, case, texte, &ecrit);
-            self.sonder();
         }
     }
 

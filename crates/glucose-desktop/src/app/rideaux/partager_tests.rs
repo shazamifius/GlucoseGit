@@ -474,6 +474,25 @@ fn partager_4_retirer_le_rideau_d_un_appareil_perdu_se_demande() {
     assert_eq!(app.dire_les_rideaux(), None, "rien n'a été refusé");
 }
 
+/// **🐞 509 : un collage arrive pendant que la question attend** : c'est la membrane qu'elle nommait qui part ; ce qui vient de se
+/// coller reste, et reste choisi.
+#[test]
+fn bug_509_la_reponse_supprime_ce_que_la_question_nommait() {
+    let (_rose, mut app, _) = chez_un_invite();
+    app.store.proprietaire = Some("Rose".into());
+    let main = app.store.project.boards[0].id.clone();
+    app.store.set_active_board_id(&main);
+    app.store.set_selected_annotation_ids(vec!["M".into()]);
+    app.delete_selection();
+    assert!(app.ui.question.is_some(), "la question");
+    let colle = glucose_core::types::Annotation::text("colle", 5000.0, 0.0, "collé");
+    app.store.add_annotation(&main, colle);
+    app.repondre_a_la_question(Some(Reponse::Oui));
+    let la = |id: &str| app.store.project.annotation(&main, id).is_some();
+    assert!(!la("M") && la("colle"));
+    assert_eq!(app.store.selected_annotation_ids.to_vec(), ["colle"]);
+}
+
 /// **Chaque réponse dit ce qu'elle fait partir** : à l'ouverture et à la réouverture, combien d'éléments, et ce que les autres
 /// garderont ; à la reprise, ce qui reste ici. « Effacé » ne se dit jamais.
 #[test]
