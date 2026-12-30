@@ -403,7 +403,8 @@ fn dessine_glyphe(
 /// KaTeX décrit chacune par un chemin, une boîte de vue et une règle d'ajustement ; la
 /// transformation est celle de SVG ([`glucose_math::Forme::transformation`]). La forme se peint
 /// dans une image de la taille de sa boîte, qui la rogne comme le `overflow: hidden` de KaTeX :
-/// un radical de 400 000 unités ne montre que la longueur de ce qu'il couvre.
+/// un radical de 400 000 unités ne montre que la longueur de ce qu'il couvre. **Cette image s'arrête au bord de celle qu'on
+/// peint** (🐞 485) : de près, la boîte d'une longue racine demandait des centaines de mégaoctets pour un carré de l'écran.
 ///
 /// Un trait (`<line>`, les ratures de `\cancel`) se trace à l'épaisseur qu'il porte, en pixels :
 /// elle ne s'étire pas avec la boîte.
@@ -414,12 +415,13 @@ fn dessine_forme(
     (couleur, trait_px): (Color, Option<f32>),
 ) {
     use glucose_math::Commande;
-    let (ox, oy) = (boite.left().floor(), boite.top().floor());
+    let (ox, oy) = (boite.left().floor().max(0.0), boite.top().floor().max(0.0));
     let (l, h) = (
-        (boite.right() - ox).ceil() as u32,
-        (boite.bottom() - oy).ceil() as u32,
+        boite.right().ceil().min(pixmap.width() as f32) - ox,
+        boite.bottom().ceil().min(pixmap.height() as f32) - oy,
     );
-    let Some(mut image) = tiny_skia::Pixmap::new(l.max(1), h.max(1)) else {
+    // Hors de ce qu'on peint, il n'y a rien : une largeur nulle ou négative vaut zéro, et l'image n'existe pas.
+    let Some(mut image) = tiny_skia::Pixmap::new(l as u32, h as u32) else {
         return;
     };
     let (sx, sy, dx, dy) =

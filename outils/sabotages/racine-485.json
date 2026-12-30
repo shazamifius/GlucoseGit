@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "485 — la forme demande son image entière",
+  "fichier": "crates/glucose-desktop/src/renderer/math.rs",
+  "avant": "boite.right().ceil().min(pixmap.width() as f32) - ox",
+  "apres": "boite.right().ceil() - boite.left().floor()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_485"
+  ]
+ },
+ {
+  "nom": "485 — l'image part du bord de la boîte, hors de l'écran",
+  "fichier": "crates/glucose-desktop/src/renderer/math.rs",
+  "avant": "boite.top().floor().max(0.0)",
+  "apres": "boite.top().floor()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_485"
+  ]
+ },
+ {
+  "nom": "485 — le bas coupé une ligne trop tôt",
+  "fichier": "crates/glucose-desktop/src/renderer/math.rs",
+  "avant": "boite.bottom().ceil().min(pixmap.height() as f32) - oy",
+  "apres": "boite.bottom().floor().min(pixmap.height() as f32) - oy",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_485"
+  ]
+ }
+]

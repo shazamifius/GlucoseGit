@@ -331,3 +331,72 @@ fn test_grand_1_une_formule_de_pres_est_la_meme_agrandie() {
         assert!((petit - grand).abs() <= 1.5, "{a:?} contre {b:?}");
     }
 }
+
+/// **🐞 485 : une forme se peint par carrés comme d'un seul coup**, où que soit le carré ; et une boîte sans mesure avec l'écran
+/// le couvre au lieu de disparaître.
+#[test]
+fn bug_485_une_forme_ne_demande_que_ce_qu_on_en_voit() {
+    use glucose_math::layout::{Ajustement, Calage, Commande::*, Forme};
+    let forme = |commandes| Forme {
+        boite_de_vue: (0.0, 0.0, 10.0, 10.0),
+        calage: (Calage::Min, Calage::Min),
+        ajustement: Ajustement::Etire,
+        epaisseur: None,
+        commandes,
+    };
+    let biais = forme(vec![
+        Aller(1.0, 9.0),
+        Ligne(5.0, 0.5),
+        Cubique(6.0, 2.0, 9.0, 3.0, 9.5, 9.5),
+        Fermer,
+    ]);
+    let boite = |x, y, cote| Rect::from_xywh(x, y, cote, cote).expect("boîte");
+    let peindre = |x: f32, y: f32, l, h, trait_px| {
+        let mut p = Pixmap::new(l, h).expect("pixmap");
+        dessine_forme(
+            &mut p.as_mut(),
+            &biais,
+            boite(20.3 - x, 11.7 - y, 150.4),
+            (BLANC, trait_px),
+        );
+        p
+    };
+    for trait_px in [None, Some(3.0)] {
+        let entiere = peindre(0.0, 0.0, 200, 200, trait_px);
+        assert!(encre(&entiere) > 100);
+        for (cx, cy) in (0..4).flat_map(|x| (0..4).map(move |y| (x * 50, y * 50))) {
+            let carre = peindre(cx as f32, cy as f32, 50, 50, trait_px);
+            for (x, y) in (0..50).flat_map(|x| (0..50).map(move |y| (x, y))) {
+                let (a, b) = (
+                    carre.pixel(x, y).expect("dedans"),
+                    entiere.pixel(cx + x, cy + y).expect("dedans"),
+                );
+                assert!(
+                    a.alpha().abs_diff(b.alpha()) <= 1,
+                    "({cx}, {cy}) + ({x}, {y}) : {a:?}, {b:?}"
+                );
+            }
+        }
+    }
+    let pleine = forme(vec![
+        Aller(0.0, 0.0),
+        Ligne(10.0, 0.0),
+        Ligne(10.0, 10.0),
+        Ligne(0.0, 10.0),
+        Fermer,
+    ]);
+    let mut p = Pixmap::new(60, 60).expect("pixmap");
+    dessine_forme(
+        &mut p.as_mut(),
+        &pleine,
+        boite(-1e9, -1e9, 2e9),
+        (BLANC, None),
+    );
+    assert_eq!(encre(&p), 60 * 60, "elle couvre l'écran");
+    dessine_forme(
+        &mut p.as_mut(),
+        &pleine,
+        boite(500.0, 500.0, 10.0),
+        (BLANC, None),
+    );
+}
