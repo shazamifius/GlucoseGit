@@ -29,7 +29,7 @@ fn un_tableau() -> GlucoseApp {
         ),
         (
             "glucose_relier",
-            r#"{"id":"f-1","source":"note-1","cible":"note-2"}"#,
+            r#"{"id":"f-1","source":"note-1","cible":"note-2","relation":"contredit"}"#,
         ),
     ] {
         appeler(&mut app, outil, arguments);
@@ -63,7 +63,7 @@ fn table_665_une_ligne_par_noeud() {
     assert_eq!(mot("note-1", "membrane"), "eau");
     assert_eq!(mot("note-1", "debut"), "L'eau mouille.");
     assert_eq!(case(&r, "note-1", "taille").as_f64(), Some(34.0));
-    assert_eq!(mot("note-1", "vers"), "note-2");
+    assert_eq!(mot("note-1", "vers"), "note-2 (contredit)");
     assert_eq!(mot("note-2", "vers"), "");
     assert_eq!(
         mot("note-3", "cite"),
@@ -77,6 +77,24 @@ fn table_665_une_ligne_par_noeud() {
         mot("note-1", "ne")
     );
     assert!(!mot("note-1", "par").is_empty());
+}
+
+/// Le dernier écrit vient d'abord, et une flèche qui ne relie rien garde sa ligne.
+#[test]
+fn table_665_le_dernier_d_abord_et_rien_ne_se_tait() {
+    let mut app = un_tableau();
+    let b = app.store.project.active_board_id.clone();
+    let libre = glucose_core::types::Annotation::arrow("libre", 0.0, 3000.0, 400.0, 3000.0);
+    app.store.add_annotation(&b, libre);
+    app.consigner();
+    let par_date = app.store.journal.provenances.get_mut(&b).expect("ses dates");
+    for (id, le) in [("libre", 1), ("note-1", 9), ("note-2", 5), ("note-3", 7), ("eau", 3)] {
+        par_date.get_mut(id).expect("sa date").le = le;
+    }
+    let r = appeler(&mut app, "glucose_lire", r#"{"niveau":"table"}"#);
+    let lignes = r.get("lignes").and_then(Json::as_liste).expect("des lignes");
+    let ids = lignes.iter().filter_map(|l| l.as_liste()?[0].as_str());
+    assert_eq!(ids.collect::<Vec<_>>(), ["note-1", "note-3", "note-2", "eau", "libre"]);
 }
 
 /// « dans » la resserre ; des nœuds nommés se rendent en entier, comme à tout niveau.

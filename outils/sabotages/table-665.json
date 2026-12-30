@@ -2,8 +2,8 @@
  {
   "nom": "665 — les flèches ont leur ligne",
   "fichier": "crates/glucose-desktop/src/agents/executer/table.rs",
-  "avant": "            if d.sorte == Sorte::Fleche {\n                continue;",
-  "apres": "            if false {\n                continue;",
+  "avant": "        choisis.retain(|(d, _)| !relie(d));\n",
+  "apres": "",
   "cmd": [
    "cargo",
    "test",
@@ -17,8 +17,8 @@
  {
   "nom": "665 — les flèches ne se disent plus",
   "fichier": "crates/glucose-desktop/src/agents/executer/table.rs",
-  "avant": "vers.entry(de).or_default().push(a);",
-  "apres": "let _ = (de, a);",
+  "avant": "vers.entry(de).or_default().push(dit);",
+  "apres": "_ = dit;",
   "cmd": [
    "cargo",
    "test",
@@ -72,6 +72,81 @@
    "--lib",
    "--",
    "internet_1"
+  ]
+ },
+ {
+  "nom": "665 — l'ordre du document au lieu des dates",
+  "fichier": "crates/glucose-desktop/src/agents/executer/table.rs",
+  "avant": "std::cmp::Reverse(le(d))",
+  "apres": "std::cmp::Reverse(0 * le(d))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "table_665"
+  ]
+ },
+ {
+  "nom": "665 — une flèche libre se tait",
+  "fichier": "crates/glucose-desktop/src/agents/executer/table.rs",
+  "avant": "d.sorte == Sorte::Fleche && d.source.is_some() && d.cible.is_some()",
+  "apres": "d.sorte == Sorte::Fleche",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "table_665"
+  ]
+ },
+ {
+  "nom": "665 — la relation se tait",
+  "fichier": "crates/glucose-desktop/src/agents/executer/table.rs",
+  "avant": "format!(\"{a} ({d})\")",
+  "apres": "format!(\"{a}\").replace(d, \"\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "table_665"
+  ]
+ },
+ {
+  "nom": "664 — retirer ne dit pas qui cite",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": "if !encore.is_empty() {",
+  "apres": "if false && !encore.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retirer_664"
+  ]
+ },
+ {
+  "nom": "664 — un nœud jamais là se dit cité",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": ".filter(|id| !fait.introuvables.iter().any(|i| i == id))",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retirer_664"
   ]
  }
 ]

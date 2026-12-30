@@ -2,7 +2,7 @@
 //! fois. Le sommaire les redit à chaque nœud, et c'est de là que vient son poids.
 //!
 //! Ce qu'elle a de plus : le jour où chacun est né, et qui il cite. Ce qu'elle n'a pas : les places et les tailles des boîtes, et
-//! les flèches elles-mêmes, dites par la colonne `vers` de celui d'où elles partent. Elle dit où aller ; les mots se lisent ensuite.
+//! les flèches elles-mêmes, dites par la colonne `vers` de celui d'où elles partent, avec leur relation. Le dernier écrit vient d'abord. Elle dit où aller ; les mots se lisent ensuite.
 
 use super::decrit::D_INTERNET;
 use super::etabli::Etabli;
@@ -27,18 +27,14 @@ impl Etabli<'_> {
         let ecrits = self.store.journal.provenances.get(board);
         let lecteur = self.lecteur();
         let noms: HashSet<&str> = decrits.iter().map(|d| d.id.as_str()).collect();
-        let mut vers: HashMap<&str, Vec<&str>> = HashMap::new();
-        for f in decrits.iter().filter(|d| d.sorte == Sorte::Fleche) {
-            if let (Some(de), Some(a)) = (f.source.as_deref(), f.cible.as_deref()) {
-                vers.entry(de).or_default().push(a);
-            }
-        }
+        let vers = les_fleches(decrits);
         let mut lignes = Vec::new();
         let mut d_internet = Vec::new();
-        for (d, _) in choisir(decrits, demande) {
-            if d.sorte == Sorte::Fleche {
-                continue;
-            }
+        let mut choisis = choisir(decrits, demande);
+        choisis.retain(|(d, _)| !relie(d));
+        let le = |d: &Decrit| ecrits.and_then(|e| e.get(&d.id)).map_or(0, |p| p.le);
+        choisis.sort_by_key(|(d, _)| std::cmp::Reverse(le(d)));
+        for (d, _) in choisis {
             let p = ecrits.and_then(|e| e.get(&d.id));
             if p.is_some_and(|p| p.ecrit_d_internet(lecteur.as_ref())) {
                 d_internet.push(Json::from(d.id.as_str()));
@@ -75,6 +71,27 @@ impl Etabli<'_> {
         }
         champs
     }
+}
+
+/// Une flèche qui relie deux nœuds : elle se dit au premier. Une autre garde sa ligne.
+fn relie(d: &Decrit) -> bool {
+    d.sorte == Sorte::Fleche && d.source.is_some() && d.cible.is_some()
+}
+
+/// Où mènent les flèches de chaque nœud, et ce que chacune dit : « text-7 (contredit) ».
+fn les_fleches(decrits: &[Decrit]) -> HashMap<&str, Vec<String>> {
+    let mut vers: HashMap<&str, Vec<String>> = HashMap::new();
+    for f in decrits {
+        let (Sorte::Fleche, Some(de), Some(a)) = (f.sorte, f.source.as_deref(), f.cible.as_deref())
+        else {
+            continue;
+        };
+        let mots = || premiere_phrase(f.texte.as_deref()?);
+        let dit = f.relation.map(|r| r.as_str()).or_else(mots);
+        let dit = dit.map_or_else(|| a.to_string(), |d| format!("{a} ({d})"));
+        vers.entry(de).or_default().push(dit);
+    }
+    vers
 }
 
 /// **Les nœuds de ce tableau que ce texte nomme**, chacun une fois. Un nœud dont le nom n'est qu'un mot (« eau ») ne compte pas :
