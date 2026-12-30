@@ -55,6 +55,7 @@ trouve :
 * quand quelque chose arrive à ton travail : une saisie qui s'est fermée sans que le document la porte, un document partagé
   qui se rouvre et cherche les autres, puis les retrouve ou non, deux personnes d'un canevas partagé qui voient la même chose ou
   non — le fait et l'instant, jamais un mot de ton texte, ni le code du canevas ;
+* quand la carte graphique ne répond plus : lequel de ses quatre appels dure depuis plus de deux secondes, et l'instant ;
 * au téléphone, les instants où Glucose passe derrière une autre application et en revient ;
 * **la mémoire**, en mégaoctets, quand elle atteint un record de la session : ce que Glucose
   occupe en tout, ce qu'il tient d'images décodées, ce qu'il en a rendu au système, ce que ses

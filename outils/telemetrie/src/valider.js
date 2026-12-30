@@ -173,7 +173,8 @@ export const NOMS = {
     "mise_a_jour",
   ],
   travail: ["salle_attendue", "salle_retrouvee", "salle_d_un_autre", "saisie_non_ecrite",
-    "canevas_pareils", "canevas_differents"],
+    "canevas_pareils", "canevas_differents",
+    "carte_acquerir", "carte_soumettre", "carte_presenter", "carte_attendre"],
   rouvert: ["rien", "brouillon", "document", "echec"],
   // Les raisons d'une mort qu'Android garde (`ApplicationExitInfo.REASON_*`), par leur nom chez
   // Glucose (`boite_noire::sortie::raison`) : une épreuve de Glucose les lie.

@@ -1,5 +1,5 @@
 //! **Le travail abîmé, compté** (fiche 593). Le journal mesurait la vitesse ; il n'a rien dit d'un texte perdu, ni d'un téléphone
-//! sorti vingt minutes de son canevas partagé. Ces lignes disent qu'une chose est arrivée, et quand : aucun mot de
+//! sorti vingt minutes de son canevas partagé, ni de la carte graphique qui l'a arrêté. Ces lignes disent qu'une chose est arrivée, et quand : aucun mot de
 //! l'utilisateur, aucun nom, aucun code.
 
 use super::Enregistrement;
@@ -19,17 +19,29 @@ pub enum Travail {
     CanevasPareils,
     /// Après le même geste, nous ne voyons pas la même chose.
     CanevasDifferents,
+    /// Un appel à la carte graphique n'est pas revenu ([`crate::boite_noire::guet`]) : lui demander une image libre,
+    CarteAcquerir,
+    /// lui confier un dessin,
+    CarteSoumettre,
+    /// lui rendre l'image,
+    CartePresenter,
+    /// ou attendre qu'elle ait fini. **Dernière ligne d'une session interrompue, c'est là que tout s'est arrêté.**
+    CarteAttendre,
 }
 
 impl Travail {
     #[cfg(test)]
-    pub const TOUS: [Self; 6] = [
+    pub const TOUS: [Self; 10] = [
         Self::SalleAttendue,
         Self::SalleRetrouvee,
         Self::SalleDUnAutre,
         Self::SaisieNonEcrite,
         Self::CanevasPareils,
         Self::CanevasDifferents,
+        Self::CarteAcquerir,
+        Self::CarteSoumettre,
+        Self::CartePresenter,
+        Self::CarteAttendre,
     ];
 
     pub fn nom(self) -> &'static str {
@@ -40,6 +52,10 @@ impl Travail {
             Self::SaisieNonEcrite => "saisie_non_ecrite",
             Self::CanevasPareils => "canevas_pareils",
             Self::CanevasDifferents => "canevas_differents",
+            Self::CarteAcquerir => "carte_acquerir",
+            Self::CarteSoumettre => "carte_soumettre",
+            Self::CartePresenter => "carte_presenter",
+            Self::CarteAttendre => "carte_attendre",
         }
     }
 }

@@ -30,8 +30,10 @@
 //! l'application : les épreuves ne l'ouvrent que dans un dossier à elles.
 
 pub mod bilan;
+mod ecrire;
 pub mod enregistrement;
 pub mod fichiers;
+pub mod guet;
 pub mod panique;
 pub mod pilote;
 pub mod plantage;
@@ -41,9 +43,8 @@ pub mod sortie;
 use crate::chronique::{Chronique, Geste, Histogramme};
 use enregistrement::Enregistrement;
 use std::fs::OpenOptions;
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Sender};
 use std::sync::Mutex;
 use std::thread::JoinHandle;
 use std::time::Instant;
@@ -56,6 +57,8 @@ enum Ordre {
     Ligne(String),
     /// Répondre quand tout ce qui précède est sur le disque.
     Synchroniser(Sender<()>),
+    /// Des images partent vers la carte graphique : regarder si l'un de ses appels ne revient pas ([`guet`]).
+    Guetter,
 }
 
 /// La boîte noire d'une session.
@@ -163,7 +166,7 @@ impl BoiteNoire {
         let (vers, recu) = channel();
         let fil = std::thread::Builder::new()
             .name("boite-noire".into())
-            .spawn(move || ecrire(fichier, recu, depart))?;
+            .spawn(move || ecrire::ecrire(fichier, recu, depart, &guet::LE_GUET))?;
         let b = Self {
             vers: Some(vers),
             fil: Some(fil),
@@ -471,42 +474,6 @@ impl Drop for BoiteNoire {
         self.vers = None;
         if let Some(f) = self.fil.take() {
             let _ = f.join();
-        }
-    }
-}
-
-/// **Le fil d'écriture.** Il dort tant que rien n'arrive ; réveillé, il écrit tout ce qui
-/// attend, l'état de la machine s'il a changé, puis synchronise le disque.
-fn ecrire(mut fichier: crate::persist::verrou::Tenu, recu: Receiver<Ordre>, depart: Instant) {
-    let mut machine = None;
-    while let Ok(premier) = recu.recv() {
-        let mut lot = String::new();
-        let mut attendent = Vec::new();
-        for ordre in std::iter::once(premier).chain(recu.try_iter()) {
-            match ordre {
-                Ordre::Ligne(l) => lot.push_str(&l),
-                Ordre::Synchroniser(r) => attendent.push(r),
-            }
-        }
-        let etat = sondes::etat_de_la_machine();
-        if machine != Some(etat) {
-            machine = Some(etat);
-            let instant_ms = depart.elapsed().as_millis().min(u128::from(u64::MAX)) as u64;
-            lot.push_str(
-                &Enregistrement::Machine {
-                    instant_ms,
-                    batterie_pct: etat.batterie_pct,
-                    en_charge: etat.en_charge,
-                }
-                .ligne(),
-            );
-        }
-        if fichier.write_all(lot.as_bytes()).is_err() {
-            return;
-        }
-        let _ = crate::persist::pousser::son_contenu(&fichier);
-        for r in attendent {
-            let _ = r.send(());
         }
     }
 }

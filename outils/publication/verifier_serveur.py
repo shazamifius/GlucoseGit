@@ -52,6 +52,10 @@ LIGNES_NEUVES = [
     '{"type":"travail","instant_ms":1,"quoi":"saisie_non_ecrite"}',
     '{"type":"travail","instant_ms":1,"quoi":"canevas_pareils"}',
     '{"type":"travail","instant_ms":1,"quoi":"canevas_differents"}',
+    '{"type":"travail","instant_ms":1,"quoi":"carte_acquerir"}',
+    '{"type":"travail","instant_ms":1,"quoi":"carte_soumettre"}',
+    '{"type":"travail","instant_ms":1,"quoi":"carte_presenter"}',
+    '{"type":"travail","instant_ms":1,"quoi":"carte_attendre"}',
 ]
 RACINE = __import__("pathlib").Path(__file__).resolve().parents[2]
 

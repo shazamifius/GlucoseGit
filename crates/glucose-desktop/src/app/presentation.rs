@@ -220,6 +220,7 @@ impl GlucoseApp {
     /// **La carte a-t-elle rendu les images d'avant ?** Sinon celle-ci ne se peint pas : elle se redemande, et rien ne s'efface de ce
     /// qui devait changer.
     pub(super) fn la_carte_suit(&mut self) -> bool {
+        self.chronique.guetter_la_carte();
         let suit = (self.presenter.as_mut()).is_none_or(|p| p.suit());
         // L'attendre peut apprendre qu'elle est perdue : cette image-ci se passe déjà d'elle.
         if self.la_carte_est_perdue() {

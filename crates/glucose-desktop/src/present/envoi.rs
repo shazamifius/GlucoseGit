@@ -26,6 +26,7 @@
 //! ([`Envoi::soumettre`]) **avant** la commande de l'image qui s'en sert, dans la même soumission :
 //! la carte exécute les commandes d'une soumission dans l'ordre.
 
+use crate::boite_noire::guet::{Appel, LE_GUET};
 use std::collections::VecDeque;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -94,10 +95,11 @@ impl Envoi {
     /// carte arrêtée arrête l'appareil. En temps normal le plus ancien est fini depuis longtemps, et rien n'attend.
     pub fn suit(&mut self, combien: usize) -> bool {
         self.suit_par(combien, |carte, travail, patience| {
-            carte.poll(wgpu::PollType::Wait {
+            let attente = wgpu::PollType::Wait {
                 submission_index: Some(travail),
                 timeout: Some(patience),
-            })
+            };
+            LE_GUET.pendant(Appel::Attendre, || carte.poll(attente))
         })
     }
 
@@ -235,7 +237,8 @@ impl Envoi {
         });
         self.perdre_si_demande();
         if copies.is_some() || image.is_some() {
-            let travail = self.file.submit(copies.into_iter().chain(image));
+            let travaux = copies.into_iter().chain(image);
+            let travail = LE_GUET.pendant(Appel::Soumettre, || self.file.submit(travaux));
             if !cfg!(target_arch = "wasm32") {
                 self.confie.push_back(travail);
             }

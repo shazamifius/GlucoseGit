@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "483 — un appel en cours ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/boite_noire/guet.rs",
+  "avant": "        self.en_cours.store(sorte, SeqCst);\n",
+  "apres": "        let _ = sorte;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "guet_483"
+  ]
+ },
+ {
+  "nom": "483 — un appel revenu passe pour bloqué",
+  "fichier": "crates/glucose-desktop/src/boite_noire/guet.rs",
+  "avant": "        self.0.store(0, SeqCst);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "guet_483"
+  ]
+ },
+ {
+  "nom": "483 — un appel vu une seule fois se dit",
+  "fichier": "crates/glucose-desktop/src/boite_noire/guet.rs",
+  "avant": "ici.en_cours != 0 && ici.en_cours == avant.en_cours",
+  "apres": "ici.en_cours != 0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "guet_483"
+  ]
+ },
+ {
+  "nom": "483 — la ronde ne s'arrête jamais",
+  "fichier": "crates/glucose-desktop/src/boite_noire/guet.rs",
+  "avant": "if ici.en_cours != 0 || ici.images != avant.images {",
+  "apres": "if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "guet_483"
+  ]
+ },
+ {
+  "nom": "483 — l'image suivante ne relance pas la ronde",
+  "fichier": "crates/glucose-desktop/src/boite_noire/guet.rs",
+  "avant": "        self.eveille.store(false, SeqCst);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "guet_483"
+  ]
+ },
+ {
+  "nom": "483 — la ligne attend le réveil suivant",
+  "fichier": "crates/glucose-desktop/src/boite_noire/ecrire.rs",
+  "avant": "        Err(RecvTimeoutError::Timeout) => Ok(None),",
+  "apres": "        Err(RecvTimeoutError::Timeout) => recu.recv().map(Some).map_err(drop),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "guet_483"
+  ]
+ },
+ {
+  "nom": "483 — le serveur refuse le nom",
+  "fichier": "outils/telemetrie/src/valider.js",
+  "avant": "\"carte_acquerir\", ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "travail_593"
+  ]
+ }
+]

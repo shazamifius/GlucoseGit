@@ -203,8 +203,12 @@ type « travail » — quelque chose est arrivé au travail de l'utilisateur : l
                            saisie_non_ecrite (une saisie s'est fermée, et le
                            document ne porte pas ce qu'on y tapait),
                            canevas_pareils (deux personnes d'un canevas
-                           partagé y voient la même chose), ou
-                           canevas_differents
+                           partagé y voient la même chose),
+                           canevas_differents, ou carte_acquerir,
+                           carte_soumettre, carte_presenter, carte_attendre
+                           (un appel à la carte graphique dure depuis plus
+                           de deux secondes : s'il n'y a rien après, c'est là
+                           que tout s'est arrêté)
 
 type « fin » — Glucose s'est fermé normalement (la dernière ligne)
 

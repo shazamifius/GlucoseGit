@@ -32,6 +32,7 @@ use super::Issue;
 use super::Presenter;
 use succession::{cadence_demandee, nom_de_la_cadence};
 
+use crate::boite_noire::guet::{Appel, LE_GUET};
 use crate::error::{DesktopError, DesktopResult};
 use std::num::NonZeroU32;
 use std::sync::Arc;
@@ -251,7 +252,8 @@ impl GpuPresenter {
         }
 
         use wgpu::CurrentSurfaceTexture as Etat;
-        match surface.get_current_texture() {
+        let demander = || LE_GUET.pendant(Appel::Acquerir, || surface.get_current_texture());
+        match demander() {
             Etat::Success(frame) => Ok(Ok(frame)),
             // La surface tient encore, mais elle ne correspond plus tout à fait à la fenêtre.
             // On affiche quand même — sauter une image se verrait — et la réparation se fait
@@ -291,7 +293,7 @@ impl GpuPresenter {
                 crate::perf::compteur("surfaces_refaites", 1.0);
                 surface.configure(&self.device, &self.config);
                 self.a_reaccorder = false;
-                match surface.get_current_texture() {
+                match demander() {
                     Etat::Success(frame) | Etat::Suboptimal(frame) => Ok(Ok(frame)),
                     // Deux échecs de suite : la fenêtre n'est probablement pas affichable en
                     // ce moment. On saute l'image — mais on en redemande une, parce que rien
@@ -485,7 +487,7 @@ impl Presenter for GpuPresenter {
         // La vue sur l'image de la surface doit être relâchée avant de la rendre au
         // compositeur : elle l'emprunte.
         drop(cible);
-        self.queue.present(frame);
+        LE_GUET.pendant(Appel::Presenter, || self.queue.present(frame));
         crate::perf::stage("present");
         Ok(Issue::Presentee)
     }
