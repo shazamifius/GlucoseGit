@@ -197,7 +197,7 @@ impl GlucoseApp {
         w: NonZeroU32,
         h: NonZeroU32,
     ) -> DesktopResult<Box<dyn crate::present::Presenter>> {
-        let mut presenter = ouvrir_la_presentation(window, w, h)?;
+        let mut presenter = ouvrir_la_presentation(window, (w, h), self.lancement.sans_carte)?;
         presenter.resize(w, h)?;
         if let Some(proxy) = self.lancement.reveil.clone() {
             presenter.brancher_le_reveil(Box::new(move || proxy.send_event(()).is_ok()));
@@ -346,9 +346,13 @@ impl GlucoseApp {
 /// ne s'exécute jamais n'est pas un repli.
 fn ouvrir_la_presentation(
     window: &Arc<winit::window::Window>,
-    w: NonZeroU32,
-    h: NonZeroU32,
+    (w, h): (NonZeroU32, NonZeroU32),
+    sans_carte: bool,
 ) -> DesktopResult<Box<dyn crate::present::Presenter>> {
+    if sans_carte {
+        crate::dire!("[Glucose] carte perdue : présentation par le processeur");
+        return Ok(Box::new(crate::present::CpuPresenter::new(window.clone())?));
+    }
     match crate::present::GpuPresenter::new(window.clone(), w, h) {
         Ok(gpu) => {
             crate::dire!(

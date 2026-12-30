@@ -159,6 +159,7 @@ pub struct GlucoseApp {
     /// il manque souvent. L'appel indirect est payé une fois par image, contre les quelques
     /// millisecondes que la présentation elle-même coûte.
     pub presenter: Option<Box<dyn crate::present::Presenter>>,
+    pub(crate) refus: presentation::Refus,
     pub scale_factor: f64,
 
     /// **Qui choisit la carte graphique, en la regardant travailler** (ARBITRE-1).
@@ -421,6 +422,7 @@ impl GlucoseApp {
             relachement_a_jeter: false,
             window: None,
             presenter: None,
+            refus: Default::default(),
             scale_factor: 1.0,
             mouse_pos: (0.0, 0.0),
             curseur: Default::default(),

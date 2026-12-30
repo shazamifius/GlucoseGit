@@ -154,6 +154,17 @@ impl GlucoseApp {
         ));
     }
 
+    /// **La carte graphique est perdue** : le processeur prend la fenêtre jusqu'à la fermeture, et Glucose le dit. La rouvrir la
+    /// perdrait sans doute encore, et sur un téléphone, une carte qui se perd peut arrêter l'appareil.
+    pub(super) fn se_passer_de_la_carte(&mut self) {
+        self.lancement.sans_carte = true;
+        self.presenter = None;
+        self.changer_la_presentation();
+        self.ui.show_alerte(
+            "La carte graphique s'est arrêtée. Glucose dessine sans elle, plus lentement, jusqu'à ce que tu le fermes.",
+        );
+    }
+
     /// L'autre moteur prend la fenêtre, tout de suite.
     fn changer_la_presentation(&mut self) {
         self.mettre_le_travail_a_l_abri();

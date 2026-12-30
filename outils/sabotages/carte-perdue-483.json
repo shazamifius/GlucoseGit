@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "483 — une carte perdue ne redemande rien",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "        if self.la_carte_est_perdue() {\n            // L'image",
+  "apres": "        if false {\n            // L'image",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — on garde la carte perdue",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "        if self.la_carte_est_perdue() {\n            self.se_passer",
+  "apres": "        if false {\n            self.se_passer",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — elle se rouvrirait",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "        self.lancement.sans_carte = true;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — l'ouverture oublie qu'elle est perdue",
+  "fichier": "crates/glucose-desktop/src/app/fenetre.rs",
+  "avant": "self.lancement.sans_carte)?",
+  "apres": "false)?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — un refus se redemande toujours aussitôt",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "if self.refus.refusee(std::time::Instant::now(), balayage) {",
+  "apres": "if self.refus.refusee(std::time::Instant::now(), balayage) || true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — l'attente ne double pas",
+  "fichier": "crates/glucose-desktop/src/app/presentation/refus.rs",
+  "avant": "2u32.saturating_pow(n)",
+  "apres": "1",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — l'attente n'a pas de fin",
+  "fichier": "crates/glucose-desktop/src/app/presentation/refus.rs",
+  "avant": "attente.min(AU_PLUS)",
+  "apres": "attente",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — une image montrée n'efface pas les refus",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "                crate::present::echelle::survecu();\n                self.refus.oublier();",
+  "apres": "                crate::present::echelle::survecu();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ }
+]

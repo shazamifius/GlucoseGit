@@ -251,3 +251,97 @@ fn test_en_mouvement_les_textures_se_font_avant_l_attente() {
         "l'image se montre à l'heure, pas avant"
     );
 }
+
+/// Une présentation dont la carte s'est arrêtée.
+struct Arretee;
+
+impl crate::present::Presenter for Arretee {
+    fn resize(
+        &mut self,
+        _: std::num::NonZeroU32,
+        _: std::num::NonZeroU32,
+    ) -> crate::error::DesktopResult<()> {
+        Ok(())
+    }
+    fn present(
+        &mut self,
+        _: &tiny_skia::Pixmap,
+    ) -> crate::error::DesktopResult<crate::present::Issue> {
+        Err(crate::error::DesktopError::WindowError("perdue".into()))
+    }
+    fn perdue(&self) -> bool {
+        true
+    }
+    fn nom(&self) -> &'static str {
+        "arretee"
+    }
+}
+
+/// 🐞 483 : une carte perdue demande encore une image, et celle-là se passe d'elle : Glucose le dit, et n'y revient plus.
+#[test]
+fn bug_483_une_carte_perdue_laisse_la_place_au_processeur() {
+    let mut app = GlucoseApp::new();
+    app.pixmap = tiny_skia::Pixmap::new(8, 8);
+    app.presenter = Some(Box::new(Arretee));
+    app.sonde_demandee.set(false);
+    app.presenter_et_noter_le_rythme(Instant::now(), None);
+    assert!(app.sonde_demandee.get(), "une image de plus se demande");
+    assert!(app.la_carte_suit());
+    assert!(app.presenter.is_none(), "elle a lâché la fenêtre");
+    assert!(app.lancement.sans_carte, "aucune autre ne s'ouvrira");
+    let dit = app.ui.toast_message().expect("un message");
+    assert!(dit.contains("La carte graphique s'est arrêtée"), "{dit}");
+    // La fenêtre ne naît pas dans une épreuve : que ce choix soit suivi se lit dans le code.
+    let source = include_str!("../fenetre.rs");
+    assert!(source.contains("(w, h), self.lancement.sans_carte)?"));
+}
+
+/// 🐞 483 : le premier refus se redemande tout de suite ; les suivants attendent, de plus en plus, jamais plus d'une seconde ; une image
+/// montrée remet tout à zéro.
+#[test]
+fn bug_483_une_surface_qui_refuse_ne_se_harcele_pas() {
+    let (t, pas) = (Instant::now(), Duration::from_millis(16));
+    let mut refus = super::Refus::default();
+    let essais: Vec<_> = (0..9)
+        .map(|_| (refus.refusee(t, pas), refus.reste(t).map(|d| d.as_millis())))
+        .collect();
+    let attentes = [16, 32, 64, 128, 256, 512, 1000, 1000];
+    assert_eq!(essais[0], (true, None));
+    for (essai, ms) in essais[1..].iter().zip(attentes) {
+        assert_eq!(*essai, (false, Some(ms)));
+    }
+    assert_eq!(
+        refus.reste(t + Duration::from_secs(1)),
+        Some(Duration::ZERO)
+    );
+    assert_eq!(
+        refus.reste(t + Duration::from_secs(1)),
+        None,
+        "une seule fois"
+    );
+    refus.oublier();
+    assert!(refus.refusee(t, pas), "une image montrée remet à zéro");
+}
+
+/// 🐞 483 : par le vrai chemin, le deuxième refus de suite ne redemande rien, et le réveil s'en souvient.
+#[test]
+fn bug_483_un_refus_de_suite_attend_son_heure() {
+    use crate::present::Issue;
+    let mut app = GlucoseApp::new();
+    app.pixmap = tiny_skia::Pixmap::new(8, 8);
+    app.cadence = crate::cadence::Cadence::depuis_millihertz(10_000);
+    let presenter = |app: &mut GlucoseApp, issue| {
+        app.presenter = Some(Box::new(Rend(issue)));
+        app.sonde_demandee.set(false);
+        app.presenter_et_noter_le_rythme(Instant::now(), None);
+        (app.sonde_demandee.get(), app.attente_d_une_image_refusee())
+    };
+    assert_eq!(presenter(&mut app, Issue::Perdue), (true, None));
+    let (redemandee, reveil) = presenter(&mut app, Issue::Perdue);
+    assert!(
+        !redemandee && reveil.is_some_and(|ms| ms > 50),
+        "{reveil:?}"
+    );
+    assert_eq!(presenter(&mut app, Issue::Presentee), (false, None));
+    assert_eq!(presenter(&mut app, Issue::Perdue), (true, None));
+}

@@ -168,15 +168,22 @@ impl GlucoseApp {
         use crate::present::Issue;
         match issue {
             // MOTEUR-1 : le moteur a tenu jusqu'à une image à l'écran.
-            Ok(Issue::Presentee) => crate::present::echelle::survecu(),
+            Ok(Issue::Presentee) => {
+                crate::present::echelle::survecu();
+                self.refus.oublier();
+            }
             Ok(Issue::Cachee) => {
                 crate::perf::compteur("images_cachees", 1.0);
+                self.refus.oublier();
                 self.chronique.ecran.rien_n_est_parti();
             }
             Ok(Issue::Perdue) => {
                 crate::perf::compteur("images_perdues", 1.0);
                 self.chronique.ecran.rien_n_est_parti();
-                self.sonder();
+                let balayage = self.cadence.periode();
+                if self.refus.refusee(std::time::Instant::now(), balayage) {
+                    self.sonder();
+                }
             }
             Err(e) => {
                 crate::dire_erreur!(
@@ -184,11 +191,33 @@ impl GlucoseApp {
                 );
             }
         }
+        if self.la_carte_est_perdue() {
+            // L'image suivante se passera d'elle.
+            self.sonder();
+        }
+    }
+
+    fn la_carte_est_perdue(&self) -> bool {
+        self.presenter.as_ref().is_some_and(|p| p.perdue())
+    }
+
+    /// **Une image refusée revient à son heure** ([`Refus`]).
+    pub(super) fn attente_d_une_image_refusee(&mut self) -> Option<u64> {
+        let reste = self.refus.reste(std::time::Instant::now())?;
+        if reste.is_zero() {
+            self.sonder();
+            return Some(self.animation_interval_ms());
+        }
+        // Le délai arrondi vers le haut : un réveil trop tôt ferait un tour pour rien.
+        Some(u64::try_from(reste.as_millis()).unwrap_or(u64::MAX) + 1)
     }
 
     /// **La carte a-t-elle rendu les images d'avant ?** Sinon celle-ci ne se peint pas : elle se redemande, et rien ne s'efface de ce
     /// qui devait changer.
     pub(super) fn la_carte_suit(&mut self) -> bool {
+        if self.la_carte_est_perdue() {
+            self.se_passer_de_la_carte();
+        }
         let suit = (self.presenter.as_mut()).is_none_or(|p| p.suit());
         if !suit {
             crate::perf::compteur("images_attendues", 1.0);
@@ -271,6 +300,9 @@ pub(super) fn hors_de_la_scene<'a>(
         .or_else(|| decision.pixels(nom))
         .map(crate::present::scene_gpu::Pixels::Rendues)
 }
+
+mod refus;
+pub(crate) use refus::Refus;
 
 #[cfg(test)]
 mod tests;

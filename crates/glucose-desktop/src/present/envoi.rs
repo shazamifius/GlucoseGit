@@ -28,10 +28,15 @@
 
 use std::collections::VecDeque;
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 /// **Ce que Glucose attend une carte qui ne répond plus** avant de rendre la main : ce que `wgpu` attend lui-même une image de la
 /// surface (`FRAME_TIMEOUT_MS`).
 const PATIENCE: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// La variable d'instrument : après tant d'envois, la carte se perd, pour essayer ce chemin sans pilote malade.
+const PERDRE: &str = "GLUCOSE_PERDRE_LA_CARTE";
 
 /// Où une copie vers une texture peut commencer dans un tampon : au début d'un texel, soit
 /// quatre octets pour les textures RGBA de huit bits que Glucose envoie.
@@ -50,19 +55,33 @@ pub struct Envoi {
     /// Ce qu'on lui a confié et qu'on ne sait pas encore fini, le plus ancien d'abord.
     confie: VecDeque<wgpu::SubmissionIndex>,
     /// La carte est perdue : il n'y a plus rien à en attendre.
-    perdue: bool,
+    perdue: Arc<AtomicBool>,
+    /// Pour l'essai : combien d'envois avant de perdre la carte ([`PERDRE`]).
+    perdre_apres: Option<usize>,
 }
 
 impl Envoi {
     pub fn nouveau(peripherique: &wgpu::Device, file: &wgpu::Queue) -> Self {
+        let perdue = Arc::new(AtomicBool::new(false));
+        let dite = Arc::clone(&perdue);
+        peripherique.set_device_lost_callback(move |raison, quoi| {
+            crate::dire_erreur!("[Glucose] la carte graphique est perdue ({raison:?}) : {quoi}");
+            dite.store(true, Ordering::Release);
+        });
         Self {
             peripherique: peripherique.clone(),
             file: file.clone(),
             tapis: wgpu::util::StagingBelt::new(peripherique.clone(), 0),
             copies: None,
             confie: VecDeque::new(),
-            perdue: false,
+            perdue,
+            perdre_apres: std::env::var(PERDRE).ok().and_then(|n| n.parse().ok()),
         }
+    }
+
+    /// **La carte est-elle perdue ?** Le pilote l'a arrêtée : plus aucune image ne viendra d'elle.
+    pub fn perdue(&self) -> bool {
+        self.perdue.load(Ordering::Acquire)
     }
 
     /// **La carte suit-elle ?** Attend qu'il lui reste moins de `combien` travaux, et dit non si elle n'en rend aucun.
@@ -99,8 +118,7 @@ impl Envoi {
                 Ok(Err(wgpu::PollError::Timeout)) => return false,
                 Ok(_) => drop(self.confie.pop_front()),
                 Err(_) => {
-                    crate::dire_erreur!("[Glucose] la carte graphique est perdue");
-                    self.perdue = true;
+                    self.perdue.store(true, Ordering::Release);
                     self.confie.clear();
                 }
             }
@@ -173,6 +191,17 @@ impl Envoi {
         );
     }
 
+    fn perdre_si_demande(&mut self) {
+        match &mut self.perdre_apres {
+            Some(0) => {
+                self.perdre_apres = None;
+                self.peripherique.destroy();
+            }
+            Some(n) => *n -= 1,
+            None => {}
+        }
+    }
+
     /// **Confie à la carte tout ce qui a été préparé, puis `image`, qui s'en sert**, d'une seule
     /// soumission : chacune réveille le pilote de la carte, et sur un téléphone ce réveil se compte
     /// en millisecondes. Les tampons reviennent d'eux-mêmes quand la carte les a lus.
@@ -181,9 +210,10 @@ impl Envoi {
             self.tapis.finish_and_recall_on_submit(&copies);
             copies.finish()
         });
+        self.perdre_si_demande();
         if copies.is_some() || image.is_some() {
             let travail = self.file.submit(copies.into_iter().chain(image));
-            if !cfg!(target_arch = "wasm32") && !self.perdue {
+            if !cfg!(target_arch = "wasm32") && !self.perdue() {
                 self.confie.push_back(travail);
             }
         }

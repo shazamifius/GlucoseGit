@@ -142,6 +142,11 @@ pub trait Presenter {
         true
     }
 
+    /// **Sa carte est-elle perdue ?** Le pilote l'a arrêtée : rien de ce qu'on lui confie ne se montrera plus.
+    fn perdue(&self) -> bool {
+        false
+    }
+
     /// **Tient-elle une surface ?** Non entre [`Presenter::lacher_la_surface`] et
     /// [`Presenter::retrouver_la_surface`] : c'est la seule vérité de « Glucose est en
     /// arrière-plan », et l'application la lit ici au lieu de la tenir à côté.

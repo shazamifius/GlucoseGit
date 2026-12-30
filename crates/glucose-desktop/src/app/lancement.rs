@@ -45,6 +45,8 @@ pub struct Lancement {
     /// De quoi réveiller la boucle depuis un autre fil : le veilleur du budget de la carte
     /// (ETAGES-2). `main` seul tient la boucle avant qu'elle tourne.
     pub reveil: Option<Mandataire>,
+    /// La carte graphique s'est perdue : le processeur dessine jusqu'à la fermeture.
+    pub sans_carte: bool,
     /// Le dossier de ses réglages (vide dans les épreuves, qui posent le leur).
     pub reglages: std::path::PathBuf,
     /// Qui met ce Glucose à jour, quand ce n'est pas lui (🐞 257).

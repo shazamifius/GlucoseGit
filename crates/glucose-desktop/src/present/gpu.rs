@@ -418,6 +418,10 @@ impl Presenter for GpuPresenter {
         self.surface.is_some()
     }
 
+    fn perdue(&self) -> bool {
+        self.envoi.perdue()
+    }
+
     fn retrouver_la_surface(&mut self, fenetre: &Arc<Window>) -> DesktopResult<()> {
         self.retrouver(fenetre)
     }
