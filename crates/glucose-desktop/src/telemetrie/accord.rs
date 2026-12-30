@@ -1,13 +1,20 @@
 //! **L'accord de cette machine** : a-t-on répondu, et quoi — et l'identifiant tiré au hasard qui
 //! relie ses sessions entre elles, sans rien dire de la personne.
 //!
-//! Un fichier de deux lignes dans le dossier de l'application, lisible par n'importe qui :
+//! Un fichier de quelques lignes dans le dossier de l'application, lisible par n'importe qui :
 //!
 //! ```text
 //! envoyer=oui
 //! vue=oui
 //! installation=3f9c0d…
+//! depuis=1798660000000
 //! ```
+//!
+//! # 🐞 513 — un « oui » ne vaut que pour la suite
+//!
+//! `depuis` est l'instant où commence la session pendant laquelle on a dit oui. Une session commencée avant ne part jamais :
+//! elle s'est écrite sous un « non », ou avant toute réponse. Un accord d'avant cette ligne n'en a pas : ses sessions
+//! attendaient déjà sous un « oui ».
 //!
 //! # VUE-1 — une réponse que personne n'a donnée n'en est pas une (fiche 56)
 //!
@@ -28,6 +35,8 @@ pub struct Accord {
     pub envoyer: Option<bool>,
     /// 32 chiffres hexadécimaux, tirés au hasard.
     pub installation: String,
+    /// Le « oui » vaut pour les sessions commencées à cet instant ou après, en millisecondes d'époque.
+    pub depuis: u64,
 }
 
 impl Accord {
@@ -55,10 +64,18 @@ impl Accord {
         let installation = valeur("installation")
             .filter(|i| est_un_identifiant(i))
             .map_or_else(nouvel_identifiant, str::to_string);
+        let depuis = valeur("depuis").and_then(|d| d.parse().ok());
         Self {
             envoyer,
             installation,
+            depuis: depuis.unwrap_or(0),
         }
+    }
+
+    /// **La session de cette clé peut-elle partir ?** (🐞 513) Les clés portent le début de leur session, à largeur fixe : elles
+    /// se rangent comme lui.
+    pub fn couvre(&self, cle: &str) -> bool {
+        self.envoyer == Some(true) && *cle >= *crate::boite_noire::fichiers::cle(self.depuis, 0)
     }
 
     /// Le texte du fichier.
@@ -70,8 +87,8 @@ impl Accord {
         };
         let vue = if self.envoyer.is_some() { "oui" } else { "" };
         format!(
-            "envoyer={envoyer}\nvue={vue}\ninstallation={}\n",
-            self.installation
+            "envoyer={envoyer}\nvue={vue}\ninstallation={}\ndepuis={}\n",
+            self.installation, self.depuis
         )
     }
 

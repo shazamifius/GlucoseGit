@@ -2,7 +2,8 @@
 //! part, au lancement — jamais pendant qu'on dessine.
 //!
 //! Une session partie se retient dans un fichier à côté de l'accord ; une session que le serveur
-//! refuse aussi — la renvoyer à chaque lancement ne la ferait pas accepter. Un réseau absent, en
+//! refuse super::accord::Accord;
+use aussi — la renvoyer à chaque lancement ne la ferait pas accepter. Un réseau absent, en
 //! revanche, n'est qu'un report : on réessaiera à son retour (🐞 490), ou au lancement suivant.
 //!
 //! # Une longue session part toujours
@@ -208,7 +209,7 @@ impl Remis {
 pub fn envoyer_en_fond(
     adresse: String,
     dossier: PathBuf,
-    installation: String,
+    accord: Accord,
     courante: Option<PathBuf>,
     remis: Remis,
 ) {
@@ -216,7 +217,7 @@ pub fn envoyer_en_fond(
     let _ = std::thread::Builder::new()
         .name("telemetrie".into())
         .spawn(move || {
-            if !envoyer_tout(&adresse, &dossier, &installation, courante.as_deref()) {
+            if !envoyer_tout(&adresse, &dossier, &accord, courante.as_deref()) {
                 *remis.tenu() = Some(debut);
             }
         });
@@ -226,7 +227,7 @@ pub fn envoyer_en_fond(
 pub(super) fn envoyer_tout(
     adresse: &str,
     dossier: &Path,
-    installation: &str,
+    accord: &Accord,
     courante: Option<&Path>,
 ) -> bool {
     let journal = dossier.join(crate::boite_noire::DOSSIER);
@@ -242,13 +243,13 @@ pub(super) fn envoyer_tout(
     let mut liste = a_envoyer(&sessions, (courante.as_deref(), version), &envoyees, lourde);
     // Celle qu'un autre Glucose écrit encore partirait coupée, retenue « partie », et sa suite jamais (🐞 487) : lui l'enverra.
     liste.retain(|(nom, _)| !crate::persist::verrou::tenu_ailleurs(&journal.join(nom)));
-    envoyer_ces(adresse, dossier, installation, &liste)
+    envoyer_ces(adresse, dossier, accord, &liste)
 }
 
 /// **Envoie cette session-là, et aucune autre** (JOURNAL-1) : le processus qui part à la fermeture
 /// ne doit pas prendre pour close la session d'un Glucose relancé entre-temps. Envoyée à moitié,
 /// elle serait retenue « partie », et son journal entier ne partirait jamais.
-pub(super) fn envoyer_une(adresse: &str, dossier: &Path, installation: &str, session: &str) {
+pub(super) fn envoyer_une(adresse: &str, dossier: &Path, accord: &Accord, session: &str) {
     let journal = dossier.join(crate::boite_noire::DOSSIER);
     let sessions = sessions_du_journal(&journal);
     let envoyees = std::fs::read_to_string(dossier.join(ENVOYEES)).unwrap_or_default();
@@ -257,19 +258,20 @@ pub(super) fn envoyer_une(adresse: &str, dossier: &Path, installation: &str, ses
         .into_iter()
         .filter(|(nom, _)| nom == session)
         .collect();
-    envoyer_ces(adresse, dossier, installation, &liste);
+    envoyer_ces(adresse, dossier, accord, &liste);
 }
 
 /// Envoie ces sessions, dans l'ordre, jusqu'à ce que le réseau manque : rend alors `false`.
-fn envoyer_ces(adresse: &str, dossier: &Path, installation: &str, sessions: &[Session]) -> bool {
+fn envoyer_ces(adresse: &str, dossier: &Path, accord: &Accord, sessions: &[Session]) -> bool {
     let journal = dossier.join(crate::boite_noire::DOSSIER);
     let url = format!("{adresse}/v1/sessions");
     let version = env!("CARGO_PKG_VERSION");
-    for (nom, cle) in sessions {
+    // Le seul endroit d'où une session part : l'accord s'y lit pour chacune (🐞 513).
+    for (nom, cle) in sessions.iter().filter(|(_, cle)| accord.couvre(cle)) {
         let Ok(texte) = std::fs::read_to_string(journal.join(nom)) else {
             continue;
         };
-        let reponse = match corps(installation, cle, &texte) {
+        let reponse = match corps(&accord.installation, cle, &texte) {
             Some(c) => {
                 crate::plateforme::envoyer(Sortie::Journal, &url, Verbe::Deposer, c.as_bytes())
             }

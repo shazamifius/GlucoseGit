@@ -93,6 +93,7 @@ impl Poste {
         let accord = Accord {
             envoyer: Some(true),
             installation: nouvel_identifiant(),
+            depuis: 0,
         };
         accord.retenir(&dossier).expect("retenu");
         let mut app = GlucoseApp::new();

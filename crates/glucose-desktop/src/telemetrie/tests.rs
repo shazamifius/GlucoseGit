@@ -9,6 +9,15 @@ use glucose_core::persist::tauri::json;
 
 const INSTALLATION: &str = "0123456789abcdef0123456789abcdef";
 
+/// Un accord donné, qui vaut pour toute session.
+pub(super) fn oui(installation: &str) -> Accord {
+    Accord {
+        envoyer: Some(true),
+        installation: installation.into(),
+        depuis: 0,
+    }
+}
+
 /// **L'accord se relit tel qu'il s'écrit** ; sans fichier, personne n'a répondu ; un identifiant
 /// qui manque ou ne se reconnaît pas se tire au hasard.
 #[test]
@@ -16,6 +25,7 @@ fn test_l_accord_se_relit_et_personne_n_a_repondu_sans_fichier() {
     let a = Accord {
         envoyer: Some(true),
         installation: INSTALLATION.into(),
+        depuis: 1_798_660_000_000,
     };
     assert_eq!(Accord::lire(&a.ecrire()), a);
     let vide = Accord::lire("");
@@ -534,14 +544,14 @@ fn test_poids_1_une_session_partie_ne_repart_pas() {
     let (b, _) = crate::boite_noire::BoiteNoire::ouvrir(&d).expect("ouverte");
     b.clore();
     let (racine, recu) = serveur_local(201);
-    super::envoi::envoyer_tout(&racine, &d, INSTALLATION, None);
+    super::envoi::envoyer_tout(&racine, &d, &oui(INSTALLATION), None);
     recu.recv_timeout(std::time::Duration::from_secs(10))
         .expect("la session part");
     let envoyees = std::fs::read_to_string(d.join(super::envoi::ENVOYEES)).expect("la liste");
     assert!(envoyees.trim_end().ends_with(" partie"), "{envoyees}");
 
     let (racine, recu) = serveur_local(201);
-    super::envoi::envoyer_tout(&racine, &d, INSTALLATION, None);
+    super::envoi::envoyer_tout(&racine, &d, &oui(INSTALLATION), None);
     assert!(
         recu.recv_timeout(std::time::Duration::from_millis(500))
             .is_err(),
@@ -557,7 +567,7 @@ fn test_poids_1_un_refus_se_retient_avec_sa_version() {
     let (b, _) = crate::boite_noire::BoiteNoire::ouvrir(&d).expect("ouverte");
     b.clore();
     let (racine, recu) = serveur_local(422);
-    super::envoi::envoyer_tout(&racine, &d, INSTALLATION, None);
+    super::envoi::envoyer_tout(&racine, &d, &oui(INSTALLATION), None);
     recu.recv_timeout(std::time::Duration::from_secs(10))
         .expect("la session part");
     let envoyees = std::fs::read_to_string(d.join(super::envoi::ENVOYEES)).expect("la liste");
@@ -615,7 +625,7 @@ fn test_journal_1_seule_la_session_nommee_part() {
         std::fs::write(journal.join(nom(n)), debut).expect("une session");
     }
     let (racine, recu) = serveur_local(201);
-    super::envoi::envoyer_une(&racine, &dossier, "abc", &nom(1));
+    super::envoi::envoyer_une(&racine, &dossier, &oui("abc"), &nom(1));
     assert!(
         recu.recv_timeout(std::time::Duration::from_secs(5)).is_ok(),
         "elle part"
@@ -629,7 +639,7 @@ fn test_journal_1_seule_la_session_nommee_part() {
     assert_eq!(retenues.lines().count(), 1);
     // Une seconde fois : elle est retenue, rien ne repart.
     let (racine, recu) = serveur_local(201);
-    super::envoi::envoyer_une(&racine, &dossier, "abc", &nom(1));
+    super::envoi::envoyer_une(&racine, &dossier, &oui("abc"), &nom(1));
     assert!(recu
         .recv_timeout(std::time::Duration::from_millis(300))
         .is_err());
@@ -654,6 +664,7 @@ fn test_journal_501_coupe_rien_ne_se_demande_ni_ne_part() {
     let accord = Accord {
         envoyer: Some(true),
         installation: nouvel_identifiant(),
+        depuis: 0,
     };
     accord.retenir(&d).expect("retenu");
     super::effacement::retenir(&d, &nouvel_identifiant()).expect("retenu");

@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "513 — un « oui » vaut pour les sessions d'avant",
+  "fichier": "crates/glucose-desktop/src/telemetrie/envoi.rs",
+  "avant": ".filter(|(_, cle)| accord.couvre(cle))",
+  "apres": ".filter(|(_, _)| accord.envoyer == Some(true))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_513"
+  ]
+ },
+ {
+  "nom": "513 — un « oui » redit oublie ce qui attendait",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "if oui && accord.envoyer != Some(true) {",
+  "apres": "if oui {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_513"
+  ]
+ },
+ {
+  "nom": "513 — la session où l'on a dit oui ne part pas",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": ".and_then(crate::boite_noire::fichiers::debut_du_fichier)",
+  "apres": ".and_then(|_| None)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_513"
+  ]
+ },
+ {
+  "nom": "513 — le « oui » ne se date pas dans le fichier",
+  "fichier": "crates/glucose-desktop/src/telemetrie/accord.rs",
+  "avant": "depuis: depuis.unwrap_or(0),",
+  "apres": "depuis: depuis.map_or(0, |_: u64| 0),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_513"
+  ]
+ }
+]

@@ -49,8 +49,8 @@ fn coupe() -> bool {
 /// toujours. Rend le code de sortie du processus.
 pub fn envoyer_la_session(dossier: PathBuf, nom: &str) -> i32 {
     let accord = Accord::charger(&dossier);
-    if let (Some(adresse), Some(true)) = (serveur(), accord.envoyer) {
-        envoi::envoyer_une(&adresse, &dossier, &accord.installation, nom);
+    if let Some(adresse) = serveur() {
+        envoi::envoyer_une(&adresse, &dossier, &accord, nom);
     }
     0
 }
@@ -109,8 +109,8 @@ impl Telemetrie {
         self.accord.as_ref().and_then(|a| a.envoyer)
     }
 
-    /// **La réponse de l'utilisateur**, retenue sur la machine. « Oui » fait partir tout de suite
-    /// ce qui attend ; « non » après un « oui » efface ce qui est parti, et tire un nouvel
+    /// **La réponse de l'utilisateur**, retenue sur la machine. « Oui » vaut pour la session en cours et les suivantes, jamais
+    /// pour celles d'avant (🐞 513) ; redit, il ne change rien. « Non » après un « oui » efface ce qui est parti, et tire un nouvel
     /// identifiant — ce qui partira un jour ne se reliera plus à ce qui a été effacé, et ce qui
     /// est déjà parti ne repartira pas ([`envoi::ENVOYEES`] reste). L'identifiant d'avant se
     /// retient d'abord, jusqu'à ce que le serveur ait répondu (🐞 155).
@@ -121,6 +121,12 @@ impl Telemetrie {
         if !oui && accord.envoyer == Some(true) {
             effacement::retenir(dossier, &accord.installation)?;
             accord.installation = accord::nouvel_identifiant();
+        }
+        if oui && accord.envoyer != Some(true) {
+            let ici = self.courante.as_deref();
+            accord.depuis = ici
+                .and_then(crate::boite_noire::fichiers::debut_du_fichier)
+                .unwrap_or_else(|| u64::try_from(crate::persist::now_millis()).unwrap_or(0));
         }
         accord.envoyer = Some(oui);
         accord.retenir(dossier)?;
@@ -167,7 +173,7 @@ impl Telemetrie {
             envoi::envoyer_en_fond(
                 adresse.clone(),
                 dossier.clone(),
-                accord.installation.clone(),
+                accord.clone(),
                 self.courante.clone(),
                 self.remis.clone(),
             );
@@ -309,3 +315,6 @@ mod tests;
 #[cfg(test)]
 #[path = "telemetrie/vivante_487_tests.rs"]
 mod vivante_487_tests;
+#[cfg(test)]
+#[path = "telemetrie/suite_513_tests.rs"]
+mod suite_513_tests;
