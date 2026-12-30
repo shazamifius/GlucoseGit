@@ -222,8 +222,8 @@
  {
   "nom": "RIDEAU-2 : la pile des portes ignore les rideaux",
   "fichier": "crates/glucose-core/src/store/navigation.rs",
-  "avant": "            parent_map.insert(rideau.to_string(), (b.id.clone(), membrane.to_string()));",
-  "apres": "            let _ = (rideau, membrane);",
+  "avant": "in dossiers.chain(super::rideaux::portes_des_rideaux(b)) {",
+  "apres": "in dossiers {",
   "cmd": [
    "bash",
    "outils/borne.sh",

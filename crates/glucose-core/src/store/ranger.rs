@@ -171,6 +171,21 @@ fn ce_qui_part(b: &Board, dossier: &str, ids: &[&str]) -> Result<HashSet<String>
     }
 }
 
+/// **La porte qui se retrouverait dans ce qu'elle ouvre** (🐞 505) : un dossier rangé dans son propre miroir, dans un tableau qu'il
+/// contient à n'importe quelle profondeur, ou une membrane dans son rideau. Plus aucun onglet n'y mènerait que par ce miroir.
+fn qui_se_contiendrait(
+    boards: &[Board],
+    b: &Board,
+    (partent, dest): (&HashSet<String>, &str),
+) -> Option<String> {
+    let dossiers = (b.folders.iter()).map(|f| (f.child_board_id.as_str(), f.id.as_str()));
+    dossiers
+        .chain(super::rideaux::portes_des_rideaux(b))
+        .filter(|(_, porte)| partent.contains(*porte))
+        .find(|(ouvre, _)| super::boards::atteints(boards, &[ouvre.to_string()]).contains(dest))
+        .map(|(_, porte)| porte.to_string())
+}
+
 /// La boîte de ce qui part (sans les flèches, qui suivent leurs bouts), ou `None`.
 fn boite_de(b: &Board, partent: &HashSet<String>) -> Option<Rect> {
     let annotations = b
@@ -215,7 +230,7 @@ impl Store {
             .find(|f| f.id == dossier)
             .map(|f| f.child_board_id.clone())
             .ok_or_else(|| Refus::PasUnDossier(dossier.to_string()))?;
-        let mut partent = ce_qui_part(b, dossier, ids)?;
+        let mut partent = self.ce_qui_se_range(b, (dossier, &dest), ids)?;
         let sorts = les_sorts(b, dossier, &mut partent);
         let (px, py) = self.place_pour_un_agent(&dest, None)?;
         let b = self.project.boards.iter().find(|b| b.id == board);
@@ -278,6 +293,28 @@ impl Store {
                 (id.to_string(), neuf)
             })
             .collect()
+    }
+
+    /// Ce qui partirait dans ce dossier, qui ouvre `dest` ; ou pourquoi rien ne part.
+    fn ce_qui_se_range(
+        &self,
+        b: &Board,
+        (dossier, dest): (&str, &str),
+        ids: &[&str],
+    ) -> Result<HashSet<String>, Refus> {
+        let partent = ce_qui_part(b, dossier, ids)?;
+        match qui_se_contiendrait(&self.project.boards, b, (&partent, dest)) {
+            Some(porte) => Err(Refus::DansSoiMeme(porte)),
+            None => Ok(partent),
+        }
+    }
+
+    /// **Ces nœuds se rangeraient-ils dans ce dossier ?** Ce que la main demande avant de l'annoncer : la même loi que le geste.
+    pub fn se_range_dans(&self, board: &str, dossier: &str, ids: &[&str]) -> bool {
+        self.board(board).is_some_and(|b| {
+            let ouvre = b.dossier(dossier).map(|f| f.child_board_id.as_str());
+            ouvre.is_some_and(|dest| self.ce_qui_se_range(b, (dossier, dest), ids).is_ok())
+        })
     }
 
     /// **RANGER-2 — range ces nœuds dans un dossier neuf, nommé `nom`**, en un seul geste. Le

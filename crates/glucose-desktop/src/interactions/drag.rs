@@ -226,6 +226,25 @@ impl GlucoseApp {
                 c.owner == PickOwner::Folder && !self.store.selected_folder_ids.contains(&c.id)
             })
             .map(|c| c.id)
+            .filter(|dossier| self.se_rangerait(dossier))
+    }
+
+    /// La sélection y entrerait-elle ? Un dossier au-dessus de son propre miroir n'y entre pas (🐞 505) : rien ne l'annonce.
+    fn se_rangerait(&self, dossier: &str) -> bool {
+        let choisis = self.ce_que_la_main_range();
+        let ids: Vec<&str> = choisis.iter().map(String::as_str).collect();
+        let board = self.store.active_board_id();
+        self.store.se_range_dans(board, dossier, &ids)
+    }
+
+    /// Tout ce qui est choisi, de quelque sorte que ce soit.
+    fn ce_que_la_main_range(&self) -> Vec<String> {
+        let s = &self.store;
+        (s.selected_annotation_ids.iter())
+            .chain(s.selected_image_ids.iter())
+            .chain(s.selected_folder_ids.iter())
+            .cloned()
+            .collect()
     }
 
     /// La boîte du dossier où lâcher rangera ce qu'on glisse, en unités monde (RANGER-2).
@@ -239,14 +258,7 @@ impl GlucoseApp {
     /// l'annonçait pendant le glisser, et son badge compte ce qui est entré (le cliquet des toasts).
     /// Refusé — ce que la sélection ne permet pas —, ce qu'on a lâché reste où la main l'a posé.
     fn ranger_la_selection(&mut self, board: &str, dossier: &str) {
-        let s = &self.store;
-        let choisis: Vec<String> = s
-            .selected_annotation_ids
-            .iter()
-            .chain(s.selected_image_ids.iter())
-            .chain(s.selected_folder_ids.iter())
-            .cloned()
-            .collect();
+        let choisis = self.ce_que_la_main_range();
         let ids: Vec<&str> = choisis.iter().map(String::as_str).collect();
         let _ = self.store.ranger_dans_un_dossier(board, dossier, &ids);
     }

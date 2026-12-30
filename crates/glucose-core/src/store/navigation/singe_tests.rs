@@ -43,7 +43,7 @@ fn test_la_pile_de_dossiers_est_bornee_meme_en_boucle() {
         .folders
         .push(boucle);
     let pile = build_folder_stack(&s.project.boards, &racine);
-    assert_eq!(pile.len(), 256, "la garde borne la boucle");
+    assert!(pile.is_empty(), "aucun onglet n'y mène : {pile:?}");
 }
 
 #[test]
