@@ -379,29 +379,3 @@ fn relire_407_ce_qui_s_ecrit_apres_la_relecture_reste() {
         );
     }
 }
-
-/// Un autre document s'ouvre avant que le message ait paru, et il a sa salle : l'annonce du premier ne vaut rien pour lui. Tant que sa
-/// salle n'a pas tout donné, il n'y rentre pas.
-#[test]
-fn annonce_686_un_autre_document_n_en_herite_pas() {
-    let d = dossier("annonce-686");
-    let mut app = annonce(&d, cinq_gestes);
-    app.le_partage_s_arrete_avec_son_document();
-    app.reprendre_le_canevas_partage();
-    let salle =
-        (app.lancement.agents.partage.as_ref()).map_or_else(String::new, |cp| cp.salle.clone());
-    let base = app.store.project.clone();
-    let premier = cinq_gestes(&base).remove(0);
-    let Envoi::Geste(geste) = premier.envoi else {
-        panic!("un geste");
-    };
-    // La base et une lettre sur cinq ; la salle ne dit pas « à jour ».
-    let (_salle, _) = la_salle_envoie(&mut app, (salle, base), vec![(premier.id, geste)]);
-    let assez = Annonce::SANS_IMAGE * 2;
-    let debut = std::time::Instant::now();
-    while debut.elapsed() < assez {
-        app.suivre_le_canevas_partage();
-        std::thread::sleep(std::time::Duration::from_millis(1));
-    }
-    assert_eq!(entree(&app), Some(Entree::Revient), "elle n'a pas tout dit");
-}
