@@ -41,6 +41,7 @@ impl GlucoseApp {
             if let Some(dit) = self.mots_d_un_autre().filter(|_| libre) {
                 self.prendre_les_mots_d_un_autre(dit);
             }
+            self.dire_qui_recrit(&ici, &id);
             return;
         }
         if let Some(la) = self.store.tableau_du_noeud(&id) {
@@ -53,6 +54,38 @@ impl GlucoseApp {
             false => self.editing_session = None,
         }
         self.sonder();
+    }
+
+    /// **Un autre vient de récrire le nœud où il tape** (🐞 451) : ses mots à lui les recouvriront en se posant. Une fois par saisie,
+    /// et rien ne bouge sous ses doigts.
+    fn dire_qui_recrit(&mut self, tableau: &str, id: &str) {
+        let Some(s) = self
+            .editing_session
+            .as_ref()
+            .filter(|_| !self.poussee.prevenu)
+        else {
+            return;
+        };
+        let dit = self.texte_au_document(tableau, id);
+        if dit == self.poussee.laisse || dit == s.buffer {
+            return;
+        }
+        let qui = match self.store.journal.qui_a_ecrit(tableau, id, &dit) {
+            Some(Main::Participant { nom, .. }) if !nom.trim().is_empty() => nom,
+            Some(Main::Agent(nom)) => format!("L'IA {nom}"),
+            _ => "Quelqu'un".into(),
+        };
+        self.poussee.prevenu = true;
+        let dit = format!(
+            "{qui} vient de récrire ce bloc. Si tu gardes ce que tu tapes, ses mots resteront dans la Time Machine."
+        );
+        // Un message que l'écran n'a pas encore montré — un retour qui dit ce qu'il a changé — se lit avant.
+        let en_attente =
+            (self.ui.current_toast.as_ref()).is_some_and(|t| t.montre_depuis.get().is_none());
+        match en_attente {
+            true => self.ui.ajouter_au_toast(dit),
+            false => self.ui.show_toast_a_lire(dit),
+        }
     }
 
     /// **Le nœud n'est plus là** : une carte neuve prend sa place, et la saisie y continue, le curseur où il était.

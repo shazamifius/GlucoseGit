@@ -16,7 +16,7 @@
 //! copier : un texte tapé naît vide.
 
 use super::effets::noeuds_du_tableau;
-use super::mains::vient_d_internet;
+use super::mains::{vient_d_internet, Main};
 use super::Transaction;
 use crate::persist::histoire::Auteur;
 use crate::types::Project;
@@ -219,6 +219,31 @@ pub fn suivre_l_ecriture(
             p.autres.push((a.clone(), instant));
         }
         provenances.suivre_internet((&t.board, &t.id), t.textes[1].as_deref(), !t.avant);
+    }
+}
+
+impl super::Journal {
+    /// **La main qui a écrit ces mots-là dans ce nœud** : parmi les gestes que l'histoire n'a pas encore pris, puis dans ce
+    /// qu'elle a pris. `None` : rien ne le dit, ou c'est l'humain d'ici.
+    pub fn qui_a_ecrit(&self, tableau: &str, id: &str, mots: &str) -> Option<Main> {
+        let les_a_ecrits = |e: &&super::Ecrit| {
+            (e.transaction.noeuds_touches().iter()).any(|t| {
+                t.board == tableau && t.id == id && t.apres && t.textes[1].as_deref() == Some(mots)
+            })
+        };
+        if let Some(e) = self.ecrits.iter().rev().find(les_a_ecrits) {
+            return Some(e.main.clone()).filter(|m| *m != Main::Humain);
+        }
+        let p = self.provenances.get(tableau)?.get(id)?;
+        let (auteur, _) = p.autres.last().filter(|(_, quand)| *quand == p.le)?;
+        let nom = auteur.nom.clone();
+        Some(match auteur.agent {
+            true => Main::Agent(nom),
+            false => Main::Participant {
+                marque: String::new(),
+                nom,
+            },
+        })
     }
 }
 

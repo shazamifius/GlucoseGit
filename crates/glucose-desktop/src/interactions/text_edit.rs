@@ -116,6 +116,7 @@ impl GlucoseApp {
         let board = self.tableau_de_la_saisie();
         self.poussee.a_ecrit |= texte != self.poussee.depart;
         self.store.ecrire_le_texte(&board, id, texte);
+        self.poussee.laisse = self.texte_au_document(&board, id);
         self.pas_de_la_saisie(id);
     }
 

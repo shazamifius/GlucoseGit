@@ -6,14 +6,14 @@ use crate::interactions::text_edit::keys::Command;
 use glucose_core::store::journal::Main;
 use glucose_core::text::selection::{Direction, Motion};
 
-const AVANT: &str = "avant";
-const APRES: &str = "les mots d'Alice, récrits";
+pub(super) const AVANT: &str = "avant";
+pub(super) const APRES: &str = "les mots d'Alice, récrits";
 
 /// Un texte, un post-it, le titre d'une membrane, le mot d'une flèche.
-const NOEUDS: [&str; 4] = ["t", "p", "m", "f"];
+pub(super) const NOEUDS: [&str; 4] = ["t", "p", "m", "f"];
 
 /// Ce que Bob fait dans la saisie qu'il a ouverte, sans qu'il en reste un mot.
-const SANS_UN_MOT: [&[fn() -> Command]; 6] = [
+pub(super) const SANS_UN_MOT: [&[fn() -> Command]; 6] = [
     &[],
     &[|| Command::Move(Motion::Char, Direction::Backward)],
     &[|| Command::SelectAll],
@@ -28,19 +28,19 @@ const SANS_UN_MOT: [&[fn() -> Command]; 6] = [
     ],
 ];
 
-fn agir(app: &mut GlucoseApp, gestes: &[fn() -> Command]) {
+pub(super) fn agir(app: &mut GlucoseApp, gestes: &[fn() -> Command]) {
     for geste in gestes {
         app.apply_text_command(geste(), false);
     }
 }
 
-fn mot(app: &GlucoseApp, id: &str) -> Option<String> {
+pub(super) fn mot(app: &GlucoseApp, id: &str) -> Option<String> {
     let p = &app.store.project;
     crate::persist::frappe::texte_porte(p, &p.active_board_id, id).map(str::to_string)
 }
 
 /// Alice et Bob ont les mêmes quatre nœuds, qui disent « avant ».
-fn quatre_noeuds(nom: &str) -> (Dedans, Dedans, u64) {
+pub(super) fn quatre_noeuds(nom: &str) -> (Dedans, Dedans, u64) {
     let (mut alice, mut bob) = alice_et_bob(nom);
     let ici = alice.app.store.project.active_board_id.clone();
     let mut m = Annotation::membrane("m", 0.0, 3000.0, 500.0, 300.0);
@@ -63,14 +63,14 @@ fn quatre_noeuds(nom: &str) -> (Dedans, Dedans, u64) {
 }
 
 /// La salle donne aux deux ce que l'un a écrit. Rend le numéro suivant.
-fn passer(de: &mut Dedans, vers: &mut Dedans, n: u64) -> u64 {
+pub(super) fn passer(de: &mut Dedans, vers: &mut Dedans, n: u64) -> u64 {
     let lettres = partis(de);
     donner(de, n, &lettres);
     donner(vers, n, &lettres);
     n + lettres.len() as u64
 }
 
-fn alice_recrit(alice: &mut Dedans, id: &str) {
+pub(super) fn alice_recrit(alice: &mut Dedans, id: &str) {
     let ici = alice.app.store.project.active_board_id.clone();
     alice.app.store.ecrire_le_texte(&ici, id, APRES);
     une_image(alice);

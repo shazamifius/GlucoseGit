@@ -35,6 +35,11 @@ pub struct Poussee {
     pub(super) depart: String,
     /// Cette saisie a déjà mis ses mots dans le document, sans se fermer.
     pub(super) a_ecrit: bool,
+    /// Les derniers mots que le document disait de ce nœud quand cette saisie l'a lu ou écrit : d'autres, et une autre main y est
+    /// passée.
+    pub(super) laisse: String,
+    /// Il sait qu'un autre a récrit ce nœud : une saisie ne le dit qu'une fois.
+    pub(super) prevenu: bool,
     pub(super) place: Option<(f64, f64)>,
     /// Sa membrane : dans une minimisée, `place` est celle du dedans.
     pub(super) membrane: Option<String>,
@@ -61,8 +66,9 @@ impl GlucoseApp {
         let depart = self.texte_au_document(&self.store.project.active_board_id, id);
         let defilait = noeud.is_some_and(|n| self.renderer.defile_en_page(n));
         let p = &mut self.poussee;
+        p.laisse.clone_from(&depart);
         (p.depart, p.place, p.membrane) = (depart, place, membrane);
-        p.a_ecrit = false;
+        (p.a_ecrit, p.prevenu) = (false, false);
         p.numero += 1;
         p.tableau.clone_from(&self.store.project.active_board_id);
         p.origines.clear();
@@ -156,7 +162,7 @@ impl GlucoseApp {
     }
 
     /// Ce que le document dit de ce nœud, le mot d'une flèche compris.
-    fn texte_au_document(&self, tableau: &str, id: &str) -> String {
+    pub(super) fn texte_au_document(&self, tableau: &str, id: &str) -> String {
         let porte = texte_porte(&self.store.project, tableau, id);
         porte.unwrap_or_default().to_string()
     }
@@ -177,6 +183,7 @@ impl GlucoseApp {
         if let Some(s) = self.editing_session.as_mut() {
             s.selection = s.selection.clamped(&dit);
             s.buffer.clone_from(&dit);
+            self.poussee.laisse.clone_from(&dit);
             self.poussee.depart = dit;
             self.sonder();
         }

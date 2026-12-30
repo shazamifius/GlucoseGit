@@ -1,0 +1,152 @@
+[
+ {
+  "nom": "451 — rien ne se dit",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "            self.dire_qui_recrit(&ici, &id);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_451"
+  ]
+ },
+ {
+  "nom": "451 — il se redit à chaque fois",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "        self.poussee.prevenu = true;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_451"
+  ]
+ },
+ {
+  "nom": "451 — la saisie suivante ne le dit plus",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "(p.a_ecrit, p.prevenu) = (false, false);",
+  "apres": "p.a_ecrit = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_451"
+  ]
+ },
+ {
+  "nom": "451 — une place ou une couleur passe pour des mots",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "dit == self.poussee.laisse || dit == s.buffer",
+  "apres": "dit == s.buffer",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_451"
+  ]
+ },
+ {
+  "nom": "451 — les mêmes mots se disent",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "dit == self.poussee.laisse || dit == s.buffer",
+  "apres": "dit == self.poussee.laisse",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_451"
+  ]
+ },
+ {
+  "nom": "451 — ce que la saisie a écrit elle-même passe pour un autre",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "        self.poussee.laisse = self.texte_au_document(&board, id);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_451"
+  ]
+ },
+ {
+  "nom": "451 — les mots qu'elle a pris se redisent",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "            self.poussee.laisse.clone_from(&dit);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_451"
+  ]
+ },
+ {
+  "nom": "451 — l'IA n'est pas nommée",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "format!(\"L'IA {nom}\")",
+  "apres": "\"Quelqu'un\".into()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_451"
+  ]
+ },
+ {
+  "nom": "451 — la personne n'est pas nommée",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "return Some(e.main.clone()).filter(|m| *m != Main::Humain);",
+  "apres": "return None;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_451"
+  ]
+ },
+ {
+  "nom": "451 — il recouvre ce que le retour vient de dire",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "true => self.ui.ajouter_au_toast(dit),",
+  "apres": "true => self.ui.show_toast_a_lire(dit),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_451"
+  ]
+ }
+]
