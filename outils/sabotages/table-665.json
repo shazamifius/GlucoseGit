@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "665 — les flèches ont leur ligne",
+  "fichier": "crates/glucose-desktop/src/agents/executer/table.rs",
+  "avant": "            if d.sorte == Sorte::Fleche {\n                continue;",
+  "apres": "            if false {\n                continue;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "table_665"
+  ]
+ },
+ {
+  "nom": "665 — les flèches ne se disent plus",
+  "fichier": "crates/glucose-desktop/src/agents/executer/table.rs",
+  "avant": "vers.entry(de).or_default().push(a);",
+  "apres": "let _ = (de, a);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "table_665"
+  ]
+ },
+ {
+  "nom": "665 — un mot ordinaire passe pour une citation",
+  "fichier": "crates/glucose-desktop/src/agents/executer/table.rs",
+  "avant": "m.contains(|c: char| c == '-' || c.is_ascii_digit())",
+  "apres": "!m.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "table_665"
+  ]
+ },
+ {
+  "nom": "665 — un nœud se cite lui-même",
+  "fichier": "crates/glucose-desktop/src/agents/executer/table.rs",
+  "avant": "*m != soi && ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "table_665"
+  ]
+ },
+ {
+  "nom": "665 — ce qu'une IA d'internet a écrit ne se dit plus",
+  "fichier": "crates/glucose-desktop/src/agents/executer/table.rs",
+  "avant": "if p.is_some_and(|p| p.ecrit_d_internet(lecteur.as_ref())) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "internet_1"
+  ]
+ }
+]

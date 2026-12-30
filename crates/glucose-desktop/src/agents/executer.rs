@@ -21,6 +21,7 @@ mod partir;
 mod poser;
 mod repondre;
 mod retraits;
+mod table;
 pub(crate) mod temps;
 mod un_noeud;
 mod verifier;

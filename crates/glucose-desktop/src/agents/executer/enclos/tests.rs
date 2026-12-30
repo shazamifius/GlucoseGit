@@ -215,7 +215,7 @@ fn valeur(h: &mut Hasard, cle: &str, sorte: &str) -> Json {
         ("couleur", _) => Json::from(h.un(&["#ff8800", "#00aa11", "rouge"])),
         ("operateur", _) => Json::from(h.un(&["et", "ou", "aucun", "si"])),
         ("relation", _) => Json::from(h.un(&["contredit", "inspire", "aime"])),
-        ("niveau", _) => Json::from(h.un(&["sommaire", "complet", "plan", "fils"])),
+        ("niveau", _) => Json::from(h.un(&["sommaire", "table", "complet", "plan", "fils"])),
         ("adresse", _) => Json::from(h.un(&["https://exemple.org/a", "fichier"])),
         ("domaine", _) => Json::from(h.un(&["eau", "feu", "musique"])),
         ("cherche", _) => Json::from(h.un(&["mot", "musique", "un", "missions", "rien"])),

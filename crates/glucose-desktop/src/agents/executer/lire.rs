@@ -44,23 +44,27 @@ impl Etabli<'_> {
         if demande.section.is_some() && demande.ids.is_none() {
             return Err("« section » lit une partie des nœuds que « ids » nomme".into());
         }
-        let (nom, lus) = match demande.niveau {
-            Niveau::Fils => ("fils", self.fils_en_json(board, &decrits, demande.dans)),
-            _ => (
-                "noeuds",
-                Json::Liste(self.noeuds_en_json(board, &decrits, &demande)),
-            ),
+        let cible = demande.ids.is_some() || demande.cherche.is_some();
+        // Des nœuds nommés, ou une phrase cherchée, se rendent comme toujours : la table est la vue d'ensemble.
+        let table = demande.niveau == Niveau::Table && !cible;
+        let fils = demande.niveau == Niveau::Fils;
+        let lus = match (table, fils) {
+            (true, _) => self.table_en_json(board, &decrits, &demande),
+            (_, true) => vec![("fils", self.fils_en_json(board, &decrits, demande.dans))],
+            _ => {
+                let noeuds = self.noeuds_en_json(board, &decrits, &demande);
+                vec![("noeuds", Json::Liste(noeuds))]
+            }
         };
         // **Une lecture ciblée ne répète pas le paysage** (fiche 142, sa priorité du 24/11 : les
         // jetons) : qui demande des nœuds par leur identifiant, ou une phrase, s'est déjà orienté ;
         // le document, la partie visible, les onglets et les domaines ne viennent qu'avec un
-        // sommaire, un plan, une membrane ou un domaine.
+        // sommaire, un plan, une membrane ou un domaine. La table, la plus légère, ne les dit pas non plus.
         //
         // Une IA branchée sur une seule membrane n'a pas de paysage : ni tableau, ni onglet, ni fichier
         // (ENCLOS-1). Lui dire « ici » apprendrait déjà qu'il y a un ailleurs.
         let seule = self.chez.is_some();
-        let cible = demande.ids.is_some() || demande.cherche.is_some() || nom == "fils";
-        let cible = seule || cible;
+        let cible = seule || cible || table || fils;
         let mut champs = Vec::new();
         if !cible {
             // Pour une IA du nuage, aucun chemin, ni ici ni là (C1, fiches 116 et 122 : deux
@@ -77,7 +81,7 @@ impl Etabli<'_> {
             champs.push(("visible", boite_en_json(self.ecran.visible)));
         }
         champs.push(("selection", self.ce_qu_il_designe(board)));
-        champs.push((nom, lus));
+        champs.extend(lus);
         let absents = introuvables(&decrits, demande.ids.as_deref().unwrap_or_default());
         if !absents.is_empty() {
             champs.push(("introuvables", Json::Liste(absents)));

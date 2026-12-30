@@ -61,6 +61,8 @@ pub enum Niveau {
     Fils,
     /// Les titres de chaque texte, et ce que pèse la partie sous chacun.
     Titres,
+    /// Une ligne par nœud, les noms de colonnes une seule fois.
+    Table,
 }
 
 impl Niveau {
@@ -72,8 +74,9 @@ impl Niveau {
             Some("plan") => Ok(Self::Plan),
             Some("fils") => Ok(Self::Fils),
             Some("titres") => Ok(Self::Titres),
+            Some("table") => Ok(Self::Table),
             Some(autre) => Err(format!(
-                "le niveau « {autre} » n'existe pas : sommaire, complet, plan, fils ou titres"
+                "le niveau « {autre} » n'existe pas : sommaire, table, complet, plan, fils ou titres"
             )),
         }
     }
@@ -133,7 +136,7 @@ pub fn choisir<'d>(decrits: &'d [Decrit], d: &Demande<'_>) -> Vec<(&'d Decrit, R
     let rendu = || match d.niveau {
         Niveau::Complet => Rendu::Entier,
         Niveau::Titres => Rendu::Titres,
-        Niveau::Sommaire | Niveau::Plan | Niveau::Fils => Rendu::Sommaire,
+        Niveau::Sommaire | Niveau::Plan | Niveau::Fils | Niveau::Table => Rendu::Sommaire,
     };
     pris.map(|n| (n, rendu())).collect()
 }

@@ -127,6 +127,16 @@ fn internet_1_chaque_outil_marque_ce_qui_vient_d_internet() {
     let (oui, non) = marques(&lu, "noeuds");
     assert_eq!(oui, siens, "quoi de neuf");
     assert!(non.contains(&"b".to_string()));
+    // La table les nomme à part, une fois, avec ce que cela veut dire.
+    let lu = appeler(&mut app, ia, "glucose_lire", r#"{"niveau":"table"}"#);
+    let marque = lu.get("internet").and_then(Json::as_str);
+    assert!(marque.is_some_and(|m| m.starts_with(MARQUE)));
+    let nommes = lu.get("d_internet").and_then(Json::as_liste);
+    let mut nommes: Vec<_> = (nommes.expect("nommés").iter())
+        .filter_map(Json::as_str)
+        .collect();
+    nommes.sort_unstable();
+    assert_eq!(nommes, siens);
     // Elle, elle sait ce qu'elle a écrit.
     let lu = appeler(
         &mut app,
