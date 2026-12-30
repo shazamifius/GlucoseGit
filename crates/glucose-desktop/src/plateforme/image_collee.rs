@@ -7,7 +7,9 @@
 use super::selection::{Image, Pixels};
 #[cfg(any(windows, test))]
 use image::codecs::bmp::BmpDecoder;
-use image::{DynamicImage, ImageDecoder, ImageError, ImageFormat, ImageReader, ImageResult, Limits};
+use image::{
+    DynamicImage, ImageDecoder, ImageError, ImageFormat, ImageReader, ImageResult, Limits,
+};
 use std::io::Cursor;
 
 /// Un `BITMAPV5HEADER`, et où il dit ses champs.
@@ -24,7 +26,8 @@ const MASQUES: usize = 40;
 /// un TIFF, bien plus lourds). Elle se décode en entier ici, hors du fil qui dessine : une image tronquée laisse sa place au
 /// texte copié avec elle, au lieu de se poser grise.
 pub fn lire(octets: Vec<u8>) -> Result<Image, String> {
-    let lecteur = (ImageReader::new(Cursor::new(&octets)).with_guessed_format()).map_err(|e| e.to_string())?;
+    let lecteur = (ImageReader::new(Cursor::new(&octets)).with_guessed_format())
+        .map_err(|e| e.to_string())?;
     let format = lecteur.format();
     let pixels = decoder(lecteur.into_decoder())?;
     use ImageFormat::{Gif, Jpeg, Png, WebP};
@@ -40,7 +43,11 @@ pub fn en_pixels(image: Image) -> Result<Pixels, String> {
         Image::Pixels(p) => Ok(p),
         Image::Octets(o) => {
             let lecteur = ImageReader::new(Cursor::new(&o)).with_guessed_format();
-            decoder(lecteur.map_err(ImageError::IoError).and_then(ImageReader::into_decoder))
+            decoder(
+                lecteur
+                    .map_err(ImageError::IoError)
+                    .and_then(ImageReader::into_decoder),
+            )
         }
     }
 }
@@ -136,7 +143,10 @@ mod tests {
             assert_eq!(lue == Image::Octets(octets.clone()), garde, "{format:?}");
             let p = en_pixels(lue).expect("ses pixels");
             assert_eq!((p.width, p.height), (3, 2));
-            assert!(lire(octets[..octets.len() / 2].to_vec()).is_err(), "{format:?} tronqué");
+            assert!(
+                lire(octets[..octets.len() / 2].to_vec()).is_err(),
+                "{format:?} tronqué"
+            );
         }
     }
 

@@ -224,7 +224,8 @@ fn bug_503_couper_laisse_un_texte_change_pendant_la_copie() {
     let b = app.store.project.active_board_id.clone();
     tout_selectionner(&mut app);
     app.copy_selection(true);
-    app.store.ecrire_le_texte(&b, "note", "Ce qui vient d'être tapé");
+    app.store
+        .ecrire_le_texte(&b, "note", "Ce qui vient d'être tapé");
     app.suivre_les_echanges(true);
     let ici = &app.store.project.boards[0];
     assert!(ici.images.is_empty(), "la photo, elle, est partie");
