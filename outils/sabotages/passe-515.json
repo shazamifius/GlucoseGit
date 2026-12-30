@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "515 — deux doigts défont le présent caché",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/plusieurs.rs",
+  "avant": "            2 => self.executer(Commande::Annuler),\n            3 => self.executer(Commande::Retablir),\n            _ => return,\n        };",
+  "apres": "            2 => self.annuler(),\n            3 => self.retablir(),\n            _ => return,\n        }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_515"
+  ]
+ },
+ {
+  "nom": "515 — le rectangle choisit dans le présent caché",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/plusieurs.rs",
+  "avant": "Suite::Rien if loin(pris.depart) && self.disque.voyage.is_some() =>",
+  "apres": "Suite::Rien if loin(pris.depart) && false =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_515"
+  ]
+ },
+ {
+  "nom": "516 — seul avec une IA, rien ne se dit",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/perte.rs",
+  "avant": "        histoire.is_none_or(|o| o.auteurs.is_empty())",
+  "apres": "        histoire.is_none_or(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_516"
+  ]
+ },
+ {
+  "nom": "516 — seul, la ligne dit « chez tous »",
+  "fichier": "crates/glucose-desktop/src/dock/temps/perte.rs",
+  "avant": "if partage { \", chez tous\" }",
+  "apres": "if partage || true { \", chez tous\" }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_516"
+  ]
+ },
+ {
+  "nom": "517 — un point illisible ne dit rien",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "            self.ui.show_toast_a_lire(ILLISIBLE.to_string());\n            return self.sonder();",
+  "apres": "            return;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_517"
+  ]
+ }
+]

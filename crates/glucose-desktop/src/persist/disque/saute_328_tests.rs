@@ -3,8 +3,10 @@
 //! et continue de s'écrire sur place : rien n'y est perdu.
 
 use super::futur_tests::{ajouter, document, poser};
-use super::tests::{dossier, rouvrir};
+use super::tests::{dossier, ids, rouvrir, trois_gestes};
 use super::Abime;
+use crate::dock::temps::TempsIntent;
+use crate::interactions::temps::ILLISIBLE;
 use glucose_core::persist::histoire::{self, nature};
 use std::path::Path;
 
@@ -99,4 +101,29 @@ fn test_328_une_histoire_lue_ne_s_enjambe_pas_en_la_prolongeant() {
     std::fs::write(&chemin, &octets).unwrap();
     assert_eq!(relu(&chemin).abimees.len(), 1, "relue, elle l'enjambe");
     assert!(prolonger(&mut o).is_err());
+}
+
+/// 🐞 517 : **un point du passé que le fichier ne rend plus le dit** ; on reste où l'on était, et les autres points s'ouvrent.
+#[test]
+fn bug_517_un_point_illisible_du_passe_le_dit() {
+    let (mut app, chemin, etats) = trois_gestes("illisible-517");
+    app.agir_dans_le_temps(TempsIntent::Voir(1));
+    let present = app.store.project.clone();
+    let t = relu(&chemin).gestes[1].tranche;
+    let mut octets = std::fs::read(&chemin).unwrap();
+    let debut = usize::try_from(t.offset).unwrap();
+    octets[debut..debut + usize::try_from(t.longueur).unwrap()].fill(0xff);
+    std::fs::write(&chemin, &octets).unwrap();
+
+    app.ui.current_toast = None;
+    app.agir_dans_le_temps(TempsIntent::Voir(2));
+    assert_eq!(app.ui.toast_message(), Some(ILLISIBLE));
+    assert_eq!(app.dock_manager.temps.regarde, Some(1), "on n'a pas bougé");
+    assert_eq!(ids(&app), etats[1]);
+    assert!(app.store.project == present);
+
+    app.ui.current_toast = None;
+    app.agir_dans_le_temps(TempsIntent::Voir(0));
+    assert_eq!(ids(&app), etats[0], "avant l'endroit abîmé, tout se lit");
+    assert_eq!(app.ui.toast_message(), None);
 }

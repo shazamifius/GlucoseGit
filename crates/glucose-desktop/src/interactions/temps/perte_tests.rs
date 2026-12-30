@@ -156,7 +156,7 @@ fn bug_420_la_ligne_dit_ce_que_les_autres_perdraient() {
     assert_eq!(app.store.project.boards, avant, "Ctrl+Z, d'un coup");
 }
 
-/// **Seul, ou quand rien des autres ne part, rien ne change à l'écran** ; ce que mon IA a fait chez moi se défait comme toujours.
+/// **Seul, ou quand rien des autres ne part, rien ne change à l'écran.**
 #[test]
 fn bug_420_seul_l_ecran_est_celui_de_toujours() {
     let dossier = Dossier::nouveau("perte-420-seul");
@@ -180,6 +180,40 @@ fn bug_420_seul_l_ecran_est_celui_de_toujours() {
     );
     restaurer(&mut app);
     assert_eq!(texte(&app, "encore"), None, "du premier coup");
+}
+
+/// 🐞 516 : **une IA a écrit dans mon document, où je suis seul : la ligne le dit** avant le clic, sans « chez tous », et un jalon
+/// restauré sans l'avoir regardé y mène d'abord. Ce qui la précède ne la concerne pas.
+#[test]
+fn bug_516_seul_la_ligne_dit_ce_que_l_ia_y_perdrait() {
+    let dossier = Dossier::nouveau("perte-516-seul-avec-une-ia");
+    let mut app = a_moi_seul(&dossier);
+    let humain = std::mem::replace(
+        &mut app.store.journal.main,
+        Main::Agent("claude-code".into()),
+    );
+    noter(&mut app, "ia", "de l'IA");
+    image_suivante(&mut app);
+    app.store.journal.main = humain;
+    noter(&mut app, "encore", "à moi aussi");
+    image_suivante(&mut app);
+    app.basculer_la_machine();
+    let n = gestes(&app);
+
+    app.agir_dans_le_temps(TempsIntent::Voir(n - 1));
+    assert_eq!(ligne(&mut app), "", "seul mon dernier geste partirait");
+    app.revenir_au_present();
+
+    app.agir_dans_le_temps(TempsIntent::RestaurerLeJalon(n - 2));
+    assert!(texte(&app, "ia").is_some(), "rien n'est parti");
+    assert_eq!(app.ui.toast_message(), Some(PAS_ANNONCE));
+    assert_eq!(
+        ligne(&mut app),
+        "Retire aussi 1 geste de l'IA claude-code Pour un seul bloc, clique-le."
+    );
+    restaurer(&mut app);
+    assert_eq!((texte(&app, "ia"), texte(&app, "encore")), (None, None));
+    assert!(texte(&app, "m").is_some());
 }
 
 /// **Un geste de plus dans un bloc annoncé n'arrête pas le clic** ; un bloc, ou quelqu'un, que la ligne ne disait pas l'arrête : rien

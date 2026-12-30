@@ -350,7 +350,7 @@ fn test_une_fin_dechiree_par_un_plantage_laisse_tout_le_reste() {
 // ── La Time Machine (HISTOIRE-3) ────────────────────────────────────────────
 
 /// Ce que l'écran montre : le passé regardé, sinon le présent (🐞 31).
-fn ids(app: &GlucoseApp) -> Vec<String> {
+pub(super) fn ids(app: &GlucoseApp) -> Vec<String> {
     app.vu().project.boards[0]
         .annotations
         .iter()
