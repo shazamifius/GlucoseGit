@@ -122,3 +122,23 @@ fn table_665_pese_moins_que_le_sommaire() {
     let table = poids(&mut app, r#"{"niveau":"table"}"#);
     assert!(table * 2 < sommaire, "{table} contre {sommaire}");
 }
+
+/// **Retirer dit qui nomme encore ce qui part** : la note 3 cite la note 1, personne ne cite la 2.
+#[test]
+fn retirer_664_dit_qui_nomme_encore_ce_qui_part() {
+    let mut app = un_tableau();
+    let r = appeler(&mut app, "glucose_retirer", r#"{"ids":["note-2"]}"#);
+    assert!(r.get("encore_cites").is_none(), "personne ne la nomme");
+    let r = appeler(
+        &mut app,
+        "glucose_retirer",
+        r#"{"ids":["note-1","note-12"]}"#,
+    );
+    let cites = r.get("encore_cites").and_then(Json::as_liste);
+    let [cite] = cites.expect("des citations") else {
+        panic!("une seule : note-12 n'a jamais été là");
+    };
+    assert_eq!(cite.get("id").and_then(Json::as_str), Some("note-1"));
+    let par = cite.get("par").and_then(Json::as_liste).expect("par qui");
+    assert_eq!(par, [Json::from("note-3")]);
+}

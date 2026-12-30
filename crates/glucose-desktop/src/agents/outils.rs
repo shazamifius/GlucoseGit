@@ -227,7 +227,8 @@ const OUTILS: &[(&str, &str, &str)] = &[
         "Retire des nœuds, et les flèches qui n'ont plus de bout. Un dossier part avec tout ce qu'il \
          contient, comme sous la touche Suppr ; l'utilisateur peut l'annuler. Rend combien sont \
          partis (retires), combien de nœuds sont partis avec les dossiers (avec_les_dossiers), et \
-         les identifiants que ce tableau ne porte pas (introuvables).",
+         les identifiants que ce tableau ne porte pas (introuvables), et ceux que des textes nomment encore (encore_cites : \
+         par lesquels, sur quel tableau) : ces phrases ne mènent plus nulle part, corrige-les.",
         r##"{"type":"object","properties":{"ids":{"type":"array","items":{"type":"string"}},"tableau":{"type":"string"}},"required":["ids"]}"##,
     ),
     (

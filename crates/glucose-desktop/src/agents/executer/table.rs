@@ -79,7 +79,7 @@ impl Etabli<'_> {
 
 /// **Les nœuds de ce tableau que ce texte nomme**, chacun une fois. Un nœud dont le nom n'est qu'un mot (« eau ») ne compte pas :
 /// tout texte qui parle d'eau le citerait.
-fn cites<'t>(texte: &'t str, soi: &str, noms: &HashSet<&str>) -> Vec<&'t str> {
+pub(super) fn cites<'t>(texte: &'t str, soi: &str, noms: &HashSet<&str>) -> Vec<&'t str> {
     let dans_un_nom = |c: char| c.is_alphanumeric() || "-_:".contains(c);
     let mut vus = HashSet::new();
     texte

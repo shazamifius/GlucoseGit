@@ -5,6 +5,7 @@
 
 use super::decrit::coordonnee;
 use super::etabli::{demandee, placer, Etabli};
+use super::table::cites;
 use super::{attention, domaines, partir, pose, posee, Args};
 use crate::agents::json::Json;
 use crate::agents::lecture::empreinte;
@@ -16,6 +17,7 @@ use glucose_core::store::journal::{Etiquette, Placeur};
 use glucose_core::store::pousser::plafond_de_page;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, ArrowPredicate};
+use std::collections::{BTreeMap, HashSet};
 
 /// **Un nœud qui existait a pu grandir** : ses voisins s'écartent, puis la membrane nommée le tient. Un neuf a cherché sa place.
 fn tenir_sa_place(
@@ -324,11 +326,42 @@ impl Etabli<'_> {
             let n = fait.avec_les_dossiers as f64;
             dit.push(("avec_les_dossiers", Json::Nombre(n)));
         }
+        let partis = ids
+            .iter()
+            .copied()
+            .filter(|id| !fait.introuvables.iter().any(|i| i == id));
+        let encore = self.encore_cites(&partis.collect());
+        if !encore.is_empty() {
+            dit.push(("encore_cites", Json::Liste(encore)));
+        }
         if !fait.introuvables.is_empty() {
             let noms = fait.introuvables.into_iter().map(Json::from).collect();
             dit.push(("introuvables", Json::Liste(noms)));
         }
         Ok(Json::objet(dit))
+    }
+
+    /// **Les nœuds retirés que des textes nomment encore**, et lesquels : chacune de ces phrases ne mène plus nulle part.
+    fn encore_cites(&self, partis: &HashSet<&str>) -> Vec<Json> {
+        let mut par: BTreeMap<(&str, &str), Vec<Json>> = BTreeMap::new();
+        for b in &self.store.project.boards {
+            for a in &b.annotations {
+                let texte = a.own_text().unwrap_or_default();
+                for cite in cites(&texte, a.id(), partis) {
+                    let nom = partis.get(cite).copied().unwrap_or_default();
+                    let la = par.entry((nom, b.id.as_str())).or_default();
+                    la.push(Json::from(a.id()));
+                }
+            }
+        }
+        let dire = |((id, tableau), par)| {
+            Json::objet([
+                ("id", Json::from(id)),
+                ("tableau", Json::from(tableau)),
+                ("par", Json::Liste(par)),
+            ])
+        };
+        par.into_iter().map(dire).collect()
     }
 
     /// Un onglet à l'agent, par son nom : le même nom, le même onglet.
