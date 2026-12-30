@@ -173,6 +173,7 @@ fn une_phrase_introuvable_est_vide() {
         tableau: "absent".into(),
         id: None,
         genre: Genre::Tableau,
+        d_un_trait: false,
         debuts: 0,
         membranes: Vec::new(),
     };
@@ -314,4 +315,87 @@ fn rails_1_les_resultats_se_rangent_en_arbre() {
         i("apres") > i("frere") && i("apres") > i("dedans"),
         "{ordre:?}"
     );
+}
+
+/// Des textes, chacun dans sa membrane ou aucune, dans cet ordre.
+fn des_textes(textes: &[(&str, Option<&str>, &str)]) -> Store {
+    let mut s = Store::new("P");
+    let b = s.project.active_board_id.clone();
+    for m in ["m1", "m2"] {
+        s.add_annotation(&b, Annotation::membrane(m, 0.0, 0.0, 100.0, 100.0));
+    }
+    for (id, dans, dit) in textes {
+        let mut a = Annotation::text(*id, 0.0, 0.0, *dit);
+        if let Annotation::Text { membrane_id, .. } = &mut a {
+            *membrane_id = dans.map(Into::into);
+        }
+        s.add_annotation(&b, a);
+    }
+    s
+}
+
+/// 🐞 452 — il cherche « nouveau compte » : le bloc qui le dit d'un trait vient avant tous ceux où les deux mots sont épars, même
+/// dans la membrane d'un autre, même s'il est le dernier du document. Accents, majuscules et espaces insécables n'y changent rien.
+#[test]
+fn bug_452_la_phrase_exacte_vient_avant_les_mots_epars() {
+    let epars = "Un nouveau départ. Il a ouvert son compte.";
+    for (dit, cherche) in [
+        ("🆕 **Un nouveau compte** arrive.", "nouveau compte"),
+        ("Un NOUVEAU compte, réglé.", "  Nouveau   Compté "),
+        ("Un nouveau\u{a0}compte.", "nouveau compte"),
+        ("Un nouveau compte.", "nouveau\u{a0}compte"),
+    ] {
+        let s = des_textes(&[
+            ("a", None, epars),
+            ("b", Some("m1"), epars),
+            ("c", Some("m2"), epars),
+            ("d", Some("m1"), "Compte à rebours, nouveau."),
+            ("exact", Some("m2"), dit),
+            ("exact, seul", None, dit),
+        ]);
+        let trouves = ids(&chercher(&s.project, cherche));
+        // Le voisin épars du premier, dans sa membrane, ne passe pas devant le second.
+        let mut devant = trouves[..2].to_vec();
+        devant.sort();
+        assert_eq!(devant, ["exact", "exact, seul"], "{dit} : {trouves:?}");
+        assert_eq!(trouves.len(), 6, "les mots épars répondent encore");
+    }
+}
+
+/// Entre deux blocs qui le disent d'un trait, l'ordre du document : un bloc épars n'y fait passer personne devant par sa membrane.
+#[test]
+fn bug_452_un_bloc_epars_ne_change_pas_l_ordre_des_exacts() {
+    let s = des_textes(&[
+        (
+            "epars",
+            Some("m2"),
+            "Un nouveau départ. Il a ouvert son compte.",
+        ),
+        ("premier", Some("m1"), "Un nouveau compte."),
+        ("second", Some("m2"), "Un nouveau compte."),
+    ]);
+    let trouves = ids(&chercher(&s.project, "nouveau compte"));
+    assert_eq!(trouves, ["premier", "second", "epars"]);
+}
+
+/// La phrase montrée est celle qui le dit d'un trait, pas celle du premier mot venu ; épars, celle du premier mot, comme avant.
+#[test]
+fn bug_452_la_phrase_montree_est_celle_qu_on_cherche() {
+    let s = des_textes(&[
+        (
+            "exact",
+            None,
+            "Un compte. Rien de nouveau. Ton nouveau compte est là.",
+        ),
+        ("epars", None, "Un compte. Rien de nouveau."),
+    ]);
+    let montre = |cherche: &str| -> Vec<String> {
+        let trouves = chercher(&s.project, cherche);
+        (trouves.iter().map(|t| passage_du(&s.project, t, cherche))).collect()
+    };
+    assert_eq!(
+        montre("nouveau compte"),
+        ["Ton nouveau compte est là.", "Rien de nouveau."]
+    );
+    assert_eq!(montre("nouveau"), ["Rien de nouveau.", "Rien de nouveau."]);
 }

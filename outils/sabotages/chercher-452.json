@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "452 — la phrase exacte ne passe plus devant",
+  "fichier": "crates/glucose-core/src/recherche.rs",
+  "avant": "Reverse((t.d_un_trait, t.debuts))",
+  "apres": "Reverse(t.debuts)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recherche::"
+  ]
+ },
+ {
+  "nom": "452 — une membrane fait passer ses mots épars devant",
+  "fichier": "crates/glucose-core/src/recherche.rs",
+  "avant": "vec![usize::from(!t.d_un_trait)]",
+  "apres": "vec![0]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recherche::"
+  ]
+ },
+ {
+  "nom": "452 — la phrase montrée est celle du premier mot",
+  "fichier": "crates/glucose-core/src/recherche.rs",
+  "avant": "    passage(&texte, &mots.join(\" \"))\n        .or_else(|| passage(&texte, mots.first()?))",
+  "apres": "    mots.first()\n        .and_then(|m| passage(&texte, m))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recherche::"
+  ]
+ },
+ {
+  "nom": "452 — une espace insécable sépare",
+  "fichier": "crates/glucose-core/src/recherche.rs",
+  "avant": "        if c.is_whitespace() {\n            out.push(' ');\n            continue;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recherche::"
+  ]
+ }
+]

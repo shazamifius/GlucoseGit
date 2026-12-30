@@ -11,12 +11,12 @@
 //! **Chercher n'est pas nommer** : un nom de domaine garde ses accents (« pêche » n'est pas
 //! « péché », DOM-4), parce qu'il désigne ; une recherche les ignore, parce qu'elle trouve.
 //!
-//! # TROUVE-1 — chaque mot, n'importe où ; le début d'un mot d'abord
+//! # TROUVE-1 — chaque mot, n'importe où ; ce qui se lit d'un trait d'abord
 //!
-//! Un nœud répond si **chacun** des mots cherchés est dans son texte. Il passe devant les autres
-//! quand ses mots commencent par ceux qu'on a écrits (« eau » trouve « l'eau » avant « bureau ») ; à
-//! égalité, l'ordre du document. Ce qu'on montre de lui est **la phrase** où le premier mot paraît —
-//! l'unité du texte lui-même, comme pour un agent (fiche 79).
+//! Un nœud répond si **chacun** des mots cherchés est dans son texte. Ceux qui les disent **d'un trait**, dans cet ordre, passent
+//! devant tous les autres ; puis ceux dont les mots commencent par ceux qu'on a écrits (« eau » trouve « l'eau » avant
+//! « bureau ») ; à égalité, l'ordre du document. Ce qu'on montre de lui est **la phrase** qui les dit d'un trait, sinon celle où le
+//! premier mot paraît — l'unité du texte lui-même, comme pour un agent (fiche 79).
 //!
 //! # Le coût
 //!
@@ -39,6 +39,11 @@ pub fn pli(texte: &str) -> String {
             continue;
         }
         if ('\u{300}'..='\u{36f}').contains(&c) {
+            continue;
+        }
+        // L'espace insécable, qu'on ne tape pas, est une espace.
+        if c.is_whitespace() {
+            out.push(' ');
             continue;
         }
         match base_latine(c) {
@@ -171,6 +176,8 @@ pub struct Trouve {
     /// Le nœud ou le dossier ; rien pour un tableau trouvé par son nom.
     pub id: Option<String>,
     pub genre: Genre,
+    /// Ce qu'on a écrit s'y lit d'un trait.
+    pub d_un_trait: bool,
     /// Combien des mots cherchés commencent un mot du texte : plus il y en a, mieux il répond.
     pub debuts: usize,
     /// Les membranes qui le contiennent, de la plus lointaine à la plus proche ; une membrane
@@ -326,6 +333,7 @@ impl Index {
         if mots.is_empty() {
             return Vec::new();
         }
+        let trait_ecrit = mots.join(" ");
         let mut trouves: Vec<Trouve> = self
             .entrees
             .iter()
@@ -335,19 +343,21 @@ impl Index {
                     tableau: self.tableaux[e.tableau].clone(),
                     id: e.id.clone(),
                     genre: e.genre,
+                    d_un_trait: e.plie.contains(&trait_ecrit),
                     debuts,
                     membranes: e.membranes.clone(),
                 })
             })
             .collect();
         // Un tri stable : à égalité, l'ordre du document.
-        trouves.sort_by_key(|t| std::cmp::Reverse(t.debuts));
+        trouves.sort_by_key(|t| std::cmp::Reverse((t.d_un_trait, t.debuts)));
         regrouper_par_membrane(trouves)
     }
 }
 
 /// **Un arbre** : la membrane du meilleur résultat d'abord, ses résultats ensemble, puis la suivante.
-/// Clé de chaque résultat : le rang du meilleur de chaque membrane de sa chaîne, puis son propre rang.
+/// Clé de chaque résultat : d'un trait ou non — une membrane n'en fait passer aucun devant —, le rang du meilleur de chaque membrane
+/// de sa chaîne, puis son propre rang.
 fn regrouper_par_membrane(trouves: Vec<Trouve>) -> Vec<Trouve> {
     let mut meilleur: HashMap<(&str, &str), usize> = HashMap::new();
     for (rang, t) in trouves.iter().enumerate() {
@@ -361,11 +371,8 @@ fn regrouper_par_membrane(trouves: Vec<Trouve>) -> Vec<Trouve> {
         .iter()
         .enumerate()
         .map(|(rang, t)| {
-            let mut c: Vec<usize> = t
-                .membranes
-                .iter()
-                .map(|m| meilleur[&(t.tableau.as_str(), m.as_str())])
-                .collect();
+            let mut c = vec![usize::from(!t.d_un_trait)];
+            c.extend((t.membranes.iter()).map(|m| meilleur[&(t.tableau.as_str(), m.as_str())]));
             c.push(rang);
             (c, rang)
         })
@@ -401,7 +408,8 @@ pub fn la_membrane(project: &Project, tableau: &str, id: &str) -> (Option<String
     (a.couleur_propre().map(str::to_string), titre)
 }
 
-/// **La phrase qui montre ce résultat** : celle où paraît le premier mot cherché, sinon la première.
+/// **La phrase qui montre ce résultat** : celle qui dit d'un trait ce qu'on cherche, sinon celle où paraît le premier mot, sinon la
+/// première.
 pub fn passage_du(project: &Project, t: &Trouve, requete: &str) -> String {
     let Some(tableau) = project.boards.iter().find(|b| b.id == t.tableau) else {
         return String::new();
@@ -427,9 +435,9 @@ pub fn passage_du(project: &Project, t: &Trouve, requete: &str) -> String {
             .map(|a| texte_d_une_annotation(a).1.to_string())
             .unwrap_or_default(),
     };
-    mots_de(requete)
-        .first()
-        .and_then(|m| passage(&texte, m))
+    let mots = mots_de(requete);
+    passage(&texte, &mots.join(" "))
+        .or_else(|| passage(&texte, mots.first()?))
         .or_else(|| premiere_phrase(&texte).map(str::to_string))
         .unwrap_or_default()
 }

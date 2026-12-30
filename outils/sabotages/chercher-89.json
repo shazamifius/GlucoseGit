@@ -77,7 +77,7 @@
  {
   "nom": "TROUVE-1 le meilleur n'est pas devant",
   "fichier": "crates/glucose-core/src/recherche.rs",
-  "avant": "        trouves.sort_by_key(|t| std::cmp::Reverse(t.debuts));\n",
+  "avant": "        trouves.sort_by_key(|t| std::cmp::Reverse((t.d_un_trait, t.debuts)));\n",
   "apres": "",
   "cmd": [
    "cargo",
