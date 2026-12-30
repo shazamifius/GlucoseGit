@@ -191,7 +191,7 @@ class LaPageTientParole(unittest.TestCase):
 
 
 # Les schémas qui n'ont encore aucun fichier d'essai. Cette liste ne fait que raccourcir.
-SANS_FICHIER = {8, 12, 13, 14, 15}
+SANS_FICHIER = {8, 12, 13, 14}
 
 if __name__ == "__main__":
     unittest.main()
