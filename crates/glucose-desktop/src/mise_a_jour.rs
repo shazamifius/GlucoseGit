@@ -49,6 +49,8 @@ pub enum Refus {
     SansCettePlateforme(String),
     /// Ce qu'on a téléchargé n'est pas signé par la clé : pourquoi.
     NonSigne(&'static str),
+    /// La clé a bien signé ces octets, mais pour une autre version que l'annoncée : celle que la signature nomme.
+    AutreVersion(Option<Version>),
 }
 
 impl fmt::Display for Refus {
@@ -57,6 +59,12 @@ impl fmt::Display for Refus {
             Refus::Illisible(quoi) => write!(f, "fichier de mise à jour illisible : {quoi}"),
             Refus::SansCettePlateforme(p) => write!(f, "aucune mise à jour pour {p}"),
             Refus::NonSigne(pourquoi) => write!(f, "mise à jour refusée : {pourquoi}"),
+            Refus::AutreVersion(Some(v)) => {
+                write!(f, "mise à jour refusée : ce fichier est Glucose {v}")
+            }
+            Refus::AutreVersion(None) => {
+                write!(f, "mise à jour refusée : ce fichier ne dit pas sa version")
+            }
         }
     }
 }
@@ -133,7 +141,10 @@ pub fn proposition_de_nix(texte: &str, courante: &Version) -> Result<Option<Prop
 /// **Vérifie ce qu'on a téléchargé** contre sa signature, par la clé — l'une et l'autre en base64
 /// du fichier entier, comme Tauri les écrit. Les signatures préhachées (`ED`) et historiques
 /// (`Ed`) passent, comme chez Tauri.
-pub fn verifier(octets: &[u8], signature: &str, cle: &str) -> Result<(), Refus> {
+///
+/// Rend **la version que la signature nomme** : c'est à elle, et non à ce que `latest.json` annonce, de dire ce que sont ces
+/// octets (🐞 477).
+pub fn verifier(octets: &[u8], signature: &str, cle: &str) -> Result<Option<Version>, Refus> {
     let texte = |b64: &str| base64(b64).and_then(|o| String::from_utf8(o).ok());
     let cle = texte(cle)
         .and_then(|t| minisign_verify::PublicKey::decode(&t).ok())
@@ -142,7 +153,19 @@ pub fn verifier(octets: &[u8], signature: &str, cle: &str) -> Result<(), Refus> 
         .and_then(|t| minisign_verify::Signature::decode(&t).ok())
         .ok_or(Refus::NonSigne("la signature est illisible"))?;
     cle.verify(octets, &signature, true)
-        .map_err(|_| Refus::NonSigne("la signature ne correspond pas"))
+        .map_err(|_| Refus::NonSigne("la signature ne correspond pas"))?;
+    Ok(version_nommee(signature.trusted_comment()))
+}
+
+/// La version du fichier que le signataire de Tauri nomme dans son commentaire, signé avec le reste : `file:Glucose_2.0.1_…`,
+/// ou `file:Glucose-2.0.1-1.x86_64.rpm`. Chaque version publiée le porte.
+fn version_nommee(commentaire: &str) -> Option<Version> {
+    let nom = (commentaire.split('\t')).find_map(|mot| mot.strip_prefix("file:"))?;
+    let version = match nom.strip_prefix("Glucose_") {
+        Some(reste) => reste.split_once('_')?.0,
+        None => nom.strip_prefix("Glucose-")?.rsplit_once('-')?.0,
+    };
+    Version::lire(version)
 }
 
 #[cfg(test)]

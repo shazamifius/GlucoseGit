@@ -14,6 +14,7 @@
 //! cette copie à `dpkg` ou `rpm` — l'outil que son installation à lui désigne, jamais un
 //! argument. Ce que l'administrateur pose est exactement ce qu'il a vérifié.
 
+use super::version::Version;
 use std::path::{Path, PathBuf};
 
 /// L'argument qui fait de Glucose le poseur de son propre paquet.
@@ -69,7 +70,7 @@ fn poser_en_administrateur(arguments: &[String]) -> Result<(), String> {
     poser_ces_octets(
         &octets,
         signature,
-        super::cycle::CLE,
+        (super::cycle::CLE, &Version::courante()),
         &std::env::temp_dir(),
         extension,
         |copie| {
@@ -94,16 +95,20 @@ fn lire(fichier: &Path) -> Result<Vec<u8>, String> {
 }
 
 /// **Vérifie `octets`, les recopie là où seul ce compte écrit, et pose la copie** : `poser` ne
-/// reçoit jamais que des octets vérifiés, dans un fichier que personne d'autre ne peut changer.
+/// reçoit jamais que des octets vérifiés, dans un fichier que personne d'autre ne peut changer. L'administrateur ne pose
+/// que plus récent que lui : il ne croit pas celui qui l'appelle (🐞 477).
 pub fn poser_ces_octets(
     octets: &[u8],
     signature: &str,
-    cle: &str,
+    (cle, courante): (&str, &Version),
     temporaire: &Path,
     extension: &str,
     poser: impl FnOnce(&Path) -> Result<(), String>,
 ) -> Result<(), String> {
-    super::verifier(octets, signature, cle).map_err(|r| r.to_string())?;
+    let signee = super::verifier(octets, signature, cle).map_err(|r| r.to_string())?;
+    if signee.as_ref().is_none_or(|v| v <= courante) {
+        return Err(super::Refus::AutreVersion(signee).to_string());
+    }
     let dossier = dossier_a_soi(temporaire)?;
     let copie = dossier.join(format!("glucose{extension}"));
     let pose = ecrire_neuf(&copie, octets).and_then(|()| poser(&copie));

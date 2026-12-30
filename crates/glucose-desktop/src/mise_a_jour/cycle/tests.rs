@@ -134,7 +134,7 @@ mod de_bout_en_bout {
             vec![
                 (
                     "/latest.json",
-                    manifeste("9.9.9", &format!("{racine}/installeur.exe")),
+                    manifeste("2.0.1", &format!("{racine}/installeur.exe")),
                 ),
                 ("/installeur.exe", MESSAGE.to_vec()),
             ]
@@ -146,13 +146,13 @@ mod de_bout_en_bout {
         )
         .expect("lu")
         .expect("proposée");
-        assert_eq!(p.version.to_string(), "9.9.9");
+        assert_eq!(p.version.to_string(), "2.0.1");
         let d = dossier("pose");
         let chemin = preparer(&p, CLE_D_ESSAI, &d, &NSIS).expect("vérifié et posé");
         assert_eq!(std::fs::read(&chemin).unwrap(), MESSAGE);
         assert!(chemin
             .to_string_lossy()
-            .contains("Glucose_9.9.9_installeur"));
+            .contains("Glucose_2.0.1_installeur"));
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -164,7 +164,7 @@ mod de_bout_en_bout {
         altere[3] ^= 1;
         let racine = serveur(|_| vec![("/installeur.exe", altere)]);
         let p = Proposition {
-            version: Version::lire("9.9.9").unwrap(),
+            version: Version::lire("2.0.1").unwrap(),
             notes: String::new(),
             url: format!("{racine}/installeur.exe"),
             signature: SIG_PREHACHEE.to_string(),
@@ -180,6 +180,24 @@ mod de_bout_en_bout {
         };
         assert!(preparer(&p, super::super::super::CLE_PUBLIQUE, &d, &NSIS).is_err());
         assert!(!d.exists());
+    }
+
+    /// **🐞 477 : la version annoncée est celle que la signature nomme** ; sinon, rien ne touche le disque.
+    #[test]
+    fn bug_477_la_version_annoncee_est_celle_de_la_signature() {
+        let racine = serveur(|_| vec![("/installeur.exe", MESSAGE.to_vec())]);
+        let d = dossier("rejoue");
+        for annoncee in ["99.0.0", "2.0.2", "2.0.1-beta.1"] {
+            let p = Proposition {
+                version: Version::lire(annoncee).unwrap(),
+                notes: String::new(),
+                url: format!("{racine}/installeur.exe"),
+                signature: SIG_PREHACHEE.to_string(),
+            };
+            let refus = preparer(&p, CLE_D_ESSAI, &d, &NSIS).expect_err(annoncee);
+            assert!(format!("{refus:?}").contains("Glucose 2.0.1"), "{refus:?}");
+            assert!(!d.exists(), "rien n'a été écrit");
+        }
     }
 
     /// **Une version déjà atteinte ne se propose pas**, et un fichier absent se dit.

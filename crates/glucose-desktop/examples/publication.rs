@@ -293,7 +293,13 @@ fn une_entree(
         .filter(|n| !n.contains('/') && n.ends_with(extension))
         .ok_or_else(|| format!("{cle} : {} n'est pas un {extension} de {prefixe}", p.url))?;
     let octets = std::fs::read(dossier.join(nom)).map_err(|e| format!("{cle} : {nom} : {e}"))?;
-    verifier(&octets, &p.signature, CLE_PUBLIQUE).map_err(|e| format!("{cle} : {nom} : {e}"))?;
+    let signee = verifier(&octets, &p.signature, CLE_PUBLIQUE)
+        .map_err(|e| format!("{cle} : {nom} : {e}"))?;
+    if signee.as_ref() != Some(attendue) {
+        return Err(format!(
+            "{cle} : la signature de {nom} ne nomme pas {attendue} : chaque Glucose la refuserait"
+        ));
+    }
     println!("{cle} : Glucose {attendue}, {nom}, signé par la clé de Glucose");
     Ok(())
 }

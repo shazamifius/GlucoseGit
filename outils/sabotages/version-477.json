@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "477 — la version signée ne se compare plus à l'annoncée",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": "if signee.as_ref() != Some(&p.version) {",
+  "apres": "if signee.is_none() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_477"
+  ]
+ },
+ {
+  "nom": "477 — l'administrateur pose aussi la même version",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/paquet.rs",
+  "avant": "is_none_or(|v| v <= courante)",
+  "apres": "is_none_or(|v| v < courante)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_477"
+  ]
+ },
+ {
+  "nom": "477 — le paquet .rpm ne dit plus sa version",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour.rs",
+  "avant": "strip_prefix(\"Glucose-\")?.rsplit_once('-')?.0",
+  "apres": "strip_prefix(\"Glucose-\")?.split_once('-')?.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_477"
+  ]
+ }
+]

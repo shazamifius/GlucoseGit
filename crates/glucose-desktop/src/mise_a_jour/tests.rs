@@ -176,8 +176,42 @@ fn test_ce_qui_manque_se_dit() {
 /// **Ce qui est signé par la clé passe** — préhaché comme historique, comme chez Tauri.
 #[test]
 fn test_ce_qui_est_signe_passe() {
-    assert_eq!(verifier(MESSAGE, SIG_PREHACHEE, CLE_D_ESSAI), Ok(()));
-    assert_eq!(verifier(MESSAGE, SIG_HISTORIQUE, CLE_D_ESSAI), Ok(()));
+    for signature in [SIG_PREHACHEE, SIG_HISTORIQUE] {
+        assert_eq!(
+            verifier(MESSAGE, signature, CLE_D_ESSAI),
+            Ok(Some(v("2.0.1")))
+        );
+    }
+}
+
+/// **🐞 477 : la version se lit dans le nom que la clé a signé**, sous la forme de chaque fichier publié ; un nom qui n'en porte pas
+/// n'en donne pas. Ce sont les commentaires de la 2.0.4-beta.51, tels que GitHub les sert.
+#[test]
+fn bug_477_la_version_se_lit_dans_le_nom_signe() {
+    for nom in [
+        "Glucose_2.0.4-beta.51_x64-setup.exe",
+        "Glucose_2.0.4-beta.51_amd64.AppImage",
+        "Glucose_2.0.4-beta.51_amd64.deb",
+        "Glucose-2.0.4-beta.51-1.x86_64.rpm",
+        "Glucose_2.0.4-beta.51_android.apk",
+        "Glucose_2.0.4-beta.51_mac.zip",
+    ] {
+        let commentaire = format!("timestamp:1798568191\tfile:{nom}");
+        assert_eq!(
+            version_nommee(&commentaire),
+            Some(v("2.0.4-beta.51")),
+            "{nom}"
+        );
+    }
+    let pleine = "timestamp:1\tfile:Glucose-2.0.4-1.x86_64.rpm";
+    assert_eq!(version_nommee(pleine), Some(v("2.0.4")));
+    for rien in [
+        "timestamp:1",
+        "timestamp:1\tfile:message.bin",
+        "file:Glucose_x_y",
+    ] {
+        assert_eq!(version_nommee(rien), None, "{rien}");
+    }
 }
 
 /// Une clé tirée par le signataire de Tauri lui-même (`tauri-cli` 2.12.0, `signer generate`),
@@ -196,7 +230,8 @@ fn test_ce_que_signe_l_outil_de_tauri_passe() {
             SIG_DU_SIGNATAIRE_DE_TAURI,
             CLE_DU_SIGNATAIRE_DE_TAURI
         ),
-        Ok(())
+        Ok(None),
+        "signé, sous un nom sans version"
     );
     let mut change = MESSAGE.to_vec();
     change[0] ^= 1;

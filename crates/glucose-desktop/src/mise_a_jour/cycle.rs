@@ -218,7 +218,7 @@ pub fn chercher(
 }
 
 /// **Télécharge l'installeur, le vérifie, puis l'écrit** dans `dossier` : rien ne touche le
-/// disque avant que sa signature soit vérifiée. Rend son chemin.
+/// disque avant que sa signature soit vérifiée, et qu'elle nomme la version proposée. Rend son chemin.
 pub fn preparer(
     p: &Proposition,
     cle: &str,
@@ -227,7 +227,11 @@ pub fn preparer(
 ) -> Result<PathBuf, Rate> {
     let octets = crate::plateforme::telecharger_ou_refus(Sortie::MisesAJour, &p.url, OCTETS_MAX)
         .map_err(Rate::du_telechargement)?;
-    verifier(&octets, &p.signature, cle).map_err(|r| Rate::par(Cause::Signature)(r.to_string()))?;
+    let refus = |r: super::Refus| Rate::par(Cause::Signature)(r.to_string());
+    let signee = verifier(&octets, &p.signature, cle).map_err(refus)?;
+    if signee.as_ref() != Some(&p.version) {
+        return Err(refus(super::Refus::AutreVersion(signee)));
+    }
     let disque = |e: std::io::Error| Rate::par(Cause::Disque)(e.to_string());
     std::fs::create_dir_all(dossier).map_err(disque)?;
     let nom = format!(

@@ -2,8 +2,8 @@
  {
   "nom": "158 — la copie posée sans vérification",
   "fichier": "crates/glucose-desktop/src/mise_a_jour/paquet.rs",
-  "avant": "    super::verifier(octets, signature, cle).map_err(|r| r.to_string())?;\n",
-  "apres": "",
+  "avant": "super::verifier(octets, signature, cle).map_err(|r| r.to_string())?;",
+  "apres": "super::verifier(octets, signature, cle).unwrap_or(Version::lire(\"99.0.0\"));",
   "cmd": [
    "bash",
    "outils/borne.sh",
