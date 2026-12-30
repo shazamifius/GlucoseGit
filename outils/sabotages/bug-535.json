@@ -1,0 +1,30 @@
+[
+ {
+  "nom": "BUG 535 — un trait et les rangs d'une formule perdent leur place",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext.rs",
+  "avant": "        fragments: ici..ici,",
+  "apres": "        fragments: 0 * ici..0,",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_535"]
+ },
+ {
+  "nom": "BUG 535 — le filet d'un tableau perd sa place",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",
+  "avant": ".push(ligne_de_la_rangee(row, 0, ici..ici, (0.0, 0.0)));",
+  "apres": ".push(ligne_de_la_rangee(row, 0, 0 * ici..0, (0.0, 0.0)));",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_535"]
+ },
+ {
+  "nom": "BUG 535 — les rangs d'une cellule perdent leur place",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",
+  "avant": "ligne_de_la_rangee(row, usize::from(!ouvre), ici..ici, (0.0, 0.0))",
+  "apres": "ligne_de_la_rangee(row, usize::from(!ouvre), 0 * ici..0, (0.0, 0.0))",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_535"]
+ },
+ {
+  "nom": "BUG 535 — une page reprise ne décale plus la place de ses lignes",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/reprise.rs",
+  "avant": "l.fragments.start - vieux_rang + rang..l.fragments.end - vieux_rang + rang;",
+  "apres": "l.fragments.start + 0 * (vieux_rang + rang)..l.fragments.end;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "reprise_2"]
+ }
+]

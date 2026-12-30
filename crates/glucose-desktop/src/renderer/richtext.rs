@@ -151,7 +151,9 @@ pub struct VisualLine {
     /// Début du paragraphe brut, préfixe compris — là où un curseur posé dans le préfixe
     /// se rattache.
     pub paragraph_start: usize,
-    /// Les fragments de cette ligne, comme plage dans [`TextLayout::fragments`].
+    /// Les fragments de cette ligne, comme plage dans [`TextLayout::fragments`]. **D'une ligne à la suivante, les
+    /// plages se suivent** : une ligne nue porte la sienne, vide, à sa place — jamais `0..0`. Couper une page, ou la
+    /// décaler, est alors une seule soustraction.
     pub fragments: std::ops::Range<usize>,
     /// **Ce que la ligne montre de loin** (GRIS-1, fiche 95), à la taille du monde où le texte se
     /// met en page : la largeur de son texte (sans ses blancs de fin), et son **encre** — la
@@ -350,21 +352,24 @@ fn poser_les_blocs(
             // elle redevient une ligne comme une autre, parce qu'on doit pouvoir la corriger.
             BlockKind::Fence if mode == TextMode::Rendered => {}
             // La séparation d'un tableau reste un filet en édition, comme un `---`.
-            BlockKind::Rule | BlockKind::TableRule => out.lines.push(bare_line(block, block.kind)),
+            BlockKind::Rule | BlockKind::TableRule => {
+                let ici = out.fragments.len();
+                out.lines.push(bare_line(block, block.kind, ici));
+            }
             _ => layout_paragraph(out, (typography, math), source, block, bx, mode),
         }
     }
 }
 
-/// Une ligne sans texte : elle occupe son rang et ne porte aucun fragment.
-fn bare_line(block: Block, kind: BlockKind) -> VisualLine {
+/// Une ligne sans texte : elle occupe son rang et ne porte aucun fragment ; `ici`, sa place parmi eux.
+fn bare_line(block: Block, kind: BlockKind, ici: usize) -> VisualLine {
     VisualLine {
         start: block.start,
         end: block.end,
         kind,
         first: true,
         paragraph_start: block.start,
-        fragments: 0..0,
+        fragments: ici..ici,
         largeur: 0.0,
         encre: 0.0,
         numero: 0,
@@ -408,7 +413,7 @@ fn layout_paragraph(
 
     for (i, (s, e)) in lignes.into_iter().enumerate() {
         let (dessus, dessous) = atomes.rangs((s, e), font / bx.body);
-        let rang_vide = |at: usize| VisualLine {
+        let rang_vide = |at: usize, ici: usize| VisualLine {
             first: false,
             paragraph_start: block.start,
             ..bare_line(
@@ -418,11 +423,12 @@ fn layout_paragraph(
                     ..block
                 },
                 block.kind,
+                ici,
             )
         };
-        out.lines
-            .extend((0..dessus).map(|_| rang_vide(block.start + s)));
         let from = out.fragments.len();
+        out.lines
+            .extend((0..dessus).map(|_| rang_vide(block.start + s, from)));
         poser_les_tranches(out, &spans, &atomes, (block, s..e), mode);
         // GRIS-1 : ce que la ligne montre de loin.
         let (largeur, encre) = atomes.gris((typography, font), paragraph, (s, e), face_de);
@@ -437,8 +443,9 @@ fn layout_paragraph(
             encre,
             numero: 0,
         });
+        let ici = out.fragments.len();
         out.lines
-            .extend((0..dessous).map(|_| rang_vide(block.start + e)));
+            .extend((0..dessous).map(|_| rang_vide(block.start + e, ici)));
     }
 }
 

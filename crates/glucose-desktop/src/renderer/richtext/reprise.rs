@@ -90,11 +90,8 @@ fn partir_de(
             for place in [&mut l.start, &mut l.end, &mut l.paragraph_start] {
                 *place = *place - vieux + neuf;
             }
-            // Un filet ne porte aucun morceau, et sa plage vide ne désigne rien.
-            if !matches!(l.kind, BlockKind::Rule | BlockKind::TableRule) {
-                l.fragments =
-                    l.fragments.start - vieux_rang + rang..l.fragments.end - vieux_rang + rang;
-            }
+            l.fragments =
+                l.fragments.start - vieux_rang + rang..l.fragments.end - vieux_rang + rang;
             l
         }));
     out.fragments

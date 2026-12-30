@@ -141,7 +141,9 @@ pub(super) fn layout_table(
 
     for (row, cellules) in rows.iter().zip(&mut rangees) {
         if row.kind.silent() {
-            out.lines.push(ligne_de_la_rangee(row, 0, 0..0, (0.0, 0.0)));
+            let ici = out.fragments.len();
+            out.lines
+                .push(ligne_de_la_rangee(row, 0, ici..ici, (0.0, 0.0)));
             continue;
         }
         for (cellule, &largeur) in cellules.iter_mut().zip(&largeurs) {
@@ -278,13 +280,16 @@ fn poser_une_ligne(
     let (dessus, dessous) = (cellules.iter().zip(coupes))
         .filter_map(|(c, coupe)| coupe.get(rang).map(|&m| c.atomes.rangs(m, 1.0)))
         .fold((0, 0), |(a, b), (c, d)| (a.max(c), b.max(d)));
-    let vide = |ouvre: bool| ligne_de_la_rangee(row, usize::from(!ouvre), 0..0, (0.0, 0.0));
+    let vide = |ouvre: bool, ici: usize| {
+        ligne_de_la_rangee(row, usize::from(!ouvre), ici..ici, (0.0, 0.0))
+    };
     out.lines
-        .extend((0..dessus).map(|i| vide(rang == 0 && i == 0)));
+        .extend((0..dessus).map(|i| vide(rang == 0 && i == 0, from)));
     let suite = usize::from(rang > 0 || dessus > 0);
     out.lines
         .push(ligne_de_la_rangee(row, suite, fragments, (largeur, encre)));
-    out.lines.extend((0..dessous).map(|_| vide(false)));
+    let ici = out.fragments.len();
+    out.lines.extend((0..dessous).map(|_| vide(false, ici)));
 }
 
 /// Une ligne visuelle d'une rangée. Toutes portent la tranche de la rangée entière : leurs

@@ -59,9 +59,14 @@ pub(crate) fn rendu_du_tableau(
 /// Vingt paragraphes dans une carte de 300 × 50 en (0, 0), un mur (une photo verrouillée) dont le
 /// haut est à 150 : le tableau, et son défilement, la carte montrant à partir de `premiere`.
 fn serre(premiere: usize) -> (Store, Defilement) {
+    let corps: Vec<String> = (1..=20).map(|i| format!("ligne {i}")).collect();
+    serre_a(&corps.join("\n\n"), 150.0, premiere)
+}
+
+/// Ce texte dans la même carte, le haut du mur à `mur`.
+fn serre_a(corps: &str, mur: f64, premiere: usize) -> (Store, Defilement) {
     let mut store = Store::new("192-a");
     let board = store.project.active_board_id.clone();
-    let corps: Vec<String> = (1..=20).map(|i| format!("ligne {i}")).collect();
     store.add_annotation(
         &board,
         Annotation::Text {
@@ -70,7 +75,7 @@ fn serre(premiere: usize) -> (Store, Defilement) {
             y: 0.0,
             width: Some(300.0),
             height: Some(50.0),
-            text: corps.join("\n\n"),
+            text: corps.into(),
             font_size: Some(14.0),
             color: None,
             cursor_pos: None,
@@ -82,7 +87,7 @@ fn serre(premiere: usize) -> (Store, Defilement) {
             libre: false,
         },
     );
-    let mut mur = BoardImage::new("mur", 150.0, 200.0, 300.0, 100.0);
+    let mut mur = BoardImage::new("mur", 150.0, mur + 50.0, 300.0, 100.0);
     mur.locked = true;
     store.add_image(&board, mur);
     let mut defilement = Defilement::default();
@@ -244,4 +249,84 @@ fn bug_192_le_curseur_suit_le_defilement() {
         }
     }
     assert!(change > 0, "aucun curseur");
+}
+
+/// Une page qui porte les trois sortes de lignes nues — un trait, le filet d'un tableau, les rangs que réserve une
+/// formule haute, dans une phrase et dans une cellule —, chacune entre deux textes, et la dernière au bout.
+const LIGNES_NUES: &str = "un\n\n---\n\ndeux\n\n| a | b |\n|---|---|\n\
+    | c | $\\begin{pmatrix}a\\\\b\\end{pmatrix}$ |\n\n\
+    haute $\\begin{pmatrix}c\\\\d\\end{pmatrix}$ ici\n\ntrois\n\n---";
+
+/// **Une fenêtre porte ses lignes, où qu'elle se pose** (🐞 535) : à chaque hauteur et à chaque défilement, chaque ligne
+/// montrée garde les morceaux qu'elle a dans la page entière — aucun pour une ligne nue. Lue, et en saisie.
+#[test]
+fn bug_535_une_fenetre_garde_les_morceaux_de_ses_lignes() {
+    use glucose_core::text::BlockKind::{self, Body, Rule, TableRow, TableRule};
+    let (typo, math) = (Typography::new(), MathRenderer::new());
+    let memoire = MisesEnPage::default();
+    for mode in [TextMode::Rendered, TextMode::Source] {
+        let page = memoire.de((&typo, &math), LIGNES_NUES, 300.0, mode);
+        // Une ligne nue de cette sorte, seule ou rangée avec le texte de son paragraphe.
+        let nue = |sorte: BlockKind, avec_du_texte: bool| {
+            let ecrit = |au: usize| {
+                let mut du_meme = page.lines.iter().filter(|m| m.paragraph_start == au);
+                du_meme.any(|m| !m.fragments.is_empty())
+            };
+            (page.lines.iter()).any(|l| {
+                l.kind == sorte
+                    && l.fragments.is_empty()
+                    && ecrit(l.paragraph_start) == avec_du_texte
+            })
+        };
+        assert!(nue(Rule, false) && nue(TableRule, false), "les filets");
+        if mode == TextMode::Rendered {
+            assert!(nue(TableRow, true) && nue(Body, true), "les formules");
+        }
+        let n = page.line_count();
+        for places in 1..n {
+            for premiere in 0..=n - places {
+                let montree = fenetree(&page, Fenetre::dans(n, places, premiere));
+                assert_eq!(montree.line_count(), places);
+                for (rang, ligne) in montree.lines.iter().enumerate() {
+                    assert_eq!(
+                        montree.fragments_of(ligne),
+                        page.fragments_of(&page.lines[premiere + rang]),
+                        "{mode:?}, {places} lignes depuis {premiere}, la {rang}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// **Par les deux chemins qui coupent la page** (🐞 535) — vue de loin (`de_loin.rs`), et en formes (`vecteurs.rs`, que le
+/// SVG prend) — : la carte se dessine à chaque hauteur que le mur lui laisse, défilée partout.
+#[test]
+fn bug_535_une_carte_serree_se_dessine_a_chaque_hauteur() {
+    let (mut store, _) = serre_a(LIGNES_NUES, 150.0, 0);
+    let board = store.project.active_board_id.clone();
+    let mut moteur = crate::renderer::Renderer::new();
+    let mut ui = crate::ui::UiState::new();
+    let outils = (&moteur.typography, &moteur.math);
+    let page = (moteur.mises_en_page).de(outils, LIGNES_NUES, 300.0, TextMode::Rendered);
+    let n = page.line_count();
+    let boite = Rect::new(0.0, 0.0, 300.0, 50.0);
+    let ligne = CardLayout::text_card(300.0, 0.0, 1).line_height;
+    let de_loin = Viewport { scale: 0.1, ..VUE };
+    let mut loin = Pixmap::new(80, 200).expect("pixmap");
+    for places in 1..n {
+        let haut = f64::from(hauteur_de(places) + ligne / 2.0) + ECART;
+        store.update_image(&board, "mur", |i| i.y = haut + 50.0);
+        for premiere in 0..=n - places {
+            let toutes = Fenetre::entiere(n);
+            let voulue = Fenetre { premiere, ..toutes };
+            moteur.defilement.montrer("t", toutes, voulue);
+            moteur.rendre_pour_l_export(&mut loin.as_mut(), &store, &mut ui, de_loin);
+            moteur.rendre_en_svg((&store, &mut ui), VUE, (320, 900), &mut |_| None);
+            let f = moteur.defilement.fenetre("t", boite, n);
+            // La boîte écrite tient deux lignes : le mur ne la coupe pas plus court.
+            assert!(f.coupee(), "le mur à {haut} la coupe");
+            assert_eq!(f.premiere, premiere.min(n - f.visibles), "{places} lignes");
+        }
+    }
 }
