@@ -15,7 +15,7 @@ fn annonce_a_peine(d: &Path, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseAp
     rouvert(d, base, lettres)
 }
 
-fn rouvert(d: &Path, base: Project, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseApp {
+pub(super) fn rouvert(d: &Path, base: Project, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseApp {
     let mut app = relancer(d);
     let nom =
         (app.lancement.agents.partage.as_ref()).map_or_else(String::new, |cp| cp.salle.clone());
@@ -67,7 +67,7 @@ fn ecrire(app: &mut GlucoseApp, id: &str, texte: &str) {
     app.store.add_annotation(&tableau, note);
 }
 
-fn on_voit(app: &GlucoseApp, attendus: &[&str]) {
+pub(super) fn on_voit(app: &GlucoseApp, attendus: &[&str]) {
     let vus = ce_qu_on_voit(&app.store.project);
     for attendu in attendus {
         let combien = vus.iter().filter(|v| v.starts_with(attendu)).count();

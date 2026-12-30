@@ -125,7 +125,12 @@ impl GlucoseApp {
         Some(u64::try_from(reste.as_millis()).map_or(u64::MAX, |ms| ms + 1))
     }
 
-    fn retirer_l_annonce(&mut self) {
+    /// Un retour se joue : l'écran et la copie peuvent différer de ce qu'aucune version ne dit.
+    pub(crate) fn un_retour_se_joue(&self) -> bool {
+        self.attentes.annonce.is_some()
+    }
+
+    pub(super) fn retirer_l_annonce(&mut self) {
         let Some(annonce) = self.attentes.annonce.take() else {
             return;
         };

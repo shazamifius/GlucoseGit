@@ -295,7 +295,7 @@
  },
  {
   "nom": "407 — à jour avant d'être posé",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/poser.rs",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/a_jour.rs",
   "avant": "cp.a_tout_donne && !cp.entree.attend() &&",
   "apres": "cp.a_tout_donne &&",
   "cmd": [
@@ -341,7 +341,7 @@
  },
  {
   "nom": "407 — à jour avant que le retour soit posé",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/poser.rs",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/a_jour.rs",
   "avant": "cp.a_tout_donne && !cp.entree.attend() && ",
   "apres": "cp.a_tout_donne && ",
   "cmd": [
@@ -356,7 +356,7 @@
  },
  {
   "nom": "407 — à jour sans réseau",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/poser.rs",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/a_jour.rs",
   "avant": " && cp.lien.etat() == EtatDuLien::Relie",
   "apres": " && cp.lien.etat() != EtatDuLien::EnRoute",
   "cmd": [

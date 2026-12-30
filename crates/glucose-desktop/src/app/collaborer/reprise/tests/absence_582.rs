@@ -3,6 +3,7 @@
 
 mod annonce;
 mod mois;
+mod retour_686;
 mod pas_defait_441;
 mod refuse_398;
 mod retire_399;
@@ -474,9 +475,10 @@ fn absence_582_mes_lettres_ne_me_manquent_pas() {
     assert!(app.lancement.agents.absences.is_empty());
 }
 
-/// **`Ctrl+Z` après le retour ne défait que mes gestes** : ceux de l'absence restent, et un second n'a plus rien à défaire.
+/// **`Ctrl+Z` après un retour défait mon dernier geste, jamais une absence** (fiche 686) : ce que j'ai écrit sans réseau est revenu en
+/// un seul geste, chez les autres aussi. Rien n'est à défaire, et cela se dit ; le geste d'après, lui, se défait.
 #[test]
-fn absence_582_annuler_ne_defait_que_les_miens() {
+fn absence_582_annuler_ne_defait_pas_l_absence() {
     let d = dossier("absence-582-annuler");
     let (_, base) = alice_s_absente(&d);
     let mut app = relancer(&d);
@@ -487,16 +489,17 @@ fn absence_582_annuler_ne_defait_que_les_miens() {
         let vus = ce_qu_on_voit(&app.store.project);
         vus.iter().any(|v| v.starts_with(mot))
     };
-    assert!(la(&app, "écrit sans réseau") && la(&app, "abs2"));
-    app.store.undo();
-    assert!(!la(&app, "écrit sans réseau"), "le mien se défait");
-    let apres = ce_qu_on_voit(&app.store.project);
-    app.store.undo();
-    assert_eq!(ce_qu_on_voit(&app.store.project), apres, "rien d'autre");
-    assert!(
-        ["abs1", "Bob", "abs2"].iter().all(|m| la(&app, m)),
-        "{apres:?}"
-    );
+    let revenu = ce_qu_on_voit(&app.store.project);
+    app.annuler();
+    assert_eq!(ce_qu_on_voit(&app.store.project), revenu, "rien ne bouge");
+    let dit = app.ui.toast_message().unwrap_or_default().to_string();
+    assert!(dit.starts_with("Rien à annuler"), "{dit}");
+    noter(&mut app, "c3", "écrit au retour");
+    app.annuler();
+    assert!(!la(&app, "écrit au retour"), "le dernier geste se défait");
+    app.annuler();
+    let tout = ["écrit sans réseau", "abs1", "Bob", "abs2"];
+    assert!(tout.iter().all(|m| la(&app, m)), "{revenu:?}");
 }
 
 /// **Ce qu'une IA lit dit pareil** : ni l'heure du retour pour celle des gestes, ni rien de changé aux autres.

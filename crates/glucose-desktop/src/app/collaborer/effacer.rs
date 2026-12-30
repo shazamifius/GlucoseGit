@@ -137,7 +137,8 @@ impl GlucoseApp {
         let (Effacement::Fait { d_ici }, entree) = (cp.effacement, cp.entree) else {
             return;
         };
-        if self.store.des_arrivees_attendent() {
+        // Un retour en train de se jouer tient aussi ce que la salle avait donné.
+        if self.store.des_arrivees_attendent() || self.un_retour_se_joue() {
             return;
         }
         self.consigner();

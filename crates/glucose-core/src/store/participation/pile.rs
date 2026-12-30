@@ -135,6 +135,17 @@ pub(super) fn au_present(
 }
 
 impl Store {
+    /// **On revient les mains vides** : ce que j'ai fait loin de la salle y rentre en un seul geste, et `Ctrl+Z` défaisait alors
+    /// toute l'absence d'un coup, chez les autres aussi (fiche 686). La Time Machine, elle, le garde.
+    pub(in crate::store) fn repartir_d_une_pile_vide(&mut self) {
+        self.partager_les_gestes();
+        if let Some(p) = self.partage.as_mut() {
+            p.defaire.clear();
+            p.refaire.clear();
+            p.sommet = None;
+        }
+    }
+
     /// **`Ctrl+Z` et `Ctrl+Maj+Z` partagés** : défaire mon dernier geste, ou refaire ce que j'ai
     /// défait. Rend `false` s'il n'y a rien — ou si ce qu'il touchait n'est plus là.
     pub(in crate::store) fn pas_partage(&mut self, en_arriere: bool) -> bool {

@@ -111,7 +111,7 @@ impl Ecriture {
 
     /// Combien de gestes il porte déjà, sans rien écrire : une saisie en cours n'y est pas encore.
     pub(crate) fn gestes_ecrits(&self) -> usize {
-        self.gestes
+        self.tenue.gestes
     }
 
     /// **Le fichier, prêt à être relu sur un autre fil** : tout ce qui est fait y est.

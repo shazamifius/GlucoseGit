@@ -180,6 +180,7 @@ impl Store {
         self.reposer_mes_portes(portes);
         self.separer_ceux_qui_restent_ouverts();
         let rapatries = self.rapatrier_mes_rideaux();
+        self.repartir_d_une_pile_vide();
         self.rideaux_retires.clear();
         self.revient = false;
         entre.then_some(Revenu {

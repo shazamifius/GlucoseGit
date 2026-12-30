@@ -2,7 +2,6 @@
 
 use super::jouer::{liberer, Fait, Joue, Sur};
 use super::{consigner_le_retour, Retour, PAS_REVENU};
-use crate::agents::publique::lien::EtatDuLien;
 use crate::app::collaborer::Entree;
 use crate::app::GlucoseApp;
 use crate::boite_noire::enregistrement::travail::Travail;
@@ -11,14 +10,6 @@ use glucose_core::store::journal::Main;
 use glucose_core::store::Arrivee;
 
 impl GlucoseApp {
-    /// **Ce canevas est-il à jour de sa salle ?** Non tant que le retour n'est pas posé en entier, document et histoire : ils
-    /// arrivent d'un coup. Non plus sans réseau.
-    pub fn canevas_a_jour(&self) -> bool {
-        (self.lancement.agents.partage.as_ref()).is_some_and(|cp| {
-            cp.a_tout_donne && !cp.entree.attend() && cp.lien.etat() == EtatDuLien::Relie
-        })
-    }
-
     /// **Pose ce retour.** Il vaut pour le document d'ici, tel qu'il est à cet instant.
     pub(super) fn poser_le_retour(&mut self, joue: Joue, sur: &Sur) {
         let partage = self.lancement.agents.partage.as_mut();

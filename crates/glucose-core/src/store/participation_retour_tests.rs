@@ -213,9 +213,9 @@ pub(super) fn un_geste(s: &mut Store, tableau: &str, id: &str, h: &mut Hasard) {
     }
 }
 
-/// **Né loin de la salle, un rideau personnel ne part jamais** : au retour, `Ctrl+Z` retire la membrane et son
-/// rideau ensemble ; `Ctrl+Y` les rend, ce qu'il porte compris, et la vue n'a pas bougé. Seul, le tableau du rideau
-/// devenait un onglet, et partait chez tous au retour suivant.
+/// **Né loin de la salle, un rideau personnel ne part jamais** : au retour, `Ctrl+Z` n'a rien à défaire (686), et la vue n'a pas bougé.
+/// Retirer la membrane retire son rideau avec elle ; `Ctrl+Z` les rend, ce qu'il porte compris. Seul, le tableau du rideau devenait un
+/// onglet, et partait chez tous au retour suivant.
 #[test]
 fn revenir_3_ne_loin_de_la_salle_un_rideau_personnel_ne_part_jamais() {
     let (mut salle, alice, mut bob) = depart();
@@ -238,11 +238,14 @@ fn revenir_3_ne_loin_de_la_salle_un_rideau_personnel_ne_part_jamais() {
     rentrer(&salle, &mut alice, 1, "a8");
     assert_eq!(alice.project.active_board_id, t);
     assert_eq!(porte(&alice), Some(true));
-    assert!(alice.undo());
-    assert_eq!((alice.onglets().count(), porte(&alice)), (1, None));
-    assert!(alice.redo());
+    assert!(!alice.undo() && !alice.can_redo(), "rien à défaire");
     assert_eq!(porte(&alice), Some(true));
+    alice.remove_annotations(&main, &["m"]);
+    alice.partager_les_gestes();
+    assert_eq!((alice.onglets().count(), porte(&alice)), (1, None));
     assert!(alice.undo());
+    assert_eq!(porte(&alice), Some(true));
+    assert!(alice.redo());
     salle.poster(&mut alice);
     let mut alice = ferme(&alice);
     rentrer(&salle, &mut alice, salle.lettres.len(), "a9");

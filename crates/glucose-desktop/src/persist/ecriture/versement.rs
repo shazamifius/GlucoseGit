@@ -84,8 +84,11 @@ impl Ecriture {
     /// De quoi verser ailleurs, à partir d'ici.
     pub fn plume(&mut self) -> Plume {
         self.liberer();
+        let mut tenue = self.tenue.clone();
+        // La réglette d'ici compte les siens : la plume ne rapporte que ceux qu'elle verse.
+        tenue.a_noter = 0;
         Plume {
-            tenue: self.tenue.clone(),
+            tenue,
             depart: self.tenue.point(),
         }
     }
@@ -104,7 +107,9 @@ impl Ecriture {
         if v.combien > 0 {
             self.ecrire_l_ajuste();
         }
+        let deja = self.tenue.a_noter;
         self.tenue = v.tenue;
+        self.tenue.a_noter += deja;
         self.scribe.envoyer_la_suite(v.ordres);
     }
 }

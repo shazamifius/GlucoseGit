@@ -47,6 +47,10 @@ impl GlucoseApp {
 
     /// Avant chaque image : la table du passé, si elle est prête.
     pub(crate) fn recevoir_les_poussees(&mut self) {
+        // La copie d'un retour ne les aurait pas, et les recouvrirait en se posant (686).
+        if self.un_retour_se_joue() {
+            return;
+        }
         let Some(recu) = &self.disque.poussees_du_passe else {
             return;
         };

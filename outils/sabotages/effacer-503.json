@@ -20,8 +20,8 @@
  {
   "nom": "503 — on sort pendant un geste ouvert",
   "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
-  "avant": "if self.store.des_arrivees_attendent() {",
-  "apres": "if false {",
+  "avant": "if self.store.des_arrivees_attendent() ||",
+  "apres": "if",
   "cmd": [
    "nix",
    "develop",

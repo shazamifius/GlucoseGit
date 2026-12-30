@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "686 — un autre document hérite du retour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "        self.retirer_l_annonce();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_686"
+  ]
+ },
+ {
+  "nom": "686 — la salle effacée emporte ce qu'elle a donné",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": " || self.un_retour_se_joue()",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_686"
+  ]
+ },
+ {
+  "nom": "686 — les codes changent pendant un retour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/changer.rs",
+  "avant": "is_some_and(|cp| cp.entree.attend())",
+  "apres": "is_some_and(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_686"
+  ]
+ },
+ {
+  "nom": "686 — les textes poussés se posent pendant un retour",
+  "fichier": "crates/glucose-desktop/src/persist/poussees.rs",
+  "avant": "if self.un_retour_se_joue() {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_686"
+  ]
+ },
+ {
+  "nom": "686 — la réglette compte deux fois",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/versement.rs",
+  "avant": "        tenue.a_noter = 0;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_686"
+  ]
+ },
+ {
+  "nom": "686 — la réglette perd ceux d'ici",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/versement.rs",
+  "avant": "self.tenue.a_noter += deja;",
+  "apres": "let _ = deja;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_686"
+  ]
+ },
+ {
+  "nom": "686 — Ctrl+Z défait toute l'absence",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "        self.repartir_d_une_pile_vide();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582_annuler"
+  ]
+ },
+ {
+  "nom": "686 — la pile vide ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "        self.dire_la_pile_vide(pas);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_582_annuler"
+  ]
+ }
+]
