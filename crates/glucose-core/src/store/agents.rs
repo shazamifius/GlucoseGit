@@ -279,6 +279,42 @@ impl Store {
         Ok(())
     }
 
+    /// **Change un passage d'un nœud, et rien d'autre** : ces mots-là, présents une seule fois, deviennent `texte`. Absents, ou
+    /// présents deux fois, rien ne s'écrit : un numéro de ligne, lui, aurait visé à côté si un autre avait écrit entre-temps.
+    pub fn remplacer_pour_un_agent(
+        &mut self,
+        board_id: &str,
+        id: &str,
+        passage: &str,
+        texte: &str,
+    ) -> Result<(), Refus> {
+        let ancien = self.texte_du_noeud(board_id, id)?;
+        let places: Vec<usize> = (ancien.char_indices())
+            .filter(|(i, _)| !passage.is_empty() && ancien[*i..].starts_with(passage))
+            .map(|(i, _)| i)
+            .collect();
+        let (noeud, passage_dit) = (id.to_string(), passage.to_string());
+        let debut = match places[..] {
+            [une] => une,
+            [] => {
+                return Err(Refus::PassageAbsent {
+                    noeud,
+                    passage: passage_dit,
+                })
+            }
+            _ => {
+                return Err(Refus::PassageRepete {
+                    noeud,
+                    fois: places.len(),
+                })
+            }
+        };
+        let fin = debut + passage.len();
+        let nouveau = format!("{}{texte}{}", &ancien[..debut], &ancien[fin..]);
+        self.ecrire_le_texte(board_id, id, &nouveau);
+        Ok(())
+    }
+
     /// **Tend une flèche** de `source` à `cible`, partie du passage cité de l'une et arrivée à
     /// celui de l'autre (AGENT-3) ; ou met à jour celle qui porte déjà cet identifiant, ou
     /// celle qui relie déjà ces bouts pour dire la même chose. Rend l'identifiant de la flèche.
@@ -514,6 +550,8 @@ impl Store {
     }
 }
 
+#[cfg(test)]
+mod passage_tests;
 #[cfg(test)]
 mod singe_tests;
 #[cfg(test)]

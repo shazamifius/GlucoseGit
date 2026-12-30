@@ -79,7 +79,8 @@ const OUTILS: [(&str, &str); 14] = [
     ),
     (
         "glucose_ecrire",
-        "Écrit le texte d'un nœud : le remplace, ou l'allonge (ajouter : true). Les flèches ancrées à une \
+        "Écrit le texte d'un nœud : le remplace, l'allonge (ajouter : true), ou n'en change qu'un passage \
+         (passage : ces mots exacts deviennent « texte »). Rend son empreinte neuve. Les flèches ancrées à une \
          phrase la suivent.",
     ),
     (

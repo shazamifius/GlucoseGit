@@ -7,6 +7,7 @@ use super::decrit::coordonnee;
 use super::etabli::{demandee, placer, Etabli};
 use super::{attention, domaines, partir, pose, posee, Args};
 use crate::agents::json::Json;
+use crate::agents::lecture::empreinte;
 use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::richtext::TextMode;
 use glucose_core::geometry::Rect;
@@ -158,12 +159,18 @@ impl Etabli<'_> {
 
     pub(super) fn agent_ecrire(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
         let (id, texte) = (a.requis("id")?, a.requis("texte")?);
-        let ajouter = a.oui("ajouter");
+        let (ajouter, passage) = (a.oui("ajouter"), a.texte("passage"));
+        if ajouter && passage.is_some() {
+            return Err("« passage » remplace, « ajouter » allonge : l'un ou l'autre".into());
+        }
         let mesure = self.polices;
         let page = self.page_qui_defile(board, id)?;
         self.store
             .geste_d_agent(|s| {
-                s.ecrire_pour_un_agent(board, id, texte, ajouter)?;
+                match passage {
+                    Some(passage) => s.remplacer_pour_un_agent(board, id, passage, texte)?,
+                    None => s.ecrire_pour_un_agent(board, id, texte, ajouter)?,
+                }
                 // Une carte de texte se tient à la taille de son contenu (TEXT-FIT-1) ; un texte
                 // libre, à la largeur de sa plus longue ligne (TEXT-FIT-3, fiche 198).
                 let tenu = s.project.annotation(board, id).and_then(|n| match n {
@@ -192,7 +199,14 @@ impl Etabli<'_> {
             })
             .map_err(|r| r.to_string())?;
         let boite = self.boite_existante(board, id).unwrap_or(Rect::ZERO);
-        Ok(pose(id, boite))
+        let mut dit = pose(id, boite);
+        let noeud = self.store.project.annotation(board, id);
+        // De quoi savoir, à la prochaine lecture, si un autre y a écrit depuis : jamais le texte, qu'il connaît.
+        if let (Json::Objet(champs), Some(texte)) = (&mut dit, noeud.and_then(Annotation::own_text))
+        {
+            champs.push(("empreinte".to_string(), Json::from(empreinte(&texte))));
+        }
+        Ok(dit)
     }
 
     pub(super) fn agent_relier(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {

@@ -198,3 +198,31 @@ fn bug_451_une_ia_recrit_ce_que_je_tape() {
     assert_eq!(mot(&app, "c1").as_deref(), Some("avant et moi!"));
     rendre_par_la_time_machine(&mut app, "c1", "de l'IA");
 }
+
+/// **Une IA change un passage du nœud qu'il a ouvert** : rien de tapé, ses mots y entrent ; déjà tapé, il l'apprend, et sa saisie reste.
+#[test]
+fn bug_451_une_ia_change_un_passage_du_noeud_ouvert() {
+    for tape in [false, true] {
+        let mut app = application(&dossier("saisie-451-passage"));
+        app.store.journal.main = Main::Humain;
+        noter(&mut app, "c1", "un, deux, trois");
+        app.start_text_edit("c1".into(), "un, deux, trois".into());
+        if tape {
+            agir(&mut app, &[|| Command::Insert("!".into())]);
+        }
+        let avant = app.editing_session.clone().expect("ouverte").buffer;
+        let passage =
+            Json::lire(r#"{"id":"c1","passage":"deux","texte":"DEUX"}"#).expect("du JSON");
+        app.store.journal.main = Main::Agent("claude-code".into());
+        (app.executer_pour_un_agent("glucose_ecrire", &passage)).expect("fait");
+        app.store.journal.main = Main::Humain;
+        assert_eq!(dit_recrit(&app), tape, "{}", message(&app));
+        let buffer = &app.editing_session.as_ref().expect("ouverte").buffer;
+        let attendu = if tape {
+            avant.as_str()
+        } else {
+            "un, DEUX, trois"
+        };
+        assert_eq!(buffer, attendu, "tapé : {tape}");
+    }
+}

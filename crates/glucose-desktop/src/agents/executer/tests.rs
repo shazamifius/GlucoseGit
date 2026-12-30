@@ -21,6 +21,7 @@ mod operateur_2;
 mod page_363;
 mod parcours_178;
 mod parente_3;
+mod passage;
 mod place_1;
 mod plan;
 mod ranger_1;

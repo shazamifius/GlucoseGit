@@ -86,9 +86,11 @@ const OUTILS: &[(&str, &str, &str)] = &[
     ),
     (
         "glucose_ecrire",
-        "Écrit le texte d'un nœud : le remplace, ou l'allonge (ajouter : true) — pour un document \
-         qu'on remplit au fil du travail. Les flèches ancrées à une phrase la suivent.",
-        r##"{"type":"object","properties":{"id":{"type":"string"},"texte":{"type":"string"},"ajouter":{"type":"boolean"},"tableau":{"type":"string"}},"required":["id","texte"]}"##,
+        "Écrit le texte d'un nœud : le remplace, l'allonge (ajouter : true), ou n'en change qu'un \
+         passage (passage : ces mots exacts deviennent « texte ») — le moyen de corriger une ligne \
+         d'un long nœud sans le récrire. Rend son empreinte neuve. Les flèches ancrées à une \
+         phrase la suivent.",
+        r##"{"type":"object","properties":{"id":{"type":"string"},"texte":{"type":"string"},"ajouter":{"type":"boolean"},"passage":{"type":"string","description":"les mots exacts à remplacer, présents une seule fois dans le nœud"},"tableau":{"type":"string"}},"required":["id","texte"]}"##,
     ),
     (
         "glucose_relier",

@@ -17,6 +17,11 @@ pub enum Refus {
         noeud: String,
         passage: String,
     },
+    /// Le passage à changer s'y lit plusieurs fois : lequel, rien ne le dit.
+    PassageRepete {
+        noeud: String,
+        fois: usize,
+    },
     /// L'utilisateur est au milieu d'un geste : l'appel attend qu'il finisse.
     GesteEnCours,
     /// On ne pose rien « dans » ce qui n'est pas une membrane (MEMB-8).
@@ -73,6 +78,10 @@ impl std::fmt::Display for Refus {
             Self::PassageAbsent { noeud, passage } => write!(
                 f,
                 "le passage « {passage} » n'est pas, mot pour mot, dans le nœud « {noeud} »"
+            ),
+            Self::PassageRepete { noeud, fois } => write!(
+                f,
+                "ce passage est {fois} fois dans le nœud « {noeud} » : cite quelques mots de plus autour de lui"
             ),
             Self::GesteEnCours => write!(f, "l'utilisateur est au milieu d'un geste"),
             Self::PasUneMembrane { id, est } => {
