@@ -169,35 +169,59 @@ fn bug_483_une_carte_perdue_ne_ferme_pas_glucose() {
     assert_eq!(demandes.get(), 1, "perdue, elle ne s'attend plus");
 }
 
+/// Dit à l'enfant quelle perte jouer.
+const PERTE: &str = "GLUCOSE_EPREUVE_PERTE";
+
 /// 🐞 483 : la carte se perd au milieu d'une image, avant ou après qu'on l'apprenne. Ce qui devait encore y partir ne part pas.
+/// **Chacune dans un processus à elle** : la carte des épreuves est une seule pour toutes (COURSE-1), la perdre ici les faisait
+/// tomber avec elle.
 #[test]
 fn bug_483_une_carte_perdue_au_milieu_d_une_image_ne_ferme_pas_glucose() {
+    if let Ok(perte) = std::env::var(PERTE) {
+        return perdre_au_milieu(perte == "dite");
+    }
+    let moi = std::env::current_exe().expect("l'épreuve");
+    let nom = "present::envoi::tests::bug_483_une_carte_perdue_au_milieu_d_une_image_ne_ferme_pas_glucose";
+    for perte in ["tue", "dite"] {
+        let joue = std::process::Command::new(&moi)
+            .args([nom, "--exact", "--nocapture", "--test-threads=1"])
+            .env(PERTE, perte)
+            .output()
+            .expect("un enfant");
+        let dit = String::from_utf8_lossy(&joue.stdout);
+        assert!(
+            joue.status.success() && dit.contains("1 passed"),
+            "perte {perte} : {dit}{}",
+            String::from_utf8_lossy(&joue.stderr)
+        );
+    }
+}
+
+fn perdre_au_milieu(deja_dite: bool) {
     let taille = (16, 16);
     let octets = motif(taille, 1);
-    for deja_dite in [false, true] {
-        let Some((peripherique, file)) = banc_gpu::carte() else {
-            eprintln!("aucune carte graphique : test saute");
-            return;
-        };
-        let cible = texture(&peripherique, taille);
-        let mut envoi = Envoi::nouveau(&peripherique, &file);
-        for tour in 0..4 {
-            if tour == 2 {
-                peripherique.destroy();
-                envoi
-                    .perdue
-                    .store(deja_dite, std::sync::atomic::Ordering::Release);
-            }
-            envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
-            envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
-            envoi.soumettre(None);
+    let Some((peripherique, file)) = banc_gpu::carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let cible = texture(&peripherique, taille);
+    let mut envoi = Envoi::nouveau(&peripherique, &file);
+    for tour in 0..4 {
+        if tour == 2 {
+            peripherique.destroy();
+            envoi
+                .perdue
+                .store(deja_dite, std::sync::atomic::Ordering::Release);
         }
-        assert!(envoi.perdue() && envoi.confie.len() <= 2);
-        let attendue = std::cell::Cell::new(false);
-        assert!(envoi.suit_par(1, |_, _| {
-            attendue.set(true);
-            Ok(wgpu::PollStatus::QueueEmpty)
-        }));
-        assert!(!attendue.get(), "perdue, elle ne s'attend plus");
+        envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+        envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+        envoi.soumettre(None);
     }
+    assert!(envoi.perdue() && envoi.confie.len() <= 2);
+    let attendue = std::cell::Cell::new(false);
+    assert!(envoi.suit_par(1, |_, _| {
+        attendue.set(true);
+        Ok(wgpu::PollStatus::QueueEmpty)
+    }));
+    assert!(!attendue.get(), "perdue, elle ne s'attend plus");
 }
