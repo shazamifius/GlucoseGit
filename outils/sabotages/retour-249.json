@@ -181,9 +181,9 @@
  },
  {
   "nom": "249 — un doigt du bord agit dès l'appui",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
-  "avant": "            return retenu;",
-  "apres": "            return false;",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "!(sous.se_presse() || sous.bord)",
+  "apres": "!sous.se_presse()",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -201,9 +201,9 @@
  },
  {
   "nom": "249 — le geste pris par le système laisse l'appui",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
-  "avant": "                TouchPhase::Cancelled => {\n                    self.toucher.au_bord = None;\n                    return true;\n                }\n",
-  "apres": "",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            (_, TouchPhase::Cancelled) => self.oublier_l_attente(),\n",
+  "apres": "            (_, TouchPhase::Cancelled) => {\n                self.rendre_le_doigt(a);\n                false\n            }\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -221,9 +221,9 @@
  },
  {
   "nom": "249 — un glisser de côté est repris au système",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
-  "avant": "None if dx > dy =>",
-  "apres": "None if dx < 0.0 =>",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            Sous { bord: true, .. } if de_cote => {",
+  "apres": "            Sous { bord: true, .. } if de_cote && a.id > 99 => {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -241,9 +241,9 @@
  },
  {
   "nom": "249 — un doigt du bord ne descend jamais",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
-  "avant": "None if dx > dy =>",
-  "apres": "None if dx >= 0.0 =>",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            Sous { bord: true, .. } if de_cote => {",
+  "apres": "            Sous { bord: true, .. } => {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -261,9 +261,9 @@
  },
  {
   "nom": "249 — un geste vif, levé avant d'être annulé, pose",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
-  "avant": "r.de_cote.is_some_and(|t| t.elapsed() <= ANNULATION)",
-  "apres": "r.de_cote.is_some_and(|t| t.elapsed() < Duration::ZERO)",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "                phase == TouchPhase::Moved || self.oublier_l_attente()\n",
+  "apres": "                if phase == TouchPhase::Ended {\n                    self.rendre_le_doigt(a);\n                }\n                phase == TouchPhase::Moved\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -281,9 +281,9 @@
  },
  {
   "nom": "249 — un doigt attardé reste au système",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
-  "avant": "Some(depuis) if depuis.elapsed() <= ANNULATION",
-  "apres": "Some(depuis) if depuis.elapsed() <= ANNULATION * 99",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "depuis.elapsed() <= ANNULATION =>",
+  "apres": "depuis.elapsed() <= ANNULATION * 99 =>",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -301,9 +301,9 @@
  },
  {
   "nom": "249 — un tremblement donne le doigt au système",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
-  "avant": "None if dx.max(dy) <= self.tremblement()",
-  "apres": "None if dx.max(dy) <= 0.0",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "dx.hypot(dy) <= self.tremblement()",
+  "apres": "dx.hypot(dy) <= 0.0",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -321,9 +321,9 @@
  },
  {
   "nom": "249 — le doigt d'après réveille le premier",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
-  "avant": "} else if r.de_cote.is_some() {",
-  "apres": "} else if r.de_cote.is_some() && false {",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            Etat::DeCote(_) => self.commencer_l_attente(id, ici),\n",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -341,9 +341,9 @@
  },
  {
   "nom": "249 — l'appui repris l'est d'où l'on est",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
-  "avant": "self.poser_un_doigt(r.id, r.depart);",
-  "apres": "self.poser_un_doigt(r.id, if r.id == id { ici } else { r.depart });",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "                self.rendre_le_doigt(a);\n                return false;\n",
+  "apres": "                self.rendre_le_doigt(Attente { depart: ici, ..a });\n                return false;\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -361,7 +361,7 @@
  },
  {
   "nom": "249 — la bande de droite manque",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
   "avant": " || x >= largeur - f64::from(droite)",
   "apres": "",
   "cmd": [

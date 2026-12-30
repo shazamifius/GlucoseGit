@@ -6,6 +6,15 @@ use crate::dock::{compute_panel_layouts, handle_dock_click, DragSession, PanelCl
 use crate::params::{Pointer, ScreenFrame};
 
 impl GlucoseApp {
+    /// Un tiroir couvre-t-il ce point de l'écran ?
+    pub(super) fn un_tiroir_sous(&self, (x, y): (f32, f32)) -> bool {
+        let (largeur, hauteur) = self.taille_de_la_fenetre();
+        let ecran = self.screen_frame(largeur, hauteur);
+        crate::dock::places(&self.dock_manager, &self.store, ecran)
+            .iter()
+            .any(|b| b.contains_point(x, y))
+    }
+
     /// La poignée d'un panneau, puis son contenu. Le panneau le plus haut dans la pile — le
     /// dernier dessiné — est regardé en premier.
     pub fn click_dock(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {

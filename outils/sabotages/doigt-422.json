@@ -1,0 +1,362 @@
+[
+ {
+  "nom": "422 — les listes ne défilent plus au doigt",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            Sous { liste: true, .. } if !de_cote => self.mener_la_liste(a, a.depart, ici),\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — une liste presse dès l'appui",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "        self.icone || self.liste\n",
+  "apres": "        self.icone\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — une liste menée presse au lever",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            (Etat::Defile(_) | Etat::Rien, TouchPhase::Ended) => self.oublier_l_attente(),",
+  "apres": "            (Etat::Defile(_), TouchPhase::Ended) => {\n                self.rendre_le_doigt(a);\n                false\n            }\n            (Etat::Rien, TouchPhase::Ended) => self.oublier_l_attente(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — le second doigt laisse la rangée se presser",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "                self.changer_l_attente(a, Etat::Rien);\n                self.ce_qui_attend_sous(ici).se_presse()\n",
+  "apres": "                self.ce_qui_attend_sous(ici).se_presse()\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — le second doigt presse ce qu'il touche",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "                self.ce_qui_attend_sous(ici).se_presse()\n",
+  "apres": "                false\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — un second doigt prend le canevas pendant qu'on défile",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            Etat::Defile(_) => true,",
+  "apres": "            Etat::Defile(_) => false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — tenir une rangée la presse",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            return true;\n        }\n        self.rendre_le_doigt(a);\n        false\n",
+  "apres": "            self.rendre_le_doigt(a);\n            return false;\n        }\n        self.rendre_le_doigt(a);\n        false\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — un document tenu ne se gère plus",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "        if !self.un_document_se_gere_sous(a.depart) {\n            return true;\n        }\n",
+  "apres": "        if a.sous.liste {\n            return true;\n        }\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — une icône au bord part au système, puis se presse",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            Sous { icone: true, .. } => self.changer_l_attente(a, Etat::Rien),\n            Sous { bord: true, .. } if de_cote => {\n                self.changer_l_attente(a, Etat::DeCote(Instant::now()));\n            }\n",
+  "apres": "            Sous { bord: true, .. } if de_cote => {\n                self.changer_l_attente(a, Etat::DeCote(Instant::now()));\n            }\n            Sous { icone: true, .. } => self.changer_l_attente(a, Etat::Rien),\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — de côté, la liste défile aussi",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            Sous { liste: true, .. } if !de_cote =>",
+  "apres": "            Sous { liste: true, .. } =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — une liste entière attend",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente/liste.rs",
+  "avant": "cache_des_rangees || tiroir.naturelle > tiroir.height",
+  "apres": "cache_des_rangees || tiroir.height > 0.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — la réglette attend avec la liste",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente/liste.rs",
+  "avant": "                if l.reglette.contains(p.x, p.y) {\n                    return false;\n                }\n                l.cachees > 0 && p.y >= l.liste_y",
+  "apres": "                l.cachees > 0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — un tiroir trop long n'attend pas",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente/liste.rs",
+  "avant": "cache_des_rangees || tiroir.naturelle > tiroir.height",
+  "apres": "cache_des_rangees",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — les domaines n'attendent pas",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente/liste.rs",
+  "avant": "crate::dock::domains::layout_domains_panel(cadre, &self.store, ui).hidden > 0",
+  "apres": "crate::dock::domains::layout_domains_panel(cadre, &self.store, ui).hidden > 9999",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — l'appui long d'un panneau ouvre le menu du canevas",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": "self.la_rangee_tenue_attend() || self.un_panneau_tient_le_doigt(appui.depart)",
+  "apres": "self.la_rangee_tenue_attend() || (appui.relu && false)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — un appui repris d'un document en prend un second",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": "        // Un document de la palette a rendu le doigt : son appui a déjà pris.\n        self.toucher.appui = None;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "422 — la palette ne dit pas ce qu'elle cache",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/defiler.rs",
+  "avant": "e.debut > 0 || self.total_de_la_palette(&e) > page(&e, e.debut)",
+  "apres": "e.debut > 0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_422"
+  ]
+ },
+ {
+  "nom": "444 — la minicarte prend le clic du tiroir qui la couvre",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "if minimap && self.un_tiroir_sous((pointer.x, pointer.y)) {",
+  "apres": "if false && minimap {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_444"
+  ]
+ }
+]

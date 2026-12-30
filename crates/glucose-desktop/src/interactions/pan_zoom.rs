@@ -265,7 +265,7 @@ impl GlucoseApp {
     /// **Ce qui prend la molette avant le canevas** : la palette sous le voile d'une question,
     /// l'éditeur du texte lié, la roue de couleur, la frise chronologique, le panneau Domaines —
     /// dans cet ordre. Rend `true` si l'un d'eux l'a prise.
-    fn molette_prise_avant_le_canevas(&mut self, delta: MouseScrollDelta) -> bool {
+    pub(super) fn molette_prise_avant_le_canevas(&mut self, delta: MouseScrollDelta) -> bool {
         // Le canevas, sous le voile d'une question, attend sa réponse (POPUP-1). Pendant une
         // lecture, la molette passe : la lecture tient la caméra, et ce qu'on lui demande se
         // perd (`oublier_ce_qu_on_demande_a_la_camera`, fiche 68).

@@ -211,6 +211,19 @@ impl GlucoseApp {
         true
     }
 
+    /// Tenu ici, le doigt demande ce qu'on fait d'un document ([`Self::appui_long_sur_la_question`]).
+    pub(crate) fn un_document_se_gere_sous(&self, (x, y): (f64, f64)) -> bool {
+        let Some((question, Suite::Palette(etat))) = &self.ui.question else {
+            return false;
+        };
+        let (largeur, hauteur) = self.taille_de_la_fenetre();
+        let screen = self.screen_frame(largeur, hauteur);
+        let ecran = self.ui.ecran_visible((screen.width, screen.height)).cotes();
+        let placee = placer(question, &self.renderer.typography, ecran, screen.scale);
+        let sous = reponse_sous(&placee, x as f32, y as f32);
+        matches!(sous, Some(Reponse::Choix(i)) if self.document_a_gerer(etat, i).is_some())
+    }
+
     /// La question se retire ; sa suite part s'il y a une réponse — sans réponse, rien ne
     /// part (VUE-1).
     pub(crate) fn repondre_a_la_question(&mut self, reponse: Option<Reponse>) {

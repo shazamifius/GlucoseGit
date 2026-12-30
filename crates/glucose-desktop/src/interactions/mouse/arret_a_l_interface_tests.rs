@@ -142,3 +142,42 @@ fn interface_364_une_question() {
         app.ui.question.is_some().then_some((0.0, 0.0, l, h))
     });
 }
+
+/// **Un tiroir passe devant la minicarte** (🐞 444) : la rangée qu'on voit au-dessus d'elle prend le clic. Il allait à la minicarte, cachée
+/// dessous : la vue partait, et la dernière rangée d'une liste ne répondait pas.
+#[test]
+fn bug_444_un_tiroir_passe_devant_la_minicarte() {
+    use crate::dock::domains::layout_domains_panel;
+    use crate::dock::TabId;
+    let mut app = GlucoseApp::new();
+    app.dock_manager.droite = vec![TabId::Domains];
+    for k in 0..40 {
+        let habit = ("#123456".into(), "AUT".into());
+        (app.store.creer_un_domaine(&format!("D{k}"), habit, k)).expect("créé");
+    }
+    let (l, h) = app.taille_de_la_fenetre();
+    let ecran = app.screen_frame(l, h);
+    let cadre = crate::dock::cadre_du_panneau(&app.dock_manager, &app.store, ecran, TabId::Domains);
+    let panneau = layout_domains_panel(
+        cadre.expect("ouvert"),
+        &app.store,
+        &app.dock_manager.domains,
+    );
+    let voir = panneau.rows.last().expect("des rangées").voir;
+    let (x, y) = (voir.x + voir.w / 2.0, voir.y + voir.h / 2.0);
+    let (s, visible) = (app.ui.scale(), app.ui.ecran_visible((l, h)));
+    let dessous = crate::ui::point_minimap(&app.store, x, y, (l, h), (s, visible));
+    assert!(dessous.is_some(), "aveugle : la minicarte est ailleurs");
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(x.into(), y.into()));
+    app.handle_mouse_down(MouseButton::Left, l, h);
+    app.handle_mouse_up(MouseButton::Left);
+    assert!(app.store.domaine_regarde.is_some(), "la rangée répond");
+    let vue = app.store.viewport();
+    app.handle_mouse_wheel(winit::event::MouseScrollDelta::LineDelta(0.0, -3.0));
+    assert!(app.dock_manager.domains.decalage > 0, "la molette aussi");
+    assert_eq!(app.store.viewport(), vue);
+    assert!(
+        !app.minimap_tenue && !app.animator.is_running(),
+        "la vue reste"
+    );
+}

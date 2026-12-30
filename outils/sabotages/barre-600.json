@@ -58,9 +58,9 @@
  },
  {
   "nom": "au doigt, l'icône ne répond plus",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
-  "avant": "if t.presse && phase == TouchPhase::Ended {",
-  "apres": "if !t.presse && phase == TouchPhase::Ended {",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            (Etat::Attend, TouchPhase::Ended) => {\n                self.rendre_le_doigt(a);\n                false\n            }\n",
+  "apres": "            (Etat::Attend, TouchPhase::Ended) => {\n                return self.oublier_l_attente();\n            }\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -77,9 +77,9 @@
  },
  {
   "nom": "au doigt, une annulation du système presse l'icône",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
-  "avant": "if t.presse && phase == TouchPhase::Ended {",
-  "apres": "if t.presse {",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            (_, TouchPhase::Cancelled) => self.oublier_l_attente(),\n",
+  "apres": "            (_, TouchPhase::Cancelled) => {\n                self.rendre_le_doigt(a);\n                false\n            }\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -96,9 +96,9 @@
  },
  {
   "nom": "au doigt, une icône quittée se presse quand même",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
-  "avant": "                if loin {",
-  "apres": "                if loin && t.id > 9 {",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            Sous { icone: true, .. } => self.changer_l_attente(a, Etat::Rien),\n",
+  "apres": "            Sous { icone: true, .. } => {}\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -115,9 +115,9 @@
  },
  {
   "nom": "au doigt, un autre doigt laisse l'icône se presser",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
-  "avant": "            self.ne_plus_presser(t);\n            return false;",
-  "apres": "            return false;",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "                self.changer_l_attente(a, Etat::Rien);\n                self.ce_qui_attend_sous(ici).se_presse()\n",
+  "apres": "                self.ce_qui_attend_sous(ici).se_presse()\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -134,9 +134,9 @@
  },
  {
   "nom": "au doigt, l'icône tenue se tait",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
   "avant": "            self.ui.nom_du_bouton.dire(&b);",
-  "apres": "            let _ = &b;",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -153,8 +153,8 @@
  },
  {
   "nom": "au doigt, le nom d'avant reste pendant l'appui",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
-  "avant": "        self.taire_le_nom_du_bouton();\n",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            self.taire_le_nom_du_bouton();\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -172,8 +172,8 @@
  },
  {
   "nom": "au doigt, l'icône tenue se presse au lever",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/bouton.rs",
-  "avant": "        self.ne_plus_presser(t);\n        if let Some(b)",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "        self.changer_l_attente(a, Etat::Rien);\n        if let Some(b)",
   "apres": "        if let Some(b)",
   "cmd": [
    "bash",
@@ -191,9 +191,9 @@
  },
  {
   "nom": "au doigt, une icône au bord de l'écran ne dit rien",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
-  "avant": "if self.tenir_un_bouton(id, phase, ici) || self.retenir_au_bord(id, phase, ici) {",
-  "apres": "if self.retenir_au_bord(id, phase, ici) || self.tenir_un_bouton(id, phase, ici) {",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "let icone = self.icone_sous(ici).is_some();",
+  "apres": "let icone = self.icone_sous(ici).is_some() && !self.au_bord(ici);",
   "cmd": [
    "bash",
    "outils/borne.sh",

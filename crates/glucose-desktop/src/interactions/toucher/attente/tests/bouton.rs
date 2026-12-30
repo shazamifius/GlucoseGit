@@ -129,3 +129,15 @@ fn nom_600_au_bord_de_l_ecran_aussi() {
     jouer(&mut app, 1, &[(Cancelled, cote)]);
     assert_eq!(app.ui.active_tool, ActiveTool::Select);
 }
+
+/// **Une icône au bord, partie de côté : rien** (🐞 422), même quand le système laisse passer le geste et que le doigt s'attarde.
+#[test]
+fn bug_422_une_icone_au_bord_partie_de_cote_ne_presse_rien() {
+    let (mut app, b, ici) = l_outil_texte();
+    app.ui.marges.gestes = (b.x + b.w, 0.0);
+    let cote = (ici.0 + 60.0, ici.1);
+    jouer(&mut app, 1, &[(Started, ici), (Moved, cote)]);
+    std::thread::sleep(super::super::ANNULATION + std::time::Duration::from_millis(20));
+    jouer(&mut app, 1, &[(Moved, cote), (Ended, cote)]);
+    assert_eq!(app.ui.active_tool, ActiveTool::Select);
+}

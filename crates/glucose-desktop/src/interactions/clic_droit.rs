@@ -49,9 +49,7 @@ impl GlucoseApp {
             || barres.is_some_and(|sommet| y >= sommet)
             || carte
                 .is_some_and(|(mx, my, mw, mh)| x >= mx && x <= mx + mw && y >= my && y <= my + mh)
-            || crate::dock::places(&self.dock_manager, &self.store, ecran)
-                .iter()
-                .any(|b| b.contains_point(x, y))
+            || self.un_tiroir_sous((x, y))
     }
 }
 

@@ -273,6 +273,11 @@ impl GlucoseApp {
         ) else {
             return pointer.y < self.ui.header_height();
         };
+        // Un tiroir se dessine par-dessus la minimap : la rangée qu'on y voit prend son clic, pas elle.
+        let minimap = matches!(action, UiAction::MinimapPan(..));
+        if minimap && self.un_tiroir_sous((pointer.x, pointer.y)) {
+            return false;
+        }
         if se_fait_dans_le_passe(&action) || !self.refuser_dans_le_passe() {
             self.apply_ui_action(action, screen);
         }

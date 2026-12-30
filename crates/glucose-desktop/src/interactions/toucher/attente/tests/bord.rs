@@ -1,4 +1,4 @@
-use super::*;
+use super::super::*;
 use crate::ui::ActiveTool;
 
 const BANDE: f32 = 80.0;
@@ -85,8 +85,11 @@ fn retour_249_un_doigt_que_le_systeme_n_annule_pas_est_a_glucose() {
     assert_eq!(posees(&app), 0, "il tremble");
     doigt(&mut app, 1, TouchPhase::Moved, (60.0, 500.0));
     assert_eq!(posees(&app), 0, "l'annulation peut encore venir");
-    let r = app.toucher.au_bord.as_mut().expect("retenu");
-    r.de_cote = r.de_cote.map(|t| t - ANNULATION * 2);
+    let a = app.toucher.attente_du_doigt.as_mut().expect("retenu");
+    let Etat::DeCote(depuis) = a.etat else {
+        panic!("il part de côté : {a:?}");
+    };
+    a.etat = Etat::DeCote(depuis - ANNULATION * 2);
     doigt(&mut app, 1, TouchPhase::Moved, (70.0, 500.0));
     assert_eq!(posees(&app), 1);
 }

@@ -88,6 +88,12 @@ impl GlucoseApp {
         self.poser_la_palette(etat);
     }
 
+    /// La palette posée a des rangées que sa fenêtre ne montre pas.
+    pub(crate) fn la_palette_cache_des_rangees(&self) -> bool {
+        self.etat_de_la_palette()
+            .is_some_and(|e| e.debut > 0 || self.total_de_la_palette(&e) > page(&e, e.debut))
+    }
+
     /// **La molette sur la palette**, par la loi des listes (🐞 111) : une rangée par cran ; le
     /// pavé, une rangée par hauteur de rangée parcourue — le reste attend le geste suivant. Rend
     /// `false` sans palette.

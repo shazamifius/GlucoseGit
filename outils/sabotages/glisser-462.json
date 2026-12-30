@@ -92,7 +92,7 @@
  {
   "nom": "462 — une adresse en .jpg qui rend une page s'abandonne",
   "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
-  "avant": "if echec.1 == PAS_UNE_IMAGE && deposees.remove(&image)",
+  "avant": "if e == PAS_UNE_IMAGE && deposees.remove(&image)",
   "apres": "if false && deposees.remove(&image)",
   "cmd": [
    "nix",
@@ -110,8 +110,8 @@
  {
   "nom": "462 — une page en ouvre une autre",
   "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
-  "avant": "echec.1 == PAS_UNE_IMAGE && deposees.remove(&image)",
-  "apres": "echec.1 == PAS_UNE_IMAGE && (deposees.remove(&image) || true)",
+  "avant": "e == PAS_UNE_IMAGE && deposees.remove(&image)",
+  "apres": "e == PAS_UNE_IMAGE && (deposees.remove(&image) || true)",
   "cmd": [
    "nix",
    "develop",

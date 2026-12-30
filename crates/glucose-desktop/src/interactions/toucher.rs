@@ -26,8 +26,7 @@
 //! fiche 212, `plateforme::doigts_windows`) ; si Windows la refuse, les doigts restent à elle
 //! ([`Toucher::souris_simulee`]).
 
-mod bord;
-mod bouton;
+mod attente;
 mod plusieurs;
 
 use crate::app::GlucoseApp;
@@ -42,10 +41,8 @@ pub struct Toucher {
     /// **Le pavé de précision par *Direct Manipulation*** (fiche 53), quand le système le donne.
     pub pave: Option<Box<dyn Pave>>,
     pub doigts: Doigts,
-    /// Le doigt posé dans la bande du geste retour, qui attend.
-    au_bord: Option<bord::Retenu>,
-    /// Le doigt posé sur une icône sans mot, qui attend le lever.
-    sur_un_bouton: Option<bouton::Tenu>,
+    /// **Le doigt posé qui n'a pas encore agi** : au bord, sur une icône sans mot, sur une liste ([`attente`]).
+    attente_du_doigt: Option<attente::Attente>,
     /// **Le système simule-t-il encore la souris des doigts ?** Vrai sous Windows quand la
     /// procédure qui l'écarte n'a pas pu se poser (fiche 212) : les doigts ne passent alors pas
     /// par ici, sinon tout arriverait deux fois.
@@ -168,8 +165,7 @@ impl GlucoseApp {
 
     /// Le même, sans le `Touch` de winit, qui ne se construit pas hors de la boucle.
     fn un_doigt(&mut self, id: u64, phase: TouchPhase, ici: (f64, f64)) {
-        // L'icône d'abord : une annulation du système ne la presse pas non plus.
-        if self.tenir_un_bouton(id, phase, ici) || self.retenir_au_bord(id, phase, ici) {
+        if self.faire_attendre(id, phase, ici) {
             return;
         }
         match phase {
@@ -277,7 +273,8 @@ impl GlucoseApp {
     /// **L'appui long a pris : c'est le clic droit du doigt** (APPUI-1, fiche 57). Le geste
     /// que le doigt avait commencé se termine sur place — un toucher —, puis :
     ///
-    /// * une icône sans mot dit son nom ([`bouton`]) ;
+    /// * une icône sans mot dit son nom, une rangée d'une liste attend encore ([`attente`]) ;
+    /// * dans un panneau, le doigt reste ce qu'il était : ce n'est pas le canevas, aucun menu n'y répond (🐞 422) ;
     /// * sur une question, rien ne répond ;
     /// * dans le texte qu'on écrit, le mot sous le doigt se sélectionne, comme partout sous
     ///   Android ;
@@ -285,9 +282,14 @@ impl GlucoseApp {
     ///   du clic droit, à la taille du doigt — celui du nœud que le toucher vient de choisir, ou
     ///   celui du vide ; le glisser trace un rectangle ; un autre doigt ajoute des nœuds.
     pub(crate) fn appui_long(&mut self) {
-        if self.toucher.appui.take().is_none() {
+        let Some(appui) = self.toucher.appui.take() else {
+            return;
+        };
+        if self.la_rangee_tenue_attend() || self.un_panneau_tient_le_doigt(appui.depart) {
             return;
         }
+        // Un document de la palette a rendu le doigt : son appui a déjà pris.
+        self.toucher.appui = None;
         // Le doigt ne mène plus de geste : se lever ne fera plus rien.
         self.toucher.doigts.seul = false;
         crate::plateforme::doigt::sentir_l_appui();
