@@ -192,6 +192,29 @@ pub fn relire(
     Some(pixmap)
 }
 
+/// **Ce que le cadre d'un nœud choisi ajoute à l'écart des deux voies** (🐞 443) : le pire, et combien de canaux passent un
+/// cran du processeur. `nu` et `sans` : l'image sans rien de choisi, au processeur puis à la carte.
+///
+/// `tiny-skia` compte la couverture d'un bord par quarts de point ; la carte graphique la calcule. Un bord posé entre deux
+/// points diffère donc d'un quart du contraste au plus, et le contraste est ce que le cadre change sur l'image nue. L'écart
+/// que les deux voies avaient déjà sans rien de choisi (le texte lui-même) n'est pas le sien.
+pub fn au_dela_d_un_cran(
+    (nu, sans): (&Pixmap, &Pixmap),
+    (attendue, image): (&Pixmap, &Pixmap),
+) -> (u8, usize) {
+    let canaux = |p: &Pixmap| p.data().to_vec();
+    let (nu, sans, attendue, image) = (canaux(nu), canaux(sans), canaux(attendue), canaux(image));
+    let contraste = (0..nu.len()).map(|i| nu[i].abs_diff(attendue[i])).max();
+    let cran = contraste.unwrap_or(0).div_ceil(4);
+    let ajoute = |i: usize| {
+        let deja = nu[i].abs_diff(sans[i]);
+        attendue[i].abs_diff(image[i]).saturating_sub(deja)
+    };
+    let pire = (0..nu.len()).map(ajoute).max().unwrap_or(0);
+    let de_trop = (0..nu.len()).filter(|&i| ajoute(i) > cran).count();
+    (pire, de_trop)
+}
+
 /// Le pire écart, canal par canal, entre deux images de même taille.
 ///
 /// C'est la seule grandeur qui vaille pour cette garantie : une moyenne cacherait un pixel

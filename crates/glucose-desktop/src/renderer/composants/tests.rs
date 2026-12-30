@@ -201,7 +201,7 @@ Et un lien.";
         (composant.pose.x, composant.pose.y),
         glucose_core::report::Melange::Composer,
     );
-    crate::renderer::card::draw_card_ornements(&ctx, &mut reposee.as_mut(), carte());
+    crate::renderer::card::draw_card_ornements(&ctx, (&mut reposee.as_mut(), None), carte());
     ecart(&en_place, &reposee)
 }
 
@@ -418,7 +418,11 @@ fn deux_voies_en_saisie(corps: &str, tete: usize) -> DeuxVoies {
         (composant.pose.x, composant.pose.y),
         glucose_core::report::Melange::Composer,
     );
-    crate::renderer::card::draw_card_ornements(&ctx, &mut reposee.as_mut(), carte(Some(&e)));
+    crate::renderer::card::draw_card_ornements(
+        &ctx,
+        (&mut reposee.as_mut(), None),
+        carte(Some(&e)),
+    );
     DeuxVoies {
         en_place: en_place_avec(&e),
         eteint: en_place_avec(&eteint),

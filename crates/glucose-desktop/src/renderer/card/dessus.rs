@@ -14,6 +14,7 @@ use crate::renderer::handles::draw_resize_handles;
 use crate::renderer::pass::SELECTION_RING;
 use crate::renderer::richtext::hit::{line_of_offset, offset_to_x};
 use crate::renderer::richtext::{font_of, indent_of, ink_of, mode_of, TextLayout, VisualLine};
+use crate::renderer::toile::{Prises, Toile};
 use crate::theme::Theme;
 use glucose_core::resize::Handle;
 use glucose_core::text::BlockKind;
@@ -21,7 +22,7 @@ use tiny_skia::{FillRule, Paint, PathBuilder, PixmapMut, Stroke, Transform};
 
 pub(super) fn dessiner_les_ornements(
     ctx: &Pass,
-    pixmap: &mut PixmapMut,
+    (pixmap, prises): (&mut PixmapMut, Option<&Prises>),
     at: (f32, f32),
     layout: &CardLayout,
     text: &TextLayout,
@@ -32,7 +33,7 @@ pub(super) fn dessiner_les_ornements(
     // qu'on ne lit plus. Elles passent sur la pastille (une affordance n'est jamais cachée,
     // ORNEMENTS-1), le curseur sur tout.
     if card.selected || card.editing.is_some() {
-        draw_card_ring(ctx, pixmap, at, layout);
+        draw_card_ring(ctx, Toile::du_choix(pixmap, prises), at, layout);
     }
     let detail = ctx.scale.draws_detail();
     // Le texte d'une carte serrée est remonté de ses lignes cachées (🐞 192 A) : le curseur et la
@@ -46,7 +47,8 @@ pub(super) fn dessiner_les_ornements(
     }
     if card.selected && ctx.poignees {
         let screen_box = (at.0, at.1, layout.width, layout.height);
-        draw_resize_handles(pixmap, ctx.theme, ctx.scale, screen_box, &Handle::ALL);
+        let toile = Toile::du_choix(pixmap, prises);
+        draw_resize_handles(toile, ctx.theme, ctx.scale, screen_box, &Handle::ALL);
     }
     if detail {
         draw_card_caret(ctx, pixmap, contenu, layout, text, card);
@@ -61,33 +63,14 @@ pub(super) fn dessiner_les_ornements(
 /// 25/09 à 22 h 19. Et c'était le seul trait de `tiny-skia` qu'une texture portait : la même
 /// forme translatée d'un nombre entier de pixels n'y donnait pas toujours la même couverture,
 /// d'où une tolérance de vingt-six niveaux dans l'accord des deux voies, qui part avec lui.
-fn draw_card_ring(ctx: &Pass, pixmap: &mut PixmapMut, at: (f32, f32), layout: &CardLayout) {
-    let mut pb = PathBuilder::new();
-    crate::renderer::push_rounded_rect(
-        &mut pb,
-        at.0,
-        at.1,
-        layout.width,
-        layout.height,
-        layout.radius,
-    );
-    let Some(path) = pb.finish() else {
-        return;
-    };
-    let mut paint = Paint {
-        anti_alias: true,
-        ..Default::default()
-    };
-    paint.set_color(ctx.theme.selection_frame);
+fn draw_card_ring(ctx: &Pass, mut toile: Toile, at: (f32, f32), layout: &CardLayout) {
     // L'anneau suit la place de la carte à l'écran, comme ses poignées (POIGNEE-1) ; plus fin
     // qu'un pixel, l'anti-crénelage l'estompe.
-    let part =
-        crate::renderer::handles::part_des_ornements(ctx.scale, (layout.width, layout.height));
-    let stroke = Stroke {
-        width: ctx.scale.screen(SELECTION_RING) * part,
-        ..Default::default()
-    };
-    pixmap.tracer(&path, &paint, &stroke, Transform::identity());
+    let taille = (layout.width, layout.height);
+    let part = crate::renderer::handles::part_des_ornements(ctx.scale, taille);
+    let boite = (at.0, at.1, taille.0, taille.1);
+    let epaisseur = ctx.scale.screen(SELECTION_RING) * part;
+    toile.anneau((boite, layout.radius), epaisseur, ctx.theme.selection_frame);
 }
 
 /// Le curseur d'édition, sur la ligne qui le porte.

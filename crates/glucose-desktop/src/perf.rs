@@ -72,6 +72,16 @@ pub fn compteur(label: &'static str, valeur: f64) {
     COMPTEURS.with(|c| c.borrow_mut().push((label, valeur)));
 }
 
+/// Ce que la scene a coute, elle seule, en microsecondes.
+///
+/// Mesure a part parce que c'est la **seule** part du temps d'une image qui suive la surface :
+/// l'interface, les panneaux, l'agrandissement et le televersement coutent ce qu'ils coutent,
+/// que la scene soit grande ou petite. Les confondre a deja conduit a rapetisser une scene qui
+/// ne coutait rien, jusqu'a l'illisible, sans rien gagner (voir [`crate::resolution`]).
+pub fn cout_de_la_scene(debut: std::time::Instant) {
+    compteur("img_scene_us", debut.elapsed().as_micros() as f64);
+}
+
 /// Les postes de la frame en cours, tels que la chronique les lira.
 pub fn postes() -> Vec<(&'static str, f64)> {
     STAGES.with(|s| s.borrow().clone())

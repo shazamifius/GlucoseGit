@@ -545,7 +545,7 @@ fn poser_les_poignees(kit: PaintKit<'_>, pixmap: &mut PixmapMut, m: &MembraneVue
     let mut encre = !m.domains.is_empty();
     if m.selectionnee && m.poignees {
         draw_resize_handles(
-            pixmap,
+            &mut *pixmap,
             kit.theme,
             m.scale,
             (sx, sy, layout.width, layout.height),

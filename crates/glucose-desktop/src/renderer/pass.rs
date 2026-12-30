@@ -205,7 +205,7 @@ pub(super) fn draw_annotations(
         (kit.sens, kit.defilement),
         (&ctx, pixmap, (papier, survols)),
         (store, board, pass),
-        (editing_session, cartes_par_la_carte),
+        (editing_session, cartes_par_la_carte, kit.prises),
     );
     crate::perf::compteur("cartes_entieres", entieres);
 }
@@ -232,7 +232,11 @@ fn dessiner_ce_qui_passe_au_dessus(
     ),
     (ctx, pixmap, (papier, survols)): (&Pass, &mut PixmapMut, (Rgb, Survols<'_>)),
     (store, board, pass): (&Store, &glucose_core::types::Board, ViewPass<'_>),
-    (editing_session, cartes_par_la_carte): (Option<&TextEditSession>, bool),
+    (editing_session, cartes_par_la_carte, prises): (
+        Option<&TextEditSession>,
+        bool,
+        Option<&super::toile::Prises>,
+    ),
 ) -> f64 {
     let mut entieres = 0.0_f64;
     let liens = super::arrow::presence::liens_a_l_ecran(pass.visibles, board);
@@ -252,7 +256,7 @@ fn dessiner_ce_qui_passe_au_dessus(
                         entieres += 1.0;
                         draw_text_card(ctx, pixmap, carte);
                     } else {
-                        draw_card_ornements(ctx, pixmap, carte);
+                        draw_card_ornements(ctx, (&mut *pixmap, prises), carte);
                     }
                 }
                 draw_node_gauge(

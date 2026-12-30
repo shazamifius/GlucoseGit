@@ -239,6 +239,26 @@ mod tests {
     }
 }
 
+/// **Une poignée ne couvre jamais ▶** (🐞 443) : elles se posent devant les commandes, sur le bord et ses milieux. De la plus
+/// petite vidéo qui porte des commandes à la plus grande, à toutes les échelles d'écran, il reste du jour entre les deux.
+#[cfg(test)]
+#[test]
+fn cadre_443_une_poignee_laisse_le_bouton_libre() {
+    for densite in [1.0, 1.5, 2.0, 2.75, 3.0] {
+        for cote in 1..2000 {
+            let commandes = Commandes::de((0.0, 0.0, cote as f32, cote as f32));
+            let Some(c) = commandes else { continue };
+            let prise = glucose_core::hit_priority::handle_side_px(f64::from(cote) / densite);
+            let Some(prise) = prise else { continue };
+            // Le carré déborde de son liseré, et se pose sur la grille : un point de plus au pire.
+            let lisere = f64::from(crate::renderer::handles::HANDLE_OUTLINE);
+            let demi = (prise + lisere) * densite / 2.0 + 1.0;
+            let jour = f64::from(c.centre.0 - c.rayon) - demi;
+            assert!(jour > 0.0, "{cote} points à {densite} : {jour}");
+        }
+    }
+}
+
 /// **ABSENT-1 — une vidéo en échec n'a pas de ▶** : rendue comme l'application la rend, le blanc
 /// du triangle paraît au milieu du nœud tant qu'elle peut jouer, plus du tout en échec. Son image
 /// fixe est une photo bleue (comme `video_partie` du magasin) : elle se décode sans lecteur de

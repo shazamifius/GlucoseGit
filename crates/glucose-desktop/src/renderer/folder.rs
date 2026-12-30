@@ -179,7 +179,7 @@ pub(super) fn draw_folders(
         dessiner(&mut pixels, f, at, &layout, &etat);
         if etat.selected && groupe.is_none() {
             let boite = (at.0, at.1, layout.width, layout.height);
-            draw_resize_handles(pixmap, kit.theme, etat.scale, boite, &Handle::ALL);
+            draw_resize_handles(&mut *pixmap, kit.theme, etat.scale, boite, &Handle::ALL);
         }
     }
     encre

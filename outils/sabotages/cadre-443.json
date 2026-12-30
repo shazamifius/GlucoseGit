@@ -1,0 +1,263 @@
+[
+ {
+  "nom": "443 — le cadre d'un texte se peint encore",
+  "fichier": "crates/glucose-desktop/src/renderer/card/dessus.rs",
+  "avant": "draw_card_ring(ctx, Toile::du_choix(pixmap, prises), at, layout);",
+  "apres": "draw_card_ring(ctx, Toile::du_choix(pixmap, None), at, layout);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — les poignées d'un texte se peignent encore",
+  "fichier": "crates/glucose-desktop/src/renderer/card/dessus.rs",
+  "avant": "let toile = Toile::du_choix(pixmap, prises);",
+  "apres": "let toile = Toile::du_choix(pixmap, prises.filter(|_| false));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — le cadre d'une photo se peint encore",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image/ornement.rs",
+  "avant": "let toile = Toile::du_choix(&mut *pixmap, prises);",
+  "apres": "let toile = Toile::du_choix(&mut *pixmap, prises.filter(|_| false));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — les poignées d'une photo se peignent encore",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image/ornement.rs",
+  "avant": "let toile = Toile::du_choix(&mut *pixmap, kit.prises);",
+  "apres": "let toile = Toile::du_choix(&mut *pixmap, None);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — le cadre du groupe se peint encore",
+  "fichier": "crates/glucose-desktop/src/renderer/handles.rs",
+  "avant": "Toile::du_choix(pixmap, kit.prises).anneau(",
+  "apres": "Toile::du_choix(pixmap, None).anneau(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — la carte ne pose pas ce qui est choisi",
+  "fichier": "crates/glucose-desktop/src/present/couches.rs",
+  "avant": "(Tranche::Choix, fin)",
+  "apres": "(Tranche::Titres, fin)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — les coins d'un cadre deviennent vifs",
+  "fichier": "crates/glucose-desktop/src/renderer/toile.rs",
+  "avant": "forme: Arrondi::nouveau(x, y, w, h, rayon),",
+  "apres": "forme: Arrondi::nouveau(x, y, w, h, rayon * 0.0),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — le trait du cadre a deux fois son épaisseur",
+  "fichier": "crates/glucose-desktop/src/renderer/toile.rs",
+  "avant": "(boite, rayon), epaisseur / 2.0, couleur",
+  "apres": "(boite, rayon), epaisseur, couleur",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — une poignée quitte la grille",
+  "fichier": "crates/glucose-desktop/src/renderer/toile.rs",
+  "avant": "if let Some(r) = on_pixel_grid(rect) {",
+  "apres": "if let Some(r) = Some(rect) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — l'image d'avant laisse ses cadres",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "confie.formes.choisir(self.prises.take());",
+  "apres": "confie.formes.choisir(self.prises.borrow().clone());",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — une lecture confie les cadres",
+  "fichier": "crates/glucose-desktop/src/renderer/toile.rs",
+  "avant": "!couche.porte_les_photos() && !lit;",
+  "apres": "!couche.porte_les_photos() || lit;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — une vidéo trop petite garde son bouton sous les poignées",
+  "fichier": "crates/glucose-desktop/src/renderer/video/commandes.rs",
+  "avant": "const COTE_MIN: f32 = 48.0;",
+  "apres": "const COTE_MIN: f32 = 24.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_443"
+  ]
+ },
+ {
+  "nom": "443 — une tranche vide se confie quand rien n'est choisi",
+  "fichier": "crates/glucose-desktop/src/present/formes_gpu.rs",
+  "avant": "if prises.is_empty() {",
+  "apres": "if false && prises.is_empty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "test_71_au"
+  ]
+ }
+]

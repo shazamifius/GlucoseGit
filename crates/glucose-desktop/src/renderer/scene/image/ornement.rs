@@ -12,11 +12,11 @@
 
 use super::super::super::domain::draw_domain_gauge;
 use super::super::super::handles::{draw_rotated_handles, part_des_ornements};
-use super::super::super::scale::fill_crisp;
 use super::super::super::scale::WorldScale;
 use super::super::super::PaintKit;
 use crate::portee::Portee;
 use crate::renderer::magasin::Cadre;
+use crate::renderer::toile::{Prises, Toile};
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::resize::Handle;
@@ -266,10 +266,11 @@ impl Cadres {
     }
 
     /// Pose tous les cadres ajoutés : les droits en filets, les penchés en un tracé par encre.
-    pub(super) fn poser(self, pixmap: &mut PixmapMut, theme: &Theme) {
+    pub(super) fn poser(self, (pixmap, prises): (&mut PixmapMut, Option<&Prises>), theme: &Theme) {
         let encres = [theme.selection_frame, theme.alert];
         for (rect, epaisseur, verrouille) in self.droits {
-            poser_un_cadre_droit(pixmap, (rect, epaisseur), encres[usize::from(verrouille)]);
+            let toile = Toile::du_choix(&mut *pixmap, prises);
+            poser_un_cadre_droit(toile, (rect, epaisseur), encres[usize::from(verrouille)]);
         }
         for (chemin, epaisseur, verrouille) in self.penches {
             let stroke = Stroke {
@@ -296,7 +297,7 @@ impl Cadres {
 /// l'anti-crénelage aurait donné, sans en payer le prix. La sélection reste lisible de loin,
 /// sans faire de grille.
 fn poser_un_cadre_droit(
-    pixmap: &mut PixmapMut,
+    mut toile: Toile,
     (rect, epaisseur): (Rect, f32),
     mut encre: tiny_skia::Color,
 ) {
@@ -316,7 +317,7 @@ fn poser_un_cadre_droit(
         (x + l - e, y + e, e, h - 2.0 * e),
     ] {
         if let Some(filet) = Rect::from_xywh(fx, fy, fl, fh) {
-            fill_crisp(pixmap, filet, encre);
+            toile.rectangle(filet, encre);
         }
     }
 }
@@ -362,7 +363,7 @@ pub(in crate::renderer) fn draw_image_ornaments(
     for (img, ecran) in selectionnees() {
         cadres.ajouter(img, *ecran);
     }
-    cadres.poser(pixmap, kit.theme);
+    cadres.poser((&mut *pixmap, kit.prises), kit.theme);
     // Une image verrouillee se signale par la couleur de son cadre et par l'absence de ses
     // poignees (fiche 06 § 4.3) : les deux disent le meme fait, l'un de loin, l'autre au
     // moment ou la main cherche une prise.
@@ -371,7 +372,8 @@ pub(in crate::renderer) fn draw_image_ornaments(
         .emprise_du_groupe(&store.project.active_board_id)
         .is_none();
     for (img, ecran) in selectionnees().filter(|(img, _)| !img.locked && seules) {
-        draw_rotated_handles(pixmap, kit.theme, scale, *ecran, &Handle::ALL, img.rotation);
+        let toile = Toile::du_choix(&mut *pixmap, kit.prises);
+        draw_rotated_handles(toile, kit.theme, scale, *ecran, &Handle::ALL, img.rotation);
     }
     for (img, (sx, sy, _, _)) in images {
         draw_domain_gauge(

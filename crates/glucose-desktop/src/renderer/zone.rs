@@ -283,7 +283,7 @@ pub(super) fn orner_la_zone_choisie(
         .into_iter()
         .filter(|h| h.is_corner())
         .collect();
-    crate::renderer::handles::draw_resize_handles(pixmap, theme, scale, b, &coins);
+    crate::renderer::handles::draw_resize_handles(&mut *pixmap, theme, scale, b, &coins);
     dessiner_la_croix(pixmap, theme, croix(b, d), d);
 }
 

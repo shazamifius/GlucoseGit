@@ -134,6 +134,7 @@ mod tests {
             theme: &theme,
             sens: &Default::default(),
             defilement: &Default::default(),
+            prises: None,
         };
         let vp = Viewport {
             x: 0.0,

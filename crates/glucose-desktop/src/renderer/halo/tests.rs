@@ -1000,6 +1000,7 @@ impl Trousse {
             theme: &self.theme,
             sens: &self.sens,
             defilement: &self.defilement,
+            prises: None,
         }
     }
 }

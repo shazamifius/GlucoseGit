@@ -31,6 +31,7 @@ macro_rules! kit_par_champs {
             theme: &$rendu.theme,
             sens: &$rendu.sens_des_textes,
             defilement: &$rendu.defilement,
+            prises: None,
         }
     };
 }
@@ -111,6 +112,7 @@ pub mod sens;
 pub mod storyboard;
 mod surface;
 pub mod svg;
+pub mod toile;
 pub mod tuiles;
 pub(crate) mod vectoriel;
 pub(crate) mod video;
@@ -190,6 +192,8 @@ pub struct PaintKit<'a> {
     pub sens: &'a sens::SensDesTextes,
     /// Les murs du tableau et ce que chaque texte serré a défilé (🐞 192 A).
     pub defilement: &'a card::defile::Defilement,
+    /// Les cadres et les poignées que la carte graphique posera (🐞 443) ; rien : ils se peignent.
+    pub prises: Option<&'a toile::Prises>,
 }
 
 /// La zone du monde qu'une image a cadrée, et ses rangs (PHOTO-1).
@@ -213,6 +217,8 @@ pub struct Renderer {
     pub sens_des_textes: sens::SensDesTextes,
     /// Le défilement des textes serrés (🐞 192 A) : un état de la vue, jamais enregistré.
     pub defilement: card::defile::Defilement,
+    /// Les cadres et les poignées de l'image qui se dessine, pour la carte graphique (🐞 443).
+    prises: toile::Prises,
     /// Combien de nœuds la dernière image a retenus à l'écran (CHARGE-1).
     pub noeuds_visibles: usize,
     /// Combien de requêtes spatiales ont été faites : une par image sur la voie graphique (PHOTO-1).
@@ -301,6 +307,7 @@ impl Renderer {
             mises_en_page: Default::default(),
             sens_des_textes: Default::default(),
             defilement: Default::default(),
+            prises: Default::default(),
             noeuds_visibles: 0,
             requetes_spatiales: 0,
             glissements: Default::default(),
@@ -399,7 +406,7 @@ impl Renderer {
         self.synchroniser_les_caches(store, ui, (pixmap.width(), pixmap.height()));
         let debut = std::time::Instant::now();
         self.rendre_la_scene(pixmap, store, ui, overlay, ui.header_height(), regard);
-        noter_le_cout_de_la_scene(debut);
+        crate::perf::cout_de_la_scene(debut);
 
         // 9. Interface utilisateur complete (TopBar, Tabs, Minimap, Toasts)
         let kit = (&self.typo_ecran, &self.theme, &self.sens_des_textes);
@@ -444,7 +451,7 @@ impl Renderer {
             ui.header_height() / f as f32,
             Cadrage::reduit(f),
         );
-        noter_le_cout_de_la_scene(debut);
+        crate::perf::cout_de_la_scene(debut);
         agrandir::agrandir(plein, scene.tampon, f);
         crate::perf::stage("agrandir");
 
@@ -571,6 +578,7 @@ impl Renderer {
 
         if cadrage.couche.porte_le_dessus() {
             let passe = (cadrage, &self.reduites.sous_vues[..]);
+            let kit = kit.confier(&self.prises, (cadrage.couche, ui.lecture.is_some()));
             dessiner_sur_les_photos(pixmap, (store, pass, kit), (ui, overlay), passe);
             // ▶ et le son des vidéos, par-dessus, comme les ornements (VIDEO-1).
             if ui.lecture.is_none() {
@@ -582,16 +590,6 @@ impl Renderer {
         }
         encre
     }
-}
-
-/// Ce que la scene a coute, elle seule, en microsecondes.
-///
-/// Mesure a part parce que c'est la **seule** part du temps d'une image qui suive la surface :
-/// l'interface, les panneaux, l'agrandissement et le televersement coutent ce qu'ils coutent,
-/// que la scene soit grande ou petite. Les confondre a deja conduit a rapetisser une scene qui
-/// ne coutait rien, jusqu'a l'illisible, sans rien gagner (voir [`crate::resolution`]).
-fn noter_le_cout_de_la_scene(debut: std::time::Instant) {
-    crate::perf::compteur("img_scene_us", debut.elapsed().as_micros() as f64);
 }
 
 mod agrandir;

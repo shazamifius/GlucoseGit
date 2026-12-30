@@ -43,6 +43,7 @@ fn encre(store: &Store) -> (Pixmap, usize) {
         theme: &theme,
         sens: &Default::default(),
         defilement: &Default::default(),
+        prises: None,
     };
     let vp = store.viewport();
     let rangs = glucose_core::quadtree::tous_les_rangs(

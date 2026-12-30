@@ -9,10 +9,7 @@
 //! ferait perdre de vue qu'elles doivent rester d'accord.
 
 use super::reduites::SousVue;
-use super::{
-    folder, grille, halo, noter_le_cout_de_la_scene, pass, scene, Couche, PaintKit, Regard,
-    Renderer,
-};
+use super::{folder, grille, halo, pass, scene, Couche, PaintKit, Regard, Renderer};
 use crate::params::ViewPass;
 use crate::params::{Pointer, SceneOverlay};
 use crate::renderer::{Cadrage, TextEditSession};
@@ -237,7 +234,7 @@ fn dessiner_les_choix(
     if ui.lecture.is_some() {
         return;
     }
-    super::handles::dessiner_le_cadre_du_groupe(kit.theme, pixmap, store, pass);
+    super::handles::dessiner_le_cadre_du_groupe(kit, pixmap, store, pass);
     // La zone de gabarit choisie : ses prises, comme celles d'un nœud choisi (PRESET-1).
     let choisie = ui.zones.choisie.as_deref();
     super::zone::orner_la_zone_choisie(pixmap, kit.theme, (store, pass), choisie);
@@ -464,11 +461,12 @@ impl Renderer {
             ..plein
         };
         self.rendre_la_region(dessus, store, ui, overlay, header_h, sur);
+        confie.formes.choisir(self.prises.take());
         let vue = store.viewport();
         confie.guides = guides_a_poser(&self.theme, (ui, overlay), &vue, taille, header_h);
         self.garder_le_cadrage = false;
         self.cadrage_de_l_image = None;
-        noter_le_cout_de_la_scene(debut);
+        crate::perf::cout_de_la_scene(debut);
         // **La chrome ne passe plus par la couche du dessus** (CHROME-1) : la carte la pose
         // d'après ses caches, et la couche ne porte plus que ce qui suit la vue.
         let ecran = (taille.0 as f32, taille.1 as f32);

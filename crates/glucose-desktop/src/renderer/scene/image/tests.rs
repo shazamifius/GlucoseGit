@@ -105,7 +105,7 @@ fn encre_du_cadre(boite: (f32, f32, f32, f32), y: u32) -> u8 {
     let mut img = BoardImage::new("c", 0.0, 0.0, boite.2 as f64, boite.3 as f64);
     img.locked = false;
     cadres.ajouter(&img, boite);
-    cadres.poser(&mut pixmap.as_mut(), &crate::theme::Theme::dark());
+    cadres.poser((&mut pixmap.as_mut(), None), &crate::theme::Theme::dark());
     (0..400)
         .map(|x| pixmap.data()[((y * 400 + x) * 4) as usize])
         .max()

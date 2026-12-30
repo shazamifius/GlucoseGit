@@ -40,6 +40,7 @@
 use glucose_core::synth;
 use glucose_desktop::params::{Pointer, SceneOverlay};
 use glucose_desktop::present::banc_gpu;
+use glucose_desktop::present::formes_gpu::Tranche;
 use glucose_desktop::renderer::{Confie, Regard, Renderer};
 use glucose_desktop::typography::glyph::SUBPIXEL_PHASES;
 use glucose_desktop::ui::UiState;
@@ -47,19 +48,13 @@ use tiny_skia::Pixmap;
 
 /// L'écart admis entre les deux voies, en niveaux de couleur sur 255.
 ///
-/// **Mesuré, puis élargi d'une marge nommée.** Sur cette scène et sur cette machine, le pire
-/// écart vaut **25**, et il n'est pas à nous : c'est un cran de couverture de `tiny-skia`
-/// sur le trait de sélection d'une carte (`renderer::composants::tests`). Le rastériseur
-/// accumule ses bords en virgule fixe le long de chaque ligne, et la même forme translatée
-/// d'un nombre **entier** de pixels ne donne pas toujours la même couverture là où la
-/// tangente d'un coin arrondi frôle une frontière de sous-pixel. Une carte rendue dans sa
-/// texture, puis posée, est exactement cette forme translatée.
+/// **La grille l'explique seule** : sept niveaux au plus, la phase que le processeur arrondit ([les causes](self)). Mesuré sur la
+/// scène témoin : quatre. Il valait vingt-six tant que la scène comparée portait un nœud choisi ; son cadre a désormais sa propre
+/// borne, déduite et non mesurée ([`banc_gpu::au_dela_d_un_cran`], 🐞 443).
 ///
-/// Tout le reste tient sous **trois** niveaux, sur cette scène et zéro canal au-delà, comme
-/// avant les composants. Un pire écart seul ne dit pas si un pixel est en cause ou un
-/// million : c'est [`PART_MAX_POUR_MILLE`] qui attrape une passe manquante, et il n'a pas
-/// bougé.
-const ECART_ADMIS: u8 = 26;
+/// Un pire écart seul ne dit pas si un pixel est en cause ou un million : c'est [`PART_MAX_POUR_MILLE`] qui attrape une passe
+/// manquante.
+const ECART_ADMIS: u8 = 7;
 
 /// Au-delà de cet écart, un pixel n'est plus une question de phase ni d'arrondi.
 const ECART_COURANT: u8 = 3;
@@ -164,14 +159,21 @@ fn par_la_carte(taille: (u32, u32), store: &glucose_core::store::Store) -> Optio
     )
 }
 
-/// **La scène entière rend la même image des deux côtés.**
+/// La scène témoin, rien de choisi : ce qu'elle compare n'est pas un cadre.
+fn temoin_sans_choix() -> glucose_core::store::Store {
+    let mut store = synth::witness_selected();
+    store.clear_selection();
+    store
+}
+
+/// **La scène entière rend la même image des deux côtés**, et ce qu'on y choisit n'ajoute qu'un cran du processeur (🐞 443).
 ///
 /// C'est l'épreuve que les trois régressions de l'étape 1 auraient toutes échouée : une passe
 /// qui cesse d'être appelée laisse un trou que rien d'autre ne remplit.
 #[test]
 fn test_les_deux_voies_rendent_la_meme_scene() {
     let taille = synth::WITNESS_SIZE;
-    let store = synth::witness_selected();
+    let store = temoin_sans_choix();
     let Some(carte) = par_la_carte(taille, &store) else {
         eprintln!("aucune carte utilisable : epreuve sautee");
         return;
@@ -191,6 +193,16 @@ fn test_les_deux_voies_rendent_la_meme_scene() {
         larges * 1000 <= canaux * PART_MAX_POUR_MILLE,
         "l'ecart depasse {ECART_COURANT} sur {larges} canaux sur {canaux} : une passe entiere \
          manque, ou une couche remplace la ou elle devrait composer"
+    );
+
+    let choisie = synth::witness_selected();
+    let attendue = par_le_processeur(taille, &choisie);
+    let posee = par_la_carte(taille, &choisie).expect("la carte vient de composer");
+    let (cadre, de_trop) = banc_gpu::au_dela_d_un_cran((&processeur, &carte), (&attendue, &posee));
+    eprintln!("sans choix : pire {pire}, larges {larges} ; les cadres ajoutent {cadre}");
+    assert_eq!(
+        de_trop, 0,
+        "les cadres s'ecartent de {cadre} niveaux au plus"
     );
 }
 
@@ -329,12 +341,11 @@ fn test_la_carte_qu_on_edite_est_portee_par_la_carte_et_non_repeinte() {
 }
 
 /// **Sélectionner une carte ne refait pas sa texture** (COMPOSANT-4) : l'anneau qui la désigne
-/// se pose dans la couche du dessus.
+/// se pose à part, par la carte graphique (🐞 443).
 ///
 /// Sa session du 25/09 à 22 h 19 donne 12,35 ms de `textures` au p99 du geste « sélectionner » :
 /// l'anneau était peint dans la texture, et la sélection entrait dans sa clé. Deux images du
-/// même document, avant et après un clic sur une carte, doivent demander les mêmes textures —
-/// et la couche du dessus doit porter l'anneau.
+/// même document, avant et après un clic sur une carte, doivent demander les mêmes textures.
 #[test]
 fn test_selectionner_une_carte_ne_refait_pas_sa_texture() {
     let taille = synth::WITNESS_SIZE;
@@ -364,9 +375,19 @@ fn test_selectionner_une_carte_ne_refait_pas_sa_texture() {
         cles(&apres),
         "selectionner une carte ne doit refaire aucune texture"
     );
-    assert!(
-        encre(&dessus_apres) > encre(&dessus_avant),
-        "l'anneau et les poignees de la carte selectionnee se posent dans la couche du dessus"
+    let choix = |c: &Confie| {
+        let suites = c.formes.suites.iter();
+        suites.filter(|s| s.tranche == Tranche::Choix).count()
+    };
+    assert_eq!(
+        (choix(&avant), choix(&apres)),
+        (0, 1),
+        "la carte pose l'anneau et les poignees"
+    );
+    assert_eq!(
+        encre(&dessus_apres),
+        encre(&dessus_avant),
+        "et la couche du dessus n'en porte rien (443)"
     );
 }
 
@@ -1555,7 +1576,7 @@ fn test_panneaux_1_un_panneau_se_pose_pareil_sur_les_deux_voies() {
     };
     use glucose_desktop::params::ScreenFrame;
     let taille = synth::WITNESS_SIZE;
-    let store = synth::witness_selected();
+    let store = temoin_sans_choix();
     let mut dock = DockManager::new();
     dock.tout_fermer();
     dock.toggle_tab(TabId::Temps);
@@ -1627,7 +1648,7 @@ fn test_panneaux_1_un_panneau_se_pose_pareil_sur_les_deux_voies() {
 #[test]
 fn test_preset_1_les_zones_se_posent_pareil_sur_les_deux_voies() {
     let taille = synth::WITNESS_SIZE;
-    let sans = synth::witness_selected();
+    let sans = temoin_sans_choix();
     let mut store = sans.clone();
     let board = store.project.active_board_id.clone();
     let gabarit = glucose_core::gabarits::integre("props").expect("un gabarit intégré");
@@ -1668,7 +1689,7 @@ fn test_preset_1_les_zones_se_posent_pareil_sur_les_deux_voies() {
 fn test_storyboard_1_les_cases_se_posent_pareil_sur_les_deux_voies() {
     use glucose_core::store::storyboard::{Format, Grille, DESCRIPTION};
     let taille = synth::WITNESS_SIZE;
-    let sans = synth::witness_selected();
+    let sans = temoin_sans_choix();
     let mut store = sans.clone();
     let board = store.project.active_board_id.clone();
     let vp = store.viewport();

@@ -37,6 +37,7 @@ pub(crate) fn rendu_du_tableau(
             theme: &theme,
             sens: &Default::default(),
             defilement,
+            prises: None,
         },
         &mut pixmap.as_mut(),
         store,

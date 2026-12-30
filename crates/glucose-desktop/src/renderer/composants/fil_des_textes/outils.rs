@@ -83,6 +83,7 @@ impl Etabli {
             theme: &t.habits.theme,
             sens: &Default::default(),
             defilement: &Default::default(),
+            prises: None,
         })?;
         Some(TexteRendu {
             pixels,

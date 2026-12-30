@@ -86,7 +86,7 @@
  {
   "nom": "🐞 368 — plus aucun cadre",
   "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
-  "avant": "    super::handles::dessiner_le_cadre_du_groupe(kit.theme, pixmap, store, pass);\n    // La zone",
+  "avant": "    super::handles::dessiner_le_cadre_du_groupe(kit, pixmap, store, pass);\n    // La zone",
   "apres": "    // La zone",
   "cmd": [
    "cargo",

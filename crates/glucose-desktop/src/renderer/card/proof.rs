@@ -85,6 +85,7 @@ fn render_proof(typo: &Typography, text: &str, scale: f64) -> Pixmap {
         theme: &theme,
         sens: &Default::default(),
         defilement: &Default::default(),
+        prises: None,
     };
     draw_annotations(
         kit,

@@ -7,7 +7,8 @@
 //! la même boîte : une poignée dessinée est donc une poignée cliquable, par construction
 //! (loi L4, appliquée au canevas).
 
-use super::scale::{fill_crisp, WorldScale};
+use super::scale::WorldScale;
+use super::toile::Toile;
 use crate::portee::Portee;
 use crate::theme::Theme;
 use glucose_core::resize::Handle;
@@ -18,14 +19,14 @@ use tiny_skia::{Paint, PathBuilder, PixmapMut, Rect, Stroke, Transform};
 pub(super) const HANDLE_OUTLINE: f32 = 1.25;
 
 /// Dessine `handles` sur la boîte écran `(x, y, w, h)` d'un nœud sélectionné.
-pub(super) fn draw_resize_handles(
-    pixmap: &mut PixmapMut,
+pub(super) fn draw_resize_handles<'a, 'p: 'a>(
+    toile: impl Into<Toile<'a, 'p>>,
     theme: &Theme,
     scale: WorldScale,
     screen_box: (f32, f32, f32, f32),
     handles: &[Handle],
 ) {
-    draw_rotated_handles(pixmap, theme, scale, screen_box, handles, 0.0);
+    draw_rotated_handles(toile, theme, scale, screen_box, handles, 0.0);
 }
 
 /// Les mêmes, sur un nœud tourné de `rotation` radians.
@@ -34,14 +35,15 @@ pub(super) fn draw_resize_handles(
 /// l'arbitre de clic interroge ([`glucose_core::rotate::place`], la même formule des deux
 /// côtés). Les carrés, eux, restent droits — une poignée est une prise, pas un ornement, et
 /// un carré incliné se vise moins bien.
-pub(super) fn draw_rotated_handles(
-    pixmap: &mut PixmapMut,
+pub(super) fn draw_rotated_handles<'a, 'p: 'a>(
+    toile: impl Into<Toile<'a, 'p>>,
     theme: &Theme,
     scale: WorldScale,
     screen_box: (f32, f32, f32, f32),
     handles: &[Handle],
     rotation: f64,
 ) {
+    let mut toile = toile.into();
     let (x, y, w, h) = screen_box;
     let Some(cote) = glucose_core::hit_priority::handle_side_px(petit_cote_logique(scale, (w, h)))
     else {
@@ -54,7 +56,7 @@ pub(super) fn draw_rotated_handles(
     for handle in handles {
         let (cx, cy) = glucose_core::rotate::place(centre, handle.position_on(local), rotation);
         poser_une_poignee(
-            pixmap,
+            &mut toile,
             (cx as f32, cy as f32),
             (side, outline),
             (theme.handle_fill, theme.handle_outline),
@@ -86,7 +88,7 @@ pub(crate) fn part_des_ornements(scale: WorldScale, boite: (f32, f32)) -> f32 {
 /// La géométrie est celle du contour d'avant, centré sur le bord du carré : le liseré déborde
 /// d'une demi-épaisseur au-dehors et mord d'autant au-dedans.
 fn poser_une_poignee(
-    pixmap: &mut PixmapMut,
+    toile: &mut Toile,
     (cx, cy): (f32, f32),
     (side, outline): (f32, f32),
     (fond, liseré): (tiny_skia::Color, tiny_skia::Color),
@@ -100,7 +102,7 @@ fn poser_une_poignee(
     ) else {
         return;
     };
-    fill_crisp(pixmap, bord, liseré);
+    toile.rectangle(bord, liseré);
     // Le fond se retire du bord d'une épaisseur entière de chaque côté : sur la grille, un
     // liseré a un nombre entier de pixels, et jamais moins d'un.
     let e = outline.round().max(1.0);
@@ -110,7 +112,7 @@ fn poser_une_poignee(
         bord.width() - 2.0 * e,
         bord.height() - 2.0 * e,
     ) {
-        fill_crisp(pixmap, dedans, fond);
+        toile.rectangle(dedans, fond);
     }
 }
 
@@ -196,7 +198,7 @@ thread_local! {
 /// ([`glucose_core::hit_priority::emprise_du_groupe`]) —, et ses coins pour la tirer ou, `Alt`
 /// tenu, la faire tourner. Chaque nœud garde son propre cadre, sans poignée.
 pub(super) fn dessiner_le_cadre_du_groupe(
-    theme: &Theme,
+    kit: super::PaintKit<'_>,
     pixmap: &mut PixmapMut,
     store: &glucose_core::store::Store,
     pass: crate::params::ViewPass<'_>,
@@ -214,28 +216,13 @@ pub(super) fn dessiner_le_cadre_du_groupe(
     #[cfg(test)]
     CADRES_DESSINES.with(|c| c.borrow_mut().push([ecran.0, ecran.1, ecran.2, ecran.3]));
     let scale = pass.echelle();
-    if let Some(r) = Rect::from_xywh(ecran.0, ecran.1, ecran.2, ecran.3) {
-        let mut paint = Paint {
-            anti_alias: true,
-            ..Paint::default()
-        };
-        paint.set_color(theme.selection_frame);
-        let trait_ = Stroke {
-            width: scale.screen(1.0),
-            ..Stroke::default()
-        };
-        pixmap.tracer(
-            &PathBuilder::from_rect(r),
-            &paint,
-            &trait_,
-            Transform::identity(),
-        );
-    }
+    let trait_ = scale.screen(1.0);
+    Toile::du_choix(pixmap, kit.prises).anneau((ecran, 0.0), trait_, kit.theme.selection_frame);
     // Un groupe qui porte un nœud réduit se voit entouré, mais ne s'attrape pas par ses coins.
     if s_attrape {
         draw_resize_handles(
-            pixmap,
-            theme,
+            Toile::du_choix(pixmap, kit.prises),
+            kit.theme,
             scale,
             ecran,
             &glucose_core::hit_priority::POIGNEES_DU_GROUPE,

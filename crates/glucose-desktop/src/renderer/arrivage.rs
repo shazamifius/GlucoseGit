@@ -151,6 +151,7 @@ mod tests {
             theme: &theme,
             sens: &Default::default(),
             defilement: &Default::default(),
+            prises: None,
         };
         let arrivages = [Arrivage {
             numero: 1,

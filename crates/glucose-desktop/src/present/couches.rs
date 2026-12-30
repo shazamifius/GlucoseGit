@@ -488,6 +488,8 @@ pub fn composer(encodeur: &mut wgpu::CommandEncoder, cible: &wgpu::TextureView, 
     // poignées qui sont dans la couche du dessus (FLECHE-2).
     temps.fleches.poser(&mut passe);
     temps.couches.poser_le_dessus(&mut passe);
+    let fin = temps.sous_le_dessus..temps.sous_le_dessus;
+    poser_une_tranche(&mut passe, &temps, (Tranche::Choix, fin));
     // Les guides de l'aimant, par-dessus toute la scène et sous la chrome : le rang où le
     // processeur les remplit (fiche 280).
     temps.guides.poser(&mut passe);

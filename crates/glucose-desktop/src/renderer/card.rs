@@ -82,6 +82,7 @@ pub(in crate::renderer) mod vecteurs;
 use crate::theme::Theme;
 mod montrer;
 mod numeros;
+use super::toile::Prises;
 pub(crate) use defile::{boite_montree, hauteur_poussee};
 use dessus::dessiner_les_ornements;
 use glucose_core::text::{BlockKind, Selection};
@@ -261,7 +262,7 @@ pub(super) fn draw_text_card(ctx: &Pass, pixmap: &mut PixmapMut, card: TextCard)
         return;
     };
     dessiner_le_contenu(ctx, pixmap, at, &layout, &text, &card);
-    dessiner_les_ornements(ctx, pixmap, at, &layout, &text, &card);
+    dessiner_les_ornements(ctx, (pixmap, None), at, &layout, &text, &card);
 }
 
 /// **Le contenu seul** : le cadre et le corps — ni poignées, ni curseur, ni prévisualisation.
@@ -333,14 +334,18 @@ pub(super) fn draw_card_contenu_a(
 /// entière — des millisecondes pour un trait de deux pixels. Comme le contenu ne le peint
 /// **jamais**, ni sa phase ni sa place n'ont à entrer dans la clé de la texture : c'est vrai
 /// par construction, pas par une copie de la saisie qu'on aurait pensé à éteindre.
-pub(super) fn draw_card_ornements(ctx: &Pass, pixmap: &mut PixmapMut, card: TextCard) {
+pub(super) fn draw_card_ornements(
+    ctx: &Pass,
+    (pixmap, prises): (&mut PixmapMut, Option<&Prises>),
+    card: TextCard,
+) {
     if !card.selected && card.editing.is_none() {
         return;
     }
     let Some((text, layout, at)) = poser(ctx, &card) else {
         return;
     };
-    dessiner_les_ornements(ctx, pixmap, at, &layout, &text, &card);
+    dessiner_les_ornements(ctx, (pixmap, prises), at, &layout, &text, &card);
 }
 
 /// La mise en page de la carte et son coin à l'écran, ou `None` si elle ne touche pas le

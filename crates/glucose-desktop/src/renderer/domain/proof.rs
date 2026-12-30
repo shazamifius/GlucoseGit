@@ -111,6 +111,7 @@ fn render(typo: &Typography, store: &Store, zoom: f64) -> Pixmap {
         theme: &theme,
         sens: &Default::default(),
         defilement: &Default::default(),
+        prises: None,
     };
     draw_annotations(
         kit,
@@ -378,6 +379,7 @@ fn capture_scene_pass(typo: &Typography, dir: &std::path::Path) {
         theme: &theme,
         sens: &Default::default(),
         defilement: &Default::default(),
+        prises: None,
     };
     crate::renderer::scene::membranes::draw_membranes(
         (kit, &mut view),

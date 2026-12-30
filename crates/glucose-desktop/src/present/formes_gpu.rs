@@ -84,6 +84,9 @@ pub enum Tranche {
     Titres,
     Photos,
     Cartes,
+    /// **Les cadres et les poignées de ce qui est choisi** (🐞 443), juste après la couche du dessus :
+    /// une prise cachée ne s'attrape pas. Aucune texture n'est dans cette tranche.
+    Choix,
 }
 
 impl Suite {
@@ -111,6 +114,21 @@ pub fn textes_sans_rien(
 }
 
 impl Formes {
+    /// Ajoute les cadres et les poignées de ce qui est choisi, posés d'un coup.
+    pub fn choisir(&mut self, prises: Vec<Primitive>) {
+        if prises.is_empty() {
+            return;
+        }
+        let debut = self.primitives.len();
+        self.primitives.extend(prises);
+        self.suites.push(Suite {
+            tranche: Tranche::Choix,
+            avant: 0,
+            primitives: debut..self.primitives.len(),
+            tient_la_place: false,
+        });
+    }
+
     /// Ajoute ces formes au bout de celles-ci.
     pub fn etendre(&mut self, autres: Formes) {
         let decalage = self.primitives.len();
