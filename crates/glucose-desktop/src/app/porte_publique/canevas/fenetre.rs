@@ -175,10 +175,7 @@ impl GlucoseApp {
         let passent = self.celles_qui_peuvent_passer();
         for (i, a) in passent.iter().enumerate() {
             let rangee = Reponse::De(Famille::IaAFairePasser, i);
-            choix.push((
-                format!("Faire passer {} par ce canevas…", a.signature()),
-                rangee,
-            ));
+            choix.push((format!("Faire passer {}…", a.signature()), rangee));
         }
         choix.push(("Fermer".into(), Reponse::Annuler));
         let question = Question {

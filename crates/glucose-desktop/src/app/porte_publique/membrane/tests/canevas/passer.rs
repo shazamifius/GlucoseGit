@@ -35,7 +35,7 @@ fn qui_passe(d: &Path) -> (Scene, String, String) {
     let guichet = Arc::clone(&s.porte.guichet);
     guichet.lock().expect("libre").etat.accords = vec![a];
     fenetre(&mut s);
-    toucher(&mut s, "Faire passer Claude (claude.ai) par ce canevas…");
+    toucher(&mut s, "Faire passer Claude (claude.ai)…");
     let texte = &a_l_ecran(&s).texte;
     assert!(texte.ends_with("L'ancienne marche jusque-là."), "{texte}");
     toucher(&mut s, "Copier la nouvelle adresse");
