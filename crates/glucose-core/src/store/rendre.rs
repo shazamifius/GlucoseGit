@@ -55,8 +55,8 @@ pub enum RienARendre {
 }
 
 /// Un nœud, là où il est.
-#[derive(Clone, Copy)]
-enum Noeud<'a> {
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Noeud<'a> {
     Image(&'a BoardImage),
     Note(&'a Annotation),
     Dossier(&'a CanvasFolder),
@@ -339,8 +339,25 @@ impl Store {
     }
 }
 
+/// **Le seul nœud de `passe` qui n'est plus dans `present`.** Deux, ou aucun : rien.
+pub fn le_seul_disparu<'a>(passe: &'a Project, present: &Project) -> Option<&'a str> {
+    let la: std::collections::HashSet<&str> = noms(present).collect();
+    let mut partis = noms(passe).filter(|n| !la.contains(n));
+    partis.next().filter(|_| partis.next().is_none())
+}
+
+/// Les nœuds d'un document, par leur nom.
+fn noms(p: &Project) -> impl Iterator<Item = &str> {
+    p.boards.iter().flat_map(|b| {
+        let images = b.images.iter().map(|i| i.id.as_str());
+        let notes = b.annotations.iter().map(Annotation::id);
+        let dossiers = b.folders.iter().map(|f| f.id.as_str());
+        images.chain(notes).chain(dossiers)
+    })
+}
+
 /// Le nœud de ce nom, et son tableau.
-fn trouver<'a>(p: &'a Project, id: &str) -> Option<(&'a Board, Noeud<'a>)> {
+pub(crate) fn trouver<'a>(p: &'a Project, id: &str) -> Option<(&'a Board, Noeud<'a>)> {
     p.boards.iter().find_map(|b| {
         let image = || b.images.iter().find(|i| i.id == id).map(Noeud::Image);
         let note = || b.annotation(id).map(Noeud::Note);

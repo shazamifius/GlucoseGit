@@ -6,7 +6,7 @@
 //! ou retiré pour tout ce qu'il porte.
 
 use crate::store::journal::partage::{EditionPartagee, GestePartage, Nomme};
-use crate::store::journal::{Edit, Slot};
+use crate::store::journal::{difference, Edit, Slot};
 use crate::store::noms_de_tableaux::est_d_ici;
 use crate::types::{Board, Project};
 use std::collections::{HashMap, HashSet};
@@ -31,6 +31,18 @@ impl Touches {
                 }
             }
         }
+    }
+
+    /// **Ce que changer `avant` en `apres` touche.** Rien si l'un des deux est abîmé : la différence ne se dit pas.
+    pub fn entre(avant: &Project, apres: &Project) -> Option<Self> {
+        let mut touches = Self::default();
+        touches.apprendre(&difference(avant, apres)?.a_partager(apres));
+        Some(touches)
+    }
+
+    /// Ce que les deux ont touché.
+    pub fn communs<'a>(&'a self, autres: &'a Self) -> impl Iterator<Item = &'a String> {
+        self.0.intersection(&autres.0)
     }
 
     /// Ceux-là aussi.

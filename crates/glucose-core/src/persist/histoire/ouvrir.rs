@@ -589,6 +589,11 @@ pub use retour::retour_au_geste;
 mod parcourir;
 pub use parcourir::{parcourir, touches_depuis, Pas};
 
+mod mes_blocs;
+mod perdus;
+pub use mes_blocs::mes_blocs_changes;
+pub use perdus::{perdus_depuis, Perdus, Qui};
+
 mod enjamber;
 mod facultatives;
 pub use enjamber::{Abimee, EnTeteRefait};

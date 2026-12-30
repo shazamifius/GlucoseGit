@@ -4,6 +4,7 @@
 
 mod delogee;
 mod deux_ia;
+mod retour_420;
 
 use super::super::{lien, CanevasPartage, Entree};
 use super::*;
@@ -49,6 +50,7 @@ fn alice_et_bob(nom: &str) -> (Dedans, Dedans) {
     assert!(alice.store.partager_ce_canevas("a1ce"));
     let mut bob = application(&d.join("bob"));
     bob.store.load_project(alice.store.project.clone());
+    bob.partir_de_ce_qu_on_voit(); // comme en entrant : son fichier commence à la base reçue.
     assert!(bob.store.rejoindre("b0b", true, 1));
     let mut alice = dedans(alice, "a1ce", "Alice");
     une_image(&mut alice);

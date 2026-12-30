@@ -35,6 +35,12 @@ pub struct Attentes {
     pub detourage: Option<crate::interactions::detourer::Detourage>,
     /// **Les gestes du nœud choisi**, comptés sur leur fil, qui réveille la boucle.
     pub noeud: Option<crate::interactions::temps::CompteDuNoeud>,
+    /// **Ce que restaurer retirerait aux autres**, lu sur son fil, qui réveille la boucle (🐞 420).
+    pub perte: Option<crate::interactions::temps::CompteDeLaPerte>,
+    /// **Un autre est revenu en arrière** : ce qu'il a changé de mon travail, compté sur un fil.
+    pub retours: Vec<crate::app::collaborer::RetourVenu>,
+    /// L'état dont on a déjà dit que cette perte ne se lisait pas : le clic suivant passe.
+    pub perte_illisible: Option<usize>,
     /// **Des rangements qui se calculent** (ORDRE-2), chacun sur son fil, qui réveille la boucle.
     pub ordres: Vec<crate::interactions::ordre::OrdreEnCours>,
     /// **Mon dernier « Revenir » dans un canevas partagé** : retiré par la salle, il rend son bouton (🐞 380).

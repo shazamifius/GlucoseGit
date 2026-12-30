@@ -58,7 +58,9 @@ impl GlucoseApp {
         let Some(e) = self.disque.ecriture.as_mut() else {
             return;
         };
-        if e.poser_les_ecrits_venus(tout_est_ecrit, crate::persist::now_millis()) > 0 {
+        let poses = e.poser_les_ecrits_venus(tout_est_ecrit, crate::persist::now_millis());
+        if !poses.is_empty() {
+            self.compter_les_retours(&poses);
             self.lire_l_histoire();
             self.sonder();
         }

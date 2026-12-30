@@ -28,8 +28,10 @@ mod presence;
 pub mod regard;
 mod rejoindre;
 pub mod reprise;
+mod retour_dit;
 mod retrouver;
 pub(crate) mod revenir;
+pub use retour_dit::RetourVenu;
 mod sautees;
 pub mod signature;
 mod temoin;
@@ -338,6 +340,7 @@ impl GlucoseApp {
         if self.lancement.agents.partage.is_none() {
             return;
         }
+        self.dire_les_retours();
         let version = self.store.version;
         let croises = self.store.appliquer_les_arrivees();
         self.suivre_la_saisie_delogee();

@@ -25,14 +25,19 @@ impl TempsUi {
         self.regarde.is_some() && self.du_noeud().is_some()
     }
 
-    /// Le bouton ambre a quelque chose à rendre. À tout le document, toujours.
+    /// Le bouton ambre a quelque chose à rendre. À tout le document, dès qu'on sait ce que les autres y perdraient.
     pub(super) fn bouton_ambre(&self) -> bool {
-        !self.restaure_un_noeud() || matches!(self.ce_qu_il_rendrait(), Some(Ok(_)))
+        match self.restaure_un_noeud() {
+            true => matches!(self.ce_qu_il_rendrait(), Some(Ok(_))),
+            false => !self.lit_encore(),
+        }
     }
 
-    /// Le clic donnerait à lire à tous ce qui n'était que pour soi.
+    /// Le clic donnerait à lire à tous ce qui n'était que pour soi, ou retirerait à d'autres ce qu'ils ont fait.
     pub(super) fn pour_tous(&self) -> bool {
-        self.restaure_un_noeud() && matches!(self.ce_qu_il_rendrait(), Some(Ok(r)) if r.pour_tous)
+        self.retire_aux_autres()
+            || self.restaure_un_noeud()
+                && matches!(self.ce_qu_il_rendrait(), Some(Ok(r)) if r.pour_tous)
     }
 
     fn ce_qu_il_rendrait(&self) -> Option<Result<Rendu, RienARendre>> {

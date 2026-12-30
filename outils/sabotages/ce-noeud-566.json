@@ -82,8 +82,8 @@
  {
   "nom": "CE NŒUD — Fermée, la Time Machine garde l'onglet",
   "fichier": "crates/glucose-desktop/src/interactions/temps/noeud.rs",
-  "avant": "            self.attentes.noeud = None;\n            self.dock_manager.temps.noeud = None;\n            return;",
-  "apres": "            return;",
+  "avant": "            self.attentes.noeud = None;\n            self.dock_manager.temps.noeud = None;\n            self.suivre_la_perte();\n            return;",
+  "apres": "            self.suivre_la_perte();\n            return;",
   "cmd": [
    "bash",
    "outils/borne.sh",

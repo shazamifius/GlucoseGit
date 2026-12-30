@@ -42,7 +42,7 @@ mod ajuste;
 mod arrivee;
 pub mod attente;
 mod fichier;
-mod noms;
+pub mod noms;
 mod reparer;
 mod retenue;
 mod sceller;

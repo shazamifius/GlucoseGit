@@ -382,8 +382,8 @@
  {
   "nom": "RENDRE — Pour tous, le bouton garde son mot",
   "fichier": "crates/glucose-desktop/src/dock/temps/paint.rs",
-  "avant": "Some(_) if ui.pour_tous() => \"Restaurer pour tous\"",
-  "apres": "Some(_) if false => \"Restaurer pour tous\"",
+  "avant": "_ if ui.pour_tous() => \"Restaurer pour tous\"",
+  "apres": "_ if false => \"Restaurer pour tous\"",
   "cmd": [
    "bash",
    "outils/borne.sh",

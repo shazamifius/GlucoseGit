@@ -9,11 +9,16 @@ use super::noms_de_tableaux::{
     est_d_ici, ferme_de, ouvert_dit, ouvert_par, rideaux_dits, tel_que, vivant,
 };
 use super::rideau_ouvert::{fiches, renomme_en};
-use super::Store;
+use super::{Store, Touches};
 use crate::types::Project;
 use std::collections::BTreeSet;
 
 impl Store {
+    /// **Ce que restaurer l'état `passe` changerait au document d'aujourd'hui** (🐞 420), par son nom. Rien si l'un des deux est abîmé.
+    pub fn ce_que_changerait(&self, passe: &Project) -> Option<Touches> {
+        Touches::entre(&self.project, &self.le_passe_au_present(passe.clone()))
+    }
+
     /// L'état `passe`, au nom et à l'ouverture que ses rideaux ont aujourd'hui.
     pub(super) fn le_passe_au_present(&self, mut passe: Project) -> Project {
         let alors: BTreeSet<String> = rideaux_dits(&passe).map(str::to_string).collect();

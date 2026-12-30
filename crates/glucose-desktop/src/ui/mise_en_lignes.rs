@@ -16,7 +16,7 @@ pub(super) fn superposer(lignes: Vec<String>, haut: f32, pas: f32) -> (Vec<(Stri
 /// **Le texte coupé en lignes** qui tiennent dans `largeur` (WRAP-1). Un retour à la ligne
 /// du texte en commence une ; une ligne vide sépare deux paragraphes ; les blancs d'une ligne
 /// se lisent comme un seul. Un guillemet reste avec ce qu'il ouvre ou ferme, un signe double avec son mot.
-pub(super) fn lignes(
+pub(crate) fn lignes(
     typo: &Typography,
     texte: &str,
     (corps, face): (f32, Face),

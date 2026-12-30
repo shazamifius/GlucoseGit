@@ -20,9 +20,11 @@ use crate::params::{Pointer, ScaledRect};
 mod arrivee;
 mod noeud;
 pub mod paint;
+mod perte;
 mod rendre;
 mod replier;
 pub use noeud::{NoeudVu, OngletsDuNoeud};
+pub use perte::{BlocSeul, LigneDeLaPerte, PerteVue, Reponse};
 pub use rendre::LigneDuNoeud;
 pub use replier::Rangee;
 
@@ -95,6 +97,8 @@ pub struct TempsUi {
     pub deplies: std::collections::BTreeSet<i64>,
     /// **Le nœud choisi**, et ses gestes : l'onglet « CE NŒUD ».
     pub noeud: Option<NoeudVu>,
+    /// **Ce que restaurer l'état regardé retirerait aux autres** (🐞 420), dans un canevas partagé.
+    pub perte: Option<PerteVue>,
 }
 
 impl TempsUi {
@@ -199,6 +203,8 @@ pub enum TempsIntent {
     Restaurer,
     /// Le nœud de la réglette seul, tel qu'il était dans l'état regardé.
     RestaurerLeNoeud,
+    /// Ne plus regarder que le bloc proposé, au même instant.
+    UnBlocSeul,
     /// Restaurer l'état d'un jalon, par le nombre de gestes qui le précèdent.
     RestaurerLeJalon(usize),
     /// Ouvrir le champ du pied : le nom d'un jalon au présent, la note du geste regardé dans le
@@ -226,6 +232,8 @@ pub struct TempsLayout {
     pub boutons: Option<(WidgetRect, WidgetRect)>,
     /// Sous eux, quand le second ne rend qu'un nœud : ce qui revient, et « Tout le document ».
     pub du_noeud: Option<LigneDuNoeud>,
+    /// Au même endroit, quand il rend tout : ce que les autres y perdraient.
+    pub perte: Option<LigneDeLaPerte>,
     /// Le haut du détail du geste regardé.
     pub detail_y: f32,
     /// Le haut de la liste des jalons.
@@ -274,7 +282,9 @@ pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
         (gauche, droite)
     });
     let du_noeud = rendre::ligne(ui, (px + marge, py + 120.0 * s, interieur), s);
-    let detail_y = py + (130.0 + du_noeud.map_or(0.0, |_| rendre::HAUTEUR)) * s;
+    let perte = perte::ligne(ui, (px + marge, py + 120.0 * s, interieur), s);
+    let en_plus = du_noeud.map_or(0.0, |_| rendre::HAUTEUR) + ui.hauteur_de_la_perte();
+    let detail_y = py + (130.0 + en_plus) * s;
     let liste_y = match boutons {
         Some(_) => detail_y + (10.0 + ui.detail().len() as f32 * LIGNE_DU_DETAIL) * s,
         None => py + 108.0 * s,
@@ -326,6 +336,7 @@ pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
         noeud: noeud::onglets(ui, (px + marge, py), s),
         boutons,
         du_noeud,
+        perte,
         detail_y,
         liste_y,
         lignes,
@@ -431,6 +442,9 @@ pub fn click_temps_panel(
                 None => TempsIntent::Restaurer,
             });
         }
+    }
+    if (layout.perte.and_then(|l| l.bloc)).is_some_and(|r| r.contains(x, y)) {
+        return Some(TempsIntent::UnBlocSeul);
     }
     if layout.du_noeud.is_some_and(|l| l.tout.contains(x, y)) {
         return Some(TempsIntent::Restaurer);

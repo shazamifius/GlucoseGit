@@ -45,6 +45,7 @@ fn temps(regarde: Option<usize>, nom: Option<&str>) -> TempsUi {
             },
         ],
         regarde,
+        perte: None,
         nom: nom.map(TextEntry::new),
         maintenant,
         glisse: false,

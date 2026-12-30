@@ -6,7 +6,8 @@
 //! Machine). Pas d'émoji : la police n'en a pas (R-51).
 
 use super::{
-    il_y_a, layout_temps_panel, rendre, EcritVu, JalonVu, Rangee, TempsLayout, TempsUi, RETRAIT,
+    il_y_a, layout_temps_panel, perte, rendre, EcritVu, JalonVu, Rangee, TempsLayout, TempsUi,
+    RETRAIT,
 };
 use crate::dock::paint::{Brush, ButtonLook};
 use crate::dock::WidgetRect;
@@ -40,6 +41,12 @@ pub fn render_temps_panel(pixmap: &mut PixmapMut, brush: &Brush, frame: ScaledRe
         if ui.pour_tous() {
             // Sans l'ambre qu'on clique par habitude : ce que les autres ont lu, `Ctrl+Z` ne le reprend pas.
             brush.button(pixmap, restaurer, quoi, 11.0, ButtonLook::default());
+        } else if ui.lit_encore() {
+            let eteint = ButtonLook {
+                disabled: true,
+                ..ButtonLook::default()
+            };
+            brush.button(pixmap, restaurer, quoi, 11.0, eteint);
         } else if ui.bouton_ambre() {
             brush.fill(pixmap, restaurer, brush.px(3.0), brush.theme.temps.ambre);
             let encre = brush.theme.bg_panel;
@@ -48,6 +55,9 @@ pub fn render_temps_panel(pixmap: &mut PixmapMut, brush: &Brush, frame: ScaledRe
     }
     if let Some(ligne) = layout.du_noeud {
         rendre::peindre(pixmap, brush, ligne, ui);
+    }
+    if let Some(ligne) = layout.perte {
+        perte::peindre(pixmap, brush, ligne, ui);
     }
     detail(pixmap, brush, &layout, ui);
     liste(pixmap, brush, &layout, ui);
@@ -189,7 +199,7 @@ fn badge(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temps
 /// Le bouton dit ce qu'il fait.
 pub(super) fn restaurer_quoi(ui: &TempsUi) -> &'static str {
     match ui.du_noeud() {
-        Some(_) if ui.pour_tous() => "Restaurer pour tous",
+        _ if ui.pour_tous() => "Restaurer pour tous",
         Some(_) => "Restaurer ce nœud",
         None => "Restaurer cet état",
     }

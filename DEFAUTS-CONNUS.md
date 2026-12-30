@@ -83,6 +83,10 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Qui rejoint un canevas partagé en voit le passé à la mauvaise heure.** Sa Time Machine montre ce qui s'est fait depuis
   le partage, mais tout y porte l'heure de son arrivée.
   *En attendant* : pour savoir quand une chose s'est faite, demandez à quelqu'un qui était là.
+- **Dans un document reçu en fichier, le travail de qui l'a envoyé passe pour le vôtre.** Le fichier ne dit pas à qui il
+  était. Si vous le partagez ensuite avec cette personne, la Time Machine ne compte pas ce qu'elle avait fait avant de
+  l'envoyer quand elle dit ce que « Restaurer » retirerait aux autres. Ce qu'elle fait dans le canevas partagé, si.
+  *En attendant* : pour travailler à plusieurs, donnez le code du canevas plutôt que le fichier.
 - **Une image posée pendant qu'un autre glisse des cases peut finir dans la case d'à côté.** Dans un canevas partagé, sur le
   même storyboard ; elle n'est pas perdue.
   *En attendant* : remettez-la dans la sienne.

@@ -1,0 +1,347 @@
+[
+ {
+  "nom": "420 — mes gestes comptent, sous un autre nom",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/perdus.rs",
+  "avant": "(o.auteurs.get(&g.auteur), communs.peek()) {\n            perdus.noeuds.extend(communs.cloned());\n            *perdus.gestes.entry(Qui::est(a)).or_default() += 1;\n        }\n    };\n    nommer_depuis(r, o, depuis, (|a| o.auteurs.contains_key(&a)",
+  "apres": "(o.auteurs.get(&g.auteur).or(o.auteurs.values().next()), communs.peek()) {\n            perdus.noeuds.extend(communs.cloned());\n            *perdus.gestes.entry(Qui::est(a)).or_default() += 1;\n        }\n    };\n    nommer_depuis(r, o, depuis, (|_| true",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_420"
+  ]
+ },
+ {
+  "nom": "420 — l'IA passe pour une personne",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/perdus.rs",
+  "avant": "(nom, true) => Self::Ia(nom.to_string())",
+  "apres": "(nom, true) => Self::Personne(nom.to_string())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_420"
+  ]
+ },
+ {
+  "nom": "420 — quelqu'un sans nom passe pour une personne",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/perdus.rs",
+  "avant": "(\"\", _) => Self::Inconnu,",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_420"
+  ]
+ },
+ {
+  "nom": "420 — un geste compte même si rien de ce qu'il touche ne change",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/perdus.rs",
+  "avant": "(Some(a), Some(_))",
+  "apres": "(Some(a), _)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_420"
+  ]
+ },
+ {
+  "nom": "420 — une personne de plus passe pour annoncée",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/perdus.rs",
+  "avant": " && self.gestes.keys().all(|q| dit.gestes.contains_key(q))",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_420"
+  ]
+ },
+ {
+  "nom": "420 — un nœud de plus passe pour annoncé",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/perdus.rs",
+  "avant": "self.noeuds.is_subset(&dit.noeuds) && ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_420"
+  ]
+ },
+ {
+  "nom": "420 — chez l'autre, un bloc revenu à ce qu'il était compte encore",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/mes_blocs.rs",
+  "avant": "true => false,",
+  "apres": "true => *moi,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_420"
+  ]
+ },
+ {
+  "nom": "420 — chez l'autre, le travail de tous passe pour le mien",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/mes_blocs.rs",
+  "avant": "*moi || !o.auteurs.contains_key(&g.auteur)",
+  "apres": "true",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_420"
+  ]
+ },
+ {
+  "nom": "420 — ne pas avoir pu lire passe pour « personne »",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/perte.rs",
+  "avant": "None => PerteVue::illisible(pour, typo),\n        };",
+  "apres": "None => PerteVue::sans_personne(pour),\n        };",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_ne_pas_pouvoir"
+  ]
+ },
+ {
+  "nom": "420 — l'histoire qui ne s'ouvre pas passe pour « personne »",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/perte.rs",
+  "avant": "(_, Demande::Impossible) => t.perte = Some(PerteVue::illisible(pour, typo))",
+  "apres": "(_, Demande::Impossible) => t.perte = Some(PerteVue::sans_personne(pour))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_ne_pas_pouvoir"
+  ]
+ },
+ {
+  "nom": "420 — illisible, le premier clic passe",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/perte.rs",
+  "avant": "None => (deja_prevenu, PAS_LU)",
+  "apres": "None => (true, PAS_LU)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_ne_pas_pouvoir"
+  ]
+ },
+ {
+  "nom": "420 — illisible, le second clic s'arrête encore",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/perte.rs",
+  "avant": "None => (deja_prevenu, PAS_LU)",
+  "apres": "None => (false, PAS_LU)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_ne_pas_pouvoir"
+  ]
+ },
+ {
+  "nom": "420 — le clic ne regarde pas ce qui est arrivé depuis",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/perte.rs",
+  "avant": "histoire.is_some_and(|o| o.gestes.len() == sur)",
+  "apres": "histoire.is_some_and(|_| sur > 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_le_clic"
+  ]
+ },
+ {
+  "nom": "420 — la perte ne s'annonce jamais",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "if !self.la_perte_est_annoncee(k) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420"
+  ]
+ },
+ {
+  "nom": "420 — le clic s'arrête toujours, même devant l'annoncé",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/perte.rs",
+  "avant": "(p.aucun() || annonces, PAS_ANNONCE)",
+  "apres": "(p.aucun(), PAS_ANNONCE)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_le_clic_ne_s_arrete"
+  ]
+ },
+ {
+  "nom": "420 — la ligne ne se relit pas quand d'autres écrivent",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/perte.rs",
+  "avant": "p.pour == pour) ||",
+  "apres": "p.pour.0 == pour.0) ||",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_la_ligne_suit"
+  ]
+ },
+ {
+  "nom": "420 — le bloc disparu ne se propose pas",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/perte.rs",
+  "avant": "rendu.is_ok().then_some(bloc)",
+  "apres": "rendu.is_err().then_some(bloc)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_le_bloc"
+  ]
+ },
+ {
+  "nom": "420 — le bouton garde son ambre",
+  "fichier": "crates/glucose-desktop/src/dock/temps/rendre.rs",
+  "avant": "self.retire_aux_autres()",
+  "apres": "false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_chaque_bouton"
+  ]
+ },
+ {
+  "nom": "420 — le bouton n'attend pas de savoir",
+  "fichier": "crates/glucose-desktop/src/dock/temps/rendre.rs",
+  "avant": "false => !self.lit_encore(),",
+  "apres": "false => true,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_chaque_bouton"
+  ]
+ },
+ {
+  "nom": "420 — la note ne se pose pas",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "self.signer_le_retour(k);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_un_retour"
+  ]
+ },
+ {
+  "nom": "420 — qui n'y perd rien le lit aussi",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retour_dit.rs",
+  "avant": "Some(0) => return None,",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_un_retour_ne"
+  ]
+ },
+ {
+  "nom": "420 — toute note passe pour un retour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retour_dit.rs",
+  "avant": ".filter(|p| p.texte.starts_with(RETOUR))",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_un_retour_ne"
+  ]
+ },
+ {
+  "nom": "420 — un retour qu'on ne peut pas compter se tait",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/retour_dit.rs",
+  "avant": "        Some(0) => return None,",
+  "apres": "        None | Some(0) => return None,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420_un_retour"
+  ]
+ }
+]

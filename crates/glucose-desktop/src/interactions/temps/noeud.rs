@@ -54,11 +54,13 @@ impl GlucoseApp {
         if !self.dock_manager.is_open(TabId::Temps) {
             self.attentes.noeud = None;
             self.dock_manager.temps.noeud = None;
+            self.suivre_la_perte();
             return;
         }
         let arrive = self.relever_le_compte();
         let accorde = self.accorder_le_noeud();
-        if self.dire_ce_qui_reviendrait() || accorde || arrive {
+        let perte = self.suivre_la_perte();
+        if self.dire_ce_qui_reviendrait() || accorde || arrive || perte {
             self.sonder();
         }
         self.compter_la_suite();

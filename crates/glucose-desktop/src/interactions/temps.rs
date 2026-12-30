@@ -33,9 +33,11 @@ use std::sync::Arc;
 use winit::keyboard::{Key, NamedKey};
 
 mod noeud;
+mod perte;
 mod regard;
 mod un_noeud;
 pub use noeud::CompteDuNoeud;
+pub use perte::CompteDeLaPerte;
 
 /// **Le passé qu'on regarde** (🐞 31, fiche 399) : un second Store, en lecture seule, que seul le
 /// dessin lit (`vu`). Le présent ne quitte jamais `GlucoseApp::store` : les IA, l'enregistrement,
@@ -110,6 +112,7 @@ impl GlucoseApp {
                 }
             }
             TempsIntent::RestaurerLeNoeud => self.restaurer_le_noeud(),
+            TempsIntent::UnBlocSeul => self.ne_regarder_que_ce_bloc(),
             TempsIntent::RestaurerLeJalon(k) => self.restaurer_le_geste(k),
             TempsIntent::CommencerAuPied => {
                 self.dock_manager.temps.nom = Some(TextEntry::default());
@@ -317,8 +320,12 @@ impl GlucoseApp {
         self.lire_l_histoire();
     }
 
-    /// Fait de l'état après `k` gestes l'état présent — par un geste annulable.
+    /// Fait de l'état après `k` gestes l'état présent — par un geste annulable. Si d'autres y perdraient ce que l'écran n'a pas dit,
+    /// rien ne se fait : il le dit (🐞 420).
     pub fn restaurer_le_geste(&mut self, k: usize) {
+        if !self.la_perte_est_annoncee(k) {
+            return;
+        }
         let regarde = self.store.tableau_prete().map(|b| b.id.clone());
         self.revenir_au_present();
         let message = match self.retour_au(k) {
@@ -330,6 +337,7 @@ impl GlucoseApp {
                     if let Some(regarde) = regarde {
                         self.store.set_active_board_id(regarde);
                     }
+                    self.signer_le_retour(k);
                     let annuler = self.dire_annuler();
                     format!("État du geste {k} restauré — {annuler} pour revenir à celui d'avant")
                 } else {

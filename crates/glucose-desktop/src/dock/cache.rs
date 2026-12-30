@@ -61,7 +61,7 @@ enum EtatPanneau {
     /// version est déjà dans la clé.
     Preset,
     Domains(domains::DomainsUi),
-    Temps(super::temps::TempsUi),
+    Temps(Box<super::temps::TempsUi>),
     Discussion(super::discussion::DiscussionUi),
     Arbre(super::arbre::ArbreUi),
 }
@@ -77,7 +77,7 @@ impl EtatPanneau {
             TabId::Plugins => Self::Plugins,
             TabId::Preset => Self::Preset,
             TabId::Domains => Self::Domains(dock.domains.clone()),
-            TabId::Temps => Self::Temps(dock.temps.clone()),
+            TabId::Temps => Self::Temps(Box::new(dock.temps.clone())),
             TabId::Discussion => Self::Discussion(dock.discussion.clone()),
             TabId::Arbre => Self::Arbre(dock.arbre.clone()),
         }

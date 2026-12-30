@@ -5,6 +5,7 @@ use super::super::{lire_geste_en_notant, lire_instantane};
 use super::{enjamber, lire_la_tranche, Ouvert};
 use crate::error::CoreResult;
 use crate::persist::bytes::Reste;
+use crate::store::journal::partage::GestePartage;
 use crate::store::journal::{Edit, Transaction};
 use crate::store::Touches;
 use crate::types::Project;
@@ -66,8 +67,28 @@ fn un_geste<R: Read + Seek>(
 /// quand aucun geste n'y mène : on repart de lui.
 pub fn touches_depuis<R: Read + Seek>(r: &mut R, o: &Ouvert, depuis: usize) -> Option<Touches> {
     let mut touches = Touches::default();
+    nommer_depuis(r, o, depuis, (|_| true, |g| touches.apprendre(&g.geste)))?;
+    Some(touches)
+}
+
+/// Un geste, nommé comme il partirait, et l'état du document après lui, s'il se rejoue.
+pub(super) struct GesteNomme<'a> {
+    pub rang: usize,
+    pub auteur: u64,
+    pub geste: GestePartage,
+    pub projet: Option<&'a Project>,
+}
+
+/// **Les gestes d'après le `depuis`-ième, nommés un par un** : ceux dont l'auteur est `voulu` se disent. Rien si l'un
+/// d'eux ne se lit pas ou ne se nomme pas.
+pub(super) fn nommer_depuis<R: Read + Seek>(
+    r: &mut R,
+    o: &Ouvert,
+    depuis: usize,
+    (voulu, mut dire): (impl Fn(u64) -> bool, impl FnMut(GesteNomme<'_>)),
+) -> Option<()> {
     if depuis >= o.gestes.len() {
-        return (depuis == o.gestes.len()).then_some(touches);
+        return (depuis == o.gestes.len()).then_some(());
     }
     let mut projet = super::etat_au_geste(r, o, depuis).ok();
     let mut reste = Reste::entier();
@@ -83,12 +104,21 @@ pub fn touches_depuis<R: Read + Seek>(r: &mut R, o: &Ouvert, depuis: usize) -> O
             .ok()?
             .transaction;
         projet = projet.and_then(|mut p| transaction.apply(&mut p).then_some(p));
+        let auteur = o.gestes[rang].auteur;
+        if !voulu(auteur) {
+            continue;
+        }
         let geste = match &projet {
             Some(p) => transaction.a_partager(p),
             None if transaction.deplace() => return None,
             None => transaction.a_partager(&Project::new("")),
         };
-        touches.apprendre(&geste);
+        dire(GesteNomme {
+            rang,
+            auteur,
+            geste,
+            projet: projet.as_ref(),
+        });
     }
-    Some(touches)
+    Some(())
 }
