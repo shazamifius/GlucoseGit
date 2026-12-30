@@ -24,8 +24,8 @@
  {
   "nom": "211 — arrêté, le SVG revient quand même",
   "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
-  "avant": "arret.map(|()| svg)",
-  "apres": "Ok(svg)",
+  "avant": "arret.and_then(|()| avancee(ecrites))?;",
+  "apres": "let _ = (arret, avancee(ecrites));",
   "cmd": [
    "bash",
    "outils/borne.sh",
