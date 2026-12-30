@@ -45,6 +45,10 @@ fn passage_ia_un_refus_dit_pourquoi_et_n_ecrit_rien() {
         (r#"{"id":"doc","passage":"absent","texte":"x"}"#, "absent"),
         (r#"{"id":"doc","passage":"","texte":"x"}"#, "mot pour mot"),
         (
+            r#"{"id":"doc","passage":["ligne 1 :"],"texte":"x"}"#,
+            "est un texte",
+        ),
+        (
             r#"{"id":"doc","passage":"ligne 1 :","texte":"x","ajouter":true}"#,
             "l'un ou l'autre",
         ),

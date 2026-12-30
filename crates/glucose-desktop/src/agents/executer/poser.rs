@@ -160,6 +160,11 @@ impl Etabli<'_> {
     pub(super) fn agent_ecrire(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
         let (id, texte) = (a.requis("id")?, a.requis("texte")?);
         let (ajouter, passage) = (a.oui("ajouter"), a.texte("passage"));
+        // Tenu pour absent, il ferait de « texte » le nœud entier : une ligne à la place d'une page.
+        let dit = a.0.get("passage");
+        if passage.is_none() && dit.is_some_and(|p| !matches!(p, Json::Nul)) {
+            return Err("« passage » est un texte : les mots exacts à remplacer".into());
+        }
         if ajouter && passage.is_some() {
             return Err("« passage » remplace, « ajouter » allonge : l'un ou l'autre".into());
         }
