@@ -742,3 +742,24 @@ fn chaque_reponse_a_une_ia_donne_ce_qu_elle_dit() {
         assert_ne!(q.choix[q.focus].1, Reponse::Oui, "Entrée n'autorise pas");
     }
 }
+
+/// **🐞 469 — « Copier l'adresse » qui échoue le dit** : sans un mot, c'est l'ancien contenu du presse-papiers qui se
+/// collerait chez une IA d'internet.
+#[test]
+fn bug_469_l_adresse_qui_ne_se_copie_pas_le_dit() {
+    let relais = faux_relais();
+    let d = crate::epreuve::Dossier::nouveau("publique-469");
+    let mut app = GlucoseApp::new();
+    app.disque.porte_publique = d.join(accords::FICHIER);
+    app.lancement.agents = Agents::avec_la_boite(Boite::nouvelle(Arc::new(|| {})));
+    app.lancement.agents.relais = Some(relais.racine.clone());
+    app.montrer_la_porte_publique();
+    repondre(&mut app, Reponse::Oui);
+    crate::interactions::presse_papiers::tomber_en_panne(Some("écriture"), "occupé");
+    repondre(&mut app, super::COPIER);
+    let dit = app.ui.current_toast.as_ref().map(|t| t.message.clone());
+    assert!(
+        dit.as_ref().is_some_and(|m| m.contains("occupé")),
+        "{dit:?}"
+    );
+}

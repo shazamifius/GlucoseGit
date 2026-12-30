@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "469 — le refus se tait",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "                    self.ecrire_presse_papiers(adresse);\n",
+  "apres": "                    let _ = crate::interactions::presse_papiers::ouvrir()\n                        .and_then(|mut a| a.ecrire(adresse));\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_469"
+  ]
+ }
+]

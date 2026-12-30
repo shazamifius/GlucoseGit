@@ -197,8 +197,8 @@ impl GlucoseApp {
             (true, COPIER) => {
                 if let Some(l) = &self.lancement.agents.publique {
                     let adresse = l.adresses.mcp();
-                    let _ = crate::interactions::presse_papiers::ouvrir()
-                        .and_then(|mut a| a.ecrire(adresse));
+                    // Un refus se dit (🐞 469) : sans un mot, c'est l'ancien contenu qui se collerait chez une IA.
+                    self.ecrire_presse_papiers(adresse);
                 }
             }
             (true, VOIR_LES_IA) => self.montrer_les_ia(),
