@@ -2,6 +2,7 @@
 
 Usage : python saboter.py <fichier_json>…   (tous, l'un après l'autre)
         python saboter.py --temoins <fichier_json>…   (le code intact seul, chaque commande une fois)
+        python saboter.py --ensemble <fichier_json>…  (une seule compilation pour tous : `ensemble.py`)
         python saboter.py --en-copie <fichier_json>…  (dans une copie jetable : le seul chemin pour le relais)
         python saboter.py --arreter   (arrête celui de cet arbre, et lui seul : jamais un « pkill », fiche 456)
 Chaque commande se joue d'abord sur le code intact (le témoin, fiche 125) : si elle tombe déjà, ou si
@@ -465,7 +466,7 @@ def lire(fichiers):
 
 
 def main():
-    if not sys.argv[1:] or sys.argv[1:] in (["--en-copie"], ["--temoins"]):
+    if not sys.argv[1:] or sys.argv[1:] in (["--en-copie"], ["--temoins"], ["--ensemble"]):
         sys.exit(__doc__)
     if sys.argv[1:] == ["--gardien"]:
         return gardien()
@@ -473,6 +474,10 @@ def main():
         return arreter()
     if sys.argv[1] == "--en-copie":
         sys.exit(max(en_copie([f]) for f in sys.argv[2:]))
+    if sys.argv[1] == "--ensemble":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import ensemble
+        return ensemble.main(sys.modules[__name__], sys.argv[2:])
     seulement_les_temoins = sys.argv[1] == "--temoins"
     fichiers = sys.argv[2:] if seulement_les_temoins else sys.argv[1:]
     sabotages = lire(fichiers)

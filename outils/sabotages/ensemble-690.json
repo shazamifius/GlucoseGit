@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "690 — arrêté, il laisse jouer",
+  "fichier": "outils/ensemble.py",
+  "avant": "    signal.signal(signal.SIGTERM, s_arreter)\n",
+  "apres": "",
+  "cmd": [
+   "env",
+   "-C",
+   "outils",
+   "python3",
+   "-m",
+   "unittest",
+   "test_ensemble"
+  ]
+ },
+ {
+  "nom": "690 — le code saboté reste pendant qu'on joue",
+  "fichier": "outils/ensemble.py",
+  "avant": "        return programmes, None\n    finally:\n        saboteur.remettre()",
+  "apres": "        return programmes, None\n    finally:\n        pass",
+  "cmd": [
+   "env",
+   "-C",
+   "outils",
+   "python3",
+   "-m",
+   "unittest",
+   "test_ensemble"
+  ]
+ },
+ {
+  "nom": "690 — ce qui passe est dit tombé",
+  "fichier": "outils/ensemble.py",
+  "avant": "        if tombees and code is not None:",
+  "apres": "        if True:",
+  "cmd": [
+   "env",
+   "-C",
+   "outils",
+   "python3",
+   "-m",
+   "unittest",
+   "test_ensemble"
+  ]
+ },
+ {
+  "nom": "690 — celui qui ne compile pas emporte les autres",
+  "fichier": "outils/ensemble.py",
+  "avant": "coupables = faute[0] & set(ensemble) if tours < 8 else set()",
+  "apres": "coupables = set()",
+  "cmd": [
+   "env",
+   "-C",
+   "outils",
+   "python3",
+   "-m",
+   "unittest",
+   "test_ensemble"
+  ]
+ },
+ {
+  "nom": "690 — une fonction constante se tisse",
+  "fichier": "outils/ensemble.py",
+  "avant": "if \"const\" in f[\"devant\"]:",
+  "apres": "if False:",
+  "cmd": [
+   "env",
+   "-C",
+   "outils",
+   "python3",
+   "-m",
+   "unittest",
+   "test_ensemble"
+  ]
+ }
+]
