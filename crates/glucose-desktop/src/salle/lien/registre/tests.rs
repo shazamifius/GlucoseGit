@@ -325,6 +325,47 @@ fn registre_638_une_entree_abimee_ferme_tout_jusqu_a_ce_qu_elle_se_relise() {
     assert_eq!(a.vaut(&NOVA), "écrit");
 }
 
+/// **Une ligne abîmée guérit dès que la salle rend la même entrée** (fiche 648) : son nom suffit à le savoir. L'accès revaut, et le
+/// fichier est propre. Celle qu'elle ne rend pas reste, et ferme tout.
+#[test]
+fn registre_648_la_salle_guerit_la_ligne_abimee() {
+    let d = dossier("registre-guerit");
+    let mut salle = Salle::neuve();
+    let mut a = Appareil::ouvrir(&d, code());
+    a.regler(&NOVA, true);
+    a.se_relier(&mut salle);
+    let fichier = a.fichier();
+    let bon = std::fs::read_to_string(&fichier).expect("écrit");
+    let abimee = |texte: &str| {
+        let ligne = texte.lines().nth(1).expect("une entrée");
+        let (nom, scelle) = ligne.split_once(' ').expect("deux mots");
+        texte.replace(ligne, &format!("{nom} AAAA{}", &scelle[4..]))
+    };
+    std::fs::write(&fichier, abimee(&bon)).expect("posé");
+    let mut b = Appareil::ouvrir(&d, code());
+    assert_eq!(b.vaut(&NOVA), "illisible");
+    assert_eq!(b.tenu().lecture(), Lecture::IciAbimee);
+    b.se_relier(&mut salle);
+    assert_eq!(b.vaut(&NOVA), "écrit");
+    assert_eq!(std::fs::read_to_string(&fichier).expect("là"), bon);
+    // Une reprise jamais partie, abîmée à son tour : la salle ne la connaît pas, et rien n'ouvre sans un clic.
+    b.tenu().reprendre(&NOVA).expect("gardée");
+    let reprise = std::fs::read_to_string(&fichier).expect("là");
+    let ligne = reprise.lines().find(|l| l.ends_with("a-envoyer"));
+    let coupee = reprise.replace(ligne.expect("à envoyer"), "un-nom coupé");
+    std::fs::write(&fichier, &coupee).expect("posé");
+    let mut c = Appareil::ouvrir(&d, code());
+    assert!(c.tenu().repartir_de_la_salle().is_err(), "pas relié");
+    c.se_relier(&mut salle);
+    assert_eq!(c.vaut(&NOVA), "illisible");
+    c.tenu().repartir_de_la_salle().expect("relié");
+    assert_eq!(c.vaut(&NOVA), "écrit");
+    let apres = std::fs::read_to_string(&fichier).expect("là");
+    assert!(!apres.contains("un-nom"), "{apres}");
+    let a_cote = fichier.with_extension("registre.abime");
+    assert_eq!(std::fs::read_to_string(a_cote).expect("là"), coupee);
+}
+
 /// Ce qui ne se lit pas sur le disque ferme tout aussi, et ne s'efface pas : c'était peut-être un accès repris.
 #[test]
 fn registre_638_un_fichier_abime_ferme_tout_et_se_garde() {

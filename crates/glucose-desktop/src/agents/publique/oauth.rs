@@ -98,7 +98,7 @@ pub struct Guichet {
     pub etat: Etat,
     pub autorisations: Vec<Autorisation>,
     codes: Vec<Code>,
-    /// Celui d'un canevas partagé lit ses accès dans son registre, et n'en donne pas.
+    /// Celui d'un canevas partagé lit ses accès dans son registre, et les y inscrit.
     pub(super) canevas: Option<super::canevas::DuCanevas>,
 }
 
@@ -573,7 +573,7 @@ pub fn echanger(
         servi: Passage::Jamais,
         retraits: 0,
     };
-    g.etat.accorder(accord.clone());
+    g.inscrire_l_accord(&accord, &cle)?;
     let reponse = Json::objet([
         ("access_token", Json::from(cle)),
         ("token_type", Json::from("Bearer")),

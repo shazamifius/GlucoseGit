@@ -2,7 +2,8 @@
 //! administrateurs du canevas partagent. Un seul y répond, les autres attendent ; c'est le relais qui le dit.
 //!
 //! ```text
-//! ← {"t":"porte","sert":<c'est moi>,"present":<quelqu'un répond>}      → {"t":"rendre"}   je m'en vais, un autre peut répondre
+//! ← {"t":"porte","sert":<c'est moi>,"present":<quelqu'un répond>}      → {"t":"rendre"}    je m'en vais, un autre peut répondre
+//!                                                                      → {"t":"prendre"}   je réponds d'ici : un clic, jamais seul
 //! ```
 //!
 //! # Ce que fait chaque fin
@@ -57,6 +58,9 @@ pub struct Porte {
     signaux: Arc<Signaux>,
     pub guichet: Arc<Mutex<Guichet>>,
     tour: Arc<Mutex<Tour>>,
+    /// L'utilisateur veut que ce Glucose réponde.
+    voulu: Arc<AtomicBool>,
+    pub adresse: String,
     /// Se coupe quand le fil a fini.
     fini: Option<mpsc::Receiver<()>>,
 }
@@ -75,6 +79,12 @@ impl Porte {
     /// Réessayer tout de suite, sans attendre la fin de la pause.
     #[cfg(target_os = "linux")]
     pub fn eprouver(&self) {
+        self.signaux.presser();
+    }
+
+    /// **« Répondre d'ici »** : la porte se prend au prochain tour du fil, ou dès qu'il est relié.
+    pub fn repondre_d_ici(&self) {
+        self.voulu.store(true, Ordering::SeqCst);
         self.signaux.presser();
     }
 
@@ -114,6 +124,7 @@ struct Fil {
     appareil: String,
     signaux: Arc<Signaux>,
     tour: Arc<Mutex<Tour>>,
+    voulu: Arc<AtomicBool>,
 }
 
 /// Pourquoi une connexion finit.
@@ -132,9 +143,12 @@ pub fn lancer(o: Ouverture, boite: Boite) -> Result<Porte, String> {
         Arc::new(Mutex::new(Tour::Inconnu)),
     );
     let (tenu, fini) = mpsc::channel();
+    let voulu = Arc::<AtomicBool>::default();
+    let adresses = Adresses::nouvelles(&o.racine, &o.porte.adresse());
+    let adresse = adresses.mcp();
     let fil = Fil {
         partage: Partage {
-            adresses: Adresses::nouvelles(&o.racine, &o.porte.adresse()),
+            adresses,
             guichet: Arc::clone(&guichet),
             // Rien ne s'y écrit : ses accès sont au registre.
             fichier: PathBuf::new(),
@@ -146,11 +160,14 @@ pub fn lancer(o: Ouverture, boite: Boite) -> Result<Porte, String> {
         appareil: o.porte.secret_d_appareil(&o.graine),
         signaux: Arc::clone(&signaux),
         tour: Arc::clone(&tour),
+        voulu: Arc::clone(&voulu),
     };
     let porte = Porte {
         signaux,
         guichet,
         tour,
+        voulu,
+        adresse,
         fini: Some(fini),
     };
     std::thread::Builder::new()
@@ -216,6 +233,7 @@ impl Fil {
             }
             let presse = self.signaux.prendre_la_presse();
             let envoye = rendre(canal.as_mut(), &reponses, &self.partage.guichet)
+                .and_then(|()| self.prendre_si_voulue(canal.as_mut(), tour))
                 .and_then(|()| pouls.battre(canal.as_mut(), presse, "le relais ne répond plus"));
             if envoye.is_err() {
                 // Le relais a pu fermer en disant pourquoi : ce mot est encore à lire.
@@ -246,6 +264,15 @@ impl Fil {
                     let _ = envoi.send((requete.n, Reponse::fermee()));
                 }
             }
+        }
+    }
+
+    fn prendre_si_voulue(&self, canal: &mut dyn Canal, tour: Tour) -> Result<(), String> {
+        match tour {
+            Tour::Ailleurs { .. } if self.voulu.swap(false, Ordering::SeqCst) => {
+                canal.envoyer(&Json::objet([("t", Json::from("prendre"))]).ecrire())
+            }
+            _ => Ok(()),
         }
     }
 

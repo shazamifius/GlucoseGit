@@ -1,0 +1,527 @@
+[
+ {
+  "nom": "GUERIR — la ligne abîmée reste quand la salle rend la même",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "self.illisibles.retain(|ligne| nom_de(ligne) != nom);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_648"
+  ]
+ },
+ {
+  "nom": "GUERIR — elle revient du disque à l'écriture suivante",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "if !self.une_ligne(ligne) && !self.entrees.contains_key(nom_de(ligne)) {",
+  "apres": "if !self.une_ligne(ligne) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_648"
+  ]
+ },
+ {
+  "nom": "GUERIR — on repart de la salle sans lui être relié",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "if self.fraicheur != Fraicheur::AJour {\n            return Err",
+  "apres": "if false {\n            return Err",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_648"
+  ]
+ },
+ {
+  "nom": "DONNER — un registre illisible donne quand même",
+  "fichier": "crates/glucose-desktop/src/agents/publique/canevas.rs",
+  "avant": "a_jour && tenu.lecture() == Lecture::Entiere",
+  "apres": "a_jour",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_648_l_adresse"
+  ]
+ },
+ {
+  "nom": "DONNER — l'accès du canevas s'écrit sur cet appareil",
+  "fichier": "crates/glucose-desktop/src/agents/publique/canevas.rs",
+  "avant": "let Some(c) = &self.canevas else {\n            self.etat.accorder(accord.clone());\n            return Ok(());\n        };",
+  "apres": "self.etat.accorder(accord.clone());\n        let Some(c) = &self.canevas else {\n            return Ok(());\n        };",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_donner"
+  ]
+ },
+ {
+  "nom": "DONNER — les membranes lues s'écrivent",
+  "fichier": "crates/glucose-desktop/src/agents/publique/canevas.rs",
+  "avant": "let lues = chez.lues.iter().map(|m| permis(m, false));",
+  "apres": "let lues = chez.lues.iter().map(|m| permis(m, true));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_648_les_membranes"
+  ]
+ },
+ {
+  "nom": "PRENDRE — le clic ne part pas",
+  "fichier": "crates/glucose-desktop/src/agents/publique/lien/canevas.rs",
+  "avant": "Tour::Ailleurs { .. } if self.voulu.swap(false, Ordering::SeqCst) => {",
+  "apres": "Tour::Ailleurs { .. } if false => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_repondre_d_ici"
+  ]
+ },
+ {
+  "nom": "PRENDRE — prise, elle ne revient pas même d'un clic",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/fenetre.rs",
+  "avant": "if cp.porte.tour() == Some(Tour::Prise) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_prise"
+  ]
+ },
+ {
+  "nom": "PRENDRE — la suite d'une panne se prend sans prévenir",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/fenetre.rs",
+  "avant": "REPONDRE if self.qui_repond() == QuiRepond::PlusPersonne => {",
+  "apres": "REPONDRE if false => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_repondre_d_ici"
+  ]
+ },
+ {
+  "nom": "ECRAN — l'adresse copiée n'ouvre rien",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/fenetre.rs",
+  "avant": "cp.porte.demandee = true;",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_donner"
+  ]
+ },
+ {
+  "nom": "ECRAN — la fenêtre ouverte ne suit pas la porte",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas.rs",
+  "avant": "        self.redire_la_porte_du_canevas();",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_donner"
+  ]
+ },
+ {
+  "nom": "ECRAN — un registre illisible garde la porte",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas.rs",
+  "avant": "let un_acces = porte.ias.iter().any(|ia| !ia.reglages.is_empty());",
+  "apres": "let un_acces = !porte.ias.is_empty();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_registre_abime"
+  ]
+ },
+ {
+  "nom": "ECRAN — la fenêtre se montre devant un relais d'avant",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/fenetre.rs",
+  "avant": "|| !self.le_canevas_a_sa_porte() {",
+  "apres": "{",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_devant"
+  ]
+ },
+ {
+  "nom": "ECRAN — l'accès du canevas propose tout le document",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "let d_ici = demande && !e.du_canevas();",
+  "apres": "let d_ici = demande;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_donner"
+  ]
+ },
+ {
+  "nom": "ECRAN — la question ne dit pas à qui l'accès vaut",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "texte.extend(self.ce_que_vaut_un_acces_du_canevas(e));",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_donner"
+  ]
+ },
+ {
+  "nom": "ECRAN — la seconde demande de la même IA ne dit rien",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/mots.rs",
+  "avant": "let deja = match deja {",
+  "apres": "let deja = match false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_la_meme_ia"
+  ]
+ },
+ {
+  "nom": "ECRAN — une adresse refusée redemande par le canevas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/tues.rs",
+  "avant": "for guichet in self.guichets() {",
+  "apres": "for guichet in self.guichets().take(1) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_refusee"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — un réglage se pose sur un accès changé ailleurs",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
+  "avant": "ias.contains(ia).then(|| ia.reglages.first())?",
+  "apres": "ia.reglages.first()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_changee_ailleurs"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — une membrane effacée se donne",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
+  "avant": "if !self.est_une_membrane(&tableau, &membrane) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_la_recherche"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — Entrée est sur la réponse qui ouvre",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
+  "avant": "        focus: choix.len() - 1,",
+  "apres": "        focus: 0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_ouvrir"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — la recherche ne suit pas le champ",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/choisir.rs",
+  "avant": "        self.suivre_la_recherche_du_canevas();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_la_recherche"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — ce qu'elle a déjà se repropose",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/choisir.rs",
+  "avant": "tableau != t || deja.contains(a.id())",
+  "apres": "tableau != t",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_ouvrir"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — lire seulement ouvre aussi l'écriture",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
+  "avant": "avec(&ia, &tableau, &membrane, reponse == Reponse::Oui);",
+  "apres": "avec(&ia, &tableau, &membrane, true);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_ouvrir"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — réduire ne réduit pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
+  "avant": ".for_each(|p| p.ecrire = reponse == Reponse::Oui),",
+  "apres": ".for_each(|p| p.ecrire = true),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_reduire"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — la seule membrane se referme",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
+  "avant": "if ses_membranes(ia).len() > 1 {",
+  "apres": "if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_reduire"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — hors ligne ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/mots.rs",
+  "avant": "match self.canevas_relie() {\n            true => String::new(),",
+  "apres": "match true {\n            true => String::new(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_reprendre"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — le choix laisse les deux réglages",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
+  "avant": "t.regler(&ia.cle, &reglage, &ia.vus())",
+  "apres": "t.regler(&ia.cle, &reglage, &[])",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_deux"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — deux réglages croisés se disent ensemble, pas en commun",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/mots.rs",
+  "avant": "|| !partout(p, false) {",
+  "apres": "{",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_sans_rien"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — le croisement promet d'écrire",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/mots.rs",
+  "avant": "ecrire: partout(p, true),",
+  "apres": "ecrire: p.ecrire,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_deux"
+  ]
+ },
+ {
+  "nom": "REGLAGES-1 — le croisement ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas.rs",
+  "avant": "croisee = vient.map(Ia::signature);",
+  "apres": "let _ = vient;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_deux"
+  ]
+ },
+ {
+  "nom": "LIRE-1 — ouvrir une membrane n'attend pas la lecture",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
+  "avant": "Page::Donner { .. } => matches!(reponse, Reponse::Oui | LIRE),",
+  "apres": "Page::Donner { .. } => false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_seul"
+  ]
+ },
+ {
+  "nom": "MARQUE — la membrane donnée par le canevas ne se marque pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/marque.rs",
+  "avant": "marques.extend(self.marques_du_canevas());",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_reprendre"
+  ]
+ },
+ {
+  "nom": "PASSE — une IA du canevas ne compte pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/passe.rs",
+  "avant": "        autres.extend(self.celles_du_canevas(&ses_cles));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_ce_qui_passe"
+  ]
+ },
+ {
+  "nom": "CHANGER — les IA perdent leur accès sans qu'on le dise",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/changer.rs",
+  "avant": "if self.le_canevas_a_des_ia() {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_648_changer"
+  ]
+ },
+ {
+  "nom": "A-JOUR — un retour en cours passe pour à jour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/a_jour.rs",
+  "avant": " && !cp.entree.attend()",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "a_jour_648"
+  ]
+ }
+]

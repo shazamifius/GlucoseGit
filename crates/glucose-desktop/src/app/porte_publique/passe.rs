@@ -4,8 +4,10 @@
 //! dit donc, quand c'est vrai, et seulement alors.
 
 use super::acces::{EnCours, Etape, Ou};
+use super::canevas::ias::Ia;
 use crate::agents::publique::accords::{Accord, Droits};
 use crate::app::GlucoseApp;
+use glucose_core::salle::registre::{Empreinte, Permis};
 use glucose_core::types::Id;
 use std::collections::HashSet;
 
@@ -111,33 +113,99 @@ impl GlucoseApp {
     /// **Les phrases à dire** : ce que chaque autre IA qui a la porte ferait passer à celle-ci, et l'inverse.
     pub(super) fn ce_qui_passe_d_une_ia_a_l_autre(&self, e: &EnCours) -> Option<String> {
         let elle = self.etendue_choisie(e)?;
-        let (qui, hote) = (e.signature(), &e.client.hote);
-        let mut dites = Vec::new();
-        for a in self.etat_de_la_porte().ok()?.accords {
-            if a.client_id == e.client.id {
-                continue;
-            }
-            let Some(autre) = self.etendue(&a, e.ici.tenu.as_ref()) else {
-                continue;
-            };
-            let nom = a.signature();
-            if passe(&autre, &elle) {
-                dites.push(format!(
-                    "{nom} écrit aussi ici : ce qu'elle lit peut arriver chez {hote}."
-                ));
-            }
-            if passe(&elle, &autre) {
-                dites.push(format!(
-                    "{nom} lit aussi ici : ce que lit {qui} peut arriver chez {}.",
-                    a.hote
-                ));
-            }
-        }
-        let reste = dites.len().saturating_sub(DITES);
-        dites.truncate(DITES);
-        if reste > 0 {
-            dites.push(format!("Et {reste} autres passages."));
-        }
-        (!dites.is_empty()).then(|| dites.join(" "))
+        let elle = (e.signature(), e.client.hote.clone(), elle);
+        // La même IA, qui revient : son accès d'avant n'apprend rien à personne.
+        let du_canevas = self.les_ia_du_canevas().iter();
+        let ses_cles: Vec<Empreinte> = du_canevas
+            .filter(|ia| ia.client_id() == Some(&e.client.id))
+            .map(|ia| ia.cle)
+            .collect();
+        let accords = self.etat_de_la_porte().map_or(Vec::new(), |e| e.accords);
+        let accords = accords.iter().filter(|a| a.client_id != e.client.id);
+        let mut autres: Vec<Atteint> = accords
+            .filter_map(|a| {
+                let etendue = self.etendue(a, e.ici.tenu.as_ref())?;
+                Some((a.signature(), a.hote.clone(), etendue))
+            })
+            .collect();
+        autres.extend(self.celles_du_canevas(&ses_cles));
+        dire_les_passages(&elle, &autres)
     }
+
+    /// La même chose, pour une IA du canevas à qui l'on ouvrirait ces membranes.
+    pub(super) fn ce_qui_passerait(&self, ia: &Ia, membranes: &[Permis]) -> Option<String> {
+        let elle = (
+            ia.signature(),
+            ia.hote().to_string(),
+            self.etendue_de_permis(membranes),
+        );
+        let document = self.document_tenu();
+        let accords = self.etat_de_la_porte().map_or(Vec::new(), |e| e.accords);
+        let mut autres: Vec<Atteint> = (accords.iter())
+            .filter_map(|a| {
+                let etendue = self.etendue(a, document.as_ref())?;
+                Some((a.signature(), a.hote.clone(), etendue))
+            })
+            .collect();
+        autres.extend(self.celles_du_canevas(&[ia.cle]));
+        dire_les_passages(&elle, &autres)
+    }
+
+    /// Ce qu'atteignent les IA du canevas, sauf celles de ces clés. Deux réglages croisés comptent ensemble : le choix qui
+    /// viendra peut rendre l'un ou l'autre.
+    fn celles_du_canevas(&self, sauf: &[Empreinte]) -> Vec<Atteint> {
+        let ias = self.les_ia_du_canevas().iter();
+        ias.filter(|ia| !sauf.contains(&ia.cle) && !ia.reglages.is_empty())
+            .map(|ia| {
+                let tous = ia.reglages.iter().flat_map(|(_, r)| &r.membranes);
+                let permis: Vec<Permis> = tous.cloned().collect();
+                let etendue = self.etendue_de_permis(&permis);
+                (ia.signature(), ia.hote().to_string(), etendue)
+            })
+            .collect()
+    }
+
+    fn etendue_de_permis(&self, permis: &[Permis]) -> Etendue {
+        let Some(tableau) = permis.first().map(|p| &p.tableau) else {
+            return Etendue {
+                lit: Part::rien(),
+                ecrit: Part::rien(),
+            };
+        };
+        let porte = |a: &dyn Fn(&&Permis) -> bool| {
+            let racines: Vec<Id> = (permis.iter().filter(a))
+                .map(|p| p.membrane.clone())
+                .collect();
+            Part::Ces(tableau.clone(), self.store.portes_par(tableau, &racines))
+        };
+        Etendue {
+            lit: porte(&|_| true),
+            ecrit: porte(&|p| p.ecrire),
+        }
+    }
+}
+
+/// Une IA : son nom, son adresse, ce qu'elle atteint.
+type Atteint = (String, String, Etendue);
+
+fn dire_les_passages((qui, hote, elle): &Atteint, autres: &[Atteint]) -> Option<String> {
+    let mut dites = Vec::new();
+    for (nom, chez, autre) in autres {
+        if passe(autre, elle) {
+            dites.push(format!(
+                "{nom} écrit aussi ici : ce qu'elle lit peut arriver chez {hote}."
+            ));
+        }
+        if passe(elle, autre) {
+            dites.push(format!(
+                "{nom} lit aussi ici : ce que lit {qui} peut arriver chez {chez}."
+            ));
+        }
+    }
+    let reste = dites.len().saturating_sub(DITES);
+    dites.truncate(DITES);
+    if reste > 0 {
+        dites.push(format!("Et {reste} autres passages."));
+    }
+    (!dites.is_empty()).then(|| dites.join(" "))
 }

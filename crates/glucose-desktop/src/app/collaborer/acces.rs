@@ -11,6 +11,8 @@ use crate::persist::documents::MONTRES;
 use crate::ui::question::{Question, Reponse, Suite};
 
 pub(super) const ACCES: Reponse = Reponse::Choix(23);
+/// Les IA qui tiennent leur accès du canevas : un étage à elles.
+pub(super) const LA_PORTE_DU_CANEVAS: Reponse = Reponse::Choix(33);
 const RETOUR: Reponse = Reponse::Choix(15);
 const LES_PROGRAMMES: Reponse = Reponse::Choix(17);
 
@@ -81,6 +83,9 @@ impl GlucoseApp {
                     liste.push(("Limiter le lien…".into(), limiter::LIMITER));
                 }
             }
+        }
+        if self.le_canevas_a_sa_porte() {
+            liste.push(("La porte de ce canevas…".into(), LA_PORTE_DU_CANEVAS));
         }
         (texte, liste)
     }

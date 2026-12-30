@@ -168,12 +168,13 @@ fn canevas_641_une_reponse_prete_se_juge_en_partant() {
     }
 }
 
-/// **Par cette adresse, rien ne se donne encore** : ni inscription, ni demande d'accès.
+/// **Par cette adresse, rien ne se donne que le registre ne puisse garder** : il ne se lit pas en entier, ou ce document est en
+/// retard, et l'IA lit « réessaie » au lieu d'une clé qui n'ouvrirait rien.
 #[test]
-fn canevas_641_l_adresse_du_canevas_ne_donne_pas_d_acces() {
+fn canevas_648_l_adresse_ne_donne_qu_a_jour() {
     use crate::agents::publique::http::{traiter, Contexte, Requete};
     use crate::agents::publique::Adresses;
-    let (g, _registre) = guichet();
+    let (g, registre) = guichet();
     let requete = Requete {
         n: 1.0,
         methode: "POST".into(),
@@ -191,5 +192,40 @@ fn canevas_641_l_adresse_du_canevas_ne_donne_pas_d_acces() {
         patience: std::time::Duration::ZERO,
         coupee: &Default::default(),
     };
-    assert_eq!(traiter(&requete, &contexte).statut, 503);
+    let statut = || traiter(&requete, &contexte).statut;
+    assert_eq!(statut(), 201);
+    g.lock().expect("libre").contient(None);
+    assert_eq!(statut(), 503, "ce document est en retard");
+    g.lock().expect("libre").contient(Some(1));
+    assert_eq!(statut(), 201);
+    registre.lock().expect("libre").s_abime();
+    assert_eq!(statut(), 503, "le registre ne se lit pas en entier");
+}
+
+/// **L'accord s'inscrit au registre tel qu'il a été donné** : la sienne pour écrire, les autres pour lire. Tout un document ne
+/// s'y donne pas, et rien ne s'écrit alors.
+#[test]
+fn canevas_648_les_membranes_s_inscrivent_comme_donnees() {
+    let (g, registre) = guichet();
+    let mut chez = accords::Chez::neuf("doc".into(), ("t".into(), "m".into()), vec!["n".into()])
+        .expect("du hasard");
+    chez.marque = "k7".into();
+    let mut neuf = Accord {
+        droits: Droits::Membrane(chez),
+        ..accord(&g, NOVA)
+    };
+    let inscrire = |a: &Accord, cle: &str| g.lock().expect("libre").inscrire_l_accord(a, cle);
+    inscrire(&neuf, "neuve").expect("au registre");
+    let tenu = registre.lock().expect("libre").registre();
+    let Etat::Vaut(reglages) = tenu.etat(&sha256(b"neuve")) else {
+        panic!("elle vaut")
+    };
+    let membranes = &reglages[0].1.membranes;
+    let dits: Vec<(&str, bool)> = (membranes.iter())
+        .map(|p| (p.membrane.as_str(), p.ecrire))
+        .collect();
+    assert_eq!(dits, [("m", true), ("n", false)]);
+    neuf.droits = Droits::partout(true);
+    assert!(inscrire(&neuf, "tout").is_err());
+    assert_eq!(vaut(&g, "tout"), Cle::Refusee);
 }

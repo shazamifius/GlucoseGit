@@ -57,6 +57,8 @@ pub(super) struct Relais {
     pub salle_fermee: AtomicBool,
     /// Le relais d'avant a été remis : sa salle ne parle plus de registre.
     pub remis_en_arriere: AtomicBool,
+    /// Ces appareils sont éteints : aucune de leurs portes ne se relie.
+    eteints: Mutex<Vec<String>>,
 }
 
 impl Relais {
@@ -74,6 +76,7 @@ impl Relais {
             retenus: Mutex::default(),
             salle_fermee: AtomicBool::default(),
             remis_en_arriere: AtomicBool::default(),
+            eteints: Mutex::default(),
         });
         // Il s'arrête avec l'épreuve : le fil ne le tient pas.
         let la: Weak<Self> = Arc::downgrade(&relais);
@@ -105,6 +108,9 @@ impl Relais {
             }
             let (vers, a_passer) = mpsc::channel();
             let appareil = entete(&demande, "x-glucose-appareil: ");
+            if relais.eteints.lock().expect("libre").contains(&appareil) {
+                return;
+            }
             let rang = relais.accueillir(&chemin, appareil, vers);
             (chemin, a_passer, rang)
         };
@@ -202,18 +208,25 @@ impl Relais {
         prises.len() - 1
     }
 
-    /// La porte rendue passe à celui qui attend depuis le plus longtemps.
+    /// La porte rendue passe à celui qui attend depuis le plus longtemps ; prise, à qui la prend.
     fn changer_de_main(&self, rang: usize, m: &Json) {
-        if m.get("t").and_then(Json::as_str) != Some("rendre") {
-            return;
-        }
+        let rend = match m.get("t").and_then(Json::as_str) {
+            Some("rendre") => true,
+            Some("prendre") => false,
+            _ => return,
+        };
         let mut prises = self.prises.lock().expect("libre");
-        if !prises[rang].sert {
+        if rend && !prises[rang].sert {
             return;
         }
-        (prises[rang].sert, prises[rang].partie) = (false, true);
+        prises[rang].partie = rend;
         let chemin = prises[rang].chemin.clone();
-        let suivante = (prises.iter_mut()).find(|p| p.chemin == chemin && !p.partie);
+        let siennes = prises.iter_mut().filter(|p| p.chemin == chemin);
+        siennes.for_each(|p| p.sert = false);
+        let mut attendent = prises.iter_mut().enumerate();
+        let suivante = attendent
+            .find(|(i, p)| p.chemin == chemin && !p.partie && (rend || *i == rang))
+            .map(|(_, p)| p);
         let mut servait = self.servait.lock().expect("libre");
         servait.retain(|(c, _)| *c != chemin);
         if let Some(p) = suivante {
@@ -355,6 +368,18 @@ impl Relais {
 
     pub fn fermer(&self, chemin: &str, code: u16) {
         self.a_celles_de(chemin, false, || Vers::Fermer(code));
+    }
+
+    /// L'appareil qui répond s'éteint net, pour de bon.
+    pub fn eteindre_qui_sert(&self, chemin: &str) {
+        let prises = self.prises.lock().expect("libre");
+        let elle = prises.iter().find(|p| p.chemin == chemin && p.sert);
+        let elle = elle.expect("quelqu'un répond");
+        self.eteints
+            .lock()
+            .expect("libre")
+            .push(elle.appareil.clone());
+        let _ = elle.vers.send(Vers::Couper);
     }
 
     pub fn couper(&self, chemin: &str) {

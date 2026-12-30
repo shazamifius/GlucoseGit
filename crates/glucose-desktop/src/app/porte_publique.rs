@@ -33,6 +33,7 @@ mod tues;
 const COPIER: Reponse = Reponse::Choix(0);
 const VOIR_LES_IA: Reponse = Reponse::Choix(1);
 const FERMER_LA_PORTE: Reponse = Reponse::Choix(2);
+const LE_CANEVAS: Reponse = Reponse::Choix(3);
 /// **Le témoin** : une IA qui reprend après ce silence se dit une fois — pas à chaque geste.
 const SILENCE: Duration = Duration::from_secs(60);
 
@@ -127,6 +128,18 @@ impl GlucoseApp {
 
     /// La question de la porte, lue de la porte telle qu'elle est.
     fn la_question_de_la_porte(&self) -> Question {
+        let mut q = self.la_question_de_la_porte_d_ici();
+        // Avant la dernière, qui ne change rien.
+        if self.le_canevas_a_sa_porte() {
+            let rang = q.choix.len() - 1;
+            q.choix
+                .insert(rang, ("La porte de ce canevas…".into(), LE_CANEVAS));
+            q.texte = format!("{}\n\n{}", q.texte, self.qui_repond_au_canevas());
+        }
+        q
+    }
+
+    fn la_question_de_la_porte_d_ici(&self) -> Question {
         match &self.lancement.agents.publique {
             None => Question {
                 titre: "La porte aux IA publiques".into(),
@@ -202,6 +215,7 @@ impl GlucoseApp {
                     self.ecrire_presse_papiers(adresse);
                 }
             }
+            (_, LE_CANEVAS) => self.montrer_la_porte_du_canevas(""),
             (true, VOIR_LES_IA) => self.montrer_les_ia(),
             (true, FERMER_LA_PORTE) => self.fermer_la_porte_publique(),
             _ => {}
@@ -254,19 +268,13 @@ impl GlucoseApp {
             return;
         }
         let ici = self.ici();
-        let Some(l) = &self.lancement.agents.publique else {
-            return;
-        };
-        let a_poser = {
-            let mut g = l.guichet.lock().unwrap_or_else(PoisonError::into_inner);
-            g.autorisations
-                .iter_mut()
-                .find(|a| !a.posee && a.issue == Issue::Attente)
-                .map(|a| {
-                    a.posee = true;
-                    acces::EnCours::demande(a, ici)
-                })
-        };
+        let a_poser = self.guichets().find_map(|guichet| {
+            let mut g = guichet.lock().unwrap_or_else(PoisonError::into_inner);
+            let canevas = g.est_du_canevas();
+            let a = (g.autorisations.iter_mut()).find(|a| !a.posee && a.issue == Issue::Attente)?;
+            a.posee = true;
+            Some(acces::EnCours::demande(a, ici.clone(), canevas))
+        });
         if let Some(e) = a_poser {
             self.montrer_l_acces_demande(e);
         }

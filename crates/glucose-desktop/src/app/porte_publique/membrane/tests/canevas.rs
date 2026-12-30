@@ -3,13 +3,14 @@
 
 use super::*;
 use crate::agents::publique::lien::canevas::Tour;
-use crate::salle::lien::registre::Fraicheur;
+use crate::salle::lien::registre::{Fraicheur, Tenu};
 use glucose_core::hash::sha256;
 use glucose_core::salle::code::Code;
 use glucose_core::salle::registre::{Permis, Reglage};
 use relais::{Relais, Sait};
 use std::time::{Duration, Instant};
 
+mod ecran;
 mod porte;
 mod relais;
 
@@ -99,15 +100,36 @@ impl Scene {
     /// Une IA écrit dans « a », par cette porte, avec cette clé ; rend le statut.
     fn ecrit(&mut self, porte: &str, cle: &str, texte: &str) -> f64 {
         let n = self.demander_d_ecrire(porte, cle, texte);
+        self.la_reponse(porte, n).0
+    }
+
+    /// La réponse à cette demande : son statut, et ce qu'elle dit.
+    fn la_reponse(&mut self, porte: &str, n: usize) -> (f64, Json) {
         let (relais, porte) = (Arc::clone(&self.relais), porte.to_string());
-        let statut = move || {
+        let reponse = move || {
             let dits = relais.dits.lock().expect("libre");
             let sienne = |m: &Json| m.get("n").and_then(Json::as_f64) == Some(n as f64);
-            (dits.iter())
-                .find_map(|(c, m)| (*c == porte && sienne(m)).then(|| m.get("statut")?.as_f64())?)
+            let (_, m) = dits.iter().find(|(c, m)| *c == porte && sienne(m))?;
+            let corps = m.get("corps").and_then(Json::as_str).unwrap_or_default();
+            let dit = Json::lire(corps).unwrap_or(Json::objet([]));
+            Some((m.get("statut")?.as_f64()?, dit))
         };
-        self.jusqu_a("une réponse", |_| statut().is_some());
-        statut().expect("un statut")
+        self.jusqu_a("une réponse", |_| reponse().is_some());
+        reponse().expect("une réponse")
+    }
+
+    /// Une demande sans clé, par cette porte.
+    fn demander(&mut self, porte: &str, chemin: &str, corps: String) -> (f64, Json) {
+        self.n += 1;
+        let requete = Json::objet([
+            ("n", Json::Nombre(self.n as f64)),
+            ("methode", Json::from("POST")),
+            ("chemin", Json::from(chemin)),
+            ("entetes", Json::objet([])),
+            ("corps", Json::from(corps)),
+        ]);
+        self.relais.passer(porte, &requete.ecrire());
+        self.la_reponse(porte, self.n)
     }
 
     /// La demande part, sans attendre ; rend son numéro.
@@ -157,6 +179,11 @@ impl Scene {
             .as_ref()?
             .porte
             .tour()
+    }
+
+    fn registre(&self) -> std::sync::MutexGuard<'_, Tenu> {
+        let partage = self.porte.app.lancement.agents.partage.as_ref();
+        (partage.and_then(|cp| cp.lien.registre())).expect("un registre")
     }
 
     /// Nova reçoit du canevas la membrane « m ».

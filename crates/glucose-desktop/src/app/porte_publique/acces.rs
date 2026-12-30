@@ -34,8 +34,12 @@ pub(super) const PARTOUT: Reponse = Reponse::Choix(9);
 /// Pour qui l'on choisit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Pour {
-    /// Une IA qui demande la porte : sa demande au guichet, et le code de sa page.
-    Demande { demande: String, code: String },
+    /// Une IA qui demande la porte : sa demande au guichet, et le code de sa page ; celle de cet appareil, ou du canevas.
+    Demande {
+        demande: String,
+        code: String,
+        canevas: bool,
+    },
     /// Une IA qui l'a depuis avant, sur tout le document : ce que son accès permet.
     Avant { permis: String },
     /// Une IA qui a d'autres documents, et frappe dans celui-ci : ce que son accès permet déjà.
@@ -88,11 +92,12 @@ pub struct EnCours {
 
 impl EnCours {
     /// Une IA qui demande la porte.
-    pub(super) fn demande(a: &Autorisation, ici: Ici) -> Self {
+    pub(super) fn demande(a: &Autorisation, ici: Ici, canevas: bool) -> Self {
         Self {
             pour: Pour::Demande {
                 demande: a.demande.clone(),
                 code: a.code_affiche.clone(),
+                canevas,
             },
             client: a.client.clone(),
             ici,
@@ -152,6 +157,11 @@ impl EnCours {
             Etape::Avant => reponse == TOUT,
             Etape::Membranes(_) => false,
         }
+    }
+
+    /// Elle demande la porte de ce canevas, pas celle de cet appareil.
+    pub(super) fn du_canevas(&self) -> bool {
+        matches!(self.pour, Pour::Demande { canevas: true, .. })
     }
 
     /// Le nom dont elle signera.
@@ -238,7 +248,10 @@ impl GlucoseApp {
             e.client.hote,
             self.dire_annuler()
         ));
+        texte.extend(self.ce_que_vaut_un_acces_du_canevas(e));
         texte.extend(self.ce_qui_passe_d_une_ia_a_l_autre(e));
+        // Un accès du canevas n'ouvre que des membranes, et dure jusqu'à ce qu'un administrateur le reprenne.
+        let d_ici = demande && !e.du_canevas();
         let ou = match &e.ou {
             None => "à choisir…".to_string(),
             Some(Ou::Neuve) => "une membrane neuve".into(),
@@ -253,7 +266,7 @@ impl GlucoseApp {
             };
             rangees.push(("Ce qu'elle lit", LUES, lit));
         }
-        if demande {
+        if d_ici {
             rangees.push(("Jusqu'à quand", DUREE, en_mots(e.duree).into()));
         }
         let autoriser = match &e.ou {
@@ -264,7 +277,7 @@ impl GlucoseApp {
             }
         };
         let mut suite = vec![(autoriser, Reponse::Oui)];
-        if demande {
+        if d_ici {
             suite.push(("Tout le document…".into(), TOUT));
         }
         let sortir = if demande { "Refuser" } else { "Revenir" };
@@ -497,11 +510,15 @@ impl GlucoseApp {
         demande: &str,
         geste: impl FnOnce(&mut Autorisation) -> R,
     ) -> Option<R> {
-        let l = self.lancement.agents.publique.as_ref()?;
-        let mut g = l.guichet.lock().unwrap_or_else(PoisonError::into_inner);
-        let a = (g.autorisations.iter_mut())
-            .find(|a| a.demande == demande && a.issue == Issue::Attente)?;
-        Some(geste(a))
+        for guichet in self.guichets() {
+            let mut g = guichet.lock().unwrap_or_else(PoisonError::into_inner);
+            let elle = (g.autorisations.iter_mut())
+                .find(|a| a.demande == demande && a.issue == Issue::Attente);
+            if let Some(a) = elle {
+                return Some(geste(a));
+            }
+        }
+        None
     }
 
     /// La réponse part au guichet, où la page de l'IA la lira.

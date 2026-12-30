@@ -23,8 +23,8 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
-const RETOUR: &str = "https://claude.ai/api/mcp/auth_callback";
-const VERIFICATEUR: &str = "un-verificateur-pkce-de-plus-de-quarante-trois-signes-ici";
+pub(super) const RETOUR: &str = "https://claude.ai/api/mcp/auth_callback";
+pub(super) const VERIFICATEUR: &str = "un-verificateur-pkce-de-plus-de-quarante-trois-signes-ici";
 
 /// **Un faux relais** : il prend le WebSocket de Glucose, répond `pong` à `ping`, passe à Glucose
 /// les requêtes que l'épreuve lui confie et rend ses réponses — et dit ce qu'il a vu.
@@ -630,6 +630,7 @@ fn sur_tout(client: &Client) -> EnCours {
         pour: Pour::Demande {
             demande: String::new(),
             code: "123".into(),
+            canevas: false,
         },
         client: client.clone(),
         ici: Ici {

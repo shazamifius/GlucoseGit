@@ -30,6 +30,10 @@ fn ce_que_changer_fera(administre: bool) -> &'static str {
     }
 }
 
+/// Les accès vivent dans la salle qu'on quitte : l'on change les codes pour reprendre la main, ils ne suivent pas.
+const LES_IA: &str =
+    "\n\nLes IA de ce canevas perdent leur accès : redonne-le à celles qui doivent rester.";
+
 /// L'administrateur promet de fermer l'ancienne salle : sans lien avec elle, il ne le peut pas, et
 /// rien ne se fait à moitié.
 fn fermeture_impossible(administre: bool, etat: &EtatDuLien) -> bool {
@@ -44,7 +48,15 @@ impl GlucoseApp {
             (self.lancement.agents.partage.as_ref()).is_some_and(|cp| cp.code.peut_administrer());
         let question = Question {
             titre: "Collaborer › Changer les codes".into(),
-            texte: ce_que_changer_fera(administre).into(),
+            texte: format!(
+                "{}{}",
+                ce_que_changer_fera(administre),
+                if self.le_canevas_a_des_ia() {
+                    LES_IA
+                } else {
+                    ""
+                }
+            ),
             choix: vec![
                 ("Changer les codes".into(), CHANGER_VRAIMENT),
                 ("Retour".into(), RETOUR),

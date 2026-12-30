@@ -13,11 +13,11 @@
 use super::mots::message;
 use super::{Fil, Lien};
 use crate::agents::json::Json;
-use crate::persist::atomic::poser_un_secret_d_un_bloc;
+use crate::persist::atomic::{copier_d_un_bloc, poser_un_secret_d_un_bloc};
 use crate::plateforme::hasard;
 use crate::plateforme::websocket::Canal;
 use glucose_core::salle::code::Code;
-use glucose_core::salle::registre::{ouvrir, sceller, Empreinte, Etat, Registre, Reglage};
+use glucose_core::salle::registre::{ouvrir, sceller, Empreinte, Registre, Reglage};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -47,6 +47,24 @@ pub enum Fraicheur {
     SansRegistre,
     /// Tout ce que la salle en garde est ici.
     AJour,
+}
+
+/// **Ce qu'on a pu en lire.**
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lecture {
+    Entiere,
+    /// Une ligne de cet appareil ne s'ouvre pas, ou son fichier ne se lit pas : la salle, elle, a le sien.
+    IciAbimee,
+    /// Une entrée que la salle garde ne s'ouvre pas.
+    SalleAbimee,
+}
+
+/// **De quoi voir s'il a changé** sans le relire.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Repere {
+    entrees: usize,
+    lecture: Lecture,
+    connexion: u64,
 }
 
 /// **Le registre d'un canevas, tel que cet appareil le tient.**
@@ -105,21 +123,27 @@ impl Tenu {
         (self.fraicheur == Fraicheur::AJour).then_some(self.connexion)
     }
 
-    /// **De quoi voir s'il a changé** sans le relire : ses entrées ne font que s'ajouter, et chaque connexion a son numéro.
-    pub fn repere(&self) -> (usize, u64) {
-        (self.entrees.len() + self.illisibles.len(), self.connexion)
+    /// Ses entrées ne font que s'ajouter, et chaque connexion a son numéro.
+    pub fn repere(&self) -> Repere {
+        Repere {
+            entrees: self.entrees.len(),
+            lecture: self.lecture(),
+            connexion: self.connexion,
+        }
     }
 
-    /// Un accès au moins vaut-il encore ?
-    pub fn a_un_acces(&self) -> bool {
-        let r = self.registre();
-        r.cles().iter().any(|c| matches!(r.etat(c), Etat::Vaut(_)))
+    pub fn lecture(&self) -> Lecture {
+        match (self.abimee, self.disque_muet || !self.illisibles.is_empty()) {
+            (true, _) => Lecture::SalleAbimee,
+            (_, true) => Lecture::IciAbimee,
+            _ => Lecture::Entiere,
+        }
     }
 
     /// **Ce qu'on en sait ici** ; une entrée qui ne s'ouvre pas, d'où qu'elle vienne, ferme tout.
     pub fn registre(&self) -> Registre {
         let mut r = Self::de(self.entrees.values());
-        if self.abimee || self.disque_muet || !self.illisibles.is_empty() {
+        if self.lecture() != Lecture::Entiere {
             r.abimer();
         }
         r
@@ -188,7 +212,7 @@ impl Tenu {
         }
         self.disque_muet = false;
         for ligne in lignes {
-            if !self.une_ligne(ligne) {
+            if !self.une_ligne(ligne) && !self.entrees.contains_key(nom_de(ligne)) {
                 self.illisibles.insert(ligne.to_string());
             }
         }
@@ -220,6 +244,8 @@ impl Tenu {
             vue,
         };
         self.entrees.insert(nom.to_string(), gardee);
+        // **La ligne abîmée guérit** : ce nom est l'empreinte de ce qu'elle disait, et le voilà rendu en entier.
+        self.illisibles.retain(|ligne| nom_de(ligne) != nom);
         true
     }
 
@@ -242,6 +268,23 @@ impl Tenu {
         dossier
             .and_then(|()| poser_un_secret_d_un_bloc(fichier, texte.as_bytes()))
             .map_err(|e| format!("{} : {e}", fichier.display()))
+    }
+
+    /// **Repart de ce que la salle garde**, quand le fichier d'ici ne se lit plus en entier : il se met de côté, et un neuf reprend ce
+    /// qu'on en a pu lire et ce qu'elle a dit. Un changement fait hors ligne et jamais parti peut s'y perdre : c'est un clic.
+    pub fn repartir_de_la_salle(&mut self) -> Result<(), String> {
+        if self.fraicheur != Fraicheur::AJour {
+            return Err("ce canevas n'est pas joignable : réessaie une fois relié".into());
+        }
+        if let Some(fichier) = &self.fichier {
+            let a_cote = fichier.with_extension(format!("{EXTENSION}.abime"));
+            copier_d_un_bloc(fichier, &a_cote)
+                .and_then(|_| std::fs::remove_file(fichier))
+                .map_err(|e| format!("{} : {e}", fichier.display()))?;
+        }
+        self.illisibles.clear();
+        self.disque_muet = false;
+        self.garder()
     }
 
     /// La salle n'existe plus : ses accès non plus.
@@ -318,6 +361,11 @@ impl Tenu {
             })
             .collect()
     }
+}
+
+/// Le nom de l'entrée que cette ligne porte, qu'elle s'ouvre ou non.
+fn nom_de(ligne: &str) -> &str {
+    ligne.split(' ').next().unwrap_or_default()
 }
 
 /// « Donne-moi le registre après ce numéro. »

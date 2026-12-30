@@ -63,6 +63,7 @@ fn canevas_641_remplacee_pendant_un_envoi_se_lit_encore() {
         appareil: String::new(),
         signaux: Arc::default(),
         tour: Arc::new(Mutex::new(Tour::Inconnu)),
+        voulu: Arc::default(),
     };
     for (code, prise) in [(Some(REMPLACEE), true), (Some(1012), false), (None, false)] {
         // Pressé, il envoie un ping tout de suite.

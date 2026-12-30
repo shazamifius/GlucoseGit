@@ -23,6 +23,7 @@ impl Suite {
             | Suite::EmporterUnRideau(_)
             | Suite::Collaborer
             | Suite::PortePublique
+            | Suite::PorteDuCanevas(_)
             | Suite::Supprimer(_)
             | Suite::Script(_)
             | Suite::Plugin(_)

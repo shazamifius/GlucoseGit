@@ -181,12 +181,13 @@ pub fn traiter(r: &Requete, c: &Contexte<'_>) -> Reponse {
         .into();
     }
     let guichet = || c.guichet.lock().unwrap_or_else(PoisonError::into_inner);
-    // Un accès du canevas se donne dans Glucose, pas encore d'ici.
-    if r.sans_cle() && guichet().canevas.is_some() {
+    if r.sans_cle() && !guichet().peut_donner() {
         return Refus {
             statut: 503,
             code: "temporarily_unavailable",
-            description: "ce canevas ne donne pas d'accès par cette adresse pour l'instant".into(),
+            description:
+                "ce canevas ne peut pas donner d'accès pour l'instant : réessaie dans un moment"
+                    .into(),
         }
         .into();
     }
@@ -235,11 +236,14 @@ fn echanger(r: &Requete, c: &Contexte<'_>) -> Result<Json, Refus> {
     let form = formulaire(&r.corps);
     let mut g = c.guichet.lock().unwrap_or_else(PoisonError::into_inner);
     let (reponse, _) = oauth::echanger(&mut g, &form, c.adresses, Instant::now(), c.maintenant)?;
-    accords::enregistrer(c.fichier, &g.etat).map_err(|e| Refus {
-        statut: 500,
-        code: "server_error",
-        description: format!("l'accord ne s'enregistre pas : {e}"),
-    })?;
+    // Celui d'un canevas est déjà dans son registre.
+    if !g.est_du_canevas() {
+        accords::enregistrer(c.fichier, &g.etat).map_err(|e| Refus {
+            statut: 500,
+            code: "server_error",
+            description: format!("l'accord ne s'enregistre pas : {e}"),
+        })?;
+    }
     // La boucle redessine sa liste des IA qui ont la porte.
     c.boite.reveiller();
     Ok(reponse)

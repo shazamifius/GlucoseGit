@@ -11,6 +11,7 @@ impl Suite {
         let choisie = matches!(reponse, Reponse::Choix(_));
         match self {
             Suite::AccordPublic(e) => e.donne(reponse),
+            Suite::PorteDuCanevas(page) => page.donne(reponse),
             Suite::Agent(_) => oui || choisie,
             // Un rang pair autorise un agent remis à plus tard, un impair le refuse.
             Suite::OublierLesAgents => matches!(reponse, Reponse::Choix(n) if n % 2 == 0),

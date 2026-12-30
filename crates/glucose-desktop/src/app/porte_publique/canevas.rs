@@ -1,19 +1,25 @@
 //! **La porte du canevas, vue de la boucle** (PORTE-CANEVAS-1, fiche 641) : quand elle s'ouvre, ce que son guichet peut servir, et
 //! comment elle se rend. Le fil et le relais : [`lien::canevas`] ; les accès : [`crate::agents::publique::canevas`].
 //!
-//! Elle s'ouvre avec le canevas, si on l'administre, que sa salle sait tenir un registre, et qu'un accès au moins y vaut. Elle se
-//! rend avec lui : c'est le partage qui la porte ([`crate::app::collaborer::CanevasPartage`]).
+//! Elle s'ouvre avec le canevas, si on l'administre, que sa salle sait tenir un registre, et qu'un accès au moins y vaut, ou que
+//! l'utilisateur vient de copier son adresse pour en donner un ([`fenetre`]). Elle se rend avec lui : c'est le partage qui la porte ([`crate::app::collaborer::CanevasPartage`]).
 
 use crate::agents::publique::accords::Droits;
 use crate::agents::publique::canevas::Cle;
 use crate::agents::publique::lien::canevas::{self as fil, Ouverture, Porte, Tour};
-#[cfg(test)]
 use crate::agents::publique::oauth::Guichet;
 use crate::app::GlucoseApp;
 use crate::plateforme::politique::{coupe, Sortie};
-use crate::salle::lien::registre::Fraicheur;
+use crate::salle::lien::registre::{Fraicheur, Repere};
 use glucose_core::store::enclos::Acces;
-use std::sync::PoisonError;
+use std::sync::{Arc, Mutex, PoisonError};
+
+pub mod fenetre;
+pub(super) mod ias;
+mod mots;
+pub mod reglages;
+
+use ias::Ia;
 
 /// Une IA dont l'accès ne peut pas se vérifier maintenant. Rien de ce que l'appel voulait n'est fait.
 const PAS_A_JOUR: &str =
@@ -23,8 +29,14 @@ const PAS_A_JOUR: &str =
 #[derive(Default)]
 pub(crate) struct SaPorte {
     porte: Option<Porte>,
-    /// Un accès y vaut-il ? Tel que le registre le disait à ce repère : il ne se relit que s'il a changé.
-    vu: Option<((usize, u64), bool)>,
+    /// Ses IA, telles que le registre les disait à ce repère : il ne se relit que s'il a changé.
+    vu: Option<Repere>,
+    ias: Vec<Ia>,
+    /// L'adresse est copiée, et aucun accès n'existe encore : la porte s'ouvre pour qu'on puisse en demander un.
+    pub(super) demandee: bool,
+    /// La salle a dit tout son registre, une fois au moins ; ou bien elle n'en tient pas, et ce canevas n'a pas de porte à lui.
+    registre_vu: bool,
+    sans_registre: bool,
 }
 
 impl SaPorte {
@@ -35,13 +47,11 @@ impl SaPorte {
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn guichet(&self) -> Option<std::sync::Arc<std::sync::Mutex<Guichet>>> {
+    pub(crate) fn guichet(&self) -> Option<Arc<Mutex<Guichet>>> {
         self.porte.as_ref().map(|p| p.guichet.clone())
     }
 
     /// Qui répond aux IA de ce canevas ; aucun, si sa porte n'est pas ouverte.
-    #[cfg(test)]
     pub(crate) fn tour(&self) -> Option<Tour> {
         self.porte.as_ref().map(Porte::tour)
     }
@@ -55,6 +65,10 @@ impl GlucoseApp {
         let connexion = partage.and_then(|cp| cp.lien.registre()?.connexion_a_jour());
         self.suivre_le_canevas_partage();
         self.suivre_la_porte_du_canevas(connexion);
+        // Ce qui vient de changer se montre à ce tour : rien ne promet qu'il y en ait un autre.
+        self.suivre_les_marques();
+        self.redire_la_porte();
+        self.redire_la_porte_du_canevas();
     }
 
     fn suivre_la_porte_du_canevas(&mut self, connexion: Option<u64>) {
@@ -64,7 +78,7 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        let Some((fraicheur, utile)) = ce_que_dit_le_registre(cp) else {
+        let Some((fraicheur, utile, croisee)) = ce_que_dit_le_registre(cp) else {
             return;
         };
         let tour = cp.porte.porte.as_ref().map(Porte::tour);
@@ -80,8 +94,11 @@ impl GlucoseApp {
         }
         if let Some(p) = &cp.porte.porte {
             let mut g = p.guichet.lock().unwrap_or_else(PoisonError::into_inner);
-            return g.contient(a_jour);
+            g.contient(a_jour);
+            drop(g);
+            return self.dire_les_reglages_croises(croisee);
         }
+        self.dire_les_reglages_croises(croisee);
         if !finie && utile && a_jour.is_some() && !une_autre_fenetre && !coupe(Sortie::IaDuNuage) {
             self.ouvrir_la_porte_du_canevas(a_jour);
         }
@@ -117,6 +134,36 @@ impl GlucoseApp {
         drop(g);
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
             cp.porte.porte = Some(porte);
+        }
+    }
+
+    /// **Les guichets ouverts** : celui de cet appareil, puis celui du canevas.
+    pub(super) fn guichets(&self) -> impl Iterator<Item = Arc<Mutex<Guichet>>> + use<> {
+        let agents = &self.lancement.agents;
+        let appareil = agents.publique.as_ref().map(|l| Arc::clone(&l.guichet));
+        let canevas = agents.partage.as_ref().and_then(|cp| cp.porte.guichet());
+        [appareil, canevas].into_iter().flatten()
+    }
+
+    /// Les IA que le registre de ce canevas connaît ; aucune, si on ne l'administre pas.
+    pub(super) fn les_ia_du_canevas(&self) -> &[Ia] {
+        let partage = self.lancement.agents.partage.as_ref();
+        let porte = partage
+            .map(|cp| &cp.porte)
+            .filter(|porte| !porte.sans_registre);
+        porte.map_or(&[], |porte| &porte.ias)
+    }
+
+    pub(crate) fn le_canevas_a_des_ia(&self) -> bool {
+        !self.les_ia_du_canevas().is_empty()
+    }
+
+    /// Deux administrateurs ont réglé la même IA sans se voir : elle n'a que ce que les deux permettent, et personne d'autre ne le dirait.
+    fn dire_les_reglages_croises(&mut self, croisee: Option<String>) {
+        if let Some(qui) = croisee {
+            self.dire_ce_qui_arrive_au_canevas(format!(
+                "Deux réglages se croisent pour {qui} : touche sa marque, sur sa membrane, pour choisir."
+            ));
         }
     }
 
@@ -166,18 +213,29 @@ impl GlucoseApp {
     }
 }
 
-/// Où en est le registre avec sa salle, et si un accès y vaut ; rien, si l'on n'administre pas ce canevas.
+/// Où en est le registre avec sa salle, si la porte sert à quelqu'un, et l'IA dont deux réglages viennent de se croiser ; rien, si
+/// l'on n'administre pas ce canevas.
 fn ce_que_dit_le_registre(
     cp: &mut crate::app::collaborer::CanevasPartage,
-) -> Option<(Fraicheur, bool)> {
+) -> Option<(Fraicheur, bool, Option<String>)> {
     let tenu = cp.lien.registre()?;
-    let repere = tenu.repere();
-    let utile = match cp.porte.vu {
-        Some((vu, utile)) if vu == repere => utile,
-        _ => tenu.a_un_acces(),
-    };
-    let fraicheur = tenu.fraicheur();
+    let (repere, fraicheur) = (tenu.repere(), tenu.fraicheur());
+    let neuves = (cp.porte.vu != Some(repere)).then(|| ias::lire(&tenu));
     drop(tenu);
-    cp.porte.vu = Some((repere, utile));
-    Some((fraicheur, utile))
+    let porte = &mut cp.porte;
+    let mut croisee = None;
+    if let Some(neuves) = neuves {
+        let deja = |ia: &Ia| (porte.ias.iter()).any(|a| a.cle == ia.cle && a.croisee());
+        let vient = neuves.iter().find(|ia| ia.croisee() && !deja(ia));
+        croisee = vient.map(Ia::signature);
+        (porte.vu, porte.ias) = (Some(repere), neuves);
+    }
+    let un_acces = porte.ias.iter().any(|ia| !ia.reglages.is_empty());
+    porte.demandee &= !un_acces;
+    match fraicheur {
+        Fraicheur::Attend => {}
+        Fraicheur::AJour => (porte.registre_vu, porte.sans_registre) = (true, false),
+        Fraicheur::SansRegistre => (porte.registre_vu, porte.sans_registre) = (false, true),
+    }
+    Some((fraicheur, un_acces || porte.demandee, croisee))
 }

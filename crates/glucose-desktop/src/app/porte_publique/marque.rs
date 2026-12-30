@@ -9,6 +9,7 @@ use crate::commandes::dire::selon_la_main;
 use crate::params::{MarqueDAcces, Pointer};
 use crate::renderer::acces::{largeur, placer, HAUTEUR};
 use crate::ui::question::{Question, Reponse, Suite};
+use glucose_core::salle::registre::Empreinte;
 use glucose_core::store::enclos::Poses;
 use glucose_core::types::Id;
 use std::sync::PoisonError;
@@ -16,10 +17,19 @@ use std::sync::PoisonError;
 /// « Montrer ce qu'elle a posé ».
 const MONTRER: Reponse = Reponse::Choix(0);
 
+/// D'où elle tient son accès.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Qui {
+    /// De la porte de cet appareil : son identité.
+    Appareil(String),
+    /// De ce canevas : sa clé.
+    Canevas(Empreinte),
+}
+
 /// Une IA, sur une membrane.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Marque {
-    client_id: String,
+    qui: Qui,
     tableau: Id,
     membrane: Id,
     texte: String,
@@ -46,6 +56,29 @@ impl GlucoseApp {
     }
 
     fn marques_d_a_present(&self) -> Vec<Marque> {
+        let mut marques = self.marques_de_l_appareil();
+        marques.extend(self.marques_du_canevas());
+        marques
+    }
+
+    /// Celles du canevas se montrent même quand un autre appareil répond : ce qu'on y dépose part chez elle quand même.
+    fn marques_du_canevas(&self) -> impl Iterator<Item = Marque> + '_ {
+        self.les_ia_du_canevas().iter().flat_map(|ia| {
+            let reglages = ia.reglages.iter().flat_map(|(_, r)| &r.membranes);
+            reglages.map(move |p| Marque {
+                qui: Qui::Canevas(ia.cle),
+                tableau: p.tableau.clone(),
+                membrane: p.membrane.clone(),
+                texte: match (ia.croisee(), p.ecrire) {
+                    (true, _) => format!("{} : deux réglages, à choisir", ia.hote()),
+                    (_, true) => format!("{} lit et écrit ici", ia.hote()),
+                    (_, false) => format!("{} lit ici", ia.hote()),
+                },
+            })
+        })
+    }
+
+    fn marques_de_l_appareil(&self) -> Vec<Marque> {
         let Some(l) = &self.lancement.agents.publique else {
             return Vec::new();
         };
@@ -64,7 +97,7 @@ impl GlucoseApp {
             .flat_map(|(a, chez)| {
                 let c = chez;
                 let marque = |membrane: &Id, fait: &str| Marque {
-                    client_id: a.client_id.clone(),
+                    qui: Qui::Appareil(a.client_id.clone()),
                     tableau: c.tableau.clone(),
                     membrane: membrane.clone(),
                     // L'adresse seule : le nom qu'elle se donne pourrait la cacher.
@@ -115,7 +148,7 @@ impl GlucoseApp {
     }
 
     /// L'IA dont la marque est sous ce point.
-    pub(crate) fn marque_sous(&self, p: Pointer) -> Option<String> {
+    pub(crate) fn marque_sous(&self, p: Pointer) -> Option<Qui> {
         let sous = |m: &MarqueDAcces| {
             let (x, y, l, h) = m.place;
             p.x >= x && p.x < x + l && p.y >= y && p.y < y + h
@@ -124,13 +157,18 @@ impl GlucoseApp {
         // La dernière dessinée est au-dessus.
         (placees.iter().rev())
             .find(|(_, m)| sous(m))
-            .map(|(m, _)| m.client_id.clone())
+            .map(|(m, _)| m.qui.clone())
     }
 
     /// **Un clic sur une marque** demande s'il faut reprendre l'accès. Entrée le garde.
     pub(crate) fn cliquer_une_marque(&mut self, p: Pointer) -> bool {
-        let Some(client_id) = self.marque_sous(p) else {
-            return false;
+        let client_id = match self.marque_sous(p) {
+            None => return false,
+            Some(Qui::Canevas(cle)) => {
+                self.montrer_une_ia_du_canevas(&cle);
+                return true;
+            }
+            Some(Qui::Appareil(client_id)) => client_id,
         };
         let etat = self.etat_de_la_porte();
         let accord =
@@ -182,8 +220,6 @@ impl GlucoseApp {
         }
     }
 
-    /// **Choisit ce que cette IA a posé** sur ce tableau, et l'amène sous les yeux. Rien ne s'efface : la main
-    /// décide, et `Ctrl+Z` marche comme pour toute sélection.
     fn montrer_ce_qu_elle_a_pose(&mut self, client_id: &str) {
         let etat = self.etat_de_la_porte().ok();
         let accord = etat
@@ -192,8 +228,14 @@ impl GlucoseApp {
         let Some(signature) = accord.map(|a| a.signature()) else {
             return;
         };
+        self.montrer_ce_qu_a_pose(&signature);
+    }
+
+    /// **Choisit ce que cette IA a posé** sur ce tableau, et l'amène sous les yeux. Rien ne s'efface : la main
+    /// décide, et `Ctrl+Z` marche comme pour toute sélection.
+    pub(super) fn montrer_ce_qu_a_pose(&mut self, signature: &str) {
         let ici = self.store.project.active_board_id.clone();
-        let poses = self.store.poses_par(&signature, &ici);
+        let poses = self.store.poses_par(signature, &ici);
         self.store.clear_selection();
         for id in &poses.ici {
             match self.store.project.annotation(&ici, id).is_some() {

@@ -82,8 +82,8 @@
  {
   "nom": "638, le registre au fil — un fichier illisible passe pour vide",
   "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
-  "avant": "self.abimee || self.disque_muet ||",
-  "apres": "self.abimee ||",
+  "avant": "self.disque_muet || !self.illisibles.is_empty()",
+  "apres": "!self.illisibles.is_empty()",
   "cmd": [
    "cargo",
    "test",

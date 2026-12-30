@@ -197,8 +197,8 @@
  {
   "nom": "PORTE-CANEVAS-1 — la porte s'ouvre sans accès",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas.rs",
-  "avant": "        _ => tenu.a_un_acces(),",
-  "apres": "        _ => tenu.a_un_acces() || true,",
+  "avant": "    Some((fraicheur, un_acces || porte.demandee, croisee))",
+  "apres": "    Some((fraicheur, true, croisee))",
   "cmd": [
    "cargo",
    "test",
@@ -332,8 +332,8 @@
  {
   "nom": "PORTE-CANEVAS-1 — l'adresse du canevas inscrit",
   "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
-  "avant": "if r.sans_cle() && guichet().canevas.is_some() {",
-  "apres": "if false && r.sans_cle() && guichet().canevas.is_some() {",
+  "avant": "if r.sans_cle() && !guichet().peut_donner() {",
+  "apres": "if false && r.sans_cle() && !guichet().peut_donner() {",
   "cmd": [
    "cargo",
    "test",
@@ -341,7 +341,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "canevas_641_l_adresse"
+   "canevas_648_l_adresse"
   ]
  }
 ]

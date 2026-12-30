@@ -387,8 +387,8 @@
  {
   "nom": "PASSE-1 — ce que lit l'autre ne se dit pas",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/passe.rs",
-  "avant": "if passe(&autre, &elle) {",
-  "apres": "if passe(&autre, &elle) && false {",
+  "avant": "if passe(autre, elle) {",
+  "apres": "if passe(autre, elle) && false {",
   "cmd": [
    "cargo",
    "test",
@@ -402,8 +402,8 @@
  {
   "nom": "PASSE-1 — ce que lit celle-ci ne se dit pas",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/passe.rs",
-  "avant": "if passe(&elle, &autre) {",
-  "apres": "if passe(&elle, &autre) && false {",
+  "avant": "if passe(elle, autre) {",
+  "apres": "if passe(elle, autre) && false {",
   "cmd": [
    "cargo",
    "test",

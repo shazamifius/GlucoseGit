@@ -13,10 +13,10 @@
 //!   pas. Un `401` ferait jeter une clé qui est peut-être bonne ; l'IA attend.
 
 use super::accords::{Accord, Droits, Duree, Passage};
-use super::oauth::Guichet;
-use crate::salle::lien::registre::{Partage, Tenu};
-use glucose_core::hash::hex_of;
-use glucose_core::salle::registre::Etat;
+use super::oauth::{Guichet, Refus};
+use crate::salle::lien::registre::{Lecture, Partage, Tenu};
+use glucose_core::hash::{hex_of, sha256};
+use glucose_core::salle::registre::{Etat, Permis, Reglage};
 use glucose_core::store::enclos::Acces;
 use std::sync::PoisonError;
 
@@ -48,6 +48,45 @@ impl Guichet {
         g
     }
 
+    pub fn est_du_canevas(&self) -> bool {
+        self.canevas.is_some()
+    }
+
+    /// **Un accès peut-il se donner par ici, maintenant ?** Celui d'un canevas s'écrit dans son registre : s'il ne se lit pas en
+    /// entier, ou s'il n'est pas à jour de la salle, l'accès donné n'ouvrirait rien.
+    pub fn peut_donner(&self) -> bool {
+        self.canevas.as_ref().is_none_or(|c| {
+            let tenu = c.registre.lock().unwrap_or_else(PoisonError::into_inner);
+            let a_jour = c.contient.is_some() && c.contient == tenu.connexion_a_jour();
+            a_jour && tenu.lecture() == Lecture::Entiere
+        })
+    }
+
+    /// **L'accord neuf s'inscrit** là où ce guichet lit les siens. Dans un canevas, la même IA peut venir de deux administrateurs,
+    /// sous la même identité : l'accès de l'un ne chasse pas celui de l'autre.
+    pub(super) fn inscrire_l_accord(&mut self, accord: &Accord, cle: &str) -> Result<(), Refus> {
+        let Some(c) = &self.canevas else {
+            self.etat.accorder(accord.clone());
+            return Ok(());
+        };
+        let mut tenu = c.registre.lock().unwrap_or_else(PoisonError::into_inner);
+        let cle = sha256(cle.as_bytes());
+        let ecrit = reglage_de(accord).and_then(|r| tenu.regler(&cle, &r, &[]));
+        match ecrit {
+            None => Err(Refus {
+                statut: 500,
+                code: "server_error",
+                description: "cet accès ne tient pas dans le registre du canevas".into(),
+            }),
+            Some(Ok(())) => Ok(()),
+            // Il vaut ici, et part à la salle, qui le rendra.
+            Some(Err(e)) => {
+                crate::dire_erreur!("[Glucose] registre des accès : {e}");
+                Ok(())
+            }
+        }
+    }
+
     /// Ce document contient tout ce que la salle a dit par cette connexion ; aucune : il n'est pas à jour.
     pub fn contient(&mut self, connexion: Option<u64>) {
         if let Some(c) = &mut self.canevas {
@@ -74,6 +113,28 @@ impl Guichet {
                 .map_or(Cle::Refusee, |a| Cle::Vaut(Box::new(a.clone()))),
         }
     }
+}
+
+/// Ce que le registre garde d'un accord : une membrane où écrire, d'autres à lire. Tout le canevas ne s'y donne pas.
+fn reglage_de(a: &Accord) -> Option<Reglage> {
+    let Droits::Membrane(chez) = &a.droits else {
+        return None;
+    };
+    let permis = |membrane: &String, ecrire| Permis {
+        tableau: chez.tableau.clone(),
+        membrane: membrane.clone(),
+        ecrire,
+    };
+    let lues = chez.lues.iter().map(|m| permis(m, false));
+    Some(Reglage {
+        client_id: a.client_id.clone(),
+        nom: a.nom.clone(),
+        hote: a.hote.clone(),
+        depuis: a.depuis,
+        membranes: std::iter::once(permis(&chez.membrane, true))
+            .chain(lues)
+            .collect(),
+    })
 }
 
 fn selon_le_registre(tenu: &Tenu, contient: Option<u64>, empreinte: &str) -> Cle {

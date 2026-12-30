@@ -101,19 +101,18 @@ pub(super) fn a_redemande(fois: u32) -> String {
 impl GlucoseApp {
     /// **Les demandes d'une adresse qui se tait** se refusent dès qu'elles arrivent, même sous une question ouverte.
     pub(super) fn refuser_celles_qui_se_taisent(&mut self) {
-        let agents = &mut self.lancement.agents;
-        let Some(l) = &agents.publique else {
-            return;
-        };
-        let mut g = l.guichet.lock().unwrap_or_else(PoisonError::into_inner);
-        for a in &mut g.autorisations {
-            if a.posee || a.issue != Issue::Attente {
-                continue;
-            }
-            if let Some(rang) = agents.acces.tues.rang(&a.client.hote) {
-                a.issue = Issue::Refusee;
-                let tue = &mut agents.acces.tues.adresses[rang];
-                tue.redemandes = tue.redemandes.saturating_add(1);
+        for guichet in self.guichets() {
+            let tues = &mut self.lancement.agents.acces.tues;
+            let mut g = guichet.lock().unwrap_or_else(PoisonError::into_inner);
+            for a in &mut g.autorisations {
+                if a.posee || a.issue != Issue::Attente {
+                    continue;
+                }
+                if let Some(rang) = tues.rang(&a.client.hote) {
+                    a.issue = Issue::Refusee;
+                    let tue = &mut tues.adresses[rang];
+                    tue.redemandes = tue.redemandes.saturating_add(1);
+                }
             }
         }
     }

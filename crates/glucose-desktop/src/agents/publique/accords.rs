@@ -189,7 +189,7 @@ impl Accord {
 }
 
 /// « aujourd'hui », ou les mots de la maison pour un jour passé : « il y a 3 j ».
-fn le_jour(quand: u64, maintenant: u64) -> String {
+pub(crate) fn le_jour(quand: u64, maintenant: u64) -> String {
     match jours_entre(quand, maintenant) {
         0 => "aujourd'hui".to_string(),
         jours => il_y_a(jours as i64 * 86_400_000, 0),

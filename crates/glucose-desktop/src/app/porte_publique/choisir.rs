@@ -24,11 +24,11 @@ pub struct Liste {
 }
 
 /// Une membrane qu'on peut choisir : son tableau, elle, son titre, où elle est.
-struct Trouvee {
-    tableau: Id,
-    membrane: Id,
-    titre: String,
-    ou: String,
+pub(super) struct Trouvee {
+    pub(super) tableau: Id,
+    pub(super) membrane: Id,
+    pub(super) titre: String,
+    pub(super) ou: String,
 }
 
 impl GlucoseApp {
@@ -74,12 +74,22 @@ impl GlucoseApp {
             }
             _ => HashSet::new(),
         };
-        let cherche = pli(&liste.ecrit);
+        let parmi = liste.a_lire.then_some((&sien, &deja));
+        self.les_membranes_cherchees(parmi, &liste.ecrit)
+    }
+
+    /// **Celles qui répondent à ces mots** ; `parmi` : celles de ce tableau seulement, sauf ce qu'elle a déjà.
+    pub(super) fn les_membranes_cherchees(
+        &self,
+        parmi: Option<(&Id, &HashSet<Id>)>,
+        ecrit: &str,
+    ) -> Vec<Trouvee> {
+        let cherche = pli(ecrit);
         let mots: Vec<&str> = cherche.split_whitespace().collect();
         let mut trouvees = Vec::new();
         for (tableau, a) in self.store.toutes_les_membranes() {
             let ferme = self.store.montre_par_un_autre(tableau).is_some();
-            let ailleurs = liste.a_lire && (*tableau != sien || deja.contains(a.id()));
+            let ailleurs = parmi.is_some_and(|(t, deja)| tableau != t || deja.contains(a.id()));
             if ferme || ailleurs {
                 continue;
             }
@@ -179,6 +189,7 @@ impl GlucoseApp {
 
     /// **La liste suit son champ**, à chaque image : l'évidence revient sur la première.
     pub(crate) fn suivre_les_membranes_cherchees(&mut self) {
+        self.suivre_la_recherche_du_canevas();
         let Some((q, Suite::AccordPublic(e))) = &self.ui.question else {
             return;
         };

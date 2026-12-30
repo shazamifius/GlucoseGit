@@ -114,6 +114,9 @@ pub enum Famille {
     IaRefusee,
     /// Une membrane à donner à une IA.
     Membrane,
+    /// Une IA du canevas partagé, et l'un de ses réglages qui se sont croisés.
+    IaDuCanevas,
+    Reglage,
 }
 
 /// **Ce qu'une réponse déclenche** : la suite de la question, que
@@ -189,6 +192,8 @@ pub enum Suite {
     RetirerUneIa,
     /// **Où une IA du nuage travaille** : ce qu'on a déjà choisi pour elle (fiche 560).
     AccordPublic(Box<crate::app::porte_publique::acces::EnCours>),
+    /// La porte du canevas partagé, et l'accès de chacune de ses IA (fiche 648).
+    PorteDuCanevas(Box<crate::app::porte_publique::canevas::reglages::Page>),
     /// La marque d'une IA sur sa membrane, touchée : son identité.
     UnAcces(String),
     /// Lequel de ses documents reprendre à cette IA : ce qui les reconnaît, dans l'ordre des rangées.
