@@ -69,8 +69,7 @@ pub(super) fn draw_card_papier(
 
 /// **Le papier de la carte, prêt à se peindre** : sa forme à l'écran, pleine de sa couleur.
 pub(super) fn papier_de_la_carte(at: (f32, f32), layout: &CardLayout, card: &TextCard) -> Membrane {
-    let forme = forme_de_la_carte(at, (layout.width, layout.height), layout.radius);
-    Membrane::plein(forme, voile_de_la_carte(card), 1.0)
+    Membrane::plein(layout.forme(at), voile_de_la_carte(card), 1.0)
 }
 
 /// **La couleur du papier**, de 0 à 1 par canal, opaque. Le canevas la peint, le dessin vectoriel
@@ -78,6 +77,15 @@ pub(super) fn papier_de_la_carte(at: (f32, f32), layout: &CardLayout, card: &Tex
 pub(super) fn voile_de_la_carte(card: &TextCard) -> [f32; 3] {
     let (r, g, b) = card.fond;
     [r, g, b].map(|c| f32::from(c) / 255.0)
+}
+
+impl CardLayout {
+    /// **La seule forme de cette carte** (🐞 475) : son papier, son anneau et la bande qu'une frappe repeint la lisent
+    /// tous ici ; sa lueur et son dessin en vecteurs, par les mêmes nombres. Son rayon est celui qui se **voit** : une carte trop basse
+    /// pour ses coins les a plus petits, et ils grandissent avec elle.
+    pub(in crate::renderer) fn forme(&self, at: (f32, f32)) -> Arrondi {
+        forme_de_la_carte(at, (self.width, self.height), self.radius)
+    }
 }
 
 /// **La forme d'une carte à l'écran** : son rectangle aux coins de `rayon`, posé sur la grille

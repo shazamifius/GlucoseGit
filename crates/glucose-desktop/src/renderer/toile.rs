@@ -57,27 +57,23 @@ impl<'a, 'p> Toile<'a, 'p> {
             None => fill_crisp(self.pixmap, rect, couleur),
             Some(prises) => {
                 if let Some(r) = on_pixel_grid(rect) {
-                    let boite = (r.x(), r.y(), r.width(), r.height());
-                    noter(prises, (boite, 0.0), 0.0, couleur);
+                    let forme = Arrondi::nouveau(r.x(), r.y(), r.width(), r.height(), 0.0);
+                    noter(prises, forme, 0.0, couleur);
                 }
             }
         }
     }
 
-    /// Le trait d'un rectangle aux coins de `rayon`, centré sur son bord.
-    pub fn anneau(
-        &mut self,
-        (boite, rayon): ((f32, f32, f32, f32), f32),
-        epaisseur: f32,
-        couleur: Color,
-    ) {
+    /// Le trait d'une forme, centré sur son bord : la forme même que son fond remplit, jamais une autre qui lui ressemble.
+    pub fn anneau(&mut self, forme: Arrondi, epaisseur: f32, couleur: Color) {
         if let Some(prises) = self.prises {
-            return noter(prises, (boite, rayon), epaisseur / 2.0, couleur);
+            return noter(prises, forme, epaisseur / 2.0, couleur);
         }
-        let (x, y, w, h) = boite;
-        let chemin = if rayon > 0.0 {
+        let (x, y) = (forme.gauche, forme.haut);
+        let (w, h) = (forme.droite - x, forme.bas - y);
+        let chemin = if forme.rayon > 0.0 {
             let mut trace = PathBuilder::new();
-            super::push_rounded_rect(&mut trace, x, y, w, h, rayon);
+            super::push_rounded_rect(&mut trace, x, y, w, h, forme.rayon);
             trace.finish()
         } else {
             Rect::from_xywh(x, y, w, h).map(PathBuilder::from_rect)
@@ -97,18 +93,10 @@ impl<'a, 'p> Toile<'a, 'p> {
     }
 }
 
-fn noter(
-    prises: &Prises,
-    ((x, y, w, h), rayon): ((f32, f32, f32, f32), f32),
-    demi: f32,
-    couleur: Color,
-) {
+fn noter(prises: &Prises, forme: Arrondi, demi: f32, couleur: Color) {
     let c = couleur.premultiply();
     prises.borrow_mut().push(Primitive {
-        genre: Genre::Arrondi {
-            forme: Arrondi::nouveau(x, y, w, h, rayon),
-            demi,
-        },
+        genre: Genre::Arrondi { forme, demi },
         couleur: [c.red(), c.green(), c.blue(), c.alpha()],
         rogne: PARTOUT,
     });

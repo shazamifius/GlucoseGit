@@ -68,9 +68,8 @@ fn draw_card_ring(ctx: &Pass, mut toile: Toile, at: (f32, f32), layout: &CardLay
     // qu'un pixel, l'anti-crénelage l'estompe.
     let taille = (layout.width, layout.height);
     let part = crate::renderer::handles::part_des_ornements(ctx.scale, taille);
-    let boite = (at.0, at.1, taille.0, taille.1);
     let epaisseur = ctx.scale.screen(SELECTION_RING) * part;
-    toile.anneau((boite, layout.radius), epaisseur, ctx.theme.selection_frame);
+    toile.anneau(layout.forme(at), epaisseur, ctx.theme.selection_frame);
 }
 
 /// Le curseur d'édition, sur la ligne qui le porte.

@@ -122,8 +122,8 @@
  {
   "nom": "443 — les coins d'un cadre deviennent vifs",
   "fichier": "crates/glucose-desktop/src/renderer/toile.rs",
-  "avant": "forme: Arrondi::nouveau(x, y, w, h, rayon),",
-  "apres": "forme: Arrondi::nouveau(x, y, w, h, rayon * 0.0),",
+  "avant": "genre: Genre::Arrondi { forme, demi },",
+  "apres": "genre: Genre::Arrondi { forme: Arrondi { rayon: 0.0, ..forme }, demi },",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -142,8 +142,8 @@
  {
   "nom": "443 — le trait du cadre a deux fois son épaisseur",
   "fichier": "crates/glucose-desktop/src/renderer/toile.rs",
-  "avant": "(boite, rayon), epaisseur / 2.0, couleur",
-  "apres": "(boite, rayon), epaisseur, couleur",
+  "avant": "noter(prises, forme, epaisseur / 2.0, couleur)",
+  "apres": "noter(prises, forme, epaisseur, couleur)",
   "cmd": [
    "bash",
    "outils/borne.sh",

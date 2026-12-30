@@ -62,8 +62,8 @@
  {
   "nom": "185 A — l'ancien cadre du bas ne se repeint pas",
   "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
-  "avant": "        y0 = y0.min(carte + avant.height - avant.radius.max(avant.pad_y) - avant.border);",
-  "apres": "        y0 = y0.min(carte + avant.height);",
+  "avant": "        y0 = y0.min(carte + bas - avant.radius.max(avant.pad_y) - avant.border);",
+  "apres": "        y0 = y0.min(carte + bas);",
   "cmd": [
    "bash",
    "outils/borne.sh",

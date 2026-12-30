@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "475 — les coins du haut gardent l'ancien rayon",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "    if coins(&avant) != coins(&apres) {",
+  "apres": "    if coins(&avant) != coins(&apres) && false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_475"
+  ]
+ },
+ {
+  "nom": "475 — la bande compare le rayon demandé, pas celui qui se voit",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "l.forme((0.0, 0.0)).rayon.to_bits()",
+  "apres": "l.radius.to_bits()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_475"
+  ]
+ },
+ {
+  "nom": "475 — l'anneau a une autre forme que le fond",
+  "fichier": "crates/glucose-desktop/src/renderer/card/dessus.rs",
+  "avant": "toile.anneau(layout.forme(at), ",
+  "apres": "toile.anneau(layout.forme(at).dilate(3.0), ",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_475"
+  ]
+ },
+ {
+  "nom": "475 — le cadre neuf du bas ne se repeint pas",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "let bas = avant.height.min(apres.height);",
+  "apres": "let bas = avant.height;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_475"
+  ]
+ }
+]

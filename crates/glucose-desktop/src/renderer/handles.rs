@@ -11,6 +11,7 @@ use super::scale::WorldScale;
 use super::toile::Toile;
 use crate::portee::Portee;
 use crate::theme::Theme;
+use glucose_core::membrane_forme::Arrondi;
 use glucose_core::resize::Handle;
 use glucose_core::smart_align::AlignRect;
 use tiny_skia::{Paint, PathBuilder, PixmapMut, Rect, Stroke, Transform};
@@ -217,7 +218,8 @@ pub(super) fn dessiner_le_cadre_du_groupe(
     CADRES_DESSINES.with(|c| c.borrow_mut().push([ecran.0, ecran.1, ecran.2, ecran.3]));
     let scale = pass.echelle();
     let trait_ = scale.screen(1.0);
-    Toile::du_choix(pixmap, kit.prises).anneau((ecran, 0.0), trait_, kit.theme.selection_frame);
+    let forme = Arrondi::nouveau(ecran.0, ecran.1, ecran.2, ecran.3, 0.0);
+    Toile::du_choix(pixmap, kit.prises).anneau(forme, trait_, kit.theme.selection_frame);
     // Un groupe qui porte un nœud réduit se voit entouré, mais ne s'attrape pas par ses coins.
     if s_attrape {
         draw_resize_handles(

@@ -155,11 +155,17 @@ pub(super) fn bande(
         let rang = ligne.saturating_sub(f.premiere);
         carte + apres.pad_y + rang as f32 * apres.line_height
     };
-    // Le haut de la première ligne changée. Quand la carte change de hauteur, son ancien cadre
-    // du bas se repeint aussi : ses coins arrondis remontent au-dessus de sa dernière ligne.
+    // Le haut de la première ligne changée. Quand la carte change de hauteur, ses deux cadres du bas se repeignent,
+    // l'ancien et le neuf : leurs coins arrondis remontent au-dessus de la dernière ligne.
     let mut y0 = haut_de(debut);
     if decale {
-        y0 = y0.min(carte + avant.height - avant.radius.max(avant.pad_y) - avant.border);
+        let bas = avant.height.min(apres.height);
+        y0 = y0.min(carte + bas - avant.radius.max(avant.pad_y) - avant.border);
+    }
+    // Une carte trop basse pour ses coins les a plus petits : qu'elle grandisse, et ceux du haut changent aussi (🐞 475).
+    let coins = |l: &CardLayout| l.forme((0.0, 0.0)).rayon.to_bits();
+    if coins(&avant) != coins(&apres) {
+        y0 = 0.0;
     }
     let y1 = match fin {
         0 => h,

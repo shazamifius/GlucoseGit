@@ -197,6 +197,41 @@ fn bug_185_la_texture_repeinte_en_partie_est_la_texture_entiere() {
     assert!(etroites >= 6);
 }
 
+/// **🐞 475 : un bloc court qui grandit garde un fond de la forme de son contour.** Trop bas pour ses coins, il les a plus
+/// petits ; une ligne de plus les agrandit, une de moins les réduit. Ceux du haut restaient de l'ancienne taille : le fond
+/// dépassait du ruban. À dix zooms et trois densités.
+#[test]
+fn bug_475_un_bloc_court_qui_grandit_change_ses_quatre_coins() {
+    let renderer = Renderer::new();
+    let kit = renderer.kit();
+    let mut du_haut = 0;
+    for zoom in [0.7, 0.9, 1.0, 1.2, 1.6, 2.0, 2.3, 3.0, 4.1, 6.0] {
+        for densite in [1.0, 1.5, 2.0] {
+            let vp = Viewport {
+                scale: zoom,
+                x: 20.5,
+                y: 10.25,
+            };
+            let regime = Regime::de((vp, densite), Regard::immobile(), (3000, 3000), 0.0);
+            let mut ancien = carte(&renderer, &regime, "bon");
+            let mut pixels = ancien.rendre(kit).expect("une texture");
+            for corps in ["bon\n", "bon\nb", "bon\nb\n\n\nc", "bon\nb\n", "bon", ""] {
+                let neuf = carte(&renderer, &regime, corps);
+                let rangees = bande(kit, &ancien, &neuf).expect("une frappe les sépare");
+                assert!(repeindre(kit, &ancien, &mut pixels, &neuf), "en partie");
+                let entiere = neuf.rendre(kit).expect("la texture entière");
+                assert!(
+                    pixels.data() == entiere.data(),
+                    "{corps:?} à {zoom} × {densite} : la bande {rangees:?} laisse un coin d'avant"
+                );
+                du_haut += usize::from(rangees.start == 0);
+                ancien = neuf;
+            }
+        }
+    }
+    assert!(du_haut >= 60, "aveugle : {du_haut} fois les coins du haut");
+}
+
 /// **Deux mises en page partagent leurs lignes de bord** : une lettre au milieu d'un long texte
 /// laisse en commun tout ce qui précède sa ligne, et tout ce qui suit son paragraphe.
 #[test]
