@@ -9,6 +9,9 @@ use crate::store::agents::Refus;
 use crate::store::enclos::{Acces, Ouvre, ICI};
 use crate::types::{Annotation, BoardImage};
 
+#[path = "participation_enclos_pas_tests.rs"]
+mod pas;
+
 const T: &str = "main";
 
 fn acces() -> Acces {
