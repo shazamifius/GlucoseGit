@@ -1,0 +1,30 @@
+[
+ {
+  "nom": "476 — l'installeur écrit de nouveau par-dessus l'ancien",
+  "fichier": "outils/installeur/glucose.nsi",
+  "avant": "  File \"/oname=glucose.exe.neuf\" \"${EXE}\"\n",
+  "apres": "  File \"/oname=glucose.exe\" \"${EXE}\"\n  CopyFiles /SILENT \"$INSTDIR\\glucose.exe\" \"${NEUF}\"\n",
+  "cmd": ["bash", "outils/installeur/essai_coupure.sh", "tue"]
+ },
+ {
+  "nom": "476 — renoncer ne range pas ce qui reste",
+  "fichier": "outils/installeur/glucose.nsi",
+  "avant": "Function .onInstFailed\n  Delete \"${NEUF}\"\n",
+  "apres": "Function .onInstFailed\n",
+  "cmd": ["bash", "outils/installeur/essai_coupure.sh", "plein"]
+ },
+ {
+  "nom": "476 — un remplacement refusé passe pour réussi",
+  "fichier": "outils/installeur/glucose.nsi",
+  "avant": "    ${Loop}\n  ${EndIf}\n  Abort\n",
+  "apres": "    ${Loop}\n  ${EndIf}\n",
+  "cmd": ["bash", "outils/installeur/essai_coupure.sh", "tenu"]
+ },
+ {
+  "nom": "476 — le Glucose d'avant ne repart pas",
+  "fichier": "outils/installeur/glucose.nsi",
+  "avant": "/SD IDOK\n  Call RelancerCeluiDAvant\n",
+  "apres": "/SD IDOK\n",
+  "cmd": ["bash", "outils/installeur/essai_coupure.sh", "montre"]
+ }
+]

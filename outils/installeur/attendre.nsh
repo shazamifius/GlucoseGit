@@ -13,8 +13,8 @@
 ; Et jamais au-delà de ${DELAI} secondes : un antivirus peut le tenir longtemps. $R1 dit alors qui le
 ; tient encore, et rien n'a été touché ; vide, le fichier est libre.
 ;
-; Sans Gestionnaire de redémarrage, rien n'est attendu : un fichier encore tenu se dit alors par
-; la question habituelle de NSIS, « Réessayer ».
+; Sans Gestionnaire de redémarrage, rien n'est attendu ici : c'est la pose qui attend, puis renonce
+; en le disant (glucose.nsi, PoserLeProgramme).
 ;
 ; Utilise $0 à $5, $8, $9, $R0, $R1 et $Depuis.
 

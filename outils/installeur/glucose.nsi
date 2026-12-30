@@ -90,6 +90,8 @@ Page custom MontrerLAttente
 
 LangString Accueil ${LANG_FRENCH} "Glucose s'installe pour toi seul, sans droits d'administrateur.$\r$\n$\r$\nGlucose peut envoyer un journal technique, sans rien de ce que tu écris. Il est éteint : Glucose te demandera au premier lancement, et rien ne part sans ton oui.$\r$\n$\r$\n$_CLICK"
 LangString Accueil ${LANG_ENGLISH} "Glucose installs for you only, without administrator rights.$\r$\n$\r$\nGlucose can send a technical log, with nothing of what you write. It is off: Glucose will ask you the first time it opens, and nothing is sent unless you say yes.$\r$\n$\r$\n$_CLICK"
+LangString PasPose ${LANG_FRENCH} "Windows n'a pas laissé poser le nouveau Glucose. Rien n'a changé : le Glucose d'avant, s'il y en avait un, est entier."
+LangString PasPose ${LANG_ENGLISH} "Windows did not let the new Glucose be installed. Nothing has changed: the previous Glucose, if there was one, is intact."
 LangString LienDuJournal ${LANG_FRENCH} "Ce que dit le journal technique"
 LangString LienDuJournal ${LANG_ENGLISH} "What the technical log says (in French)"
 
@@ -230,6 +232,10 @@ Function Reporter
     FileWriteUTF16LE $0 "$R1"
     FileClose $0
   ${EndIf}
+  Call RelancerCeluiDAvant
+FunctionEnd
+
+Function RelancerCeluiDAvant
   ${If} $Relancer == 1
     ${If} ${FileExists} "$INSTDIR\glucose.exe"
       Exec '"$INSTDIR\glucose.exe"'
@@ -237,6 +243,41 @@ Function Reporter
       Exec '"$LOCALAPPDATA\Glucose\glucose.exe"'
     ${EndIf}
   ${EndIf}
+FunctionEnd
+
+; Le nouveau programme s'écrit à côté de l'ancien, entier et forcé sur le disque, puis prend sa place d'un seul coup :
+; disque plein, installeur tué ou courant coupé, il reste toujours un Glucose entier (🐞 476). Écrit par-dessus, l'ancien
+; était détruit dès le premier octet. Un antivirus peut tenir l'un des deux un instant : la même attente qu'un Glucose ouvert.
+!define NEUF "$INSTDIR\glucose.exe.neuf"
+Function PoserLeProgramme
+  ClearErrors
+  File "/oname=glucose.exe.neuf" "${EXE}"
+  ${IfNot} ${Errors}
+    FileOpen $0 "${NEUF}" a
+    System::Call 'kernel32::FlushFileBuffers(p r0) i .r1'
+    FileClose $0
+    !insertmacro CompterLAttente
+    ${DoWhile} $1 != 0
+      ; MOVEFILE_REPLACE_EXISTING et MOVEFILE_WRITE_THROUGH.
+      System::Call 'kernel32::MoveFileExW(w "${NEUF}", w "$INSTDIR\glucose.exe", i 9) i .r2'
+      ${If} $2 != 0
+        Return
+      ${EndIf}
+      !insertmacro LireLAttente
+      ${If} $8 > ${DELAI}000
+        ${ExitDo}
+      ${EndIf}
+      Sleep 200
+    ${Loop}
+  ${EndIf}
+  Abort
+FunctionEnd
+
+; L'installation a échoué, quelle qu'en soit la raison : rien d'elle ne reste, elle le dit, et le Glucose d'avant repart.
+Function .onInstFailed
+  Delete "${NEUF}"
+  MessageBox MB_OK|MB_ICONSTOP "$(PasPose)" /SD IDOK
+  Call RelancerCeluiDAvant
 FunctionEnd
 
 ; Glucose Tauri s'installait dans le dossier même où Glucose Rust garde ses données. On retire
@@ -327,7 +368,7 @@ Section "Glucose"
   SetShellVarContext current
   Call AttendreLesGlucoseOuverts
   SetOutPath "$INSTDIR"
-  File "/oname=glucose.exe" "${EXE}"
+  Call PoserLeProgramme
   File "glucose.ico"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   Call RetirerGlucoseTauri

@@ -435,6 +435,10 @@ jobs:
       - name: La vie entière de Glucose sous Windows
         shell: pwsh
         run: ./outils/installeur/eprouver.ps1 -Tauri "$env:RUNNER_TEMP\tauri-setup.exe" -Installeur $env:INSTALLEUR_N -Version $env:VN -Serveur "$env:RUNNER_TEMP\serveur" -VersionSuivante $env:VN1
+      # Disque plein, installeur tué : l'ancien reste entier (fiche 645).
+      - name: Une installation coupée laisse le Glucose d'avant
+        shell: pwsh
+        run: ./outils/installeur/coupure.ps1 -Installeur $env:INSTALLEUR_N
       # Ce qu'une personne voit quand un programme tient encore Glucose : à regarder.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
