@@ -29,9 +29,11 @@ impl GlucoseApp {
     }
 
     /// **Où écrire ce qu'on va partager** sous ce nom : le dossier des partages, vidé de ce
-    /// qu'il gardait du partage d'avant.
+    /// qu'il gardait du partage d'avant — sauf si des copies s'y écrivent encore (🐞 497).
     pub(crate) fn a_partager(&self, nom: &str) -> PathBuf {
-        let _ = std::fs::remove_dir_all(&self.disque.partages);
+        if self.disque.sortie.is_none() {
+            let _ = std::fs::remove_dir_all(&self.disque.partages);
+        }
         // Un dossier qui ne se crée pas, l'écriture le dira : c'est elle qui rend compte.
         let _ = std::fs::create_dir_all(&self.disque.partages);
         self.disque.partages.join(nom)

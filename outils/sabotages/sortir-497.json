@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "🐞 497 — le second partage prend la place du premier",
+  "fichier": "crates/glucose-desktop/src/persist/documents/sortir.rs",
+  "avant": "if self.disque.sortie.is_some() {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortir_497"
+  ]
+ },
+ {
+  "nom": "🐞 497 — un export vide le dossier des copies en route",
+  "fichier": "crates/glucose-desktop/src/persist/partages.rs",
+  "avant": "if self.disque.sortie.is_none() {",
+  "apres": "if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortir_497"
+  ]
+ }
+]

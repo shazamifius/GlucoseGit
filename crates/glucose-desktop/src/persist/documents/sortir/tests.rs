@@ -116,3 +116,34 @@ fn sortir_503_une_copie_manquante_arrete_tout() {
     let dit = app.ui.toast_message().unwrap_or_default().to_string();
     assert!(dit.contains("« Parti »"), "{dit}");
 }
+
+/// **🐞 497 : deux partages de suite, et le premier part quand même.** Le second se refuse et le dit ; un export, pendant ce
+/// temps, ne vide pas le dossier où les copies s'écrivent.
+#[test]
+fn sortir_497_un_second_partage_n_efface_pas_le_premier() {
+    let (mut app, d, offerts) = telephone("sortir-deux");
+    let docs = ["Un", "Deux"].map(|n| d.join(format!("documents/{n}.glucose")));
+    for doc in &docs {
+        std::fs::write(doc, "mots").expect("écrit");
+    }
+    app.sortir_les_documents(&docs[..1]);
+    app.sortir_les_documents(&docs[1..]);
+    let dit = format!("{:?}", app.ui.question) + app.ui.toast_message().unwrap_or_default();
+    assert!(dit.contains("Des copies se préparent déjà"), "{dit}");
+    let copie = d.join("partages/Un.glucose");
+    while !copie.exists() {
+        std::thread::yield_now();
+    }
+    let export = app.a_partager("export.png");
+    assert_eq!(export, d.join("partages/export.png"));
+    attendre(&mut app);
+    assert_eq!(
+        *offerts.lock().expect("libre"),
+        [copie.display().to_string()]
+    );
+    assert_eq!(std::fs::read(&copie).expect("toujours là"), b"mots");
+    // Parti, le suivant part à son tour.
+    app.sortir_les_documents(&docs[1..]);
+    attendre(&mut app);
+    assert_eq!(offerts.lock().expect("libre").len(), 2);
+}
