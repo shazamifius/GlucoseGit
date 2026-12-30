@@ -30,8 +30,9 @@ fn app() -> GlucoseApp {
     app
 }
 
-/// La vue centrée sur `M`, à l'échelle `e` : à 3, `M` remplit tout le canevas.
+/// La main centre la vue sur `M`, à l'échelle `e` : à 3, `M` remplit tout le canevas. Comme tout geste, elle arrête le vol.
 fn regarder_m(app: &mut GlucoseApp, e: f64) {
+    app.vol.poser();
     let b = app.store.project.active_board_id.clone();
     let bandeau = f64::from(app.ui.header_height());
     let centre_y = bandeau + (f64::from(ECRAN.1) - bandeau) / 2.0;
