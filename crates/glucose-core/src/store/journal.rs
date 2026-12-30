@@ -139,6 +139,7 @@ mod nommer;
 pub mod noms_morts;
 pub(in crate::store) mod portes_ouvertes;
 mod provenance;
+mod regrouper;
 pub mod reste_ici;
 pub(in crate::store) mod rideaux_par_id;
 mod signataires;
@@ -473,6 +474,10 @@ impl Journal {
             return false;
         };
         tx.fondre();
+        // La main écrit déjà un pas ; le geste d'une IA a pu se refaire nœud par nœud (🐞 529).
+        if self.main.est_un_agent() {
+            tx.regrouper_les_pas();
+        }
         if tx.is_empty() {
             return false;
         }

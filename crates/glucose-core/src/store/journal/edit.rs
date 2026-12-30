@@ -360,7 +360,7 @@ pub(crate) fn ranger(boards: &mut [Board], ordre: &[String]) -> bool {
 
 /// Ce qu'une translation emporte : les rangs des photos, des annotations, des dossiers, et les bouts
 /// de flèche.
-type Emporte<'a> = (&'a [u32], &'a [u32], &'a [u32], &'a [(u32, Bouts)]);
+pub(super) type Emporte<'a> = (&'a [u32], &'a [u32], &'a [u32], &'a [(u32, Bouts)]);
 
 /// Applique un déplacement aux rangs qu'il désigne (JRN-4).
 ///
@@ -372,7 +372,7 @@ type Emporte<'a> = (&'a [u32], &'a [u32], &'a [u32], &'a [(u32, Bouts)]);
 /// **Ce qui sortirait du monde s'arrête à son bord** (fiche 436) : une translation ne porte pas de
 /// boîte, rien ne peut donc la juger à la lecture. Un geste d'ici ne l'atteint jamais
 /// (`monde::borner_le_deplacement`) ; un geste abîmé, ou deux déplacements croisés dans une salle, si.
-fn appliquer_translation(
+pub(super) fn appliquer_translation(
     board: &mut Board,
     (dx, dy): (f64, f64),
     (images, annotations, folders, bouts): Emporte<'_>,

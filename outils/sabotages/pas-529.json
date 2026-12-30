@@ -1,0 +1,116 @@
+[
+ {
+  "nom": "529 — le geste d'une IA garde ses cases",
+  "fichier": "crates/glucose-core/src/store/journal.rs",
+  "avant": "if self.main.est_un_agent() {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "pas_529"
+  ]
+ },
+ {
+  "nom": "529 — le geste de la main se regroupe aussi",
+  "fichier": "crates/glucose-core/src/store/journal.rs",
+  "avant": "if self.main.est_un_agent() {",
+  "apres": "if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "pas_529"
+  ]
+ },
+ {
+  "nom": "529 — le retour ne se vérifie pas",
+  "fichier": "crates/glucose-core/src/store/journal/regrouper.rs",
+  "avant": "    aller && retour\n",
+  "apres": "    aller && (retour || true)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "pas_529"
+  ]
+ },
+ {
+  "nom": "529 — un pas traverse une pose ou un retrait",
+  "fichier": "crates/glucose-core/src/store/journal/regrouper.rs",
+  "avant": "                pas.clear();\n                vues.clear();\n",
+  "apres": "                vues.clear();\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "pas_529"
+  ]
+ },
+ {
+  "nom": "529 — une case revue remonte devant son changement",
+  "fichier": "crates/glucose-core/src/store/journal/regrouper.rs",
+  "avant": "if neuve { le_pas(&edit) }",
+  "apres": "if neuve || true { le_pas(&edit) }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "pas_529"
+  ]
+ },
+ {
+  "nom": "529 — le bout d'une flèche ne suit pas",
+  "fichier": "crates/glucose-core/src/store/journal/regrouper.rs",
+  "avant": "essais.push(((c - x2, d - y2), bouts(false, true)));",
+  "apres": "let _ = (c, d, x2, y2);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "pas_529"
+  ]
+ }
+]
