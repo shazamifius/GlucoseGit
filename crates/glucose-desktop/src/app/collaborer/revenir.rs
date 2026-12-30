@@ -84,6 +84,8 @@ impl GlucoseApp {
                 return false;
             }
         };
+        // Ce que disait la salle d'un autre document ne vaut rien pour celui-ci (686).
+        self.retirer_l_annonce();
         let qui = self.qui_je_suis(marque);
         let objets = std::sync::Arc::clone(&self.disque.objets);
         let mut cp = CanevasPartage::neuf(lien, code, qui, Entree::Revient, objets);

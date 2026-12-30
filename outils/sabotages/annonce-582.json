@@ -47,8 +47,8 @@
  {
   "nom": "582 annonce : quitté, le message reste",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
-  "avant": "false => self.attentes.annonce.take(),",
-  "apres": "false => None,",
+  "avant": "!attendu || a.reste(toast).is_zero()",
+  "apres": "attendu && a.reste(toast).is_zero()",
   "cmd": [
    "cargo",
    "test",
@@ -62,8 +62,8 @@
  {
   "nom": "582 annonce : les lettres de l'attente n'ont pas leur numéro",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
-  "avant": "annonce.n.max(dernier)",
-  "apres": "annonce.n.max(dernier * 0)",
+  "avant": "n.max(dernier)",
+  "apres": "n.max(dernier * 0)",
   "cmd": [
    "cargo",
    "test",

@@ -108,28 +108,32 @@ impl GlucoseApp {
         if (partage.and_then(|cp| cp.retour.as_mut())).is_some_and(|r| !r.est_relue(reveil)) {
             return;
         }
-        let toast = self.ui.current_toast.as_ref();
-        let pret = |a: &mut Annonce| a.reste(toast).is_zero();
         let attendu =
             (self.lancement.agents.partage.as_ref()).is_some_and(|cp| cp.entree == Entree::Revient);
-        let annonce = match attendu {
-            true => self.attentes.annonce.take_if(pret),
-            // Le document a été quitté entre les deux : le message part seul.
-            false => self.attentes.annonce.take(),
-        };
-        let Some(annonce) = annonce else {
+        let toast = self.ui.current_toast.as_ref();
+        let pret = |a: &&Annonce| !attendu || a.reste(toast).is_zero();
+        let Some(n) = self.attentes.annonce.as_ref().filter(pret).map(|a| a.n) else {
             return;
         };
-        if toast.is_some_and(|t| t.message == annonce.message) {
-            self.ui.current_toast = annonce.avant;
-            self.sonder();
-        }
+        self.retirer_l_annonce();
         if attendu {
             // Ce que les autres ont écrit pendant cette image est du retour aussi.
             let partage = self.lancement.agents.partage.as_ref();
             let retour = partage.and_then(|cp| cp.retour.as_ref());
             let dernier = retour.map_or(0, |r| r.dernier());
-            self.revenir_quand_la_salle_est_la(annonce.n.max(dernier));
+            self.revenir_quand_la_salle_est_la(n.max(dernier));
+        }
+    }
+
+    /// Le message part, et ce qu'il recouvrait revient.
+    pub(super) fn retirer_l_annonce(&mut self) {
+        let Some(annonce) = self.attentes.annonce.take() else {
+            return;
+        };
+        let toast = self.ui.current_toast.as_ref();
+        if toast.is_some_and(|t| t.message == annonce.message) {
+            self.ui.current_toast = annonce.avant;
+            self.sonder();
         }
     }
 

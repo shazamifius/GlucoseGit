@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "686 — un autre document hérite de l'annonce",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "        self.retirer_l_annonce();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_686"
+  ]
+ }
+]
