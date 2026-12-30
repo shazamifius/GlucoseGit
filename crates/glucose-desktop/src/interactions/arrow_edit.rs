@@ -11,9 +11,9 @@
 //! tire le tronçon là où on le veut d'un seul mouvement.
 //!
 //! Ce n'est pas une divergence gratuite, c'est DRAW-1 appliqué à un coude : l'objet naît
-//! sous la main, il suit la main, et le relâchement décide. Un clic sans mouvement laisse
-//! donc un coude au milieu du tronçon — ce que Glucose Tauri fait — et un glisser le pose
-//! où on voulait. Aucun mode, aucun modificateur.
+//! sous la main, il suit la main, et le relâchement décide. **Il ne naît qu'une fois la main
+//! partie** (fiche 654) : le milieu d'une flèche est aussi l'endroit où son texte se lit, et le
+//! double-clic qui venait l'écrire la pliait. Aucun mode, aucun modificateur.
 //!
 //! # Une flèche qui contourne (FLECHE-5)
 //!
@@ -57,6 +57,14 @@ pub fn rang_du_clic(
 use glucose_core::arrow::{self, ArrowHandle, Extremite, HandleKind};
 use glucose_core::hit_priority::pick_consts;
 
+/// Un coude qui naîtra si la main part : l'itinéraire à figer d'abord, et d'où elle est partie.
+#[derive(Debug, Clone)]
+pub struct CoudeANaitre {
+    depart: (f64, f64),
+    detour: Vec<(f64, f64)>,
+    milieu: (f64, f64),
+}
+
 /// Le coude qu'on tient sous la main.
 #[derive(Debug, Clone)]
 pub struct BendSession {
@@ -67,6 +75,8 @@ pub struct BendSession {
     /// L'itinéraire à figer en coudes au premier mouvement, si la flèche contournait sans
     /// coude (FLECHE-5) — vide sinon.
     pub a_figer: Vec<(f64, f64)>,
+    /// Le milieu d'un tronçon est pressé, et son coude pas encore né.
+    pub a_naitre: Option<CoudeANaitre>,
     /// Le bout qu'on tient, quand ce n'est pas un coude (BOUT-1).
     pub bout: Option<Extremite>,
     /// Le nœud auquel ce bout tenait quand on l'a pris.
@@ -141,11 +151,20 @@ impl GlucoseApp {
         // un clic bien plus ancien, sur tout autre chose.
         let cle = match handle.kind {
             HandleKind::Bend(index) => format!("bend:{arrow_id}:{index}"),
-            HandleKind::Midpoint(segment) => format!("mid:{arrow_id}:{segment}"),
+            // Le milieu est la flèche elle-même : le clic qui l'a choisie compte déjà.
+            HandleKind::Midpoint(_) => arrow_id.clone(),
             HandleKind::Extremite(bout) => format!("bout:{arrow_id}:{bout:?}"),
         };
         let rang = self.click_count_at(&cle);
         self.remember_click(cle, rang);
+        // Un double-clic au milieu écrit sur la flèche, comme partout ailleurs le long d'elle.
+        if rang > 1 && matches!(handle.kind, HandleKind::Midpoint(_)) {
+            let texte = self.editable_text_of(&arrow_id).unwrap_or_default();
+            self.start_text_edit(arrow_id, texte);
+            self.sonder();
+            return true;
+        }
+        let mut a_naitre = None;
 
         // Tout le geste — le figement éventuel, l'insertion ou le retrait, le glisser qui suit
         // — tient dans une seule entrée d'annulation.
@@ -163,9 +182,11 @@ impl GlucoseApp {
             // Une étape de détour ne se fige qu'au premier mouvement.
             HandleKind::Bend(index) => (index, detour, None),
             HandleKind::Midpoint(segment) => {
-                self.store.figer_arrow_route(&board, &arrow_id, &detour);
-                self.store
-                    .insert_arrow_bend(&board, &arrow_id, segment, handle.at);
+                a_naitre = Some(CoudeANaitre {
+                    depart: (wx, wy),
+                    detour,
+                    milieu: handle.at,
+                });
                 (segment, Vec::new(), None)
             }
             // Un bout ne change rien tant qu'il ne bouge pas : un clic le laisse où il est.
@@ -176,6 +197,7 @@ impl GlucoseApp {
             arrow_id,
             bend,
             a_figer,
+            a_naitre,
             bout,
             tenait,
         });
@@ -185,15 +207,28 @@ impl GlucoseApp {
 
     /// Le glisser en cours amène le coude sous le curseur.
     pub fn update_bend(&mut self, wx: f64, wy: f64) {
+        // Le tremblement d'un double-clic ne plie rien : la même tolérance que lui.
+        let tolerance = super::pick::DOUBLE_CLICK_SLOP_PX / self.zoom_logique();
         let Some(session) = self.bend_session.as_mut() else {
             return;
         };
+        let part = |c: &CoudeANaitre| (wx - c.depart.0).hypot(wy - c.depart.1) > tolerance;
+        if session.a_naitre.as_ref().is_some_and(|c| !part(c)) {
+            return;
+        }
+        let a_naitre = session.a_naitre.take();
         let a_figer = std::mem::take(&mut session.a_figer);
         let session = session.clone();
         let board = self.store.project.active_board_id.clone();
         if let Some(bout) = session.bout {
             self.suivre_le_bout(&session.arrow_id, bout, (wx, wy));
             return;
+        }
+        if let Some(c) = a_naitre {
+            self.store
+                .figer_arrow_route(&board, &session.arrow_id, &c.detour);
+            self.store
+                .insert_arrow_bend(&board, &session.arrow_id, session.bend, c.milieu);
         }
         self.store
             .figer_arrow_route(&board, &session.arrow_id, &a_figer);

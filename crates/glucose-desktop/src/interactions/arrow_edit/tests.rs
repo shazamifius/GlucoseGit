@@ -46,7 +46,15 @@ fn test_arrow_3_a_straight_arrow_offers_one_midpoint_and_no_bend() {
     assert_eq!(poignees[2].at, (400.0, 0.0), "son arrivée");
 }
 
-/// Appuyer sur un milieu y pose un coude **et** ouvre le glisser dessus.
+/// **Plie la flèche en son milieu, et y laisse le coude** : la main part, puis revient.
+fn plier(app: &mut GlucoseApp) {
+    app.begin_arrow_bend(200.0, 0.0);
+    app.update_bend(200.0, 40.0);
+    app.update_bend(200.0, 0.0);
+    app.finish_bend();
+}
+
+/// Tirer un milieu y pose un coude, tenu sous la main.
 ///
 /// C'est DRAW-1 appliqué à un coude : l'objet naît sous la main et la suit. Glucose Tauri
 /// demande de relâcher puis de reprendre ; ici un seul mouvement suffit.
@@ -55,8 +63,10 @@ fn test_arrow_3_pressing_a_midpoint_inserts_a_bend_and_grabs_it() {
     let mut app = app_avec_fleche();
     assert!(app.begin_arrow_bend(200.0, 0.0), "le clic est consommé");
 
-    assert_eq!(coudes(&app), vec![(200.0, 0.0)], "un coude au milieu");
-    assert!(app.bend_session.is_some(), "et il est tenu sous la main");
+    assert!(coudes(&app).is_empty(), "un appui ne plie pas encore");
+    assert!(app.bend_session.is_some(), "mais le geste est tenu");
+    app.update_bend(203.0, 3.0);
+    assert!(coudes(&app).is_empty(), "une main qui tremble non plus");
 
     app.update_bend(200.0, 120.0);
     assert_eq!(coudes(&app), vec![(200.0, 120.0)], "il suit la main");
@@ -113,8 +123,7 @@ fn test_arrow_3_a_bend_splits_the_segment_into_two_offers() {
 #[test]
 fn test_arrow_3_a_double_click_on_a_bend_removes_it() {
     let mut app = app_avec_fleche();
-    app.begin_arrow_bend(200.0, 0.0);
-    app.finish_bend();
+    plier(&mut app);
     assert_eq!(coudes(&app).len(), 1);
 
     // Premier clic du double : il reprend le coude.
@@ -136,8 +145,7 @@ fn test_arrow_3_a_double_click_on_a_bend_removes_it() {
 #[test]
 fn test_arrow_3_two_clicks_far_apart_in_time_do_not_remove_the_bend() {
     let mut app = app_avec_fleche();
-    app.begin_arrow_bend(200.0, 0.0);
-    app.finish_bend();
+    plier(&mut app);
 
     // Reculer l'origine du temps vieillit le clic précédent sans faire dormir le test.
     app.click_epoch -= std::time::Duration::from_secs(5);
@@ -175,8 +183,7 @@ fn test_arrow_3_an_unselected_arrow_offers_no_handle() {
 #[test]
 fn test_arrow_3_a_bend_wins_over_a_midpoint_that_touches_it() {
     let mut app = app_avec_fleche();
-    app.begin_arrow_bend(200.0, 0.0);
-    app.finish_bend();
+    plier(&mut app);
     app.click_epoch -= std::time::Duration::from_secs(5);
 
     app.begin_arrow_bend(200.0, 0.0);
@@ -290,8 +297,8 @@ fn test_fleche_un_coude_cree_se_reprend() {
 }
 
 /// **Un clic sur un losange n'est pas un re-clic** : on prend la flèche d'un clic tout près de
-/// son milieu, puis, plus lentement qu'un double-clic, on clique sur son losange sans bouger. Le
-/// coude naît, et la flèche **reste prise** : le cycle du clic (PICK-2) ne descend qu'au
+/// son milieu, puis, plus lentement qu'un double-clic, on clique sur son losange sans bouger. Rien ne
+/// se plie (fiche 654), et la flèche **reste prise** : le cycle du clic (PICK-2) ne descend qu'au
 /// relâchement d'un appui que l'arbitre a armé, et un appui pris par une poignée ne passe pas par
 /// lui. C'était ma première hypothèse sur « le coude qu'on ne peut pas déplacer » ; elle était
 /// fausse, et cette épreuve garde le scénario.
@@ -326,7 +333,7 @@ fn test_fleche_un_clic_sur_un_losange_n_est_pas_un_reclic() {
     assert_eq!(app.store.selected_annotation_ids.to_vec(), vec!["a"]);
     app.click_epoch -= std::time::Duration::from_millis(600);
     clic(&mut app, (200.0, 0.0));
-    assert_eq!(coudes(&app), vec![(200.0, 0.0)], "le coude est né");
+    assert!(coudes(&app).is_empty(), "un clic ne plie rien");
     assert_eq!(
         app.store.selected_annotation_ids.to_vec(),
         vec!["a"],
@@ -523,4 +530,36 @@ fn test_coude_1_le_clic_droit_sur_un_coude_le_propose_et_le_retire() {
     assert!(coudes(&app).is_empty(), "le coude est retiré");
     app.store.undo();
     assert_eq!(coudes(&app), vec![(200.0, 80.0)], "un seul Ctrl+Z le rend");
+}
+
+/// **Un double-clic au milieu d'une flèche écrit dessus** : c'est là que son texte se lit. Le losange du milieu prenait
+/// l'appui et ajoutait un coude. Un coude ne naît qu'au premier mouvement, comme une étape de détour se fige.
+#[test]
+fn fleche_651_un_double_clic_au_milieu_ecrit() {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    const ECRAN: (f32, f32) = (1440.0, 900.0);
+    for deja_choisie in [false, true] {
+        let mut app = GlucoseApp::new();
+        let board = app.store.project.active_board_id.clone();
+        if let Some(b) = app.store.active_board_mut() {
+            b.annotations.clear();
+            b.viewport.x = 300.0;
+            b.viewport.y = 400.0;
+        }
+        app.store
+            .add_annotation(&board, Annotation::arrow("a", 0.0, 0.0, 400.0, 0.0));
+        if !deja_choisie {
+            app.store.clear_selection();
+        }
+        app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));
+        for _ in 0..2 {
+            let (x, y) = app.store.viewport().vers_l_ecran((200.0, 0.0));
+            app.handle_cursor_moved(PhysicalPosition::new(x, y));
+            app.handle_mouse_down(MouseButton::Left, ECRAN.0, ECRAN.1);
+            app.handle_mouse_up(MouseButton::Left);
+        }
+        assert!(app.editing_session.is_some(), "on écrit ({deja_choisie})");
+        assert!(coudes(&app).is_empty(), "aucun coude ({deja_choisie})");
+    }
 }

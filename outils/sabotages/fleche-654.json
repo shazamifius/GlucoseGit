@@ -1,0 +1,48 @@
+[
+ {
+  "nom": "FLECHE 654 — un appui plie déjà",
+  "fichier": "crates/glucose-desktop/src/interactions/arrow_edit.rs",
+  "avant": "if session.a_naitre.as_ref().is_some_and(|c| !part(c)) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_651",
+   "arrow_3"
+  ]
+ },
+ {
+  "nom": "FLECHE 654 — le double-clic au milieu n'écrit plus",
+  "fichier": "crates/glucose-desktop/src/interactions/arrow_edit.rs",
+  "avant": "if rang > 1 && matches!(handle.kind, HandleKind::Midpoint(_)) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_651"
+  ]
+ },
+ {
+  "nom": "FLECHE 654 — le clic qui choisit la flèche ne compte plus",
+  "fichier": "crates/glucose-desktop/src/interactions/arrow_edit.rs",
+  "avant": "HandleKind::Midpoint(_) => arrow_id.clone(),",
+  "apres": "HandleKind::Midpoint(_) => format!(\"mid:{arrow_id}\"),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_651"
+  ]
+ }
+]

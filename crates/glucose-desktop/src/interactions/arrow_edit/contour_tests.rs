@@ -225,14 +225,17 @@ fn test_fleche_5_un_double_clic_retire_une_etape() {
     assert!(coudes(&app).is_empty(), "un seul Ctrl+Z");
 }
 
-/// **Un appui au milieu d'un tronçon du détour** fige l'itinéraire et y insère un coude, comme
-/// sur une flèche pliée à la main.
+/// **Tirer le milieu d'un tronçon du détour** fige l'itinéraire et y insère un coude, comme sur une
+/// flèche pliée à la main.
 #[test]
-fn test_fleche_5_un_appui_au_milieu_du_detour_insere_un_coude() {
+fn test_fleche_5_tirer_le_milieu_du_detour_insere_un_coude() {
     let mut app = application();
     let c = chemin(&app);
     let milieu = ((c[1].0 + c[2].0) / 2.0, (c[1].1 + c[2].1) / 2.0);
     assert!(app.begin_arrow_bend(milieu.0, milieu.1));
+    assert!(coudes(&app).is_empty(), "un appui ne fige rien");
+    app.update_bend(milieu.0 + 40.0, milieu.1);
+    app.update_bend(milieu.0, milieu.1);
     app.finish_bend();
     assert_eq!(coudes(&app), vec![c[1], milieu, c[2]]);
 }
