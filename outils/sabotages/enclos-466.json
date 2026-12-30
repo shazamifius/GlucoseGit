@@ -1,0 +1,50 @@
+[
+ {
+  "nom": "466 — la membrane ne grandit plus que vers le bas",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "            if neuf.contains_rect(ancien) {",
+  "apres": "            if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "enclos",
+   "bug_466"
+  ]
+ },
+ {
+  "nom": "466 — déplacée ou rétrécie, elle passe aussi",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "            if neuf.contains_rect(ancien) {",
+  "apres": "            if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "enclos",
+   "bug_466"
+  ]
+ },
+ {
+  "nom": "466 — un voisin avalé ne gêne plus",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "            false => !chez.contains(id) && overlaps(r, neuf) && !overlaps(r, ancien),",
+  "apres": "            false => false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "enclos",
+   "bug_466"
+  ]
+ }
+]

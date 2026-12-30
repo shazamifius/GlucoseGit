@@ -207,8 +207,8 @@ impl Store {
         permis.then_some(()).ok_or(Refus::PasPermis)
     }
 
-    /// **Sa membrane reste ce qu'elle est** — son titre, sa place, ses réglages. Seule sa taille suit ce
-    /// qu'elle porte, tant qu'elle ne touche à rien de neuf : un voisin avalé deviendrait lisible.
+    /// **Sa membrane reste ce qu'elle est** — son titre, sa place, ses réglages. Elle ne fait que grandir avec ce
+    /// qu'elle porte, de tous côtés, tant qu'elle ne touche à rien de neuf : un voisin avalé deviendrait lisible.
     fn juger_la_membrane(&self, acces: &Acces, avant: &Board) -> Result<(), Refus> {
         let ici = self.tableau_de(acces)?;
         let membrane = |b: &Board| b.annotation(&acces.membrane).cloned();
@@ -217,8 +217,16 @@ impl Store {
         };
         let (ancien, neuf) = (a.bounds(), b.bounds());
         if let (
-            Annotation::Membrane { width, height, .. },
             Annotation::Membrane {
+                x,
+                y,
+                width,
+                height,
+                ..
+            },
+            Annotation::Membrane {
+                x: gauche,
+                y: haut,
                 width: l,
                 height: h,
                 ..
@@ -226,6 +234,11 @@ impl Store {
         ) = (&a, &mut b)
         {
             (*l, *h) = (*width, *height);
+            // Grandie vers le haut ou la gauche, elle porte encore tout ce qu'elle portait : un nœud qui grandit y pousse ses
+            // voisins de tous côtés (🐞 466).
+            if neuf.contains_rect(ancien) {
+                (*gauche, *haut) = (*x, *y);
+            }
         }
         if a != b {
             return Err(Refus::PasPermis);

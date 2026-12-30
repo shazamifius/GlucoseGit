@@ -386,3 +386,56 @@ fn enclos_1_une_photo_se_voit_par_son_nom() {
     assert_eq!(voir("q"), Err("« q » n'est pas une photo ici".into()));
     assert_eq!(voir("zut"), Err("« zut » n'est pas une photo ici".into()));
 }
+
+/// **🐞 466 — sa membrane grandit de tous côtés.** Un texte posé pousse le voisin du dessous ou remonte au-dessus de lui : le coin
+/// de la membrane bouge alors, et c'était refusé, la place libre ou non. Elle garde ce qu'elle portait, et n'avale personne.
+#[test]
+fn bug_466_sa_membrane_grandit_aussi_vers_le_haut() {
+    for avale in [false, true] {
+        let mut app = GlucoseApp::new();
+        let s = &mut app.store;
+        s.active_board_mut()
+            .expect("un tableau")
+            .annotations
+            .clear();
+        s.add_annotation(T, Annotation::membrane("m", 0.0, 0.0, 2000.0, 1100.0));
+        s.add_annotation(T, Annotation::membrane("t", 60.0, 100.0, 700.0, 200.0));
+        s.add_annotation(T, Annotation::text("a", 60.0, 340.0, "Un mot."));
+        if avale {
+            s.add_annotation(T, Annotation::text("cache", 100.0, -150.0, SECRET));
+        }
+        let boite = |app: &GlucoseApp, id: &str| {
+            let noeud = app.store.project.annotation(T, id).expect(id);
+            noeud.bounds()
+        };
+        let (avant, frere) = (boite(&app, "m"), boite(&app, "a"));
+        let long = "Un mot de plus. ".repeat(125);
+        let a = Json::objet([
+            ("id", Json::from("n")),
+            ("texte", Json::from(long.as_str())),
+            ("dans", Json::from("t")),
+            ("largeur", Json::Nombre(600.0)),
+        ]);
+        let r = app.executer_dans_un_enclos(&acces(), &|_| Ok(acces()), "glucose_poser_texte", &a);
+        let apres = boite(&app, "m");
+        if avale {
+            let refus = r.expect_err("elle avalerait un voisin");
+            assert!(refus.contains("plus de place"), "{refus}");
+            assert_eq!(apres, avant, "refusé, rien ne bouge");
+            continue;
+        }
+        r.expect("la place est libre");
+        assert!(
+            apres.top < avant.top,
+            "aveugle : elle n'a pas grandi vers le haut"
+        );
+        assert!(apres.contains_rect(avant), "{avant:?} puis {apres:?}");
+        // Dehors, son texte porte un autre nom que celui qu'elle lui donne.
+        let pose = app.store.project.boards.iter().flat_map(|b| &b.annotations);
+        let pose = pose.filter(|n| n.own_text().is_some_and(|t| t.starts_with("Un mot de")));
+        let places: Vec<_> = pose.map(|n| n.bounds()).collect();
+        assert_eq!(places.len(), 1, "un seul texte posé");
+        assert!(apres.contains_rect(places[0]), "le texte y tient");
+        assert_eq!(boite(&app, "a"), frere, "le voisin n'a pas bougé");
+    }
+}
