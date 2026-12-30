@@ -15,7 +15,7 @@ mod rideaux;
 mod un_par_un;
 
 use super::images::ECART_D_UNE_COPIE;
-use super::journal::fusion_projet::{fondre_le_document, sans_ancetre};
+use super::journal::fusion_projet::{fondre_le_document, sans_ancetre, FusionDuDocument};
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Main, Slot};
@@ -150,12 +150,7 @@ impl Store {
             ecarts::oublier_les_ecarts(&mut ancetre, &self.project, &t)
         });
         let fusion = self.fondre_avec_les_rideaux(&ancetre, &la_bas);
-        let ecrits = (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1));
-        let partis = sans_mots_neufs(&ancetre, &self.project, &la_bas);
-        let noms = (fusion.conflits.iter())
-            .filter(|c| !partis.contains(c.as_str()))
-            .chain(ecrits.map(|c| &c.0));
-        let versions = versions_d_ici(&self.project, &noms.cloned().collect::<Vec<_>>());
+        let versions = self.ce_qui_se_pose_a_cote(&fusion, &ancetre, &la_bas);
         let a_cote = versions.iter().map(|v| v.1.nom().to_string()).collect();
         let vue = self.project.active_board_id.clone();
         let portes = super::participation::portes::portes_de(&self.project);
@@ -194,6 +189,28 @@ impl Store {
             de_l_absence,
             ecarts,
         })
+    }
+
+    /// Mes versions que la fusion n'a pas gardées, et dont les mots seraient perdus.
+    fn ce_qui_se_pose_a_cote(
+        &self,
+        fusion: &FusionDuDocument,
+        ancetre: &Project,
+        la_bas: &Project,
+    ) -> Vec<VersionDIci> {
+        let ecrits =
+            (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1) && self.dit_quelque_chose(&c.0));
+        let partis = sans_mots_neufs(ancetre, &self.project, la_bas);
+        let noms = (fusion.conflits.iter())
+            .filter(|c| !partis.contains(c.as_str()))
+            .chain(ecrits.map(|c| &c.0));
+        versions_d_ici(&self.project, &noms.cloned().collect::<Vec<_>>())
+    }
+
+    /// Ce nœud a-t-il des mots ici ? Vidé, sa version n'a rien à garder : posée à côté, elle serait un bloc vide (🐞 449).
+    fn dit_quelque_chose(&self, id: &str) -> bool {
+        let mut notes = self.project.boards.iter().filter_map(|b| b.annotation(id));
+        notes.any(|a| sont_neufs(&mots(a), &None))
     }
 
     /// **Un document qu'une version d'avant a tenu devient ce qu'elle aurait dû y lire** (🐞 385), et mes gestes restent par-dessus. Un

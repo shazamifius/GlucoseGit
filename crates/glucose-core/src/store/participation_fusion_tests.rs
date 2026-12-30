@@ -177,3 +177,11 @@ fn revenir_370_seul_un_texte_perdu_pose_un_double() {
         "une couleur perdue, sans double"
     );
 }
+
+/// **Un texte que j'ai vidé, qu'un autre a récrit** (🐞 449) : le sien reste, et aucun bloc vide ne se pose à côté.
+#[test]
+fn revenir_449_un_texte_vide_ne_pose_rien_a_cote() {
+    let vider =
+        |s: &mut Store, qui: &str| ecrire(s, if qui == "#60a5fa" { " " } else { "le sien" });
+    assert_eq!(revenir_croise(vider), 1, "aucun bloc vide");
+}
