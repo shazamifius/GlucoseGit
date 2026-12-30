@@ -373,7 +373,7 @@ impl Rythme {
     /// « attendue ». Or « attendue » se décidait au dernier moment : l'utilisateur quitte
     /// Glucose pour son navigateur, y reste onze secondes, glisse une image — et le dépôt, en
     /// lançant un décodage, rend l'image suivante « attendue ». Les onze secondes passées
-    /// dans le navigateur devenaient un gel de onze secondes, « attendre Windows », premier
+    /// dans le navigateur devenaient un gel de onze secondes, « attendre le systeme », premier
     /// du verdict à x310. C'est la dette de la fiche 24 § 7 — *un sommeil n'est pas un gel* —,
     /// et le constat du gel l'avait portée en tête.
     ///
@@ -382,7 +382,7 @@ impl Rythme {
     /// l'instant où elle paraît. Aucune constante : l'échéance est un fait que l'application
     /// connaît, puisque c'est elle qui la pose.
     ///
-    /// Et c'est ce qui rend « attendre Windows » décisif : une attente chez Windows **alors
+    /// Et c'est ce qui rend « attendre le systeme » décisif : une attente chez le système **alors
     /// qu'une image était due** veut dire que Windows tenait le fil de Glucose, et non que
     /// personne ne demandait rien.
     ///

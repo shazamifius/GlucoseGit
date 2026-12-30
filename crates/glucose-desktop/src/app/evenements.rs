@@ -198,7 +198,7 @@ impl ApplicationHandler for GlucoseApp {
             return;
         }
         // Tout le reste est du temps entre deux images, et il nous appartient. Sans cette
-        // marque il irait grossir « attendre Windows », qui porterait alors un gel que
+        // marque il irait grossir « attendre le systeme », qui porterait alors un gel que
         // Glucose s'infligerait lui-meme -- la forme exacte des quatre marques mal posees de
         // ce depot.
         let entree = std::time::Instant::now();
@@ -329,6 +329,9 @@ impl GlucoseApp {
         self.suivre_la_mise_a_jour();
         // Ce que les sélecteurs de fichiers ont rendu (DIAL-2).
         self.suivre_les_fichiers_choisis();
+        self.chronique
+            .entracte
+            .imputer(std::time::Instant::now(), Poste::Autres);
         self.suivre_les_autres();
 
         self.chronique

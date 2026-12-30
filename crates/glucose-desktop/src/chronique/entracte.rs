@@ -58,8 +58,12 @@ pub enum Poste {
     /// Nos gestionnaires d'événements : ce qu'un mouvement de souris, une touche ou un cran
     /// de molette nous coûte avant qu'une image ne soit demandée.
     Main,
-    /// Poser dans le document ce qu'un glisser-déposer a apporté — décodage compris.
+    /// Poser dans le document ce qu'un glisser-déposer a apporté — décodage compris —, et ce que les
+    /// autres fils ont fini : un export, un allègement, une mise à jour.
     Depot,
+    /// Ce qui vient des autres : l'appel d'une IA, un canevas partagé. Compté avec le dépôt, un appel qui figeait
+    /// l'image une demi-seconde se lisait « poser un depot » (🐞 481).
+    Autres,
     /// Le reste de `about_to_wait` : l'empreinte du processus, la chronique sauvée, le calcul
     /// du prochain réveil.
     Entretien,
@@ -67,7 +71,13 @@ pub enum Poste {
 
 impl Poste {
     /// Tous les postes, dans l'ordre de leur indice.
-    pub const TOUS: [Poste; 4] = [Poste::Systeme, Poste::Main, Poste::Depot, Poste::Entretien];
+    pub const TOUS: [Poste; 5] = [
+        Poste::Systeme,
+        Poste::Main,
+        Poste::Depot,
+        Poste::Autres,
+        Poste::Entretien,
+    ];
 
     /// Combien il y en a.
     pub const COMBIEN: usize = Self::TOUS.len();
@@ -78,19 +88,22 @@ impl Poste {
             Self::Systeme => 0,
             Self::Main => 1,
             Self::Depot => 2,
-            Self::Entretien => 3,
+            Self::Autres => 3,
+            Self::Entretien => 4,
         }
     }
 
     /// Ce que le rapport en dit, en français et sans jargon.
     ///
-    /// L'utilisateur ne sait pas ce qu'est une pompe de messages, et il l'a dit. « attendre
-    /// Windows » l'aide ; `message pump` ne lui apprend rien.
+    /// L'utilisateur ne sait pas ce qu'est une pompe de messages, et il l'a dit. « attendre le
+    /// systeme » l'aide ; `message pump` ne lui apprend rien. Son PC est sous Linux : le mot ne nomme
+    /// pas Windows.
     pub fn nom(self) -> &'static str {
         match self {
-            Self::Systeme => "attendre Windows",
+            Self::Systeme => "attendre le systeme",
             Self::Main => "ecouter la main",
             Self::Depot => "poser un depot",
+            Self::Autres => "servir les autres",
             Self::Entretien => "entretien",
         }
     }

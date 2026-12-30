@@ -75,7 +75,7 @@ fn test_le_temps_d_un_poste_ne_tombe_pas_dans_celui_d_a_cote() {
     );
     // **La preuve à l'envers.** Sans l'imputation au poste de la main, ces 744 ms seraient
     // restées dans `systeme` — l'entracte entier aurait la même durée, et le rapport aurait
-    // dit « attendre Windows 748 ms » sur un gel que Glucose s'inflige lui-même. C'est
+    // dit « attendre le systeme 748 ms » sur un gel que Glucose s'inflige lui-même. C'est
     // exactement la forme des quatre marques mal posées, et c'est ce que ce test interdit.
     assert_eq!(
         e.poste(Poste::Systeme).2,
@@ -226,7 +226,7 @@ fn test_chaque_poste_a_un_nom_et_un_indice_distincts() {
 ///
 /// C'est la session économe du 23/09 : l'utilisateur quitte Glucose pour son navigateur, y
 /// reste onze secondes, glisse une image. La première version rangeait les onze secondes en
-/// « attendre Windows » — premier du verdict à x310. L'image n'est devenue nécessaire qu'au
+/// « attendre le systeme » — premier du verdict à x310. L'image n'est devenue nécessaire qu'au
 /// dépôt ; seul ce qui suit l'échéance se range.
 #[test]
 fn test_une_pause_avant_un_depot_n_est_pas_un_gel() {
