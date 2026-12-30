@@ -2,8 +2,7 @@
 //! part, au lancement — jamais pendant qu'on dessine.
 //!
 //! Une session partie se retient dans un fichier à côté de l'accord ; une session que le serveur
-//! refuse super::accord::Accord;
-use aussi — la renvoyer à chaque lancement ne la ferait pas accepter. Un réseau absent, en
+//! refuse aussi — la renvoyer à chaque lancement ne la ferait pas accepter. Un réseau absent, en
 //! revanche, n'est qu'un report : on réessaiera à son retour (🐞 490), ou au lancement suivant.
 //!
 //! # Une longue session part toujours
@@ -20,6 +19,7 @@ use aussi — la renvoyer à chaque lancement ne la ferait pas accepter. Un rés
 //! envoyée**. Une version suivante la retente une fois — le serveur aura peut-être appris la
 //! ligne qui la faisait refuser, et il ignore ce qu'il a déjà reçu.
 
+use super::accord::Accord;
 use crate::plateforme::{politique::Sortie, Verbe};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};

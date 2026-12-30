@@ -63,12 +63,20 @@ fn bug_513_ce_qui_attendait_sous_un_oui_part_encore() {
     let mut t = Telemetrie::habiter_avec(d.to_path_buf(), Some(session(&d, 1)), None);
     t.repondre(true).expect("écrit");
     let mut suivante = Telemetrie::habiter_avec(d.to_path_buf(), Some(session(&d, 2)), None);
-    assert!(!envoyer_tout("http://127.0.0.1:9", &d, &Accord::charger(&d), None));
+    assert!(!envoyer_tout(
+        "http://127.0.0.1:9",
+        &d,
+        &Accord::charger(&d),
+        None
+    ));
     suivante.repondre(true).expect("écrit");
     let couvre = |n| Accord::charger(&d).couvre(&crate::boite_noire::fichiers::cle(n, 7));
     assert!(couvre(1) && couvre(2), "elles attendent toujours");
     suivante.repondre(false).expect("écrit");
     assert!(!couvre(1) && !couvre(2), "non");
     suivante.repondre(true).expect("écrit");
-    assert!(!couvre(1) && couvre(2), "la session en cours, pas celle d'avant");
+    assert!(
+        !couvre(1) && couvre(2),
+        "la session en cours, pas celle d'avant"
+    );
 }
