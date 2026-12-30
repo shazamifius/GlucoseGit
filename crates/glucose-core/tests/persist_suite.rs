@@ -302,6 +302,26 @@ fn test_un_document_v5_se_lit_encore_ses_images_non_retournees() {
     assert_eq!(remonte.project, relu.project);
 }
 
+/// **Un document au schéma 15, où chaque champ a une valeur à lui** : ce que Glucose sait dire aujourd'hui, et que le petit lecteur
+/// de `outils/format` relit d'après `FORMAT.md` seule. Les témoins d'avant s'arrêtent au 5 : un « dès 8 » ou un « dès 13 » faux
+/// dans la page ne se voyait pas.
+///
+/// `ESSAIS=1 cargo test -p glucose-core --test persist_suite riche_v15` l'écrit, une fois. Le jour où le format monte, il reste
+/// tel quel, comme les autres : un témoin ne se refait pas, on en ajoute un.
+#[test]
+fn test_riche_v15_est_ce_que_glucose_ecrit() {
+    let temoin = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/persist_fixture/riche-v15.glucose");
+    if std::env::var_os("ESSAIS").is_some() {
+        let octets = persist::encode(&rich_project(), &AssetStore::new(), SAVED_AT);
+        std::fs::write(&temoin, octets).expect("écrit");
+    }
+    let octets = std::fs::read(&temoin).expect("le témoin");
+    let relu = persist::decode(&octets).expect("un document v15 doit se lire");
+    assert_eq!(relu.manifest.document_version, 15, "le témoin est un v15");
+    assert_eq!(relu.project, rich_project(), "chaque champ revient");
+}
+
 /// Ce qu'un geste du témoin porte : ses cases, et ses storyboards au journal.
 fn cases_et_storyboards(
     geste: &persist::histoire::Geste,

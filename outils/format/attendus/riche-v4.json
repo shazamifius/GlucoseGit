@@ -1,0 +1,440 @@
+{
+ "document": {
+  "version": "2.0.0-essai",
+  "nom": "Projet d'essai — ÉÀÜ, 日本語, 🍬",
+  "tableaux": [
+   {
+    "id": "board-1",
+    "nom": "Canevas principal",
+    "images": [
+     {
+      "id": "img-1",
+      "membrane": "memb-1",
+      "reference": {
+       "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+       "type": "image/png",
+       "taille": 4096
+      },
+      "source": "asset:croquis.png",
+      "x": -120.5,
+      "y": 42.0,
+      "largeur": 320.0,
+      "hauteur": 180.0,
+      "rotation": -37.5,
+      "verrouillee": true,
+      "etiquettes": [
+       "référence",
+       "étape 1"
+      ],
+      "case": "slot-hero",
+      "adresse_web": "https://example.invalid/croquis.png",
+      "largeur_d_origine": 1920.0,
+      "hauteur_d_origine": 1080.0,
+      "video": false,
+      "recadrage": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "ajustement": "cover",
+      "domaines": [
+       {
+        "domaine": "dom-science",
+        "poids": 0.75
+       },
+       {
+        "domaine": "dom-art",
+        "poids": 0.25
+       }
+      ],
+      "miroir_de": "img-source",
+      "date": {
+       "debut": -3000,
+       "fin": -2500,
+       "nom": "Âge du bronze"
+      }
+     },
+     {
+      "id": "img-2",
+      "membrane": null,
+      "reference": {
+       "adresse": "asset:planche.jpg",
+       "sha256": null,
+       "taille": null
+      },
+      "source": "C:/photos/planche.jpg",
+      "x": 0.0,
+      "y": -0.0,
+      "largeur": 64.0,
+      "hauteur": 64.0,
+      "rotation": 0.0,
+      "verrouillee": false,
+      "etiquettes": [],
+      "case": null,
+      "adresse_web": null,
+      "largeur_d_origine": 64.0,
+      "hauteur_d_origine": 64.0,
+      "video": true,
+      "recadrage": [
+       0.125,
+       0.0,
+       0.0625,
+       0.25
+      ],
+      "ajustement": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null
+     }
+    ],
+    "annotations": [
+     {
+      "sorte": "texte",
+      "id": "ann-text-1",
+      "x": 12.25,
+      "y": -48.75,
+      "largeur": 260.0,
+      "hauteur": 48.0,
+      "texte": "# Titre\n- puce\n- deuxième puce ✦",
+      "corps": 15.5,
+      "couleur": "#38bdf8",
+      "curseur": 7,
+      "fichier": "notes/chapitre-1.md",
+      "membrane": "memb-1",
+      "domaines": [
+       {
+        "domaine": "dom-science",
+        "poids": 0.75
+       },
+       {
+        "domaine": "dom-art",
+        "poids": 0.25
+       }
+      ],
+      "miroir_de": "ann-text-origine",
+      "date": {
+       "debut": 1789,
+       "fin": 1799,
+       "nom": "Révolution"
+      }
+     },
+     {
+      "sorte": "postit",
+      "id": "ann-sticky-1",
+      "x": 300.0,
+      "y": 120.0,
+      "largeur": 180.0,
+      "hauteur": null,
+      "texte": "à relire",
+      "corps": null,
+      "couleur": "#0f172a",
+      "fond": "#fde047",
+      "curseur": null,
+      "operateur": 3,
+      "fichier": null,
+      "membrane": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null
+     },
+     {
+      "sorte": "fleche",
+      "id": "ann-arrow-1",
+      "x": 10.0,
+      "y": 20.0,
+      "x2": 410.0,
+      "y2": -220.5,
+      "texte": "influence directe",
+      "corps": 11.0,
+      "couleur": "#f472b6",
+      "forme": "curved",
+      "double": true,
+      "relation": 0,
+      "epaisseur": 2.5,
+      "points": [
+       {
+        "x": 100.0,
+        "y": 0.0
+       },
+       {
+        "x": 220.5,
+        "y": -110.25
+       }
+      ],
+      "origine": "ann-text-1",
+      "cible": "img-1",
+      "bloc_origine": "bloc-3",
+      "bloc_cible": "bloc-9",
+      "passage_origine": "3:17",
+      "passage_cible": [
+       {
+        "debut": 0,
+        "fin": 12,
+        "citation": "premier extrait",
+        "avant": "avant ",
+        "apres": null
+       },
+       {
+        "debut": 40,
+        "fin": 55,
+        "citation": "second extrait",
+        "avant": null,
+        "apres": " après"
+       }
+      ],
+      "texte_long": "Un paragraphe entier attaché à la flèche.",
+      "tableau_cible": "board-2",
+      "membrane": "memb-1",
+      "domaines": [
+       {
+        "domaine": "dom-science",
+        "poids": 0.75
+       },
+       {
+        "domaine": "dom-art",
+        "poids": 0.25
+       }
+      ],
+      "miroir_de": null,
+      "date": {
+       "debut": -44,
+       "fin": -44,
+       "nom": "Ides de mars"
+      }
+     },
+     {
+      "sorte": "membrane",
+      "id": "memb-1",
+      "x": -400.0,
+      "y": -300.0,
+      "largeur": 900.0,
+      "hauteur": 700.0,
+      "couleur": "#22d3ee",
+      "titre": "Chapitre I",
+      "etat": 2,
+      "rideaux": [
+       {
+        "id": "curtain-1",
+        "proprietaire": "user-7",
+        "nom": "Ada",
+        "couleur": "#a78bfa",
+        "visible": 1,
+        "modifiable": 1,
+        "replie": 0.15,
+        "deplie": 0.85,
+        "tableau": "board-2",
+        "notes": [
+         {
+          "id": "note-1",
+          "texte": "première remarque",
+          "cree": 1700000000000
+         },
+         {
+          "id": "note-2",
+          "texte": "seconde remarque",
+          "cree": 1700000001000
+         }
+        ],
+        "cree": 1699999999000
+       },
+       {
+        "id": "curtain-2",
+        "proprietaire": "user-8",
+        "nom": "Grace",
+        "couleur": "#34d399",
+        "visible": 0,
+        "modifiable": 0,
+        "replie": null,
+        "deplie": null,
+        "tableau": null,
+        "notes": [],
+        "cree": -1
+       }
+      ],
+      "membrane": null,
+      "domaines": [],
+      "miroir_de": "memb-origine",
+      "date": null
+     }
+    ],
+    "dossiers": [
+     {
+      "id": "folder-1",
+      "nom": "Références",
+      "couleur": "#f97316",
+      "x": 640.0,
+      "y": -128.0,
+      "largeur": 240.0,
+      "hauteur": 180.0,
+      "ouvre": "board-3",
+      "miroir_de": null,
+      "miroir_du_disque": null
+     },
+     {
+      "id": "folder-2",
+      "nom": "Disque local",
+      "couleur": "#888888",
+      "x": 0.0,
+      "y": 0.0,
+      "largeur": 200.0,
+      "hauteur": 150.0,
+      "ouvre": "board-4",
+      "miroir_de": "folder-1",
+      "miroir_du_disque": {
+       "dossier": "C:/Users/ada/Images",
+       "mode": "live",
+       "lu_le": 1770000000000,
+       "filtre": "*.png",
+       "sous_dossiers": true,
+       "ordre": 5,
+       "a_relire": true
+      }
+     }
+    ],
+    "panneaux": [
+     {
+      "id": "panel-1",
+      "rang": 3,
+      "description": "plan d'ouverture",
+      "x": 0.0,
+      "y": 0.0,
+      "largeur": 320.0,
+      "hauteur": 180.0,
+      "duree_ms": 3250,
+      "plan": 5,
+      "textes": [
+       "« Qui est là ? »",
+       "",
+       "pluie"
+      ]
+     }
+    ],
+    "zones": [
+     {
+      "case": "slot-hero",
+      "x": -50.0,
+      "y": -50.0,
+      "largeur": 400.0,
+      "hauteur": 300.0
+     }
+    ],
+    "camera": {
+     "x": -220.5,
+     "y": 77.25,
+     "echelle": 0.375
+    },
+    "signets": [
+     {
+      "nom": "détail",
+      "camera": {
+       "x": 640.0,
+       "y": -120.0,
+       "echelle": 3.0
+      }
+     },
+     {
+      "nom": "vue-large",
+      "camera": {
+       "x": 0.0,
+       "y": 0.0,
+       "echelle": 0.1
+      }
+     }
+    ],
+    "cree": 1699000000000,
+    "change": 1770000000000,
+    "storyboards": [
+     {
+      "format": 2,
+      "largeur": 320.0,
+      "colonnes": 3,
+      "ecart": 16.0,
+      "duree_ms": 1500,
+      "champs": [
+       "Dialogue",
+       "Caméra",
+       "Son",
+       "Lumière"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "board-2",
+    "nom": "Annexe",
+    "images": [],
+    "annotations": [],
+    "dossiers": [],
+    "panneaux": [],
+    "zones": [],
+    "camera": {
+     "x": 0.0,
+     "y": 0.0,
+     "echelle": 1.0
+    },
+    "signets": [],
+    "cree": 0,
+    "change": 0,
+    "storyboards": []
+   }
+  ],
+  "tableau_actif": "board-2",
+  "presets": [
+   {
+    "id": "preset-1",
+    "nom": "Planche contact",
+    "description": "trois zones",
+    "cases": [
+     {
+      "id": "slot-hero",
+      "nom": "Héros",
+      "couleur": "#ef4444",
+      "description": "image principale",
+      "rang": 0
+     },
+     {
+      "id": "slot-detail",
+      "nom": "Détail",
+      "couleur": "#3b82f6",
+      "description": "gros plan",
+      "rang": -1
+     }
+    ],
+    "fourni": true,
+    "cree": 1600000000000
+   }
+  ],
+  "domaines": [
+   {
+    "id": "dom-science",
+    "nom": "Science",
+    "couleur": "#22c55e",
+    "icone": "🔬",
+    "defini_le": 1
+   },
+   {
+    "id": "dom-art",
+    "nom": "Art",
+    "couleur": "#a855f7",
+    "icone": "🎨",
+    "defini_le": -1
+   }
+  ],
+  "adresse_de_partage": "wss://example.invalid/salle",
+  "adresse_des_images": "https://example.invalid/actifs",
+  "cree": -86400000,
+  "change": 1770000123456
+ },
+ "images": {},
+ "vu": {
+  "conteneur": 3,
+  "schéma de la base": 4,
+  "nom": "Projet d'essai — ÉÀÜ, 日本語, 🍬",
+  "écrit le": 1770000123456,
+  "entrées": {},
+  "octets de fin illisibles": 0,
+  "abîmé": [],
+  "auteurs": []
+ }
+}

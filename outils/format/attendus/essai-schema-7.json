@@ -1,0 +1,109 @@
+{
+ "document": {
+  "version": "1.0.0",
+  "nom": "Essai au schéma 7",
+  "tableaux": [
+   {
+    "id": "main",
+    "nom": "Canvas Principal",
+    "images": [
+     {
+      "id": "image-1",
+      "membrane": null,
+      "reference": null,
+      "source": "rouge.png",
+      "x": 100.0,
+      "y": 50.0,
+      "largeur": 160.0,
+      "hauteur": 120.0,
+      "rotation": 0.0,
+      "verrouillee": false,
+      "etiquettes": [],
+      "case": null,
+      "adresse_web": null,
+      "largeur_d_origine": 160.0,
+      "hauteur_d_origine": 120.0,
+      "video": true,
+      "recadrage": [
+       0.25,
+       0.0,
+       0.0,
+       0.5
+      ],
+      "ajustement": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null,
+      "retournee": false,
+      "joue_seule": true,
+      "gardee_a_cote": false
+     }
+    ],
+    "annotations": [],
+    "dossiers": [],
+    "panneaux": [
+     {
+      "id": "case-1",
+      "rang": 0,
+      "description": "",
+      "x": 300.0,
+      "y": 0.0,
+      "largeur": 235.0,
+      "hauteur": 100.0,
+      "duree_ms": 1500,
+      "plan": null,
+      "textes": [
+       "Bonjour",
+       "Elle entre"
+      ],
+      "storyboard": "planches"
+     }
+    ],
+    "zones": [],
+    "camera": {
+     "x": 0.0,
+     "y": 0.0,
+     "echelle": 1.0
+    },
+    "signets": [],
+    "cree": 0,
+    "change": 0,
+    "storyboards": [
+     {
+      "format": 2,
+      "largeur": 280.0,
+      "colonnes": 4,
+      "ecart": 24.0,
+      "duree_ms": 2000,
+      "champs": [
+       "Dialogue",
+       "Action",
+       "Notes"
+      ],
+      "id": "planches"
+     }
+    ]
+   }
+  ],
+  "tableau_actif": "main",
+  "presets": [],
+  "domaines": [],
+  "adresse_de_partage": null,
+  "adresse_des_images": null,
+  "cree": 0,
+  "change": 0
+ },
+ "images": {
+  "rouge.png": "68c41bb798155f8ad4c0280b6540e49f18457b263986fa6edbf58dc0821f3cb1"
+ },
+ "vu": {
+  "conteneur": 3,
+  "schéma de la base": 7,
+  "nom": "Essai au schéma 7",
+  "écrit le": 0,
+  "entrées": {},
+  "octets de fin illisibles": 0,
+  "abîmé": [],
+  "auteurs": []
+ }
+}

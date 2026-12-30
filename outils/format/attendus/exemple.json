@@ -1,0 +1,223 @@
+{
+ "document": {
+  "version": "1.0.0",
+  "nom": "Glucose Native",
+  "tableaux": [
+   {
+    "id": "main",
+    "nom": "Canvas Principal",
+    "images": [
+     {
+      "id": "img-paste-2",
+      "membrane": null,
+      "reference": null,
+      "source": "collee:1798083708830981381",
+      "x": 398.6363711120905,
+      "y": 200.569706132723,
+      "largeur": 80.0,
+      "hauteur": 60.0,
+      "rotation": 0.0,
+      "verrouillee": false,
+      "etiquettes": [],
+      "case": null,
+      "adresse_web": null,
+      "largeur_d_origine": 80.0,
+      "hauteur_d_origine": 60.0,
+      "video": false,
+      "recadrage": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "ajustement": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null,
+      "retournee": false
+     }
+    ],
+    "annotations": [
+     {
+      "sorte": "texte",
+      "id": "welcome-card",
+      "x": 0.0,
+      "y": 0.0,
+      "largeur": 470.0,
+      "hauteur": 267.20001220703125,
+      "texte": "# Bienvenue dans Glucose !\n\n- **Écrire** : `T` puis un clic\n- **Relier** : `A` puis glisser d'un nœud à l'autre\n- **Entourer** : `M` puis glisser autour\n- **Se déplacer** : la molette zoome, le clic droit maintenu déplace\n- **Retrouver** : `Ctrl+F`\n- **Revenir en arrière** : `Ctrl+Z`\n\nUn clic droit dans le vide ouvre le menu.\n\nTout se garde au fur et à mesure.",
+      "corps": null,
+      "couleur": null,
+      "curseur": null,
+      "fichier": null,
+      "membrane": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null,
+      "largeur_libre": true
+     },
+     {
+      "sorte": "membrane",
+      "id": "bulle",
+      "x": 0.0,
+      "y": 337.1335507429537,
+      "largeur": 900.0,
+      "hauteur": 420.00000000000006,
+      "couleur": "#3b82f6",
+      "titre": "L'eau",
+      "etat": 0,
+      "rideaux": [],
+      "membrane": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null
+     },
+     {
+      "sorte": "texte",
+      "id": "eau",
+      "x": 60.0,
+      "y": 560.0,
+      "largeur": 320.0,
+      "hauteur": 71.19999694824219,
+      "texte": "# L'eau\nLa molécule H₂O. Elle gèle à 0 °C.",
+      "corps": null,
+      "couleur": null,
+      "curseur": null,
+      "fichier": null,
+      "membrane": "bulle",
+      "domaines": [
+       {
+        "domaine": "physique@1798083707310",
+        "poids": 0.8
+       }
+      ],
+      "miroir_de": null,
+      "date": null,
+      "largeur_libre": false
+     },
+     {
+      "sorte": "texte",
+      "id": "glace",
+      "x": 500.0,
+      "y": 369.1335507429537,
+      "largeur": 320.0,
+      "hauteur": 71.19999694824219,
+      "texte": "La glace flotte : elle est moins dense que l'eau.",
+      "corps": null,
+      "couleur": null,
+      "curseur": null,
+      "fichier": null,
+      "membrane": "bulle",
+      "domaines": [],
+      "miroir_de": null,
+      "date": null,
+      "largeur_libre": false
+     },
+     {
+      "sorte": "fleche",
+      "id": "lien",
+      "x": 220.0,
+      "y": 595.5999984741211,
+      "x2": 500.0,
+      "y2": 369.1335507429537,
+      "texte": "refroidie",
+      "corps": null,
+      "couleur": null,
+      "forme": null,
+      "double": false,
+      "relation": 0,
+      "epaisseur": null,
+      "points": [],
+      "origine": "eau",
+      "cible": "glace",
+      "bloc_origine": null,
+      "bloc_cible": null,
+      "passage_origine": [
+       {
+        "debut": 28,
+        "fin": 48,
+        "citation": "Elle gèle à 0 °C.",
+        "avant": "# L'eau\nLa molécule H₂O. ",
+        "apres": ""
+       }
+      ],
+      "passage_cible": null,
+      "texte_long": null,
+      "tableau_cible": null,
+      "membrane": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null
+     },
+     {
+      "sorte": "texte",
+      "id": "apres",
+      "x": 0.0,
+      "y": 661.1999969482422,
+      "largeur": 240.0,
+      "hauteur": 51.599998474121094,
+      "texte": "Écrit après l'enregistrement",
+      "corps": null,
+      "couleur": null,
+      "curseur": null,
+      "fichier": null,
+      "membrane": "bulle",
+      "domaines": [],
+      "miroir_de": null,
+      "date": null
+     }
+    ],
+    "dossiers": [],
+    "panneaux": [],
+    "zones": [],
+    "camera": {
+     "x": 184.50003542871366,
+     "y": 138.12,
+     "echelle": 3.299999849239516
+    },
+    "signets": [],
+    "cree": 0,
+    "change": 0,
+    "storyboards": []
+   }
+  ],
+  "tableau_actif": "main",
+  "presets": [],
+  "domaines": [
+   {
+    "id": "physique@1798083707310",
+    "nom": "physique",
+    "couleur": "#60a5fa",
+    "icone": "PHY",
+    "defini_le": 1798083707310
+   }
+  ],
+  "adresse_de_partage": null,
+  "adresse_des_images": null,
+  "cree": 0,
+  "change": 0
+ },
+ "images": {
+  "collee:1798083708830981381": "ee6b9d469dba99bba06c325318f514d5c3a7dee0d13a3336b9a2c40ab338bc3a"
+ },
+ "vu": {
+  "conteneur": 4,
+  "schéma de la base": 9,
+  "nom": "Glucose Native",
+  "écrit le": 1798083691524,
+  "entrées": {
+   "6": 4,
+   "4": 2,
+   "129": 1,
+   "2": 11,
+   "3": 1,
+   "1": 1,
+   "5": 1
+  },
+  "octets de fin illisibles": 0,
+  "abîmé": [],
+  "auteurs": [
+   "IA le terminal"
+  ]
+ }
+}
