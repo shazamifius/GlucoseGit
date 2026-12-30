@@ -14,6 +14,8 @@
 //! descend ensuite (`dans`). La règle : « une IA doit savoir où se situe quoi » (VISION, 22/10).
 //! Les dossiers y sont depuis la fiche 133 : ils étaient invisibles à toute lecture.
 
+pub mod sections;
+
 use glucose_core::hash::{hex_of, sha256};
 use glucose_core::store::agents::{Decrit, Sorte};
 
@@ -41,6 +43,8 @@ pub struct Demande<'a> {
     pub niveau: Niveau,
     /// **Avec `ids`, leurs flèches** (MCP-FLECHES) : celles qui les touchent, et leur autre bout.
     pub fleches: bool,
+    /// Avec `ids`, la seule partie du texte dont le titre contient ces mots.
+    pub section: Option<&'a str>,
 }
 
 /// **Le niveau d'une lecture.**
@@ -55,6 +59,8 @@ pub enum Niveau {
     Plan,
     /// Les discussions, et qui a parlé en dernier dans chacune.
     Fils,
+    /// Les titres de chaque texte, et ce que pèse la partie sous chacun.
+    Titres,
 }
 
 impl Niveau {
@@ -65,8 +71,9 @@ impl Niveau {
             Some("complet") => Ok(Self::Complet),
             Some("plan") => Ok(Self::Plan),
             Some("fils") => Ok(Self::Fils),
+            Some("titres") => Ok(Self::Titres),
             Some(autre) => Err(format!(
-                "le niveau « {autre} » n'existe pas : sommaire, complet, plan ou fils"
+                "le niveau « {autre} » n'existe pas : sommaire, complet, plan, fils ou titres"
             )),
         }
     }
@@ -81,6 +88,10 @@ pub enum Rendu {
     Entier,
     /// La phrase qui contient ce qu'on cherche.
     Passage(String),
+    /// Ses titres, pas son texte.
+    Titres,
+    /// Les seules parties dont le titre contient ces mots.
+    Section(String),
 }
 
 // La phrase est l'unité, celle du texte lui-même, et la même loi sert `Ctrl+F` : elle vit dans le
@@ -104,7 +115,7 @@ pub fn choisir<'d>(decrits: &'d [Decrit], d: &Demande<'_>) -> Vec<(&'d Decrit, R
     if let Some(ids) = &d.ids {
         let demandes = pris
             .filter(|n| ids.contains(&n.id.as_str()))
-            .map(|n| (n, Rendu::Entier))
+            .map(|n| (n, rendu_choisi(d)))
             .collect();
         if d.fleches {
             return avec_leurs_fleches(decrits, ids, demandes);
@@ -121,9 +132,19 @@ pub fn choisir<'d>(decrits: &'d [Decrit], d: &Demande<'_>) -> Vec<(&'d Decrit, R
     }
     let rendu = || match d.niveau {
         Niveau::Complet => Rendu::Entier,
+        Niveau::Titres => Rendu::Titres,
         Niveau::Sommaire | Niveau::Plan | Niveau::Fils => Rendu::Sommaire,
     };
     pris.map(|n| (n, rendu())).collect()
+}
+
+/// Comment se rend un nœud demandé par son identifiant : en entier, ou ce qu'on en veut.
+fn rendu_choisi(d: &Demande<'_>) -> Rendu {
+    match (d.section, d.niveau) {
+        (Some(s), _) => Rendu::Section(s.to_string()),
+        (None, Niveau::Titres) => Rendu::Titres,
+        _ => Rendu::Entier,
+    }
 }
 
 /// **MCP-FLECHES — un nœud et ses flèches, d'une lecture** (fiche 178 :

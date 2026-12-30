@@ -74,6 +74,7 @@ fn le_sommaire_d_abord_puis_ce_qu_on_choisit() {
                 Niveau::Sommaire
             },
             fleches: false,
+            section: None,
         };
     let ids_de = |v: Vec<(&Decrit, Rendu)>| {
         v.into_iter()
@@ -155,6 +156,7 @@ fn domaine_ne_garde_que_ses_porteurs() {
         cherche,
         niveau: Niveau::Sommaire,
         fleches: false,
+        section: None,
     };
     let ids = |pris: Vec<(&Decrit, Rendu)>| -> Vec<String> {
         pris.into_iter().map(|(n, _)| n.id.clone()).collect()
@@ -198,6 +200,7 @@ fn mcp_fleches_un_noeud_et_ce_qu_il_designe() {
         cherche: None,
         niveau: Niveau::Sommaire,
         fleches,
+        section: None,
     };
     let rendus = |pris: Vec<(&Decrit, Rendu)>| -> Vec<(String, Rendu)> {
         pris.into_iter().map(|(n, r)| (n.id.clone(), r)).collect()

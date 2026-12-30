@@ -42,8 +42,8 @@
   {
     "nom": "🐞 49 — quoi de neuf : une bulle agrandie se dit « change »",
     "fichier": "crates/glucose-desktop/src/agents/executer/neuf.rs",
-    "avant": "(true, true) if n.textes[0] == n.textes[1] => \"retouche\"",
-    "apres": "(true, true) if n.textes[0] == n.textes[1] => \"change\"",
+    "avant": "(true, true) if self.textes[0] == self.textes[1] => \"retouche\"",
+    "apres": "(true, true) if self.textes[0] == self.textes[1] => \"change\"",
     "cmd": [
       "bash",
       "outils/borne.sh",

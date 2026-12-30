@@ -51,7 +51,9 @@ const OUTILS: &[(&str, &str, &str)] = &[
          la première phrase de son texte (debut), sa taille et son empreinte (qui change quand \
          le texte change), sans le texte entier. « ids » rend le texte entier de ces nœuds ; \
          « fleches » (avec « ids ») y ajoute chaque flèche qui touche ces nœuds et son autre bout — en \
-         entier ce qu'ils désignent, en sommaire ce qui pointe vers eux ; « cherche » rend la phrase \
+         entier ce qu'ils désignent, en sommaire ce qui pointe vers eux ; d'un long texte, niveau « titres » rend \
+         ses titres et la taille de chaque partie, et « section » (avec « ids ») la seule partie dont le titre \
+         contient ces mots ; « cherche » rend la phrase \
          (passage) de chaque nœud qui contient ces mots ; « dans » ne \
          garde qu'une membrane ; « domaine » ne garde que les nœuds qui le portent ; niveau \
          « complet » rend tous les textes ; niveau « plan » rend seulement les membranes et ce que \
@@ -62,7 +64,7 @@ const OUTILS: &[(&str, &str, &str)] = &[
          le document, ni la partie visible, ni les onglets, ni les domaines. Chaque nœud dit qui \
          l'a écrit (ecrit : par, les mains qui l'ont posé ou ont changé son texte, la première \
          d'abord ; le, la dernière fois) — le déplacer n'est pas l'écrire.",
-        r##"{"type":"object","properties":{"tableau":{"type":"string","description":"identifiant d'un tableau ; par défaut celui qu'il regarde"},"dans":{"type":"string","description":"identifiant d'une membrane"},"ids":{"type":"array","items":{"type":"string"},"description":"les nœuds à lire en entier"},"cherche":{"type":"string","description":"des mots à trouver dans les textes"},"domaine":{"type":"string","description":"le nom d'un domaine de ce document"},"niveau":{"type":"string","enum":["sommaire","complet","plan","fils"]},"fleches":{"type":"boolean","description":"avec ids : leurs flèches, et ce qu'elles relient"}}}"##,
+        r##"{"type":"object","properties":{"tableau":{"type":"string","description":"identifiant d'un tableau ; par défaut celui qu'il regarde"},"dans":{"type":"string","description":"identifiant d'une membrane"},"ids":{"type":"array","items":{"type":"string"},"description":"les nœuds à lire en entier"},"cherche":{"type":"string","description":"des mots à trouver dans les textes"},"domaine":{"type":"string","description":"le nom d'un domaine de ce document"},"niveau":{"type":"string","enum":["sommaire","complet","plan","fils","titres"]},"section":{"type":"string","description":"avec ids : les mots d'un titre, pour ne lire que cette partie"},"fleches":{"type":"boolean","description":"avec ids : leurs flèches, et ce qu'elles relient"}}}"##,
     ),
     (
         "glucose_poser_texte",
@@ -259,7 +261,8 @@ const OUTILS: &[(&str, &str, &str)] = &[
          qui (« humain », un autre appareil, « agent » et son nom), quand, sur quel tableau, dans \
          quelle membrane, avec sa première phrase — et, pour un texte changé, « changements » : \
          chaque ligne changée, ce qu'elle disait (avant) et ce qu'elle dit (apres), sans relire le \
-         texte entier ; puis le reste en mots (« déplace des nœuds »). \
+         texte entier ; puis « retouches » : les nœuds que les mêmes mains ont seulement déplacés ou agrandis, \
+         en une ligne, avec leurs ids ; puis le reste en mots (« déplace des nœuds »). \
          Les plus récents d'abord. Puis « regards » : la dernière sélection de l'humain sur chaque \
          appareil (« ici », ou le nom d'un autre), sur quoi il se concentre. Lis-le en revenant, \
          avant de relire le tableau : relis ensuite seulement ces nœuds (glucose_lire, ids).",

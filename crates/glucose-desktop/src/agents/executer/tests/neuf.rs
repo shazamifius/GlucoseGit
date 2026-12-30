@@ -261,6 +261,44 @@ fn test_mcp_change_quoi_de_neuf_dit_ce_qui_a_change() {
     assert_eq!(fait("c").as_deref(), Some("change"));
 }
 
+/// **Un rangement se dit en une ligne par main** : ce que deux mains ont élargi fait deux lignes ; un nœud seul reste dit
+/// comme un nœud, avec sa première phrase.
+#[test]
+fn mcp_retouches_un_rangement_se_dit_en_une_ligne_par_main() {
+    let dossier = Dossier::nouveau("mcp-retouches");
+    let mut app = GlucoseApp::new();
+    app.habiter(&dossier);
+    let (moi, h, nova) = (proteo(), Main::Humain, Main::Agent("nova".into()));
+    for i in 0..7 {
+        let t = format!(
+            r#"{{"id":"t{i}","texte":"Note {i}.","x":{},"y":0}}"#,
+            i * 900
+        );
+        sous(&mut app, moi.clone(), "glucose_poser_texte", &t);
+    }
+    let elargir = |i: usize| format!(r#"{{"id":"t{i}","largeur":500}}"#);
+    for (main, combien) in [(h, 0..2), (nova, 2..6)] {
+        for i in combien {
+            sous(&mut app, main.clone(), "glucose_deplacer", &elargir(i));
+        }
+    }
+    let seul = Main::Agent("orion".into());
+    sous(&mut app, seul, "glucose_deplacer", &elargir(6));
+
+    app.store.journal.main = moi;
+    let j = appeler(&mut app, "glucose_quoi_de_neuf", "{}");
+    let dits = noeuds(&j);
+    assert_eq!(dits.len(), 1, "{j:?}");
+    assert_eq!((dits[0].0.as_str(), dits[0].1.as_str()), ("t6", "retouche"));
+    let Some(Json::Liste(r)) = j.get("retouches") else {
+        panic!("pas de retouches : {j:?}")
+    };
+    let ids: Vec<String> = (r.iter())
+        .filter_map(|l| l.get("ids").map(Json::ecrire))
+        .collect();
+    assert_eq!(ids, [r#"["t5","t4","t3","t2"]"#, r#"["t1","t0"]"#]);
+}
+
 /// **« Quoi de neuf », à sa main** (fiche 203) : la même lecture, depuis son dernier geste à lui —
 /// d'un lancement à l'autre, sa main signe d'un identifiant neuf : c'est un auteur que le fichier
 /// ne déclare pas. Ce qu'une IA a changé ici est choisi et cadré ; ce qu'il a fait lui-même, et

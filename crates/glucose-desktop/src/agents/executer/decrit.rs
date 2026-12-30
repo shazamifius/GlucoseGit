@@ -4,7 +4,7 @@
 
 use super::domaines;
 use crate::agents::json::Json;
-use crate::agents::lecture::{empreinte, premiere_phrase, Rendu};
+use crate::agents::lecture::{empreinte, premiere_phrase, sections, Rendu};
 use glucose_core::geometry::Rect;
 use glucose_core::persist::histoire::Auteur;
 use glucose_core::store::agents::Decrit;
@@ -87,6 +87,26 @@ pub(super) fn internet_en_json(d_internet: bool, champs: &mut Vec<(String, Json)
 
 /// Un nœud pour l'agent : son texte entier, ou sa première phrase et sa taille (le sommaire), ou
 /// le passage trouvé.
+/// Les titres d'un texte, ou la partie demandée ; et, si aucun titre ne contient ces mots, ses titres, pour choisir.
+fn parties_en_json(texte: &str, rendu: &Rendu) -> Option<(&'static str, Json)> {
+    if let Rendu::Section(voulu) = rendu {
+        let parties = sections::parties(texte, voulu);
+        if !parties.is_empty() {
+            return Some(("section", Json::from(parties.join("\n\n"))));
+        }
+    } else if *rendu != Rendu::Titres {
+        return None;
+    }
+    let titres = (sections::sections(texte).into_iter()).map(|s| {
+        Json::objet([
+            ("rang", Json::Nombre(s.rang as f64)),
+            ("titre", Json::from(s.titre)),
+            ("taille", Json::Nombre(s.texte.chars().count() as f64)),
+        ])
+    });
+    Some(("titres", Json::Liste(titres.collect())))
+}
+
 pub(super) fn decrit_en_json(d: &Decrit, rendu: &Rendu) -> Json {
     let mut champs = vec![
         ("id", Json::from(d.id.as_str())),
@@ -96,15 +116,17 @@ pub(super) fn decrit_en_json(d: &Decrit, rendu: &Rendu) -> Json {
     if let Some(t) = d.texte.as_deref() {
         champs.push(("empreinte", Json::from(empreinte(t).as_str())));
     }
-    if let (Rendu::Sommaire | Rendu::Passage(_), Some(t)) = (rendu, d.texte.as_deref()) {
+    let en_parties = matches!(rendu, Rendu::Titres | Rendu::Section(_));
+    if let (false, Some(t)) = (*rendu == Rendu::Entier, d.texte.as_deref()) {
         champs.push(("taille", Json::Nombre(t.chars().count() as f64)));
-        if let Some(p) = premiere_phrase(t) {
+        if let Some(p) = premiere_phrase(t).filter(|_| !en_parties) {
             champs.push(("debut", Json::from(p)));
         }
     }
     if let Rendu::Passage(p) = rendu {
         champs.push(("passage", Json::from(p.as_str())));
     }
+    champs.extend(d.texte.as_deref().and_then(|t| parties_en_json(t, rendu)));
     let entier = (*rendu == Rendu::Entier)
         .then_some(d.texte.as_deref())
         .flatten();

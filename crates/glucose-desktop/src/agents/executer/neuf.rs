@@ -35,6 +35,19 @@ pub(crate) struct Neuf {
     textes: [Option<String>; 2],
 }
 
+impl Neuf {
+    /// Ce qui lui est arrivé, en un mot.
+    fn fait(&self) -> &'static str {
+        match (self.avant, self.apres) {
+            (false, _) => "pose",
+            (true, false) => "retire",
+            // 🐞 49 : déplacé, agrandi, rangé, mais pas une lettre écrite.
+            (true, true) if self.textes[0] == self.textes[1] => "retouche",
+            (true, true) => "change",
+        }
+    }
+}
+
 /// **Ce qui a changé** depuis un rang : les nœuds, les plus récents d'abord, et le reste en mots.
 pub(crate) struct Nouvelles {
     pub(crate) histoire: std::sync::Arc<Ouvert>,
@@ -61,6 +74,7 @@ impl GlucoseApp {
             autres,
             ..
         } = self.ce_qui_est_neuf(depuis)?;
+        let (neufs, retouches) = rangements(&o, neufs);
         let noeuds = self.neufs_en_json(&o, neufs);
         let autres = (autres.into_iter())
             .map(|(m, fois)| {
@@ -77,6 +91,9 @@ impl GlucoseApp {
             ("noeuds", Json::Liste(noeuds)),
             ("autres", Json::Liste(autres)),
         ];
+        if !retouches.is_empty() {
+            champs.push(("retouches", Json::Liste(retouches)));
+        }
         // Sur quoi il se concentre (REGARD-1, fiche 177), seulement s'il a choisi quelque chose.
         let regards = self.regards_en_json();
         if !regards.is_empty() {
@@ -181,15 +198,8 @@ impl GlucoseApp {
         let mut rendus = Vec::with_capacity(neufs.len());
         let moi = Auteur::d_une_main(&self.store.journal.main);
         for n in neufs {
-            let fait = match (n.avant, n.apres) {
-                (false, _) => "pose",
-                (true, false) => "retire",
-                // 🐞 49 : déplacé, agrandi, rangé, mais pas une lettre écrite.
-                (true, true) if n.textes[0] == n.textes[1] => "retouche",
-                (true, true) => "change",
-            };
-            let quand = crate::plateforme::heure::heure_locale(o.gestes[n.dernier].instant)
-                .map_or_else(String::new, |h| h.to_string());
+            let fait = n.fait();
+            let quand = quand(o, n.dernier);
             let mut champs = vec![
                 ("id".to_string(), Json::texte(n.id.clone())),
                 ("sorte".to_string(), Json::texte(n.sorte)),
@@ -227,6 +237,47 @@ impl GlucoseApp {
         }
         rendus
     }
+}
+
+/// L'instant de ce geste, à l'heure d'ici.
+fn quand(o: &Ouvert, rang: usize) -> String {
+    crate::plateforme::heure::heure_locale(o.gestes[rang].instant)
+        .map_or_else(String::new, |h| h.to_string())
+}
+
+/// **Un rangement se dit en une ligne** : les nœuds que les mêmes mains ont seulement retouchés sur un tableau, dès qu'il y en a
+/// deux. Une IA range cent nœuds d'un geste ; cent nœuds dits un par un coûtaient à la suivante dix mille jetons, sans un mot à
+/// lire. Rend ce qui se dit nœud par nœud, puis ces lignes.
+fn rangements(o: &Ouvert, neufs: Vec<Neuf>) -> (Vec<Neuf>, Vec<Json>) {
+    let meme = |a: &Neuf, b: &Neuf| a.board == b.board && a.par == b.par;
+    let (touches, mut seuls): (Vec<Neuf>, Vec<Neuf>) =
+        neufs.into_iter().partition(|n| n.fait() == "retouche");
+    let mut groupes: Vec<Vec<Neuf>> = Vec::new();
+    for n in touches {
+        match groupes.iter_mut().find(|g| meme(&g[0], &n)) {
+            Some(g) => g.push(n),
+            None => groupes.push(vec![n]),
+        }
+    }
+    let (plusieurs, un): (Vec<_>, Vec<_>) = groupes.into_iter().partition(|g| g.len() > 1);
+    seuls.extend(un.into_iter().flatten());
+    seuls.sort_by_key(|n| std::cmp::Reverse(n.dernier));
+    let en_ligne = |g: Vec<Neuf>| {
+        // Le plus récent d'abord : c'est lui qui date la ligne.
+        let premier = &g[0];
+        let par = premier.par.iter().cloned().map(Json::texte).collect();
+        Json::objet([
+            ("combien", Json::Nombre(g.len() as f64)),
+            ("par", Json::Liste(par)),
+            ("quand", Json::texte(quand(o, premier.dernier))),
+            ("tableau", Json::texte(premier.board.clone())),
+            (
+                "ids",
+                Json::Liste(g.iter().map(|n| Json::texte(n.id.clone())).collect()),
+            ),
+        ])
+    };
+    (seuls, plusieurs.into_iter().map(en_ligne).collect())
 }
 
 /// Un texte d'aujourd'hui, trop récrit pour dire ses lignes.

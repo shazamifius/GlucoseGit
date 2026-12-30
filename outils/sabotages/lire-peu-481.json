@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "SECTION — un titre dans du code compte",
+  "fichier": "crates/glucose-desktop/src/agents/lecture/sections.rs",
+  "avant": "if !en_code && !cloture {",
+  "apres": "if !cloture {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_section"
+  ]
+ },
+ {
+  "nom": "SECTION — une partie s'arrête à tout titre",
+  "fichier": "crates/glucose-desktop/src/agents/lecture/sections.rs",
+  "avant": "find(|(_, r, _)| *r <= rang)",
+  "apres": "find(|(_, r, _)| *r <= rang || true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_section"
+  ]
+ },
+ {
+  "nom": "RETOUCHES — deux mains dans une ligne",
+  "fichier": "crates/glucose-desktop/src/agents/executer/neuf.rs",
+  "avant": "a.board == b.board && a.par == b.par",
+  "apres": "a.board == b.board",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_retouches"
+  ]
+ },
+ {
+  "nom": "RETOUCHES — un nœud seul se tait",
+  "fichier": "crates/glucose-desktop/src/agents/executer/neuf.rs",
+  "avant": "partition(|g| g.len() > 1)",
+  "apres": "partition(|g| !g.is_empty())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_retouches"
+  ]
+ }
+]

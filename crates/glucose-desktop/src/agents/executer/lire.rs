@@ -39,7 +39,11 @@ impl Etabli<'_> {
             cherche: a.texte("cherche"),
             niveau: Niveau::lire(a.texte("niveau"))?,
             fleches: a.oui("fleches"),
+            section: a.texte("section"),
         };
+        if demande.section.is_some() && demande.ids.is_none() {
+            return Err("« section » lit une partie des nœuds que « ids » nomme".into());
+        }
         let (nom, lus) = match demande.niveau {
             Niveau::Fils => ("fils", self.fils_en_json(board, &decrits, demande.dans)),
             _ => (
