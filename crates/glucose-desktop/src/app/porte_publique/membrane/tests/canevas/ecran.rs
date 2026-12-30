@@ -196,7 +196,10 @@ fn ecran_648_registre_abime_la_porte_se_rend() {
     });
     let dit = fenetre(&mut s);
     assert!(dit.starts_with("Cet appareil ne répond pas"), "{dit}");
-    assert!(dit.contains("changé les codes de ce canevas"), "{dit}");
+    assert!(
+        dit.contains("tant que tu n'as pas changé ses codes"),
+        "{dit}"
+    );
     assert!(!dit.contains("Y ont un accès"), "{dit}");
 }
 

@@ -448,7 +448,9 @@ fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
 /// (325-330 et 361-366 × 246-266) ; regardée avant/après, agrandie.
 /// **Puis, le 26/12** (ORDRE-2, fiche 587) : la barre du haut porte « Ranger », et « Ordonner » y
 /// devient « Trier » — rien ne change ailleurs (426-1726 × 7-36) ; regardée avant/après.
-const EMPREINTE_TEMOIN_SELECTION: &str = "22ab4c41830175c4";
+/// **Puis, le 30/12** (🐞 475) : l'anneau suit la forme du papier — 77 pixels, tous sur le contour du texte choisi
+/// (200-441 × 474-506), 25 niveaux au plus ; regardée avant/après, agrandie.
+const EMPREINTE_TEMOIN_SELECTION: &str = "2cee895bda7d9150";
 
 #[test]
 fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
@@ -589,7 +591,8 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// (325-330 et 361-366 × 246-266) ; regardée avant/après, agrandie.
 /// **Puis, le 26/12** (ORDRE-2, fiche 587) : la barre du haut porte « Ranger », et « Ordonner » y
 /// devient « Trier » — rien ne change ailleurs (426-1726 × 7-36) ; regardée avant/après.
-const EMPREINTE_TEMOIN_MENU: &str = "75f6c13fd871c7b7";
+/// **Puis, le 30/12** (🐞 475) : les mêmes 77 pixels que la sélection.
+const EMPREINTE_TEMOIN_MENU: &str = "a7e2a0c07213b4bc";
 
 #[test]
 #[cfg_attr(

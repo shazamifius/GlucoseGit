@@ -142,7 +142,7 @@
  {
   "nom": "454 — ce qui ne se copie pas ne se déplace pas",
   "fichier": "crates/glucose-desktop/src/persist/recuperation.rs",
-  "avant": "        Err(_) => std::fs::rename(fichier, &chemin)?,",
+  "avant": "        Err(_) => super::atomic::renommer_sans_ecraser(fichier, &chemin)?,",
   "apres": "        Err(e) => return Err(e),",
   "cmd": [
    "bash",

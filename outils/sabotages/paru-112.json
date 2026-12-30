@@ -227,7 +227,7 @@
  {
   "nom": "PARU-1 : une image cachée compte",
   "fichier": "crates/glucose-desktop/src/app/presentation.rs",
-  "avant": "crate::perf::compteur(\"images_cachees\", 1.0);\n                self.chronique.ecran.rien_n_est_parti();",
+  "avant": "crate::perf::compteur(\"images_cachees\", 1.0);\n                self.refus.oublier();\n                self.chronique.ecran.rien_n_est_parti();",
   "apres": "crate::perf::compteur(\"images_cachees\", 1.0);",
   "cmd": [
    "cargo",

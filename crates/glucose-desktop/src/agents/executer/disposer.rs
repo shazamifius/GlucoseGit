@@ -56,11 +56,12 @@ impl Etabli<'_> {
             matches!(a, Annotation::Text { .. })
                 && b.width < LARGEUR_DE_LECTURE
                 && b.height > hauteur_de_page(b.width)
-                && dedans.contains(a.id())
         };
-        let notes = self.store.board(board).map_or(&[][..], |b| &b.annotations);
-        (notes.iter().filter(etroit))
-            .map(|a| Json::from(a.id()))
-            .collect()
+        let ici = dedans
+            .iter()
+            .filter_map(|id| self.store.board(board)?.annotation(id));
+        let mut etroits: Vec<&str> = ici.filter(etroit).map(|a| a.id()).collect();
+        etroits.sort_unstable();
+        etroits.into_iter().map(Json::from).collect()
     }
 }

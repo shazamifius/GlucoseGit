@@ -78,7 +78,7 @@ pub fn ranger(fichier: &Path, brouillons: &Path) -> std::io::Result<PathBuf> {
     let chemin = dossier.join(format!("{}-{nom}", super::now_millis()));
     match super::atomic::copier_d_un_bloc(fichier, &chemin) {
         Ok(_) => std::fs::remove_file(fichier)?,
-        Err(_) => std::fs::rename(fichier, &chemin)?,
+        Err(_) => super::atomic::renommer_sans_ecraser(fichier, &chemin)?,
     }
     Ok(chemin)
 }

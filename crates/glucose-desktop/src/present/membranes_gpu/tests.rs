@@ -233,11 +233,20 @@ fn test_653_une_region_creuse_rend_les_memes_pixels() {
             eprintln!("aucune carte utilisable : test saute");
             return;
         };
+        // Une couche vide entre les halos et leur corps : ils se dessinent alors en entier, et l'image ne change pas d'un niveau.
+        let rien = Membrane::plein(f1.bord.forme, [0.0; 3], 0.0);
+        assert!(!creuse(&h1, Some(&rien)));
+        let pleines = [h1, rien, c1, h2, rien, c2];
+        let entiere = regions_par_la_carte(taille, (&pleines, &frontieres)).expect("la même carte");
+        assert_eq!(
+            banc_gpu::pire_ecart(&entiere, &carte),
+            0,
+            "présence {presence}"
+        );
         let tout: Vec<Membrane> = sol.iter().chain(&frontieres).copied().collect();
         let pire = banc_gpu::pire_ecart(&par_le_processeur(taille, &tout), &carte);
-        // Opaque, un corps remet les deux voies d'accord ; translucide, chaque couche posée sur un
-        // même pixel peut les écarter d'un niveau.
-        let admis = if presence < 1.0 { 3 } else { ECART_ADMIS };
-        assert!(pire <= admis, "présence {presence} : {pire} niveaux");
+        // Contre le processeur, chaque couche posée sur un même pixel peut écarter les deux voies d'un niveau : partout si le
+        // corps est translucide, sur son seul bord s'il est opaque.
+        assert!(pire <= 3, "présence {presence} : {pire} niveaux");
     }
 }

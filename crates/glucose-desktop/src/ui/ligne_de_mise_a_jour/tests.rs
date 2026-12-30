@@ -131,18 +131,20 @@ fn bug_189_la_ligne_se_dessine_et_se_touche_ou_elle_est() {
     );
 }
 
-/// **Elle tient sur un téléphone debout**, à côté d'un témoin du partage coupé.
+/// **Elle tient sur un téléphone debout**, à côté d'un témoin du partage coupé : une version à installer garde au moins son
+/// signe, un échec se tait plutôt que de cacher un onglet (🐞 490).
 #[test]
 fn bug_189_la_ligne_tient_sur_un_telephone_debout() {
     let (store, typo) = (Store::new("telephone"), Typography::new());
     let mut ui = UiState::new();
     ui.synchro = Some(Synchro::Coupee(3));
-    for ligne in [
-        Ligne::Proposee(proposition("2.0.4-beta.17")),
-        Ligne::Injoignable(Cause::Serveur(503)),
+    for (ligne, reste) in [
+        (Ligne::Proposee(proposition("2.0.4-beta.17")), true),
+        (Ligne::Injoignable(Cause::Serveur(503)), false),
     ] {
         ui.mise_a_jour = Some(ligne);
-        let place = bout(&store, &ui, &typo, 411.0).ligne.expect("sa place");
-        assert!(place.x >= 0.0, "« {} » sort de l'écran", place.texte);
+        let place = bout(&store, &ui, &typo, 411.0).ligne;
+        assert_eq!(place.is_some(), reste, "{place:?}");
+        assert!(place.is_none_or(|p| p.x >= 0.0), "elle sort de l'écran");
     }
 }

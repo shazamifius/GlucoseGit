@@ -65,8 +65,8 @@
  {
   "nom": "LARGEUR — le rangement dit ceux du dehors",
   "fichier": "crates/glucose-desktop/src/agents/executer/disposer.rs",
-  "avant": "&& dedans.contains(a.id())",
-  "apres": "&& (dedans.contains(a.id()) || true)",
+  "avant": "let ici = dedans.iter().filter_map(|id| self.store.board(board)?.annotation(id));",
+  "apres": "let _ = &dedans;\n        let ici = self.store.board(board).into_iter().flat_map(|b| &b.annotations);",
   "cmd": [
    "bash",
    "outils/borne.sh",

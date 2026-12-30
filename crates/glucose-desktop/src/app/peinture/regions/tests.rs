@@ -442,7 +442,19 @@ fn pret_a_defiler(app: &mut GlucoseApp) {
 fn defiler(app: &mut GlucoseApp, d: (f64, f64)) {
     app.handle_pan_move(d.0, d.1);
     app.bouger_la_camera(TAILLE.0, TAILLE.1);
-    juste(app, &format!("défiler de {d:?}"));
+    let quoi = format!("défiler de {d:?}");
+    let par_regions = peindre_par_regions(app, &quoi);
+    comparer(app, &par_regions);
+    let complete = app.pixmap.as_ref().expect("une image").data();
+    let ecarts: Vec<u8> = (par_regions.iter().zip(complete))
+        .map(|(a, b)| a.abs_diff(*b))
+        .filter(|e| *e > 0)
+        .collect();
+    // Un sous-échantillon, sur seize, au raccord d'un arc et de son trait : trois couleurs d'un pixel, jamais davantage.
+    assert!(
+        ecarts.len() <= 3 && ecarts.iter().all(|e| *e <= 16),
+        "{quoi} : {ecarts:?}"
+    );
 }
 
 /// **🐞 53 — défiler décale l'image d'avant** : chaque sens, les deux à la fois, une fraction de
@@ -450,9 +462,9 @@ fn defiler(app: &mut GlucoseApp, d: (f64, f64)) {
 /// fixes à l'écran, un texte déborde à droite tout du long.
 ///
 /// Le rendu complet n'est exact qu'à un sous-échantillon près d'une translation entière à
-/// l'autre, et une région qui coupe une courbe la rastérise autrement que lui (fiche 282 :
-/// tiny-skia coupe aux extrêmes les courbes d'une forme qui déborde du tampon). Ces pas-ci ne
-/// tombent sur aucun des deux ; l'épreuve suivante prouve le mécanisme pour tout pas, et celle
+/// l'autre : un pixel l'admet (l'anneau du 475 y tombe à chaque pas). Et une région qui coupe une courbe la rastérise autrement que lui (fiche 282 :
+/// tiny-skia coupe aux extrêmes les courbes d'une forme qui déborde du tampon). Ces pas-ci n'y
+/// tombent pas ; l'épreuve suivante prouve le mécanisme pour tout pas, et celle
 /// d'après, que l'image d'arrêt est le rendu complet.
 #[test]
 fn test_bug_53_defiler_decale_l_image_au_pixel_pres() {

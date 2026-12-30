@@ -112,7 +112,9 @@ impl Place {
         let (s, y, h) = (ui.scale(), ui.topbar_height(), ui.tabs_height());
         let mot = typo.measure_text(&texte, super::onglets::CORPS * s, Face::Regular);
         let x = fin - 12.0 * s - mot.0;
-        let gauche = (x - 10.0 * s).max(0.0);
+        // Un signe seul se contente de moins : quatre points de marge en trop cachaient un onglet au téléphone (🐞 490).
+        let marge = if un_signe(&texte) { 6.0 } else { 10.0 };
+        let gauche = (x - marge * s).max(0.0);
         let boite = [gauche, y, fin - gauche, h - 1.0];
         Self { texte, x, boite }
     }
@@ -122,6 +124,11 @@ impl Place {
         let [bx, by, bw, bh] = self.boite;
         x >= bx && x < bx + bw && y >= by && y < by + bh
     }
+}
+
+/// Est-ce la forme la plus courte, celle qui reste toujours ?
+fn un_signe(texte: &str) -> bool {
+    texte.chars().nth(1).is_none()
 }
 
 /// **La plus longue de ses formes qui ne coûte aucun onglet** — `coute` dit si la rangée, arrêtée là, en cache ou en coupe
@@ -137,8 +144,7 @@ pub fn placer(
         .into_iter()
         .filter(|f| !f.is_empty())
         .map(|f| Place::de(f, ui, typo, fin));
-    let signe = |p: &Place| p.texte.chars().nth(1).is_none();
-    places.find(|p| signe(p) || (p.x >= 10.0 * ui.scale() && !coute(p.boite[0])))
+    places.find(|p| un_signe(&p.texte) || (p.x >= 10.0 * ui.scale() && !coute(p.boite[0])))
 }
 
 /// **La dessine** : son fond couvre un onglet qui irait jusque-là, elle se lit toujours ; un

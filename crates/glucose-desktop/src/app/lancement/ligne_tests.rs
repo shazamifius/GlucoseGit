@@ -18,8 +18,9 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-const QUATORZE: &str = "2.0.4-beta.14";
-const QUINZE: &str = "2.0.4-beta.15";
+/// Celle d'ici, et celle qui paraît : la seule que la signature d'essai nomme, donc la seule qui s'installe (🐞 477).
+const ANCIENNE: &str = "2.0.0";
+const NEUVE: &str = "2.0.1";
 
 /// Ce que le serveur rend pour le fichier des versions : une version, ou un 404.
 type Page = Arc<Mutex<Option<String>>>;
@@ -84,7 +85,7 @@ fn installee(page: &Page, dossier: &str, par: Installation) -> (GlucoseApp, Path
             Installation::Nix => serveur(page) + "/publie.json",
             _ => serveur(page) + "/latest.json",
         },
-        courante: Version::lire(QUATORZE).unwrap(),
+        courante: Version::lire(ANCIENNE).unwrap(),
         cle: CLE_D_ESSAI.into(),
     };
     let installeurs = dossier.join("installeurs");
@@ -158,11 +159,11 @@ fn bug_189_de_la_14_vers_la_15_la_ligne_reste_puis_installe_au_toucher() {
     let garde = Arc::clone(&confies);
     installer_le_confieur(Arc::new(move |apk| garde.lock().unwrap().push(apk.into())));
 
-    let page: Page = Arc::new(Mutex::new(Some(QUINZE.into())));
+    let page: Page = Arc::new(Mutex::new(Some(NEUVE.into())));
     let (mut app, dossier) = application(&page, "glucose-ligne-189");
     recolter_jusqu_a(&mut app, "la 15 proposée", |a| a.ui.question.is_some());
     assert!(
-        matches!(&app.ui.mise_a_jour, Some(Ligne::Proposee(p)) if p.version.to_string() == QUINZE)
+        matches!(&app.ui.mise_a_jour, Some(Ligne::Proposee(p)) if p.version.to_string() == NEUVE)
     );
     repondre(&mut app, Reponse::Annuler);
     assert!(app.ui.question.is_none());
@@ -175,7 +176,7 @@ fn bug_189_de_la_14_vers_la_15_la_ligne_reste_puis_installe_au_toucher() {
 
     toucher_la_ligne(&mut app);
     assert!(
-        matches!(&app.ui.question, Some((_, Suite::MiseAJour(p))) if p.version.to_string() == QUINZE),
+        matches!(&app.ui.question, Some((_, Suite::MiseAJour(p))) if p.version.to_string() == NEUVE),
         "le toucher ne rouvre pas la question"
     );
     repondre(&mut app, Reponse::Oui);
@@ -210,7 +211,7 @@ fn bug_189_un_echec_se_dit_dans_la_ligne_et_s_en_va_a_la_verification_reussie() 
     let ligne = app.ui.mise_a_jour.clone().unwrap();
     assert_eq!(ligne, Ligne::Injoignable(Cause::Serveur(404)));
     assert!(ligne.texte().contains("404"));
-    *page.lock().unwrap() = Some(QUATORZE.into());
+    *page.lock().unwrap() = Some(ANCIENNE.into());
     toucher_la_ligne(&mut app);
     assert_eq!(app.ui.mise_a_jour, Some(Ligne::Verifie));
     app.sonde_demandee.set(false);
@@ -230,14 +231,14 @@ fn bug_189_un_echec_se_dit_dans_la_ligne_et_s_en_va_a_la_verification_reussie() 
 /// suivant la retrouve sans la reposer, et un échec ensuite ne chasse pas la version connue.
 #[test]
 fn bug_189_une_version_parue_derriere_se_voit_au_retour_apres_l_heure_dans_la_ligne() {
-    let page: Page = Arc::new(Mutex::new(Some(QUATORZE.into())));
+    let page: Page = Arc::new(Mutex::new(Some(ANCIENNE.into())));
     let (mut app, dossier) = application(&page, "glucose-retour-189");
     // Une présentation sans surface : Glucose est derrière, et `reprendre` le ramène.
     let derriere = crate::app::vie::tests::Temoin(Arc::new(Default::default()), false);
     app.presenter = Some(Box::new(derriere));
     recolter_jusqu_a(&mut app, "à jour au lancement", |a| !etapes(a).is_empty());
     assert!(app.ui.mise_a_jour.is_none());
-    *page.lock().unwrap() = Some(QUINZE.into());
+    *page.lock().unwrap() = Some(NEUVE.into());
     app.reprendre();
     std::thread::sleep(Duration::from_millis(100));
     app.suivre_la_mise_a_jour();
@@ -251,7 +252,7 @@ fn bug_189_une_version_parue_derriere_se_voit_au_retour_apres_l_heure_dans_la_li
     };
     revenir_apres_l_heure(&mut app);
     recolter_jusqu_a(&mut app, "la 15 au retour", |a| a.ui.mise_a_jour.is_some());
-    let quinze = |app: &GlucoseApp| matches!(&app.ui.mise_a_jour, Some(Ligne::Proposee(p)) if p.version.to_string() == QUINZE);
+    let quinze = |app: &GlucoseApp| matches!(&app.ui.mise_a_jour, Some(Ligne::Proposee(p)) if p.version.to_string() == NEUVE);
     assert!(quinze(&app));
     assert!(app.ui.question.is_some(), "la question passe");
     repondre(&mut app, Reponse::Annuler);
@@ -283,12 +284,12 @@ fn bug_189_une_version_parue_derriere_se_voit_au_retour_apres_l_heure_dans_la_li
 #[cfg(target_os = "linux")]
 #[test]
 fn nix_530_la_version_plus_neuve_se_dit_sans_s_installer() {
-    let page: Page = Arc::new(Mutex::new(Some(QUINZE.into())));
+    let page: Page = Arc::new(Mutex::new(Some(NEUVE.into())));
     let (mut app, dossier) = installee(&page, "glucose-nix-530", Installation::Nix);
     recolter_jusqu_a(&mut app, "la 15 dite", |a| a.ui.question.is_some());
     let (q, _) = app.ui.question.as_ref().unwrap();
     assert!(
-        q.texte.contains(QUINZE)
+        q.texte.contains(NEUVE)
             && q.texte
                 .contains("--extra-experimental-features 'nix-command flakes' run --refresh"),
         "{}",
@@ -308,7 +309,7 @@ fn nix_578_sans_version_plus_neuve_rien_ne_s_annonce() {
     let manque = Some(Ligne::Injoignable(Cause::Serveur(404)));
     for (nommee, etape, ligne) in [
         (None, "echec/lancement", manque),
-        (Some("2.0.4-beta.13".to_string()), "a_jour/lancement", None),
+        (Some("1.9.9".to_string()), "a_jour/lancement", None),
     ] {
         let page: Page = Arc::new(Mutex::new(nommee));
         let (mut app, dossier) = installee(&page, "glucose-nix-578", Installation::Nix);

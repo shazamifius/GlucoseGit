@@ -114,8 +114,8 @@
  {
   "nom": "MOTEUR-1 une image presentee ne prouve rien",
   "fichier": "crates/glucose-desktop/src/app/presentation.rs",
-  "avant": "            Ok(Issue::Presentee) => crate::present::echelle::survecu(),\n",
-  "apres": "            Ok(Issue::Presentee) => {}\n",
+  "avant": "            Ok(Issue::Presentee) => {\n                crate::present::echelle::survecu();\n",
+  "apres": "            Ok(Issue::Presentee) => {\n",
   "cmd": [
    "cargo",
    "test",
