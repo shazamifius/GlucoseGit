@@ -341,7 +341,7 @@ impl crate::app::GlucoseApp {
     /// À chaque tour de la boucle : un « non » que le serveur n'a pas pu suivre se dit, une fois.
     pub(crate) fn dire_l_effacement_manque(&mut self) {
         if self.lancement.telemetrie.manque.prendre() {
-            (self.ui).show_toast(format!("Journal technique : {PAS_ENCORE_EFFACE}"));
+            (self.ui).show_toast_a_lire(format!("Journal technique : {PAS_ENCORE_EFFACE}"));
         }
     }
 
@@ -351,7 +351,7 @@ impl crate::app::GlucoseApp {
             crate::dire_erreur!(
                 "[Glucose] journal technique : la reponse n'a pas pu s'ecrire ({e})"
             );
-            self.ui.show_toast(
+            self.ui.show_toast_a_lire(
                 "Ta réponse n'a pas pu s'écrire sur le disque : le journal technique reste réglé comme avant. Réessaie.",
             );
         }

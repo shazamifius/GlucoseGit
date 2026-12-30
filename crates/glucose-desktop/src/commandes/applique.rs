@@ -161,8 +161,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
     if store.fenetre_des_liens().is_some() && !commande.regarde_la_fenetre() {
         return false;
     }
-    let images = !store.selected_image_ids.is_empty();
-    let noeuds = images || !store.selected_annotation_ids.is_empty();
+    let noeuds = !store.selected_image_ids.is_empty() || !store.selected_annotation_ids.is_empty();
     match commande {
         // Un dossier seul ne se copie, ne se duplique ni ne s'empile encore (DOSSIER-1).
         C::Copier | C::Couper | C::Dupliquer | C::PremierPlan | C::ArrierePlan => noeuds,
@@ -178,27 +177,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         C::Empiler => store.peut_empiler_la_selection(&store.project.active_board_id),
         C::Grouper => store.peut_grouper_la_selection(),
         C::ChoisirLesRelies => store.peut_choisir_les_relies(),
-        C::RetirerLesBordures
-        | C::Retourner(_)
-        | C::Affichage(_)
-        | C::Verrouiller
-        | C::StoryboardDeLaSelection => images,
-        // Une photo verrouillée refuse qu'on la change : le proposer mentirait.
-        C::TournerDUnQuart | C::ArmerLaPhoto(_) => (store.selected_image_ids.iter())
-            .filter_map(|id| store.image(&store.project.active_board_id, id))
-            .any(|i| !i.locked),
-        // Déjà à son origine, rien ne changerait (fiche 213).
-        C::Remettre(remise) => images_a_remettre(store, remise),
         C::Normaliser(m) => store.peut_normaliser_la_selection(&store.project.active_board_id, m),
-        // Une image sans octets n'a rien à détourer, une image verrouillée refuse qu'on la change :
-        // les proposer mentirait (DETOURER-1, fiche 121).
-        C::Detourer | C::RetirerLeFondUni => images_a_detourer(store),
-        // Une photo n'a pas de lecture ; une vidéo déjà dans le document n'a pas à y entrer.
-        C::Video(Choix::LectureAutomatique) => videos_choisies(store).next().is_some(),
-        C::Video(Choix::DansLeDocument) => la_video_peut_entrer(store, ui),
-        C::EnregistrerLImage => {
-            store.selected_image_ids.len() == 1 && store.selected_annotation_ids.is_empty()
-        }
         C::RemplacerParLImage => !liens_choisis(store).is_empty(),
         // Seulement là où il y a quelque chose à retrouver : le proposer ailleurs mentirait.
         C::RetrouverLeFichier => crate::interactions::retrouver::a_retrouver(store, &ui.objets).is_some(),
@@ -238,6 +217,33 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
             store.couleurs_choisies().iter().any(|c| *c != voulue)
         }
         C::RoueDeCouleur => !store.couleurs_choisies().is_empty(),
+        _ => selon_les_photos(store, ui, commande),
+    }
+}
+
+/// **Ce que les photos choisies décident** : les commandes qui ne s'adressent qu'à elles.
+fn selon_les_photos(store: &Store, ui: &UiState, commande: Commande) -> bool {
+    match commande {
+        C::RetirerLesBordures
+        | C::Retourner(_)
+        | C::Affichage(_)
+        | C::Verrouiller
+        | C::StoryboardDeLaSelection => !store.selected_image_ids.is_empty(),
+        // Une photo verrouillée refuse qu'on la change : le proposer mentirait.
+        C::TournerDUnQuart | C::ArmerLaPhoto(_) => (store.selected_image_ids.iter())
+            .filter_map(|id| store.image(&store.project.active_board_id, id))
+            .any(|i| !i.locked),
+        // Déjà à son origine, rien ne changerait (fiche 213).
+        C::Remettre(remise) => images_a_remettre(store, remise),
+        // Une image sans octets n'a rien à détourer, une image verrouillée refuse qu'on la change :
+        // les proposer mentirait (DETOURER-1, fiche 121).
+        C::Detourer | C::RetirerLeFondUni => images_a_detourer(store),
+        // Une photo n'a pas de lecture ; une vidéo déjà dans le document n'a pas à y entrer.
+        C::Video(Choix::LectureAutomatique) => videos_choisies(store).next().is_some(),
+        C::Video(Choix::DansLeDocument) => la_video_peut_entrer(store, ui),
+        C::EnregistrerLImage => {
+            store.selected_image_ids.len() == 1 && store.selected_annotation_ids.is_empty()
+        }
         // Rangées ailleurs par [`s_applique`], qui ne les envoie jamais ici.
         _ => false,
     }

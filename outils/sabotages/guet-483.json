@@ -47,7 +47,7 @@
  {
   "nom": "483 — la ronde ne s'arrête jamais",
   "fichier": "crates/glucose-desktop/src/boite_noire/guet.rs",
-  "avant": "if ici.en_cours != 0 || ici.images != avant.images {",
+  "avant": "if ici.en_cours != 0 || ici.dessinees != avant.dessinees {",
   "apres": "if true {",
   "cmd": [
    "cargo",

@@ -293,7 +293,7 @@ impl GlucoseApp {
             UiAction::Ranger => match self.store.a_mettre_en_ordre() {
                 Some(dans) => self.mettre_en_ordre(dans),
                 None if self.store.compte_de_la_selection() > 0 => {
-                    self.ui.show_toast(RIEN_A_RANGER);
+                    self.ui.show_toast_a_lire(RIEN_A_RANGER);
                 }
                 None => {}
             },

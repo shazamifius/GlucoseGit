@@ -103,9 +103,7 @@ impl GlucoseApp {
             Commande::OuvrirLEmplacement => self.ouvrir_l_emplacement(),
             C::StoryboardDeLaSelection | C::LireLeStoryboard => self.sur_le_storyboard(commande),
             C::ExporterLesPlanches => self.sur_le_storyboard(commande),
-            Commande::Signets => self.montrer_les_signets(),
-            Commande::JournalTechnique => self.revoir_la_telemetrie(),
-            Commande::VoirCeQuiPart => self.voir_ce_qui_part(),
+            C::Signets | C::JournalTechnique | C::VoirCeQuiPart => self.acces(commande),
             Commande::Relation(rang) => return self.qualifier_les_fleches(rang),
             Commande::Operateur(voulu) => return self.poser_l_operateur(voulu),
             Commande::Couleur(rang) => return self.colorer_la_selection(rang),
@@ -167,6 +165,9 @@ impl GlucoseApp {
             Commande::MisesAJour => self.montrer_les_mises_a_jour(None),
             Commande::Minicarte => self.montrer_la_minicarte(None),
             Commande::Reglages => self.montrer_les_reglages(),
+            Commande::Signets => self.montrer_les_signets(),
+            Commande::JournalTechnique => self.revoir_la_telemetrie(),
+            Commande::VoirCeQuiPart => self.voir_ce_qui_part(),
             _ => self.montrer_la_copie_md(None),
         }
     }

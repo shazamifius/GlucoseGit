@@ -5,6 +5,13 @@ use crate::text_anchors::{normalize_text_sel, suivre};
 use crate::types::{Annotation, TextAnchor, TextSelection};
 
 impl Store {
+    /// **Chaque texte du document** : son tableau, son nœud, ce qu'il dit.
+    pub fn chaque_texte(&self) -> impl Iterator<Item = (&str, &str, String)> {
+        self.project.boards.iter().flat_map(|b| {
+            (b.annotations.iter()).filter_map(|a| Some((b.id.as_str(), a.id(), a.own_text()?)))
+        })
+    }
+
     /// **Écrit le texte d'un nœud, et fait suivre les ancres des flèches** qui y désignent un
     /// passage — dans le même geste : un `Ctrl+Z` rend le texte et les ancres ensemble.
     ///

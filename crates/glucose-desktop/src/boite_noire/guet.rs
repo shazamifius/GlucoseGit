@@ -36,7 +36,7 @@ pub struct Guet {
     delai: Duration,
     /// Une ronde est en cours.
     eveille: AtomicBool,
-    images: AtomicU64,
+    dessinees: AtomicU64,
     appels: AtomicU64,
     /// Le numéro de l'appel en cours et sa sorte ; zéro : aucun.
     en_cours: AtomicU64,
@@ -48,7 +48,7 @@ pub static LE_GUET: Guet = Guet::nouveau(Duration::from_secs(2));
 
 /// Ce que le passage d'avant a vu, et quand passer de nouveau.
 pub(super) struct Ronde {
-    images: u64,
+    dessinees: u64,
     en_cours: u64,
     due: Instant,
 }
@@ -73,7 +73,7 @@ impl Guet {
         Self {
             delai,
             eveille: AtomicBool::new(false),
-            images: AtomicU64::new(0),
+            dessinees: AtomicU64::new(0),
             appels: AtomicU64::new(0),
             en_cours: AtomicU64::new(0),
         }
@@ -90,7 +90,7 @@ impl Guet {
 
     /// Une image commence. Vrai si personne ne faisait la ronde : il faut la demander.
     pub(super) fn une_image(&self) -> bool {
-        self.images.fetch_add(1, SeqCst);
+        self.dessinees.fetch_add(1, SeqCst);
         !self.eveille.swap(true, SeqCst)
     }
 
@@ -101,7 +101,7 @@ impl Guet {
 
     pub(super) fn commencer(&self, maintenant: Instant) -> Ronde {
         Ronde {
-            images: self.images.load(SeqCst),
+            dessinees: self.dessinees.load(SeqCst),
             en_cours: self.en_cours.load(SeqCst),
             due: maintenant + self.delai,
         }
@@ -123,12 +123,12 @@ impl Guet {
             let sorte = (ici.en_cours % NOMS.len() as u64) as usize;
             return (None, Some(NOMS[sorte]));
         }
-        if ici.en_cours != 0 || ici.images != avant.images {
+        if ici.en_cours != 0 || ici.dessinees != avant.dessinees {
             return (Some(ici), None);
         }
         self.dormir();
         // Une image partie juste avant ce sommeil l'a cru éveillé, et n'a rien demandé.
-        if self.images.load(SeqCst) != ici.images && !self.eveille.swap(true, SeqCst) {
+        if self.dessinees.load(SeqCst) != ici.dessinees && !self.eveille.swap(true, SeqCst) {
             return (Some(ici), None);
         }
         (None, None)

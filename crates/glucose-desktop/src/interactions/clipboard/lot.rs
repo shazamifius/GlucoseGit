@@ -167,7 +167,12 @@ impl GlucoseApp {
         else {
             return;
         };
-        let compte = inventaire.images.len() + inventaire.annotations.len();
+        let Inventaire {
+            images,
+            annotations,
+            ..
+        } = inventaire;
+        let compte = images.len() + annotations.len();
         let lot = Arc::new(lot);
         let a_retirer = couper.then(|| (board, Arc::clone(&lot)));
         let objets = Arc::clone(&self.disque.objets);
@@ -327,14 +332,10 @@ impl GlucoseApp {
     /// **Le presse-papiers a pris la copie** : ce qui se coupait se retire, et le message le dit — ou dit pourquoi rien ne se
     /// retire, là où l'on ne fait que regarder : la copie, elle, est bien prise.
     fn apres_la_copie(&mut self, copie: &Copie, prise: Prise, absentes: &[String]) {
-        let a_retirer = (copie.a_retirer.as_ref()).map(|(board, lot)| {
-            (
-                board,
-                reste::ce_que_le_lot_porte(&self.store, board, lot, absentes),
-            )
-        });
+        let a_retirer = (copie.a_retirer.as_ref())
+            .map(|(board, lot)| (board, self.store.ce_que_le_lot_porte(board, lot, absentes)));
         let reste = (a_retirer.as_ref())
-            .and_then(|(board, part)| self.pourquoi_rien_ne_se_retire(board, &part.annotations));
+            .and_then(|(board, part)| self.pourquoi_rien_ne_se_retire(board, &part.notes));
         let coupe = a_retirer.filter(|_| reste.is_none());
         let mut dit = dire_la_copie(copie.compte, coupe.is_some(), prise);
         if let Some(raison) = &reste {
@@ -342,7 +343,7 @@ impl GlucoseApp {
         }
         let gardes = coupe
             .as_ref()
-            .and_then(|(_, part)| part.dire_ce_qui_reste());
+            .and_then(|(_, part)| reste::dire_ce_qui_reste(part));
         let tout_dit = gardes.is_none() && copie.dossiers == 0;
         if let Some(gardes) = gardes {
             dit = format!("{dit}. {gardes}");
@@ -355,8 +356,8 @@ impl GlucoseApp {
             _ => self.ui.show_toast_a_lire(dit),
         }
         if let Some((board, part)) = coupe {
-            self.store.set_selected_image_ids(part.images);
-            self.store.set_selected_annotation_ids(part.annotations);
+            self.store.set_selected_image_ids(part.photos);
+            self.store.set_selected_annotation_ids(part.notes);
             // Couper ne retire que ce que le lot porte : un dossier choisi, avant ou depuis, reste, et reste choisi (🐞 502).
             let dossiers = std::mem::take(&mut self.store.selected_folder_ids);
             self.store.delete_selected(board);

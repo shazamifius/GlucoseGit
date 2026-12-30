@@ -46,7 +46,7 @@ impl GlucoseApp {
                 geste,
                 photos: self.store.selected_image_ids.to_vec(),
             });
-            self.ui.show_toast(match geste {
+            self.ui.show_toast_a_lire(match geste {
                 GesteDePhoto::Recadrer => "Tire un côté de la photo",
                 GesteDePhoto::Opacite => "Glisse sur la photo : à gauche, elle s'efface",
             });

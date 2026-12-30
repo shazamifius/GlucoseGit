@@ -344,14 +344,11 @@ impl Etabli<'_> {
     /// **Les nœuds retirés que des textes nomment encore**, et lesquels : chacune de ces phrases ne mène plus nulle part.
     fn encore_cites(&self, partis: &HashSet<&str>) -> Vec<Json> {
         let mut par: BTreeMap<(&str, &str), Vec<Json>> = BTreeMap::new();
-        for b in &self.store.project.boards {
-            for a in &b.annotations {
-                let texte = a.own_text().unwrap_or_default();
-                for cite in cites(&texte, a.id(), partis) {
-                    let nom = partis.get(cite).copied().unwrap_or_default();
-                    let la = par.entry((nom, b.id.as_str())).or_default();
-                    la.push(Json::from(a.id()));
-                }
+        for (tableau, id, texte) in self.store.chaque_texte() {
+            for cite in cites(&texte, id, partis) {
+                let nom = partis.get(cite).copied().unwrap_or_default();
+                let la = par.entry((nom, tableau)).or_default();
+                la.push(Json::from(id));
             }
         }
         let dire = |((id, tableau), par)| {

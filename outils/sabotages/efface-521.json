@@ -142,7 +142,7 @@
  {
   "nom": "521 — une réponse perdue se tait",
   "fichier": "crates/glucose-desktop/src/telemetrie.rs",
-  "avant": "            self.ui.show_toast(\n                \"Ta réponse",
+  "avant": "            self.ui.show_toast_a_lire(\n                \"Ta réponse",
   "apres": "            let _ = (\n                \"Ta réponse",
   "cmd": [
    "bash",

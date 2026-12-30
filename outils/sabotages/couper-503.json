@@ -1,9 +1,9 @@
 [
  {
   "nom": "🐞 503 — le texte changé part avec l'ancien",
-  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot/reste.rs",
-  "avant": "|la: &glucose_core::types::Annotation| la.own_text() != a.own_text();",
-  "apres": "|la: &glucose_core::types::Annotation| la.own_text() != a.own_text() && false;",
+  "fichier": "crates/glucose-core/src/store/coupe.rs",
+  "avant": "|la: &Annotation| la.own_text() != a.own_text();",
+  "apres": "|la: &Annotation| la.own_text() != a.own_text() && false;",
   "cmd": [
    "cargo",
    "test",
@@ -16,7 +16,7 @@
  },
  {
   "nom": "🐞 503 — la photo illisible part",
-  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot/reste.rs",
+  "fichier": "crates/glucose-core/src/store/coupe.rs",
   "avant": "any(|c| absentes.iter().any(|a| a == c))",
   "apres": "any(|c| absentes.iter().any(|a| a == c) && false)",
   "cmd": [

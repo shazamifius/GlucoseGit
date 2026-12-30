@@ -281,8 +281,9 @@ impl GlucoseApp {
         let ecriture = self.disque.ecriture.as_ref();
         let muet = ecriture.is_some_and(|e| e.repond_a_temps().is_none());
         if muet {
-            (self.ui)
-                .show_toast("Le disque ne répond pas : rien ne peut s'y écrire pour l'instant");
+            (self.ui).show_toast_a_lire(
+                "Le disque ne répond pas : rien ne peut s'y écrire pour l'instant",
+            );
         }
         muet
     }

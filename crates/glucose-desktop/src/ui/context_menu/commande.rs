@@ -43,6 +43,7 @@ impl MenuAction {
             MenuAction::ToggleLock => Commande::Verrouiller,
             M::TrimBorders | M::RetournerH | M::RetournerV => return self.sur_une_image(),
             M::Origine | M::CadreDOrigine | M::RendreOpaque => return self.sur_une_image(),
+            M::TournerDUnQuart | M::ArmerLaPhoto(_) => return self.sur_une_image(),
             M::PixelsNets | M::Gris | M::LectureAutomatique => return self.sur_une_image(),
             M::MettreDansLeDocument | M::Detourer | M::RetirerLeFondUni => {
                 return self.sur_une_image()
@@ -76,8 +77,6 @@ impl MenuAction {
             MenuAction::Grouper => Commande::Grouper,
             MenuAction::EntrerDansLaMembrane => Commande::EntrerDansLaMembrane,
             MenuAction::OuvrirLeChoisi => Commande::OuvrirLeChoisi,
-            MenuAction::TournerDUnQuart => Commande::TournerDUnQuart,
-            MenuAction::ArmerLaPhoto(geste) => Commande::ArmerLaPhoto(geste),
             MenuAction::Operateur(voulu) => Commande::Operateur(voulu),
             MenuAction::Signets => Commande::Signets,
             MenuAction::Enregistrer => Commande::Enregistrer,
@@ -106,6 +105,8 @@ impl MenuAction {
             MenuAction::LectureAutomatique => Commande::Video(Choix::LectureAutomatique),
             MenuAction::MettreDansLeDocument => Commande::Video(Choix::DansLeDocument),
             MenuAction::Detourer => Commande::Detourer,
+            MenuAction::TournerDUnQuart => Commande::TournerDUnQuart,
+            MenuAction::ArmerLaPhoto(geste) => Commande::ArmerLaPhoto(geste),
             MenuAction::RetirerLeFondUni => Commande::RetirerLeFondUni,
             _ => return None,
         })
