@@ -253,7 +253,11 @@ impl GlucoseApp {
         (self.store.active_board())
             .and_then(|b| b.annotation(id)?.rect())
             .is_some_and(|r| {
-                (x - r.left).min(r.right() - x).min(y - r.top).min(r.bottom() - y) < bande
+                (x - r.left)
+                    .min(r.right() - x)
+                    .min(y - r.top)
+                    .min(r.bottom() - y)
+                    < bande
             })
     }
 

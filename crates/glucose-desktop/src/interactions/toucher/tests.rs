@@ -591,8 +591,15 @@ fn test_dossier_1_l_appui_long_sur_un_dossier_le_supprime_et_s_annule() {
 #[test]
 fn doigt_654_le_vide_d_une_membrane_deplace_la_vue() {
     // L'endroit, en unités du monde, et si la membrane doit suivre.
-    let endroits = [((150.0, 150.0), false), ((580.0, 150.0), true), ((0.0, -210.0), true)];
-    for (choisie, (ou, suit)) in [false, true].into_iter().flat_map(|c| endroits.map(|e| (c, e))) {
+    let endroits = [
+        ((150.0, 150.0), false),
+        ((580.0, 150.0), true),
+        ((0.0, -210.0), true),
+    ];
+    for (choisie, (ou, suit)) in [false, true]
+        .into_iter()
+        .flat_map(|c| endroits.map(|e| (c, e)))
+    {
         let mut app = app();
         let board = app.store.project.active_board_id.clone();
         let mut m = glucose_core::types::Annotation::membrane("M", -300.0, -200.0, 900.0, 700.0);
@@ -613,8 +620,16 @@ fn doigt_654_le_vide_d_une_membrane_deplace_la_vue() {
         }
         doigt(&mut app, 1, TouchPhase::Ended, (x + 80.0, y));
         let gauche = app.store.project.annotation(&board, "M").expect("M").x();
-        assert_eq!(gauche > -300.0, suit, "la membrane, {ou:?}, choisie = {choisie}");
-        assert_eq!(app.store.viewport().x > vue.x, !suit, "la vue, {ou:?}, choisie = {choisie}");
+        assert_eq!(
+            gauche > -300.0,
+            suit,
+            "la membrane, {ou:?}, choisie = {choisie}"
+        );
+        assert_eq!(
+            app.store.viewport().x > vue.x,
+            !suit,
+            "la vue, {ou:?}, choisie = {choisie}"
+        );
     }
 }
 /// **Toucher le vide d'une membrane la choisit ; y glisser ou y pincer ne choisit rien** (fiche 654).

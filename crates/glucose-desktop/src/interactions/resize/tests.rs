@@ -62,7 +62,14 @@ pub(in crate::interactions) fn app() -> GlucoseApp {
     app
 }
 
-pub(in crate::interactions) fn with_image(app: &mut GlucoseApp, id: &str, cx: f64, cy: f64, w: f64, h: f64) {
+pub(in crate::interactions) fn with_image(
+    app: &mut GlucoseApp,
+    id: &str,
+    cx: f64,
+    cy: f64,
+    w: f64,
+    h: f64,
+) {
     let board = app.store.project.active_board_id.clone();
     app.store
         .add_image(&board, BoardImage::new(id, cx, cy, w, h));

@@ -97,5 +97,9 @@ fn test_654_entree_tenue_n_ajoute_aucune_ligne() {
     assert_eq!(ecrit(&app).as_deref(), Some("bonjour"), "tenue");
     frapper(&mut app, false, false);
     frapper(&mut app, true, false);
-    assert_eq!(ecrit(&app).as_deref(), Some("bonjour\n"), "frappée de nouveau");
+    assert_eq!(
+        ecrit(&app).as_deref(),
+        Some("bonjour\n"),
+        "frappée de nouveau"
+    );
 }

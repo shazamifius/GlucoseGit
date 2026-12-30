@@ -82,7 +82,11 @@ fn test_654_l_opacite_se_regle_au_doigt() {
         }
         doigt(TouchPhase::Ended, x - 80.0);
         let apres = image(&app);
-        assert_eq!(apres.opacite < avant.opacite, arme, "l'opacité, armée = {arme}");
+        assert_eq!(
+            apres.opacite < avant.opacite,
+            arme,
+            "l'opacité, armée = {arme}"
+        );
         assert_eq!(apres.x < avant.x, !arme, "la place, armée = {arme}");
     }
 }
