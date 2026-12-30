@@ -1,6 +1,6 @@
 //! **Ce qui arrive de la salle s'applique**, dans son ordre, et ce qu'on en retient.
 
-use super::emportes::UnInstant;
+use super::emportes::{ouverts_par_les_miens, UnInstant};
 use super::file::{ou_elle_ecrit, rebaser};
 use super::{doubles, portes, Arrivee, Croisement, Participation};
 use crate::store::interdit::DeQui;
@@ -42,17 +42,25 @@ impl Participation {
         self.en_attente.pop_front();
         self.morts.apprendre(&a.geste);
         self.realises.remove(&a.id);
+        self.a_rendre.extend(self.emportes.a_rendre(a, projet));
         // À cet instant précis : ce que la salle a mis après lui n'est pas de son fait.
         doubles::fait_vivre_deux_fois(projet, &a.geste)
     }
 
     /// La mienne revient avant les `i` que j'avais envoyées d'abord : elles se refont après elle. Sur une membrane retirée
     /// depuis, leurs rideaux perdraient leur porte.
-    fn revenue_apres(&mut self, i: usize, ici: (&Project, DeQui), portes: &mut Vec<Porte>) {
+    fn revenue_apres(
+        &mut self,
+        i: usize,
+        a: &Arrivee,
+        ici: (&Project, DeQui),
+        portes: &mut Vec<Porte>,
+    ) {
         for g in self.en_attente.iter().take(i).filter_map(|l| l.2.as_ref()) {
             portes.extend(portes::portes_voulues(g));
         }
         self.reprendre_les_sautees(ici, i);
+        self.a_rendre.extend(self.emportes.a_rendre(a, ici.0));
     }
 
     /// Les `combien` premières arrivées, sorties de la file ; `usize::MAX` : toutes.
@@ -177,6 +185,7 @@ impl Store {
         super::super::undo::oublier_les_retires(self, &retires);
         self.apres(change);
         self.rendre_l_ecart(&emportes);
+        self.rendre_ce_qui_s_ouvre();
         self.reposer_mes_mots(non_lus, &choisis);
         self.ranger_mes_doubles(doubles);
         self.poser_les_recouverts();
@@ -301,6 +310,7 @@ impl Participation {
         Option<(Transaction, Main)>,
     ) {
         let ramenes = projet.ramenes.clone();
+        let ouverts = ouverts_par_les_miens(&self.en_attente, projet, serie);
         let (mut gestes, mut poses) = (Vec::new(), Vec::<Transaction>::new());
         for (i, a) in serie.iter().enumerate() {
             // Rien de ce qui arrive ne touche un tableau d'ici (PARTAGE-3, 🐞 137), ni un rideau repris.
@@ -329,6 +339,7 @@ impl Participation {
             rebaser(projet, file, &mut self.realises, (&gestes, &self.morts));
         self.emportes
             .suivre(&gestes, (&self.en_attente, &self.realises));
+        self.emportes.adopter(ouverts, &gestes);
         derniere.edits.extend(tx.edits);
         let instant = self.emportes.au_passe(projet);
         let retire = instant.map(

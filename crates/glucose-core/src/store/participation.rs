@@ -33,6 +33,7 @@ mod arrivees;
 mod doubles;
 mod emportes;
 pub(super) use emportes::Emportes;
+pub use emportes::Rendu;
 mod etalements;
 mod file;
 mod manquees;
@@ -57,7 +58,7 @@ use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_d_ici};
 use super::journal::{Ecrit, Etiquette, Main};
 use super::Store;
 use crate::hash::{hex_of, sha256};
-use crate::types::Project;
+use crate::types::{Board, Project};
 use file::{etat_present_de, EnAttente};
 use rangements::Rangements;
 pub use rangements::Retire;
@@ -161,6 +162,10 @@ pub struct Participation {
     /// Les versions d'un texte récrit des deux côtés, posées à côté par moi ou par un autre (🐞 566). À lire une fois.
     pub versions_a_cote: Vec<String>,
     recouverts: Vec<recouverts::Recouvert>,
+    /// Les tableaux que ma lettre retirait et qui sont revenus : une porte les ouvrait encore, ou c'était le dernier onglet
+    /// (🐞 506, 507). À lire une fois.
+    pub rendus: Vec<Rendu>,
+    a_rendre: Vec<Board>,
     partis: partis::Partis,
     /// Et mon dernier `Ctrl+Z` qui n'a rien trouvé à défaire.
     pub pas_perdu: Option<PasPerdu>,

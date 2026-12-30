@@ -15,7 +15,11 @@ fn annonce_a_peine(d: &Path, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseAp
     rouvert(d, base, lettres)
 }
 
-pub(super) fn rouvert(d: &Path, base: Project, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseApp {
+pub(super) fn rouvert(
+    d: &Path,
+    base: Project,
+    lettres: fn(&Project) -> Vec<Sortant>,
+) -> GlucoseApp {
     let mut app = relancer(d);
     let nom =
         (app.lancement.agents.partage.as_ref()).map_or_else(String::new, |cp| cp.salle.clone());

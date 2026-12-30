@@ -152,7 +152,9 @@ impl Store {
         let ecarts = touches.map_or_else(Vec::new, |t| {
             ecarts::oublier_les_ecarts(&mut ancetre, &self.project, &t)
         });
-        let fusion = self.fondre_avec_les_rideaux(&ancetre, &la_bas);
+        let mut fusion = self.fondre_avec_les_rideaux(&ancetre, &la_bas);
+        let rendus = (ecrivain.then(|| self.ce_qui_s_ouvre_au_retour(&salle, &mut fusion)))
+            .unwrap_or_default();
         let versions = self.ce_qui_se_pose_a_cote(&fusion, &ancetre, &la_bas);
         let a_cote = versions.iter().map(|v| v.1.nom().to_string()).collect();
         let vue = self.project.active_board_id.clone();
@@ -165,7 +167,7 @@ impl Store {
         self.resync_next_id();
         let entre = self.rentrer(marque, ecrivain, salle.n);
         if let Some(p) = self.partage.as_mut() {
-            p.morts = relue.la_bas.morts;
+            (p.morts, p.rendus) = (relue.la_bas.morts, rendus);
             p.rideaux_repris.extend(repris);
         }
         let mut voulu = fusion.projet;

@@ -207,6 +207,7 @@ impl Store {
         };
         let morts = p.morts_pour(&le_pas, project, appareil);
         let geste = morts.trier(&au_present(le_pas.geste.clone(), project, appareil));
+        let geste = super::emportes::sans_ce_qui_s_ouvre(geste, project);
         let geste = doubles::sans_les_revenants(geste, project);
         let geste = avec_les_mots_d_ici(geste, project);
         let mut portes = portes::portes_de(project);

@@ -1,0 +1,212 @@
+[
+ {
+  "nom": "506 — l'onglet ne revient pas",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
+  "avant": "if la_derniere && onglets(&projet.boards).is_empty() {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ },
+ {
+  "nom": "506 — chacun rend le sien",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
+  "avant": "e.a_rendre(projet, e.retire == lettre.id)",
+  "apres": "e.a_rendre(projet, true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ },
+ {
+  "nom": "506 — ma lettre ne rend rien",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
+  "avant": "e.retire == lettre.id || (e.adopte && ouvre(e))",
+  "apres": "e.adopte && ouvre(e)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ },
+ {
+  "nom": "506 — le miroir arrivé après ne garde rien",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
+  "avant": "            e.adopte = true;\n            for g",
+  "apres": "            for g",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ },
+ {
+  "nom": "506 — annuler emporte ce qu'un miroir ouvre",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
+  "avant": "        let geste = super::emportes::sans_ce_qui_s_ouvre(geste, project);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ },
+ {
+  "nom": "506 — annuler retire le dernier onglet",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
+  "avant": "if gardes.is_empty() && !en_pose && onglets(&restent).is_empty() {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ },
+ {
+  "nom": "506 — rien au retour",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
+  "avant": "if !sur_rien && !onglets(&voulu.boards).is_empty() {",
+  "apres": "if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ },
+ {
+  "nom": "506 — le retour oublie ce que l'autre a écrit",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
+  "avant": "            apres.iter().for_each(|(_, g)| e.recevoir(g));\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ },
+ {
+  "nom": "506 — le retour oublie ce que j'ouvre",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
+  "avant": "        rendus.extend((self.project.boards.iter().filter(|b| ici.contains(&b.id))).cloned());\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ },
+ {
+  "nom": "506 — rien ne se dit",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
+  "avant": "            p.rendus.extend(dits);\n",
+  "apres": "            let _ = dits;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ }
+]
