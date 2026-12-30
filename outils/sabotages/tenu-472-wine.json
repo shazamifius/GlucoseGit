@@ -1,0 +1,24 @@
+[
+ {
+  "nom": "472 — un fichier tenu fait échouer (sous Wine)",
+  "fichier": "crates/glucose-desktop/src/persist/atomic/tenu.rs",
+  "avant": "(0..7)",
+  "apres": "(0..0)",
+  "cmd": [
+   "bash",
+   "outils/essai_wine.sh",
+   "bug_472"
+  ]
+ },
+ {
+  "nom": "472 — le chemin garde sa limite (sous Wine)",
+  "fichier": "crates/glucose-desktop/src/persist/atomic/exclusif.rs",
+  "avant": "        (Ok(d), Some(nom)) => d.join(nom),\n",
+  "apres": "        (Ok(_), Some(_)) => chemin.to_path_buf(),\n",
+  "cmd": [
+   "bash",
+   "outils/essai_wine.sh",
+   "bug_472"
+  ]
+ }
+]

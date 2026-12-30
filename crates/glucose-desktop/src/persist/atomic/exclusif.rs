@@ -64,6 +64,7 @@ pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
 pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
     use windows::core::HSTRING;
     use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_WRITE_THROUGH};
+    let (source, path) = (sans_limite(source), sans_limite(path));
     let (de, vers) = (
         HSTRING::from(source.as_os_str()),
         HSTRING::from(path.as_os_str()),
@@ -72,6 +73,19 @@ pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
     // MOVEFILE_REPLACE_EXISTING, un nom pris est refusé (ERROR_ALREADY_EXISTS).
     unsafe { MoveFileExW(&de, &vers, MOVEFILE_WRITE_THROUGH) }
         .map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xFFFF))
+}
+
+/// **Ce chemin, sans la limite de 260 caractères** (🐞 472) : la bibliothèque standard la lève pour ses propres gestes, pas
+/// pour celui-ci. Son dossier, qui existe, se dit sous sa forme entière (`\\?\C:\…`) ; un disque qui ne sait pas la dire
+/// garde le chemin tel quel.
+#[cfg(windows)]
+fn sans_limite(chemin: &Path) -> std::path::PathBuf {
+    let dossier = chemin.parent().filter(|p| !p.as_os_str().is_empty());
+    let entier = std::fs::canonicalize(dossier.unwrap_or(Path::new(".")));
+    match (entier, chemin.file_name()) {
+        (Ok(d), Some(nom)) => d.join(nom),
+        _ => chemin.to_path_buf(),
+    }
 }
 
 #[cfg(unix)]

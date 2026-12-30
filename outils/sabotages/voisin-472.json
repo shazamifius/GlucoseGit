@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "472 — le voisin dépasse",
+  "fichier": "crates/glucose-desktop/src/persist/atomic.rs",
+  "avant": "let garde = debut_qui_tient(&stem, NOM_LE_PLUS_LONG - 1 - suite.len());",
+  "apres": "let garde = debut_qui_tient(&stem, NOM_LE_PLUS_LONG);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_472"
+  ]
+ }
+]

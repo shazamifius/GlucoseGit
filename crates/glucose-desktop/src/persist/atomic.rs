@@ -17,6 +17,7 @@
 //! n'est pas atomique (et échoue purement et simplement sous Windows).
 
 mod exclusif;
+mod tenu;
 
 use super::pousser;
 use crate::error::{DesktopError, DesktopResult};
@@ -29,6 +30,19 @@ fn failed(path: &Path, reason: impl std::fmt::Display) -> DesktopError {
         path: path.display().to_string(),
         reason: reason.to_string(),
     }
+}
+
+/// Ce qu'un nom de fichier peut faire : 255 octets sous Linux et Android, 255 unités sous Windows et le Mac — jamais plus
+/// d'unités que d'octets.
+const NOM_LE_PLUS_LONG: usize = 255;
+
+/// Le début de ce nom, en `octets` au plus : le voisin d'un nom légal est légal (🐞 472).
+fn debut_qui_tient(nom: &str, octets: usize) -> &str {
+    let fin = (0..=nom.len().min(octets)).rev();
+    &nom[..fin
+        .into_iter()
+        .find(|i| nom.is_char_boundary(*i))
+        .unwrap_or(0)]
 }
 
 /// Nom du fichier temporaire : voisin de la destination, caché, et unique par processus et par
@@ -46,7 +60,9 @@ pub(super) fn temp_sibling(path: &Path) -> PathBuf {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    parent.join(format!(".{}.{}.{}.tmp", stem, std::process::id(), nanos))
+    let suite = format!(".{}.{nanos}.tmp", std::process::id());
+    let garde = debut_qui_tient(&stem, NOM_LE_PLUS_LONG - 1 - suite.len());
+    parent.join(format!(".{garde}{suite}"))
 }
 
 /// Pousse le dossier parent jusqu'au disque, pour que le renommage lui-même survive à une
@@ -237,7 +253,7 @@ pub fn poser_d_un_bloc(
         discard(&temp);
         return Err(err);
     }
-    if let Err(err) = std::fs::rename(&temp, path) {
+    if let Err(err) = tenu::patienter(path, || std::fs::rename(&temp, path)) {
         discard(&temp);
         return Err(err);
     }
