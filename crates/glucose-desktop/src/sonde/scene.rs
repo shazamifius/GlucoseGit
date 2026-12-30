@@ -393,7 +393,7 @@ impl<'a> Lecteur<'a> {
             Noeud::Image(i) => (false, store.presence_d_une_image(i)),
             Noeud::Dossier(_) => (false, 1.0),
         };
-        let valeur = |l: &[(String, f32)]| l.iter().find(|(c, _)| c == id).map(|(_, v)| *v);
+        let valeur = |l: &[(String, f32)]| crate::animation::designation::de(l, id);
         Etat {
             rang,
             choisi,

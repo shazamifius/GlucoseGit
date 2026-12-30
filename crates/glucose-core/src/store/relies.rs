@@ -36,7 +36,54 @@ fn liens<'a>(b: &'a Board) -> Vec<Lien<'a>> {
     b.annotations.iter().filter_map(lien).collect()
 }
 
+/// **Tout ce que ces flèches atteignent depuis ces nœuds**, de proche en proche : les nœuds, ceux du départ compris, et les flèches.
+fn atteints<'a>(liens: &[Lien<'a>], mut a_voir: Vec<&'a str>) -> HashSet<&'a str> {
+    let mut par_bout: HashMap<&str, Vec<&Lien<'a>>> = HashMap::new();
+    for l in liens {
+        for bout in l.bouts {
+            par_bout.entry(bout).or_default().push(l);
+        }
+    }
+    let mut relies: HashSet<&'a str> = HashSet::new();
+    while let Some(id) = a_voir.pop() {
+        if !relies.insert(id) {
+            continue;
+        }
+        for l in par_bout.get(id).into_iter().flatten() {
+            relies.insert(l.fleche);
+            a_voir.extend(l.bouts);
+        }
+    }
+    relies
+}
+
 impl Store {
+    /// **Le seul élément choisi**, s'il n'y en a qu'un.
+    pub fn seul_choisi(&self) -> Option<&str> {
+        let mut choisis = (self.selected_annotation_ids.iter())
+            .chain(self.selected_image_ids.iter())
+            .chain(self.selected_folder_ids.iter());
+        let seul = choisis.next()?;
+        choisis.next().is_none().then_some(seul.as_str())
+    }
+
+    /// **Les textes du fil où est le seul nœud choisi** (fiche 681), le sien compris, dans l'ordre du tableau : ce que
+    /// [`Self::choisir_les_relies`] prendrait. Rien s'il n'est relié à rien ; rien non plus pour plusieurs — on range, on ne suit
+    /// pas une conversation —, ni pour une flèche, qu'on choisit pour la régler.
+    pub fn textes_du_fil(&self) -> Vec<String> {
+        let (Some(b), Some(seul)) = (self.active_board(), self.seul_choisi()) else {
+            return Vec::new();
+        };
+        let relies = atteints(&liens(b), vec![seul]);
+        if relies.len() < 2 {
+            return Vec::new();
+        }
+        (b.annotations.iter())
+            .filter(|a| matches!(a, Annotation::Text { .. }) && relies.contains(a.id()))
+            .map(|a| a.id().to_string())
+            .collect()
+    }
+
     /// Ce nœud, ou cette flèche, est-il choisi ?
     pub fn est_choisi(&self, id: &str) -> bool {
         self.selected_annotation_ids.contains(id)
@@ -62,25 +109,13 @@ impl Store {
             return 0;
         };
         let liens = liens(b);
-        let mut par_bout: HashMap<&str, Vec<&Lien>> = HashMap::new();
+        let mut depart: Vec<&str> = Vec::new();
         for l in &liens {
-            for bout in l.bouts {
-                par_bout.entry(bout).or_default().push(l);
-            }
+            let entiere = self.est_choisi(l.fleche);
+            let choisis = |id: &&str| entiere || self.est_choisi(id);
+            depart.extend(l.bouts.into_iter().filter(choisis));
         }
-        let depart = |l: &&Lien| self.est_choisi(l.fleche);
-        let mut a_voir: Vec<&str> = liens.iter().filter(depart).flat_map(|l| l.bouts).collect();
-        a_voir.extend(par_bout.keys().filter(|id| self.est_choisi(id)));
-        let mut relies: HashSet<&str> = HashSet::new();
-        while let Some(id) = a_voir.pop() {
-            if !relies.insert(id) {
-                continue;
-            }
-            for l in par_bout.get(id).into_iter().flatten() {
-                relies.insert(l.fleche);
-                a_voir.extend(l.bouts);
-            }
-        }
+        let relies = atteints(&liens, depart);
         // Dans l'ordre du tableau : le même geste choisit toujours pareil.
         let neufs = |ids: &mut dyn Iterator<Item = &String>| -> Vec<String> {
             ids.filter(|id| relies.contains(id.as_str()) && !self.est_choisi(id))

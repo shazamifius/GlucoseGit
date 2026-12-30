@@ -106,7 +106,8 @@ pub struct SceneOverlay<'a> {
     /// **Les cartes désignées, et leur vivacité** : la cible qu'une flèche en train de naître
     /// vise, les bouts d'une flèche survolée qui ne désigne pas de passage. Leur lueur s'avive —
     /// l'indice qui dit à quoi une flèche va se lier (LUEUR-1, l'`isHighlightBox` de Tauri) —,
-    /// en glissant de l'un à l'autre (LUEUR-2).
+    /// en glissant de l'un à l'autre (LUEUR-2). Les textes du fil qu'on a choisi y sont aussi, à moitié (fiche 681). Rangée par
+    /// nom, comme `badges` : [`crate::animation::designation::de`] y cherche.
     pub designees: &'a [(String, f32)],
     /// Sous un outil de création armé, l'élément à naître là où il se poserait, en unités
     /// monde (PLACEMENT-1).

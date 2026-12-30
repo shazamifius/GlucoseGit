@@ -199,6 +199,7 @@ impl Animator {
 }
 
 pub mod designation;
+pub mod fil;
 pub mod glissement;
 
 #[cfg(test)]

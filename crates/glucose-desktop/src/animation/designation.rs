@@ -12,6 +12,7 @@
 //! La vivacité est une **fonction du temps écoulé**, sans horloge : ce module se prouve sans
 //! attendre, comme les courbes du noyau (`glucose_core::anim`).
 
+use super::fil::Fil;
 use glucose_core::anim::{timing, Curve};
 use std::collections::HashMap;
 
@@ -35,6 +36,13 @@ impl Transition {
     }
 }
 
+/// **La vivacité de ce nœud** dans la liste de [`Designation::vivacites`], rangée par nom. Chaque nœud du tableau la demande à
+/// chaque image de la transition : lue d'un bout à l'autre, un fil de cinq cents textes la ferait attendre (fiche 681).
+pub fn de(vivacites: &[(String, f32)], id: &str) -> Option<f32> {
+    let rang = vivacites.binary_search_by(|(c, _)| c.as_str().cmp(id));
+    rang.ok().map(|r| vivacites[r].1)
+}
+
 /// Les cartes désignées, et celles qui s'éteignent encore.
 #[derive(Debug, Default)]
 pub struct Designation {
@@ -45,28 +53,34 @@ pub struct Designation {
 }
 
 impl Designation {
-    /// **Suit l'ensemble désigné à l'instant `ms`** : une carte qui entre s'avive depuis sa
-    /// vivacité du moment, une carte qui sort s'éteint depuis la sienne, et celle qui s'est
-    /// éteinte tout à fait est oubliée.
+    /// **Suit l'ensemble désigné à l'instant `ms`**, chacune pleinement.
     pub fn suivre(&mut self, designees: &[String], ms: f64) {
-        for id in designees {
+        let pleines = designees.iter().map(|id| (id.as_str(), 1.0));
+        self.suivre_vers(&pleines.collect(), ms);
+    }
+
+    /// **Suit l'ensemble désigné à l'instant `ms`**, chacune vers sa vivacité : une carte qui entre, ou qui en change, glisse
+    /// depuis sa vivacité du moment, une carte qui sort s'éteint depuis la sienne, et celle qui s'est éteinte tout à fait est
+    /// oubliée.
+    pub fn suivre_vers(&mut self, vers: &HashMap<&str, f32>, ms: f64) {
+        for (&id, &cible) in vers {
             let deja = self.cartes.get(id);
-            if deja.is_some_and(|t| t.cible == 1.0) {
+            if deja.is_some_and(|t| t.cible == cible) {
                 continue;
             }
             let depart = deja.map_or(0.0, |t| t.vivacite(ms));
             self.due.set(true);
             self.cartes.insert(
-                id.clone(),
+                id.to_string(),
                 Transition {
                     depart,
-                    cible: 1.0,
+                    cible,
                     debut_ms: ms,
                 },
             );
         }
         for (id, t) in &mut self.cartes {
-            if t.cible == 1.0 && !designees.contains(id) {
+            if t.cible > 0.0 && !vers.contains_key(id.as_str()) {
                 self.due.set(true);
                 *t = Transition {
                     depart: t.vivacite(ms),
@@ -78,13 +92,14 @@ impl Designation {
         self.cartes.retain(|_, t| t.cible > 0.0 || !t.finie(ms));
     }
 
-    /// **La vivacité de chaque carte encore allumée**, à l'instant `ms`.
+    /// **La vivacité de chaque carte encore allumée**, à l'instant `ms`, par ordre de nom : [`de`] les y cherche.
     pub fn vivacites(&self, ms: f64) -> Vec<(String, f32)> {
-        self.cartes
-            .iter()
+        let mut allumees: Vec<(String, f32)> = (self.cartes.iter())
             .map(|(id, t)| (id.clone(), t.vivacite(ms)))
             .filter(|(_, v)| *v > 0.0)
-            .collect()
+            .collect();
+        allumees.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        allumees
     }
 
     /// Une transition court-elle encore à l'instant `ms` ?
@@ -106,6 +121,8 @@ impl Designation {
 pub struct Vivacites {
     pub cartes: Designation,
     pub badges: Designation,
+    /// Le fil du nœud choisi (fiche 681) : ses textes s'avivent avec les cartes.
+    pub fil: Fil,
 }
 
 impl Vivacites {
@@ -198,6 +215,31 @@ mod tests {
         v.badges.suivre(&[], 2_000.0);
         assert!(v.demande_une_image(2_600.0), "elle s'éteignait");
         assert!(!v.demande_une_image(2_610.0), "puis le repos");
+    }
+
+    /// **Vers deux vivacités** (fiche 681) : un texte du fil qu'une flèche se met à viser monte de là où il est, et y revient ; et
+    /// chacun se retrouve par son nom, dans une longue liste comme dans une courte.
+    #[test]
+    fn fil_681_deux_vivacites_et_chacune_se_retrouve() {
+        let mut d = Designation::default();
+        let noms: Vec<String> = (0..500).map(|i| format!("texte-{i}")).collect();
+        let fil: HashMap<&str, f32> = noms.iter().map(|n| (n.as_str(), 0.5)).collect();
+        d.suivre_vers(&fil, 0.0);
+        let mut vise = fil.clone();
+        vise.insert("texte-42", 1.0);
+        d.suivre_vers(&vise, 1_000.0);
+        assert_eq!(vivacite(&d, "texte-42", 1_000.0), 0.5, "sans sauter");
+        let liste = d.vivacites(1_200.0);
+        for n in &noms {
+            let attendue = if n == "texte-42" { 1.0 } else { 0.5 };
+            assert_eq!(de(&liste, n), Some(attendue), "{n}");
+        }
+        assert_eq!(de(&liste, "ailleurs"), None);
+        d.suivre_vers(&fil, 2_000.0);
+        assert_eq!(vivacite(&d, "texte-42", 2_200.0), 0.5, "il y revient");
+        d.suivre_vers(&HashMap::new(), 3_000.0);
+        d.suivre_vers(&HashMap::new(), 3_300.0);
+        assert!(d.cartes.is_empty(), "lâché, le fil s'oublie");
     }
 
     /// Suivre deux fois le même ensemble ne redémarre rien : la souris qui bouge sur la carte

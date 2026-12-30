@@ -5,6 +5,7 @@
 //! demande ensuite quels passages éclairer — calculés au dessin, jamais gardés : une édition
 //! de la carte déplace le passage, et rien n'est à invalider.
 
+use crate::animation::fil::DU_FIL;
 use crate::app::GlucoseApp;
 use crate::params::Eclairage;
 use crate::ui::ActiveTool;
@@ -126,11 +127,20 @@ impl GlucoseApp {
     }
 
     /// **Suit les cartes désignées, et rend leur vivacité à cet instant** (LUEUR-2) : ce que
-    /// l'image montre, et ce qui dit au réveil qu'une lueur glisse encore.
+    /// l'image montre, et ce qui dit au réveil qu'une lueur glisse encore. Le fil du texte choisi s'avive aussi, à moitié
+    /// (fiche 681) ; pas pendant qu'on trace une flèche, où la lueur ne dit que ce qu'elle vise.
     pub(crate) fn suivre_la_designation(&mut self) -> Vec<(String, f32)> {
         let maintenant = self.now_ms() as f64;
         let designees = self.cartes_designees();
-        self.vivacites.cartes.suivre(&designees, maintenant);
+        let trace = self.draw_session.is_some() || self.ui.active_tool == ActiveTool::Arrow;
+        let fil = match trace {
+            true => &[][..],
+            false => self.vivacites.fil.suivre(&self.store),
+        };
+        let du_fil = fil.iter().map(|id| (id.as_str(), DU_FIL));
+        let visees = designees.iter().map(|id| (id.as_str(), 1.0));
+        let vers = du_fil.chain(visees).collect();
+        self.vivacites.cartes.suivre_vers(&vers, maintenant);
         self.vivacites.cartes.vivacites(maintenant)
     }
 

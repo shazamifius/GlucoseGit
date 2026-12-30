@@ -521,9 +521,8 @@ fn cle_de_la_tuile(noeuds: &[&Annotation], lecture: &Lecture<'_>) -> u64 {
 
 /// La vivacité de la lueur d'un nœud : désigné, ou au repos (`halo::Eclat::de`).
 fn vivacite_de(ann: &Annotation, designees: &[(String, f32)]) -> f32 {
-    (designees.iter())
-        .find(|(id, _)| id == ann.id())
-        .map_or(0.0, |(_, v)| v.clamp(0.0, 1.0))
+    let vivacite = crate::animation::designation::de(designees, ann.id());
+    vivacite.map_or(0.0, |v| v.clamp(0.0, 1.0))
 }
 
 /// **La passe des tuiles** : l'échelle 1, la vue calée sur l'origine de la tuile (le local), rien

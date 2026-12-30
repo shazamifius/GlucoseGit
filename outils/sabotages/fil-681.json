@@ -1,0 +1,182 @@
+[
+ {
+  "nom": "681 — plusieurs choisis allument un fil",
+  "fichier": "crates/glucose-core/src/store/relies.rs",
+  "avant": "choisis.next().is_none().then_some(seul.as_str())",
+  "apres": "Some(seul.as_str())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "fil_681"
+  ]
+ },
+ {
+  "nom": "681 — le fil s'arrête au premier voisin",
+  "fichier": "crates/glucose-core/src/store/relies.rs",
+  "avant": "            relies.insert(l.fleche);\n            a_voir.extend(l.bouts);",
+  "apres": "            relies.insert(l.fleche);\n            relies.extend(l.bouts);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "fil_681"
+  ]
+ },
+ {
+  "nom": "681 — un texte relié à rien s'éclaire",
+  "fichier": "crates/glucose-core/src/store/relies.rs",
+  "avant": "if relies.len() < 2 {",
+  "apres": "if relies.is_empty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "fil_681"
+  ]
+ },
+ {
+  "nom": "681 — le fil ne se relit pas quand le document change",
+  "fichier": "crates/glucose-desktop/src/animation/fil.rs",
+  "avant": "store.version, id.to_string()",
+  "apres": "0, id.to_string()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_681"
+  ]
+ },
+ {
+  "nom": "681 — le fil ne se voit pas",
+  "fichier": "crates/glucose-desktop/src/animation/fil.rs",
+  "avant": "pub const DU_FIL: f32 = 0.5;",
+  "apres": "pub const DU_FIL: f32 = 0.001;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_681"
+  ]
+ },
+ {
+  "nom": "681 — l'outil Flèche armé, le fil reste",
+  "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
+  "avant": "self.draw_session.is_some() || self.ui.active_tool == ActiveTool::Arrow;",
+  "apres": "false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_681"
+  ]
+ },
+ {
+  "nom": "681 — le fil couvre la flèche survolée",
+  "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
+  "avant": "du_fil.chain(visees).collect();",
+  "apres": "visees.chain(du_fil).collect();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_681"
+  ]
+ },
+ {
+  "nom": "681 — la liste n'est plus rangée",
+  "fichier": "crates/glucose-desktop/src/animation/designation.rs",
+  "avant": "allumees.sort_unstable_by(|a, b| a.0.cmp(&b.0));",
+  "apres": "allumees.sort_unstable_by(|a, b| b.0.cmp(&a.0));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_681"
+  ]
+ },
+ {
+  "nom": "681 — un texte qui change de vivacité ne bouge pas",
+  "fichier": "crates/glucose-desktop/src/animation/designation.rs",
+  "avant": "if deja.is_some_and(|t| t.cible == cible) {",
+  "apres": "if deja.is_some_and(|t| t.cible > 0.0) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_681"
+  ]
+ }
+]

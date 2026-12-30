@@ -115,10 +115,8 @@ impl Eclat {
 
     /// L'éclat d'une carte : sa vivacité parmi `designees`, le repos sinon.
     pub fn de(ann: &Annotation, designees: &[(String, f32)]) -> Self {
-        let vivacite = designees
-            .iter()
-            .find(|(id, _)| id == ann.id())
-            .map_or(0.0, |(_, v)| v.clamp(0.0, 1.0));
+        let vivacite = crate::animation::designation::de(designees, ann.id());
+        let vivacite = vivacite.map_or(0.0, |v| v.clamp(0.0, 1.0));
         Self { vivacite }
     }
 

@@ -75,3 +75,25 @@ fn relies_504_une_fleche_sans_ses_deux_bouts_ne_relie_rien() {
         assert_eq!(choix(&s), depart);
     }
 }
+
+/// **Le fil d'un seul nœud choisi** : ses textes, par la photo et dans les deux sens, jamais ceux d'à côté.
+#[test]
+fn fil_681_les_textes_du_fil_du_seul_choisi() {
+    let mut s = scene(&["c"]);
+    let b = &mut s.project.boards[0];
+    b.annotations.push(Annotation::text("c", 0.0, 0.0, "c"));
+    b.annotations.push(fleche("dc", Some("d"), Some("c")));
+    assert_eq!(
+        s.textes_du_fil(),
+        ["a", "b", "c"],
+        "par le dossier, puis la photo"
+    );
+    assert_eq!(scene(&["b"]).textes_du_fil(), ["a", "b"]);
+    assert_eq!(scene(&["n"]).textes_du_fil(), ["m", "n"]);
+    let mut photo = scene(&[]);
+    photo.selected_image_ids.push("i".into());
+    assert_eq!(photo.textes_du_fil(), ["a", "b"], "depuis la photo");
+    for sans in [&[][..], &["s"], &["ab"], &["a", "b"], &["a", "m"]] {
+        assert!(scene(sans).textes_du_fil().is_empty(), "{sans:?}");
+    }
+}

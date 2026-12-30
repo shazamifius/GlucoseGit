@@ -122,6 +122,7 @@ Déposer autre chose qu'une image marche aussi :
 | **Retirer de la sélection** | `Ctrl` + clic ; `Ctrl` tenu puis glisser : un rectangle qui retire, même parti d'un nœud. Sur un lien, `Ctrl` + clic l'ouvre ; sur une flèche, il la suit ; déjà choisie, il la retire |
 | **Sélectionner une zone** | glisser dans le vide : un rectangle se dessine |
 | **Tout sélectionner** | `Ctrl+A` |
+| **Voir à quoi un texte est relié** | le choisir : les textes que des flèches lui relient, de proche en proche, s'éclairent avec lui. Rien ne s'allume s'il est seul, ou si plusieurs éléments sont choisis |
 | **Choisir tout ce qui est relié** | clic droit sur un nœud ou une flèche, ou la palette (`Ctrl+Maj+P`) : tout ce que les flèches relient, de proche en proche. Absent si rien n'est relié |
 | **Atteindre l'élément du dessous** | recliquer au même endroit : chaque clic descend d'un cran dans la pile |
 | **Déplacer** | glisser. L'aimant aligne sur les bords et les centres des voisins, avec des guides. **`Maj` pressé en route** : sur un seul axe, celui où la main va le plus. Sortir de la fenêtre — ou presser `Ctrl` en route — emporte les nœuds vers un autre logiciel |
