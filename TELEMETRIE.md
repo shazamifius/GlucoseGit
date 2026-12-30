@@ -11,8 +11,8 @@ Au premier lancement, Glucose te pose la question, une seule fois. Si tu répond
 change dans le programme. **Pour l'éteindre, à tout moment** : clic droit sur le canevas, **Journal technique…**, puis « non ».
 Plus rien ne part, et ce qui était parti s'efface.
 
-**Un « oui » ne vaut que pour la suite** : la session en cours et les prochaines. Ce que Glucose a noté sur ton ordinateur avant
-ce « oui » y reste, et n'en part jamais.
+**Un « oui » ne vaut que pour la suite** : la session en cours, depuis son ouverture, et les prochaines. Les journaux des sessions
+d'avant restent sur ton ordinateur, et n'en partent jamais.
 
 ## Ce qui part
 

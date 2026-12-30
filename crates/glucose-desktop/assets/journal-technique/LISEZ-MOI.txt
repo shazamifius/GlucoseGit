@@ -4,9 +4,10 @@ LE JOURNAL TECHNIQUE DE GLUCOSE
 Ce dossier garde le journal technique de tes sessions : comment Glucose s'est comporté sur
 cet appareil — le temps que chaque image a pris, et comment chaque session a fini.
 
-Si tu as répondu « Oui » à la question du journal technique, les fichiers de ce dossier
-partent TELS QUELS, au lancement suivant, vers le serveur de l'auteur de Glucose. Rien
-d'autre ne part. Si tu as répondu « Non », rien ne part, et ces fichiers restent ici.
+Si tu as répondu « Oui » à la question du journal technique, le journal de la session où tu
+l'as dit et ceux des suivantes partent TELS QUELS, à la fermeture de Glucose ou au lancement
+suivant, vers le serveur de l'auteur de Glucose. Ceux d'avant restent ici. Rien d'autre ne
+part. Si tu as répondu « Non », rien ne part, et ces fichiers restent ici.
 
 Changer d'avis : clic droit sur le canevas (au téléphone : deux touchers sur le vide), puis
 « Journal technique… ». Répondre « Non » arrête l'envoi et efface du serveur tout ce qui est
