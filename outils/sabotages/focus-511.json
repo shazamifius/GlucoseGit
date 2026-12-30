@@ -1,0 +1,21 @@
+[
+ {
+  "nom": "511 — un vol se juge en route",
+  "fichier": "crates/glucose-desktop/src/app/focus.rs",
+  "avant": "let vue = self.vol.cible().unwrap_or(tableau.viewport);",
+  "apres": "let vue = tableau.viewport;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "focus_511"
+  ]
+ }
+]

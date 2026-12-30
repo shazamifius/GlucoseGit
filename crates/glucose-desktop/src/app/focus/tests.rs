@@ -349,3 +349,24 @@ fn bug_378_celle_qui_revient_ne_reprend_que_qui_y_etait() {
 
 #[path = "a_deux_tests.rs"]
 mod a_deux;
+
+/// **Entré de loin sur une machine qui s'arrête un instant, on y reste** : le vol se juge à son arrivée. Parti ailleurs, on en sort.
+#[test]
+fn focus_511_une_machine_lente_ne_fait_pas_ressortir() {
+    let mut app = app();
+    let b = app.store.project.active_board_id.clone();
+    let loin = Viewport {
+        x: -20_000.0,
+        y: 0.0,
+        scale: 1.0,
+    };
+    app.store.set_viewport(&b, loin);
+    app.entrer_dans("M");
+    app.focus.etat.t -= 10_000;
+    app.suivre_le_focus(ECRAN);
+    assert_eq!(app.focus.membrane(), Some("M"), "le vol y mène encore");
+    app.vol.voler_vers(loin);
+    app.store.set_viewport(&b, Viewport { x: 1.0, ..loin });
+    app.suivre_le_focus(ECRAN);
+    assert_eq!(app.focus.membrane(), None, "le vol mène ailleurs");
+}

@@ -149,9 +149,12 @@ impl GlucoseApp {
         if let Some(etat) = self.focus.sur_le_chemin(tableau, ecran) {
             self.focus.etat = etat;
         }
+        // Un vol se juge à son arrivée : en route, la vue n'est encore nulle part. Sur une machine arrêtée plus longtemps que le
+        // délai d'entrée, la première image du vol, encore dehors, faisait ressortir de la membrane où l'on venait d'entrer.
+        let vue = self.vol.cible().unwrap_or(tableau.viewport);
         let vue_du_canevas = Viewport {
-            y: tableau.viewport.y - bandeau,
-            ..tableau.viewport
+            y: vue.y - bandeau,
+            ..vue
         };
         // Le focus fait partie de la clé : la minimisée du focus se lit à son cadre vu de l'intérieur.
         let focale = self.focus.membrane().map(str::to_string);
