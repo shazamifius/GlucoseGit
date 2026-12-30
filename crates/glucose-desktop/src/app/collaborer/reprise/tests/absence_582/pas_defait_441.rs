@@ -185,3 +185,33 @@ fn bug_441_un_autre_fichier_au_meme_nom_s_ecrit() {
     let ecrits = vu.iter().filter(|v| v.starts_with("écrit dans la copie"));
     assert_eq!(ecrits.count(), 2, "{vu:?}");
 }
+
+/// **Un autre document, au même nom, ne se coupe pas** : plus long que le début du retour, plus court que sa fin, il a l'air d'une
+/// moitié de retour. Sa naissance dit que non : aucun de ses octets ne part, et il s'écrit à la suite.
+#[test]
+fn bug_441_un_autre_fichier_ne_se_coupe_pas() {
+    let c = coupe("absence-441-etranger");
+    let naissance = relu(&c.chemin).manifeste.saved_at;
+    let dite = |n: i64| format!("\"{n}/");
+    let promesse = String::from_utf8(c.promesse.clone()).unwrap();
+    assert!(promesse.contains(&dite(naissance)), "aveugle : {promesse}");
+    let d_un_autre = promesse.replace(&dite(naissance), &dite(naissance + 1));
+    let app = super::super::lancer(&c.d);
+    std::fs::write(c.d.join(FICHIER), &d_un_autre).unwrap();
+    // L'ouverture met d'abord ce souvenir de côté ; quand le disque l'a refusé, seule cette réponse laisse écrire.
+    assert!(
+        !app.un_retour_reste_a_defaire(&c.chemin, &relu(&c.chemin)),
+        "le retour d'un autre"
+    );
+    drop(app);
+    std::fs::write(c.d.join(FICHIER), &d_un_autre).unwrap();
+    let mut app = relancer(&c.d);
+    assert_eq!(std::fs::read(&c.chemin).unwrap(), c.coupe, "coupé");
+    noter(&mut app, "c9", "écrit dans l'autre");
+    image_suivante(&mut app);
+    let ecriture = app.disque.ecriture.as_ref().expect("il s'écrit");
+    assert_eq!(ecriture.chemin, c.chemin, "dans un brouillon");
+    ecriture.synchroniser().unwrap();
+    let apres = std::fs::read(&c.chemin).unwrap();
+    assert!(apres.len() > c.coupe.len() && apres.starts_with(&c.coupe));
+}

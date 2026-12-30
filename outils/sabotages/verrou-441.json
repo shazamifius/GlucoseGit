@@ -111,8 +111,8 @@
  {
   "nom": "441 — un retour entier passe pour coupé",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
-  "avant": ".is_some_and(|r| ouvert.gestes.len() < r.depuis + r.combien)",
-  "apres": ".is_some_and(|r| ouvert.gestes.len() <= r.depuis + r.combien)",
+  "avant": ".is_some_and(|(_, r)| ouvert.gestes.len() < r.depuis + r.combien)",
+  "apres": ".is_some_and(|(_, r)| ouvert.gestes.len() <= r.depuis + r.combien)",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -130,6 +130,26 @@
  },
  {
   "nom": "441 — un autre fichier au même nom ne s'écrit plus",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+  "avant": "        self.retour_promis(chemin, ouvert)\n            .is_some_and(",
+  "apres": "        lire(&self.disque.canevas, &chemin.display().to_string())\n            .and_then(|mut s| Some((s.clone(), s.en_cours.take()?)))\n            .is_some_and(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_441"
+  ]
+ },
+ {
+  "nom": "441 — un autre fichier au même nom se fait couper",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
   "avant": "        le_sien.then_some((s, retour))\n",
   "apres": "        (le_sien || true).then_some((s, retour))\n",
