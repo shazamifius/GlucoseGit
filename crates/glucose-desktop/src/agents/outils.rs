@@ -202,7 +202,8 @@ const OUTILS: &[(&str, &str, &str)] = &[
          membrane. Un seul geste, que l'utilisateur défait par Ctrl+Z. À faire après avoir posé un \
          long contenu (un article, un rapport) : posé, il s'empile en une seule colonne. Pour \
          des discussions, ou pour garder les places relatives : glucose_mettre_en_ordre. Rend le \
-         nombre de nœuds rangés et la boîte de la membrane.",
+         nombre de nœuds rangés, la boîte de la membrane, et « etroits » : les textes si étroits qu'ils dépassent \
+         une page ; élargis-les d'un seul glucose_deplacer (largeur 520), puis redispose.",
         r##"{"type":"object","properties":{"dans":{"type":"string","description":"la membrane à ranger"},"proportion":{"type":"number","description":"largeur sur hauteur visée ; par défaut celle de l'écran"},"tableau":{"type":"string"}},"required":["dans"]}"##,
     ),
     (

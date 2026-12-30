@@ -1,6 +1,7 @@
 //! Les nœuds qu'une IA demande à « quoi de neuf » : d'un auteur, d'une membrane, ou nommés ; et, si elle attend, ceux
 //! qu'un autre qu'elle a touchés.
 
+use super::super::decrit::ce_que_porte;
 use super::super::Args;
 use super::Neuf;
 use crate::agents::json::Json;
@@ -54,27 +55,9 @@ impl GlucoseApp {
             let nomme = tri.ids.as_ref().is_none_or(|ids| ids.contains(&n.id));
             let la = tri.dans.as_ref().is_none_or(|m| {
                 let portes = dedans.entry(n.board.clone());
-                (portes.or_insert_with(|| self.ce_que_porte(&n.board, m))).contains(&n.id)
+                (portes.or_insert_with(|| ce_que_porte(&self.store, &n.board, m))).contains(&n.id)
             });
             des_autres && de_lui && nomme && la
         });
-    }
-
-    /// Ce que cette membrane porte sur ce tableau, ses membranes comprises.
-    fn ce_que_porte(&self, board: &str, membrane: &str) -> HashSet<String> {
-        let decrits = self.store.decrire_pour_un_agent(board).unwrap_or_default();
-        let parents: HashMap<&str, &str> = (decrits.iter())
-            .filter_map(|d| Some((d.id.as_str(), d.membrane.as_deref()?)))
-            .collect();
-        let dedans = |id: &str| {
-            let mut vus = HashSet::new();
-            std::iter::successors(parents.get(id).copied(), |m| parents.get(m).copied())
-                .take_while(|m| vus.insert(*m))
-                .any(|m| m == membrane)
-        };
-        (decrits.iter())
-            .filter(|d| dedans(&d.id))
-            .map(|d| d.id.clone())
-            .collect()
     }
 }

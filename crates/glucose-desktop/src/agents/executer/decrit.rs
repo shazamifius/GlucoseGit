@@ -9,8 +9,10 @@ use glucose_core::geometry::Rect;
 use glucose_core::persist::histoire::Auteur;
 use glucose_core::store::agents::Decrit;
 use glucose_core::store::journal::Provenance;
+use glucose_core::store::Store;
 use glucose_core::timeline::format_anchor;
 use glucose_core::types::TemporalAnchor;
+use std::collections::{HashMap, HashSet};
 
 pub(crate) fn boite_en_json(b: Rect) -> Json {
     Json::objet([
@@ -168,4 +170,22 @@ fn date_en_json(date: &TemporalAnchor) -> Json {
         ("debut", Json::Nombre(date.start as f64)),
         ("fin", Json::Nombre(date.end as f64)),
     ])
+}
+
+/// Ce que cette membrane porte sur ce tableau, ses membranes comprises.
+pub(super) fn ce_que_porte(s: &Store, board: &str, membrane: &str) -> HashSet<String> {
+    let decrits = s.decrire_pour_un_agent(board).unwrap_or_default();
+    let parents: HashMap<&str, &str> = (decrits.iter())
+        .filter_map(|d| Some((d.id.as_str(), d.membrane.as_deref()?)))
+        .collect();
+    let dedans = |id: &str| {
+        let mut vus = HashSet::new();
+        std::iter::successors(parents.get(id).copied(), |m| parents.get(m).copied())
+            .take_while(|m| vus.insert(*m))
+            .any(|m| m == membrane)
+    };
+    (decrits.iter())
+        .filter(|d| dedans(&d.id))
+        .map(|d| d.id.clone())
+        .collect()
 }

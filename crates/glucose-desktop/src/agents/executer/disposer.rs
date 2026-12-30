@@ -2,11 +2,13 @@
 //! le geste même du menu « Disposer en colonnes », pour un agent, et donc `glucose disposer …` au
 //! terminal (TERMINAL-1). Un agent qui vient de poser un long contenu le rend lisible.
 
+use super::decrit::ce_que_porte;
 use super::etabli::Etabli;
 use super::{boite_en_json, Args};
 use crate::agents::json::Json;
 use glucose_core::store::agents::Refus;
 use glucose_core::store::journal::{Etiquette, Placeur};
+use glucose_core::store::pousser::{hauteur_de_page, LARGEUR_DE_LECTURE};
 use glucose_core::types::Annotation;
 
 impl Etabli<'_> {
@@ -34,9 +36,31 @@ impl Etabli<'_> {
             .annotation(board, membrane)
             .map(Annotation::bounds)
             .ok_or("la membrane a disparu")?;
-        Ok(Json::objet([
+        let mut dit = vec![
             ("ranges", Json::Nombre(n as f64)),
             ("boite", boite_en_json(boite)),
-        ]))
+        ];
+        let etroits = self.trop_etroits(board, membrane);
+        if !etroits.is_empty() {
+            dit.push(("etroits", Json::Liste(etroits)));
+        }
+        Ok(Json::objet(dit))
+    }
+
+    /// Les textes que leur largeur étire au-delà d'une page, alors qu'ils se liraient plus larges : la main les a peut-être
+    /// voulus ainsi, donc ils se disent et ne s'élargissent pas seuls.
+    fn trop_etroits(&self, board: &str, membrane: &str) -> Vec<Json> {
+        let dedans = ce_que_porte(self.store, board, membrane);
+        let etroit = |a: &&Annotation| {
+            let b = a.bounds();
+            matches!(a, Annotation::Text { .. })
+                && b.width < LARGEUR_DE_LECTURE
+                && b.height > hauteur_de_page(b.width)
+                && dedans.contains(a.id())
+        };
+        let notes = self.store.board(board).map_or(&[][..], |b| &b.annotations);
+        (notes.iter().filter(etroit))
+            .map(|a| Json::from(a.id()))
+            .collect()
     }
 }

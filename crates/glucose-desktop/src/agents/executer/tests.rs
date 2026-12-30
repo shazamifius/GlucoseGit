@@ -11,6 +11,7 @@ mod extremes;
 mod grouper_1;
 mod heritage;
 mod internet_1;
+mod largeur_54;
 mod libre_198;
 mod mcp_dossier;
 mod minimisee_231;

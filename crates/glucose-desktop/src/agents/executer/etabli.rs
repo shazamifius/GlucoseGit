@@ -20,8 +20,9 @@ use glucose_core::persist::histoire::Auteur;
 use glucose_core::recensement::Recensement;
 use glucose_core::recherche::{Index, Trouve};
 use glucose_core::store::agents::{Maison, Place, Refus};
+use glucose_core::store::pousser::{hauteur_de_page, LARGEUR_DE_LECTURE};
 use glucose_core::store::Store;
-use glucose_core::types::Annotation;
+use glucose_core::types::{Annotation, DEFAULT_TEXT_CARD_WIDTH};
 
 /// Ce que l'écran montre du document.
 #[derive(Clone, Copy)]
@@ -162,6 +163,16 @@ impl<'a> Etabli<'a> {
     pub(super) fn mesurer(&self, texte: &str, largeur: f64) -> Result<f64, String> {
         let (typo, math, memoire) = self.polices;
         (memoire.hauteur((typo, math), texte, largeur)).ok_or_else(|| A_MESURER.into())
+    }
+
+    /// **La largeur d'un texte dont l'IA n'en dit aucune** : celle de toute note, ou celle d'un texte qui se lit s'il y
+    /// dépassait une page. Des textes de 14 000 de haut sont nés de la première (30/12).
+    pub(super) fn largeur_lisible(&self, texte: &str) -> Result<f64, String> {
+        let page = hauteur_de_page(DEFAULT_TEXT_CARD_WIDTH);
+        Ok(match self.mesurer(texte, DEFAULT_TEXT_CARD_WIDTH)? > page {
+            true => LARGEUR_DE_LECTURE,
+            false => DEFAULT_TEXT_CARD_WIDTH,
+        })
     }
 }
 

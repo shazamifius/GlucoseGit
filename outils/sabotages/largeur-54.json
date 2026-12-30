@@ -1,0 +1,128 @@
+[
+ {
+  "nom": "LARGEUR — un long texte naît étroit",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
+  "avant": "            true => LARGEUR_DE_LECTURE,",
+  "apres": "            true => DEFAULT_TEXT_CARD_WIDTH,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_largeur",
+   "mcp_disposer"
+  ]
+ },
+ {
+  "nom": "LARGEUR — tout texte naît large",
+  "fichier": "crates/glucose-desktop/src/agents/executer/etabli.rs",
+  "avant": "            false => DEFAULT_TEXT_CARD_WIDTH,",
+  "apres": "            false => LARGEUR_DE_LECTURE,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_largeur",
+   "mcp_disposer"
+  ]
+ },
+ {
+  "nom": "LARGEUR — le rangement se tait",
+  "fichier": "crates/glucose-desktop/src/agents/executer/disposer.rs",
+  "avant": "if !etroits.is_empty() {",
+  "apres": "if false && !etroits.is_empty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_largeur",
+   "mcp_disposer"
+  ]
+ },
+ {
+  "nom": "LARGEUR — le rangement dit ceux du dehors",
+  "fichier": "crates/glucose-desktop/src/agents/executer/disposer.rs",
+  "avant": "&& dedans.contains(a.id())",
+  "apres": "&& (dedans.contains(a.id()) || true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_largeur",
+   "mcp_disposer"
+  ]
+ },
+ {
+  "nom": "LARGEUR — le rangement dit les textes larges",
+  "fichier": "crates/glucose-desktop/src/agents/executer/disposer.rs",
+  "avant": "&& b.width < LARGEUR_DE_LECTURE",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_largeur",
+   "mcp_disposer"
+  ]
+ },
+ {
+  "nom": "LARGEUR — le rangement dit les textes courts",
+  "fichier": "crates/glucose-desktop/src/agents/executer/disposer.rs",
+  "avant": "&& b.height > hauteur_de_page(b.width)",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_largeur",
+   "mcp_disposer"
+  ]
+ }
+]

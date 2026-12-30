@@ -15,7 +15,7 @@ use glucose_core::store::agents::{Deplacement, Lien, Maison, Refus};
 use glucose_core::store::journal::{Etiquette, Placeur};
 use glucose_core::store::pousser::plafond_de_page;
 use glucose_core::store::Store;
-use glucose_core::types::{Annotation, ArrowPredicate, DEFAULT_TEXT_CARD_WIDTH};
+use glucose_core::types::{Annotation, ArrowPredicate};
 
 /// **Un nœud qui existait a pu grandir** : ses voisins s'écartent, puis la membrane nommée le tient. Un neuf a cherché sa place.
 fn tenir_sa_place(
@@ -47,10 +47,10 @@ impl Etabli<'_> {
         };
         let id = self.id_d_agent(a, "text");
         let avant = self.boite_existante(board, &id);
-        let largeur = a
-            .taille("largeur")?
-            .or(avant.map(|b| b.width))
-            .unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
+        let largeur = match a.taille("largeur")?.or(avant.map(|b| b.width)) {
+            Some(l) => l,
+            None => self.largeur_lisible(texte)?,
+        };
         let operateur = partir::operateur_dit(a.texte("operateur"))?;
         // Un opérateur est un post-it : le dire suffit.
         let dit = a.0.get("post_it").and_then(Json::as_bool);

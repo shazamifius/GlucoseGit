@@ -8,7 +8,7 @@ use super::etabli::Etabli;
 use super::{partir, pose, Args};
 use crate::agents::json::Json;
 use crate::interactions::repondre::poser_une_reponse;
-use glucose_core::types::{Annotation, DEFAULT_TEXT_CARD_WIDTH};
+use glucose_core::types::Annotation;
 
 impl Etabli<'_> {
     pub(super) fn agent_repondre(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
@@ -16,10 +16,10 @@ impl Etabli<'_> {
         let id = self.id_d_agent(a, "reponse");
         let fleche = format!("{id}-fleche");
         let avant = self.boite_existante(board, &id);
-        let largeur = a
-            .taille("largeur")?
-            .or(avant.map(|b| b.width))
-            .unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
+        let largeur = match a.taille("largeur")?.or(avant.map(|b| b.width)) {
+            Some(l) => l,
+            None => self.largeur_lisible(texte)?,
+        };
         let hauteur = self.mesurer(texte, largeur)?;
         let boite = self
             .store
