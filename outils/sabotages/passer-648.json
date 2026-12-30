@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "PASSER-1 — l'ancien accès ne part jamais",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
+  "avant": "self.finir_le_passage(cle);",
+  "apres": "let _ = cle;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passer_648_l_ancien"
+  ]
+ },
+ {
+  "nom": "PASSER-1 — il part dès l'accord, avant que le neuf ait servi",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
+  "avant": "self.retenir_le_passage(&e.client.id, demande);",
+  "apres": "self.retenir_le_passage(&e.client.id, demande);\n                        self.retirer_l_ia(&e.client.id);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passer_648_l_ancien"
+  ]
+ },
+ {
+  "nom": "PASSER-1 — une autre du même nom le retire",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/passer.rs",
+  "avant": ".position(|p| demande.is_some() && p.demande == demande)",
+  "apres": ".position(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passer_648_une_autre"
+  ]
+ },
+ {
+  "nom": "PASSER-1 — une clé donnée ailleurs vaut une demande encore à venir",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/passer.rs",
+  "avant": "demande.is_some() && p.demande == demande",
+  "apres": "p.demande == demande",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passer_648_une_autre"
+  ]
+ },
+ {
+  "nom": "PASSER-1 — un appel refusé retire l'ancien",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/membrane.rs",
+  "avant": "if let (Ok(_), Some(cle)) = (&issue, cle.as_deref()) {",
+  "apres": "if let (_, Some(cle)) = (&issue, cle.as_deref()) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passer_648_un_appel_refuse"
+  ]
+ },
+ {
+  "nom": "PASSER-1 — sa membrane est à rechoisir",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "let e = self.proposer_la_sienne(e);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passer_648_l_ancien"
+  ]
+ },
+ {
+  "nom": "PASSER-1 — celle d'un autre document se propose",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/passer.rs",
+  "avant": "c| Some(&c.document) == ici.as_ref()",
+  "apres": "_| true || ici.is_some()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passer_648_d_un_autre_document"
+  ]
+ }
+]

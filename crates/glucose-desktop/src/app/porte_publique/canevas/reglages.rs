@@ -32,7 +32,11 @@ pub enum Page {
     Porte {
         note: String,
         ias: Vec<Empreinte>,
+        /// Celles de cet appareil qui peuvent passer par ce canevas.
+        passent: Vec<String>,
     },
+    /// Faire passer celle-ci : son identité.
+    Passer(String),
     /// L'appareil qui répondait s'est éteint net.
     PrendreLaSuite,
     Ia(Ia),
@@ -79,7 +83,9 @@ impl Page {
             Page::Regler { .. } => reponse == Reponse::Oui,
             Page::Ia(ia) => ia.croisee() && matches!(reponse, Reponse::De(Famille::Reglage, _)),
             Page::PrendreLaSuite => reponse == Reponse::Oui,
-            Page::Porte { .. } | Page::Chercher { .. } | Page::Reprendre(_) => false,
+            Page::Porte { .. } | Page::Passer(_) | Page::Chercher { .. } | Page::Reprendre(_) => {
+                false
+            }
         }
     }
 }
@@ -92,6 +98,10 @@ impl GlucoseApp {
                 return self.montrer_la_porte_du_canevas(&note);
             }
             Page::PrendreLaSuite => question_de_la_suite(),
+            Page::Passer(client_id) => match self.question_du_passage(client_id) {
+                Some(question) => question,
+                None => return self.montrer_la_porte_du_canevas(CHANGE_AILLEURS),
+            },
             Page::Ia(ia) if ia.croisee() => self.question_des_reglages_croises(ia),
             Page::Ia(ia) => self.question_d_une_ia(ia),
             Page::Chercher { ia, ecrit, .. } => {
@@ -314,16 +324,19 @@ impl GlucoseApp {
     /// **Sa réponse**, page après page. Échap revient d'une page, et ne change rien.
     pub(crate) fn repondre_a_la_porte_du_canevas(&mut self, page: Page, reponse: Reponse) {
         match (page, reponse) {
-            (Page::Porte { ias, .. }, _) => {
-                let cle = match reponse {
-                    Reponse::De(Famille::IaDuCanevas, i) => ias.get(i),
-                    _ => None,
-                };
-                match cle {
-                    Some(cle) => self.montrer_une_ia_du_canevas(cle),
-                    None => self.repondre_a_la_fenetre(reponse),
+            (Page::Porte { ias, .. }, Reponse::De(Famille::IaDuCanevas, i)) => {
+                if let Some(cle) = ias.get(i) {
+                    self.montrer_une_ia_du_canevas(cle);
                 }
             }
+            (Page::Porte { passent, .. }, Reponse::De(Famille::IaAFairePasser, i)) => {
+                if let Some(client_id) = passent.into_iter().nth(i) {
+                    self.montrer_la_page(Page::Passer(client_id));
+                }
+            }
+            (Page::Porte { .. }, _) => self.repondre_a_la_fenetre(reponse),
+            (Page::Passer(client_id), Reponse::Oui) => self.faire_passer(client_id),
+            (Page::Passer(_), _) => self.montrer_la_porte_du_canevas(""),
             (Page::PrendreLaSuite, _) => {
                 if reponse == Reponse::Oui {
                     self.repondre_d_ici();
@@ -374,13 +387,7 @@ impl GlucoseApp {
                 self.changer_l_acces(&ia, membranes);
             }
             (Page::Regler { ia, membrane }, Reponse::Oui | LIRE | FERMER) => {
-                let mut membranes = ses_membranes(&ia).to_vec();
-                match reponse {
-                    FERMER => membranes.retain(|p| p.membrane != membrane),
-                    _ => (membranes.iter_mut().filter(|p| p.membrane == membrane))
-                        .for_each(|p| p.ecrire = reponse == Reponse::Oui),
-                }
-                self.changer_l_acces(&ia, membranes);
+                self.regler_une_membrane(&ia, &membrane, reponse);
             }
             (Page::Reprendre(ia), Reponse::Oui) => self.reprendre_l_acces(&ia),
             (
@@ -391,6 +398,18 @@ impl GlucoseApp {
                 _,
             ) => self.montrer_la_page(Page::Ia(ia)),
         }
+    }
+
+    /// Celle-ci se referme, ou se lit seulement, ou s'écrit aussi ; les autres restent.
+    fn regler_une_membrane(&mut self, ia: &Ia, membrane: &str, reponse: Reponse) {
+        let mut membranes = ses_membranes(ia).to_vec();
+        if reponse == FERMER {
+            membranes.retain(|p| p.membrane != membrane);
+        }
+        for p in membranes.iter_mut().filter(|p| p.membrane == membrane) {
+            p.ecrire = reponse == Reponse::Oui;
+        }
+        self.changer_l_acces(ia, membranes);
     }
 
     /// **Un réglage neuf**, à la place de ceux qu'on avait sous les yeux.

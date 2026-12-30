@@ -86,6 +86,7 @@ pub struct Autorisation {
 /// Un code d'autorisation donné, que l'IA n'a pas encore échangé.
 struct Code {
     empreinte: String,
+    demande: String,
     client: Client,
     droits: Droits,
     duree: Duree,
@@ -98,6 +99,8 @@ pub struct Guichet {
     pub etat: Etat,
     pub autorisations: Vec<Autorisation>,
     codes: Vec<Code>,
+    /// Chaque clé donnée ici depuis l'ouverture de la porte, par son empreinte, et la demande qui l'a obtenue.
+    pub(super) donnees: Vec<(String, String)>,
     /// Celui d'un canevas partagé lit ses accès dans son registre, et les y inscrit.
     pub(super) canevas: Option<super::canevas::DuCanevas>,
 }
@@ -124,6 +127,7 @@ impl Guichet {
             etat,
             autorisations: Vec::new(),
             codes: Vec::new(),
+            donnees: Vec::new(),
             canevas: None,
         }
     }
@@ -509,6 +513,7 @@ pub fn attendre(
     let r = retour_avec(&a.client, etat_client, &[("code", &code)], adresses);
     g.codes.push(Code {
         empreinte: empreinte(&code),
+        demande: a.demande,
         client: a.client,
         droits,
         duree,
@@ -574,6 +579,7 @@ pub fn echanger(
         retraits: 0,
     };
     g.inscrire_l_accord(&accord, &cle)?;
+    g.donnees.push((accord.empreinte.clone(), c.demande));
     let reponse = Json::objet([
         ("access_token", Json::from(cle)),
         ("token_type", Json::from("Bearer")),

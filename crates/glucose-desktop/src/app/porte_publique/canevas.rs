@@ -17,6 +17,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 pub mod fenetre;
 pub(super) mod ias;
 mod mots;
+mod passer;
 pub mod reglages;
 
 use ias::Ia;
@@ -34,6 +35,8 @@ pub(crate) struct SaPorte {
     ias: Vec<Ia>,
     /// L'adresse est copiée, et aucun accès n'existe encore : la porte s'ouvre pour qu'on puisse en demander un.
     pub(super) demandee: bool,
+    /// Les IA de cet appareil que l'utilisateur fait passer par ici ([`passer`]).
+    passages: Vec<passer::Passage>,
     /// La salle a dit tout son registre, une fois au moins ; ou bien elle n'en tient pas, et ce canevas n'a pas de porte à lui.
     registre_vu: bool,
     sans_registre: bool,

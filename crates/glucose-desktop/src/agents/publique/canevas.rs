@@ -87,6 +87,12 @@ impl Guichet {
         }
     }
 
+    /// La demande à qui cette clé a été donnée ici, par son empreinte.
+    pub fn demande_de(&self, empreinte: &str) -> Option<&str> {
+        let donnee = self.donnees.iter().find(|(cle, _)| cle == empreinte)?;
+        Some(&donnee.1)
+    }
+
     /// Ce document contient tout ce que la salle a dit par cette connexion ; aucune : il n'est pas à jour.
     pub fn contient(&mut self, connexion: Option<u64>) {
         if let Some(c) = &mut self.canevas {

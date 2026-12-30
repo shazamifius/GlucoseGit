@@ -140,6 +140,9 @@ impl GlucoseApp {
             if !lit {
                 self.confier_ce_que_l_ia_a_fait(cle.as_deref());
             }
+            if let (Ok(_), Some(cle)) = (&issue, cle.as_deref()) {
+                self.finir_le_passage(cle);
+            }
             rendre(d, issue);
         }
     }

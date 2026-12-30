@@ -10,7 +10,7 @@ use glucose_core::encodage::base64_adresse;
 use glucose_core::types::Annotation;
 use std::sync::atomic::Ordering;
 
-fn a_l_ecran(s: &Scene) -> &Question {
+pub(super) fn a_l_ecran(s: &Scene) -> &Question {
     &s.porte.app.ui.question.as_ref().expect("une question").0
 }
 
@@ -21,19 +21,19 @@ fn boutons(s: &Scene) -> Vec<&str> {
 }
 
 /// Touche le bouton qui commence ainsi.
-fn toucher(s: &mut Scene, debut: &str) {
+pub(super) fn toucher(s: &mut Scene, debut: &str) {
     let choix = &a_l_ecran(s).choix;
     let trouve = choix.iter().find(|(dit, _)| dit.starts_with(debut));
     let (_, reponse) = *trouve.unwrap_or_else(|| panic!("{debut} : {choix:?}"));
     repondre(&mut s.porte.app, reponse);
 }
 
-fn fenetre(s: &mut Scene) -> String {
+pub(super) fn fenetre(s: &mut Scene) -> String {
     s.porte.app.montrer_la_porte_du_canevas("");
     a_l_ecran(s).texte.clone()
 }
 
-fn a_jour(d: &Path) -> Scene {
+pub(super) fn a_jour(d: &Path) -> Scene {
     let mut s = Scene::ouvrir(d, Sait::Tout);
     s.jusqu_a("le registre est à jour", |s| {
         s.fraicheur() == Some(Fraicheur::AJour)
@@ -75,7 +75,7 @@ fn champ(j: &Json, nom: &str) -> String {
 }
 
 /// Claude s'inscrit à cette porte ; rend son identité.
-fn s_inscrire(s: &mut Scene, porte: &str) -> String {
+pub(super) fn s_inscrire(s: &mut Scene, porte: &str) -> String {
     let inscription = format!(r#"{{"client_name":"Claude","redirect_uris":["{RETOUR}"]}}"#);
     let (statut, j) = s.demander(porte, "/register", inscription);
     assert_eq!(statut, 201.0, "{j:?}");
@@ -83,7 +83,7 @@ fn s_inscrire(s: &mut Scene, porte: &str) -> String {
 }
 
 /// Claude demande la porte ; rend sa demande.
-fn demander_la_porte(s: &mut Scene, porte: &str, client: &str) -> String {
+pub(super) fn demander_la_porte(s: &mut Scene, porte: &str, client: &str) -> String {
     let defi = base64_adresse(&sha256(VERIFICATEUR.as_bytes()));
     let params = Json::objet([
         ("response_type", Json::from("code")),
@@ -95,6 +95,24 @@ fn demander_la_porte(s: &mut Scene, porte: &str, client: &str) -> String {
     let (statut, j) = s.demander(porte, "/authorize/demande", params.ecrire());
     assert_eq!(statut, 200.0, "{j:?}");
     champ(&j, "demande")
+}
+
+/// L'accord donné, Claude l'échange contre sa clé.
+pub(super) fn echanger(s: &mut Scene, porte: &str, client: &str, demande: String) -> String {
+    let attente = Json::objet([("demande", Json::from(demande))]).ecrire();
+    let (_, j) = s.demander(porte, "/authorize/attente", attente);
+    let redirection = champ(&j, "redirection");
+    let code = formulaire(redirection.split_once('?').expect("paramètres").1);
+    let code = &code.iter().find(|(k, _)| k == "code").expect("un code").1;
+    let echange = format!(
+        "grant_type=authorization_code&code={}&redirect_uri={}&client_id={}&code_verifier={VERIFICATEUR}",
+        pourcent(code),
+        pourcent(RETOUR),
+        pourcent(client),
+    );
+    let (statut, j) = s.demander(porte, "/token", echange);
+    assert_eq!(statut, 200.0, "{j:?}");
+    champ(&j, "access_token")
 }
 
 /// La porte est ouverte, sans aucun accès : l'adresse vient d'être copiée.
@@ -152,20 +170,7 @@ fn ecran_648_donner_un_acces_par_le_canevas() {
     toucher(&mut s, "Où elle écrit");
     toucher(&mut s, "« Missions »");
     toucher(&mut s, "Autoriser dans « Missions »");
-    let attente = Json::objet([("demande", Json::from(demande))]).ecrire();
-    let (_, j) = s.demander(&porte, "/authorize/attente", attente);
-    let redirection = champ(&j, "redirection");
-    let code = formulaire(redirection.split_once('?').expect("paramètres").1);
-    let code = &code.iter().find(|(k, _)| k == "code").expect("un code").1;
-    let echange = format!(
-        "grant_type=authorization_code&code={}&redirect_uri={}&client_id={}&code_verifier={VERIFICATEUR}",
-        pourcent(code),
-        pourcent(RETOUR),
-        pourcent(&client),
-    );
-    let (statut, j) = s.demander(&porte, "/token", echange);
-    assert_eq!(statut, 200.0, "{j:?}");
-    let cle = champ(&j, "access_token");
+    let cle = echanger(&mut s, &porte, &client, demande);
     assert_eq!(s.ecrit(&porte, &cle, " vu par Claude"), 200.0);
     assert!(s.texte_de_a().ends_with("vu par Claude"));
     let appareil = s.porte.app.etat_de_la_porte().expect("lisible").accords;

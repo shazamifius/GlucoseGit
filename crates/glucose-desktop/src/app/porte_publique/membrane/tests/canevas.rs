@@ -11,6 +11,7 @@ use relais::{Relais, Sait};
 use std::time::{Duration, Instant};
 
 mod ecran;
+mod passer;
 mod porte;
 mod relais;
 
@@ -24,6 +25,8 @@ struct Scene {
     code: Code,
     /// Le numéro de la dernière requête.
     n: usize,
+    /// Le nœud où l'IA écrit.
+    vise: &'static str,
 }
 
 impl Scene {
@@ -48,6 +51,7 @@ impl Scene {
             relais,
             code,
             n: 0,
+            vise: "a",
         }
     }
 
@@ -63,6 +67,7 @@ impl Scene {
             relais: Arc::clone(&self.relais),
             code: self.code.clone(),
             n: 1000,
+            vise: "a",
         }
     }
 
@@ -136,7 +141,7 @@ impl Scene {
     fn demander_d_ecrire(&mut self, porte: &str, cle: &str, texte: &str) -> usize {
         self.n += 1;
         let arguments = Json::objet([
-            ("id", Json::from("a")),
+            ("id", Json::from(self.vise)),
             ("texte", Json::from(texte)),
             ("ajouter", Json::Bool(true)),
         ]);

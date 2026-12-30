@@ -116,6 +116,8 @@ pub enum Famille {
     Membrane,
     /// Une IA du canevas partagé, et l'un de ses réglages qui se sont croisés.
     IaDuCanevas,
+    /// Une IA de cet appareil, à faire passer par le canevas.
+    IaAFairePasser,
     Reglage,
 }
 

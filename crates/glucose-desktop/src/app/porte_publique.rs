@@ -276,6 +276,7 @@ impl GlucoseApp {
             Some(acces::EnCours::demande(a, ici.clone(), canevas))
         });
         if let Some(e) = a_poser {
+            let e = self.proposer_la_sienne(e);
             self.montrer_l_acces_demande(e);
         }
     }

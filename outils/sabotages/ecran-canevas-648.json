@@ -347,8 +347,8 @@
  {
   "nom": "REGLAGES-1 — réduire ne réduit pas",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
-  "avant": ".for_each(|p| p.ecrire = reponse == Reponse::Oui),",
-  "apres": ".for_each(|p| p.ecrire = true),",
+  "avant": "p.ecrire = reponse == Reponse::Oui;",
+  "apres": "p.ecrire = true;",
   "cmd": [
    "cargo",
    "test",

@@ -172,6 +172,14 @@ impl GlucoseApp {
             let rangee = Reponse::De(Famille::IaDuCanevas, i);
             choix.push((format!("{}…", ia.signature()), rangee));
         }
+        let passent = self.celles_qui_peuvent_passer();
+        for (i, a) in passent.iter().enumerate() {
+            let rangee = Reponse::De(Famille::IaAFairePasser, i);
+            choix.push((
+                format!("Faire passer {} par ce canevas…", a.signature()),
+                rangee,
+            ));
+        }
         choix.push(("Fermer".into(), Reponse::Annuler));
         let question = Question {
             titre: "La porte de ce canevas".into(),
@@ -183,6 +191,7 @@ impl GlucoseApp {
         let page = Page::Porte {
             note: note.to_string(),
             ias: lisibles.iter().map(|ia| ia.cle).collect(),
+            passent: passent.into_iter().map(|a| a.client_id).collect(),
         };
         (question, page)
     }
@@ -242,7 +251,7 @@ impl GlucoseApp {
     pub(super) fn repondre_a_la_fenetre(&mut self, reponse: Reponse) {
         match reponse {
             COPIER => {
-                let note = self.copier_l_adresse_du_canevas();
+                let (Ok(note) | Err(note)) = self.copier_l_adresse_du_canevas();
                 self.montrer_la_porte_du_canevas(&note);
             }
             REPONDRE if self.qui_repond() == QuiRepond::PlusPersonne => {
@@ -269,19 +278,16 @@ impl GlucoseApp {
     }
 
     /// Copier l'adresse ouvre la porte : l'IA qui la reçoit doit pouvoir demander.
-    fn copier_l_adresse_du_canevas(&mut self) -> String {
-        let Some(adresse) = self.adresse_du_canevas() else {
-            return "Le relais n'est pas joignable : rien n'est copié.".into();
-        };
-        let fait =
-            crate::interactions::presse_papiers::ouvrir().and_then(|mut a| a.ecrire(adresse));
-        if let Err(e) = fait {
-            return format!("L'adresse ne s'est pas copiée ({e}).");
-        }
+    pub(super) fn copier_l_adresse_du_canevas(&mut self) -> Result<String, String> {
+        let adresse = self.adresse_du_canevas();
+        let adresse = adresse.ok_or("Le relais n'est pas joignable : rien n'est copié.")?;
+        crate::interactions::presse_papiers::ouvrir()
+            .and_then(|mut a| a.ecrire(adresse))
+            .map_err(|e| format!("L'adresse ne s'est pas copiée ({e})."))?;
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
             cp.porte.demandee = true;
         }
-        "Adresse copiée : ajoute-la à ton IA.".into()
+        Ok("Adresse copiée : ajoute-la à ton IA.".into())
     }
 
     /// **« Répondre d'ici ».** Prise par un autre Glucose, la porte ne se rouvre que par ce clic.

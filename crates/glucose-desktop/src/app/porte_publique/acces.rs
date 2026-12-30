@@ -407,6 +407,7 @@ impl GlucoseApp {
                 match &e.pour {
                     Pour::Demande { demande, .. } => {
                         self.donner(demande, Issue::Accordee(Droits::Membrane(chez), e.duree));
+                        self.retenir_le_passage(&e.client.id, demande);
                     }
                     Pour::Avant { .. } | Pour::Ailleurs { .. } => {
                         let droits = Droits::Membrane(chez);
