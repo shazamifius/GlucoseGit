@@ -343,9 +343,9 @@
  },
  {
   "nom": "Sans trace, le document entre sans être reconnu",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "        if retour.a_reconnaitre && !self.store",
-  "apres": "        if false && !self.store",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
+  "avant": "if sur.a_reconnaitre && !store",
+  "apres": "if false && !store",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -363,8 +363,8 @@
  {
   "nom": "Sans trace, il remplit une salle vide",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "            if n == 0 && ecrivain && retour.a_reconnaitre {",
-  "apres": "            if false {",
+  "avant": "is_some_and(|r| r.a_reconnaitre)",
+  "apres": "is_some_and(|_| false)",
   "cmd": [
    "bash",
    "outils/borne.sh",

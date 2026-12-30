@@ -46,7 +46,7 @@ impl Ecriture {
         self.noms_ecrits.retenir(cle, nom);
     }
 
-    fn sceller_la_cle(&mut self, cle: &str, objets: &Objets) {
+    pub(super) fn sceller_la_cle(&mut self, cle: &str, objets: &Objets) {
         self.ecrire_le_nom(cle, &objets.noms());
         if self.confiees.contains(cle) || objets.est_scellee(cle) {
             return;

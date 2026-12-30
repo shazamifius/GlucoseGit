@@ -9,6 +9,7 @@ use crate::persist::ecriture::trace::Trace;
 use crate::persist::now_millis;
 use crate::plateforme::heure::heure_locale;
 use glucose_core::persist::histoire::{Auteur, Ouvert};
+use glucose_core::store::journal::par_propriete::Lecture;
 use glucose_core::store::journal::Main;
 use glucose_core::store::Manquee;
 use std::collections::HashMap;
@@ -166,34 +167,82 @@ impl GlucoseApp {
         })
     }
 
-    /// **Ce qui manque à l'histoire d'ici** parmi ce que la salle a donné. Les lettres d'un même autre s'y sont écrites dans l'ordre
-    /// de la salle : après la borne, celles que le fichier porte déjà sont donc les premières.
-    pub(in crate::app::collaborer) fn ce_qui_manque(&self, retour: &Retour) -> CeQuiManque {
-        let Some(cp) = self.lancement.agents.partage.as_ref() else {
-            return Default::default();
-        };
-        let (vu, (retenu, _)) = (&cp.borne.vu, retour.retenu);
-        let recues = (self.disque.recues.as_ref()).filter(|r| Some(r.0) == cp.borne.trace);
-        let mut recues = recues.map_or_else(HashMap::new, |r| r.1.clone());
-        let mut manque = CeQuiManque::default();
-        for lettre in &retour.lettres {
-            if vu.est_de_moi(lettre) {
-                manque.miennes.push((lettre.n, ma_main(&lettre.main)));
-                continue;
+    /// Ce que l'histoire d'ici avait de la salle en la quittant.
+    pub(in crate::app::collaborer) fn ou_j_en_etais(&self, retour: &Retour) -> Option<OuJEnEtais> {
+        let borne = &self.lancement.agents.partage.as_ref()?.borne;
+        let recues = (self.disque.recues.as_ref()).filter(|r| Some(r.0) == borne.trace);
+        Some(OuJEnEtais {
+            vu: borne.vu.clone(),
+            retenu: retour.retenu,
+            recues: recues.map_or_else(HashMap::new, |r| r.1.clone()),
+        })
+    }
+}
+
+/// Où en était l'histoire d'ici quand elle a quitté la salle, pour qui la relit sur un autre fil.
+pub(in crate::app::collaborer) struct OuJEnEtais {
+    vu: Vu,
+    pub retenu: (u64, Lecture),
+    /// Combien de lettres de chaque autre le fichier porte déjà après cette borne.
+    recues: HashMap<u64, usize>,
+}
+
+/// Ce qu'une lettre de la salle est pour l'histoire d'ici.
+enum Lettre {
+    DeMoi,
+    /// Avant la borne : elle l'a.
+    Avant,
+    /// D'après la borne, et pourtant dans le fichier.
+    Deja,
+    Manque,
+}
+
+impl OuJEnEtais {
+    /// Les lettres d'un même autre se sont écrites dans l'ordre de la salle : après la borne, celles que le fichier porte déjà sont
+    /// donc les premières.
+    fn trier<'a>(
+        &'a self,
+        lettres: &'a [Manquee],
+    ) -> impl Iterator<Item = (&'a Manquee, Lettre)> + 'a {
+        let mut recues = self.recues.clone();
+        lettres.iter().map(move |lettre| {
+            if self.vu.est_de_moi(lettre) {
+                return (lettre, Lettre::DeMoi);
             }
-            if lettre.n <= vu.n.max(retenu) {
-                continue;
+            if lettre.n <= self.vu.n.max(self.retenu.0) {
+                return (lettre, Lettre::Avant);
             }
-            let id = match &lettre.main {
-                Main::Participant { marque, nom } => Auteur::d_un_participant(marque, nom).id,
-                _ => 0,
+            let reste = match &lettre.main {
+                // Rien de reçu de personne : inutile de chercher de qui elle est, des dizaines de milliers de fois.
+                Main::Participant { marque, nom } if !recues.is_empty() => {
+                    recues.get_mut(&Auteur::d_un_participant(marque, nom).id)
+                }
+                _ => None,
             };
-            match recues.get_mut(&id).filter(|reste| **reste > 0) {
+            match reste.filter(|reste| **reste > 0) {
                 Some(reste) => {
                     *reste -= 1;
-                    manque.deja.push(lettre.n);
+                    (lettre, Lettre::Deja)
                 }
-                None => manque.manquees.push(lettre.clone()),
+                None => (lettre, Lettre::Manque),
+            }
+        })
+    }
+
+    pub(in crate::app::collaborer) fn combien_manquent(&self, lettres: &[Manquee]) -> usize {
+        let triees = self.trier(lettres);
+        triees.filter(|(_, l)| matches!(l, Lettre::Manque)).count()
+    }
+
+    /// **Ce qui manque à l'histoire d'ici** parmi ce que la salle a donné. Suit leur nombre : l'affaire d'un autre fil.
+    pub(in crate::app::collaborer) fn ce_qui_manque(&self, lettres: &[Manquee]) -> CeQuiManque {
+        let mut manque = CeQuiManque::default();
+        for (lettre, sorte) in self.trier(lettres) {
+            match sorte {
+                Lettre::DeMoi => manque.miennes.push((lettre.n, ma_main(&lettre.main))),
+                Lettre::Avant => {}
+                Lettre::Deja => manque.deja.push(lettre.n),
+                Lettre::Manque => manque.manquees.push(lettre.clone()),
             }
         }
         manque

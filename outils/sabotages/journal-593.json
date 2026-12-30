@@ -141,7 +141,7 @@
  },
  {
   "nom": "TRAVAIL — la salle retrouvée ne se dit pas",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/poser.rs",
   "avant": "            (self.chronique).noter_le_travail(Travail::SalleRetrouvee);\n            // Revenu",
   "apres": "            // Revenu",
   "cmd": [

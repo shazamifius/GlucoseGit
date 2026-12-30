@@ -85,9 +85,9 @@
  },
  {
   "nom": "le retour perd la lecture du souvenir",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "let retenu = commun.then_some(retour.retenu);",
-  "apres": "let retenu = commun.then_some((retour.retenu.0, Lecture::ParChamp));",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
+  "avant": "let retenu = sur.commun.then_some(retenu);",
+  "apres": "let retenu = sur.commun.then_some((retenu.0, glucose_core::store::journal::par_propriete::Lecture::ParChamp));",
   "cmd": [
    "cargo",
    "test",
@@ -99,7 +99,7 @@
  },
  {
   "nom": "revenu, il garde la lecture d'avant",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/poser.rs",
   "avant": "            cp.borne.lecture = Lecture::ParChamp;\n",
   "apres": "",
   "cmd": [

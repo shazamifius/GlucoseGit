@@ -27,7 +27,7 @@ pub struct Connu {
 }
 
 /// **La salle relue**, jusqu'à la lettre `n`.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Relecture {
     pub(super) n: u64,
     pub(super) la_bas: Relue,
@@ -43,6 +43,14 @@ pub struct Relecture {
     /// Ce que les gestes d'ici ont touché depuis que la salle avait tout de ce document ; `None` : on ne le sait pas, et tout ce
     /// qui diffère passe pour un travail (🐞 417).
     pub touches: Option<Touches>,
+}
+
+impl Connu {
+    /// Ce que son fichier a d'après la borne ([`CeQueLaSalleGarde::deja`]), quand un autre fil l'a compté.
+    pub fn avec_deja(mut self, deja: Vec<u64>) -> Self {
+        self.deja = deja;
+        self
+    }
 }
 
 impl Relecture {

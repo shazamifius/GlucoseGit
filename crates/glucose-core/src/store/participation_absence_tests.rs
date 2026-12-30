@@ -111,7 +111,13 @@ pub(super) fn revenir_des_deux_facons(
     let ferme = s.clone();
     let avant = d_un_bloc.revenir_dans_la_salle(garde(&[]), retenu, marque, true);
     let relue = Relecture::commencee_ailleurs(s, &garde(&manquees), retenu);
+    let mut ailleurs = s.clone();
+    let mut copie = ailleurs.copie_pour_un_retour();
+    let rendu = copie.revenir_avec(garde(&manquees), relue.clone(), marque, true);
+    drop(ailleurs.prendre_le_retour(copie));
     let revenu = s.revenir_avec(garde(&manquees), relue, marque, true);
+    assert_eq!(rendu, revenu, "joué sur une copie");
+    le_meme_partout(&ailleurs, s);
     // Le rang d'un tableau caché, d'un rideau ou d'un dossier, ne se voit nulle part et dépend du chemin, comme en direct ; celui
     // des onglets se voit : le même par les deux chemins, ou celui de la salle, que l'ancien manquait quand j'ai un rideau.
     let onglets = |s: &Store| s.onglets().map(|b| b.0.to_string()).collect::<Vec<_>>();
@@ -147,6 +153,29 @@ pub(super) fn revenir_des_deux_facons(
         revenu.as_ref().map_or(0..0, |r| r.de_l_absence.clone()),
     );
     revenu
+}
+
+/// **Joué sur une copie puis pris d'un bloc** (🐞 407), le retour donne le même document et la même histoire, geste par geste, de
+/// la même main, et les mêmes lettres.
+fn le_meme_partout(ailleurs: &Store, ici: &Store) {
+    let ecrits = |s: &Store| {
+        let ecrits = s.journal.clone().prendre_les_ecrits_signes();
+        ecrits
+            .iter()
+            .map(|e| format!("{e:?}\n"))
+            .collect::<String>()
+    };
+    pareils(&ecrits(ailleurs), &ecrits(ici), "l'histoire, sur une copie");
+    pareils(
+        &ce_qui_part(ailleurs),
+        &ce_qui_part(ici),
+        "ce qui part, d'une copie",
+    );
+    assert_eq!(ailleurs.project, ici.project);
+    assert_eq!(ailleurs.journal.des_agents, ici.journal.des_agents);
+    assert_eq!(ailleurs.rideaux_retires, ici.rideaux_retires);
+    let dits = |s: &Store| (s.rideaux_refermes, s.rideaux_laisses.clone(), s.next_id);
+    assert_eq!(dits(ailleurs), dits(ici));
 }
 
 /// **Aucun des gestes de l'absence ne touche mes rideaux personnels** : le passé ne les montre jamais vides. Avant eux, un rideau

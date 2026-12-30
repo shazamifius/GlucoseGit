@@ -23,7 +23,7 @@ pub struct Pose {
 }
 
 /// Les deux sens : du nom au rang (un écrit qui arrive), du rang au nom (un écrit qui part).
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct Noms {
     rangs: HashMap<String, usize>,
     noms: HashMap<usize, String>,

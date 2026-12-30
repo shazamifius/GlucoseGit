@@ -62,8 +62,8 @@
  {
   "nom": "mes lettres passent pour manquées",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
-  "avant": "            if vu.est_de_moi(lettre) {",
-  "apres": "            if false && vu.est_de_moi(lettre) {",
+  "avant": "            if self.vu.est_de_moi(lettre) {",
+  "apres": "            if false && self.vu.est_de_moi(lettre) {",
   "cmd": [
    "cargo",
    "test",
@@ -92,8 +92,8 @@
  {
   "nom": "la borne seule dit ce qui manque",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
-  "avant": "lettre.n <= vu.n.max(retenu)",
-  "apres": "lettre.n <= retenu",
+  "avant": "lettre.n <= self.vu.n.max(self.retenu.0)",
+  "apres": "lettre.n <= self.retenu.0",
   "cmd": [
    "cargo",
    "test",
@@ -182,7 +182,7 @@
  {
   "nom": "ce que le fichier a déjà se récrit",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
-  "avant": ".filter(|r| Some(r.0) == cp.borne.trace)",
+  "avant": ".filter(|r| Some(r.0) == borne.trace)",
   "apres": ".filter(|_| false)",
   "cmd": [
    "cargo",

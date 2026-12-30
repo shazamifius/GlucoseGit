@@ -11,7 +11,7 @@ use glucose_core::persist::histoire::{self, nature, Auteur, Geste};
 use glucose_core::store::journal::{Main, Transaction};
 use std::collections::{HashMap, HashSet};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(super) struct Tenue {
     /// Qui écrit : un identifiant par lancement — l'humain (MAIN-1).
     auteur: u64,
@@ -67,6 +67,10 @@ impl Tenue {
                 contenu: histoire::contenu_auteur(auteur),
             });
         }
+    }
+
+    pub(super) fn combien_d_auteurs(&self) -> usize {
+        self.declares.len()
     }
 
     /// Le rang du dernier geste que cette main a fait.

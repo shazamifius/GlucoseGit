@@ -49,6 +49,7 @@ mod retenue;
 mod sceller;
 mod tenue;
 pub mod trace;
+pub mod versement;
 
 use super::frappe::illisible::{relire, Illisible};
 use super::objets::Objets;

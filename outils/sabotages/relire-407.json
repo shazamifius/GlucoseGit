@@ -195,21 +195,6 @@
   ]
  },
  {
-  "nom": "407 : la boucle tourne en attendant le fil",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
-  "avant": ".is_some_and(|r| r.se_relit())",
-  "apres": ".is_some_and(|r| r.se_relit() && false)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "relire_407"
-  ]
- },
- {
   "nom": "407 : la salle ne se relit pas ailleurs",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
   "avant": "        self.relire_la_salle();\n",

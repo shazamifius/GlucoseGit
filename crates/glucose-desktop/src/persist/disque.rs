@@ -303,7 +303,10 @@ impl GlucoseApp {
         self.dire_l_erreur_d_ecriture();
     }
 
-    fn ecrire_les_gestes(&mut self, transactions: Vec<glucose_core::store::journal::Ecrit>) {
+    pub(crate) fn ecrire_les_gestes(
+        &mut self,
+        transactions: Vec<glucose_core::store::journal::Ecrit>,
+    ) {
         if transactions.iter().any(|e| e.main == Main::Humain) {
             self.ui.la_main_a_ecrit();
         }
@@ -626,3 +629,4 @@ mod saute_328_tests;
 mod sauver_tests;
 #[cfg(test)]
 pub(crate) mod tests;
+mod verser;

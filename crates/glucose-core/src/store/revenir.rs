@@ -7,6 +7,7 @@
 //! devient mon geste**, qui part comme les autres et se défait par `Ctrl+Z`. Le document montré est
 //! alors exactement *la salle, plus mes gestes en attente* (CLIENT-1).
 
+mod ailleurs;
 pub(super) mod appartient;
 pub(super) mod ecarts;
 mod garde;
@@ -23,6 +24,7 @@ use super::participation::mes_mots::{mots, sont_neufs};
 use super::participation::recouverts::A_COTE;
 use super::Store;
 use crate::types::{Annotation, Board, BoardImage, Project};
+pub use ailleurs::DAvant;
 pub use ecarts::Touches;
 pub use relecture::{Connu, Relecture};
 use std::collections::{HashMap, HashSet};
