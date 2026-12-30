@@ -47,8 +47,8 @@
  {
   "nom": "404 : rendu, on repart ailleurs",
   "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "                        self.store.set_active_board_id(regarde);",
-  "apres": "                        drop(regarde);",
+  "avant": "                    self.store.set_active_board_id(regarde);",
+  "apres": "                    drop(regarde);",
   "cmd": [
    "cargo",
    "test",

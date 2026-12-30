@@ -729,9 +729,9 @@
  },
  {
   "nom": "436 — restaurer ramène en silence",
-  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "                    self.store.laisser_a_dire(ramenes);\n",
-  "apres": "                    let _ = ramenes;\n",
+  "fichier": "crates/glucose-core/src/store/restaurer.rs",
+  "avant": "        self.laisser_a_dire(ramenes);\n",
+  "apres": "        let _ = ramenes;\n",
   "cmd": [
    "cargo",
    "test",

@@ -2,8 +2,8 @@
  {
   "nom": "MEMB-SEL-1 — le vide d'une membrane la prend encore (l'ancien geste)",
   "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
-  "avant": "        if top.kind != glucose_core::hit_priority::PickKind::MembraneBody\n",
-  "apres": "        if top.kind == glucose_core::hit_priority::PickKind::MembraneBody\n",
+  "avant": "        if top.kind != glucose_core::hit_priority::PickKind::MembraneBody\n            || self.modifiers.shift_key()",
+  "apres": "        if top.kind == glucose_core::hit_priority::PickKind::MembraneBody\n            || self.modifiers.shift_key()",
   "cmd": [
    "cargo",
    "test",

@@ -393,9 +393,9 @@
  },
  {
   "nom": "PASSE-31 — restaurer l'état présent accuse l'histoire",
-  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "Some((retour, _)) if retour.is_empty() =>",
-  "apres": "Some((retour, _)) if retour.is_empty() && k > 1000 =>",
+  "fichier": "crates/glucose-core/src/store/restaurer.rs",
+  "avant": "        if change.is_empty() {",
+  "apres": "        if false {",
   "cmd": [
    "cargo",
    "test",
