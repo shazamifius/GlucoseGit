@@ -56,6 +56,8 @@ pub struct Envoi {
     confie: VecDeque<wgpu::SubmissionIndex>,
     /// La carte est perdue : il n'y a plus rien à en attendre.
     perdue: Arc<AtomicBool>,
+    /// Elle n'a rien rendu en [`PATIENCE`] : jusqu'à ce qu'elle rende, on regarde sans attendre (🐞 510).
+    muette: bool,
     /// Pour l'essai : combien d'envois avant de perdre la carte ([`PERDRE`]).
     perdre_apres: Option<usize>,
 }
@@ -75,6 +77,7 @@ impl Envoi {
             copies: None,
             confie: VecDeque::new(),
             perdue,
+            muette: false,
             perdre_apres: std::env::var(PERDRE).ok().and_then(|n| n.parse().ok()),
         }
     }
@@ -90,22 +93,26 @@ impl Envoi {
     /// et l'image suivante se redemandait aussitôt (🐞 483). Une carte qui peine en recevait toujours plus, et sur un téléphone, une
     /// carte arrêtée arrête l'appareil. En temps normal le plus ancien est fini depuis longtemps, et rien n'attend.
     pub fn suit(&mut self, combien: usize) -> bool {
-        self.suit_par(combien, |carte, travail| {
+        self.suit_par(combien, |carte, travail, patience| {
             carte.poll(wgpu::PollType::Wait {
                 submission_index: Some(travail),
-                timeout: Some(PATIENCE),
+                timeout: Some(patience),
             })
         })
     }
 
     /// Le même, l'attente donnée. **Une carte perdue pendant qu'on l'attend ne ferme pas Glucose** : `wgpu` ne rend pas cette perte
     /// comme une erreur, il panique (`handle_error_fatal`, wgpu 30). Dès lors plus rien ne s'attend, et la surface dit ses refus.
+    ///
+    /// **Une carte bloquée coûte une seconde, une fois** (🐞 510) : l'attente retient le fil de la fenêtre, et tant que la carte se
+    /// tait, le clavier et l'enregistrement passent avant elle.
     fn suit_par(
         &mut self,
         combien: usize,
         attendre: impl Fn(
             &wgpu::Device,
             wgpu::SubmissionIndex,
+            std::time::Duration,
         ) -> Result<wgpu::PollStatus, wgpu::PollError>,
     ) -> bool {
         // Dans un navigateur, rien n'attend la carte : il rythme les images lui-même.
@@ -116,7 +123,10 @@ impl Envoi {
             let Some(travail) = self.confie.front().cloned() else {
                 break;
             };
-            let attente = catch_unwind(AssertUnwindSafe(|| attendre(&self.peripherique, travail)));
+            let patience = [PATIENCE, std::time::Duration::ZERO][usize::from(self.muette)];
+            let carte = &self.peripherique;
+            let attente = catch_unwind(AssertUnwindSafe(|| attendre(carte, travail, patience)));
+            self.muette = matches!(attente, Ok(Err(wgpu::PollError::Timeout)));
             match attente {
                 Ok(Err(wgpu::PollError::Timeout)) => return false,
                 Ok(_) => drop(self.confie.pop_front()),

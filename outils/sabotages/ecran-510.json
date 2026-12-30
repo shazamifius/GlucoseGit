@@ -55,5 +55,62 @@
    "--lib",
    "bug_510"
   ]
+ },
+ {
+  "nom": "510 — une carte bloquée s'attend à chaque image",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "[usize::from(self.muette)]",
+  "apres": "[0]",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_510"
+  ]
+ },
+ {
+  "nom": "510 — une carte repartie reste muette",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "self.muette = matches!",
+  "apres": "self.muette |= matches!",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_510"
+  ]
+ },
+ {
+  "nom": "510 — une carte muette se redemande sans répit",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "rien de plus ne part\");\n            self.redemander_a_son_heure();",
+  "apres": "rien de plus ne part\");\n            self.sonder();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_483_une_carte_qui_ne_rend_rien"
+  ]
  }
 ]

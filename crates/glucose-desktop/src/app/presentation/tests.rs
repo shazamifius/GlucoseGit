@@ -95,6 +95,13 @@ fn bug_483_une_carte_qui_ne_rend_rien_ne_recoit_rien() {
         assert_eq!(app.la_carte_suit(), suit);
         assert_eq!(app.sonde_demandee.get(), !suit, "redemandée");
     }
+    // Elle se tait encore : redemander à chaque tour occuperait la machine pour rien (🐞 510).
+    app.presenter = Some(Box::new(Peine(false)));
+    assert!(!app.la_carte_suit());
+    app.sonde_demandee.set(false);
+    assert!(!app.la_carte_suit());
+    assert!(!app.sonde_demandee.get(), "à son heure");
+    assert!(app.attente_d_une_image_refusee().is_some(), "due");
     app.presenter = None;
     assert!(app.la_carte_suit(), "sans présentation, rien à attendre");
     // Aucune épreuve n'a de fenêtre : l'ordre se lit dans le code. L'image s'arrête avant de prendre ce qui devait changer.

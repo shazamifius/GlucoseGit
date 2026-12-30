@@ -180,10 +180,7 @@ impl GlucoseApp {
             Ok(Issue::Perdue) => {
                 crate::perf::compteur("images_perdues", 1.0);
                 self.chronique.ecran.rien_n_est_parti();
-                let balayage = self.cadence.periode();
-                if self.refus.refusee(std::time::Instant::now(), balayage) {
-                    self.sonder();
-                }
+                self.redemander_a_son_heure();
             }
             Err(e) => {
                 crate::dire_erreur!(
@@ -193,6 +190,14 @@ impl GlucoseApp {
         }
         if self.la_carte_est_perdue() {
             // L'image suivante se passera d'elle.
+            self.sonder();
+        }
+    }
+
+    /// L'image refusée se redemande : tout de suite la première fois, puis de moins en moins souvent ([`Refus`]).
+    fn redemander_a_son_heure(&mut self) {
+        let balayage = self.cadence.periode();
+        if self.refus.refusee(std::time::Instant::now(), balayage) {
             self.sonder();
         }
     }
@@ -222,8 +227,8 @@ impl GlucoseApp {
         }
         if !suit {
             crate::perf::compteur("images_attendues", 1.0);
-            crate::dire!("[Glucose] la carte graphique n'a rien rendu depuis une seconde : rien de plus ne part");
-            self.sonder();
+            crate::dire!("[Glucose] la carte graphique n'a rien rendu : rien de plus ne part");
+            self.redemander_a_son_heure();
         }
         suit
     }

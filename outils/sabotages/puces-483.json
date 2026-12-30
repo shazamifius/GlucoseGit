@@ -122,8 +122,8 @@
  {
   "nom": "483 — une carte perdue ferme Glucose",
   "fichier": "crates/glucose-desktop/src/present/envoi.rs",
-  "avant": "catch_unwind(AssertUnwindSafe(|| attendre(&self.peripherique, travail)))",
-  "apres": "Ok::<_, ()>(attendre(&self.peripherique, travail))",
+  "avant": "catch_unwind(AssertUnwindSafe(|| attendre(carte, travail, patience)))",
+  "apres": "Ok::<_, ()>(attendre(carte, travail, patience))",
   "cmd": [
    "cargo",
    "test",
@@ -167,7 +167,7 @@
  {
   "nom": "483 — elle ne se redemande pas",
   "fichier": "crates/glucose-desktop/src/app/presentation.rs",
-  "avant": "rien de plus ne part\");\n            self.sonder();",
+  "avant": "rien de plus ne part\");\n            self.redemander_a_son_heure();",
   "apres": "rien de plus ne part\");",
   "cmd": [
    "cargo",

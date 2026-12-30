@@ -5,7 +5,7 @@
 //! Sur une machine sans carte utilisable, l'épreuve se saute : l'absence de matériel n'est pas
 //! un défaut du code.
 
-use super::Envoi;
+use super::{Envoi, PATIENCE};
 use crate::present::banc_gpu;
 
 /// Une texture qu'on peut relire.
@@ -158,7 +158,7 @@ fn bug_483_une_carte_perdue_ne_ferme_pas_glucose() {
     let mut envoi = Envoi::nouveau(&peripherique, &file);
     let demandes = std::cell::Cell::new(0);
     for tour in 0..6 {
-        let suit = envoi.suit_par(2, |_, _| {
+        let suit = envoi.suit_par(2, |_, _, _| {
             demandes.set(demandes.get() + 1);
             panic!("Parent device is lost")
         });
@@ -235,9 +235,46 @@ fn perdre_au_milieu(perte: &str) {
     }
     assert!(envoi.perdue(), "la perte finit par se savoir");
     let attendue = std::cell::Cell::new(false);
-    assert!(envoi.suit_par(1, |_, _| {
+    assert!(envoi.suit_par(1, |_, _, _| {
         attendue.set(true);
         Ok(wgpu::PollStatus::QueueEmpty)
     }));
     assert!(!attendue.get(), "perdue, elle ne s'attend plus");
+}
+
+/// 🐞 510 : une carte bloquée retient le fil de la fenêtre une fois ; elle rend un travail, et la patience revient.
+#[test]
+fn bug_510_une_carte_bloquee_ne_s_attend_qu_une_fois() {
+    let Some((peripherique, file)) = banc_gpu::carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let taille = (16, 16);
+    let cible = texture(&peripherique, taille);
+    let octets = motif(taille, 1);
+    let mut envoi = Envoi::nouveau(&peripherique, &file);
+    for _ in 0..2 {
+        envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+        envoi.soumettre(None);
+    }
+    let patiences = std::cell::RefCell::new(Vec::new());
+    let mut demander = |bloquee: bool| {
+        envoi.suit_par(2, |_, _, patience| {
+            patiences.borrow_mut().push(patience);
+            match bloquee {
+                true => Err(wgpu::PollError::Timeout),
+                false => Ok(wgpu::PollStatus::QueueEmpty),
+            }
+        })
+    };
+    assert!(!demander(true) && !demander(true) && !demander(true));
+    assert!(demander(false), "elle rend enfin");
+    let rien = std::time::Duration::ZERO;
+    assert_eq!(*patiences.borrow(), [PATIENCE, rien, rien, rien]);
+    envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+    envoi.soumettre(None);
+    envoi.suit_par(2, |_, _, patience| {
+        assert_eq!(patience, PATIENCE, "repartie, elle s'attend de nouveau");
+        Ok(wgpu::PollStatus::QueueEmpty)
+    });
 }
