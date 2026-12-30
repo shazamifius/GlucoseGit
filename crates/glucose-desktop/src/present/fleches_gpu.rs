@@ -18,18 +18,24 @@
 //!
 //! Une flèche est un quad par segment — le segment allongé et épaissi de sa portée — et un
 //! par disque. Aux coudes, deux quads se recouvrent : chacun mesure alors la distance à
-//! **tous** les segments de la flèche, et seul celui du plus proche écrit. Un disque n'écrit
-//! que ce qu'aucun segment ne possède. Chaque pixel reçoit donc la loi une fois, comme au
-//! processeur.
+//! ses **voisins**, et seul celui du plus proche écrit. Un disque n'écrit que ce qu'aucun
+//! segment ne possède. Chaque pixel reçoit donc la loi une fois, comme au processeur.
+//!
+//! # Les voisins suffisent, exactement (fiche 653)
+//!
+//! Un segment ne possède que des points à moins d'une portée `r` de lui. Si un autre y est plus
+//! proche, ce point est aussi à moins de `r` de l'autre : les deux boîtes, élargies de `r`, se
+//! touchent. Les segments dont les boîtes ne se touchent pas ne changent donc aucun pixel, et ne
+//! se lisent pas : une courbe de quatre-vingts segments se relisait quatre-vingts fois par point.
 
 use glucose_core::arrow::champ::{Champ, Disque};
 
-/// Ce qu'une flèche occupe dans son tampon : treize `vec4`.
-const OCTETS_FLECHE: usize = 13 * 16;
+/// Ce qu'une flèche occupe dans son tampon : douze `vec4`.
+const OCTETS_FLECHE: usize = 12 * 16;
 /// Un segment : un `vec4`.
 const OCTETS_SEGMENT: usize = 16;
-/// Une instance : deux `u32`.
-const OCTETS_INSTANCE: usize = 8;
+/// Une instance : quatre `u32`.
+const OCTETS_INSTANCE: usize = 16;
 
 const NUANCEUR: &str = include_str!("fleches_gpu/fleches.wgsl");
 
@@ -49,32 +55,45 @@ impl Ecrit {
             ..Self::default()
         };
         for (rang, champ) in champs.iter().enumerate() {
-            let premier = (e.segments.len() / OCTETS_SEGMENT) as u32;
-            let combien = champ.segments.len() as u32;
-            e.fleche(champ, (premier, combien));
-            for s in &champ.segments {
-                for v in s {
-                    e.segments.extend_from_slice(&v.to_le_bytes());
-                }
+            e.fleche(champ);
+            let r = champ.portee();
+            let boites: Vec<[f32; 4]> = champ.segments.iter().map(|s| boite(*s, r)).collect();
+            for (k, b) in boites.iter().enumerate() {
+                e.quad(rang, champ, &voisins(&boites, *b), |v| {
+                    v.iter().position(|j| *j == k).unwrap_or(0)
+                });
             }
-            let quads = (0..combien).chain(
-                champ
-                    .disques
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, d)| d.is_some())
-                    .map(|(j, _)| combien + j as u32),
-            );
-            for morceau in quads {
-                e.instances.extend_from_slice(&(rang as u32).to_le_bytes());
-                e.instances.extend_from_slice(&morceau.to_le_bytes());
+            for (j, d) in champ.disques.iter().enumerate() {
+                if let Some(d) = d {
+                    let c = [d.centre[0], d.centre[1], d.centre[0], d.centre[1]];
+                    e.quad(rang, champ, &voisins(&boites, boite(c, d.portee())), |v| {
+                        v.len() + j
+                    });
+                }
             }
         }
         e
     }
 
+    /// Écrit un quad et ses voisins ; `morceau` dit son rang parmi eux.
+    fn quad(
+        &mut self,
+        fleche: usize,
+        champ: &Champ,
+        voisins: &[usize],
+        morceau: impl Fn(&[usize]) -> usize,
+    ) {
+        let premier = self.segments.len() / OCTETS_SEGMENT;
+        for v in voisins.iter().flat_map(|j| champ.segments[*j]) {
+            self.segments.extend_from_slice(&v.to_le_bytes());
+        }
+        for v in [fleche, morceau(voisins), premier, voisins.len()] {
+            self.instances.extend_from_slice(&(v as u32).to_le_bytes());
+        }
+    }
+
     /// Écrit une flèche dans l'ordre des champs du nuanceur.
-    fn fleche(&mut self, c: &Champ, (premier, combien): (u32, u32)) {
+    fn fleche(&mut self, c: &Champ) {
         let mut f = |v: f32| self.fleches.extend_from_slice(&v.to_le_bytes());
         c.axe.into_iter().for_each(&mut f);
         for t in c.teintes {
@@ -87,9 +106,6 @@ impl Ecrit {
         [blanche, c.portee(), c.opacite, 0.0]
             .into_iter()
             .for_each(&mut f);
-        for v in [premier, combien, 0, 0] {
-            self.fleches.extend_from_slice(&v.to_le_bytes());
-        }
         for d in c.disques {
             let present = if d.is_some() { 1.0 } else { 0.0 };
             let d = d.unwrap_or(Disque::default());
@@ -105,6 +121,23 @@ impl Ecrit {
                 .for_each(&mut f);
         }
     }
+}
+
+/// La boîte d'un segment, élargie de `r` : tout point à moins de `r` de lui y est.
+fn boite(s: [f32; 4], r: f32) -> [f32; 4] {
+    [
+        s[0].min(s[2]) - r,
+        s[1].min(s[3]) - r,
+        s[0].max(s[2]) + r,
+        s[1].max(s[3]) + r,
+    ]
+}
+
+/// **Les segments qui peuvent être à portée d'un point de `b`**, dans l'ordre du tracé — c'est lui
+/// qui départage deux segments à égale distance.
+fn voisins(boites: &[[f32; 4]], b: [f32; 4]) -> Vec<usize> {
+    let touche = |a: &[f32; 4]| a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+    (0..boites.len()).filter(|j| touche(&boites[*j])).collect()
 }
 
 /// Les tampons de la passe, à leur capacité, et le groupe qui les lie au nuanceur.

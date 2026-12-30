@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::present::banc_gpu;
-use glucose_core::arrow::champ::{Champ, Disque};
+use glucose_core::arrow::champ::{self, Champ, Disque};
 use tiny_skia::Pixmap;
 
 const TAILLE: (u32, u32) = (400, 260);
@@ -160,15 +160,60 @@ fn test_fleche_2_sans_fleche_rien_ne_se_pose() {
         .all(|p| *p == [0, 0, 0, 255]));
 }
 
-/// **Chaque flèche occupe exactement la place que le nuanceur lit** : treize `vec4`. Un champ
+/// **Chaque flèche occupe exactement la place que le nuanceur lit** : douze `vec4`. Un champ
 /// oublié décalerait toutes les flèches qui suivent.
 #[test]
 fn test_fleche_2_une_fleche_occupe_la_place_du_nuanceur() {
     let champs = fleches();
     let ecrit = Ecrit::de(&champs);
     assert_eq!(ecrit.fleches.len(), champs.len() * OCTETS_FLECHE);
-    let segments: usize = champs.iter().map(|c| c.segments.len()).sum();
-    assert_eq!(ecrit.segments.len(), segments * OCTETS_SEGMENT);
+    let quads: usize = champs
+        .iter()
+        .map(|c| c.segments.len() + c.disques.iter().flatten().count())
+        .sum();
+    assert_eq!(ecrit.instances.len(), quads * OCTETS_INSTANCE);
+}
+
+/// **Un segment qui n'est pas un voisin ne change aucun pixel** (fiche 653) : en chaque point à
+/// portée du tracé, le plus proche de tous les segments a pour voisins tous ceux qui y sont à
+/// portée. C'est ce qui rend l'image d'avant.
+#[test]
+fn test_653_les_voisins_suffisent_en_chaque_point() {
+    let mut eprouves = 0;
+    for champ in fleches() {
+        let r = champ.portee();
+        let boites: Vec<_> = champ.segments.iter().map(|s| boite(*s, r)).collect();
+        for (x, y) in (0..TAILLE.1).flat_map(|y| (0..TAILLE.0).map(move |x| (x, y))) {
+            let (x, y) = (x as f32 + 0.5, y as f32 + 0.5);
+            let d = |k: usize| champ::distance_au_segment(champ.segments[k], x, y);
+            let a_portee: Vec<usize> = (0..boites.len()).filter(|k| d(*k) < r).collect();
+            let Some(&proche) = a_portee.iter().min_by(|a, b| d(**a).total_cmp(&d(**b))) else {
+                continue;
+            };
+            let v = voisins(&boites, boites[proche]);
+            assert!(a_portee.iter().all(|k| v.contains(k)), "({x}, {y})");
+            eprouves += 1;
+        }
+    }
+    assert!(eprouves > 5_000, "{eprouves} points seulement");
+}
+
+/// **Ce qu'un point relit ne grandit pas avec la longueur de la flèche** (fiche 653) : de 24
+/// segments ou de 240, chacun garde les mêmes voisins.
+#[test]
+fn test_653_une_longue_fleche_ne_se_relit_pas_toute() {
+    let au_plus = |n: usize| {
+        let boites: Vec<_> = (0..n)
+            .map(|k| boite([k as f32 * 15.0, 40.0, (k + 1) as f32 * 15.0, 40.0], 3.5))
+            .collect();
+        boites.iter().map(|b| voisins(&boites, *b).len()).max()
+    };
+    assert_eq!(
+        au_plus(24),
+        Some(3),
+        "le sien, celui d'avant, celui d'après"
+    );
+    assert_eq!(au_plus(240), au_plus(24));
 }
 
 /// 🐞 483 : **un compte de segments lu faux ne fait pas tourner la carte sans fin**, et l'image reste la même. La borne se vérifie
@@ -180,7 +225,7 @@ fn bug_483_un_compte_de_segments_faux_rend_la_main() {
     };
     assert_eq!(
         crate::present::boucles::verifier("ce nuanceur", NUANCEUR),
-        1
+        2
     );
     let mut droite = fleches().remove(2);
     droite.disques = [None, None];
@@ -201,20 +246,17 @@ fn bug_483_un_compte_de_segments_faux_rend_la_main() {
         "ce que le tampon porte"
     );
 
-    // Sa plage : le septième `vec4`, le nombre après le premier rang.
-    let ou = 6 * 16 + 4;
-    file.write_buffer(&passe.tampons.fleches, ou, &u32::MAX.to_le_bytes());
-    assert_eq!(
-        vaut("fleches[0].plage.y"),
-        Some(u32::MAX),
-        "le compte est bien faux"
-    );
-    let cible = banc_gpu::cible(&peripherique, TAILLE);
-    let vue = cible.create_view(&Default::default());
-    let mut encodeur = peripherique.create_command_encoder(&Default::default());
-    banc_gpu::passe(&mut encodeur, &vue, wgpu::Color::BLACK, |p| passe.poser(p));
-    file.submit(Some(encodeur.finish()));
-    let image =
-        banc_gpu::relire(&peripherique, &file, &cible, TAILLE).expect("la carte rend la main");
-    assert_eq!(banc_gpu::pire_ecart(&attendue, &image), 0);
+    // Combien de voisins son quad dit avoir : le quatrième nombre de son instance.
+    let en_disant = |compte: u32| {
+        file.write_buffer(&passe.tampons.instances, 12, &compte.to_le_bytes());
+        let cible = banc_gpu::cible(&peripherique, TAILLE);
+        let vue = cible.create_view(&Default::default());
+        let mut encodeur = peripherique.create_command_encoder(&Default::default());
+        banc_gpu::passe(&mut encodeur, &vue, wgpu::Color::BLACK, |p| passe.poser(p));
+        file.submit(Some(encodeur.finish()));
+        let image = banc_gpu::relire(&peripherique, &file, &cible, TAILLE);
+        banc_gpu::pire_ecart(&attendue, &image.expect("la carte rend la main"))
+    };
+    assert!(en_disant(0) > 100, "c'est bien ce compte que la carte lit");
+    assert_eq!(en_disant(u32::MAX), 0);
 }

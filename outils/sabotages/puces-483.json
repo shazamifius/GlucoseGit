@@ -227,8 +227,8 @@
  {
   "nom": "483 — les segments se lisent sans borne",
   "fichier": "crates/glucose-desktop/src/present/fleches_gpu/fleches.wgsl",
-  "avant": "let combien = tours(fleches[e.fleche].plage.y);",
-  "apres": "let combien = fleches[e.fleche].plage.y;",
+  "avant": "let combien = tours(e.quad.w);",
+  "apres": "let combien = e.quad.w;",
   "cmd": [
    "cargo",
    "test",

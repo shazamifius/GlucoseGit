@@ -1,0 +1,139 @@
+[
+ {
+  "nom": "VOISINS 653 — la boîte d'un segment oublie la portée",
+  "fichier": "crates/glucose-desktop/src/present/fleches_gpu.rs",
+  "avant": "let r = champ.portee();\n            let boites",
+  "apres": "let r = 0.0;\n            let boites",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_2_la_carte"
+  ]
+ },
+ {
+  "nom": "VOISINS 653 — deux boîtes qui se touchent ne sont plus voisines",
+  "fichier": "crates/glucose-desktop/src/present/fleches_gpu.rs",
+  "avant": "a[0] <= b[2] && b[0] <= a[2]",
+  "apres": "a[0] <= b[0] && b[0] <= a[2]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_653_les_voisins"
+  ]
+ },
+ {
+  "nom": "VOISINS 653 — à égale distance, les deux segments écrivent",
+  "fichier": "crates/glucose-desktop/src/present/fleches_gpu/fleches.wgsl",
+  "avant": "autre < d || (autre == d && k < moi)",
+  "apres": "autre < d",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_2_la_carte"
+  ]
+ },
+ {
+  "nom": "VOISINS 653 — un disque écrit par-dessus son trait",
+  "fichier": "crates/glucose-desktop/src/present/fleches_gpu/fleches.wgsl",
+  "avant": "if distance_au_segment(segments[premier + k], x, y) < portee {",
+  "apres": "if distance_au_segment(segments[premier + k], x, y) < 0.0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_2_la_carte"
+  ]
+ },
+ {
+  "nom": "ANNEAU 653 — le creux mord sur les coins ronds",
+  "fichier": "crates/glucose-desktop/src/present/arrondi.wgsl",
+  "avant": "let i = max(m, r - (r - m) * 0.70710678);",
+  "apres": "let i = m;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_653_une_region",
+   "lueur_1"
+  ]
+ },
+ {
+  "nom": "ANNEAU 653 — le bas recouvre la gauche et la droite",
+  "fichier": "crates/glucose-desktop/src/present/arrondi.wgsl",
+  "avant": "b = vec4<f32>(e.x, c.w, e.z, e.w);",
+  "apres": "b = vec4<f32>(e.x, c.y, e.z, e.w);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_653_une_region",
+   "lueur_1"
+  ]
+ },
+ {
+  "nom": "ANNEAU 653 — une région translucide perd ses halos sous son corps",
+  "fichier": "crates/glucose-desktop/src/present/membranes_gpu.rs",
+  "avant": ".any(|(forme, alpha)| *alpha >= 1.0 && *forme == m.bord.forme)",
+  "apres": ".any(|(forme, alpha)| *alpha > 0.0 && *forme == m.bord.forme)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_653_une_region"
+  ]
+ },
+ {
+  "nom": "ANNEAU 653 — le côté droit d'une membrane manque",
+  "fichier": "crates/glucose-desktop/src/present/membranes_gpu.rs",
+  "avant": "passe.draw(0..24, debut..fin);",
+  "apres": "passe.draw(0..18, debut..fin);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_653_une_region"
+  ]
+ },
+ {
+  "nom": "ANNEAU 653 — le creux d'une lueur déborde de sa carte",
+  "fichier": "crates/glucose-desktop/src/present/lueurs_gpu.rs",
+  "avant": "creux(l.carte, l.reglage.w, 0.5, b)",
+  "apres": "creux(l.carte, l.reglage.w, -40.0, b)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_lueur_1_une_lueur"
+  ]
+ }
+]
