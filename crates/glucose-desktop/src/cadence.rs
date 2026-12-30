@@ -85,6 +85,16 @@ pub const BUDGET_TOTAL: Duration = Duration::from_millis(10);
 /// là où retarder une tranche ne se voit pas.
 pub const MARGE: Duration = Duration::from_micros(300);
 
+/// La période de l'écran le plus lent qu'on croie : dix images par seconde, une liseuse.
+const PLUS_LENT: Duration = Duration::from_millis(100);
+
+/// **Un écran bat-il vraiment à cette période ?** (🐞 510) Le tempo dort jusqu'au battement suivant, sur le fil de la fenêtre :
+/// cru sur parole, un système qui annonce quatre secondes fige Glucose quatre secondes par image. Plus court que [`MARGE`],
+/// aucune image n'y tiendrait. Une période qu'on ne croit pas vaut une période qu'on n'a pas dite.
+pub fn croyable(periode: Duration) -> bool {
+    periode > MARGE && periode <= PLUS_LENT
+}
+
 /// La cadence d'un écran, et ce qu'elle autorise.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Cadence {
@@ -106,13 +116,12 @@ impl Cadence {
     /// C'est l'unité de `winit` ; la convertir ici plutôt que chez l'appelant évite qu'un
     /// facteur mille se perde en route.
     pub fn depuis_millihertz(millihertz: u32) -> Self {
-        if millihertz == 0 {
-            return Self::inconnue();
-        }
-        let hz = f64::from(millihertz) / 1_000.0;
         // Un écran plus lent que le plancher de la charte ne change rien à ce qu'on vise :
         // c'est lui qui impose sa période, et on la respecte.
-        Self::de_la_periode(Duration::from_secs_f64(1.0 / hz.max(1.0)))
+        let periode = (millihertz > 0)
+            .then(|| Duration::from_secs_f64(1_000.0 / f64::from(millihertz)))
+            .filter(|p| croyable(*p));
+        periode.map_or_else(Self::inconnue, Self::de_la_periode)
     }
 
     /// La cadence d'un écran qui bat à cette période.

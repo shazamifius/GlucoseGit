@@ -83,10 +83,11 @@ pub struct Ecran {
 }
 
 impl Ecran {
-    /// La période de l'écran qui a montré la dernière image — aucune s'il n'en dit pas, ou qu'elle varie.
+    /// La période de l'écran qui a montré la dernière image — aucune s'il n'en dit pas, qu'elle varie, ou qu'elle ne se croit pas.
     pub fn periode(&self) -> Option<std::time::Duration> {
         let ns = self.derniere?.periode_ns;
-        (ns > 0).then(|| std::time::Duration::from_nanos(u64::from(ns)))
+        Some(std::time::Duration::from_nanos(u64::from(ns)))
+            .filter(|p| crate::cadence::croyable(*p))
     }
 
     /// **Une heure d'envoi à mi-chemin de deux battements** (🐞 459) : partie là, une image a une demi-période d'avance sur le
@@ -122,7 +123,7 @@ impl Ecran {
             .derniere
             .zip(self.au_plus_vite)
             .and_then(|(vue, vite)| {
-                let demi = u64::from(vue.periode_ns.checked_div(2).filter(|d| *d > 0)?) / 1_000;
+                let demi = micro(self.periode()? / 2);
                 let depuis = envoi.checked_sub(vue.us)? + vite + demi;
                 std::time::Instant::now().checked_sub(std::time::Duration::from_micros(depuis))
             });

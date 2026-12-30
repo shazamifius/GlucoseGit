@@ -116,8 +116,8 @@
  {
   "nom": "459 — un écran variable annonce une période nulle",
   "fichier": "crates/glucose-desktop/src/chronique/ecran.rs",
-  "avant": "(ns > 0).then(",
-  "apres": "true.then(",
+  "avant": ".filter(|p| crate::cadence::croyable(*p))",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",

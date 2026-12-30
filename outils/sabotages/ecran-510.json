@@ -1,0 +1,59 @@
+[
+ {
+  "nom": "510 — trop lent se croit",
+  "fichier": "crates/glucose-desktop/src/cadence.rs",
+  "avant": "periode > MARGE && periode <= PLUS_LENT",
+  "apres": "periode > MARGE",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_510"
+  ]
+ },
+ {
+  "nom": "510 — trop vite se croit",
+  "fichier": "crates/glucose-desktop/src/cadence.rs",
+  "avant": "periode > MARGE && periode <= PLUS_LENT",
+  "apres": "!periode.is_zero() && periode <= PLUS_LENT",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_510"
+  ]
+ },
+ {
+  "nom": "510 — l'écran du système se croit sur parole",
+  "fichier": "crates/glucose-desktop/src/cadence.rs",
+  "avant": ".filter(|p| croyable(*p));",
+  "apres": ";",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_510"
+  ]
+ }
+]

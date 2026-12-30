@@ -175,6 +175,32 @@ mod tests {
         }
     }
 
+    /// **🐞 510 — une période absurde ne se croit pas** : ni quatre secondes, ni un cent-millième. Celle d'avant tient, et rien
+    /// n'attend plus longtemps qu'un battement du vrai écran.
+    #[test]
+    fn bug_510_une_periode_absurde_ne_se_croit_pas() {
+        let mut app = GlucoseApp::new();
+        let ns = Arc::new(Mutex::new(Some(6_062_152)));
+        app.chronique.ecran.brancher(Some(Box::new(Compositeur {
+            ns: Arc::clone(&ns),
+            envois: Mutex::default(),
+            compte: Mutex::default(),
+        })));
+        for absurde in [u32::MAX, 100_000_001, 10_000] {
+            *ns.lock().unwrap() = Some(6_062_152);
+            une_image(&mut app);
+            une_image(&mut app);
+            *ns.lock().unwrap() = Some(absurde);
+            une_image(&mut app);
+            une_image(&mut app);
+            let vraie = Some(Duration::from_nanos(6_062_152));
+            assert_eq!(periodes(&app), [vraie; 3], "{absurde}");
+            assert_eq!(app.chronique.ecran.heure_d_envoi(), None, "{absurde}");
+        }
+        assert!(!Cadence::depuis_millihertz(230).annoncee(), "0,23 Hz");
+        assert!(Cadence::depuis_millihertz(23_976).annoncee(), "un film");
+    }
+
     /// Le plus grand écart à la ligne droite, en pixels, d'une vue lancée à mille pixels par seconde qu'un écran à 164,958 Hz
     /// montre à chacun de ses battements — la boucle s'y réveille à un dixième de milliseconde près.
     fn plus_grand_ecart(periode_crue: Duration) -> f64 {
