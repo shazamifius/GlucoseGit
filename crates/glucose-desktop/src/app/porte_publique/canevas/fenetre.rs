@@ -19,10 +19,10 @@ const REPARTIR: Reponse = Reponse::Choix(2);
 
 /// Une ligne du registre d'ici ne se lit plus, et la salle ne l'a pas guérie.
 const ICI_ABIMEE: &str =
-    "Sur cet appareil, une partie de la liste des accès ne se lit plus : par ici, aucune IA n'entre. Tu peux repartir de ce que \
-     la salle garde. Si tu avais repris un accès hors ligne et qu'il n'était jamais parti, il reviendrait : regarde ensuite la liste.";
+    "Sur cet appareil, une partie de la liste des accès ne se lit plus : par ici, aucune IA n'entre. Tu peux reprendre \
+     celle du canevas partagé. Si tu avais repris un accès hors ligne et qu'il n'était jamais parti, il reviendrait : regarde ensuite la liste.";
 const SALLE_ABIMEE: &str =
-    "La salle garde un accès qui ne se lit pas : aucune IA n'entre, tant que tu n'as pas changé les codes de ce canevas.";
+    "Un accès de ce canevas ne se lit plus. Aucune IA n'entre, par prudence, tant que tu n'as pas changé ses codes.";
 
 /// **Qui répond**, tel que l'écran le dit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,7 +51,7 @@ impl QuiRepond {
                 "Un autre appareil répond aux IA de ce canevas. Celui-ci peut prendre la suite quand l'autre fermera Glucose."
             }
             QuiRepond::PlusPersonne => "L'appareil qui répondait s'est éteint. Les IA attendent.",
-            QuiRepond::Prise => "Un autre Glucose, qui se présente comme celui-ci, répond aux IA de ce canevas.",
+            QuiRepond::Prise => "Une copie de ce Glucose, ailleurs, répond aux IA de ce canevas.",
             QuiRepond::SeRelie => "La porte de ce canevas se relie…",
             QuiRepond::PasJoignable => {
                 "Ce canevas n'est pas joignable : les IA attendent qu'il le soit."
@@ -60,7 +60,7 @@ impl QuiRepond {
                 "Une autre fenêtre de Glucose est ouverte sur cet appareil : la porte de ce canevas s'ouvre quand il n'y en a qu'une."
             }
             QuiRepond::RelaisDAvant => {
-                "Le relais ne sait pas encore choisir entre deux appareils : la porte de ce canevas attend."
+                "Glucose ne sait pas encore choisir entre deux appareils pour ce canevas : sa porte s'ouvrira après une mise à jour de son serveur."
             }
         }
     }
@@ -162,7 +162,7 @@ impl GlucoseApp {
         }
         let mut choix = Vec::new();
         if lecture == Lecture::IciAbimee && a_jour {
-            choix.push(("Repartir de ce que la salle garde".to_string(), REPARTIR));
+            choix.push(("Reprendre la liste du canevas".to_string(), REPARTIR));
         }
         if qui.peut_repondre() {
             choix.push(("Répondre d'ici".into(), REPONDRE));
@@ -200,7 +200,7 @@ impl GlucoseApp {
             .filter_map(|ia| {
                 let (_, r) = ia.reglages.first()?;
                 let fait = match ia.croisee() {
-                    true => "deux réglages se croisent, à toi de choisir".into(),
+                    true => "deux réglages contraires, à toi de choisir".into(),
                     false => self.dire_les_permis(&r.membranes, Mode::Elle),
                 };
                 let depuis = le_jour(r.depuis, maintenant);
@@ -263,9 +263,8 @@ impl GlucoseApp {
                 let tenu = partage.and_then(|cp| cp.lien.registre());
                 let fait = tenu.map_or(Ok(()), |mut t| t.repartir_de_la_salle());
                 let note = match fait {
-                    Ok(()) => {
-                        "La liste des accès vient de la salle. Regarde qui y est.".to_string()
-                    }
+                    Ok(()) => "La liste des accès vient du canevas partagé. Regarde qui y est."
+                        .to_string(),
                     Err(e) => format!("Rien n'a changé : {e}."),
                 };
                 self.montrer_la_porte_du_canevas(&note);
@@ -277,7 +276,7 @@ impl GlucoseApp {
     /// Copier l'adresse ouvre la porte : l'IA qui la reçoit doit pouvoir demander.
     pub(super) fn copier_l_adresse_du_canevas(&mut self) -> Result<String, String> {
         let adresse = self.adresse_du_canevas();
-        let adresse = adresse.ok_or("Le relais n'est pas joignable : rien n'est copié.")?;
+        let adresse = adresse.ok_or("Ce canevas n'est pas joignable : rien n'est copié.")?;
         crate::interactions::presse_papiers::ouvrir()
             .and_then(|mut a| a.ecrire(adresse))
             .map_err(|e| format!("L'adresse ne s'est pas copiée ({e})."))?;

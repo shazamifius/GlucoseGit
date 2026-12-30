@@ -165,7 +165,7 @@ impl GlucoseApp {
     fn dire_les_reglages_croises(&mut self, croisee: Option<String>) {
         if let Some(qui) = croisee {
             self.dire_ce_qui_arrive_au_canevas(format!(
-                "Deux réglages se croisent pour {qui} : touche sa marque, sur sa membrane, pour choisir."
+                "{qui} a reçu deux réglages contraires : touche sa marque, sur sa membrane, pour choisir."
             ));
         }
     }

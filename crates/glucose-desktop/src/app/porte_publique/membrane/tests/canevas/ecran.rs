@@ -351,7 +351,7 @@ fn ecran_648_deux_reglages_se_croisent() {
         .ui
         .toast_message()
         .unwrap_or_default()
-        .contains("Deux réglages se croisent pour Nova"));
+        .contains("Nova (nova.exemple) a reçu deux réglages contraires"));
     let marques = s.porte.app.marques_montrees();
     assert!(marques
         .iter()
@@ -425,7 +425,7 @@ fn ecran_648_prise_elle_revient_d_un_clic() {
     let porte = s.porte_du_canevas();
     s.relais.fermer(&porte, 4000);
     s.jusqu_a("prise", |s| s.tour() == Some(Tour::Prise));
-    assert!(fenetre(&mut s).starts_with("Un autre Glucose, qui se présente comme celui-ci"));
+    assert!(fenetre(&mut s).starts_with("Une copie de ce Glucose, ailleurs"));
     toucher(&mut s, "Répondre d'ici");
     s.jusqu_a("il répond", |s| s.tour() == Some(Tour::Ici));
 }
