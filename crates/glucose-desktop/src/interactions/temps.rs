@@ -52,6 +52,10 @@ pub struct Voyage {
     pub voulu: Option<String>,
 }
 
+/// Un point du passé que le fichier ne rend pas (🐞 517) : le clic ne faisait rien, sans un mot.
+pub(crate) const ILLISIBLE: &str =
+    "Ce moment du passé ne se lit pas dans le fichier : essaie un autre point. Le présent n'a pas bougé.";
+
 /// Ce qu'un geste dans le passé apprend (`refuser_dans_le_passe`).
 pub(crate) const PASSE_INTOUCHABLE: &str = selon_la_main(
     concat!(
@@ -254,7 +258,8 @@ impl GlucoseApp {
             return;
         }
         let Some(mut projet) = self.etat_au(&ouvert, k) else {
-            return;
+            self.ui.show_toast_a_lire(ILLISIBLE.to_string());
+            return self.sonder();
         };
         // On regarde le passé d'où l'on est : la caméra ne saute pas.
         Vue::de(&self.store.project).poser(&mut projet);

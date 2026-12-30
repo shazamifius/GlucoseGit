@@ -86,10 +86,7 @@ fn bug_420_la_phrase_nomme_ceux_qui_y_perdent() {
         ),
     ];
     for (gestes, attendu) in cas {
-        assert_eq!(
-            en_mots(&perdus(gestes)),
-            format!("Retire aussi {attendu}, chez tous")
-        );
+        assert_eq!(en_mots(&perdus(gestes)), format!("Retire aussi {attendu}"));
     }
     let long = en_mots(&perdus(&[(bob(&"é".repeat(60)), 1)]));
     assert!(long.contains(&format!("{}…", "é".repeat(23))), "{long}");
@@ -109,7 +106,12 @@ fn bug_420_la_ligne_tient_a_sa_place() {
     ]);
     for s in [1.0, 1.5, 2.75] {
         for bloc in [None, bloc()] {
-            let u = ui(Some(PerteVue::lue((5, 10), (tous.clone(), 9), bloc, &typo)));
+            let u = ui(Some(PerteVue::lue(
+                (5, 10),
+                (tous.clone(), 9, true),
+                bloc,
+                &typo,
+            )));
             let l = layout_temps_panel(cadre(s), &u);
             let (_, restaurer) = l.boutons.unwrap();
             let ligne = l.perte.expect("la ligne");
@@ -160,7 +162,7 @@ fn bug_420_chaque_bouton_fait_ce_qu_il_dit() {
         "il dit qu'il regarde"
     );
 
-    let dite = ui(Some(PerteVue::lue((5, 10), (deux, 9), bloc(), &typo)));
+    let dite = ui(Some(PerteVue::lue((5, 10), (deux, 9, true), bloc(), &typo)));
     let pour_tous = ("Restaurer pour tous", false, Some(TempsIntent::Restaurer));
     assert_eq!(restaurer(&dite), pour_tous);
     let illisible = ui(Some(PerteVue::illisible((5, 10), &typo)));
@@ -177,7 +179,7 @@ fn bug_420_chaque_bouton_fait_ce_qu_il_dit() {
     );
 
     let toujours = ("Restaurer cet état", true, Some(TempsIntent::Restaurer));
-    let personne = PerteVue::lue((5, 10), (Perdus::default(), 9), bloc(), &typo);
+    let personne = PerteVue::lue((5, 10), (Perdus::default(), 9, true), bloc(), &typo);
     for u in [ui(None), ui(Some(personne))] {
         assert_eq!(restaurer(&u), toujours);
         assert!(layout_temps_panel(cadre(1.0), &u).perte.is_none());
@@ -201,7 +203,12 @@ fn bug_420_chaque_bouton_fait_ce_qu_il_dit() {
 fn bug_420_elle_n_annonce_que_l_etat_regarde() {
     let typo = Typography::new();
     let deux = perdus(&[(bob("Bob"), 2)]);
-    let mut u = ui(Some(PerteVue::lue((5, 10), (deux.clone(), 9), None, &typo)));
+    let mut u = ui(Some(PerteVue::lue(
+        (5, 10),
+        (deux.clone(), 9, true),
+        None,
+        &typo,
+    )));
     assert_eq!(u.annonce(5), Some((&deux, 9)));
     assert_eq!(u.annonce(4), None);
     u.regarde = Some(4);

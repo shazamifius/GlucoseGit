@@ -1,5 +1,5 @@
-//! **Ce que « Restaurer cet état » retirerait aux autres** (🐞 420, fiche 618) : dans un canevas partagé, une ligne rouge le dit
-//! sous le bouton avant le clic, et le bouton d'à côté propose de ne rendre qu'un bloc.
+//! **Ce que « Restaurer cet état » retirerait aux autres** (🐞 420, fiche 618), une IA comprise, même quand on est seul (🐞 516) : une ligne
+//! rouge le dit sous le bouton avant le clic, et le bouton d'à côté propose de ne rendre qu'un bloc.
 
 use super::{TempsUi, WidgetRect};
 use crate::dock::paint::Brush;
@@ -81,10 +81,10 @@ impl PerteVue {
         }
     }
 
-    /// Voici ce qui partirait, lu sur `sur` gestes, et le bloc qu'on peut rendre seul.
+    /// Voici ce qui partirait, lu sur `sur` gestes, chez tous dans un canevas partagé, et le bloc qu'on peut rendre seul.
     pub fn lue(
         pour: (usize, usize),
-        (perdus, sur): (Perdus, usize),
+        (perdus, sur, partage): (Perdus, usize, bool),
         bloc: Option<BlocSeul>,
         typo: &Typography,
     ) -> Self {
@@ -94,7 +94,8 @@ impl PerteVue {
                 ..Self::sans_personne(pour)
             };
         }
-        let mut lignes = couper(&en_mots(&perdus), typo);
+        let chez_tous = if partage { ", chez tous" } else { "" };
+        let mut lignes = couper(&format!("{}{chez_tous}", en_mots(&perdus)), typo);
         if bloc.is_none() {
             lignes.extend(couper(CLIQUE_LE, typo));
         }
@@ -225,7 +226,7 @@ fn de_qui(noms: &[String]) -> String {
     }
 }
 
-/// **La phrase** : « Retire aussi 12 gestes de Bob et de Nina, et 4 de l'IA claude-code, chez tous ». Chaque compte est à
+/// **La phrase** : « Retire aussi 12 gestes de Bob et de Nina, et 4 de l'IA claude-code ». Chaque compte est à
 /// ceux qui le suivent : rien ne dit de qui est une IA.
 pub(super) fn en_mots(p: &Perdus) -> String {
     let (mut noms, mut ias, mut inconnus) = (Vec::new(), Vec::new(), 0);
@@ -268,7 +269,7 @@ pub(super) fn en_mots(p: &Perdus) -> String {
         true => derniere,
         false => format!("{}, et {derniere}", dites.join(", ")),
     };
-    format!("Retire aussi {liste}, chez tous")
+    format!("Retire aussi {liste}")
 }
 
 #[cfg(test)]

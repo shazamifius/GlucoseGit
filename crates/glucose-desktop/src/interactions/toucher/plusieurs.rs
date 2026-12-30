@@ -22,6 +22,7 @@
 //! qui choisit le geste.
 
 use crate::app::GlucoseApp;
+use crate::commandes::Commande;
 use std::time::Instant;
 use winit::event::MouseButton;
 
@@ -110,6 +111,11 @@ impl GlucoseApp {
             return true;
         }
         match pris.suite {
+            // Le passé regardé n'a pas de rectangle : il choisirait dans le présent, qu'on ne voit pas (🐞 515).
+            Suite::Rien if loin(pris.depart) && self.disque.voyage.is_some() => {
+                pris.suite = Suite::Ajout;
+                self.refuser_dans_le_passe();
+            }
             Suite::Rien if loin(pris.depart) => {
                 pris.suite = Suite::Cadre;
                 let depart = pris.depart;
@@ -166,10 +172,11 @@ impl GlucoseApp {
             return;
         }
         match b.doigts {
-            2 => self.annuler(),
-            3 => self.retablir(),
-            _ => {}
-        }
+            // Par la porte des commandes : devant le passé, elle refuse et le dit (🐞 515).
+            2 => self.executer(Commande::Annuler),
+            3 => self.executer(Commande::Retablir),
+            _ => return,
+        };
     }
 
     /// Le nœud sous ce point rejoint la sélection, comme un clic avec `Maj` — et le pointeur
@@ -177,7 +184,8 @@ impl GlucoseApp {
     fn ajouter_a_la_selection(&mut self, ici: (f64, f64)) {
         let vue = self.store.viewport();
         let (wx, wy) = vue.vers_le_monde((ici.0, ici.1));
-        if self.pick_candidates_at(wx, wy).is_empty() {
+        // Devant le passé, le clic y cherche lui-même.
+        if self.disque.voyage.is_none() && self.pick_candidates_at(wx, wy).is_empty() {
             return;
         }
         let (pointeur, touches) = (self.mouse_pos, self.modifiers);

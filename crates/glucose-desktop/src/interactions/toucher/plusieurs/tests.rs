@@ -1,6 +1,7 @@
 //! GESTES-1 — les gestes à plusieurs doigts (fiche 58), joués sur le vrai [`GlucoseApp`] par
 //! les mêmes évènements que `winit` livre sur un téléphone.
 
+use super::{Bref, Instant};
 use crate::app::GlucoseApp;
 use glucose_core::types::BoardImage;
 use winit::dpi::PhysicalPosition;
@@ -137,4 +138,41 @@ fn test_gestes_1_un_doigt_tient_un_autre_ajoute() {
         2,
         "rien d'annulé"
     );
+}
+
+/// 🐞 515 : devant le passé, les doigts ne changent rien au présent qu'on ne voit pas, et le geste le dit, comme au clavier.
+#[test]
+fn bug_515_devant_le_passe_les_doigts_ne_touchent_pas_au_present() {
+    use crate::dock::temps::TempsIntent;
+    use crate::interactions::temps::PASSE_INTOUCHABLE;
+    let (mut app, ..) = crate::persist::disque::tests::trois_gestes("bug-515-doigts");
+    app.agir_dans_le_temps(TempsIntent::Voir(1));
+    let present = app.store.project.clone();
+    let dit = |app: &mut GlucoseApp| {
+        let dit = app.ui.current_toast.take().map(|t| t.message);
+        assert_eq!(dit.as_deref(), Some(PASSE_INTOUCHABLE));
+    };
+    for n in [2, 3, 2] {
+        app.ui.current_toast = None;
+        // Le premier doigt choisit dans le passé, et le dit déjà : seul compte ce que disent les suivants.
+        app.toucher.bref = Some(Bref {
+            debut: Instant::now(),
+            doigts: n,
+            departs: Vec::new(),
+        });
+        app.plusieurs_tous_leves();
+        dit(&mut app);
+        assert!(app.store.project == present, "{n} doigts");
+    }
+    assert!(app.disque.voyage.is_some(), "on y est toujours");
+    // L'appui long puis glisser : aucun rectangle, aucun choix dans le présent.
+    let ici = (500.0, 500.0);
+    doigt(&mut app, 0, TouchPhase::Started, ici);
+    l_appui_prend(&mut app);
+    app.ui.current_toast = None;
+    doigt(&mut app, 0, TouchPhase::Moved, (900.0, 800.0));
+    dit(&mut app);
+    assert!(app.selection_box.is_none());
+    doigt(&mut app, 0, TouchPhase::Ended, (900.0, 800.0));
+    assert_eq!(app.store.compte_de_la_selection(), 0);
 }

@@ -1,4 +1,4 @@
-//! **Dire avant le clic ce que restaurer retirerait aux autres** (🐞 420, fiche 618), dans un canevas partagé.
+//! **Dire avant le clic ce que restaurer retirerait aux autres** (🐞 420, fiche 618), une IA comprise, même quand on est seul (🐞 516).
 //!
 //! Il faut relire tous les gestes qui ont suivi : un fil le fait, et réveille la boucle. Les autres écrivent pendant qu'on
 //! regarde : la ligne se relit seule. Au clic, si un geste est arrivé depuis, tout se relit une dernière fois : il ne s'arrête que
@@ -111,11 +111,12 @@ impl GlucoseApp {
     }
 
     fn dire_la_perte(&mut self, pour: (usize, usize), lu: Lu) {
+        let partage = self.salle_du_document().is_some();
         let typo = &self.renderer.typography;
         let vue = match lu {
             Some((perdus, sur)) => {
                 let bloc = (!perdus.aucun()).then(|| self.un_bloc_a_rendre());
-                PerteVue::lue(pour, (perdus, sur), bloc.flatten(), typo)
+                PerteVue::lue(pour, (perdus, sur, partage), bloc.flatten(), typo)
             }
             None => PerteVue::illisible(pour, typo),
         };
@@ -142,9 +143,19 @@ impl GlucoseApp {
         rendu.is_ok().then_some(bloc)
     }
 
-    /// Lance le fil. Une salle compte même quand on n'y est pas rentré.
+    /// **Personne d'autre n'a rien écrit ici** : ni salle, même quand on n'y est pas rentré, ni la main d'une IA (🐞 516).
+    fn seul_a_ecrire(&mut self) -> bool {
+        if self.salle_du_document().is_some() {
+            return false;
+        }
+        self.consigner();
+        let histoire = self.disque.ecriture.as_mut().and_then(|e| e.histoire());
+        histoire.is_none_or(|o| o.auteurs.is_empty())
+    }
+
+    /// Lance le fil.
     fn lire_la_perte(&mut self, pour: (usize, usize)) -> Demande {
-        if self.salle_du_document().is_none() {
+        if self.seul_a_ecrire() {
             return Demande::Personne;
         }
         let Some((o, chemin, change)) = self.de_quoi_compter(None) else {
@@ -194,7 +205,7 @@ impl GlucoseApp {
     /// **L'écran disait-il tout ce que les autres perdraient à revenir à l'état `k` ?** Sinon il s'y rend, et le dit : un jalon, ou
     /// « Tout le document », se restaurent sans avoir montré la ligne.
     pub(super) fn la_perte_est_annoncee(&mut self, k: usize) -> bool {
-        if self.salle_du_document().is_none() || self.la_ligne_est_a_jour(k) {
+        if self.seul_a_ecrire() || self.la_ligne_est_a_jour(k) {
             return true;
         }
         let compte = self.de_quoi_compter(Some(k));
