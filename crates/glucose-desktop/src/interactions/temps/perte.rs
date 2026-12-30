@@ -77,11 +77,12 @@ impl GlucoseApp {
         // Le même état, des gestes en plus : la ligne d'avant reste lisible pendant qu'on relit.
         let garder = vue.is_some_and(|p| p.pour.0 == k && matches!(p.reponse, Reponse::Sait(..)));
         let demande = self.lire_la_perte(pour);
+        let partage = self.salle_du_document().is_some();
         let typo = &self.renderer.typography;
         let t = &mut self.dock_manager.temps;
         match (&mut t.perte, demande) {
             (_, Demande::Personne) => t.perte = Some(PerteVue::sans_personne(pour)),
-            (_, Demande::Impossible) => t.perte = Some(PerteVue::illisible(pour, typo)),
+            (_, Demande::Impossible) => t.perte = Some(PerteVue::illisible(pour, partage, typo)),
             (Some(p), Demande::Partie) if garder => {
                 p.pour = pour;
                 return change;
@@ -118,7 +119,7 @@ impl GlucoseApp {
                 let bloc = (!perdus.aucun()).then(|| self.un_bloc_a_rendre());
                 PerteVue::lue(pour, (perdus, sur, partage), bloc.flatten(), typo)
             }
-            None => PerteVue::illisible(pour, typo),
+            None => PerteVue::illisible(pour, partage, typo),
         };
         self.dock_manager.temps.perte = Some(vue);
     }

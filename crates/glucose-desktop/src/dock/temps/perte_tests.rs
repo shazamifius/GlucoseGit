@@ -147,6 +147,7 @@ fn l_largeur() -> f32 {
 fn bug_420_chaque_bouton_fait_ce_qu_il_dit() {
     let typo = Typography::new();
     let deux = perdus(&[(bob("Bob"), 2)]);
+    let une_ia = perdus(&[(ia("claude-code"), 1)]);
     let restaurer = |u: &TempsUi| {
         let r = layout_temps_panel(cadre(1.0), u).boutons.unwrap().1;
         (
@@ -165,7 +166,7 @@ fn bug_420_chaque_bouton_fait_ce_qu_il_dit() {
     let dite = ui(Some(PerteVue::lue((5, 10), (deux, 9, true), bloc(), &typo)));
     let pour_tous = ("Restaurer pour tous", false, Some(TempsIntent::Restaurer));
     assert_eq!(restaurer(&dite), pour_tous);
-    let illisible = ui(Some(PerteVue::illisible((5, 10), &typo)));
+    let illisible = ui(Some(PerteVue::illisible((5, 10), true, &typo)));
     assert_eq!(
         restaurer(&illisible),
         pour_tous,
@@ -179,6 +180,13 @@ fn bug_420_chaque_bouton_fait_ce_qu_il_dit() {
     );
 
     let toujours = ("Restaurer cet état", true, Some(TempsIntent::Restaurer));
+    // Seul avec une IA : la ligne le dit, et le bouton ne parle pas des autres (516).
+    let seul = PerteVue::lue((5, 10), (une_ia, 9, false), bloc(), &typo);
+    let seul_illisible = PerteVue::illisible((5, 10), false, &typo);
+    for u in [ui(Some(seul)), ui(Some(seul_illisible))] {
+        assert_eq!(restaurer(&u), toujours);
+        assert!(layout_temps_panel(cadre(1.0), &u).perte.is_some());
+    }
     let personne = PerteVue::lue((5, 10), (Perdus::default(), 9, true), bloc(), &typo);
     for u in [ui(None), ui(Some(personne))] {
         assert_eq!(restaurer(&u), toujours);

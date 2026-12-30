@@ -122,7 +122,7 @@
  {
   "nom": "420 — ne pas avoir pu lire passe pour « personne »",
   "fichier": "crates/glucose-desktop/src/interactions/temps/perte.rs",
-  "avant": "None => PerteVue::illisible(pour, typo),\n        };",
+  "avant": "None => PerteVue::illisible(pour, partage, typo),\n        };",
   "apres": "None => PerteVue::sans_personne(pour),\n        };",
   "cmd": [
    "cargo",
@@ -137,7 +137,7 @@
  {
   "nom": "420 — l'histoire qui ne s'ouvre pas passe pour « personne »",
   "fichier": "crates/glucose-desktop/src/interactions/temps/perte.rs",
-  "avant": "(_, Demande::Impossible) => t.perte = Some(PerteVue::illisible(pour, typo))",
+  "avant": "(_, Demande::Impossible) => t.perte = Some(PerteVue::illisible(pour, partage, typo))",
   "apres": "(_, Demande::Impossible) => t.perte = Some(PerteVue::sans_personne(pour))",
   "cmd": [
    "cargo",

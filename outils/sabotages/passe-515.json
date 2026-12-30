@@ -73,5 +73,20 @@
    "--",
    "bug_517"
   ]
+ },
+ {
+  "nom": "516 — seul, le bouton dit « pour tous »",
+  "fichier": "crates/glucose-desktop/src/dock/temps/perte.rs",
+  "avant": "p.partage && p.reponse",
+  "apres": "p.reponse",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_420"
+  ]
  }
 ]

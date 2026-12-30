@@ -50,6 +50,8 @@ pub struct PerteVue {
     /// La phrase, coupée à la largeur du panneau. Vide : personne n'y perd, et l'écran est celui de toujours.
     pub lignes: Vec<String>,
     pub bloc: Option<BlocSeul>,
+    /// D'autres lisent ce document : le clic vaudrait pour eux aussi.
+    pub partage: bool,
 }
 
 impl PerteVue {
@@ -72,12 +74,13 @@ impl PerteVue {
     }
 
     /// On n'a pas pu lire ce qui partirait.
-    pub fn illisible(pour: (usize, usize), typo: &Typography) -> Self {
+    pub fn illisible(pour: (usize, usize), partage: bool, typo: &Typography) -> Self {
         Self {
             pour,
             reponse: Reponse::Illisible,
             lignes: couper(PAS_LU, typo),
             bloc: None,
+            partage,
         }
     }
 
@@ -104,6 +107,7 @@ impl PerteVue {
             reponse: Reponse::Sait(perdus, sur),
             lignes,
             bloc,
+            partage,
         }
     }
 }
@@ -128,9 +132,10 @@ impl TempsUi {
             .filter(|p| self.regarde.is_some() && !self.restaure_un_noeud() && !p.lignes.is_empty())
     }
 
-    /// Le clic retirerait à d'autres ce qu'ils ont fait, ou l'on n'a pas pu le savoir.
+    /// Le clic retirerait à ceux qui lisent ce document ce qu'ils ont fait, ou l'on n'a pas pu le savoir. Seul, avec une IA, il ne
+    /// vaut que pour soi (516).
     pub(super) fn retire_aux_autres(&self) -> bool {
-        self.a_dire().is_some_and(|p| p.reponse != Reponse::Lit)
+        (self.a_dire()).is_some_and(|p| p.partage && p.reponse != Reponse::Lit)
     }
 
     /// On ne sait pas encore ce que le clic retirerait : il attend.
