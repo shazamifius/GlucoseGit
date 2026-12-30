@@ -6,6 +6,7 @@
 //! les siens) ; le fil, le réseau et le chiffre (`salle::lien`). Ici, rien que les relier — et le
 //! dire : qui est là, ce qu'un code permet, quand deux gestes se sont croisés.
 
+mod a_jour;
 mod acces;
 pub mod api;
 mod appareils;
@@ -106,6 +107,8 @@ pub struct Pair {
 /// **Le canevas partagé de ce Glucose.**
 pub struct CanevasPartage {
     pub lien: Lien,
+    /// La porte de ses IA, pour qui l'administre.
+    pub(in crate::app) porte: crate::app::porte_publique::canevas::SaPorte,
     pub code: Code,
     /// Ce qui signe mes lettres.
     pub qui: signature::Qui,
@@ -156,6 +159,7 @@ impl CanevasPartage {
         let trousseau = retrouver::Trousseau::de(&code, None);
         Self {
             lien,
+            porte: Default::default(),
             code,
             qui,
             entree,
@@ -306,7 +310,7 @@ impl GlucoseApp {
 
     /// **Quitte le partage** : le canevas reste ici, à soi seul ; les autres continuent sans soi.
     pub(crate) fn quitter_le_canevas_partage(&mut self) {
-        if self.lancement.agents.partage.take().is_some() {
+        if self.lacher_le_partage() {
             self.store.quitter_le_partage();
             self.ui.porte_ouverte = self.lancement.agents.publique.is_some();
         }
@@ -324,7 +328,7 @@ impl GlucoseApp {
         };
         // Un autre document s'est ouvert (le chargement quitte le partage) : le fil s'arrête aussi.
         if !cp.entree.attend() && self.store.partage.is_none() {
-            self.lancement.agents.partage = None;
+            self.lacher_le_partage();
             self.ui.porte_ouverte = self.lancement.agents.publique.is_some();
             return;
         }

@@ -11,6 +11,9 @@
 pub mod appareils;
 mod copie;
 mod coupure;
+pub mod en_route;
+#[cfg(test)]
+mod epreuve;
 mod miennes;
 mod mots;
 mod numerotes;
@@ -33,6 +36,9 @@ use std::sync::{mpsc, Arc, Mutex, OnceLock, PoisonError};
 pub use appareils::Moi;
 pub use copie::balayer;
 use coupure::Coupure;
+use en_route::EnRoute;
+#[cfg(test)]
+pub use epreuve::{a_l_ecoute, d_epreuve};
 pub(crate) use mots::dit_refuse;
 use mots::{depuis, geste, message};
 
@@ -106,6 +112,7 @@ pub struct Lien {
     marque: Arc<OnceLock<String>>,
     /// Les accès des IA de ce canevas, pour qui l'administre.
     registre: Option<registre::Partage>,
+    en_route: EnRoute,
 }
 
 impl Drop for Lien {
@@ -131,6 +138,9 @@ impl Lien {
     }
 
     pub fn envoyer(&self, ordre: Ordre) {
+        if let Ordre::Lettre { id, .. } = &ordre {
+            self.en_route.confier(id);
+        }
         let _ = self.ordres.send(ordre);
     }
 
@@ -187,36 +197,13 @@ struct Fil {
     copies: Option<PathBuf>,
     copie: copie::EtatDeLaCopie,
     registre: Option<registre::Partage>,
+    en_route: EnRoute,
     ordres: mpsc::Receiver<Ordre>,
     a_passer: mpsc::Receiver<Passe>,
     nouvelles: mpsc::Sender<Nouvelle>,
     boite: Boite,
     /// L'arrêt, et l'essai pressé ([`Lien::eprouver`]).
     signaux: Arc<Signaux>,
-}
-
-/// **Un lien d'épreuve, relié** : ce que la salle apporte, l'épreuve l'envoie par la file rendue.
-#[cfg(test)]
-pub fn d_epreuve() -> (Lien, mpsc::Sender<Nouvelle>) {
-    let (lien, envoi, _) = a_l_ecoute();
-    (lien, envoi)
-}
-
-/// **Un lien d'épreuve qui laisse lire ce qu'on lui confie** : la troisième file rend ses ordres.
-#[cfg(test)]
-pub fn a_l_ecoute() -> (Lien, mpsc::Sender<Nouvelle>, mpsc::Receiver<Ordre>) {
-    let (envoi, nouvelles) = mpsc::channel();
-    let (ordres, confies) = mpsc::channel();
-    let lien = Lien {
-        signaux: Arc::default(),
-        ordres,
-        passes: mpsc::sync_channel(1).0,
-        nouvelles,
-        etat: Arc::new(Mutex::new(EtatDuLien::Relie)),
-        marque: Arc::default(),
-        registre: None,
-    };
-    (lien, envoi, confies)
 }
 
 /// **Là où ce qu'on sait d'une salle se garde** ; rien ne se garde sans.
@@ -244,7 +231,10 @@ pub fn lancer(
     let etat = Arc::clone(&lien.etat);
     let _ = std::thread::Builder::new()
         .name("glucose-salle".into())
-        .spawn(move || fil.tourner(&etat));
+        .spawn(move || {
+            fil.tourner(&etat);
+            fil.en_route.finir();
+        });
     lien
 }
 
@@ -262,6 +252,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         etat: Arc::new(Mutex::new(EtatDuLien::EnRoute)),
         marque: Arc::default(),
         registre: None,
+        en_route: EnRoute::default(),
     };
     let fil = Fil {
         adresse: super::adresse(racine, &code.salle()),
@@ -278,6 +269,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         copies: None,
         copie: Default::default(),
         registre: None,
+        en_route: lien.en_route.clone(),
         ordres: entree,
         a_passer,
         nouvelles: sortie,
@@ -356,9 +348,7 @@ impl Fil {
         let mut pouls = Battement::default();
         loop {
             if self.signaux.arrete() {
-                // Ce qu'on a ordonné avant de partir part d'abord : fermer la salle.
-                let _ = self.faire_partir(canal.as_mut(), a_jour);
-                let _ = self.faire_partir_le_registre(canal.as_mut());
+                self.partir(canal.as_mut(), a_jour);
                 return "quitté".into();
             }
             if let Err(e) = self.un_tour(canal.as_mut(), a_jour) {

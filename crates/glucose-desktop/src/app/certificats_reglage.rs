@@ -98,6 +98,7 @@ impl GlucoseApp {
         self.lancement.reseau.a_pu_revenir();
         if let Some(cp) = &self.lancement.agents.partage {
             cp.lien.eprouver();
+            cp.porte.eprouver();
         }
         if let Some(porte) = &self.lancement.agents.publique {
             porte.eprouver();

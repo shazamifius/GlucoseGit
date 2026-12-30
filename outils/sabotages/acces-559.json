@@ -92,8 +92,8 @@
  {
   "nom": "ACCES-1 — la porte d'une membrane est celle du document",
   "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
-  "avant": "Droits::Membrane(_) => Portee::MEMBRANE,",
-  "apres": "Droits::Membrane(_) => Portee::publique(true),",
+  "avant": "Droits::Membrane(_) | Droits::Canevas(_) => Portee::MEMBRANE,",
+  "apres": "Droits::Membrane(_) | Droits::Canevas(_) => Portee::publique(true),",
   "cmd": [
    "cargo",
    "test",
@@ -257,8 +257,8 @@
  {
   "nom": "ACCES-2 — une réponse prête part quand même",
   "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
-  "avant": "            None => sans_cle(),\n        }\n    }",
-  "apres": "            None => self,\n        }\n    }",
+  "avant": "Cle::Refusee => sans_cle(),\n        }\n    }\n",
+  "apres": "Cle::Refusee => self,\n        }\n    }\n",
   "cmd": [
    "cargo",
    "test",

@@ -551,7 +551,9 @@ impl GlucoseApp {
     /// **Sa réponse à un accès d'avant** : une membrane, ou un document. Dit ce qui a vraiment eu lieu.
     pub(super) fn regler_l_acces_d_avant(&mut self, client_id: &str, droits: Droits) {
         let garde = match &droits {
-            Droits::Membrane(_) => "n'a plus que la membrane choisie".to_string(),
+            Droits::Membrane(_) | Droits::Canevas(_) => {
+                "n'a plus que la membrane choisie".to_string()
+            }
             Droits::Tout { ou, .. } => {
                 let noms: Vec<String> = ou.nommes().iter().map(|d| d.nom()).collect();
                 format!("garde {}, et lui seul", noms.join(", "))

@@ -44,6 +44,9 @@ const CHANGE: &str =
 impl GlucoseApp {
     /// **L'accès de cette clé, tel qu'il est maintenant** — s'il vaut pour le document ouvert.
     pub(crate) fn l_acces_de(&self, cle: Option<&str>) -> Result<Acces, String> {
+        if let Some(issue) = cle.and_then(|cle| self.l_acces_du_canevas(cle)) {
+            return issue;
+        }
         let etat = self.etat_de_la_porte()?;
         let accord = cle.and_then(|cle| etat.accord_de(cle));
         let accord = accord.map(|a| (&a.droits, a.signature()));
@@ -134,6 +137,9 @@ impl GlucoseApp {
             })
         });
         if let Some((d, issue)) = joue {
+            if !lit {
+                self.confier_ce_que_l_ia_a_fait(cle.as_deref());
+            }
             rendre(d, issue);
         }
     }

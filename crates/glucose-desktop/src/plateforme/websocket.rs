@@ -31,6 +31,11 @@ pub trait Canal: Send {
     /// **Le prochain message texte**, s'il en arrive un avant `delai` ; `Ok(None)` sinon. Une
     /// erreur dit la connexion perdue : il faut en ouvrir une autre.
     fn recevoir(&mut self, delai: Duration) -> Result<Option<String>, String>;
+    /// **Pourquoi l'autre a fermé** : le code de sa fermeture (RFC 6455 § 7.4), quand il en a dit un. Une coupure du réseau n'en
+    /// a pas.
+    fn ferme_par(&self) -> Option<u16> {
+        None
+    }
 }
 
 /// **Ouvre un WebSocket** vers `ws://` ou `wss://`, avec ces en-têtes en plus (l'autorisation) — si l'administrateur

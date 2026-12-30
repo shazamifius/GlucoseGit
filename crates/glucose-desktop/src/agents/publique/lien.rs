@@ -18,6 +18,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub mod canevas;
+
 /// Les requêtes servies en même temps ; au-delà, `503` tout de suite — une IA qui s'emballe ne
 /// lance pas mille fils.
 const EN_COURS_MAX: usize = 16;
@@ -260,13 +262,7 @@ fn repondre_a_part(
     coupee: &Arc<AtomicBool>,
 ) {
     let Some(place) = partage.places.prendre(requete.sans_cle()) else {
-        let occupe = Reponse {
-            statut: 503,
-            entetes: Vec::new(),
-            corps: String::new(),
-            cle: None,
-        };
-        let _ = envoi.send((requete.n, occupe));
+        let _ = envoi.send((requete.n, Reponse::fermee()));
         return;
     };
     let (p, envoi, coupee) = (partage.clone(), envoi.clone(), Arc::clone(coupee));

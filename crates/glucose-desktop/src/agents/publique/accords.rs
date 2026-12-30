@@ -12,6 +12,7 @@ use crate::dock::temps::il_y_a;
 use crate::plateforme::heure::{date_locale, jours_entre};
 use glucose_core::encodage::{base64, base64_adresse};
 use glucose_core::hash::{hex_of, sha256};
+use glucose_core::store::enclos::Acces;
 
 mod chez;
 mod documents;
@@ -28,6 +29,9 @@ pub enum Droits {
     Tout { ecrire: bool, ou: Lesquels },
     /// **Lire et écrire dans une seule membrane** (fiche 559), et nulle part ailleurs.
     Membrane(Chez),
+    /// **Ce que donnent les administrateurs d'un canevas partagé** : lu dans son registre à chaque fois, jamais gardé ici
+    /// ([`super::canevas`]).
+    Canevas(Acces),
 }
 
 impl Droits {
@@ -54,6 +58,7 @@ impl Droits {
                 (Lesquels::Tous, true) => "ecrire-tous",
             },
             Droits::Membrane(_) => "membrane",
+            Droits::Canevas(_) => "canevas",
         }
     }
 }
@@ -111,7 +116,7 @@ impl Accord {
     pub fn portee(&self) -> Portee {
         match self.droits {
             Droits::Tout { ecrire, .. } => Portee::publique(ecrire),
-            Droits::Membrane(_) => Portee::MEMBRANE,
+            Droits::Membrane(_) | Droits::Canevas(_) => Portee::MEMBRANE,
         }
     }
 
@@ -125,7 +130,7 @@ impl Accord {
     pub fn lesquels(&self) -> Option<&Lesquels> {
         match &self.droits {
             Droits::Tout { ou, .. } => Some(ou),
-            Droits::Membrane(_) => None,
+            Droits::Membrane(_) | Droits::Canevas(_) => None,
         }
     }
 
@@ -148,6 +153,7 @@ impl Accord {
                 format!("{quoi}{}", ou.en_mots())
             }
             Droits::Membrane(_) => "lire et écrire dans une seule membrane".into(),
+            Droits::Canevas(_) => "ce que ce canevas lui donne".into(),
         };
         let duree = match self.duree {
             Duree::CetteFois => "pour cette fois",
@@ -387,6 +393,7 @@ impl Etat {
                 }
                 match &a.droits {
                     Droits::Membrane(chez) => champs.push(("chez", chez.ecrire())),
+                    Droits::Canevas(_) => {}
                     Droits::Tout { ou, .. } => {
                         champs.extend(ou.ecrire().map(|j| ("documents", j)));
                     }

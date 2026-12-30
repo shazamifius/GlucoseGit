@@ -402,7 +402,7 @@ impl GlucoseApp {
         #[cfg(target_os = "linux")]
         self.suivre_les_certificats();
         // Le canevas partagé : ce qui arrive entre, ce qui part s'en va (fiche 117).
-        self.suivre_le_canevas_partage();
+        self.suivre_le_canevas_et_sa_porte();
     }
 }
 

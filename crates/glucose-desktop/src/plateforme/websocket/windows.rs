@@ -19,17 +19,18 @@ use crate::plateforme::politique::Passe;
 use crate::plateforme::sources::Adresse;
 use crate::plateforme::telechargement_windows::{raison, statut, Poignee};
 use crate::plateforme::{DELAI, NAVIGATEUR};
-use std::sync::{mpsc, Arc};
+use std::sync::{mpsc, Arc, OnceLock};
 use std::time::Duration;
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Networking::WinHttp::{
     WinHttpAddRequestHeaders, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest,
     WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts,
-    WinHttpWebSocketCompleteUpgrade, WinHttpWebSocketReceive, WinHttpWebSocketSend,
-    WinHttpWebSocketShutdown, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ADDREQ_FLAG_ADD,
-    WINHTTP_FLAG_SECURE, WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET,
-    WINHTTP_WEB_SOCKET_BUFFER_TYPE, WINHTTP_WEB_SOCKET_CLOSE_BUFFER_TYPE,
-    WINHTTP_WEB_SOCKET_UTF8_FRAGMENT_BUFFER_TYPE, WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE,
+    WinHttpWebSocketCompleteUpgrade, WinHttpWebSocketQueryCloseStatus, WinHttpWebSocketReceive,
+    WinHttpWebSocketSend, WinHttpWebSocketShutdown, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    WINHTTP_ADDREQ_FLAG_ADD, WINHTTP_FLAG_SECURE, WINHTTP_OPEN_REQUEST_FLAGS,
+    WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET, WINHTTP_WEB_SOCKET_BUFFER_TYPE,
+    WINHTTP_WEB_SOCKET_CLOSE_BUFFER_TYPE, WINHTTP_WEB_SOCKET_UTF8_FRAGMENT_BUFFER_TYPE,
+    WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE,
 };
 
 /// Le plus long silence qu'une réception attend : bien plus que l'intervalle du ping de la porte.
@@ -50,6 +51,8 @@ unsafe impl Sync for Liaison {}
 
 struct Prise {
     liaison: Arc<Liaison>,
+    /// Le code par lequel le relais l'a fermée ; le fil de réception le lit avant de s'arrêter.
+    ferme_par: Arc<OnceLock<u16>>,
     recus: mpsc::Receiver<Result<String, String>>,
 }
 
@@ -118,18 +121,27 @@ pub(super) fn ouvrir(
             _session: session,
         });
         let (envoi, recus) = mpsc::channel();
-        let lecteur = Arc::clone(&liaison);
+        let (lecteur, ferme_par) = (Arc::clone(&liaison), Arc::<OnceLock<u16>>::default());
+        let code = Arc::clone(&ferme_par);
         std::thread::Builder::new()
             .name("glucose-websocket".into())
-            .spawn(move || recevoir_sans_fin(&lecteur, &envoi))
+            .spawn(move || recevoir_sans_fin(&lecteur, &envoi, &code))
             .map_err(|e| format!("fil de réception : {e}"))?;
-        Ok(Box::new(Prise { liaison, recus }))
+        Ok(Box::new(Prise {
+            liaison,
+            ferme_par,
+            recus,
+        }))
     }
 }
 
 /// Le fil de réception : chaque message entier part dans le canal ; la première erreur aussi,
 /// et le fil s'arrête.
-fn recevoir_sans_fin(liaison: &Liaison, envoi: &mpsc::Sender<Result<String, String>>) {
+fn recevoir_sans_fin(
+    liaison: &Liaison,
+    envoi: &mpsc::Sender<Result<String, String>>,
+    ferme_par: &OnceLock<u16>,
+) {
     let mut message = Vec::new();
     let mut tampon = vec![0u8; 64 << 10];
     loop {
@@ -149,6 +161,9 @@ fn recevoir_sans_fin(liaison: &Liaison, envoi: &mpsc::Sender<Result<String, Stri
         let issue = if code != 0 {
             Some(Err(format!("réception : erreur {code}")))
         } else if sorte == WINHTTP_WEB_SOCKET_CLOSE_BUFFER_TYPE {
+            if let Some(code) = code_de_fermeture(liaison) {
+                let _ = ferme_par.set(code);
+            }
             Some(Err("le relais a fermé la connexion".to_string()))
         } else {
             let est_texte = sorte == WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE
@@ -180,6 +195,24 @@ fn recevoir_sans_fin(liaison: &Liaison, envoi: &mpsc::Sender<Result<String, Stri
     }
 }
 
+/// Le code que le relais a donné en fermant ; à ne demander qu'une fois sa fermeture reçue.
+fn code_de_fermeture(liaison: &Liaison) -> Option<u16> {
+    let (mut code, mut lus) = (0u16, 0u32);
+    // La plus longue raison qu'une fermeture porte (§ 5.5) : l'appel la rend avec le code, et échoue si elle ne tient pas.
+    let mut raison = [0u8; 123];
+    // SAFETY: `liaison` tient le WebSocket ouvert ; le tampon passe avec sa longueur, et les sorties vivent jusqu'au retour.
+    let issue = unsafe {
+        WinHttpWebSocketQueryCloseStatus(
+            liaison.ws.0,
+            &mut code,
+            Some(raison.as_mut_ptr().cast()),
+            raison.len() as u32,
+            &mut lus,
+        )
+    };
+    (issue == 0).then_some(code)
+}
+
 impl Canal for Prise {
     fn envoyer(&mut self, texte: &str) -> Result<(), String> {
         // SAFETY: le WebSocket vit autant que `self.liaison` ; le texte passe avec sa longueur, et `&mut self`
@@ -205,6 +238,10 @@ impl Canal for Prise {
             Err(mpsc::RecvTimeoutError::Timeout) => Ok(None),
             Err(mpsc::RecvTimeoutError::Disconnected) => Err("la réception s'est arrêtée".into()),
         }
+    }
+
+    fn ferme_par(&self) -> Option<u16> {
+        self.ferme_par.get().copied()
     }
 }
 

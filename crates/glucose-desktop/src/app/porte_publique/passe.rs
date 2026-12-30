@@ -69,7 +69,7 @@ impl GlucoseApp {
                 let c = chez;
                 self.etendue_de(&c.tableau, &c.membrane, &c.lues)
             }
-            Droits::Membrane(_) => return None,
+            Droits::Membrane(_) | Droits::Canevas(_) => return None,
         })
     }
 

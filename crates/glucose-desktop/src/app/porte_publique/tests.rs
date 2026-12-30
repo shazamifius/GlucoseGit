@@ -98,7 +98,20 @@ fn faux_relais_sur(ecoute: TcpListener) -> FauxRelais {
 }
 
 /// Accepte ce WebSocket ; rend le chemin demandé, et le secret présenté.
-pub(super) fn serrer_la_main(tcp: &mut TcpStream) -> (String, String) {
+fn serrer_la_main(tcp: &mut TcpStream) -> (String, String) {
+    let demande = accepter(tcp);
+    let chemin = demande.split(' ').nth(1).unwrap_or_default().to_string();
+    (chemin, entete(&demande, "Authorization: Bearer "))
+}
+
+/// La valeur de cet en-tête, vide s'il n'y est pas.
+pub(super) fn entete(demande: &str, nom: &str) -> String {
+    let lignes = demande.lines().find_map(|l| l.strip_prefix(nom));
+    lignes.unwrap_or_default().trim().to_string()
+}
+
+/// Accepte ce WebSocket ; rend la demande telle qu'elle est venue.
+pub(super) fn accepter(tcp: &mut TcpStream) -> String {
     let mut lus = Vec::new();
     let mut octet = [0u8; 1];
     while !lus.ends_with(b"\r\n\r\n") {
@@ -106,23 +119,14 @@ pub(super) fn serrer_la_main(tcp: &mut TcpStream) -> (String, String) {
         lus.push(octet[0]);
     }
     let demande = String::from_utf8_lossy(&lus).into_owned();
-    let entete = |nom: &str| {
-        demande
-            .lines()
-            .find_map(|l| l.strip_prefix(nom))
-            .unwrap_or_default()
-            .trim()
-            .to_string()
-    };
     let reponse = format!(
         "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
          Sec-WebSocket-Accept: {}\r\n\r\n",
-        trames::acceptation(&entete("Sec-WebSocket-Key: "))
+        trames::acceptation(&entete(&demande, "Sec-WebSocket-Key: "))
     );
     tcp.write_all(reponse.as_bytes()).expect("ouverture");
     tcp.set_read_timeout(Some(Duration::from_millis(10))).ok();
-    let chemin = demande.split(' ').nth(1).unwrap_or_default().to_string();
-    (chemin, entete("Authorization: Bearer "))
+    demande
 }
 
 impl FauxRelais {

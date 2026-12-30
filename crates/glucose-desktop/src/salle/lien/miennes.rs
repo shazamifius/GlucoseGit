@@ -49,6 +49,7 @@ impl Fil {
             for (l, _) in self.envoyes.drain(..=i).flat_map(|(_, parts)| parts) {
                 self.miennes.revenus.remove(&l);
             }
+            self.en_route.revenue(&id);
             return id;
         }
         let ma_marque = self.miennes.marque.get();

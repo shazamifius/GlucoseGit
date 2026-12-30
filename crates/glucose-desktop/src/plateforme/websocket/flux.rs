@@ -28,6 +28,8 @@ struct Flux {
     decodeur: Decodeur,
     /// Ce qui l'a ouverte : qui l'on croyait alors.
     config: Arc<rustls::ClientConfig>,
+    /// Le code par lequel le relais l'a fermée.
+    ferme_par: Option<u16>,
 }
 
 /// **Pourquoi la connexion ne s'ouvre pas** ; le chiffrement garde son erreur, qui dit si l'autorité est inconnue.
@@ -79,6 +81,7 @@ pub(super) fn ouvrir(
         tcp,
         decodeur: Decodeur::d_un_serveur(),
         config,
+        ferme_par: None,
     };
     f.poignee_de_main(adresse, entetes)?;
     Ok(Box::new(f))
@@ -293,7 +296,8 @@ impl Canal for Flux {
                         self.ecrire(&trames::ecrire(&Trame::Pong(charge), Some(masque)))?;
                     }
                     Trame::Fermeture(code) => {
-                        return Err(format!("le relais a fermé la connexion ({code:?})"))
+                        self.ferme_par = code;
+                        return Err(format!("le relais a fermé la connexion ({code:?})"));
                     }
                     Trame::Pong(_) | Trame::Binaire(_) => {}
                 }
@@ -305,6 +309,10 @@ impl Canal for Flux {
                 None => {}
             }
         }
+    }
+
+    fn ferme_par(&self) -> Option<u16> {
+        self.ferme_par
     }
 }
 

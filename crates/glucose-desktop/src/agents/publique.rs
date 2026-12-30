@@ -29,6 +29,7 @@
 //! ses gestes porte son nom vérifié (« Claude (claude.ai) ») ; un clic retire sa clé.
 
 pub mod accords;
+pub mod canevas;
 pub mod http;
 pub mod lien;
 pub mod oauth;

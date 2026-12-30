@@ -52,7 +52,7 @@ impl GlucoseApp {
         let g = l.guichet.lock().unwrap_or_else(PoisonError::into_inner);
         let siens = (g.etat.accords.iter()).filter_map(|a| match &a.droits {
             Droits::Membrane(chez) => Some((a, chez)),
-            Droits::Tout { .. } => None,
+            Droits::Tout { .. } | Droits::Canevas(_) => None,
         });
         let mut siens = siens.peekable();
         if siens.peek().is_none() {

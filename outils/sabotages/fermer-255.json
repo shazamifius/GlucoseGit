@@ -1,8 +1,8 @@
 [
  {
   "nom": "l'ordre de fermer se perd au départ",
-  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
-  "avant": "                let _ = self.faire_partir(canal.as_mut(), a_jour);\n",
+  "fichier": "crates/glucose-desktop/src/salle/lien/en_route.rs",
+  "avant": "        let _ = self.faire_partir(canal, a_jour);\n",
   "apres": "",
   "cmd": [
    "cargo",

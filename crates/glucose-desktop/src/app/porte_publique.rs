@@ -17,6 +17,7 @@ use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
 pub mod acces;
+pub(crate) mod canevas;
 mod choisir;
 mod documents;
 pub(crate) mod fermee;

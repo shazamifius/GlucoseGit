@@ -254,11 +254,16 @@ impl GlucoseApp {
         ))
     }
 
+    /// Le secret de cet appareil, d'où se tirent ceux qu'il présente.
+    pub(in crate::app) fn la_graine(&self) -> Option<[u8; 32]> {
+        graine(&self.disque.identite.with_file_name("appareil"))
+    }
+
     /// Comment cet appareil se présente à une salle : son secret, son nom et sa couleur.
     fn cet_appareil(&self) -> Moi {
         let identite = Identite::la_sienne(&self.disque.identite);
         Moi {
-            graine: graine(&self.disque.identite.with_file_name("appareil")),
+            graine: self.la_graine(),
             nom: identite.nom,
             couleur: identite.couleur as u8,
         }

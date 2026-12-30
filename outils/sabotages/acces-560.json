@@ -372,8 +372,8 @@
  {
   "nom": "ACCES-4 — une réponse lue avant la restriction part",
   "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
-  "avant": "Some(a) if a.portee() == *portee && a.retraits == *retraits => self,",
-  "apres": "Some(a) if a.portee() == *portee || a.retraits == *retraits => self,",
+  "avant": "Cle::Vaut(a) if a.portee() == *portee && a.retraits == *retraits => self,",
+  "apres": "Cle::Vaut(a) if a.portee() == *portee || a.retraits == *retraits => self,",
   "cmd": [
    "cargo",
    "test",

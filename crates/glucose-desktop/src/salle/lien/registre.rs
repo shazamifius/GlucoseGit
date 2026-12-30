@@ -17,7 +17,7 @@ use crate::persist::atomic::poser_un_secret_d_un_bloc;
 use crate::plateforme::hasard;
 use crate::plateforme::websocket::Canal;
 use glucose_core::salle::code::Code;
-use glucose_core::salle::registre::{ouvrir, sceller, Empreinte, Registre, Reglage};
+use glucose_core::salle::registre::{ouvrir, sceller, Empreinte, Etat, Registre, Reglage};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -61,6 +61,8 @@ pub struct Tenu {
     /// Le fichier est là, et n'a pas pu se lire : rien ne s'y écrit.
     disque_muet: bool,
     fraicheur: Fraicheur,
+    /// Combien de fois la salle s'est dite à jour : chaque connexion a son numéro.
+    connexion: u64,
     /// À cette connexion : une entrée rendue ne s'ouvre pas ; les noms rendus, ou partis ; le dernier numéro.
     abimee: bool,
     dits: BTreeSet<String>,
@@ -81,6 +83,7 @@ impl Tenu {
             illisibles: BTreeSet::new(),
             disque_muet: false,
             fraicheur: Fraicheur::Attend,
+            connexion: 0,
             abimee: false,
             dits: BTreeSet::new(),
             dernier: 0,
@@ -94,6 +97,23 @@ impl Tenu {
 
     pub fn fraicheur(&self) -> Fraicheur {
         self.fraicheur
+    }
+
+    /// **La connexion qui a tout dit** ; aucune, si ce n'est pas le cas. Les gestes de la salle arrivent avant son registre : qui
+    /// a lu ce numéro, puis pris tout ce que le fil apportait, est à jour des deux.
+    pub fn connexion_a_jour(&self) -> Option<u64> {
+        (self.fraicheur == Fraicheur::AJour).then_some(self.connexion)
+    }
+
+    /// **De quoi voir s'il a changé** sans le relire : ses entrées ne font que s'ajouter, et chaque connexion a son numéro.
+    pub fn repere(&self) -> (usize, u64) {
+        (self.entrees.len() + self.illisibles.len(), self.connexion)
+    }
+
+    /// Un accès au moins vaut-il encore ?
+    pub fn a_un_acces(&self) -> bool {
+        let r = self.registre();
+        r.cles().iter().any(|c| matches!(r.etat(c), Etat::Vaut(_)))
     }
 
     /// **Ce qu'on en sait ici** ; une entrée qui ne s'ouvre pas, d'où qu'elle vienne, ferme tout.
@@ -236,6 +256,7 @@ impl Tenu {
     /// **« À jour »** : sait-elle tenir un registre ? Rend ce qu'il faut lui demander.
     fn salle_a_jour(&mut self, m: &Json) -> Option<String> {
         (self.abimee, self.dernier, self.demande) = (false, 0, 0);
+        self.connexion += 1;
         self.dits.clear();
         if m.get("registre").and_then(Json::as_f64).is_none() {
             self.fraicheur = Fraicheur::SansRegistre;
@@ -315,6 +336,11 @@ fn pris(tenu: &Partage) -> MutexGuard<'_, Tenu> {
 }
 
 impl Lien {
+    /// Le même, pour qui le relit d'un autre fil.
+    pub fn registre_partage(&self) -> Option<Partage> {
+        self.registre.clone()
+    }
+
     /// **Le registre des accès de ce canevas** ; aucun si on ne l'administre pas. Un changement part au prochain tour du fil.
     pub fn registre(&self) -> Option<MutexGuard<'_, Tenu>> {
         self.registre.as_ref().map(pris)
@@ -376,5 +402,7 @@ impl Fil {
     }
 }
 
+#[cfg(test)]
+pub(crate) mod epreuve;
 #[cfg(test)]
 mod tests;

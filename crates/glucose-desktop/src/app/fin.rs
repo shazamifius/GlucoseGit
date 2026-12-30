@@ -30,6 +30,7 @@ impl GlucoseApp {
         if !self.ui.fermer_la_fenetre {
             self.fermer_le_document();
         }
+        self.rendre_la_porte_du_canevas();
         // Ce que Glucose a confié au presse-papiers y reste après lui (COPIER-1).
         crate::plateforme::presse_papiers::rendre_avant_de_quitter();
         self.noter_le_gel_en_cours();

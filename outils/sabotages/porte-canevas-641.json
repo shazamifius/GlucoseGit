@@ -1,0 +1,347 @@
+[
+ {
+  "nom": "PORTE-CANEVAS-1 — une demande avant le mot porte se sert",
+  "fichier": "crates/glucose-desktop/src/agents/publique/lien/canevas.rs",
+  "avant": "Tour::Inconnu => return Fin::PourDeBon(Tour::RelaisDAvant),",
+  "apres": "Tour::Inconnu => repondre_a_part(requete, &self.partage, &envoi, coupee),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_une_demande_avant"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — remplacée, elle se relie",
+  "fichier": "crates/glucose-desktop/src/agents/publique/lien/canevas.rs",
+  "avant": "Err(_) if canal.ferme_par() == Some(REMPLACEE) => {",
+  "apres": "Err(_) if canal.ferme_par() == Some(1) => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_remplacee"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — le code de fermeture ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/flux.rs",
+  "avant": "self.ferme_par = code;",
+  "apres": "let _ = code;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_remplacee_elle"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — un envoi raté cache pourquoi le relais a fermé",
+  "fichier": "crates/glucose-desktop/src/agents/publique/lien/canevas.rs",
+  "avant": "while let Ok(Some(_)) = canal.recevoir(ECOUTE) {}",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_remplacee_pendant"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — la porte se rend sans attendre la salle",
+  "fichier": "crates/glucose-desktop/src/agents/publique/lien/canevas.rs",
+  "avant": "if tour == Tour::Ici && self.en_route.tout_arrive(reste()) {",
+  "apres": "if tour == Tour::Ici {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_sans_nouvelles"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — la salle s'en va sans attendre la porte",
+  "fichier": "crates/glucose-desktop/src/salle/lien/en_route.rs",
+  "avant": "while self.en_route.attendue() && debut.elapsed() < DEPART {",
+  "apres": "while false && self.en_route.attendue() && debut.elapsed() < DEPART {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_la_salle_tarde"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — une lettre revenue reste en route",
+  "fichier": "crates/glucose-desktop/src/salle/lien/miennes.rs",
+  "avant": "self.en_route.revenue(&id);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_l_autre"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — le fil arrêté ne le dit pas",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "fil.en_route.finir();",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_hors_ligne"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — ce que l'IA écrit attend le tour suivant",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas.rs",
+  "avant": "            self.faire_partir();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_ce_que_l_ia_ecrit"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — Glucose fermé ne rend pas la porte",
+  "fichier": "crates/glucose-desktop/src/app/fin.rs",
+  "avant": "self.rendre_la_porte_du_canevas();",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_glucose_ferme_attend"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — le document fermé oublie sa porte",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas.rs",
+  "avant": "        agents.departs.extend(depart);\n",
+  "apres": "        drop(depart);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_glucose_ferme_attend"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — Glucose attend une porte qui n'a pas la main",
+  "fichier": "crates/glucose-desktop/src/agents/publique/lien/canevas.rs",
+  "avant": "self.fini.take().filter(|_| repond).map(Depart)",
+  "apres": "self.fini.take().filter(|_| repond || true).map(Depart)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_pas_encore"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — une seconde fenêtre l'ouvre",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas.rs",
+  "avant": "!finie && utile && a_jour.is_some() && !une_autre_fenetre",
+  "apres": "!finie && utile && a_jour.is_some() && (!une_autre_fenetre || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_une_seconde"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — la porte s'ouvre sans accès",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas.rs",
+  "avant": "        _ => tenu.a_un_acces(),",
+  "apres": "        _ => tenu.a_un_acces() || true,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — le relais remis en arrière la laisse ouverte",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas.rs",
+  "avant": "!utile || fraicheur == Fraicheur::SansRegistre => true",
+  "apres": "!utile => true",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_le_relais_remis"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — retirée devant un relais d'avant, elle ne réessaie jamais",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas.rs",
+  "avant": "Some(Tour::RelaisDAvant) => fraicheur != Fraicheur::AJour,",
+  "apres": "Some(Tour::RelaisDAvant) => false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_une_demande_avant"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — la salle coupée, l'accès vaut encore",
+  "fichier": "crates/glucose-desktop/src/agents/publique/canevas.rs",
+  "avant": "if contient.is_none() || contient != tenu.connexion_a_jour() {",
+  "apres": "if contient.is_none() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — un document en retard sert quand même",
+  "fichier": "crates/glucose-desktop/src/agents/publique/canevas.rs",
+  "avant": "if contient.is_none() || contient != tenu.connexion_a_jour() {",
+  "apres": "if tenu.connexion_a_jour().is_none() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_sans_la_salle"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — reprise hors ligne, elle attend la salle",
+  "fichier": "crates/glucose-desktop/src/agents/publique/canevas.rs",
+  "avant": "return Cle::Refusee;\n    }\n    if contient",
+  "apres": "return Cle::PasMaintenant;\n    }\n    if contient",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_sans_la_salle"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — un registre illisible tue une clé",
+  "fichier": "crates/glucose-desktop/src/agents/publique/canevas.rs",
+  "avant": "Etat::Illisible => Cle::PasMaintenant,",
+  "apres": "Etat::Illisible => Cle::Refusee,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_registre_illisible"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — une réponse part quand on ne sait plus",
+  "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
+  "avant": "Cle::Vaut(_) | Cle::PasMaintenant => Reponse::json(504, \"{}\".into()),",
+  "apres": "Cle::PasMaintenant => self,\n            Cle::Vaut(_) => Reponse::json(504, \"{}\".into()),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_une_reponse_prete"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — un accès réduit laisse partir ce qui se lisait avant",
+  "fichier": "crates/glucose-desktop/src/agents/publique/canevas.rs",
+  "avant": "retraits: registre.changements(&cle) as u32,",
+  "apres": "retraits: 0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_une_reponse_prete"
+  ]
+ },
+ {
+  "nom": "PORTE-CANEVAS-1 — l'adresse du canevas inscrit",
+  "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
+  "avant": "if r.sans_cle() && guichet().canevas.is_some() {",
+  "apres": "if false && r.sans_cle() && guichet().canevas.is_some() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_641_l_adresse"
+  ]
+ }
+]

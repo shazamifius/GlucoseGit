@@ -7,6 +7,7 @@
 //! aussi, sans session : sa poignée de main se répond, puis chaque requête se suffit.
 
 use super::accords::{self, Accord};
+use super::canevas::Cle;
 use super::oauth::{self, Guichet, Refus};
 use super::Adresses;
 use crate::agents::json::Json;
@@ -95,6 +96,11 @@ impl Reponse {
         }
     }
 
+    /// **Personne ne répond ici pour l'instant** : le relais le dit à l'IA, et lui dit de réessayer.
+    pub(super) fn fermee() -> Reponse {
+        Reponse::vide(503)
+    }
+
     fn vide(statut: u16) -> Reponse {
         Reponse {
             statut,
@@ -113,11 +119,11 @@ impl Reponse {
             return self;
         };
         let g = guichet.lock().unwrap_or_else(PoisonError::into_inner);
-        match g.etat.accord_de(cle) {
-            Some(a) if a.portee() == *portee && a.retraits == *retraits => self,
+        match g.vaut(cle) {
+            Cle::Vaut(a) if a.portee() == *portee && a.retraits == *retraits => self,
             // Pas « fermé » (503) : si c'était une écriture, elle est faite, et la refaire la doublerait (🐞 437).
-            Some(_) => Reponse::json(504, "{}".into()),
-            None => sans_cle(),
+            Cle::Vaut(_) | Cle::PasMaintenant => Reponse::json(504, "{}".into()),
+            Cle::Refusee => sans_cle(),
         }
     }
 
@@ -175,6 +181,15 @@ pub fn traiter(r: &Requete, c: &Contexte<'_>) -> Reponse {
         .into();
     }
     let guichet = || c.guichet.lock().unwrap_or_else(PoisonError::into_inner);
+    // Un accès du canevas se donne dans Glucose, pas encore d'ici.
+    if r.sans_cle() && guichet().canevas.is_some() {
+        return Refus {
+            statut: 503,
+            code: "temporarily_unavailable",
+            description: "ce canevas ne donne pas d'accès par cette adresse pour l'instant".into(),
+        }
+        .into();
+    }
     let corps_json = || Json::lire(&r.corps).unwrap_or(Json::objet([]));
     let issue = match (r.methode.as_str(), r.chemin.as_str()) {
         ("POST", "/register") => oauth::inscrire(&corps_json()).map(|j| (201, j)),
@@ -230,17 +245,19 @@ fn echanger(r: &Requete, c: &Contexte<'_>) -> Result<Json, Refus> {
     Ok(reponse)
 }
 
-/// L'accord de cette clé, son passage noté. Une date qui ne s'écrit pas ne ferme pas la porte : elle
+/// Ce que vaut cette clé, son passage noté. Une date qui ne s'écrit pas ne ferme pas la porte : elle
 /// se dit au journal, et l'accès, lui, est déjà donné.
-fn entrer(cle: &str, c: &Contexte<'_>) -> Option<Accord> {
+fn entrer(cle: &str, c: &Contexte<'_>) -> Cle {
     let mut g = c.guichet.lock().unwrap_or_else(PoisonError::into_inner);
-    let (accord, a_ecrire) = g.etat.passer(cle, c.maintenant)?;
+    let Some((_, a_ecrire)) = g.etat.passer(cle, c.maintenant) else {
+        return g.vaut(&accords::empreinte(cle));
+    };
     if a_ecrire {
         if let Err(e) = accords::enregistrer(c.fichier, &g.etat) {
             crate::dire_erreur!("[Glucose] porte publique, le dernier passage : {e}");
         }
     }
-    Some(accord)
+    g.vaut(&accords::empreinte(cle))
 }
 
 /// **La porte MCP** : la clé d'abord (sinon `401`, qui lance l'autorisation chez l'IA), puis le
@@ -250,11 +267,13 @@ fn mcp(r: &Requete, c: &Contexte<'_>) -> Reponse {
         v.strip_prefix("Bearer ")
             .or_else(|| v.strip_prefix("bearer "))
     });
-    let accord = cle.and_then(|k| entrer(k, c));
+    let accord = cle.map_or(Cle::Refusee, |k| entrer(k, c));
     // Le défi (`www-authenticate`) et la découverte qu'il nomme se déduisent de l'adresse : le
     // relais les répond seul, même quand Glucose dort (🐞 141, `outils/porte/src/decouverte.js`).
-    let Some(accord) = accord else {
-        return sans_cle();
+    let accord = match accord {
+        Cle::Vaut(accord) => accord,
+        Cle::Refusee => return sans_cle(),
+        Cle::PasMaintenant => return Reponse::fermee(),
     };
     Reponse {
         cle: Some((accord.empreinte.clone(), accord.portee(), accord.retraits)),

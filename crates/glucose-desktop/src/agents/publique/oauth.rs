@@ -98,6 +98,8 @@ pub struct Guichet {
     pub etat: Etat,
     pub autorisations: Vec<Autorisation>,
     codes: Vec<Code>,
+    /// Celui d'un canevas partagé lit ses accès dans son registre, et n'en donne pas.
+    pub(super) canevas: Option<super::canevas::DuCanevas>,
 }
 
 /// **Un refus**, à la forme d'OAuth (RFC 6749 § 5.2).
@@ -122,6 +124,7 @@ impl Guichet {
             etat,
             autorisations: Vec::new(),
             codes: Vec::new(),
+            canevas: None,
         }
     }
 

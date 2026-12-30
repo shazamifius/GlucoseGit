@@ -135,6 +135,14 @@ impl Registre {
         self.entrees.values().filter_map(|e| e.cle).collect()
     }
 
+    /// Combien d'entrées parlent de cette clé : ce nombre monte à chaque changement de son accès.
+    pub fn changements(&self, cle: &Empreinte) -> usize {
+        self.entrees
+            .values()
+            .filter(|e| e.cle == Some(*cle))
+            .count()
+    }
+
     /// **Ce que vaut une clé**, maintenant.
     pub fn etat(&self, cle: &Empreinte) -> Etat<'_> {
         let siennes = || self.entrees.iter().filter(|(_, e)| e.cle == Some(*cle));
