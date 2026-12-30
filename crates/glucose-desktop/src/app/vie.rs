@@ -16,6 +16,21 @@
 
 use super::GlucoseApp;
 use std::num::NonZeroU32;
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
+
+/// **Ce que Glucose attend du disque en passant derrière**, au plus : Android dit figée une application qui ne lui répond pas en cinq
+/// secondes (developer.android.com/topic/performance/vitals/anr). D'ordinaire, quelques millisecondes.
+const LE_DISQUE_AVANT_DE_PARTIR: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// Attend ce que le disque répond, et dit ce qui n'y est pas ; rien, si tout y est. Un refus se dit comme un retard (🐞 461).
+fn ce_qui_manque(ecrit: &Receiver<Result<(), String>>) -> Option<String> {
+    match ecrit.recv_timeout(LE_DISQUE_AVANT_DE_PARTIR) {
+        Ok(Ok(())) => None,
+        Ok(Err(refus)) => Some(format!("le disque a refusé : {refus}")),
+        Err(RecvTimeoutError::Timeout) => Some("le disque n'a pas fini d'écrire".into()),
+        Err(RecvTimeoutError::Disconnected) => Some("plus personne n'écrit".into()),
+    }
+}
 
 impl GlucoseApp {
     /// **Glucose est-il derrière une autre application ?** La présentation le sait : elle n'a
@@ -33,25 +48,31 @@ impl GlucoseApp {
         // empilerait une tranche à chaque tour sans jamais se vider — sous Android, où chaque
         // réveil est un tour (fiche 377), jusqu'à des Go (🐞 142, fiche 378).
         self.chronique.entracte.oublier();
-        self.garder_la_vue();
+        let ecrit = self.garder_la_vue();
         // Personne ne dessine plus : l'heure de sa vignette, avant que le système ne tue Glucose.
         let document = self.project_path.as_deref();
         self.disque.recents.vignettes.quitter(document);
         // Le système peut maintenant tuer Glucose sans prévenir : la boîte noire le sait.
         self.chronique.noter_le_plan(true);
         crate::dire!("[Glucose] vie : en arriere-plan, la surface est rendue au systeme");
+        // En dernier, la surface déjà rendue : Android n'arrête l'application qu'une fois ceci fini, et ne tue que les arrêtées.
+        // Sans l'attendre, ce qui partait vers le disque se perdait avec elle (🐞 461).
+        if let Some(manque) = ecrit.and_then(|e| ce_qui_manque(&e)) {
+            crate::dire_erreur!("[Glucose] vie : avant l'arriere-plan, {manque}");
+        }
     }
 
     /// **Où l'on regarde s'écrit dans le document** (🐞 266), sans attendre le disque : personne ne
     /// voit plus Glucose, mais le système attend qu'il rende la surface. Un signet posé aussi, et le
     /// bord d'un rideau lâché, sur le moment : ce sont des gestes de la main.
-    pub(crate) fn garder_la_vue(&mut self) {
+    ///
+    /// Rend de quoi l'attendre, à qui doit savoir que tout y est.
+    pub(crate) fn garder_la_vue(&mut self) -> Option<Receiver<Result<(), String>>> {
         self.consigner();
-        if let Some(e) = self.disque.ecriture.as_mut() {
-            e.vue_si_elle_a_change(&self.store.project);
-            e.largeurs(&self.store.largeurs_des_rideaux);
-            let _ = e.synchroniser_plus_tard();
-        }
+        let e = self.disque.ecriture.as_mut()?;
+        e.vue_si_elle_a_change(&self.store.project);
+        e.largeurs(&self.store.largeurs_des_rideaux);
+        Some(e.synchroniser_plus_tard())
     }
 
     /// **Ce que le retour au premier plan fait avant de repeindre**, sans surface ni fenêtre.
@@ -253,6 +274,57 @@ pub(crate) mod tests {
         relance.retrouver_le_travail(None);
         assert_eq!(relance.project_path.as_deref(), Some(chemin.as_path()));
         assert_eq!(relance.store.viewport(), ici);
+    }
+
+    /// **🐞 461 : ce que le disque refuse laisse sa ligne**, comme ce qu'il n'a pas fini ; ce qu'il a écrit n'en laisse pas.
+    #[test]
+    fn bug_461_un_refus_du_disque_se_dit() {
+        let dit = |reponse: Option<Result<(), String>>| {
+            let (r, attente) = std::sync::mpsc::channel();
+            if let Some(reponse) = reponse {
+                r.send(reponse).expect("reçue");
+            }
+            drop(r);
+            ce_qui_manque(&attente)
+        };
+        assert_eq!(dit(Some(Ok(()))), None);
+        assert!(dit(Some(Err("disque plein".into()))).is_some_and(|m| m.contains("disque plein")));
+        assert!(dit(None).is_some());
+    }
+
+    /// **🐞 461 : Android ne tue Glucose qu'une fois le dernier geste sur le disque** : passer derrière attend un disque lent, et ne
+    /// l'attend pas sans fin.
+    #[test]
+    fn bug_461_passer_derriere_attend_le_disque() {
+        use crate::persist::disque::tests::{application, dossier, noter};
+        let d = dossier("vie-disque-lent");
+        let chemin = d.join("lent.glucose");
+        let mut app = application(&d);
+        noter(&mut app, "c1", "un document");
+        app.save_to(chemin.clone());
+        let gestes = || {
+            let mut f = std::fs::File::open(&chemin).expect("le fichier");
+            glucose_core::persist::histoire::ouvrir(&mut f).map_or(0, |o| o.gestes.len())
+        };
+        let avant = gestes();
+        let ecriture = app.disque.ecriture.as_ref().expect("il s'écrit");
+        let lent = ecriture.retenir();
+        noter(&mut app, "c2", "le dernier geste");
+        let disque = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            drop(lent);
+        });
+        app.suspendre();
+        // Tué ici : ce que le fichier porte à cet instant est tout ce qui reste.
+        assert_eq!(gestes(), avant + 1);
+        disque.join().expect("le disque");
+
+        let ecriture = app.disque.ecriture.as_ref().expect("il s'écrit");
+        let bloque = ecriture.retenir();
+        let debut = std::time::Instant::now();
+        app.suspendre();
+        assert!(debut.elapsed() < LE_DISQUE_AVANT_DE_PARTIR * 3 / 2);
+        drop(bloque);
     }
 
     /// **Un signet est un geste** (fiche 530) : posé, puis Glucose tué aussitôt, sans jamais passer

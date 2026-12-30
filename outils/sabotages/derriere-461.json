@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "461 — passer derrière n'attend plus le disque",
+  "fichier": "crates/glucose-desktop/src/app/vie.rs",
+  "avant": "match ecrit.recv_timeout(LE_DISQUE_AVANT_DE_PARTIR) {",
+  "apres": "match ecrit.recv_timeout(LE_DISQUE_AVANT_DE_PARTIR / 3000) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_461"
+  ]
+ },
+ {
+  "nom": "461 — un refus du disque passe pour écrit",
+  "fichier": "crates/glucose-desktop/src/app/vie.rs",
+  "avant": "Ok(Err(refus)) => Some(format!(\"le disque a refusé : {refus}\")),",
+  "apres": "Ok(Err(_)) => None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_461"
+  ]
+ }
+]

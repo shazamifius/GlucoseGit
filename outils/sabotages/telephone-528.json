@@ -78,8 +78,8 @@
  {
   "nom": "Passer derrière n'écrit pas où l'on regardait",
   "fichier": "crates/glucose-desktop/src/app/vie.rs",
-  "avant": "        self.garder_la_vue();\n",
-  "apres": "",
+  "avant": "let ecrit = self.garder_la_vue();",
+  "apres": "let ecrit: Option<Receiver<Result<(), String>>> = None;",
   "cmd": [
    "bash",
    "outils/borne.sh",
