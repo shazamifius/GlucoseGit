@@ -1,6 +1,8 @@
 //! **Le singe s'absente d'une salle, et y revient** (🐞 421, fiche 617) : ce qu'un autre a fait pendant ce temps se pose geste par
 //! geste, et l'écran doit le voir. La salle est ici, en mémoire : une base, puis les gestes de l'autre, tels qu'il les enverrait.
+//! Lui aussi a travaillé entre-temps : [`retour_tests`] dit ce que son document doit être alors.
 
+use super::retour_tests::{self, Rencontre};
 use crate::app::GlucoseApp;
 use glucose_core::hasard::Hasard;
 use glucose_core::store::journal::par_propriete::Lecture;
@@ -54,7 +56,19 @@ pub(super) fn revenir(app: &mut GlucoseApp, graine: u64) -> bool {
     else {
         return false;
     };
-    let gestes = d_un_autre(&base, graine);
+    let revenu = rentrer(&mut app.store, &base, graine);
+    app.sonder();
+    // Il en repart aussitôt : la partie continue seule, et peut repartir d'ici.
+    app.store.quitter_le_partage();
+    oublier();
+    VOYAGE.set(true);
+    revenu
+}
+
+/// Rentre dans la salle de cette base, où un autre a fait ce que dit la graine. **Tombe si un travail s'est perdu**, d'un côté ou
+/// de l'autre.
+fn rentrer(s: &mut Store, base: &Project, graine: u64) -> bool {
+    let gestes = d_un_autre(base, graine);
     let manquees: Vec<Manquee> = (gestes.iter())
         .map(|(n, _)| Manquee {
             n: *n,
@@ -66,20 +80,25 @@ pub(super) fn revenir(app: &mut GlucoseApp, graine: u64) -> bool {
         })
         .collect();
     let salle = CeQueLaSalleGarde {
-        base: &base,
+        base,
         gestes: &gestes,
         n: gestes.last().map_or(1, |g| g.0),
         manquees: &manquees,
         deja: &[],
         miennes: &[],
     };
-    let retenu = Some((1, Lecture::ParChamp));
-    let revenu = app.store.revenir_dans_la_salle(salle, retenu, "a1", true);
-    app.sonder();
-    // Il en repart aussitôt : la partie continue seule, et peut repartir d'ici.
-    app.store.quitter_le_partage();
-    oublier();
-    VOYAGE.set(true);
+    let ici = s.project.clone();
+    let revenu = s.revenir_dans_la_salle(salle, Some((1, Lecture::ParChamp)), "a1", true);
+    if revenu.is_some() {
+        let r = Rencontre {
+            base,
+            ici: &ici,
+            gestes: &gestes,
+        };
+        let faute = retour_tests::ce_qui_s_est_perdu(&r, &s.project)
+            .or_else(|| retour_tests::la_salle_en_voit_un_autre(&r, s));
+        assert!(faute.is_none(), "au retour, {}", faute.unwrap_or_default());
+    }
     revenu.is_some()
 }
 
@@ -91,7 +110,7 @@ fn d_un_autre(base: &Project, graine: u64) -> Vec<(u64, GestePartage)> {
     assert!(autre.rejoindre("b1", true, 1), "l'autre entre");
     let mut h = Hasard::de(graine);
     for n in 0..1 + h.sous(6) {
-        un_geste(&mut autre, &mut h, n);
+        un_geste(&mut autre, &mut h, ("b1", n));
         autre.partager_les_gestes();
     }
     let partis = autre.prendre_les_sortants().into_iter();
@@ -102,7 +121,8 @@ fn d_un_autre(base: &Project, graine: u64) -> Vec<(u64, GestePartage)> {
     (2..).zip(gestes).collect()
 }
 
-fn un_geste(s: &mut Store, h: &mut Hasard, n: usize) {
+/// Pose, écrit, déplace, élargit ou retire, sous sa marque : ses mots ne ressemblent à aucun autre.
+fn un_geste(s: &mut Store, h: &mut Hasard, (marque, n): (&str, usize)) {
     let Some(board) = s.active_board() else {
         return;
     };
@@ -115,7 +135,7 @@ fn un_geste(s: &mut Store, h: &mut Hasard, n: usize) {
     let photos: Vec<String> = board.images.iter().map(|i| i.id.clone()).collect();
     let (x, y) = (h.reel() * 1600.0 - 800.0, h.reel() * 1200.0 - 600.0);
     match (
-        h.sous(6),
+        h.sous(8),
         h.choisir(&textes).cloned(),
         h.choisir(&photos).cloned(),
     ) {
@@ -127,11 +147,26 @@ fn un_geste(s: &mut Store, h: &mut Hasard, n: usize) {
         (4, _, Some(id)) => s.remove_images(&tableau, &[&id]),
         (5, _, _) => s.add_image(
             &tableau,
-            BoardImage::new(format!("b1-i{n}"), x, y, 120.0, 90.0),
+            BoardImage::new(format!("{marque}-i{n}"), x, y, 120.0, 90.0),
         ),
+        (6, Some(id), _) => s.update_annotation(&tableau, &id, |a| {
+            if let Annotation::Text { text, .. } = a {
+                *text = format!("{marque} récrit {n}");
+            }
+        }),
+        (7, Some(id), _) => s.update_annotation(&tableau, &id, |a| {
+            if let Annotation::Text { width, .. } = a {
+                *width = Some(200.0 + x.abs());
+            }
+        }),
         _ => s.add_annotation(
             &tableau,
-            Annotation::text(format!("b1-t{n}"), x, y, "un mot d'un autre"),
+            Annotation::text(
+                format!("{marque}-t{n}"),
+                x,
+                y,
+                format!("{marque} écrit {n}"),
+            ),
         ),
     }
 }
@@ -162,4 +197,34 @@ fn bug_421_ce_qu_un_autre_a_pose_se_voit_au_retour() {
         }
     }
     assert!(revenus > 6, "{revenus} textes d'un autre seulement");
+}
+
+/// **Les deux travaillent pendant l'absence, puis il revient** : rien ne se perd d'aucun côté, et tous voient le même document.
+#[test]
+fn absence_610_les_deux_ont_travaille_rien_ne_se_perd() {
+    let mut rencontres = 0;
+    for graine in 0..3000 {
+        let mut h = Hasard::de(graine);
+        let mut s = Store::new("le mien");
+        s.appareil = "appareila1".into();
+        for n in 0..3 + h.sous(4) {
+            un_geste(&mut s, &mut h, ("d", n));
+        }
+        let base = s.project.clone();
+        for n in 0..1 + h.sous(6) {
+            un_geste(&mut s, &mut h, ("moi", n));
+        }
+        let joue = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            rentrer(&mut s, &base, graine)
+        }));
+        assert!(joue.unwrap_or(false), "graine {graine}");
+        let mots = |de: &str| {
+            let notes = s.project.boards.iter().flat_map(|b| &b.annotations);
+            notes
+                .filter_map(Annotation::own_text)
+                .any(|t| t.starts_with(de))
+        };
+        rencontres += usize::from(mots("moi") && mots("b1"));
+    }
+    assert!(rencontres > 1000, "{rencontres} rencontres seulement");
 }

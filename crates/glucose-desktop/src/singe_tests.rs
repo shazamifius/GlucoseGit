@@ -28,6 +28,7 @@ mod gestes_tests;
 mod image_tests;
 mod membranes_tests;
 mod reduire_tests;
+mod retour_tests;
 mod saut_tests;
 mod trace_tests;
 

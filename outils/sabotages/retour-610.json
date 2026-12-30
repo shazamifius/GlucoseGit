@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "610 — mes mots dans un conflit ne se posent plus à côté",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "        let mut edits = Vec::new();\n        for (board, version) in versions {",
+  "apres": "        let mut edits = Vec::new();\n        for (board, version) in versions.into_iter().take(0) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_610"
+  ]
+ },
+ {
+  "nom": "610 — un nœud seulement déplacé ici revient",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "        partis.extend(tus.chain(photos).filter(|id| !reste(id)));",
+  "apres": "        partis.extend(tus.chain(photos).filter(|id| reste(id)));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_610"
+  ]
+ },
+ {
+  "nom": "610 — ce que j'ai changé seul se rend à la salle",
+  "fichier": "crates/glucose-core/src/store/journal/fusion.rs",
+  "avant": "    } else if la_bas == ancetre {\n        Decision::Envoyer",
+  "apres": "    } else if la_bas == ancetre && la_bas.is_none() {\n        Decision::Envoyer",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_610"
+  ]
+ },
+ {
+  "nom": "610 — le travail d'ici reste ici sans partir",
+  "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+  "avant": "        if ecrivain {\n            return self.poser_mon_travail(edits, voulu);",
+  "apres": "        if !ecrivain {\n            return self.poser_mon_travail(edits, voulu);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_610"
+  ]
+ },
+ {
+  "nom": "610 — un champ changé des deux côtés garde le mien, sans le dire",
+  "fichier": "crates/glucose-core/src/store/journal/fusion.rs",
+  "avant": "        let (fondu, pris) = T::fondre(l, a, r);",
+  "apres": "        let (fondu, pris) = (l.clone(), Vec::<&'static str>::new());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_610"
+  ]
+ },
+ {
+  "nom": "449 — un texte vidé se pose à côté",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "perd_des_mots(&c.1) && self.dit_quelque_chose(&c.0)",
+  "apres": "perd_des_mots(&c.1)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "revenir_449"
+  ]
+ }
+]

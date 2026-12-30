@@ -1,0 +1,189 @@
+//! **Les deux ont travaillé pendant l'absence** (fiche 610) : ce que le document doit être au retour, dit sans lire la fusion.
+//!
+//! Chaque nœud se juge à trois versions : le passé commun, la mienne, celle de la salle. Changé d'un seul côté, il est comme de ce
+//! côté-là. Changé des deux, les mots de chacun sont encore quelque part. Et mes lettres mènent la salle au document que je vois.
+
+use super::contenu;
+use super::difference_tests::difference;
+use glucose_core::store::journal::fusion_projet::rebatir;
+use glucose_core::store::journal::par_propriete::Lecture;
+use glucose_core::store::journal::partage::GestePartage;
+use glucose_core::store::participation::Envoi;
+use glucose_core::store::Store;
+use glucose_core::types::{Annotation, Board, BoardImage, Project};
+use std::collections::BTreeSet;
+
+/// Les trois versions d'un document qui revient.
+pub(super) struct Rencontre<'a> {
+    pub base: &'a Project,
+    pub ici: &'a Project,
+    pub gestes: &'a [(u64, GestePartage)],
+}
+
+/// Un nœud, quelle que soit sa sorte.
+#[derive(Clone, Copy)]
+enum Noeud<'a> {
+    Note(&'a Annotation),
+    Photo(&'a BoardImage),
+}
+
+impl<'a> Noeud<'a> {
+    fn du_tableau(b: &'a Board) -> impl Iterator<Item = Self> {
+        let photos = b.images.iter().map(Self::Photo);
+        b.annotations.iter().map(Self::Note).chain(photos)
+    }
+
+    fn nom(self) -> &'a str {
+        match self {
+            Self::Note(a) => a.id(),
+            Self::Photo(i) => &i.id,
+        }
+    }
+
+    /// Ce qui y est écrit ; rien, si ce ne sont que des blancs.
+    fn mots(self) -> Option<String> {
+        let mots = match self {
+            Self::Note(Annotation::Arrow { text, .. }) => text.clone(),
+            Self::Note(a) => a.own_text(),
+            Self::Photo(_) => None,
+        };
+        mots.filter(|m| !m.trim().is_empty())
+    }
+
+    fn ecart(self, autre: Self) -> Option<String> {
+        match (self, autre) {
+            (Self::Note(a), Self::Note(b)) => difference(a, b),
+            (Self::Photo(a), Self::Photo(b)) => difference(a, b),
+            _ => Some("une autre sorte de nœud".into()),
+        }
+    }
+}
+
+/// Chaque nœud, et son tableau.
+fn tous(p: &Project) -> impl Iterator<Item = (&str, Noeud<'_>)> {
+    (p.boards.iter()).flat_map(|b| Noeud::du_tableau(b).map(|n| (b.id.as_str(), n)))
+}
+
+/// Ce nœud de ce tableau.
+fn chercher<'a>(p: &'a Project, (tableau, nom): (&str, &str)) -> Option<Noeud<'a>> {
+    let b = p.boards.iter().find(|b| b.id == tableau)?;
+    Noeud::du_tableau(b).find(|n| n.nom() == nom)
+}
+
+fn ecart(voulu: Option<Noeud>, vu: Option<Noeud>) -> Option<String> {
+    match (voulu, vu) {
+        (None, None) => None,
+        (Some(a), Some(b)) => a.ecart(b),
+        (Some(_), None) => Some("il n'est plus là".into()),
+        (None, Some(_)) => Some("il est revenu".into()),
+    }
+}
+
+/// Une flèche part avec le nœud qu'elle touchait : la salle n'en garde pas sans ses bouts.
+fn sans_ses_bouts(n: Option<Noeud>, tableau: &str, apres: &Project) -> bool {
+    let Some(Noeud::Note(Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    })) = n
+    else {
+        return false;
+    };
+    let mut bouts = source_id.iter().chain(target_id);
+    bouts.any(|id| chercher(apres, (tableau, id)).is_none())
+}
+
+/// **Ce que ce retour a perdu ou inventé**, s'il l'a fait.
+pub(super) fn ce_qui_s_est_perdu(r: &Rencontre, apres: &Project) -> Option<String> {
+    let la_bas = rebatir(r.base, r.gestes, u64::MAX, Lecture::ParChamp);
+    let mut noms = BTreeSet::new();
+    for p in [r.base, r.ici, &la_bas] {
+        noms.extend(tous(p).map(|(tableau, n)| (tableau, n.nom())));
+    }
+    let juger = |ou: &(&str, &str)| {
+        let de = |p| chercher(p, *ou);
+        let versions = [de(r.base), de(r.ici), de(&la_bas)];
+        un_noeud(versions, *ou, apres).map(|d| format!("« {} » : {d}", ou.1))
+    };
+    let faute = noms.iter().find_map(juger);
+    faute.or_else(|| un_noeud_de_trop(r, &la_bas, apres))
+}
+
+/// **Un nœud que personne n'a posé** : seule ma version d'un nœud où la salle l'a emporté prend un nom neuf, et pour ses mots.
+fn un_noeud_de_trop(r: &Rencontre, la_bas: &Project, apres: &Project) -> Option<String> {
+    let connus: BTreeSet<&str> = [r.base, r.ici, la_bas]
+        .into_iter()
+        .flat_map(tous)
+        .map(|(_, n)| n.nom())
+        .collect();
+    // Mes mots, là où la salle en dit d'autres ou n'a plus rien.
+    let emportes: BTreeSet<String> = tous(r.ici)
+        .filter_map(|(tableau, n)| {
+            let mots = |p| chercher(p, (tableau, n.nom())).and_then(Noeud::mots);
+            n.mots()
+                .filter(|m| ![mots(r.base), mots(la_bas)].contains(&Some(m.clone())))
+        })
+        .collect();
+    let de_trop =
+        |n: &Noeud| !connus.contains(n.nom()) && !n.mots().is_some_and(|m| emportes.contains(&m));
+    let trouve = tous(apres).map(|(_, n)| n).find(de_trop)?;
+    Some(format!(
+        "« {} » est de trop : {:?}",
+        trouve.nom(),
+        trouve.mots()
+    ))
+}
+
+fn un_noeud(
+    [base, ici, la_bas]: [Option<Noeud>; 3],
+    ou: (&str, &str),
+    apres: &Project,
+) -> Option<String> {
+    let vu = chercher(apres, ou);
+    let (moi, lui) = (ecart(base, ici).is_some(), ecart(base, la_bas).is_some());
+    if !(moi && lui) {
+        let (voulu, a_qui) = if moi {
+            (ici, "moi seul")
+        } else {
+            (la_bas, "la salle")
+        };
+        if vu.is_none() && sans_ses_bouts(voulu, ou.0, apres) {
+            return None;
+        }
+        return ecart(voulu, vu).map(|d| format!("changé par {a_qui}, {d}"));
+    }
+    if matches!(ici.or(la_bas), Some(Noeud::Note(Annotation::Arrow { .. }))) {
+        return None;
+    }
+    let lus = base.and_then(Noeud::mots);
+    let neufs = |n: Option<Noeud>| n.and_then(Noeud::mots).filter(|m| Some(m) != lus.as_ref());
+    // Retiré là-bas, seulement déplacé ici : il part (🐞 411).
+    if la_bas.is_none() && neufs(ici).is_none() {
+        return ecart(None, vu).map(|d| format!("retiré par la salle, sans un mot neuf, {d}"));
+    }
+    let perdus = |mots: &String| !tous(apres).any(|(_, n)| n.mots().as_ref() == Some(mots));
+    let des = [("mes mots", neufs(ici)), ("les siens", neufs(la_bas))];
+    (des.into_iter()).find_map(|(a_qui, mots)| {
+        mots.filter(perdus)
+            .map(|m| format!("{a_qui}, « {m} », ne sont plus nulle part"))
+    })
+}
+
+/// **Mes lettres mènent la salle au document que je vois** : sinon, les autres en auraient un autre.
+pub(super) fn la_salle_en_voit_un_autre(r: &Rencontre, s: &mut Store) -> Option<String> {
+    s.partager_les_gestes();
+    let premier = r.gestes.last().map_or(1, |g| g.0) + 1;
+    let miens = (s.prendre_les_sortants().into_iter()).filter_map(|s| match s.envoi {
+        Envoi::Geste(g) => Some(g),
+        _ => None,
+    });
+    let mut tous = r.gestes.to_vec();
+    tous.extend((premier..).zip(miens));
+    let salle = rebatir(r.base, &tous, u64::MAX, Lecture::ParChamp);
+    let trie = |p: &Project| {
+        let mut c = contenu(p);
+        c.0.sort_by(|a, b| a.id.cmp(&b.id));
+        c
+    };
+    difference(&trie(&salle), &trie(&s.project)).map(|d| format!("la salle en voit un autre : {d}"))
+}
