@@ -18,7 +18,7 @@ use glucose_core::raccourcis::Accord;
 use glucose_core::store::StackMove;
 use glucose_core::types::ArrowPredicate;
 use winit::event::{ElementState, KeyEvent};
-use winit::keyboard::Key;
+use winit::keyboard::{Key, NamedKey};
 
 pub(crate) use touches::touche_de;
 use touches::touche_des_raccourcis;
@@ -126,6 +126,12 @@ impl GlucoseApp {
         appuyee: bool,
         texte: Option<&str>,
     ) -> bool {
+        // Une touche ferme « Coller » ; Échap, et le retour d'Android, ne font que cela.
+        let sort = matches!(key, Key::Named(NamedKey::Escape | NamedKey::BrowserBack));
+        if appuyee && self.ui.coller.take().is_some() && sort {
+            self.sonder();
+            return true;
+        }
         // Une question posée prend tout le clavier : rien ne passe sous son voile (POPUP-1). Une
         // lecture aussi (fiche 67).
         self.touche_de_la_lecture(key, appuyee)

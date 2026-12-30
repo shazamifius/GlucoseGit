@@ -188,6 +188,13 @@ impl GlucoseApp {
         true
     }
 
+    /// Ce qui attendait encore a lieu.
+    pub(super) fn rendre_ce_qui_attend(&mut self) {
+        if let Some(a) = self.toucher.attente_du_doigt {
+            self.rendre_le_doigt(a);
+        }
+    }
+
     /// **À Glucose** : ce qui était retenu a lieu, d'où il est parti.
     fn rendre_le_doigt(&mut self, a: Attente) {
         self.oublier_l_attente();

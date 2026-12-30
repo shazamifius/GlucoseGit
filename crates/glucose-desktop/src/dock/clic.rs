@@ -135,3 +135,33 @@ fn click_panel(
         }
     }
 }
+
+/// **Un texte s'écrit-il sous ce point ?** Le champ de la discussion, qu'un toucher ouvre ; le nom d'un domaine qu'on renomme, celui
+/// d'un jalon qu'on note, tant qu'on les écrit. Les nombres ont leur loi ([`super::champ::champ_sous`]).
+pub fn un_texte_s_ecrit_sous(
+    (dock, store): (&DockManager, &Store),
+    screen: ScreenFrame,
+    pointer: Pointer,
+) -> bool {
+    let Some((tab, frame)) = panneau_sous(dock, store, screen, pointer) else {
+        return false;
+    };
+    let (x, y) = (pointer.x, pointer.y);
+    match tab {
+        TabId::Discussion => {
+            let l = super::discussion::layout_discussion_panel(frame, &dock.discussion);
+            l.champ.contains(x, y) && !l.coller.is_some_and(|c| c.contains(x, y))
+        }
+        TabId::Temps => {
+            let pied = temps::layout_temps_panel(frame, &dock.temps).pied;
+            dock.temps.nom.is_some() && pied.contains(x, y)
+        }
+        TabId::Domains => {
+            let renomme = dock.domains.rename.as_ref().map(|r| r.domain_id.as_str());
+            let lignes = domains::layout_domains_panel(frame, store, &dock.domains).rows;
+            let ecrite = |c: &domains::Cible| matches!(c, domains::Cible::Ici(id) if Some(id.as_str()) == renomme);
+            (lignes.iter()).any(|l| l.name.contains(x, y) && ecrite(&l.cible))
+        }
+        _ => false,
+    }
+}

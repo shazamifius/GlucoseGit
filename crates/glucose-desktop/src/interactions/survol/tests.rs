@@ -421,6 +421,13 @@ fn bug_139_la_pastille_s_eclaire_dans_une_minimisee() {
         Some("f".into()),
         "sa pastille dessinée s'éclaire, en {vu:?}"
     );
+    app.la_main_est_partie();
+    assert_eq!(
+        app.badge_sous_la_souris(),
+        None,
+        "un doigt levé n'est plus nulle part (446)"
+    );
+    survolee(&mut app, vu);
     // Et l'image le montre : survolée deux cents millisecondes, la pastille s'efface dans la
     // minimisée ; la souris partie, elle revient — les pixels autour d'elle changent.
     let image = |app: &mut GlucoseApp| {

@@ -63,6 +63,9 @@ pub fn render_discussion_panel(
         brush.text(pixmap, &ligne.texte, (layout.fil.x, y), taille, encre, face);
     }
     champ(pixmap, brush, layout.champ, ui);
+    if let Some(coller) = layout.coller {
+        brush.button(pixmap, coller, "Coller", 10.5, ButtonLook::default());
+    }
     let libelle = if ui.en_cours.is_some() {
         "Arrêter"
     } else {

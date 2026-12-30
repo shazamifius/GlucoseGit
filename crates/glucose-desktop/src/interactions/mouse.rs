@@ -65,6 +65,8 @@ impl GlucoseApp {
         let prev_pos = self.mouse_pos;
         self.mouse_pos = (position.x, position.y);
         self.curseur.vu = true;
+        self.curseur.leve = false;
+        self.noter_la_main(self.un_doigt_est_pose());
         // Une question ou un menu ouverts allument la réponse sous la main : la sonde de la
         // chrome dit si elle a changé, et ne repeint qu'elle. Rien ne le demandait
         // quand un bouton était tenu — le singe l'a trouvé : la réponse restait éteinte.
@@ -293,7 +295,7 @@ impl GlucoseApp {
     pub fn handle_mouse_down(&mut self, button: MouseButton, screen_w: f32, screen_h: f32) {
         self.taire_le_nom_du_bouton();
         self.recueillir_le_clavier();
-        if self.appuyer_sur_le_message((screen_w, screen_h)) {
+        if self.appuyer_sur_le_message((screen_w, screen_h)) || self.appuyer_sur_coller() {
             return;
         }
         // La lecture prend toute la main.

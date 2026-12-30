@@ -29,6 +29,8 @@ pub trait Porte: Send + Sync {
     ) -> Result<(), String>;
     /// Son étiquette, sans lire ses données.
     fn etiquette(&self) -> Option<String>;
+    /// Porte-t-il un texte ? Sans lire ses données : Android 12 n'en dit rien à l'écran.
+    fn porte_un_texte(&self) -> bool;
     /// Ce qu'il porte ; ses adresses ouvertes seulement si `ouvrir`.
     fn lire(&self, ouvrir: bool) -> Option<Lu>;
 }
@@ -178,6 +180,11 @@ fn oublier_les_copies(partages: &Path, garder: i64) {
 pub fn ecrire_le_texte(texte: &str) -> Result<(), String> {
     let (porte, _) = branche().ok_or(PAS_BRANCHE)?;
     porte.ecrire(ETIQUETTE, Some(texte), None)
+}
+
+/// Porte-t-il un texte ? Sans le lire.
+pub fn porte_un_texte() -> bool {
+    branche().is_some_and(|(porte, _)| porte.porte_un_texte())
 }
 
 /// Le texte qu'il porte — sans ouvrir ses adresses.

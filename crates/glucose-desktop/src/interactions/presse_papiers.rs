@@ -96,6 +96,14 @@ impl Acces {
         matches!(self, Acces::Systeme) && cfg!(not(target_os = "android"))
     }
 
+    /// Porte-t-il un texte ? Sans le lire (🐞 445) ; `None` si le système ne le dit pas.
+    pub fn porte_un_texte(&self) -> Option<bool> {
+        match self {
+            Acces::Systeme => crate::plateforme::presse_papiers::porte_un_texte(),
+            Acces::ASoi => Some(A_SOI.with(|c| c.borrow().texte.is_some())),
+        }
+    }
+
     /// Le texte qu'il porte ; aucun : `Ok(None)` ; un échec, sa cause (🐞 151).
     pub fn texte(&mut self) -> Lu<String> {
         match self {

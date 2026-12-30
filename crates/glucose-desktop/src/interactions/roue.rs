@@ -165,7 +165,11 @@ impl GlucoseApp {
         true
     }
 
-    fn endroit_de_la_roue(&self, (px, py): (f32, f32), screen: ScreenFrame) -> Option<Endroit> {
+    pub(crate) fn endroit_de_la_roue(
+        &self,
+        (px, py): (f32, f32),
+        screen: ScreenFrame,
+    ) -> Option<Endroit> {
         let roue = self.ui.roue.as_ref()?;
         let visible = self.ui.ecran_visible((screen.width, screen.height));
         let typo = &self.renderer.typography;

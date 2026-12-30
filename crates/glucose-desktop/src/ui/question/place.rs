@@ -9,7 +9,7 @@
 //! ([`super::lecture`]).
 
 use super::fenetre::{montrees, Montree};
-use super::{boutons, pastilles, retenue, Placee, Question, Rangee, Reponse};
+use super::{boutons, champ, pastilles, retenue, Placee, Question, Rangee, Reponse};
 use super::{BOUTON, CORPS, INTERLIGNE, LARGEUR_MAX, MARGE_ECRAN, PAD, TITRE};
 use crate::typography::{Face, Typography};
 use crate::ui::mise_en_lignes::{lignes, superposer};
@@ -185,6 +185,8 @@ pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -
     let sous_le_texte = y + PAD * s * 1.5 + haut_du_texte;
     let dedans = |haut| (x + PAD * s, haut, m.colonne - 2.0 * PAD * s, BOUTON * s);
     let champ = (q.champ.as_ref()).map(|c| (dedans(sous_le_texte), c.clone()));
+    let vide = q.collable && q.champ.as_ref().is_some_and(|c| c.texte.is_empty());
+    let coller = vide.then(|| champ::placer_coller(typo, dedans(sous_le_texte), (corps_texte, s)));
     // Sous le champ, ou là où il serait.
     let pastilles = (q.pastilles.as_ref())
         .map(|p| pastilles::placer(p, dedans(sous_le_texte + m.du_champ - m.des_pastilles)));
@@ -203,6 +205,7 @@ pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -
         cache: coupe && reprendre.is_none(),
         boutons: boutons::placer(q, typo, &m.montrees, reponses, (corps_texte, s)),
         champ,
+        coller,
         pastilles,
         focus: (m.montrees.iter())
             .position(|m| *m == Montree::Choix(q.focus) && !q.venue_seule)

@@ -76,6 +76,19 @@ pub fn disponible() -> Result<(), String> {
     telephone::disponible()
 }
 
+/// **Porte-t-il un texte ?** Demandé sans le lire (🐞 445) : ni message d'Android, ni attente d'une autre application. Où le
+/// système ne sait pas le dire ainsi (X11, macOS), `None`.
+pub fn porte_un_texte() -> Option<bool> {
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+    return super::selection_wayland::actif().then(super::selection_wayland::porte_un_texte);
+    #[cfg(windows)]
+    return Some(imp::porte_un_texte());
+    #[cfg(target_os = "macos")]
+    return None;
+    #[cfg(target_os = "android")]
+    Some(telephone::porte_un_texte())
+}
+
 /// Le texte que porte le presse-papiers du système.
 pub fn lire_le_texte() -> Lu<String> {
     #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
@@ -264,12 +277,19 @@ mod imp {
     use windows::core::HSTRING;
     use windows::Win32::Foundation::{GlobalFree, HGLOBAL};
     use windows::Win32::System::DataExchange::{
-        CloseClipboard, GetClipboardData, OpenClipboard, RegisterClipboardFormatW,
+        CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
+        RegisterClipboardFormatW,
     };
     use windows::Win32::System::Memory::{
         GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
     };
-    use windows::Win32::System::Ole::{CF_DIBV5, CF_HDROP};
+    use windows::Win32::System::Ole::{CF_DIBV5, CF_HDROP, CF_UNICODETEXT};
+
+    /// Windows le dit sans ouvrir le presse-papiers.
+    pub(super) fn porte_un_texte() -> bool {
+        // SAFETY: l'appel ne prend qu'un numéro de format, et ne rend qu'un oui ou un non.
+        unsafe { IsClipboardFormatAvailable(u32::from(CF_UNICODETEXT.0)) }.is_ok()
+    }
 
     pub(super) fn format() -> Result<u32, String> {
         // SAFETY: le nom est une `HSTRING`, finie par un zéro, qui vit jusqu'au retour de l'appel.

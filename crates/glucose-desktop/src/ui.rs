@@ -193,6 +193,8 @@ pub struct UiState {
     pub menu_au_doigt: bool,
     /// On regarde le passé (la Time Machine) : le menu n'offre que ce qui n'y change rien.
     pub au_passe: bool,
+    /// « Coller », proposé sous le doigt qui tient un champ, et ce champ (🐞 445).
+    pub(crate) coller: Option<((f32, f32), crate::interactions::clipboard::collage::Cible)>,
     /// **La question posée** (QUESTION-1, POPUP-1), et ce que sa réponse déclenchera.
     pub question: Option<(question::Question, question::Suite)>,
     /// Le dernier texte de question lu jusqu'au bout, page après page (LIRE-1).
@@ -338,6 +340,7 @@ impl UiState {
             context_menu_at: None,
             menu_au_doigt: false,
             au_passe: false,
+            coller: None,
             question: None,
             texte_lu: String::new(),
             molette_de_la_palette: Default::default(),

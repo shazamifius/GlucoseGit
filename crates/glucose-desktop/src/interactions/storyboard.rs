@@ -165,6 +165,9 @@ impl GlucoseApp {
         if let Some(place) = self.place_de_la_case_tenue() {
             return vec![place];
         }
+        if self.curseur.leve && self.ui.placement.trace.is_none() {
+            return Vec::new();
+        }
         let Some(d) = self.disposition_armee() else {
             return Vec::new();
         };

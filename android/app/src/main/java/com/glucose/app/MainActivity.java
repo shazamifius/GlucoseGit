@@ -559,6 +559,15 @@ public class MainActivity extends GameActivity {
         return etiquette == null ? null : etiquette.toString();
     }
 
+    /** **Porte-t-il un texte ?** Sans lire ses données, comme l'étiquette. Une adresse (`text/uri-list`) n'en est pas un.
+     *  Appelé par Rust. */
+    public boolean porteUnTexte() {
+        ClipDescription description = presse.getPrimaryClipDescription();
+        return description != null
+                && (description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)
+                        || description.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML));
+    }
+
     /**
      * **Ce que porte le presse-papiers** : ses adresses ouvertes si `ouvrir` (trois nombres
      * chacune, comme `ouvrirLesAdresses`), puis le texte du premier élément qui en a un — une

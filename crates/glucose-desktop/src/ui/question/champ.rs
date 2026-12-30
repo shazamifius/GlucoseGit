@@ -62,6 +62,42 @@ pub(super) fn dessiner(
     }
 }
 
+/// Ce que dit le bouton d'un champ vide.
+const COLLER: &str = "Coller";
+
+/// **« Coller », au bout de ce champ** : tout son haut, la cible d'un doigt.
+pub(super) fn placer_coller(
+    typo: &Typography,
+    (x, y, w, h): Rangee,
+    (corps, s): (f32, f32),
+) -> Rangee {
+    let large = typo.measure_text(COLLER, corps, Face::Regular).0 + 2.0 * PAD * s;
+    let large = large.min(w);
+    (x + w - large, y, large, h)
+}
+
+/// Un filet le sépare de ce qui s'écrit ; sous la main, il s'éclaire comme une réponse.
+pub(super) fn dessiner_coller(
+    pixmap: &mut PixmapMut,
+    (x, y, w, h): Rangee,
+    (typo, theme): (&Typography, &Theme),
+    (corps, dessus): (f32, bool),
+    s: f32,
+) {
+    if dessus {
+        remplir(pixmap, (x, y, w, h), RAYON * s, theme.bg_hover, None);
+    }
+    if let Some(filet) = Rect::from_xywh(x.round(), y, 1.0, h) {
+        crate::renderer::scale::fill_crisp(pixmap, filet, theme.border_medium);
+    }
+    let style = TextStyle {
+        size: corps,
+        color: theme.text_primary,
+        face: Face::Regular,
+    };
+    typo.draw_text(pixmap, COLLER, x + PAD * s, y + (h - corps) / 2.0, style);
+}
+
 /// **La part du texte qui tient dans `place` et montre la tête** : on retire au début ce qui
 /// pousse la tête hors du champ, puis à la fin ce qui dépasse. Des bornes de lettres.
 pub fn fenetre(

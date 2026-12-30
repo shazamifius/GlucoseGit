@@ -9,6 +9,8 @@ use crate::ui::question::{Question, Reponse, Suite};
 use glucose_core::types::Annotation;
 use winit::keyboard::ModifiersState;
 
+mod au_doigt;
+
 /// Où l'on écrit : les lignes, puis les autres endroits où une touche s'écrit.
 const CHAMPS: [&str; 9] = [
     "onglet",

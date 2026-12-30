@@ -35,10 +35,21 @@ impl GlucoseApp {
         }
     }
 
+    /// **Le doigt s'est levé : plus rien n'est survolé** (🐞 446). Une souris, elle, reste où on la laisse.
+    pub(crate) fn la_main_est_partie(&mut self) {
+        self.curseur.leve = true;
+        self.ui.fleche_survolee = None;
+        self.ui.noeud_survole = None;
+        self.ui.noeud_pressenti = None;
+        self.ui.placement.fantome = None;
+        self.ui.survol = crate::ui::bande::Survol::default();
+        self.sonder();
+    }
+
     /// **La souris dans le monde**, quand une souris la porte : rien au doigt, rien avant qu'elle
     /// ait bougé (LIEN-4).
     pub(crate) fn souris_dans_le_monde(&self) -> Option<(f64, f64)> {
-        (self.curseur.vu && !self.au_doigt()).then(|| {
+        (self.curseur.vu && !self.curseur.leve && !self.au_doigt()).then(|| {
             let vp = self.store.viewport();
             vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1))
         })
@@ -139,6 +150,9 @@ impl GlucoseApp {
     /// porte se cherche là où elle la dessine (🐞 139, fiche 299) : le point ramené à sa place
     /// vraie par chaque réduction, jamais à sa place vraie, que l'œil ne voit pas.
     fn badge_sous_la_souris(&self) -> Option<String> {
+        if self.curseur.leve {
+            return None;
+        }
         let board = self.store.active_board()?;
         let vp = self.store.viewport();
         let point = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));

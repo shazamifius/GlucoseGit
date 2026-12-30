@@ -35,9 +35,11 @@ impl GlucoseApp {
         );
         question.venue_seule = suite.vient_seule();
         question.a_lire_d_abord(&suite, &self.ui.texte_lu);
+        self.ui.coller = None;
         if let Some((_, remplacee)) = self.ui.question.replace((question, suite)) {
             self.laisser(remplacee);
         }
+        self.voir_si_un_texte_se_colle();
         self.sonder();
     }
 
@@ -235,6 +237,11 @@ impl GlucoseApp {
         // Épingler non plus (RECENTS-3).
         if let Some(Reponse::Epingler(rang)) = reponse {
             self.epingler_dans_la_palette(rang);
+            return;
+        }
+        // Coller non plus : le champ se remplit, la question attend (🐞 445).
+        if reponse == Some(Reponse::Coller) {
+            self.coller_le_texte_dans(self.le_champ(frappe::OuEcrire::Question));
             return;
         }
         // Lire la suite, ou voir les autres réponses, non plus (LIRE-1).

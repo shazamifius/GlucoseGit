@@ -105,6 +105,11 @@ impl GlucoseApp {
     }
 
     fn start_domain_rename(&mut self, id: &str) {
+        // Toucher le nom qu'on écrit ne le recommence pas : ce qui est tapé y reste.
+        let en_cours = self.dock_manager.domains.rename.as_ref();
+        if en_cours.is_some_and(|r| r.domain_id == id) {
+            return;
+        }
         let Some(domain) = self.store.domain(id) else {
             // Il n'est plus là : le panneau, refait, le montre.
             self.dock_manager.domains.reset();

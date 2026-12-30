@@ -89,6 +89,8 @@ pub enum Reponse {
     LireLaSuite(usize),
     /// **Montrer les autres réponses**, à partir de ce rang, sans répondre non plus (LIRE-1).
     Montrer(usize),
+    /// **Coller dans le champ vide** ce qui est copié, sans répondre non plus (🐞 445).
+    Coller,
 }
 
 /// **De quelle liste est cette rangée.** Collaborer en montre plusieurs, à qui une seule suite répond : distinguées
@@ -282,6 +284,8 @@ pub struct Question {
     pub sous_le_doigt: Option<Reponse>,
     /// Le champ où l'on écrit, sous le texte, s'il y en a un.
     pub champ: Option<Champ>,
+    /// Un texte est copié, et ce champ peut le recevoir : vide, il montre « Coller » (🐞 445).
+    pub collable: bool,
     /// **Le clavier du système n'en sort qu'au toucher du champ** (RECENTS-2) : au téléphone, la
     /// liste des documents se lit d'abord — sorti dès l'ouverture, le clavier en couvrait la moitié.
     pub clavier_au_toucher: bool,
@@ -331,6 +335,8 @@ pub struct Placee {
     pub boutons: Vec<(Rangee, String, Reponse)>,
     /// Le champ, s'il y en a un : sa rangée, et ce qu'il porte.
     pub champ: Option<(Rangee, Champ)>,
+    /// « Coller », au bout du champ vide.
+    pub coller: Option<Rangee>,
     /// Les pastilles, s'il y en a (PASTILLES-1).
     pub pastilles: Option<pastilles::Placees>,
     /// La réponse en évidence (POPUP-1), son rang parmi celles qu'on montre.
@@ -356,11 +362,16 @@ pub fn reponse_sous(p: &Placee, px: f32, py: f32) -> Option<Reponse> {
                 .filter(|(r, _)| dans(*r, px, py))
                 .map(|(_, suite)| suite)
         })
+        .or_else(|| sur_coller(p, px, py).then_some(Reponse::Coller))
 }
 
-/// Ce point tombe-t-il dans le champ ?
+fn sur_coller(p: &Placee, px: f32, py: f32) -> bool {
+    p.coller.is_some_and(|r| dans(r, px, py))
+}
+
+/// Ce point tombe-t-il là où le champ s'écrit ? « Coller » est un bouton.
 pub fn champ_sous(p: &Placee, px: f32, py: f32) -> bool {
-    p.champ.as_ref().is_some_and(|(r, _)| dans(*r, px, py))
+    p.champ.as_ref().is_some_and(|(r, _)| dans(*r, px, py)) && !sur_coller(p, px, py)
 }
 
 fn dans((x, y, w, h): (f32, f32, f32, f32), px: f32, py: f32) -> bool {
@@ -415,6 +426,10 @@ pub fn dessiner(
     }
     if let Some((rangee, champ)) = &p.champ {
         champ::dessiner(pixmap, (*rangee, champ), (typo, theme), p.corps.1, s);
+    }
+    if let Some(rangee) = p.coller {
+        let dessus = dans(rangee, pointer.0, pointer.1);
+        champ::dessiner_coller(pixmap, rangee, (typo, theme), (p.corps.1, dessus), s);
     }
     if let Some(pastilles) = &p.pastilles {
         pastilles::dessiner(pixmap, pastilles, theme.selection_frame, s);

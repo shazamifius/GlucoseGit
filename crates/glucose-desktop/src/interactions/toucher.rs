@@ -27,6 +27,7 @@
 //! ([`Toucher::souris_simulee`]).
 
 mod attente;
+mod coller;
 mod plusieurs;
 
 use crate::app::GlucoseApp;
@@ -165,6 +166,15 @@ impl GlucoseApp {
 
     /// Le même, sans le `Touch` de winit, qui ne se construit pas hors de la boucle.
     fn un_doigt(&mut self, id: u64, phase: TouchPhase, ici: (f64, f64)) {
+        self.suivre_un_doigt(id, phase, ici);
+        self.noter_la_main(true);
+        let leve = matches!(phase, TouchPhase::Ended | TouchPhase::Cancelled);
+        if leve && !self.un_doigt_est_pose() {
+            self.la_main_est_partie();
+        }
+    }
+
+    fn suivre_un_doigt(&mut self, id: u64, phase: TouchPhase, ici: (f64, f64)) {
         if self.faire_attendre(id, phase, ici) {
             return;
         }
@@ -172,6 +182,14 @@ impl GlucoseApp {
             TouchPhase::Started => self.poser_un_doigt(id, ici),
             TouchPhase::Moved => self.bouger_un_doigt(id, ici),
             TouchPhase::Ended | TouchPhase::Cancelled => self.lever_un_doigt(id),
+        }
+    }
+
+    /// La main qui vient d'agir, un doigt ou une souris : la discussion ne montre « Coller » qu'à un doigt.
+    pub(crate) fn noter_la_main(&mut self, doigt: bool) {
+        let discussion = &mut self.dock_manager.discussion;
+        if std::mem::replace(&mut discussion.au_doigt, doigt) != doigt {
+            self.sonder();
         }
     }
 
@@ -276,6 +294,7 @@ impl GlucoseApp {
     /// * une icône sans mot dit son nom, une rangée d'une liste attend encore ([`attente`]) ;
     /// * dans un panneau, le doigt reste ce qu'il était : ce n'est pas le canevas, aucun menu n'y répond (🐞 422) ;
     /// * sur une question, rien ne répond ;
+    /// * dans un champ, « Coller » se propose ([`coller`]) ;
     /// * dans le texte qu'on écrit, le mot sous le doigt se sélectionne, comme partout sous
     ///   Android ;
     /// * ailleurs, **ce qui suit décide** (GESTES-1, fiche 58) : lever le doigt ouvre le menu
@@ -285,6 +304,9 @@ impl GlucoseApp {
         let Some(appui) = self.toucher.appui.take() else {
             return;
         };
+        if self.proposer_de_coller(appui.depart) {
+            return;
+        }
         if self.la_rangee_tenue_attend() || self.un_panneau_tient_le_doigt(appui.depart) {
             return;
         }
@@ -325,5 +347,7 @@ impl GlucoseApp {
     }
 }
 
+#[cfg(test)]
+mod leve_tests;
 #[cfg(test)]
 mod tests;

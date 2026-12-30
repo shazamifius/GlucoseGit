@@ -110,6 +110,10 @@ impl GlucoseApp {
     pub(crate) fn agir_dans_la_discussion(&mut self, intent: DiscussionIntent) {
         match intent {
             DiscussionIntent::Saisir => self.dock_manager.discussion.tape = true,
+            DiscussionIntent::Coller => {
+                self.dock_manager.discussion.tape = true;
+                self.coller_le_texte_dans(self.le_champ(OuEcrire::Discussion));
+            }
             DiscussionIntent::Envoyer => self.demander_l_envoi(),
             DiscussionIntent::Arreter => {
                 if let Some(en_route) = &self.lancement.agents.discussion {

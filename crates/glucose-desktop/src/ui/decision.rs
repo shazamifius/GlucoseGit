@@ -35,6 +35,7 @@ impl UiState {
             || self.ancrage.is_some()
             || self.current_toast.is_some()
             || self.context_menu_at.is_some()
+            || self.coller.is_some()
             || self.question.is_some()
             || self.roue.is_some()
             || self.arrets.as_ref().is_some_and(super::arret::Vus::avertit)
@@ -131,32 +132,38 @@ pub fn poser_les_reponses_attendues(
         let main = (pointer.x, pointer.y);
         super::zen::dessiner(pixmap, ui, (typo, theme), ((w, h), main));
     }
-    dessiner_le_menu(pixmap, (ui, store), (typo, theme), (w, h), pointer);
+    if let Some(at) = ui.context_menu_at {
+        let ouvert = (at, ui.onglets.menu.as_ref(), ui.menu_au_doigt);
+        dessiner_le_menu(pixmap, (ui, store), (typo, theme), ouvert, pointer);
+    }
     if let Some((q, _)) = &ui.question {
         let placee = question::placer(q, typo, visible.cotes(), ui.scale_factor);
         let ou = (pointer.x, pointer.y);
         question::dessiner(pixmap, &placee, (typo, theme), ou, ui.scale_factor);
     }
+    // « Coller » vise un champ, celui d'une question compris : il passe devant elle.
+    if let Some((at, _)) = &ui.coller {
+        let ouvert = (*at, Some(&super::onglets::MenuDesOnglets::Champ), true);
+        dessiner_le_menu(pixmap, (ui, store), (typo, theme), ouvert, pointer);
+    }
 }
 
-/// Le menu contextuel, s'il est ouvert.
+/// Ce menu contextuel, ouvert à ce point ; `doigt` : à la taille d'un doigt.
 fn dessiner_le_menu(
     pixmap: &mut PixmapMut,
     (ui, store): (&UiState, &Store),
     (typo, theme): (&Typography, &Theme),
-    (w, h): (f32, f32),
+    (at, lequel, doigt): ((f32, f32), Option<&super::onglets::MenuDesOnglets>, bool),
     pointer: Pointer,
 ) {
-    let Some(at) = ui.context_menu_at else {
-        return;
-    };
+    let (w, h) = (pixmap.width() as f32, pixmap.height() as f32);
     let Some(menu) = context_menu::layout_context_menu(
         store,
         (typo, ui),
-        (at, ui.onglets.menu.as_ref()),
+        (at, lequel),
         (w, h),
         ui.scale_factor,
-        ui.menu_au_doigt,
+        doigt,
     ) else {
         return;
     };

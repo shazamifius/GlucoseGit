@@ -367,7 +367,10 @@ impl GlucoseApp {
     /// voit nulle part — c'est le cas où un toast a vraiment quelque chose à apprendre.
     pub(crate) fn ecrire_presse_papiers(&mut self, texte: String) -> bool {
         match presse_papiers::ouvrir().and_then(|mut c| c.ecrire(texte)) {
-            Ok(()) => true,
+            Ok(()) => {
+                self.voir_si_un_texte_se_colle();
+                true
+            }
             Err(err) => {
                 self.echec_presse_papiers(err);
                 false

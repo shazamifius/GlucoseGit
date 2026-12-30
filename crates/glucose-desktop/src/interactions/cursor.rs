@@ -17,6 +17,9 @@ pub struct Curseur {
     /// encore » -- et c'est la valeur de départ. Sans ce drapeau, une fenêtre qu'on vient
     /// d'ouvrir zoome autour de son coin supérieur gauche.
     pub vu: bool,
+    /// **Le doigt qui le menait s'est levé** (🐞 446) : rien n'est survolé, jusqu'à ce qu'un doigt ou une souris revienne. La
+    /// place, elle, reste sue : « Coller » pose où l'on a touché.
+    pub leve: bool,
     /// **La flèche courbe de la rotation**, dessinée par Glucose (🐞 128) : les curseurs du
     /// système n'en ont pas. Elle naît avec la fenêtre.
     pub tourner: Option<winit::window::CustomCursor>,

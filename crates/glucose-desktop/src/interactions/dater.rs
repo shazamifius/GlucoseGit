@@ -117,7 +117,8 @@ impl GlucoseApp {
             | Reponse::Defiler(_)
             | Reponse::Epingler(_)
             | Reponse::LireLaSuite(_)
-            | Reponse::Montrer(_) => return,
+            | Reponse::Montrer(_)
+            | Reponse::Coller => return,
         };
         self.store.begin_live_edit();
         self.store.ancrer_dans_le_temps(&board, &ids, date.as_ref());

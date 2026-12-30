@@ -51,6 +51,9 @@ impl GlucoseApp {
 
     /// **Le fantôme du gabarit armé**, une boîte par zone, en unités monde.
     pub(crate) fn fantome_du_gabarit(&self) -> Vec<Rect> {
+        if self.curseur.leve {
+            return Vec::new();
+        }
         self.rangee_sous_le_curseur()
             .unwrap_or_default()
             .iter()

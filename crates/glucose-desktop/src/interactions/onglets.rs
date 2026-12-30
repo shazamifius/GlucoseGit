@@ -73,10 +73,13 @@ impl GlucoseApp {
 
     /// Le clic tombe-t-il dans l'onglet qu'on renomme ?
     pub(crate) fn clic_dans_le_champ_de_l_onglet(&self) -> bool {
+        self.dans_le_champ_de_l_onglet((self.mouse_pos.0 as f32, self.mouse_pos.1 as f32))
+    }
+
+    pub(crate) fn dans_le_champ_de_l_onglet(&self, (x, y): (f32, f32)) -> bool {
         let Some((id, _)) = &self.ui.onglets.renomme else {
             return false;
         };
-        let (x, y) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
         let onglets = self.rangee_des_onglets();
         matches!(cible(&onglets, x, y), Some(CibleOnglet::Onglet(c)) if c == *id)
     }

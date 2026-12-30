@@ -49,6 +49,8 @@ pub enum MenuDesOnglets {
     /// La liste de tous les onglets, ouverte par « … N » : ceux que la rangée n'a pas la
     /// place de montrer s'y atteignent.
     Liste,
+    /// Le menu d'un champ qu'on tient au doigt : « Coller » (🐞 445).
+    Champ,
 }
 
 impl MenuDesOnglets {
@@ -56,7 +58,7 @@ impl MenuDesOnglets {
     pub fn onglet(&self) -> Option<&str> {
         match self {
             Self::Sur(id) => Some(id),
-            Self::Liste => None,
+            Self::Liste | Self::Champ => None,
         }
     }
 }

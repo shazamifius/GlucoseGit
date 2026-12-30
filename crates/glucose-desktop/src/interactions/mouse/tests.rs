@@ -143,6 +143,11 @@ fn test_storyboard_1_activer_puis_poser_la_grille() {
         !app.fantome_du_storyboard().is_empty(),
         "et son fantôme se voit"
     );
+    app.la_main_est_partie();
+    assert!(
+        app.fantome_du_storyboard().is_empty(),
+        "un doigt levé n'est plus nulle part (446)"
+    );
 
     // FANTOME-1 (fiche 66) : au survol, le coin haut gauche du fantôme est sous le curseur —
     // comme un tracé qui partirait de là ; et le clic pose la première case exactement là.

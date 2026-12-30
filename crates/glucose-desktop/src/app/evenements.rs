@@ -104,6 +104,9 @@ impl GlucoseApp {
             crate::plateforme::mouvement::relire();
             // Ou d'avoir changé le dossier d'un miroir, dans l'explorateur (DISQUE-2).
             self.relire_le_miroir();
+            // Ou d'avoir copié un texte dans une autre application (🐞 445).
+            self.voir_si_un_texte_se_colle();
+            self.sonder();
         }
         // La fenêtre existe chez le bureau : le mode référence retenu s'y pose devant.
         if actif && std::mem::take(&mut self.fenetre_de_reference.devant_au_focus) {

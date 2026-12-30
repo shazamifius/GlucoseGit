@@ -317,6 +317,7 @@ impl GlucoseApp {
                 return;
             }
         };
+        self.voir_si_un_texte_se_colle();
         self.apres_la_copie(&copie, prise);
     }
 

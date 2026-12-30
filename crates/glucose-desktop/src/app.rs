@@ -320,7 +320,7 @@ pub struct GlucoseApp {
     image_due: std::cell::Cell<Option<std::time::Instant>>,
     /// **Un geste a demandé qu'on regarde ce qui a changé** : la prochaine image
     /// compare la scène et la chrome à celles d'avant, même si rien n'a été déclaré sale.
-    sonde_demandee: std::cell::Cell<bool>,
+    pub(crate) sonde_demandee: std::cell::Cell<bool>,
 }
 
 /// `new` ne prend aucun argument : `Default` est donc exactement le même constructeur.

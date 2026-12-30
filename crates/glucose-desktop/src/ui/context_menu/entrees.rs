@@ -74,6 +74,9 @@ pub(super) fn entrees(
     if menu == Some(&MenuDesOnglets::Liste) {
         return Some(entrees_de_la_liste(store));
     }
+    if menu == Some(&MenuDesOnglets::Champ) {
+        return Some(vec![Some((MenuAction::Paste, Cow::Borrowed("Coller"), ""))]);
+    }
     let mut defs = if menu.is_some() {
         entrees_d_onglet(store)
     } else if store.fenetre_des_liens().is_some() {

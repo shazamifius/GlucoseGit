@@ -137,12 +137,12 @@ impl GlucoseApp {
         self.confie.bandes_du_dessous = crate::present::bandes::Bandes::tout(hauteur);
     }
 
-    /// Ou la main pointe, en pixels d'ecran.
+    /// Où la main pointe, en pixels d'écran ; nulle part, une fois le doigt levé.
     fn pointeur(&self) -> Pointer {
-        Pointer {
-            x: self.mouse_pos.0 as f32,
-            y: self.mouse_pos.1 as f32,
+        if self.curseur.leve {
+            return Pointer::NULLE_PART;
         }
+        self.pointer()
     }
 
     /// Ce qui suit l'état à chaque image, avant de savoir s'il faut repeindre : le panneau

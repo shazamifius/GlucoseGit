@@ -27,6 +27,14 @@ pub struct Pointer {
     pub y: f32,
 }
 
+impl Pointer {
+    /// **Aucune main n'est au-dessus de l'écran** (🐞 446) : rien n'est sous ce point.
+    pub const NULLE_PART: Self = Self {
+        x: f32::NEG_INFINITY,
+        y: f32::NEG_INFINITY,
+    };
+}
+
 /// Cadre de la fenêtre : dimensions utiles, hauteur du bandeau, échelle UI.
 ///
 /// `scale` voisine ici trois longueurs, mais il est nommé : c'est précisément

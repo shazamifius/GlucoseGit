@@ -19,10 +19,10 @@ use glucose_core::couleur::Oklch;
 use glucose_core::hit_priority::PickOwner;
 
 impl GlucoseApp {
-    /// Le champ du code s'ouvre, vide ; la pipette se désarme.
+    /// Le champ du code s'ouvre, vide ; la pipette se désarme. Déjà ouvert, il garde ce qu'on y a tapé.
     pub(super) fn ouvrir_le_code(&mut self) {
         if let Some(roue) = self.ui.roue.as_mut() {
-            roue.code = Some(TextEntry::new(""));
+            roue.code.get_or_insert_with(|| TextEntry::new(""));
             roue.pipette = false;
             roue.vise = None;
         }

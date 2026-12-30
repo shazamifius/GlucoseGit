@@ -256,6 +256,15 @@ pub(super) fn confier_le_texte(texte: String) -> Result<(), String> {
     pont()?.poser(Offre::du_texte(texte, str::to_string))
 }
 
+/// Porte-t-il un texte ? Ses types le disent : rien ne se demande à l'application qui a copié.
+pub(super) fn porte_un_texte() -> bool {
+    match pont().and_then(|p| p.selection()) {
+        Ok(Some(Selection::Notre(offre))) => offre.octets(Rendu::Texte).is_ok(),
+        Ok(Some(Selection::Autre(s))) => TEXTES.iter().any(|t| s.mimes.porte(t)),
+        _ => false,
+    }
+}
+
 /// Le texte que porte le presse-papiers.
 pub(super) fn lire_le_texte() -> Lu<String> {
     let octets = match pont()?.selection()? {

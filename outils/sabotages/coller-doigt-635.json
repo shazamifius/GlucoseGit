@@ -1,0 +1,437 @@
+[
+ {
+  "nom": "« Coller » de la question est aussi le champ",
+  "fichier": "crates/glucose-desktop/src/ui/question.rs",
+  "avant": " && !sur_coller(p, px, py)\n",
+  "apres": "\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "« Coller » sans texte copié",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": "q.collable && q.champ",
+  "apres": "q.champ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "« Coller » dans un champ écrit",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": "is_some_and(|c| c.texte.is_empty())",
+  "apres": "is_some()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "la palette porte « Coller »",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/coller.rs",
+  "avant": "copie && !matches!(suite, Suite::Palette(_))",
+  "apres": "copie",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "la fenêtre revient sans regarder",
+  "fichier": "crates/glucose-desktop/src/app/evenements.rs",
+  "avant": "            self.voir_si_un_texte_se_colle();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "tenir propose sans rien de copié",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/coller.rs",
+  "avant": "if un_texte_est_copie() == Some(false) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "champ d'un onglet",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/coller.rs",
+  "avant": "self.dans_le_champ_de_l_onglet((p.x, p.y))\n",
+  "apres": "false\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "champ d'un nombre",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/coller.rs",
+  "avant": "|| self.nombre_sous((x, y)).is_some()",
+  "apres": "|| false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "champ de la couleur",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/coller.rs",
+  "avant": "== Some(Endroit::Code)",
+  "apres": "== Some(Endroit::Pipette)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "champ d'une question",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/coller.rs",
+  "avant": "return champ_sous(&placer",
+  "apres": "return false && champ_sous(&placer",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "champ de la discussion",
+  "fichier": "crates/glucose-desktop/src/dock/clic.rs",
+  "avant": "l.champ.contains(x, y) && ",
+  "apres": "false && ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "champ d'un jalon",
+  "fichier": "crates/glucose-desktop/src/dock/clic.rs",
+  "avant": "dock.temps.nom.is_some() && pied",
+  "apres": "false && pied",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "champ d'un domaine",
+  "fichier": "crates/glucose-desktop/src/dock/clic.rs",
+  "avant": "l.name.contains(x, y) && ecrite",
+  "apres": "false && ecrite",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "retoucher un domaine efface sa frappe",
+  "fichier": "crates/glucose-desktop/src/interactions/domains.rs",
+  "avant": "if en_cours.is_some_and(|r| r.domain_id == id) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "retoucher le code efface sa frappe",
+  "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
+  "avant": "roue.code.get_or_insert_with(|| TextEntry::new(\"\"));",
+  "apres": "roue.code = Some(TextEntry::new(\"\"));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "lire au lieu de demander",
+  "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers/telephone.rs",
+  "avant": "porte.porte_un_texte())",
+  "apres": "porte.lire(false).is_some())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "« Coller » de la discussion envoie",
+  "fichier": "crates/glucose-desktop/src/dock/discussion.rs",
+  "avant": "return Some(DiscussionIntent::Coller);",
+  "apres": "return Some(DiscussionIntent::Envoyer);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "le doigt se lève, la main reste",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": "            self.la_main_est_partie();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "446"
+  ]
+ },
+ {
+  "nom": "un doigt sur deux emporte la main",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": "if leve && !self.un_doigt_est_pose() {",
+  "apres": "if leve {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "446"
+  ]
+ },
+ {
+  "nom": "le dessin lit la place d'un doigt levé",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "if self.curseur.leve {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "446"
+  ]
+ },
+ {
+  "nom": "la souris revenue n'éclaire plus",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "        self.curseur.leve = false;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "446"
+  ]
+ },
+ {
+  "nom": "le nœud reste survolé",
+  "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
+  "avant": "        self.curseur.leve = true;\n        self.ui.fleche_survolee = None;\n        self.ui.noeud_survole = None;\n",
+  "apres": "        self.curseur.leve = true;\n        self.ui.fleche_survolee = None;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "446"
+  ]
+ },
+ {
+  "nom": "la bande reste éclairée",
+  "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
+  "avant": "        self.ui.survol = crate::ui::bande::Survol::default();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "446"
+  ]
+ },
+ {
+  "nom": "le fantôme de l'outil reste",
+  "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
+  "avant": "        self.ui.placement.fantome = None;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "446"
+  ]
+ },
+ {
+  "nom": "le fantôme du gabarit reste",
+  "fichier": "crates/glucose-desktop/src/interactions/gabarit.rs",
+  "avant": "if self.curseur.leve {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_1"
+  ]
+ },
+ {
+  "nom": "le fantôme de la grille reste",
+  "fichier": "crates/glucose-desktop/src/interactions/storyboard.rs",
+  "avant": "if self.curseur.leve &&",
+  "apres": "if false &&",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "interactions::mouse::tests"
+  ]
+ },
+ {
+  "nom": "la pastille reste survolée",
+  "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
+  "avant": "        if self.curseur.leve {\n            return None;",
+  "apres": "        if false {\n            return None;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "interactions::survol"
+  ]
+ },
+ {
+  "nom": "« Coller » de la discussion, à la souris aussi",
+  "fichier": "crates/glucose-desktop/src/dock/discussion.rs",
+  "avant": "ui.collable && ui.au_doigt && ",
+  "apres": "ui.collable && ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ },
+ {
+  "nom": "la souris revenue garde « Coller »",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "        self.noter_la_main(self.un_doigt_est_pose());\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "coller_445"
+  ]
+ }
+]

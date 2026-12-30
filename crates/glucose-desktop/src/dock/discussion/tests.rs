@@ -108,3 +108,30 @@ fn test_le_champ_montre_le_curseur_et_ne_deborde_pas() {
     );
     assert_eq!(visible("ab", "abcdefghij", &six, 30.0), ("ab", "cde"));
 }
+
+/// **L'invite et « Coller » ne se marchent pas dessus**, du plus petit au plus gros texte (fiche 635).
+#[test]
+fn coller_445_l_invite_tient_a_cote_du_bouton() {
+    let typo = crate::typography::Typography::new();
+    let (mut ui, s) = (ui_de(0), crate::theme::clamp_ui_scale);
+    (ui.collable, ui.au_doigt) = (true, true);
+    for scale in [0.0, 1.0, 1.5, f32::MAX].map(s) {
+        let cadre = ScaledRect {
+            x: 0.0,
+            y: 0.0,
+            w: LARGEUR * scale,
+            h: 400.0 * scale,
+            scale,
+        };
+        let l = layout_discussion_panel(cadre, &ui);
+        let coller = l.coller.expect("« Coller » se montre");
+        let invite = typo.measure_text(
+            paint::INVITE,
+            CORPS * scale,
+            crate::typography::Face::Regular,
+        );
+        let fin = l.champ.x + 8.0 * scale + invite.0;
+        assert!(fin < coller.x, "à {scale} : {fin} contre {}", coller.x);
+        assert!(coller.x + coller.w <= l.champ.x + l.champ.w + 0.01);
+    }
+}

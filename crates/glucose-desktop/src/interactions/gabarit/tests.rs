@@ -74,6 +74,11 @@ fn test_preset_1_un_gabarit_se_pose_la_ou_on_l_a_vu() {
     app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(ici.0, ici.1));
     let fantome = app.fantome_du_gabarit();
     assert_eq!(fantome.len(), 5);
+    // Un doigt levé n'est plus nulle part (🐞 446) : aucun fantôme ne reste où il était.
+    app.la_main_est_partie();
+    assert!(app.fantome_du_gabarit().is_empty());
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(ici.0, ici.1));
+    assert_eq!(app.fantome_du_gabarit(), fantome);
     let centre = monde(&app, ici);
     let gauche = fantome[0].left;
     let droite = fantome[4].left + fantome[4].width;

@@ -42,6 +42,11 @@ impl Porte for PorteDEpreuve {
             .map(|e| e.0.clone())
     }
 
+    fn porte_un_texte(&self) -> bool {
+        let a_lire = self.a_lire.lock().expect("verrou");
+        a_lire.as_ref().is_some_and(|lu| lu.texte.is_some())
+    }
+
     fn lire(&self, _ouvrir: bool) -> Option<Lu> {
         self.a_lire.lock().expect("verrou").take()
     }
@@ -297,4 +302,20 @@ fn presse_android_une_copie_refusee_garde_la_precedente() {
     }
     let lot = lire_un_lot().expect("lisible").expect("un lot")();
     assert_eq!(lot, Some(b"le lot 30".to_vec()));
+}
+
+/// **Savoir qu'un texte est copié ne le lit pas** (🐞 445) : Android 12 dit chaque lecture à l'écran.
+#[test]
+fn coller_445_demander_s_il_y_a_un_texte_ne_le_lit_pas() {
+    let (porte, _) = brancher("sans-lire");
+    assert!(!porte_un_texte(), "rien n'est copié");
+    let texte = Some("un code".to_string());
+    *porte.a_lire.lock().expect("verrou") = Some(Lu {
+        texte,
+        ..Lu::default()
+    });
+    assert!(porte_un_texte() && porte_un_texte());
+    // La porte d'épreuve ne se lit qu'une fois : ce qu'elle porte y est encore.
+    assert_eq!(lire_le_texte(), Ok(Some("un code".into())));
+    assert!(!porte_un_texte());
 }

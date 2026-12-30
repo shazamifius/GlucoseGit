@@ -26,6 +26,8 @@ const HAUT: f32 = 40.0;
 pub const LIGNE: f32 = 15.0;
 const CHAMP: f32 = 26.0;
 const BOUTON: f32 = 72.0;
+/// « Coller », dans le champ vide.
+const COLLER: f32 = 52.0;
 const ECART: f32 = 8.0;
 const PIED: f32 = 14.0;
 /// La taille du texte du fil, et celle du nom de qui parle.
@@ -75,6 +77,11 @@ pub struct DiscussionUi {
     pub entree: crate::ui::question::Champ,
     /// Le clavier va au champ.
     pub tape: bool,
+    /// Un texte est copié : vide, le champ montre « Coller » (🐞 445).
+    pub collable: bool,
+    /// **La dernière main était un doigt.** Une souris a un clavier à côté d'elle, et ce panneau reste ouvert : « Coller » y
+    /// resterait pour toujours.
+    pub au_doigt: bool,
     /// Le modèle qui réfléchit, pendant qu'une question est en route.
     pub en_cours: Option<String>,
 }
@@ -207,6 +214,8 @@ pub fn en_clair(texte: &str) -> String {
 pub struct DiscussionLayout {
     pub fil: WidgetRect,
     pub champ: WidgetRect,
+    /// « Coller », au bout du champ vide.
+    pub coller: Option<WidgetRect>,
     pub bouton: WidgetRect,
     pub pied: (f32, f32),
 }
@@ -218,9 +227,15 @@ pub fn layout_discussion_panel(frame: ScaledRect, ui: &DiscussionUi) -> Discussi
     let y = fil.y + fil.h + ECART * s;
     let bouton = WidgetRect::new(x + w - BOUTON * s, y, BOUTON * s, CHAMP * s);
     let champ = WidgetRect::new(x, y, w - (BOUTON + 6.0) * s, CHAMP * s);
+    let vide = ui.collable && ui.au_doigt && ui.entree.texte.is_empty();
+    let coller = vide.then(|| {
+        let large = COLLER * s;
+        WidgetRect::new(champ.x + champ.w - large, y, large, champ.h)
+    });
     DiscussionLayout {
         fil,
         champ,
+        coller,
         bouton,
         pied: (x, y + (CHAMP + 6.0) * s),
     }
@@ -245,6 +260,7 @@ pub enum DiscussionIntent {
     Saisir,
     Envoyer,
     Arreter,
+    Coller,
 }
 
 pub fn click_discussion_panel(
@@ -258,6 +274,9 @@ pub fn click_discussion_panel(
         } else {
             DiscussionIntent::Envoyer
         });
+    }
+    if (layout.coller).is_some_and(|c| c.contains(pointer.x, pointer.y)) {
+        return Some(DiscussionIntent::Coller);
     }
     layout
         .champ
