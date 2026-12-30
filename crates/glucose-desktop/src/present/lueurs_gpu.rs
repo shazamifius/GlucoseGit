@@ -280,8 +280,9 @@ const LUEURS_AU_DEPART: usize = 256;
 impl Lueurs {
     pub fn nouvelles(peripherique: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
         let disposition = Self::disposition(peripherique);
-        let pipeline = Self::pipeline(peripherique, format, &disposition, "vs");
-        let pipeline_monde = Self::pipeline(peripherique, format, &disposition, "vs_monde");
+        let pipeline = Self::pipeline(peripherique, format, &disposition, (NUANCEUR, "vs"));
+        let pipeline_monde =
+            Self::pipeline(peripherique, format, &disposition, (NUANCEUR, "vs_monde"));
         let tampon = Self::tampon(peripherique, LUEURS_AU_DEPART);
         let ecran = peripherique.create_buffer(&wgpu::BufferDescriptor {
             label: Some("lueurs: ecran"),
@@ -363,11 +364,11 @@ impl Lueurs {
         peripherique: &wgpu::Device,
         format: wgpu::TextureFormat,
         disposition: &wgpu::BindGroupLayout,
-        entree: &str,
+        (nuanceur, entree): (&str, &str),
     ) -> wgpu::RenderPipeline {
         let module = peripherique.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("lueurs"),
-            source: wgpu::ShaderSource::Wgsl(NUANCEUR.into()),
+            source: wgpu::ShaderSource::Wgsl(nuanceur.into()),
         });
         let agencement = peripherique.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("lueurs"),
@@ -554,5 +555,7 @@ impl Lueurs {
     }
 }
 
+#[cfg(test)]
+mod creux_tests;
 #[cfg(test)]
 mod tests;

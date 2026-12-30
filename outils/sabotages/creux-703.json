@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "CREUX 703 — le creux est toujours vide : tout se calcule de nouveau",
+  "fichier": "crates/glucose-desktop/src/present/arrondi.wgsl",
+  "avant": "if c.x < c.z && c.y < c.w {",
+  "apres": "if c.x < c.z && c.y < c.w && e.x > e.z {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_703"
+  ]
+ },
+ {
+  "nom": "CREUX 703 — le creux d'une lueur mord d'un pixel hors du papier",
+  "fichier": "crates/glucose-desktop/src/present/lueurs_gpu.rs",
+  "avant": "creux(l.carte, l.reglage.w, 0.5, b));",
+  "apres": "creux(l.carte, l.reglage.w, -1.0, b));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_703"
+  ]
+ },
+ {
+  "nom": "CREUX 703 — le creux s'arrondit vers l'extérieur",
+  "fichier": "crates/glucose-desktop/src/present/arrondi.wgsl",
+  "avant": "vec4<f32>(ceil(b.xy + vec2<f32>(i)), floor(b.zw - vec2<f32>(i)))",
+  "apres": "vec4<f32>(floor(b.xy + vec2<f32>(i)), ceil(b.zw - vec2<f32>(i)))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_703"
+  ]
+ },
+ {
+  "nom": "CREUX 703 — le creux mord sur les coins ronds",
+  "fichier": "crates/glucose-desktop/src/present/arrondi.wgsl",
+  "avant": "let i = max(m, r - (r - m) * 0.70710678);",
+  "apres": "let i = m;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_703"
+  ]
+ },
+ {
+  "nom": "CREUX 703 — le bas recouvre la gauche et la droite",
+  "fichier": "crates/glucose-desktop/src/present/arrondi.wgsl",
+  "avant": "b = vec4<f32>(e.x, c.w, e.z, e.w);",
+  "apres": "b = vec4<f32>(e.x, c.y, e.z, e.w);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_703"
+  ]
+ },
+ {
+  "nom": "CREUX 703 — le côté droit d'une lueur manque",
+  "fichier": "crates/glucose-desktop/src/present/lueurs_gpu.rs",
+  "avant": "passe.draw(0..24, 0..combien);",
+  "apres": "passe.draw(0..18, 0..combien);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_703"
+  ]
+ },
+ {
+  "nom": "CREUX 703 — le côté droit manque dans le monde",
+  "fichier": "crates/glucose-desktop/src/present/lueurs_gpu.rs",
+  "avant": "passe.draw(0..24, 0..n);",
+  "apres": "passe.draw(0..18, 0..n);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_703"
+  ]
+ }
+]
