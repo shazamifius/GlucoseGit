@@ -145,7 +145,8 @@ impl GlucoseApp {
         }
         if self.ui.attend_une_decision(&self.store) {
             let (renderer, store, ui) = (&mut self.renderer, &self.store, &self.ui);
-            let decision = self.tampons.decision_sondee.peindre((l, h), |vue| {
+            let montre = renderer.image_des_barres(store, ui, (l, h));
+            let decision = self.tampons.decision_sondee.peindre((l, h), montre, |vue| {
                 renderer.poser_ce_qui_attend_une_decision(vue, store, ui, pointer);
             });
             poses.extend(decision.map(|a| (a.cle, a.pose)));

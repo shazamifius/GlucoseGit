@@ -29,8 +29,12 @@ impl UiState {
     /// sans sa condition ici ne laisserait aucune trace : il ne paraîtrait pas, et l'épreuve
     /// `rien_a_decider_ne_dessine_rien` le dit.
     pub fn attend_une_decision(&self, store: &Store) -> bool {
-        store.compte_de_la_selection() > 0
-            || self.frise.is_some()
+        store.compte_de_la_selection() > 0 || !self.rien_que_des_barres()
+    }
+
+    /// Rien de ce groupe ne se montre, hors les barres d'une sélection.
+    fn rien_que_des_barres(&self) -> bool {
+        let autre = self.frise.is_some()
             || self.zen
             || self.ancrage.is_some()
             || self.current_toast.is_some()
@@ -38,12 +42,82 @@ impl UiState {
             || self.coller.is_some()
             || self.question.is_some()
             || self.roue.is_some()
-            || self.arrets.as_ref().is_some_and(super::arret::Vus::avertit)
+            || self.arrets.as_ref().is_some_and(super::arret::Vus::avertit);
+        !autre
+    }
+
+    /// **Tout ce dont dépend l'image du groupe**, quand il ne montre que les barres d'une sélection (fiche 636) : la même
+    /// valeur redonnerait les mêmes points, et rien ne se repeint. `None` : autre chose s'y montre, il se peint.
+    pub fn image_des_barres(
+        &self,
+        store: &Store,
+        (typo, theme): (&Typography, &Theme),
+        ecran: (f32, f32),
+    ) -> Option<ImageDesBarres> {
+        self.rien_que_des_barres()
+            .then(|| (Barres::placer(store, self, typo, ecran), theme.clone()))
     }
 
     /// **Le document dont la sélection porte des barres** ; aucun devant le passé, où elles ne se montrent pas.
     pub fn sous_les_barres<'a>(&self, store: &'a Store) -> Option<&'a Store> {
         (!self.au_passe).then_some(store)
+    }
+}
+
+/// Ce que montrent les barres, et le thème qui les peint.
+pub type ImageDesBarres = (Option<Barres>, Theme);
+
+/// **Les barres d'une sélection, placées** : la barre d'action, les options de flèche, la couleur, le choix d'une page. Leur
+/// dessin ne lit que cela et le thème : ce qui n'est pas ici ne peut pas s'y voir.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Barres {
+    action: Option<action_bar::ActionBar>,
+    fleches: Option<options_de_fleche::OptionsDeFleche>,
+    couleurs: Option<super::couleurs::BarreDeCouleur>,
+    page: Option<super::choix_de_page::Barre>,
+    scale: f32,
+}
+
+impl Barres {
+    fn placer(store: &Store, ui: &UiState, typo: &Typography, ecran: (f32, f32)) -> Option<Self> {
+        // Tout ce qu'elles offrent change le document : devant le passé, rien n'y marcherait.
+        if ui.sans_interface() || ui.au_passe {
+            return None;
+        }
+        let (visible, scale) = (ui.ecran_visible(ecran), ui.scale_factor);
+        let action =
+            action_bar::layout_action_bar(store, typo, (visible, scale), ui.origine_du_groupe);
+        let mut barres = Self {
+            action,
+            fleches: None,
+            couleurs: None,
+            page: None,
+            scale,
+        };
+        // Pendant l'édition des ancres, sa fenêtre couvre tout : le moteur de rendu la pose
+        // juste après (`poser_la_fenetre_d_ancrage`).
+        if ui.ancrage.is_none() {
+            barres.fleches =
+                options_de_fleche::layout_options_de_fleche(store, typo, visible, scale);
+            barres.couleurs = super::couleurs::layout_barre_de_couleur(store, typo, visible, scale);
+            barres.page = super::choix_de_page::placer(store, ui, typo, ecran);
+        }
+        Some(barres)
+    }
+
+    fn dessiner(&self, pixmap: &mut PixmapMut, kit: (&Typography, &Theme)) {
+        if let Some(b) = &self.action {
+            action_bar::draw_action_bar(pixmap, b, kit, self.scale);
+        }
+        if let Some(b) = &self.fleches {
+            options_de_fleche::draw_options_de_fleche(pixmap, b, kit, self.scale);
+        }
+        if let Some(b) = &self.couleurs {
+            super::couleurs::draw_barre_de_couleur(pixmap, b, kit, self.scale);
+        }
+        if let Some(b) = &self.page {
+            super::choix_de_page::dessiner(pixmap, b, kit, self.scale);
+        }
     }
 }
 
@@ -66,44 +140,19 @@ pub fn poser_les_barres(
         let fenetre = store.temporal_filter.unwrap_or(r.vue);
         super::frise::dessiner(pixmap, store, (r, fenetre), (typo, theme), &placee);
     }
-    // Tout ce qu'elles offrent change le document : devant le passé, rien n'y marcherait.
-    if ui.au_passe {
+    if let Some(barres) = Barres::placer(store, ui, typo, (w, h)) {
+        barres.dessiner(pixmap, (typo, theme));
+    }
+    // La roue, au-dessus de la barre de couleur qu'elle prolonge (ROUE-1).
+    if ui.au_passe || ui.ancrage.is_some() {
         return;
     }
-    let visible = ui.ecran_visible((w, h));
-    action_bar::draw_action_bar(
-        pixmap,
-        store,
-        typo,
-        theme,
-        (visible, ui.scale_factor),
-        ui.origine_du_groupe,
-    );
-    // Pendant l'édition des ancres, sa fenêtre couvre tout : le moteur de rendu la pose
-    // juste après (`poser_la_fenetre_d_ancrage`).
-    if ui.ancrage.is_none() {
-        options_de_fleche::draw_options_de_fleche(
-            pixmap,
-            store,
-            typo,
-            theme,
-            (visible, ui.scale_factor),
-        );
-        super::couleurs::draw_barre_de_couleur(
-            pixmap,
-            store,
-            typo,
-            theme,
-            (visible, ui.scale_factor),
-        );
-        super::choix_de_page::dessiner(pixmap, store, ui, (typo, theme));
-        // La roue, au-dessus de la barre de couleur qu'elle prolonge (ROUE-1).
-        if let Some(roue) = &ui.roue {
-            let lieu = (visible, ui.scale_factor);
-            if let Some(sous) = super::roue::sous_la_roue(roue, store, typo, lieu) {
-                let lieu = (visible.cotes(), ui.scale_factor);
-                super::roue::draw_roue(pixmap, roue, sous, (typo, theme), lieu);
-            }
+    if let Some(roue) = &ui.roue {
+        let visible = ui.ecran_visible((w, h));
+        let lieu = (visible, ui.scale_factor);
+        if let Some(sous) = super::roue::sous_la_roue(roue, store, typo, lieu) {
+            let lieu = (visible.cotes(), ui.scale_factor);
+            super::roue::draw_roue(pixmap, roue, sous, (typo, theme), lieu);
         }
     }
 }

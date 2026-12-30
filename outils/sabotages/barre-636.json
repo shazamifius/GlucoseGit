@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "636 — elle se repeint à chaque image",
+  "fichier": "crates/glucose-desktop/src/app/decision.rs",
+  "avant": "montre.is_some() && montre == self.montre",
+  "apres": "false && montre == self.montre",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_636"
+  ]
+ },
+ {
+  "nom": "636 — elle ne se repeint jamais",
+  "fichier": "crates/glucose-desktop/src/app/decision.rs",
+  "avant": "montre.is_some() && montre == self.montre",
+  "apres": "montre.is_some() && self.montre.is_some()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_636"
+  ]
+ },
+ {
+  "nom": "636 — le thème oublié",
+  "fichier": "crates/glucose-desktop/src/ui/decision.rs",
+  "avant": "(Barres::placer(store, self, typo, ecran), theme.clone())",
+  "apres": "(Barres::placer(store, self, typo, ecran), Theme::dark())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_636"
+  ]
+ },
+ {
+  "nom": "636 — un message ne compte pas",
+  "fichier": "crates/glucose-desktop/src/ui/decision.rs",
+  "avant": "            || self.current_toast.is_some()\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_636"
+  ]
+ },
+ {
+  "nom": "636 — retirée, elle ne revient pas",
+  "fichier": "crates/glucose-desktop/src/app/decision.rs",
+  "avant": "        self.posee = None;\n        self.montre = None;\n",
+  "apres": "        self.posee = None;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_636"
+  ]
+ },
+ {
+  "nom": "636 — tirer la poignée touche au son",
+  "fichier": "crates/glucose-desktop/src/interactions/video.rs",
+  "avant": "if self.resize_session.as_ref().is_some_and(|s| s.moved) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "son_636"
+  ]
+ }
+]

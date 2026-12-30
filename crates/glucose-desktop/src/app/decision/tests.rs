@@ -2,7 +2,7 @@ use super::*;
 use tiny_skia::{Color, Paint, Rect, Transform};
 
 /// Peint un rectangle opaque sur les lignes `haut..bas`, sur toute la largeur.
-fn bande(haut: u32, bas: u32, gris: u8) -> impl FnOnce(&mut PixmapMut) {
+fn bande(haut: u32, bas: u32, gris: u8) -> impl FnMut(&mut PixmapMut) {
     move |p: &mut PixmapMut| {
         let mut peinture = Paint::default();
         peinture.set_color(Color::from_rgba8(gris, gris, gris, 255));
@@ -15,7 +15,7 @@ fn bande(haut: u32, bas: u32, gris: u8) -> impl FnOnce(&mut PixmapMut) {
 #[test]
 fn test_rien_d_ecrit_ne_pose_rien() {
     let mut d = Decision::default();
-    assert!(d.peindre((40, 30), |_| {}).is_none());
+    assert!(d.peindre((40, 30), None, |_| {}).is_none());
     assert!(d.pixels(&cle(d.generation)).is_none());
 }
 
@@ -24,7 +24,9 @@ fn test_rien_d_ecrit_ne_pose_rien() {
 #[test]
 fn test_la_tranche_est_ce_qui_porte_de_l_encre() {
     let mut d = Decision::default();
-    let posee = d.peindre((40, 30), bande(10, 20, 200)).expect("posée");
+    let posee = d
+        .peindre((40, 30), None, bande(10, 20, 200))
+        .expect("posée");
     assert_eq!((posee.pose.y, posee.pose.hauteur), (10.0, 10.0));
     assert_eq!(posee.pose.largeur, 40.0);
     assert_eq!(posee.identite, IDENTITE);
@@ -40,10 +42,19 @@ fn test_la_tranche_est_ce_qui_porte_de_l_encre() {
 #[test]
 fn test_la_cle_ne_change_que_si_les_pixels_changent() {
     let mut d = Decision::default();
-    let premiere = d.peindre((40, 30), bande(10, 20, 200)).expect("posée").cle;
-    let meme = d.peindre((40, 30), bande(10, 20, 200)).expect("posée").cle;
+    let premiere = d
+        .peindre((40, 30), None, bande(10, 20, 200))
+        .expect("posée")
+        .cle;
+    let meme = d
+        .peindre((40, 30), None, bande(10, 20, 200))
+        .expect("posée")
+        .cle;
     assert_eq!(premiere, meme, "les mêmes pixels, la même clé");
-    let autre = d.peindre((40, 30), bande(10, 20, 90)).expect("posée").cle;
+    let autre = d
+        .peindre((40, 30), None, bande(10, 20, 90))
+        .expect("posée")
+        .cle;
     assert_ne!(premiere, autre, "d'autres pixels, une autre clé");
     assert!(
         d.pixels(premiere.nom().expect("un nom")).is_none(),
@@ -57,10 +68,16 @@ fn test_la_cle_ne_change_que_si_les_pixels_changent() {
 #[test]
 fn test_l_image_precedente_s_efface() {
     let mut d = Decision::default();
-    d.peindre((40, 60), bande(10, 20, 200)).expect("posée");
-    let posee = d.peindre((40, 60), bande(40, 50, 200)).expect("posée");
+    d.peindre((40, 60), None, bande(10, 20, 200))
+        .expect("posée");
+    let posee = d
+        .peindre((40, 60), None, bande(40, 50, 200))
+        .expect("posée");
     assert_eq!((posee.pose.y, posee.pose.hauteur), (40.0, 10.0));
-    assert!(d.peindre((40, 60), |_| {}).is_none(), "plus rien d'écrit");
+    assert!(
+        d.peindre((40, 60), None, |_| {}).is_none(),
+        "plus rien d'écrit"
+    );
 }
 
 /// **Une fenêtre qui s'ouvre sur un message passe avant les nœuds qui attendent leur texture** : la
@@ -85,9 +102,11 @@ fn decision_243_une_fenetre_ne_montre_pas_le_message_etire() {
         let decision = a_poser.last().expect("la décision, posée en dernier");
         scene.connait(&decision.identite, &decision.cle)
     };
-    let message = d.peindre((40, 60), bande(40, 50, 200)).expect("posée");
+    let message = d
+        .peindre((40, 60), None, bande(40, 50, 200))
+        .expect("posée");
     assert!(image(&[message]), "le message, seul");
-    let fenetre = d.peindre((40, 60), bande(0, 60, 90)).expect("posée");
+    let fenetre = d.peindre((40, 60), None, bande(0, 60, 90)).expect("posée");
     let noeud = |i: usize| APoser {
         saisie: false,
         identite: format!("noeud{i}").as_str().into(),
@@ -106,7 +125,121 @@ fn decision_243_une_fenetre_ne_montre_pas_le_message_etire() {
 #[test]
 fn test_retirer_ne_prete_plus_rien() {
     let mut d = Decision::default();
-    let cle_posee = d.peindre((40, 30), bande(10, 20, 200)).expect("posée").cle;
+    let cle_posee = d
+        .peindre((40, 30), None, bande(10, 20, 200))
+        .expect("posée")
+        .cle;
     d.retirer();
     assert!(d.pixels(cle_posee.nom().expect("un nom")).is_none());
+}
+
+/// Le groupe entier, comme les deux voies le peignent.
+fn peindre_le_groupe(
+    d: &mut Decision,
+    app: &mut crate::app::GlucoseApp,
+    taille: (u32, u32),
+) -> Option<APoser> {
+    let montre = app.renderer.image_des_barres(&app.store, &app.ui, taille);
+    let (renderer, store, ui) = (&mut app.renderer, &app.store, &app.ui);
+    let main = crate::params::Pointer::NULLE_PART;
+    d.peindre(taille, montre, |vue| {
+        renderer.poser_ce_qui_attend_une_decision(vue, store, ui, main)
+    })
+}
+
+type Geste = fn(&mut crate::app::GlucoseApp);
+
+/// Ce qui change les barres : chacun doit les repeindre, et l'image gardée d'après être la leur.
+const CHANGEMENTS: [(&str, Geste); 9] = [
+    ("un second nœud choisi", |a| {
+        a.store.select_annotation("b".into(), true)
+    }),
+    ("une flèche choisie", |a| {
+        a.store.select_annotation("f".into(), false)
+    }),
+    ("une image choisie", |a| {
+        a.store.select_image("i".into(), false)
+    }),
+    ("son verrou", |a| {
+        let b = a.store.active_board_mut().expect("un tableau");
+        b.images.iter_mut().for_each(|i| i.locked = true);
+    }),
+    ("rien que « a »", |a| {
+        a.store.select_annotation("a".into(), false)
+    }),
+    ("le thème", |a| {
+        a.renderer.theme.text_muted = tiny_skia::Color::from_rgba8(9, 200, 90, 255)
+    }),
+    ("l'échelle", |a| a.ui.scale_factor = 1.5),
+    ("une marge de l'écran", |a| a.ui.marges.droite = 200.0),
+    ("un message", |a| a.ui.show_toast("Enregistré")),
+];
+
+fn trois_noeuds() -> crate::app::GlucoseApp {
+    use glucose_core::types::{Annotation, BoardImage};
+    let mut app = crate::app::GlucoseApp::new();
+    app.ui.current_toast = None;
+    let board = app.store.project.active_board_id.clone();
+    for (id, x) in [("a", 0.0), ("b", 400.0)] {
+        app.store
+            .add_annotation(&board, Annotation::text(id, x, 0.0, "un texte"));
+    }
+    app.store
+        .add_annotation(&board, Annotation::arrow("f", 0.0, 0.0, 200.0, 100.0));
+    app.store
+        .add_image(&board, BoardImage::new("i", 0.0, 400.0, 100.0, 100.0));
+    app.store.select_annotation("a".into(), false);
+    app
+}
+
+/// **Un bloc choisi, et la barre ne se repeint pas** (fiche 636) : la vue peut bouger, rien d'elle n'a changé. Ce qui la change
+/// la repeint, une fois. Que l'image gardée soit la bonne, [`super::assert_la_meme_image`] le dit à chaque image gardée.
+#[test]
+fn barre_636_elle_ne_se_repeint_que_changee() {
+    let (mut app, mut d) = (trois_noeuds(), Decision::default());
+    let taille = (1280, 720);
+    let premiere = peindre_le_groupe(&mut d, &mut app, taille).expect("la barre se montre");
+    for pas in 1..5 {
+        app.store.active_board_mut().expect("un tableau").viewport.x += f64::from(pas);
+        let gardee = peindre_le_groupe(&mut d, &mut app, taille).expect("elle se montre encore");
+        assert_eq!(
+            (gardee.cle, gardee.pose),
+            (premiere.cle.clone(), premiere.pose)
+        );
+    }
+    assert_eq!(d.releves, 1, "elle s'est repeinte pour les mêmes points");
+    for (nom, geste) in CHANGEMENTS {
+        let avant = d.releves;
+        geste(&mut app);
+        let montree = peindre_le_groupe(&mut d, &mut app, taille).expect(nom);
+        assert_eq!(d.releves, avant + 1, "{nom} : elle se repeint");
+        let mut neuve = Decision::default();
+        let attendue = peindre_le_groupe(&mut neuve, &mut app, taille).expect(nom);
+        assert_eq!(montree.pose, attendue.pose, "{nom}");
+        assert!(
+            d.posee == neuve.posee,
+            "{nom} : les points d'une image neuve"
+        );
+    }
+    app.ui.current_toast = None;
+    let avant = d.releves;
+    peindre_le_groupe(&mut d, &mut app, taille);
+    peindre_le_groupe(&mut d, &mut app, taille);
+    assert_eq!(
+        d.releves,
+        avant + 1,
+        "le message parti, elle se garde de nouveau"
+    );
+    peindre_le_groupe(&mut d, &mut app, (1000, 720));
+    assert_eq!(d.releves, avant + 2, "une fenêtre d'une autre taille");
+}
+
+/// Retirée puis revenue telle quelle, elle se repose.
+#[test]
+fn barre_636_retiree_elle_revient() {
+    let (mut app, mut d) = (trois_noeuds(), Decision::default());
+    let premiere = peindre_le_groupe(&mut d, &mut app, (1280, 720)).expect("la barre se montre");
+    d.retirer();
+    let revenue = peindre_le_groupe(&mut d, &mut app, (1280, 720)).expect("elle revient");
+    assert_eq!(revenue.pose, premiere.pose);
 }

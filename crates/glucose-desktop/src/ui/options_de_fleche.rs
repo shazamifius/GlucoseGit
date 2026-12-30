@@ -405,14 +405,10 @@ pub fn couvre(barre: &OptionsDeFleche, px: f32, py: f32) -> bool {
 /// Dessine la barre, si une flèche est sélectionnée.
 pub fn draw_options_de_fleche(
     pixmap: &mut PixmapMut,
-    store: &Store,
-    typography: &Typography,
-    theme: &Theme,
-    (screen, scale): (Visible, f32),
+    barre: &OptionsDeFleche,
+    (typography, theme): (&Typography, &Theme),
+    scale: f32,
 ) {
-    let Some(barre) = layout_options_de_fleche(store, typography, screen, scale) else {
-        return;
-    };
     let s = crate::theme::clamp_ui_scale(scale);
     let font = FONT * s;
     pastille(pixmap, barre.rect, s, theme);

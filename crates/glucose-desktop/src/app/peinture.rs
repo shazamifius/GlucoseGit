@@ -451,7 +451,8 @@ fn poser_la_decision(
         return;
     }
     let taille = (dessus.width(), dessus.height());
-    panneaux.extend(decision.peindre(taille, |tampon| {
+    let montre = renderer.image_des_barres(store, ui, taille);
+    panneaux.extend(decision.peindre(taille, montre, |tampon| {
         renderer.poser_ce_qui_attend_une_decision(tampon, store, ui, pointer);
     }));
 }

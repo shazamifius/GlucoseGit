@@ -250,18 +250,13 @@ pub(super) fn dans((x, y, w, h): (f32, f32, f32, f32), px: f32, py: f32) -> bool
     px >= x && px <= x + w && py >= y && py <= y + h
 }
 
-/// Dessine la barre, si elle a lieu d'être.
+/// Dessine la barre placée.
 pub fn draw_action_bar(
     pixmap: &mut PixmapMut,
-    store: &Store,
-    typography: &Typography,
-    theme: &Theme,
-    (screen, scale): (Visible, f32),
-    origine: Origine,
+    bar: &ActionBar,
+    (typography, theme): (&Typography, &Theme),
+    scale: f32,
 ) {
-    let Some(bar) = layout_action_bar(store, typography, (screen, scale), origine) else {
-        return;
-    };
     let s = crate::theme::clamp_ui_scale(scale);
     let font = FONT * s;
 

@@ -6,7 +6,7 @@
 //! où la nature du sujet change — ici la géométrie d'un quad, là-bas la mémoire de la carte.
 
 /// Où une photo se pose à l'écran, et avec quelle opacité.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pose {
     /// Le coin haut-gauche, en pixels d'écran.
     pub x: f32,

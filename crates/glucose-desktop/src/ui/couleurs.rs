@@ -202,17 +202,13 @@ pub fn couvre(barre: &BarreDeCouleur, px: f32, py: f32) -> bool {
     dans(barre.rect, px, py)
 }
 
-/// Dessine la barre, si quelque chose de colorable est choisi.
+/// Dessine la barre placée.
 pub fn draw_barre_de_couleur(
     pixmap: &mut PixmapMut,
-    store: &Store,
-    typography: &Typography,
-    theme: &Theme,
-    (screen, scale): (Visible, f32),
+    barre: &BarreDeCouleur,
+    (typography, theme): (&Typography, &Theme),
+    scale: f32,
 ) {
-    let Some(barre) = layout_barre_de_couleur(store, typography, screen, scale) else {
-        return;
-    };
     let s = crate::theme::clamp_ui_scale(scale);
     let font = FONT * s;
     pastille(pixmap, barre.rect, s, theme);

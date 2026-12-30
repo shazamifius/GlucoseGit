@@ -92,8 +92,8 @@
   {
     "nom": "attend_une_decision toujours vrai",
     "fichier": "crates/glucose-desktop/src/ui/decision.rs",
-    "avant": "        store.compte_de_la_selection() > 0\n",
-    "apres": "        true || store.compte_de_la_selection() > 0\n",
+    "avant": "store.compte_de_la_selection() > 0 || ",
+    "apres": "true || store.compte_de_la_selection() > 0 || ",
     "cmd": [
       "cargo",
       "test",
@@ -123,8 +123,8 @@
   {
     "nom": "la decision oublie la selection",
     "fichier": "crates/glucose-desktop/src/ui/decision.rs",
-    "avant": "        store.compte_de_la_selection() > 0\n            ||",
-    "apres": "        false\n            ||",
+    "avant": "store.compte_de_la_selection() > 0 || ",
+    "apres": "false || ",
     "cmd": [
       "cargo",
       "test",

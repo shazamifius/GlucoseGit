@@ -20,6 +20,17 @@ use glucose_core::store::Store;
 use tiny_skia::PixmapMut;
 
 impl Renderer {
+    /// Ce dont dépend l'image du groupe, quand il ne montre que les barres d'une sélection.
+    pub fn image_des_barres(
+        &self,
+        store: &Store,
+        ui: &UiState,
+        (largeur, hauteur): (u32, u32),
+    ) -> Option<crate::ui::decision::ImageDesBarres> {
+        let kit = (&self.typo_ecran, &self.theme);
+        ui.image_des_barres(store, kit, (largeur as f32, hauteur as f32))
+    }
+
     /// Pose ce qui attend une décision, dans l'ordre où le clic le trouve.
     pub fn poser_ce_qui_attend_une_decision(
         &mut self,

@@ -82,8 +82,8 @@
  {
   "nom": "ARRET-ÉCRAN : le calque des décisions ne se peint pas pour lui",
   "fichier": "crates/glucose-desktop/src/ui/decision.rs",
-  "avant": "            || self.arrets.as_ref().is_some_and(super::arret::Vus::avertit)\n",
-  "apres": "",
+  "avant": "            || self.arrets.as_ref().is_some_and(super::arret::Vus::avertit);\n        !autre",
+  "apres": "            ;\n        !autre",
   "cmd": [
    "bash",
    "outils/borne.sh",

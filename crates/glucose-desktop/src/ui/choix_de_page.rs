@@ -260,18 +260,14 @@ pub fn clic(barre: &Barre, (px, py): (f32, f32)) -> Option<(usize, Option<Choix>
     })
 }
 
-/// La dessine, si une page est choisie.
+/// La dessine, placée.
 pub fn dessiner(
     pixmap: &mut PixmapMut,
-    store: &Store,
-    ui: &UiState,
+    barre: &Barre,
     (typo, theme): (&Typography, &Theme),
+    scale: f32,
 ) {
-    let ecran = (pixmap.width() as f32, pixmap.height() as f32);
-    let Some(barre) = placer(store, ui, typo, ecran) else {
-        return;
-    };
-    let s = ui.scale();
+    let s = crate::theme::clamp_ui_scale(scale);
     pastille(pixmap, barre.rect, s, theme);
     for (rect, choix, pose) in &barre.boutons {
         bouton(pixmap, *rect, (s, *pose), theme);

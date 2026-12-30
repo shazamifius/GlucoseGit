@@ -424,8 +424,8 @@
  {
   "nom": "PASSE — les barres se dessinent devant le passé",
   "fichier": "crates/glucose-desktop/src/ui/decision.rs",
-  "avant": "    if ui.au_passe {\n        return;\n    }\n",
-  "apres": "",
+  "avant": "if ui.sans_interface() || ui.au_passe {",
+  "apres": "if ui.sans_interface() {",
   "cmd": [
    "cargo",
    "test",

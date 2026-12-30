@@ -197,8 +197,8 @@
   {
     "nom": "FRISE-1 : elle n'attend aucune décision",
     "fichier": "crates/glucose-desktop/src/ui/decision.rs",
-    "avant": "            || self.frise.is_some()\n",
-    "apres": "",
+    "avant": "self.frise.is_some()\n            || self.zen",
+    "apres": "self.zen",
     "cmd": [
       "cargo",
       "test",
