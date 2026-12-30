@@ -122,10 +122,10 @@ impl Bascule {
             },
             (429, Some(d)) => Etat::Dort {
                 jusqu_a: maintenant.saturating_add(d.as_millis().try_into().unwrap_or(u64::MAX)),
-                pourquoi: "sa limite gratuite est atteinte".into(),
+                pourquoi: "sa limite est atteinte".into(),
             },
             (429, None) => Etat::Cede {
-                pourquoi: "sa limite gratuite est atteinte".into(),
+                pourquoi: "sa limite est atteinte".into(),
             },
             (503, _) => Etat::Cede {
                 pourquoi: "il est surchargé".into(),
@@ -168,7 +168,7 @@ impl Bascule {
             .min();
         match reveil {
             Some(t) => format!(
-                "Aucun modèle gratuit ne répond pour l'instant : le premier revient {}.",
+                "Aucun modèle ne répond pour l'instant : le premier revient {}.",
                 dans(t, maintenant)
             ),
             None if self.modeles.is_empty() => {

@@ -1,0 +1,287 @@
+[
+ {
+  "nom": "693 — le document suivant garde la conversation",
+  "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+  "avant": "        self.laisser_la_discussion();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — l'histoire suit avec les modèles",
+  "fichier": "crates/glucose-desktop/src/ia/discussion.rs",
+  "avant": "            cle: self.cle.clone(),\n            histoire: Vec::new(),",
+  "apres": "            cle: self.cle.clone(),\n            histoire: self.histoire.clone(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — le brouillon suit dans l'autre document",
+  "fichier": "crates/glucose-desktop/src/dock/discussion.rs",
+  "avant": "            au_doigt: self.au_doigt,\n            ..Self::default()",
+  "apres": "            au_doigt: self.au_doigt,\n            entree: self.entree.clone(),\n            ..Self::default()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — revenir ne retrouve pas le fil",
+  "fichier": "crates/glucose-desktop/src/app/discussion/laissees.rs",
+  "avant": "        self.dock_manager.discussion.reprendre(laissee.ui);\n",
+  "apres": "        let _ = laissee.ui;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — n'importe quel document reprend celle d'un autre",
+  "fichier": "crates/glucose-desktop/src/app/discussion/laissees.rs",
+  "avant": "par_document.remove(&document)",
+  "apres": "par_document.drain().map(|(_, l)| l).find(|_| !document.is_empty())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — « Arrêter » laisse le fil parler",
+  "fichier": "crates/glucose-desktop/src/app/discussion/laissees.rs",
+  "avant": "let Some(en_route) = agents.discussion.take() else",
+  "apres": "let Some(en_route) = agents.discussion.as_ref() else",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — « Arrêter » ne le dit pas au fil",
+  "fichier": "crates/glucose-desktop/src/app/discussion/laissees.rs",
+  "avant": "        en_route.arret.store(true, Ordering::SeqCst);\n",
+  "apres": "        let _ = en_route;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — l'IA ne sait pas que sa demande est retirée",
+  "fichier": "crates/glucose-desktop/src/app/discussion/laissees.rs",
+  "avant": "                ajouter_la_question(&mut c.histoire, RETIREE);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — ce que l'IA a lu avant l'arrêt se perd",
+  "fichier": "crates/glucose-desktop/src/app/discussion.rs",
+  "avant": "            Evenement::Tour(c) => self.lancement.agents.conversation = Some(c),",
+  "apres": "            Evenement::Tour(_) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — une question arrêtée part au modèle suivant",
+  "fichier": "crates/glucose-desktop/src/ia/discussion.rs",
+  "avant": "        if arret.load(Ordering::SeqCst) {\n            return Err(\"la question est arrêtée\".into());\n        }\n",
+  "apres": "        let _ = arret;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — un geste demandé avant se fait après",
+  "fichier": "crates/glucose-desktop/src/ia/discussion.rs",
+  "avant": "sort: Sort::par(arret)",
+  "apres": "sort: Sort::default()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — un rangement arrêté se pose",
+  "fichier": "crates/glucose-desktop/src/interactions/ordre.rs",
+  "avant": "is_some_and(|d| !d.sort.attendu())",
+  "apres": "is_some_and(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — « Nouvelle conversation » n'oublie rien",
+  "fichier": "crates/glucose-desktop/src/app/discussion/laissees.rs",
+  "avant": ".map(|c| c.sans_histoire())",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — le tiroir ne dit plus ce qui part",
+  "fichier": "crates/glucose-desktop/src/dock/discussion.rs",
+  "avant": "            false => couper_le_texte(AVANT, &mesure, largeur),",
+  "apres": "            false => Vec::new(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — une note passe pour une question",
+  "fichier": "crates/glucose-desktop/src/dock/discussion.rs",
+  "avant": "any(|m| matches!(m, Message::Moi(_)))",
+  "apres": "any(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — la fenêtre ne dit plus ce qui part",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/api.rs",
+  "avant": "{AVANT} Ne lui confie",
+  "apres": "Ne lui confie",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "693 — le bouton sort du tiroir",
+  "fichier": "crates/glucose-desktop/src/dock/discussion.rs",
+  "avant": "    dessous.y + dessous.h + 10.0 * s\n",
+  "apres": "    dessous.y + 10.0 * s\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "discussion_693"
+  ]
+ },
+ {
+  "nom": "692 — Glucose se dit Chrome partout",
+  "fichier": "crates/glucose-desktop/src/plateforme/politique.rs",
+  "avant": "_ => \"Glucose\",",
+  "apres": "_ => super::NAVIGATEUR,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_692"
+  ]
+ },
+ {
+  "nom": "692 — une image se demande sous le nom de Glucose",
+  "fichier": "crates/glucose-desktop/src/plateforme/politique.rs",
+  "avant": "Ok(Passe(sortie))",
+  "apres": "Ok(Passe(Sortie::Journal))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_692"
+  ]
+ }
+]

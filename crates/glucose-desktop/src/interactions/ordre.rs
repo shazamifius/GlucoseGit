@@ -115,6 +115,10 @@ impl GlucoseApp {
     /// **Pose les rangements arrivés** ; les autres attendent encore.
     pub(crate) fn poursuivre_les_ordres(&mut self) {
         for o in std::mem::take(&mut self.attentes.ordres) {
+            // L'IA qui l'attendait s'est arrêtée : il ne se pose pas (🐞 524).
+            if o.pour.as_ref().is_some_and(|d| !d.sort.attendu()) {
+                continue;
+            }
             match o.recu.try_recv() {
                 Err(mpsc::TryRecvError::Empty) => self.attentes.ordres.push(o),
                 Ok(ordre) => self.poser_l_ordre(o, ordre),

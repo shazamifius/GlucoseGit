@@ -130,9 +130,9 @@ impl GlucoseApp {
     pub(super) fn montrer_les_ia_de_collaborer(&mut self) {
         let texte = format!(
             "{}.\n\nLa porte aux IA publiques : Claude.ai, ou une autre IA qui parle MCP, y entre \
-             après ton accord ; elle ne voit que le document ouvert. {}\n\nL'API publique : des \
-             IA gratuites (Google AI Studio) discutent avec toi dans un tiroir, et travaillent \
-             dans ce document.\n\nChaque geste d'une IA est signé de son nom et s'annule par \
+             après ton accord ; elle ne voit que le document ouvert. {}\n\nGemini, l'IA de \
+             Google : elle te répond dans un tiroir et travaille dans ce document, avec ta \
+             propre clé.\n\nChaque geste d'une IA est signé de son nom et s'annule par \
              {}.",
             majuscule(&self.etat_des_ia()),
             self.qui_a_la_porte(),
@@ -143,7 +143,7 @@ impl GlucoseApp {
             texte,
             choix: vec![
                 choix("La porte aux IA publiques…", PORTE),
-                choix("L'API publique…", super::api::MENU),
+                choix("Parler à Gemini, avec ta clé…", super::api::MENU),
                 choix("Les IA du nuage…", LES_IA_DU_NUAGE),
                 choix("Retour", RETOUR),
                 choix("Fermer", Reponse::Annuler),
@@ -225,15 +225,15 @@ impl GlucoseApp {
             .map_or_else(String::new, |p| format!("\n\n{p}"))
     }
 
-    /// La porte du nuage et la clé de l'API publique, en une ligne.
+    /// La porte du nuage et la clé Google, en une ligne.
     fn etat_des_ia(&self) -> String {
         let porte = match self.lancement.agents.publique {
             Some(_) => "la porte aux IA publiques est ouverte",
             None => "la porte aux IA publiques est fermée",
         };
         let cle = match self.cle_google() {
-            Some(_) => "ta clé de l'API publique est branchée",
-            None => "aucune clé pour l'API publique",
+            Some(_) => "ta clé Google est branchée",
+            None => "aucune clé Google n'est branchée",
         };
         format!("{porte} ; {cle}")
     }

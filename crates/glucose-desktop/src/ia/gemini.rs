@@ -18,6 +18,9 @@
 use crate::agents::json::Json;
 use std::time::Duration;
 
+/// Ses conditions, que le tiroir et sa fenêtre ouvrent.
+pub const CONDITIONS: &str = "https://ai.google.dev/gemini-api/terms";
+
 /// L'adresse de l'API de Google. `generateContent` reste « pleinement prise en charge » à côté de
 /// l'API « Interactions », venue en juin 2026 et encore dite bêta par une partie de sa documentation.
 pub const ADRESSE: &str = "https://generativelanguage.googleapis.com/v1beta";

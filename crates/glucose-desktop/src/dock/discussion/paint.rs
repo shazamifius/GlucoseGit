@@ -15,7 +15,9 @@ use tiny_skia::PixmapMut;
 pub const INVITE: &str = "Écris à l'IA…";
 /// La phrase de pied : ce qui part à chaque message (C1, fiche 116 ; 692).
 pub const PIED: &str = "Toute la conversation part chez Google, avec ce que l'IA lit ici.";
-/// Le bouton qui fait tout oublier à l'IA.
+/// Le bouton du dessous, avant la première question…
+pub const CONDITIONS: &str = "Les conditions de Google";
+/// … puis celui qui fait tout oublier à l'IA.
 pub const RECOMMENCER: &str = "Nouvelle conversation";
 
 pub fn render_discussion_panel(
@@ -87,9 +89,17 @@ pub fn render_discussion_panel(
         theme.text_muted,
         Face::Regular,
     );
-    if let Some(r) = layout.recommencer {
-        brush.button(pixmap, r, RECOMMENCER, 10.5, ButtonLook::default());
-    }
+    dessous(pixmap, brush, layout.dessous, ui);
+}
+
+/// Le bouton sous le pied, qui change avec ce qu'il y a à faire.
+fn dessous(pixmap: &mut PixmapMut, brush: &Brush, rect: WidgetRect, ui: &DiscussionUi) {
+    let dit = if ui.a_parle() {
+        RECOMMENCER
+    } else {
+        CONDITIONS
+    };
+    brush.button(pixmap, rect, dit, 10.5, ButtonLook::default());
 }
 
 /// **Le champ** : la fin de ce qu'on écrit jusqu'au curseur, le reste tant qu'il tient, et le

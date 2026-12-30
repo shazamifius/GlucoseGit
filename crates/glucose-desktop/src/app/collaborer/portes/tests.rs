@@ -108,9 +108,9 @@ fn l_etage_des_ia_mene_a_la_porte_a_l_api_et_a_ceux_qui_l_ont() {
     );
     app.montrer_collaborer();
     cliquer(&mut app, "IA…");
-    cliquer(&mut app, "L'API publique…");
+    cliquer(&mut app, "Parler à Gemini, avec ta clé…");
     assert!(
-        matches!(&app.ui.question, Some((q, Suite::ApiPublique)) if q.titre == "L'API publique")
+        matches!(&app.ui.question, Some((q, Suite::ApiPublique)) if q.titre == "Parler à Gemini")
     );
     app.montrer_collaborer();
     cliquer(&mut app, "IA…");

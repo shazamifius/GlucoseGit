@@ -60,11 +60,13 @@ pub struct Agents {
     pub(crate) mesures: mesurer::Mesures,
     /// Les lectures qui attendent du neuf.
     pub(crate) guets: Vec<guet::Guet>,
-    /// **La discussion avec une IA gratuite** : la question en route, s'il y en a une…
+    /// **La discussion avec une IA de Google** : la question en route, s'il y en a une…
     pub(crate) discussion: Option<crate::ia::discussion::EnRoute>,
-    /// … ou la conversation au repos, qui garde son histoire et ce que la bascule a appris.
+    /// … la conversation, telle qu'au dernier tour fini : son histoire, et ce que la bascule a appris…
     pub(crate) conversation: Option<crate::ia::discussion::Conversation>,
-    /// **Le fichier de la clé des IA gratuites** : celui du dossier de Glucose, posé au vrai
+    /// … et celles des autres documents (DISCUSSION-3).
+    pub(crate) laissees: crate::app::discussion::laissees::Laissees,
+    /// **Le fichier de la clé Google** : celui du dossier de Glucose, posé au vrai
     /// lancement seulement. Une épreuve n'en a aucun : elle ne lit jamais la clé de l'utilisateur,
     /// ne parle jamais à Google, n'écrit jamais dans son dossier.
     pub(crate) cles: Option<std::path::PathBuf>,

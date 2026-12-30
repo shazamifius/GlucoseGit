@@ -415,17 +415,19 @@ prend jamais un autre relais à la place.
 
 ### Parler à l'IA du tiroir
 
-*Collaborer → L'API publique…* ouvre un tiroir où une IA de Google vous répond, lit votre document et y écrit. Il y faut
-**votre clé** Google AI Studio.
+*Collaborer → IA → Parler à Gemini, avec ta clé…* ouvre un tiroir où une IA de Google vous répond, lit votre document et y
+écrit. Il y faut **votre clé** Google AI Studio. Google réserve ce service aux adultes et, en Europe, demande un compte payant.
 
 **À chaque message partent chez Google** :
 
-- **toute la conversation** ;
+- **toute la conversation** de ce document ;
 - **tout ce que l'IA y a lu du document** : vos textes, le nom de qui les a écrits, et un texte retiré si elle a relu
   l'histoire. L'image de vos photos ne part pas.
 
-Rien de cela ne passe par notre relais. **Ouvrir un autre document, « Nouvelle conversation » ou fermer Glucose** : l'IA
-repart de zéro, et ce qui précède ne part plus. Cela n'efface rien chez Google.
+Rien de cela ne passe par notre relais. **Chaque document a sa conversation** : dans un autre, rien du
+premier ne part ; revenez, vous la retrouvez. « Nouvelle conversation » et fermer Glucose l'effacent ici, pas chez Google.
+
+**« Arrêter » arrête à l'instant** : plus rien ne s'écrit. Ce que l'IA avait déjà fait s'annule.
 
 **Avec une clé gratuite, Google peut se servir de ce qu'il reçoit, et des personnes peuvent le lire.** Dans l'Espace
 économique européen, en Suisse et au Royaume-Uni, il applique aux clés gratuites les règles des clés payantes. Ce sont

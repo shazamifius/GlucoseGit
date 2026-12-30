@@ -30,11 +30,18 @@ const BOUTON: f32 = 72.0;
 const COLLER: f32 = 52.0;
 const ECART: f32 = 8.0;
 const PIED: f32 = 14.0;
-/// « Nouvelle conversation », sous le pied.
-const RECOMMENCER: f32 = 150.0;
+/// Le bouton sous le pied.
+const DESSOUS: f32 = 150.0;
 /// La taille du texte du fil, et celle du nom de qui parle.
 pub const CORPS: f32 = 11.0;
 pub const AUTEUR: f32 = 9.0;
+
+/// **Ce qui se lit avant la première question** (🐞 523), dans le tiroir et dans la fenêtre qui l'ouvre.
+pub const AVANT: &str =
+    "Ce que tu écris ici et ce que l'IA lit de ce document partent chez Google, avec ta clé. \
+     Google réserve ce service aux adultes et demande, en Europe, un compte payant. Hors \
+     d'Europe, avec une clé gratuite, il peut se servir de ce qu'il reçoit, et des gens peuvent \
+     le relire. Chaque document a sa conversation.";
 
 /// Ce qui s'est dit.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,11 +100,30 @@ impl DiscussionUi {
         self.messages.push(message);
     }
 
-    /// **Vide le fil** ; ce qu'on écrit dans le champ reste.
-    pub fn vider(&mut self) {
-        self.messages.clear();
-        self.lignes.clear();
-        self.coupe_pour = None;
+    /// Lui a-t-on déjà parlé ici ?
+    pub fn a_parle(&self) -> bool {
+        self.messages.iter().any(|m| matches!(m, Message::Moi(_)))
+    }
+
+    /// **Un tiroir neuf à la place de celui-ci**, qu'elle rend ; le clavier reste où il est.
+    pub fn laisser(&mut self) -> Self {
+        let neuf = Self {
+            tape: self.tape,
+            collable: self.collable,
+            au_doigt: self.au_doigt,
+            ..Self::default()
+        };
+        std::mem::replace(self, neuf)
+    }
+
+    /// Le tiroir qu'on avait laissé revient ; le clavier reste où il est.
+    pub fn reprendre(&mut self, laisse: Self) {
+        *self = Self {
+            tape: self.tape,
+            collable: self.collable,
+            au_doigt: self.au_doigt,
+            ..laisse
+        };
     }
 
     /// **Coupe le fil à la largeur du tiroir**, s'il a changé depuis la dernière coupe. `s` est
@@ -109,11 +135,16 @@ impl DiscussionUi {
         }
         let largeur = (LARGEUR - 2.0 * MARGE) * s;
         let mesure = |t: &str| typo.measure_text(t, CORPS * s, Face::Regular).0;
-        self.lignes = self
-            .messages
-            .iter()
-            .flat_map(|m| lignes_de(m, &mesure, largeur))
-            .collect();
+        let avant = match self.a_parle() {
+            true => Vec::new(),
+            false => couper_le_texte(AVANT, &mesure, largeur),
+        };
+        let discretes = avant.into_iter().map(|texte| Ligne {
+            texte,
+            genre: Genre::Geste,
+        });
+        let dites = (self.messages.iter()).flat_map(|m| lignes_de(m, &mesure, largeur));
+        self.lignes = discretes.chain(dites).collect();
         self.coupe_pour = Some(cle);
         true
     }
@@ -227,8 +258,8 @@ pub struct DiscussionLayout {
     pub coller: Option<WidgetRect>,
     pub bouton: WidgetRect,
     pub pied: (f32, f32),
-    /// « Nouvelle conversation », dès que quelque chose s'est dit.
-    pub recommencer: Option<WidgetRect>,
+    /// Sous le pied : les conditions de Google, puis « Nouvelle conversation » dès qu'on a parlé.
+    pub dessous: WidgetRect,
 }
 
 pub fn layout_discussion_panel(frame: ScaledRect, ui: &DiscussionUi) -> DiscussionLayout {
@@ -244,19 +275,18 @@ pub fn layout_discussion_panel(frame: ScaledRect, ui: &DiscussionUi) -> Discussi
         WidgetRect::new(champ.x + champ.w - large, y, large, champ.h)
     });
     let pied = (x, y + (CHAMP + 6.0) * s);
-    let recommencer = (!ui.messages.is_empty())
-        .then(|| WidgetRect::new(x, pied.1 + (PIED + 4.0) * s, RECOMMENCER * s, CHAMP * s));
+    let dessous = WidgetRect::new(x, pied.1 + (PIED + 4.0) * s, DESSOUS * s, CHAMP * s);
     DiscussionLayout {
         fil,
         champ,
         coller,
         bouton,
         pied,
-        recommencer,
+        dessous,
     }
 }
 
-/// **La hauteur du tiroir** (TIROIR-2), sans sa poignée : jusqu'au bas de sa phrase de pied, ou du bouton dessous.
+/// **La hauteur du tiroir** (TIROIR-2), sans sa poignée : jusqu'au bas du bouton sous son pied.
 pub fn hauteur_naturelle(ui: &DiscussionUi, largeur: f32, s: f32) -> f32 {
     let cadre = ScaledRect {
         x: 0.0,
@@ -266,9 +296,8 @@ pub fn hauteur_naturelle(ui: &DiscussionUi, largeur: f32, s: f32) -> f32 {
         scale: s,
     };
     let s = crate::theme::clamp_ui_scale(s);
-    let l = layout_discussion_panel(cadre, ui);
-    let bas = l.recommencer.map_or(l.pied.1 + PIED * s, |r| r.y + r.h);
-    bas + 10.0 * s
+    let dessous = layout_discussion_panel(cadre, ui).dessous;
+    dessous.y + dessous.h + 10.0 * s
 }
 
 /// Ce qu'un clic dans le tiroir demande.
@@ -279,6 +308,7 @@ pub enum DiscussionIntent {
     Arreter,
     Coller,
     Recommencer,
+    Conditions,
 }
 
 pub fn click_discussion_panel(
@@ -296,8 +326,12 @@ pub fn click_discussion_panel(
     if (layout.coller).is_some_and(|c| c.contains(pointer.x, pointer.y)) {
         return Some(DiscussionIntent::Coller);
     }
-    if (layout.recommencer).is_some_and(|r| r.contains(pointer.x, pointer.y)) {
-        return Some(DiscussionIntent::Recommencer);
+    if layout.dessous.contains(pointer.x, pointer.y) {
+        return Some(if ui.a_parle() {
+            DiscussionIntent::Recommencer
+        } else {
+            DiscussionIntent::Conditions
+        });
     }
     layout
         .champ

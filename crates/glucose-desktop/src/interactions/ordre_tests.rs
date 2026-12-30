@@ -533,3 +533,31 @@ fn ranger_654_un_noeud_hors_de_toute_membrane_ne_range_rien() {
     app.apply_ui_action(crate::ui::UiAction::Ranger, ecran);
     assert_eq!(app.attentes.ordres.len(), 1, "le tableau se range");
 }
+
+/// **Arrêtée, l'IA ne range plus** (🐞 524) : le calcul qu'elle avait demandé ne se pose pas.
+#[test]
+fn discussion_693_un_rangement_arrete_ne_se_pose_pas() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    for arretee in [false, true] {
+        let mut app = app();
+        let avant = boite(&app, "r");
+        let arret = std::sync::Arc::new(AtomicBool::new(false));
+        let (reponse, _recu) = mpsc::channel();
+        app.ordre_pour_un_agent(Demande {
+            appel: protocole::Appel {
+                id: Json::Nul,
+                nom: "glucose_mettre_en_ordre".into(),
+                arguments: Json::lire(r#"{"dans":"m"}"#).expect("JSON"),
+                client: "une IA".into(),
+                moderne: true,
+                portee: Default::default(),
+            },
+            reponse,
+            cle: None,
+            sort: crate::agents::sort::Sort::par(&arret),
+        });
+        arret.store(arretee, Ordering::SeqCst);
+        attendre(&mut app);
+        assert_eq!(boite(&app, "r") == avant, arretee, "arrêtée : {arretee}");
+    }
+}

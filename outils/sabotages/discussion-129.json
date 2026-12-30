@@ -2,8 +2,8 @@
  {
   "nom": "BASCULE-1 — un 429 et son délai ne font que céder la question (Google n'est plus écouté)",
   "fichier": "crates/glucose-desktop/src/ia/bascule.rs",
-  "avant": "            (429, Some(d)) => Etat::Dort {\n                jusqu_a: maintenant.saturating_add(d.as_millis().try_into().unwrap_or(u64::MAX)),\n                pourquoi: \"sa limite gratuite est atteinte\".into(),\n            },",
-  "apres": "            (429, Some(_)) => Etat::Cede {\n                pourquoi: \"sa limite gratuite est atteinte\".into(),\n            },",
+  "avant": "            (429, Some(d)) => Etat::Dort {\n                jusqu_a: maintenant.saturating_add(d.as_millis().try_into().unwrap_or(u64::MAX)),\n                pourquoi: \"sa limite est atteinte\".into(),\n            },",
+  "apres": "            (429, Some(_)) => Etat::Cede {\n                pourquoi: \"sa limite est atteinte\".into(),\n            },",
   "cmd": [
    "cargo",
    "test",

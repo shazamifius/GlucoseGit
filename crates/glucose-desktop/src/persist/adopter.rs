@@ -26,6 +26,8 @@ impl GlucoseApp {
     /// s'abandonne ici — le toast l'a dit — plutôt que de retenir le suivant. Ses objets (images,
     /// vidéos) ne sont plus à personne.
     pub(crate) fn quitter_le_document(&mut self) {
+        // Avant que son fichier se ferme : c'est sous lui qu'on la retrouve.
+        self.laisser_la_discussion();
         if std::mem::take(&mut self.disque.sans_le_garder) {
             // Ce qui n'est pas encore confié l'est d'abord : resté dans la file, il ferait naître un brouillon.
             self.terminer_les_gestes_en_cours();

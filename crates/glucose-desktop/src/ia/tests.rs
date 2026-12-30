@@ -269,7 +269,7 @@ fn test_bascule_le_relais_puis_le_retour_se_disent() {
     let relais = b.apprendre(1, &Issue::Repondu, MIDI).unwrap().unwrap();
     assert_eq!(
         relais,
-        "Alpha ne répond plus (sa limite gratuite est atteinte, il revient dans 1 h 00) : Bêta \
+        "Alpha ne répond plus (sa limite est atteinte, il revient dans 1 h 00) : Bêta \
          prend le relais."
     );
     // Une seconde avant son heure, il dort encore ; à son heure, il est le premier.
@@ -324,7 +324,7 @@ fn test_bascule_personne_dit_quand_le_premier_revient() {
     assert_eq!(b.premier(MIDI), None);
     assert_eq!(
         b.personne(MIDI),
-        "Aucun modèle gratuit ne répond pour l'instant : le premier revient dans 40 s."
+        "Aucun modèle ne répond pour l'instant : le premier revient dans 40 s."
     );
     assert_eq!(bascule::dans(MIDI + 125_000, MIDI), "dans 3 min");
     assert_eq!(bascule::dans(MIDI + 53_509_000, MIDI), "dans 14 h 51");

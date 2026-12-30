@@ -69,7 +69,6 @@ impl GlucoseApp {
     /// peuvent être les mêmes : y poser ce qui arrive remplacerait ses nœuds, sans aucun geste.
     pub(crate) fn oublier_ce_qui_attendait(&mut self) {
         self.quitter_les_mesures();
-        self.quitter_la_discussion();
         self.ui.pages.clear();
         self.depot.quitter_le_document();
         self.echanges.quitter_le_document();

@@ -9,15 +9,10 @@ use crate::ia::cles;
 use crate::ia::discussion::{self, Conversation, Evenement};
 use crate::interactions::clipboard::collage::place::Valider;
 use crate::interactions::question::frappe::OuEcrire;
-use std::sync::atomic::Ordering;
 use std::sync::mpsc::TryRecvError;
 use winit::keyboard::{Key, NamedKey};
 
-/// Ce que l'arrêt demandé rend : pas une erreur à montrer.
-const ARRETEE: &str = "arrêtée";
-/// Ce que le tiroir dit quand on passe à un autre document.
-const AUTRE_DOCUMENT: &str =
-    "Autre document : l'IA repart de zéro, elle ne sait plus rien de ce qui précède.";
+pub(crate) mod laissees;
 
 impl GlucoseApp {
     /// **« Discuter avec une IA »** : le tiroir s'ouvre, le clavier va au champ. Sans clé, la
@@ -36,7 +31,7 @@ impl GlucoseApp {
         self.descendre_la_discussion();
     }
 
-    /// **« Tester les modèles gratuits »** : dans le tiroir, chaque modèle écarté dit pourquoi,
+    /// **« Essayer les modèles »** : dans le tiroir, chaque modèle écarté dit pourquoi,
     /// et le premier qui répond se nomme.
     pub(crate) fn tester_les_modeles(&mut self) {
         self.ouvrir_la_discussion();
@@ -44,7 +39,7 @@ impl GlucoseApp {
             return;
         };
         let ui = &mut self.dock_manager.discussion;
-        ui.dire(Message::Note("Essai des modèles gratuits…".into()));
+        ui.dire(Message::Note("Essai des modèles…".into()));
         ui.en_cours = Some("L'essai".into());
         self.lancement.agents.discussion = Some(discussion::essayer(conversation, boite));
         self.descendre_la_discussion();
@@ -75,14 +70,15 @@ impl GlucoseApp {
         self.descendre_la_discussion();
     }
 
-    /// La conversation au repos (ou une neuve, avec la clé), et la boîte des agents — ou le dire.
+    /// La conversation (ou une neuve, avec la clé), et la boîte des agents — ou le dire. Elle est copiée : arrêtée, la
+    /// question rend celle d'ici.
     fn preparer_une_question(&mut self) -> Option<(Conversation, crate::agents::Boite)> {
         if self.lancement.agents.discussion.is_some() {
             return None;
         }
         let Some(cle) = self.cle_google() else {
             self.dire_dans_la_discussion(Message::Erreur(
-                "Il faut d'abord ta clé Google AI Studio : Collaborer, puis « L'API publique »."
+                "Il faut d'abord ta clé Google AI Studio : Collaborer, IA, puis « Parler à Gemini »."
                     .into(),
             ));
             return None;
@@ -97,7 +93,7 @@ impl GlucoseApp {
             .lancement
             .agents
             .conversation
-            .take()
+            .clone()
             .filter(|c| c.cle == cle)
             .unwrap_or_else(|| Conversation::nouvelle(cle));
         Some((conversation, boite))
@@ -119,14 +115,8 @@ impl GlucoseApp {
             }
             DiscussionIntent::Envoyer => self.demander_l_envoi(),
             DiscussionIntent::Recommencer => self.recommencer_la_discussion(),
-            DiscussionIntent::Arreter => {
-                if let Some(en_route) = &self.lancement.agents.discussion {
-                    en_route.arret.store(true, Ordering::Relaxed);
-                    self.dire_dans_la_discussion(Message::Note(
-                        "Arrêt demandé : la réponse en cours finit d'abord.".into(),
-                    ));
-                }
-            }
+            DiscussionIntent::Conditions => self.ouvrir_et_le_dire(crate::ia::gemini::CONDITIONS),
+            DiscussionIntent::Arreter => self.arreter_et_le_dire(),
         }
         self.sonder();
     }
@@ -134,6 +124,7 @@ impl GlucoseApp {
     /// **À chaque tour de la boucle** : ce que le fil a rapporté, puis les lignes recoupées si le
     /// fil ou l'échelle ont changé.
     pub(crate) fn suivre_la_discussion(&mut self) {
+        self.reprendre_la_discussion();
         let mut arrive = Vec::new();
         let mut orphelin = false;
         if let Some(en_route) = &self.lancement.agents.discussion {
@@ -155,7 +146,7 @@ impl GlucoseApp {
         if orphelin && self.lancement.agents.discussion.take().is_some() {
             self.dock_manager.discussion.en_cours = None;
             self.dire_dans_la_discussion(Message::Erreur(
-                "La discussion s'est interrompue : la suivante repartira de zéro.".into(),
+                "La discussion s'est interrompue : repose ta question.".into(),
             ));
         }
         let s = crate::theme::clamp_ui_scale(self.ui.scale_factor);
@@ -165,39 +156,12 @@ impl GlucoseApp {
         }
     }
 
-    /// **DISCUSSION-3 — la conversation finit avec son document.** Chaque message renvoie toute l'histoire, et tout ce que
-    /// l'IA a lu : sans cela, un document refermé partirait encore chez Google. Ce qui s'est dit se lit toujours.
-    pub(crate) fn quitter_la_discussion(&mut self) {
-        if self.oublier_la_conversation() {
-            self.dire_dans_la_discussion(Message::Note(AUTRE_DOCUMENT.into()));
-        }
-    }
-
-    /// **« Nouvelle conversation »** : l'IA oublie, le fil se vide ; ce qu'on écrivait reste.
-    fn recommencer_la_discussion(&mut self) {
-        self.oublier_la_conversation();
-        self.dock_manager.discussion.vider();
-        self.descendre_la_discussion();
-    }
-
-    /// Ce que l'IA sait s'efface ; ce que la bascule a appris des modèles reste. Une question en route s'arrête : ce que son
-    /// fil rapporterait n'est plus reçu, et ce qu'il demandait ne se fait pas. Rend vrai s'il y avait quelque chose.
-    fn oublier_la_conversation(&mut self) -> bool {
-        let agents = &mut self.lancement.agents;
-        let en_route = agents.discussion.take();
-        if let Some(e) = &en_route {
-            e.arret.store(true, Ordering::SeqCst);
-            self.dock_manager.discussion.en_cours = None;
-        }
-        let histoire = (agents.conversation.as_mut()).map(|c| std::mem::take(&mut c.histoire));
-        en_route.is_some() || histoire.is_some_and(|h| !h.is_empty())
-    }
-
     /// Un événement du fil, dans le tiroir.
     fn recevoir(&mut self, e: Evenement) {
         let ui = &mut self.dock_manager.discussion;
         match e {
             Evenement::Demande(modele) => ui.en_cours = Some(modele),
+            Evenement::Tour(c) => self.lancement.agents.conversation = Some(c),
             Evenement::Geste { outil, echec } => {
                 ui.dire(Message::Geste(geste_en_mots(&outil, echec)))
             }
@@ -208,7 +172,7 @@ impl GlucoseApp {
                 erreur,
             } => {
                 ui.en_cours = None;
-                if let Some(e) = erreur.filter(|e| e != ARRETEE) {
+                if let Some(e) = erreur {
                     ui.dire(Message::Erreur(e));
                 }
                 self.lancement.agents.discussion = None;
@@ -287,7 +251,5 @@ fn geste_inconnu(outil: &str, echec: Option<String>) -> String {
     }
 }
 
-#[cfg(test)]
-mod document_tests;
 #[cfg(test)]
 mod tests;

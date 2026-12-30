@@ -42,6 +42,9 @@ const LIMITE: usize = 8 * 1024 * 1024;
 /// Ce que la discussion dit à la boucle, au fil de la question.
 #[derive(Debug)]
 pub enum Evenement {
+    /// Un tour commence, tous les appels du précédent ont leur réponse : la conversation où en est la question. Arrêtée,
+    /// elle repart d'ici (DISCUSSION-2).
+    Tour(Conversation),
     /// La requête part à ce modèle : il « réfléchit ».
     Demande(String),
     /// Un geste sur le canevas : l'outil, et son échec s'il en a un.
@@ -87,6 +90,15 @@ impl Conversation {
             bascule: None,
         }
     }
+
+    /// La même clé, ce que la bascule a appris des modèles, et rien de ce qui s'est dit.
+    pub fn sans_histoire(&self) -> Self {
+        Self {
+            cle: self.cle.clone(),
+            histoire: Vec::new(),
+            bascule: self.bascule.clone(),
+        }
+    }
 }
 
 /// Une question en route : ce qui en arrive, et l'interrupteur.
@@ -106,10 +118,12 @@ pub fn poser(conversation: Conversation, question: String, boite: Boite) -> EnRo
 /// répond vraiment — par la même bascule que la discussion, qui garde ce qu'elle a appris. Une
 /// seule question au modèle qui répond : un essai ne doit pas manger le quota du jour.
 pub fn essayer(conversation: Conversation, boite: Boite) -> EnRoute {
-    lancer(conversation, boite, |c, dire, _, _| essai(c, dire))
+    lancer(conversation, boite, |c, dire, arret, _| {
+        essai(c, dire, arret)
+    })
 }
 
-type Dire<'a> = &'a dyn Fn(Evenement);
+pub(crate) type Dire<'a> = &'a dyn Fn(Evenement);
 
 fn lancer(
     mut conversation: Conversation,
@@ -171,11 +185,13 @@ fn repondre(
     let outils = gemini::outils(&outils::liste_pour(Portee::publique(true)));
     let consigne = consigne();
     loop {
-        if arret.load(Ordering::Relaxed) {
-            return Err("arrêtée".into());
-        }
+        dire(Evenement::Tour(Conversation {
+            cle: c.cle.clone(),
+            histoire: c.histoire.clone(),
+            bascule: Some(bascule.clone()),
+        }));
         let corps = gemini::corps(&consigne, &c.histoire, &outils);
-        let (modele, tour) = demander(&c.cle, bascule, &corps, dire)?;
+        let (modele, tour) = demander(&c.cle, bascule, &corps, dire, arret)?;
         c.histoire.push(tour.contenu.clone());
         if !tour.texte.trim().is_empty() {
             dire(Evenement::Texte {
@@ -230,14 +246,19 @@ fn preparer<'a>(cle: &str, bascule: &'a mut Option<Bascule>) -> Result<&'a mut B
     Ok(bascule)
 }
 
-/// **Le premier éveillé répond** — ou la bascule passe au suivant, et le dit quand il répond.
-fn demander(
+/// **Le premier éveillé répond** — ou la bascule passe au suivant, et le dit quand il répond. Arrêtée, la question ne part
+/// plus, ni à lui ni au suivant : son document est peut-être refermé (DISCUSSION-3).
+pub(crate) fn demander(
     cle: &str,
     bascule: &mut Bascule,
     corps: &str,
     dire: Dire,
+    arret: &AtomicBool,
 ) -> Result<(Modele, Tour), String> {
     loop {
+        if arret.load(Ordering::SeqCst) {
+            return Err("la question est arrêtée".into());
+        }
         let Some(i) = bascule.premier(heure()) else {
             return Err(bascule.personne(heure()));
         };
@@ -371,7 +392,7 @@ pub fn issue_de_la_ligne(ligne: &str) -> Result<Json, String> {
 }
 
 /// **L'essai** : la liste, puis le premier qui répond — chaque modèle écarté dit pourquoi.
-fn essai(c: &mut Conversation, dire: Dire) -> Result<(), String> {
+fn essai(c: &mut Conversation, dire: Dire, arret: &AtomicBool) -> Result<(), String> {
     c.bascule = None;
     let bascule = preparer(&c.cle, &mut c.bascule)?;
     dire(Evenement::Avertissement(format!(
@@ -382,7 +403,7 @@ fn essai(c: &mut Conversation, dire: Dire) -> Result<(), String> {
         "Réponds par un seul mot : bonjour.",
     )])];
     let corps = gemini::corps("Réponds en un mot.", &histoire, &Json::Liste(Vec::new()));
-    loop {
+    while !arret.load(Ordering::SeqCst) {
         let Some(i) = bascule.premier(heure()) else {
             return Err(bascule.personne(heure()));
         };
@@ -406,4 +427,5 @@ fn essai(c: &mut Conversation, dire: Dire) -> Result<(), String> {
             }
         }
     }
+    Err("l'essai est arrêté".into())
 }
