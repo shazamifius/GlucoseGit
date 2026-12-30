@@ -350,5 +350,45 @@
    "test_recents_2",
    "recents_3"
   ]
+ },
+ {
+  "nom": "P4 — « Collaborer » ne dit plus rien des gens",
+  "fichier": "crates/glucose-desktop/src/commandes/simples.rs",
+  "avant": "\"Collaborer : partager, rejoindre, IA…\"",
+  "apres": "\"Collaborer : la porte aux IA…\"",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_et_rejoindre"
+  ]
+ },
+ {
+  "nom": "P4 — le nom de « Collaborer » déborde d'un téléphone étroit",
+  "fichier": "crates/glucose-desktop/src/commandes/simples.rs",
+  "avant": "\"Collaborer : partager, rejoindre, IA…\"",
+  "apres": "\"Collaborer : partager un canevas, rejoindre celui d'un autre, ouvrir la porte aux IA publiques…\"",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_et_rejoindre"
+  ]
  }
 ]

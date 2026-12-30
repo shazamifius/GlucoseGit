@@ -371,6 +371,6 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 106] = [
     (
         Commande::Collaborer,
         "collaborer",
-        "Collaborer — la porte aux IA publiques…",
+        "Collaborer : partager, rejoindre, IA…",
     ),
 ];

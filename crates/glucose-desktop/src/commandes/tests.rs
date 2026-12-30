@@ -132,6 +132,26 @@ fn test_p4_la_palette_trouve_comme_on_cherche() {
     );
 }
 
+/// **Partager un canevas, ou rejoindre celui d'un autre, se trouve par ces mots**, et la ligne se lit en entier sur un
+/// téléphone étroit.
+#[test]
+fn test_p4_partager_et_rejoindre_trouvent_collaborer() {
+    use crate::ui::question::{placer, Question, Reponse};
+    for mot in ["rejoindre", "partager", "collab"] {
+        let premiere = trouvees_pour(mot, But::Lancer, &|_| true).first().copied();
+        assert_eq!(premiere, Some(Commande::Collaborer), "« {mot} »");
+    }
+    let app = GlucoseApp::new();
+    let nom = Commande::Collaborer.nom();
+    let question = Question {
+        choix: vec![(nom.to_string(), Reponse::Oui)],
+        ..Default::default()
+    };
+    let ecran = (360.0, 780.0);
+    let placee = placer(&question, &app.renderer.typography, ecran, 1.0);
+    assert_eq!(placee.boutons[0].1, nom);
+}
+
 /// **La palette, de bout en bout, au clavier** : `Ctrl+Maj+P` l'ouvre, « dupl » écrit dans son
 /// champ — une image peinte entre deux frappes, comme la vraie boucle —, la première réponse
 /// est « Dupliquer » avec son raccourci, et Entrée duplique la sélection.
