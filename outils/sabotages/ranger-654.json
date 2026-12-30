@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "RANGER 654 — un nœud seul range tout le tableau",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "self.ui.show_toast(RIEN_A_RANGER);",
+  "apres": "self.mettre_en_ordre(Vec::new());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ranger_654"
+  ]
+ }
+]

@@ -515,3 +515,21 @@ fn ranger_587_un_ecrit_par_rangement() {
         .ecrire();
     assert!(!lu.contains("fil rangé"), "{lu}");
 }
+
+/// **Un nœud choisi hors de toute membrane ne range pas tout le tableau** (fiche 654) : le bouton suit
+/// la loi de la commande et du menu. Rien de choisi, il range le tableau.
+#[test]
+fn ranger_654_un_noeud_hors_de_toute_membrane_ne_range_rien() {
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&board, Annotation::text("seul", 9000.0, 9000.0, "seul"));
+    app.store.clear_selection();
+    app.store.select_annotation("seul".to_string(), false);
+    let ecran = app.screen_frame(1440.0, 900.0);
+    app.apply_ui_action(crate::ui::UiAction::Ranger, ecran);
+    assert!(app.attentes.ordres.is_empty(), "rien ne se calcule");
+    app.store.clear_selection();
+    app.apply_ui_action(crate::ui::UiAction::Ranger, ecran);
+    assert_eq!(app.attentes.ordres.len(), 1, "le tableau se range");
+}

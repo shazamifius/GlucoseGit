@@ -284,15 +284,19 @@ impl GlucoseApp {
         true
     }
 
-    fn apply_ui_action(&mut self, action: UiAction, screen: ScreenFrame) {
+    pub(super) fn apply_ui_action(&mut self, action: UiAction, screen: ScreenFrame) {
         match action {
             UiAction::SelectTool(tool) => self.ui.active_tool = tool,
             UiAction::AddImages => self.pick_and_import_images(),
-            // Le bouton range toujours quelque chose : le tableau, si ce qui est choisi n'est dans aucune membrane.
-            UiAction::Ranger => {
-                let dans = self.store.a_mettre_en_ordre().unwrap_or_default();
-                self.mettre_en_ordre(dans);
-            }
+            // La loi de la commande et du menu : un nœud hors de toute membrane n'a rien à ranger, et cela
+            // se dit. Le tableau entier se rangeait alors, pour un seul nœud choisi (fiche 654).
+            UiAction::Ranger => match self.store.a_mettre_en_ordre() {
+                Some(dans) => self.mettre_en_ordre(dans),
+                None if self.store.compte_de_la_selection() > 0 => {
+                    self.ui.show_toast(RIEN_A_RANGER);
+                }
+                None => {}
+            },
             UiAction::Organize => self.dock_manager.toggle_tab(TabId::Organize),
             UiAction::ToggleTimer => self.dock_manager.toggle_tab(TabId::Pomodoro),
             UiAction::ToggleTimeMachine => self.basculer_la_machine(),
@@ -358,6 +362,9 @@ impl GlucoseApp {
 }
 
 /// La taille d'écran que les vols de caméra attendent.
+/// Ce que dit « Ranger » quand ce qui est choisi n'est dans aucune membrane.
+pub(crate) const RIEN_A_RANGER: &str = "Choisis une membrane, ou rien du tout";
+
 pub(super) fn screen_size(screen: ScreenFrame) -> ScreenSize {
     ScreenSize {
         width: f64::from(screen.width),
