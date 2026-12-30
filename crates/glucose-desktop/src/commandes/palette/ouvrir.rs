@@ -43,7 +43,8 @@ impl GlucoseApp {
         if self.ui.documents_ranges {
             return recents::ranges(&self.disque.documents);
         }
-        let connus = self.disque.recenseur.la_liste();
+        // Une liste qui n'a pas pu se lire se montre vide ; vide, elle n'apprend rien, et ne se récrit pas (🐞 499).
+        let connus = self.disque.recenseur.la_liste().unwrap_or_default();
         let voisins = connus.iter().filter_map(|c| c.chemin.parent());
         let dossiers = voisins.chain(std::iter::once(self.disque.documents.as_path()));
         let mut trouves = recents::dans_ces_dossiers(dossiers);
@@ -149,9 +150,10 @@ impl GlucoseApp {
     /// **La réponse** : retiré ou non, la liste revient.
     pub(crate) fn repondre_a_l_oubli(&mut self, chemin: &Path, oublier: bool) {
         if oublier {
-            let mut liste = self.disque.recenseur.la_liste();
-            liste.retain(|c| c.chemin != chemin);
-            self.disque.recenseur.ecrire_la_liste(&liste);
+            if let Ok(mut liste) = self.disque.recenseur.la_liste() {
+                liste.retain(|c| c.chemin != chemin);
+                self.disque.recenseur.ecrire_la_liste(&liste);
+            }
             self.disque.recents.oublier(chemin);
         }
         self.ouvrir_la_palette(super::But::Ouvrir);

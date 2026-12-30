@@ -264,3 +264,57 @@ fn internet_1_un_autre_document_garde_la_marque() {
     marques.sort_unstable();
     assert_eq!(marques, [("d-ici", false), ("de-la-bas", true)]);
 }
+
+/// **🐞 499 : une liste qui ne se lit pas ne se récrit pas.** Un dossier tient sa place, le temps d'un document ouvert : rendue,
+/// elle porte encore tout ce qu'elle portait, et les documents connus sont restés connus.
+#[test]
+fn liste_499_illisible_un_instant_elle_garde_tout() {
+    let glucose = Dossier::nouveau("liste-499-glucose");
+    let ici = Dossier::nouveau("liste-499-a");
+    let ailleurs = Dossier::nouveau("liste-499-b");
+    let (a, b) = (ici.join("a.glucose"), ailleurs.join("b.glucose"));
+    ecrire(&a, "mouille", &eau());
+    ecrire(&b, "bois", &eau());
+    let (mut r, _) = recenseur(&glucose);
+    r.connaitre(&a);
+    attendre_la_fin(&mut r);
+    let (liste, de_cote) = (glucose.join(FICHIER), glucose.join("de-cote"));
+    std::fs::rename(&liste, &de_cote).expect("de côté");
+    std::fs::create_dir(&liste).expect("illisible");
+    assert!(r.la_liste().is_err(), "elle ne se dit pas vide");
+    r.connaitre(&b);
+    r.relancer();
+    attendre_la_fin(&mut r);
+    assert_eq!(r.etat.vue(None)[0].fichiers.len(), 1, "a est resté connu");
+    std::fs::remove_dir(&liste).expect("rendue");
+    std::fs::rename(&de_cote, &liste).expect("rendue");
+    r.connaitre(&b);
+    let connus: Vec<_> = (r.la_liste().expect("lue").into_iter())
+        .map(|c| c.chemin)
+        .collect();
+    assert_eq!(connus, [b, a]);
+}
+
+/// **🐞 499 : un document qui n'a pas pu se lire se relit à la passe suivante**, même si rien n'a changé en lui.
+#[cfg(unix)]
+#[test]
+fn liste_499_une_lecture_ratee_se_refait() {
+    use std::os::unix::fs::PermissionsExt;
+    let glucose = Dossier::nouveau("relu-499-glucose");
+    let ici = Dossier::nouveau("relu-499-a");
+    let a = ici.join("a.glucose");
+    ecrire(&a, "mouille", &eau());
+    let droits = |mode| std::fs::set_permissions(&a, std::fs::Permissions::from_mode(mode));
+    droits(0o000).expect("fermé");
+    if std::fs::File::open(&a).is_ok() {
+        return; // L'administrateur lit tout : rien à éprouver.
+    }
+    let (mut r, _) = recenseur(&glucose);
+    r.connaitre(&a);
+    attendre_la_fin(&mut r);
+    assert!(r.etat.vue(None).is_empty());
+    droits(0o600).expect("rouvert");
+    r.relancer();
+    attendre_la_fin(&mut r);
+    assert_eq!(r.etat.vue(None).len(), 1, "il se relit");
+}

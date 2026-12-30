@@ -101,17 +101,17 @@ impl Recenseur {
         self.relancer();
     }
 
-    fn connus(&self) -> Vec<PathBuf> {
-        self.la_liste().into_iter().map(|c| c.chemin).collect()
-    }
-
-    /// **La liste des documents connus**, du plus récent au plus ancien, numéros compris.
-    pub fn la_liste(&self) -> Vec<Connu> {
-        self.fichier
-            .as_deref()
-            .and_then(|f| std::fs::read_to_string(f).ok())
-            .map(|texte| connus::lire(&texte))
-            .unwrap_or_default()
+    /// **La liste des documents connus**, du plus récent au plus ancien, numéros compris. Un fichier absent est une liste vide ;
+    /// un fichier qui ne se lit pas est une erreur : la prendre pour vide la ferait récrire sans ce qu'elle portait (🐞 499).
+    pub fn la_liste(&self) -> std::io::Result<Vec<Connu>> {
+        let Some(fichier) = &self.fichier else {
+            return Ok(Vec::new());
+        };
+        match std::fs::read(fichier) {
+            Ok(octets) => Ok(connus::lire(&String::from_utf8_lossy(&octets))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+            Err(e) => Err(e),
+        }
     }
 
     /// **Récrit la liste** — un document retrouvé à sa nouvelle place, un autre qu'on oublie
@@ -125,22 +125,28 @@ impl Recenseur {
         self.relancer();
     }
 
-    /// **Retient ce document**, en tête de la liste avec son numéro, et le fait lire.
+    /// **Retient ce document**, en tête de la liste avec son numéro, et le fait lire. Une liste qui ne se lit pas reste ce
+    /// qu'elle est : ce document s'y mettra à sa prochaine ouverture.
     pub fn connaitre(&mut self, chemin: &Path) {
-        let liste = connus::en_tete(self.la_liste(), Connu::numerote(chemin));
-        self.ecrire_la_liste(&liste);
+        if let Ok(liste) = self.la_liste() {
+            self.ecrire_la_liste(&connus::en_tete(liste, Connu::numerote(chemin)));
+        }
     }
 
-    /// **Demande une passe.** Elle ne bloque rien : ce qu'elle trouve arrive plus tard.
+    /// **Demande une passe.** Elle ne bloque rien : ce qu'elle trouve arrive plus tard. Sans la liste, aucune : elle dirait
+    /// partis des documents qui sont là.
     pub fn relancer(&mut self) {
         if self.fil.is_none() {
             return;
         }
+        let Ok(liste) = self.la_liste() else {
+            return;
+        };
         self.demandee += 1;
         let passe = Passe {
             rang: self.demandee,
             ouvert: self.ouvert.clone(),
-            connus: self.connus(),
+            connus: liste.into_iter().map(|c| c.chemin).collect(),
             dossiers: self.dossiers.clone(),
         };
         self.en_cours = self
@@ -253,10 +259,11 @@ fn servir(demandes: &Receiver<Passe>, arrivees: &Sender<Arrivee>, reveil: &Revei
             if vus.get(&chemin) == Some(&empreinte) {
                 continue;
             }
-            vus.insert(chemin.clone(), empreinte);
+            // Ce qui n'a pas pu se lire n'est pas vu : la passe suivante le relit (🐞 499).
             let Some(document) = lire_un_document(&chemin) else {
                 continue;
             };
+            vus.insert(chemin, empreinte);
             if arrivees.send(Arrivee::Lu(document)).is_err() {
                 return;
             }

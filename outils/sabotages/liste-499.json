@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "🐞 499 — une liste illisible passe pour vide",
+  "fichier": "crates/glucose-desktop/src/recensement.rs",
+  "avant": "            Err(e) => Err(e),\n",
+  "apres": "            Err(_) => Ok(Vec::new()),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "liste_499"
+  ]
+ },
+ {
+  "nom": "🐞 499 — un document illisible passe pour lu",
+  "fichier": "crates/glucose-desktop/src/recensement.rs",
+  "avant": "            // Ce qui n'a pas pu se lire n'est pas vu",
+  "apres": "            vus.insert(chemin.clone(), empreinte);\n            // Ce qui n'a pas pu se lire n'est pas vu",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "liste_499"
+  ]
+ }
+]
