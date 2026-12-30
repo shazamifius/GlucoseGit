@@ -119,3 +119,23 @@ fn revenir_2_les_versions_se_posent_a_la_suite_chacune_dans_sa_liste() {
         ]
     );
 }
+
+/// **Dans le doute, ma version se garde** (🐞 449) : une photo n'a pas de mots, elle n'est pas pour autant une note vidée. Croisée en
+/// entier, elle se pose à côté ; la note que j'ai vidée, non.
+#[test]
+fn revenir_449_une_photo_croisee_en_entier_se_garde() {
+    let mut s = Store::new("x");
+    let t = s.project.boards[0].id.clone();
+    s.add_image(&t, BoardImage::new("photo", 0.0, 0.0, 120.0, 90.0));
+    s.add_annotation(&t, mk_sticky("videe", " "));
+    s.add_annotation(&t, mk_sticky("ecrite", "mes mots"));
+    let ancetre = s.project.clone();
+    let mut fusion = fondre_le_document(&ancetre, &ancetre, &ancetre);
+    fusion.croises = ["photo", "videe", "ecrite"]
+        .map(|id| (id.to_string(), vec!["le tout"]))
+        .into();
+    let versions = s.ce_qui_se_pose_a_cote(&fusion, &ancetre, &ancetre);
+    let mut noms: Vec<&str> = versions.iter().map(|v| v.1.nom()).collect();
+    noms.sort_unstable();
+    assert_eq!(noms, ["ecrite", "photo"]);
+}

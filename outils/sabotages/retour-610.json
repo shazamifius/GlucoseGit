@@ -77,8 +77,23 @@
  {
   "nom": "449 — un texte vidé se pose à côté",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "perd_des_mots(&c.1) && self.dit_quelque_chose(&c.0)",
+  "avant": "perd_des_mots(&c.1) && !self.est_une_note_videe(&c.0)",
   "apres": "perd_des_mots(&c.1)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "revenir_449"
+  ]
+ },
+ {
+  "nom": "449 — une photo passe pour une note vidée",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "        notes.any(|a| !sont_neufs(&mots(a), &None))",
+  "apres": "        !notes.any(|a| sont_neufs(&mots(a), &None))",
   "cmd": [
    "cargo",
    "test",

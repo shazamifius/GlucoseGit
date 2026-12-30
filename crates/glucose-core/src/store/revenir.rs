@@ -198,8 +198,8 @@ impl Store {
         ancetre: &Project,
         la_bas: &Project,
     ) -> Vec<VersionDIci> {
-        let ecrits =
-            (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1) && self.dit_quelque_chose(&c.0));
+        let ecrits = (fusion.croises.iter())
+            .filter(|c| perd_des_mots(&c.1) && !self.est_une_note_videe(&c.0));
         let partis = sans_mots_neufs(ancetre, &self.project, la_bas);
         let noms = (fusion.conflits.iter())
             .filter(|c| !partis.contains(c.as_str()))
@@ -207,10 +207,11 @@ impl Store {
         versions_d_ici(&self.project, &noms.cloned().collect::<Vec<_>>())
     }
 
-    /// Ce nœud a-t-il des mots ici ? Vidé, sa version n'a rien à garder : posée à côté, elle serait un bloc vide (🐞 449).
-    fn dit_quelque_chose(&self, id: &str) -> bool {
+    /// Est-ce une note que j'ai vidée ? Posée à côté, sa version serait un bloc vide (🐞 449). De tout le reste, une photo ou une sorte
+    /// à venir, rien ne dit que sa version est vide : elle se garde.
+    fn est_une_note_videe(&self, id: &str) -> bool {
         let mut notes = self.project.boards.iter().filter_map(|b| b.annotation(id));
-        notes.any(|a| sont_neufs(&mots(a), &None))
+        notes.any(|a| !sont_neufs(&mots(a), &None))
     }
 
     /// **Un document qu'une version d'avant a tenu devient ce qu'elle aurait dû y lire** (🐞 385), et mes gestes restent par-dessus. Un
