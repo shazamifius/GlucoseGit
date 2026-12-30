@@ -1232,3 +1232,57 @@ fn test_miroir_1_alt_sur_le_cote_d_une_image_retournee_rogne_l_autre_cote_de_la_
         "la boite a perdu soixante"
     );
 }
+
+/// **Tirer la poignée qui mord le bouton du son ne touche pas au son** ; la toucher sans bouger le fait répondre.
+#[test]
+fn son_636_tirer_la_poignee_ne_coupe_pas_le_son() {
+    use crate::renderer::video::commandes::{touche, Touche};
+    let mut app = app();
+    app.ui.scale_factor = 3.0;
+    with_image(&mut app, "v", 0.0, 0.0, 400.0, 300.0);
+    let board = app.store.project.active_board_id.clone();
+    let img = &mut app.store.active_board_mut().expect("un tableau").images[0];
+    (img.is_video, img.src) = (true, Some("absente.mp4".into()));
+    app.store.select_image("v".into(), false);
+    render(&mut app);
+    app.renderer.magasin.basculer_la_video("absente.mp4");
+    // Le fichier n'existe pas : en échec, elle n'aurait plus de bouton, et l'épreuve ne garderait rien.
+    app.renderer.magasin.echecs.clear();
+    let vp = app.store.viewport();
+    let (x0, y0) = vp.vers_l_ecran((-200.0, 150.0));
+    let aller = |app: &mut GlucoseApp, (x, y): (f64, f64)| {
+        app.handle_cursor_moved(PhysicalPosition::new(x, y));
+    };
+    let mut points =
+        (0..60).flat_map(|i| (0..60).map(move |j| (x0 + f64::from(i), y0 - f64::from(j))));
+    let mordu = points.find(|p| {
+        aller(&mut app, *p);
+        let img = app.store.image(&board, "v").expect("la vidéo");
+        app.hovered_handle().is_some() && touche(img, *p, &vp, true) == Some(Touche::Son)
+    });
+    let mordu = mordu.expect("la poignée mord le bouton du son");
+    let son = |app: &GlucoseApp| {
+        app.renderer
+            .magasin
+            .etat_video("absente.mp4")
+            .expect("lancée")
+            .son
+    };
+    let avant = son(&app);
+    aller(&mut app, mordu);
+    app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
+    let fin = (mordu.0 - 40.0, mordu.1 + 30.0);
+    aller(&mut app, fin);
+    app.handle_mouse_up(MouseButton::Left);
+    let img = app.store.image(&board, "v").expect("la vidéo");
+    assert!(img.width > 400.0, "la poignée l'agrandit");
+    assert_eq!(
+        touche(img, fin, &vp, true),
+        Some(Touche::Son),
+        "le lâcher est sur le bouton"
+    );
+    assert_eq!(son(&app), avant, "et le son ne change pas");
+    app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
+    app.handle_mouse_up(MouseButton::Left);
+    assert_eq!(son(&app), !avant, "touchée sans bouger");
+}

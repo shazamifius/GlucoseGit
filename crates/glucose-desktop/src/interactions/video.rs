@@ -250,8 +250,12 @@ impl GlucoseApp {
         ailleurs
     }
 
-    /// **Le clic relâché touche-t-il une commande de vidéo ?** Rend `true` s'il en a actionné une.
+    /// **Le clic relâché touche-t-il une commande de vidéo ?** Rend `true` s'il en a actionné une. Tirer une poignée n'est pas un
+    /// clic : elle mord parfois le bouton du son, et le suit jusqu'au lâcher. Touchée sans bouger, elle laisse le son répondre.
     pub(crate) fn toucher_une_video(&mut self) -> bool {
+        if self.resize_session.as_ref().is_some_and(|s| s.moved) {
+            return false;
+        }
         let vp = self.store.viewport();
         let (wx, wy) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         let Some(dessus) = self.pick_candidates_at(wx, wy).into_iter().next() else {
