@@ -26,6 +26,13 @@
 //! ([`Envoi::soumettre`]) **avant** la commande de l'image qui s'en sert, dans la même soumission :
 //! la carte exécute les commandes d'une soumission dans l'ordre.
 
+use std::collections::VecDeque;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+/// **Ce que Glucose attend une carte qui ne répond plus** avant de rendre la main : ce que `wgpu` attend lui-même une image de la
+/// surface (`FRAME_TIMEOUT_MS`).
+const PATIENCE: std::time::Duration = std::time::Duration::from_secs(1);
+
 /// Où une copie vers une texture peut commencer dans un tampon : au début d'un texel, soit
 /// quatre octets pour les textures RGBA de huit bits que Glucose envoie.
 const DEBUT_D_UN_TEXEL: wgpu::BufferSize = match wgpu::BufferSize::new(4) {
@@ -40,6 +47,10 @@ pub struct Envoi {
     tapis: wgpu::util::StagingBelt,
     /// Les copies de l'image en cours, s'il y en a.
     copies: Option<wgpu::CommandEncoder>,
+    /// Ce qu'on lui a confié et qu'on ne sait pas encore fini, le plus ancien d'abord.
+    confie: VecDeque<wgpu::SubmissionIndex>,
+    /// La carte est perdue : il n'y a plus rien à en attendre.
+    perdue: bool,
 }
 
 impl Envoi {
@@ -49,7 +60,52 @@ impl Envoi {
             file: file.clone(),
             tapis: wgpu::util::StagingBelt::new(peripherique.clone(), 0),
             copies: None,
+            confie: VecDeque::new(),
+            perdue: false,
         }
+    }
+
+    /// **La carte suit-elle ?** Attend qu'il lui reste moins de `combien` travaux, et dit non si elle n'en rend aucun.
+    ///
+    /// L'acquisition d'une image borne ce qui est en vol, mais pas quand la surface la refuse : les copies partaient quand même,
+    /// et l'image suivante se redemandait aussitôt (🐞 483). Une carte qui peine en recevait toujours plus, et sur un téléphone, une
+    /// carte arrêtée arrête l'appareil. En temps normal le plus ancien est fini depuis longtemps, et rien n'attend.
+    pub fn suit(&mut self, combien: usize) -> bool {
+        self.suit_par(combien, |carte, travail| {
+            carte.poll(wgpu::PollType::Wait {
+                submission_index: Some(travail),
+                timeout: Some(PATIENCE),
+            })
+        })
+    }
+
+    /// Le même, l'attente donnée. **Une carte perdue pendant qu'on l'attend ne ferme pas Glucose** : `wgpu` ne rend pas cette perte
+    /// comme une erreur, il panique (`handle_error_fatal`, wgpu 30). Dès lors plus rien ne s'attend, et la surface dit ses refus.
+    fn suit_par(
+        &mut self,
+        combien: usize,
+        attendre: impl Fn(
+            &wgpu::Device,
+            wgpu::SubmissionIndex,
+        ) -> Result<wgpu::PollStatus, wgpu::PollError>,
+    ) -> bool {
+        // Dans un navigateur, rien n'attend la carte : il rythme les images lui-même.
+        while self.confie.len() >= combien.max(1) && !cfg!(target_arch = "wasm32") {
+            let Some(travail) = self.confie.front().cloned() else {
+                break;
+            };
+            let attente = catch_unwind(AssertUnwindSafe(|| attendre(&self.peripherique, travail)));
+            match attente {
+                Ok(Err(wgpu::PollError::Timeout)) => return false,
+                Ok(_) => drop(self.confie.pop_front()),
+                Err(_) => {
+                    crate::dire_erreur!("[Glucose] la carte graphique est perdue");
+                    self.perdue = true;
+                    self.confie.clear();
+                }
+            }
+        }
+        true
     }
 
     /// **Envoie un rectangle de texels** : `largeur × hauteur`, lus dans `source` à raison de
@@ -126,7 +182,10 @@ impl Envoi {
             copies.finish()
         });
         if copies.is_some() || image.is_some() {
-            self.file.submit(copies.into_iter().chain(image));
+            let travail = self.file.submit(copies.into_iter().chain(image));
+            if !cfg!(target_arch = "wasm32") && !self.perdue {
+                self.confie.push_back(travail);
+            }
         }
     }
 }

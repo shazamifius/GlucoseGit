@@ -163,12 +163,19 @@ fn couleur(i: u32, x: f32, y: f32, d: f32) -> vec4<f32> {
     return o * fleches[i].reglage.z;
 }
 
+// **Combien de segments lire** (🐞 483) : ce que la fleche dit, jamais plus que le tampon n'en porte — le processeur le taille a ce
+// que l'image demande (`Tampons`). Lu faux en memoire, ce compte ferait tourner la carte quatre milliards de fois par point, et
+// c'est l'appareil entier qui se fige.
+fn tours(lu: u32) -> u32 {
+    return min(lu, arrayLength(&segments));
+}
+
 @fragment
 fn fs(e: Sortie) -> @location(0) vec4<f32> {
     let x = e.position.x;
     let y = e.position.y;
     let premier = fleches[e.fleche].plage.x;
-    let combien = fleches[e.fleche].plage.y;
+    let combien = tours(fleches[e.fleche].plage.y);
     var dmin = 1.0e30;
     var plus_proche = 0xffffffffu;
     for (var k = 0u; k < combien; k = k + 1u) {

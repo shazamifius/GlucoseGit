@@ -25,10 +25,18 @@ pub enum Choix {
 
 impl Choix {
     /// Celui qui passe devant les autres à l'ouverture.
-    pub(super) fn devant(&self) -> Option<&str> {
+    pub fn devant(&self) -> Option<&str> {
         match self {
             Self::Essai(m) | Self::Garde(m) => Some(m),
             Self::Aucun | Self::Promis(_) => None,
+        }
+    }
+
+    /// Ce qu'il dit de ce moteur : le choix d'un autre n'en dit rien.
+    pub fn pour(self, moteur: &str) -> Self {
+        match &self {
+            Self::Promis(m) | Self::Essai(m) | Self::Garde(m) if m == moteur => self,
+            _ => Self::Aucun,
         }
     }
 

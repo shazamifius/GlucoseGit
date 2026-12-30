@@ -1,6 +1,14 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Mac, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.52** — sous Linux, l'image ne tremble plus sur un écran rapide ; et la porte aux IA, une fois fermée, le reste.
+**Ce qui change depuis la 2.0.4-beta.52** — sur certains téléphones, Glucose n'utilise plus le moteur graphique qui peut les figer ; sous Linux, l'image ne tremble plus sur un écran rapide ; et la porte aux IA, une fois fermée, le reste.
+
+**Les téléphones à puce graphique PowerVR**
+
+* **Glucose y dessine maintenant par OpenGL au lieu de Vulkan** (les PowerVR d'avant la série CXT). Un téléphone à puce BXM-8-256 s'est figé en entier pendant que Glucose y tournait : écran noir, vingt secondes sur le bouton pour le rallumer. Nous n'avons pas prouvé que Vulkan en est la cause. C'est une prudence, la même que celle de Flutter, qui sert à dessiner beaucoup d'applications. Rien à régler : cela se fait seul à l'ouverture, et vos documents ne changent pas.
+* **Vulkan reste possible**, dans « Réglages », après une phrase qui dit le risque. S'il n'est pas gardé, Glucose l'oublie à l'ouverture suivante.
+* **Sur tous les appareils, Glucose attend que la carte graphique ait rendu ses images avant de lui en donner d'autres.**
+* **Sur tous les appareils, deux calculs du dessin, celui des lettres et celui des flèches, ont maintenant une limite.** Un nombre mal lu dans la mémoire de la carte graphique aurait pu les faire tourner sans fin. Nous ne l'avons jamais vu arriver : c'est une protection, pas la cause trouvée.
+* **Votre téléphone se fige encore avec Glucose ?** [Dites-le-nous](https://github.com/shazamifius/GlucoseGit/discussions), avec son modèle : c'est ce qui nous manque.
 
 **L'écran**
 

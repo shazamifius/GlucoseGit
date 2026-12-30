@@ -148,10 +148,17 @@ fn bande_de(v: f32, echelle: f32, decalage: f32, derniere: u32) -> u32 {
     return u32(clamp(i32(v * echelle + decalage), 0, i32(derniere)));
 }
 
+// **Combien de courbes lire dans une bande** (🐞 483) : ce que l'en-tete dit, jamais plus que la forme n'en a — autant de bandes que
+// de courbes (BANDES-1), donc `nb` les compte — ni que le tampon n'en porte. Ces comptes se lisent en memoire : lus faux, ils
+// feraient tourner la carte quatre milliards de fois par point, et c'est l'appareil entier qui se fige.
+fn tours(lu: u32, nb: u32) -> u32 {
+    return min(min(lu, nb), arrayLength(&bandes));
+}
+
 // `le_long_d_un_rayon` : la somme et le poids, le long du rayon horizontal ou vertical.
 fn le_long_d_un_rayon(i: u32, bande: u32, point: vec2<f32>, ppu: vec2<f32>, horizontal: bool) -> vec2<f32> {
     let en_tete = primitives[i].n.z + 2u * bande;
-    let combien = bandes[en_tete];
+    let combien = tours(bandes[en_tete], select(primitives[i].nb.y, primitives[i].nb.x, horizontal));
     let ou = primitives[i].n.z + bandes[en_tete + 1u];
     let base = primitives[i].n.y;
     var somme = 0.0;

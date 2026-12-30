@@ -170,3 +170,51 @@ fn test_fleche_2_une_fleche_occupe_la_place_du_nuanceur() {
     let segments: usize = champs.iter().map(|c| c.segments.len()).sum();
     assert_eq!(ecrit.segments.len(), segments * OCTETS_SEGMENT);
 }
+
+/// 🐞 483 : **un compte de segments lu faux ne fait pas tourner la carte sans fin**, et l'image reste la même. La borne se vérifie
+/// d'abord, calculée par la carte ; la flèche qui dit quatre milliards de segments ne se dessine qu'ensuite.
+#[test]
+fn bug_483_un_compte_de_segments_faux_rend_la_main() {
+    let Some((peripherique, file)) = banc_gpu::carte() else {
+        return banc_gpu::sans_carte();
+    };
+    assert_eq!(
+        crate::present::boucles::verifier("ce nuanceur", NUANCEUR),
+        1
+    );
+    let mut droite = fleches().remove(2);
+    droite.disques = [None, None];
+    let champs = [droite];
+    let attendue = par_la_carte(&champs).expect("la carte répond");
+    let mut passe = FlechesGpu::nouvelles(&peripherique, banc_gpu::FORMAT);
+    let ecran = (TAILLE.0 as f32, TAILLE.1 as f32);
+    passe.preparer(&peripherique, &file, ecran, &champs);
+    let vaut = |expression: &str| {
+        let lie = (&passe.disposition, &passe.tampons.liaison);
+        crate::present::boucles::vaut((&peripherique, &file), NUANCEUR, lie, expression)
+    };
+    let porte = (passe.tampons.capacites[1] / OCTETS_SEGMENT) as u32;
+    assert_eq!(vaut("tours(3u)"), Some(3), "un compte juste reste le sien");
+    assert_eq!(
+        vaut("tours(0xffffffffu)"),
+        Some(porte),
+        "ce que le tampon porte"
+    );
+
+    // Sa plage : le septième `vec4`, le nombre après le premier rang.
+    let ou = 6 * 16 + 4;
+    file.write_buffer(&passe.tampons.fleches, ou, &u32::MAX.to_le_bytes());
+    assert_eq!(
+        vaut("fleches[0].plage.y"),
+        Some(u32::MAX),
+        "le compte est bien faux"
+    );
+    let cible = banc_gpu::cible(&peripherique, TAILLE);
+    let vue = cible.create_view(&Default::default());
+    let mut encodeur = peripherique.create_command_encoder(&Default::default());
+    banc_gpu::passe(&mut encodeur, &vue, wgpu::Color::BLACK, |p| passe.poser(p));
+    file.submit(Some(encodeur.finish()));
+    let image =
+        banc_gpu::relire(&peripherique, &file, &cible, TAILLE).expect("la carte rend la main");
+    assert_eq!(banc_gpu::pire_ecart(&attendue, &image), 0);
+}

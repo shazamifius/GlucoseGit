@@ -186,6 +186,18 @@ impl GlucoseApp {
         }
     }
 
+    /// **La carte a-t-elle rendu les images d'avant ?** Sinon celle-ci ne se peint pas : elle se redemande, et rien ne s'efface de ce
+    /// qui devait changer.
+    pub(super) fn la_carte_suit(&mut self) -> bool {
+        let suit = (self.presenter.as_mut()).is_none_or(|p| p.suit());
+        if !suit {
+            crate::perf::compteur("images_attendues", 1.0);
+            crate::dire!("[Glucose] la carte graphique n'a rien rendu depuis une seconde : rien de plus ne part");
+            self.sonder();
+        }
+        suit
+    }
+
     /// Met l'image a l'ecran, et note l'instant ou elle y arrive (RYTHME-1).
     ///
     /// # Pourquoi la mesure se prend ICI et nulle part ailleurs

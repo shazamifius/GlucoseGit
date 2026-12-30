@@ -63,6 +63,8 @@
 pub mod arbitre;
 pub mod banc_gpu;
 pub mod bandes;
+#[cfg(test)]
+mod boucles;
 pub mod couches;
 pub mod echelle;
 pub mod envoi;
@@ -76,6 +78,7 @@ pub mod membranes_gpu;
 pub mod monde_gpu;
 pub mod moteurs;
 pub mod passes;
+pub mod puces;
 pub mod scene_gpu;
 pub mod souvenir;
 pub mod zones_gpu;
@@ -132,6 +135,12 @@ pub trait Presenter {
     /// une autre application. Ce qui a été posé sur la carte — les photos — reste ; seule la
     /// surface part. Sans effet pour une présentation qui ne tient aucune surface du système.
     fn lacher_la_surface(&mut self) {}
+
+    /// **Peut-elle recevoir une image de plus ?** Non quand la carte n'a pas rendu les précédentes : en préparer une autre ne ferait
+    /// qu'allonger sa file.
+    fn suit(&mut self) -> bool {
+        true
+    }
 
     /// **Tient-elle une surface ?** Non entre [`Presenter::lacher_la_surface`] et
     /// [`Presenter::retrouver_la_surface`] : c'est la seule vérité de « Glucose est en

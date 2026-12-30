@@ -328,3 +328,55 @@ fn test_un_atlas_resserre_renvoie_tout() {
         "apres s'etre resserre, la carte s'ecarte de {pire} niveaux"
     );
 }
+
+/// 🐞 483 : **un compte de courbes lu faux ne fait pas tourner la carte sans fin.** Chaque en-tête de bande dit quatre milliards : la
+/// borne se vérifie d'abord, calculée par la carte, puis l'image se dessine et revient. Sur le code sans borne, la première partie
+/// tombe avant que la carte ne soit occupée pour de bon.
+#[test]
+fn bug_483_un_compte_de_courbes_faux_rend_la_main() {
+    let Some((peripherique, file)) = banc_gpu::carte() else {
+        return banc_gpu::sans_carte();
+    };
+    assert_eq!(
+        crate::present::boucles::verifier("ce nuanceur", NUANCEUR),
+        1
+    );
+    let typo = Typography::new();
+    let f = formes(vec![lettre(&typo, ('g', Face::Regular), (6.0, 24.0), 24.0)]);
+    let mut passe = FormesGpu::nouvelles(&peripherique, banc_gpu::FORMAT);
+    passe.preparer((&peripherique, &file), (32.0, 32.0), &f);
+    let vaut = |expression: &str| {
+        let lie = (&passe.disposition, &passe.liaison);
+        crate::present::boucles::vaut((&peripherique, &file), NUANCEUR, lie, expression)
+    };
+    let porte = vaut("arrayLength(&bandes)").expect("la carte répond");
+    assert_eq!(
+        vaut("tours(3u, 9u)"),
+        Some(3),
+        "un compte juste reste le sien"
+    );
+    assert_eq!(vaut("tours(0xffffffffu, 9u)"), Some(9), "ce que la forme a");
+    assert_eq!(
+        vaut("tours(0xffffffffu, 0xffffffffu)"),
+        Some(porte),
+        "ce que le tampon porte"
+    );
+    assert!(porte < 1 << 20, "{porte}");
+
+    let Genre::Courbes { source, .. } = &f.primitives[0].genre else {
+        panic!("une lettre est faite de courbes");
+    };
+    let rangee = passe.atlas.ranger(source).expect("la lettre est rangée");
+    for bande in 0..rangee.nombre_de_bandes[0] + rangee.nombre_de_bandes[1] {
+        let ou = u64::from(rangee.bandes + 2 * bande) * 4;
+        file.write_buffer(&passe.bandes.tampon, ou, &u32::MAX.to_le_bytes());
+    }
+    let cible = banc_gpu::cible(&peripherique, (32, 32));
+    let vue = cible.create_view(&Default::default());
+    let mut encodeur = peripherique.create_command_encoder(&Default::default());
+    banc_gpu::passe(&mut encodeur, &vue, wgpu::Color::BLACK, |p| {
+        passe.poser(p, 0)
+    });
+    file.submit(Some(encodeur.finish()));
+    assert!(banc_gpu::relire(&peripherique, &file, &cible, (32, 32)).is_some());
+}

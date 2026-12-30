@@ -152,8 +152,8 @@
  {
   "nom": "MOTEUR-366 — on ne revient plus d'un essai",
   "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
-  "avant": "Choix::Essai(_) if actuel == OPENGL && tout_de_suite => &[GARDER, REVENIR],",
-  "apres": "Choix::Essai(_) if actuel == OPENGL && tout_de_suite => &[GARDER],",
+  "avant": "Choix::Essai(_) if actuel == autre && tout_de_suite => &[GARDER, REVENIR],",
+  "apres": "Choix::Essai(_) if actuel == autre && tout_de_suite => &[GARDER],",
   "cmd": [
    "cargo",
    "test",
@@ -167,7 +167,7 @@
  {
   "nom": "MOTEUR-366 — OpenGL s'offre quand il dessine déjà",
   "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
-  "avant": "Choix::Aucun if actuel != OPENGL => &[ESSAYER]",
+  "avant": "Choix::Aucun if actuel != autre => &[ESSAYER]",
   "apres": "Choix::Aucun if !actuel.is_empty() => &[ESSAYER]",
   "cmd": [
    "cargo",
@@ -182,8 +182,8 @@
  {
   "nom": "MOTEUR-366 — OpenGL s'offre où il est écarté",
   "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
-  "avant": "!offerts.contains(&OPENGL) || offerts.len() < 2",
-  "apres": "offerts.len() < 2",
+  "avant": "!offerts.contains(&autre) || offerts.len() < 2 && autre == OPENGL",
+  "apres": "offerts.len() < 2 && autre == OPENGL",
   "cmd": [
    "cargo",
    "test",
@@ -197,8 +197,8 @@
  {
   "nom": "MOTEUR-366 — OpenGL s'offre seul",
   "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
-  "avant": "!offerts.contains(&OPENGL) || offerts.len() < 2",
-  "apres": "!offerts.contains(&OPENGL)",
+  "avant": "!offerts.contains(&autre) || offerts.len() < 2 && autre == OPENGL",
+  "apres": "!offerts.contains(&autre)",
   "cmd": [
    "cargo",
    "test",
@@ -212,8 +212,8 @@
  {
   "nom": "MOTEUR-366 — la ligne est là sans son bouton",
   "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
-  "avant": "        choix.extend(boutons.iter().map(|b| (mots(*b).to_string(), *b)));\n",
-  "apres": "        let _ = (&choix, mots(ESSAYER));\n",
+  "avant": "        choix.extend(boutons.iter().map(|b| (mots(*b, autre), *b)));\n",
+  "apres": "        let _ = (&choix, mots(ESSAYER, autre));\n",
   "cmd": [
    "cargo",
    "test",

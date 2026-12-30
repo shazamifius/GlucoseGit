@@ -178,6 +178,9 @@ pub(super) fn ouvrir(
         info.driver,
         info.driver_info
     );
+    if let Some(pourquoi) = crate::present::puces::refus(&info) {
+        return Err(DesktopError::WindowError(pourquoi));
+    }
     // Ce que le journal technique en dira : ses numéros, jamais son nom.
     let numeros = Carte::de(&info, plafond);
     if width.get() > plafond || height.get() > plafond {

@@ -1,0 +1,272 @@
+[
+ {
+  "nom": "483 — la série B garde Vulkan",
+  "fichier": "crates/glucose-desktop/src/present/puces.rs",
+  "avant": "const BONNES: [&str; 2] = [\"CXT\", \"DXT\"];",
+  "apres": "const BONNES: [&str; 2] = [\"BX\", \"XT\"];",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — une autre marque est refusée",
+  "fichier": "crates/glucose-desktop/src/present/puces.rs",
+  "avant": "fabricant == IMAGINATION && !BONNES",
+  "apres": "!BONNES",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — Vulkan ne s'essaie plus nulle part",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "        true => VULKAN,\n",
+  "apres": "        true => OPENGL,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — le risque ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "Choix::Aucun if autre == VULKAN => format!(",
+  "apres": "Choix::Aucun if false => format!(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — sans carte, Vulkan ne s'offre pas",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "offerts.len() < 2 && autre == OPENGL",
+  "apres": "offerts.len() < 2",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — un OpenGL gardé parle de Vulkan",
+  "fichier": "crates/glucose-desktop/src/present/echelle/choix.rs",
+  "avant": "if m == moteur => self,",
+  "apres": "if m == moteur || true => self,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — la carte reçoit sans rendre",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "while self.confie.len() >= combien.max(1) &&",
+  "apres": "while false &&",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — perdue, elle s'attend encore",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": " && !self.perdue {",
+  "apres": " {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — une carte perdue ferme Glucose",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "catch_unwind(AssertUnwindSafe(|| attendre(&self.peripherique, travail)))",
+  "apres": "Ok::<_, ()>(attendre(&self.peripherique, travail))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — ses travaux ne se comptent pas",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "                self.confie.push_back(travail);\n",
+  "apres": "                drop(travail);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — l'image se peint quand même",
+  "fichier": "crates/glucose-desktop/src/app.rs",
+  "avant": "self.en_arriere_plan() || !self.la_carte_suit()",
+  "apres": "self.en_arriere_plan()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — elle ne se redemande pas",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "rien de plus ne part\");\n            self.sonder();",
+  "apres": "rien de plus ne part\");",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — les courbes se lisent sans borne",
+  "fichier": "crates/glucose-desktop/src/present/formes_gpu/formes.wgsl",
+  "avant": "let combien = tours(bandes[en_tete], select(primitives[i].nb.y, primitives[i].nb.x, horizontal));",
+  "apres": "let combien = bandes[en_tete];",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — la forme ne borne pas ses courbes",
+  "fichier": "crates/glucose-desktop/src/present/formes_gpu/formes.wgsl",
+  "avant": "min(min(lu, nb), arrayLength(&bandes))",
+  "apres": "min(lu, arrayLength(&bandes))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — le tampon ne borne pas les courbes",
+  "fichier": "crates/glucose-desktop/src/present/formes_gpu/formes.wgsl",
+  "avant": "min(min(lu, nb), arrayLength(&bandes))",
+  "apres": "min(lu, nb)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — les segments se lisent sans borne",
+  "fichier": "crates/glucose-desktop/src/present/fleches_gpu/fleches.wgsl",
+  "avant": "let combien = tours(fleches[e.fleche].plage.y);",
+  "apres": "let combien = fleches[e.fleche].plage.y;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — le tampon ne borne pas les segments",
+  "fichier": "crates/glucose-desktop/src/present/fleches_gpu/fleches.wgsl",
+  "avant": "return min(lu, arrayLength(&segments));",
+  "apres": "return lu;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ },
+ {
+  "nom": "483 — Vulkan prend la fenêtre du processeur",
+  "fichier": "crates/glucose-desktop/src/app/moteur_reglage.rs",
+  "avant": "!cfg!(windows) && actuel != moteurs::PROCESSEUR",
+  "apres": "!cfg!(windows)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_483"
+  ]
+ }
+]

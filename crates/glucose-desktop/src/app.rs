@@ -474,7 +474,7 @@ impl GlucoseApp {
         // `sync_window_title` ne touche la fenêtre que lorsque le titre change vraiment.
         self.sync_window_title();
         // Sans surface, Glucose est derrière une autre application (VIE-1) : rien à dessiner.
-        if self.en_arriere_plan() {
+        if self.en_arriere_plan() || !self.la_carte_suit() {
             return;
         }
         if let Some(window) = self.window.clone() {

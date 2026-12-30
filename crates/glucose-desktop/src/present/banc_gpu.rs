@@ -76,8 +76,16 @@ fn ouvrir_une_carte() -> Option<(wgpu::Device, wgpu::Queue)> {
                 compatible_surface: None,
                 ..Default::default()
             }))
+            .inspect_err(|e| crate::dire_erreur!("{moteurs:?} : {e}"))
             .ok()?;
-        pollster::block_on(adaptateur.request_device(&wgpu::DeviceDescriptor::default())).ok()
+        // Les limites de la carte, celles que Glucose demande.
+        let demande = wgpu::DeviceDescriptor {
+            required_limits: adaptateur.limits(),
+            ..Default::default()
+        };
+        pollster::block_on(adaptateur.request_device(&demande))
+            .inspect_err(|e| crate::dire_erreur!("{moteurs:?} : {e}"))
+            .ok()
     })
 }
 

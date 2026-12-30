@@ -409,6 +409,11 @@ impl Presenter for GpuPresenter {
         self.lacher();
     }
 
+    fn suit(&mut self) -> bool {
+        self.envoi
+            .suit(self.config.desired_maximum_frame_latency.max(1) as usize + 1)
+    }
+
     fn a_sa_surface(&self) -> bool {
         self.surface.is_some()
     }

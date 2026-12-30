@@ -60,6 +60,50 @@ impl crate::present::Presenter for Rend {
     }
 }
 
+/// Une présentation dont la carte ne rend plus rien, ou suit.
+struct Peine(bool);
+
+impl crate::present::Presenter for Peine {
+    fn resize(
+        &mut self,
+        _: std::num::NonZeroU32,
+        _: std::num::NonZeroU32,
+    ) -> crate::error::DesktopResult<()> {
+        Ok(())
+    }
+    fn present(
+        &mut self,
+        _: &tiny_skia::Pixmap,
+    ) -> crate::error::DesktopResult<crate::present::Issue> {
+        Ok(crate::present::Issue::Presentee)
+    }
+    fn suit(&mut self) -> bool {
+        self.0
+    }
+    fn nom(&self) -> &'static str {
+        "peine"
+    }
+}
+
+/// 🐞 483 : tant que la carte n'a rien rendu, aucune image ne se peint, et la suivante se redemande ; elle repart, tout repart.
+#[test]
+fn bug_483_une_carte_qui_ne_rend_rien_ne_recoit_rien() {
+    let mut app = GlucoseApp::new();
+    for suit in [false, true] {
+        app.sonde_demandee.set(false);
+        app.presenter = Some(Box::new(Peine(suit)));
+        assert_eq!(app.la_carte_suit(), suit);
+        assert_eq!(app.sonde_demandee.get(), !suit, "redemandée");
+    }
+    app.presenter = None;
+    assert!(app.la_carte_suit(), "sans présentation, rien à attendre");
+    // Aucune épreuve n'a de fenêtre : l'ordre se lit dans le code. L'image s'arrête avant de prendre ce qui devait changer.
+    let source = include_str!("../../app.rs");
+    let garde = source.find("!self.la_carte_suit()").expect("la garde");
+    let prise = source.find("self.prendre_l_echeance()").expect("la prise");
+    assert!(garde < prise);
+}
+
 /// Une sonde qui date ses envois et en rend les verdicts quand on les lui demande.
 #[derive(Default, Clone)]
 struct Compte(std::sync::Arc<std::sync::Mutex<(Vec<u64>, Vec<crate::chronique::ecran::Retour>)>>);

@@ -34,6 +34,9 @@ pub const MOTEURS: [(wgpu::Backends, &str); 4] = [
     (wgpu::Backends::GL, "gl"),
 ];
 
+/// Sans moteur ni carte, Glucose dessine lui-même.
+pub const PROCESSEUR: &str = "processeur";
+
 /// Son nom pour un humain.
 pub fn en_clair(nom: &str) -> &str {
     match nom {
@@ -41,6 +44,7 @@ pub fn en_clair(nom: &str) -> &str {
         "metal" => "Metal",
         "dx12" => "Direct3D 12",
         "gl" => "OpenGL",
+        PROCESSEUR => "le processeur",
         autre => autre,
     }
 }

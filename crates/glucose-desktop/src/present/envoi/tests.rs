@@ -113,3 +113,54 @@ fn test_envoi_2_l_image_de_la_meme_soumission_voit_ce_qui_vient_d_etre_envoye() 
         "une image sans envoi part aussi"
     );
 }
+
+/// 🐞 483 : ce qu'on confie n'attend jamais plus de `combien` travaux. Des copies lourdes, envoyées sans attendre, s'empileraient.
+#[test]
+fn bug_483_la_carte_ne_recoit_jamais_plus_qu_elle_ne_rend() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    let Some((peripherique, file)) = banc_gpu::carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let taille = (2048, 2048);
+    let cible = texture(&peripherique, taille);
+    let octets = motif(taille, 1);
+    let mut envoi = Envoi::nouveau(&peripherique, &file);
+    let fini = Arc::new(AtomicUsize::new(0));
+    for tour in 1..=12 {
+        assert!(envoi.suit(3), "une carte qui marche rend ses travaux");
+        let en_vol = tour - 1 - fini.load(Ordering::SeqCst);
+        assert!(en_vol < 3, "tour {tour} : {en_vol} travaux en vol");
+        envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+        envoi.soumettre(None);
+        let fini = Arc::clone(&fini);
+        file.on_submitted_work_done(move || {
+            fini.fetch_add(1, Ordering::SeqCst);
+        });
+    }
+}
+
+/// 🐞 483 : une carte perdue pendant l'attente (`wgpu` panique alors) ne ferme pas Glucose, et ne s'attend plus.
+#[test]
+fn bug_483_une_carte_perdue_ne_ferme_pas_glucose() {
+    let Some((peripherique, file)) = banc_gpu::carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let taille = (16, 16);
+    let cible = texture(&peripherique, taille);
+    let octets = motif(taille, 1);
+    let mut envoi = Envoi::nouveau(&peripherique, &file);
+    let demandes = std::cell::Cell::new(0);
+    for tour in 0..6 {
+        let suit = envoi.suit_par(2, |_, _| {
+            demandes.set(demandes.get() + 1);
+            panic!("Parent device is lost")
+        });
+        assert!(suit, "tour {tour}");
+        envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+        envoi.soumettre(None);
+    }
+    assert_eq!(demandes.get(), 1, "perdue, elle ne s'attend plus");
+}
