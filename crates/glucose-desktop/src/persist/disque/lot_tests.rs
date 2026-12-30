@@ -181,6 +181,40 @@ fn test_lot_coller_avant_la_fin_de_la_copie_attend_son_tour() {
     );
 }
 
+/// **🐞 502 : couper ne retire que ce que le lot porte.** Un dossier choisi avec les nœuds, ou choisi pendant que la copie se
+/// prépare, reste avec tout son tableau, reste choisi, et se dit.
+#[test]
+fn bug_502_couper_ne_retire_pas_un_dossier() {
+    for apres in [false, true] {
+        let d = dossier(&format!("lot-dossier-{apres}"));
+        let mut app = application(&d);
+        scene(&mut app, &d);
+        let b = app.store.project.active_board_id.clone();
+        let mut vide = glucose_core::types::CanvasFolder::new("d", "dossier", "");
+        vide.x = 900.0;
+        let dedans = Annotation::text("dedans", 0.0, 0.0, "au fond");
+        app.store.create_folder_with_content(&b, vide, vec![dedans]);
+        tout_selectionner(&mut app);
+        let choisi: glucose_core::store::choix::Choix = vec!["d".to_string()].into();
+        app.store.selected_folder_ids = if apres {
+            Vec::new().into()
+        } else {
+            choisi.clone()
+        };
+        app.copy_selection(true);
+        app.store.selected_folder_ids = choisi;
+        app.suivre_les_echanges(true);
+        let ici = &app.store.project.boards;
+        assert!(ici[0].images.is_empty() && ici[0].annotations.is_empty());
+        assert_eq!(ici[0].folders.len(), 1, "le dossier reste");
+        let au_fond = ici.iter().flat_map(|b| &b.annotations);
+        assert_eq!(au_fond.map(Annotation::id).collect::<Vec<_>>(), ["dedans"]);
+        assert!(app.store.selected_folder_ids.contains("d"));
+        let dit = app.ui.toast_message().unwrap_or_default().to_string();
+        assert_eq!(dit.contains("Le dossier choisi reste ici"), !apres, "{dit}");
+    }
+}
+
 /// **Un échec du presse-papiers ne retire rien** : couper sans avoir copié perdrait la sélection.
 #[test]
 fn test_lot_une_coupe_qui_echoue_ne_retire_rien() {

@@ -377,6 +377,24 @@ fn partager_4_couper_dans_un_rideau_montre_copie_et_dit_que_rien_ne_part() {
     assert_eq!(couper(&mut app), ("1 nœud coupé".into(), 0));
 }
 
+/// **🐞 502 : la membrane qui porte mon rideau ne se coupe pas**, parce que le lot n'emporterait pas ce qu'il cache.
+#[test]
+fn bug_502_couper_une_membrane_garde_son_rideau() {
+    let mut app = dans_mon_rideau(false);
+    let t = ici(&app);
+    let main = app.store.project.boards[0].id.clone();
+    app.store.set_active_board_id(&main);
+    app.store.set_selected_annotation_ids(vec!["M".into()]);
+    app.copy_selection(true);
+    app.copie_prise_pour_l_epreuve();
+    let dit = dit_a_la_fin_du_tour(&mut app);
+    assert!(
+        dit.contains("Rien n'est retiré : une membrane choisie porte un rideau"),
+        "{dit}"
+    );
+    assert!(app.store.board(&t).is_some(), "son rideau est là");
+}
+
 /// **Repris pendant qu'on y est**, on sort du rideau et on lit pourquoi, une fois.
 #[test]
 fn partager_4_un_rideau_repris_dit_pourquoi_il_s_en_va() {

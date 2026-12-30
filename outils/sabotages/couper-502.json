@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "🐞 502 — le dossier choisi part avec la coupe",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "let dossiers = std::mem::take(&mut self.store.selected_folder_ids);",
+  "apres": "let dossiers = self.store.selected_folder_ids.clone();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_502"
+  ]
+ },
+ {
+  "nom": "🐞 502 — le dossier resté n'est plus choisi",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "            self.store.selected_folder_ids = dossiers;\n",
+  "apres": "            drop(dossiers);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_502"
+  ]
+ },
+ {
+  "nom": "🐞 502 — le dossier resté ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "        if copie.dossiers > 0 {\n",
+  "apres": "        if false {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_502"
+  ]
+ },
+ {
+  "nom": "🐞 502 — la membrane part avec son rideau",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "(self.store.rideaux_d_ici_emportes(board, notes) > 0).then",
+  "apres": "(false && self.store.rideaux_d_ici_emportes(board, notes) > 0).then",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_502"
+  ]
+ }
+]

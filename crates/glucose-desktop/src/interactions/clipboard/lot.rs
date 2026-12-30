@@ -114,6 +114,8 @@ struct Copie {
     compte: usize,
     /// Couper : ce qu'il faudra retirer, **une fois** le lot dans le presse-papiers.
     a_retirer: Option<(String, Vec<String>, Vec<String>)>,
+    /// Combien de dossiers étaient choisis avec : un lot n'en porte pas (🐞 502).
+    dossiers: usize,
 }
 
 /// La sélection prête à partir : voir [`GlucoseApp::preparer_le_depart`].
@@ -183,6 +185,7 @@ impl GlucoseApp {
             recu,
             compte,
             a_retirer: couper.then_some((board, images, annotations)),
+            dossiers: self.store.selected_folder_ids.len(),
         });
     }
 
@@ -332,14 +335,20 @@ impl GlucoseApp {
         if let Some(raison) = &reste {
             dit = format!("{dit}. Rien n'est retiré : {raison}");
         }
+        if copie.dossiers > 0 {
+            dit = format!("{dit}. {}", dire_les_dossiers(copie.dossiers));
+        }
         match (prise, reste) {
-            (Prise::Entiere, None) => self.ui.show_toast(dit),
+            (Prise::Entiere, None) if copie.dossiers == 0 => self.ui.show_toast(dit),
             _ => self.ui.show_toast_a_lire(dit),
         }
         if let Some((board, images, annotations)) = coupe {
             self.store.set_selected_image_ids(images.clone());
             self.store.set_selected_annotation_ids(annotations.clone());
+            // Couper ne retire que ce que le lot porte : un dossier choisi, avant ou depuis, reste, et reste choisi (🐞 502).
+            let dossiers = std::mem::take(&mut self.store.selected_folder_ids);
             self.store.delete_selected(board);
+            self.store.selected_folder_ids = dossiers;
         }
         self.sonder();
     }
@@ -355,8 +364,12 @@ impl GlucoseApp {
         if self.store.reprise_demandee(board) {
             return Some("ce rideau attend d'être repris".into());
         }
-        (self.store.rideaux_emportes(board, notes).0 > 0).then(|| {
-            "un autre de tes appareils a ouvert un rideau dans cette membrane ; pour l'en retirer, supprime-la".into()
+        if self.store.rideaux_emportes(board, notes).0 > 0 {
+            return Some("un autre de tes appareils a ouvert un rideau dans cette membrane ; pour l'en retirer, supprime-la".into());
+        }
+        // Le rideau d'une membrane ne voyage pas dans un lot : la retirer l'emporterait sans que coller le rende (🐞 502).
+        (self.store.rideaux_d_ici_emportes(board, notes) > 0).then(|| {
+            "une membrane choisie porte un rideau, qu'une copie n'emporte pas ; pour la retirer, supprime-la".into()
         })
     }
 
@@ -512,6 +525,14 @@ fn dire_la_copie(compte: usize, coupe: bool, prise: Prise) -> String {
         Prise::SansTexte => format!(
             "{dit} : à coller dans Glucose. Le texte est trop long pour les autres applications."
         ),
+    }
+}
+
+/// Ce que devient un dossier choisi avec ce qui se copie ou se coupe.
+fn dire_les_dossiers(n: usize) -> &'static str {
+    match n {
+        1 => "Le dossier choisi reste ici : une copie n'en porte pas",
+        _ => "Les dossiers choisis restent ici : une copie n'en porte pas",
     }
 }
 
