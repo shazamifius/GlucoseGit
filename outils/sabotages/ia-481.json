@@ -1,0 +1,102 @@
+[
+ {
+  "nom": "481 — un appel mesure sur le fil de l'image",
+  "fichier": "crates/glucose-desktop/src/renderer/card/memoire/a_part.rs",
+  "avant": "self.a_part.inscrit.set(tour < 2);",
+  "apres": "self.a_part.inscrit.set(false);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_481"
+  ]
+ },
+ {
+  "nom": "481 — le premier texte inconnu arrête la liste",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": "                .collect::<Vec<_>>()\n                .into_iter()\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_481"
+  ]
+ },
+ {
+  "nom": "481 — un geste à remesurer s'écrit quand même",
+  "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
+  "avant": "if mesure.2.il_en_manque() {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_481"
+  ]
+ },
+ {
+  "nom": "481 — l'appel arrêté ne peut plus s'abandonner",
+  "fichier": "crates/glucose-desktop/src/agents/sort.rs",
+  "avant": "        self.etat.store(ATTEND, Ordering::SeqCst);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_481"
+  ]
+ },
+ {
+  "nom": "481 — ce qu'il vient d'apprendre s'oublie avant de servir",
+  "fichier": "crates/glucose-desktop/src/renderer/card/memoire/a_part.rs",
+  "avant": "if !self.a_part.rejoue.get() {",
+  "apres": "if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_481"
+  ]
+ }
+]

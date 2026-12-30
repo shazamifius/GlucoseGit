@@ -110,7 +110,7 @@ impl GlucoseApp {
             str::to_string,
         );
         // Ce qu'il lit d'un texte, et ce qu'une pose évite, est ce que l'humain voit (🐞 203).
-        self.poser_les_hauteurs_montrees(&board);
+        self.poser_les_hauteurs_montrees(&board)?;
         if !super::outils::lit_seulement(nom) {
             self.poser_ce_qui_est_ecrit();
         }

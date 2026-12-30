@@ -8,7 +8,6 @@ use super::etabli::Etabli;
 use super::{partir, pose, Args};
 use crate::agents::json::Json;
 use crate::interactions::repondre::poser_une_reponse;
-use crate::renderer::card::text_card_fit_height;
 use glucose_core::types::{Annotation, DEFAULT_TEXT_CARD_WIDTH};
 
 impl Etabli<'_> {
@@ -21,8 +20,7 @@ impl Etabli<'_> {
             .taille("largeur")?
             .or(avant.map(|b| b.width))
             .unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
-        let (typo, math, _) = self.polices;
-        let hauteur = text_card_fit_height(typo, math, texte, largeur);
+        let hauteur = self.mesurer(texte, largeur)?;
         let boite = self
             .store
             .geste_d_agent(|s| {

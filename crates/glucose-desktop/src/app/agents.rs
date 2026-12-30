@@ -31,6 +31,7 @@ use crate::ui::question::{Question, Reponse, Suite};
 use std::collections::{HashMap, VecDeque};
 
 mod attente;
+pub(crate) mod mesurer;
 mod portee;
 use attente::*;
 
@@ -54,6 +55,8 @@ pub struct Agents {
     /// épreuve qui n'en pose pas ne lit ni n'écrit jamais le dossier de l'utilisateur.
     pub(crate) toujours: crate::agents::toujours::Toujours,
     attente: VecDeque<Demande>,
+    /// Ce qu'un fil mesure pour le premier d'entre eux (🐞 481).
+    pub(crate) mesures: mesurer::Mesures,
     /// **La discussion avec une IA gratuite** : la question en route, s'il y en a une…
     pub(crate) discussion: Option<crate::ia::discussion::EnRoute>,
     /// … ou la conversation au repos, qui garde son histoire et ce que la bascule a appris.
@@ -275,7 +278,7 @@ impl GlucoseApp {
         }
         // Celui qui l'attendait est parti : rien ne se fera à son insu (🐞 437).
         agents.attente.retain(|d| d.sort.attendu());
-        loop {
+        while self.les_mesures_sont_la() {
             let agents = &self.lancement.agents;
             let toujours = agents.toujours.vaut(&self.store.identite);
             match agents.prochaine(self.store.in_live_edit(), toujours) {
@@ -362,8 +365,10 @@ impl GlucoseApp {
         let Some(d) = self.servir_a_part(d) else {
             return;
         };
-        let issue = self.executer_dans_sa_portee(&d.appel);
-        repondre(d, issue);
+        let joue = self.jouer_ou_mesurer(d, |app, d| app.executer_dans_sa_portee(&d.appel));
+        if let Some((d, issue)) = joue {
+            repondre(d, issue);
+        }
     }
 
     /// **Sa réponse** : oui ou non vaut jusqu'à la fermeture ; « Toujours, dans ce document »

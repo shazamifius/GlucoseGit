@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 mod abandon;
 mod derriere_une_copie;
+mod mesurer_481;
 mod passage;
 
 /// Une application dont la boîte reçoit ce qu'une épreuve y dépose.

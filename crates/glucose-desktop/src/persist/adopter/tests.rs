@@ -147,7 +147,7 @@ fn test_206_l_ouverture_mesure_chaque_texte_une_seule_fois() {
         .map(|b| b.id.clone())
         .collect();
     for b in &tableaux {
-        app.poser_les_hauteurs_montrees(b);
+        app.poser_les_hauteurs_montrees(b).expect("mesurées");
     }
     assert_eq!(mesures(&app), 0, "le premier ordre d'un agent");
     app.renderer.projet_tel_que_montre(&app.store.project);

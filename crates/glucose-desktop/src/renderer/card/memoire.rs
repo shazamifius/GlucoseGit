@@ -35,6 +35,9 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
+mod a_part;
+pub use a_part::{AMesurer, Mesuree};
+
 /// Une mise en page retenue, et la dernière image qui l'a demandée.
 struct Entree {
     mise_en_page: Rc<TextLayout>,
@@ -53,6 +56,8 @@ pub struct MisesEnPage {
     image: Cell<u64>,
     /// La hauteur que demande chaque texte, par nœud : elle survit aux images ([`Self::besoin`]).
     besoins: RefCell<HashMap<Box<str>, Besoin>>,
+    /// Ce qu'un appel d'agent demande à mesurer sur un fil, et ce que ce fil a rendu (🐞 481).
+    a_part: a_part::APart,
     /// Combien de fois un texte s'est vraiment mesuré ([`Self::besoin`]).
     #[cfg(test)]
     pub mesures: Cell<usize>,
@@ -65,6 +70,15 @@ struct Besoin {
     texte: u64,
     largeur: u64,
     hauteur: f64,
+}
+
+/// Un texte et sa largeur au bit près : à quoi une hauteur se reconnaît.
+type Cle = (u64, u64);
+
+fn cle_de(texte: &str, largeur: f64) -> Cle {
+    let mut h = std::hash::DefaultHasher::new();
+    texte.hash(&mut h);
+    (h.finish(), largeur.to_bits())
 }
 
 impl MisesEnPage {
@@ -124,19 +138,16 @@ impl MisesEnPage {
         texte: &str,
         largeur: f64,
     ) -> f64 {
-        let empreinte = {
-            let mut h = std::hash::DefaultHasher::new();
-            texte.hash(&mut h);
-            h.finish()
-        };
-        let cle = (empreinte, largeur.to_bits());
+        let cle = cle_de(texte, largeur);
         let connu = self.besoins.borrow().get(id).copied();
         if let Some(b) = connu.filter(|b| (b.texte, b.largeur) == cle) {
             return b.hauteur;
         }
-        #[cfg(test)]
-        self.mesures.set(self.mesures.get() + 1);
-        let hauteur = super::text_card_fit_height(typographie, math, texte, largeur);
+        let Some(hauteur) = self.apprise_ou_mesuree((typographie, math), cle, texte, largeur)
+        else {
+            // L'appel qui le demandait s'arrête là, et se rejoue une fois ce texte mesuré.
+            return largeur;
+        };
         let besoin = Besoin {
             texte: cle.0,
             largeur: cle.1,

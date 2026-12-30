@@ -192,7 +192,7 @@ fn test_un_document_tauri_s_ajoute_mesure_et_scelle() {
     );
     // Mesurée sous son nom d'ici : le premier ordre d'un agent ne la remesure pas (🐞 206).
     app.renderer.mises_en_page.mesures.set(0);
-    app.poser_les_hauteurs_montrees(&id);
+    app.poser_les_hauteurs_montrees(&id).expect("mesurées");
     assert_eq!(app.renderer.mises_en_page.mesures.get(), 0, "remesurée");
 }
 

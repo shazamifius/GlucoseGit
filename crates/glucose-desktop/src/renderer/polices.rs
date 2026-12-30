@@ -12,6 +12,14 @@ pub struct PolicesDuRendu {
 }
 
 impl PolicesDuRendu {
+    /// De quoi mesurer un texte, sans le reste d'un rendu.
+    pub(super) fn de_quoi_mesurer(self) -> (Typography, math::MathRenderer) {
+        (
+            Typography::avec_les_polices(self.typographie),
+            math::MathRenderer::avec_les_fontes(self.formules),
+        )
+    }
+
     /// Ce sont les mêmes polices (texte et formules), pas deux lectures.
     pub fn sont_les_memes(&self, autres: &Self) -> bool {
         self.typographie.sont_les_memes(&autres.typographie)

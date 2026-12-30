@@ -24,6 +24,10 @@ impl GlucoseApp {
         let portee = std::mem::replace(&mut self.lancement.agents.portee, appel.portee);
         let issue = self.signer_du_nom_de(&appel.client, geste);
         self.lancement.agents.portee = portee;
+        // Il se rejouera (🐞 481) : ce que l'IA doit apprendre l'attend.
+        if self.renderer.mises_en_page.il_en_manque() {
+            return issue;
+        }
         // L'IA qui touche au rideau d'un autre l'apprend, au lieu d'un succès dont rien ne resterait.
         if let Some(qui) = self.store.rideau_refuse.take() {
             return Err(format!("rien n'a changé : {}", self.seul_y_ecrit(&qui)));

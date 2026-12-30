@@ -131,10 +131,14 @@ impl GlucoseApp {
         }
         let cle = d.cle.clone();
         let encore = |app: &Self| app.l_acces_de(cle.as_deref());
-        let issue = self.signer_du_nom_de(&d.appel.client, |app| {
-            app.executer_dans_un_enclos(&acces, &encore, &d.appel.nom, &d.appel.arguments)
+        let joue = self.jouer_ou_mesurer(d, |app, d| {
+            app.signer_du_nom_de(&d.appel.client, |app| {
+                app.executer_dans_un_enclos(&acces, &encore, &d.appel.nom, &d.appel.arguments)
+            })
         });
-        rendre(d, issue);
+        if let Some((d, issue)) = joue {
+            rendre(d, issue);
+        }
     }
 
     /// **Le document a changé de fichier sous la main de Glucose** : allégé, nommé, renommé. Ses accès le

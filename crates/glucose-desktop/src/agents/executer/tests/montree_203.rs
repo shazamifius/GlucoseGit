@@ -131,7 +131,7 @@ fn mesure_203_le_cout_par_ordre() {
             app.renderer.mises_en_page.nouvelle_image();
             app.renderer.mises_en_page.nouvelle_image();
             let d = std::time::Instant::now();
-            app.poser_les_hauteurs_montrees(&b);
+            app.poser_les_hauteurs_montrees(&b).expect("mesurées");
             d.elapsed().as_secs_f64() * 1e3
         })
         .collect();

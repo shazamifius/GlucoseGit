@@ -282,8 +282,8 @@
  {
   "nom": "DEPLACER-3 — un texte garde la hauteur de sa largeur d’avant",
   "fichier": "crates/glucose-desktop/src/agents/executer/poser.rs",
-  "avant": "text_card_fit_height(self.polices.0, self.polices.1, &texte, l),",
-  "apres": "la.height + 0.0 * texte.len() as f64,",
+  "avant": "Some((l, self.mesurer(&texte, l)?)),",
+  "apres": "Some((l, la.height + 0.0 * texte.len() as f64)),",
   "cmd": [
    "cargo",
    "test",

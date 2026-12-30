@@ -42,8 +42,8 @@
  {
   "nom": "203 — le bureau ne pose plus les hauteurs",
   "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-  "avant": "        self.poser_les_hauteurs_montrees(&board);",
-  "apres": "        self.poser_les_hauteurs_montrees(\"\");",
+  "avant": "        self.poser_les_hauteurs_montrees(&board)?;",
+  "apres": "        self.poser_les_hauteurs_montrees(\"\")?;",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -82,8 +82,8 @@
  {
   "nom": "203 — la hauteur retenue ignore le texte",
   "fichier": "crates/glucose-desktop/src/renderer/card/memoire.rs",
-  "avant": "            texte.hash(&mut h);",
-  "apres": "            id.hash(&mut h);",
+  "avant": "        let cle = cle_de(texte, largeur);",
+  "apres": "        let cle = cle_de(id, largeur);",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -102,8 +102,8 @@
  {
   "nom": "203 — la hauteur retenue ignore la largeur",
   "fichier": "crates/glucose-desktop/src/renderer/card/memoire.rs",
-  "avant": "        let cle = (empreinte, largeur.to_bits());",
-  "apres": "        let cle = (empreinte, 0);",
+  "avant": "(h.finish(), largeur.to_bits())",
+  "apres": "(h.finish(), 0 * largeur.to_bits())",
   "cmd": [
    "bash",
    "outils/borne.sh",

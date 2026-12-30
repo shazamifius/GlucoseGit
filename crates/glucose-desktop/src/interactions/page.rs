@@ -76,6 +76,11 @@ impl Mise {
         largeur: f64,
     ) -> Self {
         let hauteur_texte = text_card_fit_height(typographie, math, &page.legende, largeur);
+        Self::avec(hauteur_texte, page, largeur)
+    }
+
+    /// La même, la légende déjà mesurée.
+    pub(crate) fn avec(hauteur_texte: f64, page: &Page<'_>, largeur: f64) -> Self {
         let (hauteur_photo, ecart) = page
             .image
             .as_ref()

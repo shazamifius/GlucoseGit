@@ -43,7 +43,7 @@ impl Etabli<'_> {
             legende: legende_d_une_page(a.texte("titre"), adresse, a.texte("texte")),
             image: capture,
         };
-        let mise = Mise::de((self.polices.0, self.polices.1), &page, largeur);
+        let mise = Mise::avec(self.mesurer(&page.legende, largeur)?, &page, largeur);
         let avant = self.boite_d_une_page(board, &id);
         let (dans, demandee) = (self.maison(a, avant.is_none()), demandee(a)?);
         let (boite, libre) = self

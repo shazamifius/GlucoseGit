@@ -37,6 +37,8 @@ pub struct Sort {
     etat: Arc<AtomicU8>,
     /// La connexion par où sa réponse devait partir est coupée ; toutes ses demandes la partagent.
     coupee: Arc<AtomicBool>,
+    /// Combien de fois il s'est arrêté pour attendre une mesure (🐞 481).
+    tours: u8,
 }
 
 impl Sort {
@@ -45,12 +47,25 @@ impl Sort {
         Self {
             etat: Arc::default(),
             coupee: Arc::clone(coupee),
+            tours: 0,
         }
     }
 
     /// **La boucle le prend** ; faux : plus personne ne l'attend, il ne se fait pas.
     pub fn commencer(&self) -> bool {
         self.attendu() && self.passer(COMMENCE)
+    }
+
+    /// Combien de fois il s'est déjà arrêté.
+    pub fn tours(&self) -> u8 {
+        self.tours
+    }
+
+    /// **Il s'arrête sans avoir rien fait**, et reprend sa place dans la file : celui qui l'attend peut
+    /// de nouveau l'abandonner, et saura que rien n'est fait.
+    pub fn s_arreter(&mut self) {
+        self.tours += 1;
+        self.etat.store(ATTEND, Ordering::SeqCst);
     }
 
     /// Quelqu'un attend-il encore sa réponse ?

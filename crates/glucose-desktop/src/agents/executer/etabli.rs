@@ -10,6 +10,7 @@
 
 use super::Args;
 use crate::agents::json::Json;
+use crate::agents::montrees::A_MESURER;
 use crate::renderer::card::MisesEnPage;
 use crate::renderer::math::MathRenderer;
 use crate::renderer::sens::SensDesTextes;
@@ -144,14 +145,23 @@ impl<'a> Etabli<'a> {
     }
 
     /// La boîte de ce texte, s'il est plus long que sa page et y défile.
-    pub(super) fn page_qui_defile(&self, board: &str, id: &str) -> Option<Rect> {
-        let Annotation::Text { text, .. } = self.store.project.annotation(board, id)? else {
-            return None;
+    pub(super) fn page_qui_defile(&self, board: &str, id: &str) -> Result<Option<Rect>, String> {
+        let noeud = self.store.project.annotation(board, id);
+        let (Some(Annotation::Text { text, .. }), Some(boite)) =
+            (noeud, self.boite_existante(board, id))
+        else {
+            return Ok(None);
         };
-        let boite = self.boite_existante(board, id)?;
-        let (typo, math, _) = self.polices;
-        let entier = crate::renderer::card::text_card_fit_height(typo, math, text, boite.width);
-        (entier > glucose_core::store::pousser::plafond_de_page(boite)).then_some(boite)
+        let entier = self.mesurer(text, boite.width)?;
+        let page = glucose_core::store::pousser::plafond_de_page(boite);
+        Ok((entier > page).then_some(boite))
+    }
+
+    /// **La hauteur que ce texte demande à cette largeur.** Refuse quand un fil doit la mesurer
+    /// (🐞 481) : l'outil s'arrête là, avant son geste, et se rejouera.
+    pub(super) fn mesurer(&self, texte: &str, largeur: f64) -> Result<f64, String> {
+        let (typo, math, memoire) = self.polices;
+        (memoire.hauteur((typo, math), texte, largeur)).ok_or_else(|| A_MESURER.into())
     }
 }
 

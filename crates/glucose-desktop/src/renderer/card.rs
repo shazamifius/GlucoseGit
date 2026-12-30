@@ -77,7 +77,7 @@ mod memoire;
 mod ornament;
 pub(crate) mod signe;
 mod texte_seul;
-pub use memoire::MisesEnPage;
+pub use memoire::{AMesurer, Mesuree, MisesEnPage};
 pub(in crate::renderer) mod vecteurs;
 use crate::theme::Theme;
 mod montrer;

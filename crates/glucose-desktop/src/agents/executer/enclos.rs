@@ -35,7 +35,7 @@ impl GlucoseApp {
         }
         // Ce que l'utilisateur tape entre d'abord au document, comme pour tout agent (🐞 250).
         self.poser_ce_qui_est_ecrit();
-        self.poser_les_hauteurs_montrees(&acces.tableau);
+        self.poser_les_hauteurs_montrees(&acces.tableau)?;
         let petit = self.store.petit_document(acces);
         self.store.hauteurs_montrees.clear();
         let mut petit = petit.ok_or_else(|| Refus::SansMembrane.to_string())?;

@@ -8,7 +8,6 @@ use super::etabli::{demandee, placer, Etabli};
 use super::{attention, domaines, partir, pose, posee, Args};
 use crate::agents::json::Json;
 use crate::renderer::card::libre::largeur_libre;
-use crate::renderer::card::text_card_fit_height;
 use crate::renderer::richtext::TextMode;
 use glucose_core::geometry::Rect;
 use glucose_core::store::agents::{Deplacement, Lien, Maison, Refus};
@@ -56,9 +55,12 @@ impl Etabli<'_> {
         let dit = a.0.get("post_it").and_then(Json::as_bool);
         let en_est_un = la.as_ref().is_some_and(|(_, post_it)| *post_it);
         let post_it = dit.unwrap_or(en_est_un) || operateur.is_some_and(|o| o.is_some());
-        let entier = text_card_fit_height(self.polices.0, self.polices.1, texte, largeur);
         // Récrire un texte qui défilait dans sa page ne le déplie pas.
-        let page = self.page_qui_defile(board, &id);
+        let (entier, page) = (
+            self.mesurer(texte, largeur),
+            self.page_qui_defile(board, &id),
+        );
+        let (entier, page) = (entier?, page?);
         let hauteur = page.map_or(entier, |p| entier.min(plafond_de_page(p)));
         let (dans, demandee) = (self.maison(a, avant.is_none()), demandee(a)?);
         let (boite, libre) = self
@@ -158,7 +160,7 @@ impl Etabli<'_> {
         let (id, texte) = (a.requis("id")?, a.requis("texte")?);
         let ajouter = a.oui("ajouter");
         let mesure = self.polices;
-        let page = self.page_qui_defile(board, id);
+        let page = self.page_qui_defile(board, id)?;
         self.store
             .geste_d_agent(|s| {
                 s.ecrire_pour_un_agent(board, id, texte, ajouter)?;
@@ -176,10 +178,15 @@ impl Etabli<'_> {
                         false => largeur,
                     };
                     let hauteur_a = |l: f64| {
-                        let entier = text_card_fit_height(mesure.0, mesure.1, &texte, l);
+                        let entier =
+                            (mesure.2.hauteur((mesure.0, mesure.1), &texte, l)).unwrap_or(l);
                         page.map_or(entier, |p| entier.min(plafond_de_page(p)))
                     };
                     s.tenir_la_taille_pour_un_agent(board, id, largeur, &hauteur_a)?;
+                    // Un fil doit encore le mesurer (🐞 481) : ce refus défait le geste, qui se rejouera.
+                    if mesure.2.il_en_manque() {
+                        return Err(Refus::GesteEnCours);
+                    }
                 }
                 Ok(())
             })
@@ -225,7 +232,10 @@ impl Etabli<'_> {
         });
         let plusieurs = plusieurs.transpose()?;
         let voulus = match plusieurs {
+            // Chacun dit ce qu'il doit mesurer avant qu'un seul arrête l'appel (🐞 481).
             Some(l) => (l.iter().map(|n| self.deplacement(board, &Args(n))))
+                .collect::<Vec<_>>()
+                .into_iter()
                 .collect::<Result<Vec<_>, _>>()?,
             None => vec![self.deplacement(board, a)?],
         };
@@ -267,10 +277,7 @@ impl Etabli<'_> {
         let l = largeur.unwrap_or(la.width);
         let taille = match partir::ce_qu_il_dit(self.store, board, id) {
             _ if largeur.or(hauteur).is_none() => None,
-            Some((texte, _)) => Some((
-                l,
-                text_card_fit_height(self.polices.0, self.polices.1, &texte, l),
-            )),
+            Some((texte, _)) => Some((l, self.mesurer(&texte, l)?)),
             None => Some((l, hauteur.unwrap_or(la.height))),
         };
         Ok(Deplacement {
