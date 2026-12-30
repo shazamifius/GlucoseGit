@@ -370,6 +370,8 @@ fn peindre_par_la_carte(
         .temps
         .regarde
         .map(|_| crate::dock::lisere(&renderer.theme, crate::theme::clamp_ui_scale(echelle)));
+    // La décision posée, relue et confiée : « relever » ne compte plus que la relecture des couches (🐞 443).
+    crate::perf::stage("ui");
     confie.bandes_du_dessus = crate::present::bandes::Bandes::relever(dessus);
     crate::perf::compteur("dessus_lignes", f64::from(confie.bandes_du_dessus.lignes()));
     // Le dessous ne se relève que s'il a reçu de l'encre : le socle sait ce qu'il y a dessiné,
