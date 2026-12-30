@@ -87,6 +87,14 @@ impl GlucoseApp {
             self.suivre_le_clavier();
             self.suivre_la_palette();
         }
+        // `Entrée` ouvre le texte choisi (fiche 654) : gardée enfoncée, elle y ajoutait des lignes vides.
+        let ouvre = self.touche_qui_ouvre.as_ref() == Some(&f.raccourci);
+        if ouvre && f.repetee {
+            return;
+        }
+        if ouvre || f.appuyee {
+            self.touche_qui_ouvre = None;
+        }
         if self.prendre_avant_tout((f.logique, &f.raccourci), f.appuyee, f.texte) {
             return;
         }
@@ -101,7 +109,11 @@ impl GlucoseApp {
         } else {
             ElementState::Released
         };
+        let ecrivait = self.editing_session.is_some();
         self.handle_shortcut_input(&f.raccourci, etat);
+        if f.appuyee && !ecrivait && self.editing_session.is_some() {
+            self.touche_qui_ouvre = Some(f.raccourci.clone());
+        }
     }
 
     /// **Ce qui passe avant tout**, sans le `KeyEvent` de winit qui ne se construit pas hors de

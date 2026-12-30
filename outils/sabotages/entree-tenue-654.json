@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "ENTREE 654 — tenue, elle écrit des lignes vides",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "if ouvre && f.repetee {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_654_entree_tenue"
+  ]
+ }
+]

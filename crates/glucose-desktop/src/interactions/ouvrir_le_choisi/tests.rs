@@ -71,3 +71,31 @@ fn test_654_ce_qui_ne_s_ecrit_pas_ne_s_offre_pas() {
     app.store.select_annotation("p".to_string(), false);
     assert_eq!(a_ouvrir(&app.store), None);
 }
+
+/// **`Entrée` gardée enfoncée n'écrit pas dans le texte qu'elle vient d'ouvrir** ; relâchée puis frappée,
+/// elle va à la ligne.
+#[test]
+fn test_654_entree_tenue_n_ajoute_aucune_ligne() {
+    use crate::interactions::shortcuts::Frappe;
+    let mut app = app();
+    app.store.select_annotation("t".to_string(), false);
+    let touche = Key::Named(NamedKey::Enter);
+    let frapper = |app: &mut GlucoseApp, appuyee: bool, repetee: bool| {
+        app.frapper(&Frappe {
+            logique: &touche,
+            raccourci: touche.clone(),
+            appuyee,
+            texte: appuyee.then_some("\r"),
+            repetee,
+        });
+    };
+    let ecrit = |app: &GlucoseApp| app.editing_session.as_ref().map(|s| s.buffer.clone());
+    frapper(&mut app, true, false);
+    for _ in 0..5 {
+        frapper(&mut app, true, true);
+    }
+    assert_eq!(ecrit(&app).as_deref(), Some("bonjour"), "tenue");
+    frapper(&mut app, false, false);
+    frapper(&mut app, true, false);
+    assert_eq!(ecrit(&app).as_deref(), Some("bonjour\n"), "frappée de nouveau");
+}

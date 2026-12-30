@@ -237,6 +237,8 @@ pub struct GlucoseApp {
     pub draw_session: Option<crate::interactions::tools::DrawSession>,
     /// Le coude de flèche tenu sous la main, s'il y en a un (ARROW-3).
     pub bend_session: Option<crate::interactions::arrow_edit::BendSession>,
+    /// La touche qui vient d'ouvrir une saisie, tant qu'elle reste enfoncée : elle n'y écrit pas.
+    pub touche_qui_ouvre: Option<winit::keyboard::Key>,
     pub active_guides: SnapGuides,
     pub selection_box: Option<(f64, f64, f64, f64)>,
     /// Le rectangle en cours, au-delà de ses coins : ce qu'il vise et son sens (🐞 121).
@@ -431,6 +433,7 @@ impl GlucoseApp {
             resize_session: None,
             draw_session: None,
             bend_session: None,
+            touche_qui_ouvre: None,
             active_guides: SnapGuides::default(),
             selection_box: None,
             cadre: Default::default(),
