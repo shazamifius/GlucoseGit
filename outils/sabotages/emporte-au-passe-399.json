@@ -137,8 +137,8 @@
  {
   "nom": "mes lettres d'avant ne se reconnaissent pas",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/absence.rs",
-  "avant": "manque.miennes.push((lettre.n, ma_main(&lettre.main)));",
-  "apres": "let _ = ma_main(&lettre.main);",
+  "avant": "Lettre::DeMoi => manque.miennes.push((lettre.n, ma_main(&lettre.main))),",
+  "apres": "Lettre::DeMoi => drop(ma_main(&lettre.main)),",
   "cmd": [
    "cargo",
    "test",

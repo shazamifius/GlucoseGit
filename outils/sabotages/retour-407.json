@@ -1,0 +1,266 @@
+[
+ {
+  "nom": "407 — la copie ne rend pas la participation",
+  "fichier": "crates/glucose-core/src/store/revenir/ailleurs.rs",
+  "avant": "        self.partage = partage;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "407 — la copie ne rend pas le compteur des noms",
+  "fichier": "crates/glucose-core/src/store/revenir/ailleurs.rs",
+  "avant": "        self.next_id = self.next_id.max(next_id);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "407 — la copie ne rend pas l'histoire",
+  "fichier": "crates/glucose-core/src/store/revenir/ailleurs.rs",
+  "avant": "_histoire: std::mem::replace(&mut self.journal, journal),",
+  "apres": "_histoire: journal,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "407 — la copie garde les rideaux retirés",
+  "fichier": "crates/glucose-core/src/store/revenir/ailleurs.rs",
+  "avant": "        self.rideaux_retires = rideaux_retires;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "407 — un rideau refermé au retour ne se dit pas",
+  "fichier": "crates/glucose-core/src/store/revenir/ailleurs.rs",
+  "avant": "        self.rideaux_refermes += rideaux_refermes;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
+ },
+ {
+  "nom": "407 — la vue d'ici se perd",
+  "fichier": "crates/glucose-core/src/store/revenir/ailleurs.rs",
+  "avant": "            b.viewport = ici.viewport;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_407"
+  ]
+ },
+ {
+  "nom": "407 — un tour vaut toujours, même si l'on a écrit",
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
+    "avant": "self.store.in_live_edit() || self.store.version != version",
+    "apres": "self.store.in_live_edit()"
+   },
+   {
+    "fichier": "crates/glucose-desktop/src/persist/ecriture/versement.rs",
+    "avant": "self.tenue.point() == v.depart",
+    "apres": "v.depart == v.depart"
+   }
+  ],
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_407"
+  ]
+ },
+ {
+  "nom": "407 — un nœud tenu n'attend pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
+  "avant": "        if self.store.in_live_edit() {\n            return None;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_407"
+  ]
+ },
+ {
+  "nom": "407 — la saisie du moment reste ouverte",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
+  "avant": "            self.terminer_les_gestes_en_cours();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_407"
+  ]
+ },
+ {
+  "nom": "407 — la saisie rouverte se ferme à chaque tour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
+  "avant": "if self.son_retour()?.tours == 0 {",
+  "apres": "{",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_407"
+  ]
+ },
+ {
+  "nom": "407 — le message part avant la fin",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "        if let Some((joue, sur)) = self.tour_du_retour(n) {\n            self.retirer_l_annonce();",
+  "apres": "        if let Some((joue, sur)) = self.tour_du_retour(n) {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "407 — les lettres pas encore rangées ne se comptent pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "        retour.ranger();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "407 — les lettres venues pendant un tour se perdent",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/poser.rs",
+  "avant": "            self.store.recevoir(Arrivee { n, id, main, geste });\n",
+  "apres": "            let _ = Arrivee { n, id, main, geste };\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_407"
+  ]
+ },
+ {
+  "nom": "407 — le retour s'écrit sans sa promesse",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+  "avant": "                self.promettre_le_retour(v.combien);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collaborer"
+  ]
+ },
+ {
+  "nom": "407 — les photos venues au retour n'entrent pas au document",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/versement.rs",
+  "avant": "        for cle in &v.photos {\n            self.sceller_la_cle(cle, objets);\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collaborer"
+  ]
+ },
+ {
+  "nom": "407 — qui a écrit quoi ne se suit plus au retour",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/versement.rs",
+  "avant": "            suivre_l_ecriture(provenances, &ecrit.transaction, qui.as_ref(), instant);\n",
+  "apres": "            let _ = (&provenances, &qui, suivre_l_ecriture as fn(&mut _, &_, Option<&_>, i64));\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collaborer"
+  ]
+ },
+ {
+  "nom": "407 — le document revenu passe pour pas enregistré",
+  "fichier": "crates/glucose-desktop/src/persist/disque/verser.rs",
+  "avant": "            self.saved_version = self.store.version;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collaborer"
+  ]
+ }
+]

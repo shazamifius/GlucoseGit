@@ -122,8 +122,8 @@
  {
   "nom": "407 : les lettres venues pendant la relecture se perdent",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/relire.rs",
-  "avant": "Arc::make_mut(&mut self.gestes).append(&mut self.arrivees);",
-  "apres": "self.arrivees.clear();",
+  "avant": "for (n, geste, de) in self.arrivees.drain(..) {",
+  "apres": "for (n, geste, de) in self.arrivees.drain(..).take(0) {",
   "cmd": [
    "cargo",
    "test",
