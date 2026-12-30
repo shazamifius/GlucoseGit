@@ -330,6 +330,7 @@ impl GlucoseApp {
         // Ce que la veille des mises à jour a trouvé, ou préparé (fiche 48).
         self.suivre_la_mise_a_jour();
         self.refaire_ce_que_le_reseau_a_manque();
+        self.dire_l_effacement_manque();
         // Ce que les sélecteurs de fichiers ont rendu (DIAL-2).
         self.suivre_les_fichiers_choisis();
         self.chronique

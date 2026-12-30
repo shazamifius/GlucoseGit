@@ -69,6 +69,9 @@ pub struct Telemetrie {
     /// L'envoi que le réseau a fait remettre, et le dernier retour du réseau dont on a tenu compte (🐞 490).
     remis: envoi::Remis,
     retour: Option<Instant>,
+    /// Ce que le « non » n'a pas pu effacer, et de quoi réveiller la boucle pour le dire (🐞 521).
+    manque: effacement::Manque,
+    pub reveil: Option<crate::app::lancement::Mandataire>,
 }
 
 impl Telemetrie {
@@ -92,7 +95,7 @@ impl Telemetrie {
             serveur,
             ..Self::default()
         };
-        t.effacer_si_attend();
+        t.effacer_si_attend(false);
         t.envoyer_si_accorde();
         t
     }
@@ -114,32 +117,56 @@ impl Telemetrie {
     /// identifiant — ce qui partira un jour ne se reliera plus à ce qui a été effacé, et ce qui
     /// est déjà parti ne repartira pas ([`envoi::ENVOYEES`] reste). L'identifiant d'avant se
     /// retient d'abord, jusqu'à ce que le serveur ait répondu (🐞 155).
+    ///
+    /// Une réponse qui ne s'écrit pas ne change rien, et se dit (🐞 521) ; après un « non », la session en cours ne part pas.
     pub fn repondre(&mut self, oui: bool) -> std::io::Result<()> {
-        let (Some(dossier), Some(accord)) = (&self.dossier, &mut self.accord) else {
-            return Ok(());
-        };
-        if !oui && accord.envoyer == Some(true) {
-            effacement::retenir(dossier, &accord.installation)?;
-            accord.installation = accord::nouvel_identifiant();
+        if let Err(e) = self.ecrire_la_reponse(oui) {
+            self.courante.take_if(|_| !oui);
+            return Err(e);
         }
-        if oui && accord.envoyer != Some(true) {
-            let ici = self.courante.as_deref();
-            accord.depuis = ici
-                .and_then(crate::boite_noire::fichiers::debut_du_fichier)
-                .unwrap_or_else(|| u64::try_from(crate::persist::now_millis()).unwrap_or(0));
-        }
-        accord.envoyer = Some(oui);
-        accord.retenir(dossier)?;
-        self.effacer_si_attend();
+        self.effacer_si_attend(!oui);
         self.envoyer_si_accorde();
         Ok(())
     }
 
-    /// Demande au serveur, sur un fil à part, d'effacer ce qui attend de l'être.
-    fn effacer_si_attend(&self) {
-        if let (Some(adresse), Some(dossier), false) = (&self.serveur, &self.dossier, coupe()) {
-            effacement::effacer_en_fond(adresse.clone(), dossier.clone());
+    fn ecrire_la_reponse(&mut self, oui: bool) -> std::io::Result<()> {
+        let (Some(dossier), Some(accord)) = (&self.dossier, &mut self.accord) else {
+            return Ok(());
+        };
+        let mut neuf = accord.clone();
+        if !oui && accord.envoyer == Some(true) {
+            effacement::retenir(dossier, &accord.installation)?;
+            neuf.installation = accord::nouvel_identifiant();
         }
+        if oui && accord.envoyer != Some(true) {
+            let ici = self.courante.as_deref();
+            neuf.depuis = ici
+                .and_then(crate::boite_noire::fichiers::debut_du_fichier)
+                .unwrap_or_else(|| u64::try_from(crate::persist::now_millis()).unwrap_or(0));
+        }
+        neuf.envoyer = Some(oui);
+        neuf.retenir(dossier)?;
+        *accord = neuf;
+        Ok(())
+    }
+
+    /// Demande au serveur, sur un fil à part, d'effacer ce qui attend de l'être. `le_dire` : la main vient de le demander,
+    /// un échec se dit à l'écran.
+    fn effacer_si_attend(&self, le_dire: bool) {
+        if let (Some(adresse), Some(dossier), false) = (&self.serveur, &self.dossier, coupe()) {
+            let (manque, reveil) = (self.manque.clone(), self.reveil.clone());
+            effacement::effacer_en_fond(adresse.clone(), dossier.clone(), move || {
+                if le_dire {
+                    manque.noter();
+                    let _ = reveil.map(|r| r.send_event(()));
+                }
+            });
+        }
+    }
+
+    /// Reste-t-il sur le serveur quelque chose qu'un « non » lui a demandé d'effacer ?
+    pub fn reste_a_effacer(&self) -> bool {
+        (self.dossier.as_ref()).is_some_and(|d| !effacement::en_attente(d).is_empty())
     }
 
     /// **La session qui vient de finir, si elle doit partir** (JOURNAL-1) : le nom de son fichier,
@@ -184,7 +211,7 @@ impl Telemetrie {
     /// se redemande. Le journal d'un appareil rallumé sans réseau attendait sinon le lancement suivant.
     pub fn refaire(&mut self, retour: Instant) {
         if self.retour.replace(retour) != Some(retour) {
-            self.effacer_si_attend();
+            self.effacer_si_attend(false);
         }
         if self.remis.reprendre(retour) {
             self.envoyer_si_accorde();
@@ -235,6 +262,12 @@ pub const ARRETER: &str = concat!(
     "Continuer à l'envoyer ? « Non » l'arrête, et efface ce qui est déjà parti."
 );
 
+/// **Ce que la question ajoute** tant qu'un effacement n'est pas fait (🐞 521).
+pub const PAS_ENCORE_EFFACE: &str = concat!(
+    "Ce qui était parti n'est pas encore effacé : le serveur ne l'a pas confirmé. ",
+    "Glucose le redemande à chaque lancement et au retour du réseau."
+);
+
 /// La question du journal technique : « Oui » d'abord, la réponse qu'on lit en premier.
 fn question(texte: &str) -> crate::ui::question::Question {
     use crate::ui::question::{Question, Reponse};
@@ -267,7 +300,11 @@ impl crate::app::GlucoseApp {
         } else {
             QUESTION
         };
-        self.demander_sur_un_geste(question(texte), crate::ui::question::Suite::Telemetrie);
+        let texte = match self.lancement.telemetrie.reste_a_effacer() {
+            true => format!("{texte}\n\n{PAS_ENCORE_EFFACE}"),
+            false => texte.to_string(),
+        };
+        self.demander_sur_un_geste(question(&texte), crate::ui::question::Suite::Telemetrie);
     }
 
     /// **Voir ce qui part** : le dossier de la boîte noire, dans l'explorateur du système.
@@ -301,15 +338,29 @@ impl crate::app::GlucoseApp {
         }
     }
 
+    /// À chaque tour de la boucle : un « non » que le serveur n'a pas pu suivre se dit, une fois.
+    pub(crate) fn dire_l_effacement_manque(&mut self) {
+        if self.lancement.telemetrie.manque.prendre() {
+            (self.ui).show_toast(format!("Journal technique : {PAS_ENCORE_EFFACE}"));
+        }
+    }
+
     pub(crate) fn repondre_a_la_telemetrie(&mut self, oui: bool) {
+        self.lancement.telemetrie.reveil = self.lancement.reveil.clone();
         if let Err(e) = self.lancement.telemetrie.repondre(oui) {
             crate::dire_erreur!(
                 "[Glucose] journal technique : la reponse n'a pas pu s'ecrire ({e})"
+            );
+            self.ui.show_toast(
+                "Ta réponse n'a pas pu s'écrire sur le disque : le journal technique reste réglé comme avant. Réessaie.",
             );
         }
     }
 }
 
+#[cfg(test)]
+#[path = "telemetrie/efface_521_tests.rs"]
+mod efface_521_tests;
 #[cfg(test)]
 #[path = "telemetrie/suite_513_tests.rs"]
 mod suite_513_tests;

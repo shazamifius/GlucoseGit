@@ -1,0 +1,202 @@
+[
+ {
+  "nom": "521 — un refus règle la demande",
+  "fichier": "crates/glucose-desktop/src/telemetrie/effacement.rs",
+  "avant": "        autre => {\n",
+  "apres": "        Ok(400..=499) => true,\n        autre => {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_521"
+  ]
+ },
+ {
+  "nom": "521 — rien ne se dit",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "                    manque.noter();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_521"
+  ]
+ },
+ {
+  "nom": "521 — se dit au lancement aussi",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "                if le_dire {",
+  "apres": "                if le_dire || true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_521"
+  ]
+ },
+ {
+  "nom": "521 — se dit à chaque tour",
+  "fichier": "crates/glucose-desktop/src/telemetrie/effacement.rs",
+  "avant": "self.0.swap(false, Ordering::AcqRel)",
+  "apres": "self.0.load(Ordering::Acquire)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_521"
+  ]
+ },
+ {
+  "nom": "521 — la question n'en parle pas",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "            true => format!(\"{texte}\\n\\n{PAS_ENCORE_EFFACE}\"),\n            false",
+  "apres": "            _",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_521"
+  ]
+ },
+ {
+  "nom": "521 — l'effacement n'attend pas l'envoi",
+  "fichier": "crates/glucose-desktop/src/telemetrie/effacement.rs",
+  "avant": "    let _seule = super::envoi::une_a_la_fois();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_521"
+  ]
+ },
+ {
+  "nom": "521 — la session suivante part après le non",
+  "fichier": "crates/glucose-desktop/src/telemetrie/envoi.rs",
+  "avant": "if !accord.tient_encore(dossier) {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_521"
+  ]
+ },
+ {
+  "nom": "521 — une réponse perdue se tait",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "            self.ui.show_toast(\n                \"Ta réponse",
+  "apres": "            let _ = (\n                \"Ta réponse",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_521"
+  ]
+ },
+ {
+  "nom": "521 — une réponse perdue change l'accord",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "        neuf.retenir(dossier)?;\n        *accord = neuf;\n",
+  "apres": "        *accord = neuf;\n        accord.retenir(dossier)?;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_521"
+  ]
+ },
+ {
+  "nom": "521 — après un non perdu, la session part",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "            self.courante.take_if(|_| !oui);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_521"
+  ]
+ }
+]

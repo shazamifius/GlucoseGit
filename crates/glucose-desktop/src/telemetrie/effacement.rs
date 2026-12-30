@@ -7,13 +7,15 @@
 //!
 //! L'identifiant à effacer se retient donc **avant** d'être remplacé, dans un fichier à côté de
 //! l'accord, et la demande se refait à chaque lancement et à chaque retour du réseau, jusqu'à ce que le serveur y réponde.
-//! Une réponse du serveur règle la demande : effacé (`200`), ou un refus qu'aucun nouvel essai
-//! ne changerait (`4xx` : l'identifiant qu'il ne reconnaît pas). Le réseau qui manque, ou un
-//! serveur en panne (`5xx`), la laisse pour la fois suivante.
+//!
+//! **Seul « effacé » (`200`) règle la demande** (🐞 521) : le serveur le répond aussi quand il n'avait rien. Un refus, quel
+//! qu'il soit, valait « réglé » : « trop de demandes » (`429`) abandonnait l'effacement sans un mot. Tout le reste la laisse
+//! pour la fois suivante, et Glucose le dit à l'écran.
 
 use crate::plateforme::{politique::Sortie, Verbe};
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 /// Les identifiants dont ce qui est parti reste à effacer, un par ligne.
 pub const A_EFFACER: &str = "telemetrie-a-effacer.txt";
@@ -55,18 +57,41 @@ fn lire(dossier: &Path) -> Vec<String> {
         .collect()
 }
 
-/// **Efface, sur un fil à part, ce qui attend de l'être** — rien s'il n'y a rien.
-pub fn effacer_en_fond(adresse: String, dossier: std::path::PathBuf) {
+/// **L'effacement que la main vient de demander n'a pas pu se faire** : le fil l'écrit, la boucle le dit une fois.
+#[derive(Debug, Clone, Default)]
+pub struct Manque(Arc<AtomicBool>);
+
+impl Manque {
+    pub fn noter(&self) {
+        self.0.store(true, Ordering::Release);
+    }
+
+    pub fn prendre(&self) -> bool {
+        self.0.swap(false, Ordering::AcqRel)
+    }
+}
+
+/// **Efface, sur un fil à part, ce qui attend de l'être** — rien s'il n'y a rien. `manque` s'appelle s'il en reste.
+pub fn effacer_en_fond(
+    adresse: String,
+    dossier: std::path::PathBuf,
+    manque: impl FnOnce() + Send + 'static,
+) {
     if en_attente(&dossier).is_empty() {
         return;
     }
     let _ = std::thread::Builder::new()
         .name("telemetrie".into())
-        .spawn(move || effacer_ce_qui_attend(&adresse, &dossier));
+        .spawn(move || {
+            effacer_ce_qui_attend(&adresse, &dossier);
+            if !en_attente(&dossier).is_empty() {
+                manque();
+            }
+        });
 }
 
-/// **Demande au serveur d'effacer chaque identifiant en attente**, et oublie ceux auxquels il
-/// a répondu. Le fichier se relit avant d'être récrit : un identifiant retenu pendant les
+/// **Demande au serveur d'effacer chaque identifiant en attente**, et oublie ceux qu'il dit
+/// effacés. Le fichier se relit avant d'être récrit : un identifiant retenu pendant les
 /// requêtes y reste.
 pub fn effacer_ce_qui_attend(adresse: &str, dossier: &Path) {
     let regles: Vec<String> = en_attente(dossier)
@@ -92,22 +117,18 @@ pub fn effacer_ce_qui_attend(adresse: &str, dossier: &Path) {
     };
 }
 
-/// Une demande d'effacement : rend `true` si le serveur y a répondu pour de bon.
+/// Une demande d'effacement : rend `true` si le serveur dit que c'est effacé.
 fn demander(adresse: &str, installation: &str) -> bool {
+    // Une session en train de partir arrive d'abord : effacée avant elle, elle resterait.
+    let _seule = super::envoi::une_a_la_fois();
     let url = format!("{adresse}/v1/installations/{installation}");
     match crate::plateforme::envoyer(Sortie::Journal, &url, Verbe::Effacer, &[]) {
         Ok(200..=299) => {
             crate::dire!("[Glucose] journal technique : ce qui est parti est efface");
             true
         }
-        Ok(code @ 400..=499) => {
-            crate::dire!("[Glucose] journal technique : effacement refuse ({code}), abandonne");
-            true
-        }
         autre => {
-            crate::dire!(
-                "[Glucose] journal technique : effacement remis au retour du reseau ({autre:?})"
-            );
+            crate::dire!("[Glucose] journal technique : effacement a redemander ({autre:?})");
             false
         }
     }

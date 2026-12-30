@@ -21,7 +21,7 @@
  {
   "nom": "155 — aucun nouvel essai au lancement",
   "fichier": "crates/glucose-desktop/src/telemetrie.rs",
-  "avant": "        t.effacer_si_attend();\n        t.envoyer_si_accorde();\n",
+  "avant": "        t.effacer_si_attend(false);\n        t.envoyer_si_accorde();\n",
   "apres": "        t.envoyer_si_accorde();\n",
   "cmd": [
    "bash",
@@ -40,8 +40,8 @@
  {
   "nom": "155 — un serveur en panne règle la demande",
   "fichier": "crates/glucose-desktop/src/telemetrie/effacement.rs",
-  "avant": "        Ok(code @ 400..=499) => {\n",
-  "apres": "        Ok(code @ 400..=599) => {\n",
+  "avant": "        autre => {\n",
+  "apres": "        Ok(500..=599) => true,\n        autre => {\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -103,9 +103,11 @@ Le dossier se trouve ici :
 
 Réponds « non » à **Journal technique…**. Tout ce qui est parti de ton installation est effacé
 du serveur, et un nouvel identifiant est tiré : ce qui partirait un jour ne serait plus relié à
-ce qui a été effacé. Sans réseau, la demande attend : Glucose retient l'ancien identifiant (le
-fichier `telemetrie-a-effacer.txt`, à côté du dossier du journal) et redemande l'effacement à
-chaque lancement, jusqu'à ce que le serveur réponde.
+ce qui a été effacé. Si le serveur ne confirme pas l'effacement (sans réseau, en panne, ou trop
+de demandes à la fois), Glucose le dit à l'écran et la demande attend : il retient l'ancien
+identifiant (le fichier `telemetrie-a-effacer.txt`, à côté du dossier du journal) et redemande
+l'effacement à chaque lancement et au retour du réseau, jusqu'à ce que le serveur dise que c'est
+effacé.
 
 ## Où vont les données
 

@@ -261,6 +261,13 @@ pub(super) fn envoyer_une(adresse: &str, dossier: &Path, accord: &Accord, sessio
     envoyer_ces(adresse, dossier, accord, &liste);
 }
 
+/// **Une requête du journal à la fois** (🐞 521) : un « non » donné pendant un envoi laisse finir la session qui part, puis
+/// l'efface ; la suivante lit ce « non » et ne part pas.
+pub(super) fn une_a_la_fois() -> std::sync::MutexGuard<'static, ()> {
+    static REQUETE: Mutex<()> = Mutex::new(());
+    REQUETE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Envoie ces sessions, dans l'ordre, jusqu'à ce que le réseau manque : rend alors `false`.
 fn envoyer_ces(adresse: &str, dossier: &Path, accord: &Accord, sessions: &[Session]) -> bool {
     let journal = dossier.join(crate::boite_noire::DOSSIER);
@@ -271,6 +278,10 @@ fn envoyer_ces(adresse: &str, dossier: &Path, accord: &Accord, sessions: &[Sessi
         let Ok(texte) = std::fs::read_to_string(journal.join(nom)) else {
             continue;
         };
+        let _seule = une_a_la_fois();
+        if !accord.tient_encore(dossier) {
+            return true;
+        }
         let reponse = match corps(&accord.installation, cle, &texte) {
             Some(c) => {
                 crate::plateforme::envoyer(Sortie::Journal, &url, Verbe::Deposer, c.as_bytes())

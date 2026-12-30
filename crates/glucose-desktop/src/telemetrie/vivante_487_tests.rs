@@ -19,13 +19,13 @@ fn bug_487_la_session_d_un_autre_glucose_ne_part_pas_coupee() {
     let tenue = ouvrir_seul(OpenOptions::new().append(true), &chemin).expect("il l'écrit");
     let (racine, recu) = serveur_local(201);
     assert!(
-        envoyer_tout(&racine, &d, &super::tests::oui("abc"), None),
+        envoyer_tout(&racine, &d, &super::tests::oui_ici(&d), None),
         "rien n'a manqué"
     );
     assert!(recu.try_recv().is_err(), "vivante, elle ne part pas");
     assert!(!d.join(ENVOYEES).exists(), "ni ne passe pour partie");
     drop(tenue);
-    assert!(envoyer_tout(&racine, &d, &super::tests::oui("abc"), None));
+    assert!(envoyer_tout(&racine, &d, &super::tests::oui_ici(&d), None));
     let (_, _, _, corps) = recu
         .recv_timeout(Duration::from_secs(10))
         .expect("finie, elle part");

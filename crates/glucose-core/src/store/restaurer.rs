@@ -73,7 +73,8 @@ impl Store {
                 (ici.annotations.iter()).map(|a| (a.id(), a)).collect();
             for a in &mut b.annotations {
                 let la = ici.get(a.id()).copied();
-                if let Some(la) = la.filter(|la| !touches.contient(a.id()) && !a.differe_a_voir(la)) {
+                if let Some(la) = la.filter(|la| !touches.contient(a.id()) && !a.differe_a_voir(la))
+                {
                     a.clone_from(la);
                 }
             }

@@ -54,8 +54,7 @@ fn test_bug_155_hors_ligne_l_effacement_attend_le_lancement_suivant() {
     }
 }
 
-/// **Seule une réponse du serveur règle la demande** : un serveur en panne (503) la laisse
-/// pour la fois suivante ; un refus (400), qu'aucun nouvel essai ne changerait, la règle.
+/// **Seule une réponse du serveur règle la demande** : hors ligne ou en panne (503), elle reste pour la fois suivante.
 #[test]
 fn test_bug_155_seule_une_reponse_du_serveur_regle_l_effacement() {
     let d = Dossier::nouveau("effacer-reponses");
@@ -77,7 +76,7 @@ fn test_bug_155_seule_une_reponse_du_serveur_regle_l_effacement() {
         "un serveur en panne, il reste"
     );
 
-    let (refus, _recu) = serveur_local(400);
-    effacer_ce_qui_attend(&refus, &d);
-    assert!(en_attente(&d).is_empty(), "un refus le règle");
+    let (efface, _recu) = serveur_local(200);
+    effacer_ce_qui_attend(&efface, &d);
+    assert!(en_attente(&d).is_empty(), "effacé, il s'oublie");
 }

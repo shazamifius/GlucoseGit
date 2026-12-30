@@ -78,6 +78,12 @@ impl Accord {
         self.envoyer == Some(true) && *cle >= *crate::boite_noire::fichiers::cle(self.depuis, 0)
     }
 
+    /// **Est-ce encore la réponse de cette machine ?** Un « non » donné depuis a tiré un autre identifiant (🐞 521).
+    pub fn tient_encore(&self, dossier: &Path) -> bool {
+        let relu = Self::charger(dossier);
+        relu.envoyer == Some(true) && relu.installation == self.installation
+    }
+
     /// Le texte du fichier.
     pub fn ecrire(&self) -> String {
         let envoyer = match self.envoyer {
