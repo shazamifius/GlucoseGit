@@ -172,17 +172,18 @@ fn bug_483_une_carte_perdue_ne_ferme_pas_glucose() {
 /// Dit à l'enfant quelle perte jouer.
 const PERTE: &str = "GLUCOSE_EPREUVE_PERTE";
 
-/// 🐞 483 : la carte se perd au milieu d'une image, avant ou après qu'on l'apprenne. Ce qui devait encore y partir ne part pas.
+/// 🐞 483 : la carte se perd entre deux envois d'une image, de trois façons. Ce qui devait encore y partir ne part pas, et
+/// Glucose l'apprend au plus tard en l'attendant : `wgpu` ne dit la perte qu'une fois la file vide.
 /// **Chacune dans un processus à elle** : la carte des épreuves est une seule pour toutes (COURSE-1), la perdre ici les faisait
 /// tomber avec elle.
 #[test]
 fn bug_483_une_carte_perdue_au_milieu_d_une_image_ne_ferme_pas_glucose() {
     if let Ok(perte) = std::env::var(PERTE) {
-        return perdre_au_milieu(perte == "dite");
+        return perdre_au_milieu(&perte);
     }
     let moi = std::env::current_exe().expect("l'épreuve");
     let nom = "present::envoi::tests::bug_483_une_carte_perdue_au_milieu_d_une_image_ne_ferme_pas_glucose";
-    for perte in ["tue", "dite"] {
+    for perte in ["muette", "tampon", "dite"] {
         let joue = std::process::Command::new(&moi)
             .args([nom, "--exact", "--nocapture", "--test-threads=1"])
             .env(PERTE, perte)
@@ -197,27 +198,42 @@ fn bug_483_une_carte_perdue_au_milieu_d_une_image_ne_ferme_pas_glucose() {
     }
 }
 
-fn perdre_au_milieu(deja_dite: bool) {
+/// `muette` : les tampons déjà ouverts servent encore, rien ne le dit. `tampon` : l'envoi suivant en veut un neuf, que la carte
+/// perdue refuse. `dite` : la perte est connue avant lui.
+fn perdre_au_milieu(perte: &str) {
     let taille = (16, 16);
-    let octets = motif(taille, 1);
     let Some((peripherique, file)) = banc_gpu::carte() else {
         eprintln!("aucune carte graphique : test saute");
         return;
     };
-    let cible = texture(&peripherique, taille);
+    let grande = (256, 256);
+    let cible = texture(&peripherique, grande);
+    let octets = motif(grande, 1);
     let mut envoi = Envoi::nouveau(&peripherique, &file);
-    for tour in 0..4 {
+    for tour in 0..6 {
+        assert!(
+            envoi.suit(2),
+            "tour {tour} : une carte perdue ne retient rien"
+        );
+        envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+        let mut suivante = taille;
         if tour == 2 {
             peripherique.destroy();
-            envoi
-                .perdue
-                .store(deja_dite, std::sync::atomic::Ordering::Release);
+            match perte {
+                "tampon" => suivante = grande,
+                "dite" => envoi
+                    .perdue
+                    .store(true, std::sync::atomic::Ordering::Release),
+                _ => {}
+            }
         }
-        envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
-        envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+        envoi.texture(&cible, (0, 0), suivante, (&octets, suivante.0 as usize * 4));
+        if tour == 2 && perte == "tampon" {
+            assert!(envoi.perdue(), "le tampon refusé dit la perte");
+        }
         envoi.soumettre(None);
     }
-    assert!(envoi.perdue() && envoi.confie.len() <= 2);
+    assert!(envoi.perdue(), "la perte finit par se savoir");
     let attendue = std::cell::Cell::new(false);
     assert!(envoi.suit_par(1, |_, _| {
         attendue.set(true);
