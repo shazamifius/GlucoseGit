@@ -239,7 +239,9 @@ pub(super) fn envoyer_tout(
         std::fs::read_to_string(journal.join(nom)).is_ok_and(|t| poids_entier(&t) > POIDS_MAX)
     };
     let version = env!("CARGO_PKG_VERSION");
-    let liste = a_envoyer(&sessions, (courante.as_deref(), version), &envoyees, lourde);
+    let mut liste = a_envoyer(&sessions, (courante.as_deref(), version), &envoyees, lourde);
+    // Celle qu'un autre Glucose écrit encore partirait coupée, retenue « partie », et sa suite jamais (🐞 487) : lui l'enverra.
+    liste.retain(|(nom, _)| !crate::persist::verrou::tenu_ailleurs(&journal.join(nom)));
     envoyer_ces(adresse, dossier, installation, &liste)
 }
 

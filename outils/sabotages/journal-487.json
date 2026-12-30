@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "487 — la session qu'un autre Glucose écrit part coupée",
+  "fichier": "crates/glucose-desktop/src/telemetrie/envoi.rs",
+  "avant": "    liste.retain(|(nom, _)| !crate::persist::verrou::tenu_ailleurs(&journal.join(nom)));\n",
+  "apres": "    let _ = &mut liste;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_487"
+  ]
+ }
+]
