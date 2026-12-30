@@ -39,10 +39,19 @@ struct Mesures {
     du_champ: f32,
     montrees: Vec<Montree>,
     des_reponses: f32,
+    /// La hauteur que l'écran laisse aux réponses.
+    aux_reponses: f32,
 }
 
 impl Mesures {
-    fn de(q: &Question, typo: &Typography, (w, h): (f32, f32), s: f32, couchee: bool) -> Self {
+    fn de(
+        q: &Question,
+        titre: &str,
+        typo: &Typography,
+        (w, h): (f32, f32),
+        s: f32,
+        couchee: bool,
+    ) -> Self {
         // Une liste qui situe ses réponses s'élargit : un nom à gauche, sa précision à droite.
         let max = match (couchee, q.precisions.is_empty()) {
             (true, _) => 2.0 * LARGEUR_MAX,
@@ -52,7 +61,7 @@ impl Mesures {
         let largeur = (w - 2.0 * MARGE_ECRAN * s).min(max * s).max(1.0);
         let colonne = if couchee { largeur / 2.0 } else { largeur };
         let interieur = (colonne - 2.0 * PAD * s).max(1.0);
-        let titre = lignes(typo, &q.titre, (TITRE * s, Face::Bold), interieur);
+        let titre = lignes(typo, titre, (TITRE * s, Face::Bold), interieur);
         let texte = lignes(typo, &q.texte, (CORPS * s, Face::Regular), interieur);
         let entre = if titre.is_empty() { 0.0 } else { PAD * s / 2.0 };
         // Le champ prend la hauteur d'une réponse : la cible d'un doigt.
@@ -91,12 +100,15 @@ impl Mesures {
             du_champ,
             montrees,
             des_reponses,
+            aux_reponses,
         }
     }
 
-    /// Tout ne tient pas, l'un sous l'autre.
-    fn a_l_etroit(&self, q: &Question) -> bool {
-        self.texte.len() > self.tiennent || self.montrees.len() != q.choix.len()
+    /// Tout ne tient pas, l'un sous l'autre. Les rangées ne se comptent pas : « 1 plus haut » prend la place de la réponse
+    /// qu'il cache, et le compte tombe juste.
+    fn a_l_etroit(&self) -> bool {
+        let cachees = |m: &Montree| matches!(m, Montree::Aller(..));
+        self.texte.len() > self.tiennent || self.montrees.iter().any(cachees)
     }
 
     /// **Les lignes à montrer** après `lues` signes, et d'où reprendre si on les touche. Un texte trop long se coupe à
@@ -130,12 +142,30 @@ impl Mesures {
     }
 }
 
+/// Un téléphone couché : le texte peut passer à gauche des réponses.
+fn se_couche((w, h): (f32, f32), s: f32) -> bool {
+    w > h && h < COUCHE * s
+}
+
+/// **Combien de réponses d'une ligne tiennent à l'écran** sous ce que cette question dit, titrée ainsi.
+pub fn tiennent(
+    q: &Question,
+    titre: &str,
+    typo: &Typography,
+    ecran: (f32, f32),
+    scale: f32,
+) -> usize {
+    let s = crate::theme::clamp_ui_scale(scale);
+    let m = Mesures::de(q, titre, typo, ecran, s, se_couche(ecran, s));
+    (m.aux_reponses / (BOUTON * s)).floor().max(1.0) as usize
+}
+
 /// **Place la question** au centre de l'écran, à la largeur que l'écran laisse.
 pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -> Placee {
     let s = crate::theme::clamp_ui_scale(scale);
-    let mut m = Mesures::de(q, typo, (w, h), s, false);
-    if w > h && h < COUCHE * s && m.a_l_etroit(q) {
-        m = Mesures::de(q, typo, (w, h), s, true);
+    let mut m = Mesures::de(q, &q.titre, typo, (w, h), s, false);
+    if se_couche((w, h), s) && m.a_l_etroit() {
+        m = Mesures::de(q, &q.titre, typo, (w, h), s, true);
     }
     let (corps_titre, corps_texte) = (TITRE * s, CORPS * s);
     let (pas_titre, pas_texte) = (corps_titre * INTERLIGNE, corps_texte * INTERLIGNE);

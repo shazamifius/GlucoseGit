@@ -9,8 +9,7 @@
 
 use crate::app::GlucoseApp;
 use crate::dock::arbre::paint::SANS_TITRE;
-use crate::persist::documents::MONTRES;
-use crate::ui::question::{rangees_qui_tiennent, Precision, Rail, Reponse};
+use crate::ui::question::{places_de, rangees_qui_tiennent, Precision, Rail, Reponse};
 use glucose_core::recherche::{la_membrane, Trouve};
 use glucose_core::text::plain_text;
 
@@ -25,17 +24,26 @@ fn se_nomme(avant: Option<&Trouve>, t: &Trouve, k: usize) -> bool {
     !meme(avant, t, k) && t.membranes.get(k) != t.id.as_ref()
 }
 
-/// **Combien de résultats tiennent dans une page** qui commence à celui-ci : [`MONTRES`] sans
+/// **Combien de résultats tiennent dans une page** qui commence à celui-ci : ses `places` sans
 /// membrane, un peu moins quand des noms s'écrivent.
-pub(crate) fn page(trouves: &[Trouve], debut: usize) -> usize {
+pub(crate) fn page(trouves: &[Trouve], debut: usize, places: usize) -> usize {
     let noms = (debut..trouves.len()).map(|i| {
         let avant = (i > debut).then(|| &trouves[i - 1]);
-        let t = &trouves[i];
-        (0..t.membranes.len())
-            .filter(|&k| se_nomme(avant, t, k))
-            .count()
+        combien_de_noms(avant, &trouves[i])
     });
-    rangees_qui_tiennent(noms, MONTRES)
+    rangees_qui_tiennent(noms, places)
+}
+
+fn combien_de_noms(avant: Option<&Trouve>, t: &Trouve) -> usize {
+    (0..t.membranes.len())
+        .filter(|&k| se_nomme(avant, t, k))
+        .count()
+}
+
+/// **Les places de la plus haute rangée** : celle qui ouvre une page redit le nom de toutes ses membranes.
+pub(crate) fn la_plus_haute(trouves: &[Trouve]) -> usize {
+    let noms = trouves.iter().map(|t| combien_de_noms(None, t)).max();
+    places_de(noms.unwrap_or(0))
 }
 
 /// Le nom d'une membrane, en texte simple ; sans titre, ce qu'en dit l'arbre des membranes.
@@ -52,10 +60,10 @@ impl GlucoseApp {
     pub(crate) fn poser_les_rails(
         &self,
         trouves: &[Trouve],
-        debut: usize,
+        (debut, fin): (usize, usize),
+        nommer: bool,
         precisions: &mut [(Reponse, Precision)],
     ) {
-        let fin = debut + page(trouves, debut);
         for (reponse, precision) in precisions.iter_mut() {
             let Reponse::Choix(i) = *reponse else {
                 continue;
@@ -68,6 +76,9 @@ impl GlucoseApp {
             precision.rails = (0..t.membranes.len())
                 .map(|k| self.rail(t, k, (avant, apres)))
                 .collect();
+            if !nommer {
+                precision.rails.iter_mut().for_each(|r| r.nom = None);
+            }
         }
         // Toutes les rangées réservent la même largeur : les phrases s'alignent d'une rangée à l'autre.
         let profondeur = (precisions.iter())

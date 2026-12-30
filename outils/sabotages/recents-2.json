@@ -24,7 +24,7 @@
  {
   "nom": "RECENTS-2 — la palette n'attend pas le doigt",
   "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
-  "avant": "clavier_au_toucher: au_doigt,",
+  "avant": "clavier_au_toucher: self.ui.documents_ranges && but.se_parcourt(),",
   "apres": "clavier_au_toucher: false,",
   "cmd": [
    "bash",

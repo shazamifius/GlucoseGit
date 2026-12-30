@@ -228,3 +228,35 @@ fn recents_2_au_telephone_les_documents_ranges() {
     app.ui.documents_ranges = false;
     assert_eq!(app.document_a_gerer(&etat, 1), None, "au bureau, rien");
 }
+
+/// **Vingt documents au téléphone** : ce qu'on voit et ce que la liste annonce font vingt, « Annuler » compté dans la place.
+#[test]
+fn palette_634_vingt_documents_au_telephone() {
+    let glucose = Dossier::nouveau("telephone-vingt");
+    let ranges = glucose.join("documents");
+    std::fs::create_dir_all(&ranges).expect("le dossier");
+    for n in 0..20 {
+        document(&ranges.join(format!("Document {n}.glucose")));
+    }
+    let mut app = application(&glucose, &[]);
+    app.ui.documents_ranges = true;
+    app.choisir_un_document();
+    assert!(rangees(&app).len() > 10, "aveugle : pas de documents");
+    app.suivre_la_palette();
+    let Some((_, Suite::Palette(etat))) = &app.ui.question else {
+        panic!("la palette");
+    };
+    let vues = rangees(&app)
+        .iter()
+        .filter(|(l, _)| l.starts_with("Document"))
+        .count();
+    assert!(
+        vues > crate::persist::documents::MONTRES,
+        "aveugle : {vues}"
+    );
+    let tous: Vec<_> = etat.documents.iter().collect();
+    let vignettes = super::super::epingler::a_montrer(etat, &tous);
+    assert_eq!(vignettes.len(), vues, "une vignette par rangée");
+    let etroites = super::super::defiler::tests::a_toutes_les_tailles(&mut app);
+    assert!(etroites > 0, "aveugle : jamais à l'étroit");
+}

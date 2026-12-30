@@ -762,8 +762,8 @@
  {
   "nom": "RECENTS-3 — Un document jamais ouvert se lit",
   "fichier": "crates/glucose-desktop/src/commandes/palette/epingler.rs",
-  "avant": "            .filter(|d| d.sorte == Sorte::Recent)\n            .map(",
-  "apres": "            .map(",
+  "avant": "        .filter(|d| d.sorte == Sorte::Recent)\n        .map(",
+  "apres": "        .map(",
   "cmd": [
    "bash",
    "outils/borne.sh",

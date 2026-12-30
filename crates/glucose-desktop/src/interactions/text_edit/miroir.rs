@@ -165,6 +165,11 @@ impl Miroir {
         self.rattraper(voulu);
     }
 
+    /// Attend-il encore qu'on touche le champ ?
+    fn attend(&self) -> bool {
+        self.accord.as_ref().is_some_and(|a| a.attend)
+    }
+
     /// Est-ce cette saisie-là qu'il suit ?
     fn tient(&self, cible: &Cible) -> bool {
         self.accord.as_ref().is_some_and(|a| a.cible == *cible)
@@ -279,11 +284,13 @@ impl GlucoseApp {
             let Some(voulu) = clavier.voulu(&cible, texte, selection) else {
                 return;
             };
-            if clavier.tient(&cible) {
-                return clavier.rattraper(voulu);
-            }
             let attend = cible == Cible::Champ
                 && (app.ui.question.as_ref()).is_some_and(|(q, _)| q.clavier_au_toucher);
+            if clavier.tient(&cible) {
+                // Une liste a pu céder sa place, d'un geste, à une question où il faut écrire.
+                clavier.redemande |= !attend && clavier.attend();
+                return clavier.rattraper(voulu);
+            }
             clavier.ouvrir(cible, voulu, attend);
         });
     }

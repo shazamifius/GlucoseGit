@@ -67,6 +67,11 @@ pub fn rangees_qui_tiennent(noms: impl Iterator<Item = usize>, sans_nom: usize) 
     .max(1)
 }
 
+/// **Combien de places prend une rangée** qui porte tant de noms au-dessus d'elle.
+pub fn places_de(noms: usize) -> usize {
+    (1.0 + noms as f32 * CORPS * INTERLIGNE / BOUTON).ceil() as usize
+}
+
 /// La `k`-ième colonne : son trait de `haut` à `bas`, et son point s'il en a un à cette hauteur.
 fn colonne(
     pixmap: &mut PixmapMut,

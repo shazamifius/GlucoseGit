@@ -19,7 +19,7 @@
 use super::Commande;
 use crate::app::GlucoseApp;
 use crate::commandes::dire::{raccourci_a_montrer, selon_la_main};
-use crate::ui::question::{Champ, Question, Reponse, Suite};
+use crate::ui::question::{Champ, Precision, Question, Reponse, Suite};
 
 mod chercher;
 mod defiler;
@@ -45,6 +45,11 @@ pub struct Etat {
     pub vues: u64,
     /// Les documents qui passent devant : les épinglés à l'ouverture de la liste.
     pub tete: Option<std::collections::HashSet<std::path::PathBuf>>,
+    /// Combien de rangées tiennent à l'écran, au téléphone ; ailleurs, la liste garde sa longueur.
+    pub tient: Option<usize>,
+    /// Il ne reste pas la place de « plus haut », d'une rangée et de « plus bas » : les rangées la prennent toute, sans le nom
+    /// de leurs membranes, le doigt les fait défiler, et le titre dit où l'on est.
+    pub serree: bool,
     /// `Ctrl+D` est encore enfoncé.
     pub tenue: bool,
     /// **Ce qui vient d'arriver à un document** — renommé, dupliqué, supprimé (DOCUMENTS-2) : dit
@@ -70,6 +75,24 @@ pub enum But {
     Interface,
 }
 
+impl But {
+    /// **Cette liste se parcourt sans rien écrire** : au téléphone, le clavier attend qu'on touche son champ, il en couvrirait la
+    /// moitié (RECENTS-2). Chercher dans le document ne montre rien avant le premier mot : là, il sort tout de suite.
+    fn se_parcourt(self) -> bool {
+        self != But::Chercher
+    }
+
+    fn titre(self) -> &'static str {
+        match self {
+            But::Lancer => "Palette de commandes",
+            But::ChangerLeRaccourci => "Changer un raccourci",
+            But::Chercher => "Chercher",
+            But::Ouvrir => "Ouvrir un document",
+            But::Interface => "Couleur de l'interface",
+        }
+    }
+}
+
 impl GlucoseApp {
     /// **Ouvre la palette**, le champ vide : toutes les commandes, dans l'ordre de la table.
     pub(crate) fn ouvrir_la_palette(&mut self, but: But) {
@@ -82,8 +105,6 @@ impl GlucoseApp {
     /// **Pose une palette neuve** dans cet état, le champ vide.
     fn poser_une_palette(&mut self, mut etat: Etat) {
         let but = etat.but;
-        // Au téléphone, la liste se lit d'abord : le clavier attend le doigt (RECENTS-2).
-        let au_doigt = but == But::Ouvrir && self.ui.documents_ranges;
         if but == But::Ouvrir {
             // Ce qu'elle trouvera paraîtra en chemin (RECENTS-1) ; au téléphone, elle ne cherche
             // nulle part (`fouille::racine`).
@@ -95,30 +116,24 @@ impl GlucoseApp {
         let (choix, focus, mut precisions) = self.rangees_de_la_palette(&etat);
         self.poser_les_tuiles(&etat, &mut precisions);
         let compte = (but == But::Ouvrir).then(|| self.compte_des_documents(&etat));
-        let (titre, texte) = match but {
-            But::Lancer => (
-                "Palette de commandes",
-                selon_la_main(
-                    "Écris ce que tu cherches ; Entrée lance la commande en évidence.",
-                    "Écris ce que tu cherches, puis touche la commande.",
-                ),
+        let texte = match but {
+            But::Lancer => selon_la_main(
+                "Écris ce que tu cherches ; Entrée lance la commande en évidence.",
+                "Touche une commande, ou le champ pour la chercher.",
             ),
-            But::ChangerLeRaccourci => (
-                "Changer un raccourci",
-                "Choisis la commande dont tu veux changer le raccourci.",
-            ),
-            But::Chercher => ("Chercher", chercher::AIDE),
-            But::Ouvrir => ("Ouvrir un document", ouvrir::AIDE),
-            But::Interface => ("Couleur de l'interface", interface::AIDE),
+            But::ChangerLeRaccourci => "Choisis la commande dont tu veux changer le raccourci.",
+            But::Chercher => chercher::AIDE,
+            But::Ouvrir => ouvrir::AIDE,
+            But::Interface => interface::AIDE,
         };
         let question = Question {
-            titre: titre.into(),
+            titre: but.titre().into(),
             texte: compte.unwrap_or_else(|| texte.into()),
             choix,
             focus,
             precisions,
             champ: Some(Champ::default()),
-            clavier_au_toucher: au_doigt,
+            clavier_au_toucher: self.ui.documents_ranges && but.se_parcourt(),
             ..Default::default()
         };
         self.ui.molette_de_la_palette = Default::default();
@@ -129,6 +144,11 @@ impl GlucoseApp {
     /// rangées depuis le début, l'évidence sur la première. Celle des documents suit aussi la
     /// fouille : ce qu'elle trouve paraît, l'évidence à sa place.
     pub(crate) fn suivre_la_palette(&mut self) {
+        self.suivre_son_champ();
+        self.recadrer_la_palette();
+    }
+
+    fn suivre_son_champ(&mut self) {
         self.suivre_les_vignettes();
         let fouillee = self.disque.fouille.version();
         if let Some((_, Suite::Palette(etat))) = &self.ui.question {
@@ -173,7 +193,9 @@ impl GlucoseApp {
             But::Ouvrir => Some(self.compte_des_documents(&etat)),
             _ => None,
         };
+        let titre = self.titre_de_la_palette(&etat);
         if let Some((q, suite)) = &mut self.ui.question {
+            q.titre = titre;
             q.choix = choix;
             q.focus = focus;
             q.precisions = precisions;
@@ -216,11 +238,59 @@ impl GlucoseApp {
     /// s'il en reste dessous ; pour les documents, ce qui situe chacun, et « Parcourir ce PC… »
     /// tout en bas.
     fn rangees_de_la_palette(&self, etat: &Etat) -> Rangees {
+        let fenetre = defiler::page(etat, etat.debut);
+        let (toutes, mut precisions) = self.tout_ce_qu_elle_trouve(etat, fenetre);
+        let fin = (etat.debut + fenetre).min(toutes.len());
+        let mut rangees = Vec::new();
+        if etat.debut > 0 && !etat.serree {
+            let n = etat.debut;
+            rangees.push((
+                format!("↑  {n} plus haut"),
+                Reponse::Defiler(-((n - defiler::remonter(etat, n)) as isize)),
+            ));
+        }
+        let premiere = rangees.len();
+        for (i, libelle) in toutes.iter().enumerate().take(fin).skip(etat.debut) {
+            rangees.push((libelle.clone(), Reponse::Choix(i)));
+        }
+        if fin < toutes.len() && !etat.serree {
+            let n = toutes.len() - fin;
+            rangees.push((
+                format!("↓  {n} plus bas"),
+                Reponse::Defiler(fenetre as isize),
+            ));
+        }
+        let focus = premiere + etat.choisie.saturating_sub(etat.debut);
+        let focus = focus.min(rangees.len().saturating_sub(1));
+        // Au téléphone, aucun sélecteur ne voit plus loin que les documents de Glucose ; et le
+        // geste retour n'est pas le seul moyen d'en sortir (DOCUMENTS-1).
+        if etat.but == But::Ouvrir && !etat.serree {
+            rangees.push(match self.ui.documents_ranges {
+                true => ("Annuler".into(), Reponse::Annuler),
+                false => ("Parcourir ce PC…".into(), ouvrir::PARCOURIR),
+            });
+        }
+        if etat.but == But::Chercher {
+            self.poser_les_rails(
+                &etat.trouves,
+                (etat.debut, etat.debut + fenetre),
+                !etat.serree,
+                &mut precisions,
+            );
+        }
+        (rangees, focus, precisions)
+    }
+
+    /// Le libellé de tout ce que ce filtre trouve, et ce qui le précise.
+    fn tout_ce_qu_elle_trouve(
+        &self,
+        etat: &Etat,
+        fenetre: usize,
+    ) -> (Vec<String>, Vec<(Reponse, Precision)>) {
         let dossier_de = self.lecteur();
         let documents = ouvrir::trouves_pour(&etat.filtre, &etat.documents, &dossier_de);
-        let fenetre = defiler::page(etat, etat.debut);
         let mut precisions = Vec::new();
-        let toutes: Vec<String> = match etat.but {
+        let toutes = match etat.but {
             But::Ouvrir => documents
                 .iter()
                 .enumerate()
@@ -259,40 +329,7 @@ impl GlucoseApp {
                 .map(|c| self.libelle(c))
                 .collect(),
         };
-        let fin = (etat.debut + fenetre).min(toutes.len());
-        let mut rangees = Vec::new();
-        if etat.debut > 0 {
-            let n = etat.debut;
-            rangees.push((
-                format!("↑  {n} plus haut"),
-                Reponse::Defiler(-((n - defiler::remonter(etat, n)) as isize)),
-            ));
-        }
-        let premiere = rangees.len();
-        for (i, libelle) in toutes.iter().enumerate().take(fin).skip(etat.debut) {
-            rangees.push((libelle.clone(), Reponse::Choix(i)));
-        }
-        if fin < toutes.len() {
-            let n = toutes.len() - fin;
-            rangees.push((
-                format!("↓  {n} plus bas"),
-                Reponse::Defiler(fenetre as isize),
-            ));
-        }
-        let focus = premiere + etat.choisie.saturating_sub(etat.debut);
-        let focus = focus.min(rangees.len().saturating_sub(1));
-        // Au téléphone, aucun sélecteur ne voit plus loin que les documents de Glucose ; et le
-        // geste retour n'est pas le seul moyen d'en sortir (DOCUMENTS-1).
-        if etat.but == But::Ouvrir {
-            rangees.push(match self.ui.documents_ranges {
-                true => ("Annuler".into(), Reponse::Annuler),
-                false => ("Parcourir ce PC…".into(), ouvrir::PARCOURIR),
-            });
-        }
-        if etat.but == But::Chercher {
-            self.poser_les_rails(&etat.trouves, etat.debut, &mut precisions);
-        }
-        (rangees, focus, precisions)
+        (toutes, precisions)
     }
 
     /// Le nom d'une commande, et son raccourci lu dans le clavier.

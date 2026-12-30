@@ -37,8 +37,8 @@
  {
   "nom": "RAILS-5 — la page ne compte plus les noms, et déborde",
   "fichier": "crates/glucose-desktop/src/commandes/palette/defiler.rs",
-  "avant": "        But::Chercher => chercher::rails::page(&etat.trouves, debut),",
-  "apres": "        But::Chercher => chercher::rails::page(&etat.trouves, debut).max(MONTRES),",
+  "avant": "        But::Chercher if !etat.serree => chercher::rails::page(&etat.trouves, debut, places),",
+  "apres": "        But::Chercher if !etat.serree => {\n            chercher::rails::page(&etat.trouves, debut, places).max(places)\n        }",
   "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rails_"]
  },
  {

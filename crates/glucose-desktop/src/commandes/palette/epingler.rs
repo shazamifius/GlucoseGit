@@ -2,14 +2,25 @@
 //! son document, et ce qui l'épingle — l'étoile, à la souris et au doigt ; `Ctrl+D`, le geste des
 //! navigateurs pour garder une page, sur la ligne en évidence.
 
+use super::defiler::page;
 use super::ouvrir::trouves_pour;
 use super::{But, Etat};
 use crate::app::GlucoseApp;
-use crate::persist::documents::MONTRES;
-use crate::persist::recents::{epingles, Sorte};
+use crate::persist::recents::{epingles, Document, Sorte};
 use crate::ui::question::tuiles::{self, Tuile};
 use crate::ui::question::{Precision, Reponse, Suite};
+use std::path::PathBuf;
 use winit::keyboard::Key;
+
+/// Les documents dont la vignette se lit : ceux des rangées montrées, toutes.
+pub(super) fn a_montrer(etat: &Etat, documents: &[&Document]) -> Vec<PathBuf> {
+    (documents.iter())
+        .skip(etat.debut)
+        .take(page(etat, etat.debut))
+        .filter(|d| d.sorte == Sorte::Recent)
+        .map(|d| d.chemin.clone())
+        .collect()
+}
 
 impl GlucoseApp {
     /// **Les documents de cet état**, les épinglés en tête. Ceux qui l'étaient à l'ouverture y restent
@@ -42,12 +53,8 @@ impl GlucoseApp {
                 epinglee: d.epingle,
             });
         }
-        let montres = (documents.iter().skip(etat.debut).take(MONTRES))
-            .filter(|d| d.sorte == Sorte::Recent)
-            .map(|d| d.chemin.clone())
-            .collect();
         let cote = tuiles::cote(self.ui.scale_factor);
-        vignettes.montrer(montres, self.project_path.clone(), cote);
+        vignettes.montrer(a_montrer(etat, &documents), self.project_path.clone(), cote);
     }
 
     /// **Une vignette arrivée se montre** : les lignes se reposent, sans relire aucun dossier.

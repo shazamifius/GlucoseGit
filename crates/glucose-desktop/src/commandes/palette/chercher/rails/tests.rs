@@ -245,3 +245,29 @@ fn rails_10_un_nom_se_lit_en_entier() {
     chercher(&mut app, "eau");
     assert_eq!(noms(&app), [["M. Dupont"], ["M. Durand"]]);
 }
+
+/// **Au téléphone, les noms des membranes comptent dans la place** : ce qu'on voit et ce que la palette annonce font le total,
+/// quand tout tiendrait sans eux, quand un résultat est à lui seul plus haut que l'écran, et entre les deux.
+#[test]
+fn palette_634_les_noms_des_membranes_comptent_dans_la_place() {
+    let mut etroites = 0;
+    for (membranes, profondes) in [(2, 1), (7, 1), (12, 2), (3, 9)] {
+        let mut app = app();
+        app.ui.documents_ranges = true;
+        for m in 0..membranes {
+            for p in 0..profondes {
+                let (id, dans) = (format!("m{m}-{p}"), format!("m{m}-{}", p.max(1) - 1));
+                let dans = (p > 0).then_some(dans.as_str());
+                membrane(&mut app, &id, Some("Une bulle"), dans);
+            }
+            for n in 0..2 {
+                let dans = format!("m{m}-{}", profondes - 1);
+                texte(&mut app, &format!("t{m}-{n}"), "L'eau claire", Some(&dans));
+            }
+        }
+        chercher(&mut app, "eau");
+        assert_eq!(page(&app)[0].2.len(), profondes, "aveugle : sans rail");
+        etroites += crate::commandes::palette::defiler::tests::a_toutes_les_tailles(&mut app);
+    }
+    assert!(etroites > 0, "aveugle : aucune n'était à l'étroit");
+}

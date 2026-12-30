@@ -17,8 +17,8 @@
  {
   "nom": "LIRE-1 — couché, le texte reste au-dessus",
   "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
-  "avant": "if w > h && h < COUCHE * s &&",
-  "apres": "if w > h && h < 0.0 * COUCHE * s &&",
+  "avant": "    w > h && h < COUCHE * s\n",
+  "apres": "    w > h && h < 0.0 * COUCHE * s\n",
   "cmd": [
    "cargo",
    "test",

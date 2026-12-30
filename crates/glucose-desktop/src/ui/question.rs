@@ -50,8 +50,8 @@ pub use champ::fenetre;
 pub use clavier::{deplacer_le_focus, echappatoire, evidence_retenue, reponse_en_evidence};
 
 pub use boutons::Precision;
-pub use place::placer;
-pub use rails::{rangees_qui_tiennent, Rail};
+pub use place::{placer, tiennent};
+pub use rails::{places_de, rangees_qui_tiennent, Rail};
 
 /// L'écart minimal entre la carte et le bord de l'écran.
 const MARGE_ECRAN: f32 = 16.0;
