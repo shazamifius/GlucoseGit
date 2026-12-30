@@ -2,6 +2,7 @@
 //! — la souris, le clavier ([`GlucoseApp::frapper`]) — et par celle des IA (les outils du MCP).
 //! Aucun vocabulaire inventé pour lui : ce qu'il fait, un humain ou une IA pouvait le faire.
 
+use super::absence_tests;
 use crate::agents::json::Json;
 use crate::app::GlucoseApp;
 use crate::interactions::shortcuts::Frappe;
@@ -35,6 +36,10 @@ pub(super) enum Geste {
     /// Une image de cette taille, écrite dans la maison puis déposée comme d'un gestionnaire
     /// de fichiers (la porte de winit, `drop_files`) — le singe n'avait aucune image.
     Deposer(u32, u32),
+    /// Le document entre dans une salle, puis s'en absente (🐞 421).
+    Partir,
+    /// Il y revient : un autre y a fait ce que dit cette graine.
+    Revenir(u64),
 }
 
 /// Les touches nommées que la main peut presser.
@@ -78,6 +83,11 @@ impl Geste {
             85..=94 => outil(h, app),
             95..=96 => Geste::Deposer(1 + h.sous(400) as u32, 1 + h.sous(400) as u32),
             97 => Geste::Minimiser(h.sous(1000)),
+            98 => match h.sous(4) {
+                0 => Geste::Partir,
+                1 => Geste::Peindre,
+                _ => Geste::Revenir(h.sous(1000) as u64),
+            },
             _ => Geste::Peindre,
         }
     }
@@ -147,6 +157,10 @@ impl Geste {
                     // Un refus (un lecteur, un mode qui n'en revient pas) est une réponse.
                     let _ = app.store.changer_le_mode(m, MembraneMode::Minimized);
                 }
+            }
+            Geste::Partir => absence_tests::partir(app),
+            Geste::Revenir(graine) => {
+                absence_tests::revenir(app, *graine);
             }
             Geste::Peindre => {
                 app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));

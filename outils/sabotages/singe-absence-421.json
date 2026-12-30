@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "421 — le singe : au retour, poser les gestes des autres n'avance pas la version",
+  "fichier": "crates/glucose-core/src/store/revenir/un_par_un.rs",
+  "avant": "            self.bump_version();\n        }\n        ecrits",
+  "apres": "        }\n        ecrits",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_421"
+  ]
+ }
+]

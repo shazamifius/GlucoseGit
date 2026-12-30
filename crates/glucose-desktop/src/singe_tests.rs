@@ -10,6 +10,7 @@
 //! * **Le cadre d'un groupe est sur les nœuds choisis**, une seule fois ([`cadre_tests`], 🐞 368).
 //! * **Retirer une minimisée ne fait sauter aucun nœud** ([`saut_tests`], 🐞 369).
 //! * **Un geste finit** : au bout d'une minute, la partie échoue et le nomme ([`gel_tests`]).
+//! * **Il s'absente d'une salle et y revient** ([`absence_tests`], 🐞 421) : les mêmes règles tiennent.
 //! * **Rejouable** : une partie naît d'une graine ; celle qui tombe se réduit seule aux
 //!   quelques gestes qui suffisent ([`reduire_tests`], le *delta debugging* de Zeller).
 //! * **Dans une maison à part** : des touches au hasard ouvrent « Couleur de l'interface… » ou
@@ -17,6 +18,7 @@
 //!   joue donc que dans un processus enfant dont les dossiers (`HOME`, `XDG_*`) sont
 //!   redirigés vers un dossier temporaire ; lancé ailleurs, il refuse de jouer.
 
+mod absence_tests;
 mod cadre_tests;
 mod coherence_tests;
 mod difference_tests;
@@ -52,6 +54,7 @@ fn tirer_la_partie(graine: u64, nombre: usize) -> Vec<Geste> {
     let mut h = Hasard::de(graine);
     let mut app = GlucoseApp::new();
     let mut gestes = Vec::with_capacity(nombre);
+    absence_tests::oublier();
     let veille = gel_tests::Veille::new();
     for rang in 0..nombre {
         let g = Geste::tirer(&mut h, &app);
@@ -76,6 +79,7 @@ fn tirer_la_partie(graine: u64, nombre: usize) -> Vec<Geste> {
 fn jouer(gestes: &[Geste]) -> Option<Chute> {
     // Chaque partie part d'un presse-papiers vide : il vit dans le fil, pas dans Glucose.
     crate::interactions::presse_papiers::oublier_le_sien();
+    absence_tests::oublier();
     // Et d'un dossier d'habitation vide : brouillons et aperçus d'une partie ne servent pas la
     // suivante. Seulement dans la maison du singe (le processus enfant) : ailleurs, ce dossier est
     // celui de toute la suite, que d'autres épreuves — la Time Machine — lisent en même temps
@@ -126,7 +130,8 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
         // Un geste qui remplace le document ET y défait quelque chose d'un coup (le clic qui
         // répond à la question de Ctrl+N tombe aussi sur le canevas : graine 38864) ne laisse
         // pas voir le départ : la règle du départ ne se juge pas pour cette partie.
-        let remplace = std::mem::replace(&mut identite, app.store.identite.clone()) != identite;
+        let remplace = std::mem::replace(&mut identite, app.store.identite.clone()) != identite
+            || absence_tests::a_voyage();
         if l_histoire_commence(&app) {
             depart = Some(contenu(&app.store.project));
         } else if remplace {
