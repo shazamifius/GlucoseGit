@@ -200,8 +200,8 @@
  {
   "nom": "503 — le fil insiste devant un 410",
   "fichier": "crates/glucose-desktop/src/salle/lien.rs",
-  "avant": "self.jeter_la_copie();\n                    return self.dire(Nouvelle::Effacee);",
-  "apres": "self.jeter_la_copie();\n                    self.dire(Nouvelle::Effacee);",
+  "avant": "self.jeter_la_copie();\n                    self.oublier_le_registre();\n                    return self.dire(Nouvelle::Effacee);",
+  "apres": "self.jeter_la_copie();\n                    self.oublier_le_registre();\n                    self.dire(Nouvelle::Effacee);",
   "cmd": [
    "nix",
    "develop",

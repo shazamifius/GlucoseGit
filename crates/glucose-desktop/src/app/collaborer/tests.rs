@@ -51,7 +51,7 @@ fn un_code_qui_mene_a_une_salle_vide_se_dit() {
         0,
         crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})),
         Default::default(),
-        None,
+        Default::default(),
     );
     let qui = app.qui_je_suis("b0b".into());
     let objets = std::sync::Arc::clone(&app.disque.objets);

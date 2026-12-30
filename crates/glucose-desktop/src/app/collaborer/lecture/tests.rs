@@ -66,7 +66,7 @@ fn app_partagee() -> GlucoseApp {
         0,
         crate::agents::Boite::nouvelle(Arc::new(|| {})),
         Default::default(),
-        None,
+        Default::default(),
     );
     let qui = crate::app::collaborer::signature::Qui::d_epreuve("moi", "Moi", 0);
     let cp = CanevasPartage::neuf(

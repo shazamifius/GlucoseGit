@@ -232,7 +232,7 @@ impl GlucoseApp {
 
     /// **Partage ce canevas** : un code neuf, la base qui part la première ; le code se donne quand la salle répond
     /// ([`donner`]).
-    fn partager_ce_canevas(&mut self) {
+    pub(crate) fn partager_ce_canevas(&mut self) {
         if self.revenir_dans_sa_salle() {
             return;
         }

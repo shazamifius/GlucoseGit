@@ -141,6 +141,8 @@ pub struct Disque {
     pub identite: PathBuf,
     /// Les copies des lettres des canevas partagés ; au vrai lancement, dans le cache du système.
     pub lettres: PathBuf,
+    /// Les accès donnés aux IA des canevas partagés (REGISTRE-1).
+    pub registres: PathBuf,
     /// La marque de cet appareil (PARTAGE-4).
     pub appareil: PathBuf,
     /// **Les canevas partagés, retenus d'un lancement à l'autre** (PARTAGE-SURVIT) : leur code, et le numéro que
@@ -212,6 +214,7 @@ impl Disque {
             appareil: PathBuf::new(),
             canevas: PathBuf::new(),
             lettres: PathBuf::new(),
+            registres: PathBuf::new(),
             miroirs: PathBuf::new(),
             videos_posees: PathBuf::new(),
             dossiers_poses: PathBuf::new(),
@@ -247,6 +250,7 @@ impl Disque {
         self.appareil = dossier.join(c::APPAREIL);
         self.canevas = dossier.join(c::CANEVAS);
         self.lettres = dossier.join(c::LETTRES);
+        self.registres = dossier.join(c::REGISTRES);
         self.miroirs = dossier.join(c::MIROIRS);
         self.videos_posees = dossier.join(c::VIDEOS_POSEES);
         self.dossiers_poses = dossier.join(c::DOSSIERS_POSES);

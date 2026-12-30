@@ -152,8 +152,8 @@
   {
     "nom": "B1 — ce qui passe part avant les lettres (un geste attend derrière un lot)",
     "fichier": "crates/glucose-desktop/src/salle/lien.rs",
-    "avant": "        self.faire_partir(canal, a_jour)?;\n        self.faire_passer(canal, a_jour)\n",
-    "apres": "        self.faire_passer(canal, a_jour)?;\n        self.faire_partir(canal, a_jour)\n",
+    "avant": "        self.faire_partir(canal, a_jour)?;\n        self.faire_partir_le_registre(canal)?;\n        self.faire_passer(canal, a_jour)\n",
+    "apres": "        self.faire_passer(canal, a_jour)?;\n        self.faire_partir_le_registre(canal)?;\n        self.faire_partir(canal, a_jour)\n",
     "cmd": [
       "cargo",
       "test",

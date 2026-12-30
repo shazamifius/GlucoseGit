@@ -1,0 +1,274 @@
+[
+ {
+  "nom": "638, le registre au fil — le relais d'avant entend parler du registre",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "        if m.get(\"registre\").and_then(Json::as_f64).is_none() {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — un changement part avant que la salle ait tout dit",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "        if self.fraicheur != Fraicheur::AJour ||",
+  "apres": "        if self.fraicheur == Fraicheur::SansRegistre ||",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — une entrée abîmée s'ignore",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "            self.abimee = true;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — arrivé, le disque le croit encore en route",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "let deja = self.entrees.get(nom).is_some_and(|g| g.vue);",
+  "apres": "let deja = self.entrees.contains_key(nom);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — une ligne illisible du disque s'ignore",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "                self.illisibles.insert(ligne.to_string());\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — un fichier illisible passe pour vide",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "self.abimee || self.disque_muet ||",
+  "apres": "self.abimee ||",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — un fichier plus neuf se récrit",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "        self.relire_le_disque()?;\n",
+  "apres": "        let _ = self.relire_le_disque();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — ce qui part se dit déjà arrivé",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "            vue: false,\n        });",
+  "apres": "            vue: true,\n        });",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — arrivé, il se dit encore en route",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "            la.vue |= vue;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — coupé, il se croit encore à jour",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "            pris(tenu).fraicheur = Fraicheur::Attend;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — une page qui n'avance pas se redemande sans fin",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "Ok(avance.then(|| demander(self.dernier)))",
+  "apres": "let _ = avance; Ok(Some(demander(self.dernier)))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — une page suffit pour se dire à jour",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "if m.get(\"complet\").and_then(Json::as_bool) == Some(true) {",
+  "apres": "if m.get(\"complet\").is_some() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — ce qui arrive en direct ne s'écrit pas",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "        match !deja && self.fraicheur == Fraicheur::AJour {",
+  "apres": "        match !deja && false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — un canevas effacé laisse ses accès",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "            let _ = std::fs::remove_file(fichier);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — le registre d'avant la relecture ne guérit pas",
+  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
+  "avant": "(self.abimee, self.dernier, self.demande) = (false, 0, 0);",
+  "apres": "(self.dernier, self.demande) = (0, 0);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — le registre ne part pas au tour du fil",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "        self.faire_partir_le_registre(canal)?;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ },
+ {
+  "nom": "638, le registre au fil — la salle à jour ne se demande pas",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "        self.sur_le_registre(\"a_jour\", m, canal)",
+  "apres": "        let _ = m; Ok(())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "registre_638",
+   "canevas_638"
+  ]
+ }
+]

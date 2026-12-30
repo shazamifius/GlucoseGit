@@ -37,7 +37,7 @@ fn partager(app: &mut GlucoseApp, code: Code, gens: &[&str]) {
         0,
         boite,
         Default::default(),
-        None,
+        Default::default(),
     );
     let qui = app.qui_je_suis("b0b".into());
     let objets = Arc::clone(&app.disque.objets);

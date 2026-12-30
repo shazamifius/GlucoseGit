@@ -14,6 +14,7 @@ use crate::persist::disque::tests::{application, dossier, image_suivante, rouvri
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+mod canevas;
 mod document;
 #[cfg(unix)]
 mod fermee;
@@ -69,13 +70,19 @@ impl Porte {
         Self::avec(app, d, etat)
     }
 
-    fn avec(mut app: GlucoseApp, d: &Path, etat: Etat) -> Self {
+    fn avec(app: GlucoseApp, d: &Path, etat: Etat) -> Self {
+        Self::devant(app, d, etat, "http://127.0.0.1:9")
+    }
+
+    /// La même, devant ce relais.
+    fn devant(mut app: GlucoseApp, d: &Path, etat: Etat, relais: &str) -> Self {
         app.disque.porte_publique = d.join("porte-publique.json");
         accords::enregistrer(&app.disque.porte_publique, &etat).expect("écrit");
         let boite = Boite::nouvelle(Arc::new(|| {}));
         app.lancement.agents = Agents::avec_la_boite(boite.clone());
         let fichier = app.disque.porte_publique.clone();
-        let lien = lien::lancer("http://127.0.0.1:9", etat, fichier, boite.clone());
+        app.lancement.agents.relais = Some(relais.into());
+        let lien = lien::lancer(relais, etat, fichier, boite.clone());
         let (guichet, adresses) = (Arc::clone(&lien.guichet), lien.adresses.clone());
         app.lancement.agents.publique = Some(lien);
         Self {

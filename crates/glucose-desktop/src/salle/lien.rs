@@ -14,6 +14,7 @@ mod coupure;
 mod miennes;
 mod mots;
 mod numerotes;
+pub mod registre;
 
 use crate::agents::json::Json;
 use crate::agents::publique::lien::EtatDuLien;
@@ -103,6 +104,8 @@ pub struct Lien {
     nouvelles: mpsc::Receiver<Nouvelle>,
     etat: Arc<Mutex<EtatDuLien>>,
     marque: Arc<OnceLock<String>>,
+    /// Les accès des IA de ce canevas, pour qui l'administre.
+    registre: Option<registre::Partage>,
 }
 
 impl Drop for Lien {
@@ -183,6 +186,7 @@ struct Fil {
     /// Le dossier des copies, jusqu'à la première connexion.
     copies: Option<PathBuf>,
     copie: copie::EtatDeLaCopie,
+    registre: Option<registre::Partage>,
     ordres: mpsc::Receiver<Ordre>,
     a_passer: mpsc::Receiver<Passe>,
     nouvelles: mpsc::Sender<Nouvelle>,
@@ -210,22 +214,33 @@ pub fn a_l_ecoute() -> (Lien, mpsc::Sender<Nouvelle>, mpsc::Receiver<Ordre>) {
         nouvelles,
         etat: Arc::new(Mutex::new(EtatDuLien::Relie)),
         marque: Arc::default(),
+        registre: None,
     };
     (lien, envoi, confies)
 }
 
+/// **Là où ce qu'on sait d'une salle se garde** ; rien ne se garde sans.
+#[derive(Default)]
+pub struct Dossiers {
+    /// Les copies de ses lettres.
+    pub lettres: Option<PathBuf>,
+    /// Les accès donnés à ses IA.
+    pub registres: Option<PathBuf>,
+}
+
 /// **Relie ce Glucose à la salle de ce code**, depuis le numéro `depuis` (zéro : depuis la base, ou depuis la copie
-/// qu'en garde le dossier `copies`).
+/// qu'en gardent les `dossiers`).
 pub fn lancer(
     racine: &str,
     code: Code,
     depuis: u64,
     boite: Boite,
     moi: Moi,
-    copies: Option<PathBuf>,
+    dossiers: Dossiers,
 ) -> Lien {
-    let (lien, mut fil) = relier(racine, code, depuis, boite);
-    (fil.moi, fil.copies) = (moi, copies);
+    let (mut lien, mut fil) = relier(racine, code, depuis, boite);
+    (fil.moi, fil.copies) = (moi, dossiers.lettres);
+    fil.tenir_le_registre(&mut lien, dossiers.registres.as_deref());
     let etat = Arc::clone(&lien.etat);
     let _ = std::thread::Builder::new()
         .name("glucose-salle".into())
@@ -246,6 +261,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         nouvelles,
         etat: Arc::new(Mutex::new(EtatDuLien::EnRoute)),
         marque: Arc::default(),
+        registre: None,
     };
     let fil = Fil {
         adresse: super::adresse(racine, &code.salle()),
@@ -261,6 +277,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         miennes: miennes::Miennes::de(Arc::clone(&lien.marque)),
         copies: None,
         copie: Default::default(),
+        registre: None,
         ordres: entree,
         a_passer,
         nouvelles: sortie,
@@ -306,10 +323,12 @@ impl Fil {
                     let raison = self.servir(canal);
                     crate::dire!("[Glucose] canevas partagé : {raison}");
                     coupure.perdue();
+                    self.registre_hors_ligne();
                     self.dire_l_etat(etat, EtatDuLien::Hors(raison));
                 }
                 Err(e) if mots::dit_effacee(&e) => {
                     self.jeter_la_copie();
+                    self.oublier_le_registre();
                     return self.dire(Nouvelle::Effacee);
                 }
                 Err(e) => {
@@ -339,6 +358,7 @@ impl Fil {
             if self.signaux.arrete() {
                 // Ce qu'on a ordonné avant de partir part d'abord : fermer la salle.
                 let _ = self.faire_partir(canal.as_mut(), a_jour);
+                let _ = self.faire_partir_le_registre(canal.as_mut());
                 return "quitté".into();
             }
             if let Err(e) = self.un_tour(canal.as_mut(), a_jour) {
@@ -409,6 +429,7 @@ impl Fil {
     /// passe.
     fn un_tour(&mut self, canal: &mut dyn Canal, a_jour: bool) -> Result<(), String> {
         self.faire_partir(canal, a_jour)?;
+        self.faire_partir_le_registre(canal)?;
         self.faire_passer(canal, a_jour)
     }
 
@@ -524,6 +545,7 @@ impl Fil {
                 }
                 Ok(())
             }
+            Some(sorte @ ("registre" | "registre_fini")) => self.sur_le_registre(sorte, &m, canal),
             Some("refus") => {
                 let pourquoi = champ("pourquoi").unwrap_or("refusé").to_string();
                 self.dire(Nouvelle::Refus(pourquoi));
@@ -566,7 +588,7 @@ impl Fil {
             canal.envoyer(&geste(l, o))?;
         }
         self.dire(Nouvelle::AJour(self.dernier));
-        Ok(())
+        self.sur_le_registre("a_jour", m, canal)
     }
 }
 

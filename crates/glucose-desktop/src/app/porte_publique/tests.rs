@@ -19,7 +19,7 @@ use glucose_core::encodage::base64_adresse;
 use glucose_core::hash::sha256;
 use glucose_core::store::journal::Main;
 use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
@@ -51,31 +51,7 @@ fn faux_relais_sur(ecoute: TcpListener) -> FauxRelais {
     let (dire_la_fermeture, fermeture) = mpsc::channel();
     std::thread::spawn(move || {
         let (mut tcp, _) = ecoute.accept().expect("Glucose se relie");
-        let mut lus = Vec::new();
-        let mut octet = [0u8; 1];
-        while !lus.ends_with(b"\r\n\r\n") {
-            tcp.read_exact(&mut octet).expect("en-têtes");
-            lus.push(octet[0]);
-        }
-        let demande = String::from_utf8_lossy(&lus).into_owned();
-        let entete = |nom: &str| {
-            demande
-                .lines()
-                .find_map(|l| l.strip_prefix(nom))
-                .unwrap_or_default()
-                .trim()
-                .to_string()
-        };
-        let chemin = demande.split(' ').nth(1).unwrap_or_default().to_string();
-        let secret = entete("Authorization: Bearer ");
-        let _ = dire_l_ouverture.send((chemin, secret));
-        let reponse = format!(
-            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
-             Sec-WebSocket-Accept: {}\r\n\r\n",
-            trames::acceptation(&entete("Sec-WebSocket-Key: "))
-        );
-        tcp.write_all(reponse.as_bytes()).expect("ouverture");
-        tcp.set_read_timeout(Some(Duration::from_millis(10))).ok();
+        let _ = dire_l_ouverture.send(serrer_la_main(&mut tcp));
         let mut d = Decodeur::d_un_client();
         let mut tampon = [0u8; 65536];
         loop {
@@ -119,6 +95,34 @@ fn faux_relais_sur(ecoute: TcpListener) -> FauxRelais {
         ouverture,
         fermeture,
     }
+}
+
+/// Accepte ce WebSocket ; rend le chemin demandé, et le secret présenté.
+pub(super) fn serrer_la_main(tcp: &mut TcpStream) -> (String, String) {
+    let mut lus = Vec::new();
+    let mut octet = [0u8; 1];
+    while !lus.ends_with(b"\r\n\r\n") {
+        tcp.read_exact(&mut octet).expect("en-têtes");
+        lus.push(octet[0]);
+    }
+    let demande = String::from_utf8_lossy(&lus).into_owned();
+    let entete = |nom: &str| {
+        demande
+            .lines()
+            .find_map(|l| l.strip_prefix(nom))
+            .unwrap_or_default()
+            .trim()
+            .to_string()
+    };
+    let reponse = format!(
+        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
+         Sec-WebSocket-Accept: {}\r\n\r\n",
+        trames::acceptation(&entete("Sec-WebSocket-Key: "))
+    );
+    tcp.write_all(reponse.as_bytes()).expect("ouverture");
+    tcp.set_read_timeout(Some(Duration::from_millis(10))).ok();
+    let chemin = demande.split(' ').nth(1).unwrap_or_default().to_string();
+    (chemin, entete("Authorization: Bearer "))
 }
 
 impl FauxRelais {

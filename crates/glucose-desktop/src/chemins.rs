@@ -82,6 +82,8 @@ pub const APPAREIL: &str = "appareil.txt";
 pub const CANEVAS: &str = "canevas-partages.json";
 /// Les copies des lettres des canevas partagés, chacune nommée par sa salle.
 pub const LETTRES: &str = "lettres";
+/// Les accès donnés aux IA des canevas partagés (REGISTRE-1), un fichier scellé par salle.
+pub const REGISTRES: &str = "registres";
 /// Ce que chaque dossier miroir a vu (DISQUE-2, fiche 164 § 9) : un fichier par miroir.
 pub const MIROIRS: &str = "miroirs";
 /// Les dossiers du disque que cet appareil a posés, chacun avec le tableau qui le montre.

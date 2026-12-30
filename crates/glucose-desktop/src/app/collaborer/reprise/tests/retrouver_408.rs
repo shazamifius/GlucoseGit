@@ -13,7 +13,14 @@ fn administre() -> Code {
 /// Le document qu'Alice administre, sa salle ouverte.
 fn partage_administre(d: &Path) -> (GlucoseApp, PathBuf) {
     let boite = crate::agents::Boite::nouvelle(Arc::new(|| {}));
-    let lien = lien::lancer(MORTE, administre(), 0, boite, Default::default(), None);
+    let lien = lien::lancer(
+        MORTE,
+        administre(),
+        0,
+        boite,
+        Default::default(),
+        Default::default(),
+    );
     let (app, chemin, _) = document_partage_par(d, lien, administre());
     (app, chemin)
 }
