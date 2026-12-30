@@ -162,23 +162,30 @@ impl Emportes {
         avant: Vec<(Main, Board)>,
         gestes: &[GestePartage],
     ) {
-        for (main, b) in avant {
-            let id = b.id.clone();
-            let slot = Slot::removed(0, b);
-            let retrait = GestePartage {
-                editions: vec![EditionPartagee::Telle(Edit::Board { slot })],
-            };
-            let Some(mut e) = Emporte::de("", &main, &retrait) else {
-                continue;
-            };
-            e.adopte = true;
-            for g in gestes {
-                if tableaux_de(g, false).all(|b| b.id != id) {
-                    e.recevoir(g);
-                }
+        // Ensemble : le tableau d'un dossier rangé dans un autre ne se rend qu'avec lui.
+        let Some(main) = avant.first().map(|(main, _)| main.clone()) else {
+            return;
+        };
+        let retires: HashSet<String> = avant.iter().map(|(_, b)| b.id.clone()).collect();
+        let retrait = GestePartage {
+            editions: (avant.into_iter())
+                .map(|(_, b)| {
+                    EditionPartagee::Telle(Edit::Board {
+                        slot: Slot::removed(0, b),
+                    })
+                })
+                .collect(),
+        };
+        let Some(mut e) = Emporte::de("", &main, &retrait) else {
+            return;
+        };
+        e.adopte = true;
+        for g in gestes {
+            if tableaux_de(g, false).all(|b| !retires.contains(&b.id)) {
+                e.recevoir(g);
             }
-            self.0.push(e);
         }
+        self.0.push(e);
     }
 
     /// **Ma lettre vient de revenir** : ce qu'elle laisse ouvert sur rien, à cet instant précis. Lui seul le rend, et une fois.
@@ -234,6 +241,16 @@ impl Store {
         }
         let mut vus: HashSet<String> = (self.project.boards.iter()).map(|b| b.id.clone()).collect();
         rendus.retain(|b| vus.insert(b.id.clone()));
+        // Une membrane revenue a pu faire naître un onglet entre-temps (🐞 314) : le dernier retiré n'a plus à revenir.
+        if !onglets(&self.project.boards).is_empty() {
+            let portes = ouverts(self.project.boards.iter());
+            let voulus: Vec<String> = (rendus.iter().map(|b| &b.id))
+                .filter(|id| portes.contains(id.as_str()))
+                .cloned()
+                .collect();
+            let voulus = atteints(&rendus, &voulus);
+            rendus.retain(|b| voulus.contains(&b.id));
+        }
         let dits = a_dire(&rendus, &self.project);
         if let Some(p) = self.partage.as_mut() {
             p.rendus.extend(dits);
@@ -266,14 +283,18 @@ impl Store {
             let Ok(rang) = salle.gestes.binary_search_by_key(n, |g| g.0) else {
                 continue;
             };
-            let (mienne, apres) = (&salle.gestes[rang].1, &salle.gestes[rang + 1..]);
+            let (avant, mienne) = (&salle.gestes[..rang], &salle.gestes[rang].1);
             let Some(mut e) = Some(mienne)
                 .filter(|g| en_retire(g))
                 .and_then(|g| Emporte::de("", main, g))
             else {
                 continue;
             };
-            apres.iter().for_each(|(_, g)| e.recevoir(g));
+            // Ce qui est passé devant elle sans que je l'aie lu y a écrit aussi.
+            let lue = |n: &u64| salle.manquees.iter().all(|m| m.n != *n);
+            (avant.iter().filter(|(n, _)| !lue(n)))
+                .chain(&salle.gestes[rang + 1..])
+                .for_each(|(_, g)| e.recevoir(g));
             let vrai = |b: Board| {
                 let v = e.vrai.boards.iter().find(|v| v.id == b.id);
                 v.cloned().unwrap_or(b)

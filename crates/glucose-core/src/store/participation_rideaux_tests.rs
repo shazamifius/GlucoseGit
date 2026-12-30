@@ -330,7 +330,7 @@ fn rideau_137_un_rideau_parti_se_rapatrie_au_retour() {
     );
     assert!(bob.rideaux_de("m").is_empty(), "ni la fiche (🐞 145)");
     assert_eq!(alice.rideaux_de("m").len(), 1, "Alice la garde");
-    assert!(alice.undo(), "Ctrl+Z le défait ici");
+    assert!(!alice.undo(), "un retour ne s'annule pas (686)");
     let avant = salle.lettres.len();
     salle.poster(&mut alice);
     assert!(
