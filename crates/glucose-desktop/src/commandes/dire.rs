@@ -106,7 +106,8 @@ mod tests {
         assert_eq!(dit(Commande::Retablir, true), "un toucher à trois doigts");
         assert_eq!(dit(Commande::Enregistrer, true), "« Enregistrer » (menu)");
         let montre = |doigt| accord_a_montrer(&clavier, Commande::TimeMachine, doigt);
-        assert_eq!(montre(false).as_deref(), Some(concat!(ctrl!(), "+H")));
+        // Sur Mac aussi : `Cmd+H` y masque la fenêtre, le système le garde pour lui.
+        assert_eq!(montre(false).as_deref(), Some("Ctrl+H"));
         assert_eq!(montre(true), None);
         assert_eq!(choisie(true, "Entrée", "touche"), "touche");
         assert_eq!(choisie(false, "Entrée", "touche"), "Entrée");

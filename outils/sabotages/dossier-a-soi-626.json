@@ -38,5 +38,25 @@
    "--",
    "une_epreuve_a_son_dossier"
   ]
+ },
+ {
+  "nom": "626 — la prise d'une épreuve redevient trop longue pour un Mac",
+  "fichier": "crates/glucose-desktop/src/chemins.rs",
+  "avant": "(crate::epreuve::le_sien(), \"hors\")",
+  "apres": "(crate::epreuve::le_sien(), \"glucose-hors-lancement\")",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "la_prise_d_une_epreuve"
+  ]
  }
 ]

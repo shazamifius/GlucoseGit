@@ -259,6 +259,17 @@ mod tests {
         (a, reveils)
     }
 
+    /// **La prise d'une épreuve tient dans le chemin qu'un Mac accepte** : 103 octets, dont son dossier temporaire prend déjà
+    /// 49. Trop longue, elle ne s'ouvrait pas, et l'épreuve attendait une frappe qui ne pouvait pas venir.
+    #[cfg(unix)]
+    #[test]
+    fn la_prise_d_une_epreuve_tient_dans_le_chemin_d_un_mac() {
+        let d = crate::chemins::dossier_hors_lancement().join(crate::chemins::ATTENTION);
+        let prise = PathBuf::from(nom(&d, &d.join("a.glucose")).expect("un nom"));
+        let a_nous = prise.strip_prefix(std::env::temp_dir()).expect("dedans");
+        assert!(49 + a_nous.as_os_str().len() <= 103, "{}", a_nous.display());
+    }
+
     /// **La porte réveille la boucle dès qu'on frappe**, sans guet : bien avant le demi-seconde
     /// du fichier-signal d'avant, et la demande se lit une fois.
     #[test]

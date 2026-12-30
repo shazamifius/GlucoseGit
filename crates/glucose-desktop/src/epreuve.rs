@@ -54,7 +54,7 @@ impl Drop for Dossier {
 /// même dossier temporaire se vidaient le leur l'un l'autre (fiche 626).
 pub(crate) fn le_sien() -> PathBuf {
     thread_local! {
-        static LE_SIEN: Dossier = Dossier::nouveau("epreuve");
+        static LE_SIEN: Dossier = Dossier::nouveau("e");
     }
     LE_SIEN.with(|d| d.0.clone())
 }

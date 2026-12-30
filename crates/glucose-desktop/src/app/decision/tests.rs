@@ -172,7 +172,10 @@ const CHANGEMENTS: [(&str, Geste); 9] = [
     }),
     ("l'échelle", |a| a.ui.scale_factor = 1.5),
     ("une marge de l'écran", |a| a.ui.marges.droite = 200.0),
-    ("un message", |a| a.ui.show_toast("Enregistré")),
+    // Entier dès sa première image : en plein fondu, deux images d'un même message n'ont pas les mêmes points.
+    ("un message", |a| {
+        a.ui.current_toast = Some(crate::ui::Toast::pendant_un_travail("Enregistré"))
+    }),
 ];
 
 fn trois_noeuds() -> crate::app::GlucoseApp {
