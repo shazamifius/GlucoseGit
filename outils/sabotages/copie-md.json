@@ -62,7 +62,7 @@
  {
   "nom": "COPIE-MD — elle s'écrit au milieu d'un geste (plus de calme)",
   "fichier": "crates/glucose-desktop/src/app/copie_md.rs",
-  "avant": "        if calme < CALME {",
+  "avant": "        if calme < attente {",
   "apres": "        if false && calme < CALME {",
   "cmd": [
    "cargo",

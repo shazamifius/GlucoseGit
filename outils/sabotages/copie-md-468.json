@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "468 — un échec se dit à jour",
+  "fichier": "crates/glucose-desktop/src/app/copie_md.rs",
+  "avant": "        if entiere {",
+  "apres": "        if entiere || version > 0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_468"
+  ]
+ },
+ {
+  "nom": "468 — un fichier refusé passe pour écrit",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "self.refuses == 0 && self.attendues == 0",
+  "apres": "self.attendues == 0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_468"
+  ]
+ },
+ {
+  "nom": "468 — une photo attendue passe pour écrite",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "self.refuses == 0 && self.attendues == 0",
+  "apres": "self.refuses == 0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "une_photo_se_copie_une_fois"
+  ]
+ },
+ {
+  "nom": "468 — l'attente ne double plus",
+  "fichier": "crates/glucose-desktop/src/app/copie_md.rs",
+  "avant": "            self.rallonge += self.attente();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_468"
+  ]
+ },
+ {
+  "nom": "468 — un geste garde l'attente longue",
+  "fichier": "crates/glucose-desktop/src/app/copie_md.rs",
+  "avant": "            c.calme_depuis = Some(Instant::now());\n            c.rallonge = Duration::ZERO;\n",
+  "apres": "            c.calme_depuis = Some(Instant::now());\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_468"
+  ]
+ },
+ {
+  "nom": "468 — un réveil lointain tient lieu de tout",
+  "fichier": "crates/glucose-desktop/src/app/copie_md.rs",
+  "avant": "(maintenant..=echeance).contains(&a)",
+  "apres": "a >= maintenant",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_468"
+  ]
+ }
+]

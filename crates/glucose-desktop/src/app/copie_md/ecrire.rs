@@ -20,6 +20,8 @@ pub struct Rapport {
     /// Ce que le disque n'a pas voulu : combien de fichiers, et sa première raison.
     pub refuses: usize,
     pub raison: Option<String>,
+    /// Les photos dont les octets ne se lisaient pas encore.
+    pub attendues: usize,
 }
 
 impl Rapport {
@@ -30,12 +32,20 @@ impl Rapport {
         None
     }
 
+    /// **Tout y est** : rien de refusé, rien d'attendu.
+    pub fn entiere(&self) -> bool {
+        self.refuses == 0 && self.attendues == 0
+    }
+
     /// **Ce que l'écriture a fait**, dit dans la fenêtre de la copie.
     pub fn en_mots(&self) -> String {
-        let fait = format!(
+        let mut fait = format!(
             "{} fichier(s) écrit(s), {} inchangé(s), {} retiré(s).",
             self.ecrits, self.inchanges, self.retires
         );
+        if self.attendues > 0 {
+            fait += &format!(" {} photo(s) pas encore lisible(s).", self.attendues);
+        }
         match &self.raison {
             None => fait,
             Some(r) => format!("{fait} {} refusé(s) par le disque ({r}).", self.refuses),
@@ -149,6 +159,9 @@ pub fn ecrire(dossier: &Path, fichiers: &[Fichier], lire: Lire) -> Result<Rappor
     for f in fichiers {
         let (chemin, nom) = (chemin_de(dossier, f), f.chemin.join("/"));
         let copie = copier_un(&chemin, &nom, &f.contenu, &mut photos, lire);
+        if copie == Ok(None) {
+            rapport.attendues += 1;
+        }
         match copie.unwrap_or_else(|e| rapport.refuser(e)) {
             Some(true) => rapport.ecrits += 1,
             Some(false) => rapport.inchanges += 1,
@@ -341,8 +354,8 @@ mod tests {
         );
         let c = ecrire(&dossier, &[photo(&["T", "p.png"], "pas-encore")], &lire).unwrap();
         assert_eq!(
-            (c.ecrits, c.retires),
-            (0, 0),
+            (c.ecrits, c.retires, c.attendues, c.entiere()),
+            (0, 0, 1, false),
             "elle attend, l'ancienne reste"
         );
         let e = ecrire(&dossier, &[photo(&["T", "p.png"], "k2")], &lire).unwrap();

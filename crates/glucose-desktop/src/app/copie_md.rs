@@ -31,9 +31,13 @@ pub struct CopieMd {
     /// La dernière version vue, et depuis quand elle ne bouge plus.
     vue: u64,
     calme_depuis: Option<Instant>,
+    /// Ce qui s'ajoute au calme après une écriture incomplète : l'attente double à chaque échec, et revient au
+    /// calme seul dès que le document bouge ou que tout est écrit.
+    rallonge: Duration,
     /// Le réveil armé, pour que la boucle passe quand le calme est venu.
     reveil_a: Option<Instant>,
-    en_route: Option<Receiver<Result<ecrire::Rapport, String>>>,
+    /// L'écriture en cours, et la version qu'elle écrit.
+    en_route: Option<(u64, Receiver<Result<ecrire::Rapport, String>>)>,
     /// Ce que la dernière écriture a dit.
     pub dernier: Option<String>,
 }
@@ -43,21 +47,35 @@ fn fichier_du_choix() -> PathBuf {
 }
 
 impl CopieMd {
-    /// **Ce que l'écriture a dit** ; elle n'est plus en route.
-    fn dire(&mut self, r: Result<ecrire::Rapport, String>) {
-        self.dernier = Some(match r {
-            Ok(r) => r.en_mots(),
-            Err(e) => format!("échec — {e}"),
-        });
+    /// **Ce que l'écriture de cette version a dit** ; elle n'est plus en route. La copie ne se dit à jour que si
+    /// tout y est (🐞 468) : sinon elle se retente d'elle-même, de plus en plus tard — un disque débranché une
+    /// heure n'est pas dérangé toutes les cinq secondes.
+    fn dire(&mut self, version: u64, r: Result<ecrire::Rapport, String>) {
         self.en_route = None;
+        let entiere = r.as_ref().is_ok_and(ecrire::Rapport::entiere);
+        let dit = r.map_or_else(|e| format!("échec — {e}."), |r| r.en_mots());
+        if entiere {
+            self.ecrite = Some(version);
+            self.rallonge = Duration::ZERO;
+            self.dernier = Some(dit);
+        } else {
+            self.rallonge += self.attente();
+            self.calme_depuis = Some(Instant::now());
+            self.dernier = Some(format!("{dit} Glucose réessaie de lui-même."));
+        }
+    }
+
+    /// Combien de temps le document doit se taire avant la prochaine écriture.
+    fn attente(&self) -> Duration {
+        CALME + self.rallonge
     }
 
     /// **La barrière** (🐞 144) : attend que l'écriture en route ait fini, et la dit — sans
     /// délai chiffré, qu'une machine lente dépasserait (2 s n'ont pas suffi à celle de Windows).
     #[cfg(test)]
     pub(crate) fn attendre(&mut self) {
-        if let Some(r) = self.en_route.take().and_then(|rx| rx.recv().ok()) {
-            self.dire(r);
+        if let Some((version, rx)) = self.en_route.take() {
+            self.dire(version, rx.recv().expect("l'écriture rend compte"));
         }
     }
 
@@ -144,6 +162,7 @@ impl GlucoseApp {
             ),
             MAINTENANT => {
                 self.lancement.copie_md.ecrite = None;
+                self.lancement.copie_md.rallonge = Duration::ZERO;
                 self.lancement.copie_md.calme_depuis = Some(Instant::now() - CALME);
                 self.montrer_la_copie_md(Some("Écriture lancée.".into()));
             }
@@ -173,11 +192,14 @@ impl GlucoseApp {
     /// tu assez longtemps depuis le dernier changement, l'écriture suivante, sur un fil à part.
     pub(crate) fn suivre_la_copie_md(&mut self) {
         let c = &mut self.lancement.copie_md;
-        if let Some(rx) = &c.en_route {
+        if let Some((version, rx)) = &c.en_route {
+            let version = *version;
             match rx.try_recv() {
-                Ok(r) => c.dire(r),
+                Ok(r) => c.dire(version, r),
                 Err(TryRecvError::Empty) => return,
-                Err(TryRecvError::Disconnected) => c.en_route = None,
+                Err(TryRecvError::Disconnected) => {
+                    c.dire(version, Err("l'écriture s'est arrêtée".into()));
+                }
             }
         }
         let Some(dossier) = c.dossier.clone() else {
@@ -191,10 +213,12 @@ impl GlucoseApp {
         if version != c.vue || c.calme_depuis.is_none() {
             c.vue = version;
             c.calme_depuis = Some(Instant::now());
+            c.rallonge = Duration::ZERO;
         }
+        let attente = c.attente();
         let calme = c.calme_depuis.map_or(Duration::ZERO, |t| t.elapsed());
-        if calme < CALME {
-            self.armer_le_reveil_de_la_copie(CALME - calme);
+        if calme < attente {
+            self.armer_le_reveil_de_la_copie(attente - calme);
             return;
         }
         let fichiers = glucose_core::copie_md::arbre(
@@ -203,20 +227,28 @@ impl GlucoseApp {
         );
         let objets = self.disque.objets.clone();
         let (envoyer, recevoir) = channel();
+        let reveil = self.lancement.reveil.clone();
         std::thread::spawn(move || {
             let lire = |cle: &str| objets.lire(cle);
             let _ = envoyer.send(ecrire::ecrire(&dossier, &fichiers, &lire));
+            drop(envoyer);
+            // La boucle dort peut-être : ce que l'écriture a dit, un échec surtout, se lit tout de suite.
+            if let Some(reveil) = reveil {
+                let _ = reveil.send_event(());
+            }
         });
-        let c = &mut self.lancement.copie_md;
-        c.en_route = Some(recevoir);
-        c.ecrite = Some(version);
+        self.lancement.copie_md.en_route = Some((version, recevoir));
     }
 
     /// La boucle dort quand rien ne bouge : un fil la réveille quand le calme sera venu.
     fn armer_le_reveil_de_la_copie(&mut self, dans: Duration) {
         let c = &mut self.lancement.copie_md;
-        let echeance = Instant::now() + dans;
-        if c.reveil_a.is_some_and(|a| a >= Instant::now()) {
+        let maintenant = Instant::now();
+        let echeance = maintenant + dans;
+        // Un réveil plus lointain (après un échec) ne tient pas lieu de celui-ci.
+        if c.reveil_a
+            .is_some_and(|a| (maintenant..=echeance).contains(&a))
+        {
             return;
         }
         c.reveil_a = Some(echeance);
