@@ -68,7 +68,7 @@ impl GlucoseApp {
         if tues.se_tait_ici(&a.hote, ici.as_deref()) || self.ui.question.is_some() {
             return;
         }
-        let c = &chez.acces;
+        let c = chez;
         if !self.est_une_membrane(&c.tableau, &c.membrane) {
             // Pas un refus : rejoint dans ce même fichier, le canevas y met sa membrane, et la question se pose.
             let dite = (a.client_id.clone(), ici);

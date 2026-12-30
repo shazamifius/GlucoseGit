@@ -1,0 +1,182 @@
+[
+ {
+  "nom": "ENCLOS-4 — aucun réglage ouvre tout",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "chacun.next().unwrap_or_default();",
+  "apres": "chacun.next().unwrap_or_else(|| vrai.annotations.iter().map(|a| a.id().to_string()).collect());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ },
+ {
+  "nom": "ENCLOS-4 — le second réglage ne compte pas",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "        ouverts.retain(|id| un.contains(id));\n",
+  "apres": "        let _ = un;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ },
+ {
+  "nom": "ENCLOS-4 — une membrane lue s'écrit",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "ouverts(vrai, acces, |o| o.ecrites.iter())",
+  "apres": "ouverts(vrai, acces, |o| if o.ecrites.is_empty() { o.lues.iter() } else { o.ecrites.iter() })",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ },
+ {
+  "nom": "ENCLOS-4 — sa membrane effacée, elle lit le reste",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "    if acces.reglages.iter().any(perdu) {",
+  "apres": "    if acces.reglages.iter().any(perdu) && false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ },
+ {
+  "nom": "ENCLOS-4 — ce qu'elle pose va là où elle ne fait que lire",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "ecrites.find(|m| ecrits.contains(*m))",
+  "apres": "ecrites.find(|m| visibles.contains(*m))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ },
+ {
+  "nom": "ENCLOS-4 — le tableau du premier réglage suffit",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": ".find(|t| reglages.iter().all(|(_, r)| sur(r, t)))?;",
+  "apres": ".next()?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ },
+ {
+  "nom": "ENCLOS-4 — un tableau de plus s'ouvre",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "r.membranes.iter().filter(|p| p.tableau == *tableau);",
+  "apres": "r.membranes.iter().filter(|_| true);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ },
+ {
+  "nom": "ENCLOS-4 — la marque ne dépend pas de la clé",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "    m.extend_from_slice(cle);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ },
+ {
+  "nom": "ENCLOS-4 — deux flèches en boucle se montrent",
+  "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
+  "avant": "            visibles.remove(*id);\n",
+  "apres": "            let _ = visibles.insert(id.to_string());\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ },
+ {
+  "nom": "ENCLOS-4 — la lecture seule ne se dit pas",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "            if chez.is_empty() {",
+  "apres": "            if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ },
+ {
+  "nom": "ENCLOS-4 — une seule de ses membranes se juge",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "let ouvertes: BTreeSet<&Id> = acces.reglages.iter().flat_map(|o| &o.ecrites).collect();",
+  "apres": "let ouvertes: BTreeSet<&Id> = acces.reglages.iter().filter_map(|o| o.ecrites.first()).collect();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ },
+ {
+  "nom": "ENCLOS-4 — une flèche posée en entraîne une autre",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "        self.poser_les_fleches(t, fleches);\n",
+  "apres": "        for a in fleches { let id = a.id().to_string(); self.update_annotation(t, &id, |ici| *ici = a); }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "store::enclos"
+  ]
+ }
+]

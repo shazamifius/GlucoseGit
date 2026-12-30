@@ -7,7 +7,7 @@
 
 use super::masque::{photo_sous_ses_vrais_noms, sous_ses_vrais_noms};
 use super::noms::Noms;
-use super::{ce_qu_elle_voit, Acces, Petit};
+use super::{ce_qu_elle_ecrit, est_une_membrane, Acces, Petit};
 use crate::geometry::Rect;
 use crate::membrane_space::{items_of_board, overlaps, parent_map};
 use crate::store::agents::Refus;
@@ -16,7 +16,7 @@ use crate::store::journal::partage::Nomme;
 use crate::store::journal::{Edit, Slot};
 use crate::store::Store;
 use crate::types::{Annotation, Board, BoardImage, Id, Project};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 /// Les nœuds d'un tableau.
 type Noeuds = (Vec<BoardImage>, Vec<Annotation>);
@@ -42,6 +42,7 @@ impl Store {
             store,
             mut avant,
             mut noms,
+            chez: _,
         } = petit;
         let mut apres = store.project;
         let (anciens, neufs) = (sortir(&mut avant)?, sortir(&mut apres)?);
@@ -58,14 +59,17 @@ impl Store {
         let a_lui = (self.rideau_refuse.take(), self.rideau_retenu.take());
         let fait = self.geste_d_agent(|s| {
             let avant = s.tableau_de(acces)?.clone();
-            let (_, chez) = ce_qu_elle_ecrit(&s.project, acces)?;
+            let chez = ce_qu_elle_ecrit(&avant, acces);
+            if chez.is_empty() {
+                return Err(Refus::LectureSeule);
+            }
             s.refaire(
                 &acces.tableau,
                 &ecart,
                 &sous_leurs_vrais_noms(&neufs, &noms),
             )?;
             s.juger_les_editions(acces, &ecart, &chez)?;
-            s.juger_la_membrane(acces, &avant)?;
+            s.juger_ses_membranes(acces, &avant)?;
             // Ce qu'elle lira au prochain appel est exactement ce qu'elle a laissé.
             let mut fin = s.petit_document(acces).ok_or(Refus::PasPermis)?;
             if sortir(&mut fin.avant)? != neufs {
@@ -144,11 +148,25 @@ impl Store {
         self.retirer_les_annotations(&partent);
         self.ranger_les_photos(t, &apres.0, &e.neufs);
         self.ranger_les_notes(t, &apres.1, &e.neufs);
-        for a in fleches {
-            let id = a.id().to_string();
-            self.update_annotation(t, &id, |ici| *ici = a);
-        }
+        self.poser_les_fleches(t, fleches);
         Ok(())
+    }
+
+    /// **Chaque flèche prend l'état du petit document, et n'en entraîne aucune autre** : celle qui en vise une a déjà suivi dans le
+    /// petit si elle devait suivre, et la pousser une seconde fois ferait refuser le geste entier.
+    fn poser_les_fleches(&mut self, t: &str, fleches: Vec<Annotation>) {
+        for a in fleches {
+            let Some(b) = self.project.boards.iter_mut().find(|b| b.id == t) else {
+                return;
+            };
+            let Some(rang) = b.annotations.iter().position(|ici| ici.id() == a.id()) else {
+                continue;
+            };
+            let avant = std::mem::replace(&mut b.annotations[rang], a.clone());
+            let slot = Slot::changed(rang, avant, a);
+            let board = t.to_string();
+            self.record_edit(Edit::Annotation { board, slot });
+        }
     }
 
     fn ranger_les_photos(&mut self, t: &str, apres: &[BoardImage], neufs: &HashSet<Id>) {
@@ -181,7 +199,8 @@ impl Store {
         e: &Ecart,
         avant: &HashSet<Id>,
     ) -> Result<(), Refus> {
-        let (_, apres) = ce_qu_elle_ecrit(&self.project, acces).map_err(|_| Refus::PasPermis)?;
+        let ici = self.board(&acces.tableau).ok_or(Refus::PasPermis)?;
+        let apres = ce_qu_elle_ecrit(ici, acces);
         let chez = |id: &str| avant.contains(id) || (e.neufs.contains(id) && apres.contains(id));
         let edits = self.journal.en_cours().map_or(&[][..], |(_, e)| e);
         let permis = edits.iter().all(|edit| match edit {
@@ -207,11 +226,19 @@ impl Store {
         permis.then_some(()).ok_or(Refus::PasPermis)
     }
 
+    /// Chaque membrane qu'on lui a ouverte se juge, même rangée dans une autre des siennes.
+    fn juger_ses_membranes(&self, acces: &Acces, avant: &Board) -> Result<(), Refus> {
+        let ouvertes: BTreeSet<&Id> = acces.reglages.iter().flat_map(|o| &o.ecrites).collect();
+        (ouvertes.into_iter())
+            .filter(|m| est_une_membrane(avant, m))
+            .try_for_each(|m| self.juger_la_membrane(acces, m, avant))
+    }
+
     /// **Sa membrane reste ce qu'elle est** — son titre, sa place, ses réglages. Elle ne fait que grandir avec ce
     /// qu'elle porte, de tous côtés, tant qu'elle ne touche à rien de neuf : un voisin avalé deviendrait lisible.
-    fn juger_la_membrane(&self, acces: &Acces, avant: &Board) -> Result<(), Refus> {
+    fn juger_la_membrane(&self, acces: &Acces, sienne: &str, avant: &Board) -> Result<(), Refus> {
         let ici = self.tableau_de(acces)?;
-        let membrane = |b: &Board| b.annotation(&acces.membrane).cloned();
+        let membrane = |b: &Board| b.annotation(sienne).cloned();
         let (Some(a), Some(mut b)) = (membrane(avant), membrane(ici)) else {
             return Err(Refus::PasPermis);
         };
@@ -246,11 +273,11 @@ impl Store {
         if neuf == ancien {
             return Ok(());
         }
-        let (_, chez) = ce_qu_elle_ecrit(&self.project, acces)?;
+        let chez = ce_qu_elle_ecrit(ici, acces);
         let items = items_of_board(ici);
         let parents = parent_map(&items);
         let mut autour: HashSet<&str> = HashSet::new();
-        let mut la = acces.membrane.as_str();
+        let mut la = sienne;
         while let Some(p) = parents.get(la) {
             autour.insert(p);
             la = p;
@@ -266,18 +293,6 @@ impl Store {
             false => Ok(()),
         }
     }
-}
-
-/// Ce qui est à elle : sa membrane seule, sans celles qu'elle ne fait que lire.
-fn ce_qu_elle_ecrit<'a>(
-    projet: &'a Project,
-    acces: &Acces,
-) -> Result<(&'a Board, HashSet<Id>), Refus> {
-    let seule = Acces {
-        lues: Vec::new(),
-        ..acces.clone()
-    };
-    ce_qu_elle_voit(projet, &seule).ok_or(Refus::SansMembrane)
 }
 
 /// Les nœuds d'un petit document, sortis de lui : ce qui reste ne change pas d'un appel à l'autre.

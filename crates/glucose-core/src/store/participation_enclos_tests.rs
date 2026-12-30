@@ -6,7 +6,7 @@ use super::partager_tests::{avec_un_rideau_partage, echanger, textes};
 use super::tests::Salle;
 use super::*;
 use crate::store::agents::Refus;
-use crate::store::enclos::{Acces, ICI};
+use crate::store::enclos::{Acces, Ouvre, ICI};
 use crate::types::{Annotation, BoardImage};
 
 const T: &str = "main";
@@ -14,8 +14,10 @@ const T: &str = "main";
 fn acces() -> Acces {
     Acces {
         tableau: T.into(),
-        membrane: "m".into(),
-        lues: Vec::new(),
+        reglages: vec![Ouvre {
+            ecrites: vec!["m".into()],
+            lues: Vec::new(),
+        }],
         marque: "q9".into(),
         signature: "Meta".into(),
     }
@@ -252,7 +254,10 @@ fn enclos_2_le_rideau_d_un_autre_ne_part_pas_avec_sa_membrane() {
     echanger(&mut salle, &mut [&mut alice, &mut bob]);
     let acces = Acces {
         tableau: main,
-        membrane: "mere".into(),
+        reglages: vec![Ouvre {
+            ecrites: vec!["mere".into()],
+            lues: Vec::new(),
+        }],
         ..acces()
     };
     let (avant, lettres) = (bob.project.clone(), salle.lettres.len());

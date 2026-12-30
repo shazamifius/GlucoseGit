@@ -49,6 +49,7 @@ fn test_chaque_refus_se_dit_avec_son_nom() {
         (Refus::SansMembrane, "plus là"),
         (Refus::MembraneBouge, "recommence"),
         (Refus::PasDePlace, "place"),
+        (Refus::LectureSeule, "pas écrire"),
         (Refus::PasPermis, "permis"),
     ];
     for (r, mot) in refus {

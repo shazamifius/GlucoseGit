@@ -66,7 +66,7 @@ impl GlucoseApp {
             },
             Droits::Tout { .. } => return None,
             Droits::Membrane(chez) if Some(&chez.document) == document => {
-                let c = &chez.acces;
+                let c = chez;
                 self.etendue_de(&c.tableau, &c.membrane, &c.lues)
             }
             Droits::Membrane(_) => return None,

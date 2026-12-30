@@ -2,6 +2,7 @@
 
 mod deux_mondes;
 mod juge;
+mod reglages;
 
 use super::*;
 use crate::geometry::Rect;
@@ -14,8 +15,10 @@ const SECRET: &str = "xylophone";
 fn acces() -> Acces {
     Acces {
         tableau: T.into(),
-        membrane: "m".into(),
-        lues: Vec::new(),
+        reglages: vec![Ouvre {
+            ecrites: vec!["m".into()],
+            lues: Vec::new(),
+        }],
         marque: "k7".into(),
         signature: "Meta".into(),
     }

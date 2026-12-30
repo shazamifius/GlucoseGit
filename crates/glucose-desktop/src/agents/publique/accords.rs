@@ -287,7 +287,7 @@ impl Etat {
         let Droits::Membrane(chez) = &mut a.droits else {
             return None;
         };
-        neuf.acces.marque.clone_from(&chez.acces.marque);
+        neuf.marque.clone_from(&chez.marque);
         *chez = neuf;
         Some(a.clone())
     }

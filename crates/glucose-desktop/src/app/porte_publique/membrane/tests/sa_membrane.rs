@@ -31,7 +31,7 @@ fn lire(porte: &mut Porte) -> String {
 
 fn marque(porte: &Porte) -> String {
     match &porte.etat().accords[0].droits {
-        Droits::Membrane(chez) => chez.acces.marque.clone(),
+        Droits::Membrane(chez) => chez.marque.clone(),
         Droits::Tout { .. } => panic!("elle a tout"),
     }
 }

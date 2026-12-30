@@ -6,6 +6,7 @@ use super::*;
 use crate::agents::outils::enclos::permis;
 use crate::agents::outils::{noms, schema};
 use glucose_core::curtain_model::CurtainOwner;
+use glucose_core::store::enclos::Ouvre;
 use glucose_core::store::journal::Main;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, BoardImage, CanvasFolder, Domain, DomainAssignment};
@@ -32,8 +33,10 @@ impl Hasard {
 fn acces() -> Acces {
     Acces {
         tableau: T.into(),
-        membrane: "m".into(),
-        lues: Vec::new(),
+        reglages: vec![Ouvre {
+            ecrites: vec!["m".into()],
+            lues: Vec::new(),
+        }],
         marque: "k7".into(),
         signature: "Meta".into(),
     }

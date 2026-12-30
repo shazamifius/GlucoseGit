@@ -133,6 +133,6 @@ fn acces_559_l_acces_suit_son_document() {
 /// Deux accès, donnés à la même IA pour la même membrane, n'ont pas la même marque.
 #[test]
 fn acces_559_chaque_acces_a_sa_marque() {
-    let marques: std::collections::HashSet<String> = (0..64).map(|_| chez().acces.marque).collect();
+    let marques: std::collections::HashSet<String> = (0..64).map(|_| chez().marque).collect();
     assert_eq!(marques.len(), 64);
 }

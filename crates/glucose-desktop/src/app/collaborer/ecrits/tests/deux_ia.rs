@@ -13,10 +13,7 @@ const META: &str = "Meta (meta.ai)";
 fn acces(g: &Dedans) -> Acces {
     let ou = (g.app.store.project.active_board_id.clone(), "m".to_string());
     let chez = Chez::neuf("un fichier".into(), ou, Vec::new()).expect("du hasard");
-    Acces {
-        signature: META.into(),
-        ..chez.acces
-    }
+    chez.acces(META.into())
 }
 
 fn appeler(g: &mut Dedans, a: &Acces, outil: &str, arguments: &str) -> String {

@@ -9,13 +9,20 @@
 
 use crate::agents::json::Json;
 use glucose_core::hash::hex_of;
-use glucose_core::store::enclos::Acces;
+use glucose_core::store::enclos::{Acces, Ouvre};
+use glucose_core::types::Id;
 
 /// Le document, par le numéro de son fichier ([`crate::plateforme::numero`]), et ce qu'elle y a.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chez {
     pub document: String,
-    pub acces: Acces,
+    pub tableau: Id,
+    /// Là où elle écrit.
+    pub membrane: Id,
+    /// Celles qu'elle ne fait que lire, sur le même tableau.
+    pub lues: Vec<Id>,
+    /// Voir [`Acces::marque`].
+    pub marque: String,
 }
 
 impl Chez {
@@ -30,28 +37,37 @@ impl Chez {
         let marque = hex_of(&crate::plateforme::hasard::octets::<32>()?)[..16].to_string();
         Ok(Self {
             document,
-            acces: Acces {
-                tableau,
-                membrane,
-                lues,
-                marque,
-                signature: String::new(),
-            },
-        })
-    }
-
-    pub(super) fn ecrire(&self) -> Json {
-        let Acces {
             tableau,
             membrane,
             lues,
             marque,
-            // Le nom de l'accord, qui la porte déjà.
-            signature: _,
-        } = &self.acces;
+        })
+    }
+
+    /// Ce que l'enclos en juge, pour l'IA qui signe ainsi.
+    pub fn acces(&self, signature: String) -> Acces {
+        Acces {
+            tableau: self.tableau.clone(),
+            reglages: vec![Ouvre {
+                ecrites: vec![self.membrane.clone()],
+                lues: self.lues.clone(),
+            }],
+            marque: self.marque.clone(),
+            signature,
+        }
+    }
+
+    pub(super) fn ecrire(&self) -> Json {
+        let Self {
+            document,
+            tableau,
+            membrane,
+            lues,
+            marque,
+        } = self;
         let texte = |t: &String| Json::from(t.as_str());
         Json::objet([
-            ("document", texte(&self.document)),
+            ("document", texte(document)),
             ("tableau", texte(tableau)),
             ("membrane", texte(membrane)),
             ("lues", Json::Liste(lues.iter().map(texte).collect())),
@@ -67,13 +83,10 @@ impl Chez {
         let marque = texte("marque").filter(|m| m.chars().all(|c| c.is_ascii_alphanumeric()))?;
         Some(Self {
             document: texte("document")?,
-            acces: Acces {
-                tableau: texte("tableau")?,
-                membrane: texte("membrane")?,
-                lues: lues?,
-                marque,
-                signature: String::new(),
-            },
+            tableau: texte("tableau")?,
+            membrane: texte("membrane")?,
+            lues: lues?,
+            marque,
         })
     }
 }

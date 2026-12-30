@@ -56,10 +56,7 @@ impl GlucoseApp {
             .as_ref()
             .and_then(|e| e.document_tenu());
         match tenu.as_ref() == Some(&chez.document) {
-            true => Ok(Acces {
-                signature,
-                ..chez.acces.clone()
-            }),
+            true => Ok(chez.acces(signature)),
             false => Err(PAS_OUVERT.into()),
         }
     }

@@ -2,8 +2,8 @@
  {
   "nom": "ENCLOS-1 — une flèche à demi dehors se montre",
   "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
-  "avant": "bouts.iter().flatten().any(|n| !visibles.contains(*n))",
-  "apres": "bouts.iter().flatten().all(|n| !visibles.contains(*n))",
+  "avant": "bouts.iter().flatten().all(|n| visibles.contains(*n))",
+  "apres": "bouts.iter().flatten().any(|n| visibles.contains(*n))",
   "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
  },
  {
@@ -177,8 +177,8 @@
  {
   "nom": "ENCLOS-2 — ce qu'elle pose sans dire où sort de chez elle",
   "fichier": "crates/glucose-desktop/src/agents/executer/enclos.rs",
-  "avant": "            chez: Some(&acces.membrane),",
-  "apres": "            chez: None.or(Some(&acces.membrane).filter(|_| false)).map(|m: &String| m.as_str()),",
+  "avant": "            chez: Some(&chez),",
+  "apres": "            chez: Some(chez.as_str()).filter(|_| false),",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "enclos_"]
  },
  {

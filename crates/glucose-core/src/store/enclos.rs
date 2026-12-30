@@ -27,8 +27,11 @@ mod noms;
 mod poses;
 mod rejouer;
 
+use super::journal::signer_d_internet;
 use super::membranes::Emport;
 use super::Store;
+use crate::hash::{hex_of, sha256};
+use crate::salle::registre::{Empreinte, Permis, Reglage};
 use crate::types::{Annotation, Board, Id, Project};
 use noms::Noms;
 pub use poses::Poses;
@@ -40,17 +43,26 @@ pub const ICI: &str = "ici";
 /// **Un accès** : où l'IA écrit, et ce qu'elle lit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Acces {
-    /// Le tableau de sa membrane.
+    /// Le tableau de ses membranes.
     pub tableau: Id,
-    /// **La membrane où elle écrit**, et ce qu'elle porte.
-    pub membrane: Id,
-    /// Les autres membranes qu'elle lit, une à une ; sur le même tableau.
-    pub lues: Vec<Id>,
+    /// **Ce qui a été réglé pour elle** : une fois, presque toujours. Deux administrateurs d'un canevas qui ont décidé sans se
+    /// voir laissent deux réglages : un nœud ne se lit, ou ne s'écrit, que si **chacun** le permet
+    /// ([`crate::salle::registre`]). Aucun réglage : elle n'a rien.
+    pub reglages: Vec<Ouvre>,
     /// **La marque de l'accès** : quelques lettres et chiffres sans sens, devant le nom de chaque nœud
     /// qu'elle pose. Un nom qu'elle choisit ne se heurte ainsi à aucun nom caché ; elle ne la voit pas.
     pub marque: String,
     /// Le nom dont elle signe : ses nœuds à elle se lisent « toi ».
     pub signature: String,
+}
+
+/// **Les membranes qu'un réglage ouvre**, chacune avec ce qu'elle porte.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Ouvre {
+    /// Celles où elle écrit ; elle les lit aussi.
+    pub ecrites: Vec<Id>,
+    /// Celles qu'elle ne fait que lire.
+    pub lues: Vec<Id>,
 }
 
 /// **Un petit document**, et de quoi juger ce qu'on y aura fait.
@@ -61,12 +73,50 @@ pub struct Petit {
     /// Ce qu'il était.
     avant: Project,
     noms: Noms,
+    /// La membrane où se pose ce dont l'appel ne dit pas où, sous le nom qu'elle lit.
+    chez: Id,
+}
+
+impl Acces {
+    /// **L'accès que donne le registre d'un canevas partagé** : ses réglages qui valent, ensemble. Aucun s'ils ne se rejoignent
+    /// sur aucun tableau : une IA ne travaille que sur un.
+    ///
+    /// Sa marque se tire de la clé : chaque appareil qui lui répond reconnaît ainsi ce qu'elle a posé par un autre.
+    pub fn du_registre(cle: &Empreinte, reglages: &[(Empreinte, &Reglage)]) -> Option<Self> {
+        let premier = reglages.first()?.1;
+        let sur = |r: &Reglage, t: &Id| r.membranes.iter().any(|p| p.tableau == *t);
+        let tableau = (premier.membranes.iter().map(|p| &p.tableau))
+            .find(|t| reglages.iter().all(|(_, r)| sur(r, t)))?;
+        let ouvre = |r: &Reglage| {
+            let ici = r.membranes.iter().filter(|p| p.tableau == *tableau);
+            let (ecrites, lues): (Vec<_>, Vec<_>) = ici.partition(|p| p.ecrire);
+            let noms = |p: Vec<&Permis>| p.into_iter().map(|p| p.membrane.clone()).collect();
+            Ouvre {
+                ecrites: noms(ecrites),
+                lues: noms(lues),
+            }
+        };
+        let mut m = b"glucose/registre/marque".to_vec();
+        m.extend_from_slice(cle);
+        Some(Self {
+            tableau: tableau.clone(),
+            reglages: reglages.iter().map(|(_, r)| ouvre(r)).collect(),
+            marque: hex_of(&sha256(&m))[..16].to_string(),
+            signature: signer_d_internet(&premier.nom, &premier.hote),
+        })
+    }
 }
 
 impl Petit {
     /// Le nom, dans le vrai document, d'un nœud qu'elle voit ; aucun s'il n'y est pas.
     pub fn vrai_nom(&self, vu: &str) -> Option<&str> {
         self.noms.vrai(vu).map(String::as_str)
+    }
+
+    /// **La membrane où se pose ce dont l'appel ne dit pas où** : la première où elle écrit ; la première qu'elle lit, si elle
+    /// n'écrit nulle part.
+    pub fn chez(&self) -> &str {
+        &self.chez
     }
 }
 
@@ -86,23 +136,19 @@ impl Store {
     /// **Ce que ces membranes portent**, elles comprises, sur ce tableau : ce qu'un accès y lit, ou y écrit.
     /// Celles qui n'y sont plus ne portent rien.
     pub fn portes_par(&self, tableau: &str, membranes: &[Id]) -> HashSet<Id> {
-        let Some(b) = self.project.boards.iter().find(|b| b.id == tableau) else {
-            return HashSet::new();
-        };
-        let racines: Vec<Id> = (membranes.iter())
-            .filter(|m| est_une_membrane(b, m))
-            .cloned()
-            .collect();
-        Emport::de(b, &[], &racines).ids().cloned().collect()
+        let b = self.project.boards.iter().find(|b| b.id == tableau);
+        b.map_or_else(HashSet::new, |b| portes(b, membranes.iter()))
     }
 
-    /// **Le petit document de cet accès**, tel que le vrai est maintenant ; `None` si sa membrane n'est
+    /// **Le petit document de cet accès**, tel que le vrai est maintenant ; `None` si aucune de ses membranes n'est
     /// plus là.
     pub fn petit_document(&self, acces: &Acces) -> Option<Petit> {
         let (vrai, visibles) = ce_qu_elle_voit(&self.project, acces)?;
         let noms = Noms::donner(vrai, &visibles, &acces.marque);
         let mut store = Store::new("");
-        store.revoir(masque::projet(&self.project, vrai, &noms, &acces.membrane));
+        let chez = la_sienne(vrai, acces, &visibles)?;
+        store.revoir(masque::projet(&self.project, vrai, &noms, chez));
+        let chez = noms.vu(chez)?.clone();
         let avant = store.project.clone();
         store.selected_image_ids = noms.vus(&self.selected_image_ids).collect();
         store.selected_annotation_ids = noms.vus(&self.selected_annotation_ids).collect();
@@ -111,7 +157,12 @@ impl Store {
             .collect();
         let ecrits = self.journal.provenances.get(&acces.tableau);
         store.journal.provenances = mains::sans_noms(ecrits, &noms, &acces.signature);
-        Some(Petit { store, avant, noms })
+        Some(Petit {
+            store,
+            avant,
+            noms,
+            chez,
+        })
     }
 }
 
@@ -120,16 +171,51 @@ impl Store {
 /// ne l'est pas.
 fn ce_qu_elle_voit<'a>(projet: &'a Project, acces: &Acces) -> Option<(&'a Board, HashSet<Id>)> {
     let vrai = projet.boards.iter().find(|b| b.id == acces.tableau)?;
-    if !est_une_membrane(vrai, &acces.membrane) {
+    let la = |m: &Id| est_une_membrane(vrai, m);
+    // Il écrivait quelque part, et plus rien n'en reste : ce qu'il ne faisait que lire ne se lit plus seul.
+    let perdu = |o: &Ouvre| !o.ecrites.is_empty() && !o.ecrites.iter().any(la);
+    if acces.reglages.iter().any(perdu) {
         return None;
     }
-    let racines: Vec<Id> = (std::iter::once(&acces.membrane).chain(&acces.lues))
-        .filter(|m| est_une_membrane(vrai, m))
+    let visibles = ouverts(vrai, acces, |o| o.ecrites.iter().chain(&o.lues));
+    (!visibles.is_empty()).then_some((vrai, visibles))
+}
+
+/// **Ce qu'il lui laisse écrire** : ce que chaque réglage laisse écrire, rien de ce qu'elle ne fait que lire.
+fn ce_qu_elle_ecrit(vrai: &Board, acces: &Acces) -> HashSet<Id> {
+    ouverts(vrai, acces, |o| o.ecrites.iter())
+}
+
+/// **Les nœuds que chaque réglage ouvre**, par ces membranes-là, et les flèches tendues entre eux.
+fn ouverts<'a, M: Iterator<Item = &'a Id>>(
+    vrai: &Board,
+    acces: &'a Acces,
+    membranes: impl Fn(&'a Ouvre) -> M,
+) -> HashSet<Id> {
+    let mut chacun = acces.reglages.iter().map(|o| portes(vrai, membranes(o)));
+    // Aucun réglage n'ouvre rien : « ce que chacun permet » serait tout.
+    let mut ouverts = chacun.next().unwrap_or_default();
+    for un in chacun {
+        ouverts.retain(|id| un.contains(id));
+    }
+    masque::cacher_les_fleches_du_dehors(vrai, &mut ouverts);
+    ouverts
+}
+
+fn portes<'a>(b: &Board, membranes: impl Iterator<Item = &'a Id>) -> HashSet<Id> {
+    let racines: Vec<Id> = membranes
+        .filter(|m| est_une_membrane(b, m))
         .cloned()
         .collect();
-    let mut visibles: HashSet<Id> = Emport::de(vrai, &[], &racines).ids().cloned().collect();
-    masque::cacher_les_fleches_du_dehors(vrai, &mut visibles);
-    Some((vrai, visibles))
+    Emport::de(b, &[], &racines).ids().cloned().collect()
+}
+
+/// Voir [`Petit::chez`] : son vrai nom.
+fn la_sienne<'a>(vrai: &Board, acces: &'a Acces, visibles: &HashSet<Id>) -> Option<&'a Id> {
+    let ecrits = ce_qu_elle_ecrit(vrai, acces);
+    let mut ecrites = acces.reglages.iter().flat_map(|o| &o.ecrites);
+    let mut toutes = (acces.reglages.iter()).flat_map(|o| o.ecrites.iter().chain(&o.lues));
+    (ecrites.find(|m| ecrits.contains(*m))).or_else(|| toutes.find(|m| visibles.contains(*m)))
 }
 
 fn est_une_membrane(b: &Board, id: &str) -> bool {

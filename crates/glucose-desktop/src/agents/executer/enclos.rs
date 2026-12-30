@@ -40,7 +40,7 @@ impl GlucoseApp {
         self.store.hauteurs_montrees.clear();
         let mut petit = petit.ok_or_else(|| Refus::SansMembrane.to_string())?;
         let siens = outils::enclos::siens(arguments);
-        let dit = self.jouer_sur(&mut petit, acces, nom, &Args(&siens))?;
+        let dit = self.jouer_sur(&mut petit, nom, &Args(&siens))?;
         #[cfg(test)]
         if let Some(entre_temps) = AU_MILIEU.take() {
             entre_temps();
@@ -56,17 +56,12 @@ impl GlucoseApp {
         Ok(dit)
     }
 
-    fn jouer_sur(
-        &self,
-        petit: &mut Petit,
-        acces: &Acces,
-        nom: &str,
-        a: &Args<'_>,
-    ) -> Result<Json, String> {
+    fn jouer_sur(&self, petit: &mut Petit, nom: &str, a: &Args<'_>) -> Result<Json, String> {
         let r = &self.renderer;
+        let chez = petit.chez().to_string();
         let mut etabli = Etabli {
             store: &mut petit.store,
-            chez: Some(&acces.membrane),
+            chez: Some(&chez),
             polices: (&r.typography, &r.math, &r.mises_en_page),
             ecran: Ecran {
                 visible: Rect::ZERO,

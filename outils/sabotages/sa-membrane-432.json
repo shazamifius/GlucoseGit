@@ -17,7 +17,7 @@
  {
   "nom": "SA MEMBRANE — l'accès rendu change de marque",
   "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
-  "avant": "        neuf.acces.marque.clone_from(&chez.acces.marque);\n",
+  "avant": "        neuf.marque.clone_from(&chez.marque);\n",
   "apres": "",
   "cmd": [
    "cargo",

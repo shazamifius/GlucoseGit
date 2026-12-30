@@ -61,6 +61,8 @@ pub enum Refus {
     MembraneBouge,
     /// Sa membrane aurait grandi sur un voisin (ENCLOS-2).
     PasDePlace,
+    /// Rien de ce qu'elle lit ne lui est ouvert à l'écriture (REGISTRE-1).
+    LectureSeule,
     /// Le geste sort de sa membrane (ENCLOS-2) : toujours la même phrase, quoi qu'il touche.
     PasPermis,
 }
@@ -124,6 +126,9 @@ impl std::fmt::Display for Refus {
             }
             Self::PasDePlace => {
                 f.write_str("il n'y a plus de place dans ta membrane : demande à l'utilisateur")
+            }
+            Self::LectureSeule => {
+                f.write_str("tu peux lire ici, pas écrire : l'utilisateur en a décidé ainsi")
             }
             Self::PasPermis => f.write_str("ce geste n'est pas permis ici"),
         }

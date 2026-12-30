@@ -9,7 +9,8 @@ use crate::types::{Annotation, Board, BoardImage, Id, Project};
 use std::collections::HashSet;
 
 /// **Une flèche ne se montre que si chacun de ses bouts se montre** : sinon, ni elle, ni son texte, ni
-/// la phrase qu'elle cite. Une flèche peut viser une flèche : on recommence tant qu'une s'en va.
+/// la phrase qu'elle cite. Une flèche peut viser une flèche : on recommence tant qu'une se découvre. On part des nœuds
+/// montrés.
 pub(super) fn cacher_les_fleches_du_dehors(b: &Board, visibles: &mut HashSet<Id>) {
     // Une flèche tendue entre deux nœuds visibles se montre, quelle que soit la membrane qu'elle dit.
     let fleches: Vec<(&str, [Option<&str>; 2], bool)> = (b.annotations.iter())
@@ -28,16 +29,18 @@ pub(super) fn cacher_les_fleches_du_dehors(b: &Board, visibles: &mut HashSet<Id>
             _ => None,
         })
         .collect();
-    for (id, bouts, _) in &fleches {
-        if bouts.iter().any(Option::is_some) {
-            visibles.insert(id.to_string());
+    for (id, bouts, ailleurs) in &fleches {
+        // Sans aucun bout, elle est là où sa membrane la met.
+        if *ailleurs || bouts.iter().any(Option::is_some) {
+            visibles.remove(*id);
         }
     }
     loop {
         let avant = visibles.len();
         for (id, bouts, ailleurs) in &fleches {
-            if *ailleurs || bouts.iter().flatten().any(|n| !visibles.contains(*n)) {
-                visibles.remove(*id);
+            let tendue = bouts.iter().any(Option::is_some);
+            if tendue && !ailleurs && bouts.iter().flatten().all(|n| visibles.contains(*n)) {
+                visibles.insert(id.to_string());
             }
         }
         if visibles.len() == avant {

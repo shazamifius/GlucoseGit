@@ -63,7 +63,7 @@ impl Porte {
         let ou = (tableau.to_string(), "m".to_string());
         let mut chez = Chez::neuf(document, ou, Vec::new()).expect("du hasard");
         // La même des deux côtés de « Deux mondes ».
-        chez.acces.marque = "k7".into();
+        chez.marque = "k7".into();
         let mut etat = Etat::neuf().expect("un état");
         etat.accorder(accord(Droits::Membrane(chez)));
         Self::avec(app, d, etat)

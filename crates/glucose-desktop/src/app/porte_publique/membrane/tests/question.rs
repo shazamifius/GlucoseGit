@@ -199,11 +199,8 @@ fn acces_560_ce_qu_on_autorise_est_ce_qu_on_a_vu() {
         panic!("{:?}", issue(&porte, &demande));
     };
     assert_eq!(Some(chez.document), porte.app.document_tenu());
-    assert_eq!(
-        (chez.acces.tableau, chez.acces.membrane),
-        (tableau, "m".into())
-    );
-    assert_eq!(chez.acces.lues, ["notes"]);
+    assert_eq!((chez.tableau, chez.membrane), (tableau, "m".into()));
+    assert_eq!(chez.lues, ["notes"]);
     assert!(porte.app.ui.question.is_none());
 }
 
@@ -229,7 +226,7 @@ fn acces_560_une_membrane_neuve_nait_avec_l_accord() {
             assert_eq!(issue(&porte, &demande), Issue::Refusee);
             continue;
         };
-        let (tableau, membrane) = (&chez.acces.tableau, &chez.acces.membrane);
+        let (tableau, membrane) = (&chez.tableau, &chez.membrane);
         assert_eq!(porte.app.titre_de(tableau, membrane), "« Meta (meta.ai) »");
         let ecrits = &porte.app.store.journal.provenances[tableau][membrane];
         assert_eq!(ecrits.par, ["humain"]);

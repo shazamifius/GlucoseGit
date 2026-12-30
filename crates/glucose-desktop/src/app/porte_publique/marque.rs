@@ -62,7 +62,7 @@ impl GlucoseApp {
         siens
             .filter(|(_, chez)| Some(&chez.document) == document.as_ref())
             .flat_map(|(a, chez)| {
-                let c = &chez.acces;
+                let c = chez;
                 let marque = |membrane: &Id, fait: &str| Marque {
                     client_id: a.client_id.clone(),
                     tableau: c.tableau.clone(),
@@ -141,9 +141,9 @@ impl GlucoseApp {
         let Droits::Membrane(chez) = &a.droits else {
             return false;
         };
-        let titre = self.titre_de(&chez.acces.tableau, &chez.acces.membrane);
-        let lues: Vec<String> = (chez.acces.lues.iter())
-            .map(|m| self.titre_de(&chez.acces.tableau, m))
+        let titre = self.titre_de(&chez.tableau, &chez.membrane);
+        let lues: Vec<String> = (chez.lues.iter())
+            .map(|m| self.titre_de(&chez.tableau, m))
             .collect();
         let aussi = match lues.is_empty() {
             true => String::new(),

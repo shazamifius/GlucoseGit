@@ -8,7 +8,7 @@
 //! `fois` : le document grossi d'autant, ses nœuds recopiés plus bas ; les membranes essayées restent les siennes.
 
 use glucose_core::persist::histoire;
-use glucose_core::store::enclos::{Acces, ICI};
+use glucose_core::store::enclos::{Acces, Ouvre, ICI};
 use glucose_core::store::Store;
 use glucose_core::types::Annotation;
 use std::time::Instant;
@@ -33,8 +33,10 @@ fn main() {
     for (tableau, membrane) in &ou {
         let acces = Acces {
             tableau: tableau.clone(),
-            membrane: membrane.clone(),
-            lues: Vec::new(),
+            reglages: vec![Ouvre {
+                ecrites: vec![membrane.clone()],
+                lues: Vec::new(),
+            }],
             marque: "bq7".into(),
             signature: "Banc".into(),
         };

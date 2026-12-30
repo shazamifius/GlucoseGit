@@ -279,7 +279,10 @@ fn enclos_2_une_etiree_qu_elle_libere_finit_dans_le_meme_geste() {
         s.bump_version();
         let avant = s.project.clone();
         let lit = Acces {
-            lues: vec!["l".into()],
+            reglages: vec![Ouvre {
+                ecrites: vec!["m".into()],
+                lues: vec!["l".into()],
+            }],
             ..acces()
         };
         let mut petit = s.petit_document(&lit).expect("là");
@@ -359,7 +362,10 @@ fn enclos_2_une_membrane_lue_ne_s_ecrit_pas() {
         Some("l"),
     ));
     let lit = Acces {
-        lues: vec!["l".into()],
+        reglages: vec![Ouvre {
+            ecrites: vec!["m".into()],
+            lues: vec!["l".into()],
+        }],
         ..acces()
     };
     let mut essayer = |geste: fn(&mut Store) -> Result<(), Refus>| {
