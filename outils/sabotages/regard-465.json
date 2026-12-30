@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "465 — le pas emmène toujours",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "            self.garder_le_regard(regarde, &geste);\n",
+  "apres": "            let _ = &regarde;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_465"
+  ]
+ },
+ {
+  "nom": "465 — le pas n'emmène jamais",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "is_none_or(|d| *d == regarde)",
+  "apres": "is_none_or(|d| d.is_empty())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_465"
+  ]
+ }
+]

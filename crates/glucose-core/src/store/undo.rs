@@ -388,6 +388,7 @@ impl Store {
     }
 
     fn pas_d_ici(&mut self, backward: bool) -> bool {
+        let regarde = self.project.active_board_id.clone();
         let moved = if backward {
             self.journal.undo(&mut self.project)
         } else {
@@ -398,6 +399,7 @@ impl Store {
         }
         if let Some(geste) = self.journal.dernier_publie().cloned() {
             oublier_les_retires(self, &geste);
+            self.garder_le_regard(regarde, &geste);
         }
         self.suivre_les_poussees();
         self.laisser_a_dire(Ramenes::default());
@@ -406,6 +408,20 @@ impl Store {
         // Défaire une reprise laisse l'étirée comme on l'a voulue : elle n'est plus arrêtée.
         self.retenir_les_arretees();
         true
+    }
+
+    /// **Un pas ne déplace le regard que si l'on est encore là où le geste l'avait mis** (🐞 465) : supprimer l'onglet B
+    /// mène sur A, et le défaire y ramène ; mais parti voir C entre-temps, on y reste. Aller d'un onglet à l'autre ne
+    /// s'écrit pas au journal : lui seul ne peut pas le savoir.
+    fn garder_le_regard(&mut self, regarde: String, geste: &Transaction) {
+        let depuis = geste.edits.iter().find_map(|e| match e {
+            Edit::ActiveBoard { whole } => Some(&whole.before),
+            _ => None,
+        });
+        let la = depuis.is_none_or(|d| *d == regarde);
+        if !la && self.project.boards.iter().any(|b| b.id == regarde) {
+            self.project.active_board_id = regarde;
+        }
     }
 
     /// INVARIANT NAV-1 — après un pas d'annulation, la navigation ne pointe jamais dans le
