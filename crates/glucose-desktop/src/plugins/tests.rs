@@ -11,7 +11,7 @@ fn source(adresse: &str) -> Source {
 fn depot<'a>(
     fichiers: &'a [(&'a str, &'a str)],
     demandes: &'a RefCell<Vec<String>>,
-) -> impl Fn(&str, usize) -> Result<Vec<u8>, String> + 'a {
+) -> impl Fn(&str, usize) -> Result<Vec<u8>, Refus> + 'a {
     move |url: &str, _| {
         demandes.borrow_mut().push(url.to_string());
         if url.starts_with("https://api.github.com/") {
@@ -20,7 +20,7 @@ fn depot<'a>(
         (fichiers.iter())
             .find(|(nom, _)| url.ends_with(nom))
             .map(|(_, texte)| texte.as_bytes().to_vec())
-            .ok_or_else(|| "le serveur repond 404".to_string())
+            .ok_or_else(|| Refus::Statut(404))
     }
 }
 

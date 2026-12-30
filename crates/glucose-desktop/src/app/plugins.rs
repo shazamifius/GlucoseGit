@@ -3,7 +3,7 @@
 //! avant son oui.
 
 use super::GlucoseApp;
-use crate::plateforme::{politique::Sortie, telecharger};
+use crate::plateforme::{politique::Sortie, telecharger_ou_refus};
 use crate::plugins::{self, Paquet};
 use crate::ui::question::{Champ, Question, Reponse, Suite};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -95,7 +95,7 @@ impl GlucoseApp {
         let (envoi, recu) = channel();
         std::thread::spawn(move || {
             let _ = envoi.send(plugins::chercher(source, &|url, max| {
-                telecharger(Sortie::Plugins, url, max)
+                telecharger_ou_refus(Sortie::Plugins, url, max)
             }));
         });
         self.echanges.plugin = Some(EnRoute {

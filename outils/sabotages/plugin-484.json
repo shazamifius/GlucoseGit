@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "484 — un fichier absent refuse le plugin",
+  "fichier": "crates/glucose-desktop/src/plugins.rs",
+  "avant": "Err(Refus::Statut(404 | 410)) => return Ok(String::new()),",
+  "apres": "Err(Refus::Statut(410)) => return Ok(String::new()),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plugin_"
+  ]
+ }
+]

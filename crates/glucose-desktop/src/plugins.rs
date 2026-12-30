@@ -9,6 +9,7 @@
 use crate::agents::json::Json;
 use crate::commandes::Commande;
 use crate::persist::atomic::renommer_sans_ecraser;
+use crate::plateforme::Refus;
 use crate::presets::Preset;
 use crate::theme::{Faute, Theme};
 use glucose_core::raccourcis::Couche;
@@ -111,8 +112,9 @@ impl Source {
     }
 }
 
-/// Le téléchargement : une adresse, une limite d'octets.
-pub type Telecharger<'a> = &'a dyn Fn(&str, usize) -> Result<Vec<u8>, String>;
+/// Le téléchargement : une adresse, une limite d'octets. Il dit le code du serveur, et pas une phrase : la phrase a changé un
+/// jour, et plus aucun plugin sans ses trois fichiers ne s'installait (🐞 484).
+pub type Telecharger<'a> = &'a dyn Fn(&str, usize) -> Result<Vec<u8>, Refus>;
 
 fn empreinte_de(reponse: &[u8]) -> Result<String, String> {
     let illisible = || "GitHub ne dit pas de quel commit il s'agit".to_string();
@@ -133,8 +135,8 @@ fn couche(adresse: &str, nom: &str, telecharger: Telecharger) -> Result<String, 
     let octets = match telecharger(adresse, COUCHE_MAX) {
         Ok(o) if o.len() <= COUCHE_MAX => o,
         Ok(_) => return Err(format!("{nom} est trop gros")),
-        Err(e) if e.ends_with("404") => return Ok(String::new()),
-        Err(e) => return Err(format!("{nom} : {e}")),
+        Err(Refus::Statut(404 | 410)) => return Ok(String::new()),
+        Err(e) => return Err(format!("{nom} : {}", String::from(e))),
     };
     String::from_utf8(octets).map_err(|_| format!("{nom} n'est pas un texte"))
 }
@@ -142,7 +144,7 @@ fn couche(adresse: &str, nom: &str, telecharger: Telecharger) -> Result<String, 
 /// **Va chercher le plugin et le juge** : la moindre faute refuse tout.
 pub fn chercher(source: Source, telecharger: Telecharger) -> Result<Paquet, String> {
     let reponse = telecharger(&source.adresse_du_commit(), COMMIT_MAX)
-        .map_err(|e| format!("le dépôt ne répond pas : {e}"))?;
+        .map_err(|e| format!("le dépôt ne répond pas : {}", String::from(e)))?;
     let empreinte = empreinte_de(&reponse)?;
     let lire = |fichier: &str| {
         let adresse = source.adresse_du_fichier(&empreinte, fichier);
