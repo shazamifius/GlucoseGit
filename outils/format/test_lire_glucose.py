@@ -153,6 +153,25 @@ class LaPageTientParole(unittest.TestCase):
         self.assertEqual((apres["camera"], apres["signets"]), ({"x": 7, "y": 8, "echelle": 0.5}, []))
 
 
+    def test_les_gestes_d_un_vieux_storyboard_se_rejouent(self):
+        """Deux gestes écrits par les Glucose des schémas 3 et 4 : l'avant et l'après du storyboard y sont sans rang."""
+        for schema, cases in ((3, 8), (4, 1)):
+            with self.subTest(schema):
+                chemin = os.path.join(RACINE, "crates/glucose-core/tests/persist_fixture", f"storyboard-v{schema}.geste")
+                r = lire_glucose.Lecteur(lire(chemin))
+                r.v = r.u16()
+                self.assertEqual(r.v, schema)
+                r.i64(), r.u64()
+                n = r.compte()
+                # Le tableau qu'ils touchent : son nom est au début de la première édition.
+                nom = lire_glucose.Lecteur(r.o[r.p + 1:]).texte()
+                tableau = {"id": nom, "panneaux": [], "storyboards": []}
+                for _ in range(n):
+                    lire_glucose.edition(r, {"tableaux": [tableau]})
+                r.fini()
+                self.assertEqual((len(tableau["storyboards"]), len(tableau["panneaux"])), (1, cases))
+
+
 # Les schémas qui n'ont encore aucun fichier d'essai. Cette liste ne fait que raccourcir.
 SANS_FICHIER = {8, 12, 13, 14, 15}
 
