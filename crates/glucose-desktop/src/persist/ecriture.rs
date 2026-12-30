@@ -47,6 +47,7 @@ pub mod noms;
 mod reparer;
 mod retenue;
 mod sceller;
+mod tenue;
 pub mod trace;
 
 use super::frappe::illisible::{relire, Illisible};
@@ -58,7 +59,7 @@ use glucose_core::persist::histoire::{Auteur, Note, NoteVisee, Retrait};
 use glucose_core::store::journal::{Ecrit, Main};
 use glucose_core::text::Selection;
 use glucose_core::types::{NomsDesPhotos, Project};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -70,31 +71,21 @@ pub struct Ecriture {
     /// Vrai pour un document qui n'a pas encore de nom : son fichier est un brouillon, dans le
     /// dossier de l'application, et « Enregistrer » lui en donnera un.
     pub brouillon: bool,
-    /// Qui écrit : un identifiant par lancement — l'humain (MAIN-1).
-    auteur: u64,
-    /// Les auteurs que ce fichier déclare déjà (MAIN-1).
-    declares: HashSet<u64>,
-    /// Le rang du dernier geste de chaque auteur : ce qu'un écrit commente par défaut (NOTE-1).
-    derniers: HashMap<u64, usize>,
+    /// Qui signe, combien de gestes le fichier porte, et le nom de chacun ([`tenue`]).
+    tenue: tenue::Tenue,
     /// Les clés confiées au scribe et pas encore revenues scellées.
     confiees: HashSet<String>,
     /// Le texte en cours de frappe confié au scribe — ce que son fichier garde. `None` : il
     /// n'y en a pas.
     saisie: Option<Saisie>,
-    /// Combien de gestes le fichier porte, et après combien le dernier jalon a été posé : un
-    /// `Ctrl+S` sans rien de nouveau depuis n'en pose pas un de plus.
-    gestes: usize,
+    /// Après combien de gestes le dernier jalon a été posé : un `Ctrl+S` sans rien de nouveau depuis n'en pose pas un de plus.
     dernier_jalon: Option<usize>,
     /// **L'histoire déjà relue** (fiche 183) : la Time Machine et les IA la relisent à chaque
     /// appel ; elle se prolonge des seules entrées écrites depuis. Elle meurt avec l'écriture :
     /// un autre fichier, une autre écriture.
     histoire: Option<Arc<Ouvert>>,
-    /// Le nom de chaque geste partagé écrit pendant ce lancement, et son rang (fiche 269).
-    noms: noms::Noms,
     /// Les pas d'une saisie, pas encore écrits (fiche 326).
     retenue: Option<retenue::Retenue>,
-    /// Les gestes écrits que la réglette de la Time Machine ne compte pas encore.
-    a_noter: usize,
     /// L'état affiché à l'ouverture, quand il diffère du fichier ([`ajuste`]).
     ajuste: Option<Vec<u8>>,
     /// Où l'on regardait, la dernière fois que ce lancement l'a écrit.
@@ -105,8 +96,6 @@ pub struct Ecriture {
     noms_ecrits: NomsDesPhotos,
     /// Les origines de mots que le fichier dit déjà, par l'empreinte de ces mots.
     origines_ecrites: HashSet<u64>,
-    /// De quoi reconnaître ce document, et jusqu'où il va ([`trace`]).
-    trace: trace::Trace,
     tenu: Option<fichier::Tenu>,
     /// La frappe trouvée à l'ouverture, qui ne se lit pas : à dire (🐞 454).
     pub frappe_illisible: Option<Illisible>,
@@ -151,15 +140,11 @@ impl Ecriture {
             trace::Trace::de(ouvert),
         );
         e.frappe_illisible = illisible;
-        e.gestes = ouvert.gestes.len();
+        e.tenue.reprendre(ouvert);
         e.dernier_jalon = ouvert.jalons.last().map(|(apres, _)| *apres);
-        e.declares = ouvert.auteurs.keys().copied().collect();
         e.largeurs_ecrites.clone_from(&ouvert.largeurs);
         e.noms_ecrits.clone_from(&ouvert.noms);
         e.origines_ecrites = ouvert.provenances.apprises().map(|o| o.mots).collect();
-        e.derniers = (ouvert.gestes.iter().enumerate())
-            .map(|(rang, g)| (g.auteur, rang))
-            .collect();
         // Une saisie qui ne vaut plus est à effacer dès qu'aucune autre ne l'occupe : un geste
         // l'a suivie, et pendant qu'on tape seule la validation écrit — son texte est dans
         // l'histoire.
@@ -199,23 +184,17 @@ impl Ecriture {
             scribe,
             chemin,
             brouillon,
-            auteur: auteur_de_ce_lancement(),
-            declares: HashSet::new(),
-            derniers: HashMap::new(),
+            tenue: tenue::Tenue::neuve(auteur_de_ce_lancement(), trace),
             confiees: HashSet::new(),
             saisie: None,
-            gestes: 0,
             dernier_jalon: None,
             histoire: None,
-            noms: noms::Noms::default(),
             retenue: None,
-            a_noter: 0,
             ajuste: None,
             vue_ecrite: None,
             largeurs_ecrites: histoire::Largeurs::new(),
             noms_ecrits: NomsDesPhotos::default(),
             origines_ecrites: HashSet::new(),
-            trace,
             tenu,
             frappe_illisible: None,
         }
@@ -261,6 +240,7 @@ impl Ecriture {
     ) -> Vec<usize> {
         let disque = tableaux_du_disque(projet);
         let mut rangs = Vec::with_capacity(ecrits.len());
+        let mut suite = Vec::new();
         for ecrit in ecrits {
             for (board, img) in ecrit.transaction.images_posees_et_ou() {
                 if !reste_dehors(&disque, board, img) {
@@ -268,8 +248,17 @@ impl Ecriture {
                 }
                 self.sceller_l_affiche(img, objets);
             }
+            // Rien n'est retenu : ces gestes partent ensemble. Une image scellée entre-temps les devance, jamais l'inverse.
+            if self.retenue.is_none() && !retenue::se_retient(&ecrit) {
+                self.ecrire_l_ajuste();
+                let geste = (&ecrit.main, ecrit.transaction, ecrit.nom);
+                rangs.push(self.tenue.geste(geste, instant, &mut suite));
+                continue;
+            }
+            self.scribe.envoyer_la_suite(std::mem::take(&mut suite));
             rangs.push(self.confier(ecrit, instant));
         }
+        self.scribe.envoyer_la_suite(suite);
         if !en_saisie {
             self.liberer();
         }
@@ -300,24 +289,6 @@ impl Ecriture {
         self.envoyer(nature::INSTANTANE, contenu);
     }
 
-    /// **L'identifiant dont cette main signe** (MAIN-1) : celui du lancement pour l'humain ; pour
-    /// un agent ou un participant (CLIENT-1), le sien, déclaré une fois par fichier, avant son
-    /// premier geste.
-    fn signer(&mut self, main: &Main) -> u64 {
-        let Some(auteur) = Auteur::d_une_main(main) else {
-            return self.auteur;
-        };
-        if self.declares.insert(auteur.id) {
-            self.envoyer(nature::AUTEUR, histoire::contenu_auteur(&auteur));
-        }
-        auteur.id
-    }
-
-    /// L'identifiant de cette main, sans rien écrire.
-    fn identifiant(&self, main: &Main) -> u64 {
-        Auteur::d_une_main(main).map_or(self.auteur, |a| a.id)
-    }
-
     /// **Attache un écrit à un geste** (NOTE-1) : celui de rang `geste`, ou le dernier que cette
     /// main a fait. Rend le rang commenté ; refuse un geste qui n'existe pas, et un écrit vide —
     /// sans rien écrire.
@@ -331,16 +302,15 @@ impl Ecriture {
             return Err("un écrit vide ne dit rien".to_string());
         }
         let rang = match geste {
-            Some(rang) if rang < self.gestes => rang,
+            Some(rang) if rang < self.tenue.gestes => rang,
             Some(rang) => {
                 return Err(format!(
                     "le geste {rang} n'existe pas : l'histoire en compte {}",
-                    self.gestes
+                    self.tenue.gestes
                 ))
             }
-            None => *self
-                .derniers
-                .get(&self.identifiant(main))
+            None => (self.tenue)
+                .dernier_de(main)
                 .ok_or("tu n'as encore fait aucun geste dans ce document : donne son rang")?,
         };
         let auteur = self.signer(main);
@@ -376,16 +346,16 @@ impl Ecriture {
         (sujets, texte): (&[String], &str),
         instant: i64,
     ) {
-        let Some(rang) = geste.or(self.gestes.checked_sub(1)) else {
+        let Some(rang) = geste.or(self.tenue.gestes.checked_sub(1)) else {
             return;
         };
         if !self.retenir_la_note(rang, (sujets, texte)) {
             return;
         }
         let ia = Auteur::de_glucose();
-        if self.declares.insert(ia.id) {
-            self.envoyer(nature::AUTEUR, histoire::contenu_auteur(&ia));
-        }
+        let mut declare = Vec::new();
+        self.tenue.declarer(&ia, &mut declare);
+        self.scribe.envoyer_la_suite(declare);
         let note = Note {
             instant,
             auteur: ia.id,
@@ -394,6 +364,13 @@ impl Ecriture {
             sujets: sujets.to_vec(),
         };
         self.envoyer(nature::NOTE, histoire::contenu_note(&note));
+    }
+
+    fn signer(&mut self, main: &Main) -> u64 {
+        let mut declare = Vec::new();
+        let auteur = self.tenue.signer(main, &mut declare);
+        self.scribe.envoyer_la_suite(declare);
+        auteur
     }
 
     fn envoyer(&self, nature: u8, contenu: Vec<u8>) {
@@ -413,10 +390,10 @@ impl Ecriture {
         instant: i64,
     ) -> Result<(), String> {
         self.liberer();
-        if genre == Genre::Enregistrement && self.dernier_jalon == Some(self.gestes) {
+        if genre == Genre::Enregistrement && self.dernier_jalon == Some(self.tenue.gestes) {
             return self.scribe.enregistrer();
         }
-        self.dernier_jalon = Some(self.gestes);
+        self.dernier_jalon = Some(self.tenue.gestes);
         self.vue(projet);
         let contenu = histoire::contenu_jalon(&Jalon {
             instant,

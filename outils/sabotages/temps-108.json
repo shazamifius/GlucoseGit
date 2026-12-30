@@ -58,9 +58,9 @@
  },
  {
   "nom": "L'agent signé comme l'humain",
-  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
-  "avant": "        let auteur = self.signer(main);\n",
-  "apres": "        let auteur = self.signer(&Main::Humain);\n        let _ = main;\n",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/tenue.rs",
+  "avant": "        let auteur = self.signer(main, ordres);\n",
+  "apres": "        let auteur = self.signer(&Main::Humain, ordres);\n        let _ = main;\n",
   "cmd": [
    "cargo",
    "test",
@@ -75,9 +75,9 @@
  },
  {
   "nom": "L'écrit sur le geste suivant",
-  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
-  "avant": "        self.derniers.insert(auteur, self.gestes);\n",
-  "apres": "        self.derniers.insert(auteur, self.gestes + 1);\n",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/tenue.rs",
+  "avant": "        self.derniers.insert(auteur, rang);\n",
+  "apres": "        self.derniers.insert(auteur, rang + 1);\n",
   "cmd": [
    "cargo",
    "test",

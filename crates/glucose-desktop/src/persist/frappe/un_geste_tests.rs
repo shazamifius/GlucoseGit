@@ -311,3 +311,46 @@ fn un_instantane_au_milieu_d_une_saisie_la_garde() {
     let session = (relance.editing_session.as_ref()).expect("la note est en édition");
     assert_eq!(session.buffer, texte_tape(6));
 }
+
+/// **Un geste, un pas de saisie et un autre geste, venus dans la même image, s'écrivent dans l'ordre où ils se sont faits** (🐞 407) :
+/// les gestes partent ensemble, le pas attend la fin de sa saisie.
+#[test]
+fn trois_gestes_d_une_meme_image_s_ecrivent_dans_leur_ordre() {
+    use glucose_core::store::journal::Etiquette;
+    let d = dossier("saisie-dans-l-ordre");
+    let chemin = d.join("ordre.glucose");
+    let mut app = application(&d);
+    app.save_to(chemin.clone());
+    let depuis = gestes(&chemin);
+    let b = app.store.project.active_board_id.clone();
+    let pose = |app: &mut GlucoseApp, id: &str| {
+        app.store
+            .add_annotation(&b, Annotation::text(id, 0.0, 900.0, id));
+    };
+    pose(&mut app, "premier");
+    app.store.begin_live_edit();
+    app.store.ecrire_le_texte(&b, "premier", "premier, récrit");
+    app.store.end_live_edit_etiquete(Etiquette::Saisie(7));
+    pose(&mut app, "dernier");
+    let ecrits = app.store.ecrits_a_consigner();
+    let ecriture = app.disque.ecriture.as_mut().expect("un fichier");
+    let rangs = ecriture.consigner(ecrits, &app.store.project, &app.disque.objets, 1, false);
+    assert_eq!(rangs, [depuis, depuis + 1, depuis + 2], "leurs rangs");
+    image_suivante(&mut app);
+    app.disque
+        .ecriture
+        .as_ref()
+        .unwrap()
+        .synchroniser()
+        .unwrap();
+    let mots = en_mots(&chemin, depuis);
+    assert_eq!(mots.len(), 3, "{mots:?}");
+    let pose_de = |rang: usize, id: &str| mots[rang].iter().any(|m| m.contains(id));
+    assert!(pose_de(0, "premier") && pose_de(1, "premier"), "{mots:?}");
+    assert!(pose_de(2, "dernier"), "{mots:?}");
+    let relu = histoire::ouvrir(&mut std::fs::File::open(&chemin).unwrap()).unwrap();
+    assert_eq!(
+        relu.projet.boards[0].annotations,
+        app.store.project.boards[0].annotations
+    );
+}

@@ -347,8 +347,8 @@
  {
   "nom": "ACCES-3 — un document versé dans le fichier a l'accès",
   "fichier": "crates/glucose-desktop/src/persist/ecriture/fichier.rs",
-  "avant": "format!(\"{numero}/{}\", self.trace.naissance())",
-  "apres": "format!(\"{numero}/{}\", self.trace.naissance() * 0)",
+  "avant": "format!(\"{numero}/{}\", self.tenue.trace.naissance())",
+  "apres": "format!(\"{numero}/{}\", self.tenue.trace.naissance() * 0)",
   "cmd": [
    "cargo",
    "test",

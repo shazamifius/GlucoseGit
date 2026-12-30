@@ -122,8 +122,8 @@
  },
  {
   "nom": "ECRITS-269 — l'écriture ne retient pas le nom du geste",
-  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
-  "avant": "            self.noms.retenir(nom, self.gestes);\n",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/tenue.rs",
+  "avant": "            self.noms.retenir(nom, rang);\n",
   "apres": "            let _ = nom;\n",
   "cmd": [
    "bash",

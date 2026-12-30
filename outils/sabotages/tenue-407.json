@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "407 — le scribe ne prend que le premier ordre de la liste",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/vie.rs",
+  "avant": "for o in suite {",
+  "apres": "for o in suite.into_iter().take(1) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "persist::"
+  ]
+ },
+ {
+  "nom": "407 — les gestes qui attendent partent après la saisie qui les suit",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "            self.scribe.envoyer_la_suite(std::mem::take(&mut suite));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "persist::"
+  ]
+ },
+ {
+  "nom": "407 — un geste écrit d'emblée oublie l'état ajusté",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "            if self.retenue.is_none() && !retenue::se_retient(&ecrit) {\n                self.ecrire_l_ajuste();\n",
+  "apres": "            if self.retenue.is_none() && !retenue::se_retient(&ecrit) {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "persist::"
+  ]
+ },
+ {
+  "nom": "407 — un pas de saisie part sans attendre",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "self.retenue.is_none() && !retenue::se_retient(&ecrit)",
+  "apres": "self.retenue.is_none()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "persist::"
+  ]
+ },
+ {
+  "nom": "407 — la trace reste en arrière",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/tenue.rs",
+  "avant": "        self.trace = self.trace.apres(self.gestes, instant, auteur);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collaborer"
+  ]
+ },
+ {
+  "nom": "407 — un pas de saisie rend un autre rang que le sien",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
+  "avant": "        let rang = self.tenue.gestes;\n        match",
+  "apres": "        let rang = 0;\n        match",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "trois_gestes"
+  ]
+ }
+]
