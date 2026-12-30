@@ -9,9 +9,13 @@ use std::path::{Path, PathBuf};
 
 /// **Le dossier d'une application qui n'est pas le vrai lancement** : un dossier temporaire
 /// qui n'appartient à personne. `main.rs` seul ouvre l'application sur celui de l'utilisateur
-/// ([`crate::app::GlucoseApp::habiter`]).
+/// ([`crate::app::GlucoseApp::habiter`]). Une épreuve a le sien : toutes écrivaient dans le même (fiche 626).
 pub fn dossier_hors_lancement() -> PathBuf {
-    std::env::temp_dir().join("glucose-hors-lancement")
+    #[cfg(test)]
+    let ici = crate::epreuve::le_sien();
+    #[cfg(not(test))]
+    let ici = std::env::temp_dir();
+    ici.join("glucose-hors-lancement")
 }
 
 /// Le nom d'un document qui n'a pas encore de fichier : celui du lancement, et celui de `Ctrl+N`.

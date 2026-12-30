@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 /// Une « vidéo » dont l'image fixe se décode (la photo témoin), puis dont le fichier disparaît :
 /// son joueur ne trouvera rien à lire, sans dépendre de GStreamer.
 fn video_partie(magasin: &mut Magasin, nom: &str) -> BoardImage {
-    let dossier = std::env::temp_dir().join("glucose-magasin-tests");
+    let dossier = crate::epreuve::le_sien();
     let chemin = dossier.join(nom);
     std::fs::copy(photo_temoin("video-temoin.png"), &chemin).expect("copie");
     let src = chemin.to_string_lossy().to_string();

@@ -323,7 +323,10 @@ fn test_la_traduction_garde_chaque_champ_et_dit_ce_qu_elle_omet() {
 #[test]
 fn test_une_image_du_magasin_se_verifie_contre_son_empreinte() {
     use glucose_core::hash::{hex_of, sha256};
-    let racine = std::env::temp_dir().join("glucose-tests-tauri-magasin");
+    let racine = std::env::temp_dir().join(format!(
+        "glucose-tests-tauri-magasin-{}",
+        std::process::id()
+    ));
     let objets = racine.join("portable").join("objects");
     let magasin = racine.join("global");
     std::fs::create_dir_all(&objets).unwrap();

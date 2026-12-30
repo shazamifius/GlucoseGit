@@ -290,7 +290,7 @@ mod tests {
     /// sabotage — la faisait tomber à toutes les suivantes, et un sabotage de plus passait pour
     /// vu alors qu'aucune épreuve ne l'avait vu.
     fn scratch(case: &str, name: &str) -> PathBuf {
-        let racine = std::env::temp_dir().join("glucose-tests-atomic");
+        let racine = crate::epreuve::le_sien();
         let premier = case.split('/').next().unwrap_or(case);
         let _ = std::fs::remove_dir_all(racine.join(premier));
         let dir = racine.join(case);

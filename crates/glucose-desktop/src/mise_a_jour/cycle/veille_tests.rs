@@ -53,7 +53,7 @@ fn veille(adresse: String) -> Veille {
         courante: Version::lire(QUATORZE).unwrap(),
         cle: CLE.to_string(),
     };
-    let dossier = std::env::temp_dir().join("glucose-veille-sans-ecrire");
+    let dossier = crate::epreuve::le_sien();
     Veille::commencer_a(source, dossier, Arc::new(|| {}), Installation::Nsis)
 }
 

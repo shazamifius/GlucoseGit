@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 /// Un GIF de 4 × 4 sur le disque, deux toiles de 20 ms, sans fin.
 fn gif_temoin(nom: &str) -> String {
-    let dossier = std::env::temp_dir().join("glucose-magasin-tests");
+    let dossier = crate::epreuve::le_sien();
     std::fs::create_dir_all(&dossier).expect("dossier de test");
     let chemin = dossier.join(nom);
     let mut octets = Vec::new();

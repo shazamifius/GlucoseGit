@@ -461,7 +461,7 @@ fn test_a_deletion_needs_its_confirmation_and_cascades_when_confirmed() {
 /// puis `Ctrl+O` dans une autre instance.
 #[test]
 fn test_a_domain_created_by_clicking_survives_save_and_reopen() {
-    let path = std::env::temp_dir().join("glucose-tests-domains");
+    let path = crate::epreuve::le_sien();
     std::fs::create_dir_all(&path).expect("dossier temporaire");
     let path = path.join("domaines-aller-retour.glucose");
 
@@ -559,7 +559,7 @@ fn test_a_domain_created_by_clicking_survives_save_and_reopen() {
 /// plus rien (DOM-UI-1).
 #[test]
 fn test_opening_a_document_drops_any_gesture_in_flight() {
-    let path = std::env::temp_dir().join("glucose-tests-domains");
+    let path = crate::epreuve::le_sien();
     std::fs::create_dir_all(&path).expect("dossier temporaire");
     let path = path.join("domaines-changement.glucose");
 

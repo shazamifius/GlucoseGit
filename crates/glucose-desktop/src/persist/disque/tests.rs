@@ -10,9 +10,7 @@ use std::path::{Path, PathBuf};
 
 /// Un dossier à soi, vidé : les épreuves tournent en parallèle.
 pub(crate) fn dossier(nom: &str) -> PathBuf {
-    let d = std::env::temp_dir()
-        .join("glucose-tests-histoire")
-        .join(nom);
+    let d = crate::epreuve::le_sien().join(nom);
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).expect("dossier d'épreuve");
     d

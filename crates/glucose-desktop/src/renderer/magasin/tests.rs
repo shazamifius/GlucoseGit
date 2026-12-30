@@ -9,7 +9,7 @@ use tiny_skia::Pixmap;
 /// copiait la photo que l'autre écrivait encore, et attendait trente secondes une image
 /// illisible (le témoin de `video-2.json`, le 25/11).
 fn photo_temoin(nom: &str) -> String {
-    let dossier = std::env::temp_dir().join("glucose-magasin-tests");
+    let dossier = crate::epreuve::le_sien();
     std::fs::create_dir_all(&dossier).expect("dossier de test");
     let chemin = dossier.join(nom);
     if !chemin.exists() {
@@ -91,8 +91,7 @@ fn test_l_image_finit_par_arriver_et_reste() {
 
 #[test]
 fn test_un_fichier_illisible_ne_se_redemande_jamais() {
-    let absent = std::env::temp_dir()
-        .join("glucose-magasin-tests")
+    let absent = crate::epreuve::le_sien()
         .join("rien-ici.png")
         .to_string_lossy()
         .to_string();
@@ -250,8 +249,7 @@ fn test_lot_1_une_eviction_se_dit() {
 #[test]
 fn test_b1_un_echec_d_avant_ses_octets_ne_compte_pas() {
     let nom = format!("b1-arrivee-{}.png", std::process::id());
-    let src = std::env::temp_dir()
-        .join("glucose-magasin-tests")
+    let src = crate::epreuve::le_sien()
         .join(&nom)
         .to_string_lossy()
         .into_owned();

@@ -49,6 +49,16 @@ impl Drop for Dossier {
     }
 }
 
+/// **Le dossier de l'épreuve qui tourne** : un seul par fil, donc un par épreuve, retiré quand elle finit. Pour les aides
+/// qui rendent un chemin et non un [`Dossier`] : elles donnaient un nom fixe, et deux programmes lancés ensemble dans le
+/// même dossier temporaire se vidaient le leur l'un l'autre (fiche 626).
+pub(crate) fn le_sien() -> PathBuf {
+    thread_local! {
+        static LE_SIEN: Dossier = Dossier::nouveau("epreuve");
+    }
+    LE_SIEN.with(|d| d.0.clone())
+}
+
 /// **Le seul storyboard de ce tableau** — les épreuves écrites avant la fiche 68 n'en posent
 /// qu'un ; s'il y en avait deux, l'épreuve tomberait plutôt que de choisir.
 pub(crate) fn seul_storyboard(store: &glucose_core::store::Store, board: &str) -> Option<String> {
@@ -75,4 +85,20 @@ pub(crate) fn attendre_l_export(app: &mut crate::app::GlucoseApp) {
         app.suivre_l_export();
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
+}
+
+/// **Chaque épreuve a son dossier, et le rend** (fiche 626) : le même tant qu'elle tourne, un autre que sa voisine, et plus
+/// rien sur le disque quand elle a fini.
+#[test]
+fn une_epreuve_a_son_dossier_et_le_rend() {
+    let ici = le_sien();
+    let voisine = std::thread::spawn(|| {
+        let d = le_sien();
+        std::fs::write(d.join("un fichier"), "x").expect("il s'écrit");
+        assert_eq!(d, le_sien(), "le même jusqu'au bout");
+        d
+    });
+    let la = voisine.join().expect("la voisine finit");
+    assert_ne!(ici, la);
+    assert!(ici.is_dir() && !la.exists(), "le sien reste, l'autre part");
 }

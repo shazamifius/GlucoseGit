@@ -64,7 +64,7 @@ fn test_le_document_d_accueil_ne_choisit_rien() {
 #[test]
 fn test_habiter_place_tout_dans_le_meme_dossier() {
     let mut app = GlucoseApp::new();
-    let dossier = std::env::temp_dir().join("glucose-epreuve-habiter");
+    let dossier = crate::epreuve::le_sien();
     app.habiter(&dossier);
     let apercus = app.renderer.magasin.atelier.dossier_des_apercus();
     assert!(app.disque.brouillons.starts_with(&dossier));

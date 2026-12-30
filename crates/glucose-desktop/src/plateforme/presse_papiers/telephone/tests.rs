@@ -54,7 +54,7 @@ impl Porte for PorteDEpreuve {
 
 /// Branche une porte neuve sur un dossier des partages neuf.
 fn brancher(nom: &str) -> (Arc<PorteDEpreuve>, PathBuf) {
-    let partages = std::env::temp_dir().join(format!("glucose-presse-android-{nom}"));
+    let partages = crate::epreuve::le_sien().join(nom);
     let _ = std::fs::remove_dir_all(&partages);
     let porte = Arc::new(PorteDEpreuve::default());
     installer(porte.clone(), partages.clone());

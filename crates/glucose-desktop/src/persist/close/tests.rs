@@ -8,7 +8,7 @@ use glucose_core::types::Annotation;
 use std::path::PathBuf;
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join("glucose-tests-close");
+    let dir = crate::epreuve::le_sien();
     std::fs::create_dir_all(&dir).expect("le dossier temporaire du système doit être créable");
     dir.join(name)
 }

@@ -12,7 +12,7 @@ use crate::renderer::photo::{Retour, Transit};
 /// Une photo de 512 × 384 aux pixels tous différents : ses premiers niveaux occupent des
 /// pages entières, donc s'offrent, et une reprise qui rendrait d'autres octets se verrait.
 fn grande_photo(nom: &str) -> String {
-    let dossier = std::env::temp_dir().join("glucose-magasin-tests");
+    let dossier = crate::epreuve::le_sien();
     std::fs::create_dir_all(&dossier).expect("dossier de test");
     let chemin = dossier.join(nom);
     if !chemin.exists() {

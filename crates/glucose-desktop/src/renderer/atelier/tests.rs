@@ -4,7 +4,7 @@ use super::*;
 
 /// Écrit une image de test sur le disque et rend son chemin.
 fn photo_temoin(nom: &str, w: u32, h: u32) -> std::path::PathBuf {
-    let dossier = std::env::temp_dir().join("glucose-atelier-tests");
+    let dossier = crate::epreuve::le_sien();
     std::fs::create_dir_all(&dossier).expect("dossier de test");
     let chemin = dossier.join(nom);
     if !chemin.exists() {
@@ -85,8 +85,7 @@ fn test_une_meme_image_ne_part_pas_deux_fois() {
 
 #[test]
 fn test_un_fichier_absent_revient_sans_image_et_sans_bloquer() {
-    let absent = std::env::temp_dir()
-        .join("glucose-atelier-tests")
+    let absent = crate::epreuve::le_sien()
         .join("ce-fichier-n-existe-pas.png")
         .to_string_lossy()
         .to_string();
@@ -129,7 +128,7 @@ fn test_un_pixel_opaque_traverse_la_premultiplication_intact() {
     // Le défaut que ce test ferme : la prémultiplication en flottant tronquait, et un canal
     // à 255 sur un pixel opaque ressortait à 254. Sur une photo, l'écart est invisible ;
     // sur un aplat de couleur voisin d'une bordure, il se voit.
-    let dossier = std::env::temp_dir().join("glucose-atelier-tests");
+    let dossier = crate::epreuve::le_sien();
     std::fs::create_dir_all(&dossier).expect("dossier de test");
     let chemin = dossier.join("temoin-opaque.png");
     let mut brute = image::RgbaImage::new(4, 1);
