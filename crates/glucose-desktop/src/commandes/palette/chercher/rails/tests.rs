@@ -342,7 +342,7 @@ fn retrouver_688_la_page_suivante_redit_le_titre() {
 #[test]
 fn retrouver_688_au_telephone_le_titre_compte_dans_la_place() {
     let (mut etroites, mut dites) = (0, 0);
-    for combien in [3, 7, 12] {
+    for combien in [3_usize, 7, 12] {
         let mut app = app();
         app.ui.documents_ranges = true;
         membrane(&mut app, "idees", Some("Idées"), None);

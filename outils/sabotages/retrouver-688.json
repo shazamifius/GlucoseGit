@@ -482,8 +482,8 @@
  {
   "nom": "688 — l'IA ne sait pas que c'est à peu près",
   "fichier": "crates/glucose-desktop/src/agents/executer/chercher.rs",
-  "avant": "(t.a_peu_pres()).then(",
-  "apres": "(false && t.a_peu_pres()).then(",
+  "avant": "(t.a_peu_pres()).then_some(",
+  "apres": "(false && t.a_peu_pres()).then_some(",
   "cmd": [
    "bash",
    "outils/borne.sh",

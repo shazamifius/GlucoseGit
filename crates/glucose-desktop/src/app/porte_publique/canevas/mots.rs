@@ -33,7 +33,7 @@ fn enumerer(noms: &[String]) -> String {
 
 impl GlucoseApp {
     /// Le titre d'une membrane, ou ce qu'elle est devenue.
-    pub(super) fn nommer_la_membrane(&self, tableau: &str, membrane: &str) -> String {
+    pub(super) fn dire_la_membrane(&self, tableau: &str, membrane: &str) -> String {
         match self.est_une_membrane(tableau, membrane) {
             true => self.titre_de(tableau, membrane),
             false => "une membrane effacée".into(),
@@ -48,7 +48,7 @@ impl GlucoseApp {
         };
         let celles = |ecrire: bool| -> Vec<String> {
             (permis.iter().filter(|p| p.ecrire == ecrire))
-                .map(|p| self.nommer_la_membrane(&p.tableau, &p.membrane))
+                .map(|p| self.dire_la_membrane(&p.tableau, &p.membrane))
                 .collect()
         };
         let parts = [(ecrit, celles(true)), (lit, celles(false))];

@@ -48,7 +48,7 @@ impl Etabli<'_> {
                     ("phrase", Json::from(phrase)),
                 ];
                 // Dit seulement quand c'est le cas : un résultat exact n'a rien à préciser.
-                let proche = (t.a_peu_pres()).then(|| ("a_peu_pres", Json::Bool(true)));
+                let proche = (t.a_peu_pres()).then_some(("a_peu_pres", Json::Bool(true)));
                 let ou = ou.into_iter().filter(|_| self.chez.is_none());
                 let mut dit = Json::objet(ou.chain(quoi).chain(proche));
                 let ecrits = self.store.journal.provenances.get(&t.tableau);

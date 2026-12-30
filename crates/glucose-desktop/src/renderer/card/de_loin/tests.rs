@@ -124,8 +124,8 @@ fn test_un_noeud_note_de_loin_est_le_noeud_dessine() {
     };
     let cartes = || {
         [
-            carte((0.0, 0.0), (20, 16, 16)),
-            carte((340.3, 190.9), (40, 44, 52)),
+            carte((0.0, 0.0), Some((20, 16, 16))),
+            carte((340.3, 190.9), Some((40, 44, 52))),
         ]
     };
     let image = || {

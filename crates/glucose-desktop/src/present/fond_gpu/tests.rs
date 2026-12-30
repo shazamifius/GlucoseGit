@@ -273,10 +273,21 @@ fn texte_nu_676_les_deux_voies_effacent_les_memes_points() {
             return;
         };
         let processeur = par_le_processeur(taille, &vp, &effaces);
+        // Un huitième de pixel sur chaque axe, donc sa diagonale, à l'opacité de cette échelle : sous la seule borne
+        // d'[`ECART_ADMIS`], un point pâle effacé d'un seul côté ne se verrait pas.
+        let (_, _, opacite) = grid::grid_params(&vp).expect("une grille");
+        let contraste = opacite * f32::from(grid::grid_grey() - CANVAS.0);
+        let admis = ((0.125 * 2_f32.sqrt() * contraste).ceil() as u8).min(ECART_ADMIS);
         let pire = banc_gpu::pire_ecart(&processeur, &carte);
-        assert!(pire <= ECART_ADMIS, "à l'échelle {scale} : {pire} niveaux");
+        assert!(
+            pire <= admis,
+            "à l'échelle {scale} : {pire} niveaux, {admis} admis"
+        );
         let entiere = par_le_processeur(taille, &vp, &PointsEffaces::default());
         let retires = banc_gpu::pire_ecart(&processeur, &entiere);
-        assert!(retires > ECART_ADMIS, "à l'échelle {scale}, rien d'effacé");
+        assert!(
+            retires > admis,
+            "à l'échelle {scale}, rien d'effacé : {retires} niveaux, {admis} admis"
+        );
     }
 }
