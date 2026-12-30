@@ -7,7 +7,9 @@
 //! ici *de quoi la carte est vêtue*, là-bas *comment son texte se pose*.
 
 use super::{CardLayout, TextCard};
+use crate::renderer::TextEditSession;
 use crate::theme::Theme;
+use glucose_core::couleur::Rgb;
 use glucose_core::membrane_forme::{Arrondi, Membrane};
 use tiny_skia::PixmapMut;
 
@@ -20,9 +22,32 @@ use tiny_skia::PixmapMut;
 /// un texte devait changer le halo autour du bloc, *« PAS son background ! »*. Une membrane se lit
 /// maintenant autour de ses blocs, et le papier ne dépend plus de ce qu'il y a dessous : la
 /// texture d'un texte ne se refait plus quand une membrane change de couleur.
-pub(crate) fn papier(theme: &Theme) -> (u8, u8, u8) {
+pub(crate) fn papier(theme: &Theme) -> Papier {
     let c = theme.card_paper.to_color_u8();
-    (c.red(), c.green(), c.blue())
+    Papier {
+        couleur: (c.red(), c.green(), c.blue()),
+        nu: theme.texte_nu,
+    }
+}
+
+/// **Le papier que ce thème donne aux textes**, et s'ils le portent au repos (« Texte nu », fiche 670).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Papier {
+    couleur: Rgb,
+    nu: bool,
+}
+
+impl Papier {
+    /// Ce qu'un texte peint sous lui : rien, s'il est nu. **Celui qu'on écrit garde toujours son papier** : la frappe ne repeint
+    /// que ses lignes, sur un fond opaque, et l'on écrit mieux sur une feuille.
+    pub(crate) fn sous(self, ecrit: bool) -> Option<Rgb> {
+        (ecrit || !self.nu).then_some(self.couleur)
+    }
+
+    /// Ce que ce nœud-ci peint sous lui, pendant cette saisie.
+    pub(crate) fn de(self, id: &str, edition: Option<&TextEditSession>) -> Option<Rgb> {
+        self.sous(edition.is_some_and(|e| e.ann_id == id))
+    }
 }
 
 /// **Le papier de la carte** (LUEUR-1, LUEUR-3, PAPIER-1).
@@ -61,22 +86,32 @@ pub(super) fn draw_card_papier(
     layout: &CardLayout,
     card: &TextCard,
 ) {
-    let papier = papier_de_la_carte(at, layout, card);
+    let Some(papier) = papier_de_la_carte(at, layout, card) else {
+        return;
+    };
     let (largeur, hauteur) = (pixmap.width(), pixmap.height());
     let (pixels, _) = pixmap.data_mut().as_chunks_mut::<4>();
     glucose_core::membrane_forme::peindre(&papier, pixels, largeur, hauteur);
 }
 
-/// **Le papier de la carte, prêt à se peindre** : sa forme à l'écran, pleine de sa couleur.
-pub(super) fn papier_de_la_carte(at: (f32, f32), layout: &CardLayout, card: &TextCard) -> Membrane {
-    Membrane::plein(layout.forme(at), voile_de_la_carte(card), 1.0)
+/// **Le papier de la carte, prêt à se peindre** : sa forme à l'écran, pleine de sa couleur ; rien, si elle est nue.
+pub(super) fn papier_de_la_carte(
+    at: (f32, f32),
+    layout: &CardLayout,
+    card: &TextCard,
+) -> Option<Membrane> {
+    Some(Membrane::plein(
+        layout.forme(at),
+        voile_de_la_carte(card)?,
+        1.0,
+    ))
 }
 
 /// **La couleur du papier**, de 0 à 1 par canal, opaque. Le canevas la peint, le dessin vectoriel
 /// la pose.
-pub(super) fn voile_de_la_carte(card: &TextCard) -> [f32; 3] {
-    let (r, g, b) = card.fond;
-    [r, g, b].map(|c| f32::from(c) / 255.0)
+pub(super) fn voile_de_la_carte(card: &TextCard) -> Option<[f32; 3]> {
+    let (r, g, b) = card.fond?;
+    Some([r, g, b].map(|c| f32::from(c) / 255.0))
 }
 
 impl CardLayout {

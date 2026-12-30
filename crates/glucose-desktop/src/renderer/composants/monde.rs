@@ -483,7 +483,7 @@ fn contenu_de(ann: &Annotation, lecture: &Lecture<'_>) -> Option<(Contenu, f32)>
         taille: (w as f32, h as f32),
         corps: text.clone(),
         teinte,
-        fond: crate::renderer::card::papier(lecture.kit.theme),
+        fond: crate::renderer::card::papier(lecture.kit.theme).sous(false),
         eclaires,
         edition: None,
         defile: lecture.kit.defilement.de(ann.id(), ann.rect()?),

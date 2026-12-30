@@ -388,6 +388,11 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 110] = [
         "minicarte",
         "Minicarte : sa taille, quand elle se montre…",
     ),
+    (
+        Commande::TexteNu,
+        "texte-nu",
+        "Texte nu : les textes sans papier, ou avec",
+    ),
     (Commande::Reglages, "reglages", "Réglages…"),
     (
         Commande::Collaborer,

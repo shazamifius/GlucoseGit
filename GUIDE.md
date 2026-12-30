@@ -45,6 +45,7 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 | **Revenir d'où la vue est partie** | `Alt+Z` ; `Alt+Maj+Z` repart dans l'autre sens |
 | **Voyager par la minimap** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
 | **Régler la minimap** | *Réglages → Minicarte…* : sa taille, et quand elle se montre : toujours, quand la vue bouge, ou jamais. Au téléphone, elle ne paraît d'abord que quand la vue bouge |
+| **Des textes sans papier** | *Réglages → Essayer le texte nu*, ou « Texte nu » dans la palette (`Ctrl+Maj+P`) : il ne reste que les mots et leur lueur. Le papier revient le temps d'écrire. Le même geste le remet |
 | **Des taches ou des blocs de couleur à l'écran** | *Réglages → Dessiner par OpenGL* essaie un autre chemin vers la même carte graphique, tout de suite (sous Windows, à la prochaine ouverture). C'est mieux : *Garder OpenGL*. L'écran est vide : fermez Glucose et rouvrez-le, il dessine de nouveau comme avant. Le bouton n'est là que si l'appareil a les deux |
 | **Changer de tableau** | cliquer un onglet ; `+` crée un nouveau tableau |
 | **Gérer les onglets** | double-clic pour renommer ; glisser pour ranger ; la croix supprime (`Ctrl+Z` le rend) ; clic droit : renommer, supprimer, nouveau tableau, **importer un document** dans un onglet neuf. Un fichier `.glucose` lâché sur la barre d'onglets s'y ajoute aussi |

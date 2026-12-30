@@ -82,7 +82,8 @@ fn sa_lueur(
     let (teinte, surete) = lecture.kit.sens.lueur(ann);
     let alpha = halo::alpha_montre(eclat, surete, presence);
     let cadre = (SANS_BORNE, SANS_BORNE, -SANS_BORNE);
-    let boite = halo::halo_geometry(montree, (vp, echelle), cadre, eclat)?;
+    let papier = crate::renderer::card::papier(lecture.kit.theme).sous(false);
+    let boite = halo::halo_geometry(montree, (vp, echelle), cadre, eclat)?.sur(papier);
     let mut lueur = Lueur::de(boite, teinte, alpha);
     // Le flou continu : la portée d'un sigma de 64, ramenée à celui-ci (un peu large, jamais courte).
     const REFERENCE: f32 = 64.0;

@@ -87,7 +87,7 @@ pub(crate) use defile::{boite_montree, hauteur_poussee};
 use dessus::dessiner_les_ornements;
 use glucose_core::text::{BlockKind, Selection};
 use habit::draw_card_papier;
-pub(super) use habit::{forme_de_la_carte, papier};
+pub(super) use habit::{forme_de_la_carte, papier, Papier};
 pub(crate) use montrer::descendu_jusqu_au_montre;
 use ornament::{draw_code_plate, draw_ornament, draw_separation};
 pub(crate) use texte_seul::peindre_le_texte_seul;
@@ -229,8 +229,8 @@ pub(super) struct TextCard<'a> {
     pub body: &'a str,
     pub tint: (u8, u8, u8),
     /// Le papier : ce que la carte peint sous son texte — le gris sombre et neutre des blocs,
-    /// partout ([`papier`], PAPIER-1).
-    pub fond: (u8, u8, u8),
+    /// partout ([`papier`], PAPIER-1) ; rien, si elle est nue (fiche 670).
+    pub fond: Option<(u8, u8, u8)>,
     pub selected: bool,
     pub editing: Option<&'a TextEditSession>,
     /// Les passages qui y brillent (PASSAGE-2) : la mise en page leur ouvre la place, et la

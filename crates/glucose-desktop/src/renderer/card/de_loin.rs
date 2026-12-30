@@ -45,7 +45,7 @@ impl DeLoin {
         // Serrée, ses seules lignes montrées (🐞 192 A).
         let text = super::defile::fenetree(&text, layout.fenetre);
         let papier = habit::papier_de_la_carte(at, &layout, &card);
-        self.traces.push(Trace::Membrane(papier));
+        self.traces.extend(papier.map(Trace::Membrane));
         gris::formes_de_loin(ctx, at, (&layout, &text, &card), &mut |forme| {
             self.traces.push(Trace::de(forme));
         });

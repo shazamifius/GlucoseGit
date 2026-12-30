@@ -51,6 +51,8 @@ pub struct Lancement {
     pub sans_carte: bool,
     /// Le dossier de ses réglages (vide dans les épreuves, qui posent le leur).
     pub reglages: std::path::PathBuf,
+    /// Ses textes sont-ils nus (fiche 670) ? Chaque thème composé le lit.
+    pub texte_nu: bool,
     /// Qui met ce Glucose à jour, quand ce n'est pas lui (🐞 257).
     pub mis_a_jour_ailleurs: Option<Ailleurs>,
     /// La veille des mises à jour.

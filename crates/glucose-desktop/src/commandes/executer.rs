@@ -9,7 +9,7 @@ use crate::interactions::detourer::Maniere;
 use crate::interactions::zoom_clavier::Zoom;
 use glucose_core::store::{StackMove, Voisine};
 
-use Commande::{Collaborer, CopieMd, Minicarte, MisesAJour, OublierLesAgents, Reglages};
+use Commande::{Collaborer, CopieMd, Minicarte, MisesAJour, OublierLesAgents, Reglages, TexteNu};
 
 impl GlucoseApp {
     /// **Exécute cette commande** ; rend `false` si elle ne s'applique pas (APPLIQUE-1, la loi
@@ -111,7 +111,7 @@ impl GlucoseApp {
             C::Chercher | C::Palette => self.sur_la_recherche(commande),
             C::ResultatSuivant | C::ResultatPrecedent => self.sur_la_recherche(commande),
             OublierLesAgents | Collaborer | CopieMd => self.acces(commande),
-            MisesAJour | Minicarte | Reglages => self.acces(commande),
+            MisesAJour | Minicarte | TexteNu | Reglages => self.acces(commande),
         }
         self.sonder();
         true
@@ -164,6 +164,7 @@ impl GlucoseApp {
             Commande::Collaborer => self.montrer_collaborer(),
             Commande::MisesAJour => self.montrer_les_mises_a_jour(None),
             Commande::Minicarte => self.montrer_la_minicarte(None),
+            Commande::TexteNu => self.basculer_le_texte_nu(),
             Commande::Reglages => self.montrer_les_reglages(),
             Commande::Signets => self.montrer_les_signets(),
             Commande::JournalTechnique => self.revoir_la_telemetrie(),

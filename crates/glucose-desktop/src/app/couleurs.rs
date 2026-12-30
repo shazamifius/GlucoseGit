@@ -50,6 +50,7 @@ impl GlucoseApp {
         let mut theme = Theme::dark();
         theme.poser(&self.disque.preset_choisi.theme);
         let fautes = theme.poser(couche);
+        theme.texte_nu = self.lancement.texte_nu;
         (theme, fautes)
     }
 

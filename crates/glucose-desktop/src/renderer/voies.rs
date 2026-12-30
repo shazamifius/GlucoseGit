@@ -362,6 +362,7 @@ pub(super) fn lueurs_a_poser(
         else {
             continue;
         };
+        let boite = boite.sur(super::card::papier(kit.theme).de(ann.id(), edition));
         lueurs.push(crate::present::lueurs_gpu::Lueur::de(boite, teinte, alpha));
     }
     lueurs

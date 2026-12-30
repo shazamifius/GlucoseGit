@@ -2,7 +2,7 @@
 //! tri qui envoie chaque nœud à son dessin — la carte, le pense-bête, la flèche.
 
 use super::arrow::{draw_arrow, Fleche};
-use super::card::{draw_card_ornements, draw_text_card, TextCard};
+use super::card::{draw_card_ornements, draw_text_card, Papier, TextCard};
 use super::domain::{draw_domain_gauge, DomainTints};
 use super::math::MathRenderer;
 use super::note::draw_sticky;
@@ -12,7 +12,6 @@ use crate::params::ViewPass;
 use crate::theme::Theme;
 use crate::typography::Typography;
 use glucose_core::arrow;
-use glucose_core::couleur::Rgb;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, Board, DomainAssignment, Viewport};
 use tiny_skia::PixmapMut;
@@ -230,7 +229,7 @@ fn dessiner_ce_qui_passe_au_dessus(
         &super::sens::SensDesTextes,
         &super::card::defile::Defilement,
     ),
-    (ctx, pixmap, (papier, survols)): (&Pass, &mut PixmapMut, (Rgb, Survols<'_>)),
+    (ctx, pixmap, (papier, survols)): (&Pass, &mut PixmapMut, (Papier, Survols<'_>)),
     (store, board, pass): (&Store, &glucose_core::types::Board, ViewPass<'_>),
     (editing_session, cartes_par_la_carte, prises): (
         Option<&TextEditSession>,
@@ -313,7 +312,7 @@ pub(super) fn carte_de<'a>(
         &super::card::defile::Defilement,
     ),
     (ann, store): (&'a Annotation, &Store),
-    (papier, eclairages): (Rgb, &'a [crate::params::Eclairage]),
+    (papier, eclairages): (Papier, &'a [crate::params::Eclairage]),
     editing: Option<&'a TextEditSession>,
 ) -> Option<TextCard<'a>> {
     let Annotation::Text { x, y, text, .. } = ann else {
@@ -328,7 +327,7 @@ pub(super) fn carte_de<'a>(
         size: (w as f32, h as f32),
         body,
         tint,
-        fond: papier,
+        fond: papier.sous(editing.is_some()),
         eclaires: super::passages::eclaires_de(eclairages, ann.id(), tint),
         selected: store.selected_annotation_ids.contains(ann.id()),
         editing,

@@ -455,7 +455,7 @@ impl Regime {
                     taille: (w, h),
                     corps: corps.to_string(),
                     teinte,
-                    fond: crate::renderer::card::papier(kit.theme),
+                    fond: crate::renderer::card::papier(kit.theme).sous(edition.is_some()),
                     // Pendant l'édition, la carte montre sa source : rien n'y brille.
                     eclaires: eclaires
                         .filter(|_| edition.is_none())

@@ -191,6 +191,7 @@ impl Theme {
             card_subheading: N,
             card_body: N,
             card_paper: N,
+            texte_nu: false,
             text_selection: N,
             card_marker: N,
             link: N,
@@ -268,7 +269,7 @@ impl Theme {
             .collect()
     }
 
-    /// **Son empreinte** : chaque couleur de la table, au bit près (THEME-2) — ce qu'une texture
+    /// **Son empreinte** : chaque couleur de la table, au bit près, et « Texte nu » (THEME-2) — ce qu'une texture
     /// garde dans sa clé pour se refaire quand le thème change.
     pub fn empreinte(&self) -> u64 {
         use std::hash::{Hash, Hasher};
@@ -280,6 +281,7 @@ impl Theme {
                 .map(f32::to_bits)
                 .hash(&mut h);
         }
+        self.texte_nu.hash(&mut h);
         h.finish()
     }
 

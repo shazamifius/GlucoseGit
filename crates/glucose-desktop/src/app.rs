@@ -38,6 +38,7 @@ pub mod reveil;
 mod rideaux;
 pub mod scenario;
 mod terrain;
+mod texte_nu_reglage;
 pub(crate) mod touches;
 mod vie;
 

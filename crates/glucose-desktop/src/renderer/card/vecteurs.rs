@@ -44,10 +44,11 @@ fn carte_en_formes<V: Vectoriel>(ctx: &Pass, card: TextCard, v: &mut V, gris: bo
     // Serrée, ses seules lignes montrées (🐞 192 A) : les formes ne se découpent pas.
     let text = super::defile::fenetree(&text, layout.fenetre);
     // La brume : la forme même que le canevas remplit, de la couleur qu'il compose.
-    let [r, g, b] = voile_de_la_carte(&card);
-    let voile = Color::from_rgba(r, g, b, 1.0).unwrap_or(Color::BLACK);
-    let boite = boite_de_la_carte(at, (layout.width, layout.height));
-    v.rectangle(boite, layout.radius, voile);
+    if let Some([r, g, b]) = voile_de_la_carte(&card) {
+        let voile = Color::from_rgba(r, g, b, 1.0).unwrap_or(Color::BLACK);
+        let boite = boite_de_la_carte(at, (layout.width, layout.height));
+        v.rectangle(boite, layout.radius, voile);
+    }
     passages_en_vecteurs(ctx, v, &text, &card);
     // Le SVG, qui n'a pas de pixels, garde ses lettres à toute distance (fiche 96).
     if gris {

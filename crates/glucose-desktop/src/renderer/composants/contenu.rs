@@ -24,8 +24,8 @@ pub(super) enum Contenu {
         corps: String,
         teinte: (u8, u8, u8),
         /// Le fond que la carte peint sous son texte (LUEUR-3) : le mode Focus le teinte, et la
-        /// texture change avec lui.
-        fond: (u8, u8, u8),
+        /// texture change avec lui. Rien, si elle est nue (fiche 670).
+        fond: Option<(u8, u8, u8)>,
         /// **Les passages qui y brillent**, et leur teinte (PASSAGE-2) : ils sont du contenu —
         /// la place que leurs cadres ouvrent, leur fond, leurs lettres teintées. Survoler une
         /// flèche refait donc la texture de ses deux cartes, une fois ; la quitter, une fois.

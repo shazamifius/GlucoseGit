@@ -51,7 +51,7 @@ pub(crate) fn retenue(reglages: &Path) -> Taille {
 }
 
 /// Retient un choix. Un dossier de réglages vide n'écrit nulle part (🐞 281).
-fn retenir(reglages: &Path, fichier: &str, mot: &str) -> std::io::Result<()> {
+pub(super) fn retenir(reglages: &Path, fichier: &str, mot: &str) -> std::io::Result<()> {
     if reglages.as_os_str().is_empty() {
         return Err(std::io::Error::other("aucun dossier de réglages"));
     }
