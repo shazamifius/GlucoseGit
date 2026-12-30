@@ -6,13 +6,14 @@
 //! * Ouvert depuis un autre appareil, ou sa reprise demandée, il reste tel qu'aujourd'hui.
 
 use super::journal::difference;
+use super::journal::partage::Nomme;
 use super::noms_de_tableaux::{
     est_d_ici, ferme_de, ouvert_dit, ouvert_par, rideaux_dits, tel_que, vivant,
 };
 use super::rideau_ouvert::{fiches, renomme_en};
 use super::{Store, Touches};
-use crate::types::Project;
-use std::collections::BTreeSet;
+use crate::types::{Annotation, Project};
+use std::collections::{BTreeSet, HashMap};
 
 /// Ce que [`Store::restaurer_l_etat_montre`] a fait.
 #[must_use = "un refus se lit : ce qui n'a pas pu revenir serait perdu sans un mot"]
@@ -58,6 +59,25 @@ impl Store {
         ramenes.garder(|id| touches.contient(id));
         self.laisser_a_dire(ramenes);
         Restauration::Faite
+    }
+
+    /// **La mesure d'un nœud qu'aucun geste n'a touché depuis reste celle d'aujourd'hui** : ouvrir un document remesure ses textes, et
+    /// les membranes qu'ils poussent, sans aucun geste. Restaurer rendait leur vieille hauteur, chez tous, sans que personne y ait
+    /// touché.
+    pub fn garder_les_mesures(&self, montre: &mut Project, touches: &Touches) {
+        for b in &mut montre.boards {
+            let Some(ici) = self.board(&b.id) else {
+                continue;
+            };
+            let ici: HashMap<&str, &Annotation> =
+                (ici.annotations.iter()).map(|a| (a.id(), a)).collect();
+            for a in &mut b.annotations {
+                let la = ici.get(a.id()).copied();
+                if let Some(la) = la.filter(|la| !touches.contient(a.id()) && !a.differe_a_voir(la)) {
+                    a.clone_from(la);
+                }
+            }
+        }
     }
 
     /// L'état `passe` vu d'où l'on est : ce qu'aucun geste ne porte (la caméra, les signets, l'onglet qu'on regarde, les dates)

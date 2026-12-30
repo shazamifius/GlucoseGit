@@ -172,6 +172,22 @@ fn bug_514_restaurer_rend_ce_que_l_ecran_montrait() {
     assert_eq!((ids(&app), place(&app.store)), (etats[1].clone(), avant));
 }
 
+/// 🐞 514 : l'ouverture remesure les textes sans aucun geste. Restaurer ne rend pas leur vieille hauteur, et dit que rien n'a changé.
+#[test]
+fn bug_514_une_hauteur_remesuree_n_est_pas_un_etat_a_rendre() {
+    let (mut app, _, _) = trois_gestes("bug-514-mesure");
+    let haute = |app: &GlucoseApp| app.store.project.boards[0].annotations[0].bounds().height;
+    let Annotation::Text { height, .. } = &mut app.store.project.boards[0].annotations[0] else {
+        panic!("un texte");
+    };
+    *height = Some(height.unwrap_or(40.0) + 33.0);
+    let aujourd_hui = haute(&app);
+    app.restaurer_le_geste(3);
+    assert_eq!(dit(&app).as_deref(), Some(DEJA_LE_PRESENT));
+    app.restaurer_le_geste(2);
+    assert_eq!(haute(&app), aujourd_hui);
+}
+
 /// 🐞 514 : dans un document où deux nœuds portent le même nom, les gestes retournés y ramènent encore, et le disent.
 #[test]
 fn bug_514_un_document_abime_se_restaure_par_ses_gestes() {

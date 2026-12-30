@@ -27,7 +27,7 @@ use crate::persist::now_millis;
 use glucose_core::monde::Ramenes;
 use glucose_core::persist::histoire::{self, Genre, Ouvert, Vue};
 use glucose_core::store::journal::Transaction;
-use glucose_core::store::{Restauration, Store};
+use glucose_core::store::{Restauration, Store, Touches};
 use glucose_core::types::Project;
 use std::sync::Arc;
 use winit::keyboard::{Key, NamedKey};
@@ -357,13 +357,17 @@ impl GlucoseApp {
     /// gestes qui ont suivi se retournent un à un.
     fn rendre_l_etat(&mut self, k: usize) -> Option<Restauration> {
         let ouvert = self.lire_l_histoire()?;
-        if let Some(montre) = self.etat_au(&ouvert, k) {
+        let retour = self.retour_au(k);
+        if let Some(mut montre) = self.etat_au(&ouvert, k) {
+            if let Some((depuis, _)) = &retour {
+                (self.store).garder_les_mesures(&mut montre, &Touches::par(depuis));
+            }
             let fait = self.store.restaurer_l_etat_montre(montre);
             if fait != Restauration::Abimee {
                 return Some(fait);
             }
         }
-        let (retour, ramenes) = self.retour_au(k)?;
+        let (retour, ramenes) = retour?;
         if retour.is_empty() {
             return Some(Restauration::DejaLa);
         }

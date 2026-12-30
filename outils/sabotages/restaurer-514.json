@@ -92,8 +92,8 @@
  {
   "nom": "514 — restaurer rejoue les gestes à l'envers",
   "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "        if let Some(montre) = self.etat_au(&ouvert, k) {",
-  "apres": "        if let Some(montre) = self.etat_au(&ouvert, k).filter(|_| false) {",
+  "avant": "        if let Some(mut montre) = self.etat_au(&ouvert, k) {",
+  "apres": "        if let Some(mut montre) = self.etat_au(&ouvert, k).filter(|_| false) {",
   "cmd": [
    "cargo",
    "test",
@@ -114,6 +114,36 @@
    "test",
    "-p",
    "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_514"
+  ]
+ },
+ {
+  "nom": "514 — une vieille mesure revient",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "                (self.store).garder_les_mesures(&mut montre, &Touches::par(depuis));\n",
+  "apres": "                let _ = (depuis, &mut montre, Touches::default());\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_514"
+  ]
+ },
+ {
+  "nom": "514 — une hauteur changée à la main ne revient pas",
+  "fichier": "crates/glucose-core/src/store/restaurer.rs",
+  "avant": "!touches.contient(a.id()) && ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
    "--lib",
    "--",
    "bug_514"

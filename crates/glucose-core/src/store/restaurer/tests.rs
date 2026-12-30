@@ -1,11 +1,11 @@
 //! **🐞 514 — restaurer rend l'état que la Time Machine montrait**, et lui seul.
 
 use super::super::journal::{Edit, Slot, Transaction};
-use super::super::Store;
+use super::super::{Store, Touches};
 use super::Restauration;
 use crate::monde::MONDE;
 use crate::persist::histoire::{self, nature, Chaine, Geste};
-use crate::types::{AssetStore, BoardImage, Project, Viewport};
+use crate::types::{Annotation, AssetStore, BoardImage, Project, Viewport};
 use std::io::Cursor;
 
 fn photo(id: &str, x: f64) -> BoardImage {
@@ -131,4 +131,38 @@ fn bug_514_un_refus_ne_bouge_rien() {
     let mut s = store_de(&double);
     assert_eq!(s.restaurer_l_etat_montre(passe), Restauration::Abimee);
     assert_eq!(s.project, double);
+}
+
+/// Un texte et sa membrane remesurés à l'ouverture, sans aucun geste, gardent leur hauteur d'aujourd'hui ; la membrane qu'une main a
+/// étirée depuis, elle, reprend celle d'alors.
+#[test]
+fn bug_514_une_mesure_que_personne_n_a_faite_reste() {
+    let haut = |id: &str, h: f64| Annotation::membrane(id, 0.0, 0.0, 400.0, h);
+    let texte = |h: f64| {
+        let mut t = Annotation::text("t", 0.0, 0.0, "mots");
+        if let Annotation::Text { width, height, .. } = &mut t {
+            (*width, *height) = (Some(200.0), Some(h));
+        }
+        t
+    };
+    let etat = |t: f64, m: f64, main: f64| {
+        let mut p = avec(&[]);
+        p.boards[0].annotations = vec![texte(t), haut("m", m), haut("main", main)];
+        p
+    };
+    let mut s = store_de(&etat(60.0, 330.0, 900.0));
+    let etiree = Edit::Annotation {
+        board: "main".into(),
+        slot: Slot::changed(2, haut("main", 900.0), haut("main", 300.0)),
+    };
+    let touches = Touches::par(&Transaction {
+        edits: vec![etiree],
+    });
+    let mut montre = etat(40.0, 300.0, 300.0);
+    s.garder_les_mesures(&mut montre, &touches);
+    assert_eq!(s.restaurer_l_etat_montre(montre), Restauration::Faite);
+    assert_eq!(s.project, etat(60.0, 330.0, 300.0));
+    let mut montre = etat(40.0, 300.0, 300.0);
+    s.garder_les_mesures(&mut montre, &Touches::default());
+    assert_eq!(s.restaurer_l_etat_montre(montre), Restauration::DejaLa);
 }

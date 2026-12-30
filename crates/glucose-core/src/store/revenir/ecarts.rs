@@ -6,7 +6,7 @@
 //! ou retiré pour tout ce qu'il porte.
 
 use crate::store::journal::partage::{EditionPartagee, GestePartage, Nomme};
-use crate::store::journal::{difference, Edit, Slot};
+use crate::store::journal::{difference, Edit, Slot, Transaction};
 use crate::store::noms_de_tableaux::est_d_ici;
 use crate::types::{Board, Project};
 use std::collections::{HashMap, HashSet};
@@ -31,6 +31,13 @@ impl Touches {
                 }
             }
         }
+    }
+
+    /// Ce que ces éditions touchent. Un déplacement se dit par des rangs : il n'y est pas.
+    pub fn par(geste: &Transaction) -> Self {
+        let mut touches = Self::default();
+        geste.edits.iter().for_each(|e| touches.une_edition(e));
+        touches
     }
 
     /// **Ce que changer `avant` en `apres` touche.** Rien si l'un des deux est abîmé : la différence ne se dit pas.
