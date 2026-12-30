@@ -7,7 +7,7 @@ use glucose_core::store::Voisine;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 110] = [
+pub(super) const SIMPLES: &[(Commande, &str, &str)] = &[
     (
         Commande::NouveauDocument,
         "nouveau-document",
