@@ -244,25 +244,38 @@ fn perdre_au_milieu(perte: &str) {
 
 fn perdre_au_milieu(deja_dite: bool) {
     let taille = (16, 16);
-    let octets = motif(taille, 1);
     let Some((peripherique, file)) = banc_gpu::carte() else {
         eprintln!("aucune carte graphique : test saute");
         return;
     };
-    let cible = texture(&peripherique, taille);
+    let grande = (256, 256);
+    let cible = texture(&peripherique, grande);
+    let octets = motif(grande, 1);
     let mut envoi = Envoi::nouveau(&peripherique, &file);
-    for tour in 0..4 {
+    for tour in 0..6 {
+        assert!(
+            envoi.suit(2),
+            "tour {tour} : une carte perdue ne retient rien"
+        );
+        envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+        let mut suivante = taille;
         if tour == 2 {
             peripherique.destroy();
-            envoi
-                .perdue
-                .store(deja_dite, std::sync::atomic::Ordering::Release);
+            match perte {
+                "tampon" => suivante = grande,
+                "dite" => envoi
+                    .perdue
+                    .store(true, std::sync::atomic::Ordering::Release),
+                _ => {}
+            }
         }
-        envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
-        envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+        envoi.texture(&cible, (0, 0), suivante, (&octets, suivante.0 as usize * 4));
+        if tour == 2 && perte == "tampon" {
+            assert!(envoi.perdue(), "le tampon refusé dit la perte");
+        }
         envoi.soumettre(None);
     }
-    assert!(envoi.perdue() && envoi.confie.len() <= 2);
+    assert!(envoi.perdue(), "la perte finit par se savoir");
     let attendue = std::cell::Cell::new(false);
     assert!(envoi.suit_par(1, |_, _, _| {
         attendue.set(true);
