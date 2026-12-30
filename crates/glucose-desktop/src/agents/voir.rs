@@ -210,7 +210,7 @@ fn cote_voulu(a: &Json) -> Option<u32> {
 
 impl crate::app::GlucoseApp {
     /// **Ce qui se lit ou se calcule sur un fil**, qui répond lui-même : une photo (MCP-VOIR), les gestes d'un nœud, un
-    /// rangement (ORDRE-2). Rend la demande si elle se sert tout de suite.
+    /// rangement (ORDRE-2). **Et ce qui attend** : du neuf (MCP-ATTENDRE). Rend la demande si elle se sert tout de suite.
     pub(crate) fn servir_a_part(
         &mut self,
         d: crate::agents::Demande,
@@ -222,6 +222,9 @@ impl crate::app::GlucoseApp {
                 self.un_noeud_pour_un_agent(d);
             }
             "glucose_mettre_en_ordre" => self.ordre_pour_un_agent(d),
+            "glucose_quoi_de_neuf" if d.appel.arguments.get("attendre").is_some() => {
+                self.attendre_du_neuf(d);
+            }
             _ => return Some(d),
         }
         None

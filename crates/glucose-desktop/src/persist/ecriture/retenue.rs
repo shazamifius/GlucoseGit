@@ -100,6 +100,11 @@ impl Ecriture {
         self.gestes
     }
 
+    /// Combien de gestes il porte déjà, sans rien écrire : une saisie en cours n'y est pas encore.
+    pub(crate) fn gestes_ecrits(&self) -> usize {
+        self.gestes
+    }
+
     /// **Le fichier, prêt à être relu sur un autre fil** : tout ce qui est fait y est.
     pub fn pret_a_relire(&mut self) -> Option<std::path::PathBuf> {
         self.liberer();

@@ -267,8 +267,10 @@ const OUTILS: &[(&str, &str, &str)] = &[
          en une ligne, avec leurs ids ; puis le reste en mots (« déplace des nœuds »). \
          Les plus récents d'abord. Puis « regards » : la dernière sélection de l'humain sur chaque \
          appareil (« ici », ou le nom d'un autre), sur quoi il se concentre. Lis-le en revenant, \
-         avant de relire le tableau : relis ensuite seulement ces nœuds (glucose_lire, ids).",
-        r##"{"type":"object","properties":{"depuis":{"type":"number","description":"le rang d'où partir : le « jusqu_a » de ta lecture d'avant ; par défaut ton dernier geste"}}}"##,
+         avant de relire le tableau : relis ensuite seulement ces nœuds (glucose_lire, ids). \
+         « par », « dans » et « ids » ne gardent que ces nœuds. « attendre » ne répond que quand un autre que toi \
+         en a changé un, ou après tant de secondes (noeuds est alors vide) : au lieu de relire en boucle.",
+        r##"{"type":"object","properties":{"depuis":{"type":"number","description":"le rang d'où partir : le « jusqu_a » de ta lecture d'avant ; par défaut ton dernier geste"},"attendre":{"type":"number","description":"en secondes : 1800 au plus, 40 depuis internet"},"par":{"type":"string","description":"un auteur, tel que « par » le dit : « humain », « agent proteo », le nom d'un appareil"},"dans":{"type":"string","description":"une membrane, ce que ses membranes portent compris"},"ids":{"type":"array","items":{"type":"string"},"description":"ces nœuds"}}}"##,
     ),
     (
         "glucose_voir",

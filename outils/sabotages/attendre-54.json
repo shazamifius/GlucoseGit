@@ -1,0 +1,182 @@
+[
+ {
+  "nom": "ATTENDRE — elle répond sans attendre",
+  "fichier": "crates/glucose-desktop/src/app/agents/guet.rs",
+  "avant": "if !vide || Instant::now() >= echeance {",
+  "apres": "if true || !vide || Instant::now() >= echeance {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_attendre"
+  ]
+ },
+ {
+  "nom": "ATTENDRE — son temps ne passe jamais",
+  "fichier": "crates/glucose-desktop/src/app/agents/guet.rs",
+  "avant": "if !vide || Instant::now() >= echeance {",
+  "apres": "if !vide {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_attendre"
+  ]
+ },
+ {
+  "nom": "ATTENDRE — un geste ne la réveille pas",
+  "fichier": "crates/glucose-desktop/src/app/agents/guet.rs",
+  "avant": "g.gestes == gestes && maintenant < g.echeance()",
+  "apres": "maintenant < g.echeance()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_attendre"
+  ]
+ },
+ {
+  "nom": "ATTENDRE — un autre document la laisse attendre",
+  "fichier": "crates/glucose-desktop/src/app/agents/guet.rs",
+  "avant": "if g.document != *document {",
+  "apres": "if false && g.document != *document {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_attendre"
+  ]
+ },
+ {
+  "nom": "ATTENDRE — elle attend sans réveil",
+  "fichier": "crates/glucose-desktop/src/app/agents/guet.rs",
+  "avant": "self.lancement.agents.guets.iter().map(reste).min()",
+  "apres": "self.lancement.agents.guets.iter().map(reste).min().filter(|_| false)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_attendre"
+  ]
+ },
+ {
+  "nom": "ATTENDRE — son propre geste la réveille",
+  "fichier": "crates/glucose-desktop/src/agents/executer/neuf/tri.rs",
+  "avant": "des_autres && de_lui",
+  "apres": "(des_autres || true) && de_lui",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_attendre"
+  ]
+ },
+ {
+  "nom": "ATTENDRE — l'auteur ne trie pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/neuf/tri.rs",
+  "avant": "&& de_lui &&",
+  "apres": "&& (de_lui || true) &&",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_attendre"
+  ]
+ },
+ {
+  "nom": "ATTENDRE — la membrane ne trie pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/neuf/tri.rs",
+  "avant": "&& nomme && la",
+  "apres": "&& nomme && (la || true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_attendre"
+  ]
+ },
+ {
+  "nom": "ATTENDRE — les identifiants ne trient pas",
+  "fichier": "crates/glucose-desktop/src/agents/executer/neuf/tri.rs",
+  "avant": "&& nomme && la",
+  "apres": "&& (nomme || true) && la",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mcp_attendre"
+  ]
+ }
+]

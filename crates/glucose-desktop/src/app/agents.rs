@@ -31,6 +31,7 @@ use crate::ui::question::{Question, Reponse, Suite};
 use std::collections::{HashMap, VecDeque};
 
 mod attente;
+pub(crate) mod guet;
 pub(crate) mod mesurer;
 mod portee;
 use attente::*;
@@ -57,6 +58,8 @@ pub struct Agents {
     attente: VecDeque<Demande>,
     /// Ce qu'un fil mesure pour le premier d'entre eux (🐞 481).
     pub(crate) mesures: mesurer::Mesures,
+    /// Les lectures qui attendent du neuf.
+    pub(crate) guets: Vec<guet::Guet>,
     /// **La discussion avec une IA gratuite** : la question en route, s'il y en a une…
     pub(crate) discussion: Option<crate::ia::discussion::EnRoute>,
     /// … ou la conversation au repos, qui garde son histoire et ce que la bascule a appris.
@@ -276,6 +279,8 @@ impl GlucoseApp {
         if let Some(boite) = &agents.boite {
             agents.attente.extend(boite.relever());
         }
+        self.relever_les_guets();
+        let agents = &mut self.lancement.agents;
         // Celui qui l'attendait est parti : rien ne se fera à son insu (🐞 437).
         agents.attente.retain(|d| d.sort.attendu());
         while self.les_mesures_sont_la() {

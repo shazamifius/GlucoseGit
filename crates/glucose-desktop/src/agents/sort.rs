@@ -39,6 +39,8 @@ pub struct Sort {
     coupee: Arc<AtomicBool>,
     /// Combien de fois il s'est arrêté pour attendre une mesure (🐞 481).
     tours: u8,
+    /// Jusqu'à quand il attend du neuf, s'il en attend (MCP-ATTENDRE).
+    pub echeance: Option<std::time::Instant>,
 }
 
 impl Sort {
@@ -48,6 +50,7 @@ impl Sort {
             etat: Arc::default(),
             coupee: Arc::clone(coupee),
             tours: 0,
+            echeance: None,
         }
     }
 
@@ -65,6 +68,11 @@ impl Sort {
     /// de nouveau l'abandonner, et saura que rien n'est fait.
     pub fn s_arreter(&mut self) {
         self.tours += 1;
+        self.reprendre_sa_place();
+    }
+
+    /// **Il attend de nouveau**, sans avoir rien fait : une lecture qui n'avait rien à dire.
+    pub fn reprendre_sa_place(&self) {
         self.etat.store(ATTEND, Ordering::SeqCst);
     }
 

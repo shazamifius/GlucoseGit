@@ -19,6 +19,9 @@ use glucose_core::store::agents::Decrit;
 use glucose_core::store::journal::Effet;
 use glucose_core::store::mettre_en_ordre::RANGEMENT_DEFAIT;
 use std::collections::HashMap;
+use tri::Tri;
+
+mod tri;
 
 /// Un nœud que les gestes lus ont touché.
 pub(crate) struct Neuf {
@@ -67,13 +70,18 @@ impl GlucoseApp {
             Some(n) => return Err(format!("« {n} » n'est pas le rang d'un geste")),
             None => None,
         };
+        let tri = Tri::demande(a, &self.store.journal.main)?;
         let Nouvelles {
             histoire: o,
             depuis,
-            neufs,
-            autres,
+            mut neufs,
+            mut autres,
             ..
         } = self.ce_qui_est_neuf(depuis)?;
+        if tri.choisit() {
+            self.trier(&tri, &mut neufs);
+            autres.clear();
+        }
         let (neufs, retouches) = rangements(&o, neufs);
         let noeuds = self.neufs_en_json(&o, neufs);
         let autres = (autres.into_iter())

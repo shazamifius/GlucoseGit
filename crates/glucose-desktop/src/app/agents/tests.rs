@@ -13,6 +13,7 @@ use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 
 mod abandon;
+mod attendre;
 mod derriere_une_copie;
 mod mesurer_481;
 mod passage;
