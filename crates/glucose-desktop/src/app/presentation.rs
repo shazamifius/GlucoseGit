@@ -202,6 +202,7 @@ impl GlucoseApp {
     ) {
         // PARU-1 : demander au compositeur ce qu'il fera de cette image — avant le `commit`.
         self.chronique.ecran.avant_d_envoyer(due);
+        self.suivre_l_ecran();
         if let (Some(pixmap), Some(presenter)) = (&self.pixmap, &mut self.presenter) {
             // On presente meme quand rien n'a ete redessine : la demande peut venir du
             // systeme -- une fenetre recouverte puis degagee -- et non de nous.

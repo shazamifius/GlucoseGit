@@ -90,6 +90,8 @@ pub const MARGE: Duration = Duration::from_micros(300);
 pub struct Cadence {
     /// La durée d'une image à l'écran — ce qu'on ne peut pas dépasser sans en sauter une.
     periode: Duration,
+    /// Un écran l'a dite ; sinon, c'est le plancher de la charte.
+    annoncee: bool,
 }
 
 impl Default for Cadence {
@@ -110,15 +112,27 @@ impl Cadence {
         let hz = f64::from(millihertz) / 1_000.0;
         // Un écran plus lent que le plancher de la charte ne change rien à ce qu'on vise :
         // c'est lui qui impose sa période, et on la respecte.
+        Self::de_la_periode(Duration::from_secs_f64(1.0 / hz.max(1.0)))
+    }
+
+    /// La cadence d'un écran qui bat à cette période.
+    pub fn de_la_periode(periode: Duration) -> Self {
         Self {
-            periode: Duration::from_secs_f64(1.0 / hz.max(1.0)),
+            periode,
+            annoncee: true,
         }
+    }
+
+    /// Un écran l'a-t-il dite ?
+    pub fn annoncee(&self) -> bool {
+        self.annoncee
     }
 
     /// La cadence retenue quand le système ne dit rien.
     pub fn inconnue() -> Self {
         Self {
             periode: Duration::from_secs_f64(1.0 / FPS_PLANCHER),
+            annoncee: false,
         }
     }
 

@@ -111,6 +111,8 @@ pub struct Tempo {
     balayages: u32,
     /// L'instant d'où part la grille : la dernière soumission, à l'heure ou non.
     derniere_soumission: Option<Instant>,
+    /// **Une heure d'envoi à mi-chemin de deux battements** de l'écran, quand le compositeur les dit ([`Self::caler`]).
+    milieu: Option<Instant>,
     /// **La dernière image jugée a-t-elle raté son balayage ?** Ce sont ces images-là qui
     /// font monter `k`, et la chronique dit où elles ont passé leur temps (TEMPO-2).
     ratee: bool,
@@ -135,6 +137,7 @@ impl Tempo {
             periode: Duration::ZERO,
             balayages: 1,
             derniere_soumission: None,
+            milieu: None,
             ratee: false,
             vues: 0,
             rates: 0,
@@ -146,6 +149,38 @@ impl Tempo {
     pub fn accorder(&mut self, periode: Duration) {
         self.periode = periode;
         self.balayages = self.balayages.min(self.plafond());
+    }
+
+    /// **Cale la grille sur les battements de l'écran** (🐞 459) : `milieu` est une heure d'envoi qui tombe à mi-chemin de deux
+    /// d'entre eux ([`crate::chronique::ecran::Ecran::heure_d_envoi`]).
+    ///
+    /// La bonne période ne suffit pas : partie n'importe où, la grille tombait parfois juste au bord d'un battement. Une image en
+    /// avance d'un rien, la suivante en retard d'un rien : l'écran en jetait une et remontrait l'autre, et la vue tremblait tout
+    /// le temps que durait la rencontre. Au milieu, il faut une demi-période de retard pour manquer le sien.
+    pub fn caler(&mut self, milieu: Option<Instant>) {
+        self.milieu = milieu;
+    }
+
+    /// La grille est-elle calée sur l'écran ?
+    pub fn cale(&self) -> bool {
+        self.milieu.is_some()
+    }
+
+    /// L'heure où soumettre l'image qui suit `derniere` : un intervalle plus tard, au milieu de battements le plus proche.
+    fn cible(&self, derniere: Instant) -> Instant {
+        let prevue = derniere + self.intervalle();
+        let (Some(milieu), periode @ 1..) = (self.milieu, self.periode.as_nanos()) else {
+            return prevue;
+        };
+        let ns = |n: u128| Duration::from_nanos(u64::try_from(n).unwrap_or(0));
+        let apres = prevue.saturating_duration_since(milieu).as_nanos() % periode;
+        let avant = milieu.saturating_duration_since(prevue).as_nanos() % periode;
+        let trop = if avant > 0 { periode - avant } else { apres };
+        if trop * 2 > periode {
+            prevue + ns(periode - trop)
+        } else {
+            prevue - ns(trop)
+        }
     }
 
     /// **Le cran le plus haut que le tempo s'autorise** : le plancher de la charte, jamais
@@ -213,7 +248,7 @@ impl Tempo {
     /// droit de prendre avant l'attente (🐞 423). L'heure passée, le balayage est manqué, et c'est
     /// le suivant qui compte. Rien tant qu'aucune image n'a posé la grille.
     pub fn reste(&self, maintenant: Instant) -> Option<Duration> {
-        let cible = self.derniere_soumission? + self.intervalle();
+        let cible = self.cible(self.derniere_soumission?);
         let retard = maintenant.saturating_duration_since(cible).as_nanos();
         let periode = self.periode.as_nanos();
         if retard == 0 || periode == 0 {
@@ -246,7 +281,7 @@ impl Tempo {
             self.derniere_soumission = Some(maintenant);
             return Duration::ZERO;
         };
-        let cible = derniere + self.intervalle();
+        let cible = self.cible(derniere);
         self.vues += 1;
         // **Le balayage est raté** : cette image sera vue une période de plus que prévu.
         let rate = maintenant > cible + crate::cadence::MARGE;

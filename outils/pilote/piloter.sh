@@ -52,6 +52,8 @@
 # à 2,75 ; le plus ancien de ses testeurs (le Redmi 9) : 720x1600 à 2. Les coordonnées restent
 # celles de la capture, en pixels de l'écran.
 #
+# `PILOTE_HZ=164.958` : la fréquence de l'écran (60 par défaut), pour ce qui dépend de ses battements (🐞 459).
+#
 # Pièges payés (fiche 99 § 1) : sway sans écran n'a aucun périphérique — ses commandes de curseur
 # bougent un curseur que nul client ne reçoit ; le pointeur virtuel doit vivre AVANT Glucose et
 # entre deux ordres. `wtype` perd la première touche : une pause d'amorce (`-s 300`). Glucose
@@ -152,7 +154,7 @@ demarrer)
   echo "$ecran" > "$etat/ecran"
   # Sous niri, c'est lui qui porte l'échelle ; sway, son hôte, reste à 1.
   [ "${PILOTE_COMPOSITEUR:-sway}" = niri ] && k_sway=1 || k_sway=$k
-  printf 'output HEADLESS-1 resolution %s@60Hz scale %s\ndefault_border none\n' "$ecran" "$k_sway" > "$c/sway.conf"
+  printf 'output HEADLESS-1 resolution %s@%sHz scale %s\ndefault_border none\n' "$ecran" "${PILOTE_HZ:-60}" "$k_sway" > "$c/sway.conf"
   # PILOTE_DETAIL=1 : le journal détaillé de sway (focus, grabs) et chaque message qu'il échange avec
   # ses clients (WAYLAND_DEBUG=server), dans compositeur.txt.
   env -u WAYLAND_DISPLAY -u DISPLAY -u NIRI_SOCKET -u SWAYSOCK XDG_RUNTIME_DIR="$c" \

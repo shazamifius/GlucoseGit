@@ -460,3 +460,38 @@ fn test_attendre_un_texte_n_empeche_pas_de_redescendre() {
         assert_eq!(tempo.balayages(), voulu, "attendu à part : {attend}");
     }
 }
+
+/// **🐞 459 — chaque battement de l'écran montre une image, et une seule.** L'écran bat un millième moins vite que ce qu'il
+/// annonce, et la boucle se réveille à trois dixièmes de milliseconde près : en dix mille images, une grille qui ne connaît que la
+/// période passe plusieurs fois au bord d'un battement, où l'écran en jette une et remontre l'autre.
+#[test]
+fn bug_459_la_grille_suit_les_battements_de_l_ecran() {
+    let annoncee = Duration::from_nanos(6_062_152);
+    let vraie = annoncee.mul_f64(1.001);
+    let vite = Duration::from_micros(1_600);
+    let manques = |cale: bool| {
+        let (mut tempo, mut graine) = (Tempo::nouveau(), 459);
+        tempo.accorder(annoncee);
+        let premier = Instant::now();
+        // Le battement qui montre une image envoyée là : le premier qui lui laisse le temps d'arriver.
+        let battement = |envoi: Instant| {
+            let depuis = (envoi + vite).saturating_duration_since(premier);
+            (depuis.as_secs_f64() / vraie.as_secs_f64()).ceil() as u32
+        };
+        let (mut t, mut avant, mut manques) = (premier, None, 0);
+        for _ in 0..10_000 {
+            let pret = t + Duration::from_secs_f64(0.002 + 0.000_3 * uniforme(&mut graine));
+            t = pret + tempo.attente_avant_de_soumettre(pret, Duration::ZERO);
+            t += Duration::from_secs_f64(0.000_3 * uniforme(&mut graine));
+            let vu = battement(t);
+            manques += u32::from(avant.is_some_and(|a| vu != a + 1));
+            avant = Some(vu);
+            if cale {
+                tempo.caler(Some(premier + vraie * vu - vite - annoncee / 2));
+            }
+        }
+        manques
+    };
+    assert!(manques(false) > 20, "le témoin : {}", manques(false));
+    assert!(manques(true) <= 1, "{} battements manqués", manques(true));
+}

@@ -13,6 +13,7 @@ mod decision;
 mod demandes;
 mod discussion;
 mod disposition;
+mod ecran;
 mod evenements;
 pub(crate) mod fenetre;
 mod fin;

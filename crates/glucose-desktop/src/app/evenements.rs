@@ -276,7 +276,9 @@ impl GlucoseApp {
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.scale_factor = scale_factor;
                 self.poser_l_echelle();
+                self.l_ecran_a_pu_changer();
             }
+            WindowEvent::Moved(_) => self.l_ecran_a_pu_changer(),
             _ => {}
         }
     }

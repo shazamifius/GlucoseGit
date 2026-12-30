@@ -83,21 +83,51 @@ fn test_la_somme_des_pas_suit_le_temps_reel_sans_deriver() {
     );
 }
 
-/// La dette reste toujours sous une période : c'est l'invariant qui interdit la dérive.
+/// La dette ne dépasse jamais une demi-période, dans un sens ni dans l'autre : c'est l'invariant qui interdit la dérive.
 #[test]
-fn test_la_dette_reste_sous_une_periode() {
+fn test_la_dette_reste_sous_une_demi_periode() {
     let mut h = Horloge::nouvelle();
     h.accorder(P240);
     let mut t = Instant::now();
     for us in [1_000u64, 2_500, 4_200, 9_900, 100, 50_000, 300] {
         t += Duration::from_micros(us);
         h.presentee(t, true);
+        let dette = Duration::from_nanos(u64::try_from(h.dette_ns().abs()).unwrap());
         assert!(
-            h.dette() < P240,
-            "la dette a depasse une periode : {:?}",
-            h.dette()
+            dette <= P240.div_f64(1.99),
+            "la dette a depasse une demi-periode : {dette:?}"
         );
     }
+}
+
+/// **🐞 459 : une image en avance d'un rien n'arrête pas la vue**, et la suivante ne bondit pas. Des présentations régulières
+/// à un tiers de période près donnent un pas, et un seul, à chaque image.
+#[test]
+fn bug_459_la_gigue_de_la_boucle_ne_fait_pas_trembler_la_vue() {
+    let mut h = Horloge::nouvelle();
+    h.accorder(P240);
+    let depart = Instant::now() + P240;
+    h.presentee(depart, true);
+    for n in 1..500u32 {
+        let gigue = Duration::from_micros([0, 50, 1_300, 20, 700][n as usize % 5]);
+        let t = depart + P240 * n;
+        h.presentee(if n % 2 == 0 { t + gigue } else { t - gigue }, true);
+        assert_eq!(h.pas(), P240, "image {n}");
+    }
+}
+
+/// Un écran plus rapide n'hérite pas de l'avance prise sur le précédent.
+#[test]
+fn bug_459_changer_d_ecran_remet_la_dette_a_zero() {
+    let mut h = Horloge::nouvelle();
+    h.accorder(Duration::from_millis(16));
+    let t = Instant::now();
+    h.presentee(t, true);
+    h.presentee(t + Duration::from_millis(9), true);
+    assert!(h.dette_ns() < 0, "en avance de sept millisecondes");
+    h.accorder(P240);
+    h.presentee(t + Duration::from_millis(9) + P240, true);
+    assert_eq!(h.pas(), P240);
 }
 
 /// Une image présentée avant le balayage suivant ne fait pas avancer la trajectoire.
@@ -279,7 +309,7 @@ fn test_un_repos_ne_laisse_aucune_dette() {
         Duration::ZERO,
         "rien n'a ete demande pendant le sommeil"
     );
-    assert_eq!(h.dette(), Duration::ZERO, "et rien ne reste a rattraper");
+    assert_eq!(h.dette_ns(), 0, "et rien ne reste a rattraper");
     // Le geste qui reveille repart d'un pas ordinaire.
     t += Duration::from_micros(8_400);
     h.presentee(t, true);
@@ -307,7 +337,7 @@ fn test_un_dialogue_ne_laisse_aucune_dette() {
         Duration::ZERO,
         "rien n'a ete montre pendant le dialogue"
     );
-    assert_eq!(h.dette(), Duration::ZERO, "et rien ne reste a rattraper");
+    assert_eq!(h.dette_ns(), 0, "et rien ne reste a rattraper");
     t += Duration::from_micros(8_400);
     h.presentee(t, true);
     assert_eq!(h.pas(), P240.saturating_mul(2));

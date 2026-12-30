@@ -69,6 +69,10 @@ pub struct Ecran {
     en_attente: VecDeque<(u64, Option<u64>)>,
     /// La dernière image montrée.
     derniere: Option<Vue>,
+    /// Le moins qu'une image ait mis de l'envoi à l'écran, sur cet écran : ce qu'il faut avant un battement pour y être.
+    au_plus_vite: Option<u64>,
+    /// Voir [`Self::heure_d_envoi`].
+    heure_d_envoi: Option<std::time::Instant>,
     montrees: u64,
     jetees: u64,
     /// Les battements où une image neuve était due, et ceux où l'écran a remontré l'ancienne.
@@ -79,6 +83,18 @@ pub struct Ecran {
 }
 
 impl Ecran {
+    /// La période de l'écran qui a montré la dernière image — aucune s'il n'en dit pas, ou qu'elle varie.
+    pub fn periode(&self) -> Option<std::time::Duration> {
+        let ns = self.derniere?.periode_ns;
+        (ns > 0).then(|| std::time::Duration::from_nanos(u64::from(ns)))
+    }
+
+    /// **Une heure d'envoi à mi-chemin de deux battements** (🐞 459) : partie là, une image a une demi-période d'avance sur le
+    /// sien, et autant de retard sur celui d'avant. Aucune sur un écran qui ne dit pas ses battements, ou qui n'en a pas de réguliers.
+    pub fn heure_d_envoi(&self) -> Option<std::time::Instant> {
+        self.heure_d_envoi
+    }
+
     /// Branche la sonde de cette fenêtre, s'il y en a une.
     pub fn brancher(&mut self, sonde: Option<Box<dyn Sonde>>) {
         self.sonde = sonde;
@@ -96,8 +112,21 @@ impl Ecran {
         // d'aucune horloge.
         let du = due.map(|d| envoi.saturating_sub(micro(d.elapsed())));
         for r in retours {
+            // La place de la vue à l'instant où l'écran l'a montrée (🐞 459) : `outils/pilote/tremblement.py` joint les deux.
+            if let Some(vue) = r.vue.filter(|_| crate::perf::enabled()) {
+                crate::dire_erreur!("[perf] paru {} {}", r.envoi_us, vue.us);
+            }
             self.recevoir(r);
         }
+        self.heure_d_envoi = self
+            .derniere
+            .zip(self.au_plus_vite)
+            .and_then(|(vue, vite)| {
+                let demi = u64::from(vue.periode_ns.checked_div(2).filter(|d| *d > 0)?) / 1_000;
+                let depuis = envoi.checked_sub(vue.us)? + vite + demi;
+                std::time::Instant::now().checked_sub(std::time::Duration::from_micros(depuis))
+            });
+        crate::perf::compteur("envoi_us", envoi as f64);
         self.en_attente.push_back((envoi, du));
     }
 
@@ -131,8 +160,11 @@ impl Ecran {
             return;
         };
         self.montrees += 1;
-        self.latence
-            .ajouter(sature(vue.us.saturating_sub(retour.envoi_us)));
+        let latence = vue.us.saturating_sub(retour.envoi_us);
+        self.latence.ajouter(sature(latence));
+        let meme_ecran = (self.derniere).is_some_and(|d| d.periode_ns == vue.periode_ns);
+        let avant = self.au_plus_vite.filter(|_| meme_ecran);
+        self.au_plus_vite = Some(avant.map_or(latence, |v| v.min(latence)));
         if let (Some(avant), Some(du)) = (self.derniere, du) {
             if du <= avant.us {
                 let ecart = battements_entre(avant, vue);

@@ -66,8 +66,16 @@ impl Sonde for SondeWayland {
     }
 }
 
-/// L'état du fil : ce qu'il partage.
-struct Etat(Arc<Partage>);
+/// L'état du fil : ce qu'il partage, et la période à croire quand le compositeur n'en dit pas.
+///
+/// `GLUCOSE_PERIODE_NS` est un instrument du pilote (🐞 459) : un sway sans écran bat régulièrement, et annonce zéro. Sans lui,
+/// zéro veut dire ce que dit le protocole : une période variable, ou inconnue.
+struct Etat(Arc<Partage>, u32);
+
+fn periode_du_pilote() -> u32 {
+    let dite = std::env::var("GLUCOSE_PERIODE_NS").ok();
+    dite.and_then(|n| n.trim().parse().ok()).unwrap_or(0)
+}
 
 /// **Branche la sonde** sur la surface de la fenêtre — ou dit pourquoi pas : le compositeur ne
 /// propose pas le protocole, ou la connexion ne se laisse pas partager.
@@ -101,7 +109,7 @@ pub fn installer(
         horloge: AtomicI32::new(libc::CLOCK_MONOTONIC),
         ..Partage::default()
     });
-    let mut etat = Etat(Arc::clone(&partage));
+    let mut etat = Etat(Arc::clone(&partage), periode_du_pilote());
     std::thread::Builder::new()
         .name("glucose-ecran".into())
         .spawn(move || while file.blocking_dispatch(&mut etat).is_ok() {})
@@ -176,7 +184,7 @@ impl Dispatch<retour::WpPresentationFeedback, u64> for Etat {
                 us: ((u64::from(tv_sec_hi) << 32) | u64::from(tv_sec_lo)) * 1_000_000
                     + u64::from(tv_nsec) / 1_000,
                 battement: (u64::from(seq_hi) << 32) | u64::from(seq_lo),
-                periode_ns: refresh,
+                periode_ns: if refresh == 0 { etat.1 } else { refresh },
             }),
             retour::Event::Discarded => None,
             // `sync_output` dit sur quel écran : un seul verdict compte.

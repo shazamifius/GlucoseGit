@@ -297,25 +297,10 @@ impl GlucoseApp {
             .map_err(|e| DesktopError::WindowError(format!("create_window : {e}")))?;
         self.preparer_le_curseur_tourner(event_loop);
 
-        // La frequence se LIT sur l'ecran. Quand le systeme ne la donne pas -- bureau
-        // distant, machine virtuelle -- on retient le plancher de la charte : mieux vaut viser
-        // trop bas et tenir que l'inverse.
-        self.cadence = window
-            .current_monitor()
-            .and_then(|m| m.refresh_rate_millihertz())
-            .map_or_else(crate::cadence::Cadence::inconnue, |mhz| {
-                crate::cadence::Cadence::depuis_millihertz(mhz)
-            });
-        crate::dire!(
-            "[Glucose] cadence de l'ecran : {:.0} Hz, soit {:.2} ms par image",
-            self.cadence.fps(),
-            self.cadence.periode().as_secs_f64() * 1000.0
-        );
-
-        // La trajectoire se cale sur la grille de balayage de cet ecran : un pas qui n'est
-        // pas un multiple de la periode decrit une duree d'affichage qui n'existe pas.
-        self.horloge.accorder(self.cadence.periode());
+        // La frequence se LIT sur l'ecran -- s'il y en a deja un : sous Wayland, la fenetre n'est encore sur aucun, et la
+        // premiere image le dira (🐞 459). D'ici la, le plancher de la charte : viser trop bas et tenir.
         self.tempo.accorder(self.cadence.periode());
+        self.relire_l_ecran(&window);
 
         let scale_factor = window.scale_factor();
         self.scale_factor = scale_factor;

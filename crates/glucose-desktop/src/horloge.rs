@@ -37,7 +37,7 @@
 //!
 //! ```text
 //!     dette += Δ observé
-//!     k      = ⌊dette / P⌋          P = la période de l'écran, LUE
+//!     k      = ⌊dette / P + ½⌋      P = la période de l'écran, LUE
 //!     pas    = k · P
 //!     dette -= pas
 //! ```
@@ -50,7 +50,16 @@
 //!
 //! La fraction non consommée se reporte donc sur le pas suivant. C'est l'accumulateur de
 //! Bresenham, transposé au temps : chaque pas reste un multiple de la période, et la somme des
-//! pas suit le temps réel à moins d'une période près, **pour toujours**.
+//! pas suit le temps réel à une demi-période près, **pour toujours**.
+//!
+//! # Pourquoi au plus proche, et jamais à l'inférieur (🐞 459)
+//!
+//! Deux présentations ne tombent jamais à une période *exactement* : la boucle se réveille quelques
+//! microsecondes plus tôt ou plus tard. Arrondie à l'inférieur, une dette nulle est au bord d'un
+//! cran : une image en avance d'un rien n'avance pas, et la suivante avance de deux. La vue tremblait
+//! d'une période entière, une image sur deux, pour une gigue de cinquante microsecondes. Au plus
+//! proche, la dette d'un écran régulier vit au **milieu** de son cran : il faut une demi-période de
+//! gigue pour en sortir. La dette a donc un signe : négative, la trajectoire est en avance.
 //!
 //! # Pourquoi aucune borne sur un pas très long
 //!
@@ -96,8 +105,9 @@ pub struct Horloge {
     periode: Duration,
     /// L'instant de la présentation précédente.
     precedente: Option<Instant>,
-    /// Le temps écoulé qu'aucun balayage n'a encore montré — toujours sous une période.
-    dette: Duration,
+    /// Le temps écoulé que la trajectoire n'a pas encore parcouru, en nanosecondes — jamais plus
+    /// d'une demi-période, en retard comme en avance.
+    dette_ns: i128,
     /// Ce que la prochaine image doit faire avancer la trajectoire.
     pas: Duration,
 }
@@ -110,6 +120,8 @@ impl Horloge {
     /// Accorde l'horloge à l'écran. Se lit au démarrage, et se relit si l'écran change.
     pub fn accorder(&mut self, periode: Duration) {
         self.periode = periode;
+        // Une avance prise sur la grille d'un autre écran ne se rembourse pas sur celle-ci.
+        self.dette_ns = 0;
     }
 
     /// La période de l'écran, si elle est connue.
@@ -135,7 +147,7 @@ impl Horloge {
             return;
         };
         if !attendue {
-            self.dette = Duration::ZERO;
+            self.dette_ns = 0;
             self.pas = Duration::ZERO;
             return;
         }
@@ -144,12 +156,12 @@ impl Horloge {
             self.pas = intervalle;
             return;
         };
-        self.dette = self.dette.saturating_add(intervalle);
-        // Le nombre entier de balayages que la dette couvre, et rien de plus : la fraction
-        // restante attend le pas suivant, donc rien ne se perd et rien ne s'invente.
-        let balayages = self.dette.as_nanos() / periode.as_nanos().max(1);
+        self.dette_ns += nanos(intervalle);
+        // Le nombre entier de balayages le plus proche de la dette : le reste, en retard ou en
+        // avance, va au pas suivant, donc rien ne se perd et rien ne s'invente.
+        let balayages = (self.dette_ns + nanos(periode) / 2).div_euclid(nanos(periode).max(1));
         self.pas = periode.saturating_mul(u32::try_from(balayages).unwrap_or(u32::MAX));
-        self.dette = self.dette.saturating_sub(self.pas);
+        self.dette_ns -= nanos(self.pas);
     }
 
     /// La boucle a été tenue hors de tout rendu — un dialogue natif, le plus souvent : rien de
@@ -157,7 +169,7 @@ impl Horloge {
     /// présentation, sans dette.
     pub fn oublier(&mut self) {
         self.precedente = None;
-        self.dette = Duration::ZERO;
+        self.dette_ns = 0;
         self.pas = Duration::ZERO;
     }
 
@@ -175,13 +187,17 @@ impl Horloge {
         self.precedente
     }
 
-    /// Le temps écoulé qu'aucun balayage n'a encore montré.
+    /// Ce que la trajectoire a de retard sur le temps réel, en nanosecondes ; négatif, d'avance.
     ///
-    /// Toujours strictement sous une période quand l'écran est connu : c'est l'invariant qui
-    /// garantit l'absence de dérive, et il se vérifie plutôt qu'il ne se promet.
-    pub fn dette(&self) -> Duration {
-        self.dette
+    /// Jamais plus d'une demi-période quand l'écran est connu : c'est l'invariant qui garantit
+    /// l'absence de dérive, et il se vérifie plutôt qu'il ne se promet.
+    pub fn dette_ns(&self) -> i128 {
+        self.dette_ns
     }
+}
+
+fn nanos(d: Duration) -> i128 {
+    i128::try_from(d.as_nanos()).unwrap_or(i128::MAX)
 }
 
 #[cfg(test)]

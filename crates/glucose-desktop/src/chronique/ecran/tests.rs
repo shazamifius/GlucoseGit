@@ -194,3 +194,64 @@ fn test_paru_1_le_rapport_dit_ce_que_l_ecran_a_montre() {
     );
     assert!(t.contains("de l'envoi a l'ecran : median"), "{t}");
 }
+
+/// Un compositeur dont l'horloge est celle de l'épreuve, et qui a montré ce qu'elle dit.
+struct Dit(std::sync::Mutex<(u64, Vec<Retour>)>);
+
+impl Sonde for Dit {
+    fn envoyer(&self) -> u64 {
+        self.0.lock().unwrap().0
+    }
+    fn relever(&self) -> Vec<Retour> {
+        std::mem::take(&mut self.0.lock().unwrap().1)
+    }
+}
+
+/// **🐞 459 — l'heure d'envoi est à mi-chemin de deux battements** : une demi-période de plus que ce qu'il faut au plus vite.
+#[test]
+fn bug_459_l_heure_d_envoi_est_a_mi_chemin_de_deux_battements() {
+    let mut e = Ecran::default();
+    let mut dire = |a: u64, vues: &[(u64, u64, u32)]| {
+        let retours = vues.iter().map(|&(envoi_us, us, periode_ns)| Retour {
+            envoi_us,
+            vue: Some(Vue {
+                us,
+                battement: 0,
+                periode_ns,
+            }),
+        });
+        e.brancher(Some(Box::new(Dit(std::sync::Mutex::new((
+            a,
+            retours.collect(),
+        ))))));
+        let avant = std::time::Instant::now();
+        e.avant_d_envoyer(None);
+        // De combien l'heure d'envoi précède cet appel, en microsecondes.
+        (e.heure_d_envoi()).map(|h| avant.saturating_duration_since(h).as_micros())
+    };
+    assert_eq!(dire(10_000, &[]), None, "rien n'a paru");
+    // Partie à 10 000, parue à 12 000 ; on est à 20 000.
+    let p = 6_000_000;
+    let age = dire(20_000, &[(10_000, 12_000, p)]).expect("un battement");
+    assert!(
+        (12_000..=13_000).contains(&age),
+        "8 000 + 2 000 + 3 000 : {age}"
+    );
+    // Une image plus lente ne change pas le plus vite.
+    let age = dire(30_000, &[(20_000, 25_000, p)]).expect("un battement");
+    assert!(
+        (9_000..=10_000).contains(&age),
+        "5 000 + 2 000 + 3 000 : {age}"
+    );
+    // Un autre écran : tout se réapprend.
+    let age = dire(40_000, &[(30_000, 35_000, 2 * p)]).expect("un battement");
+    assert!(
+        (15_000..=16_000).contains(&age),
+        "5 000 + 5 000 + 6 000 : {age}"
+    );
+    assert_eq!(
+        dire(50_000, &[(40_000, 45_000, 0)]),
+        None,
+        "à période variable, aucun"
+    );
+}

@@ -1,0 +1,268 @@
+[
+ {
+  "nom": "459 — l'horloge arrondit à l'inférieur : la gigue fait trembler",
+  "fichier": "crates/glucose-desktop/src/horloge.rs",
+  "avant": "(self.dette_ns + nanos(periode) / 2)",
+  "apres": "(self.dette_ns)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — l'avance sur l'ancien écran se rembourse sur le nouveau",
+  "fichier": "crates/glucose-desktop/src/horloge.rs",
+  "avant": "        // Une avance prise sur la grille d'un autre écran ne se rembourse pas sur celle-ci.\n        self.dette_ns = 0;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — ce que dit le compositeur ne sert pas",
+  "fichier": "crates/glucose-desktop/src/app/ecran.rs",
+  "avant": "if let Some(periode) = self.chronique.ecran.periode() {",
+  "apres": "if let Some(periode) = self.chronique.ecran.periode().filter(|_| false) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — l'horloge garde la première période",
+  "fichier": "crates/glucose-desktop/src/app/ecran.rs",
+  "avant": "        self.horloge.accorder(periode);\n",
+  "apres": "        if self.horloge.periode().is_none() {\n            self.horloge.accorder(periode);\n        }\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — le tempo garde l'ancienne période",
+  "fichier": "crates/glucose-desktop/src/app/ecran.rs",
+  "avant": "        self.tempo.accorder(periode);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — la chronique garde l'ancienne période",
+  "fichier": "crates/glucose-desktop/src/app/ecran.rs",
+  "avant": "        self.chronique.rythme.observer_la_periode(periode);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — un écran variable annonce une période nulle",
+  "fichier": "crates/glucose-desktop/src/chronique/ecran.rs",
+  "avant": "(ns > 0).then(",
+  "apres": "true.then(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — un pas nul passe pour un arrêt",
+  "fichier": "crates/glucose-desktop/src/app/mouvement.rs",
+  "avant": "if dt <= 0.0 && self.la_vue_bouge() {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — la vue arrêtée garde sa vitesse",
+  "fichier": "crates/glucose-desktop/src/app/mouvement.rs",
+  "avant": "if dt <= 0.0 && self.la_vue_bouge() {",
+  "apres": "if dt <= 0.0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — la grille ignore les battements de l'écran",
+  "fichier": "crates/glucose-desktop/src/tempo.rs",
+  "avant": "        self.milieu = milieu;\n",
+  "apres": "        let _ = milieu;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — l'image part au bord d'un battement",
+  "fichier": "crates/glucose-desktop/src/chronique/ecran.rs",
+  "avant": "+ vite + demi;",
+  "apres": "+ vite;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — le plus vite retient le plus lent",
+  "fichier": "crates/glucose-desktop/src/chronique/ecran.rs",
+  "avant": "v.min(latence)",
+  "apres": "v.max(latence)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — un autre écran hérite du plus vite de l'ancien",
+  "fichier": "crates/glucose-desktop/src/chronique/ecran.rs",
+  "avant": ".filter(|_| meme_ecran)",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ },
+ {
+  "nom": "459 — les battements ne vont pas au tempo",
+  "fichier": "crates/glucose-desktop/src/app/ecran.rs",
+  "avant": "        self.tempo.caler(self.chronique.ecran.heure_d_envoi());\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_459"
+  ]
+ }
+]

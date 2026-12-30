@@ -28,3 +28,38 @@ impl Default for Machine {
         }
     }
 }
+
+impl super::Rythme {
+    /// Ce que l'écran a annoncé de lui-même, et ce que la carte graphique a accepté
+    /// ([`Machine`]).
+    pub fn observer_la_machine(&mut self, periode: Duration, presentation: &'static str) {
+        self.machine.periode = periode;
+        self.machine.presentation = presentation;
+    }
+
+    /// L'écran a dit sa période, ou elle a changé (🐞 459).
+    pub fn observer_la_periode(&mut self, periode: Duration) {
+        self.machine.periode = periode;
+    }
+
+    /// La carte qui dessine, et si c'est elle qui tient l'écran (ECRAN-1).
+    pub fn nommer_la_carte(&mut self, carte: String) {
+        self.machine.carte = Some(carte);
+    }
+
+    /// La période de l'écran, ou `None` si elle n'a pas été lue.
+    pub fn periode(&self) -> Option<Duration> {
+        let periode = self.machine.periode;
+        (!periode.is_zero()).then_some(periode)
+    }
+
+    /// Comment les images se succèdent.
+    pub fn presentation(&self) -> &'static str {
+        self.machine.presentation
+    }
+
+    /// La carte qui dessine, si on l'a nommée.
+    pub fn carte(&self) -> Option<&str> {
+        self.machine.carte.as_deref()
+    }
+}

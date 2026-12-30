@@ -126,6 +126,12 @@ impl GlucoseApp {
     /// calcule [`crate::interactions::vol::ecart_max_en_pixels`], et c'est la bonne grandeur
     /// — un zoom qui ne translate rien fait pourtant glisser toute l'image sous l'œil.
     fn mesurer_ce_que_l_oeil_voit_bouger(&mut self, (largeur, hauteur): (u32, u32), dt: f64) {
+        // **Un pas nul ne dit pas « immobile », il ne dit rien** (🐞 459) : l'image est venue avant que l'écran ait balayé. La
+        // vitesse garde sa dernière valeur, et ce que la vue vient de parcourir compte avec l'image qui suit. Prise pour un
+        // arrêt, elle faisait basculer la finesse d'une image à l'autre pendant toute une glissade.
+        if dt <= 0.0 && self.la_vue_bouge() {
+            return;
+        }
         let Some(tableau) = self.store.active_board() else {
             return;
         };
@@ -354,5 +360,65 @@ impl GlucoseApp {
         if let Some(suivante) = self.vol.avancer(vue, ecran, dt) {
             self.store.set_viewport(&id, suivante);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    const ECRAN: (u32, u32) = (2560, 1440);
+
+    /// **🐞 459, sa phrase : « je m'arrête net, à ce moment-là il va commencer à trembler ».** Une glissade montrée toutes les
+    /// 6,06 ms à une horloge qui croit l'écran à `crue` : combien de fois la finesse permise remonte, et combien de fois la vue
+    /// recule. Ni l'un ni l'autre n'a de raison d'être quand elle ne fait que ralentir.
+    fn glissade(crue: Duration) -> (u32, u32) {
+        let mut app = GlucoseApp::new();
+        app.horloge.accorder(crue);
+        let depart = Instant::now();
+        app.horloge.presentee(depart, true);
+        app.appliquer_l_elan(ECRAN.0, ECRAN.1); // la vue immobile : ce dont la première image s'éloigne
+        app.elan.pousser_pan(20_000.0, 0.0, depart);
+        let (mut remontees, mut reculs) = (0, 0);
+        let (mut facteur, mut x) = (None, f64::NEG_INFINITY);
+        for n in 1..400u32 {
+            app.appliquer_l_elan(ECRAN.0, ECRAN.1);
+            let (f, vu) = (app.perception.facteur_admissible(), app.store.viewport().x);
+            // La vitesse n'est connue qu'au premier pas.
+            if app.horloge.pas() > Duration::ZERO || facteur.is_some() {
+                remontees += u32::from(facteur.is_some_and(|avant| f > avant));
+                facteur = Some(f);
+            }
+            reculs += u32::from(vu < x);
+            x = vu;
+            let gigue = Duration::from_micros(u64::from(n * 37 % 100));
+            app.horloge
+                .presentee(depart + Duration::from_nanos(6_062_152) * n + gigue, true);
+            if !app.elan.en_cours() {
+                break;
+            }
+        }
+        assert!(
+            facteur.is_some() && !app.elan.en_cours(),
+            "le montage : la glissade finit"
+        );
+        (remontees, reculs)
+    }
+
+    #[test]
+    fn bug_459_une_glissade_ne_fait_pas_basculer_la_finesse() {
+        for crue in [6_062_152, 16_666_667] {
+            assert_eq!(glissade(Duration::from_nanos(crue)), (0, 0), "{crue} ns");
+        }
+    }
+
+    /// La vue arrêtée pour de bon, elle, le dit tout de suite.
+    #[test]
+    fn bug_459_la_vue_arretee_retrouve_sa_nettete() {
+        let mut app = GlucoseApp::new();
+        app.perception = crate::perception::Perception::a_la_vitesse(1e6, 1e6, 1.0);
+        app.appliquer_l_elan(ECRAN.0, ECRAN.1);
+        assert!(!app.la_vue_bouge() && !app.perception.autorise_a_degrader());
     }
 }

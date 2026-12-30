@@ -107,8 +107,8 @@
  {
   "nom": "PARU-1 : la latence n'est pas notée",
   "fichier": "crates/glucose-desktop/src/chronique/ecran.rs",
-  "avant": ".ajouter(sature(vue.us.saturating_sub(retour.envoi_us)));",
-  "apres": ".ajouter(sature(0));",
+  "avant": "self.latence.ajouter(sature(latence));",
+  "apres": "self.latence.ajouter(sature(0 * latence));",
   "cmd": [
    "cargo",
    "test",
