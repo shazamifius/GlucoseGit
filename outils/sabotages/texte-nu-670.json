@@ -40,66 +40,6 @@
   ]
  },
  {
-  "nom": "670 — la lueur dessine le creux de la boîte",
-  "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
-  "avant": "self.carte.filter(|_| papier.is_some())",
-  "apres": "self.carte.filter(|_| true || papier.is_some())",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "texte_nu_670"
-  ]
- },
- {
-  "nom": "670 — le processeur garde le creux",
-  "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
-  "avant": "a_peindre.push((halo.sur(papier), rgb, alpha));",
-  "apres": "let _ = papier;\n        a_peindre.push((halo, rgb, alpha));",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "texte_nu_670"
-  ]
- },
- {
-  "nom": "670 — la tuile du monde garde le creux",
-  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/releve.rs",
-  "avant": "cadre, eclat)?.sur(papier)",
-  "apres": "cadre, eclat)?.sur(papier.or(Some((0, 0, 0))))",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "texte_nu_670"
-  ]
- },
- {
   "nom": "670 — le nœud qu'on écrit perd le sien sur la carte graphique",
   "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
   "avant": ".de(ann.id(), edition)",

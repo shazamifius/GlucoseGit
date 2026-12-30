@@ -1,4 +1,4 @@
-//! **« Texte nu »** (fiche 670) : au repos, les textes se posent sans leur papier, dans leur seule lueur. Éteint d'origine, retenu
+//! **« Texte nu »** (fiche 670) : au repos, les textes se posent sans leur papier ni leur lueur (fiche 682). Éteint d'origine, retenu
 //! d'un lancement à l'autre ; rien ne change dans le document.
 
 use super::minicarte_reglage::retenir;

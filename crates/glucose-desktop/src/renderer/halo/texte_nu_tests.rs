@@ -1,5 +1,5 @@
-//! **« Texte nu »** (fiche 670) : sans papier, la lueur passe sous les lettres, au processeur, sur la carte graphique et dans les
-//! tuiles du monde ; le texte qu'on écrit garde le sien.
+//! **« Texte nu »** (fiche 670) : sans papier, aucune lueur derrière les mots (fiche 682), au processeur, sur la carte graphique,
+//! dans les tuiles du monde et dans un export ; le texte qu'on écrit garde les siens.
 
 use super::tests::rendus_de_l_application;
 use crate::app::GlucoseApp;
@@ -49,10 +49,12 @@ fn decoupees(lueurs: &[crate::present::lueurs_gpu::Lueur]) -> Vec<bool> {
 }
 
 #[test]
-fn texte_nu_670_la_lueur_passe_sous_les_lettres() {
+fn texte_nu_670_ni_papier_ni_lueur_sous_les_lettres() {
     let mut app = un_texte();
     let papier = app.renderer.theme.card_paper.to_color_u8();
     let papier = (papier.red(), papier.green(), papier.blue());
+    let toile = app.renderer.theme.bg_canvas.to_color_u8();
+    let toile = (toile.red(), toile.green(), toile.blue());
 
     let (image, lueurs) = rendus_de_l_application(&mut app);
     assert_eq!(sous_le_texte(&image), papier, "avec son papier");
@@ -60,15 +62,24 @@ fn texte_nu_670_la_lueur_passe_sous_les_lettres() {
 
     app.renderer.theme.texte_nu = true;
     let (image, lueurs) = rendus_de_l_application(&mut app);
-    let (r, v, _) = sous_le_texte(&image);
-    assert!(
-        r > papier.0 + 20 && r > v + 10,
-        "nu, sa lueur rose : {r} {v}"
-    );
-    assert_eq!(decoupees(&lueurs), [false], "la tuile s'est relevée");
+    assert_eq!(sous_le_texte(&image), toile, "nu, il ne reste que la toile");
+    assert!(lueurs.is_empty(), "la tuile s'est relevée, sans lueur");
 
     app.start_text_edit("t".into(), "mot".into());
     let (image, lueurs) = rendus_de_l_application(&mut app);
     assert_eq!(sous_le_texte(&image), papier, "le temps d'écrire");
     assert_eq!(decoupees(&lueurs), [true]);
+}
+
+/// **Un export vectoriel montre ce que le canevas montre** (fiche 682) : nu, il n'écrit aucune lueur.
+#[test]
+fn texte_nu_682_l_export_n_a_pas_de_lueur() {
+    let mut app = un_texte();
+    let flous = |app: &GlucoseApp| {
+        let svg = app.rendre_le_svg(crate::persist::export::svg::Photos::Originaux);
+        svg.expect("un SVG").matches("<filter ").count()
+    };
+    assert_eq!(flous(&app), 1, "avec son papier");
+    app.renderer.theme.texte_nu = true;
+    assert_eq!(flous(&app), 0);
 }

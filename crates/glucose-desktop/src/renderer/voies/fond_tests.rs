@@ -46,8 +46,17 @@ fn un_texte() -> GlucoseApp {
 
 /// L'image du processeur, ce que l'autre voie confie, et l'image que la carte graphique en compose s'il y en a une.
 fn rendre(app: &mut GlucoseApp) -> (Pixmap, Confie, Option<Pixmap>) {
+    rendre_en_visant(app, &[])
+}
+
+/// La même image, pendant qu'une flèche vise ces nœuds.
+fn rendre_en_visant(
+    app: &mut GlucoseApp,
+    designees: &[(String, f32)],
+) -> (Pixmap, Confie, Option<Pixmap>) {
     let overlay = SceneOverlay {
         editing: app.editing_session.as_ref(),
+        designees,
         ..SceneOverlay::sans_rien(&app.active_guides)
     };
     let (ici, regard) = (Pointer { x: 0.0, y: 0.0 }, Regard::immobile());
@@ -107,20 +116,89 @@ fn texte_nu_676_les_points_s_effacent_sous_le_texte() {
     assert_eq!(confie.points_effaces.pour_la_carte().0, 0, "éteint, rien");
 }
 
+/// Les lueurs confiées à la carte graphique, tuiles du monde comprises : chacune est-elle découpée par sa carte ?
+fn decoupees(c: &Confie) -> Vec<bool> {
+    let tuiles = c.monde_lueurs.tuiles.iter();
+    let du_monde = tuiles.flat_map(|t| t.elements.iter());
+    (c.lueurs.iter().chain(du_monde))
+        .map(|l| l.carte[2] > l.carte[0])
+        .collect()
+}
+
+/// **Visé par une flèche, un texte nu luit autour de ses mots, jamais derrière** (fiche 682), sur les deux voies ; et la lueur monte
+/// de rien.
+#[test]
+fn texte_nu_682_vise_il_luit_autour_de_ses_mots() {
+    let mut app = un_texte();
+    let toile = app.renderer.theme.bg_canvas.to_color_u8();
+    // Douze points au-dessus de la carte, entre deux points de la grille.
+    let autour = (DESSOUS.0 + 8, 150 - 12);
+    let rouge = |p: &Pixmap, (x, y): (u32, u32)| p.pixel(x, y).expect("dans l'écran").red();
+
+    let (repos, confie, _) = rendre(&mut app);
+    assert!(decoupees(&confie).is_empty(), "au repos, aucune lueur");
+    assert!(rouge(&repos, autour).abs_diff(toile.red()) <= 1);
+
+    // Pendant un geste, il quitte sa tuile et se pose à part : toujours sans lueur.
+    let tableau = app.store.project.active_board_id.clone();
+    app.store.begin_live_edit();
+    app.store.update_annotation(&tableau, "t", |a| {
+        if let Annotation::Text { x, .. } = a {
+            *x += 1.0;
+        }
+    });
+    let (_, confie, _) = rendre(&mut app);
+    assert!(decoupees(&confie).is_empty(), "en plein geste non plus");
+    app.store.end_live_edit();
+
+    let vise = [("t".to_string(), 1.0)];
+    let (image, confie, par_la_carte) = rendre_en_visant(&mut app, &vise);
+    assert_eq!(decoupees(&confie), [true]);
+    for image in std::iter::once(&image).chain(&par_la_carte) {
+        assert!(rouge(image, autour) > toile.red() + 20, "autour, elle luit");
+        assert!(
+            rouge(image, DESSOUS).abs_diff(toile.red()) <= 1,
+            "derrière, non"
+        );
+    }
+
+    let a_peine = [("t".to_string(), 0.1)];
+    let (image, ..) = rendre_en_visant(&mut app, &a_peine);
+    assert!(
+        rouge(&image, autour) < toile.red() + 15,
+        "elle monte de rien"
+    );
+}
+
+/// **Un mot seul s'attrape par toute sa boîte** (fiche 682) : sans papier, elle ne se voit plus, et elle se prend toujours, jusqu'à
+/// son bord droit, loin des lettres.
+#[test]
+fn texte_nu_682_un_mot_seul_s_attrape_par_toute_sa_boite() {
+    let mut app = un_texte();
+    let etroite = glucose_core::resize::MIN_TEXT_CARD_WIDTH;
+    let tableau = app.store.project.active_board_id.clone();
+    app.store.update_annotation(&tableau, "t", |a| {
+        if let Annotation::Text { width, height, .. } = a {
+            (*width, *height) = (Some(etroite), Some(1.0));
+        }
+    });
+    rendre(&mut app);
+    // Le doigt demande 44 points : il les a, même dans la carte la plus étroite.
+    for y in [2.0, 46.0] {
+        for x in [2.0, etroite - 2.0] {
+            let pris = app.pick_candidates_at(x, y);
+            assert_eq!(pris.first().map(|c| c.id.as_str()), Some("t"), "{x} {y}");
+        }
+    }
+}
+
 /// **Posé sur une photo, il garde son papier**, au processeur, sur la carte graphique et dans la tuile du monde qui le portait nu.
 #[test]
 fn texte_nu_676_sur_une_photo_le_papier_revient() {
     let mut app = un_texte();
     let papier = app.renderer.theme.card_paper.to_color_u8();
-    let decoupees = |c: &Confie| -> Vec<bool> {
-        let tuiles = c.monde_lueurs.tuiles.iter();
-        let du_monde = tuiles.flat_map(|t| t.elements.iter());
-        (c.lueurs.iter().chain(du_monde))
-            .map(|l| l.carte[2] > l.carte[0])
-            .collect()
-    };
     let (_, confie, _) = rendre(&mut app);
-    assert_eq!(decoupees(&confie), [false], "nu");
+    assert!(decoupees(&confie).is_empty(), "nu");
 
     let tableau = app.store.project.active_board_id.clone();
     let photo = BoardImage::new("p", 240.0, 110.0, 100.0, 40.0);

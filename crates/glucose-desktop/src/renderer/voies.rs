@@ -328,7 +328,8 @@ pub(super) fn lueurs_a_poser(
     // À toute échelle, les tuiles du monde portent les lueurs : il ne reste que ce qui n'est pas à sa place
     // du document — un nœud en glissade, un nœud qu'on édite.
     for ann in recolte::a_dessiner(board, pass, (edition, retard)) {
-        let eclat = halo::Eclat::de(ann, designees);
+        let papier = super::card::papier_du(kit).de(ann.id(), edition);
+        let eclat = halo::Eclat::de(ann, designees).sur(papier);
         let cadre = (ecran.0, ecran.1, pass.header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
         let Some(montree) = super::card::boite_montree(mesure, ann, edition, kit.defilement.murs())
@@ -337,11 +338,13 @@ pub(super) fn lueurs_a_poser(
         };
         let (teinte, surete) = kit.sens.lueur(ann);
         let alpha = halo::alpha_montre(eclat, surete, store.presence(ann.regard()));
+        if alpha == 0 {
+            continue;
+        }
         let Some(boite) = halo::halo_geometry(montree, (&pass.vp, pass.echelle()), cadre, eclat)
         else {
             continue;
         };
-        let boite = boite.sur(super::card::papier_du(kit).de(ann.id(), edition));
         lueurs.push(crate::present::lueurs_gpu::Lueur::de(boite, teinte, alpha));
     }
     lueurs

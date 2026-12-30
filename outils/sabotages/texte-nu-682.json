@@ -1,0 +1,162 @@
+[
+ {
+  "nom": "682 — un texte nu luit au repos",
+  "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+  "avant": "if self.nu { 0.0 } else { repos }",
+  "apres": "if self.nu { repos } else { repos }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_6"
+  ]
+ },
+ {
+  "nom": "682 — visé, il ne luit plus",
+  "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+  "avant": "        let repos = if self.nu { 0.0 } else { repos };\n",
+  "apres": "        if self.nu {\n            return 0;\n        }\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_6"
+  ]
+ },
+ {
+  "nom": "682 — le processeur le croit sur son papier",
+  "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+  "avant": "Eclat::de(ann, designees).sur(papier)",
+  "apres": "Eclat::de(ann, designees).sur(papier.or(Some((0, 0, 0))))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_6"
+  ]
+ },
+ {
+  "nom": "682 — la carte graphique le croit sur son papier, en plein geste",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "halo::Eclat::de(ann, designees).sur(papier)",
+  "apres": "halo::Eclat::de(ann, designees).sur(papier.or(Some((0, 0, 0))))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_6"
+  ]
+ },
+ {
+  "nom": "682 — la tuile du monde le croit sur son papier",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/releve.rs",
+  "avant": "halo::Eclat::de(ann, lecture.designees).sur(papier)",
+  "apres": "halo::Eclat::de(ann, lecture.designees).sur(papier.or(Some((0, 0, 0))))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_6"
+  ]
+ },
+ {
+  "nom": "682 — l'export le croit sur son papier",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/svg.rs",
+  "avant": "Eclat::de(ann, &[]).sur(papier)",
+  "apres": "Eclat::de(ann, &[]).sur(papier.or(Some((0, 0, 0))))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_6"
+  ]
+ },
+ {
+  "nom": "682 — visé, la lueur passe derrière ses mots",
+  "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+  "avant": "        carte: Some(super::card::forme_de_la_carte(\n            (sx, sy),\n            (w, h),\n            scale.world(super::card::CORNER_RADIUS),\n        )),",
+  "apres": "        carte: Some(super::card::forme_de_la_carte(\n            (sx, sy),\n            (w, h),\n            scale.world(super::card::CORNER_RADIUS),\n        ))\n        .filter(|_| !eclat.nu),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_6"
+  ]
+ },
+ {
+  "nom": "682 — un mot seul ne s'attrape que par ses lettres",
+  "fichier": "crates/glucose-core/src/hit_priority/candidates.rs",
+  "avant": "in_rect(wx, wy, r.left, r.top, r.width, r.height)",
+  "apres": "in_rect(wx, wy, r.left, r.top, r.width / 2.0, r.height)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_6"
+  ]
+ }
+]

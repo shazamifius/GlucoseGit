@@ -102,6 +102,8 @@ pub const HALO_ALPHA: u8 = 76;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Eclat {
     vivacite: f32,
+    /// Son texte est sans papier (« Texte nu ») : au repos, il n'a aucune lueur.
+    nu: bool,
 }
 
 /// La dilatation, l'écart-type et l'opacité d'une lueur désignée : `0 0 80px 40px` à 40 %.
@@ -109,15 +111,34 @@ const DESIGNEE: (f32, f32, f32) = (40.0, 80.0 / 2.0, 102.0);
 
 impl Eclat {
     /// Au repos.
-    pub const REPOS: Self = Self { vivacite: 0.0 };
+    pub const REPOS: Self = Self {
+        vivacite: 0.0,
+        nu: false,
+    };
     /// Désignée, pleinement.
-    pub const DESIGNEE: Self = Self { vivacite: 1.0 };
+    pub const DESIGNEE: Self = Self {
+        vivacite: 1.0,
+        nu: false,
+    };
 
     /// L'éclat d'une carte : sa vivacité parmi `designees`, le repos sinon.
     pub fn de(ann: &Annotation, designees: &[(String, f32)]) -> Self {
         let vivacite = crate::animation::designation::de(designees, ann.id());
         let vivacite = vivacite.map_or(0.0, |v| v.clamp(0.0, 1.0));
-        Self { vivacite }
+        Self {
+            vivacite,
+            nu: false,
+        }
+    }
+
+    /// **L'éclat d'un texte sur ce papier** : sans papier, rien ne luit derrière les mots (fiche 682). Une lumière autour de lettres
+    /// claires sur du sombre gêne les yeux astigmates, et rien ne dit qu'elle aide à lire. **Désigné, il luit** : une flèche dit
+    /// encore à quoi elle va se lier, et la découpe de la carte garde cette lueur-là autour des mots.
+    pub(crate) fn sur(self, papier: Option<glucose_core::couleur::Rgb>) -> Self {
+        Self {
+            nu: papier.is_none(),
+            ..self
+        }
     }
 
     fn entre(self, repos: f32, designee: f32) -> f32 {
@@ -142,6 +163,7 @@ impl Eclat {
     pub fn alpha(self, surete: f32) -> u8 {
         let (bloc, sure) = (f32::from(LUEUR_DU_BLOC), f32::from(HALO_ALPHA));
         let repos = bloc + (sure - bloc) * surete.clamp(0.0, 1.0);
+        let repos = if self.nu { 0.0 } else { repos };
         self.entre(repos, DESIGNEE.2).round() as u8
     }
 }
@@ -270,15 +292,6 @@ pub(crate) struct HaloBox {
     /// la boîte qui la porte. La carte ne pose donc jamais sa lueur sous son propre texte :
     /// c'est ce qui fait « le texte sur fond noir, le contour en lueur ».
     pub carte: Option<glucose_core::membrane_forme::Arrondi>,
-}
-
-impl HaloBox {
-    /// **La lueur d'une carte sur ce papier** : sans papier (« Texte nu », fiche 670), elle passe sous les lettres. Découpée quand
-    /// même, elle dessinerait en creux la boîte qu'on vient de retirer.
-    pub(crate) fn sur(self, papier: Option<glucose_core::couleur::Rgb>) -> Self {
-        let carte = self.carte.filter(|_| papier.is_some());
-        Self { carte, ..self }
-    }
 }
 
 /// Première rangée (ou colonne) dont le centre de pixel atteint `position`, bornée à l'écran.
@@ -432,7 +445,8 @@ pub fn draw_halos(
     // (PARENTE-2) ; puis seize fils peuvent les peindre ensemble.
     let mut a_peindre: Vec<(HaloBox, (u8, u8, u8), u8)> = Vec::new();
     for ann in pass.visibles_de(board).annotations() {
-        let eclat = Eclat::de(ann, designees);
+        let papier = super::card::papier_du(kit).de(ann.id(), edition);
+        let eclat = Eclat::de(ann, designees).sur(papier);
         let ecran = (screen_w, screen_h, header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
         let Some(boite) = super::card::boite_montree(mesure, ann, edition, kit.defilement.murs())
@@ -442,11 +456,13 @@ pub fn draw_halos(
         // Sa famille, ou la couleur qu'on lui a choisie (COULEUR-4) ; sa sûreté, l'opacité.
         let (rgb, surete) = kit.sens.lueur(ann);
         let alpha = alpha_montre(eclat, surete, store.presence(ann.regard()));
+        if alpha == 0 {
+            continue;
+        }
         let Some(halo) = halo_geometry(boite, (vp, pass.echelle()), ecran, eclat) else {
             continue;
         };
-        let papier = super::card::papier_du(kit).de(ann.id(), edition);
-        a_peindre.push((halo.sur(papier), rgb, alpha));
+        a_peindre.push((halo, rgb, alpha));
     }
     peindre_en_bandes(pixmap, &a_peindre, zone);
 }
