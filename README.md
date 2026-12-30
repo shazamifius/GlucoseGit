@@ -53,7 +53,7 @@ qu'une IA peut parcourir comme vous.
 | **Fluide, toujours** | la vue bouge à la cadence de l'écran, quoi qu'il se passe : une action lourde se fait par tranches, sans jamais geler l'image. À l'arrêt, tout est net — le texte aussi, à tout zoom. | 8 000 photos sur la carte intégrée d'un portable de 2017 (Intel UHD 620) : 4,9 ms par image en vol, 9,7 ms en zoom, quand un écran à 60 Hz en laisse 16,7 ; 1 000 photos de 12 Mpx ouvertes ici : 99 images sur 100 sous 4 ms, la première à 74 ms. Sans carte graphique, 600 photos, sur les machines de GitHub (quatre fils) : en zoom, 99 images sur 100 sous 13 ms sous Linux, sous 20 ms sous Windows ; jamais regardé à l'écran d'une telle machine. |
 | **Aucune machine exclue** | un vieux PC, une machine sans carte graphique, un téléphone. Deux moteurs, le processeur et la carte graphique, chacun sa voie ; Glucose se place là où il reste de la place, pour ne jamais gêner Blender ou Photoshop ouverts à côté. | essayé à l'écran : un PC Windows (Intel Arc 140T et RTX 5070), un portable de 2017 (i7-8550U, 7,6 Go, Intel UHD 620), un PC sous Linux (RTX 4070 SUPER), un téléphone Android. La voie du processeur seul est mesurée sur les machines de GitHub, qui n'ont qu'elle ; le Mac, par la vérification automatique seulement. |
 | **Vos données d'abord** | chaque geste est enregistré, sans figer l'écran ; le document survit à un plantage, texte en cours compris ; `Ctrl+Z` défait tout ; la **Time Machine** (`Ctrl+H`) remonte le temps geste par geste. | Glucose tué au milieu d'une saisie : le texte tapé revient jusqu'à la dernière lettre enregistrée (une épreuve, par la vraie application) ; le « singe » joue au hasard et vérifie après chaque geste que rien ne casse. Limite connue : à deux, si le même champ d'un même nœud (son texte, sa couleur…) change des deux côtés au même moment, un seul l'emporte — celui dont la valeur est remplacée l'apprend par une phrase, et la Time Machine la garde ; deux champs différents restent tous les deux, en direct comme au retour d'une absence. |
-| **Lisible par une IA** | une IA lit et écrit votre document par la même porte que vous (MCP), voit ce qui a changé, qui a écrit quoi et quand — et chaque geste d'une IA s'annule d'un `Ctrl+Z`. | 23 outils à la porte, chacun avec son geste en face pour vous, une table que deux épreuves tiennent ; le `Ctrl+Z` d'un geste d'IA, éprouvé. |
+| **Lisible par une IA** | une IA lit et écrit votre document par la même porte que vous (MCP), voit ce qui a changé, qui a écrit quoi et quand — et chaque geste d'une IA s'annule d'un `Ctrl+Z`. | 24 outils à la porte, chacun avec son geste en face pour vous, une table que deux épreuves tiennent ; le `Ctrl+Z` d'un geste d'IA, éprouvé. |
 | **L'interface s'efface** | monochrome et plate. **La couleur appartient à ce que vous posez.** | un choix, pas une mesure. |
 
 Les commandes pour refaire ces mesures chez vous : [Mesuré, pas affirmé](#mesuré-pas-affirmé).
@@ -64,15 +64,15 @@ Tout ce qui change le document s'annule par `Ctrl+Z`. Le détail, touche par tou
 
 | | |
 |---|---|
-| **Naviguer** | zoom sous le curseur ou au clavier, pavé tactile (pincement compris), `F` cadre tout, `Alt+Z` revient d'où la vue est partie, signets de vue, minimap, onglets |
+| **Naviguer** | zoom sous le curseur ou au clavier, pavé tactile (pincement compris), `F` cadre la sélection et `Alt+F` tout, `Alt+Z` revient d'où la vue est partie, signets de vue, minimap, onglets |
 | **Chercher** | `Ctrl+F` dans tout le document, sans majuscules ni accents |
-| **Images** | PNG, JPEG, WebP, GIF, BMP ; coller, glisser-déposer — depuis un navigateur aussi —, les copier vers une autre application ; rotation, recadrage, opacité, niveaux de gris, pixels nets ; `Ctrl+B` retire les bordures d'un lot |
+| **Images** | PNG, JPEG, WebP, GIF, BMP, HEIC ; coller, glisser-déposer — depuis un navigateur aussi —, les copier vers une autre application ; rotation, recadrage, opacité, niveaux de gris, pixels nets ; `Ctrl+B` retire les bordures d'un lot |
 | **Vidéos** | lues par les lecteurs du système, avec boucle, son et vitesse ; une vidéo gardée à côté a son affiche, qui voyage avec son nœud |
 | **Texte** | Markdown, tableaux, liens, formules LaTeX nettes à tout zoom, post-it, émojis en couleur |
 | **Relier** | flèches droites, courbes ou pliées qui contournent ce qu'elles croisent ; six relations ; une flèche peut partir d'une phrase précise et arriver à une autre |
 | **Organiser** | membranes qui emportent leur contenu (`Ctrl+G` en entoure la sélection), dossiers, domaines qui traversent les fichiers ; **aligner, distribuer, normaliser**, arranger par nom, par ordre d'ajout, au hasard — un rangement cherche sa place et ne recouvre rien |
-| **Storyboard** | des cases qui se remplissent, numérotées, des champs sous les cases, la lecture, l'export en planches (SVG) |
-| **Exporter** | `Ctrl+E` : image PNG, Markdown ou SVG, selon le nom donné |
+| **Storyboard** | des cases qui se remplissent, numérotées, des champs sous les cases, la lecture, l'export en planches (PDF ou PNG) |
+| **Exporter** | `Ctrl+E` : image PNG, Markdown, SVG ou page web, selon le nom donné |
 | **Travailler à plusieurs** | un canevas partagé par codes (lecteur ou éditeur), les mains simultanées donnent le même canevas chez tous |
 | **Régler l'interface** | les couleurs, les tiroirs, les raccourcis sont des données : un **preset** est l'interface entière (celui de Glucose, celui de PureRef) |
 | **Le téléphone** | Android : le même Glucose, pensé pour les doigts — gestes tactiles, presse-papiers, « Ajouter des images et des vidéos… », « Ajouter des fichiers… », « Partager → Glucose » depuis toute application, tous vos documents à portée de `Ctrl+O` |

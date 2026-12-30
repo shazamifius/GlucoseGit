@@ -38,8 +38,10 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 | **Au pavé tactile** | glisser à deux doigts pour se déplacer, pincer pour zoomer |
 | **Passer en mode main** | `Espace` ou `H`. On y **reste** : `V` ou `Échap` pour en sortir |
 | **Voir ce qu'on a choisi, ou tout** | `F` : la vue vole jusqu'à cadrer la sélection — ou tout, si rien n'est choisi ; `Alt+F` : tout ce qui est posé |
+| **Chercher** | `Ctrl+F`, dans tout le document, sans majuscules ni accents ; `F3` et `Maj+F3` : le résultat suivant, le précédent |
 | **Poser un signet** | `Ctrl+1` à `Ctrl+9` : la vue actuelle est retenue dans ce signet |
 | **Revenir à un signet** | `1` à `9` : la vue y vole, à la bonne échelle |
+| **Revenir d'où la vue est partie** | `Alt+Z` ; `Alt+Maj+Z` repart dans l'autre sens |
 | **Voyager par la minimap** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
 | **Régler la minimap** | *Réglages → Minicarte…* : sa taille, et quand elle se montre : toujours, quand la vue bouge, ou jamais. Au téléphone, elle ne paraît d'abord que quand la vue bouge |
 | **Des taches ou des blocs de couleur à l'écran** | *Réglages → Dessiner par OpenGL* essaie un autre chemin vers la même carte graphique, tout de suite (sous Windows, à la prochaine ouverture). C'est mieux : *Garder OpenGL*. L'écran est vide : fermez Glucose et rouvrez-le, il dessine de nouveau comme avant. Le bouton n'est là que si l'appareil a les deux |
@@ -87,7 +89,7 @@ déjà sélectionné : tapez pour le remplacer.
 | **Coller** | `Ctrl+V` : une image copiée, une capture d'écran, ou du texte (qui devient une carte) |
 | **Une adresse web** | collez-la, ou partagez-la vers Glucose depuis le téléphone : l'aperçu de sa page se pose. Sous lui, une petite barre laisse choisir : **Aperçu**, **Photo**, **Toutes les photos**, **Lien**. Elle revient quand vous rechoisissez la page ; le dernier choix vaut pour la suivante |
 
-Formats lus : PNG, JPEG, WebP, GIF et BMP.
+Formats lus : PNG, JPEG, WebP, GIF, BMP, et HEIC, celui des photos d'iPhone.
 
 ### Les autres fichiers
 
@@ -135,6 +137,8 @@ Déposer autre chose qu'une image marche aussi :
 | **Normaliser** | dans la palette : « Normaliser la hauteur », « la largeur », « la taille » (le plus grand côté), « l'aire », « l'échelle » (autant de pixels de l'original par unité) — les images choisies prennent la même mesure, leur moyenne ; chacune garde sa forme et son centre |
 | **Redimensionner** | tirer l'une des huit poignées. Les coins d'une image gardent ses proportions, `Maj` les libère. `Ctrl` tenu, le côté d'en face suit en miroir : le nœud grandit depuis son centre (un groupe aussi). `Échap` pendant le geste rend la taille de départ |
 | **Dupliquer** | `Ctrl+D` |
+| **Grouper** | `Ctrl+G` : une membrane neuve entoure ce qui est choisi |
+| **Dater** | `Maj+T` : une date, une période ou une ère. `Maj+R` ouvre la **frise chronologique**, en bas de l'écran : ce qui est daté hors de la fenêtre qu'on y règle s'estompe |
 | **Supprimer** | `Suppr` ou `Retour arrière` |
 | **Copier, couper** | `Ctrl+C`, `Ctrl+X` : le texte de la sélection part dans le presse-papiers |
 | **Passer devant, derrière** | `Ctrl+]` et `Ctrl+[`, ou le menu du clic droit |
@@ -142,12 +146,15 @@ Déposer autre chose qu'une image marche aussi :
 | **Revenir (téléphone)** | le geste retour d'Android referme ce qui est ouvert, le plus récent d'abord : un menu, un tiroir, une saisie, l'outil en main. Dans un dossier, il remonte. Rien d'ouvert : il quitte Glucose |
 
 **Le menu du clic droit.** Un clic droit *sans glisser* ouvre un menu sur place. Sur une
-sélection : dupliquer, verrouiller, retirer les bordures, premier plan, arrière-plan,
-supprimer. Dans le vide : écrire ici, relier deux nœuds, entourer des nœuds, puis coller, tout
-sélectionner. `Échap` ou un clic ailleurs le referme.
+sélection : copier, couper, dupliquer, la cadrer, la dater, y répondre, montrer ses liens, la grouper
+dans une membrane, la passer devant ou derrière, la supprimer ; sur une image, aussi la verrouiller,
+retirer ses bordures, la retourner, la griser, la détourer. Dans le vide : écrire ici, relier deux
+nœuds, entourer des nœuds, puis coller, tout sélectionner. Une entrée qui ne ferait rien ne se montre
+pas. `Échap` ou un clic ailleurs le referme.
 
 **La barre d'action.** Quand quelque chose est sélectionné, une barre apparaît en bas de
-l'écran : le nombre d'éléments, verrouiller, supprimer.
+l'écran : le nombre d'éléments, verrouiller, supprimer ; et, pour un groupe, s'il tourne et grandit autour
+de son centre à lui, ou chaque élément autour du sien.
 
 **L'aimant** se coupe et se rallume par le bouton `Aimant` de la barre d'outils.
 
@@ -160,6 +167,12 @@ l'écran : le nombre d'éléments, verrouiller, supprimer.
 | **Faire tourner** | Glisser **juste à l'extérieur d'un coin** d'une image ou d'un groupe choisis (le curseur devient une flèche courbe), ou `Alt` + glisser un **coin**. Avec `Maj`, l'angle se cale par huitièmes de tour |
 | **Recadrer** | `Alt` + glisser un **côté**. L'image d'origine n'est pas touchée : le recadrage se défait à tout moment |
 | **Retirer les bordures** | `Ctrl+B` : les bandes unies (noires, blanches…) autour des images sélectionnées disparaissent, sur tout le lot d'un coup |
+| **Régler l'opacité** | `Ctrl+Alt+Maj` + glisser sur l'image : vers la gauche, elle s'efface ; vers la droite, elle revient. *Rendre opaque*, au clic droit, la remet |
+| **Retourner** | `Alt+Maj+H` de gauche à droite, `Alt+Maj+V` de haut en bas |
+| **Niveaux de gris** | `Alt+G` ; encore, et les couleurs reviennent |
+| **Pixels nets** | `Alt+P` : agrandie, l'image montre ses pixels au lieu de les lisser |
+| **Détourer** | au clic droit : *Détourer : la forme principale*, ou *Retirer le fond uni* |
+| **Remettre à l'origine** | `Ctrl+Maj+T` rend la taille et l'angle, `Ctrl+Maj+C` le cadre |
 | **Verrouiller** | `L` : l'image ne bouge plus et se cerne de rouge. `L` à nouveau pour la libérer |
 
 Le compte-rendu de `Ctrl+B` dit ce qu'il a fait : combien d'images recadrées, combien
@@ -221,8 +234,8 @@ de la carte. Fausse, seule ou dans une phrase, elle montre sa source en rouge. A
 phrase se sélectionne d'un bloc. Plus large que son nœud, elle rapetisse pour y
 tenir ; élargir le nœud la regrandit.
 
-Seuls les liens `http://` et `https://` s'ouvrent : rien de ce qu'un document contient ne peut
-lancer un programme.
+Seuls les liens `http://`, `https://` et `mailto:` s'ouvrent, dans votre navigateur ou votre logiciel de
+courriel. Toute autre adresse est refusée, et Glucose le dit : un document ne peut pas lancer un programme.
 
 ---
 
@@ -238,6 +251,8 @@ lancer un programme.
 | **Retirer ce sens** | `0` |
 | **Régler une flèche** | sélectionnez-la : une barre d'options apparaît. `Droite` ou `Courbe`, `Double sens`, l'épaisseur, et les six relations par leur sigle |
 | **Faire partir une flèche d'une phrase** | dans la barre d'options, `Éditer le texte lié` : choisissez le passage exact dans le texte de départ, puis dans celui d'arrivée. Au survol de la flèche, ce passage s'éclaire |
+| **Répondre à un nœud** | au clic droit, *Répondre* : un texte naît près de lui, déjà relié |
+| **Montrer ses liens** | `B`, sur un nœud choisi : tout ce qui lui est relié vient près de lui. Un clic sur l'un y mène, `Alt+Z` ramène, `Échap` referme |
 
 Une flèche sans coude **contourne** d'elle-même ce qu'elle traverserait, par le plus court chemin.
 Glisser un coin de ce détour le transforme en coude.
@@ -264,10 +279,11 @@ un signet.
 
 Une **membrane** regroupe ce qu'on y dépose : ce qui est posé dedans lui **appartient**, et la
 déplacer emporte son contenu. La supprimer libère son contenu sans rien effacer. Double-clic
-dessus pour la renommer.
+sur son titre pour la renommer.
 
-**Le mode Focus** : zoomez sur une membrane jusqu'à ce qu'elle remplisse presque l'écran, et il ne
-reste plus qu'elle et son contenu, sur un fond à sa couleur. Dézoomez pour en sortir.
+**Le mode Focus** : double-cliquez dans le vide d'une membrane, ou clic droit et *Entrer dans la
+membrane*, et il ne reste plus qu'elle et son contenu, sur un fond à sa couleur. `Échap`, ou dézoomer,
+en sort. Zoomer n'y fait jamais entrer.
 
 **Les rideaux** : dans le mode Focus, le `+` du bord droit crée un **rideau**, un espace à vous à côté de la
 membrane, sans toucher à son contenu. Il reste visible sur le bord, à la largeur que vous tirez à la
@@ -308,8 +324,9 @@ leur poignée `⠿⠿` ; les tirer hors de l'écran les ferme.
 
 | Panneau | Ce qu'il fait |
 |---|---|
-| **Trier** | range les images choisies (ou tout le tableau) d'un geste, annulable. Tris : ordre actuel, couleur, grand vers petit, petit vers grand, portrait, paysage, sombre vers clair, clair vers sombre, **nom** (celui du fichier, « photo 2 » avant « photo 10 » ; une image collée n'en a pas : à la fin) **ordre d'ajout** (la plus ancienne d'abord), **chemin** (un dossier après l'autre) et **hasard** (chaque « Appliquer » rebrasse). Dispositions : rangées compactes, colonnes façon Pinterest, grille alignée, même hauteur, par mood board. Le bloc rangé ne recouvre rien : s'il le ferait, il glisse à la place libre la plus proche, et des images d'une membrane y restent |
+| **Trier** | range les images choisies (ou tout le tableau) d'un geste, annulable. Tris : ordre actuel, couleur, grand vers petit, petit vers grand, portrait, paysage, sombre vers clair, clair vers sombre, **nom** (celui du fichier, « photo 2 » avant « photo 10 » ; une image collée n'en a pas : à la fin), **ordre d'ajout** (la plus ancienne d'abord), **chemin** (un dossier après l'autre) et **hasard** (chaque « Appliquer » rebrasse). Dispositions : rangées compactes, colonnes façon Pinterest, grille alignée, même hauteur, par mood board. Le bloc rangé ne recouvre rien : s'il le ferait, il glisse à la place libre la plus proche, et des images d'une membrane y restent |
 | **Timer** | un minuteur Pomodoro : 25, 15 ou 5 minutes |
+| **Storyboard** | pose une grille de cases numérotées, au format choisi (16:9, 4:3, Scope, carré, vertical). Une image lâchée dans une case s'y cadre ; chaque case porte sa description et ses champs. On le **lit** comme un film, et on l'**exporte** en planches : un PDF, ou une image PNG par planche |
 | **Time Machine** | `Ctrl+H`, ou son bouton. L'histoire du document, geste par geste : glissez sur la réglette ou cliquez un point pour **voir** le passé (l'écran se borde d'ambre, rien n'est modifié) ; un clic y choisit un nœud, `Ctrl+C` le copie, pour reprendre un texte effacé sans rien restaurer ; `Restaurer` y revient, et `Ctrl+Z` défait cette restauration. Un nœud choisi, l'onglet `CE NŒUD · 12` ne laisse sur la réglette que ses gestes à lui ; `←` et `→` vont de l'un à l'autre. `Restaurer ce nœud` lui rend son contenu d'alors, à sa place d'aujourd'hui, sans toucher au reste ; effacé, il revient où il était, et en copie dans un canevas partagé. La ligne dessous le dit avant le clic, et prévient si un texte écrit dans un rideau personnel sera lu de tous. `Tout le document` rend la page entière. Les **jalons** portent leur date ; `+ Marquer un jalon` en nomme un. Le dernier `Ctrl+S` garde sa ligne ; ceux d'avant tiennent en une seule, qu'un clic déplie. `Échap` revient au présent |
 | **Domaines** | crée des domaines (des thèmes), les renomme, change leur couleur et leur sigle, les supprime après confirmation. On les assigne à la sélection avec un poids, de 20 % à 100 %, et chaque élément affiche une jauge par domaine |
 
@@ -326,7 +343,7 @@ faire avant de le quitter. Un texte en cours de frappe survit même à un planta
 | **Nommer, poser un jalon** | `Ctrl+S` : un dialogue la première fois ; ensuite, un **jalon** dans la Time Machine |
 | **Enregistrer sous** | `Ctrl+Maj+S` : une copie du document **et** de son histoire |
 | **Ouvrir** | `Ctrl+O`. Les documents de **Glucose Tauri** s'ouvrent aussi, sans être réécrits |
-| **Exporter le tableau** | `Ctrl+E`, ou le bouton `Exporter` : en image (`.png`), en Markdown (`.md`) ou en image vectorielle (`.svg`), selon le nom choisi |
+| **Exporter le tableau** | `Ctrl+E`, ou le bouton `Exporter` : en image (`.png`), en Markdown (`.md`), en image vectorielle (`.svg`) ou en page web (`.html`), selon le nom choisi |
 
 Le fichier `.glucose` range chaque image **une seule fois**, même posée cent fois, dans le fichier
 lui-même. L'export SVG contient tout le tableau — images, membranes, textes et flèches.
@@ -450,6 +467,8 @@ encore. Aucun ne fait semblant.
 | `Échap` | sortir, annuler le geste | | `Ctrl+S` | nommer, poser un jalon |
 | `Ctrl+Maj+A` | mode référence | | `Ctrl+Maj+S` | enregistrer sous |
 | `Ctrl+H` | Time Machine | | `Ctrl+O` | ouvrir |
+| `Ctrl+G` | grouper | | `Maj+T` / `Maj+R` | dater, frise chronologique |
+| `Alt+Z` | la vue d'avant | | `B` | montrer ses liens |
 | | | | `Ctrl+E` | exporter |
 
 ---
