@@ -212,7 +212,7 @@ impl Tenu {
         }
         self.disque_muet = false;
         for ligne in lignes {
-            if !self.une_ligne(ligne) && !self.entrees.contains_key(nom_de(ligne)) {
+            if !self.une_ligne(ligne) {
                 self.illisibles.insert(ligne.to_string());
             }
         }

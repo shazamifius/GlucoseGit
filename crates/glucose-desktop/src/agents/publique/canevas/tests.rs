@@ -228,4 +228,6 @@ fn canevas_648_les_membranes_s_inscrivent_comme_donnees() {
     neuf.droits = Droits::partout(true);
     assert!(inscrire(&neuf, "tout").is_err());
     assert_eq!(vaut(&g, "tout"), Cle::Refusee);
+    let g = g.lock().expect("libre");
+    assert!(g.etat.accords.is_empty(), "rien n'est à cet appareil");
 }

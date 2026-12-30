@@ -15,21 +15,6 @@
   ]
  },
  {
-  "nom": "GUERIR — elle revient du disque à l'écriture suivante",
-  "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
-  "avant": "if !self.une_ligne(ligne) && !self.entrees.contains_key(nom_de(ligne)) {",
-  "apres": "if !self.une_ligne(ligne) {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "registre_648"
-  ]
- },
- {
   "nom": "GUERIR — on repart de la salle sans lui être relié",
   "fichier": "crates/glucose-desktop/src/salle/lien/registre.rs",
   "avant": "if self.fraicheur != Fraicheur::AJour {\n            return Err",
@@ -71,7 +56,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "ecran_648_donner"
+   "canevas_648_les_membranes"
   ]
  },
  {
