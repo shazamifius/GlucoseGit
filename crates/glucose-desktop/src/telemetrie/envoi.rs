@@ -3,7 +3,7 @@
 //!
 //! Une session partie se retient dans un fichier à côté de l'accord ; une session que le serveur
 //! refuse aussi — la renvoyer à chaque lancement ne la ferait pas accepter. Un réseau absent, en
-//! revanche, n'est qu'un report : on réessaiera au lancement suivant.
+//! revanche, n'est qu'un report : on réessaiera à son retour (🐞 490), ou au lancement suivant.
 //!
 //! # Une longue session part toujours
 //!
@@ -21,6 +21,8 @@
 
 use crate::plateforme::{politique::Sortie, Verbe};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Instant;
 
 /// Les sessions déjà parties (ou refusées), une par ligne, à côté de l'accord : sa clé, puis
 /// le verdict (`partie`, ou `refusee` et la version qui l'a envoyée) — seule, sans verdict, la
@@ -187,24 +189,46 @@ pub fn corps(installation: &str, cle: &str, texte: &str) -> Option<String> {
     ))
 }
 
-/// **Envoie, sur un fil à part, ce qui attend.**
+/// **Quand a commencé l'envoi que le réseau a fait remettre**, s'il y en a un (🐞 490) : le fil l'écrit en finissant.
+#[derive(Debug, Clone, Default)]
+pub struct Remis(Arc<Mutex<Option<Instant>>>);
+
+impl Remis {
+    fn tenu(&self) -> std::sync::MutexGuard<'_, Option<Instant>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Un envoi remis, commencé avant ce retour du réseau, se reprend une fois.
+    pub fn reprendre(&self, retour: Instant) -> bool {
+        self.tenu().take_if(|debut| *debut < retour).is_some()
+    }
+}
+
+/// **Envoie, sur un fil à part, ce qui attend.** Le réseau manque : `remis` le retient, pour son retour.
 pub fn envoyer_en_fond(
     adresse: String,
     dossier: PathBuf,
     installation: String,
     courante: Option<PathBuf>,
+    remis: Remis,
 ) {
+    let debut = Instant::now();
     let _ = std::thread::Builder::new()
         .name("telemetrie".into())
-        .spawn(move || envoyer_tout(&adresse, &dossier, &installation, courante.as_deref()));
+        .spawn(move || {
+            if !envoyer_tout(&adresse, &dossier, &installation, courante.as_deref()) {
+                *remis.tenu() = Some(debut);
+            }
+        });
 }
 
+/// Rend `false` si le réseau a manqué avant la fin.
 pub(super) fn envoyer_tout(
     adresse: &str,
     dossier: &Path,
     installation: &str,
     courante: Option<&Path>,
-) {
+) -> bool {
     let journal = dossier.join(crate::boite_noire::DOSSIER);
     let sessions = sessions_du_journal(&journal);
     let courante = courante
@@ -216,7 +240,7 @@ pub(super) fn envoyer_tout(
     };
     let version = env!("CARGO_PKG_VERSION");
     let liste = a_envoyer(&sessions, (courante.as_deref(), version), &envoyees, lourde);
-    envoyer_ces(adresse, dossier, installation, &liste);
+    envoyer_ces(adresse, dossier, installation, &liste)
 }
 
 /// **Envoie cette session-là, et aucune autre** (JOURNAL-1) : le processus qui part à la fermeture
@@ -234,8 +258,8 @@ pub(super) fn envoyer_une(adresse: &str, dossier: &Path, installation: &str, ses
     envoyer_ces(adresse, dossier, installation, &liste);
 }
 
-/// Envoie ces sessions, dans l'ordre, jusqu'à ce que le réseau manque.
-fn envoyer_ces(adresse: &str, dossier: &Path, installation: &str, sessions: &[Session]) {
+/// Envoie ces sessions, dans l'ordre, jusqu'à ce que le réseau manque : rend alors `false`.
+fn envoyer_ces(adresse: &str, dossier: &Path, installation: &str, sessions: &[Session]) -> bool {
     let journal = dossier.join(crate::boite_noire::DOSSIER);
     let url = format!("{adresse}/v1/sessions");
     let version = env!("CARGO_PKG_VERSION");
@@ -255,13 +279,14 @@ fn envoyer_ces(adresse: &str, dossier: &Path, installation: &str, sessions: &[Se
                 crate::dire!("[Glucose] journal technique : {nom} refuse ({code})");
                 retenir(dossier, cle, &format!("refusee {version}"));
             }
-            // Le réseau manque : la suite attendra le lancement suivant.
+            // Le réseau manque : la suite attendra son retour, ou le lancement suivant.
             Err(e) => {
                 crate::dire!("[Glucose] journal technique : envoi remis ({e})");
-                return;
+                return false;
             }
         }
     }
+    true
 }
 
 /// **Les sessions du journal** : chaque fichier de session, et sa clé — son début, lu dans sa

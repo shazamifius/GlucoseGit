@@ -11,9 +11,9 @@
 //! 3. **Aucun mot de l'utilisateur** : vrai par le type des lignes
 //!    ([`crate::boite_noire::enregistrement`]), et le serveur refuse toute autre valeur.
 //! 4. **À la fin de la session**, par un processus à part, et ce qui n'a pas pu partir **au
-//!    lancement suivant**, sur un fil à part : jamais pendant qu'on dessine.
+//!    retour du réseau ou au lancement suivant**, sur un fil à part : jamais pendant qu'on dessine.
 //! 5. **Un identifiant tiré au hasard**, renouvelé quand on efface ce qui est parti — et
-//!    l'effacement se refait à chaque lancement jusqu'à la réponse du serveur ([`effacement`]).
+//!    l'effacement se refait à chaque lancement et à chaque retour du réseau, jusqu'à la réponse du serveur ([`effacement`]).
 //! 6. **Aucune adresse IP gardée**, et une page publique qui dit tout : `TELEMETRIE.md`.
 
 pub mod accord;
@@ -23,6 +23,7 @@ pub mod envoi;
 use crate::plateforme::politique::{self, Sortie};
 use accord::Accord;
 use std::path::PathBuf;
+use std::time::Instant;
 
 /// **L'adresse du serveur**, dans son compte Cloudflare (déployé le 08/10).
 pub const ADRESSE: &str = "https://glucose-boite-noire.telemetrie.workers.dev";
@@ -65,6 +66,9 @@ pub struct Telemetrie {
     courante: Option<PathBuf>,
     /// Où tout part — sans serveur, rien ne se demande ni ne part.
     serveur: Option<String>,
+    /// L'envoi que le réseau a fait remettre, et le dernier retour du réseau dont on a tenu compte (🐞 490).
+    remis: envoi::Remis,
+    retour: Option<Instant>,
 }
 
 impl Telemetrie {
@@ -86,6 +90,7 @@ impl Telemetrie {
             accord: Some(accord),
             courante,
             serveur,
+            ..Self::default()
         };
         t.effacer_si_attend();
         t.envoyer_si_accorde();
@@ -164,7 +169,19 @@ impl Telemetrie {
                 dossier.clone(),
                 accord.installation.clone(),
                 self.courante.clone(),
+                self.remis.clone(),
             );
+        }
+    }
+
+    /// **Le réseau a pu revenir à cet instant** (🐞 490) : ce qui attendait de partir part, ce qui attendait d'être effacé
+    /// se redemande. Le journal d'un appareil rallumé sans réseau attendait sinon le lancement suivant.
+    pub fn refaire(&mut self, retour: Instant) {
+        if self.retour.replace(retour) != Some(retour) {
+            self.effacer_si_attend();
+        }
+        if self.remis.reprendre(retour) {
+            self.envoyer_si_accorde();
         }
     }
 }

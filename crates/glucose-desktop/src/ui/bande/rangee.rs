@@ -14,7 +14,7 @@ pub(super) fn render_board_tabs(
     pixmap: &mut PixmapMut,
     (ui, typo, theme): (&UiState, &Typography, &Theme),
     width: f32,
-    (onglets, temoin): (&[TabButtonLayout], Option<&onglets::Temoin>),
+    (onglets, bout): (&[TabButtonLayout], &onglets::Bout),
     survole: Option<usize>,
 ) {
     let s = ui.scale();
@@ -78,11 +78,10 @@ pub(super) fn render_board_tabs(
             }
         }
     }
-    let bord = temoin.map_or(width, |t| t.bord);
-    if let (Some(synchro), Some(t)) = (ui.synchro, temoin) {
+    if let (Some(synchro), Some(t)) = (ui.synchro, &bout.temoin) {
         dessiner_le_temoin(pixmap, (ui, typo, theme), width, (synchro, &t.mot));
     }
-    super::super::ligne_de_mise_a_jour::dessiner(pixmap, ui, typo, theme, bord);
+    super::super::ligne_de_mise_a_jour::dessiner(pixmap, (ui, typo, theme), bout.ligne.as_ref());
 }
 
 /// **Le témoin du partage** (SYNCHRO-1), au bout de la rangée : un point et un mot. Coupé, ou

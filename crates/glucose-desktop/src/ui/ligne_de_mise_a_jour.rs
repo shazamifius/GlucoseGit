@@ -32,28 +32,36 @@ impl Ligne {
     /// **Ses mots** — la cause en mots, jamais « impossible » seul : hors réseau, un téléphone
     /// l'est souvent, et la ligne le dit sans alarme.
     pub fn texte(&self) -> String {
-        let [long, _] = self.formes();
+        let [long, ..] = self.formes();
         long
     }
 
-    /// **Sa forme longue, puis sa forme courte** — celle d'un téléphone debout, où le témoin
-    /// d'une synchro coupée prend déjà la moitié de la rangée.
-    fn formes(&self) -> [String; 2] {
+    /// **Ses formes, de la plus longue à la plus courte** : la courte, celle d'un téléphone debout, où le témoin
+    /// d'une synchro coupée prend déjà la moitié de la rangée ; puis un signe, pour ce qu'il doit toujours pouvoir toucher ou
+    /// suivre — une version à installer, celle qui arrive. Le reste n'en a pas : vide, il se tait (🐞 490).
+    fn formes(&self) -> [String; 3] {
         match self {
             Self::Proposee(p) => [
                 format!("Glucose {} disponible · installer", p.version),
                 format!("installer Glucose {}", p.version),
+                "↑".into(),
             ],
             Self::EnCours(p) => [
                 format!("Glucose {} : téléchargement…", p.version),
                 "téléchargement…".into(),
+                "↓".into(),
             ],
-            Self::Verifie => ["mise à jour : vérification…".into(), "vérification…".into()],
+            Self::Verifie => [
+                "mise à jour : vérification…".into(),
+                "vérification…".into(),
+                String::new(),
+            ],
             Self::Injoignable(cause) => {
                 let [long, court] = mots(*cause);
                 [
                     format!("mise à jour : {long} · réessayer"),
                     format!("{court} · réessayer"),
+                    String::new(),
                 ]
             }
         }
@@ -89,48 +97,61 @@ fn mots(cause: Cause) -> [String; 2] {
     }
 }
 
-/// **Où elle se pose** : son texte, à droite contre `fin` — le bord du témoin du partage, ou
-/// celui de la fenêtre ([`super::onglets::bord_du_temoin`]) —, et sa boîte — `[x, y, largeur,
-/// hauteur]`, celle du dessin et celle du toucher (loi L4).
-fn place(ui: &UiState, typo: &Typography, fin: f32) -> Option<(String, f32, [f32; 4])> {
-    let [long, court] = ui.mise_a_jour.as_ref()?.formes();
-    let (s, y, h) = (ui.scale(), ui.topbar_height(), ui.tabs_height());
-    let x_de = |texte: &str| {
-        let mot = typo.measure_text(texte, super::onglets::CORPS * s, Face::Regular);
-        fin - 12.0 * s - mot.0
-    };
-    let x_long = x_de(&long);
-    let (texte, x) = if x_long >= 10.0 * s {
-        (long, x_long)
-    } else {
-        let x = x_de(&court);
-        (court, x)
-    };
-    let gauche = (x - 10.0 * s).max(0.0);
-    Some((texte, x, [gauche, y, fin - gauche, h - 1.0]))
+/// **Elle, telle qu'elle se pose** : ses mots, où ils commencent, et sa boîte — `[x, y, largeur, hauteur]`, celle du dessin
+/// et celle du toucher (loi L4).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Place {
+    pub texte: String,
+    x: f32,
+    pub boite: [f32; 4],
 }
 
-/// **Sa boîte**, pour le toucher et pour Windows qui doit la laisser au clic.
-pub fn boite(ui: &UiState, typo: &Typography, fin: f32) -> Option<[f32; 4]> {
-    place(ui, typo, fin).map(|(_, _, b)| b)
+impl Place {
+    /// Ce texte, à droite contre `fin` — le bord du témoin du partage, ou celui de la fenêtre.
+    fn de(texte: String, ui: &UiState, typo: &Typography, fin: f32) -> Self {
+        let (s, y, h) = (ui.scale(), ui.topbar_height(), ui.tabs_height());
+        let mot = typo.measure_text(&texte, super::onglets::CORPS * s, Face::Regular);
+        let x = fin - 12.0 * s - mot.0;
+        let gauche = (x - 10.0 * s).max(0.0);
+        let boite = [gauche, y, fin - gauche, h - 1.0];
+        Self { texte, x, boite }
+    }
+
+    /// **Le toucher tombe-t-il sur elle ?**
+    pub fn sous(&self, (x, y): (f32, f32)) -> bool {
+        let [bx, by, bw, bh] = self.boite;
+        x >= bx && x < bx + bw && y >= by && y < by + bh
+    }
 }
 
-/// **Le toucher tombe-t-il sur elle, et fait-elle quelque chose ?**
-pub fn sous(ui: &UiState, typo: &Typography, fin: f32, (x, y): (f32, f32)) -> bool {
-    let touchable = ui.mise_a_jour.as_ref().is_some_and(Ligne::touchable);
-    let dedans = boite(ui, typo, fin)
-        .is_some_and(|[bx, by, bw, bh]| x >= bx && x < bx + bw && y >= by && y < by + bh);
-    touchable && dedans
+/// **La plus longue de ses formes qui ne coûte aucun onglet** — `coute` dit si la rangée, arrêtée là, en cache ou en coupe
+/// un. Aucune ne tient : son signe, si elle en a un, sinon rien (🐞 490).
+pub fn placer(
+    ui: &UiState,
+    typo: &Typography,
+    fin: f32,
+    coute: impl Fn(f32) -> bool,
+) -> Option<Place> {
+    let formes = ui.mise_a_jour.as_ref()?.formes();
+    let mut places = formes
+        .into_iter()
+        .filter(|f| !f.is_empty())
+        .map(|f| Place::de(f, ui, typo, fin));
+    let signe = |p: &Place| p.texte.chars().nth(1).is_none();
+    places.find(|p| signe(p) || (p.x >= 10.0 * ui.scale() && !coute(p.boite[0])))
 }
 
 /// **La dessine** : son fond couvre un onglet qui irait jusque-là, elle se lit toujours ; un
 /// bouton est souligné.
-pub fn dessiner(pixmap: &mut PixmapMut, ui: &UiState, typo: &Typography, theme: &Theme, fin: f32) {
-    let (Some((texte, x, [gx, gy, gw, gh])), Some(ligne)) =
-        (place(ui, typo, fin), ui.mise_a_jour.as_ref())
-    else {
+pub fn dessiner(
+    pixmap: &mut PixmapMut,
+    (ui, typo, theme): (&UiState, &Typography, &Theme),
+    place: Option<&Place>,
+) {
+    let (Some(Place { texte, x, boite }), Some(ligne)) = (place, ui.mise_a_jour.as_ref()) else {
         return;
     };
+    let (x, [gx, gy, gw, gh]) = (*x, *boite);
     if let Some(fond) = Rect::from_xywh(gx, gy, gw, gh) {
         fill_crisp(pixmap, fond, theme.bg_canvas);
     }
@@ -145,9 +166,9 @@ pub fn dessiner(pixmap: &mut PixmapMut, ui: &UiState, typo: &Typography, theme: 
         color: couleur,
         face: Face::Regular,
     };
-    typo.draw_text(pixmap, &texte, x, gy + 10.0 * s, style);
+    typo.draw_text(pixmap, texte, x, gy + 10.0 * s, style);
     if ligne.touchable() {
-        let largeur_du_mot = typo.measure_text(&texte, corps, Face::Regular).0;
+        let largeur_du_mot = typo.measure_text(texte, corps, Face::Regular).0;
         let sous_le_mot = gy + 10.0 * s + corps + 2.0 * s;
         if let Some(trait_) = Rect::from_xywh(x, sous_le_mot, largeur_du_mot, s.max(1.0)) {
             fill_crisp(pixmap, trait_, couleur);

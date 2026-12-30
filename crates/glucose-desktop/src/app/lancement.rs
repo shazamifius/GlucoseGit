@@ -55,6 +55,8 @@ pub struct Lancement {
     pub copie_md: crate::app::copie_md::CopieMd,
     /// La version qu'il reste à proposer, dès qu'aucune autre question n'est posée (🐞 433).
     pub a_proposer: Option<Proposition>,
+    /// Le dernier moment où le réseau a pu revenir (🐞 490).
+    pub reseau: super::reseau::Reseau,
     /// La boîte noire qui voyage, et l'accord de cette machine (fiche 54).
     pub telemetrie: crate::telemetrie::Telemetrie,
     /// La porte des agents, et ce que l'utilisateur a accordé à chacun (fiche 75).
@@ -93,7 +95,7 @@ impl GlucoseApp {
                     self.dire_la_mise_a_jour(format!("impossible : {}", r.texte));
                 }
                 Nouvelle::AJour(_) => self.ui.mise_a_jour = None,
-                Nouvelle::Injoignable(_, r) => self.dire_l_echec_de_la_verification(r.cause),
+                Nouvelle::Injoignable(d, r) => self.dire_l_echec_de_la_verification(d, r.cause),
             }
         }
         if avant.is_some_and(|a| a != self.ui.mise_a_jour) {
@@ -145,8 +147,12 @@ impl GlucoseApp {
     }
 
     /// Une vérification a échoué : la ligne dit pourquoi — sauf si une version est déjà connue,
-    /// qui reste à installer.
-    fn dire_l_echec_de_la_verification(&mut self, cause: cycle::Cause) {
+    /// qui reste à installer, ou si le réseau manque à une vérification qu'il n'a pas demandée : elle se
+    /// refera seule (🐞 490).
+    fn dire_l_echec_de_la_verification(&mut self, d: cycle::Declencheur, cause: cycle::Cause) {
+        if cause == cycle::Cause::Reseau && d != cycle::Declencheur::Toucher {
+            return;
+        }
         let connue = self.ui.mise_a_jour.as_ref().and_then(Ligne::proposition);
         if connue.is_none() {
             self.ui.mise_a_jour = Some(Ligne::Injoignable(cause));

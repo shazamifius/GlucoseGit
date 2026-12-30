@@ -4,7 +4,7 @@
 use super::*;
 use crate::mise_a_jour::version::Version;
 use crate::params::Pointer;
-use crate::ui::onglets::bord_du_temoin;
+use crate::ui::onglets::bout;
 use crate::ui::{handle_ui_click, Synchro, UiAction};
 use glucose_core::store::Store;
 use tiny_skia::Pixmap;
@@ -41,9 +41,10 @@ fn bande(ui: &mut UiState, store: &Store, largeur: f32) -> Pixmap {
 /// Une ligne tenue mais jamais dessinée — une clé du cache qui l'oublie — en change zéro.
 pub(crate) fn encre(ui: &mut UiState, store: &Store, largeur: f32) -> usize {
     let typo = Typography::new();
-    let Some([x, y, l, h]) = boite(ui, &typo, bord_du_temoin(store, ui, &typo, largeur)) else {
+    let Some(place) = bout(store, ui, &typo, largeur).ligne else {
         return 0;
     };
+    let [x, y, l, h] = place.boite;
     let ligne = ui.mise_a_jour.take();
     let sans = bande(ui, store, largeur);
     ui.mise_a_jour = ligne;
@@ -59,8 +60,8 @@ pub(crate) fn encre(ui: &mut UiState, store: &Store, largeur: f32) -> usize {
 /// Le toucher au milieu de sa boîte.
 fn toucher(ui: &mut UiState, store: &Store, largeur: f32) -> Option<UiAction> {
     let typo = Typography::new();
-    let fin = bord_du_temoin(store, ui, &typo, largeur);
-    let [x, y, l, h] = boite(ui, &typo, fin).expect("sa boîte");
+    let place = bout(store, ui, &typo, largeur).ligne;
+    let [x, y, l, h] = place.expect("sa boîte").boite;
     handle_ui_click(x + l / 2.0, y + h / 2.0, largeur, 900.0, store, ui, &typo)
 }
 
@@ -114,8 +115,9 @@ fn bug_189_la_ligne_se_dessine_et_se_touche_ou_elle_est() {
         "la ligne ne se voit pas"
     );
     let typo = Typography::new();
-    let temoin = bord_du_temoin(&store, &ui, &typo, LARGEUR);
-    let [x, _, l, _] = boite(&ui, &typo, temoin).unwrap();
+    let fin = bout(&store, &ui, &typo, LARGEUR);
+    let temoin = fin.bord_du_temoin(LARGEUR);
+    let [x, _, l, _] = fin.ligne.unwrap().boite;
     assert!(
         x + l <= temoin + 0.5 && temoin < LARGEUR,
         "elle couvre le témoin"
@@ -140,8 +142,7 @@ fn bug_189_la_ligne_tient_sur_un_telephone_debout() {
         Ligne::Injoignable(Cause::Serveur(503)),
     ] {
         ui.mise_a_jour = Some(ligne);
-        let fin = bord_du_temoin(&store, &ui, &typo, 411.0);
-        let place = place(&ui, &typo, fin).expect("sa place");
-        assert!(place.1 >= 0.0, "« {} » sort de l'écran", place.0);
+        let place = bout(&store, &ui, &typo, 411.0).ligne.expect("sa place");
+        assert!(place.x >= 0.0, "« {} » sort de l'écran", place.texte);
     }
 }

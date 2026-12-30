@@ -82,7 +82,7 @@ fn centre((x, y, w, h): (f32, f32, f32, f32)) -> (f32, f32) {
 #[test]
 fn bug_190_au_telephone_chaque_onglet_s_atteint() {
     use crate::ui::context_menu::{hit_context_menu, layout_context_menu, MenuAction, MenuRow};
-    use crate::ui::ligne_de_mise_a_jour::{boite, Ligne};
+    use crate::ui::ligne_de_mise_a_jour::Ligne;
     // Un téléphone debout : 360 points de large, trois pixels par point.
     let (l, h) = (1080.0, 2340.0);
     let mut store = Store::new("telephone");
@@ -102,8 +102,7 @@ fn bug_190_au_telephone_chaque_onglet_s_atteint() {
         ui.mise_a_jour = ligne;
         for actif in [&ids[0], &ids[11], &ids[23]] {
             store.set_active_board_id(actif);
-            let bord = bord_du_temoin(&store, &ui, &typo, l);
-            let fin = boite(&ui, &typo, bord).map_or(bord, |[x, ..]| x);
+            let fin = bout(&store, &ui, &typo, l).debut(l);
             let rangee = layout_tabs(&store, &ui, &typo, l);
             for b in &rangee {
                 assert!(
@@ -279,7 +278,7 @@ fn bug_198_le_temoin_laisse_leur_place_aux_onglets() {
         let mut store = Store::new("telephone");
         let ouvert = store.add_board(nom);
         store.set_active_board_id(&ouvert);
-        let t = temoin(&store, &ui, &typo, l).expect("le témoin");
+        let t = bout(&store, &ui, &typo, l).temoin.expect("le témoin");
         assert_eq!(t.mot, "coupée · 2", "le nombre en attente se lit");
         let rangee = layout_tabs(&store, &ui, &typo, l);
         let noms: Vec<&str> = rangee.iter().map(|b| b.name.as_str()).collect();
@@ -287,7 +286,7 @@ fn bug_198_le_temoin_laisse_leur_place_aux_onglets() {
         assert!(rangee.iter().all(|b| b.x + b.width <= t.bord + 0.5));
     }
     let store = Store::new("telephone");
-    let t = temoin(&store, &ui, &typo, l).expect("le témoin");
+    let t = bout(&store, &ui, &typo, l).temoin.expect("le témoin");
     let y = ui.topbar_height() + ui.tabs_height() / 2.0;
     assert_eq!(
         handle_ui_click((t.bord + l) / 2.0, y, l, 2400.0, &store, &mut ui, &typo),
@@ -297,9 +296,57 @@ fn bug_198_le_temoin_laisse_leur_place_aux_onglets() {
     assert!(crate::ui::bande::phrase_du_temoin(Synchro::Coupee(2), "")
         .contains("Synchro coupée · 2 en attente"));
     ui.scale_factor = 1.0;
-    let large = temoin(&store, &ui, &typo, 1440.0).expect("le témoin");
+    let large = bout(&store, &ui, &typo, 1440.0).temoin.expect("le témoin");
     assert_eq!(
         large.mot, "synchro coupée · 2 en attente",
         "un écran large ne change rien"
     );
+}
+
+/// **Aucun message ne prend la place d'un onglet** (🐞 490, sa photo du 30/12) : « mise à jour : pas de réseau · réessayer »
+/// réduisait ses onglets à « … 2 ». Au téléphone debout, quoi que dise la ligne, la rangée garde les onglets qu'elle montre
+/// sans elle ; un échec se tait s'il n'a pas la place, une version à installer garde son signe, qui se touche.
+#[test]
+fn bug_490_la_ligne_ne_prend_la_place_d_aucun_onglet() {
+    use crate::mise_a_jour::{cycle::Cause, version::Version, Proposition};
+    use crate::ui::ligne_de_mise_a_jour::Ligne;
+    use crate::ui::{handle_ui_click, Synchro, UiAction};
+    let p = Proposition {
+        version: Version::lire("2.0.4-beta.53").expect("une version"),
+        notes: String::new(),
+        url: String::new(),
+        signature: String::new(),
+    };
+    let (typo, l) = (Typography::new(), 1080.0);
+    let mut store = Store::new("telephone");
+    store.add_board("Board 2");
+    let mut ui = UiState::new();
+    ui.scale_factor = 2.75;
+    ui.synchro = Some(Synchro::Reliee);
+    let noms = |ui: &UiState, l: f32| -> Vec<String> {
+        let rangee = layout_tabs(&store, ui, &typo, l);
+        rangee.into_iter().map(|b| b.name).collect()
+    };
+    let sans_elle = noms(&ui, l);
+    for (ligne, mot) in [
+        (Ligne::Injoignable(Cause::Reseau), None),
+        (Ligne::Verifie, None),
+        (Ligne::EnCours(p.clone()), Some("↓")),
+        (Ligne::Proposee(p.clone()), Some("↑")),
+    ] {
+        ui.mise_a_jour = Some(ligne.clone());
+        assert_eq!(noms(&ui, l), sans_elle, "{ligne:?}");
+        let place = bout(&store, &ui, &typo, l).ligne;
+        assert_eq!(place.map(|p| p.texte).as_deref(), mot, "{ligne:?}");
+    }
+    let [x, y, w, h] = bout(&store, &ui, &typo, l).ligne.expect("le signe").boite;
+    assert_eq!(
+        handle_ui_click(x + w / 2.0, y + h / 2.0, l, 2400.0, &store, &mut ui, &typo),
+        Some(UiAction::MiseAJour),
+        "le signe se touche"
+    );
+    // La place ne manque pas : la phrase entière.
+    ui.scale_factor = 1.0;
+    let large = bout(&store, &ui, &typo, 1440.0).ligne.expect("la ligne");
+    assert_eq!(large.texte, Ligne::Proposee(p).texte());
 }

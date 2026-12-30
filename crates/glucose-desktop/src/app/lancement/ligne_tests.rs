@@ -131,9 +131,8 @@ fn etapes(app: &GlucoseApp) -> Vec<String> {
 /// Il touche la ligne, par le chemin du clic de la bande.
 fn toucher_la_ligne(app: &mut GlucoseApp) {
     let (largeur, typo) = (1440.0, &app.renderer.typography);
-    let fin = crate::ui::onglets::bord_du_temoin(&app.store, &app.ui, typo, largeur);
-    let [x, y, l, h] =
-        crate::ui::ligne_de_mise_a_jour::boite(&app.ui, typo, fin).expect("la ligne a une place");
+    let bout = crate::ui::onglets::bout(&app.store, &app.ui, typo, largeur);
+    let [x, y, l, h] = bout.ligne.expect("la ligne a une place").boite;
     let ecran = ScreenFrame {
         width: largeur,
         height: 900.0,

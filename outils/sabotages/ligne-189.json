@@ -62,8 +62,8 @@
   {
     "nom": "189, la ligne — l'échec ne se dit pas dans la ligne",
     "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-    "avant": "                Nouvelle::Injoignable(_, r) => self.dire_l_echec_de_la_verification(r.cause),",
-    "apres": "                Nouvelle::Injoignable(..) => {}",
+    "avant": "Nouvelle::Injoignable(d, r) => self.dire_l_echec_de_la_verification(d, r.cause),",
+    "apres": "Nouvelle::Injoignable(..) => {}",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -242,8 +242,8 @@
   {
     "nom": "189, la ligne — la clé de la bande oublie la ligne",
     "fichier": "crates/glucose-desktop/src/ui/bande.rs",
-    "avant": "            .map(super::ligne_de_mise_a_jour::Ligne::texte),",
-    "apres": "            .map(super::ligne_de_mise_a_jour::Ligne::texte).and(None),",
+    "avant": "mise_a_jour: bout.ligne.as_ref().map(|p| p.texte.clone()),",
+    "apres": "mise_a_jour: None,",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -262,8 +262,8 @@
   {
     "nom": "189, la ligne — la ligne n'est jamais dessinée",
     "fichier": "crates/glucose-desktop/src/ui/bande/rangee.rs",
-    "avant": "    super::super::ligne_de_mise_a_jour::dessiner(pixmap, ui, typo, theme, bord);\n",
-    "apres": "\n",
+    "avant": "    super::super::ligne_de_mise_a_jour::dessiner(pixmap, (ui, typo, theme), bout.ligne.as_ref());",
+    "apres": "    super::super::ligne_de_mise_a_jour::dessiner(pixmap, (ui, typo, theme), None);",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -282,8 +282,8 @@
   {
     "nom": "189, la ligne — le toucher ne tombe pas sur la ligne",
     "fichier": "crates/glucose-desktop/src/ui.rs",
-    "avant": "        if ligne_de_mise_a_jour::sous(ui, typo, bord, (x, y)) {",
-    "apres": "        if false && ligne_de_mise_a_jour::sous(ui, typo, bord, (x, y)) {",
+    "avant": "if touchable && bout.ligne",
+    "apres": "if false && touchable && bout.ligne",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -322,8 +322,8 @@
   {
     "nom": "189, la ligne — pas de forme courte au téléphone",
     "fichier": "crates/glucose-desktop/src/ui/ligne_de_mise_a_jour.rs",
-    "avant": "    let (texte, x) = if x_long >= 10.0 * s {",
-    "apres": "    let (texte, x) = if true {",
+    "avant": "(p.x >= 10.0 * ui.scale() && !coute(p.boite[0]))",
+    "apres": "true",
     "cmd": [
       "bash",
       "outils/borne.sh",

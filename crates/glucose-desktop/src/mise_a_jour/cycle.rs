@@ -366,6 +366,8 @@ pub struct Veille {
     source: Source,
     /// Quand la dernière vérification a commencé.
     derniere: std::cell::Cell<Instant>,
+    /// Ce qui avait déclenché la dernière, si le réseau l'a fait manquer (🐞 490).
+    manquee: std::cell::Cell<Option<Declencheur>>,
 }
 
 impl Veille {
@@ -400,6 +402,7 @@ impl Veille {
             installation,
             source,
             derniere: std::cell::Cell::new(Instant::now()),
+            manquee: std::cell::Cell::new(None),
         };
         veille.verifier(Declencheur::Lancement);
         veille
@@ -409,6 +412,7 @@ impl Veille {
     /// arrive à la boucle, qui le dit. Un échec ne se tait plus (🐞 189).
     fn verifier(&self, declencheur: Declencheur) {
         self.derniere.set(Instant::now());
+        self.manquee.set(None);
         let source = self.source.clone();
         let installation = self.installation.clone();
         self.en_fond(move || {
@@ -433,6 +437,14 @@ impl Veille {
             self.verifier(Declencheur::PremierPlan);
         }
         due
+    }
+
+    /// **Le réseau a pu revenir à cet instant** (🐞 490) : une vérification qu'il a fait manquer, commencée avant, se refait
+    /// telle quelle. Celle qui repart commence après : elle ne se refait pas deux fois pour un même retour.
+    pub fn refaire_si_manquee(&self, retour: Instant) {
+        if let Some(d) = self.manquee.get().filter(|_| self.derniere.get() < retour) {
+            self.verifier(d);
+        }
     }
 
     /// **Il touche la ligne qui dit l'échec** : la veille réessaie tout de suite — c'est sa main,
@@ -480,9 +492,15 @@ impl Veille {
         });
     }
 
-    /// Tout ce qui est arrivé, sans attendre.
+    /// Tout ce qui est arrivé, sans attendre ; ce que le réseau a fait manquer se retient.
     pub fn recolter(&self) -> Vec<Nouvelle> {
-        self.recevoir.try_iter().collect()
+        let nouvelles: Vec<Nouvelle> = self.recevoir.try_iter().collect();
+        for n in &nouvelles {
+            if let Nouvelle::Injoignable(d, r) = n {
+                self.manquee.set((r.cause == Cause::Reseau).then_some(*d));
+            }
+        }
+        nouvelles
     }
 }
 

@@ -529,11 +529,14 @@ pub fn handle_ui_click(
     } else if y >= topbar_h && y < header_h {
         // Le témoin du partage dit sa phrase entière (🐞 198) ; la ligne de la mise à jour, à
         // sa gauche, couvre les onglets qui iraient jusque-là (🐞 189).
-        let bord = onglets::bord_du_temoin(store, ui, typo, screen_w);
+        let bout = onglets::bout(store, ui, typo, screen_w);
+        let bord = bout.bord_du_temoin(screen_w);
         if let Some(synchro) = ui.synchro.filter(|_| x >= bord) {
             return Some(UiAction::DireLeTemoin(synchro));
         }
-        if ligne_de_mise_a_jour::sous(ui, typo, bord, (x, y)) {
+        let touchable =
+            (ui.mise_a_jour.as_ref()).is_some_and(ligne_de_mise_a_jour::Ligne::touchable);
+        if touchable && bout.ligne.is_some_and(|l| l.sous((x, y))) {
             return Some(UiAction::MiseAJour);
         }
         // Les onglets : la même géométrie que le dessin (loi L4).

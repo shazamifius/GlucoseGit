@@ -9,6 +9,7 @@
 //! La géométrie ne se calcule qu'ici (loi L4) : le dessin ([`super::bande`]) et le clic
 //! ([`super::handle_ui_click`]) lisent la même liste.
 
+use super::ligne_de_mise_a_jour::Place;
 use super::{UiState, TABS_HEIGHT};
 use crate::interactions::text_entry::TextEntry;
 use crate::typography::{Face, Typography};
@@ -124,8 +125,8 @@ pub fn layout_tabs(
 ) -> Vec<TabButtonLayout> {
     let s = ui.scale();
     let onglets = mesurer(store, ui, typo);
-    let bord = choisir_le_temoin(&onglets, ui, typo, largeur).map_or(largeur, |t| t.bord);
-    let retraits = retraits(&onglets, ui, typo, bord);
+    let fin = choisir_le_bout(&onglets, ui, typo, largeur).debut(largeur);
+    let retraits = retraits(&onglets, ui, typo, fin);
     let mut rangee = Rangee {
         s,
         y: ui.topbar_height(),
@@ -147,9 +148,9 @@ pub fn layout_tabs(
     rangee.boutons
 }
 
-/// Ce qu'on retire au pas de chaque onglet, ou rien s'il se cache, quand le témoin du partage
-/// commence à `bord`.
-fn retraits(onglets: &[Mesure], ui: &UiState, typo: &Typography, bord: f32) -> Vec<Option<f32>> {
+/// Ce qu'on retire au pas de chaque onglet, ou rien s'il se cache, quand la rangée s'arrête
+/// à `fin`.
+fn retraits(onglets: &[Mesure], ui: &UiState, typo: &Typography, fin: f32) -> Vec<Option<f32>> {
     let s = ui.scale();
     // L'onglet qu'on renomme passe avant l'onglet ouvert : ce qu'on tape se voit toujours.
     let renomme = onglets.iter().any(|o| o.renomme);
@@ -163,7 +164,7 @@ fn retraits(onglets: &[Mesure], ui: &UiState, typo: &Typography, bord: f32) -> V
         .collect();
     // « … N » prend au plus la place de « … » suivi du nombre de tous les onglets.
     let reserve = largeur_des_caches(onglets.len(), typo, s) + ESPACE * s;
-    let place = fin_de_la_rangee(ui, typo, bord) - (DEBUT + PLUS) * s;
+    let place = fin - (DEBUT + PLUS) * s;
     montres(&pas, place, reserve)
 }
 
@@ -174,22 +175,48 @@ pub struct Temoin {
     pub bord: f32,
 }
 
+/// **Le bout de la rangée** : le témoin du partage contre le bord de la fenêtre, puis la ligne de la mise à jour à sa gauche.
+/// Les onglets s'arrêtent là.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Bout {
+    pub temoin: Option<Temoin>,
+    pub ligne: Option<Place>,
+}
+
+impl Bout {
+    /// Où le témoin commence — le bord de la fenêtre sans lui.
+    pub fn bord_du_temoin(&self, largeur: f32) -> f32 {
+        self.temoin.as_ref().map_or(largeur, |t| t.bord)
+    }
+
+    /// Où les onglets s'arrêtent : ce qui les couvrait ne se touchait plus.
+    pub fn debut(&self, largeur: f32) -> f32 {
+        let bord = self.bord_du_temoin(largeur);
+        self.ligne.as_ref().map_or(bord, |l| l.boite[0])
+    }
+}
+
+/// **Ce qui se pose au bout de la rangée**, dans une fenêtre large de `largeur`. Le témoin choisit sa forme d'abord : il dit
+/// où en est son travail ; la ligne prend ce qui reste, sans rien coûter aux onglets (🐞 490).
+pub fn bout(store: &Store, ui: &UiState, typo: &Typography, largeur: f32) -> Bout {
+    choisir_le_bout(&mesurer(store, ui, typo), ui, typo, largeur)
+}
+
+fn choisir_le_bout(onglets: &[Mesure], ui: &UiState, typo: &Typography, largeur: f32) -> Bout {
+    let temoin = choisir_le_temoin(onglets, ui, typo, largeur);
+    let bord = temoin.as_ref().map_or(largeur, |t| t.bord);
+    let sans_elle = retraits(onglets, ui, typo, bord);
+    let coute = |debut| retraits(onglets, ui, typo, debut) != sans_elle;
+    let ligne = super::ligne_de_mise_a_jour::placer(ui, typo, bord, coute);
+    Bout { temoin, ligne }
+}
+
 /// **Le témoin du partage, s'il y en a un** : sa phrase entière tant qu'elle ne coûte
 /// rien aux onglets ; dès qu'elle coupe ou cache un onglet que sa forme courte laisserait voir,
 /// sa forme courte, qui garde le rond, le signe de la coupure et le nombre. C'est la place qui
 /// décide, sans seuil : au téléphone debout, « synchro coupée · 2 en attente » prenait la
 /// moitié de la rangée — le nom de l'onglet ouvert coupé, ou l'autre onglet caché derrière
 /// « … 1 » ; sur un écran large, rien ne change. La phrase entière se lit en le touchant.
-pub fn temoin(store: &Store, ui: &UiState, typo: &Typography, largeur: f32) -> Option<Temoin> {
-    choisir_le_temoin(&mesurer(store, ui, typo), ui, typo, largeur)
-}
-
-/// **Où le témoin commence** — le bord de la fenêtre sans lui : ce qui se pose à sa gauche
-/// (la ligne de la mise à jour, les onglets) s'arrête là.
-pub fn bord_du_temoin(store: &Store, ui: &UiState, typo: &Typography, largeur: f32) -> f32 {
-    temoin(store, ui, typo, largeur).map_or(largeur, |t| t.bord)
-}
-
 fn choisir_le_temoin(
     onglets: &[Mesure],
     ui: &UiState,
@@ -250,13 +277,6 @@ fn mesurer<'a>(store: &'a Store, ui: &UiState, typo: &Typography) -> Vec<Mesure<
             }
         })
         .collect()
-}
-
-/// **Où la rangée s'arrête** : au bord gauche de la ligne de la mise à jour, sinon à celui du
-/// témoin du partage (`bord`), sinon au bord de la fenêtre — ce qui les couvrait ne se touchait
-/// plus.
-fn fin_de_la_rangee(ui: &UiState, typo: &Typography, bord: f32) -> f32 {
-    super::ligne_de_mise_a_jour::boite(ui, typo, bord).map_or(bord, |[x, ..]| x)
 }
 
 /// La largeur de « … N ».

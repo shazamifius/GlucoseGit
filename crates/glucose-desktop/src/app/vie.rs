@@ -83,6 +83,7 @@ impl GlucoseApp {
             cp.lien.eprouver();
         }
         self.chronique.noter_le_plan(false);
+        self.lancement.reseau.a_pu_revenir();
         // Un processus qui vivait derrière n'a pas vu les versions parues (🐞 189).
         self.reverifier_la_mise_a_jour();
     }

@@ -44,8 +44,8 @@
   {
     "nom": "🐞 198 — la rangée ne lit pas le bord du témoin choisi",
     "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
-    "avant": "    let retraits = retraits(&onglets, ui, typo, bord);",
-    "apres": "    let retraits = retraits(&onglets, ui, typo, bord - 200.0);",
+    "avant": "let retraits = retraits(&onglets, ui, typo, fin);",
+    "apres": "let retraits = retraits(&onglets, ui, typo, fin - 200.0);",
     "cmd": [
       "cargo",
       "test",

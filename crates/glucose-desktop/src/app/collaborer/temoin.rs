@@ -11,6 +11,7 @@ impl GlucoseApp {
     /// changement d'état : le témoin ne retarde jamais.
     pub(super) fn tenir_le_temoin(&mut self) {
         self.suivre_sa_place();
+        self.suivre_le_reseau();
         let attente = self.store.partage.as_ref().map_or(0, |p| p.en_attente());
         let temoin = self
             .lancement

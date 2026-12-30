@@ -33,6 +33,7 @@ mod presentation;
 mod presets;
 mod rangement;
 mod reglages;
+pub mod reseau;
 pub mod reveil;
 mod rideaux;
 pub mod scenario;

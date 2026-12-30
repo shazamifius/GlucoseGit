@@ -94,6 +94,8 @@ impl GlucoseApp {
         if matches!(self.ui.mise_a_jour, Some(Ligne::Injoignable(_))) {
             self.toucher_la_ligne_de_mise_a_jour();
         }
+        // Une vérification manquée au lancement s'est tue (🐞 490) : elle se refait aussi.
+        self.lancement.reseau.a_pu_revenir();
         if let Some(cp) = &self.lancement.agents.partage {
             cp.lien.eprouver();
         }

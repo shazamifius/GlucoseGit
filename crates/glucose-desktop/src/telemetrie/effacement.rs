@@ -6,7 +6,7 @@
 //! que `TELEMETRIE.md` promet que tout est effacé.
 //!
 //! L'identifiant à effacer se retient donc **avant** d'être remplacé, dans un fichier à côté de
-//! l'accord, et la demande se refait à chaque lancement, jusqu'à ce que le serveur y réponde.
+//! l'accord, et la demande se refait à chaque lancement et à chaque retour du réseau, jusqu'à ce que le serveur y réponde.
 //! Une réponse du serveur règle la demande : effacé (`200`), ou un refus qu'aucun nouvel essai
 //! ne changerait (`4xx` : l'identifiant qu'il ne reconnaît pas). Le réseau qui manque, ou un
 //! serveur en panne (`5xx`), la laisse pour la fois suivante.
@@ -106,7 +106,7 @@ fn demander(adresse: &str, installation: &str) -> bool {
         }
         autre => {
             crate::dire!(
-                "[Glucose] journal technique : effacement remis au lancement suivant ({autre:?})"
+                "[Glucose] journal technique : effacement remis au retour du reseau ({autre:?})"
             );
             false
         }

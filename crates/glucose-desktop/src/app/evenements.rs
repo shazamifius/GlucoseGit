@@ -106,6 +106,8 @@ impl GlucoseApp {
             self.relire_le_miroir();
             // Ou d'avoir copié un texte dans une autre application (🐞 445).
             self.voir_si_un_texte_se_colle();
+            // Ou d'un moment sans réseau (🐞 490).
+            self.lancement.reseau.revenir_devant();
             self.sonder();
         }
         // La fenêtre existe chez le bureau : le mode référence retenu s'y pose devant.
@@ -327,6 +329,7 @@ impl GlucoseApp {
         self.suivre_le_systeme();
         // Ce que la veille des mises à jour a trouvé, ou préparé (fiche 48).
         self.suivre_la_mise_a_jour();
+        self.refaire_ce_que_le_reseau_a_manque();
         // Ce que les sélecteurs de fichiers ont rendu (DIAL-2).
         self.suivre_les_fichiers_choisis();
         self.chronique

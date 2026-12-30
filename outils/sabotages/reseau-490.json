@@ -1,0 +1,167 @@
+[
+ {
+  "nom": "RESEAU-490 — une recherche manquée ne se refait pas",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": "            self.verifier(d);\n        }\n    }\n\n    /// **Il touche",
+  "apres": "            let _ = d;\n        }\n    }\n\n    /// **Il touche",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_490"
+  ]
+ },
+ {
+  "nom": "RESEAU-490 — elle se refait à chaque tour, sans fin",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": ".filter(|_| self.derniere.get() < retour)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_490"
+  ]
+ },
+ {
+  "nom": "RESEAU-490 — un échec du réseau ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": "(r.cause == Cause::Reseau).then_some(*d)",
+  "apres": "None",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_490"
+  ]
+ },
+ {
+  "nom": "RESEAU-490 — un échec qu'il n'a pas demandé se dit",
+  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+  "avant": "if cause == cycle::Cause::Reseau && d != cycle::Declencheur::Toucher {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_490"
+  ]
+ },
+ {
+  "nom": "RESEAU-490 — un échec qu'il a demandé se tait",
+  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+  "avant": "if cause == cycle::Cause::Reseau && d != cycle::Declencheur::Toucher {",
+  "apres": "if cause == cycle::Cause::Reseau {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_490"
+  ]
+ },
+ {
+  "nom": "RESEAU-490 — un lien qui tient passe pour un retour",
+  "fichier": "crates/glucose-desktop/src/app/reseau.rs",
+  "avant": "if relie && !self.relie {",
+  "apres": "if relie {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_490"
+  ]
+ },
+ {
+  "nom": "RESEAU-490 — la fenêtre devant compte à chaque fois",
+  "fichier": "crates/glucose-desktop/src/app/reseau.rs",
+  "avant": "t.elapsed() >= ENTRE_DEUX_RETOURS",
+  "apres": "true",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_490"
+  ]
+ },
+ {
+  "nom": "RESEAU-490 — le journal remis ne repart pas",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "if self.remis.reprendre(retour) {",
+  "apres": "if false && self.remis.reprendre(retour) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_490"
+  ]
+ },
+ {
+  "nom": "RESEAU-490 — le journal remis repart à chaque tour",
+  "fichier": "crates/glucose-desktop/src/telemetrie/envoi.rs",
+  "avant": "take_if(|debut| *debut < retour)",
+  "apres": "take_if(|_| retour.elapsed().as_secs() < 3600)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_490"
+  ]
+ },
+ {
+  "nom": "RESEAU-490 — un message prend la place d'un onglet",
+  "fichier": "crates/glucose-desktop/src/ui/ligne_de_mise_a_jour.rs",
+  "avant": " && !coute(p.boite[0])",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_490"
+  ]
+ },
+ {
+  "nom": "RESEAU-490 — une version à installer disparaît faute de place",
+  "fichier": "crates/glucose-desktop/src/ui/ligne_de_mise_a_jour.rs",
+  "avant": "                \"↑\".into(),",
+  "apres": "                String::new(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_490"
+  ]
+ }
+]
