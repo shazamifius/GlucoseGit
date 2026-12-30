@@ -33,6 +33,7 @@ pub(crate) mod choix_retenu;
 pub mod close;
 pub mod commands;
 pub mod copies;
+mod deplace;
 pub mod disque;
 pub(crate) mod documents;
 pub mod ecriture;

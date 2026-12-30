@@ -496,6 +496,9 @@ fn plein_278_le_temoin_le_dit_tant_que_cela_dure() {
 mod abri_278_tests;
 #[path = "chute_286_tests.rs"]
 mod chute_286_tests;
+#[cfg(unix)]
+#[path = "corbeille_455_tests.rs"]
+mod corbeille_455_tests;
 #[path = "quitter_280_tests.rs"]
 mod quitter_280_tests;
 #[cfg(unix)]

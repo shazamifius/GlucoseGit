@@ -458,7 +458,7 @@
   {
     "nom": "Le nom pris pendant la chute ne se dit pas",
     "fichier": "crates/glucose-desktop/src/persist/scribe/chute.rs",
-    "avant": "        self.pris.store(pris, Ordering::Release);\n",
+    "avant": "        self.nom.pris.store(pris, Ordering::Release);\n",
     "apres": "",
     "cmd": [
       "bash",

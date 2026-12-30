@@ -120,9 +120,15 @@ impl GlucoseApp {
                 .iter()
                 .map(|d| dire_l_absent(d, self.ui.documents_ranges)),
         );
+        dit.extend(attentes.illisibles.iter().map(|i| {
+            let phrase = super::commands::en_phrase(&i.dire(self.ui.documents_ranges));
+            phrase.trim_start().to_string()
+        }));
         // Au lancement, rien n'était ouvert : le document rouvert ne s'écrit pas sur place, ou
         // il était abîmé — c'est une alerte sur ses données (🐞 100 ; fiche 328).
-        let alerte = self.disque.intouchable.is_some() || self.disque.abime != Abime::Intact;
+        let alerte = self.disque.intouchable.is_some()
+            || self.disque.abime != Abime::Intact
+            || !attentes.illisibles.is_empty();
         self.dire_la_reprise(&dit, alerte);
         // Les copies de secours dont le délai est passé (fiche 455).
         self.relire_les_copies();
@@ -257,6 +263,8 @@ struct Attentes {
     autres_brouillons: usize,
     /// Les textes en cours dont le document est introuvable (FRAPPE-1).
     orphelines: Vec<(PathBuf, Saisie)>,
+    /// Ceux qui ne se lisent plus, mis de côté (🐞 454).
+    illisibles: Vec<super::frappe::illisible::Illisible>,
     /// Les documents introuvables dont l'abri garde ce que leur disque avait refusé (🐞 278).
     absents: Vec<PathBuf>,
     /// **Les brouillons qu'un autre Glucose tient encore** (LIBERE-1) — au téléphone, le
@@ -286,7 +294,7 @@ fn ce_qui_attend(dossier: &Path) -> Attentes {
     let mut brouillons: Vec<(SystemTime, PathBuf)> = Vec::new();
     let mut documents: Vec<(SystemTime, PathBuf)> = Vec::new();
     let (mut orphelines, mut tenus, mut octets) = (Vec::new(), Vec::new(), 0u64);
-    let mut absents = Vec::new();
+    let (mut illisibles, mut absents) = (Vec::new(), Vec::new());
     let entrees = std::fs::read_dir(dossier).into_iter().flatten().flatten();
     for p in entrees.map(|e| e.path()) {
         let Ok(meta) = std::fs::metadata(&p) else {
@@ -306,6 +314,7 @@ fn ce_qui_attend(dossier: &Path) -> Attentes {
             match super::frappe::ce_qu_attend_une_saisie(&p, dossier) {
                 Attente::Document(d) => documents.push((date, d)),
                 Attente::Orpheline(s) => orphelines.push((p, s)),
+                Attente::Illisible(i) => illisibles.push(i),
                 Attente::Rien => {}
             }
         } else if extension == Some("attente") {
@@ -334,6 +343,7 @@ fn ce_qui_attend(dossier: &Path) -> Attentes {
         premier,
         autres_brouillons,
         orphelines,
+        illisibles,
         absents,
         tenus,
         octets,

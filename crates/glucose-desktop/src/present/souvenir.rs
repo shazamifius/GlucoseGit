@@ -45,38 +45,7 @@ use std::path::{Path, PathBuf};
 /// Le nom du fichier, dans le dossier de l'application.
 pub const FICHIER: &str = "carte.txt";
 
-/// **Le dossier où l'application garde ce qu'elle a appris de la machine.**
-///
-/// Pur : les variables d'environnement lui sont données, pour que le choix se teste sans
-/// toucher à celles du processus — `cargo test` lance seize fils à la fois, et une variable
-/// modifiée par l'un se lit dans tous les autres.
-///
-/// Dans l'ordre : le dossier local des applications de Windows, le dossier d'état que la
-/// norme XDG prévoit sous Linux, le dossier personnel, et en dernier recours le répertoire
-/// temporaire — où le souvenir peut s'effacer, ce qui ne coûte qu'un réapprentissage.
-pub fn dossier_depuis(
-    appdata_local: Option<PathBuf>,
-    etat_xdg: Option<PathBuf>,
-    personnel: Option<PathBuf>,
-    temporaire: PathBuf,
-) -> PathBuf {
-    appdata_local
-        .map(|d| d.join("Glucose"))
-        .or_else(|| etat_xdg.map(|d| d.join("glucose")))
-        .or_else(|| personnel.map(|d| d.join(".local").join("state").join("glucose")))
-        .unwrap_or_else(|| temporaire.join("glucose"))
-}
-
-/// Le dossier de l'application sur cette machine.
-pub fn dossier() -> PathBuf {
-    let var = |nom: &str| std::env::var_os(nom).map(PathBuf::from);
-    dossier_depuis(
-        var("LOCALAPPDATA"),
-        var("XDG_STATE_HOME"),
-        var("HOME"),
-        std::env::temp_dir(),
-    )
-}
+pub use crate::chemins::dossier_d_etat as dossier;
 
 /// Le fichier du souvenir sur cette machine.
 pub fn chemin() -> PathBuf {
@@ -118,35 +87,6 @@ mod tests {
             lire(&chemin),
             None,
             "un contenu inconnu n'est pas un souvenir"
-        );
-    }
-
-    #[test]
-    fn test_le_dossier_suit_la_plateforme_puis_se_replie() {
-        let t = PathBuf::from("T");
-        assert_eq!(
-            dossier_depuis(
-                Some("L".into()),
-                Some("X".into()),
-                Some("H".into()),
-                t.clone()
-            ),
-            PathBuf::from("L").join("Glucose")
-        );
-        assert_eq!(
-            dossier_depuis(None, Some("X".into()), Some("H".into()), t.clone()),
-            PathBuf::from("X").join("glucose")
-        );
-        assert_eq!(
-            dossier_depuis(None, None, Some("H".into()), t.clone()),
-            PathBuf::from("H")
-                .join(".local")
-                .join("state")
-                .join("glucose")
-        );
-        assert_eq!(
-            dossier_depuis(None, None, None, t.clone()),
-            t.join("glucose")
         );
     }
 }

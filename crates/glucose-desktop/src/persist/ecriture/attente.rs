@@ -7,15 +7,20 @@
 
 use super::Ecriture;
 use crate::app::GlucoseApp;
+use crate::persist::frappe::illisible::Illisible;
 use crate::persist::objets::{Objets, Source};
 use crate::persist::recuperation;
 use crate::persist::scribe::abri::{chemin_des_textes, images_a_l_abri, lire_les_textes, Textes};
 use crate::persist::scribe::{chemin_de_saisie, Octets, Ordre};
 use glucose_core::persist::histoire::{self, nature, Ouvert};
 use std::fs::File;
-use std::io::{BufReader, Read, Seek, SeekFrom};
+use std::io::{BufReader, ErrorKind, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+const SEUL_CE_POSTE: &str =
+    "ce disque ne sait pas prévenir un autre ordinateur que tu y écris : n'ouvre pas ce \
+     document à deux endroits à la fois";
 
 /// Ce que l'abri a rendu au document qui s'ouvre.
 #[derive(Default)]
@@ -25,13 +30,22 @@ pub struct Rendu {
     range: Option<PathBuf>,
     /// La fin interrompue du fichier, mise de côté pour écrire à sa place.
     fin: Option<PathBuf>,
+    /// La frappe qui attendait, et ne se lit pas (🐞 454).
+    illisible: Option<Illisible>,
 }
 
 /// **Rend les textes qui attendaient.** Une erreur : le disque refuse encore.
 fn rendre(document: &Path, saisies: &Path) -> Result<Rendu, String> {
     let abri = chemin_des_textes(&chemin_de_saisie(saisies, document));
-    let Ok(octets) = std::fs::read(&abri) else {
-        return Ok(Rendu::default());
+    let octets = match std::fs::read(&abri) {
+        Ok(octets) => octets,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Rendu::default()),
+        // Continué sans eux, le document ne pourrait plus jamais les reprendre (🐞 454).
+        Err(e) => {
+            return Err(format!(
+                "ce que le disque avait refusé ne se relit pas ({e})"
+            ))
+        }
     };
     let mut lu = BufReader::new(File::open(document).map_err(|e| e.to_string())?);
     let ouvert = histoire::ouvrir(&mut lu).map_err(|e| e.to_string())?;
@@ -48,12 +62,13 @@ fn rendre(document: &Path, saisies: &Path) -> Result<Rendu, String> {
         });
     };
     let changements = ordres.iter().filter(|o| est_un_geste(o)).count();
-    let (mut fin, mut tout) = (None, true);
+    let (mut fin, mut illisible, mut tout) = (None, None, true);
     if !ordres.is_empty() {
         let objets = Arc::new(Objets::default());
         let ici = document.to_path_buf();
-        let (e, _) = Ecriture::reprendre(&ouvert, ici, &objets, (saisies, false))?;
+        let (mut e, _) = Ecriture::reprendre(&ouvert, ici, &objets, (saisies, false))?;
         fin = e.mise_de_cote().map(Path::to_path_buf);
+        illisible = e.frappe_illisible.take();
         for ordre in ordres {
             e.scribe.envoyer(ordre);
         }
@@ -69,6 +84,7 @@ fn rendre(document: &Path, saisies: &Path) -> Result<Rendu, String> {
         changements,
         range: None,
         fin,
+        illisible,
     })
 }
 
@@ -184,6 +200,7 @@ impl GlucoseApp {
             changements,
             range,
             fin,
+            illisible,
         } = std::mem::take(&mut self.disque.rendu);
         match changements {
             0 => {}
@@ -196,7 +213,12 @@ impl GlucoseApp {
                 recuperation::dans(&fin, self.ui.documents_ranges)
             );
         }
-        let alerte = range.is_some();
+        let ecriture = self.disque.ecriture.as_mut();
+        let illisible = illisible.or_else(|| ecriture?.frappe_illisible.take());
+        let alerte = range.is_some() || illisible.is_some();
+        if let Some(i) = illisible {
+            message += &format!(" — {}", i.dire(self.ui.documents_ranges));
+        }
         if let Some(range) = range {
             message += &format!(
                 " — des changements que le disque avait refusés ne peuvent plus le suivre : il a continué sans eux. Ils \
@@ -204,6 +226,21 @@ impl GlucoseApp {
                 recuperation::dans(&range, self.ui.documents_ranges)
             );
         }
+        if self.seul_ce_poste_le_sait() {
+            message += &format!(" — {SEUL_CE_POSTE}");
+        }
         (message, alerte)
+    }
+
+    /// Le disque du document ne connaît pas les verrous : un autre ordinateur l'ouvrirait sans rien savoir (🐞 453).
+    fn seul_ce_poste_le_sait(&self) -> bool {
+        (self.disque.ecriture.as_ref()).is_some_and(|e| e.verrou_d_ici_seulement())
+    }
+
+    /// Dit la même chose quand il vient d'être enregistré à cette place-là.
+    pub(crate) fn dire_que_seul_ce_poste_le_sait(&mut self) {
+        if self.seul_ce_poste_le_sait() {
+            self.ui.ajouter_au_toast(SEUL_CE_POSTE);
+        }
     }
 }

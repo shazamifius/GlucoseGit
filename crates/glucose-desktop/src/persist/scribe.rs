@@ -144,8 +144,8 @@ pub struct Scribe {
     /// Combien d'écritures le disque a refusées et n'a pas encore reprises ([`refus`]), et si un autre les a ([`abri`]).
     attente: Arc<AtomicUsize>,
     a_l_abri: Arc<AtomicBool>,
-    /// Un autre programme a pris le nom de ce fichier ([`remplace`]).
-    pris: Arc<AtomicBool>,
+    /// Ce que devient le nom de ce fichier ([`remplace`]).
+    nom: Arc<remplace::Nom>,
     /// Un changement ne s'écrit pas, et ce n'est pas le disque ([`chute`]).
     tombe: Arc<AtomicBool>,
     numero: remplace::Numero,
@@ -170,7 +170,7 @@ impl Scribe {
         let erreur = Arc::new(Mutex::new(None));
         let attente = Arc::new(AtomicUsize::new(0));
         let a_l_abri = Arc::new(AtomicBool::new(true));
-        let (pris, tombe) = (Arc::clone(&plume.pris), Arc::clone(&plume.tombe));
+        let (nom, tombe) = (Arc::clone(&plume.nom), Arc::clone(&plume.tombe));
         plume.noter_son_numero();
         let numero = Arc::clone(&plume.numero);
         let (e, a, b) = (
@@ -192,7 +192,7 @@ impl Scribe {
             instantane_du,
             attente,
             a_l_abri,
-            pris,
+            nom,
             tombe,
             numero,
         })
@@ -206,11 +206,6 @@ impl Scribe {
     /// **Combien d'écritures attendent le disque** : rien n'est tout à fait enregistré tant qu'il y en a (🐞 278).
     pub fn en_attente(&self) -> usize {
         self.attente.load(Ordering::Acquire)
-    }
-
-    /// Un autre programme a-t-il remplacé ou effacé le fichier où l'on écrit ? ([`remplace`])
-    pub fn son_nom_est_pris(&self) -> bool {
-        self.pris.load(Ordering::Acquire)
     }
 
     /// Un changement fait-il tomber Glucose à chaque essai ? Ce fichier n'en prendra plus d'autre ([`chute`]).
@@ -381,7 +376,7 @@ struct Plume {
     abri: abri::Abri,
     /// Quelque chose de nous s'est écrit ici depuis l'ouverture : regarder ne fait rien craindre ([`remplace`]).
     ecrit: bool,
-    pris: Arc<AtomicBool>,
+    nom: Arc<remplace::Nom>,
     tombe: Arc<AtomicBool>,
     numero: remplace::Numero,
 }
@@ -458,7 +453,7 @@ impl Plume {
             poussee_ratee: false,
             abri: abri::Abri::default(),
             ecrit: false,
-            pris: Arc::default(),
+            nom: Arc::default(),
             tombe: Arc::default(),
             numero: Arc::default(),
         })

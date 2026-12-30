@@ -109,6 +109,7 @@ impl GlucoseApp {
     /// **Enregistre, puis ce qui suit** : tout de suite s'il a un chemin ; sinon, le sélecteur
     /// demande où, et la suite attend son choix (DIAL-2).
     pub(crate) fn enregistrer_puis(&mut self, puis: super::close::Puis) {
+        self.retrouver_sa_place();
         // Un document qui ne s'écrit pas sur place n'a pas de chemin où enregistrer (🐞 100), ni celui dont un autre
         // programme a pris le nom (🐞 281), ni celui où un changement ne s'écrit pas (🐞 286).
         let sur_place = self.project_path.clone();
@@ -160,6 +161,7 @@ impl GlucoseApp {
 
     fn enregistrer_a(&mut self, path: PathBuf, ecraser: bool) -> Option<PathBuf> {
         let mut quitte = None;
+        let neuf = self.project_path.as_ref() != Some(&path);
         let message = match self.try_save(&path, ecraser, &mut quitte) {
             Ok(report) => {
                 self.retenir_le_document(&path);
@@ -177,6 +179,9 @@ impl GlucoseApp {
             }
         };
         self.ui.show_toast(message);
+        if neuf {
+            self.dire_que_seul_ce_poste_le_sait();
+        }
         // Ctrl+S pose un jalon : la Time Machine ouverte le montre aussitôt.
         if self.dock_manager.is_open(crate::dock::TabId::Temps) {
             self.lire_l_histoire();
@@ -216,9 +221,8 @@ impl GlucoseApp {
         }
         let instant = now_millis();
         let ancien = self.disque.ecriture.as_ref().map(|e| e.chemin.clone());
-        // Effacé par un autre, il peut reprendre son nom : rien n'y est, et c'est notre version qui s'y pose (🐞 281).
-        let efface = self.son_nom_est_pris() && !path.exists();
-        match (self.disque.ecriture.as_ref()).map(|e| e.chemin == path && !efface) {
+        // Effacé, déplacé, jeté : rien n'est plus à ce nom, et c'est notre version qui s'y pose (🐞 281, 455).
+        match (self.disque.ecriture.as_ref()).map(|e| e.chemin == path && path.exists()) {
             Some(true) => {}
             Some(false) => {
                 // Ce qui attend s'écrit d'abord dans l'ancien fichier : la copie l'emporte.

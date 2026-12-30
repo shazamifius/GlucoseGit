@@ -102,7 +102,8 @@ fn dessiner_le_temoin(
         | Synchro::Regarde
         | Synchro::Coupee(_)
         | Synchro::PasEcrit(..)
-        | Synchro::Remplace => (theme.danger, false),
+        | Synchro::Remplace
+        | Synchro::Parti => (theme.danger, false),
     };
     let (s, y, h) = (ui.scale(), ui.topbar_height(), ui.tabs_height());
     let corps = onglets::CORPS * s;
@@ -149,6 +150,7 @@ pub(crate) fn mots_du_temoin(synchro: Synchro) -> [String; 2] {
         ],
         Synchro::Dehors => ["hors du partage".into(), "hors".into()],
         Synchro::Remplace => pareils("pas enregistré"),
+        Synchro::Parti => ["n'est plus à sa place".into(), "déplacé".into()],
         Synchro::PasEcrit(n, _) => [
             format!("pas enregistré · {n} en attente"),
             "pas enregistré".into(),
@@ -175,6 +177,9 @@ pub(crate) fn phrase_du_temoin(synchro: Synchro, ailleurs: &str) -> String {
             "Pas enregistré : un autre programme a remplacé ou effacé ce fichier, une synchronisation peut-être. Ta version \
              n'est plus qu'ici : enregistre-la ailleurs ({ailleurs})."
         ),
+        Synchro::Parti => "Ce document n'est plus à sa place : il a été déplacé, ou mis à la corbeille. Glucose l'écrit là où il \
+             est maintenant ; une corbeille vidée l'emporterait. « Enregistrer » le remet à sa place."
+            .into(),
         Synchro::PasEcrit(_, abri) => {
             let ou = match abri {
                 true => "est à l'abri dans le dossier de Glucose, et s'écrira dès qu'il acceptera, même après une relance",

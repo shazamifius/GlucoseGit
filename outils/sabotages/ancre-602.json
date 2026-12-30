@@ -182,7 +182,7 @@
  {
   "nom": "602 — le message part au premier geste",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "        self.vie == Vie::JusquAuGeste && !self.revenir &&",
+  "avant": "        self.vie == Vie::JusquAuGeste && self.bouton.is_none() &&",
   "apres": "        self.vie == Vie::JusquAuGeste &&",
   "cmd": [
    "cargo",
@@ -212,7 +212,7 @@
  {
   "nom": "602 — le message reste quand la main écrit",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "        self.current_toast.take_if(|t| t.revenir);\n    }\n\n    /// Le bouton",
+  "avant": "        self.current_toast\n            .take_if(|t| t.bouton == Some(Bouton::Revenir));\n    }\n\n    /// Le bouton",
   "apres": "    }\n\n    /// Le bouton",
   "cmd": [
    "cargo",
@@ -302,8 +302,8 @@
  {
   "nom": "602 — le bouton reste sur un autre tableau",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "t.revenir && !la",
-  "apres": "t.revenir && !la && false",
+  "avant": "t.bouton == Some(Bouton::Revenir) && !la",
+  "apres": "t.bouton == Some(Bouton::Revenir) && !la && false",
   "cmd": [
    "cargo",
    "test",

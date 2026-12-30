@@ -10,6 +10,7 @@ impl GlucoseApp {
     /// fermait la fenêtre la garde ouverte (SAVE-3).
     pub fn fermer_le_document(&mut self) -> bool {
         self.terminer_les_gestes_en_cours();
+        self.retrouver_sa_place();
         self.consigner();
         // Le dernier numéro que le fichier contient, lu avant que rien d'autre ne s'applique : une
         // borne, jamais plus haut (REVENIR-2). Mes gestes en attente sont dans le fichier, et le

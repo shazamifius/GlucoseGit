@@ -363,8 +363,8 @@
   {
     "nom": "Ce qui ne peut plus suivre se range sans un mot",
     "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
-    "avant": "        let alerte = range.is_some();\n",
-    "apres": "        let alerte = range.is_some();\n        let range = range.filter(|_| false);\n",
+    "avant": "        let alerte = range.is_some() ||",
+    "apres": "        let range = range.filter(|_| false);\n        let alerte = range.is_some() ||",
     "cmd": [
       "bash",
       "outils/borne.sh",

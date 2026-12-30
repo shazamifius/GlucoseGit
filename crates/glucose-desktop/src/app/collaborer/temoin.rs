@@ -2,6 +2,7 @@
 
 use crate::agents::publique::lien::EtatDuLien;
 use crate::app::GlucoseApp;
+use crate::ui::toast::{Bouton, Toast};
 use crate::ui::Synchro;
 
 impl GlucoseApp {
@@ -9,6 +10,7 @@ impl GlucoseApp {
     /// rangée des onglets ; elle se redessine quand il change. Le fil réveille la boucle à chaque
     /// changement d'état : le témoin ne retarde jamais.
     pub(super) fn tenir_le_temoin(&mut self) {
+        self.suivre_sa_place();
         let attente = self.store.partage.as_ref().map_or(0, |p| p.en_attente());
         let temoin = self
             .lancement
@@ -38,16 +40,38 @@ impl GlucoseApp {
             _ if refuse > 0 && temoin != Some(Synchro::Regarde) => {
                 Some(Synchro::PasEcrit(refuse, abri))
             }
+            _ if self.il_est_parti() && temoin != Some(Synchro::Regarde) => Some(Synchro::Parti),
             autre => autre,
         };
         if temoin != self.ui.synchro {
             let refusait = matches!(self.ui.synchro, Some(Synchro::PasEcrit(..)));
+            self.dire_s_il_est_parti(temoin);
             self.ui.synchro = temoin;
             // Le disque accepte de nouveau : la Time Machine ouverte retrouve son histoire (🐞 290).
             if refusait && refuse == 0 {
                 self.suivre_le_document();
             }
             self.sonder();
+        }
+    }
+
+    /// Un travail sans nom n'a pas de place où le remettre : son fichier est à Glucose.
+    fn il_est_parti(&self) -> bool {
+        (self.disque.ecriture.as_ref()).is_some_and(|e| !e.brouillon && e.il_est_parti())
+    }
+
+    /// **Déplacé, ou à la corbeille : dit une fois**, avec de quoi le remettre (🐞 455). Revenu à sa place, ou enregistré
+    /// ailleurs, le bouton n'a plus rien à remettre : son message part.
+    fn dire_s_il_est_parti(&mut self, temoin: Option<Synchro>) {
+        if temoin == Some(Synchro::Parti) {
+            self.ui.current_toast = Some(Toast::a_remettre(format!(
+                "« {} » n'est plus à sa place : il a été déplacé, ou mis à la corbeille. Glucose l'écrit là où il est \
+                 maintenant ; si la corbeille se vide, tout est perdu.",
+                self.document_label()
+            )));
+        } else if self.ui.synchro == Some(Synchro::Parti) {
+            let remettre = Some(Bouton::Remettre);
+            self.ui.current_toast.take_if(|t| t.bouton == remettre);
         }
     }
 

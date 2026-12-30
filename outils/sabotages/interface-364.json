@@ -32,8 +32,8 @@
  {
   "nom": "INTERFACE-364 — un message qui passe tombe au toucher d'à côté",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "if !sur_lui && !sur_revenir && !t.tombe_au_geste() {",
-  "apres": "if false && !sur_lui && !sur_revenir && !t.tombe_au_geste() {",
+  "avant": "if !sur_lui && !sur_bouton && !t.tombe_au_geste() {",
+  "apres": "if false && !sur_lui && !sur_bouton && !t.tombe_au_geste() {",
   "cmd": [
    "cargo",
    "test",

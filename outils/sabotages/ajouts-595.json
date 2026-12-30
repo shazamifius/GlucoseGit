@@ -58,8 +58,8 @@
  {
   "nom": "REVENIR-1 — l’appui sur le bouton ferme seulement",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "            (true, _) => Trouve::Revenir,",
-  "apres": "            (true, false) => Trouve::Revenir,",
+  "avant": "            (Some(b), _) => Trouve::Bouton(b),",
+  "apres": "            (Some(b), false) => Trouve::Bouton(b),",
   "cmd": [
    "cargo",
    "test",

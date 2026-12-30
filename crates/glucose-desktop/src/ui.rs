@@ -71,6 +71,8 @@ pub enum Synchro {
     PasEcrit(usize, bool),
     /// **Un autre programme a remplacé ou effacé le fichier** (🐞 281) : ce qu'on fait n'est plus sous ce nom.
     Remplace,
+    /// **Le fichier n'est plus à sa place** (🐞 455), déplacé ou à la corbeille : on y écrit encore, et la vider perd tout.
+    Parti,
 }
 
 /// **COUDE-1 — le coude qu'un clic droit vise** : la flèche, son rang, et l'itinéraire à figer en

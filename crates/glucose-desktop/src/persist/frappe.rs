@@ -7,8 +7,10 @@
 //! ([`glucose_core::persist::histoire::saisie`]) ; rouvrir le document le rend, par le même
 //! chemin qu'une saisie validée — un geste, que `Ctrl+Z` retire.
 
+pub(super) mod illisible;
+
 use crate::app::GlucoseApp;
-use glucose_core::persist::histoire::{saisie, Saisie};
+use glucose_core::persist::histoire::Saisie;
 use glucose_core::types::{Annotation, Project};
 use std::path::{Path, PathBuf};
 
@@ -132,6 +134,8 @@ pub(super) enum Attente {
     /// Son document est introuvable — renommé, effacé, sur une clé retirée — : son texte
     /// revient ailleurs, et le fichier se range.
     Orpheline(Saisie),
+    /// Elle ne se lit pas : de côté, et à dire (🐞 454).
+    Illisible(illisible::Illisible),
     /// Rien d'ici : un brouillon se rouvre de lui-même, et un document tenu par une autre
     /// fenêtre y est en train d'être tapé.
     Rien,
@@ -145,9 +149,10 @@ pub(super) enum Attente {
 /// de frappe disparaissaient (FRAPPE-1). Une saisie qui ne se relit plus ne s'efface pas non
 /// plus : elle rejoint ce qui a été mis de côté.
 pub(super) fn ce_qu_attend_une_saisie(fichier: &Path, brouillons: &Path) -> Attente {
-    let Some((_, s)) = std::fs::read(fichier).ok().and_then(|o| saisie::lire(&o)) else {
-        let _ = super::recuperation::ranger(fichier, brouillons);
-        return Attente::Rien;
+    let s = match illisible::relire(fichier, brouillons) {
+        Ok(Some((_, s))) => s,
+        Ok(None) => return Attente::Rien,
+        Err(i) => return Attente::Illisible(i),
     };
     let d = PathBuf::from(&s.document);
     if !d.is_file() {

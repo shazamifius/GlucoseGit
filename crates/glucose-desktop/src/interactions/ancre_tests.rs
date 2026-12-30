@@ -196,7 +196,12 @@ fn revenir_602_il_reste_tant_que_la_main_n_ecrit_pas() {
     assert!(!app.s_applique(Commande::DefaireLeRangement));
     ranger(&mut app);
     app.consigner();
-    let offert = |app: &GlucoseApp| app.ui.current_toast.as_ref().is_some_and(|t| t.revenir);
+    let offert = |app: &GlucoseApp| {
+        app.ui
+            .current_toast
+            .as_ref()
+            .is_some_and(|t| t.bouton.is_some())
+    };
     (app.ui.current_toast.as_ref().expect("dit")).montrer();
     app.mouse_pos = (30.0, 500.0);
     app.handle_mouse_down(winit::event::MouseButton::Left, ECRAN.0, ECRAN.1);
@@ -235,7 +240,7 @@ fn revenir_602_un_rangement_sans_fil_le_garde() {
     assert!(boite(&app, "loin").left < 60_000.0, "il s'est rapproché");
     app.consigner();
     let toast = app.ui.current_toast.as_ref().expect("dit");
-    assert!(toast.revenir, "{}", toast.message);
+    assert!(toast.bouton.is_some(), "{}", toast.message);
     assert!(!toast.message.contains("fil"), "{}", toast.message);
 }
 

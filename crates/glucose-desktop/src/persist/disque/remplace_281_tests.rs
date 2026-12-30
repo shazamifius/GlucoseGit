@@ -140,16 +140,18 @@ fn remplace_281_au_telephone_elle_se_range() {
     relu(&d, &chemin, &["leur"], "la leur, intacte");
 }
 
-/// `Ctrl+S` sur un fichier effacé, sans geste neuf : il ne ment pas.
+/// `Ctrl+S` sur un fichier effacé, sans geste neuf : il ne ment pas, le fichier est de nouveau là, entier (🐞 455).
 #[test]
 fn remplace_281_ctrl_s_sur_un_fichier_efface_ne_ment_pas() {
-    let (mut app, _, chemin) = nomme("petit-281-ctrl-s");
+    let (mut app, d, chemin) = nomme("petit-281-ctrl-s");
     assert!(app.fermer_le_document());
     app.open_from(chemin.clone());
     std::fs::remove_file(&chemin).unwrap();
     app.save_to(chemin.clone());
     let dit = app.ui.current_toast.as_ref().map(|t| t.message.clone());
-    assert!(dit.unwrap_or_default().contains("remplacé ou effacé"));
+    assert!(dit.unwrap_or_default().contains("enregistré"));
+    assert!(app.fermer_le_document());
+    relu(&d, &chemin, &["avant"], "entier");
 }
 
 /// **Regarder n'alarme personne** : ouvert ici, continué sur un autre appareil, il se ferme sans un mot et sans copie.

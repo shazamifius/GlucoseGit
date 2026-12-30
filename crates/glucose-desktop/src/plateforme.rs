@@ -52,6 +52,7 @@ pub mod identite;
 mod image_collee;
 pub mod installation;
 pub mod journal;
+pub mod lieu;
 #[cfg(not(windows))]
 mod mandataire;
 pub mod marges;

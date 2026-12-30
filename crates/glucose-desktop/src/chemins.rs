@@ -19,6 +19,39 @@ pub fn dossier_hors_lancement() -> PathBuf {
     ici.join(nom)
 }
 
+/// **Le dossier où l'application garde ce qui est à cette machine** : ce qu'elle en a appris, et ses verrous.
+///
+/// Pur : les variables d'environnement lui sont données, pour que le choix se teste sans
+/// toucher à celles du processus — `cargo test` lance seize fils à la fois, et une variable
+/// modifiée par l'un se lit dans tous les autres.
+///
+/// Dans l'ordre : le dossier local des applications de Windows, le dossier d'état que la
+/// norme XDG prévoit sous Linux, le dossier personnel, et en dernier recours le répertoire
+/// temporaire — où ce qu'il porte peut s'effacer.
+pub fn dossier_depuis(
+    appdata_local: Option<PathBuf>,
+    etat_xdg: Option<PathBuf>,
+    personnel: Option<PathBuf>,
+    temporaire: PathBuf,
+) -> PathBuf {
+    appdata_local
+        .map(|d| d.join("Glucose"))
+        .or_else(|| etat_xdg.map(|d| d.join("glucose")))
+        .or_else(|| personnel.map(|d| d.join(".local").join("state").join("glucose")))
+        .unwrap_or_else(|| temporaire.join("glucose"))
+}
+
+/// Le dossier de l'application sur cette machine.
+pub fn dossier_d_etat() -> PathBuf {
+    let var = |nom: &str| std::env::var_os(nom).map(PathBuf::from);
+    dossier_depuis(
+        var("LOCALAPPDATA"),
+        var("XDG_STATE_HOME"),
+        var("HOME"),
+        std::env::temp_dir(),
+    )
+}
+
 /// Le nom d'un document qui n'a pas encore de fichier : celui du lancement, et celui de `Ctrl+N`.
 pub const NOM_D_UN_DOCUMENT_NEUF: &str = "Glucose Native";
 
@@ -109,4 +142,38 @@ pub fn nom_d_une_video_recue(cle: &str) -> String {
 /// **Le nom de fichier d'une vignette**, pour le chemin de son document.
 pub fn nom_d_une_vignette(document: &str) -> String {
     format!("{:016x}.png", empreinte(document))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_le_dossier_suit_la_plateforme_puis_se_replie() {
+        let t = PathBuf::from("T");
+        assert_eq!(
+            dossier_depuis(
+                Some("L".into()),
+                Some("X".into()),
+                Some("H".into()),
+                t.clone()
+            ),
+            PathBuf::from("L").join("Glucose")
+        );
+        assert_eq!(
+            dossier_depuis(None, Some("X".into()), Some("H".into()), t.clone()),
+            PathBuf::from("X").join("glucose")
+        );
+        assert_eq!(
+            dossier_depuis(None, None, Some("H".into()), t.clone()),
+            PathBuf::from("H")
+                .join(".local")
+                .join("state")
+                .join("glucose")
+        );
+        assert_eq!(
+            dossier_depuis(None, None, None, t.clone()),
+            t.join("glucose")
+        );
+    }
 }

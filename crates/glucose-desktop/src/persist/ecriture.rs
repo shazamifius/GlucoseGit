@@ -48,6 +48,7 @@ mod retenue;
 mod sceller;
 pub mod trace;
 
+use super::frappe::illisible::{relire, Illisible};
 use super::objets::Objets;
 use super::scribe::{chemin_de_saisie, Depart, Ordre, Scribe};
 use glucose_core::miroir_disque::{reste_dehors, tableaux_du_disque};
@@ -106,6 +107,8 @@ pub struct Ecriture {
     /// De quoi reconnaître ce document, et jusqu'où il va ([`trace`]).
     trace: trace::Trace,
     tenu: Option<fichier::Tenu>,
+    /// La frappe trouvée à l'ouverture, qui ne se lit pas : à dire (🐞 454).
+    pub frappe_illisible: Option<Illisible>,
 }
 
 impl Ecriture {
@@ -136,17 +139,9 @@ impl Ecriture {
             reparer_seul,
         };
         let fichier = chemin_de_saisie(saisies, &chemin);
-        let lue = match std::fs::read(&fichier)
-            .ok()
-            .map(|o| histoire::saisie::lire(&o))
-        {
-            Some(None) => {
-                // Illisible : rien à rendre, mais rien ne s'efface sans avoir été rangé
-                // (FRAPPE-1).
-                let _ = super::recuperation::ranger(&fichier, saisies);
-                None
-            }
-            autre => autre.flatten(),
+        let (lue, illisible) = match relire(&fichier, saisies) {
+            Ok(lue) => (lue, None),
+            Err(illisible) => (None, Some(illisible)),
         };
         let mut e = Self::avec(
             Scribe::commencer(depart, Arc::clone(objets))?,
@@ -154,6 +149,7 @@ impl Ecriture {
             false,
             trace::Trace::de(ouvert),
         );
+        e.frappe_illisible = illisible;
         e.gestes = ouvert.gestes.len();
         e.dernier_jalon = ouvert.jalons.last().map(|(apres, _)| *apres);
         e.declares = ouvert.auteurs.keys().copied().collect();
@@ -220,6 +216,7 @@ impl Ecriture {
             origines_ecrites: HashSet::new(),
             trace,
             tenu,
+            frappe_illisible: None,
         }
     }
 
@@ -468,11 +465,6 @@ impl Ecriture {
         self.chemin = vers;
         self.brouillon = false;
         Ok(ancien)
-    }
-
-    /// Un autre programme a-t-il remplacé ou effacé ce fichier ? (🐞 281)
-    pub fn son_nom_est_pris(&self) -> bool {
-        self.scribe.son_nom_est_pris()
     }
 
     /// Un changement fait-il tomber Glucose à chaque essai ? (🐞 286)

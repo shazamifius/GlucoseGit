@@ -67,7 +67,8 @@ pub fn mettre_de_cote(
 
 /// **Range un fichier parmi ce qui a été mis de côté** — une saisie qui ne peut plus être
 /// rendue là où elle attendait, ou qui ne se relit plus —, sous un nom neuf. Il est copié entier
-/// et poussé sur le disque avant que l'original ne parte : jamais effacé sans avoir été rangé.
+/// et poussé sur le disque avant que l'original ne parte : jamais effacé sans avoir été rangé. Un fichier que le disque ne
+/// sait plus lire ne se copie pas ; il se déplace, tel quel (🐞 454).
 pub fn ranger(fichier: &Path, brouillons: &Path) -> std::io::Result<PathBuf> {
     let dossier = brouillons.join(DOSSIER);
     std::fs::create_dir_all(&dossier)?;
@@ -75,8 +76,10 @@ pub fn ranger(fichier: &Path, brouillons: &Path) -> std::io::Result<PathBuf> {
         .file_name()
         .map_or_else(|| "fichier".into(), |n| n.to_string_lossy());
     let chemin = dossier.join(format!("{}-{nom}", super::now_millis()));
-    super::atomic::copier_d_un_bloc(fichier, &chemin)?;
-    std::fs::remove_file(fichier)?;
+    match super::atomic::copier_d_un_bloc(fichier, &chemin) {
+        Ok(_) => std::fs::remove_file(fichier)?,
+        Err(_) => std::fs::rename(fichier, &chemin)?,
+    }
     Ok(chemin)
 }
 

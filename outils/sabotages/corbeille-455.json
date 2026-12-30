@@ -1,0 +1,462 @@
+[
+ {
+  "nom": "453 — un disque sans verrou laisse écrire, comme avant",
+  "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
+  "avant": "            let voisin = voisin::prendre(&f).map_err(|_| dire(chemin, &e))?;\n            let voisin = Some(Box::new(voisin.ok_or_else(|| deja_tenu(chemin))?));\n            return Ok(Tenu { fichier: f, voisin });",
+  "apres": "            let _ = (e, voisin::prendre);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_453"
+  ]
+ },
+ {
+  "nom": "453 — la question ne regarde pas le verrou d'à côté",
+  "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
+  "avant": "voisin::Reponse::NeSaitPas(_) => voisin::tenu(&f),",
+  "apres": "voisin::Reponse::NeSaitPas(_) => voisin::tenu(&f) && false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_453"
+  ]
+ },
+ {
+  "nom": "453 — un seul verrou d'à côté pour tous les documents",
+  "fichier": "crates/glucose-desktop/src/persist/verrou/voisin.rs",
+  "avant": "format!(\"verrou-{numero}\")",
+  "apres": "format!(\"verrou-{}\", numero.len().min(1))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_453"
+  ]
+ },
+ {
+  "nom": "453 — le verrou d'à côté suit le dossier temporaire",
+  "fichier": "crates/glucose-desktop/src/persist/verrou/voisin.rs",
+  "avant": "crate::chemins::dossier_d_etat().join(\"verrous\")",
+  "apres": "std::env::temp_dir().join(\"verrous\")",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_453"
+  ]
+ },
+ {
+  "nom": "453 — rien ne le dit",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
+  "avant": "            message += &format!(\" — {SEUL_CE_POSTE}\");\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_453_un"
+  ]
+ },
+ {
+  "nom": "453 — le premier enregistrement ne le dit pas",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "            self.dire_que_seul_ce_poste_le_sait();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_453_un"
+  ]
+ },
+ {
+  "nom": "454 — une frappe qui ne se lit pas passe pour absente, comme avant",
+  "fichier": "crates/glucose-desktop/src/persist/frappe/illisible.rs",
+  "avant": "        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),\n        Err(e) => e.to_string(),",
+  "apres": "        Err(e) if e.kind() == ErrorKind::NotFound || true => return Ok(None),\n        Err(e) => e.to_string(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_454_une"
+  ]
+ },
+ {
+  "nom": "454 — ce qui ne se copie pas ne se déplace pas",
+  "fichier": "crates/glucose-desktop/src/persist/recuperation.rs",
+  "avant": "        Err(_) => std::fs::rename(fichier, &chemin)?,",
+  "apres": "        Err(e) => return Err(e),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_454_une"
+  ]
+ },
+ {
+  "nom": "454 — l'ouverture ne le dit pas",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
+  "avant": "            message += &format!(\" — {}\", i.dire(self.ui.documents_ranges));\n",
+  "apres": "            let _ = i;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_454_une"
+  ]
+ },
+ {
+  "nom": "454 — le lancement ne le dit pas",
+  "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
+  "avant": "                Attente::Illisible(i) => illisibles.push(i),",
+  "apres": "                Attente::Illisible(i) => illisibles.extend(Some(i).filter(|_| false)),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_454_une"
+  ]
+ },
+ {
+  "nom": "454 — ce qui attendait et ne se lit pas passe pour absent",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
+  "avant": "Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Rendu::default()),",
+  "apres": "Err(e) if e.kind() == ErrorKind::NotFound || true => return Ok(Rendu::default()),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_454_des"
+  ]
+ },
+ {
+  "nom": "455 — jeté, rien ne se dit, comme avant",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/remplace.rs",
+  "avant": "let parti = cfg!(unix) && perdu && !pris;",
+  "apres": "let parti = cfg!(unix) && perdu && !pris && false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ },
+ {
+  "nom": "455 — le message revient à chaque tour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/temoin.rs",
+  "avant": "        if temoin != self.ui.synchro {",
+  "apres": "        if temoin != self.ui.synchro || temoin == Some(Synchro::Parti) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ },
+ {
+  "nom": "455 — Ctrl+S pose un jalon dans la corbeille",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "e.chemin == path && path.exists()",
+  "apres": "e.chemin == path",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ },
+ {
+  "nom": "455 — le bouton défait un rangement",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "Bouton::Remettre => crate::commandes::Commande::Enregistrer,",
+  "apres": "Bouton::Remettre => crate::commandes::Commande::DefaireLeRangement,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ },
+ {
+  "nom": "455 — revenu à sa place, le bouton reste",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/temoin.rs",
+  "avant": "self.ui.current_toast.take_if(|t| t.bouton == remettre);",
+  "apres": "let _ = remettre;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ },
+ {
+  "nom": "455 — déplacé, il n'est pas suivi",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/remplace.rs",
+  "avant": "        self.suivre_le_fichier(objets);\n",
+  "apres": "        let _ = objets;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ },
+ {
+  "nom": "455 — la corbeille se suit aussi",
+  "fichier": "crates/glucose-desktop/src/persist/deplace.rs",
+  "avant": "    !a_l_ecart && avant",
+  "apres": "    let _ = a_l_ecart;\n    avant",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ },
+ {
+  "nom": "455 — une corbeille au nom connu se suit",
+  "fichier": "crates/glucose-desktop/src/persist/deplace.rs",
+  "avant": "n.eq_ignore_ascii_case(\"trash\") || ",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ },
+ {
+  "nom": "455 — un autre genre de fichier se suit",
+  "fichier": "crates/glucose-desktop/src/persist/deplace.rs",
+  "avant": " && avant.extension() == apres.extension()",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ },
+ {
+  "nom": "455 — le titre et la mémoire gardent l'ancienne place",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/temoin.rs",
+  "avant": "        self.suivre_sa_place();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ },
+ {
+  "nom": "455 — enregistré aussitôt, il renaît à l'ancienne place",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "        self.retrouver_sa_place();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ },
+ {
+  "nom": "455 — fermé aussitôt, l'ancienne place se retient",
+  "fichier": "crates/glucose-desktop/src/persist/disque/fermer.rs",
+  "avant": "        self.retrouver_sa_place();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_455"
+  ]
+ }
+]

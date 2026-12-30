@@ -192,7 +192,7 @@ fn ranger_594_revenir_defait_ce_rangement() {
         assert_eq!(tableaux(&app), range, "{ecran:?} : refait");
         ranger(&mut app);
         let dit = app.ui.current_toast.as_ref().expect("dit");
-        assert!(!dit.revenir, "rien n'a bougé : rien à défaire");
+        assert!(dit.bouton.is_none(), "rien n'a bougé : rien à défaire");
     }
 }
 

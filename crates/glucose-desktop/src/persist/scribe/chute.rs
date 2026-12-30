@@ -125,7 +125,7 @@ impl Plume {
         // Pas repris : un autre l'a peut-être (🐞 281).
         let pris = (self.attente.remplace.as_ref())
             .is_some_and(|r| !r.est_a_nous(&numero::de(&self.chemin)));
-        self.pris.store(pris, Ordering::Release);
+        self.nom.pris.store(pris, Ordering::Release);
         let fait = fait.map_err(|e| if pris { self.dire_l_autre() } else { e });
         if let (Err(e), Some(r)) = (&fait, &mut self.attente.remplace) {
             r.raison.clone_from(e);

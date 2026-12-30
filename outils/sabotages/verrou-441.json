@@ -2,7 +2,7 @@
  {
   "nom": "441 — fermer ne rend plus le verrou",
   "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
-  "avant": "        let _ = self.0.unlock();\n",
+  "avant": "        let _ = self.fichier.unlock();\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -22,8 +22,8 @@
  {
   "nom": "441 — poser la question tient le document",
   "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
-  "avant": "match f.try_lock_shared() {",
-  "apres": "match f.try_lock() {",
+  "avant": "voisin::demander(&f, true)",
+  "apres": "voisin::demander(&f, false)",
   "cmd": [
    "bash",
    "outils/borne.sh",

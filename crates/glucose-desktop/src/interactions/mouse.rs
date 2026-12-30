@@ -16,7 +16,7 @@
 
 use crate::app::GlucoseApp;
 use crate::params::{Pointer, ScreenFrame};
-use crate::ui::toast::Trouve;
+use crate::ui::toast::{Bouton, Trouve};
 use winit::dpi::PhysicalPosition;
 use winit::event::MouseButton;
 
@@ -285,8 +285,11 @@ impl GlucoseApp {
         }
         // Le doigt qui l'a touché n'appuie sur rien d'autre, même s'il reste.
         self.toucher.appui = None;
-        if trouve == Trouve::Revenir {
-            self.executer(crate::commandes::Commande::DefaireLeRangement);
+        if let Trouve::Bouton(bouton) = trouve {
+            self.executer(match bouton {
+                Bouton::Revenir => crate::commandes::Commande::DefaireLeRangement,
+                Bouton::Remettre => crate::commandes::Commande::Enregistrer,
+            });
         }
         true
     }

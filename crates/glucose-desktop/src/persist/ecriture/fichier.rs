@@ -26,6 +26,27 @@ impl Tenu {
 }
 
 impl Ecriture {
+    /// Un autre programme a-t-il remplacé ou effacé ce fichier ? (🐞 281)
+    pub fn son_nom_est_pris(&self) -> bool {
+        self.scribe.son_nom_est_pris()
+    }
+
+    /// A-t-il quitté sa place, vivant : déplacé, ou à la corbeille ? (🐞 455)
+    pub fn il_est_parti(&self) -> bool {
+        self.scribe.il_est_parti()
+    }
+
+    /// Déplacé, et suivi : son ancienne place et la nouvelle, une fois (🐞 455).
+    pub fn a_suivi(&mut self) -> Option<(PathBuf, PathBuf)> {
+        let la = self.scribe.a_suivi()?;
+        Some((std::mem::replace(&mut self.chemin, la.clone()), la))
+    }
+
+    /// Seul ce poste sait-il qu'on y écrit ? (🐞 453)
+    pub fn verrou_d_ici_seulement(&self) -> bool {
+        self.scribe.verrou_d_ici_seulement()
+    }
+
     /// **Ce document, dans ce fichier.** Aucun si le système ne donne pas de numéro.
     pub fn document_tenu(&self) -> Option<String> {
         Some(self.nommer(&self.scribe.numero()?))

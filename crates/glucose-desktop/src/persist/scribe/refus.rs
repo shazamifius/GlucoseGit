@@ -423,7 +423,7 @@ impl Plume {
         #[cfg(test)]
         super::chute::tomber_a(super::chute::Lieu::Tour);
         if self.rouvrir(objets).is_ok() {
-            self.verifier_son_nom();
+            self.verifier_son_nom(objets);
         }
         self.ecrire_les_textes();
         if maintenant || self.attente.c_est_l_heure() {

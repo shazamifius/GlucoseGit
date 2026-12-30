@@ -254,8 +254,8 @@
  {
   "nom": "MESSAGE-100 un geste ne le ferme pas",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "        self.current_toast = None;\n        Some(match (sur_revenir",
-  "apres": "        Some(match (sur_revenir",
+  "avant": "        self.current_toast = None;\n        Some(match (bouton",
+  "apres": "        Some(match (bouton",
   "cmd": [
    "cargo",
    "test",
@@ -326,8 +326,8 @@
  {
   "nom": "MESSAGE-100 le jamais vu tombe au geste",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "        self.vie == Vie::JusquAuGeste && !self.revenir && self.montre_depuis.get().is_some()",
-  "apres": "        self.vie == Vie::JusquAuGeste && !self.revenir",
+  "avant": "self.bouton.is_none() && self.montre_depuis.get().is_some()",
+  "apres": "self.bouton.is_none()",
   "cmd": [
    "cargo",
    "test",
@@ -344,8 +344,8 @@
  {
   "nom": "MESSAGE-100 l'appui sur lui va plus loin",
   "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "            self.executer(crate::commandes::Commande::DefaireLeRangement);\n        }\n        true\n",
-  "apres": "            self.executer(crate::commandes::Commande::DefaireLeRangement);\n        }\n        false\n",
+  "avant": "            });\n        }\n        true\n",
+  "apres": "            });\n        }\n        false\n",
   "cmd": [
    "cargo",
    "test",

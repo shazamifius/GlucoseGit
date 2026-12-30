@@ -2,8 +2,8 @@
  {
   "nom": "600 — le message touché laisse l'appui long attendre",
   "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "        self.toucher.appui = None;\n        if trouve == Trouve::Revenir",
-  "apres": "        if trouve == Trouve::Revenir",
+  "avant": "        self.toucher.appui = None;\n        if let Trouve::Bouton",
+  "apres": "        if let Trouve::Bouton",
   "cmd": [
    "cargo",
    "test",

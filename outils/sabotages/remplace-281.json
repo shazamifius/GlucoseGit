@@ -2,7 +2,7 @@
   {
     "nom": "Personne ne regarde si le fichier a été remplacé",
     "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
-    "avant": "        self.verifier_son_nom();\n",
+    "avant": "        self.verifier_son_nom(objets);\n",
     "apres": "",
     "cmd": [
       "bash",
@@ -97,8 +97,8 @@
   {
     "nom": "Regarder alarme",
     "fichier": "crates/glucose-desktop/src/persist/scribe/remplace.rs",
-    "avant": "        let pris = self.ecrit\n            && ",
-    "apres": "        let pris = (self.ecrit || true)\n            && ",
+    "avant": "let perdu = self.ecrit && ",
+    "apres": "let perdu = ",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -287,8 +287,8 @@
   {
     "nom": "Effacé, il ne reprend pas son nom",
     "fichier": "crates/glucose-desktop/src/persist/commands.rs",
-    "avant": "e.chemin == path && !efface",
-    "apres": "e.chemin == path && !(efface && false)",
+    "avant": "e.chemin == path && path.exists()",
+    "apres": "e.chemin == path",
     "cmd": [
       "bash",
       "outils/borne.sh",

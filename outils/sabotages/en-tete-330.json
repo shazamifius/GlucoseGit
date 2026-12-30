@@ -77,8 +77,8 @@
  {
   "nom": "EN-TETE-330 un fichier tenu ailleurs s'ouvre pour écrire",
   "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
-  "avant": "    if let Err(std::fs::TryLockError::WouldBlock) = f.try_lock() {",
-  "apres": "    if false {",
+  "avant": "        voisin::Reponse::Tenu => return Err(deja_tenu(chemin)),",
+  "apres": "        voisin::Reponse::Tenu => {}",
   "cmd": [
    "cargo",
    "test",
