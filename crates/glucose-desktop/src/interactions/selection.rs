@@ -86,6 +86,11 @@ impl GlucoseApp {
     pub fn finish_selection_box(&mut self) {
         let Cadre { vise, sens } = std::mem::take(&mut self.cadre);
         let Some((x1, y1, x2, y2)) = self.selection_box.take() else {
+            // Au doigt, le vide d'une membrane n'ouvre aucun rectangle : le toucher la choisit, elle seule.
+            if let Some(top) = vise {
+                self.store.clear_selection();
+                self.choisir_au_clic(&top, sens);
+            }
             return;
         };
         // En deçà du seuil sur les deux axes, c'est un clic, pas un geste : dans le vide d'une
@@ -193,11 +198,16 @@ impl GlucoseApp {
     /// sélectionne la membrane »*). Un clic sans bouger la choisit, au relâchement ; choisie, elle
     /// se glisse par son vide ; son titre et son bord la prennent toujours d'un geste. Aucune durée
     /// à attendre : c'est la sélection qui départage, comme les sections de Figma (choisie, elle se
-    /// déplace ; sinon, le rectangle). `Maj` (l'ajouter) et `Alt` (la pile) gardent leur sens ; le
-    /// doigt, lui, déplace le canevas dans le vide et garde son geste.
+    /// déplace ; sinon, le rectangle). `Maj` (l'ajouter) et `Alt` (la pile) gardent leur sens.
+    ///
+    /// **Au doigt, son vide est du vide, choisie ou non** (fiche 654) : elle remplit l'écran d'un
+    /// téléphone dès qu'on y a zoomé, et glisser l'emportait avec tout ce qu'elle porte. Le doigt y
+    /// déplace la vue, un toucher la choisit ; elle se déplace par son titre et par son bord.
     pub(crate) fn appuyer_dans_une_membrane(&mut self, top: &PickCandidate) -> bool {
+        if self.au_doigt() {
+            return self.toucher_dans_une_membrane(top);
+        }
         if top.kind != glucose_core::hit_priority::PickKind::MembraneBody
-            || self.au_doigt()
             || self.modifiers.shift_key()
             || self.modifiers.alt_key()
             || self.est_deja_selectionne(top)
@@ -209,6 +219,42 @@ impl GlucoseApp {
         self.cadre.vise = Some(top.clone());
         self.start_selection_box(self.mouse_pos.0, self.mouse_pos.1);
         true
+    }
+
+    /// Le doigt dans le vide d'une membrane : la vue le suit, et un toucher la choisira. Faux près de
+    /// son bord : là, il la prend.
+    fn toucher_dans_une_membrane(&mut self, top: &PickCandidate) -> bool {
+        if top.kind != glucose_core::hit_priority::PickKind::MembraneBody
+            || self.le_doigt_est_au_bord(&top.id)
+        {
+            return false;
+        }
+        self.commit_editing();
+        // Ce qui est choisi avec elle le reste tant qu'on ne touche pas : l'appui long ouvre son menu.
+        if !self.est_deja_selectionne(top) {
+            self.store.clear_selection();
+        }
+        self.cadre = Cadre {
+            vise: Some(top.clone()),
+            sens: Sens::Remplacer,
+        };
+        self.is_panning = true;
+        true
+    }
+
+    /// **Le doigt est-il assez près du bord de cette membrane pour la prendre ?** La bande de la souris
+    /// fait 14 points de chaque côté ; un doigt en demande le double (48 en tout, la cible qu'Android
+    /// conseille).
+    fn le_doigt_est_au_bord(&self, id: &str) -> bool {
+        const PRISE_AU_DOIGT: f64 = 24.0;
+        let vp = self.store.viewport();
+        let (x, y) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
+        let bande = PRISE_AU_DOIGT / self.zoom_logique();
+        (self.store.active_board())
+            .and_then(|b| b.annotation(id)?.rect())
+            .is_some_and(|r| {
+                (x - r.left).min(r.right() - x).min(y - r.top).min(r.bottom() - y) < bande
+            })
     }
 
     /// **Ce que l'arbitre de clic lit** de ce tableau et de la sélection, en ce point du monde.

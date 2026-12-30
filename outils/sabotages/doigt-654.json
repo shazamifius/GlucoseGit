@@ -1,0 +1,78 @@
+[
+ {
+  "nom": "DOIGT 654 — le vide d'une membrane l'emporte encore",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "return self.toucher_dans_une_membrane(top);",
+  "apres": "return false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_654"
+  ]
+ },
+ {
+  "nom": "DOIGT 654 — glisser choisit la membrane",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": "// Ni un toucher : la membrane dont il a pressé le vide ne se choisit pas.\n                    self.cadre.vise = None;",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_654"
+  ]
+ },
+ {
+  "nom": "DOIGT 654 — pincer choisit la membrane",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": "self.toucher.appui = None;\n                self.cadre.vise = None;",
+  "apres": "self.toucher.appui = None;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_654"
+  ]
+ },
+ {
+  "nom": "DOIGT 654 — toucher ne choisit plus la membrane",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "// Au doigt, le vide d'une membrane n'ouvre aucun rectangle : le toucher la choisit, elle seule.\n            if let Some(top) = vise {",
+  "apres": "if let Some(top) = vise.filter(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_654",
+   "test_appui_1"
+  ]
+ },
+ {
+  "nom": "DOIGT 654 — le bord d'une membrane ne se prend plus au doigt",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "const PRISE_AU_DOIGT: f64 = 24.0;",
+  "apres": "const PRISE_AU_DOIGT: f64 = 0.0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_654"
+  ]
+ }
+]

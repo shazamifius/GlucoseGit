@@ -212,9 +212,10 @@ impl GlucoseApp {
                 self.handle_mouse_down(MouseButton::Left, largeur, hauteur);
             }
             2 if doigts.seul => {
-                // Le deuxième doigt termine ce que le premier faisait.
+                // Le deuxième doigt termine ce que le premier faisait ; pincer ne choisit rien.
                 doigts.seul = false;
                 self.toucher.appui = None;
+                self.cadre.vise = None;
                 self.handle_mouse_up(MouseButton::Left);
             }
             _ => self.toucher.appui = None,
@@ -236,6 +237,8 @@ impl GlucoseApp {
             if let Some(a) = self.toucher.appui {
                 if (ici.0 - a.depart.0).hypot(ici.1 - a.depart.1) > tremblement {
                     self.toucher.appui = None;
+                    // Ni un toucher : la membrane dont il a pressé le vide ne se choisit pas.
+                    self.cadre.vise = None;
                 }
             }
             self.handle_cursor_moved(winit::dpi::PhysicalPosition::new(ici.0, ici.1));
@@ -326,6 +329,9 @@ impl GlucoseApp {
         // multiple au nœud touché (SEL-MULTI-1) — le menu s'ouvre sur toute la sélection,
         // comme le clic droit au bureau.
         self.au_relache = None;
+        if (self.cadre.vise.as_ref()).is_some_and(|v| self.est_deja_selectionne(v)) {
+            self.cadre.vise = None;
+        }
         // Dans la fenêtre des liens, l'appui long choisit la copie touchée : le menu y mène, et
         // le relâchement n'y va pas (LIEN-3).
         self.choisir_dans_la_fenetre();

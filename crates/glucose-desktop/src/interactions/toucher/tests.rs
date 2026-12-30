@@ -584,3 +584,62 @@ fn test_dossier_1_l_appui_long_sur_un_dossier_le_supprime_et_s_annule() {
     assert!(app.store.undo(), "le geste s'annule");
     assert_eq!(dossiers(&app), 1, "annuler rend le dossier");
 }
+
+/// **Un doigt dans le vide d'une membrane déplace la vue, qu'elle soit choisie ou non** ; près de son
+/// bord ou sur son titre, il l'emporte (fiche 654).
+#[test]
+fn doigt_654_le_vide_d_une_membrane_deplace_la_vue() {
+    // L'endroit, en unités du monde, et si la membrane doit suivre.
+    let endroits = [((150.0, 150.0), false), ((580.0, 150.0), true), ((0.0, -210.0), true)];
+    for (choisie, (ou, suit)) in [false, true].into_iter().flat_map(|c| endroits.map(|e| (c, e))) {
+        let mut app = app();
+        let board = app.store.project.active_board_id.clone();
+        let mut m = glucose_core::types::Annotation::membrane("M", -300.0, -200.0, 900.0, 700.0);
+        if let glucose_core::types::Annotation::Membrane { text, .. } = &mut m {
+            *text = Some("Un titre".into());
+        }
+        app.store.add_annotation(&board, m);
+        if !choisie {
+            app.store.clear_selection();
+        }
+        images(&mut app, 1);
+        let vue = app.store.viewport();
+        let (x, y) = vue.vers_l_ecran(ou);
+        doigt(&mut app, 1, TouchPhase::Started, (x, y));
+        for k in 1..=8 {
+            doigt(&mut app, 1, TouchPhase::Moved, (x + 10.0 * f64::from(k), y));
+            images(&mut app, 1);
+        }
+        doigt(&mut app, 1, TouchPhase::Ended, (x + 80.0, y));
+        let gauche = app.store.project.annotation(&board, "M").expect("M").x();
+        assert_eq!(gauche > -300.0, suit, "la membrane, {ou:?}, choisie = {choisie}");
+        assert_eq!(app.store.viewport().x > vue.x, !suit, "la vue, {ou:?}, choisie = {choisie}");
+    }
+}
+/// **Toucher le vide d'une membrane la choisit ; y glisser ou y pincer ne choisit rien** (fiche 654).
+#[test]
+fn doigt_654_toucher_choisit_la_membrane_pincer_non() {
+    for (geste, attendu) in [("toucher", true), ("glisser", false), ("pincer", false)] {
+        let mut app = app();
+        let board = app.store.project.active_board_id.clone();
+        app.store.add_annotation(
+            &board,
+            glucose_core::types::Annotation::membrane("M", -300.0, -200.0, 900.0, 700.0),
+        );
+        app.store.clear_selection();
+        images(&mut app, 1);
+        doigt(&mut app, 1, TouchPhase::Started, (400.0, 400.0));
+        match geste {
+            "glisser" => doigt(&mut app, 1, TouchPhase::Moved, (460.0, 400.0)),
+            "pincer" => {
+                doigt(&mut app, 2, TouchPhase::Started, (500.0, 400.0));
+                doigt(&mut app, 2, TouchPhase::Moved, (560.0, 400.0));
+                doigt(&mut app, 2, TouchPhase::Ended, (560.0, 400.0));
+            }
+            _ => {}
+        }
+        doigt(&mut app, 1, TouchPhase::Ended, (400.0, 400.0));
+        let choisie = app.store.selected_annotation_ids.contains(&"M".to_string());
+        assert_eq!(choisie, attendu, "{geste}");
+    }
+}
