@@ -210,6 +210,7 @@ fn test_une_image_sans_fichier_s_appelle_image() {
 /// fichiers.
 fn formes_de(texte: bool, image_seule: bool, fichiers: usize) -> Formes {
     Formes {
+        absentes: Vec::new(),
         lot: Vec::new(),
         texte: texte.then(|| "note".to_string()),
         image: image_seule.then(|| ImagePosee {

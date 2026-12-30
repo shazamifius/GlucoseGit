@@ -35,6 +35,8 @@ pub struct Formes {
     pub fichiers: Vec<Fichier>,
     /// La date du lot, à la nanoseconde : le nom du dossier où ses fichiers s'écriront.
     pub date: i64,
+    /// Les photos dont les octets n'ont pas pu se lire : le lot les nomme sans les porter (🐞 503).
+    pub absentes: Vec<String>,
 }
 
 /// Pour quoi la sélection part : ses formes n'y sont pas les mêmes.

@@ -24,6 +24,8 @@
 //! de ses domaines porte un nom d'ici sans être né avec lui, le collage attend une réponse
 //! ([`crate::persist::sujets`]).
 
+mod reste;
+
 use crate::app::GlucoseApp;
 use crate::interactions::endroit::Endroit;
 use crate::interactions::presse_papiers::{self, Prise};
@@ -112,8 +114,8 @@ struct Copie {
     /// La sélection sous toutes ses formes, rassemblée sur un fil à part (COPIER-1).
     recu: Receiver<super::Formes>,
     compte: usize,
-    /// Couper : ce qu'il faudra retirer, **une fois** le lot dans le presse-papiers.
-    a_retirer: Option<(String, Vec<String>, Vec<String>)>,
+    /// Couper : de quel tableau retirer ce lot, **une fois** qu'il est dans le presse-papiers.
+    a_retirer: Option<(String, Arc<Project>)>,
     /// Combien de dossiers étaient choisis avec : un lot n'en porte pas (🐞 502).
     dossiers: usize,
 }
@@ -165,12 +167,9 @@ impl GlucoseApp {
         else {
             return;
         };
-        let Inventaire {
-            images,
-            annotations,
-            ..
-        } = inventaire;
-        let compte = images.len() + annotations.len();
+        let compte = inventaire.images.len() + inventaire.annotations.len();
+        let lot = Arc::new(lot);
+        let a_retirer = couper.then(|| (board, Arc::clone(&lot)));
         let objets = Arc::clone(&self.disque.objets);
         let (envoi, recu) = channel();
         std::thread::spawn(move || {
@@ -184,7 +183,7 @@ impl GlucoseApp {
         self.echanges.copie = Some(Copie {
             recu,
             compte,
-            a_retirer: couper.then_some((board, images, annotations)),
+            a_retirer,
             dossiers: self.store.selected_folder_ids.len(),
         });
     }
@@ -309,6 +308,7 @@ impl GlucoseApp {
         let Some(copie) = self.echanges.copie.take() else {
             return;
         };
+        let absentes = (formes.as_ref()).map_or_else(Vec::new, |f| f.absentes.clone());
         let ecrit = formes
             .ok_or_else(|| "la copie n'a pas abouti".to_string())
             .and_then(|f| presse_papiers::ouvrir().and_then(|mut a| a.ecrire_la_selection(f)));
@@ -321,30 +321,42 @@ impl GlucoseApp {
             }
         };
         self.voir_si_un_texte_se_colle();
-        self.apres_la_copie(&copie, prise);
+        self.apres_la_copie(&copie, prise, &absentes);
     }
 
     /// **Le presse-papiers a pris la copie** : ce qui se coupait se retire, et le message le dit — ou dit pourquoi rien ne se
     /// retire, là où l'on ne fait que regarder : la copie, elle, est bien prise.
-    fn apres_la_copie(&mut self, copie: &Copie, prise: Prise) {
-        let a_retirer = copie.a_retirer.as_ref();
-        let reste =
-            a_retirer.and_then(|(board, _, notes)| self.pourquoi_rien_ne_se_retire(board, notes));
+    fn apres_la_copie(&mut self, copie: &Copie, prise: Prise, absentes: &[String]) {
+        let a_retirer = (copie.a_retirer.as_ref()).map(|(board, lot)| {
+            (
+                board,
+                reste::ce_que_le_lot_porte(&self.store, board, lot, absentes),
+            )
+        });
+        let reste = (a_retirer.as_ref())
+            .and_then(|(board, part)| self.pourquoi_rien_ne_se_retire(board, &part.annotations));
         let coupe = a_retirer.filter(|_| reste.is_none());
         let mut dit = dire_la_copie(copie.compte, coupe.is_some(), prise);
         if let Some(raison) = &reste {
             dit = format!("{dit}. Rien n'est retiré : {raison}");
         }
+        let gardes = coupe
+            .as_ref()
+            .and_then(|(_, part)| part.dire_ce_qui_reste());
+        let tout_dit = gardes.is_none() && copie.dossiers == 0;
+        if let Some(gardes) = gardes {
+            dit = format!("{dit}. {gardes}");
+        }
         if copie.dossiers > 0 {
             dit = format!("{dit}. {}", dire_les_dossiers(copie.dossiers));
         }
         match (prise, reste) {
-            (Prise::Entiere, None) if copie.dossiers == 0 => self.ui.show_toast(dit),
+            (Prise::Entiere, None) if tout_dit => self.ui.show_toast(dit),
             _ => self.ui.show_toast_a_lire(dit),
         }
-        if let Some((board, images, annotations)) = coupe {
-            self.store.set_selected_image_ids(images.clone());
-            self.store.set_selected_annotation_ids(annotations.clone());
+        if let Some((board, part)) = coupe {
+            self.store.set_selected_image_ids(part.images);
+            self.store.set_selected_annotation_ids(part.annotations);
             // Couper ne retire que ce que le lot porte : un dossier choisi, avant ou depuis, reste, et reste choisi (🐞 502).
             let dossiers = std::mem::take(&mut self.store.selected_folder_ids);
             self.store.delete_selected(board);
@@ -377,7 +389,7 @@ impl GlucoseApp {
     #[cfg(test)]
     pub(crate) fn copie_prise_pour_l_epreuve(&mut self) {
         let copie = self.echanges.copie.take().expect("une copie en route");
-        self.apres_la_copie(&copie, Prise::Entiere);
+        self.apres_la_copie(&copie, Prise::Entiere, &[]);
     }
 
     /// Un lot lu demande à entrer sur ce tableau.

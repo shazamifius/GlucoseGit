@@ -49,12 +49,14 @@ pub fn rassembler(
             .clone()
     };
     let mut vues = HashSet::new();
+    let mut absentes = Vec::new();
     let noms = objets.noms();
     for img in lot.toutes_les_images() {
         for cle in img.cles_qui_voyagent() {
             if actifs.get(cle).is_none() {
-                if let Some(octets) = lire(cle) {
-                    actifs.insert(cle, octets.as_ref().clone());
+                match lire(cle) {
+                    Some(octets) => _ = actifs.insert(cle, octets.as_ref().clone()),
+                    None => absentes.push(cle.to_string()),
                 }
             }
         }
@@ -84,6 +86,7 @@ pub fn rassembler(
         _ => None,
     };
     Formes {
+        absentes,
         lot: glucose_core::persist::encode_avec((lot, &actifs, 0), noms_dits.chain(origines_dites)),
         texte,
         image,
