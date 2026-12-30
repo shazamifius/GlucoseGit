@@ -33,7 +33,7 @@
    "cargo",
    "test",
    "-p",
-   "glucose-desktop",
+   "glucose-core",
    "--lib",
    "--",
    "bug_500"

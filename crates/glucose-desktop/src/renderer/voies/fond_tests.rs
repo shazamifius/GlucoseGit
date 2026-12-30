@@ -4,6 +4,7 @@ use crate::app::GlucoseApp;
 use crate::params::{Pointer, SceneOverlay};
 use crate::present::banc_gpu;
 use crate::renderer::{Confie, Regard};
+use glucose_core::hit_priority::PickKind;
 use glucose_core::types::{Annotation, BoardImage, Viewport};
 use tiny_skia::Pixmap;
 
@@ -184,10 +185,12 @@ fn texte_nu_682_un_mot_seul_s_attrape_par_toute_sa_boite() {
     });
     rendre(&mut app);
     // Le doigt demande 44 points : il les a, même dans la carte la plus étroite.
-    for y in [2.0, 46.0] {
-        for x in [2.0, etroite - 2.0] {
+    // Au bord, une poignée répondrait à sa place : au milieu et aux trois quarts, c'est bien le texte.
+    for y in [2.0, 24.0, 46.0] {
+        for x in [2.0, etroite / 2.0, etroite * 0.75, etroite - 2.0] {
             let pris = app.pick_candidates_at(x, y);
-            assert_eq!(pris.first().map(|c| c.id.as_str()), Some("t"), "{x} {y}");
+            let texte = pris.iter().any(|c| c.id == "t" && c.kind == PickKind::Text);
+            assert!(texte, "{x} {y} : {pris:?}");
         }
     }
 }

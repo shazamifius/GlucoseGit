@@ -315,6 +315,35 @@ fn retrouver_688_a_peu_pres_vient_sous_les_exacts() {
     assert!(rien.abs() < 0.5, "{rien}");
 }
 
+/// **Le titre s'écrit au-dessus de sa rangée, jamais dessus** : le même dessin, le titre en moins, ne change que là.
+#[test]
+fn retrouver_688_le_titre_s_ecrit_au_dessus_de_sa_rangee() {
+    let mut app = app();
+    texte(&mut app, "juste", "La version trois", None);
+    texte(&mut app, "faute", "La vertion deux", None);
+    chercher(&mut app, "version");
+    let place = placee(&app);
+    let dessine = |titre: &str| {
+        let mut p = placee(&app);
+        for (_, precision) in &mut p.precisions {
+            precision.groupe = precision.groupe.as_ref().map(|_| titre.to_string());
+        }
+        let mut image = tiny_skia::Pixmap::new(1280, 1000).expect("une image");
+        let encre = (&app.renderer.typography, &app.renderer.theme);
+        crate::ui::question::dessiner(&mut image.as_mut(), &p, encre, (-1.0, -1.0), 1.0);
+        image
+    };
+    let (avec, sans) = (dessine("À peu près"), dessine(" "));
+    let pixels = avec.pixels().iter().zip(sans.pixels()).enumerate();
+    let lignes: BTreeSet<usize> = (pixels.filter(|(_, (a, b))| a != b))
+        .map(|(i, _)| i / 1280)
+        .collect();
+    let (premiere, rangee) = (place.boutons[0].0, place.boutons[1].0);
+    let (haut, bas) = lignes.first().zip(lignes.last()).expect("un titre");
+    assert!(*haut as f32 >= premiere.1 + premiere.3, "{haut}");
+    assert!((*bas as f32) < rangee.1, "{bas} sous {}", rangee.1);
+}
+
 /// **La page qui commence dans le groupe redit son titre**, et rien n'y paraît sans lui ; une recherche toute exacte n'en a aucun.
 #[test]
 fn retrouver_688_la_page_suivante_redit_le_titre() {
