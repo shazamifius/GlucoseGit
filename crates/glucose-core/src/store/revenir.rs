@@ -153,7 +153,7 @@ impl Store {
             ecarts::oublier_les_ecarts(&mut ancetre, &self.project, &t)
         });
         let mut fusion = self.fondre_avec_les_rideaux(&ancetre, &la_bas);
-        let rendus = (ecrivain.then(|| self.ce_qui_s_ouvre_au_retour(&salle, &mut fusion)))
+        let rendus = (ecrivain.then(|| self.ce_qui_s_ouvre_au_retour(&salle, &relue, &mut fusion)))
             .unwrap_or_default();
         let versions = self.ce_qui_se_pose_a_cote(&fusion, &ancetre, &la_bas);
         let a_cote = versions.iter().map(|v| v.1.nom().to_string()).collect();

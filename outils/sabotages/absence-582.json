@@ -77,8 +77,8 @@
  {
   "nom": "le passé commun ignore ce que le fichier a déjà",
   "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
-  "avant": "n <= c.retenu.0 || c.deja.binary_search(&n).is_ok()",
-  "apres": "n <= c.retenu.0",
+  "avant": "n <= self.retenu.0 || self.deja.binary_search(&n).is_ok()",
+  "apres": "n <= self.retenu.0",
   "cmd": [
    "cargo",
    "test",

@@ -51,6 +51,10 @@ impl Connu {
         self.deja = deja;
         self
     }
+
+    fn contient(&self, n: u64) -> bool {
+        n <= self.retenu.0 || self.deja.binary_search(&n).is_ok()
+    }
 }
 
 impl Relecture {
@@ -102,7 +106,7 @@ impl Relecture {
         let Some(c) = &self.connu else {
             return false;
         };
-        if n <= c.retenu.0 || c.deja.binary_search(&n).is_ok() {
+        if c.contient(n) {
             return true;
         }
         let miens = ouverts_dits(geste, true).filter(|r| ouvert_par(r, &c.appareil));
@@ -116,6 +120,11 @@ impl Relecture {
     /// Ce document a-t-il encore, de mes rideaux ouverts, ce qu'il en avait au départ ?
     fn vaut_encore(&self, rideaux: &HashSet<String>) -> bool {
         self.miens.iter().all(|(r, su)| rideaux.contains(r) == *su)
+    }
+
+    /// **Ce document a-t-il cette lettre à coup sûr ?** Sans passé avec la salle, il n'y a rien à lui reprocher de n'avoir pas lu.
+    pub(in crate::store) fn contient(&self, n: u64) -> bool {
+        self.connu.as_ref().is_none_or(|c| c.contient(n))
     }
 
     /// Ce document a-t-il un passé avec la salle ?

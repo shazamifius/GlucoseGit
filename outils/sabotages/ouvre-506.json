@@ -65,8 +65,8 @@
  {
   "nom": "506 — le miroir arrivé après ne garde rien",
   "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
-  "avant": "            e.adopte = true;\n            for g",
-  "apres": "            for g",
+  "avant": "        self.0.push(e);\n",
+  "apres": "        drop(e);\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -149,8 +149,8 @@
  {
   "nom": "506 — le retour oublie ce que l'autre a écrit",
   "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
-  "avant": "            apres.iter().for_each(|(_, g)| e.recevoir(g));\n",
-  "apres": "",
+  "avant": ".for_each(|(_, g)| e.recevoir(g));",
+  "apres": ".for_each(|(_, g)| drop((&e, g)));",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -193,6 +193,48 @@
   "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
   "avant": "            p.rendus.extend(dits);\n",
   "apres": "            let _ = dits;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ },
+ {
+  "nom": "506 — le retour croit avoir tout lu",
+  "fichier": "crates/glucose-core/src/store/revenir/relecture.rs",
+  "avant": "self.connu.as_ref().is_none_or(|c| c.contient(n))",
+  "apres": "true || n == 0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_506",
+   "bug_507"
+  ]
+ },
+ {
+  "nom": "507 — un tableau adopté se rend sans son contenu",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
+  "avant": "if tableaux_de(g, false).all(|b| !retires.contains(&b.id)) {",
+  "apres": "if false {",
   "cmd": [
    "bash",
    "outils/borne.sh",

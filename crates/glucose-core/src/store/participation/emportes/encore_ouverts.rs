@@ -11,7 +11,7 @@ use crate::store::journal::fusion_projet::FusionDuDocument;
 use crate::store::journal::Slot;
 use crate::store::noms_de_tableaux::est_d_ici;
 use crate::store::participation::Arrivee;
-use crate::store::revenir::CeQueLaSalleGarde;
+use crate::store::revenir::{CeQueLaSalleGarde, Relecture};
 
 /// Les tableaux que ce geste retire, ou pose.
 fn tableaux_de(geste: &GestePartage, poses: bool) -> impl Iterator<Item = &Board> {
@@ -241,16 +241,6 @@ impl Store {
         }
         let mut vus: HashSet<String> = (self.project.boards.iter()).map(|b| b.id.clone()).collect();
         rendus.retain(|b| vus.insert(b.id.clone()));
-        // Une membrane revenue a pu faire naître un onglet entre-temps (🐞 314) : le dernier retiré n'a plus à revenir.
-        if !onglets(&self.project.boards).is_empty() {
-            let portes = ouverts(self.project.boards.iter());
-            let voulus: Vec<String> = (rendus.iter().map(|b| &b.id))
-                .filter(|id| portes.contains(id.as_str()))
-                .cloned()
-                .collect();
-            let voulus = atteints(&rendus, &voulus);
-            rendus.retain(|b| voulus.contains(&b.id));
-        }
         let dits = a_dire(&rendus, &self.project);
         if let Some(p) = self.partage.as_mut() {
             p.rendus.extend(dits);
@@ -268,6 +258,7 @@ impl Store {
     pub(in crate::store) fn ce_qui_s_ouvre_au_retour(
         &self,
         salle: &CeQueLaSalleGarde,
+        relue: &Relecture,
         fusion: &mut FusionDuDocument,
     ) -> Vec<OngletRendu> {
         let voulu = &mut fusion.projet;
@@ -291,7 +282,7 @@ impl Store {
                 continue;
             };
             // Ce qui est passé devant elle sans que je l'aie lu y a écrit aussi.
-            let lue = |n: &u64| salle.manquees.iter().all(|m| m.n != *n);
+            let lue = |n: &u64| relue.contient(*n) || salle.miennes.iter().any(|m| m.0 == *n);
             (avant.iter().filter(|(n, _)| !lue(n)))
                 .chain(&salle.gestes[rang + 1..])
                 .for_each(|(_, g)| e.recevoir(g));
