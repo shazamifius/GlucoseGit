@@ -1535,6 +1535,10 @@ fn depots_prives(racine: &Path) -> Vec<String> {
 /// déménagé ; les autres se récrivent sur le code d'aujourd'hui, puis se rejouent.
 #[test]
 fn test_cliquet_14_les_sabotages_perdus_ne_remontent_jamais() {
+    // Pendant un sabotage, le passage qu'il remplace manque : elle tomberait à chacun, et passerait pour sa garde.
+    if std::env::var_os("SABOTAGE").is_some() {
+        return;
+    }
     let perdus = sabotages_perdus(&racine_du_workspace());
     assert!(
         perdus.is_empty(),

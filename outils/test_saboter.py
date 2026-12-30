@@ -177,6 +177,34 @@ class RienNeSeSauteEnSilence(unittest.TestCase):
         self.assertIn("1 tombés sur 2 écrits", r.stdout, r.stderr)
         self.assertEqual(r.returncode, 1)
 
+    def test_un_temoin_qui_tombe_nomme_ses_epreuves(self):
+        """« FAILED (failures=1, errors=49) » ne disait pas quoi réparer (30/12)."""
+        liste = self.liste("un.json", "TOMBE")
+        with open(liste, encoding="utf-8") as f:
+            sabotages = json.load(f)
+        dit = "ERROR: test_un (m.C.test_un)\\nFAIL: test_deux (m.C.test_deux)\\nFAILED (failures=1, errors=1)"
+        sabotages[0]["cmd"] = [sys.executable, "-c", f"print('{dit}'); raise SystemExit(1)"]
+        with open(liste, "w", encoding="utf-8") as f:
+            json.dump(sabotages, f)
+        r = self.jouer(liste)
+        self.assertRegex(r.stdout, r"TOMBE DÉJÀ.*\n +test_un, test_deux\n", r.stderr)
+
+    def test_le_sabotage_se_dit_a_sa_commande_et_jamais_au_temoin(self):
+        """Une épreuve qui compte les passages tombe à chaque sabotage : prévenue, elle se tait, et l'aveugle se voit."""
+        liste = self.liste("un.json", "TOMBE", "TOMBE 2")
+        with open(liste, encoding="utf-8") as f:
+            sabotages = json.load(f)
+        cmd = ("import os\nsabote = 'TOMBE' in open('garde.rs', encoding='utf-8').read()\n"
+               "if sabote != ('SABOTAGE' in os.environ): print('test compte ... FAILED'); raise SystemExit(101)\n"
+               "print('test result: ok. 1 passed;')\n")
+        for i, s in enumerate(sabotages):
+            s["cmd"] = [sys.executable, "-c", cmd + "#" * i]
+        with open(liste, "w", encoding="utf-8") as f:
+            json.dump(sabotages, f)
+        r = self.jouer(liste)
+        self.assertEqual(r.stdout.count("TÉMOIN QUI TIENT"), 2, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.count("PASSE (épreuve aveugle !)"), 2, r.stdout)
+
     def test_ce_qu_il_ne_jouerait_pas_se_refuse(self):
         bonne = self.liste("un.json", "TOMBE")
         for arguments in ([bonne, "--temoins"], ["--tout", bonne], [bonne, self.liste("vide.json")]):
@@ -239,6 +267,7 @@ class LeRelaisQuiVeille(unittest.TestCase):
         for ici, maison in lieux:
             self.assertNotIn(self.maison, (ici, maison))
             self.assertNotEqual(ici, self.racine)
+            self.assertEqual(ici, os.path.join(maison, "Projets", "GlucoseGit"))
         with open(self.relais, encoding="utf-8") as f:
             self.assertEqual(f.read(), "veille = True\n")
         self.assertEqual(os.listdir(os.path.join(self.maison, ".cache/glucose-sabotages")), [])

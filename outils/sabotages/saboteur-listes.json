@@ -48,5 +48,35 @@
    "python3",
    "outils/test_saboter.py"
   ]
+ },
+ {
+  "nom": "listes : le sabotage ne se dit pas à sa commande",
+  "fichier": "outils/saboter.py",
+  "avant": "        os.environ[\"SABOTAGE\"] = sab[\"nom\"]\n",
+  "apres": "",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "listes : un témoin qui tombe ne nomme pas ses épreuves",
+  "fichier": "outils/saboter.py",
+  "avant": "        if noms := tombees(sortie):\n            return \"tombe\", [dire(noms)]\n",
+  "apres": "",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "la copie prend le nom de l'arbre d'où on lance",
+  "fichier": "outils/saboter.py",
+  "avant": "os.path.join(maison, \"Projets\", \"GlucoseGit\")",
+  "apres": "os.path.join(maison, \"Projets\", os.path.basename(RACINE))",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
  }
 ]

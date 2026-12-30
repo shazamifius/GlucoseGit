@@ -341,6 +341,8 @@ def lancer(sab):
         for chemin, texte in actuels.items():
             ecrire(chemin, texte)
         limite = VUS[tuple(sab["cmd"])][0] + MARGE
+        # L'épreuve qui compte les passages des sabotages tomberait à chacun d'eux, et tiendrait lieu de garde : elle se tait ici.
+        os.environ["SABOTAGE"] = sab["nom"]
         code, sortie = jouer(sab["cmd"], limite)
         if "error[" in sortie or "could not compile" in sortie:
             return "NE COMPILE PAS"
@@ -387,6 +389,8 @@ def temoin(cmd):
         return "manque", [f"il manque {manques(fautes)}"]
     if code != 0:
         lignes = sortie.splitlines()
+        if noms := tombees(sortie):
+            return "tombe", [dire(noms)]
         return "tombe", [l for l in lignes if "panicked at" in l or "error[" in l or "FAILED" in l][:6] or lignes[-6:]
     VUS[tuple(cmd)] = (DUREE[0], finies(sortie))
     n = passees(sortie)
@@ -430,7 +434,8 @@ def en_copie(fichiers):
     cache = os.path.expanduser("~/.cache/glucose-sabotages")
     os.makedirs(cache, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=cache) as maison:
-        copie = os.path.join(maison, "Projets", os.path.basename(RACINE))
+        # Le nom du vrai dépôt, d'où qu'on lance : le relais cherche les siens sous ce nom, et 49 de ses épreuves en tombaient.
+        copie = os.path.join(maison, "Projets", "GlucoseGit")
         shutil.copytree(os.path.join(RACINE, "outils"), os.path.join(copie, "outils"), symlinks=True,
                         ignore=shutil.ignore_patterns("node_modules", "target", "__pycache__", ".git"))
         for nom in os.listdir(RACINE):
