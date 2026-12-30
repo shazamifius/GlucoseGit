@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "🐞 495 — un geste d'après la réponse s'écrit",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "        if self.ui.fermer_la_fenetre {\n            return;\n",
+  "apres": "        if false {\n            return;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fin_1"
+  ]
+ }
+]

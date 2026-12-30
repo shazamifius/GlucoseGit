@@ -27,8 +27,9 @@ impl GlucoseApp {
         // Les copies reçues déjà scellées n'ont plus de raison d'être (RECUE-1).
         self.retirer_les_copies_scellees();
         self.reecrire_la_fermeture(std::time::Duration::ZERO);
-        if !self.ui.fermer_la_fenetre {
-            self.fermer_le_document();
+        if !self.ui.fermer_la_fenetre && !self.fermer_le_document() {
+            // Personne ne lira la bulle : la ligne reste au journal (🐞 495).
+            crate::dire_erreur!("[Glucose] fin : le disque a refuse ce qui restait a ecrire");
         }
         self.rendre_la_porte_du_canevas();
         // Ce que Glucose a confié au presse-papiers y reste après lui (COPIER-1).

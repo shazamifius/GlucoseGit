@@ -266,6 +266,10 @@ impl Disque {
 impl GlucoseApp {
     /// **Écrit ce que le journal a appliqué au document** depuis la dernière image.
     pub fn consigner(&mut self) {
+        // Une réponse a réglé le sort du document : un geste de la même salve n'en fait pas renaître un (🐞 495).
+        if self.ui.fermer_la_fenetre {
+            return;
+        }
         self.valider_la_saisie_d_un_autre_tableau();
         for (avant, apres) in self.disque.objets.prendre_les_sorties() {
             self.renderer.magasin.changer_de_cle(&avant, &apres);

@@ -99,6 +99,9 @@ fn test_fin_1_un_brouillon_abandonne_ne_renait_pas() {
     let avant = app.store.version;
     app.store.add_annotation(&tableau, encore);
     assert_ne!(app.store.version, avant, "le geste a bien eu lieu");
+    // La boucle rend encore une image avant de partir (🐞 495).
+    app.consigner();
+    assert!(brouillons(&d).is_empty(), "cette image n'écrit rien");
     app.finir();
     assert!(brouillons(&d).is_empty(), "il ne renaît pas");
 }
