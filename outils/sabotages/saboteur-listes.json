@@ -42,7 +42,7 @@
  {
   "nom": "listes : sans fichier, il finit sans un mot",
   "fichier": "outils/saboter.py",
-  "avant": "in ([\"--en-copie\"], [\"--temoins\"])",
+  "avant": "in ([\"--en-copie\"], [\"--temoins\"], [\"--ensemble\"])",
   "apres": "in ()",
   "cmd": [
    "python3",
