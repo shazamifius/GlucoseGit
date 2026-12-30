@@ -120,7 +120,7 @@ if [ -n "$autre" ] && [ "$autre" != "$arbre" ] \
     && { compgen -G "$cible/*/.fingerprint/glucose-*" || compgen -G "$cible/*/*/.fingerprint/glucose-*"; } >/dev/null; then
     echo "borne.sh : $cible porte le code compilé de $autre ; celui de $arbre s'y mélangerait (fiche 482)." \
          "Rien n'est lancé : prendre un autre CARGO_TARGET_DIR, ou d'abord, sans la borne :" \
-         "cargo clean -p glucose-core -p glucose-math -p glucose-desktop" >&2
+         "cargo clean -p glucose-core -p glucose-math -p glucose-desktop -p glucose-android" >&2
     exit 75
 fi
 mkdir -p "$cible" && printf '%s\n' "$arbre" > "$cible/.borne-arbre"
