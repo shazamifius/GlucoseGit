@@ -13,6 +13,7 @@
 **L'écran**
 
 * **Sous Linux avec Wayland, sur un écran de plus de 60 images par seconde, le canevas ne tremble plus quand on s'arrête net.** Glucose croyait l'écran à 60 images par seconde et n'avançait pas du même pas à chaque image. Il lit maintenant la vraie cadence de l'écran où sa fenêtre se trouve, et la relit quand elle en change.
+* **Entrer dans une membrane tient, même si l'ordinateur s'arrête un instant à ce moment-là.** Glucose pouvait vous en faire ressortir aussitôt.
 
 **La porte aux IA**
 
