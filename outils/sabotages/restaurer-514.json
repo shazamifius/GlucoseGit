@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "514 — la caméra d'alors revient",
+  "fichier": "crates/glucose-core/src/store/restaurer.rs",
+  "avant": "            b.viewport = la.viewport;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_514"
+  ]
+ },
+ {
+  "nom": "514 — ce que les autres y perdraient dépend de la caméra",
+  "fichier": "crates/glucose-core/src/store/restaurer.rs",
+  "avant": "self.le_passe_au_present(self.regarde_d_ici(passe.clone()));",
+  "apres": "self.le_passe_au_present(passe.clone());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_514"
+  ]
+ },
+ {
+  "nom": "514 — pendant un geste, il se restaure",
+  "fichier": "crates/glucose-core/src/store/restaurer.rs",
+  "avant": "        if self.journal.is_open() {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_514"
+  ]
+ },
+ {
+  "nom": "514 — le présent se restaure",
+  "fichier": "crates/glucose-core/src/store/restaurer.rs",
+  "avant": "        if change.is_empty() {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_514"
+  ]
+ },
+ {
+  "nom": "514 — tout ce qui est au bord se redit",
+  "fichier": "crates/glucose-core/src/store/restaurer.rs",
+  "avant": "        ramenes.garder(|id| touches.contient(id));\n",
+  "apres": "        let _ = &mut ramenes;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_514"
+  ]
+ },
+ {
+  "nom": "514 — ce qui revient du bord ne se dit pas",
+  "fichier": "crates/glucose-core/src/store/restaurer.rs",
+  "avant": "        self.laisser_a_dire(ramenes);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_514"
+  ]
+ },
+ {
+  "nom": "514 — restaurer rejoue les gestes à l'envers",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "        if let Some(montre) = self.etat_au(&ouvert, k) {",
+  "apres": "        if let Some(montre) = self.etat_au(&ouvert, k).filter(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_514"
+  ]
+ },
+ {
+  "nom": "514 — un document abîmé ne se restaure plus",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "            if fait != Restauration::Abimee {",
+  "apres": "            if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_514"
+  ]
+ }
+]

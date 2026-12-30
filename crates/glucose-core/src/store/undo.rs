@@ -301,6 +301,15 @@ impl Store {
             None if self.partage.is_none() && voulu == essai => t,
             None => return false,
         };
+        self.poser_en_un_geste(voulu, t)
+    }
+
+    /// Fait de `voulu` le document, par le geste `t` qui y mène. Rend `false` si un lecteur le demande : rien n'a bougé.
+    pub(super) fn poser_en_un_geste(
+        &mut self,
+        voulu: Project,
+        t: crate::store::journal::Transaction,
+    ) -> bool {
         self.project = voulu;
         self.laisser_a_dire(Ramenes::default());
         // Un nœud revient d'une session passée : son numéro n'est plus à donner (ID-1, 🐞 338).

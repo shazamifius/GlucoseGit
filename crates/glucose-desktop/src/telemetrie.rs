@@ -311,10 +311,10 @@ impl crate::app::GlucoseApp {
 }
 
 #[cfg(test)]
+#[path = "telemetrie/suite_513_tests.rs"]
+mod suite_513_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 #[path = "telemetrie/vivante_487_tests.rs"]
 mod vivante_487_tests;
-#[cfg(test)]
-#[path = "telemetrie/suite_513_tests.rs"]
-mod suite_513_tests;

@@ -270,6 +270,11 @@ impl Ramenes {
         self.0.extend(autres.0);
     }
 
+    /// Ne garde que ceux des nœuds que `dit` choisit.
+    pub(crate) fn garder(&mut self, dit: impl Fn(&str) -> bool) {
+        self.0.retain(|id, _| dit(id));
+    }
+
     /// Ceux des nœuds que le document porte encore, dans son ordre.
     fn du_document(mut self, p: &Project) -> Vec<Ramene> {
         if self.is_empty() {

@@ -98,6 +98,7 @@ mod rendre;
 mod reprendre;
 mod resize;
 mod restaurer;
+pub use restaurer::Restauration;
 pub mod retour;
 mod revenir;
 mod rideau_ouvert;

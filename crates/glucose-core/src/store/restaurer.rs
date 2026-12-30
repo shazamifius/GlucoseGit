@@ -5,6 +5,7 @@
 //! * Il était ouvert, il est fermé, ou n'est plus là : son contenu d'alors revient dans un rideau fermé.
 //! * Ouvert depuis un autre appareil, ou sa reprise demandée, il reste tel qu'aujourd'hui.
 
+use super::journal::difference;
 use super::noms_de_tableaux::{
     est_d_ici, ferme_de, ouvert_dit, ouvert_par, rideaux_dits, tel_que, vivant,
 };
@@ -13,10 +14,76 @@ use super::{Store, Touches};
 use crate::types::Project;
 use std::collections::BTreeSet;
 
+/// Ce que [`Store::restaurer_l_etat_montre`] a fait.
+#[must_use = "un refus se lit : ce qui n'a pas pu revenir serait perdu sans un mot"]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Restauration {
+    Faite,
+    /// C'est déjà le présent : aucun geste.
+    DejaLa,
+    /// Un geste est ouvert, ou celui qui le demande ne peut que regarder.
+    Refusee,
+    /// Deux nœuds portent le même nom : la différence ne se dit pas, seuls les gestes retournés ramènent là.
+    Abimee,
+}
+
 impl Store {
     /// **Ce que restaurer l'état `passe` changerait au document d'aujourd'hui** (🐞 420), par son nom. Rien si l'un des deux est abîmé.
     pub fn ce_que_changerait(&self, passe: &Project) -> Option<Touches> {
-        Touches::entre(&self.project, &self.le_passe_au_present(passe.clone()))
+        let voulu = self.le_passe_au_present(self.regarde_d_ici(passe.clone()));
+        Touches::entre(&self.project, &voulu)
+    }
+
+    /// **Fait de l'état `montre` l'état présent**, en un geste : ce que la Time Machine montrait, pas ce que les gestes retournés
+    /// rendent (🐞 514). Un geste arrêté au bord du monde ne se retourne pas, un instantané peut dire plus que ses gestes : le
+    /// chemin menait ailleurs, et l'écran disait « restauré ».
+    pub fn restaurer_l_etat_montre(&mut self, mut montre: Project) -> Restauration {
+        if self.journal.is_open() {
+            return Restauration::Refusee;
+        }
+        let mut ramenes = std::mem::take(&mut montre.ramenes);
+        let voulu = self.le_passe_au_present(self.regarde_d_ici(montre));
+        let Some(change) = difference(&self.project, &voulu) else {
+            return Restauration::Abimee;
+        };
+        if change.is_empty() {
+            return Restauration::DejaLa;
+        }
+        let mut touches = Touches::default();
+        touches.apprendre(&change.a_partager(&voulu));
+        if !self.poser_en_un_geste(voulu, change) {
+            return Restauration::Refusee;
+        }
+        // Un nœud au bord depuis longtemps, que ce retour ne change pas, a déjà été dit.
+        ramenes.garder(|id| touches.contient(id));
+        self.laisser_a_dire(ramenes);
+        Restauration::Faite
+    }
+
+    /// L'état `passe` vu d'où l'on est : ce qu'aucun geste ne porte (la caméra, les signets, l'onglet qu'on regarde, les dates)
+    /// reste celui d'aujourd'hui.
+    fn regarde_d_ici(&self, passe: Project) -> Project {
+        let ici = &self.project;
+        let mut p = Project {
+            version: ici.version.clone(),
+            collab_url: ici.collab_url.clone(),
+            asset_channel_url: ici.asset_channel_url.clone(),
+            created_at: ici.created_at,
+            updated_at: ici.updated_at,
+            ..passe
+        };
+        for b in &mut p.boards {
+            let Some(la) = ici.boards.iter().find(|la| la.id == b.id) else {
+                continue;
+            };
+            b.viewport = la.viewport;
+            b.bookmarks.clone_from(&la.bookmarks);
+            (b.created_at, b.updated_at) = (la.created_at, la.updated_at);
+        }
+        if p.boards.iter().any(|b| b.id == ici.active_board_id) {
+            p.active_board_id.clone_from(&ici.active_board_id);
+        }
+        p
     }
 
     /// L'état `passe`, au nom et à l'ouverture que ses rideaux ont aujourd'hui.
@@ -65,3 +132,6 @@ impl Store {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

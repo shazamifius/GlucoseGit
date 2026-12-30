@@ -40,6 +40,11 @@ impl Touches {
         Some(touches)
     }
 
+    /// Il a touché celui-là.
+    pub fn contient(&self, nom: &str) -> bool {
+        self.0.contains(nom)
+    }
+
     /// Ce que les deux ont touché.
     pub fn communs<'a>(&'a self, autres: &'a Self) -> impl Iterator<Item = &'a String> {
         self.0.intersection(&autres.0)

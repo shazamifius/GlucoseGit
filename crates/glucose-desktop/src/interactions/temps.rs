@@ -12,8 +12,8 @@
 //!
 //! # Restaurer est un geste
 //!
-//! « Restaurer cet état » défait les gestes qui ont suivi (`histoire::retour_au_geste`), et n'en
-//! garde que **la différence entre l'avant et l'après**, en **un** geste (`appliquer_comme_un_geste`) :
+//! « Restaurer cet état » rend l'état même que l'aperçu montre (`Store::restaurer_l_etat_montre`, 🐞 514), et n'en
+//! garde que **la différence entre l'avant et l'après**, en **un** geste :
 //! ce qu'on avait écrit puis effacé en route n'est redit à personne. Il s'annule par `Ctrl+Z`, il
 //! s'écrit dans l'histoire, et ce qu'il défait y reste : rien ne se perd, pas même ce qu'on
 //! vient de quitter.
@@ -27,7 +27,7 @@ use crate::persist::now_millis;
 use glucose_core::monde::Ramenes;
 use glucose_core::persist::histoire::{self, Genre, Ouvert, Vue};
 use glucose_core::store::journal::Transaction;
-use glucose_core::store::Store;
+use glucose_core::store::{Restauration, Store};
 use glucose_core::types::Project;
 use std::sync::Arc;
 use winit::keyboard::{Key, NamedKey};
@@ -331,25 +331,42 @@ impl GlucoseApp {
         }
         let regarde = self.store.tableau_prete().map(|b| b.id.clone());
         self.revenir_au_present();
-        let message = match self.retour_au(k) {
-            Some((retour, _)) if retour.is_empty() => DEJA_LE_PRESENT.to_string(),
-            Some((retour, ramenes)) => {
-                if self.store.appliquer_comme_un_geste(retour) {
-                    self.store.laisser_a_dire(ramenes);
-                    // L'onglet supprimé qu'on regardait est revenu : on y reste.
-                    if let Some(regarde) = regarde {
-                        self.store.set_active_board_id(regarde);
-                    }
-                    self.signer_le_retour(k);
-                    let annuler = self.dire_annuler();
-                    format!("État du geste {k} restauré — {annuler} pour revenir à celui d'avant")
-                } else {
-                    self.pourquoi_pas_restaure()
+        let message = match self.rendre_l_etat(k) {
+            Some(Restauration::DejaLa) => DEJA_LE_PRESENT.to_string(),
+            Some(Restauration::Faite) => {
+                // L'onglet supprimé qu'on regardait est revenu : on y reste.
+                if let Some(regarde) = regarde {
+                    self.store.set_active_board_id(regarde);
                 }
+                self.signer_le_retour(k);
+                let annuler = self.dire_annuler();
+                format!("État du geste {k} restauré — {annuler} pour revenir à celui d'avant")
             }
+            Some(Restauration::Refusee | Restauration::Abimee) => self.pourquoi_pas_restaure(),
             None => "L'histoire du document ne se relit pas — le document est inchangé".to_string(),
         };
         self.dire_et_relire(message);
+    }
+
+    /// L'état après `k` gestes, tel que la Time Machine le montre (🐞 514). Là où il ne se montre pas, ou dans un document abîmé, les
+    /// gestes qui ont suivi se retournent un à un.
+    fn rendre_l_etat(&mut self, k: usize) -> Option<Restauration> {
+        let ouvert = self.lire_l_histoire()?;
+        if let Some(montre) = self.etat_au(&ouvert, k) {
+            let fait = self.store.restaurer_l_etat_montre(montre);
+            if fait != Restauration::Abimee {
+                return Some(fait);
+            }
+        }
+        let (retour, ramenes) = self.retour_au(k)?;
+        if retour.is_empty() {
+            return Some(Restauration::DejaLa);
+        }
+        if !self.store.appliquer_comme_un_geste(retour) {
+            return Some(Restauration::Refusee);
+        }
+        self.store.laisser_a_dire(ramenes);
+        Some(Restauration::Faite)
     }
 
     fn retour_au(&mut self, k: usize) -> Option<(Transaction, Ramenes)> {

@@ -156,6 +156,36 @@ fn passe_31_restaurer_puis_ctrl_z() {
     assert_eq!(ids(&app), etats[3], "Ctrl+Z le défait");
 }
 
+/// 🐞 514 : l'instantané du fichier a un nœud ailleurs qu'aucun geste ne dit. « Restaurer » rend la place que l'écran montrait.
+#[test]
+fn bug_514_restaurer_rend_ce_que_l_ecran_montrait() {
+    let (mut app, _, etats) = trois_gestes("bug-514-montre");
+    let place = |s: &glucose_core::store::Store| s.project.boards[0].annotations[0].rect();
+    let avant = place(&app.store);
+    app.store.project.boards[0].annotations[0].translate(900.0, 0.0);
+    let e = app.disque.ecriture.as_mut().expect("un fichier");
+    e.instantane(&app.store.project);
+    image_suivante(&mut app);
+    app.agir_dans_le_temps(TempsIntent::Voir(1));
+    assert_eq!(place(app.vu()), avant, "l'écran le montre là");
+    app.agir_dans_le_temps(TempsIntent::Restaurer);
+    assert_eq!((ids(&app), place(&app.store)), (etats[1].clone(), avant));
+}
+
+/// 🐞 514 : dans un document où deux nœuds portent le même nom, les gestes retournés y ramènent encore, et le disent.
+#[test]
+fn bug_514_un_document_abime_se_restaure_par_ses_gestes() {
+    let (mut app, _, _) = trois_gestes("bug-514-abime");
+    let double = app.store.project.boards[0].annotations[0].clone();
+    app.store.project.boards[0].annotations.push(double);
+    app.restaurer_le_geste(1);
+    assert_eq!(ids(&app), ["n0", "n0"]);
+    let dit = dit(&app).unwrap_or_default();
+    assert!(dit.contains("restauré"), "{dit}");
+    app.restaurer_le_geste(4);
+    assert_eq!(ids(&app), ["n0", "n0"]);
+}
+
 /// **Restaurer l'état d'aujourd'hui ne fait aucun geste**, et ne se dit ni « restauré », ni une histoire abîmée.
 #[test]
 fn passe_31_restaurer_l_etat_present_le_dit() {
