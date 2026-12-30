@@ -54,7 +54,8 @@ struct Marche<'a> {
 type AResoudre<'a> = (&'a SpaceItem, (f64, f64), f64, bool);
 
 impl<'a> Marche<'a> {
-    /// Résout `racine` et tout ce qu'elle contient. **Une liste, pas une fonction qui s'appelle** : la profondeur ne prend pas de pile.
+    /// Résout `racine` et tout ce qu'elle contient. **Une liste, pas une fonction qui s'appelle** : la pile d'un fil
+    /// déborde à quelques milliers de membranes l'une dans l'autre, et rien ne rattrape ce débordement (fiche 624).
     fn descendre(&self, racine: &'a SpaceItem, out: &mut HashMap<String, ResolvedItem>) {
         let mut reste = vec![(racine, (racine.x, racine.y), 1.0, false)];
         while let Some(suivant) = reste.pop() {
@@ -109,5 +110,39 @@ impl<'a> Marche<'a> {
             );
             reste.push((kid, place, child_scale, focus_here));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::membrane_space::{resolve_items, ResolveOptions, SpaceItem, SpaceItemKind};
+
+    /// Deux mille membranes l'une dans l'autre, sur la pile d'un petit fil : chacune a sa place (fiche 624).
+    #[test]
+    fn test_des_membranes_sans_fin_se_resolvent() {
+        const N: usize = 2_000;
+        let items: Vec<SpaceItem> = (0..N)
+            .map(|i| SpaceItem {
+                id: format!("m{i}"),
+                kind: SpaceItemKind::Membrane,
+                x: i as f64,
+                y: i as f64,
+                width: (2 * (N - i)) as f64,
+                height: (2 * (N - i)) as f64,
+                mode: None,
+                membrane_id: i.checked_sub(1).map(|p| format!("m{p}")),
+            })
+            .collect();
+        let petit = std::thread::Builder::new()
+            .name("une_petite_pile".into())
+            .stack_size(256 << 10);
+        let vus = petit
+            .spawn(move || resolve_items(&items, ResolveOptions::default()))
+            .expect("un fil")
+            .join()
+            .expect("aucune panique");
+        assert_eq!(vus.len(), N);
+        let fond = &vus[&format!("m{}", N - 1)];
+        assert_eq!((fond.x, fond.scale), ((N - 1) as f64, 1.0));
     }
 }

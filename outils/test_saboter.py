@@ -93,6 +93,11 @@ class VerdictSansCarte(unittest.TestCase):
         dit = self.verdict("test a::panique - should panic ... FAILED\n\ntest result: FAILED. 0 passed; 1 failed;\n", 101)
         self.assertIn("TOMBE : a::panique", dit)
 
+    def test_624_une_pile_qui_deborde_se_nomme(self):
+        dit = self.verdict("test a::b ... ok\n\nthread 'une_petite_pile' (12) has overflowed its stack\n"
+                           "fatal runtime error: stack overflow, aborting\n", 134)
+        self.assertIn("TOMBE : une_petite_pile", dit)
+
     def test_557_une_epreuve_sautee_n_est_pas_aveugle(self):
         sautee = "\nSAUTÉE a::dessine : une carte graphique\ntest a::dessine ... ok\ntest result: ok. 1 passed;\n"
         dit = self.verdict(sautee, 0)

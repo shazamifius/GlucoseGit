@@ -300,6 +300,8 @@ def tombees(sortie):
     noms += re.findall(r"^\s*not ok \d+ - (.+)$", sortie, re.MULTILINE)
     noms += re.findall(r"^(?:FAIL|ERROR): (\S+)", sortie, re.MULTILINE)
     noms += re.findall(r"^(NON\b.{0,80})", sortie, re.MULTILINE)
+    # Une pile qui déborde arrête l'exécutable entier : aucune ligne d'échec, seulement le nom du fil (fiche 624).
+    noms += re.findall(r"^thread '(.+?)' .*has overflowed its stack$", sortie, re.MULTILINE)
     fautes = sans_promesse(sortie)
     if not noms and ("test result: FAILED" in sortie or "panicked at" in sortie):
         noms = ["(une épreuve, sans nom lisible)"]

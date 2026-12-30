@@ -1,0 +1,58 @@
+[
+ {
+  "nom": "IMBRIQUE — les reprises d'une commande n'ont plus de borne",
+  "fichier": "crates/glucose-math/src/layout/reprises.rs",
+  "avant": "REPRISES: usize = 100;",
+  "apres": "REPRISES: usize = 100_000;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-math",
+   "--lib",
+   "reprises"
+  ]
+ },
+ {
+  "nom": "IMBRIQUE — une reprise finie compte encore",
+  "fichier": "crates/glucose-math/src/layout/reprises.rs",
+  "avant": "EN_COURS.set(EN_COURS.get() - 1);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-math",
+   "--lib",
+   "reprises"
+  ]
+ },
+ {
+  "nom": "IMBRIQUE — les membranes se résolvent en s'appelant",
+  "fichier": "crates/glucose-core/src/membrane_space/marche.rs",
+  "avant": "reste.push((kid, place, child_scale, focus_here));",
+  "apres": "self.pas((kid, place, child_scale, focus_here), reste, out);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "test_des_membranes_sans_fin"
+  ]
+ },
+ {
+  "nom": "IMBRIQUE — Disposer descend sans borne",
+  "fichier": "crates/glucose-core/src/store/colonnes/arbre.rs",
+  "avant": " && profondeur < PROFONDEUR_MAX",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "colonnes_12"
+  ]
+ }
+]

@@ -207,7 +207,8 @@ impl<'a> Arbre<'a> {
         })
     }
 
-    /// Au-delà d'une profondeur qu'aucun document sain n'atteint, une membrane se pose d'un bloc, son dedans intact.
+    /// Au-delà d'une profondeur qu'aucun document sain n'atteint, une membrane se pose d'un bloc, son dedans intact : la
+    /// pile d'un fil déborderait, et rien ne rattrape ce débordement (fiche 624).
     fn bloc<'n>(
         &'n self,
         n: &'n Noeud<'a>,

@@ -416,3 +416,42 @@ fn colonnes_11_une_photo_penchee_compte_avec_son_angle() {
     let s = boite(&store, &board, "suite");
     assert!(s.top >= p.bottom() && s.top < 900.0, "{p:?} puis {s:?}");
 }
+
+/// **Deux mille membranes l'une dans l'autre**, sur la pile d'un petit fil : Disposer range les premières, et celles du fond
+/// suivent la leur, leur dedans intact (fiche 624).
+#[test]
+fn colonnes_12_des_membranes_sans_fin_ne_debordent_pas() {
+    const N: usize = 2_000;
+    let mut store = Store::new("colonnes");
+    let board = store.project.active_board_id.clone();
+    let membranes = (0..N).map(|i| {
+        let (coin, cote) = (60.0 * i as f64, 120.0 * (N - i) as f64);
+        let m = Annotation::membrane(format!("m{i}"), coin, coin, cote, cote);
+        match i.checked_sub(1) {
+            Some(p) => dans(m, &format!("m{p}")),
+            None => m,
+        }
+    });
+    let tableau = store.project.boards.iter_mut().find(|b| b.id == board);
+    tableau.expect("un tableau").annotations.extend(membranes);
+    let avant = |s: &Store, i: usize| boite(s, &board, &format!("m{i}"));
+    let ecart = |s: &Store| avant(s, N - 1).left - avant(s, N - 2).left;
+    let petit = std::thread::Builder::new()
+        .name("une_petite_pile".into())
+        .stack_size(256 << 10);
+    let (tableau, mut range) = (board.clone(), store.clone());
+    let range = petit
+        .spawn(move || {
+            range.disposer_en_colonnes(&tableau, "m0", 1.6);
+            range
+        })
+        .expect("un fil")
+        .join()
+        .expect("aucune panique");
+    assert_ne!(
+        avant(&range, 1),
+        avant(&store, 1),
+        "les premières se rangent"
+    );
+    assert_eq!(ecart(&range), ecart(&store), "le fond suit d'un bloc");
+}
