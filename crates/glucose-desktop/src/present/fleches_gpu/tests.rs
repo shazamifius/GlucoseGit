@@ -20,7 +20,8 @@ fn disque(centre: [f32; 2], rayon: f32, fond: [f32; 3], contour: [f32; 3]) -> Op
 
 /// Des flèches qui éprouvent tout : un coude aigu, une courbe aplatie en nombreux segments, une
 /// flèche sélectionnée aux gros disques, deux flèches qui se croisent, une plus fine qu'un
-/// pixel, et des disques qui se chevauchent.
+/// pixel, des disques qui se chevauchent, et un repli dont les deux brins sont à portée l'un de
+/// l'autre sans se suivre.
 fn fleches() -> Vec<Champ> {
     let base = |segments: Vec<[f32; 4]>| Champ {
         axe: [
@@ -71,7 +72,12 @@ fn fleches() -> Vec<Champ> {
         disque([100.0, 230.0], 8.0, [0.067; 3], [0.9, 0.35, 0.25]),
         disque([104.0, 232.0], 8.0, [0.067; 3], [0.3, 0.55, 0.95]),
     ];
-    vec![coude, courbe, choisie, croisee, fine, serres]
+    let repli = base(vec![
+        [60.0, 14.0, 200.0, 14.0],
+        [200.0, 14.0, 200.0, 18.0],
+        [200.0, 18.0, 60.0, 18.0],
+    ]);
+    vec![coude, courbe, choisie, croisee, fine, serres, repli]
 }
 
 /// Ce que le **processeur** rend : un fond noir opaque, puis les flèches, dans l'ordre.
