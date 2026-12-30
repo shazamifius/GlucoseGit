@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "🐞 492 — le disque muet s'attend de nouveau",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/muet.rs",
+  "avant": "            Err(RecvTimeoutError::Timeout) => None,\n",
+  "apres": "            Err(RecvTimeoutError::Timeout) => Some(self.synchroniser()),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_492"
+  ]
+ },
+ {
+  "nom": "🐞 492 — « Réessayer » à la croix enregistre dans un disque muet",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "        if reponse == Reponse::Oui && self.le_disque_se_tait() {\n            return self.fermer_puis(apres);\n",
+  "apres": "        if false && self.le_disque_se_tait() {\n            return self.fermer_puis(apres);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_492"
+  ]
+ },
+ {
+  "nom": "🐞 492 — « Réessayer » au départ enregistre dans un disque muet",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "        if reponse == Reponse::Oui && self.le_disque_se_tait() {\n            return self.laisser_puis(ensuite);\n",
+  "apres": "        if false && self.le_disque_se_tait() {\n            return self.laisser_puis(ensuite);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_492"
+  ]
+ },
+ {
+  "nom": "🐞 492 — quitter quand même attend le fil",
+  "fichier": "crates/glucose-desktop/src/persist/disque/fermer.rs",
+  "avant": "            if e.repond_a_temps().is_none() {\n",
+  "apres": "            if false {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_492"
+  ]
+ },
+ {
+  "nom": "🐞 492 — laisser attend le fil",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/vie.rs",
+  "avant": "        self.fil = None;\n",
+  "apres": "        let _ = &mut self;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_492"
+  ]
+ }
+]

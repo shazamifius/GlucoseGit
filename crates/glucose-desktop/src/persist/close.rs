@@ -119,6 +119,23 @@ fn question_du_disque(label: &str, combien: usize, a_l_abri: bool, ailleurs: &st
     }
 }
 
+/// **La question du disque qui se tait** (🐞 492) : personne ne sait ce qu'il a écrit, et rien ne s'est mis à l'abri.
+fn question_du_silence(label: &str) -> Question {
+    Question {
+        titre: "Le disque ne répond pas".into(),
+        texte: format!(
+            "« {label} » : Glucose attend le disque, et il ne dit plus rien. Vérifie qu'il est bien branché, puis réessaie. Si \
+             tu quittes quand même, tes derniers changements seront peut-être perdus."
+        ),
+        choix: vec![
+            ("Réessayer".into(), Reponse::Oui),
+            ("Quitter quand même".into(), Reponse::Non),
+            ("Annuler".into(), Reponse::Annuler),
+        ],
+        ..Default::default()
+    }
+}
+
 /// **Un changement ne s'écrit pas, et le disque n'y est pour rien** (🐞 286) : dans un autre fichier, ce qu'on voit s'écrit d'un
 /// bloc.
 fn question_du_changement(label: &str, a_l_abri: bool) -> Question {
@@ -194,8 +211,12 @@ impl GlucoseApp {
         // pas, et la croix ne le fermait plus.
         let ecriture = self.disque.ecriture.as_ref();
         let e = ecriture.filter(|e| !e.brouillon || !self.is_dirty())?;
-        e.synchroniser().err()?;
+        let reponse = e.repond_a_temps();
         let label = self.document_label();
+        let Some(ecrit) = reponse else {
+            return Some(question_du_silence(&label));
+        };
+        ecrit.err()?;
         if e.son_nom_est_pris() {
             return Some(question_du_nom_pris(&label, e.chemin.exists()));
         }
@@ -209,6 +230,17 @@ impl GlucoseApp {
             e.a_l_abri(),
             &ailleurs,
         ))
+    }
+
+    /// **Enregistrer attendrait un disque muet** (🐞 492) : la question revient à la place, et le message dit pourquoi.
+    fn le_disque_se_tait(&mut self) -> bool {
+        let ecriture = self.disque.ecriture.as_ref();
+        let muet = ecriture.is_some_and(|e| e.repond_a_temps().is_none());
+        if muet {
+            (self.ui)
+                .show_toast("Le disque ne répond pas : rien ne peut s'y écrire pour l'instant");
+        }
+        muet
     }
 
     /// **La croix, ou la mise à jour prête** : le document se ferme, puis `apres`.
@@ -238,6 +270,9 @@ impl GlucoseApp {
     /// La réponse à la question de la fermeture. « Enregistrer » sur un travail sans nom
     /// choisit d'abord où : la fermeture attend ce choix ([`Self::apres_l_enregistrement`]).
     pub(crate) fn repondre_a_la_fermeture(&mut self, reponse: Reponse, apres: Apres) {
+        if reponse == Reponse::Oui && self.le_disque_se_tait() {
+            return self.fermer_puis(apres);
+        }
         let pris = self.il_lui_faut_un_autre_nom();
         if reponse == Reponse::Oui && (pris || self.project_path.is_none()) {
             // Rien à soi dedans, et le disque refusait : « Réessayer », pas lui donner un nom.
@@ -360,6 +395,9 @@ impl GlucoseApp {
     /// La réponse à la question du départ : le document laissé, `ensuite` part — après le
     /// choix de l'endroit, pour un travail sans nom qu'on enregistre.
     pub(crate) fn repondre_au_depart(&mut self, reponse: Reponse, ensuite: Ensuite) {
+        if reponse == Reponse::Oui && self.le_disque_se_tait() {
+            return self.laisser_puis(ensuite);
+        }
         let pris = self.il_lui_faut_un_autre_nom();
         if reponse == Reponse::Oui && (pris || self.project_path.is_none()) {
             match pris || self.is_dirty() {

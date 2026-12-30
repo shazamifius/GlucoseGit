@@ -92,7 +92,10 @@ mod tests {
         assert!(fige.is_some());
         let debut = std::time::Instant::now();
         assert!(Tour::prendre(&d, COURTE).is_none(), "le tour est pris");
-        assert!(debut.elapsed() < LONGUE / 2, "il n'attend pas pour toujours");
+        assert!(
+            debut.elapsed() < LONGUE / 2,
+            "il n'attend pas pour toujours"
+        );
         drop(fige);
         assert!(Tour::prendre(&d, LONGUE).is_some(), "le tour est rendu");
     }

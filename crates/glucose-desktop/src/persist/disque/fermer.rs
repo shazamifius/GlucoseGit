@@ -62,7 +62,10 @@ impl GlucoseApp {
         self.disque.sans_fichier.oublier();
         let a_soi = self.is_dirty();
         if let Some(e) = self.disque.ecriture.take() {
-            if e.brouillon && a_soi {
+            // Le lâcher attend son fil : d'un disque muet, il ne reviendrait pas (🐞 492).
+            if e.repond_a_temps().is_none() {
+                e.laisser();
+            } else if e.brouillon && a_soi {
                 e.abandonner();
             }
         }

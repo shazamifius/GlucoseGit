@@ -8,6 +8,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 
+impl super::Scribe {
+    /// **Le quitte sans l'attendre** (🐞 492) : son fil n'est plus à personne.
+    pub(in crate::persist) fn laisser(mut self) {
+        self.fil = None;
+    }
+}
+
 pub(super) fn vie(
     mut plume: Plume,
     recu: &Receiver<Ordre>,
