@@ -360,6 +360,7 @@ impl Renderer {
             self.spatial_version = store.version;
             self.active_board_id = board.id.clone();
         }
+        self.tenir_les_poses(board);
     }
 
     /// **Ce qu'une flèche lit pour contourner** (FLECHE-5) : les itinéraires retenus et le geste

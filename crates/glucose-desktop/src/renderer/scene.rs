@@ -12,6 +12,7 @@ pub(crate) mod fantome;
 pub mod grid;
 pub(super) mod image;
 pub(super) mod membranes;
+pub mod points_effaces;
 use crate::portee::Portee;
 use crate::theme::Theme;
 use glucose_core::smart_align::SnapGuides;

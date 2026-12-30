@@ -63,7 +63,8 @@ impl Passes {
         ecran: (f32, f32),
         confie: &Confie,
     ) {
-        self.fond.preparer(file, ecran, confie.fond);
+        self.fond
+            .preparer(file, ecran, (confie.fond, &confie.points_effaces));
         self.lueurs
             .preparer(peripherique, file, ecran, &confie.lueurs);
         self.zones

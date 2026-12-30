@@ -37,20 +37,31 @@ fn reglage(vp: &Viewport) -> Fond {
     }
 }
 
-fn par_le_processeur(taille: (u32, u32), vp: &Viewport) -> Pixmap {
+fn par_le_processeur(taille: (u32, u32), vp: &Viewport, effaces: &PointsEffaces) -> Pixmap {
     let mut p = Pixmap::new(taille.0, taille.1).expect("un pixmap");
     p.fill(tiny_skia::Color::from_rgba8(
         CANVAS.0, CANVAS.1, CANVAS.2, 255,
     ));
-    grid::draw_grid(&mut p.as_mut(), vp, (taille.0, taille.1, HEADER), None);
+    grid::draw_grid(
+        &mut p.as_mut(),
+        vp,
+        (taille.0, taille.1, HEADER),
+        (None, effaces),
+    );
     p
 }
 
 /// Ce que la **carte** rend pour la même vue.
 fn par_la_carte(taille: (u32, u32), vp: &Viewport) -> Option<Pixmap> {
+    par_la_carte_sans(taille, vp, &PointsEffaces::default())
+}
+
+/// La même, sans les points effacés.
+fn par_la_carte_sans(taille: (u32, u32), vp: &Viewport, effaces: &PointsEffaces) -> Option<Pixmap> {
     let (peripherique, file) = banc_gpu::carte()?;
     let mut fond = FondGpu::nouveau(&peripherique, banc_gpu::FORMAT);
-    fond.preparer(&file, (taille.0 as f32, taille.1 as f32), Some(reglage(vp)));
+    let ecran = (taille.0 as f32, taille.1 as f32);
+    fond.preparer(&file, ecran, (Some(reglage(vp)), effaces));
     let cible = banc_gpu::cible(&peripherique, taille);
     let vue = cible.create_view(&Default::default());
     let mut encodeur = peripherique.create_command_encoder(&Default::default());
@@ -127,7 +138,7 @@ fn test_le_fond_rend_la_meme_chose_des_deux_cotes() {
             eprintln!("aucune carte utilisable : test saute");
             return;
         };
-        let processeur = par_le_processeur(taille, &vp);
+        let processeur = par_le_processeur(taille, &vp, &PointsEffaces::default());
         let pire = banc_gpu::pire_ecart(&processeur, &carte);
         assert!(
             pire <= ECART_ADMIS,
@@ -246,4 +257,26 @@ fn test_la_grille_pose_vraiment_des_points() {
         points > 50,
         "la grille n'a pose que {points} pixels : elle ne se dessine pas"
     );
+}
+
+/// **Les deux voies effacent les mêmes points** (fiche 676), et aucun autre : l'écart entre elles reste celui de la phase.
+#[test]
+fn texte_nu_676_les_deux_voies_effacent_les_memes_points() {
+    let taille = (400u32, 300u32);
+    for (scale, x, y) in [(1.0, 17.37, 91.62), (0.5, 3.0, 7.0), (2.0, -240.5, 60.25)] {
+        let vp = Viewport { scale, x, y };
+        let mut effaces = PointsEffaces::aucun(&vp, taille);
+        effaces.effacer((90.0, 80.0), (300.0, 210.0));
+        effaces.effacer((-20.0, 230.0), (40.0, 900.0));
+        let Some(carte) = par_la_carte_sans(taille, &vp, &effaces) else {
+            eprintln!("aucune carte utilisable : test saute");
+            return;
+        };
+        let processeur = par_le_processeur(taille, &vp, &effaces);
+        let pire = banc_gpu::pire_ecart(&processeur, &carte);
+        assert!(pire <= ECART_ADMIS, "à l'échelle {scale} : {pire} niveaux");
+        let entiere = par_le_processeur(taille, &vp, &PointsEffaces::default());
+        let retires = banc_gpu::pire_ecart(&processeur, &entiere);
+        assert!(retires > ECART_ADMIS, "à l'échelle {scale}, rien d'effacé");
+    }
 }

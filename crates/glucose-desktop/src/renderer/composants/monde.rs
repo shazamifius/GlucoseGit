@@ -50,6 +50,8 @@ struct Repere {
     /// Les couleurs que l'IA donne aux textes arrivent après le document, sans que sa version avance :
     /// sans elles ici, les halos d'un document ouvert restaient gris jusqu'au premier geste.
     sens: u64,
+    /// Les textes posés sur quelque chose (fiche 676) : ils se relèvent avec l'index, parfois sans que la version avance.
+    poses: u64,
     lentilles: (Option<TemporalFilter>, Option<String>),
     eclairages: Vec<Eclairage>,
     /// Les lueurs désignées : leur vivacité, par nœud.
@@ -451,6 +453,7 @@ fn repere_de(
         version: store.version,
         theme: kit.theme.empreinte(),
         sens: kit.sens.revision(),
+        poses: kit.defilement.poses.revision(),
         lentilles: (l.periode, l.domaine.map(str::to_string)),
         eclairages: eclairages.to_vec(),
         designees: designees.to_vec(),
@@ -483,7 +486,7 @@ fn contenu_de(ann: &Annotation, lecture: &Lecture<'_>) -> Option<(Contenu, f32)>
         taille: (w as f32, h as f32),
         corps: text.clone(),
         teinte,
-        fond: crate::renderer::card::papier(lecture.kit.theme).sous(false),
+        fond: crate::renderer::card::papier_du(lecture.kit).de(ann.id(), None),
         eclaires,
         edition: None,
         defile: lecture.kit.defilement.de(ann.id(), ann.rect()?),
@@ -512,6 +515,9 @@ fn cle_de_la_tuile(noeuds: &[&Annotation], lecture: &Lecture<'_>) -> u64 {
             (e.plages, e.teinte).hash(&mut h);
         }
         lecture.store.presence(ann.regard()).to_bits().hash(&mut h);
+        // Nu, ou sur son papier : une photo glissée dessous le lui rend.
+        let papier = crate::renderer::card::papier_du(lecture.kit).de(ann.id(), None);
+        papier.is_some().hash(&mut h);
         // Ce que sa lueur lit : sa sûreté, sa vivacité (désignée ou non).
         lecture.kit.sens.lueur(ann).1.to_bits().hash(&mut h);
         vivacite_de(ann, lecture.designees).to_bits().hash(&mut h);

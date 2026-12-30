@@ -116,6 +116,8 @@ pub struct Defilement {
     /// Les flèches la lisent à chaque image, à chaque bout ; elle s'oublie avec les murs, quand le
     /// document change.
     montrees: std::cell::RefCell<HashMap<String, (Rect, f64)>>,
+    /// Ceux qui ont quelque chose sous eux, et gardent leur papier (fiche 676).
+    pub(in crate::renderer) poses: super::poses::Poses,
     /// Le reste d'un cran de pavé, entre deux lignes (comme la palette).
     pub(crate) molette: crate::dock::molette::Molette,
 }
@@ -125,11 +127,17 @@ impl Defilement {
     pub fn poser_les_murs(&mut self, board: &glucose_core::types::Board) {
         self.murs = glucose_core::store::pousser::murs_du_tableau(board);
         self.montrees.get_mut().clear();
+        self.poses.perimer();
     }
 
     /// Les murs du tableau dessiné.
     pub fn murs(&self) -> &[Rect] {
         &self.murs
+    }
+
+    /// Ce texte a-t-il quelque chose sous lui ?
+    pub fn est_pose(&self, id: &str) -> bool {
+        self.poses.contient(id)
     }
 
     /// **Le défilement de la carte `id`**, dont la boîte enregistrée est `boite`.

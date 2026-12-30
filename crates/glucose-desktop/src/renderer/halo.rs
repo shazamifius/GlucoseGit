@@ -445,7 +445,7 @@ pub fn draw_halos(
         let Some(halo) = halo_geometry(boite, (vp, pass.echelle()), ecran, eclat) else {
             continue;
         };
-        let papier = super::card::papier(kit.theme).de(ann.id(), edition);
+        let papier = super::card::papier_du(kit).de(ann.id(), edition);
         a_peindre.push((halo.sur(papier), rgb, alpha));
     }
     peindre_en_bandes(pixmap, &a_peindre, zone);

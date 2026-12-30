@@ -158,6 +158,8 @@ struct Etat {
     badge: Option<f32>,
     /// L'empreinte des passages qui le font briller, s'il y en a.
     eclaire: Option<u64>,
+    /// Un texte posé sur quelque chose garde son papier (fiche 676) : ce qu'on glisse dessous le change en entier.
+    pose: bool,
     /// La première ligne qu'un texte serré montre (🐞 214) : la molette la change, le document non.
     premiere_ligne: usize,
 }
@@ -421,6 +423,7 @@ impl<'a> Lecteur<'a> {
             designe: valeur(o.designees),
             badge: valeur(o.badges),
             eclaire: empreinte_des_eclairages(o.eclairages, id),
+            pose: self.defilement.est_pose(id),
             premiere_ligne: self.defilement.premiere_ligne(id),
         }
     }

@@ -6,8 +6,9 @@
 //! onze lignes là où la fiche 05 en admet six cents. La coupure tombe là où la question change —
 //! ici *de quoi la carte est vêtue*, là-bas *comment son texte se pose*.
 
+use super::poses::Poses;
 use super::{CardLayout, TextCard};
-use crate::renderer::TextEditSession;
+use crate::renderer::{PaintKit, TextEditSession};
 use crate::theme::Theme;
 use glucose_core::couleur::Rgb;
 use glucose_core::membrane_forme::{Arrondi, Membrane};
@@ -22,31 +23,43 @@ use tiny_skia::PixmapMut;
 /// un texte devait changer le halo autour du bloc, *« PAS son background ! »*. Une membrane se lit
 /// maintenant autour de ses blocs, et le papier ne dépend plus de ce qu'il y a dessous : la
 /// texture d'un texte ne se refait plus quand une membrane change de couleur.
-pub(crate) fn papier(theme: &Theme) -> Papier {
+pub(crate) fn papier(theme: &Theme) -> Papier<'static> {
     let c = theme.card_paper.to_color_u8();
     Papier {
         couleur: (c.red(), c.green(), c.blue()),
         nu: theme.texte_nu,
+        poses: None,
+    }
+}
+
+/// **Le papier des textes du tableau** : le même, et ceux qui le gardent parce qu'ils ont quelque chose sous eux (fiche 676).
+pub(crate) fn papier_du(kit: PaintKit<'_>) -> Papier<'_> {
+    Papier {
+        poses: Some(&kit.defilement.poses),
+        ..papier(kit.theme)
     }
 }
 
 /// **Le papier que ce thème donne aux textes**, et s'ils le portent au repos (« Texte nu », fiche 670).
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Papier {
+pub(crate) struct Papier<'a> {
     couleur: Rgb,
     nu: bool,
+    poses: Option<&'a Poses>,
 }
 
-impl Papier {
+impl Papier<'_> {
     /// Ce qu'un texte peint sous lui : rien, s'il est nu. **Celui qu'on écrit garde toujours son papier** : la frappe ne repeint
     /// que ses lignes, sur un fond opaque, et l'on écrit mieux sur une feuille.
     pub(crate) fn sous(self, ecrit: bool) -> Option<Rgb> {
         (ecrit || !self.nu).then_some(self.couleur)
     }
 
-    /// Ce que ce nœud-ci peint sous lui, pendant cette saisie.
+    /// Ce que ce nœud-ci peint sous lui, pendant cette saisie. **Posé sur une photo, un post-it ou un autre texte, il garde son
+    /// papier** : nu, il ne s'y lirait pas.
     pub(crate) fn de(self, id: &str, edition: Option<&TextEditSession>) -> Option<Rgb> {
-        self.sous(edition.is_some_and(|e| e.ann_id == id))
+        let ecrit = edition.is_some_and(|e| e.ann_id == id);
+        self.sous(ecrit || self.poses.is_some_and(|p| p.contient(id)))
     }
 }
 

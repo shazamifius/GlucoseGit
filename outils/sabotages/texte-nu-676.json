@@ -1,0 +1,302 @@
+[
+ {
+  "nom": "676 — le papier ne revient jamais",
+  "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
+  "avant": "ecrit || self.poses.is_some_and(|p| p.contient(id))",
+  "apres": "ecrit",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — une photo dessous ne compte pas",
+  "fichier": "crates/glucose-desktop/src/renderer/card/poses.rs",
+  "avant": "voisins.images().any(|i| i.bounds().overlaps(boite))",
+  "apres": "false",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — un dossier dessous ne compte pas",
+  "fichier": "crates/glucose-desktop/src/renderer/card/poses.rs",
+  "avant": "voisins.dossiers().any(|d| d.rect().overlaps(boite))",
+  "apres": "false",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — ce qui passe au-dessus compte aussi",
+  "fichier": "crates/glucose-desktop/src/renderer/card/poses.rs",
+  "avant": "            .take_while(|(i, _)| *i < rang)\n",
+  "apres": "            .filter(|(i, _)| *i != rang)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — une membrane compte",
+  "fichier": "crates/glucose-desktop/src/renderer/card/poses.rs",
+  "avant": "Annotation::Text { .. } | Annotation::Sticky { .. }",
+  "apres": "Annotation::Text { .. } | Annotation::Sticky { .. } | Annotation::Membrane { .. }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — la liste ne suit pas le document",
+  "fichier": "crates/glucose-desktop/src/renderer/card/defile.rs",
+  "avant": "        self.poses.perimer();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — la révision avance pour rien",
+  "fichier": "crates/glucose-desktop/src/renderer/card/poses.rs",
+  "avant": "if self.textes != textes {",
+  "apres": "if self.textes != textes || self.revision > 0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — la tuile du monde garde le texte nu",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+  "avant": "        papier.is_some().hash(&mut h);\n",
+  "apres": "        let _ = papier;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — la sonde ne repeint que sous la photo",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "pose: self.defilement.est_pose(id),",
+  "apres": "pose: false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — un point rogné reste au bord",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/points_effaces.rs",
+  "avant": "((debut - self.marge - phase)",
+  "apres": "((debut - phase)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — le processeur pose tous les points",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/grid.rs",
+  "avant": "if montre && !effaces.efface((sx, sy)) {",
+  "apres": "if montre {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — la carte graphique pose tous les points",
+  "fichier": "crates/glucose-desktop/src/present/fond_gpu.rs",
+  "avant": "if (colonnes > 0u && couverture > 0.0) {",
+  "apres": "if (false) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — la carte graphique efface le voisin",
+  "fichier": "crates/glucose-desktop/src/present/fond_gpu.rs",
+  "avant": "vec2<u32>(rang + 1.0)",
+  "apres": "vec2<u32>(rang + 2.0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — la carte graphique ne reçoit pas les points effacés",
+  "fichier": "crates/glucose-desktop/src/present/passes.rs",
+  "avant": "(confie.fond, &confie.points_effaces)",
+  "apres": "(confie.fond, &Default::default())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ },
+ {
+  "nom": "676 — les points s'effacent sous un papier",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/fond.rs",
+  "avant": "papier.de(ann.id(), edition).is_none()",
+  "apres": "true",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_676"
+  ]
+ }
+]

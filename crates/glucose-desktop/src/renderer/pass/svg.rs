@@ -41,7 +41,7 @@ pub(in crate::renderer) fn annotations_en_svg(
         ),
         poignees: false,
     };
-    let papier = crate::renderer::card::papier(kit.theme);
+    let papier = crate::renderer::card::papier_du(kit);
     let visibles = || pass.visibles_de(board).annotations();
     for ann in visibles() {
         if let Some(carte) = carte_de(

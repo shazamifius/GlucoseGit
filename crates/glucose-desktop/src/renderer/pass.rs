@@ -167,7 +167,7 @@ pub(super) fn draw_annotations(
         poignees: store.emprise_du_groupe(&board.id).is_none(),
     };
     // Le papier de chaque texte : le gris sombre et neutre des blocs (PAPIER-1).
-    let papier = super::card::papier(kit.theme);
+    let papier = super::card::papier_du(kit);
 
     // **Deux passes, et c'est ce qui rend les deux voies identiques par construction**
     // (ORNEMENTS-1). Le contenu des cartes de texte d'abord, a son rang ; puis tout ce qui
@@ -229,7 +229,7 @@ fn dessiner_ce_qui_passe_au_dessus(
         &super::sens::SensDesTextes,
         &super::card::defile::Defilement,
     ),
-    (ctx, pixmap, (papier, survols)): (&Pass, &mut PixmapMut, (Papier, Survols<'_>)),
+    (ctx, pixmap, (papier, survols)): (&Pass, &mut PixmapMut, (Papier<'_>, Survols<'_>)),
     (store, board, pass): (&Store, &glucose_core::types::Board, ViewPass<'_>),
     (editing_session, cartes_par_la_carte, prises): (
         Option<&TextEditSession>,
@@ -312,7 +312,7 @@ pub(super) fn carte_de<'a>(
         &super::card::defile::Defilement,
     ),
     (ann, store): (&'a Annotation, &Store),
-    (papier, eclairages): (Papier, &'a [crate::params::Eclairage]),
+    (papier, eclairages): (Papier<'_>, &'a [crate::params::Eclairage]),
     editing: Option<&'a TextEditSession>,
 ) -> Option<TextCard<'a>> {
     let Annotation::Text { x, y, text, .. } = ann else {
@@ -327,7 +327,7 @@ pub(super) fn carte_de<'a>(
         size: (w as f32, h as f32),
         body,
         tint,
-        fond: papier.sous(editing.is_some()),
+        fond: papier.de(ann.id(), editing),
         eclaires: super::passages::eclaires_de(eclairages, ann.id(), tint),
         selected: store.selected_annotation_ids.contains(ann.id()),
         editing,

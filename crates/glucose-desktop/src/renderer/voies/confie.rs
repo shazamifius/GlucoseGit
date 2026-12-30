@@ -18,6 +18,8 @@ pub struct Confie {
     pub balayage: std::time::Duration,
     /// Le fond, ou `None` quand la couche du dessous le porte encore.
     pub fond: Option<crate::present::fond_gpu::Fond>,
+    /// Les points de sa grille que les textes nus effacent (fiche 676).
+    pub points_effaces: crate::renderer::scene::points_effaces::PointsEffaces,
     /// Les lueurs des cartes visibles, dans l'ordre où le processeur les peindrait.
     pub lueurs: Vec<crate::present::lueurs_gpu::Lueur>,
     /// **Le corps des zones visibles** (PRESET-1) : les mêmes rectangles que le processeur

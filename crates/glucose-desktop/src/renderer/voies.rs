@@ -21,12 +21,14 @@ use tiny_skia::PixmapMut;
 
 mod confie;
 pub mod cran;
+mod fond;
 mod lot;
 mod minimisees;
 pub(in crate::renderer) mod recolte;
 mod tenue;
 use super::composants::Retard;
 pub use confie::{APoser, Confie};
+pub(crate) use fond::fond_a_peindre;
 use glucose_core::quadtree::Vu;
 pub use lot::{Lot, LotEnPlace, Similitude};
 use recolte::{composants_de_texte, poses_des_photos, Recolte};
@@ -67,7 +69,10 @@ pub(super) fn dessiner_sous_les_photos(
         let entre = |p: &mut PixmapMut| {
             if fond_visible && cadrage.reperes {
                 let ecran = (p.width(), p.height(), header_h);
-                scene::grid::draw_grid(p, &pass.vp, ecran, cadrage.zone);
+                let taille = (p.width(), p.height());
+                let effaces =
+                    fond::points_effaces((store, kit), (pass, sous_vues), (saisie, taille));
+                scene::grid::draw_grid(p, &pass.vp, ecran, (cadrage.zone, &effaces));
             }
             crate::perf::stage("grid");
             let ecran = (p.width() as f32, p.height() as f32);
@@ -306,32 +311,6 @@ fn dessiner_les_reperes_du_geste(
     }
 }
 
-/// **Le fond de cette image**, tel que la carte a besoin de le connaître.
-///
-/// Rien n'est décidé ici : le pas de la grille, le rayon d'un point, son opacité et son
-/// extinction viennent du socle ([`super::scene::grid`]), qui les tient de la fiche 06.
-pub(crate) fn fond_a_peindre(
-    theme: &super::Theme,
-    vp: &Viewport,
-    header_h: f32,
-) -> crate::present::fond_gpu::Fond {
-    let canvas = theme.bg_canvas;
-    let (pas, rayon, opacite) = super::scene::grid::grid_params(vp).unwrap_or((0.0, 0.0, 0.0));
-    crate::present::fond_gpu::Fond {
-        rouge: canvas.red(),
-        vert: canvas.green(),
-        bleu: canvas.blue(),
-        echelle: vp.scale as f32,
-        vue_x: super::scene::grid::phase(vp.x, pas, vp.scale),
-        vue_y: super::scene::grid::phase(vp.y, pas, vp.scale),
-        pas: pas as f32,
-        rayon,
-        opacite,
-        gris: f32::from(super::scene::grid::grid_grey()) / 255.0,
-        header: header_h,
-    }
-}
-
 /// **Les lueurs que l'écran montre**, et où chacune se pose : la couleur et la sûreté que l'IA a
 /// données à chaque texte (PARENTE-2), lues comme la voie processeur les lit ([`halo::draw_halos`]).
 ///
@@ -362,7 +341,7 @@ pub(super) fn lueurs_a_poser(
         else {
             continue;
         };
-        let boite = boite.sur(super::card::papier(kit.theme).de(ann.id(), edition));
+        let boite = boite.sur(super::card::papier_du(kit).de(ann.id(), edition));
         lueurs.push(crate::present::lueurs_gpu::Lueur::de(boite, teinte, alpha));
     }
     lueurs
@@ -583,6 +562,8 @@ impl Renderer {
             scene::membranes::titres_par_la_carte((kit, &regime), (store, edition), pass, taille);
         crate::perf::stage("composants");
         confie.fond = Some(fond_a_peindre(&self.theme, &vp, header_h));
+        let vues = (pass, &self.reduites.sous_vues[..]);
+        confie.points_effaces = fond::points_effaces((store, kit), vues, (edition, taille));
         (confie.lot, confie.lot_propose) = (lot, lot_propose);
         // Les panneaux, le releve des bandes et le lisere appartiennent a la peinture : la chrome
         // se dessine APRES le renderer, donc rien de juste ne peut en etre dit ici.
