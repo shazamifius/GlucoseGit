@@ -307,7 +307,8 @@ fn liste_499_une_lecture_ratee_se_refait() {
     let droits = |mode| std::fs::set_permissions(&a, std::fs::Permissions::from_mode(mode));
     droits(0o000).expect("fermé");
     if std::fs::File::open(&a).is_ok() {
-        return; // L'administrateur lit tout : rien à éprouver.
+        crate::sautee::sautee("un compte à qui un fichier peut se fermer", false);
+        return;
     }
     let (mut r, _) = recenseur(&glucose);
     r.connaitre(&a);

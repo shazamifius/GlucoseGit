@@ -1,6 +1,7 @@
 //! Ce que le menu contextuel propose selon l'endroit, et ce qu'il refuse de proposer.
 
 use super::*;
+use crate::interactions::geste_de_photo::GesteDePhoto;
 use crate::typography::Typography;
 use glucose_core::types::{Annotation, BoardImage};
 
@@ -103,6 +104,10 @@ fn test_sur_une_selection_il_propose_les_gestes_de_selection() {
             // Ce qui est choisi se date (DATE-1, fiche 113).
             MenuAction::Dater,
             MenuAction::Grouper,
+            // Une photo se tourne, se recadre et s'efface sans clavier (fiche 654).
+            MenuAction::TournerDUnQuart,
+            MenuAction::ArmerLaPhoto(GesteDePhoto::Recadrer),
+            MenuAction::ArmerLaPhoto(GesteDePhoto::Opacite),
             MenuAction::ToggleLock,
             MenuAction::TrimBorders,
             // Les images choisies se retournent (MIROIR-1, fiche 118).

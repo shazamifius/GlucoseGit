@@ -399,6 +399,10 @@ fn sans_porte(d: &Path) -> Scene {
     s.jusqu_a("le registre est à jour", |s| {
         s.fraicheur() == Some(Fraicheur::AJour)
     });
+    // La base du canevas part après le registre : tant qu'elle n'est pas partie, rien n'est en route non plus.
+    s.jusqu_a("la base est partie", |s| {
+        s.relais.sortes(&s.salle(), "geste") > 0
+    });
     la_salle_a_tout(&mut s);
     s
 }

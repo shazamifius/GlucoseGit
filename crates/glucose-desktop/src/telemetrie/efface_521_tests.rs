@@ -37,6 +37,8 @@ fn bug_521_un_effacement_refuse_reste_et_se_dit() {
     app.lancement.telemetrie.repondre(true).expect("écrit");
     assert!(!menu(&mut app).contains(PAS_ENCORE_EFFACE));
     app.repondre_a_la_telemetrie(false);
+    // Le mot de bienvenue occupe la place.
+    app.ui.current_toast = None;
     let debut = Instant::now();
     while app.ui.toast_message().is_none() {
         assert!(debut.elapsed() < LONGTEMPS, "rien ne se dit");
@@ -56,7 +58,8 @@ fn bug_521_un_effacement_refuse_reste_et_se_dit() {
     assert!(recu.recv_timeout(LONGTEMPS).is_ok(), "il redemande");
     std::thread::sleep(UN_PEU);
     app.dire_l_effacement_manque();
-    assert_eq!(app.ui.toast_message(), None, "au lancement, en silence");
+    let dit = app.ui.toast_message().unwrap_or_default();
+    assert!(!dit.contains(PAS_ENCORE_EFFACE), "au lancement, en silence");
 
     let (racine, _recu) = serveur_local(200);
     let mut app = une_app(&d, racine);

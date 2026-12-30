@@ -592,7 +592,7 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// **Puis, le 26/12** (ORDRE-2, fiche 587) : la barre du haut porte « Ranger », et « Ordonner » y
 /// devient « Trier » — rien ne change ailleurs (426-1726 × 7-36) ; regardée avant/après.
 /// **Puis, le 30/12** (🐞 475) : les mêmes 77 pixels que la sélection.
-const EMPREINTE_TEMOIN_MENU: &str = "a7e2a0c07213b4bc";
+const EMPREINTE_TEMOIN_MENU: &str = "c68a534ccf7b1f6c";
 
 #[test]
 #[cfg_attr(

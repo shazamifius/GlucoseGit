@@ -98,6 +98,8 @@ struct Etat {
     choix: (Vec<String>, Vec<String>, Vec<String>),
     vue: (String, Viewport, Option<Viewport>, bool),
     fenetre: Option<String>,
+    /// Le nœud dont on écrit le texte (`Entrée`, fiche 654).
+    ecrit: Option<String>,
     ouvert: (bool, bool, Option<String>, bool, bool),
     /// Les lentilles : la frise ouverte et la période qu'elle garde (FRISE-1), le domaine regardé
     /// (DOMAINE-1).
@@ -125,6 +127,7 @@ fn etat(app: &GlucoseApp) -> Etat {
             app.elan.en_cours(),
         ),
         fenetre: app.store.fenetre_des_liens().map(|f| f.centre.clone()),
+        ecrit: app.editing_session.as_ref().map(|s| s.ann_id.clone()),
         ouvert: (
             app.ui.question.is_some(),
             app.ui.roue.is_some(),

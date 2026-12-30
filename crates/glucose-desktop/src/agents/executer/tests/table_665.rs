@@ -34,6 +34,8 @@ fn un_tableau() -> GlucoseApp {
     ] {
         appeler(&mut app, outil, arguments);
     }
+    // Les dates s'écrivent quand le geste se consigne, à chaque tour de boucle.
+    app.consigner();
     app
 }
 

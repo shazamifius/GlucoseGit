@@ -50,8 +50,10 @@ fn guet_483_des_images_lentes_ne_se_disent_pas() {
     // Un appel qui panique est revenu : l'attente d'une carte perdue se rattrape ainsi.
     let panique = std::panic::AssertUnwindSafe(|| g.pendant(Appel::Attendre, || panic!("perdue")));
     assert!(std::panic::catch_unwind(panique).is_err());
-    assert_eq!(passe(&g, &mut r, t0, 40), None);
-    assert_eq!(passe(&g, &mut r, t0, 42), None);
+    for s in [40, 42] {
+        assert!(!g.une_image(), "les images continuent");
+        assert_eq!(passe(&g, &mut r, t0, s), None);
+    }
 }
 
 /// **Au repos, aucun réveil** : la ronde s'arrête au premier passage sans image.

@@ -47,7 +47,9 @@ fn test_654_un_cote_recadre_quand_le_menu_l_a_arme() {
 
     app.store.clear_selection();
     assert_eq!(app.geste_arme(), None, "plus choisie, plus armée");
+    app.une_image_sans_fenetre((800, 600));
     app.store.select_image("I1".to_string(), false);
+    assert_eq!(app.geste_arme(), None, "rechoisie, elle ne se réarme pas");
     app.armer_la_photo(GesteDePhoto::Recadrer);
     app.armer_la_photo(GesteDePhoto::Recadrer);
     assert_eq!(app.geste_arme(), None, "le menu le désarme aussi");

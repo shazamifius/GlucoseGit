@@ -307,7 +307,8 @@ fn accueil_523_le_menu_du_vide_commence_par_ecrire_relier_entourer() {
         ]
     );
     app.store.select_annotation("un".into(), false);
-    assert!(!premieres(&app)[0].contains("Écrire"));
+    // « Écrire » y ouvre ce nœud : rien ne s'y pose à côté.
+    assert_eq!(premieres(&app)[0], "Écrire Entrée");
 }
 
 /// **Ouvrir la carte pour l'écrire, puis en sortir sans rien changer, la rend telle qu'elle était** : au doigt, elle

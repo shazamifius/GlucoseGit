@@ -283,12 +283,12 @@ fn test_fleche_un_coude_cree_se_reprend() {
     glisser(&mut app, plus_bas, encore);
     assert_eq!(coudes(&app), vec![(260.0, 120.0)], "le coude se reprend");
 
-    // Un simple clic sur un losange, sans bouger, plus lent qu'un double-clic : le coude naît
-    // là, et la flèche reste prise — le relâchement au même endroit n'est pas un re-clic.
+    // Un simple clic sur un losange, sans bouger, plus lent qu'un double-clic : rien ne se plie
+    // (fiche 654), et la flèche reste prise — le relâchement au même endroit n'est pas un re-clic.
     app.click_epoch -= std::time::Duration::from_millis(600);
     let second_milieu = ecran(&app, (330.0, 60.0));
     glisser(&mut app, second_milieu, second_milieu);
-    assert_eq!(coudes(&app).len(), 2, "un second coude");
+    assert_eq!(coudes(&app).len(), 1, "un clic ne plie rien");
     assert_eq!(
         app.store.selected_annotation_ids.to_vec(),
         vec!["a"],

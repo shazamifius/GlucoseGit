@@ -96,7 +96,8 @@ mod tests {
         app.repondre_a_la_question(Some(Reponse::Oui));
         assert!(app.ui.fermer_la_fenetre, "il a répondu : Glucose se ferme");
         let relue = rouvrir(&d, &chemin);
-        assert_eq!(relue.store.project.boards[0].annotations.len(), 2);
+        let ecrites = &relue.store.project.boards[0].annotations;
+        assert!(ecrites.iter().any(|a| a.id() == "apres"), "tout est écrit");
     }
 
     /// **« Quitter quand même » n'attend plus personne**, et le document reste sur le disque.

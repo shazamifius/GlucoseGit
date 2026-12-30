@@ -196,11 +196,11 @@ fn bug_514_un_document_abime_se_restaure_par_ses_gestes() {
     let double = app.store.project.boards[0].annotations[0].clone();
     app.store.project.boards[0].annotations.push(double);
     app.restaurer_le_geste(1);
-    assert_eq!(ids(&app), ["n0", "n0"]);
+    assert_eq!(ids(&app), ["welcome-card", "n0", "welcome-card"]);
     let dit = dit(&app).unwrap_or_default();
     assert!(dit.contains("restauré"), "{dit}");
     app.restaurer_le_geste(4);
-    assert_eq!(ids(&app), ["n0", "n0"]);
+    assert_eq!(ids(&app), ["welcome-card", "n0", "welcome-card"]);
 }
 
 /// **Restaurer l'état d'aujourd'hui ne fait aucun geste**, et ne se dit ni « restauré », ni une histoire abîmée.

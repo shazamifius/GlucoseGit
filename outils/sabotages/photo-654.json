@@ -32,8 +32,8 @@
  {
   "nom": "PHOTO 654 — le geste reste armé sur un autre choix",
   "fichier": "crates/glucose-desktop/src/interactions/geste_de_photo.rs",
-  "avant": "!a.photos.is_empty() && a.photos == store.selected_image_ids.to_vec()",
-  "apres": "!a.photos.is_empty() && store.active_board().is_some()",
+  "avant": "a.photos[..] == store.selected_image_ids[..]",
+  "apres": "store.active_board().is_some()",
   "cmd": [
    "cargo",
    "test",
@@ -57,6 +57,36 @@
    "--lib",
    "--",
    "test_654_un_quart"
+  ]
+ },
+ {
+  "nom": "PHOTO 654 — rechoisir la photo réarme le geste",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "        self.oublier_le_geste_perime();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_654_un_cote"
+  ]
+ },
+ {
+  "nom": "PHOTO 654 — il s'arme sans photo choisie",
+  "fichier": "crates/glucose-desktop/src/interactions/geste_de_photo.rs",
+  "avant": "if !self.s_applique(Commande::ArmerLaPhoto(geste)) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_applique_1_ce_qu_elle"
   ]
  }
 ]

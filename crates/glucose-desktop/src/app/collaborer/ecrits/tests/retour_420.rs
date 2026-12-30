@@ -2,10 +2,18 @@
 
 use super::*;
 
+/// Restaure cet état ; si Glucose s'arrête d'abord pour dire ce que les autres y perdraient, une seconde fois.
 fn restaurer(g: &mut Dedans, k: usize) {
     g.app.basculer_la_machine();
-    g.app.agir_dans_le_temps(TempsIntent::RestaurerLeJalon(k));
-    une_image(g);
+    for _ in 0..2 {
+        g.app.agir_dans_le_temps(TempsIntent::RestaurerLeJalon(k));
+        une_image(g);
+        let dit = g.app.ui.toast_message().unwrap_or_default();
+        if !dit.starts_with("Rien n'est restauré") {
+            return;
+        }
+    }
+    panic!("prévenu deux fois, sans rien de neuf");
 }
 
 /// Les tours de boucle qu'il faut pour que les comptes arrivent ; ce que l'écran en dit.

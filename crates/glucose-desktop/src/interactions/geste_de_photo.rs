@@ -4,10 +4,12 @@
 //! et rien ne les annonçait à la souris. Le menu **arme** l'un des deux pour les photos choisies :
 //! le même glisser le fait alors sans touche.
 //!
-//! **Rien à désarmer** : l'état nomme les photos qu'il vise, et ne vaut que tant qu'elles sont le
-//! choix. En choisir d'autres, `Échap`, le geste retour y mettent fin sans le savoir.
+//! **Rien à désarmer** : l'état nomme les photos qu'il vise, et s'oublie à la première image où elles
+//! ne sont plus le choix. En choisir d'autres, `Échap`, le geste retour y mettent fin sans le savoir,
+//! et rechoisir la même photo ne le réarme pas.
 
 use crate::app::GlucoseApp;
+use crate::commandes::Commande;
 use crate::ui::UiState;
 use glucose_core::store::Store;
 
@@ -28,7 +30,7 @@ pub struct Arme {
 /// **Le geste armé**, s'il vaut encore.
 pub(crate) fn arme(store: &Store, ui: &UiState) -> Option<GesteDePhoto> {
     (ui.geste_de_photo.as_ref())
-        .filter(|a| !a.photos.is_empty() && a.photos == store.selected_image_ids.to_vec())
+        .filter(|a| !a.photos.is_empty() && a.photos[..] == store.selected_image_ids[..])
         .map(|a| a.geste)
 }
 
@@ -37,8 +39,19 @@ impl GlucoseApp {
         arme(&self.store, &self.ui)
     }
 
-    /// **Arme ce geste, ou le désarme** s'il l'était déjà, et dit quoi tirer.
+    /// **Un geste dont les photos ne sont plus choisies s'oublie**, à chaque image.
+    pub(crate) fn oublier_le_geste_perime(&mut self) {
+        if self.geste_arme().is_none() {
+            self.ui.geste_de_photo = None;
+        }
+    }
+
+    /// **Arme ce geste, ou le désarme** s'il l'était déjà, et dit quoi tirer. Sans photo choisie qu'on
+    /// puisse changer, rien.
     pub(crate) fn armer_la_photo(&mut self, geste: GesteDePhoto) {
+        if !self.s_applique(Commande::ArmerLaPhoto(geste)) {
+            return;
+        }
         if self.geste_arme() == Some(geste) {
             self.ui.geste_de_photo = None;
         } else {
