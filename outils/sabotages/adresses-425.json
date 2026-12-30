@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "425 — une image venue dit son adresse",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
+  "avant": "format!(\"[Glucose] depot : {}\", du_site(url, &dit))",
+  "apres": "format!(\"[Glucose] depot : {url} : {dit}\")",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_425"
+  ]
+ },
+ {
+  "nom": "425 — un échec dit son adresse",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
+  "avant": "site => format!(\"{site} : {raison}\"),",
+  "apres": "_ => format!(\"{url} : {raison}\"),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_425"
+  ]
+ },
+ {
+  "nom": "425 — une adresse refusée se redit",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources.rs",
+  "avant": "\"adresse refusee\".to_string()",
+  "apres": "format!(\"adresse refusee : {url}\")",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_425"
+  ]
+ },
+ {
+  "nom": "425 — une redirection refusée se redit",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "Refus::Autre(\"redirection refusee\".into())",
+  "apres": "Refus::Autre(format!(\"redirection refusee : {vers}\"))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_425"
+  ]
+ }
+]

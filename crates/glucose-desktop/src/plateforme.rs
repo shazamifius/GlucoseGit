@@ -150,7 +150,7 @@ pub fn telecharger_sur(
     piste: &piste::Piste,
 ) -> Result<Vec<u8>, Refus> {
     let passe = politique::demander(sortie)?;
-    let adresse = sources::decouper(url).ok_or_else(|| format!("adresse refusee : {url}"))?;
+    let adresse = sources::lisible(url)?;
     piste::suivre(adresse, piste, |a| voie(a, limite, piste, &passe))
 }
 
@@ -214,7 +214,7 @@ pub enum Verbe {
 /// [`telecharger`], dans l'autre sens.
 pub fn envoyer(sortie: Sortie, url: &str, verbe: Verbe, corps: &[u8]) -> Result<u16, String> {
     let passe = politique::demander(sortie)?;
-    let adresse = sources::decouper(url).ok_or_else(|| format!("adresse refusee : {url}"))?;
+    let adresse = sources::lisible(url)?;
     let verbe = match verbe {
         Verbe::Deposer => "POST",
         Verbe::Effacer => "DELETE",
@@ -253,8 +253,7 @@ pub struct Reponse {
 /// voie par système — WinHTTP sous Windows, `ureq` ailleurs (decisions/02 et 05).
 pub fn echanger(requete: &Requete, limite: usize) -> Result<Reponse, String> {
     let passe = politique::demander(requete.sortie)?;
-    let adresse = sources::decouper(requete.url)
-        .ok_or_else(|| format!("adresse refusee : {}", requete.url))?;
+    let adresse = sources::lisible(requete.url)?;
     #[cfg(windows)]
     let voie = telechargement_windows::echanger;
     #[cfg(not(windows))]

@@ -91,6 +91,12 @@ pub fn decouper(url: &str) -> Option<Adresse> {
     })
 }
 
+/// [`decouper`], ou la phrase d'une adresse refusée. **Elle ne la redit pas** : le journal la garde, et une adresse peut porter
+/// un mot de passe — celles qui en portent un sont justement refusées (🐞 425).
+pub fn lisible(url: &str) -> Result<Adresse, String> {
+    decouper(url).ok_or_else(|| "adresse refusee".to_string())
+}
+
 /// **Où une redirection mène** : l'en-tête `Location` d'une réponse, lu depuis l'adresse qui l'a rendue — entier, ou
 /// relatif au schéma, au serveur ou au dossier de celle-ci.
 pub fn suite(de: &Adresse, vers: &str) -> Option<Adresse> {

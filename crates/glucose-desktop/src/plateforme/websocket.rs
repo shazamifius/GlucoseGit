@@ -46,10 +46,9 @@ pub fn ouvrir(
     } else if let Some(reste) = url.strip_prefix("ws://") {
         format!("http://{reste}")
     } else {
-        return Err(format!("pas une adresse de WebSocket : {url}"));
+        return Err("pas une adresse de WebSocket".into());
     };
-    let adresse =
-        super::sources::decouper(&http).ok_or_else(|| format!("adresse refusee : {url}"))?;
+    let adresse = super::sources::lisible(&http)?;
     #[cfg(windows)]
     let voie = windows::ouvrir;
     #[cfg(not(windows))]

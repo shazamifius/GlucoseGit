@@ -294,3 +294,15 @@ fn piste_285_la_reponse_de_la_maison_n_est_pas_rendue() {
     assert_eq!(String::from(refus), super::RIEN_A_LA_MAISON);
     assert_eq!(questions(&url), 1);
 }
+
+/// **Une redirection refusée ne redit pas où elle menait** (🐞 425) : l'erreur va au journal, et l'adresse peut porter un jeton.
+#[test]
+fn bug_425_une_redirection_refusee_ne_se_redit_pas() {
+    let depart = crate::plateforme::sources::decouper("https://exemple.fr/").expect("lisible");
+    let fini = super::suivre(depart, &super::Piste::neuve(), |_| {
+        Ok(super::Etape::Ailleurs(
+            "https://NOM:PASSE@exemple.fr/JETON".into(),
+        ))
+    });
+    assert_eq!(fini, Err(super::Refus::Autre("redirection refusee".into())));
+}

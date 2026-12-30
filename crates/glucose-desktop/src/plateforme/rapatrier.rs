@@ -212,7 +212,7 @@ fn chercher_parmi<'m>(
     origine: &Piste,
     mut montrer: Option<&mut (dyn FnMut(Recu) + 'm)>,
 ) -> Result<Arrivee, String> {
-    let mut echec = (String::new(), String::from("aucune adresse a essayer"));
+    let mut raison = String::from("aucune adresse a essayer");
     let (depart, mut pages) = (std::time::Instant::now(), 0);
     // Celles du dépôt seules peuvent se révéler des pages : ce qu'une page annonce ne se suit pas.
     let mut deposees: HashSet<Candidat> = file.iter().cloned().collect();
@@ -235,16 +235,14 @@ fn chercher_parmi<'m>(
                 }
                 match course(groupe, &piste, montrer.as_deref_mut()) {
                     Ok((url, arrivee)) => {
-                        crate::dire!(
-                            "[Glucose] depot : image rapatriee depuis {url} en {} ms, {pages} page(s) lue(s)",
-                            depart.elapsed().as_millis()
-                        );
+                        let ms = depart.elapsed().as_millis();
+                        crate::dire!("{}", image_venue(&url, ms, pages));
                         return Ok(arrivee);
                     }
                     Err((url, e)) => {
-                        echec = (hote(&url), e);
+                        raison = du_site(&url, &e);
                         let image = Candidat::Image(url);
-                        if echec.1 == PAS_UNE_IMAGE && deposees.remove(&image) {
+                        if e == PAS_UNE_IMAGE && deposees.remove(&image) {
                             let Candidat::Image(url) = image else {
                                 continue;
                             };
@@ -264,13 +262,13 @@ fn chercher_parmi<'m>(
                     Ok(octets) => String::from_utf8_lossy(&octets).into_owned(),
                     Err(e) => {
                         dire(&url, &e);
-                        echec = (hote(&url), e);
+                        raison = du_site(&url, &e);
                         continue;
                     }
                 };
                 let annoncees = sources::images_annoncees(&html);
                 if annoncees.is_empty() {
-                    echec = (hote(&url), "la page n'annonce aucune image".into());
+                    raison = du_site(&url, "la page n'annonce aucune image");
                 }
                 for image in annoncees.into_iter().rev() {
                     file.push_front(image);
@@ -278,10 +276,6 @@ fn chercher_parmi<'m>(
             }
         }
     }
-    let raison = match echec {
-        (site, raison) if site.is_empty() => raison,
-        (site, raison) => format!("{site} : {raison}"),
-    };
     // **Toujours dit**, et plus seulement sous l'instrument : c'est la ligne qui aurait dit, le
     // 07/10, que le réseau ne répondait pas.
     crate::dire_erreur!("[Glucose] depot : aucune image rapatriee -- {raison}");
@@ -302,8 +296,9 @@ pub fn chercher_la_page(adresses: &[String]) -> Result<Moisson, String> {
     let piste = Piste::neuve();
     let octets = prendre(adresse, &piste).map_err(|e| {
         // Toujours dit, comme l'image qui ne vient pas : le message à l'écran s'efface.
-        crate::dire_erreur!("[Glucose] page : {adresse} -- {e}");
-        format!("{} : {e}", hote(adresse))
+        let raison = du_site(adresse, &e);
+        crate::dire_erreur!("[Glucose] page : {raison}");
+        raison
     })?;
     page_de(adresse, octets, |file| {
         match chercher_parmi(file, &piste, None) {
@@ -493,6 +488,21 @@ fn vainqueur<T, E>(etats: &[Option<Result<T, E>>]) -> Issue {
 /// Le site d'une adresse, ce qu'un message peut nommer.
 fn hote(url: &str) -> String {
     sources::decouper(url).map(|a| a.hote).unwrap_or_default()
+}
+
+/// **Ce qui s'est passé, et sur quel site** : tout ce que l'écran et le journal disent d'une adresse. Son chemin et sa suite
+/// peuvent porter un secret, et le journal se partage (🐞 425).
+fn du_site(url: &str, raison: &str) -> String {
+    match hote(url) {
+        site if site.is_empty() => raison.to_string(),
+        site => format!("{site} : {raison}"),
+    }
+}
+
+/// La ligne du journal quand une image arrive.
+fn image_venue(url: &str, ms: u128, pages: usize) -> String {
+    let dit = format!("image rapatriee en {ms} ms, {pages} page(s) lue(s)");
+    format!("[Glucose] depot : {}", du_site(url, &dit))
 }
 
 /// Le site du premier de ces candidats.

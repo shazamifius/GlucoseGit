@@ -117,8 +117,9 @@ pub(super) fn suivre(
         match voie(&adresse)? {
             Etape::Octets(octets) => return Ok(octets),
             Etape::Ailleurs(vers) => {
+                // Sans dire où : une redirection aussi peut porter un jeton (🐞 425).
                 adresse = sources::suite(&adresse, &vers)
-                    .ok_or_else(|| Refus::Autre(format!("redirection refusee : {vers}")))?;
+                    .ok_or_else(|| Refus::Autre("redirection refusee".into()))?;
             }
         }
     }

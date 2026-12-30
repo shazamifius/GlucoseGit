@@ -1,5 +1,6 @@
 use super::{
-    avec_l_image, page_de, vainqueur, Arrivee, Candidat, Course, Decision, Issue, Moisson, Recu,
+    avec_l_image, chercher_la_page, chercher_par_etapes, du_site, image_venue, page_de, vainqueur,
+    Arrivee, Candidat, Course, Decision, Issue, Moisson, Recu,
 };
 
 /// **Une adresse collée rend sa page : l'aperçu et l'image déclarée** (fiche 202), la page
@@ -118,4 +119,33 @@ fn partage_3_l_image_d_une_page_garde_le_titre_qui_l_annonce() {
         (m.texte, m.origine, m.ou),
         (repli.texte, repli.origine, repli.ou)
     );
+}
+
+/// **Une adresse ne laisse au journal que son site** (🐞 425) : un mot reconnaissable à chaque place, et aucun ne ressort — ni
+/// d'une image venue, ni d'un échec, ni du refus d'une adresse qui porte un mot de passe.
+#[test]
+fn bug_425_le_journal_ne_garde_que_le_site() {
+    let publique = "https://exemple.fr:8443/CHEMIN/IMAGE.png?CLE=VALEUR#DIESE";
+    let secrete = "https://NOM:PASSE@exemple.fr/CHEMIN/IMAGE.png?CLE=VALEUR#DIESE";
+    let Err(page) = chercher_la_page(&[secrete.into()]) else {
+        panic!("une adresse à mot de passe se lit");
+    };
+    let Err(image) = chercher_par_etapes(&[secrete.into()], None) else {
+        panic!("une image se cherche à une adresse à mot de passe");
+    };
+    let dits = [
+        image_venue(publique, 12, 1),
+        du_site(publique, "delai depasse"),
+        image_venue(secrete, 12, 1),
+        page,
+        image,
+    ];
+    for dit in &dits {
+        for mot in ["NOM", "PASSE", "CHEMIN", "IMAGE", "CLE", "VALEUR", "DIESE"] {
+            assert!(!dit.contains(mot), "« {mot} » dans « {dit} »");
+        }
+    }
+    assert!(dits[0].contains("exemple.fr : image rapatriee en 12 ms"));
+    assert_eq!(dits[1], "exemple.fr : delai depasse");
+    assert_eq!(dits[3], "adresse refusee", "sans un « : » en tête");
 }
