@@ -1,7 +1,8 @@
 //! **Chercher dans le document** (`Ctrl+F`, fiche 89) : la palette, dont les rangées sont les nœuds
 //! que [`glucose_core::recherche::chercher`] trouve. Entrée y va : l'onglet qui le porte, le nœud
 //! choisi, la caméra qui vole jusqu'à lui. `F3` va au résultat suivant sans rouvrir la palette, et
-//! `Maj+F3` au précédent ; au doigt, « Chercher… » au menu du vide.
+//! `Maj+F3` au précédent ; au doigt, « Chercher… » au menu du vide. Ce qui ne répond qu'à peu près vient sous les résultats
+//! exacts, sous son titre (fiche 688).
 //!
 //! # TROUVE-2 — aller à un résultat ne change pas le document
 //!
@@ -13,7 +14,7 @@ use crate::app::GlucoseApp;
 use crate::commandes::dire::selon_la_main;
 use crate::interactions::temps::vu;
 use crate::ui::question::Precision;
-use glucose_core::recherche::{eclats, passage_du, Genre, Index, Trouve};
+use glucose_core::recherche::{passage_du, Genre, Index, Trouve};
 use glucose_core::store::agents::Sorte;
 use glucose_core::text::plain_text;
 
@@ -56,13 +57,17 @@ impl GlucoseApp {
         }
     }
 
-    /// Refait l'index si ce qu'on voit a changé depuis.
+    /// Refait l'index si ce qu'on voit a changé depuis : dans le même document, il ne relit que les textes changés.
     pub(crate) fn tenir_l_index_de_recherche(&mut self) {
         let store = vu(&self.store, &self.disque.voyage);
         let cle = (store.identite.clone(), store.version);
         let a_jour = matches!(&self.ui.index_de_recherche, Some((c, _)) if *c == cle);
         if !a_jour {
-            let index = Index::du(&store.project);
+            let mut index = match self.ui.index_de_recherche.take() {
+                Some(((identite, _), index)) if identite == cle.0 => index,
+                _ => Index::default(),
+            };
+            index.rejoindre(store);
             self.ui.index_de_recherche = Some((cle, index));
         }
     }
@@ -81,12 +86,13 @@ impl GlucoseApp {
             Some(nom) if plusieurs && t.genre != Genre::Tableau => format!("{genre}, {nom}"),
             _ => genre.to_string(),
         };
-        let eclats = eclats(&phrase, requete);
+        let eclats = t.eclats(&phrase, requete);
         let precision = Precision {
             texte,
             introuvable: false,
             eclats,
             rails: Vec::new(),
+            groupe: None,
             tuile: None,
         };
         (phrase, precision)

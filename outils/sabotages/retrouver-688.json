@@ -1,0 +1,502 @@
+[
+ {
+  "nom": "688 — les proches se mêlent aux exacts",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "        trouves.extend(self.proches(requete));",
+  "apres": "        trouves.splice(0..0, self.proches(requete));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — un exact se redit dessous",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "        if exacts.iter().all(|m| e.plie.contains(m.as_str())) {",
+  "apres": "        if false && exacts.iter().all(|m| e.plie.contains(m.as_str())) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — un mot de trois lettres se devine",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "const COURT: usize = 4;",
+  "apres": "const COURT: usize = 3;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — deux lettres dans un mot court",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "const LONG: usize = 8;",
+  "apres": "const LONG: usize = 4;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — le son ne compte plus",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "            entendu: Forme::de(&son(plie)),",
+  "apres": "            entendu: Forme::de(plie),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — un nombre se devine",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "            de_lettres: plie.chars().all(char::is_alphabetic),",
+  "apres": "            de_lettres: true,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — deux lettres échangées sont deux fautes",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "                v = v.min(avant[j - 2] + 1);",
+  "apres": "                v = v.min(avant[j - 2] + 2);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — l'alphabet n'écarte plus personne",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "|| differentes > 2 * admises {",
+  "apres": "|| differentes > 200 * admises {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — un mot coupé ne se retrouve plus",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "            && (mots.windows(2)).any(|p| self.coupes.contains(&(p[0], p[1])));",
+  "apres": "            && false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — le mot éclairé est celui qu'on a tapé",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "        if !self.a_peu_pres() {\n            return super::eclats",
+  "apres": "        if true {\n            return super::eclats",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — la phrase est la première venue",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "        if n > meilleure.0 || meilleure.1.is_empty() {",
+  "apres": "        if meilleure.1.is_empty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — tout se relit à chaque fois",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "        if let Some(lu) = avant.filter(|lu| lu.dit == dit) {",
+  "apres": "        if let Some(lu) = avant.filter(|_| false) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — un texte changé garde sa lecture d'avant",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "        if let Some(lu) = avant.filter(|lu| lu.dit == dit) {",
+  "apres": "        if let Some(lu) = avant {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — les IA avant la personne",
+  "fichier": "crates/glucose-core/src/recherche.rs",
+  "avant": "        index.entrees.sort_by_key(|e| e.d_une_ia);",
+  "apres": "        index.entrees.sort_by_key(|e| !e.d_une_ia);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — un texte écrit à deux passe pour celui d'une IA",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "            && self.par.len() == self.autres.len()\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — un invité passe pour une IA",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "            && self.autres.iter().all(|(a, _)| a.agent)\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "_688"
+  ]
+ },
+ {
+  "nom": "688 — le titre se redit à chaque rangée",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": "    t.a_peu_pres() && !avant.is_some_and(Trouve::a_peu_pres)",
+  "apres": "    t.a_peu_pres()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retrouver_688"
+  ]
+ },
+ {
+  "nom": "688 — le titre ne se dit jamais",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": "    t.a_peu_pres() && !avant.is_some_and(Trouve::a_peu_pres)",
+  "apres": "    false && avant.is_some() && t.a_peu_pres()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retrouver_688"
+  ]
+ },
+ {
+  "nom": "688 — le titre ne compte pas dans la place",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": "        + usize::from(ouvre_le_groupe(avant, t))",
+  "apres": "        + usize::from(false && ouvre_le_groupe(avant, t))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retrouver_688"
+  ]
+ },
+ {
+  "nom": "688 — un trait passe d'un groupe à l'autre",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": "        a.a_peu_pres() == b.a_peu_pres()\n            && a.tableau",
+  "apres": "        a.tableau",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retrouver_688"
+  ]
+ },
+ {
+  "nom": "688 — à l'étroit, rien ne dit qu'il est à peu près",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": "            if t.a_peu_pres() {\n                precision.texte",
+  "apres": "            if false && t.a_peu_pres() {\n                precision.texte",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retrouver_688"
+  ]
+ },
+ {
+  "nom": "688 — le titre s'écrit sur la rangée",
+  "fichier": "crates/glucose-desktop/src/ui/question/boutons.rs",
+  "avant": "        let haut = rangee.1 - noms_au_dessus(Some(precision), corps);",
+  "apres": "        let haut = rangee.1;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retrouver_688"
+  ]
+ },
+ {
+  "nom": "688 — la rangée n'a pas la place du titre",
+  "fichier": "crates/glucose-desktop/src/ui/question/boutons.rs",
+  "avant": " + rails::hauteur_du_groupe(&p.groupe, corps)",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retrouver_688"
+  ]
+ },
+ {
+  "nom": "688 — le titre déborde de la marge",
+  "fichier": "crates/glucose-desktop/src/ui/question/rails.rs",
+  "avant": "wrap::tronquer(titre, rangee.2 - 2.0 * marge, avance)",
+  "apres": "wrap::tronquer(titre, 9e9, avance)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retrouver_688"
+  ]
+ },
+ {
+  "nom": "688 — l'IA ne sait pas que c'est à peu près",
+  "fichier": "crates/glucose-desktop/src/agents/executer/chercher.rs",
+  "avant": "(t.a_peu_pres()).then(",
+  "apres": "(false && t.a_peu_pres()).then(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retrouver_688"
+  ]
+ }
+]

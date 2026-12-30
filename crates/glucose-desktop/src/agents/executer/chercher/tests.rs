@@ -2,6 +2,8 @@
 
 use crate::agents::json::Json;
 use crate::app::GlucoseApp;
+use glucose_core::persist::histoire::Auteur;
+use glucose_core::store::journal::Provenance;
 use glucose_core::types::Annotation;
 
 fn chercher(app: &mut GlucoseApp, arguments: &str) -> Json {
@@ -82,4 +84,36 @@ fn agent_7_l_agent_trouve_ce_qui_vient_de_s_ecrire() {
     app.store.add_annotation(&b, note("deux"));
     let apres = chercher(&mut app, r#"{"cherche":"fleuve"}"#);
     assert_eq!(ids(&apres), ["un", "deux"]);
+}
+
+/// **À peu près, l'agent trouve aussi** (fiche 688) : sous les résultats exacts, marqué, avec la phrase qui porte le mot ; et à
+/// égalité, ce que la personne a écrit passe avant ce qu'une IA a écrit.
+#[test]
+fn retrouver_688_l_agent_trouve_un_mot_ecrit_autrement() {
+    let mut app = GlucoseApp::new();
+    let b = app.store.project.active_board_id.clone();
+    let note = |id: &str, dit: &str| Annotation::text(id, 0.0, 900.0, dit);
+    app.store
+        .add_annotation(&b, note("ia", "La version de l'IA."));
+    app.store
+        .add_annotation(&b, note("sien", "Rien. La premiere vertion."));
+    app.store.add_annotation(&b, note("exact", "La version."));
+    // Ce que le disque retient de qui écrit, quand une IA pose un texte.
+    let elle = Auteur::d_un_agent("claude");
+    let ecrit = Provenance {
+        par: elle.en_mots().into_iter().collect(),
+        autres: vec![(elle, 1)],
+        ..Provenance::default()
+    };
+    let ecrits = app.store.journal.provenances.entry(b).or_default();
+    ecrits.insert("ia".into(), ecrit);
+    let page = chercher(&mut app, r#"{"cherche":"version"}"#);
+    assert_eq!(ids(&page), ["exact", "ia", "sien"]);
+    let resultats = page.get("resultats").and_then(Json::as_liste).unwrap();
+    let marques: Vec<bool> = (resultats.iter())
+        .map(|t| t.get("a_peu_pres").is_some())
+        .collect();
+    assert_eq!(marques, [false, false, true]);
+    let phrase = resultats[2].get("phrase").and_then(Json::as_str);
+    assert_eq!(phrase, Some("La premiere vertion."));
 }

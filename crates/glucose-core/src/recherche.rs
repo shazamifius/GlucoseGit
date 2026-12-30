@@ -18,16 +18,22 @@
 //! « bureau ») ; à égalité, l'ordre du document. Ce qu'on montre de lui est **la phrase** qui les dit d'un trait, sinon celle où le
 //! premier mot paraît — l'unité du texte lui-même, comme pour un agent (fiche 79).
 //!
+//! Ce qui n'y répond qu'à peu près vient dessous : [`proches`].
+//!
 //! # Le coût
 //!
-//! Le document se plie une fois par version ([`Index`]) ; chercher ne fait plus que comparer, et la
+//! Chaque texte se plie une fois, et se replie quand il change ([`Index`]) ; chercher ne fait plus que comparer, et la
 //! phrase d'un résultat ne se calcule que pour les rangées qu'on montre ([`passage_du`]). Mesuré
 //! (`examples/bench_recherche`) : voir la fiche 89. La cible des 10⁷ demandera un index de trigrammes
 //! (la méthode de Google Code Search), sans changer ce que [`Index::chercher`] rend.
 
 use crate::store::agents::Sorte;
+use crate::store::Store;
 use crate::types::{Annotation, BoardImage, Project};
+use proches::{Lexique, Lu};
 use std::collections::HashMap;
+
+mod proches;
 
 /// **La forme d'un texte qu'on compare** pour chercher (PLI-1).
 pub fn pli(texte: &str) -> String {
@@ -58,6 +64,15 @@ pub fn pli(texte: &str) -> String {
 /// s'écrit** — octets de début et de fin — où un mot de la requête se lit, pli fait (PLI-1),
 /// dans l'ordre et fondues quand elles se touchent. C'est ce que la liste des résultats éclaire.
 pub fn eclats(texte: &str, requete: &str) -> Vec<(usize, usize)> {
+    eclairer(texte, |plie| {
+        (mots_de(requete).iter())
+            .flat_map(|m| plie.match_indices(m.as_str()).map(|(i, m)| (i, m.len())))
+            .collect()
+    })
+}
+
+/// Les tranches du texte tel qu'il s'écrit, pour celles — début, longueur — que `ou` désigne dans sa forme pliée.
+fn eclairer(texte: &str, ou: impl Fn(&str) -> Vec<(usize, usize)>) -> Vec<(usize, usize)> {
     // Chaque octet du texte plié se souvient de la lettre d'origine qui l'a donné.
     let mut plie = String::with_capacity(texte.len());
     let mut origine: Vec<(usize, usize)> = Vec::with_capacity(texte.len());
@@ -65,9 +80,8 @@ pub fn eclats(texte: &str, requete: &str) -> Vec<(usize, usize)> {
         plie.push_str(&pli(c.encode_utf8(&mut [0; 4])));
         origine.resize(plie.len(), (i, i + c.len_utf8()));
     }
-    let mut tranches: Vec<(usize, usize)> = mots_de(requete)
-        .iter()
-        .flat_map(|m| plie.match_indices(m.as_str()).map(|(i, m)| (i, m.len())))
+    let mut tranches: Vec<(usize, usize)> = ou(&plie)
+        .into_iter()
         .map(|(i, n)| (origine[i].0, origine[i + n - 1].1))
         .collect();
     tranches.sort_unstable();
@@ -192,6 +206,9 @@ pub struct Trouve {
     /// Les membranes qui le contiennent, de la plus lointaine à la plus proche ; une membrane
     /// trouvée s'y compte elle-même (les rails de Ctrl+F, fiche 270).
     pub membranes: Vec<String>,
+    /// Les mots du texte qui répondent à ceux qu'on cherche, **quand il n'y répond qu'à peu près** (PROCHE-1) ; vide, il les dit
+    /// exactement.
+    pub lus: Vec<String>,
 }
 
 /// Les mots d'une recherche, pliés.
@@ -248,23 +265,28 @@ fn texte_d_une_photo(i: &BoardImage) -> String {
     t
 }
 
-/// Une entrée de l'index : où, quoi, et son texte plié.
+/// Une entrée de l'index : où, quoi, son texte — tel qu'il s'écrit, plié, et ses mots dans le lexique.
 #[derive(Debug, Clone)]
 struct Entree {
     tableau: usize,
     id: Option<String>,
     genre: Genre,
+    dit: String,
     plie: String,
+    mots: Vec<u32>,
     membranes: Vec<String>,
+    /// Aucune main humaine ne l'a écrit : à égalité, il passe après.
+    d_une_ia: bool,
 }
 
-/// **L'index d'un document** : chaque texte qu'on peut chercher, plié une fois (PLI-1). Il se refait
-/// quand le document change ; chercher ne fait plus que comparer — ce que l'on écrit lettre après
-/// lettre ne replie pas tout le document à chaque lettre.
+/// **L'index d'un document** : chaque texte qu'on peut chercher, plié une fois (PLI-1). Quand le document
+/// change, il ne relit que ce qui a changé ([`Index::rejoindre`]) ; chercher ne fait plus que comparer — ce
+/// que l'on écrit lettre après lettre ne replie pas tout le document à chaque lettre.
 #[derive(Debug, Clone, Default)]
 pub struct Index {
     tableaux: Vec<String>,
     entrees: Vec<Entree>,
+    lexique: Lexique,
 }
 
 impl Index {
@@ -273,6 +295,39 @@ impl Index {
     /// photos.
     pub fn du(project: &Project) -> Self {
         let mut index = Index::default();
+        index.suivre(project, |_, _| false);
+        index
+    }
+
+    /// **Rejoint ce document-là**, et ce que son histoire dit de qui l'a écrit.
+    pub fn rejoindre(&mut self, store: &Store) {
+        let ecrits = &store.journal.provenances;
+        self.suivre(&store.project, |tableau, id| {
+            (ecrits.get(tableau).and_then(|t| t.get(id))).is_some_and(|p| p.d_une_ia_seule())
+        });
+    }
+
+    /// Les textes déjà lus, chacun sous le nom de son nœud, ou de son tableau.
+    fn reprendre(&mut self) -> HashMap<String, Lu> {
+        let tableaux = std::mem::take(&mut self.tableaux);
+        let lu = |e: Entree| {
+            let Entree {
+                dit, plie, mots, ..
+            } = e;
+            let nom = e.id.unwrap_or_else(|| tableaux[e.tableau].clone());
+            (nom, Lu { dit, plie, mots })
+        };
+        std::mem::take(&mut self.entrees)
+            .into_iter()
+            .map(lu)
+            .collect()
+    }
+
+    /// **Rejoint le document tel qu'il est** : un texte qui n'a pas changé ne se relit pas. `d_une_ia` dit, d'un tableau et d'un
+    /// nœud, qu'aucune main humaine ne l'a écrit : **à égalité, ce que la personne a écrit passe devant**.
+    fn suivre(&mut self, project: &Project, d_une_ia: impl Fn(&str, &str) -> bool) {
+        let mut deja = self.reprendre();
+        let index = self;
         for (rang, tableau) in project.boards.iter().enumerate() {
             index.tableaux.push(tableau.id.clone());
             // Qui contient qui, fait une fois par tableau (grouper::membrane_de coûte O(n) l'appel).
@@ -307,12 +362,17 @@ impl Index {
             };
             let mut garder = |id: Option<&str>, genre, texte: &str| {
                 if !texte.trim().is_empty() {
+                    let avant = deja.remove(id.unwrap_or(&tableau.id));
+                    let Lu { dit, plie, mots } = index.lexique.lire(avant, texte);
                     index.entrees.push(Entree {
                         tableau: rang,
                         id: id.map(str::to_string),
                         genre,
-                        plie: pli(texte),
+                        dit,
+                        plie,
+                        mots,
                         membranes: chaine(id, genre),
+                        d_une_ia: id.is_some_and(|id| d_une_ia(&tableau.id, id)),
                     });
                 }
             };
@@ -332,12 +392,12 @@ impl Index {
                 garder(Some(&d.id), Genre::Dossier, &d.name);
             }
         }
-        index
+        // L'ordre de l'index est celui de l'égalité : un tri stable garde, de chaque côté, celui du document.
+        index.entrees.sort_by_key(|e| e.d_une_ia);
     }
 
-    /// **Ce que cette recherche trouve**, les meilleurs d'abord (TROUVE-1). Une recherche vide ne
-    /// trouve rien.
-    pub fn chercher(&self, requete: &str) -> Vec<Trouve> {
+    /// **Ce qui répond mot pour mot**, les meilleurs d'abord (TROUVE-1).
+    fn exacts(&self, requete: &str) -> Vec<Trouve> {
         let mots = mots_de(requete);
         if mots.is_empty() {
             return Vec::new();
@@ -355,6 +415,7 @@ impl Index {
                     d_un_trait: e.plie.contains(&trait_ecrit),
                     debuts,
                     membranes: e.membranes.clone(),
+                    lus: Vec::new(),
                 })
             })
             .collect();
@@ -394,7 +455,7 @@ fn regrouper_par_membrane(trouves: Vec<Trouve>) -> Vec<Trouve> {
 }
 
 /// **Chercher dans tout le document**, une fois : l'index se fait et se jette. Ce qu'on cherche
-/// lettre après lettre garde le sien ([`Index`]).
+/// lettre après lettre garde le sien ([`Index::rejoindre`]).
 pub fn chercher(project: &Project, requete: &str) -> Vec<Trouve> {
     Index::du(project).chercher(requete)
 }
@@ -444,6 +505,9 @@ pub fn passage_du(project: &Project, t: &Trouve, requete: &str) -> String {
             .map(|a| texte_d_une_annotation(a).1.to_string())
             .unwrap_or_default(),
     };
+    if t.a_peu_pres() {
+        return proches::phrase_des(&texte, &t.lus);
+    }
     let mots = mots_de(requete);
     passage(&texte, &mots.join(" "))
         .or_else(|| passage(&texte, mots.first()?))

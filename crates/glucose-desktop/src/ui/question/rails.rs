@@ -54,6 +54,11 @@ pub(super) fn hauteur_des_noms(rails: &[Rail], corps: f32) -> f32 {
     noms as f32 * corps * INTERLIGNE
 }
 
+/// La place du titre d'un groupe : une ligne de texte.
+pub(super) fn hauteur_du_groupe(groupe: &Option<String>, corps: f32) -> f32 {
+    groupe.as_ref().map_or(0.0, |_| corps * INTERLIGNE)
+}
+
 /// **Combien de rangées tiennent dans la hauteur de `sans_nom` rangées**, quand chacune porte tant de
 /// noms au-dessus d'elle — une au moins.
 pub fn rangees_qui_tiennent(noms: impl Iterator<Item = usize>, sans_nom: usize) -> usize {
@@ -145,6 +150,27 @@ pub(super) fn dessiner_les_noms(
         typo.draw_text(pixmap, &dit, gauche, haut + (h - petit) / 2.0, style);
         haut = bas;
     }
+}
+
+/// **Dessine le titre d'un groupe** (fiche 688), à partir de `haut` : il commence où commencent les phrases sans membrane, et aucun
+/// trait n'en part — ce n'est pas une membrane.
+pub(super) fn dessiner_le_groupe(
+    pixmap: &mut PixmapMut,
+    (typo, theme): (&Typography, &Theme),
+    titre: &str,
+    (rangee, marge, haut): (&Rangee, f32, f32),
+    corps: f32,
+) {
+    let (h, petit) = (corps * INTERLIGNE, corps * PETIT);
+    let avance = |c| typo.advance(c, petit, Face::Bold);
+    let dit = crate::renderer::wrap::tronquer(titre, rangee.2 - 2.0 * marge, avance);
+    let style = TextStyle {
+        size: petit,
+        color: theme.text_muted,
+        face: Face::Bold,
+    };
+    let gauche = rangee.0 + marge;
+    typo.draw_text(pixmap, &dit, gauche, haut + (h - petit) / 2.0, style);
 }
 
 #[cfg(test)]
@@ -247,6 +273,28 @@ mod tests {
         let encre = |de: u32, a: u32| (de..a).any(|x| (70..102).any(|y| plein(&p, x, y)));
         assert!(encre(40, 120), "son début se lit");
         assert!(!encre(122, 320), "rien au-delà de la marge");
+    }
+
+    /// **Le titre d'un groupe s'écrit dans sa ligne** (fiche 688), et rien ne dépasse sur la rangée ni au-delà de la marge.
+    #[test]
+    fn retrouver_688_le_titre_d_un_groupe_tient_dans_sa_ligne() {
+        let (corps, rangee) = (20.0, (0.0, 100.0, 140.0, 40.0));
+        let h = hauteur_du_groupe(&Some("À peu près".into()), corps);
+        assert!(h > corps && hauteur_du_groupe(&None, corps) == 0.0);
+        let mut p = Pixmap::new(320, 160).unwrap();
+        let encre = (&Typography::new(), &Theme::default());
+        let long = "À peu près ".repeat(6);
+        let haut = rangee.1 - h;
+        dessiner_le_groupe(&mut p.as_mut(), encre, &long, (&rangee, 20.0, haut), corps);
+        let ecrit = |xs: std::ops::Range<u32>, ys: std::ops::Range<u32>| {
+            xs.into_iter().any(|x| ys.clone().any(|y| plein(&p, x, y)))
+        };
+        assert!(ecrit(20..120, haut as u32..100), "le titre se lit");
+        assert!(
+            !ecrit(0..19, 0..160) && !ecrit(122..320, 0..160),
+            "sa marge"
+        );
+        assert!(!ecrit(0..320, 0..haut as u32) && !ecrit(0..320, 100..160));
     }
 
     /// **RAILS-9** : les noms prennent leur place sur les rangées, jamais sur l'écran.

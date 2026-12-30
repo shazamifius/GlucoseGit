@@ -1,5 +1,4 @@
 use super::*;
-use crate::store::Store;
 use crate::types::{Annotation, BoardImage};
 
 /// **PLI-1** : sans majuscules ni accents, dans tout le latin ; ce qui n'est pas latin reste tel
@@ -176,6 +175,7 @@ fn une_phrase_introuvable_est_vide() {
         d_un_trait: false,
         debuts: 0,
         membranes: Vec::new(),
+        lus: Vec::new(),
     };
     assert_eq!(passage_du(&s.project, &perdu, "eau"), "");
 }

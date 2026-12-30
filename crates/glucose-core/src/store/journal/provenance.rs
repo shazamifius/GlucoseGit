@@ -59,6 +59,13 @@ impl Provenance {
         let moi = lecteur.map(|a| a.id);
         (self.autres.iter()).any(|(a, _)| vient_d_internet(a) && Some(a.id) != moi)
     }
+
+    /// **Aucune main humaine n'y a écrit** : ni celle d'ici, que `par` compte sans que `autres` la nomme, ni celle d'un invité.
+    pub fn d_une_ia_seule(&self) -> bool {
+        !self.par.is_empty()
+            && self.par.len() == self.autres.len()
+            && self.autres.iter().all(|(a, _)| a.agent)
+    }
 }
 
 /// **D'où viennent des mots** : leur empreinte, et l'IA d'internet qui les a écrits. C'est ce qui les suit quand on les

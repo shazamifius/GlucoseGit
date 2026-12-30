@@ -5,7 +5,7 @@ use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use crate::persist::documents::MONTRES;
 use crate::theme::CIBLE_DU_DOIGT;
-use crate::ui::question::{placer, reponse_sous, Placee, Question, Rail, Reponse};
+use crate::ui::question::{placer, reponse_sous, Placee, Question, Rail, Reponse, Suite};
 use glucose_core::types::Annotation;
 use std::collections::BTreeSet;
 use winit::keyboard::{Key, NamedKey};
@@ -269,5 +269,108 @@ fn palette_634_les_noms_des_membranes_comptent_dans_la_place() {
         assert_eq!(page(&app)[0].2.len(), profondes, "aveugle : sans rail");
         etroites += crate::commandes::palette::defiler::tests::a_toutes_les_tailles(&mut app);
     }
+    assert!(etroites > 0, "aveugle : aucune n'était à l'étroit");
+}
+
+/// Le titre de groupe écrit au-dessus de chaque rangée de la page.
+fn groupes(app: &GlucoseApp) -> Vec<Option<String>> {
+    let q = question(app);
+    let precisions = q.precisions.iter();
+    precisions.map(|(_, p)| p.groupe.clone()).collect()
+}
+
+/// **« À peu près » vient sous les résultats exacts, jamais mêlé** (fiche 688) : son titre une fois, sa place au-dessus de la rangée,
+/// le trait d'une membrane coupé entre les deux groupes, et le mot de la note éclairé.
+#[test]
+fn retrouver_688_a_peu_pres_vient_sous_les_exacts() {
+    let mut app = app();
+    membrane(&mut app, "idees", Some("Idées"), None);
+    texte(&mut app, "faute", "La vertion deux", Some("idees"));
+    texte(&mut app, "juste", "La version trois", Some("idees"));
+    texte(&mut app, "dehors", "Une verzion", None);
+    chercher(&mut app, "version");
+    let page = page(&app);
+    let phrases: Vec<&str> = page.iter().map(|(_, dit, _)| dit.as_str()).collect();
+    assert_eq!(
+        phrases,
+        ["La version trois", "La vertion deux", "Une verzion"]
+    );
+    let titre = Some("À peu près".to_string());
+    assert_eq!(groupes(&app), [None, titre, None]);
+    assert_eq!(noms(&app), [vec!["Idées"], vec!["Idées"], vec![]]);
+    assert!(page[0].2[0].finit && page[1].2[0].commence, "{page:?}");
+    let eclats = &question(&app).precisions[1].1.eclats;
+    assert_eq!(eclats, &[(3, 10)], "le mot tel que la note l'écrit");
+    let entre = |app: &GlucoseApp, n: usize| {
+        let p = placee(app);
+        let ((_, haut, ..), (_, y, _, h)) = (p.boutons[n].0, p.boutons[n - 1].0);
+        haut - (y + h)
+    };
+    let mut temoin = trois_membranes();
+    chercher(&mut temoin, "eau");
+    let ligne = entre(&temoin, 1);
+    assert!(ligne > 10.0, "un nom, une ligne : {ligne}");
+    let (titre_et_nom, rien) = (entre(&app, 1), entre(&app, 2));
+    assert!((titre_et_nom - 2.0 * ligne).abs() < 0.5, "{titre_et_nom}");
+    assert!(rien.abs() < 0.5, "{rien}");
+}
+
+/// **La page qui commence dans le groupe redit son titre**, et rien n'y paraît sans lui ; une recherche toute exacte n'en a aucun.
+#[test]
+fn retrouver_688_la_page_suivante_redit_le_titre() {
+    let mut app = app();
+    texte(&mut app, "juste", "La version", None);
+    for n in 0..2 * MONTRES {
+        texte(&mut app, &format!("t{n}"), &format!("La vertion {n}"), None);
+    }
+    chercher(&mut app, "version");
+    let premiere = groupes(&app);
+    assert_eq!(premiere.iter().flatten().count(), 1, "{premiere:?}");
+    assert!(premiere[0].is_none() && premiere[1].is_some());
+    app.touche_de_la_palette(&Key::Named(NamedKey::PageDown), false);
+    app.defiler_la_palette(MONTRES as isize);
+    let suite = groupes(&app);
+    assert!(suite[0].is_some(), "{suite:?}");
+    assert_eq!(suite.iter().flatten().count(), 1, "{suite:?}");
+    app.ui.question = None;
+    chercher(&mut app, "vertion");
+    let exacte = groupes(&app);
+    assert!(exacte.iter().all(Option::is_none), "{exacte:?}");
+}
+
+/// **Au téléphone aussi**, le titre compte dans la place ; et quand il n'en a pas, chaque rangée le dit d'elle-même.
+#[test]
+fn retrouver_688_au_telephone_le_titre_compte_dans_la_place() {
+    let (mut etroites, mut dites) = (0, 0);
+    for combien in [3, 7, 12] {
+        let mut app = app();
+        app.ui.documents_ranges = true;
+        membrane(&mut app, "idees", Some("Idées"), None);
+        for n in 0..combien {
+            let mot = if n % 2 == 0 { "version" } else { "vertion" };
+            let dit = format!("La {mot} {n}");
+            texte(&mut app, &format!("t{n}"), &dit, Some("idees"));
+        }
+        chercher(&mut app, "version");
+        etroites += crate::commandes::palette::defiler::tests::a_toutes_les_tailles(&mut app);
+        for reste in (60..500).step_by(20) {
+            app.ui.marges.clavier = app.taille_de_la_fenetre().1 - reste as f32;
+            app.suivre_la_palette();
+            app.defiler_la_palette(combien as isize);
+            let Some((q, Suite::Palette(etat))) = &app.ui.question else {
+                panic!("la palette");
+            };
+            for (reponse, p) in &q.precisions {
+                let Reponse::Choix(i) = *reponse else {
+                    continue;
+                };
+                let proche = i >= combien.div_ceil(2);
+                let dit = p.texte.starts_with("à peu près");
+                assert_eq!(dit, proche && etat.serree, "{reste} : {i}, {p:?}");
+                dites += usize::from(dit);
+            }
+        }
+    }
+    assert!(dites > 0, "aveugle : aucune ne l'a dit");
     assert!(etroites > 0, "aveugle : aucune n'était à l'étroit");
 }

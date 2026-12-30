@@ -113,6 +113,10 @@ impl GlucoseApp {
             etat.fouillee = self.disque.fouille.version();
             self.disque.recents.vignettes.ranger(&etat.documents);
         }
+        if but == But::Chercher {
+            // L'index se fait en ouvrant, pas sous la première lettre.
+            self.tenir_l_index_de_recherche();
+        }
         let (choix, focus, mut precisions) = self.rangees_de_la_palette(&etat);
         self.poser_les_tuiles(&etat, &mut precisions);
         let compte = (but == But::Ouvrir).then(|| self.compte_des_documents(&etat));

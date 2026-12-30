@@ -25,6 +25,8 @@ pub struct Precision {
     /// **Les membranes du résultat**, de la plus lointaine à la plus proche (fiche 270) : un rail
     /// chacune, à gauche du nom.
     pub rails: Vec<super::rails::Rail>,
+    /// **Le titre du groupe qui commence à cette réponse** (fiche 688), au-dessus d'elle et de ses membranes.
+    pub groupe: Option<String>,
     /// **La vignette et l'étoile d'un document** (RECENTS-3) ; aucune ailleurs que dans leur liste.
     pub tuile: Option<super::tuiles::Tuile>,
 }
@@ -36,9 +38,11 @@ fn precision_de(precisions: &[(Reponse, Precision)], reponse: Reponse) -> Option
         .map(|(_, p)| p)
 }
 
-/// La place des noms de membranes qui s'écrivent au-dessus d'une réponse (fiche 270).
+/// La place de ce qui s'écrit au-dessus d'une réponse : le titre de son groupe, les noms de ses membranes (fiche 270).
 fn noms_au_dessus(precision: Option<&Precision>, corps: f32) -> f32 {
-    precision.map_or(0.0, |p| rails::hauteur_des_noms(&p.rails, corps))
+    precision.map_or(0.0, |p| {
+        rails::hauteur_des_noms(&p.rails, corps) + rails::hauteur_du_groupe(&p.groupe, corps)
+    })
 }
 
 /// **La hauteur de la réponse de ce rang**, les noms de ses membranes compris.
@@ -193,6 +197,10 @@ fn rangee_precisee(
     rails::dessiner(pixmap, &precision.rails, rangee, corps);
     let encre = (typo, theme);
     rails::dessiner_les_noms(pixmap, encre, &precision.rails, (rangee, marge), corps);
+    if let Some(titre) = &precision.groupe {
+        let haut = rangee.1 - noms_au_dessus(Some(precision), corps);
+        rails::dessiner_le_groupe(pixmap, encre, titre, (rangee, marge, haut), corps);
+    }
     let decalee = (rangee.0 + decal, rangee.1, rangee.2 - decal, rangee.3);
     let decalee = super::tuiles::reserver(decalee, precision.tuile.as_ref(), marge);
     let rangee = &decalee;

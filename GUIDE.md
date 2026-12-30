@@ -42,6 +42,7 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 | **Chercher** | `Ctrl+F`, dans tout le document, sans majuscules ni accents ; `F3` et `Maj+F3` : le résultat suivant, le précédent |
 | **Poser un signet** | `Ctrl+1` à `Ctrl+9` : la vue actuelle est retenue dans ce signet |
 | **Revenir à un signet** | `1` à `9` : la vue y vole, à la bonne échelle |
+| **Retrouver un mot** | `Ctrl+F`, ou « Chercher… » au clic droit dans le vide : dans tous les tableaux du document, sans se soucier des majuscules ni des accents. Dessous, « À peu près » : ce qui sonne pareil, ou s'écrit à une lettre près, dans votre recherche ou dans la note. Cherchez « pharmacie », vous trouverez aussi « farmacie ». Un mot de moins de quatre lettres ne se cherche que tel quel |
 | **Revenir d'où la vue est partie** | `Alt+Z` ; `Alt+Maj+Z` repart dans l'autre sens |
 | **Voyager par la minimap** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
 | **Régler la minimap** | *Réglages → Minicarte…* : sa taille, et quand elle se montre : toujours, quand la vue bouge, ou jamais. Au téléphone, elle ne paraît d'abord que quand la vue bouge |
