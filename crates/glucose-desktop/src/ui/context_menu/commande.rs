@@ -75,6 +75,7 @@ impl MenuAction {
             MenuAction::DefaireLeRangement => Commande::DefaireLeRangement,
             MenuAction::Grouper => Commande::Grouper,
             MenuAction::EntrerDansLaMembrane => Commande::EntrerDansLaMembrane,
+            MenuAction::OuvrirLeChoisi => Commande::OuvrirLeChoisi,
             MenuAction::Operateur(voulu) => Commande::Operateur(voulu),
             MenuAction::Signets => Commande::Signets,
             MenuAction::Enregistrer => Commande::Enregistrer,

@@ -158,6 +158,7 @@ fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
     // dossiers — les proposer mentirait. Le renommer (RENOMMER-1) et le supprimer, si.
     if store.selected_image_ids.is_empty() && store.selected_annotation_ids.is_empty() {
         return Some(vec![
+            Some((MenuAction::OuvrirLeChoisi, "Entrer", "")),
             Some((MenuAction::RenommerLeDossier, "Renommer…", "")),
             Some((
                 MenuAction::GarderLesPhotos,
@@ -169,7 +170,12 @@ fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
     }
     // « Copier » emporte tout : le lot, le texte, les images elles-mêmes — « Copier l'image »
     // n'avait plus de raison d'être un geste à part (COPIER-1, fiche 59).
-    let mut defs: Vec<Def> = vec![
+    let mut defs: Vec<Def> = Vec::new();
+    // Une membrane a déjà « Entrer dans la membrane », plus bas.
+    if store.membranes_de_la_selection().is_empty() {
+        defs.push(Some((MenuAction::OuvrirLeChoisi, "Écrire", "")));
+    }
+    defs.extend([
         Some((MenuAction::Copier, "Copier", "")),
         Some((MenuAction::Couper, "Couper", "")),
         Some((MenuAction::Duplicate, "Dupliquer", "")),
@@ -212,7 +218,7 @@ fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
         Some((MenuAction::RetrouverLeFichier, "Retrouver le fichier…", "")),
         // Un dépôt replié en lien se rattrape là où il est (DEPOT-WEB-6).
         Some((MenuAction::RemplacerParLImage, "Remplacer par l'image", "")),
-    ];
+    ]);
     defs.extend(entrees_des_regions());
     defs.extend(entrees_des_operateurs());
     defs.push(None);

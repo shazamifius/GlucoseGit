@@ -573,6 +573,7 @@ fn test_dossier_1_l_appui_long_sur_un_dossier_le_supprime_et_s_annule() {
         entrees,
         vec![
             MenuAction::Annuler,
+            MenuAction::OuvrirLeChoisi,
             MenuAction::RenommerLeDossier,
             MenuAction::Delete
         ],

@@ -48,6 +48,7 @@ pub mod onglets;
 pub mod opacite_image;
 pub mod operateurs;
 pub(crate) mod ordre;
+pub(crate) mod ouvrir_le_choisi;
 pub(crate) mod page;
 pub mod pan_zoom;
 pub mod panels;

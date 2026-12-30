@@ -179,6 +179,8 @@ pub enum Commande {
     ModeReference,
     /// **Renommer le dossier choisi** (`F2`, RENOMMER-1, fiche 120).
     RenommerLeDossier,
+    /// **Écrire dans le nœud choisi, ou y entrer** (`Entrée`, fiche 654) : ce que fait un double-clic.
+    OuvrirLeChoisi,
     /// Un dossier du disque devient un dossier du document, photos comprises (fiche 504).
     GarderLesPhotos,
     /// **La barre de Windows** à la place de la bande, ou la bande de nouveau (BARRE-3, fiche 120).
@@ -436,6 +438,7 @@ impl Commande {
             C::Distribuer(_) | C::Empiler | C::RedresserLaFleche | C::MontrerLesLiens => false,
             C::DisposerEnColonnes | C::Ranger | C::DefaireLeRangement => false,
             C::EntrerDansLaMembrane | C::SortirDeLaMembrane => false,
+            C::OuvrirLeChoisi => false,
             C::RenommerLeDossier | C::Outil(_) | C::Relation(_) | C::Operateur(_) => false,
             C::Couleur(_) | C::Dater | C::CopieMd | C::Repondre | C::RoueDeCouleur => false,
             C::EnregistrerLImage | C::RetrouverLeFichier | C::RemplacerParLImage => false,

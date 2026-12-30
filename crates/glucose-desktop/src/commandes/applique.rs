@@ -105,6 +105,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::MontrerLesLiens
         | C::AllerAuNoeud
         | C::EntrerDansLaMembrane
+        | C::OuvrirLeChoisi
         | C::Relation(_)
         | C::Operateur(_)
         | C::Couleur(_)
@@ -212,6 +213,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
             .any(|id| store.peut_montrer_les_liens(id)),
         C::AllerAuNoeud => noeud_montre_choisi(store).is_some(),
         C::EntrerDansLaMembrane => !store.membranes_de_la_selection().is_empty(),
+        C::OuvrirLeChoisi => crate::interactions::ouvrir_le_choisi::a_ouvrir(store).is_some(),
         // Même déjà portée, une relation reste offerte : sinon le chiffre qui la pose volerait au
         // signet du même chiffre, la commande suivante de son accord.
         C::Relation(_) => !store.selected_arrows().is_empty(),

@@ -30,6 +30,8 @@ Ctrl+D          dupliquer
 Ctrl+G          grouper
 Maj+T           dater
 F2              renommer-le-dossier
+# Écrire dans le nœud choisi, ou y entrer : le double-clic, au clavier (fiche 654).
+Entree          ouvrir-le-choisi
 Ctrl+A          tout-choisir
 Suppr           supprimer
 Effacer         supprimer

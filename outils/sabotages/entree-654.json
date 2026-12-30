@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "ENTREE 654 — la touche ne mène nulle part",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Entree          ouvrir-le-choisi\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_654_entree"
+  ]
+ },
+ {
+  "nom": "ENTREE 654 — deux nœuds choisis, elle en ouvre un",
+  "fichier": "crates/glucose-desktop/src/interactions/ouvrir_le_choisi.rs",
+  "avant": "if store.compte_de_la_selection() != 1 {",
+  "apres": "if store.compte_de_la_selection() == 0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_654_entree"
+  ]
+ },
+ {
+  "nom": "ENTREE 654 — « Écrire » s'offre sur une tuile de fichier",
+  "fichier": "crates/glucose-desktop/src/interactions/ouvrir_le_choisi.rs",
+  "avant": "_ if store.launcher_target(&id).is_some() => None,",
+  "apres": "_ if false => None,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_654_ce_qui"
+  ]
+ }
+]

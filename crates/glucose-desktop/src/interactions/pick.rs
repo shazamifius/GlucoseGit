@@ -299,17 +299,7 @@ impl GlucoseApp {
     /// édition. Rend `false` si le nœud n'a rien à ouvrir.
     fn open_node(&mut self, top: &PickCandidate, screen: ScreenFrame) -> bool {
         if top.owner == PickOwner::Folder {
-            // La caméra plonge, et la bascule attend l'arrivée. Si le dossier a disparu
-            // entre-temps, on entre sans cérémonie plutôt que de ne rien faire.
-            let flown = fly_into_folder(
-                &self.store,
-                &mut self.animator,
-                &top.id,
-                screen_size(screen),
-            );
-            if !flown {
-                drop(self.store.try_enter_folder(&top.id));
-            }
+            self.plonger_dans(&top.id, screen_size(screen));
             return true;
         }
         // Un nœud né d'un fichier mène à ce fichier — c'est ce que son lanceur promet, et
@@ -344,6 +334,18 @@ impl GlucoseApp {
         let selection = self.selection_opening_at(&top.id, &text, self.mouse_pos);
         self.start_text_edit_at(top.id.clone(), text, selection);
         true
+    }
+
+    /// **Entre dans ce dossier** : la caméra plonge, et la bascule attend l'arrivée. S'il a disparu
+    /// entre-temps, on entre sans cérémonie plutôt que de ne rien faire.
+    pub(crate) fn plonger_dans(
+        &mut self,
+        dossier: &str,
+        ecran: glucose_core::membrane_focus::ScreenSize,
+    ) {
+        if !fly_into_folder(&self.store, &mut self.animator, dossier, ecran) {
+            drop(self.store.try_enter_folder(dossier));
+        }
     }
 
     /// Le texte qu'une annotation offre à l'édition — `None` si l'identifiant est inconnu.

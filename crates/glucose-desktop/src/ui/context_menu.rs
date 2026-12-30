@@ -206,6 +206,8 @@ pub enum MenuAction {
     Grouper,
     /// N'avoir plus que la membrane choisie (FOCUS-1, fiche 95).
     EntrerDansLaMembrane,
+    /// Écrire dans le nœud choisi, ou entrer dans le dossier choisi (fiche 654).
+    OuvrirLeChoisi,
     /// Un opérateur sur les post-it choisis, ou plus aucun (OPERATEUR-1, fiche 98).
     Operateur(Option<glucose_core::types::StickyOperator>),
     /// Les signets de vue : y voler, en poser un (fiche 53 ; ACCES-1).
