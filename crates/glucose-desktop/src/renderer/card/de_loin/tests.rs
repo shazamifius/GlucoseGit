@@ -115,6 +115,7 @@ fn test_un_noeud_note_de_loin_est_le_noeud_dessine() {
         size: (600.0, 400.0),
         body: corps,
         tint: (120, 160, 220),
+        encre: None,
         fond,
         eclaires: None,
         selected: false,

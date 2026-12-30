@@ -15,7 +15,7 @@ use crate::params::Pen;
 use crate::portee::Portee;
 use crate::renderer::pass::Pass;
 use crate::renderer::richtext::{
-    ink_of, mode_of, place_d_une_formule, retrait_d_ornement, TextLayout, VisualLine,
+    mode_of, place_d_une_formule, retrait_d_ornement, TextLayout, VisualLine,
 };
 use crate::renderer::scale::rangee;
 use crate::renderer::vectoriel::Vectoriel;
@@ -338,7 +338,7 @@ fn poser_la_formule<'a>(
     // Une formule qu'un passage désigne brille entière, à la teinte de l'éclat (PASSAGE-2).
     let encre = match card.eclaires.filter(|e| e.touchent(line.start, line.end)) {
         Some(e) => tiny_skia::Color::from_rgba8(e.teinte.0, e.teinte.1, e.teinte.2, 255),
-        None => ink_of(line.kind, ctx.theme),
+        None => card.encre_de(line.kind, ctx.theme),
     };
     // La ligne de base se pose **sous ce que la formule monte**, dans les lignes qu'elle
     // réserve et avec son interligne — la même place que la mise en page lui a donnée.

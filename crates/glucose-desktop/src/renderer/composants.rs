@@ -86,7 +86,6 @@ use super::scale::WorldScale;
 use super::scene::image::ornement::draw_missing_image;
 use super::{PaintKit, Regard};
 use crate::present::scene_gpu::Pose;
-use glucose_core::couleur::Rgb;
 use glucose_core::tuile::Adresse;
 use glucose_core::types::{BoardImage, Viewport};
 use std::hash::{Hash, Hasher};
@@ -403,7 +402,7 @@ impl Regime {
         kit: PaintKit<'_>,
         id: &str,
         (x, y, w, h): (f64, f64, f32, f32),
-        (corps, teinte): (&str, Rgb),
+        (corps, teinte): (&str, impl Into<crate::renderer::card::Couleurs>),
         (edition, eclaires): (
             Option<&crate::renderer::TextEditSession>,
             Option<super::passages::Eclaires<'_>>,
@@ -454,7 +453,7 @@ impl Regime {
                     origine: (x, y),
                     taille: (w, h),
                     corps: corps.to_string(),
-                    teinte,
+                    teinte: teinte.into(),
                     fond: crate::renderer::card::papier_du(kit).de(id, edition),
                     // Pendant l'édition, la carte montre sa source : rien n'y brille.
                     eclaires: eclaires

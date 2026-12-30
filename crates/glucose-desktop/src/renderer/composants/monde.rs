@@ -481,12 +481,13 @@ fn contenu_de(ann: &Annotation, lecture: &Lecture<'_>) -> Option<(Contenu, f32)>
             plages: e.plages.to_vec(),
             teinte: e.teinte,
         });
+    let papier = crate::renderer::card::papier_du(lecture.kit);
     let contenu = Contenu::Carte {
         origine: (*x, *y),
         taille: (w as f32, h as f32),
         corps: text.clone(),
-        teinte,
-        fond: crate::renderer::card::papier_du(lecture.kit).de(ann.id(), None),
+        teinte: papier.couleurs(lecture.kit.sens, ann),
+        fond: papier.de(ann.id(), None),
         eclaires,
         edition: None,
         defile: lecture.kit.defilement.de(ann.id(), ann.rect()?),
@@ -498,6 +499,7 @@ fn contenu_de(ann: &Annotation, lecture: &Lecture<'_>) -> Option<(Contenu, f32)>
 fn cle_de_la_tuile(noeuds: &[&Annotation], lecture: &Lecture<'_>) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     lecture.kit.theme.empreinte().hash(&mut h);
+    let papier = crate::renderer::card::papier_du(lecture.kit);
     for ann in noeuds {
         let Annotation::Text { x, y, text, .. } = ann else {
             continue;
@@ -515,9 +517,9 @@ fn cle_de_la_tuile(noeuds: &[&Annotation], lecture: &Lecture<'_>) -> u64 {
             (e.plages, e.teinte).hash(&mut h);
         }
         lecture.store.presence(ann.regard()).to_bits().hash(&mut h);
-        // Nu, ou sur son papier : une photo glissée dessous le lui rend.
-        let papier = crate::renderer::card::papier_du(lecture.kit).de(ann.id(), None);
-        papier.is_some().hash(&mut h);
+        // Nu, ou sur son papier : une photo glissée dessous le lui rend. Et l'encre de ses mots.
+        papier.de(ann.id(), None).is_some().hash(&mut h);
+        papier.couleurs(lecture.kit.sens, ann).hash(&mut h);
         // Ce que sa lueur lit : sa sûreté, sa vivacité (désignée ou non).
         lecture.kit.sens.lueur(ann).1.to_bits().hash(&mut h);
         vivacite_de(ann, lecture.designees).to_bits().hash(&mut h);

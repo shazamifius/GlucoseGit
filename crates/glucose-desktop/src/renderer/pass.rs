@@ -319,6 +319,7 @@ pub(super) fn carte_de<'a>(
         return None;
     };
     let tint = sens.teinte(ann);
+    let couleurs = papier.couleurs(sens, ann);
     let body = editing.map(|e| e.buffer.as_str()).unwrap_or(text.as_str());
     let (w, h) = ann.size()?;
     let defile = defilement.de(ann.id(), ann.rect()?);
@@ -326,7 +327,8 @@ pub(super) fn carte_de<'a>(
         origin: (*x, *y),
         size: (w as f32, h as f32),
         body,
-        tint,
+        tint: couleurs.teinte,
+        encre: couleurs.encre,
         fond: papier.de(ann.id(), editing),
         eclaires: super::passages::eclaires_de(eclairages, ann.id(), tint),
         selected: store.selected_annotation_ids.contains(ann.id()),

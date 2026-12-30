@@ -69,6 +69,7 @@ use crate::typography::Typography;
 pub(in crate::renderer) mod de_loin;
 pub(crate) mod defile;
 mod dessus;
+mod encre;
 pub(crate) mod gris;
 mod habit;
 pub(crate) mod hauteurs;
@@ -86,6 +87,7 @@ mod numeros;
 use super::toile::Prises;
 pub(crate) use defile::{boite_montree, hauteur_poussee};
 use dessus::dessiner_les_ornements;
+pub(crate) use encre::{Couleurs, Fonds};
 use glucose_core::text::{BlockKind, Selection};
 use habit::draw_card_papier;
 pub(super) use habit::{forme_de_la_carte, papier, papier_du, Papier};
@@ -229,6 +231,8 @@ pub(super) struct TextCard<'a> {
     pub size: (f32, f32),
     pub body: &'a str,
     pub tint: (u8, u8, u8),
+    /// L'encre de ses mots, quand elle est nue et qu'on lui a choisi une couleur ([`encre`], fiche 683).
+    pub encre: Option<(u8, u8, u8)>,
     /// Le papier : ce que la carte peint sous son texte — le gris sombre et neutre des blocs,
     /// partout ([`papier`], PAPIER-1) ; rien, si elle est nue (fiche 670).
     pub fond: Option<(u8, u8, u8)>,
@@ -510,12 +514,13 @@ fn draw_text_line(
 /// le vert et le rouge d'une formule qu'on écrit), la teinte d'un passage qui brille — lues
 /// une fois, pour le canevas et pour le dessin vectoriel.
 fn encre_de_la_ligne(ctx: &Pass, line: &VisualLine, card: &TextCard) -> Ink {
-    let text_ink = ink_of(line.kind, ctx.theme);
+    let text_ink = card.encre_de(line.kind, ctx.theme);
     Ink {
         text: text_ink,
         link: ctx.theme.link,
         marker: marker_ink(ctx.math, ctx.theme, line, card.body, card.editing.is_some()),
         erreur: ctx.theme.danger,
+        en_code: ink_of(line.kind, ctx.theme),
         code: ctx.theme.code,
         eclat: card.eclaires.map_or(text_ink, |e| {
             let (r, g, b) = e.teinte;

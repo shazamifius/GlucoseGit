@@ -142,8 +142,8 @@
  {
   "nom": "676 — la tuile du monde garde le texte nu",
   "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
-  "avant": "        papier.is_some().hash(&mut h);\n",
-  "apres": "        let _ = papier;\n",
+  "avant": "        papier.de(ann.id(), None).is_some().hash(&mut h);\n",
+  "apres": "        let _ = &papier;\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -1,0 +1,262 @@
+[
+ {
+  "nom": "683 — la couleur choisie se pose telle quelle, lisible ou non",
+  "fichier": "crates/glucose-core/src/couleur/encre.rs",
+  "avant": "    if se_lit(teinte) {\n",
+  "apres": "    if se_lit(teinte) || !fonds.is_empty() {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "encre_683"
+  ]
+ },
+ {
+  "nom": "683 — elle va toujours au blanc ou au noir",
+  "fichier": "crates/glucose-core/src/couleur/encre.rs",
+  "avant": "        if se_lit(a_la_clarte(milieu)) {",
+  "apres": "        if se_lit(a_la_clarte(milieu)) && milieu < 0.0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "encre_683"
+  ]
+ },
+ {
+  "nom": "683 — sa nuance n'est pas ramenée à l'écran",
+  "fichier": "crates/glucose-core/src/couleur/encre.rs",
+  "avant": "        let c = sienne.c.min(Oklch::chroma_maximale(l, sienne.h));",
+  "apres": "        let c = sienne.c;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "encre_683"
+  ]
+ },
+ {
+  "nom": "683 — elle perd sa vivacité",
+  "fichier": "crates/glucose-core/src/couleur/encre.rs",
+  "avant": "        let c = sienne.c.min(Oklch::chroma_maximale(l, sienne.h));",
+  "apres": "        let c = 0.0 * Oklch::chroma_maximale(l, sienne.h);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "encre_683"
+  ]
+ },
+ {
+  "nom": "683 — sur une feuille, elle s'éclaircit aussi",
+  "fichier": "crates/glucose-core/src/couleur/encre.rs",
+  "avant": "    let vers_le_clair = au_pire((255, 255, 255)) >= au_pire((0, 0, 0));",
+  "apres": "    let vers_le_clair = true;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "encre_683"
+  ]
+ },
+ {
+  "nom": "683 — la membrane la plus claire ne compte pas",
+  "fichier": "crates/glucose-desktop/src/renderer/card/encre.rs",
+  "avant": "        membrane(1.0),\n",
+  "apres": "        octets(c),\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "encre_683"
+  ]
+ },
+ {
+  "nom": "683 — la membrane la plus sombre ne compte pas",
+  "fichier": "crates/glucose-desktop/src/renderer/card/encre.rs",
+  "avant": "        membrane(0.0),\n",
+  "apres": "        octets(c),\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "encre_683"
+  ]
+ },
+ {
+  "nom": "683 — du code prend la couleur choisie",
+  "fichier": "crates/glucose-desktop/src/renderer/card.rs",
+  "avant": "        en_code: ink_of(line.kind, ctx.theme),\n",
+  "apres": "        en_code: text_ink,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_683"
+  ]
+ },
+ {
+  "nom": "683 — sur son papier aussi, les mots se colorent",
+  "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
+  "avant": "        let encre = self.nu.then(|| sens.encre(ann, self.fonds)).flatten();",
+  "apres": "        let encre = sens.encre(ann, self.fonds);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_683"
+  ]
+ },
+ {
+  "nom": "683 — l'encre n'arrive pas aux mots",
+  "fichier": "crates/glucose-desktop/src/renderer/card/encre.rs",
+  "avant": "            Some((r, g, b)) if genre != BlockKind::Code =>",
+  "apres": "            Some((r, g, b)) if genre == BlockKind::Code =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_683"
+  ]
+ },
+ {
+  "nom": "683 — de loin, les lignes gardent l'encre du thème",
+  "fichier": "crates/glucose-desktop/src/renderer/card/gris.rs",
+  "avant": "card.encre_de(line.kind, ctx.theme)",
+  "apres": "crate::renderer::richtext::ink_of(line.kind, ctx.theme)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_683"
+  ]
+ },
+ {
+  "nom": "683 — la texture de la carte graphique oublie l'encre",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/recolte.rs",
+  "avant": "papier.couleurs(kit.sens, ann)",
+  "apres": "teinte",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_683"
+  ]
+ },
+ {
+  "nom": "683 — la tuile du monde oublie l'encre",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+  "avant": "        teinte: papier.couleurs(lecture.kit.sens, ann),",
+  "apres": "        teinte: teinte.into(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_683"
+  ]
+ }
+]

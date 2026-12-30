@@ -6,12 +6,15 @@
 //! onze lignes là où la fiche 05 en admet six cents. La coupure tombe là où la question change —
 //! ici *de quoi la carte est vêtue*, là-bas *comment son texte se pose*.
 
+use super::encre::{fonds_du, Couleurs, Fonds};
 use super::poses::Poses;
 use super::{CardLayout, TextCard};
+use crate::renderer::sens::SensDesTextes;
 use crate::renderer::{PaintKit, TextEditSession};
 use crate::theme::Theme;
 use glucose_core::couleur::Rgb;
 use glucose_core::membrane_forme::{Arrondi, Membrane};
+use glucose_core::types::Annotation;
 use tiny_skia::PixmapMut;
 
 /// **PAPIER-1 — le papier d'un texte** (fiche 105) : le gris sombre et neutre des blocs, partout
@@ -28,6 +31,7 @@ pub(crate) fn papier(theme: &Theme) -> Papier<'static> {
     Papier {
         couleur: (c.red(), c.green(), c.blue()),
         nu: theme.texte_nu,
+        fonds: fonds_du(theme),
         poses: None,
     }
 }
@@ -45,6 +49,7 @@ pub(crate) fn papier_du(kit: PaintKit<'_>) -> Papier<'_> {
 pub(crate) struct Papier<'a> {
     couleur: Rgb,
     nu: bool,
+    fonds: Fonds,
     poses: Option<&'a Poses>,
 }
 
@@ -60,6 +65,16 @@ impl Papier<'_> {
     pub(crate) fn de(self, id: &str, edition: Option<&TextEditSession>) -> Option<Rgb> {
         let ecrit = edition.is_some_and(|e| e.ann_id == id);
         self.sous(ecrit || self.poses.is_some_and(|p| p.contient(id)))
+    }
+
+    /// **Les couleurs de ce nœud-ci**. « Texte nu » allumé, celle qu'on lui a choisie est son encre, même le temps de l'écrire ou
+    /// posé sur une photo : on écrit au stylo qu'on a pris.
+    pub(crate) fn couleurs(self, sens: &SensDesTextes, ann: &Annotation) -> Couleurs {
+        let encre = self.nu.then(|| sens.encre(ann, self.fonds)).flatten();
+        Couleurs {
+            teinte: encre.unwrap_or_else(|| sens.teinte(ann)),
+            encre,
+        }
     }
 }
 

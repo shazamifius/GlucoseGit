@@ -17,7 +17,7 @@ fn carte() -> Contenu {
         origine: (3_217.0, 2_411.0),
         taille: (260.0, 120.0),
         corps: TEXTE.to_string(),
-        teinte: (96, 165, 250),
+        teinte: (96, 165, 250).into(),
         fond: crate::renderer::card::papier(&Renderer::new().kit().theme.clone()).sous(false),
         eclaires: None,
         edition: None,

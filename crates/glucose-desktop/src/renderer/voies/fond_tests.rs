@@ -212,3 +212,101 @@ fn texte_nu_676_sur_une_photo_le_papier_revient() {
     assert_eq!(decoupees(&confie), [true], "la tuile s'est relevée");
     assert!(!efface(&confie, DESSOUS));
 }
+
+/// Le texte, vu à ×2, porte-t-il un pixel plein de cette couleur ? Loin de ses bords, où sont les poignées.
+fn porte(image: &Pixmap, (r, g, b): (u8, u8, u8)) -> bool {
+    let mut points = (160..420).flat_map(|y| (220..780).map(move |x| (x, y)));
+    points.any(|(x, y)| {
+        let p = image.pixel(x, y).expect("dans l'écran");
+        let ecarts = [(p.red(), r), (p.green(), g), (p.blue(), b)];
+        ecarts.iter().all(|(a, b)| a.abs_diff(*b) <= 2)
+    })
+}
+
+/// Récrit le texte et sa couleur, sans changer sa place.
+fn recrire(app: &mut GlucoseApp, mots: &str, teinte: Option<&str>) {
+    let tableau = app.store.project.active_board_id.clone();
+    app.store.update_annotation(&tableau, "t", |a| {
+        if let Annotation::Text { text, color, .. } = a {
+            *text = mots.into();
+            *color = teinte.map(str::to_string);
+        }
+    });
+}
+
+/// Le rose du nuancier, éclairci jusqu'à 7 pour 1 dans la membrane la plus claire : calculé à part, jamais relu de la loi.
+const ROSE: (u8, u8, u8) = (255, 143, 199);
+
+/// **La couleur choisie est l'encre d'un texte nu** (fiche 683), au processeur, sur la carte graphique et dans un export : ses mots la
+/// portent, même le temps d'écrire. Du code garde la sienne ; un texte sans couleur, et un texte sur son papier, aussi.
+#[test]
+fn texte_nu_683_la_couleur_choisie_est_son_encre() {
+    let mut app = un_texte();
+    let tableau = app.store.project.active_board_id.clone();
+    // Vu à ×2 : le fût d'une lettre y couvre des pixels entiers.
+    let vue = Viewport {
+        scale: 2.0,
+        x: 200.0,
+        y: 150.0,
+    };
+    app.store.set_viewport(&tableau, vue);
+    let c = app.renderer.theme.card_body.to_color_u8();
+    let corps = (c.red(), c.green(), c.blue());
+    let voir = |app: &mut GlucoseApp, attendu: (bool, bool), quoi: &str| {
+        let (image, _, par_la_carte) = rendre(app);
+        for image in std::iter::once(&image).chain(&par_la_carte) {
+            assert_eq!((porte(image, ROSE), porte(image, corps)), attendu, "{quoi}");
+        }
+    };
+    let rose = Some("#f472b6");
+    recrire(&mut app, "mil mil", rose);
+    voir(&mut app, (true, false), "ses mots");
+    let svg = |app: &GlucoseApp| {
+        app.rendre_le_svg(crate::persist::export::svg::Photos::Originaux)
+            .expect("un SVG")
+    };
+    assert!(svg(&app).contains("#ff8fc7"), "l'export aussi");
+
+    app.start_text_edit("t".into(), "mil mil".into());
+    voir(&mut app, (true, false), "le temps d'écrire");
+    app.editing_session = None;
+
+    recrire(&mut app, "`mil mil`", rose);
+    voir(&mut app, (false, true), "du code");
+    recrire(&mut app, "mil mil", None);
+    voir(&mut app, (false, true), "sans couleur choisie");
+    recrire(&mut app, "mil mil", rose);
+    app.renderer.theme.texte_nu = false;
+    voir(&mut app, (false, true), "sur son papier");
+    assert!(!svg(&app).contains("#ff8fc7"));
+}
+
+/// **De loin aussi** : les lignes grises d'un texte nu sont grises de son encre (GRIS-1), dans la tuile du monde comme au processeur.
+#[test]
+fn texte_nu_683_de_loin_ses_lignes_ont_son_encre() {
+    let mut app = un_texte();
+    let tableau = app.store.project.active_board_id.clone();
+    let vue = Viewport {
+        scale: 0.15,
+        x: 200.0,
+        y: 150.0,
+    };
+    app.store.set_viewport(&tableau, vue);
+    // De combien le rouge dépasse le vert, là où il le dépasse le plus sous le texte.
+    let rose = |image: &Pixmap| {
+        let points = (150..180).flat_map(|y| (200..250).map(move |x| (x, y)));
+        let ecart = points.map(|(x, y)| {
+            let p = image.pixel(x, y).expect("dans l'écran");
+            i32::from(p.red()) - i32::from(p.green())
+        });
+        ecart.max().unwrap_or(0)
+    };
+    let mots = "mil mil mil mil mil mil mil";
+    for (couleur, attendu) in [(Some("#f472b6"), true), (None, false)] {
+        recrire(&mut app, mots, couleur);
+        let (image, _, par_la_carte) = rendre(&mut app);
+        for image in std::iter::once(&image).chain(&par_la_carte) {
+            assert_eq!(rose(image) > 5, attendu, "{couleur:?}");
+        }
+    }
+}

@@ -393,6 +393,7 @@ fn draw_paper_text(
         link: paper.ink,
         eclat: paper.ink,
         erreur: ctx.theme.danger,
+        en_code: paper.ink,
         code: crate::theme::EncresDuCode::unies(paper.ink),
     };
     // STICKY-FIT-1 : le papier est fixe, une ligne qui ne tient plus n'est pas dessinée.
