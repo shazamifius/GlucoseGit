@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "🐞 503 — le texte changé part avec l'ancien",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot/reste.rs",
+  "avant": "|la: &glucose_core::types::Annotation| la.own_text() != a.own_text();",
+  "apres": "|la: &glucose_core::types::Annotation| la.own_text() != a.own_text() && false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_503"
+  ]
+ },
+ {
+  "nom": "🐞 503 — la photo illisible part",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot/reste.rs",
+  "avant": "any(|c| absentes.iter().any(|a| a == c))",
+  "apres": "any(|c| absentes.iter().any(|a| a == c) && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_503"
+  ]
+ },
+ {
+  "nom": "🐞 503 — le texte gardé ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot/reste.rs",
+  "avant": "1 => dits.push(\"un texte a changé pendant la copie\".to_string()),",
+  "apres": "1 => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_503"
+  ]
+ },
+ {
+  "nom": "🐞 503 — la photo gardée ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot/reste.rs",
+  "avant": "1 => dits.push(\"une photo n'a pas pu être lue\".to_string()),",
+  "apres": "1 => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_503"
+  ]
+ },
+ {
+  "nom": "🐞 503 — ce qui n'a pas pu se lire se perd en chemin",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/formes.rs",
+  "avant": "None => absentes.push(cle.to_string()),",
+  "apres": "None => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_503"
+  ]
+ }
+]

@@ -215,6 +215,47 @@ fn bug_502_couper_ne_retire_pas_un_dossier() {
     }
 }
 
+/// **🐞 503 : un texte changé pendant que la copie se prépare reste**, avec ses mots neufs ; le reste part, et le message le dit.
+#[test]
+fn bug_503_couper_laisse_un_texte_change_pendant_la_copie() {
+    let d = dossier("lot-change");
+    let mut app = application(&d);
+    scene(&mut app, &d);
+    let b = app.store.project.active_board_id.clone();
+    tout_selectionner(&mut app);
+    app.copy_selection(true);
+    app.store.ecrire_le_texte(&b, "note", "Ce qui vient d'être tapé");
+    app.suivre_les_echanges(true);
+    let ici = &app.store.project.boards[0];
+    assert!(ici.images.is_empty(), "la photo, elle, est partie");
+    let restent: Vec<_> = (ici.annotations.iter())
+        .map(|a| (a.id(), a.own_text().unwrap_or_default()))
+        .collect();
+    assert_eq!(restent, [("note", "Ce qui vient d'être tapé".to_string())]);
+    let dit = app.ui.toast_message().unwrap_or_default();
+    assert!(dit.contains("un texte a changé pendant la copie"), "{dit}");
+}
+
+/// **🐞 503 : une photo que la copie n'a pas pu lire reste** : ce qui se colle n'en aurait que le cadre.
+#[test]
+fn bug_503_couper_laisse_une_photo_illisible() {
+    let d = dossier("lot-illisible");
+    let mut app = application(&d);
+    scene(&mut app, &d);
+    let image = &mut app.store.active_board_mut().expect("le tableau").images[0];
+    image.src = Some(format!("sha256:{}", "0".repeat(64)));
+    let photo = image.id.clone();
+    tout_selectionner(&mut app);
+    app.copy_selection(true);
+    app.suivre_les_echanges(true);
+    let ici = &app.store.project.boards[0];
+    assert!(ici.annotations.is_empty(), "{:?}", ici.annotations);
+    let restent: Vec<_> = ici.images.iter().map(|i| i.id.clone()).collect();
+    assert_eq!(restent, [photo]);
+    let dit = app.ui.toast_message().unwrap_or_default();
+    assert!(dit.contains("une photo n'a pas pu être lue"), "{dit}");
+}
+
 /// **Un échec du presse-papiers ne retire rien** : couper sans avoir copié perdrait la sélection.
 #[test]
 fn test_lot_une_coupe_qui_echoue_ne_retire_rien() {
