@@ -2,8 +2,8 @@
  {
   "nom": "504 — une flèche ne se suit que dans son sens",
   "fichier": "crates/glucose-core/src/store/relies.rs",
-  "avant": "        for l in &liens {\n            for bout in l.bouts {",
-  "apres": "        for l in &liens {\n            for bout in [l.bouts[0]] {",
+  "avant": "        for bout in l.bouts {\n            par_bout",
+  "apres": "        for bout in [l.bouts[0]] {\n            par_bout",
   "cmd": [
    "nix",
    "develop",
@@ -20,8 +20,8 @@
  {
   "nom": "504 — on s'arrête au premier voisin",
   "fichier": "crates/glucose-core/src/store/relies.rs",
-  "avant": "                a_voir.extend(l.bouts);\n",
-  "apres": "                relies.extend(l.bouts);\n",
+  "avant": "            a_voir.extend(l.bouts);\n",
+  "apres": "            relies.extend(l.bouts);\n",
   "cmd": [
    "nix",
    "develop",
@@ -56,8 +56,8 @@
  {
   "nom": "504 — depuis une flèche, rien",
   "fichier": "crates/glucose-core/src/store/relies.rs",
-  "avant": "let depart = |l: &&Lien| self.est_choisi(l.fleche);",
-  "apres": "let depart = |_: &&Lien| false;",
+  "avant": "let entiere = self.est_choisi(l.fleche);",
+  "apres": "let entiere = false;",
   "cmd": [
    "nix",
    "develop",

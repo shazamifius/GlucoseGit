@@ -2,8 +2,8 @@
  {
   "nom": "l'image part avant ce qu'elle lit",
   "fichier": "crates/glucose-desktop/src/present/envoi.rs",
-  "avant": "self.file.submit(copies.into_iter().chain(image));",
-  "apres": "self.file.submit(image.into_iter().chain(copies));",
+  "avant": "let travaux = copies.into_iter().chain(image);",
+  "apres": "let travaux = image.into_iter().chain(copies);",
   "cmd": [
    "cargo",
    "test",

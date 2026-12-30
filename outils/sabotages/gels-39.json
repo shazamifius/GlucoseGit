@@ -62,8 +62,8 @@
   {
     "nom": "image lente — une lueur qui s'éteint l'oublie",
     "fichier": "crates/glucose-desktop/src/animation/designation.rs",
-    "avant": "            if t.cible == 1.0 && !designees.contains(id) {\n                self.due.set(true);",
-    "apres": "            if t.cible == 1.0 && !designees.contains(id) {",
+    "avant": "            if t.cible > 0.0 && !vers.contains_key(id.as_str()) {\n                self.due.set(true);",
+    "apres": "            if t.cible > 0.0 && !vers.contains_key(id.as_str()) {",
     "cmd": [
       "cargo",
       "test",
