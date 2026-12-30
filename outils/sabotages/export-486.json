@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "486 — un tableau sans photo ignore l'arrêt",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
+  "avant": "arret.and_then(|()| avancee(ecrites))?;",
+  "apres": "arret?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_486"
+  ]
+ }
+]

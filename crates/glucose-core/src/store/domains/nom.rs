@@ -184,6 +184,10 @@ impl Store {
         });
         edits.extend(portes);
         self.record_as_one_gesture(edits);
+        // Regardé, il l'est toujours, sous son nouveau nom : une lentille sur un domaine disparu estomperait tout (🐞 488).
+        if self.domaine_regarde.as_deref() == Some(id) {
+            self.domaine_regarde = Some(lignee);
+        }
         Ok(suivis)
     }
 }

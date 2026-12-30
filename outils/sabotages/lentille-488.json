@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "488 — la lentille reste sur le domaine réuni",
+  "fichier": "crates/glucose-core/src/store/domains/nom.rs",
+  "avant": "            self.domaine_regarde = Some(lignee);",
+  "apres": "            let _ = &lignee;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_488"
+  ]
+ }
+]

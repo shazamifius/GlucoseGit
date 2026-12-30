@@ -303,3 +303,22 @@ fn dom_5_deux_naissances_du_meme_nom_au_meme_instant() {
     );
     assert_eq!(store.domain(&second).unwrap().defini_a, 8);
 }
+
+/// **La lentille suit le domaine réuni** (🐞 488) : restée sur l'ancien nom, elle estompait tout le tableau. Sur un autre
+/// domaine, elle ne bouge pas ; défaire l'éteint, comme pour tout domaine qui n'est plus là.
+#[test]
+fn bug_488_la_lentille_suit_le_domaine_reuni() {
+    let mut store = Store::new("P");
+    let ici = store.creer_un_domaine("Eau", allure(), 1).unwrap();
+    let autre = store.creer_un_domaine("Feu", allure(), 2).unwrap();
+    store.set_domaine_regarde(Some(autre.clone()));
+    let eau = domaine("eau@5", "eau", 9);
+    store.reunir_un_domaine(&ici, &eau).unwrap();
+    assert_eq!(store.domaine_regarde, Some(autre));
+    assert!(store.undo());
+    store.set_domaine_regarde(Some(ici.clone()));
+    store.reunir_un_domaine(&ici, &eau).unwrap();
+    assert_eq!(store.domaine_regarde.as_deref(), Some("eau@5"));
+    assert!(store.undo());
+    assert_eq!(store.domaine_regarde, None);
+}

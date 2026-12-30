@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 /// **Le SVG de cette scène**, ses photos ainsi, sur le fil qui l'appelle : `avancee` dit
 /// chaque photo écrite ; une erreur en retour l'arrête — plus aucune ne se lit ni ne se
-/// réduit, et l'erreur revient au lieu du SVG. `entieres` : avec ce que leurs fichiers disent de plus que l'image.
+/// réduit, et l'erreur revient au lieu du SVG. Le dessin fini, il le demande une fois de plus. `entieres` : avec ce que leurs fichiers disent de plus que l'image.
 pub fn le_svg(
     scene: &Scene,
     (peintre, objets): (Peintre, &Objets),
@@ -47,7 +47,9 @@ pub fn le_svg(
     let taille = (scene.largeur, scene.hauteur);
     let quoi = (&scene.store, &mut ui);
     let svg = moteur.rendre_en_svg(quoi, scene.vue, taille, &mut octets);
-    arret.map(|()| svg)
+    // Une dernière fois avant d'écrire : un tableau sans photo n'avait jamais demandé si on l'attendait encore (🐞 486).
+    arret.and_then(|()| avancee(ecrites))?;
+    Ok(svg)
 }
 
 impl GlucoseApp {

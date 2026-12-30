@@ -266,7 +266,32 @@ fn fil_211_arrete_plus_aucune_photo_ne_se_reduit() {
     };
     let fin = super::super::le_svg(&scene, avec, (super::Photos::ACent, false), &mut avancee);
     assert!(fin.is_ok());
-    assert_eq!(dites, vec![1, 2, 3], "chaque photo dite");
+    assert_eq!(
+        dites,
+        [1, 2, 3, 3],
+        "chaque photo dite, puis une fois avant d'écrire"
+    );
+}
+
+/// **Arrêté, un tableau sans photo ne s'écrit pas non plus** (🐞 486) : « Export arrêté » s'affichait, et le fichier naissait.
+#[test]
+fn bug_486_un_tableau_sans_photo_s_arrete_aussi() {
+    let mut app = GlucoseApp::new();
+    let board = app.store.project.active_board_id.clone();
+    let mot = glucose_core::types::Annotation::text("t", 0.0, 0.0, "Une carte");
+    app.store.add_annotation(&board, mot);
+    let scene = preparer(&app).expect("une scène");
+    let demande = |attendu: bool| {
+        let avec = (app.peintre_de_l_export(), &*app.disque.objets);
+        let mut avancee = |_| match attendu {
+            true => Ok(()),
+            false => Err(std::io::Error::from(std::io::ErrorKind::Interrupted)),
+        };
+        let photos = (super::Photos::Originaux, false);
+        super::super::le_svg(&scene, avec, photos, &mut avancee).is_ok()
+    };
+    assert!(demande(true), "attendu, il revient");
+    assert!(!demande(false), "arrêté, il n'y a rien à écrire");
 }
 
 /// **Une photo de téléphone tenue debout se réduit debout** : ses pixels sont écrits en paysage, sa boîte est en portrait.
