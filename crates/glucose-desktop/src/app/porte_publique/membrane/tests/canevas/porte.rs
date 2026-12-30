@@ -392,3 +392,39 @@ fn canevas_641_hors_ligne_on_ferme_sans_attendre() {
     assert!(debut.elapsed() < DEPART / 2, "{:?}", debut.elapsed());
     assert_eq!(s.relais.sortes(&porte, "rendre"), 0);
 }
+
+/// Un canevas à jour, dont la salle a tout, sans aucune porte ouverte aux IA.
+fn sans_porte(d: &Path) -> Scene {
+    let mut s = Scene::ouvrir(d, Sait::Tout);
+    s.jusqu_a("le registre est à jour", |s| {
+        s.fraicheur() == Some(Fraicheur::AJour)
+    });
+    la_salle_a_tout(&mut s);
+    s
+}
+
+/// **🐞 494 — le dernier geste arrive chez les autres**, même fait juste avant de fermer, sans un tour de boucle entre les deux.
+#[test]
+fn bug_494_le_dernier_geste_part_en_fermant() {
+    let d = dossier("bug-494");
+    let mut s = sans_porte(&d);
+    let (salle, avant) = (s.salle(), s.relais.sortes(&s.salle(), "geste"));
+    let debut = Instant::now();
+    (s.porte.app.store).ecrire_le_texte(enclos::T, "a", "le dernier mot");
+    s.porte.app.finir();
+    assert_eq!(s.relais.sortes(&salle, "geste"), avant + 1);
+    assert!(debut.elapsed() < DEPART, "la salle a répondu : on part");
+}
+
+/// La salle ne répond plus : Glucose l'attend, puis se ferme quand même.
+#[test]
+fn bug_494_une_salle_muette_ne_retient_pas_longtemps() {
+    let d = dossier("bug-494-muette");
+    let mut s = sans_porte(&d);
+    s.relais.muette.store(true, Ordering::SeqCst);
+    (s.porte.app.store).ecrire_le_texte(enclos::T, "a", "le dernier mot");
+    let debut = Instant::now();
+    s.porte.app.finir();
+    let attendu = debut.elapsed();
+    assert!(attendu > DEPART / 2 && attendu < DEPART * 3, "{attendu:?}");
+}

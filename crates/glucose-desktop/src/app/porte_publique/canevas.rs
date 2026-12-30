@@ -10,6 +10,7 @@ use crate::agents::publique::lien::canevas::{self as fil, Ouverture, Porte, Tour
 use crate::agents::publique::oauth::Guichet;
 use crate::app::GlucoseApp;
 use crate::plateforme::politique::{coupe, Sortie};
+use crate::salle::lien::en_route::DEPART;
 use crate::salle::lien::registre::{Fraicheur, Repere};
 use glucose_core::store::enclos::Acces;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -203,13 +204,19 @@ impl GlucoseApp {
         };
         let depart = cp.porte.porte.as_mut().and_then(Porte::depart);
         agents.departs.extend(depart);
+        // Le tenir garde la salle reliée jusqu'à ce qu'elle ait tout.
+        agents.derniers = Some(cp.lien.en_route());
         true
     }
 
     /// **Glucose se ferme** : les portes lâchées, celle du document qui vient de se fermer comprise, finissent de se rendre, pour
-    /// qu'un autre appareil réponde. N'attend que si ce Glucose répondait, et au plus deux secondes.
+    /// qu'un autre appareil réponde ; et mes derniers gestes arrivent chez les autres au lieu d'attendre que je revienne
+    /// (🐞 494). N'attend que si ce Glucose répondait, ou s'il reste un geste en route, et au plus deux secondes.
     pub(crate) fn rendre_la_porte_du_canevas(&mut self) {
         self.lacher_le_partage();
+        if let Some(derniers) = self.lancement.agents.derniers.take() {
+            derniers.tout_arrive(DEPART);
+        }
         for depart in std::mem::take(&mut self.lancement.agents.departs) {
             depart.attendre();
         }

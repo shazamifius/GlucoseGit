@@ -140,6 +140,14 @@ impl GlucoseApp {
         }
     }
 
+    /// **Ce que le tour suivant aurait fait partir**, quand il n'y en aura pas : on ferme le document (🐞 494).
+    pub(crate) fn faire_partir_le_reste(&mut self) {
+        let partage = self.lancement.agents.partage.as_ref();
+        if partage.is_some_and(|cp| !cp.entree.attend()) {
+            self.faire_partir();
+        }
+    }
+
     /// **Collaborer, seul** : partager ce canevas — ou, s'il a gardé sa salle en la quittant,
     /// **y revenir** (fiche 148 § 3, le 1) : le bouton dit ce qu'il fera, sous les mêmes codes —,
     /// ou rejoindre. Rend ce qu'en dit la fenêtre, et ses deux boutons.

@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "🐞 494 — le geste du dernier tour ne part pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "        if partage.is_some_and(|cp| !cp.entree.attend()) {\n            self.faire_partir();\n",
+  "apres": "        if false && partage.is_some_and(|cp| !cp.entree.attend()) {\n            self.faire_partir();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_494"
+  ]
+ },
+ {
+  "nom": "🐞 494 — Glucose part sans attendre la salle",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas.rs",
+  "avant": "            derniers.tout_arrive(DEPART);\n",
+  "apres": "            derniers.tout_arrive(std::time::Duration::ZERO);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_494"
+  ]
+ }
+]

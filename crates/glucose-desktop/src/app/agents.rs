@@ -81,6 +81,8 @@ pub struct Agents {
     pub(crate) partage: Option<crate::app::collaborer::CanevasPartage>,
     /// Les portes de canevas lâchées, qui finissent de se rendre.
     pub(crate) departs: Vec<crate::agents::publique::lien::canevas::Depart>,
+    /// Mes derniers gestes, vers la salle qu'on vient de lâcher (🐞 494).
+    pub(crate) derniers: Option<crate::salle::lien::en_route::EnRoute>,
     /// Ce que chaque IA a déplacé et qui s'est retiré, sans qu'elle le sache encore (🐞 382).
     pub(crate) retraits: HashMap<String, Vec<(String, String)>>,
     /// Les reprises de rideaux en route, et ce qui s'en est dit.

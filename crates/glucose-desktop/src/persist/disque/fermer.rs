@@ -12,6 +12,8 @@ impl GlucoseApp {
         self.terminer_les_gestes_en_cours();
         self.retrouver_sa_place();
         self.consigner();
+        // Le geste que ce tour vient de finir part aussi : la boucle n'en fera pas d'autre (🐞 494).
+        self.faire_partir_le_reste();
         // Le dernier numéro que le fichier contient, lu avant que rien d'autre ne s'applique : une
         // borne, jamais plus haut (REVENIR-2). Mes gestes en attente sont dans le fichier, et le
         // retour dans la salle les rejoint : rien ne les attend plus ici.
