@@ -5,10 +5,10 @@ de voir comment Glucose se comporte sur des machines que son auteur ne possède 
 téléphone, une tablette, un autre système. Cette page dit exactement ce qui part, et ce qui ne
 part jamais. Le code est public : tout ce qui est écrit ici se vérifie.
 
-## Rien ne part sans ton accord
+## Le journal ne part pas sans ton accord
 
-Au premier lancement, Glucose te pose la question, une seule fois. Si tu réponds « non », rien ne
-change dans le programme. **Pour l'éteindre, à tout moment** : clic droit sur le canevas, **Journal technique…**, puis « non ».
+Au premier lancement, Glucose te pose la question, une seule fois. Si tu réponds « non », le
+journal reste sur ton appareil, et rien d'autre ne change. **Pour l'éteindre, à tout moment** : clic droit sur le canevas, **Journal technique…**, puis « non ».
 Plus rien ne part, et ce qui était parti s'efface.
 
 **Un « oui » ne vaut que pour la suite** : la session en cours, depuis son ouverture, et les prochaines. Les journaux des sessions
@@ -80,10 +80,11 @@ choisis à l'avance dans le code de Glucose. Le serveur refuse tout envoi qui co
 chose.
 
 **Ton adresse IP n'est pas gardée** : le serveur ne la lit pas, et sa base n'a aucune place pour
-elle. Il note le jour où un journal arrive, pas l'heure ; le journal, lui, dit l'heure où Glucose s'est ouvert.
+elle. Cloudflare, qui l'héberge, la voit passer. Il note le jour où un journal arrive, pas l'heure ; le journal, lui, dit l'heure où Glucose s'est ouvert.
 
-**À part, et sans rien dire de toi** : au lancement, Glucose demande à GitHub quelle est sa dernière version — lancé
-par Nix aussi. Ce n'est pas ce journal, et cela se coupe à part : « Version et mises à jour… » ([guide](GUIDE.md)).
+**À part, et sans te le demander** : au lancement, puis au plus une fois par heure quand tu y reviens, Glucose demande à
+GitHub quelle est sa dernière version, lancé par Nix aussi. GitHub voit alors ton adresse IP, et rien de tes documents. Ce
+n'est pas ce journal, et cela se coupe à part : « Version et mises à jour… » ([guide](GUIDE.md)).
 
 ## Voir ce qui part
 

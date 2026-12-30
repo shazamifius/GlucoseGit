@@ -105,6 +105,7 @@ Windows reconnaît (plus bas).
 | Debian, Ubuntu | `Glucose_…_amd64.deb` |
 | Fedora | `Glucose-…x86_64.rpm` |
 | NixOS | `nix run --refresh github:shazamifius/GlucoseGit` — la dernière version publiée, sans rien compiler ; sans `--refresh`, Nix peut relancer pendant une heure celle qu'il a déjà prise. Le code du jour, compilé chez vous : `github:shazamifius/GlucoseGit#glucose` |
+| macOS, **à l'essai** | `Glucose_…_mac.zip`, pour les puces Apple et Intel. macOS arrête la première ouverture ; la page de la version dit les trois pas. Des Mac de GitHub l'ont ouvert, personne encore à la main : [dites-nous ce que vous voyez](https://github.com/shazamifius/GlucoseGit/discussions) |
 | Android | `Glucose_…_android.apk` — à installer **par-dessus** l'ancien, jamais après l'avoir désinstallé : vos documents vivent dans l'application. Pour en garder une copie ailleurs : « Glucose » (en haut à gauche) › « Garder mes documents hors de Glucose… » |
 
 Si Nix répond « experimental Nix feature 'nix-command' is disabled » (un NixOS ou un
@@ -128,8 +129,7 @@ Un fichier changé d'un seul octet est refusé. S'il est accepté : « Informati
 « Exécuter quand même ». Sur le poste d'une institution, demandez d'abord à votre service informatique : la
 page [**Pour une institution**](INSTITUTION.md) est écrite pour lui.
 
-**Pas encore** : macOS (la vérification automatique le compile et le teste, mais aucune version n'est
-publiée) et l'iPad. **Mettez à jour toutes vos machines à la fois** : un document écrit par une version
+**Pas encore** : l'iPad, et Linux sur une puce ARM. **Mettez à jour toutes vos machines à la fois** : un document écrit par une version
 récente est refusé par une plus ancienne (« ce document vient d'une version plus récente ») — rien
 n'est perdu, il s'ouvre dès la mise à jour.
 
@@ -138,7 +138,7 @@ n'est perdu, il s'ouvre dès la mise à jour.
 **Un lecteur d'écran ne lit rien de Glucose** : une personne aveugle ne peut pas s'en servir. Glucose dessine
 lui-même sa fenêtre et n'en dit encore rien au système. Aucune norme d'accessibilité (RGAA, WCAG) n'a été vérifiée.
 
-L'IA locale, la vue de tous les domaines ensemble (Trans-domaines) ; des plugins, seule la première
+Une IA qui tourne sur votre machine (celle du tiroir est chez Google, avec votre clé), la vue de tous les domaines ensemble (Trans-domaines) ; des plugins, seule la première
 forme existe : un preset posé sur GitHub, qui s'installe par son adresse. Les vidéos sous Windows et sur le Mac sont éprouvées par la vérification
 automatique seulement : dites-nous si elles marchent chez vous. Les boutons qui ne font rien encore
 le disent eux-mêmes ; aucun ne fait semblant.
@@ -217,7 +217,11 @@ hasard.
 
 - **Une faille** se signale en privé : [la politique de sécurité](.github/SECURITY.md) dit comment, et ce qui
   se connecte à Internet.
+- **De lui-même, Glucose demande une seule chose à internet** : à GitHub, s'il existe une version plus récente. Au
+  lancement, puis au plus une fois par heure quand vous y revenez. Cela se coupe dans « Réglages… ».
 - **Le journal technique**, éteint tant qu'on ne l'accepte pas : [`TELEMETRIE.md`](TELEMETRIE.md).
+- **L'IA du tiroir** envoie à Google toute la conversation et ce qu'elle a lu du document :
+  [ce qui part](GUIDE.md#parler-à-lia-du-tiroir).
 - **Un parc de machines** : ce qui sort, comment le couper, comment vérifier un fichier, ce que nous ne
   garantissons pas — [**Pour une institution**](INSTITUTION.md).
 

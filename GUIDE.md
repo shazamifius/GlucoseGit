@@ -1,7 +1,8 @@
 # Guide d'utilisation de Glucose
 
-> Ce guide décrit **Glucose Rust tel qu'il est aujourd'hui**, geste par geste. Chaque ligne a
-> été vérifiée dans le code. Ce qui n'existe pas encore est dit à la fin, sans détour.
+> Ce guide décrit **Glucose Rust tel qu'il est aujourd'hui**, geste par geste, d'après
+> son code. Une ligne est fausse ? [Dites-le-nous](https://github.com/shazamifius/GlucoseGit/issues). Ce qui n'existe
+> pas encore est dit à la fin.
 >
 > Vous cherchez l'ancienne version, **Glucose Tauri** ? Elle se télécharge dans l'onglet
 > *Releases* ; ce guide ne la décrit pas.
@@ -88,6 +89,10 @@ déjà sélectionné : tapez pour le remplacer.
 | **Un tableau Pinterest entier** | collez son adresse, ou glissez-la depuis la barre du navigateur ; l'adresse courte de l'application, `pin.it/…`, marche aussi : ses épingles les plus récentes (Pinterest n'en publie qu'environ 25) arrivent rangées dans une membrane à son nom, chacune ouvrant sa page. Le tableau doit être public |
 | **Coller** | `Ctrl+V` : une image copiée, une capture d'écran, ou du texte (qui devient une carte) |
 | **Une adresse web** | collez-la, ou partagez-la vers Glucose depuis le téléphone : l'aperçu de sa page se pose. Sous lui, une petite barre laisse choisir : **Aperçu**, **Photo**, **Toutes les photos**, **Lien**. Elle revient quand vous rechoisissez la page ; le dernier choix vaut pour la suivante |
+
+**Quand Glucose va chercher une image ou une page**, le site voit votre adresse IP, comme si vous le visitiez. Glucose s'y
+présente sous le nom d'un navigateur, Chrome sous Windows, suivi de « Glucose » : plusieurs sites ne donnent pas leurs
+images à un programme qu'ils ne connaissent pas.
 
 Formats lus : PNG, JPEG, WebP, GIF, BMP, et HEIC, celui des photos d'iPhone.
 
@@ -347,13 +352,14 @@ faire avant de le quitter. Un texte en cours de frappe survit même à un planta
 | **Exporter le tableau** | `Ctrl+E`, ou le bouton `Exporter` : en image (`.png`), en Markdown (`.md`), en image vectorielle (`.svg`) ou en page web (`.html`), selon le nom choisi |
 
 Le fichier `.glucose` range chaque image **une seule fois**, même posée cent fois, dans le fichier
-lui-même. L'export SVG contient tout le tableau — images, membranes, textes et flèches.
+lui-même. L'export en image et en SVG contient tout le tableau, ou
+seulement ce qui est choisi, s'il y a un choix.
 
 **La miniature dans l'explorateur de fichiers** (Linux, avec les paquets `.deb` et `.rpm` ; GNOME, KDE et XFCE) :
 un `.glucose` montre le tableau que vous regardiez en dernier. Votre document est le seul fichier lu, et rien ne part
 sur internet ; un document abîmé garde son icône.
 
-**Les mises à jour** arrivent d'elles-mêmes : Glucose propose la nouvelle version au lancement,
+**Les mises à jour** arrivent d'elles-mêmes : Glucose propose la nouvelle version au lancement, ou quand vous y revenez,
 vérifie sa signature, et se relance. Au téléphone, Android ferme Glucose pour l'installer : rouvrez-le ensuite
 vous-même.
 
@@ -407,6 +413,24 @@ Une école, une entreprise, peut avoir le sien : le code est dans `outils/porte`
 `GLUCOSE_RELAIS` donne son adresse, en `https://`. Une adresse qui ne convient pas laisse la porte fermée ; Glucose ne
 prend jamais un autre relais à la place.
 
+### Parler à l'IA du tiroir
+
+*Collaborer → L'API publique…* ouvre un tiroir où une IA de Google vous répond, lit votre document et y écrit. Il y faut
+**votre clé** Google AI Studio.
+
+**À chaque message partent chez Google** :
+
+- **toute la conversation**, depuis que vous avez ouvert Glucose ;
+- **tout ce que l'IA a lu du document** depuis : vos textes, le nom de qui les a écrits, et un texte retiré si elle a relu
+  l'histoire. Vous changez de document ? Ce qu'elle a lu du premier part encore. L'image de vos photos ne part pas.
+
+Rien de cela ne passe par notre relais. Fermer Glucose efface la conversation ici, pas chez Google.
+
+**Avec une clé gratuite, Google peut se servir de ce qu'il reçoit, et des personnes peuvent le lire.** Dans l'Espace
+économique européen, en Suisse et au Royaume-Uni, il applique aux clés gratuites les règles des clés payantes. Ce sont
+[ses conditions](https://ai.google.dev/gemini-api/terms), lues le 30 décembre 2026 ; elles peuvent changer. N'y mettez rien
+de confidentiel.
+
 ### Ce que disent vos photos, partagées ou exportées
 
 Un appareil écrit dans une photo où elle a été prise, qui l'a prise, et son propre numéro de série. Glucose ne l'envoie pas :
@@ -423,9 +447,11 @@ telles quelles. Et un fichier `.glucose` que vous envoyez vous-même porte vos o
 
 ### Réseau fermé, ou machine gérée : couper la recherche de mises à jour
 
-Au lancement, Glucose demande à GitHub s'il existe une version plus récente (rien d'autre ne part sans
-votre accord). Pour qu'il ne contacte **aucun** serveur à son lancement, définissez la variable
-d'environnement `GLUCOSE_SANS_MISE_A_JOUR=1` avant de le lancer. Les mises à jour ne s'installent alors
+Au lancement, puis au plus une fois par heure quand vous y revenez, Glucose demande à GitHub s'il existe une version plus
+récente. **C'est la seule demande qu'il fait sans vous avoir posé de question.** Un canevas partagé, ou la porte aux IA, que
+vous avez laissés ouverts se relient aussi à l'ouverture, jusqu'à ce que vous les fermiez.
+
+Pour qu'il ne demande rien à GitHub, définissez la variable d'environnement `GLUCOSE_SANS_MISE_A_JOUR=1` avant de le lancer. Les mises à jour ne s'installent alors
 que si vous les posez vous-même. **Lancé par Nix, c'est pareil** : une version publiée pose la même question à
 GitHub, obéit aux mêmes réglages, et vous dit quoi taper ; elle n'installe rien elle-même. Le code du jour, compilé
 par Nix, ne demande rien.

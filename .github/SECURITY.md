@@ -33,12 +33,12 @@ réseau. Mais il **se connecte** à Internet dans les cas ci-dessous, et seuleme
 | **La télémétrie** | seulement après votre « oui » à sa question ; un « non » efface ce qui a été envoyé | des mesures et les plantages ([TELEMETRIE.md](../TELEMETRIE.md)), jamais vos documents ; le serveur les oublie après 90 jours | un serveur Cloudflare de l'auteur |
 | **Les mises à jour** | au lancement, puis au retour au premier plan, au plus une fois par heure ; l'installeur seulement après votre accord | une demande de `latest.json` | GitHub ; l'installeur n'est utilisé que si sa **signature** est valide |
 | **Le canevas partagé** | quand vous partagez ou rejoignez | vos gestes, curseurs et photos, **chiffrés** (ChaCha20-Poly1305) par la clé du code d'invitation | un relais Cloudflare, **qui ne peut pas les lire** et garde les gestes, pas les photos, pour les retardataires, tant que celui qui l'a partagé ne les efface pas (« Effacer ce canevas du relais… ») ou n'en change pas les codes ; il voit leur taille, leur heure et votre adresse IP |
-| **La porte aux IA du nuage** | fermée par défaut ; ouverte par vous, puis votre accord pour chaque IA | ce que l'IA lit **du document ouvert** (rien d'autre) | le même relais, qui **voit passer ces lectures en clair** (le chiffrement s'arrête chez Cloudflare ; son code ne garde rien), puis l'IA elle-même |
+| **La porte aux IA du nuage** | fermée par défaut ; ouverte par vous, puis votre accord pour chaque IA | ce que l'IA lit **des documents et des membranes que vous lui ouvrez** (rien d'autre) | le même relais, qui **voit passer ces lectures en clair** (le chiffrement s'arrête chez Cloudflare ; son code ne garde rien), puis l'IA elle-même |
 | **L'identité d'une IA** | porte ouverte, quand une IA demande à entrer, avant la question qui vous est posée | une demande de la page où elle dit qui elle est | l'adresse `https://` que l'IA donne, refusée si elle mène à votre appareil ou à votre réseau local ; aucun renvoi n'est suivi |
-| **L'API publique** (Google AI Studio) | seulement si vous donnez une clé, à chaque message | la conversation et ce que le modèle lit du document ouvert | Google |
-| **Une image déposée depuis un navigateur** | quand le dépôt n'apporte qu'une adresse, ou que le site a une plus grande copie | une demande de l'image (ou de sa page, pour l'y trouver) | le site de l'image |
+| **L'API publique** (Google AI Studio) | seulement si vous donnez une clé, à chaque message | **toute la conversation**, avec tout ce que le modèle a lu du document, jamais l'image d'une photo ([le détail](../GUIDE.md#parler-à-lia-du-tiroir)) | Google |
+| **Une image déposée depuis un navigateur** | quand le dépôt n'apporte qu'une adresse, ou que le site a une plus grande copie | une demande de l'image (ou de sa page, pour l'y trouver), sous le nom d'un navigateur, Chrome sous Windows, suivi de « Glucose » | le site de l'image |
 | **Les greffons** | quand vous installez un greffon par son adresse GitHub | des demandes de fichiers | GitHub ; un greffon n'est que des **données** (thème, raccourcis), jamais du code |
-| **Un lien** | Ctrl+clic | rien : votre navigateur s'ouvre | — |
+| **Un lien** | Ctrl+clic | rien : votre navigateur s'ouvre, ou votre logiciel de courriel | — |
 
 Pour un parc de machines — les adresses à filtrer, ce qui se coupe, comment vérifier un fichier publié — :
 [Pour une institution](../INSTITUTION.md).
@@ -46,7 +46,7 @@ Pour un parc de machines — les adresses à filtrer, ce qui se coupe, comment v
 Ce qui reste à surveiller, sans réseau :
 
 - **les fichiers `.glucose`** qu'on reçoit de quelqu'un d'autre : rien de ce qu'un document contient ne
-  doit faire exécuter quoi que ce soit — seuls les liens `http://` et `https://` s'ouvrent, et une tuile
+  doit faire exécuter quoi que ce soit — seuls les liens `http://`, `https://` et `mailto:` s'ouvrent, et une tuile
   de fichier montre le fichier dans l'explorateur sans jamais le lancer ;
 - **les images**, dont le décodage lit des octets qui peuvent être hostiles ;
 - **le presse-papiers et le glisser-déposer**, qui apportent du contenu d'autres applications ;

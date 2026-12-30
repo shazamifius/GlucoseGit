@@ -11,8 +11,8 @@ garantissons pas. Tout s'y vérifie dans le code, et chaque ligne dit où.
 - **Glucose est une bêta**, écrite par une seule personne avec l'aide d'une IA. Aucune société, aucun
   contrat, aucun audit extérieur.
 - **Les documents sont des fichiers sur le disque.** Sans réseau, Glucose s'ouvre et travaille.
-- **Un poste neuf ne fait qu'une demande de lui-même** : à GitHub, « y a-t-il une version plus récente ? ».
-  Elle se coupe. Tout le reste attend un geste ou un accord de l'utilisateur.
+- **Un poste neuf ne demande qu'une chose de lui-même** : à GitHub, « y a-t-il une version plus récente ? ». Au
+  lancement, puis au plus une fois par heure. Elle se coupe. Tout le reste attend un geste ou un accord de l'utilisateur.
 - **L'administrateur du poste coupe ce qu'il veut, ou tout**, et l'utilisateur ne peut pas le rallumer dans
   Glucose : [plus bas](#le-couper-pour-tout-le-poste).
 - **Pour un premier essai** : un poste isolé, sans données sensibles.
@@ -26,12 +26,12 @@ Aucun port n'est ouvert : Glucose n'écoute pas sur le réseau. Il se connecte d
 | **La recherche de mise à jour** | **allumée** si Glucose vient d'un installeur, de l'AppImage, d'un paquet, de l'APK ou de Nix ; absente d'une compilation à soi | au lancement, puis au retour au premier plan, au plus une fois par heure | une demande de `latest.json` ; l'installeur, après un accord. Pris dans Nix : une demande de `publie.json`, et rien ne s'installe | `github.com`, `release-assets.githubusercontent.com` ; sous Nix, `raw.githubusercontent.com` |
 | **Le journal technique** | **éteint** : une question, une fois | à la fin d'une session, ou au lancement suivant | des mesures et les plantages, jamais un document ni un nom ([`TELEMETRIE.md`](TELEMETRIE.md)) ; gardés 90 jours | `glucose-boite-noire.telemetrie.workers.dev`, chez Cloudflare, au compte de l'auteur |
 | **Le canevas partagé** | **éteint** | quand on partage ou qu'on rejoint ; il se relie de nouveau au lancement suivant, tant qu'on ne l'a pas quitté | les gestes, les curseurs et les photos, chiffrés par une clé que le relais n'a pas (ChaCha20-Poly1305) | `glucose-porte.telemetrie.workers.dev`, au même compte |
-| **La porte aux IA du nuage** | **éteinte** | quand on l'ouvre ; elle se rouvre au lancement suivant, tant qu'on ne l'a pas fermée | ce que l'IA autorisée lit du document ouvert. Le relais le voit passer **en clair** ; son code n'en garde rien | le même relais, puis le fournisseur de l'IA |
+| **La porte aux IA du nuage** | **éteinte** | quand on l'ouvre ; elle se rouvre au lancement suivant, tant qu'on ne l'a pas fermée | ce que l'IA autorisée lit des documents que l'utilisateur lui a ouverts. Le relais le voit passer **en clair** ; son code n'en garde rien | le même relais, puis le fournisseur de l'IA |
 | **L'identité d'une IA** | **éteinte**, avec la porte | quand une IA demande à entrer, **avant** la question à l'utilisateur | une demande de la page où cette IA dit qui elle est | l'adresse `https://` que l'IA donne, refusée si elle mène à ce poste ou au réseau local ; aucun renvoi n'est suivi. Derrière un mandataire, c'est lui qui joint l'adresse, et ses règles valent |
-| **L'API de Google** | **éteinte** : il faut donner une clé | à chaque message | la conversation, et ce que le modèle lit du document ouvert | `generativelanguage.googleapis.com` |
-| **Une image venue du web** | à chaque geste | quand on dépose ou partage une image dont on n'a que l'adresse, ou dont le site a une plus grande copie | une demande de l'image, ou de sa page | le site de l'image |
+| **L'API de Google** | **éteinte** : il faut donner une clé | à chaque message | **toute la conversation depuis l'ouverture de Glucose**, avec tout ce que le modèle a lu, même dans un document refermé : les textes, leurs auteurs, et des textes retirés s'il a lu l'histoire ; jamais l'image d'une photo. Avec une clé gratuite, Google peut s'en servir et des personnes le lire, sauf dans l'Espace économique européen, en Suisse et au Royaume-Uni ([ses conditions](https://ai.google.dev/gemini-api/terms), lues le 30/12/2026) | `generativelanguage.googleapis.com` |
+| **Une image venue du web** | à chaque geste | quand on dépose ou partage une image dont on n'a que l'adresse, ou dont le site a une plus grande copie | une demande de l'image, ou de sa page ; en clair si son adresse commence par `http://` | le site de l'image |
 | **Un plugin** | **éteint** | quand on en installe un par son adresse | des demandes de trois fichiers de réglages, jamais du code | `api.github.com`, `raw.githubusercontent.com` |
-| **Un lien** | — | Ctrl + clic | rien : le navigateur du poste s'ouvre | — |
+| **Un lien** | — | Ctrl + clic | rien : le navigateur du poste s'ouvre, ou son logiciel de courriel pour un lien `mailto:` | — |
 
 Une IA installée **sur le poste** (Claude Code, par exemple) peut aussi lire et écrire le document, par un
 canal local réservé au même compte, après un accord. Glucose n'envoie alors rien lui-même ; ce que cette IA
@@ -41,6 +41,10 @@ transmet à son fournisseur dépend d'elle.
 rien ne sort sans le lui demander. `crates/glucose-desktop/src/plateforme.rs` est la porte de toutes les demandes web,
 `plateforme/websocket.rs` celle des deux liaisons continues (partage, IA). Les adresses sont écrites dans
 `mise_a_jour/cycle.rs`, `telemetrie.rs`, `agents/publique.rs`, `ia/gemini.rs` et `plugins.rs`.
+
+**Le nom sous lequel Glucose se présente** : toutes ses demandes web portent celui de Chrome sous Windows, suivi de
+« Glucose », sur tous les systèmes. Des sites d'images refusent un programme qu'ils ne connaissent pas. Dans un journal de
+pare-feu, cherchez « Glucose » à la fin du nom.
 
 **Le mandataire (proxy)** : tout ce qui sort le suit, les demandes web comme le partage et la porte aux IA.
 
@@ -97,7 +101,8 @@ reste à sa place, et dit qui l'a coupé.
 **Vérifier un poste** : `glucose --politique` écrit chaque nom, `coupe` ou `permis`, et d'où il le tient. Le
 réglage se lit au lancement : après un changement, il faut relancer Glucose.
 
-**Aucune variable d'environnement ne passe devant**, ni celles qui changent l'adresse d'un serveur.
+**Aucune variable d'environnement ne passe devant**, ni les deux qui changent l'adresse d'un serveur : `GLUCOSE_RELAIS`
+(le relais) et `GLUCOSE_SERVEUR_JOURNAL` (le journal technique).
 
 **Ce qu'il ne fait pas** :
 
