@@ -28,11 +28,12 @@
 //! (la méthode de Google Code Search), sans changer ce que [`Index::chercher`] rend.
 
 use crate::store::agents::Sorte;
-use crate::store::Store;
 use crate::types::{Annotation, BoardImage, Project};
-use proches::{Lexique, Lu};
+pub use index::Index;
 use std::collections::HashMap;
 
+mod index;
+mod lexique;
 mod proches;
 
 /// **La forme d'un texte qu'on compare** pour chercher (PLI-1).
@@ -267,166 +268,6 @@ fn texte_d_une_photo(i: &BoardImage) -> String {
     t
 }
 
-/// Une entrée de l'index : où, quoi, son texte — tel qu'il s'écrit, plié, et ses mots dans le lexique.
-#[derive(Debug, Clone)]
-struct Entree {
-    tableau: usize,
-    id: Option<String>,
-    genre: Genre,
-    dit: String,
-    plie: String,
-    mots: Vec<u32>,
-    membranes: Vec<String>,
-    /// Aucune main humaine ne l'a écrit : à égalité, il passe après.
-    d_une_ia: bool,
-}
-
-/// **L'index d'un document** : chaque texte qu'on peut chercher, plié une fois (PLI-1). Quand le document
-/// change, il ne relit que ce qui a changé ([`Index::rejoindre`]) ; chercher ne fait plus que comparer — ce
-/// que l'on écrit lettre après lettre ne replie pas tout le document à chaque lettre.
-#[derive(Debug, Clone, Default)]
-pub struct Index {
-    tableaux: Vec<String>,
-    entrees: Vec<Entree>,
-    lexique: Lexique,
-}
-
-impl Index {
-    /// **Plie le document** : les noms des tableaux et des dossiers, le texte des nœuds (textes,
-    /// post-it, titres de membranes, ce que disent les flèches), les étiquettes et l'adresse des
-    /// photos.
-    pub fn du(project: &Project) -> Self {
-        let mut index = Index::default();
-        index.suivre(project, |_, _| false);
-        index
-    }
-
-    /// **Rejoint ce document-là**, et ce que son histoire dit de qui l'a écrit.
-    pub fn rejoindre(&mut self, store: &Store) {
-        let ecrits = &store.journal.provenances;
-        self.suivre(&store.project, |tableau, id| {
-            (ecrits.get(tableau).and_then(|t| t.get(id))).is_some_and(|p| p.d_une_ia_seule())
-        });
-    }
-
-    /// Les textes déjà lus, chacun sous le nom de son nœud, ou de son tableau.
-    fn reprendre(&mut self) -> HashMap<String, Lu> {
-        let tableaux = std::mem::take(&mut self.tableaux);
-        let lu = |e: Entree| {
-            let Entree {
-                dit, plie, mots, ..
-            } = e;
-            let nom = e.id.unwrap_or_else(|| tableaux[e.tableau].clone());
-            (nom, Lu { dit, plie, mots })
-        };
-        std::mem::take(&mut self.entrees)
-            .into_iter()
-            .map(lu)
-            .collect()
-    }
-
-    /// **Rejoint le document tel qu'il est** : un texte qui n'a pas changé ne se relit pas. `d_une_ia` dit, d'un tableau et d'un
-    /// nœud, qu'aucune main humaine ne l'a écrit : **à égalité, ce que la personne a écrit passe devant**.
-    fn suivre(&mut self, project: &Project, d_une_ia: impl Fn(&str, &str) -> bool) {
-        let mut deja = self.reprendre();
-        let index = self;
-        for (rang, tableau) in project.boards.iter().enumerate() {
-            index.tableaux.push(tableau.id.clone());
-            // Qui contient qui, fait une fois par tableau (grouper::membrane_de coûte O(n) l'appel).
-            let parent: HashMap<&str, &str> = tableau
-                .images
-                .iter()
-                .filter_map(|i| Some((i.id.as_str(), i.membrane_id.as_deref()?)))
-                .chain(
-                    tableau
-                        .annotations
-                        .iter()
-                        .filter_map(|a| Some((a.id(), a.membrane_id()?))),
-                )
-                .collect();
-            let chaine = |id: Option<&str>, genre: Genre| -> Vec<String> {
-                let Some(id) = id else { return Vec::new() };
-                let mut v = Vec::new();
-                if genre == Genre::Noeud(Sorte::Membrane) {
-                    v.push(id.to_string());
-                }
-                let mut cur = id;
-                // Un cycle (document abîmé) s'arrête à la taille du tableau.
-                while let Some(m) = parent.get(cur).copied() {
-                    if v.len() > parent.len() {
-                        break;
-                    }
-                    v.push(m.to_string());
-                    cur = m;
-                }
-                v.reverse();
-                v
-            };
-            let mut garder = |id: Option<&str>, genre, texte: &str| {
-                if !texte.trim().is_empty() {
-                    let avant = deja.remove(id.unwrap_or(&tableau.id));
-                    let Lu { dit, plie, mots } = index.lexique.lire(avant, texte);
-                    index.entrees.push(Entree {
-                        tableau: rang,
-                        id: id.map(str::to_string),
-                        genre,
-                        dit,
-                        plie,
-                        mots,
-                        membranes: chaine(id, genre),
-                        d_une_ia: id.is_some_and(|id| d_une_ia(&tableau.id, id)),
-                    });
-                }
-            };
-            garder(None, Genre::Tableau, &tableau.name);
-            for i in &tableau.images {
-                garder(
-                    Some(&i.id),
-                    Genre::Noeud(Sorte::Photo),
-                    &texte_d_une_photo(i),
-                );
-            }
-            for a in &tableau.annotations {
-                let (sorte, texte) = texte_d_une_annotation(a);
-                garder(Some(a.id()), Genre::Noeud(sorte), texte);
-            }
-            for d in &tableau.folders {
-                garder(Some(&d.id), Genre::Dossier, &d.name);
-            }
-        }
-        // L'ordre de l'index est celui de l'égalité : un tri stable garde, de chaque côté, celui du document.
-        index.entrees.sort_by_key(|e| e.d_une_ia);
-    }
-
-    /// **Ce qui répond mot pour mot**, les meilleurs d'abord (TROUVE-1).
-    fn exacts(&self, requete: &str) -> Vec<Trouve> {
-        let mots = mots_de(requete);
-        if mots.is_empty() {
-            return Vec::new();
-        }
-        let trait_ecrit = mots.join(" ");
-        let mut trouves: Vec<Trouve> = self
-            .entrees
-            .iter()
-            .filter_map(|e| {
-                let debuts = repond(&e.plie, &mots)?;
-                Some(Trouve {
-                    tableau: self.tableaux[e.tableau].clone(),
-                    id: e.id.clone(),
-                    genre: e.genre,
-                    d_un_trait: e.plie.contains(&trait_ecrit),
-                    debuts,
-                    membranes: e.membranes.clone(),
-                    lus: Vec::new(),
-                })
-            })
-            .collect();
-        // Un tri stable : à égalité, l'ordre du document.
-        trouves.sort_by_key(|t| std::cmp::Reverse((t.d_un_trait, t.debuts)));
-        regrouper_par_membrane(trouves)
-    }
-}
-
 /// **Un arbre** : la membrane du meilleur résultat d'abord, ses résultats ensemble, puis la suivante.
 /// Clé de chaque résultat : d'un trait ou non — une membrane n'en fait passer aucun devant —, le rang du meilleur de chaque membrane
 /// de sa chaîne, puis son propre rang.
@@ -439,20 +280,20 @@ fn regrouper_par_membrane(trouves: Vec<Trouve>) -> Vec<Trouve> {
                 .or_insert(rang);
         }
     }
-    let mut cles: Vec<(Vec<usize>, usize)> = trouves
-        .iter()
-        .enumerate()
-        .map(|(rang, t)| {
-            let mut c = vec![usize::from(!t.d_un_trait)];
-            c.extend((t.membranes.iter()).map(|m| meilleur[&(t.tableau.as_str(), m.as_str())]));
-            c.push(rang);
-            (c, rang)
-        })
-        .collect();
-    cles.sort();
+    // Les clés, bout à bout : une seule réserve de mémoire pour des milliers de résultats.
+    let mut cles: Vec<usize> = Vec::with_capacity(2 * trouves.len());
+    let mut ou: Vec<(usize, usize, usize)> = Vec::with_capacity(trouves.len());
+    for (rang, t) in trouves.iter().enumerate() {
+        let debut = cles.len();
+        cles.push(usize::from(!t.d_un_trait));
+        cles.extend((t.membranes.iter()).map(|m| meilleur[&(t.tableau.as_str(), m.as_str())]));
+        cles.push(rang);
+        ou.push((debut, cles.len(), rang));
+    }
+    ou.sort_unstable_by(|a, b| cles[a.0..a.1].cmp(&cles[b.0..b.1]));
     let mut pris: Vec<Option<Trouve>> = trouves.into_iter().map(Some).collect();
-    cles.into_iter()
-        .filter_map(|(_, rang)| pris[rang].take())
+    (ou.into_iter())
+        .filter_map(|(_, _, rang)| pris[rang].take())
         .collect()
 }
 

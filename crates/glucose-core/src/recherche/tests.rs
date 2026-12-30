@@ -1,4 +1,5 @@
 use super::*;
+use crate::store::Store;
 use crate::types::{Annotation, BoardImage};
 
 /// **PLI-1** : sans majuscules ni accents, dans tout le latin ; ce qui n'est pas latin reste tel

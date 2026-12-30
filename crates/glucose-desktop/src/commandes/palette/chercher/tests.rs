@@ -281,3 +281,50 @@ fn ctrl_f_pendant_la_saisie_valide_et_cherche() {
         assert_eq!(etat(&app).but, but);
     }
 }
+
+/// **Un grand document n'arrête pas la fenêtre** (INDEX-2) : elle s'ouvre avant qu'il soit lu, dit qu'il se lit, et montre ce qu'elle
+/// trouve sans qu'on retape rien. Un document qui change ensuite ne vide pas la liste.
+#[test]
+fn index_704_un_grand_document_se_lit_pendant_qu_on_ecrit() {
+    let mut app = app();
+    let b = app.store.active_board_mut().expect("un tableau");
+    for i in 0..60_000 {
+        let dit = format!("La version {i} du plan {}", i % 700);
+        b.annotations
+            .push(Annotation::text(format!("t{i}"), 0.0, 0.0, dit));
+    }
+    app.executer(Commande::Chercher);
+    assert!(
+        app.ui.index_de_recherche.lu().is_none(),
+        "elle s'ouvre avant"
+    );
+    ecrire(&mut app, "version 59999");
+    let dit = |app: &GlucoseApp| {
+        app.ui
+            .question
+            .as_ref()
+            .expect("la palette")
+            .0
+            .texte
+            .clone()
+    };
+    assert_eq!(dit(&app), "Je lis le document…");
+    let mut images = 0;
+    while app.ui.index_de_recherche.lu().is_none() {
+        app.suivre_la_palette();
+        images += 1;
+        assert!(images < 100_000, "il ne finit pas");
+    }
+    assert!(images > 1, "{images}");
+    assert!(dit(&app).starts_with("1 résultat."), "{}", dit(&app));
+
+    let un = app.store.project.active_board_id.clone();
+    let neuf = Annotation::text("neuf", 0.0, 0.0, "La version 59999 encore");
+    app.store.add_annotation(&un, neuf);
+    ecrire(&mut app, "version 5999");
+    assert!(!dit(&app).starts_with("Je lis"), "la liste d'avant reste");
+    while app.ui.index_de_recherche.lu().is_none() {
+        app.suivre_la_palette();
+    }
+    assert!(dit(&app).starts_with("17 résultats."), "{}", dit(&app));
+}

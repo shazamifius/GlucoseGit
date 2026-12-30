@@ -17,8 +17,28 @@ use crate::ui::question::Precision;
 use glucose_core::recherche::{passage_du, Genre, Index, Trouve};
 use glucose_core::store::agents::Sorte;
 use glucose_core::text::plain_text;
+use std::time::{Duration, Instant};
 
 pub(super) mod rails;
+
+/// Ce que l'index lit d'un coup, à chaque image : le reste de ses dix millisecondes est au dessin.
+const UN_MORCEAU: Duration = Duration::from_millis(5);
+
+/// **L'index de la recherche, et ce qu'il lit** : le document, et sa version.
+#[derive(Default)]
+pub struct IndexTenu {
+    de: (String, u64),
+    index: Index,
+    /// Il est lu en entier : on peut y chercher.
+    lu: bool,
+}
+
+impl IndexTenu {
+    /// L'index, s'il est lu en entier.
+    pub fn lu(&self) -> Option<&Index> {
+        self.lu.then_some(&self.index)
+    }
+}
 
 /// Ce que la palette dit tant qu'on n'a rien écrit.
 pub(super) const AIDE: &str = selon_la_main(
@@ -35,6 +55,7 @@ const Y_ALLER: &str = selon_la_main(
 pub(super) fn compte(etat: &Etat) -> String {
     match (etat.filtre.trim().is_empty(), etat.trouves.len()) {
         (true, _) => AIDE.to_string(),
+        (false, 0) if etat.lit => "Je lis le document…".into(),
         (false, 0) => format!("Aucun résultat pour « {} ».", etat.filtre.trim()),
         (false, 1) => selon_la_main(
             "1 résultat. Entrée y va.",
@@ -51,25 +72,34 @@ impl GlucoseApp {
     /// voit a changé depuis, gardé sinon.
     pub(crate) fn chercher_dans_le_document(&mut self, requete: &str) -> Vec<Trouve> {
         self.tenir_l_index_de_recherche();
-        match &self.ui.index_de_recherche {
-            Some((_, index)) => index.chercher(requete),
-            None => Vec::new(),
-        }
+        self.ui.index_de_recherche.index.chercher(requete)
     }
 
-    /// Refait l'index si ce qu'on voit a changé depuis : dans le même document, il ne relit que les textes changés.
+    /// Refait l'index d'un coup si ce qu'on voit a changé depuis : dans le même document, il ne relit que les textes changés.
     pub(crate) fn tenir_l_index_de_recherche(&mut self) {
+        self.avancer_l_index(|| true);
+    }
+
+    /// **Un morceau de l'index**, le temps d'une image : la palette s'ouvre et s'écrit pendant qu'un grand document se lit. Vrai :
+    /// il est lu.
+    pub(super) fn lire_un_morceau(&mut self) -> bool {
+        let depart = Instant::now();
+        self.avancer_l_index(|| depart.elapsed() < UN_MORCEAU)
+    }
+
+    fn avancer_l_index(&mut self, encore: impl FnMut() -> bool) -> bool {
         let store = vu(&self.store, &self.disque.voyage);
         let cle = (store.identite.clone(), store.version);
-        let a_jour = matches!(&self.ui.index_de_recherche, Some((c, _)) if *c == cle);
-        if !a_jour {
-            let mut index = match self.ui.index_de_recherche.take() {
-                Some(((identite, _), index)) if identite == cle.0 => index,
-                _ => Index::default(),
-            };
-            index.rejoindre(store);
-            self.ui.index_de_recherche = Some((cle, index));
+        let tenu = &mut self.ui.index_de_recherche;
+        if tenu.de.0 != cle.0 {
+            *tenu = IndexTenu::default();
         }
+        if tenu.de != cle {
+            tenu.index.recommencer();
+            (tenu.de, tenu.lu) = (cle, false);
+        }
+        tenu.lu = tenu.lu || tenu.index.avancer(store, encore);
+        tenu.lu
     }
 
     /// **Une rangée de la recherche** : la phrase trouvée telle qu'on la lit (sans les signes du

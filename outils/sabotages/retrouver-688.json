@@ -1,9 +1,9 @@
 [
  {
   "nom": "688 — les proches se mêlent aux exacts",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
-  "avant": "        trouves.extend(self.proches(requete));",
-  "apres": "        trouves.splice(0..0, self.proches(requete));",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "trouves.extend(self.proches(requete, &exactes));",
+  "apres": "trouves.splice(0..0, self.proches(requete, &exactes));",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -22,8 +22,8 @@
  {
   "nom": "688 — un exact se redit dessous",
   "fichier": "crates/glucose-core/src/recherche/proches.rs",
-  "avant": "                if exacts.iter().all(",
-  "apres": "                if false && exacts.iter().all(",
+  "avant": ".filter(|(_, exacte)| exacte.is_none())",
+  "apres": ".filter(|(_, exacte)| exacte.is_none() || exacte.is_some())",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -41,7 +41,7 @@
  },
  {
   "nom": "688 — un mot de trois lettres se devine",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
   "avant": "const COURT: usize = 4;",
   "apres": "const COURT: usize = 3;",
   "cmd": [
@@ -61,7 +61,7 @@
  },
  {
   "nom": "688 — deux lettres dans un mot court",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
   "avant": "const LONG: usize = 8;",
   "apres": "const LONG: usize = 4;",
   "cmd": [
@@ -81,7 +81,7 @@
  },
  {
   "nom": "688 — le son ne compte plus",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
   "avant": "            entendu: Forme::de(&son(plie)),",
   "apres": "            entendu: Forme::de(plie),",
   "cmd": [
@@ -101,7 +101,7 @@
  },
  {
   "nom": "688 — un nombre se devine",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
   "avant": "            de_lettres: plie.chars().all(char::is_alphabetic),",
   "apres": "            de_lettres: true,",
   "cmd": [
@@ -121,7 +121,7 @@
  },
  {
   "nom": "688 — deux lettres échangées sont deux fautes",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
   "avant": "                v = v.min(avant[j - 2] + OUBLIEE);",
   "apres": "                v = v.min(avant[j - 2] + 2 * CHANGEE);",
   "cmd": [
@@ -141,9 +141,6 @@
  },
  {
   "nom": "688 — l'alphabet n'écarte plus personne",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
-  "avant": "|| differentes > 2 * admises {",
-  "apres": "|| differentes > 200 * admises {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -157,6 +154,18 @@
    "--lib",
    "--",
    "_688"
+  ],
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-core/src/recherche/lexique.rs",
+    "avant": "|| differentes > 2 * admises {",
+    "apres": "|| differentes > 200 * admises {"
+   },
+   {
+    "fichier": "crates/glucose-core/src/recherche/lexique.rs",
+    "avant": "(a ^ b).count_ones() as usize <= 2 * admises",
+    "apres": "(a ^ b).count_ones() < 65"
+   }
   ]
  },
  {
@@ -221,9 +230,9 @@
  },
  {
   "nom": "688 — tout se relit à chaque fois",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
-  "avant": "        if let Some(lu) = avant.filter(|lu| lu.dit == dit) {",
-  "apres": "        if let Some(lu) = avant.filter(|_| false) {",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "if e.lu.dit != vu.texte {",
+  "apres": "if e.lu.dit != vu.texte || !vu.texte.is_empty() {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -241,9 +250,9 @@
  },
  {
   "nom": "688 — un texte changé garde sa lecture d'avant",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
-  "avant": "        if let Some(lu) = avant.filter(|lu| lu.dit == dit) {",
-  "apres": "        if let Some(lu) = avant {",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "if e.lu.dit != vu.texte {",
+  "apres": "if e.lu.dit != vu.texte && e.lu.dit.is_empty() {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -261,9 +270,9 @@
  },
  {
   "nom": "688 — les IA avant la personne",
-  "fichier": "crates/glucose-core/src/recherche.rs",
-  "avant": "        index.entrees.sort_by_key(|e| e.d_une_ia);",
-  "apres": "        index.entrees.sort_by_key(|e| !e.d_une_ia);",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "e.ordre = (d_une_ia, self.chantier.lus);",
+  "apres": "e.ordre = (!d_une_ia, self.chantier.lus);",
   "cmd": [
    "bash",
    "outils/borne.sh",

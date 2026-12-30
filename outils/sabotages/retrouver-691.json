@@ -1,7 +1,7 @@
 [
  {
   "nom": "691 — un mot lié ne se lit plus d'un bloc dans la note",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
   "avant": "        mots.extend(mots_lies(&plie)",
   "apres": "        mots.extend(mots_lies(\"\")",
   "cmd": [
@@ -61,7 +61,7 @@
  },
  {
   "nom": "691 — une date passe pour un mot lié",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
   "avant": ".filter(|m| m.contains('-') && m.contains(char::is_alphabetic))",
   "apres": ".filter(|m| m.contains('-'))",
   "cmd": [
@@ -161,7 +161,7 @@
  },
  {
   "nom": "691 — une lettre changée pèse autant qu'une oubliée",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
   "avant": "const CHANGEE: usize = 5;",
   "apres": "const CHANGEE: usize = 4;",
   "cmd": [
@@ -181,7 +181,7 @@
  },
  {
   "nom": "691 — l'écrit ne départage plus",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
   "avant": "(1 + fautes, ecrit.min(u8::MAX as usize) as u8)",
   "apres": "(1 + fautes, 0 * ecrit as u8)",
   "cmd": [
@@ -201,7 +201,7 @@
  },
  {
   "nom": "691 — « ch » reste « ch » devant une consonne",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
   "avant": "        (\"chr\", \"kr\"),",
   "apres": "        (\"chr\", \"chr\"),",
   "cmd": [
@@ -221,7 +221,7 @@
  },
  {
   "nom": "691 — les débuts ne se disent plus autrement",
-  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
   "avant": "dit.strip_prefix(ecrit)?",
   "apres": "dit.strip_prefix(ecrit).filter(|_| false)?",
   "cmd": [

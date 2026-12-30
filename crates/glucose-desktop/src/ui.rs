@@ -206,9 +206,9 @@ pub struct UiState {
     pub molette_de_la_palette: crate::dock::molette::Molette,
     /// **La dernière recherche** et le résultat où l'on est allé : `F3` va au suivant (fiche 89).
     pub derniere_recherche: Option<(String, usize)>,
-    /// **L'index de la recherche**, et le document et la version qu'il plie : il se refait quand le
+    /// **L'index de la recherche**, et le document et la version qu'il lit : il se refait quand le
     /// document change, pas à chaque lettre (fiche 89).
-    pub index_de_recherche: Option<((String, u64), glucose_core::recherche::Index)>,
+    pub index_de_recherche: crate::commandes::palette::chercher::IndexTenu,
     /// **Les documents se rangent d'eux-mêmes** dans `documents/` et se rouvrent par une
     /// liste, là où le système n'a pas de sélecteur de fichiers qu'on appelle — Android
     /// (DOCUMENTS-1).
@@ -349,7 +349,7 @@ impl UiState {
             texte_lu: String::new(),
             molette_de_la_palette: Default::default(),
             derniere_recherche: None,
-            index_de_recherche: None,
+            index_de_recherche: Default::default(),
             documents_ranges: cfg!(target_os = "android"),
             fermer_la_fenetre: false,
             scale_factor: 1.0,

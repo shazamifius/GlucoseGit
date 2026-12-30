@@ -21,7 +21,7 @@ use crate::app::GlucoseApp;
 use crate::commandes::dire::{raccourci_a_montrer, selon_la_main};
 use crate::ui::question::{Champ, Precision, Question, Reponse, Suite};
 
-mod chercher;
+pub(crate) mod chercher;
 mod defiler;
 mod epingler;
 mod interface;
@@ -37,7 +37,10 @@ pub struct Etat {
     /// Ce que la commande choisie devient : lancée, ou celle dont on change le raccourci.
     pub but: But,
     /// Ce que la recherche a trouvé pour ce filtre (`Ctrl+F`, fiche 89) : vide pour les commandes.
-    pub trouves: Vec<glucose_core::recherche::Trouve>,
+    /// Partagé : chaque touche recopie cet état, et une lettre seule trouve des milliers de nœuds.
+    pub trouves: std::rc::Rc<Vec<glucose_core::recherche::Trouve>>,
+    /// Le document se lit encore : ce qu'elle trouve viendra (INDEX-2).
+    pub lit: bool,
     /// Tous les documents (`Ctrl+O`, RECENTS-1), et la trouvaille de la fouille qu'ils comptent.
     pub documents: Vec<crate::persist::recents::Document>,
     pub fouillee: u64,
@@ -114,8 +117,8 @@ impl GlucoseApp {
             self.disque.recents.vignettes.ranger(&etat.documents);
         }
         if but == But::Chercher {
-            // L'index se fait en ouvrant, pas sous la première lettre.
-            self.tenir_l_index_de_recherche();
+            // L'index se fait en ouvrant, pas sous la première lettre ; un grand document finit de se lire pendant qu'on écrit.
+            etat.lit = !self.lire_un_morceau();
         }
         let (choix, focus, mut precisions) = self.rangees_de_la_palette(&etat);
         self.poser_les_tuiles(&etat, &mut precisions);
@@ -170,7 +173,7 @@ impl GlucoseApp {
                     .as_ref()
                     .map(|c| c.texte.clone())
                     .unwrap_or_default();
-                if ecrit == etat.filtre {
+                if ecrit == etat.filtre && !etat.lit {
                     return;
                 }
                 ecrit
@@ -182,10 +185,29 @@ impl GlucoseApp {
         };
         let mut etat = avant.clone();
         if etat.but == But::Chercher {
-            etat.trouves = self.chercher_dans_le_document(&ecrit);
+            if !self.lire_un_morceau() {
+                return self.attendre_l_index(etat, ecrit);
+            }
+            etat.lit = false;
+            etat.trouves = self.chercher_dans_le_document(&ecrit).into();
         }
         (etat.filtre, etat.debut, etat.choisie) = (ecrit, 0, 0);
         self.poser_la_palette(etat);
+    }
+
+    /// **Le document se lit encore** : la palette le dit quand elle n'a rien à montrer. Ce qu'elle montrait reste, d'une image à
+    /// l'autre, jusqu'à ce qui le remplace.
+    fn attendre_l_index(&mut self, mut etat: Etat, ecrit: String) {
+        let neuf = etat.trouves.is_empty() && etat.filtre != ecrit;
+        etat.lit = true;
+        if neuf {
+            etat.filtre = ecrit;
+            return self.poser_la_palette(etat);
+        }
+        if let Some((_, suite)) = &mut self.ui.question {
+            *suite = Suite::Palette(etat);
+        }
+        self.sonder();
     }
 
     /// **Pose cet état** : ses rangées, son évidence, et lui-même dans la question.

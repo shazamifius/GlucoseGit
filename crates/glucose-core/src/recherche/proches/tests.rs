@@ -1,15 +1,8 @@
 use super::*;
+use crate::recherche::lexique::compte::{COMPARES, LUS};
 use crate::recherche::{chercher, passage_du};
 use crate::store::Store;
 use crate::types::Annotation;
-use std::cell::Cell;
-
-thread_local! {
-    /// Combien de fois deux mots se sont comparés lettre à lettre.
-    pub(super) static COMPARES: Cell<usize> = const { Cell::new(0) };
-    /// Combien de textes l'index a lus.
-    pub(super) static LUS: Cell<usize> = const { Cell::new(0) };
-}
 
 /// Des textes nus, dans l'ordre : son nom, ce qu'il dit.
 fn feuille(textes: &[(&str, &str)]) -> Store {
@@ -307,4 +300,45 @@ fn proche_688_le_travail_reste_petit() {
     for tape in ["vertion", "version", "la", "vertion la"] {
         assert_eq!(index.chercher(tape), neuf.chercher(tape), "« {tape} »");
     }
+}
+
+/// **Écarter un texte sans relire ses mots ne change pas la réponse** (INDEX-1) : chaque texte, jugé avec et sans le raccourci.
+#[test]
+fn index_704_le_raccourci_n_ecarte_personne() {
+    let s = feuille(&[
+        ("mot", "La vertion du chat gpt"),
+        ("lie", "Un rendez-vous de versions"),
+        ("coupe", "chat, gpt"),
+        ("autre", "gpt chat"),
+        ("milieu", "aversions et subversion"),
+        ("dedans", "Un chat en subversion"),
+        ("rien", "Le lycée"),
+    ]);
+    let index = Index::du(&s.project);
+    let tout = vec![true; index.entrees.len()];
+    let mut repondus = 0;
+    for tape in [
+        "version",
+        "chatgpt version",
+        "rendezvous",
+        "ersion lycee",
+        "chat vertion",
+        "gpt",
+        "rendezvouz",
+        "bversi chat",
+    ] {
+        let cherches = index.lire_la_recherche(tape);
+        let sans: Vec<Cherche> = (index.lire_la_recherche(tape).into_iter())
+            .map(|c| Cherche {
+                repond: tout.clone(),
+                ..c
+            })
+            .collect();
+        for place in 0..index.entrees.len() {
+            let avec = index.a_peu_pres(place, &cherches);
+            repondus += usize::from(avec.is_some());
+            assert_eq!(avec, index.a_peu_pres(place, &sans), "« {tape} », {place}");
+        }
+    }
+    assert!(repondus > 8, "aveugle : {repondus}");
 }
