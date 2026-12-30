@@ -7,6 +7,7 @@ use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use crate::dock::temps::TempsIntent;
 use crate::interactions::temps::{DEJA_LE_PRESENT, PASSE_INTOUCHABLE};
+use glucose_core::types::Annotation;
 use winit::dpi::PhysicalPosition;
 use winit::event::MouseButton;
 

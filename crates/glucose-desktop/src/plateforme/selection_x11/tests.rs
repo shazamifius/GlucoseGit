@@ -132,6 +132,7 @@ fn formes(lot: Vec<u8>, texte: Option<&str>, image: bool, fichiers: Vec<Fichier>
             rgba: vec![1, 2, 3, 255],
         }),
         fichiers,
+        absentes: Vec::new(),
         date: date(),
     }
 }

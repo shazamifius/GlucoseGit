@@ -32,7 +32,7 @@
  {
   "nom": "🐞 496 — le rappel de la copie déborde",
   "fichier": "crates/glucose-desktop/src/persist/copies.rs",
-  "avant": "{instant}.{EXTENSION}{GARDER}\"",
+  "avant": "{instant}.{EXTENSION}{FIN_DU_VOISIN}\"",
   "apres": "{instant}.{EXTENSION}\"",
   "cmd": [
    "cargo",

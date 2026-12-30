@@ -72,6 +72,7 @@ fn formes(date: i64, texte: Option<&str>, image: bool) -> Formes {
             rgba: vec![0; 4],
         }),
         fichiers: Vec::new(),
+        absentes: Vec::new(),
         date,
     }
 }

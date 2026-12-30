@@ -73,7 +73,7 @@ pub struct Copie {
 }
 
 /// Ce que porte en plus le nom du fichier qui dit quand la redemander.
-const GARDER: &str = ".garder";
+const FIN_DU_VOISIN: &str = ".garder";
 
 /// Est-ce une copie de secours, à son nom ?
 pub fn est_une_copie(chemin: &Path) -> bool {
@@ -84,9 +84,9 @@ pub fn est_une_copie(chemin: &Path) -> bool {
 
 /// Le nom d'une copie : son document, sa raison, l'instant — et la place de son voisin [`garde`].
 pub fn nom_de_la_copie(document: &str, raison: Raison, instant: i64) -> String {
-    let suite = format!("-{}-{instant}.{EXTENSION}{GARDER}", raison.mot());
+    let suite = format!("-{}-{instant}.{EXTENSION}{FIN_DU_VOISIN}", raison.mot());
     let nom = super::atomic::nom_suivi_de(document, &suite);
-    nom.strip_suffix(GARDER).unwrap_or(&nom).to_string()
+    nom.strip_suffix(FIN_DU_VOISIN).unwrap_or(&nom).to_string()
 }
 
 /// Ce que dit ce nom de fichier, si c'est celui d'une copie — d'aujourd'hui, ou d'avant cette fiche.
@@ -119,7 +119,7 @@ fn nom_a_dire(document: &str) -> String {
 /// Le fichier qui dit quand redemander cette copie.
 fn garde(copie: &Path) -> PathBuf {
     let mut nom = copie.as_os_str().to_owned();
-    nom.push(GARDER);
+    nom.push(FIN_DU_VOISIN);
     PathBuf::from(nom)
 }
 

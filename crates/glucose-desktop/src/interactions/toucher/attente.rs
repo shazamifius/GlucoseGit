@@ -182,7 +182,7 @@ impl GlucoseApp {
         self.toucher.attente_du_doigt = Some(Attente { etat, ..a });
     }
 
-    fn oublier_l_attente(&mut self) -> bool {
+    pub(super) fn oublier_l_attente(&mut self) -> bool {
         self.toucher.appui = None;
         self.toucher.attente_du_doigt = None;
         true

@@ -113,7 +113,10 @@ fn fil_681_la_lueur_de_la_reponse_se_voit() {
             .and_then(Annotation::rect)
             .expect("sa boîte");
         // Loin de la flèche, là où la lueur du repos s'éteint.
-        let (x, y) = (boite.x + boite.width / 2.0, boite.y + boite.height + 40.0);
+        let (x, y) = (
+            boite.left + boite.width / 2.0,
+            boite.top + boite.height + 40.0,
+        );
         let image = app.pixmap.as_ref().expect("une image");
         let p = image.pixel(x as u32, y as u32).expect("dans l'écran");
         u32::from(p.red()) + u32::from(p.green()) + u32::from(p.blue())

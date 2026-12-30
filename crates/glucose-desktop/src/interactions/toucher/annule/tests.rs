@@ -28,7 +28,9 @@ fn etat(app: &GlucoseApp) -> (String, usize) {
 }
 
 /// D'où part le doigt, en unités du monde, l'outil en main, et ce qui est choisi d'avance.
-const GESTES: [(&str, (f64, f64), ActiveTool, Option<&str>); 5] = [
+type Geste = (&'static str, (f64, f64), ActiveTool, Option<&'static str>);
+
+const GESTES: [Geste; 5] = [
     ("glisser un nœud", (0.0, 0.0), ActiveTool::Select, None),
     ("tirer un coin", (50.0, 50.0), ActiveTool::Select, Some("a")),
     (
@@ -74,8 +76,8 @@ fn bug_518_un_geste_annule_ne_fait_rien() {
         let prete = || {
             let mut app = scene(outil);
             match choisi {
-                Some("a") => app.store.select_image("a", false),
-                Some(id) => app.store.select_annotation(id, false),
+                Some("a") => app.store.select_image("a".into(), false),
+                Some(id) => app.store.select_annotation(id.into(), false),
                 None => {}
             }
             app

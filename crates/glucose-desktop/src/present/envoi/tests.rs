@@ -129,11 +129,7 @@ fn bug_483_la_carte_ne_recoit_jamais_plus_qu_elle_ne_rend() {
     let mut envoi = Envoi::nouveau(&peripherique, &file);
     let fini = Arc::new(AtomicUsize::new(0));
     for tour in 1..=12 {
-        // La carte d'un Mac virtuel de GitHub met parfois plus d'une seconde : elle dit non, et on redemande, comme Glucose.
-        let debut = std::time::Instant::now();
-        while !envoi.suit(3) {
-            assert!(debut.elapsed().as_secs() < 60, "elle rend ses travaux");
-        }
+        assert!(envoi.suit(3), "une carte qui marche rend ses travaux");
         let en_vol = tour - 1 - fini.load(Ordering::SeqCst);
         assert!(en_vol < 3, "tour {tour} : {en_vol} travaux en vol");
         envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
@@ -242,44 +238,39 @@ fn perdre_au_milieu(perte: &str) {
     assert!(!attendue.get(), "perdue, elle ne s'attend plus");
 }
 
-fn perdre_au_milieu(deja_dite: bool) {
-    let taille = (16, 16);
+/// 🐞 510 : une carte bloquée retient le fil de la fenêtre une fois ; elle rend un travail, et la patience revient.
+#[test]
+fn bug_510_une_carte_bloquee_ne_s_attend_qu_une_fois() {
     let Some((peripherique, file)) = banc_gpu::carte() else {
         eprintln!("aucune carte graphique : test saute");
         return;
     };
-    let grande = (256, 256);
-    let cible = texture(&peripherique, grande);
-    let octets = motif(grande, 1);
+    let taille = (16, 16);
+    let cible = texture(&peripherique, taille);
+    let octets = motif(taille, 1);
     let mut envoi = Envoi::nouveau(&peripherique, &file);
-    for tour in 0..6 {
-        assert!(
-            envoi.suit(2),
-            "tour {tour} : une carte perdue ne retient rien"
-        );
+    for _ in 0..2 {
         envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
-        let mut suivante = taille;
-        if tour == 2 {
-            peripherique.destroy();
-            match perte {
-                "tampon" => suivante = grande,
-                "dite" => envoi
-                    .perdue
-                    .store(true, std::sync::atomic::Ordering::Release),
-                _ => {}
-            }
-        }
-        envoi.texture(&cible, (0, 0), suivante, (&octets, suivante.0 as usize * 4));
-        if tour == 2 && perte == "tampon" {
-            assert!(envoi.perdue(), "le tampon refusé dit la perte");
-        }
         envoi.soumettre(None);
     }
-    assert!(envoi.perdue(), "la perte finit par se savoir");
-    let attendue = std::cell::Cell::new(false);
-    assert!(envoi.suit_par(1, |_, _, _| {
-        attendue.set(true);
+    let patiences = std::cell::RefCell::new(Vec::new());
+    let mut demander = |bloquee: bool| {
+        envoi.suit_par(2, |_, _, patience| {
+            patiences.borrow_mut().push(patience);
+            match bloquee {
+                true => Err(wgpu::PollError::Timeout),
+                false => Ok(wgpu::PollStatus::QueueEmpty),
+            }
+        })
+    };
+    assert!(!demander(true) && !demander(true) && !demander(true));
+    assert!(demander(false), "elle rend enfin");
+    let rien = std::time::Duration::ZERO;
+    assert_eq!(*patiences.borrow(), [PATIENCE, rien, rien, rien]);
+    envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
+    envoi.soumettre(None);
+    envoi.suit_par(2, |_, _, patience| {
+        assert_eq!(patience, PATIENCE, "repartie, elle s'attend de nouveau");
         Ok(wgpu::PollStatus::QueueEmpty)
-    }));
-    assert!(!attendue.get(), "perdue, elle ne s'attend plus");
+    });
 }

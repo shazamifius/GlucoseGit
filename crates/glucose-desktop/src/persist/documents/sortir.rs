@@ -34,7 +34,7 @@ impl GlucoseApp {
         // Des copies se préparent déjà : les suivre toutes deux ferait oublier les premières, sans un mot (🐞 497).
         if self.disque.sortie.is_some() {
             let dit = "Des copies se préparent déjà. Garde celle-ci quand elles seront parties.";
-            return self.ui.show_alerte(dit.into());
+            return self.ui.show_alerte(dit);
         }
         // Ce que le document ouvert n'a pas encore écrit se pose d'abord : une copie d'avant ce geste
         // passerait pour entière (comme « Dupliquer », 🐞 115).

@@ -55,7 +55,7 @@ pub fn rassembler(
         for cle in img.cles_qui_voyagent() {
             if actifs.get(cle).is_none() {
                 match lire(cle) {
-                    Some(octets) => _ = actifs.insert(cle, octets.as_ref().clone()),
+                    Some(octets) => actifs.insert(cle, octets.as_ref().clone()),
                     None => absentes.push(cle.to_string()),
                 }
             }

@@ -98,6 +98,7 @@ impl<C: Clone + PartialEq> Offre<C> {
             texte: Some(texte),
             image: None,
             fichiers: Vec::new(),
+            absentes: Vec::new(),
             date: 0,
         };
         let cibles = types_de(Forme::Texte)
