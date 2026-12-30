@@ -1,0 +1,257 @@
+[
+ {
+  "nom": "REGISTRE-1 — la reprise ne gagne plus",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "if siennes().any(|(_, e)| e.dit == Dit::Repris) {",
+  "apres": "if siennes().all(|(_, e)| e.dit == Dit::Repris) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — un réglage remplacé vaut encore",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": ".filter(|(nom, ..)| !remplaces.contains(nom))",
+  "apres": ".filter(|(nom, ..)| !remplaces.contains(nom) || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — un réglage d'une autre clé remplace",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "let remplaces: BTreeSet<&Empreinte> = regles().flat_map(|(_, _, r)| r).collect();",
+  "apres": "let remplaces: BTreeSet<&Empreinte> = self.entrees.values().filter_map(|e| match &e.dit { Dit::Regle { remplace, .. } => Some(remplace), _ => None }).flatten().collect();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — un registre abîmé répond quand même",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "if self.abime || sans_tete ||",
+  "apres": "if sans_tete ||",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — une entrée sans tête ne ferme rien",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "if self.abime || sans_tete ||",
+  "apres": "if self.abime || (sans_tete && false) ||",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — une entrée plus neuve s'ignore",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": " || siennes().any(|(_, e)| e.dit == Dit::Illisible) {",
+  "apres": " {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — une version plus neuve se lit comme la nôtre",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "Some((VERSION, _)) => suite(&mut r).unwrap_or(Dit::Illisible),",
+  "apres": "Some(_) => suite(&mut r).unwrap_or(Dit::Repris),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — des octets de trop se lisent",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "    r.finish().ok()?;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — joindre perd le registre abîmé",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "        self.abime |= autre.abime;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — joindre ne garde pas tout",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "self.entrees.entry(*nom).or_insert_with(|| e.clone());",
+  "apres": "if self.entrees.is_empty() { self.entrees.insert(*nom, e.clone()); }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — une entrée trop grosse s'écrit",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "if octets.len() > ENTREE_CLAIRE {",
+  "apres": "if octets.len() > ENTREE_CLAIRE + 3 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — le nom oublie la clé du registre",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "    m.extend_from_slice(cle);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — le nom ne se vérifie pas",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "ouvrir_un(cle, &associees(salle, nom), o)",
+  "apres": "ouvrir_un(cle, &associees(salle, &nom_pour_la_salle(cle, b\"\")), o)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — la salle ne se vérifie pas",
+  "fichier": "crates/glucose-core/src/salle/registre.rs",
+  "avant": "ouvrir_un(cle, &associees(salle, nom), o)",
+  "apres": "ouvrir_un(cle, &associees(\"salle\", nom), o)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — l'adresse se tire d'autre chose que du secret",
+  "fichier": "crates/glucose-core/src/salle/code.rs",
+  "avant": "hex_of(&sha256(&self.secret))[..32]",
+  "apres": "hex_of(&sha256(&self.registre))[..32]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — le secret d'appareil ne dépend pas de la porte",
+  "fichier": "crates/glucose-core/src/salle/code.rs",
+  "avant": "format!(\"glucose/porte/appareil/{}\", self.adresse())",
+  "apres": "\"glucose/porte/appareil/\".to_string()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ },
+ {
+  "nom": "REGISTRE-1 — la porte s'écrit dans un journal",
+  "fichier": "crates/glucose-core/src/salle/code.rs",
+  "avant": "f.write_str(\"Porte\")",
+  "apres": "write!(f, \"Porte({:?})\", self.secret)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle::tests_registre"
+  ]
+ }
+]

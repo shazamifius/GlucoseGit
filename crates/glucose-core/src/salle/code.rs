@@ -13,11 +13,21 @@
 //! identité et l'empreinte du secret : ni la clé, ni le code. **Rien ne se garde** : le code est
 //! tout ce qu'il faut — le relais n'a aucune clé à perdre, Glucose aucun trousseau à tenir.
 //!
+//! **Le code « administrateur » porte aussi la porte du canevas** (fiche 625 § 6), par où ses IA entrent :
+//!
+//! ```text
+//!   administrer A ──► le secret de la porte P = H(« porte/secret » ‖ A) ──► son adresse H(P)
+//!                 └─► la clé du registre des accès  H(« porte/registre » ‖ A)
+//! ```
+//!
+//! Chaque administrateur les calcule seul. L'IA ne connaît que l'adresse, le relais que `P` : ni l'un ni l'autre ne remonte
+//! au code, ni au registre.
+//!
 //! Chaque dérivée a son étiquette, écrite **avant** le secret : deux usages ne partagent jamais une
 //! empreinte (la séparation des domaines d'une dérivation de clé par hachage, NIST SP 800-56C).
 
 use crate::encodage::{base64, base64_adresse};
-use crate::hash::sha256;
+use crate::hash::{hex_of, sha256};
 
 const ECRIRE: &str = "glucose-ecrire-";
 const LIRE: &str = "glucose-lire-";
@@ -168,6 +178,52 @@ impl Code {
     /// appareil.
     pub fn secret_d_appareil(&self, graine: &[u8; 32]) -> String {
         let etiquette = format!("glucose/salle/appareil/{}", self.salle());
+        base64_adresse(&deriver(&etiquette, graine))
+    }
+
+    /// **La porte de ce canevas**, pour qui l'administre.
+    pub fn porte(&self) -> Option<Porte> {
+        self.admin.map(|a| Porte {
+            secret: deriver("glucose/porte/secret", &a),
+            registre: deriver("glucose/porte/registre", &a),
+        })
+    }
+}
+
+/// **La porte d'un canevas partagé**, par où ses IA entrent : la même pour chacun de ses administrateurs.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Porte {
+    secret: [u8; 32],
+    registre: [u8; 32],
+}
+
+/// Elle ne s'écrit pas plus qu'un code dans un journal.
+impl std::fmt::Debug for Porte {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Porte")
+    }
+}
+
+impl Porte {
+    /// Le secret, tel qu'il se présente au relais.
+    pub fn secret(&self) -> String {
+        base64_adresse(&self.secret)
+    }
+
+    /// **Son adresse** : le relais refait le calcul depuis le secret, sans rien garder.
+    pub fn adresse(&self) -> String {
+        hex_of(&sha256(&self.secret))[..32].to_string()
+    }
+
+    /// La clé qui scelle le registre des accès.
+    pub fn cle_du_registre(&self) -> [u8; 32] {
+        self.registre
+    }
+
+    /// **Le secret d'un appareil pour cette porte**, tiré de sa graine, qui ne sort jamais de la machine. Tiré de celui de la
+    /// salle, il ne cacherait rien : le relais reçoit celui-là, et referait le calcul.
+    pub fn secret_d_appareil(&self, graine: &[u8; 32]) -> String {
+        let etiquette = format!("glucose/porte/appareil/{}", self.adresse());
         base64_adresse(&deriver(&etiquette, graine))
     }
 }

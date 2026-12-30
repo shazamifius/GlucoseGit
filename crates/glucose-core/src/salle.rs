@@ -5,7 +5,8 @@
 //! * [`code`] : un code d'invitation, d'où tout se dérive — la salle, la clé, le secret d'écriture ;
 //! * [`empreinte`] : le canevas en un nombre par tableau, pour savoir si deux participants voient la même chose ;
 //! * [`lettre`] : le message en clair — qui parle, et la base, un geste ou un curseur ;
-//! * [`morceaux`] : la lettre scellée en morceaux, et le réassemblage à l'arrivée.
+//! * [`morceaux`] : la lettre scellée en morceaux, et le réassemblage à l'arrivée ;
+//! * [`registre`] : les accès donnés aux IA de ce canevas, et repris.
 //!
 //! Ce que le magasin fait des gestes — les mettre en attente, rejouer l'ordre de la salle, défaire
 //! les siens — vit dans `store::participation`.
@@ -15,6 +16,7 @@ pub mod empreinte;
 pub mod lecteur;
 pub mod lettre;
 pub mod morceaux;
+pub mod registre;
 
 #[cfg(test)]
 mod tests;
@@ -26,3 +28,5 @@ mod tests_code;
 mod tests_lecteur;
 #[cfg(test)]
 mod tests_lettre;
+#[cfg(test)]
+mod tests_registre;

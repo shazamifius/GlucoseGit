@@ -61,7 +61,7 @@ pub(super) fn sceller_un(cle: &[u8; CLE], nonce: [u8; NONCE], ad: &[u8], clair: 
     base64_ecrire(&o)
 }
 
-fn ouvrir_un(cle: &[u8; CLE], ad: &[u8], o: &str) -> Option<Vec<u8>> {
+pub(super) fn ouvrir_un(cle: &[u8; CLE], ad: &[u8], o: &str) -> Option<Vec<u8>> {
     let octets = base64(o)?;
     let (nonce, scelle) = octets.split_at_checked(NONCE)?;
     chiffre::ouvrir(cle, nonce.try_into().ok()?, ad, scelle)
