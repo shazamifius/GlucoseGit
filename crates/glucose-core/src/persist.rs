@@ -174,6 +174,9 @@ mod schema_tests;
 #[cfg(test)]
 mod essais_du_format_tests;
 
+#[cfg(test)]
+mod un_geste_de_chaque_tests;
+
 // ── Document seul ───────────────────────────────────────────────────────────
 
 /// **Écrit au plus petit schéma qui dit tout** et rend ce schéma avec les octets : `ecrire` part

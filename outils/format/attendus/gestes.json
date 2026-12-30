@@ -1,0 +1,328 @@
+{
+ "document": {
+  "version": "1.0.0",
+  "nom": "Le ciel",
+  "tableaux": [
+   {
+    "id": "croquis",
+    "nom": "Esquisses",
+    "images": [],
+    "annotations": [
+     {
+      "sorte": "texte",
+      "id": "idee",
+      "x": 10.0,
+      "y": 20.0,
+      "largeur": null,
+      "hauteur": null,
+      "texte": "Une idée",
+      "corps": null,
+      "couleur": null,
+      "curseur": null,
+      "fichier": null,
+      "membrane": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null
+     }
+    ],
+    "dossiers": [],
+    "panneaux": [],
+    "zones": [],
+    "camera": {
+     "x": 0.0,
+     "y": 0.0,
+     "echelle": 1.0
+    },
+    "signets": [],
+    "cree": 0,
+    "change": 0,
+    "storyboards": []
+   },
+   {
+    "id": "fond",
+    "nom": "Au fond",
+    "images": [],
+    "annotations": [],
+    "dossiers": [],
+    "panneaux": [],
+    "zones": [],
+    "camera": {
+     "x": 0.0,
+     "y": 0.0,
+     "echelle": 1.0
+    },
+    "signets": [],
+    "cree": 0,
+    "change": 0,
+    "storyboards": []
+   },
+   {
+    "id": "main",
+    "nom": "Canvas Principal",
+    "images": [
+     {
+      "id": "photo",
+      "membrane": null,
+      "reference": null,
+      "source": "rouge.png",
+      "x": 40.0,
+      "y": -20.0,
+      "largeur": 160.0,
+      "hauteur": 120.0,
+      "rotation": 0.0,
+      "verrouillee": false,
+      "etiquettes": [],
+      "case": null,
+      "adresse_web": null,
+      "largeur_d_origine": 160.0,
+      "hauteur_d_origine": 120.0,
+      "video": false,
+      "recadrage": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "ajustement": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null,
+      "retournee": false
+     },
+     {
+      "id": "photo-2",
+      "membrane": null,
+      "reference": null,
+      "source": "rouge.png",
+      "x": 200.0,
+      "y": 0.0,
+      "largeur": 160.0,
+      "hauteur": 120.0,
+      "rotation": 0.5,
+      "verrouillee": false,
+      "etiquettes": [],
+      "case": null,
+      "adresse_web": null,
+      "largeur_d_origine": 160.0,
+      "hauteur_d_origine": 120.0,
+      "video": false,
+      "recadrage": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "ajustement": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null,
+      "retournee": false
+     }
+    ],
+    "annotations": [
+     {
+      "sorte": "texte",
+      "id": "question",
+      "x": 40.0,
+      "y": 180.0,
+      "largeur": null,
+      "hauteur": null,
+      "texte": "Pourquoi le ciel est bleu ?",
+      "corps": null,
+      "couleur": null,
+      "curseur": null,
+      "fichier": null,
+      "membrane": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null
+     },
+     {
+      "sorte": "texte",
+      "id": "note",
+      "x": 0.0,
+      "y": 400.0,
+      "largeur": null,
+      "hauteur": null,
+      "texte": "Vérifié : la diffusion de Rayleigh.",
+      "corps": null,
+      "couleur": null,
+      "curseur": null,
+      "fichier": null,
+      "membrane": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null
+     },
+     {
+      "sorte": "texte",
+      "id": "reponse",
+      "x": 300.0,
+      "y": 200.0,
+      "largeur": null,
+      "hauteur": null,
+      "texte": "Le bleu se disperse mieux.",
+      "corps": null,
+      "couleur": null,
+      "curseur": null,
+      "fichier": null,
+      "membrane": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null
+     },
+     {
+      "sorte": "fleche",
+      "id": "lien",
+      "x": 280.0,
+      "y": 204.0,
+      "x2": 300.0,
+      "y2": 224.0,
+      "texte": null,
+      "corps": null,
+      "couleur": null,
+      "forme": null,
+      "double": false,
+      "relation": null,
+      "epaisseur": null,
+      "points": [],
+      "origine": "question",
+      "cible": "reponse",
+      "bloc_origine": null,
+      "bloc_cible": null,
+      "passage_origine": null,
+      "passage_cible": null,
+      "texte_long": null,
+      "tableau_cible": null,
+      "membrane": null,
+      "domaines": [],
+      "miroir_de": null,
+      "date": null
+     }
+    ],
+    "dossiers": [
+     {
+      "id": "porte",
+      "nom": "Le fond",
+      "couleur": "#3b82f6",
+      "x": 640.0,
+      "y": -20.0,
+      "largeur": 200.0,
+      "hauteur": 150.0,
+      "ouvre": "fond",
+      "miroir_de": null,
+      "miroir_du_disque": null
+     }
+    ],
+    "panneaux": [
+     {
+      "id": "case-1",
+      "rang": 0,
+      "description": "Elle lève les yeux",
+      "x": 900.0,
+      "y": 0.0,
+      "largeur": 280.0,
+      "hauteur": 117.0,
+      "duree_ms": 1500,
+      "plan": null,
+      "textes": [],
+      "storyboard": "planches"
+     }
+    ],
+    "zones": [
+     {
+      "case": "pour",
+      "x": 0.0,
+      "y": 700.0,
+      "largeur": 300.0,
+      "hauteur": 200.0
+     }
+    ],
+    "camera": {
+     "x": 0.0,
+     "y": 0.0,
+     "echelle": 1.0
+    },
+    "signets": [],
+    "cree": 0,
+    "change": 0,
+    "storyboards": [
+     {
+      "format": 2,
+      "largeur": 280.0,
+      "colonnes": 4,
+      "ecart": 24.0,
+      "duree_ms": 2000,
+      "champs": [
+       "Dialogue",
+       "Action",
+       "Notes"
+      ],
+      "id": "planches"
+     },
+     {
+      "format": 2,
+      "largeur": 280.0,
+      "colonnes": 2,
+      "ecart": 24.0,
+      "duree_ms": 2000,
+      "champs": [
+       "Dialogue",
+       "Action",
+       "Notes"
+      ],
+      "id": "suite"
+     }
+    ]
+   }
+  ],
+  "tableau_actif": "croquis",
+  "presets": [
+   {
+    "id": "balance",
+    "nom": "Peser",
+    "description": "Pour et contre",
+    "cases": [
+     {
+      "id": "pour",
+      "nom": "Pour",
+      "couleur": "#22c55e",
+      "description": "Ce qui plaide pour",
+      "rang": 0
+     }
+    ],
+    "fourni": false,
+    "cree": 5
+   }
+  ],
+  "domaines": [
+   {
+    "id": "eau@1",
+    "nom": "océan",
+    "couleur": "#38bdf8",
+    "icone": "~",
+    "defini_le": 2
+   }
+  ],
+  "adresse_de_partage": null,
+  "adresse_des_images": null,
+  "cree": 0,
+  "change": 0
+ },
+ "images": {
+  "rouge.png": "68c41bb798155f8ad4c0280b6540e49f18457b263986fa6edbf58dc0821f3cb1"
+ },
+ "vu": {
+  "conteneur": 4,
+  "schéma de la base": 6,
+  "nom": "Un geste de chaque sorte",
+  "écrit le": 0,
+  "entrées": {
+   "2": 36
+  },
+  "octets de fin illisibles": 0,
+  "abîmé": [],
+  "auteurs": []
+ }
+}

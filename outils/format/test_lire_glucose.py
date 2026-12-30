@@ -94,6 +94,22 @@ class LaPageTientParole(unittest.TestCase):
         self.assertLessEqual(manquent, SANS_FICHIER, "un schéma de plus sans fichier d'essai")
         self.assertEqual(manquent, SANS_FICHIER, "celui-ci a son fichier : le retirer de la liste")
 
+    def test_chaque_edition_est_rejouee(self):
+        """Une édition qu'aucun fichier ne porte est une ligne de la page que personne n'a relue."""
+        vues, vraie = set(), lire_glucose.edition
+
+        def noter(r, doc):
+            vues.add(r.o[r.p])
+            vraie(r, doc)
+
+        lire_glucose.edition = noter
+        try:
+            for f in fichiers():
+                lire_glucose.ouvrir(lire(f))
+        finally:
+            lire_glucose.edition = vraie
+        self.assertEqual(vues, set(range(14)))
+
     def test_une_queue_coupee_rend_le_document_d_avant(self):
         o = octets("exemple.glucose")
         ou = entrees(o)[0]
@@ -125,6 +141,8 @@ class LaPageTientParole(unittest.TestCase):
             lire_glucose.ouvrir(o + entree(somme, 0x40, b"une idee de 2040"))
         with self.assertRaises(ValueError):
             lire_glucose.ouvrir(o[:10] + struct.pack("<H", lire_glucose.SCHEMA_MAX + 1) + o[12:])
+        with self.assertRaises(ValueError):
+            lire_glucose.ouvrir(o[:8] + struct.pack("<HH", 3, 6) + o[12:])
 
 
     def test_un_deplacement_emporte_la_fleche_et_une_vue_pose_la_camera(self):

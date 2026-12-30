@@ -283,6 +283,8 @@ def ouvrir(o):
     version, haut, n = struct.unpack("<HHI", o[8:16])
     if not 2 <= version <= CONTENEUR_MAX or haut > SCHEMA_MAX:
         raise ValueError(f"conteneur {version}, schéma {haut} : plus récent que cette page")
+    if version < 4 and haut:
+        raise ValueError(f"conteneur {version} : le mot qui suit devrait être à zéro")
     table = o[16:16 + 56 * n]
     objets, sections, bout = {}, {}, 16 + 56 * n
     for i in range(n):
