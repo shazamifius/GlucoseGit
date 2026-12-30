@@ -15,6 +15,9 @@ use winit::keyboard::{Key, NamedKey};
 
 /// Ce que l'arrêt demandé rend : pas une erreur à montrer.
 const ARRETEE: &str = "arrêtée";
+/// Ce que le tiroir dit quand on passe à un autre document.
+const AUTRE_DOCUMENT: &str =
+    "Autre document : l'IA repart de zéro, elle ne sait plus rien de ce qui précède.";
 
 impl GlucoseApp {
     /// **« Discuter avec une IA »** : le tiroir s'ouvre, le clavier va au champ. Sans clé, la
@@ -115,6 +118,7 @@ impl GlucoseApp {
                 self.coller_le_texte_dans(self.le_champ(OuEcrire::Discussion));
             }
             DiscussionIntent::Envoyer => self.demander_l_envoi(),
+            DiscussionIntent::Recommencer => self.recommencer_la_discussion(),
             DiscussionIntent::Arreter => {
                 if let Some(en_route) = &self.lancement.agents.discussion {
                     en_route.arret.store(true, Ordering::Relaxed);
@@ -159,6 +163,34 @@ impl GlucoseApp {
         if self.dock_manager.discussion.couper(typo, s) || !rien {
             self.descendre_la_discussion();
         }
+    }
+
+    /// **DISCUSSION-3 — la conversation finit avec son document.** Chaque message renvoie toute l'histoire, et tout ce que
+    /// l'IA a lu : sans cela, un document refermé partirait encore chez Google. Ce qui s'est dit se lit toujours.
+    pub(crate) fn quitter_la_discussion(&mut self) {
+        if self.oublier_la_conversation() {
+            self.dire_dans_la_discussion(Message::Note(AUTRE_DOCUMENT.into()));
+        }
+    }
+
+    /// **« Nouvelle conversation »** : l'IA oublie, le fil se vide ; ce qu'on écrivait reste.
+    fn recommencer_la_discussion(&mut self) {
+        self.oublier_la_conversation();
+        self.dock_manager.discussion.vider();
+        self.descendre_la_discussion();
+    }
+
+    /// Ce que l'IA sait s'efface ; ce que la bascule a appris des modèles reste. Une question en route s'arrête : ce que son
+    /// fil rapporterait n'est plus reçu, et ce qu'il demandait ne se fait pas. Rend vrai s'il y avait quelque chose.
+    fn oublier_la_conversation(&mut self) -> bool {
+        let agents = &mut self.lancement.agents;
+        let en_route = agents.discussion.take();
+        if let Some(e) = &en_route {
+            e.arret.store(true, Ordering::SeqCst);
+            self.dock_manager.discussion.en_cours = None;
+        }
+        let histoire = (agents.conversation.as_mut()).map(|c| std::mem::take(&mut c.histoire));
+        en_route.is_some() || histoire.is_some_and(|h| !h.is_empty())
     }
 
     /// Un événement du fil, dans le tiroir.
@@ -255,5 +287,7 @@ fn geste_inconnu(outil: &str, echec: Option<String>) -> String {
     }
 }
 
+#[cfg(test)]
+mod document_tests;
 #[cfg(test)]
 mod tests;

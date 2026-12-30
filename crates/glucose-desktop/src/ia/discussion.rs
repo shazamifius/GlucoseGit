@@ -22,6 +22,7 @@ use super::gemini::{self, AppelDuModele, Refus, Tour};
 use super::modeles::{self, Modele};
 use crate::agents::json::Json;
 use crate::agents::outils::{self, Portee};
+use crate::agents::sort::Sort;
 use crate::agents::{protocole, Boite, Demande};
 use crate::plateforme::politique::Sortie;
 use crate::plateforme::{echanger, Requete};
@@ -113,7 +114,7 @@ type Dire<'a> = &'a dyn Fn(Evenement);
 fn lancer(
     mut conversation: Conversation,
     boite: Boite,
-    travail: impl FnOnce(&mut Conversation, Dire, &AtomicBool, &Boite) -> Result<(), String>
+    travail: impl FnOnce(&mut Conversation, Dire, &Arc<AtomicBool>, &Boite) -> Result<(), String>
         + Send
         + 'static,
 ) -> EnRoute {
@@ -162,7 +163,7 @@ fn repondre(
     c: &mut Conversation,
     question: String,
     dire: Dire,
-    arret: &AtomicBool,
+    arret: &Arc<AtomicBool>,
     boite: &Boite,
 ) -> Result<(), String> {
     ajouter_la_question(&mut c.histoire, &question);
@@ -190,7 +191,7 @@ fn repondre(
             .iter()
             .map(|appel| {
                 let client = signature(&modele);
-                let issue = executer(boite, &client, appel);
+                let issue = executer(boite, &client, appel, arret);
                 dire(Evenement::Geste {
                     outil: appel.nom.clone(),
                     echec: issue.as_ref().err().cloned(),
@@ -318,8 +319,14 @@ pub(super) fn signature(modele: &Modele) -> String {
 }
 
 /// **Un appel d'outil, par la boîte des agents** (DISCUSSION-1) : la boucle l'exécute, puis
-/// répond par la ligne que la porte écrit à tout agent.
-fn executer(boite: &Boite, client: &str, appel: &AppelDuModele) -> Result<Json, String> {
+/// répond par la ligne que la porte écrit à tout agent. Arrêtée entre-temps, la question ne fait plus rien (DISCUSSION-3) :
+/// le document ouvert n'est peut-être plus celui dont elle parlait.
+pub(crate) fn executer(
+    boite: &Boite,
+    client: &str,
+    appel: &AppelDuModele,
+    arret: &Arc<AtomicBool>,
+) -> Result<Json, String> {
     let (tx, rx) = channel();
     boite.deposer(Demande {
         appel: protocole::Appel {
@@ -332,9 +339,16 @@ fn executer(boite: &Boite, client: &str, appel: &AppelDuModele) -> Result<Json, 
         },
         reponse: tx,
         cle: None,
-        sort: Default::default(),
+        sort: Sort::par(arret),
     });
-    let ligne = rx.recv().map_err(|_| "Glucose s'est fermé".to_string())?;
+    let ligne = rx.recv().map_err(|_| {
+        let arretee = arret.load(Ordering::SeqCst);
+        String::from(if arretee {
+            "la question est arrêtée"
+        } else {
+            "Glucose s'est fermé"
+        })
+    })?;
     issue_de_la_ligne(&ligne)
 }
 

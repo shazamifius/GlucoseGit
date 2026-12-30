@@ -18,7 +18,7 @@ use super::Canal;
 use crate::plateforme::politique::Passe;
 use crate::plateforme::sources::Adresse;
 use crate::plateforme::telechargement_windows::{raison, statut, Poignee};
-use crate::plateforme::{DELAI, NAVIGATEUR};
+use crate::plateforme::DELAI;
 use std::sync::{mpsc, Arc, OnceLock};
 use std::time::Duration;
 use windows::core::{HSTRING, PCWSTR};
@@ -61,7 +61,7 @@ struct Prise {
 pub(super) fn ouvrir(
     adresse: &Adresse,
     entetes: &[(&str, &str)],
-    _: &Passe,
+    passe: &Passe,
 ) -> Result<Box<dyn Canal>, String> {
     let ms = |d: Duration| d.as_millis() as i32;
     // SAFETY: chaque poignée n'est employée qu'une fois jugée non nulle (`ou`), et `Poignee` la ferme après
@@ -69,7 +69,7 @@ pub(super) fn ouvrir(
     // session étant synchrone.
     unsafe {
         let session = Poignee(WinHttpOpen(
-            &HSTRING::from(NAVIGATEUR),
+            &HSTRING::from(passe.nom_de_client()),
             WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             PCWSTR::null(),
             PCWSTR::null(),

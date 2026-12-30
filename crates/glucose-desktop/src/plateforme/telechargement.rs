@@ -15,7 +15,7 @@ use super::mandataire::{self, Mandataire};
 use super::piste::{redirige, Etape, Piste};
 use super::politique::Passe;
 use super::sources::Adresse;
-use super::{DELAI, NAVIGATEUR};
+use super::DELAI;
 use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver};
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 
@@ -97,12 +97,13 @@ pub(super) fn relayer(m: &Mandataire) -> Result<ureq::Proxy, String> {
 fn agent(
     adresse: &Adresse,
     attente: std::time::Duration,
-    _: &Passe,
+    passe: &Passe,
 ) -> Result<ureq::Agent, String> {
     let par = mandataire::pour(adresse)?;
     Ok(ureq::Agent::new_with_config(reglages(
         par.as_ref(),
         attente,
+        passe,
     )?))
 }
 
@@ -113,7 +114,7 @@ fn agent_de_la_piste(
     piste: &Piste,
     passe: &Passe,
 ) -> Result<ureq::Agent, String> {
-    let reglages = reglages(par, DELAI)?;
+    let reglages = reglages(par, DELAI, passe)?;
     if par.is_some() {
         // Le seul nom que la bibliothèque résout alors est celui du mandataire, souvent de la maison : lui ne se juge pas.
         piste.juger_le_nom(adresse, passe)?;
@@ -164,17 +165,18 @@ fn demander_le_nom(
     systeme.resolve(uri, config, delai)
 }
 
-/// Par où passer, et les délais de chaque étape.
+/// Par où passer, sous quel nom, et les délais de chaque étape.
 fn reglages(
     par: Option<&Mandataire>,
     attente: std::time::Duration,
+    passe: &Passe,
 ) -> Result<ureq::config::Config, String> {
     Ok(ureq::Agent::config_builder()
         .timeout_resolve(Some(DELAI))
         .timeout_connect(Some(DELAI))
         .timeout_send_request(Some(DELAI))
         .timeout_recv_response(Some(attente))
-        .user_agent(NAVIGATEUR)
+        .user_agent(passe.nom_de_client())
         .http_status_as_error(false)
         // Toujours dit, même sans mandataire : sinon la bibliothèque relit l'environnement à sa façon.
         .proxy(par.map(relayer).transpose()?)

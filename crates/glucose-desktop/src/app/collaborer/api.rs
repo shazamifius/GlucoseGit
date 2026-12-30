@@ -34,7 +34,8 @@ impl GlucoseApp {
             "Des IA gratuites dans Glucose. {etat}\n\nLa discussion s'ouvre dans un tiroir : \
              l'IA lit et écrit ce document sous tes yeux, chaque geste s'annule par {annuler}. \
              Quand un modèle atteint sa limite, le suivant prend le relais, et Glucose te le dit ; \
-             le meilleur reprend la main dès qu'il revient."
+             le meilleur reprend la main dès qu'il revient.\n\nÀ chaque message, toute la conversation part \
+             chez Google, avec ce que l'IA a lu de ce document. Ne lui confie rien de confidentiel."
         );
         if let Some(n) = note {
             texte = format!("{n}\n\n{texte}");

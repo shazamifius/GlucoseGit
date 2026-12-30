@@ -13,8 +13,10 @@ use tiny_skia::PixmapMut;
 
 /// Ce que dit le champ vide.
 pub const INVITE: &str = "Écris à l'IA…";
-/// La phrase de pied : où part ce qu'elle lit (C1, fiche 116).
-pub const PIED: &str = "Ce que l'IA lit de ce document part chez Google.";
+/// La phrase de pied : ce qui part à chaque message (C1, fiche 116 ; 692).
+pub const PIED: &str = "Toute la conversation part chez Google, avec ce que l'IA lit ici.";
+/// Le bouton qui fait tout oublier à l'IA.
+pub const RECOMMENCER: &str = "Nouvelle conversation";
 
 pub fn render_discussion_panel(
     pixmap: &mut PixmapMut,
@@ -85,6 +87,9 @@ pub fn render_discussion_panel(
         theme.text_muted,
         Face::Regular,
     );
+    if let Some(r) = layout.recommencer {
+        brush.button(pixmap, r, RECOMMENCER, 10.5, ButtonLook::default());
+    }
 }
 
 /// **Le champ** : la fin de ce qu'on écrit jusqu'au curseur, le reste tant qu'il tient, et le

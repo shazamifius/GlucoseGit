@@ -346,7 +346,7 @@ pub fn sait_glisser_dehors() -> bool {
     cfg!(windows)
 }
 
-/// **Le nom sous lequel Glucose se présente.**
+/// **Le nom sous lequel Glucose va chercher une image du web**, et rien d'autre (`Passe::nom_de_client`).
 ///
 /// Celui d'un navigateur courant : plusieurs serveurs d'images servent une page d'erreur, ou
 /// rien, à un client qu'ils ne reconnaissent pas. On ne cache rien de ce qu'on demande — on

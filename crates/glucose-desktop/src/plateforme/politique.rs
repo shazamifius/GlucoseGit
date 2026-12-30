@@ -237,7 +237,17 @@ pub fn coupe(sortie: Sortie) -> bool {
 
 /// **Le droit de sortir**, une fois : seul [`demander`] en donne.
 #[derive(Debug)]
-pub struct Passe(());
+pub struct Passe(Sortie);
+
+impl Passe {
+    /// **Le nom sous lequel Glucose se présente** : celui d'un navigateur pour une image du web, le sien partout ailleurs.
+    pub fn nom_de_client(&self) -> &'static str {
+        match self.0 {
+            Sortie::ImagesDuWeb => super::NAVIGATEUR,
+            _ => "Glucose",
+        }
+    }
+}
 
 /// **Demande à sortir** : un passe, ou la raison du refus.
 pub fn demander(sortie: Sortie) -> Result<Passe, String> {
@@ -245,7 +255,7 @@ pub fn demander(sortie: Sortie) -> Result<Passe, String> {
     if politique.coupe(sortie) {
         return Err(politique.raison());
     }
-    Ok(Passe(()))
+    Ok(Passe(sortie))
 }
 
 #[cfg(test)]

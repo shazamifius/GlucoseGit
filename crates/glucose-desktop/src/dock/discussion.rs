@@ -30,6 +30,8 @@ const BOUTON: f32 = 72.0;
 const COLLER: f32 = 52.0;
 const ECART: f32 = 8.0;
 const PIED: f32 = 14.0;
+/// « Nouvelle conversation », sous le pied.
+const RECOMMENCER: f32 = 150.0;
 /// La taille du texte du fil, et celle du nom de qui parle.
 pub const CORPS: f32 = 11.0;
 pub const AUTEUR: f32 = 9.0;
@@ -89,6 +91,13 @@ pub struct DiscussionUi {
 impl DiscussionUi {
     pub fn dire(&mut self, message: Message) {
         self.messages.push(message);
+    }
+
+    /// **Vide le fil** ; ce qu'on écrit dans le champ reste.
+    pub fn vider(&mut self) {
+        self.messages.clear();
+        self.lignes.clear();
+        self.coupe_pour = None;
     }
 
     /// **Coupe le fil à la largeur du tiroir**, s'il a changé depuis la dernière coupe. `s` est
@@ -218,6 +227,8 @@ pub struct DiscussionLayout {
     pub coller: Option<WidgetRect>,
     pub bouton: WidgetRect,
     pub pied: (f32, f32),
+    /// « Nouvelle conversation », dès que quelque chose s'est dit.
+    pub recommencer: Option<WidgetRect>,
 }
 
 pub fn layout_discussion_panel(frame: ScaledRect, ui: &DiscussionUi) -> DiscussionLayout {
@@ -232,16 +243,20 @@ pub fn layout_discussion_panel(frame: ScaledRect, ui: &DiscussionUi) -> Discussi
         let large = COLLER * s;
         WidgetRect::new(champ.x + champ.w - large, y, large, champ.h)
     });
+    let pied = (x, y + (CHAMP + 6.0) * s);
+    let recommencer = (!ui.messages.is_empty())
+        .then(|| WidgetRect::new(x, pied.1 + (PIED + 4.0) * s, RECOMMENCER * s, CHAMP * s));
     DiscussionLayout {
         fil,
         champ,
         coller,
         bouton,
-        pied: (x, y + (CHAMP + 6.0) * s),
+        pied,
+        recommencer,
     }
 }
 
-/// **La hauteur du tiroir** (TIROIR-2), sans sa poignée : jusqu'au bas de sa phrase de pied.
+/// **La hauteur du tiroir** (TIROIR-2), sans sa poignée : jusqu'au bas de sa phrase de pied, ou du bouton dessous.
 pub fn hauteur_naturelle(ui: &DiscussionUi, largeur: f32, s: f32) -> f32 {
     let cadre = ScaledRect {
         x: 0.0,
@@ -251,7 +266,9 @@ pub fn hauteur_naturelle(ui: &DiscussionUi, largeur: f32, s: f32) -> f32 {
         scale: s,
     };
     let s = crate::theme::clamp_ui_scale(s);
-    layout_discussion_panel(cadre, ui).pied.1 + (PIED + 10.0) * s
+    let l = layout_discussion_panel(cadre, ui);
+    let bas = l.recommencer.map_or(l.pied.1 + PIED * s, |r| r.y + r.h);
+    bas + 10.0 * s
 }
 
 /// Ce qu'un clic dans le tiroir demande.
@@ -261,6 +278,7 @@ pub enum DiscussionIntent {
     Envoyer,
     Arreter,
     Coller,
+    Recommencer,
 }
 
 pub fn click_discussion_panel(
@@ -277,6 +295,9 @@ pub fn click_discussion_panel(
     }
     if (layout.coller).is_some_and(|c| c.contains(pointer.x, pointer.y)) {
         return Some(DiscussionIntent::Coller);
+    }
+    if (layout.recommencer).is_some_and(|r| r.contains(pointer.x, pointer.y)) {
+        return Some(DiscussionIntent::Recommencer);
     }
     layout
         .champ

@@ -225,3 +225,56 @@ fn test_politique_9_la_page_et_le_modele_de_windows_disent_les_memes_noms() {
         Sortie::TOUTES.len() + 1
     );
 }
+
+/// Un serveur de cette machine qui garde la première demande qu'il reçoit, et y répond.
+fn qui_se_presente(porte: impl FnOnce(&str)) -> String {
+    use std::io::{Read, Write};
+    let ecoute = std::net::TcpListener::bind("127.0.0.1:0").expect("un port libre");
+    let ou = ecoute.local_addr().expect("son adresse").to_string();
+    let fil = std::thread::spawn(move || {
+        let (mut flux, _) = ecoute.accept().expect("une visite");
+        let (mut lu, mut morceau) = (Vec::new(), [0; 1024]);
+        while !lu.windows(4).any(|f| f == b"\r\n\r\n") {
+            match flux.read(&mut morceau) {
+                Ok(n) if n > 0 => lu.extend_from_slice(&morceau[..n]),
+                _ => break,
+            }
+        }
+        let _ =
+            flux.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        String::from_utf8_lossy(&lu).to_lowercase()
+    });
+    porte(&ou);
+    let demande = fil.join().expect("lue");
+    let nom = demande.lines().find_map(|l| l.strip_prefix("user-agent:"));
+    nom.unwrap_or_default().trim().to_string()
+}
+
+/// **Un nom de navigateur, pour une image du web seulement** (fiche 692) : partout ailleurs, « Glucose ». Lu sur le réseau.
+#[test]
+fn nom_692_glucose_ne_se_dit_chrome_que_pour_une_image() {
+    use crate::plateforme::{echanger, envoyer, telecharger, Requete, Verbe};
+    for sortie in Sortie::TOUTES {
+        let image = sortie == Sortie::ImagesDuWeb;
+        let url = |ou: &str| format!("http://{ou}/");
+        let noms = [
+            qui_se_presente(|ou| drop(telecharger(sortie, &url(ou), 100))),
+            qui_se_presente(|ou| drop(envoyer(sortie, &url(ou), Verbe::Deposer, b"{}"))),
+            qui_se_presente(|ou| {
+                let requete = Requete {
+                    sortie,
+                    verbe: "GET",
+                    url: &url(ou),
+                    en_tetes: &[],
+                    corps: &[],
+                    attente: std::time::Duration::from_secs(5),
+                };
+                drop(echanger(&requete, 100));
+            }),
+        ];
+        for nom in noms {
+            assert_eq!(nom.contains("chrome"), image, "{sortie:?} : {nom}");
+            assert!(nom.ends_with("glucose"), "{sortie:?} : {nom}");
+        }
+    }
+}

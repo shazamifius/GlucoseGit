@@ -420,11 +420,12 @@ prend jamais un autre relais à la place.
 
 **À chaque message partent chez Google** :
 
-- **toute la conversation**, depuis que vous avez ouvert Glucose ;
-- **tout ce que l'IA a lu du document** depuis : vos textes, le nom de qui les a écrits, et un texte retiré si elle a relu
-  l'histoire. Vous changez de document ? Ce qu'elle a lu du premier part encore. L'image de vos photos ne part pas.
+- **toute la conversation** ;
+- **tout ce que l'IA y a lu du document** : vos textes, le nom de qui les a écrits, et un texte retiré si elle a relu
+  l'histoire. L'image de vos photos ne part pas.
 
-Rien de cela ne passe par notre relais. Fermer Glucose efface la conversation ici, pas chez Google.
+Rien de cela ne passe par notre relais. **Ouvrir un autre document, « Nouvelle conversation » ou fermer Glucose** : l'IA
+repart de zéro, et ce qui précède ne part plus. Cela n'efface rien chez Google.
 
 **Avec une clé gratuite, Google peut se servir de ce qu'il reçoit, et des personnes peuvent le lire.** Dans l'Espace
 économique européen, en Suisse et au Royaume-Uni, il applique aux clés gratuites les règles des clés payantes. Ce sont

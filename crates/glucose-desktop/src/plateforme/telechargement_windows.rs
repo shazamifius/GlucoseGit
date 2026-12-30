@@ -31,7 +31,7 @@ use windows::Win32::Networking::WinSock::{
     AF_INET, AF_INET6, SOCKADDR_IN, SOCKADDR_IN6, SOCKADDR_STORAGE,
 };
 
-use super::{DELAI, NAVIGATEUR};
+use super::DELAI;
 
 /// Le délai de chaque étape, comme WinHTTP le compte : en millisecondes.
 const DELAI_MS: i32 = DELAI.as_millis() as i32;
@@ -275,7 +275,7 @@ struct Requete {
     _connexion: Poignee,
 }
 
-/// **Une session pour tout Glucose**, que rien ne ferme.
+/// **Une session par nom** (`Passe::nom_de_client`), que rien ne ferme : WinHTTP donne le nom à l'ouverture.
 ///
 /// WinHTTP garde ses connexions ouvertes **par session** : une session par téléchargement
 /// refaisait, à chaque fois, le nom, la connexion et la poignée de main chiffrée — deux fois par
@@ -291,24 +291,31 @@ unsafe impl Send for Session {}
 // `Session` une fois posée.
 unsafe impl Sync for Session {}
 
-static SESSION: std::sync::OnceLock<Option<Session>> = std::sync::OnceLock::new();
+type Tenue = std::sync::OnceLock<Option<Session>>;
 
-/// La session, ouverte la première fois qu'on en a besoin.
-fn session() -> Result<*mut core::ffi::c_void, String> {
-    SESSION
-        .get_or_init(|| ouvrir_la_session().ok().map(Session))
+/// La session de ce nom, ouverte la première fois qu'on en a besoin.
+fn session(nom: &'static str) -> Result<*mut core::ffi::c_void, String> {
+    static D_UN_NAVIGATEUR: Tenue = Tenue::new();
+    static DE_GLUCOSE: Tenue = Tenue::new();
+    let tenue = if nom == super::NAVIGATEUR {
+        &D_UN_NAVIGATEUR
+    } else {
+        &DE_GLUCOSE
+    };
+    tenue
+        .get_or_init(|| ouvrir_la_session(nom).ok().map(Session))
         .as_ref()
         .map(|s| s.0 .0)
         .ok_or_else(|| "session : WinHTTP refuse de s'ouvrir".into())
 }
 
 /// Ouvre la session, avec ses délais et la compression.
-fn ouvrir_la_session() -> Result<Poignee, String> {
+fn ouvrir_la_session(nom: &str) -> Result<Poignee, String> {
     // SAFETY: le nom et `toutes` vivent pendant leur appel ; la session n'est employée qu'une fois jugée non
     // nulle (`ou`), et `Poignee` la ferme si la suite échoue.
     unsafe {
         let session = Poignee(WinHttpOpen(
-            &HSTRING::from(NAVIGATEUR),
+            &HSTRING::from(nom),
             WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             PCWSTR::null(),
             PCWSTR::null(),
@@ -331,8 +338,8 @@ fn ouvrir_la_session() -> Result<Poignee, String> {
 }
 
 /// Ouvre la requête de cette adresse, de ce verbe (`GET`, `POST`…), dans la session de Glucose.
-fn ouvrir(adresse: &Adresse, verbe: &str, _: &Passe) -> Result<Requete, String> {
-    let session = session()?;
+fn ouvrir(adresse: &Adresse, verbe: &str, passe: &Passe) -> Result<Requete, String> {
+    let session = session(passe.nom_de_client())?;
     // SAFETY: la session ne se ferme jamais ; la connexion n'est employée que non nulle (`ou`) et vit plus
     // longtemps que sa requête (l'ordre des champs) ; chaque `HSTRING` vit jusqu'au retour de son appel.
     unsafe {

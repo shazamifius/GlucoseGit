@@ -28,7 +28,7 @@ Aucun port n'est ouvert : Glucose n'écoute pas sur le réseau. Il se connecte d
 | **Le canevas partagé** | **éteint** | quand on partage ou qu'on rejoint ; il se relie de nouveau au lancement suivant, tant qu'on ne l'a pas quitté | les gestes, les curseurs et les photos, chiffrés par une clé que le relais n'a pas (ChaCha20-Poly1305) | `glucose-porte.telemetrie.workers.dev`, au même compte |
 | **La porte aux IA du nuage** | **éteinte** | quand on l'ouvre ; elle se rouvre au lancement suivant, tant qu'on ne l'a pas fermée | ce que l'IA autorisée lit des documents que l'utilisateur lui a ouverts. Le relais le voit passer **en clair** ; son code n'en garde rien | le même relais, puis le fournisseur de l'IA |
 | **L'identité d'une IA** | **éteinte**, avec la porte | quand une IA demande à entrer, **avant** la question à l'utilisateur | une demande de la page où cette IA dit qui elle est | l'adresse `https://` que l'IA donne, refusée si elle mène à ce poste ou au réseau local ; aucun renvoi n'est suivi. Derrière un mandataire, c'est lui qui joint l'adresse, et ses règles valent |
-| **L'API de Google** | **éteinte** : il faut donner une clé | à chaque message | **toute la conversation depuis l'ouverture de Glucose**, avec tout ce que le modèle a lu, même dans un document refermé : les textes, leurs auteurs, et des textes retirés s'il a lu l'histoire ; jamais l'image d'une photo. Avec une clé gratuite, Google peut s'en servir et des personnes le lire, sauf dans l'Espace économique européen, en Suisse et au Royaume-Uni ([ses conditions](https://ai.google.dev/gemini-api/terms), lues le 30/12/2026) | `generativelanguage.googleapis.com` |
+| **L'API de Google** | **éteinte** : il faut donner une clé | à chaque message | **toute la conversation**, avec tout ce que le modèle a lu du document : les textes, leurs auteurs, et des textes retirés s'il a lu l'histoire ; jamais l'image d'une photo. Avec une clé gratuite, Google peut s'en servir et des personnes le lire, sauf dans l'Espace économique européen, en Suisse et au Royaume-Uni ([ses conditions](https://ai.google.dev/gemini-api/terms), lues le 30/12/2026) | `generativelanguage.googleapis.com` |
 | **Une image venue du web** | à chaque geste | quand on dépose ou partage une image dont on n'a que l'adresse, ou dont le site a une plus grande copie | une demande de l'image, ou de sa page ; en clair si son adresse commence par `http://` | le site de l'image |
 | **Un plugin** | **éteint** | quand on en installe un par son adresse | des demandes de trois fichiers de réglages, jamais du code | `api.github.com`, `raw.githubusercontent.com` |
 | **Un lien** | — | Ctrl + clic | rien : le navigateur du poste s'ouvre, ou son logiciel de courriel pour un lien `mailto:` | — |
@@ -42,9 +42,10 @@ rien ne sort sans le lui demander. `crates/glucose-desktop/src/plateforme.rs` es
 `plateforme/websocket.rs` celle des deux liaisons continues (partage, IA). Les adresses sont écrites dans
 `mise_a_jour/cycle.rs`, `telemetrie.rs`, `agents/publique.rs`, `ia/gemini.rs` et `plugins.rs`.
 
-**Le nom sous lequel Glucose se présente** : toutes ses demandes web portent celui de Chrome sous Windows, suivi de
-« Glucose », sur tous les systèmes. Des sites d'images refusent un programme qu'ils ne connaissent pas. Dans un journal de
-pare-feu, cherchez « Glucose » à la fin du nom.
+**Le nom sous lequel Glucose se présente** : « Glucose ». Pour aller chercher une image du web, celui de Chrome sous
+Windows, suivi de « Glucose » : des sites d'images refusent un programme qu'ils ne connaissent pas. Dans un journal de
+pare-feu, cherchez « Glucose » à la fin du nom. Le lien du canevas partagé et de la porte aux IA n'en porte un que sous
+Windows.
 
 **Le mandataire (proxy)** : tout ce qui sort le suit, les demandes web comme le partage et la porte aux IA.
 
