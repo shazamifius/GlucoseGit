@@ -95,3 +95,11 @@ pub struct Pixels {
     pub height: usize,
     pub bytes: Vec<u8>,
 }
+
+/// **L'image que porte un presse-papiers** : ses octets, quand l'autre application en a posé que Glucose garde tels quels — un
+/// JPEG réencodé en PNG pèserait plusieurs fois son poids (🐞 463) —, sinon des pixels.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Image {
+    Octets(Vec<u8>),
+    Pixels(Pixels),
+}

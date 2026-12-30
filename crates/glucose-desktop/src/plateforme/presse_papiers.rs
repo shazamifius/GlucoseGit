@@ -101,8 +101,8 @@ pub fn lire_le_texte() -> Lu<String> {
     telephone::lire_le_texte()
 }
 
-/// L'image que porte le presse-papiers du système, en pixels.
-pub fn lire_l_image() -> Lu<crate::plateforme::selection::Pixels> {
+/// L'image que porte le presse-papiers du système : ses octets où il les donne, ses pixels où `arboard` les a déjà décodés.
+pub fn lire_l_image() -> Lu<crate::plateforme::selection::Image> {
     #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
     if super::selection_wayland::actif() {
         return super::selection_wayland::lire_l_image();
@@ -111,10 +111,12 @@ pub fn lire_l_image() -> Lu<crate::plateforme::selection::Pixels> {
     return imp::lire_l_image();
     #[cfg(not(any(windows, target_os = "android")))]
     return lu(arboard::Clipboard::new().and_then(|mut c| c.get_image())).map(|i| {
-        i.map(|i| crate::plateforme::selection::Pixels {
-            width: i.width,
-            height: i.height,
-            bytes: i.bytes.into_owned(),
+        i.map(|i| {
+            crate::plateforme::selection::Image::Pixels(crate::plateforme::selection::Pixels {
+                width: i.width,
+                height: i.height,
+                bytes: i.bytes.into_owned(),
+            })
         })
     });
     // Android ne donne jamais de pixels : une image y voyage par son adresse, et se colle par le
@@ -362,16 +364,17 @@ mod imp {
             .map(|o| fichiers_poses::chemins(&o)))
     }
 
-    /// L'image copiée : son PNG, sinon son bitmap, chacun décodé sous une limite (🐞 304).
-    pub(super) fn lire_l_image() -> super::Lu<crate::plateforme::selection::Pixels> {
+    /// L'image copiée : son PNG tel quel, sinon son bitmap, chacun lu sous une limite (🐞 304).
+    pub(super) fn lire_l_image() -> super::Lu<crate::plateforme::selection::Image> {
         let ouvert = Ouvert::prendre()?;
         // SAFETY: le nom est une `HSTRING`, finie par un zéro, qui vit jusqu'au retour de l'appel.
         let png = unsafe { RegisterClipboardFormatW(&HSTRING::from("PNG")) };
         if let Some(octets) = (png != 0).then(|| ouvert.copier(png)).flatten() {
-            return image_collee::lire_un_png(&octets).map(Some);
+            return image_collee::lire(octets).map(Some);
         }
         let bitmap = ouvert.copier(u32::from(CF_DIBV5.0));
-        bitmap.map(image_collee::lire_un_bitmap).transpose()
+        let pixels = bitmap.map(image_collee::lire_un_bitmap).transpose()?;
+        Ok(pixels.map(crate::plateforme::selection::Image::Pixels))
     }
 
     pub fn lire_un_lot() -> super::Lu<super::LotALire> {

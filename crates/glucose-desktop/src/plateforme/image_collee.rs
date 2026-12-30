@@ -1,23 +1,51 @@
-//! **Une image collée sous Windows**, lue des octets que l'autre application a posés : un PNG, ou un bitmap (`CF_DIBV5`).
+//! **Une image collée**, lue des octets que l'autre application a posés : un fichier d'image, ou le bitmap de Windows
+//! (`CF_DIBV5`).
 //!
 //! `arboard` les décodait sans borne : quelques octets annoncent une image de trente mille points de côté, et sa place se
 //! réservait avant qu'on sache si les points y sont (🐞 304). Le décodeur est le même ; il a maintenant une limite.
 
-use super::selection::Pixels;
-use image::codecs::{bmp::BmpDecoder, png::PngDecoder};
-use image::{DynamicImage, ImageDecoder, ImageResult, Limits};
+use super::selection::{Image, Pixels};
+#[cfg(any(windows, test))]
+use image::codecs::bmp::BmpDecoder;
+use image::{DynamicImage, ImageDecoder, ImageError, ImageFormat, ImageReader, ImageResult, Limits};
 use std::io::Cursor;
 
 /// Un `BITMAPV5HEADER`, et où il dit ses champs.
+#[cfg(any(windows, test))]
 const ENTETE: usize = 124;
+#[cfg(any(windows, test))]
 const PROFONDEUR: usize = 14;
+#[cfg(any(windows, test))]
 const COMPRESSION: usize = 16;
+#[cfg(any(windows, test))]
 const MASQUES: usize = 40;
 
-pub fn lire_un_png(octets: &[u8]) -> Result<Pixels, String> {
-    decoder(PngDecoder::new(Cursor::new(octets)))
+/// **Ces octets sont une image**, et la voici : tels quels si c'est un format qu'un document garde, ses pixels sinon (un bitmap,
+/// un TIFF, bien plus lourds). Elle se décode en entier ici, hors du fil qui dessine : une image tronquée laisse sa place au
+/// texte copié avec elle, au lieu de se poser grise.
+pub fn lire(octets: Vec<u8>) -> Result<Image, String> {
+    let lecteur = (ImageReader::new(Cursor::new(&octets)).with_guessed_format()).map_err(|e| e.to_string())?;
+    let format = lecteur.format();
+    let pixels = decoder(lecteur.into_decoder())?;
+    use ImageFormat::{Gif, Jpeg, Png, WebP};
+    Ok(match format {
+        Some(Png | Jpeg | Gif | WebP) => Image::Octets(octets),
+        _ => Image::Pixels(pixels),
+    })
 }
 
+/// Une image lue, en pixels.
+pub fn en_pixels(image: Image) -> Result<Pixels, String> {
+    match image {
+        Image::Pixels(p) => Ok(p),
+        Image::Octets(o) => {
+            let lecteur = ImageReader::new(Cursor::new(&o)).with_guessed_format();
+            decoder(lecteur.map_err(ImageError::IoError).and_then(ImageReader::into_decoder))
+        }
+    }
+}
+
+#[cfg(any(windows, test))]
 pub fn lire_un_bitmap(mut octets: Vec<u8>) -> Result<Pixels, String> {
     if octets.len() < ENTETE {
         return Err("l'image collée est incomplète".into());
@@ -45,6 +73,7 @@ fn decoder<D: ImageDecoder>(lu: ImageResult<D>) -> Result<Pixels, String> {
 /// Chrome et ce qui en vient posent trente-deux bits par point en disant « sans masque », avec une transparence qui compte :
 /// l'en-tête est récrit pour le dire (repris d'`arboard`). Un bitmap « avec masques » en répète trois après son en-tête, que le
 /// décodeur saute : celui-ci n'en a pas, il lui en faut, sinon l'image se lirait trois points trop loin.
+#[cfg(any(windows, test))]
 fn dire_la_transparence(dib: &mut Vec<u8>) {
     const SANS_MASQUE: u32 = 0;
     const AVEC_MASQUES: u32 = 3;
@@ -89,15 +118,26 @@ mod tests {
         assert_eq!(lu.bytes, [255, 0, 0, 128, 0, 0, 255, 255]);
     }
 
+    /// **🐞 463 : ce que l'autre application a posé se garde octet pour octet**, dans les formats qu'un document garde ; un
+    /// bitmap, bien plus lourd, rend ses pixels.
     #[test]
-    fn collee_304_un_png_se_lit() {
-        let mut png = Cursor::new(Vec::new());
-        let rouge = image::RgbaImage::from_pixel(3, 2, image::Rgba([9, 8, 7, 6]));
-        rouge
-            .write_to(&mut png, image::ImageFormat::Png)
-            .expect("écrit");
-        let lu = lire_un_png(png.get_ref()).expect("se lit");
-        assert_eq!((lu.width, lu.height, lu.bytes), (3, 2, rouge.into_raw()));
+    fn collee_463_les_octets_se_gardent() {
+        let rouge = image::RgbImage::from_pixel(3, 2, image::Rgb([9, 8, 7]));
+        for (format, garde) in [
+            (ImageFormat::Png, true),
+            (ImageFormat::Jpeg, true),
+            (ImageFormat::Gif, true),
+            (ImageFormat::Bmp, false),
+        ] {
+            let mut ecrit = Cursor::new(Vec::new());
+            rouge.write_to(&mut ecrit, format).expect("écrit");
+            let octets = ecrit.into_inner();
+            let lue = lire(octets.clone()).expect("se lit");
+            assert_eq!(lue == Image::Octets(octets.clone()), garde, "{format:?}");
+            let p = en_pixels(lue).expect("ses pixels");
+            assert_eq!((p.width, p.height), (3, 2));
+            assert!(lire(octets[..octets.len() / 2].to_vec()).is_err(), "{format:?} tronqué");
+        }
     }
 
     /// Ce qu'elle annonce dépasse la limite : refusée d'après son en-tête, avant de prendre la mémoire.
@@ -127,7 +167,7 @@ mod tests {
             .to_vec();
         png.append(&mut crc);
         png.extend(b"\0\0\0\0IDAT\x35\xaf\x06\x1e");
-        let trop = dit(lire_un_png(&png));
+        let trop = lire(png).expect_err("refusée").to_lowercase();
         assert!(trop.contains("limit"), "{trop}");
     }
 

@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "🐞 463 — un JPEG collé rend ses pixels, et se réencode",
+  "fichier": "crates/glucose-desktop/src/plateforme/image_collee.rs",
+  "avant": "Some(Png | Jpeg | Gif | WebP) => Image::Octets(octets),",
+  "apres": "Some(Png | Gif | WebP) => Image::Octets(octets),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "_463_"
+  ]
+ },
+ {
+  "nom": "🐞 463 — un bitmap se garde, plus lourd",
+  "fichier": "crates/glucose-desktop/src/plateforme/image_collee.rs",
+  "avant": "Some(Png | Jpeg | Gif | WebP) => Image::Octets(octets),",
+  "apres": "Some(Png | Jpeg | Gif | WebP | ImageFormat::Bmp) => Image::Octets(octets),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "_463_"
+  ]
+ },
+ {
+  "nom": "🐞 463 — une image tronquée se pose grise",
+  "fichier": "crates/glucose-desktop/src/plateforme/image_collee.rs",
+  "avant": "    let pixels = decoder(lecteur.into_decoder())?;\n",
+  "apres": "    let pixels = decoder(lecteur.into_decoder()).unwrap_or(Pixels { width: 0, height: 0, bytes: Vec::new() });\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "_463_"
+  ]
+ },
+ {
+  "nom": "🐞 463 — la taille de la photo se perd",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
+  "avant": "                    .poser(&src, Source::Memoire(std::sync::Arc::new(octets)));\n                taille\n",
+  "apres": "                    .poser(&src, Source::Memoire(std::sync::Arc::new(octets)));\n                (taille.1, taille.0)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "_463_"
+  ]
+ }
+]

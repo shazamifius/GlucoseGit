@@ -264,7 +264,7 @@ fn bande_vivante_7_une_image_collee_se_lit_dans_la_bande() {
         height: 8,
         bytes: vec![200; 8 * 8 * 4],
     };
-    app.coller_image(&rideau, &pixels, (10.0, 10.0));
+    app.coller_image(&rideau, crate::plateforme::selection::Image::Pixels(pixels), (10.0, 10.0));
     let src = app
         .store
         .board(&rideau)
@@ -567,7 +567,7 @@ fn bug_126_echap_pendant_un_glisser_rend_l_image_et_reste_dans_le_rideau() {
         height: 300,
         bytes: vec![200; 400 * 300 * 4],
     };
-    app.coller_image(&rideau, &pixels, (300.0, 200.0));
+    app.coller_image(&rideau, crate::plateforme::selection::Image::Pixels(pixels), (300.0, 200.0));
     app.renderer.sync_spatial_index(&app.store);
     let place = |app: &GlucoseApp| {
         let i = app.store.board(&rideau).and_then(|b| b.images.first());

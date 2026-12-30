@@ -24,7 +24,7 @@ fn pixels() -> crate::plateforme::selection::Pixels {
 /// Colle ces pixels au centre, et rend la clé de l'image posée.
 fn coller(app: &mut GlucoseApp) -> String {
     let b = app.store.project.active_board_id.clone();
-    app.coller_image(&b, &pixels(), (0.0, 0.0));
+    app.coller_image(&b, crate::plateforme::selection::Image::Pixels(pixels()), (0.0, 0.0));
     app.store.project.boards[0]
         .images
         .last()

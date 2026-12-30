@@ -279,32 +279,46 @@ impl GlucoseApp {
     pub(crate) fn coller_image(
         &mut self,
         board: &str,
-        img_data: &crate::plateforme::selection::Pixels,
+        image: crate::plateforme::selection::Image,
         (wx, wy): (f64, f64),
     ) {
-        let (w, h) = (img_data.width, img_data.height);
+        use crate::persist::objets::Source;
+        use crate::plateforme::selection::Image;
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
         let src = format!("collee:{nanos}");
-        let (promesse, parole) = crate::persist::objets::Promesse::nouvelle();
-        self.disque
-            .objets
-            .poser(&src, crate::persist::objets::Source::Promise(promesse));
-        self.renderer
-            .magasin
-            .adopter(&src, img_data.bytes.clone(), (w as u32, h as u32), parole);
+        let (w, h) = match image {
+            // Ce que l'autre application a posé se garde tel quel, et se montre comme une photo déposée (🐞 463).
+            Image::Octets(octets) => {
+                let Some(taille) = crate::dimensions::dimensions_des_octets(&octets) else {
+                    return;
+                };
+                self.disque
+                    .objets
+                    .poser(&src, Source::Memoire(std::sync::Arc::new(octets)));
+                taille
+            }
+            Image::Pixels(p) => {
+                let taille = (p.width as u32, p.height as u32);
+                let (promesse, parole) = crate::persist::objets::Promesse::nouvelle();
+                self.disque.objets.poser(&src, Source::Promise(promesse));
+                self.renderer.magasin.adopter(&src, p.bytes, taille, parole);
+                taille
+            }
+        };
         // Une image collée naît bornée en largeur, son rapport préservé : un rendu de
         // navigateur peut faire plusieurs milliers de pixels, et naître plus large que le
         // tableau n'aide personne.
-        let large = (w as f64).min(600.0);
-        let haute = (h as f64) * (large / (w as f64).max(1.0));
+        let (w, h) = (f64::from(w), f64::from(h));
+        let large = w.min(600.0);
+        let haute = h * (large / w.max(1.0));
         let id = self.store.generate_id("img-paste");
         let mut img = BoardImage::new(id, wx, wy, large, haute);
         img.src = Some(src);
-        img.original_width = w as f64;
-        img.original_height = h as f64;
+        img.original_width = w;
+        img.original_height = h;
         self.poser_une_image_collee(board, img);
     }
 

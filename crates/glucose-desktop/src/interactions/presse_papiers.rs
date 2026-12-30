@@ -11,7 +11,7 @@
 //! branche au lancement (fiche 171) ; sans elle, celui de Glucose seul (fiche 54).
 
 pub(crate) use crate::plateforme::presse_papiers::{Lu, Prise};
-use crate::plateforme::selection::Pixels;
+use crate::plateforme::selection::Image;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -113,7 +113,7 @@ impl Acces {
     }
 
     /// L'image qu'il porte ; aucune : `Ok(None)` ; un échec, sa cause.
-    pub fn image(&mut self) -> Lu<Pixels> {
+    pub fn image(&mut self) -> Lu<Image> {
         match self {
             Acces::Systeme => crate::plateforme::presse_papiers::lire_l_image(),
             Acces::ASoi => {
@@ -121,14 +121,7 @@ impl Acces {
                 let Some(png) = A_SOI.with(|c| c.borrow().image.clone()) else {
                     return Ok(None);
                 };
-                let pixels = image::load_from_memory(&png)
-                    .map_err(|e| e.to_string())?
-                    .to_rgba8();
-                Ok(Some(Pixels {
-                    width: pixels.width() as usize,
-                    height: pixels.height() as usize,
-                    bytes: pixels.into_raw(),
-                }))
+                crate::plateforme::image_collee::lire(png).map(Some)
             }
         }
     }

@@ -51,7 +51,7 @@ mod tuyau;
 use super::moisson::Depot;
 use super::presse_papiers::Lu;
 use super::selection_unix::{Offre, Rendu, LISTE_D_URI, LOT, PNG, TEXTES};
-use crate::plateforme::selection::Pixels;
+use crate::plateforme::selection::Image;
 use crate::plateforme::selection::{Formes, Pour};
 use etat::Etat;
 use std::path::PathBuf;
@@ -282,7 +282,7 @@ pub(super) fn lire_le_texte() -> Lu<String> {
 
 /// L'image que porte le presse-papiers : son PNG d'abord, puis tout type d'image que le décodeur
 /// sait lire.
-pub(super) fn lire_l_image() -> Lu<Pixels> {
+pub(super) fn lire_l_image() -> Lu<Image> {
     let octets = match pont()?.selection()? {
         None => return Ok(None),
         // La nôtre sans image seule : rien de cette forme.
@@ -301,14 +301,7 @@ pub(super) fn lire_l_image() -> Lu<Pixels> {
             s.recevoir(type_)?
         }
     };
-    let image = image::load_from_memory(&octets)
-        .map_err(|e| e.to_string())?
-        .to_rgba8();
-    Ok(Some(Pixels {
-        width: image.width() as usize,
-        height: image.height() as usize,
-        bytes: image.into_raw(),
-    }))
+    super::image_collee::lire(octets).map(Some)
 }
 
 /// **Les fichiers que porte le presse-papiers** — copiés dans un gestionnaire de fichiers —, ceux

@@ -17,7 +17,7 @@ use crate::interactions::endroit::Endroit;
 use crate::interactions::presse_papiers::{self, Acces, Lu};
 use crate::interactions::question::frappe::OuEcrire;
 use crate::plateforme::presse_papiers::LotALire;
-use crate::plateforme::selection::{Pixels, RENONCE};
+use crate::plateforme::selection::{Image, RENONCE};
 use glucose_core::persist::GlucoseFile;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
@@ -34,7 +34,7 @@ const SE_VOIT: Duration = Duration::from_secs(1);
 #[derive(Debug, PartialEq)]
 pub(super) enum Forme {
     Lot(Box<GlucoseFile>),
-    Image(Pixels),
+    Image(Image),
     Fichiers(Vec<PathBuf>),
     Texte(String),
 }
@@ -260,9 +260,9 @@ impl GlucoseApp {
     fn poser_la_forme(&mut self, endroit: &Endroit, forme: Forme) {
         self.poser_a(endroit, |app, board, ou| match forme {
             Forme::Lot(fichier) => app.poser_un_lot_lu(*fichier, endroit.clone()),
-            // Une image bitmap — navigateur, capture d'écran.
-            Forme::Image(pixels) => app.poser_au_large_d_un_geste(board, ou, |app| {
-                app.coller_image(board, &pixels, ou);
+            // Une image — navigateur, capture d'écran.
+            Forme::Image(image) => app.poser_au_large_d_un_geste(board, ou, |app| {
+                app.coller_image(board, image, ou);
             }),
             // Des fichiers copiés dans un gestionnaire de fichiers (fiche 100) : ils se posent sous le
             // curseur comme s'ils y étaient déposés, en un seul geste.

@@ -92,6 +92,7 @@ fn test_copier_une_image_seule_pose_ses_pixels_et_le_lot() {
         .ok()
         .flatten()
         .expect("une image dans le presse-papiers");
+    let colle = crate::plateforme::image_collee::en_pixels(colle).expect("ses pixels");
     assert_eq!(colle.bytes.as_slice(), pixels.as_slice());
     assert!(
         acces.lot().is_ok_and(|l| l.is_some()),

@@ -1,6 +1,7 @@
 //! 🐞 305 : une application qui ne répond pas ne tient plus l'écran.
 
 use super::*;
+use crate::plateforme::selection::Pixels;
 use glucose_core::types::Annotation;
 use std::sync::mpsc::Sender;
 use winit::window::CursorIcon;
@@ -215,11 +216,11 @@ fn endroit_un_collage_lent_reste_sur_son_tableau() {
         },
         || Forme::Texte("bonjour".into()),
         || {
-            Forme::Image(Pixels {
+            Forme::Image(Image::Pixels(Pixels {
                 width: 1,
                 height: 1,
                 bytes: vec![255; 4],
-            })
+            }))
         },
         || {
             let mut lot = glucose_core::types::Project::new("lot");
@@ -254,4 +255,23 @@ fn endroit_un_collage_lent_reste_sur_son_tableau() {
             assert_eq!(dit.contains("rien n'est posé"), parti, "forme {i} : {dit}");
         }
     }
+}
+
+/// **🐞 463 : une photo collée garde ses octets**, et sa taille : un JPEG réencodé en PNG pesait plusieurs fois son poids.
+#[test]
+fn bug_463_une_photo_collee_garde_ses_octets() {
+    let mut ecrit = std::io::Cursor::new(Vec::new());
+    image::RgbImage::from_fn(90, 60, |x, y| image::Rgb([x as u8, y as u8, 90]))
+        .write_to(&mut ecrit, image::ImageFormat::Jpeg)
+        .expect("un JPEG");
+    let jpeg = ecrit.into_inner();
+    let mut app = app();
+    let cible = tableau(&app);
+    let lue = crate::plateforme::image_collee::lire(jpeg.clone());
+    app.lire_ailleurs(cible, move || lue.map(|i| Some(Forme::Image(i))));
+    app.suivre_les_echanges(true);
+    let image = &app.store.active_board().expect("le tableau").images[0];
+    assert_eq!((image.original_width, image.original_height), (90.0, 60.0));
+    let cle = image.src.as_deref().expect("sa clé");
+    assert_eq!(app.disque.objets.lire_en_attendant(cle), Some(jpeg));
 }
