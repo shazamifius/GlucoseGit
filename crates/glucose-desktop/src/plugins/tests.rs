@@ -20,7 +20,7 @@ fn depot<'a>(
         (fichiers.iter())
             .find(|(nom, _)| url.ends_with(nom))
             .map(|(_, texte)| texte.as_bytes().to_vec())
-            .ok_or_else(|| Refus::Statut(404))
+            .ok_or(Refus::Statut(404))
     }
 }
 
