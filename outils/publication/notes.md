@@ -1,39 +1,42 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Mac, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.53** — rien de ce que vous écrivez ne se perd quand un fichier bouge ou qu'Android ferme Glucose ; défaire à plusieurs est plus sûr ; et une IA qui range ne fige plus l'image.
+**Ce qui change depuis la 2.0.4-beta.53** — Glucose suit un fichier qui bouge, et finit d'écrire avant qu'Android ne le ferme ; défaire à plusieurs est plus sûr ; et une IA qui range ne fige plus l'image.
 
 **Vos données**
 
-* **Le document déplacé ou jeté pendant que vous y écrivez se suit**, ou un bouton l'y remet : Glucose le dit au lieu de continuer ailleurs.
-* **Un disque qui ne sait pas réserver un fichier** (certains disques réseau) ne passe plus pour un document déjà ouvert.
+* **Un document déplacé pendant que vous y écrivez se suit**, sous Linux et Android : son titre change avec lui. Mis à la corbeille, Glucose vous le dit, et un bouton le remet à sa place.
+* **Sur un disque réseau qui ne sait pas réserver un fichier**, deux fenêtres pouvaient écrire dans le même document et abîmer son histoire. La seconde l'ouvre maintenant sans y écrire. Entre deux ordinateurs, Glucose ne peut pas le voir : il vous prévient.
 * **Sous Android, passer à une autre application attend que votre dernier geste soit écrit** (trois secondes au plus). Android pouvait fermer Glucose juste avant.
 * **Sous Windows, une mise à jour interrompue laisse le Glucose d'avant, entier.** Disque plein ou installeur arrêté, il n'en restait parfois qu'un morceau. Les noms très longs, les dossiers profonds et les fichiers tenus par un autre programme passent aussi.
 * **La Time Machine ne montre plus les notes du document d'avant**, et « Retirer » écrit dans le bon fichier.
 * **La copie en Markdown se retente** après un échec.
+* **Couper ne retire plus un dossier choisi avec d'autres blocs** : une copie n'en emporte pas, et le coller ne le rendait pas. Il reste, et Glucose le dit.
 
 **À plusieurs**
 
-* **Annuler un geste qui touchait plusieurs blocs l'annule en entier**, même quand un autre en a changé un. Si un autre a supprimé le bloc, Glucose le dit, avec son nom.
+* **Annuler un geste qui touchait plusieurs blocs va au bout**, même si un autre en avait supprimé un : quand ce bloc revient, refaire puis annuler le reprend aussi. Si un autre a supprimé tout ce que le geste touchait, Glucose le dit, avec son nom.
 * **Un bloc récrit par quelqu'un pendant que vous y tapez se dit**, une fois, sans que rien bouge sous vos doigts. Vos mots et les siens sont dans la Time Machine.
-* **Annuler ne vous fait plus quitter l'onglet que vous regardez.**
+* **Donner un accès à une IA pour tout un canevas partagé**, que n'importe lequel de ses administrateurs peut reprendre : cet écran paraîtra de lui-même quand notre serveur sera mis à jour. D'ici là, rien ne change.
 
 **L'écran**
 
+* **Annuler ne vous fait plus quitter l'onglet que vous regardez.**
 * **Une IA qui range beaucoup de blocs ne fige plus l'image** : elle pouvait s'arrêter une demi-seconde.
 * **Les coins d'un bloc qui grandit pendant qu'on y écrit** restent dans son contour.
 * **Les membranes et les flèches demandent moins à la carte graphique**, sans rien changer à l'image. Une racine carrée très grande, vue de près, ne prend plus toute la mémoire.
 * **Derrière une autre application, Glucose se rendort** au lieu de continuer à tourner.
+* **Si la carte graphique s'arrête**, Glucose continue sans elle, plus lentement, et vous le dit. L'image restait figée.
 
 **La barre du haut et les mises à jour**
 
-* **« Pas de réseau » ne reste plus affiché** : une recherche de mise à jour que vous n'avez pas demandée se tait, et se refait seule au retour du réseau. Le journal technique, si vous l'avez accepté, repart aussi à ce moment-là.
+* **« Pas de réseau » ne reste plus affiché** : une recherche de mise à jour que vous n'avez pas demandée se tait, et se refait seule plus tard, quand vous revenez dans Glucose. Le journal technique, si vous l'avez accepté, repart aussi à ce moment-là.
 * **Aucun message n'y prend plus la place de vos onglets.** Faute de place, une nouvelle version n'y laisse qu'une flèche, « ↑ », qui se touche.
 * **Une mise à jour ne s'installe que si sa signature nomme la version annoncée.**
 
 **Et aussi**
 
 * **Chercher deux mots** trouve d'abord ceux qui se suivent.
-* **Sous Android, toucher un fichier `.glucose`** l'ouvre, et des photos envoyées vers Glucose par « Partager » se posent même s'il a été fermé en route.
+* **Sous Android, toucher un fichier `.glucose`** l'ouvre. C'est une copie : l'original, dans l'autre application, ne change pas. Des photos envoyées vers Glucose par « Partager » se posent même si Android l'a fermé en route, quand vous le rouvrez depuis les applications récentes.
 * **Un plugin qui n'a pas tous ses fichiers facultatifs s'installe**, l'exemple compris.
 * **Une IA peut changer un passage** sans récrire tout le bloc, et relit bien moins pour savoir ce qui a changé.
 
