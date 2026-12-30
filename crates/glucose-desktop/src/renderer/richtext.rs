@@ -337,7 +337,15 @@ fn poser_les_blocs(
             // conséquences : une source plus large que la carte débordait sans se couper, et
             // ses `$` n'étaient pas des signes, donc rien ne pouvait les colorer.
             BlockKind::Math { display } if mode == TextMode::Rendered => {
-                layout_formula(out, (typography, math), source, block, (display, bx.body))
+                match math.layout(block.body_slice(source), mode_of(display)) {
+                    Ok(_) => {
+                        let outils = (typography, math);
+                        layout_formula(out, outils, source, block, (display, bx.body));
+                    }
+                    Err(_) => {
+                        layout_formule_fausse(out, (typography, math), source, block, bx)
+                    }
+                }
             }
             // Un trait, une clôture : rien à mesurer. Au repos la clôture ne prend même pas
             // de place — on n'a pas à voir un blanc là où un signe s'est effacé. En édition
@@ -542,6 +550,26 @@ fn layout_formula(
             encre,
             numero: 0,
         });
+    }
+}
+
+/// **Une formule fausse est du texte, en rouge** (FORMULE-12, 🐞 440) : sa source, signes compris, va à la ligne comme
+/// un paragraphe et prend la hauteur qu'il lui faut. Elle tenait sur une seule ligne, coupée au bord du bloc : on ne
+/// lisait pas la fin, et c'est souvent là qu'est l'erreur.
+fn layout_formule_fausse(
+    out: &mut TextLayout,
+    outils: (&Typography, &MathRenderer),
+    source: &str,
+    block: Block,
+    bx: TextBox,
+) {
+    let (lignes, fragments) = (out.lines.len(), out.fragments.len());
+    layout_paragraph(out, outils, source, block, bx, TextMode::Source);
+    for ligne in &mut out.lines[lignes..] {
+        ligne.kind = BlockKind::Body;
+    }
+    for f in &mut out.fragments[fragments..] {
+        (f.fausse, f.role) = (true, SpanRole::Text);
     }
 }
 

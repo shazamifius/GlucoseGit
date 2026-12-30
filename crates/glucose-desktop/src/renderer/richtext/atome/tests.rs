@@ -128,6 +128,37 @@ fn test_formule_4_fausse_ou_en_edition_la_source_se_lit() {
     assert!(formules(&pose("5 $ et 6 $", 600.0), "5 $ et 6 $").is_empty());
 }
 
+/// **FORMULE-12 (🐞 440).** Une formule fausse qui prend tout un paragraphe se lit jusqu'à son dernier signe : elle va à la
+/// ligne dans son bloc, au PC comme à la largeur d'un téléphone, et chaque ligne compte dans la hauteur du bloc.
+#[test]
+fn test_formule_12_une_formule_fausse_se_lit_jusqu_au_bout() {
+    let imbriquee = format!("$${}x{}$$", "\\frac{".repeat(60), "}{y}".repeat(60));
+    let sans_fin = "$$a = \\frac{un numérateur assez long}{et la suite, jamais fermée$$";
+    let en_ligne = format!("${}$", "{".repeat(300));
+    for faux in [imbriquee.as_str(), sans_fin, en_ligne.as_str()] {
+        for usable in [560.0, 240.0, 90.0] {
+            let page = pose(faux, usable);
+            assert!(page.lines.len() > 1 || usable > 500.0, "une seule ligne");
+            let lu: String = (page.fragments.iter())
+                .map(|f| &faux[f.start..f.end])
+                .collect();
+            // Une espace où la ligne se coupe ne se dessine pas, comme dans tout paragraphe.
+            let signes = |t: &str| t.replace(' ', "");
+            assert_eq!(signes(&lu), signes(faux), "ni un signe, ni la fin");
+            assert!(page.fragments.iter().all(|f| f.fausse), "tout en rouge");
+            for l in &page.lines {
+                assert!(l.largeur <= usable, "{} dépasse {usable}", l.largeur);
+                assert_eq!(l.kind, glucose_core::text::BlockKind::Body);
+            }
+        }
+    }
+    let juste = pose("$$a^2 + b^2$$", 560.0);
+    assert!(
+        juste.fragments.iter().all(|f| !f.fausse),
+        "une juste se compose"
+    );
+}
+
 /// **FORMULE-5.** Une formule haute réserve des rangs autour de sa ligne ; une formule
 /// courante n'en réserve aucun.
 #[test]

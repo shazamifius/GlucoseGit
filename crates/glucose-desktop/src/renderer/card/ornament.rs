@@ -307,24 +307,16 @@ fn draw_formula(
     let Some(f) = poser_la_formule(ctx, at, layout, line, card) else {
         return;
     };
-    if ctx.math.draw(pixmap, f.corps, f.mode, f.plume, f.encre) {
-        return;
-    }
-    // Une formule fausse montre sa source, en rouge : l'erreur se voit là où elle est, pas
-    // dans une console.
-    let (x, y) = f.erreur.0;
-    ctx.typography
-        .draw_text(pixmap, f.erreur.1, x, y, f.erreur.2);
+    ctx.math.draw(pixmap, f.corps, f.mode, f.plume, f.encre);
 }
 
-/// **Une formule posée** : sa source, son mode, sa plume, son encre — et, si elle est fausse,
-/// ce qui la remplace (sa source en rouge, à sa place). Le tracé et le SVG la lisent tous deux.
+/// **Une formule posée** : sa source, son mode, sa plume, son encre. Le tracé et le SVG la lisent tous deux. Une formule
+/// fausse n'arrive pas ici : la mise en page en a fait du texte ([`crate::renderer::richtext`], FORMULE-12).
 struct FormulePosee<'a> {
     corps: &'a str,
     mode: glucose_math::Mode,
     plume: Pen,
     encre: Color,
-    erreur: ((f32, f32), &'a str, TextStyle),
 }
 
 /// **Où et comment la formule d'une ligne se pose** — rien si la ligne n'en porte pas.
@@ -356,17 +348,11 @@ fn poser_la_formule<'a>(
         y: at.1 + ligne_de_base * layout.font,
         font_size: layout.font,
     };
-    let rouge = TextStyle {
-        size: layout.font,
-        color: ctx.theme.danger,
-        face: Face::Regular,
-    };
     Some(FormulePosee {
         corps,
         mode,
         plume,
         encre,
-        erreur: (at, text, rouge),
     })
 }
 
@@ -430,10 +416,7 @@ pub(super) fn ornement_en_vecteurs<V: Vectoriel>(
                 .first
                 .then(|| poser_la_formule(ctx, (text_x, y), layout, line, card));
             if let Some(f) = posee.flatten() {
-                if !ctx.math.en_vecteurs(v, f.corps, f.mode, f.plume, f.encre) {
-                    let (at, source, rouge) = f.erreur;
-                    v.texte(ctx.typography, at, source, rouge);
-                }
+                ctx.math.en_vecteurs(v, f.corps, f.mode, f.plume, f.encre);
             }
             return true;
         }

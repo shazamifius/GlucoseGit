@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "440 — une formule fausse tient de nouveau sur une ligne",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext.rs",
+  "avant": "layout_formule_fausse(out, (typography, math), source, block, bx)",
+  "apres": "layout_formula(out, (typography, math), source, block, (display, bx.body))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_12"
+  ]
+ },
+ {
+  "nom": "440 — elle n'est plus en rouge",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext.rs",
+  "avant": "        (f.fausse, f.role) = (true, SpanRole::Text);",
+  "apres": "        f.role = SpanRole::Text;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_12"
+  ]
+ },
+ {
+  "nom": "440 — ses lignes se disent encore une formule",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext.rs",
+  "avant": "        ligne.kind = BlockKind::Body;",
+  "apres": "        ligne.kind = block.kind;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_12"
+  ]
+ },
+ {
+  "nom": "440 — ses signes ne se lisent plus",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext.rs",
+  "avant": "    layout_paragraph(out, outils, source, block, bx, TextMode::Source);",
+  "apres": "    layout_paragraph(out, outils, source, block, bx, TextMode::Rendered);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_12"
+  ]
+ }
+]

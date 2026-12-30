@@ -436,7 +436,12 @@ fn encre_des_signes(source: &str, editing: bool) -> tiny_skia::Color {
     let typo = Typography::new();
     let math = MathRenderer::new();
     let theme = Theme::dark();
-    let lignes = lignes(&typo, source, 400.0);
+    // Comme la carte : la source pendant l'édition, le rendu au repos.
+    let mode = match editing {
+        true => TextMode::Source,
+        false => TextMode::Rendered,
+    };
+    let lignes = card_text_layout(&typo, &math, source, 400.0, mode).lines;
     let ligne = lignes.first().expect("au moins une ligne");
     marker_ink(&math, &theme, ligne, source, editing)
 }
