@@ -161,16 +161,13 @@ fn bug_190_au_telephone_chaque_onglet_s_atteint() {
                     atteints.push(ids[rang].clone());
                 }
             }
-            // L'onglet ouvert est dans la rangée — son nom coupé s'il le faut —, ou, quand il n'y
-            // reste même pas sa première lettre, la liste le marque.
+            // La liste marque toujours l'onglet ouvert ; la rangée le montre, son nom coupé s'il le faut, dès qu'il y reste sa
+            // première lettre.
             let marque = menu.rows.iter().any(|r| {
                 matches!(r, MenuRow::Item { action: MenuAction::AllerALOnglet(i), label, .. }
                     if ids[*i] == **actif && label.starts_with('✓'))
             });
-            assert!(
-                ouvert_dans_la_rangee || marque,
-                "l'onglet ouvert n'est ni dans la rangée ni marqué dans la liste"
-            );
+            assert!(marque, "la liste ne marque pas l'onglet ouvert");
             if synchro.is_none() {
                 assert!(
                     ouvert_dans_la_rangee,
@@ -187,6 +184,50 @@ fn bug_190_au_telephone_chaque_onglet_s_atteint() {
             );
         }
     }
+}
+
+/// **La rangée s'arrête avant ce qui se dessine à son bout**, à chaque largeur : la ligne de la mise à jour, le témoin. Lu sur leurs
+/// boîtes, jamais sur la règle qui l'arrête. À une seule largeur, le reste laissé par l'onglet suivant cachait la faute.
+/// Depuis l'écran le plus étroit qui se vende, 280 points : en dessous, « … N » garde sa place, sans quoi rien ne s'atteint.
+#[test]
+fn bug_190_la_rangee_s_arrete_avant_son_bout() {
+    use crate::mise_a_jour::{version::Version, Proposition};
+    use crate::ui::{ligne_de_mise_a_jour::Ligne, Synchro};
+    let p = Proposition {
+        version: Version::lire("2.0.4-beta.53").expect("une version"),
+        notes: String::new(),
+        url: String::new(),
+        signature: String::new(),
+    };
+    let typo = Typography::new();
+    let mut store = Store::new("telephone");
+    for i in 0..9 {
+        store.add_board(format!("Tableau {i}"));
+    }
+    let mut ui = UiState::new();
+    ui.scale_factor = 3.0;
+    let mut passe = Vec::new();
+    for (synchro, ligne) in [
+        (Some(Synchro::Coupee(3)), None),
+        (None, Some(Ligne::Proposee(p.clone()))),
+        (Some(Synchro::Reliee), Some(Ligne::Proposee(p))),
+    ] {
+        ui.synchro = synchro;
+        ui.mise_a_jour = ligne;
+        for l in (840..1500).step_by(20).map(|l| l as f32) {
+            let bout = bout(&store, &ui, &typo, l);
+            assert_eq!(bout.ligne.is_some(), ui.mise_a_jour.is_some(), "{l}");
+            let temoin = bout.temoin.map(|t| t.bord);
+            let fin = bout.ligne.map(|p| p.boite[0]).or(temoin).expect("un bout");
+            for b in layout_tabs(&store, &ui, &typo, l) {
+                let bord = b.x + b.width;
+                if bord > fin + 0.5 {
+                    passe.push(format!("{l} : « {} », {bord} > {fin}", b.name));
+                }
+            }
+        }
+    }
+    assert!(passe.is_empty(), "{passe:#?}");
 }
 
 /// **Quand tout tient, « … N » n'existe pas**, et la rangée est celle d'avant.

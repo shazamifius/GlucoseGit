@@ -138,6 +138,20 @@ fn hors_du_ruban(image: &Pixmap, forme: &Arrondi, demi: f32) -> (usize, usize) {
     (dehors, dedans)
 }
 
+/// **Le ruban est-il sur ce bord ?** Son bleu, que ni le papier ni le canevas n'ont, là où passe son milieu ; les poignées en
+/// cachent une part.
+fn ruban_en_place(image: &Pixmap, forme: &Arrondi) -> bool {
+    let (mut vus, mut tous) = (0, 0);
+    for (i, p) in image.pixels().iter().enumerate() {
+        let (x, y) = (i as u32 % image.width(), i as u32 / image.width());
+        if forme.distance(x as f32 + 0.5, y as f32 + 0.5).abs() < 0.25 {
+            tous += 1;
+            vus += usize::from(p.blue() > 60);
+        }
+    }
+    vus * 2 > tous
+}
+
 /// Un moteur au papier rouge et au ruban blanc sur un canevas vert, et de quoi juger son image.
 struct Juge {
     renderer: Renderer,
@@ -169,6 +183,7 @@ impl Juge {
         let voir = |image: &Pixmap, voie: &str| {
             let ecarts = hors_du_ruban(image, &forme, densite);
             assert_eq!(ecarts, (0, 0), "{voie}, {nom} : dehors, dedans");
+            assert!(ruban_en_place(image, &forme), "{voie}, {nom} : le ruban");
         };
         let rien = || SceneOverlay::sans_rien(&guides);
         let souris = Pointer { x: 0.0, y: 0.0 };

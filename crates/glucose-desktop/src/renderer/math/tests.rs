@@ -391,6 +391,14 @@ fn bug_485_une_forme_ne_demande_que_ce_qu_on_en_voit() {
         Ligne(0.0, 10.0),
         Fermer,
     ]);
+    // Une boîte qui finit au milieu d'un pixel le peint à moitié, en bas comme à droite.
+    let mut p = Pixmap::new(60, 60).expect("pixmap");
+    let au_demi = boite(10.5, 10.5, 20.0);
+    dessine_forme(&mut p.as_mut(), &pleine, au_demi, (BLANC, None));
+    for (x, y) in [(20, 30), (30, 20), (20, 10), (10, 20)] {
+        let a = p.pixel(x, y).expect("dedans").alpha();
+        assert!((96..=160).contains(&a), "({x}, {y}) : {a}");
+    }
     let mut p = Pixmap::new(60, 60).expect("pixmap");
     dessine_forme(
         &mut p.as_mut(),

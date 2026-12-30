@@ -101,6 +101,18 @@ fn bug_451_une_fois_par_saisie() {
     assert!(dit_recrit(&bob.app), "une autre saisie");
 }
 
+/// Un message que l'écran n'a pas encore montré se lit avant, et reste.
+#[test]
+fn bug_451_il_ne_recouvre_pas_un_message_pas_encore_lu() {
+    let (mut alice, mut bob, n) = quatre_noeuds("saisie-451-avant");
+    bob_tape(&mut bob, "t");
+    alice_recrit(&mut alice, "t");
+    bob.app.ui.show_toast_a_lire("De retour.");
+    passer(&mut alice, &mut bob, n);
+    let dit = message(&bob.app);
+    assert!(dit.starts_with("De retour.") && dit.contains(DIT), "{dit}");
+}
+
 /// Rien à dire : rien n'est tapé, elle n'a changé que la place ou la couleur, elle a écrit les mêmes mots, ou un autre nœud.
 #[test]
 fn bug_451_rien_a_dire_rien_de_dit() {
@@ -139,8 +151,15 @@ fn bug_451_rien_a_dire_rien_de_dit() {
     let (mut alice, mut bob, n) = quatre_noeuds("saisie-451-lu");
     bob.app.start_text_edit("t".into(), AVANT.into());
     alice_recrit(&mut alice, "t");
-    passer(&mut alice, &mut bob, n);
+    let n = passer(&mut alice, &mut bob, n);
     assert!(!dit_recrit(&bob.app), "il lit : il voit ses mots");
+    // Il écrit à leur suite : il les a vus, rien à dire quand autre chose arrive.
+    agir(&mut bob.app, &[|| Command::Insert(" et moi".into())]);
+    let ici = alice.app.store.project.active_board_id.clone();
+    alice.app.store.ecrire_le_texte(&ici, "p", APRES);
+    une_image(&mut alice);
+    passer(&mut alice, &mut bob, n);
+    assert!(!dit_recrit(&bob.app), "il écrit après eux");
 }
 
 /// Une lettre tapée puis effacée : l'écran garde les anciens mots tant qu'il reste de quoi annuler. Il doit le savoir avant d'écrire.
