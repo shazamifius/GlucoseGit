@@ -356,6 +356,11 @@ impl GlucoseApp {
         self.chronique
             .entracte
             .imputer(std::time::Instant::now(), Poste::Systeme);
+        self.dormir(event_loop, reveil);
+    }
+
+    /// La boucle dort jusqu'à ce réveil, ou jusqu'au prochain message.
+    fn dormir(&mut self, event_loop: &ActiveEventLoop, reveil: Option<u64>) {
         match reveil {
             Some(ms) => {
                 self.image_attendue = true;

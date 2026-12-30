@@ -381,10 +381,7 @@ impl Tampons {
 
 impl GlucoseApp {
     pub fn new() -> Self {
-        let mut renderer = Renderer::new();
-        let mut store = accueil::document_d_accueil(&renderer);
-        let disque = accueil::brancher_le_disque(&mut renderer, &mut store);
-
+        let (renderer, store, disque) = accueil::de_quoi_commencer();
         let mut app = Self {
             saved_version: store.version,
             store,

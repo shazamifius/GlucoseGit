@@ -217,7 +217,7 @@
  },
  {
   "nom": "INTOUCHABLE-100 l'abîmé ne dit rien",
-  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "fichier": "crates/glucose-desktop/src/persist/commands/abime.rs",
   "avant": "Ton travail non enregistré est revenu, mais une partie est abîmée. {AVANT}",
   "apres": "Ton travail non enregistré est revenu. {AVANT}",
   "cmd": [

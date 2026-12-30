@@ -41,6 +41,14 @@ fn bienvenue(doigt: bool) -> &'static str {
     }
 }
 
+/// Le rendu, le document d'accueil et son disque, branchés l'un à l'autre.
+pub(super) fn de_quoi_commencer() -> (Renderer, Store, crate::persist::disque::Disque) {
+    let mut renderer = Renderer::new();
+    let mut store = document_d_accueil(&renderer);
+    let disque = brancher_le_disque(&mut renderer, &mut store);
+    (renderer, store, disque)
+}
+
 /// Le document qu'on trouve au lancement : une carte d'accueil, et rien à défaire.
 ///
 /// Extrait de `new` parce que c'est une décision sur le **document**, pas sur l'application :

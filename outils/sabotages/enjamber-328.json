@@ -218,7 +218,7 @@
  },
  {
   "nom": "ENJAMBER-328 le compte des non montrés",
-  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "fichier": "crates/glucose-desktop/src/persist/commands/abime.rs",
   "avant": "            format!(\"« {nom} » est abîmé. {AVANT} : {} {sortie}\", pas_montres(n))",
   "apres": "            format!(\"« {nom} » est abîmé. {AVANT} : {} {sortie}\", pas_montres(n + 1))",
   "cmd": [
