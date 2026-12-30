@@ -94,6 +94,8 @@ pub(super) fn demander_la_porte(s: &mut Scene, porte: &str, client: &str) -> Str
     ]);
     let (statut, j) = s.demander(porte, "/authorize/demande", params.ecrire());
     assert_eq!(statut, 200.0, "{j:?}");
+    s.porte.app.suivre_la_porte_publique();
+    passer_le_code(&mut s.porte.app);
     champ(&j, "demande")
 }
 

@@ -107,15 +107,22 @@ impl GlucoseApp {
     pub(crate) fn retoucher_le_champ(&mut self, ou: OuEcrire, f: impl FnOnce(&mut Champ)) {
         let champ = match ou {
             OuEcrire::Ligne => return self.retoucher_la_ligne(f),
-            OuEcrire::Question => self
-                .ui
-                .question
-                .as_mut()
-                .and_then(|(q, _)| q.champ.as_mut()),
+            OuEcrire::Question => return self.retoucher_la_question(f),
             OuEcrire::Discussion => Some(&mut self.dock_manager.discussion.entree),
         };
         if let Some(champ) = champ {
             f(champ);
+        }
+    }
+
+    /// Change le champ de la question ; celui qui n'attend que des chiffres ne garde qu'eux.
+    pub(crate) fn retoucher_la_question(&mut self, f: impl FnOnce(&mut Champ)) {
+        let Some((question, _)) = &mut self.ui.question else {
+            return;
+        };
+        if let Some(champ) = question.champ.as_mut() {
+            f(champ);
+            question.suivre_les_chiffres();
         }
     }
 

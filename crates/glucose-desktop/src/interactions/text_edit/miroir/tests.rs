@@ -322,3 +322,30 @@ fn clavier_244_un_champ_se_dit_d_une_ligne() {
     app.suivre_le_clavier();
     assert_eq!(faux.genre(), Some(Genre::Ligne), "un champ qu'on touche");
 }
+
+/// **Un champ de chiffres demande le clavier des nombres** (🐞 530), et ce qu'un clavier y écrit d'autre n'y reste pas.
+#[test]
+fn code_530_le_clavier_des_nombres_sort() {
+    use crate::ui::question::{Champ, Question, Reponse, Suite};
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
+    let question = Question {
+        champ: Some(Champ::default()),
+        chiffres: Some(3),
+        choix: vec![("Continuer".into(), Reponse::Oui)],
+        eteintes: vec![Reponse::Oui],
+        ..Default::default()
+    };
+    app.demander(question, Suite::Renommer("x".into()));
+    app.suivre_le_clavier();
+    faux.servir();
+    assert_eq!(faux.genre(), Some(Genre::Nombre));
+    for (tape, reste, eteintes) in [("2,7", "27", 1), ("27a24", "272", 0)] {
+        faux.taper(tape, tape.len());
+        app.suivre_le_clavier();
+        faux.servir();
+        let (q, _) = app.ui.question.as_ref().expect("la question");
+        assert_eq!(q.champ.as_ref().expect("le champ").texte, reste);
+        assert_eq!(q.eteintes.len(), eteintes, "{tape}");
+        assert_eq!(faux.tient().texte, reste, "le clavier le réapprend");
+    }
+}

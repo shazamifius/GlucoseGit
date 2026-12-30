@@ -13,6 +13,7 @@
 //! qui se donne : un document ou une membrane changés entre-temps, et rien n'est donné.
 
 use super::choisir::Liste;
+use super::code::question_du_code;
 use super::tout::{question_d_avant, question_ici_aussi, question_tout_le_document, Ici};
 use crate::agents::publique::accords::{Accord, Chez, Droits, Duree};
 use crate::agents::publique::oauth::{Autorisation, Client, Issue};
@@ -60,6 +61,8 @@ pub enum Ou {
 /// Ce que l'écran montre.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Etape {
+    /// Le code de sa page, avant tout le reste (CODE-TAPE-1) ; `faux`, on s'est déjà trompé une fois.
+    Code { faux: bool },
     /// Où, quoi, jusqu'à quand.
     Accord,
     /// Tout le document, comme avant les membranes.
@@ -106,7 +109,7 @@ impl EnCours {
             duree: Duree::CetteFois,
             ecrire: false,
             tous: false,
-            etape: Etape::Accord,
+            etape: Etape::Code { faux: false },
         }
     }
 
@@ -155,7 +158,7 @@ impl EnCours {
                 reponse == Reponse::Oui
             }
             Etape::Avant => reponse == TOUT,
-            Etape::Membranes(_) => false,
+            Etape::Code { .. } | Etape::Membranes(_) => false,
         }
     }
 
@@ -192,18 +195,12 @@ pub(super) fn presenter(client: &Client) -> String {
     }
 }
 
-/// Le code de sa page, en tête du titre : au milieu du texte, il ne se voyait pas (« 272 ? », le 19/11).
 pub(super) fn titre(e: &EnCours) -> String {
     match &e.pour {
-        Pour::Demande { code, .. } => {
-            let code: Vec<String> = code.chars().map(String::from).collect();
-            format!("Code {} · une IA demande ta porte", code.join(" "))
-        }
+        Pour::Demande { .. } => "Une IA demande ta porte".into(),
         Pour::Avant { .. } | Pour::Ailleurs { .. } => format!("Où travaille {}", e.client.hote),
     }
 }
-
-pub(super) const LE_CODE: &str = "La page de ton IA montre-t-elle le même code ? Sinon, refuse.";
 
 /// Des réponses, et ce que certaines disent de plus.
 pub(super) type Rangees = (Vec<(String, Reponse)>, Vec<(Reponse, Precision)>);
@@ -235,13 +232,10 @@ pub(super) fn en_mots(duree: Duree) -> &'static str {
 }
 
 impl GlucoseApp {
-    /// **La question d'accord** : qui, d'où, le code de sa page ; où elle écrit, ce qu'elle lit, jusqu'à quand.
+    /// **La question d'accord** : qui, d'où ; où elle écrit, ce qu'elle lit, jusqu'à quand.
     fn question_d_accord(&self, e: &EnCours) -> Question {
         let demande = matches!(e.pour, Pour::Demande { .. });
         let mut texte = vec![presenter(&e.client)];
-        if demande {
-            texte.push(LE_CODE.into());
-        }
         texte.push(format!(
             "Elle n'aura qu'une membrane, et ne saura rien du reste. Ce qu'elle lit part chez {}, et ne se \
              reprend pas. Chacun de ses gestes est signé et s'annule par {}.",
@@ -309,6 +303,7 @@ impl GlucoseApp {
             return self.montrer_les_membranes(e, &liste, evidence);
         }
         let mut question = match &e.etape {
+            Etape::Code { faux } => question_du_code(&e, *faux),
             Etape::Accord | Etape::Membranes(_) => self.question_d_accord(&e),
             Etape::Tout => question_tout_le_document(&e, &self.dire_annuler()),
             Etape::SaMembrane => {
@@ -348,8 +343,9 @@ impl GlucoseApp {
     }
 
     /// **Sa réponse à une IA**, une étape après l'autre. Échap refuse, ou revient d'une étape.
-    pub(crate) fn repondre_a_l_ia(&mut self, e: EnCours, reponse: Reponse) {
+    pub(crate) fn repondre_a_l_ia(&mut self, e: EnCours, reponse: Reponse, ecrit: Option<String>) {
         match (e.etape.clone(), reponse) {
+            (Etape::Code { faux }, _) => self.repondre_au_code(e, faux, (reponse, ecrit)),
             (Etape::Membranes(liste), _) => {
                 self.repondre_a_la_liste_des_membranes(e, liste, reponse)
             }
@@ -377,10 +373,7 @@ impl GlucoseApp {
             }
             (Etape::Accord, Reponse::Oui) => self.autoriser(e),
             (Etape::Accord, _) => match &e.pour {
-                Pour::Demande { demande, .. } => {
-                    self.donner(demande, Issue::Refusee);
-                    self.lancement.agents.acces.tues.taire(&e.client.hote);
-                }
+                Pour::Demande { demande, .. } => self.refuser_la_demande(&e, demande),
                 Pour::Avant { .. } | Pour::Ailleurs { .. } => {
                     self.montrer_l_acces(e.a(Etape::Avant), None);
                 }

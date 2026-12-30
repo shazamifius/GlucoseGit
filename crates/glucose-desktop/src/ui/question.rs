@@ -37,6 +37,7 @@ use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 
 mod boutons;
 mod champ;
+mod chiffres;
 mod clavier;
 mod fenetre;
 mod lecture;
@@ -293,6 +294,8 @@ pub struct Question {
     pub sous_le_doigt: Option<Reponse>,
     /// Le champ où l'on écrit, sous le texte, s'il y en a un.
     pub champ: Option<Champ>,
+    /// **Ce champ ne prend que des chiffres**, tant exactement ([`Question::suivre_les_chiffres`]).
+    pub chiffres: Option<usize>,
     /// Un texte est copié, et ce champ peut le recevoir : vide, il montre « Coller » (🐞 445).
     pub collable: bool,
     /// **Le clavier du système n'en sort qu'au toucher du champ** (RECENTS-2) : au téléphone, la

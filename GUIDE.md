@@ -392,6 +392,9 @@ dans Glucose passe donc par un **relais**, un petit serveur tenu par l'auteur. *
 rien.** Rien n'y passe tant que vous n'ouvrez pas la porte vous-même, et une IA n'y entre qu'après votre accord. Un canevas
 partagé passe par le même relais, mais chiffré : là, il ne peut pas lire.
 
+**D'abord, un code de trois chiffres.** La page que votre IA ouvre dans le navigateur le montre ; vous l'écrivez dans Glucose. Vous
+n'avez rien demandé, et aucune page ne montre de code ? Refusez : quelqu'un d'autre essaie d'entrer.
+
 **Vous choisissez la membrane où elle travaille.** Quand elle demande à entrer, Glucose dit son adresse, puis vous demande :
 
 - **Où elle écrit** : une membrane de ce document, ou une neuve qui naît avec votre accord. Elle n'écrit nulle part ailleurs.

@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 pub mod acces;
 pub(crate) mod canevas;
 mod choisir;
+mod code;
 mod documents;
 pub(crate) mod fermee;
 pub(crate) mod liste;
@@ -147,7 +148,7 @@ impl GlucoseApp {
                     "Fermée. Ouverte, elle donne à ce Glucose une adresse que tu ajoutes à \
                         Claude.ai (Personnaliser → Connecteurs → Ajouter un connecteur \
                         personnalisé) ou à une autre IA qui parle MCP. Une IA n'y entre qu'après \
-                        ton accord, ici, devant le même code que sur sa page ; elle ne voit que le \
+                        ton accord, ici, une fois tapé le code que montre sa page ; elle ne voit que le \
                         document ouvert, et chacun de ses gestes est signé de son nom et s'annule \
                         par {}.\n\nCe qu'elle lit et écrit passe par un relais sur internet, \
                         qui le voit passer et n'en garde rien.",

@@ -22,6 +22,7 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
+use winit::keyboard::Key;
 
 pub(super) const RETOUR: &str = "https://claude.ai/api/mcp/auth_callback";
 pub(super) const VERIFICATEUR: &str = "un-verificateur-pkce-de-plus-de-quarante-trois-signes-ici";
@@ -291,13 +292,13 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
         "{}",
         q.texte
     );
-    // Le code de sa page, en tête : dans le titre (fiche 122).
-    let espace: Vec<String> = code_affiche.chars().map(String::from).collect();
-    assert!(
-        q.titre.starts_with(&format!("Code {}", espace.join(" "))),
-        "le code de sa page : {}",
-        q.titre
-    );
+    // Le code de sa page se tape, et Glucose ne le montre pas (CODE-TAPE-1).
+    assert_eq!(q.titre, "Une IA demande ta porte");
+    for c in code_affiche.chars().map(String::from) {
+        app.touche_de_la_question(&Key::Character(c.as_str().into()), true, Some(&c));
+    }
+    repondre(&mut app, Reponse::Oui);
+    let q = &app.ui.question.as_ref().expect("la question d'accord").0;
     let choix: Vec<&str> = q.choix.iter().map(|(dit, _)| dit.as_str()).collect();
     assert_eq!(
         choix,

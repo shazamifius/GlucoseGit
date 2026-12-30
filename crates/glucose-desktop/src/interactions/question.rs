@@ -293,9 +293,9 @@ impl GlucoseApp {
             Suite::Identite(puis) => self.repondre_a_l_identite(reponse, (champ, pastille), puis),
             Suite::ApiPublique => self.repondre_a_l_api_publique(reponse),
             Suite::ClefIa(fournisseur) => self.enregistrer_la_cle(fournisseur, reponse, champ),
-            Suite::PortePublique | Suite::PorteDuCanevas(_) => self.suivre_la_porte(suite, reponse),
-            Suite::AccordPublic(_) | Suite::RetirerUneIa => self.suivre_la_porte(suite, reponse),
-            Suite::UnAcces(_) | Suite::SesDocuments { .. } => self.suivre_la_porte(suite, reponse),
+            Suite::PortePublique | Suite::AccordPublic(_) => self.guichet(suite, reponse, champ),
+            Suite::PorteDuCanevas(_) | Suite::UnAcces(_) => self.guichet(suite, reponse, champ),
+            Suite::SesDocuments { .. } | Suite::RetirerUneIa => self.guichet(suite, reponse, champ),
             Suite::Gerer(chemin) => self.suivre_la_gestion(chemin, reponse),
             Suite::OuvrirLeRecu(recu) if oui => self.laisser_puis(Ensuite::Ouvrir(recu)),
             Suite::Oublier(chemin) => self.repondre_a_l_oubli(&chemin, oui),
@@ -354,10 +354,10 @@ impl GlucoseApp {
 
 impl GlucoseApp {
     /// **Sa réponse à une question de la porte**, laquelle que ce soit.
-    fn suivre_la_porte(&mut self, suite: Suite, reponse: Reponse) {
+    fn guichet(&mut self, suite: Suite, reponse: Reponse, champ: Option<String>) {
         match suite {
             Suite::RetirerUneIa => self.retirer_une_ia(reponse),
-            Suite::AccordPublic(e) => self.repondre_a_l_ia(*e, reponse),
+            Suite::AccordPublic(e) => self.repondre_a_l_ia(*e, reponse, champ),
             Suite::PorteDuCanevas(page) => self.repondre_a_la_porte_du_canevas(*page, reponse),
             Suite::UnAcces(ia) => self.repondre_a_la_marque(&ia, reponse),
             Suite::SesDocuments { client, documents } => {
