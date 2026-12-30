@@ -6,7 +6,7 @@ use glucose_core::store::Ouverture;
 use std::time::{Duration, Instant};
 
 /// Relié, la salle répond d'ordinaire bien avant : en dessous, dire qu'on attend ne ferait que clignoter.
-const PATIENCE: Duration = Duration::from_secs(1);
+pub(crate) const PATIENCE: Duration = Duration::from_secs(1);
 
 /// Ce que lit qui a repris son rideau, et peut changer les codes : la salle garde les gestes passés, qui arrive plus tard les relit.
 const REPRIS: &str = "Les autres ne voient plus ton rideau. Ce que tu y écris désormais reste chez toi. Ce qu'ils en avaient \

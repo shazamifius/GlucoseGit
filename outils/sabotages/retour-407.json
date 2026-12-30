@@ -129,40 +129,10 @@
   ]
  },
  {
-  "nom": "407 — la saisie du moment reste ouverte",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
-  "avant": "            self.terminer_les_gestes_en_cours();\n",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "retour_407"
-  ]
- },
- {
-  "nom": "407 — la saisie rouverte se ferme à chaque tour",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
-  "avant": "if self.son_retour()?.tours == 0 {",
-  "apres": "{",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "retour_407"
-  ]
- },
- {
   "nom": "407 — le message part avant la fin",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
-  "avant": "        if let Some((joue, sur)) = self.tour_du_retour(n) {\n            self.retirer_l_annonce();",
-  "apres": "        if let Some((joue, sur)) = self.tour_du_retour(n) {\n",
+  "avant": "            None => self.dire_qu_on_revient(),",
+  "apres": "            None => self.retirer_l_annonce(),",
   "cmd": [
    "cargo",
    "test",
@@ -261,6 +231,112 @@
    "--lib",
    "--",
    "collaborer"
+  ]
+ },
+ {
+  "nom": "407 — le retour ferme la saisie",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
+  "avant": "        let reveil = self.lancement.reveil.clone();\n        let Some(tour)",
+  "apres": "        self.commit_editing();\n        let reveil = self.lancement.reveil.clone();\n        let Some(tour)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saisie_407"
+  ]
+ },
+ {
+  "nom": "407 — joué sur place, le retour ferme la saisie",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
+  "avant": "        let demande = self.demande(n)?;\n",
+  "apres": "        self.commit_editing();\n        let demande = self.demande(n)?;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saisie_407"
+  ]
+ },
+ {
+  "nom": "407 — un retour court clignote",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "!a.dite && a.depuis.elapsed() >= PATIENCE",
+  "apres": "!a.dite",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "407 — un retour qui dure ne réveille pas la boucle",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "        Some(u64::try_from(reste.as_millis()).map_or(u64::MAX, |ms| ms + 1))",
+  "apres": "        Some(u64::try_from(reste.as_millis()).map_or(u64::MAX, |ms| ms + 1)).filter(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "407 — à jour avant d'être posé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/poser.rs",
+  "avant": "cp.a_tout_donne && !cp.entree.attend() &&",
+  "apres": "cp.a_tout_donne &&",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saisie_407",
+   "retour_407"
+  ]
+ },
+ {
+  "nom": "407 — ce qui est arrivé ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "        phrases.extend(les_arrives(revenu.de_l_absence.len()));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
+  ]
+ },
+ {
+  "nom": "407 — ce qui est arrivé recouvre une alerte",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "!(alerte && seulement_arrives)",
+  "apres": "!(alerte && seulement_arrives && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "annonce_582"
   ]
  }
 ]

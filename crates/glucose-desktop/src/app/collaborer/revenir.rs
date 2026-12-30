@@ -20,6 +20,7 @@ use crate::boite_noire::enregistrement::travail::Travail;
 use crate::commandes::dire::entre_parentheses;
 use crate::commandes::Commande;
 use crate::ui::question::Reponse;
+use annonce::en_milliers;
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::Corps;
 use glucose_core::store::journal::par_propriete::Lecture;
@@ -256,7 +257,6 @@ impl GlucoseApp {
     /// **La salle est vide : ce Glucose, qui a le canevas, la remplit** (🐞 42) — la base part la
     /// première, puis chaque geste, exactement comme au premier partage.
     fn redonner_le_canevas_a_la_salle(&mut self, marque: &str) {
-        self.terminer_les_gestes_en_cours();
         self.consigner();
         self.reconnaitre_la_salle("", "");
         if !self.store.partager_ce_canevas(marque) {
@@ -293,7 +293,6 @@ impl GlucoseApp {
                 false => self.redonner_le_canevas_a_la_salle(&marque),
             };
         }
-        self.terminer_les_gestes_en_cours();
         if let Some((joue, sur)) = self.jouer_ici(n) {
             self.poser_le_retour(joue, &sur);
         }
@@ -303,6 +302,7 @@ impl GlucoseApp {
     fn dire_le_retour(&mut self, revenu: &Revenu, retour: &Retour, depuis: u64) {
         let croises = croisements(revenu, retour, depuis);
         let mut phrases = Vec::new();
+        phrases.extend(les_arrives(revenu.de_l_absence.len()));
         if let Some(phrase) =
             ce_qui_n_a_pas_tenu(&croises, &self.store.project, 0, &self.ui.clavier)
         {
@@ -319,7 +319,10 @@ impl GlucoseApp {
         } else {
             phrases.extend(au_retour(revenu, &histoire));
         }
-        if !phrases.is_empty() {
+        // Que des gestes soient arrivés ne recouvre pas un message sur ses données.
+        let alerte = self.ui.current_toast.as_ref().is_some_and(|t| t.alerte);
+        let seulement_arrives = phrases.len() == 1 && !revenu.de_l_absence.is_empty();
+        if !phrases.is_empty() && !(alerte && seulement_arrives) {
             self.ui.show_toast_a_lire(phrases.join(" — "));
         }
     }
@@ -406,6 +409,15 @@ fn refuse_d_ecrire(combien: usize, histoire: &str) -> String {
         }
     };
     format!("Ton code ne fait plus que regarder. {perdu} la Time Machine{histoire}")
+}
+
+/// Ce que les autres ont fait pendant l'absence ; rien, si rien n'est arrivé.
+fn les_arrives(combien: usize) -> Option<String> {
+    match combien {
+        0 => None,
+        1 => Some("Un geste des autres est arrivé".into()),
+        n => Some(format!("{} gestes des autres sont arrivés", en_milliers(n))),
+    }
 }
 
 /// Ce document différait de celui des autres sans qu'aucun geste d'ici l'explique (🐞 417).

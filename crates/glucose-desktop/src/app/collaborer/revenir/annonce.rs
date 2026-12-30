@@ -1,24 +1,29 @@
 //! **Le retour s'annonce, et l'on travaille pendant ce temps** (fiches 582 et 610) : des secondes sur un appareil lent après un mois.
 //! Sans un mot, on croirait que rien n'arrive.
 //!
-//! La salle a tout donné : le message se pose, un fil la relit (`relire.rs`), un autre joue le retour (`jouer.rs`). Il part quand le
-//! retour se pose, jamais avant.
+//! La salle a tout donné : un fil la relit (`relire.rs`), un autre joue le retour (`jouer.rs`). Au bout d'une seconde, un message le
+//! dit ; il part quand le retour se pose, jamais avant. Plus court, il ne dit rien : il ne ferait que clignoter.
 
 use crate::app::collaborer::Entree;
+use crate::app::rideaux::reprendre::PATIENCE;
 use crate::app::GlucoseApp;
 use crate::ui::Toast;
+use std::time::Instant;
 
-/// Le message posé.
+/// Un retour en route, et ce qu'on en dit.
 pub struct Annonce {
     /// Jusqu'où la salle a tout donné.
     n: u64,
     message: String,
+    depuis: Instant,
+    /// Le message est à l'écran.
+    dite: bool,
     /// Le message qu'il remplace : il revient après, s'il avait encore à dire.
     avant: Option<Toast>,
 }
 
 /// « 38 953 » : les milliers se séparent.
-fn en_milliers(n: usize) -> String {
+pub(super) fn en_milliers(n: usize) -> String {
     match n / 1000 {
         0 => n.to_string(),
         milliers => format!("{} {:03}", en_milliers(milliers), n % 1000),
@@ -28,12 +33,12 @@ fn en_milliers(n: usize) -> String {
 /// Ce que dit le message ; `None` : rien ne dit combien de gestes manquent.
 fn phrase(combien: Option<usize>) -> String {
     let debut = match combien {
-        Some(0) => "Tu reviens : aucun geste à reprendre".into(),
-        Some(1) => "Tu reviens : un geste à reprendre".into(),
-        Some(n) => format!("Tu reviens : {} gestes à reprendre", en_milliers(n)),
+        Some(0) => "Tu reviens : rien de neuf chez les autres".into(),
+        Some(1) => "Tu reviens : un geste des autres arrive".into(),
+        Some(n) => format!("Tu reviens : {} gestes des autres arrivent", en_milliers(n)),
         None => "Tu reviens dans le canevas partagé".into(),
     };
-    format!("{debut}. Ne ferme pas Glucose.")
+    format!("{debut}. Tu peux continuer.")
 }
 
 impl GlucoseApp {
@@ -48,7 +53,7 @@ impl GlucoseApp {
         }
     }
 
-    /// Pose le message, une fois. Une salle vide n'a rien à relire : rien ne s'annonce.
+    /// Le retour part, une fois. Une salle vide n'a rien à relire : rien ne s'annonce.
     pub(in crate::app::collaborer) fn annoncer_le_retour(&mut self, n: u64) {
         if let Some(annonce) = self.attentes.annonce.as_mut() {
             annonce.n = n;
@@ -60,12 +65,12 @@ impl GlucoseApp {
             return;
         };
         retour.ranger();
-        let message = phrase(self.combien_manquent());
-        let toast = Toast::pendant_un_travail(message.clone());
         self.attentes.annonce = Some(Annonce {
             n,
-            message,
-            avant: self.ui.current_toast.replace(toast),
+            message: phrase(self.combien_manquent()),
+            depuis: Instant::now(),
+            dite: false,
+            avant: None,
         });
         self.relire_la_salle();
         self.sonder();
@@ -90,23 +95,53 @@ impl GlucoseApp {
             return self.retirer_l_annonce();
         };
         if (cp.retour.as_mut()).is_some_and(|r| !r.est_relue(reveil)) {
+            return self.dire_qu_on_revient();
+        }
+        match self.tour_du_retour(n) {
+            Some((joue, sur)) => {
+                self.retirer_l_annonce();
+                self.poser_le_retour(joue, &sur);
+            }
+            None => self.dire_qu_on_revient(),
+        }
+    }
+
+    /// Le message, une fois que ce retour a duré.
+    pub(in crate::app::collaborer) fn dire_qu_on_revient(&mut self) {
+        let annonce = self.attentes.annonce.as_mut();
+        let Some(a) = annonce.filter(|a| !a.dite && a.depuis.elapsed() >= PATIENCE) else {
             return;
-        }
-        if let Some((joue, sur)) = self.tour_du_retour(n) {
-            self.retirer_l_annonce();
-            self.poser_le_retour(joue, &sur);
-        }
+        };
+        let toast = Toast::pendant_un_travail(a.message.clone());
+        a.avant = self.ui.current_toast.replace(toast);
+        a.dite = true;
+        self.sonder();
+    }
+
+    /// Dans combien de temps un retour qui dure devra se dire.
+    pub(crate) fn attente_du_retour(&mut self) -> Option<u64> {
+        let muette = self.attentes.annonce.as_ref().filter(|a| !a.dite)?;
+        let reste = PATIENCE.saturating_sub(muette.depuis.elapsed());
+        Some(u64::try_from(reste.as_millis()).map_or(u64::MAX, |ms| ms + 1))
     }
 
     fn retirer_l_annonce(&mut self) {
         let Some(annonce) = self.attentes.annonce.take() else {
             return;
         };
-        let toast = self.ui.current_toast.as_ref();
+        let toast = self.ui.current_toast.as_ref().filter(|_| annonce.dite);
         if toast.is_some_and(|t| t.message == annonce.message) {
             self.ui.current_toast = annonce.avant;
             self.sonder();
         }
+    }
+}
+
+#[cfg(test)]
+impl Annonce {
+    /// Comme s'il durait depuis plus d'une seconde.
+    pub(in crate::app::collaborer) fn vieillir(&mut self) {
+        self.depuis = Instant::now().checked_sub(PATIENCE).expect("une seconde");
     }
 }
 
@@ -118,12 +153,12 @@ mod tests {
     fn annonce_582_le_message_dit_le_vrai_compte() {
         assert_eq!(
             phrase(Some(38_953)),
-            "Tu reviens : 38 953 gestes à reprendre. Ne ferme pas Glucose."
+            "Tu reviens : 38 953 gestes des autres arrivent. Tu peux continuer."
         );
         assert!(phrase(Some(1_000_007)).contains(" 1 000 007 gestes"));
         assert!(phrase(Some(999)).contains(" 999 gestes"));
-        assert!(phrase(Some(1)).contains(" un geste à"));
-        assert!(phrase(Some(0)).contains(" aucun geste à"));
+        assert!(phrase(Some(1)).contains(" un geste des"));
+        assert!(phrase(Some(0)).contains(" rien de neuf"));
         assert!(!phrase(None).contains("geste"));
     }
 }

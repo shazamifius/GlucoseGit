@@ -196,7 +196,8 @@ impl GlucoseApp {
         Some((demande.jouer(), sur))
     }
 
-    /// **Où en est le retour** : `Some`, il ne reste qu'à le poser. Un geste ouvert ne lance aucun tour : il attend le lâcher.
+    /// **Où en est le retour** : `Some`, il ne reste qu'à le poser. Un geste ouvert ne lance aucun tour : il attend le lâcher. Une
+    /// saisie, elle, reste ouverte, comme en direct : la fermer enverrait les lettres suivantes aux raccourcis.
     pub(super) fn tour_du_retour(&mut self, n: u64) -> Option<(Joue, Sur)> {
         if let Some(tour) = self.son_retour()?.tour.take() {
             match tour.recu.try_recv() {
@@ -211,10 +212,6 @@ impl GlucoseApp {
         }
         if self.store.in_live_edit() {
             return None;
-        }
-        // Une fois : aux tours d'après, la saisie qu'on a rouverte ne se ferme pas sous les doigts.
-        if self.son_retour()?.tours == 0 {
-            self.terminer_les_gestes_en_cours();
         }
         let reveil = self.lancement.reveil.clone();
         let Some(tour) = self.demande(n)?.partir(reveil) else {

@@ -3,7 +3,7 @@
 use super::*;
 
 /// Alice rouvre ; la salle lui a donné ces lettres, elle est relue, et son retour s'annonce.
-fn annonce(d: &Path, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseApp {
+pub(super) fn annonce(d: &Path, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseApp {
     let mut app = annonce_a_peine(d, lettres);
     app.attendre_la_relecture();
     assert!(app.la_salle_est_relue());
@@ -12,6 +12,10 @@ fn annonce(d: &Path, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseApp {
 
 fn annonce_a_peine(d: &Path, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseApp {
     let (_, base) = alice_s_absente(d);
+    rouvert(d, base, lettres)
+}
+
+fn rouvert(d: &Path, base: Project, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseApp {
     let mut app = relancer(d);
     let nom =
         (app.lancement.agents.partage.as_ref()).map_or_else(String::new, |cp| cp.salle.clone());
@@ -28,10 +32,20 @@ fn annonce_a_peine(d: &Path, lettres: fn(&Project) -> Vec<Sortant>) -> GlucoseAp
     app
 }
 
-const CINQ: &str = "Tu reviens : 5 gestes à reprendre. Ne ferme pas Glucose.";
+/// Une image passe, une seconde plus tard : le message est là.
+fn une_seconde_plus_tard(app: &mut GlucoseApp) {
+    app.attentes
+        .annonce
+        .as_mut()
+        .expect("il revient")
+        .vieillir();
+    app.revenir_une_fois_annonce();
+}
+
+const CINQ: &str = "Tu reviens : 5 gestes des autres arrivent. Tu peux continuer.";
 
 /// Il revient, jusqu'au bout.
-fn mener(app: &mut GlucoseApp) {
+pub(super) fn mener(app: &mut GlucoseApp) {
     let debut = std::time::Instant::now();
     while entree(app) == Some(Entree::Revient) {
         assert!(debut.elapsed().as_secs() < 60, "le retour ne finit pas");
@@ -65,7 +79,11 @@ fn on_voit(app: &GlucoseApp, attendus: &[&str]) {
 #[test]
 fn annonce_582_le_message_reste_jusqu_au_retour() {
     let mut app = annonce(&dossier("annonce-582"), cinq_gestes);
+    app.store.begin_live_edit();
+    une_seconde_plus_tard(&mut app);
     assert_eq!(app.ui.toast_message(), Some(CINQ));
+    assert_eq!(app.attente_du_retour(), None, "dit : plus de réveil");
+    app.store.end_live_edit();
     let toast = app.ui.current_toast.as_ref().expect("il est là");
     toast.montrer();
     assert_eq!(toast.alpha(), 1.0, "entier dès sa première image");
@@ -78,7 +96,42 @@ fn annonce_582_le_message_reste_jusqu_au_retour() {
     on_voit(&app, &["abs2"]);
     let confirme = app.store.partage.as_ref().map(|p| p.confirme);
     assert_eq!(confirme, Some(6), "et son numéro");
-    assert_ne!(app.ui.toast_message(), Some(CINQ));
+    let dit = app.ui.toast_message().expect("dit");
+    assert!(dit.starts_with("5 gestes des autres sont arrivés"), "{dit}");
+}
+
+/// **Un retour court ne dit que ce qui est arrivé**, une fois fini : l'annoncer ne ferait que clignoter. La boucle se réveille à l'instant où il devra se dire.
+#[test]
+fn annonce_582_un_retour_court_ne_dit_rien() {
+    let mut app = annonce(&dossier("annonce-582-court"), |base| {
+        bob_fait(base, &[&pose("un")])
+    });
+    let reveil = app.attente_du_retour().expect("un réveil");
+    assert!((1..=1001).contains(&reveil), "{reveil}");
+    app.store.begin_live_edit();
+    app.revenir_une_fois_annonce();
+    assert_eq!(app.ui.toast_message(), Some("Le message d'avant."));
+    app.store.end_live_edit();
+    mener(&mut app);
+    assert_eq!(
+        app.ui.toast_message(),
+        Some("Un geste des autres est arrivé")
+    );
+    assert_eq!(app.attente_du_retour(), None);
+    app.ui.show_toast("autre chose");
+    app.suivre_le_canevas_partage();
+    assert_eq!(app.ui.toast_message(), Some("autre chose"), "une fois");
+}
+
+/// Rien n'est arrivé : rien ne se dit.
+#[test]
+fn annonce_582_rien_n_est_arrive_rien_ne_se_dit() {
+    let d = dossier("annonce-582-rien");
+    let (_, base) = alice_s_absente(&d);
+    let mut app = relancer(&d);
+    app.ui.show_toast("Le message d'avant.");
+    la_salle_rejoue(&mut app, &base, &[]);
+    assert_eq!(app.ui.toast_message(), Some("Le message d'avant."));
 }
 
 /// 🐞 407 — **Ce qu'on fait pendant qu'il se joue reste** : le tour ne vaut plus, un autre part, et mon geste part à la salle.
@@ -115,6 +168,36 @@ fn retour_407_un_geste_pendant_un_tour_en_fait_un_autre() {
     );
 }
 
+/// 🐞 407 — **Glucose fermé au milieu d'un retour, puis rouvert** : rien ne manque, rien n'est en double.
+#[test]
+fn retour_407_ferme_au_milieu_puis_rouvert() {
+    let d = dossier("retour-407-ferme");
+    let (chemin, base) = alice_s_absente(&d);
+    let mut app = rouvert(&d, base.clone(), cinq_gestes);
+    app.attendre_la_relecture();
+    app.suivre_le_canevas_partage();
+    assert_eq!((entree(&app), tours(&app)), (Some(Entree::Revient), 1));
+    ecrire(&mut app, "pendant", "écrit pendant");
+    app.suivre_le_canevas_partage();
+    assert_eq!(entree(&app), Some(Entree::Revient), "il n'a pas fini");
+    assert!(fermer(&mut app));
+    drop(app);
+    assert_eq!(
+        mains(&relu(&chemin)).iter().filter(|m| *m == "Bob").count(),
+        0
+    );
+    let mut app = relancer(&d);
+    la_salle_rejoue(&mut app, &base, &cinq_gestes(&base));
+    on_voit(&app, &["écrit pendant", "abs1", "abs2"]);
+    app.attendre_la_borne();
+    let histoire = mains(&relu(&chemin));
+    assert_eq!(
+        histoire.iter().filter(|m| *m == "Bob").count(),
+        5,
+        "{histoire:?}"
+    );
+}
+
 /// 🐞 407 — Un nœud tenu n'est pas lâché par le retour : il attend, sans rien jouer en vain.
 #[test]
 fn retour_407_un_noeud_tenu_fait_attendre() {
@@ -127,29 +210,6 @@ fn retour_407_un_noeud_tenu_fait_attendre() {
     app.store.end_live_edit();
     mener(&mut app);
     on_voit(&app, &["abs2"]);
-}
-
-/// 🐞 407 — **Ce qu'on tape au moment du retour s'écrit** : la saisie se ferme une fois, avec ses mots. Rouverte pendant qu'il se
-/// joue, elle reste ouverte jusqu'au bout.
-#[test]
-fn retour_407_la_saisie_se_ferme_une_fois() {
-    let mut app = annonce(&dossier("retour-407-saisie"), cinq_gestes);
-    ecrire(&mut app, "tapee", "avant");
-    app.start_text_edit("tapee".into(), "tapé au retour".into());
-    app.suivre_le_canevas_partage();
-    assert!(app.editing_session.is_none(), "fermée, une fois");
-    // Un geste, et le tour se refait, la saisie rouverte.
-    ecrire(&mut app, "autre", "un autre");
-    app.start_text_edit("tapee".into(), "tapé ensuite".into());
-    while tours(&app) == 1 {
-        app.suivre_le_canevas_partage();
-    }
-    mener(&mut app);
-    let saisie = app.editing_session.as_ref().expect("elle reste ouverte");
-    assert_eq!(saisie.buffer, "tapé ensuite");
-    on_voit(&app, &["tapé au retour", "abs2"]);
-    app.commit_editing();
-    on_voit(&app, &["tapé ensuite", "un autre", "abs2"]);
 }
 
 /// 🐞 407 — Regarder n'est pas écrire : la vue, la sélection et les signets d'ici restent, et le tour vaut toujours.
@@ -219,7 +279,16 @@ fn retour_407_deux_cents_noeuds_d_une_ia_pendant_le_retour() {
         app.store.journal.main = Main::Humain;
         app.suivre_le_canevas_partage();
         app.consigner();
+        if n == 0 {
+            app.attentes
+                .annonce
+                .as_mut()
+                .expect("il revient")
+                .vieillir();
+            app.dire_qu_on_revient();
+        }
         assert_eq!(entree(&app), Some(Entree::Revient), "elle écrit encore");
+        assert!(!app.canevas_a_jour(), "pas encore posé");
         assert_eq!(app.ui.toast_message(), Some(CINQ));
     }
     let avant = tours(&app);
@@ -237,12 +306,16 @@ fn retour_407_deux_cents_noeuds_d_une_ia_pendant_le_retour() {
     on_voit(&app, &["abs2"]);
 }
 
-/// Rien à reprendre, rien d'autre à dire : le message d'avant reprend sa place.
+/// Un message sur ses données reprend sa place : que des gestes soient arrivés ne le recouvre pas.
 #[test]
 fn annonce_582_le_message_d_avant_revient() {
     let mut app = annonce(&dossier("annonce-582-avant"), |base| {
         bob_fait(base, &[&pose("un")])
     });
+    app.ui.show_alerte("Le message d'avant.");
+    app.store.begin_live_edit();
+    une_seconde_plus_tard(&mut app);
+    app.store.end_live_edit();
     let dit = app.ui.toast_message().expect("dit").to_string();
     assert!(dit.starts_with("Tu reviens : un geste"), "{dit}");
     mener(&mut app);
@@ -253,6 +326,10 @@ fn annonce_582_le_message_d_avant_revient() {
 #[test]
 fn annonce_582_quitter_retire_le_message() {
     let mut app = annonce(&dossier("annonce-582-quitte"), cinq_gestes);
+    app.store.begin_live_edit();
+    une_seconde_plus_tard(&mut app);
+    app.store.end_live_edit();
+    assert_eq!(app.ui.toast_message(), Some(CINQ));
     app.quitter_le_canevas_partage();
     app.suivre_le_canevas_partage();
     assert_ne!(app.ui.toast_message(), Some(CINQ));
