@@ -117,7 +117,13 @@
       "domaines": [],
       "miroir_de": null,
       "date": null,
-      "retournee": false
+      "retournee": false,
+      "joue_seule": false,
+      "gardee_a_cote": false,
+      "affiche": null,
+      "pixels_nets": false,
+      "en_gris": false,
+      "opacite": 255
      }
     ],
     "annotations": [
@@ -153,7 +159,8 @@
       "membrane": null,
       "domaines": [],
       "miroir_de": null,
-      "date": null
+      "date": null,
+      "largeur_libre": false
      },
      {
       "sorte": "texte",
@@ -217,8 +224,21 @@
     ],
     "panneaux": [
      {
-      "id": "case-1",
+      "id": "case-0",
       "rang": 0,
+      "description": "",
+      "x": 596.0,
+      "y": 0.0,
+      "largeur": 280.0,
+      "hauteur": 117.0,
+      "duree_ms": null,
+      "plan": null,
+      "textes": [],
+      "storyboard": "planches"
+     },
+     {
+      "id": "case-1",
+      "rang": 1,
       "description": "Elle lève les yeux",
       "x": 900.0,
       "y": 0.0,
@@ -272,7 +292,15 @@
        "Action",
        "Notes"
       ],
-      "id": "suite"
+      "id": "suite",
+      "papier": 0,
+      "place": 0,
+      "numerotation": 0,
+      "sous_les_cases": [
+       false,
+       false,
+       false
+      ]
      }
     ]
    }

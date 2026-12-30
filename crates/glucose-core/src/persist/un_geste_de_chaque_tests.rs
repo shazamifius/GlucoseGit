@@ -70,6 +70,18 @@ fn photo(id: &str, x: f64) -> BoardImage {
     i
 }
 
+/// La case de ce rang, sur la première ligne des planches.
+fn case(rang: i32) -> StoryboardPanel {
+    let x = 596.0 + 304.0 * f64::from(rang);
+    StoryboardPanel::new(
+        format!("case-{rang}"),
+        "planches",
+        rang,
+        (x, 0.0),
+        (280.0, 117.0),
+    )
+}
+
 fn planches(id: &str) -> Storyboard {
     let grille = Grille {
         format: Format::Scope,
@@ -97,7 +109,9 @@ fn depart() -> Carnet {
         (*source_id, *target_id) = (Some("question".into()), Some("reponse".into()));
     }
     b.annotations.push(lien);
+    // Une case au moins : ouvrir un document retire un storyboard qui n'en a pas.
     b.storyboards.push(planches("planches"));
+    b.panels.push(case(0));
     projet.boards.push(Board::new("fond", "Au fond"));
     Carnet {
         projet,
@@ -241,18 +255,9 @@ fn sur_un_tableau(c: &mut Carnet) {
         trop.clone()
     ));
 
-    let case = StoryboardPanel::new("case-1", "planches", 0, (900.0, 0.0), (280.0, 117.0));
-    let mut ecrite = case.clone();
+    let mut ecrite = case(1);
     (ecrite.description, ecrite.duree_ms) = ("Elle lève les yeux".into(), Some(1500));
-    let trop = StoryboardPanel::new("case-2", "planches", 1, (1204.0, 0.0), (280.0, 117.0));
-    c.faire(une_case!(
-        "main",
-        Panel,
-        0,
-        case.clone(),
-        ecrite,
-        trop.clone()
-    ));
+    c.faire(une_case!("main", Panel, 1, case(1), ecrite, case(2)));
 
     let zones = vec![
         BoardZone::new("pour", 0.0, 700.0, 300.0, 200.0),
