@@ -1,0 +1,97 @@
+[
+ {
+  "nom": "467 — le refus du disque se tait",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/fermee.rs",
+  "avant": "            self.dire_la_fermeture(REFUSEE);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_467"
+  ]
+ },
+ {
+  "nom": "467 — la fermeture refusée s'oublie",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/fermee.rs",
+  "avant": "        let ecrite = accords",
+  "apres": "        return;\n        #[allow(unreachable_code)]\n        let ecrite = accords",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_467"
+  ]
+ },
+ {
+  "nom": "467 — elle se réécrit à chaque tour",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/fermee.rs",
+  "avant": "        if a_ecrire.essayee.elapsed() < attente {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_467"
+  ]
+ },
+ {
+  "nom": "467 — Glucose part sans l'écrire",
+  "fichier": "crates/glucose-desktop/src/app/fin.rs",
+  "avant": "        self.reecrire_la_fermeture(std::time::Duration::ZERO);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_467"
+  ]
+ },
+ {
+  "nom": "467 — rouverte exprès, elle se referme",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "        self.lancement.agents.porte_a_fermer = None;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_467"
+  ]
+ }
+]

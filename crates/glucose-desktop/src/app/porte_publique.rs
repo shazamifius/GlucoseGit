@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 pub mod acces;
 mod choisir;
 mod documents;
+pub(crate) mod fermee;
 pub(crate) mod liste;
 pub(crate) mod marque;
 mod membrane;
@@ -219,8 +220,10 @@ impl GlucoseApp {
         etat.ouverte = true;
         if let Err(e) = accords::enregistrer(&self.disque.porte_publique, &etat) {
             crate::dire_erreur!("[Glucose] porte publique : {e}");
-            return;
+            let dit = "La porte aux IA ne s'est pas ouverte : le disque refuse d'écrire.";
+            return self.ui.show_toast_a_lire(dit);
         }
+        self.lancement.agents.porte_a_fermer = None;
         self.lancer_le_lien(etat);
         if self.lancement.agents.publique.is_some() {
             self.montrer_la_porte_publique();
@@ -238,24 +241,11 @@ impl GlucoseApp {
         }
     }
 
-    /// **Ferme la porte** : le lien s'arrête, plus rien n'entre ; les IA gardent leur place, et
-    /// la retrouvent à la prochaine ouverture.
-    fn fermer_la_porte_publique(&mut self) {
-        let Some(l) = self.lancement.agents.publique.take() else {
-            return;
-        };
-        crate::plateforme::garde::rendre();
-        if let Err(e) = l.fermeture().fermer() {
-            crate::dire_erreur!("[Glucose] porte publique : {e}");
-        }
-        // Collaborer reste allumé tant qu'un canevas est partagé.
-        self.ui.porte_ouverte = self.lancement.agents.partage.is_some();
-    }
-
     /// **À chaque tour de la boucle** : une IA qui demande la porte reçoit sa question — dès
     /// qu'aucune autre n'est posée, une seule fois ; jamais une adresse qu'il a refusée (TUES-1).
     pub(crate) fn suivre_la_porte_publique(&mut self) {
         self.redire_la_porte();
+        self.reecrire_la_fermeture(SILENCE);
         self.redire_les_visites();
         self.suivre_les_marques();
         self.refuser_celles_qui_se_taisent();

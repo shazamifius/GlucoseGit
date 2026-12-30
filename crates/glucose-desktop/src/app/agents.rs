@@ -64,6 +64,8 @@ pub struct Agents {
     pub(crate) cles: Option<std::path::PathBuf>,
     /// **La porte aux IA publiques**, quand elle est ouverte.
     pub(crate) publique: Option<crate::agents::publique::lien::Lien>,
+    /// Une fermeture que le disque a refusé d'écrire (🐞 467).
+    pub(crate) porte_a_fermer: Option<crate::app::porte_publique::fermee::AEcrire>,
     /// Les IA que la liste de la porte montre, et ce que chaque bouton retire.
     pub(crate) ia_montrees: crate::app::porte_publique::liste::Montrees,
     /// Les accès à une membrane, tels que l'écran les montre.

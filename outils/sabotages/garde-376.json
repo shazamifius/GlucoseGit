@@ -14,7 +14,7 @@
  },
  {
   "nom": "la fermeture ne rend pas la garde (au-delà de la porte ouverte)",
-  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/fermee.rs",
   "avant": "        crate::plateforme::garde::rendre();\n",
   "apres": "",
   "cmd": [

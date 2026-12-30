@@ -26,6 +26,7 @@ impl GlucoseApp {
         // pas renaître ici. Sinon, c'est le système qui finit : le document se ferme lui-même.
         // Les copies reçues déjà scellées n'ont plus de raison d'être (RECUE-1).
         self.retirer_les_copies_scellees();
+        self.reecrire_la_fermeture(std::time::Duration::ZERO);
         if !self.ui.fermer_la_fenetre {
             self.fermer_le_document();
         }
