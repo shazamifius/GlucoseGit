@@ -59,13 +59,21 @@ fn par_le_processeur(taille: (u32, u32), membranes: &[Membrane]) -> Pixmap {
 
 /// Ce que la **carte** rend, sur le même fond noir opaque.
 fn par_la_carte(taille: (u32, u32), membranes: &[Membrane]) -> Option<Pixmap> {
+    regions_par_la_carte(taille, (membranes, &[]))
+}
+
+/// La même, le sol et les frontières à part.
+fn regions_par_la_carte(
+    taille: (u32, u32),
+    (sol, frontieres): (&[Membrane], &[Membrane]),
+) -> Option<Pixmap> {
     let (peripherique, file) = banc_gpu::carte()?;
     let mut passe_membranes = Membranes::nouvelles(&peripherique, banc_gpu::FORMAT);
     passe_membranes.preparer(
         &peripherique,
         &file,
         (taille.0 as f32, taille.1 as f32),
-        (membranes, &[]),
+        (sol, frontieres),
     );
     let cible = banc_gpu::cible(&peripherique, taille);
     let vue = cible.create_view(&Default::default());
@@ -190,4 +198,46 @@ fn test_le_tampon_suit_ce_que_l_ecran_demande() {
         })
         .collect();
     comparer("nombreuses", (330, 210), &membranes);
+}
+
+/// **Une région creuse rend les pixels d'une région pleine** (fiche 653) : ses halos sous son corps
+/// opaque, puis sa frontière, à des coins fractionnaires et deux fois imbriquées ; et une région
+/// estompée, dont les halos se voient à travers le corps, garde tout son intérieur.
+#[test]
+fn test_653_une_region_creuse_rend_les_memes_pixels() {
+    let taille = (420, 300);
+    let region = |x: f32, y: f32, cote: (f32, f32), presence: f32| {
+        let mut halos = membrane(x, y, cote, 0.6, false);
+        let bord = halos.bord;
+        halos.remplissages[2].1 = 0.0;
+        halos.remplissages.iter_mut().for_each(|r| r.1 *= presence);
+        halos.bord.alpha = 0.0;
+        halos.bord.demi_largeur = 0.0;
+        halos.bord.pointille = None;
+        let corps = Membrane::plein(bord.forme, [0.2, 0.1, 0.3], presence);
+        let frontiere = Membrane {
+            remplissages: [(bord.forme, 0.0); 3],
+            bord,
+            teinte: halos.teinte,
+        };
+        (halos, corps, frontiere)
+    };
+    for presence in [1.0, 0.5] {
+        let (h1, c1, f1) = region(30.3, 30.6, (360.0, 240.0), presence);
+        let (h2, c2, f2) = region(90.7, 80.2, (180.0, 120.0), presence);
+        assert_eq!(creuse(&h1, Some(&c1)), presence >= 1.0);
+        assert!(!creuse(&c1, Some(&h2)), "un corps se dessine en entier");
+        assert!(creuse(&f1, None), "une frontière n'a pas d'intérieur");
+        let (sol, frontieres) = ([h1, c1, h2, c2], [f1, f2]);
+        let Some(carte) = regions_par_la_carte(taille, (&sol, &frontieres)) else {
+            eprintln!("aucune carte utilisable : test saute");
+            return;
+        };
+        let tout: Vec<Membrane> = sol.iter().chain(&frontieres).copied().collect();
+        let pire = banc_gpu::pire_ecart(&par_le_processeur(taille, &tout), &carte);
+        // Opaque, un corps remet les deux voies d'accord ; translucide, chaque couche posée sur un
+        // même pixel peut les écarter d'un niveau.
+        let admis = if presence < 1.0 { 3 } else { ECART_ADMIS };
+        assert!(pire <= admis, "présence {presence} : {pire} niveaux");
+    }
 }

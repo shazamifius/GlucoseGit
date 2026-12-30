@@ -17,7 +17,8 @@
 //! recopie ces fonctions ligne pour ligne, en `f32` comme le noyau, dans le même ordre : ce
 //! qui sépare les deux voies est l'arrondi de l'écriture, et l'épreuve le borne.
 //!
-//! Une membrane est un quad, celui de son enveloppe ; aucun tampon de sommets.
+//! Une membrane est un anneau de quatre quads, son enveloppe moins ce que son intérieur ne montre
+//! pas ([`creuse`]) ; aucun tampon de sommets.
 //!
 //! # Le sol, puis les frontières (REGION-1, fiche 105)
 //!
@@ -30,8 +31,22 @@ use glucose_core::membrane_forme::Membrane;
 /// Ce qu'une membrane occupe dans le tampon : treize `vec4`.
 const OCTETS_MEMBRANE: usize = 13 * 16;
 
+/// **L'intérieur de cette membrane se verra-t-il ?** Non dans deux cas, exacts tous les deux :
+///
+/// * elle n'est qu'un trait — sa loi y vaut zéro ;
+/// * `apres`, posée juste après elle, est pleine sur la même forme : là où son corps couvre un
+///   pixel entier, `source + destination × (1 − 1)` efface ce qu'elle y aurait mis.
+fn creuse(m: &Membrane, apres: Option<&Membrane>) -> bool {
+    m.remplissages.iter().all(|(_, alpha)| *alpha <= 0.0)
+        || apres.is_some_and(|a| {
+            a.remplissages
+                .iter()
+                .any(|(forme, alpha)| *alpha >= 1.0 && *forme == m.bord.forme)
+        })
+}
+
 /// Écrit une membrane dans l'ordre des champs du nuanceur.
-fn ecrire(m: &Membrane, dans: &mut Vec<u8>) {
+fn ecrire(m: &Membrane, creuse: bool, dans: &mut Vec<u8>) {
     let mut pousser = |v: f32| dans.extend_from_slice(&v.to_le_bytes());
     let formes = [
         m.remplissages[0].0,
@@ -56,7 +71,7 @@ fn ecrire(m: &Membrane, dans: &mut Vec<u8>) {
         pousser(v);
     }
     let tiret = m.bord.pointille.map_or(0.0, |p| p.tiret);
-    for v in [m.bord.demi_largeur, tiret, 0.0, 0.0] {
+    for v in [m.bord.demi_largeur, tiret, f32::from(u8::from(creuse)), 0.0] {
         pousser(v);
     }
     let pointille = m
@@ -243,7 +258,6 @@ impl Membranes {
         if self.posees == 0 {
             return;
         }
-        let membranes = || sol.iter().chain(frontieres);
         if self.posees > self.capacite {
             // Par doublements, comme les lueurs : il cesse de grandir en quelques images.
             self.capacite = self.posees.next_power_of_two();
@@ -252,8 +266,11 @@ impl Membranes {
                 Self::liaison(peripherique, &self.disposition, &self.tampon, &self.ecran);
         }
         let mut octets = Vec::with_capacity(self.posees * OCTETS_MEMBRANE);
-        for m in membranes() {
-            ecrire(m, &mut octets);
+        for (rang, m) in sol.iter().enumerate() {
+            ecrire(m, creuse(m, sol.get(rang + 1)), &mut octets);
+        }
+        for m in frontieres {
+            ecrire(m, creuse(m, None), &mut octets);
         }
         file.write_buffer(&self.tampon, 0, &octets);
         let mut cadre = Vec::with_capacity(16);
@@ -282,7 +299,7 @@ impl Membranes {
         }
         passe.set_pipeline(&self.pipeline);
         passe.set_bind_group(0, &self.liaison, &[]);
-        passe.draw(0..6, debut..fin);
+        passe.draw(0..24, debut..fin);
     }
 }
 

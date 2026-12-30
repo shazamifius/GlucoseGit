@@ -9,7 +9,8 @@ struct Membrane {
     rayons: vec4<f32>,
     // Leurs opacites ; celle du bord en dernier.
     alphas: vec4<f32>,
-    // La demi-largeur du trait, la longueur d'un tiret (0 : trait plein), et une reserve.
+    // La demi-largeur du trait, la longueur d'un tiret (0 : trait plein), et ce que son interieur
+    // devient (1 : rien ne s'y voit, on ne le dessine pas), puis une reserve.
     trait_: vec4<f32>,
     // La phase du pointille au debut de chacun des huit morceaux du bord.
     phases: array<vec4<f32>, 2>,
@@ -32,12 +33,12 @@ struct Sortie {
 
 @vertex
 fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Sortie {
-    let coins = array<vec2<f32>, 6>(
-        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, 1.0),
-        vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
-    );
     let e = membranes[i].enveloppe;
-    let p = mix(e.xy, e.zw, coins[v]);
+    var c = vec4<f32>(e.x, e.w, e.z, e.w);
+    if membranes[i].trait_.z > 0.5 {
+        c = creux(membranes[i].boites[3], membranes[i].rayons[3], membranes[i].trait_.x + 0.5, e);
+    }
+    let p = anneau(v, e, c);
     var s: Sortie;
     s.position = vec4<f32>(
         p.x / ecran.taille.x * 2.0 - 1.0,

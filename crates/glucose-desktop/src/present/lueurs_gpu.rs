@@ -140,7 +140,10 @@ impl Lueur {
     }
 }
 
-const NUANCEUR: &str = r#"
+/// La loi des rectangles arrondis, puis la lueur.
+const NUANCEUR: &str = concat!(
+    include_str!("arrondi.wgsl"),
+    r#"
 struct Lueur {
     // gauche, haut, droite, bas de la boite dilatee, en pixels d'ecran.
     boite: vec4<f32>,
@@ -198,17 +201,12 @@ fn vs_monde(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> S
 }
 
 fn sommet(v: u32, i: u32) -> Sortie {
-    let coins = array<vec2<f32>, 6>(
-        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, 1.0),
-        vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
-    );
     let l = a_l_ecran(lueurs[i]);
     let p = l.reglage.z;
-    let e = mix(
-        vec2<f32>(l.boite.x - p, l.boite.y - p),
-        vec2<f32>(l.boite.z + p, l.boite.w + p),
-        coins[v],
-    );
+    // Sous sa carte, la lueur vaut zero (LUEUR-1) : l'anneau ne l'y calcule pas. Sans carte, la
+    // boite vide n'a pas de creux.
+    let b = vec4<f32>(l.boite.xy - vec2<f32>(p), l.boite.zw + vec2<f32>(p));
+    let e = anneau(v, b, creux(l.carte, l.reglage.w, 0.5, b));
     var s: Sortie;
     s.position = vec4<f32>(
         e.x / ecran.taille.x * 2.0 - 1.0,
@@ -228,13 +226,6 @@ fn erf(x: f32) -> f32 {
     let poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741
         + t * (-1.453152027 + t * 1.061405429))));
     return sign(x) * (1.0 - poly * exp(-a * a));
-}
-
-// `Arrondi::distance` du noyau : depuis les BORDS, pour rester juste quand le centre est loin.
-fn distance(b: vec4<f32>, r: f32, p: vec2<f32>) -> f32 {
-    let qx = max(b.x - p.x, p.x - b.z) + r;
-    let qy = max(b.y - p.y, p.y - b.w) + r;
-    return length(max(vec2<f32>(qx, qy), vec2<f32>(0.0))) + min(max(qx, qy), 0.0) - r;
 }
 
 // La gaussienne cumulee : la fraction de la lueur qui tombe a gauche de la distance `t`.
@@ -260,7 +251,8 @@ fn fs(e: Sortie) -> @location(0) vec4<f32> {
     // `(c x a + d x (255 - a)) / 255` par canal.
     return vec4<f32>(l.couleur.rgb * a, a);
 }
-"#;
+"#
+);
 
 /// La passe des lueurs : un quad par carte, un nuanceur, aucun tampon de sommets.
 pub struct Lueurs {
@@ -545,7 +537,7 @@ impl Lueurs {
         }
         passe.set_pipeline(&self.pipeline_monde);
         passe.set_bind_group(0, liaison, &[]);
-        passe.draw(0..6, 0..n);
+        passe.draw(0..24, 0..n);
     }
 
     /// **Pose dans la passe en cours** les lueurs que [`Lueurs::preparer`] a reçues.
@@ -558,7 +550,7 @@ impl Lueurs {
         }
         passe.set_pipeline(&self.pipeline);
         passe.set_bind_group(0, &self.liaison, &[]);
-        passe.draw(0..6, 0..combien);
+        passe.draw(0..24, 0..combien);
     }
 }
 
