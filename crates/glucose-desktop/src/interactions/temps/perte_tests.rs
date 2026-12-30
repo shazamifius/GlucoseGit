@@ -1,6 +1,6 @@
 //! « Restaurer cet état » à plusieurs (🐞 420) : ce que la ligne dit avant le clic, et ce que le clic refuse de taire.
 
-use super::{PAS_ANNONCE, PAS_LU};
+use super::PAS_ANNONCE;
 use crate::app::collaborer::reprise::{retenir, Souvenir};
 use crate::app::GlucoseApp;
 use crate::dock::temps::{Reponse, TempsIntent};
@@ -319,6 +319,8 @@ fn bug_420_le_bloc_disparu_se_rend_seul() {
 }
 
 /// **Ne pas avoir pu lire n'est pas « personne n'y perd »** : la ligne le dit, le premier clic s'arrête, le second passe.
+/// Sous Windows, un document ouvert ne se déplace pas : l'épreuve ne sait pas y rendre le sien illisible.
+#[cfg(not(windows))]
 #[test]
 fn bug_420_ne_pas_pouvoir_lire_se_dit() {
     let dossier = Dossier::nouveau("perte-420-illisible");
@@ -333,7 +335,7 @@ fn bug_420_ne_pas_pouvoir_lire_se_dit() {
     assert_eq!(ligne(&mut app), pas_lue);
     let avant = app.store.project.boards.clone();
     restaurer(&mut app);
-    assert_eq!(app.ui.toast_message(), Some(PAS_LU));
+    assert_eq!(app.ui.toast_message(), Some(super::PAS_LU));
     assert_eq!(
         app.dock_manager.temps.regarde,
         Some(k),

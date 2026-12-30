@@ -1378,11 +1378,8 @@ fn test_cliquet_25_un_raccourci_ne_se_montre_que_par_sa_porte() {
         !s.chemin.to_string_lossy().contains("tests")
             && code.lines().any(|l| nue(l).contains(".accords_de("))
     };
-    let (portes, fautes): (Vec<_>, Vec<_>) = (toutes
-        .iter()
-        .filter(lit)
-        .map(|s| s.chemin.display().to_string()))
-    .partition(|c| PORTES.iter().any(|p| c.ends_with(p)));
+    let (portes, fautes): (Vec<_>, Vec<_>) = (toutes.iter().filter(lit).map(|s| court(&s.chemin)))
+        .partition(|c| PORTES.iter().any(|p| c.ends_with(p)));
     assert_eq!(
         portes.len(),
         PORTES.len(),
