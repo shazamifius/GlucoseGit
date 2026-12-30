@@ -57,7 +57,7 @@ impl GlucoseApp {
     }
 
     /// Un travail sans nom n'a pas de place où le remettre : son fichier est à Glucose.
-    fn il_est_parti(&self) -> bool {
+    pub(crate) fn il_est_parti(&self) -> bool {
         (self.disque.ecriture.as_ref()).is_some_and(|e| !e.brouillon && e.il_est_parti())
     }
 

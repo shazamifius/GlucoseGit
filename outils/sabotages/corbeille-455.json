@@ -458,5 +458,165 @@
    "--",
    "bug_455"
   ]
+ },
+ {
+  "nom": "512 — la croix ne demande rien",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "            (self.il_est_parti()).then(|| question_du_parti",
+  "apres": "            false.then(|| question_du_parti",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_512"
+  ]
+ },
+ {
+  "nom": "512 — « Remettre » refusé par le disque, la croix ferme quand même",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "!self.is_dirty() && !self.il_est_parti() && self.fermer_le_document()",
+  "apres": "!self.is_dirty() && self.fermer_le_document()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_512"
+  ]
+ },
+ {
+  "nom": "512 — « Remettre » refusé, l'autre document s'ouvre quand même",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "!self.is_dirty() && self.ce_qui_retient().is_none()",
+  "apres": "!self.is_dirty() && self.refus_du_disque().is_none()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_512"
+  ]
+ },
+ {
+  "nom": "512 — « Remettre » refusé, la question ne revient pas",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": ".then(|| self.ce_qui_retient())",
+  "apres": ".then(|| self.refus_du_disque())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_512"
+  ]
+ },
+ {
+  "nom": "512 — un autre nom refusé, et l'on part quand même",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "let ecrit = !self.is_dirty() && !self.il_est_parti();",
+  "apres": "let ecrit = !self.is_dirty();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_512"
+  ]
+ },
+ {
+  "nom": "512 — jeté avec son dossier, on propose de l'y remettre",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "            || self.son_dossier_est_parti()\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_512"
+  ]
+ },
+ {
+  "nom": "512 — quitter par la croix ne confirme pas le dernier geste",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "            CloseChoice::Discard if self.entier_ailleurs() => self.fermer_le_document(),\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_512"
+  ]
+ },
+ {
+  "nom": "512 — ouvrir un autre ne confirme pas le dernier geste",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "self.disque.sans_le_garder = !self.entier_ailleurs();",
+  "apres": "self.disque.sans_le_garder = true;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_512"
+  ]
  }
 ]

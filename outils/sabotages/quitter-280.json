@@ -21,7 +21,7 @@
   {
     "nom": "Ouvrir un autre document abandonne celui que le disque refuse",
     "fichier": "crates/glucose-desktop/src/persist/close.rs",
-    "avant": "        if let Some(question) = self.refus_du_disque() {\n            self.demander(question, Suite::Laisser(ensuite));\n            return;\n        }\n",
+    "avant": "        if let Some(question) = self.ce_qui_retient() {\n            self.demander(question, Suite::Laisser(ensuite));\n            return;\n        }\n",
     "apres": "",
     "cmd": [
       "bash",
@@ -40,7 +40,7 @@
   {
     "nom": "« Réessayer » passe à la suite sans que rien soit écrit",
     "fichier": "crates/glucose-desktop/src/persist/close.rs",
-    "avant": "                !self.is_dirty() && self.refus_du_disque().is_none()\n",
+    "avant": "                !self.is_dirty() && self.ce_qui_retient().is_none()\n",
     "apres": "                !self.is_dirty()\n",
     "cmd": [
       "bash",
@@ -78,7 +78,7 @@
   {
     "nom": "« Quitter quand même » lâche le document avant d'avoir lu l'autre",
     "fichier": "crates/glucose-desktop/src/persist/close.rs",
-    "avant": "                self.disque.sans_le_garder = true;\n",
+    "avant": "                self.disque.sans_le_garder = !self.entier_ailleurs();\n",
     "apres": "                self.abandonner_le_brouillon();\n",
     "cmd": [
       "bash",

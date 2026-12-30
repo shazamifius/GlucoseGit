@@ -183,6 +183,28 @@ fn question_du_nom_pris(label: &str, reste: bool) -> Question {
     }
 }
 
+/// **Le document est à la corbeille, ou déplacé là où on ne le suit pas** (🐞 512) : il y est entier, et la vider perdrait
+/// tout. `dossier` : celui où il était est encore là, on peut l'y remettre.
+fn question_du_parti(label: &str, dossier: bool) -> Question {
+    let remettre = match dossier {
+        true => "Remettre à sa place",
+        false => "Enregistrer sous…",
+    };
+    Question {
+        titre: "Ce document n'est plus à sa place".into(),
+        texte: format!(
+            "« {label} » a été déplacé, ou mis à la corbeille. Tout ce que tu as fait y est écrit. Mais si la corbeille se \
+             vide, tout est perdu."
+        ),
+        choix: vec![
+            (remettre.into(), Reponse::Oui),
+            ("Quitter quand même".into(), Reponse::Non),
+            ("Annuler".into(), Reponse::Annuler),
+        ],
+        ..Default::default()
+    }
+}
+
 impl GlucoseApp {
     /// Un autre programme a-t-il pris le nom du document ouvert ? (🐞 281)
     pub(crate) fn son_nom_est_pris(&self) -> bool {
@@ -202,6 +224,28 @@ impl GlucoseApp {
     pub(crate) fn il_lui_faut_un_autre_nom(&self) -> bool {
         self.son_nom_est_pris()
             || (self.disque.ecriture.as_ref()).is_some_and(|e| e.un_changement_ne_s_ecrit_pas())
+            || self.son_dossier_est_parti()
+    }
+
+    /// Jeté avec son dossier : rien où le remettre (🐞 512). Un disque débranché, lui, refuse, et a sa question.
+    fn son_dossier_est_parti(&self) -> bool {
+        let ecriture = self.disque.ecriture.as_ref();
+        let e = ecriture.filter(|e| e.en_attente() == 0);
+        self.il_est_parti() && e.is_some_and(|e| e.chemin.parent().is_some_and(|d| !d.exists()))
+    }
+
+    /// Hors de sa place, mais entier là où il est : le disque a tout pris.
+    fn entier_ailleurs(&self) -> bool {
+        self.il_est_parti() && self.refus_du_disque().is_none()
+    }
+
+    /// **Ce qui se demande avant de quitter ce document** : ce que le disque refuse (🐞 280), puis ce que la corbeille
+    /// emporterait (🐞 512). Le message ne l'a dit qu'une fois, des heures plus tôt peut-être.
+    fn ce_qui_retient(&self) -> Option<Question> {
+        self.refus_du_disque().or_else(|| {
+            let dossier = !self.son_dossier_est_parti();
+            (self.il_est_parti()).then(|| question_du_parti(&self.document_label(), dossier))
+        })
     }
 
     /// **Le disque refuse-t-il ce document ?** (🐞 280) Un document nommé se dit enregistré dès que ses gestes sont confiés :
@@ -259,7 +303,7 @@ impl GlucoseApp {
             self.demander(question, Suite::Fermer(apres));
             return;
         }
-        if let Some(question) = self.refus_du_disque() {
+        if let Some(question) = self.ce_qui_retient() {
             self.demander(question, Suite::Fermer(apres));
             return;
         }
@@ -294,7 +338,7 @@ impl GlucoseApp {
     /// chercher comment quitter (🐞 298).
     fn refuse_encore(&self, reponse: Reponse) -> Option<Question> {
         (reponse == Reponse::Oui)
-            .then(|| self.refus_du_disque())
+            .then(|| self.ce_qui_retient())
             .flatten()
     }
 
@@ -302,7 +346,7 @@ impl GlucoseApp {
     /// l'échec s'est dit, et le travail reste où il est (SAVE-3) ; une mise à jour qui
     /// attendait est reportée.
     pub(crate) fn apres_l_enregistrement(&mut self, puis: Puis) {
-        let ecrit = !self.is_dirty();
+        let ecrit = !self.is_dirty() && !self.il_est_parti();
         match puis {
             Puis::Rien => {}
             Puis::Fermer(apres) => {
@@ -334,6 +378,8 @@ impl GlucoseApp {
     pub fn close_with(&mut self, choice: CloseChoice) -> bool {
         match choice {
             CloseChoice::Cancel => false,
+            // Il se ferme comme un autre : sa vue confirme son dernier geste, et sa salle se retient.
+            CloseChoice::Discard if self.entier_ailleurs() => self.fermer_le_document(),
             CloseChoice::Discard => {
                 // Le document sans nom qu'on ne garde pas : son brouillon s'efface, et le
                 // prochain lancement ne le rouvrira pas.
@@ -346,7 +392,7 @@ impl GlucoseApp {
                 // seule question qui reste est celle du document lui-même : tant qu'il est
                 // modifié, rien n'a été écrit, et fermer perdrait exactement ce que R-48
                 // décrit. On relit donc l'état « modifié », jamais la réponse.
-                !self.is_dirty() && self.fermer_le_document()
+                !self.is_dirty() && !self.il_est_parti() && self.fermer_le_document()
             }
         }
     }
@@ -368,7 +414,7 @@ impl GlucoseApp {
         }
         self.terminer_les_gestes_en_cours();
         self.consigner();
-        if let Some(question) = self.refus_du_disque() {
+        if let Some(question) = self.ce_qui_retient() {
             self.demander(question, Suite::Laisser(ensuite));
             return;
         }
@@ -431,12 +477,12 @@ impl GlucoseApp {
         match choix {
             CloseChoice::Cancel => false,
             CloseChoice::Discard => {
-                self.disque.sans_le_garder = true;
+                self.disque.sans_le_garder = !self.entier_ailleurs();
                 true
             }
             CloseChoice::Save => {
                 self.save_project();
-                !self.is_dirty() && self.refus_du_disque().is_none()
+                !self.is_dirty() && self.ce_qui_retient().is_none()
             }
         }
     }
