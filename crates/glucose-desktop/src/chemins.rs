@@ -101,6 +101,8 @@ pub const VIDEOS_POSEES: &str = "videos-posees.txt";
 pub const VIDEOS_RECUES: &str = "videos-recues";
 /// Qui frappe à la porte de ce document (🐞 56, fiche 289) : le guet des autres fenêtres.
 pub const ATTENTION: &str = "attention";
+/// Le tour de celui qui se lance (🐞 493).
+pub const LANCEMENT: &str = "lancement.verrou";
 /// Les documents épinglés en tête de la liste (RECENTS-3).
 pub const EPINGLES: &str = "documents-epingles.txt";
 /// Les vignettes de cette liste (RECENTS-3), chacune nommée par [`nom_d_une_vignette`].

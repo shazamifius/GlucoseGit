@@ -28,6 +28,7 @@
 
 mod liberes;
 pub mod seconde;
+pub mod tour;
 
 pub use liberes::Liberes;
 

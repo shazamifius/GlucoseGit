@@ -35,6 +35,8 @@ pub type Mandataire = std::sync::Arc<winit::event_loop::EventLoopProxy<()>>;
 /// Ce que `main` donne à l'application, et rien d'autre.
 #[derive(Default)]
 pub struct Lancement {
+    /// Le tour de ce lancement, rendu dès que sa porte est ouverte (🐞 493).
+    pub tour: Option<crate::persist::reprise::tour::Tour>,
     /// Le dernier relevé de la charge, et combien d'images étaient rendues alors (CHARGE-1).
     pub charge: Option<(crate::plateforme::charge::Compteurs, u64)>,
     /// Le scénario minuté demandé par `GLUCOSE_SCENARIO`, s'il y en a un (fiche 86).

@@ -209,6 +209,8 @@ impl crate::app::GlucoseApp {
                 let _ = proxy.send_event(());
             }
         });
+        // Qui se lance maintenant trouvera quelqu'un qui répond (🐞 493).
+        self.lancement.tour = None;
         if !self.disque.attention.a_ete_demandee() {
             return;
         }

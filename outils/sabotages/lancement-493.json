@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "🐞 493 — le second n'attend plus",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/tour.rs",
+  "avant": "            if fichier.lock().is_ok() {\n",
+  "apres": "            if true {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_493"
+  ]
+ },
+ {
+  "nom": "🐞 493 — le tour ne se rend pas quand la porte s'ouvre",
+  "fichier": "crates/glucose-desktop/src/persist/attention.rs",
+  "avant": "        self.lancement.tour = None;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_493"
+  ]
+ },
+ {
+  "nom": "🐞 493 — un lancement figé retient les autres",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/tour.rs",
+  "avant": "        venu.recv_timeout(patience).ok()\n",
+  "apres": "        venu.recv_timeout(patience.max(Duration::from_secs(8))).ok()\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_493"
+  ]
+ }
+]

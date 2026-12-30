@@ -7,6 +7,7 @@ use crate::mise_a_jour::cycle;
 use crate::mise_a_jour::installation::{Ailleurs, Installation};
 #[cfg(not(target_os = "android"))]
 use crate::persist::reprise::seconde::{self, Lancement};
+use crate::persist::reprise::tour::Tour;
 use std::path::Path;
 use winit::event_loop::{ControlFlow, EventLoop};
 
@@ -26,6 +27,10 @@ pub fn lancer(
     // Avant toute fenêtre et toute écriture : un autre Glucose tient-il déjà ce qu'on ouvrirait ?
     // (🐞 205). Au téléphone, l'autre est le processus qui finit de mourir (LIBERE-1).
     #[cfg(not(target_os = "android"))]
+    let tour = Tour::prendre(dossier, crate::persist::attention::FIGEE);
+    #[cfg(target_os = "android")]
+    let tour = None;
+    #[cfg(not(target_os = "android"))]
     let document = match seconde::decider(dossier, document, crate::persist::attention::FIGEE) {
         Lancement::Ouvrir(document) => document,
         Lancement::RendreLaMain(tenu) => {
@@ -33,7 +38,7 @@ pub fn lancer(
             return Ok(());
         }
     };
-    ouvrir(event_loop, dossier, document)
+    ouvrir(event_loop, dossier, document, tour)
 }
 
 /// Ouvre l'application sur ce document et la fait tourner jusqu'à sa fermeture.
@@ -41,6 +46,7 @@ fn ouvrir(
     event_loop: EventLoop<()>,
     dossier: &Path,
     document: Option<std::path::PathBuf>,
+    tour: Option<Tour>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     event_loop.set_control_flow(ControlFlow::Wait);
     // Les photos HEIC, à toutes les portes des images (HEIC-2, fiche 161 § 6).
@@ -50,22 +56,13 @@ fn ouvrir(
     // Où se posent les installeurs d'une mise à jour, et ce qu'on y range (fiche 48).
     let installeurs = dossier.join("mises-a-jour");
     let mut app = GlucoseApp::new();
+    app.lancement.tour = tour;
     // Le dossier de l'utilisateur, et ce qui l'y attend : le dernier document, ou ce qu'un
     // plantage a laissé. Ici et non dans `new` : les épreuves créent des centaines
     // d'applications, et aucune ne doit écrire chez l'utilisateur ni rouvrir son travail.
     app.habiter(dossier);
     app.garder_les_lettres_dans_le_cache(dossier);
-    // Ce qu'une page livre et qui n'est pas une image va où un navigateur l'aurait mis
-    // (DEPOT-4). Pas dans `habiter`, que `new` ouvre sur un dossier temporaire : ce dossier-ci
-    // ne dérive pas de celui de l'application, et seul le vrai lancement le connaît.
-    app.depot.telechargements = crate::plateforme::telechargements::dossier();
-    app.depot.recues = crate::plateforme::telechargements::de_l_application();
-    // Le presse-papiers du système, pour l'application seule : les épreuves ont le leur.
-    crate::interactions::presse_papiers::prendre_celui_du_systeme();
-    // Le clavier du système, s'il y en a un à demander — sous Android (CLAVIER-1).
-    if let Some(clavier) = crate::plateforme::clavier::prendre() {
-        app.lancement.clavier.brancher(clavier);
-    }
+    brancher_le_systeme(&mut app);
     let precedente = ouvrir_la_boite_noire(&mut app, dossier);
     // Comment ce Glucose est installé : celui que rien n'a posé (`cargo run`, le code du jour
     // sous Nix) ne cherche aucune mise à jour ; une version publiée prise dans Nix la dit sans la poser. Après une session qui a mal fini, elle se
@@ -116,6 +113,21 @@ fn ouvrir(
     #[cfg(not(target_os = "android"))]
     event_loop.run_app(&mut app)?;
     Ok(())
+}
+
+/// **Ce que le système prête au vrai lancement**, et que les épreuves n'ont pas.
+fn brancher_le_systeme(app: &mut GlucoseApp) {
+    // Ce qu'une page livre et qui n'est pas une image va où un navigateur l'aurait mis
+    // (DEPOT-4). Pas dans `habiter`, que `new` ouvre sur un dossier temporaire : ce dossier-ci
+    // ne dérive pas de celui de l'application, et seul le vrai lancement le connaît.
+    app.depot.telechargements = crate::plateforme::telechargements::dossier();
+    app.depot.recues = crate::plateforme::telechargements::de_l_application();
+    // Le presse-papiers du système, pour l'application seule : les épreuves ont le leur.
+    crate::interactions::presse_papiers::prendre_celui_du_systeme();
+    // Le clavier du système, s'il y en a un à demander — sous Android (CLAVIER-1).
+    if let Some(clavier) = crate::plateforme::clavier::prendre() {
+        app.lancement.clavier.brancher(clavier);
+    }
 }
 
 /// **Le moteur qui a fait tomber la session d'avant est écarté** (MOTEUR-1), et Glucose le dit.
