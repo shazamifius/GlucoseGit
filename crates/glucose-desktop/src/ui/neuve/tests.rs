@@ -144,7 +144,8 @@ fn neuve_708_les_coins_ne_couvrent_rien() {
                 );
                 let onglets = layout_tabs(&store, &ui, &typo, ecran.0);
                 assert_eq!(onglets.is_empty(), etroite || combien == 1);
-                let bord = crate::ui::onglets::bord_du_temoin(&store, &ui, &typo, ecran.0);
+                let bout = crate::ui::onglets::bout(&store, &ui, &typo, ecran.0);
+                let bord = bout.bord_du_temoin(c.fin);
                 assert!(
                     bord <= c.fin && boite.2 <= bord + 0.01,
                     "{points:?} {synchro:?}"
@@ -210,7 +211,12 @@ fn neuve_708_les_coins_et_la_fenetre() {
         }
         let barre = crate::ui::bande::la_barre(ecran.0, &ui, &typo, 0);
         let onglets = layout_tabs(&store, &ui, &typo, ecran.0);
-        let zones = crate::ui::bande::les_zones((&ui, &typo), ecran.0, &barre, (&onglets, None));
+        let zones = crate::ui::bande::les_zones(
+            (&ui, &typo),
+            ecran.0,
+            &barre,
+            (&onglets, &Default::default()),
+        );
         assert_eq!(zones.bande, ui.header_height() as i32);
         for (x, _, w, _) in [c.nom.expect("le nom").1, c.partager] {
             let milieu = (x + w / 2.0) as i32;

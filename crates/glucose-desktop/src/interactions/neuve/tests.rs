@@ -324,11 +324,13 @@ fn neuve_708_un_clic_a_cote_ferme_le_panneau() {
 /// Étroite, la bande n'a pas la place de la mise à jour : elle est en tête du menu.
 #[test]
 fn neuve_708_etroite_la_mise_a_jour_est_dans_le_menu() {
-    use crate::ui::ligne_de_mise_a_jour::{boite, Ligne};
+    use crate::ui::ligne_de_mise_a_jour::Ligne;
     let mut app = allumee();
     app.ui.mise_a_jour = Some(Ligne::Injoignable(crate::mise_a_jour::cycle::Cause::Reseau));
-    let dans_la_bande =
-        |app: &GlucoseApp| boite(&app.ui, &app.renderer.typography, 700.0).is_some();
+    let dans_la_bande = |app: &GlucoseApp| {
+        let bout = crate::ui::onglets::bout(&app.store, &app.ui, &app.renderer.typography, ECRAN.0);
+        bout.ligne.is_some()
+    };
     assert!(dans_la_bande(&app));
     toucher(&mut app, NOM);
     assert!(menu(&app).iter().all(|e| e.0 != MenuAction::MiseAJour));

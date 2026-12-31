@@ -1,9 +1,9 @@
 [
  {
   "nom": "452 — la phrase exacte ne passe plus devant",
-  "fichier": "crates/glucose-core/src/recherche.rs",
-  "avant": "Reverse((t.d_un_trait, t.debuts))",
-  "apres": "Reverse(t.debuts)",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "Reverse((d_un_trait(place), debuts))",
+  "apres": "Reverse((d_un_trait(place) && false, debuts))",
   "cmd": [
    "cargo",
    "test",
