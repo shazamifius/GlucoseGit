@@ -3,7 +3,7 @@
 Usage : python outils/publication/notes.py <version> <fichier à écrire>
 
 Les défauts ne s'écrivent qu'à un endroit, la page `DEFAUTS-CONNUS.md`. Deux listes tenues à la main finiraient par se
-contredire : les notes en tirent donc les titres de ce qui peut perdre un texte ou le montrer, et mènent au reste.
+contredire : les notes y mènent donc, sans en recopier un seul. La page s'ouvre par dix gestes à faire avant d'installer.
 """
 import re
 import sys
@@ -13,6 +13,7 @@ RACINE = Path(__file__).resolve().parents[2]
 NOTES = RACINE / "outils/publication/notes.md"
 PAGE = RACINE / "DEFAUTS-CONNUS.md"
 PLACE = "{defauts}"
+AVANT = "Avant d'installer : dix gestes"
 GRAVE = "Ce qui peut perdre un texte, ou le montrer"
 # La page de cette version, pas celle du jour : un défaut réparé depuis n'y manque pas.
 ADRESSE = "https://github.com/shazamifius/GlucoseGit/blob/v{version}/DEFAUTS-CONNUS.md"
@@ -21,9 +22,14 @@ DEFAUT = re.compile(r"- \*\*(?P<titre>[^*]+[^*\s])\*\* .+ \*En attendant\* : .+"
 
 def defauts(page):
     """`{partie: [titres]}`. Un défaut sans titre, ou qui ne dit pas quoi faire en attendant, est refusé."""
-    parties = {}
+    parties, avant = {}, False
     for partie in re.split(r"(?m)^## ", page.split("\n---\n")[0])[1:]:
         nom, _, corps = partie.partition("\n")
+        if nom.strip() == AVANT and not parties:
+            if re.findall(r"(?m)^(\d+)\. \*\*", corps) != [str(k) for k in range(1, 11)]:
+                raise ValueError(f"« {AVANT} » n'en porte pas dix, numérotés")
+            avant = True
+            continue
         titres = parties.setdefault(nom.strip(), [])
         for brut in re.split(r"(?m)^(?=- )", corps)[1:]:
             defaut = " ".join(brut.split())
@@ -31,23 +37,18 @@ def defauts(page):
             if not lu:
                 raise ValueError(f"un défaut sans titre, ou sans « En attendant » : {defaut[:80]}")
             titres.append(lu["titre"])
-    if not parties.get(GRAVE) or next(iter(parties)) != GRAVE:
-        raise ValueError(f"la page ne commence pas par « {GRAVE} »")
+    if not avant or not parties.get(GRAVE) or next(iter(parties)) != GRAVE:
+        raise ValueError(f"la page ne commence pas par « {AVANT} », puis « {GRAVE} »")
     return parties
 
 
 def encore_connu(page):
-    """Ce que les notes disent des défauts."""
-    parties = defauts(page)
-    graves = parties.pop(GRAVE)
-    autres = sum(map(len, parties.values()))
-    return "\n".join([
-        "**Encore connu**, ce qui peut perdre un texte ou le montrer :",
-        "",
-        *(f"* {titre}" for titre in graves),
-        "",
-        f"Quand cela arrive, quoi faire en attendant, et {autres} autres points : [Défauts connus]({ADRESSE}).",
-    ])
+    """Ce que les notes disent des défauts : où ils sont, et combien."""
+    combien = sum(map(len, defauts(page).values()))
+    return (
+        f"**À lire avant de lui confier vos textes** : la page [Défauts connus]({ADRESSE}). Dix gestes d'abord, un par ligne ; "
+        f"puis les {combien} défauts que nous connaissons, et quoi faire en attendant."
+    )
 
 
 def probleme(notes, page):

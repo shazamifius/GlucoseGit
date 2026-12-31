@@ -6,6 +6,25 @@ un texte, ou le montrer à quelqu'un.**
 Cette page suit le code : un défaut en sort quand sa réparation y entre. Votre version peut être plus ancienne :
 ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/releases), mènent à la page de ce jour-là, depuis que cette page existe.
 
+## Avant d'installer : dix gestes
+
+1. **Mettez tous vos appareils à jour ensemble**, et fermez un document sur l'un avant de l'ouvrir sur l'autre.
+2. **Si Glucose affiche « pas enregistré », agissez avant de le fermer** : libérez de la place, ou enregistrez sous un autre nom.
+3. **Au téléphone, installez une version neuve par-dessus l'ancienne.** Désinstaller efface vos documents : avant, « Glucose », en
+   haut à gauche, puis « Garder mes documents hors de Glucose… ».
+4. **Pour donner un document, donnez un export** (`Ctrl+E`), ou copiez l'utile dans un document neuf (`Ctrl+N`) : le fichier
+   `.glucose` garde ce que vous avez effacé.
+5. **Dans un canevas partagé, n'ouvrez que ce que vous acceptez de donner pour de bon** : refermer un rideau n'efface pas ce que les
+   autres ont pu garder.
+6. **Ne donnez le code « écrire » qu'à des gens de confiance.** Le code « lire » suffit pour regarder.
+7. **Pas de nom privé pour un domaine** : son nom part chez ceux avec qui vous partagez.
+8. **Avec un lecteur d'écran, ou en arabe, hébreu, chinois, japonais et coréen**, prévoyez une autre application à côté :
+   un lecteur d'écran ne lit rien dans Glucose, et ces écritures ne s'y affichent pas. Vos textes, eux, restent entiers.
+9. **Sur un réseau d'entreprise qui inspecte le chiffrement**, lisez d'abord la page [Pour une institution](INSTITUTION.md).
+10. **Sur un Mac, gardez une copie de vos documents importants** : il y est peu éprouvé à la main.
+
+Chacun s'explique plus bas, avec le reste.
+
 ## Ce qui peut perdre un texte, ou le montrer
 
 - **Un document ouvert, qu'un autre programme remplace ou efface, n'a plus de fichier à lui.** Sous Linux et macOS :

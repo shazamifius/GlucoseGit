@@ -1,10 +1,15 @@
-"""Les défauts connus ne s'écrivent qu'à un endroit : la page publique, d'où les notes de version les tirent."""
+"""Les défauts connus ne s'écrivent qu'à un endroit : la page publique, où mènent les notes de version."""
 import re
 import unittest
 
 import notes as n
 
+GESTES = "\n".join(f"{k}. **Un geste.** Pourquoi." for k in range(1, 11))
 TEMOIN = f"""# Défauts connus
+
+## {n.AVANT}
+
+{GESTES}
 
 ## {n.GRAVE}
 
@@ -31,18 +36,23 @@ class LesDefautsConnus(unittest.TestCase):
     def test_les_notes_viennent_de_la_page(self):
         self.assertIsNone(n.probleme(self.notes, self.page))
         publie = n.composer(self.notes, self.page, "9.9.9-beta.1")
-        graves = n.defauts(self.page)[n.GRAVE]
-        self.assertEqual(re.findall(r"(?m)^\* (.+)$", publie.split("**Encore connu**")[1]), graves)
+        combien = len(re.findall(r"(?m)^- \*\*", self.page.split("\n---\n")[0]))
+        self.assertIn(f"les {combien} défauts", publie)
         self.assertIn("/blob/v9.9.9-beta.1/DEFAUTS-CONNUS.md", publie)
         self.assertNotRegex(publie, r"\{[a-z]+\}", "une place est restée vide")
 
-    def test_un_defaut_de_plus_dans_la_page_est_dans_les_notes(self):
+    def test_un_defaut_de_plus_dans_la_page_se_compte_sans_se_recopier(self):
         publie = n.composer(MODELE, TEMOIN, "1.0.0")
-        self.assertIn("\n* Un grave.\n", publie)
-        self.assertNotIn("Un bénin", publie)
-        self.assertIn("1 autres points", publie)
+        self.assertIn("les 2 défauts", publie)
+        self.assertNotIn("Un grave", publie)
         plus = TEMOIN.replace("## Ce qui gêne", "- **Un neuf.** Là. *En attendant* : attendez.\n\n## Ce qui gêne")
-        self.assertIn("\n* Un grave.\n* Un neuf.\n", n.composer(MODELE, plus, "1.0.0"))
+        self.assertIn("les 3 défauts", n.composer(MODELE, plus, "1.0.0"))
+
+    def test_dix_gestes_passent_devant(self):
+        neuf = TEMOIN.replace("10. **Un geste.** Pourquoi.\n", "")
+        sans = TEMOIN.replace(f"## {n.AVANT}\n\n{GESTES}\n\n", "")
+        for faux in (neuf, sans, sans.replace("\n---\n", f"\n## {n.AVANT}\n\n{GESTES}\n\n---\n")):
+            self.assertIn(n.AVANT, n.probleme(MODELE, faux) or "", faux)
 
     def test_une_seconde_liste_est_refusee(self):
         for faux in ("sans place", MODELE + "{defauts}", MODELE + "* Réparé. Encore connu : le reste.\n"):

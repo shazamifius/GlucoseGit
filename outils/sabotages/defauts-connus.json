@@ -48,10 +48,42 @@
   ]
  },
  {
-  "nom": "Seul le premier défaut grave arrive dans les notes",
+  "nom": "Les notes ne comptent que les défauts graves",
   "fichier": "outils/publication/notes.py",
-  "avant": "*(f\"* {titre}\" for titre in graves),",
-  "apres": "*(f\"* {titre}\" for titre in graves[:1]),",
+  "avant": "sum(map(len, defauts(page).values()))",
+  "apres": "len(defauts(page)[GRAVE])",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_notes.py"
+  ]
+ },
+ {
+  "nom": "La page s'ouvre sans ses dix gestes",
+  "fichier": "outils/publication/notes.py",
+  "avant": "if not avant or not parties.get(GRAVE)",
+  "apres": "if not parties.get(GRAVE)",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_notes.py"
+  ]
+ },
+ {
+  "nom": "Neuf gestes passent pour dix",
+  "fichier": "outils/publication/notes.py",
+  "avant": "!= [str(k) for k in range(1, 11)]",
+  "apres": "== []",
   "cmd": [
    "python3",
    "-m",
