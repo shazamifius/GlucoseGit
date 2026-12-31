@@ -218,10 +218,16 @@ fn emporte_14_ce_que_les_deux_ont_supprime_revient_a_qui_se_reprend() {
 
 /// Tout ce que chaque tableau porte, un nœud par ligne. Sans l'ordre de la pile : de deux nœuds posés au même instant, rien ne dit
 /// lequel est dessus, sinon que c'est le même chez les deux ([`jouer`] le vérifie).
+/// Sans les versions posées à côté (🐞 566) : un texte récrit des deux côtés, supprimé puis rendu au même moment, n'en a pas toujours
+/// une (fiche 722 § 4). Celle qui en a une est dans `recouvert_566_l_onglet_rendu_recoit_la_version_de_l_autre`.
 fn contenus(s: &Store) -> Vec<String> {
     let mut tout = Vec::new();
     for b in &s.project.boards {
-        tout.extend(b.annotations.iter().map(|x| format!("{} {x:?}", b.id)));
+        let siens = b
+            .annotations
+            .iter()
+            .filter(|x| !x.id().starts_with("cote-"));
+        tout.extend(siens.map(|x| format!("{} {x:?}", b.id)));
         tout.extend(b.panels.iter().map(|x| format!("{} {x:?}", b.id)));
         tout.extend(b.storyboards.iter().map(|x| format!("{} {x:?}", b.id)));
         tout.extend(b.folders.iter().map(|x| format!("{} {x:?}", b.id)));

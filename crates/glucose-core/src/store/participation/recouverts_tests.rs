@@ -199,3 +199,31 @@ fn recouvert_566_ctrl_z_ne_retire_que_la_copie() {
     se_parler(&mut salle, &mut [&mut alice, &mut bob]);
     assert_eq!(a_l_ecran(&bob).1.len(), 1, "rétablie");
 }
+
+/// **L'onglet supprimé avant que ma lettre revienne** : la version de l'autre l'attend, et s'y pose quand je le rends.
+#[test]
+fn recouvert_566_l_onglet_rendu_recoit_la_version_de_l_autre() {
+    let (mut salle, mut alice, mut bob) = un_texte();
+    let b = alice.add_board("deux");
+    alice.add_annotation(&b, Annotation::text("u", 0.0, 0.0, "avant"));
+    se_parler(&mut salle, &mut [&mut alice, &mut bob]);
+    let recrire = |s: &mut Store, mots: &str| {
+        s.ecrire_le_texte(&b, "u", mots);
+        s.partager_les_gestes();
+    };
+    recrire(&mut bob, "Bob");
+    recrire(&mut alice, "Alice");
+    salle.poster(&mut alice);
+    assert!(bob.try_remove_board(&b).is_ok());
+    salle.poster(&mut bob);
+    salle.livrer(&mut bob);
+    assert!(bob.board(&b).is_none());
+    assert!(bob.undo());
+    se_parler(&mut salle, &mut [&mut alice, &mut bob]);
+    let rendu = alice.board(&b).expect("il est rendu");
+    let mut dits: Vec<_> = (rendu.annotations.iter())
+        .filter_map(Annotation::own_text)
+        .collect();
+    dits.sort_unstable();
+    assert_eq!(dits, ["Alice", "Bob"]);
+}
