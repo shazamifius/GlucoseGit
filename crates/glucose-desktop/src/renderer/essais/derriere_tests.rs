@@ -102,24 +102,34 @@ fn essais_723_a_l_ecran_la_lueur_du_voisin_baisse() {
 /// force, moins de la moitié de sa clarté (la pellicule n'est pas proportionnelle).
 #[test]
 fn essais_723_une_trace_passe_sous_un_titre_et_y_palit() {
+    // Une trace à cheval sur le bord couvre toutes les lettres.
+    la_trace_reste_dessous(("Ce qui t'attend", 120.0), (392.0, 40.0), 396);
+    // Un titre qui monte à 54, une trace à 26 du bord : elle ne tient qu'à lui. Court : plus long que sa membrane, il rapetisserait.
+    la_trace_reste_dessous(("Nuit", 2304.0), (334.0, 60.0), 344);
+}
+
+/// Une membrane de ce titre et de cette hauteur ; la même trace près d'elle et seule ; et la ligne où l'on mesure.
+fn la_trace_reste_dessous(
+    (titre, hauteur): (&str, f64),
+    (haut, epaisseur): (f64, f64),
+    ligne: u32,
+) {
     let mut app = tableau();
     let ici = app.store.project.active_board_id.clone();
-    let mut membrane = Annotation::membrane("M", 100.0, 420.0, 300.0, 1024.0);
+    let mut membrane = Annotation::membrane("M", 100.0, 420.0, 300.0, hauteur);
     if let Annotation::Membrane { text, .. } = &mut membrane {
-        *text = Some("Ce qui t'attend".into());
+        *text = Some(titre.into());
     }
     app.store.add_annotation(&ici, membrane);
     app.store.clear_selection();
-    let trace = |left: f64, top: f64| Trace {
+    let trace = |left: f64| Trace {
         tableau: ici.clone(),
-        boite: glucose_core::geometry::Rect::new(left, top, 160.0, 40.0),
+        boite: glucose_core::geometry::Rect::new(left, haut, 160.0, epaisseur),
         force: 1.0,
         flou: 6.0,
     };
     let feuille = Essais::default().basculer(Essai::Feuille);
-    // Quatre fois plus grande qu'une neuve : son titre monte à 36 au-dessus du bord. L'une touche ses lettres, à 24 du bord ;
-    // l'autre est seule.
-    let traces = [trace(100.0, 356.0), trace(600.0, 356.0)];
+    let traces = [trace(100.0), trace(600.0)];
     let sans = les_deux_voies(&mut app, feuille, &[]);
     let avec = les_deux_voies(&mut app, feuille, &traces);
     assert_eq!(sans.len(), avec.len());
@@ -135,7 +145,7 @@ fn essais_723_une_trace_passe_sous_un_titre_et_y_palit() {
         assert!(encre > 20, "le titre s'écrit : {encre}");
         assert_eq!(change, 0, "rien ne couvre ses lettres");
         let ajoute = |zone| clarte(avec, zone) - clarte(sans, zone);
-        let (dessous, seule) = (ajoute((220, 366, 30, 14)), ajoute((720, 366, 30, 14)));
+        let (dessous, seule) = (ajoute((220, ligne, 30, 14)), ajoute((720, ligne, 30, 14)));
         assert!(seule > 60.0, "pleine dans le vide : {seule}");
         assert!(dessous < 0.6 * seule, "{dessous} sous lui, {seule} seule");
     }
