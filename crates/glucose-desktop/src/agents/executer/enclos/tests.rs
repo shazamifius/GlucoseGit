@@ -263,7 +263,7 @@ pub(crate) fn arguments(h: &mut Hasard, nom: &str) -> Json {
 fn appeler(app: &mut GlucoseApp, nom: &str, a: &Json) -> String {
     let main = std::mem::replace(&mut app.store.journal.main, Main::Agent("Meta".into()));
     let issue = match nom {
-        "glucose_voir" => (app.photo_d_un_enclos(&acces(), a)).map(|((id, _), cote)| {
+        "glucose_voir" => (app.photo_d_un_enclos(&acces(), a)).map(|((id, ..), cote)| {
             let cote = Json::from(cote.map(|c| c.to_string()));
             Json::objet([("id", Json::texte(id)), ("cote", cote)])
         }),
@@ -385,7 +385,10 @@ fn enclos_1_une_photo_se_voit_par_son_nom() {
     app.store.add_image(T, cachee);
     let voir = |id: &str| app.photo_d_un_enclos(&acces(), &Json::objet([("id", Json::from(id))]));
     let adresse = format!("/home/{SECRET}/p.png");
-    assert_eq!(voir("p"), Ok((("p".into(), adresse), None)));
+    assert_eq!(
+        voir("p"),
+        Ok((("p".into(), adresse, Default::default()), None))
+    );
     assert_eq!(voir("q"), Err("« q » n'est pas une photo ici".into()));
     assert_eq!(voir("zut"), Err("« zut » n'est pas une photo ici".into()));
 }

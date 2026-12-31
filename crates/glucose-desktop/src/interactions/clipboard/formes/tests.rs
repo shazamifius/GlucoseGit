@@ -360,3 +360,39 @@ fn origine_561_un_texte_colle_ailleurs_garde_sa_marque() {
     assert!(app.fermer_le_document());
     juger(&rouvrir(&d, &chemin), "allégé");
 }
+
+/// 🐞 533 — **une copie ne donne aux autres applications que ce que le cadre montre** ; Glucose, lui, recolle la photo
+/// entière, son cadre avec. Une photo posée sous deux cadres part en deux images.
+#[test]
+fn cadre_533_une_copie_ne_porte_que_ce_que_le_cadre_montre() {
+    use crate::persist::photo_cadree::tests::{a_cacher, en, recadree, rien_de_cache};
+    let d = dossier("formes-cadre");
+    let mut app = application(&d);
+    let chemin = d.join("ma photo.png");
+    let entiere = en(&a_cacher(), image::ImageFormat::Png);
+    std::fs::write(&chemin, &entiere).expect("écrit");
+    let mut lot = lot_de(&mut app, &[chemin.clone(), chemin]);
+    let cadre = recadree().crop;
+    // Deux fois la même, l'une recadrée, l'autre non.
+    lot.boards[0].images[0].crop = cadre;
+    let formes = rassembler(&lot, &app.disque.objets, &[], (None, true));
+    assert_eq!(formes.fichiers.len(), 2, "deux cadres, deux images");
+    assert_eq!(rien_de_cache(&formes.fichiers[0].octets), (40, 40));
+    assert_eq!(formes.fichiers[1].octets.as_slice(), entiere.as_slice());
+    // La même sous un seul cadre : une image, en fichier comme au presse-papiers.
+    lot.boards[0].images[1].crop = cadre;
+    let formes = rassembler(&lot, &app.disque.objets, &[], (None, true));
+    assert_eq!(formes.fichiers.len(), 1);
+    let seule = formes.image.as_ref().expect("l'image seule");
+    assert_eq!(rien_de_cache(&seule.png), (40, 40));
+    assert_eq!((seule.largeur, seule.hauteur), (40, 40));
+    let relu = glucose_core::persist::decode(&formes.lot).expect("le lot se relit");
+    let gardee = relu.project.toutes_les_images().next().expect("la photo");
+    assert_eq!(gardee.crop, cadre);
+    let cle = gardee.src.as_deref().expect("sa clé");
+    assert_eq!(
+        relu.assets.get(cle).map(|o| o.to_vec()),
+        Some(entiere),
+        "Glucose garde tout"
+    );
+}

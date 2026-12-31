@@ -100,3 +100,6 @@ fn animation(cadre: Recadrage, octets: &[u8]) -> Option<(Vec<u8>, Part)> {
         (images > 0).then_some((sortie, part(texels, taille, 1)))
     })
 }
+
+#[cfg(test)]
+pub(crate) mod tests;

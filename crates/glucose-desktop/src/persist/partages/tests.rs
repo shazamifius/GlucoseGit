@@ -140,3 +140,27 @@ fn test_partage_2_le_dossier_ne_garde_que_le_dernier_et_seul_lui_s_offre() {
     app.offrir_si_partage(&second);
     assert_eq!(offerts(&o).len(), 1);
 }
+
+/// 🐞 533 — **une image recadrée s'enregistre comme on la voit** : la seule porte sans sélecteur est celle du téléphone,
+/// et c'est la même que le bureau.
+#[test]
+fn cadre_533_une_image_recadree_s_enregistre_comme_on_la_voit() {
+    use crate::persist::photo_cadree::tests::{a_cacher, en, recadree, rien_de_cache};
+    let d = Dossier::nouveau("partage-cadre");
+    let mut app = application(&d);
+    app.save_to(d.join("doc.glucose"));
+    let photo = d.join("photo.png");
+    std::fs::write(&photo, en(&a_cacher(), image::ImageFormat::Png)).expect("écrite");
+    let b = app.store.project.active_board_id.clone();
+    app.place_image_file(&b, &photo, (0.0, 0.0)).expect("posée");
+    let id = app.store.selected_image_ids[0].clone();
+    app.store
+        .update_image(&b, &id, |i| i.crop = recadree().crop);
+    image_suivante(&mut app);
+    let o = feuille();
+    app.enregistrer_l_image_sous();
+    let recus = offerts(&o);
+    assert_eq!(recus.len(), 1, "l'image s'offre : {recus:?}");
+    let ecrite = std::fs::read(&recus[0].0).expect("relue");
+    assert_eq!(rien_de_cache(&ecrite), (40, 40));
+}

@@ -1,0 +1,182 @@
+[
+ {
+  "nom": "CADRE 533 — l'export porte la photo entière",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
+  "avant": "let (lus, part) = telle_qu_on_la_voit(img, lus)?;",
+  "apres": "let (_, part) = telle_qu_on_la_voit(img, lus.clone())?;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "--command",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_533"
+  ]
+ },
+ {
+  "nom": "CADRE 533 — la part se pose au coin de la photo entière",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image/svg.rs",
+  "avant": "(x + long(l, px), y + long(h, py), long(l, pl), long(h, ph))",
+  "apres": "(x + 0.0 * long(l, px), y + long(h, py), long(l, pl), long(h, ph))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "--command",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_533"
+  ]
+ },
+ {
+  "nom": "CADRE 533 — une copie porte la photo entière",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/formes.rs",
+  "avant": "        false => telle_qu_on_la_voit(img, octets.to_vec()).map(|(o, _)| Arc::new(o)),",
+  "apres": "        false => telle_qu_on_la_voit(img, octets.to_vec()).map(|_| octets),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "--command",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_533"
+  ]
+ },
+ {
+  "nom": "CADRE 533 — deux cadres d'une photo n'en font qu'une",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/formes.rs",
+  "avant": "[g, h, d, b].map(f64::to_bits)",
+  "apres": "[g, h, d, b].map(|m| m.to_bits() & 0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "--command",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_533"
+  ]
+ },
+ {
+  "nom": "CADRE 533 — l'image enregistrée est entière",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/menu_image.rs",
+  "avant": "let Some((octets, _)) = telle_qu_on_la_voit(&image, octets) else {",
+  "apres": "let Some((octets, _)) = telle_qu_on_la_voit(&image, octets.clone()).map(|(_, p)| (octets, p)) else {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "--command",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_533"
+  ]
+ },
+ {
+  "nom": "CADRE 533 — une IA voit la photo entière",
+  "fichier": "crates/glucose-desktop/src/agents/voir.rs",
+  "avant": "    let source = if cadre.est_entier() {",
+  "apres": "    let source = if cadre.est_entier() || l > 0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "--command",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_533"
+  ]
+ },
+ {
+  "nom": "CADRE 533 — une animation perd ses images",
+  "fichier": "crates/glucose-desktop/src/persist/photo_cadree.rs",
+  "avant": "if octets.starts_with(b\"GIF8\") {",
+  "apres": "if octets.starts_with(b\"GIF0\") {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "--command",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_533"
+  ]
+ },
+ {
+  "nom": "CADRE 533 — ce qui ne se décode pas sort entier",
+  "fichier": "crates/glucose-desktop/src/persist/photo_cadree.rs",
+  "avant": "    let photo = decoder_les_octets(&octets, admission::de_la_machine()).ok()?;",
+  "apres": "    let Ok(photo) = decoder_les_octets(&octets, admission::de_la_machine()) else {\n        return Some((octets, TOUTE));\n    };",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "--command",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_533"
+  ]
+ },
+ {
+  "nom": "CADRE 533 — un pixel de trop à gauche",
+  "fichier": "crates/glucose-desktop/src/persist/photo_cadree.rs",
+  "avant": "IntRect::from_ltrb(g, h, d + 1, b + 1)",
+  "apres": "IntRect::from_ltrb((g - 1).max(0), h, d + 1, b + 1)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "--command",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_533"
+  ]
+ }
+]

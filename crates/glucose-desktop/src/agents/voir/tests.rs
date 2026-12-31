@@ -228,3 +228,21 @@ fn mcp_voir_un_agent_voit_la_photo_par_la_porte() {
     let ligne = recue.recv_timeout(Duration::from_secs(5)).expect("répondu");
     assert!(ligne.contains(r#""isError":true"#) && ligne.contains("pas une photo"));
 }
+
+/// 🐞 533 — **une IA voit ce que le cadre montre**, à sa taille, et l'apprend ; de la photo entière, rien.
+#[test]
+fn cadre_533_une_ia_voit_ce_que_le_cadre_montre() {
+    // Rouge à gauche, bleue à droite : le cadre ne garde que du bleu.
+    let objets = objets_avec("collee:grande", deux_moities((3000, 2000)));
+    let cadre = Recadrage::depuis_les_marges(0.55, 0.1, 0.05, 0.4);
+    let (dit, octets, _) = image_pour_une_ia(("collee:grande", cadre), &objets, None).expect("vue");
+    let lue = image::load_from_memory(&octets).expect("lisible").to_rgb8();
+    assert!(lue.pixels().all(|p| p[2] > p[0]), "du rouge est sorti");
+    assert_eq!(lue.dimensions(), taille_pour((1200, 1000), None));
+    assert!(dit
+        .get("native")
+        .is_some_and(|v| v.ecrire() == "[1200,1000]"));
+    assert!(dit.get("recadree").is_some());
+    let entiere = image_pour_une_ia(("collee:grande", Recadrage::ENTIER), &objets, Some(300));
+    assert!(entiere.expect("vue").0.get("recadree").is_none());
+}

@@ -347,3 +347,60 @@ fn discret_323_l_export_ne_dit_que_l_image() {
     photo_discrete::retenir(&app.lancement.reglages, true).unwrap();
     assert!(porte(&app, &entiere));
 }
+
+/// 🐞 533 — **un export ne porte que ce que le cadre montre** : aucun pixel caché dans ses octets, à 100 % comme aux
+/// originaux ; et il se superpose toujours au canevas.
+#[test]
+fn cadre_533_l_export_ne_porte_que_ce_que_le_cadre_montre() {
+    use crate::persist::export::svg::Photos;
+    use crate::persist::objets::Source;
+    use crate::persist::photo_cadree::tests::{a_cacher, en, recadree, rien_de_cache};
+    let mut app = GlucoseApp::new();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+        b.images.clear();
+    }
+    let octets = std::sync::Arc::new(en(&a_cacher(), image::ImageFormat::Png));
+    app.disque.objets.poser("photo", Source::Memoire(octets));
+    let board = app.store.project.active_board_id.clone();
+    let mut img = recadree();
+    (img.src, img.pixels_nets) = (Some("photo".into()), true);
+    (img.width, img.height) = (320.0, 320.0);
+    app.store.add_image(&board, img);
+    app.store.clear_selection();
+    for photos in [Photos::Originaux, Photos::ACent] {
+        // Montrée plus petite que ses pixels, « à 100 % » la réduit aussi.
+        let cote = if photos == Photos::ACent { 20.0 } else { 320.0 };
+        app.store
+            .update_image(&board, "p", |i| (i.width, i.height) = (cote, cote));
+        let svg = app.rendre_le_svg(photos).expect("un SVG");
+        let mut portees = 0;
+        for apres in svg.split(";base64,").skip(1) {
+            let base64 = apres.split('"').next().expect("fermé");
+            rien_de_cache(&glucose_core::encodage::base64(base64).expect("du base64"));
+            portees += 1;
+        }
+        assert_eq!(portees, 1, "la photo y est");
+    }
+    // Un damier de dix pixels, un bord du cadre au milieu d'un pixel : le moindre glissement se voit.
+    let damier = image::RgbaImage::from_fn(10, 10, |x, y| {
+        image::Rgba(if (x + y) % 2 == 0 {
+            [240, 240, 240, 255]
+        } else {
+            [30, 30, 30, 255]
+        })
+    });
+    let octets = std::sync::Arc::new(en(&damier, image::ImageFormat::Png));
+    app.disque.objets.poser("damier", Source::Memoire(octets));
+    app.store.update_image(&board, "p", |i| {
+        i.src = Some("damier".into());
+        (i.width, i.height) = (320.0, 320.0);
+        (i.original_width, i.original_height) = (10.0, 10.0);
+        i.crop = glucose_core::types::Recadrage::depuis_les_marges(0.34, 0.22, 0.13, 0.0);
+    });
+    let (canevas, lu) = les_deux_images(&app);
+    let (f, t) = (forme(&canevas, &lu), teinte(&canevas, &lu));
+    // Un pixel d'écart sur un bord, l'arrondi du dessin (mesuré : 217 contre 218, là où le calcul dit 217,4) ; deux, non.
+    let un_bord = (240.0 - 30.0) / 16.0;
+    assert!(f < 1.0 && t <= un_bord, "la forme {f:.1}, la teinte {t:.1}");
+}
