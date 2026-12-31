@@ -124,7 +124,7 @@ fn lumiere_675_de_loin_on_voit_qui_a_ecrit() {
     let (lumiere, avec) = rendre(&store, true);
     assert!(lumiere.parole > 0.999 && lignes(&lumiere) >= 4);
     let (Some(sans), Some(avec)) = (sans, avec) else {
-        return;
+        return crate::present::banc_gpu::sans_carte();
     };
     // Juste sous les mots de l'un, puis de l'autre : quatre ou cinq lignes de 3,9 pixels, sous une marge de trois.
     let y = 250 + 3 + 5 * 4 + 6;

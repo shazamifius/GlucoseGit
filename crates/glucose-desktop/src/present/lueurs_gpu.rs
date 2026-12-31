@@ -472,19 +472,10 @@ impl Lueurs {
             portee: 0.0,
         });
         let [g, h, d, b] = lampe.carte;
-        let cadre: Vec<u8> = [
-            ecran.0,
-            ecran.1,
-            self.eteinte,
-            lampe.portee,
-            g,
-            h,
-            d,
-            b,
-        ]
-        .iter()
-        .flat_map(|v| v.to_le_bytes())
-        .collect();
+        let cadre: Vec<u8> = [ecran.0, ecran.1, self.eteinte, lampe.portee, g, h, d, b]
+            .iter()
+            .flat_map(|v| v.to_le_bytes())
+            .collect();
         file.write_buffer(&self.ecran, 0, &cadre);
     }
 

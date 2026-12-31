@@ -470,10 +470,20 @@ fn test_halo_pass_stays_within_budget_for_a_dense_board() {
     // Frame de chauffe ; chaque texte sûr, pour que chaque lueur se peigne.
     let trousse = Trousse::sure_de(&store);
     let kit = trousse.kit();
-    draw_halos(&mut pixmap.as_mut(), (&store, kit), (pass, &[], None), (None, None));
+    draw_halos(
+        &mut pixmap.as_mut(),
+        (&store, kit),
+        (pass, &[], None),
+        (None, None),
+    );
 
     let started = std::time::Instant::now();
-    draw_halos(&mut pixmap.as_mut(), (&store, kit), (pass, &[], None), (None, None));
+    draw_halos(
+        &mut pixmap.as_mut(),
+        (&store, kit),
+        (pass, &[], None),
+        (None, None),
+    );
     let elapsed = started.elapsed().as_millis();
 
     assert!(

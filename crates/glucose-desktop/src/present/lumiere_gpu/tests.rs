@@ -104,7 +104,7 @@ fn lumiere_675_un_ecran_dense_montre_la_meme() {
     let simple = eclairer(TAILLE, &une_ligne(boite, 0.12, 1.0));
     let double = eclairer((800, 600), &une_ligne(boite.map(|v| v * 2.0), 0.12, 2.0));
     let (Some(simple), Some(double)) = (simple, double) else {
-        return;
+        return crate::present::banc_gpu::sans_carte();
     };
     for (x, y) in [(200, 150), (100, 150), (290, 210), (60, 60)] {
         let a = simple.pixel(x, y).expect("dans l'écran").red();

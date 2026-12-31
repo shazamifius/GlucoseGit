@@ -6,7 +6,7 @@
 //! ```
 //!
 //! `vues.txt`, une vue par ligne : `nom largeur hauteur densité x y échelle choisi`, où `(x, y)` est le milieu de l'écran dans le
-//! tableau, et `choisi` un nœud, ou `-`. La fenêtre des essais elle-même se peint à la taille de chaque première vue. Un neuvième mot, `fenetre+poudre`, ne montre que cet essai, avec ce grain ; `nu` met les textes à nu, `loin` y ajoute la lumière de loin, `mot:ranger` allume les textes qui portent ce mot, `neuve` met l'interface neuve, `sans-poignees` retire la couche du dessus. Une ligne `couleur <nœud> <#rrvvbb>` colore un texte de la copie, en mémoire seulement.
+//! tableau, et `choisi` un nœud, ou `-`. La fenêtre des essais elle-même se peint à la taille de chaque première vue. Un neuvième mot, `fenetre+poudre`, ne montre que cet essai, avec ce grain ; `nu` met les textes à nu, `loin` y ajoute la lumière de loin, `mot:ranger` allume les textes qui portent ce mot, `neuve` met l'interface neuve, `sans-poignees` retire le cadre de ce qui est choisi, et la couche du dessus. Une ligne `couleur <nœud> <#rrvvbb>` colore un texte de la copie, en mémoire seulement.
 
 use glucose_core::persist::histoire;
 use glucose_core::store::Store;
@@ -15,7 +15,7 @@ use glucose_desktop::bench;
 use glucose_desktop::essais::trace::Trace;
 use glucose_desktop::essais::{Essai, Essais};
 use glucose_desktop::params::{Pointer, SceneOverlay};
-use glucose_desktop::present::{banc_gpu, essais_gpu::EssaisGpu};
+use glucose_desktop::present::{banc_gpu, essais_gpu::EssaisGpu, formes_gpu::Tranche};
 use glucose_desktop::renderer::{Confie, Regard, Renderer};
 use glucose_desktop::ui::neuve::Neuve;
 use glucose_desktop::ui::UiState;
@@ -113,6 +113,12 @@ fn la_fenetre(store: &Store, v: &Vue<'_>, dossier: &str) {
     let png = bench::capture_with(store, v.taille.0, v.taille.1, |ui| {
         ui.scale_factor = v.densite;
         ui.question = question;
+        // Au téléphone, dans l'interface neuve : la feuille qui monte du bas.
+        if v.densite > 2.0 {
+            ui.neuve.insert(Neuve::default()).etroite = true;
+            let bande = ui.header_height();
+            (ui.question.iter_mut()).for_each(|(q, _)| q.feuille = Some(bande));
+        }
     });
     std::fs::write(format!("{dossier}/{}-la-fenetre.png", v.nom), png).expect("l'image s'écrit");
 }
@@ -178,11 +184,13 @@ fn montrer(
             &[]
         };
         let debut = Instant::now();
-        let (confie, dessous, mut dessus) =
+        let (mut confie, dessous, mut dessus) =
             confier(store, (renderer, ui), v.taille, (essais, montrees));
         let preparer = debut.elapsed().as_secs_f64() * 1e3;
         if v.sans_poignees {
             dessus.fill(tiny_skia::Color::TRANSPARENT);
+            // La carte graphique dessine le cadre et ses poignées.
+            (confie.formes.suites).retain(|s| s.tranche != Tranche::Choix);
         }
         let Some((peripherique, file)) = banc_gpu::carte() else {
             return eprintln!("aucune carte graphique");

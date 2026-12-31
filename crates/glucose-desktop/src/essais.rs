@@ -52,7 +52,10 @@ impl Essai {
     /// Le mot, et la phrase qui dit ce qu'on verra.
     pub fn dit(self) -> (&'static str, &'static str) {
         match self {
-            Self::Fenetre => ("Fenêtre allumée", "Choisis un texte : il s'éclaire par derrière."),
+            Self::Fenetre => (
+                "Fenêtre allumée",
+                "Choisis un texte : il s'éclaire par derrière.",
+            ),
             Self::Franche => ("Couleur franche", "Une couleur choisie se voit vraiment."),
             Self::Lampe => ("Lampe", "Un texte coloré éclaire ses voisins."),
             Self::Feuille => (

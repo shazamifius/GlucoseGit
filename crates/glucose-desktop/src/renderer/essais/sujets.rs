@@ -125,6 +125,6 @@ pub(crate) fn un_texte_a_des_couleurs(
     dites: (&DomainTints, &SensDesTextes),
 ) -> bool {
     let sujets = Sujets::de(board, dites);
-    let texte = |a: &&Annotation| matches!(a, Annotation::Text { .. });
-    (board.annotations.iter().filter(texte)).any(|a| sujets.autour(a).is_some())
+    let texte = |a: &Annotation| matches!(a, Annotation::Text { .. });
+    (board.annotations_avec_rang()).any(|(_, a)| texte(a) && sujets.autour(a).is_some())
 }

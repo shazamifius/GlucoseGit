@@ -12,7 +12,8 @@ impl GlucoseApp {
         let r = &self.renderer;
         match essai {
             Essai::Franche | Essai::Lampe => {
-                let choisie = tableau.annotations.iter().any(a_une_couleur_choisie);
+                let choisie =
+                    (tableau.annotations_avec_rang()).any(|(_, a)| a_une_couleur_choisie(a));
                 (!choisie).then_some("Choisis d'abord une couleur à un texte.")
             }
             Essai::Couleurs => {

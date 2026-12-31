@@ -64,7 +64,7 @@
 //! force viennent de l'avis de l'IA sur son texte, décidé hors des images (PARENTE-2,
 //! [`super::sens`]) : elles se lisent, elles ne se calculent pas ici.
 
-use super::essais::lampe::Lampe;
+use super::essais::{lampe::Lampe, Zone};
 use super::scale::WorldScale;
 use crate::params::ViewPass;
 
@@ -461,7 +461,7 @@ pub(crate) fn draw_halos(
     pixmap: &mut PixmapMut,
     (store, kit): (&Store, PaintKit<'_>),
     (pass, designees, edition): (ViewPass<'_>, &[(String, f32)], Option<&TextEditSession>),
-    (zone, lampe): (Option<(f32, f32, f32, f32)>, Option<Lampe>),
+    (zone, lampe): (Option<Zone>, Option<Lampe>),
 ) {
     let header_h = pass.header_h;
     let vp = &pass.vp;

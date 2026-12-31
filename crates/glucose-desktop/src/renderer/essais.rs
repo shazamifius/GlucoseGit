@@ -27,7 +27,7 @@ use glucose_core::types::Annotation;
 use tiny_skia::PixmapMut;
 
 /// Ce qu'on repeint de l'écran : gauche, haut, largeur, hauteur.
-type Zone = (f32, f32, f32, f32);
+pub(super) type Zone = (f32, f32, f32, f32);
 
 /// Ce qu'une lumière occupe pour la carte graphique, en quatuors.
 pub(crate) const VECTEURS: usize = 18;
