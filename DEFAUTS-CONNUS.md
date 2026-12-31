@@ -12,8 +12,8 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 2. **Si Glucose affiche « pas enregistré », agissez avant de le fermer** : libérez de la place, ou enregistrez sous un autre nom.
 3. **Au téléphone, installez une version neuve par-dessus l'ancienne.** Désinstaller efface vos documents : avant, « Glucose », en
    haut à gauche, puis « Garder mes documents hors de Glucose… ».
-4. **Pour donner un document, donnez un export** (`Ctrl+E`), ou copiez l'utile dans un document neuf (`Ctrl+N`) : le fichier
-   `.glucose` garde ce que vous avez effacé.
+4. **Pour donner un document, donnez une image** (`Ctrl+E`, un nom en `.png`), ou copiez l'utile dans un document neuf
+   (`Ctrl+N`) : le fichier `.glucose` garde ce que vous avez effacé.
 5. **Dans un canevas partagé, n'ouvrez que ce que vous acceptez de donner pour de bon** : refermer un rideau n'efface pas ce que les
    autres ont pu garder.
 6. **Ne donnez le code « écrire » qu'à des gens de confiance.** Le code « lire » suffit pour regarder.
@@ -61,7 +61,8 @@ Chacun s'explique plus bas, avec le reste.
   *En attendant* : mettez à jour tous les appareils du partage.
 - **Un texte effacé reste dans le fichier.** L'histoire du document le garde, pour `Ctrl+Z` et la Time Machine. Qui
   reçoit votre fichier `.glucose` peut donc relire ce que vous aviez effacé.
-  *En attendant* : donnez un export (`Ctrl+E`), ou copiez ce que vous voulez donner dans un document neuf (`Ctrl+N`).
+  *En attendant* : donnez une image (`Ctrl+E`, un nom en `.png`), ou copiez ce que vous voulez donner dans un document neuf
+  (`Ctrl+N`).
 - **Le nom de vos domaines part chez ceux avec qui vous partagez un canevas.** Même celui d'un domaine créé derrière
   votre rideau personnel, le côté d'une membrane que vous seul voyez. Et un domaine que deux de vos documents ont en
   commun, renommé dans l'un, prend ce nom dans l'autre, partagé ou non. Vos textes, eux, restent derrière le rideau.
@@ -96,10 +97,6 @@ Chacun s'explique plus bas, avec le reste.
 - **Revenir dans un canevas partagé fige l'image un moment.** Un instant d'habitude ; plus de dix secondes sur un appareil lent,
   après un mois très chargé. Glucose le dit. Fermé pendant ce temps, il ne perd rien : il recommence à l'ouverture suivante.
   *En attendant* : laissez-le finir.
-- **Un fichier abîmé sur un appareil peut retirer un bloc chez les autres.** Si un défaut fait disparaître un bloc du document
-  d'un seul appareil, ce bloc disparaît aussi chez les autres quand cet appareil revient dans le canevas partagé. Vu dans nos
-  essais, jamais ailleurs à notre connaissance. La réparation est écrite et arrive.
-  *En attendant* : le bloc se retrouve dans la Time Machine de ceux chez qui il était (`Ctrl+H`).
 - **Une très grande photo peut s'afficher moins nette.** Quand la mémoire de l'appareil ne la tient pas en entier, Glucose la
   montre en plus petit ; un WebP ou un JPEG « progressif » géant peut ne pas s'afficher du tout, et son cadre le dit.
   *En attendant* : rien n'est perdu, le document la garde entière. Fermez d'autres applications, ou ouvrez-le sur un
@@ -140,7 +137,8 @@ Chacun s'explique plus bas, avec le reste.
   seulement ; son texte et sa position sont gardés.
   *En attendant* : refaites ce geste une fois relié.
 - **Un lecteur d'écran ne lit rien de Glucose.** Une personne aveugle ne peut pas s'en servir.
-  *En attendant* : l'export en Markdown (`Ctrl+E`, un nom en `.md`) donne les textes d'un tableau à un lecteur d'écran.
+  *En attendant* : l'export en Markdown (`Ctrl+E`, un nom en `.md`) lui donne les textes des cartes et des post-it, pas le reste
+  du tableau.
 - **L'arabe, l'hébreu, le chinois, le japonais et le coréen ne s'affichent pas.** Leurs lettres deviennent des carrés, ou se
   suivent mal. Le texte, lui, est entier : il s'enregistre, se copie et se cherche.
   *En attendant* : pour le lire, copiez-le dans une autre application.
