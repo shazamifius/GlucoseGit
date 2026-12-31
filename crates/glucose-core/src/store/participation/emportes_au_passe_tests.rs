@@ -462,7 +462,11 @@ fn emporte_20_au_hasard_ferme_puis_rendu_ne_change_rien() {
         let compare = |l: &String| dernier > 0 || du_retire(l);
         // Sans mots neufs, aucun instant : seule une place ou une durée a pu changer, et l'histoire garde celle d'avant (🐞 429).
         let garde = |s: &Store| -> Vec<String> {
-            let tout = if dernier > 0 { contenus(s, quand) } else { mots_de(s) };
+            let tout = if dernier > 0 {
+                contenus(s, false)
+            } else {
+                mots_de(s)
+            };
             tout.into_iter().filter(compare).collect()
         };
         assert!(!garde(&sans).is_empty(), "rien à comparer");
