@@ -396,9 +396,14 @@ impl GlucoseApp {
         (toutes, precisions)
     }
 
-    /// Le nom d'une commande, et son raccourci lu dans le clavier.
+    /// Le nom d'une commande, et son raccourci lu dans le clavier ; à défaut, ce qu'on allume dit s'il l'est.
     fn libelle(&self, c: Commande) -> String {
-        match raccourci_a_montrer(&self.ui.clavier, c) {
+        let etat = || match c {
+            Commande::InterfaceNeuve if self.ui.neuve.is_some() => Some("allumée".to_string()),
+            Commande::InterfaceNeuve => Some("éteinte".to_string()),
+            _ => None,
+        };
+        match raccourci_a_montrer(&self.ui.clavier, c).or_else(etat) {
             Some(a) => format!("{}   {a}", c.nom()),
             None => c.nom(),
         }

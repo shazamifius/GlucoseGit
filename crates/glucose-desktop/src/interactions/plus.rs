@@ -1,7 +1,7 @@
 //! **Le « + » du nœud choisi, sous la main** (fiche 666). La loi — où il se montre — est au noyau ([`glucose_core::plus`]) ;
 //! ici, quand on le montre, comment on le prend, et ce que fait le lâcher :
 //!
-//! * **sur un nœud**, une flèche, comme l'outil Flèche ;
+//! * **sur un nœud**, une flèche, comme l'outil Flèche, et le nœud d'où elle part reste choisi ;
 //! * **dans le vide**, un texte ouvert en écriture, relié : un seul `Ctrl+Z` défait les deux ;
 //! * **sans bouger**, le même texte, juste à côté : « Répondre », de ce côté-là ([`Ou::DeCeCote`]).
 //!
@@ -190,19 +190,25 @@ impl GlucoseApp {
         };
         self.store.cancel_live_edit();
         self.store.clear_selection();
-        if let (Some(_), Some(source)) = (session.plus, session.source) {
-            let photo = self
-                .store
-                .image(&self.store.project.active_board_id, &source)
-                .is_some();
-            if photo {
-                self.store.set_selected_image_ids(vec![source]);
-            } else {
-                self.store.set_selected_annotation_ids(vec![source]);
-            }
-        }
+        self.rechoisir_sa_source(&session);
         self.sonder();
         true
+    }
+
+    /// **Le nœud d'où un « + » s'est tiré redevient le choix** : ses « + » se montrent de nouveau, et relier le même texte à un second
+    /// ne demande pas de le retoucher. Une flèche de l'outil, elle, reste choisie.
+    pub(super) fn rechoisir_sa_source(&mut self, session: &DrawSession) {
+        let (Some(_), Some(source)) = (session.plus, session.source.clone()) else {
+            return;
+        };
+        let tableau = &self.store.project.active_board_id;
+        let photo = self.store.image(tableau, &source).is_some();
+        self.store.clear_selection();
+        if photo {
+            self.store.set_selected_image_ids(vec![source]);
+        } else {
+            self.store.set_selected_annotation_ids(vec![source]);
+        }
     }
 }
 

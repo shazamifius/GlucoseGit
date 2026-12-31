@@ -34,6 +34,7 @@ fn test_la_tranche_est_ce_qui_porte_de_l_encre() {
     let pixels = d
         .pixels(posee.cle.nom().expect("un nom"))
         .expect("les pixels de cette clé");
+    let pixels = pixels.vue();
     assert_eq!((pixels.width(), pixels.height()), (40, 10));
     assert_eq!(pixels.pixel(5, 5).map(|p| p.red()), Some(200));
 }
@@ -254,6 +255,7 @@ fn composer(taille: (u32, u32), d: &Decision, poses: &[APoser]) -> Pixmap {
     image.fill(tiny_skia::Color::from_rgba8(90, 140, 60, 255));
     for a in poses {
         let texture = d.pixels(a.cle.nom().expect("un nom")).expect("ses pixels");
+        let texture = texture.vue();
         let echelle = |pose: f32, texture: u32| pose / texture as f32;
         let (sx, sy) = (
             echelle(a.pose.largeur, texture.width()),
@@ -264,7 +266,7 @@ fn composer(taille: (u32, u32), d: &Decision, poses: &[APoser]) -> Pixmap {
             opacity: a.pose.opacite,
             ..Default::default()
         };
-        image.draw_pixmap(0, 0, texture.as_ref(), &peinture, place, None);
+        image.draw_pixmap(0, 0, texture, &peinture, place, None);
     }
     image
 }
@@ -326,7 +328,7 @@ fn neuve_708_le_voile_de_la_carte_est_celui_du_processeur() {
             .pixels(premiere[2].cle.nom().expect("un nom"))
             .expect("ses pixels");
         assert!(
-            feuille_seule.height() < taille.1,
+            feuille_seule.vue().height() < taille.1,
             "tout l'écran repart encore"
         );
     }

@@ -328,6 +328,7 @@ impl GlucoseApp {
             // Relié à un nœud du dedans, celui qui est posé sur le bord entre : le même geste (🐞 359).
             self.faire_entrer_par_la_fleche(&board, &session.id);
             self.store.end_live_edit();
+            self.rechoisir_sa_source(&session);
         }
         self.sonder();
     }

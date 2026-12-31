@@ -348,7 +348,10 @@ fn test_decision_1_la_carte_pose_la_question_apres_les_panneaux() {
         .decision
         .pixels(decision.cle.nom().expect("un nom"))
         .expect("ses pixels, par sa clé");
-    assert!(pixels.data().iter().any(|o| *o > 0), "elle ne porte rien");
+    assert!(
+        pixels.vue().data().iter().any(|o| *o > 0),
+        "elle ne porte rien"
+    );
     let (l, h) = (voile.pose.largeur, voile.pose.hauteur);
     assert_eq!(
         (voile.pose.x, voile.pose.y, l, h),

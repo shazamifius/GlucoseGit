@@ -130,6 +130,38 @@ fn plus_666_lache_sur_un_noeud_il_relie() {
     assert_eq!(notes(&app).len(), 3);
 }
 
+/// **Relier un texte à deux autres : deux « + », sans le retoucher** (fiche 708). Joué à la main, le troisième geste ne trouvait plus
+/// rien à tirer : la flèche neuve était choisie. L'outil Flèche, lui, laisse la sienne choisie.
+#[test]
+fn neuve_708_un_plus_tire_rend_sa_source() {
+    let mut app = application();
+    let board = app.store.project.active_board_id.clone();
+    for (id, x, y) in [("a droite", 500.0, 0.0), ("dessous", 0.0, 300.0)] {
+        app.store
+            .add_annotation(&board, Annotation::sticky(id, x, y, "là"));
+    }
+    app.store.set_selected_annotation_ids(vec!["note".into()]);
+    app.une_image_sans_fenetre((1200, 800));
+    for (cote, la) in [(Cote::Droite, (560.0, 40.0)), (Cote::Dessous, (60.0, 340.0))] {
+        tirer(&mut app, cote, Some(la));
+        lacher(&mut app);
+        assert_eq!(app.store.selected_annotation_ids, ["note"], "{cote:?}");
+        app.une_image_sans_fenetre((1200, 800));
+    }
+    let bouts = notes(&app).iter().filter_map(|a| match a {
+        Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        } => Some((source_id.as_deref()?, target_id.as_deref()?)),
+        _ => None,
+    });
+    assert_eq!(
+        bouts.collect::<Vec<_>>(),
+        [("note", "a droite"), ("note", "dessous")]
+    );
+}
+
 /// Un simple clic pose le texte du côté choisi, sans recouvrir la note.
 #[test]
 fn plus_666_un_clic_pose_juste_a_cote() {

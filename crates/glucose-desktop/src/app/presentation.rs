@@ -302,10 +302,8 @@ pub(super) fn hors_de_la_scene<'a>(
     cle: &crate::present::scene_gpu::Cle,
 ) -> Option<crate::present::scene_gpu::Pixels<'a>> {
     let nom = cle.nom()?;
-    panneaux
-        .pixels(nom)
-        .or_else(|| decision.pixels(nom))
-        .map(crate::present::scene_gpu::Pixels::Rendues)
+    let panneau = panneaux.pixels(nom);
+    (panneau.map(crate::present::scene_gpu::Pixels::Rendues)).or_else(|| decision.pixels(nom))
 }
 
 mod refus;

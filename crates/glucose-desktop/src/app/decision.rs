@@ -20,7 +20,7 @@
 //! qu'il assombrit va dans un second tampon, derrière lui ([`Decision::derriere`]) ; celui-ci ne porte plus que la feuille.
 
 use crate::present::bandes::Bandes;
-use crate::present::scene_gpu::Pose;
+use crate::present::scene_gpu::{Pixels, Pose};
 use crate::renderer::voies::APoser;
 use crate::ui::decision::ImageDesBarres;
 use tiny_skia::{Pixmap, PixmapMut};
@@ -131,15 +131,16 @@ impl Decision {
         }
     }
 
-    /// Les pixels de la tranche que cette clé désigne, si c'est la tranche posée.
-    pub fn pixels(&self, demandee: &str) -> Option<Pixmap> {
+    /// Les pixels de la tranche que cette clé désigne, si c'est la tranche posée : prêtés, jamais recopiés. Une feuille du
+    /// téléphone en porte dix mégaoctets, et chaque lettre qu'on cherche les change.
+    pub fn pixels(&self, demandee: &str) -> Option<Pixels<'_>> {
         if demandee == VOILE {
             let mut noir = Pixmap::new(1, 1)?;
             noir.fill(tiny_skia::Color::BLACK);
-            return Some(noir);
+            return Some(Pixels::Rendues(noir));
         }
         let ici = (self.posee.as_ref()).filter(|_| demandee == self.cle());
-        ici.map(|(_, pixels)| pixels.clone())
+        ici.map(|(_, pixels)| Pixels::Pretes(pixels.as_ref()))
             .or_else(|| self.derriere.as_ref()?.pixels(demandee))
     }
 
@@ -161,7 +162,12 @@ impl Decision {
         if inchangee {
             return;
         }
-        self.posee = Pixmap::new(tampon.width(), bas - haut).map(|mut pixels| {
+        // La même taille : la même mémoire resservira.
+        let taille = (tampon.width(), bas - haut);
+        let deja = (self.posee.take()).map(|(_, p)| p);
+        let deja = deja.filter(|p| (p.width(), p.height()) == taille);
+        let neuve = deja.or_else(|| Pixmap::new(taille.0, taille.1));
+        self.posee = neuve.map(|mut pixels| {
             pixels.data_mut().copy_from_slice(octets);
             (haut, pixels)
         });

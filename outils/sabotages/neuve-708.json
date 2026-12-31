@@ -1378,5 +1378,65 @@
    "--",
    "neuve_708"
   ]
+ },
+ {
+  "nom": "708 — le clavier coupe encore le bloc",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
+  "avant": "self.bloc_entier(id_du_bloc, vue, place)",
+  "apres": "self.bloc_entier(id_du_bloc, vue, place).filter(|_| false)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un bloc trop haut fait perdre sa ligne",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
+  "avant": "(bas - haut <= fin - debut).then_some((haut, bas))",
+  "apres": "Some((haut, bas))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la flèche tirée prend la place du texte",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "            self.rechoisir_sa_source(&session);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
  }
 ]

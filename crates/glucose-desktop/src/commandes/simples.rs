@@ -406,7 +406,7 @@ pub(super) const SIMPLES: &[(Commande, &str, &str)] = &[
     (
         Commande::InterfaceNeuve,
         "interface-neuve",
-        "Interface neuve : l'essayer, ou la quitter",
+        "Interface neuve",
     ),
     (Commande::Reglages, "reglages", "Réglages…"),
     (
