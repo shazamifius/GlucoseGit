@@ -10,6 +10,7 @@ use super::tests::Salle;
 use super::*;
 use crate::curtain_model::CurtainOwner;
 use crate::store::journal::fusion_projet::fondre_le_document;
+use crate::store::journal::Transaction;
 use crate::store::Ouverture;
 
 pub(super) fn dit(salle: &Salle, mot: &str) -> bool {

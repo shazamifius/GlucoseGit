@@ -30,21 +30,6 @@
   ]
  },
  {
-  "nom": "SAUTEES-83 le rejeu ne suit pas l'ordre de la salle",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "        let file = (&poses, &self.en_attente);",
-  "apres": "        let file = (&poses, &poses);",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "bug_83"
-  ]
- },
- {
   "nom": "SAUTEES-83 le fil ne reconnaît qu'en tête",
   "fichier": "crates/glucose-desktop/src/salle/lien/miennes.rs",
   "avant": "if let Some(i) = mienne {",

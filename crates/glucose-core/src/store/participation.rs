@@ -53,11 +53,11 @@ use super::interdit::{ecartee, sans_ceux_des_autres, DeQui};
 use super::journal::noms_morts::NomsMorts;
 use super::journal::partage::{GestePartage, Rencontre};
 use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_d_ici};
-use super::journal::{Ecrit, Etiquette, Main, Transaction};
+use super::journal::{Ecrit, Etiquette, Main};
 use super::Store;
 use crate::hash::{hex_of, sha256};
 use crate::types::Project;
-use file::{etat_present_de, rebaser, retraits_en_squelette, EnAttente};
+use file::{etat_present_de, EnAttente};
 use rangements::Rangements;
 pub use rangements::Retire;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -265,21 +265,11 @@ impl Participation {
     /// connexion les porte dans l'ordre où elles partent. Elles ne reviendront plus d'elles-mêmes :
     /// les attendre en tête verrouillait la file jusqu'à la fermeture. Chacune repart derrière ce qui
     /// est déjà parti (la salle ne dédoublonne pas, et n'en a aucune), et dit l'état d'ici : rien ne se perd, ni ici ni ailleurs.
-    /// Le canevas d'ici rejoue alors l'ordre que la salle
-    /// donnera à tous : le mien revenu, la suite déjà partie, puis les renvoyées. Rend ce qui a
-    /// été appliqué ; les rencontres de ce rejeu sont entre mes propres gestes : elles se taisent.
-    fn reprendre_les_sautees(
-        &mut self,
-        (projet, (appareil, moi)): (&mut Project, DeQui),
-        i: usize,
-        revenu: &GestePartage,
-    ) -> Transaction {
-        let poses = self.en_attente.clone();
+    /// Le canevas d'ici ne bouge pas : la mienne revenue y était déjà, et les renvoyées disent ce qu'il montre.
+    fn reprendre_les_sautees(&mut self, (projet, (appareil, moi)): (&Project, DeQui), i: usize) {
         let sautees: Vec<EnAttente> = self.en_attente.drain(..i).collect();
-        let revenue = self.en_attente.pop_front();
-        let revenu = &self.morts.trier(revenu);
-        if let Some((.., part)) = &revenue {
-            self.morts.apprendre(part);
+        if let Some((.., part)) = self.en_attente.pop_front() {
+            self.morts.apprendre(&part);
         }
         for (id, main, geste, part) in sautees {
             let Some(g) = geste else {
@@ -291,8 +281,7 @@ impl Participation {
             // `Ctrl+Z` compris (🐞 421). Elle dit donc l'état d'ici. Un refus n'arrive pas là : `la_salle_refuse_d_ecrire`.
             let g = sans_ceux_des_autres(etat_present_de(&g, projet), appareil);
             let ici = tableaux_d_ici(projet, None);
-            let mut neuve = pour_la_salle(&g, &ici, moi);
-            (neuve.editions).extend(retraits_en_squelette(&part, projet));
+            let neuve = pour_la_salle(&g, &ici, moi);
             // Sous un nom neuf : une longue lettre voyage en morceaux, et ceux de l'ancienne ont pu arriver.
             let id = self.renommer(&id);
             let (g, part) = (pour_la_file(&g, &ici, moi), neuve);
@@ -305,16 +294,8 @@ impl Participation {
             self.en_attente.push_back((id, main, Some(g), part));
             self.sautees_a_dire.0 += 1;
         }
-        let file = (&poses, &self.en_attente);
-        let (tx, _entre_mes_gestes, _) = rebaser(
-            projet,
-            file,
-            &mut self.realises,
-            (std::slice::from_ref(revenu), &self.morts),
-        );
         let restent: HashSet<&String> = self.en_attente.iter().map(|(id, ..)| id).collect();
         self.realises.retain(|id, _| restent.contains(id));
-        tx
     }
 
     /// La salle répond ([`Store::relier_a_la_salle`]).

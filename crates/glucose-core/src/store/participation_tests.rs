@@ -6,7 +6,7 @@ use super::*;
 use crate::store::images::ECART_D_UNE_COPIE;
 use crate::store::journal::par_propriete::Lecture;
 use crate::store::journal::partage::{EditionPartagee, Rencontre};
-use crate::store::journal::{Edit, Etiquette};
+use crate::store::journal::{Edit, Etiquette, Transaction};
 use crate::types::{Annotation, BoardImage};
 
 const T: &str = "main";

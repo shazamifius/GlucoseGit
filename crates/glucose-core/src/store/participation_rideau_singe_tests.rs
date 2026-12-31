@@ -12,6 +12,7 @@ use super::*;
 use crate::curtain_model::CurtainOwner;
 use crate::hasard::Hasard;
 use crate::store::importer::Reponses;
+use crate::store::journal::Transaction;
 use crate::store::lot::Provenance;
 use crate::store::noms_de_tableaux::{est_d_ici, ouvert_par, racine, rideau_dit, rideaux_dits};
 use crate::store::Ouverture;

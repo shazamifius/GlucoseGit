@@ -32,21 +32,6 @@
   ]
  },
  {
-  "nom": "ce qu'une lettre perdue retirait ne repart plus",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "            (neuve.editions).extend(retraits_en_squelette(&part, projet));\n",
-  "apres": "            let _ = retraits_en_squelette(&part, projet);\n            neuve.editions.reserve(0);\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "participation"
-  ]
- },
- {
   "nom": "renommée, ce qui l'attend l'oublie (rangements)",
   "fichier": "crates/glucose-core/src/store/participation/file.rs",
   "avant": "        self.rangements.renommer(vieux, &neuf);\n",

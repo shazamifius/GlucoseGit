@@ -47,17 +47,11 @@ impl Participation {
 
     /// La mienne revient avant les `i` que j'avais envoyées d'abord : elles se refont après elle. Sur une membrane retirée
     /// depuis, leurs rideaux perdraient leur porte.
-    fn revenue_apres(
-        &mut self,
-        i: usize,
-        a: &Arrivee,
-        ici: (&mut Project, DeQui),
-        portes: &mut Vec<Porte>,
-    ) -> Transaction {
+    fn revenue_apres(&mut self, i: usize, ici: (&Project, DeQui), portes: &mut Vec<Porte>) {
         for g in self.en_attente.iter().take(i).filter_map(|l| l.2.as_ref()) {
             portes.extend(portes::portes_voulues(g));
         }
-        self.reprendre_les_sautees(ici, i, &a.geste)
+        self.reprendre_les_sautees(ici, i);
     }
 
     /// Celles qui attendent encore reprennent la tête, dans leur ordre. Rend combien elles sont.
@@ -151,9 +145,8 @@ impl Store {
             match p.en_attente.iter().position(|(id, ..)| *id == a.id) {
                 Some(0) => doubles.extend(p.revenue_en_tete(project, &a)),
                 Some(i) => {
-                    let ici = (&mut *project, (appareil.as_str(), proprietaire.as_deref()));
-                    let tx = p.revenue_apres(i, &a, ici, &mut portes);
-                    publier(journal, &mut retires, (tx, a.main, Some(a.id)));
+                    let ici = (&*project, (appareil.as_str(), proprietaire.as_deref()));
+                    p.revenue_apres(i, ici, &mut portes);
                     change = true;
                 }
                 None => {
