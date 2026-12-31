@@ -130,7 +130,7 @@ fn sortir_497_un_second_partage_n_efface_pas_le_premier() {
     app.sortir_les_documents(&docs[1..]);
     let dit = format!("{:?}", app.ui.question) + app.ui.toast_message().unwrap_or_default();
     assert!(dit.contains("Des copies se préparent déjà"), "{dit}");
-    let copie = d.join("partages/Un.glucose");
+    let copie = d.join("partages").join("Un.glucose");
     while !copie.exists() {
         std::thread::yield_now();
     }

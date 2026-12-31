@@ -3,10 +3,12 @@
 //! et continue de s'écrire sur place : rien n'y est perdu.
 
 use super::futur_tests::{ajouter, document, poser};
-use super::tests::{dossier, ids, rouvrir, trois_gestes};
+use super::tests::{dossier, rouvrir};
+#[cfg(not(windows))]
+use super::tests::{ids, trois_gestes};
 use super::Abime;
-use crate::dock::temps::TempsIntent;
-use crate::interactions::temps::ILLISIBLE;
+#[cfg(not(windows))]
+use crate::{dock::temps::TempsIntent, interactions::temps::ILLISIBLE};
 use glucose_core::persist::histoire::{self, nature};
 use std::path::Path;
 
@@ -104,6 +106,8 @@ fn test_328_une_histoire_lue_ne_s_enjambe_pas_en_la_prolongeant() {
 }
 
 /// 🐞 517 : **un point du passé que le fichier ne rend plus le dit** ; on reste où l'on était, et les autres points s'ouvrent.
+/// Sous Windows, personne d'autre n'abîme un fichier que Glucose tient (`histoire_tests`).
+#[cfg(not(windows))]
 #[test]
 fn bug_517_un_point_illisible_du_passe_le_dit() {
     let (mut app, chemin, etats) = trois_gestes("illisible-517");
