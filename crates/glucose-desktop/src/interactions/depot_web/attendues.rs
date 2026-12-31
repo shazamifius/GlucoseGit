@@ -14,6 +14,7 @@
 
 use super::Voulu;
 use crate::app::GlucoseApp;
+use crate::persist::lignes::{echapper, relire};
 use crate::plateforme::rapatrier;
 use crate::ui::choix_de_page::{Mots, PagePosee};
 use glucose_core::types::Annotation;
@@ -71,11 +72,7 @@ impl Attendue {
             &self.pose,
             &self.seuls,
         ]
-        .map(|c| {
-            c.replace('\\', "\\\\")
-                .replace('\n', "\\n")
-                .replace('\t', "\\t")
-        })
+        .map(|c| echapper(c))
         .join("\t")
     }
 
@@ -93,24 +90,6 @@ impl Attendue {
             seuls: suivant()?,
         })
     }
-}
-
-/// L'inverse de l'écriture d'un champ.
-fn relire(champ: &str) -> String {
-    let mut lu = String::with_capacity(champ.len());
-    let mut suite = champ.chars();
-    while let Some(c) = suite.next() {
-        match (c, c == '\\') {
-            (_, true) => match suite.next() {
-                Some('n') => lu.push('\n'),
-                Some('t') => lu.push('\t'),
-                Some(autre) => lu.push(autre),
-                None => {}
-            },
-            (c, false) => lu.push(c),
-        }
-    }
-    lu
 }
 
 /// Celles qu'un lancement d'avant attendait encore. Un dossier de réglages vide n'en a pas (🐞 281).

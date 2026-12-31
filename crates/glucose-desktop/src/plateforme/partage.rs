@@ -399,6 +399,8 @@ struct Boite {
 /// Ce qui attend la fenêtre, dans l'ordre.
 enum Arrivant {
     Annonce(u64),
+    /// Rien ne viendra sous ce numéro : c'était déjà là (🐞 554).
+    Renonce(u64),
     Partage(Partage),
 }
 
@@ -419,6 +421,11 @@ pub fn annoncer() -> u64 {
 /// là, et l'attend sinon.
 pub fn recevoir(partage: Partage) {
     arriver(Arrivant::Partage(partage));
+}
+
+/// **Ce partage annoncé n'apporte rien** : son annonce se ferme sans un mot.
+pub(super) fn renoncer(numero: u64) {
+    arriver(Arrivant::Renonce(numero));
 }
 
 fn arriver(arrivant: Arrivant) {
@@ -491,6 +498,16 @@ fn livrer(arrivant: Arrivant, (vers, reveil): (Sender<Depot>, Reveil)) {
                 hote: None,
             };
             if vers.send(annonce).is_ok() {
+                reveil();
+            }
+            return;
+        }
+        Arrivant::Renonce(numero) => {
+            let depot = Depot::Pose {
+                numero: Some(numero),
+                moisson: Moisson::default().into(),
+            };
+            if vers.send(depot).is_ok() {
                 reveil();
             }
             return;

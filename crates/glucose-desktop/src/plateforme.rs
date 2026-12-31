@@ -18,6 +18,7 @@
 //! natif arrive d'abord là où la mesure l'a réclamé.
 
 #[cfg(target_os = "linux")]
+pub mod accueil;
 pub mod administrateur;
 pub mod batterie;
 pub mod bornes;

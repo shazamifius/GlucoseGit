@@ -43,6 +43,7 @@ pub mod import;
 pub mod miniature;
 pub mod nouveau;
 pub mod objets;
+pub(crate) mod lignes;
 mod partages;
 pub(crate) mod photo_cadree;
 pub(crate) mod photo_discrete;

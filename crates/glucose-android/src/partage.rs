@@ -1,7 +1,8 @@
 //! **Ce qu'une autre application partage vers Glucose** (PARTAGE-1, fiche 56) : l'activité
 //! Java a ouvert les fichiers, Rust les lit et les confie au dépôt de Glucose.
 
-use glucose_desktop::plateforme::partage::{annoncer, recevoir, Partage};
+use glucose_desktop::plateforme::accueil::recevoir;
+use glucose_desktop::plateforme::partage::{annoncer, Partage};
 use jni::objects::{JClass, JIntArray, JLongArray, JObjectArray, JString};
 use jni::refs::Reference;
 use jni::{Env, EnvUnowned};
