@@ -43,7 +43,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
-          toolchain: stable
+          toolchain: 1.98.1
 
       # Celles de la CI (`ci.yml`) : le fuzz du dessin (fiche 406) monte le vrai `GlucoseApp`.
       - name: Dépendances système
