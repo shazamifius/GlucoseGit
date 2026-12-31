@@ -21,7 +21,7 @@
 * **Couper garde ce qui a changé pendant la copie**, et une photo illisible reste à sa place. Glucose dit ce qui reste.
 * **Restaurer rend exactement l'état que la Time Machine montrait**, sans toucher à la hauteur des autres blocs.
 * **Une photo collée garde ses octets**, sans être recompressée.
-* **Une photo recadrée ne donne plus que ce que son cadre montre** : copiée, exportée, enregistrée ou regardée par une IA, elle partait entière. Votre document garde la photo entière, et qui l'ouvre peut rouvrir le cadre. Une vidéo recadrée part encore entière.
+* **Une photo recadrée ne donne plus que ce que son cadre montre** : copiée, exportée, enregistrée ou regardée par une IA, elle partait entière. Votre document garde la photo entière, et qui l'ouvre peut rouvrir le cadre. Partent encore entières : une photo copiée sur un Mac, et une vidéo recadrée.
 * **Fermer attend un disque lent une seconde, puis vous demande** : réessayer, quitter quand même ou annuler. La fenêtre restait figée. Après « Ne pas enregistrer », plus rien ne s'écrit.
 * **Un document au nom très long** se duplique et se met de côté comme les autres.
 * **Un document qui porte cent vidéos** n'en lance plus qu'à peu près une par cœur de votre machine ; les autres attendent leur tour, ou votre clic.

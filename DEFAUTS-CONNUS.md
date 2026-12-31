@@ -66,6 +66,9 @@ Chacun s'explique plus bas, avec le reste.
 - **Quelqu'un qui a le code « écrire » et un Glucose modifié peut écrire dans votre rideau ouvert.** Ce que Glucose
   envoie n'est pas signé. Un rideau que vous n'avez jamais ouvert, lui, n'est pas parti.
   *En attendant* : ne donnez le code « écrire » qu'à des gens de confiance ; le code « lire » suffit pour regarder.
+- **Sur un Mac, copier une photo recadrée emporte la photo entière.** Elle voyage cachée dans la copie, avec tout ce que vous avez
+  copié. Collée dans une autre application, rien ne la montre, mais certaines la gardent, et la donnent avec leur document.
+  *En attendant* : hors de Glucose, donnez un export (`Ctrl+E`) : il ne porte que ce que le cadre montre.
 - **Une flèche copiée seule garde la phrase qu'elle visait.** Celle choisie par « Éditer le texte lié » : la copie ne
   la montre plus, mais la porte encore. Collée dans un canevas partagé, elle l'emmène chez les autres.
   *En attendant* : retracez la flèche au lieu de la copier.
