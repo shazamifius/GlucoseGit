@@ -464,6 +464,7 @@ pub(super) fn poser_la_decision(
         panneaux.extend(decision.peindre(taille, montre, |tampon| {
             renderer.poser_ce_qui_attend_une_decision(tampon, store, ui, pointer);
         }));
+        panneaux.extend(decision.le_fond());
         return;
     };
     if ui.attend_derriere_le_voile(store) {
@@ -472,6 +473,7 @@ pub(super) fn poser_la_decision(
             renderer.poser_une_part(tampon, (store, ui), pointer, Part::Derriere);
         });
         panneaux.extend(derriere);
+        panneaux.extend(decision.derriere().le_fond());
     } else {
         decision.derriere().retirer();
     }
@@ -479,6 +481,7 @@ pub(super) fn poser_la_decision(
     panneaux.extend(decision.peindre(taille, None, |tampon| {
         renderer.poser_une_part(tampon, (store, ui), pointer, Part::Devant);
     }));
+    panneaux.extend(decision.le_fond());
 }
 
 /// Peint la scène et la chrome dans le tampon.

@@ -9,6 +9,10 @@ fn bande(haut: u32, bas: u32, gris: u8) -> impl FnMut(&mut PixmapMut) {
         peinture.set_color(Color::from_rgba8(gris, gris, gris, 255));
         let rect = Rect::from_ltrb(0.0, haut as f32, p.width() as f32, bas as f32).expect("rect");
         p.fill_rect(rect, &peinture, Transform::identity(), None);
+        // Un bord, comme en a tout ce qui se montre : sans lui, le bas serait un fond uni.
+        peinture.set_color(Color::from_rgba8(1, 1, 1, 255));
+        let bord = Rect::from_ltrb(0.0, bas as f32 - 1.0, p.width() as f32, bas as f32);
+        p.fill_rect(bord.expect("rect"), &peinture, Transform::identity(), None);
     }
 }
 
@@ -63,6 +67,46 @@ fn test_la_cle_ne_change_que_si_les_pixels_changent() {
         "l'ancienne clé ne répond plus"
     );
     assert!(d.pixels(autre.nom().expect("un nom")).is_some());
+}
+
+/// **Une lettre ne renvoie que ses lignes** (fiche 724) ; et une feuille qui glisse sans changer ne renvoie rien.
+#[test]
+fn reprise_724_la_carte_ne_recoit_que_ce_qui_change() {
+    let mut d = Decision::default();
+    let premiere = (d.peindre((40, 60), None, bande(10, 40, 200)))
+        .expect("posée")
+        .cle;
+    let tout = d.pixels(premiere.nom().expect("un nom"));
+    assert!(matches!(tout, Some(Pixels::Pretes(_))), "elle part entière");
+    let lettre = |p: &mut PixmapMut| {
+        bande(10, 40, 200)(p);
+        bande(12, 14, 90)(p);
+        bande(30, 31, 90)(p);
+    };
+    let seconde = d.peindre((40, 60), None, lettre).expect("posée").cle;
+    match d.pixels(seconde.nom().expect("un nom")) {
+        Some(Pixels::Reprises {
+            depuis,
+            lignes,
+            vue,
+        }) => {
+            assert!(depuis == premiere);
+            assert_eq!(lignes, &[2..4, 20..21][..]);
+            assert_eq!(vue.pixel(0, 2).map(|p| p.red()), Some(90));
+            assert_eq!(vue.pixel(0, 4).map(|p| p.red()), Some(200));
+        }
+        _ => panic!("toute la feuille repart"),
+    }
+    let la = d.peindre((40, 60), None, bande(10, 40, 7)).expect("posée");
+    let glisse = d.peindre((40, 60), None, bande(15, 45, 7)).expect("posée");
+    assert!(glisse.cle == la.cle, "elle repart pour avoir glissé");
+    assert_eq!(glisse.pose.y, 15.0);
+    // D'une autre taille, elle repart entière.
+    let grande = (d.peindre((40, 60), None, bande(15, 50, 7)))
+        .expect("posée")
+        .cle;
+    let tout = d.pixels(grande.nom().expect("un nom"));
+    assert!(matches!(tout, Some(Pixels::Pretes(_))));
 }
 
 /// **Ce que l'image précédente avait écrit s'efface** : une question fermée ne reste pas dans
@@ -312,7 +356,9 @@ fn neuve_708_le_voile_de_la_carte_est_celui_du_processeur() {
         };
         let premiere = poses(&mut d);
         let noms: Vec<_> = premiere.iter().filter_map(|a| a.identite.nom()).collect();
-        assert_eq!(noms, ["derriere", "voile", "decision"]);
+        // La feuille descend jusqu'au bord : son bas, vide, est une ligne que la carte étire.
+        let voulus = ["derriere", "voile", "decision", "decision-fond"];
+        assert_eq!(noms, voulus[..3 + usize::from(feuille)]);
         let image = composer(taille, &d, &premiere);
         let pire = image
             .data()
@@ -327,9 +373,36 @@ fn neuve_708_le_voile_de_la_carte_est_celui_du_processeur() {
         let feuille_seule = d
             .pixels(premiere[2].cle.nom().expect("un nom"))
             .expect("ses pixels");
-        assert!(
-            feuille_seule.vue().height() < taille.1,
-            "tout l'écran repart encore"
-        );
+        let hauteur = feuille_seule.vue().height();
+        assert!(hauteur < taille.1, "tout l'écran repart encore");
+        if let Some(fond) = premiere.get(3) {
+            let ligne = d.pixels(fond.cle.nom().expect("un nom")).expect("elle");
+            assert_eq!(ligne.vue().height(), 1);
+            assert_eq!(fond.pose.y + fond.pose.hauteur, taille.1 as f32);
+            assert_eq!(premiere[2].pose.y + hauteur as f32, fond.pose.y);
+        }
+        d.retirer();
+        assert!(d.le_fond().is_none());
     }
+}
+
+/// **« Chercher », ouvert au téléphone, n'envoie que ce qui s'y lit** (fiche 724) : dessous, la feuille est vide jusqu'au bord.
+#[test]
+fn reprise_724_le_bas_vide_de_la_feuille_est_une_ligne() {
+    let (mut app, taille) = (trois_noeuds(), (1080, 2400));
+    app.basculer_l_interface();
+    app.ui.scale_factor = 2.75;
+    app.ui.neuve.as_mut().expect("allumée").etroite = true;
+    app.executer(crate::commandes::Commande::Chercher);
+    let mut d = Decision::default();
+    let mut dessus = Pixmap::new(taille.0, taille.1).expect("une couche");
+    let mut poses = Vec::new();
+    let main = crate::params::Pointer::NULLE_PART;
+    let (renderer, store, ui) = (&mut app.renderer, &app.store, &app.ui);
+    let vers = (&mut dessus, &mut d);
+    crate::app::peinture::poser_la_decision(vers, &mut poses, (renderer, store, ui, main));
+    let (_, haute) = d.posee.as_ref().expect("la feuille");
+    let fond = d.le_fond().expect("son bas").pose;
+    assert_eq!(fond.y + fond.hauteur, taille.1 as f32);
+    assert!(haute.height() * 2 < taille.1, "{} lignes", haute.height());
 }

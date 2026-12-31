@@ -13,7 +13,7 @@ pub(super) use self::montee::Montee;
 pub(super) use self::textes::AuxFils;
 
 use self::file::{ce_qui_se_voit, File, Rang};
-use super::{SceneGpu, Source};
+use super::{Cle, Pixels, SceneGpu, Source};
 use crate::renderer::voies::APoser;
 use std::time::{Duration, Instant};
 
@@ -241,15 +241,49 @@ impl SceneGpu {
         let debut = Instant::now();
         if let Some(pixels) = source(&t.cle) {
             tranche.rendu += debut.elapsed();
+            let parties = self.renvoyer(envoi, (&t.identite, &t.cle), &pixels);
             let pixels = pixels.vue();
             // **Ce qu'une texture pèse vraiment**, en kilopixels : la seule grandeur qui explique son prix.
-            tranche.surface += f64::from(pixels.width()) * f64::from(pixels.height()) / 1000.0;
-            self.televerser(peripherique, envoi, (&t.identite, &t.cle), pixels);
+            let lignes = parties.unwrap_or(pixels.height());
+            tranche.surface += f64::from(pixels.width()) * f64::from(lignes) / 1000.0;
+            if parties.is_none() {
+                self.televerser(peripherique, envoi, (&t.identite, &t.cle), pixels);
+            }
             self.noter_le_gabarit(&t.identite, t.gabarit);
             self.numeroter_ici(&t.identite);
             tranche.faites += 1.0;
         }
         true
+    }
+
+    /// **Ne renvoie que les lignes changées**, dans la texture que la carte tient déjà : dans la feuille de « Chercher », une lettre
+    /// en créait une neuve, dix mégaoctets au téléphone, et la renvoyait entière. Rend les lignes parties ; `None` s'il la faut toute.
+    fn renvoyer(
+        &mut self,
+        envoi: &mut crate::present::envoi::Envoi,
+        (identite, cle): (&Cle, &Cle),
+        pixels: &Pixels<'_>,
+    ) -> Option<u32> {
+        let Pixels::Reprises {
+            vue,
+            depuis,
+            lignes,
+        } = pixels
+        else {
+            return None;
+        };
+        let image = self.image;
+        let tenue = self.photos.get_mut(identite).filter(|t| t.cle == *depuis)?;
+        let texture = tenue.texture.as_ref()?;
+        if (texture.width(), texture.height()) != (vue.width(), vue.height()) {
+            return None;
+        }
+        let suites: Vec<_> = lignes.iter().map(|l| (l.clone(), l.start)).collect();
+        let source = (vue.data(), vue.width() as usize * 4);
+        envoi.lignes(texture, (0, vue.width()), source, &suites);
+        tenue.cle = cle.clone();
+        (tenue.vue, tenue.juste) = (image, image);
+        Some(lignes.iter().map(|l| l.len() as u32).sum())
     }
 
     /// **Copie une photo entière sur la carte**, si sa copie tient dans ce qui reste de l'image.

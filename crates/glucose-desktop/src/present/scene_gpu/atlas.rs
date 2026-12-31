@@ -202,6 +202,7 @@ impl SceneGpu {
             identite.clone(),
             Televersee {
                 liaison,
+                texture: None,
                 lot,
                 cellule: Some(Cellule {
                     lot,

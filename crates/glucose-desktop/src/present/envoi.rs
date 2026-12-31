@@ -28,6 +28,7 @@
 
 use crate::boite_noire::guet::{Appel, LE_GUET};
 use std::collections::VecDeque;
+use std::ops::Range;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -153,13 +154,25 @@ impl Envoi {
     pub fn texture(
         &mut self,
         cible: &wgpu::Texture,
-        origine: (u32, u32),
+        (x, y): (u32, u32),
         (largeur, hauteur): (u32, u32),
+        source: (&[u8], usize),
+    ) {
+        self.lignes(cible, (x, largeur), source, &[(0..hauteur, y)]);
+    }
+
+    /// **Envoie ces lignes de `source`**, chacune des suites à partir de sa ligne de `cible` : un seul tampon les porte toutes.
+    pub fn lignes(
+        &mut self,
+        cible: &wgpu::Texture,
+        (x, largeur): (u32, u32),
         (source, rang_source): (&[u8], usize),
+        suites: &[(Range<u32>, u32)],
     ) {
         let rang = largeur * 4;
         let aligne = rang.next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
-        let Some(total) = wgpu::BufferSize::new(u64::from(aligne) * u64::from(hauteur)) else {
+        let combien: u32 = suites.iter().map(|(l, _)| l.len() as u32).sum();
+        let Some(total) = wgpu::BufferSize::new(u64::from(aligne) * u64::from(combien)) else {
             return;
         };
         if self.perdue() {
@@ -179,37 +192,38 @@ impl Envoi {
                 return;
             };
             let (rang, aligne) = (rang as usize, aligne as usize);
-            for y in 0..hauteur as usize {
-                let depart = y * rang_source;
-                vue.slice(y * aligne..y * aligne + rang)
+            for (vers, y) in suites.iter().flat_map(|(l, _)| l.clone()).enumerate() {
+                let (depart, vers) = (y as usize * rang_source, vers * aligne);
+                vue.slice(vers..vers + rang)
                     .copy_from_slice(&source[depart..depart + rang]);
             }
         }
-        copies.copy_buffer_to_texture(
-            wgpu::TexelCopyBufferInfo {
-                buffer: tranche.buffer(),
-                layout: wgpu::TexelCopyBufferLayout {
-                    offset: tranche.offset(),
-                    bytes_per_row: Some(aligne),
-                    rows_per_image: Some(hauteur),
+        let mut debut = tranche.offset();
+        for (lignes, y) in suites {
+            let hauteur = lignes.len() as u32;
+            copies.copy_buffer_to_texture(
+                wgpu::TexelCopyBufferInfo {
+                    buffer: tranche.buffer(),
+                    layout: wgpu::TexelCopyBufferLayout {
+                        offset: debut,
+                        bytes_per_row: Some(aligne),
+                        rows_per_image: Some(hauteur),
+                    },
                 },
-            },
-            wgpu::TexelCopyTextureInfo {
-                texture: cible,
-                mip_level: 0,
-                origin: wgpu::Origin3d {
-                    x: origine.0,
-                    y: origine.1,
-                    z: 0,
+                wgpu::TexelCopyTextureInfo {
+                    texture: cible,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x, y: *y, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
                 },
-                aspect: wgpu::TextureAspect::All,
-            },
-            wgpu::Extent3d {
-                width: largeur,
-                height: hauteur,
-                depth_or_array_layers: 1,
-            },
-        );
+                wgpu::Extent3d {
+                    width: largeur,
+                    height: hauteur,
+                    depth_or_array_layers: 1,
+                },
+            );
+            debut += u64::from(aligne) * u64::from(hauteur);
+        }
     }
 
     fn perdre_si_demande(&mut self) {

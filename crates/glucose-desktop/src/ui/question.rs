@@ -417,9 +417,16 @@ pub fn dessiner(
     scale: f32,
 ) {
     let s = crate::theme::clamp_ui_scale(scale);
+    // Une feuille va d'un bord à l'autre : son filet n'a pas de côtés. Ils changeaient d'un niveau de gris d'une ligne à l'autre, et
+    // la carte recevait le bas vide de la feuille comme un dessin.
+    let (x, y, l, h) = p.carte;
+    let carte = match x <= 0.0 && x + l >= pixmap.width() as f32 {
+        true => (x - s, y, l + 2.0 * s, h),
+        false => p.carte,
+    };
     remplir(
         pixmap,
-        p.carte,
+        carte,
         RAYON * s,
         theme.bg_panel,
         Some(theme.border_medium),

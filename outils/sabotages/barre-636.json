@@ -62,8 +62,8 @@
  {
   "nom": "636 — retirée, elle ne revient pas",
   "fichier": "crates/glucose-desktop/src/app/decision.rs",
-  "avant": "        self.posee = None;\n        self.montre = None;\n",
-  "apres": "        self.posee = None;\n",
+  "avant": "        self.fond = None;\n        self.montre = None;\n",
+  "apres": "        self.fond = None;\n",
   "cmd": [
    "cargo",
    "test",

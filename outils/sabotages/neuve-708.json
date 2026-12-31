@@ -1322,8 +1322,8 @@
  {
   "nom": "708 — ce que le voile assombrit disparaît",
   "fichier": "crates/glucose-desktop/src/app/peinture.rs",
-  "avant": "        panneaux.extend(derriere);\n    } else {",
-  "apres": "        drop(derriere);\n    } else {",
+  "avant": "        panneaux.extend(derriere);\n        panneaux.extend(decision.derriere().le_fond());\n",
+  "apres": "        drop(derriere);\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

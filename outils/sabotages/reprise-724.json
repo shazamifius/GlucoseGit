@@ -1,0 +1,167 @@
+[
+ {
+  "nom": "724 — toute la feuille repart à chaque lettre",
+  "fichier": "crates/glucose-desktop/src/app/decision.rs",
+  "avant": "            self.changees = changees;",
+  "apres": "            self.changees = Vec::new();\n            drop(changees);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_724"
+  ]
+ },
+ {
+  "nom": "724 — une feuille qui glisse reste où elle était",
+  "fichier": "crates/glucose-desktop/src/app/decision.rs",
+  "avant": "            *h = haut;",
+  "apres": "            let _ = h;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_724"
+  ]
+ },
+ {
+  "nom": "724 — une taille neuve garde les lignes d'avant",
+  "fichier": "crates/glucose-desktop/src/app/decision.rs",
+  "avant": "            self.changees.clear();",
+  "apres": "            self.changees.push(0..1);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_724"
+  ]
+ },
+ {
+  "nom": "724 — une image sautée ne se rattrape pas",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+  "avant": "filter(|t| t.cle == *depuis)?",
+  "apres": "filter(|t| t.cle == *depuis || t.cle != *cle)?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_724"
+  ]
+ },
+ {
+  "nom": "724 — les lignes partent au mauvais endroit",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+  "avant": "(l.clone(), l.start)",
+  "apres": "(l.clone(), l.start + 1)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_724"
+  ]
+ },
+ {
+  "nom": "724 — la seconde suite porte les points de la première",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "            debut += u64::from(aligne) * u64::from(hauteur);",
+  "apres": "            debut += 0 * u64::from(aligne) * u64::from(hauteur);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_724"
+  ]
+ },
+ {
+  "nom": "724 — le bas vide de la feuille part en entier",
+  "fichier": "crates/glucose-desktop/src/app/decision.rs",
+  "avant": "if pareilles == 0 {",
+  "apres": "if pareilles < u32::MAX {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708_le_voile"
+  ]
+ },
+ {
+  "nom": "724 — le bas de la feuille ne se pose pas",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "Part::Devant);\n    }));\n    panneaux.extend(decision.le_fond());",
+  "apres": "Part::Devant);\n    }));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708_le_voile"
+  ]
+ },
+ {
+  "nom": "724 — le bas de la feuille se pose trop haut",
+  "fichier": "crates/glucose-desktop/src/app/decision.rs",
+  "avant": "bas - pareilles, pareilles, ligne",
+  "apres": "bas - pareilles - 1, pareilles, ligne",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708_le_voile"
+  ]
+ },
+ {
+  "nom": "724 — retirée, la feuille garde son bas",
+  "fichier": "crates/glucose-desktop/src/app/decision.rs",
+  "avant": "        self.fond = None;\n        self.montre = None;",
+  "apres": "        self.montre = None;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708_le_voile"
+  ]
+ },
+ {
+  "nom": "724 — le filet des côtés fait du bas vide un dessin",
+  "fichier": "crates/glucose-desktop/src/ui/question.rs",
+  "avant": "match x <= 0.0 && x + l",
+  "apres": "match x < 0.0 && x + l",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reprise_724"
+  ]
+ }
+]

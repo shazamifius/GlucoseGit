@@ -16,6 +16,7 @@ use crate::renderer::voies::APoser;
 use crate::present::banc_gpu::carte;
 
 mod montee;
+mod reprise;
 mod textes;
 
 /// Une photo unie et opaque, de la couleur donnée.
