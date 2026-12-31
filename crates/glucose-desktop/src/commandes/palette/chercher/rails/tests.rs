@@ -454,3 +454,41 @@ fn neuve_708_chercher_au_doigt_ne_parle_pas_de_touches() {
         app.ui.question = None;
     }
 }
+
+/// **Ses mots d'abord, et une IA se nomme comme on la connaît** (fiche 708) : une commande tapée au terminal n'a pas de nom.
+#[test]
+fn neuve_708_chercher_montre_ses_mots_avant_ceux_d_une_ia() {
+    use glucose_core::store::journal::Main;
+    let mut app = app();
+    let tableau = app.store.project.active_board_id.clone();
+    for (id, main) in [
+        ("ia", Main::Agent("le terminal".into())),
+        ("claude", Main::Agent("claude-code".into())),
+        ("a lui", Main::Humain),
+    ] {
+        app.store.journal.main = main;
+        let texte = Annotation::text(id, 5000.0, 5000.0, "La version deux");
+        app.store.add_annotation(&tableau, texte);
+        app.consigner();
+    }
+    // Il a commencé ce nœud, une IA l'a récrit : ce sont ses mots à elle qu'on lit.
+    app.store.journal.main = Main::Humain;
+    let texte = Annotation::text("repris", 5000.0, 5000.0, "À écrire");
+    app.store.add_annotation(&tableau, texte);
+    app.consigner();
+    std::thread::sleep(std::time::Duration::from_millis(2));
+    app.store.journal.main = Main::Agent("claude-code".into());
+    app.store.update_annotation(&tableau, "repris", |a| {
+        if let Annotation::Text { text, .. } = a {
+            *text = "La version deux".into();
+        }
+    });
+    app.consigner();
+    app.basculer_l_interface();
+    chercher(&mut app, "version");
+    let dits: Vec<&str> = (question(&app).precisions.iter())
+        .filter(|(r, _)| matches!(r, Reponse::Choix(_)))
+        .map(|(_, p)| p.texte.split(',').next().unwrap_or(""))
+        .collect();
+    assert_eq!(dits, ["Toi", "Une IA", "Claude Code", "Claude Code"]);
+}

@@ -37,6 +37,7 @@ impl Suite {
             | Suite::Minicarte
             | Suite::Reglages
             | Suite::Essais
+            | Suite::PremierContour(_)
             | Suite::Canevas
             | Suite::Sujets
             | Suite::Rejoindre

@@ -158,7 +158,7 @@ impl Store {
     }
 
     /// Les annotations choisies de cette sorte, dans l'ordre du document.
-    fn annotations_choisies(
+    pub(super) fn annotations_choisies(
         &self,
         sorte: impl Fn(&crate::types::Annotation) -> bool,
     ) -> Vec<&crate::types::Annotation> {

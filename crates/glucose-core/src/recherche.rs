@@ -269,8 +269,8 @@ fn texte_d_une_photo(i: &BoardImage) -> String {
 }
 
 /// **Un arbre** : la membrane du meilleur résultat d'abord, ses résultats ensemble, puis la suivante.
-/// Clé de chaque résultat : d'un trait ou non — une membrane n'en fait passer aucun devant —, le rang du meilleur de chaque membrane
-/// de sa chaîne, puis son propre rang.
+/// Clé de chaque résultat : le rang du meilleur de chaque membrane de sa chaîne, puis son propre rang. **Entre égaux seulement** : le
+/// bon résultat d'une membrane tirait ses voisins faibles devant de meilleurs qu'eux (fiche 687).
 fn regrouper_par_membrane(trouves: Vec<Trouve>) -> Vec<Trouve> {
     let mut meilleur: HashMap<(&str, &str), usize> = HashMap::new();
     for (rang, t) in trouves.iter().enumerate() {
@@ -285,7 +285,6 @@ fn regrouper_par_membrane(trouves: Vec<Trouve>) -> Vec<Trouve> {
     let mut ou: Vec<(usize, usize, usize)> = Vec::with_capacity(trouves.len());
     for (rang, t) in trouves.iter().enumerate() {
         let debut = cles.len();
-        cles.push(usize::from(!t.d_un_trait));
         cles.extend((t.membranes.iter()).map(|m| meilleur[&(t.tableau.as_str(), m.as_str())]));
         cles.push(rang);
         ou.push((debut, cles.len(), rang));

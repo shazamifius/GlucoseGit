@@ -412,3 +412,42 @@ fn bug_452_la_phrase_montree_est_celle_qu_on_cherche() {
     );
     assert_eq!(montre("nouveau"), ["Rien de nouveau.", "Rien de nouveau."]);
 }
+
+fn chercher_a_plusieurs(s: &Store, mots: &str, ia: impl Fn(&str, &str) -> bool) -> Vec<String> {
+    let mut index = Index::default();
+    index.suivre(&s.project, ia);
+    ids(&index.chercher(mots))
+}
+
+/// **À égalité, les mots d'une personne avant ceux d'une IA** (fiche 708), et la membrane d'un bon résultat ne tire plus ses voisins
+/// devant de meilleurs qu'eux. Un meilleur résultat d'une IA reste devant.
+#[test]
+fn neuve_708_ses_mots_avant_ceux_des_ia() {
+    let s = des_textes(&[
+        ("ia 1", Some("m1"), "La couleur du bloc."),
+        ("ia 2", Some("m1"), "Une couleur de plus."),
+        ("a lui", Some("m2"), "j'aime cette couleur"),
+        ("milieu", Some("m2"), "multicouleur"),
+        ("ia 3", None, "Couleur, encore."),
+        ("faute d'une ia", None, "la coulleur"),
+        ("faute a lui", None, "ma coulleur"),
+    ]);
+    let ia = |_: &str, id: &str| id.contains("ia ") || id.ends_with("ia");
+    let trouves = chercher_a_plusieurs(&s, "couleur", ia);
+    let attendus = [
+        "a lui",
+        "ia 1",
+        "ia 2",
+        "ia 3",
+        "milieu",
+        "faute a lui",
+        "faute d'une ia",
+    ];
+    assert_eq!(trouves, attendus);
+    let deux = des_textes(&[
+        ("a lui", None, "le compte est nouveau"),
+        ("ia", None, "un nouveau compte"),
+    ]);
+    let trouves = chercher_a_plusieurs(&deux, "nouveau compte", ia);
+    assert_eq!(trouves, ["ia", "a lui"], "le meilleur d'abord");
+}

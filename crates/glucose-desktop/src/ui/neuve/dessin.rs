@@ -1,5 +1,7 @@
 //! **Le dessin de la rangée**, tenu dans un tampon : il ne se refait que quand une case change, jamais quand la vue bouge.
 
+mod contours;
+
 use super::choix::{CORPS, ENTRE, ICONE, LIGNE};
 use super::rangee::{placer, Case, Forme, Rangee, OMBRE};
 use super::Boite;
@@ -113,6 +115,9 @@ fn dessiner(
             Forme::Ligne => dessiner_un_geste(&mut vue, (case, boite, survolee), kit),
             Forme::Teinte(_) | Forme::Roue => {
                 dessiner_une_teinte(&mut vue, (case, boite, survolee), kit);
+            }
+            Forme::Contour(_) | Forme::Contours(_) => {
+                contours::dessiner(&mut vue, (case, boite, survolee), kit);
             }
         }
     }

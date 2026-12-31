@@ -46,6 +46,7 @@ mod bouts;
 mod catalog;
 pub mod choix;
 pub mod colonnes;
+mod contours;
 pub mod coupe;
 mod dates;
 pub(crate) mod domains;
@@ -118,6 +119,7 @@ pub mod zones;
 
 pub use aligner::{Bord, Rangee};
 pub use annotations::Reglage;
+pub use contours::Entourage;
 pub use domains::{cle_de_domaine, lignee_de, DomainPatch};
 pub use garder::Garde;
 pub use groupe::Depart;

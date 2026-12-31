@@ -7,9 +7,11 @@ struct Primitive {
     // Un arrondi : gauche, haut, droite, bas, a l'ecran. Des courbes : la matrice (a, b, c, d)
     // qui porte la forme a l'ecran — x' = a x + c y + e, y' = b x + d y + f.
     m: vec4<f32>,
-    // Un arrondi : son rayon, la demi-largeur de son trait (0 : un plein). Des courbes : (e, f).
+    // Un arrondi : son rayon, la demi-largeur de son trait (0 : un plein), la longueur d'un tiret (0 : un trait plein).
+    // Des courbes : (e, f).
     t: vec4<f32>,
-    // La boite de la forme : gauche, bas, droite, haut, dans son unite.
+    // La boite de la forme : gauche, bas, droite, haut, dans son unite. Des tirets : la phase du motif au debut des quatre
+    // premiers morceaux du bord ; les quatre autres sont dans `bandes`.
     boite: vec4<f32>,
     // La transformation des bandes : echelle en x et en y, decalage en x et en y.
     bandes: vec4<f32>,
@@ -237,13 +239,38 @@ fn dans_la_rogne(r: vec4<f32>, p: vec2<f32>) -> f32 {
     return x * y;
 }
 
+// `Pointille::ecart`, d'un tour qui se referme : la distance, le long du bord, jusqu'au tiret le plus proche. Les phases se lisent
+// dans le tampon, comme celles d'une membrane.
+fn ecart(i: u32, lieu: vec2<f32>) -> f32 {
+    let tiret = primitives[i].t.z;
+    let periode = 2.0 * tiret;
+    let morceau = u32(lieu.x);
+    var phase = 0.0;
+    if morceau < 4u {
+        phase = primitives[i].boite[morceau];
+    } else {
+        phase = primitives[i].bandes[morceau - 4u];
+    }
+    var t = (phase + lieu.y) % periode;
+    if t < 0.0 {
+        t = t + periode;
+    }
+    if t < tiret {
+        return 0.0;
+    }
+    return min(t - tiret, periode - t);
+}
+
 @fragment
 fn fs(e: Sortie) -> @location(0) vec4<f32> {
     let p = a_l_ecran(primitives[e.rang]);
     var c = 0.0;
     if p.n.x == 0u {
         let d = distance(p.m, p.t.x, e.position.xy);
-        if p.t.y > 0.0 {
+        if p.t.z > 0.0 {
+            let au_tiret = ecart(e.rang, sur_le_bord(p.m, p.t.x, e.position.xy));
+            c = couverture_d_un_trait(length(vec2<f32>(d, au_tiret)), p.t.y);
+        } else if p.t.y > 0.0 {
             c = couverture_d_un_trait(d, p.t.y);
         } else {
             c = couverture_d_un_plein(d);

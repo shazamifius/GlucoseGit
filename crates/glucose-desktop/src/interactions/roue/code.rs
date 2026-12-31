@@ -155,7 +155,7 @@ impl GlucoseApp {
     fn lueur_coloree_sous(&mut self, (wx, wy): (f64, f64)) -> Option<(u8, u8, u8)> {
         use crate::renderer::halo::portee_de_la_lueur;
         use glucose_core::quadtree::{noeud_au_rang, Noeud};
-        use glucose_core::types::Annotation;
+        use glucose_core::types::{Annotation, Contour};
         self.renderer.sync_spatial_index(&self.store);
         let echelle =
             crate::renderer::scale::WorldScale::new(self.store.viewport().scale, self.ui.scale());
@@ -176,7 +176,14 @@ impl GlucoseApp {
                 let dx = (b.left - wx).max(wx - (b.left + b.width)).max(0.0);
                 let dy = (b.top - wy).max(wy - (b.top + b.height)).max(0.0);
                 let d = dx.hypot(dy);
-                (d <= portee_de_la_lueur(sens.lueur(a).1, echelle)).then_some((d, couleur))
+                // Sans halo, sa couleur ne se voit plus que dans sa boîte, au trait ou aux mots (CONTOUR-1).
+                let tour = a.tour();
+                let portee = if tour.halo && tour.contour != Contour::Nu {
+                    portee_de_la_lueur(sens.lueur(a).1, echelle)
+                } else {
+                    0.0
+                };
+                (d <= portee).then_some((d, couleur))
             })
             .min_by(|x, y| x.0.total_cmp(&y.0))
             .map(|(_, couleur)| couleur)

@@ -103,6 +103,7 @@ fn retrouver_688_l_agent_trouve_un_mot_ecrit_autrement() {
     let ecrit = Provenance {
         par: elle.en_mots().into_iter().collect(),
         autres: vec![(elle, 1)],
+        le: 1,
         ..Provenance::default()
     };
     let ecrits = app.store.journal.provenances.entry(b).or_default();

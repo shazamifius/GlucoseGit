@@ -170,6 +170,8 @@ pub enum Suite {
     Reglages,
     /// « Essais… », dans les Réglages.
     Essais,
+    /// Le premier contour d'un canevas partagé : ce qu'il coûte, avant de le poser (fiche 708).
+    PremierContour(glucose_core::store::Entourage),
     /// Ce qu'on tapait dans un canevas qui ne se modifie plus : le copier.
     TexteDeloge(String),
     /// Croire les certificats de cet ordinateur ? (fiche 530)
@@ -296,6 +298,9 @@ pub struct Question {
     /// long, n'a rien répondu. Et le doigt qui ouvre la question depuis un menu ne lui répond
     /// pas en se levant.
     pub sous_le_doigt: Option<Reponse>,
+    /// **Une feuille qui monte du bas** (fiche 708), comme tout ce qui s'ouvre au téléphone dans l'interface neuve. Elle prend toute
+    /// la hauteur : son champ ne bouge pas pendant que la liste change sous lui.
+    pub feuille: bool,
     /// Le champ où l'on écrit, sous le texte, s'il y en a un.
     pub champ: Option<Champ>,
     /// **Ce champ ne prend que des chiffres**, tant exactement ([`Question::suivre_les_chiffres`]).

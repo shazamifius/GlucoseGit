@@ -40,6 +40,7 @@ pub(crate) fn peindre_le_texte_seul(
         body: texte,
         tint: teinte,
         encre: None,
+        bord: Default::default(),
         fond: super::papier(kit.theme).sous(false),
         eclaires,
         selected: false,

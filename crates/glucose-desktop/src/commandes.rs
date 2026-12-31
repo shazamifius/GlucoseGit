@@ -18,12 +18,13 @@ use crate::ui::couleurs::NOMS;
 use crate::ui::ActiveTool;
 pub use dire::dire_la_commande;
 use glucose_core::raccourcis::{Clavier, Couche, ErreurDeLigne};
-use glucose_core::store::{Bord, Rangee, Voisine};
+use glucose_core::store::{Bord, Entourage, Rangee, Voisine};
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement, StickyOperator};
 use simples::SIMPLES;
 
 pub(crate) mod applique;
 pub(crate) mod barre;
+mod contours;
 pub(crate) mod dire;
 mod executer;
 pub(crate) mod palette;
@@ -216,6 +217,8 @@ pub enum Commande {
     Operateur(Option<StickyOperator>),
     // La couleur de ce qui est choisi : une teinte du nuancier, ou par défaut (COULEUR-1).
     Couleur(Option<u8>),
+    /// Le contour des textes choisis, ou leur halo (CONTOUR-1, fiche 709).
+    Entourer(Entourage),
     /// **Dater ce qui est choisi** : une année, une plage, une ère (DATE-1, fiche 113).
     Dater,
     /// **La copie de secours en `.md`** (conformité NASA) : tout le texte, recopié en Markdown.
@@ -332,6 +335,7 @@ impl Commande {
         v.extend(OPERATEURS.map(Commande::Operateur));
         v.extend((0..NOMS.len() as u8).map(|r| Commande::Couleur(Some(r))));
         v.push(Commande::Couleur(None));
+        v.extend(contours::TOUS.map(Commande::Entourer));
         v
     }
 
@@ -358,6 +362,7 @@ impl Commande {
             }
             Commande::Couleur(Some(r)) => format!("couleur.{}", nom_de_teinte(r).0),
             Commande::Couleur(None) => "couleur.par-defaut".to_string(),
+            Commande::Entourer(voulu) => contours::id(voulu).to_string(),
             simple => Self::simple(simple).1.to_string(),
         }
     }
@@ -396,6 +401,7 @@ impl Commande {
             Commande::Operateur(Some(o)) => format!("Post-it : opérateur {}", o.label()),
             Commande::Couleur(Some(r)) => format!("Couleur : {}", nom_de_teinte(r).1),
             Commande::Couleur(None) => "Couleur par défaut".to_string(),
+            Commande::Entourer(voulu) => contours::nom(voulu).to_string(),
             simple => Self::simple(simple).2.to_string(),
         }
     }
@@ -464,6 +470,7 @@ impl Commande {
             C::OuvrirLeChoisi | C::NommerLaMembrane => false,
             C::TournerDUnQuart | C::ArmerLaPhoto(_) => false,
             C::RenommerLeDossier | C::Outil(_) | C::Relation(_) | C::Operateur(_) => false,
+            C::Entourer(_) => false,
             C::Couleur(_) | C::Dater | C::CopieMd | C::Repondre | C::RoueDeCouleur => false,
             C::EnregistrerLImage | C::RetrouverLeFichier | C::RemplacerParLImage => false,
             C::EnregistrerLeScript | C::EnregistrerLeScriptSous => false,

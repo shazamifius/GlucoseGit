@@ -1,0 +1,522 @@
+[
+ {
+  "nom": "709 — un rond choisi ne s'écrit pas",
+  "fichier": "crates/glucose-core/src/types/contour.rs",
+  "avant": "let mot = contour.map(|c|",
+  "apres": "let mot = contour.filter(|c| *c != Contour::Rond).map(|c|",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — poser un champ efface les autres",
+  "fichier": "crates/glucose-core/src/types/contour.rs",
+  "avant": "filter(|c| c.nom != nom)",
+  "apres": "filter(|c| c.nom != nom && false)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — le contour part au premier mot corrigé",
+  "fichier": "crates/glucose-core/src/types/contour.rs",
+  "avant": "            garde: Inconnu::SEUL,",
+  "apres": "            garde: Inconnu::AU_CONTENU,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — un halo éteint se dit allumé",
+  "fichier": "crates/glucose-core/src/types/contour.rs",
+  "avant": "halo: self.reserve().valeur(HALO) != Some(ETEINT),",
+  "apres": "halo: true,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — une membrane prend un contour",
+  "fichier": "crates/glucose-core/src/types/contour.rs",
+  "avant": "if !self.a_un_contour() || self.reserve()",
+  "apres": "if self.reserve()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — un texte nu offre son halo",
+  "fichier": "crates/glucose-core/src/store/contours.rs",
+  "avant": "a.tour().contour == Contour::Nu || a.tour().halo == h",
+  "apres": "a.tour().halo == h",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — le pointillé ne se referme pas",
+  "fichier": "crates/glucose-core/src/membrane_forme.rs",
+  "avant": "        self.pointille((perimetre / (2.0 * motifs)) as f32)",
+  "apres": "        let _ = motifs;\n        self.pointille(tiret)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — la lueur garde ses coins ronds autour d'un carré",
+  "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+  "avant": "            rayon: super::card::contour::rayon(tour.contour),",
+  "apres": "            rayon: super::card::CORNER_RADIUS,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — le halo éteint luit encore",
+  "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+  "avant": "            nu: !tour.halo,",
+  "apres": "            nu: false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — le papier garde ses coins ronds",
+  "fichier": "crates/glucose-desktop/src/renderer/card.rs",
+  "avant": "        .au_contour(card.bord.tour.contour)\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — un carré n'a pas de trait",
+  "fichier": "crates/glucose-desktop/src/renderer/card/contour.rs",
+  "avant": "        Contour::Carre | Contour::Pointille => 1.0,",
+  "apres": "        Contour::Pointille => 1.0,\n        Contour::Carre => return None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — les tirets se perdent",
+  "fichier": "crates/glucose-desktop/src/renderer/card/contour.rs",
+  "avant": "en_tirets && detail)",
+  "apres": "en_tirets && detail && false)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — sans halo, la couleur choisie ne se voit nulle part",
+  "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
+  "avant": "(!nu && !tour.halo).then(choisie)",
+  "apres": "(!nu && !tour.halo && false).then(choisie)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — avec son halo, le trait se colore aussi",
+  "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
+  "avant": "(!nu && !tour.halo).then(choisie)",
+  "apres": "(!nu).then(choisie)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — nu, un texte garde son papier",
+  "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
+  "avant": "            Contour::Nu => ecrit.then_some(self.couleur),",
+  "apres": "            Contour::Nu => Some(self.couleur),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — nu, il le perd aussi pendant qu'on l'écrit",
+  "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
+  "avant": "            Contour::Nu => ecrit.then_some(self.couleur),",
+  "apres": "            Contour::Nu => None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — « Texte nu » déshabille un carré",
+  "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
+  "avant": "            Contour::Rond | Contour::Carre | Contour::Pointille => Some(self.couleur),",
+  "apres": "            Contour::Rond | Contour::Carre | Contour::Pointille => self.sous(ecrit),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — la bande laisse les vieux tirets",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "decale && contour == Contour::Pointille",
+  "apres": "decale && false && contour == Contour::Pointille",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — la carte graphique perd la phase des tirets",
+  "fichier": "crates/glucose-desktop/src/present/formes_gpu.rs",
+  "avant": "    champs[3].copy_from_slice(&phases[4..]);",
+  "apres": "    champs[3].copy_from_slice(&phases[..4]);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — la carte graphique trace un trait plein",
+  "fichier": "crates/glucose-desktop/src/present/formes_gpu.rs",
+  "avant": "    champs[1][2] = tiret.to_bits();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — l'export trace un trait plein",
+  "fichier": "crates/glucose-desktop/src/renderer/card/contour.rs",
+  "avant": "            Some(p) => v.anneau_en_tirets(self.milieu, self.demi, p.tiret, self.couleur),",
+  "apres": "            Some(_) => v.anneau(self.milieu, self.demi, self.couleur),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — « Halo » allumé propose encore de l'allumer",
+  "fichier": "crates/glucose-desktop/src/ui/couleurs/contours.rs",
+  "avant": "Entourage::Halo(!allume)",
+  "apres": "Entourage::Halo(true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — « Halo » s'offre à des textes nus",
+  "fichier": "crates/glucose-desktop/src/ui/couleurs/contours.rs",
+  "avant": "        .filter(|t| t.contour != Contour::Nu)\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — un clic sur une forme ne fait rien",
+  "fichier": "crates/glucose-desktop/src/interactions/couleurs.rs",
+  "avant": "            self.entourer_la_selection(voulu);\n        }",
+  "apres": "            let _ = voulu;\n        }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — « Texte nu » déshabille un rond choisi",
+  "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
+  "avant": "_ if !tour.choisi =>",
+  "apres": "Contour::Rond =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ },
+ {
+  "nom": "709 — un second appui repose le même contour",
+  "fichier": "crates/glucose-desktop/src/ui/couleurs/contours.rs",
+  "avant": "        Entourage::Contour(_) if allume => Entourage::Libre,\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "contour_709"
+  ]
+ }
+]

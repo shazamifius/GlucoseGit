@@ -142,7 +142,7 @@
  {
   "nom": "676 — la tuile du monde garde le texte nu",
   "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
-  "avant": "        papier.de(ann.id(), None).is_some().hash(&mut h);\n",
+  "avant": "        papier.de(ann, None).is_some().hash(&mut h);\n",
   "apres": "        let _ = &papier;\n",
   "cmd": [
    "bash",
@@ -282,7 +282,7 @@
  {
   "nom": "676 — les points s'effacent sous un papier",
   "fichier": "crates/glucose-desktop/src/renderer/voies/fond.rs",
-  "avant": "papier.de(ann.id(), edition).is_none()",
+  "avant": "papier.de(ann, edition).is_none()",
   "apres": "true",
   "cmd": [
    "bash",

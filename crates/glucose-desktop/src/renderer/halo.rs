@@ -102,8 +102,10 @@ pub const HALO_ALPHA: u8 = 76;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Eclat {
     vivacite: f32,
-    /// Son texte est sans papier (« Texte nu ») : au repos, il n'a aucune lueur.
+    /// Son texte est sans papier (« Texte nu »), ou son halo est éteint (CONTOUR-1) : au repos, il n'a aucune lueur.
     nu: bool,
+    /// Le rayon des coins qui la découpent, en unités monde : ceux du contour de son texte.
+    rayon: f32,
 }
 
 /// La dilatation, l'écart-type et l'opacité d'une lueur désignée : `0 0 80px 40px` à 40 %.
@@ -114,20 +116,24 @@ impl Eclat {
     pub const REPOS: Self = Self {
         vivacite: 0.0,
         nu: false,
+        rayon: super::card::CORNER_RADIUS,
     };
     /// Désignée, pleinement.
     pub const DESIGNEE: Self = Self {
         vivacite: 1.0,
         nu: false,
+        rayon: super::card::CORNER_RADIUS,
     };
 
     /// L'éclat d'une carte : sa vivacité parmi `designees`, le repos sinon.
     pub fn de(ann: &Annotation, designees: &[(String, f32)]) -> Self {
         let vivacite = crate::animation::designation::de(designees, ann.id());
         let vivacite = vivacite.map_or(0.0, |v| v.clamp(0.0, 1.0));
+        let tour = ann.tour();
         Self {
             vivacite,
-            nu: false,
+            nu: !tour.halo,
+            rayon: super::card::contour::rayon(tour.contour),
         }
     }
 
@@ -136,7 +142,7 @@ impl Eclat {
     /// encore à quoi elle va se lier, et la découpe de la carte garde cette lueur-là autour des mots.
     pub(crate) fn sur(self, papier: Option<glucose_core::couleur::Rgb>) -> Self {
         Self {
-            nu: papier.is_none(),
+            nu: self.nu || papier.is_none(),
             ..self
         }
     }
@@ -367,7 +373,7 @@ pub(crate) fn halo_geometry(
         carte: Some(super::card::forme_de_la_carte(
             (sx, sy),
             (w, h),
-            scale.world(super::card::CORNER_RADIUS),
+            scale.world(eclat.rayon),
         )),
     };
 
@@ -445,7 +451,7 @@ pub fn draw_halos(
     // (PARENTE-2) ; puis seize fils peuvent les peindre ensemble.
     let mut a_peindre: Vec<(HaloBox, (u8, u8, u8), u8)> = Vec::new();
     for ann in pass.visibles_de(board).annotations() {
-        let papier = super::card::papier_du(kit).de(ann.id(), edition);
+        let papier = super::card::papier_du(kit).de(ann, edition);
         let eclat = Eclat::de(ann, designees).sur(papier);
         let ecran = (screen_w, screen_h, header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
@@ -483,7 +489,7 @@ mod glisser_102_tests;
 #[cfg(test)]
 mod naissance_341_tests;
 #[cfg(test)]
-mod tests;
+pub(in crate::renderer) mod tests;
 #[cfg(test)]
 mod texte_nu_tests;
 #[cfg(test)]

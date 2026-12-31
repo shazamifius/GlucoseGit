@@ -29,7 +29,7 @@ pub(super) struct Entree {
     /// Sa membrane ; les plus lointaines se retrouvent de l'une à l'autre.
     membrane: Option<String>,
     pub(super) lu: Lu,
-    /// Le rang à égalité : ce qu'aucune main humaine n'a écrit passe après, puis l'ordre du document.
+    /// Le rang à égalité : les mots d'une IA passent après, puis l'ordre du document.
     ordre: (bool, u32),
     /// Le tour où elle a été vue pour la dernière fois ; un tour d'avant : elle n'est plus dans le document.
     tour: u32,
@@ -139,13 +139,14 @@ impl Index {
     pub fn avancer(&mut self, store: &Store, encore: impl FnMut() -> bool) -> bool {
         let ecrits = &store.journal.provenances;
         let d_une_ia = |tableau: &str, id: &str| {
-            (ecrits.get(tableau).and_then(|t| t.get(id))).is_some_and(|p| p.d_une_ia_seule())
+            (ecrits.get(tableau).and_then(|t| t.get(id)))
+                .is_some_and(|p| p.derniere_main().is_some_and(|a| a.agent))
         };
         self.lire_le_document(&store.project, d_une_ia, encore)
     }
 
-    /// **Rejoint le document tel qu'il est**, d'un coup. `d_une_ia` dit, d'un tableau et d'un nœud, qu'aucune main humaine ne l'a
-    /// écrit : **à égalité, ce que la personne a écrit passe devant**.
+    /// **Rejoint le document tel qu'il est**, d'un coup. `d_une_ia` dit, d'un tableau et d'un nœud, que ses mots sont ceux
+    /// d'une IA : **à égalité, ce que la personne a écrit passe devant**.
     pub(super) fn suivre(&mut self, project: &Project, d_une_ia: impl Fn(&str, &str) -> bool) {
         self.recommencer();
         self.lire_le_document(project, d_une_ia, || true);
@@ -343,7 +344,8 @@ impl Index {
     }
 
     /// **Ce qui répond mot pour mot**, les meilleurs d'abord (TROUVE-1) : ce qui dit ces mots d'un trait, puis ce qui en commence le
-    /// plus. Seuls les textes qui répondent déjà se relisent ; un mot seul s'y lit toujours d'un trait.
+    /// plus ; à égalité, les mots des personnes, puis l'ordre du document, les nœuds d'une même membrane ensemble. Seuls les textes
+    /// qui répondent déjà se relisent ; un mot seul s'y lit toujours d'un trait.
     pub(super) fn exacts(&self, mots: &[String], exactes: &[Option<usize>]) -> Vec<Trouve> {
         let trait_ecrit = (mots.len() > 1).then(|| mots.join(" "));
         let d_un_trait = |place: usize| {
@@ -362,8 +364,10 @@ impl Index {
             })
             .collect();
         places.sort_unstable();
-        let trouves = (places.into_iter()).map(|(Reverse(d), _, p)| self.trouve(p, d, Vec::new()));
-        regrouper_par_membrane(trouves.collect())
+        let trouve = |(Reverse(d), _, p): &(_, _, usize)| self.trouve(*p, *d, Vec::new());
+        (places.chunk_by(|a, b| (a.0, a.1 .0) == (b.0, b.1 .0)))
+            .flat_map(|egaux| regrouper_par_membrane(egaux.iter().map(trouve).collect()))
+            .collect()
     }
 
     /// **Ce que cette recherche trouve** : ce qui répond mot pour mot, les meilleurs d'abord (TROUVE-1) ; puis, dessous, ce qui y

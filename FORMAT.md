@@ -280,6 +280,17 @@ suivent dans l'ordre de leurs octets, chacun une fois ; autrement, c'est une err
     vrai, une empreinte des mots qu'il commentait par exemple. Il survit à tout, et c'est vous qui jugez en le relisant.
   * Une valeur dont une part est écrite et l'autre calculée fait deux champs : ensemble, la seconde emporterait la première.
 
+**Les champs que Glucose écrit** dans la réserve d'un texte. Ils tiennent à 0, et leur valeur est un mot en UTF-8, sans longueur
+devant : celle du champ suffit.
+
+* `contour` : `rond` (coins ronds, sans trait), `carre` (coins vifs, un trait plein), `pointille` (coins ronds, un trait en tirets), `nu` (ni papier, ni trait, ni
+  halo : les mots seuls). Absent : personne n'a choisi, dessinez-le comme vos autres textes. **Un mot que vous ne connaissez pas
+  se dessine rond, et se garde.**
+* `halo` : `0`, éteint. Absent, ou toute autre valeur : allumé.
+
+Ce sont deux champs pour que deux personnes puissent changer l'un et l'autre en même temps. Revenir à l'ordinaire les retire : un
+document où personne n'a rien choisi reste lisible par les versions d'avant 17.
+
 **poids** (un domaine posé sur un nœud) : `domaine: texte`, `poids: f64`, de 0 à 1
 
 **date** (la place d'un nœud dans le temps, telle que l'utilisateur la donne) : `début: i64`, `fin: i64`, `nom: texte?`. Ce sont des

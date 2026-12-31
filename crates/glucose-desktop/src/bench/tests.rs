@@ -452,7 +452,8 @@ fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
 /// (200-441 × 474-506), 25 niveaux au plus ; regardée avant/après, agrandie.
 /// **Puis, le 31/12** (fiches 666 et 708) : la barre d'un choix porte « Tourner », « Recadrer » et « Grouper », « Supprimer » au
 /// bout ; regardée après, en entier.
-const EMPREINTE_TEMOIN_SELECTION: &str = "3b033dde77189d3c";
+/// **Puis, le 31/12** (fiche 709) : « Contour » et « Halo » après les couleurs, un texte étant choisi ; regardée après, en entier.
+const EMPREINTE_TEMOIN_SELECTION: &str = "c41043d029014783";
 
 #[test]
 fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
@@ -595,7 +596,8 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// devient « Trier » — rien ne change ailleurs (426-1726 × 7-36) ; regardée avant/après.
 /// **Puis, le 30/12** (🐞 475) : les mêmes 77 pixels que la sélection.
 /// **Puis, le 31/12** (fiches 666 et 708) : la même barre, et les libellés des photos au menu ; regardée après, en entier.
-const EMPREINTE_TEMOIN_MENU: &str = "0c5f96365d2108b4";
+/// **Puis, le 31/12** (fiche 709) : « Contour » et « Halo » après les couleurs, un texte étant choisi ; regardée après, en entier.
+const EMPREINTE_TEMOIN_MENU: &str = "d5d035b42a4b25a7";
 
 #[test]
 #[cfg_attr(

@@ -104,7 +104,7 @@ impl GlucoseApp {
             C::Signets | C::JournalTechnique | C::VoirCeQuiPart => self.acces(commande),
             Commande::Relation(rang) => return self.qualifier_les_fleches(rang),
             Commande::Operateur(voulu) => return self.poser_l_operateur(voulu),
-            Commande::Couleur(rang) => return self.colorer_la_selection(rang),
+            C::Couleur(_) | C::Entourer(_) => return self.sur_la_couleur(commande),
             Commande::RoueDeCouleur => return self.ouvrir_la_roue(),
             C::Chercher | C::Palette => self.sur_la_recherche(commande),
             C::ResultatSuivant | C::ResultatPrecedent => self.sur_la_recherche(commande),
@@ -127,6 +127,15 @@ impl GlucoseApp {
             Commande::ArrierePlan => self.restack(StackMove::Back),
             Commande::Verrouiller => self.toggle_lock(),
             _ => self.delete_selection(),
+        }
+    }
+
+    /// **La couleur, le contour et le halo de ce qui est choisi** : ce que porte la barre de couleur.
+    fn sur_la_couleur(&mut self, commande: Commande) -> bool {
+        match commande {
+            Commande::Couleur(rang) => self.colorer_la_selection(rang),
+            Commande::Entourer(voulu) => self.entourer_la_selection(voulu),
+            _ => false,
         }
     }
 

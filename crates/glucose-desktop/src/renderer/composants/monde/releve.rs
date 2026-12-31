@@ -78,7 +78,7 @@ fn sa_lueur(
     );
     let montree =
         crate::renderer::card::boite_montree(mesure, ann, None, lecture.kit.defilement.murs())?;
-    let papier = crate::renderer::card::papier_du(lecture.kit).de(ann.id(), None);
+    let papier = crate::renderer::card::papier_du(lecture.kit).de(ann, None);
     let eclat = halo::Eclat::de(ann, lecture.designees).sur(papier);
     let (teinte, surete) = lecture.kit.sens.lueur(ann);
     let alpha = halo::alpha_montre(eclat, surete, presence);

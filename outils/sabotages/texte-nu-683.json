@@ -162,8 +162,8 @@
  {
   "nom": "683 — sur son papier aussi, les mots se colorent",
   "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
-  "avant": "        let encre = self.nu.then(|| sens.encre(ann, self.fonds)).flatten();",
-  "apres": "        let encre = sens.encre(ann, self.fonds);",
+  "avant": "        let encre = nu.then(choisie).flatten();",
+  "apres": "        let encre = choisie();",
   "cmd": [
    "bash",
    "outils/borne.sh",

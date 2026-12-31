@@ -2,8 +2,8 @@
  {
   "nom": "475 — les coins du haut gardent l'ancien rayon",
   "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
-  "avant": "    if coins(&avant) != coins(&apres) {",
-  "apres": "    if coins(&avant) != coins(&apres) && false {",
+  "avant": "if coins(&avant) != coins(&apres) ||",
+  "apres": "if",
   "cmd": [
    "bash",
    "outils/borne.sh",

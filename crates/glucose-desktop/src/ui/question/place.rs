@@ -14,6 +14,10 @@ use super::{BOUTON, CORPS, INTERLIGNE, LARGEUR_MAX, MARGE_ECRAN, PAD, TITRE};
 use crate::typography::{Face, Typography};
 use crate::ui::mise_en_lignes::{lignes, superposer};
 
+/// Ce qu'une feuille laisse voir au-dessus d'elle : la bande du haut.
+const AU_DESSUS_D_UNE_FEUILLE: f32 = 56.0;
+/// Elle descend sous la barre du système, jusqu'au bord de la vitre : ses coins du bas ne se voient pas.
+const SOUS_UNE_FEUILLE: f32 = 96.0;
 const LA_SUITE: &str = "… touche pour lire la suite";
 const LE_DEBUT: &str = "↑ touche pour relire le début";
 /// Sous cette hauteur, un écran plus large que haut est un téléphone couché : la limite d'Android (hauteur « compacte »).
@@ -25,6 +29,7 @@ const LIGNES_AU_MOINS: usize = 3;
 struct Mesures {
     /// Le texte à gauche, les réponses à droite.
     couchee: bool,
+    feuille: bool,
     marge: f32,
     largeur: f32,
     /// La largeur du texte, ses marges comprises.
@@ -58,7 +63,11 @@ impl Mesures {
             (false, true) => LARGEUR_MAX,
             (false, false) => boutons::LARGEUR_LISTE,
         };
-        let largeur = (w - 2.0 * MARGE_ECRAN * s).min(max * s).max(1.0);
+        let feuille = q.feuille && !couchee;
+        let largeur = match feuille {
+            true => w,
+            false => (w - 2.0 * MARGE_ECRAN * s).min(max * s).max(1.0),
+        };
         let colonne = if couchee { largeur / 2.0 } else { largeur };
         let interieur = (colonne - 2.0 * PAD * s).max(1.0);
         let titre = lignes(typo, titre, (TITRE * s, Face::Bold), interieur);
@@ -71,8 +80,14 @@ impl Mesures {
         let pas = CORPS * s * INTERLIGNE;
         let fixe = PAD * s * 2.0 + titre.len() as f32 * TITRE * s * INTERLIGNE + entre + du_champ;
         // Sur un écran minuscule, la marge cède la première.
-        let marge = ((h - fixe.max(3.0 * BOUTON * s)) / 2.0).clamp(0.0, MARGE_ECRAN * s);
-        let place = h - 2.0 * marge;
+        let libre = h - fixe.max(3.0 * BOUTON * s);
+        let (marge, place) = if feuille {
+            let marge = libre.clamp(0.0, AU_DESSUS_D_UNE_FEUILLE * s);
+            (marge, h - marge)
+        } else {
+            let marge = (libre / 2.0).clamp(0.0, MARGE_ECRAN * s);
+            (marge, h - 2.0 * marge)
+        };
         let au_moins = texte.len().min(LIGNES_AU_MOINS) as f32 * pas;
         let aux_reponses = if couchee {
             place
@@ -89,6 +104,7 @@ impl Mesures {
         let dessous = if couchee { 0.0 } else { des_reponses };
         Self {
             couchee,
+            feuille,
             marge,
             largeur,
             colonne,
@@ -179,7 +195,10 @@ pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -
         false => du_texte + m.des_reponses,
     };
     let (largeur, x) = (m.largeur, (w - m.largeur) / 2.0);
-    let y = ((h - hauteur) / 2.0).max(m.marge);
+    let (y, hauteur) = match m.feuille {
+        true => (m.marge, h - m.marge + SOUS_UNE_FEUILLE * s),
+        false => (((h - hauteur) / 2.0).max(m.marge), hauteur),
+    };
     let (titre, apres_le_titre) = superposer(m.titre, y + PAD * s, pas_titre);
     let (texte, _) = superposer(m.texte, apres_le_titre + m.entre, pas_texte);
     let sous_le_texte = y + PAD * s * 1.5 + haut_du_texte;

@@ -10,6 +10,7 @@
 //!
 //! La couleur que l'IA donne n'est pas une encre : elle dit une parenté, elle ne se choisit pas.
 
+use super::contour::Bord;
 use super::TextCard;
 use crate::renderer::richtext::ink_of;
 use crate::renderer::scene::membranes::ton_du_corps;
@@ -40,11 +41,14 @@ pub(super) fn fonds_du(theme: &Theme) -> Fonds {
     ]
 }
 
-/// **Les couleurs d'un texte** : sa teinte, que ses puces et sa barre de citation portent, et l'encre de ses mots s'il en a une à lui.
+/// **Les couleurs d'un texte** : sa teinte, que ses puces et sa barre de citation portent, l'encre de ses mots s'il en a une à lui,
+/// et ce qui l'entoure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct Couleurs {
     pub teinte: Rgb,
     pub encre: Option<Rgb>,
+    /// Son contour, et la couleur que son trait prend sans halo (CONTOUR-1).
+    pub bord: Bord,
 }
 
 impl From<Rgb> for Couleurs {
@@ -52,6 +56,7 @@ impl From<Rgb> for Couleurs {
         Self {
             teinte,
             encre: None,
+            bord: Bord::default(),
         }
     }
 }

@@ -42,8 +42,8 @@
  {
   "nom": "670 — le nœud qu'on écrit perd le sien sur la carte graphique",
   "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
-  "avant": ".de(ann.id(), edition)",
-  "apres": ".de(ann.id(), None)",
+  "avant": ".de(ann, edition)",
+  "apres": ".de(ann, None)",
   "cmd": [
    "bash",
    "outils/borne.sh",

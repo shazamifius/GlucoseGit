@@ -16,9 +16,9 @@
  },
  {
   "nom": "452 — une membrane fait passer ses mots épars devant",
-  "fichier": "crates/glucose-core/src/recherche.rs",
-  "avant": "vec![usize::from(!t.d_un_trait)]",
-  "apres": "vec![0]",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "(a.0, a.1 .0) == (b.0, b.1 .0)",
+  "apres": "true",
   "cmd": [
    "cargo",
    "test",

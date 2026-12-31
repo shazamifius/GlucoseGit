@@ -48,6 +48,7 @@ fn carte(body: &str) -> TextCard<'_> {
         body,
         tint: (120, 160, 220),
         encre: None,
+        bord: Default::default(),
         fond: Some((20, 16, 16)),
         eclaires: None,
         selected: false,

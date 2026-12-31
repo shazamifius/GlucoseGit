@@ -114,6 +114,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::Relation(_)
         | C::Operateur(_)
         | C::Couleur(_)
+        | C::Entourer(_)
         | C::RoueDeCouleur => selon_le_choix(store, ui, commande),
         C::Annuler
         | C::Retablir
@@ -232,6 +233,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         // Une couleur que tout ce qui est choisi porte déjà est sans objet, comme un opérateur.
         C::Couleur(rang) => change_la_couleur(store, rang),
         C::RoueDeCouleur => !store.couleurs_choisies().is_empty(),
+        C::Entourer(voulu) => store.peut_entourer(voulu),
         _ => selon_les_photos(store, ui, commande),
     }
 }

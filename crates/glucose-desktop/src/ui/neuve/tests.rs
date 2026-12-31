@@ -373,7 +373,12 @@ fn neuve_708_au_pc_un_choix_a_sa_ligne() {
     let attendus: [(&[&str], Vec<&str>); 5] = [
         (
             &["t"],
-            [&["Écrire", "Répondre", "Supprimer"][..], &teintes].concat(),
+            [
+                &["Écrire", "Répondre", "Supprimer"][..],
+                &teintes,
+                &["Contour"],
+            ]
+            .concat(),
         ),
         (&["f"], vec!["Supprimer"]),
         (
@@ -386,7 +391,10 @@ fn neuve_708_au_pc_un_choix_a_sa_ligne() {
                 "Supprimer",
             ],
         ),
-        (&["t", "u"], [&["Supprimer"][..], &teintes].concat()),
+        (
+            &["t", "u"],
+            [&["Supprimer"][..], &teintes, &["Contour"]].concat(),
+        ),
         (
             &["m"],
             vec!["Entrer", "Nommer", "Répondre", "Couleur", "Supprimer"],

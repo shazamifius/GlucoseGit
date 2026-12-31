@@ -94,3 +94,56 @@ fn couleur_1_la_commande_colore_et_rend_par_defaut() {
         "rien de choisi : elle ne s'applique pas"
     );
 }
+
+/// **CONTOUR-1 par la barre et par la commande** (fiche 709) : un clic sur le carré, un `Ctrl+Z` ; « Halo » s'éteint, puis se rallume
+/// par le même bouton. Un clic ne lâche pas la sélection.
+#[test]
+fn contour_709_un_clic_change_le_contour_et_le_halo() {
+    use glucose_core::store::Entourage;
+    use glucose_core::types::{Contour, Tour};
+    let mut app = app_avec_deux_noeuds();
+    let board = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&board, Annotation::text("t", 700.0, 100.0, "un texte"));
+    app.store.set_selected_annotation_ids(vec!["t".into()]);
+    app.store.journal.clear();
+    let tour = |app: &GlucoseApp| {
+        let texte = app.store.project.annotation(&board, "t");
+        texte.expect("le texte").tour()
+    };
+    let cliquer = |app: &mut GlucoseApp, halo: bool| {
+        let visible = crate::ui::visible::Visible::nu(ECRAN);
+        let k = app.ui.scale_factor;
+        let b = layout_barre_de_couleur(&app.store, &app.renderer.typography, visible, k);
+        let cases = b.expect("la barre").contours.expect("un texte").cases;
+        let case = cases.iter().find(|c| match c.voulu {
+            Entourage::Halo(_) => halo,
+            Entourage::Contour(c) => !halo && c == Contour::Carre,
+            Entourage::Libre => false,
+        });
+        let (x, y, w, h) = case.expect("la case").rect;
+        clic(app, (x + w / 2.0, y + h / 2.0));
+    };
+    cliquer(&mut app, false);
+    assert_eq!(tour(&app).contour, Contour::Carre);
+    assert_eq!(
+        app.store.selected_annotation_ids.len(),
+        1,
+        "toujours choisi"
+    );
+    cliquer(&mut app, false);
+    assert!(!tour(&app).choisi, "le même bouton le rend au réglage");
+    cliquer(&mut app, false);
+    cliquer(&mut app, true);
+    assert!(!tour(&app).halo);
+    cliquer(&mut app, true);
+    assert!(tour(&app).halo, "le même bouton le rallume");
+    while app.store.undo() {}
+    assert_eq!(tour(&app), Tour::default());
+    let nu = Commande::de_l_id("contour.nu").expect("la commande");
+    assert!(
+        app.executer(nu) && !app.executer(nu),
+        "déjà nu, elle se tait"
+    );
+    assert_eq!(tour(&app).contour, Contour::Nu);
+}

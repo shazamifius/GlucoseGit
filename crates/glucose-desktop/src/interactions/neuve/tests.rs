@@ -500,3 +500,5 @@ fn neuve_708_couleur_ouvre_les_couleurs() {
         assert_eq!(grandes(&app), 0, "un autre choix les trouve fermées");
     }
 }
+
+mod contours;

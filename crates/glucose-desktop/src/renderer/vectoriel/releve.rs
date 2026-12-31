@@ -60,12 +60,16 @@ impl Releve {
     }
 
     fn arrondi(&mut self, forme: Arrondi, demi: f32, c: Color) {
+        self.bordure((forme, demi), Genre::Arrondi { forme, demi }, c);
+    }
+
+    fn bordure(&mut self, (forme, demi): (Arrondi, f32), genre: Genre, c: Color) {
         let e = forme.dilate(demi + 0.5);
         if c.alpha() <= 0.0 || !self.voit([e.gauche, e.haut, e.droite, e.bas]) {
             return;
         }
         self.primitives.push(Primitive {
-            genre: Genre::Arrondi { forme, demi },
+            genre,
             couleur: premultipliee(c),
             rogne: PARTOUT,
         });
@@ -135,6 +139,15 @@ impl Vectoriel for Releve {
 
     fn anneau(&mut self, milieu: Arrondi, demi: f32, c: Color) {
         self.arrondi(milieu, demi, c);
+    }
+
+    fn anneau_en_tirets(&mut self, milieu: Arrondi, demi: f32, tiret: f32, c: Color) {
+        let genre = Genre::Tirets {
+            forme: milieu,
+            demi,
+            tiret,
+        };
+        self.bordure((milieu, demi), genre, c);
     }
 
     fn disque(&mut self, (cx, cy): (f32, f32), rayon: f32, c: Color) {

@@ -150,6 +150,7 @@ impl GlucoseApp {
             focus,
             precisions,
             champ: Some(Champ::default()),
+            feuille: self.ui.neuve_etroite(),
             clavier_au_toucher: self.ui.documents_ranges && but.se_parcourt(),
             ..Default::default()
         };

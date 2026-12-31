@@ -94,6 +94,15 @@ pub(super) fn compte(etat: &Etat) -> String {
     }
 }
 
+/// Le nom d'une IA tel qu'une personne le lit : une commande n'a pas de nom, et celui d'un programme est un mot de machine.
+fn nom_d_une_ia(nom: &str) -> &str {
+    match nom {
+        crate::agents::terminal::CLIENT => "Une IA",
+        "claude-code" => "Claude Code",
+        _ => nom,
+    }
+}
+
 impl GlucoseApp {
     /// **Ce que cette recherche trouve dans le document tel qu'on le voit** — le passé, quand la
     /// Time Machine le montre (🐞 31 : on cherche des yeux) —, par l'index : refait si ce qu'on
@@ -218,9 +227,9 @@ impl GlucoseApp {
         let p = (t.id.as_ref()).and_then(|id| mains?.get(id));
         if let Some(p) = p {
             let moi = store.proprietaire.as_deref();
-            let autre = p.autres.iter().rfind(|(_, quand)| *quand == p.le);
-            let qui = match autre {
-                Some((a, _)) if a.agent || moi != Some(a.nom.as_str()) => a.nom.as_str(),
+            let qui = match p.derniere_main() {
+                Some(a) if a.agent => nom_d_une_ia(&a.nom),
+                Some(a) if moi != Some(a.nom.as_str()) => a.nom.as_str(),
                 _ => "Toi",
             };
             let maintenant = crate::boite_noire::sondes::maintenant_ms() as i64;

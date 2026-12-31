@@ -23,6 +23,7 @@ use crate::renderer::card::{defile::Defile, CardLayout};
 use crate::renderer::richtext::{Fragment, TextLayout, VisualLine};
 use crate::renderer::scale::WorldScale;
 use crate::renderer::PaintKit;
+use glucose_core::types::Contour;
 use std::sync::Arc;
 use tiny_skia::{Pixmap, PixmapMut};
 
@@ -130,11 +131,13 @@ pub(super) fn bande(
     let (debut, fin) = lignes_partagees((&la, texte_a), (&ln, texte_n));
     let (na, nn) = (la.lines.len(), ln.lines.len());
     let echelle = WorldScale::new(neuf.echelle, neuf.densite);
+    let contour = (neuf.contenu.carte()).map_or(Contour::Rond, |c| c.bord.tour.contour);
     let posee = |c: &Composant, n| {
         let (h, defile) =
             (c.contenu.carte()).map_or((0.0, Defile::default()), |c| (c.size.1, c.defile));
         CardLayout::text_card(largeur, h, n)
             .dans_sa_place(defile)
+            .au_contour(contour)
             .scaled(echelle)
     };
     let (avant, apres) = (posee(ancien, na), posee(neuf, nn));
@@ -164,7 +167,8 @@ pub(super) fn bande(
     }
     // Une carte trop basse pour ses coins les a plus petits : qu'elle grandisse, et ceux du haut changent aussi (🐞 475).
     let coins = |l: &CardLayout| l.forme((0.0, 0.0)).rayon.to_bits();
-    if coins(&avant) != coins(&apres) {
+    // Et un pointillé se compte sur tout le tour : qu'il s'allonge, et chaque tiret bouge (CONTOUR-1).
+    if coins(&avant) != coins(&apres) || (decale && contour == Contour::Pointille) {
         y0 = 0.0;
     }
     let y1 = match fin {

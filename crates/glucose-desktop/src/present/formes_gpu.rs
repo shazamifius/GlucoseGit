@@ -51,6 +51,13 @@ pub enum Genre {
     /// **Un rectangle arrondi à l'écran** — plein si `demi` est nul, sinon le trait de cette
     /// demi-largeur centré sur son bord : la loi des membranes (`membrane_forme`).
     Arrondi { forme: Arrondi, demi: f32 },
+    /// **Le même trait, en tirets** (CONTOUR-1) : toujours à l'écran, jamais dans les tuiles du monde — de loin, un pointillé est
+    /// un trait plus pâle.
+    Tirets {
+        forme: Arrondi,
+        demi: f32,
+        tiret: f32,
+    },
     /// **Une forme en courbes**, portée à l'écran par `matrice` — `(a, b, c, d, e, f)` : un point
     /// `(x, y)` de la forme va en `(a x + c y + e, b x + d y + f)` (Slug).
     Courbes { source: Source, matrice: [f32; 6] },
@@ -162,6 +169,15 @@ fn champs_d_un_arrondi(champs: &mut [[u32; 4]; 9], (forme, demi): (&Arrondi, f32
     champs[0] = f([forme.gauche, forme.haut, forme.droite, forme.bas]);
     champs[1] = f([forme.rayon, demi, 0.0, 0.0]);
     champs[7] = [1, 1, 0, 0];
+}
+
+/// Ses tirets : leur longueur, et où en est le motif au début de chacun des huit morceaux du bord. Le tour se referme
+/// (`Arrondi::pointille_ferme`) : ce qui reste du périmètre ne sert pas.
+fn champs_des_tirets(champs: &mut [[u32; 4]; 9], (forme, tiret): (&Arrondi, f32)) {
+    let phases = forme.pointille(tiret).phases.map(f32::to_bits);
+    champs[1][2] = tiret.to_bits();
+    champs[2].copy_from_slice(&phases[..4]);
+    champs[3].copy_from_slice(&phases[4..]);
 }
 
 /// Écrit les champs d'une primitive, avec sa couleur et ce qui la rogne.
@@ -280,6 +296,10 @@ impl FormesGpu {
         let f = |v: [f32; 4]| v.map(f32::to_bits);
         match &p.genre {
             Genre::Arrondi { forme, demi } => champs_d_un_arrondi(&mut champs, (forme, *demi)),
+            Genre::Tirets { forme, demi, tiret } => {
+                champs_d_un_arrondi(&mut champs, (forme, *demi));
+                champs_des_tirets(&mut champs, (forme, *tiret));
+            }
             Genre::Courbes { source, matrice: m } => {
                 let Some(r) = self.atlas.ranger(source) else {
                     return false;

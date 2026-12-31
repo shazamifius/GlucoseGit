@@ -122,8 +122,8 @@
  {
   "nom": "682 — visé, la lueur passe derrière ses mots",
   "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
-  "avant": "        carte: Some(super::card::forme_de_la_carte(\n            (sx, sy),\n            (w, h),\n            scale.world(super::card::CORNER_RADIUS),\n        )),",
-  "apres": "        carte: Some(super::card::forme_de_la_carte(\n            (sx, sy),\n            (w, h),\n            scale.world(super::card::CORNER_RADIUS),\n        ))\n        .filter(|_| !eclat.nu),",
+  "avant": "        carte: Some(super::card::forme_de_la_carte(\n            (sx, sy),\n            (w, h),\n            scale.world(eclat.rayon),\n        )),",
+  "apres": "        carte: Some(super::card::forme_de_la_carte(\n            (sx, sy),\n            (w, h),\n            scale.world(eclat.rayon),\n        ))\n        .filter(|_| !eclat.nu),",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -114,6 +114,7 @@ impl Contenu {
             tint: teinte.teinte,
             encre: teinte.encre,
             fond: *fond,
+            bord: teinte.bord,
             eclaires: eclaires
                 .as_ref()
                 .map(|p| crate::renderer::passages::Eclaires {

@@ -66,6 +66,7 @@ use super::TextEditSession;
 use crate::renderer::math::MathRenderer;
 use crate::typography::Typography;
 
+pub(in crate::renderer) mod contour;
 pub(in crate::renderer) mod de_loin;
 pub(crate) mod defile;
 mod dessus;
@@ -236,6 +237,8 @@ pub(super) struct TextCard<'a> {
     /// Le papier : ce que la carte peint sous son texte — le gris sombre et neutre des blocs,
     /// partout ([`papier`], PAPIER-1) ; rien, si elle est nue (fiche 670).
     pub fond: Option<(u8, u8, u8)>,
+    /// Ce qui l'entoure : son contour, son halo ([`contour`], fiche 709).
+    pub bord: contour::Bord,
     pub selected: bool,
     pub editing: Option<&'a TextEditSession>,
     /// Les passages qui y brillent (PASSAGE-2) : la mise en page leur ouvre la place, et la
@@ -369,6 +372,7 @@ fn poser(ctx: &Pass, card: &TextCard) -> Option<(std::rc::Rc<TextLayout>, CardLa
     );
     let layout = CardLayout::text_card(card.size.0, card.size.1, text.line_count())
         .dans_sa_place(card.defile)
+        .au_contour(card.bord.tour.contour)
         .scaled(ctx.scale);
     let (wx, wy) = ctx.vp.vers_l_ecran((card.origin.0, card.origin.1));
     let (sx, sy) = (wx as f32, wy as f32);
@@ -386,7 +390,7 @@ fn dessiner_le_contenu(
     text: &TextLayout,
     card: &TextCard,
 ) {
-    draw_card_papier(pixmap, at, layout, card);
+    draw_card_papier(ctx, pixmap, at, layout, card);
     // SCALE-2 — sous le seuil, une lettre ne se lit plus : la carte montre le gris de chaque
     // ligne (GRIS-1, fiche 95), jamais un cadre vide. Serrée, sa fenêtre seule (🐞 192 A).
     let detail = ctx.scale.draws_detail();

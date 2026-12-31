@@ -45,14 +45,15 @@ pub(crate) fn haut_de_la_grille(theme: &crate::theme::Theme, header_h: f32) -> f
 }
 
 /// **Les points que les textes nus effacent** (fiche 676) : ceux qui tomberaient entre leurs mots, où l'œil les lit comme une
-/// ponctuation (« que.on », sa capture du 26/09). Un texte qui a son papier les couvre déjà. Aucun texte nu, aucun parcours.
+/// ponctuation (« que.on », sa capture du 26/09). Un texte qui a son papier les couvre déjà. Un seul bloc peut l'être (CONTOUR-1) : chaque texte visible
+/// se demande, sans rien mesurer s'il ne l'est pas.
 pub(super) fn points_effaces(
     (store, kit): (&Store, PaintKit<'_>),
     (pass, sous_vues): (ViewPass<'_>, &[SousVue]),
     (edition, taille): (Option<&TextEditSession>, (u32, u32)),
 ) -> PointsEffaces {
     let mut effaces = PointsEffaces::aucun(&pass.vp, taille);
-    if !kit.theme.texte_nu || !effaces.a_une_grille() {
+    if !effaces.a_une_grille() {
         return effaces;
     }
     let papier = card::papier_du(kit);
@@ -65,7 +66,7 @@ pub(super) fn points_effaces(
         };
         for ann in passe.visibles_de(board).annotations() {
             let nu = matches!(ann, Annotation::Text { .. })
-                && papier.de(ann.id(), edition).is_none()
+                && papier.de(ann, edition).is_none()
                 && store.presence(ann.regard()) > 0.0;
             if !nu {
                 continue;

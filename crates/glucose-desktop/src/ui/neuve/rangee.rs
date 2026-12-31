@@ -10,14 +10,15 @@ use crate::commandes::applique::s_applique;
 use crate::commandes::Commande;
 use crate::icons::IconType;
 use crate::typography::Typography;
-use glucose_core::store::Store;
+use glucose_core::store::{Entourage, Store};
+use glucose_core::types::Contour;
 
 /// La plaque large, en points : sa taille, et ce qui la sépare du bas de l'écran.
 pub const LARGE: (f32, f32) = (660.0, 90.0);
 const SOUS_ELLE: f32 = 14.0;
 /// Une case large, et où la première commence dans la plaque.
 const CASE: f32 = 104.0;
-const MARGE: f32 = 18.0;
+pub(super) const MARGE: f32 = 18.0;
 /// La hauteur de la rangée étroite ; chaque case en prend un sixième de la largeur.
 const ETROITE: f32 = 66.0;
 /// L'ombre de la plaque dépasse d'autant ; la minicarte se tient au-delà, plus un bord.
@@ -31,7 +32,7 @@ pub enum Geste {
     Commande(Commande),
     /// Ce que faisait un bouton de la barre d'action.
     Choix(ActionBarClick),
-    /// Ouvrir les couleurs, ou les refermer.
+    /// Ouvrir le tiroir des couleurs et des contours, ou le refermer.
     Couleurs,
 }
 
@@ -46,6 +47,10 @@ pub enum Forme {
     Teinte(Option<u8>),
     /// Toutes les autres.
     Roue,
+    /// Un contour ou le halo, dessiné, son mot dessous.
+    Contour(Entourage),
+    /// La petite case qui les ouvre.
+    Contours(Contour),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -88,7 +93,7 @@ pub fn prise_au_bas(ui: &UiState) -> f32 {
     let Some(n) = ui.neuve.as_ref().filter(|_| montree) else {
         return 0.0;
     };
-    let couleurs = choix::hauteur_des_couleurs(n);
+    let couleurs = choix::hauteur_du_tiroir(n);
     let points = match (n.etroite, n.choisi) {
         (true, _) => ETROITE,
         (_, true) => LARGE.1 + LIGNE + SOUS_ELLE,
@@ -136,7 +141,7 @@ pub fn placer(store: &Store, ui: &UiState, typo: &Typography, ecran: (f32, f32))
     let s = ui.scale();
     let mut six = les_six(store, ui, neuve.defaire);
     let mut cases = Vec::with_capacity(30);
-    let couleurs = choix::hauteur_des_couleurs(neuve) * s;
+    let couleurs = choix::hauteur_du_tiroir(neuve) * s;
     let bord = if neuve.etroite {
         ui.marges.gauche
     } else {
@@ -144,7 +149,7 @@ pub fn placer(store: &Store, ui: &UiState, typo: &Typography, ecran: (f32, f32))
     };
     if neuve.couleurs {
         let l = plaque.2 - 2.0 * bord;
-        cases.extend(choix::ouvertes(
+        cases.extend(choix::ouvert(
             store,
             ui,
             (plaque.0 + bord, plaque.1, l, couleurs),

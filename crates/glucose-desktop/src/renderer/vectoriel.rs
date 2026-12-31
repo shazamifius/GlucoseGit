@@ -59,6 +59,9 @@ pub(crate) trait Vectoriel {
     /// Le disque de ce centre et de ce rayon.
     fn disque(&mut self, centre: (f32, f32), rayon: f32, couleur: Color);
 
+    /// **Le même anneau, en tirets** de `tiret`, autant de vide, depuis le coin haut gauche (CONTOUR-1).
+    fn anneau_en_tirets(&mut self, milieu: Arrondi, demi: f32, tiret: f32, couleur: Color);
+
     /// **Ouvre un groupe** : ses glyphes prennent cette encre ; `mots` dit ce qu'il écrit, aux
     /// machines qui le liront.
     fn groupe(&mut self, mots: &str, encre: Color);
@@ -169,6 +172,22 @@ pub(crate) fn sur_la_grille_des_pixels(
     Some((r.x(), r.y(), r.width(), r.height()))
 }
 
+/// Un anneau, plein ou en tirets : le trait de SVG s'étend de part et d'autre du contour qu'il suit.
+fn anneau_en_svg(svg: &mut Svg, (milieu, demi): (Arrondi, f32), c: Color, motif: &str) {
+    let (l, h) = (milieu.droite - milieu.gauche, milieu.bas - milieu.haut);
+    let (teinte, a) = couleur(c);
+    svg.poser(&format!(
+            r#"<rect x="{}" y="{}" width="{}" height="{}" rx="{}" fill="none" stroke="{teinte}" stroke-opacity="{}" stroke-width="{}"{motif}/>"#,
+            n(milieu.gauche),
+            n(milieu.haut),
+            n(l),
+            n(h),
+            n(rayon_tenu(milieu.rayon, (l, h))),
+            n(a),
+            n(2.0 * demi)
+        ));
+}
+
 impl Vectoriel for Svg {
     fn a_des_pixels(&self) -> bool {
         false
@@ -186,19 +205,14 @@ impl Vectoriel for Svg {
     }
 
     fn anneau(&mut self, milieu: Arrondi, demi: f32, c: Color) {
-        // Le trait de SVG s'étend de part et d'autre du contour qu'il suit.
-        let (l, h) = (milieu.droite - milieu.gauche, milieu.bas - milieu.haut);
-        let (teinte, a) = couleur(c);
-        self.poser(&format!(
-            r#"<rect x="{}" y="{}" width="{}" height="{}" rx="{}" fill="none" stroke="{teinte}" stroke-opacity="{}" stroke-width="{}"/>"#,
-            n(milieu.gauche),
-            n(milieu.haut),
-            n(l),
-            n(h),
-            n(rayon_tenu(milieu.rayon, (l, h))),
-            n(a),
-            n(2.0 * demi)
-        ));
+        anneau_en_svg(self, (milieu, demi), c, "");
+    }
+
+    fn anneau_en_tirets(&mut self, milieu: Arrondi, demi: f32, tiret: f32, c: Color) {
+        // Le tracé d'un `<rect>` part du même point que le nôtre, dans le même sens ; ses tirets ont des bouts ronds aussi.
+        let t = n(tiret);
+        let tirets = format!(r#" stroke-dasharray="{t} {t}" stroke-linecap="round""#);
+        anneau_en_svg(self, (milieu, demi), c, &tirets);
     }
 
     fn disque(&mut self, (cx, cy): (f32, f32), rayon: f32, c: Color) {

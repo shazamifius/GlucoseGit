@@ -79,7 +79,7 @@
 //! l'instant où, dézoomé, il retient dans l'écran — au lieu d'un trou, ou d'une image qui gèle
 //! le temps de la peindre.
 
-use super::card::{draw_card_contenu, CardLayout};
+use super::card::{draw_card_contenu, papier_du, CardLayout, Couleurs};
 use super::pass::{Clip, Pass};
 use super::richtext::TextMode;
 use super::scale::WorldScale;
@@ -402,7 +402,7 @@ impl Regime {
         kit: PaintKit<'_>,
         id: &str,
         (x, y, w, h): (f64, f64, f32, f32),
-        (corps, teinte): (&str, impl Into<crate::renderer::card::Couleurs>),
+        (corps, teinte): (&str, impl Into<Couleurs>),
         (edition, eclaires): (
             Option<&crate::renderer::TextEditSession>,
             Option<super::passages::Eclaires<'_>>,
@@ -423,6 +423,7 @@ impl Regime {
             .mises_en_page
             .de((kit.typography, kit.math), corps, w, mode)
             .line_count();
+        let couleurs: Couleurs = teinte.into();
         let boite = glucose_core::geometry::Rect::new(x, y, f64::from(w), f64::from(h));
         let defile = kit.defilement.de(id, boite);
         let vue = CardLayout::text_card(w, h, lignes)
@@ -453,8 +454,8 @@ impl Regime {
                     origine: (x, y),
                     taille: (w, h),
                     corps: corps.to_string(),
-                    teinte: teinte.into(),
-                    fond: crate::renderer::card::papier_du(kit).de(id, edition),
+                    teinte: couleurs,
+                    fond: papier_du(kit).du((id, couleurs.bord.tour), edition),
                     // Pendant l'édition, la carte montre sa source : rien n'y brille.
                     eclaires: eclaires
                         .filter(|_| edition.is_none())

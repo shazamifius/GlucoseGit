@@ -41,8 +41,9 @@ pub struct Neuve {
     pub reponses: usize,
     /// Quelque chose est choisi : ses gestes ont leur ligne ([`choix`]).
     pub choisi: bool,
-    /// Les couleurs sont ouvertes, au-dessus de la rangée.
+    /// Les couleurs et les contours sont ouverts, au-dessus de la rangée ; et ce qu'ils y prennent, ouverts.
     pub couleurs: bool,
+    pub tiroir: choix::Tiroir,
     /// Ce que dit « Partager », s'il est ouvert : seule l'application le sait. Et ce qui vient d'y avoir lieu.
     pub partager: Option<panneau::Dit>,
     pub note: Option<String>,
@@ -60,8 +61,12 @@ pub fn decider(ui: &mut UiState, typo: &Typography, store: &Store, (l, h): (f32,
     neuve.etroite = l < (rangee::LARGE.0 + 2.0 * super::minimap::BORD) * s || h < HAUTEUR_LARGE * s;
     // Le passé se regarde, et l'éditeur d'ancres a sa fenêtre : aucun geste à offrir.
     neuve.choisi = store.compte_de_la_selection() > 0 && !ui.au_passe && ui.ancrage.is_none();
-    neuve.couleurs &= neuve.choisi;
     ui.rail = Default::default();
+    let tiroir = choix::tiroir(store, ui, typo);
+    if let Some(neuve) = &mut ui.neuve {
+        neuve.tiroir = tiroir;
+        neuve.couleurs &= tiroir != choix::Tiroir::default();
+    }
 }
 
 pub(super) fn dans((x, y, w, h): Boite, px: f32, py: f32) -> bool {

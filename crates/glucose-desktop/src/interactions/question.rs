@@ -283,6 +283,7 @@ impl GlucoseApp {
             Suite::CopieMd | Suite::MisesAJour | Suite::Minicarte | Suite::Reglages => {
                 self.suivre_un_reglage(&suite, reponse)
             }
+            Suite::PremierContour(voulu) => _ = oui && self.entourer(voulu),
             Suite::Certificats | Suite::Essais => self.suivre_un_reglage(&suite, reponse),
             Suite::TexteDeloge(texte) => self.repondre_au_texte_deloge(texte, reponse),
             Suite::Canevas => self.repondre_au_canevas(reponse),
@@ -317,9 +318,7 @@ impl GlucoseApp {
             Suite::Plugin(etape) => self.suivre_l_installation(etape, reponse, champ),
             Suite::Exporter => self.exporter_au_format(reponse),
             Suite::ExporterEnImage(chemin) => self.exporter_a_la_taille(chemin, reponse),
-            Suite::ExporterLesPhotos(chemin, format) => {
-                self.exporter_les_photos(chemin, format, reponse)
-            }
+            Suite::ExporterLesPhotos(ou, format) => self.exporter_les_photos(ou, format, reponse),
             Suite::ArreterLExport => self.arreter_l_export(reponse),
             Suite::RemplacerUnSignet => self.remplacer_le_signet(reponse),
             Suite::Ajouter(chemins) => self.ajouter_le_choisi(&chemins, reponse),

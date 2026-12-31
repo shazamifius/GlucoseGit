@@ -18,6 +18,8 @@
 //! distinctes sur le fond sombre ; les six premières sont celles que Tauri tirait pour une
 //! membrane. Une seule palette pour tout ce qui se colore.
 //!
+//! Un texte choisi y ajoute son contour et son halo ([`contours`], fiche 709).
+//!
 //! # La mise en page est une fonction pure
 //!
 //! [`layout_barre_de_couleur`] rend les rectangles sans rien dessiner ; le tracé et le clic
@@ -32,6 +34,8 @@ use crate::theme::{Theme, DOMAIN_PALETTE};
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::store::Store;
 use tiny_skia::{Color, PixmapMut};
+
+pub(super) mod contours;
 
 /// Le nom de chaque teinte du nuancier, dans l'ordre de `DOMAIN_PALETTE` : l'identifiant de sa
 /// commande, puis ce que la palette en dit.
@@ -69,6 +73,15 @@ pub struct BarreDeCouleur {
     /// Où s'écrit « Couleur » : sur la première rangée, quand le nuancier passe à la ligne.
     pub mot: (f32, f32),
     pub cases: Vec<Case>,
+    /// Le contour et le halo, si un texte est choisi (CONTOUR-1).
+    pub contours: Option<contours::Contours>,
+}
+
+impl BarreDeCouleur {
+    /// Le contour, ou le halo, qu'un appui en `(px, py)` pose.
+    pub fn contour_sous(&self, px: f32, py: f32) -> Option<glucose_core::store::Entourage> {
+        self.contours.as_ref()?.sous(px, py)
+    }
 }
 
 /// **La teinte de rang `rang`**, en `#rrggbb`.
@@ -128,12 +141,14 @@ pub fn layout_barre_de_couleur(
     let defaut = mesure(PAR_DEFAUT) + BTN_PAD_X * s * 2.0;
     // Le mot, les huit teintes, « Par défaut », la roue — comme un texte : sur un téléphone
     // debout, ce qui ne tient pas passe à la ligne au lieu de sortir de l'écran (fiche 101).
+    let des_contours = contours::elements(store, (s, cote), &mesure);
     let elements: Vec<(f32, f32)> = std::iter::once((0.0, mesure(MOT)))
         .chain((0..DOMAIN_PALETTE.len()).map(|rang| {
             let ecart = if rang == 0 { GAP * 2.0 } else { GAP };
             (ecart * s, cote)
         }))
         .chain([(GAP * s, defaut), (GAP * s, cote)])
+        .chain(des_contours.iter().copied())
         .collect();
     let interieur = super::bas::largeur_utile(screen, s) - PAD_X * s * 2.0;
     let (places, plus_longue) = super::bas::ranger(&elements, interieur);
@@ -148,41 +163,45 @@ pub fn layout_barre_de_couleur(
             y + PAD_Y * s + rangee as f32 * (cote + GAP * s),
         )
     };
-    let mut cases = Vec::with_capacity(DOMAIN_PALETTE.len() + 2);
-    for (rang, hex) in DOMAIN_PALETTE.iter().enumerate() {
-        let (cx, cy) = a(&places[1 + rang]);
-        cases.push(Case {
-            rect: (cx, cy, cote, cote),
-            teinte: Some(rang as u8),
-            allume: commune == Some(Some(hex)),
-            roue: false,
-        });
-    }
-    let n = DOMAIN_PALETTE.len();
-    let (dx, dy) = a(&places[1 + n]);
-    cases.push(Case {
-        rect: (dx, dy, defaut, cote),
-        teinte: None,
-        allume: commune == Some(None),
-        roue: false,
-    });
+    let coins: Vec<(f32, f32)> = places.iter().map(a).collect();
+    let (couleurs, des_formes) = coins.split_at(DOMAIN_PALETTE.len() + 3);
+    let (mx, my) = coins[0];
+    Some(BarreDeCouleur {
+        rect: (x, y, largeur, hauteur),
+        mot: (mx, my + (cote - font) / 2.0),
+        cases: cases_des_couleurs(commune, &couleurs[1..], (cote, defaut)),
+        contours: contours::placer(store, (&des_contours, des_formes), (cote, font)),
+    })
+}
+
+/// Les cases des couleurs à leur `coins` : les huit teintes, « Par défaut », la roue. `commune` : la couleur que tout ce qui est
+/// choisi porte.
+fn cases_des_couleurs(
+    commune: Option<Option<&str>>,
+    coins: &[(f32, f32)],
+    (cote, defaut): (f32, f32),
+) -> Vec<Case> {
     // La roue : allumée quand la couleur commune n'est pas une teinte du nuancier.
     let hors_du_nuancier = commune
         .flatten()
         .is_some_and(|c| !DOMAIN_PALETTE.iter().any(|t| t.eq_ignore_ascii_case(c)));
-    let (rx, ry) = a(&places[2 + n]);
-    cases.push(Case {
-        rect: (rx, ry, cote, cote),
-        teinte: None,
-        allume: hors_du_nuancier,
-        roue: true,
+    let teintes = DOMAIN_PALETTE.iter().enumerate();
+    let teintes = teintes.map(|(rang, hex)| {
+        let allume = commune == Some(Some(*hex));
+        (cote, Some(rang as u8), allume, false)
     });
-    let (mx, my) = a(&places[0]);
-    Some(BarreDeCouleur {
-        rect: (x, y, largeur, hauteur),
-        mot: (mx, my + (cote - font) / 2.0),
-        cases,
-    })
+    let autres = [
+        (defaut, None, commune == Some(None), false),
+        (cote, None, hors_du_nuancier, true),
+    ];
+    (teintes.chain(autres).zip(coins))
+        .map(|((largeur, teinte, allume, roue), &(x, y))| Case {
+            rect: (x, y, largeur, cote),
+            teinte,
+            allume,
+            roue,
+        })
+        .collect()
 }
 
 /// La teinte qu'un clic en `(px, py)` pose — `Some(None)` pour « Par défaut », `None` à côté.
@@ -227,6 +246,9 @@ pub fn draw_barre_de_couleur(
         barre.mot.1,
         style(theme.text_muted),
     );
+    if let Some(contours) = &barre.contours {
+        contours.dessiner(pixmap, (typography, theme), s);
+    }
     for case in &barre.cases {
         let (cx, cy, cw, ch) = case.rect;
         if case.roue {

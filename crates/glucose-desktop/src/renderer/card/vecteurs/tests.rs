@@ -89,6 +89,9 @@ impl Vectoriel for SansLigne1 {
     fn anneau(&mut self, milieu: Arrondi, demi: f32, c: Color) {
         self.0.anneau(milieu, demi, c);
     }
+    fn anneau_en_tirets(&mut self, milieu: Arrondi, demi: f32, tiret: f32, c: Color) {
+        self.0.anneau_en_tirets(milieu, demi, tiret, c);
+    }
     fn disque(&mut self, centre: (f32, f32), rayon: f32, c: Color) {
         self.0.disque(centre, rayon, c);
     }
@@ -146,6 +149,7 @@ fn test_ligne_1_ne_change_jamais_le_releve() {
             body: texte,
             tint: (120, 160, 220),
             encre: None,
+            bord: Default::default(),
             fond: Some((20, 16, 16)),
             eclaires: None,
             selected: false,
@@ -213,6 +217,7 @@ impl Vectoriel for Puces {
     fn rectangle(&mut self, _: (f32, f32, f32, f32), _: f32, _: Color) {}
     fn rectangle_net(&mut self, _: (f32, f32, f32, f32), _: Color) {}
     fn anneau(&mut self, _: Arrondi, _: f32, _: Color) {}
+    fn anneau_en_tirets(&mut self, _: Arrondi, _: f32, _: f32, _: Color) {}
     fn disque(&mut self, centre: (f32, f32), _: f32, _: Color) {
         self.0.push(centre);
     }
@@ -252,6 +257,7 @@ fn test_liste_1_vecteur_la_puce_d_un_enfant_est_un_retrait_plus_loin() {
             body: texte,
             tint: (120, 160, 220),
             encre: None,
+            bord: Default::default(),
             fond: Some((20, 16, 16)),
             eclaires: None,
             selected: false,
@@ -281,6 +287,7 @@ impl Vectoriel for Filets {
         self.0.push(boite);
     }
     fn anneau(&mut self, _: Arrondi, _: f32, _: Color) {}
+    fn anneau_en_tirets(&mut self, _: Arrondi, _: f32, _: f32, _: Color) {}
     fn disque(&mut self, _: (f32, f32), _: f32, _: Color) {}
     fn groupe(&mut self, _: &str, _: Color) {}
     fn fin_du_groupe(&mut self) {}
@@ -317,6 +324,7 @@ fn test_table_4_vecteur_le_filet_passe_entre_deux_rangees() {
             body: texte,
             tint: (120, 160, 220),
             encre: None,
+            bord: Default::default(),
             fond: Some((20, 16, 16)),
             eclaires: None,
             selected: false,

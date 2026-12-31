@@ -6,15 +6,17 @@
 //! onze lignes là où la fiche 05 en admet six cents. La coupure tombe là où la question change —
 //! ici *de quoi la carte est vêtue*, là-bas *comment son texte se pose*.
 
+use super::contour::Bord;
 use super::encre::{fonds_du, Couleurs, Fonds};
 use super::poses::Poses;
 use super::{CardLayout, TextCard};
+use crate::renderer::pass::Pass;
 use crate::renderer::sens::SensDesTextes;
 use crate::renderer::{PaintKit, TextEditSession};
 use crate::theme::Theme;
 use glucose_core::couleur::Rgb;
 use glucose_core::membrane_forme::{Arrondi, Membrane};
-use glucose_core::types::Annotation;
+use glucose_core::types::{Annotation, Contour, Tour};
 use tiny_skia::PixmapMut;
 
 /// **PAPIER-1 — le papier d'un texte** (fiche 105) : le gris sombre et neutre des blocs, partout
@@ -60,20 +62,42 @@ impl Papier<'_> {
         (ecrit || !self.nu).then_some(self.couleur)
     }
 
-    /// Ce que ce nœud-ci peint sous lui, pendant cette saisie. **Posé sur une photo, un post-it ou un autre texte, il garde son
-    /// papier** : nu, il ne s'y lirait pas.
-    pub(crate) fn de(self, id: &str, edition: Option<&TextEditSession>) -> Option<Rgb> {
+    /// Ce que ce nœud-ci peint sous lui, pendant cette saisie ([`Self::du`]).
+    pub(crate) fn de(self, ann: &Annotation, edition: Option<&TextEditSession>) -> Option<Rgb> {
+        self.du((ann.id(), ann.tour()), edition)
+    }
+
+    /// Le même, d'un nœud dont on tient le nom et le tour. **Un contour choisi l'emporte sur « Texte nu »** (CONTOUR-1) : rond, carré
+    /// ou pointillé, il a son papier ; nu, il ne l'a que le temps de l'écrire. Pour les autres : **posé sur une photo, un post-it ou un
+    /// autre texte, il garde son papier** : nu, il ne s'y lirait pas.
+    pub(crate) fn du(
+        self,
+        (id, tour): (&str, Tour),
+        edition: Option<&TextEditSession>,
+    ) -> Option<Rgb> {
         let ecrit = edition.is_some_and(|e| e.ann_id == id);
-        self.sous(ecrit || self.poses.is_some_and(|p| p.contient(id)))
+        match tour.contour {
+            Contour::Nu => ecrit.then_some(self.couleur),
+            _ if !tour.choisi => self.sous(ecrit || self.poses.is_some_and(|p| p.contient(id))),
+            Contour::Rond | Contour::Carre | Contour::Pointille => Some(self.couleur),
+        }
     }
 
     /// **Les couleurs de ce nœud-ci**. « Texte nu » allumé, celle qu'on lui a choisie est son encre, même le temps de l'écrire ou
-    /// posé sur une photo : on écrit au stylo qu'on a pris.
+    /// posé sur une photo : on écrit au stylo qu'on a pris. Sans halo, celui qui a son papier la montre à son trait.
     pub(crate) fn couleurs(self, sens: &SensDesTextes, ann: &Annotation) -> Couleurs {
-        let encre = self.nu.then(|| sens.encre(ann, self.fonds)).flatten();
+        let tour = ann.tour();
+        let nu = match tour.choisi {
+            false => self.nu,
+            true => tour.contour == Contour::Nu,
+        };
+        let choisie = || sens.encre(ann, self.fonds);
+        let encre = nu.then(choisie).flatten();
+        let couleur = (!nu && !tour.halo).then(choisie).flatten();
         Couleurs {
             teinte: encre.unwrap_or_else(|| sens.teinte(ann)),
             encre,
+            bord: Bord { tour, couleur },
         }
     }
 }
@@ -108,26 +132,37 @@ impl Papier<'_> {
 /// uniforme. Et une loi évaluée pixel par pixel donne le même pixel quel que soit le morceau
 /// de carte qu'on peint : c'est ce qui manquait pour ne refaire que les lignes qu'une frappe
 /// change.
+///
+/// Puis le trait de son contour, s'il en a un ([`super::contour`]).
 pub(super) fn draw_card_papier(
+    ctx: &Pass,
     pixmap: &mut PixmapMut,
     at: (f32, f32),
     layout: &CardLayout,
     card: &TextCard,
 ) {
-    let Some(papier) = papier_de_la_carte(at, layout, card) else {
-        return;
-    };
     let (largeur, hauteur) = (pixmap.width(), pixmap.height());
     let (pixels, _) = pixmap.data_mut().as_chunks_mut::<4>();
-    glucose_core::membrane_forme::peindre(&papier, pixels, largeur, hauteur);
+    for forme in habit_de_la_carte((ctx, ctx.scale.draws_detail()), at, layout, card) {
+        glucose_core::membrane_forme::peindre(&forme, pixels, largeur, hauteur);
+    }
 }
 
-/// **Le papier de la carte, prêt à se peindre** : sa forme à l'écran, pleine de sa couleur ; rien, si elle est nue.
-pub(super) fn papier_de_la_carte(
+/// **Tout ce qui habille la carte**, du dessous vers le dessus : son papier, puis son trait. De loin (`detail` faux), le pointillé
+/// se fond en un trait plus pâle.
+pub(super) fn habit_de_la_carte(
+    (ctx, detail): (&Pass, bool),
     at: (f32, f32),
     layout: &CardLayout,
     card: &TextCard,
-) -> Option<Membrane> {
+) -> impl Iterator<Item = Membrane> {
+    let trait_ = super::contour::trait_de_la_carte((ctx, detail), at, layout, card);
+    let papier = papier_de_la_carte(at, layout, card);
+    papier.into_iter().chain(trait_.map(|t| t.membrane()))
+}
+
+/// **Le papier de la carte, prêt à se peindre** : sa forme à l'écran, pleine de sa couleur ; rien, si elle est nue.
+fn papier_de_la_carte(at: (f32, f32), layout: &CardLayout, card: &TextCard) -> Option<Membrane> {
     Some(Membrane::plein(
         layout.forme(at),
         voile_de_la_carte(card)?,

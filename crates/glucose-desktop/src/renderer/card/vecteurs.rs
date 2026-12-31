@@ -49,6 +49,9 @@ fn carte_en_formes<V: Vectoriel>(ctx: &Pass, card: TextCard, v: &mut V, gris: bo
         let boite = boite_de_la_carte(at, (layout.width, layout.height));
         v.rectangle(boite, layout.radius, voile);
     }
+    if let Some(t) = super::contour::trait_de_la_carte((ctx, !gris), at, &layout, &card) {
+        t.en_vecteurs(v);
+    }
     passages_en_vecteurs(ctx, v, &text, &card);
     // Le SVG, qui n'a pas de pixels, garde ses lettres à toute distance (fiche 96).
     if gris {

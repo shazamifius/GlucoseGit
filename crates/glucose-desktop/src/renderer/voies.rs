@@ -331,7 +331,7 @@ pub(super) fn lueurs_a_poser(
     // À toute échelle, les tuiles du monde portent les lueurs : il ne reste que ce qui n'est pas à sa place
     // du document — un nœud en glissade, un nœud qu'on édite.
     for ann in recolte::a_dessiner(board, pass, (edition, retard)) {
-        let papier = super::card::papier_du(kit).de(ann.id(), edition);
+        let papier = super::card::papier_du(kit).de(ann, edition);
         let eclat = halo::Eclat::de(ann, designees).sur(papier);
         let cadre = (ecran.0, ecran.1, pass.header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);

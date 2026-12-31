@@ -762,8 +762,8 @@
  {
   "nom": "708 — les teintes débordent sur les gestes",
   "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
-  "avant": "let en_ligne = colore && somme(&dites) + AVANT_LES_TEINTES * s + teintes <= l;",
-  "apres": "let en_ligne = colore;",
+  "avant": "des_gestes + prises <= (LARGE.0 - 2.0 * MARGE) * s",
+  "apres": "des_gestes + prises <= 9_999.0 * s",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -802,7 +802,7 @@
  {
   "nom": "708 — les couleurs restent ouvertes pour le choix suivant",
   "fichier": "crates/glucose-desktop/src/ui/neuve.rs",
-  "avant": "    neuve.couleurs &= neuve.choisi;\n",
+  "avant": "        neuve.couleurs &= tiroir != choix::Tiroir::default();\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -1057,6 +1057,166 @@
    "--lib",
    "--",
    "plus_708"
+  ]
+ },
+ {
+  "nom": "708 — les contours s'offrent à une membrane",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "if !store.textes_choisis().is_empty() {\n            let boite",
+  "apres": "if !store.couleurs_choisies().is_empty() {\n            let boite",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — le premier contour partagé ne prévient pas",
+  "fichier": "crates/glucose-desktop/src/interactions/couleurs.rs",
+  "avant": "partage && self.store.sans_un_contour()",
+  "apres": "partage && !self.store.sans_un_contour()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — le contour prévient même seul",
+  "fichier": "crates/glucose-desktop/src/interactions/couleurs.rs",
+  "avant": "partage && self.store.sans_un_contour()",
+  "apres": "self.store.sans_un_contour()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — le tiroir ne compte pas la place des contours",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "if neuve.tiroir.contours { CONTOURS }",
+  "apres": "if neuve.tiroir.contours && neuve.etroite { CONTOURS }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la recherche laisse les mots des IA devant",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "(a.0, a.1 .0) == (b.0, b.1 .0)",
+  "apres": "a.0 == b.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — une commande du terminal se nomme « le terminal »",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher.rs",
+  "avant": "crate::agents::terminal::CLIENT => \"Une IA\",",
+  "apres": "crate::agents::terminal::CLIENT => \"le terminal\",",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — le champ de la feuille bouge avec la liste",
+  "fichier": "crates/glucose-desktop/src/ui/question/place.rs",
+  "avant": "true => (m.marge, h - m.marge",
+  "apres": "true => (m.marge.max(h - hauteur), h - m.marge",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — l'IA qui a récrit une note de la personne passe devant",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "p.derniere_main().is_some_and(|a| a.agent)",
+  "apres": "p.d_une_ia_seule()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
   ]
  }
 ]

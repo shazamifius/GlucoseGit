@@ -21,7 +21,7 @@ use tiny_skia::{BlendMode, FillRule, Paint, Path, PathBuilder, PixmapMut, Stroke
 /// **Le rayon des coins d'un nœud**, en unités du monde : celui de sa forme dessinée.
 pub(crate) fn rayon(noeud: &Noeud) -> f32 {
     match noeud {
-        Noeud::Annotation(Annotation::Text { .. }) => card::CORNER_RADIUS,
+        Noeud::Annotation(a) if a.a_un_contour() => card::contour::rayon(a.tour().contour),
         Noeud::Annotation(Annotation::Membrane { .. }) => super::membranes::MEMBRANE_RADIUS,
         Noeud::Annotation(Annotation::Sticky { .. }) => note::STICKY_RADIUS,
         Noeud::Dossier(_) => folder::CORNER_RADIUS,

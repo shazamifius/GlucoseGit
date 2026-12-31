@@ -487,7 +487,7 @@ fn contenu_de(ann: &Annotation, lecture: &Lecture<'_>) -> Option<(Contenu, f32)>
         taille: (w as f32, h as f32),
         corps: text.clone(),
         teinte: papier.couleurs(lecture.kit.sens, ann),
-        fond: papier.de(ann.id(), None),
+        fond: papier.de(ann, None),
         eclaires,
         edition: None,
         defile: lecture.kit.defilement.de(ann.id(), ann.rect()?),
@@ -517,8 +517,8 @@ fn cle_de_la_tuile(noeuds: &[&Annotation], lecture: &Lecture<'_>) -> u64 {
             (e.plages, e.teinte).hash(&mut h);
         }
         lecture.store.presence(ann.regard()).to_bits().hash(&mut h);
-        // Nu, ou sur son papier : une photo glissée dessous le lui rend. Et l'encre de ses mots.
-        papier.de(ann.id(), None).is_some().hash(&mut h);
+        // Nu, ou sur son papier : une photo glissée dessous le lui rend. Et l'encre de ses mots, son contour.
+        papier.de(ann, None).is_some().hash(&mut h);
         papier.couleurs(lecture.kit.sens, ann).hash(&mut h);
         // Ce que sa lueur lit : sa sûreté, sa vivacité (désignée ou non).
         lecture.kit.sens.lueur(ann).1.to_bits().hash(&mut h);

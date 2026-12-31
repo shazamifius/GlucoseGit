@@ -62,6 +62,11 @@ fn couverture_de(atlas: &mut Atlas, primitive: &Primitive, p: [f32; 2]) -> f32 {
                 couverture_d_un_plein(d)
             }
         }
+        Genre::Tirets { forme, demi, tiret } => {
+            let (morceau, abscisse) = forme.sur_le_bord(p[0], p[1]);
+            let long = forme.pointille(*tiret).ecart(morceau, abscisse);
+            couverture_d_un_trait(forme.distance(p[0], p[1]).hypot(long), *demi)
+        }
         Genre::Courbes { source, matrice: m } => {
             let Some(e) = atlas.emballage(source) else {
                 return 0.0;
@@ -201,6 +206,31 @@ fn test_un_arrondi_par_la_carte_suit_la_loi_des_membranes() {
         ),
     ];
     comparer("arrondis", (200, 120), &formes(primitives));
+}
+
+/// **Des tirets dessinés par la carte suivent la loi du noyau** (CONTOUR-1) : droits, dans les coins, et sans coin rond.
+#[test]
+fn contour_709_les_tirets_par_la_carte_suivent_la_loi() {
+    let tirets = |forme: Arrondi, demi, voulu| Primitive {
+        genre: Genre::Tirets {
+            forme,
+            demi,
+            tiret: forme.pointille_ferme(voulu).tiret,
+        },
+        couleur: [0.6, 0.6, 0.6, 1.0],
+        rogne: PARTOUT,
+    };
+    let primitives = vec![
+        tirets(Arrondi::nouveau(10.25, 12.5, 150.0, 90.5, 32.0), 0.75, 7.0),
+        tirets(Arrondi::nouveau(40.0, 30.75, 60.0, 40.0, 0.0), 1.5, 5.0),
+    ];
+    let touches = comparer("tirets", (200, 120), &formes(primitives));
+    if let Some(n) = touches {
+        assert!(
+            n > 200,
+            "les tirets n'ont presque rien couvert ({n} pixels)"
+        );
+    }
 }
 
 /// **Ce qui rogne borne la forme** : hors de sa boîte, rien — et la carte le dit comme la loi,

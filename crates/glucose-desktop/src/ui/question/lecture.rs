@@ -30,6 +30,7 @@ impl Suite {
             | Suite::EmporterUnRideau(_)
             | Suite::Reparer
             | Suite::Script(_)
+            | Suite::PremierContour(_)
             | Suite::Plugin(_) => oui,
             Suite::NouveauDocument
             | Suite::Oublier(_)
