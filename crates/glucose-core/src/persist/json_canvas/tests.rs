@@ -372,7 +372,7 @@ fn canevas_579_ce_qui_tenait_au_texte_ou_a_la_place_se_compte() {
     };
     let reste = champ("a", Inconnu::SEUL);
     let partent = [champ("b", Inconnu::AU_CONTENU), champ("c", 9)];
-    *m.reserve_mut() = Reserve::de([&[reste.clone()], &partent[..]].concat());
+    *m.reserve_mut() = Reserve::de([std::slice::from_ref(&reste), &partent[..]].concat());
     p.boards[0].annotations.push(m);
     let ecrit = crate::copie_md::arbre(&p, &Default::default());
     let mut cartes = ecrit.iter().filter_map(|f| f.contenu.texte());
