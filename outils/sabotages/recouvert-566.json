@@ -1,8 +1,68 @@
 [
  {
+  "nom": "566 — l'onglet supprimé, la version de l'autre s'oublie",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": "                    p.recouverts.push(recouvert);\n",
+  "apres": "                    let _ = (&p, recouvert);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "emporte_16"
+  ]
+ },
+ {
+  "nom": "566 — la version à côté garde un champ qui tenait à sa place",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": "note.reserve().d_une_copie();",
+  "apres": "note.reserve().clone();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_singe"
+  ]
+ },
+ {
+  "nom": "566 — rouvert, la photo à côté garde un champ qui tenait à sa place",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "img.reserve.d_une_copie();",
+  "apres": "img.reserve.clone();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "revenir_566"
+  ]
+ },
+ {
+  "nom": "566 — rouvert, la version à côté garde un champ qui tenait à sa place",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "note.reserve().d_une_copie();",
+  "apres": "note.reserve().clone();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "revenir_566"
+  ]
+ },
+ {
   "nom": "566 — rien ne se pose à côté",
   "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
-  "avant": "        self.poser_les_recouverts(recouverts);\n",
+  "avant": "        self.poser_les_recouverts();\n",
   "apres": "        drop(recouverts);\n",
   "cmd": [
    "cargo",

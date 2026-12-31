@@ -72,11 +72,10 @@ fn recouverts(voulue: &GestePartage, faite: &GestePartage, main: &Main) -> Vec<R
 
 impl Participation {
     /// La plus ancienne de mes lettres revient de la salle : ce qu'elle a recouvert, qu'on ne saura plus ensuite.
-    pub(super) fn ce_qu_elle_recouvre(&self, nom: &str) -> Vec<Recouvert> {
+    pub(super) fn retenir_ce_qu_elle_recouvre(&mut self, nom: &str) {
         let mienne = self.en_attente.iter().find(|(id, ..)| id == nom);
-        match (mienne, self.realises.get(nom)) {
-            (Some((_, main, Some(voulue), _)), Some(faite)) => recouverts(voulue, faite, main),
-            _ => Vec::new(),
+        if let (Some((_, main, Some(voulue), _)), Some(faite)) = (mienne, self.realises.get(nom)) {
+            self.recouverts.extend(recouverts(voulue, faite, main));
         }
     }
 
@@ -97,20 +96,25 @@ impl Participation {
 
 impl Store {
     /// **Les pose à côté**, chacune sous un nom neuf, à droite de la place qu'elle avait. `Ctrl+Z` retire la version posée, et ne
-    /// touche pas au texte qui garde la place.
-    pub(super) fn poser_les_recouverts(&mut self, recouverts: Vec<Recouvert>) {
-        for Recouvert {
-            tableau,
-            mut note,
-            main,
-        } in recouverts
-        {
-            let Some(rang) = self.board(&tableau).map(|b| b.annotations.len()) else {
+    /// touche pas au texte qui garde la place. Son onglet supprimé, la version l'attend : rendu, il la reçoit.
+    pub(super) fn poser_les_recouverts(&mut self) {
+        let retenus = (self.partage.as_mut()).map(|p| std::mem::take(&mut p.recouverts));
+        for recouvert in retenus.unwrap_or_default() {
+            let Some(rang) = (self.board(&recouvert.tableau)).map(|b| b.annotations.len()) else {
+                if let Some(p) = self.partage.as_mut() {
+                    p.recouverts.push(recouvert);
+                }
                 continue;
             };
+            let Recouvert {
+                tableau,
+                mut note,
+                main,
+            } = recouvert;
             let nom = self.generate_id(A_COTE);
             note.set_id(nom.clone());
             note.translate(note.bounds().width + ECART_D_UNE_COPIE, 0.0);
+            *note.reserve_mut() = note.reserve().d_une_copie();
             let pose = EditionPartagee::Telle(Edit::Annotation {
                 board: tableau,
                 slot: Slot::inserted(rang, note),

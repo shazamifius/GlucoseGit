@@ -160,6 +160,7 @@ pub struct Participation {
     pub onglets_perdus: Vec<OngletPerdu>,
     /// Les versions d'un texte récrit des deux côtés, posées à côté par moi ou par un autre (🐞 566). À lire une fois.
     pub versions_a_cote: Vec<String>,
+    recouverts: Vec<recouverts::Recouvert>,
     partis: partis::Partis,
     /// Et mon dernier `Ctrl+Z` qui n'a rien trouvé à défaire.
     pub pas_perdu: Option<PasPerdu>,

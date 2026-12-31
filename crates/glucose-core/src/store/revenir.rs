@@ -303,6 +303,7 @@ impl Store {
                 Version::Photo(mut img) => {
                     img.id = self.generate_id("img");
                     img.x += img.width + ECART_D_UNE_COPIE;
+                    img.reserve = img.reserve.d_une_copie();
                     b.images.push(img.clone());
                     Edit::Image {
                         board,
@@ -316,6 +317,7 @@ impl Store {
                     }
                     note.set_id(self.generate_id(A_COTE));
                     note.translate(note.bounds().width + ECART_D_UNE_COPIE, 0.0);
+                    *note.reserve_mut() = note.reserve().d_une_copie();
                     b.annotations.push(note.clone());
                     Edit::Annotation {
                         board,

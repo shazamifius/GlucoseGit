@@ -141,3 +141,23 @@ fn revenir_449_une_photo_croisee_en_entier_se_garde() {
     noms.sort_unstable();
     assert_eq!(noms, ["ecrite", "photo"]);
 }
+
+/// **Une version posée à côté est une copie** (🐞 566) : ce qui n'était vrai qu'à sa place ne la suit pas, le reste si.
+#[test]
+fn revenir_566_a_cote_rien_ne_garde_ce_qui_tenait_a_sa_place() {
+    use crate::store::journal::reserve::tests::{decrit, mensonge, noms};
+    let mut s = Store::new("x");
+    let t = s.project.boards[0].id.clone();
+    let mut img = photo("p");
+    img.reserve = decrit("n", 0.0, "mots").reserve().clone();
+    let versions = vec![
+        (t.clone(), Version::Note(decrit("n", 0.0, "mots"))),
+        (t, Version::Photo(img)),
+    ];
+    let mut fusionne = s.project.clone();
+    s.poser_a_cote(versions, &mut fusionne);
+    let b = &fusionne.boards[0];
+    assert_eq!(noms(&b.annotations[0]), ["seul", "traduction"]);
+    assert_eq!(b.images[0].reserve, *b.annotations[0].reserve());
+    assert_eq!(mensonge(&fusionne), None);
+}
