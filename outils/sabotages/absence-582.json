@@ -83,10 +83,10 @@
    "cargo",
    "test",
    "-p",
-   "glucose-desktop",
+   "glucose-core",
    "--lib",
    "--",
-   "absence_582"
+   "recu_582"
   ]
  },
  {
