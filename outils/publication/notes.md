@@ -1,5 +1,7 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, Mac, Linux et Android.
 
+**Quel fichier prendre ?** Windows : `setup.exe`. Mac : `mac.zip`. Android : `android.apk`. Linux : `AppImage` partout, ou `.deb` pour Debian et Ubuntu, `.rpm` pour Fedora. Les autres, dont les `.sig`, servent à Glucose lui-même : ne les téléchargez pas.
+
 **Ce qui change depuis la 2.0.4-beta.54** — Glucose tient ce qu'il promet : ce qu'il dit effacé l'est, ce que vous coupez, collez ou restaurez revient entier, et une conversation avec l'IA reste dans son document.
 
 **Ce que Glucose promet**
