@@ -151,6 +151,9 @@ impl GlucoseApp {
 }
 
 #[cfg(test)]
+mod rien_ne_sort_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

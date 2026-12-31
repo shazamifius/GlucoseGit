@@ -422,7 +422,7 @@
  {
   "nom": "675 — un thème neuf l'oublie",
   "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
-  "avant": "        theme.lumiere_de_loin = self.lancement.lumiere_de_loin;\n",
+  "avant": "        theme.lumiere_de_loin = a_l_essai && self.lancement.lumiere_de_loin;\n",
   "apres": "",
   "cmd": [
    "bash",

@@ -177,11 +177,22 @@ fn cotes(store: &Store, region: Rect, echelle: f64) -> (u32, u32) {
     (cote(region.width), cote(region.height))
 }
 
-/// Ce que le moteur de l'export emprunte à celui de l'écran : le thème, et de quoi lire les
-/// images comme lui.
+/// Ce que le moteur de l'export emprunte à l'application : le thème de quelqu'un, et de quoi lire les
+/// images comme l'écran. **Lui seul se compose** ([`GlucoseApp::peintre_de_l_export`]) : aucun essai ne peut donc
+/// sortir par une image (fiche 731).
 pub struct Peintre {
-    pub theme: Theme,
-    pub atelier: Partage,
+    theme: Theme,
+    atelier: Partage,
+}
+
+impl Peintre {
+    /// Les couleurs du papier, pour ce qui s'imprime.
+    pub(super) fn sur_papier(self) -> Self {
+        Self {
+            theme: Theme::papier(),
+            ..self
+        }
+    }
 }
 
 /// Ce que le fil de l'export dit à la boucle.
@@ -300,7 +311,7 @@ pub fn lancer_le_travail(
     }
 }
 
-/// **Le moteur d'un export** : le sien, avec le thème de l'écran et son atelier prêté.
+/// **Le moteur d'un export** : le sien, avec ce thème et l'atelier de l'écran, prêté.
 pub fn moteur(peintre: Peintre) -> Renderer {
     let mut moteur = Renderer::new();
     moteur.theme = peintre.theme;
@@ -429,7 +440,7 @@ impl GlucoseApp {
     /// Ce que le moteur d'un export emprunte à celui de l'écran.
     pub(crate) fn peintre_de_l_export(&self) -> Peintre {
         Peintre {
-            theme: self.renderer.theme.clone(),
+            theme: self.theme_qui_sort(),
             atelier: self.renderer.magasin.atelier.a_partager(),
         }
     }

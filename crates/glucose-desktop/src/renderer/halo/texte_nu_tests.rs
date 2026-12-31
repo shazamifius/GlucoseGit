@@ -3,7 +3,8 @@
 
 use super::tests::rendus_de_l_application;
 use crate::app::GlucoseApp;
-use glucose_core::types::{Annotation, Viewport};
+use glucose_core::store::Entourage;
+use glucose_core::types::{Annotation, Contour, Viewport};
 use tiny_skia::Pixmap;
 
 /// Une application, un texte de 240 × 60 à (200, 150) de l'écran, d'une couleur choisie : sa lueur est pleine.
@@ -81,5 +82,13 @@ fn texte_nu_682_l_export_n_a_pas_de_lueur() {
     };
     assert_eq!(flous(&app), 1, "avec son papier");
     app.renderer.theme.texte_nu = true;
-    assert_eq!(flous(&app), 0);
+    assert_eq!(
+        flous(&app),
+        1,
+        "un réglage de cet appareil ne sort pas (fiche 726)"
+    );
+    app.store.clear_selection();
+    app.store.selected_annotation_ids.push("t".into());
+    (app.store).entourer_la_selection(Entourage::Contour(Contour::Nu));
+    assert_eq!(flous(&app), 0, "nu dans le document");
 }

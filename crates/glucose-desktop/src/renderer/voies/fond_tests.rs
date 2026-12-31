@@ -5,7 +5,8 @@ use crate::params::{Pointer, SceneOverlay};
 use crate::present::banc_gpu;
 use crate::renderer::{Confie, Regard};
 use glucose_core::hit_priority::PickKind;
-use glucose_core::types::{Annotation, BoardImage, Viewport};
+use glucose_core::store::Entourage;
+use glucose_core::types::{Annotation, BoardImage, Contour, Viewport};
 use tiny_skia::Pixmap;
 
 const TAILLE: (u32, u32) = (1200, 800);
@@ -268,7 +269,16 @@ fn texte_nu_683_la_couleur_choisie_est_son_encre() {
         app.rendre_le_svg(crate::persist::export::svg::Photos::Originaux)
             .expect("un SVG")
     };
-    assert!(svg(&app).contains("#ff8fc7"), "l'export aussi");
+    assert!(!svg(&app).contains("#ff8fc7"), "le réglage reste ici");
+    app.store.clear_selection();
+    app.store.selected_annotation_ids.push("t".into());
+    (app.store).entourer_la_selection(Entourage::Contour(Contour::Nu));
+    assert!(
+        svg(&app).contains("#ff8fc7"),
+        "nu dans le document, l'export aussi"
+    );
+    (app.store).entourer_la_selection(Entourage::Libre);
+    app.store.clear_selection();
 
     app.start_text_edit("t".into(), "mil mil".into());
     voir(&mut app, (true, false), "le temps d'écrire");

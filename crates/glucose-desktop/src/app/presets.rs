@@ -177,7 +177,7 @@ impl GlucoseApp {
         Preset {
             nom: nom.into(),
             raccourcis: sien.unwrap_or_default().par_dessus(&sous).ecrire(),
-            theme: self.theme_compose().0.ecrire_sur(&Theme::dark()),
+            theme: self.theme_qui_sort().ecrire_sur(&Theme::dark()),
             disposition: self.dock_manager.disposition().ecrire(&glucose),
         }
     }

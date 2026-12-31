@@ -82,7 +82,7 @@
  {
   "nom": "670 — un thème neuf l'oublie",
   "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
-  "avant": "        theme.texte_nu = self.lancement.texte_nu;\n",
+  "avant": "        theme.texte_nu = a_l_essai && self.lancement.texte_nu;\n",
   "apres": "",
   "cmd": [
    "bash",
