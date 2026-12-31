@@ -418,5 +418,50 @@
    "--",
    "export_570"
   ]
+ },
+ {
+  "nom": "725 — l'accueil reste où la fenêtre est née",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "== Some((self.store.viewport(), self.store.version))",
+  "apres": "== None",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_725"
+  ]
+ },
+ {
+  "nom": "725 — l'accueil se replace sous ce qu'on a écrit",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "if self.lancement.accueil_montre == Some((self.store.viewport(), self.store.version))",
+  "apres": "if self.lancement.accueil_montre.is_some_and(|m| m.0 == self.store.viewport())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_725"
+  ]
+ },
+ {
+  "nom": "725 — l'accueil défait la vue qu'on a bougée",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "if self.lancement.accueil_montre == Some((self.store.viewport(), self.store.version))",
+  "apres": "if self.lancement.accueil_montre.is_some_and(|m| m.1 == self.store.version)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_725"
+  ]
  }
 ]

@@ -44,6 +44,9 @@ pub struct Lancement {
     /// **Rien à rouvrir** : à la naissance de la fenêtre, quand l'échelle de l'écran est connue,
     /// la vue montrera le nœud de bienvenue (ACCUEIL-2).
     pub accueil_a_montrer: bool,
+    /// La vue qui montre l'accueil, et la version du document alors : tant qu'on n'a touché ni à l'une ni à l'autre, il se replace
+    /// quand la fenêtre change ([`GlucoseApp::replacer_l_accueil`]).
+    pub accueil_montre: Option<(glucose_core::types::Viewport, u64)>,
     /// De quoi réveiller la boucle depuis un autre fil : le veilleur du budget de la carte
     /// (ETAGES-2). `main` seul tient la boucle avant qu'elle tourne.
     pub reveil: Option<Mandataire>,

@@ -282,6 +282,7 @@ impl GlucoseApp {
                 if let Some(pave) = &mut self.toucher.pave {
                     pave.cadrer(width, height);
                 }
+                self.replacer_l_accueil((width as f32, height as f32));
                 // Le clavier du téléphone vient de sortir, peut-être (CLAVIER-3).
                 self.garder_la_ligne_en_vue();
                 self.sonder();
@@ -289,6 +290,7 @@ impl GlucoseApp {
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.scale_factor = scale_factor;
                 self.poser_l_echelle();
+                self.replacer_l_accueil(self.taille_de_la_fenetre());
                 self.l_ecran_a_pu_changer();
             }
             WindowEvent::Moved(_) => self.l_ecran_a_pu_changer(),

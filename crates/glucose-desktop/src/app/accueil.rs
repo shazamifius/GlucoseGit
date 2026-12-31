@@ -140,6 +140,15 @@ impl super::GlucoseApp {
         vue.x = marge;
         vue.y = haut + marge;
         self.store.set_viewport(&tableau, vue);
+        self.lancement.accueil_montre = Some((self.store.viewport(), self.store.version));
+    }
+
+    /// **La fenêtre prend sa vraie taille, ou sa vraie échelle** (fiche 725) : sous Wayland, elle naît sans les connaître, et
+    /// l'accueil restait minuscule, son titre sous la bande. Il se replace tant que personne n'a bougé la vue ni rien écrit.
+    pub(super) fn replacer_l_accueil(&mut self, fenetre: (f32, f32)) {
+        if self.lancement.accueil_montre == Some((self.store.viewport(), self.store.version)) {
+            self.montrer_l_accueil(fenetre);
+        }
     }
 
     /// **Le dossier où l'application habite** : ses brouillons et les textes en cours de
