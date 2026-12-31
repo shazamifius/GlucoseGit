@@ -21,27 +21,6 @@
   ]
  },
  {
-  "nom": "506 — chacun rend le sien",
-  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
-  "avant": "e.a_rendre(projet, e.retire == lettre.id)",
-  "apres": "e.a_rendre(projet, true)",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "bug_506",
-   "bug_507"
-  ]
- },
- {
   "nom": "506 — ma lettre ne rend rien",
   "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
   "avant": "e.retire == lettre.id || (e.adopte && ouvre(e))",

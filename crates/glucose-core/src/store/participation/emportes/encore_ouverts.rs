@@ -198,7 +198,7 @@ impl Emportes {
         let ouvre = |e: &Emporte| e.tableaux.iter().any(|t| portes.contains(t.as_str()));
         (self.0.iter())
             .filter(|e| e.retire == lettre.id || (e.adopte && ouvre(e)))
-            .flat_map(|e| e.a_rendre(projet, e.retire == lettre.id))
+            .flat_map(|e| e.a_rendre(projet, true))
             .collect()
     }
 

@@ -153,7 +153,7 @@
   "nom": "les noms morts ne s'apprennent pas",
   "fichier": "crates/glucose-core/src/store/revenir/un_par_un.rs",
   "avant": "            let (vivant, _) = morts.lire(geste);",
-  "apres": "            let (vivant, _) = NomsMorts::default().lire(geste);",
+  "apres": "            let (vivant, _) = crate::store::journal::noms_morts::NomsMorts::default().lire(geste);",
   "cmd": [
    "cargo",
    "test",

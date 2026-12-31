@@ -289,7 +289,7 @@
   "nom": "REVENIR — rejoindre au numéro retenu, les gestes de loin rejoués deux fois",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
   "avant": "self.rentrer(marque, ecrivain, salle.n)",
-  "apres": "self.rentrer(marque, ecrivain, retenu.map_or(0, |(n, _)| n))",
+  "apres": "self.rentrer(marque, ecrivain, salle.n.saturating_sub(1))",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",

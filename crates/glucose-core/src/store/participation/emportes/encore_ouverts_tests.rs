@@ -131,6 +131,7 @@ fn bug_506_annuler_garde_le_dernier_onglet() {
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     tient(&[&alice, &bob], "Ctrl+Z");
     assert_eq!(onglets(&alice.project.boards), [c]);
+    assert!(rendus(&mut alice).is_empty(), "il n'est jamais parti");
 }
 
 /// **Mon `Ctrl+Z` retire mon dossier, pas ce que le miroir d'un autre ouvre** ; et `Ctrl+Y` le rend.
@@ -146,6 +147,7 @@ fn bug_507_annuler_garde_ce_qu_un_miroir_ouvre() {
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     tient(&[&alice, &bob], "Ctrl+Z");
     assert!(ou(&alice, "d").is_empty(), "mon dossier est parti");
+    assert!(rendus(&mut alice).is_empty(), "le tableau, jamais");
     assert_eq!(ou(&alice, "note"), std::slice::from_ref(&dedans));
     assert!(alice.redo());
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
@@ -248,4 +250,25 @@ fn bug_507_un_miroir_pose_hors_ligne_garde_son_tableau() {
     deux_tours(&mut salle, &mut [&mut alice, &mut loin]);
     tient(&[&alice, &loin], "hors ligne");
     assert_eq!(ou(&alice, "note"), [dedans]);
+}
+
+/// **Ce que l'autre écrit dans le dossier juste avant de le supprimer revient avec lui**, sous mon miroir : ses lettres arrivent
+/// ensemble, et je n'ai rien lu entre deux.
+#[test]
+fn bug_507_ses_derniers_mots_reviennent_sous_mon_miroir() {
+    let (mut salle, mut alice, mut bob) = depart();
+    let dedans = avec_un_dossier(&mut alice);
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    son_miroir(&mut bob);
+    bob.partager_les_gestes();
+    poser(&mut alice, &dedans, "dernier");
+    alice.partager_les_gestes();
+    alice.remove_folders(T, &["d"]);
+    salle.poster(&mut alice);
+    salle.poster(&mut bob);
+    for _ in 0..3 {
+        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    }
+    tient(&[&alice, &bob], "miroir");
+    assert_eq!(ou(&bob, "dernier"), [dedans]);
 }

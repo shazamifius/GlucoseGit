@@ -39,3 +39,7 @@ impl GlucoseApp {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "verser_tests.rs"]
+mod tests;

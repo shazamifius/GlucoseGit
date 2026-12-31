@@ -248,3 +248,33 @@ impl OuJEnEtais {
         manque
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// **Une lettre refusée arrête la borne avant elle, l'histoire continue** : celles d'après, déjà écrites ici, ne manquent pas. Rien
+    /// d'autre ne le dirait pour celle d'une IA, que le fichier ne compte pas.
+    #[test]
+    fn absence_582_l_histoire_va_plus_loin_que_la_borne() {
+        let etais = OuJEnEtais {
+            vu: Vu {
+                n: 5,
+                marque: "a7".into(),
+                ..Vu::default()
+            },
+            retenu: (3, Lecture::ParChamp),
+            recues: HashMap::new(),
+        };
+        let lettres: Vec<Manquee> = (4..=6)
+            .map(|n| Manquee {
+                n,
+                id: format!("b1-{n}"),
+                main: Main::Agent("une IA".into()),
+            })
+            .collect();
+        let manque = etais.ce_qui_manque(&lettres);
+        let numeros: Vec<u64> = manque.manquees.iter().map(|m| m.n).collect();
+        assert_eq!((numeros, manque.deja), (vec![6], vec![]));
+    }
+}
