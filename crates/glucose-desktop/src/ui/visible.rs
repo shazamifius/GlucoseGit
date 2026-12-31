@@ -10,7 +10,6 @@
 //! ne laissaient voir du texte qu'on écrit qu'une bande étroite. Elles s'effacent tant qu'il est
 //! là, et reviennent quand il rentre : aucun bouton n'est perdu, le geste retour les rend.
 
-use super::minimap::presence::Quand;
 use super::minimap::taille::Taille;
 use super::UiState;
 
@@ -75,7 +74,7 @@ impl UiState {
             w: w - self.marges.droite,
             h: h - self.sous(),
             minicarte: self.minicarte.taille,
-            minicarte_tient: self.minicarte.presence.quand == Quand::Toujours && !elle_s_efface,
+            minicarte_tient: self.minicarte.presence.tient() && !elle_s_efface,
             minicarte_opacite: match elle_s_efface {
                 true => 0.0,
                 false => self.minicarte.presence.opacite(),

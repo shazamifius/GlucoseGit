@@ -509,3 +509,63 @@ fn neuve_708_couleur_ouvre_les_couleurs() {
 }
 
 mod contours;
+
+/// **La minicarte ne redit pas l'écran** (fiche 725) : tout se voit, elle n'est pas là ; un texte dehors, et la voilà. L'ancienne
+/// interface la montre toujours.
+#[test]
+fn minicarte_725_dans_la_neuve_elle_attend_que_quelque_chose_soit_dehors() {
+    let mut app = allumee();
+    let tableau = app.store.project.active_board_id.clone();
+    let la = |app: &mut GlucoseApp| {
+        app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));
+        let visible = app.ui.ecran_visible(ECRAN);
+        (visible.minicarte_tient, visible.minicarte_opacite > 0.0)
+    };
+    assert_eq!(
+        la(&mut app),
+        (true, true),
+        "un texte plus grand que l'écran"
+    );
+    app.store.remove_annotations(&tableau, &["fond"]);
+    app.ui.minicarte.presence = Default::default();
+    assert_eq!(la(&mut app), (false, false), "vide");
+    let texte = Annotation::text("petit", 300.0, 300.0, "un texte");
+    app.store.add_annotation(&tableau, texte);
+    assert_eq!(la(&mut app), (false, false), "il se voit");
+    for (x, y) in [
+        (-10.0, 300.0),
+        (300.0, -10.0),
+        (1_430.0, 300.0),
+        (300.0, 890.0),
+    ] {
+        app.store.set_viewport(&tableau, vue(x - 300.0, y - 300.0));
+        assert_eq!(la(&mut app), (true, true), "coupé à {x}, {y}");
+    }
+    app.store.set_viewport(&tableau, vue(0.0, 0.0));
+    app.basculer_l_interface();
+    assert_eq!(la(&mut app), (true, true), "l'ancienne");
+}
+
+fn vue(x: f64, y: f64) -> glucose_core::types::Viewport {
+    glucose_core::types::Viewport { x, y, scale: 1.0 }
+}
+
+/// **Au premier lancement, le titre de l'accueil se lit** (fiche 725) : au téléphone, il passait sous la bande, plus haute que
+/// celle qu'on avait mesurée.
+#[test]
+fn accueil_725_dans_la_neuve_etroite_son_titre_n_est_pas_sous_la_bande() {
+    for ecran in [(393.0, 873.0), (1_440.0, 900.0)] {
+        let mut app = GlucoseApp::new();
+        app.ui.neuve = Some(Default::default());
+        app.montrer_l_accueil(ecran);
+        let boite = app.store.content_bounds("main").expect("l'accueil");
+        let vue = app.store.viewport().boite_a_l_ecran(boite);
+        let typo = &app.renderer.typography;
+        crate::ui::neuve::decider(&mut app.ui, typo, &app.store, ecran);
+        let bande = f64::from(app.ui.header_height());
+        let (droite, bas) = (vue.left + vue.width, vue.top + vue.height);
+        assert!(vue.top >= bande, "{ecran:?} : {} sous {bande}", vue.top);
+        let visible = app.ui.ecran_visible(ecran);
+        assert!(droite <= f64::from(visible.w) && bas <= f64::from(visible.h));
+    }
+}

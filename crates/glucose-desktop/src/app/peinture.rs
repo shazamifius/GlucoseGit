@@ -154,6 +154,7 @@ impl GlucoseApp {
         self.oublier_le_geste_perime();
         self.recevoir_les_poussees();
         self.suivre_l_interface_neuve();
+        self.tenir_le_depart();
         self.faire_glisser_les_revenus();
         self.suivre_la_camera_du_passe();
         self.ui.quitter_le_rangement(self.store.active_board_id());

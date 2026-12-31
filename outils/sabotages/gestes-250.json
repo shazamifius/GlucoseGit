@@ -221,9 +221,9 @@
  },
  {
   "nom": "250 — la flèche retirée reste choisie",
-  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
-  "avant": "            self.store.cancel_live_edit();\n            self.store.clear_selection();",
-  "apres": "            self.store.cancel_live_edit();",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": "        self.store.cancel_live_edit();\n        self.store.clear_selection();",
+  "apres": "        self.store.cancel_live_edit();",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -241,9 +241,9 @@
  },
  {
   "nom": "250 — l'outil flèche se perd au clic",
-  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
-  "avant": "            self.ui.active_tool = ActiveTool::Arrow;\n            self.annoncer(",
-  "apres": "            self.annoncer(",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": "        self.ui.active_tool = ActiveTool::Arrow;\n",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -261,7 +261,7 @@
  },
  {
   "nom": "250 — un clic dit « Flèche ajoutée »",
-  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
   "avant": "\"Rien de relié : glisse d'un texte à l'autre\"",
   "apres": "\"Flèche ajoutée\"",
   "cmd": [

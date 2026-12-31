@@ -16,8 +16,8 @@ fn bienvenue(doigt: bool) -> &'static str {
         "# Bienvenue dans Glucose !\n\n\
          **Deux touchers dans le vide** ouvrent le menu :\n\
          - **Écrire ici**\n\
-         - **Relier deux nœuds**, puis glisser de l'un à l'autre\n\
-         - **Entourer des nœuds**, puis glisser autour\n\
+         - **Relier deux blocs**, puis toucher l'un, et l'autre\n\
+         - **Entourer des blocs**, puis glisser autour\n\
          - **Chercher…**, pour retrouver\n\n\
          **Se déplacer** : un doigt glisse, deux doigts zooment.\n\
          **Revenir en arrière** : toucher l'écran à deux doigts.\n\n\
@@ -26,7 +26,7 @@ fn bienvenue(doigt: bool) -> &'static str {
         concat!(
             "# Bienvenue dans Glucose !\n\n\
          - **Écrire** : `T` puis un clic\n\
-         - **Relier** : `A` puis glisser d'un nœud à l'autre\n\
+         - **Relier** : `A` puis un clic sur l'un, et sur l'autre\n\
          - **Entourer** : `M` puis glisser autour\n\
          - **Se déplacer** : la molette zoome, le clic droit maintenu déplace\n\
          - **Retrouver** : `",
@@ -110,10 +110,17 @@ impl super::GlucoseApp {
     ///
     /// **Et il se lit** (fiche 523) : ses lettres ont la taille de celles de l'interface, moins s'il ne tenait pas dans
     /// `fenetre`, qui vient de naître. Au téléphone, il s'écrivait trois fois trop petit.
-    pub(super) fn montrer_l_accueil(&mut self, fenetre: (f32, f32)) {
+    pub(crate) fn montrer_l_accueil(&mut self, fenetre: (f32, f32)) {
         let Some(tableau) = self.store.active_board().map(|t| t.id.clone()) else {
             return;
         };
+        // L'interface neuve mesure l'écran avant lui : étroite, sa bande est plus haute (fiche 725).
+        crate::ui::neuve::decider(
+            &mut self.ui,
+            &self.renderer.typography,
+            &self.store,
+            fenetre,
+        );
         let haut = f64::from(self.ui.header_height());
         // Ce que la barre d'état du téléphone prend en haut n'est pas une marge de côté.
         let marge = (haut - f64::from(self.ui.marge_du_haut())) / 2.0;

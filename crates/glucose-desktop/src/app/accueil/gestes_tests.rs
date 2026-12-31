@@ -118,7 +118,11 @@ fn accueil_523_a_la_souris_chaque_geste_de_la_carte_marche() {
 
     let mut app = feuille();
     taper(&mut app, Commande::Outil(ActiveTool::Arrow));
-    glisser(&mut app, MouseButton::Left, (360.0, 360.0), (960.0, 360.0));
+    for ici in [(360.0, 360.0), (960.0, 360.0)] {
+        aller(&mut app, ici);
+        app.handle_mouse_down(MouseButton::Left, ECRAN.0, ECRAN.1);
+        app.handle_mouse_up(MouseButton::Left);
+    }
     assert!(relie(&app), "relier");
     taper(&mut app, Commande::Annuler);
     assert!(!relie(&app), "revenir en arrière");
@@ -215,8 +219,9 @@ fn accueil_523_au_doigt_chaque_geste_de_la_carte_marche() {
     );
 
     let mut app = feuille();
-    au_menu(&mut app, "Relier deux nœuds", MenuAction::Relier);
-    glisser_du_doigt(&mut app, (360.0, 360.0), (960.0, 360.0));
+    au_menu(&mut app, "Relier deux blocs", MenuAction::Relier);
+    toucher(&mut app, (360.0, 360.0));
+    toucher(&mut app, (960.0, 360.0));
     assert!(relie(&app), "relier");
     for id in [10, 11] {
         doigt(
@@ -236,7 +241,7 @@ fn accueil_523_au_doigt_chaque_geste_de_la_carte_marche() {
     }
     assert!(!relie(&app), "deux doigts touchés reviennent en arrière");
 
-    au_menu(&mut app, "Entourer des nœuds", MenuAction::Entourer);
+    au_menu(&mut app, "Entourer des blocs", MenuAction::Entourer);
     glisser_du_doigt(&mut app, (200.0, 200.0), (1240.0, 640.0));
     assert!(entoure(&app), "entourer");
 
@@ -302,8 +307,8 @@ fn accueil_523_le_menu_du_vide_commence_par_ecrire_relier_entourer() {
         premieres(&app),
         [
             "Écrire ici T",
-            "Relier deux nœuds A",
-            "Entourer des nœuds M"
+            "Relier deux blocs A",
+            "Entourer des blocs M"
         ]
     );
     app.store.select_annotation("un".into(), false);

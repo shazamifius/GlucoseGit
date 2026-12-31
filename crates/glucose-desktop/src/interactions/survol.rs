@@ -230,7 +230,7 @@ impl GlucoseApp {
     /// va se lier, ou se lie :
     ///
     /// * la flèche qui naît sous la main : ce que sa pointe vise ;
-    /// * l'outil Flèche armé : le nœud dont elle partirait ;
+    /// * l'outil Flèche armé : le nœud dont elle partirait, et le premier de deux déjà touché ;
     /// * une flèche survolée : ceux de ses bouts qui ne désignent pas de passage — un passage
     ///   ancré brille à sa place, lui seul.
     pub(crate) fn cartes_designees(&self) -> Vec<String> {
@@ -242,11 +242,13 @@ impl GlucoseApp {
                 Some(Annotation::Arrow { target_id, .. }) => target_id.clone(),
                 _ => None,
             };
-            return visee.into_iter().collect();
+            let touche = session.depart.as_ref().map(|d| d.noeud.clone());
+            return visee.into_iter().chain(touche).collect();
         }
         // L'outil rendu, ce qu'il pressentait ne vaut plus — même avant que la souris bouge.
         if self.ui.active_tool == ActiveTool::Arrow {
-            return self.ui.noeud_pressenti.iter().cloned().collect();
+            let touche = self.ui.depart.as_ref().map(|d| &d.noeud);
+            return (self.ui.noeud_pressenti.iter().chain(touche).cloned()).collect();
         }
         let Some(Annotation::Arrow {
             source_id,

@@ -340,6 +340,14 @@ impl Index {
                 };
             }
         }
+        let ecrit = mots.join(" ");
+        for (d, e) in debuts.iter_mut().zip(&self.entrees) {
+            // « eau » est dans « Tableau 1 », et personne ne l'y a écrit : ce nom ne se trouve que par son début.
+            let d_office = e.genre == Genre::Tableau && Board::est_nom_d_office(&e.lu.plie);
+            if d_office && !e.lu.plie.starts_with(&ecrit) {
+                *d = None;
+            }
+        }
         debuts
     }
 

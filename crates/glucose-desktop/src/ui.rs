@@ -167,6 +167,8 @@ pub struct UiState {
     /// Sous l'outil Flèche armé, le nœud dont une flèche partirait si l'on appuyait ici : sa
     /// lueur s'avive avant même le premier geste (LUEUR-1).
     pub noeud_pressenti: Option<String>,
+    /// Flèche en main, le texte déjà touché : il attend l'autre (fiche 725).
+    pub depart: Option<crate::interactions::fleche_touchee::Depart>,
     /// Sous un outil de création armé, l'élément à naître, là où il se poserait (PLACEMENT-1).
     pub placement: crate::interactions::placement::Placement,
     /// La zone de gabarit choisie, et celle que la main tient (PRESET-1).
@@ -341,6 +343,7 @@ impl UiState {
             souris_des_liens: None,
             appui_dans_la_fenetre: None,
             noeud_pressenti: None,
+            depart: None,
             placement: Default::default(),
             zones: Default::default(),
             storyboard: Default::default(),

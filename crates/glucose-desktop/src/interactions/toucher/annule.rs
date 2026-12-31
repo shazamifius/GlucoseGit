@@ -42,7 +42,8 @@ impl GlucoseApp {
             self.ui.zones.tenue.take().is_some(),
             self.ui.storyboard.tenue.take().is_some(),
         ];
-        let tracait = self.draw_session.take().is_some();
+        let trace = self.draw_session.take();
+        let tracait = trace.is_some();
         if tracait || tenait.contains(&true) {
             self.store.cancel_live_edit();
         }
@@ -50,6 +51,7 @@ impl GlucoseApp {
             // L'outil reste en main, comme pour un trait trop court.
             self.store.clear_selection();
             self.ui.active_tool = crate::ui::ActiveTool::Arrow;
+            self.ui.depart = trace.and_then(|t| t.depart);
         }
         // Ce qui n'attendait que le lever.
         self.ui.placement.trace = None;

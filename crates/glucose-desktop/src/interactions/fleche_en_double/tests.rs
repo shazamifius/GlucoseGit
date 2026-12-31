@@ -91,7 +91,7 @@ fn fleche_567_elle_dit_son_geste_puis_ce_qu_elle_relie() {
     assert_eq!(dit(&mut app), None, "un autre outil");
     let (sur_a, sur_c, vide) = ((20.0, 20.0), (20.0, 620.0), (2000.0, 2000.0));
     for (de, a, attendu) in [
-        (sur_a, sur_a, "Rien de relié : glisse d'un texte à l'autre"),
+        (vide, vide, "Rien de relié : glisse d'un texte à l'autre"),
         (sur_a, sur_c, "Flèche ajoutée"),
         (sur_a, vide, "Flèche posée, un bout dans le vide"),
         (vide, (2000.0, 2600.0), "Flèche posée, sans rien relier"),
@@ -100,7 +100,7 @@ fn fleche_567_elle_dit_son_geste_puis_ce_qu_elle_relie() {
         assert_eq!(app.ui.toast_message(), Some(attendu));
     }
     // Rien de posé : l'outil reste en main, et redit son geste dès que ce message est passé.
-    tracer(&mut app, sur_a, sur_a);
+    tracer(&mut app, vide, vide);
     app.ui.current_toast = None;
     assert_eq!(dit(&mut app).as_deref(), Some(CONSIGNE));
 }

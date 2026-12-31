@@ -32,6 +32,7 @@ mod etirer;
 pub mod fenetre;
 pub mod fleche_en_double;
 mod fleche_fait_entrer;
+pub mod fleche_touchee;
 pub mod frise;
 pub mod gabarit;
 pub(crate) mod geste_de_photo;

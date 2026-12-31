@@ -17,8 +17,8 @@
  {
   "nom": "567 — la consigne reste sous un autre outil",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "Vie::TantQue(sien) => sien != outil,",
-  "apres": "Vie::TantQue(_) => false,",
+  "avant": "Vie::TantQue(outil, touche) => (outil, touche) != ici,",
+  "apres": "Vie::TantQue(..) => false,",
   "cmd": [
    "cargo",
    "test",
@@ -32,7 +32,7 @@
  {
   "nom": "567 — la consigne arrête la main",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "        if matches!(t.vie, Vie::TantQue(_)) {\n            return None;\n        }\n",
+  "avant": "        if matches!(t.vie, Vie::TantQue(..)) {\n            return None;\n        }\n",
   "apres": "",
   "cmd": [
    "cargo",
@@ -61,8 +61,8 @@
  },
  {
   "nom": "567 — un glisser qui ne relie rien se tait",
-  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
-  "avant": "            self.annoncer(\"Rien de relié : glisse d'un texte à l'autre\");\n",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": "                    self.annoncer(\"Rien de relié : glisse d'un texte à l'autre\");\n",
   "apres": "",
   "cmd": [
    "cargo",

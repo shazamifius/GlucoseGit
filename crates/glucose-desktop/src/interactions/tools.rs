@@ -14,6 +14,7 @@
 //! — couleur, corps, taille d'un pense-bête — reste `None` : c'est le rendu qui connaît les
 //! valeurs de la référence, et un document n'a pas à les recopier.
 
+use super::fleche_touchee::Depart;
 use crate::app::GlucoseApp;
 use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::card::{text_card_fit_height, MisesEnPage};
@@ -102,6 +103,8 @@ pub struct DrawSession {
     pub source: Option<String>,
     /// Le côté du nœud, quand la flèche naît d'un « + » (fiche 666) : lâchée dans le vide, un texte naît à son bout.
     pub plus: Option<glucose_core::plus::Cote>,
+    /// Le texte déjà touché, flèche en main : un second toucher les relie.
+    pub depart: Option<Depart>,
 }
 
 impl GlucoseApp {
@@ -158,7 +161,7 @@ impl GlucoseApp {
         self.ui.active_tool = ActiveTool::Select;
     }
 
-    fn annoncer(&mut self, pose: &str) {
+    pub(super) fn annoncer(&mut self, pose: &str) {
         // Refusée, la pose a déjà sa phrase, qui dit pourquoi.
         let refusee = self.store.rideau_retenu.is_some() || self.store.rideau_refuse.is_some();
         if !refusee {
@@ -233,6 +236,7 @@ impl GlucoseApp {
             start: (sx, sy),
             source: depart.node,
             plus: None,
+            depart: self.ui.depart.take(),
         });
     }
 
@@ -319,7 +323,8 @@ impl GlucoseApp {
     /// Ferme le geste de création : une seule entrée d'annulation pour tout le tracé.
     ///
     /// **Un clic dont la main n'a pas bougé, ou un glisser revenu à son départ, ne pose rien** (🐞 250) :
-    /// un petit trait qui ne reliait rien naissait sous le doigt. L'outil reste en main.
+    /// un petit trait qui ne reliait rien naissait sous le doigt. L'outil reste en main, et le texte touché est
+    /// le premier de deux ([`super::fleche_touchee`]).
     pub fn finish_draw(&mut self) {
         // Un second doigt, ou l'appui long, finit le geste du premier : un « + » n'était pas demandé.
         let plus = self.draw_session.as_ref().is_some_and(|s| s.plus.is_some());
@@ -327,7 +332,7 @@ impl GlucoseApp {
             self.renoncer_au_trace_d_une_fleche();
             return;
         }
-        let Some(session) = self.draw_session.take() else {
+        let Some(mut session) = self.draw_session.take() else {
             return;
         };
         if self.finir_un_plus(&session) {
@@ -338,12 +343,9 @@ impl GlucoseApp {
             Annotation::Arrow { x, y, x2, y2, .. } => (x2 - x).hypot(y2 - y) >= MIN_ARROW_LENGTH,
             _ => false,
         };
-        if !(self.store.project.annotation(&board, &session.id)).is_some_and(tracee) {
-            self.store.cancel_live_edit();
-            self.store.clear_selection();
-            self.ui.active_tool = ActiveTool::Arrow;
-            self.annoncer("Rien de relié : glisse d'un texte à l'autre");
-            self.sonder();
+        let glissee = (self.store.project.annotation(&board, &session.id)).is_some_and(tracee);
+        if !glissee && !self.relier_au_premier_touche(&board, &mut session) {
+            self.retenir_le_toucher(session);
             return;
         }
         // Les mêmes bouts qu'une autre : la question, avant que le geste n'existe (fiche 149 § 2).

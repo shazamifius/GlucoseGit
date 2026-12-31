@@ -456,3 +456,16 @@ fn neuve_708_ses_mots_avant_ceux_des_ia() {
     let trouves = chercher_a_plusieurs(&deux, "nouveau compte", ia);
     assert_eq!(trouves, ["ia", "a lui"], "le meilleur d'abord");
 }
+
+/// **Un nom que personne n'a donné ne se trouve que par son début** (fiche 725) : « eau » est dans « Tableau 1 », et rendait ce
+/// tableau à qui cherchait de l'eau, dans tout document neuf. Nommé, un tableau se trouve par n'importe quel morceau.
+#[test]
+fn mots_725_eau_ne_trouve_pas_tableau_1() {
+    let mut s = Store::new("neuf");
+    let trouve = |s: &Store, mots: &str| Index::du(&s.project).chercher(mots).len();
+    for (mots, combien) in [("eau", 0), ("1", 0), ("tab", 1), ("Tableau 1", 1)] {
+        assert_eq!(trouve(&s, mots), combien, "{mots}");
+    }
+    s.rename_board("main", "Bateaux");
+    assert_eq!(trouve(&s, "eau"), 1);
+}

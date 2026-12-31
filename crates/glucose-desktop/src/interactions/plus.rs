@@ -120,6 +120,7 @@ impl GlucoseApp {
             start: (wx, wy),
             source: Some(source),
             plus: Some(plus.cote),
+            depart: None,
         });
         self.sonder();
         true
