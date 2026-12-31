@@ -146,7 +146,7 @@ fn bug_507_annuler_garde_ce_qu_un_miroir_ouvre() {
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     tient(&[&alice, &bob], "Ctrl+Z");
     assert!(ou(&alice, "d").is_empty(), "mon dossier est parti");
-    assert_eq!(ou(&alice, "note"), [dedans.clone()]);
+    assert_eq!(ou(&alice, "note"), std::slice::from_ref(&dedans));
     assert!(alice.redo());
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     tient(&[&alice, &bob], "Ctrl+Y");
@@ -191,9 +191,9 @@ fn bug_507_un_miroir_croise_garde_son_tableau() {
         }
         tient(&[&alice, &bob], &quoi);
         assert!(ou(&alice, "d").is_empty(), "{quoi} : le dossier est parti");
-        assert_eq!(ou(&alice, "fond"), [dedans.clone()], "{quoi}");
-        assert_eq!(ou(&alice, "au-fond"), [fond.clone()], "{quoi}");
-        assert_eq!(ou(&alice, "neuf"), [fond.clone()], "{quoi}");
+        assert_eq!(ou(&alice, "fond"), std::slice::from_ref(&dedans), "{quoi}");
+        assert_eq!(ou(&alice, "au-fond"), std::slice::from_ref(&fond), "{quoi}");
+        assert_eq!(ou(&alice, "neuf"), std::slice::from_ref(&fond), "{quoi}");
         let (chez_alice, chez_bob) = (rendus(&mut alice), rendus(&mut bob));
         let dit = [OngletRendu {
             nom: "archive".into(),
@@ -224,7 +224,7 @@ fn bug_506_507_au_retour_la_meme_regle() {
     assert_eq!(rendus(&mut bob).len(), 1, "il l'apprend");
     deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
     tient(&[&alice, &bob], "l'onglet");
-    assert_eq!(ou(&alice, "neuf-b"), [b.clone()]);
+    assert_eq!(ou(&alice, "neuf-b"), std::slice::from_ref(&b));
     let combien = salle.lettres.len();
     let mut encore = ferme(&bob);
     revenir(&salle, &mut encore, combien, "k3");
