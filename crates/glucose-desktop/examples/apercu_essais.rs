@@ -241,7 +241,10 @@ fn cout(
         for _ in 0..8 {
             let mut encodeur = peripherique.create_command_encoder(&Default::default());
             banc_gpu::passe(&mut encodeur, &vue, wgpu::Color::BLACK, |p| {
-                (0..fois).for_each(|_| passe.poser(p));
+                (0..fois).for_each(|_| {
+                    passe.poser_les_traces(p);
+                    passe.poser(p);
+                });
             });
             let debut = Instant::now();
             file.submit(Some(encodeur.finish()));

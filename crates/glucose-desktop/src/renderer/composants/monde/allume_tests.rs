@@ -33,10 +33,8 @@ fn allume_714_les_tuiles_deja_pretes_suivent_le_mot() {
         header_h: 0.0,
         densite: 1.0,
     };
-    let renderer = Renderer::new();
-    let mut pavage = Pavage::default();
-    // Les deux lueurs, dans l'ordre du tableau : leur couleur et leur opacité.
-    let mut lueurs = |store: &Store| -> Vec<[f32; 4]> {
+    // Les lueurs, dans l'ordre du tableau : leur couleur et leur opacité.
+    let relever = |renderer: &Renderer, pavage: &mut Pavage, store: &Store| -> Vec<[f32; 4]> {
         pavage.avancer(
             (renderer.kit(), store, pass),
             (&[], &[], None, (&[], None)),
@@ -46,6 +44,8 @@ fn allume_714_les_tuiles_deja_pretes_suivent_le_mot() {
             .map(|l| [l.rouge, l.vert, l.bleu, l.alpha])
             .collect()
     };
+    let (mut renderer, mut pavage) = (Renderer::new(), Pavage::default());
+    let mut lueurs = |store: &Store| relever(&renderer, &mut pavage, store);
     let avant = lueurs(&store);
     assert_eq!(avant.len(), 2, "deux textes, deux lueurs");
     store.allumer(Some(["oui".to_string()].into()));
@@ -65,4 +65,10 @@ fn allume_714_les_tuiles_deja_pretes_suivent_le_mot() {
     );
     store.allumer(None);
     assert_eq!(lueurs(&store), avant, "éteint, tout revient");
+    // Un texte nu n'a aucune lueur ; le mot l'allume quand même, et lui seul.
+    renderer.theme.texte_nu = true;
+    let mut pavage = Pavage::default();
+    assert!(relever(&renderer, &mut pavage, &store).is_empty());
+    store.allumer(Some(["oui".to_string()].into()));
+    assert_eq!(relever(&renderer, &mut pavage, &store), [allume[0]]);
 }

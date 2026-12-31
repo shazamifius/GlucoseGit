@@ -116,9 +116,61 @@ pub fn cosinus(a: &[(u32, f32)], b: &[(u32, f32)]) -> f32 {
 /// **Les ressemblances du mélange** (fiche 318) : la moyenne du cosinus des sens et de celui des
 /// lettres — ce que donnerait la mise bout à bout des deux vecteurs.
 pub fn ressemblances(sens: &[Vec<f32>], lettres: &[Creux]) -> Ressemblances {
+    let index = Partages::de(lettres);
+    let mut communs = vec![0.0; sens.len()];
+    let mut ligne = usize::MAX;
     Ressemblances::par(sens.len(), |i, j| {
-        0.5 * (super::ressemblance(&sens[i], &sens[j]) + cosinus(&lettres[i], &lettres[j]))
+        if i != ligne {
+            index.cosinus_de(i, &mut communs);
+            ligne = i;
+        }
+        0.5 * (super::ressemblance(&sens[i], &sens[j]) + communs[j])
     })
+}
+
+/// **Qui porte chaque bout** (🐞 547) : les textes d'un document, retrouvés par leurs bouts.
+///
+/// Comparer deux textes en suivant leurs deux listes lisait surtout ce qu'ils n'ont pas en commun, une fois par paire : 2 000
+/// textes demandaient une demi-minute. D'ici, un texte ne rencontre que ceux qui partagent un de ses bouts. Les mêmes produits
+/// s'ajoutent dans le même ordre : c'est [`cosinus`], au bit près.
+struct Partages {
+    /// Chaque porteur d'un bout et son poids, bout après bout, les textes dans leur ordre.
+    porteurs: Vec<(u32, f32)>,
+    /// Pour chaque texte, bout après bout : son poids, et où sont les porteurs qui le suivent.
+    suivants: Vec<Vec<(f32, std::ops::Range<usize>)>>,
+}
+
+impl Partages {
+    fn de(lettres: &[Creux]) -> Self {
+        let mut tous: Vec<(u32, u32, f32)> = (0u32..)
+            .zip(lettres)
+            .flat_map(|(texte, l)| l.iter().map(move |&(bout, poids)| (bout, texte, poids)))
+            .collect();
+        tous.sort_unstable_by_key(|&(bout, texte, _)| (bout, texte));
+        let mut suivants: Vec<_> = lettres.iter().map(|l| Vec::with_capacity(l.len())).collect();
+        let mut debut = 0;
+        for meme in tous.chunk_by(|a, b| a.0 == b.0) {
+            let fin = debut + meme.len();
+            for (rang, &(_, texte, poids)) in meme.iter().enumerate() {
+                suivants[texte as usize].push((poids, debut + rang + 1..fin));
+            }
+            debut = fin;
+        }
+        Self {
+            porteurs: tous.into_iter().map(|(_, t, p)| (t, p)).collect(),
+            suivants,
+        }
+    }
+
+    /// Le cosinus de ce texte avec chacun de ceux qui le suivent.
+    fn cosinus_de(&self, texte: usize, communs: &mut [f32]) {
+        communs.fill(0.0);
+        for (poids, ou) in &self.suivants[texte] {
+            for &(autre, le_sien) in &self.porteurs[ou.clone()] {
+                communs[autre as usize] += poids * le_sien;
+            }
+        }
+    }
 }
 
 #[cfg(test)]

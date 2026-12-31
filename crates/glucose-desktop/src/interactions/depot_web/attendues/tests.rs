@@ -167,6 +167,8 @@ fn bug_545_les_mots_qu_il_a_ecrits_restent() {
         .ecrire_le_texte(&board, &retouche, "j'aime surtout le bas");
     RESEAU.store(true, Ordering::SeqCst);
     app.redemander_les_images();
+    let cherchees = app.ui.pages.iter().filter(|p| p.en_route).count();
+    assert_eq!(cherchees, 1, "le texte retouché n'attend plus rien");
     attendre(&mut app);
     assert_eq!(
         compte(&app),

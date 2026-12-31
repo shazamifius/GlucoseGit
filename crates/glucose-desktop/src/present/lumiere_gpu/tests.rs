@@ -113,6 +113,22 @@ fn lumiere_675_un_ecran_dense_montre_la_meme() {
     }
 }
 
+/// **Trois étages, trois largeurs** : ce qu'une image réduite étale déjà ne s'étale pas deux fois.
+#[test]
+fn lumiere_675_chaque_etage_ajoute_ce_qui_manque_au_precedent() {
+    // Les carrés des écarts-types s'ajoutent : au bout de chaque étage, la largeur annoncée.
+    let mut etale = PAS * PAS / 12.0;
+    for (i, ecart) in ecarts().into_iter().enumerate() {
+        let pas = PAS * (1u32 << i) as f32;
+        if i > 0 {
+            etale += pas * pas / 16.0;
+        }
+        etale += (ecart * pas).powi(2);
+        let large = (etale + pas * pas / 6.0).sqrt();
+        assert!((large - LARGEURS[i]).abs() < 1e-3, "étage {i} : {large}");
+    }
+}
+
 /// **Muette, elle ne coûte rien** : aucune image réservée, rien de posé.
 #[test]
 fn lumiere_675_muette_elle_ne_reserve_rien() {

@@ -18,7 +18,7 @@
     "nom": "554 : une entrée posée et jamais écrite est perdue",
     "fichier": "crates/glucose-desktop/src/plateforme/accueil.rs",
     "avant": "Some(Some(false)) | None => livrees",
-    "apres": "None => livrees",
+    "apres": "Some(Some(false)) => {}\n                None => livrees",
     "cmd": [
       "cargo",
       "test",

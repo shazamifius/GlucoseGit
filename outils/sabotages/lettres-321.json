@@ -182,8 +182,8 @@
  {
   "nom": "LETTRES-321 : le mélange sans les lettres",
   "fichier": "crates/glucose-core/src/sens/lettres.rs",
-  "avant": "0.5 * (super::ressemblance(&sens[i], &sens[j]) + cosinus(&lettres[i], &lettres[j]))",
-  "apres": "super::ressemblance(&sens[i], &sens[j]) + 0.0 * cosinus(&lettres[i], &lettres[j])",
+  "avant": "0.5 * (super::ressemblance(&sens[i], &sens[j]) + communs[j])",
+  "apres": "super::ressemblance(&sens[i], &sens[j]) + 0.0 * communs[j]",
   "cmd": [
    "bash",
    "outils/borne.sh",

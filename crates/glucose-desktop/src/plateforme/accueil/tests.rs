@@ -156,6 +156,10 @@ fn bug_554_une_intention_rejouee_ne_double_pas() {
             assert!(arriver(photo(1)).is_none(), "déjà reprise");
         }
     }
+    // Deux entrées, deux rejeux : la troisième fois, c'est exprès.
+    a_l_essai(&dossier);
+    assert!(arriver(photo(1)).is_none() && arriver(photo(1)).is_none());
+    assert!(arriver(photo(1)).is_some(), "partagée de nouveau");
 }
 
 /// Ce qui appartient à un autre document l'attend ; ce qui ne se lit plus ne fait rien tomber.

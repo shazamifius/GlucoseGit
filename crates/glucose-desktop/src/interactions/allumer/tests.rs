@@ -202,3 +202,23 @@ fn allume_714_eteint_l_image_revient() {
     let apres = image(&mut app);
     assert!(avant.data() == apres.data(), "l'image d'avant");
 }
+
+/// **Un texte nu luit aussi quand il porte le mot** : sans papier, il n'a pas de lueur d'ordinaire.
+#[test]
+fn allume_714_un_texte_nu_s_allume() {
+    let mut app = app();
+    app.renderer.theme.texte_nu = true;
+    let a_cote = |app: &mut GlucoseApp| {
+        app.une_image_sans_fenetre(ECRAN);
+        app.une_image_sans_fenetre(ECRAN);
+        let image = app.pixmap.as_ref().expect("une image");
+        image.pixel(485, 420).expect("à côté du texte trouvé")
+    };
+    let eteint = a_cote(&mut app);
+    app.allumer_le_mot("ranger");
+    let allume = a_cote(&mut app);
+    assert!(
+        allume.red() > eteint.red() + 20,
+        "{eteint:?}, puis {allume:?}"
+    );
+}

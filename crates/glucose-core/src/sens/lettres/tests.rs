@@ -49,3 +49,27 @@ fn lettres_1_les_comptes_sont_adoucis_et_le_melange_est_la_moyenne() {
     let l = peser(&[comptes("membrane"), comptes("xyz")]);
     assert!((super::ressemblances(&sens, &l).de_paire(0, 1) - 0.5).abs() < 1e-6);
 }
+
+/// 🐞 547 — **retrouver qui partage un bout rend les mêmes nombres** que comparer chaque paire, au bit près.
+#[test]
+fn bug_547_l_index_rend_le_meme_cosinus_au_bit_pres() {
+    let mots = [
+        "membrane", "lumière", "un", "texte", "nu", "ranger", "la", "grille", "sa", "ces",
+    ];
+    let texte = |i: usize| -> String {
+        let choisis = (0..i % 13).map(|k| mots[(i * 7 + k * k * 3) % mots.len()]);
+        choisis.collect::<Vec<_>>().join(" ")
+    };
+    let v = peser(&(0..60).map(|i| comptes(&texte(i))).collect::<Vec<_>>());
+    let sens = vec![vec![0.0f32; 4]; v.len()];
+    let r = super::ressemblances(&sens, &v);
+    let mut semblables = 0;
+    for i in 0..v.len() {
+        for j in i + 1..v.len() {
+            let attendu = 0.5 * (0.0 + cosinus(&v[i], &v[j]));
+            assert_eq!(r.de_paire(i, j).to_bits(), attendu.to_bits(), "{i}, {j}");
+            semblables += usize::from(attendu > 0.0);
+        }
+    }
+    assert!(semblables > 500, "{semblables} paires ont des bouts communs");
+}

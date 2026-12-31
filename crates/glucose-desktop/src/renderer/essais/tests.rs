@@ -131,6 +131,9 @@ fn essais_715_la_fenetre_n_eclaire_que_le_texte_choisi() {
     let (dehors, dedans) = ecart(&sans, &avec, papier);
     assert!(dehors > 20_000, "elle éclaire autour : {dehors}");
     assert_eq!(dedans, 0, "ni le papier, ni les lettres");
+    // Un texte sans papier la laisserait voir : elle s'arrête d'elle-même au bord de la carte.
+    let milieu = ((c.gauche + c.droite) / 2.0, (c.haut + c.bas) / 2.0);
+    assert_eq!(lumieres[0].en(milieu), [0.0; 4]);
     app.store.selected_annotation_ids.push("rouge".into());
     assert!(rendu(&mut app, fenetre).1.is_empty(), "une seule lampe");
 }
