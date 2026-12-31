@@ -71,6 +71,7 @@ pub(crate) mod orientation;
 mod pixels;
 pub use niveau::{Etat, Retour, Transit};
 
+use crate::plateforme::offre::Offerte;
 use glucose_core::occlusion::Boite;
 use glucose_core::report;
 use niveau::{Niveau, Octets};
