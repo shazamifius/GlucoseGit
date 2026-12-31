@@ -223,6 +223,24 @@ pub fn marquer(entree: &Path, document: &str, noeuds: &[String]) -> std::io::Res
     ecrire_d_un_bloc(&entree.with_extension(POSE), ligne.join("\t").as_bytes())
 }
 
+/// **Le document a changé de fichier** : les marques qui le nommaient le suivent. Sinon, le lancement suivant chercherait ces nœuds
+/// dans un document qui n'existe plus, et leur partage attendrait toujours.
+pub fn suivre(avant: &str, apres: &str) {
+    let dossier = avec(|a| a.dossier.clone()).flatten();
+    let entrees = dossier.and_then(|d| std::fs::read_dir(d).ok());
+    for entree in entrees.into_iter().flatten().flatten().map(|e| e.path()) {
+        if entree.extension().is_none_or(|e| e != PARTAGE) {
+            continue;
+        }
+        let Some((_, noeuds)) = marque(&entree).filter(|(document, _)| document == avant) else {
+            continue;
+        };
+        if let Err(e) = marquer(&entree, apres, &noeuds) {
+            crate::dire_erreur!("[Glucose] partage : sa marque ne suit pas : {e}");
+        }
+    }
+}
+
 fn marque(entree: &Path) -> Option<(String, Vec<String>)> {
     let lu = std::fs::read_to_string(entree.with_extension(POSE)).ok()?;
     let mut champs = lu.split('\t').map(relire);

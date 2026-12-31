@@ -70,6 +70,7 @@ impl GlucoseApp {
         if avant == apres {
             return;
         }
+        crate::plateforme::accueil::suivre(avant, apres);
         let d = &self.disque;
         for fichier in [&d.videos_posees, &d.dossiers_poses, &d.scripts_poses] {
             let registre = Registre {

@@ -220,15 +220,41 @@ fn bug_554_l_entree_attend_l_image_et_la_rend_a_son_noeud() {
     let mut app = tuer(app, &d);
     assert_eq!(images(&app), combien, "aucun en double");
     finir(&mut app);
-    let vues: Vec<_> = (app.store.project.toutes_les_images())
-        .map(|i| (i.id.clone(), i.src.clone(), i.src.as_ref().map(|c| app.disque.objets.source(c))))
-        .collect();
-    assert!(app.disque.objets.est_scellee(&cle), "elle est revenue : {vues:?}");
+    assert!(app.disque.objets.est_scellee(&cle), "elle est revenue");
     assert_eq!(gardees(&d), 0, "plus rien n'attend");
     // Un troisième lancement la lit dans le document.
     let app = tuer(app, &d);
     let lue = app.disque.objets.lire(&cle);
     assert_eq!(lue, photo(9).recus.pop().map(|r| r.octets));
+}
+
+/// **Le premier partage d'un document neuf**, qui n'a pas encore de fichier ; puis on lui donne un nom, et Glucose meurt avant que
+/// l'image soit scellée. L'entrée reconnaît son document, sous son nouveau nom : l'image revient, et rien ne se double.
+#[test]
+fn bug_554_l_entree_suit_un_document_qui_prend_un_nom() {
+    let d = Dossier::nouveau("bug-554-nom");
+    a_l_essai(&d.join(DOSSIER));
+    let mut app = application(&d);
+    assert!(app.disque.ecriture.is_none(), "aucun fichier encore");
+    let numero = arriver(photo(9)).and_then(|p| p.numero).expect("un numéro");
+    let entree = en_route(numero).expect("son entrée");
+    let (noeud, cle) = un_noeud_sans_son_image(&mut app);
+    app.accuser_reception(entree.clone(), &[noeud]);
+    let dit = || marque(&entree).expect("sa marque").0;
+    assert_eq!(
+        dit(),
+        app.nom_du_document(),
+        "le brouillon qui vient de naître"
+    );
+    app.save_to(d.join("un nom.glucose"));
+    assert_eq!(dit(), app.nom_du_document(), "le fichier nommé");
+    let combien = images(&app);
+    image_suivante(&mut app);
+    let mut app = tuer(app, &d);
+    finir(&mut app);
+    assert_eq!(images(&app), combien);
+    assert!(app.disque.objets.est_scellee(&cle), "elle est revenue");
+    assert_eq!(gardees(&d), 0, "plus rien n'attend");
 }
 
 /// Un partage écrit se relit tel quel, ses deux images dans l'ordre.

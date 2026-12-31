@@ -18,7 +18,7 @@
     "nom": "554 : une entrée posée et jamais écrite est perdue",
     "fichier": "crates/glucose-desktop/src/plateforme/accueil.rs",
     "avant": "                Suite::Absents => livrees.extend(lire(chemin).map(|p| (chemin.clone(), p))),",
-    "apres": "                Suite::Absents => {}",
+    "apres": "                Suite::Absents => livrees.extend(None::<(PathBuf, Partage)>),",
     "cmd": [
       "cargo",
       "test",
@@ -92,7 +92,7 @@
   {
     "nom": "554 : ce qui est posé ne se marque pas",
     "fichier": "crates/glucose-desktop/src/interactions/depot_web/accueil.rs",
-    "avant": "        if let Err(e) = accueil::marquer(&entree, &self.store.identite, posees) {",
+    "avant": "        if let Err(e) = accueil::marquer(&entree, &self.nom_du_document(), posees) {",
     "apres": "        if let Err(e) = accueil::marquer(&entree, \"\", posees) {",
     "cmd": [
       "cargo",
@@ -122,8 +122,8 @@
   {
     "nom": "554 et 562 : l'entrée s'efface avant que son image soit scellée",
     "fichier": "crates/glucose-desktop/src/interactions/depot_web/accueil.rs",
-    "avant": "            let toutes = e.images.iter().all(|cle| objets.est_scellee(cle));",
-    "apres": "            let toutes = e.images.iter().all(|cle| !cle.is_empty() || objets.est_scellee(cle));",
+    "avant": "            let toutes = e.cles.iter().all(|cle| objets.est_scellee(cle));",
+    "apres": "            let toutes = e.cles.iter().all(|cle| !cle.is_empty() || objets.est_scellee(cle));",
     "cmd": [
       "cargo",
       "test",
@@ -154,6 +154,36 @@
     "fichier": "crates/glucose-desktop/src/interactions/depot_web/accueil.rs",
     "avant": "                e.sceller_des_octets(&cle, octets);",
     "apres": "                let _ = (e, octets);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 : la marque ne suit pas un document qui change de fichier",
+    "fichier": "crates/glucose-desktop/src/interactions/ici.rs",
+    "avant": "        crate::plateforme::accueil::suivre(avant, apres);\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 : le premier partage d'un document neuf ne se marque pas",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/accueil.rs",
+    "avant": "        if let Err(e) = self.s_assurer_d_un_fichier() {\n",
+    "apres": "        if self.disque.ecriture.is_none() {\n            let e = \"aucun\";\n",
     "cmd": [
       "cargo",
       "test",

@@ -27,7 +27,7 @@ struct EnEcriture {
     /// La réponse du disque ; plus rien, une fois qu'il a dit oui.
     ecrit: Option<Receiver<Result<(), String>>>,
     /// Les clés de ses images : chacune doit être scellée dans le document.
-    images: Vec<String>,
+    cles: Vec<String>,
 }
 
 /// Le numéro d'une livraison qui pose quelque chose.
@@ -56,23 +56,26 @@ impl GlucoseApp {
         if posees.is_empty() {
             return accueil::effacer(&entree);
         }
-        // Un document sans fichier n'écrit rien : l'entrée reste, et le lancement suivant la reprend.
-        if self.disque.ecriture.is_none() {
-            return;
+        // Son fichier d'abord : la marque le nomme, et le premier partage d'un document neuf n'en a pas encore. Le disque le
+        // refuse : l'entrée reste, et le lancement suivant la reprend.
+        if let Err(e) = self.s_assurer_d_un_fichier() {
+            return crate::dire_erreur!(
+                "[Glucose] partage : il attend, sans fichier où l'écrire : {e}"
+            );
         }
-        if let Err(e) = accueil::marquer(&entree, &self.store.identite, posees) {
+        if let Err(e) = accueil::marquer(&entree, &self.nom_du_document(), posees) {
             crate::dire_erreur!("[Glucose] partage : sa marque ne s'écrit pas : {e}");
         }
         self.attendre_l_ecriture(entree, posees);
     }
 
     fn attendre_l_ecriture(&mut self, entree: PathBuf, posees: &[String]) {
-        let images = self.leurs_images(posees).into_values().collect();
+        let cles = self.leurs_images(posees).into_values().collect();
         if let Some(ecrit) = self.garder_la_vue() {
             self.depot.accueil.en_ecriture.push(EnEcriture {
                 entree,
                 ecrit: Some(ecrit),
-                images,
+                cles,
             });
         }
     }
@@ -97,7 +100,7 @@ impl GlucoseApp {
                 None => {}
             }
             // Le nœud est écrit ; son image peut l'être plus tard. Sans elle, l'entrée est tout ce qui en reste.
-            let toutes = e.images.iter().all(|cle| objets.est_scellee(cle));
+            let toutes = e.cles.iter().all(|cle| objets.est_scellee(cle));
             if toutes {
                 accueil::effacer(&e.entree);
             }
@@ -110,7 +113,7 @@ impl GlucoseApp {
 
     /// **Ce qu'un lancement d'avant n'a pas fini**, une fois par document ouvert.
     pub(crate) fn ce_qui_restait(&mut self) -> Vec<Partage> {
-        let ici = self.store.identite.clone();
+        let ici = self.nom_du_document();
         if self.depot.accueil.pour.replace(ici.clone()).as_ref() == Some(&ici) {
             return Vec::new();
         }
@@ -122,7 +125,7 @@ impl GlucoseApp {
     }
 
     fn ou_en_sont(&self, document: &str, noeuds: &[String]) -> Suite {
-        if document != self.store.identite {
+        if document != self.nom_du_document() {
             return Suite::Ailleurs;
         }
         if !noeuds.iter().any(|n| self.store.id_exists(n)) {
