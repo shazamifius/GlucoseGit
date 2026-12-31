@@ -32,8 +32,8 @@
  {
   "nom": "ENCLOS-4 — une membrane lue s'écrit",
   "fichier": "crates/glucose-core/src/store/enclos.rs",
-  "avant": "ouverts(vrai, acces, |o| o.ecrites.iter())",
-  "apres": "ouverts(vrai, acces, |o| if o.ecrites.is_empty() { o.lues.iter() } else { o.ecrites.iter() })",
+  "avant": "ouverts(vrai, acces, |o| ecrits(vrai, o))",
+  "apres": "ouverts(vrai, acces, |o| ecrits(vrai, &Ouvre { ecrites: [&o.ecrites[..], &o.lues[..]].concat(), lues: Vec::new() }))",
   "cmd": [
    "cargo",
    "test",
@@ -92,8 +92,8 @@
  {
   "nom": "ENCLOS-4 — un tableau de plus s'ouvre",
   "fichier": "crates/glucose-core/src/store/enclos.rs",
-  "avant": "r.membranes.iter().filter(|p| p.tableau == *tableau);",
-  "apres": "r.membranes.iter().filter(|_| true);",
+  "avant": "permis.iter().filter(|p| p.tableau == tableau);",
+  "apres": "permis.iter().filter(|_| true);",
   "cmd": [
    "cargo",
    "test",

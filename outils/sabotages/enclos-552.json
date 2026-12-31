@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "552 — la membrane lue ne l'emporte plus",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "Some(m) if dit(&reglage.lues, m) => return false,",
+  "apres": "Some(m) if false && dit(&reglage.lues, m) => return false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "enclos_4"
+  ]
+ },
+ {
+  "nom": "552 — la membrane elle-même ne compte plus, seulement celle qui l'entoure",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "        let mut ici = if autour.contains_key(id) {\n            Some(id)",
+  "apres": "        let mut ici = if autour.contains_key(id) {\n            autour.get(id).copied().flatten()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "enclos_4"
+  ]
+ },
+ {
+  "nom": "552 — on ne monte qu'à la première membrane",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "Some(m) => ici = autour.get(m).copied().flatten(),",
+  "apres": "Some(_) => return false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "enclos_"
+  ]
+ },
+ {
+  "nom": "552 — l'un des siens se range dans une membrane lue",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "false => avant.contains(id) && e.retires.contains(id),",
+  "apres": "false => avant.contains(id),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "enclos_4"
+  ]
+ },
+ {
+  "nom": "552 — un nœud qu'elle retire est refusé",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": "false => avant.contains(id) && e.retires.contains(id),",
+  "apres": "false => false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "enclos_"
+  ]
+ },
+ {
+  "nom": "552 — l'écran dit « écrit » d'une membrane qu'elle ne fait que lire",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/mots.rs",
+  "avant": "true => self.store.ecrits_par(tableau, &reglage),",
+  "apres": "true => self.store.portes_par(tableau, &reglage.ecrites),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_552"
+  ]
+ }
+]

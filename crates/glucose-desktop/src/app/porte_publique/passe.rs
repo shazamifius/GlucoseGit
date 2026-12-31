@@ -8,6 +8,7 @@ use super::canevas::ias::Ia;
 use crate::agents::publique::accords::{Accord, Droits};
 use crate::app::GlucoseApp;
 use glucose_core::salle::registre::{Empreinte, Permis};
+use glucose_core::store::enclos::Ouvre;
 use glucose_core::types::Id;
 use std::collections::HashSet;
 
@@ -76,13 +77,20 @@ impl GlucoseApp {
     }
 
     fn etendue_de(&self, tableau: &str, membrane: &Id, lues: &[Id]) -> Etendue {
-        let porte =
-            |racines: &[Id]| Part::Ces(tableau.into(), self.store.portes_par(tableau, racines));
-        let toutes: Vec<Id> = std::iter::once(membrane).chain(lues).cloned().collect();
+        let reglage = Ouvre {
+            ecrites: vec![membrane.clone()],
+            lues: lues.to_vec(),
+        };
         Etendue {
-            lit: porte(&toutes),
-            ecrit: porte(std::slice::from_ref(membrane)),
+            lit: Part::Ces(tableau.into(), self.lus_par(tableau, &reglage)),
+            ecrit: Part::Ces(tableau.into(), self.store.ecrits_par(tableau, &reglage)),
         }
+    }
+
+    /// Ce que ce réglage laisse lire : tout ce que portent ses membranes, écrites ou non.
+    pub(super) fn lus_par(&self, tableau: &str, reglage: &Ouvre) -> HashSet<Id> {
+        let toutes = [reglage.ecrites.as_slice(), &reglage.lues].concat();
+        self.store.portes_par(tableau, &toutes)
     }
 
     /// Ce que la question donnerait, telle qu'elle est.
@@ -137,7 +145,7 @@ impl GlucoseApp {
         let elle = (
             ia.signature(),
             ia.hote().to_string(),
-            self.etendue_de_permis(membranes),
+            self.etendue_de_permis(&[membranes]),
         );
         let document = self.document_tenu();
         let accords = self.etat_de_la_porte().map_or(Vec::new(), |e| e.accords);
@@ -157,30 +165,30 @@ impl GlucoseApp {
         let ias = self.les_ia_du_canevas().iter();
         ias.filter(|ia| !sauf.contains(&ia.cle) && !ia.reglages.is_empty())
             .map(|ia| {
-                let tous = ia.reglages.iter().flat_map(|(_, r)| &r.membranes);
-                let permis: Vec<Permis> = tous.cloned().collect();
-                let etendue = self.etendue_de_permis(&permis);
+                let chacun = ia.reglages.iter().map(|(_, r)| r.membranes.as_slice());
+                let etendue = self.etendue_de_permis(&chacun.collect::<Vec<_>>());
                 (ia.signature(), ia.hote().to_string(), etendue)
             })
             .collect()
     }
 
-    fn etendue_de_permis(&self, permis: &[Permis]) -> Etendue {
-        let Some(tableau) = permis.first().map(|p| &p.tableau) else {
+    /// Ce que ces réglages atteignent, l'un ou l'autre : chacun se lit seul, « lire seulement » dans l'un ne retire rien à l'autre.
+    fn etendue_de_permis(&self, reglages: &[&[Permis]]) -> Etendue {
+        let Some(tableau) = reglages.iter().find_map(|r| Some(&r.first()?.tableau)) else {
             return Etendue {
                 lit: Part::rien(),
                 ecrit: Part::rien(),
             };
         };
-        let porte = |a: &dyn Fn(&&Permis) -> bool| {
-            let racines: Vec<Id> = (permis.iter().filter(a))
-                .map(|p| p.membrane.clone())
-                .collect();
-            Part::Ces(tableau.clone(), self.store.portes_par(tableau, &racines))
-        };
+        let (mut lit, mut ecrit) = (HashSet::new(), HashSet::new());
+        for r in reglages {
+            let reglage = Ouvre::sur(tableau, r);
+            lit.extend(self.lus_par(tableau, &reglage));
+            ecrit.extend(self.store.ecrits_par(tableau, &reglage));
+        }
         Etendue {
-            lit: porte(&|_| true),
-            ecrit: porte(&|p| p.ecrire),
+            lit: Part::Ces(tableau.clone(), lit),
+            ecrit: Part::Ces(tableau.clone(), ecrit),
         }
     }
 }

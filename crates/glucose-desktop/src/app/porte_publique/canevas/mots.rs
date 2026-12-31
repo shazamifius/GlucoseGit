@@ -4,6 +4,7 @@ use super::ias::Ia;
 use crate::app::porte_publique::acces::EnCours;
 use crate::app::GlucoseApp;
 use glucose_core::salle::registre::Permis;
+use glucose_core::store::enclos::Ouvre;
 use glucose_core::types::Id;
 use std::collections::HashSet;
 
@@ -63,11 +64,11 @@ impl GlucoseApp {
     /// **Ce que tous ses réglages permettent à la fois** : c'est tout ce qu'elle a. Une membrane rangée dans une autre compte.
     pub(super) fn ce_que_tous_permettent(&self, ia: &Ia) -> Vec<Permis> {
         let porte = |r: &[Permis], tableau: &str, ecrire: bool| -> HashSet<Id> {
-            let racines: Vec<Id> = (r.iter())
-                .filter(|p| p.tableau == tableau && (p.ecrire || !ecrire))
-                .map(|p| p.membrane.clone())
-                .collect();
-            self.store.portes_par(tableau, &racines)
+            let reglage = Ouvre::sur(tableau, r);
+            match ecrire {
+                true => self.store.ecrits_par(tableau, &reglage),
+                false => self.lus_par(tableau, &reglage),
+            }
         };
         let partout = |p: &Permis, ecrire: bool| {
             let mut reglages = ia.reglages.iter();
@@ -120,3 +121,7 @@ impl GlucoseApp {
         partage.is_some_and(|cp| cp.lien.etat() == EtatDuLien::Relie)
     }
 }
+
+#[cfg(test)]
+#[path = "mots_tests.rs"]
+mod tests;

@@ -134,6 +134,72 @@ fn enclos_4_deux_reglages_croises_ne_laissent_que_ce_que_chacun_permet() {
     assert_eq!(vus(&s, &regle(&[&["m+"], &["h+"]])), [""; 0]);
 }
 
+/// **La membrane la plus proche l'emporte** (552), dans les deux sens : « lire seulement » se garde dans une membrane où elle écrit,
+/// et « écrire » dans une membrane qu'elle ne fait que lire.
+#[test]
+fn enclos_4_le_reglage_le_plus_proche_l_emporte() {
+    let mut s = deux_membranes();
+    let garde = regle(&[&["m+", "i"]]);
+    let avant = s.project.clone();
+    for id in ["x", "i"] {
+        assert_eq!(ecrire(&mut s, &garde, id), Err(Refus::PasPermis), "{id}");
+    }
+    assert_eq!(s.project, avant);
+    assert_eq!(ecrire(&mut s, &garde, "a"), Ok(()));
+    let ouvert = regle(&[&["m", "i+"]]);
+    assert_eq!(ecrire(&mut s, &ouvert, "x"), Ok(()));
+    assert_eq!(ecrire(&mut s, &ouvert, "a"), Err(Refus::PasPermis));
+    // La même membrane dite deux fois : ce qui permet le moins.
+    let deux_fois = regle(&[&["m+", "m"]]);
+    assert_eq!(ecrire(&mut s, &deux_fois, "a"), Err(Refus::LectureSeule));
+}
+
+/// **Rien n'entre dans une membrane qu'elle ne fait que lire** (552) : ni un nœud neuf, ni l'un des siens qu'elle y range, ni une flèche
+/// qu'elle y tend.
+#[test]
+fn enclos_4_rien_n_entre_dans_une_membrane_lue() {
+    let garde = regle(&[&["m+", "i", "h"]]);
+    let ranger = |p: &mut Store, chez: &str| {
+        p.update_annotation(ICI, "a", |a| a.set_membrane_id(Some(chez.into())));
+        Ok(())
+    };
+    let retendre = |p: &mut Store, cible: &str| {
+        p.update_annotation(ICI, "f-ab", |f| {
+            if let Annotation::Arrow { target_id, .. } = f {
+                *target_id = Some(cible.into());
+            }
+        });
+        Ok(())
+    };
+    type Geste<'a> = (&'a str, &'a dyn Fn(&mut Store) -> Result<(), Refus>);
+    let gestes: [Geste; 6] = [
+        ("un neuf", &|p| {
+            p.poser_pour_un_agent(ICI, poser("n", (70.0, 750.0), "n"), Some("i"))
+        }),
+        ("le sien, dedans", &|p| ranger(p, "i")),
+        ("le sien, à côté", &|p| ranger(p, "h")),
+        ("une flèche, dedans", &|p| retendre(p, "x")),
+        ("une flèche, à côté", &|p| retendre(p, "y")),
+        ("retirer", &|p| {
+            p.retirer_pour_un_agent(ICI, &["x"]).map(|_| ())
+        }),
+    ];
+    for (quoi, geste) in gestes {
+        let mut s = deux_membranes();
+        let tendre = |s: &mut Store| {
+            s.relier_pour_un_agent(T, lien("f-ab", "a", "b"))
+                .map(|_| ())
+        };
+        s.geste_d_agent(tendre).expect("tendue");
+        let avant = s.project.clone();
+        let mut petit = s.petit_document(&garde).expect("là");
+        (petit.store.geste_d_agent(geste)).expect("fait dans le petit");
+        let dit = s.rejouer_de_l_enclos(&garde, petit);
+        assert_eq!(dit, Err(Refus::PasPermis), "{quoi}");
+        assert_eq!(s.project, avant, "{quoi}");
+    }
+}
+
 #[test]
 fn enclos_4_ce_qu_elle_pose_sans_dire_ou_va_ou_elle_ecrit() {
     let s = deux_membranes();

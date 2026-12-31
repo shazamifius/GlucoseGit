@@ -35,7 +35,7 @@ use crate::salle::registre::{Empreinte, Permis, Reglage};
 use crate::types::{Annotation, Board, Id, Project};
 use noms::Noms;
 pub use poses::Poses;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// Le tableau d'un petit document : toujours ce nom, celui du vrai compterait les autres.
 pub const ICI: &str = "ici";
@@ -65,6 +65,19 @@ pub struct Ouvre {
     pub lues: Vec<Id>,
 }
 
+impl Ouvre {
+    /// Ce que ces permis ouvrent sur ce tableau.
+    pub fn sur(tableau: &str, permis: &[Permis]) -> Self {
+        let ici = permis.iter().filter(|p| p.tableau == tableau);
+        let (ecrites, lues): (Vec<_>, Vec<_>) = ici.partition(|p| p.ecrire);
+        let noms = |p: Vec<&Permis>| p.into_iter().map(|p| p.membrane.clone()).collect();
+        Self {
+            ecrites: noms(ecrites),
+            lues: noms(lues),
+        }
+    }
+}
+
 /// **Un petit document**, et de quoi juger ce qu'on y aura fait.
 #[derive(Debug, Clone)]
 pub struct Petit {
@@ -87,20 +100,14 @@ impl Acces {
         let sur = |r: &Reglage, t: &Id| r.membranes.iter().any(|p| p.tableau == *t);
         let tableau = (premier.membranes.iter().map(|p| &p.tableau))
             .find(|t| reglages.iter().all(|(_, r)| sur(r, t)))?;
-        let ouvre = |r: &Reglage| {
-            let ici = r.membranes.iter().filter(|p| p.tableau == *tableau);
-            let (ecrites, lues): (Vec<_>, Vec<_>) = ici.partition(|p| p.ecrire);
-            let noms = |p: Vec<&Permis>| p.into_iter().map(|p| p.membrane.clone()).collect();
-            Ouvre {
-                ecrites: noms(ecrites),
-                lues: noms(lues),
-            }
-        };
         let mut m = b"glucose/registre/marque".to_vec();
         m.extend_from_slice(cle);
         Some(Self {
             tableau: tableau.clone(),
-            reglages: reglages.iter().map(|(_, r)| ouvre(r)).collect(),
+            reglages: reglages
+                .iter()
+                .map(|(_, r)| Ouvre::sur(tableau, &r.membranes))
+                .collect(),
             marque: hex_of(&sha256(&m))[..16].to_string(),
             signature: signer_d_internet(&premier.nom, &premier.hote),
         })
@@ -138,6 +145,13 @@ impl Store {
     pub fn portes_par(&self, tableau: &str, membranes: &[Id]) -> HashSet<Id> {
         let b = self.project.boards.iter().find(|b| b.id == tableau);
         b.map_or_else(HashSet::new, |b| portes(b, membranes.iter()))
+    }
+
+    /// **Ce que ce réglage laisse écrire**, sur ce tableau : le réglage de la membrane **la plus proche** l'emporte (552). « Lire
+    /// seulement » se garde dans une membrane où elle écrit, et l'inverse.
+    pub fn ecrits_par(&self, tableau: &str, reglage: &Ouvre) -> HashSet<Id> {
+        let b = self.project.boards.iter().find(|b| b.id == tableau);
+        b.map_or_else(HashSet::new, |b| ecrits(b, reglage))
     }
 
     /// **Le petit document de cet accès**, tel que le vrai est maintenant ; `None` si aucune de ses membranes n'est
@@ -180,22 +194,20 @@ fn ce_qu_elle_voit<'a>(projet: &'a Project, acces: &Acces) -> Option<(&'a Board,
     if acces.reglages.iter().any(perdu) {
         return None;
     }
-    let visibles = ouverts(vrai, acces, |o| o.ecrites.iter().chain(&o.lues));
+    let visibles = ouverts(vrai, acces, |o| {
+        portes(vrai, o.ecrites.iter().chain(&o.lues))
+    });
     (!visibles.is_empty()).then_some((vrai, visibles))
 }
 
-/// **Ce qu'il lui laisse écrire** : ce que chaque réglage laisse écrire, rien de ce qu'elle ne fait que lire.
+/// **Ce qu'il lui laisse écrire** : ce que chaque réglage laisse écrire, rien de ce qu'elle ne fait que lire ([`ecrits`]).
 fn ce_qu_elle_ecrit(vrai: &Board, acces: &Acces) -> HashSet<Id> {
-    ouverts(vrai, acces, |o| o.ecrites.iter())
+    ouverts(vrai, acces, |o| ecrits(vrai, o))
 }
 
-/// **Les nœuds que chaque réglage ouvre**, par ces membranes-là, et les flèches tendues entre eux.
-fn ouverts<'a, M: Iterator<Item = &'a Id>>(
-    vrai: &Board,
-    acces: &'a Acces,
-    membranes: impl Fn(&'a Ouvre) -> M,
-) -> HashSet<Id> {
-    let mut chacun = acces.reglages.iter().map(|o| portes(vrai, membranes(o)));
+/// **Les nœuds que chaque réglage ouvre**, et les flèches tendues entre eux.
+fn ouverts(vrai: &Board, acces: &Acces, un: impl Fn(&Ouvre) -> HashSet<Id>) -> HashSet<Id> {
+    let mut chacun = acces.reglages.iter().map(un);
     // Aucun réglage n'ouvre rien : « ce que chacun permet » serait tout.
     let mut ouverts = chacun.next().unwrap_or_default();
     for un in chacun {
@@ -211,6 +223,40 @@ fn portes<'a>(b: &Board, membranes: impl Iterator<Item = &'a Id>) -> HashSet<Id>
         .cloned()
         .collect();
     Emport::de(b, &[], &racines).ids().cloned().collect()
+}
+
+/// Voir [`Store::ecrits_par`]. Une membrane dite des deux façons ne fait que se lire.
+fn ecrits(b: &Board, reglage: &Ouvre) -> HashSet<Id> {
+    let membranes = (b.annotations.iter()).filter(|a| super::membranes::est_une_membrane(a));
+    let autour: HashMap<&str, Option<&str>> =
+        membranes.map(|a| (a.id(), a.membrane_id())).collect();
+    let dit = |noms: &[Id], m: &str| noms.iter().any(|n| n == m);
+    let s_ecrit = |id: &str, chez: Option<&str>| {
+        let mut ici = if autour.contains_key(id) {
+            Some(id)
+        } else {
+            chez
+        };
+        // Autant de pas que de membranes, et un : un document abîmé peut en ranger une dans elle-même.
+        for _ in 0..=autour.len() {
+            match ici {
+                None => return false,
+                Some(m) if dit(&reglage.lues, m) => return false,
+                Some(m) if dit(&reglage.ecrites, m) => return autour.contains_key(m),
+                Some(m) => ici = autour.get(m).copied().flatten(),
+            }
+        }
+        false
+    };
+    let photos = b
+        .images
+        .iter()
+        .map(|i| (i.id.as_str(), i.membrane_id.as_deref()));
+    let notes = b.annotations.iter().map(|a| (a.id(), a.membrane_id()));
+    (photos.chain(notes))
+        .filter(|(id, chez)| s_ecrit(id, *chez))
+        .map(|(id, _)| id.to_string())
+        .collect()
 }
 
 /// Voir [`Petit::chez`] : son vrai nom.

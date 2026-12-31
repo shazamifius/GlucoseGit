@@ -202,7 +202,11 @@ impl Store {
     ) -> Result<(), Refus> {
         let ici = self.board(&acces.tableau).ok_or(Refus::PasPermis)?;
         let apres = ce_qu_elle_ecrit(ici, acces);
-        let chez = |id: &str| avant.contains(id) || (e.neufs.contains(id) && apres.contains(id));
+        // Un nœud à elle le reste, ou s'en va : ranger l'un des siens dans une membrane qu'elle ne fait que lire, c'est y écrire (552).
+        let chez = |id: &str| match apres.contains(id) {
+            true => avant.contains(id) || e.neufs.contains(id),
+            false => avant.contains(id) && e.retires.contains(id),
+        };
         let edits = self.journal.en_cours().map_or(&[][..], |(_, e)| e);
         let permis = edits.iter().all(|edit| match edit {
             Edit::Image { board, slot } => {
