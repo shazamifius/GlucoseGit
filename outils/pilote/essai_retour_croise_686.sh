@@ -38,7 +38,8 @@ naitre A & a=$!; naitre B & b=$!; naitre C & wait $a $b $!; sleep 1
 partager() { "$1" porte poser-texte "$2" >/dev/null; collaborer "$1" 0; sleep 1.5; "$1" touche Return; sleep 3; "$1" presse-lire > "$D/code-$1.txt"; "$1" touche Escape; }
 partager A premiere & a=$!; partager C seconde & wait $a $!
 rejoindre() { B presse-ecrire "$(cat "$D/code-$1.txt")"; collaborer B 1; sleep 1.5; B touche Return; sleep 1.5; B touche Return; sleep 1.5; B touche Tab; sleep 0.3; B touche Return; sleep 4; B touche Escape; sleep 0.5; }
-nommer() { B presse-ecrire "$1"; B ctrl s; sleep 2.5; B ctrl a; B ctrl v; sleep 0.5; B touche Return; sleep 1.5; }
+# La demande du nom tarde sur une machine occupée : on la refait tant que le fichier n'est pas né.
+nommer() { for _ in 1 2 3; do B presse-ecrire "$1"; B ctrl s; sleep 2.5; B ctrl a; B ctrl v; sleep 0.5; B touche Return; sleep 2; [ -e "$1" ] && return; B touche Escape; sleep 0.5; done; }
 rejoindre A; nommer "$D/b/premier.glucose"; juge "$(attendre porte "$D/b/premier.glucose" bp premiere)" "B a rejoint le canevas de A"
 B ctrl n; sleep 1.5; B touche Return; sleep 2
 rejoindre C; nommer "$D/b/second.glucose"; juge "$(attendre porte "$D/b/second.glucose" bs seconde)" "B a rejoint celui de C"
