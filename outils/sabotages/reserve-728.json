@@ -1,0 +1,44 @@
+[
+ {
+  "nom": "579 — la copie d'une photo perd sa réserve",
+  "fichier": "crates/glucose-core/src/copie_md/canvas.rs",
+  "avant": "a_nous(Vec::new(), &img.domains, date, &img.reserve, catalogue)",
+  "apres": "a_nous(Vec::new(), &img.domains, date, &Reserve::default(), catalogue)",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "canevas_"]
+ },
+ {
+  "nom": "579 — une flèche perd la sienne",
+  "fichier": "crates/glucose-core/src/copie_md/canvas.rs",
+  "avant": "        a.temporal_anchor(),\n        a.reserve(),\n",
+  "apres": "        a.temporal_anchor(),\n        &Reserve::default(),\n",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "canevas_"]
+ },
+ {
+  "nom": "579 — relu, le contour ne revient pas",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "    *a.reserve_mut() = la_reserve(g, omis);",
+  "apres": "    let _ = la_reserve(g, omis);",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "canevas_"]
+ },
+ {
+  "nom": "579 — la photo relue l'oublie",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "        img.reserve = self.carte.reserve().clone();",
+  "apres": "",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "canevas_"]
+ },
+ {
+  "nom": "579 — ce qui tenait au texte revient comme s'il était vrai",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "(Some(nom), Some(garde @ Inconnu::SEUL), Some(valeur))",
+  "apres": "(Some(nom), Some(garde), Some(valeur))",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "canevas_"]
+ },
+ {
+  "nom": "728 — un nom de champ naît sans sa ligne dans FORMAT.md",
+  "fichier": "crates/glucose-core/src/types/reserve.rs",
+  "avant": "const NOMS: [&str; 2] = [\"contour\", \"halo\"];",
+  "apres": "const NOMS: [&str; 2] = [\"contour\", \"lueur\"];",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "reserve_728"]
+ }
+]

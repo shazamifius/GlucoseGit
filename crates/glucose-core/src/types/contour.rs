@@ -11,11 +11,11 @@
 //! change. **`rond` écrit veut dire qu'une main l'a voulu** : il l'emporte sur le réglage, comme les trois autres. **Un mot inconnu se
 //! dessine rond, et se garde** : un nuage dessiné par un Glucose d'après n'est pas perdu.
 
+use super::reserve::Connu;
 use super::{Annotation, Inconnu, Reserve};
 
-/// Le nom des deux champs, tels que `FORMAT.md` les dit.
-const CONTOUR: &str = "contour";
-const HALO: &str = "halo";
+const CONTOUR: Connu = Connu::CONTOUR;
+const HALO: Connu = Connu::HALO;
 /// Ce que `halo` dit quand il est éteint.
 const ETEINT: &[u8] = b"0";
 
@@ -63,14 +63,15 @@ impl Default for Tour {
 }
 
 impl Reserve {
-    fn valeur(&self, nom: &str) -> Option<&[u8]> {
-        let champ = self.champs().iter().find(|c| c.nom == nom)?;
+    fn valeur(&self, champ: Connu) -> Option<&[u8]> {
+        let champ = self.champs().iter().find(|c| c.nom == champ.nom())?;
         Some(&champ.valeur)
     }
 
     /// La même, où ce champ vaut `valeur` et ne tient à rien ; ou sans lui.
     #[must_use]
-    fn avec(&self, nom: &str, valeur: Option<&[u8]>) -> Self {
+    fn avec(&self, champ: Connu, valeur: Option<&[u8]>) -> Self {
+        let nom = champ.nom();
         let autres = self.champs().iter().filter(|c| c.nom != nom).cloned();
         let neuf = valeur.map(|v| Inconnu {
             nom: nom.to_string(),

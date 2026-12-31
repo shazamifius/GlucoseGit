@@ -22,8 +22,8 @@ use crate::geometry::Rect;
 use crate::persist::excalidraw::Dedans;
 use crate::persist::tauri::{json, Valeur};
 use crate::types::{
-    Annotation, ArrowPredicate, Board, BoardImage, Domain, DomainAssignment, Project,
-    TemporalAnchor,
+    Annotation, ArrowPredicate, Board, BoardImage, Domain, DomainAssignment, Inconnu, Project,
+    Reserve, TemporalAnchor,
 };
 use std::collections::{BTreeMap, HashMap};
 
@@ -64,6 +64,7 @@ impl FichierNomme {
         a.set_membrane_id(self.carte.membrane_id().map(str::to_string));
         a.domains_mut().extend_from_slice(self.carte.domains());
         *a.temporal_anchor_mut() = self.carte.temporal_anchor().cloned();
+        *a.reserve_mut() = self.carte.reserve().clone();
         if let Annotation::Sticky {
             source_file, color, ..
         } = &mut a
@@ -83,6 +84,7 @@ impl FichierNomme {
         img.membrane_id = self.carte.membrane_id().map(str::to_string);
         img.domains = self.carte.domains().to_vec();
         img.temporal_anchor = self.carte.temporal_anchor().cloned();
+        img.reserve = self.carte.reserve().clone();
         img.src = Some(src);
         Ne::Photo(Box::new(img))
     }
@@ -121,6 +123,7 @@ pub const SANS_BOUTS: &str = "flèche dont un bout n'existe pas";
 pub const SANS_POINTE: &str = "trait sans pointe, devenu une flèche";
 pub const COULEUR_INCONNUE: &str = "couleur illisible";
 pub const FOND_DE_GROUPE: &str = "image de fond d'un groupe";
+pub const A_RECALCULER: &str = "note qu'un autre programme avait calculée, à refaire";
 pub const MISE_EN_FORME: &str = "mise en forme ajoutée par un greffon d'Obsidian";
 
 /// **Ce qu'un fichier nommé est devenu** : une carte, ou une photo dont `src` dit où la lire.
@@ -225,11 +228,31 @@ fn identite(d: &Valeur) -> Option<String> {
     dite.or_else(|| d.texte("nom")).map(str::to_string)
 }
 
-/// Les domaines et la date que Glucose a écrits avec ce nœud.
-fn le_sens(v: &Valeur, a: &mut Annotation) {
+/// **La réserve d'un nœud, relue** (579). Entre-temps, son texte a pu changer dans Obsidian, et sa place s'est arrondie : ce qui tient à
+/// l'un ou à l'autre n'est plus sûr, et se compte. Ce que quelqu'un a écrit ou choisi ne tient à rien, et revient.
+fn la_reserve(g: &Valeur, omis: &mut Omis) -> Reserve {
+    let mut lus = Vec::new();
+    for c in g.liste("reserve") {
+        let garde = c.entier("tient").and_then(|n| u8::try_from(n).ok());
+        let valeur = c.texte("valeur").and_then(crate::encodage::base64);
+        match (c.texte("nom"), garde, valeur) {
+            (Some(nom), Some(garde @ Inconnu::SEUL), Some(valeur)) => lus.push(Inconnu {
+                nom: nom.to_string(),
+                garde,
+                valeur,
+            }),
+            _ => omettre(omis, A_RECALCULER),
+        }
+    }
+    Reserve::de(lus)
+}
+
+/// Les domaines, la date et la réserve que Glucose a écrits avec ce nœud.
+fn le_sens(v: &Valeur, a: &mut Annotation, omis: &mut Omis) {
     let Some(g) = v.champ("glucose") else {
         return;
     };
+    *a.reserve_mut() = la_reserve(g, omis);
     for d in g.liste("domaines") {
         if let (Some(domain_id), Some(poids)) = (identite(d), d.nombre("poids")) {
             a.domains_mut().push(DomainAssignment {
@@ -315,9 +338,9 @@ impl Lecture {
         let teinte = couleur(v, &mut self.omis);
         mise_en_forme(v, &mut self.omis);
         let post_it = de_glucose(v, "sorte") == Some("sticky");
-        let une_carte = |texte: String, teinte| {
+        let mut une_carte = |texte: String, teinte| {
             let mut a = carte(id, texte, r, teinte, post_it);
-            le_sens(v, &mut a);
+            le_sens(v, &mut a, &mut self.omis);
             a
         };
         match v.texte("type") {
@@ -346,7 +369,7 @@ impl Lecture {
                     *color = teinte;
                     *text = v.texte("label").map(str::to_string);
                 }
-                le_sens(v, &mut m);
+                le_sens(v, &mut m, &mut self.omis);
                 self.groupes.push((m, r));
             }
             _ => return omettre(&mut self.omis, SORTE_INCONNUE),
@@ -427,7 +450,7 @@ impl Lecture {
                 .and_then(|r| ArrowPredicate::ALL.into_iter().find(|p| p.as_str() == r));
             (*source_id, *target_id) = (Some(de.0), Some(vers.0));
         }
-        le_sens(v, &mut a);
+        le_sens(v, &mut a, &mut self.omis);
         Some(a)
     }
 }
