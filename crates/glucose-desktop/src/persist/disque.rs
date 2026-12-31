@@ -617,6 +617,8 @@ mod poussees_581_tests;
 #[path = "disque/promesse_tests.rs"]
 mod promesse_tests;
 mod refus;
+#[cfg(all(test, unix))]
+mod refus_578_tests;
 #[cfg(test)]
 #[path = "disque/reparer_334_tests.rs"]
 mod reparer_334_tests;

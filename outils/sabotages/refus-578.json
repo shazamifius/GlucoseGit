@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "578 — les refusées repartent toutes d'un coup",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "            if let Ok(ordres) = recu.try_recv() {",
+  "apres": "            while self.reessayer_une(&dire) {}\n            if let Ok(ordres) = recu.try_recv() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "refus_578"
+  ]
+ },
+ {
+  "nom": "578 — l'abri recopie avant que le document n'ait réessayé",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/vie.rs",
+  "avant": "let lourd = std::mem::take(&mut plume.attente.essayees);",
+  "apres": "let lourd = plume.attente.c_est_l_heure();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "refus_578"
+  ]
+ },
+ {
+  "nom": "578 — l'heure venue, rien ne se réessaie",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "            a.reessayer();\n        }\n        let mut une",
+  "apres": "            let _ = &a;\n        }\n        let mut une",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "refus_578"
+  ]
+ },
+ {
+  "nom": "578 — qui demande tout n'attend pas les refusées",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+  "avant": "(self.essais >= d.essais || !self.a_reessayer())",
+  "apres": "(self.essais >= d.essais || !self.a_reessayer() || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plein_278"
+  ]
+ },
+ {
+  "nom": "578 — un tour d'essais ne se termine pas",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "                a.reporter();\n                a.essayees = true;",
+  "apres": "                a.essayees = true;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plein_278"
+  ]
+ },
+ {
+  "nom": "578 — l'abri ne retente jamais",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "                a.reporter();\n                a.essayees = true;",
+  "apres": "                a.reporter();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "_278"
+  ]
+ },
+ {
+  "nom": "578 — une refusée répond pour les plus petites aussi",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
+  "avant": "        self.images_refusees = None;\n        self.jusqu_a",
+  "apres": "        self.jusqu_a",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "_278"
+  ]
+ }
+]

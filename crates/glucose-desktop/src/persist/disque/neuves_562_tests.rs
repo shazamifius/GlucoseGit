@@ -11,11 +11,11 @@ use glucose_core::persist::histoire;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-fn e(app: &GlucoseApp) -> &Ecriture {
+pub(super) fn e(app: &GlucoseApp) -> &Ecriture {
     app.disque.ecriture.as_ref().expect("il s'écrit")
 }
 
-fn nomme(nom: &str) -> (GlucoseApp, PathBuf, PathBuf) {
+pub(super) fn nomme(nom: &str) -> (GlucoseApp, PathBuf, PathBuf) {
     let d = dossier(nom);
     let mut app = application(&d);
     let chemin = d.join("photos.glucose");
@@ -24,7 +24,7 @@ fn nomme(nom: &str) -> (GlucoseApp, PathBuf, PathBuf) {
 }
 
 /// Un PNG qui n'est qu'à ce numéro.
-fn png(numero: u8) -> Vec<u8> {
+pub(super) fn png(numero: u8) -> Vec<u8> {
     let mut octets = std::io::Cursor::new(Vec::new());
     image::RgbImage::from_pixel(8, 6, image::Rgb([numero, 1, 2]))
         .write_to(&mut octets, image::ImageFormat::Png)
@@ -48,7 +48,7 @@ fn attendre(quoi: &str, vrai: impl Fn() -> bool) {
     }
 }
 
-fn relu(chemin: &Path) -> histoire::Ouvert {
+pub(super) fn relu(chemin: &Path) -> histoire::Ouvert {
     histoire::ouvrir(&mut std::fs::File::open(chemin).unwrap()).unwrap()
 }
 
