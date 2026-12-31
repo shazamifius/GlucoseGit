@@ -39,12 +39,10 @@ fn note(e: &EditionPartagee) -> Option<(&str, &Annotation, Option<&Annotation>)>
     Some((board, slot.before.as_deref()?, slot.after.as_deref()))
 }
 
-/// Ces mots-là sont-ils déjà dans ceux-ci, d'un seul tenant ? Une copie n'apporterait rien.
-fn contient(ecrits: &Option<String>, la: &Option<String>) -> bool {
-    match (ecrits, la) {
-        (Some(ecrits), Some(la)) => ecrits.contains(la.trim()),
-        _ => false,
-    }
+/// Les deux ont-ils écrit la même chose ? **Seul ce cas ne laisse pas de copie** (🐞 575) : celui qui l'emporte n'a pas vu les mots de
+/// l'autre. S'ils se trouvent dans les siens, « non » dans « annonce » ou dans « non merci », c'est un hasard.
+fn pareils(ecrits: &Option<String>, la: &Option<String>) -> bool {
+    ecrits.as_deref().map(str::trim) == la.as_deref().map(str::trim)
 }
 
 /// **Ce que ma lettre a recouvert** : voulue, elle changeait les mots que je lisais ; faite, elle en a trouvé d'autres.
@@ -62,7 +60,7 @@ fn recouverts(voulue: &GestePartage, faite: &GestePartage, main: &Main) -> Vec<R
             continue;
         };
         let la = mots(trouvee);
-        if sont_neufs(&la, &lus) && !contient(&ecrits, &la) {
+        if sont_neufs(&la, &lus) && !pareils(&ecrits, &la) {
             trouves.push(Recouvert {
                 tableau: tableau.to_string(),
                 note: trouvee.clone(),
