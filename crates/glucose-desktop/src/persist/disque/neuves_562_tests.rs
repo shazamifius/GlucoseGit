@@ -244,3 +244,50 @@ fn neuves_562_l_histoire_se_relit_pendant_qu_une_photo_s_ecrit() {
         "sur un autre fil"
     );
 }
+
+/// **Tué avant que la photo n'entre, le nœud reste et le dit** : par son nom si on le sait, sinon qu'elle n'est pas là. Une
+/// version d'avant et une autre fenêtre lisent le même document entier.
+#[test]
+fn neuves_562_une_photo_perdue_se_dit() {
+    let (mut app, d, chemin) = nomme("neuves-562-perdue");
+    let photo = d.join("vacances.png");
+    std::fs::write(&photo, png(6)).unwrap();
+    let relache = e(&app).retenir();
+    let nommee = deposer(&mut app, &photo);
+    let parole = coller_a_moitie(&mut app, "collee:perdue");
+    app.consigner();
+    drop(relache);
+    assert!(app
+        .disque
+        .ecriture
+        .as_mut()
+        .unwrap()
+        .pret_a_relire()
+        .is_some());
+    let nues = chemin.with_file_name("tue.glucose");
+    let octets = std::fs::read(&chemin).unwrap();
+    parole.tenir(png(7));
+    drop(app.disque.ecriture.take());
+    // Le document tel que la mort l'a laissé : les deux nœuds, au plus la photo du fichier.
+    std::fs::write(&nues, &octets).unwrap();
+    std::fs::remove_file(&photo).unwrap();
+    let o = relu(&nues);
+    assert_eq!((o.gestes.len(), o.geste_en_echec), (2, None));
+    assert!(!o.liens.contains_key("collee:perdue"));
+
+    let mut apres = rouvrir(&d, &nues);
+    let images = apres.store.project.boards[0].images.clone();
+    assert_eq!(images.len(), 2, "aucun nœud ne disparaît");
+    for (img, dit) in images
+        .iter()
+        .zip(["Introuvable : vacances.png", "Image absente de ce document"])
+    {
+        let cle = img.src.clone().unwrap();
+        if o.liens.contains_key(&cle) {
+            continue; // Le scribe avait eu le temps.
+        }
+        apres.renderer.magasin.echoue(cle);
+        assert_eq!(apres.renderer.magasin.cadre(img).texte, dit);
+    }
+    let _ = nommee;
+}

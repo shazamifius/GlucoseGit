@@ -23,6 +23,8 @@ pub struct Cadre {
 
 /// Une image dont les octets sont là, et que Glucose n'a pas pu lire. Court, pour tenir dans un petit cadre.
 const ILLISIBLE: &str = "Image illisible";
+/// Son nœud est là, et ses octets nulle part : Glucose a été tué entre les deux (🐞 562).
+const ABSENTE: &str = "Image absente de ce document";
 /// Une image entière et saine, que la mémoire ne tient pas ici : elle se verra sur un autre appareil, ou quand la place revient.
 const TROP_GRANDE: &str = "Image trop grande pour la mémoire de cet appareil";
 
@@ -85,9 +87,11 @@ impl Magasin {
     pub fn cadre(&self, img: &BoardImage) -> Cadre {
         // Une vidéo à côté qui montre son affiche : c'est elle qui manque (fiche 195).
         let src = self.cle_montree(img);
-        // Une image liée ; ou, hors d'un partage, celle dont la clé est un chemin.
+        // Une image liée ; ou, hors d'un partage, celle dont la clé est un chemin, ou dont le document garde le nom.
         let lie = matches!(img.asset, Some(AssetRef::Link { .. }));
-        let nomme = |s: &str| lie || (self.attentes.is_none() && s.contains(['/', '\\']));
+        let seul = self.attentes.is_none();
+        let nomme =
+            |s: &str| lie || (seul && (s.contains(['/', '\\']) || self.son_nom(s).is_some()));
         let montree = src == img.src.as_deref();
         match src.filter(|s| {
             montree && nomme(s) && self.echecs.contains(*s) && self.introuvables.contains(*s)
@@ -102,6 +106,9 @@ impl Magasin {
                         ILLISIBLE.into()
                     }
                     Some(s) if self.trop_grandes.contains_key(s) => TROP_GRANDE.into(),
+                    Some(s) if seul && self.echecs.contains(s) && self.introuvables.contains(s) => {
+                        ABSENTE.into()
+                    }
                     _ => self.libelle(src, &img.id),
                 },
                 introuvable: false,
@@ -114,10 +121,12 @@ impl Magasin {
     /// Le nom d'une photo ou d'une vidéo qu'on ne trouve pas : celui que ce document garde (fiche 329), sinon celui que dit
     /// sa clé.
     pub(super) fn nom_montre(&self, cle: &str) -> String {
-        let noms = self.atelier.objets().map(|o| o.noms()).unwrap_or_default();
-        noms.retenu(cle)
-            .unwrap_or_else(|| nom_du_fichier(cle))
-            .to_string()
+        (self.son_nom(cle)).unwrap_or_else(|| nom_du_fichier(cle).to_string())
+    }
+
+    fn son_nom(&self, cle: &str) -> Option<String> {
+        let noms = self.atelier.objets()?.noms();
+        noms.retenu(cle).map(str::to_string)
     }
 }
 
