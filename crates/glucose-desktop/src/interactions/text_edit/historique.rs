@@ -31,6 +31,11 @@
 //! qu'on fait change.** Écrire, puis effacer, puis réécrire fait trois entrées. Et un mot
 //! commence là où le précédent s'est terminé, donc l'espace reste collé au mot qu'il suit :
 //! « Bonjour le monde » s'annule en trois fois, pas en cinq ni en seize.
+//!
+//! **Et quand l'endroit change** (556) : une frappe ne prolonge la précédente que si le curseur est là où elle l'a laissé. Écrire à la
+//! fin, revenir au début, écrire encore : un seul `Ctrl+Z` emportait les deux, et ce qu'on tapait ensuite fermait l'avenir. Une
+//! flèche, un clic, `Début`, une correction du clavier du téléphone ailleurs dans le texte : tous passent par cette règle, sans
+//! qu'aucun ait à le dire.
 
 use glucose_core::text::Selection;
 
@@ -88,7 +93,8 @@ pub struct Instant {
 pub struct Historique {
     passe: Vec<Instant>,
     futur: Vec<Instant>,
-    derniere: Option<Nature>,
+    /// Ce que la dernière frappe a fait, et où elle a laissé le curseur.
+    derniere: Option<(Nature, Selection)>,
 }
 
 impl Historique {
@@ -112,13 +118,13 @@ impl Historique {
     /// **Note l'état d'avant, si cette frappe ouvre une nouvelle entrée.**
     ///
     /// Rien n'est empilé tant qu'on prolonge ce qu'on faisait déjà : c'est ce qui fait qu'un
-    /// mot s'annule d'un coup et non lettre à lettre.
-    pub fn noter(&mut self, avant: Instant, nature: Nature) {
+    /// mot s'annule d'un coup et non lettre à lettre. `laisse` : le curseur, une fois la frappe faite.
+    pub fn noter(&mut self, avant: Instant, nature: Nature, laisse: Selection) {
         let nouvelle_entree = match self.derniere {
-            Some(precedente) => !nature.prolonge(precedente),
+            Some((precedente, ici)) => avant.selection != ici || !nature.prolonge(precedente),
             None => true,
         };
-        self.derniere = Some(nature);
+        self.derniere = Some((nature, laisse));
         if !nouvelle_entree {
             return;
         }
@@ -126,6 +132,14 @@ impl Historique {
         self.futur.clear();
         if self.passe.last() != Some(&avant) {
             self.passe.push(avant);
+        }
+    }
+
+    /// **Le clavier du téléphone réécrit autour du curseur** : il choisit ce qu'il remplace, écrit, puis pose le curseur à sa place.
+    /// Personne n'a bougé : le curseur `de` que la dernière frappe avait laissé est maintenant `vers`.
+    pub fn deplacer_avec(&mut self, de: Selection, vers: Selection) {
+        if let Some((_, ici)) = self.derniere.as_mut().filter(|(_, ici)| *ici == de) {
+            *ici = vers;
         }
     }
 

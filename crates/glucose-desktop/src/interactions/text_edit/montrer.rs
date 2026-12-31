@@ -448,6 +448,14 @@ mod tests {
                 entier,
                 "{clavier} à {zoom} : {apres} sur {place}"
             );
+            if clavier > 0.0 && !entier {
+                // Trop haut pour la place : sa ligne, juste au-dessus du clavier.
+                let (_, bas_de_la_ligne, _) = ligne_a_l_ecran(&app, vue_de(&app));
+                assert!(
+                    (0.0..1.0).contains(&(place - bas_de_la_ligne)),
+                    "{bas_de_la_ligne} sur {place}"
+                );
+            }
         }
     }
 

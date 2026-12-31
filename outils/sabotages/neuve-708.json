@@ -1042,8 +1042,8 @@
  {
   "nom": "708 — un « + » coupé par le bord se montre",
   "fichier": "crates/glucose-desktop/src/interactions/plus.rs",
-  "avant": "tient(x, l) && tient(y, h)",
-  "apres": "tient(x, l) || tient(y, h)",
+  "avant": "tient(x, 0.0, droite) && tient(y, self.ui.header_height(), bas)",
+  "apres": "tient(x, 0.0, droite) || tient(y, self.ui.header_height(), bas)",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -1437,6 +1437,146 @@
    "--lib",
    "--",
    "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — entouré, il n'a plus de « + »",
+  "fichier": "crates/glucose-core/src/plus.rs",
+  "avant": "        offerts.truncate(1);\n",
+  "apres": "        offerts.truncate(0);\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — le dernier recours prend n'importe quel côté",
+  "fichier": "crates/glucose-core/src/plus.rs",
+  "avant": "(a.fleche.cmp(&b.fleche)).then(a.couvert.total_cmp(&b.couvert))",
+  "apres": "std::cmp::Ordering::Equal",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — le dernier recours oublie la flèche",
+  "fichier": "crates/glucose-core/src/plus.rs",
+  "avant": "(a.fleche.cmp(&b.fleche)).then(",
+  "apres": "std::cmp::Ordering::Equal.then(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un « + » se montre sous la barre d'un choix",
+  "fichier": "crates/glucose-desktop/src/interactions/plus.rs",
+  "avant": "let place = self.ce_qui_se_voit();",
+  "apres": "let place = self.taille_de_la_fenetre();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un tableau seul se nomme",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage.rs",
+  "avant": "actif.filter(|_| combien > 1)",
+  "apres": "actif.filter(|_| combien > 0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708_le_tableau_se_nomme"
+  ]
+ },
+ {
+  "nom": "708 — le nom du tableau pousse sans se couper",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/coins.rs",
+  "avant": "crate::renderer::wrap::tronquer(t, place.max(0.0), sous_le_nom)",
+  "apres": "crate::renderer::wrap::tronquer(t, 1e6, sous_le_nom)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708_le_tableau_se_lit"
+  ]
+ },
+ {
+  "nom": "708 — la boîte du nom oublie le tableau",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/coins.rs",
+  "avant": "(chevron + CHEVRON.0 * s).max(x + dessous)",
+  "apres": "(chevron + CHEVRON.0 * s).max(0.0 * dessous)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708_le_tableau_se_lit"
   ]
  }
 ]

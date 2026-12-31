@@ -390,11 +390,17 @@ impl GlucoseApp {
         let Some(session) = self.editing_session.as_mut() else {
             return;
         };
-        if !r.plage.is_empty() || !r.ecrit.is_empty() {
-            session.selection = Selection {
+        let ecrit = !r.plage.is_empty() || !r.ecrit.is_empty();
+        if ecrit {
+            let remplacee = Selection {
                 anchor: r.plage.start,
                 head: r.plage.end,
             };
+            // Il écrit au curseur, ou efface juste avant : la frappe continue. Plus loin, c'est une correction, à part.
+            if session.selection == Selection::at(r.plage.end) {
+                (self.historique_du_texte).deplacer_avec(session.selection, remplacee);
+            }
+            session.selection = remplacee;
             let commande = if r.ecrit.is_empty() {
                 Command::Delete(Motion::Char, Direction::Backward)
             } else {
@@ -403,6 +409,9 @@ impl GlucoseApp {
             self.apply_text_command(commande, false);
         }
         if let Some(session) = self.editing_session.as_mut() {
+            if ecrit {
+                (self.historique_du_texte).deplacer_avec(session.selection, r.selection);
+            }
             session.selection = r.selection;
             session.goal_x = None;
         }

@@ -404,6 +404,8 @@ fn neuve_708_c_est_moi_reconnait_un_autre_appareil() {
     use crate::ui::question::{Reponse, Suite};
     let dossier = Dossier::nouveau("moi-708");
     let mut app = application(&dossier);
+    // Le nom d'ici est tiré au sort parmi cent : une fois sur cent, c'était celui du téléphone.
+    app.store.proprietaire = Some("Loup Jaune".into());
     app.basculer_l_interface();
     let telephone = Main::Participant {
         marque: "7e1".into(),

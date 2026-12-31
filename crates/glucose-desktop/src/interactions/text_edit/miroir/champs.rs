@@ -11,7 +11,7 @@ use crate::app::GlucoseApp;
 use crate::dock::champ::{Champ as Nombre, Saisie};
 use crate::dock::TabId;
 use crate::plateforme::clavier::Genre;
-use glucose_core::text::Selection;
+use glucose_core::text::{lettres, Selection};
 use winit::keyboard::{Key, NamedKey};
 
 /// Le champ qu'on tape.
@@ -96,7 +96,8 @@ impl GlucoseApp {
             return;
         };
         let tout = !choisi.is_empty() && r.plage == (0..texte.len());
-        let part = texte.get(r.plage.clone()).map_or(0, |t| t.chars().count());
+        let r = &par_lettres_entieres(texte, r);
+        let part = texte.get(r.plage.clone()).map_or(0, |t| lettres(t).count());
         if tout {
             // Choisi en entier : la première touche le remplace.
             if r.ecrit.is_empty() {
@@ -124,7 +125,7 @@ impl GlucoseApp {
             return;
         };
         let (de, a) = (s.head.min(octet), s.head.max(octet));
-        let pas = texte.get(de..a).map_or(0, |t| t.chars().count());
+        let pas = texte.get(de..a).map_or(0, |t| lettres(t).count());
         let vers = if octet < s.head {
             NamedKey::ArrowLeft
         } else {
@@ -141,5 +142,25 @@ impl GlucoseApp {
 
     fn donner_au_champ(&mut self, touche: &Key) {
         let _ = self.prendre_la_touche(touche, true, None);
+    }
+}
+
+/// **La même réécriture, par lettres entières** (557) : le champ efface et avance d'une lettre à la fois, et un « é » décomposé, un
+/// drapeau, une famille en font une seule. Comptés en caractères, l'effacement mangeait aussi la lettre d'avant. Le clavier, lui, peut
+/// ne remplacer qu'un morceau de lettre, un accent : ce qui en reste se récrit avec elle.
+fn par_lettres_entieres(texte: &str, r: &Reecriture) -> Reecriture {
+    let bords = || lettres(texte).map(|(i, l)| (i, i + l.len()));
+    let dedans = |octet: usize| bords().find(|(d, f)| *d < octet && octet < *f);
+    let debut = dedans(r.plage.start).map_or(r.plage.start, |(d, _)| d);
+    let fin = dedans(r.plage.end).map_or(r.plage.end, |(_, f)| f);
+    Reecriture {
+        plage: debut..fin,
+        ecrit: [
+            &texte[debut..r.plage.start],
+            r.ecrit.as_str(),
+            &texte[r.plage.end..fin],
+        ]
+        .concat(),
+        ..r.clone()
     }
 }

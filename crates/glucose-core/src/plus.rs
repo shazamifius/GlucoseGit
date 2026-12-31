@@ -6,6 +6,10 @@
 //! * un nœud trop petit à l'écran pour porter ses poignées n'a pas de « + » non plus (POIGNEE-1) ;
 //! * un côté d'où part, ou où arrive déjà, une flèche : elle y est, elle suffit ;
 //! * un côté où la prise toucherait un voisin : elle lui volerait son clic.
+//!
+//! **Jamais zéro pour autant** (fiche 708) : quand les quatre côtés sont gênés, le moins gêné garde le sien, par-dessus son voisin. De
+//! loin, au téléphone, deux blocs proches n'en avaient plus aucun, et rien ne disait pourquoi : un geste qui disparaît sans raison est
+//! un geste perdu. Le bloc est choisi : c'est lui qu'on tire ; ailleurs, le toucher va au voisin.
 
 use crate::arrow::{path_with, Noeuds};
 use crate::geometry::Rect;
@@ -118,30 +122,36 @@ pub fn zone(boite: Rect, (zoom, prise): (f64, f64)) -> (f64, f64, f64, f64) {
 }
 
 /// **Les « + » du nœud `id`**, de boîte `boite`, à ce `zoom` (pixels logiques par unité du monde). `rangs` : les nœuds de sa
-/// [`zone`] ; `noeuds` : de quoi savoir où une flèche touche.
+/// [`zone`] ; `noeuds` : de quoi savoir où une flèche touche. `montrable` : ceux que l'écran peut montrer, et qu'aucune poignée ne
+/// couvre.
 pub fn les_plus(
     board: &Board,
     rangs: &[u32],
     (id, boite): (&str, Rect),
     (zoom, prise): (f64, f64),
     noeuds: impl Noeuds + Copy,
+    montrable: impl Fn(&Plus) -> bool,
 ) -> Vec<Plus> {
     if handle_side_px(boite.width.min(boite.height) * zoom).is_none() {
         return Vec::new();
     }
-    let mut libres: Vec<Plus> = Cote::TOUS
+    let mut offerts: Vec<(Gene, Plus)> = Cote::TOUS
         .into_iter()
         .map(|cote| {
             let bord = cote.milieu(boite);
             let centre = cote.au_large(bord, ECART / zoom);
             Plus { cote, bord, centre }
         })
+        .filter(montrable)
+        .map(|p| (Gene::default(), p))
         .collect();
     for noeud in rangs.iter().filter_map(|&k| noeud_au_rang(board, k)) {
         match noeud {
             Noeud::Annotation(fleche) if matches!(fleche, Annotation::Arrow { .. }) => {
                 let pris = cotes_pris(fleche, (id, boite), noeuds);
-                libres.retain(|p| !pris.contains(&Some(p.cote)));
+                for (gene, p) in &mut offerts {
+                    gene.fleche |= pris.contains(&Some(p.cote));
+                }
             }
             voisin if voisin.id() != id => {
                 // Ce que l'œil voit de lui : un texte à sa hauteur d'ici, une membrane et son titre.
@@ -152,15 +162,42 @@ pub fn les_plus(
                 let Some(r) = vu else { continue };
                 // La membrane qui l'entoure n'est pas un voisin ; son bord, si.
                 let region = matches!(voisin, Noeud::Annotation(Annotation::Membrane { .. }));
-                libres.retain(|p| {
+                for (gene, p) in &mut offerts {
                     let carre = p.carre(prise / zoom);
-                    !r.overlaps(carre) || region && r.contains_rect(carre)
-                });
+                    if !r.overlaps(carre) || region && r.contains_rect(carre) {
+                        continue;
+                    }
+                    gene.couvert += commune(r, carre);
+                }
             }
             _ => {}
         }
     }
-    libres
+    let libre = |g: &Gene| !g.fleche && g.couvert <= 0.0;
+    if offerts.iter().any(|(g, _)| libre(g)) {
+        offerts.retain(|(g, _)| libre(g));
+    } else {
+        // Le moins gêné ; à égalité, le premier de l'ordre.
+        offerts.sort_by(|(a, _), (b, _)| {
+            (a.fleche.cmp(&b.fleche)).then(a.couvert.total_cmp(&b.couvert))
+        });
+        offerts.truncate(1);
+    }
+    offerts.into_iter().map(|(_, p)| p).collect()
+}
+
+/// Ce qui gêne un « + » : une flèche qui a déjà son côté, et ce que ses voisins couvrent de sa prise, en unités du monde.
+#[derive(Default)]
+struct Gene {
+    fleche: bool,
+    couvert: f64,
+}
+
+/// La surface que ces deux boîtes ont en commun ; jamais nulle si elles se touchent.
+fn commune(a: Rect, b: Rect) -> f64 {
+    let l = a.right().min(b.right()) - a.left.max(b.left);
+    let h = a.bottom().min(b.bottom()) - a.top.max(b.top);
+    (l.max(0.0) * h.max(0.0)).max(f64::MIN_POSITIVE)
 }
 
 /// Les côtés que cette flèche occupe : celui d'où elle part, celui où elle arrive.

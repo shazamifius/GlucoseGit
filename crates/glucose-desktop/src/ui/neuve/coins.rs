@@ -44,6 +44,16 @@ const ETROITES: Mesures = Mesures {
     base: 30.0,
     chevron: 25.0,
 };
+/// Étroites, avec le tableau dessous : le nom monte, le tableau se pose sur la ligne du mot « Partager ».
+const A_DEUX_LIGNES: Mesures = Mesures {
+    marge: 16.0,
+    corps: 14.0,
+    base: 23.0,
+    chevron: 18.0,
+};
+const TABLEAU: (f32, f32) = (11.0, SOUS_L_ICONE);
+/// La ligne de base du mot « Partager » sous son icône.
+const SOUS_L_ICONE: f32 = 41.0;
 /// Le chevron, et l'air entre le nom et lui.
 const CHEVRON: (f32, f32) = (8.0, 4.0);
 const AVANT_LE_CHEVRON: f32 = 6.0;
@@ -68,6 +78,8 @@ pub struct Coins {
     /// Le nom tel qu'il se lit, sa boîte, et où son chevron commence. Rien pendant qu'on renomme un tableau, étroite : le
     /// champ prend sa place.
     pub nom: Option<(String, Boite, f32)>,
+    /// Le tableau qu'on regarde, sous le nom, dans la même boîte.
+    pub tableau: Option<String>,
     /// Les réponses qui l'attendent : leurs mots, leur boîte. Le point est à `AVANT_LE_POINT` de son bord.
     pub reponses: Option<(String, Boite)>,
     pub partager: Boite,
@@ -77,9 +89,10 @@ pub struct Coins {
 }
 
 fn mesures(ui: &UiState) -> &'static Mesures {
-    match ui.neuve_etroite() {
-        true => &ETROITES,
-        false => &LARGES,
+    match &ui.neuve {
+        Some(n) if n.etroite && n.tableau.is_some() => &A_DEUX_LIGNES,
+        Some(n) if n.etroite => &ETROITES,
+        _ => &LARGES,
     }
 }
 
@@ -117,16 +130,23 @@ pub fn placer(ui: &UiState, typo: &Typography, largeur: f32) -> Option<Coins> {
         dites = Some(dire(neuve.reponses.to_string()));
     }
     let pour_elles = dites.as_ref().map_or(0.0, |d| d.1);
+    let place = match neuve.etroite {
+        true => pour_tous - pour_elles,
+        false => NOM_LARGE * s,
+    };
+    let sous_le_nom = |c| typo.advance(c, TABLEAU.0 * s, Face::Regular);
+    let tableau = (neuve.tableau.as_ref())
+        .filter(|_| neuve.etroite && ui.onglets.renomme.is_none())
+        .map(|t| crate::renderer::wrap::tronquer(t, place.max(0.0), sous_le_nom));
     let nom = (!neuve.etroite || ui.onglets.renomme.is_none()).then(|| {
         let x = ui.marges.gauche + m.marge * s;
-        let place = match neuve.etroite {
-            true => pour_tous - pour_elles,
-            false => NOM_LARGE * s,
-        };
         let avance = |c| typo.advance(c, m.corps * s, Face::Bold);
         let nom = crate::renderer::wrap::tronquer(&neuve.nom, place.max(0.0), avance);
         let chevron = x + typo.measure_text(&nom, m.corps * s, Face::Bold).0 + AVANT_LE_CHEVRON * s;
-        let fin = chevron + (CHEVRON.0 + AUTOUR_DU_TRAIT) * s;
+        let dessous = tableau.as_ref().map_or(0.0, |t| {
+            typo.measure_text(t, TABLEAU.0 * s, Face::Regular).0
+        });
+        let fin = (chevron + CHEVRON.0 * s).max(x + dessous) + AUTOUR_DU_TRAIT * s;
         (nom, (0.0, y, fin, h), chevron)
     });
     let bord = nom.as_ref().map_or(0.0, |(_, b, _)| b.2);
@@ -139,6 +159,7 @@ pub fn placer(ui: &UiState, typo: &Typography, largeur: f32) -> Option<Coins> {
         reponses,
         fin: partager.0,
         nom,
+        tableau,
         partager,
     })
 }
@@ -208,6 +229,15 @@ pub fn dessiner(
         };
         let x = ui.marges.gauche + m.marge * s;
         typo.draw_text(pixmap, nom, x, y + (m.base - m.corps) * s, style);
+        if let Some(tableau) = &coins.tableau {
+            let (corps, base) = TABLEAU;
+            let style = TextStyle {
+                size: corps * s,
+                color: theme.text_secondary,
+                face: Face::Regular,
+            };
+            typo.draw_text(pixmap, tableau, x, y + (base - corps) * s, style);
+        }
         dessiner_le_chevron(pixmap, (*chevron, y + m.chevron * s), theme, s);
         if ui.neuve_etroite() && ui.mise_a_jour.is_some() {
             // La ligne de la mise à jour n'a pas la place : un point dit qu'elle est dans le menu.
@@ -269,7 +299,10 @@ fn dessiner_partager(
     let mot = typo.measure_text("Partager", corps, Face::Regular).0;
     let ((ix, milieu), (mx, base)) = if ui.neuve_etroite() {
         let centre = x + w / 2.0;
-        ((centre - cote / 2.0, 16.0), (centre - mot / 2.0, 41.0))
+        (
+            (centre - cote / 2.0, 16.0),
+            (centre - mot / 2.0, SOUS_L_ICONE),
+        )
     } else {
         let ix = x + LARGES.marge * s;
         (

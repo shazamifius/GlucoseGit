@@ -160,6 +160,44 @@ fn neuve_708_les_coins_ne_couvrent_rien() {
     }
 }
 
+/// **Sous le nom du document, le tableau qu'on regarde** : au téléphone seulement, dans la même cible, sans toucher « Partager »
+/// ni les réponses, et tout entier dans la barre. Un nom interminable se coupe ; pendant qu'on renomme un tableau, le champ parle.
+#[test]
+fn neuve_708_le_tableau_se_lit_sous_le_nom() {
+    let long = "Un tableau dont le nom ne finit pas ".repeat(6);
+    for (points, etroite) in ECRANS {
+        for tableau in ["Zoé".to_string(), long.clone()] {
+            for synchro in [None, Some(Synchro::Coupee(12))] {
+                let (mut ui, _, typo, ecran) = allumee(points, 2.0);
+                ui.synchro = synchro;
+                let seul = coins::placer(&ui, &typo, ecran.0).expect("les coins");
+                assert_eq!(seul.tableau, None);
+                let neuve = ui.neuve.as_mut().expect("allumée");
+                (neuve.tableau, neuve.reponses) = (Some(tableau.clone()), 2);
+                let c = coins::placer(&ui, &typo, ecran.0).expect("les coins");
+                assert_eq!(c.tableau.is_some(), etroite, "{points:?}");
+                let Some(dit) = c.tableau.clone() else {
+                    continue;
+                };
+                assert_eq!(dit == tableau, tableau != long, "{points:?} : « {dit} »");
+                let boite = c.nom.clone().expect("le nom").1;
+                let large = typo.measure_text(&dit, 22.0, Face::Regular).0;
+                assert!(
+                    32.0 + large < boite.2,
+                    "{points:?} : {large} dans {boite:?}"
+                );
+                let reponses = c.reponses.clone().expect("deux réponses").1;
+                assert!(!se_touchent(boite, reponses) && !se_touchent(reponses, c.partager));
+                assert_eq!(coins::sous(&c, (40.0, 82.0)), Some(Coin::Nom));
+                let id = "un-tableau".to_string();
+                ui.onglets.renomme = Some((id, Default::default()));
+                let c = coins::placer(&ui, &typo, ecran.0).expect("les coins");
+                assert_eq!(c.tableau, None, "le champ prend la place");
+            }
+        }
+    }
+}
+
 /// Sous Windows, « Partager » laisse leur place aux boutons de la fenêtre, et les deux coins attendent un clic.
 #[test]
 fn neuve_708_les_coins_et_la_fenetre() {

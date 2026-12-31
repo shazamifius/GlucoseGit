@@ -77,8 +77,8 @@
  {
   "nom": "PLUS 666 — il se montre là où une flèche touche",
   "fichier": "crates/glucose-core/src/plus.rs",
-  "avant": "libres.retain(|p| !pris.contains(&Some(p.cote)));",
-  "apres": "let _ = pris;",
+  "avant": "gene.fleche |= pris.contains(&Some(p.cote));",
+  "apres": "let _ = (&gene, p, &pris);",
   "cmd": [
    "cargo",
    "test",

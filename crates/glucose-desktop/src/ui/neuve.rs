@@ -34,6 +34,8 @@ pub struct Neuve {
     pub etroite: bool,
     /// Le nom du document, et s'il y a quelque chose à défaire (`suivre_l_interface_neuve`).
     pub nom: String,
+    /// Le tableau qu'on regarde, s'il y en a plusieurs et qu'aucun onglet ne le dit : étroite.
+    pub tableau: Option<String>,
     /// Où il est rangé, en une phrase.
     pub lieu: String,
     pub defaire: bool,

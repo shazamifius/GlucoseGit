@@ -16,7 +16,7 @@ fn cotes(zoom: f64, prise: f64, monter: impl FnOnce(&mut Store, &str)) -> Vec<Co
     let rangs: Vec<u32> = (0..nombre as u32).collect();
     let boite = node_rect(board, "p").expect("sa boîte");
     let ou = |id: &str| node_rect(board, id);
-    les_plus(board, &rangs, ("p", boite), (zoom, prise), ou)
+    les_plus(board, &rangs, ("p", boite), (zoom, prise), ou, |_| true)
         .into_iter()
         .map(|p| p.cote)
         .collect()
@@ -98,4 +98,68 @@ fn plus_666_le_bloc_neuf_fait_face() {
         };
         assert_eq!(face.milieu(Rect::new(x, y, l, h)), (500.0, 300.0), "{c:?}");
     }
+}
+
+/// **Jamais zéro** (fiche 708) : entouré des quatre côtés, il garde le « + » du plus dégagé, à toutes les échelles où il a ses
+/// poignées ; un seul côté libre suffit pour que les autres se taisent.
+#[test]
+fn neuve_708_entoure_il_en_garde_un() {
+    // De grands voisins, tout près ; celui du dessous est un peu plus loin que les autres.
+    let voisins = [(410.0, 0.0), (0.0, 500.0), (-410.0, 0.0), (0.0, -410.0)];
+    for zoom in [0.2, 0.36, 0.5] {
+        let entourer = |combien: usize| {
+            cotes(zoom, PRISE_AU_DOIGT, |s, b| {
+                for (k, (x, y)) in voisins.into_iter().take(combien).enumerate() {
+                    s.add_image(b, BoardImage::new(format!("v{k}"), x, y, 600.0, 600.0));
+                }
+            })
+        };
+        assert_eq!(entourer(4), [Cote::Dessous], "à {zoom}");
+        assert_eq!(entourer(3), [Cote::Dessus], "à {zoom} : le seul libre");
+    }
+}
+
+/// Un côté où part déjà une flèche ne se choisit qu'en dernier ; un côté que l'écran ne montre pas, jamais.
+#[test]
+fn neuve_708_le_dernier_recours_evite_la_fleche_et_le_bord() {
+    let mut store = Store::new("plus");
+    let b = store.project.active_board_id.clone();
+    store.add_image(&b, BoardImage::new("p", 0.0, 0.0, 200.0, 200.0));
+    for (k, (x, y)) in [(260.0, 0.0), (0.0, 205.0), (-205.0, 0.0), (0.0, -205.0)]
+        .into_iter()
+        .enumerate()
+    {
+        store.add_image(&b, BoardImage::new(format!("v{k}"), x, y, 200.0, 200.0));
+    }
+    let mut f = Annotation::arrow("f", 100.0, 0.0, 160.0, 0.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut f
+    {
+        (*source_id, *target_id) = (Some("p".into()), Some("v0".into()));
+    }
+    store.add_annotation(&b, f);
+    let board = store.active_board().expect("le tableau");
+    let boite = node_rect(board, "p").expect("sa boîte");
+    let ou = |id: &str| node_rect(board, id);
+    let rangs: Vec<u32> = (0..6).collect();
+    let montres = |montrable: &dyn Fn(&Plus) -> bool| {
+        let main = (0.5, PRISE_AU_DOIGT);
+        let plus = les_plus(board, &rangs, ("p", boite), main, ou, montrable);
+        plus.into_iter().map(|p| p.cote).collect::<Vec<_>>()
+    };
+    assert_eq!(
+        montres(&|_| true),
+        [Cote::Dessous],
+        "pas la droite, la moins couverte : une flèche y est"
+    );
+    assert_eq!(montres(&|p| p.cote != Cote::Dessous), [Cote::Gauche]);
+    assert_eq!(
+        montres(&|p| p.cote == Cote::Droite),
+        [Cote::Droite],
+        "plutôt que rien"
+    );
+    assert!(montres(&|_| false).is_empty());
 }

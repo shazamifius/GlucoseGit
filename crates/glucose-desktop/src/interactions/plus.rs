@@ -69,21 +69,24 @@ impl GlucoseApp {
         let board = self.store.active_board()?;
         let noeuds = self.renderer.noeuds_du_rendu(board);
         // Il lit les tracés sans en chercher aucun : l'image à venir a sa tranche pour cela, et celle d'après le corrigera.
-        let mut plus = (self.renderer.itineraires)
-            .sans_chercher(|| les_plus(board, &rangs, (&id, boite), main, noeuds));
         // Une prise du nœud passe avant lui (coin d'une photo tournée) : là, il ne se prendrait pas, il ne se montre pas.
-        plus.retain(|p| self.est_entier(p) && !self.une_prise_est_en(p.centre));
+        let place = self.ce_qui_se_voit();
+        let montrable = |p: &Plus| self.est_entier(p, place) && !self.une_prise_est_en(p.centre);
+        let plus = (self.renderer.itineraires)
+            .sans_chercher(|| les_plus(board, &rangs, (&id, boite), main, noeuds, montrable));
         Some(plus)
     }
 
-    /// Tient-il tout entier dans la fenêtre ? Coupé par le bord, il se vise mal.
-    fn est_entier(&self, plus: &Plus) -> bool {
-        let (l, h) = self.taille_de_la_fenetre();
+    /// Tient-il tout entier dans ce qui se voit du canevas ? Coupé par le bord, il se vise mal ; sous la bande ou sous la barre d'un
+    /// choix, c'est elle que le doigt toucherait.
+    fn est_entier(&self, plus: &Plus, (droite, bas): (f32, f32)) -> bool {
         let (x, y) = self.store.viewport().vers_l_ecran(plus.centre);
         // Un pixel de plus autour : son bord est adouci.
         let demi = f64::from(crate::renderer::plus::COTE) / 2.0 * self.densite() + 1.0;
-        let tient = |v: f64, bord: f32| v >= demi && v + demi <= f64::from(bord);
-        tient(x, l) && tient(y, h)
+        let tient = |v: f64, debut: f32, fin: f32| {
+            v - demi >= f64::from(debut) && v + demi <= f64::from(fin)
+        };
+        tient(x, 0.0, droite) && tient(y, self.ui.header_height(), bas)
     }
 
     /// La souris est-elle sur un « + » ?

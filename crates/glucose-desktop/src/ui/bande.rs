@@ -262,6 +262,10 @@ fn cle_de(
                 Some((mot, _)) => format!("{n}\u{0}{mot}"),
                 None => n,
             });
+            let nom = nom.map(|n| match &c.tableau {
+                Some(tableau) => format!("{n}\u{1}{tableau}"),
+                None => n,
+            });
             (nom, ui.neuve_etroite(), grille)
         }),
     }

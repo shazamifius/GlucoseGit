@@ -53,3 +53,28 @@ fn neuve_708_annuler_s_allume_quand_il_y_a_quelque_chose_a_defaire() {
     app.ui.au_passe = true;
     assert!(!defaire(&mut app));
 }
+
+/// **Le tableau se nomme quand il y en a plusieurs**, et le nom suit celui qu'on ouvre ; la bande se redessine.
+#[test]
+fn neuve_708_le_tableau_se_nomme_s_il_y_en_a_plusieurs() {
+    let mut app = GlucoseApp::new();
+    app.basculer_l_interface();
+    let nomme = |app: &mut GlucoseApp, etroite: bool| {
+        app.ui.neuve.as_mut().expect("allumée").etroite = etroite;
+        app.suivre_l_interface_neuve();
+        app.ui.neuve.as_ref().expect("allumée").tableau.clone()
+    };
+    assert_eq!(nomme(&mut app, true), None, "un seul : rien");
+    let premier = app.store.project.active_board_id.clone();
+    let nom_du_premier = app.store.active_board().expect("ouvert").name.clone();
+    app.store.add_board("Voyage");
+    let dit = nomme(&mut app, true).expect("il y en a deux");
+    assert_eq!(dit, app.store.active_board().expect("ouvert").name);
+    app.store.set_active_board_id(premier);
+    assert_eq!(nomme(&mut app, true), Some(nom_du_premier));
+    assert_eq!(
+        nomme(&mut app, false),
+        None,
+        "large : les onglets le disent"
+    );
+}

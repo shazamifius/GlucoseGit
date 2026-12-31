@@ -40,7 +40,9 @@ fn tirer(app: &mut GlucoseApp, cote: Cote, jusqu_a: Option<(f64, f64)>) {
         .expect("son « + »");
     let ici = a_l_ecran(app, plus.centre);
     app.handle_cursor_moved(ici.into());
-    app.handle_mouse_down(MouseButton::Left, 1200.0, 800.0);
+    // La taille que l'application se connaît : ses barres se posent d'après elle.
+    let (l, h) = app.taille_de_la_fenetre();
+    app.handle_mouse_down(MouseButton::Left, l, h);
     if let Some(p) = jusqu_a {
         let la = a_l_ecran(app, p);
         app.handle_cursor_moved(la.into());
@@ -142,7 +144,10 @@ fn neuve_708_un_plus_tire_rend_sa_source() {
     }
     app.store.set_selected_annotation_ids(vec!["note".into()]);
     app.une_image_sans_fenetre((1200, 800));
-    for (cote, la) in [(Cote::Droite, (560.0, 40.0)), (Cote::Dessous, (60.0, 340.0))] {
+    for (cote, la) in [
+        (Cote::Droite, (560.0, 40.0)),
+        (Cote::Dessous, (60.0, 340.0)),
+    ] {
         tirer(&mut app, cote, Some(la));
         lacher(&mut app);
         assert_eq!(app.store.selected_annotation_ids, ["note"], "{cote:?}");
@@ -290,4 +295,67 @@ fn plus_676_la_main_est_un_doigt_jusqu_a_la_souris() {
     app.handle_cursor_moved((500.0, 500.0).into());
     app.une_image_sans_fenetre((1200, 800));
     assert!(!app.ui.au_doigt, "la souris est revenue");
+}
+
+/// **Entouré de près, il garde un « + », et c'est lui qu'on tire** (fiche 708), au format du téléphone et à trois échelles : posé
+/// par-dessus un voisin, le toucher va au « + » tant que le bloc est choisi ; ailleurs, au voisin.
+#[test]
+fn neuve_708_entoure_son_plus_se_tire_par_dessus_le_voisin() {
+    for zoom in [0.8, 1.0, 1.6] {
+        let mut app = application();
+        app.ui.scale_factor = 2.0;
+        app.ui.au_doigt = true;
+        app.dock_manager.discussion.au_doigt = true;
+        let board = app.store.project.active_board_id.clone();
+        // Assez grands pour que le « + », de loin, tombe encore sur eux.
+        let voisins = [
+            ("d", 206.0, -110.0),
+            ("b", -50.0, 86.0),
+            ("g", -306.0, -110.0),
+            ("h", -50.0, -306.0),
+        ];
+        for (id, x, y) in voisins {
+            let mut v = Annotation::text(id, x, y, "un voisin");
+            if let Annotation::Text { width, height, .. } = &mut v {
+                (*width, *height) = (Some(300.0), Some(300.0));
+            }
+            app.store.add_annotation(&board, v);
+        }
+        if let Some(b) = app.store.active_board_mut() {
+            (b.viewport.x, b.viewport.y, b.viewport.scale) = (400.0, 290.0, zoom);
+        }
+        app.store.set_selected_annotation_ids(vec!["note".into()]);
+        app.une_image_sans_fenetre((1200, 800));
+        let [plus] = app.ui.plus[..] else {
+            panic!("à {zoom} : {:?}", app.ui.plus);
+        };
+        let dessous = app.pick_candidate_at(plus.centre.0, plus.centre.1);
+        assert!(
+            dessous.is_some_and(|c| c.id != "note"),
+            "à {zoom} : il est sur un voisin"
+        );
+        tirer(&mut app, plus.cote, None);
+        let session = app
+            .draw_session
+            .as_ref()
+            .unwrap_or_else(|| panic!("à {zoom}, {plus:?} : aucune flèche ne naît"));
+        assert_eq!(session.source.as_deref(), Some("note"), "à {zoom}");
+        app.renoncer_au_trace_d_une_fleche();
+    }
+}
+
+/// **Sous la barre d'un choix, il ne se montre pas** : le doigt y toucherait la barre. Le même bloc, un peu plus haut, a le sien.
+#[test]
+fn neuve_708_aucun_plus_sous_la_barre() {
+    let mut app = application();
+    let (_, bas) = app.ce_qui_se_voit();
+    for (ecart, montre) in [(-20.0, false), (60.0, true)] {
+        // Le bord du bas de la note, à cet écart au-dessus de la barre.
+        if let Some(b) = app.store.active_board_mut() {
+            b.viewport.y = f64::from(bas) - 80.0 - ecart;
+        }
+        app.une_image_sans_fenetre((1200, 800));
+        let dessous = app.ui.plus.iter().any(|p| p.cote == Cote::Dessous);
+        assert_eq!(dessous, montre, "à {ecart} de la barre");
+    }
 }

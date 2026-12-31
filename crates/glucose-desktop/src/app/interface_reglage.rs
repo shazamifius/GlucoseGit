@@ -78,10 +78,27 @@ impl GlucoseApp {
             Some(_) => 0,
             None => self.non_lus.reponses(),
         };
+        let tableau = self
+            .ui
+            .neuve_etroite()
+            .then(|| self.tableau_a_nommer())
+            .flatten();
         if let Some(n) = &mut self.ui.neuve {
             n.reponses = reponses;
+            n.tableau = tableau;
             (n.nom, n.lieu, n.defaire) = (nom, lieu, defaire);
         }
+    }
+
+    /// Le nom du tableau qu'on regarde, s'il y en a plusieurs : seul, il n'apprend rien.
+    fn tableau_a_nommer(&self) -> Option<String> {
+        let mut combien = 0;
+        let mut actif = None;
+        for (_, nom, ouvert) in self.vu().onglets() {
+            combien += 1;
+            actif = actif.or(ouvert.then_some(nom));
+        }
+        actif.filter(|_| combien > 1).map(str::to_string)
     }
 
     /// « , 290.3 Mio » : la taille du document sur le disque, quand le menu du nom est ouvert pour la dire.
