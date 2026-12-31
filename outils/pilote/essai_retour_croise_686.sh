@@ -27,7 +27,7 @@ sien() { ls -t "$D/$1"/state/glucose/brouillons/*.glucose | head -1; }
 noeuds() { cp "$1" "$D/copie.$2" && "$EX/dire_les_noeuds" "$D/copie.$2" > "$D/noeuds.$2"; }
 porte() { noeuds "$1" "$2" && grep -q "$3" "$D/noeuds.$2"; }
 trap 'exit 143' TERM INT
-trap 'A arreter; B arreter; C arreter; pkill -s "$(cat "$D/relais.pid")"' EXIT
+LA=; trap 'A arreter; B arreter; C arreter; kill $LA; pkill -s "$(cat "$D/relais.pid")"' EXIT
 setsid bash -c 'echo $$ > "$1"; cd "$2" && exec npx wrangler dev --ip 127.0.0.1 --port "$3" --inspector-port "$(($3 + 1000))" --persist-to "$4"' \
   _ "$D/relais.pid" "$ICI/../porte" "$PORT" "$D/salle" > "$D/relais.txt" 2>&1 &
 for _ in $(seq 60); do curl -s -m1 -o /dev/null "$RELAIS" && break; sleep 0.5; done
@@ -43,7 +43,8 @@ rejoindre() { B presse-ecrire "$(cat "$D/code-$1.txt")"; collaborer B 1; sleep 1
 dedans() { python3 -I -c 'import json,sys; sys.exit(not json.load(open(sys.argv[1]))[sys.argv[2]]["dedans"])' "$D/b/state/glucose/canevas-partages.json" "$D/b/$1.glucose" 2>/dev/null; }
 dernier() { grep -q "/$1.glucose" "$D/b/state/glucose/brouillons/dernier-document.txt"; }
 # Ouvrir par la palette, redemandé tant qu'une fenêtre qui vient de naître n'a pas pris les touches.
-ouvrir() { for _ in 1 2 3 4; do B touche Escape; B ctrl o; sleep 1; B taper "$1"; sleep 0.7; B capture "$D/ouvrir-$1.png" moitie; B touche Return; sleep 1; dernier "$1" && return; done; }
+# Ce que la salle envoie est retenu jusque-là : le retour du second et l'ouverture du premier partent au même instant.
+ouvrir() { for _ in 1 2 3 4; do B touche Escape; B ctrl o; sleep 1; B taper "$1"; sleep 0.7; B capture "$D/ouvrir-$1.png" moitie; rm -f "$D/retenir"; B touche Return; sleep 1; dernier "$1" && return; done; }
 # La demande du nom tarde sur une machine occupée : on la refait tant que le fichier n'est pas né.
 nommer() { for _ in 1 2 3; do B presse-ecrire "$1"; B ctrl s; sleep 2.5; B ctrl a; B ctrl v; sleep 0.5; B touche Return; sleep 2; [ -e "$1" ] && return; B touche Escape; sleep 0.5; done; }
 rejoindre A; nommer "$D/b/premier.glucose"; juge "$(attendre porte "$D/b/premier.glucose" bp premiere)" "B a rejoint le canevas de A"
@@ -60,10 +61,11 @@ juge "$(attendre porte "$(sien a)" a "chezA$N")" "A a posé $N textes"; juge "$(
 
 # B, dans sa propre part de processeur, revient sur le second, le dernier ouvert ; et ouvre le premier sans attendre.
 u=glucose-croise-$PORT-$$; export -f B
-systemd-run --user --scope --quiet --unit "$u" bash -c "B demarrer '$D/b' '$D/b2' GLUCOSE_RELAIS=$RELAIS GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part" >/dev/null 2>&1
+echo 0 > "$D/retard"; touch "$D/retenir"; LIGNE=$((PORT + 1)); python3 -I "$ICI/mandataire_tard.py" "$LIGNE" "$PORT" "$D/retard" "$D/retenir" & LA=$!; sleep 0.5
+systemd-run --user --scope --quiet --unit "$u" bash -c "B demarrer '$D/b' '$D/b2' GLUCOSE_RELAIS=http://127.0.0.1:$LIGNE GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part" >/dev/null 2>&1
 systemctl --user set-property --runtime "$u.scope" CPUQuota="${PART:-60%}"
-ouvrir premier
-noeuds "$D/b/second.glucose" pendant; pendant=$(grep -c chezC "$D/noeuds.pendant")
+ouvrir premier; noeuds "$D/b/second.glucose" pendant
+pendant=$(grep -c chezC "$D/noeuds.pendant")
 juge "$([ "$pendant" -lt "$N" ] && echo oui)" "le second n'était pas encore revenu quand le premier s'est ouvert ($pendant sur $N)"
 juge "$(attendre porte "$D/b/premier.glucose" bp "chezA$N")" "le premier revient avec tout ce que A a fait"
 B capture "$D/premier.png" moitie; texte B 300 850 deB; juge "$(attendre porte "$(sien a)" a deB)" "A reçoit ce que B écrit ensuite"
