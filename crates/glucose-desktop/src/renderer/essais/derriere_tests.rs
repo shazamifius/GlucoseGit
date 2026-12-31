@@ -64,7 +64,11 @@ fn essais_723_la_lampe_eteint_la_sienne_et_baisse_ses_voisines() {
     assert!((a_droite(0.0) - 0.3).abs() < 1e-6, "contre elle");
     assert!(a_droite(60.0) < a_droite(150.0) && a_droite(150.0) < 0.9);
     assert_eq!(a_droite(300.0), 1.0);
-    assert_eq!(lampe.laisse([-600.0, 100.0, -200.0, 150.0]), 1.0, "à gauche");
+    assert_eq!(
+        lampe.laisse([-600.0, 100.0, -200.0, 150.0]),
+        1.0,
+        "à gauche"
+    );
 }
 
 /// **À l'écran** : le voisin de 150 unités garde moins de lueur du côté qui ne reçoit rien de la fenêtre ; les deux voies d'accord.
