@@ -1,0 +1,137 @@
+[
+  {
+    "nom": "715 : la fenêtre s'allume derrière chaque texte choisi",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/fenetre.rs",
+    "avant": "choisis.len() == 1",
+    "apres": "!choisis.is_empty()",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_la_fenetre"
+    ]
+  },
+  {
+    "nom": "715 : la lumière passe sur le papier",
+    "fichier": "crates/glucose-desktop/src/renderer/essais.rs",
+    "avant": "        couleur.map(|v| v * dehors)",
+    "apres": "        couleur.map(|v| v * dehors.max(1.0))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_la_fenetre"
+    ]
+  },
+  {
+    "nom": "715 : une membrane n'arrête plus la lampe",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/tube.rs",
+    "avant": ".filter(|l| l.dans == dans)",
+    "apres": ".filter(|_| true)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_la_lampe"
+    ]
+  },
+  {
+    "nom": "715 : la carte graphique calcule un autre voile",
+    "fichier": "crates/glucose-desktop/src/present/essais_gpu/fenetre.wgsl",
+    "avant": "const HAUTEUR: f32 = 26.0;",
+    "apres": "const HAUTEUR: f32 = 34.0;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_les_deux_voies"
+    ]
+  },
+  {
+    "nom": "715 : un essai éteint fait naître ses outils",
+    "fichier": "crates/glucose-desktop/src/present/essais_gpu.rs",
+    "avant": "        if lumieres.is_empty() {\n            return;\n        }\n        let assez",
+    "apres": "        let assez",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_eteints"
+    ]
+  },
+  {
+    "nom": "715 : un essai ne se retient pas",
+    "fichier": "crates/glucose-desktop/src/app/essais_reglage.rs",
+    "avant": "    std::fs::write(reglages.join(FICHIER), essais.ecrire())",
+    "apres": "    std::fs::write(reglages.join(FICHIER), Essais::default().ecrire())",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_s_allument"
+    ]
+  },
+  {
+    "nom": "715 : les traces d'un autre tableau se voient",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/trace.rs",
+    "avant": ".filter(|t| t.tableau == tableau)",
+    "apres": ".filter(|t| !t.tableau.is_empty() || t.tableau == tableau)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_une_trace_se"
+    ]
+  },
+  {
+    "nom": "715 : un texte revenu laisse sa trace",
+    "fichier": "crates/glucose-desktop/src/essais/trace.rs",
+    "avant": "(self.disparus.remove(id))",
+    "apres": "(self.disparus.get(id).cloned())",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_un_texte_revenu"
+    ]
+  },
+  {
+    "nom": "715 : le passé prend toute la place",
+    "fichier": "crates/glucose-desktop/src/essais/trace.rs",
+    "avant": "            *n <= self.comptes",
+    "apres": "            *n <= 1000 + self.comptes",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_autant"
+    ]
+  }
+]

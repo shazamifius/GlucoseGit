@@ -229,6 +229,7 @@ pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -
             .position(|m| *m == Montree::Choix(q.focus) && !q.venue_seule)
             .unwrap_or(usize::MAX),
         precisions: q.precisions.clone(),
+        interrupteurs: q.interrupteurs.clone(),
         retenue: q.retenue.as_ref().map(retenue::Retenue::maintenant),
         eteintes: q.eteintes.clone(),
         corps: (corps_titre, corps_texte),

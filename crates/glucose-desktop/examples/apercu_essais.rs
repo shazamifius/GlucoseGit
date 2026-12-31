@@ -1,0 +1,216 @@
+//! **Ce que chaque essai donne, sur la carte graphique, et ce qu'il coûte** (fiche 715) : les vraies images de Glucose, sur une copie
+//! d'un document, sans fenêtre.
+//!
+//! ```text
+//! cargo run --release -p glucose-desktop --example apercu_essais -- copie.glucose dossier vues.txt
+//! ```
+//!
+//! `vues.txt`, une vue par ligne : `nom largeur hauteur densité x y échelle choisi`, où `(x, y)` est le milieu de l'écran dans le
+//! tableau, et `choisi` un nœud, ou `-`. Un neuvième mot, `fenetre+poudre`, ne montre que cet essai, avec ce grain. Une ligne `couleur <nœud> <#rrvvbb>` colore un texte de la copie, en mémoire seulement.
+
+use glucose_core::persist::histoire;
+use glucose_core::store::Store;
+use glucose_core::types::{Annotation, Project, Viewport};
+use glucose_desktop::essais::{Essai, Essais};
+use glucose_desktop::params::{Pointer, SceneOverlay};
+use glucose_desktop::present::{banc_gpu, essais_gpu::EssaisGpu};
+use glucose_desktop::renderer::{Confie, Regard, Renderer};
+use glucose_desktop::ui::UiState;
+use std::time::Instant;
+use tiny_skia::Pixmap;
+
+struct Vue<'a> {
+    nom: &'a str,
+    taille: (u32, u32),
+    densite: f32,
+    milieu: (f64, f64),
+    echelle: f64,
+    choisi: &'a str,
+    seulement: Option<Essais>,
+}
+
+fn vue(ligne: &str) -> Option<Vue<'_>> {
+    let m: Vec<&str> = ligne.split_whitespace().collect();
+    let n = |i: usize| m.get(i)?.parse::<f64>().ok();
+    Some(Vue {
+        nom: m.first()?,
+        taille: (n(1)? as u32, n(2)? as u32),
+        densite: n(3)? as f32,
+        milieu: (n(4)?, n(5)?),
+        echelle: n(6)?,
+        choisi: m.get(7)?,
+        seulement: m.get(8).map(|mots| essais_dits(mots)),
+    })
+}
+
+/// `fenetre+lampe+poudre` : ces essais, et ce grain.
+fn essais_dits(mots: &str) -> Essais {
+    let dits: String = (mots.split('+'))
+        .map(|m| format!("{m}\ngrain {m} 1 1\n"))
+        .collect();
+    let mut essais = Essais::lire(&dits);
+    let grains = mots
+        .split('+')
+        .map(|m| Essais::lire(&format!("grain {m} 1 1")).grain);
+    essais.grain = (grains.filter(|g| *g != Default::default()).last()).unwrap_or_default();
+    essais
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let [document, dossier, vues] = args.as_slice() else {
+        return eprintln!("usage : apercu_essais <copie.glucose> <dossier> <vues.txt>");
+    };
+    let f = std::fs::File::open(document).expect("la copie");
+    let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(&f)).expect("un document Glucose");
+    let vues = std::fs::read_to_string(vues).expect("les vues");
+    let mut projet = ouvert.projet;
+    for ligne in vues.lines().filter_map(|l| l.strip_prefix("couleur ")) {
+        if let Some((id, couleur)) = ligne.split_once(' ') {
+            colorer(&mut projet, id, couleur);
+        }
+    }
+    let mut store = Store::new("");
+    store.load_project(projet);
+    let mut renderer = Renderer::new();
+    let mut ui = UiState::new();
+    for vue in vues.lines().filter_map(vue) {
+        montrer(&mut store, (&mut renderer, &mut ui), &vue, dossier);
+    }
+}
+
+fn colorer(projet: &mut Project, noeud: &str, couleur: &str) {
+    for a in projet
+        .boards
+        .iter_mut()
+        .flat_map(|b| b.annotations.iter_mut())
+    {
+        if let Annotation::Text { id, color, .. } = a {
+            if id == noeud {
+                *color = Some(couleur.to_owned());
+            }
+        }
+    }
+}
+
+/// Une image sans essai, puis une par essai ; et ce que sa lumière coûte.
+fn montrer(
+    store: &mut Store,
+    (renderer, ui): (&mut Renderer, &mut UiState),
+    v: &Vue<'_>,
+    dossier: &str,
+) {
+    let actif = store.project.active_board_id.clone();
+    let (l, h) = (f64::from(v.taille.0), f64::from(v.taille.1));
+    let vp = Viewport {
+        x: l / 2.0 - v.milieu.0 * v.echelle,
+        y: h / 2.0 - v.milieu.1 * v.echelle,
+        scale: v.echelle,
+    };
+    store.set_viewport(&actif, vp);
+    store.selected_annotation_ids.clear();
+    if v.choisi != "-" {
+        store.selected_annotation_ids.push(v.choisi.to_owned());
+    }
+    ui.scale_factor = v.densite;
+    let essais = Essai::TOUS
+        .into_iter()
+        .map(|e| Essais::default().basculer(e));
+    let tous: Vec<Essais> = match v.seulement {
+        Some(essais) => vec![essais],
+        None => std::iter::once(Essais::default()).chain(essais).collect(),
+    };
+    for essais in tous {
+        let nom = essais.ecrire();
+        let nom = match nom.lines().next() {
+            _ if v.seulement.is_some() => "seul",
+            Some(nom) if essais.un_seul() => nom,
+            _ => "sans",
+        };
+        let debut = Instant::now();
+        let (confie, dessous, dessus) = confier(store, (renderer, ui), v.taille, essais);
+        let preparer = debut.elapsed().as_secs_f64() * 1e3;
+        let Some((peripherique, file)) = banc_gpu::carte() else {
+            return eprintln!("aucune carte graphique");
+        };
+        let carte = (&peripherique, &file);
+        let source = |cle: &_| confie.pixels(renderer, cle);
+        let image = banc_gpu::composer_les_cinq_temps(
+            carte,
+            v.taille,
+            &confie,
+            (&dessous, &dessus),
+            &source,
+        );
+        let chemin = format!("{dossier}/{}-{nom}.png", v.nom);
+        image
+            .expect("une image")
+            .save_png(&chemin)
+            .expect("l'image s'écrit");
+        println!(
+            "{chemin} : {} lumières, {:.3} ms à la carte graphique, {preparer:.2} ms à confier",
+            confie.lumieres.len(),
+            cout(carte, v.taille, &confie),
+        );
+    }
+}
+
+fn confier(
+    store: &Store,
+    (renderer, ui): (&mut Renderer, &mut UiState),
+    (l, h): (u32, u32),
+    essais: Essais,
+) -> (Confie, Pixmap, Pixmap) {
+    let guides = Default::default();
+    let mut image = || {
+        let neuf = || Pixmap::new(l, h).expect("un pixmap");
+        let (mut dessous, mut dessus) = (neuf(), neuf());
+        let overlay = SceneOverlay {
+            essais,
+            ..SceneOverlay::sans_rien(&guides)
+        };
+        let confie = renderer.rendre_les_couches(
+            &mut dessous.as_mut(),
+            &mut dessus.as_mut(),
+            store,
+            (ui, Pointer { x: 0.0, y: 0.0 }),
+            overlay,
+            Regard::immobile(),
+        );
+        (confie, dessous, dessus)
+    };
+    // La première fait les mises en page et les tuiles ; on montre la suivante.
+    image();
+    image()
+}
+
+/// Le temps de la seule passe des essais : deux cents fois la même, moins la même vide.
+fn cout(
+    (peripherique, file): (&wgpu::Device, &wgpu::Queue),
+    taille: (u32, u32),
+    confie: &Confie,
+) -> f64 {
+    const FOIS: u32 = 200;
+    let mut passe = EssaisGpu::nouveaux(banc_gpu::FORMAT);
+    let ecran = (taille.0 as f32, taille.1 as f32);
+    passe.preparer((peripherique, file), ecran, &confie.lumieres);
+    let cible = banc_gpu::cible(peripherique, taille);
+    let vue = cible.create_view(&Default::default());
+    let jouer = |fois: u32| {
+        let mut meilleur = f64::MAX;
+        for _ in 0..8 {
+            let mut encodeur = peripherique.create_command_encoder(&Default::default());
+            banc_gpu::passe(&mut encodeur, &vue, wgpu::Color::BLACK, |p| {
+                (0..fois).for_each(|_| passe.poser(p));
+            });
+            let debut = Instant::now();
+            file.submit(Some(encodeur.finish()));
+            peripherique
+                .poll(wgpu::PollType::wait_indefinitely())
+                .expect("la carte répond");
+            meilleur = meilleur.min(debut.elapsed().as_secs_f64() * 1e3);
+        }
+        meilleur
+    };
+    (jouer(FOIS) - jouer(0)) / f64::from(FOIS)
+}

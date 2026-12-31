@@ -203,7 +203,9 @@ impl GlucoseApp {
         };
         // Ce qu'il est en train d'écrire entre d'abord au document : écrit dans ce lien, il ne se remplace plus.
         self.poser_ce_qui_est_ecrit();
-        if self.livrer_a_la_page((&board, &id), voulu, moisson) {
+        let a_la_page = self.livrer_a_la_page((&board, &id), voulu, moisson);
+        self.redemander_la_suite();
+        if a_la_page {
             return true;
         }
         // L'adresse collée était celle d'une image, ou d'un tableau de Pinterest : elle n'a rien à choisir.

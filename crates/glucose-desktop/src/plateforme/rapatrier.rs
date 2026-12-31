@@ -324,10 +324,12 @@ fn page_de(
     }
     let html = String::from_utf8_lossy(&octets);
     let annoncees = sources::images_annoncees(&html);
-    let recu = (!annoncees.is_empty())
-        .then(|| image(annoncees.into()))
-        .flatten();
+    let annoncee = !annoncees.is_empty();
+    let recu = annoncee.then(|| image(annoncees.into())).flatten();
+    // La page est là, et pas l'image qu'elle annonce : ce n'est pas une page sans image (🐞 545).
+    let echec = (annoncee && recu.is_none()).then(|| "son image n'est pas venue".to_string());
     Ok(Moisson {
+        echec,
         recus: recu.into_iter().collect(),
         page: Some(sources::apercu_de_la_page(adresse, &html)),
         ..Moisson::default()

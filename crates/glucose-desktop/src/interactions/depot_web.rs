@@ -19,6 +19,7 @@
 //! `https://`, donc rien de ce qu'une page dépose ici ne peut faire exécuter quoi que ce soit.
 
 mod apercu;
+mod attendues;
 mod choix;
 mod relance;
 
@@ -73,6 +74,8 @@ pub struct Arrivees {
     /// **Les copies posées qui attendent leur original**, par numéro de
     /// rapatriement.
     pub copies: apercu::Copies,
+    /// **Les images qui ne sont pas venues**, à redemander (🐞 545).
+    pub attendues: attendues::Attendues,
     /// Les numéros annoncés dans un document qu'on a quitté : leur livraison ne se pose nulle part.
     quittes: HashSet<u64>,
 }
@@ -114,6 +117,7 @@ impl GlucoseApp {
         if self.store.in_live_edit() || self.sans_surface() {
             return;
         }
+        self.suivre_les_attendues();
         let du_pont = self.depot.pont.as_ref().map(|d| d.recolter());
         let relances = self.depot.relances.recoltees();
         for depot in du_pont.unwrap_or_default().into_iter().chain(relances) {

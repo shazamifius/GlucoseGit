@@ -210,6 +210,8 @@ impl GlucoseApp {
             selection_box: self.selection_box.or(self.rectangle_trace_a_l_ecran()),
             editing: self.editing_session.as_ref(),
             arrivages: &arrivees,
+            essais: self.ui.essais,
+            traces: &self.attentes.feuille.traces,
             ..dessus.scene(&self.active_guides)
         };
         let lu = (vu(&self.store, &self.disque.voyage), &self.ui, &overlay);

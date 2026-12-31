@@ -68,6 +68,7 @@ mod boucles;
 pub mod couches;
 pub mod echelle;
 pub mod envoi;
+pub mod essais_gpu;
 pub mod fleches_gpu;
 pub mod fond_gpu;
 pub mod formes_gpu;

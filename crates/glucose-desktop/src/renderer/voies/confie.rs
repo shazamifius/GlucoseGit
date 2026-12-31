@@ -22,6 +22,8 @@ pub struct Confie {
     pub points_effaces: crate::renderer::scene::points_effaces::PointsEffaces,
     /// Les lueurs des cartes visibles, dans l'ordre où le processeur les peindrait.
     pub lueurs: Vec<crate::present::lueurs_gpu::Lueur>,
+    /// Les lumières des essais allumés, juste après elles (fiche 715) ; vide, presque toujours.
+    pub lumieres: Vec<crate::renderer::essais::Lumiere>,
     /// **Le corps des zones visibles** (PRESET-1) : les mêmes rectangles que le processeur
     /// remplit, posés après le sol des régions et avant leurs frontières (REGION-1) — leurs textes
     /// restent dans la couche du dessous.

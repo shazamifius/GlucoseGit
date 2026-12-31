@@ -49,6 +49,9 @@ impl GlucoseApp {
     pub(crate) fn theme_sur(&self, couche: &str) -> (Theme, Vec<Faute>) {
         let mut theme = Theme::dark();
         theme.poser(&self.disque.preset_choisi.theme);
+        if self.ui.essais.a(crate::essais::Essai::Papier) {
+            theme.poser(crate::essais::PAPIER_CLAIR);
+        }
         let fautes = theme.poser(couche);
         theme.texte_nu = self.lancement.texte_nu;
         (theme, fautes)

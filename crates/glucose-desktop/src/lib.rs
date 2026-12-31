@@ -59,6 +59,7 @@ pub mod dock;
 #[cfg(test)]
 mod epreuve;
 pub mod error;
+pub mod essais;
 pub mod horloge;
 pub mod ia;
 pub mod icons;

@@ -45,8 +45,9 @@ impl Suite {
             | Suite::CopieMd
             | Suite::MisesAJour
             | Suite::Minicarte
-            | Suite::Reglages
             | Suite::Essais
+            | Suite::Grain
+            | Suite::Reglages
             | Suite::TexteDeloge(_)
             | Suite::Canevas
             | Suite::Sujets

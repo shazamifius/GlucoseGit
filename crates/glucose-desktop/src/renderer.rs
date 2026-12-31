@@ -76,6 +76,7 @@ mod date;
 mod debord_tests;
 mod decision;
 pub mod domain;
+pub(crate) mod essais;
 pub(crate) mod estompe;
 pub mod export;
 mod fenetre_d_ancrage;
@@ -566,6 +567,7 @@ impl Renderer {
         }
 
         if cadrage.couche.porte_les_photos() {
+            essais::poser(pixmap, &overlay, (store, kit), (pass, cadrage.zone, true));
             grille::poser_les_photos(
                 grille::Atelier {
                     store,

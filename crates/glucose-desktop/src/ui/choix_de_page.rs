@@ -99,6 +99,28 @@ impl PagePosee {
         mots.unwrap_or_else(|| lien_markdown(&self.adresse))
     }
 
+    /// **Une épingle partagée** : l'application de Pinterest y met toujours les mêmes mots, que personne n'a écrits. Sa demande du
+    /// 31/12 : *« supprime les textes »*.
+    fn est_une_epingle(&self) -> bool {
+        crate::plateforme::sources::est_chez_pinterest(&self.adresse)
+    }
+
+    /// Ce que cette page devient quand il n'a rien choisi pour elle : une épingle dont l'image est là n'est que son image.
+    pub fn d_origine(&self, retenu: Choix) -> Choix {
+        let image = self.lue.as_ref().is_some_and(|l| l.image.is_some());
+        match retenu {
+            Choix::Page if image && self.est_une_epingle() => Choix::Photo,
+            autre => autre,
+        }
+    }
+
+    /// **Les mots qui restent sous sa photo** : ceux que quelqu'un a écrits.
+    pub fn mots_ecrits(&self) -> Option<String> {
+        let de_personne =
+            |m: &&Mots| !(self.est_une_epingle() && (m.seuls.is_empty() || m.seuls.contains('📌')));
+        Some(self.mots.as_ref().filter(de_personne)?.poses.clone())
+    }
+
     /// La légende de l'aperçu ; les mots partagés avec elle y entrent, sauf s'ils sont son titre, ou un morceau de lui.
     /// Des mots qui en disent plus que le titre se gardent entiers : quelqu'un les a écrits.
     pub fn legende(&self) -> Option<String> {

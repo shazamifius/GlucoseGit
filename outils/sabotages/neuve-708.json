@@ -921,9 +921,9 @@
  },
  {
   "nom": "708 — la fenêtre des essais ne revient pas",
-  "fichier": "crates/glucose-desktop/src/app/essais.rs",
-  "avant": "            self.montrer_les_essais(rang);\n",
-  "apres": "",
+  "fichier": "crates/glucose-desktop/src/app/essais_reglage.rs",
+  "avant": "            return self.montrer_les_essais(Some(reponse));\n",
+  "apres": "            return;\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

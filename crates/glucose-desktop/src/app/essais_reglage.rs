@@ -1,0 +1,213 @@
+//! **« Essais… »** (fiche 715) : tout ce qu'on essaie, au même endroit, à la demande du 31/12 : *« on doit arrêter de choisir mais
+//! utilise TOUT et laissez comme option »*. Une rangée par essai ; la fenêtre reste ouverte tant qu'on en bascule.
+
+mod ailleurs;
+
+use crate::app::GlucoseApp;
+use crate::essais::{Essai, Essais};
+use crate::renderer::essais::vignette;
+use crate::ui::question::interrupteurs::{cote, Interrupteur};
+use crate::ui::question::tuiles::Image;
+use crate::ui::question::{Question, Reponse, Suite};
+use ailleurs::AILLEURS;
+#[cfg(test)]
+pub(crate) use ailleurs::{NEUVE, TEXTE_NU};
+use std::path::Path;
+
+/// Le fichier : un nom par ligne. Absent, tout est éteint.
+const FICHIER: &str = "essais";
+/// Après les essais, dont chacun répond son rang.
+const TOUT_ETEINDRE: Reponse = Reponse::Non;
+/// La fenêtre du grain.
+pub(super) const GRAIN: Reponse = Reponse::Choix(100);
+
+/// Ceux qu'on avait laissés allumés. Un dossier de réglages vide n'en a pas (🐞 281).
+pub(super) fn retenus(reglages: &Path) -> Essais {
+    if reglages.as_os_str().is_empty() {
+        return Essais::default();
+    }
+    std::fs::read_to_string(reglages.join(FICHIER))
+        .map_or_else(|_| Essais::default(), |t| Essais::lire(&t))
+}
+
+pub(super) fn retenir(reglages: &Path, essais: Essais) -> std::io::Result<()> {
+    if reglages.as_os_str().is_empty() {
+        return Err(std::io::Error::other("aucun dossier de réglages"));
+    }
+    std::fs::create_dir_all(reglages)?;
+    std::fs::write(reglages.join(FICHIER), essais.ecrire())
+}
+
+impl GlucoseApp {
+    fn essais_allumes(&self) -> usize {
+        let ailleurs = AILLEURS.iter().filter(|a| (a.allume)(self)).count();
+        self.ui.essais.combien() as usize + ailleurs
+    }
+
+    /// La réponse qui l'ouvre, dans la fenêtre des réglages.
+    pub(super) fn les_essais_en_bref(&self) -> String {
+        match self.essais_allumes() {
+            0 => "Essais…".to_string(),
+            1 => "Essais… (un allumé)".to_string(),
+            n => format!("Essais… ({n} allumés)"),
+        }
+    }
+
+    /// Sa fenêtre ; `evidence`, la rangée qu'on vient de basculer : Entrée la rebascule.
+    pub(crate) fn montrer_les_essais(&mut self, evidence: Option<Reponse>) {
+        let essais = self.ui.essais;
+        let cote = cote(self.ui.scale());
+        let theme = &self.renderer.theme;
+        let mut choix = Vec::new();
+        let mut interrupteurs = Vec::new();
+        for a in &AILLEURS {
+            let Some(image) = vignette::d_ailleurs(a.dessin, cote, theme) else {
+                continue;
+            };
+            choix.push((a.dit.0.to_string(), a.reponse));
+            let interrupteur = Interrupteur {
+                image: Image::nouvelle(image),
+                phrase: a.dit.1.to_string(),
+                allume: (a.allume)(self),
+            };
+            interrupteurs.push((a.reponse, interrupteur));
+        }
+        for (rang, essai) in Essai::TOUS.into_iter().enumerate() {
+            let (mot, phrase) = essai.dit();
+            let Some(image) = vignette::de((essai, essais.grain), cote, theme) else {
+                continue;
+            };
+            choix.push((mot.to_string(), Reponse::Choix(rang)));
+            let interrupteur = Interrupteur {
+                image: Image::nouvelle(image),
+                phrase: phrase.to_string(),
+                allume: essais.a(essai),
+            };
+            interrupteurs.push((Reponse::Choix(rang), interrupteur));
+        }
+        if essais.du_grain() {
+            let sorte = essais.grain.sorte.dit().0.to_lowercase();
+            choix.push((format!("Le grain de la lumière… ({sorte})"), GRAIN));
+        }
+        choix.push(("Revenir à l'aspect d'hier".to_string(), TOUT_ETEINDRE));
+        choix.push(("Fermer".to_string(), Reponse::Annuler));
+        let focus = choix.iter().position(|(_, r)| Some(*r) == evidence);
+        let question = Question {
+            titre: "Essais".into(),
+            texte: "Allume, ferme, regarde. Rien n'entre dans ton document, et personne d'autre ne les voit.".into(),
+            focus: focus.unwrap_or(0),
+            choix,
+            interrupteurs,
+            eteintes: match self.essais_allumes() {
+                0 => vec![TOUT_ETEINDRE],
+                _ => Vec::new(),
+            },
+            ..Default::default()
+        };
+        self.demander(question, Suite::Essais);
+    }
+
+    /// Sa réponse : l'essai bascule, se retient, et la fenêtre revient.
+    pub(crate) fn repondre_aux_essais(&mut self, reponse: Reponse) {
+        if reponse == GRAIN {
+            return self.montrer_le_grain(None);
+        }
+        if let Some(a) = AILLEURS.iter().find(|a| a.reponse == reponse) {
+            (a.basculer)(self);
+            return self.montrer_les_essais(Some(reponse));
+        }
+        if reponse == TOUT_ETEINDRE {
+            for a in AILLEURS.iter().filter(|a| (a.allume)(self)).collect::<Vec<_>>() {
+                (a.basculer)(self);
+            }
+        }
+        let essais = match reponse {
+            Reponse::Choix(rang) => match Essai::TOUS.get(rang) {
+                Some(essai) => self.ui.essais.basculer(*essai),
+                None => return,
+            },
+            TOUT_ETEINDRE => self.ui.essais.eteints(),
+            _ => return,
+        };
+        self.prendre_les_essais(essais);
+        self.montrer_les_essais(Some(reponse));
+    }
+
+    /// Les allume, et les retient.
+    pub(super) fn prendre_les_essais(&mut self, essais: Essais) {
+        self.ui.essais = essais;
+        // Le papier clair change les couleurs ; les autres, la scène.
+        self.appliquer_le_theme();
+        if let Err(e) = retenir(&self.lancement.reglages, essais) {
+            self.ui
+                .show_alerte(format!("Cet essai ne sera pas retenu : {e}"));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn allumes(app: &GlucoseApp) -> Vec<bool> {
+        let Some((q, Suite::Essais)) = &app.ui.question else {
+            panic!("la fenêtre des essais");
+        };
+        q.interrupteurs.iter().map(|(_, i)| i.allume).collect()
+    }
+
+    /// **Chaque rangée s'allume, se dit allumée, et s'éteint** ; la fenêtre reste, et le document ne bouge pas.
+    #[test]
+    fn essais_708_chacun_bascule_et_se_dit() {
+        let mut app = GlucoseApp::new();
+        let avant = app.store.project.clone();
+        app.montrer_les_essais(None);
+        let rangees: Vec<Reponse> = match &app.ui.question {
+            Some((q, _)) => q.interrupteurs.iter().map(|(r, _)| *r).collect(),
+            None => panic!("la fenêtre des essais"),
+        };
+        assert_eq!(rangees.len(), Essai::TOUS.len() + AILLEURS.len());
+        for (rang, reponse) in rangees.into_iter().enumerate() {
+            for allume in [true, false] {
+                app.repondre_aux_essais(reponse);
+                assert_eq!(allumes(&app)[rang], allume, "rangée {rang}");
+                assert_eq!(app.essais_allumes(), usize::from(allume));
+                let (q, _) = app.ui.question.as_ref().expect("la fenêtre reste");
+                assert_eq!(q.choix[q.focus].1, reponse, "Entrée la rebascule");
+            }
+        }
+        assert_eq!(app.store.project, avant);
+    }
+
+    /// Des réglages aux essais, un appui à la fois ; un autre lancement les retrouve ; « Revenir à l'aspect d'hier » les éteint.
+    #[test]
+    fn essais_715_s_allument_se_retiennent_et_s_eteignent() {
+        let d = crate::epreuve::Dossier::nouveau("essais-715");
+        let mut app = GlucoseApp::new();
+        app.retrouver_les_reglages(d.to_path_buf());
+        app.montrer_les_reglages();
+        app.repondre_aux_reglages(crate::app::reglages::ESSAIS);
+        assert!(
+            allumes(&app).iter().all(|a| !a),
+            "tout est éteint au départ"
+        );
+        assert_eq!(
+            app.ui.question.as_ref().unwrap().0.eteintes,
+            [TOUT_ETEINDRE]
+        );
+        app.repondre_aux_essais(Reponse::Choix(0));
+        app.repondre_aux_essais(Reponse::Choix(2));
+        app.repondre_aux_essais(TEXTE_NU);
+        assert_eq!(allumes(&app)[..5], [false, true, true, false, true]);
+
+        let mut autre = GlucoseApp::new();
+        autre.retrouver_les_reglages(d.to_path_buf());
+        assert_eq!(autre.ui.essais, app.ui.essais);
+        assert_eq!(autre.les_essais_en_bref(), "Essais… (3 allumés)");
+        autre.montrer_les_essais(None);
+        autre.repondre_aux_essais(TOUT_ETEINDRE);
+        assert!(allumes(&autre).iter().all(|a| !a));
+        assert_eq!(retenus(&d), Essais::default());
+        assert!(!autre.lancement.texte_nu, "le texte nu aussi");
+    }
+}

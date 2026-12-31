@@ -131,6 +131,10 @@ pub struct SceneOverlay<'a> {
     /// **Le dossier où lâcher range ce qu'on glisse**, en unités monde (RANGER-2) : il se dessine
     /// comme le fantôme d'un nœud à naître — « ça arrivera ici ».
     pub depot: Option<glucose_core::geometry::Rect>,
+    /// **Les essais allumés sur cet appareil** (fiche 715) : l'écran seul les montre, jamais un export.
+    pub essais: crate::essais::Essais,
+    /// Où des textes effacés ont vécu, quand cet essai est allumé.
+    pub traces: &'a [crate::essais::trace::Trace],
 }
 
 /// **Ce que la main tient**, là où on le voit : sa boîte et le rayon de ses coins, en unités monde.
@@ -178,6 +182,8 @@ impl<'a> SceneOverlay<'a> {
             acces: &[],
             non_lus: &[],
             depot: None,
+            essais: Default::default(),
+            traces: &[],
         }
     }
 }

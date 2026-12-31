@@ -40,6 +40,7 @@ mod champ;
 mod chiffres;
 mod clavier;
 mod fenetre;
+pub mod interrupteurs;
 mod lecture;
 pub mod pastilles;
 mod place;
@@ -164,12 +165,14 @@ pub enum Suite {
     CopieMd,
     /// La fenêtre « Mises à jour… ».
     MisesAJour,
+    /// La fenêtre « Essais » : ce qu'on allume pour voir (fiche 715).
+    Essais,
+    /// Le grain de leur lumière (fiche 717).
+    Grain,
     /// La fenêtre « Minicarte… » : sa taille (fiche 455).
     Minicarte,
     /// La fenêtre « Réglages… ».
     Reglages,
-    /// « Essais… », dans les Réglages.
-    Essais,
     /// Le premier contour d'un canevas partagé : ce qu'il coûte, avant de le poser (fiche 708).
     PremierContour(glucose_core::store::Entourage),
     /// Cette main est-elle celle de la personne ? Et ce qu'on cherchait, pour y revenir.
@@ -324,6 +327,8 @@ pub struct Question {
     /// **Ce que certaines réponses disent de plus**, à droite de leur nom (RECENTS-1) : le dossier
     /// et l'âge d'un document, en rouge s'il est introuvable.
     pub precisions: Vec<(Reponse, Precision)>,
+    /// **Ce que certaines réponses allument** (fiche 715) : leur rangée porte une image et un interrupteur.
+    pub interrupteurs: Vec<(Reponse, interrupteurs::Interrupteur)>,
     /// **Une réponse retenue** (fiche 334) : grise, puis rouge après son compte ; muette avant.
     pub retenue: Option<retenue::Retenue>,
     /// **Les réponses éteintes** (fiche 560) : grises et muettes, au doigt comme au clavier, tant qu'il manque
@@ -369,6 +374,7 @@ pub struct Placee {
     pub focus: usize,
     /// Ce que certaines réponses disent de plus (RECENTS-1).
     pub precisions: Vec<(Reponse, Precision)>,
+    pub interrupteurs: Vec<(Reponse, interrupteurs::Interrupteur)>,
     /// La réponse retenue, et la part écoulée de son compte (fiche 334).
     pub retenue: Option<(Reponse, f32)>,
     pub eteintes: Vec<Reponse>,

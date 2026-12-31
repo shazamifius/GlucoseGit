@@ -103,6 +103,8 @@ struct Autour {
     /// dont la teinte colore ce qui les porte : rares à changer, ils repeignent tout.
     dessins: (Vec<BoardZone>, Vec<StoryboardPanel>, Vec<Storyboard>),
     domaines: Vec<glucose_core::types::Domain>,
+    /// Les essais allumés (fiche 715) : en basculer un repeint tout.
+    essais: crate::essais::Essais,
 }
 
 /// La donnée d'un nœud, telle que le document la tient.
@@ -295,7 +297,11 @@ impl SondeDeLaScene {
             lecteur.noter_le_dessus(&mut self.dessus, &mut sale);
             self.dessus.finir(&mut |z| sale.salir(z));
         });
-        sale.salissure
+        // La lumière d'un essai va plus loin que la zone d'un nœud : quand il y en a une, ce qui change repeint tout.
+        match vue.overlay.essais.un_seul() && !sale.salissure.est_propre() {
+            true => Salissure::Tout,
+            false => sale.salissure,
+        }
     }
 }
 

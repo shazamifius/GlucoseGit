@@ -46,6 +46,13 @@ impl Renderer {
             let lecture = (pass, overlay.designees, edition);
             let lueurs = lueurs_a_poser((store, kit), lecture, (ecran, None));
             confie.lueurs.extend(lueurs);
+            // Les traces sont dans la feuille, pas dans ce qu'une membrane minimisée montre.
+            let sans = SceneOverlay {
+                traces: &[],
+                ..overlay
+            };
+            let lumieres = crate::renderer::essais::lumieres(&sans, (store, kit), (pass, edition));
+            confie.lumieres.extend(lumieres);
             let theme = (store, &self.theme);
             scene::membranes::ajouter_les_formes_des_membranes(
                 &mut confie.membranes,

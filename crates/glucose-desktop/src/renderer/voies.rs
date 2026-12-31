@@ -9,7 +9,7 @@
 //! ferait perdre de vue qu'elles doivent rester d'accord.
 
 use super::reduites::SousVue;
-use super::{folder, grille, halo, pass, scene, Couche, PaintKit, Regard, Renderer};
+use super::{essais, folder, grille, halo, pass, scene, Couche, PaintKit, Regard, Renderer};
 use crate::params::ViewPass;
 use crate::params::{Pointer, SceneOverlay};
 use crate::renderer::{Cadrage, TextEditSession};
@@ -192,6 +192,7 @@ fn dessiner_le_monde_sur_les_photos(
             (pass, overlay.designees, overlay.editing),
             cadrage.zone,
         );
+        essais::poser(pixmap, &overlay, (store, kit), (pass, cadrage.zone, false));
         crate::perf::stage("halos");
     }
     // 6. Annotations (cartes de texte, pense-betes, fleches + edition in-place). Sur la voie
@@ -476,6 +477,7 @@ impl Renderer {
             (pass, overlay.designees, edition),
             (ecran, retard),
         );
+        let lumieres = essais::lumieres(overlay, (store, kit), (pass, edition));
         crate::perf::stage("lueurs");
         let membranes = scene::membranes::formes_des_membranes((store, &self.theme), pass, taille);
         let zones = premier_rang((store, kit), pass, ecran);
@@ -489,6 +491,7 @@ impl Renderer {
         crate::perf::stage("fleches");
         Confie {
             lueurs,
+            lumieres,
             zones,
             membranes,
             fleches,

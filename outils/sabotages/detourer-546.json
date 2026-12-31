@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "546 : un calcul mort ne se voit pas",
+    "fichier": "crates/glucose-desktop/src/interactions/detourer.rs",
+    "avant": "Err(TryRecvError::Disconnected) => d.perdues += 1,\n                    Err(TryRecvError::Empty) => return,",
+    "apres": "Err(_) => return,",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_546"
+    ]
+  },
+  {
+    "nom": "546 : une image perdue ne se dit pas",
+    "fichier": "crates/glucose-desktop/src/interactions/detourer.rs",
+    "avant": "        if d.perdues > 0 {",
+    "apres": "        if d.perdues > 9 {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_546"
+    ]
+  }
+]

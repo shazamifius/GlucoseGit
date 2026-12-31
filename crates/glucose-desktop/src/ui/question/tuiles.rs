@@ -29,6 +29,10 @@ impl Image {
         Self(Arc::new(pixels))
     }
 
+    pub(super) fn pixels(&self) -> &Pixmap {
+        &self.0
+    }
+
     /// Ses deux côtés, en pixels.
     pub fn taille(&self) -> (u32, u32) {
         (self.0.width(), self.0.height())

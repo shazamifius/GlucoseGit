@@ -233,6 +233,8 @@ pub struct UiState {
     pub minimap_cache: Option<MinimapCache>,
     /// Sa taille choisie, quand elle se montre, et ce qu'on en voit à cette image.
     pub minicarte: minimap::Reglee,
+    /// Ce qu'on essaie sur cet appareil (fiche 715).
+    pub essais: crate::essais::Essais,
     /// La barre et les onglets, déjà dessinés (voir [`bande::BandeCache`]).
     pub bande_cache: Option<bande::BandeCache>,
     /// Le fil d'Ariane, déjà dessiné (voir [`breadcrumb::ArianeCache`]).
@@ -370,6 +372,7 @@ impl UiState {
             echelle_choisie: 100,
             minimap_cache: None,
             minicarte: Default::default(),
+            essais: Default::default(),
             bande_cache: None,
             ariane_cache: None,
             onglets: onglets::EtatDesOnglets::default(),

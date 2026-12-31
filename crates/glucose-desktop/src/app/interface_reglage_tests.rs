@@ -13,7 +13,7 @@ fn neuve_708_le_choix_revient_au_lancement() {
     let d = crate::epreuve::Dossier::nouveau("neuve-708");
     let mut app = lancee(&d);
     assert!(app.ui.neuve.is_none(), "éteinte d'origine");
-    app.repondre_aux_essais(crate::ui::question::Reponse::Choix(0));
+    app.repondre_aux_essais(crate::app::essais_reglage::NEUVE);
     assert!(app.ui.neuve.is_some(), "tout de suite");
     let mut autre = lancee(&d);
     assert!(autre.ui.neuve.is_some());

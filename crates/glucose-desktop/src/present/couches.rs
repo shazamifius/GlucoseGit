@@ -353,6 +353,8 @@ impl Couches {
 pub struct Temps<'a> {
     pub fond: &'a super::fond_gpu::FondGpu,
     pub lueurs: &'a super::lueurs_gpu::Lueurs,
+    /// Les lumières des essais, juste après les lueurs (fiche 715).
+    pub essais: &'a super::essais_gpu::EssaisGpu,
     /// Le corps des zones d'un gabarit, juste après le fond (PRESET-1).
     pub zones: &'a super::zones_gpu::Zones,
     /// Le rectangle de la vue sur la minimap (CHROME-1), entre le fond de la minimap et le rail.
@@ -476,9 +478,11 @@ pub fn composer(encodeur: &mut wgpu::CommandEncoder, cible: &wgpu::TextureView, 
         .couches
         .poser_le_dessous(&mut passe, !temps.fond.a_peindre());
     let cartes = retenues.avant(temps.sous_le_dessus);
+    temps.essais.poser_les_traces(&mut passe);
     poser_une_tranche(&mut passe, &temps, (Tranche::Photos, 0..temps.photos));
     temps.lueurs.poser(&mut passe);
     temps.lueurs.poser_le_monde(&mut passe);
+    temps.essais.poser(&mut passe);
     poser_une_tranche(
         &mut passe,
         &temps,

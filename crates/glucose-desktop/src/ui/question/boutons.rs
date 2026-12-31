@@ -3,7 +3,7 @@
 //! nom à gauche et sa précision à droite.
 
 use super::fenetre::Montree;
-use super::{cerner, dans, filet, rails, remplir, BOUTON, PAD};
+use super::{cerner, dans, filet, interrupteurs, rails, remplir, PAD};
 use super::{Placee, Question, Rangee, Reponse};
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
@@ -52,7 +52,7 @@ fn noms_au_dessus(precision: Option<&Precision>, corps: f32) -> f32 {
 /// **La hauteur de la réponse de ce rang**, les noms de ses membranes compris.
 pub(super) fn hauteur_de(q: &Question, rang: usize, corps: f32, s: f32) -> f32 {
     let precision = precision_de(&q.precisions, q.choix[rang].1);
-    noms_au_dessus(precision, corps) + BOUTON * s
+    noms_au_dessus(precision, corps) + interrupteurs::hauteur(q, q.choix[rang].1) * s
 }
 
 /// **Place ces rangées** l'une sous l'autre depuis `haut`. La rangée d'une réponse ne compte pas les
@@ -74,8 +74,8 @@ pub(super) fn placer(
             };
             let precision = precision_de(&q.precisions, *reponse);
             haut += noms_au_dessus(precision, corps);
-            let rangee = (x, haut, largeur, BOUTON * s);
-            haut += BOUTON * s;
+            let rangee = (x, haut, largeur, interrupteurs::hauteur(q, *reponse) * s);
+            haut += rangee.3;
             let avance = |c| typo.advance(c, corps, Face::Regular);
             // Une réponse précisée se coupe au dessin, à la place que sa précision lui laisse.
             let libelle = match precision.is_some() {
@@ -96,7 +96,8 @@ pub(super) fn dessiner(
     s: f32,
 ) {
     let x = p.carte.0;
-    for (rang, (rangee, libelle, reponse)) in p.boutons.iter().enumerate() {
+    for (rang, bouton) in p.boutons.iter().enumerate() {
+        let (rangee, libelle, reponse) = bouton;
         // Un nom se lit avec la rangée qu'il annonce : le filet passe au-dessus de lui.
         let precision = precision_de(&p.precisions, *reponse);
         let haut = rangee.1 - noms_au_dessus(precision, p.corps.1);
@@ -111,6 +112,9 @@ pub(super) fn dessiner(
         // Ce qu'Entrée donnerait : le filet blanc de la sélection, en retrait des filets.
         if rang == p.focus {
             cerner(pixmap, *rangee, (3.0 * s).round(), theme.selection_frame);
+        }
+        if interrupteurs::dessiner(pixmap, p, (typo, theme), bouton, s) {
+            continue;
         }
         let ecrire = |pixmap: &mut PixmapMut, texte: &str, gauche: f32, (color, face)| {
             let haut = rangee.1 + (rangee.3 - p.corps.1) / 2.0;

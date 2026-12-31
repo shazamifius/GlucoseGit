@@ -112,7 +112,9 @@ impl GlucoseApp {
             en_route: false,
         });
         if retenu(&self.lancement.reglages) != Choix::Lien {
-            self.chercher_pour_la_page(self.ui.pages.len() - 1, Voulu::Page);
+            let rang = self.ui.pages.len() - 1;
+            self.attendre_l_image(rang);
+            self.chercher_pour_la_page(rang, Voulu::Page);
         }
         self.sonder();
     }
@@ -125,6 +127,10 @@ impl GlucoseApp {
         }
         // Choisir finit la frappe : ce qui est écrit dans la page se garde, et rien ne s'y pose plus.
         self.commit_editing();
+        if choix == Choix::Lien {
+            let texte = self.ui.pages[rang].texte.clone();
+            self.ne_plus_attendre(&texte);
+        }
         let page = &mut self.ui.pages[rang];
         page.voulu = Some(choix);
         match (choix, &page.lue) {
@@ -140,7 +146,7 @@ impl GlucoseApp {
     }
 
     /// Ce qui manque part se chercher, une fois à la fois.
-    fn chercher_pour_la_page(&mut self, rang: usize, voulu: Voulu) {
+    pub(super) fn chercher_pour_la_page(&mut self, rang: usize, voulu: Voulu) {
         let page = &self.ui.pages[rang];
         let boite = (page.etat(&self.store))
             .and_then(|(_, noeuds)| boite_de(&self.store, &page.board, &noeuds));
@@ -183,21 +189,25 @@ impl GlucoseApp {
         }
         let Some(apercu) = moisson.page.clone() else {
             if !moisson.recus.is_empty() {
+                self.ne_plus_attendre(texte);
                 return false;
             }
             let raison = moisson.echec.as_deref().unwrap_or("rien n'est venu");
-            self.dire_le_depot(format!("Page introuvable ({raison}) : le lien reste"));
+            self.dire_l_image_qui_manque(rang, raison);
             return true;
         };
+        let manque = moisson.echec.clone();
         let recu = moisson.recus.first().cloned();
         let image = recu.and_then(|r| self.sceller_une_image(r, 0).ok());
+        self.relire_la_page_posee(rang);
         let page = &mut self.ui.pages[rang];
         page.lue = Some(Lue {
             apercu,
             image,
             toutes: Vec::new(),
         });
-        let voulu = (page.voulu).unwrap_or_else(|| retenu(&self.lancement.reglages));
+        let voulu =
+            (page.voulu).unwrap_or_else(|| page.d_origine(retenu(&self.lancement.reglages)));
         let voulu = Some(voulu).filter(|c| page.possible(*c));
         match voulu.unwrap_or(Choix::Page) {
             Choix::Toutes => {
@@ -209,7 +219,38 @@ impl GlucoseApp {
                 self.poser_le_choix(rang, choix);
             }
         }
+        match manque {
+            Some(raison) => self.dire_l_image_qui_manque(rang, &raison),
+            None => self.ne_plus_attendre(texte),
+        }
         true
+    }
+
+    /// **Rien n'est venu, ou pas l'image** : elle se redemandera (🐞 545). Cela se dit la première fois, et quand on y renonce.
+    fn dire_l_image_qui_manque(&mut self, rang: usize, raison: &str) {
+        match self.attendre_encore(rang) {
+            Some(1) => self.dire_le_depot(format!(
+                "Pas encore venue ({raison}) : Glucose la redemandera"
+            )),
+            Some(_) => {}
+            None => self.dire_le_depot(format!("Page introuvable ({raison}) : le lien reste")),
+        }
+    }
+
+    /// **Une page déjà posée revient, mieux lue** : ce qu'elle dit de son texte a pu changer (un compte de « j'aime »), et ce
+    /// texte est toujours le sien. C'est lui qu'elle remplace, comme elle remplace un lien.
+    fn relire_la_page_posee(&mut self, rang: usize) {
+        let page = &self.ui.pages[rang];
+        let photo = self.store.image(&page.board, &page.photo).is_some();
+        if page.lue.is_none() || photo {
+            return;
+        }
+        if let Some(poses) = self.texte_pose(&page.board, &page.texte) {
+            let page = &mut self.ui.pages[rang];
+            let seuls = page.mots.take().map(|m| m.seuls).unwrap_or_default();
+            page.mots = Some(Mots { poses, seuls });
+            page.lue = None;
+        }
     }
 
     /// Toutes les photos sont là. Il a pu changer d'avis pendant ce temps : elles restent à portée.
@@ -268,7 +309,7 @@ impl GlucoseApp {
         let ecrit = match choix {
             Choix::Page => page.legende(),
             Choix::Lien => Some(page.lien()),
-            Choix::Photo | Choix::Toutes => page.mots.as_ref().map(|m| m.poses.clone()),
+            Choix::Photo | Choix::Toutes => page.mots_ecrits(),
         };
         let proportion = self.proportion_de_l_ecran();
         self.store.begin_live_edit();

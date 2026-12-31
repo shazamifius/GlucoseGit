@@ -12,7 +12,7 @@ const COPIE: Reponse = Reponse::Choix(1);
 const REDEMANDER: Reponse = Reponse::Choix(2);
 pub(crate) const MINICARTE: Reponse = Reponse::Choix(3);
 const SORTIR: Reponse = Reponse::Choix(4);
-pub(super) const ESSAIS: Reponse = Reponse::Choix(9);
+pub(super) const ESSAIS: Reponse = Reponse::Choix(11);
 #[cfg(target_os = "linux")]
 pub(super) const CERTIFICATS: Reponse = Reponse::Choix(5);
 
@@ -23,7 +23,11 @@ impl GlucoseApp {
         self.ui.minicarte.presence = super::minicarte_reglage::presence_retenue(&dossier);
         self.poser_le_texte_nu(super::texte_nu_reglage::retenu(&dossier));
         self.poser_l_interface(super::interface_reglage::neuve_retenue(&dossier));
+        self.ui.essais = super::essais_reglage::retenus(&dossier);
         self.lancement.reglages = dossier;
+        if self.ui.essais.un_seul() {
+            self.appliquer_le_theme();
+        }
     }
 
     /// La fenêtre : une ligne d'état par réglage, un bouton pour chacun.
@@ -53,14 +57,9 @@ impl GlucoseApp {
         };
         let minicarte = self.pour_cent_de_la_minicarte();
         let presence = self.presence_de_la_minicarte();
-        let essais = match self.essais_allumes() {
-            0 => "aucun allumé".to_string(),
-            1 => "un allumé".to_string(),
-            n => format!("{n} allumés"),
-        };
         let mut choix = vec![
             ("Minicarte…".to_string(), MINICARTE),
-            ("Essais…".to_string(), ESSAIS),
+            (self.les_essais_en_bref(), ESSAIS),
             ("Version et mises à jour…".to_string(), MISES_A_JOUR),
             ("Copie de secours en .md…".to_string(), COPIE),
         ];
@@ -87,7 +86,7 @@ impl GlucoseApp {
         let question = Question {
             titre: "Réglages".into(),
             texte: format!(
-                "{gere}{version}.\nMinicarte : {minicarte} % de sa taille d'origine ; se montre : {presence}.\nEssais : {essais}.\n{maj}\n{copie}\n{reparer}{dessin}{certificats}{documents}"
+                "{gere}{version}.\nMinicarte : {minicarte} % de sa taille d'origine ; se montre : {presence}.\n{maj}\n{copie}\n{reparer}{dessin}{certificats}{documents}"
             ),
             choix,
             ..Default::default()
@@ -101,7 +100,7 @@ impl GlucoseApp {
             MISES_A_JOUR => self.montrer_les_mises_a_jour(None),
             COPIE => self.montrer_la_copie_md(None),
             MINICARTE => self.montrer_la_minicarte(None),
-            ESSAIS => self.montrer_les_essais(0),
+            ESSAIS => self.montrer_les_essais(None),
             SORTIR => self.sortir_tous_les_documents(),
             moteur @ (ESSAYER | GARDER | REVENIR) => self.changer_de_moteur(moteur),
             #[cfg(target_os = "linux")]

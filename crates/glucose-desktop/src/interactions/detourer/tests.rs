@@ -230,3 +230,34 @@ fn test_detourer_3_une_photo_a_demi_transparente_se_relit_droite() {
         .0;
     assert!(p[0] == 0 && (i32::from(p[3]) - 64).abs() <= 1, "{p:?}");
 }
+
+/// 🐞 546 : **un calcul mort rend la main**. Il a perdu son image, qui garde son fond, et cela se dit ; la suivante se fait ; et le
+/// geste d'après n'est pas bloqué.
+#[test]
+fn bug_546_un_calcul_mort_ne_bloque_pas_le_detourage() {
+    let mut app = app();
+    poser_une_photo_sur_blanc(&mut app, "i", "blanc.png");
+    poser_une_photo_sur_blanc(&mut app, "j", "blanc-2.png");
+    let (_, mort) = mpsc::channel();
+    app.attentes.detourage = Some(Detourage {
+        board: app.store.project.active_board_id.clone(),
+        maniere: Maniere::FondUni,
+        cibles: VecDeque::from([Cible {
+            id: "j".into(),
+            src: "blanc-2.png".into(),
+        }]),
+        fil: Some(mort),
+        faits: Vec::new(),
+        trop_grandes: 0,
+        perdues: 0,
+    });
+    jusqu_a_la_pose(&mut app);
+    assert_eq!(src_de(&app, "i"), "blanc.png");
+    assert!(src_de(&app, "j").starts_with("detouree:"), "la suivante");
+    let dit = app.ui.toast_message().expect("il le dit");
+    assert!(dit.contains("garde son fond"), "{dit}");
+    app.store.set_selected_image_ids(vec!["i".to_string()]);
+    app.executer(Commande::RetirerLeFondUni);
+    jusqu_a_la_pose(&mut app);
+    assert!(src_de(&app, "i").starts_with("detouree:"));
+}
