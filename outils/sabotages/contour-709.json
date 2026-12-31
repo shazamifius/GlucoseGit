@@ -518,5 +518,45 @@
    "--",
    "contour_709"
   ]
+ },
+ {
+  "nom": "708 — éteindre le halo efface une forme inconnue",
+  "fichier": "crates/glucose-core/src/types/contour.rs",
+  "avant": "*self.reserve_mut() = self.reserve().avec(HALO, (!allume).then_some(ETEINT));",
+  "apres": "let c = self.contour_choisi();\n        self.poser_le_contour(c);\n        *self.reserve_mut() = self.reserve().avec(HALO, (!allume).then_some(ETEINT));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "contour_708"
+  ]
+ },
+ {
+  "nom": "708 — une forme inconnue ne compte pas pour un choix",
+  "fichier": "crates/glucose-core/src/types/contour.rs",
+  "avant": "choisi: self.reserve().valeur(CONTOUR).is_some(),",
+  "apres": "choisi: self.contour_choisi().is_some(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "contour_708"
+  ]
  }
 ]

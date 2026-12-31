@@ -156,6 +156,26 @@ fn contour_709_le_contour_et_le_halo_se_fondent() {
     }
 }
 
+/// **Une forme que l'un ne connaît pas survit à ses gestes** : Alice, à jour, la pose ; Bob, qui ne la connaît pas, corrige le texte
+/// ou éteint le halo au même moment.
+#[test]
+fn contour_708_une_forme_inconnue_survit_au_partage() {
+    let depart = Annotation::text("t", 0.0, 0.0, "Bonjour");
+    let demain = champ("contour", 0, "une-forme-de-demain");
+    let alice = change(&depart, |a| {
+        *a.reserve_mut() = Reserve::de(vec![demain.clone()]);
+    });
+    let recrit = change(&depart, |a| ecrire(a, "Bonsoir"));
+    let eteint = change(&depart, |a| a.poser_le_halo(false));
+    for bob in [&recrit, &eteint] {
+        for (premier, second) in [(&alice, bob), (bob, &alice)] {
+            let (fondu, pris) = Annotation::fondre(premier, &depart, second);
+            assert!(fondu.reserve().champs().contains(&demain));
+            assert!(pris.is_empty(), "personne n'a rien perdu : {pris:?}");
+        }
+    }
+}
+
 /// La hauteur d'un texte et le bout d'une flèche accrochée, chaque machine les mesure : ils ne font rien partir.
 #[test]
 fn reserve_1_ce_que_chaque_machine_mesure_n_est_pas_sa_place() {
