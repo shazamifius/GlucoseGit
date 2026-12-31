@@ -32,7 +32,7 @@ fn tous(app: &mut GlucoseApp) -> Vec<Ouvert> {
 #[test]
 fn retour_249_le_plus_recent_d_abord_un_a_la_fois() {
     type Ouvrir = fn(&mut GlucoseApp);
-    let ouvrir: [(Ouvert, Ouvrir); 8] = [
+    let ouvrir: [(Ouvert, Ouvrir); 9] = [
         (Ouvert::Niveau(1), entrer),
         (Ouvert::Tiroir(TabId::Pomodoro), |a| {
             a.dock_manager.toggle_tab(TabId::Pomodoro);
@@ -40,6 +40,7 @@ fn retour_249_le_plus_recent_d_abord_un_a_la_fois() {
         (Ouvert::Tiroir(TabId::Organize), |a| {
             a.dock_manager.toggle_tab(TabId::Organize);
         }),
+        (Ouvert::Mot, |a| a.allumer_le_mot("mer")),
         (Ouvert::Rail, |a| a.ui.rail.ouvert = true),
         (Ouvert::Outil, |a| a.ui.active_tool = ActiveTool::Text),
         (Ouvert::Frise, GlucoseApp::basculer_la_frise),

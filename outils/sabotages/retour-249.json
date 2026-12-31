@@ -398,5 +398,35 @@
    "--",
    "retour_249"
   ]
+ },
+ {
+  "nom": "249 — un mot allumé ne retient pas le retour : il quitte Glucose",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "            (Ouvert::Mot, ui.allumage.is_some()),\n",
+  "apres": "            (Ouvert::Mot, false),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — le retour n'éteint pas le mot",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "            Ouvert::Mot => _ = self.eteindre_le_mot(),\n",
+  "apres": "            Ouvert::Mot => {}\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
  }
 ]

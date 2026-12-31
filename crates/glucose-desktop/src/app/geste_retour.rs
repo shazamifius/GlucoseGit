@@ -25,6 +25,8 @@ pub(crate) enum Ouvert {
     Tiroir(TabId),
     /// Ce qui est choisi : sa barre est à l'écran.
     Choix,
+    /// Un mot allumé : le retour éteint, comme `Échap` ; sans lui, il quittait Glucose.
+    Mot,
     Rail,
     Liens,
     /// L'outil en main, ou ce qui attend qu'on le pose.
@@ -99,6 +101,7 @@ impl GlucoseApp {
         ];
         let dessus = [
             (Ouvert::Choix, self.store.compte_de_la_selection() > 0),
+            (Ouvert::Mot, ui.allumage.is_some()),
             (Ouvert::Rail, ui.rail.ouvert),
             (Ouvert::Liens, self.store.fenetre_des_liens().is_some()),
             (
@@ -148,6 +151,7 @@ impl GlucoseApp {
             Ouvert::Tiroir(TabId::Temps) => self.basculer_la_machine(),
             Ouvert::Tiroir(t) => self.dock_manager.dismiss_tab(t),
             Ouvert::Choix => self.store.clear_selection(),
+            Ouvert::Mot => _ = self.eteindre_le_mot(),
             Ouvert::Rail => self.ui.rail.ouvert = false,
             Ouvert::Liens => _ = self.fermer_la_fenetre_des_liens(),
             Ouvert::Outil => _ = self.renoncer_a_poser() || self.lacher_l_outil(),
