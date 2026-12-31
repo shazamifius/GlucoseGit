@@ -47,7 +47,7 @@ fn a_l_ecran(s: &Store) -> (String, Vec<(String, f64)>) {
     let notes = &s.project.boards[0].annotations;
     let t = notes.iter().find(|a| a.id() == "t").expect("il est là");
     let a_cote = notes.iter().filter(|a| a.id().starts_with("cote-"));
-    let a_cote = a_cote.map(|a| (a.own_text().unwrap(), a.bounds().x - t.bounds().x));
+    let a_cote = a_cote.map(|a| (a.own_text().unwrap(), a.bounds().left - t.bounds().left));
     (t.own_text().unwrap(), a_cote.collect())
 }
 
