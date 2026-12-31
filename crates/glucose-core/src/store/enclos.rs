@@ -150,6 +150,9 @@ impl Store {
         store.revoir(masque::projet(&self.project, vrai, &noms, chez));
         let chez = noms.vu(chez)?.clone();
         let avant = store.project.clone();
+        for donne in self.noms_de_la_marque(&acces.marque) {
+            store.retenir_l_id(&donne);
+        }
         store.selected_image_ids = noms.vus(&self.selected_image_ids).collect();
         store.selected_annotation_ids = noms.vus(&self.selected_annotation_ids).collect();
         store.hauteurs_montrees = (self.hauteurs_montrees.iter())

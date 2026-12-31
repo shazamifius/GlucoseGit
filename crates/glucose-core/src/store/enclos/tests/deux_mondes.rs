@@ -158,14 +158,15 @@ fn enclos_1_deux_mondes_se_lisent_pareil() {
         let autour = dehors(&plein);
         for pas in 0..14 {
             let g = Geste::tirer(&mut h);
-            let avant = plein.project.clone();
+            let (avant, seul_avant) = (plein.project.clone(), seul.clone());
             let (a, b) = (appeler(&mut plein, &g), appeler(&mut seul, &g));
             if a.1 == Err(Refus::PasDePlace) && b.1.is_ok() {
                 assert_eq!(
                     plein.project, avant,
                     "{graine}.{pas} {g:?} : rien ne s'est fait"
                 );
-                assert!(seul.undo(), "l'autre monde l'a fait, on l'y défait");
+                // L'autre monde l'a fait. Le défaire ne suffit pas : son histoire garderait un nom que celui-ci n'a pas donné (549).
+                seul = seul_avant;
                 sans_place += 1;
                 continue;
             }

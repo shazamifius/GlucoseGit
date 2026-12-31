@@ -99,9 +99,10 @@ impl Store {
         (avant, apres): (&Noeuds, &Noeuds),
     ) -> Ecart {
         let mut e = Ecart::default();
+        let donnes = self.noms_de_la_marque(marque);
         for id in noms_de(apres) {
             if noms.vrai(id).is_none() {
-                let vrai = noms.nommer(id, marque, |v| self.id_exists(v));
+                let vrai = noms.nommer(id, marque, |v| self.id_exists(v) || donnes.contains(v));
                 self.retenir_l_id(&vrai);
                 e.neufs.insert(vrai);
             }

@@ -154,3 +154,25 @@ fn test_206_l_ouverture_mesure_chaque_texte_une_seule_fois() {
     assert_eq!(mesures(&app), 0, "la première copie de secours");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// 🐞 549 : **rouvert, un document ne redonne pas le nom d'un bloc retiré.** Le fichier ne porte plus le bloc, son histoire si.
+#[test]
+fn noms_549_un_nom_retire_ne_revient_pas_a_la_reouverture() {
+    let d = dossier("adopter-549");
+    let chemin = d.join("noms.glucose");
+    let mut app = application(&d);
+    app.save_to(chemin.clone());
+    let tableau = app.store.project.active_board_id.clone();
+    let id = app.store.generate_id("text");
+    let note = glucose_core::types::Annotation::text(&id, 0.0, 0.0, "ancien");
+    app.store.add_annotation(&tableau, note);
+    app.save_to(chemin.clone());
+    app.store.remove_annotations(&tableau, &[&id]);
+    app.save_to(chemin.clone());
+    drop(app);
+    let mut rouvert = application(&d);
+    let (dit, alerte) = rouvert.ouvrir_et_dire(chemin);
+    assert!(!alerte, "{dit}");
+    assert!(!rouvert.store.id_exists(&id), "il est retiré du fichier");
+    assert_ne!(rouvert.store.generate_id("text"), id);
+}

@@ -110,6 +110,16 @@ impl Store {
         }
     }
 
+    /// **Le compteur passe au-delà de tout nom que l'histoire connaît** (🐞 549) : un numéro retiré avant l'enregistrement ne se
+    /// redonne pas à la réouverture. À appeler quand l'histoire vient d'être relue.
+    pub fn retenir_les_noms_donnes(&mut self) {
+        let mut plus_grand = self.next_id;
+        self.journal.chaque_nom_donne(|id| {
+            plus_grand = plus_grand.max(numeric_suffix(id).unwrap_or(0));
+        });
+        self.next_id = plus_grand;
+    }
+
     /// **Partager sous cette marque** (ID-2) : quelques lettres et chiffres, au moins une lettre — le
     /// dernier morceau d'un identifiant reste son numéro, et ID-1 le relit après un chargement.
     #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]

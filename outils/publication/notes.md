@@ -31,6 +31,7 @@
 * **Votre dernier geste part avant la fermeture** : Glucose laisse deux secondes au plus au canevas partagé pour le recevoir.
 * **Une coupure du réseau ne fait plus revenir un ancien geste.** Un geste perdu en route repartait tel qu'il était : supprimer un bloc, faire `Ctrl+Z`, et il disparaissait quand même, chez tous. Un bloc écrit dans un onglet qu'un autre supprimait puis rendait pouvait aussi se perdre.
 * **Un bloc rangé pendant votre absence n'existe plus en double.** Vous le rangiez dans un dossier, un autre le changeait au même moment : au retour, il était aux deux endroits. Il est maintenant là où vous l'avez rangé, avec ce que l'autre a changé.
+* **`Ctrl+Z` rend un texte supprimé, même si une IA a écrit depuis.** À plusieurs, son nouveau texte pouvait reprendre le nom de l'ancien, et l'ancien ne revenait plus.
 * **Partager un second canevas n'efface plus le premier partage** : Glucose refuse, et le dit.
 
 **Les gestes**

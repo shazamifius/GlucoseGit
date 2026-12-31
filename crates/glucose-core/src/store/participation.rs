@@ -517,6 +517,10 @@ mod minimisee_tests;
 mod ranger_tests;
 
 #[cfg(test)]
+#[path = "participation_noms_donnes_tests.rs"]
+mod noms_donnes_tests;
+
+#[cfg(test)]
 #[path = "participation_singe_tests.rs"]
 mod singe_tests;
 

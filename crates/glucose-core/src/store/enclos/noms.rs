@@ -4,6 +4,7 @@
 //! pris » dirait qu'il existe. Il prend donc dans le vrai document le nom qu'elle a choisi derrière la
 //! marque de son accès (`k7:rapport`), et elle lit `rapport`.
 
+use crate::store::Store;
 use crate::types::{Annotation, Board, Id};
 use std::collections::{HashMap, HashSet};
 
@@ -24,6 +25,20 @@ fn sans_marque<'a>(id: &'a str, marque: &str) -> Option<&'a str> {
             .strip_prefix('.')
             .is_some_and(|n| n.parse::<u32>().is_ok());
     marquee.then_some(reste)
+}
+
+impl Store {
+    /// **Les noms que cet accès a déjà donnés**, ceux de ses nœuds retirés compris : aucun ne se redonne (🐞 549). Les siens
+    /// seulement : le compte des autres lui dirait qu'ils existent.
+    pub(super) fn noms_de_la_marque(&self, marque: &str) -> HashSet<Id> {
+        let mut noms = HashSet::new();
+        self.journal.chaque_nom_donne(|id| {
+            if sans_marque(id, marque).is_some() {
+                noms.insert(id.to_string());
+            }
+        });
+        noms
+    }
 }
 
 /// Les nœuds de ce tableau, photos d'abord, dans l'ordre du dessin.

@@ -223,6 +223,19 @@ pub fn suivre_l_ecriture(
 }
 
 impl super::Journal {
+    /// **Chaque nom que ce document a donné**, celui d'un nœud retiré compris (🐞 549) : l'histoire garde ses mains, et les
+    /// gestes qu'elle n'a pas encore pris le disent aussi. Un même nom peut venir plusieurs fois.
+    pub(in crate::store) fn chaque_nom_donne(&self, mut voir: impl FnMut(&str)) {
+        for id in self.provenances.values().flat_map(HashMap::keys) {
+            voir(id);
+        }
+        for e in &self.ecrits {
+            for t in e.transaction.noeuds_touches() {
+                voir(&t.id);
+            }
+        }
+    }
+
     /// **La main qui a écrit ces mots-là dans ce nœud** : parmi les gestes que l'histoire n'a pas encore pris, puis dans ce
     /// qu'elle a pris. `None` : rien ne le dit, ou c'est l'humain d'ici.
     pub fn qui_a_ecrit(&self, tableau: &str, id: &str, mots: &str) -> Option<Main> {

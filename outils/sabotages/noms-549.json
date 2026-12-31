@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "NOMS DONNÉS 549 — le petit document d'une IA repart du plus grand nom encore là",
+  "fichier": "crates/glucose-core/src/store/enclos.rs",
+  "avant": "            store.retenir_l_id(&donne);\n",
+  "apres": "            let _ = donne;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noms_549"
+  ]
+ },
+ {
+  "nom": "NOMS DONNÉS 549 — un nom qu'elle choisit reprend celui d'un nœud retiré",
+  "fichier": "crates/glucose-core/src/store/enclos/rejouer.rs",
+  "avant": " || donnes.contains(v))",
+  "apres": ")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noms_549"
+  ]
+ },
+ {
+  "nom": "NOMS DONNÉS 549 — les gestes que le disque n'a pas pris s'oublient",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "        for e in &self.ecrits {\n            for t in e.transaction.noeuds_touches() {\n                voir",
+  "apres": "        for e in self.ecrits.iter().take(0) {\n            for t in e.transaction.noeuds_touches() {\n                voir",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noms_549"
+  ]
+ },
+ {
+  "nom": "NOMS DONNÉS 549 — ce que l'histoire a pris s'oublie",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "        for id in self.provenances.values().flat_map(HashMap::keys) {",
+  "apres": "        for id in self.provenances.values().take(0).flat_map(HashMap::keys) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noms_549"
+  ]
+ },
+ {
+  "nom": "NOMS DONNÉS 549 — le compteur ne relit pas l'histoire",
+  "fichier": "crates/glucose-core/src/store/ids.rs",
+  "avant": "        self.next_id = plus_grand;\n",
+  "apres": "        let _ = plus_grand;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "noms_549"
+  ]
+ },
+ {
+  "nom": "NOMS DONNÉS 549 — la réouverture ne le demande pas",
+  "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+  "avant": "        self.store.retenir_les_noms_donnes();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "noms_549"
+  ]
+ }
+]
