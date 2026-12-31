@@ -4,6 +4,7 @@
 # veulent rien dire : la carte graphique est imitée. Glucose est déjà installé ; ses données s'effacent.
 # Avec `MEMOIRE=1` seulement : lire `smaps_rollup` gèle les images de Glucose pendant qu'on les compte (fiche 607). Sans, il reste
 # les durées, les captures, et la mémoire libre du téléphone.
+# `DERRIERE=30` : quitte Glucose trente secondes et y revient, deux fois (574).
 # `VISE="x y"` : la photo où l'on entre, une fois tout cadré (regarder `entrer.png` : un vide ne mesure rien).
 #   bash outils/android/mesure_photos.sh <document.glucose> <dossier des sorties>
 set -u
@@ -39,6 +40,16 @@ fini() {
 cadrer() { palette "Tout%scadrer"; sleep 1; fini; }
 # Choisie d'un toucher, puis cadrée (`F`).
 entrer() { sh_ input tap ${VISE:-540 1100}; sleep 1; sh_ input keyevent 34; sleep 1; fini; }
+image() { T adb exec-out screencap 2>/dev/null | tail -c +1500000 | md5sum; }
+derriere() { avant=$(image); sh_ input keyevent 3; sleep "${DERRIERE:-30}"; }
+# Le temps du lancement jusqu'à l'image quittée, au bit près : une capture prend un quart de seconde environ, c'est la finesse.
+retour() {
+  local t; t=$(date +%s%N); sh_ am start -n $A/.MainActivity > /dev/null
+  while [ "$(image)" != "$avant" ]; do [ $((($(date +%s%N) - t) / 1000000)) -lt 30000 ] || { printf 'jamais la même image en 30 s : '; return; }; done
+  printf '%s ms : ' $((($(date +%s%N) - t) / 1000000))
+}
 echo "document : $(($(stat -c %s "$doc") / 1000000)) Mo ; téléphone : $(sh_ "awk '/^MemTotal/{print int(\$2/1024)}' /proc/meminfo") Mo"
 temps ouvrir ouvrir; temps cadrer cadrer; temps entrer entrer; temps revenir cadrer
+# Quitter Glucose et y revenir, sur une photo puis sur le tableau entier (574) : son poids derrière, et le retour net.
+[ -n "${DERRIERE:-}" ] && { temps derriere derriere; temps retour retour; temps entrer2 entrer; temps derriere2 derriere; temps retour2 retour; }
 sh_ "logcat -d | grep -iE 'lowmemorykiller' | tail -3" | cut -c1-160
