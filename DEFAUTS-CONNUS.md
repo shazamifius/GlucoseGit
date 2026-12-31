@@ -12,7 +12,8 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
   un outil de synchronisation (Syncthing, Nextcloud…) pose sa version par-dessus le fichier ouvert, ou quelqu'un
   l'efface. Glucose le voit au geste suivant, affiche « pas enregistré », et propose de garder votre version ailleurs.
   S'il est arrêté net avant (un plantage, une coupure de courant, l'ordinateur qu'on éteint), ce que vous aviez écrit
-  n'est plus nulle part. Mis à la corbeille, le fichier vit encore, et Glucose ne dit rien : la vider le perd.
+  n'est plus nulle part. Mis à la corbeille, le fichier vit encore : Glucose le dit et propose de le remettre à sa place.
+  Vider la corbeille avant le perd.
   *En attendant* : dès que Glucose l'affiche, enregistrez sous un autre nom. Et fermez le document sur un appareil
   avant de l'ouvrir sur l'autre.
 - **Disque plein, ce que vous écrivez peut n'être gardé qu'en mémoire.** Glucose affiche « pas enregistré » et
