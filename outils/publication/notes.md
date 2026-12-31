@@ -2,7 +2,12 @@
 
 **Quel fichier prendre ?** Windows : `setup.exe`. Mac : `mac.zip`. Android : `android.apk`. Linux : `AppImage` partout, ou `.deb` pour Debian et Ubuntu, `.rpm` pour Fedora. Les autres, dont les `.sig`, servent à Glucose lui-même : ne les téléchargez pas.
 
-**Ce qui change depuis la 2.0.4-beta.54** — Glucose tient ce qu'il promet : ce qu'il dit effacé l'est, ce que vous coupez, collez ou restaurez revient entier, et une conversation avec l'IA reste dans son document.
+**Ce qui change depuis la 2.0.4-beta.54** — aucun mot ne se perd, et Glucose tient ce qu'il promet : ce qu'il dit effacé l'est, ce que vous coupez, collez ou restaurez revient entier, et une conversation avec l'IA reste dans son document.
+
+**Aucun mot ne se perd**
+
+* **Ce que vous écrivez n'attend plus vos photos.** Au téléphone, un mot tapé pendant que de grosses photos se rangeaient se perdait si Android fermait Glucose. Il n'attend plus que la photo en train de s'écrire. Une photo pas encore entrée revient d'elle-même si son fichier est toujours là ; sinon, son bloc le dit.
+* **Deux personnes récrivent le même texte sans se voir : les deux versions restent.** Celle de qui revenait sans réseau recouvrait l'autre, même plus récente, sans un mot. L'une garde la place, l'autre se pose à côté, et Glucose le dit à tous. `Ctrl+Z` retire la copie.
 
 **Ce que Glucose promet**
 
