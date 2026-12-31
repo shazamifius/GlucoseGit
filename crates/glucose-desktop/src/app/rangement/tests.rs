@@ -245,7 +245,7 @@ fn test_preset_1_par_slot_preset_range_chaque_zone() {
     );
     let toast = app.ui.current_toast.as_ref().expect("un compte-rendu");
     assert!(
-        toast.message.starts_with("Par mood board"),
+        toast.message.starts_with("Par planche d'images"),
         "{}",
         toast.message
     );
@@ -370,7 +370,7 @@ fn test_59_ordonner_range_des_membranes_et_le_dit() {
         .expect("il le dit")
         .message
         .clone();
-    assert!(toast.contains("membrane(s) rangée(s)"), "{toast}");
+    assert!(toast.contains("membranes rangées"), "{toast}");
     assert_ne!(gauche(&app, "m2"), 900.0, "m2 a bougé");
     assert_eq!(
         gauche(&app, "t") - gauche(&app, "m2"),

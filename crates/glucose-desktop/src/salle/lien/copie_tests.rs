@@ -299,7 +299,7 @@ fn copie_570_elle_ne_survit_ni_a_sa_salle_ni_a_son_document() {
 #[test]
 fn copie_570_seul_un_refus_la_jette() {
     let dit =
-        |r: &str| super::super::mots::dit_refuse(&format!("le relais refuse l'ouverture : {r}"));
+        |r: &str| super::super::mots::dit_refuse(&format!("le serveur refuse l'ouverture : {r}"));
     assert!(dit("HTTP/1.1 403 Forbidden") && dit("403"));
     assert!(!dit("HTTP/1.1 503 dans 403 s") && !dit("HTTP/1.1 410 Gone"));
     assert!(!super::super::mots::dit_refuse("connexion : 403"));

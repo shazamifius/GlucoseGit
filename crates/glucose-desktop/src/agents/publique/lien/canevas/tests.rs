@@ -34,7 +34,7 @@ impl Canal for Fermee {
             return Ok(Some(m));
         }
         self.lu = true;
-        Err("le relais a fermé la connexion".into())
+        Err("le serveur a fermé la connexion".into())
     }
 
     fn ferme_par(&self) -> Option<u16> {

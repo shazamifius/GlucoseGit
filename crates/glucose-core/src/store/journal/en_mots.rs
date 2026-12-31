@@ -39,7 +39,7 @@ fn la_case<T>(
 ) -> String {
     match slot.after.as_deref().or(slot.before.as_deref()).map(nommer) {
         Some((sorte, id)) => format!("{} {sorte} « {id} »", verbe(slot, mots)),
-        None => format!("{} un élément", verbe(slot, mots)),
+        None => format!("{} un bloc", verbe(slot, mots)),
     }
 }
 
@@ -106,7 +106,7 @@ pub(super) fn une_edition(edit: &Edit) -> String {
         // Une case et un storyboard : leurs mots ne se lisent pas ici, ils sont toujours « changés ».
         Edit::Panel { slot, .. } => la_case(slot, |c| ("la case", c.id.clone()), None),
         Edit::Storyboard { slot, .. } => la_case(slot, |s| ("le storyboard", s.id.clone()), None),
-        Edit::Translation { .. } => "déplace des nœuds".to_string(),
+        Edit::Translation { .. } => "déplace des blocs".to_string(),
         Edit::Zones { .. } => "pose les zones d'un gabarit".to_string(),
         Edit::BoardName { .. } => "renomme un tableau".to_string(),
         Edit::Board { .. } => "pose ou retire un tableau".to_string(),

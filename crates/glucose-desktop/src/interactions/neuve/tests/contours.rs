@@ -136,7 +136,7 @@ fn neuve_708_le_premier_contour_partage_se_demande() {
         assert!(app.entourer_la_selection(carre));
         let (question, suite) = app.ui.question.as_ref().expect("la question");
         assert_eq!(*suite, Suite::PremierContour(carre));
-        assert!(question.texte.contains("n'ouvriront plus ce canevas"));
+        assert!(question.texte.contains("n'ouvriront plus ce document"));
         assert_eq!(
             le_tour(&app).contour,
             Contour::Rond,

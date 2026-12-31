@@ -50,7 +50,7 @@ fn fusion_132_le_perdant_apprend_le_noeud_le_champ_et_qui() {
     assert_eq!(
         phrase,
         "« Bob » a remplacé la couleur et la taille du texte « Les courses de la semaine proc… » : \
-         changé en même temps ici. L'ancienne valeur reste dans la Time Machine (Ctrl+H)."
+         changé en même temps ici. La version d'ici reste dans la Time Machine (Ctrl+H)."
     );
 }
 
@@ -80,10 +80,10 @@ fn fusion_132_au_dela_de_trois_les_autres_se_comptent() {
         .collect();
     c.push(croise(vec!["text"], false));
     let phrase = ce_qui_n_a_pas_tenu(&c, &p, 0, &clavier()).expect("une phrase");
-    assert!(phrase.contains("(et 3 autre(s))"), "{phrase}");
+    assert!(phrase.contains("(et 3 autres)"), "{phrase}");
     assert!(phrase.contains("du post-it « a »"), "{phrase}");
     let retire = ce_qui_n_a_pas_tenu(&c[4..5], &p, 0, &clavier()).expect("une phrase");
-    assert!(retire.contains("d'un nœud, retiré depuis"), "{retire}");
+    assert!(retire.contains("de ce qui a été retiré depuis"), "{retire}");
 }
 
 /// **MOTS-410** : un nœud revenu se nomme, plusieurs se comptent, un même nœud revenu deux fois compte pour un.
@@ -107,7 +107,7 @@ fn mots_410_ce_qui_est_revenu_se_nomme_ou_se_compte() {
         "« Bob » a supprimé la membrane sans avoir vu tes derniers mots : elle est revenue, avec eux."
     );
     let deux = dit(&[de("a", "Bob"), de("b", "Bob"), de("t", "Léa")]);
-    assert!(deux.starts_with("« Bob » a supprimé 2 nœuds"), "{deux}");
+    assert!(deux.starts_with("« Bob » a supprimé 2 blocs"), "{deux}");
     assert!(deux.contains("\n« Léa » a supprimé le texte"), "{deux}");
 }
 
@@ -130,7 +130,7 @@ fn onglet_412_supprime_il_se_nomme_et_dit_ou_sont_les_mots() {
     );
     assert_eq!(
         dit.unwrap(),
-        "« Bob » a supprimé l'onglet « idées », où tu écrivais. Tes mots sont dans la Time Machine (Ctrl+H).\n\
+        "« Bob » a supprimé le tableau « idées », où tu écrivais. Tes mots sont dans la Time Machine (Ctrl+H).\n\
          « Bob » a supprimé le dossier « plus loin », où tu écrivais. Tes mots sont dans la Time Machine (Ctrl+H)."
     );
 }

@@ -46,9 +46,9 @@ pub(super) fn compte_rendu(poses: usize, rates: usize) -> String {
         (0, 0) => String::new(),
         (0, 1) => "Le fichier n'a pas pu être posé".to_string(),
         (0, n) => format!("Aucun des {n} fichiers n'a pu être posé"),
-        (p, 0) => format!("{p} élément{pluriel} posé{pluriel}"),
+        (p, 0) => format!("{p} bloc{pluriel} posé{pluriel}"),
         (p, n) => format!(
-            "{p} élément{pluriel} posé{pluriel}, {n} illisible{}",
+            "{p} bloc{pluriel} posé{pluriel}, {n} illisible{}",
             if n > 1 { "s" } else { "" }
         ),
     }

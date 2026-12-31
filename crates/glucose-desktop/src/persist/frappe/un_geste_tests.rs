@@ -178,9 +178,20 @@ fn tue_pendant_un_instantane_retenu_chaque_lettre_revient() {
     let chemin = d.join("note.glucose");
     let (mut app, _) = taper_une_note(&d, 3);
     app.commit_editing();
-    noter(&mut app, "autre", "titre");
-    image_apres_le_scribe(&mut app);
-    app.start_text_edit("autre".into(), "titre".into());
+    // Des gestes jusqu'à ce que l'instantané soit dû : l'image d'après le poserait, la saisie s'ouvre avant elle.
+    let mut autre = String::new();
+    for n in 0.. {
+        autre = format!("autre-{n}");
+        noter(&mut app, &autre, "titre");
+        image_apres_le_scribe(&mut app);
+        let ecriture = app.disque.ecriture.as_ref().expect("écrit");
+        ecriture.synchroniser().expect("le scribe répond");
+        let (_, depuis, taille) = depuis_l_instantane(&chemin);
+        if depuis >= taille {
+            break;
+        }
+    }
+    app.start_text_edit(autre.clone(), "titre".into());
     for i in 1..=60 {
         app.apply_text_command(Command::Insert(format!("\nligne {i}")), false);
         image_apres_le_scribe(&mut app);

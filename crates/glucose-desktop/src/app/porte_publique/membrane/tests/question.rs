@@ -370,7 +370,7 @@ fn acces_560_sa_reponse_a_un_acces_d_avant_se_garde() {
         .is_some_and(|ou| ou.nommes().len() == 1 && ou.couvre(document.as_deref())));
     assert!(garde.portee().ecrire);
     let dit = tout.appeler("glucose_lire", &Json::objet([]));
-    assert!(dit.contains("Canvas Principal"), "tout le document : {dit}");
+    assert!(dit.contains("Tableau 1"), "tout le document : {dit}");
 
     let mut une = poser();
     repondre(&mut une.app, OU);
@@ -381,7 +381,7 @@ fn acces_560_sa_reponse_a_un_acces_d_avant_se_garde() {
     assert!(matches!(garde.droits, Droits::Membrane(_)), "{garde:?}");
     let dit = une.appeler("glucose_lire", &Json::objet([]));
     assert!(
-        dit.contains("musique") && !dit.contains("Canvas Principal"),
+        dit.contains("musique") && !dit.contains("Tableau 1"),
         "sa membrane : {dit}"
     );
     assert!(!dit.contains(enclos::SECRET), "{dit}");

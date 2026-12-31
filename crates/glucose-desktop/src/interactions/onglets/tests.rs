@@ -212,7 +212,19 @@ fn test_un_dossier_n_ajoute_pas_d_onglet() {
         .create_folder(&a, CanvasFolder::new("f", "Dossier", ""));
     assert_eq!(noms(&app), ["A", "B", "C"]);
     app.ajouter_un_onglet();
-    assert_eq!(noms(&app), ["A", "B", "C", "Board 4"]);
+    assert_eq!(noms(&app), ["A", "B", "C", "Tableau 4"]);
+    // Un nom déjà pris ne se donne pas deux fois.
+    app.store.try_remove_board(&a).expect("retiré");
+    app.ajouter_un_onglet();
+    assert_eq!(noms(&app), ["B", "C", "Tableau 4", "Tableau 5"]);
+}
+
+/// **Un document neuf parle comme le reste** : son premier tableau s'appelle « Tableau 1 », le suivant « Tableau 2 ».
+#[test]
+fn mots_725_le_premier_tableau_s_appelle_tableau_1() {
+    let mut app = GlucoseApp::new();
+    app.ajouter_un_onglet();
+    assert_eq!(noms(&app), ["Tableau 1", "Tableau 2"]);
 }
 
 /// **🐞 190, par la souris** : quarante onglets ne tiennent pas dans la fenêtre ; un clic sur

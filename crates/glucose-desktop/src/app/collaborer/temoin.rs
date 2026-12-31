@@ -66,8 +66,8 @@ impl GlucoseApp {
     fn dire_s_il_est_parti(&mut self, temoin: Option<Synchro>) {
         if temoin == Some(Synchro::Parti) {
             self.ui.current_toast = Some(Toast::a_remettre(format!(
-                "« {} » n'est plus à sa place : il a été déplacé, ou mis à la corbeille. Glucose l'écrit là où il est \
-                 maintenant ; si la corbeille se vide, tout est perdu.",
+                "« {} » n'est plus à sa place : déplacé, ou à la corbeille. Glucose l'écrit là où il est ; si la \
+                 corbeille se vide, tout est perdu.",
                 self.document_label()
             )));
         } else if self.ui.synchro == Some(Synchro::Parti) {

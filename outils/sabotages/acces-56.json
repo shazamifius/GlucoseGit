@@ -401,7 +401,7 @@
  {
   "nom": "Une porte illisible se dit vide",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
-  "avant": "            format!(\"On ne sait pas qui a ta porte : {e}.\")",
+  "avant": "            format!(\"On ne sait pas qui a un accès : {e}.\")",
   "apres": "            drop(e);\n            String::new()",
   "cmd": [
    "bash",

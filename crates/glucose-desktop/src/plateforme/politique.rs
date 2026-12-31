@@ -74,8 +74,8 @@ impl Sortie {
         match self {
             Self::MisesAJour => "les mises à jour",
             Self::Journal => "le journal technique",
-            Self::Partage => "le canevas partagé",
-            Self::IaDuNuage => "les IA du nuage",
+            Self::Partage => "le document partagé",
+            Self::IaDuNuage => "les IA en ligne",
             Self::IaDeGoogle => "l'IA de Google",
             Self::IaDuPoste => "les IA de ce poste",
             Self::ImagesDuWeb => "les images du web",

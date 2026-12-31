@@ -55,7 +55,7 @@ fn phrase(combien: Option<usize>) -> String {
         Some(0) => "Tu reviens : aucun geste à reprendre".into(),
         Some(1) => "Tu reviens : un geste à reprendre".into(),
         Some(n) => format!("Tu reviens : {} gestes à reprendre", en_milliers(n)),
-        None => "Tu reviens dans le canevas partagé".into(),
+        None => "Tu reviens dans le document partagé".into(),
     };
     format!("{debut}. Ne ferme pas Glucose.")
 }

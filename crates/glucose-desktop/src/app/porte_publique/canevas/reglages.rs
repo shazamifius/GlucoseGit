@@ -483,7 +483,7 @@ fn avec(ia: &Ia, tableau: &str, membrane: &str, ecrire: bool) -> Vec<Permis> {
 
 fn pas_note(ecrit: Result<(), String>) -> String {
     ecrit.err().map_or_else(String::new, |e| {
-        format!(" Le disque ne l'a pas noté ({e}) : garde Glucose ouvert jusqu'à ce que ce canevas soit relié.")
+        format!(" Le disque ne l'a pas noté ({e}) : garde Glucose ouvert jusqu'à ce que ce document soit relié.")
     })
 }
 

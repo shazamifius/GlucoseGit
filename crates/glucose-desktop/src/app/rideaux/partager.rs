@@ -21,9 +21,9 @@ const GARDE: &str = "Ce que les autres auront reçu, ils pourront le garder, mê
 fn ce_qui_partira(ouvert: Ouverture, elements: usize) -> String {
     let part = match (ouvert, elements) {
         (Ouverture::Montre, _) | (_, 0) => String::new(),
-        (_, 1) => "Si tu l'ouvres, l'élément qu'il contient part chez les autres. ".into(),
+        (_, 1) => "Si tu l'ouvres, le bloc qu'il contient part chez les autres. ".into(),
         (_, n) => {
-            format!("Si tu l'ouvres, les {n} éléments qu'il contient partent chez les autres. ")
+            format!("Si tu l'ouvres, les {n} blocs qu'il contient partent chez les autres. ")
         }
     };
     part + GARDE
@@ -33,7 +33,7 @@ fn ce_qui_partira(ouvert: Ouverture, elements: usize) -> String {
 fn ce_qui_retient(retenue: Retenue, anciens: &[String]) -> String {
     match retenue {
         Retenue::LoinDeLaSalle => {
-            "Ton rideau ne s'ouvre qu'une fois relié au canevas partagé.".into()
+            "Ton rideau ne s'ouvre qu'une fois relié au partage.".into()
         }
         Retenue::SansMarque => "Ton rideau ne peut pas s'ouvrir : Glucose n'a pas pu garder sur ce disque de quoi \
                                 reconnaître cet appareil."
@@ -42,9 +42,9 @@ fn ce_qui_retient(retenue: Retenue, anciens: &[String]) -> String {
                                les autres ne voient pas."
             .into(),
         Retenue::PasQueDesNoeuds => "Ton rideau ne peut pas s'ouvrir : il contient un dossier ou un autre rideau. Sors-les \
-                                     d'abord : un rideau ouvert ne contient que des nœuds."
+                                     d'abord : un rideau ouvert ne contient que des blocs."
             .into(),
-        Retenue::RienQueDesNoeuds => "Rien n'a changé : un rideau ouvert ne contient que des nœuds, ni dossier ni autre \
+        Retenue::RienQueDesNoeuds => "Rien n'a changé : un rideau ouvert ne contient que des blocs, ni dossier ni autre \
                                       rideau. Reprends-le d'abord, ou pose-les ailleurs."
             .into(),
         Retenue::OuvertDansUnRideau => "Rien n'a changé : les autres voient ce rideau, et sa membrane ne peut pas aller dans \
@@ -55,8 +55,7 @@ fn ce_qui_retient(retenue: Retenue, anciens: &[String]) -> String {
              puis recommence.",
             anciens.join(", ")
         ),
-        Retenue::RepriseDemandee => "Ton rideau attend d'être repris : tu ne peux pas y écrire, et il se fermera dès que \
-                                     le canevas partagé aura répondu."
+        Retenue::RepriseDemandee => "Ton rideau attend d'être repris : tu ne peux pas y écrire, et il se fermera dès que le partage aura répondu."
             .into(),
         Retenue::ReprendreLoinDeLaSalle => "Tu pourras reprendre ton rideau une fois reconnecté. Les autres le voient encore."
             .into(),
@@ -71,7 +70,7 @@ fn refermes(combien: usize) -> Option<String> {
         n => format!("{n} rideaux que tu avais ouverts se sont refermés"),
     };
     Some(format!(
-        "{quoi} : le canevas partagé ne les montre plus. Tout ce que tu y avais écrit est resté ici, à toi seul."
+        "{quoi} : le document partagé ne les montre plus. Tout ce que tu y avais écrit est resté ici, à toi seul."
     ))
 }
 
@@ -274,8 +273,8 @@ impl GlucoseApp {
         };
         let contient = match elements {
             0 => "rien".to_string(),
-            1 => "un élément".to_string(),
-            n => format!("{n} éléments"),
+            1 => "un bloc".to_string(),
+            n => format!("{n} blocs"),
         };
         let annuler = self.dire_annuler();
         let d_ici = match self.store.rideaux_d_ici_emportes(tableau, &notes) {

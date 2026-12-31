@@ -28,7 +28,7 @@ pub(super) fn ce_qui_n_a_pas_tenu(
     clavier: &Clavier,
 ) -> Option<String> {
     if defaits > 0 {
-        return Some("Ton code ne fait que regarder : ce canevas ne se modifie pas d'ici".into());
+        return Some("Ton code ne fait que regarder : ce document ne se modifie pas d'ici".into());
     }
     let mut phrases: Vec<String> = Vec::new();
     for c in croisements.iter().filter(|c| !c.ici_l_emporte) {
@@ -47,10 +47,11 @@ pub(super) fn ce_qui_n_a_pas_tenu(
     }
     let autres = match plus {
         0 => String::new(),
-        n => format!(" (et {n} autre(s))"),
+        1 => " (et 1 autre)".into(),
+        n => format!(" (et {n} autres)"),
     };
     Some(format!(
-        "{}{autres} : changé en même temps ici. L'ancienne valeur reste dans la Time Machine{}.",
+        "{}{autres} : changé en même temps ici. La version d'ici reste dans la Time Machine{}.",
         phrases.join(" ; "),
         entre_parentheses(clavier, Commande::TimeMachine)
     ))
@@ -98,7 +99,7 @@ pub(super) fn ce_qui_est_revenu(reposes: &[(String, Main)], projet: &Project) ->
             format!("{nom} a supprimé {le} sans avoir vu tes derniers mots : {revenu}, avec eux.")
         }
         _ => format!(
-            "{nom} a supprimé {} nœuds sans avoir vu tes derniers mots : ils sont revenus, avec eux.",
+            "{nom} a supprimé {} blocs sans avoir vu tes derniers mots : ils sont revenus, avec eux.",
             siens.len()
         ),
     });
@@ -109,7 +110,11 @@ pub(super) fn ce_qui_est_revenu(reposes: &[(String, Main)], projet: &Project) ->
 /// **L'onglet où j'écrivais, supprimé par un autre** (🐞 412) : qui, lequel, et où il se retrouve.
 pub(super) fn ce_qui_est_supprime(perdus: &[OngletPerdu], clavier: &Clavier) -> Option<String> {
     let phrases = perdus.iter().map(|p| {
-        let quoi = if p.dossier { "le dossier" } else { "l'onglet" };
+        let quoi = if p.dossier {
+            "le dossier"
+        } else {
+            "le tableau"
+        };
         format!(
             "{} a supprimé {quoi} « {} », où tu écrivais. Tes mots sont dans la Time Machine{}.",
             qui(&p.par),
@@ -126,7 +131,7 @@ pub(super) fn ce_qui_est_supprime(perdus: &[OngletPerdu], clavier: &Clavier) -> 
 pub(crate) fn rien_a_reprendre(perdu: &PasPerdu, verbe: &str) -> String {
     let quoi = match &perdu.noeuds[..] {
         [un] => le_noeud(un),
-        tous => format!("{} nœuds", tous.len()),
+        tous => format!("{} blocs", tous.len()),
     };
     format!(
         "{} a supprimé {quoi} : rien à {verbe} ici.",

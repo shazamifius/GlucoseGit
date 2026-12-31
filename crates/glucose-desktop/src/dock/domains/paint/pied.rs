@@ -24,7 +24,7 @@ pub(super) fn draw_ou(
     let (x, y) = (frame.x + m.pad, frame.y + m.title_baseline);
     let gras = style(m.title_size, theme.text_primary, Face::Bold);
     p.brush.text_styled(pixmap, &titre, x, y, gras);
-    let compte = format!("{} nœud(s)", ou.lignes.len());
+    let compte = glucose_core::compter::compte(ou.lignes.len(), "bloc");
     let y = frame.y + m.header_baseline;
     let discret = style(m.hint_size, theme.text_muted, Face::Regular);
     p.brush.text_styled(pixmap, &compte, x, y, discret);
@@ -77,7 +77,7 @@ pub(super) fn draw_footer(
         "Même nom ailleurs : Oui réunit, Non fait préciser le mot.".to_string()
     } else {
         match (layout.hidden, selected) {
-            (0, 0) => "Sélectionne un nœud pour lui donner une pondération.".to_string(),
+            (0, 0) => "Sélectionne un bloc pour lui donner une pondération.".to_string(),
             (0, _) => "Palier 20-100 % : assigne. Bouton - : retire. Nom : renomme.".to_string(),
             (n, _) => format!(
                 "{n} de plus : fais défiler {}.",

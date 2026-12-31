@@ -365,7 +365,7 @@ fn partager_4_couper_dans_un_rideau_montre_copie_et_dit_que_rien_ne_part() {
         let (_rose, mut app, _) = chez_un_invite();
         app.store.partage.as_mut().unwrap().ecrivain = !lecteur;
         let (dit, reste) = couper(&mut app);
-        let debut = "1 nœud copié. Rien n'est retiré : ";
+        let debut = "1 bloc copié. Rien n'est retiré : ";
         assert!(dit.starts_with(debut) && dit.contains(raison), "{dit}");
         assert_eq!(reste, 1);
     }
@@ -374,7 +374,7 @@ fn partager_4_couper_dans_un_rideau_montre_copie_et_dit_que_rien_ne_part() {
     let t = ici(&app);
     app.store
         .add_annotation(&t, Annotation::text("mien", 0.0, 0.0, "à moi"));
-    assert_eq!(couper(&mut app), ("1 nœud coupé".into(), 0));
+    assert_eq!(couper(&mut app), ("1 bloc coupé".into(), 0));
 }
 
 /// **🐞 502 : la membrane qui porte mon rideau ne se coupe pas**, parce que le lot n'emporterait pas ce qu'il cache.
@@ -466,7 +466,7 @@ fn partager_4_retirer_le_rideau_d_un_appareil_perdu_se_demande() {
             Reponse::Annuler,
             "Entrée ne retire rien"
         );
-        assert!(q.texte.contains("un élément"), "{}", q.texte);
+        assert!(q.texte.contains("un bloc"), "{}", q.texte);
         app.repondre_a_la_question(Some(reponse));
         assert_eq!(app.store.board(&t).is_some(), reste);
         assert_eq!(app.store.project.annotation(&main, "M").is_some(), reste);
@@ -526,14 +526,11 @@ fn partager_4_ce_qui_partira_se_dit_avant() {
     );
     la_salle_numerote(&mut app);
     let t = ici(&app);
-    assert!(question(&mut app).starts_with("Si tu l'ouvres, l'élément"));
+    assert!(question(&mut app).starts_with("Si tu l'ouvres, le bloc"));
     app.store
         .add_annotation(&t, Annotation::text("b", 0.0, 0.0, "b"));
     let dit = question(&mut app);
-    assert!(
-        dit.contains("les 2 éléments") && dit.contains(garde),
-        "{dit}"
-    );
+    assert!(dit.contains("les 2 blocs") && dit.contains(garde), "{dit}");
     assert_eq!(
         a_qui(&app),
         Some(Ouverture::MoiSeul),

@@ -73,7 +73,7 @@ Tout ce qui change le document s'annule par `Ctrl+Z`. Le détail, touche par tou
 | **Organiser** | membranes qui emportent leur contenu (`Ctrl+G` en entoure la sélection), dossiers, domaines qui traversent les fichiers ; **aligner, distribuer, normaliser**, arranger par nom, par ordre d'ajout, au hasard — un rangement cherche sa place et ne recouvre rien |
 | **Storyboard** | des cases qui se remplissent, numérotées, des champs sous les cases, la lecture, l'export en planches (PDF ou PNG) |
 | **Exporter** | `Ctrl+E` : image PNG, Markdown, SVG ou page web, selon le nom donné |
-| **Travailler à plusieurs** | un canevas partagé par codes (lecteur ou éditeur), les mains simultanées donnent le même canevas chez tous |
+| **Travailler à plusieurs** | un document partagé par codes (lecteur ou éditeur), les mains simultanées donnent le même document chez tous |
 | **Régler l'interface** | les couleurs, les tiroirs, les raccourcis sont des données : un **preset** est l'interface entière (celui de Glucose, celui de PureRef) |
 | **Le téléphone** | Android : le même Glucose, pensé pour les doigts — gestes tactiles, presse-papiers, « Ajouter des images et des vidéos… », « Ajouter des fichiers… », « Partager → Glucose » depuis toute application, tous vos documents à portée de `Ctrl+O` |
 

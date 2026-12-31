@@ -11,6 +11,7 @@ use super::{
 use crate::interactions::text_entry::TextEntry;
 use crate::params::ScaledRect;
 use crate::typography::{Face, TextStyle};
+use glucose_core::compter::compte;
 use glucose_core::store::Store;
 use glucose_core::types::Domain;
 use tiny_skia::{Color, PixmapMut};
@@ -88,7 +89,11 @@ fn draw_header(
             face: Face::Bold,
         },
     );
-    let summary = format!("{domains} domaine(s) · {selected} nœud(s) sélectionné(s)");
+    let summary = format!(
+        "{} · {}",
+        compte(domains, "domaine"),
+        compte(selected, "bloc sélectionné")
+    );
     p.brush.text_styled(
         pixmap,
         &summary,

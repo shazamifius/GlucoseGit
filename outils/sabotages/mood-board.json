@@ -17,7 +17,7 @@
  {
   "nom": "la bande dit encore Preset",
   "fichier": "crates/glucose-desktop/src/ui/boutons.rs",
-  "avant": "regle.mesurer(&UiAction::TogglePreset, \"Mood board\")",
+  "avant": "regle.mesurer(&UiAction::TogglePreset, \"Planche d'images\")",
   "apres": "regle.mesurer(&UiAction::TogglePreset, \"Preset\")",
   "cmd": [
    "cargo",

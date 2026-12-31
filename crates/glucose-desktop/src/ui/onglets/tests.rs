@@ -317,6 +317,7 @@ fn bug_198_le_temoin_laisse_leur_place_aux_onglets() {
         ("Mes idées du moment", ["Mes idées du moment", "… 1", "+"]),
     ] {
         let mut store = Store::new("telephone");
+        store.project.boards[0].name = "Canvas Principal".into();
         let ouvert = store.add_board(nom);
         store.set_active_board_id(&ouvert);
         let t = bout(&store, &ui, &typo, l).temoin.expect("le témoin");

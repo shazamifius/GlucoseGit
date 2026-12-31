@@ -29,10 +29,8 @@ use glucose_core::types::Project;
 use std::sync::Arc;
 
 /// Ce que dit la fenêtre d'un document dont le nom était celui d'un canevas partagé.
-const DEJA_CONNUE: &str = "Ce canevas n'est pas partagé.\n\nRejoindre : retourner dans le canevas partagé qui portait \
-     ce nom ; cet appareil a gardé son code.\n\nPartager dans une autre salle : ce document-ci part dans une salle \
-     neuve, avec d'autres codes. Ceux du canevas d'avant n'y seront pas.";
-pub(super) const UNE_AUTRE_SALLE: &str = "Partager dans une autre salle";
+const DEJA_CONNUE: &str = "Ce document n'est pas partagé.\n\nRejoindre : retourner dans le document partagé qui portait ce nom ; cet appareil a gardé son code.\n\nPartager autrement : ce document-ci part dans un partage neuf, avec d'autres codes. Ceux du partage d'avant n'y seront pas.";
+pub(super) const UNE_AUTRE_SALLE: &str = "Partager autrement";
 
 /// Un bouton de la question : son libellé, sa réponse.
 type Choix = (String, Reponse);
@@ -168,11 +166,10 @@ impl GlucoseApp {
             );
         }
         (
-            "Ce canevas n'est pas partagé.\n\nPartager ce canevas : d'autres y travaillent avec toi, chacun dans son \
-             Glucose ; tu leur donnes un code.\n\nRejoindre : avec le code qu'on t'a donné."
+            "Ce document n'est pas partagé.\n\nPartager ce document : d'autres y travaillent avec toi, chacun dans son Glucose ; tu leur donnes un code.\n\nRejoindre : avec le code qu'on t'a donné."
                 .into(),
             vec![
-                ("Partager ce canevas".into(), PARTAGER),
+                ("Partager ce document".into(), PARTAGER),
                 ("Rejoindre…".into(), REJOINDRE),
             ],
         )
@@ -182,7 +179,7 @@ impl GlucoseApp {
     fn seul_hors_de_sa_salle(&mut self, s: &Souvenir, code: &Code) -> (String, Vec<Choix>) {
         let (part, quitterait) = self.avant_d_y_revenir(code, s);
         let mut choix: Vec<Choix> = vec![
-            ("Revenir dans sa salle".into(), PARTAGER),
+            ("Revenir dans le partage".into(), PARTAGER),
             ("Rejoindre…".into(), REJOINDRE),
         ];
         if quitterait {
@@ -190,8 +187,7 @@ impl GlucoseApp {
         }
         (
             format!(
-                "Ce canevas n'est pas partagé.\n\nRevenir dans sa salle : ce canevas a gardé ses codes quand tu l'as \
-                 quitté ; tu y retrouves ceux qui y travaillent. {part}\n\nRejoindre : avec le code qu'on t'a donné."
+                "Ce document n'est pas partagé.\n\nRevenir dans le partage : ce document a gardé ses codes quand tu l'as quitté ; tu y retrouves ceux qui y travaillent. {part}\n\nRejoindre : avec le code qu'on t'a donné."
             ),
             choix,
         )
@@ -370,8 +366,7 @@ impl GlucoseApp {
 
 /// Ce que dit le retour qui a rapatrié ses rideaux personnels partis avant PARTAGE-3 (🐞 137).
 const RAPATRIES: &str =
-    "Tes rideaux personnels étaient partis dans la salle : retirés de chez les \
-     autres, gardés sur cet appareil";
+    "Tes rideaux personnels étaient partis dans le partage : retirés de chez les autres, gardés sur cet appareil";
 
 /// **Les croisés du retour, en croisements** (fiche 369) : un seul chemin pour dire un champ perdu,
 /// en direct comme au retour — le nœud, le champ, et qui : l'auteur de la dernière lettre de la
@@ -417,7 +412,7 @@ fn au_retour(revenu: &Revenu, histoire: &str) -> Vec<String> {
         .into_iter()
         .collect();
     if revenu.gardes > 0 {
-        phrases.push(les_gardes(revenu.gardes, histoire));
+        phrases.push(les_gardes(histoire));
     }
     if !revenu.ecarts.is_empty() {
         phrases.push(les_ecarts(revenu.ecarts.len(), histoire));
@@ -429,18 +424,26 @@ fn au_retour(revenu: &Revenu, histoire: &str) -> Vec<String> {
 }
 
 /// Le document a refusé une partie de ce qui s'était écrit loin de la salle : c'est un défaut de Glucose, et rien n'est perdu.
-fn les_gardes(combien: usize, histoire: &str) -> String {
+fn les_gardes(histoire: &str) -> String {
     format!(
-        "{combien} élément(s) écrit(s) sans réseau n'ont pas retrouvé leur place : ils sont gardés, à la fin de leur \
-         tableau ou à côté. Ton document d'avant est dans la Time Machine{histoire}"
+        "Ce que tu as écrit sans réseau et qui n'a pas retrouvé sa place est gardé, à la fin du tableau ou à côté. \
+         Ton document d'avant est dans la Time Machine{histoire}"
     )
+}
+
+/// « un endroit », « 3 endroits » : ce qui se compte ici est un bloc, une flèche ou un nom.
+fn endroits(combien: usize) -> String {
+    match combien {
+        1 => "un endroit".into(),
+        n => format!("{n} endroits"),
+    }
 }
 
 /// La salle a refusé que j'écrive : ce qu'elle n'avait pas reçu n'est plus à l'écran.
 fn refuse_d_ecrire(combien: usize, histoire: &str) -> String {
     let perdu = match combien {
         0 => {
-            return "Ton code ne fait plus que regarder : ce canevas ne se modifie plus d'ici"
+            return "Ton code ne fait plus que regarder : ce document ne se modifie plus d'ici"
                 .into()
         }
         1 => "Ta dernière modification n'est pas partie : elle se copie depuis".to_string(),
@@ -453,38 +456,31 @@ fn refuse_d_ecrire(combien: usize, histoire: &str) -> String {
 
 /// Ce document différait de celui des autres sans qu'aucun geste d'ici l'explique (🐞 417).
 fn les_ecarts(combien: usize, histoire: &str) -> String {
-    match combien {
-        1 => format!(
-            "Un élément différait de celui des autres sans que tu y aies touché : le leur est là, le tien se retrouve dans \
-             la Time Machine{histoire}"
-        ),
-        n => format!(
-            "{n} éléments différaient de ceux des autres sans que tu y aies touché : les leurs sont là, les tiens se \
-             retrouvent dans la Time Machine{histoire}"
-        ),
-    }
+    format!(
+        "À {}, ce document différait de celui des autres sans que tu y aies touché : leur version est là, la tienne \
+         est dans la Time Machine{histoire}",
+        endroits(combien)
+    )
 }
 
 fn les_conflits(conflits: usize, poses: usize, histoire: &str) -> Option<String> {
-    let debut = format!(
-        "De retour dans la salle : {conflits} élément(s) changé(s) ici et là-bas — la salle l'a emporté"
-    );
-    match (conflits, poses) {
-        (0, _) => None,
-        (n, p) if p >= n => Some(format!("{debut}, ta version est posée à côté")),
-        (_, 0) => Some(format!(
-            "{debut} ; ta version reste dans la Time Machine{histoire}"
-        )),
-        (_, p) => Some(format!(
-            "{debut} ; {p} de tes versions posée(s) à côté, les autres dans la Time Machine{histoire}"
-        )),
-    }
+    let dit = match (conflits, poses) {
+        (0, _) => return None,
+        (1, 0) => format!("Un changement fait des deux côtés : le leur est là, le tien dans la Time Machine{histoire}"),
+        (1, _) => "Un changement fait des deux côtés : le leur est là, le tien est posé à côté".into(),
+        (n, 0) => format!("{n} changements faits des deux côtés : les leurs sont là, les tiens dans la Time Machine{histoire}"),
+        (n, p) if p >= n => format!("{n} changements faits des deux côtés : les leurs sont là, les tiens sont posés à côté"),
+        (n, p) => format!(
+            "{n} changements faits des deux côtés : les leurs sont là ; {p} des tiens à côté, le reste dans la Time Machine{histoire}"
+        ),
+    };
+    Some(format!("De retour dans le partage. {dit}"))
 }
 
 pub(super) const REVENU: &str =
-    "Ce canevas revient dans sa salle, sous les mêmes codes : ce qui a changé ici \
-                      et là-bas se rejoint.";
-const PAS_REVENU: &str = "Ce canevas n'a pas pu revenir dans sa salle : il reste ici, à toi seul.";
+    "Ce document revient dans le partage, sous les mêmes codes : ce qui a changé ici et là-bas se rejoint.";
+const PAS_REVENU: &str =
+    "Ce document n'a pas pu revenir dans le partage : il reste ici, à toi seul.";
 
 #[cfg(test)]
 mod au_retour_tests {
@@ -497,14 +493,17 @@ mod au_retour_tests {
     #[test]
     fn fusion_132_le_retour_ne_dit_pose_a_cote_que_ce_qui_l_est() {
         assert_eq!(au_retour_dit(0, 0, H), None);
-        assert!(au_retour_dit(2, 2, H).is_some_and(|p| p.ends_with("ta version est posée à côté")));
+        assert!(au_retour_dit(2, 2, H).is_some_and(|p| p.ends_with("les tiens sont posés à côté")));
         let fleche = au_retour_dit(1, 0, H).expect("dit");
         assert!(
             !fleche.contains("posée") && fleche.ends_with("Time Machine (Ctrl+H)"),
             "{fleche}"
         );
         let mele = au_retour_dit(3, 1, H).expect("dit");
-        assert!(mele.contains("1 de tes versions posée(s) à côté, les autres dans la Time Machine"));
+        assert!(
+            mele.contains("3 changements")
+                && mele.contains("1 des tiens à côté, le reste dans la Time Machine")
+        );
     }
 
     /// **🐞 137** : un retour qui a rapatrié des rideaux personnels le dit, une fois.
@@ -526,11 +525,12 @@ mod au_retour_tests {
         revenu.gardes = 3;
         let phrases = au_retour(&revenu, H);
         assert!(
-            phrases[0].starts_with("3 élément(s)") && phrases[0].contains("gardés"),
+            phrases[0].contains("n'a pas retrouvé sa place est gardé"),
             "{phrases:?}"
         );
         (revenu.gardes, revenu.rapatries) = (0, 0);
         revenu.ecarts = vec!["a".into()];
-        assert!(au_retour(&revenu, H)[0].starts_with("Un élément différait de celui des autres"));
+        assert!(au_retour(&revenu, H)[0]
+            .starts_with("À un endroit, ce document différait de celui des autres"));
     }
 }

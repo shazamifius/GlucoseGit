@@ -58,7 +58,7 @@ fn entrees_d_onglet(store: &Store) -> Vec<Def> {
         defs.push(Some((MenuAction::SupprimerOnglet, "Supprimer", "×")));
     }
     defs.push(None);
-    defs.push(Some((MenuAction::NouvelOnglet, "Nouveau board", "+")));
+    defs.push(Some((MenuAction::NouvelOnglet, "Nouveau tableau", "+")));
     defs.push(Some((
         MenuAction::AjouterUnDocument,
         "Importer un document…",
@@ -133,7 +133,7 @@ pub(in crate::ui) fn garde(store: &Store, ui: &UiState, action: MenuAction) -> b
 /// fermer — elle ne change rien au document, et le menu n'offre rien qui le change.
 fn entrees_de_la_fenetre() -> Vec<Def> {
     vec![
-        Some((MenuAction::AllerAuNoeud, "Aller à ce nœud", "Clic")),
+        Some((MenuAction::AllerAuNoeud, "Aller à ce bloc", "Clic")),
         Some((
             MenuAction::MontrerLesLiens,
             "Montrer ses liens",
@@ -406,8 +406,8 @@ fn entrees_des_operateurs() -> [Def; 6] {
 fn entrees_pour_commencer() -> Vec<Def> {
     vec![
         Some((MenuAction::Ecrire, "Écrire ici", "")),
-        Some((MenuAction::Relier, "Relier deux nœuds", "")),
-        Some((MenuAction::Entourer, "Entourer des nœuds", "")),
+        Some((MenuAction::Relier, "Relier deux blocs", "")),
+        Some((MenuAction::Entourer, "Entourer des blocs", "")),
         None,
     ]
 }

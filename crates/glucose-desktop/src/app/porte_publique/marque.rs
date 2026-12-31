@@ -257,13 +257,13 @@ const EFFACER: &str = selon_la_main("Suppr", "la corbeille");
 /// Ce qui est choisi, et ce qui est resté de côté.
 fn dire_les_poses(poses: &Poses) -> String {
     let noeuds = |n: usize| match n {
-        1 => "1 nœud".to_string(),
-        n => format!("{n} nœuds"),
+        1 => "1 bloc".to_string(),
+        n => format!("{n} blocs"),
     };
     let mut dit = match poses.ici.len() {
         0 => "Rien qu'elle ait posé seule n'est sur ce tableau.".to_string(),
-        1 => format!("1 nœud posé par elle est choisi : {EFFACER} l'efface."),
-        n => format!("{n} nœuds posés par elle sont choisis : {EFFACER} les efface."),
+        1 => format!("1 bloc posé par elle est choisi : {EFFACER} l'efface."),
+        n => format!("{n} blocs posés par elle sont choisis : {EFFACER} les efface."),
     };
     if poses.partages > 0 {
         dit.push_str(&format!(

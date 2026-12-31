@@ -19,20 +19,15 @@ const RETOUR: Reponse = Reponse::Choix(15);
 /// ferme ; le travailleur part ailleurs, et l'ancienne reste ouverte à ses codes.
 fn ce_que_changer_fera(administre: bool) -> &'static str {
     if administre {
-        "Ce canevas passe dans une salle neuve, sous des codes neufs. Ceux qui ont les codes \
-         d'aujourd'hui n'y entrent plus, et ne voient plus tes changements : redonne les \
-         nouveaux codes à qui doit rester. L'ancienne salle s'efface du relais quand le dernier \
-         en sort ; chacun garde son fichier."
+        "Ce document passe dans un partage neuf, sous des codes neufs. Ceux qui ont les codes d'aujourd'hui n'y entrent plus, et ne voient plus tes changements : redonne les nouveaux codes à qui doit rester. L'ancien partage s'efface de notre serveur quand le dernier en sort ; chacun garde son fichier."
     } else {
-        "Ce canevas passe dans une salle neuve, sous des codes neufs, et tes changements n'iront \
-         plus que là. L'ancienne salle reste ouverte à ses codes : seul son administrateur peut \
-         la fermer. Redonne les nouveaux codes à qui doit te suivre."
+        "Ce document passe dans un partage neuf, sous des codes neufs, et tes changements n'iront plus que là. L'ancien partage reste ouvert à ses codes : seul son administrateur peut le fermer. Redonne les nouveaux codes à qui doit te suivre."
     }
 }
 
 /// Les accès vivent dans la salle qu'on quitte : l'on change les codes pour reprendre la main, ils ne suivent pas.
 const LES_IA: &str =
-    "\n\nLes IA de ce canevas perdent leur accès : redonne-le à celles qui doivent rester.";
+    "\n\nLes IA de ce document perdent leur accès : redonne-le à celles qui doivent rester.";
 
 /// L'administrateur promet de fermer l'ancienne salle : sans lien avec elle, il ne le peut pas, et
 /// rien ne se fait à moitié.
@@ -78,8 +73,7 @@ impl GlucoseApp {
         if (self.lancement.agents.partage.as_ref())
             .is_some_and(|cp| fermeture_impossible(cp.code.peut_administrer(), &cp.lien.etat()))
         {
-            let dit = "Pas relié à l'ancienne salle : je ne pourrais pas la fermer. Rien n'a \
-                       changé ; réessaie une fois relié.";
+            let dit = "Pas relié à l'ancien partage : je ne pourrais pas le fermer. Rien n'a changé ; réessaie une fois relié.";
             return self.montrer_collaborer_avec(Some(dit.to_string()));
         }
         let salle = match self.preparer_une_salle() {
@@ -116,8 +110,8 @@ mod tests {
     fn changer_1_seul_l_administrateur_promet_la_fermeture() {
         assert!(ce_que_changer_fera(true).contains("n'y entrent plus"));
         assert!(!ce_que_changer_fera(false).contains("n'y entrent plus"));
-        assert!(ce_que_changer_fera(true).contains("s'efface du relais"));
+        assert!(ce_que_changer_fera(true).contains("s'efface de notre serveur"));
         assert!(!ce_que_changer_fera(false).contains("s'efface"));
-        assert!(ce_que_changer_fera(false).contains("reste ouverte"));
+        assert!(ce_que_changer_fera(false).contains("reste ouvert "));
     }
 }

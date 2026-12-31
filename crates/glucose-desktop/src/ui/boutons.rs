@@ -331,10 +331,10 @@ pub(crate) fn effet_du_bouton(ui: &mut UiState, action: UiAction) -> Option<UiAc
                 "Ton rideau attend d'être repris : tu ne peux pas y écrire d'ici là".into()
             }
             None if !regarde(ui) => {
-                "Un rideau ouvert ne contient que des nœuds : reprends-le pour y poser un dossier"
+                "Un rideau ouvert ne contient que des blocs : reprends-le pour y poser un dossier"
                     .into()
             }
-            None => "Tu regardes seulement : ce canevas ne se modifie pas d'ici".into(),
+            None => "Tu regardes seulement : ce document ne se modifie pas d'ici".into(),
         });
         return None;
     }
@@ -478,7 +478,7 @@ fn groupe_de_droite(
         (
             UiAction::TogglePreset,
             IconType::Preset,
-            regle.mesurer(&UiAction::TogglePreset, "Mood board"),
+            regle.mesurer(&UiAction::TogglePreset, "Planche d'images"),
         ),
         (
             UiAction::ToggleDomains,

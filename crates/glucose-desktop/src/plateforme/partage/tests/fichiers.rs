@@ -114,7 +114,7 @@ fn partage_309_treize_fichiers_se_posent_ranges_en_un_geste() {
             assert!(!couvre, "{a:?} couvre {c:?}");
         }
     }
-    assert_eq!(message(&app).as_deref(), Some("13 éléments posés"));
+    assert_eq!(message(&app).as_deref(), Some("13 blocs posés"));
     assert!(app.store.undo());
     assert!(cartes(&app).is_empty() && membranes(&app).is_empty());
     assert!(!app.store.undo(), "un seul geste");
@@ -161,10 +161,7 @@ fn partage_309_un_fichier_qui_ne_se_lit_pas_se_nomme() {
     );
     assert_eq!(copies.noms(), ["note.md"]);
     let dit = message(&app).expect("un compte-rendu");
-    assert!(
-        dit.starts_with("1 élément posé, 2 illisibles — « "),
-        "{dit}"
-    );
+    assert!(dit.starts_with("1 bloc posé, 2 illisibles — « "), "{dit}");
     assert!(
         dit.contains("« plan.dwg » n'est ni un texte") && dit.ends_with("(+ 1)"),
         "{dit}"
@@ -213,7 +210,7 @@ fn partage_309_un_fichier_qui_ne_s_ouvre_pas_se_nomme() {
     partager(&mut app, partage);
     assert_eq!(
         message(&app).as_deref(),
-        Some("1 élément posé, 2 illisibles — « vide.md » n'a pas pu être lu (+ 1)")
+        Some("1 bloc posé, 2 illisibles — « vide.md » n'a pas pu être lu (+ 1)")
     );
     assert_eq!(
         copies.noms(),

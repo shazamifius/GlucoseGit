@@ -211,7 +211,7 @@
   {
     "nom": "Un lot illisible se tait",
     "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
-    "avant": ".ok_or_else(|| \"ce lot de nœuds est illisible\".into())",
+    "avant": ".ok_or_else(|| \"ces blocs sont illisibles\".into())",
     "apres": ".map_or(Ok(None), Ok)",
     "cmd": [
       "bash",

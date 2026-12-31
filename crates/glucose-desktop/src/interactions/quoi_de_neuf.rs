@@ -98,12 +98,15 @@ pub(crate) fn phrase(c: &Compte, depuis: Option<String>) -> String {
     if c.ici + c.ailleurs + c.retires == 0 {
         return format!("{quand} : rien de neuf");
     }
-    let mut s = format!("{quand} : {} ici", noeuds(c.ici));
+    let mut s = format!("{quand} : {} ici", changements(c.ici));
     if !c.qui.is_empty() {
         s.push_str(&format!(", par {}", c.qui.join(", ")));
     }
     if c.ailleurs > 0 {
-        s.push_str(&format!(" ; {} sur d'autres tableaux", noeuds(c.ailleurs)));
+        s.push_str(&format!(
+            " ; {} sur d'autres tableaux",
+            changements(c.ailleurs)
+        ));
     }
     if c.retires > 0 {
         let r = if c.retires > 1 { "retirés" } else { "retiré" };
@@ -115,11 +118,11 @@ pub(crate) fn phrase(c: &Compte, depuis: Option<String>) -> String {
     s
 }
 
-fn noeuds(n: usize) -> String {
+fn changements(n: usize) -> String {
     match n {
-        0 => "aucun nœud".to_string(),
-        1 => "1 nœud".to_string(),
-        n => format!("{n} nœuds"),
+        0 => "aucun changement".to_string(),
+        1 => "1 changement".to_string(),
+        n => format!("{n} changements"),
     }
 }
 

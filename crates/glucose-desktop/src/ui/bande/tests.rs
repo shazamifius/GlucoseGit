@@ -227,7 +227,7 @@ fn test_ce_qui_change_l_aspect_redessine_la_bande() {
     change(&mut ui, &store, "plus aucun agent n'attend");
 
     ui.synchro = Some(crate::ui::Synchro::Reliee);
-    change(&mut ui, &store, "un canevas partagé (SYNCHRO-1)");
+    change(&mut ui, &store, "un document partagé (SYNCHRO-1)");
     ui.synchro = Some(crate::ui::Synchro::Coupee(0));
     change(&mut ui, &store, "la synchro coupée");
     ui.synchro = Some(crate::ui::Synchro::Coupee(2));

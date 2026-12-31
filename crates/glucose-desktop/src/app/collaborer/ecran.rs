@@ -99,7 +99,7 @@ impl GlucoseApp {
 
     fn la_ligne_des_ia(&self) -> Ligne {
         let phrase = match self.lancement.agents.publique {
-            Some(_) => "Sa porte est ouverte.",
+            Some(_) => "L'accès des IA est ouvert.",
             None => "Tu choisis ce qu'elle voit.",
         };
         une(PORTE, IconType::Etincelle, "Une IA", phrase)

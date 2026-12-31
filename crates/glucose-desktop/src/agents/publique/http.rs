@@ -186,7 +186,7 @@ pub fn traiter(r: &Requete, c: &Contexte<'_>) -> Reponse {
             statut: 503,
             code: "temporarily_unavailable",
             description:
-                "ce canevas ne peut pas donner d'accès pour l'instant : réessaie dans un moment"
+                "ce document ne peut pas donner d'accès pour l'instant : réessaie dans un moment"
                     .into(),
         }
         .into();

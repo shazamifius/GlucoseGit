@@ -145,8 +145,14 @@ impl Project {
         self.boards.iter().map(|b| b.annotations.len()).sum()
     }
 
+    /// Le nombre de flèches de tous les tableaux.
+    pub fn nombre_de_fleches(&self) -> usize {
+        let fleche = |a: &&Annotation| matches!(a, Annotation::Arrow { .. });
+        self.toutes_les_annotations().filter(fleche).count()
+    }
+
     pub fn new(name: impl Into<String>) -> Self {
-        let board = Board::new("main", "Canvas Principal");
+        let board = Board::new("main", Board::nom_d_office(1));
         let active_id = board.id.clone();
         Self {
             version: "1.0.0".into(),

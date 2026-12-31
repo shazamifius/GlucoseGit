@@ -52,7 +52,7 @@ static TOUTES: [(Barre, &str, &str); 22] = [
     (
         Barre::Tiroir(TabId::Preset),
         "tiroir.mood-board",
-        "Mood board",
+        "Planche d'images",
     ),
     (
         Barre::Tiroir(TabId::Pomodoro),

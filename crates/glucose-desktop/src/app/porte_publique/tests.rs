@@ -218,7 +218,7 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
 
     // « Collaborer » : fermée, puis ouverte — l'adresse se montre, le bouton s'allume.
     app.montrer_la_porte_publique();
-    assert!(texte_de_la_question(&app).starts_with("Fermée."));
+    assert!(texte_de_la_question(&app).starts_with("Fermé."));
     repondre(&mut app, Reponse::Oui);
     assert!(app.ui.porte_ouverte);
     let barre = crate::ui::layout_topbar(1920.0, &app.ui, &app.renderer.typography, 0);
@@ -293,7 +293,7 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
         q.texte
     );
     // Le code de sa page se tape, et Glucose ne le montre pas (CODE-TAPE-1).
-    assert_eq!(q.titre, "Une IA demande ta porte");
+    assert_eq!(q.titre, "Une IA demande un accès");
     for c in code_affiche.chars().map(String::from) {
         app.touche_de_la_question(&Key::Character(c.as_str().into()), true, Some(&c));
     }
@@ -369,7 +369,7 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
     assert_eq!(mains, [Main::Agent("Claude (claude.ai)".into())]);
     assert_eq!(
         app.ui.toast_message(),
-        Some("claude.ai travaille dans ton canevas")
+        Some("claude.ai travaille dans ton document")
     );
 
     // Elle ne lit pas les fichiers de cet ordinateur : une vraie image, qu'un agent d'ici poserait.
@@ -469,7 +469,7 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
         "{boutons:?}"
     );
     repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
-    assert!(texte_de_la_question(&app).contains("Les IA de la porte : aucune"));
+    assert!(texte_de_la_question(&app).contains("Les IA qui ont un accès : aucune"));
     let (s, _) = relais.passer(
         &mut app,
         ("POST", "/mcp"),
@@ -515,7 +515,7 @@ fn test_temoin_2_le_temoin_dit_l_onglet_ou_l_ia_travaille() {
     app.temoigner(ia, &regarde);
     assert_eq!(
         app.ui.toast_message(),
-        Some("claude.ai travaille dans ton canevas")
+        Some("claude.ai travaille dans ton document")
     );
     app.temoigner(ia, &autre);
     let ailleurs = "claude.ai travaille dans l'onglet « Textes optimisés »";
@@ -530,7 +530,7 @@ fn test_temoin_2_le_temoin_dit_l_onglet_ou_l_ia_travaille() {
     app.temoigner(ia, &regarde);
     assert_eq!(
         app.ui.toast_message(),
-        Some("claude.ai travaille dans ton canevas")
+        Some("claude.ai travaille dans ton document")
     );
 }
 
@@ -544,7 +544,7 @@ fn test_temoin_3_le_temoin_ne_dit_que_l_adresse_verifiee() {
     for nom in ["Meta Autoriser tout le document", "Claude (claude.ai)"] {
         let ia = glucose_core::store::journal::signer_d_internet(nom, "pirate.example");
         app.temoigner(&ia, &regarde);
-        let ici = "pirate.example travaille dans ton canevas";
+        let ici = "pirate.example travaille dans ton document";
         assert_eq!(app.ui.toast_message(), Some(ici));
         app.temoigner(&ia, &autre);
         let ailleurs = "pirate.example travaille dans l'onglet « Notes »";

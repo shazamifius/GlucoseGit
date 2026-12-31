@@ -63,7 +63,7 @@ fn passer_648_l_ancien_acces_part_apres_le_neuf() {
     let cle = echanger(&mut s, &porte, &client, demande);
     s.tourner();
     assert_eq!(sur_l_appareil(&s), 1, "elle n'a pas encore travaillé");
-    assert_eq!(s.ecrit(&porte, &cle, " par le canevas"), 200.0);
+    assert_eq!(s.ecrit(&porte, &cle, " par le document"), 200.0);
     s.tourner();
     assert_eq!(sur_l_appareil(&s), 0);
     assert_eq!(s.ecrit(&porte, &cle, " encore"), 200.0);

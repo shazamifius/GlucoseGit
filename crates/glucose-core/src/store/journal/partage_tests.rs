@@ -227,7 +227,7 @@ fn partage_1_l_ordre_des_onglets_garde_ceux_qu_un_autre_a_ajoutes() {
         },
         Edit::BoardName {
             board: "main".into(),
-            whole: Whole::new("Canvas Principal".into(), "Alice".into()),
+            whole: Whole::new("Tableau 1".into(), "Alice".into()),
         },
     ]);
     let gb = geste(vec![
@@ -236,7 +236,7 @@ fn partage_1_l_ordre_des_onglets_garde_ceux_qu_un_autre_a_ajoutes() {
         },
         Edit::BoardName {
             board: "main".into(),
-            whole: Whole::new("Canvas Principal".into(), "Bob".into()),
+            whole: Whole::new("Tableau 1".into(), "Bob".into()),
         },
     ]);
     let (mut alice, mut bob) = (base(), base());
@@ -318,7 +318,7 @@ fn partage_1_un_geste_partage_s_ecrit_et_se_relit() {
         },
         Edit::BoardName {
             board: "main".into(),
-            whole: Whole::new("Canvas Principal".into(), "Alice".into()),
+            whole: Whole::new("Tableau 1".into(), "Alice".into()),
         },
         Edit::Translation {
             board: "main".into(),

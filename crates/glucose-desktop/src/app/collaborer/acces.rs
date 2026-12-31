@@ -36,11 +36,13 @@ impl GlucoseApp {
         let place = MONTRES.saturating_sub(choix.len() + apres.len());
         let mut liste = self.lister_les_ia(place);
         let ia = match (liste.texte.as_str(), liste.precisions.is_empty()) {
-            ("", _) => "Les IA de la porte : aucune.".to_string(),
-            (refusees, _) if liste.personne => format!("Les IA de la porte : aucune.\n{refusees}"),
-            (pourquoi, true) => format!("Les IA de la porte :\n{pourquoi}"),
+            ("", _) => "Les IA qui ont un accès : aucune.".to_string(),
+            (refusees, _) if liste.personne => {
+                format!("Les IA qui ont un accès : aucune.\n{refusees}")
+            }
+            (pourquoi, true) => format!("Les IA qui ont un accès :\n{pourquoi}"),
             (permis, false) => {
-                format!("Les IA de la porte, la visite la plus ancienne d'abord :\n{permis}")
+                format!("Les IA qui ont un accès, la visite la plus ancienne d'abord :\n{permis}")
             }
         };
         choix.append(&mut liste.choix);
@@ -85,7 +87,7 @@ impl GlucoseApp {
             }
         }
         if self.le_canevas_a_sa_porte() {
-            liste.push(("La porte de ce canevas…".into(), LA_PORTE_DU_CANEVAS));
+            liste.push(("L'accès des IA à ce document…".into(), LA_PORTE_DU_CANEVAS));
         }
         (texte, liste)
     }

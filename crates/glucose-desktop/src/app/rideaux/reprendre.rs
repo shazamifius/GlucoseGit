@@ -19,15 +19,13 @@ const REPRIS_SANS_LES_CODES: &str = "Les autres ne voient plus ton rideau. Ce qu
                                      encore le relire, sauf si l'administrateur change les codes.";
 
 /// Le réseau tombe pendant qu'elle est en route : la salle l'a peut-être reçue.
-const SANS_REPONSE: &str = "Pas de réponse du canevas partagé : ton rideau est peut-être encore ouvert aux autres. Vérifie une \
-                            fois reconnecté.";
+const SANS_REPONSE: &str = "Pas de réponse du partage : ton rideau est peut-être encore ouvert aux autres. Vérifie une fois reconnecté.";
 
 /// La salle a répondu, sans elle : perdue en route, ou refusée.
 const PAS_REPRIS: &str = "Ton rideau n'a pas été repris : les autres le voient encore. Recommence.";
 
 /// Relié, et la salle tarde.
-const IL_ATTEND: &str = "Ton rideau attend la réponse du canevas partagé. D'ici là, les autres le voient encore, et tu ne \
-                         peux pas y écrire.";
+const IL_ATTEND: &str = "Ton rideau attend la réponse du partage. D'ici là, les autres le voient encore, et tu ne peux pas y écrire.";
 
 /// Une reprise demandée d'ici, que la salle n'a pas encore rendue.
 pub(crate) struct Attendue {

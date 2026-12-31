@@ -13,8 +13,7 @@ const HORS_LIGNE: &str = "Tu es hors ligne : un autre de tes appareils peut enco
 
 /// Administrer se partage par un code : l'accès n'est donc pas qu'entre les appareils d'une même personne.
 const UN_ACCES_DU_CANEVAS: &str =
-    "Cet accès vaudra pour ce canevas, jusqu'à ce qu'il soit repris. Toute personne qui a son code d'administrateur pourra le voir, \
-     le changer, et répondre à cette IA depuis son appareil.";
+    "Cet accès vaudra pour ce document, jusqu'à ce qu'il soit repris. Toute personne qui a son code d'administrateur pourra le voir, le changer, et répondre à cette IA depuis son appareil.";
 
 /// À qui la phrase parle : « elle lit », ou « lire ».
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -98,8 +97,7 @@ impl GlucoseApp {
         let deja = (self.les_ia_du_canevas().iter()).any(|ia| ia.client_id() == Some(&e.client.id));
         let deja = match deja {
             true => format!(
-                " {} y a déjà un accès, donné par toi ou par un autre administrateur : il reste, et se reprend dans « La porte \
-                 de ce canevas ».",
+                " {} y a déjà un accès, donné par toi ou par un autre administrateur : il reste, et se reprend dans « L'accès des IA à ce document ».",
                 e.signature()
             ),
             false => String::new(),

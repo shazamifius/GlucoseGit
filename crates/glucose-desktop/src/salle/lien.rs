@@ -355,7 +355,7 @@ impl Fil {
                 return e;
             }
             let presse = self.signaux.prendre_la_presse();
-            if let Err(e) = pouls.battre(canal.as_mut(), presse, "la salle ne répond plus") {
+            if let Err(e) = pouls.battre(canal.as_mut(), presse, "le partage ne répond plus") {
                 return e;
             }
             let recu = match canal.recevoir(ECOUTE) {

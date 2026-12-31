@@ -393,10 +393,10 @@ mod tests {
         let commande = Commande::Video(Choix::DansLeDocument);
         assert!(
             !s_applique(&app.store, &app.ui, commande),
-            "hors d'une salle"
+            "hors d'un partage"
         );
         assert!(app.store.partager_ce_canevas("a7"));
-        assert!(s_applique(&app.store, &app.ui, commande), "dans une salle");
+        assert!(s_applique(&app.store, &app.ui, commande), "dans un partage");
     }
 
     #[test]

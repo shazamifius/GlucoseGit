@@ -193,15 +193,14 @@ pub(crate) fn mots_du_temoin(synchro: Synchro) -> [String; 2] {
 pub(crate) fn phrase_du_temoin(synchro: Synchro, ailleurs: &str) -> String {
     let reste = "ce que tu écris reste ici, et partira au retour du lien";
     match synchro {
-        Synchro::Reliee => "Synchro : ce canevas est partagé, et à jour.".into(),
-        Synchro::EnRoute => "Synchro… : le lien se fait, ou le canevas arrive.".into(),
+        Synchro::Reliee => "Synchro : ce document est partagé, et à jour.".into(),
+        Synchro::EnRoute => "Synchro… : le lien se fait, ou le document arrive.".into(),
         Synchro::Regarde => {
-            "Lecture seule : tu regardes ce canevas ; ce que tu écris ne part pas.".into()
+            "Lecture seule : tu regardes ce document ; ce que tu écris ne part pas.".into()
         }
         Synchro::Coupee(0) => format!("Synchro coupée : {reste}."),
         Synchro::Coupee(n) => format!("Synchro coupée · {n} en attente : {reste}."),
-        Synchro::Dehors => "Hors du partage : ce canevas a sa salle, et n'y est pas. Ce que tu écris reste ici, et \
-             n'arrive à personne ; « Collaborer » l'y ramène."
+        Synchro::Dehors => "Hors du partage : ce document est partagé, et n'y est pas relié. Ce que tu écris reste ici, et n'arrive à personne ; « Collaborer » l'y ramène."
             .into(),
         Synchro::Remplace => format!(
             "Pas enregistré : un autre programme a remplacé ou effacé ce fichier, une synchronisation peut-être. Ta version \

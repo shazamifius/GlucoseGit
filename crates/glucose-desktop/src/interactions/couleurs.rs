@@ -37,8 +37,8 @@ impl GlucoseApp {
         }
         if self.le_premier_contour_partage() {
             let question = Question {
-                titre: "Le premier contour de ce canevas".into(),
-                texte: "Les appareils d'avant la 55 n'ouvriront plus ce canevas.".into(),
+                titre: "Le premier contour de ce document".into(),
+                texte: "Les appareils d'avant la 55 n'ouvriront plus ce document.".into(),
                 choix: vec![
                     ("Poser".into(), Reponse::Oui),
                     ("Annuler".into(), Reponse::Annuler),

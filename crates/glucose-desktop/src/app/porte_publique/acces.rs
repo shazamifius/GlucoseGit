@@ -197,7 +197,7 @@ pub(super) fn presenter(client: &Client) -> String {
 
 pub(super) fn titre(e: &EnCours) -> String {
     match &e.pour {
-        Pour::Demande { .. } => "Une IA demande ta porte".into(),
+        Pour::Demande { .. } => "Une IA demande un accès".into(),
         Pour::Avant { .. } | Pour::Ailleurs { .. } => format!("Où travaille {}", e.client.hote),
     }
 }
@@ -572,7 +572,7 @@ impl GlucoseApp {
         };
         let fait = self.sur_l_etat_de_la_porte(|etat| etat.resserrer(client_id, droits));
         let dit = match fait {
-            None => "Cette IA n'a plus ta porte.".to_string(),
+            None => "Cette IA n'a plus d'accès.".to_string(),
             Some((a, ecrit)) => {
                 let suite = match ecrit {
                     Ok(()) => ".".to_string(),

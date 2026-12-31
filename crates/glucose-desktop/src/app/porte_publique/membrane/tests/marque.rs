@@ -96,7 +96,7 @@ fn acces_560_la_marque_se_peint_ou_elle_se_touche() {
     let sans = bande(&porte.app);
     assert!(
         avec.iter().max() > sans.iter().max(),
-        "le texte est plus clair que le canevas"
+        "le texte est plus clair que le document"
     );
 }
 
@@ -179,7 +179,7 @@ fn acces_560_montrer_ce_qu_elle_a_pose() {
     assert_eq!(app.store.version, version, "rien n'a changé");
     let dit = app.ui.toast_message().expect("un mot");
     assert!(
-        dit.contains("2 nœuds") && dit.contains("Laissé de côté : 1 nœud"),
+        dit.contains("2 blocs") && dit.contains("Laissé de côté : 1 bloc"),
         "{dit}"
     );
 }

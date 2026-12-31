@@ -19,8 +19,8 @@ use glucose_core::persist::histoire::Genre;
 use glucose_core::salle::code::Code;
 use glucose_core::store::journal::reste_ici::{pour_la_file, tableaux_d_ici};
 
-const ENTRE_POUR_ECRIRE: &str = "Ton code n'administre plus ce canevas, qu'un autre a rouvert : tu y es entré avec le droit d'y travailler.";
-const ENTRE_POUR_REGARDER: &str = "Ce canevas refuse ton ancien code : tu y es entré avec celui qui permet seulement de regarder.";
+const ENTRE_POUR_ECRIRE: &str = "Ton code n'administre plus ce document, qu'un autre a rouvert : tu y es entré avec le droit d'y travailler.";
+const ENTRE_POUR_REGARDER: &str = "Ce document refuse ton ancien code : tu y es entré avec celui qui permet seulement de regarder.";
 
 /// **Les codes de cette salle qu'on a en main**, du plus fort au plus faible, tant qu'elle n'a pas choisi (🐞 408).
 #[derive(Default)]
@@ -166,7 +166,7 @@ impl GlucoseApp {
             choix.swap(0, 1);
         }
         let question = Question {
-            titre: "Ce document vient de ce canevas".into(),
+            titre: "Ce document vient d'un partage".into(),
             texte: format!(
                 "Y revenir : ce document y retourne, avec son histoire et tes jalons. {part}\n\n\
                  L'ouvrir à part : un second document s'ouvre, tel que les autres le voient. Celui-ci reste à toi seul."
@@ -294,7 +294,7 @@ impl GlucoseApp {
         .collect();
         (!quoi.is_empty()).then(|| {
             format!(
-                "Il vient d'un canevas partagé. « Ne pas enregistrer » efface ce que les autres n'ont pas : {}.",
+                "Il vient d'un document partagé. « Ne pas enregistrer » efface ce que les autres n'ont pas : {}.",
                 quoi.join(", ")
             )
         })

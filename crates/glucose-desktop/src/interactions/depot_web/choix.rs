@@ -236,7 +236,7 @@ impl GlucoseApp {
         if voulu.is_none_or(|v| v == Choix::Toutes) && self.poser_le_choix(rang, Choix::Toutes) {
             let manquent = match moisson.illisibles {
                 0 => String::new(),
-                m => format!(", {m} introuvable(s)"),
+                m => format!(", {}", glucose_core::compter::compte(m, "introuvable")),
             };
             self.dire_le_depot(format!("{n} photos posées{manquent}"));
         }

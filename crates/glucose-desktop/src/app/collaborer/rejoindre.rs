@@ -19,7 +19,7 @@ use glucose_core::text::Selection;
 /// Ce que la question dit quand le presse-papiers portait un code.
 pub(crate) const DEJA_COPIE: &str = "Le code copié est déjà là.";
 /// Ce qu'elle dit du code que cet appareil avait gardé.
-pub(super) const CODE_GARDE: &str = "Le code du canevas qui portait ce nom est déjà là.";
+pub(super) const CODE_GARDE: &str = "Le code du document qui portait ce nom est déjà là.";
 /// Ce qu'elle dit d'un texte qui n'est pas un code — gardé dans le champ, pour le corriger.
 pub(crate) const PAS_UN_CODE: &str = "Ce n'est pas un code de Glucose.";
 
@@ -51,7 +51,7 @@ impl GlucoseApp {
         let explication = "Colle ici le code qu'on t'a donné, ou tape-le. Il commence par \
                            glucose-ecrire- (pour y travailler) ou glucose-lire- (pour regarder).";
         let question = Question {
-            titre: "Rejoindre un canevas".into(),
+            titre: "Rejoindre un document partagé".into(),
             texte: entete.map_or_else(
                 || explication.to_string(),
                 |e| format!("{e}\n\n{explication}"),

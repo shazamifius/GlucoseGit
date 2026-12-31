@@ -8,7 +8,7 @@ use crate::ui::question::{Question, Reponse, Suite};
 use glucose_core::types::Annotation;
 
 /// Le titre de la question.
-pub const DEJA_RELIES: &str = "Une flèche relie déjà ces deux nœuds";
+pub const DEJA_RELIES: &str = "Une flèche relie déjà ces deux blocs";
 
 impl GlucoseApp {
     /// **La flèche qu'on vient de tracer en double une autre ?** Alors son geste s'abandonne —

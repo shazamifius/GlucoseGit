@@ -142,7 +142,7 @@ impl Faute {
         let f = fautes.first()?;
         let autres = fautes.len() - 1;
         let et = if autres > 0 {
-            format!(" (et {autres} autre(s))")
+            format!(" (et {})", glucose_core::compter::compte(autres, "autre"))
         } else {
             String::new()
         };

@@ -18,11 +18,15 @@ const REFUS_DU_LECTEUR: &str = "ce code ne fait que lire";
 const REFUS_FAUTE_DE_PLACE: &str = "ce canevas partagé est plein";
 
 /// Ce que l'écran en dit.
-pub(super) const PLEIN: &str = "Ce canevas partagé est plein. Ton travail est gardé ici, mais il ne part plus chez les autres.";
+pub(super) const PLEIN: &str =
+    "Ce document partagé est plein. Ton travail reste ici, mais il ne part plus chez les autres.";
 /// À qui l'administre : des codes neufs ouvrent une salle neuve, avec le canevas tel qu'il est et sans ses anciens gestes.
 const PLEIN_QUE_FAIRE: &str =
     " Pour refaire de la place : « Collaborer », « Changer les codes… », puis redonne les \
      nouveaux codes à qui doit rester.";
+
+/// À qui ne peut que prévenir.
+const PLEIN_PREVENIR: &str = " Préviens la personne qui l'a partagé.";
 
 /// Ce que l'écran dit d'une membrane revenue.
 const PORTE_REPOSEE: &str =
@@ -32,7 +36,7 @@ const PORTE_REPOSEE: &str =
 pub(super) fn plein(cp: &CanevasPartage) -> String {
     let que_faire = match cp.code.peut_administrer() {
         true => PLEIN_QUE_FAIRE,
-        false => "",
+        false => PLEIN_PREVENIR,
     };
     format!("{PLEIN}{que_faire}")
 }
@@ -96,9 +100,10 @@ impl GlucoseApp {
             crate::dire!(
                 "[Glucose] canevas partagé : {perdues} geste(s) perdus en route : rien d'ici ne les refait"
             );
-            self.dire_ce_qui_arrive_au_canevas(format!(
-                "{perdues} geste(s) n'ont pas atteint tes autres appareils"
-            ));
+            self.dire_ce_qui_arrive_au_canevas(match perdues {
+                1 => "Une modification n'a pas atteint les autres appareils".into(),
+                n => format!("{n} modifications n'ont pas atteint les autres appareils"),
+            });
         }
     }
 

@@ -10,7 +10,7 @@ use crate::plateforme::heure::heure_locale;
 /// Ce que l'hébergeur écrit dans sa page.
 const PLEIN: &str = "1027";
 const JOUR: u64 = 86_400;
-const DEBUT: &str = "le relais refuse l'ouverture : ";
+const DEBUT: &str = "le serveur refuse l'ouverture : ";
 
 /// La raison d'une ouverture refusée : le statut, et le numéro de l'hébergeur s'il est dans ce qu'on a reçu du corps.
 pub(super) fn refusee(statut: &str, corps: &[u8]) -> String {

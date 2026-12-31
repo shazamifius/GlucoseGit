@@ -12,6 +12,7 @@
 use super::objets::Source;
 use crate::app::GlucoseApp;
 use crate::error::{DesktopError, DesktopResult};
+use glucose_core::compter::compte;
 use glucose_core::persist::tauri::{self, projet::Provenance};
 use std::collections::HashMap;
 use std::path::Path;
@@ -22,6 +23,8 @@ use std::sync::Arc;
 pub struct Importe {
     pub nb_images: usize,
     pub nb_annotations: usize,
+    /// Combien, parmi elles, sont des flèches.
+    pub nb_fleches: usize,
     /// Images dont les octets sont introuvables sur cette machine.
     pub manquantes: usize,
     /// Ce que le modèle de Glucose Rust ne porte pas encore.
@@ -72,6 +75,7 @@ impl GlucoseApp {
             ..Importe::default()
         };
         importe.nb_annotations = projet.nombre_d_annotations();
+        importe.nb_fleches = projet.nombre_de_fleches();
         for img in projet.toutes_les_images_mut() {
             importe.nb_images += 1;
             let prov = provenances.get(img.id.as_str()).copied();
@@ -131,13 +135,13 @@ impl GlucoseApp {
 /// Le toast d'un import : ce qui est venu, ce qui manque, ce qui n'a pas pu venir.
 pub fn message_d_import(nom: &str, i: &Importe, enregistrer: &str) -> String {
     let mut msg = format!(
-        "« {nom} » importé de Glucose Tauri — {} image(s), {} annotation(s)",
-        i.nb_images, i.nb_annotations
+        "« {nom} » importé de Glucose Tauri — {}",
+        super::canevas::ce_qui_est_venu(i.nb_annotations - i.nb_fleches, i.nb_fleches, i.nb_images)
     );
     if i.manquantes > 0 {
         msg.push_str(&format!(
-            ", {} image(s) introuvable(s) sur cette machine",
-            i.manquantes
+            ", {} sur cette machine",
+            compte(i.manquantes, "image introuvable")
         ));
     }
     for (quoi, n) in &i.omis {

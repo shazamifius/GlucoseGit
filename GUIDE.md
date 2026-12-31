@@ -45,14 +45,14 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 | **Retrouver un mot** | `Ctrl+F`, ou « Chercher… » au clic droit dans le vide : dans tous les tableaux du document, sans se soucier des majuscules ni des accents. Dessous, « À peu près » : ce qui sonne pareil, ou s'écrit à une lettre près, dans votre recherche ou dans la note. Cherchez « pharmacie », vous trouverez aussi « farmacie » ; « rendezvous », « rendez-vous ». Un mot de moins de quatre lettres ne se cherche que tel quel. À égalité, ce qu'une personne a écrit passe avant ce qu'une IA a écrit. Dans l'interface neuve, chaque trouvaille dit qui l'a écrite ; si c'est vous, sur un autre appareil, tenez-la du doigt, ou clic droit, et répondez « C'est moi » : ce nom se lira « Toi », sur cet appareil seulement |
 | **Revenir d'où la vue est partie** | `Alt+Z` ; `Alt+Maj+Z` repart dans l'autre sens |
 | **Voyager par la minimap** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
-| **Régler la minimap** | *Réglages → Minicarte…* : sa taille, et quand elle se montre : toujours, quand la vue bouge, ou jamais. Au téléphone, elle ne paraît d'abord que quand la vue bouge |
+| **Régler la minimap** | *Réglages → Minicarte…* : sa taille, et quand elle se montre : toujours, quand tout ne se voit pas, quand la vue bouge, ou jamais. Au téléphone, elle ne paraît d'abord que quand la vue bouge ; dans l'interface neuve, seulement si quelque chose est hors de l'écran |
 | **Des textes sans papier** | *Réglages → Essais…*, ou « Texte nu » dans la palette (`Ctrl+Maj+P`) : il ne reste que les mots, sans lueur derrière eux. Une couleur choisie colore les mots eux-mêmes, éclaircie s'il le faut pour rester lisible ; un lien et du code gardent la leur. Le papier revient le temps d'écrire, et reste sous un texte posé sur une photo. Le même geste le remet partout |
 | **Changer le contour d'un texte** | choisissez-le : après les couleurs, « Contour » montre quatre formes (dans l'interface neuve, sous « Couleur » au téléphone, au bout des couleurs ailleurs). **Rond**, je dis ; **carré**, c'est un fait ; **pointillé**, je glisse une idée ; **nu**, rien autour des mots. Un contour choisi l'emporte sur le réglage « Texte nu » ; touchez-le encore pour ne plus rien choisir. À côté, « Halo » éteint ou rallume la lueur. Plusieurs textes choisis changent ensemble, et `Ctrl+Z` défait. Sans halo, la couleur choisie passe au trait ; nu, elle passe aux mots. Au clavier : « Contour » ou « Halo » dans la palette (`Ctrl+Maj+P`). **Les appareils restés avant la version 55 n'ouvrent plus un document qui porte un contour** ; dans un canevas partagé, Glucose vous le dit avant de poser le premier |
 | **L'interface neuve** *(à l'essai)* | *Réglages → Essais…*, ou « Interface neuve » dans la palette (`Ctrl+Maj+P`) : la barre s'en va, il reste six mots en bas, le nom du document et *Partager* en haut ; au téléphone, le tableau qu'on regarde se lit sous le nom, s'il y en a plusieurs. Le nom ouvre ce document, ses tableaux, les autres, la Time Machine et les réglages. Ce que portait l'ancienne barre se trouve par *Chercher*, en tapant son nom. Un outil se repose en le touchant une seconde fois ; ce qu'on a choisi a ses gestes et ses couleurs juste au-dessus des six mots, ou à leur place au téléphone. *L'ancienne interface*, au bas du menu du nom, la rend sans relancer |
 | **Des taches ou des blocs de couleur à l'écran** | *Réglages → Dessiner par OpenGL* essaie un autre chemin vers la même carte graphique, tout de suite (sous Windows, à la prochaine ouverture). C'est mieux : *Garder OpenGL*. L'écran est vide : fermez Glucose et rouvrez-le, il dessine de nouveau comme avant. Le bouton n'est là que si l'appareil a les deux |
 | **Changer de tableau** | cliquer un onglet ; `+` crée un nouveau tableau |
 | **Gérer les onglets** | double-clic pour renommer ; glisser pour ranger ; la croix supprime (`Ctrl+Z` le rend) ; clic droit : renommer, supprimer, nouveau tableau, **importer un document** dans un onglet neuf. Un fichier `.glucose` lâché sur la barre d'onglets s'y ajoute aussi |
-| **Importer un canevas d'Obsidian** | `Ctrl+O`, ou clic droit sur les onglets › importer un document, et choisir un `.canvas` : il entre dans un onglet neuf. S'il nomme des fichiers, Glucose demande le dossier où les lire, et n'ouvre rien ailleurs. Un nœud qui montre une section d'une note ne prend que cette section. Une flèche garde ses deux bouts ; Glucose choisit de quel côté elle s'attache. Ce qui n'a pas d'équivalent est compté et dit |
+| **Importer un canevas d'Obsidian** | `Ctrl+O`, ou clic droit sur les onglets › importer un document, et choisir un `.canvas` : il entre dans un tableau neuf. S'il nomme des fichiers, Glucose demande le dossier où les lire, et n'ouvre rien ailleurs. Un nœud qui montre une section d'une note ne prend que cette section. Une flèche garde ses deux bouts ; Glucose choisit de quel côté elle s'attache. Ce qui n'a pas d'équivalent est compté et dit |
 | **Importer un dessin d'Excalidraw** | par le même chemin, en choisissant un `.excalidraw`. Une boîte et son texte deviennent un post-it de sa couleur ; une zone ou un cadre, une membrane ; les flèches restent tenues à leurs deux bouts ; les images du fichier entrent avec leur cadrage. Ce qui est tracé à la main, ou une forme sans texte, devient une image. Rien d'autre que le fichier ne se lit |
 | **Un domaine en double à l'import** | un document importé peut porter un domaine du même nom qu'un des tiens. Né du même domaine, il le rejoint ; né ailleurs, Glucose demande si c'est le même sujet, et rien n'entre avant ta réponse. « Non » te fait préciser le mot |
 
@@ -74,7 +74,7 @@ posé, Glucose revient tout seul à l'outil de sélection.
 | **Main** | `H` ou `Espace` | rien : c'est l'outil pour se déplacer |
 | **Texte** | `T` | une carte de texte, prête à écrire |
 | **Note** | `N` | une note adhésive jaune, prête à écrire |
-| **Flèche** | `A` | une flèche : **un glisser la trace**, d'un texte à l'autre ou là où vous voulez ; Glucose dit ce qu'elle relie. Un simple clic ne pose rien |
+| **Flèche** | `A` | une flèche : **un glisser la trace**, d'un texte à l'autre ou là où vous voulez ; Glucose dit ce qu'elle relie. **Ou touchez un texte, puis l'autre** : le premier brille en attendant, et toucher le vide y renonce |
 | **Membrane** | `M` | un cadre en pointillés, nommé « Groupe » |
 | **Dossier** | bouton de la barre | un dossier, qui contient un tableau à lui |
 
@@ -300,14 +300,14 @@ en sort. Zoomer n'y fait jamais entrer.
 
 **Les rideaux** : dans le mode Focus, le `+` du bord droit crée un **rideau**, un espace à vous à côté de la
 membrane, sans toucher à son contenu. Il reste visible sur le bord, à la largeur que vous tirez à la
-souris (chacun la sienne, dans un canevas partagé) ; un clic passe de l'un à l'autre, `Échap` ramène à la membrane. Dans un canevas partagé, un rideau
+souris (chacun la sienne, dans un document partagé) ; un clic passe de l'un à l'autre, `Échap` ramène à la membrane. Dans un document partagé, un rideau
 **n'est que chez vous** : ni les autres, ni le serveur ne le reçoivent. Le globe, sous la flèche de retour,
 décide de qui le voit : vous seul, ou tout le monde. Même ouvert, **vous seul y écrivez**, et seulement depuis
-l'appareil où vous l'avez ouvert. Il ne s'ouvre que relié au canevas. Le reprendre aussi : `Ctrl+Z` juste
-après l'avoir ouvert, ou le globe. Le temps que le canevas réponde, les autres le voient encore et vous ne pouvez pas
+l'appareil où vous l'avez ouvert. Il ne s'ouvre que relié au partage. Le reprendre aussi : `Ctrl+Z` juste
+après l'avoir ouvert, ou le globe. Le temps que le partage réponde, les autres le voient encore et vous ne pouvez pas
 y écrire. Repris, il ne se rouvre que par le globe, jamais par `Ctrl+Z`.
 Ouvert, il ne contient que des nœuds : ni dossier, ni autre rideau. Sortez-les avant de l'ouvrir.
-Ce que les autres en avaient reçu, ils ont pu le garder. Une copie du canevas, partagée ailleurs, n'emmène
+Ce que les autres en avaient reçu, ils ont pu le garder. Une copie du document, partagée ailleurs, n'emmène
 aucun rideau ouvert : ni les vôtres, ni ceux d'un autre, et Glucose le dit.
 
 Si quelqu'un retire la membrane sans savoir que vous venez d'y ouvrir un rideau, elle revient chez tous, avec lui.
@@ -316,17 +316,17 @@ demande, puis retire le rideau avec elle. L'appareil retrouvé garde chez lui, f
 
 **Ce que rien n'empêche encore** : ce que Glucose envoie n'est pas signé. Quelqu'un à qui vous avez donné le code
 « écrire », avec un Glucose modifié, peut se faire passer pour votre appareil et écrire dans votre rideau ouvert.
-Un rideau que vous n'avez jamais ouvert n'est jamais parti dans le canevas : personne ne peut l'y lire. Votre fichier
+Un rideau que vous n'avez jamais ouvert n'a jamais été envoyé aux autres : personne ne peut le lire. Votre fichier
 `.glucose`, lui, contient tous vos rideaux : qui reçoit le fichier peut les lire. Chez lui, ils se montrent
 fermés, à votre nom suivi de « ta copie » : ce qu'il y écrit ne revient pas chez vous. Tant qu'un présent a un Glucose
 trop ancien pour connaître cette règle, un rideau ne s'ouvre pas, et Glucose dit qui doit se mettre à jour.
 
-**Dans un canevas partagé, retirer n'est pas effacer.** Le serveur garde, chiffré, chaque geste envoyé : avec le
+**Dans un document partagé, retirer n'est pas effacer.** Le serveur garde, chiffré, chaque geste envoyé : avec le
 code, une personne qui rejoint plus tard peut techniquement relire ce qui a été écrit avant elle, même retiré
-ou repris depuis. Pour que les prochains n'en aient rien, `Changer les codes`, dans Collaborer, repart du canevas tel
-qu'il est aujourd'hui, dans une salle neuve. Mais n'y écrivez pas un secret en comptant l'enlever : qui l'a reçu l'a gardé.
+ou repris depuis. Pour que les prochains n'en aient rien, `Changer les codes`, dans Collaborer, repart du document tel
+qu'il est aujourd'hui, dans un partage neuf. Mais n'y écrivez pas un secret en comptant l'enlever : qui l'a reçu l'a gardé.
 
-Un **dossier** est une porte vers un autre canevas. Posé par-dessus des éléments, il les
+Un **dossier** ouvre sur un autre tableau. Posé par-dessus des éléments, il les
 **emporte** à l'intérieur. Double-clic pour y entrer : la vue plonge dedans. Le **fil
 d'Ariane**, en haut, permet de remonter. Un clic pendant la plongée la termine aussitôt.
 
@@ -337,10 +337,10 @@ leur poignée `⠿⠿` ; les tirer hors de l'écran les ferme.
 
 | Panneau | Ce qu'il fait |
 |---|---|
-| **Trier** | range les images choisies (ou tout le tableau) d'un geste, annulable. Tris : ordre actuel, couleur, grand vers petit, petit vers grand, portrait, paysage, sombre vers clair, clair vers sombre, **nom** (celui du fichier, « photo 2 » avant « photo 10 » ; une image collée n'en a pas : à la fin), **ordre d'ajout** (la plus ancienne d'abord), **chemin** (un dossier après l'autre) et **hasard** (chaque « Appliquer » rebrasse). Dispositions : rangées compactes, colonnes façon Pinterest, grille alignée, même hauteur, par mood board. Le bloc rangé ne recouvre rien : s'il le ferait, il glisse à la place libre la plus proche, et des images d'une membrane y restent |
+| **Trier** | range les images choisies (ou tout le tableau) d'un geste, annulable. Tris : ordre actuel, couleur, grand vers petit, petit vers grand, portrait, paysage, sombre vers clair, clair vers sombre, **nom** (celui du fichier, « photo 2 » avant « photo 10 » ; une image collée n'en a pas : à la fin), **ordre d'ajout** (la plus ancienne d'abord), **chemin** (un dossier après l'autre) et **hasard** (chaque « Appliquer » rebrasse). Dispositions : rangées compactes, colonnes façon Pinterest, grille alignée, même hauteur, par planche d'images. Le bloc rangé ne recouvre rien : s'il le ferait, il glisse à la place libre la plus proche, et des images d'une membrane y restent |
 | **Timer** | un minuteur Pomodoro : 25, 15 ou 5 minutes |
 | **Storyboard** | pose une grille de cases numérotées, au format choisi (16:9, 4:3, Scope, carré, vertical). Une image lâchée dans une case s'y cadre ; chaque case porte sa description et ses champs. On le **lit** comme un film, et on l'**exporte** en planches : un PDF, ou une image PNG par planche |
-| **Time Machine** | `Ctrl+H`, ou son bouton. L'histoire du document, geste par geste : glissez sur la réglette ou cliquez un point pour **voir** le passé (l'écran se borde d'ambre, rien n'est modifié) ; un clic y choisit un nœud, `Ctrl+C` le copie, pour reprendre un texte effacé sans rien restaurer ; `Restaurer` y revient, et `Ctrl+Z` défait cette restauration. Un nœud choisi, l'onglet `CE NŒUD · 12` ne laisse sur la réglette que ses gestes à lui ; `←` et `→` vont de l'un à l'autre. `Restaurer ce nœud` lui rend son contenu d'alors, à sa place d'aujourd'hui, sans toucher au reste ; effacé, il revient où il était, et en copie dans un canevas partagé. La ligne dessous le dit avant le clic, et prévient si un texte écrit dans un rideau personnel sera lu de tous. `Tout le document` rend la page entière. Les **jalons** portent leur date ; `+ Marquer un jalon` en nomme un. Le dernier `Ctrl+S` garde sa ligne ; ceux d'avant tiennent en une seule, qu'un clic déplie. `Échap` revient au présent |
+| **Time Machine** | `Ctrl+H`, ou son bouton. L'histoire du document, geste par geste : glissez sur la réglette ou cliquez un point pour **voir** le passé (l'écran se borde d'ambre, rien n'est modifié) ; un clic y choisit un nœud, `Ctrl+C` le copie, pour reprendre un texte effacé sans rien restaurer ; `Restaurer` y revient, et `Ctrl+Z` défait cette restauration. Un nœud choisi, l'onglet `CECI · 12` ne laisse sur la réglette que ses gestes à lui ; `←` et `→` vont de l'un à l'autre. `Restaurer seulement ceci` lui rend son contenu d'alors, à sa place d'aujourd'hui, sans toucher au reste ; effacé, il revient où il était, et en copie dans un document partagé. La ligne dessous le dit avant le clic, et prévient si un texte écrit dans un rideau personnel sera lu de tous. `Tout le document` rend la page entière. Les **jalons** portent leur date ; `+ Marquer un jalon` en nomme un. Le dernier `Ctrl+S` garde sa ligne ; ceux d'avant tiennent en une seule, qu'un clic déplie. `Échap` revient au présent |
 | **Domaines** | crée des domaines (des thèmes), les renomme, change leur couleur et leur sigle, les supprime après confirmation. On les assigne à la sélection avec un poids, de 20 % à 100 %, et chaque élément affiche une jauge par domaine |
 
 ---
@@ -356,7 +356,7 @@ faire avant de le quitter. Un texte en cours de frappe survit même à un planta
 | **Nommer, poser un jalon** | `Ctrl+S` : un dialogue la première fois ; ensuite, un **jalon** dans la Time Machine |
 | **Enregistrer sous** | `Ctrl+Maj+S` : une copie du document **et** de son histoire |
 | **Ouvrir** | `Ctrl+O`. Les documents de **Glucose Tauri** s'ouvrent aussi, sans être réécrits |
-| **Exporter le tableau** | `Ctrl+E`, ou le bouton `Exporter` : en image (`.png`), en Markdown (`.md`), en image vectorielle (`.svg`) ou en page web (`.html`), selon le nom choisi |
+| **Exporter le tableau** | `Ctrl+E`, ou le bouton `Exporter` : en image (`.png`), en Markdown (`.md`), en image vectorielle (`.svg`) ou en page web (`.html`), selon le nom choisi. **Ce qui est choisi part seul** ; rien de choisi, tout le tableau |
 
 Le fichier `.glucose` range chaque image **une seule fois**, même posée cent fois, dans le fichier
 lui-même. L'export en image et en SVG contient tout le tableau, ou
@@ -390,12 +390,12 @@ NVIDIA : *Graphiques → Glucose* (ou *Paramètres du programme*), puis désacti
 **RTX Dynamic Vibrance** et la **netteté d'image** (*Image Sharpening*). Nous cherchons un moyen de
 l'éviter sans réglage de votre part : aucun n'est documenté par NVIDIA à ce jour.
 
-### Donner votre porte à une IA d'internet
+### Donner un accès à une IA d'internet
 
 Une IA qui travaille chez elle (Claude, Mistral…) ne peut pas joindre votre ordinateur directement. Ce qu'elle lit et écrit
-dans Glucose passe donc par un **relais**, un petit serveur tenu par l'auteur. **Il voit passer ce contenu, et n'en garde
-rien.** Rien n'y passe tant que vous n'ouvrez pas la porte vous-même, et une IA n'y entre qu'après votre accord. Un canevas
-partagé passe par le même relais, mais chiffré : là, il ne peut pas lire.
+dans Glucose passe donc par **notre serveur**, tenu par l'auteur. **Il voit passer ce contenu, et n'en garde
+rien.** Rien n'y passe tant que vous n'ouvrez pas l'accès vous-même, et une IA n'y entre qu'après votre accord. Un document
+partagé passe par le même serveur, mais chiffré : là, il ne peut pas lire.
 
 **D'abord, un code de trois chiffres.** La page que votre IA ouvre dans le navigateur le montre ; vous l'écrivez dans Glucose. Vous
 n'avez rien demandé, et aucune page ne montre de code ? Refusez : quelqu'un d'autre essaie d'entrer.
@@ -414,14 +414,14 @@ membranes personnelles.
 ouvrez un autre et l'IA y revient ? Elle n'en lit rien, pas même le nom ; Glucose vous demande une fois si elle peut y entrer aussi,
 et « Refuser » vaut jusqu'à ce que vous fermiez Glucose. Un document que vous n'avez pas encore enregistré ne s'ouvre à elle que
 pour cette fois. « Tous mes documents » se choisit en toutes lettres : il vaut aussi pour ceux que vous ouvrirez plus tard.
-*Collaborer → Les IA qui ont ta porte* dit lesquels chacune peut lire, et vous laisse en reprendre un seul.
+*Collaborer → Les IA qui ont un accès* dit lesquels chacune peut lire, et vous laisse en reprendre un seul.
 
 Sous la membrane, une plaque dit **qui y lit et y écrit**. Touchez-la pour voir ce que l'IA a posé, ou lui reprendre son accès.
-Une IA que vous refusez ne redemande plus d'elle-même : *Collaborer → Les IA qui ont ta porte* lui en rend le droit.
+Une IA que vous refusez ne redemande plus d'elle-même : *Collaborer → Les IA qui ont un accès* lui en rend le droit.
 
 Une école, une entreprise, peut avoir le sien : le code est dans `outils/porte`, et la variable d'environnement
-`GLUCOSE_RELAIS` donne son adresse, en `https://`. Une adresse qui ne convient pas laisse la porte fermée ; Glucose ne
-prend jamais un autre relais à la place.
+`GLUCOSE_RELAIS` donne son adresse, en `https://`. Une adresse qui ne convient pas laisse l'accès fermé ; Glucose ne
+prend jamais un autre serveur à la place.
 
 ### Parler à l'IA du tiroir
 
@@ -434,7 +434,7 @@ prend jamais un autre relais à la place.
 - **tout ce que l'IA y a lu du document** : vos textes, le nom de qui les a écrits, et un texte retiré si elle a relu
   l'histoire. L'image de vos photos ne part pas.
 
-Rien de cela ne passe par notre relais. **Chaque document a sa conversation** : dans un autre, rien du
+Rien de cela ne passe par notre serveur. **Chaque document a sa conversation** : dans un autre, rien du
 premier ne part ; revenez, vous la retrouvez. « Nouvelle conversation » et fermer Glucose l'effacent ici, pas chez Google.
 
 **« Arrêter » arrête à l'instant** : plus rien ne s'écrit. Ce que l'IA avait déjà fait s'annule.
@@ -447,7 +447,7 @@ de confidentiel.
 ### Ce que disent vos photos, partagées ou exportées
 
 Un appareil écrit dans une photo où elle a été prise, qui l'a prise, et son propre numéro de série. Glucose ne l'envoie pas :
-dans un canevas partagé, dans un export SVG ou une page web, une photo part sans son lieu, son auteur, son propriétaire ni
+dans un document partagé, dans un export SVG ou une page web, une photo part sans son lieu, son auteur, son propriétaire ni
 ces numéros. Un copyright, lui, part avec, et
 l'image ne change pas. **Votre document garde vos photos entières.** Pour tout envoyer : *Collaborer → Ce que disent tes
 photos…*.
@@ -461,7 +461,7 @@ telles quelles. Et un fichier `.glucose` que vous envoyez vous-même porte vos o
 ### Réseau fermé, ou machine gérée : couper la recherche de mises à jour
 
 Au lancement, puis au plus une fois par heure quand vous y revenez, Glucose demande à GitHub s'il existe une version plus
-récente. **C'est la seule demande qu'il fait sans vous avoir posé de question.** Un canevas partagé, ou la porte aux IA, que
+récente. **C'est la seule demande qu'il fait sans vous avoir posé de question.** Un document partagé, ou l'accès des IA, que
 vous avez laissés ouverts se relient aussi à l'ouverture, jusqu'à ce que vous les fermiez.
 
 Pour qu'il ne demande rien à GitHub, définissez la variable d'environnement `GLUCOSE_SANS_MISE_A_JOUR=1` avant de le lancer. Les mises à jour ne s'installent alors
@@ -482,8 +482,8 @@ encore. Aucun ne fait semblant.
 
 | Bouton | Où il en est |
 |---|---|
-| **Mood board** | « Créer un mood board » est grisé : un preset sera l'interface entière (Glucose, PureRef, Figma, Miro), pas un gabarit de zones |
-| **Plugins** | une seule forme pour l'instant : « Installer un plugin… » pose un preset publié sur GitHub, par son adresse ; aucune IA locale — une IA passe déjà par la porte des agents (MCP) |
+| **Planche d'images** | « Créer une planche d'images » est grisé : un preset sera l'interface entière (Glucose, PureRef, Figma, Miro), pas un gabarit de zones |
+| **Plugins** | une seule forme pour l'instant : « Installer un plugin… » pose un preset publié sur GitHub, par son adresse ; aucune IA locale — une IA passe déjà par l'accès des IA (MCP) |
 | **Trans-domaines** | une vue de tous les domaines ensemble, encore en recherche |
 
 ---

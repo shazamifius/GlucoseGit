@@ -121,7 +121,7 @@ fn garder_512_un_dossier_jamais_ouvert_se_garde() {
     assert!(app.s_applique(Commande::GarderLesPhotos), "tout de suite");
     garder(&mut app);
     assert!(app.disque.objets.est_scellee(&cle(&app, &dedans)));
-    assert!(dit(&app).contains("1 photo(s)"), "{}", dit(&app));
+    assert!(dit(&app).contains("1 photo"), "{}", dit(&app));
     assert!(!app.s_applique(Commande::GarderLesPhotos), "c'est fait");
     // Un collage, entre-temps, fait relire ce qui est d'ici.
     app.reconnaitre_ce_qui_est_d_ici();
@@ -187,7 +187,7 @@ fn garder_512_le_dossier_se_lit_sur_un_fil_a_part() {
     assert!(app.miroirs.lit(), "la lecture est en route");
     assert!(dit(&app).starts_with("Lecture de"), "{}", dit(&app));
     attendre(&mut app);
-    assert!(dit(&app).contains("1 photo(s)"), "{}", dit(&app));
+    assert!(dit(&app).contains("1 photo"), "{}", dit(&app));
 }
 
 /// **Le dossier d'un autre appareil ne se propose pas**, lu ou non, et la commande n'en lit rien.

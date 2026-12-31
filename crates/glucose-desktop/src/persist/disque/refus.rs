@@ -24,7 +24,7 @@ impl GlucoseApp {
         }
         if self.un_retour_reste_a_defaire(chemin, ouvert) {
             return Some(
-                "une mise à jour de son canevas partagé s'y est arrêtée au milieu, et se refera quand tu le rouvriras".into(),
+                "une mise à jour de son document partagé s'y est arrêtée au milieu, et se refera quand tu le rouvriras".into(),
             );
         }
         // 🐞 97 : jamais d'écriture après un rejeu incomplet. Un geste qui ne se rejoue pas laissait écrire un instantané de

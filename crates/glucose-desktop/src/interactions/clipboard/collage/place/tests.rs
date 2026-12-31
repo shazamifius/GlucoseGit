@@ -295,7 +295,10 @@ fn coller_5_entree_attend_tous_les_collages() {
     let titre = |app: &GlucoseApp| app.ui.question.as_ref().map(|(q, _)| q.titre.clone());
     assert_eq!(titre(&app).as_deref(), Some("Un nom ?"));
     arrive(&mut app, un, texte("1"));
-    assert_eq!(titre(&app).as_deref(), Some("Rejoindre un canevas"));
+    assert_eq!(
+        titre(&app).as_deref(),
+        Some("Rejoindre un document partagé")
+    );
     let champ = app.champ_ecrit(OuEcrire::Question).expect("champ");
     assert_eq!(champ.texte, "12");
 }

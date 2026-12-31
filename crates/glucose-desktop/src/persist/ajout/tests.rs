@@ -64,7 +64,7 @@ fn test_un_document_ajoute_emporte_ses_images_meme_sous_une_cle_prise() {
     assert!(app.disque.objets.est_scellee(&cle), "le témoin : prise ici");
 
     app.ajouter_un_document(&ancien);
-    assert_eq!(onglets(&app), ["Canvas Principal", "ancien"]);
+    assert_eq!(onglets(&app), ["Tableau 1", "ancien"]);
     let (nouvelle, textes) = contenu_actif(&app);
     let nouvelle = nouvelle.expect("l'image est venue");
     assert!(
@@ -88,7 +88,7 @@ fn test_un_document_ajoute_emporte_ses_images_meme_sous_une_cle_prise() {
     std::fs::remove_file(&ancien).expect("l'ancien disparaît");
     assert!(app.fermer_le_document());
     let relu = rouvrir(&d, &courant);
-    assert_eq!(onglets(&relu), ["Canvas Principal", "ancien"]);
+    assert_eq!(onglets(&relu), ["Tableau 1", "ancien"]);
     assert_eq!(
         relu.disque.objets.lire(&nouvelle).as_deref(),
         Some(&octets_anciens[..])
@@ -118,7 +118,7 @@ fn test_une_meme_image_garde_sa_cle_et_l_ajout_se_defait() {
     );
     assert!(app.ui.toast_message().is_some_and(|m| m.contains("ajouté")));
     assert!(app.store.undo(), "un geste");
-    assert_eq!(onglets(&app), ["Canvas Principal", "ancien"]);
+    assert_eq!(onglets(&app), ["Tableau 1", "ancien"]);
 }
 
 /// **Le document courant s'ajoute à lui-même** — le lire ne demande pas de l'écrire — et un
@@ -132,7 +132,7 @@ fn test_le_document_courant_s_ajoute_a_lui_meme_et_un_absent_le_dit() {
     app.save_to(courant.clone());
     image_suivante(&mut app);
     app.ajouter_un_document(&courant);
-    assert_eq!(onglets(&app), ["Canvas Principal", "courant"]);
+    assert_eq!(onglets(&app), ["Tableau 1", "courant"]);
 
     let avant = app.store.project.clone();
     app.ajouter_un_document(&d.join("n-existe-pas.glucose"));
@@ -173,7 +173,7 @@ fn test_un_document_tauri_s_ajoute_mesure_et_scelle() {
     let mut app = application(&d);
     app.save_to(d.join("courant.glucose"));
     app.ajouter_un_document(&tauri);
-    assert_eq!(onglets(&app), ["Canvas Principal", "vieux"]);
+    assert_eq!(onglets(&app), ["Tableau 1", "vieux"]);
     let b = app.store.active_board().expect("l'onglet ajouté");
     let hauteur = b.annotations.iter().find_map(|a| match a {
         Annotation::Text { height, .. } => *height,
@@ -211,7 +211,7 @@ fn test_un_document_lache_sur_les_onglets_s_ajoute_et_sur_le_canevas_se_pose() {
     // Annoncé avant d'être lu, comme le fait un lâcher sous Wayland.
     let annonce = app.endroit((0.0, 0.0));
     app.poser_une_moisson(&moisson, Some((300.0, y_onglets)), Some(annonce));
-    assert_eq!(onglets(&app), ["Canvas Principal", "ancien"]);
+    assert_eq!(onglets(&app), ["Tableau 1", "ancien"]);
 
     let onglet_ajoute = app.store.project.active_board_id.clone();
     app.poser_une_moisson(&moisson, Some((600.0, 500.0)), None);

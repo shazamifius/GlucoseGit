@@ -170,12 +170,12 @@ pub(super) const SIMPLES: &[(Commande, &str, &str)] = &[
     (
         Commande::NoeudVoisin(Voisine::Suivante),
         "noeud.suivant",
-        "Nœud suivant",
+        "Bloc suivant",
     ),
     (
         Commande::NoeudVoisin(Voisine::Precedente),
         "noeud.precedent",
-        "Nœud précédent",
+        "Bloc précédent",
     ),
     (Commande::Zoomer, "zoom.plus", "Zoomer"),
     (Commande::Dezoomer, "zoom.moins", "Dézoomer"),
@@ -203,7 +203,7 @@ pub(super) const SIMPLES: &[(Commande, &str, &str)] = &[
         "liens.montrer",
         "Montrer ses liens",
     ),
-    (Commande::AllerAuNoeud, "liens.aller", "Aller à ce nœud"),
+    (Commande::AllerAuNoeud, "liens.aller", "Aller à ce bloc"),
     (
         Commande::DisposerEnColonnes,
         "disposer-en-colonnes",
@@ -318,7 +318,7 @@ pub(super) const SIMPLES: &[(Commande, &str, &str)] = &[
         "Exporter en planches…",
     ),
     (Commande::Signets, "signets", "Signets…"),
-    (Commande::NouvelOnglet, "nouvel-onglet", "Nouveau board"),
+    (Commande::NouvelOnglet, "nouvel-onglet", "Nouveau tableau"),
     (
         Commande::ImporterUnDocument,
         "importer-un-document",

@@ -34,18 +34,14 @@ impl GlucoseApp {
     fn montrer_les_photos(&mut self) {
         let (etat, bouton) = match self.photos_entieres() {
             false => (
-                "Les photos que tu envoies à un canevas partagé, ou que tu exportes en SVG ou en page web, partent sans le lieu, l'auteur, le propriétaire ni les \
-                 numéros de série que ton appareil y a écrits. Un copyright, lui, part avec. Dans un canevas partagé, le nom du \
-                 fichier reste chez toi ; une photo posée avec une version d'avant le dit encore.\n\nL'image ne change pas, et \
-                 ton document garde tes photos entières. Ton autre appareil les reçoit comme les autres : sans leur lieu.",
+                "Les photos que tu envoies à un document partagé, ou que tu exportes en SVG ou en page web, partent sans le lieu, l'auteur, le propriétaire ni les numéros de série que ton appareil y a écrits. Un copyright, lui, part avec. Dans un document partagé, le nom du fichier reste chez toi ; une photo posée avec une version d'avant le dit encore.\n\nL'image ne change pas, et ton document garde tes photos entières. Ton autre appareil les reçoit comme les autres : sans leur lieu.",
                 (
                     "Envoyer les photos avec leur lieu et leur auteur".into(),
                     ENTIERES,
                 ),
             ),
             true => (
-                "Les photos que tu envoies à un canevas partagé, ou que tu exportes en SVG ou en page web, partent entières : avec le lieu, l'auteur, le propriétaire et \
-                 les numéros de série que ton appareil y a écrits. Dans un canevas partagé, le nom du fichier part aussi.",
+                "Les photos que tu envoies à un document partagé, ou que tu exportes en SVG ou en page web, partent entières : avec le lieu, l'auteur, le propriétaire et les numéros de série que ton appareil y a écrits. Dans un document partagé, le nom du fichier part aussi.",
                 (
                     "Envoyer les photos sans leur lieu ni leur auteur".into(),
                     DISCRETES,

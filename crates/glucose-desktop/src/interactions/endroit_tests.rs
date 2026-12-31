@@ -133,10 +133,10 @@ fn endroit_pose_ailleurs_se_dit() {
     app.store.set_active_board_id(&ici);
     let endroit = app.endroit((0.0, 0.0));
     app.deposer_les_fichiers(&[fichier("c.png")], &endroit);
-    assert_eq!(dit(&app), "1 élément posé");
+    assert_eq!(dit(&app), "1 bloc posé");
     app.store.set_active_board_id(&ailleurs);
     app.deposer_les_fichiers(&[fichier("c.png")], &endroit);
-    assert_eq!(dit(&app), "1 élément posé, sur le tableau où tu étais");
+    assert_eq!(dit(&app), "1 bloc posé, sur le tableau où tu étais");
 }
 
 /// Combien de lettres partent aux autres.

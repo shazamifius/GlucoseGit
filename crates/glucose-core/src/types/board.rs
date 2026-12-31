@@ -323,9 +323,22 @@ pub struct Pris {
     pub dossiers: Vec<String>,
 }
 
+impl Board {
+    /// **Le nom qu'un tableau porte tant que personne ne l'a nommé.**
+    pub fn nom_d_office(rang: usize) -> String {
+        format!("Tableau {rang}")
+    }
+
+    /// Ce nom, en minuscules, est-il un de ceux-là ?
+    pub fn est_nom_d_office(plie: &str) -> bool {
+        let rang = plie.strip_prefix("tableau ").unwrap_or_default();
+        !rang.is_empty() && rang.bytes().all(|c| c.is_ascii_digit())
+    }
+}
+
 impl Default for Board {
     fn default() -> Self {
-        Self::new("default", "Default Board")
+        Self::new("default", "Tableau")
     }
 }
 

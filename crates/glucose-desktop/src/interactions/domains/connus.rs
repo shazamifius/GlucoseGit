@@ -117,9 +117,9 @@ impl GlucoseApp {
         let pris = h.iter().find(|c| Some(&c.lignee) != sa_lignee.as_ref())?;
         let question = CoreError::NomDeDomainePris(pris.definition.name.clone());
         Some(format!(
-            "{question} ({} nœud(s), {} fichier(s))",
-            pris.noeuds(),
-            pris.fichiers.len()
+            "{question} ({}, {})",
+            glucose_core::compter::compte(pris.noeuds(), "bloc"),
+            glucose_core::compter::compte(pris.fichiers.len(), "fichier")
         ))
     }
 
@@ -157,8 +157,9 @@ impl GlucoseApp {
         };
         let dit = match self.store.reunir_un_domaine(id, &autre) {
             Ok(n) => format!(
-                "« {} » réuni : c'est le même sujet ({n} nœud(s) ici)",
-                autre.name
+                "« {} » réuni : c'est le même sujet ({} ici)",
+                autre.name,
+                glucose_core::compter::compte(n, "bloc")
             ),
             Err(err) => err.to_string(),
         };

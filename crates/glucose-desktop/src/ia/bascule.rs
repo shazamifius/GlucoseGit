@@ -142,7 +142,7 @@ impl Bascule {
             return format!("{apres} est de retour : il reprend la main.");
         }
         let pourquoi = self.raison(d, maintenant);
-        format!("{avant} ne répond plus ({pourquoi}) : {apres} prend le relais.")
+        format!("{avant} ne répond plus ({pourquoi}) : {apres} prend la suite.")
     }
 
     /// **Pourquoi `i` se tait**, en mots — et quand il reviendra, s'il dort.

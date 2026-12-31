@@ -136,7 +136,7 @@ fn nombre(app: &GlucoseApp) -> (usize, usize) {
 }
 
 /// **Un dépôt replié en lien le dit** : le site, la raison, et le geste qui rattrape — là où le
-/// compte-rendu annonçait « 1 élément posé », comme une réussite.
+/// compte-rendu annonçait « 1 bloc posé », comme une réussite.
 #[test]
 fn test_un_depot_replie_en_lien_dit_pourquoi() {
     let mut app = app();
@@ -149,7 +149,7 @@ fn test_un_depot_replie_en_lien_dit_pourquoi() {
         "le geste : {message}"
     );
     assert!(
-        !message.contains("élément posé"),
+        !message.contains("bloc posé"),
         "pas une réussite : {message}"
     );
 }

@@ -146,8 +146,8 @@
  {
   "nom": "503 — le bouton paraît à tous",
   "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
-  "avant": "                    liste.push(choix(\"Effacer ce canevas du relais…\", effacer::EFFACER));\n                }",
-  "apres": "                }\n                liste.push(choix(\"Effacer ce canevas du relais…\", effacer::EFFACER));",
+  "avant": "                    liste.push(choix(\n                        \"Effacer ce partage de notre serveur…\",\n                        effacer::EFFACER,\n                    ));\n                }",
+  "apres": "                }\n                liste.push(choix(\"Effacer ce partage de notre serveur…\", effacer::EFFACER));",
   "cmd": [
    "nix",
    "develop",
@@ -182,7 +182,7 @@
  {
   "nom": "503 — toute panne au nombre 410 efface",
   "fichier": "crates/glucose-desktop/src/salle/lien/mots.rs",
-  "avant": "raison.strip_prefix(\"le relais refuse l'ouverture : \")?;",
+  "avant": "raison.strip_prefix(\"le serveur refuse l'ouverture : \")?;",
   "apres": "raison.split_once(\" : \").map(|(_, s)| s)?;",
   "cmd": [
    "nix",

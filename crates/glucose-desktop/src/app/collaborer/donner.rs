@@ -9,10 +9,9 @@ use crate::ui::question::{Reponse, Suite};
 
 /// Ce que la fenêtre dit tant que la salle n'existe pas.
 pub(super) const BIENTOT: &str =
-    "Le code à donner paraîtra ici dès que ce Glucose sera relié : c'est la connexion qui crée le \
-     canevas partagé.";
+    "Le code à donner paraîtra ici dès que ce Glucose sera relié : c'est la connexion qui crée le document partagé.";
 /// Le code est prêt, et la fenêtre n'est plus là pour le montrer.
-const PRET: &str = "Ton canevas est partagé : son code est prêt, dans « Collaborer ».";
+const PRET: &str = "Ton document est partagé : son code est prêt, dans « Collaborer ».";
 
 /// **Cette salle existe-t-elle ?** Elle a répondu, ce document y est ou l'a déjà connue, ou un autre l'administre.
 pub(super) fn la_salle_existe(cp: &CanevasPartage) -> bool {

@@ -269,7 +269,7 @@ fn import_1_une_video_choisie_ou_collee_pose_sa_question() {
     let images = |app: &GlucoseApp| app.store.active_board().expect("tableau").images.clone();
     assert_eq!(images(&app).len(), 1, "la photo, la vidéo attend");
     assert_eq!(app.videos_en_question(), 1);
-    assert_eq!(app.ui.toast_message(), Some("1 élément posé"));
+    assert_eq!(app.ui.toast_message(), Some("1 bloc posé"));
     app.repondre_a_la_question(Some(Reponse::Oui));
     assert_eq!(images(&app).iter().filter(|i| i.is_video).count(), 1);
 

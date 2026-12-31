@@ -88,9 +88,7 @@ pub struct Souvenir {
 const DE_COTE: &str = " (mis de côté)";
 
 pub(super) const PAS_LE_MEME: &str =
-    "Un canevas partagé portait ce nom, mais ce document n'est pas lui, ou en est une version plus \
-     ancienne : il n'y est pas entré, et reste à toi seul. Pour retourner dans ce canevas : \
-     « Rejoindre », avec son code.";
+    "Un document partagé portait ce nom, mais ce document n'est pas lui, ou en est une version plus ancienne : il n'y est pas entré, et reste à toi seul. Pour retourner dans ce partage : « Rejoindre », avec son code.";
 
 /// Tous les souvenirs, par fichier de document. Absent ou illisible : aucun.
 fn tous(fichier: &Path) -> Vec<(String, Json)> {
@@ -187,12 +185,11 @@ impl Borne {
 
 /// Hors de sa salle, cela se dit : sinon l'on écrit en se croyant entendu (🐞 365).
 const PAS_REVENU_SEUL: &str =
-    "Ce canevas est partagé, mais n'a pas pu revenir dans sa salle : ce que tu écris reste ici. \
-     « Collaborer » l'y ramène.";
+    "Ce document est partagé, mais n'a pas pu revenir dans le partage : ce que tu écris reste ici. « Collaborer » l'y ramène.";
 
 /// Quitté exprès, cela se dit une fois, au moment où l'on part.
 pub(super) const QUITTE: &str =
-    "Partage quitté : ce que tu écris reste ici. « Collaborer » te ramène dans sa salle.";
+    "Partage quitté : ce que tu écris reste ici. « Collaborer » te ramène dans le partage.";
 
 impl GlucoseApp {
     /// Le fichier du document ouvert, s'il en a un : la clé de son souvenir.
@@ -296,8 +293,7 @@ impl GlucoseApp {
             if let Err(e) = garde {
                 crate::dire_erreur!("[Glucose] canevas partagé : pas retenu ({e})");
                 self.ui.show_toast_a_lire(format!(
-                    "Ce partage n'a pas pu être gardé sur le disque : après une relance, ce document \
-                     pourrait revenir dans son ancienne salle ({e})"
+                    "Ce partage n'a pas pu être gardé sur le disque : après une relance, ce document pourrait revenir dans son ancien partage ({e})"
                 ));
             }
         }

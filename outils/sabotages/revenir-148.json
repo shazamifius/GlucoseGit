@@ -2,8 +2,8 @@
  {
   "nom": "REVENIR-148 — le bouton dit toujours « Partager »",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "(\"Revenir dans sa salle\".into(), PARTAGER),",
-  "apres": "(\"Partager ce canevas\".into(), PARTAGER),",
+  "avant": "(\"Revenir dans le partage\".into(), PARTAGER),",
+  "apres": "(\"Partager ce document\".into(), PARTAGER),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -21,8 +21,8 @@
  {
   "nom": "REVENIR-148 — le bouton dit toujours « Revenir »",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "(\"Partager ce canevas\".into(), PARTAGER),",
-  "apres": "(\"Revenir dans sa salle\".into(), PARTAGER),",
+  "avant": "(\"Partager ce document\".into(), PARTAGER),",
+  "apres": "(\"Revenir dans le partage\".into(), PARTAGER),",
   "cmd": [
    "bash",
    "outils/borne.sh",

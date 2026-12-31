@@ -82,7 +82,7 @@
  {
   "nom": "192 COLLAB-1 — l'étage IA ne mène plus aux IA du nuage",
   "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
-  "avant": "choix(\"Les IA du nuage…\", LES_IA_DU_NUAGE),",
+  "avant": "choix(\"Les IA en ligne…\", LES_IA_DU_NUAGE),",
   "apres": "",
   "cmd": [
    "bash",
@@ -102,8 +102,8 @@
  {
   "nom": "192 COLLAB-1 — seul, il ne dit plus qu'il n'est pas partagé",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "\"Ce canevas n'est pas partagé.\\n\\nPartager ce canevas :",
-  "apres": "\"Partager ce canevas :",
+  "avant": "\"Ce document n'est pas partagé.\\n\\nPartager ce document :",
+  "apres": "\"Partager ce document :",
   "cmd": [
    "bash",
    "outils/borne.sh",

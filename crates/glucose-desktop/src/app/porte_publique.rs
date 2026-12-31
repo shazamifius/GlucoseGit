@@ -66,7 +66,7 @@ impl GlucoseApp {
         let racine = match self.le_relais() {
             Ok(racine) => racine,
             Err(raison) => {
-                let dit = format!("La porte aux IA publiques reste fermée : {raison}.");
+                let dit = format!("L'accès des IA reste fermé : {raison}.");
                 return self.ui.show_toast_a_lire(dit);
             }
         };
@@ -134,7 +134,7 @@ impl GlucoseApp {
         if self.le_canevas_a_sa_porte() {
             let rang = q.choix.len() - 1;
             q.choix
-                .insert(rang, ("La porte de ce canevas…".into(), LE_CANEVAS));
+                .insert(rang, ("L'accès des IA à ce document…".into(), LE_CANEVAS));
             q.texte = format!("{}\n\n{}", q.texte, self.qui_repond_au_canevas());
         }
         q
@@ -143,19 +143,13 @@ impl GlucoseApp {
     fn la_question_de_la_porte_d_ici(&self) -> Question {
         match &self.lancement.agents.publique {
             None => Question {
-                titre: "La porte aux IA publiques".into(),
+                titre: "L'accès d'une IA".into(),
                 texte: format!(
-                    "Fermée. Ouverte, elle donne à ce Glucose une adresse que tu ajoutes à \
-                        Claude.ai (Personnaliser → Connecteurs → Ajouter un connecteur \
-                        personnalisé) ou à une autre IA qui parle MCP. Une IA n'y entre qu'après \
-                        ton accord, ici, une fois tapé le code que montre sa page ; elle ne voit que le \
-                        document ouvert, et chacun de ses gestes est signé de son nom et s'annule \
-                        par {}.\n\nCe qu'elle lit et écrit passe par un relais sur internet, \
-                        qui le voit passer et n'en garde rien.",
+                    "Fermé. Ouvert, il donne à ce Glucose une adresse que tu ajoutes à Claude.ai (Personnaliser → Connecteurs → Ajouter un connecteur personnalisé) ou à une autre IA de l'extérieur (MCP). Une IA n'entre qu'après ton accord, ici, une fois tapé le code que montre sa page ; elle ne voit que le document ouvert, et chacun de ses gestes est signé de son nom et s'annule par {}.\n\nCe qu'elle lit et écrit passe par un relais sur internet, qui le voit passer et n'en garde rien.",
                     self.dire_annuler()
                 ),
                 choix: vec![
-                    ("Ouvrir la porte".into(), Reponse::Oui),
+                    ("Ouvrir l'accès".into(), Reponse::Oui),
                     ("Annuler".into(), Reponse::Annuler),
                 ],
                 ..Default::default()
@@ -177,7 +171,7 @@ impl GlucoseApp {
                 let ici =
                     crate::app::collaborer::identite::Identite::la_sienne(&self.disque.identite);
                 Question {
-                    titre: "La porte aux IA publiques".into(),
+                    titre: "L'accès d'une IA".into(),
                     texte: format!(
                         "{etat}\n\nL'adresse de ce Glucose, « {} » :\n{}\n\nChacun de tes \
                          appareils a la sienne : une IA travaille sur celui dont elle a \
@@ -187,8 +181,8 @@ impl GlucoseApp {
                     ),
                     choix: vec![
                         ("Copier l'adresse".into(), COPIER),
-                        ("Les IA qui ont ta porte…".into(), VOIR_LES_IA),
-                        ("Fermer la porte".into(), FERMER_LA_PORTE),
+                        ("Les IA qui ont un accès…".into(), VOIR_LES_IA),
+                        ("Fermer l'accès".into(), FERMER_LA_PORTE),
                         ("Fermer".into(), Reponse::Annuler),
                     ],
                     ..Default::default()
@@ -200,9 +194,9 @@ impl GlucoseApp {
     pub(crate) fn qui_a_la_porte(&self) -> String {
         let accords = self.les_ia_de_la_porte().unwrap_or_default();
         if accords.is_empty() {
-            return "Aucune IA n'a encore ta porte.".into();
+            return "Aucune IA n'a encore d'accès.".into();
         }
-        format!("Ont ta porte :\n{}", une_ligne_par_ia(&accords))
+        format!("Ont un accès :\n{}", une_ligne_par_ia(&accords))
     }
 
     /// Sa réponse à la question de la porte.
@@ -236,7 +230,7 @@ impl GlucoseApp {
         etat.ouverte = true;
         if let Err(e) = accords::enregistrer(&self.disque.porte_publique, &etat) {
             crate::dire_erreur!("[Glucose] porte publique : {e}");
-            let dit = "La porte aux IA ne s'est pas ouverte : le disque refuse d'écrire.";
+            let dit = "L'accès des IA ne s'est pas ouvert : le disque refuse d'écrire.";
             return self.ui.show_toast_a_lire(dit);
         }
         self.lancement.agents.porte_a_fermer = None;
@@ -308,7 +302,7 @@ impl GlucoseApp {
         let qui = adresse_verifiee(signature).unwrap_or(signature);
         let phrase = match nom {
             Some(nom) => format!("{qui} travaille dans l'onglet « {nom} »"),
-            None => format!("{qui} travaille dans ton canevas"),
+            None => format!("{qui} travaille dans ton document"),
         };
         self.dire_ce_qui_arrive_au_canevas(phrase);
     }

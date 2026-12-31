@@ -151,7 +151,7 @@ fn acces_56_entree_ne_retire_personne() {
     assert_eq!(q.focus, 0);
 }
 
-/// **Porte fermée, « Retirer » retire** : le bouton s'offrait, disait « n'a plus ta porte », et
+/// **Porte fermée, « Retirer » retire** : le bouton s'offrait, disait « n'a plus d'accès », et
 /// laissait l'IA sur le disque — la porte rouverte la lui rendait.
 #[test]
 fn acces_56_porte_fermee_retirer_retire_vraiment() {
@@ -162,7 +162,7 @@ fn acces_56_porte_fermee_retirer_retire_vraiment() {
     assert_eq!(gardees(&app), ["Aline", "Carole"]);
     // La fenêtre se rouvre, le dit, et montre ce qui reste.
     let dit = texte(&app);
-    let note = "« Basile (exemple.org) » n'a plus ta porte.";
+    let note = "« Basile (exemple.org) » n'a plus d'accès.";
     assert!(dit.starts_with(note), "{dit}");
     assert_eq!(rangees(&app)[0].0, "Retirer Carole (exemple.org)");
 }
@@ -288,7 +288,7 @@ fn acces_56_un_appel_qui_attendait_ne_se_fait_plus() {
     repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     app.suivre_les_agents();
     let ligne = retiree.try_recv().expect("répondu");
-    assert!(ligne.contains("lui a retiré sa porte"), "{ligne}");
+    assert!(ligne.contains("lui a retiré son accès"), "{ligne}");
     let b = app.store.project.active_board_id.clone();
     let pose = |id: &str| app.store.project.annotation(&b, id).is_some();
     assert!(!pose("de-basile"));
@@ -311,13 +311,13 @@ fn acces_56_un_disque_qui_refuse_se_dit() {
     app.montrer_les_ia();
     repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     let dit = texte(&app);
-    let note = "« Basile (exemple.org) » n'a plus ta porte, mais le disque ne l'a pas noté";
+    let note = "« Basile (exemple.org) » n'a plus d'accès, mais le disque ne l'a pas noté";
     assert!(dit.starts_with(note), "{dit}");
     repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     let dit = texte(&app);
     assert_eq!(
         dit,
-        "« Denis (exemple.org) » n'a plus ta porte.\n\nAucune IA n'a ta porte."
+        "« Denis (exemple.org) » n'a plus d'accès.\n\nAucune IA n'a d'accès."
     );
 
     app.lancement.agents.publique = None;
@@ -326,8 +326,8 @@ fn acces_56_un_disque_qui_refuse_se_dit() {
     std::fs::write(&app.disque.porte_publique, "abîmé").expect("écrit");
     repondre(&mut app, Reponse::De(Famille::IaARetirer, 0));
     let dit = texte(&app);
-    assert!(dit.starts_with("Cette IA a encore ta porte"), "{dit}");
-    assert!(dit.contains("On ne sait pas qui a ta porte"), "{dit}");
+    assert!(dit.starts_with("Cette IA a encore son accès"), "{dit}");
+    assert!(dit.contains("On ne sait pas qui a un accès"), "{dit}");
 }
 
 /// **Un second Glucose n'offre pas un bouton qui ne retirerait rien** : l'autre tient la porte, et
@@ -388,7 +388,7 @@ fn acces_56_la_porte_ouverte_par_une_seconde_fenetre_ne_se_retire_pas_d_ici() {
 fn acces_56_une_reponse_sans_ia_n_est_pas_pour_la_liste() {
     let mut app = fermee(&Dossier::nouveau("acces-56-vide"), Vec::new());
     app.montrer_les_ia();
-    assert!(texte(&app).starts_with("Aucune IA n'a ta porte."));
+    assert!(texte(&app).starts_with("Aucune IA n'a d'accès."));
     assert_eq!(
         app.repondre_a_la_liste(Reponse::De(Famille::IaARetirer, 0)),
         None
