@@ -15,6 +15,7 @@ mod croisements;
 pub(crate) use croisements::rien_a_reprendre;
 mod derniere_garde;
 mod donner;
+mod ecran;
 mod ecrits;
 mod effacer;
 mod empreinte;

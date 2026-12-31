@@ -1249,7 +1249,8 @@ fn son_636_tirer_la_poignee_ne_coupe_pas_le_son() {
     use crate::renderer::video::commandes::{touche, Touche};
     let mut app = app();
     app.ui.scale_factor = 3.0;
-    with_image(&mut app, "v", 0.0, 0.0, 400.0, 300.0);
+    // Haute dans l'écran : la barre de ses gestes, à cette échelle, prend le tiers du bas.
+    with_image(&mut app, "v", 0.0, -200.0, 400.0, 300.0);
     let board = app.store.project.active_board_id.clone();
     let img = &mut app.store.active_board_mut().expect("un tableau").images[0];
     (img.is_video, img.src) = (true, Some("absente.mp4".into()));
@@ -1259,7 +1260,7 @@ fn son_636_tirer_la_poignee_ne_coupe_pas_le_son() {
     // Le fichier n'existe pas : en échec, elle n'aurait plus de bouton, et l'épreuve ne garderait rien.
     app.renderer.magasin.echecs.clear();
     let vp = app.store.viewport();
-    let (x0, y0) = vp.vers_l_ecran((-200.0, 150.0));
+    let (x0, y0) = vp.vers_l_ecran((-200.0, -50.0));
     let aller = |app: &mut GlucoseApp, (x, y): (f64, f64)| {
         app.handle_cursor_moved(PhysicalPosition::new(x, y));
     };

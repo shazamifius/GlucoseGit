@@ -12,8 +12,7 @@ const COPIE: Reponse = Reponse::Choix(1);
 const REDEMANDER: Reponse = Reponse::Choix(2);
 pub(crate) const MINICARTE: Reponse = Reponse::Choix(3);
 const SORTIR: Reponse = Reponse::Choix(4);
-pub(super) const TEXTE_NU: Reponse = Reponse::Choix(9);
-pub(super) const INTERFACE: Reponse = Reponse::Choix(10);
+pub(super) const ESSAIS: Reponse = Reponse::Choix(9);
 #[cfg(target_os = "linux")]
 pub(super) const CERTIFICATS: Reponse = Reponse::Choix(5);
 
@@ -54,17 +53,14 @@ impl GlucoseApp {
         };
         let minicarte = self.pour_cent_de_la_minicarte();
         let presence = self.presence_de_la_minicarte();
-        let (texte_nu, l_autre) = match self.lancement.texte_nu {
-            true => (
-                "allumé (sans papier, sauf le temps d'écrire)",
-                "Remettre le papier des textes",
-            ),
-            false => ("éteint", "Essayer le texte nu"),
+        let essais = match self.essais_allumes() {
+            0 => "aucun allumé".to_string(),
+            1 => "un allumé".to_string(),
+            n => format!("{n} allumés"),
         };
         let mut choix = vec![
             ("Minicarte…".to_string(), MINICARTE),
-            (l_autre.to_string(), TEXTE_NU),
-            (self.l_autre_interface().to_string(), INTERFACE),
+            ("Essais…".to_string(), ESSAIS),
             ("Version et mises à jour…".to_string(), MISES_A_JOUR),
             ("Copie de secours en .md…".to_string(), COPIE),
         ];
@@ -91,7 +87,7 @@ impl GlucoseApp {
         let question = Question {
             titre: "Réglages".into(),
             texte: format!(
-                "{gere}{version}.\nMinicarte : {minicarte} % de sa taille d'origine ; se montre : {presence}.\nTexte nu : {texte_nu}.\n{maj}\n{copie}\n{reparer}{dessin}{certificats}{documents}"
+                "{gere}{version}.\nMinicarte : {minicarte} % de sa taille d'origine ; se montre : {presence}.\nEssais : {essais}.\n{maj}\n{copie}\n{reparer}{dessin}{certificats}{documents}"
             ),
             choix,
             ..Default::default()
@@ -105,9 +101,7 @@ impl GlucoseApp {
             MISES_A_JOUR => self.montrer_les_mises_a_jour(None),
             COPIE => self.montrer_la_copie_md(None),
             MINICARTE => self.montrer_la_minicarte(None),
-            // La fenêtre se ferme : c'est le canevas qu'on veut voir.
-            TEXTE_NU => self.basculer_le_texte_nu(),
-            INTERFACE => self.basculer_l_interface(),
+            ESSAIS => self.montrer_les_essais(0),
             SORTIR => self.sortir_tous_les_documents(),
             moteur @ (ESSAYER | GARDER | REVENIR) => self.changer_de_moteur(moteur),
             #[cfg(target_os = "linux")]

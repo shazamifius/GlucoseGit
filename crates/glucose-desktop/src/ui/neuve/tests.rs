@@ -1,11 +1,12 @@
 //! L'interface neuve (fiche 708) : ses mesures sur sept écrans, ses coins à côté du reste, et l'ancienne intacte.
 
 use super::coins::{self, Coin};
-use super::rangee::{placer, sous, Geste, Rangee};
+use super::rangee::{placer, sous, Forme, Geste, Rangee};
 use super::*;
 use crate::params::{Pointer, SceneOverlay};
 use crate::renderer::{Regard, Renderer};
 use crate::typography::Face;
+use crate::ui::visible::Visible;
 use crate::ui::{layout_tabs, Synchro, TABS_HEIGHT};
 use glucose_core::types::Viewport;
 use tiny_skia::Pixmap;
@@ -37,7 +38,7 @@ fn allumee((l, h): (f32, f32), s: f32) -> (UiState, Store, Typography, (f32, f32
 }
 
 fn la_rangee(ui: &UiState, store: &Store, ecran: (f32, f32)) -> Rangee {
-    placer(store, ui, ecran).expect("la rangée")
+    placer(store, ui, &Typography::new(), ecran).expect("la rangée")
 }
 
 fn se_touchent(a: Boite, b: Boite) -> bool {
@@ -114,10 +115,13 @@ fn neuve_708_le_bas_de_l_ecran_commence_au_dessus_d_elle() {
     let c = r.cases[0].boite;
     assert_eq!(c.1 + c.3, ecran.1 - 48.0, "ses mots, non");
     ui.marges.clavier = 600.0;
-    assert_eq!(placer(&store, &ui, ecran), None);
+    assert_eq!(placer(&store, &ui, &Typography::new(), ecran), None);
     ui.marges.clavier = 0.0;
     ui.zen = true;
-    assert_eq!((placer(&store, &ui, ecran), ui.sous()), (None, 48.0));
+    assert_eq!(
+        (placer(&store, &ui, &Typography::new(), ecran), ui.sous()),
+        (None, 48.0)
+    );
 }
 
 /// Le nom, les onglets, la mise à jour, le témoin et « Partager » : rien ne se recouvre, sur aucun écran.
@@ -320,5 +324,161 @@ fn neuve_708_la_bande_est_la_feuille() {
             }
         }
         assert!(points > 40, "la grille se voit : {points}");
+    }
+}
+
+/// Un tableau avec un texte, une membrane, une flèche, une photo ; `choisis` l'est.
+fn avec_un_choix(store: &mut Store, choisis: &[&str]) {
+    use glucose_core::types::{Annotation, BoardImage};
+    let tableau = store.project.active_board_id.clone();
+    store.add_annotation(&tableau, Annotation::text("t", 0.0, 0.0, "un texte"));
+    store.add_annotation(&tableau, Annotation::text("u", 0.0, 200.0, "un autre"));
+    store.add_annotation(
+        &tableau,
+        Annotation::membrane("m", 0.0, 600.0, 300.0, 200.0),
+    );
+    store.add_annotation(&tableau, Annotation::arrow("f", 0.0, 1500.0, 100.0, 1500.0));
+    store.add_image(&tableau, BoardImage::new("i", 900.0, 0.0, 100.0, 100.0));
+    store.clear_selection();
+    let (photos, autres) = choisis
+        .iter()
+        .map(|c| c.to_string())
+        .partition(|c| c == "i");
+    store.set_selected_image_ids(photos);
+    store.set_selected_annotation_ids(autres);
+}
+
+/// Les mots de la rangée, une fois ce choix fait ; les teintes comptent pour une.
+fn mots_du_choix(points: (f32, f32), choisis: &[&str]) -> (Vec<&'static str>, Rangee, Visible) {
+    let (mut ui, mut store, typo, ecran) = allumee(points, 1.0);
+    avec_un_choix(&mut store, choisis);
+    decider(&mut ui, &typo, &store, ecran);
+    let r = placer(&store, &ui, &typo, ecran).expect("la rangée");
+    let mots = r.cases.iter().filter(|c| c.forme != Forme::Roue);
+    let mut mots: Vec<_> = mots.map(|c| c.mot).collect();
+    mots.dedup();
+    (mots, r, ui.ecran_visible(ecran))
+}
+
+const SIX: [&str; 6] = [
+    "Annuler", "Texte", "Photo", "Flèche", "Entourer", "Chercher",
+];
+
+/// **Au PC, les gestes d'un choix ont leur ligne au-dessus des six mots**, qui ne bougent pas, et ses couleurs avec.
+#[test]
+fn neuve_708_au_pc_un_choix_a_sa_ligne() {
+    let ecran = (1_440.0, 900.0);
+    let (_, sans, _) = mots_du_choix(ecran, &[]);
+    let teintes = ["Par défaut", "Teinte"];
+    let attendus: [(&[&str], Vec<&str>); 5] = [
+        (
+            &["t"],
+            [&["Écrire", "Répondre", "Supprimer"][..], &teintes].concat(),
+        ),
+        (&["f"], vec!["Supprimer"]),
+        (
+            &["i"],
+            vec![
+                "Répondre",
+                "Verrouiller",
+                "Tourner",
+                "Recadrer",
+                "Supprimer",
+            ],
+        ),
+        (&["t", "u"], [&["Supprimer"][..], &teintes].concat()),
+        (
+            &["m"],
+            vec!["Entrer", "Nommer", "Répondre", "Couleur", "Supprimer"],
+        ),
+    ];
+    for (choisis, ligne) in attendus {
+        let (mots, r, visible) = mots_du_choix(ecran, choisis);
+        assert_eq!(mots, [&ligne[..], &SIX].concat(), "{choisis:?}");
+        assert_eq!(
+            r.cases[r.cases.len() - 6..]
+                .iter()
+                .map(|c| c.boite)
+                .collect::<Vec<_>>(),
+            sans.cases.iter().map(|c| c.boite).collect::<Vec<_>>(),
+            "les six ne bougent pas"
+        );
+        assert_eq!(visible.h, r.plaque.1, "tout le reste se pose au-dessus");
+        let (px, py, pw, ph) = r.plaque;
+        for (i, a) in r.cases.iter().enumerate() {
+            let (x, y, w, h) = a.boite;
+            assert!(
+                x >= px && x + w <= px + pw && y >= py && y + h <= py + ph + 0.01,
+                "{}",
+                a.mot
+            );
+            for b in &r.cases[i + 1..] {
+                let serre = (x + 0.01, y + 0.01, w - 0.02, h - 0.02);
+                assert!(!se_touchent(serre, b.boite), "{} et {}", a.mot, b.mot);
+            }
+        }
+    }
+}
+
+/// **Au téléphone, ils prennent les places du milieu** : rien ne s'empile sur ce qu'on a choisi, et la minicarte s'efface.
+#[test]
+fn neuve_708_au_telephone_un_choix_prend_le_milieu() {
+    for (choisis, milieu) in [
+        (&[][..], ["Texte", "Photo", "Flèche", "Entourer"]),
+        (&["t"][..], ["Écrire", "Répondre", "Couleur", "Supprimer"]),
+        (&["m"][..], ["Entrer", "Nommer", "Couleur", "Supprimer"]),
+        (&["f"][..], ["Texte", "Photo", "Flèche", "Supprimer"]),
+        (
+            &["t", "u"][..],
+            ["Texte", "Entourer", "Couleur", "Supprimer"],
+        ),
+        (
+            &["i"][..],
+            ["Répondre", "Verrouiller", "Tourner", "Supprimer"],
+        ),
+    ] {
+        let (mots, r, visible) = mots_du_choix((360.0, 780.0), choisis);
+        assert_eq!(mots, [&["Annuler"][..], &milieu, &["Chercher"]].concat());
+        assert_eq!(r.plaque.3, 66.0, "pas une rangée de plus");
+        let carte = crate::ui::minimap::place(visible, 1.0);
+        assert_eq!(carte.is_none(), !choisis.is_empty(), "{choisis:?}");
+        let typo = Typography::new();
+        for c in &r.cases {
+            let mot = typo.measure_text(c.mot, 11.0, Face::Regular).0;
+            assert!(mot + 4.0 <= c.boite.2, "« {} » touche ses bords", c.mot);
+        }
+    }
+}
+
+/// « 2 réponses » suit le nom : elle se touche, ne couvre rien, et sur un petit téléphone le nom se coupe pour elle.
+#[test]
+fn neuve_708_les_reponses_suivent_le_nom() {
+    for (points, etroite) in ECRANS {
+        let (mut ui, mut store, typo, ecran) = allumee(points, 2.0);
+        store.add_board("Un autre tableau".to_string());
+        ui.synchro = Some(Synchro::Coupee(12));
+        assert_eq!(
+            coins::placer(&ui, &typo, ecran.0)
+                .expect("les coins")
+                .reponses,
+            None
+        );
+        ui.neuve.as_mut().expect("allumée").reponses = 12;
+        let c = coins::placer(&ui, &typo, ecran.0).expect("les coins");
+        let (mot, (x, _, w, _)) = c.reponses.clone().expect("elles");
+        assert!(
+            mot == "12 réponses" || points.0 < 400.0 && mot == "12",
+            "{mot}"
+        );
+        let (nom, boite, _) = c.nom.clone().expect("le nom");
+        assert!(
+            nom.chars().count() >= 2 && boite.2 <= x + 0.01,
+            "{points:?} : « {nom} »"
+        );
+        let bout = crate::ui::onglets::bout(&store, &ui, &typo, ecran.0);
+        assert!(x + w <= bout.bord_du_temoin(c.fin) + 0.01, "{points:?}");
+        assert_eq!(coins::sous(&c, (x + w / 2.0, 10.0)), Some(Coin::Reponses));
+        let onglets = layout_tabs(&store, &ui, &typo, ecran.0);
+        assert!(etroite || onglets[0].x >= x + w);
     }
 }

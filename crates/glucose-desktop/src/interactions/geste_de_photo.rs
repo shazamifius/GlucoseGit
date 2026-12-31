@@ -46,8 +46,8 @@ impl GlucoseApp {
         }
     }
 
-    /// **Arme ce geste, ou le désarme** s'il l'était déjà, et dit quoi tirer. Sans photo choisie qu'on
-    /// puisse changer, rien.
+    /// **Arme ce geste, ou le désarme** s'il l'était déjà. Son nom, au menu, dit quoi tirer. Sans photo choisie
+    /// qu'on puisse changer, rien.
     pub(crate) fn armer_la_photo(&mut self, geste: GesteDePhoto) {
         if !self.s_applique(Commande::ArmerLaPhoto(geste)) {
             return;
@@ -58,10 +58,6 @@ impl GlucoseApp {
             self.ui.geste_de_photo = Some(Arme {
                 geste,
                 photos: self.store.selected_image_ids.to_vec(),
-            });
-            self.ui.show_toast_a_lire(match geste {
-                GesteDePhoto::Recadrer => "Tire un côté de la photo",
-                GesteDePhoto::Opacite => "Glisse sur la photo : à gauche, elle s'efface",
             });
         }
         self.sonder();

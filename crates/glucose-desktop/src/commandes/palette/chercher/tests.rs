@@ -282,6 +282,100 @@ fn ctrl_f_pendant_la_saisie_valide_et_cherche() {
     }
 }
 
+/// Les fonctions que la recherche nomme, telles qu'elle les écrit.
+fn fonctions(app: &GlucoseApp) -> Vec<String> {
+    let (q, _) = app.ui.question.as_ref().expect("la question");
+    (q.choix.iter())
+        .filter(|(_, r)| matches!(r, Reponse::De(crate::ui::question::Famille::Fonction, _)))
+        .map(|(l, _)| l.clone())
+        .collect()
+}
+
+/// **`Ctrl+F` trouve aussi une fonction** (fiche 666), sous les textes : Entrée va au texte, la fonction attend qu'on la choisisse.
+#[test]
+fn chercher_666_une_fonction_se_trouve_sous_les_textes() {
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    app.store.add_annotation(
+        &board,
+        Annotation::text("mot", 50.0, 400.0, "Grouper les photos"),
+    );
+    app.store.set_selected_annotation_ids(vec!["pres".into()]);
+    app.executer(Commande::Chercher);
+    assert_eq!(fonctions(&app), ["Toutes les fonctions…"], "rien d'écrit");
+    ecrire(&mut app, "g");
+    assert!(fonctions(&app).is_empty(), "une lettre ne nomme rien");
+    ecrire(&mut app, "grouper");
+    let dites = fonctions(&app);
+    assert!(
+        dites
+            .iter()
+            .any(|f| f.starts_with("Grouper dans une membrane")),
+        "{dites:?}"
+    );
+    assert!(dites.len() <= 3);
+    let (q, _) = app.ui.question.as_ref().expect("la question");
+    assert_eq!(
+        q.choix[q.focus].1,
+        Reponse::Choix(0),
+        "le texte en évidence"
+    );
+    assert!(
+        matches!(q.choix[0].1, Reponse::Choix(0)),
+        "et le texte d'abord"
+    );
+    let combien = |app: &GlucoseApp| app.store.active_board().expect("").annotations.len();
+    let avant = combien(&app);
+    let rang = (q.choix.iter())
+        .find(|(l, _)| l.starts_with("Grouper dans"))
+        .expect("elle")
+        .1;
+    app.repondre_a_la_question(Some(rang));
+    assert_eq!(
+        combien(&app),
+        avant + 1,
+        "elle a groupé ce qui était choisi"
+    );
+}
+
+/// Ce qui ne s'applique pas ne se nomme pas, et la recherche ne se propose pas elle-même.
+#[test]
+fn chercher_666_seulement_ce_qui_s_applique() {
+    let mut app = app();
+    app.store.clear_selection();
+    app.executer(Commande::Chercher);
+    ecrire(&mut app, "grouper");
+    assert!(
+        !fonctions(&app)
+            .iter()
+            .any(|f| f.starts_with("Grouper dans")),
+        "rien de choisi"
+    );
+    ecrire(&mut app, "chercher");
+    assert!(!fonctions(&app).iter().any(|f| f.starts_with("Chercher…")));
+}
+
+/// **Sans texte trouvé, Entrée ne lance rien** : la fonction se voit, il faut la choisir.
+#[test]
+fn chercher_666_entree_ne_lance_jamais_une_fonction() {
+    let mut app = app();
+    app.store.set_selected_annotation_ids(vec!["pres".into()]);
+    app.executer(Commande::Chercher);
+    ecrire(&mut app, "supprimer");
+    assert!(!fonctions(&app).is_empty(), "elle se voit");
+    let (q, _) = app.ui.question.as_ref().expect("la question");
+    assert!(q.choix.get(q.focus).is_none(), "rien en évidence");
+}
+
+/// Rien d'écrit, la dernière rangée mène à toutes les fonctions.
+#[test]
+fn chercher_666_toutes_les_fonctions() {
+    let mut app = app();
+    app.executer(Commande::Chercher);
+    app.repondre_a_la_question(Some(Reponse::De(crate::ui::question::Famille::Fonction, 0)));
+    assert_eq!(etat(&app).but, But::Lancer);
+}
+
 /// **Un grand document n'arrête pas la fenêtre** (INDEX-2) : elle s'ouvre avant qu'il soit lu, dit qu'il se lit, et montre ce qu'elle
 /// trouve sans qu'on retape rien. Un document qui change ensuite ne vide pas la liste.
 #[test]

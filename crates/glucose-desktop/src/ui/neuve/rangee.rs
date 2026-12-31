@@ -1,12 +1,15 @@
 //! **La rangée du bas** : Annuler, Texte, Photo, Flèche, Entourer, Chercher. Le dessin et le clic lisent la même liste
 //! ([`placer`]) : un mot ne peut pas se toucher ailleurs que là où il se lit.
 
+use super::super::action_bar::ActionBarClick;
 use super::super::boutons::eteint;
 use super::super::{ActiveTool, UiAction, UiState};
+use super::choix::{self, Dite, LIGNE};
 use super::{dans, Boite};
 use crate::commandes::applique::s_applique;
 use crate::commandes::Commande;
 use crate::icons::IconType;
+use crate::typography::Typography;
 use glucose_core::store::Store;
 
 /// La plaque large, en points : sa taille, et ce qui la sépare du bas de l'écran.
@@ -26,6 +29,23 @@ pub enum Geste {
     /// Ce que faisait un bouton de la barre.
     Barre(UiAction),
     Commande(Commande),
+    /// Ce que faisait un bouton de la barre d'action.
+    Choix(ActionBarClick),
+    /// Ouvrir les couleurs, ou les refermer.
+    Couleurs,
+}
+
+/// Comment une case se dessine.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Forme {
+    /// L'icône, le mot dessous.
+    Haute,
+    /// L'icône, le mot à côté.
+    Ligne,
+    /// Une teinte du nuancier, ou celle d'origine.
+    Teinte(Option<u8>),
+    /// Toutes les autres.
+    Roue,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -37,6 +57,21 @@ pub struct Case {
     /// L'outil qu'elle arme est en main.
     pub active: bool,
     pub eteinte: bool,
+    pub forme: Forme,
+}
+
+impl Case {
+    pub(super) fn dite(d: Dite, boite: Boite, forme: Forme) -> Self {
+        Self {
+            boite,
+            icone: d.icone,
+            mot: d.mot,
+            geste: d.geste,
+            active: d.active,
+            eteinte: d.eteinte,
+            forme,
+        }
+    }
 }
 
 /// La rangée posée.
@@ -50,11 +85,16 @@ pub struct Rangee {
 /// **Ce qu'elle prend au bas de l'écran**, en pixels. Rien sans elle, ni quand le clavier du téléphone tient le bas.
 pub fn prise_au_bas(ui: &UiState) -> f32 {
     let montree = !ui.sans_interface() && ui.marges.clavier <= 0.0;
-    match ui.neuve.as_ref().filter(|_| montree) {
-        Some(n) if n.etroite => ETROITE * ui.scale(),
-        Some(_) => (LARGE.1 + SOUS_ELLE) * ui.scale(),
-        None => 0.0,
-    }
+    let Some(n) = ui.neuve.as_ref().filter(|_| montree) else {
+        return 0.0;
+    };
+    let couleurs = choix::hauteur_des_couleurs(n);
+    let points = match (n.etroite, n.choisi) {
+        (true, _) => ETROITE,
+        (_, true) => LARGE.1 + LIGNE + SOUS_ELLE,
+        _ => LARGE.1 + SOUS_ELLE,
+    };
+    (points + couleurs) * ui.scale()
 }
 
 /// La plaque, dans une fenêtre de cette taille.
@@ -71,7 +111,7 @@ fn plaque(ui: &UiState, (l, h): (f32, f32)) -> Option<Boite> {
         (0.0, haut, l, bas - haut)
     } else {
         let x = ((l - ui.marges.droite - LARGE.0 * s) / 2.0).round();
-        (x, haut, LARGE.0 * s, LARGE.1 * s)
+        (x, haut, LARGE.0 * s, prise - SOUS_ELLE * s)
     })
 }
 
@@ -91,53 +131,86 @@ pub(in crate::ui) fn coin_libre(ui: &UiState, ecran: (f32, f32), carte: (f32, f3
 }
 
 /// **La rangée posée**, ou rien quand elle ne se montre pas.
-pub fn placer(store: &Store, ui: &UiState, ecran: (f32, f32)) -> Option<Rangee> {
+pub fn placer(store: &Store, ui: &UiState, typo: &Typography, ecran: (f32, f32)) -> Option<Rangee> {
     let (neuve, plaque) = (ui.neuve.as_ref()?, plaque(ui, ecran)?);
     let s = ui.scale();
-    let (debut, pas, haut) = if neuve.etroite {
-        let (gauche, droite) = (ui.marges.gauche, ui.marges.droite);
-        (gauche, (ecran.0 - gauche - droite) / 6.0, ETROITE * s)
+    let mut six = les_six(store, ui, neuve.defaire);
+    let mut cases = Vec::with_capacity(30);
+    let couleurs = choix::hauteur_des_couleurs(neuve) * s;
+    let bord = if neuve.etroite {
+        ui.marges.gauche
     } else {
-        (plaque.0 + MARGE * s, CASE * s, plaque.3)
+        MARGE * s
     };
-    let cases = les_six(store, ui, neuve.defaire).into_iter().enumerate();
-    let cases = cases.map(|(i, (icone, mot, geste, eteinte))| Case {
-        boite: (debut + i as f32 * pas, plaque.1, pas, haut),
+    if neuve.couleurs {
+        let l = plaque.2 - 2.0 * bord;
+        cases.extend(choix::ouvertes(
+            store,
+            ui,
+            (plaque.0 + bord, plaque.1, l, couleurs),
+        ));
+    }
+    let (debut, pas, haut, hauteur) = if neuve.etroite {
+        if neuve.choisi {
+            // Les gestes du choix prennent les places du milieu, par la droite.
+            for (place, dite) in (1..5)
+                .rev()
+                .zip(choix::etroits(store, ui).into_iter().rev())
+            {
+                six[place] = dite;
+            }
+        }
+        let (gauche, droite) = (ui.marges.gauche, ui.marges.droite);
+        let pas = (ecran.0 - gauche - droite) / 6.0;
+        (gauche, pas, plaque.1 + couleurs, ETROITE * s)
+    } else {
+        let (x, y) = (plaque.0 + bord, plaque.1 + couleurs);
+        let ligne = if neuve.choisi { LIGNE * s } else { 0.0 };
+        if neuve.choisi {
+            let boite = (x, y, plaque.2 - 2.0 * MARGE * s, ligne);
+            cases.extend(choix::larges(store, ui, typo, boite));
+        }
+        (x, CASE * s, y + ligne, LARGE.1 * s)
+    };
+    cases.extend(six.into_iter().enumerate().map(|(i, d)| {
+        let boite = (debut + i as f32 * pas, haut, pas, hauteur);
+        Case::dite(d, boite, Forme::Haute)
+    }));
+    Some(Rangee {
+        plaque,
+        etroite: neuve.etroite,
+        cases,
+    })
+}
+
+/// Les six, dans leur ordre : ce qu'elles montrent, ce qu'elles font, et si elles sont éteintes.
+fn les_six(store: &Store, ui: &UiState, defaire: bool) -> [Dite; 6] {
+    let dite = |icone, mot, geste, eteinte| Dite {
         active: matches!(&geste, Geste::Barre(UiAction::SelectTool(o)) if *o == ui.active_tool),
         icone,
         mot,
         geste,
         eteinte: eteinte || ui.au_passe && mot != "Chercher",
-    });
-    Some(Rangee {
-        plaque,
-        etroite: neuve.etroite,
-        cases: cases.collect(),
-    })
-}
-
-type Dite = (IconType, &'static str, Geste, bool);
-
-/// Les six, dans leur ordre : ce qu'elles montrent, ce qu'elles font, et si elles sont éteintes.
-fn les_six(store: &Store, ui: &UiState, defaire: bool) -> [Dite; 6] {
+    };
     let barre = |icone, mot, action: UiAction| {
         let eteinte = eteint(ui, &action);
-        (icone, mot, Geste::Barre(action), eteinte)
+        dite(icone, mot, Geste::Barre(action), eteinte)
     };
     let outil = |icone, mot, o| barre(icone, mot, UiAction::SelectTool(o));
     let mut entourer = outil(IconType::Membrane, "Entourer", ActiveTool::Membrane);
     // Ce qui est choisi s'entoure tout de suite ; sinon, la main trace.
-    if !entourer.3 && s_applique(store, ui, Commande::Grouper) {
-        entourer.2 = Geste::Commande(Commande::Grouper);
+    if !entourer.eteinte && s_applique(store, ui, Commande::Grouper) {
+        entourer.geste = Geste::Commande(Commande::Grouper);
     }
-    let commande = |icone, mot, c, eteinte| (icone, mot, Geste::Commande(c), eteinte);
+    let annuler = Geste::Commande(Commande::Annuler);
+    let chercher = Geste::Commande(Commande::Chercher);
     [
-        commande(IconType::Annuler, "Annuler", Commande::Annuler, !defaire),
+        dite(IconType::Annuler, "Annuler", annuler, !defaire),
         outil(IconType::Text, "Texte", ActiveTool::Text),
         barre(IconType::Photo, "Photo", UiAction::AddImages),
         outil(IconType::Arrow, "Flèche", ActiveTool::Arrow),
         entourer,
-        commande(IconType::Chercher, "Chercher", Commande::Chercher, false),
+        dite(IconType::Chercher, "Chercher", chercher, false),
     ]
 }
 

@@ -3,6 +3,7 @@
 //! deviner. Un seul nœud choisi : à plusieurs, rien ne dit lequel.
 
 use crate::app::GlucoseApp;
+use crate::commandes::Commande;
 use glucose_core::store::Store;
 use glucose_core::types::Annotation;
 
@@ -32,7 +33,25 @@ pub(crate) fn a_ouvrir(store: &Store) -> Option<AOuvrir> {
     }
 }
 
+/// **La membrane qu'on nommerait** : la seule choisie, sur un tableau où l'on écrit.
+pub(crate) fn a_nommer(store: &Store) -> Option<String> {
+    match a_ouvrir(store) {
+        Some(AOuvrir::Membrane(id)) if !store.lecteur() => Some(id),
+        _ => None,
+    }
+}
+
 impl GlucoseApp {
+    /// Le nœud choisi, ou le nom de la membrane choisie, selon la commande.
+    pub(crate) fn ouvrir(&mut self, commande: Commande) -> bool {
+        if commande != Commande::NommerLaMembrane {
+            return self.ouvrir_le_choisi();
+        }
+        let ouverte = a_nommer(&self.store).is_some_and(|id| self.nommer_la_membrane(&id));
+        self.sonder();
+        ouverte
+    }
+
     /// Ouvre le nœud choisi. Rend faux s'il n'y a rien à ouvrir : la touche passe à la suivante.
     pub(crate) fn ouvrir_le_choisi(&mut self) -> bool {
         match a_ouvrir(&self.store) {

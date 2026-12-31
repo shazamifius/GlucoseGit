@@ -1,0 +1,227 @@
+[
+ {
+  "nom": "690 — le premier lancement allume tout",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "tout_est_lu(&self.store)",
+  "apres": "Lu::default()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — la réponse d'une IA à une IA se compte",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "mains.get(a).is_some_and(|p| de_ma_main(p, moi))",
+  "apres": "mains.contains_key(a)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — un nœud récrit redevient neuf",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "(false, false) => p.ne,",
+  "apres": "(false, false) => Some(*derniere),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — une réponse récrite ne se redit pas",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "(true, _) => Some(*derniere),",
+  "apres": "(true, _) => p.ne,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — ce qu'il a corrigé attend encore",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": ".filter(|quand| *quand >= p.le)",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — trop petit, il passe pour lu",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "lisible: taille >= TAILLE_LUE,",
+  "apres": "lisible: true,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — la vue qui passe lit",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "depuis.elapsed() >= LE_TEMPS_DE_LIRE\n                && tableau",
+  "apres": "tableau",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — arrivé sous la main, il est lu aussitôt",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "p.lisible && lus.attendent[p.rang].depuis.elapsed() >= LE_TEMPS_DE_LIRE",
+  "apres": "p.lisible",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — la main ne lit plus",
+  "fichier": "crates/glucose-desktop/src/app/evenements.rs",
+  "avant": "PinchGesture { .. } => {\n                self.la_main_a_lu()\n            }",
+  "apres": "PinchGesture { .. } => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — aller à la suivante ne lit pas celle-ci",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "            self.marquer_lus(&[rang]);\n",
+  "apres": "            let _ = rang;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — ce qui est lu ne s'écrit pas",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "        lus.a_garder = true;\n        self.sonder();",
+  "apres": "        self.sonder();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — la date dépasse ce qui attend",
+  "fichier": "crates/glucose-desktop/src/persist/recents/lus.rs",
+  "avant": "attend.map_or(lue, |d| lue.min(d - 1))",
+  "apres": "attend.map_or(lue, |_| lue)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — un document renommé perd ce qui est lu",
+  "fichier": "crates/glucose-desktop/src/persist/recents/lus.rs",
+  "avant": "if atomic::copier_d_un_bloc(&self.fichier(avant), &self.fichier(apres)).is_ok() {",
+  "apres": "if false && atomic::copier_d_un_bloc(&self.fichier(avant), &self.fichier(apres)).is_ok() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — son autre appareil passe pour un autre",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "!agent && !moi.is_empty() && nom == moi;",
+  "apres": "agent && nom.is_empty();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ },
+ {
+  "nom": "690 — le point sort de l'écran",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "(x - ECART * k).max(RAYON * k)",
+  "apres": "x - ECART * k",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lu_690"
+  ]
+ }
+]

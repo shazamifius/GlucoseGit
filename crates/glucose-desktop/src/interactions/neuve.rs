@@ -19,7 +19,13 @@ impl GlucoseApp {
         {
             match coin {
                 Coin::Nom => self.ouvrir_le_menu_du_nom(),
-                Coin::Partager => self.apply_ui_action(UiAction::ToggleCollab, screen),
+                Coin::Reponses => _ = self.aller_a_la_reponse_suivante(),
+                Coin::Partager => {
+                    if let Some(n) = &mut self.ui.neuve {
+                        n.note = None;
+                    }
+                    self.ouvrir_partager();
+                }
             }
             return true;
         }
@@ -42,13 +48,19 @@ impl GlucoseApp {
                 }
             }
             Geste::Commande(commande) => _ = self.executer(commande),
+            Geste::Choix(clic) => self.faire_le_geste(clic),
+            Geste::Couleurs => {
+                if let Some(n) = &mut self.ui.neuve {
+                    n.couleurs = !n.couleurs;
+                }
+            }
         }
         true
     }
 
     /// La case sous ce point ; `Some(None)` : la plaque, entre deux. Un tiroir ouvert passe par-dessus elle, et garde son clic.
     fn sous_la_rangee(&self, ici: (f32, f32), ecran: (f32, f32)) -> Option<Option<rangee::Case>> {
-        let mut rangee = rangee::placer(self.vu(), &self.ui, ecran)?;
+        let mut rangee = rangee::placer(self.vu(), &self.ui, &self.renderer.typography, ecran)?;
         let sous = rangee::sous(&rangee, ici)?;
         (!self.un_tiroir_sous(ici)).then(|| sous.map(|i| rangee.cases.swap_remove(i)))
     }
@@ -68,7 +80,7 @@ impl GlucoseApp {
             return;
         }
         let (ici, ecran) = (self.pointer(), self.taille_de_la_fenetre());
-        let rangee = rangee::placer(self.vu(), &self.ui, ecran);
+        let rangee = rangee::placer(self.vu(), &self.ui, &self.renderer.typography, ecran);
         let survol = rangee
             .and_then(|r| rangee::sous(&r, (ici.x, ici.y)))
             .flatten()
@@ -93,7 +105,12 @@ impl GlucoseApp {
         self.ouvrir_un_panneau(|_| MenuDesOnglets::Liste);
     }
 
-    fn ouvrir_un_panneau(&mut self, lequel: fn(String) -> MenuDesOnglets) {
+    /// **« Partager »** ([`GlucoseApp::dire_le_partage`]).
+    pub(crate) fn ouvrir_partager(&mut self) {
+        self.ouvrir_un_panneau(|_| MenuDesOnglets::Partager);
+    }
+
+    pub(crate) fn ouvrir_un_panneau(&mut self, lequel: impl Fn(String) -> MenuDesOnglets) {
         let ouvert = self.vu().onglets().find(|o| o.2);
         let Some(id) = ouvert.map(|(id, ..)| id.to_string()) else {
             return;
@@ -101,6 +118,7 @@ impl GlucoseApp {
         self.ui.onglets.menu = Some(lequel(id));
         self.ui.context_menu_at = Some((self.ui.marges.gauche, self.ui.header_height()));
         self.ui.menu_au_doigt = self.au_doigt();
+        self.suivre_le_panneau_de_partage();
         self.sonder();
     }
 
@@ -120,28 +138,6 @@ impl GlucoseApp {
         }
         self.sonder();
         true
-    }
-
-    /// **« Tous les outils »** : ce que portait la barre, dans son ordre, au même endroit.
-    pub(super) fn ouvrir_tous_les_outils(&mut self) {
-        self.ui.onglets.menu = Some(MenuDesOnglets::Outils);
-        self.ui.context_menu_at = Some((self.ui.marges.gauche, self.ui.header_height()));
-        self.sonder();
-    }
-
-    /// **Un bouton de l'ancienne barre, choisi dans leur liste** : ce qu'il faisait, comme il le faisait.
-    pub(super) fn faire_le_bouton(&mut self, rang: usize) {
-        let boutons = boutons::les_boutons(&self.ui, &self.renderer.typography);
-        let Some(action) = boutons.into_iter().nth(rang).map(|b| b.action) else {
-            return;
-        };
-        if super::chrome::se_fait_dans_le_passe(&action) || !self.refuser_dans_le_passe() {
-            let (l, h) = self.taille_de_la_fenetre();
-            let ecran = self.screen_frame(l, h);
-            if let Some(a) = boutons::effet_du_bouton(&mut self.ui, action) {
-                self.apply_ui_action(a, ecran);
-            }
-        }
     }
 }
 

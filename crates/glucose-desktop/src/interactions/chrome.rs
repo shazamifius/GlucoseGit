@@ -11,6 +11,7 @@ use crate::interactions::temps::vu;
 use crate::params::{Pointer, ScreenFrame};
 use crate::ui::action_bar::ActionBarClick;
 use crate::ui::context_menu::MenuAction;
+use crate::ui::onglets::MenuDesOnglets;
 use crate::ui::{handle_ui_click, UiAction};
 use glucose_core::membrane_focus::ScreenSize;
 
@@ -154,10 +155,11 @@ impl GlucoseApp {
             (MenuAction::SupprimerOnglet, Some(id)) => self.fermer_l_onglet(id),
             (MenuAction::AllerALOnglet(rang), _) => self.aller_a_l_onglet(rang),
             (MenuAction::RetirerLeCoude, _) => self.retirer_le_coude_vise(),
+            (MenuAction::Partager, _) => self.ouvrir_partager(),
+            (MenuAction::Inviter(i), _) => self.ouvrir_un_panneau(|_| MenuDesOnglets::Inviter(i)),
+            (MenuAction::Partage(r), _) => self.repondre_au_panneau(r),
             (MenuAction::Tableaux, _) => self.ouvrir_les_tableaux(),
             (MenuAction::TousLesTableaux, _) => self.ouvrir_tous_les_tableaux(),
-            (MenuAction::Outils, _) => self.ouvrir_tous_les_outils(),
-            (MenuAction::Bouton(rang), _) => self.faire_le_bouton(rang),
             (MenuAction::MiseAJour, _) => self.toucher_la_ligne_de_mise_a_jour(),
             _ => {}
         }
@@ -184,13 +186,26 @@ impl GlucoseApp {
         if !crate::ui::action_bar::covers(&bar, pointer.x, pointer.y) {
             return false;
         }
-        match crate::ui::action_bar::hit_action_bar(&bar, pointer.x, pointer.y) {
-            Some(ActionBarClick::ToggleLock) => self.toggle_lock(),
-            Some(ActionBarClick::Delete) => self.delete_selection(),
-            Some(ActionBarClick::BasculerLOrigine) => self.basculer_l_origine_du_groupe(),
-            None => {}
+        if let Some(clic) = crate::ui::action_bar::hit_action_bar(&bar, pointer.x, pointer.y) {
+            self.faire_le_geste(clic);
         }
         true
+    }
+
+    /// **Ce que fait un bouton du choix**, d'où qu'on le touche : la barre d'action, ou la rangée de l'interface neuve.
+    pub(super) fn faire_le_geste(&mut self, clic: ActionBarClick) {
+        match clic {
+            ActionBarClick::ToggleLock => self.toggle_lock(),
+            ActionBarClick::Delete => self.delete_selection(),
+            ActionBarClick::BasculerLOrigine => self.basculer_l_origine_du_groupe(),
+            ActionBarClick::Faire(commande) => {
+                use crate::commandes::Commande as C;
+                let a_la_photo = matches!(commande, C::TournerDUnQuart | C::ArmerLaPhoto(_));
+                if !self.executer(commande) && a_la_photo {
+                    self.dire_un_refus("Photo verrouillée : déverrouille-la d'abord");
+                }
+            }
+        }
     }
 
     /// **Bascule l'origine des transformations du groupe** (fiche 53 § 10) — l'origine du groupe,
@@ -205,7 +220,7 @@ impl GlucoseApp {
     /// d'action. Elle prend tout ce qui tombe sur elle, comme sa voisine ; un réglage est un
     /// geste, qu'un `Ctrl+Z` défait, et il s'applique à toutes les flèches sélectionnées.
     pub fn click_options_de_fleche(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
-        use crate::ui::options_de_fleche::{action_sous, couvre, layout_options_de_fleche, Action};
+        use crate::ui::options_de_fleche::{action_sous, couvre, layout_options_de_fleche};
         // Pendant l'édition des ancres, c'est son panneau qui parle (FLECHE-4).
         if self.ui.ancrage.is_some() {
             return false;
@@ -221,28 +236,28 @@ impl GlucoseApp {
         if !couvre(&barre, pointer.x, pointer.y) {
             return false;
         }
-        if let Some(Action::Ancrer) = action_sous(&barre, pointer.x, pointer.y) {
-            self.commencer_l_ancrage();
-            return true;
-        }
-        if let Some(Action::Ecrire) = action_sous(&barre, pointer.x, pointer.y) {
-            self.ecrire_sur_la_fleche();
-            return true;
-        }
-        if let Some(Action::Regler(reglage)) = action_sous(&barre, pointer.x, pointer.y) {
-            let fleches: Vec<String> = self
-                .store
-                .selected_arrows()
-                .iter()
-                .map(|a| a.id().to_string())
-                .collect();
-            let board = self.store.project.active_board_id.clone();
-            self.store.begin_live_edit();
-            self.store.regler_les_fleches(&board, &fleches, reglage);
-            self.store.end_live_edit();
-            self.sonder();
+        if let Some(action) = action_sous(&barre, pointer.x, pointer.y) {
+            self.agir_sur_la_fleche(action);
         }
         true
+    }
+
+    /// **Ce qu'un bouton de la barre des flèches fait**, touché ou lancé par sa commande (fiche 689).
+    pub(crate) fn agir_sur_la_fleche(&mut self, action: crate::ui::options_de_fleche::Action) {
+        use crate::ui::options_de_fleche::Action;
+        let reglage = match action {
+            Action::Ancrer => return self.commencer_l_ancrage(),
+            Action::Ecrire => return self.ecrire_sur_la_fleche(),
+            Action::Regler(reglage) => reglage,
+        };
+        let fleches: Vec<String> = (self.store.selected_arrows().iter())
+            .map(|a| a.id().to_string())
+            .collect();
+        let board = self.store.project.active_board_id.clone();
+        self.store.begin_live_edit();
+        self.store.regler_les_fleches(&board, &fleches, reglage);
+        self.store.end_live_edit();
+        self.sonder();
     }
 
     /// **« Écrire sur la flèche »** (GESTE-19) : la saisie de son étiquette s'ouvre, le curseur à
@@ -292,6 +307,11 @@ impl GlucoseApp {
         true
     }
 
+    /// Un bouton pressé qui ne peut rien : il dit ce qui manque.
+    fn dire_un_refus(&mut self, manque: &str) {
+        self.ui.show_toast_a_lire(manque);
+    }
+
     pub(super) fn apply_ui_action(&mut self, action: UiAction, screen: ScreenFrame) {
         match action {
             UiAction::SelectTool(tool) => self.ui.active_tool = tool,
@@ -301,7 +321,7 @@ impl GlucoseApp {
             UiAction::Ranger => match self.store.a_mettre_en_ordre() {
                 Some(dans) => self.mettre_en_ordre(dans),
                 None if self.store.compte_de_la_selection() > 0 => {
-                    self.ui.show_toast_a_lire(RIEN_A_RANGER);
+                    self.dire_un_refus(RIEN_A_RANGER);
                 }
                 None => {}
             },

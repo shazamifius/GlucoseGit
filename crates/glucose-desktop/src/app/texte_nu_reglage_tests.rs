@@ -1,10 +1,9 @@
 use super::*;
-use crate::app::reglages::TEXTE_NU;
 use crate::commandes::Commande;
 
-fn les_reglages(app: &mut GlucoseApp) -> (String, Vec<String>) {
-    app.montrer_les_reglages();
-    let (q, _) = app.ui.question.as_ref().expect("les réglages");
+fn les_essais(app: &mut GlucoseApp) -> (String, Vec<String>) {
+    app.montrer_les_essais(0);
+    let (q, _) = app.ui.question.as_ref().expect("les essais");
     (
         q.texte.clone(),
         q.choix.iter().map(|(m, _)| m.clone()).collect(),
@@ -18,22 +17,22 @@ fn texte_nu_670_se_choisit_et_revient_au_lancement() {
     let mut app = GlucoseApp::new();
     app.retrouver_les_reglages(d.to_path_buf());
     assert!(!app.renderer.theme.texte_nu, "éteint d'origine");
-    let (dit, choix) = les_reglages(&mut app);
-    assert!(dit.contains("Texte nu : éteint"), "{dit}");
+    let (dit, choix) = les_essais(&mut app);
+    assert!(dit.contains("Le texte nu : éteint"), "{dit}");
     assert!(
-        choix.iter().any(|m| m == "Essayer le texte nu"),
+        choix.iter().any(|m| m == "Essayer : le texte nu"),
         "{choix:?}"
     );
-    app.repondre_aux_reglages(TEXTE_NU);
+    app.repondre_aux_essais(crate::ui::question::Reponse::Choix(1));
     assert!(app.renderer.theme.texte_nu);
 
     let mut autre = GlucoseApp::new();
     autre.retrouver_les_reglages(d.to_path_buf());
     assert!(autre.renderer.theme.texte_nu, "retenu");
-    let (dit, choix) = les_reglages(&mut autre);
-    assert!(dit.contains("Texte nu : allumé"), "{dit}");
+    let (dit, choix) = les_essais(&mut autre);
+    assert!(dit.contains("Le texte nu : allumé"), "{dit}");
     assert!(
-        choix.iter().any(|m| m == "Remettre le papier des textes"),
+        choix.iter().any(|m| m == "Éteindre : le texte nu"),
         "{choix:?}"
     );
 

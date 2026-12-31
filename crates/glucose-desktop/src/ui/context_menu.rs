@@ -64,7 +64,6 @@ use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 mod colonnes;
 mod commande;
 mod entrees;
-mod outils;
 
 /// Marges intérieures du menu.
 const PAD: f32 = 4.0;
@@ -230,12 +229,14 @@ pub enum MenuAction {
     Passe,
     Reglages,
     InterfaceNeuve,
-    /// Les boutons de l'ancienne barre, puis celui de ce rang.
-    Outils,
-    Bouton(usize),
     /// Le panneau de ses tableaux ; leur liste entière, quand il ne la tient pas.
     Tableaux,
     TousLesTableaux,
+    /// Dans « Partager » (fiche 693) : le panneau, l'étape d'avant un code, une réponse à « Collaborer », ses réglages.
+    Partager,
+    Inviter(crate::ui::onglets::Invitation),
+    Partage(crate::ui::question::Reponse),
+    Collaborer,
     /// La ligne de la mise à jour, là où la bande n'en a pas la place.
     MiseAJour,
 }
@@ -289,7 +290,7 @@ pub fn layout_context_menu(
         (ROW, FONT)
     };
     let (rangee, font) = (rangee * s, corps * s);
-    let defs: Vec<Ligne> = entrees(store, (ui, typography), onglet)?
+    let defs: Vec<Ligne> = entrees(store, ui, onglet)?
         .into_iter()
         .map(|d| d.map(|(a, l, k)| (a, l, raccourci((a, k), &ui.clavier, doigt))))
         .collect();

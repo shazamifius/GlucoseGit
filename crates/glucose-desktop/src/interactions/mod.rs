@@ -59,6 +59,7 @@ pub mod pave;
 pub mod pick;
 pub mod pincement;
 pub mod placement;
+mod plus;
 pub mod presse_papiers;
 pub mod question;
 pub(crate) mod quoi_de_neuf;

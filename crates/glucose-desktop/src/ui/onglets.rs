@@ -43,6 +43,13 @@ pub struct EtatDesOnglets {
     pub menu: Option<MenuDesOnglets>,
 }
 
+/// Ce qu'on veut faire en partageant : écrire à plusieurs, ou montrer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Invitation {
+    Ecrire,
+    Montrer,
+}
+
 /// **Le menu ouvert depuis la rangée des onglets.**
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuDesOnglets {
@@ -55,8 +62,9 @@ pub enum MenuDesOnglets {
     Document(String),
     /// Le panneau de ses tableaux, avec celui qui est ouvert.
     Tableaux(String),
-    /// Les boutons de l'ancienne barre, ouverts de ce menu.
-    Outils,
+    /// Le panneau « Partager », et l'étape d'avant un code.
+    Partager,
+    Inviter(Invitation),
     /// Le menu d'un champ qu'on tient au doigt : « Coller » (🐞 445).
     Champ,
 }
@@ -66,7 +74,8 @@ impl MenuDesOnglets {
     pub fn onglet(&self) -> Option<&str> {
         match self {
             Self::Sur(id) | Self::Document(id) | Self::Tableaux(id) => Some(id),
-            Self::Liste | Self::Champ | Self::Outils => None,
+            Self::Liste | Self::Champ => None,
+            Self::Partager | Self::Inviter(_) => None,
         }
     }
 }

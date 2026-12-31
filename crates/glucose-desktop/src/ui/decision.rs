@@ -85,8 +85,11 @@ impl Barres {
             return None;
         }
         let (visible, scale) = (ui.ecran_visible(ecran), ui.scale_factor);
-        let action =
+        let mut action =
             action_bar::layout_action_bar(store, typo, (visible, scale), ui.origine_du_groupe);
+        if let Some(barre) = &mut action {
+            barre.dire_l_arme(crate::interactions::geste_de_photo::arme(store, ui));
+        }
         let mut barres = Self {
             action,
             fleches: None,

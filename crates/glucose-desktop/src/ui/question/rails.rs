@@ -41,6 +41,18 @@ impl Rail {
             nom: None,
         }
     }
+
+    /// **Son nom seul**, sans trait : le petit titre des rangées qui suivent.
+    pub fn titre(nom: String) -> Self {
+        Rail {
+            nom: Some(nom),
+            ..Self::vide()
+        }
+    }
+
+    pub(super) fn est_un_titre(&self) -> bool {
+        self.vide && self.nom.is_some()
+    }
 }
 
 /// La largeur d'une colonne de rails : un peu plus que le corps du texte.
@@ -136,9 +148,13 @@ pub(super) fn dessiner_les_noms(
         for (j, autour) in rails[..k].iter().enumerate() {
             colonne(pixmap, (x, j, corps), autour.couleur, (haut, bas), None);
         }
-        let point = Some(milieu);
-        colonne(pixmap, (x, k, corps), r.couleur, (milieu, bas), point);
-        let gauche = x + pas(corps) * (k as f32 + 1.5);
+        let gauche = if r.est_un_titre() {
+            x + marge
+        } else {
+            let point = Some(milieu);
+            colonne(pixmap, (x, k, corps), r.couleur, (milieu, bas), point);
+            x + pas(corps) * (k as f32 + 1.5)
+        };
         let place = (x + largeur - marge - gauche).max(0.0);
         let avance = |c| typo.advance(c, petit, Face::Bold);
         let dit = crate::renderer::wrap::tronquer(nom, place, avance);

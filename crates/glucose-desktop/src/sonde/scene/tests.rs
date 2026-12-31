@@ -510,3 +510,26 @@ fn texte_nu_676_ce_qu_on_glisse_dessous_repeint_le_texte() {
     assert!(couvre(&zones, (690.0, 550.0)), "l'autre bout : {zones:?}");
     assert_eq!(sonder(&mut app, &mut sonde), Salissure::Rien);
 }
+
+/// **Un « + » qui paraît, puis s'en va, se repeint à sa place** (fiche 666), hors de la boîte du nœud choisi.
+#[test]
+fn plus_666_un_plus_salit_sa_place() {
+    let mut app = application();
+    let mut sonde = sonde_au_repos(&mut app);
+    let bord = (500.0, 600.0);
+    app.ui.plus = vec![glucose_core::plus::Plus {
+        cote: glucose_core::plus::Cote::Droite,
+        bord,
+        centre: (536.0, 600.0),
+    }];
+    assert!(
+        couvre(&zones(sonder(&mut app, &mut sonde)), (536.0, 600.0)),
+        "il paraît"
+    );
+    assert_eq!(sonder(&mut app, &mut sonde), Salissure::Rien);
+    app.ui.plus.clear();
+    assert!(
+        couvre(&zones(sonder(&mut app, &mut sonde)), (536.0, 600.0)),
+        "il s'en va"
+    );
+}

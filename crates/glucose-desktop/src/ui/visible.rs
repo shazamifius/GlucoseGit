@@ -26,10 +26,14 @@ pub struct Visible {
     pub minicarte_opacite: f32,
     /// Ce qui la porte, en pixels au-dessus de son coin ; `None` : pas la place, elle ne se montre pas.
     pub minicarte_dessous: Option<f32>,
+    /// Les gestes d'un choix et ses couleurs sont dans la rangée de l'interface neuve : leurs barres s'effacent.
+    pub en_ligne: bool,
     /// Ce que la minicarte redescend : son coin est resté libre à côté de la rangée du bas (fiche 708).
     pub coin_libre: f32,
     /// Le clavier du téléphone est sorti : ni barre de sélection, ni minicarte.
     pub clavier: bool,
+    /// La main est un doigt : les boutons d'une sélection prennent sa taille (fiche 676).
+    pub au_doigt: bool,
 }
 
 impl Visible {
@@ -48,8 +52,10 @@ impl Visible {
             minicarte_tient: true,
             minicarte_opacite: 1.0,
             minicarte_dessous: Some(0.0),
+            en_ligne: false,
             coin_libre: 0.0,
             clavier: false,
+            au_doigt: false,
         }
     }
 }
@@ -62,15 +68,23 @@ impl UiState {
     /// marge de droite manquait ici, et les barres du bas n'auraient pas su où elle est.
     #[inline]
     pub fn ecran_visible(&self, (w, h): (f32, f32)) -> Visible {
+        let choisi = self.neuve.as_ref().filter(|n| n.choisi);
+        // Au téléphone, ce qu'on a choisi compte plus que la carte.
+        let elle_s_efface = choisi.is_some_and(|n| n.etroite);
         let visible = Visible {
             w: w - self.marges.droite,
             h: h - self.sous(),
             minicarte: self.minicarte.taille,
-            minicarte_tient: self.minicarte.presence.quand == Quand::Toujours,
-            minicarte_opacite: self.minicarte.presence.opacite(),
+            minicarte_tient: self.minicarte.presence.quand == Quand::Toujours && !elle_s_efface,
+            minicarte_opacite: match elle_s_efface {
+                true => 0.0,
+                false => self.minicarte.presence.opacite(),
+            },
             minicarte_dessous: self.minicarte.presence.dessous(),
             coin_libre: 0.0,
+            en_ligne: choisi.is_some(),
             clavier: self.marges.clavier > 0.0,
+            au_doigt: self.au_doigt,
         };
         let (large, _) = super::minimap::taille::cotes(visible, self.scale());
         let droite = visible.w - super::minimap::BORD * self.scale();

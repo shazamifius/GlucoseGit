@@ -15,6 +15,8 @@ use glucose_core::store::Store;
 /// La largeur de la carte, et sa place sous la bande, en points.
 const LARGE: f32 = 400.0;
 const SOUS_LA_BANDE: f32 = 6.0;
+/// Son bord est celui du nom qui l'ouvre.
+const SOUS_LE_NOM: f32 = super::coins::MARGE_DU_NOM;
 /// La marge intérieure ; le titre et sa phrase ; le nom d'un groupe ; une ligne ; le bas.
 pub(super) const MARGE: f32 = 22.0;
 const TETE: f32 = 72.0;
@@ -61,11 +63,21 @@ pub struct Panneau {
 pub fn est_un_panneau(menu: Option<&MenuDesOnglets>) -> bool {
     matches!(
         menu,
-        Some(MenuDesOnglets::Document(_) | MenuDesOnglets::Tableaux(_))
+        Some(
+            MenuDesOnglets::Document(_)
+                | MenuDesOnglets::Tableaux(_)
+                | MenuDesOnglets::Partager
+                | MenuDesOnglets::Inviter(_)
+        )
     )
 }
 
-fn ligne(action: MenuAction, icone: IconType, mot: &str, phrase: impl Into<String>) -> Ligne {
+pub(crate) fn ligne(
+    action: MenuAction,
+    icone: IconType,
+    mot: &str,
+    phrase: impl Into<String>,
+) -> Ligne {
     Ligne {
         action,
         icone,
@@ -76,7 +88,7 @@ fn ligne(action: MenuAction, icone: IconType, mot: &str, phrase: impl Into<Strin
     }
 }
 
-fn groupe(nom: &'static str, lignes: Vec<Ligne>) -> Groupe {
+pub(crate) fn groupe(nom: &'static str, lignes: Vec<Ligne>) -> Groupe {
     Groupe {
         nom,
         y: 0.0,
@@ -100,7 +112,7 @@ fn du_document(store: &Store, ui: &UiState) -> Vec<Groupe> {
         MenuAction::Reglages,
         IconType::Reglages,
         "Réglages",
-        "La minicarte, les mises à jour, la copie de secours.",
+        "Minicarte, mises à jour, essais.",
     )];
     // Large, la bande la dit déjà.
     if let Some(maj) = (ui.mise_a_jour.as_ref()).filter(|l| l.touchable() && ui.neuve_etroite()) {
@@ -212,8 +224,14 @@ fn abreger(groupes: &mut [Groupe], place: f32) {
     tableaux.push(ligne(action, IconType::Tableaux, &tous, ""));
 }
 
-/// Les groupes d'un panneau, son titre et sa phrase, et les deux mots de son pied.
-type Dit = (Vec<Groupe>, String, String, Vec<(MenuAction, &'static str)>);
+/// **Ce que dit un panneau**, avant d'avoir sa place : son titre, sa phrase, ses groupes, les deux mots de son pied.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Dit {
+    pub titre: String,
+    pub phrase: String,
+    pub groupes: Vec<Groupe>,
+    pub pied: Vec<(MenuAction, &'static str)>,
+}
 
 fn ce_qu_il_dit(
     store: &Store,
@@ -221,25 +239,24 @@ fn ce_qu_il_dit(
     neuve: &super::Neuve,
     menu: &MenuDesOnglets,
 ) -> Option<Dit> {
-    Some(match menu {
-        MenuDesOnglets::Document(_) => {
-            let pied = vec![
-                (MenuAction::Outils, "Tous les outils"),
+    match menu {
+        MenuDesOnglets::Document(_) => Some(Dit {
+            titre: neuve.nom.clone(),
+            phrase: neuve.lieu.clone(),
+            groupes: du_document(store, ui),
+            pied: vec![
+                (MenuAction::Palette, "Toutes les commandes"),
                 (MenuAction::InterfaceNeuve, "L'ancienne interface"),
-            ];
-            (
-                du_document(store, ui),
-                neuve.nom.clone(),
-                neuve.lieu.clone(),
-                pied,
-            )
-        }
-        MenuDesOnglets::Tableaux(_) => {
-            let titre = "Ses tableaux".to_string();
-            (des_tableaux(store), titre, neuve.nom.clone(), Vec::new())
-        }
-        _ => return None,
-    })
+            ],
+        }),
+        MenuDesOnglets::Tableaux(_) => Some(Dit {
+            titre: "Ses tableaux".to_string(),
+            phrase: neuve.nom.clone(),
+            groupes: des_tableaux(store),
+            pied: Vec::new(),
+        }),
+        _ => neuve.partager.clone(),
+    }
 }
 
 /// **Le panneau posé** dans une fenêtre de cette taille.
@@ -251,14 +268,20 @@ pub fn placer(
 ) -> Option<Panneau> {
     let neuve = ui.neuve.as_ref()?;
     let s = ui.scale();
-    let (mut groupes, titre, phrase, pied) = ce_qu_il_dit(store, ui, neuve, menu?)?;
+    let menu = menu.filter(|m| est_un_panneau(Some(*m)))?;
+    let Dit {
+        titre,
+        phrase,
+        mut groupes,
+        pied,
+    } = ce_qu_il_dit(store, ui, neuve, menu)?;
     for g in &mut groupes {
         g.lignes.retain(|l| garde(store, ui, l.action));
     }
     groupes.retain(|g| !g.lignes.is_empty());
     let etroit = neuve.etroite;
     let place = h - ui.marges.sous() - ui.header_height() - 2.0 * SOUS_LA_BANDE * s;
-    if matches!(menu, Some(MenuDesOnglets::Tableaux(_))) {
+    if matches!(menu, MenuDesOnglets::Tableaux(_)) {
         abreger(
             &mut groupes,
             place / s - TETE_SERREE - 2.0 * 9.0 - MARGE / 2.0,
@@ -282,12 +305,14 @@ pub fn placer(
     let (x, y, large) = if etroit {
         (0.0, h - ui.marges.sous() - hauteur, l)
     } else {
-        let x = ui.marges.gauche + SOUS_LA_BANDE * s;
-        (
-            x,
-            ui.header_height() + SOUS_LA_BANDE * s,
-            (LARGE * s).min(l - 2.0 * x),
-        )
+        let large = (LARGE * s).min(l - 2.0 * SOUS_LE_NOM * s);
+        // Sous ce qui l'ouvre : le nom, ou « Partager ».
+        let a_droite = matches!(menu, MenuDesOnglets::Partager | MenuDesOnglets::Inviter(_));
+        let x = match a_droite {
+            true => l - ui.marges.droite - SOUS_LE_NOM * s - large,
+            false => ui.marges.gauche + SOUS_LE_NOM * s,
+        };
+        (x, ui.header_height() + SOUS_LA_BANDE * s, large)
     };
     let mut p = Panneau {
         boite: (x, y.max(ui.marges.haut), large, h - y),

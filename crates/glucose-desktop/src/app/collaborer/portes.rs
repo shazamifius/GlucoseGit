@@ -189,16 +189,21 @@ impl GlucoseApp {
         dit
     }
 
-    /// Le canevas partagé : le lien, son nom, qui est là, les photos qui attendent, ce que son
-    /// code permet.
-    fn etat_du_partage(&self, cp: &CanevasPartage) -> String {
+    /// Le lien, en une phrase.
+    pub(super) fn ou_en_est_le_lien(&self, cp: &CanevasPartage) -> String {
         use crate::agents::publique::lien::EtatDuLien;
-        let lien = match cp.lien.etat() {
+        match cp.lien.etat() {
             EtatDuLien::Relie if cp.entree.attend() => "Relié ; le canevas arrive…".into(),
             EtatDuLien::Relie => "Relié.".to_string(),
             EtatDuLien::EnRoute => "Il se relie…".to_string(),
             EtatDuLien::Hors(r) => dire_hors_ligne(&r),
-        };
+        }
+    }
+
+    /// Le canevas partagé : le lien, son nom, qui est là, les photos qui attendent, ce que son
+    /// code permet.
+    fn etat_du_partage(&self, cp: &CanevasPartage) -> String {
+        let lien = self.ou_en_est_le_lien(cp);
         let pouvoir = if cp.code.peut_ecrire() {
             ""
         } else {

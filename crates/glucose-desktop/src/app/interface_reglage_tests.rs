@@ -1,7 +1,6 @@
 //! Le réglage de l'interface neuve (fiche 708) : retenu, éteint d'origine, à deux touchers.
 
 use super::*;
-use crate::app::reglages::INTERFACE;
 
 fn lancee(d: &Path) -> GlucoseApp {
     let mut app = GlucoseApp::new();
@@ -14,7 +13,7 @@ fn neuve_708_le_choix_revient_au_lancement() {
     let d = crate::epreuve::Dossier::nouveau("neuve-708");
     let mut app = lancee(&d);
     assert!(app.ui.neuve.is_none(), "éteinte d'origine");
-    app.repondre_aux_reglages(INTERFACE);
+    app.repondre_aux_essais(crate::ui::question::Reponse::Choix(0));
     assert!(app.ui.neuve.is_some(), "tout de suite");
     let mut autre = lancee(&d);
     assert!(autre.ui.neuve.is_some());

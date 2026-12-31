@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "BARRE 689 — l'aimant manque à la palette",
+  "fichier": "crates/glucose-desktop/src/commandes/barre.rs",
+  "avant": "    (Barre::Aimant, \"aimant\", \"Aimant\"),\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_689"
+  ]
+ },
+ {
+  "nom": "BARRE 689 — le minuteur ouvre le tiroir d'un autre",
+  "fichier": "crates/glucose-desktop/src/commandes/barre.rs",
+  "avant": "A::ToggleTimer => tiroir(TabId::Pomodoro)",
+  "apres": "A::ToggleTimer => tiroir(TabId::Plugins)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_689"
+  ]
+ },
+ {
+  "nom": "BARRE 689 — l'aimant bascule sans le dire",
+  "fichier": "crates/glucose-desktop/src/commandes/barre.rs",
+  "avant": "        self.ui.show_toast(dit);\n",
+  "apres": "        let _ = dit;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_689"
+  ]
+ },
+ {
+  "nom": "BARRE 689 — le dernier onglet s'offre à supprimer",
+  "fichier": "crates/glucose-desktop/src/commandes/barre.rs",
+  "avant": "ecrit && self.store.onglets().count() > 1",
+  "apres": "ecrit",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_689"
+  ]
+ },
+ {
+  "nom": "BARRE 689 — « plus épaisse » s'offre toujours",
+  "fichier": "crates/glucose-desktop/src/commandes/barre.rs",
+  "avant": "ecrit && action_du_trait(&self.store, reglage).is_some()",
+  "apres": "ecrit && !self.store.selected_arrows().is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_689"
+  ]
+ }
+]

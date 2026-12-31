@@ -35,6 +35,17 @@ impl GlucoseApp {
         if !matches!(event, WindowEvent::CursorMoved { .. }) {
             self.vider_le_mouvement();
         }
+        // Ce qu'il avait sous les yeux avant ce geste est lu (LU-1). La souris qui passe n'est pas un geste.
+        match event {
+            WindowEvent::MouseWheel { .. } | WindowEvent::PinchGesture { .. } => {
+                self.la_main_a_lu()
+            }
+            WindowEvent::MouseInput { .. } | WindowEvent::KeyboardInput { .. } => {
+                self.la_main_a_lu()
+            }
+            WindowEvent::Touch(_) => self.la_main_a_lu(),
+            _ => {}
+        }
         match event {
             WindowEvent::ModifiersChanged(mods) => {
                 self.modifiers = match MAC {
@@ -400,6 +411,8 @@ impl GlucoseApp {
     fn suivre_les_autres(&mut self) {
         // Sa dernière sélection, avant qu'une IA la lise ; elle part aux autres (REGARD-1).
         self.suivre_le_regard();
+        // Ce qu'il n'a pas lu, avant que d'autres n'écrivent : le document qu'on ouvre est lu (LU-1).
+        self.suivre_les_non_lus();
         // Ce que les agents demandent (AGENTS-1, fiche 75), et les IA du nuage (fiche 116).
         self.suivre_les_agents();
         self.suivre_la_porte_publique();

@@ -257,6 +257,7 @@ fn liste() -> Question {
                     eclats: Vec::new(),
                     rails: Vec::new(),
                     groupe: None,
+                    dessous: false,
                     // Le dernier n'a pas encore la sienne ; le premier est épinglé.
                     tuile: Some(Tuile {
                         image: vignette(i),

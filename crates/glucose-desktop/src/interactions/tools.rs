@@ -100,6 +100,8 @@ pub struct DrawSession {
     pub start: (f64, f64),
     /// Le nœud dont la flèche part, s'il y en a un : la pointe ne s'y accroche pas.
     pub source: Option<String>,
+    /// Le côté du nœud, quand la flèche naît d'un « + » (fiche 666) : lâchée dans le vide, un texte naît à son bout.
+    pub plus: Option<glucose_core::plus::Cote>,
 }
 
 impl GlucoseApp {
@@ -206,6 +208,7 @@ impl GlucoseApp {
             id,
             start: (sx, sy),
             source: depart.node,
+            plus: None,
         });
     }
 
@@ -294,9 +297,18 @@ impl GlucoseApp {
     /// **Un clic dont la main n'a pas bougé, ou un glisser revenu à son départ, ne pose rien** (🐞 250) :
     /// un petit trait qui ne reliait rien naissait sous le doigt. L'outil reste en main.
     pub fn finish_draw(&mut self) {
+        // Un second doigt, ou l'appui long, finit le geste du premier : un « + » n'était pas demandé.
+        let plus = self.draw_session.as_ref().is_some_and(|s| s.plus.is_some());
+        if plus && self.un_doigt_est_pose() {
+            self.renoncer_au_trace_d_une_fleche();
+            return;
+        }
         let Some(session) = self.draw_session.take() else {
             return;
         };
+        if self.finir_un_plus(&session) {
+            return;
+        }
         let board = self.store.project.active_board_id.clone();
         let tracee = |a: &Annotation| match a {
             Annotation::Arrow { x, y, x2, y2, .. } => (x2 - x).hypot(y2 - y) >= MIN_ARROW_LENGTH,

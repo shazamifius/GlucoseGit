@@ -48,7 +48,8 @@ fn toucher(app: &mut GlucoseApp, (x, y): (f32, f32)) {
 }
 
 fn la_case(app: &GlucoseApp, mot: &str) -> (f32, f32) {
-    let r = rangee::placer(&app.store, &app.ui, ECRAN).expect("la rangée");
+    let r =
+        rangee::placer(&app.store, &app.ui, &app.renderer.typography, ECRAN).expect("la rangée");
     let c = r.cases.iter().find(|c| c.mot == mot).expect(mot).boite;
     (c.0 + c.2 / 2.0, c.1 + c.3 / 2.0)
 }
@@ -146,7 +147,8 @@ fn neuve_708_chercher_ouvre_la_recherche() {
 #[test]
 fn neuve_708_rien_ne_traverse_la_rangee() {
     let app = allumee();
-    let r = rangee::placer(&app.store, &app.ui, ECRAN).expect("la rangée");
+    let r =
+        rangee::placer(&app.store, &app.ui, &app.renderer.typography, ECRAN).expect("la rangée");
     let (x, y, w, h) = r.plaque;
     for (px, py) in [
         (x + 2.0, y + 2.0),
@@ -200,18 +202,16 @@ fn neuve_708_tout_ce_que_portait_la_barre_se_retrouve() {
             "{c:?}"
         );
     }
-    choisir(&mut app, MenuAction::Outils);
-    let outils: Vec<String> = menu(&app).into_iter().map(|e| e.1).collect();
-    let noms = barre.iter().map(|b| match b.active {
-        true => format!("✓ {}", b.nom),
-        false => b.nom.to_string(),
-    });
-    assert_eq!(outils, noms.collect::<Vec<_>>());
-    let post_it = barre
-        .iter()
-        .position(|b| b.icon == crate::icons::IconType::Sticky);
-    choisir(&mut app, MenuAction::Bouton(post_it.expect("le post-it")));
-    assert_eq!(app.ui.active_tool, ActiveTool::Sticky);
+    // Et « Chercher » nomme chacun, par son mot à l'écran.
+    use crate::commandes::barre::{du_bouton, Chemin};
+    use crate::commandes::palette::{trouvees_pour, But};
+    for b in barre.iter().filter(|b| b.nom != "Trans-domaines") {
+        let Chemin::Commande(c) = du_bouton(&b.action) else {
+            panic!("« {} » n'a pas de commande", b.nom);
+        };
+        let trouvees = trouvees_pour(b.nom, But::Lancer, &|_| true);
+        assert!(trouvees.contains(&c), "« {} » ne se retrouve pas", b.nom);
+    }
 }
 
 #[test]
@@ -331,10 +331,9 @@ fn neuve_708_etroite_la_mise_a_jour_est_dans_le_menu() {
     app.ui.neuve.as_mut().expect("allumée").etroite = true;
     assert!(!dans_la_bande(&app));
     app.ouvrir_le_menu_du_nom();
-    let entrees = menu(&app).into_iter();
+    let mut entrees = menu(&app).into_iter();
     let maj = entrees
-        .filter(|e| e.0 == MenuAction::MiseAJour)
-        .last()
+        .rfind(|e| e.0 == MenuAction::MiseAJour)
         .expect("sa ligne");
     assert!(maj.1.contains("pas de réseau"));
 }
@@ -361,7 +360,7 @@ fn neuve_708_tout_cadrer_s_arrete_au_dessus_d_elle() {
     app.cadrer(false);
     let vue = app.vol.cible().expect("un vol");
     let bas = vue.y + 4000.0 * vue.scale;
-    let haut = rangee::placer(&app.store, &app.ui, ECRAN)
+    let haut = rangee::placer(&app.store, &app.ui, &app.renderer.typography, ECRAN)
         .expect("la rangée")
         .plaque
         .1;
@@ -385,4 +384,119 @@ fn neuve_708_la_souris_eclaire_une_case() {
     assert_eq!(survol(&app), None);
     assert!(app.fantome_montre().is_some());
     assert_eq!(app.current_cursor(), winit::window::CursorIcon::Text);
+}
+
+/// **Chaque geste de la ligne fait ce qu'il dit** : écrire, colorer, supprimer.
+#[test]
+fn neuve_708_les_gestes_d_un_choix() {
+    let couleur = |app: &GlucoseApp| {
+        app.store
+            .couleurs_choisies()
+            .first()
+            .copied()
+            .flatten()
+            .map(str::to_string)
+    };
+    let mut app = allumee();
+    app.store.select_annotation("fond".into(), false);
+    image(&mut app);
+    let ou = la_case(&app, "Teinte");
+    toucher(&mut app, ou);
+    assert_eq!(couleur(&app).as_deref(), crate::ui::couleurs::teinte(0));
+    let ou = la_case(&app, "Par défaut");
+    toucher(&mut app, ou);
+    assert_eq!(couleur(&app), None);
+    let ou = la_case(&app, "Écrire");
+    toucher(&mut app, ou);
+    let ecrit = app.editing_session.as_ref().map(|s| s.ann_id.clone());
+    assert_eq!(ecrit.as_deref(), Some("fond"));
+
+    let mut app = allumee();
+    app.store.select_annotation("fond".into(), false);
+    image(&mut app);
+    let ou = la_case(&app, "Supprimer");
+    toucher(&mut app, ou);
+    assert!(app
+        .store
+        .active_board()
+        .expect("un tableau")
+        .annotation("fond")
+        .is_none());
+}
+
+/// **« Couleur » ouvre les couleurs au-dessus de la rangée**, en grandes cases, étroite ou large ; le même mot les referme, et lâcher
+/// le choix aussi. La roue se pose au-dessus.
+#[test]
+fn neuve_708_couleur_ouvre_les_couleurs() {
+    for (ecran, choisi) in [((360.0, 780.0), "fond"), ((1_000.0, 780.0), "m")] {
+        let mut app = allumee();
+        let tableau = app.store.project.active_board_id.clone();
+        let membrane = Annotation::membrane("m", 0.0, 0.0, 300.0, 200.0);
+        app.store.add_annotation(&tableau, membrane);
+        app.store.clear_selection();
+        app.store.select_annotation(choisi.into(), false);
+        let suivre = |app: &mut GlucoseApp| {
+            let typo = &app.renderer.typography;
+            crate::ui::neuve::decider(&mut app.ui, typo, &app.store, ecran);
+        };
+        let rangee = |app: &GlucoseApp| {
+            let typo = &app.renderer.typography;
+            rangee::placer(&app.store, &app.ui, typo, ecran).expect("la rangée")
+        };
+        let toucher = |app: &mut GlucoseApp, mot: &str| {
+            let c = rangee(app)
+                .cases
+                .into_iter()
+                .find(|c| c.mot == mot)
+                .expect(mot)
+                .boite;
+            let ici = (f64::from(c.0 + c.2 / 2.0), f64::from(c.1 + c.3 / 2.0));
+            app.handle_cursor_moved(PhysicalPosition::new(ici.0, ici.1));
+            app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
+            app.handle_mouse_up(MouseButton::Left);
+            suivre(app);
+        };
+        let grandes = |app: &GlucoseApp| {
+            let r = rangee(app);
+            let teintes = r
+                .cases
+                .iter()
+                .filter(|c| matches!(c.forme, rangee::Forme::Teinte(_)));
+            teintes
+                .filter(|c| c.boite.2 >= 48.0 && c.boite.3 >= 48.0)
+                .count()
+        };
+        suivre(&mut app);
+        let (ferme, six) = (rangee(&app), rangee(&app).cases.len());
+        assert_eq!(grandes(&app), 0);
+        toucher(&mut app, "Couleur");
+        assert_eq!(grandes(&app), 9, "celle d'origine et les huit");
+        let ouvert = rangee(&app);
+        assert!(ouvert.plaque.1 > 0.0 && ouvert.plaque.1 < ferme.plaque.1);
+        let bas = |r: &rangee::Rangee| r.cases.last().expect("Chercher").boite;
+        assert_eq!(bas(&ouvert), bas(&ferme), "les six ne bougent pas");
+        toucher(&mut app, "Teinte");
+        assert_eq!(
+            app.store.couleurs_choisies()[0],
+            crate::ui::couleurs::teinte(0)
+        );
+        assert_eq!(grandes(&app), 9, "on en essaie une autre");
+        toucher(&mut app, "Une autre couleur");
+        let visible = app.ui.ecran_visible(ecran);
+        let (roue, typo) = (
+            app.ui.roue.as_ref().expect("la roue"),
+            &app.renderer.typography,
+        );
+        let sous = crate::ui::roue::sous_la_roue(roue, &app.store, typo, (visible, 1.0));
+        assert_eq!(sous.expect("sa place").1, ouvert.plaque.1);
+        app.ui.roue = None;
+        toucher(&mut app, "Couleur");
+        assert_eq!(rangee(&app).cases.len(), six);
+        toucher(&mut app, "Couleur");
+        app.store.clear_selection();
+        suivre(&mut app);
+        app.store.select_annotation(choisi.into(), false);
+        suivre(&mut app);
+        assert_eq!(grandes(&app), 0, "un autre choix les trouve fermées");
+    }
 }

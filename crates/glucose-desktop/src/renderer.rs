@@ -101,6 +101,7 @@ pub mod note;
 pub mod pass;
 pub mod passages;
 pub mod photo;
+pub(crate) mod plus;
 pub mod predicate;
 pub mod reduites;
 pub mod richtext;

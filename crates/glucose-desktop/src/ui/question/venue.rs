@@ -36,6 +36,7 @@ impl Suite {
             | Suite::MisesAJour
             | Suite::Minicarte
             | Suite::Reglages
+            | Suite::Essais
             | Suite::Canevas
             | Suite::Sujets
             | Suite::Rejoindre

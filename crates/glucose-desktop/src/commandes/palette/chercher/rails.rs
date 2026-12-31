@@ -60,6 +60,13 @@ pub(crate) fn la_plus_haute(trouves: &[Trouve]) -> usize {
     places_de(noms.unwrap_or(0))
 }
 
+const HORS_DES_MEMBRANES: &str = "Hors des membranes";
+
+/// Celui d'avant était dans une membrane, celui-ci n'est dans aucune.
+fn sort_des_membranes(trouves: &[Trouve], i: usize) -> bool {
+    trouves[i].membranes.is_empty() && !trouves[i - 1].membranes.is_empty()
+}
+
 /// Le nom d'une membrane, en texte simple ; sans titre, ce qu'en dit l'arbre des membranes.
 fn nom_de(titre: Option<String>) -> String {
     titre
@@ -99,6 +106,20 @@ impl GlucoseApp {
             if t.a_peu_pres() {
                 precision.texte = format!("{}, {}", A_PEU_PRES.to_lowercase(), precision.texte);
             }
+        }
+        if self.ui.neuve.is_some() {
+            // L'interface neuve n'a pas de traits : le nom de la membrane la plus proche, une fois, en petit titre.
+            for (reponse, precision) in precisions.iter_mut() {
+                let Reponse::Choix(i) = *reponse else {
+                    continue;
+                };
+                let titre = precision.rails.iter().rev().find_map(|r| r.nom.clone());
+                // Sans ce mot, une phrase qui n'est dans aucune aurait l'air d'être dans la précédente.
+                let dehors = nommer && i > debut && sort_des_membranes(trouves, i);
+                let titre = titre.or_else(|| dehors.then(|| HORS_DES_MEMBRANES.to_string()));
+                precision.rails = titre.map(Rail::titre).into_iter().collect();
+            }
+            return;
         }
         // Toutes les rangées réservent la même largeur : les phrases s'alignent d'une rangée à l'autre.
         let profondeur = (precisions.iter())

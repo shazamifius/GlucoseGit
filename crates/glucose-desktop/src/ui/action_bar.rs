@@ -4,9 +4,11 @@
 //!
 //! Une pastille flottante en bas de l'écran, centrée, qui n'apparaît **que** lorsque quelque
 //! chose est sélectionné : le compte de ce qui l'est, puis les gestes qu'on veut faire sur
-//! une sélection sans rien apprendre par cœur — verrouiller, supprimer.
+//! une sélection sans rien apprendre par cœur — écrire, répondre, verrouiller, grouper,
+//! supprimer (fiche 666). « Supprimer » est toujours au bout, « Grouper » toujours juste avant :
+//! la main apprend une place, pas une liste.
 //!
-//! Elle ne fait rien que le clavier ne fasse déjà (`L`, `Suppr`). C'est exactement sa raison
+//! Elle ne fait rien que le clavier ou le menu ne fassent déjà (`Entrée`, `L`, `Ctrl+G`, `Suppr`). C'est exactement sa raison
 //! d'être : un raccourci ne se découvre pas, un bouton si. Le libellé du bouton porte
 //! d'ailleurs sa touche, comme dans la référence.
 //!
@@ -23,9 +25,13 @@
 //! montre — c'est un chantier à part, pas un oubli de celui-ci.
 
 use super::visible::Visible;
+use crate::commandes::applique::au_seul_choix;
+use crate::commandes::Commande;
 use crate::icons::{draw_icon_scaled, IconType};
+use crate::interactions::geste_de_photo::GesteDePhoto;
+use crate::interactions::ouvrir_le_choisi::{a_ouvrir, AOuvrir};
 use crate::portee::Portee;
-use crate::theme::Theme;
+use crate::theme::{Theme, CIBLE_DU_DOIGT};
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::groupe::Origine;
 use glucose_core::store::Store;
@@ -56,6 +62,9 @@ const COUNT_PAD: f32 = 8.0;
 /// Marges intérieures d'un bouton.
 pub(super) const BTN_PAD_X: f32 = 10.0;
 pub(super) const BTN_PAD_Y: f32 = 5.0;
+/// **L'écart entre deux boutons, au doigt** (fiche 676). Il appartient aux deux qu'il sépare ([`ActionBar::jeu`]) : avec la hauteur
+/// d'un bouton, il fait la cible du doigt.
+const ECART_AU_DOIGT: f32 = 8.0;
 /// Rayon des coins d'un bouton.
 pub(super) const BTN_RADIUS: f32 = 5.0;
 /// Côté de l'icône d'un bouton.
@@ -74,6 +83,8 @@ pub enum ActionBarClick {
     Delete,
     /// Bascule l'origine des transformations du groupe (fiche 53 § 10).
     BasculerLOrigine,
+    /// **Lance cette commande**, celle que le menu et la palette lancent aussi (fiche 666).
+    Faire(Commande),
 }
 
 /// Un bouton de la barre : sa boîte, son icône, son libellé, et ce qu'il demande.
@@ -86,6 +97,10 @@ pub struct ActionButton {
     /// Vrai quand le bouton **est** l'état qu'il décrit — « Verrouillé » plutôt que
     /// « Verrouiller ». Il porte alors le rouge de l'interface, fond et filet compris.
     pub on: bool,
+    /// Le geste que ce bouton a armé attend la main : il s'éclaire, et dit comment en sortir.
+    pub arme: bool,
+    /// Les photos choisies sont verrouillées : il reste à sa place, pâle, et dit pourquoi si on le presse.
+    pub eteint: bool,
 }
 
 /// La barre, une fois placée.
@@ -100,6 +115,8 @@ pub struct ActionBar {
     /// La hauteur d'une rangée : le compte et le filet se posent sur la première, quand les
     /// boutons passent à la ligne sur un écran étroit ([`super::bas::ranger`]).
     pub rangee: f32,
+    /// Ce qu'un bouton prend autour de lui : rien à la souris, la moitié de l'écart au doigt.
+    pub jeu: f32,
     pub buttons: Vec<ActionButton>,
 }
 
@@ -120,44 +137,40 @@ pub fn layout_action_bar(
     }
 
     let s = crate::theme::clamp_ui_scale(scale);
+    if screen.en_ligne {
+        return Some(ActionBar::ailleurs(screen, s));
+    }
     let font = FONT * s;
     let pluriel = if total > 1 { "s" } else { "" };
     let count_label = format!("{total} sélectionné{pluriel}");
     let (count_w, _) = typography.measure_text(&count_label, font, Face::Regular);
 
     let defs = boutons_de_la_selection(store, board, (images, total), origine);
+    // Le verrou le dit déjà : son bouton est allumé quand toutes sont fermées.
+    let fermees = (defs.iter()).any(|&(c, _, _, on)| c == ActionBarClick::ToggleLock && on);
 
-    // **Un bouton à deux états a la largeur du plus long de ses deux mots** (fiche 101) :
-    // basculer ne déplace rien sous la main, et la hauteur de la barre — que les barres posées
-    // sur elle lisent — ne dépend pas de l'état qu'il montre.
-    let bouton_w = |click: ActionBarClick, label: &str| {
-        let mot = |m: &str| typography.measure_text(m, font, Face::Regular).0;
-        let w = match click {
-            ActionBarClick::ToggleLock => mot(VERROU[0]).max(mot(VERROU[1])),
-            ActionBarClick::BasculerLOrigine => mot(ORIGINE[0]).max(mot(ORIGINE[1])),
-            _ => mot(label),
-        };
-        ICON * s + ICON_GAP * s + w + BTN_PAD_X * s * 2.0
+    let (hauteur_btn, gap) = match screen.au_doigt {
+        true => ((CIBLE_DU_DOIGT - ECART_AU_DOIGT) * s, ECART_AU_DOIGT),
+        false => (font + BTN_PAD_Y * s * 2.0, GAP),
     };
-    let hauteur_btn = font + BTN_PAD_Y * s * 2.0;
 
     // Le compte, puis chaque bouton, comme un texte : ce qui ne tient pas sur une rangée passe à
     // la suivante — un téléphone debout n'a pas la place d'« Origines individuelles » à côté du
     // reste (fiche 101).
     let elements: Vec<(f32, f32)> = std::iter::once((0.0, count_w))
         .chain(defs.iter().enumerate().map(|(i, &(click, _, label, _))| {
-            let ecart = if i == 0 { COUNT_PAD + GAP } else { GAP };
-            (ecart * s, bouton_w(click, label))
+            let ecart = if i == 0 { COUNT_PAD + gap } else { gap };
+            (ecart * s, largeur_du_bouton(typography, s, (click, label)))
         }))
         .collect();
     let interieur = super::bas::largeur_utile(screen, s) - PAD_X * s * 2.0;
     let (places, plus_longue) = super::bas::ranger(&elements, interieur);
     let rangees = places.last().map_or(1, |&(r, _)| r + 1) as f32;
     let largeur = plus_longue + PAD_X * s * 2.0;
-    let hauteur = rangees * hauteur_btn + (rangees - 1.0) * GAP * s + PAD_Y * s * 2.0;
+    let hauteur = rangees * hauteur_btn + (rangees - 1.0) * gap * s + PAD_Y * s * 2.0;
     let (x, y) = super::bas::poser(screen, s, (largeur, hauteur), screen.h - BOTTOM * s);
     let a = |(rangee, dx): (usize, f32)| {
-        let haut = y + PAD_Y * s + rangee as f32 * (hauteur_btn + GAP * s);
+        let haut = y + PAD_Y * s + rangee as f32 * (hauteur_btn + gap * s);
         (x + PAD_X * s + dx, haut)
     };
 
@@ -172,6 +185,8 @@ pub fn layout_action_bar(
                 icon,
                 label,
                 on,
+                arme: false,
+                eteint: fermees && [TOURNER, RECADRER].contains(&click),
             }
         })
         .collect();
@@ -181,17 +196,106 @@ pub fn layout_action_bar(
         count_label,
         separator_x: a(places[0]).0 + count_w + COUNT_PAD * s,
         rangee: hauteur_btn,
+        jeu: if screen.au_doigt { gap * s / 2.0 } else { 0.0 },
         buttons,
     })
 }
 
+/// **Un bouton à deux états a la largeur du plus long de ses deux mots** (fiche 101) :
+/// basculer ne déplace rien sous la main, et la hauteur de la barre — que les barres posées
+/// sur elle lisent — ne dépend pas de l'état qu'il montre.
+fn largeur_du_bouton(
+    typography: &Typography,
+    s: f32,
+    (click, label): (ActionBarClick, &str),
+) -> f32 {
+    let mot = |m: &str| typography.measure_text(m, FONT * s, Face::Regular).0;
+    let w = match click {
+        ActionBarClick::ToggleLock => mot(VERROU[0]).max(mot(VERROU[1])),
+        ActionBarClick::BasculerLOrigine => mot(ORIGINE[0]).max(mot(ORIGINE[1])),
+        RECADRER => mot(RECADRAGE[0]).max(mot(RECADRAGE[1])),
+        _ => mot(label),
+    };
+    ICON * s + ICON_GAP * s + w + BTN_PAD_X * s * 2.0
+}
+
 /// Les deux mots du verrou : à ouvrir, puis fermé.
 const VERROU: [&str; 2] = ["Verrouiller", "Verrouillé"];
+/// Le bouton du recadrage, et ses deux mots : à armer, puis armé.
+const RECADRER: ActionBarClick =
+    ActionBarClick::Faire(Commande::ArmerLaPhoto(GesteDePhoto::Recadrer));
+/// Celui du quart de tour.
+const TOURNER: ActionBarClick = ActionBarClick::Faire(Commande::TournerDUnQuart);
+const RECADRAGE: [&str; 2] = ["Recadrer", "Fini"];
 /// Les deux mots de l'origine d'un groupe : commune, puis individuelle.
 const ORIGINE: [&str; 2] = ["Origine commune", "Origines individuelles"];
 
+/// **Les boutons du choix**, pour qui les pose autrement (`ui/neuve/choix.rs`) : la même liste, le même ordre.
+pub(in crate::ui) fn boutons_du_choix(store: &Store, origine: Origine) -> Vec<Def> {
+    let (images, total) = (
+        store.selected_image_ids.len(),
+        store.compte_de_la_selection(),
+    );
+    match store.active_board().filter(|_| total > 0) {
+        Some(board) => boutons_de_la_selection(store, board, (images, total), origine),
+        None => Vec::new(),
+    }
+}
+
+impl ActionBar {
+    /// **Ses boutons sont dans la rangée** de l'interface neuve : rien à voir ni à toucher ici, mais une place, sur laquelle les
+    /// barres du dessus se posent.
+    fn ailleurs(screen: Visible, s: f32) -> Self {
+        Self {
+            rect: (screen.w / 2.0, screen.h - GAP * s, 0.0, 0.0),
+            count_label: String::new(),
+            separator_x: 0.0,
+            rangee: 0.0,
+            jeu: 0.0,
+            buttons: Vec::new(),
+        }
+    }
+
+    /// **Le recadrage est-il armé ?** La mise en page n'en dépend pas — le bouton a la largeur de son plus long mot — : seul
+    /// le dessin le dit (fiche 666).
+    pub(crate) fn dire_l_arme(&mut self, arme: Option<GesteDePhoto>) {
+        if arme != Some(GesteDePhoto::Recadrer) {
+            return;
+        }
+        for b in self.buttons.iter_mut().filter(|b| b.click == RECADRER) {
+            (b.arme, b.label) = (true, RECADRAGE[1]);
+        }
+    }
+}
+
 /// Un bouton à poser : ce qu'il demande, son icône, son libellé, et s'il est l'état décrit.
-type Def = (ActionBarClick, IconType, &'static str, bool);
+pub(in crate::ui) type Def = (ActionBarClick, IconType, &'static str, bool);
+
+/// **Ce qu'on fait d'un seul nœud choisi** : y écrire ou y entrer, nommer une membrane, lui répondre. Une flèche a déjà
+/// « Écrire » dans sa propre barre, juste au-dessus.
+fn boutons_du_noeud(store: &Store) -> [Option<Def>; 3] {
+    let faire = |commande, icone, mot| {
+        au_seul_choix(store, commande).then_some((
+            ActionBarClick::Faire(commande),
+            icone,
+            mot,
+            false,
+        ))
+    };
+    let ouvrir = match a_ouvrir(store) {
+        Some(AOuvrir::Texte(_)) if store.selected_arrows().is_empty() => {
+            faire(Commande::OuvrirLeChoisi, IconType::Crayon, "Écrire")
+        }
+        Some(AOuvrir::Membrane(_)) => faire(Commande::OuvrirLeChoisi, IconType::Membrane, "Entrer"),
+        Some(AOuvrir::Dossier(_)) => faire(Commande::OuvrirLeChoisi, IconType::Folder, "Entrer"),
+        _ => None,
+    };
+    [
+        ouvrir,
+        faire(Commande::NommerLaMembrane, IconType::Crayon, "Nommer"),
+        faire(Commande::Repondre, IconType::Arrow, "Répondre"),
+    ]
+}
 
 /// **Les boutons qu'une sélection appelle**, dans l'ordre de la barre.
 ///
@@ -203,7 +307,8 @@ fn boutons_de_la_selection(
     (images, total): (usize, usize),
     origine: Origine,
 ) -> Vec<Def> {
-    let mut defs: Vec<Def> = Vec::with_capacity(3);
+    let mut defs: Vec<Def> = Vec::with_capacity(8);
+    defs.extend(boutons_du_noeud(store).into_iter().flatten());
     if images > 0 {
         let toutes_fermees = board
             .images
@@ -216,6 +321,10 @@ fn boutons_de_la_selection(
             (IconType::Unlock, VERROU[0])
         };
         defs.push((ActionBarClick::ToggleLock, icon, label, toutes_fermees));
+        // Verrouillées, elles les refusent : les deux boutons s'éteignent sans partir — le verrou qu'on vient de presser ne
+        // bouge pas sous la main (fiche 101).
+        defs.push((TOURNER, IconType::Tourner, "Tourner", false));
+        defs.push((RECADRER, IconType::Recadrer, RECADRAGE[0], false));
     }
     // **Autour de quoi le groupe se transforme** — le point de pivot de Blender (fiche 53
     // § 10) : seulement quand il y a un groupe. Le bouton dit l'état, comme le verrou.
@@ -226,6 +335,10 @@ fn boutons_de_la_selection(
         };
         defs.push((ActionBarClick::BasculerLOrigine, icon, label, false));
     }
+    if au_seul_choix(store, Commande::Grouper) {
+        let grouper = ActionBarClick::Faire(Commande::Grouper);
+        defs.push((grouper, IconType::Membrane, "Grouper", false));
+    }
     defs.push((ActionBarClick::Delete, IconType::Trash, "Supprimer", false));
     defs
 }
@@ -234,7 +347,11 @@ fn boutons_de_la_selection(
 pub fn hit_action_bar(bar: &ActionBar, px: f32, py: f32) -> Option<ActionBarClick> {
     bar.buttons
         .iter()
-        .find(|b| dans(b.rect, px, py))
+        .find(|b| {
+            let (x, y, l, h) = b.rect;
+            let jeu = bar.jeu;
+            dans((x - jeu, y - jeu, l + 2.0 * jeu, h + 2.0 * jeu), px, py)
+        })
         .map(|b| b.click)
 }
 
@@ -243,7 +360,7 @@ pub fn hit_action_bar(bar: &ActionBar, px: f32, py: f32) -> Option<ActionBarClic
 /// Ce qui tombe dessus ne doit **jamais** atteindre le canevas : sans cela, cliquer à côté
 /// d'un bouton désélectionne — donc fait disparaître la barre sous le doigt.
 pub fn covers(bar: &ActionBar, px: f32, py: f32) -> bool {
-    dans(bar.rect, px, py)
+    !bar.buttons.is_empty() && dans(bar.rect, px, py)
 }
 
 pub(super) fn dans((x, y, w, h): (f32, f32, f32, f32), px: f32, py: f32) -> bool {
@@ -257,6 +374,9 @@ pub fn draw_action_bar(
     (typography, theme): (&Typography, &Theme),
     scale: f32,
 ) {
+    if bar.buttons.is_empty() {
+        return;
+    }
     let s = crate::theme::clamp_ui_scale(scale);
     let font = FONT * s;
 
@@ -286,6 +406,8 @@ pub fn draw_action_bar(
     for btn in &bar.buttons {
         let ink = if btn.on {
             theme.alert
+        } else if btn.eteint {
+            theme.text_muted
         } else {
             theme.text_secondary
         };
@@ -298,7 +420,7 @@ pub fn draw_action_bar(
                 Some(theme.alert_border),
             );
         } else {
-            bouton(pixmap, btn.rect, (s, false), theme);
+            bouton(pixmap, btn.rect, (s, btn.arme), theme);
         }
         let (bx, by, _, bh) = btn.rect;
         draw_icon_scaled(

@@ -44,6 +44,7 @@ impl Suite {
             | Suite::MisesAJour
             | Suite::Minicarte
             | Suite::Reglages
+            | Suite::Essais
             | Suite::TexteDeloge(_)
             | Suite::Canevas
             | Suite::Sujets

@@ -64,8 +64,6 @@ fn test_654_l_opacite_se_regle_au_doigt() {
         let mut app = choisie();
         if arme {
             app.armer_la_photo(GesteDePhoto::Opacite);
-            // Le message qu'elle affiche ne prend pas le premier appui.
-            app.ui.current_toast = None;
         }
         let avant = image(&app);
         let (x, y) = app.store.viewport().vers_l_ecran((avant.x, avant.y));

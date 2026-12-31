@@ -105,11 +105,14 @@ impl GlucoseApp {
         let titre = avant.but.titre();
         let places = tiennent(q, titre, &self.renderer.typography, ecran, echelle);
         // La liste des documents finit par « Annuler » ; « plus haut » et « plus bas » prennent chacune une place.
-        let libres = places.saturating_sub(usize::from(avant.but == But::Ouvrir));
+        // Sous une recherche, les fonctions qu'elle nomme prennent la leur (fiche 666).
+        let en_bas = usize::from(avant.but == But::Ouvrir) + avant.fonctions.len();
+        let libres = places.saturating_sub(en_bas);
         // Dans une recherche, les noms des membranes prennent aussi la leur.
         let (toutes, la_plus_haute) = match avant.but {
             But::Chercher => (
-                chercher::rails::page(&avant.trouves, 0, libres) >= total,
+                (libres > 0 || total == 0)
+                    && chercher::rails::page(&avant.trouves, 0, libres) >= total,
                 chercher::rails::la_plus_haute(&avant.trouves),
             ),
             _ => (total <= libres, 1),

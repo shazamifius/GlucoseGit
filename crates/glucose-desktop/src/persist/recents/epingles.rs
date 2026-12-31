@@ -27,6 +27,8 @@ pub struct Recents {
     /// Le fichier des épingles.
     epingles: PathBuf,
     pub vignettes: Vignettes,
+    /// Ce qu'il a lu de chacun (LU-1).
+    pub lus: super::lus::Rayon,
 }
 
 impl Recents {
@@ -35,6 +37,7 @@ impl Recents {
         self.epingles = dossier.join(crate::chemins::EPINGLES);
         self.vignettes
             .habiter(dossier.join(crate::chemins::VIGNETTES));
+        self.lus.habiter(dossier.join(crate::chemins::LUS));
     }
 
     /// Les épinglés, dans l'ordre où ils l'ont été ; un fichier absent n'en a aucun.
@@ -96,6 +99,7 @@ impl Recents {
     /// **Ce document a changé de nom** : son épingle et sa vignette le suivent.
     pub fn suivre(&self, avant: &Path, apres: &Path) {
         self.vignettes.suivre(avant, apres);
+        self.lus.suivre(avant, apres);
         let mut liste = self.lire().unwrap_or_default();
         if let Some(epingle) = liste.iter_mut().find(|e| e.chemin == avant) {
             *epingle = Connu::numerote(apres);
@@ -106,6 +110,7 @@ impl Recents {
     /// **Ce document est supprimé, ou retiré de la liste** : rien n'en reste ici.
     pub fn oublier(&self, chemin: &Path) {
         self.vignettes.oublier(chemin);
+        self.lus.oublier(chemin);
         let mut liste = self.lire().unwrap_or_default();
         let avant = liste.len();
         liste.retain(|e| e.chemin != chemin);

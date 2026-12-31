@@ -296,7 +296,8 @@ fn retrouver_688_a_peu_pres_vient_sous_les_exacts() {
         ["La version trois", "La vertion deux", "Une verzion"]
     );
     let titre = Some("À peu près".to_string());
-    assert_eq!(groupes(&app), [None, titre, None]);
+    // Sous les textes, une fonction peut suivre (fiche 666) : elle n'est d'aucun groupe.
+    assert_eq!(groupes(&app)[..3], [None, titre, None]);
     assert_eq!(noms(&app), [vec!["Idées"], vec!["Idées"], vec![]]);
     assert!(page[0].2[0].finit && page[1].2[0].commence, "{page:?}");
     let eclats = &question(&app).precisions[1].1.eclats;
@@ -402,4 +403,54 @@ fn retrouver_688_au_telephone_le_titre_compte_dans_la_place() {
     }
     assert!(dites > 0, "aveugle : aucune ne l'a dit");
     assert!(etroites > 0, "aveugle : aucune n'était à l'étroit");
+}
+
+/// **Dans l'interface neuve, une ligne par trouvaille** (fiche 708) : la phrase, et dessous qui et quand ; le nom de la membrane la
+/// plus proche, une fois, sans trait ; et ce qui n'est dans aucune le dit.
+#[test]
+fn neuve_708_chercher_dit_qui_et_quand() {
+    let mut app = app();
+    membrane(&mut app, "loin", Some("Projets"), None);
+    membrane(&mut app, "pres", Some("Idées"), Some("loin"));
+    texte(&mut app, "a", "La version deux", Some("pres"));
+    texte(&mut app, "b", "La version trois", Some("pres"));
+    let tableau = app.store.project.active_board_id.clone();
+    app.store.add_annotation(
+        &tableau,
+        Annotation::text("c", 5000.0, 5000.0, "Une version de plus"),
+    );
+    app.consigner();
+    app.basculer_l_interface();
+    chercher(&mut app, "version");
+    let titres: Vec<Vec<Option<String>>> = page(&app)
+        .iter()
+        .map(|(_, _, rails)| rails.iter().map(|r| r.nom.clone()).collect())
+        .collect();
+    let nom = |n: &str| vec![Some(n.to_string())];
+    assert_eq!(titres, [nom("Idées"), vec![], nom("Hors des membranes")]);
+    let precisions = &question(&app).precisions;
+    assert!(precisions.iter().all(|(_, p)| p.dessous));
+    let dit = &precisions[2].1.texte;
+    assert_eq!(
+        dit, "Toi, à l'instant",
+        "ni « texte », ni le tableau qu'on regarde"
+    );
+}
+
+/// Au téléphone, aucune touche ne se dit : il n'y a pas de clavier où la presser.
+#[test]
+fn neuve_708_chercher_au_doigt_ne_parle_pas_de_touches() {
+    let mut app = app();
+    texte(&mut app, "a", "La version deux", None);
+    app.basculer_l_interface();
+    app.ui.neuve.as_mut().expect("allumée").etroite = true;
+    for mot in ["", "version", "rien de tel"] {
+        chercher(&mut app, mot);
+        let dit = &question(&app).texte;
+        assert!(
+            !dit.contains("Entrée") && !dit.contains("F3"),
+            "« {mot} » : {dit}"
+        );
+        app.ui.question = None;
+    }
 }

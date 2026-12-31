@@ -2,8 +2,8 @@
  {
   "nom": "201 — la flèche ne dit pas « réponse »",
   "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
-  "avant": "texte: Some(\"réponse\"),",
-  "apres": "texte: None,",
+  "avant": "_ => (id, cible, Some(\"réponse\")),",
+  "apres": "_ => (id, cible, None),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -82,8 +82,8 @@
  {
   "nom": "201 — la réponse se pose sur sa voisine",
   "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
-  "avant": "(p.x, p.y, p.membrane)",
-  "apres": "(250.0, 0.0, p.membrane)",
+  "avant": "            let p = s.place_pour_une_reponse(board, cible, taille)?;\n            (p.x, p.y, p.membrane)\n",
+  "apres": "            let p = s.place_pour_une_reponse(board, cible, taille)?;\n            (250.0, 0.0, p.membrane)\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -102,8 +102,8 @@
  {
   "nom": "201 — la palette l'offre à tout",
   "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
-  "avant": "!store.lecteur() && crate::interactions::repondre::le_noeud_a_qui_repondre(store).is_some()",
-  "apres": "true",
+  "avant": "            !store.lecteur()\n                && crate::interactions::repondre::le_noeud_a_qui_repondre(store).is_some()\n",
+  "apres": "            true\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

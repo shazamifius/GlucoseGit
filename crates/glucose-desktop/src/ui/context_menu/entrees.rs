@@ -8,11 +8,9 @@
 //! retire celles qui ne feraient rien. Le menu avait ses propres conditions, écrites à part de
 //! celles des gestes ; elles ne pouvaient que diverger.
 
-use super::outils::entrees_des_outils;
 use super::MenuAction;
 use crate::commandes::applique::s_applique;
 use crate::interactions::geste_de_photo::{arme, GesteDePhoto};
-use crate::typography::Typography;
 use crate::ui::onglets::MenuDesOnglets;
 use crate::ui::UiState;
 use glucose_core::store::Store;
@@ -71,7 +69,7 @@ fn entrees_d_onglet(store: &Store) -> Vec<Def> {
 
 pub(super) fn entrees(
     store: &Store,
-    (ui, typo): (&UiState, &Typography),
+    ui: &UiState,
     menu: Option<&MenuDesOnglets>,
 ) -> Option<Vec<Entree>> {
     match menu {
@@ -79,9 +77,8 @@ pub(super) fn entrees(
         Some(MenuDesOnglets::Champ) => {
             return Some(vec![Some((MenuAction::Paste, Cow::Borrowed("Coller"), ""))]);
         }
-        Some(MenuDesOnglets::Outils) => return Some(entrees_des_outils(ui, typo)),
         // Ceux-là s'ouvrent en panneau ([`crate::ui::neuve::panneau`]).
-        Some(MenuDesOnglets::Document(_) | MenuDesOnglets::Tableaux(_)) => return None,
+        m if crate::ui::neuve::panneau::est_un_panneau(m) => return None,
         _ => {}
     }
     let mut defs = if menu.is_some() {
@@ -253,14 +250,18 @@ fn entrees_sans_clavier(store: &Store, ui: &UiState) -> [Def; 3] {
         Some((MenuAction::TournerDUnQuart, "Tourner de 90°", "")),
         Some((
             MenuAction::ArmerLaPhoto(GesteDePhoto::Recadrer),
-            dit(GesteDePhoto::Recadrer, "Recadrer", "Finir de recadrer"),
+            dit(
+                GesteDePhoto::Recadrer,
+                "Recadrer : tire un côté",
+                "Finir de recadrer",
+            ),
             "",
         )),
         Some((
             MenuAction::ArmerLaPhoto(GesteDePhoto::Opacite),
             dit(
                 GesteDePhoto::Opacite,
-                "Régler l'opacité",
+                "Régler l'opacité : glisse sur la photo",
                 "Finir de régler l'opacité",
             ),
             "",

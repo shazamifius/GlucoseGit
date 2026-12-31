@@ -87,12 +87,12 @@ pub(super) const SIMPLES: &[(Commande, &str, &str)] = &[
     (
         Commande::ArmerLaPhoto(GesteDePhoto::Recadrer),
         "image.recadrer",
-        "Recadrer",
+        "Recadrer : tire un côté",
     ),
     (
         Commande::ArmerLaPhoto(GesteDePhoto::Opacite),
         "image.opacite",
-        "Régler l'opacité",
+        "Régler l'opacité : glisse sur la photo",
     ),
     (
         Commande::Remettre(Remise::TailleEtAngle),
@@ -221,6 +221,11 @@ pub(super) const SIMPLES: &[(Commande, &str, &str)] = &[
         "Écrire ou entrer",
     ),
     (
+        Commande::NommerLaMembrane,
+        "nommer-la-membrane",
+        "Nommer la membrane",
+    ),
+    (
         Commande::EntrerDansLaMembrane,
         "entrer-dans-la-membrane",
         "Entrer dans la membrane",
@@ -287,6 +292,11 @@ pub(super) const SIMPLES: &[(Commande, &str, &str)] = &[
     (Commande::Dater, "dater", "Dater…"),
     (Commande::Repondre, "repondre", "Répondre"),
     (Commande::QuoiDeNeuf, "quoi-de-neuf", "Quoi de neuf"),
+    (
+        Commande::ReponseSuivante,
+        "reponse-suivante",
+        "Aller à la réponse suivante",
+    ),
     (
         Commande::OuvrirLEmplacement,
         "emplacement",

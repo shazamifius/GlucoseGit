@@ -1,0 +1,162 @@
+[
+ {
+  "nom": "676 — un seul code — le « + » de droite pousse dessous",
+  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
+  "avant": "Cote::Droite => Voie::Droite,",
+  "apres": "Cote::Droite => Voie::Dessous,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "plus_676"
+  ]
+ },
+ {
+  "nom": "676 — un seul code — la suite naît comme une réponse, flèche à l'envers",
+  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
+  "avant": "Ou::DeCeCote(_) => (cible, id, None),",
+  "apres": "Ou::DeCeCote(_) => (id, cible, None),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plus_676"
+  ]
+ },
+ {
+  "nom": "676 — un seul code — le côté montré ne compte pas",
+  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
+  "avant": "s.place_de_ce_cote(board, cible, taille, cote)?",
+  "apres": "{ let _ = cote; s.place_pour_une_reponse(board, cible, taille)? }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plus_676"
+  ]
+ },
+ {
+  "nom": "676 — nommer — le bouton entre dans la membrane",
+  "fichier": "crates/glucose-desktop/src/interactions/ouvrir_le_choisi.rs",
+  "avant": "if commande != Commande::NommerLaMembrane {",
+  "apres": "if commande != Commande::Echap {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_676"
+  ]
+ },
+ {
+  "nom": "676 — nommer — le bouton manque",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "ouvrir_le_choisi::a_nommer(store).is_some()",
+  "apres": "ouvrir_le_choisi::a_nommer(store).is_none()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_6"
+  ]
+ },
+ {
+  "nom": "676 — au doigt — la barre garde sa taille de souris",
+  "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
+  "avant": "let (hauteur_btn, gap) = match screen.au_doigt {",
+  "apres": "let (hauteur_btn, gap) = match false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_676"
+  ]
+ },
+ {
+  "nom": "676 — au doigt — l'écart n'est à personne",
+  "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
+  "avant": "let jeu = bar.jeu;",
+  "apres": "let jeu = 0.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_676"
+  ]
+ },
+ {
+  "nom": "676 — au doigt — la barre ne sait pas quelle main la prend",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "self.ui.au_doigt = self.dock_manager.discussion.au_doigt;",
+  "apres": "self.ui.au_doigt = false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plus_676"
+  ]
+ }
+]

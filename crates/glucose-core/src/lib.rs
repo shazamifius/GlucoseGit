@@ -46,6 +46,7 @@ pub mod mirror_graph;
 pub mod monde;
 pub mod occlusion;
 pub mod persist;
+pub mod plus;
 pub mod quadtree;
 pub mod raccourcis;
 pub mod rapide;

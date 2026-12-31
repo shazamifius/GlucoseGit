@@ -126,6 +126,8 @@ pub struct SceneOverlay<'a> {
     pub curseurs: &'a [CurseurDuPair],
     /// Les IA qui n'ont qu'une membrane, sur la leur (fiche 560).
     pub acces: &'a [MarqueDAcces],
+    /// **Les points de ce qui attend d'être lu** (LU-1) : centre et rayon, à l'écran.
+    pub non_lus: &'a [(f32, f32, f32)],
     /// **Le dossier où lâcher range ce qu'on glisse**, en unités monde (RANGER-2) : il se dessine
     /// comme le fantôme d'un nœud à naître — « ça arrivera ici ».
     pub depot: Option<glucose_core::geometry::Rect>,
@@ -174,6 +176,7 @@ impl<'a> SceneOverlay<'a> {
             souris: None,
             curseurs: &[],
             acces: &[],
+            non_lus: &[],
             depot: None,
         }
     }

@@ -34,10 +34,15 @@ pub(super) fn code_a_copier(cp: &CanevasPartage, bouton: Reponse) -> Option<Stri
 impl GlucoseApp {
     /// **« Copier le code… »**
     pub(super) fn copier_le_code(&mut self, bouton: Reponse) {
+        let note = self.copier_et_dire(bouton);
+        self.montrer_collaborer_avec(note);
+    }
+
+    /// Copie le code de ce bouton ; rend ce qui s'est passé.
+    pub(super) fn copier_et_dire(&self, bouton: Reponse) -> Option<String> {
         let partage = self.lancement.agents.partage.as_ref();
         let texte = partage.and_then(|cp| code_a_copier(cp, bouton));
-        let note = texte.map(|t| self.copier_un_code(t));
-        self.montrer_collaborer_avec(note);
+        texte.map(|t| self.copier_un_code(t))
     }
 
     /// Copie un code ; rend ce qui s'est passé, pour la question — le code lui-même s'il n'a pas pu

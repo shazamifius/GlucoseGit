@@ -164,6 +164,9 @@ impl GlucoseApp {
         self.suivre_les_membranes_cherchees();
         self.renderer
             .poser_la_boite_vivante(&self.store, self.editing_session.as_ref());
+        // La main notée au dernier geste ([`GlucoseApp::noter_la_main`]), lue ici : elle prend ce qu'elle voyait.
+        self.ui.au_doigt = self.dock_manager.discussion.au_doigt;
+        self.suivre_les_plus();
         // L'heure de cette image, la même pour la sonde et pour la peinture (🐞 57).
         let ms = self.vues.heure.take().unwrap_or_else(|| self.horloge_ms());
         self.renderer.horloge_ms = Some(ms);

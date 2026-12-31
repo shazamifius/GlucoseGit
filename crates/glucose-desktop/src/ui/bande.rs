@@ -176,7 +176,9 @@ pub(super) fn les_zones(
         .as_ref()
         .and_then(|c| c.nom.as_ref())
         .map(|(_, b, _)| *b);
-    let coins = nom.into_iter().chain(coins.as_ref().map(|c| c.partager));
+    let reponses = (coins.as_ref()).and_then(|c| c.reponses.as_ref().map(|r| r.1));
+    let nom = nom.into_iter().chain(reponses);
+    let coins = nom.chain(coins.as_ref().map(|c| c.partager));
     tenus.extend(coins.map(|(x, y, l, h)| boite(x, y, l, h)));
     tenus.extend((bout.ligne.as_ref()).map(|p| {
         let [x, y, l, h] = p.boite;
@@ -255,6 +257,11 @@ fn cle_de(
         theme: theme.empreinte(),
         neuve: neuve.map(|(c, grille)| {
             let nom = c.nom.as_ref().map(|n| n.0.clone());
+            // Les réponses changent la place de ce qui les suit, et leurs mots se lisent.
+            let nom = nom.map(|n| match &c.reponses {
+                Some((mot, _)) => format!("{n}\u{0}{mot}"),
+                None => n,
+            });
             (nom, ui.neuve_etroite(), grille)
         }),
     }

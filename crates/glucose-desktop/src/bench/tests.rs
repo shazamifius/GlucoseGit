@@ -450,7 +450,9 @@ fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
 /// devient « Trier » — rien ne change ailleurs (426-1726 × 7-36) ; regardée avant/après.
 /// **Puis, le 30/12** (🐞 475) : l'anneau suit la forme du papier — 77 pixels, tous sur le contour du texte choisi
 /// (200-441 × 474-506), 25 niveaux au plus ; regardée avant/après, agrandie.
-const EMPREINTE_TEMOIN_SELECTION: &str = "2cee895bda7d9150";
+/// **Puis, le 31/12** (fiches 666 et 708) : la barre d'un choix porte « Tourner », « Recadrer » et « Grouper », « Supprimer » au
+/// bout ; regardée après, en entier.
+const EMPREINTE_TEMOIN_SELECTION: &str = "3b033dde77189d3c";
 
 #[test]
 fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
@@ -592,7 +594,8 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// **Puis, le 26/12** (ORDRE-2, fiche 587) : la barre du haut porte « Ranger », et « Ordonner » y
 /// devient « Trier » — rien ne change ailleurs (426-1726 × 7-36) ; regardée avant/après.
 /// **Puis, le 30/12** (🐞 475) : les mêmes 77 pixels que la sélection.
-const EMPREINTE_TEMOIN_MENU: &str = "c68a534ccf7b1f6c";
+/// **Puis, le 31/12** (fiches 666 et 708) : la même barre, et les libellés des photos au menu ; regardée après, en entier.
+const EMPREINTE_TEMOIN_MENU: &str = "0c5f96365d2108b4";
 
 #[test]
 #[cfg_attr(

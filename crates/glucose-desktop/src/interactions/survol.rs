@@ -212,7 +212,9 @@ impl GlucoseApp {
             else {
                 return None;
             };
-            let morceaux = glucose_core::arrow::morceaux_with(fleche, noeuds)?;
+            // Tel qu'il est à l'écran : le chercher ici le paierait hors de la tranche de l'image (ITINERAIRE-2).
+            let morceaux = (self.renderer.itineraires)
+                .sans_chercher(|| glucose_core::arrow::morceaux_with(fleche, noeuds))?;
             let milieu = glucose_core::arrow::milieu_du_trace(&morceaux)?;
             let editing = self
                 .editing_session

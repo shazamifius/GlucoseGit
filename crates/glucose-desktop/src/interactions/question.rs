@@ -283,7 +283,7 @@ impl GlucoseApp {
             Suite::CopieMd | Suite::MisesAJour | Suite::Minicarte | Suite::Reglages => {
                 self.suivre_un_reglage(&suite, reponse)
             }
-            Suite::Certificats => self.suivre_un_reglage(&suite, reponse),
+            Suite::Certificats | Suite::Essais => self.suivre_un_reglage(&suite, reponse),
             Suite::TexteDeloge(texte) => self.repondre_au_texte_deloge(texte, reponse),
             Suite::Canevas => self.repondre_au_canevas(reponse),
             Suite::Sujets => self.repondre_aux_sujets(reponse, champ),
@@ -400,6 +400,7 @@ impl GlucoseApp {
         match suite {
             Suite::CopieMd => self.repondre_a_la_copie_md(reponse),
             Suite::MisesAJour => self.repondre_aux_mises_a_jour(reponse),
+            Suite::Essais => self.repondre_aux_essais(reponse),
             Suite::Minicarte => self.repondre_a_la_minicarte(reponse),
             #[cfg(target_os = "linux")]
             Suite::Certificats => self.repondre_aux_certificats(reponse),

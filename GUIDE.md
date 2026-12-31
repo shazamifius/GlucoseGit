@@ -46,8 +46,8 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 | **Revenir d'où la vue est partie** | `Alt+Z` ; `Alt+Maj+Z` repart dans l'autre sens |
 | **Voyager par la minimap** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
 | **Régler la minimap** | *Réglages → Minicarte…* : sa taille, et quand elle se montre : toujours, quand la vue bouge, ou jamais. Au téléphone, elle ne paraît d'abord que quand la vue bouge |
-| **Des textes sans papier** | *Réglages → Essayer le texte nu*, ou « Texte nu » dans la palette (`Ctrl+Maj+P`) : il ne reste que les mots, sans lueur derrière eux. Une couleur choisie colore les mots eux-mêmes, éclaircie s'il le faut pour rester lisible ; un lien et du code gardent la leur. Le papier revient le temps d'écrire, et reste sous un texte posé sur une photo. Le même geste le remet partout |
-| **L'interface neuve** *(à l'essai)* | *Réglages → Essayer l'interface neuve*, ou « Interface neuve » dans la palette (`Ctrl+Maj+P`) : la barre s'en va, il reste six mots en bas, le nom du document et *Partager* en haut. Toucher le nom ouvre son menu : vos tableaux, le document, la Time Machine, les réglages, et *Tous les outils*, où se retrouve chaque bouton de l'ancienne barre. Un outil se repose en le touchant une seconde fois ; *Entourer* entoure tout de suite ce qui est choisi. *Revenir à l'ancienne interface*, au bas du même menu, la rend sans relancer |
+| **Des textes sans papier** | *Réglages → Essais…*, ou « Texte nu » dans la palette (`Ctrl+Maj+P`) : il ne reste que les mots, sans lueur derrière eux. Une couleur choisie colore les mots eux-mêmes, éclaircie s'il le faut pour rester lisible ; un lien et du code gardent la leur. Le papier revient le temps d'écrire, et reste sous un texte posé sur une photo. Le même geste le remet partout |
+| **L'interface neuve** *(à l'essai)* | *Réglages → Essais…*, ou « Interface neuve » dans la palette (`Ctrl+Maj+P`) : la barre s'en va, il reste six mots en bas, le nom du document et *Partager* en haut. Le nom ouvre ce document, ses tableaux, les autres, la Time Machine et les réglages. Ce que portait l'ancienne barre se trouve par *Chercher*, en tapant son nom. Un outil se repose en le touchant une seconde fois ; ce qu'on a choisi a ses gestes et ses couleurs juste au-dessus des six mots, ou à leur place au téléphone. *L'ancienne interface*, au bas du menu du nom, la rend sans relancer |
 | **Des taches ou des blocs de couleur à l'écran** | *Réglages → Dessiner par OpenGL* essaie un autre chemin vers la même carte graphique, tout de suite (sous Windows, à la prochaine ouverture). C'est mieux : *Garder OpenGL*. L'écran est vide : fermez Glucose et rouvrez-le, il dessine de nouveau comme avant. Le bouton n'est là que si l'appareil a les deux |
 | **Changer de tableau** | cliquer un onglet ; `+` crée un nouveau tableau |
 | **Gérer les onglets** | double-clic pour renommer ; glisser pour ranger ; la croix supprime (`Ctrl+Z` le rend) ; clic droit : renommer, supprimer, nouveau tableau, **importer un document** dans un onglet neuf. Un fichier `.glucose` lâché sur la barre d'onglets s'y ajoute aussi |
@@ -162,10 +162,11 @@ nœuds, entourer des nœuds, puis coller, tout sélectionner. Une entrée qui ne
 pas. `Échap` ou un clic ailleurs le referme.
 
 **La barre d'action.** Quand quelque chose est sélectionné, une barre apparaît en bas de
-l'écran : le nombre d'éléments, verrouiller, supprimer ; et, pour un groupe, s'il tourne et grandit autour
-de son centre à lui, ou chaque élément autour du sien.
+l'écran : le nombre d'éléments, puis ce qu'on en fait — écrire dedans ou y entrer, nommer une membrane, y répondre,
+verrouiller, grouper dans une membrane, supprimer. « Supprimer » est toujours au bout. Pour un groupe, elle dit
+aussi s'il tourne et grandit autour de son centre à lui, ou chaque élément autour du sien.
 
-**L'aimant** se coupe et se rallume par le bouton `Aimant` de la barre d'outils.
+**L'aimant** se coupe et se rallume par le bouton `Aimant` de la barre d'outils, ou par la palette : chaque bouton de l'écran s'y trouve par son nom.
 
 ---
 
@@ -174,7 +175,7 @@ de son centre à lui, ou chaque élément autour du sien.
 | Pour… | Faites… |
 |---|---|
 | **Faire tourner** | Glisser **juste à l'extérieur d'un coin** d'une image ou d'un groupe choisis (le curseur devient une flèche courbe), ou `Alt` + glisser un **coin**. Avec `Maj`, l'angle se cale par huitièmes de tour. Au menu : « Tourner de 90° » |
-| **Recadrer** | `Alt` + glisser un **côté**. L'image d'origine n'est pas touchée : le recadrage se défait à tout moment. Ou, au menu, « Recadrer », puis tirer un côté |
+| **Recadrer** | Dans la barre d'action ou au menu, « Recadrer », puis tirez un côté, et « Fini » ; ou `Alt` + glisser un **côté**. L'image d'origine n'est pas touchée : le recadrage se défait à tout moment |
 | **Retirer les bordures** | `Ctrl+B` : les bandes unies (noires, blanches…) autour des images sélectionnées disparaissent, sur tout le lot d'un coup |
 | **Régler l'opacité** | `Ctrl+Alt+Maj` + glisser sur l'image : vers la gauche, elle s'efface ; vers la droite, elle revient. *Rendre opaque*, au clic droit, la remet. Au doigt : « Régler l'opacité » au menu, puis glisser sur la photo |
 | **Retourner** | `Alt+Maj+H` de gauche à droite, `Alt+Maj+V` de haut en bas |
@@ -253,6 +254,7 @@ courriel. Toute autre adresse est refusée, et Glucose le dit : un document ne p
 | Pour… | Faites… |
 |---|---|
 | **Tracer une flèche** | `A`, puis glisser d'un élément à un autre : les deux bouts s'y accrochent |
+| **Continuer une idée** | un nœud choisi montre un « + » à ses côtés libres : tirez-le sur un nœud, il le relie ; tirez-le dans le vide, un texte relié y naît (tout près d'un nœud, il s'y relie) ; un simple clic le pose juste à côté |
 | **Écrire sur une flèche** | double-clic dessus |
 | **Couder une flèche** | sélectionnez-la, puis tirez le losange au milieu d'un tronçon |
 | **Retirer un coude** | double-clic sur le coude |
@@ -495,7 +497,7 @@ encore. Aucun ne fait semblant.
 | `A` | flèche | | `Ctrl+D` | dupliquer |
 | `M` | membrane | | `Suppr` | supprimer |
 | `F` | voir la sélection (ou tout) | | `Ctrl+B` | retirer les bordures |
-| `Alt+F` | voir tout | | `Ctrl+F` | chercher |
+| `Alt+F` | voir tout | | `Ctrl+F` | chercher un mot, ou une fonction |
 | `L` | verrouiller | | `Ctrl+]` / `[` | devant, derrière |
 | `1`–`9` | aller au signet | | `Ctrl+1`–`9` | poser un signet |
 | `1`–`6` | sens d'une flèche | | `0` | retirer ce sens |

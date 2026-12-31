@@ -5,6 +5,7 @@ use super::minicarte_reglage::retenir;
 use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use crate::ui::neuve::Neuve;
+use crate::ui::onglets::MenuDesOnglets;
 use std::path::Path;
 
 /// Le fichier du réglage, et le mot qui l'allume.
@@ -44,11 +45,15 @@ impl GlucoseApp {
         self.tout_repeindre();
     }
 
-    /// Le bouton des réglages : ce qu'il ferait.
-    pub(super) fn l_autre_interface(&self) -> &'static str {
-        match self.ui.neuve.is_some() {
-            true => "Revenir à l'ancienne interface",
-            false => "Essayer l'interface neuve",
+    /// Ce que dit « Partager » : relu tant qu'il est ouvert, le lien et ceux qui sont là changent sans qu'on touche rien.
+    pub(crate) fn suivre_le_panneau_de_partage(&mut self) {
+        let dit = match self.ui.onglets.menu {
+            Some(MenuDesOnglets::Partager) => Some(self.dire_le_partage()),
+            Some(MenuDesOnglets::Inviter(i)) => Some(self.dire_l_invitation(i)),
+            _ => None,
+        };
+        if let Some(n) = &mut self.ui.neuve {
+            n.partager = dit;
         }
     }
 
@@ -58,6 +63,7 @@ impl GlucoseApp {
         if self.ui.neuve.is_none() {
             return;
         }
+        self.suivre_le_panneau_de_partage();
         let sien = self.disque.ecriture.as_ref().filter(|e| !e.brouillon);
         let nom = nom_court(sien.map(|e| e.chemin.as_path()));
         let lieu = match sien.and_then(|e| e.chemin.parent()?.file_name()) {
@@ -65,7 +71,12 @@ impl GlucoseApp {
             None => "Glucose le garde. Il n'a pas encore de nom.".to_string(),
         };
         let defaire = !self.ui.au_passe && self.s_applique(Commande::Annuler);
+        let reponses = match self.disque.voyage {
+            Some(_) => 0,
+            None => self.non_lus.reponses(),
+        };
         if let Some(n) = &mut self.ui.neuve {
+            n.reponses = reponses;
             (n.nom, n.lieu, n.defaire) = (nom, lieu, defaire);
         }
     }

@@ -1,9 +1,12 @@
 //! Tracé vectoriel des icônes de Glucose via tiny-skia : les tracés SVG de `Toolbar.tsx`, posés
 //! sur la grille de l'écran (GRILLE-2, `icons/grille.rs`).
 
+mod choix;
 mod grille;
 mod horloges;
 mod neuve;
+
+use choix::{draw_origine_icon, draw_photo_icon};
 
 use crate::renderer::push_rounded_rect;
 use tiny_skia::{
@@ -48,6 +51,10 @@ pub enum IconType {
     OrigineCommune,
     /// Deux cadres, chacun son centre — chaque nœud autour du sien.
     OriginesIndividuelles,
+    /// Une flèche qui fait le tour — un quart de tour (fiche 666).
+    Tourner,
+    /// Les deux équerres du recadrage.
+    Recadrer,
     /// L'interface neuve (fiche 708), sur une grille de 24.
     Annuler,
     Photo,
@@ -58,6 +65,15 @@ pub enum IconType {
     Documents,
     NouveauDocument,
     Recevoir,
+    /// Une bulle : « Répondre ». Une palette : « Couleur ».
+    Bulle,
+    Couleur,
+    /// Dans « Partager » : un fichier, un œil, une IA, un lien qu'on change.
+    Fichier,
+    Oeil,
+    Etincelle,
+    Changer,
+    Personnes,
 }
 
 pub fn draw_icon_scaled(
@@ -124,6 +140,9 @@ pub fn draw_icon_scaled(
         | IconType::Crayon
         | IconType::OrigineCommune
         | IconType::OriginesIndividuelles => draw_action_icon(pixmap, icon, &paint, &stroke, ts),
+        IconType::Tourner | IconType::Recadrer => {
+            draw_photo_icon(pixmap, icon, &paint, &stroke, ts);
+        }
         _ => draw_panel_icon(pixmap, icon, &paint, &stroke, ts, color, s_width),
     }
 }
@@ -533,35 +552,5 @@ fn draw_folder_icon(pixmap: &mut PixmapMut, paint: &Paint, stroke: &Stroke, ts: 
     pb.close();
     if let Some(path) = pb.finish() {
         grille::tracer(pixmap, &path, paint, stroke, ts);
-    }
-}
-
-/// **L'origine des transformations du groupe** (fiche 53 § 10) : les cadres au trait, les centres
-/// pleins — ce qui tourne et grandit autour d'eux.
-fn draw_origine_icon(
-    pixmap: &mut PixmapMut,
-    icon: IconType,
-    paint: &Paint,
-    stroke: &Stroke,
-    ts: Transform,
-) {
-    let cadres: &[(f32, f32, f32)] = if icon == IconType::OrigineCommune {
-        &[(2.0, 2.0, 10.0)]
-    } else {
-        &[(1.0, 1.0, 6.0), (7.0, 7.0, 6.0)]
-    };
-    let mut traits = PathBuilder::new();
-    let mut centres = PathBuilder::new();
-    for &(x, y, cote) in cadres {
-        if let Some(r) = tiny_skia::Rect::from_xywh(x, y, cote, cote) {
-            traits.push_rect(r);
-        }
-        centres.push_circle(x + cote / 2.0, y + cote / 2.0, 1.2);
-    }
-    if let Some(path) = traits.finish() {
-        grille::tracer(pixmap, &path, paint, stroke, ts);
-    }
-    if let Some(path) = centres.finish() {
-        grille::remplir(pixmap, &path, paint, ts);
     }
 }

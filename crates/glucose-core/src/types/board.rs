@@ -169,6 +169,28 @@ impl Board {
         notes.chain(photos).chain(dossiers)
     }
 
+    /// **Ce qui se lit** : les textes, les post-it, les photos. Une membrane se lit par ce qu'elle porte.
+    pub fn ce_qui_se_lit(&self) -> impl Iterator<Item = &str> {
+        let textes = self.annotations.iter().filter_map(|a| match a {
+            Annotation::Text { id, .. } | Annotation::Sticky { id, .. } => Some(id.as_str()),
+            Annotation::Arrow { .. } | Annotation::Membrane { .. } => None,
+        });
+        textes.chain(self.images.iter().map(|i| i.id.as_str()))
+    }
+
+    /// Les flèches qui relient deux nœuds et portent un mot : d'où, vers où, ce qu'elles disent.
+    pub fn fleches_dites(&self) -> impl Iterator<Item = (&str, &str, &str)> {
+        self.annotations.iter().filter_map(|a| match a {
+            Annotation::Arrow {
+                source_id: Some(s),
+                target_id: Some(t),
+                text: Some(mot),
+                ..
+            } => Some((s.as_str(), t.as_str(), mot.as_str())),
+            _ => None,
+        })
+    }
+
     /// **Le nœud de ce tableau qui porte cet identifiant**, par sa sorte : ce qu'un lecteur cherche
     /// sans ouvrir les listes du modèle (le cliquet du couplage, règle S de la fiche 12 § 3).
     pub fn image(&self, id: &str) -> Option<&BoardImage> {

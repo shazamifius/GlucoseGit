@@ -14,6 +14,7 @@ mod demandes;
 mod discussion;
 mod disposition;
 mod ecran;
+mod essais;
 mod evenements;
 pub(crate) mod fenetre;
 mod fin;
@@ -27,6 +28,7 @@ mod minicarte_reglage;
 mod mises_a_jour_reglage;
 mod moteur_reglage;
 mod mouvement;
+pub(crate) mod non_lus;
 mod peinture;
 pub mod plugins;
 pub mod porte_publique;
@@ -123,6 +125,8 @@ pub struct GlucoseApp {
     image_attendue: bool,
     /// D'où vient chaque image : la main, une raison de réveil, un dépôt, ou le système.
     pub(crate) provenance: reveil::Provenance,
+    /// Ce qu'il n'a pas encore lu (LU-1) : cela ne sort pas de cet appareil.
+    pub(crate) non_lus: non_lus::NonLus,
     /// Le bouton gauche tient-il la minimap ?
     ///
     /// Tant qu'il tient, la destination du vol **suit le curseur** : c'est le voyage continu
@@ -402,6 +406,7 @@ impl GlucoseApp {
             rythme_de_l_image: crate::chronique::rythme::Mesure::default(),
             image_attendue: false,
             provenance: reveil::Provenance::default(),
+            non_lus: non_lus::NonLus::default(),
             tempo: crate::tempo::Tempo::nouveau(),
             minimap_tenue: false,
             horloge: crate::horloge::Horloge::nouvelle(),

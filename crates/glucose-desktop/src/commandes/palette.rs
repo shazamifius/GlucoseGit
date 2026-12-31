@@ -19,7 +19,7 @@
 use super::Commande;
 use crate::app::GlucoseApp;
 use crate::commandes::dire::{raccourci_a_montrer, selon_la_main};
-use crate::ui::question::{Champ, Precision, Question, Reponse, Suite};
+use crate::ui::question::{Champ, Famille, Precision, Question, Reponse, Suite};
 
 pub(crate) mod chercher;
 mod defiler;
@@ -41,6 +41,9 @@ pub struct Etat {
     pub trouves: std::rc::Rc<Vec<glucose_core::recherche::Trouve>>,
     /// Le document se lit encore : ce qu'elle trouve viendra (INDEX-2).
     pub lit: bool,
+    /// Les fonctions que ce filtre nomme (`Ctrl+F`, fiche 666), sous les textes : elles ne comptent pas dans les résultats, et
+    /// ne défilent pas.
+    pub fonctions: Vec<Commande>,
     /// Tous les documents (`Ctrl+O`, RECENTS-1), et la trouvaille de la fouille qu'ils comptent.
     pub documents: Vec<crate::persist::recents::Document>,
     pub fouillee: u64,
@@ -120,9 +123,16 @@ impl GlucoseApp {
             // L'index se fait en ouvrant, pas sous la première lettre ; un grand document finit de se lire pendant qu'on écrit.
             etat.lit = !self.lire_un_morceau();
         }
+        if but == But::Chercher {
+            etat.fonctions = self.fonctions_a_dire("");
+        }
         let (choix, focus, mut precisions) = self.rangees_de_la_palette(&etat);
         self.poser_les_tuiles(&etat, &mut precisions);
-        let compte = (but == But::Ouvrir).then(|| self.compte_des_documents(&etat));
+        let compte = match but {
+            But::Ouvrir => Some(self.compte_des_documents(&etat)),
+            But::Chercher if self.ui.neuve_etroite() => Some(chercher::compte_au_doigt(&etat)),
+            _ => None,
+        };
         let texte = match but {
             But::Lancer => selon_la_main(
                 "Écris ce que tu cherches ; Entrée lance la commande en évidence.",
@@ -190,6 +200,7 @@ impl GlucoseApp {
             }
             etat.lit = false;
             etat.trouves = self.chercher_dans_le_document(&ecrit).into();
+            etat.fonctions = self.fonctions_a_dire(&ecrit);
         }
         (etat.filtre, etat.debut, etat.choisie) = (ecrit, 0, 0);
         self.poser_la_palette(etat);
@@ -201,6 +212,7 @@ impl GlucoseApp {
         let neuf = etat.trouves.is_empty() && etat.filtre != ecrit;
         etat.lit = true;
         if neuf {
+            etat.fonctions.clear();
             etat.filtre = ecrit;
             return self.poser_la_palette(etat);
         }
@@ -215,6 +227,7 @@ impl GlucoseApp {
         let (choix, focus, mut precisions) = self.rangees_de_la_palette(&etat);
         self.poser_les_tuiles(&etat, &mut precisions);
         let dit = match etat.but {
+            But::Chercher if self.ui.neuve_etroite() => Some(chercher::compte_au_doigt(&etat)),
             But::Chercher => Some(chercher::compte(&etat)),
             But::Ouvrir => Some(self.compte_des_documents(&etat)),
             _ => None,
@@ -244,6 +257,12 @@ impl GlucoseApp {
         }
         if etat.but == But::Interface {
             self.colorer_depuis_la_palette(etat, reponse);
+            return;
+        }
+        if let Reponse::De(Famille::Fonction, i) = reponse {
+            if let Some(&fonction) = etat.fonctions.get(i) {
+                self.executer(fonction);
+            }
             return;
         }
         if let Reponse::Choix(i) = reponse {
@@ -290,7 +309,7 @@ impl GlucoseApp {
             ));
         }
         let focus = premiere + etat.choisie.saturating_sub(etat.debut);
-        let focus = focus.min(rangees.len().saturating_sub(1));
+        let mut focus = focus.min(rangees.len().saturating_sub(1));
         // Au téléphone, aucun sélecteur ne voit plus loin que les documents de Glucose ; et le
         // geste retour n'est pas le seul moyen d'en sortir (DOCUMENTS-1).
         if etat.but == But::Ouvrir && !etat.serree {
@@ -300,6 +319,13 @@ impl GlucoseApp {
             });
         }
         if etat.but == But::Chercher {
+            if !etat.serree {
+                self.poser_les_fonctions(etat, &mut rangees, &mut precisions);
+                // Aucun texte : aucune évidence. « supprimer », Entrée, n'efface rien.
+                if etat.trouves.is_empty() && !etat.filtre.trim().is_empty() {
+                    focus = rangees.len();
+                }
+            }
             self.poser_les_rails(
                 &etat.trouves,
                 (etat.debut, etat.debut + fenetre),

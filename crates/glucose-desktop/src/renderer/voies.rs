@@ -241,6 +241,7 @@ fn dessiner_les_choix(
         return;
     }
     super::handles::dessiner_le_cadre_du_groupe(kit, pixmap, store, pass);
+    super::plus::dessiner((kit, pass), pixmap, &ui.plus);
     // La zone de gabarit choisie : ses prises, comme celles d'un nœud choisi (PRESET-1).
     let choisie = ui.zones.choisie.as_deref();
     super::zone::orner_la_zone_choisie(pixmap, kit.theme, (store, pass), choisie);
@@ -274,6 +275,7 @@ fn dessiner_ce_qui_vient_d_ailleurs(
 ) {
     super::arrivage::dessiner_les_arrivages(kit, pixmap, overlay.arrivages, vue);
     super::acces::dessiner(kit, pixmap, overlay.acces, vue.1);
+    super::acces::dessiner_les_points(kit, pixmap, overlay.non_lus);
     super::curseurs::dessiner_les_curseurs(kit, pixmap, overlay.curseurs, vue);
 }
 

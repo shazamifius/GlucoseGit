@@ -82,12 +82,12 @@ impl MenuAction {
             MenuAction::Enregistrer => Commande::Enregistrer,
             MenuAction::EnregistrerSous => Commande::EnregistrerSous,
             MenuAction::Exporter => Commande::Exporter,
-            MenuAction::Palette => Commande::Palette,
-            MenuAction::Chercher => Commande::Chercher,
             M::Passe | M::Reglages | M::InterfaceNeuve => return self.du_nom(),
+            M::Collaborer | M::Palette | M::Chercher => return self.du_nom(),
             M::RenommerOnglet | M::SupprimerOnglet | M::AllerALOnglet(_) => return None,
-            M::Outils | M::Bouton(_) | M::MiseAJour | M::RetirerLeCoude => return None,
-            M::Tableaux | M::TousLesTableaux => return None,
+            M::MiseAJour | M::RetirerLeCoude => return None,
+            M::Tableaux | M::TousLesTableaux | M::Partager => return None,
+            M::Inviter(_) | M::Partage(_) => return None,
         })
     }
 
@@ -96,6 +96,9 @@ impl MenuAction {
         Some(match self {
             MenuAction::Passe => Commande::TimeMachine,
             MenuAction::Reglages => Commande::Reglages,
+            MenuAction::Collaborer => Commande::Collaborer,
+            MenuAction::Palette => Commande::Palette,
+            MenuAction::Chercher => Commande::Chercher,
             _ => Commande::InterfaceNeuve,
         })
     }
@@ -104,7 +107,8 @@ impl MenuAction {
     pub(super) fn change_le_document(self) -> bool {
         use MenuAction as M;
         let regarde = matches!(self, M::AllerALOnglet(_) | M::Tableaux | M::TousLesTableaux);
-        !regarde && !matches!(self, M::Outils | M::Bouton(_) | M::MiseAJour)
+        let partage = matches!(self, M::Partager | M::Inviter(_) | M::Partage(_));
+        !regarde && !partage && self != M::MiseAJour
     }
 
     /// Celles qui changent l'image choisie, ou ce qu'elle montre.

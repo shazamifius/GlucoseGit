@@ -18,7 +18,10 @@ pub(super) fn est_a_elle(icon: IconType) -> bool {
             | I::Reglages
             | I::Tableaux
             | I::Documents
-    ) || matches!(icon, I::NouveauDocument | I::Recevoir)
+    ) || matches!(
+        icon,
+        I::NouveauDocument | I::Recevoir | I::Bulle | I::Couleur | I::Fichier | I::Oeil
+    ) || matches!(icon, I::Etincelle | I::Changer | I::Personnes)
 }
 
 /// Les lignes brisées de chacune ; ce qui est rond s'y ajoute.
@@ -42,6 +45,18 @@ fn lignes(icon: IconType) -> &'static [Ligne] {
             ],
         ],
         IconType::Chercher => &[&[(15.0, 15.0), (20.0, 20.0)]],
+        IconType::Partager => &[
+            &[(12.0, 15.0), (12.0, 3.0)],
+            &[(8.0, 7.0), (12.0, 3.0), (16.0, 7.0)],
+            &[(5.0, 12.0), (5.0, 20.0), (19.0, 20.0), (19.0, 12.0)],
+        ],
+        _ => lignes_des_panneaux(icon),
+    }
+}
+
+/// Celles des lignes d'un panneau, et des gestes d'un choix.
+fn lignes_des_panneaux(icon: IconType) -> &'static [Ligne] {
+    match icon {
         IconType::Reglages => &[
             &[(4.0, 7.0), (12.0, 7.0)],
             &[(17.0, 7.0), (20.0, 7.0)],
@@ -79,16 +94,63 @@ fn lignes(icon: IconType) -> &'static [Ligne] {
             &[(12.5, 11.0), (12.5, 17.0)],
             &[(9.5, 14.0), (15.5, 14.0)],
         ],
+        IconType::Bulle => &[&[
+            (4.0, 5.0),
+            (20.0, 5.0),
+            (20.0, 16.0),
+            (12.0, 16.0),
+            (8.0, 20.0),
+            (8.0, 16.0),
+            (4.0, 16.0),
+            (4.0, 5.0),
+        ]],
+        _ => lignes_du_partage(icon),
+    }
+}
+
+/// Celles de « Partager ».
+fn lignes_du_partage(icon: IconType) -> &'static [Ligne] {
+    match icon {
+        IconType::Fichier => &[
+            &[
+                (6.0, 3.0),
+                (14.0, 3.0),
+                (19.0, 8.0),
+                (19.0, 21.0),
+                (6.0, 21.0),
+                (6.0, 3.0),
+            ],
+            &[(14.0, 3.0), (14.0, 8.0), (19.0, 8.0)],
+        ],
+        // Une étoile à quatre branches, et une petite croix.
+        IconType::Etincelle => &[
+            &[
+                (11.0, 3.0),
+                (13.0, 9.0),
+                (19.0, 11.0),
+                (13.0, 13.0),
+                (11.0, 19.0),
+                (9.0, 13.0),
+                (3.0, 11.0),
+                (9.0, 9.0),
+                (11.0, 3.0),
+            ],
+            &[(19.0, 17.0), (19.0, 21.0)],
+            &[(17.0, 19.0), (21.0, 19.0)],
+        ],
+        // Deux flèches qui se croisent.
+        IconType::Changer => &[
+            &[(4.0, 8.0), (20.0, 8.0)],
+            &[(16.0, 4.0), (20.0, 8.0), (16.0, 12.0)],
+            &[(20.0, 16.0), (4.0, 16.0)],
+            &[(8.0, 12.0), (4.0, 16.0), (8.0, 20.0)],
+        ],
         IconType::Recevoir => &[
             &[(12.0, 3.0), (12.0, 15.0)],
             &[(8.0, 11.0), (12.0, 15.0), (16.0, 11.0)],
             &[(5.0, 20.0), (19.0, 20.0)],
         ],
-        _ => &[
-            &[(12.0, 15.0), (12.0, 3.0)],
-            &[(8.0, 7.0), (12.0, 3.0), (16.0, 7.0)],
-            &[(5.0, 12.0), (5.0, 20.0), (19.0, 20.0), (19.0, 12.0)],
-        ],
+        _ => &[],
     }
 }
 
@@ -118,6 +180,31 @@ pub(super) fn dessiner(
             pb.line_to(16.1, 9.0);
         }
         IconType::Chercher => pb.push_circle(10.0, 10.0, 6.0),
+        // Deux personnes : l'une devant, l'autre derrière son épaule.
+        IconType::Personnes => {
+            pb.push_circle(9.0, 7.5, 3.5);
+            pb.move_to(2.5, 20.0);
+            pb.cubic_to(2.5, 16.0, 5.5, 14.0, 9.0, 14.0);
+            pb.cubic_to(12.5, 14.0, 15.5, 16.0, 15.5, 20.0);
+            pb.move_to(15.5, 4.3);
+            pb.cubic_to(19.6, 5.0, 19.6, 10.2, 15.5, 10.8);
+            pb.move_to(18.0, 14.5);
+            pb.cubic_to(20.3, 15.2, 21.5, 17.2, 21.5, 20.0);
+        }
+        IconType::Oeil => {
+            pb.move_to(2.0, 12.0);
+            pb.cubic_to(4.5, 7.5, 8.0, 5.5, 12.0, 5.5);
+            pb.cubic_to(16.0, 5.5, 19.5, 7.5, 22.0, 12.0);
+            pb.cubic_to(19.5, 16.5, 16.0, 18.5, 12.0, 18.5);
+            pb.cubic_to(8.0, 18.5, 4.5, 16.5, 2.0, 12.0);
+            pb.push_circle(12.0, 12.0, 3.0);
+        }
+        IconType::Couleur => {
+            pb.push_circle(12.0, 12.0, 8.5);
+            for (x, y) in [(8.5, 10.5), (12.0, 7.8), (15.5, 10.5)] {
+                pb.push_circle(x, y, 0.5);
+            }
+        }
         IconType::Reglages => {
             pb.push_circle(14.5, 7.0, 2.5);
             pb.push_circle(9.5, 17.0, 2.5);

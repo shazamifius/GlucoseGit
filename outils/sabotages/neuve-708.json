@@ -202,8 +202,8 @@
  {
   "nom": "708 — « Entourer » n'entoure pas ce qui est choisi",
   "fichier": "crates/glucose-desktop/src/ui/neuve/rangee.rs",
-  "avant": "if !entourer.3 && s_applique",
-  "apres": "if entourer.3 && s_applique",
+  "avant": "if !entourer.eteinte && s_applique",
+  "apres": "if entourer.eteinte && s_applique",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -520,26 +520,6 @@
   ]
  },
  {
-  "nom": "708 — un bouton de la barre manque au menu",
-  "fichier": "crates/glucose-desktop/src/ui/context_menu/outils.rs",
-  "avant": "    les_boutons(ui, typo)\n        .into_iter()\n        .enumerate()",
-  "apres": "    les_boutons(ui, typo)\n        .into_iter()\n        .enumerate()\n        .skip(1)",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "neuve_708"
-  ]
- },
- {
   "nom": "708 — étroite, la mise à jour ne se dit nulle part",
   "fichier": "crates/glucose-desktop/src/ui/neuve/panneau.rs",
   "avant": "l.touchable() && ui.neuve_etroite()",
@@ -677,6 +657,406 @@
    "--lib",
    "--",
    "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — les barres d'un choix reviennent sous la rangée",
+  "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
+  "avant": "    if screen.en_ligne {",
+  "apres": "    if screen.en_ligne && scale < 0.0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la roue n'a plus de place dans la neuve",
+  "fichier": "crates/glucose-desktop/src/ui/roue.rs",
+  "avant": "let dans_la_rangee = visible.en_ligne &&",
+  "apres": "let dans_la_rangee = visible.clavier && visible.en_ligne &&",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la minicarte reste sur ce qu'on a choisi au téléphone",
+  "fichier": "crates/glucose-desktop/src/ui/visible.rs",
+  "avant": "let elle_s_efface = choisi.is_some_and(|n| n.etroite);",
+  "apres": "let elle_s_efface = choisi.is_some_and(|n| n.etroite && n.nom.is_empty());",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — « Supprimer » n'est plus au bout",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "    dites.truncate(3);\n    dites.push(supprimer);",
+  "apres": "    dites.truncate(3);\n    dites.insert(0, supprimer);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — plusieurs choisis, « Entourer » se perd",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "    if store.compte_de_la_selection() > 1 {",
+  "apres": "    if store.compte_de_la_selection() > 1 && ui.zen {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — les teintes débordent sur les gestes",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "let en_ligne = colore && somme(&dites) + AVANT_LES_TEINTES * s + teintes <= l;",
+  "apres": "let en_ligne = colore;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la teinte du choix n'a pas son anneau",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "active: allumee == Some(i),",
+  "apres": "active: allumee == Some(i) && i > 99,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — les couleurs restent ouvertes pour le choix suivant",
+  "fichier": "crates/glucose-desktop/src/ui/neuve.rs",
+  "avant": "    neuve.couleurs &= neuve.choisi;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — les réponses passent sous le témoin",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/coins.rs",
+  "avant": "pour_tous - pour_elles,",
+  "apres": "pour_tous,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — les réponses ne se touchent pas",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/coins.rs",
+  "avant": "return Some(Coin::Reponses);",
+  "apres": "return None;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un appui ouvre la salle sans rien dire",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "une(PARTAGER, IconType::Partager, mot, dessous)",
+  "apres": "une(PORTE, IconType::Partager, mot, dessous)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_708"
+  ]
+ },
+ {
+  "nom": "708 — un lecteur se voit offrir le code pour écrire",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "            if cp.code.peut_ecrire() {\n                let phrase = \"Le copier.",
+  "apres": "            if cp.code.peut_ecrire() || !cp.code.peut_ecrire() {\n                let phrase = \"Le copier.",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_708"
+  ]
+ },
+ {
+  "nom": "708 — copier un code ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "            n.note = note;",
+  "apres": "            n.note = note.filter(|_| false);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_708"
+  ]
+ },
+ {
+  "nom": "708 — la fenêtre des essais ne revient pas",
+  "fichier": "crates/glucose-desktop/src/app/essais.rs",
+  "avant": "            self.montrer_les_essais(rang);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "essais_708"
+  ]
+ },
+ {
+  "nom": "708 — dans « Chercher », ce qui n'est dans aucune membrane se croit dans la précédente",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
+  "avant": "trouves[i].membranes.is_empty() && !trouves[i - 1].membranes.is_empty()",
+  "apres": "!trouves[i].membranes.is_empty() && !trouves[i - 1].membranes.is_empty()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — au téléphone, « Chercher » parle d'Entrée",
+  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+  "avant": "But::Chercher if self.ui.neuve_etroite() => Some(chercher::compte_au_doigt(&etat)),\n            But::Chercher =>",
+  "apres": "But::Chercher if self.ui.neuve_etroite() && self.ui.zen => Some(chercher::compte_au_doigt(&etat)),\n            But::Chercher =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la recherche dit toujours le tableau",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher.rs",
+  "avant": "let ailleurs = t.tableau != store.active_board_id()",
+  "apres": "let ailleurs = !t.tableau.is_empty()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — à l'ouverture, la recherche au doigt cite Entrée et F3",
+  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+  "avant": "But::Chercher if self.ui.neuve_etroite() => Some(chercher::compte_au_doigt(&etat)),\n            _ =>",
+  "apres": "But::Chercher if self.ui.neuve_etroite() && self.ui.zen => Some(chercher::compte_au_doigt(&etat)),\n            _ =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — l'étiquette survolée cherche les tracés hors de la tranche",
+  "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
+  "avant": ".sans_chercher(|| glucose_core::arrow::morceaux_with(fleche, noeuds))?;",
+  "apres": ".recherches();\n            let morceaux = glucose_core::arrow::morceaux_with(fleche, noeuds)?;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_itineraire_2"
+  ]
+ },
+ {
+  "nom": "708 — un « + » coupé par le bord se montre",
+  "fichier": "crates/glucose-desktop/src/interactions/plus.rs",
+  "avant": "tient(x, l) && tient(y, h)",
+  "apres": "tient(x, l) || tient(y, h)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plus_708"
   ]
  }
 ]

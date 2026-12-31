@@ -114,6 +114,9 @@ pub fn layout_barre_de_couleur(
     screen: Visible,
     scale: f32,
 ) -> Option<BarreDeCouleur> {
+    if screen.en_ligne {
+        return None;
+    }
     let couleurs = store.couleurs_choisies();
     let (premiere, autres) = couleurs.split_first()?;
     let commune = autres.iter().all(|c| c == premiere).then_some(*premiere);
@@ -273,6 +276,15 @@ fn dessiner_la_case_de_la_roue(pixmap: &mut PixmapMut, case: &Case, (s, theme): 
     let marge = 3.0 * s;
     let (cx, cy, cw, _) = case.rect;
     let d = (cw - 2.0 * marge).round().max(1.0) as u32;
+    poser_la_roue(pixmap, (cx + marge, cy + marge), d);
+}
+
+/// Le disque de toutes les teintes, centré là, de ce rayon.
+pub(super) fn roue(pixmap: &mut PixmapMut, (cx, cy): (f32, f32), r: f32) {
+    poser_la_roue(pixmap, (cx - r, cy - r), (2.0 * r).round().max(1.0) as u32);
+}
+
+fn poser_la_roue(pixmap: &mut PixmapMut, (x, y): (f32, f32), d: u32) {
     // Gardé une fois par taille : la barre se redessine à chaque image de l'interface, le disque
     // ne change jamais (une clarté fixe, celle des teintes du nuancier).
     thread_local! {
@@ -286,9 +298,8 @@ fn dessiner_la_case_de_la_roue(pixmap: &mut PixmapMut, case: &Case, (s, theme): 
     });
     if let Some(disque) = disque {
         let paint = tiny_skia::PixmapPaint::default();
-        let (x, y) = ((cx + marge).round() as i32, (cy + marge).round() as i32);
         pixmap.poser(
-            (x, y),
+            (x.round() as i32, y.round() as i32),
             disque.as_ref(),
             &paint,
             tiny_skia::Transform::identity(),

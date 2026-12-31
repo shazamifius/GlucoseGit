@@ -8,6 +8,7 @@
 //!
 //! **La mesure dit « étroite », pas un « mode téléphone »** : la plaque du bas et un bord de chaque côté tiennent, ou non.
 
+pub mod choix;
 pub mod coins;
 mod dessin;
 pub mod panneau;
@@ -36,6 +37,15 @@ pub struct Neuve {
     /// Où il est rangé, en une phrase.
     pub lieu: String,
     pub defaire: bool,
+    /// Combien de réponses l'attendent (`app/non_lus.rs`).
+    pub reponses: usize,
+    /// Quelque chose est choisi : ses gestes ont leur ligne ([`choix`]).
+    pub choisi: bool,
+    /// Les couleurs sont ouvertes, au-dessus de la rangée.
+    pub couleurs: bool,
+    /// Ce que dit « Partager », s'il est ouvert : seule l'application le sait. Et ce qui vient d'y avoir lieu.
+    pub partager: Option<panneau::Dit>,
+    pub note: Option<String>,
     /// La case de la rangée que la souris survole.
     pub survol: Option<usize>,
     cache: Option<dessin::RangeeCache>,
@@ -48,6 +58,9 @@ pub fn decider(ui: &mut UiState, typo: &Typography, store: &Store, (l, h): (f32,
         return super::rail::decider(ui, typo, store, l);
     };
     neuve.etroite = l < (rangee::LARGE.0 + 2.0 * super::minimap::BORD) * s || h < HAUTEUR_LARGE * s;
+    // Le passé se regarde, et l'éditeur d'ancres a sa fenêtre : aucun geste à offrir.
+    neuve.choisi = store.compte_de_la_selection() > 0 && !ui.au_passe && ui.ancrage.is_none();
+    neuve.couleurs &= neuve.choisi;
     ui.rail = Default::default();
 }
 

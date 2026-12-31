@@ -15,6 +15,7 @@ fn liste(tuile: Tuile) -> Question {
         eclats: Vec::new(),
         rails: Vec::new(),
         groupe: None,
+        dessous: false,
         tuile: Some(tuile),
     };
     Question {

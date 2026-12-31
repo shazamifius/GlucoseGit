@@ -16,6 +16,8 @@ use tiny_skia::{LineCap, LineJoin, Paint, PathBuilder, PixmapMut, Stroke, Transf
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Coin {
     Nom,
+    /// « 2 réponses » : on y vole.
+    Reponses,
     Partager,
 }
 
@@ -28,8 +30,10 @@ struct Mesures {
     chevron: f32,
 }
 
+/// Où le nom commence, au PC.
+pub(super) const MARGE_DU_NOM: f32 = 14.0;
 const LARGES: Mesures = Mesures {
-    marge: 14.0,
+    marge: MARGE_DU_NOM,
     corps: 12.0,
     base: 22.0,
     chevron: 18.0,
@@ -50,6 +54,12 @@ const NOM_LARGE: f32 = 240.0;
 const PAS_LE_NOM: f32 = 142.0;
 /// La case étroite de « Partager ».
 const PARTAGER: f32 = 64.0;
+/// Le point des réponses : ce qui le précède, son rayon, ce qui le sépare du mot.
+const AVANT_LE_POINT: f32 = 6.0;
+const POINT: f32 = 4.0;
+const APRES_LE_POINT: f32 = 6.0;
+/// Ce qu'il faut laisser au nom pour qu'il se reconnaisse.
+const NOM_COURT: f32 = 70.0;
 const PARTAGER_LARGE: (f32, f32) = (16.0, 6.0);
 
 /// **Les coins posés.**
@@ -58,6 +68,8 @@ pub struct Coins {
     /// Le nom tel qu'il se lit, sa boîte, et où son chevron commence. Rien pendant qu'on renomme un tableau, étroite : le
     /// champ prend sa place.
     pub nom: Option<(String, Boite, f32)>,
+    /// Les réponses qui l'attendent : leurs mots, leur boîte. Le point est à `AVANT_LE_POINT` de son bord.
+    pub reponses: Option<(String, Boite)>,
     pub partager: Boite,
     /// Ce que le coin de gauche prend, et où celui de droite commence.
     pub debut: f32,
@@ -89,10 +101,26 @@ pub fn placer(ui: &UiState, typo: &Typography, largeur: f32) -> Option<Coins> {
         false => (2.0 * LARGES.marge + PARTAGER_LARGE.0 + PARTAGER_LARGE.1) * s + mot,
     };
     let partager = (bout - large, y, large, h);
+    let dire = |mot: String| {
+        let large = typo.measure_text(&mot, onglets::CORPS * s, Face::Regular).0;
+        let autour = 2.0 * AVANT_LE_POINT + 2.0 * POINT + APRES_LE_POINT;
+        (mot, large + autour * s)
+    };
+    let pour_tous = bout - ui.marges.gauche - PAS_LE_NOM * s - temoin_court(ui, typo);
+    let mut dites = crate::app::non_lus::mots(neuve.reponses).map(dire);
+    if neuve.etroite
+        && dites
+            .as_ref()
+            .is_some_and(|d| pour_tous - d.1 < NOM_COURT * s)
+    {
+        // Le nom d'abord : à côté d'un lien coupé, sur un petit téléphone, le nombre seul.
+        dites = Some(dire(neuve.reponses.to_string()));
+    }
+    let pour_elles = dites.as_ref().map_or(0.0, |d| d.1);
     let nom = (!neuve.etroite || ui.onglets.renomme.is_none()).then(|| {
         let x = ui.marges.gauche + m.marge * s;
         let place = match neuve.etroite {
-            true => bout - ui.marges.gauche - PAS_LE_NOM * s - temoin_court(ui, typo),
+            true => pour_tous - pour_elles,
             false => NOM_LARGE * s,
         };
         let avance = |c| typo.advance(c, m.corps * s, Face::Bold);
@@ -101,8 +129,14 @@ pub fn placer(ui: &UiState, typo: &Typography, largeur: f32) -> Option<Coins> {
         let fin = chevron + (CHEVRON.0 + AUTOUR_DU_TRAIT) * s;
         (nom, (0.0, y, fin, h), chevron)
     });
+    let bord = nom.as_ref().map_or(0.0, |(_, b, _)| b.2);
+    let reponses = dites
+        .filter(|_| nom.is_some())
+        .map(|(mot, large)| (mot, (bord, y, large, h)));
+    let bord = reponses.as_ref().map_or(bord, |(_, b)| b.0 + b.2);
     Some(Coins {
-        debut: nom.as_ref().map_or(0.0, |(_, b, _)| b.2 + s),
+        debut: nom.as_ref().map_or(0.0, |_| bord + s),
+        reponses,
         fin: partager.0,
         nom,
         partager,
@@ -127,6 +161,9 @@ pub fn sous(coins: &Coins, (x, y): (f32, f32)) -> Option<Coin> {
     if coins.nom.as_ref().is_some_and(|(_, b, _)| dans(*b, x, y)) {
         return Some(Coin::Nom);
     }
+    if coins.reponses.as_ref().is_some_and(|(_, b)| dans(*b, x, y)) {
+        return Some(Coin::Reponses);
+    }
     dans(coins.partager, x, y).then_some(Coin::Partager)
 }
 
@@ -143,7 +180,27 @@ pub fn dessiner(
         (_, true) => theme.text_primary,
         _ => theme.text_secondary,
     };
-    if let Some((nom, boite, chevron)) = &coins.nom {
+    if let Some((mot, (rx, ..))) = &coins.reponses {
+        let (centre, r) = (rx + (AVANT_LE_POINT + POINT) * s, POINT * s);
+        let milieu = y + m.chevron * s;
+        remplir(
+            pixmap,
+            (centre - r, milieu - r, 2.0 * r, 2.0 * r),
+            r,
+            theme.link,
+        );
+        let style = TextStyle {
+            size: onglets::CORPS * s,
+            color: match survol == Some(Coin::Reponses) {
+                true => theme.text_accent,
+                false => theme.text_primary,
+            },
+            face: Face::Regular,
+        };
+        let haut = y + (m.base - onglets::CORPS) * s - if ui.neuve_etroite() { s } else { 0.0 };
+        typo.draw_text(pixmap, mot, centre + r + APRES_LE_POINT * s, haut, style);
+    }
+    if let Some((nom, _, chevron)) = &coins.nom {
         let style = TextStyle {
             size: m.corps * s,
             color: encre(Coin::Nom, false),
@@ -159,7 +216,12 @@ pub fn dessiner(
             remplir(pixmap, (px, py, d, d), d / 2.0, theme.text_primary);
         }
         if suivi {
-            let trait_ = (boite.2.round(), (y + 9.0 * s).round(), 1.0, 16.0 * s);
+            let trait_ = (
+                (coins.debut - s).round(),
+                (y + 9.0 * s).round(),
+                1.0,
+                16.0 * s,
+            );
             remplir(pixmap, trait_, 0.0, theme.border_medium);
         }
     }

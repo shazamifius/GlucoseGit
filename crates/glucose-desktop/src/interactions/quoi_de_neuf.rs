@@ -14,6 +14,7 @@
 
 use crate::agents::executer::neuf::Nouvelles;
 use crate::app::GlucoseApp;
+use crate::commandes::Commande;
 
 /// Ce qu'une lecture a trouvé, compté pour la phrase.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -25,6 +26,16 @@ pub(crate) struct Compte {
 }
 
 impl GlucoseApp {
+    /// Ce que les autres ont changé, ou la plus ancienne réponse qu'il n'a pas lue.
+    pub(crate) fn montrer_du_neuf(&mut self, commande: Commande) {
+        match commande {
+            Commande::ReponseSuivante => {
+                self.aller_a_la_reponse_suivante();
+            }
+            _ => self.montrer_ce_qui_est_neuf(),
+        }
+    }
+
     /// **« Quoi de neuf »** : choisit et cadre ce que les autres ont changé sur ce tableau depuis
     /// son dernier geste, et le dit.
     pub(crate) fn montrer_ce_qui_est_neuf(&mut self) {

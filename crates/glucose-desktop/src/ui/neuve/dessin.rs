@@ -1,6 +1,7 @@
 //! **Le dessin de la rangée**, tenu dans un tampon : il ne se refait que quand une case change, jamais quand la vue bouge.
 
-use super::rangee::{placer, Case, Rangee, OMBRE};
+use super::choix::{CORPS, ENTRE, ICONE, LIGNE};
+use super::rangee::{placer, Case, Forme, Rangee, OMBRE};
 use super::Boite;
 use crate::icons::draw_icon_scaled;
 use crate::portee::Portee;
@@ -64,7 +65,7 @@ pub(super) fn tenir<'a>(
     (typo, theme): (&Typography, &Theme),
     ecran: (f32, f32),
 ) -> Option<Morceau<'a>> {
-    let rangee = placer(store, ui, ecran)?;
+    let rangee = placer(store, ui, typo, ecran)?;
     let s = ui.scale();
     let neuve = ui.neuve.as_mut()?;
     let cle = Cle {
@@ -104,25 +105,31 @@ fn dessiner(
     fond(&mut vue, (deborde, deborde, w, h), r.etroite, (theme, s));
     let ici = |(bx, by, bw, bh): Boite| (bx - origine.0, by - origine.1, bw, bh);
     let m = if r.etroite { &ETROITES } else { &LARGES };
+    let kit = (typo, theme, s);
     for (i, case) in r.cases.iter().enumerate() {
-        let survolee = cle.survol == Some(i);
-        dessiner_une_case(
-            &mut vue,
-            (case, ici(case.boite), survolee),
-            m,
-            (typo, theme, s),
-        );
+        let (boite, survolee) = (ici(case.boite), cle.survol == Some(i));
+        match case.forme {
+            Forme::Haute => dessiner_une_case(&mut vue, (case, boite, survolee), m, kit),
+            Forme::Ligne => dessiner_un_geste(&mut vue, (case, boite, survolee), kit),
+            Forme::Teinte(_) | Forme::Roue => {
+                dessiner_une_teinte(&mut vue, (case, boite, survolee), kit);
+            }
+        }
+    }
+    let six = &r.cases[r.cases.len() - 6..];
+    if r.cases.len() > 6 {
+        // Ce qui est ouvert ou choisi est au-dessus des six : un filet les sépare.
+        let (_, cy, ..) = ici(six[0].boite);
+        let retrait = if r.etroite { 0.0 } else { 18.0 * s };
+        let filet = (deborde + retrait, cy.round(), w - 2.0 * retrait, 1.0);
+        remplir(&mut vue, filet, 0.0, theme.border_medium);
     }
     if !r.etroite {
         // Après « Annuler » et avant « Chercher ».
         for i in [1, 5] {
-            let (cx, cy, ..) = ici(r.cases[i].boite);
-            remplir(
-                &mut vue,
-                (cx.round(), cy + 18.0 * s, 1.0, 54.0 * s),
-                0.0,
-                theme.border_medium,
-            );
+            let (cx, cy, ..) = ici(six[i].boite);
+            let trait_ = (cx.round(), cy + 18.0 * s, 1.0, 54.0 * s);
+            remplir(&mut vue, trait_, 0.0, theme.border_medium);
         }
     }
     Some(RangeeCache {
@@ -148,6 +155,72 @@ fn fond(pixmap: &mut PixmapMut, (x, y, w, h): Boite, etroite: bool, (theme, s): 
         remplir(pixmap, couche, COIN * s + d, lueur);
     }
     remplir(pixmap, (x, y, w, h), COIN * s, couleur);
+}
+
+/// Un geste de la ligne : l'icône, le mot à côté.
+fn dessiner_un_geste(
+    pixmap: &mut PixmapMut,
+    (case, (x, y, w, h), survolee): (&Case, Boite, bool),
+    (typo, theme, s): (&Typography, &Theme, f32),
+) {
+    let encre = if survolee || case.active {
+        theme.text_primary
+    } else {
+        theme.text_secondary
+    };
+    if survolee || case.active {
+        let fond = if case.active {
+            theme.bg_active
+        } else {
+            theme.bg_hover
+        };
+        let dedans = (x, y + 9.0 * s, w, h - 17.0 * s);
+        remplir(pixmap, dedans, COIN_DE_CASE * s, fond);
+    }
+    let (cote, corps) = (ICONE * s, CORPS * s);
+    let mot = typo.measure_text(case.mot, corps, Face::Regular).0;
+    let ix = x + (w - cote - ENTRE * s - mot) / 2.0;
+    let iy = y + (LIGNE * s - cote) / 2.0;
+    draw_icon_scaled(pixmap, case.icone, ix, iy, cote, encre, 1.4 * s);
+    let style = TextStyle {
+        size: corps,
+        color: encre,
+        face: Face::Regular,
+    };
+    let haut = y + LIGNE / 2.0 * s + 5.0 * s - corps;
+    typo.draw_text(pixmap, case.mot, ix + cote + ENTRE * s, haut, style);
+}
+
+/// Une teinte : un rond plein ; celle d'origine, un rond vide ; la roue, toutes les autres. Celle du choix a son anneau.
+fn dessiner_une_teinte(
+    pixmap: &mut PixmapMut,
+    (case, (x, y, w, h), survolee): (&Case, Boite, bool),
+    (_, theme, s): (&Typography, &Theme, f32),
+) {
+    let (cx, cy, r) = (x + w / 2.0, y + h / 2.0, w.min(h) * 0.29);
+    let rond = |r: f32| (cx - r, cy - r, 2.0 * r, 2.0 * r);
+    if case.active || survolee {
+        let anneau = if case.active {
+            theme.text_primary
+        } else {
+            theme.border_accent
+        };
+        remplir(pixmap, rond(r + 3.5 * s), r + 3.5 * s, anneau);
+        remplir(pixmap, rond(r + 2.0 * s), r + 2.0 * s, theme.bg_canvas);
+    }
+    match case.forme {
+        Forme::Teinte(Some(rang)) => {
+            let hex = crate::ui::couleurs::teinte(rang).unwrap_or_default();
+            let (rouge, vert, bleu) = crate::renderer::parse_hex_color(hex, 0, 0, 0);
+            let teinte = Color::from_rgba8(rouge, vert, bleu, 255);
+            remplir(pixmap, rond(r), r, teinte);
+        }
+        Forme::Roue => crate::ui::couleurs::roue(pixmap, (cx, cy), r),
+        _ => {
+            remplir(pixmap, rond(r), r, theme.text_secondary);
+            remplir(pixmap, rond(r - 1.4 * s), r - 1.4 * s, theme.bg_canvas);
+        }
+    }
 }
 
 fn dessiner_une_case(

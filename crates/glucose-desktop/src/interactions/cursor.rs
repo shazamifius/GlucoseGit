@@ -54,6 +54,9 @@ impl GlucoseApp {
             CursorIcon::Default
         } else if let Some(handle) = self.hovered_handle() {
             cursor_for(handle)
+        } else if self.survole_un_plus() {
+            // Il promet une flèche : la même croix que son outil.
+            CursorIcon::Crosshair
         } else if self.echanges.un_collage_tarde() {
             // L'application d'où vient le collage tarde (🐞 305) ; on continue, là aussi.
             CursorIcon::Progress

@@ -174,12 +174,16 @@ enum Morceau {
     Gabarit(usize),
     Depot,
     Groupe,
+    /// Un « + » du nœud choisi, par son côté (fiche 666).
+    Plus(glucose_core::plus::Cote),
     /// Une image qui arrive d'un dépôt web, par son numéro.
     Arrivage(u64),
     /// Le curseur d'un autre participant : son nom et sa couleur.
     Curseur(String, [u8; 3]),
     /// La marque d'une IA sur sa membrane : ce qu'elle dit.
     Acces(String),
+    /// Le point d'un nœud qui attend d'être lu, par son rang.
+    NonLu(usize),
 }
 
 /// **Ce qui s'est sali** : des zones du monde, jusqu'à ce que leur aire passe la moitié de la
@@ -300,6 +304,7 @@ struct Lecteur<'a> {
     store: &'a Store,
     board: &'a Board,
     overlay: &'a SceneOverlay<'a>,
+    plus: &'a [glucose_core::plus::Plus],
     noeuds: crate::renderer::arrow::NoeudsDuRendu<'a>,
     vivante: Option<&'a (String, Rect)>,
     fenetre: (u32, u32),
@@ -323,6 +328,7 @@ impl<'a> Lecteur<'a> {
             store: vue.store,
             board,
             overlay: vue.overlay,
+            plus: &vue.ui.plus,
             noeuds: crate::renderer::arrow::NoeudsDuRendu {
                 vues,
                 ..renderer.noeuds_du_rendu(board)
@@ -495,6 +501,10 @@ impl<'a> Lecteur<'a> {
         if let Some(groupe) = self.store.emprise_du_groupe(tableau) {
             noter(Morceau::Groupe, groupe);
         }
+        for p in self.plus {
+            let demi = glucose_core::plus::PRISE_A_LA_SOURIS * f64::from(self.densite) / vp.scale;
+            noter(Morceau::Plus(p.cote), p.carre(demi));
+        }
         let (typo, echelle) = self.ecran;
         let au_monde = |(x, y, l, h): (f32, f32, f32, f32)| {
             let (gauche, haut) = vp.vers_le_monde((f64::from(x), f64::from(y)));
@@ -507,6 +517,11 @@ impl<'a> Lecteur<'a> {
         }
         for m in o.acces {
             noter(Morceau::Acces(m.texte.clone()), au_monde(m.place));
+        }
+        for (i, &(x, y, r)) in o.non_lus.iter().enumerate() {
+            // Un pixel de plus autour : son bord est adouci.
+            let (r, cote) = (r + 1.0, 2.0 * (r + 1.0));
+            noter(Morceau::NonLu(i), au_monde((x - r, y - r, cote, cote)));
         }
         for c in o.curseurs {
             let place = au_monde(crate::renderer::curseurs::emprise(typo, c, (&vp, echelle)));

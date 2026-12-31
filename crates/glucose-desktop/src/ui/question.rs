@@ -120,6 +120,8 @@ pub enum Famille {
     /// Une IA de cet appareil, à faire passer par le canevas.
     IaAFairePasser,
     Reglage,
+    /// Une fonction de Glucose, sous les textes d'une recherche (fiche 666).
+    Fonction,
 }
 
 /// **Ce qu'une réponse déclenche** : la suite de la question, que
@@ -166,6 +168,8 @@ pub enum Suite {
     Minicarte,
     /// La fenêtre « Réglages… ».
     Reglages,
+    /// « Essais… », dans les Réglages.
+    Essais,
     /// Ce qu'on tapait dans un canevas qui ne se modifie plus : le copier.
     TexteDeloge(String),
     /// Croire les certificats de cet ordinateur ? (fiche 530)

@@ -66,6 +66,53 @@ pub enum Action {
     Ecrire,
 }
 
+/// **Un réglage nommé** (fiche 689) : ce que la palette et une touche demandent de la barre.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trait {
+    Droite,
+    Courbe,
+    DoubleSens,
+    /// Un cran d'épaisseur de plus, ou de moins.
+    Plus,
+    Moins,
+    Ecrire,
+    TexteLie,
+}
+
+/// **Ce que ce réglage demande maintenant**, lu sur les boutons mêmes de la barre : rien si le bouton n'y est pas, ou s'il est
+/// déjà allumé. Des flèches d'épaisseurs différentes partent de la plus fine.
+pub(crate) fn action_du_trait(store: &Store, voulu: Trait) -> Option<Action> {
+    let boutons = || {
+        groupes_de_boutons(store, false)
+            .into_iter()
+            .flatten()
+            .flatten()
+    };
+    if let Trait::Plus | Trait::Moins = voulu {
+        let ici = (store.selected_arrows().iter())
+            .filter_map(|a| match a {
+                Annotation::Arrow { stroke_width, .. } => Some(stroke_width.unwrap_or(EPAISSEUR)),
+                _ => None,
+            })
+            .reduce(f64::min)?;
+        let crans = EPAISSEURS.iter().map(|(e, _)| *e);
+        let cran = match voulu {
+            Trait::Plus => crans.filter(|e| *e > ici).reduce(f64::min),
+            _ => crans.filter(|e| *e < ici).reduce(f64::max),
+        };
+        return cran.map(|e| Action::Regler(Reglage::Epaisseur(e)));
+    }
+    boutons()
+        .find(|(_, allume, action)| match (voulu, action) {
+            (Trait::Droite, Action::Regler(Reglage::Courbe(false))) => !allume,
+            (Trait::Courbe, Action::Regler(Reglage::Courbe(true))) => !allume,
+            (Trait::DoubleSens, Action::Regler(Reglage::DoubleSens(_))) => true,
+            (Trait::Ecrire, Action::Ecrire) | (Trait::TexteLie, Action::Ancrer) => true,
+            _ => false,
+        })
+        .map(|(_, _, action)| action)
+}
+
 /// Un bouton : sa boîte, ce qu'il montre, s'il est allumé, et ce qu'un clic demande.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Bouton {

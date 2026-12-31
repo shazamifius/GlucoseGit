@@ -194,6 +194,9 @@ pub struct UiState {
     /// **Le menu ouvert l'a été au doigt** (fiche 56) : ses entrées prennent la taille d'un
     /// doigt, et taisent les raccourcis d'un clavier qu'on n'a pas.
     pub menu_au_doigt: bool,
+    /// **La main est un doigt**, tant qu'aucune souris n'est revenue (fiche 676) ; relu avant chaque image, donc ce que la main
+    /// prend est ce qu'elle voyait.
+    pub au_doigt: bool,
     /// On regarde le passé (la Time Machine) : le menu n'offre que ce qui n'y change rien.
     pub au_passe: bool,
     /// « Coller », proposé sous le doigt qui tient un champ, et ce champ (🐞 445).
@@ -236,6 +239,8 @@ pub struct UiState {
     pub onglets: onglets::EtatDesOnglets,
     /// **Le coude sous le clic droit**, que le menu propose de retirer (COUDE-1).
     pub coude_vise: Option<CoudeVise>,
+    /// Les « + » du nœud choisi, tels que l'image les montre et que la main les prend (fiche 666).
+    pub plus: Vec<glucose_core::plus::Plus>,
     /// Le geste que le menu a armé sur les photos choisies (fiche 654).
     pub geste_de_photo: Option<crate::interactions::geste_de_photo::Arme>,
     /// Le script choisi a-t-il un ancien à montrer ? Lu sur ce poste à l'ouverture du menu (fiche 486).
@@ -346,6 +351,7 @@ impl UiState {
             rangement: None,
             context_menu_at: None,
             menu_au_doigt: false,
+            au_doigt: false,
             au_passe: false,
             coller: None,
             question: None,
@@ -363,6 +369,7 @@ impl UiState {
             ariane_cache: None,
             onglets: onglets::EtatDesOnglets::default(),
             coude_vise: None,
+            plus: Vec::new(),
             geste_de_photo: None,
             ancien_du_script: false,
             script_a_son_fichier: false,
