@@ -91,9 +91,9 @@ impl Grain {
         [0.6, 1.0, 1.5][self.force as usize]
     }
 
-    /// Le côté d'un grain, en points d'écran : 0,2 mm sur un téléphone, 0,3 sur un bureau, au cran du milieu.
+    /// Le côté d'un grain, en pixels vrais : celui du milieu est mesuré dans ses images (fiche 723).
     pub(crate) fn cote(self) -> f32 {
-        [0.8, 1.25, 2.0][self.taille as usize]
+        [1.2, 1.6, 2.4][self.taille as usize]
     }
 
     /// Sa ligne dans le fichier : `grain franc 1 1`.

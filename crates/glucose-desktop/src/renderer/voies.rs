@@ -57,13 +57,16 @@ pub(super) fn dessiner_sous_les_photos(
     fond: grille::Fond<'_>,
     pixmap: &mut PixmapMut,
     (store, pass, kit): (&Store, ViewPass<'_>, PaintKit<'_>),
-    (cadrage, saisie, sous_vues): (Cadrage, Option<&TextEditSession>, &[SousVue]),
+    (cadrage, overlay, sous_vues): (Cadrage, &SceneOverlay<'_>, &[SousVue]),
     header_h: f32,
 ) -> bool {
+    let saisie = overlay.editing;
     // 4. Membranes. Leur FORME se peint ici quand le processeur porte le fond, et sur la
     // carte sinon (MEMB-FORME-1) ; leurs titres, poignées et réglettes, ici sur les deux voies.
     let membranes = if cadrage.couche.porte_le_fond() {
         let fond_visible = grille::poser_le_fond(fond, pixmap, cadrage);
+        // Les traces sont dans la feuille : sous les membranes, et sous tout le reste (fiche 723).
+        essais::poser(pixmap, overlay, (store, kit), (pass, cadrage.zone, true));
         // Le sol des régions, puis ce qui doit rester visible dans une membrane — la grille, le
         // corps des zones d'un gabarit et des cases (PRESET-1) —, puis les frontières (REGION-1).
         // La carte graphique pose les mêmes listes dans le même ordre.
@@ -191,7 +194,7 @@ fn dessiner_le_monde_sur_les_photos(
             pixmap,
             (store, kit),
             (pass, overlay.designees, overlay.editing),
-            cadrage.zone,
+            (cadrage.zone, essais::lampe(&overlay, (store, kit), pass)),
         );
         essais::poser(pixmap, &overlay, (store, kit), (pass, cadrage.zone, false));
         crate::perf::stage("halos");

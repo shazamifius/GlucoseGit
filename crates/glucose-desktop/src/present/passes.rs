@@ -73,6 +73,7 @@ impl Passes {
             .preparer(file, ecran, (confie.fond, &confie.points_effaces));
         let parole = (self.lumiere).preparer((peripherique, file), ecran, &confie.lumiere);
         self.lueurs.eteindre(parole);
+        (self.lueurs).sous_la_lampe(confie.lumieres.iter().find_map(|l| l.lampe()));
         self.lueurs
             .preparer(peripherique, file, ecran, &confie.lueurs);
         self.essais

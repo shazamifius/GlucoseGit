@@ -118,3 +118,13 @@ impl<'a> Sujets<'a> {
         Some([uni(couleur, CALME as f32 * part); 4])
     }
 }
+
+/// Un texte au moins de ce tableau a-t-il des couleurs à montrer ?
+pub(crate) fn un_texte_a_des_couleurs(
+    board: &Board,
+    dites: (&DomainTints, &SensDesTextes),
+) -> bool {
+    let sujets = Sujets::de(board, dites);
+    let texte = |a: &&Annotation| matches!(a, Annotation::Text { .. });
+    (board.annotations.iter().filter(texte)).any(|a| sujets.autour(a).is_some())
+}

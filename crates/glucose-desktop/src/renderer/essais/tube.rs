@@ -75,6 +75,11 @@ fn lampe(ann: &Annotation) -> Option<Lampe<'_>> {
     })
 }
 
+/// A-t-on choisi la couleur de ce texte ?
+pub(crate) fn a_une_couleur_choisie(ann: &Annotation) -> bool {
+    lampe(ann).is_some()
+}
+
 /// **Les tubes de cette image.**
 pub(super) fn poser(essais: Essais, passe: &Passe<'_>, board: &Board, poses: &mut Vec<Lumiere>) {
     let proches = match essais.a(Essai::Lampe) {

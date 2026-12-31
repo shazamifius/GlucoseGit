@@ -64,6 +64,7 @@
 //! force viennent de l'avis de l'IA sur son texte, décidé hors des images (PARENTE-2,
 //! [`super::sens`]) : elles se lisent, elles ne se calculent pas ici.
 
+use super::essais::lampe::Lampe;
 use super::scale::WorldScale;
 use crate::params::ViewPass;
 
@@ -456,11 +457,11 @@ impl Eclat {
 
 /// Passe de rendu des lueurs d'ambiance (L1 : ne parcourt que les cartes visibles). Chaque
 /// lueur épouse sa carte telle qu'elle se montre — celle qu'on édite comprise (fiche 100).
-pub fn draw_halos(
+pub(crate) fn draw_halos(
     pixmap: &mut PixmapMut,
     (store, kit): (&Store, PaintKit<'_>),
     (pass, designees, edition): (ViewPass<'_>, &[(String, f32)], Option<&TextEditSession>),
-    zone: Option<(f32, f32, f32, f32)>,
+    (zone, lampe): (Option<(f32, f32, f32, f32)>, Option<Lampe>),
 ) {
     let header_h = pass.header_h;
     let vp = &pass.vp;
@@ -496,7 +497,13 @@ pub fn draw_halos(
         let Some(halo) = halo_geometry(boite, (vp, pass.echelle()), ecran, eclat) else {
             continue;
         };
-        a_peindre.push((halo, rgb, alpha));
+        // Une fenêtre allumée derrière lui, ou tout près (fiche 723).
+        let laisse = |l: Lampe| {
+            let c = halo.carte?;
+            Some(l.laisse([c.gauche, c.haut, c.droite, c.bas]))
+        };
+        let reste = lampe.and_then(laisse).unwrap_or(1.0);
+        a_peindre.push((halo, rgb, (f32::from(alpha) * reste).round() as u8));
     }
     peindre_en_bandes(pixmap, &a_peindre, zone);
 }

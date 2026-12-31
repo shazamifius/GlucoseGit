@@ -92,8 +92,8 @@
   {
     "nom": "715 : les traces d'un autre tableau se voient",
     "fichier": "crates/glucose-desktop/src/renderer/essais/trace.rs",
-    "avant": ".filter(|t| t.tableau == tableau)",
-    "apres": ".filter(|t| !t.tableau.is_empty() || t.tableau == tableau)",
+    "avant": ".filter(|t| t.tableau == board.id)",
+    "apres": ".filter(|t| !t.tableau.is_empty())",
     "cmd": [
       "cargo",
       "test",

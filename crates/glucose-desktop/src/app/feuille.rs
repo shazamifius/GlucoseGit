@@ -27,6 +27,13 @@ pub struct Feuille {
     en_cours: Option<Receiver<Option<Box<Lue>>>>,
 }
 
+impl Feuille {
+    /// Son histoire est lue : ce qu'elle ne montre pas n'y est pas.
+    pub(super) fn lue(&self) -> bool {
+        self.lue.is_some()
+    }
+}
+
 fn maintenant() -> i64 {
     let depuis = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
     depuis.map_or(0, |d| d.as_millis() as i64)

@@ -7,7 +7,7 @@ use crate::essais::Essais;
 use crate::renderer::Regard;
 use tiny_skia::Pixmap;
 
-const TAILLE: (u32, u32) = (900, 600);
+pub(super) const TAILLE: (u32, u32) = (900, 600);
 
 /// Un texte de 200 sur 50, à cette abscisse.
 pub(crate) fn texte(id: &str, x: f64, couleur: Option<&str>, dans: Option<&str>) -> Annotation {
@@ -32,7 +32,7 @@ pub(crate) fn texte(id: &str, x: f64, couleur: Option<&str>, dans: Option<&str>)
 }
 
 /// Un rouge, un voisin sans couleur, un autre dans une membrane, et un dernier très loin.
-fn tableau() -> GlucoseApp {
+pub(super) fn tableau() -> GlucoseApp {
     let mut app = GlucoseApp::new();
     // Sans la note de bienvenue, qui s'éclairerait aussi.
     if let Some(b) = app.store.active_board_mut() {

@@ -52,7 +52,7 @@ impl EssaisGpu {
         lumieres: &[Lumiere],
     ) {
         self.posees = lumieres.len() as u32;
-        self.traces = lumieres.iter().take_while(|l| l.sous_les_photos()).count() as u32;
+        self.traces = lumieres.iter().take_while(|l| l.dans_la_feuille()).count() as u32;
         if lumieres.is_empty() {
             return;
         }
@@ -83,7 +83,7 @@ impl EssaisGpu {
         file.write_buffer(&outils.ecran, 0, &cadre);
     }
 
-    /// **Les traces, sous les photos.**
+    /// **Les traces, dans la feuille.**
     pub fn poser_les_traces(&self, passe: &mut wgpu::RenderPass<'_>) {
         self.poser_la_suite(passe, 0..self.traces);
     }

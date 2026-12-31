@@ -2,6 +2,7 @@
 //! utilise TOUT et laissez comme option »*. Une rangée par essai ; la fenêtre reste ouverte tant qu'on en bascule.
 
 mod ailleurs;
+mod rien;
 
 use crate::app::GlucoseApp;
 use crate::essais::{Essai, Essais};
@@ -80,7 +81,7 @@ impl GlucoseApp {
             choix.push((mot.to_string(), Reponse::Choix(rang)));
             let interrupteur = Interrupteur {
                 image: Image::nouvelle(image),
-                phrase: phrase.to_string(),
+                phrase: self.pour_paraitre(essai).unwrap_or(phrase).to_string(),
                 allume: essais.a(essai),
             };
             interrupteurs.push((Reponse::Choix(rang), interrupteur));
@@ -96,6 +97,7 @@ impl GlucoseApp {
             titre: "Essais".into(),
             texte: "Allume, ferme, regarde. Rien n'entre dans ton document, et personne d'autre ne les voit.".into(),
             focus: focus.unwrap_or(0),
+            feuille: self.sous_la_bande(),
             choix,
             interrupteurs,
             eteintes: match self.essais_allumes() {
@@ -213,6 +215,44 @@ mod tests {
         assert!(allumes(&autre).iter().all(|a| !a));
         assert_eq!(retenus(&d), Essais::default());
         assert!(!autre.lancement.texte_nu, "le texte nu aussi");
+    }
+
+    /// **Ce qui ne montrerait rien le dit** ; dès qu'un texte a sa couleur, la phrase dit de nouveau ce qu'on verra.
+    #[test]
+    fn essais_723_un_essai_qui_ne_montrerait_rien_le_dit() {
+        let mut app = GlucoseApp::new();
+        let phrase = |app: &mut GlucoseApp, mot: &str| {
+            app.montrer_les_essais(None);
+            let (q, _) = app.ui.question.as_ref().expect("la fenêtre des essais");
+            let rang = q.choix.iter().position(|(m, _)| m == mot).expect("sa rangée");
+            let la = |(r, _): &&(Reponse, Interrupteur)| *r == q.choix[rang].1;
+            q.interrupteurs.iter().find(la).expect("elle bascule").1.phrase.clone()
+        };
+        let (lampe, couleurs) = (Essai::Lampe.dit(), Essai::Couleurs.dit());
+        assert!(phrase(&mut app, lampe.0).starts_with("Choisis d'abord"));
+        assert!(phrase(&mut app, couleurs.0).starts_with("Donne d'abord"));
+        let board = app.store.project.active_board_id.clone();
+        let rouge = crate::renderer::essais::tests::texte("r", 10.0, Some("#ff0d4b"), None);
+        app.store.add_annotation(&board, rouge);
+        assert_eq!(phrase(&mut app, lampe.0), lampe.1);
+        assert_eq!(phrase(&mut app, couleurs.0), couleurs.1);
+    }
+
+    /// **Au téléphone, une feuille qui monte du bas**, comme les autres : sous la bande, d'un bord à l'autre.
+    #[test]
+    fn essais_723_au_telephone_une_feuille_monte_du_bas() {
+        let mut app = GlucoseApp::new();
+        app.montrer_les_essais(None);
+        let feuille = |app: &GlucoseApp| app.ui.question.as_ref().and_then(|(q, _)| q.feuille);
+        assert_eq!(feuille(&app), None, "sur un bureau, au milieu");
+        app.ui.neuve.insert(Default::default()).etroite = true;
+        for grain in [false, true] {
+            match grain {
+                true => app.montrer_le_grain(None),
+                false => app.montrer_les_essais(None),
+            }
+            assert_eq!(feuille(&app), Some(app.ui.header_height()));
+        }
     }
 
     /// **« Revenir à l'aspect d'hier » reste sous les yeux**, à la même place, tout en haut comme tout en bas de la liste.

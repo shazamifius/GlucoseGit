@@ -464,6 +464,8 @@ pub fn composer(encodeur: &mut wgpu::CommandEncoder, cible: &wgpu::TextureView, 
         multiview_mask: None,
     });
     temps.fond.poser(&mut passe);
+    // Ce que la feuille retient, sous tout ce qui y est posé (fiche 723).
+    temps.essais.poser_les_traces(&mut passe);
     // Le sol des régions, puis ce qui doit rester visible dans une membrane -- la grille, le
     // corps des zones d'un gabarit et des cases (PRESET-1) --, puis les frontières (REGION-1) :
     // l'ordre du processeur.
@@ -481,7 +483,6 @@ pub fn composer(encodeur: &mut wgpu::CommandEncoder, cible: &wgpu::TextureView, 
         .couches
         .poser_le_dessous(&mut passe, !temps.fond.a_peindre());
     let cartes = retenues.avant(temps.sous_le_dessus);
-    temps.essais.poser_les_traces(&mut passe);
     poser_une_tranche(&mut passe, &temps, (Tranche::Photos, 0..temps.photos));
     temps.lueurs.poser(&mut passe);
     temps.lueurs.poser_le_monde(&mut passe);

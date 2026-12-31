@@ -54,6 +54,7 @@
 pub type Monde = super::monde_gpu::Monde<Lueur>;
 
 use super::monde_gpu::{Reserve, Table};
+use crate::renderer::essais::lampe::Lampe;
 
 /// Où une lueur se pose, et de quelle couleur.
 ///
@@ -143,6 +144,7 @@ impl Lueur {
 /// La loi des rectangles arrondis, puis la lueur.
 const NUANCEUR: &str = concat!(
     include_str!("arrondi.wgsl"),
+    include_str!("lampe.wgsl"),
     r#"
 struct Lueur {
     // gauche, haut, droite, bas de la boite dilatee, en pixels d'ecran.
@@ -155,8 +157,8 @@ struct Lueur {
     carte: vec4<f32>,
 };
 
-// La taille de l'ecran, et la part que la lumiere de loin a prise a chaque lueur (fiche 675).
-struct Ecran { taille: vec2<f32>, eteinte: f32, _r: f32 };
+// La taille de l'ecran, la part que la lumiere de loin a prise a chaque lueur (fiche 675), et la fenetre allumee (fiche 723).
+struct Ecran { taille: vec2<f32>, eteinte: f32, portee: f32, lampe: vec4<f32> };
 
 @group(0) @binding(0) var<storage, read> lueurs: array<Lueur>;
 @group(0) @binding(1) var<uniform> ecran: Ecran;
@@ -217,7 +219,7 @@ fn sommet(v: u32, i: u32) -> Sortie {
         1.0,
     );
     s.rang = i;
-    s.reste = 1.0 - ecran.eteinte;
+    s.reste = (1.0 - ecran.eteinte) * laisse(ecran.lampe, ecran.portee, l.carte);
     return s;
 }
 
@@ -272,6 +274,8 @@ pub struct Lueurs {
     posees: usize,
     /// La part de chaque lueur que la lumière de loin a prise, de 0 à 1 (fiche 675).
     eteinte: f32,
+    /// La fenêtre allumée, qui éteint la lueur de son bloc et baisse les autres (fiche 723).
+    lampe: Option<Lampe>,
     /// **Le monde dans un tampon qui dure** (fiche 301) : les lueurs des tuiles, écrites une
     /// fois, et la table qui les porte à l'écran.
     reserve: Reserve,
@@ -291,7 +295,7 @@ impl Lueurs {
         let tampon = Self::tampon(peripherique, LUEURS_AU_DEPART);
         let ecran = peripherique.create_buffer(&wgpu::BufferDescriptor {
             label: Some("lueurs: ecran"),
-            size: 16,
+            size: 32,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -315,6 +319,7 @@ impl Lueurs {
             capacite: LUEURS_AU_DEPART,
             posees: 0,
             eteinte: 0.0,
+            lampe: None,
         }
     }
 
@@ -456,6 +461,33 @@ impl Lueurs {
         self.eteinte = part;
     }
 
+    /// **La fenêtre allumée de cette image**, s'il y en a une. À appeler avant de les préparer.
+    pub(crate) fn sous_la_lampe(&mut self, lampe: Option<Lampe>) {
+        self.lampe = lampe;
+    }
+
+    fn ecrire_l_ecran(&self, file: &wgpu::Queue, ecran: (f32, f32)) {
+        let lampe = self.lampe.unwrap_or(Lampe {
+            carte: [0.0; 4],
+            portee: 0.0,
+        });
+        let [g, h, d, b] = lampe.carte;
+        let cadre: Vec<u8> = [
+            ecran.0,
+            ecran.1,
+            self.eteinte,
+            lampe.portee,
+            g,
+            h,
+            d,
+            b,
+        ]
+        .iter()
+        .flat_map(|v| v.to_le_bytes())
+        .collect();
+        file.write_buffer(&self.ecran, 0, &cadre);
+    }
+
     /// **Écrit les lueurs dans le tampon.** À appeler avant d'ouvrir la passe : un tampon ne
     /// s'écrit pas pendant qu'on dessine.
     pub fn preparer(
@@ -486,11 +518,7 @@ impl Lueurs {
             lueur.ecrire(&mut octets, 0);
         }
         file.write_buffer(&self.tampon, 0, &octets);
-        let mut cadre = Vec::with_capacity(16);
-        for v in [ecran.0, ecran.1, self.eteinte, 0.0] {
-            cadre.extend_from_slice(&v.to_le_bytes());
-        }
-        file.write_buffer(&self.ecran, 0, &cadre);
+        self.ecrire_l_ecran(file, ecran);
     }
 
     /// **Écrit le monde de cette image** (fiche 301) : les lueurs que la carte ne connaît pas, et la
@@ -532,11 +560,7 @@ impl Lueurs {
                 (&self.ecran, &self.table, &self.reserve.ordre.tampon),
             ));
         }
-        let mut cadre = Vec::with_capacity(16);
-        for v in [ecran.0, ecran.1, self.eteinte, 0.0] {
-            cadre.extend_from_slice(&v.to_le_bytes());
-        }
-        file.write_buffer(&self.ecran, 0, &cadre);
+        self.ecrire_l_ecran(file, ecran);
     }
 
     /// **Pose le monde** dans la passe en cours : une plage de lueurs par tuile visible.

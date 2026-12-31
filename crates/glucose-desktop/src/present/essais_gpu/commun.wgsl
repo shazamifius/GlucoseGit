@@ -1,12 +1,12 @@
 // Une lumiere des essais (fiche 715) : dix-huit quatuors, dans l'ordre de `Lumiere::en_vecteurs`. Les quatre premiers sont a toutes :
-// ses bornes, la carte qu'elle entoure, puis (rayon, genre, unite), puis le fond du canevas. Les douze suivants sont a sa loi, les deux derniers a son grain.
+// ses bornes, la carte qu'elle entoure, puis (rayon, genre, unite, seconde part du grain), puis le fond du canevas et le depart du grain. Les douze suivants sont a sa loi, les deux derniers a son grain.
 struct Lumiere {
     bornes: vec4<f32>,
     carte: vec4<f32>,
     reglage: vec4<f32>,
     fond: vec4<f32>,
     loi: array<vec4<f32>, 12>,
-    // Les parts des deux echelles et leurs departs ; puis les points de bruit par unite, le saut, la force et sa perte.
+    // Comment chacune des deux echelles tourne et grossit ; puis la premiere part, le saut, la force et sa perte.
     relais: vec4<f32>,
     grain: vec4<f32>,
 };
@@ -69,11 +69,13 @@ fn fs(e: Sortie) -> @location(0) vec4<f32> {
 
 // Le grain en ce point du bloc, lu a deux echelles qui se relaient : `grain::Reglage::en`.
 fn grain(i: u32, q: vec2<f32>) -> vec3<f32> {
-    let relais = lumieres[i].relais;
-    let s = lumieres[i].grain.x;
-    let gros = textureSampleLevel(bruit, entre_deux, (q * s + relais.z) / 512.0, 0.0).rgb;
-    let fin = textureSampleLevel(bruit, entre_deux, (q * s * 2.0 + relais.w) / 512.0, 0.0).rgb;
-    return ((gros * 2.0 - 1.0) * relais.x + (fin * 2.0 - 1.0) * relais.y) * 4.0;
+    let a = lumieres[i].relais;
+    let depart = lumieres[i].fond.w;
+    let la = vec2<f32>(q.x * a.x - q.y * a.y, q.x * a.y + q.y * a.x) + depart;
+    let ici = vec2<f32>(q.x * a.z - q.y * a.w, q.x * a.w + q.y * a.z) + depart + 37.0;
+    let gros = textureSampleLevel(bruit, entre_deux, la / 512.0, 0.0).rgb;
+    let fin = textureSampleLevel(bruit, entre_deux, ici / 512.0, 0.0).rgb;
+    return ((gros * 2.0 - 1.0) * lumieres[i].grain.x + (fin * 2.0 - 1.0) * lumieres[i].reglage.w) * 4.0;
 }
 
 // La clarte d'un grain, a `reste` de la pleine lumiere.

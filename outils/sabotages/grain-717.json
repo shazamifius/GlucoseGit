@@ -2,8 +2,8 @@
   {
     "nom": "717 : le grain se colle à l'écran quand on zoome",
     "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
-    "avant": "            texels: PAR_GRAIN * bas.exp2(),",
-    "apres": "            texels: PAR_GRAIN * unite / cote,",
+    "avant": "v * PAR_GRAIN * PAS.powf(n)",
+    "apres": "v * PAR_GRAIN * unite / cote * PAS.powf(n - bas)",
     "cmd": [
       "cargo",
       "test",
@@ -17,8 +17,8 @@
   {
     "nom": "717 : le grain grossit avec le bloc",
     "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
-    "avant": "        let niveau = (unite / cote).log2();",
-    "apres": "        let niveau = (1.0 / cote).log2();",
+    "avant": "(unite / cote).log(PAS)",
+    "apres": "(1.0 / cote).log(PAS)",
     "cmd": [
       "cargo",
       "test",

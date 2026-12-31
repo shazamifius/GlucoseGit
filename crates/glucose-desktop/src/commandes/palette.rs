@@ -159,7 +159,7 @@ impl GlucoseApp {
     }
 
     /// Où commence une feuille, dans l'interface neuve au téléphone : le nom du document se lit au-dessus d'elle.
-    fn sous_la_bande(&self) -> Option<f32> {
+    pub(crate) fn sous_la_bande(&self) -> Option<f32> {
         (self.ui.neuve_etroite()).then(|| self.ui.header_height())
     }
 

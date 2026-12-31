@@ -1,11 +1,19 @@
 //! **La trace d'un texte effacé, dans la lumière de la fenêtre** (fiches 711, 713, 715) : le bloc est parti, sa lumière reste, puis
 //! perd la mise au point. Un coin garde une pointe chaude, le reste est violet puis bleu nuit : ce que ses images ont presque toutes.
 //!
-//! Elle se pose sous les photos et sous les cartes. Son plus clair est réglé sur la lecture : un texte nu y garde un contraste de 4,5.
+//! Elle se pose sur le fond, sous tout le reste (fiche 723). **Là où il y a quelque chose, elle pâlit au quart** : le présent se lit
+//! d'abord. Pleine dans le vide, elle s'efface à mesure qu'on en approche un nœud, sans saut pendant qu'on le glisse.
 
 use super::grain::Reglage;
 use super::{Loi, Lumiere, Passe};
 use crate::essais::trace::Trace;
+use glucose_core::geometry::Rect;
+use glucose_core::quadtree::Visibles;
+use glucose_core::types::{Annotation, Board};
+
+/// Ce qu'une trace garde sous un nœud ; et à combien d'unités de lui elle est pleine.
+const DESSOUS: f32 = 0.25;
+const PRES: f64 = 60.0;
 
 /// Ce que chaque teinte donne au plus fort : la chaude, la violette, la froide.
 const CHAUDE: [f32; 3] = [0.56, 0.27, 0.16];
@@ -13,11 +21,12 @@ const VIOLETTE: [f32; 3] = [0.33, 0.21, 0.56];
 const FROIDE: [f32; 3] = [0.10, 0.15, 0.42];
 
 /// **Les traces de l'écran**, de la plus faible à la plus forte.
-pub(super) fn poser(passe: &Passe<'_>, tableau: &str, traces: &[Trace], poses: &mut Vec<Lumiere>) {
+pub(super) fn poser(passe: &Passe<'_>, board: &Board, traces: &[Trace], poses: &mut Vec<Lumiere>) {
     let pass = passe.pass;
+    let mut rangs = Vec::new();
     let unite = pass.echelle().world(1.0).max(1e-4);
     let fond = passe.kit.theme.bg_canvas;
-    for t in traces.iter().filter(|t| t.tableau == tableau) {
+    for t in traces.iter().filter(|t| t.tableau == board.id) {
         let (x, y) = pass.vp.vers_l_ecran((t.boite.left, t.boite.top));
         let (l, h) = (t.boite.width as f32 * unite, t.boite.height as f32 * unite);
         poses.push(Lumiere {
@@ -26,11 +35,30 @@ pub(super) fn poser(passe: &Passe<'_>, tableau: &str, traces: &[Trace], poses: &
             grain: passe.grain,
             fond: [fond.red(), fond.green(), fond.blue()],
             loi: Loi::Trace {
-                force: t.force,
+                force: t.force * seule(passe, board, (t.boite, &mut rangs)),
                 flou: t.flou,
             },
         });
     }
+}
+
+/// **Ce que garde une trace de cette boîte**, selon ce qui est posé dessus ou à côté. Une flèche n'est qu'un trait : sa boîte dirait
+/// « occupé » d'un vide.
+fn seule(passe: &Passe<'_>, board: &Board, (ici, rangs): (Rect, &mut Vec<u32>)) -> f32 {
+    let (x, y) = (ici.right(), ici.bottom());
+    (passe.pass.index).query_rect_ranks_into(ici.left, ici.top, x, y, PRES, rangs);
+    let la = Visibles::nouvelles(rangs, board);
+    let poses = (la.annotations())
+        .filter(|a| !matches!(a, Annotation::Arrow { .. }))
+        .map(Annotation::encre)
+        .chain(la.images().map(|i| i.rect()));
+    let loin = |b: Rect| {
+        let x = (b.left - ici.right()).max(ici.left - b.right()).max(0.0);
+        let y = (b.top - ici.bottom()).max(ici.top - b.bottom()).max(0.0);
+        x.hypot(y)
+    };
+    let t = (poses.map(loin).fold(PRES, f64::min) / PRES) as f32;
+    DESSOUS + (1.0 - DESSOUS) * t * t * (3.0 - 2.0 * t)
 }
 
 /// **Ce qu'elle pose en ce point.**

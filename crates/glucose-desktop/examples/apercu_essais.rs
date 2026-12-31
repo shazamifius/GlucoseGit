@@ -6,7 +6,7 @@
 //! ```
 //!
 //! `vues.txt`, une vue par ligne : `nom largeur hauteur densité x y échelle choisi`, où `(x, y)` est le milieu de l'écran dans le
-//! tableau, et `choisi` un nœud, ou `-`. La fenêtre des essais elle-même se peint à la taille de chaque première vue. Un neuvième mot, `fenetre+poudre`, ne montre que cet essai, avec ce grain ; `nu` met les textes à nu, `loin` y ajoute la lumière de loin, `mot:ranger` allume les textes qui portent ce mot. Une ligne `couleur <nœud> <#rrvvbb>` colore un texte de la copie, en mémoire seulement.
+//! tableau, et `choisi` un nœud, ou `-`. La fenêtre des essais elle-même se peint à la taille de chaque première vue. Un neuvième mot, `fenetre+poudre`, ne montre que cet essai, avec ce grain ; `nu` met les textes à nu, `loin` y ajoute la lumière de loin, `mot:ranger` allume les textes qui portent ce mot, `neuve` met l'interface neuve, `sans-poignees` retire la couche du dessus. Une ligne `couleur <nœud> <#rrvvbb>` colore un texte de la copie, en mémoire seulement.
 
 use glucose_core::persist::histoire;
 use glucose_core::store::Store;
@@ -17,6 +17,7 @@ use glucose_desktop::essais::{Essai, Essais};
 use glucose_desktop::params::{Pointer, SceneOverlay};
 use glucose_desktop::present::{banc_gpu, essais_gpu::EssaisGpu};
 use glucose_desktop::renderer::{Confie, Regard, Renderer};
+use glucose_desktop::ui::neuve::Neuve;
 use glucose_desktop::ui::UiState;
 use std::time::Instant;
 use tiny_skia::Pixmap;
@@ -32,11 +33,14 @@ struct Vue<'a> {
     /// Les textes à nu, et la lumière de loin.
     nu: (bool, bool),
     mot: Option<&'a str>,
+    neuve: bool,
+    sans_poignees: bool,
 }
 
 fn vue(ligne: &str) -> Option<Vue<'_>> {
     let m: Vec<&str> = ligne.split_whitespace().collect();
     let n = |i: usize| m.get(i)?.parse::<f64>().ok();
+    let demande = |mot: &str| (m.get(8)).is_some_and(|mots| mots.split('+').any(|m| m == mot));
     Some(Vue {
         nom: m.first()?,
         taille: (n(1)? as u32, n(2)? as u32),
@@ -45,10 +49,9 @@ fn vue(ligne: &str) -> Option<Vue<'_>> {
         echelle: n(6)?,
         choisi: m.get(7)?,
         seulement: m.get(8).map(|mots| essais_dits(mots)),
-        nu: m.get(8).map_or((false, false), |mots| {
-            let dit = |mot| mots.split('+').any(|m| m == mot);
-            (dit("nu") || dit("loin"), dit("loin"))
-        }),
+        nu: (demande("nu") || demande("loin"), demande("loin")),
+        neuve: demande("neuve"),
+        sans_poignees: demande("sans-poignees"),
         mot: (m.get(8)).and_then(|mots| mots.split('+').find_map(|m| m.strip_prefix("mot:"))),
     })
 }
@@ -148,6 +151,8 @@ fn montrer(
         store.selected_annotation_ids.push(v.choisi.to_owned());
     }
     ui.scale_factor = v.densite;
+    ui.neuve = v.neuve.then(Neuve::default);
+    (ui.neuve.iter_mut()).for_each(|n| n.nom = "Glucose".into());
     if let Some(mot) = v.mot {
         bench::essais::allumer(store, ui, mot);
     }
@@ -173,9 +178,12 @@ fn montrer(
             &[]
         };
         let debut = Instant::now();
-        let (confie, dessous, dessus) =
+        let (confie, dessous, mut dessus) =
             confier(store, (renderer, ui), v.taille, (essais, montrees));
         let preparer = debut.elapsed().as_secs_f64() * 1e3;
+        if v.sans_poignees {
+            dessus.fill(tiny_skia::Color::TRANSPARENT);
+        }
         let Some((peripherique, file)) = banc_gpu::carte() else {
             return eprintln!("aucune carte graphique");
         };

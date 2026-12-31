@@ -561,13 +561,12 @@ impl Renderer {
                 },
                 pixmap,
                 (store, pass, kit),
-                (cadrage, overlay.editing, &self.reduites.sous_vues),
+                (cadrage, &overlay, &self.reduites.sous_vues),
                 header_h,
             );
         }
 
         if cadrage.couche.porte_les_photos() {
-            essais::poser(pixmap, &overlay, (store, kit), (pass, cadrage.zone, true));
             grille::poser_les_photos(
                 grille::Atelier {
                     store,

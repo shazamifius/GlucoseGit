@@ -6,6 +6,7 @@
 
 mod fenetre;
 pub(crate) mod grain;
+pub(crate) mod lampe;
 mod pixels;
 mod sujets;
 mod trace;
@@ -14,6 +15,8 @@ pub(crate) mod vignette;
 
 pub(crate) use fenetre::Fenetre;
 pub(crate) use pixels::peindre;
+pub(crate) use sujets::un_texte_a_des_couleurs;
+pub(crate) use tube::a_une_couleur_choisie;
 
 use super::{card, PaintKit, TextEditSession};
 use crate::essais::Essai;
@@ -93,7 +96,7 @@ impl Lumiere {
             let d = grain::contre_les_bandes((x, y));
             (couleur[..3].iter_mut()).for_each(|c| *c = (*c + d).max(0.0));
         }
-        if self.sous_les_photos() {
+        if self.dans_la_feuille() {
             return couleur;
         }
         // La carte découpe la lumière, comme elle découpe sa lueur (LUEUR-1).
@@ -109,8 +112,8 @@ impl Lumiere {
         )
     }
 
-    /// Passe-t-elle sous les photos ? Une trace est dans la feuille.
-    pub(crate) fn sous_les_photos(&self) -> bool {
+    /// Passe-t-elle sous tout le reste ? Une trace est dans la feuille.
+    pub(crate) fn dans_la_feuille(&self) -> bool {
         matches!(self.loi, Loi::Trace { .. })
     }
 
@@ -125,8 +128,9 @@ impl Lumiere {
             Loi::Tube(_) => 1.0,
             Loi::Trace { .. } => 2.0,
         };
-        v[2] = [c.rayon, genre, self.unite, 0.0];
-        v[3] = [self.fond[0], self.fond[1], self.fond[2], 0.0];
+        let (part, depart) = self.grain.part_et_depart();
+        v[2] = [c.rayon, genre, self.unite, part];
+        v[3] = [self.fond[0], self.fond[1], self.fond[2], depart];
         match &self.loi {
             Loi::Fenetre(f) => f.ecrire(&mut v[4..]),
             Loi::Tube(coins) => v[4..8].copy_from_slice(coins),
@@ -170,7 +174,7 @@ impl Passe<'_> {
     }
 }
 
-/// **Les lumières de cette image**, dans l'ordre où elles se posent : les traces d'abord, qui vont sous les photos. Rien d'allumé : une liste vide, et rien n'est lu.
+/// **Les lumières de cette image**, dans l'ordre où elles se posent : les traces d'abord, qui vont sous tout le reste. Rien d'allumé : une liste vide, et rien n'est lu.
 pub(crate) fn lumieres(
     overlay: &SceneOverlay<'_>,
     (store, kit): (&Store, PaintKit<'_>),
@@ -193,7 +197,7 @@ pub(crate) fn lumieres(
         ),
     };
     if essais.a(Essai::Feuille) {
-        trace::poser(&passe, &board.id, overlay.traces, &mut poses);
+        trace::poser(&passe, board, overlay.traces, &mut poses);
     }
     if [Essai::Franche, Essai::Lampe, Essai::Couleurs]
         .iter()
@@ -207,7 +211,20 @@ pub(crate) fn lumieres(
     poses
 }
 
-/// **Sans carte graphique** : celles qui vont sous les photos, ou les autres, dans la seule région qu'on repeint.
+/// La fenêtre allumée de cette image, pour les lueurs que le processeur peint.
+pub(super) fn lampe(
+    overlay: &SceneOverlay<'_>,
+    ce_qui_se_montre: (&Store, PaintKit<'_>),
+    pass: ViewPass<'_>,
+) -> Option<lampe::Lampe> {
+    if !overlay.essais.a(Essai::Fenetre) {
+        return None;
+    }
+    let lumieres = lumieres(overlay, ce_qui_se_montre, (pass, overlay.editing));
+    lumieres.iter().find_map(Lumiere::lampe)
+}
+
+/// **Sans carte graphique** : celles qui sont dans la feuille, ou les autres, dans la seule région qu'on repeint.
 pub(super) fn poser(
     pixmap: &mut PixmapMut,
     overlay: &SceneOverlay<'_>,
@@ -215,9 +232,11 @@ pub(super) fn poser(
     (pass, zone, sous): (ViewPass<'_>, Option<Zone>, bool),
 ) {
     let mut lumieres = lumieres(overlay, ce_qui_se_montre, (pass, overlay.editing));
-    lumieres.retain(|l| l.sous_les_photos() == sous);
+    lumieres.retain(|l| l.dans_la_feuille() == sous);
     peindre(pixmap, &lumieres, zone);
 }
 
+#[cfg(test)]
+mod derriere_tests;
 #[cfg(test)]
 pub(crate) mod tests;

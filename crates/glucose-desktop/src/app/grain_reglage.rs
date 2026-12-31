@@ -41,6 +41,7 @@ impl GlucoseApp {
             titre: "Le grain de la lumière".into(),
             texte: "Il ne bouge jamais tout seul, et garde sa taille quand tu zoomes.".into(),
             focus: focus.unwrap_or(0),
+            feuille: self.sous_la_bande(),
             choix,
             interrupteurs,
             ..Default::default()

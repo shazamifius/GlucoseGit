@@ -55,7 +55,7 @@ pub(super) const AILLEURS: [Ailleurs; 3] = [
         reponse: LUMIERE_DE_LOIN,
         dit: (
             "Lumière de loin",
-            "En reculant : chaud, quelqu'un ; froid, une IA.",
+            "De loin, chaud : quelqu'un ; froid : une IA. Met les textes à nu.",
         ),
         dessin: Dessin::DeLoin,
         la: GlucoseApp::sait_eclairer,

@@ -1,14 +1,16 @@
 //! **La feuille qui se souvient** (fiches 710, 711, 715) : où des textes ont vécu, avant qu'on les efface. Sa demande : *« une feuille
 //! de papier qui a vécu, un sujet, ici, même effacé, puisse avoir la trace visible »*.
 //!
-//! Lu dans l'histoire du document, sur un fil, et gardé en mémoire seulement : rien ne s'écrit nulle part. Trois lois, toutes
-//! venues de la 710 :
+//! Lu dans l'histoire du document, sur un fil, et gardé en mémoire seulement : rien ne s'écrit nulle part. Quatre lois, les trois
+//! premières venues de la 710, la dernière de la 723 :
 //!
-//! * **un texte resté longtemps marque plus** qu'un texte resté une heure ;
+//! * **un texte marque à la mesure du temps qu'il est resté** : tout à fait après deux jours, à moitié après un, plus du tout s'il
+//!   gênait et qu'on l'a retiré aussitôt ;
 //! * **la force pâlit, la forme reste** : 71 % après une semaine, 45 % après quatre, 14 % après un an ; et la mise au point se perd,
 //!   nette le premier jour, un nuage après deux semaines ;
 //! * **le passé ne prend jamais plus de place que le présent n'en a pris** : autant de traces que le tableau a porté de textes à la
-//!   fois, à son plus plein, les plus fortes d'abord.
+//!   fois, à son plus plein, les plus fortes d'abord ;
+//! * **au même endroit, elles se partagent la lumière d'une seule** : cinquante effacements ne font pas un mur.
 
 use glucose_core::geometry::Rect;
 use glucose_core::store::journal::Edit;
@@ -22,6 +24,8 @@ const MARQUE: f64 = 2.0;
 const NETTE: f32 = 6.0;
 const DEFAITE: f64 = 14.0;
 const NUAGE: f32 = 90.0;
+/// En dessous, elle ne change plus un pixel : un demi-niveau sur 255 de sa couleur la plus claire (`renderer/essais/trace.rs`).
+const PLUS_RIEN: f32 = 0.0016;
 
 /// **Ce qui reste d'un texte effacé.**
 #[derive(Debug, Clone, PartialEq)]
@@ -111,6 +115,7 @@ impl Souvenir {
     pub fn traces(&self, maintenant: i64) -> Vec<Trace> {
         let mut traces: Vec<Trace> = (self.disparus.values())
             .map(|d| trace(d, maintenant))
+            .filter(|t| t.force > PLUS_RIEN)
             .collect();
         // À force égale, la place décide : la même feuille se dessine toujours pareil.
         let cle = |t: &Trace| (t.force, t.boite.left, t.boite.top);
@@ -126,8 +131,46 @@ impl Souvenir {
             *n <= self.comptes.get(&t.tableau).map_or(0, |c| c.0)
         });
         traces.reverse();
+        partager(&mut traces);
         traces
     }
+}
+
+/// **Au même endroit, elles se partagent la lumière de la plus forte** : chacune garde la part que son carré fait de la somme des
+/// carrés de celles qui la couvrent. Leur somme ne dépasse jamais la plus forte, et une vieille trace pâle n'éteint pas une neuve.
+fn partager(traces: &mut [Trace]) {
+    let mut par_la_gauche: Vec<usize> = (0..traces.len()).collect();
+    par_la_gauche.sort_by(|&a, &b| {
+        let gauche = |i: usize| traces[i].boite.left;
+        gauche(a).total_cmp(&gauche(b))
+    });
+    let carre = |i: usize| f64::from(traces[i].force).powi(2);
+    let mut sommes: Vec<f64> = (0..traces.len()).map(carre).collect();
+    for (rang, &i) in par_la_gauche.iter().enumerate() {
+        let a = &traces[i];
+        for &j in &par_la_gauche[rang + 1..] {
+            let b = &traces[j];
+            if b.boite.left >= a.boite.right() {
+                break;
+            }
+            if a.tableau == b.tableau {
+                let commune = en_commun(a.boite, b.boite);
+                sommes[i] += carre(j) * commune / a.boite.area().max(1.0);
+                sommes[j] += carre(i) * commune / b.boite.area().max(1.0);
+            }
+        }
+    }
+    let parts: Vec<f64> = (0..traces.len()).map(|i| carre(i) / sommes[i]).collect();
+    for (t, part) in traces.iter_mut().zip(parts) {
+        t.force *= part as f32;
+    }
+}
+
+/// L'aire que ces deux boîtes ont en commun.
+fn en_commun(a: Rect, b: Rect) -> f64 {
+    let l = a.right().min(b.right()) - a.left.max(b.left);
+    let h = a.bottom().min(b.bottom()) - a.top.max(b.top);
+    l.max(0.0) * h.max(0.0)
 }
 
 fn est_un_texte(a: &Annotation) -> bool {
@@ -136,7 +179,7 @@ fn est_un_texte(a: &Annotation) -> bool {
 
 fn trace(d: &Disparu, maintenant: i64) -> Trace {
     let age = (maintenant - d.quand).max(0) as f64 / JOUR;
-    let marque = (d.vecu as f64 / JOUR / MARQUE).sqrt().clamp(0.2, 1.0);
+    let marque = (d.vecu as f64 / JOUR / MARQUE).min(1.0);
     let defaite = (age / DEFAITE).min(1.0).sqrt() as f32;
     Trace {
         tableau: d.tableau.clone(),
@@ -189,6 +232,47 @@ mod tests {
     fn essais_715_un_texte_revenu_ne_laisse_pas_de_trace() {
         let s = joue(&[(0.0, "a", true), (1.0, "a", false), (1.5, "a", true)]);
         assert!(s.traces(JOUR as i64 * 2).is_empty());
+    }
+
+    /// **Un texte retiré aussitôt s'oublie** ; resté une journée, il marque à moitié.
+    #[test]
+    fn essais_723_un_texte_retire_aussitot_ne_laisse_rien() {
+        let apres = |vecu: f64| {
+            let s = joue(&[(0.0, "a", true), (vecu, "a", false)]);
+            s.traces((vecu * JOUR) as i64).first().map(|t| t.force)
+        };
+        assert_eq!(apres(3.0 / 1440.0), None, "trois minutes");
+        assert!(apres(1.0 / 24.0).is_some_and(|f| f < 0.03), "une heure");
+        assert!((apres(1.0).unwrap() - 0.5).abs() < 1e-6, "un jour");
+    }
+
+    /// **Cinquante effacements au même endroit ne font pas un mur** : ensemble, la lumière d'un seul. Une vieille trace pâle ne
+    /// prend presque rien à une neuve, et celles d'à côté gardent tout.
+    #[test]
+    fn essais_723_au_meme_endroit_elles_se_partagent_une_lumiere() {
+        let trace = |force: f32, left: f64, tableau: &str| Trace {
+            tableau: tableau.into(),
+            boite: Rect::new(left, 0.0, 100.0, 50.0),
+            force,
+            flou: 6.0,
+        };
+        let somme = |t: &[Trace]| t.iter().map(|t| t.force).sum::<f32>();
+        let mut cinquante: Vec<Trace> = (0..50).map(|_| trace(0.8, 0.0, "t")).collect();
+        partager(&mut cinquante);
+        assert!((somme(&cinquante) - 0.8).abs() < 1e-3);
+        let mut melees = [
+            trace(1.0, 0.0, "t"),
+            trace(0.2, 0.0, "t"),
+            trace(1.0, 0.0, "un autre"),
+            trace(1.0, 100.0, "t"),
+        ];
+        partager(&mut melees);
+        assert!(melees[0].force > 0.95 && melees[1].force < 0.01);
+        assert_eq!((melees[2].force, melees[3].force), (1.0, 1.0));
+        // À moitié l'une sur l'autre : chacune perd un tiers.
+        let mut moitie = [trace(1.0, 0.0, "t"), trace(1.0, 50.0, "t")];
+        partager(&mut moitie);
+        assert!((moitie[0].force - 2.0 / 3.0).abs() < 1e-6 && moitie[0].force == moitie[1].force);
     }
 
     /// Le passé ne prend pas plus de place que le présent n'en a pris : ici, un texte à la fois.
