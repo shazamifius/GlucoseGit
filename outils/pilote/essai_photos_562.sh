@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # **Tué entre un nœud et sa photo** (🐞 562, fiche 721), avec de vrais Glucose hors écran. Cinq photos de 54 Mo collées, puis :
-#   1. tué net pendant qu'elles s'écrivent, rouvert : les cinq nœuds y sont, et les cinq photos reviennent de leurs fichiers ;
+#   1. tué net au milieu de la première, rouvert : les cinq nœuds y sont, et les cinq photos reviennent de leurs fichiers ;
 #   2. leurs fichiers partis avant de rouvrir : les cinq nœuds y sont encore, et chaque photo qui manque le dit (capture) ;
-#   3. arrêté au milieu d'une photo, le document ouvert ailleurs : l'autre fenêtre lit les nœuds, et ne touche pas au fichier ;
-#      le premier reprend, et tout y est ;
+#   3. arrêté au milieu d'une photo : la copie de ce fichier, ouverte ailleurs, a les cinq nœuds ; une seconde fenêtre qui le
+#      demande se le voit refuser, le dit (capture), et n'y touche pas ; le premier reprend, et tout y est ;
 #   4. ce document tué, ouvert par une version d'avant (GLUCOSE_AVANT), puis de nouveau par celle-ci.
 #
 # Les scènes 2 et 4, et la 3, se jouent côte à côte : une minute environ.
@@ -56,9 +56,15 @@ for m in un trois; do cp -r "$D/base" "$D/$m"; ouvre "$D/$m" "$(doc "$D/$m")"; d
 
 ailleurs() { # la scène 3
   local d somme; d=$(doc "$D/trois"); lance c "$EXE" "$D/trois"; colle_et c "$d" STOP 70000000 "$D/photos-3"
-  somme=$(sha256sum < "$d"); ouvre "$D/ailleurs" "$d"; lance b "$EXE" "$D/ailleurs"
-  dit "$(photos b)" 5 "3. ouvert ailleurs au milieu d'une photo, des nœuds"; montre b 3-ailleurs; arrete b
-  dit "$([ "$somme" = "$(sha256sum < "$d")" ] && echo intact || echo change)" intact "3. le document, après l'autre fenêtre"
+  somme=$(sha256sum < "$d")
+  # Tel que ce fichier est à cet instant, sa photo coupée : ce qu'en porterait un dossier synchronisé.
+  cp "$d" "$D/copie.glucose"; ouvre "$D/ailleurs" "$D/copie.glucose"
+  # Et lui-même, demandé par son nom comme d'un double-clic : tenu par un autre, il se refuse et le dit (capture).
+  printf '#!/usr/bin/env bash\n[ $# = 0 ] && exec "%s" "%s"\nexec "%s" "$@"\n' "$EXE" "$d" "$EXE" > "$D/par-son-nom"; chmod +x "$D/par-son-nom"
+  { lance e "$D/par-son-nom" "$D/refuse"; p e capture "$D/3-refuse.png" moitie; arrete e; } & local e=$!
+  lance b "$EXE" "$D/ailleurs"; dit "$(photos b)" 5 "3. sa copie prise au milieu d'une photo, des nœuds"; montre b 3-copie; arrete b; wait $e
+  dit "$(grep -ho '"rouvert":"[a-z]*"' "$D"/refuse/state/glucose/journal-technique/2*.txt)" '"rouvert":"echec"' "3. ouvert deux fois, la seconde fenêtre"
+  dit "$([ "$somme" = "$(sha256sum < "$d")" ] && echo intact || echo change)" intact "3. le document, après elle"
   kill -CONT "$(pid c)"; attend_les_photos "$d"; dit "$(photos c)" 5 "3. le premier reprend, des nœuds"; arrete c
   dit "$(entrees "$d")" 5 "3. et des photos au document"
 }
@@ -72,7 +78,7 @@ avant() { # la scène 4
 
 cp -r "$D/photos" "$D/photos-3"
 ailleurs > "$D/3.txt" 2>&1 &
-lance a "$EXE" "$D/un"; colle_et a "$(doc "$D/un")" KILL 200 "$D/photos"; arrete a
+lance a "$EXE" "$D/un"; colle_et a "$(doc "$D/un")" KILL 1000000 "$D/photos"; arrete a
 for m in deux quatre; do cp -r "$D/un" "$D/$m"; ouvre "$D/$m" "$(doc "$D/$m")"; done; ls -l "$D/un/state/glucose/brouillons" > "$D/apres-la-mort.txt"
 lance a "$EXE" "$D/un"; attend_les_photos "$(doc "$D/un")"
 dit "$(photos a)" 5 "1. tué puis rouvert, des nœuds"; montre a 1-rouvert; arrete a; dit "$(entrees "$(doc "$D/un")")" 5 "1. et des photos au document"
