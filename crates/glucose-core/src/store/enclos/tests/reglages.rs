@@ -269,6 +269,29 @@ fn enclos_1_les_fleches_du_dehors_restent_cachees() {
     );
 }
 
+/// **Une flèche vers un autre tableau reste cachée**, même sans aucun bout attaché : elle dit que ce tableau existe.
+#[test]
+fn enclos_1_une_fleche_vers_un_autre_tableau_reste_cachee() {
+    let mut s = deux_membranes();
+    let libre = |id: &str, vers: Option<&str>| {
+        let mut f = dans(Annotation::arrow(id, 60.0, 60.0, 90.0, 90.0), Some("m"));
+        if let Annotation::Arrow {
+            target_board_id, ..
+        } = &mut f
+        {
+            *target_board_id = vers.map(Into::into);
+        }
+        f
+    };
+    let b = &mut s.project.boards[0].annotations;
+    b.push(libre("libre", None));
+    b.push(libre("sortante", Some("ailleurs")));
+    s.bump_version();
+    let vus = vus(&s, &acces());
+    assert!(vus.contains(&"libre".to_string()), "{vus:?}");
+    assert!(!vus.contains(&"sortante".to_string()), "{vus:?}");
+}
+
 /// Des réglages au hasard : ce qui se voit est, nœud par nœud, ce que chacun montre seul ; et un réglage de plus ne montre ni
 /// n'ouvre jamais rien de plus.
 #[test]

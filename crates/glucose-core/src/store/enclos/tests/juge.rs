@@ -438,6 +438,36 @@ fn enclos_2_un_champ_cache_garde_sa_valeur() {
     assert_eq!(p.rect().left, 300.0);
 }
 
+/// **Un champ qu'elle ne lit pas ne s'écrit pas non plus**, dans une photo d'ici ou dans une neuve : une adresse mènerait Glucose à un
+/// autre fichier. Ce qu'elle relirait n'est pas ce qu'elle a laissé : tout le geste est refusé.
+#[test]
+fn enclos_2_un_champ_cache_ne_s_ecrit_pas() {
+    let mut s = document(true);
+    let avant = s.project.clone();
+    let changee = jouer(&mut s, |p| {
+        p.update_image(ICI, "p", |i| i.src = Some("/home/autre.png".into()));
+        Ok(())
+    });
+    assert_eq!(changee, Err(Refus::MembraneBouge));
+    let neuve = |adresse: Option<&str>| {
+        let mut i = photo("neuve", (600.0, 100.0), Some("m"));
+        i.src = adresse.map(Into::into);
+        i
+    };
+    let posee = jouer(&mut s, |p| {
+        p.add_image(ICI, neuve(Some("/home/autre.png")));
+        Ok(())
+    });
+    assert_eq!(posee, Err(Refus::PasPermis));
+    assert_eq!(s.project, avant);
+    // Sans adresse, la même se pose.
+    let posee = jouer(&mut s, |p| {
+        p.add_image(ICI, neuve(None));
+        Ok(())
+    });
+    assert_eq!(posee, Ok(()));
+}
+
 /// **ENCLOS-3 — le vrai a bougé pendant l'appel** : le geste est refusé en entier, et recommencé sur un
 /// petit document neuf il se fait. Ce qui bouge sans qu'elle le voie ne la gêne pas.
 #[test]

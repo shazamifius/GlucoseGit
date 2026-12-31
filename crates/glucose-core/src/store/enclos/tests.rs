@@ -197,6 +197,27 @@ fn enclos_1_qui_a_ecrit_se_lit_sans_nom() {
     }
 }
 
+/// **Elle ne lit que les domaines de ses nœuds** : le nom d'un autre dit de quoi parle ce qu'elle ne voit pas.
+#[test]
+fn enclos_1_seuls_les_domaines_de_ses_noeuds_se_lisent() {
+    let mut s = document(true);
+    for (nom, noeud) in [("vu", "a"), (SECRET, "cache-1")] {
+        let domaine = crate::types::Domain {
+            id: nom.into(),
+            name: nom.into(),
+            color: "#ff0000".into(),
+            icon: String::new(),
+            defini_a: 0,
+        };
+        s.try_add_domain(domaine).expect("neuf");
+        let pose = s.try_assign_domain_to_node(T, noeud, nom, 1.0);
+        pose.expect("porté");
+    }
+    let petit = s.petit_document(&acces()).expect("là");
+    let lus = petit.store.project.domains.iter().map(|d| d.name.as_str());
+    assert_eq!(lus.collect::<Vec<_>>(), ["vu"]);
+}
+
 /// **Ce qu'une autre version a écrit dans un nœud ne se montre pas à elle** (RESERVE-1) : rien ne dit ce que c'est. Et son geste
 /// ne l'efface pas : ce qui ne tenait qu'à lui reste, ce que son mot rend faux s'en va.
 #[test]

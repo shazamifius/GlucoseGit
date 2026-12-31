@@ -5,7 +5,7 @@ use super::super::lot::Provenance;
 use super::*;
 use crate::hasard::Hasard;
 use crate::persist;
-use crate::store::journal::Transaction;
+use crate::store::journal::{Edit, Transaction};
 use crate::types::{AssetStore, Inconnu, Project, Reserve};
 
 const T: &str = "main";
@@ -145,6 +145,29 @@ fn reserve_1_restaurer_rend_la_reserve_d_alors() {
     }
     assert!(s.appliquer_comme_un_geste(retour));
     assert_eq!(s.project, alors);
+}
+
+/// **Une version suivante a gardé la traduction en corrigeant le texte** : elle la comprenait. Revenir au texte d'alors ne la retire pas.
+#[test]
+fn reserve_1_restaurer_garde_ce_qu_une_version_suivante_avait_garde() {
+    let mut s = avec("Bonjour");
+    let alors = s.project.clone();
+    let rang = 0;
+    let avant = &mut s.project.boards[0].annotations[rang];
+    if let Annotation::Text { text, .. } = avant {
+        *text = "Bonsoir".into();
+    }
+    let slot = Slot::changed(rang, avant.clone(), note_de(&alors).clone());
+    let board = T.to_string();
+    let mut retour = Transaction::default();
+    retour.edits.push(Edit::Annotation { board, slot });
+    assert!(s.appliquer_comme_un_geste(retour));
+    assert_eq!(noms(note(&s)), TOUS);
+    assert_eq!(s.project, alors);
+}
+
+fn note_de(p: &Project) -> &Annotation {
+    p.annotation(T, "t").expect("le texte")
 }
 
 fn d_alors(projet: &Project) -> crate::store::Alors<'_> {

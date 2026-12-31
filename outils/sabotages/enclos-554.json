@@ -25,7 +25,7 @@
   "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
   "avant": ".filter(|d| portes.contains(d.id.as_str()))",
   "apres": ".filter(|d| portes.contains(d.id.as_str()) || true)",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "enclos_"]
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "enclos_"]
  },
  {
   "nom": "ENCLOS-1 — l'adresse d'une photo se lit",
