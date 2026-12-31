@@ -7,11 +7,11 @@
 //!
 //! `Ctrl+C` emporte donc tout ce qu'une autre application peut vouloir : le **lot** de Glucose,
 //! le **texte** des nœuds de texte, et les **images** elles-mêmes — l'image seule en PNG et en
-//! pixels, chaque image en fichier, octets d'origine. Ce module les rassemble, et dit **lesquelles
+//! pixels, chaque image en fichier, telle qu'on la voit. Ce module les rassemble, et dit **lesquelles
 //! partent** ([`Formes::offertes`]) ; ce que chaque système en fait, et quand il les fabrique, vit
 //! dans `plateforme` (`selection_windows`, `selection_x11`).
 //!
-//! Les images se lisent **une fois**, et servent au lot comme aux fichiers.
+//! Les images se lisent **une fois**, et servent au lot, qui les garde entières, comme aux fichiers.
 //!
 //! **Un script se glisse comme son fichier** (CODE-1) : lâché dans Maya ou dans un dossier, c'est
 //! `joints.py`, tel qu'il est écrit ici. Au presse-papiers, il reste du texte : coller un script, c'est coller ses lignes.
@@ -19,10 +19,11 @@
 use super::menu_image::{extension_de, preparer};
 use super::{Fichier, Formes};
 use crate::persist::objets::Objets;
+use crate::persist::photo_cadree::telle_qu_on_la_voit;
 use glucose_core::file_kind;
 use glucose_core::persist::histoire::{contenu_nom, contenu_origine, nature};
 use glucose_core::store::journal::Origine;
-use glucose_core::types::{Annotation, AssetStore, NomsDesPhotos, Project};
+use glucose_core::types::{Annotation, AssetStore, BoardImage, NomsDesPhotos, Project};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -63,10 +64,12 @@ pub fn rassembler(
         let Some(cle) = img.src.as_deref() else {
             continue;
         };
-        if !vues.insert(cle) {
+        // La même photo sous deux cadres est deux images.
+        let (g, h, d, b) = img.crop.marges();
+        if !vues.insert((cle, [g, h, d, b].map(f64::to_bits))) {
             continue;
         }
-        let Some(octets) = lire(cle) else {
+        let Some(octets) = lire(cle).and_then(|o| cadree(img, o)) else {
             continue;
         };
         fichiers.push(Fichier {
@@ -92,6 +95,14 @@ pub fn rassembler(
         image,
         fichiers,
         date: lot.created_at,
+    }
+}
+
+/// Cette image telle qu'on la voit ; ses octets mêmes, sans copie, si rien ne la recadre.
+fn cadree(img: &BoardImage, octets: Arc<Vec<u8>>) -> Option<Arc<Vec<u8>>> {
+    match img.crop.est_entier() {
+        true => Some(octets),
+        false => telle_qu_on_la_voit(img, octets.to_vec()).map(|(o, _)| Arc::new(o)),
     }
 }
 

@@ -44,6 +44,7 @@ pub mod miniature;
 pub mod nouveau;
 pub mod objets;
 mod partages;
+pub(crate) mod photo_cadree;
 pub(crate) mod photo_discrete;
 mod poussees;
 pub mod pousser;

@@ -1,7 +1,8 @@
 //! **L'export en image vectorielle** (P5, fiche 69) : ce qu'on exporte — la sélection, sinon le
 //! tableau, dans le cadre même de l'export en image (EXPORT-PNG-1) —, écrit en SVG par les
 //! sœurs vectorielles des dessins ([`crate::renderer::svg`]). Les images portent leurs octets :
-//! le fichier se suffit — d'origine, ou réduits aux pixels qu'on voit à 100 % ([`photos`]).
+//! le fichier se suffit — ceux que leur cadre montre, d'origine ou réduits aux pixels qu'on
+//! voit à 100 % ([`photos`]).
 //!
 //! **Sur le fil de l'export** (fiche 211), comme l'image : réduire une photo de téléphone prend
 //! 150 ms (fiche 210 § 4), et l'export gelait la fenêtre le temps de toutes. Il dit son avancée
@@ -12,6 +13,7 @@ use super::png::{lancer_le_travail, moteur, preparer, Avancee, EnCours, Peintre,
 use super::Format;
 use crate::app::GlucoseApp;
 use crate::persist::objets::Objets;
+use crate::persist::photo_cadree::telle_qu_on_la_voit;
 use crate::persist::photo_discrete::{self, ce_qui_sort};
 use crate::ui::UiState;
 use glucose_core::types::BoardImage;
@@ -36,13 +38,14 @@ pub fn le_svg(
             .src
             .as_deref()
             .and_then(|cle| objets.lire_en_attendant(cle))?;
+        let (lus, part) = telle_qu_on_la_voit(img, lus)?;
         let ecrits = match photos {
             Photos::ACent => photos::reduire(img, &lus).unwrap_or(lus),
             Photos::Originaux => lus,
         };
         ecrites += 1;
         arret = avancee(ecrites);
-        ce_qui_sort(ecrits, entieres)
+        Some((ce_qui_sort(ecrits, entieres)?, part))
     };
     let taille = (scene.largeur, scene.hauteur);
     let quoi = (&scene.store, &mut ui);

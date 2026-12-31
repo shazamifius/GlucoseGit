@@ -94,7 +94,8 @@ fn mcp_voir_jamais_agrandie_et_la_cote_obeie() {
 #[test]
 fn mcp_voir_l_image_envoyee_est_la_photo() {
     let objets = objets_avec("collee:grande", deux_moities((3000, 2000)));
-    let (dit, octets, sorte) = image_pour_une_ia("collee:grande", &objets, None).expect("vue");
+    let (dit, octets, sorte) =
+        image_pour_une_ia(("collee:grande", Recadrage::ENTIER), &objets, None).expect("vue");
     assert_eq!(sorte, "image/jpeg");
     let n = |cle| dit.get(cle).and_then(Json::as_f64).expect(cle) as u32;
     let lue = image::load_from_memory(&octets)
@@ -116,14 +117,15 @@ fn mcp_voir_l_image_envoyee_est_la_photo() {
     assert!(r < 70 && g < 70 && b > 180, "à droite, bleu : {r} {g} {b}");
 
     let objets = objets_avec("collee:voile", png((40, 30), 128));
-    let (_, octets, sorte) = image_pour_une_ia("collee:voile", &objets, None).expect("vue");
+    let (_, octets, sorte) =
+        image_pour_une_ia(("collee:voile", Recadrage::ENTIER), &objets, None).expect("vue");
     assert_eq!(sorte, "image/png");
     let lue = image::load_from_memory(&octets)
         .expect("une PNG")
         .to_rgba8();
     assert_eq!(lue.get_pixel(5, 5).0[3], 128, "sa transparence gardée");
 
-    assert!(image_pour_une_ia("collee:absente", &objets, None).is_err());
+    assert!(image_pour_une_ia(("collee:absente", Recadrage::ENTIER), &objets, None).is_err());
 }
 
 /// **🐞 233 — une photo qui ne se voit pas dit pourquoi** : absente de cet appareil, ou là et
@@ -133,7 +135,7 @@ fn mcp_voir_l_image_envoyee_est_la_photo() {
 fn bug_233_une_photo_illisible_dit_pourquoi() {
     let faute = |octets: Option<&[u8]>| {
         let objets = octets.map_or_else(Objets::nouveau, |o| objets_avec("collee:x", o.to_vec()));
-        image_pour_une_ia("collee:x", &objets, None).expect_err("rien à voir")
+        image_pour_une_ia(("collee:x", Recadrage::ENTIER), &objets, None).expect_err("rien à voir")
     };
     let absente = faute(None);
     assert!(

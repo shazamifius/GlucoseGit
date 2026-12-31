@@ -278,7 +278,7 @@ impl Store {
     }
 
     /// **Les pixels de photos du tableau actif** : `(à 100 %, aux originaux)` — chaque photo
-    /// réduite à sa densité, jamais agrandie, ou entière ; les vidéos à part, qui ne sont pas
+    /// réduite à sa densité, jamais agrandie, ou avec tous ceux que son cadre montre ; les vidéos à part, qui ne sont pas
     /// des photos. L'export SVG s'en sert (fiche 210) : les deux diffèrent quand une photo est
     /// montrée plus petite que ses pixels.
     pub fn les_pixels_des_photos(&self) -> (f64, f64) {
@@ -289,7 +289,8 @@ impl Store {
             .iter()
             .filter(|i| !i.is_video)
             .fold((0.0, 0.0), |(cent, originaux), i| {
-                let tous = i.original_width * i.original_height;
+                let vus = i.crop.largeur_visible() * i.crop.hauteur_visible();
+                let tous = i.original_width * i.original_height * vus;
                 (
                     cent + tous / i.pixels_par_unite().max(1.0).powi(2),
                     originaux + tous,

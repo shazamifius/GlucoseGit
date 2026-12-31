@@ -1,5 +1,5 @@
 //! **Une image, hors de Glucose** (fiche 51 § 3) : la préparer comme une image, que Discord, un
-//! navigateur ou Photoshop collent ; l'enregistrer telle qu'elle a été posée.
+//! navigateur ou Photoshop collent ; l'enregistrer telle qu'on la voit.
 //!
 //! # Ce que l'image seule d'une copie pose, et pourquoi
 //!
@@ -16,11 +16,13 @@
 //!
 //! # Ce que « enregistrer l'image sous » écrit
 //!
-//! Les octets que le document a **scellés**, tels quels, avec l'extension que leur signature dit :
+//! Recadrée, ce que son cadre montre. Sinon,
+//! les octets que le document a **scellés**, tels quels, avec l'extension que leur signature dit :
 //! le fichier enregistré est identique, octet pour octet, à celui qui avait été posé. Il s'écrit
 //! par la seule porte qui pose un fichier à la place d'un autre (cliquet 11).
 
 use crate::app::GlucoseApp;
+use crate::persist::photo_cadree::telle_qu_on_la_voit;
 use crate::plateforme::selection::ImagePosee;
 use std::path::Path;
 
@@ -77,7 +79,7 @@ impl GlucoseApp {
             .cloned()
     }
 
-    /// **Enregistrer l'image sous…** : demande où ; le choix revenu, ses octets d'origine
+    /// **Enregistrer l'image sous…** : demande où ; le choix revenu, ses octets
     /// s'écrivent ([`Self::ecrire_l_image_choisie`]), et ce qui a eu lieu se dit — une seule
     /// phrase pour toutes les issues.
     pub(crate) fn enregistrer_l_image_sous(&mut self) {
@@ -122,6 +124,9 @@ impl GlucoseApp {
             .and_then(|c| self.disque.objets.lire_en_attendant(c))
         else {
             return Some("Les octets de cette image sont introuvables".into());
+        };
+        let Some((octets, _)) = telle_qu_on_la_voit(&image, octets) else {
+            return Some("Cette image recadrée ne se lit pas ici : rien n'est enregistré".into());
         };
         let (extension, nom) = extension_de(&octets);
         let base = image

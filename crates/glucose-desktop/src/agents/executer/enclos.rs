@@ -85,13 +85,13 @@ impl GlucoseApp {
         &self,
         acces: &Acces,
         arguments: &Json,
-    ) -> Result<((String, String), Option<u32>), String> {
+    ) -> Result<(voir::Photo, Option<u32>), String> {
         let petit =
             (self.store.petit_document(acces)).ok_or_else(|| Refus::SansMembrane.to_string())?;
         voir::photo_demandee(arguments, |tableau, id| {
             petit.store.image(tableau.unwrap_or(ICI), id)?;
             let vraie = self.store.image(&acces.tableau, petit.vrai_nom(id)?)?;
-            vraie.src.clone()
+            Some((vraie.src.clone()?, vraie.crop))
         })
     }
 }

@@ -9,6 +9,7 @@
 
 use super::{halo, Cadrage, Renderer};
 use crate::params::SceneOverlay;
+use crate::persist::photo_cadree::Part;
 use crate::ui::UiState;
 use glucose_core::smart_align::SnapGuides;
 use glucose_core::store::Store;
@@ -49,13 +50,13 @@ impl Renderer {
     /// **Écrit la scène à cette vue en SVG** (P5, fiches 69 et 70), de `taille` pixels : chaque
     /// dessin, dans l'ordre même des deux moitiés du canevas ([`super::voies`]) — sous les
     /// photos, les photos, puis ce qui passe dessus. `octets` rend ceux d'une image, s'ils se
-    /// lisent.
+    /// lisent, et la part d'elle qu'ils portent.
     pub fn rendre_en_svg(
         &mut self,
         (store, ui): (&Store, &mut UiState),
         vue: Viewport,
         taille: (u32, u32),
-        octets: &mut dyn FnMut(&glucose_core::types::BoardImage) -> Option<Vec<u8>>,
+        octets: &mut dyn FnMut(&glucose_core::types::BoardImage) -> Option<(Vec<u8>, Part)>,
     ) -> String {
         self.synchroniser_les_caches(store, ui, taille);
         self.densite = 1.0;
@@ -134,7 +135,7 @@ fn la_reduite_en_svg(
     (kit, svg): (super::PaintKit<'_>, &mut super::svg::Svg),
     (store, pass): (&Store, crate::params::ViewPass<'_>),
     taille: (u32, u32),
-    octets: &mut dyn FnMut(&glucose_core::types::BoardImage) -> Option<Vec<u8>>,
+    octets: &mut dyn FnMut(&glucose_core::types::BoardImage) -> Option<(Vec<u8>, Part)>,
 ) {
     le_dessous_en_svg(kit, svg, (store, pass), taille);
     super::scene::image::svg::images_en_svg(pass, svg, octets);

@@ -17,8 +17,10 @@
 use crate::agents::json::Json;
 use crate::agents::protocole::{self, Appel};
 use crate::persist::objets::Objets;
+use crate::persist::photo_cadree::{dans_le_cadre, en_jpeg};
 use crate::portee::Portee;
 use crate::renderer::photo::Pyramide;
+use glucose_core::types::Recadrage;
 use std::sync::{mpsc, Arc};
 use tiny_skia::{FilterQuality, Pixmap, PixmapPaint, Transform};
 
@@ -32,6 +34,8 @@ const COTE: u32 = 1568;
 const JETONS: u32 = 1568;
 /// Le plus long côté que lit le modèle le plus fin : « cote » ne demande jamais plus.
 const COTE_FIN: u32 = 2576;
+/// La qualité d'un JPEG envoyé : celle de l'encodeur par défaut.
+const QUALITE: u8 = 75;
 const TROP_GRANDE: &str = "cette image est trop grande pour la mémoire qui reste à cet appareil";
 
 /// **La taille à envoyer**, proportions gardées, jamais plus grande que la photo : par défaut la
@@ -53,10 +57,10 @@ pub fn taille_pour((l, h): (u32, u32), cote: Option<u32>) -> (u32, u32) {
     taille(cote_voulu)
 }
 
-/// **Ce qu'une IA voit de cette photo** : ce qu'elle est (sa taille envoyée, sa taille vraie), ses
-/// octets et leur type.
+/// **Ce qu'une IA voit de cette photo** — ce que son cadre en montre, comme à l'écran — : ce qu'elle est (sa taille
+/// envoyée, sa taille vraie), ses octets et leur type.
 pub fn image_pour_une_ia(
-    src: &str,
+    (src, cadre): (&str, Recadrage),
     objets: &Objets,
     cote: Option<u32>,
 ) -> Result<(Json, Vec<u8>, &'static str), String> {
@@ -72,8 +76,13 @@ pub fn image_pour_une_ia(
         Refus::Illisible => pourquoi_illisible(src, objets, video),
     })?;
     let (nl, nh) = pyramide.dimensions_natives();
+    let vu = |cote: u32, part: f64| ((f64::from(cote) * part).round() as u32).max(1);
+    let (nl, nh) = (
+        vu(nl, cadre.largeur_visible()),
+        vu(nh, cadre.hauteur_visible()),
+    );
     let (l, h) = taille_pour((nl, nh), cote);
-    let reduite = reduire(&pyramide, (l, h)).ok_or("cette photo ne se réduit pas")?;
+    let reduite = reduire((&pyramide, cadre), (l, h)).ok_or("cette photo ne se réduit pas")?;
     let (octets, sorte) =
         encoder(&reduite, pyramide.opaque()).ok_or("cette photo ne s'encode pas")?;
     let n = |x: u32| Json::Nombre(f64::from(x));
@@ -85,6 +94,9 @@ pub fn image_pour_une_ia(
     ];
     if video {
         dit.push(("video", Json::from("ceci est sa première image")));
+    }
+    if !cadre.est_entier() {
+        dit.push(("recadree", Json::from("ceci est ce que son cadre montre")));
     }
     Ok((Json::objet(dit), octets, sorte))
 }
@@ -110,9 +122,15 @@ fn pourquoi_illisible(src: &str, objets: &Objets, video: bool) -> String {
 }
 
 /// Réduite à `(l, h)` depuis le plus petit niveau de la pyramide qui la couvre : moins de pixels à
-/// lire, et pas de crénelage.
-fn reduire(pyramide: &Pyramide, (l, h): (u32, u32)) -> Option<Pixmap> {
-    let (_, source) = pyramide.meilleur_pour(l as f32)?;
+/// lire, et pas de crénelage. Recadrée, ce que son cadre en montre.
+fn reduire((pyramide, cadre): (&Pyramide, Recadrage), (l, h): (u32, u32)) -> Option<Pixmap> {
+    let vue;
+    let source = if cadre.est_entier() {
+        pyramide.meilleur_pour(l as f32)?.1
+    } else {
+        vue = dans_le_cadre(pyramide, cadre, l as f32 / cadre.largeur_visible() as f32)?.0;
+        vue.as_ref()
+    };
     let mut cible = Pixmap::new(l, h)?;
     let (sl, sh) = (source.width() as f32, source.height() as f32);
     let echelle = Transform::from_scale(l as f32 / sl, h as f32 / sh);
@@ -129,16 +147,7 @@ fn encoder(pixmap: &Pixmap, opaque: bool) -> Option<(Vec<u8>, &'static str)> {
     if !opaque {
         return Some((pixmap.encode_png().ok()?, "image/png"));
     }
-    // Opaque : ses pixels prémultipliés valent ses couleurs.
-    let rgb: Vec<u8> = (pixmap.pixels().iter())
-        .flat_map(|p| [p.red(), p.green(), p.blue()])
-        .collect();
-    let mut jpeg = Vec::new();
-    let (l, h) = (pixmap.width(), pixmap.height());
-    image::codecs::jpeg::JpegEncoder::new(&mut jpeg)
-        .encode(&rgb, l, h, image::ExtendedColorType::Rgb8)
-        .ok()?;
-    Some((jpeg, "image/jpeg"))
+    Some((en_jpeg(pixmap, QUALITE)?, "image/jpeg"))
 }
 
 /// Ce qu'une IA branchée sur une seule membrane lit d'une photo qu'on ne peut pas lui montrer.
@@ -149,7 +158,7 @@ const NE_SE_VOIT_PAS: &str = "cette photo ne se voit pas pour l'instant";
 pub fn voir_a_part(
     appel: Appel,
     reponse: mpsc::Sender<String>,
-    (id, src): (String, String),
+    (id, src, cadre): Photo,
     objets: Arc<Objets>,
     cote: Option<u32>,
 ) {
@@ -157,7 +166,7 @@ pub fn voir_a_part(
     let fil = std::thread::Builder::new()
         .name("glucose-voir".into())
         .spawn(move || {
-            let texte = match image_pour_une_ia(&src, &objets, cote) {
+            let texte = match image_pour_une_ia((&src, cadre), &objets, cote) {
                 Ok((mut dit, octets, sorte)) => {
                     if let Json::Objet(champs) = &mut dit {
                         champs.insert(0, ("id".to_string(), Json::from(id.as_str())));
@@ -184,21 +193,21 @@ pub fn voir_a_part(
     }
 }
 
-/// Une photo à montrer : l'identifiant que l'appel lui donne, et l'adresse de ses octets.
-type Photo = (String, String);
+/// Une photo à montrer : l'identifiant que l'appel lui donne, l'adresse de ses octets, et son cadre.
+pub(crate) type Photo = (String, String, Recadrage);
 
-/// **La photo qu'un appel demande à voir**, et le côté voulu. `adresse` rend celle des octets d'un nœud,
-/// sur le tableau que l'appel nomme.
+/// **La photo qu'un appel demande à voir**, et le côté voulu. `adresse` rend celle des octets d'un nœud
+/// et son cadre, sur le tableau que l'appel nomme.
 pub(super) fn photo_demandee(
     a: &Json,
-    adresse: impl Fn(Option<&str>, &str) -> Option<String>,
+    adresse: impl Fn(Option<&str>, &str) -> Option<(String, Recadrage)>,
 ) -> Result<(Photo, Option<u32>), String> {
     let texte = |cle| a.get(cle).and_then(Json::as_str);
     let id = texte("id").ok_or("l'argument « id » nomme la photo à voir")?;
-    let src = adresse(texte("tableau"), id)
-        .filter(|s| !s.is_empty())
+    let (src, cadre) = adresse(texte("tableau"), id)
+        .filter(|(s, _)| !s.is_empty())
         .ok_or_else(|| format!("« {id} » n'est pas une photo ici"))?;
-    Ok(((id.to_string(), src), cote_voulu(a)))
+    Ok(((id.to_string(), src, cadre), cote_voulu(a)))
 }
 
 /// Le plus long côté que l'appel demande, en pixels.
@@ -235,7 +244,8 @@ impl crate::app::GlucoseApp {
     pub(crate) fn voir_pour_un_agent(&mut self, d: crate::agents::Demande) {
         let adresse = |tableau: Option<&str>, id: &str| {
             let tableau = tableau.unwrap_or(self.store.active_board_id());
-            self.store.image(tableau, id)?.src.clone()
+            let photo = self.store.image(tableau, id)?;
+            Some((photo.src.clone()?, photo.crop))
         };
         match photo_demandee(&d.appel.arguments, adresse) {
             Ok(photo) => self.montrer_a_part(d, photo),

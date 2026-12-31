@@ -1,14 +1,14 @@
 //! **Les images en SVG** (P5, fiche 69) : la sœur de [`super::draw_images`] — chaque image à sa
-//! boîte, ses octets d'origine en `data:`, son recadrage et sa rotation dits comme le rendu les
-//! dit.
+//! boîte, ses octets en `data:`, son recadrage et sa rotation dits comme le rendu les dit.
 //!
-//! Le recadrage (RECADRAGE-1) ne se recalcule pas : la source **entière** se pose sur sa boîte
-//! agrandie ([`super::boite_source`], la loi même du rendu), découpée par la boîte du nœud ; le
-//! tout tourne autour du centre du nœud. Une image dont les octets ne se lisent pas laisse un
+//! Le recadrage (RECADRAGE-1) ne se recalcule pas : la source se pose sur sa boîte agrandie
+//! ([`super::boite_source`], la loi même du rendu), à la part que ses octets en portent, découpée
+//! par la boîte du nœud ; le tout tourne autour du centre du nœud. Une image dont les octets ne se lisent pas laisse un
 //! cadre gris à sa place — elle n'est pas oubliée, elle manque.
 
 use super::prevision::boite_ecran;
 use crate::params::ViewPass;
+use crate::persist::photo_cadree::Part;
 use crate::renderer::svg::{base64, n, Svg};
 use glucose_core::store::Store;
 use glucose_core::types::BoardImage;
@@ -55,11 +55,11 @@ fn pose_en_svg(img: &BoardImage, (cx, cy): (f32, f32)) -> String {
     }
 }
 
-/// **Écrit chaque image visible** ; `octets` rend ceux d'une image, s'ils se lisent.
+/// **Écrit chaque image visible** ; `octets` rend ceux d'une image, s'ils se lisent, et la part d'elle qu'ils portent.
 pub(in crate::renderer) fn images_en_svg(
     pass: ViewPass<'_>,
     svg: &mut Svg,
-    octets: &mut dyn FnMut(&BoardImage) -> Option<Vec<u8>>,
+    octets: &mut dyn FnMut(&BoardImage) -> Option<(Vec<u8>, Part)>,
 ) {
     let Some(board) = pass.board else {
         return;
@@ -68,15 +68,15 @@ pub(in crate::renderer) fn images_en_svg(
         let ecran = boite_ecran(img, &pass);
         let (x, y, l, h) = ecran;
         let tourne = pose_en_svg(img, (x + l / 2.0, y + h / 2.0));
-        let lu = octets(img).and_then(|o| type_d_image(&o).map(|t| (t, o)));
-        let Some((genre, octets)) = lu else {
+        let lu = octets(img).and_then(|(o, part)| Some((type_d_image(&o)?, o, part)));
+        let Some((genre, octets, part)) = lu else {
             svg.poser(&format!(
                 r##"<rect x="{}" y="{}" width="{}" height="{}" fill="#262626" stroke="#555" stroke-width="1"{tourne}/>"##,
                 n(x), n(y), n(l), n(h)
             ));
             continue;
         };
-        let (vx, vy, vl, vh) = super::boite_source(img, ecran);
+        let (vx, vy, vl, vh) = la_part(super::boite_source(img, ecran), part);
         let decoupe = svg.nom("cadre");
         svg.definir(&format!(
             r#"<clipPath id="{decoupe}"><rect x="{}" y="{}" width="{}" height="{}"/></clipPath>"#,
@@ -109,6 +109,13 @@ pub(in crate::renderer) fn images_en_svg(
             n(vx), n(vy), n(vl), n(vh), base64(&octets)
         ));
     }
+}
+
+/// Où cette part de la source se pose, quand la source entière a cette boîte.
+fn la_part((x, y, l, h): (f32, f32, f32, f32), part: Part) -> (f32, f32, f32, f32) {
+    let (px, py, pl, ph) = part;
+    let long = |cote: f32, part: f64| (f64::from(cote) * part) as f32;
+    (x + long(l, px), y + long(h, py), long(l, pl), long(h, ph))
 }
 
 /// **Le filtre des niveaux de gris** (fiche 215), posé dans les définitions : `saturate` à 0
