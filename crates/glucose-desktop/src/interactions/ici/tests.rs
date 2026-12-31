@@ -258,9 +258,9 @@ fn ici_9_ce_qui_est_pose_ne_vaut_que_dans_son_document() {
     assert_eq!(app.disque.objets.source(&cle(&film)), dehors, "et rouvert");
 }
 
-/// **Tué à n'importe quel octet, Glucose ne perd pas la photo qu'il vient de recevoir** : ses octets
-/// s'écrivent avant le geste qui la pose. Le document coupé partout rend la photo entière, ou n'a
-/// pas encore son nœud ; jamais un nœud sans ses octets.
+/// **Tué à n'importe quel octet, Glucose garde le nœud de la photo qu'il vient de recevoir** : le geste qui la pose s'écrit avant
+/// ses octets (🐞 562). Le document coupé partout rend la photo entière, ou son nœud et son nom, qui se dit « Introuvable ».
+/// Dès qu'un octet de la photo y est, son nœud y est.
 #[test]
 fn ici_10_une_photo_posee_puis_glucose_tue() {
     let d = dossier("ici-tue");
@@ -275,20 +275,30 @@ fn ici_10_une_photo_posee_puis_glucose_tue() {
     assert!(entier.starts_with(&entier[..avant]) && entier.len() > avant);
     drop(app);
     std::fs::remove_file(&photo).expect("et le fichier a disparu depuis");
-    let mut vues = 0;
+    let (mut entieres, mut nommees) = (0, 0);
     for fin in (avant..=entier.len()).rev() {
         use glucose_core::persist::histoire;
         let Ok(ouvert) = histoire::ouvrir(&mut std::io::Cursor::new(&entier[..fin])) else {
             continue;
         };
-        for img in ouvert.projet.toutes_les_images() {
+        let images: Vec<_> = ouvert.projet.toutes_les_images().collect();
+        assert!(
+            ouvert.objets.is_empty() || images.len() == 1,
+            "coupé à {fin}"
+        );
+        for img in images {
             let src = img.src.as_deref().expect("une clé");
             let scelle = (ouvert.liens.get(src)).and_then(|e| ouvert.objets.get(e));
-            assert!(scelle.is_some_and(|t| t.longueur > 0), "coupé à {fin}");
-            vues += 1;
+            if scelle.is_some_and(|t| t.longueur > 0) {
+                entieres += 1;
+            } else {
+                assert_eq!(ouvert.noms.retenu(src), Some("photo.png"), "coupé à {fin}");
+                nommees += 1;
+            }
         }
     }
-    assert!(vues > 0, "entier, il la porte");
+    assert!(entieres > 0, "entier, il la porte");
+    assert!(nommees > 0, "coupé avant elle, son nœud le dit");
 }
 
 /// **Ce qui entre au document se montre** : un fichier posé ici qui n'est ni une image ni une vidéo

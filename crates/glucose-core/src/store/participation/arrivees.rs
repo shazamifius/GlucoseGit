@@ -14,6 +14,7 @@ use crate::store::Store;
 use crate::types::Project;
 use std::collections::HashSet;
 use std::iter::Peekable;
+use std::vec::IntoIter;
 
 /// Ces rencontres avec le geste de `par`, dites avec qui l'emporte.
 fn croiser(par: &Main, rencontres: Vec<Rencontre>, ici_l_emporte: bool) -> Vec<Croisement> {
@@ -52,6 +53,13 @@ impl Participation {
             portes.extend(portes::portes_voulues(g));
         }
         self.reprendre_les_sautees(ici, i);
+    }
+
+    /// Les `combien` premières arrivées, sorties de la file ; `usize::MAX` : toutes.
+    fn prendre_les_premieres(&mut self, combien: usize) -> Peekable<IntoIter<Arrivee>> {
+        let combien = combien.min(self.arrivees.len());
+        let prises: Vec<Arrivee> = self.arrivees.drain(..combien).collect();
+        prises.into_iter().peekable()
     }
 
     /// Celles qui attendent encore reprennent la tête, dans leur ordre. Rend combien elles sont.
@@ -124,9 +132,7 @@ impl Store {
         let (mut refaites, mut emportes, mut non_lus) = (Vec::new(), Vec::new(), Vec::new());
         let mut retires = Transaction::default();
         let dernieres = p.suites.dernieres_des_autres(&p.arrivees, &p.en_attente);
-        let combien = combien.min(p.arrivees.len());
-        let arrivees: Vec<Arrivee> = p.arrivees.drain(..combien).collect();
-        let mut arrivees = arrivees.into_iter().peekable();
+        let mut arrivees = p.prendre_les_premieres(combien);
         while refaites.is_empty() {
             let Some(a) = arrivees.next() else { break };
             if a.n <= p.confirme {

@@ -15,6 +15,7 @@
 use super::octets::Octets;
 use super::refus::{Attendu, Attentes, Demande, Image, Refus};
 use super::{Ordre, Plume};
+use crate::persist::atomic::remplacer_par_le_voisin;
 use glucose_core::hash::sha256;
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
@@ -198,7 +199,7 @@ impl Dues {
     /// Le document a changé de nom : ce fichier le suit.
     pub(super) fn suivre(&mut self, avant: &Path, frappe: &Path) {
         if self.fichier.is_some() {
-            let _ = std::fs::rename(chemin_des_dues(avant), chemin_des_dues(frappe));
+            let _ = remplacer_par_le_voisin(&chemin_des_dues(avant), &chemin_des_dues(frappe));
         }
     }
 }

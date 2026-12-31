@@ -59,7 +59,7 @@ pub(super) fn ce_qui_n_a_pas_tenu(
 /// **Un texte récrit des deux côtés sans se voir** (🐞 566) : les deux sont à l'écran. Qui l'emporte et qui est à côté lisent la même
 /// phrase, et celui qui regardait aussi. Retirée depuis, la version ne se dit pas.
 pub(super) fn ce_qui_est_a_cote(posees: &[String], projet: &Project) -> Option<String> {
-    let la = |id: &&String| (projet.boards.iter()).any(|b| b.annotation(id).is_some());
+    let la = |id: &&String| projet.toutes_les_annotations().any(|a| a.id() == *id);
     let posees: Vec<&String> = posees.iter().filter(la).collect();
     match posees[..] {
         [] => None,

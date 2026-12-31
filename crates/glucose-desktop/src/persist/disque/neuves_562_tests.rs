@@ -212,16 +212,20 @@ fn neuves_562_entre_deux_photos_et_tue_entre_les_deux() {
     assert!(!dues.exists() && !abri::quelque_chose_attend(&frappe));
 }
 
-/// **La moitié d'une photo au bout du fichier n'est pas une fin abîmée** : l'histoire se relit pendant qu'elle s'écrit, sur le
-/// fil de l'écran comme sur celui d'un rangement.
+/// **La moitié d'une photo au bout du fichier n'est pas une fin abîmée** : le scribe a répondu, il se met à la photo, et
+/// l'histoire se relit pendant ce temps. Entière ou prolongée, elle s'arrête où il a dit.
 #[cfg(unix)]
 #[test]
 fn neuves_562_l_histoire_se_relit_pendant_qu_une_photo_s_ecrit() {
     use std::io::Write;
     let (mut app, _d, chemin) = nomme("neuves-562-relire");
+    app.consigner();
+    let mut prolongee = (*app.lire_l_histoire().expect("elle se lit")).clone();
     noter(&mut app, "avant", "écrit avant");
     app.consigner();
-    let ecrits = app.lire_l_histoire().expect("elle se lit").gestes.len();
+    let ecrits = prolongee.gestes.len() + 1;
+    let la = app.disque.ecriture.as_mut().unwrap().pret_a_relire();
+    let la = la.expect("le scribe a répondu");
     let mut fichier = std::fs::OpenOptions::new()
         .append(true)
         .open(&chemin)
@@ -231,18 +235,11 @@ fn neuves_562_l_histoire_se_relit_pendant_qu_une_photo_s_ecrit() {
         relu(&chemin).fin_ignoree > 0,
         "vu d'ailleurs, une fin déchirée"
     );
-    for quoi in ["prolongée", "relue entière"] {
-        let o = app.lire_l_histoire().expect("elle se lit");
+    let entiere = histoire::ouvrir(&mut la.ouvrir().unwrap()).unwrap();
+    histoire::prolonger(&mut la.ouvrir().unwrap(), &mut prolongee).unwrap();
+    for (quoi, o) in [("entière", entiere), ("prolongée", prolongee)] {
         assert_eq!((o.fin_ignoree, o.gestes.len()), (0, ecrits), "{quoi}");
-        app.disque.ecriture.as_mut().unwrap().oublier_l_histoire();
     }
-    let la = app.disque.ecriture.as_mut().unwrap().pret_a_relire();
-    let o = histoire::ouvrir(&mut la.unwrap().ouvrir().unwrap()).unwrap();
-    assert_eq!(
-        (o.fin_ignoree, o.gestes.len()),
-        (0, ecrits),
-        "sur un autre fil"
-    );
 }
 
 /// **Tué avant que la photo n'entre, le nœud reste et le dit** : par son nom si on le sait, sinon qu'elle n'est pas là. Une
