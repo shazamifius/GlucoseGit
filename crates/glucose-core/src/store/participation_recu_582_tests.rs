@@ -8,7 +8,7 @@ use super::retour_tests::ferme;
 use super::tests::{depart, Salle};
 use super::*;
 use crate::store::journal::par_propriete::Lecture;
-use crate::store::revenir::Revenu;
+use crate::store::revenir::{CeQueLaSalleGarde, Revenu};
 use crate::types::{Annotation, BoardImage};
 
 const T: &str = "main";
@@ -152,4 +152,71 @@ fn recu_582_mes_mots_dans_ce_qu_elle_retire_reviennent() {
     let garde = (bob.project.boards[0].annotations.iter())
         .any(|n| n.own_text().as_deref() == Some("de ma main"));
     assert!(garde);
+}
+
+/// **Posé par elle, récrit par lui, puis par elle sans lui** : il n'a pas lu ses derniers mots, il ne les efface donc pas. Les deux
+/// textes restent.
+#[test]
+fn recu_582_les_mots_que_je_n_ai_pas_lus_restent() {
+    let (_, _, _, bob) = tue_trop_tot(
+        poser,
+        |b| {
+            b.ecrire_le_texte(T, "neuf", "de ma main");
+        },
+        |a| {
+            a.ecrire_le_texte(T, "neuf", "récrit sans lui");
+        },
+    );
+    let mots: Vec<_> = (bob.project.boards[0].annotations.iter())
+        .filter_map(Annotation::own_text)
+        .collect();
+    for m in ["de ma main", "récrit sans lui"] {
+        assert!(mots.iter().any(|n| n == m), "{m} : {mots:?}");
+    }
+}
+
+fn glisser(s: &mut Store, photo: &str, de: f64) {
+    s.select_image(photo.into(), false);
+    s.glisser_la_selection(T, (de, 0.0));
+}
+
+/// **Une place reçue, que son fichier porte à coup sûr, n'est pas à lui** : glissée puis remise par elle, la photo reste où elle l'a
+/// remise. Un déplacement ne se lit pas dans les lettres : seul le fichier dit qu'il était déjà là.
+#[test]
+fn recu_582_une_place_que_le_fichier_a_deja_ne_repart_pas() {
+    let (mut salle, mut alice, mut bob) = depart();
+    alice.add_image(T, BoardImage::new("photo", 600.0, 0.0, 120.0, 90.0));
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    let note = salle.lettres.len() as u64;
+    glisser(&mut alice, "photo", 40.0);
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    let deja: Vec<u64> = (note + 1..=salle.lettres.len() as u64).collect();
+    assert!(!deja.is_empty());
+    let mut bob = ferme(&bob);
+    glisser(&mut alice, "photo", -40.0);
+    salle.poster(&mut alice);
+    let Envoi::Base(base) = &salle.lettres[0].1.envoi else {
+        panic!("la base d'abord");
+    };
+    let geste = |(n, s): &(u64, Sortant)| match &s.envoi {
+        Envoi::Geste(g) => Some((*n, g.clone())),
+        _ => None,
+    };
+    let gestes: Vec<_> = salle.lettres.iter().filter_map(geste).collect();
+    let garde = CeQueLaSalleGarde {
+        base,
+        gestes: &gestes,
+        n: salle.lettres.len() as u64,
+        manquees: &[],
+        deja: &deja,
+        miennes: &[],
+    };
+    let retenu = Some((note, Lecture::ParChamp));
+    let revenu = bob.revenir_dans_la_salle(garde, retenu, "b9", true);
+    assert_eq!(revenu.unwrap().croises, []);
+    let ou = |s: &Store| s.project.boards[0].image("photo").unwrap().x;
+    assert_eq!((ou(&alice), ou(&bob)), (600.0, 600.0));
+    let avant = salle.lettres.len();
+    echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    assert_eq!(salle.lettres.len(), avant, "une lettre de Bob");
 }
