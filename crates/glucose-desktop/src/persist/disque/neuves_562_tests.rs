@@ -247,33 +247,34 @@ fn neuves_562_l_histoire_se_relit_pendant_qu_une_photo_s_ecrit() {
 
 /// **Tué avant que la photo n'entre, le nœud reste et le dit** : par son nom si on le sait, sinon qu'elle n'est pas là. Une
 /// version d'avant et une autre fenêtre lisent le même document entier.
+#[cfg(unix)]
 #[test]
 fn neuves_562_une_photo_perdue_se_dit() {
     let (mut app, d, chemin) = nomme("neuves-562-perdue");
     let photo = d.join("vacances.png");
     std::fs::write(&photo, png(6)).unwrap();
+    // Le scribe reste sur ce tube : aucune des deux photos n'a eu son tour quand on relève le document.
+    let tube = tube(&d);
     let relache = e(&app).retenir();
-    let nommee = deposer(&mut app, &photo);
+    e(&app).confier_un_fichier("collee:tube", &tube);
+    deposer(&mut app, &photo);
     let parole = coller_a_moitie(&mut app, "collee:perdue");
     app.consigner();
     drop(relache);
-    assert!(app
-        .disque
-        .ecriture
-        .as_mut()
-        .unwrap()
-        .pret_a_relire()
-        .is_some());
+    attendre("les deux nœuds sont sur le disque", || {
+        relu(&chemin).gestes.len() == 2
+    });
     let nues = chemin.with_file_name("tue.glucose");
     let octets = std::fs::read(&chemin).unwrap();
+    std::fs::write(&tube, png(8)).unwrap();
     parole.tenir(png(7));
     drop(app.disque.ecriture.take());
-    // Le document tel que la mort l'a laissé : les deux nœuds, au plus la photo du fichier.
+    // Le document tel que la mort l'a laissé : les deux nœuds, aucune photo.
     std::fs::write(&nues, &octets).unwrap();
     std::fs::remove_file(&photo).unwrap();
     let o = relu(&nues);
     assert_eq!((o.gestes.len(), o.geste_en_echec), (2, None));
-    assert!(!o.liens.contains_key("collee:perdue"));
+    assert!(o.liens.is_empty());
 
     let mut apres = rouvrir(&d, &nues);
     let images = apres.store.project.boards[0].images.clone();
@@ -283,11 +284,7 @@ fn neuves_562_une_photo_perdue_se_dit() {
         .zip(["Introuvable : vacances.png", "Image absente de ce document"])
     {
         let cle = img.src.clone().unwrap();
-        if o.liens.contains_key(&cle) {
-            continue; // Le scribe avait eu le temps.
-        }
         apres.renderer.magasin.echoue(cle);
         assert_eq!(apres.renderer.magasin.cadre(img).texte, dit);
     }
-    let _ = nommee;
 }

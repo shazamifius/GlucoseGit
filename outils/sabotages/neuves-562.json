@@ -208,5 +208,35 @@
    "--",
    "neuves_562"
   ]
+ },
+ {
+  "nom": "562 — une image dont les octets ne sont nulle part ne le dit pas",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/cadre.rs",
+  "avant": "                    Some(s) if seul && self.echecs.contains(s) && self.introuvables.contains(s) => {\n",
+  "apres": "                    Some(s) if s.is_empty() && self.echecs.contains(s) => {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — le nom que le document garde ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/cadre.rs",
+  "avant": "self.son_nom(s).is_some()",
+  "apres": "self.son_nom(s).is_none()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
  }
 ]
