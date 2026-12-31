@@ -62,7 +62,7 @@
  {
   "nom": "417 : un geste abîmé ne fait pas douter",
   "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/parcourir.rs",
-  "avant": "        enjamber::abime(o, rang).ok()?;\n        let contenu = lire_la_tranche(r, o.gestes[rang].tranche).ok()?;\n        let mut",
+  "avant": "        enjamber::abime(&o.abimees, rang).ok()?;\n        let contenu = lire_la_tranche(r, o.gestes[rang].tranche).ok()?;\n        let mut",
   "apres": "        let contenu = lire_la_tranche(r, o.gestes[rang].tranche).ok()?;\n        let mut",
   "cmd": [
    "cargo",
