@@ -63,7 +63,7 @@
   "nom": "566 — rien ne se pose à côté",
   "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
   "avant": "        self.poser_les_recouverts();\n",
-  "apres": "        drop(recouverts);\n",
+  "apres": "",
   "cmd": [
    "cargo",
    "test",

@@ -195,7 +195,14 @@ fn neuves_562_entre_deux_photos_et_tue_entre_les_deux() {
     // Un autre fichier sous le même nom n'est pas la photo posée.
     std::fs::write(&dues, &notees).unwrap();
     let frappe = chemin_de_saisie(&d.join("brouillons"), &chemin);
-    assert_eq!(encore_dues(&frappe), vec![(cle, photo.clone())]);
+    assert_eq!(encore_dues(&frappe), vec![(cle.clone(), photo.clone())]);
+    // Un octet abîmé dans son nom : elle ne revient pas sous le nom d'une autre.
+    let mut abimees = notees.clone();
+    let la = (notees.windows(cle.len())).position(|o| o == cle.as_bytes());
+    abimees[la.expect("son nom y est") + cle.len() - 1] ^= 1;
+    std::fs::write(&dues, &abimees).unwrap();
+    assert_eq!(encore_dues(&frappe), vec![]);
+    std::fs::write(&dues, &notees).unwrap();
     std::fs::write(
         &photo,
         b"une tout autre photo, plus longue que celle qu'il avait posee avant",
