@@ -26,6 +26,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 - **Un onglet supprimé pendant qu'une autre personne y écrit emporte ses mots.** Dans un canevas partagé, au même moment.
   Glucose lui dit qui l'a supprimé, et l'onglet ne revient pas tout seul. Un texte seul, lui, revient avec ses mots.
   *En attendant* : l'onglet s'ouvre dans sa Time Machine (`Ctrl+H`), tel qu'il était, et « Restaurer » le rend à tous.
+- **À plusieurs, `Ctrl+Z` peut ne pas rendre un texte supprimé si une IA en a posé un neuf sous son nom exact.** Seulement
+  une IA branchée sur l'ordinateur d'un des participants, et qui choisit elle-même ce nom.
+  *En attendant* : la Time Machine (`Ctrl+H`) montre encore l'ancien, et `Ctrl+C` l'y copie.
 - **Un appareil resté sur une version d'avant peut encore effacer un mot.** Dans un canevas partagé, s'il glisse une case d'un
   storyboard pendant que vous y écrivez, votre mot se perd, chez les deux. Et ce qu'on y écrit dans un texte supprimé au même
   moment par un autre ne revient pas. Ces mots restent dans la Time Machine (`Ctrl+H`) de qui les a tapés.
