@@ -229,5 +229,20 @@
    "bug_506",
    "bug_507"
   ]
+ },
+ {
+  "nom": "507 — le tableau rendu oublie les derniers mots de l'autre",
+  "fichier": "crates/glucose-core/src/store/participation/emportes/encore_ouverts.rs",
+  "avant": "            .map(|b| self.tel_qu_il_vit(b))\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_50"
+  ]
  }
 ]

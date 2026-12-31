@@ -339,6 +339,25 @@ fn absence_409_l_onglet_ne_loin_de_la_salle_garde_sa_place() {
     }
 }
 
+/// **L'onglet qu'un autre ajoute pendant mon absence se range où il l'a mis** : sa lettre dit un rang, et mon rideau, caché, en prend
+/// un ici.
+#[test]
+fn absence_582_l_onglet_ajoute_sans_moi_garde_le_rang_de_la_salle() {
+    let (mut salle, mut alice, mut bob, _) = super::partager_tests::avec_un_rideau();
+    alice.add_board("à tous");
+    for _ in 0..2 {
+        echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    }
+    let vu = salle.lettres.len() as u64;
+    let mut loin = ferme(&alice);
+    bob.add_board("sans moi");
+    salle.poster(&mut bob);
+    revenir_des_deux_facons(&salle, &mut loin, Some((vu, Lecture::ParChamp)), "a8").unwrap();
+    let onglets = |s: &Store| s.onglets().map(|b| b.1.to_string()).collect::<Vec<_>>();
+    assert_eq!(onglets(&bob).len(), 3, "la prémisse");
+    assert_eq!(onglets(&loin), onglets(&bob));
+}
+
 /// **Un document qui n'est plus celui que son histoire raconte** — un défaut, un fichier touché ailleurs : au retour, il finit
 /// égal à celui des autres. Rien ne dit ce qui l'a abîmé : l'écart passe pour un travail d'ici, et tous le reçoivent.
 #[test]

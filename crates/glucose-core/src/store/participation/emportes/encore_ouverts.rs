@@ -118,7 +118,30 @@ impl Emporte {
         let voulus = atteints(&partis, &voulus);
         (partis.into_iter())
             .filter(|b| voulus.contains(&b.id))
+            .map(|b| self.tel_qu_il_vit(b))
             .collect()
+    }
+
+    /// **Ce tableau avec ce que les autres y ont écrit** depuis que je le garde. Arrivées ensemble, leurs lettres et sa suppression
+    /// le rendaient d'abord sans leurs mots, qui ne revenaient qu'un tour plus tard. Ses rideaux ne vivent pas à part.
+    fn tel_qu_il_vit(&self, parti: Board) -> Board {
+        let Some(vrai) = self.vrai.boards.iter().find(|v| v.id == parti.id) else {
+            return parti;
+        };
+        let mut vrai = vrai.clone();
+        for a in &mut vrai.annotations {
+            let ici = parti.annotation(a.id());
+            if let (
+                Annotation::Membrane { curtains, .. },
+                Some(Annotation::Membrane {
+                    curtains: siens, ..
+                }),
+            ) = (a, ici)
+            {
+                curtains.clone_from(siens);
+            }
+        }
+        vrai
     }
 }
 
@@ -286,12 +309,7 @@ impl Store {
             (avant.iter().filter(|(n, _)| !lue(n)))
                 .chain(&salle.gestes[rang + 1..])
                 .for_each(|(_, g)| e.recevoir(g));
-            let vrai = |b: Board| {
-                let v = e.vrai.boards.iter().find(|v| v.id == b.id);
-                v.cloned().unwrap_or(b)
-            };
-            let siens = e.a_rendre(voulu, dernier == Some(*n));
-            rendus.extend(siens.into_iter().map(vrai));
+            rendus.extend(e.a_rendre(voulu, dernier == Some(*n)));
         }
         let ici = ouverts(voulu.boards.iter());
         let ici: Vec<String> = (ici.into_iter())

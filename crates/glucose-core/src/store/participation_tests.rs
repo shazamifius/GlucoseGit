@@ -529,10 +529,11 @@ fn revenir_1_revenir_dans_sa_salle_converge_sans_rien_perdre() {
     let (mut salle, mut alice, mut bob) = depart();
     let retenu = salle.lettres.len() as u64;
     alice.quitter_le_partage();
-    // Un déplacement voyage comme un pas : rejoué deux fois, il déplacerait deux fois.
+    bob.update_image(T, "c", |i| i.x = 80.0);
+    // Un déplacement voyage comme un pas : rejoué deux fois, il déplacerait deux fois. En dernier : c'est lui que la salle
+    // redonne si Alice se dit une lettre plus tôt.
     bob.select_image("b".into(), false);
     bob.move_selected(T, 69.0, 0.0);
-    bob.update_image(T, "c", |i| i.x = 80.0);
     salle.poster(&mut bob);
     alice.update_image(T, "a", |i| i.x = 40.0);
     alice.update_image(T, "c", |i| i.x = 41.0);
