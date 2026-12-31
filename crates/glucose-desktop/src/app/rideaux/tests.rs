@@ -131,6 +131,16 @@ fn rideau_2_creer_ouvrir_et_revenir_par_les_languettes() {
     assert!(gestes(&app).is_empty(), "hors du focus, aucune languette");
 }
 
+/// **Le rideau ouvert, la membrane est quittée tout de suite**, sans attendre l'image d'après : un second appui venu avant elle
+/// en créait un autre.
+#[test]
+fn rideau_2_un_second_appui_avant_l_image_n_en_cree_pas_deux() {
+    let (mut app, _) = en_focus_sur_m();
+    app.creer_un_rideau();
+    app.creer_un_rideau();
+    assert_eq!(app.store.rideaux_de("M").len(), 1);
+}
+
 /// **Dans un rideau, le fil d'Ariane le dit** — et un clic sur le tableau de sa membrane y ramène
 /// en focus sur elle, comme la languette.
 #[test]

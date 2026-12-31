@@ -257,4 +257,14 @@ mod tests {
         typo.nouvelle_image();
         assert_eq!(retenues(), 0);
     }
+
+    /// **À une taille démesurée, l'encre d'une ligne garde sa forme** (fiche 406) : sommée en entiers, sa hauteur se repliait. À
+    /// 3,5 milliards de pixels, le bas et la hauteur d'un guillemet tiennent chacun dans un entier, pas leur somme.
+    #[test]
+    fn detoure_406_une_taille_demesuree_garde_sa_hauteur() {
+        let typo = Typography::new();
+        let haut = |taille: f32| typo.ligne_detouree("\"", taille, Face::Bold).encre.1 / taille;
+        let (juste, immense) = (haut(10_000.0), haut(3.5e9));
+        assert!((juste - immense).abs() < 0.01, "{juste} puis {immense}");
+    }
 }
