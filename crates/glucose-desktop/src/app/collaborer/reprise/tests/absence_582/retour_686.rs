@@ -80,24 +80,33 @@ fn retour_686_les_textes_pousses_attendent_le_retour() {
     assert!(app.disque.poussees_du_passe.is_none(), "maintenant");
 }
 
-/// La réglette de la Time Machine compte chaque geste une fois, qu'il soit écrit avant le tour ou par lui.
+/// La réglette de la Time Machine compte chaque geste une fois : ceux du retour, et la saisie que son départ vient d'écrire.
 #[test]
 fn retour_686_la_reglette_compte_chaque_geste_une_fois() {
     let d = dossier("retour-686-reglette");
     let mut app = annonce(&d, cinq_gestes);
-    let chez = |app: &mut GlucoseApp| {
-        let e = app.disque.ecriture.as_mut().expect("un fichier");
-        (e.gestes_ecrits(), e.prendre_les_gestes_ecrits())
+    let ecart = |app: &mut GlucoseApp| {
+        app.consigner();
+        let ecrits = app.disque.ecriture.as_ref().map(|e| e.gestes_ecrits());
+        let comptes = app.dock_manager.temps.gestes.len();
+        (
+            ecrits.expect("un fichier"),
+            comptes as isize - ecrits.expect("un fichier") as isize,
+        )
     };
-    let (avant, _) = chez(&mut app);
-    noter(&mut app, "tot", "écrit au départ du tour");
-    app.suivre_le_canevas_partage();
+    noter(&mut app, "tape", "une ligne");
+    let (avant, attendu) = ecart(&mut app);
+    // Des lettres en cours ne sont pas encore un geste : c'est le départ du tour qui l'écrit.
+    app.start_text_edit("tape".into(), "une ligne".into());
+    app.apply_text_command(
+        crate::interactions::text_edit::keys::Command::Insert(" et la suite".into()),
+        false,
+    );
     app.consigner();
-    // L'image a compté le mien pendant que le tour se jouait.
-    let (_, mut comptes) = chez(&mut app);
-    assert_eq!(comptes, 1, "le mien");
+    assert_eq!(ecart(&mut app), (avant, attendu), "retenu");
+    app.suivre_le_canevas_partage();
     mener(&mut app);
-    let (apres, reste) = chez(&mut app);
-    comptes += reste;
-    assert_eq!(comptes, apres - avant);
+    let (apres, compte) = ecart(&mut app);
+    assert!(apres > avant + 1, "le retour et la saisie sont écrits");
+    assert_eq!(compte, attendu);
 }
