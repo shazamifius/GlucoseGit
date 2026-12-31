@@ -258,6 +258,7 @@ mod tests {
     }
 
     /// Ce que fait un processus d'épreuve : `tenir` le document, ou le `demander`.
+    #[cfg(not(windows))]
     pub(super) const ROLE: &str = "GLUCOSE_EPREUVE_VERROU";
 
     /// **Deux fenêtres dont le dossier temporaire diffère se voient** (🐞 453) : un terminal `nix-shell` change le sien.
