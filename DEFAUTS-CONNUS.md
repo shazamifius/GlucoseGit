@@ -15,7 +15,7 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 4. **Pour donner un document, choisissez d'abord ce que vous donnez, puis donnez une image** (`Ctrl+E`, un nom en `.png`), ou
    copiez-le dans un document neuf (`Ctrl+N`) : le fichier `.glucose` garde ce que vous avez effacé. Sans choix, l'image porte
    tout le tableau que vous regardez.
-5. **Dans un canevas partagé, n'ouvrez que ce que vous acceptez de donner pour de bon** : refermer un rideau n'efface pas ce que les
+5. **Dans un document partagé, n'ouvrez que ce que vous acceptez de donner pour de bon** : refermer un rideau n'efface pas ce que les
    autres ont pu garder.
 6. **Ne donnez le code « écrire » qu'à des gens de confiance.** Le code « lire » suffit pour regarder.
 7. **Pas de nom privé pour un domaine** : son nom part chez ceux avec qui vous partagez.
@@ -40,24 +40,24 @@ Chacun s'explique plus bas, avec le reste.
   réessaie tout seul. Si ses propres fichiers sont sur ce même disque, comme toujours au téléphone, fermer Glucose
   avant qu'il ait réussi perd ce qui attend.
   *En attendant* : libérez de la place d'abord. Sinon, copiez vos derniers textes dans une autre application.
-- **À deux sur le même texte sans se voir, une version peut encore quitter l'écran.** Dans un canevas partagé, les deux
+- **À deux sur le même texte sans se voir, une version peut encore quitter l'écran.** Dans un document partagé, les deux
   restent d'habitude, l'une à côté de l'autre. Mais rien ne se pose à côté si l'appareil dont le texte garde la place a une
   version d'avant de Glucose, ou s'il s'arrête net à cet instant. De même pour le titre d'une membrane, le mot d'une flèche ou
   une case de storyboard. *En attendant* : la version recouverte est dans la Time Machine (`Ctrl+H`).
-- **La copie d'un texte récrit à deux peut manquer si l'un de vous le supprime, puis le rend par `Ctrl+Z`.** Dans un canevas
+- **La copie d'un texte récrit à deux peut manquer si l'un de vous le supprime, puis le rend par `Ctrl+Z`.** Dans un document
   partagé, ce texte ou son onglet, au moment où l'autre l'écrit. *En attendant* : la version recouverte est dans la Time
   Machine (`Ctrl+H`).
 - **Une photo peut manquer si Glucose s'arrête net juste après l'avoir reçue.** Collée, ou partagée depuis une autre
   application au téléphone. Son bloc reste et le dit ; tout ce que vous avez écrit ensuite est là. *En attendant* :
   donnez-la-lui de nouveau.
-- **Un onglet supprimé pendant qu'une autre personne y écrit emporte ses mots.** Dans un canevas partagé, au même moment.
+- **Un onglet supprimé pendant qu'une autre personne y écrit emporte ses mots.** Dans un document partagé, au même moment.
   Glucose lui dit qui l'a supprimé, et l'onglet ne revient pas tout seul. Un texte seul, lui, revient avec ses mots.
   *En attendant* : l'onglet s'ouvre dans sa Time Machine (`Ctrl+H`), tel qu'il était : copiez-y vos mots (`Ctrl+C`).
   « Restaurer » le rendrait à tous, mais déferait aussi tout ce qui s'est fait depuis.
 - **À plusieurs, `Ctrl+Z` peut ne pas rendre un texte supprimé si une IA en a posé un neuf sous son nom exact.** Seulement
   une IA branchée sur l'ordinateur d'un des participants, et qui choisit elle-même ce nom.
   *En attendant* : la Time Machine (`Ctrl+H`) montre encore l'ancien, et `Ctrl+C` l'y copie.
-- **Un appareil resté sur une version d'avant peut encore effacer un mot.** Dans un canevas partagé, s'il glisse une case d'un
+- **Un appareil resté sur une version d'avant peut encore effacer un mot.** Dans un document partagé, s'il glisse une case d'un
   storyboard pendant que vous y écrivez, votre mot se perd, chez les deux. Et ce qu'on y écrit dans un texte supprimé au même
   moment par un autre ne revient pas. Ces mots restent dans la Time Machine (`Ctrl+H`) de qui les a tapés.
   *En attendant* : mettez à jour tous les appareils du partage.
@@ -65,14 +65,14 @@ Chacun s'explique plus bas, avec le reste.
   reçoit votre fichier `.glucose` peut donc relire ce que vous aviez effacé.
   *En attendant* : donnez une image (`Ctrl+E`, un nom en `.png`), ou copiez ce que vous voulez donner dans un document neuf
   (`Ctrl+N`).
-- **Le nom de vos domaines part chez ceux avec qui vous partagez un canevas.** Même celui d'un domaine créé derrière
+- **Le nom de vos domaines part chez ceux avec qui vous partagez un document.** Même celui d'un domaine créé derrière
   votre rideau personnel, le côté d'une membrane que vous seul voyez. Et un domaine que deux de vos documents ont en
   commun, renommé dans l'un, prend ce nom dans l'autre, partagé ou non. Vos textes, eux, restent derrière le rideau.
   *En attendant* : pas de nom privé pour un domaine.
 - **Un rideau que vous avez ouvert aux autres, puis repris, a pu être gardé.** Qui l'a vu le garde dans son passé, et qui
-  rejoint le canevas plus tard, avec les mêmes codes, peut techniquement le relire.
+  rejoint le partage plus tard, avec les mêmes codes, peut techniquement le relire.
   *En attendant* : n'ouvrez que ce que vous voulez vraiment donner. Pour les prochains venus, `Changer les codes`, dans
-  Collaborer, repart sans lui, dans une salle neuve. Si vous n'administrez pas ce canevas, l'ancienne reste ouverte à ses codes :
+  Collaborer, repart sans lui, dans une salle neuve. Si vous n'administrez pas ce partage, l'ancienne reste ouverte à ses codes :
   qui les a peut encore l'y relire.
 - **Quelqu'un qui a le code « écrire » et un Glucose modifié peut écrire dans votre rideau ouvert.** Ce que Glucose
   envoie n'est pas signé. Un rideau que vous n'avez jamais ouvert, lui, n'est pas parti.
@@ -81,9 +81,9 @@ Chacun s'explique plus bas, avec le reste.
   copié. Collée dans une autre application, rien ne la montre, mais certaines la gardent, et la donnent avec leur document.
   *En attendant* : hors de Glucose, donnez un export (`Ctrl+E`) : il ne porte que ce que le cadre montre.
 - **Une flèche copiée seule garde la phrase qu'elle visait.** Celle choisie par « Éditer le texte lié » : la copie ne
-  la montre plus, mais la porte encore. Collée dans un canevas partagé, elle l'emmène chez les autres.
+  la montre plus, mais la porte encore. Collée dans un document partagé, elle l'emmène chez les autres.
   *En attendant* : retracez la flèche au lieu de la copier.
-- **Un dossier du disque, ou une vidéo gardée à côté, dit aux autres où il est chez vous.** Posé dans un canevas partagé,
+- **Un dossier du disque, ou une vidéo gardée à côté, dit aux autres où il est chez vous.** Posé dans un document partagé,
   son chemin complet part avec lui, et il contient souvent votre nom de session.
   *En attendant* : avant de partager, clic droit sur le dossier, « Garder ses photos dans le document » ; pour une
   vidéo, choisissez de la mettre dans le document.
@@ -98,9 +98,9 @@ Chacun s'explique plus bas, avec le reste.
   toucher dans cette membrane peut retirer, ailleurs, le nœud à l'autre bout. C'est voulu : une flèche ne pointe jamais dans le vide.
   *En attendant* : `Ctrl+Z` rend les deux.
 - **Un document écrit par une version récente ne s'ouvre pas dans une plus ancienne.** Glucose le dit, et ne touche pas
-  au fichier.
+  au fichier. Un seul texte dont vous avez choisi le contour suffit pour les versions d'avant la 55.
   *En attendant* : mettez à jour tous vos appareils ensemble.
-- **Revenir dans un canevas partagé fige l'image un moment.** Un instant d'habitude ; plus de dix secondes sur un appareil lent,
+- **Revenir dans un document partagé fige l'image un moment.** Un instant d'habitude ; plus de dix secondes sur un appareil lent,
   après un mois très chargé. Glucose le dit. Fermé pendant ce temps, il ne perd rien : il recommence à l'ouverture suivante.
   *En attendant* : laissez-le finir.
 - **Une très grande photo peut s'afficher moins nette.** Quand la mémoire de l'appareil ne la tient pas en entier, Glucose la
@@ -113,33 +113,33 @@ Chacun s'explique plus bas, avec le reste.
 - **Sans carte graphique, zoomer dans un millier de grandes photos avance par à-coups.** Pendant qu'elles se préparent, une
   image peut prendre 30 à 180 millisecondes.
   *En attendant* : répartissez-les sur plusieurs onglets. Avec cent photos, la plus lente prend 17 millisecondes.
-- **Dans un canevas partagé, une photo peut rester grise.** Le serveur ne garde pas les photos : elle vient quand
+- **Dans un document partagé, une photo peut rester grise.** Le serveur ne garde pas les photos : elle vient quand
   quelqu'un qui l'a est connecté.
-  *En attendant* : demandez à qui l'a posée d'ouvrir le canevas.
-- **Qui rejoint un canevas partagé en voit le passé à la mauvaise heure.** Sa Time Machine montre ce qui s'est fait depuis
+  *En attendant* : demandez à qui l'a posée d'ouvrir le document.
+- **Qui rejoint un document partagé en voit le passé à la mauvaise heure.** Sa Time Machine montre ce qui s'est fait depuis
   le partage, mais tout y porte l'heure de son arrivée.
   *En attendant* : pour savoir quand une chose s'est faite, demandez à quelqu'un qui était là.
 - **Dans un document reçu en fichier, le travail de qui l'a envoyé passe pour le vôtre.** Le fichier ne dit pas à qui il
   était. Si vous le partagez ensuite avec cette personne, la Time Machine ne compte pas ce qu'elle avait fait avant de
-  l'envoyer quand elle dit ce que « Restaurer » retirerait aux autres. Ce qu'elle fait dans le canevas partagé, si.
-  *En attendant* : pour travailler à plusieurs, donnez le code du canevas plutôt que le fichier.
-- **Une image posée pendant qu'un autre glisse des cases peut finir dans la case d'à côté.** Dans un canevas partagé, sur le
+  l'envoyer quand elle dit ce que « Restaurer » retirerait aux autres. Ce qu'elle fait dans le document partagé, si.
+  *En attendant* : pour travailler à plusieurs, donnez le code du partage plutôt que le fichier.
+- **Une image posée pendant qu'un autre glisse des cases peut finir dans la case d'à côté.** Dans un document partagé, sur le
   même storyboard ; elle n'est pas perdue.
   *En attendant* : remettez-la dans la sienne.
 - **Un rideau personnel qui avait perdu sa membrane peut rester un onglet.** Si vous avez changé de nom dans le partage depuis,
   il ne la retrouve pas à l'ouverture. Vous seul le voyez, et tout ce que vous y avez écrit y est.
   *En attendant* : rangez-le dans un dossier, il s'ouvrira de là.
-- **Deux personnes qui changent la liste des champs d'un storyboard au même moment : une seule liste reste.** Dans un canevas
+- **Deux personnes qui changent la liste des champs d'un storyboard au même moment : une seule liste reste.** Dans un document
   partagé. Le champ ajouté par l'autre disparaît, et ce qu'elle y a écrit passe sous le vôtre. Un champ retiré pendant qu'on
   y écrit peut aussi décaler ou effacer le mot de cette case ; il reste dans la Time Machine (`Ctrl+H`) de qui l'a tapé.
   *En attendant* : décidez des champs avant d'écrire à plusieurs, et changez-les un à la fois.
 - **« Ranger » cliqué à deux au même moment peut encore éparpiller les blocs.** Il faut que l'un des deux ferme Glucose
   dans la seconde qui suit, ou qu'il ait une version plus ancienne.
   *En attendant* : `Ctrl+Z`, puis « Ranger » encore, chacun son tour.
-- **Une case glissée peut revenir à son ancien rang.** Dans un canevas partagé, quelqu'un supprime le storyboard au moment où vous
+- **Une case glissée peut revenir à son ancien rang.** Dans un document partagé, quelqu'un supprime le storyboard au moment où vous
   y glissez une case, puis annule. Tout revient, vos mots aussi, mais la case est à la place d'avant.
   *En attendant* : glissez-la de nouveau.
-- **Mis devant ou derrière sans réseau, un élément reprend sa place d'avant au retour.** Dans un canevas partagé
+- **Mis devant ou derrière sans réseau, un bloc reprend sa place d'avant au retour.** Dans un document partagé
   seulement ; son texte et sa position sont gardés.
   *En attendant* : refaites ce geste une fois relié.
 - **Un lecteur d'écran ne lit rien de Glucose.** Une personne aveugle ne peut pas s'en servir.
@@ -156,7 +156,7 @@ Chacun s'explique plus bas, avec le reste.
   *En attendant* : entrez dans une membrane, qui se montre alors seule, ou rangez une partie dans un dossier.
 - **Les barres et la minicarte peuvent couvrir ce que vous regardez.** Au téléphone, l'aperçu d'une page qu'on vient de
   poser ; à l'ordinateur, la ligne qu'on écrit tout en bas à droite.
-  *En attendant* : déplacez la vue.
+  *En attendant* : déplacez la vue. Dans l'interface neuve, la minicarte s'efface quand tout votre tableau tient à l'écran.
 - **Sous Windows, une carte NVIDIA peut rendre l'image floue ou trop colorée.** Son application prend Glucose pour un
   jeu, et lui applique ses filtres.
   *En attendant* : le [guide](GUIDE.md#image-floue-ou-aux-couleurs-poussées-windows-carte-nvidia) dit lesquels éteindre.
@@ -165,7 +165,10 @@ Chacun s'explique plus bas, avec le reste.
 
 - **La vitesse d'écriture dans un très long texte, sur un vrai téléphone.** Elle n'est mesurée que sur un téléphone
   imité.
-  *En attendant* : si elle vous gêne, coupez le texte en plusieurs cartes, et dites-le-nous.
+  *En attendant* : si elle vous gêne, coupez le texte en plusieurs blocs, et dites-le-nous.
+- **L'interface neuve, sur un vrai téléphone.** Elle est à l'essai, éteinte au départ. Nous ne l'avons touchée que sur un téléphone
+  imité : ni son clavier à lui, ni ses vraies photos, ni l'encoche. Et jamais sur une tablette, ni sur un écran tactile sous Windows.
+  *En attendant* : si elle vous gêne, le nom du document, puis « L'ancienne interface », la rend tout de suite.
 - **Glucose sur un Mac, à la main.** Des machines l'ont ouvert, y ont écrit et l'ont rouvert, sur macOS 15 et 26. Personne n'a
   encore fait les trois pas de la première ouverture, ni touché le pavé.
   *En attendant* : gardez une copie de vos documents importants, et dites-nous ce que vous voyez.

@@ -23,7 +23,7 @@ un texte d'accueil est posé au centre ; ensuite, Glucose rouvre **le dernier do
 vous travailliez, là où vous l'aviez laissé — même après un plantage.
 
 En haut, la **barre d'outils** ; juste en dessous, les **onglets** des tableaux. En bas à
-droite, la **minimap**.
+droite, la **minicarte**.
 
 Une règle vaut pour tout le logiciel : **ce qui modifie le document s'annule par `Ctrl+Z`**,
 un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
@@ -39,20 +39,19 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 | **Au pavé tactile** | glisser à deux doigts pour se déplacer, pincer pour zoomer |
 | **Passer en mode main** | `Espace` ou `H`. On y **reste** : `V` ou `Échap` pour en sortir |
 | **Voir ce qu'on a choisi, ou tout** | `F` : la vue vole jusqu'à cadrer la sélection — ou tout, si rien n'est choisi ; `Alt+F` : tout ce qui est posé |
-| **Chercher** | `Ctrl+F`, dans tout le document, sans majuscules ni accents ; `F3` et `Maj+F3` : le résultat suivant, le précédent |
 | **Poser un signet** | `Ctrl+1` à `Ctrl+9` : la vue actuelle est retenue dans ce signet |
 | **Revenir à un signet** | `1` à `9` : la vue y vole, à la bonne échelle |
-| **Retrouver un mot** | `Ctrl+F`, ou « Chercher… » au clic droit dans le vide : dans tous les tableaux du document, sans se soucier des majuscules ni des accents. Dessous, « À peu près » : ce qui sonne pareil, ou s'écrit à une lettre près, dans votre recherche ou dans la note. Cherchez « pharmacie », vous trouverez aussi « farmacie » ; « rendezvous », « rendez-vous ». Un mot de moins de quatre lettres ne se cherche que tel quel. À égalité, ce qu'une personne a écrit passe avant ce qu'une IA a écrit. Dans l'interface neuve, chaque trouvaille dit qui l'a écrite ; si c'est vous, sur un autre appareil, tenez-la du doigt, ou clic droit, et répondez « C'est moi » : ce nom se lira « Toi », sur cet appareil seulement |
+| **Retrouver un mot** | `Ctrl+F`, ou « Chercher… » au clic droit dans le vide : dans tous les tableaux du document, sans se soucier des majuscules ni des accents ; `F3` et `Maj+F3` : le résultat suivant, le précédent. Dessous, « À peu près » : ce qui sonne pareil, ou s'écrit à une lettre près, dans votre recherche ou dans la note. Cherchez « pharmacie », vous trouverez aussi « farmacie » ; « rendezvous », « rendez-vous ». Un mot de moins de quatre lettres ne se cherche que tel quel. À égalité, ce qu'une personne a écrit passe avant ce qu'une IA a écrit. Dans l'interface neuve, chaque trouvaille dit qui l'a écrite ; si c'est vous, sur un autre appareil, tenez-la du doigt, ou clic droit, et répondez « C'est moi » : ce nom se lira « Toi », sur cet appareil seulement |
 | **Revenir d'où la vue est partie** | `Alt+Z` ; `Alt+Maj+Z` repart dans l'autre sens |
-| **Voyager par la minimap** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
-| **Régler la minimap** | *Réglages → Minicarte…* : sa taille, et quand elle se montre : toujours, quand tout ne se voit pas, quand la vue bouge, ou jamais. Au téléphone, elle ne paraît d'abord que quand la vue bouge ; dans l'interface neuve, seulement si quelque chose est hors de l'écran |
+| **Voyager par la minicarte** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
+| **Régler la minicarte** | *Réglages → Minicarte…* : sa taille, et quand elle se montre : toujours, quand tout ne se voit pas, quand la vue bouge, ou jamais. Au téléphone, elle ne paraît d'abord que quand la vue bouge ; dans l'interface neuve, seulement si quelque chose est hors de l'écran |
 | **Des textes sans papier** | *Réglages → Essais…*, ou « Texte nu » dans la palette (`Ctrl+Maj+P`) : il ne reste que les mots, sans lueur derrière eux. Une couleur choisie colore les mots eux-mêmes, éclaircie s'il le faut pour rester lisible ; un lien et du code gardent la leur. Le papier revient le temps d'écrire, et reste sous un texte posé sur une photo. Le même geste le remet partout |
-| **Changer le contour d'un texte** | choisissez-le : après les couleurs, « Contour » montre quatre formes (dans l'interface neuve, sous « Couleur » au téléphone, au bout des couleurs ailleurs). **Rond**, je dis ; **carré**, c'est un fait ; **pointillé**, je glisse une idée ; **nu**, rien autour des mots. Un contour choisi l'emporte sur le réglage « Texte nu » ; touchez-le encore pour ne plus rien choisir. À côté, « Halo » éteint ou rallume la lueur. Plusieurs textes choisis changent ensemble, et `Ctrl+Z` défait. Sans halo, la couleur choisie passe au trait ; nu, elle passe aux mots. Au clavier : « Contour » ou « Halo » dans la palette (`Ctrl+Maj+P`). **Les appareils restés avant la version 55 n'ouvrent plus un document qui porte un contour** ; dans un canevas partagé, Glucose vous le dit avant de poser le premier |
+| **Changer le contour d'un texte** | choisissez-le : après les couleurs, « Contour » montre quatre formes (dans l'interface neuve, sous « Couleur » au téléphone, au bout des couleurs ailleurs). **Rond**, je dis ; **carré**, c'est un fait ; **pointillé**, je glisse une idée ; **nu**, rien autour des mots. Un contour choisi l'emporte sur le réglage « Texte nu » ; touchez-le encore pour ne plus rien choisir. À côté, « Halo » éteint ou rallume la lueur. Plusieurs textes choisis changent ensemble, et `Ctrl+Z` défait. Sans halo, la couleur choisie passe au trait ; nu, elle passe aux mots. Au clavier : « Contour » ou « Halo » dans la palette (`Ctrl+Maj+P`). **Les appareils restés avant la version 55 n'ouvrent plus un document qui porte un contour** ; dans un document partagé, Glucose vous le dit avant de poser le premier |
 | **L'interface neuve** *(à l'essai)* | *Réglages → Essais…*, ou « Interface neuve » dans la palette (`Ctrl+Maj+P`) : la barre s'en va, il reste six mots en bas, le nom du document et *Partager* en haut ; au téléphone, le tableau qu'on regarde se lit sous le nom, s'il y en a plusieurs. Le nom ouvre ce document, ses tableaux, les autres, la Time Machine et les réglages. Ce que portait l'ancienne barre se trouve par *Chercher*, en tapant son nom. Un outil se repose en le touchant une seconde fois ; ce qu'on a choisi a ses gestes et ses couleurs juste au-dessus des six mots, ou à leur place au téléphone. *L'ancienne interface*, au bas du menu du nom, la rend sans relancer |
 | **Des taches ou des blocs de couleur à l'écran** | *Réglages → Dessiner par OpenGL* essaie un autre chemin vers la même carte graphique, tout de suite (sous Windows, à la prochaine ouverture). C'est mieux : *Garder OpenGL*. L'écran est vide : fermez Glucose et rouvrez-le, il dessine de nouveau comme avant. Le bouton n'est là que si l'appareil a les deux |
 | **Changer de tableau** | cliquer un onglet ; `+` crée un nouveau tableau |
 | **Gérer les onglets** | double-clic pour renommer ; glisser pour ranger ; la croix supprime (`Ctrl+Z` le rend) ; clic droit : renommer, supprimer, nouveau tableau, **importer un document** dans un onglet neuf. Un fichier `.glucose` lâché sur la barre d'onglets s'y ajoute aussi |
-| **Importer un canevas d'Obsidian** | `Ctrl+O`, ou clic droit sur les onglets › importer un document, et choisir un `.canvas` : il entre dans un tableau neuf. S'il nomme des fichiers, Glucose demande le dossier où les lire, et n'ouvre rien ailleurs. Un nœud qui montre une section d'une note ne prend que cette section. Une flèche garde ses deux bouts ; Glucose choisit de quel côté elle s'attache. Ce qui n'a pas d'équivalent est compté et dit |
+| **Importer un canevas d'Obsidian** | `Ctrl+O`, ou clic droit sur les onglets › importer un document, et choisir un `.canvas` : il entre dans un tableau neuf. S'il nomme des fichiers, Glucose demande le dossier où les lire, et n'ouvre rien ailleurs. Un bloc qui montre une section d'une note ne prend que cette section. Une flèche garde ses deux bouts ; Glucose choisit de quel côté elle s'attache. Ce qui n'a pas d'équivalent est compté et dit |
 | **Importer un dessin d'Excalidraw** | par le même chemin, en choisissant un `.excalidraw`. Une boîte et son texte deviennent un post-it de sa couleur ; une zone ou un cadre, une membrane ; les flèches restent tenues à leurs deux bouts ; les images du fichier entrent avec leur cadrage. Ce qui est tracé à la main, ou une forme sans texte, devient une image. Rien d'autre que le fichier ne se lit |
 | **Un domaine en double à l'import** | un document importé peut porter un domaine du même nom qu'un des tiens. Né du même domaine, il le rejoint ; né ailleurs, Glucose demande si c'est le même sujet, et rien n'entre avant ta réponse. « Non » te fait préciser le mot |
 
@@ -127,25 +126,25 @@ Déposer autre chose qu'une image marche aussi :
 | Pour… | Faites… |
 |---|---|
 | **Sélectionner** | un clic |
-| **Ajouter à la sélection** | `Maj` + clic ; `Maj` tenu puis glisser : un rectangle qui ajoute, même parti d'un nœud |
-| **Retirer de la sélection** | `Ctrl` + clic ; `Ctrl` tenu puis glisser : un rectangle qui retire, même parti d'un nœud. Sur un lien, `Ctrl` + clic l'ouvre ; sur une flèche, il la suit ; déjà choisie, il la retire |
+| **Ajouter à la sélection** | `Maj` + clic ; `Maj` tenu puis glisser : un rectangle qui ajoute, même parti d'un bloc |
+| **Retirer de la sélection** | `Ctrl` + clic ; `Ctrl` tenu puis glisser : un rectangle qui retire, même parti d'un bloc. Sur un lien, `Ctrl` + clic l'ouvre ; sur une flèche, il la suit ; déjà choisie, il la retire |
 | **Sélectionner une zone** | glisser dans le vide : un rectangle se dessine |
 | **Tout sélectionner** | `Ctrl+A` |
 | **Voir à quoi un texte est relié** | le choisir : les textes que des flèches lui relient, de proche en proche, s'éclairent avec lui. Rien ne s'allume s'il est seul, ou si plusieurs éléments sont choisis |
-| **Choisir tout ce qui est relié** | clic droit sur un nœud ou une flèche, ou la palette (`Ctrl+Maj+P`) : tout ce que les flèches relient, de proche en proche. Absent si rien n'est relié |
+| **Choisir tout ce qui est relié** | clic droit sur un bloc ou une flèche, ou la palette (`Ctrl+Maj+P`) : tout ce que les flèches relient, de proche en proche. Absent si rien n'est relié |
 | **Atteindre l'élément du dessous** | recliquer au même endroit : chaque clic descend d'un cran dans la pile |
-| **Déplacer** | glisser. L'aimant aligne sur les bords et les centres des voisins, avec des guides. **`Maj` pressé en route** : sur un seul axe, celui où la main va le plus. Sortir de la fenêtre — ou presser `Ctrl` en route — emporte les nœuds vers un autre logiciel |
+| **Déplacer** | glisser. L'aimant aligne sur les bords et les centres des voisins, avec des guides. **`Maj` pressé en route** : sur un seul axe, celui où la main va le plus. Sortir de la fenêtre — ou presser `Ctrl` en route — emporte les blocs vers un autre logiciel |
 | **Déplacer au clavier** | les flèches `← ↑ → ↓` ; avec `Maj`, dix fois plus loin |
 | **Aligner** | `Ctrl` + une flèche : chaque élément choisi vient sur le bord le plus avancé de la sélection, de ce côté ; une membrane emporte son contenu |
 | **Distribuer** | `Ctrl+Maj+→` : côte à côte en ligne, dans l'ordre où ils se tiennent ; `Ctrl+Maj+↓` : en colonne. L'écart est celui du tiroir Trier |
 | **Ranger** | le bouton de la barre, ou le clic droit : chaque discussion (des textes de deux mains reliés par des réponses) devient une colonne, ses flèches vers le bas ; le reste se resserre en gardant qui est à gauche et qui est au-dessus ; plus rien ne se recouvre. Une membrane choisie, elle seule ; rien de choisi, tout le tableau. Ce qui est déjà rangé, un schéma, des notes seules et une photo verrouillée ne bougent pas ; un fil qui en tient une se range autour d'elle, et s'il ne peut pas, le message le dit. Aucun texte ne change, et `Ctrl+Z` rend tout. Ce qu'on regarde reste au même endroit de l'écran, le reste glisse autour. Le message porte un bouton « Revenir », jusqu'à ce qu'on écrive ou déplace quelque chose ; ensuite, « Défaire le rangement », au clic droit. Les deux marchent même si une IA a écrit entre-temps : ce que personne n'a déplacé depuis reprend sa place, le reste ne bouge pas |
 | **Empiler en éventail** | `Ctrl+Maj+←` : les images choisies se posent les unes sur les autres, chacune un peu décalée ; on voit combien il y en a, et un clic attrape celle du dessous. `Ctrl+Maj+→` les remet côte à côte |
-| **Arbre des membranes** | la palette (`Ctrl+Maj+P`, « Arbre des membranes ») ouvre une liste : les membranes et ce qu'elles contiennent, dans l'ordre de lecture ; un clic sur une ligne choisit le nœud et la vue le cadre |
+| **Arbre des membranes** | la palette (`Ctrl+Maj+P`, « Arbre des membranes ») ouvre une liste : les membranes et ce qu'elles contiennent, dans l'ordre de lecture ; un clic sur une ligne choisit le bloc et la vue le cadre |
 | **Image suivante, précédente** | `Page bas`, `Page haut` : l'image d'après, ou d'avant, dans l'ordre d'ajout, devient la sélection et la vue la cadre ; au bout, on repart de l'autre bout |
-| **Aller d'un nœud à l'autre** | `Tab`, `Maj+Tab` : le nœud suivant, ou le précédent, devient la sélection — de haut en bas, puis de gauche à droite, ce qu'une membrane contient juste après elle (l'ordre de l'Arbre des membranes). La vue ne bouge que s'il n'est pas à l'écran, ou s'il y est trop petit. Rien de sélectionné, on part de ce que l'écran montre. Touche tenue, on avance |
+| **Aller d'un bloc à l'autre** | `Tab`, `Maj+Tab` : le bloc suivant, ou le précédent, devient la sélection — de haut en bas, puis de gauche à droite, ce qu'une membrane contient juste après elle (l'ordre de l'Arbre des membranes). La vue ne bouge que s'il n'est pas à l'écran, ou s'il y est trop petit. Rien de sélectionné, on part de ce que l'écran montre. Touche tenue, on avance |
 | **Ouvrir l'emplacement** | Palette (`Ctrl+Maj+P`) : « Ouvrir l'emplacement du document » ouvre le dossier du fichier, dans l'explorateur ; pas pour un brouillon |
 | **Normaliser** | dans la palette : « Normaliser la hauteur », « la largeur », « la taille » (le plus grand côté), « l'aire », « l'échelle » (autant de pixels de l'original par unité) — les images choisies prennent la même mesure, leur moyenne ; chacune garde sa forme et son centre |
-| **Redimensionner** | tirer l'une des huit poignées. Les coins d'une image gardent ses proportions, `Maj` les libère. `Ctrl` tenu, le côté d'en face suit en miroir : le nœud grandit depuis son centre (un groupe aussi). `Échap` pendant le geste rend la taille de départ |
+| **Redimensionner** | tirer l'une des huit poignées. Les coins d'une image gardent ses proportions, `Maj` les libère. `Ctrl` tenu, le côté d'en face suit en miroir : le bloc grandit depuis son centre (un groupe aussi). `Échap` pendant le geste rend la taille de départ |
 | **Dupliquer** | `Ctrl+D` |
 | **Grouper** | `Ctrl+G` : une membrane neuve entoure ce qui est choisi |
 | **Dater** | `Maj+T` : une date, une période ou une ère. `Maj+R` ouvre la **frise chronologique**, en bas de l'écran : ce qui est daté hors de la fenêtre qu'on y règle s'estompe |
@@ -159,7 +158,7 @@ Déposer autre chose qu'une image marche aussi :
 sélection : copier, couper, dupliquer, la cadrer, la dater, y répondre, montrer ses liens, la grouper
 dans une membrane, la passer devant ou derrière, la supprimer ; sur une image, aussi la verrouiller,
 retirer ses bordures, la retourner, la griser, la détourer. Dans le vide : écrire ici, relier deux
-nœuds, entourer des nœuds, puis coller, tout sélectionner. Une entrée qui ne ferait rien ne se montre
+blocs, entourer des blocs, puis coller, tout sélectionner. Une entrée qui ne ferait rien ne se montre
 pas. `Échap` ou un clic ailleurs le referme.
 
 **La barre d'action.** Quand quelque chose est sélectionné, une barre apparaît en bas de
@@ -242,8 +241,8 @@ Les formules sont rendues par Glucose lui-même, sans navigateur : elles restent
 n'importe quel zoom. Pour une formule **seule sur sa ligne** : pendant la saisie, ses
 délimiteurs sont **verts** si elle est juste, **rouges** sinon, et un aperçu s'affiche à côté
 de la carte. Fausse, seule ou dans une phrase, elle montre sa source en rouge. Au double-clic, une formule dans une
-phrase se sélectionne d'un bloc. Plus large que son nœud, elle rapetisse pour y
-tenir ; élargir le nœud la regrandit.
+phrase se sélectionne d'un bloc. Plus large que son bloc, elle rapetisse pour y
+tenir ; élargir le bloc la regrandit.
 
 Seuls les liens `http://`, `https://` et `mailto:` s'ouvrent, dans votre navigateur ou votre logiciel de
 courriel. Toute autre adresse est refusée, et Glucose le dit : un document ne peut pas lancer un programme.
@@ -255,7 +254,7 @@ courriel. Toute autre adresse est refusée, et Glucose le dit : un document ne p
 | Pour… | Faites… |
 |---|---|
 | **Tracer une flèche** | `A`, puis glisser d'un élément à un autre : les deux bouts s'y accrochent |
-| **Continuer une idée** | un nœud choisi montre un « + » à ses côtés libres : tirez-le sur un nœud, il le relie, et le premier reste choisi pour en relier un autre ; tirez-le dans le vide, un texte relié y naît (tout près d'un nœud, il s'y relie) ; un simple clic le pose juste à côté. Entouré de près, il garde celui du côté le plus dégagé, par-dessus son voisin |
+| **Continuer une idée** | un bloc choisi montre un « + » à ses côtés libres : tirez-le sur un bloc, il le relie, et le premier reste choisi pour en relier un autre ; tirez-le dans le vide, un texte relié y naît (tout près d'un bloc, il s'y relie) ; un simple clic le pose juste à côté. Entouré de près, il garde celui du côté le plus dégagé, par-dessus son voisin |
 | **Écrire sur une flèche** | double-clic dessus |
 | **Couder une flèche** | sélectionnez-la, puis tirez le losange au milieu d'un tronçon |
 | **Retirer un coude** | double-clic sur le coude |
@@ -263,9 +262,9 @@ courriel. Toute autre adresse est refusée, et Glucose le dit : un document ne p
 | **Retirer ce sens** | `0` |
 | **Régler une flèche** | sélectionnez-la : une barre d'options apparaît. `Droite` ou `Courbe`, `Double sens`, l'épaisseur, et les six relations par leur sigle |
 | **Faire partir une flèche d'une phrase** | dans la barre d'options, `Éditer le texte lié` : choisissez le passage exact dans le texte de départ, puis dans celui d'arrivée. Au survol de la flèche, ce passage s'éclaire |
-| **Répondre à un nœud** | au clic droit, *Répondre* : un texte naît près de lui, déjà relié |
+| **Répondre à un bloc** | au clic droit, *Répondre* : un texte naît près de lui, déjà relié |
 | **Voir ce qu'on vous a répondu** | « 2 réponses », sous la barre à gauche (dans l'interface neuve, à côté du nom du document) : un clic mène à la première, un autre à la suivante. Un point bleu marque ce que quelqu'un d'autre, ou une IA, a posé et que vous n'avez pas encore eu sous les yeux. Rien de cela ne sort de votre appareil |
-| **Montrer ses liens** | `B`, sur un nœud choisi : tout ce qui lui est relié vient près de lui. Un clic sur l'un y mène, `Alt+Z` ramène, `Échap` referme |
+| **Montrer ses liens** | `B`, sur un bloc choisi : tout ce qui lui est relié vient près de lui. Un clic sur l'un y mène, `Alt+Z` ramène, `Échap` referme |
 
 Une flèche sans coude **contourne** d'elle-même ce qu'elle traverserait, par le plus court chemin.
 Glisser un coin de ce détour le transforme en coude.
@@ -306,7 +305,7 @@ décide de qui le voit : vous seul, ou tout le monde. Même ouvert, **vous seul 
 l'appareil où vous l'avez ouvert. Il ne s'ouvre que relié au partage. Le reprendre aussi : `Ctrl+Z` juste
 après l'avoir ouvert, ou le globe. Le temps que le partage réponde, les autres le voient encore et vous ne pouvez pas
 y écrire. Repris, il ne se rouvre que par le globe, jamais par `Ctrl+Z`.
-Ouvert, il ne contient que des nœuds : ni dossier, ni autre rideau. Sortez-les avant de l'ouvrir.
+Ouvert, il ne contient que des blocs : ni dossier, ni autre rideau. Sortez-les avant de l'ouvrir.
 Ce que les autres en avaient reçu, ils ont pu le garder. Une copie du document, partagée ailleurs, n'emmène
 aucun rideau ouvert : ni les vôtres, ni ceux d'un autre, et Glucose le dit.
 
@@ -340,7 +339,7 @@ leur poignée `⠿⠿` ; les tirer hors de l'écran les ferme.
 | **Trier** | range les images choisies (ou tout le tableau) d'un geste, annulable. Tris : ordre actuel, couleur, grand vers petit, petit vers grand, portrait, paysage, sombre vers clair, clair vers sombre, **nom** (celui du fichier, « photo 2 » avant « photo 10 » ; une image collée n'en a pas : à la fin), **ordre d'ajout** (la plus ancienne d'abord), **chemin** (un dossier après l'autre) et **hasard** (chaque « Appliquer » rebrasse). Dispositions : rangées compactes, colonnes façon Pinterest, grille alignée, même hauteur, par planche d'images. Le bloc rangé ne recouvre rien : s'il le ferait, il glisse à la place libre la plus proche, et des images d'une membrane y restent |
 | **Timer** | un minuteur Pomodoro : 25, 15 ou 5 minutes |
 | **Storyboard** | pose une grille de cases numérotées, au format choisi (16:9, 4:3, Scope, carré, vertical). Une image lâchée dans une case s'y cadre ; chaque case porte sa description et ses champs. On le **lit** comme un film, et on l'**exporte** en planches : un PDF, ou une image PNG par planche |
-| **Time Machine** | `Ctrl+H`, ou son bouton. L'histoire du document, geste par geste : glissez sur la réglette ou cliquez un point pour **voir** le passé (l'écran se borde d'ambre, rien n'est modifié) ; un clic y choisit un nœud, `Ctrl+C` le copie, pour reprendre un texte effacé sans rien restaurer ; `Restaurer` y revient, et `Ctrl+Z` défait cette restauration. Un nœud choisi, l'onglet `CECI · 12` ne laisse sur la réglette que ses gestes à lui ; `←` et `→` vont de l'un à l'autre. `Restaurer seulement ceci` lui rend son contenu d'alors, à sa place d'aujourd'hui, sans toucher au reste ; effacé, il revient où il était, et en copie dans un document partagé. La ligne dessous le dit avant le clic, et prévient si un texte écrit dans un rideau personnel sera lu de tous. `Tout le document` rend la page entière. Les **jalons** portent leur date ; `+ Marquer un jalon` en nomme un. Le dernier `Ctrl+S` garde sa ligne ; ceux d'avant tiennent en une seule, qu'un clic déplie. `Échap` revient au présent |
+| **Time Machine** | `Ctrl+H`, ou son bouton. L'histoire du document, geste par geste : glissez sur la réglette ou cliquez un point pour **voir** le passé (l'écran se borde d'ambre, rien n'est modifié) ; un clic y choisit un bloc, `Ctrl+C` le copie, pour reprendre un texte effacé sans rien restaurer ; `Restaurer` y revient, et `Ctrl+Z` défait cette restauration. Un bloc choisi, l'onglet `CECI · 12` ne laisse sur la réglette que ses gestes à lui ; `←` et `→` vont de l'un à l'autre. `Restaurer seulement ceci` lui rend son contenu d'alors, à sa place d'aujourd'hui, sans toucher au reste ; effacé, il revient où il était, et en copie dans un document partagé. La ligne dessous le dit avant le clic, et prévient si un texte écrit dans un rideau personnel sera lu de tous. `Tout le document` rend la page entière. Les **jalons** portent leur date ; `+ Marquer un jalon` en nomme un. Le dernier `Ctrl+S` garde sa ligne ; ceux d'avant tiennent en une seule, qu'un clic déplie. `Échap` revient au présent |
 | **Domaines** | crée des domaines (des thèmes), les renomme, change leur couleur et leur sigle, les supprime après confirmation. On les assigne à la sélection avec un poids, de 20 % à 100 %, et chaque élément affiche une jauge par domaine |
 
 ---

@@ -148,7 +148,7 @@ Les **largeurs** disent, pour chaque membrane, la part de l'écran que prennent 
 entrée les dit toutes, la dernière vaut. Sans elle, c'est la part que dit la fiche du premier rideau. Un auteur déclaré deux
 fois est tel que sa dernière entrée le dit.
 
-L'**arrivée** dit quand on a rejoint le canevas partagé d'un autre ; la première vaut. Un geste daté de cet instant ou d'avant
+L'**arrivée** dit quand on a rejoint le document partagé d'un autre ; la première vaut. Un geste daté de cet instant ou d'avant
 s'est fait avant qu'on arrive : son heure est celle où il a été reçu, pas celle où il s'est fait.
 
 Le **rang du geste** d'une note ou d'un retrait compte les seuls gestes (nature 2), à partir de zéro. Il les compte tous depuis le début
@@ -272,7 +272,7 @@ suivent dans l'ordre de leurs octets, chacun une fois ; autrement, c'est une err
 * Ne comptent pas comme un changement : la hauteur d'un texte, le bout d'une flèche accroché à un nœud, les rideaux d'une membrane.
 * **Pour y écrire un champ à vous**, mettez devant son nom une adresse qui vous appartient (`exemple.org/traduction`) : un nom sans
   barre est à Glucose. Un champ qui nomme un autre nœud tient à tout. N'y mettez rien que vous ne diriez pas à tous ceux
-  d'un canevas partagé : il part chez eux.
+  d'un document partagé : il part chez eux.
 * **Pour qu'un champ survive chez qui ne le connaît pas, demandez-vous qui le pleurerait.** Une version qui ne le connaît pas ne sait
   que le garder ou le retirer.
   * Il se recalcule (une capture, une mesure) : 1 ou 2, selon ce qu'il décrit. Il partira souvent, et vous le referez.
@@ -393,7 +393,7 @@ tableau que son modèle.
 
 ## Ce qui n'est pas dans ce fichier
 
-Le texte en cours de frappe, les réglages, les codes d'un canevas partagé et les accès donnés aux IA vivent dans le
+Le texte en cours de frappe, les réglages, les codes d'un document partagé et les accès donnés aux IA vivent dans le
 dossier de Glucose. Le fichier porte en revanche **son histoire** : un texte effacé s'y trouve encore. Pour donner
 un document sans son passé, exportez-le.
 
