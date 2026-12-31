@@ -40,7 +40,7 @@ fn lumiere_675_la_premiere_main_donne_sa_couleur() {
     let ia = Auteur::d_un_agent("proteo");
     let mots = ia.en_mots().expect("une IA a des mots");
     let quelqu_un = lumiere(Some(ecrit(&["humain"], &[])), None, 0.0);
-    let une_ia = lumiere(Some(ecrit(&[&mots], &[ia.clone()])), None, 0.0);
+    let une_ia = lumiere(Some(ecrit(&[&mots], std::slice::from_ref(&ia))), None, 0.0);
     assert!(quelqu_un[0] > quelqu_un[2] * 1.5, "chaude : {quelqu_un:?}");
     assert!(une_ia[2] > une_ia[0] * 1.5, "froide : {une_ia:?}");
     assert!(
@@ -65,7 +65,7 @@ fn lumiere_675_la_premiere_main_donne_sa_couleur() {
 fn lumiere_675_une_couleur_choisie_reste_et_un_texte_designe_tranche() {
     let ia = Auteur::d_un_agent("proteo");
     let mots = ia.en_mots().expect("une IA a des mots");
-    let elle = || Some(ecrit(&[&mots], &[ia.clone()]));
+    let elle = || Some(ecrit(&[&mots], std::slice::from_ref(&ia)));
     let rose = lumiere(elle(), Some("#f472b6"), 0.0);
     assert_eq!(rose, lumiere(None, Some("#f472b6"), 0.0));
     assert!(rose[0] > rose[1] * 2.0, "rose : {rose:?}");

@@ -23,6 +23,9 @@ use glucose_core::store::Store;
 use glucose_core::types::Annotation;
 use tiny_skia::PixmapMut;
 
+/// Ce qu'on repeint de l'écran : gauche, haut, largeur, hauteur.
+type Zone = (f32, f32, f32, f32);
+
 /// Ce qu'une lumière occupe pour la carte graphique, en quatuors.
 pub(crate) const VECTEURS: usize = 18;
 
@@ -204,7 +207,7 @@ pub(super) fn poser(
     pixmap: &mut PixmapMut,
     overlay: &SceneOverlay<'_>,
     ce_qui_se_montre: (&Store, PaintKit<'_>),
-    (pass, zone, sous): (ViewPass<'_>, Option<(f32, f32, f32, f32)>, bool),
+    (pass, zone, sous): (ViewPass<'_>, Option<Zone>, bool),
 ) {
     let mut lumieres = lumieres(overlay, ce_qui_se_montre, (pass, overlay.editing));
     lumieres.retain(|l| l.sous_les_photos() == sous);
