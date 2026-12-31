@@ -151,6 +151,9 @@ impl GlucoseApp {
             (MenuAction::SupprimerOnglet, Some(id)) => self.fermer_l_onglet(id),
             (MenuAction::AllerALOnglet(rang), _) => self.aller_a_l_onglet(rang),
             (MenuAction::RetirerLeCoude, _) => self.retirer_le_coude_vise(),
+            (MenuAction::Outils, _) => self.ouvrir_tous_les_outils(),
+            (MenuAction::Bouton(rang), _) => self.faire_le_bouton(rang),
+            (MenuAction::MiseAJour, _) => self.toucher_la_ligne_de_mise_a_jour(),
             _ => {}
         }
         self.sonder();
@@ -375,7 +378,7 @@ pub(super) fn screen_size(screen: ScreenFrame) -> ScreenSize {
 /// **Ce clic de la bande se fait-il pendant qu'on regarde le passé ?** (🐞 31, fiche 399) Ouvrir
 /// un panneau, changer d'onglet, voler vers un mur : oui ; ce qui changerait le document : non.
 /// Sans joker : une action ajoutée choisit son camp pour compiler.
-fn se_fait_dans_le_passe(action: &UiAction) -> bool {
+pub(super) fn se_fait_dans_le_passe(action: &UiAction) -> bool {
     use UiAction as A;
     match action {
         A::Organize | A::ToggleTimer | A::ToggleTimeMachine | A::ToggleStoryboard => true,

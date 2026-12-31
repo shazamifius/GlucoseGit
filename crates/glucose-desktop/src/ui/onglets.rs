@@ -10,6 +10,7 @@
 //! ([`super::handle_ui_click`]) lisent la même liste.
 
 use super::ligne_de_mise_a_jour::Place;
+use super::neuve::coins;
 use super::{UiState, TABS_HEIGHT};
 use crate::interactions::text_entry::TextEntry;
 use crate::typography::{Face, Typography};
@@ -50,6 +51,12 @@ pub enum MenuDesOnglets {
     /// La liste de tous les onglets, ouverte par « … N » : ceux que la rangée n'a pas la
     /// place de montrer s'y atteignent.
     Liste,
+    /// Le menu du nom du document (fiche 708), avec le tableau ouvert.
+    Document(String),
+    /// Le panneau de ses tableaux, avec celui qui est ouvert.
+    Tableaux(String),
+    /// Les boutons de l'ancienne barre, ouverts de ce menu.
+    Outils,
     /// Le menu d'un champ qu'on tient au doigt : « Coller » (🐞 445).
     Champ,
 }
@@ -58,8 +65,8 @@ impl MenuDesOnglets {
     /// L'onglet sur lequel le menu s'est ouvert, s'il y en a un.
     pub fn onglet(&self) -> Option<&str> {
         match self {
-            Self::Sur(id) => Some(id),
-            Self::Liste | Self::Champ => None,
+            Self::Sur(id) | Self::Document(id) | Self::Tableaux(id) => Some(id),
+            Self::Liste | Self::Champ | Self::Outils => None,
         }
     }
 }
@@ -125,13 +132,20 @@ pub fn layout_tabs(
 ) -> Vec<TabButtonLayout> {
     let s = ui.scale();
     let onglets = mesurer(store, ui, typo);
-    let fin = choisir_le_bout(&onglets, ui, typo, largeur).debut(largeur);
+    if !se_montrent(ui, onglets.len()) {
+        return Vec::new();
+    }
+    let fin = coins::fin(ui, typo, largeur);
+    let fin = choisir_le_bout(&onglets, ui, typo, fin).debut(fin);
     let retraits = retraits(&onglets, ui, typo, fin);
     let mut rangee = Rangee {
         s,
         y: ui.topbar_height(),
-        hauteur: TABS_HEIGHT * s,
-        x: DEBUT * s,
+        hauteur: match ui.neuve_etroite() {
+            true => super::neuve::HAUT_ETROIT * s,
+            false => TABS_HEIGHT * s,
+        },
+        x: DEBUT * s + apres_le_nom(ui, typo),
         boutons: Vec::new(),
     };
     for (o, retire) in onglets.iter().zip(&retraits) {
@@ -146,6 +160,20 @@ pub fn layout_tabs(
     }
     rangee.bouton(Bouton::Plus, "+".into(), PLUS * s);
     rangee.boutons
+}
+
+/// **Les onglets se montrent-ils ?** Toujours, sauf dans l'interface neuve : un seul tableau n'a pas besoin d'onglet, et une
+/// bande étroite n'en a pas la place — le menu du nom les porte. Le nom qu'on tape, lui, se voit toujours.
+fn se_montrent(ui: &UiState, combien: usize) -> bool {
+    match &ui.neuve {
+        Some(n) => ui.onglets.renomme.is_some() || combien > 1 && !n.etroite,
+        None => true,
+    }
+}
+
+/// Ce que le nom du document prend avant eux, dans l'interface neuve : ils commencent à son trait.
+fn apres_le_nom(ui: &UiState, typo: &Typography) -> f32 {
+    coins::placer(ui, typo, 0.0).map_or(0.0, |c| (c.debut - DEBUT * ui.scale()).max(0.0))
 }
 
 /// Ce qu'on retire au pas de chaque onglet, ou rien s'il se cache, quand la rangée s'arrête
@@ -164,7 +192,7 @@ fn retraits(onglets: &[Mesure], ui: &UiState, typo: &Typography, fin: f32) -> Ve
         .collect();
     // « … N » prend au plus la place de « … » suivi du nombre de tous les onglets.
     let reserve = largeur_des_caches(onglets.len(), typo, s) + ESPACE * s;
-    let place = fin - (DEBUT + PLUS) * s;
+    let place = fin - (DEBUT + PLUS) * s - apres_le_nom(ui, typo);
     montres(&pas, place, reserve)
 }
 
@@ -199,7 +227,8 @@ impl Bout {
 /// **Ce qui se pose au bout de la rangée**, dans une fenêtre large de `largeur`. Le témoin choisit sa forme d'abord : il dit
 /// où en est son travail ; la ligne prend ce qui reste, sans rien coûter aux onglets (🐞 490).
 pub fn bout(store: &Store, ui: &UiState, typo: &Typography, largeur: f32) -> Bout {
-    choisir_le_bout(&mesurer(store, ui, typo), ui, typo, largeur)
+    let fin = coins::fin(ui, typo, largeur);
+    choisir_le_bout(&mesurer(store, ui, typo), ui, typo, fin)
 }
 
 fn choisir_le_bout(onglets: &[Mesure], ui: &UiState, typo: &Typography, largeur: f32) -> Bout {
@@ -229,6 +258,9 @@ fn choisir_le_temoin(
         mot,
     };
     let (entier, court) = (poser(long), poser(court));
+    if ui.neuve_etroite() {
+        return Some(court);
+    }
     let coute = retraits(onglets, ui, typo, entier.bord) != retraits(onglets, ui, typo, court.bord);
     Some(if coute { court } else { entier })
 }

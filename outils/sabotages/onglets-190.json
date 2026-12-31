@@ -16,8 +16,8 @@
   {
     "nom": "🐞 190 — la rangée passe sous le témoin",
     "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
-    "avant": ".debut(largeur);\n    let retraits",
-    "apres": ".debut(largeur).max(largeur);\n    let retraits",
+    "avant": ".debut(fin);\n    let retraits",
+    "apres": ".debut(fin).max(largeur);\n    let retraits",
     "cmd": [
       "cargo",
       "test",

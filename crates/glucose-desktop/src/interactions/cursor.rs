@@ -49,6 +49,9 @@ impl GlucoseApp {
             CursorIcon::EwResize
         } else if self.is_dragging_item {
             CursorIcon::Move
+        } else if self.la_neuve_est_sous(self.mouse_pos) {
+            // L'outil en main ne vise rien sur ses mots (fiche 708).
+            CursorIcon::Default
         } else if let Some(handle) = self.hovered_handle() {
             cursor_for(handle)
         } else if self.echanges.un_collage_tarde() {

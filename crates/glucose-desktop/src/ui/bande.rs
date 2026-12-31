@@ -29,15 +29,18 @@
 
 mod rangee;
 
+use super::neuve::coins::Coin;
 use super::{
     layout_tabs, layout_topbar, ActiveTool, TabButtonLayout, TopbarButtonDef, TopbarLayout, UiState,
 };
 use crate::params::{Pointer, ScaledRect};
 use crate::renderer::scale::fill_crisp;
+use crate::renderer::scene::grid::{grid_params, phase};
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::report::Melange;
 use glucose_core::store::Store;
+use glucose_core::types::Viewport;
 use rangee::render_board_tabs;
 pub(crate) use rangee::{bord_du_mot, mots_du_temoin, phrase_du_temoin};
 use tiny_skia::{Color, Pixmap, PixmapMut, Rect};
@@ -70,6 +73,8 @@ pub struct BandeKey {
     cadre: (bool, bool),
     /// **Le thème** (THEME-2, fiche 221) : ses couleurs changées refont la bande d'elles-mêmes.
     theme: u64,
+    /// L'interface neuve (fiche 708) : le nom qu'elle écrit, s'il y est, si elle est étroite, et la grille qui passe dessous.
+    neuve: Option<(Option<String>, bool, Option<[u32; 4]>)>,
 }
 
 /// **Ce que le pointeur survole dans la bande** : un bouton, un onglet — la seule chose de la
@@ -84,6 +89,8 @@ pub struct Survol {
     onglet: Option<usize>,
     /// Un bouton de la fenêtre (BARRE-1).
     cadre: Option<super::cadre::Bouton>,
+    /// Un coin de l'interface neuve.
+    coin: Option<Coin>,
 }
 
 impl Survol {
@@ -104,7 +111,7 @@ fn survol(barre: &TopbarLayout, onglets: &[TabButtonLayout], pointer: Pointer) -
         onglet: onglets
             .iter()
             .position(|t| contient(t.x, t.y, t.width, t.height, pointer)),
-        cadre: None,
+        ..Survol::default()
     }
 }
 
@@ -112,10 +119,18 @@ fn survol(barre: &TopbarLayout, onglets: &[TabButtonLayout], pointer: Pointer) -
 fn survol_ici(
     barre: &TopbarLayout,
     onglets: &[TabButtonLayout],
-    ui: &UiState,
+    (ui, typo): (&UiState, &Typography),
     largeur: f32,
     pointer: Pointer,
 ) -> Survol {
+    let coins = super::neuve::coins::placer(ui, typo, largeur);
+    let coin = coins.and_then(|c| super::neuve::coins::sous(&c, (pointer.x, pointer.y)));
+    if coin.is_some() {
+        return Survol {
+            coin,
+            ..Survol::default()
+        };
+    }
     let cadre = super::cadre::sous(ui, largeur, pointer.x, pointer.y);
     if cadre.is_some() {
         return Survol {
@@ -126,15 +141,15 @@ fn survol_ici(
     survol(barre, onglets, pointer)
 }
 
-/// **Dit à Windows ce que la bande occupe** (BARRE-1) : ses boutons et ses onglets attendent un
+/// **Ce que la bande occupe, pour Windows** (BARRE-1) : ses boutons et ses onglets attendent un
 /// clic, le reste déplace la fenêtre. Rien ne la déplace quand un menu ou une question passe
 /// par-dessus : leur clic serait volé.
-fn dire_les_zones(
-    ui: &UiState,
+pub(super) fn les_zones(
+    (ui, typo): (&UiState, &Typography),
     largeur: f32,
     barre: &TopbarLayout,
     (onglets, bout): (&[TabButtonLayout], &super::onglets::Bout),
-) {
+) -> crate::plateforme::cadre::Zones {
     let boite = |x: f32, y: f32, l: f32, h: f32| {
         [
             x.floor() as i32,
@@ -144,7 +159,7 @@ fn dire_les_zones(
         ]
     };
     let couverte = ui.context_menu_at.is_some() || ui.question.is_some() || ui.sans_interface();
-    let hauteur = if ui.rail.actif {
+    let hauteur = if ui.la_barre_est_ailleurs() {
         ui.header_height()
     } else {
         ui.topbar_height()
@@ -155,6 +170,14 @@ fn dire_les_zones(
         .map(|b| boite(b.x, b.y, b.w, b.h))
         .collect();
     tenus.extend(onglets.iter().map(|t| boite(t.x, t.y, t.width, t.height)));
+    let coins = super::neuve::coins::placer(ui, typo, largeur);
+    // Les deux coins de l'interface neuve se touchent, eux aussi.
+    let nom = coins
+        .as_ref()
+        .and_then(|c| c.nom.as_ref())
+        .map(|(_, b, _)| *b);
+    let coins = nom.into_iter().chain(coins.as_ref().map(|c| c.partager));
+    tenus.extend(coins.map(|(x, y, l, h)| boite(x, y, l, h)));
     tenus.extend((bout.ligne.as_ref()).map(|p| {
         let [x, y, l, h] = p.boite;
         boite(x, y, l, h)
@@ -173,10 +196,10 @@ fn dire_les_zones(
             .iter()
             .map(|(_, [x, y, l, h])| boite(*x, *y, *l, *h)),
     );
-    crate::plateforme::cadre::poser_les_zones(crate::plateforme::cadre::Zones {
+    crate::plateforme::cadre::Zones {
         bande: if couverte { 0 } else { hauteur.floor() as i32 },
         tenus,
-    });
+    }
 }
 
 /// **Ce que le pointeur survole dans la bande d'une fenêtre large de `largeur`.**
@@ -189,7 +212,7 @@ pub fn survol_de_la_bande(
 ) -> Survol {
     let barre = la_barre(largeur, ui, typo, store.nombre_d_images());
     let onglets = layout_tabs(store, ui, typo, largeur);
-    survol_ici(&barre, &onglets, ui, largeur, pointer)
+    survol_ici(&barre, &onglets, (ui, typo), largeur, pointer)
 }
 
 /// La bande déjà dessinée, et la clé sous laquelle elle l'a été.
@@ -212,6 +235,7 @@ fn cle_de(
     largeur: f32,
     images: usize,
     (onglets, bout, survol): (&[TabButtonLayout], &super::onglets::Bout, Survol),
+    neuve: Option<(&super::neuve::coins::Coins, Option<[u32; 4]>)>,
 ) -> BandeKey {
     BandeKey {
         largeur: largeur.to_bits(),
@@ -229,7 +253,21 @@ fn cle_de(
         marge: ui.marge_du_haut().to_bits(),
         cadre: (ui.cadre_maison, ui.fenetre_agrandie),
         theme: theme.empreinte(),
+        neuve: neuve.map(|(c, grille)| {
+            let nom = c.nom.as_ref().map(|n| n.0.clone());
+            (nom, ui.neuve_etroite(), grille)
+        }),
     }
+}
+
+/// Ce dont la grille sous la bande dépend : son point, et sa phase sur les deux axes. Rien : elle est éteinte.
+fn grille_dessous(vue: &Viewport) -> Option<[u32; 4]> {
+    let (pas, rayon, opacite) = grid_params(vue)?;
+    let phases = [vue.x, vue.y].map(|v| phase(v, pas, vue.scale).to_bits());
+    let periode = (pas * vue.scale) as f32;
+    // L'opacité suit le rayon : la même loi les donne, de l'échelle.
+    let point = rayon.to_bits() ^ opacite.to_bits().rotate_left(16);
+    Some([periode.to_bits(), point, phases[0], phases[1]])
 }
 
 /// **Tient la bande à jour** : la refait si quelque chose dont elle dépend a changé, et sinon
@@ -247,10 +285,20 @@ pub(super) fn tenir_la_bande(
     let onglets = layout_tabs(store, ui, typo, largeur);
     let bout = super::onglets::bout(store, ui, typo, largeur);
     if ui.cadre_maison {
-        dire_les_zones(ui, largeur, &barre, (&onglets, &bout));
+        let zones = les_zones((ui, typo), largeur, &barre, (&onglets, &bout));
+        crate::plateforme::cadre::poser_les_zones(zones);
     }
-    let survol = survol_ici(&barre, &onglets, ui, largeur, pointer);
-    let cle = cle_de((ui, theme), largeur, images, (&onglets, &bout, survol));
+    let survol = survol_ici(&barre, &onglets, (ui, typo), largeur, pointer);
+    let coins = super::neuve::coins::placer(ui, typo, largeur);
+    let cle = cle_de(
+        (ui, theme),
+        largeur,
+        images,
+        (&onglets, &bout, survol),
+        coins
+            .as_ref()
+            .map(|c| (c, grille_dessous(&store.viewport()))),
+    );
     let hauteur = ui.header_height().ceil() as u32;
     let perime = ui
         .bande_cache
@@ -262,24 +310,13 @@ pub(super) fn tenir_la_bande(
         };
         {
             let mut vue = tampon.as_mut();
-            if ui.rail.actif {
-                // Sans la barre, son fond couvre encore la barre d'état (BORD-1) : la bande
-                // remplace ce qu'elle couvre, et un vide y laissait passer n'importe quoi.
-                let marge = ui.marge_du_haut();
-                if let Some(r) = tiny_skia::Rect::from_xywh(0.0, 0.0, largeur, marge) {
-                    crate::renderer::scale::fill_crisp(&mut vue, r, theme.bg_header);
-                }
-            } else {
-                render_topbar(
-                    &mut vue,
-                    ui,
-                    typo,
-                    theme,
-                    largeur,
-                    &barre,
-                    cle.survol.bouton,
-                );
-            }
+            let survole = cle.survol.bouton;
+            poser_le_fond(
+                &mut vue,
+                (ui, typo, theme),
+                (largeur, &barre, survole),
+                store.viewport(),
+            );
             render_board_tabs(
                 &mut vue,
                 (ui, typo, theme),
@@ -287,6 +324,15 @@ pub(super) fn tenir_la_bande(
                 (&onglets, &bout),
                 cle.survol.onglet,
             );
+            if let Some(c) = &coins {
+                let suivi = !onglets.is_empty();
+                super::neuve::coins::dessiner(
+                    &mut vue,
+                    (ui, typo, theme),
+                    c,
+                    (cle.survol.coin, suivi),
+                );
+            }
             super::cadre::dessiner(&mut vue, ui, theme, largeur, cle.survol.cadre);
         }
         let dessins = ui.bande_cache.as_ref().map_or(0, |c| c.dessins) + 1;
@@ -296,6 +342,25 @@ pub(super) fn tenir_la_bande(
             dessins,
         });
         crate::perf::compteur("bande_dessins", dessins as f64);
+    }
+}
+
+/// **Ce qui se pose sous les onglets** : la barre du haut ; sans elle, de quoi couvrir la barre d'état (BORD-1) — la bande remplace
+/// ce qu'elle couvre, et un vide y laissait passer n'importe quoi. Dans l'interface neuve, la feuille elle-même.
+fn poser_le_fond(
+    vue: &mut PixmapMut,
+    (ui, typo, theme): (&UiState, &Typography, &Theme),
+    (largeur, barre, survole): (f32, &TopbarLayout, Option<usize>),
+    camera: Viewport,
+) {
+    if ui.neuve.is_some() {
+        rangee::poser_la_feuille(vue, theme, camera);
+    } else if ui.rail.actif {
+        if let Some(r) = Rect::from_xywh(0.0, 0.0, largeur, ui.marge_du_haut()) {
+            fill_crisp(vue, r, theme.bg_header);
+        }
+    } else {
+        render_topbar(vue, ui, typo, theme, largeur, barre, survole);
     }
 }
 
@@ -339,7 +404,7 @@ pub(crate) fn la_barre(
     typo: &Typography,
     images: usize,
 ) -> TopbarLayout {
-    if ui.rail.actif {
+    if ui.la_barre_est_ailleurs() {
         TopbarLayout {
             buttons: Vec::new(),
             separators: Vec::new(),

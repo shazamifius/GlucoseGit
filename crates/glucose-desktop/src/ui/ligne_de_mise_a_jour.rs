@@ -139,7 +139,9 @@ pub fn placer(
     fin: f32,
     coute: impl Fn(f32) -> bool,
 ) -> Option<Place> {
-    let formes = ui.mise_a_jour.as_ref()?.formes();
+    // La bande étroite de l'interface neuve n'en a pas la place : un point près du nom, et la ligne dans son menu.
+    let ligne = ui.mise_a_jour.as_ref().filter(|_| !ui.neuve_etroite());
+    let formes = ligne?.formes();
     let mut places = formes
         .into_iter()
         .filter(|f| !f.is_empty())
@@ -158,7 +160,7 @@ pub fn dessiner(
         return;
     };
     let (x, [gx, gy, gw, gh]) = (*x, *boite);
-    if let Some(fond) = Rect::from_xywh(gx, gy, gw, gh) {
+    if let Some(fond) = Rect::from_xywh(gx, gy, gw, gh).filter(|_| ui.neuve.is_none()) {
         fill_crisp(pixmap, fond, theme.bg_canvas);
     }
     let couleur = match ligne {

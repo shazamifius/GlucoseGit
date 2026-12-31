@@ -192,6 +192,7 @@ impl Theme {
             card_body: N,
             card_paper: N,
             texte_nu: false,
+            feuille_entiere: false,
             text_selection: N,
             card_marker: N,
             link: N,
@@ -282,6 +283,7 @@ impl Theme {
                 .hash(&mut h);
         }
         self.texte_nu.hash(&mut h);
+        self.feuille_entiere.hash(&mut h);
         h.finish()
     }
 

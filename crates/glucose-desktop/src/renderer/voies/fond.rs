@@ -32,7 +32,15 @@ pub(crate) fn fond_a_peindre(
         rayon,
         opacite,
         gris: f32::from(crate::renderer::scene::grid::grid_grey()) / 255.0,
-        header: header_h,
+        header: haut_de_la_grille(theme, header_h),
+    }
+}
+
+/// Où la grille commence : sous la bande, ou en haut de l'écran quand la bande est la feuille (fiche 708).
+pub(crate) fn haut_de_la_grille(theme: &crate::theme::Theme, header_h: f32) -> f32 {
+    match theme.feuille_entiere {
+        true => 0.0,
+        false => header_h,
     }
 }
 

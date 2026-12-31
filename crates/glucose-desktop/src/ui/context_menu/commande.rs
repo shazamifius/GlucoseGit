@@ -84,11 +84,27 @@ impl MenuAction {
             MenuAction::Exporter => Commande::Exporter,
             MenuAction::Palette => Commande::Palette,
             MenuAction::Chercher => Commande::Chercher,
-            MenuAction::RenommerOnglet
-            | MenuAction::SupprimerOnglet
-            | MenuAction::AllerALOnglet(_)
-            | MenuAction::RetirerLeCoude => return None,
+            M::Passe | M::Reglages | M::InterfaceNeuve => return self.du_nom(),
+            M::RenommerOnglet | M::SupprimerOnglet | M::AllerALOnglet(_) => return None,
+            M::Outils | M::Bouton(_) | M::MiseAJour | M::RetirerLeCoude => return None,
         })
+    }
+
+    /// Celles que seul le menu du nom porte (fiche 708).
+    fn du_nom(self) -> Option<Commande> {
+        Some(match self {
+            MenuAction::Passe => Commande::TimeMachine,
+            MenuAction::Reglages => Commande::Reglages,
+            _ => Commande::InterfaceNeuve,
+        })
+    }
+
+    /// Parmi celles qui ne sont pas une commande : changerait-elle le document ? Devant le passé, elle se retire.
+    pub(super) fn change_le_document(self) -> bool {
+        !matches!(
+            self,
+            Self::AllerALOnglet(_) | Self::Outils | Self::Bouton(_) | Self::MiseAJour
+        )
     }
 
     /// Celles qui changent l'image choisie, ou ce qu'elle montre.

@@ -68,7 +68,8 @@ pub(super) fn dessiner_sous_les_photos(
         // La carte graphique pose les mêmes listes dans le même ordre.
         let entre = |p: &mut PixmapMut| {
             if fond_visible && cadrage.reperes {
-                let ecran = (p.width(), p.height(), header_h);
+                let haut = fond::haut_de_la_grille(kit.theme, header_h);
+                let ecran = (p.width(), p.height(), haut);
                 let taille = (p.width(), p.height());
                 let effaces =
                     fond::points_effaces((store, kit), (pass, sous_vues), (saisie, taille));

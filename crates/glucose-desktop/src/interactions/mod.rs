@@ -43,6 +43,7 @@ pub(crate) mod ligne;
 pub mod links;
 pub mod miroir_disque;
 pub mod mouse;
+mod neuve;
 mod noeud_voisin;
 pub mod nom_du_bouton;
 pub mod onglets;

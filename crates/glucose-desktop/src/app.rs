@@ -20,6 +20,7 @@ mod fin;
 pub mod focus;
 mod gere;
 pub(crate) mod geste_retour;
+mod interface_reglage;
 pub mod lancement;
 mod memoire;
 mod minicarte_reglage;

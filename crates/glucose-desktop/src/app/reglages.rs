@@ -13,6 +13,7 @@ const REDEMANDER: Reponse = Reponse::Choix(2);
 pub(crate) const MINICARTE: Reponse = Reponse::Choix(3);
 const SORTIR: Reponse = Reponse::Choix(4);
 pub(super) const TEXTE_NU: Reponse = Reponse::Choix(9);
+pub(super) const INTERFACE: Reponse = Reponse::Choix(10);
 #[cfg(target_os = "linux")]
 pub(super) const CERTIFICATS: Reponse = Reponse::Choix(5);
 
@@ -22,6 +23,7 @@ impl GlucoseApp {
         self.ui.minicarte.taille = super::minicarte_reglage::retenue(&dossier);
         self.ui.minicarte.presence = super::minicarte_reglage::presence_retenue(&dossier);
         self.poser_le_texte_nu(super::texte_nu_reglage::retenu(&dossier));
+        self.poser_l_interface(super::interface_reglage::neuve_retenue(&dossier));
         self.lancement.reglages = dossier;
     }
 
@@ -62,6 +64,7 @@ impl GlucoseApp {
         let mut choix = vec![
             ("Minicarte…".to_string(), MINICARTE),
             (l_autre.to_string(), TEXTE_NU),
+            (self.l_autre_interface().to_string(), INTERFACE),
             ("Version et mises à jour…".to_string(), MISES_A_JOUR),
             ("Copie de secours en .md…".to_string(), COPIE),
         ];
@@ -104,6 +107,7 @@ impl GlucoseApp {
             MINICARTE => self.montrer_la_minicarte(None),
             // La fenêtre se ferme : c'est le canevas qu'on veut voir.
             TEXTE_NU => self.basculer_le_texte_nu(),
+            INTERFACE => self.basculer_l_interface(),
             SORTIR => self.sortir_tous_les_documents(),
             moteur @ (ESSAYER | GARDER | REVENIR) => self.changer_de_moteur(moteur),
             #[cfg(target_os = "linux")]

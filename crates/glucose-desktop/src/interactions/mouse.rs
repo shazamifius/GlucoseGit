@@ -150,6 +150,7 @@ impl GlucoseApp {
             self.suivre_le_survol_de_la_bande();
             self.suivre_le_nom_du_bouton();
         }
+        self.suivre_la_rangee();
         self.suivre_le_survol();
         self.suivre_le_noeud_pressenti();
         self.suivre_le_fantome();
@@ -395,7 +396,8 @@ impl GlucoseApp {
 
     /// L'interface : ce que le mode référence retire, et dont les clics partent avec elle.
     fn click_l_interface(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
-        self.click_breadcrumb(pointer, screen)
+        self.click_la_neuve(pointer, screen)
+            || self.click_breadcrumb(pointer, screen)
             || !self.ui.au_passe && self.click_les_barres(pointer, screen)
             || self.click_frise(pointer, screen)
             || self.click_chrome(pointer, screen)

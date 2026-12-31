@@ -1,0 +1,582 @@
+[
+ {
+  "nom": "708 — absent, le réglage l'allume",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage.rs",
+  "avant": "lu.is_some_and(|t| t.trim() == NEUVE)",
+  "apres": "lu.is_none_or(|t| t.trim() == NEUVE)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — l'éteindre ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage.rs",
+  "avant": "let mot = if neuve { NEUVE } else { \"ancienne\" };",
+  "apres": "let mot = NEUVE;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — « Annuler » reste allumé devant le passé",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage.rs",
+  "avant": "let defaire = !self.ui.au_passe && self",
+  "apres": "let defaire = self",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — les barres se posent sur la rangée",
+  "fichier": "crates/glucose-desktop/src/ui/visible.rs",
+  "avant": "            + super::neuve::rangee::prise_au_bas(self)\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la minicarte garde son coin sous la plaque",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/rangee.rs",
+  "avant": "x + w + (OMBRE + AIR) * ui.scale() < gauche",
+  "apres": "x + w < gauche + 1.0e9",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la rangée reste sous le clavier du téléphone",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/rangee.rs",
+  "avant": "!ui.sans_interface() && ui.marges.clavier <= 0.0",
+  "apres": "!ui.sans_interface()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un téléphone couché garde la plaque large",
+  "fichier": "crates/glucose-desktop/src/ui/neuve.rs",
+  "avant": " || h < HAUTEUR_LARGE * s",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un outil en main ne se repose pas",
+  "fichier": "crates/glucose-desktop/src/interactions/neuve.rs",
+  "avant": "if case.active => {",
+  "apres": "if case.active && self.ui.zen => {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un clic entre deux cases descend à la feuille",
+  "fichier": "crates/glucose-desktop/src/interactions/neuve.rs",
+  "avant": "        let Some(case) = sous else {\n            return true;",
+  "apres": "        let Some(case) = sous else {\n            return false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — le clic droit choisit sous la rangée",
+  "fichier": "crates/glucose-desktop/src/interactions/clic_droit.rs",
+  "avant": "            || self.la_neuve_est_sous(self.mouse_pos)\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — « Entourer » n'entoure pas ce qui est choisi",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/rangee.rs",
+  "avant": "if !entourer.3 && s_applique",
+  "apres": "if entourer.3 && s_applique",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un lecteur voit les outils allumés",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/rangee.rs",
+  "avant": "let eteinte = eteint(ui, &action);",
+  "apres": "let eteinte = eteint(ui, &action) && ui.zen;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — les outils restent allumés devant le passé",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/rangee.rs",
+  "avant": "eteinte || ui.au_passe && mot != \"Chercher\"",
+  "apres": "eteinte",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la grille reste sur place sous la bande",
+  "fichier": "crates/glucose-desktop/src/ui/bande.rs",
+  "avant": "point, phases[0], phases[1]]",
+  "apres": "point, 0, phases[1] & 0]",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un bord sous la bande neuve",
+  "fichier": "crates/glucose-desktop/src/ui/bande/rangee.rs",
+  "avant": "    if ui.neuve.is_some() {\n        return;\n    }\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la feuille s'arrête sous la bande",
+  "fichier": "crates/glucose-desktop/src/renderer.rs",
+  "avant": "self.theme.feuille_entiere = ui.neuve.is_some();",
+  "apres": "self.theme.feuille_entiere = false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — des onglets dans la bande étroite",
+  "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+  "avant": "combien > 1 && !n.etroite",
+  "apres": "combien > 1 && (!n.etroite || combien > 1)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un tableau seul se renomme sans rien voir",
+  "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+  "avant": "ui.onglets.renomme.is_some() || combien",
+  "apres": "combien",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — étroite, le nom reste sous le champ",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/coins.rs",
+  "avant": "(!neuve.etroite || ui.onglets.renomme.is_none())",
+  "apres": "(!neuve.etroite || ui.onglets.renomme.is_none() || neuve.etroite)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — le nom passe sous le témoin",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/coins.rs",
+  "avant": " - temoin_court(ui, typo)",
+  "apres": " - temoin_court(ui, typo) * 0.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — « Partager » passe sous les boutons de la fenêtre",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/coins.rs",
+  "avant": " - cadre::largeur_reservee(ui)",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — Windows prend un clic sur « Partager » pour lui",
+  "fichier": "crates/glucose-desktop/src/ui/bande.rs",
+  "avant": ".chain(coins.as_ref().map(|c| c.partager))",
+  "apres": ".chain(coins.as_ref().map(|c| c.partager).filter(|_| ui.zen))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — le fantôme se pose sous la rangée",
+  "fichier": "crates/glucose-desktop/src/interactions/placement.rs",
+  "avant": "cree && sur_la_feuille()",
+  "apres": "cree || sur_la_feuille() && cree",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — le curseur vise à travers la rangée",
+  "fichier": "crates/glucose-desktop/src/interactions/cursor.rs",
+  "avant": "} else if self.la_neuve_est_sous(self.mouse_pos) {",
+  "apres": "} else if self.ui.zen && self.la_neuve_est_sous(self.mouse_pos) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la case survolée ne se redessine pas",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/dessin.rs",
+  "avant": "survol: neuve.survol.filter(",
+  "apres": "survol: neuve.survol.filter(|_| false).filter(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — la bande garde sa hauteur",
+  "fichier": "crates/glucose-desktop/src/ui.rs",
+  "avant": "            Some(_) => 0.0,\n            None => self.rail.barre(),",
+  "apres": "            Some(_) | None => self.rail.barre(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un bouton de la barre manque au menu",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/document.rs",
+  "avant": "    les_boutons(ui, typo)\n        .into_iter()\n        .enumerate()",
+  "apres": "    les_boutons(ui, typo)\n        .into_iter()\n        .enumerate()\n        .skip(1)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — étroite, la mise à jour ne se dit nulle part",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/document.rs",
+  "avant": "    if ui.neuve_etroite() {",
+  "apres": "    if ui.neuve_etroite() && ui.zen {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — « Tout cadrer » passe sous la rangée",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "hauteur - crate::ui::neuve::rangee::prise_au_bas(&self.ui)",
+  "apres": "hauteur",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ }
+]

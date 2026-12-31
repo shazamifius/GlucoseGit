@@ -62,6 +62,7 @@ use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 
 mod colonnes;
 mod commande;
+mod document;
 mod entrees;
 
 /// Marges intérieures du menu.
@@ -224,6 +225,15 @@ pub enum MenuAction {
     Palette,
     /// Chercher dans le document (`Ctrl+F`, fiche 89).
     Chercher,
+    /// Dans le menu du nom (fiche 708) : la Time Machine, les réglages, l'autre interface.
+    Passe,
+    Reglages,
+    InterfaceNeuve,
+    /// Les boutons de l'ancienne barre, puis celui de ce rang.
+    Outils,
+    Bouton(usize),
+    /// La ligne de la mise à jour, là où la bande n'en a pas la place.
+    MiseAJour,
 }
 
 /// Une ligne du menu : soit une entrée, soit un filet.
@@ -275,7 +285,7 @@ pub fn layout_context_menu(
         (ROW, FONT)
     };
     let (rangee, font) = (rangee * s, corps * s);
-    let defs: Vec<Ligne> = entrees(store, ui, onglet)?
+    let defs: Vec<Ligne> = entrees(store, (ui, typography), onglet)?
         .into_iter()
         .map(|d| d.map(|(a, l, k)| (a, l, raccourci((a, k), &ui.clavier, doigt))))
         .collect();

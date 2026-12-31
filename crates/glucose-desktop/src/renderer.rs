@@ -390,7 +390,9 @@ impl Renderer {
         // **Barre ou rail, avant toute chose** (fiche 55) : la scène se pose sous la bande, et
         // la bande dépend du rail. Décidé dans l'interface, il arrivait une image trop tard — la
         // première image plaçait le canevas sous une barre qui n'existait plus à la seconde.
-        crate::ui::rail::decider(ui, &self.typography, store, ecran.0 as f32);
+        let taille = (ecran.0 as f32, ecran.1 as f32);
+        crate::ui::neuve::decider(ui, &self.typography, store, taille);
+        self.theme.feuille_entiere = ui.neuve.is_some();
         self.remettre_d_accord(store, ecran);
     }
 

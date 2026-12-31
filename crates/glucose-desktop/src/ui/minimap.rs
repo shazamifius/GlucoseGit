@@ -160,7 +160,8 @@ pub fn emprise(visible: Visible, s: f32) -> Option<(f32, f32, f32, f32)> {
 /// Sa place dans son coin, quand rien ne l'en écarte.
 fn au_repos(visible: Visible, s: f32) -> (f32, f32, f32, f32) {
     let (w, h) = taille::cotes(visible, s);
-    (visible.w - w - BORD * s, visible.h - h - BORD * s, w, h)
+    let y = visible.h - h - BORD * s + visible.coin_libre;
+    (visible.w - w - BORD * s, y, w, h)
 }
 
 /// **Là où elle se voit à cette image**, et là où le doigt la trouve : dans son coin, ou au-dessus de ce

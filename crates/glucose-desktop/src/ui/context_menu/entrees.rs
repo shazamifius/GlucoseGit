@@ -8,9 +8,11 @@
 //! retire celles qui ne feraient rien. Le menu avait ses propres conditions, écrites à part de
 //! celles des gestes ; elles ne pouvaient que diverger.
 
+use super::outils::entrees_des_outils;
 use super::MenuAction;
 use crate::commandes::applique::s_applique;
 use crate::interactions::geste_de_photo::{arme, GesteDePhoto};
+use crate::typography::Typography;
 use crate::ui::onglets::MenuDesOnglets;
 use crate::ui::UiState;
 use glucose_core::store::Store;
@@ -69,14 +71,18 @@ fn entrees_d_onglet(store: &Store) -> Vec<Def> {
 
 pub(super) fn entrees(
     store: &Store,
-    ui: &UiState,
+    (ui, typo): (&UiState, &Typography),
     menu: Option<&MenuDesOnglets>,
 ) -> Option<Vec<Entree>> {
-    if menu == Some(&MenuDesOnglets::Liste) {
-        return Some(entrees_de_la_liste(store));
-    }
-    if menu == Some(&MenuDesOnglets::Champ) {
-        return Some(vec![Some((MenuAction::Paste, Cow::Borrowed("Coller"), ""))]);
+    match menu {
+        Some(MenuDesOnglets::Liste) => return Some(entrees_de_la_liste(store)),
+        Some(MenuDesOnglets::Champ) => {
+            return Some(vec![Some((MenuAction::Paste, Cow::Borrowed("Coller"), ""))]);
+        }
+        Some(MenuDesOnglets::Outils) => return Some(entrees_des_outils(ui, typo)),
+        // Ceux-là s'ouvrent en panneau ([`crate::ui::neuve::panneau`]).
+        Some(MenuDesOnglets::Document(_) | MenuDesOnglets::Tableaux(_)) => return None,
+        _ => {}
     }
     let mut defs = if menu.is_some() {
         entrees_d_onglet(store)
@@ -107,20 +113,23 @@ pub(super) fn entrees(
     // Ce que la loi dit sans objet se retire (APPLIQUE-1) ; les gestes d'un onglet, qui portent
     // son nom et non une commande, restent. Les filets qui ne séparent plus rien, la mise en page
     // les tait d'elle-même : elle ne pose un filet qu'entre deux groupes non vides (`en_colonnes`).
-    defs.retain(|def| {
-        def.is_none_or(|(action, ..)| match action.commande() {
-            Some(c) => {
-                let au_passe = c.se_fait_dans_le_passe() || c.choisit_ou_copie();
-                (!ui.au_passe || au_passe) && s_applique(store, ui, c)
-            }
-            None => !ui.au_passe,
-        })
-    });
+    defs.retain(|def| def.is_none_or(|(action, ..)| garde(store, ui, action)));
     Some(
         defs.into_iter()
             .map(|d| d.map(|(a, l, k)| (a, Cow::Borrowed(l), k)))
             .collect(),
     )
+}
+
+/// **La loi garde-t-elle cette entrée ?** Une commande sans objet se retire ; le passé regardé ne se change pas.
+pub(in crate::ui) fn garde(store: &Store, ui: &UiState, action: MenuAction) -> bool {
+    match action.commande() {
+        Some(c) => {
+            let au_passe = c.se_fait_dans_le_passe() || c.choisit_ou_copie();
+            (!ui.au_passe || au_passe) && s_applique(store, ui, c)
+        }
+        None => !ui.au_passe || !action.change_le_document(),
+    }
 }
 
 /// **Dans la fenêtre des liens** (LIEN-3, fiche 102) : aller au nœud choisi, en montrer les liens,

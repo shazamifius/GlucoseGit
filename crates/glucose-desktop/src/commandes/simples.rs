@@ -393,6 +393,11 @@ pub(super) const SIMPLES: &[(Commande, &str, &str)] = &[
         "texte-nu",
         "Texte nu : les textes sans papier, ou avec",
     ),
+    (
+        Commande::InterfaceNeuve,
+        "interface-neuve",
+        "Interface neuve : l'allumer, ou revenir à l'ancienne",
+    ),
     (Commande::Reglages, "reglages", "Réglages…"),
     (
         Commande::Collaborer,

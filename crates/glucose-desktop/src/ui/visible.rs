@@ -26,6 +26,8 @@ pub struct Visible {
     pub minicarte_opacite: f32,
     /// Ce qui la porte, en pixels au-dessus de son coin ; `None` : pas la place, elle ne se montre pas.
     pub minicarte_dessous: Option<f32>,
+    /// Ce que la minicarte redescend : son coin est resté libre à côté de la rangée du bas (fiche 708).
+    pub coin_libre: f32,
     /// Le clavier du téléphone est sorti : ni barre de sélection, ni minicarte.
     pub clavier: bool,
 }
@@ -46,6 +48,7 @@ impl Visible {
             minicarte_tient: true,
             minicarte_opacite: 1.0,
             minicarte_dessous: Some(0.0),
+            coin_libre: 0.0,
             clavier: false,
         }
     }
@@ -59,19 +62,27 @@ impl UiState {
     /// marge de droite manquait ici, et les barres du bas n'auraient pas su où elle est.
     #[inline]
     pub fn ecran_visible(&self, (w, h): (f32, f32)) -> Visible {
-        Visible {
+        let visible = Visible {
             w: w - self.marges.droite,
             h: h - self.sous(),
             minicarte: self.minicarte.taille,
             minicarte_tient: self.minicarte.presence.quand == Quand::Toujours,
             minicarte_opacite: self.minicarte.presence.opacite(),
             minicarte_dessous: self.minicarte.presence.dessous(),
+            coin_libre: 0.0,
             clavier: self.marges.clavier > 0.0,
+        };
+        let (large, _) = super::minimap::taille::cotes(visible, self.scale());
+        let droite = visible.w - super::minimap::BORD * self.scale();
+        Visible {
+            coin_libre: super::neuve::rangee::coin_libre(self, (w, h), (large, droite)),
+            ..visible
         }
     }
 
     /// **Ce que le bas de l'écran cache** : la navigation du système ou son clavier, et la frise
-    /// chronologique quand elle est ouverte — une bande du bas, comme le clavier (FRISE-1). La seule
+    /// chronologique quand elle est ouverte — une bande du bas, comme le clavier (FRISE-1) —, et la rangée
+    /// de l'interface neuve (fiche 708). La seule
     /// source de cette grandeur : l'écran visible, la minimap et ses gestes la lisent.
     #[inline]
     pub fn sous(&self) -> f32 {
@@ -82,6 +93,7 @@ impl UiState {
             } else {
                 0.0
             }
+            + super::neuve::rangee::prise_au_bas(self)
     }
 
     /// **L'écran que le système laisse voir**, sans la frise : celui où elle se pose.

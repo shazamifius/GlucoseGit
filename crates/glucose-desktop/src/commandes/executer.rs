@@ -110,7 +110,7 @@ impl GlucoseApp {
             Commande::RoueDeCouleur => return self.ouvrir_la_roue(),
             C::Chercher | C::Palette => self.sur_la_recherche(commande),
             C::ResultatSuivant | C::ResultatPrecedent => self.sur_la_recherche(commande),
-            OublierLesAgents | Collaborer | CopieMd => self.acces(commande),
+            OublierLesAgents | Collaborer | CopieMd | C::InterfaceNeuve => self.acces(commande),
             MisesAJour | Minicarte | TexteNu | Reglages => self.acces(commande),
         }
         self.sonder();
@@ -165,6 +165,7 @@ impl GlucoseApp {
             Commande::MisesAJour => self.montrer_les_mises_a_jour(None),
             Commande::Minicarte => self.montrer_la_minicarte(None),
             Commande::TexteNu => self.basculer_le_texte_nu(),
+            Commande::InterfaceNeuve => self.basculer_l_interface(),
             Commande::Reglages => self.montrer_les_reglages(),
             Commande::Signets => self.montrer_les_signets(),
             Commande::JournalTechnique => self.revoir_la_telemetrie(),

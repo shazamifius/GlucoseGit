@@ -2,13 +2,38 @@
 //! renommage, et le témoin du partage (SYNCHRO-1).
 
 use super::super::onglets::{self, TabButtonLayout};
-use super::super::{Synchro, UiState};
+use super::super::{Synchro, UiState, TABS_HEIGHT};
 use crate::icons::{draw_icon_scaled, IconType};
 use crate::portee::Portee;
 use crate::renderer::scale::fill_crisp;
+use crate::renderer::scene::grid::draw_grid;
+use crate::renderer::scene::points_effaces::PointsEffaces;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
+use glucose_core::types::Viewport;
 use tiny_skia::{PixmapMut, Rect};
+
+/// **La bande de l'interface neuve est la feuille** (fiche 708) : sa couleur et sa grille, sans bord. Une bande unie cacherait les
+/// points, et se verrait.
+pub(super) fn poser_la_feuille(pixmap: &mut PixmapMut, theme: &Theme, vue: Viewport) {
+    let taille = (pixmap.width(), pixmap.height(), 0.0);
+    pixmap.fill(theme.bg_canvas);
+    draw_grid(pixmap, &vue, taille, (None, &PointsEffaces::default()));
+}
+
+/// Le fond de la rangée, et son bord. Dans l'interface neuve, la feuille est déjà dessous.
+fn fond_des_onglets(pixmap: &mut PixmapMut, (ui, theme): (&UiState, &Theme), width: f32) {
+    let (y_start, tabs_h) = (ui.topbar_height(), ui.tabs_height());
+    if ui.neuve.is_some() {
+        return;
+    }
+    if let Some(rect) = Rect::from_xywh(0.0, y_start, width, tabs_h) {
+        fill_crisp(pixmap, rect, theme.bg_canvas);
+    }
+    if let Some(rect) = Rect::from_xywh(0.0, y_start + tabs_h - 1.0, width, 1.0) {
+        fill_crisp(pixmap, rect, theme.border_subtle);
+    }
+}
 
 pub(super) fn render_board_tabs(
     pixmap: &mut PixmapMut,
@@ -20,13 +45,13 @@ pub(super) fn render_board_tabs(
     let s = ui.scale();
     let y_start = ui.topbar_height();
     let tabs_h = ui.tabs_height();
-
-    if let Some(rect) = Rect::from_xywh(0.0, y_start, width, tabs_h) {
-        fill_crisp(pixmap, rect, theme.bg_canvas);
-    }
-    if let Some(rect) = Rect::from_xywh(0.0, y_start + tabs_h - 1.0, width, 1.0) {
-        fill_crisp(pixmap, rect, theme.border_subtle);
-    }
+    fond_des_onglets(pixmap, (ui, theme), width);
+    let width = super::super::neuve::coins::fin(ui, typo, width);
+    // Étroite, elle est plus haute : le champ d'un nom qu'on tape s'y tient au milieu.
+    let (y_start, tabs_h) = match ui.neuve_etroite() {
+        true => (y_start + (tabs_h - TABS_HEIGHT * s) / 2.0, TABS_HEIGHT * s),
+        false => (y_start, tabs_h),
+    };
 
     let etat = &ui.onglets;
     let glisse = etat
@@ -108,7 +133,9 @@ fn dessiner_le_temoin(
     let corps = onglets::CORPS * s;
     let x = x_du_temoin(mot, typo, s, largeur);
     let (cx, cy) = (x - 10.0 * s, y + h / 2.0);
-    if let Some(fond) = Rect::from_xywh(cx - 10.0 * s, y, largeur - cx + 10.0 * s, h - 1.0) {
+    let fond = Rect::from_xywh(cx - 10.0 * s, y, largeur - cx + 10.0 * s, h - 1.0);
+    // Dans l'interface neuve, rien ne va jusque-là, et ce fond effacerait la feuille.
+    if let Some(fond) = fond.filter(|_| ui.neuve.is_none()) {
         fill_crisp(pixmap, fond, theme.bg_canvas);
     }
     let mut peinture = tiny_skia::Paint::default();
@@ -131,7 +158,11 @@ fn dessiner_le_temoin(
         color: couleur,
         face: Face::Regular,
     };
-    typo.draw_text(pixmap, mot, x, y + 10.0 * s, style);
+    let haut = match ui.neuve_etroite() {
+        true => (h - 14.0 * s) / 2.0,
+        false => 10.0 * s,
+    };
+    typo.draw_text(pixmap, mot, x, y + haut, style);
 }
 
 /// **Les mots du témoin**, sa phrase entière puis sa forme courte : la courte garde le

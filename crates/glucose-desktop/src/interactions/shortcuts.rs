@@ -534,7 +534,7 @@ impl GlucoseApp {
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         let ecran = glucose_core::membrane_focus::ScreenSize {
             width: f64::from(largeur),
-            height: f64::from(hauteur),
+            height: f64::from(hauteur - crate::ui::neuve::rangee::prise_au_bas(&self.ui)),
         };
         let bandeau = f64::from(self.ui.header_height());
         if la_selection {

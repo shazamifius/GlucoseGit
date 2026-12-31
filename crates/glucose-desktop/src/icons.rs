@@ -2,6 +2,8 @@
 //! sur la grille de l'écran (GRILLE-2, `icons/grille.rs`).
 
 mod grille;
+mod horloges;
+mod neuve;
 
 use crate::renderer::push_rounded_rect;
 use tiny_skia::{
@@ -46,6 +48,11 @@ pub enum IconType {
     OrigineCommune,
     /// Deux cadres, chacun son centre — chaque nœud autour du sien.
     OriginesIndividuelles,
+    /// L'interface neuve (fiche 708), sur une grille de 24.
+    Annuler,
+    Photo,
+    Chercher,
+    Partager,
 }
 
 pub fn draw_icon_scaled(
@@ -85,6 +92,9 @@ pub fn draw_icon_scaled(
         | IconType::Domains
         | IconType::Crayon
         | IconType::Plus => (16.0, stroke_width * (16.0 / target_size)),
+        IconType::Annuler | IconType::Photo | IconType::Chercher | IconType::Partager => {
+            (24.0, stroke_width * (24.0 / target_size))
+        }
         _ => (14.0, stroke_width * (14.0 / target_size)),
     };
 
@@ -224,8 +234,8 @@ fn draw_panel_icon(
                 grille::tracer(pixmap, &path, paint, stroke, ts);
             }
         }
-        IconType::Timer => draw_timer_icon(pixmap, paint, stroke, ts),
-        IconType::Histoire => draw_history_icon(pixmap, paint, stroke, ts),
+        IconType::Timer => horloges::draw_timer_icon(pixmap, paint, stroke, ts),
+        IconType::Histoire => horloges::draw_history_icon(pixmap, paint, stroke, ts),
         IconType::Storyboard => {
             // 4 rects rx="1": (1,2,6,5), (9,2,6,5), (1,9,6,5), (9,9,6,5)
             let mut pb = PathBuilder::new();
@@ -269,7 +279,7 @@ fn draw_panel_icon(
         IconType::Domains => draw_domains_icon(pixmap, paint, stroke, ts),
         // <rect x="2" y="6" width="10" height="7" rx="1"/> + l'anse
         // <path d="M4.5 6V4.5a2.5 2.5 0 015 0V6"/> — fermée — ou sans le « V6 », ouverte.
-        _ => {}
+        _ => neuve::dessiner(pixmap, icon, (paint, stroke), ts),
     }
 }
 
@@ -518,50 +528,6 @@ fn draw_folder_icon(pixmap: &mut PixmapMut, paint: &Paint, stroke: &Stroke, ts: 
     pb.line_to(5.5, 2.5);
     pb.line_to(2.5, 2.5);
     pb.close();
-    if let Some(path) = pb.finish() {
-        grille::tracer(pixmap, &path, paint, stroke, ts);
-    }
-}
-
-/// Le minuteur : un cadran et son aiguille.
-fn draw_timer_icon(pixmap: &mut PixmapMut, paint: &Paint, stroke: &Stroke, ts: Transform) {
-    // <circle cx="8" cy="9" r="6" strokeWidth="1.3"/>
-    // <path d="M8 6v3.5l2 1.5"/> <path d="M6 2h4"/>
-    let mut pb = PathBuilder::new();
-    pb.push_circle(8.0, 9.0, 5.5);
-    pb.move_to(8.0, 6.0);
-    pb.line_to(8.0, 9.2);
-    pb.line_to(10.0, 10.7);
-    pb.move_to(6.0, 2.0);
-    pb.line_to(10.0, 2.0);
-    if let Some(path) = pb.finish() {
-        grille::tracer(pixmap, &path, paint, stroke, ts);
-    }
-}
-
-/// L'icône de la Time Machine, sur la grille de 16 : un cercle presque complet qui revient
-/// vers la gauche, la pointe de la flèche, et les aiguilles — la forme « history » de Lucide.
-fn draw_history_icon(pixmap: &mut PixmapMut, paint: &Paint, stroke: &Stroke, ts: Transform) {
-    let (cx, cy, r) = (8.0f32, 8.0f32, 6.0f32);
-    let mut pb = PathBuilder::new();
-    // De la gauche, en passant par le bas, la droite et le haut, jusqu'en haut à gauche.
-    let (debut, fin) = (std::f32::consts::PI, -0.75 * std::f32::consts::PI);
-    let pas = 32;
-    for k in 0..=pas {
-        let a = debut + (fin - debut) * k as f32 / pas as f32;
-        let (x, y) = (cx + r * a.cos(), cy + r * a.sin());
-        if k == 0 {
-            pb.move_to(x, y);
-        } else {
-            pb.line_to(x, y);
-        }
-    }
-    pb.move_to(2.0, 2.5);
-    pb.line_to(2.0, 5.5);
-    pb.line_to(5.0, 5.5);
-    pb.move_to(8.0, 5.0);
-    pb.line_to(8.0, 8.0);
-    pb.line_to(10.5, 9.3);
     if let Some(path) = pb.finish() {
         grille::tracer(pixmap, &path, paint, stroke, ts);
     }

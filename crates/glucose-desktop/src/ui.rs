@@ -26,6 +26,7 @@ pub mod frise;
 pub mod ligne_de_mise_a_jour;
 pub mod minimap;
 pub(crate) mod mise_en_lignes;
+pub mod neuve;
 pub mod nom_du_bouton;
 pub mod onglets;
 pub mod options_de_fleche;
@@ -258,6 +259,8 @@ pub struct UiState {
     /// La barre sur le côté, quand elle ne tient plus en haut (fiche 55), et son dessin gardé.
     pub rail: rail::Rail,
     pub rail_cache: Option<rail::RailCache>,
+    /// **L'interface neuve**, allumée (fiche 708) : la barre en bas, deux coins en haut. Éteinte, rien.
+    pub neuve: Option<neuve::Neuve>,
     /// Les languettes des rideaux, quand l'application en montre (RIDEAU-2).
     pub rideaux: Option<rideaux::Rideaux>,
     pub rideaux_cache: Option<rideaux::RideauxCache>,
@@ -371,6 +374,7 @@ impl UiState {
             mise_a_jour: None,
             rail: rail::Rail::default(),
             rail_cache: None,
+            neuve: None,
             rideaux: None,
             rideaux_cache: None,
             infobulle_cache: None,
@@ -396,7 +400,11 @@ impl UiState {
     /// les onglets, le canevas — glisse d'autant, sans rien savoir des marges.
     #[inline]
     pub fn topbar_height(&self) -> f32 {
-        self.chrome() * (self.marges.haut + self.rail.barre() * TOPBAR_HEIGHT * self.scale())
+        let barre = match self.neuve {
+            Some(_) => 0.0,
+            None => self.rail.barre(),
+        };
+        self.chrome() * (self.marges.haut + barre * TOPBAR_HEIGHT * self.scale())
     }
 
     /// Ce que la barre d'état prend en haut de la barre : ses boutons commencent dessous.
@@ -407,7 +415,11 @@ impl UiState {
 
     #[inline]
     pub fn tabs_height(&self) -> f32 {
-        self.chrome() * TABS_HEIGHT * self.scale()
+        let haut = match self.neuve_etroite() {
+            true => neuve::HAUT_ETROIT,
+            false => TABS_HEIGHT,
+        };
+        self.chrome() * haut * self.scale()
     }
 
     #[inline]
@@ -516,7 +528,7 @@ pub fn handle_ui_click(
         return Some(action);
     }
 
-    if y < topbar_h {
+    if y < topbar_h && ui.neuve.is_none() {
         let img_count = store.nombre_d_images();
         let layout = layout_topbar(screen_w, ui, typo, img_count);
         // Le mot « GLUCOSE » : de la marge au premier bouton, il ouvre les réglages.
