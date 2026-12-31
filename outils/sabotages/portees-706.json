@@ -1,0 +1,34 @@
+[
+ {
+  "nom": "CLIQUET 4a — `pub(in …)` lui échappe encore",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "Some(suite) if suite.starts_with('(') => suite.split_once(\") \")?.1,",
+  "apres": "Some(suite) if suite.starts_with('(') => suite.strip_prefix(\"(crate) \")?,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "lecteur_de_fonctions"
+  ]
+ },
+ {
+  "nom": "CLIQUET 4a — un mot qui commence par pub passe pour une portée",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "    let reste = l.strip_prefix(\"fn \")?;",
+  "apres": "    let reste = &l[l.find(\"fn\")? + 2..].trim_start_matches(' ');",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "lecteur_de_fonctions"
+  ]
+ }
+]

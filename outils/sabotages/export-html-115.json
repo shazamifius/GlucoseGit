@@ -32,8 +32,8 @@
   {
     "nom": "EXPORT-HTML-1 : une flèche du SVG ne porte pas son nom",
     "fichier": "crates/glucose-desktop/src/renderer/pass/svg.rs",
-    "avant": "                svg.poser(&format!(r#\"<g class=\"fleche\" data-id=\"{id}\">\"#));",
-    "apres": "                svg.poser(&format!(\"<g>{id}\"));",
+    "avant": "    svg.poser(&format!(r#\"<g class=\"fleche\" data-id=\"{id}\">\"#));",
+    "apres": "    svg.poser(&format!(\"<g>{id}\"));",
     "cmd": [
       "cargo",
       "test",
