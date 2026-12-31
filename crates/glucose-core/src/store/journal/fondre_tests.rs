@@ -452,6 +452,7 @@ fn mk_sticky(id: &str, text: &str) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 

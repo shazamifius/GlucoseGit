@@ -65,6 +65,7 @@ mod image_point;
 mod operateur;
 mod project;
 mod recadrage;
+mod reserve;
 mod storyboard;
 
 pub use annotation::{
@@ -82,6 +83,7 @@ pub use image::{
 pub use operateur::{StickyOperator, DEFAULT_OPERATOR_HEIGHT};
 pub use project::{AssetStore, BoardZone, Preset, PresetSlot, Project};
 pub use recadrage::Recadrage;
+pub use reserve::{Inconnu, Reserve};
 pub use storyboard::{
     champs_de_naissance, rattacher, Champ, Format, Grille, Numerotation, PlaceDuNumero, Plan,
     Planche, Reglage, Storyboard, StoryboardPanel, Texte, DESCRIPTION, DUREE_DE_NAISSANCE_MS,

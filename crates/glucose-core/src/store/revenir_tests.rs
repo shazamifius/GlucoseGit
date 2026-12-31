@@ -20,6 +20,7 @@ fn mk_sticky(id: &str, text: &str) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 
@@ -50,6 +51,7 @@ fn mk_arrow(id: &str, source_id: Option<&str>, target_id: Option<&str>) -> Annot
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 

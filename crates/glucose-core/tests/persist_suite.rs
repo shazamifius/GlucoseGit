@@ -423,9 +423,8 @@ fn test_un_geste_v4_du_storyboard_se_relit() {
 #[test]
 fn test_lire_un_schema_comme_un_plus_ancien_echoue_au_lieu_de_deviner() {
     let nu = persist::encode_document(&rich_project());
-    // Le schéma 16 ne change que les cases de l'histoire (fiche 325) : le document nu se dit
-    // comme au 15, le dernier qui l'a changé.
-    for ancien in 1..persist::OPACITE_DEPUIS {
+    // Le dernier schéma qui a changé le document nu : la réserve d'un nœud (fiche 677).
+    for ancien in 1..persist::RESERVE_DEPUIS {
         assert!(
             persist::decode_document_v(&nu, ancien).is_err(),
             "les octets d'aujourd'hui ne peuvent pas passer pour un v{ancien}"
@@ -648,6 +647,7 @@ fn arrow_with_predicate(predicate: ArrowPredicate) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 
@@ -669,6 +669,7 @@ fn sticky_with_operator(operator: StickyOperator) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 
@@ -705,5 +706,6 @@ fn membrane_with(
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }

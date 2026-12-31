@@ -42,6 +42,7 @@ fn text(id: &str) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     }
 }
@@ -64,6 +65,7 @@ fn sticky(id: &str) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 
@@ -82,6 +84,7 @@ fn membrane(id: &str) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 

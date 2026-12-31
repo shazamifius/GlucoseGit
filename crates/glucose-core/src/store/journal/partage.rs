@@ -29,6 +29,7 @@
 //! retiré est **absent** : sa modification ne le ressuscite pas.
 
 use super::par_propriete::{Lecture, ParPropriete};
+use super::reserve::perimer_les_deplaces;
 use super::{portes_ouvertes, Bouts, Edit, Slot, Transaction, Whole};
 use crate::types::{
     Annotation, Board, BoardImage, CanvasFolder, Domain, Preset, Project, Storyboard,
@@ -201,6 +202,7 @@ impl GestePartage {
             };
             a.realisee.edits.extend(realisee);
         }
+        (a.realisee.edits).extend(perimer_les_deplaces(self, projet));
         a
     }
 

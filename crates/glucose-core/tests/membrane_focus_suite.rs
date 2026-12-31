@@ -296,6 +296,7 @@ fn test_arrow_and_annotation_visible_under_focus() {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
         }
     };
 
@@ -346,6 +347,7 @@ fn test_arrow_and_annotation_visible_under_focus() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     };
     let text_out = Annotation::Text {
@@ -363,6 +365,7 @@ fn test_arrow_and_annotation_visible_under_focus() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     };
     assert!(annotation_visible_under_focus(&text_in, Some(&visible), fb));
@@ -388,6 +391,7 @@ fn test_arrow_and_annotation_visible_under_focus() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     };
     assert!(annotation_visible_under_focus(

@@ -33,6 +33,7 @@ pub fn annotation(a: &Valeur, r: &mut Rapport) -> Option<Annotation> {
             domains: assignations(a),
             mirror_of: option(a, "mirrorOf"),
             temporal_anchor: a.champ("temporalAnchor").map(ancre_temporelle),
+            reserve: Default::default(),
             libre: false,
         },
         Some("sticky") => Annotation::Sticky {
@@ -52,6 +53,7 @@ pub fn annotation(a: &Valeur, r: &mut Rapport) -> Option<Annotation> {
             domains: assignations(a),
             mirror_of: option(a, "mirrorOf"),
             temporal_anchor: a.champ("temporalAnchor").map(ancre_temporelle),
+            reserve: Default::default(),
         },
         Some("arrow") => fleche(id, x, y, a),
         Some("membrane") => membrane(id, x, y, a),
@@ -116,6 +118,7 @@ fn fleche(id: String, x: f64, y: f64, a: &Valeur) -> Annotation {
         domains: assignations(a),
         mirror_of: option(a, "mirrorOf"),
         temporal_anchor: a.champ("temporalAnchor").map(ancre_temporelle),
+        reserve: Default::default(),
     }
 }
 
@@ -158,6 +161,7 @@ fn membrane(id: String, x: f64, y: f64, a: &Valeur) -> Annotation {
         domains: assignations(a),
         mirror_of: option(a, "mirrorOf"),
         temporal_anchor: a.champ("temporalAnchor").map(ancre_temporelle),
+        reserve: Default::default(),
     }
 }
 

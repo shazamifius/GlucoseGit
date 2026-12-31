@@ -1,0 +1,392 @@
+[
+ {
+  "nom": "RÉSERVE 677 — une réserve ne fait plus monter le schéma",
+  "fichier": "crates/glucose-core/src/persist/reserve.rs",
+  "avant": "w.depuis(RESERVE_DEPUIS, !reserve.est_vide(), |w| {",
+  "apres": "w.depuis(RESERVE_DEPUIS, false, |w| {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_chaque_sorte"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — une réserve vide fait monter le schéma",
+  "fichier": "crates/glucose-core/src/persist/reserve.rs",
+  "avant": "w.depuis(RESERVE_DEPUIS, !reserve.est_vide(), |w| {",
+  "apres": "w.depuis(RESERVE_DEPUIS, true, |w| {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_chaque_sorte"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — l'image ne rend pas la sienne",
+  "fichier": "crates/glucose-core/src/persist/image.rs",
+  "avant": "image.reserve = read_reserve(r, version)?;",
+  "apres": "let _ = read_reserve(r, version)?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_chaque_sorte"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — une note ne rend pas la sienne",
+  "fichier": "crates/glucose-core/src/persist/annotation.rs",
+  "avant": "*ann.reserve_mut() = read_reserve(r, version)?;",
+  "apres": "let _ = read_reserve(r, version)?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_chaque_sorte"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — des octets de trop passent",
+  "fichier": "crates/glucose-core/src/persist/reserve.rs",
+  "avant": "dedans.finish()?;",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_une_reserve_abimee"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — un désordre passe",
+  "fichier": "crates/glucose-core/src/types/reserve.rs",
+  "avant": ".all(|p| p[0].nom < p[1].nom)",
+  "apres": ".all(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_une_reserve_abimee"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — une garde inconnue se lit comme « au contenu »",
+  "fichier": "crates/glucose-core/src/types/reserve.rs",
+  "avant": "_ => meme_contenu && meme_place,",
+  "apres": "_ => meme_contenu,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_chaque_garde"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — le geste ne retire rien",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "if revient {\n            self.retirer_les_perimes();\n        }",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_corriger"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — le glisser ne retire rien",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "        self.nommer_ce_que_le_geste_deplace();\n        self.retirer_les_perimes();\n        if self.journal.end() {",
+  "apres": "        self.nommer_ce_que_le_geste_deplace();\n        if self.journal.end() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_deplacer_ne_retire"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — restaurer retire ce qui revient",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "if revient {\n            self.retirer_les_perimes();\n        }",
+  "apres": "self.retirer_les_perimes();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_restaurer"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — ce que le geste écrit part aussi",
+  "fichier": "crates/glucose-core/src/store/journal/reserve.rs",
+  "avant": "!c.est_perissable() || ecrit_par_le_geste || c.tient(contenu, place)",
+  "apres": "!c.est_perissable() || c.tient(contenu, place)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_ce_que_le_geste_recrit"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — un déplacement vise les rangs d'après",
+  "fichier": "crates/glucose-core/src/store/journal/reserve.rs",
+  "avant": "&edits[i + 1..]",
+  "apres": "&edits[edits.len()..]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_les_rangs"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — changer d'opacité est changer de place",
+  "fichier": "crates/glucose-core/src/store/journal/reserve.rs",
+  "avant": "    \"rotation\",\n",
+  "apres": "    \"rotation\",\n    \"opacite\",\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_une_photo"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — la hauteur mesurée compte",
+  "fichier": "crates/glucose-core/src/store/journal/reserve.rs",
+  "avant": "=> champ == \"height\",",
+  "apres": "=> false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_ce_que_chaque_machine"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — un rideau d'ici compte",
+  "fichier": "crates/glucose-core/src/store/journal/reserve.rs",
+  "avant": "&[\"reserve\", \"cursor_pos\", \"curtains\"]",
+  "apres": "&[\"reserve\", \"cursor_pos\"]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_un_rideau"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — la fusion garde une traduction fausse",
+  "fichier": "crates/glucose-core/src/store/journal/reserve.rs",
+  "avant": ".any(|(r, contenu, place)| r.champs().contains(c) && c.tient(*contenu, *place))",
+  "apres": ".any(|(r, _, _)| r.champs().contains(c))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_traduire"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — deux mains se prennent un champ sans le dire",
+  "fichier": "crates/glucose-core/src/store/journal/reserve.rs",
+  "avant": "croise |= c.garde == Inconnu::SEUL && p != a && p != z;",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_les_champs"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — un déplacement reçu laisse la capture",
+  "fichier": "crates/glucose-core/src/store/journal/partage.rs",
+  "avant": "(a.realisee.edits).extend(perimer_les_deplaces(self, projet));",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_un_deplacement_recu"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — le retour d'un déplacement perd la capture",
+  "fichier": "crates/glucose-core/src/store/journal/reserve.rs",
+  "avant": ".sans(|c| !c.tient_a_tout() || ecrit::<T>(geste, n.cle(), c));",
+  "apres": ".sans(|c| !c.tient_a_tout());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_un_deplacement_recu"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — une copie emporte tout",
+  "fichier": "crates/glucose-core/src/store/images.rs",
+  "avant": "*ann.reserve_mut() = ann.reserve().d_une_copie();",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_une_copie_garde"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — un collage emporte tout",
+  "fichier": "crates/glucose-core/src/store/importer.rs",
+  "avant": "*a.reserve_mut() = a.reserve().d_une_copie();",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_une_copie_garde"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — rendre un nœud rend une capture fausse",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "tenir_la_reserve(dit, [alors, la]);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_rendre"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — rendre sa place efface ce qu'on a écrit depuis",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "dit.reserve_mut().clone_from(la.reserve());",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_rendre"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — une IA branchée lit la réserve",
+  "fichier": "crates/glucose-core/src/store/enclos/masque.rs",
+  "avant": "*vu.reserve_mut() = Reserve::default();",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "enclos_1_la_reserve"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — l'arène perd la réserve",
+  "fichier": "crates/glucose-core/src/arena/bridge/import.rs",
+  "avant": "self.doc.reserve.set(id, reserve.clone());",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "RÉSERVE 677 — de vieux mots gardent une traduction",
+  "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
+  "avant": "*a.reserve_mut() = a.reserve().sans(|c| !c.est_perissable());",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "reserve_1_singe_a_deux"
+  ]
+ }
+]

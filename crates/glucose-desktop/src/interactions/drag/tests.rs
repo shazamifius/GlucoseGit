@@ -242,6 +242,7 @@ fn test_live_3_undoing_a_text_edit_restores_the_previous_text() {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
             libre: false,
         },
     );
@@ -301,6 +302,7 @@ fn test_live_4_emptying_a_text_card_deletes_it_undoably() {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
             libre: false,
         },
     );

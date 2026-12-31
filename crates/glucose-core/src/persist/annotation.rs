@@ -19,12 +19,15 @@ use super::bytes::{Reader, Writer};
 use super::document::{
     read_domain_assignment, read_temporal_anchor, write_domain_assignment, write_temporal_anchor,
 };
+use super::reserve::{read_reserve, write_reserve};
 use super::tags::{
     editable_from_tag, editable_tag, membrane_mode_from_tag, membrane_mode_tag, operator_from_tag,
     operator_tag, predicate_from_tag, predicate_tag, unknown, visibility_from_tag, visibility_tag,
 };
 use crate::error::CoreResult;
-use crate::types::{Annotation, CurtainNote, MembraneCurtain, Point2D, TextAnchor, TextSelection};
+use crate::types::{
+    Annotation, CurtainNote, MembraneCurtain, Point2D, Reserve, TextAnchor, TextSelection,
+};
 
 const KIND_TEXT: u8 = 0;
 const KIND_STICKY: u8 = 1;
@@ -40,6 +43,8 @@ pub fn write_annotation(w: &mut Writer, ann: &Annotation) {
         Annotation::Arrow { .. } => write_arrow(w, ann),
         Annotation::Membrane { .. } => write_membrane(w, ann),
     }
+    // RESERVE-1, schéma v17 : au bout de chaque sorte.
+    write_reserve(w, ann.reserve());
 }
 
 fn write_text(w: &mut Writer, ann: &Annotation) {
@@ -58,6 +63,7 @@ fn write_text(w: &mut Writer, ann: &Annotation) {
         domains,
         mirror_of,
         temporal_anchor,
+        reserve: _,
         libre,
     } = ann
     else {
@@ -105,6 +111,7 @@ fn write_sticky(w: &mut Writer, ann: &Annotation) {
         domains,
         mirror_of,
         temporal_anchor,
+        reserve: _,
     } = ann
     else {
         return;
@@ -156,6 +163,7 @@ fn write_arrow(w: &mut Writer, ann: &Annotation) {
         domains,
         mirror_of,
         temporal_anchor,
+        reserve: _,
     } = ann
     else {
         return;
@@ -204,6 +212,7 @@ fn write_membrane(w: &mut Writer, ann: &Annotation) {
         domains,
         mirror_of,
         temporal_anchor,
+        reserve: _,
     } = ann
     else {
         return;
@@ -228,13 +237,15 @@ fn write_membrane(w: &mut Writer, ann: &Annotation) {
 // ── Lecture ─────────────────────────────────────────────────────────────────
 
 pub fn read_annotation(r: &mut Reader<'_>, version: u16) -> CoreResult<Annotation> {
-    match r.u8()? {
-        KIND_TEXT => read_text(r, version),
-        KIND_STICKY => read_sticky(r),
-        KIND_ARROW => read_arrow(r),
-        KIND_MEMBRANE => read_membrane(r),
-        other => Err(unknown("variante d'annotation", other)),
-    }
+    let mut ann = match r.u8()? {
+        KIND_TEXT => read_text(r, version)?,
+        KIND_STICKY => read_sticky(r)?,
+        KIND_ARROW => read_arrow(r)?,
+        KIND_MEMBRANE => read_membrane(r)?,
+        other => return Err(unknown("variante d'annotation", other)),
+    };
+    *ann.reserve_mut() = read_reserve(r, version)?;
+    Ok(ann)
 }
 
 /// Un texte du schéma `version` : libre depuis le 9 (TEXT-FIT-3), à sa largeur avant.
@@ -254,6 +265,7 @@ fn read_text(r: &mut Reader<'_>, version: u16) -> CoreResult<Annotation> {
         domains: r.seq(read_domain_assignment)?,
         mirror_of: r.opt_text()?,
         temporal_anchor: r.opt(read_temporal_anchor)?,
+        reserve: Reserve::default(),
         libre: version >= crate::persist::LIBRE_DEPUIS && r.flag()?,
     })
 }
@@ -276,6 +288,7 @@ fn read_sticky(r: &mut Reader<'_>) -> CoreResult<Annotation> {
         domains: r.seq(read_domain_assignment)?,
         mirror_of: r.opt_text()?,
         temporal_anchor: r.opt(read_temporal_anchor)?,
+        reserve: Reserve::default(),
     })
 }
 
@@ -306,6 +319,7 @@ fn read_arrow(r: &mut Reader<'_>) -> CoreResult<Annotation> {
         domains: r.seq(read_domain_assignment)?,
         mirror_of: r.opt_text()?,
         temporal_anchor: r.opt(read_temporal_anchor)?,
+        reserve: Reserve::default(),
     })
 }
 
@@ -324,6 +338,7 @@ fn read_membrane(r: &mut Reader<'_>) -> CoreResult<Annotation> {
         domains: r.seq(read_domain_assignment)?,
         mirror_of: r.opt_text()?,
         temporal_anchor: r.opt(read_temporal_anchor)?,
+        reserve: Reserve::default(),
     })
 }
 

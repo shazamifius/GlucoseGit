@@ -23,6 +23,7 @@ fn mk_text(id: &str, x: f64, y: f64, text: &str) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     }
 }
@@ -45,6 +46,7 @@ fn mk_sticky(id: &str, x: f64, y: f64, text: &str, op: Option<StickyOperator>) -
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 
@@ -83,6 +85,7 @@ fn mk_arrow(
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 

@@ -27,6 +27,7 @@ fn membrane(id: &str, x: f64, y: f64, w: f64, h: f64, text: Option<&str>) -> Ann
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 
@@ -46,6 +47,7 @@ fn text_ann(id: &str, x: f64, y: f64, w: f64, h: f64) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     }
 }
@@ -68,6 +70,7 @@ fn sticky(id: &str, x: f64, y: f64, w: f64, h: f64) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 

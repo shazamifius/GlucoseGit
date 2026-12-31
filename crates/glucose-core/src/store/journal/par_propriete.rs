@@ -27,6 +27,7 @@ mod phrases;
 
 pub use phrases::{du_noeud, du_retire, en_mots};
 
+use super::reserve::{fondre_la_reserve, tenir_la_reserve};
 use super::rideaux_par_id::{fondre_les_rideaux, fondre_par_nom};
 use crate::monde::pas::meme_valeur;
 use crate::types::{
@@ -281,6 +282,7 @@ par_champs!(BoardImage {
     domains,
     mirror_of,
     temporal_anchor,
+    reserve,
 });
 
 par_champs!(CanvasFolder {
@@ -338,6 +340,9 @@ impl ParPropriete for BoardImage {
         let (mut fondu, mut pris) = Self::fondre_par_champs(present, avant, apres);
         let domaines = [present, avant, apres].map(|i| i.domains.as_slice());
         fondre_les_domaines(&mut fondu.domains, domaines, &mut pris);
+        let reserves = [present, avant, apres].map(|i| &i.reserve);
+        fondre_la_reserve(&mut fondu.reserve, reserves, &mut pris);
+        tenir_la_reserve(&mut fondu, [apres, present]);
         (fondu, pris)
     }
 
@@ -438,6 +443,7 @@ par_sortes!(
         domains,
         mirror_of,
         temporal_anchor,
+        reserve,
         libre,
     },
     Sticky {
@@ -457,6 +463,7 @@ par_sortes!(
         domains,
         mirror_of,
         temporal_anchor,
+        reserve,
     },
     Arrow {
         id,
@@ -484,6 +491,7 @@ par_sortes!(
         domains,
         mirror_of,
         temporal_anchor,
+        reserve,
     },
     Membrane {
         id,
@@ -499,6 +507,7 @@ par_sortes!(
         domains,
         mirror_of,
         temporal_anchor,
+        reserve,
     },
 );
 
@@ -532,6 +541,9 @@ impl ParPropriete for Annotation {
         let (mut fondu, mut pris) = Self::fondre_aux_rideaux(present, avant, apres);
         let domaines = [present, avant, apres].map(Self::domains);
         fondre_les_domaines(fondu.domains_mut(), domaines, &mut pris);
+        let reserves = [present, avant, apres].map(Self::reserve);
+        fondre_la_reserve(fondu.reserve_mut(), reserves, &mut pris);
+        tenir_la_reserve(&mut fondu, [apres, present]);
         (fondu, pris)
     }
 

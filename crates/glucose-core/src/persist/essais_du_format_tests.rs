@@ -1,4 +1,4 @@
-//! **Les fichiers d'essai de `FORMAT.md`** : un petit document à chaque schéma où un champ de storyboard ou de vidéo apparaît,
+//! **Les fichiers d'essai de `FORMAT.md`** : un petit document à chaque schéma où un champ de storyboard ou de vidéo apparaît, puis la réserve,
 //! une image dans la base. Qui écrit un lecteur d'après la page les relit pour savoir s'il a bien compris « dès N ».
 //!
 //! `ESSAIS=1 cargo test -p glucose-core --lib essais_du_format` les récrit ; sans cela, l'épreuve dit s'ils ne sont plus ce que
@@ -6,8 +6,8 @@
 
 use super::*;
 use crate::types::{
-    BoardImage, Format, Grille, Numerotation, PlaceDuNumero, Planche, Recadrage, Storyboard,
-    StoryboardPanel,
+    Annotation, BoardImage, Format, Grille, Inconnu, Numerotation, PlaceDuNumero, Planche,
+    Recadrage, Reserve, Storyboard, StoryboardPanel,
 };
 use std::path::PathBuf;
 
@@ -40,6 +40,20 @@ fn essai(schema: u16) -> (Project, AssetStore) {
     if schema >= 10 {
         sb.planche = Planche::Sombre;
     }
+    if schema >= 17 {
+        let mot = |nom: &str, garde, valeur: &str| Inconnu {
+            nom: nom.into(),
+            garde,
+            valeur: valeur.into(),
+        };
+        let mut texte = Annotation::text("texte-1", 0.0, 200.0, "Bonjour");
+        *texte.reserve_mut() = Reserve::de(vec![mot("exemple.org/traduction", 1, "Hello")]);
+        b.annotations.push(texte);
+        b.images[0].reserve = Reserve::de(vec![
+            mot("exemple.org/vue-le", 0, "30 décembre 2026"),
+            mot("exemple.org/capture", 2, "160 x 120"),
+        ]);
+    }
     if schema >= 11 {
         sb.place_du_numero = PlaceDuNumero::Coin;
         sb.numerotation = Numerotation::Sequence;
@@ -61,7 +75,7 @@ fn chemin(schema: u16) -> PathBuf {
 
 #[test]
 fn essais_du_format_ce_sont_ceux_que_glucose_ecrit() {
-    for schema in [6, 7, 10, 11] {
+    for schema in [6, 7, 10, 11, 17] {
         let (p, photos) = essai(schema);
         let octets = encode(&p, &photos, 0);
         if std::env::var_os("ESSAIS").is_some() {

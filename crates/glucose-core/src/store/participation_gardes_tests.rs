@@ -44,6 +44,7 @@ fn mk_arrow(id: &str, source_id: Option<&str>, target_id: Option<&str>) -> Annot
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 
@@ -206,6 +207,7 @@ fn bulle_32_les_fleches_orphelines_partent_quand_il_le_faut() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     };
     assert!(!balaie(Edit::Annotation {
         board,

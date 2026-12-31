@@ -42,6 +42,7 @@ fn proof_store(text: &str) -> Store {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
             libre: false,
         },
     );

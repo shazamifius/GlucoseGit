@@ -5,7 +5,7 @@
 
 use super::noms::Noms;
 use super::ICI;
-use crate::types::{Annotation, Board, BoardImage, Id, Project};
+use crate::types::{Annotation, Board, BoardImage, Id, Project, Reserve};
 use std::collections::HashSet;
 
 /// **Une flèche ne se montre que si chacun de ses bouts se montre** : sinon, ni elle, ni son texte, ni
@@ -104,6 +104,8 @@ fn image(i: &BoardImage, noms: &Noms) -> Option<BoardImage> {
         domains,
         mirror_of,
         temporal_anchor,
+        // Rien ne dit ce que c'est : cela ne se montre pas.
+        reserve: _,
     } = i;
     Some(BoardImage {
         membrane_id: lien(membrane_id, noms),
@@ -136,6 +138,7 @@ fn lien(id: &Option<Id>, noms: &Noms) -> Option<Id> {
 fn annotation(a: &Annotation, noms: &Noms) -> Option<Annotation> {
     let mut vu = a.clone();
     vu.set_id(noms.vu(a.id())?.clone());
+    *vu.reserve_mut() = Reserve::default();
     match &mut vu {
         Annotation::Text {
             id: _,
@@ -152,6 +155,7 @@ fn annotation(a: &Annotation, noms: &Noms) -> Option<Annotation> {
             domains: _,
             mirror_of,
             temporal_anchor: _,
+            reserve: _,
             libre: _,
         }
         | Annotation::Sticky {
@@ -171,6 +175,7 @@ fn annotation(a: &Annotation, noms: &Noms) -> Option<Annotation> {
             domains: _,
             mirror_of,
             temporal_anchor: _,
+            reserve: _,
         } => {
             (*cursor_pos, *source_file) = (None, None);
             (*membrane_id, *mirror_of) = (lien(membrane_id, noms), lien(mirror_of, noms));
@@ -209,6 +214,7 @@ fn masquer_la_fleche(a: &mut Annotation, noms: &Noms) {
         domains: _,
         mirror_of,
         temporal_anchor: _,
+        reserve: _,
     } = a
     {
         (*source_id, *target_id) = (lien(source_id, noms), lien(target_id, noms));
@@ -232,6 +238,7 @@ fn masquer_la_membrane(a: &mut Annotation, noms: &Noms) {
         domains: _,
         mirror_of,
         temporal_anchor: _,
+        reserve: _,
     } = a
     {
         curtains.clear();

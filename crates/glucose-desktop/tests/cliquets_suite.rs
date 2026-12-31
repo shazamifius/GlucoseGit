@@ -890,11 +890,6 @@ const FONCTIONS_LONGUES_ADMISES: &[(&str, &str, usize)] = &[
         "scene_to_markdown",
         108,
     ),
-    (
-        "crates/glucose-core/src/membrane_space.rs",
-        "project_board",
-        215,
-    ),
 ];
 
 /// Les fichiers de production plus longs que [`FICHIER_MAX`], admis tels quels.

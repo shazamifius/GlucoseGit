@@ -140,6 +140,7 @@ pub mod noms_morts;
 pub(in crate::store) mod portes_ouvertes;
 mod provenance;
 mod regrouper;
+pub(in crate::store) mod reserve;
 pub mod reste_ici;
 pub(in crate::store) mod rideaux_par_id;
 mod signataires;

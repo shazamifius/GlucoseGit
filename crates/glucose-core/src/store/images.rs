@@ -351,6 +351,7 @@ impl Store {
             img.id = self.generate_id("img");
             img.x += OFFSET;
             img.y += OFFSET;
+            img.reserve = img.reserve.d_une_copie();
         }
         for ann in &mut new_anns {
             let prefix = if matches!(ann, Annotation::Arrow { .. }) {
@@ -361,6 +362,7 @@ impl Store {
             let fresh = self.generate_id(prefix);
             set_annotation_id(ann, fresh);
             ann.translate(OFFSET, OFFSET);
+            *ann.reserve_mut() = ann.reserve().d_une_copie();
         }
 
         self.selected_image_ids = new_imgs.iter().map(|i| i.id.clone()).collect();
@@ -473,6 +475,7 @@ impl Store {
         self.supprimer_la_selection(board_id);
         if !ouvert {
             self.rendre_les_places();
+            self.retirer_les_perimes();
         }
         if !ouvert && self.journal.end() {
             self.geste_ecrit();

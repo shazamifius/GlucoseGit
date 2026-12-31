@@ -2,7 +2,7 @@
 //! prédicats, opérateurs, modes, rideaux, ancres de texte.
 
 use super::{
-    DomainAssignment, Id, StickyOperator, TemporalAnchor, DEFAULT_OPERATOR_HEIGHT,
+    DomainAssignment, Id, Reserve, StickyOperator, TemporalAnchor, DEFAULT_OPERATOR_HEIGHT,
     DEFAULT_STICKY_HEIGHT, DEFAULT_STICKY_WIDTH, DEFAULT_TEXT_CARD_HEIGHT, DEFAULT_TEXT_CARD_WIDTH,
 };
 use crate::geometry::Rect;
@@ -152,6 +152,8 @@ pub enum Annotation {
         domains: Vec<DomainAssignment>,
         mirror_of: Option<Id>,
         temporal_anchor: Option<TemporalAnchor>,
+        /// Ce que d'autres versions de Glucose y ont écrit (RESERVE-1), comme dans chaque sorte.
+        reserve: Reserve,
         /// **TEXT-FIT-3 (fiche 197)** : sa largeur suit ce qu'on y écrit — la plus longue ligne,
         /// jusqu'à la mesure d'un texte —, jusqu'à ce qu'on tire son bord. Un texte posé par
         /// l'outil naît libre ; ceux d'avant gardent leur largeur.
@@ -174,6 +176,7 @@ pub enum Annotation {
         domains: Vec<DomainAssignment>,
         mirror_of: Option<Id>,
         temporal_anchor: Option<TemporalAnchor>,
+        reserve: Reserve,
     },
     Arrow {
         id: Id,
@@ -201,6 +204,7 @@ pub enum Annotation {
         domains: Vec<DomainAssignment>,
         mirror_of: Option<Id>,
         temporal_anchor: Option<TemporalAnchor>,
+        reserve: Reserve,
     },
     Membrane {
         id: Id,
@@ -216,6 +220,7 @@ pub enum Annotation {
         domains: Vec<DomainAssignment>,
         mirror_of: Option<Id>,
         temporal_anchor: Option<TemporalAnchor>,
+        reserve: Reserve,
     },
 }
 
@@ -263,6 +268,7 @@ impl Annotation {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Reserve::default(),
             libre: false,
         }
     }
@@ -286,6 +292,7 @@ impl Annotation {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Reserve::default(),
         }
     }
 
@@ -317,6 +324,7 @@ impl Annotation {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Reserve::default(),
         }
     }
 
@@ -336,6 +344,7 @@ impl Annotation {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Reserve::default(),
         }
     }
 
@@ -570,5 +579,14 @@ impl Annotation {
 
     pub fn temporal_anchor_mut(&mut self) -> &mut Option<TemporalAnchor> {
         champ_commun!(self, temporal_anchor => temporal_anchor)
+    }
+
+    /// Ce que d'autres versions de Glucose y ont écrit (RESERVE-1).
+    pub fn reserve(&self) -> &Reserve {
+        champ_commun!(self, reserve => reserve)
+    }
+
+    pub fn reserve_mut(&mut self) -> &mut Reserve {
+        champ_commun!(self, reserve => reserve)
     }
 }

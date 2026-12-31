@@ -86,6 +86,7 @@ fn text_at(id: &str, x: f64, y: f64) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     }
 }

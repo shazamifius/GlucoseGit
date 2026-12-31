@@ -107,6 +107,7 @@ impl Store {
         for (board, membrane) in liberees {
             fait |= self.contenir(&board, &membrane, &mut Vec::new());
         }
+        self.retirer_les_perimes();
         if self.journal.end() {
             self.bump_version();
         }

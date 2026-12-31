@@ -93,6 +93,7 @@ mod etirer;
 mod modes;
 mod noeud_voisin;
 pub mod passages;
+mod perimer;
 mod prete;
 mod rapatrier;
 mod rendre;

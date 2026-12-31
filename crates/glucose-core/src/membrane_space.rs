@@ -317,6 +317,80 @@ fn arrow_frame(
     }
 }
 
+/// **Une note là où sa membrane la montre** : la même, sa seule place changée. Une flèche suit la membrane de ses deux bouts.
+fn note_projetee(
+    ann: &Annotation,
+    res: &HashMap<String, ResolvedItem>,
+    natural_membranes: &HashMap<String, (f64, f64)>,
+) -> Annotation {
+    let mut note = ann.clone();
+    let posee = |id: &str| res.get(id).filter(|r| (r.scale - 1.0).abs() >= 1e-9);
+    match &mut note {
+        Annotation::Arrow {
+            source_id,
+            target_id,
+            x,
+            y,
+            x2,
+            y2,
+            waypoints,
+            ..
+        } => {
+            let cadre = arrow_frame(source_id.as_deref(), target_id.as_deref(), res);
+            let naturelle = cadre.as_ref().and_then(|c| natural_membranes.get(c));
+            let (Some(r_m), Some(&(nat_x, nat_y))) = (cadre.and_then(|c| res.get(&c)), naturelle)
+            else {
+                return note;
+            };
+            let k = r_m.scale * r_m.content_scale.unwrap_or(1.0);
+            if (k - 1.0).abs() < 1e-9 {
+                return note;
+            }
+            let (m, s) = (MARGE_DE_MEMBRANE, r_m.scale); // le point fixe
+            let px = |coord: f64| r_m.x + m * s + (coord - nat_x - m) * k;
+            let py = |coord: f64| r_m.y + m * s + (coord - nat_y - m) * k;
+            (*x, *y, *x2, *y2) = (px(*x), py(*y), px(*x2), py(*y2));
+            for p in waypoints {
+                (p.x, p.y) = (px(p.x), py(p.y));
+            }
+        }
+        Annotation::Text {
+            id,
+            x,
+            y,
+            width,
+            height,
+            ..
+        }
+        | Annotation::Sticky {
+            id,
+            x,
+            y,
+            width,
+            height,
+            ..
+        } => {
+            if let Some(r) = posee(id) {
+                (*x, *y) = (r.x, r.y);
+                (*width, *height) = (Some(r.width), Some(r.height));
+            }
+        }
+        Annotation::Membrane {
+            id,
+            x,
+            y,
+            width,
+            height,
+            ..
+        } => {
+            if let Some(r) = posee(id) {
+                (*x, *y, *width, *height) = (r.x, r.y, r.width, r.height);
+            }
+        }
+    }
+    note
+}
+
 pub fn project_board(board: &Board, resolved: Option<&HashMap<String, ResolvedItem>>) -> Board {
     let res = match resolved {
         Some(r) => r,
@@ -349,179 +423,7 @@ pub fn project_board(board: &Board, resolved: Option<&HashMap<String, ResolvedIt
 
     let mut new_annotations = Vec::with_capacity(board.annotations.len());
     for ann in &board.annotations {
-        match ann {
-            Annotation::Arrow {
-                id,
-                x,
-                y,
-                x2,
-                y2,
-                text,
-                font_size,
-                color,
-                arrow_type,
-                arrow_bidirectional,
-                predicate,
-                stroke_width,
-                waypoints,
-                source_id,
-                target_id,
-                source_block_id,
-                target_block_id,
-                source_text_sel,
-                target_text_sel,
-                long_text,
-                target_board_id,
-                membrane_id,
-                domains,
-                mirror_of,
-                temporal_anchor,
-            } => {
-                if let Some(frame_id) = arrow_frame(source_id.as_deref(), target_id.as_deref(), res)
-                {
-                    if let (Some(r_m), Some(&(nat_x, nat_y))) =
-                        (res.get(&frame_id), natural_membranes.get(&frame_id))
-                    {
-                        let k = r_m.scale * r_m.content_scale.unwrap_or(1.0);
-                        if (k - 1.0).abs() >= 1e-9 {
-                            let (m, s) = (MARGE_DE_MEMBRANE, r_m.scale); // le point fixe
-                            let px = |coord: f64| r_m.x + m * s + (coord - nat_x - m) * k;
-                            let py = |coord: f64| r_m.y + m * s + (coord - nat_y - m) * k;
-                            let new_waypoints = waypoints
-                                .iter()
-                                .map(|wp| crate::types::Point2D {
-                                    x: px(wp.x),
-                                    y: py(wp.y),
-                                })
-                                .collect();
-                            new_annotations.push(Annotation::Arrow {
-                                id: id.clone(),
-                                x: px(*x),
-                                y: py(*y),
-                                x2: px(*x2),
-                                y2: py(*y2),
-                                text: text.clone(),
-                                font_size: *font_size,
-                                color: color.clone(),
-                                arrow_type: arrow_type.clone(),
-                                arrow_bidirectional: *arrow_bidirectional,
-                                predicate: *predicate,
-                                stroke_width: *stroke_width,
-                                waypoints: new_waypoints,
-                                source_id: source_id.clone(),
-                                target_id: target_id.clone(),
-                                source_block_id: source_block_id.clone(),
-                                target_block_id: target_block_id.clone(),
-                                source_text_sel: source_text_sel.clone(),
-                                target_text_sel: target_text_sel.clone(),
-                                long_text: long_text.clone(),
-                                target_board_id: target_board_id.clone(),
-                                membrane_id: membrane_id.clone(),
-                                domains: domains.clone(),
-                                mirror_of: mirror_of.clone(),
-                                temporal_anchor: temporal_anchor.clone(),
-                            });
-                            continue;
-                        }
-                    }
-                }
-                new_annotations.push(ann.clone());
-            }
-            Annotation::Membrane {
-                id,
-                color,
-                text,
-                mode,
-                curtains,
-                membrane_id,
-                domains,
-                mirror_of,
-                temporal_anchor,
-                ..
-            } => {
-                if let Some(r) = res.get(id) {
-                    if (r.scale - 1.0).abs() >= 1e-9 {
-                        new_annotations.push(Annotation::Membrane {
-                            id: id.clone(),
-                            x: r.x,
-                            y: r.y,
-                            width: r.width,
-                            height: r.height,
-                            color: color.clone(),
-                            text: text.clone(),
-                            mode: *mode,
-                            curtains: curtains.clone(),
-                            membrane_id: membrane_id.clone(),
-                            domains: domains.clone(),
-                            mirror_of: mirror_of.clone(),
-                            temporal_anchor: temporal_anchor.clone(),
-                        });
-                        continue;
-                    }
-                }
-                new_annotations.push(ann.clone());
-            }
-            Annotation::Text { id, .. } => {
-                let mut texte = ann.clone();
-                if let (
-                    Some(r),
-                    Annotation::Text {
-                        x,
-                        y,
-                        width,
-                        height,
-                        ..
-                    },
-                ) = (
-                    res.get(id).filter(|r| (r.scale - 1.0).abs() >= 1e-9),
-                    &mut texte,
-                ) {
-                    (*x, *y) = (r.x, r.y);
-                    (*width, *height) = (Some(r.width), Some(r.height));
-                }
-                new_annotations.push(texte);
-            }
-            Annotation::Sticky {
-                id,
-                font_size,
-                color,
-                bg_color,
-                cursor_pos,
-                operator,
-                source_file,
-                membrane_id,
-                domains,
-                mirror_of,
-                temporal_anchor,
-                text,
-                ..
-            } => {
-                if let Some(r) = res.get(id) {
-                    if (r.scale - 1.0).abs() >= 1e-9 {
-                        new_annotations.push(Annotation::Sticky {
-                            id: id.clone(),
-                            x: r.x,
-                            y: r.y,
-                            width: Some(r.width),
-                            height: Some(r.height),
-                            text: text.clone(),
-                            font_size: *font_size,
-                            color: color.clone(),
-                            bg_color: bg_color.clone(),
-                            cursor_pos: *cursor_pos,
-                            operator: *operator,
-                            source_file: source_file.clone(),
-                            membrane_id: membrane_id.clone(),
-                            domains: domains.clone(),
-                            mirror_of: mirror_of.clone(),
-                            temporal_anchor: temporal_anchor.clone(),
-                        });
-                        continue;
-                    }
-                }
-                new_annotations.push(ann.clone());
-            }
-        }
+        new_annotations.push(note_projetee(ann, res, &natural_membranes));
     }
 
     Board {

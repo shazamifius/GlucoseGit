@@ -14,7 +14,7 @@ import os
 import struct
 import sys
 
-SCHEMA_MAX, CONTENEUR_MAX = 16, 4
+SCHEMA_MAX, CONTENEUR_MAX = 17, 4
 sha = lambda o: hashlib.sha256(o).digest()
 
 
@@ -94,11 +94,29 @@ def sorte(*lecteurs):
     return lire
 
 
+inconnu = fiche(("nom", T), ("tient_a", L.u8), ("valeur", lambda r: r.prendre(r.compte()).hex()))
+
+
+def reserve(r):
+    """Ce qu'une autre version a écrit dans ce nœud : on ne sait pas ce que c'est, on le garde."""
+    octets = r.prendre(r.compte())
+    if not octets:
+        return []
+    q = Lecteur(octets, r.v)
+    champs = q.liste(inconnu)
+    q.fini()
+    noms = [c["nom"].encode() for c in champs]
+    if any(a >= b for a, b in zip(noms, noms[1:])):
+        raise ValueError("la réserve d'un nœud n'est pas rangée par nom")
+    return champs
+
+
 boite = [("x", F), ("y", F), ("largeur", F), ("hauteur", F)]
 camera = fiche(("x", F), ("y", F), ("echelle", F))
 signets = liste(fiche(("nom", T), ("camera", camera)))
 poids = fiche(("domaine", T), ("poids", F))
 date = fiche(("debut", L.i64), ("fin", L.i64), ("nom", peut(T)))
+en_reserve = ("reserve", reserve, 17)
 fin_de_noeud = [("domaines", liste(poids)), ("miroir_de", peut(T)), ("date", peut(date))]
 reference = sorte(
     fiche(("sha256", T), ("type", T), ("taille", peut(L.u64))),
@@ -109,7 +127,7 @@ image = fiche(
     ("largeur_d_origine", F), ("hauteur_d_origine", F), ("video", B),
     ("recadrage", lambda r: [r.f64() for _ in range(4)], 2), ("ajustement", peut(T)), *fin_de_noeud,
     ("retournee", B, 6), ("joue_seule", B, 7), ("gardee_a_cote", B, 7), ("affiche", peut(T), 8),
-    ("pixels_nets", B, 13), ("en_gris", B, 14), ("opacite", L.u8, 15))
+    ("pixels_nets", B, 13), ("en_gris", B, 14), ("opacite", L.u8, 15), en_reserve)
 passage = sorte(T, liste(fiche(("debut", L.i64), ("fin", L.i64), ("citation", T), ("avant", peut(T)), ("apres", peut(T)))))
 rideau = fiche(
     ("id", T), ("proprietaire", T), ("nom", T), ("couleur", T), ("visible", L.u8), ("modifiable", L.u8),
@@ -120,18 +138,18 @@ debut_de_carte = [("id", T), ("x", F), ("y", F), ("largeur", peut(F)), ("hauteur
 nomme = lambda nom, lire: lambda r: {"sorte": nom, **lire(r)}
 annotation = sorte(
     nomme("texte", fiche(*debut_de_carte, ("curseur", peut(N)), ("fichier", peut(T)), ("membrane", peut(T)),
-                         *fin_de_noeud, ("largeur_libre", B, 9))),
+                         *fin_de_noeud, ("largeur_libre", B, 9), en_reserve)),
     nomme("postit", fiche(*debut_de_carte, ("fond", peut(T)), ("curseur", peut(N)), ("operateur", peut(L.u8)),
-                          ("fichier", peut(T)), ("membrane", peut(T)), *fin_de_noeud)),
+                          ("fichier", peut(T)), ("membrane", peut(T)), *fin_de_noeud, en_reserve)),
     nomme("fleche", fiche(
         ("id", T), ("x", F), ("y", F), ("x2", F), ("y2", F), ("texte", peut(T)), ("corps", peut(F)),
         ("couleur", peut(T)), ("forme", peut(T)), ("double", B), ("relation", peut(L.u8)), ("epaisseur", peut(F)),
         ("points", liste(fiche(("x", F), ("y", F)))), ("origine", peut(T)), ("cible", peut(T)),
         ("bloc_origine", peut(T)), ("bloc_cible", peut(T)), ("passage_origine", peut(passage)),
         ("passage_cible", peut(passage)), ("texte_long", peut(T)), ("tableau_cible", peut(T)), ("membrane", peut(T)),
-        *fin_de_noeud)),
+        *fin_de_noeud, en_reserve)),
     nomme("membrane", fiche(("id", T), *boite, ("couleur", peut(T)), ("titre", peut(T)), ("etat", L.u8),
-                            ("rideaux", liste(rideau)), ("membrane", peut(T)), *fin_de_noeud)))
+                            ("rideaux", liste(rideau)), ("membrane", peut(T)), *fin_de_noeud, en_reserve)))
 miroir = fiche(("dossier", T), ("mode", T), ("lu_le", L.i64), ("filtre", peut(T)), ("sous_dossiers", B),
                ("ordre", peut(L.u8)), ("a_relire", B))
 dossier = fiche(("id", T), ("nom", T), ("couleur", T), *boite, ("ouvre", T), ("miroir_de", peut(T)),

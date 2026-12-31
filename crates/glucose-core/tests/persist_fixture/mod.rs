@@ -95,6 +95,7 @@ fn text_annotation() -> Annotation {
         domains: weights(),
         mirror_of: Some("ann-text-origine".into()),
         temporal_anchor: Some(anchor(1789, 1799, "Révolution")),
+        reserve: Default::default(),
         libre: false,
     }
 }
@@ -117,6 +118,7 @@ fn sticky_annotation() -> Annotation {
         domains: vec![],
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 
@@ -168,6 +170,7 @@ fn arrow_annotation() -> Annotation {
         domains: weights(),
         mirror_of: None,
         temporal_anchor: Some(anchor(-44, -44, "Ides de mars")),
+        reserve: Default::default(),
     }
 }
 
@@ -224,6 +227,7 @@ fn membrane_annotation() -> Annotation {
         domains: vec![],
         mirror_of: Some("memb-origine".into()),
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 

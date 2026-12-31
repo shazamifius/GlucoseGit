@@ -525,6 +525,10 @@ mod noms_donnes_tests;
 mod singe_tests;
 
 #[cfg(test)]
+#[path = "participation_reserve_singe_tests.rs"]
+mod reserve_singe_tests;
+
+#[cfg(test)]
 #[path = "participation_gardes_tests.rs"]
 mod gardes;
 

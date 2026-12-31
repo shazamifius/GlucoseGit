@@ -838,6 +838,7 @@ fn document_de_pres(echelle: f64, coin: (f64, f64)) -> glucose_core::store::Stor
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
             libre: false,
         },
     );
@@ -3460,6 +3461,7 @@ fn document_trois_cartes(echelle: f64) -> glucose_core::store::Store {
                 domains: Vec::new(),
                 mirror_of: None,
                 temporal_anchor: None,
+                reserve: Default::default(),
                 libre: false,
             },
         );

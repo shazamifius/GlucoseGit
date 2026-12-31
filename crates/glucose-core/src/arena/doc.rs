@@ -187,6 +187,8 @@ pub struct Doc {
     /// **Un texte libre** (TEXT-FIT-3, fiche 197) : sa largeur suit son texte. Éparse, comme le
     /// miroir — et `AUTO_WIDTH` dit déjà autre chose (une largeur que le document ne donne pas).
     pub libre: Sparse<()>,
+    /// **Ce que d'autres versions ont écrit dans un nœud** (RESERVE-1) : éparse, presque aucun n'en porte.
+    pub reserve: Sparse<crate::types::Reserve>,
     /// **Les choix d'une vidéo** (VIDEO-2) : éparse — une vidéo sans choix n'a pas de ligne ici.
     pub video: Sparse<crate::types::ChoixVideo>,
     /// Le tableau enfant d'un dossier, et son nom.
@@ -303,7 +305,7 @@ impl Doc {
     /// vérification (DOC-1) lisent tous deux. `Doc` y est déstructuré champ par champ : une
     /// table ajoutée et oubliée ici ne compile pas. Écrite deux fois à la main, la liste avait
     /// perdu `crop` des deux côtés (RECADRAGE-1), et personne ne l'avait vu.
-    pub fn tables(&self) -> [(&'static str, &dyn super::sparse::Eparse); 29] {
+    pub fn tables(&self) -> [(&'static str, &dyn super::sparse::Eparse); 30] {
         let Doc {
             nodes: _,
             text: _,
@@ -329,6 +331,7 @@ impl Doc {
             gris,
             opacite,
             libre,
+            reserve,
             video,
             folder,
             order,
@@ -360,6 +363,7 @@ impl Doc {
             ("gris", gris),
             ("opacite", opacite),
             ("libre", libre),
+            ("reserve", reserve),
             ("video", video),
             ("folder", folder),
             ("order", order),

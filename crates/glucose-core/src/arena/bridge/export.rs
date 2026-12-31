@@ -130,6 +130,24 @@ impl Bridge {
             domains: self.doc.domains.get(id).cloned().unwrap_or_default(),
             mirror_of: self.mirror_name(id),
             temporal_anchor: self.doc.temporal.get(id).cloned(),
+            reserve: self.doc.reserve.get(id).cloned().unwrap_or_default(),
+        }
+    }
+
+    /// Ce que les quatre sortes portent.
+    fn commun(&self, id: NodeId) -> Commun {
+        let d = &self.doc;
+        Commun {
+            id: self.name_of(id).to_string(),
+            font_size: d.font_size.get(id).map(|&v| v as f64),
+            color: d.color_of(id),
+            cursor_pos: d.cursor.get(id).map(|&v| v as usize),
+            source_file: d.source_file.get(id).map(|s| s.to_string()),
+            membrane_id: self.parent_name(id),
+            domains: d.domains.get(id).cloned().unwrap_or_default(),
+            mirror_of: self.mirror_name(id),
+            temporal_anchor: d.temporal.get(id).cloned(),
+            reserve: d.reserve.get(id).cloned().unwrap_or_default(),
         }
     }
 
@@ -141,17 +159,7 @@ impl Bridge {
             declared(bx.w, f.has(Flags::AUTO_WIDTH)),
             declared(bx.h, f.has(Flags::AUTO_HEIGHT)),
         );
-        let commun = Commun {
-            id: self.name_of(id).to_string(),
-            font_size: d.font_size.get(id).map(|&v| v as f64),
-            color: d.color_of(id),
-            cursor_pos: d.cursor.get(id).map(|&v| v as usize),
-            source_file: d.source_file.get(id).map(|s| s.to_string()),
-            membrane_id: self.parent_name(id),
-            domains: d.domains.get(id).cloned().unwrap_or_default(),
-            mirror_of: self.mirror_name(id),
-            temporal_anchor: d.temporal.get(id).cloned(),
-        };
+        let commun = self.commun(id);
 
         match d.nodes.kind_of(id) {
             Some(Kind::Sticky) => Annotation::Sticky {
@@ -171,6 +179,7 @@ impl Bridge {
                 domains: commun.domains,
                 mirror_of: commun.mirror_of,
                 temporal_anchor: commun.temporal_anchor,
+                reserve: commun.reserve,
             },
             Some(Kind::Arrow) => self.arrow(id, commun),
             Some(Kind::Membrane) => Annotation::Membrane {
@@ -191,6 +200,7 @@ impl Bridge {
                 domains: commun.domains,
                 mirror_of: commun.mirror_of,
                 temporal_anchor: commun.temporal_anchor,
+                reserve: commun.reserve,
             },
             _ => Annotation::Text {
                 libre: d.libre.get(id).is_some(),
@@ -208,6 +218,7 @@ impl Bridge {
                 domains: commun.domains,
                 mirror_of: commun.mirror_of,
                 temporal_anchor: commun.temporal_anchor,
+                reserve: commun.reserve,
             },
         }
     }
@@ -262,6 +273,7 @@ impl Bridge {
             domains: commun.domains,
             mirror_of: commun.mirror_of,
             temporal_anchor: commun.temporal_anchor,
+            reserve: commun.reserve,
         }
     }
 
@@ -328,6 +340,7 @@ struct Commun {
     domains: Vec<crate::types::DomainAssignment>,
     mirror_of: Option<String>,
     temporal_anchor: Option<crate::types::TemporalAnchor>,
+    reserve: crate::types::Reserve,
 }
 
 /// Le viewport ne traverse pas l'arène : il décrit la caméra, pas les nœuds. Rappelé ici pour

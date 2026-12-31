@@ -16,6 +16,7 @@
 //! C'est un geste comme un autre : il passe par les mêmes portes que la main, `Ctrl+Z` le défait, l'histoire le garde.
 
 use super::journal::par_propriete::Meler;
+use super::journal::reserve::{tenir_la_reserve, Reserviste};
 use super::journal::reste_ici::{reste, tableaux_d_ici};
 use super::Store;
 use crate::membrane_reduite::reduit_son_contenu;
@@ -185,6 +186,7 @@ impl Store {
                 if dit.asset != la.asset || dit.src != la.src {
                     une_autre_photo(&mut dit, alors);
                 }
+                rendre_la_reserve(&mut dit, alors, la);
                 let deplace = la.meler(alors, &sa_place);
                 choisir(dit, deplace, la).map(|(i, q)| (Neuf::Image(Box::new(i)), q))
             }
@@ -201,6 +203,7 @@ impl Store {
                     dit.set_membrane_id(la.membrane_id().map(str::to_string));
                 }
                 tenir_ses_bouts(&mut dit, (alors, la), b);
+                rendre_la_reserve(&mut dit, alors, la);
                 let mut deplace = la.meler(alors, &sa_place);
                 rester_a_ses_noeuds(&mut deplace, la);
                 let rendu = choisir(dit, deplace, la)?;
@@ -413,6 +416,16 @@ fn choisir<T: PartialEq>(dit: T, deplace: T, la: &T) -> Result<(T, Quoi), RienAR
         Ok((deplace, Quoi::Place))
     } else {
         Err(RienARendre::Pareil)
+    }
+}
+
+/// **Ce que d'autres versions y ont écrit suit ce qu'il dit** (RESERVE-1) : la réserve d'aujourd'hui s'il dit encore la même
+/// chose, celle d'alors sinon, sans ce qui n'y serait plus vrai.
+fn rendre_la_reserve<T: Reserviste>(dit: &mut T, alors: &T, la: &T) {
+    if dit.meme_contenu(la) {
+        dit.reserve_mut().clone_from(la.reserve());
+    } else {
+        tenir_la_reserve(dit, [alors, la]);
     }
 }
 

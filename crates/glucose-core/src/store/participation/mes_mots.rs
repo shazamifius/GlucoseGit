@@ -136,11 +136,21 @@ pub(in crate::store) fn mots(a: &Annotation) -> Option<String> {
 
 /// Écrit ces mots dans ce nœud.
 fn dire(a: &mut Annotation, mots: Option<String>) {
+    let avant = a.clone();
     match a {
         Annotation::Text { text, .. } | Annotation::Sticky { text, .. } => {
             *text = mots.unwrap_or_default();
         }
         Annotation::Membrane { text, .. } | Annotation::Arrow { text, .. } => *text = mots,
+    }
+    changer_sans_elle(a, &avant);
+}
+
+/// **Ce nœud se change ici hors d'un geste** : s'il n'est plus celui d'avant, ce qu'une autre version y avait écrit et qui en
+/// dépendait s'en va (RESERVE-1).
+fn changer_sans_elle(a: &mut Annotation, avant: &Annotation) {
+    if a != avant {
+        *a.reserve_mut() = a.reserve().sans(|c| !c.est_perissable());
     }
 }
 
@@ -400,6 +410,7 @@ fn storyboards_partis(
 
 /// **Ce à quoi il tenait, et qui est parti, ne le retient pas** : il reste où il était, visible, ses mots avec lui.
 fn detacher(noeud: &mut Annotation, ici: &Board, projet: &Project) {
+    let avant = noeud.clone();
     match noeud {
         // Un rideau n'a qu'une porte, et sa membrane a pu partir avec lui.
         Annotation::Membrane { curtains, .. } => curtains.clear(),
@@ -428,6 +439,7 @@ fn detacher(noeud: &mut Annotation, ici: &Board, projet: &Project) {
     if noeud.membrane_id().is_some_and(partie) {
         noeud.set_membrane_id(None);
     }
+    changer_sans_elle(noeud, &avant);
 }
 
 impl NonLu {

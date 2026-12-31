@@ -8,7 +8,7 @@ use super::super::doc::{ArrowTrait, Doc, ImageTrait};
 use super::super::{Box2, Flags, Kind, NodeId};
 use super::{Bridge, ByName, DEFAULT_CARD_HEIGHT, DEFAULT_CARD_WIDTH};
 use crate::fixed::Fx;
-use crate::types::{Annotation, Board, BoardImage, CanvasFolder, StoryboardPanel};
+use crate::types::{Annotation, Board, BoardImage, CanvasFolder, Reserve, StoryboardPanel};
 use std::collections::HashMap;
 
 /// La boîte d'un nœud, avec les drapeaux disant quelles dimensions sont calculées.
@@ -146,7 +146,14 @@ impl Bridge {
         if let Some(t) = &img.temporal_anchor {
             self.doc.temporal.set(id, t.clone());
         }
+        self.garder_la_reserve(id, &img.reserve);
         id
+    }
+
+    fn garder_la_reserve(&mut self, id: NodeId, reserve: &Reserve) {
+        if !reserve.est_vide() {
+            self.doc.reserve.set(id, reserve.clone());
+        }
     }
 
     fn spawn_annotation(&mut self, ann: &Annotation) -> NodeId {
@@ -220,6 +227,7 @@ impl Bridge {
         if let Annotation::Text { libre: true, .. } = ann {
             self.doc.libre.set(id, ());
         }
+        self.garder_la_reserve(id, ann.reserve());
         id
     }
 

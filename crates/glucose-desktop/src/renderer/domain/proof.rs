@@ -51,6 +51,7 @@ fn proof_store(weights: &[f64]) -> Store {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
             libre: false,
         },
     );
@@ -334,6 +335,7 @@ fn capture_scene_pass(typo: &Typography, dir: &std::path::Path) {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
         });
     }
     for (index, (id, _, _)) in PROOF_DOMAINS.iter().enumerate() {

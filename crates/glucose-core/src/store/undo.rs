@@ -105,6 +105,7 @@ impl Store {
         self.rendre_les_places();
         self.donner_leur_cle_aux_sorties();
         self.nommer_ce_que_le_geste_deplace();
+        self.retirer_les_perimes();
         if self.journal.end() {
             self.geste_ecrit();
         }
@@ -118,6 +119,7 @@ impl Store {
         self.rendre_les_places();
         self.donner_leur_cle_aux_sorties();
         self.nommer_ce_que_le_geste_deplace();
+        self.retirer_les_perimes();
         if self.journal.end_etiquete(etiquette) {
             self.geste_ecrit();
         }
@@ -160,7 +162,8 @@ impl Store {
         if self.refuser_au_lecteur(std::slice::from_ref(&edit)) {
             return;
         }
-        if !self.journal.is_open() {
+        let seule = !self.journal.is_open();
+        if seule {
             // Une photo qui sort du disque prend sa clé dans ce même geste.
             // Un tableau, un dossier ou une membrane, le nom de l'endroit où il est.
             if matches!(
@@ -173,8 +176,14 @@ impl Store {
                 return self.record_as_one_gesture(vec![edit]);
             }
             self.retenir_les_arretees();
+            self.journal.begin();
         }
-        if self.journal.record(edit) {
+        self.journal.record(edit);
+        if !seule {
+            return;
+        }
+        self.retirer_les_perimes();
+        if self.journal.end() {
             self.geste_ecrit();
         }
     }
@@ -208,6 +217,10 @@ impl Store {
         }
         self.donner_leur_cle_aux_sorties();
         self.nommer_ce_que_le_geste_deplace();
+        // Le passé revient tel qu'il était : ce qu'il portait était vrai.
+        if revient {
+            self.retirer_les_perimes();
+        }
         if self.journal.end() {
             self.geste_ecrit();
         }

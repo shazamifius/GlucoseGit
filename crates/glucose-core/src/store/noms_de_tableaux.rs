@@ -222,6 +222,9 @@ impl Store {
             self.journal.begin();
         }
         self.journal.remplacer_en_cours(difference);
+        if seul {
+            self.retirer_les_perimes();
+        }
         if seul && self.journal.end() {
             self.geste_ecrit();
         }

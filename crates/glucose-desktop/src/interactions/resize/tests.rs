@@ -101,6 +101,7 @@ pub(crate) fn text_card(id: &str, x: f64, y: f64, width: f64, text: &str) -> Ann
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     }
 }
@@ -534,6 +535,7 @@ fn test_a_sticky_and_a_membrane_resize_from_any_side() {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
         },
     );
     app.store.add_annotation(
@@ -552,6 +554,7 @@ fn test_a_sticky_and_a_membrane_resize_from_any_side() {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
         },
     );
     app.store.select_annotation("S1".into(), false);

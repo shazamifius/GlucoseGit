@@ -233,6 +233,7 @@ fn test_collect_align_targets() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     };
     let memb = Annotation::Membrane {
@@ -249,6 +250,7 @@ fn test_collect_align_targets() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     };
     let arrow = Annotation::Arrow {
         id: "a1".into(),
@@ -276,6 +278,7 @@ fn test_collect_align_targets() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     };
     let folder = CanvasFolder {
         id: "f1".into(),

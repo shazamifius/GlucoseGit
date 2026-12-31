@@ -178,12 +178,14 @@ impl Store {
     }
 
     /// Un nom neuf pour chaque élément du tableau — le tableau lui-même garde le sien : un lot
-    /// collé n'apporte que son contenu.
+    /// collé n'apporte que son contenu. Une copie laisse ce qu'une autre version y a écrit et qui tenait à tout, nom compris.
     pub(super) fn nommer_le_contenu(&mut self, r: &mut Renommage, b: &mut Board) {
         for i in &mut b.images {
             r.nommer(self, "img", &mut i.id);
+            i.reserve = i.reserve.d_une_copie();
         }
         for a in &mut b.annotations {
+            *a.reserve_mut() = a.reserve().d_une_copie();
             let p = prefixe(a);
             let (id, rideaux) = match a {
                 Annotation::Membrane { id, curtains, .. } => (id, Some(curtains)),
@@ -279,6 +281,7 @@ fn suivre_dans_l_image(r: &Renommage, i: &mut BoardImage) {
         domains,
         mirror_of,
         temporal_anchor: _,
+        reserve: _,
     } = i;
     r.suivre(membrane_id);
     r.suivre(mirror_of);
@@ -323,6 +326,7 @@ fn suivre_dans_l_annotation(r: &Renommage, a: &mut Annotation) {
             domains,
             mirror_of,
             temporal_anchor: _,
+            reserve: _,
             libre: _,
         } => (membrane_id, domains, mirror_of),
         Annotation::Sticky {
@@ -342,6 +346,7 @@ fn suivre_dans_l_annotation(r: &Renommage, a: &mut Annotation) {
             domains,
             mirror_of,
             temporal_anchor: _,
+            reserve: _,
         } => (membrane_id, domains, mirror_of),
         Annotation::Arrow { .. } => return suivre_dans_la_fleche(r, a),
         Annotation::Membrane {
@@ -358,6 +363,7 @@ fn suivre_dans_l_annotation(r: &Renommage, a: &mut Annotation) {
             domains,
             mirror_of,
             temporal_anchor: _,
+            reserve: _,
         } => {
             curtains
                 .iter_mut()
@@ -400,6 +406,7 @@ fn suivre_dans_la_fleche(r: &Renommage, a: &mut Annotation) {
         domains,
         mirror_of,
         temporal_anchor: _,
+        reserve: _,
     } = a
     else {
         return;

@@ -137,8 +137,8 @@
  {
   "nom": "410 : il revient dans une membrane partie",
   "fichier": "crates/glucose-core/src/store/participation/mes_mots.rs",
-  "avant": "        noeud.set_membrane_id(None);\n    }\n}",
-  "apres": "    }\n}",
+  "avant": "        noeud.set_membrane_id(None);\n    }\n    changer_sans_elle(noeud, &avant);\n}",
+  "apres": "    }\n    changer_sans_elle(noeud, &avant);\n}",
   "cmd": [
    "cargo",
    "test",

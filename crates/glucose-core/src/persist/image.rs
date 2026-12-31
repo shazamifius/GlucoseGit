@@ -7,8 +7,9 @@ use super::bytes::{Reader, Writer};
 use super::document::{
     read_domain_assignment, read_temporal_anchor, write_domain_assignment, write_temporal_anchor,
 };
+use super::reserve::{read_reserve, write_reserve};
 use crate::error::{CoreError, CoreResult};
-use crate::types::{AssetRef, BoardImage, ChoixVideo, Recadrage};
+use crate::types::{AssetRef, BoardImage, ChoixVideo, Recadrage, Reserve};
 
 pub fn write_image(w: &mut Writer, img: &BoardImage) {
     let BoardImage {
@@ -39,6 +40,7 @@ pub fn write_image(w: &mut Writer, img: &BoardImage) {
         domains,
         mirror_of,
         temporal_anchor,
+        reserve,
     } = img;
 
     w.text(id);
@@ -57,12 +59,7 @@ pub fn write_image(w: &mut Writer, img: &BoardImage) {
     w.f64(*original_width);
     w.f64(*original_height);
     w.flag(*is_video);
-    // RECADRAGE-1, schema de document v2. Quatre fractions toujours ecrites : un recadrage
-    // entier en vaut quatre nuls, ce qui est le meme etat et se lit sans branche.
-    let (g, h, d, b) = crop.marges();
-    for part in [g, h, d, b] {
-        w.f64(part);
-    }
+    write_crop(w, crop);
     w.opt_text(fit.as_ref());
     w.seq(domains, write_domain_assignment);
     w.opt_text(mirror_of.as_ref());
@@ -89,6 +86,8 @@ pub fn write_image(w: &mut Writer, img: &BoardImage) {
     w.depuis(crate::persist::OPACITE_DEPUIS, *opacite < 255, |w| {
         w.u8(*opacite)
     });
+    // RESERVE-1, schéma v17 : ce que d'autres versions y ont écrit.
+    write_reserve(w, reserve);
 }
 
 /// **Lit une image du schema `version`.**
@@ -115,6 +114,7 @@ pub fn read_image(r: &mut Reader<'_>, version: u16) -> CoreResult<BoardImage> {
         // Un fichier trafiqué ne fait pas disparaître une image : la loi du modèle s'applique.
         image.opacite = r.u8()?.max(BoardImage::OPACITE_MINIMALE);
     }
+    image.reserve = read_reserve(r, version)?;
     Ok(image)
 }
 
@@ -150,7 +150,18 @@ fn read_image_v5(r: &mut Reader<'_>, version: u16) -> CoreResult<BoardImage> {
         domains: r.seq(read_domain_assignment)?,
         mirror_of: r.opt_text()?,
         temporal_anchor: r.opt(read_temporal_anchor)?,
+        // Lue à la fin de la notice (schéma v17).
+        reserve: Reserve::default(),
     })
+}
+
+/// RECADRAGE-1, schema de document v2. Quatre fractions toujours ecrites : un recadrage entier en
+/// vaut quatre nuls, ce qui est le meme etat et se lit sans branche.
+fn write_crop(w: &mut Writer, crop: &Recadrage) {
+    let (g, h, d, b) = crop.marges();
+    for part in [g, h, d, b] {
+        w.f64(part);
+    }
 }
 
 /// Le recadrage d'une image, apparu au schema v2 (RECADRAGE-1).

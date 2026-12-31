@@ -1,6 +1,6 @@
 //! Les images posées sur le canvas, et la référence vers leurs octets.
 
-use super::{DomainAssignment, Id, Recadrage, TemporalAnchor};
+use super::{DomainAssignment, Id, Recadrage, Reserve, TemporalAnchor};
 use crate::geometry::Rect;
 
 mod noms;
@@ -109,6 +109,8 @@ pub struct BoardImage {
     pub domains: Vec<DomainAssignment>,
     pub mirror_of: Option<Id>,
     pub temporal_anchor: Option<TemporalAnchor>,
+    /// Ce que d'autres versions de Glucose y ont écrit (RESERVE-1).
+    pub reserve: Reserve,
 }
 
 impl BoardImage {
@@ -161,6 +163,7 @@ impl BoardImage {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Reserve::default(),
         }
     }
 

@@ -29,6 +29,7 @@ fn card(id: &str, x: f64, y: f64, text: &str) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     }
 }
@@ -67,6 +68,7 @@ fn test_project_to_markdown_structure_zones_cartes_et_liens() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     };
     let arrow = Annotation::Arrow {
         id: "arr".into(),
@@ -94,6 +96,7 @@ fn test_project_to_markdown_structure_zones_cartes_et_liens() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     };
 
     let p = make_project(vec![
@@ -130,6 +133,7 @@ fn test_project_to_markdown_met_les_cartes_hors_zone_sous_autres() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     };
     let p = make_project(vec![membrane, card("a", 0.0, 0.0, "### Orphelin\ncorps")]);
 

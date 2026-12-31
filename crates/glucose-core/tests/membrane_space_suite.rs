@@ -503,6 +503,7 @@ fn test_project_board_and_scaling() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     };
     board.images.push(img);
     board.annotations.push(m);
@@ -531,6 +532,7 @@ fn test_project_board_and_scaling() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     };
     board_mini.images.push(img_mini);
     board_mini.annotations.push(m_mini);
@@ -580,6 +582,7 @@ fn test_project_arrow_in_membrane() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     };
     let arrow = Annotation::Arrow {
         id: "F".into(),
@@ -607,6 +610,7 @@ fn test_project_arrow_in_membrane() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     };
 
     board.images.push(etalon);

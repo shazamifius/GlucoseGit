@@ -42,6 +42,7 @@ pub(crate) fn dirty_app() -> GlucoseApp {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
             libre: false,
         },
     );

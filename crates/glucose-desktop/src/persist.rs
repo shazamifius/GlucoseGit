@@ -160,6 +160,7 @@ mod tests {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
             libre: false,
         }];
         project.boards = vec![board, Board::new("b2", "Annexe")];

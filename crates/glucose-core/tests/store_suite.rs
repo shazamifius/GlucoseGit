@@ -24,6 +24,7 @@ fn mk_text(id: &str, x: f64, y: f64) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     }
 }
@@ -55,6 +56,7 @@ fn mk_arrow(id: &str, source: &str, target: &str, x: f64, y: f64, x2: f64, y2: f
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     }
 }
 

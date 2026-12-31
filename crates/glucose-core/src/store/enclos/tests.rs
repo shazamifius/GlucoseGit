@@ -7,7 +7,7 @@ mod reglages;
 use super::*;
 use crate::geometry::Rect;
 use crate::store::agents::{Lien, Refus};
-use crate::types::{Annotation, BoardImage, CanvasFolder};
+use crate::types::{Annotation, BoardImage, CanvasFolder, Reserve};
 
 const T: &str = "main";
 const SECRET: &str = "xylophone";
@@ -195,4 +195,33 @@ fn enclos_1_qui_a_ecrit_se_lit_sans_nom() {
             assert!(!tout.contains(nom), "{nom} : {tout}");
         }
     }
+}
+
+/// **Ce qu'une autre version a écrit dans un nœud ne se montre pas à elle** (RESERVE-1) : rien ne dit ce que c'est. Et son geste
+/// ne l'efface pas : ce qui ne tenait qu'à lui reste, ce que son mot rend faux s'en va.
+#[test]
+fn enclos_1_la_reserve_d_un_noeud_ne_se_montre_pas_et_ne_se_perd_pas() {
+    use crate::store::journal::reserve::tests::{champ, decrire, noms};
+    let mut s = document(true);
+    s.update_annotation(T, "a", decrire);
+    s.update_image(T, "p", |i| {
+        i.reserve = Reserve::de(vec![champ("seul", 0, SECRET)]);
+    });
+    let petit = s.petit_document(&acces()).expect("sa membrane");
+    let b = &petit.store.project.boards[0];
+    assert!(b.annotations.iter().all(|a| a.reserve().est_vide()));
+    assert!(b.images.iter().all(|i| i.reserve.est_vide()));
+    let ecrit = jouer(&mut s, |petit| {
+        petit.ecrire_le_texte(ICI, "a", "un autre mot");
+        Ok(())
+    });
+    assert_eq!(ecrit, Ok(()));
+    let a = noeud(&s, "a").expect("il est là");
+    assert_eq!(a.own_text().as_deref(), Some("un autre mot"));
+    assert_eq!(noms(a), ["seul"]);
+    assert!(!s.project.boards[0]
+        .image("p")
+        .expect("la photo")
+        .reserve
+        .est_vide());
 }

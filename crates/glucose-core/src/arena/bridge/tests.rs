@@ -3,10 +3,19 @@
 use super::*;
 use crate::types::{
     Annotation, ArrowPredicate, AssetRef, Board, BoardImage, CanvasFolder, CurtainEditable,
-    CurtainVisibility, DomainAssignment, FolderMirrorSource, FolderSortMode, MembraneCurtain,
-    MembraneMode, Point2D, Recadrage, StickyOperator, StoryboardPanel, TemporalAnchor, TextAnchor,
-    TextSelection, Viewport,
+    CurtainVisibility, DomainAssignment, FolderMirrorSource, FolderSortMode, Inconnu,
+    MembraneCurtain, MembraneMode, Point2D, Recadrage, Reserve, StickyOperator, StoryboardPanel,
+    TemporalAnchor, TextAnchor, TextSelection, Viewport,
 };
+
+/// Ce qu'une autre version aurait écrit (RESERVE-1).
+fn une_reserve() -> Reserve {
+    Reserve::de(vec![Inconnu {
+        nom: "demain".into(),
+        garde: 1,
+        valeur: vec![0, 255],
+    }])
+}
 
 /// Un tableau où **tout** est rempli : les quatre genres d'annotation, une image, un dossier,
 /// un panneau, et chacun de leurs champs à une valeur non triviale.
@@ -87,6 +96,7 @@ fn tableau_complet() -> Board {
         domains: domaines.clone(),
         mirror_of: Some("img-2".into()),
         temporal_anchor: Some(ancre.clone()),
+        reserve: une_reserve(),
     });
     b.images
         .push(BoardImage::new("img-2", -50.0, -60.0, 10.0, 20.0));
@@ -106,6 +116,7 @@ fn tableau_complet() -> Board {
         domains: domaines.clone(),
         mirror_of: Some("txt-2".into()),
         temporal_anchor: Some(ancre.clone()),
+        reserve: une_reserve(),
         libre: true,
     });
     // Une carte dont la taille est calculée : c'est le `None` que les drapeaux AUTO portent.
@@ -124,6 +135,7 @@ fn tableau_complet() -> Board {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: une_reserve(),
         libre: false,
     });
     b.annotations.push(Annotation::Sticky {
@@ -143,6 +155,7 @@ fn tableau_complet() -> Board {
         domains: domaines.clone(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: une_reserve(),
     });
     b.annotations.push(Annotation::Arrow {
         id: "arr-1".into(),
@@ -179,6 +192,7 @@ fn tableau_complet() -> Board {
         domains: domaines.clone(),
         mirror_of: None,
         temporal_anchor: Some(ancre.clone()),
+        reserve: une_reserve(),
     });
     b.annotations.push(Annotation::Membrane {
         id: "mem-1".into(),
@@ -206,6 +220,7 @@ fn tableau_complet() -> Board {
         domains: domaines.clone(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     });
 
     b.folders.push(CanvasFolder {
@@ -297,6 +312,7 @@ fn test_les_normalisations_sont_celles_qui_sont_annoncees() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     });
     let apres = Bridge::from_board(&b).to_board_like(&b);
     let Annotation::Membrane { color, text, .. } = &apres.annotations[0] else {
@@ -331,6 +347,7 @@ fn test_une_couleur_illisible_est_conservee_telle_quelle() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
     });
     let pont = Bridge::from_board(&b);
     pont.check().unwrap();
@@ -402,6 +419,7 @@ fn test_les_quatre_orientations_d_une_fleche_traversent_le_pont() {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
         });
         let apres = Bridge::from_board(&b).to_board_like(&b);
         assert_eq!(apres, b, "flèche ({x},{y}) → ({x2},{y2})");

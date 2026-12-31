@@ -33,8 +33,8 @@ fn test_le_tronc_pese_vingt_deux_octets_par_noeud_contre_cinq_cent_douze() {
     assert_eq!(tronc, Arena::BYTES_PER_NODE);
     assert_eq!(
         size_of::<Annotation>(),
-        512,
-        "le modèle historique, pour mémoire"
+        512 + size_of::<crate::types::Reserve>(),
+        "le modèle historique, et sa réserve, pour mémoire"
     );
 
     // Et le SoA n'ajoute aucun remplissage : il n'y a pas de structure par nœud à aligner.

@@ -3,14 +3,15 @@
 Cette page décrit un document Glucose assez précisément pour le relire **sans notre code**. Si Glucose s'arrêtait
 demain, elle suffirait à retrouver vos textes, vos images, leurs places et leurs liens.
 
-*Conteneur 2 à 4, schéma 1 à 16. Vérifiée sur le code du 30 décembre 2026.*
+*Conteneur 2 à 4, schéma 1 à 17. Vérifiée sur le code du 30 décembre 2026.*
 
 À côté : [`exemple.glucose`](outils/format/exemple.glucose), un petit document écrit par Glucose, et
 [`lire_glucose.py`](outils/format/lire_glucose.py), un lecteur en Python écrit d'après cette page seule. Il n'a besoin que de
 Python : `python3 lire_glucose.py exemple.glucose` écrit le document en JSON, et `--images DOSSIER` en sort les images.
 
-Pour éprouver un lecteur : `essai-schema-6.glucose`, `-7`, `-10` et `-11`, dans le même dossier. Le même petit document, chacun
-au schéma de son nom, avec un storyboard, une image recadrée, et les octets de cette image dans la base.
+Pour éprouver un lecteur : `essai-schema-6.glucose`, `-7`, `-10`, `-11` et `-17`, dans le même dossier. Le même petit document,
+chacun au schéma de son nom, avec un storyboard, une image recadrée, et les octets de cette image dans la base ; le dernier porte
+aussi des champs de réserve.
 
 ## En bref
 
@@ -68,7 +69,7 @@ Une nature inconnue se saute. **La base finit** là où finit la section qui va 
 * **Pour écrire** : un manifeste, un document, une section par image différente ; les contenus à la suite, dans l'ordre de la table,
   sans trou ni recouvrement ; les zéros à zéro. Une base écrite autrement peut être refusée.
 
-**Refusez** un conteneur plus récent que 4, ou un schéma plus récent que 16 : le fichier dit alors des choses que
+**Refusez** un conteneur plus récent que 4, ou un schéma plus récent que 17 : le fichier dit alors des choses que
 cette page ne connaît pas. Refusez aussi un conteneur 2 ou 3 dont le mot suivant n'est pas 0.
 
 **Le manifeste** :
@@ -235,12 +236,13 @@ la rotation en radians), `verrouillée: oui/non`, `étiquettes: [texte]`, `case:
 `largeur d'origine: f64`, `hauteur d'origine: f64`, `vidéo: oui/non`, dès 2 (le recadrage, quatre `f64` : gauche, haut,
 droite, bas, la part de l'original retirée à chaque bord, de 0 à 1), `ajustement: texte?`, `[poids]`, `miroir de: texte?`, `date?`,
 dès 6 (`retournée: oui/non`), dès 7 (`joue seule: oui/non`, `gardée à côté: oui/non`), dès 8 (`affiche: texte?`, la clé
-d'une autre image), dès 13 (`pixels nets: oui/non`), dès 14 (`en gris: oui/non`), dès 15 (`opacité: u8`)
+d'une autre image), dès 13 (`pixels nets: oui/non`), dès 14 (`en gris: oui/non`), dès 15 (`opacité: u8`),
+dès 17 (`réserve`)
 
 **référence** : un `u8` ; 0 : `sha256: texte`, `type: texte`, `taille: u64?` ; 1 : `adresse: texte`, `sha256: texte?`,
 `taille: u64?`
 
-**annotation** : un `u8` dit laquelle.
+**annotation** : un `u8` dit laquelle. Chacune finit, dès 17, par une `réserve`.
 
 * **0, un texte** (Markdown) : `id: texte`, `x: f64`, `y: f64`, `largeur: f64?`, `hauteur: f64?`, `texte`, `corps: f64?`,
   `couleur: texte?`, `curseur: compte?`, `fichier d'origine: texte?`, `membrane: texte?`, `[poids]`, `miroir de: texte?`,
@@ -258,6 +260,25 @@ d'une autre image), dès 13 (`pixels nets: oui/non`), dès 14 (`en gris: oui/non
 
 **passage** : un `u8` ; 0 : `texte` ; 1 : `[ début: i64, fin: i64, citation: texte, avant: texte?, après: texte? ]`. Début et
 fin comptent des octets du texte ; s'ils ne tombent pas sur la citation, c'est elle qu'il faut chercher.
+
+**réserve** (ce qu'une autre version, ou un autre programme, a écrit dans ce nœud) : sa longueur en octets (`compte`), puis, si
+elle n'est pas nulle, `[ nom: texte, tient à: u8, valeur ]`, la `valeur` étant un `compte` et autant d'octets. Les noms se
+suivent dans l'ordre de leurs octets, chacun une fois ; autrement, c'est une erreur.
+
+* **Gardez ce que vous ne connaissez pas**, tel quel, là où il est.
+* **Changez le nœud, et retirez ce qui n'est plus vrai.** `tient à` dit de quoi un champ dépend. 0 : de rien, il reste toujours.
+  1 : de ce que le nœud dit ; il part si son texte, sa couleur, ses domaines, ses bouts, son image changent, pas s'il bouge.
+  Toute autre valeur : de tout ; il part au moindre changement, et une copie du nœud ne l'emporte pas. Écrivez 2.
+* Ne comptent pas comme un changement : la hauteur d'un texte, le bout d'une flèche accroché à un nœud, les rideaux d'une membrane.
+* **Pour y écrire un champ à vous**, mettez devant son nom une adresse qui vous appartient (`exemple.org/traduction`) : un nom sans
+  barre est à Glucose. Un champ qui nomme un autre nœud tient à tout. N'y mettez rien que vous ne diriez pas à tous ceux
+  d'un canevas partagé : il part chez eux.
+* **Pour qu'un champ survive chez qui ne le connaît pas, demandez-vous qui le pleurerait.** Une version qui ne le connaît pas ne sait
+  que le garder ou le retirer.
+  * Il se recalcule (une capture, une mesure) : 1 ou 2, selon ce qu'il décrit. Il partira souvent, et vous le referez.
+  * Quelqu'un l'a écrit, ou choisi : **0, toujours**, même s'il parle du texte. Mettez alors *dedans* de quoi savoir s'il est encore
+    vrai, une empreinte des mots qu'il commentait par exemple. Il survit à tout, et c'est vous qui jugez en le relisant.
+  * Une valeur dont une part est écrite et l'autre calculée fait deux champs : ensemble, la seconde emporterait la première.
 
 **poids** (un domaine posé sur un nœud) : `domaine: texte`, `poids: f64`, de 0 à 1
 

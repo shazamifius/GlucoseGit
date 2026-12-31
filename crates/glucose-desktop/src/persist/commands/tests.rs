@@ -49,6 +49,7 @@ fn test_edit_then_save_then_reopen_through_the_application_itself() {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
         },
     );
     assert!(

@@ -49,6 +49,7 @@ pub mod tauri;
 mod annotation;
 mod document;
 mod image;
+mod reserve;
 mod storyboard;
 mod tags;
 
@@ -111,7 +112,10 @@ use std::sync::Arc;
 /// **Passée à 16 le 11/12/2026** : dans l'histoire du fichier, l'après d'une case peut s'écrire
 /// comme ce qui change depuis son avant (fiche 325) — 16 pour le seul geste qui y gagne ; la
 /// salle ne l'écrit jamais.
-pub const DOCUMENT_VERSION: u16 = 16;
+///
+/// **Passée à 17 pour la réserve** (RESERVE-1, fiches 671 et 677) : une image et chaque sorte d'annotation finissent par ce que
+/// d'autres versions y ont écrit — 17 pour le seul nœud qui en porte. Aucune version n'y connaît encore rien.
+pub const DOCUMENT_VERSION: u16 = 17;
 
 /// Le schéma depuis lequel une image porte son recadrage (RECADRAGE-1).
 ///
@@ -147,6 +151,8 @@ pub const GRIS_DEPUIS: u16 = 14;
 pub const OPACITE_DEPUIS: u16 = 15;
 /// Le schéma depuis lequel l'après d'une case du fichier peut s'écrire en différence (fiche 325).
 pub const APRES_EN_DIFFERENCE_DEPUIS: u16 = 16;
+/// Le schéma depuis lequel une image et une annotation finissent par leur réserve (RESERVE-1).
+pub const RESERVE_DEPUIS: u16 = 17;
 /// **Le plus ancien schéma qu'on écrit encore** : celui de la beta.6. Chaque champ venu après ne
 /// le fait dépasser qu'à un document qui s'en sert — un Glucose plus ancien ne refuse que ce
 /// qu'il ne saurait pas dire.

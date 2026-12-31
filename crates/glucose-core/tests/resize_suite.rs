@@ -347,6 +347,7 @@ fn test_pick_1_a_text_card_offers_all_eight_handles() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        reserve: Default::default(),
         libre: false,
     };
     let selected = ["T1".to_string()];
@@ -470,6 +471,7 @@ fn test_set_annotation_rect_covers_text_sticky_and_membrane_but_not_arrows() {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            reserve: Default::default(),
         },
     );
     assert!(store.set_annotation_rect(&board, "M", AlignRect::new(10.0, 20.0, 400.0, 300.0)));
