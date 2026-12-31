@@ -56,6 +56,9 @@ pub mod terminal;
 pub mod toujours;
 pub mod voir;
 
+/// Le nom sous lequel une commande du terminal signe. Un téléphone n'a pas de terminal, et lit pourtant ces notes.
+pub const LE_TERMINAL: &str = "le terminal";
+
 use crate::plateforme::Reveil;
 use std::collections::VecDeque;
 use std::sync::{mpsc, Arc, Mutex, PoisonError};

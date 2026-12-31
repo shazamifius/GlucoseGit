@@ -37,6 +37,7 @@ use crate::present::scene_gpu::Pose;
 use crate::renderer::{Cadrage, Regard, Renderer};
 use crate::salissure::Region;
 use crate::ui::chrome::ChromeConfiee;
+use crate::ui::decision::Part;
 use crate::ui::UiState;
 use glucose_core::store::Store;
 use tiny_skia::Pixmap;
@@ -145,7 +146,7 @@ impl GlucoseApp {
         }
         if self.ui.attend_une_decision(&self.store) {
             let (renderer, store, ui) = (&mut self.renderer, &self.store, &self.ui);
-            let montre = renderer.image_des_barres(store, ui, (l, h));
+            let montre = renderer.image_des_barres(store, ui, ((l, h), Part::Tout));
             let decision = self.tampons.decision_sondee.peindre((l, h), montre, |vue| {
                 renderer.poser_ce_qui_attend_une_decision(vue, store, ui, pointer);
             });

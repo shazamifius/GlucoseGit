@@ -15,6 +15,7 @@
 
 use super::Renderer;
 use crate::params::Pointer;
+use crate::ui::decision::Part;
 use crate::ui::UiState;
 use glucose_core::store::Store;
 use tiny_skia::PixmapMut;
@@ -25,10 +26,10 @@ impl Renderer {
         &self,
         store: &Store,
         ui: &UiState,
-        (largeur, hauteur): (u32, u32),
+        ((largeur, hauteur), part): ((u32, u32), Part),
     ) -> Option<crate::ui::decision::ImageDesBarres> {
         let kit = (&self.typo_ecran, &self.theme);
-        ui.image_des_barres(store, kit, (largeur as f32, hauteur as f32))
+        ui.image_des_barres(store, kit, ((largeur as f32, hauteur as f32), part))
     }
 
     /// Pose ce qui attend une décision, dans l'ordre où le clic le trouve.
@@ -39,11 +40,24 @@ impl Renderer {
         ui: &UiState,
         pointer: Pointer,
     ) {
+        self.poser_une_part(pixmap, (store, ui), pointer, Part::Tout);
+    }
+
+    /// Le même groupe, ou ce qui en passe derrière le voile, ou devant : le voile lui-même n'est que dans le tout.
+    pub fn poser_une_part(
+        &mut self,
+        pixmap: &mut PixmapMut,
+        (store, ui): (&Store, &UiState),
+        pointer: Pointer,
+        part: Part,
+    ) {
+        if part != Part::Devant {
+            let kit = (&self.typo_ecran, &self.theme);
+            crate::ui::decision::poser_les_barres(pixmap, store, ui, kit);
+            self.poser_la_fenetre_d_ancrage(pixmap, store, ui);
+        }
         let kit = (&self.typo_ecran, &self.theme);
-        crate::ui::decision::poser_les_barres(pixmap, store, ui, kit);
-        self.poser_la_fenetre_d_ancrage(pixmap, store, ui);
-        let kit = (&self.typo_ecran, &self.theme);
-        crate::ui::decision::poser_les_reponses_attendues(pixmap, store, ui, kit, pointer);
+        crate::ui::decision::poser_une_part(pixmap, (store, ui), kit, pointer, part);
         // **Ce que `ui` nomme** : ce qui ne paraît que sur décision de l'utilisateur. La marque
         // se posait autrefois chez l'appelant, après la bande, le fil d'Ariane et la minimap :
         // un poste qui nomme quatre choses ne désigne rien.

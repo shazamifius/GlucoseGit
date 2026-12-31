@@ -97,7 +97,7 @@ pub(super) fn compte(etat: &Etat) -> String {
 /// Le nom d'une IA tel qu'une personne le lit : une commande n'a pas de nom, et celui d'un programme est un mot de machine.
 fn nom_d_une_ia(nom: &str) -> &str {
     match nom {
-        crate::agents::terminal::CLIENT => "Une IA",
+        crate::agents::LE_TERMINAL => "Une IA",
         "claude-code" => "Claude Code",
         _ => nom,
     }

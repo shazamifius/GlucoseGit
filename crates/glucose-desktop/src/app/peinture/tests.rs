@@ -333,8 +333,12 @@ fn test_decision_1_la_carte_pose_la_question_apres_les_panneaux() {
     app.dock_manager.toggle_tab(crate::dock::TabId::Temps);
     poser_la_question(&mut app);
     let (_, confie) = une_image_et_son_dessus(&mut app);
-    assert_eq!(confie.panneaux.len(), 2, "le panneau, puis la question");
-    let (panneau, decision) = (&confie.panneaux[0], &confie.panneaux[1]);
+    let [panneau, voile, decision] = &confie.panneaux[..] else {
+        panic!(
+            "le panneau, le voile, la question : {:?}",
+            confie.panneaux.len()
+        );
+    };
     assert_eq!(
         decision.identite, "decision",
         "la question passe en dernier"
@@ -344,10 +348,16 @@ fn test_decision_1_la_carte_pose_la_question_apres_les_panneaux() {
         .decision
         .pixels(decision.cle.nom().expect("un nom"))
         .expect("ses pixels, par sa clé");
-    let x = (panneau.pose.x + panneau.pose.largeur / 2.0) as u32;
-    let y = (panneau.pose.y + panneau.pose.hauteur - 10.0 - decision.pose.y) as u32;
-    let voile = pixels.pixel(x, y).expect("la question couvre le panneau");
-    assert!(voile.alpha() > 0, "rien ne voile le panneau");
+    assert!(pixels.data().iter().any(|o| *o > 0), "elle ne porte rien");
+    let (l, h) = (voile.pose.largeur, voile.pose.hauteur);
+    assert_eq!(
+        (voile.pose.x, voile.pose.y, l, h),
+        (0.0, 0.0, TAILLE.0 as f32, TAILLE.1 as f32)
+    );
+    assert!(
+        panneau.pose.y < h && voile.pose.opacite > 0.5,
+        "rien ne voile le panneau"
+    );
 }
 
 /// **CHROME-1 — sans panneau, la question passe au-dessus de la chrome.** Elle allait dans la

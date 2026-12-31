@@ -52,7 +52,10 @@ impl Kit<'_> {
     }
 }
 
-/// **Dessine le panneau** ; `main` : la souris, dont la ligne s'éclaire.
+/// Combien l'écran s'assombrit derrière une feuille.
+pub const VOILE: f32 = 0.55;
+
+/// **Dessine le panneau**, devant son voile s'il en a un ([`crate::ui::decision`]) ; `main` : la souris, dont la ligne s'éclaire.
 pub fn dessiner(
     pixmap: &mut PixmapMut,
     p: &Panneau,
@@ -62,9 +65,6 @@ pub fn dessiner(
     let kit = Kit { typo, theme, s };
     let (x, y, l, h) = p.boite;
     if p.etroit {
-        let voile = Color::from_rgba(0.0, 0.0, 0.0, 0.55).unwrap_or(Color::BLACK);
-        let ecran = (0.0, 0.0, pixmap.width() as f32, pixmap.height() as f32);
-        remplir(pixmap, ecran, 0.0, voile);
         // Le bas de la feuille est hors de l'écran : ses coins du bas ne se voient pas.
         remplir(pixmap, (x, y, l, h + COIN * s), COIN * s, theme.bg_card);
         let prise = (l / 2.0 - 18.0 * s, y + 7.0 * s, 36.0 * s, 3.0 * s);

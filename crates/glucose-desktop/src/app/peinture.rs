@@ -28,6 +28,7 @@ use crate::dock::{render_docks, DockCache, DockManager, DockPass};
 use crate::interactions::temps::vu;
 use crate::params::{Pointer, SceneOverlay, ScreenFrame};
 use crate::renderer::Renderer;
+use crate::ui::decision::Part;
 use crate::ui::UiState;
 use glucose_core::store::Store;
 use tiny_skia::{Pixmap, PixmapMut};
@@ -445,8 +446,9 @@ fn confier_les_docks(
 /// Il allait dans la couche du dessus quand aucun panneau n'était ouvert. Depuis que la carte
 /// pose la chrome **après** cette couche (CHROME-1), un menu ouvert près du haut y passerait
 /// sous la bande : il a toujours son tampon. Et quand rien n'attend de décision — le cas
-/// ordinaire, pendant qu'on navigue —, rien ne se peint ni ne se relève.
-fn poser_la_decision(
+/// ordinaire, pendant qu'on navigue —, rien ne se peint ni ne se relève. Sous un voile, en deux tampons : ce qu'il assombrit, puis
+/// ce qui passe devant.
+pub(super) fn poser_la_decision(
     (dessus, decision): (&mut Pixmap, &mut super::decision::Decision),
     panneaux: &mut Vec<crate::renderer::voies::APoser>,
     (renderer, store, ui, pointer): (&mut Renderer, &Store, &UiState, Pointer),
@@ -456,9 +458,26 @@ fn poser_la_decision(
         return;
     }
     let taille = (dessus.width(), dessus.height());
-    let montre = renderer.image_des_barres(store, ui, taille);
-    panneaux.extend(decision.peindre(taille, montre, |tampon| {
-        renderer.poser_ce_qui_attend_une_decision(tampon, store, ui, pointer);
+    let Some(voile) = ui.voile() else {
+        decision.derriere().retirer();
+        let montre = renderer.image_des_barres(store, ui, (taille, Part::Tout));
+        panneaux.extend(decision.peindre(taille, montre, |tampon| {
+            renderer.poser_ce_qui_attend_une_decision(tampon, store, ui, pointer);
+        }));
+        return;
+    };
+    if ui.attend_derriere_le_voile(store) {
+        let montre = renderer.image_des_barres(store, ui, (taille, Part::Derriere));
+        let derriere = decision.derriere().peindre(taille, montre, |tampon| {
+            renderer.poser_une_part(tampon, (store, ui), pointer, Part::Derriere);
+        });
+        panneaux.extend(derriere);
+    } else {
+        decision.derriere().retirer();
+    }
+    panneaux.push(super::decision::voile(taille, voile));
+    panneaux.extend(decision.peindre(taille, None, |tampon| {
+        renderer.poser_une_part(tampon, (store, ui), pointer, Part::Devant);
     }));
 }
 

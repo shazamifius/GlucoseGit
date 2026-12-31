@@ -301,8 +301,8 @@ pub struct Question {
     /// pas en se levant.
     pub sous_le_doigt: Option<Reponse>,
     /// **Une feuille qui monte du bas** (fiche 708), comme tout ce qui s'ouvre au téléphone dans l'interface neuve. Elle prend toute
-    /// la hauteur : son champ ne bouge pas pendant que la liste change sous lui.
-    pub feuille: bool,
+    /// la hauteur sous la bande, dont voici le bas en pixels : son champ ne bouge pas pendant que la liste change sous lui.
+    pub feuille: Option<f32>,
     /// Le champ où l'on écrit, sous le texte, s'il y en a un.
     pub champ: Option<Champ>,
     /// **Ce champ ne prend que des chiffres**, tant exactement ([`Question::suivre_les_chiffres`]).
@@ -404,7 +404,10 @@ fn dans((x, y, w, h): (f32, f32, f32, f32), px: f32, py: f32) -> bool {
     px >= x && px <= x + w && py >= y && py <= y + h
 }
 
-/// **Dessine la question** : le voile sur tout l'écran, la carte, le texte, les réponses — la
+/// Ce qui est derrière une question attend sa réponse : l'écran s'assombrit d'autant.
+pub const VOILE: f32 = 150.0 / 255.0;
+
+/// **Dessine la question**, devant son voile ([`super::decision`]) : la carte, le texte, les réponses — la
 /// première en blanc, les autres en gris ; celle sous le pointeur, éclairée.
 pub fn dessiner(
     pixmap: &mut PixmapMut,
@@ -414,11 +417,6 @@ pub fn dessiner(
     scale: f32,
 ) {
     let s = crate::theme::clamp_ui_scale(scale);
-    // Le voile : ce qui est derrière attend la réponse.
-    let (w, h) = (pixmap.width() as f32, pixmap.height() as f32);
-    if let Some(tout) = Rect::from_xywh(0.0, 0.0, w, h) {
-        crate::renderer::scale::fill_crisp(pixmap, tout, Color::from_rgba8(0, 0, 0, 150));
-    }
     remplir(
         pixmap,
         p.carte,

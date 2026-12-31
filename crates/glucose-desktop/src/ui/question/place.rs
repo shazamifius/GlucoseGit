@@ -14,8 +14,6 @@ use super::{BOUTON, CORPS, INTERLIGNE, LARGEUR_MAX, MARGE_ECRAN, PAD, TITRE};
 use crate::typography::{Face, Typography};
 use crate::ui::mise_en_lignes::{lignes, superposer};
 
-/// Ce qu'une feuille laisse voir au-dessus d'elle : la bande du haut.
-const AU_DESSUS_D_UNE_FEUILLE: f32 = 56.0;
 /// Elle descend sous la barre du système, jusqu'au bord de la vitre : ses coins du bas ne se voient pas.
 const SOUS_UNE_FEUILLE: f32 = 96.0;
 const LA_SUITE: &str = "… touche pour lire la suite";
@@ -63,10 +61,10 @@ impl Mesures {
             (false, true) => LARGEUR_MAX,
             (false, false) => boutons::LARGEUR_LISTE,
         };
-        let feuille = q.feuille && !couchee;
+        let feuille = q.feuille.filter(|_| !couchee);
         let largeur = match feuille {
-            true => w,
-            false => (w - 2.0 * MARGE_ECRAN * s).min(max * s).max(1.0),
+            Some(_) => w,
+            None => (w - 2.0 * MARGE_ECRAN * s).min(max * s).max(1.0),
         };
         let colonne = if couchee { largeur / 2.0 } else { largeur };
         let interieur = (colonne - 2.0 * PAD * s).max(1.0);
@@ -81,8 +79,9 @@ impl Mesures {
         let fixe = PAD * s * 2.0 + titre.len() as f32 * TITRE * s * INTERLIGNE + entre + du_champ;
         // Sur un écran minuscule, la marge cède la première.
         let libre = h - fixe.max(3.0 * BOUTON * s);
-        let (marge, place) = if feuille {
-            let marge = libre.clamp(0.0, AU_DESSUS_D_UNE_FEUILLE * s);
+        let (marge, place) = if let Some(haut) = feuille {
+            // Sur un écran minuscule, la bande cède la première.
+            let marge = haut.min(libre.max(0.0));
             (marge, h - marge)
         } else {
             let marge = (libre / 2.0).clamp(0.0, MARGE_ECRAN * s);
@@ -104,7 +103,7 @@ impl Mesures {
         let dessous = if couchee { 0.0 } else { des_reponses };
         Self {
             couchee,
-            feuille,
+            feuille: feuille.is_some(),
             marge,
             largeur,
             colonne,

@@ -157,13 +157,13 @@
     "remplacements": [
       {
         "fichier": "crates/glucose-desktop/src/renderer/decision.rs",
-        "avant": "        crate::ui::decision::poser_les_barres(pixmap, store, ui, kit);\n",
-        "apres": "        crate::ui::decision::poser_les_barres(pixmap, store, ui, (&self.typography, &self.theme));\n"
+        "avant": "            crate::ui::decision::poser_les_barres(pixmap, store, ui, kit);\n",
+        "apres": "            crate::ui::decision::poser_les_barres(pixmap, store, ui, (&self.typography, &self.theme));\n"
       },
       {
         "fichier": "crates/glucose-desktop/src/renderer/decision.rs",
-        "avant": "        let kit = (&self.typo_ecran, &self.theme);\n        crate::ui::decision::poser_les_reponses_attendues",
-        "apres": "        let kit = (&self.typography, &self.theme);\n        crate::ui::decision::poser_les_reponses_attendues"
+        "avant": "        let kit = (&self.typo_ecran, &self.theme);\n        crate::ui::decision::poser_une_part",
+        "apres": "        let kit = (&self.typography, &self.theme);\n        crate::ui::decision::poser_une_part"
       }
     ],
     "cmd": [

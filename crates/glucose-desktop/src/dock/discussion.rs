@@ -96,6 +96,14 @@ pub struct DiscussionUi {
 }
 
 impl DiscussionUi {
+    /// Au téléphone, la première main sera un doigt : rien n'attend un toucher pour avoir sa taille.
+    pub fn nouvelle() -> Self {
+        Self {
+            au_doigt: cfg!(target_os = "android"),
+            ..Self::default()
+        }
+    }
+
     pub fn dire(&mut self, message: Message) {
         self.messages.push(message);
     }

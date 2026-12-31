@@ -1,4 +1,5 @@
 use super::*;
+use crate::ui::decision::Part;
 use tiny_skia::{Color, Paint, Rect, Transform};
 
 /// Peint un rectangle opaque sur les lignes `haut..bas`, sur toute la largeur.
@@ -16,7 +17,7 @@ fn bande(haut: u32, bas: u32, gris: u8) -> impl FnMut(&mut PixmapMut) {
 fn test_rien_d_ecrit_ne_pose_rien() {
     let mut d = Decision::default();
     assert!(d.peindre((40, 30), None, |_| {}).is_none());
-    assert!(d.pixels(&cle(d.generation)).is_none());
+    assert!(d.pixels(&d.cle()).is_none());
 }
 
 /// **La tranche est exactement ce qui porte de l'encre** : posée à sa première ligne, haute de
@@ -139,7 +140,7 @@ fn peindre_le_groupe(
     app: &mut crate::app::GlucoseApp,
     taille: (u32, u32),
 ) -> Option<APoser> {
-    let montre = app.renderer.image_des_barres(&app.store, &app.ui, taille);
+    let montre = (app.renderer).image_des_barres(&app.store, &app.ui, (taille, Part::Tout));
     let (renderer, store, ui) = (&mut app.renderer, &app.store, &app.ui);
     let main = crate::params::Pointer::NULLE_PART;
     d.peindre(taille, montre, |vue| {
@@ -245,4 +246,88 @@ fn barre_636_retiree_elle_revient() {
     d.retirer();
     let revenue = peindre_le_groupe(&mut d, &mut app, (1280, 720)).expect("elle revient");
     assert_eq!(revenue.pose, premiere.pose);
+}
+
+/// Ce que la carte montre, composé comme elle : chaque texture à sa place, l'une sur l'autre.
+fn composer(taille: (u32, u32), d: &Decision, poses: &[APoser]) -> Pixmap {
+    let mut image = Pixmap::new(taille.0, taille.1).expect("une image");
+    image.fill(tiny_skia::Color::from_rgba8(90, 140, 60, 255));
+    for a in poses {
+        let texture = d.pixels(a.cle.nom().expect("un nom")).expect("ses pixels");
+        let echelle = |pose: f32, texture: u32| pose / texture as f32;
+        let (sx, sy) = (
+            echelle(a.pose.largeur, texture.width()),
+            echelle(a.pose.hauteur, texture.height()),
+        );
+        let place = tiny_skia::Transform::from_row(sx, 0.0, 0.0, sy, a.pose.x, a.pose.y);
+        let peinture = tiny_skia::PixmapPaint {
+            opacity: a.pose.opacite,
+            ..Default::default()
+        };
+        image.draw_pixmap(0, 0, texture.as_ref(), &peinture, place, None);
+    }
+    image
+}
+
+/// **Le voile posé par la carte montre ce que le processeur peignait** (fiche 708), à un niveau près : un message et une barre
+/// s'assombrissent, la question reste nette, une feuille du téléphone aussi. Et rien ne repart quand rien ne change.
+#[test]
+fn neuve_708_le_voile_de_la_carte_est_celui_du_processeur() {
+    use crate::ui::question::{Question, Reponse, Suite};
+    let taille = (400, 800);
+    for feuille in [false, true] {
+        let mut app = trois_noeuds();
+        app.ui.current_toast = Some(crate::ui::Toast::pendant_un_travail("Un message"));
+        if feuille {
+            app.basculer_l_interface();
+            app.ui.neuve.as_mut().expect("allumée").etroite = true;
+            app.ouvrir_le_menu_du_nom();
+        } else {
+            let choix = vec![("Oui".to_string(), Reponse::Oui)];
+            let question = Question {
+                titre: "Vraiment ?".into(),
+                choix,
+                ..Default::default()
+            };
+            app.ui.question = Some((question, Suite::Reglages));
+        }
+        app.ui.current_toast = Some(crate::ui::Toast::pendant_un_travail("Un message"));
+        let main = crate::params::Pointer::NULLE_PART;
+        let mut attendue = Pixmap::new(taille.0, taille.1).expect("une image");
+        attendue.fill(tiny_skia::Color::from_rgba8(90, 140, 60, 255));
+        let (renderer, store, ui) = (&mut app.renderer, &app.store, &app.ui);
+        renderer.poser_ce_qui_attend_une_decision(&mut attendue.as_mut(), store, ui, main);
+        let mut d = Decision::default();
+        let mut poses = |d: &mut Decision| {
+            let mut poses = Vec::new();
+            let mut dessus = Pixmap::new(taille.0, taille.1).expect("une couche");
+            crate::app::peinture::poser_la_decision(
+                (&mut dessus, d),
+                &mut poses,
+                (renderer, store, ui, main),
+            );
+            poses
+        };
+        let premiere = poses(&mut d);
+        let noms: Vec<_> = premiere.iter().filter_map(|a| a.identite.nom()).collect();
+        assert_eq!(noms, ["derriere", "voile", "decision"]);
+        let image = composer(taille, &d, &premiere);
+        let pire = image
+            .data()
+            .iter()
+            .zip(attendue.data())
+            .map(|(a, b)| a.abs_diff(*b))
+            .max();
+        assert!(pire <= Some(2), "feuille : {feuille}, {pire:?} niveaux");
+        let suivante = poses(&mut d);
+        let cles = |p: &[APoser]| p.iter().map(|a| a.cle.clone()).collect::<Vec<_>>();
+        assert_eq!(cles(&suivante), cles(&premiere), "rien ne repart");
+        let feuille_seule = d
+            .pixels(premiere[2].cle.nom().expect("un nom"))
+            .expect("ses pixels");
+        assert!(
+            feuille_seule.height() < taille.1,
+            "tout l'écran repart encore"
+        );
+    }
 }

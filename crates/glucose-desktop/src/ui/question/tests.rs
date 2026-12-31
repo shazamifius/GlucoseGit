@@ -304,7 +304,7 @@ fn neuve_708_la_feuille_tient_son_champ_a_sa_place() {
                 .map(|i| (format!("la phrase {i}"), Reponse::Choix(i)))
                 .collect(),
             champ: Some(Champ::default()),
-            feuille: true,
+            feuille: Some(56.0),
             ..Default::default()
         };
         placer(&q, &typo, (w, h), 1.0)
@@ -315,7 +315,11 @@ fn neuve_708_la_feuille_tient_son_champ_a_sa_place() {
     for p in [&courte, &longue] {
         let (x, y, l, haut) = p.carte;
         assert_eq!((x, l), (0.0, w));
-        assert!(y > 0.0 && y + haut > h, "du bas de l'écran : {:?}", p.carte);
+        assert!(
+            y == 56.0 && y + haut > h,
+            "du bas de l'écran : {:?}",
+            p.carte
+        );
         let bas = p.boutons.iter().map(|b| b.0 .1 + b.0 .3);
         assert!(bas.fold(0.0, f32::max) <= h);
     }

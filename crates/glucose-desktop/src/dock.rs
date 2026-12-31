@@ -208,7 +208,7 @@ impl DockManager {
             storyboard: StoryboardState::default(),
             domains: domains::DomainsUi::default(),
             temps: temps::TempsUi::default(),
-            discussion: discussion::DiscussionUi::default(),
+            discussion: discussion::DiscussionUi::nouvelle(),
             arbre: arbre::ArbreUi::default(),
             champ: None,
             defilement: Default::default(),

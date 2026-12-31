@@ -150,12 +150,17 @@ impl GlucoseApp {
             focus,
             precisions,
             champ: Some(Champ::default()),
-            feuille: self.ui.neuve_etroite(),
+            feuille: self.sous_la_bande(),
             clavier_au_toucher: self.ui.documents_ranges && but.se_parcourt(),
             ..Default::default()
         };
         self.ui.molette_de_la_palette = Default::default();
         self.demander(question, Suite::Palette(etat));
+    }
+
+    /// Où commence une feuille, dans l'interface neuve au téléphone : le nom du document se lit au-dessus d'elle.
+    fn sous_la_bande(&self) -> Option<f32> {
+        (self.ui.neuve_etroite()).then(|| self.ui.header_height())
     }
 
     /// **La palette suit son champ** : un texte qui a changé depuis l'image d'avant refait ses
@@ -235,7 +240,10 @@ impl GlucoseApp {
         };
         let titre = self.titre_de_la_palette(&etat);
         let choisis = self.store.choisis();
+        // L'écran a pu tourner, la barre du système changer de côté.
+        let feuille = self.sous_la_bande();
         if let Some((q, suite)) = &mut self.ui.question {
+            q.feuille = feuille;
             // Ses rangées dépendent de ce qui est choisi à présent : sa réponse aussi (🐞 509).
             q.choisis = Some(choisis);
             q.titre = titre;

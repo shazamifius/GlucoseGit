@@ -92,8 +92,8 @@
   {
     "nom": "attend_une_decision toujours vrai",
     "fichier": "crates/glucose-desktop/src/ui/decision.rs",
-    "avant": "store.compte_de_la_selection() > 0 || ",
-    "apres": "true || store.compte_de_la_selection() > 0 || ",
+    "avant": "store.compte_de_la_selection() > 0 || !self.rien_que_des_barres()\n",
+    "apres": "true || store.compte_de_la_selection() > 0 || !self.rien_que_des_barres()\n",
     "cmd": [
       "cargo",
       "test",
@@ -123,8 +123,8 @@
   {
     "nom": "la decision oublie la selection",
     "fichier": "crates/glucose-desktop/src/ui/decision.rs",
-    "avant": "store.compte_de_la_selection() > 0 || ",
-    "apres": "false || ",
+    "avant": "store.compte_de_la_selection() > 0 || !self.rien_que_des_barres()\n",
+    "apres": "false || !self.rien_que_des_barres()\n",
     "cmd": [
       "cargo",
       "test",
@@ -168,7 +168,7 @@
   {
     "nom": "la decision oublie le menu",
     "fichier": "crates/glucose-desktop/src/ui/decision.rs",
-    "avant": "            || self.context_menu_at.is_some()\n",
+    "avant": "            || self.context_menu_at.is_some() && devant != Some(Devant::Feuille)\n",
     "apres": "",
     "cmd": [
       "cargo",
@@ -183,8 +183,8 @@
   {
     "nom": "la decision oublie la question",
     "fichier": "crates/glucose-desktop/src/ui/decision.rs",
-    "avant": "            || self.question.is_some()",
-    "apres": "",
+    "avant": "self.devant().is_none() && self.rien_que_des_barres_derriere()",
+    "apres": "self.rien_que_des_barres_derriere()",
     "cmd": [
       "cargo",
       "test",
