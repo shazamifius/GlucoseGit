@@ -113,7 +113,12 @@ impl GlucoseApp {
             let mots = std::mem::take(&mut p.mots_reposes);
             let perdus = std::mem::take(&mut p.onglets_perdus);
             let a_cote = std::mem::take(&mut p.versions_a_cote);
-            (portes, mots, perdus, (std::mem::take(&mut p.rendus), a_cote))
+            (
+                portes,
+                mots,
+                perdus,
+                (std::mem::take(&mut p.rendus), a_cote),
+            )
         });
         // Remis entre-temps : il n'a manqué à personne.
         perdus.retain(|o| self.store.board(&o.id).is_none());

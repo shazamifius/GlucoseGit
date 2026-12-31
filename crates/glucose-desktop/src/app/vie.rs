@@ -46,6 +46,8 @@ impl GlucoseApp {
         if let Some(presenter) = self.presenter.as_mut() {
             presenter.lacher_la_surface();
         }
+        // Les photos décodées que l'écran ne montrait pas pèseraient tant que Glucose est derrière (MEMOIRE-5, fiche 720).
+        self.renderer.magasin.rendre_ce_que_l_ecran_ne_montre_pas();
         // Plus aucune image jusqu'au retour : l'entracte n'en attend aucune. Ouvert, il
         // empilerait une tranche à chaque tour sans jamais se vider — sous Android, où chaque
         // réveil est un tour (fiche 377), jusqu'à des Go (🐞 142, fiche 378).

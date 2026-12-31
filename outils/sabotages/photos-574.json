@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "Quitter Glucose ne rend plus les photos cachées",
+  "fichier": "crates/glucose-desktop/src/app/vie.rs",
+  "avant": "        self.renderer.magasin.rendre_ce_que_l_ecran_ne_montre_pas();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "memoire_5"
+  ]
+ },
+ {
+  "nom": "Rendre les photos cachées ne rend rien",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/niveau.rs",
+  "avant": "            Octets::Offerts(o) => Some(o),\n            autre => {\n                self.octets = autre;",
+  "apres": "            autre => {\n                self.octets = autre;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "memoire_5"
+  ]
+ },
+ {
+  "nom": "Rendre les photos cachées emporte ce que l'écran montrait",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/niveau.rs",
+  "avant": "            autre => {\n                self.octets = autre;\n                None",
+  "apres": "            _ => {\n                None",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "memoire_5"
+  ]
+ },
+ {
+  "nom": "Un niveau rendu se réexamine à chaque image",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/etagement.rs",
+  "avant": "            Etat::Perdu => garder,\n            Etat::Tenu | Etat::Offert",
+  "apres": "            Etat::Perdu => true,\n            Etat::Tenu | Etat::Offert",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "memoire_5"
+  ]
+ },
+ {
+  "nom": "Un niveau perdu et voulu passe pour réglé : il ne se redécode jamais",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/etagement.rs",
+  "avant": "                redecoder |= garder && demande",
+  "apres": "                redecoder |= false && garder && demande",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "memoire_5"
+  ]
+ }
+]

@@ -122,3 +122,27 @@ fn test_memoire_2_en_arriere_plan_tout_se_rend() {
     assert!(app.renderer.magasin.octets_en(Etat::Tenu) < tenus);
     assert!(session(&app).contains("\"arriere_plan\":true"));
 }
+
+/// **Quitter Glucose rend ce que l'écran ne montrait pas** (MEMOIRE-5), dès que le système reprend la surface et sans attendre qu'il
+/// demande de la mémoire : la photo était offerte, elle ne pèse plus rien.
+#[test]
+#[cfg_attr(
+    not(any(windows, target_os = "linux", target_os = "android")),
+    ignore = "l'offre de mémoire au système n'existe pas encore sur ce système (fiche 44, phase 8)"
+)]
+fn test_memoire_5_quitter_glucose_rend_les_photos_cachees() {
+    let d = crate::epreuve::Dossier::nouveau("memoire-quitter");
+    let (mut app, _) = application(&d);
+    let photo = tiny_skia::Pixmap::new(512, 384).expect("une photo");
+    let magasin = &mut app.renderer.magasin;
+    magasin
+        .cache
+        .insert("photo".into(), Entree::pour_test(Pyramide::nouvelle(photo)));
+    magasin.offrir_tout();
+    magasin.attendre_le_chantier();
+    assert!(magasin.octets_en(Etat::Offert) > 0, "la photo est offerte");
+
+    app.suspendre();
+
+    assert_eq!(app.renderer.magasin.octets_en(Etat::Offert), 0);
+}

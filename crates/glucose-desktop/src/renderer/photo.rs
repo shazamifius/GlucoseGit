@@ -562,6 +562,11 @@ impl Pyramide {
         }
     }
 
+    /// Les niveaux offerts, perdus dès maintenant ; ce qu'ils tenaient part avec l'appelant (MEMOIRE-5).
+    pub(crate) fn rendre_les_offerts(&mut self) -> impl Iterator<Item = Offerte> + '_ {
+        self.niveaux.iter_mut().filter_map(Niveau::rendre_si_offert)
+    }
+
     /// **Les octets rentrent**, offerts, repris, ou perdus. Un niveau qui n'attendait rien
     /// laisse tomber ce qui arrive — la pyramide a pu être refaite entre-temps.
     pub(crate) fn rentrer(&mut self, rang: usize, retour: Retour) {
