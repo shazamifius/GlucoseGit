@@ -4,6 +4,7 @@ pub(crate) mod accueil;
 pub mod agents;
 mod arbre;
 mod attentes;
+mod c_est_moi;
 #[cfg(target_os = "linux")]
 mod certificats_reglage;
 pub mod collaborer;

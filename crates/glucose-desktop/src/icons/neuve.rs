@@ -21,7 +21,7 @@ pub(super) fn est_a_elle(icon: IconType) -> bool {
     ) || matches!(
         icon,
         I::NouveauDocument | I::Recevoir | I::Bulle | I::Couleur | I::Fichier | I::Oeil
-    ) || matches!(icon, I::Etincelle | I::Changer | I::Personnes)
+    ) || matches!(icon, I::Etincelle | I::Changer | I::Personnes | I::Entrer)
 }
 
 /// Les lignes brisées de chacune ; ce qui est rond s'y ajoute.
@@ -93,6 +93,11 @@ fn lignes_des_panneaux(icon: IconType) -> &'static [Ligne] {
             ],
             &[(12.5, 11.0), (12.5, 17.0)],
             &[(9.5, 14.0), (15.5, 14.0)],
+        ],
+        IconType::Entrer => &[
+            &[(13.0, 4.0), (20.0, 4.0), (20.0, 20.0), (13.0, 20.0)],
+            &[(3.0, 12.0), (14.0, 12.0)],
+            &[(10.0, 8.0), (14.0, 12.0), (10.0, 16.0)],
         ],
         IconType::Bulle => &[&[
             (4.0, 5.0),

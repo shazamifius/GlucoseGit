@@ -170,7 +170,11 @@ impl GlucoseApp {
                 self.retenir_le_document(&path);
                 self.project_path = Some(path);
                 self.saved_version = self.store.version;
-                save_message(&report, &self.document_label())
+                match self.ui.neuve_etroite() && report.unreadable == 0 {
+                    // Le nom, le lieu et la taille sont dans le menu du nom.
+                    true => "Enregistré".to_string(),
+                    false => save_message(&report, &self.document_label()),
+                }
             }
             Err(err) => {
                 // Copié là, mais ce disque refuse aussi la suite : c'est là qu'il continue, et le témoin le dit (🐞 278).

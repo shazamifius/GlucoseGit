@@ -67,7 +67,10 @@ impl GlucoseApp {
         let sien = self.disque.ecriture.as_ref().filter(|e| !e.brouillon);
         let nom = nom_court(sien.map(|e| e.chemin.as_path()));
         let lieu = match sien.and_then(|e| e.chemin.parent()?.file_name()) {
-            Some(dossier) => format!("Rangé dans « {} ».", dossier.to_string_lossy()),
+            Some(dossier) => {
+                let dossier = dossier.to_string_lossy();
+                format!("Rangé dans « {dossier} »{}.", self.taille_dite())
+            }
             None => "Glucose le garde. Il n'a pas encore de nom.".to_string(),
         };
         let defaire = !self.ui.au_passe && self.s_applique(Commande::Annuler);
@@ -79,6 +82,16 @@ impl GlucoseApp {
             n.reponses = reponses;
             (n.nom, n.lieu, n.defaire) = (nom, lieu, defaire);
         }
+    }
+
+    /// « , 290.3 Mio » : la taille du document sur le disque, quand le menu du nom est ouvert pour la dire.
+    fn taille_dite(&self) -> String {
+        let ouvert = matches!(self.ui.onglets.menu, Some(MenuDesOnglets::Document(_)));
+        let ecriture = self.disque.ecriture.as_ref().filter(|_| ouvert);
+        let taille = ecriture.and_then(|e| std::fs::metadata(&e.chemin).ok());
+        taille.map_or_else(String::new, |m| {
+            format!(", {}", crate::persist::human_size(m.len() as usize))
+        })
     }
 }
 

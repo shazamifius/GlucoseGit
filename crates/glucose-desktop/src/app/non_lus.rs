@@ -22,7 +22,7 @@
 //! posent que sur l'image de cette fenêtre.
 //!
 //! **Deux appareils à lui** : chacun a ses points. Un texte qu'il a écrit au téléphone n'est pas neuf au PC si les deux
-//! appareils portent le même nom dans « Collaborer » ; sinon, rien ne dit que c'est lui.
+//! appareils portent le même nom dans « Collaborer », ou s'il a dit « C'est moi » (`app/c_est_moi.rs`).
 
 use crate::app::GlucoseApp;
 use crate::params::{MarqueDAcces, Pointer};
@@ -30,6 +30,7 @@ use crate::persist::recents::lus::Lu;
 use crate::renderer::acces;
 use crate::theme::CIBLE_DU_DOIGT;
 use crate::ui::breadcrumb;
+use glucose_core::persist::histoire::Auteur;
 use glucose_core::store::journal::{Provenance, HUMAIN};
 use glucose_core::store::mettre_en_ordre::REPONSE;
 use glucose_core::store::Store;
@@ -82,6 +83,11 @@ pub(crate) struct NonLus {
 }
 
 impl NonLus {
+    /// Ce qu'on sait des mains a changé : tout se recompte au prochain tour.
+    pub(crate) fn a_refaire(&mut self) {
+        self.gestes = None;
+    }
+
     pub(crate) fn reponses(&self) -> usize {
         self.attendent.iter().filter(|n| n.reponse).count()
     }
@@ -96,22 +102,21 @@ pub(crate) fn mots(reponses: usize) -> Option<String> {
     }
 }
 
-/// **La date de la dernière écriture d'un autre** ; `None` si c'est lui qui a écrit en dernier. `moi` : le nom qu'il s'est
-/// donné.
-fn derniere_d_un_autre(p: &Provenance, moi: &str) -> Option<i64> {
-    let c_est_moi = |nom: &str, agent: bool| !agent && !moi.is_empty() && nom == moi;
+/// Cette main est-elle la sienne, sur un autre de ses appareils ([`GlucoseApp::est_moi`]) ?
+type Moi<'a> = &'a dyn Fn(&Auteur) -> bool;
+
+/// **La date de la dernière écriture d'un autre** ; `None` si c'est lui qui a écrit en dernier.
+fn derniere_d_un_autre(p: &Provenance, moi: Moi<'_>) -> Option<i64> {
     (p.autres.iter())
-        .filter(|(a, _)| !c_est_moi(&a.nom, a.agent))
+        .filter(|(a, _)| !moi(a))
         .map(|(_, quand)| *quand)
         .max()
         .filter(|quand| *quand >= p.le)
 }
 
 /// Ce nœud porte-t-il des mots à lui ?
-fn de_ma_main(p: &Provenance, moi: &str) -> bool {
-    p.par
-        .iter()
-        .any(|m| m == HUMAIN || (!moi.is_empty() && m == moi))
+fn de_ma_main(p: &Provenance, moi: Moi<'_>) -> bool {
+    p.par.iter().any(|m| m == HUMAIN) || p.autres.iter().any(|(a, _)| moi(a))
 }
 
 /// **Les réponses à ses textes** sur ce tableau, parmi les `venus` : une flèche « réponse » joint un texte à lui et un nœud
@@ -120,7 +125,7 @@ fn reponses<'a>(
     board: &'a Board,
     mains: &HashMap<String, Provenance>,
     venus: &HashSet<&str>,
-    moi: &str,
+    moi: Moi<'_>,
 ) -> HashSet<&'a str> {
     let ne = |id: &str| mains.get(id).and_then(|p| p.ne).unwrap_or(i64::MIN);
     let repond = |de: &str, a: &str| {
@@ -138,9 +143,8 @@ fn reponses<'a>(
     trouvees
 }
 
-/// **Tout ce qui attend d'être lu**, le plus ancien d'abord. `moi` : le nom qu'il s'est donné ; `maintenant` date ce qui
-/// vient d'arriver.
-fn ce_qui_attend(store: &Store, lu: &Lu, moi: &str, maintenant: Instant) -> Vec<NonLu> {
+/// **Tout ce qui attend d'être lu**, le plus ancien d'abord. `maintenant` date ce qui vient d'arriver.
+fn ce_qui_attend(store: &Store, lu: &Lu, moi: Moi<'_>, maintenant: Instant) -> Vec<NonLu> {
     let mut attendent = Vec::new();
     for (tableau, mains) in store.journal.provenances.iter() {
         let recents: HashMap<&str, i64> = (mains.iter())
@@ -242,9 +246,8 @@ impl GlucoseApp {
     }
 
     fn refaire_les_non_lus(&mut self) {
-        // Le nom qu'il s'est donné dans « Collaborer » : un autre appareil qui porte le même est à lui.
-        let moi = self.store.proprietaire.clone().unwrap_or_default();
         let lus = &self.non_lus;
+        let moi = |a: &Auteur| self.est_moi(a);
         let mut attendent = ce_qui_attend(&self.store, &lus.lu, &moi, Instant::now());
         for n in &mut attendent {
             let deja = (lus.attendent.iter())

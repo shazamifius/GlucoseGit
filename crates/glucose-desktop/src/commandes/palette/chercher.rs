@@ -226,10 +226,9 @@ impl GlucoseApp {
         let mains = store.journal.provenances.get(&t.tableau);
         let p = (t.id.as_ref()).and_then(|id| mains?.get(id));
         if let Some(p) = p {
-            let moi = store.proprietaire.as_deref();
             let qui = match p.derniere_main() {
                 Some(a) if a.agent => nom_d_une_ia(&a.nom),
-                Some(a) if moi != Some(a.nom.as_str()) => a.nom.as_str(),
+                Some(a) if !self.est_moi(a) => a.nom.as_str(),
                 _ => "Toi",
             };
             let maintenant = crate::boite_noire::sondes::maintenant_ms() as i64;

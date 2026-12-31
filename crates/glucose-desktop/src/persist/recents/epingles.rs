@@ -29,6 +29,8 @@ pub struct Recents {
     pub vignettes: Vignettes,
     /// Ce qu'il a lu de chacun (LU-1).
     pub lus: super::lus::Rayon,
+    /// Ses autres appareils.
+    pub moi: super::moi::Moi,
 }
 
 impl Recents {
@@ -38,6 +40,7 @@ impl Recents {
         self.vignettes
             .habiter(dossier.join(crate::chemins::VIGNETTES));
         self.lus.habiter(dossier.join(crate::chemins::LUS));
+        self.moi.habiter(dossier.join(crate::chemins::MOI));
     }
 
     /// Les épinglés, dans l'ordre où ils l'ont été ; un fichier absent n'en a aucun.

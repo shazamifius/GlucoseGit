@@ -63,21 +63,59 @@ fn neuve_708_les_contours_s_ouvrent_et_se_posent() {
     }
 }
 
-/// **Une membrane n'a pas de contour à choisir** : au PC, ses couleurs tiennent sur la ligne, et rien ne s'ouvre au-dessus.
+/// **Ni un post-it ni une membrane n'ont de contour à choisir** : au PC, les couleurs d'un post-it tiennent sur la ligne, et rien ne
+/// s'ouvre au-dessus.
 #[test]
-fn neuve_708_une_membrane_n_ouvre_aucun_contour() {
+fn neuve_708_seul_un_texte_ouvre_les_contours() {
     let mut app = allumee();
     let tableau = app.store.project.active_board_id.clone();
     let membrane = Annotation::membrane("m", 0.0, 0.0, 300.0, 200.0);
     app.store.add_annotation(&tableau, membrane);
-    app.store.clear_selection();
-    app.store.select_annotation("m".into(), false);
+    let post_it = Annotation::sticky("p", 0.0, 400.0, "une note");
+    app.store.add_annotation(&tableau, post_it);
     let ecran = (1_440.0, 900.0);
-    let typo = &app.renderer.typography;
-    crate::ui::neuve::decider(&mut app.ui, typo, &app.store, ecran);
-    let rangee = rangee::placer(&app.store, &app.ui, typo, ecran).expect("la rangée");
-    let porte = |c: &rangee::Case| matches!(c.forme, rangee::Forme::Contours(_));
-    assert!(!rangee.cases.iter().any(porte));
+    for (choisi, porte, en_ligne) in [
+        ("m", false, false),
+        ("p", false, true),
+        ("fond", true, true),
+    ] {
+        app.store.clear_selection();
+        app.store.select_annotation(choisi.into(), false);
+        let typo = &app.renderer.typography;
+        crate::ui::neuve::decider(&mut app.ui, typo, &app.store, ecran);
+        let rangee = rangee::placer(&app.store, &app.ui, typo, ecran).expect("la rangée");
+        let a = |f: fn(&rangee::Forme) -> bool| rangee.cases.iter().any(|c| f(&c.forme));
+        assert_eq!(
+            a(|f| matches!(f, rangee::Forme::Contours(_))),
+            porte,
+            "{choisi}"
+        );
+        assert_eq!(
+            a(|f| matches!(f, rangee::Forme::Roue)),
+            en_ligne,
+            "{choisi}"
+        );
+    }
+}
+
+/// **La teinte du choix, et elle seule, a son anneau** : c'est elle qui est en main quand on en essaie une autre.
+#[test]
+fn neuve_708_la_teinte_du_choix_est_la_seule_allumee() {
+    let ecran = (360.0, 780.0);
+    let mut app = contours_de(ecran);
+    appuyer(&mut app, "Couleur", ecran);
+    let allumees = |app: &GlucoseApp| -> Vec<rangee::Forme> {
+        let typo = &app.renderer.typography;
+        let rangee = rangee::placer(&app.store, &app.ui, typo, ecran).expect("la rangée");
+        let teintes = rangee.cases.into_iter().filter(|c| c.active);
+        let teintes = teintes.map(|c| c.forme);
+        teintes
+            .filter(|f| matches!(f, rangee::Forme::Teinte(_) | rangee::Forme::Roue))
+            .collect()
+    };
+    assert_eq!(allumees(&app), [rangee::Forme::Teinte(None)]);
+    app.colorer_la_selection(Some(3));
+    assert_eq!(allumees(&app), [rangee::Forme::Teinte(Some(3))]);
 }
 
 /// **Le premier contour d'un canevas partagé dit d'abord ce qu'il coûte** : « Annuler » ne pose rien, « Poser » le

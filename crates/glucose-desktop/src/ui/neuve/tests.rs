@@ -6,6 +6,7 @@ use super::*;
 use crate::params::{Pointer, SceneOverlay};
 use crate::renderer::{Regard, Renderer};
 use crate::typography::Face;
+use crate::ui::action_bar::layout_action_bar;
 use crate::ui::visible::Visible;
 use crate::ui::{layout_tabs, Synchro, TABS_HEIGHT};
 use glucose_core::types::Viewport;
@@ -290,7 +291,14 @@ fn neuve_708_un_lecteur_ne_peut_que_chercher() {
 /// à un quart de pixel de glissé.
 #[test]
 fn neuve_708_la_bande_est_la_feuille() {
-    for (echelle, x, y) in [(1.0, 0.0, 0.0), (0.6, 13.25, 7.5), (2.3, -31.75, 5.25)] {
+    // Le dernier met des points à cheval sur le bas de la bande : la feuille et elle en dessinent chacune la moitié.
+    let vues = [
+        (1.0, 0.0, 0.0),
+        (0.6, 13.25, 7.5),
+        (2.3, -31.75, 5.25),
+        (2.3, 0.0, 33.0),
+    ];
+    for (echelle, x, y) in vues {
         let (mut ui, mut store, typo, ecran) = allumee((900.0, 600.0), 1.0);
         let tableau = store.project.active_board_id.clone();
         let vue = Viewport {
@@ -339,13 +347,21 @@ fn avec_un_choix(store: &mut Store, choisis: &[&str]) {
     );
     store.add_annotation(&tableau, Annotation::arrow("f", 0.0, 1500.0, 100.0, 1500.0));
     store.add_image(&tableau, BoardImage::new("i", 900.0, 0.0, 100.0, 100.0));
+    store.add_image(&tableau, BoardImage::new("j", 900.0, 300.0, 100.0, 100.0));
     store.clear_selection();
     let (photos, autres) = choisis
         .iter()
         .map(|c| c.to_string())
-        .partition(|c| c == "i");
+        .partition(|c| c == "i" || c == "j");
     store.set_selected_image_ids(photos);
     store.set_selected_annotation_ids(autres);
+}
+
+/// Un document où ceci est choisi.
+fn avec(choisis: &[&str]) -> Store {
+    let mut store = Store::new("P");
+    avec_un_choix(&mut store, choisis);
+    store
 }
 
 /// Les mots de la rangée, une fois ce choix fait ; les teintes comptent pour une.
@@ -412,6 +428,12 @@ fn neuve_708_au_pc_un_choix_a_sa_ligne() {
             "les six ne bougent pas"
         );
         assert_eq!(visible.h, r.plaque.1, "tout le reste se pose au-dessus");
+        let origine = glucose_core::groupe::Origine::default();
+        let barre = layout_action_bar(&avec(choisis), &Typography::new(), (visible, 1.0), origine);
+        assert!(
+            barre.is_none_or(|b| b.buttons.is_empty()),
+            "ses gestes sont sur la ligne, et là seulement"
+        );
         let (px, py, pw, ph) = r.plaque;
         for (i, a) in r.cases.iter().enumerate() {
             let (x, y, w, h) = a.boite;
@@ -443,6 +465,11 @@ fn neuve_708_au_telephone_un_choix_prend_le_milieu() {
         (
             &["i"][..],
             ["Répondre", "Verrouiller", "Tourner", "Supprimer"],
+        ),
+        // À plusieurs, on entoure d'abord : tout ne tient pas, et ce geste-là reste.
+        (
+            &["i", "j"][..],
+            ["Entourer", "Verrouiller", "Tourner", "Supprimer"],
         ),
     ] {
         let (mots, r, visible) = mots_du_choix((360.0, 780.0), choisis);

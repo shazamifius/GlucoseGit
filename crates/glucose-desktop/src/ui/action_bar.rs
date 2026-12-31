@@ -286,7 +286,7 @@ fn boutons_du_noeud(store: &Store) -> [Option<Def>; 3] {
         Some(AOuvrir::Texte(_)) if store.selected_arrows().is_empty() => {
             faire(Commande::OuvrirLeChoisi, IconType::Crayon, "Écrire")
         }
-        Some(AOuvrir::Membrane(_)) => faire(Commande::OuvrirLeChoisi, IconType::Membrane, "Entrer"),
+        Some(AOuvrir::Membrane(_)) => faire(Commande::OuvrirLeChoisi, IconType::Entrer, "Entrer"),
         Some(AOuvrir::Dossier(_)) => faire(Commande::OuvrirLeChoisi, IconType::Folder, "Entrer"),
         _ => None,
     };

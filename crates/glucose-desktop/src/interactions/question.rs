@@ -13,6 +13,7 @@
 //! la question reviendra.
 
 use crate::app::GlucoseApp;
+use crate::commandes::palette::Etat;
 use crate::params::{Pointer, ScreenFrame};
 use crate::persist::close::Ensuite;
 use crate::ui::question::{
@@ -199,32 +200,55 @@ impl GlucoseApp {
         let Some((question, suite)) = &mut self.ui.question else {
             return false;
         };
-        let document = match (suite, question.sous_le_doigt.take()) {
-            (Suite::Palette(etat), Some(Reponse::Choix(i))) => {
-                let etat = etat.clone();
-                self.document_a_gerer(&etat, i)
-            }
-            _ => None,
-        };
-        if let Some(chemin) = document {
-            self.ui.question = None;
-            self.gerer_un_document(chemin);
+        let tenue = question.sous_le_doigt.take();
+        if let (Suite::Palette(etat), Some(Reponse::Choix(i))) = (suite, tenue) {
+            let etat = etat.clone();
+            self.tenir_une_rangee(&etat, i);
         }
         self.sonder();
         true
     }
 
-    /// Tenu ici, le doigt demande ce qu'on fait d'un document ([`Self::appui_long_sur_la_question`]).
-    pub(crate) fn un_document_se_gere_sous(&self, (x, y): (f64, f64)) -> bool {
-        let Some((question, Suite::Palette(etat))) = &self.ui.question else {
+    /// Ce que demande une rangée de la palette qu'on tient : gérer ce document, ou dire qui a écrit cette trouvaille.
+    fn tenir_une_rangee(&mut self, etat: &Etat, rang: usize) {
+        if let Some(chemin) = self.document_a_gerer(etat, rang) {
+            self.ui.question = None;
+            self.gerer_un_document(chemin);
+        } else if let Some(main) = self.main_a_reconnaitre(etat, rang) {
+            self.demander_si_c_est_moi(main, etat.filtre.clone());
+        }
+    }
+
+    /// **Le clic droit sur une rangée** : ce que fait le doigt qui la tient.
+    pub(crate) fn clic_droit_sur_la_question(&mut self) {
+        if let (Some(rang), Some((_, Suite::Palette(etat)))) =
+            (self.rangee_sous(self.mouse_pos), &self.ui.question)
+        {
+            let etat = etat.clone();
+            self.tenir_une_rangee(&etat, rang);
+        }
+    }
+
+    /// Tenir le doigt ici demande-t-il quelque chose ([`Self::appui_long_sur_la_question`]) ?
+    pub(crate) fn une_rangee_se_tient_sous(&self, ici: (f64, f64)) -> bool {
+        let (Some(i), Some((_, Suite::Palette(etat)))) = (self.rangee_sous(ici), &self.ui.question)
+        else {
             return false;
         };
+        self.document_a_gerer(etat, i).is_some() || self.main_a_reconnaitre(etat, i).is_some()
+    }
+
+    /// Le rang de la réponse sous ce point.
+    fn rangee_sous(&self, (x, y): (f64, f64)) -> Option<usize> {
+        let (question, _) = self.ui.question.as_ref()?;
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         let screen = self.screen_frame(largeur, hauteur);
         let ecran = self.ui.ecran_visible((screen.width, screen.height)).cotes();
         let placee = placer(question, &self.renderer.typography, ecran, screen.scale);
-        let sous = reponse_sous(&placee, x as f32, y as f32);
-        matches!(sous, Some(Reponse::Choix(i)) if self.document_a_gerer(etat, i).is_some())
+        match reponse_sous(&placee, x as f32, y as f32) {
+            Some(Reponse::Choix(i)) => Some(i),
+            _ => None,
+        }
     }
 
     /// La question se retire ; sa suite part s'il y a une réponse — sans réponse, rien ne
@@ -283,6 +307,7 @@ impl GlucoseApp {
             Suite::CopieMd | Suite::MisesAJour | Suite::Minicarte | Suite::Reglages => {
                 self.suivre_un_reglage(&suite, reponse)
             }
+            Suite::CEstMoi { main, cherche } => self.repondre_si_c_est_moi((main, cherche), oui),
             Suite::PremierContour(voulu) => _ = oui && self.entourer(voulu),
             Suite::Certificats | Suite::Essais => self.suivre_un_reglage(&suite, reponse),
             Suite::TexteDeloge(texte) => self.repondre_au_texte_deloge(texte, reponse),

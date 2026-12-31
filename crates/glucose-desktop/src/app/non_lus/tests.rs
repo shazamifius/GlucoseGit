@@ -395,3 +395,93 @@ fn lu_690_le_point_est_dans_la_marge() {
     app.la_main_a_lu();
     assert_eq!(attendent(&app), Vec::<&str>::new());
 }
+
+/// **« C'est moi »** (fiche 708) : tenir la rangée d'une note signée d'un autre nom demande si c'est la personne. Oui : elle se lit
+/// « Toi », n'attend plus d'être lue, une IA qui lui répond compte pour une réponse, et la recherche revient avec ses mots.
+#[test]
+fn neuve_708_c_est_moi_reconnait_un_autre_appareil() {
+    use crate::commandes::Commande;
+    use crate::ui::question::{Reponse, Suite};
+    let dossier = Dossier::nouveau("moi-708");
+    let mut app = application(&dossier);
+    app.basculer_l_interface();
+    let telephone = Main::Participant {
+        marque: "7e1".into(),
+        nom: "Lapin Rouge".into(),
+    };
+    let poser = r#"{"id":"dehors","texte":"Une idée de couleur, dehors."}"#;
+    sous(&mut app, telephone, "glucose_poser_texte", poser);
+    let repondre = r#"{"a":"dehors","id":"r","texte":"Bonne idée."}"#;
+    sous(&mut app, ia(), "glucose_repondre", repondre);
+    assert_eq!(
+        (attendent(&app), app.non_lus.reponses()),
+        (vec!["dehors", "r"], 0)
+    );
+    let chercher = |app: &mut GlucoseApp| {
+        assert!(app.executer(Commande::Chercher));
+        let (q, _) = app.ui.question.as_mut().expect("la recherche");
+        q.champ.as_mut().expect("un champ").texte = "couleur".into();
+        app.suivre_la_palette();
+    };
+    let signee = |app: &GlucoseApp| {
+        app.ui.question.as_ref().expect("elle").0.precisions[0]
+            .1
+            .texte
+            .clone()
+    };
+    let tenir = |app: &mut GlucoseApp| {
+        app.ui.question.as_mut().expect("elle").0.sous_le_doigt = Some(Reponse::Choix(0));
+        assert!(app.appui_long_sur_la_question());
+        let suite = &app.ui.question.as_ref().expect("la demande").1;
+        assert!(matches!(suite, Suite::CEstMoi { .. }), "{suite:?}");
+    };
+    chercher(&mut app);
+    assert!(signee(&app).starts_with("Lapin Rouge"), "{}", signee(&app));
+    tenir(&mut app);
+    app.repondre_a_la_question(Some(Reponse::Annuler));
+    assert!(
+        signee(&app).starts_with("Lapin Rouge"),
+        "elle revient, rien n'a changé"
+    );
+    tenir(&mut app);
+    app.repondre_a_la_question(Some(Reponse::Oui));
+    assert!(signee(&app).starts_with("Toi"), "{}", signee(&app));
+    app.suivre_les_non_lus();
+    assert_eq!((attendent(&app), app.non_lus.reponses()), (vec!["r"], 1));
+    // Et l'on se dédit de la même façon.
+    tenir(&mut app);
+    app.repondre_a_la_question(Some(Reponse::Oui));
+    assert!(signee(&app).starts_with("Lapin Rouge"));
+}
+
+/// Une IA n'est pas la personne : tenir sa rangée ne demande rien.
+#[test]
+fn neuve_708_une_ia_ne_se_reconnait_pas() {
+    use crate::commandes::Commande;
+    use crate::ui::question::{Reponse, Suite};
+    let dossier = Dossier::nouveau("moi-708-ia");
+    let mut app = application(&dossier);
+    sous(
+        &mut app,
+        ia(),
+        "glucose_poser_texte",
+        r#"{"id":"n","texte":"La couleur."}"#,
+    );
+    assert!(app.executer(Commande::Chercher));
+    app.ui
+        .question
+        .as_mut()
+        .expect("elle")
+        .0
+        .champ
+        .as_mut()
+        .expect("un champ")
+        .texte = "couleur".into();
+    app.suivre_la_palette();
+    app.ui.question.as_mut().expect("elle").0.sous_le_doigt = Some(Reponse::Choix(0));
+    app.appui_long_sur_la_question();
+    assert!(matches!(
+        app.ui.question.as_ref().expect("elle").1,
+        Suite::Palette(_)
+    ));
+}

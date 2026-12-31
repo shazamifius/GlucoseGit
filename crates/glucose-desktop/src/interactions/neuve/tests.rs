@@ -288,6 +288,11 @@ fn neuve_708_quarante_tableaux_tiennent_dans_l_ecran() {
     for n in 2..=40 {
         app.store.add_board(format!("Tableau {n}"));
     }
+    // Le dernier : le plus loin de ce que la liste abrégée montre.
+    let dernier = app.store.onglets().last().expect("quarante").0.to_string();
+    app.store
+        .try_set_active_board_id(dernier)
+        .expect("il y est");
     toucher(&mut app, NOM);
     choisir(&mut app, MenuAction::Tableaux);
     let p = panneau::placer(&app.store, &app.ui, app.ui.onglets.menu.as_ref(), ECRAN);

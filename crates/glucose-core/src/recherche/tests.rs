@@ -429,6 +429,9 @@ fn neuve_708_ses_mots_avant_ceux_des_ia() {
         ("a lui", Some("m2"), "j'aime cette couleur"),
         ("milieu", Some("m2"), "multicouleur"),
         ("ia 3", None, "Couleur, encore."),
+        // Dans sa membrane à lui, une IA : elle ne passe pas devant ce qu'il a écrit ailleurs.
+        ("ia 4", Some("m2"), "la couleur de tout"),
+        ("a lui aussi", None, "encore une couleur"),
         ("faute d'une ia", None, "la coulleur"),
         ("faute a lui", None, "ma coulleur"),
     ]);
@@ -436,8 +439,10 @@ fn neuve_708_ses_mots_avant_ceux_des_ia() {
     let trouves = chercher_a_plusieurs(&s, "couleur", ia);
     let attendus = [
         "a lui",
+        "a lui aussi",
         "ia 1",
         "ia 2",
+        "ia 4",
         "ia 3",
         "milieu",
         "faute a lui",

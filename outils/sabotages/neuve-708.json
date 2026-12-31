@@ -1218,5 +1218,85 @@
    "--",
    "neuve_708"
   ]
+ },
+ {
+  "nom": "708 — une IA se reconnaît pour la personne",
+  "fichier": "crates/glucose-desktop/src/app/c_est_moi.rs",
+  "avant": "(!main.agent && !son_nom_d_ici)",
+  "apres": "(!son_nom_d_ici)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — « C'est moi » ne recompte pas ce qui attend",
+  "fichier": "crates/glucose-desktop/src/app/c_est_moi.rs",
+  "avant": "            self.non_lus.a_refaire();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un appareil reconnu s'oublie à la fermeture",
+  "fichier": "crates/glucose-desktop/src/persist/recents/moi.rs",
+  "avant": "atomic::ecrire_d_un_bloc(fichier, texte.as_bytes())",
+  "apres": "{ let _ = (fichier, texte); Ok(()) }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un homonyme passe pour la personne",
+  "fichier": "crates/glucose-desktop/src/persist/recents/moi.rs",
+  "avant": "!a.agent && self.mains.contains(&a.id)",
+  "apres": "!a.agent && !self.mains.is_empty()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
  }
 ]

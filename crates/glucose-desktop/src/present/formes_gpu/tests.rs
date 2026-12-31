@@ -222,7 +222,8 @@ fn contour_709_les_tirets_par_la_carte_suivent_la_loi() {
     };
     let primitives = vec![
         tirets(Arrondi::nouveau(10.25, 12.5, 150.0, 90.5, 32.0), 0.75, 7.0),
-        tirets(Arrondi::nouveau(40.0, 30.75, 60.0, 40.0, 0.0), 1.5, 5.0),
+        // Un nombre impair de motifs : pair, la seconde moitié du tour redit la première, et rien ne se verrait.
+        tirets(Arrondi::nouveau(40.0, 30.75, 60.0, 40.0, 0.0), 1.5, 4.8),
     ];
     let touches = comparer("tirets", (200, 120), &formes(primitives));
     if let Some(n) = touches {

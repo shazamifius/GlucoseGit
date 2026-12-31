@@ -109,6 +109,8 @@ pub const EPINGLES: &str = "documents-epingles.txt";
 pub const VIGNETTES: &str = "vignettes";
 /// Ce qu'il a lu de chaque document, sur cet appareil et nulle part ailleurs (LU-1), nommé par [`nom_des_lus`].
 pub const LUS: &str = "lus";
+/// Les autres appareils que la personne a reconnus pour siens.
+pub const MOI: &str = "mes-appareils.txt";
 
 /// L'empreinte d'un chemin : FNV-1a, qui ne change jamais d'une exécution à l'autre.
 fn empreinte(cle: &str) -> u64 {

@@ -38,6 +38,7 @@ impl Suite {
             | Suite::Reglages
             | Suite::Essais
             | Suite::PremierContour(_)
+            | Suite::CEstMoi { .. }
             | Suite::Canevas
             | Suite::Sujets
             | Suite::Rejoindre

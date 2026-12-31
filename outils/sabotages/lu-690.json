@@ -196,9 +196,9 @@
  },
  {
   "nom": "690 — son autre appareil passe pour un autre",
-  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
-  "avant": "!agent && !moi.is_empty() && nom == moi;",
-  "apres": "agent && nom.is_empty();",
+  "fichier": "crates/glucose-desktop/src/app/c_est_moi.rs",
+  "avant": "nom == Some(a.nom.as_str()) || self.disque.recents.moi.est(a)",
+  "apres": "self.disque.recents.moi.est(a)",
   "cmd": [
    "cargo",
    "test",

@@ -130,6 +130,15 @@ fn contour_709_nu_il_ne_reste_que_les_mots() {
     let (image, _) = rendus_de_l_application(&mut app);
     let papier = octets(app.renderer.theme.card_paper);
     assert_eq!(pixel(&image, (200, 61)), papier);
+    // Et tout ce qui demande s'il en a un le sait : ses points effacés, ses liens, la frappe qui ne repeint que ses lignes.
+    let texte = app.store.active_board().expect("un tableau");
+    let texte = texte.annotations.iter().find(|a| a.id() == "t");
+    let (texte, papier) = (
+        texte.expect("le bloc"),
+        super::super::papier(&app.renderer.theme),
+    );
+    assert!(papier.de(texte, None).is_none());
+    assert!(papier.de(texte, app.editing_session.as_ref()).is_some());
 }
 
 /// **« Texte nu » ne défait pas un contour choisi** : un carré garde son papier, un rond qu'on a voulu aussi ; rendu au réglage, il

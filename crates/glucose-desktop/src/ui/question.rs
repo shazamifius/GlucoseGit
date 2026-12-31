@@ -172,6 +172,8 @@ pub enum Suite {
     Essais,
     /// Le premier contour d'un canevas partagé : ce qu'il coûte, avant de le poser (fiche 708).
     PremierContour(glucose_core::store::Entourage),
+    /// Cette main est-elle celle de la personne ? Et ce qu'on cherchait, pour y revenir.
+    CEstMoi { main: u64, cherche: String },
     /// Ce qu'on tapait dans un canevas qui ne se modifie plus : le copier.
     TexteDeloge(String),
     /// Croire les certificats de cet ordinateur ? (fiche 530)

@@ -3,7 +3,7 @@
   "nom": "BARRE 689 — l'aimant manque à la palette",
   "fichier": "crates/glucose-desktop/src/commandes/barre.rs",
   "avant": "    (Barre::Aimant, \"aimant\", \"Aimant\"),\n",
-  "apres": "",
+  "apres": "    (Barre::ListeDesOnglets, \"onglets.liste\", \"Liste des onglets\"),\n",
   "cmd": [
    "cargo",
    "test",

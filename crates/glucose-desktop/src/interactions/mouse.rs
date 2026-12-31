@@ -316,8 +316,11 @@ impl GlucoseApp {
         self.valider_le_champ_quitte(self.screen_frame(screen_w, screen_h));
         self.dock_manager.discussion.tape = false;
         // Une question posée ne répond qu'au bouton gauche : un clic droit derrière son voile
-        // ouvrirait un menu, et une autre question à sa place (POPUP-1).
+        // ouvrirait un menu, et une autre question à sa place (POPUP-1). Sur une rangée, il la tient, comme le doigt.
         if self.ui.question.is_some() && button != MouseButton::Left {
+            if button == MouseButton::Right {
+                self.clic_droit_sur_la_question();
+            }
             return;
         }
         match button {

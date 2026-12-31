@@ -67,6 +67,8 @@ pub enum IconType {
     Recevoir,
     /// Une bulle : « Répondre ». Une palette : « Couleur ».
     Bulle,
+    /// Entrer dans une membrane : une flèche qui va dedans.
+    Entrer,
     Couleur,
     /// Dans « Partager » : un fichier, un œil, une IA, un lien qu'on change.
     Fichier,
