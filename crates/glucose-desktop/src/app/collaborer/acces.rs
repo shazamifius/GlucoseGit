@@ -4,7 +4,7 @@
 //! cette machine (l'accord « Toujours »). Chaque retrait existait déjà, éparpillé : cette page
 //! n'en invente aucun, elle les rassemble.
 
-use super::{appareils, changer, limiter};
+use super::{appareils, changer, donner, limiter, COPIER_ADMIN};
 use crate::app::porte_publique::liste::sous_la_note;
 use crate::app::GlucoseApp;
 use crate::persist::documents::MONTRES;
@@ -77,6 +77,14 @@ impl GlucoseApp {
                     "Le partage : un code pour regarder, un pour y travailler, un pour \
                      administrer. Le tien {tien}."
                 ));
+                if cp.code.peut_administrer() && donner::la_salle_existe(cp) {
+                    texte.push_str(
+                        " Celui de tes autres appareils y peut tout, même arrêter le partage : ne \
+                         le donne à personne.",
+                    );
+                    let copier = "Copier le code de tes autres appareils";
+                    liste.push((copier.into(), COPIER_ADMIN));
+                }
                 if cp.code.peut_ecrire() && appareils::gere_les_codes(cp) {
                     liste.push(("Changer les codes…".into(), changer::CHANGER));
                 }

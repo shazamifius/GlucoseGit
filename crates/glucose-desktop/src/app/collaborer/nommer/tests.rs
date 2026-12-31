@@ -52,7 +52,7 @@ fn identite_2_le_premier_partage_demande_d_abord_son_nom() {
     let d = Dossier::nouveau("identite-2-premier");
     let mut app = app_dans(&d);
     app.repondre_a_collaborer(super::super::PARTAGER);
-    let Some((q, Suite::Identite(Some(Puis::Partager)))) = &app.ui.question else {
+    let Some((q, Suite::Identite(Some(Puis::Partager(_))))) = &app.ui.question else {
         panic!("la question du nom, avant le partage");
     };
     assert!(q.champ.is_some());

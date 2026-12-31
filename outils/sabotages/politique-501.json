@@ -308,8 +308,8 @@
  {
   "nom": "501 — Partager ne demande plus",
   "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
-  "avant": "PARTAGER | REJOINDRE if self.coupe_par_l_organisation(Sortie::Partage)",
-  "apres": "PARTAGER | REJOINDRE if false && self.coupe_par_l_organisation(Sortie::Partage)",
+  "avant": "                if self.coupe_par_l_organisation(Sortie::Partage) => {}",
+  "apres": "                if false && self.coupe_par_l_organisation(Sortie::Partage) => {}",
   "cmd": [
    "nix",
    "develop",

@@ -62,6 +62,9 @@ const PORTE: Reponse = Reponse::Choix(2);
 const COPIER_ECRIRE: Reponse = Reponse::Choix(3);
 const COPIER_LIRE: Reponse = Reponse::Choix(4);
 const COPIER_ADMIN: Reponse = Reponse::Choix(18);
+/// « Partager », pour donner d'abord le code qui regarde, ou celui de ses autres appareils.
+const PARTAGER_LIRE: Reponse = Reponse::Choix(44);
+const PARTAGER_ADMIN: Reponse = Reponse::Choix(45);
 const QUITTER: Reponse = Reponse::Choix(5);
 const NOMMER: Reponse = Reponse::Choix(6);
 /// Un curseur part au plus toutes les tant : une dizaine par seconde.
@@ -137,6 +140,8 @@ pub struct CanevasPartage {
     etat_affiche: String,
     /// Qui est entré, pour l'administrateur.
     qui_entre: appareils::QuiEntre,
+    /// Le code que le bouton touché a promis : il se copie dès que la salle existe.
+    a_donner: Reponse,
     /// La salle s'efface du relais (fiche 503).
     effacement: effacer::Effacement,
     /// La salle n'a plus de place : ce que j'écris reste ici ([`sautees`]).
@@ -178,6 +183,7 @@ impl CanevasPartage {
             remplit: false,
             etat_affiche: String::new(),
             qui_entre: Default::default(),
+            a_donner: COPIER_ECRIRE,
             effacement: Default::default(),
             pleine: false,
             retenu: Default::default(),
@@ -205,9 +211,15 @@ impl GlucoseApp {
     /// Sa réponse à la question de Collaborer.
     pub(crate) fn repondre_a_collaborer(&mut self, reponse: Reponse) {
         match reponse {
-            PARTAGER | REJOINDRE if self.coupe_par_l_organisation(Sortie::Partage) => {}
+            PARTAGER | PARTAGER_LIRE | PARTAGER_ADMIN | REJOINDRE
+                if self.coupe_par_l_organisation(Sortie::Partage) => {}
             // La première fois, son nom et sa couleur d'abord (IDENTITE-2).
-            PARTAGER if !self.d_abord_son_nom(nommer::Puis::Partager) => self.partager_ce_canevas(),
+            PARTAGER | PARTAGER_LIRE | PARTAGER_ADMIN => {
+                let code = donner::code_voulu(reponse);
+                if !self.d_abord_son_nom(nommer::Puis::Partager(code)) {
+                    self.partager_pour_donner(code);
+                }
+            }
             REJOINDRE if !self.d_abord_son_nom(nommer::Puis::Rejoindre) => self.demander_le_code(),
             NOMMER => self.demander_son_nom(None, None),
             PORTE => self.montrer_la_porte_publique(),
@@ -224,13 +236,13 @@ impl GlucoseApp {
 
     /// **Partage ce canevas** : un code neuf, la base qui part la première ; le code se donne quand la salle répond
     /// ([`donner`]).
-    pub(crate) fn partager_ce_canevas(&mut self) {
+    fn partager_pour_donner(&mut self, code: Reponse) {
         if self.revenir_dans_sa_salle() {
             return;
         }
         match self.preparer_une_salle() {
-            Ok(salle) => self.ouvrir_la_salle(salle),
-            Err(e) => self.montrer_collaborer_avec(Some(e)),
+            Ok(salle) => self.ouvrir_la_salle(salle, code),
+            Err(e) => self.montrer_le_partage(Some(e)),
         }
     }
 
@@ -245,7 +257,7 @@ impl GlucoseApp {
     }
 
     /// Ce canevas part dans cette salle neuve.
-    fn ouvrir_la_salle(&mut self, (marque, code, lien): (String, Code, Lien)) {
+    fn ouvrir_la_salle(&mut self, (marque, code, lien): (String, Code, Lien), a_donner: Reponse) {
         self.terminer_les_gestes_en_cours();
         self.consigner();
         if !self.store.partager_ce_canevas(&marque) {
@@ -253,17 +265,13 @@ impl GlucoseApp {
         }
         let qui = self.qui_je_suis(marque);
         let objets = std::sync::Arc::clone(&self.disque.objets);
-        self.lancement.agents.partage = Some(CanevasPartage::neuf(
-            lien,
-            code,
-            qui,
-            Entree::Partage,
-            objets,
-        ));
+        let mut cp = CanevasPartage::neuf(lien, code, qui, Entree::Partage, objets);
+        cp.a_donner = a_donner;
+        self.lancement.agents.partage = Some(cp);
         self.ui.porte_ouverte = true;
         self.garder_le_canevas_partage();
         self.retenir_une_salle_sans_ecrire();
-        self.montrer_collaborer();
+        self.montrer_le_partage(None);
     }
 
     /// Le document laissé : un canevas vide attend la base, le fil part.

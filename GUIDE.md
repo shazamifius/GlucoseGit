@@ -353,6 +353,10 @@ Un rideau que vous n'avez jamais ouvert n'a jamais été envoyé aux autres : pe
 fermés, à votre nom suivi de « ta copie » : ce qu'il y écrit ne revient pas chez vous. Tant qu'un présent a un Glucose
 trop ancien pour connaître cette règle, un rideau ne s'ouvre pas, et Glucose dit qui doit se mettre à jour.
 
+**Arrêter de partager** se fait là où l'on partage : *Partager* dans l'interface neuve, *Collaborer* dans l'ancienne.
+Plus personne n'entre, les codes ne mènent plus nulle part, et notre serveur efface ce qu'il gardait. Rien ne disparaît chez
+les autres : chacun garde le document tel qu'il l'a. Pour qu'une seule personne sorte, touchez son nom dans *Partager*.
+
 **Dans un document partagé, retirer n'est pas effacer.** Le serveur garde, chiffré, chaque geste envoyé : avec le
 code, une personne qui rejoint plus tard peut techniquement relire ce qui a été écrit avant elle, même retiré
 ou repris depuis. Pour que les prochains n'en aient rien, `Changer les codes`, dans Collaborer, repart du document tel

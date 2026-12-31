@@ -61,15 +61,15 @@ fn fenetre(app: &GlucoseApp) -> (String, Vec<String>) {
     )
 }
 
-const BOUTON: &str = "Effacer ce partage de notre serveur…";
+const BOUTON: &str = "Arrêter de partager…";
 
 fn vers_le_relais(app: &mut GlucoseApp) {
     app.montrer_collaborer();
     assert!(fenetre(app).1.contains(&BOUTON.to_string()));
     app.repondre_a_collaborer(EFFACER);
     let (texte, choix) = fenetre(app);
-    assert!(texte.contains("On ne peut pas revenir en arrière"));
-    assert_eq!(choix, ["Effacer de notre serveur", "Retour"]);
+    assert!(texte.contains("Ce partage ne se reprend pas"));
+    assert_eq!(choix, ["Arrêter de partager", "Retour"]);
     let entree = app.ui.question.as_ref().map(|(q, _)| q.choix[q.focus].1);
     assert_eq!(entree, Some(RETOUR), "Entrée ne détruit pas");
     app.repondre_a_collaborer(EFFACER_VRAIMENT);
@@ -115,10 +115,8 @@ fn effacer_503_le_document_ne_sort_que_quand_le_relais_l_a_dit() {
     app.suivre_le_canevas_partage();
     assert!(app.lancement.agents.partage.is_none() && app.store.partage.is_none());
     assert!(a_le_texte_de_bob(&app), "arrivé juste avant : gardé");
-    assert!(fenetre(&app).0.starts_with("Effacé de notre serveur."));
-    assert!(fenetre(&app)
-        .1
-        .contains(&"Partager ce document".to_string()));
+    assert!(fenetre(&app).0.starts_with("Le partage est arrêté."));
+    assert!(fenetre(&app).1.contains(&"Partager ce document".to_string()));
     assert_eq!(souvenir(&d, &chemin), None, "le code est oublié");
     image_suivante(&mut app);
     drop(app);
@@ -145,7 +143,7 @@ fn effacer_503_chez_un_autre_rien_ne_se_perd_pendant_un_geste() {
     assert!(app.store.partage.is_none() && a_le_texte_de_bob(&app));
     assert_eq!(souvenir(&d, &chemin), None);
     let dit = app.ui.toast_message().unwrap_or_default().to_string();
-    assert!(dit.contains("Celui qui a créé ce partage"), "{dit}");
+    assert!(dit.contains("Celui qui partageait ce document"), "{dit}");
 }
 
 /// **Rien ne part à moitié** : hors ligne, pendant que le canevas arrive, ou d'un code qui n'administre
@@ -198,6 +196,32 @@ fn effacer_504_le_bouton_suit_ce_que_le_relais_sait_faire() {
 #[test]
 fn effacer_503_chacun_lit_ce_qui_le_concerne() {
     assert!(ce_qui_s_est_passe(false, Entree::AttendLaBase).contains("ce code ne mène plus"));
-    assert!(ce_qui_s_est_passe(false, Entree::Revient).contains("Ton fichier garde tout"));
+    assert!(ce_qui_s_est_passe(false, Entree::Revient).contains("Il est à toi seul"));
     assert!(ce_qui_s_est_passe(true, Entree::Dedans).contains("n'a pas changé"));
+}
+
+/// **Arrêter ferme aussi la porte aux IA d'internet**, et la question l'avait dit : « Personne d'autre ne le voit » est alors vrai.
+/// Arrêté par un autre, la mienne reste ouverte : c'est moi qui l'ai ouverte.
+#[test]
+fn effacer_732_arreter_ferme_la_porte_aux_ia() {
+    for (d_ici, ouverte) in [(true, false), (false, true)] {
+        let nom = format!("effacer-porte-{d_ici}");
+        let (mut app, d, _, salle, _confies) = partage(&nom, admin());
+        app.disque.porte_publique = d.join("porte.json");
+        app.lancement.agents.publique = Some(crate::agents::publique::lien::lancer(
+            "http://127.0.0.1:9",
+            crate::agents::publique::accords::Etat::neuf().expect("un secret"),
+            app.disque.porte_publique.clone(),
+            crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})),
+        ));
+        if d_ici {
+            app.repondre_a_collaborer(EFFACER);
+            assert!(fenetre(&app).0.contains("Les IA d'internet n'entrent plus"));
+            app.repondre_a_collaborer(EFFACER_VRAIMENT);
+        }
+        salle.send(Nouvelle::Effacee).expect("le fil");
+        app.suivre_le_canevas_partage();
+        assert!(app.lancement.agents.partage.is_none());
+        assert_eq!(app.lancement.agents.publique.is_some(), ouverte, "{d_ici}");
+    }
 }

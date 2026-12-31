@@ -5,17 +5,59 @@
 //! Il ne décide de rien : chaque ligne donne une réponse à « Collaborer » ([`GlucoseApp::repondre_a_collaborer`]), dont les fenêtres
 //! disent la suite. Tous ses réglages restent derrière le pied du panneau.
 
-use super::{appareils, changer, donner, CanevasPartage};
+mod qui;
+
+use super::{appareils, changer, donner, effacer, CanevasPartage};
 use super::{COPIER_ECRIRE, COPIER_LIRE, PARTAGER, PORTE, QUITTER, REJOINDRE};
+use super::{PARTAGER_ADMIN, PARTAGER_LIRE};
 use crate::app::GlucoseApp;
 use crate::icons::IconType;
+use crate::typography::Face;
 use crate::ui::context_menu::MenuAction;
 use crate::ui::neuve::panneau::{groupe, ligne, Dit, Groupe, Ligne};
 use crate::ui::onglets::Invitation;
 use crate::ui::question::Reponse;
 
+/// La place d'une phrase sous le titre, en points, et son corps : au-delà elle se couperait.
+const PLACE: f32 = 316.0;
+const CORPS: f32 = 12.5;
+
 fn une(r: Reponse, icone: IconType, mot: &str, phrase: impl Into<String>) -> Ligne {
     ligne(MenuAction::Partage(r), icone, mot, phrase)
+}
+
+fn arreter(r: Reponse, phrase: &str) -> Ligne {
+    une(r, IconType::Lock, "Arrêter de partager", phrase)
+}
+
+/// **Les codes qu'on donne** ; celui de ses autres appareils est aux accès, derrière. Fermée aux nouveaux, la salle n'en
+/// accepterait aucun : la ligne qui la rouvre prend leur place.
+fn les_codes(cp: &CanevasPartage) -> Groupe {
+    let fermee = cp.qui_entre.liste.as_ref().is_some_and(|l| !l.nouveaux);
+    if fermee && cp.code.peut_administrer() {
+        let phrase = "Pour l'instant, un code n'y suffit plus.";
+        let mot = "Laisser entrer les nouveaux";
+        let rouvrir = une(appareils::NOUVEAUX, IconType::Unlock, mot, phrase);
+        return groupe("Fermé à qui n'est jamais venu", vec![rouvrir]);
+    }
+    let mut codes = Vec::new();
+    if cp.code.peut_ecrire() {
+        let phrase = "Le copier. Qui l'a lit et écrit ici.";
+        codes.push(une(
+            COPIER_ECRIRE,
+            IconType::Crayon,
+            "Le code pour écrire",
+            phrase,
+        ));
+    }
+    let phrase = "Le copier. Qui l'a regarde, et ne touche à rien.";
+    codes.push(une(
+        COPIER_LIRE,
+        IconType::Oeil,
+        "Le code pour regarder",
+        phrase,
+    ));
+    groupe("Qui a un code peut entrer", codes)
 }
 
 /// La copie : elle vit sa vie dès qu'elle est donnée.
@@ -83,13 +125,18 @@ impl GlucoseApp {
         };
         let mut suite = a_plusieurs;
         suite.push(self.la_ligne_des_ia());
+        let mut groupes = vec![
+            groupe("Ils voient la suite, et cela se reprend", suite),
+            une_copie(),
+        ];
+        if une_ia {
+            let phrase = "Sa porte se ferme ; rien n'est effacé.";
+            groupes.push(groupe("", vec![arreter(effacer::FERMER_LA_PORTE, phrase)]));
+        }
         Dit {
             titre: titre.into(),
             phrase: phrase.into(),
-            groupes: vec![
-                groupe("Ils voient la suite, et cela se reprend", suite),
-                une_copie(),
-            ],
+            groupes,
             pied: vec![
                 (MenuAction::Partage(REJOINDRE), "J'ai reçu un code"),
                 (MenuAction::Collaborer, "Tous les réglages"),
@@ -100,86 +147,111 @@ impl GlucoseApp {
     fn la_ligne_des_ia(&self) -> Ligne {
         let phrase = match self.lancement.agents.publique {
             Some(_) => "L'accès des IA est ouvert.",
+            None if self.le_canevas_a_des_ia() => "Avec ton accord, une ou plusieurs y entrent.",
             None => "Tu choisis ce qu'elle voit.",
         };
         une(PORTE, IconType::Etincelle, "Une IA", phrase)
     }
 
+    /// **Partagé** : qui le voit, les codes à donner, puis de quoi arrêter.
     fn partage_a_plusieurs(&self, cp: &CanevasPartage) -> Dit {
-        let noms: Vec<&str> = cp.presents().iter().map(|p| p.nom.as_str()).collect();
-        let titre = match &noms[..] {
-            [] => "Partagé ; personne d'autre n'est là".to_string(),
-            [un] => format!("{un} est là, avec toi"),
-            [un, deux] => format!("{un} et {deux} sont là, avec toi"),
-            [un, autres @ ..] => format!("{un} et {} autres sont là", autres.len()),
+        let (titre, gens) = self.qui_y_a_acces(cp);
+        let existe = donner::la_salle_existe(cp);
+        let phrase = match existe {
+            true => self.ou_en_est_le_lien(cp),
+            false => "Le code vient dès que Glucose est relié.".into(),
         };
-        let mut codes = Vec::new();
-        if donner::la_salle_existe(cp) && appareils::gere_les_codes(cp) {
-            if cp.code.peut_ecrire() {
-                let phrase = "Le copier. Qui l'a lit et écrit ici.";
-                codes.push(une(
-                    COPIER_ECRIRE,
-                    IconType::Crayon,
-                    "Le code pour écrire",
-                    phrase,
-                ));
-            }
-            let phrase = "Le copier. Qui l'a regarde, et ne touche à rien.";
-            codes.push(une(
-                COPIER_LIRE,
-                IconType::Oeil,
-                "Le code pour regarder",
-                phrase,
-            ));
-            if cp.code.peut_ecrire() {
-                let phrase = "Ceux d'avant ne marcheront plus.";
-                codes.push(une(
-                    changer::CHANGER,
-                    IconType::Changer,
-                    "Changer les codes",
-                    phrase,
-                ));
-            }
+        let gere = existe && appareils::gere_les_codes(cp);
+        let mut pied = vec![(MenuAction::Collaborer, "Tous les réglages")];
+        if gere && cp.code.peut_ecrire() {
+            pied.insert(
+                0,
+                (MenuAction::Partage(changer::CHANGER), "Changer les codes"),
+            );
         }
-        let mut groupes = vec![groupe("Qui a un code peut entrer", codes)];
-        groupes.push(groupe("", vec![self.la_ligne_des_ia()]));
-        groupes.push(une_copie());
+        let mut une_copie = une_copie().lignes;
+        for l in &mut une_copie {
+            l.phrase = "Une copie, qui ne se reprend pas.".into();
+        }
+        une_copie.insert(0, self.la_ligne_des_ia());
+        let mut groupes = vec![groupe("Qui y a accès", gens)];
+        if gere {
+            groupes.push(les_codes(cp));
+        }
+        groupes.push(groupe("", une_copie));
+        let fin = match effacer::arreter_se_montre(cp) {
+            true => arreter(effacer::EFFACER, "Chacun garde ce qu'il a déjà."),
+            false => une(
+                QUITTER,
+                IconType::Lock,
+                "Quitter le partage",
+                "Tu gardes ta copie ; les autres continuent.",
+            ),
+        };
+        groupes.push(groupe("", vec![fin]));
         Dit {
             titre,
-            phrase: self.ou_en_est_le_lien(cp),
+            phrase,
             groupes,
-            pied: vec![
-                (MenuAction::Partage(QUITTER), "Quitter le partage"),
-                (MenuAction::Collaborer, "Tous les réglages"),
-            ],
+            pied,
         }
     }
 
     /// **L'étape d'avant** : ce que créer un code fera, et le bouton qui le fait.
     pub(crate) fn dire_l_invitation(&self, invitation: Invitation) -> Dit {
-        let (titre, phrase, mot, dessous) = match invitation {
+        let creer = "Créer le code et le copier";
+        let (titre, phrase, lignes) = match invitation {
             Invitation::Ecrire => (
                 "Écrire à plusieurs",
                 "Ce que les autres changent se retrouve.",
-                "Créer le code et le copier",
-                "Tu le donnes à qui tu veux.",
+                vec![
+                    une(
+                        PARTAGER,
+                        IconType::Partager,
+                        creer,
+                        "Tu le donnes à qui tu veux.",
+                    ),
+                    une(
+                        PARTAGER_ADMIN,
+                        IconType::Lock,
+                        "C'est pour mon autre appareil",
+                        "Un code qui peut tout : garde-le pour toi.",
+                    ),
+                ],
             ),
             Invitation::Montrer => (
                 "Montrer",
                 "Qui regarde peut en garder une copie.",
-                "Créer les codes",
-                "Puis copie « Le code pour regarder ».",
+                vec![une(
+                    PARTAGER_LIRE,
+                    IconType::Partager,
+                    creer,
+                    "Qui l'a regarde, sans rien toucher.",
+                )],
             ),
         };
         Dit {
             titre: titre.into(),
             phrase: phrase.into(),
-            groupes: vec![groupe(
-                "",
-                vec![une(PARTAGER, IconType::Partager, mot, dessous)],
-            )],
+            groupes: vec![groupe("", lignes)],
             pied: vec![(MenuAction::Partager, "Retour")],
         }
+    }
+
+    /// **Montre où en est le partage**, avec ce qui vient d'avoir lieu : le panneau de l'interface neuve, ou la fenêtre de
+    /// l'ancienne. Une phrase que le panneau couperait — un code qui n'a pas pu se copier — se lit dans la fenêtre.
+    pub(super) fn montrer_le_partage(&mut self, note: Option<String>) {
+        let typo = &self.renderer.typography;
+        let tient = |n: &str| {
+            let large = typo.measure_text(n, CORPS, Face::Regular).0;
+            !n.contains('\n') && large <= PLACE
+        };
+        let entiere = note.as_deref().is_none_or(tient);
+        let Some(n) = self.ui.neuve.as_mut().filter(|_| entiere) else {
+            return self.montrer_collaborer_avec(note);
+        };
+        n.note = note;
+        self.ouvrir_partager();
     }
 
     /// Une ligne du panneau touchée. Copier un code laisse le panneau ouvert, qui le dit ; le reste a sa fenêtre.
@@ -188,10 +260,7 @@ impl GlucoseApp {
             return self.repondre_a_collaborer(reponse);
         }
         let note = self.copier_et_dire(reponse);
-        if let Some(n) = &mut self.ui.neuve {
-            n.note = note;
-        }
-        self.ouvrir_partager();
+        self.montrer_le_partage(note);
     }
 }
 

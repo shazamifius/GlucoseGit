@@ -95,7 +95,7 @@ impl GlucoseApp {
         }
         self.consigner();
         self.quitter_le_canevas_partage();
-        self.ouvrir_la_salle(salle);
+        self.ouvrir_la_salle(salle, super::COPIER_ECRIRE);
     }
 }
 

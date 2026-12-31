@@ -20,7 +20,7 @@ pub(crate) struct AEcrire {
 impl GlucoseApp {
     /// **Ferme la porte** : le lien s'arrête, plus rien n'entre ; les IA gardent leur place, et
     /// la retrouvent à la prochaine ouverture.
-    pub(super) fn fermer_la_porte_publique(&mut self) {
+    pub(in crate::app) fn fermer_la_porte_publique(&mut self) {
         let Some(l) = self.lancement.agents.publique.take() else {
             return;
         };

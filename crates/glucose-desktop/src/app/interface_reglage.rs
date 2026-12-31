@@ -47,6 +47,7 @@ impl GlucoseApp {
 
     /// Ce que dit « Partager » : relu tant qu'il est ouvert, le lien et ceux qui sont là changent sans qu'on touche rien.
     pub(crate) fn suivre_le_panneau_de_partage(&mut self) {
+        self.demander_qui_a_acces();
         let dit = match self.ui.onglets.menu {
             Some(MenuDesOnglets::Partager) => Some(self.dire_le_partage()),
             Some(MenuDesOnglets::Inviter(i)) => Some(self.dire_l_invitation(i)),
