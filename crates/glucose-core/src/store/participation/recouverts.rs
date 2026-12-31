@@ -22,6 +22,7 @@ use std::collections::HashSet;
 pub(in crate::store) const A_COTE: &str = "cote";
 
 /// Un texte qu'une de mes lettres a recouvert : son tableau, le nœud tel que l'autre l'avait laissé, et la main de ma lettre.
+#[derive(Debug, Clone)]
 pub(super) struct Recouvert {
     tableau: String,
     note: Annotation,
