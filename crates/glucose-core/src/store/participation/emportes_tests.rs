@@ -218,15 +218,13 @@ fn emporte_14_ce_que_les_deux_ont_supprime_revient_a_qui_se_reprend() {
 
 /// Tout ce que chaque tableau porte, un nœud par ligne. Sans l'ordre de la pile : de deux nœuds posés au même instant, rien ne dit
 /// lequel est dessus, sinon que c'est le même chez les deux ([`jouer`] le vérifie).
-/// Sans les versions posées à côté (🐞 566) : un texte récrit des deux côtés, supprimé puis rendu au même moment, n'en a pas toujours
-/// une (fiche 722 § 4). Celle qui en a une est dans `recouvert_566_l_onglet_rendu_recoit_la_version_de_l_autre`.
-fn contenus(s: &Store) -> Vec<String> {
+/// Avec les versions posées à côté (🐞 566), sauf si la salle a numéroté la suppression avant les mots d'Alice : ils n'y ont alors rien
+/// recouvert, et la copie peut manquer (fiche 722 § 4).
+fn contenus(s: &Store, quand: Quand) -> Vec<String> {
     let mut tout = Vec::new();
     for b in &s.project.boards {
-        let siens = b
-            .annotations
-            .iter()
-            .filter(|x| !x.id().starts_with("cote-"));
+        let compte = matches!(quand, Quand::AvantLaReprise | Quand::ApresLaReprise);
+        let siens = (b.annotations.iter()).filter(|x| compte || !x.id().starts_with("cote-"));
         tout.extend(siens.map(|x| format!("{} {x:?}", b.id)));
         tout.extend(b.panels.iter().map(|x| format!("{} {x:?}", b.id)));
         tout.extend(b.storyboards.iter().map(|x| format!("{} {x:?}", b.id)));
@@ -252,7 +250,7 @@ fn comme_si_de_rien(
             bob_avant(&mut bob);
             let trio = (&mut salle, &mut alice, &mut bob);
             jouer(trio, quand, ecrit, supprime, se_reprend);
-            contenus(&bob)
+            contenus(&bob, quand)
         };
         let sans = fin(&|_| {}, &|_| {});
         let avec = fin(supprime, &se_reprendre);

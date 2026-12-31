@@ -21,11 +21,13 @@ use std::collections::HashSet;
 /// Ce qui commence le nom d'une version posée à côté : chacun la reconnaît en la recevant, et le lit.
 pub(in crate::store) const A_COTE: &str = "cote";
 
-/// Un texte qu'une de mes lettres a recouvert : son tableau, le nœud tel que l'autre l'avait laissé, et la main de ma lettre.
+/// Un texte qu'une de mes lettres a recouvert : son tableau, le nœud tel que l'autre l'avait laissé, les mots que ma lettre y a mis,
+/// et sa main.
 #[derive(Debug, Clone)]
 pub(super) struct Recouvert {
     tableau: String,
     note: Annotation,
+    ecrits: Option<String>,
     main: Main,
 }
 
@@ -64,6 +66,7 @@ fn recouverts(voulue: &GestePartage, faite: &GestePartage, main: &Main) -> Vec<R
             trouves.push(Recouvert {
                 tableau: tableau.to_string(),
                 note: trouvee.clone(),
+                ecrits,
                 main: main.clone(),
             });
         }
@@ -78,6 +81,16 @@ impl Participation {
         if let (Some((_, main, Some(voulue), _)), Some(faite)) = (mienne, self.realises.get(nom)) {
             self.recouverts.extend(recouverts(voulue, faite, main));
         }
+    }
+
+    /// **La copie se défait avec le geste qui l'a causée**, juste avant lui : son pas se range au-dessus du sien, jamais au-dessus
+    /// de ce que j'ai fait depuis. Au sommet, `Ctrl+Z` retirait la copie au lieu de rendre ce que je venais de supprimer.
+    fn ranger_le_pas(&mut self, retire: GestePartage, (id, ecrits): (&str, &Option<String>)) {
+        let cause = |e: &EditionPartagee| {
+            note(e).is_some_and(|(_, avant, _)| avant.id() == id && mots(avant) == *ecrits)
+        };
+        let rang = self.rang_du_pas(|g| g.editions.iter().any(cause));
+        self.inserer_un_pas(rang.map_or(0, |i| i + 1), retire);
     }
 
     /// Une version posée à côté arrive de la salle : ce qu'il reste à dire.
@@ -110,8 +123,10 @@ impl Store {
             let Recouvert {
                 tableau,
                 mut note,
+                ecrits,
                 main,
             } = recouvert;
+            let ancien = note.id().to_string();
             let nom = self.generate_id(A_COTE);
             note.set_id(nom.clone());
             note.translate(note.bounds().width + ECART_D_UNE_COPIE, 0.0);
@@ -124,9 +139,7 @@ impl Store {
             let geste = GestePartage { editions };
             self.faire_de_la_salle_de(main, &geste);
             if let Some(p) = self.partage.as_mut() {
-                // Un pas à lui ; ce qu'il avait défait peut encore se refaire.
-                p.defaire.push(geste.inverse().into());
-                p.sommet = None;
+                p.ranger_le_pas(geste.inverse(), (&ancien, &ecrits));
                 p.versions_a_cote.push(nom);
             }
         }

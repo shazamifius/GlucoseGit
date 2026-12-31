@@ -76,6 +76,19 @@ impl Participation {
         }
     }
 
+    /// Le rang, dans ma pile, du dernier pas qui répond à `est`.
+    pub(super) fn rang_du_pas(&self, est: impl Fn(&GestePartage) -> bool) -> Option<usize> {
+        self.defaire.iter().rposition(|p| est(&p.geste))
+    }
+
+    /// Un pas de plus, à ce rang ; ce que j'avais défait peut encore se refaire.
+    pub(super) fn inserer_un_pas(&mut self, rang: usize, geste: GestePartage) {
+        if rang == self.defaire.len() {
+            self.sommet = None;
+        }
+        self.defaire.insert(rang, geste.into());
+    }
+
     /// Ce pas de ma pile devient `neuf`, ou en sort s'il n'en reste rien.
     pub(super) fn corriger_ce_pas(&mut self, ancien: &GestePartage, neuf: GestePartage) {
         if neuf.editions.is_empty() {

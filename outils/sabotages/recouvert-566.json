@@ -137,8 +137,23 @@
  {
   "nom": "566 — Ctrl+Z ne connaît pas la copie",
   "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
-  "avant": "                p.defaire.push(geste.inverse().into());\n",
-  "apres": "",
+  "avant": "                p.ranger_le_pas(geste.inverse(), (&ancien, &ecrits));\n",
+  "apres": "                let _ = (&ancien, &ecrits);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "566 — la copie passe devant ce que j'ai fait depuis",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": "        self.inserer_un_pas(rang.map_or(0, |i| i + 1), retire);\n",
+  "apres": "        let _ = rang;\n        self.inserer_un_pas(self.defaire.len(), retire);\n",
   "cmd": [
    "cargo",
    "test",

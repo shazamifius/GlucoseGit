@@ -200,6 +200,32 @@ fn recouvert_566_ctrl_z_ne_retire_que_la_copie() {
     assert_eq!(a_l_ecran(&bob).1.len(), 1, "rétablie");
 }
 
+/// **`Ctrl+Z` rend d'abord ce que je viens de supprimer** : la copie arrivée entre-temps ne prend pas sa place dans ma pile.
+#[test]
+fn recouvert_566_ctrl_z_defait_d_abord_ce_que_j_ai_fait_depuis() {
+    let (mut salle, mut alice, mut bob) = un_texte();
+    let b = alice.project.boards[0].id.clone();
+    alice.add_annotation(&b, Annotation::text("autre", 0.0, 900.0, "autre"));
+    se_parler(&mut salle, &mut [&mut alice, &mut bob]);
+    ecrire(&mut alice, "Alice");
+    alice.partager_les_gestes();
+    ecrire(&mut bob, "Bob");
+    salle.poster(&mut bob);
+    alice.remove_annotations(&b, &["autre"]);
+    se_parler(&mut salle, &mut [&mut alice, &mut bob]);
+    let la = |s: &Store| {
+        let notes = &s.project.boards[0].annotations;
+        let copies = notes.iter().filter(|a| a.id().starts_with("cote-"));
+        (copies.count(), notes.iter().any(|a| a.id() == "autre"))
+    };
+    let mut vus = vec![la(&alice)];
+    for _ in 0..2 {
+        assert!(alice.undo());
+        vus.push(la(&alice));
+    }
+    assert_eq!(vus, [(1, false), (1, true), (0, true)]);
+}
+
 /// **L'onglet supprimé avant que ma lettre revienne** : la version de l'autre l'attend, et s'y pose quand je le rends.
 #[test]
 fn recouvert_566_l_onglet_rendu_recoit_la_version_de_l_autre() {
