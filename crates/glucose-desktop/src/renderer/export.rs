@@ -9,7 +9,7 @@
 
 use super::{halo, Cadrage, Renderer};
 use crate::params::SceneOverlay;
-use crate::persist::photo_cadree::Part;
+use crate::persist::photo_cadree::Sortie;
 use crate::ui::UiState;
 use glucose_core::smart_align::SnapGuides;
 use glucose_core::store::Store;
@@ -56,7 +56,7 @@ impl Renderer {
         (store, ui): (&Store, &mut UiState),
         vue: Viewport,
         taille: (u32, u32),
-        octets: &mut dyn FnMut(&glucose_core::types::BoardImage) -> Option<(Vec<u8>, Part)>,
+        octets: &mut dyn FnMut(&glucose_core::types::BoardImage) -> Option<Sortie>,
     ) -> String {
         self.synchroniser_les_caches(store, ui, taille);
         self.densite = 1.0;
@@ -135,7 +135,7 @@ fn la_reduite_en_svg(
     (kit, svg): (super::PaintKit<'_>, &mut super::svg::Svg),
     (store, pass): (&Store, crate::params::ViewPass<'_>),
     taille: (u32, u32),
-    octets: &mut dyn FnMut(&glucose_core::types::BoardImage) -> Option<(Vec<u8>, Part)>,
+    octets: &mut dyn FnMut(&glucose_core::types::BoardImage) -> Option<Sortie>,
 ) {
     le_dessous_en_svg(kit, svg, (store, pass), taille);
     super::scene::image::svg::images_en_svg(pass, svg, octets);

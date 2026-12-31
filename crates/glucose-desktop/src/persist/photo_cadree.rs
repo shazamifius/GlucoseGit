@@ -12,6 +12,9 @@ use tiny_skia::{IntRect, Pixmap};
 
 /// La part d'une photo que ses octets portent : son coin et ses côtés, en fractions de la photo entière.
 pub type Part = (f64, f64, f64, f64);
+
+/// Une photo telle qu'elle sort : ses octets, et la part d'elle qu'ils portent.
+pub type Sortie = (Vec<u8>, Part);
 const TOUTE: Part = (0.0, 0.0, 1.0, 1.0);
 
 /// La qualité d'un JPEG récrit : celle que GIMP propose par défaut à l'export.
@@ -19,7 +22,7 @@ const QUALITE: u8 = 90;
 
 /// **Les octets de cette photo tels qu'ils sortent**, et la part d'elle qu'ils portent : les siens mêmes si rien ne la
 /// recadre. `None` : recadrée, elle ne se décode pas sur cet appareil ; elle ne sort pas, et qui l'attendait le dit.
-pub fn telle_qu_on_la_voit(img: &BoardImage, octets: Vec<u8>) -> Option<(Vec<u8>, Part)> {
+pub fn telle_qu_on_la_voit(img: &BoardImage, octets: Vec<u8>) -> Option<Sortie> {
     if img.crop.est_entier() || img.is_video {
         return Some((octets, TOUTE));
     }
@@ -75,7 +78,7 @@ pub(crate) fn en_jpeg(pixels: &Pixmap, qualite: u8) -> Option<Vec<u8>> {
 }
 
 /// Une image animée dans son cadre : chacune de ses images, à son heure.
-fn animation(cadre: Recadrage, octets: &[u8]) -> Option<(Vec<u8>, Part)> {
+fn animation(cadre: Recadrage, octets: &[u8]) -> Option<Sortie> {
     use image::codecs::gif::{GifDecoder, GifEncoder, Repeat};
     use image::{AnimationDecoder, Frame, ImageDecoder};
     /// De 1, la plus fine palette, à 30, la plus vite trouvée : celle que le format conseille.

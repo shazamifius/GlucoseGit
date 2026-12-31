@@ -8,7 +8,7 @@
 
 use super::prevision::boite_ecran;
 use crate::params::ViewPass;
-use crate::persist::photo_cadree::Part;
+use crate::persist::photo_cadree::{Part, Sortie};
 use crate::renderer::svg::{base64, n, Svg};
 use glucose_core::store::Store;
 use glucose_core::types::BoardImage;
@@ -59,7 +59,7 @@ fn pose_en_svg(img: &BoardImage, (cx, cy): (f32, f32)) -> String {
 pub(in crate::renderer) fn images_en_svg(
     pass: ViewPass<'_>,
     svg: &mut Svg,
-    octets: &mut dyn FnMut(&BoardImage) -> Option<(Vec<u8>, Part)>,
+    octets: &mut dyn FnMut(&BoardImage) -> Option<Sortie>,
 ) {
     let Some(board) = pass.board else {
         return;
