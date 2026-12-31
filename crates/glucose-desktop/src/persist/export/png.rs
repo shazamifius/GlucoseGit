@@ -73,7 +73,7 @@ pub struct Scene {
 pub fn preparer(app: &GlucoseApp) -> Option<Scene> {
     let store = &app.store;
     let tableau = &store.project.active_board_id;
-    let choisi = store.selection_bounds(tableau).is_some();
+    let choisi = app.exporte_la_selection();
     let copie = (app.renderer).telle_que_montree(store.copie_a_exporter(choisi));
     let region = copie.content_bounds(tableau)?;
     Some(Scene::cadrer(copie, region, ECHELLE))

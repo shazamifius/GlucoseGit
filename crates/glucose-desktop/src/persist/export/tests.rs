@@ -137,3 +137,35 @@ fn un_export_arrive_vraiment_sur_le_disque() {
         "le contenu du tableau traverse jusqu'au disque : {relu}"
     );
 }
+
+/// **Un texte choisi s'exporte seul en Markdown** (🐞 570), comme en image : son voisin ne part pas avec lui, et le message le dit.
+/// Rien de choisi : tout le tableau.
+#[test]
+fn export_570_le_markdown_n_emporte_que_ce_qui_est_choisi() {
+    let dossier = crate::epreuve::Dossier::nouveau("export-570");
+    let mut app = crate::app::GlucoseApp::new();
+    let tableau = app.store.project.active_board_id.clone();
+    for (id, x) in [("envoye", 0.0), ("prive", 600.0)] {
+        app.store.add_annotation(
+            &tableau,
+            Annotation::text(id, x, 900.0, format!("texte {id}")),
+        );
+    }
+    let mut exporter = |choisi: Option<&str>| {
+        app.store.clear_selection();
+        if let Some(id) = choisi {
+            app.store.select_annotation(id.into(), false);
+        }
+        let chemin = dossier.join("note.md");
+        app.exporter_vers(chemin.clone());
+        let dit = app.ui.toast_message().expect("il le dit").to_string();
+        let lu = std::fs::read_to_string(chemin).expect("écrit");
+        (
+            lu.contains("texte envoye"),
+            lu.contains("texte prive"),
+            dit.contains("seulement ce qui est choisi"),
+        )
+    };
+    assert_eq!(exporter(Some("envoye")), (true, false, true));
+    assert_eq!(exporter(None), (true, true, false));
+}
