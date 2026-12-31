@@ -73,5 +73,20 @@
    "unittest",
    "test_ensemble"
   ]
+ },
+ {
+  "nom": "une commande écrite « --command » repart à part",
+  "fichier": "outils/ensemble.py",
+  "avant": "nix develop (?:-c|--command) |",
+  "apres": "nix develop -c |",
+  "cmd": [
+   "env",
+   "-C",
+   "outils",
+   "python3",
+   "-m",
+   "unittest",
+   "test_ensemble"
+  ]
  }
 ]

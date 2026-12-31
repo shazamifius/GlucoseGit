@@ -114,7 +114,7 @@ class Fichier:
         return "".join(sorti), lignes
 
 
-COMMANDE = re.compile(r"^(?:env CARGO_INCREMENTAL=0 |bash outils/borne\.sh |nix develop -c |timeout \d+ )*cargo test ?(.*)$")
+COMMANDE = re.compile(r"^(?:env CARGO_INCREMENTAL=0 |bash outils/borne\.sh |nix develop (?:-c|--command) |timeout \d+ )*cargo test ?(.*)$")
 
 
 def lire_commande(cmd):

@@ -140,6 +140,12 @@ class Tissage(unittest.TestCase):
             finally:
                 ensemble.RACINE = avant
 
+    def test_une_commande_se_reconnait_sous_ses_deux_ecritures(self):
+        for option in ("-c", "--command"):
+            cmd = ["bash", "outils/borne.sh", "nix", "develop", option, "cargo", "test", "-p", "c", "--lib", "--", "vaut"]
+            self.assertEqual(ensemble.lire_commande(cmd), ensemble.lire_commande(cmd[5:]), option)
+            self.assertIsNotNone(ensemble.lire_commande(cmd), option)
+
     def test_les_leurres_ne_trompent_pas_les_accolades(self):
         source = 'fn a<\'x>(c: char) -> &\'x str { /* } /* } */ */ let _ = (\'{\', "}\\"", r#"}"#); "un" } // }\n'
         (texte, _), gardes, _ = self.tisser(source, ('"un"', '"deux"'))
