@@ -28,6 +28,34 @@ droite, la **minicarte**.
 Une règle vaut pour tout le logiciel : **ce qui modifie le document s'annule par `Ctrl+Z`**,
 un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 
+### Travailler à deux
+
+| | L'interface d'origine | L'interface neuve |
+|---|---|---|
+| **Vous** | *Collaborer*, *Partager ce document*, puis *Copier le code pour y travailler* | *Partager*, *Écrire à plusieurs*, puis *Créer le code et le copier* |
+| **L'autre** | *Collaborer*, *Rejoindre…*, et y colle le code | *Partager*, *J'ai reçu un code*, et l'y colle |
+
+Envoyez le code, pas le fichier : vous travaillez alors dans le même document, chacun dans son Glucose. **Un code est une clé** : qui l'a
+peut entrer. Gardez pour vous *Copier le code pour administrer*. Pour montrer sans laisser écrire, donnez le code pour regarder.
+
+### Vos documents
+
+- **En ouvrir un autre** : `Ctrl+O`. Au téléphone, un appui long dans le vide, puis *Ouvrir un document…*. Dans l'interface neuve, le
+  nom du document, en haut, puis *Mes documents*.
+- **En commencer un** : `Ctrl+N`, ou *Nouveau document* aux mêmes endroits. L'ancien reste où il est.
+- **En jeter un** : Glucose n'a pas de bouton pour cela sur un ordinateur. Ouvrez-en un autre, puis mettez son fichier `.glucose` à la
+  corbeille.
+
+### Donner un accès à une IA
+
+1. *Collaborer*, *IA…*, puis *L'accès d'une IA…*. Dans l'interface neuve : *Partager*, puis *Une IA*. La première fois,
+   *Ouvrir l'accès*.
+2. *Copier l'adresse*, et donnez-la à votre IA, et à elle seule. Chez Claude.ai : Personnaliser, Connecteurs, Ajouter un connecteur
+   personnalisé.
+3. La page de l'IA montre un code : tapez-le dans Glucose, puis choisissez *Où elle écrit*, *Ce qu'elle lit* et *Jusqu'à quand*.
+
+Elle ne voit que ce que vous avez choisi. Le détail : [Donner un accès à une IA d'internet](#donner-un-accès-à-une-ia-dinternet).
+
 ---
 
 ## 2. Se déplacer
