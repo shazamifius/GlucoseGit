@@ -29,7 +29,7 @@ use crate::params::{MarqueDAcces, Pointer};
 use crate::persist::recents::lus::Lu;
 use crate::renderer::acces;
 use crate::theme::CIBLE_DU_DOIGT;
-use crate::ui::breadcrumb;
+use crate::ui::{breadcrumb, rail};
 use glucose_core::persist::histoire::Auteur;
 use glucose_core::store::journal::{Provenance, HUMAIN};
 use glucose_core::store::mettre_en_ordre::REPONSE;
@@ -380,7 +380,8 @@ impl GlucoseApp {
             true => breadcrumb::HEIGHT,
             false => 0.0,
         };
-        let gauche = breadcrumb::MARGIN * s;
+        // Au téléphone, la languette de la barre est là : dessous, on ne lisait plus combien (728).
+        let gauche = rail::bord_pris(&self.ui) + breadcrumb::MARGIN * s;
         let haut = self.ui.header_height() + (chemin + breadcrumb::MARGIN) * s;
         let largeur = acces::largeur(&self.renderer.typography, &texte, s);
         let place = (

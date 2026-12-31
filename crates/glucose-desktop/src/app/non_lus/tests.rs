@@ -285,6 +285,28 @@ fn lu_690_la_pastille_mene_de_la_plus_ancienne_a_la_suivante() {
     );
 }
 
+/// **Au téléphone, la languette de la barre ne couvre ni ses mots ni sa cible** : on lisait « réponses », sans le nombre.
+#[test]
+fn lu_728_la_languette_laisse_lire_la_pastille() {
+    let dossier = Dossier::nouveau("lu-728");
+    let mut app = application(&dossier);
+    repondre(&mut app, "r1");
+    let au_large = app.pastille_des_reponses().expect("une").place;
+    app.ui.rail.actif = true;
+    let typo = crate::typography::Typography::new();
+    let (lx, ly, ll, lh) = rail::layout_rail(&app.ui, &typo, (1080.0, 2400.0)).languette;
+    let (x, y, l, h) = app.pastille_des_reponses().expect("une").place;
+    assert!(au_large.0 < lx + ll, "sans rail, elle reste au bord");
+    assert!(x >= lx + ll, "elle commence après la languette");
+    let au_bout = |x: f32| Pointer { x, y: y + h / 2.0 };
+    assert!(y + h / 2.0 < ly + lh, "à la même hauteur");
+    assert!(
+        !app.cliquer_les_reponses(au_bout(lx + ll - 1.0)),
+        "la languette garde sa place"
+    );
+    assert!(app.cliquer_les_reponses(au_bout(x + l - 1.0)));
+}
+
 #[test]
 fn lu_690_ferme_puis_rouvert_le_meme_compte() {
     let dossier = Dossier::nouveau("lu-690-h");
