@@ -31,6 +31,8 @@ jobs:
   verify:
     name: ${{ matrix.nom }}
     runs-on: ${{ matrix.os }}
+    # Une épreuve qui tourne en rond tiendrait la machine six heures ; la plus lente a mis 70 minutes.
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:

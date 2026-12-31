@@ -73,13 +73,13 @@
     "remplacements": [
       {
         "fichier": "crates/glucose-core/src/store/revenir.rs",
-        "avant": "        ancetre.garder_les_decimales_de(&self.project);\n        let repris",
-        "apres": "        let repris"
+        "avant": "        ancetre.garder_les_decimales_de(&self.project);\n        (ancetre, la_bas)",
+        "apres": "        (ancetre, la_bas)"
       },
       {
         "fichier": "crates/glucose-core/src/store/revenir.rs",
-        "avant": "        ancetre.garder_les_decimales_de(&self.project);\n        let fusion",
-        "apres": "        let fusion"
+        "avant": "        ancetre.garder_les_decimales_de(&self.project);\n        let mut fusion",
+        "apres": "        let mut fusion"
       }
     ]
   },
