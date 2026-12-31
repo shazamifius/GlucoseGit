@@ -304,14 +304,12 @@ impl GlucoseApp {
             Suite::Collaborer => self.repondre_a_collaborer(reponse),
             Suite::OuvrirMonRideau(tableau) => self.ouvrir_mon_rideau(&tableau, reponse),
             Suite::EmporterUnRideau(tableau) => self.emporter_un_rideau(&tableau, oui),
-            Suite::CopieMd | Suite::MisesAJour | Suite::Minicarte | Suite::Reglages => {
-                self.suivre_un_reglage(&suite, reponse)
-            }
+            Suite::CopieMd | Suite::MisesAJour => self.suivre_un_reglage(&suite, reponse),
+            Suite::Minicarte | Suite::Reglages => self.suivre_un_reglage(&suite, reponse),
             Suite::CEstMoi { main, cherche } => self.repondre_si_c_est_moi((main, cherche), oui),
             Suite::PremierContour(voulu) => _ = oui && self.entourer(voulu),
-            Suite::Certificats | Suite::Essais | Suite::Grain => {
-                self.suivre_un_reglage(&suite, reponse)
-            }
+            Suite::Certificats | Suite::Essais => self.suivre_un_reglage(&suite, reponse),
+            Suite::Grain => self.suivre_un_reglage(&suite, reponse),
             Suite::TexteDeloge(texte) => self.repondre_au_texte_deloge(texte, reponse),
             Suite::Canevas => self.repondre_au_canevas(reponse),
             Suite::Sujets => self.repondre_aux_sujets(reponse, champ),
