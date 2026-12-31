@@ -2,7 +2,7 @@
 
 **Quel fichier prendre ?** Windows : `setup.exe`. Mac : `mac.zip`. Android : `android.apk`. Linux : `AppImage` partout, ou `.deb` pour Debian et Ubuntu, `.rpm` pour Fedora. Les autres, dont les `.sig`, servent à Glucose lui-même : ne les téléchargez pas.
 
-**Ce qui change depuis la 2.0.4-beta.54** — aucun mot ne se perd, et Glucose tient ce qu'il promet : ce qu'il dit effacé l'est, ce que vous coupez, collez ou restaurez revient entier, et une conversation avec l'IA reste dans son document.
+**Ce qui change depuis la 2.0.4-beta.55** — aucun mot ne se perd, et Glucose tient ce qu'il promet : ce qu'il dit effacé l'est, ce que vous coupez, collez ou restaurez revient entier, et une conversation avec l'IA reste dans son document.
 
 **Aucun mot ne se perd**
 
