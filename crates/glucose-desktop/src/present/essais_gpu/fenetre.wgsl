@@ -83,12 +83,13 @@ fn fenetre(i: u32, q: vec2<f32>, cote: vec2<f32>, pixel: f32, clarte: f32) -> ve
     let b = bords(i, q);
     let rouge = q - PRISME;
     let bleu = q + PRISME * 0.9;
-    var recue = 0.09 * v;
-    recue.r += 0.76 * nette(i, rouge, 6.72, 29.1, pixel) * source(rouge, cote).r
-        + 0.15 * part(traine(b, max(17.0, pixel))) * ici.r;
-    recue.g += 0.85 * nette(i, q, 6.0, 26.0, pixel) * ici.g
-        + 0.06 * part(traine(b, max(8.0, pixel))) * ici.g;
-    recue.b += 0.91 * nette(i, bleu, 5.4, 23.4, pixel) * source(bleu, cote).b;
+    var recue = vec3<f32>(0.15, 0.12, 0.12) * v;
+    recue.r += 0.58 * nette(i, rouge, 6.72, 29.1, pixel) * source(rouge, cote).r
+        + 0.27 * part(traine(b, max(24.0, pixel))) * ici.r;
+    recue.g += 0.53 * nette(i, q, 6.0, 26.0, pixel) * ici.g
+        + 0.35 * part(traine(b, max(12.0, pixel))) * ici.g;
+    recue.b += 0.78 * nette(i, bleu, 5.4, 23.4, pixel) * source(bleu, cote).b
+        + 0.10 * part(traine(b, max(17.0, pixel))) * ici.b;
     let hors = length(max(max(-q, q - cote), vec2<f32>(0.0))) / PORTEE;
     let borne = max(1.0 - hors * hors, 0.0);
     recue *= borne * borne;
@@ -96,10 +97,12 @@ fn fenetre(i: u32, q: vec2<f32>, cote: vec2<f32>, pixel: f32, clarte: f32) -> ve
     let pleine = 1.0 - exp(-recue);
     let reste = 1.0 - (pleine.r + pleine.g + pleine.b) / 3.0;
     let prise = 1.0 - exp(-recue * sensible(i, reste, clarte));
-    let alpha = max(max(prise.r, prise.g), prise.b);
     let fond = lumieres[i].fond.rgb;
     let noir = lineaire(fond);
     let blanc = lineaire(vec3<f32>(0.835, 0.775, 0.945));
     let vue = a_l_ecran(noir + (blanc - noir) * pow(max(prise, vec3<f32>(0.0)), vec3<f32>(1.12)));
+    // La moindre opacite qui rende exactement `vue` sur le fond.
+    let il_faut = max((vue - fond) / max(1.0 - fond, vec3<f32>(1e-3)), (fond - vue) / max(fond, vec3<f32>(1e-3)));
+    let alpha = clamp(max(max(il_faut.r, il_faut.g), il_faut.b), 0.0, 1.0);
     return vec4<f32>(clamp(vue - fond * (1.0 - alpha), vec3<f32>(0.0), vec3<f32>(alpha)), alpha);
 }

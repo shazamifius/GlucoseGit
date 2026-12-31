@@ -27,11 +27,12 @@ const FROID: [f32; 3] = [1.75, 0.80, 0.62];
 const PRISME: (f32, f32) = (-5.945, 5.353);
 /// La hauteur d'où l'on voit la source, pour le voile.
 const HAUTEUR: f32 = 26.0;
-/// Pour chaque couleur : l'écart, les deux rayons du disque, la part du voile, celle du halo rouge de la pellicule et sa largeur.
+/// Pour chaque couleur : l'écart, les deux rayons du disque, la part du voile, celle du halo de la pellicule et sa largeur. Les trois
+/// dernières sont calées sur la planche, autour d'un petit et d'un grand bloc (fiche 731, `cale2.py`).
 const COUCHES: [[f32; 6]; 3] = [
-    [1.0, 6.72, 29.1, 0.09, 0.15, 17.0],
-    [0.0, 6.0, 26.0, 0.09, 0.06, 8.0],
-    [-0.9, 5.4, 23.4, 0.09, 0.0, 8.0],
+    [1.0, 6.72, 29.1, 0.15, 0.27, 24.0],
+    [0.0, 6.0, 26.0, 0.12, 0.35, 12.0],
+    [-0.9, 5.4, 23.4, 0.12, 0.10, 17.0],
 ];
 /// La part de la source qui est loin du point.
 const LOIN: f32 = 0.42;
@@ -231,12 +232,17 @@ fn pellicule(recue: [f32; 3], (clarte, grain): (f32, &Reglage), fond: [f32; 3]) 
     let k = grain.force * (1.0 - moyenne).max(0.0).powf(grain.perte);
     let sensible = (k * clarte - 0.5 * k * k).exp();
     let prise = recue.map(|e| pleine(e * sensible));
-    let alpha = prise[0].max(prise[1]).max(prise[2]);
-    let canal = |c: usize| {
+    let vue: [f32; 3] = std::array::from_fn(|c| {
         let noir = lineaire(fond[c]);
-        let vue = ecran(noir + (lineaire(BLANC[c]) - noir) * prise[c].powf(1.12));
-        // Sur le fond du canevas, le résultat est exactement `vue` ; sur une photo, elle l'éclaircit.
-        (vue - fond[c] * (1.0 - alpha)).clamp(0.0, alpha)
+        ecran(noir + (lineaire(BLANC[c]) - noir) * prise[c].powf(1.12))
+    });
+    // Sur le fond du canevas, le résultat est exactement `vue`. La moindre opacité qui le permet : plus faible, elle couperait les
+    // couleurs vives, et le halo virerait au gris.
+    let il_faut = |c: usize| {
+        let (plus, moins) = (1.0 - fond[c], fond[c].max(1e-3));
+        ((vue[c] - fond[c]) / plus.max(1e-3)).max((fond[c] - vue[c]) / moins)
     };
+    let alpha = il_faut(0).max(il_faut(1)).max(il_faut(2)).clamp(0.0, 1.0);
+    let canal = |c: usize| (vue[c] - fond[c] * (1.0 - alpha)).clamp(0.0, alpha);
     [canal(0), canal(1), canal(2), alpha]
 }

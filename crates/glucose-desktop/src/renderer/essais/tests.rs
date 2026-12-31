@@ -208,3 +208,30 @@ fn essais_715_une_trace_se_voit_a_sa_place() {
     let (_, papier) = ecart(&sans, &dessous, (490, 205, 120, 40));
     assert_eq!(papier, 0, "le papier d'un texte la couvre");
 }
+
+/// **La fenêtre a les couleurs de la planche choisie** (fiche 731), sans son grain : au bord vif, et plus loin, où sa traîne reste
+/// teintée. Coupée à son opacité, elle y virait au gris.
+#[test]
+fn essais_731_la_fenetre_a_les_couleurs_de_sa_planche() {
+    let fenetre = Fenetre::derriere((244.0, 52.0));
+    let mut grain = grain::Reglage::pour(Default::default(), 4.0);
+    (grain.saut, grain.force) = (0.0, 0.0);
+    let fond = 13.0 / 255.0;
+    for (ou, planche) in [
+        ((42.0, -36.0), [85.0, 58.0, 81.0]),
+        ((42.0, -21.0), [119.0, 114.0, 175.0]),
+        ((-45.0, 34.0), [178.0, 130.0, 122.0]),
+        ((-60.0, 20.0), [102.0, 55.0, 64.0]),
+        ((120.0, 75.0), [205.0, 132.0, 69.0]),
+        ((200.0, 66.0), [196.0, 100.0, 35.0]),
+    ] {
+        let [r, v, b, a] = fenetre.en(ou, 0.25, ((0.0, &grain), [fond; 3]));
+        let vue = [r, v, b].map(|c| (c + fond * (1.0 - a)) * 255.0);
+        for (c, voulue) in vue.iter().zip(planche) {
+            assert!(
+                (c - voulue).abs() < 22.0,
+                "{ou:?} : {vue:?} pour {planche:?}"
+            );
+        }
+    }
+}
