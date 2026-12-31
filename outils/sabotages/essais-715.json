@@ -165,7 +165,7 @@
     ]
   },
   {
-    "nom": "715 : une famille dont l'IA doute donne sa couleur",
+    "nom": "715 : une famille sûre ne donne plus sa couleur",
     "fichier": "crates/glucose-desktop/src/renderer/essais/sujets.rs",
     "avant": ".filter(|_| surete >= SURE);",
     "apres": ".filter(|_| surete >= SURE && false);",

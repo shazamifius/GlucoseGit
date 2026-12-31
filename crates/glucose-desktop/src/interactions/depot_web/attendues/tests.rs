@@ -6,7 +6,7 @@ use crate::plateforme::moisson::{Depot, Moisson, Recu};
 use crate::plateforme::sources::Apercu;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const PHRASE: &str = "Take a look! 📌";
+const PHRASE: &str = "Take a look! \u{1F4CC}";
 
 fn image() -> Recu {
     let mut p = tiny_skia::Pixmap::new(300, 200).expect("pixmap");

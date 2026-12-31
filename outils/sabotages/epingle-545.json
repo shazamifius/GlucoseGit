@@ -77,7 +77,7 @@
   {
     "nom": "545 : la phrase de Pinterest reste sous l'image",
     "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
-    "avant": "|| m.seuls.contains('📌'))",
+    "avant": "|| de_pinterest(&m.seuls))",
     "apres": "|| m.seuls.contains('🧷'))",
     "cmd": [
       "cargo",

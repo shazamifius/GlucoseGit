@@ -99,9 +99,13 @@ fn fs(e: Coin) -> @location(0) vec4<f32> {
     var somme = textureSampleLevel(source, lisse, e.uv, 0.0).rgb;
     var poids = 1.0;
     // Au-dela de trois ecarts-types et un tiers, il reste moins d'un millieme de la lumiere.
-    let bout = i32(ceil(f.sigma * 3.3));
-    for (var i = 1; i <= bout; i++) {
+    let bout = ceil(f.sigma * 3.3);
+    // La borne est ecrite : un ecart-type faux ne fige pas la carte.
+    for (var i = 1u; i < 64u; i = i + 1u) {
         let x = f32(i);
+        if x > bout {
+            break;
+        }
         let g = exp(-x * x / (2.0 * f.sigma * f.sigma));
         let d = f.pas * x;
         somme += g * textureSampleLevel(source, lisse, e.uv + d, 0.0).rgb;
