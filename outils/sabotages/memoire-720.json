@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "Le recensement relit le document qu'on vient de rouvrir",
+  "fichier": "crates/glucose-desktop/src/interactions/domains/connus.rs",
+  "avant": "        self.dire_le_fichier_ouvert_au_recensement();\n        self.disque.recenseur.demarrer",
+  "apres": "        self.disque.recenseur.demarrer",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "memoire_720"
+  ]
+ },
+ {
+  "nom": "Le passé des poussées ne se rejoue plus",
+  "fichier": "crates/glucose-desktop/src/persist/poussees.rs",
+  "avant": "fichier.and_then(|f| relire(f, ouvert.into(), gestes))",
+  "apres": "fichier.and_then(|f| relire(f, ouvert.into(), 0))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "poussees_30"
+  ]
+ }
+]

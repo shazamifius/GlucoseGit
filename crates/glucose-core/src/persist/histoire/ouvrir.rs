@@ -561,7 +561,7 @@ mod retour;
 pub use retour::{etat_au_geste, retour_au_geste};
 
 mod parcourir;
-pub use parcourir::{parcourir, touches_depuis, Pas};
+pub use parcourir::{parcourir, touches_depuis, Pas, Reperes};
 
 mod mes_blocs;
 mod perdus;

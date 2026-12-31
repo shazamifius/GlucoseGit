@@ -4,11 +4,12 @@
 //! **De la même lecture, un rideau personnel qui avait perdu sa membrane la retrouve** (🐞 387).
 
 use crate::app::GlucoseApp;
-use glucose_core::persist::histoire::{self, Ouvert};
+use glucose_core::persist::histoire::{Ouvert, Reperes};
 use glucose_core::store::participation::PortesVues;
 use glucose_core::store::poussees::Poussees;
+use std::fs::File;
 use std::io::BufReader;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 /// Ce que l'histoire du fichier savait déjà.
@@ -16,20 +17,15 @@ pub(super) type Passe = (Poussees, PortesVues);
 
 const PORTE_RENDUE: &str = "Un rideau personnel avait perdu sa membrane : il y est revenu.";
 
-/// Les `gestes` premiers gestes de ce fichier : ceux d'après, la table du jour les suit déjà.
-fn lire(chemin: &Path, gestes: usize) -> Option<Passe> {
-    let mut r = BufReader::new(std::fs::File::open(chemin).ok()?);
-    let ouvert = histoire::ouvrir(&mut r).ok()?;
-    Poussees::du_passe(&mut r, &ouvert, gestes).ok()
-}
-
-/// Un fil absent ou tombé ne coûte que les poussées d'avant.
-fn relire(chemin: PathBuf, gestes: usize) -> Option<Receiver<Passe>> {
+/// Les `gestes` premiers gestes de ce fichier : ceux d'après, la table du jour les suit déjà. L'ouverture a dit où ils sont : le
+/// rouvrir en faisait une copie de plus en mémoire (fiche 720). Un fil absent ou tombé ne coûte que les poussées d'avant.
+fn relire(fichier: File, reperes: Reperes, gestes: usize) -> Option<Receiver<Passe>> {
     let (envoi, recu) = channel();
     std::thread::Builder::new()
         .name("poussees".into())
         .spawn(move || {
-            if let Some(passe) = lire(&chemin, gestes) {
+            let mut r = BufReader::new(fichier);
+            if let Ok(passe) = Poussees::du_passe(&mut r, &reperes, gestes) {
                 let _ = envoi.send(passe);
             }
         })
@@ -40,9 +36,9 @@ fn relire(chemin: PathBuf, gestes: usize) -> Option<Receiver<Passe>> {
 impl GlucoseApp {
     pub(crate) fn relire_les_poussees(&mut self, ouvert: &Ouvert, chemin: &Path) {
         let gestes = ouvert.gestes.len();
-        self.disque.poussees_du_passe = (gestes > 0)
-            .then(|| relire(chemin.to_path_buf(), gestes))
-            .flatten();
+        // Ouvert ici, avant que l'écriture ne reprenne : ces repères sont ceux de ce fichier-là, même remplacé ensuite.
+        let fichier = (gestes > 0).then(|| File::open(chemin).ok()).flatten();
+        self.disque.poussees_du_passe = fichier.and_then(|f| relire(f, ouvert.into(), gestes));
     }
 
     /// Avant chaque image : la table du passé, si elle est prête.

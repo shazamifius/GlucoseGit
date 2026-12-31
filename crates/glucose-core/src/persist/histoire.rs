@@ -59,7 +59,7 @@ pub use noms::contenu_nom;
 pub use origines::contenu_origine;
 pub use ouvrir::{etat_au_geste, ouvrir, parcourir, prolonger, retour_au_geste, touches_depuis};
 pub use ouvrir::{
-    mes_blocs_changes, perdus_depuis, Abimee, EnTeteRefait, Ouvert, Pas, Perdus, Qui,
+    mes_blocs_changes, perdus_depuis, Abimee, EnTeteRefait, Ouvert, Pas, Perdus, Qui, Reperes,
 };
 pub use recrire::{comparer, recrire, Recrit};
 pub use saisie::Saisie;

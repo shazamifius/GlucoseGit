@@ -22,6 +22,8 @@ impl GlucoseApp {
             self.disque.brouillons.clone(),
             self.disque.documents.clone(),
         ];
+        // Le document rouvert vit déjà ici : sans le dire, la première passe le relisait en entier (fiche 720).
+        self.dire_le_fichier_ouvert_au_recensement();
         self.disque.recenseur.demarrer(&dossier, rangs, reveil);
     }
 
@@ -50,10 +52,14 @@ impl GlucoseApp {
         self.disque.recenseur.etat.vue(Some(&self.ce_catalogue()))
     }
 
-    /// **Relève ce qui est arrivé**, à chaque image : un `try_recv`, et rien tant que rien ne change.
-    pub(crate) fn suivre_le_recensement(&mut self) {
+    fn dire_le_fichier_ouvert_au_recensement(&mut self) {
         let ouvert = self.disque.ecriture.as_ref().map(|e| e.chemin.clone());
         self.disque.recenseur.suivre_le_fichier_ouvert(ouvert);
+    }
+
+    /// **Relève ce qui est arrivé**, à chaque image : un `try_recv`, et rien tant que rien ne change.
+    pub(crate) fn suivre_le_recensement(&mut self) {
+        self.dire_le_fichier_ouvert_au_recensement();
         let arrive = self.disque.recenseur.relever();
         if arrive {
             self.accorder_les_domaines();

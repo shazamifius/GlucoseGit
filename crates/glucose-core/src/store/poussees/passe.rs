@@ -5,7 +5,7 @@ use super::super::participation::PortesVues;
 use super::super::Store;
 use super::{Poussees, Tableau};
 use crate::error::CoreResult;
-use crate::persist::histoire::{parcourir, Ouvert, Pas};
+use crate::persist::histoire::{parcourir, Pas, Reperes};
 use std::io::{Read, Seek};
 
 impl Poussees {
@@ -13,7 +13,7 @@ impl Poussees {
     /// que rendre de travers. De la même lecture, les portes des rideaux que l'histoire a vues : un trou n'y change rien.
     pub fn du_passe<R: Read + Seek>(
         r: &mut R,
-        o: &Ouvert,
+        o: &Reperes,
         jusqu_a: usize,
     ) -> CoreResult<(Self, PortesVues)> {
         let (mut table, mut portes) = (Self::default(), PortesVues::default());
