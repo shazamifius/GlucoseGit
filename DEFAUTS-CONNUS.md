@@ -43,6 +43,9 @@ Chacun s'explique plus bas, avec le reste.
   restent d'habitude, l'une à côté de l'autre. Mais rien ne se pose à côté si l'appareil dont le texte garde la place a une
   version d'avant de Glucose, ou s'il s'arrête net à cet instant. De même pour le titre d'une membrane, le mot d'une flèche ou
   une case de storyboard. *En attendant* : la version recouverte est dans la Time Machine (`Ctrl+H`).
+- **La copie d'un texte récrit à deux peut manquer si l'un de vous le supprime, puis le rend par `Ctrl+Z`.** Dans un canevas
+  partagé, ce texte ou son onglet, au moment où l'autre l'écrit. *En attendant* : la version recouverte est dans la Time
+  Machine (`Ctrl+H`).
 - **Une photo peut manquer si Glucose s'arrête net juste après l'avoir reçue.** Collée, ou partagée depuis une autre
   application au téléphone. Son bloc reste et le dit ; tout ce que vous avez écrit ensuite est là. *En attendant* :
   donnez-la-lui de nouveau.
