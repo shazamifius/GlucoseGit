@@ -43,8 +43,8 @@ rejoindre() { B presse-ecrire "$(cat "$D/code-$1.txt")"; collaborer B 1; sleep 1
 dedans() { python3 -I -c 'import json,sys; sys.exit(not json.load(open(sys.argv[1]))[sys.argv[2]]["dedans"])' "$D/b/state/glucose/canevas-partages.json" "$D/b/$1.glucose" 2>/dev/null; }
 dernier() { grep -q "/$1.glucose" "$D/b/state/glucose/brouillons/dernier-document.txt"; }
 # Ouvrir par la palette, redemandé tant qu'une fenêtre qui vient de naître n'a pas pris les touches.
-# Ce que la salle envoie est retenu jusque-là : le retour du second et l'ouverture du premier partent au même instant.
-ouvrir() { for _ in 1 2 3 4; do B touche Escape; B ctrl o; sleep 1; B taper "$1"; sleep 0.7; B capture "$D/ouvrir-$1.png" moitie; B touche Return; rm -f "$D/retenir"; sleep 1; dernier "$1" && return; done; }
+# Ce que la salle envoie est retenu jusque-là, et le second compté juste avant de lâcher : le retour du second et l'ouverture du premier partent au même instant.
+ouvrir() { for _ in 1 2 3 4; do B touche Escape; B ctrl o; sleep 1; B taper "$1"; sleep 0.7; B capture "$D/ouvrir-$1.png" moitie; [ -e "$D/retenir" ] && noeuds "$D/b/second.glucose" pendant; B touche Return; rm -f "$D/retenir"; sleep 1; dernier "$1" && return; done; }
 # La demande du nom tarde sur une machine occupée : on la refait tant que le fichier n'est pas né.
 nommer() { for _ in 1 2 3; do B presse-ecrire "$1"; B ctrl s; sleep 2.5; B ctrl a; B ctrl v; sleep 0.5; B touche Return; sleep 2; [ -e "$1" ] && return; B touche Escape; sleep 0.5; done; }
 rejoindre A; nommer "$D/b/premier.glucose"; juge "$(attendre porte "$D/b/premier.glucose" bp premiere)" "B a rejoint le canevas de A"
@@ -64,9 +64,9 @@ u=glucose-croise-$PORT-$$; export -f B
 echo 0 > "$D/retard"; touch "$D/retenir"; LIGNE=$((PORT + 1)); python3 -I "$ICI/mandataire_tard.py" "$LIGNE" "$PORT" "$D/retard" "$D/retenir" & LA=$!; sleep 0.5
 systemd-run --user --scope --quiet --unit "$u" bash -c "B demarrer '$D/b' '$D/b2' GLUCOSE_RELAIS=http://127.0.0.1:$LIGNE GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part" >/dev/null 2>&1
 systemctl --user set-property --runtime "$u.scope" CPUQuota="${PART:-60%}"
-ouvrir premier; noeuds "$D/b/second.glucose" pendant
+ouvrir premier
 pendant=$(grep -c chezC "$D/noeuds.pendant")
-juge "$([ "$pendant" -lt "$N" ] && echo oui)" "le second n'était pas encore revenu quand le premier s'est ouvert ($pendant sur $N)"
+juge "$([ "$pendant" -lt "$N" ] && echo oui)" "le second n'était pas encore revenu quand on a demandé le premier ($pendant sur $N)"
 juge "$(attendre porte "$D/b/premier.glucose" bp "chezA$N")" "le premier revient avec tout ce que A a fait"
 B capture "$D/premier.png" moitie; texte B 300 850 deB; juge "$(attendre porte "$(sien a)" a deB)" "A reçoit ce que B écrit ensuite"
 ouvrir second
