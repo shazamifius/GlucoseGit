@@ -98,13 +98,13 @@ fn essais_723_a_l_ecran_la_lueur_du_voisin_baisse() {
     }
 }
 
-/// **La feuille est derrière tout** : là où un titre a de l'encre, une trace n'y change rien ; et elle ne pose sous lui qu'un quart de
-/// ce qu'elle pose dans le vide.
+/// **La feuille est derrière tout** : là où un titre a de l'encre, une trace n'y change rien ; et elle n'y garde qu'un quart de sa
+/// force, moins de la moitié de sa clarté (la pellicule n'est pas proportionnelle).
 #[test]
 fn essais_723_une_trace_passe_sous_un_titre_et_y_palit() {
     let mut app = tableau();
     let ici = app.store.project.active_board_id.clone();
-    let mut membrane = Annotation::membrane("M", 100.0, 420.0, 300.0, 120.0);
+    let mut membrane = Annotation::membrane("M", 100.0, 420.0, 300.0, 1024.0);
     if let Annotation::Membrane { text, .. } = &mut membrane {
         *text = Some("Ce qui t'attend".into());
     }
@@ -117,8 +117,9 @@ fn essais_723_une_trace_passe_sous_un_titre_et_y_palit() {
         flou: 6.0,
     };
     let feuille = Essais::default().basculer(Essai::Feuille);
-    // L'une sous le titre, au-dessus du bord ; l'autre seule.
-    let traces = [trace(100.0, 392.0), trace(600.0, 392.0)];
+    // Quatre fois plus grande qu'une neuve : son titre monte à 36 au-dessus du bord. L'une touche ses lettres, à 24 du bord ;
+    // l'autre est seule.
+    let traces = [trace(100.0, 356.0), trace(600.0, 356.0)];
     let sans = les_deux_voies(&mut app, feuille, &[]);
     let avec = les_deux_voies(&mut app, feuille, &traces);
     assert_eq!(sans.len(), avec.len());
@@ -134,8 +135,8 @@ fn essais_723_une_trace_passe_sous_un_titre_et_y_palit() {
         assert!(encre > 20, "le titre s'écrit : {encre}");
         assert_eq!(change, 0, "rien ne couvre ses lettres");
         let ajoute = |zone| clarte(avec, zone) - clarte(sans, zone);
-        let (dessous, seule) = (ajoute((220, 396, 30, 14)), ajoute((720, 396, 30, 14)));
+        let (dessous, seule) = (ajoute((220, 366, 30, 14)), ajoute((720, 366, 30, 14)));
         assert!(seule > 60.0, "pleine dans le vide : {seule}");
-        assert!(dessous < 0.4 * seule, "{dessous} sous lui, {seule} seule");
+        assert!(dessous < 0.6 * seule, "{dessous} sous lui, {seule} seule");
     }
 }

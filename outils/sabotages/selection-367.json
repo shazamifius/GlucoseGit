@@ -73,7 +73,7 @@
   "nom": "🐞 368 — le cadre du groupe revient dans la vue de chaque minimisée",
   "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
   "avant": "        grille::dessiner_les_ornements(kit, pixmap, store, pass);\n",
-  "apres": "        grille::dessiner_les_ornements(kit, pixmap, store, pass);\n        super::handles::dessiner_le_cadre_du_groupe(kit.theme, pixmap, store, pass);\n",
+  "apres": "        grille::dessiner_les_ornements(kit, pixmap, store, pass);\n        super::handles::dessiner_le_cadre_du_groupe(kit, pixmap, store, pass);\n",
   "cmd": [
    "cargo",
    "test",

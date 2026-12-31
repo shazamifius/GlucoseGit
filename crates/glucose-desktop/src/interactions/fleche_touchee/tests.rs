@@ -128,7 +128,10 @@ fn fleche_725_le_premier_s_oublie() {
             app.ui.active_tool = ActiveTool::Arrow;
         },
         |app| {
+            // Une IA donne ses propres noms : le même peut vivre sur les deux.
             let autre = app.store.add_board("Autre");
+            let homonyme = Annotation::text("A", 100.0, 200.0, "un autre");
+            app.store.add_annotation(&autre, homonyme);
             app.store.set_active_board_id(autre);
         },
         |app| {

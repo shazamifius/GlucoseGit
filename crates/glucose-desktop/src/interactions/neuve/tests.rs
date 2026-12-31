@@ -563,8 +563,12 @@ fn accueil_725_dans_la_neuve_etroite_son_titre_n_est_pas_sous_la_bande() {
         let typo = &app.renderer.typography;
         crate::ui::neuve::decider(&mut app.ui, typo, &app.store, ecran);
         let bande = f64::from(app.ui.header_height());
+        let ecart = vue.top - bande * 1.5;
+        assert!(
+            ecart.abs() < 0.01,
+            "{ecran:?} : la bande, sa marge, et {ecart}"
+        );
         let (droite, bas) = (vue.left + vue.width, vue.top + vue.height);
-        assert!(vue.top >= bande, "{ecran:?} : {} sous {bande}", vue.top);
         let visible = app.ui.ecran_visible(ecran);
         assert!(droite <= f64::from(visible.w) && bas <= f64::from(visible.h));
     }

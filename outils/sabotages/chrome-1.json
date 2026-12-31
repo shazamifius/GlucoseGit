@@ -78,7 +78,7 @@
     "nom": "la chrome repeinte dans la couche du dessus",
     "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
     "avant": "        confie.chrome = crate::ui::chrome::ChromeConfiee::de(store, ui, kit, (ecran, pointer));\n",
-    "apres": "        confie.chrome = crate::ui::chrome::ChromeConfiee::de(store, ui, kit, (ecran, pointer));\n        crate::ui::render_ui(dessus, store, ui, kit.0, kit.1, pointer);\n",
+    "apres": "        confie.chrome = crate::ui::chrome::ChromeConfiee::de(store, ui, kit, (ecran, pointer));\n        crate::ui::render_ui(dessus, store, ui, kit, pointer);\n",
     "cmd": [
       "cargo",
       "test",
