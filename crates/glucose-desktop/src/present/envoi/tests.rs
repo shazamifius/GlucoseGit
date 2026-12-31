@@ -129,7 +129,11 @@ fn bug_483_la_carte_ne_recoit_jamais_plus_qu_elle_ne_rend() {
     let mut envoi = Envoi::nouveau(&peripherique, &file);
     let fini = Arc::new(AtomicUsize::new(0));
     for tour in 1..=12 {
-        assert!(envoi.suit(3), "une carte qui marche rend ses travaux");
+        // La carte d'un Mac virtuel de GitHub met parfois plus d'une seconde : elle dit non, et on redemande, comme Glucose.
+        let debut = std::time::Instant::now();
+        while !envoi.suit(3) {
+            assert!(debut.elapsed().as_secs() < 60, "elle rend ses travaux");
+        }
         let en_vol = tour - 1 - fini.load(Ordering::SeqCst);
         assert!(en_vol < 3, "tour {tour} : {en_vol} travaux en vol");
         envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
@@ -207,10 +211,12 @@ fn perdre_au_milieu(perte: &str) {
     let octets = motif(grande, 1);
     let mut envoi = Envoi::nouveau(&peripherique, &file);
     for tour in 0..6 {
-        assert!(
-            envoi.suit(2),
-            "tour {tour} : une carte perdue ne retient rien"
-        );
+        // Avant la perte, la carte d'un Mac virtuel de GitHub met parfois plus d'une seconde ; perdue, elle ne retient plus rien.
+        let debut = std::time::Instant::now();
+        while !envoi.suit(2) {
+            assert!(tour <= 2, "tour {tour} : une carte perdue ne retient rien");
+            assert!(debut.elapsed().as_secs() < 60, "elle rend ses travaux");
+        }
         envoi.texture(&cible, (0, 0), taille, (&octets, taille.0 as usize * 4));
         let mut suivante = taille;
         if tour == 2 {
