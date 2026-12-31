@@ -18,7 +18,8 @@ from verifier_ci import FLUX
 RUST = re.compile(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;")
 NODE = re.compile(r"(?:#|ℹ) (pass|fail|skipped) (\d+)\s*$", re.M)
 PYTHON = re.compile(r"Ran (\d+) tests? in ")
-PYTHON_TOMBE = re.compile(r"FAILED \((?:failures|errors)=(\d+)")
+# Le verdict seul sur sa ligne, l'heure de GitHub devant : le 31/12, le titre d'une épreuve verte en citait un, et la 54 fut refusée.
+PYTHON_TOMBE = re.compile(r"^(?:\S+Z )?FAILED \(([^)]*)\)\s*$", re.M)
 
 
 def compter(journal):
@@ -30,7 +31,8 @@ def compter(journal):
         n = int(n)
         passees, tombees, cote = (passees + n * (quoi == "pass"), tombees + n * (quoi == "fail"),
                                   cote + n * (quoi == "skipped"))
-    ratees = sum(map(int, PYTHON_TOMBE.findall(journal)))
+    verdicts = " ".join(PYTHON_TOMBE.findall(journal))
+    ratees = sum(int(n) for n in re.findall(r"(?:failures|errors)=(\d+)", verdicts))
     return passees + sum(map(int, PYTHON.findall(journal))) - ratees, tombees + ratees, cote
 
 

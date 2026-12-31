@@ -21,6 +21,12 @@ class LeCompteDesEpreuves(unittest.TestCase):
         self.assertEqual(compter(NODE.replace("#", "ℹ")), (20, 0, 1))
         self.assertEqual(compter(PYTHON), (41, 0, 0))
         self.assertEqual(compter("Ran 5 tests in 1s\nFAILED (failures=2)"), (3, 2, 0))
+        heure = "2026-12-31T00:43:54.3343033Z "
+        self.assertEqual(compter(f"{heure}Ran 9 tests in 1s\n{heure}\n{heure}FAILED (failures=1, errors=3)\n"), (5, 4, 0))
+
+    def test_un_titre_qui_cite_une_chute_n_en_est_pas_une(self):
+        cite = "2026-12-31T00:43:54.3343033Z « FAILED (failures=1, errors=49) » ne disait pas quoi réparer (30/12). ... ok\n"
+        self.assertEqual(compter(cite + PYTHON), compter(PYTHON))
 
     def test_la_verte_se_lit_sinon_la_plus_recente(self):
         rouge, verte = {"id": 2, "conclusion": "failure"}, {"id": 1, "conclusion": "success"}
