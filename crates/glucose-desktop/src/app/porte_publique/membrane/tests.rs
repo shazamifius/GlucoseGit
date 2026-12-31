@@ -222,11 +222,12 @@ fn acces_559_deux_mondes_a_la_porte() {
                 None => Json::objet([]),
             };
             let avant = plein.app.store.version;
+            let seul_avant = seul.app.store.clone();
             let (x, y) = (plein.appeler(nom, &a), seul.appeler(nom, &a));
             let ou = format!("{graine}.{pas} {nom} {}", a.ecrire());
             assert!(!x.contains(enclos::SECRET), "{ou} : le mot caché part\n{x}");
             if x.contains(enclos::PAS_DE_PLACE) && !y.contains(enclos::PAS_DE_PLACE) {
-                assert!(seul.app.store.undo(), "{ou}");
+                enclos::revenir_avant(&mut seul.app, seul_avant);
                 continue;
             }
             assert_eq!(x, y, "{ou}");

@@ -557,38 +557,8 @@ pub(super) fn lire_la_tranche<R: Read + Seek>(r: &mut R, t: Tranche) -> CoreResu
     Ok(contenu)
 }
 
-/// **L'état du document après ses `k` premiers gestes** — ce que la Time Machine montre.
-///
-/// Il part du dernier instantané qui précède le geste `k` (ou de la base), et rejoue ce qui
-/// sépare les deux : jamais plus que le poids d'un instantané, par la règle qui les pose.
-/// Les vues ne sont pas rejouées : on regarde le passé depuis là où l'on est.
-pub fn etat_au_geste<R: Read + Seek>(r: &mut R, o: &Ouvert, k: usize) -> CoreResult<Project> {
-    let k = k.min(o.gestes.len());
-    let depart = o.instantanes.iter().rev().find(|i| i.apres <= k);
-    let (mut projet, premier) = match depart {
-        Some(i) => (lire_instantane(&lire_la_tranche(r, i.tranche)?)?, i.apres),
-        None => (
-            super::super::decode_document_v(&lire_la_tranche(r, o.base)?, o.version_de_la_base)?,
-            0,
-        ),
-    };
-    let mut reste = Reste::entier();
-    for (rang, repere) in o.gestes.iter().enumerate().take(k).skip(premier) {
-        enjamber::abime(o, rang)?;
-        let contenu = lire_la_tranche(r, repere.tranche)?;
-        let g = lire_geste_en_notant(&contenu, &mut projet.ramenes, &mut reste)?;
-        if !g.transaction.apply(&mut projet) {
-            return Err(CoreError::DeserializationError(
-                "un geste de l'histoire ne se rejoue pas : ce point du passé est inaccessible"
-                    .to_string(),
-            ));
-        }
-    }
-    Ok(projet)
-}
-
 mod retour;
-pub use retour::retour_au_geste;
+pub use retour::{etat_au_geste, retour_au_geste};
 
 mod parcourir;
 pub use parcourir::{parcourir, touches_depuis, Pas};

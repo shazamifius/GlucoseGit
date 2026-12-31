@@ -38,6 +38,7 @@ fn formes(fichiers: Vec<Fichier>, image: bool) -> Formes {
         }),
         fichiers,
         date: date(),
+        absentes: Vec::new(),
     }
 }
 

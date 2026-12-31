@@ -292,6 +292,13 @@ fn dehors(app: &GlucoseApp) -> String {
     )
 }
 
+/// **Comme si le dernier geste n'avait jamais eu lieu** : l'histoire de ce document revient avec lui. Sa version seule monte, comme
+/// d'une annulation : ce que l'application en a retenu ne se croit pas à jour.
+pub(crate) fn revenir_avant(app: &mut GlucoseApp, avant: Store) {
+    app.store = avant;
+    app.store.bump_version();
+}
+
 #[test]
 fn enclos_1_deux_mondes_repondent_pareil() {
     let outils: Vec<&str> = noms().chain(noms().filter(|n| permis(n))).collect();
@@ -306,6 +313,7 @@ fn enclos_1_deux_mondes_repondent_pareil() {
             let nom = h.un(&outils);
             let a = arguments(&mut h, nom);
             let avant = plein.store.project.boards.clone();
+            let seul_avant = seul.store.clone();
             let (x, y) = (appeler(&mut plein, nom, &a), appeler(&mut seul, nom, &a));
             let ou = format!("{graine}.{pas} {nom} {}", a.ecrire());
             assert!(!x.contains(SECRET), "{ou} : le mot caché se lit\n{x}");
@@ -315,10 +323,8 @@ fn enclos_1_deux_mondes_repondent_pareil() {
                     plein.store.project.boards, avant,
                     "{ou} : rien ne s'est fait"
                 );
-                assert!(
-                    seul.store.undo(),
-                    "{ou} : l'autre monde l'a fait, on l'y défait"
-                );
+                // L'autre monde l'a fait. Le défaire ne suffit pas : son histoire garderait un nom que celui-ci n'a pas donné (549).
+                revenir_avant(&mut seul, seul_avant);
                 serre += 1;
                 continue;
             }

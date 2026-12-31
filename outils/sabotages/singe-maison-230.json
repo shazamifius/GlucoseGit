@@ -32,8 +32,8 @@
  {
   "nom": "ID-1 — retenir ne fait pas avancer le compteur",
   "fichier": "crates/glucose-core/src/store/ids.rs",
-  "avant": "            self.next_id = self.next_id.max(n);\n        }\n    }\n\n    /// **Partager",
-  "apres": "            let _ = n;\n        }\n    }\n\n    /// **Partager",
+  "avant": "            self.next_id = self.next_id.max(n);\n        }\n    }\n\n    /// **Le compteur passe",
+  "apres": "            let _ = n;\n        }\n    }\n\n    /// **Le compteur passe",
   "cmd": [
    "cargo",
    "test",
