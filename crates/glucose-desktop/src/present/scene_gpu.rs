@@ -44,7 +44,6 @@ use pose::OCTETS_POSE;
 pub use pose::{Gabarit, Pose};
 
 use crate::renderer::voies::APoser;
-use std::ops::Range;
 use tiny_skia::Pixmap;
 
 /// **Ce qui donne les pixels d'une texture que la carte ne connaît pas encore.**
@@ -64,19 +63,13 @@ pub enum Pixels<'s> {
     Rendues(Pixmap),
     /// Partagées avec qui les garde : la carte en saisie (🐞 185, fiche 422).
     Gardees(std::sync::Arc<Pixmap>),
-    /// Prêtés, et ce qui a changé depuis la clé d'avant : seules ces lignes repartent si la carte la tient encore.
-    Reprises {
-        vue: tiny_skia::PixmapRef<'s>,
-        depuis: Cle,
-        lignes: &'s [Range<u32>],
-    },
 }
 
 impl Pixels<'_> {
     /// Les pixels eux-mêmes, d'où qu'ils viennent.
     pub fn vue(&self) -> tiny_skia::PixmapRef<'_> {
         match self {
-            Self::Pretes(p) | Self::Reprises { vue: p, .. } => *p,
+            Self::Pretes(p) => *p,
             Self::Rendues(p) => p.as_ref(),
             Self::Gardees(p) => p.as_ref().as_ref(),
         }
@@ -139,8 +132,6 @@ pub struct SceneGpu {
 
 struct Televersee {
     liaison: wgpu::BindGroup,
-    /// Sa texture, si elle n'est qu'à elle : ce qui change s'y récrit en place.
-    texture: Option<wgpu::Texture>,
     /// **Le numéro de cette liaison** : les poses consécutives d'un même lot sont un seul dessin.
     lot: u64,
     /// Sa place dans une page, si elle en a une (ATLAS-1).
@@ -283,7 +274,6 @@ impl SceneGpu {
             identite.clone(),
             Televersee {
                 liaison,
-                texture: Some(texture.clone()),
                 lot,
                 cellule: None,
                 cle: cle.clone(),

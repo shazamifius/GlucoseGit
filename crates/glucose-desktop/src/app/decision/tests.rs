@@ -69,44 +69,16 @@ fn test_la_cle_ne_change_que_si_les_pixels_changent() {
     assert!(d.pixels(autre.nom().expect("un nom")).is_some());
 }
 
-/// **Une lettre ne renvoie que ses lignes** (fiche 724) ; et une feuille qui glisse sans changer ne renvoie rien.
+/// **Une feuille qui glisse sans changer ne renvoie rien** (fiche 724) : elle garde sa clé, seule sa place change.
 #[test]
-fn reprise_724_la_carte_ne_recoit_que_ce_qui_change() {
+fn reprise_724_une_feuille_qui_glisse_ne_repart_pas() {
     let mut d = Decision::default();
-    let premiere = (d.peindre((40, 60), None, bande(10, 40, 200)))
-        .expect("posée")
-        .cle;
-    let tout = d.pixels(premiere.nom().expect("un nom"));
-    assert!(matches!(tout, Some(Pixels::Pretes(_))), "elle part entière");
-    let lettre = |p: &mut PixmapMut| {
-        bande(10, 40, 200)(p);
-        bande(12, 14, 90)(p);
-        bande(30, 31, 90)(p);
-    };
-    let seconde = d.peindre((40, 60), None, lettre).expect("posée").cle;
-    match d.pixels(seconde.nom().expect("un nom")) {
-        Some(Pixels::Reprises {
-            depuis,
-            lignes,
-            vue,
-        }) => {
-            assert!(depuis == premiere);
-            assert_eq!(lignes, &[2..4, 20..21][..]);
-            assert_eq!(vue.pixel(0, 2).map(|p| p.red()), Some(90));
-            assert_eq!(vue.pixel(0, 4).map(|p| p.red()), Some(200));
-        }
-        _ => panic!("toute la feuille repart"),
-    }
     let la = d.peindre((40, 60), None, bande(10, 40, 7)).expect("posée");
     let glisse = d.peindre((40, 60), None, bande(15, 45, 7)).expect("posée");
     assert!(glisse.cle == la.cle, "elle repart pour avoir glissé");
     assert_eq!(glisse.pose.y, 15.0);
-    // D'une autre taille, elle repart entière.
-    let grande = (d.peindre((40, 60), None, bande(15, 50, 7)))
-        .expect("posée")
-        .cle;
-    let tout = d.pixels(grande.nom().expect("un nom"));
-    assert!(matches!(tout, Some(Pixels::Pretes(_))));
+    let grande = d.peindre((40, 60), None, bande(15, 50, 7)).expect("posée");
+    assert!(grande.cle != la.cle, "d'une autre taille, elle repart");
 }
 
 /// **Ce que l'image précédente avait écrit s'efface** : une question fermée ne reste pas dans

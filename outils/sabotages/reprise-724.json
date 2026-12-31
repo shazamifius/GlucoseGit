@@ -1,84 +1,9 @@
 [
  {
-  "nom": "724 — toute la feuille repart à chaque lettre",
-  "fichier": "crates/glucose-desktop/src/app/decision.rs",
-  "avant": "            self.changees = changees;",
-  "apres": "            self.changees = Vec::new();\n            drop(changees);",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "reprise_724"
-  ]
- },
- {
   "nom": "724 — une feuille qui glisse reste où elle était",
   "fichier": "crates/glucose-desktop/src/app/decision.rs",
-  "avant": "            *h = haut;",
-  "apres": "            let _ = h;",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "reprise_724"
-  ]
- },
- {
-  "nom": "724 — une taille neuve garde les lignes d'avant",
-  "fichier": "crates/glucose-desktop/src/app/decision.rs",
-  "avant": "            self.changees.clear();",
-  "apres": "            self.changees.push(0..1);",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "reprise_724"
-  ]
- },
- {
-  "nom": "724 — une image sautée ne se rattrape pas",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "filter(|t| t.cle == *depuis)?",
-  "apres": "filter(|t| t.cle == *depuis || t.cle != *cle)?",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "reprise_724"
-  ]
- },
- {
-  "nom": "724 — les lignes partent au mauvais endroit",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "(l.clone(), l.start)",
-  "apres": "(l.clone(), l.start + 1)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "reprise_724"
-  ]
- },
- {
-  "nom": "724 — la seconde suite porte les points de la première",
-  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
-  "avant": "            debut += u64::from(aligne) * u64::from(hauteur);",
-  "apres": "            debut += 0 * u64::from(aligne) * u64::from(hauteur);",
+  "avant": "                self.posee = Some((haut, pixels));\n                return;",
+  "apres": "                self.posee = Some((haut.min(10), pixels));\n                return;",
   "cmd": [
    "cargo",
    "test",

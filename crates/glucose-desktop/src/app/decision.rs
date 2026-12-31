@@ -23,7 +23,6 @@ use crate::present::bandes::Bandes;
 use crate::present::scene_gpu::{Pixels, Pose};
 use crate::renderer::voies::APoser;
 use crate::ui::decision::ImageDesBarres;
-use std::ops::Range;
 use tiny_skia::{Pixmap, PixmapMut};
 
 /// Ce que la carte reconnaît : toujours la même chose, à des moments différents.
@@ -41,8 +40,6 @@ pub struct Decision {
     ecrites: Bandes,
     /// La tranche que la carte pose, et le haut où elle se pose.
     posee: Option<(u32, Pixmap)>,
-    /// Les lignes de cette tranche qui diffèrent de la génération d'avant : la carte ne reçoit qu'elles. Aucune : toute la tranche.
-    changees: Vec<Range<u32>>,
     generation: usize,
     /// **Le bas de la tranche, quand toutes ses lignes sont la même** : une feuille du téléphone descend jusqu'au bord, vide le plus
     /// souvent. Une ligne part, la carte l'étire. Sa clé, où elle commence, sa hauteur, et elle.
@@ -74,7 +71,6 @@ impl Decision {
             tampon: None,
             ecrites: Bandes::default(),
             posee: None,
-            changees: Vec::new(),
             generation: 0,
             fond: None,
             fonds: 0,
@@ -91,11 +87,7 @@ impl Decision {
 
     /// La clé de cette génération : une nouvelle dès que les pixels changent.
     fn cle(&self) -> String {
-        self.cle_de(self.generation)
-    }
-
-    fn cle_de(&self, generation: usize) -> String {
-        format!("{}@{generation}", self.identite)
+        format!("{}@{}", self.identite, self.generation)
     }
 
     /// **Peint ce qui attend une décision** dans le tampon, et dit ce que la carte doit poser
@@ -158,19 +150,8 @@ impl Decision {
             return Some(Pixels::Pretes(ligne.as_ref()));
         }
         let ici = (self.posee.as_ref()).filter(|_| demandee == self.cle());
-        ici.map(|(_, pixels)| self.preter(pixels))
+        ici.map(|(_, pixels)| Pixels::Pretes(pixels.as_ref()))
             .or_else(|| self.derriere.as_ref()?.pixels(demandee))
-    }
-
-    fn preter<'a>(&'a self, pixels: &'a Pixmap) -> Pixels<'a> {
-        if self.changees.is_empty() {
-            return Pixels::Pretes(pixels.as_ref());
-        }
-        Pixels::Reprises {
-            vue: pixels.as_ref(),
-            depuis: self.cle_de(self.generation - 1).into(),
-            lignes: &self.changees,
-        }
     }
 
     /// **La tranche qui porte de l'encre**, de sa première ligne à sa dernière, et une
@@ -187,26 +168,21 @@ impl Decision {
         let bas = bas - self.etaler_le_fond(tampon.width(), bas, octets);
         let octets = &octets[..(bas - haut) as usize * rang];
         let taille = (tampon.width(), bas - haut);
-        let meme = |p: &Pixmap| (p.width(), p.height()) == taille;
-        if let Some((h, pixels)) = self.posee.as_mut().filter(|(_, p)| meme(p)) {
-            let changees = lignes_changees(pixels.data(), octets, rang);
+        let deja = (self.posee.take()).map(|(_, p)| p);
+        let deja = deja.filter(|p| (p.width(), p.height()) == taille);
+        let neuve = match deja {
             // Elle glisse, ou elle est la même : la carte tient déjà ces points.
-            *h = haut;
-            if changees.is_empty() {
+            Some(pixels) if pixels.data() == octets => {
+                self.posee = Some((haut, pixels));
                 return;
             }
-            for l in &changees {
-                let l = l.start as usize * rang..l.end as usize * rang;
-                pixels.data_mut()[l.clone()].copy_from_slice(&octets[l]);
-            }
-            self.changees = changees;
-        } else {
-            self.changees.clear();
-            self.posee = Pixmap::new(taille.0, taille.1).map(|mut pixels| {
-                pixels.data_mut().copy_from_slice(octets);
-                (haut, pixels)
-            });
-        }
+            // La même taille : la même mémoire resservira.
+            autre => autre.or_else(|| Pixmap::new(taille.0, taille.1)),
+        };
+        self.posee = neuve.map(|mut pixels| {
+            pixels.data_mut().copy_from_slice(octets);
+            (haut, pixels)
+        });
         self.generation += 1;
     }
 
@@ -252,19 +228,6 @@ impl Decision {
         let taille = (pixels.width(), pixels.height());
         Some(a_poser((self.identite, self.cle()), (*haut, taille), 1.0))
     }
-}
-
-/// **Les lignes qui diffèrent**, par suites : deux images de la même taille, à `rang` octets par ligne.
-fn lignes_changees(avant: &[u8], apres: &[u8], rang: usize) -> Vec<Range<u32>> {
-    let mut suites: Vec<Range<u32>> = Vec::new();
-    let paires = avant.chunks_exact(rang).zip(apres.chunks_exact(rang));
-    for (y, _) in (0..).zip(paires).filter(|(_, (a, b))| a != b) {
-        match suites.last_mut() {
-            Some(suite) if suite.end == y => suite.end += 1,
-            _ => suites.push(y..y + 1),
-        }
-    }
-    suites
 }
 
 /// Une texture à poser sur toute la largeur, à cette hauteur.
