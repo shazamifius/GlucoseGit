@@ -24,7 +24,7 @@ jobs:
           path: ${{ matrix.fois }}
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
-          toolchain: stable
+          toolchain: 1.98.1
       # Aucun cache : il apporterait la même compilation aux deux.
       - name: Construire
         working-directory: ${{ matrix.fois }}

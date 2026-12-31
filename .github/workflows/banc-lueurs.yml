@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
-          toolchain: stable
+          toolchain: 1.98.1
       - name: Le banc
         env:
           AVANT: ${{ inputs.avant }}

@@ -4,18 +4,6 @@
 use super::pli;
 use std::collections::HashMap;
 
-#[cfg(test)]
-pub(super) mod compte {
-    use std::cell::Cell;
-
-    thread_local! {
-        /// Combien de fois deux mots se sont comparés lettre à lettre.
-        pub(in crate::recherche) static COMPARES: Cell<usize> = const { Cell::new(0) };
-        /// Combien de textes l'index a lus.
-        pub(in crate::recherche) static LUS: Cell<usize> = const { Cell::new(0) };
-    }
-}
-
 /// Sous cette longueur, un mot ne se devine pas.
 const COURT: usize = 4;
 /// À partir de cette longueur, un mot peut différer de deux lettres.
@@ -398,4 +386,16 @@ fn differents(mots: &[u32]) -> Vec<u32> {
     mots.sort_unstable();
     mots.dedup();
     mots
+}
+
+#[cfg(test)]
+pub(super) mod compte {
+    use std::cell::Cell;
+
+    thread_local! {
+        /// Combien de fois deux mots se sont comparés lettre à lettre.
+        pub(in crate::recherche) static COMPARES: Cell<usize> = const { Cell::new(0) };
+        /// Combien de textes l'index a lus.
+        pub(in crate::recherche) static LUS: Cell<usize> = const { Cell::new(0) };
+    }
 }
