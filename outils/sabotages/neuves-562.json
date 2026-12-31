@@ -195,6 +195,21 @@
   ]
  },
  {
+  "nom": "562 — un fichier récrit par un autre ne se relit que jusqu'où allait le nôtre",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/bout.rs",
+  "avant": "is_ok_and(|m| m.len() > self.fin);",
+  "apres": "is_ok_and(|m| m.len() > self.fin && false);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "histoire_ouverte"
+  ]
+ },
+ {
   "nom": "562 — l'histoire se relit jusqu'au bout du fichier, la moitié d'une photo comprise",
   "fichier": "crates/glucose-desktop/src/persist/relecture.rs",
   "avant": "        let fin = self.fin.min(fichier.metadata()?.len());\n",

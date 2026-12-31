@@ -150,8 +150,8 @@ pub struct Scribe {
     /// Un changement ne s'écrit pas, et ce n'est pas le disque ([`chute`]).
     tombe: Arc<AtomicBool>,
     numero: remplace::Numero,
-    /// Jusqu'où le fichier est sur le disque.
-    poussee: Arc<AtomicU64>,
+    /// Jusqu'où relire le fichier, dit avec la dernière réponse.
+    a_lire: Arc<AtomicU64>,
 }
 
 impl Scribe {
@@ -178,7 +178,7 @@ impl Scribe {
         let (nom, tombe) = (Arc::clone(&plume.nom), Arc::clone(&plume.tombe));
         plume.noter_son_numero();
         let numero = Arc::clone(&plume.numero);
-        let poussee = Arc::clone(&plume.poussee);
+        let a_lire = Arc::clone(&plume.a_lire);
         let (e, a, b) = (
             Arc::clone(&erreur),
             Arc::clone(&attente),
@@ -201,7 +201,7 @@ impl Scribe {
             nom,
             tombe,
             numero,
-            poussee,
+            a_lire,
         })
     }
 
@@ -276,7 +276,7 @@ impl Scribe {
         let (r, attente) = channel();
         self.envoyer(Ordre::Textes(r));
         self.repondre(attente)?;
-        Ok(self.poussee.load(Ordering::Acquire))
+        Ok(self.a_lire.load(Ordering::Acquire))
     }
 
     fn repondre<T>(&self, attente: Receiver<Result<T, String>>) -> Result<T, String> {
@@ -395,7 +395,7 @@ struct Plume {
     nom: Arc<remplace::Nom>,
     tombe: Arc<AtomicBool>,
     numero: remplace::Numero,
-    poussee: Arc<AtomicU64>,
+    a_lire: Arc<AtomicU64>,
 }
 
 /// **La preuve que ce qui a été confié au fichier est sur le disque.** Seul
@@ -475,7 +475,7 @@ impl Plume {
             nom: Arc::default(),
             tombe: Arc::default(),
             numero: Arc::default(),
-            poussee: Arc::default(),
+            a_lire: Arc::default(),
         })
     }
 

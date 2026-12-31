@@ -210,6 +210,8 @@ fn chute_286_une_photo_qui_tombe_n_arrete_personne() {
     app.consigner();
     let histoire = app.disque.ecriture.as_mut().unwrap().histoire();
     assert!(histoire.is_some(), "les textes passent");
+    // Ils ne l'attendent plus (🐞 562) : son tour vient après eux.
+    e(&app).synchroniser().unwrap();
     let dit = e(&app).prendre_l_erreur().unwrap_or_default();
     assert!(dit.contains("image non incorporée"), "{dit}");
     e(&app).faire_tomber(Lieu::Lien, 0);

@@ -199,7 +199,14 @@ impl Plume {
     pub(super) fn tout_est_pousse(&mut self) {
         self.poids.pousse();
         self.attente.pousse(self.point());
-        self.poussee.store(self.fin, Ordering::Release);
+    }
+
+    /// **Jusqu'où relire le fichier**, une fois tout poussé : au-delà, une photo s'écrira peut-être pendant qu'on le lit. Plus
+    /// long que ce qu'on y a mis, un autre programme l'a récrit : il se relit entier.
+    pub(super) fn dire_jusqu_ou_lire(&self) {
+        let d_un_autre = std::fs::metadata(&self.chemin).is_ok_and(|m| m.len() > self.fin);
+        let la = if d_un_autre { u64::MAX } else { self.fin };
+        self.a_lire.store(la, Ordering::Release);
     }
 
     /// **Une image se lit dans le document une fois poussée**, jamais avant : ratée, sa tranche n'existerait plus, et sa

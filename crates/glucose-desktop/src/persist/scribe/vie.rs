@@ -73,6 +73,9 @@ pub(super) fn vie(
 }
 
 fn repondre(plume: &Plume, a: Attentes, textes: &Result<(), String>) {
+    if textes.is_ok() && !a.is_empty() {
+        plume.dire_jusqu_ou_lire();
+    }
     for d in a {
         let _ = d.reponse.send(plume.attente.repondre(d.quoi, textes));
     }
