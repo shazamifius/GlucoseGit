@@ -206,6 +206,10 @@ fn dessiner_le_menu(
     pointer: Pointer,
 ) {
     let (w, h) = (pixmap.width() as f32, pixmap.height() as f32);
+    if let Some(p) = super::neuve::panneau::placer(store, ui, lequel, (w, h)) {
+        let main = ((pointer.x, pointer.y), ui.scale());
+        return super::neuve::panneau_dessin::dessiner(pixmap, &p, (typo, theme), main);
+    }
     let Some(menu) = context_menu::layout_context_menu(
         store,
         (typo, ui),

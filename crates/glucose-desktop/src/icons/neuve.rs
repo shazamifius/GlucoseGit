@@ -1,10 +1,25 @@
-//! **Les quatre icônes de l'interface neuve** (fiche 708), sur une grille de 24 : Annuler, Photo, Chercher, Partager.
+//! **Les icônes de l'interface neuve** (fiche 708), sur une grille de 24.
 
 use super::{grille, IconType};
 use tiny_skia::{Paint, PathBuilder, PixmapMut, Stroke, Transform};
 
 /// Une ligne brisée.
 type Ligne = &'static [(f32, f32)];
+
+/// Est-elle dessinée ici, sur la grille de 24 ?
+pub(super) fn est_a_elle(icon: IconType) -> bool {
+    use IconType as I;
+    matches!(
+        icon,
+        I::Annuler
+            | I::Photo
+            | I::Chercher
+            | I::Partager
+            | I::Reglages
+            | I::Tableaux
+            | I::Documents
+    ) || matches!(icon, I::NouveauDocument | I::Recevoir)
+}
 
 /// Les lignes brisées de chacune ; ce qui est rond s'y ajoute.
 fn lignes(icon: IconType) -> &'static [Ligne] {
@@ -27,6 +42,48 @@ fn lignes(icon: IconType) -> &'static [Ligne] {
             ],
         ],
         IconType::Chercher => &[&[(15.0, 15.0), (20.0, 20.0)]],
+        IconType::Reglages => &[
+            &[(4.0, 7.0), (12.0, 7.0)],
+            &[(17.0, 7.0), (20.0, 7.0)],
+            &[(4.0, 17.0), (7.0, 17.0)],
+            &[(12.0, 17.0), (20.0, 17.0)],
+        ],
+        IconType::Tableaux => &[
+            &[
+                (3.0, 9.0),
+                (16.0, 9.0),
+                (16.0, 20.0),
+                (3.0, 20.0),
+                (3.0, 9.0),
+            ],
+            &[(8.0, 5.0), (21.0, 5.0), (21.0, 16.0)],
+        ],
+        IconType::Documents => &[&[
+            (3.0, 5.0),
+            (9.0, 5.0),
+            (11.0, 8.0),
+            (21.0, 8.0),
+            (21.0, 19.0),
+            (3.0, 19.0),
+            (3.0, 5.0),
+        ]],
+        IconType::NouveauDocument => &[
+            &[
+                (6.0, 3.0),
+                (14.0, 3.0),
+                (19.0, 8.0),
+                (19.0, 21.0),
+                (6.0, 21.0),
+                (6.0, 3.0),
+            ],
+            &[(12.5, 11.0), (12.5, 17.0)],
+            &[(9.5, 14.0), (15.5, 14.0)],
+        ],
+        IconType::Recevoir => &[
+            &[(12.0, 3.0), (12.0, 15.0)],
+            &[(8.0, 11.0), (12.0, 15.0), (16.0, 11.0)],
+            &[(5.0, 20.0), (19.0, 20.0)],
+        ],
         _ => &[
             &[(12.0, 15.0), (12.0, 3.0)],
             &[(8.0, 7.0), (12.0, 3.0), (16.0, 7.0)],
@@ -61,6 +118,10 @@ pub(super) fn dessiner(
             pb.line_to(16.1, 9.0);
         }
         IconType::Chercher => pb.push_circle(10.0, 10.0, 6.0),
+        IconType::Reglages => {
+            pb.push_circle(14.5, 7.0, 2.5);
+            pb.push_circle(9.5, 17.0, 2.5);
+        }
         _ => {}
     }
     if let Some(chemin) = pb.finish() {

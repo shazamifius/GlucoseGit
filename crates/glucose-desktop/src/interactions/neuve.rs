@@ -4,6 +4,7 @@
 use crate::app::GlucoseApp;
 use crate::params::{Pointer, ScreenFrame};
 use crate::ui::neuve::coins::{self, Coin};
+use crate::ui::neuve::panneau;
 use crate::ui::neuve::rangee::{self, Geste};
 use crate::ui::onglets::MenuDesOnglets;
 use crate::ui::{boutons, ActiveTool, UiAction};
@@ -56,7 +57,8 @@ impl GlucoseApp {
     pub(super) fn la_neuve_est_sous(&self, (x, y): (f64, f64)) -> bool {
         let ici = (x as f32, y as f32);
         self.ui.neuve.is_some()
-            && (ici.1 < self.ui.header_height()
+            && (self.ui.context_menu_at.is_some()
+                || ici.1 < self.ui.header_height()
                 || (self.sous_la_rangee(ici, self.taille_de_la_fenetre())).is_some())
     }
 
@@ -77,16 +79,47 @@ impl GlucoseApp {
         }
     }
 
-    /// **Le menu du nom** : le document, ses tableaux, et tout ce que la barre portait. Au doigt, à la taille d'un doigt.
-    fn ouvrir_le_menu_du_nom(&mut self) {
+    /// **Le panneau du nom**, puis celui de ses tableaux ([`panneau`]).
+    pub(crate) fn ouvrir_le_menu_du_nom(&mut self) {
+        self.ouvrir_un_panneau(MenuDesOnglets::Document);
+    }
+
+    pub(super) fn ouvrir_les_tableaux(&mut self) {
+        self.ouvrir_un_panneau(MenuDesOnglets::Tableaux);
+    }
+
+    /// Trop de tableaux pour un panneau : leur liste, en colonnes.
+    pub(super) fn ouvrir_tous_les_tableaux(&mut self) {
+        self.ouvrir_un_panneau(|_| MenuDesOnglets::Liste);
+    }
+
+    fn ouvrir_un_panneau(&mut self, lequel: fn(String) -> MenuDesOnglets) {
         let ouvert = self.vu().onglets().find(|o| o.2);
         let Some(id) = ouvert.map(|(id, ..)| id.to_string()) else {
             return;
         };
-        self.ui.onglets.menu = Some(MenuDesOnglets::Document(id));
+        self.ui.onglets.menu = Some(lequel(id));
         self.ui.context_menu_at = Some((self.ui.marges.gauche, self.ui.header_height()));
         self.ui.menu_au_doigt = self.au_doigt();
         self.sonder();
+    }
+
+    /// **Un clic pendant qu'un panneau est ouvert** : sa ligne se fait et il se ferme ; à côté, il se ferme seulement, comme le
+    /// voile le promet ; entre deux lignes, il reste.
+    pub(super) fn click_le_panneau(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
+        let (ecran, ici) = ((screen.width, screen.height), (pointer.x, pointer.y));
+        let menu = self.ui.onglets.menu.clone();
+        let pose = panneau::placer(self.vu(), &self.ui, menu.as_ref(), ecran);
+        let sous = pose.and_then(|p| panneau::sous(&p, ici));
+        if sous == Some(None) {
+            return true;
+        }
+        (self.ui.context_menu_at, self.ui.onglets.menu) = (None, None);
+        if let Some(action) = sous.flatten() {
+            self.apply_menu_action(action, menu.as_ref().and_then(|m| m.onglet()));
+        }
+        self.sonder();
+        true
     }
 
     /// **« Tous les outils »** : ce que portait la barre, dans son ordre, au même endroit.

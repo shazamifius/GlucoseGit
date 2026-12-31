@@ -53,6 +53,11 @@ pub enum IconType {
     Photo,
     Chercher,
     Partager,
+    Reglages,
+    Tableaux,
+    Documents,
+    NouveauDocument,
+    Recevoir,
 }
 
 pub fn draw_icon_scaled(
@@ -92,9 +97,7 @@ pub fn draw_icon_scaled(
         | IconType::Domains
         | IconType::Crayon
         | IconType::Plus => (16.0, stroke_width * (16.0 / target_size)),
-        IconType::Annuler | IconType::Photo | IconType::Chercher | IconType::Partager => {
-            (24.0, stroke_width * (24.0 / target_size))
-        }
+        i if neuve::est_a_elle(i) => (24.0, stroke_width * (24.0 / target_size)),
         _ => (14.0, stroke_width * (14.0 / target_size)),
     };
 

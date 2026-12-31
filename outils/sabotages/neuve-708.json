@@ -521,7 +521,7 @@
  },
  {
   "nom": "708 — un bouton de la barre manque au menu",
-  "fichier": "crates/glucose-desktop/src/ui/context_menu/document.rs",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/outils.rs",
   "avant": "    les_boutons(ui, typo)\n        .into_iter()\n        .enumerate()",
   "apres": "    les_boutons(ui, typo)\n        .into_iter()\n        .enumerate()\n        .skip(1)",
   "cmd": [
@@ -541,9 +541,9 @@
  },
  {
   "nom": "708 — étroite, la mise à jour ne se dit nulle part",
-  "fichier": "crates/glucose-desktop/src/ui/context_menu/document.rs",
-  "avant": "    if ui.neuve_etroite() {",
-  "apres": "    if ui.neuve_etroite() && ui.zen {",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/panneau.rs",
+  "avant": "l.touchable() && ui.neuve_etroite()",
+  "apres": "l.touchable() && ui.zen",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -564,6 +564,106 @@
   "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
   "avant": "hauteur - crate::ui::neuve::rangee::prise_au_bas(&self.ui)",
   "apres": "hauteur",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — couché, le panneau sort de l'écran",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/panneau.rs",
+  "avant": "let serre = haute(false) > place;",
+  "apres": "let serre = haute(false) > place && ui.zen;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — quarante tableaux sortent de l'écran",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/panneau.rs",
+  "avant": "    if combien <= tient {",
+  "apres": "    if combien <= tient || combien > 1 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — celui qu'on regarde n'est plus dans la liste abrégée",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/panneau.rs",
+  "avant": "    if ouvert > tient - 2 {",
+  "apres": "    if ouvert > tient + combien {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un clic à côté du panneau descend à la feuille",
+  "fichier": "crates/glucose-desktop/src/interactions/neuve.rs",
+  "avant": "            self.apply_menu_action(action, menu.as_ref().and_then(|m| m.onglet()));\n        }\n        self.sonder();\n        true",
+  "apres": "            self.apply_menu_action(action, menu.as_ref().and_then(|m| m.onglet()));\n        }\n        self.sonder();\n        sous.is_some()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ },
+ {
+  "nom": "708 — un clic sur la tête du panneau le ferme",
+  "fichier": "crates/glucose-desktop/src/interactions/neuve.rs",
+  "avant": "        if sous == Some(None) {\n            return true;",
+  "apres": "        if sous == Some(None) && self.ui.zen {\n            return true;",
   "cmd": [
    "bash",
    "outils/borne.sh",

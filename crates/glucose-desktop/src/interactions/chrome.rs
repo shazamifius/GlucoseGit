@@ -103,6 +103,9 @@ impl GlucoseApp {
         let Some(at) = self.ui.context_menu_at else {
             return false;
         };
+        if crate::ui::neuve::panneau::est_un_panneau(self.ui.onglets.menu.as_ref()) {
+            return self.click_le_panneau(pointer, screen);
+        }
         let onglet = self.ui.onglets.menu.take();
         let menu = crate::ui::context_menu::layout_context_menu(
             self.vu(),
@@ -134,7 +137,7 @@ impl GlucoseApp {
         true
     }
 
-    fn apply_menu_action(&mut self, action: MenuAction, onglet: Option<&str>) {
+    pub(super) fn apply_menu_action(&mut self, action: MenuAction, onglet: Option<&str>) {
         // Une entrée du menu est une commande de la table (P4, fiche 72) : le menu, le clavier
         // et la palette appellent le même geste. Seuls ceux d'un onglet portent son nom.
         if let Some(commande) = action.commande() {
@@ -151,6 +154,8 @@ impl GlucoseApp {
             (MenuAction::SupprimerOnglet, Some(id)) => self.fermer_l_onglet(id),
             (MenuAction::AllerALOnglet(rang), _) => self.aller_a_l_onglet(rang),
             (MenuAction::RetirerLeCoude, _) => self.retirer_le_coude_vise(),
+            (MenuAction::Tableaux, _) => self.ouvrir_les_tableaux(),
+            (MenuAction::TousLesTableaux, _) => self.ouvrir_tous_les_tableaux(),
             (MenuAction::Outils, _) => self.ouvrir_tous_les_outils(),
             (MenuAction::Bouton(rang), _) => self.faire_le_bouton(rang),
             (MenuAction::MiseAJour, _) => self.toucher_la_ligne_de_mise_a_jour(),

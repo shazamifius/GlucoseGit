@@ -37,6 +37,7 @@ use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use colonnes::{en_colonnes, hauteur_de, poser, tenir_en_largeur};
 use entrees::entrees;
+pub(in crate::ui) use entrees::garde;
 use glucose_core::raccourcis::Clavier;
 use std::borrow::Cow;
 
@@ -62,8 +63,8 @@ use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 
 mod colonnes;
 mod commande;
-mod document;
 mod entrees;
+mod outils;
 
 /// Marges intérieures du menu.
 const PAD: f32 = 4.0;
@@ -232,6 +233,9 @@ pub enum MenuAction {
     /// Les boutons de l'ancienne barre, puis celui de ce rang.
     Outils,
     Bouton(usize),
+    /// Le panneau de ses tableaux ; leur liste entière, quand il ne la tient pas.
+    Tableaux,
+    TousLesTableaux,
     /// La ligne de la mise à jour, là où la bande n'en a pas la place.
     MiseAJour,
 }

@@ -60,9 +60,13 @@ impl GlucoseApp {
         }
         let sien = self.disque.ecriture.as_ref().filter(|e| !e.brouillon);
         let nom = nom_court(sien.map(|e| e.chemin.as_path()));
+        let lieu = match sien.and_then(|e| e.chemin.parent()?.file_name()) {
+            Some(dossier) => format!("Rangé dans « {} ».", dossier.to_string_lossy()),
+            None => "Glucose le garde. Il n'a pas encore de nom.".to_string(),
+        };
         let defaire = !self.ui.au_passe && self.s_applique(Commande::Annuler);
         if let Some(n) = &mut self.ui.neuve {
-            (n.nom, n.defaire) = (nom, defaire);
+            (n.nom, n.lieu, n.defaire) = (nom, lieu, defaire);
         }
     }
 }

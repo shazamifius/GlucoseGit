@@ -87,6 +87,7 @@ impl MenuAction {
             M::Passe | M::Reglages | M::InterfaceNeuve => return self.du_nom(),
             M::RenommerOnglet | M::SupprimerOnglet | M::AllerALOnglet(_) => return None,
             M::Outils | M::Bouton(_) | M::MiseAJour | M::RetirerLeCoude => return None,
+            M::Tableaux | M::TousLesTableaux => return None,
         })
     }
 
@@ -101,10 +102,9 @@ impl MenuAction {
 
     /// Parmi celles qui ne sont pas une commande : changerait-elle le document ? Devant le passé, elle se retire.
     pub(super) fn change_le_document(self) -> bool {
-        !matches!(
-            self,
-            Self::AllerALOnglet(_) | Self::Outils | Self::Bouton(_) | Self::MiseAJour
-        )
+        use MenuAction as M;
+        let regarde = matches!(self, M::AllerALOnglet(_) | M::Tableaux | M::TousLesTableaux);
+        !regarde && !matches!(self, M::Outils | M::Bouton(_) | M::MiseAJour)
     }
 
     /// Celles qui changent l'image choisie, ou ce qu'elle montre.

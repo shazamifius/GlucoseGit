@@ -10,6 +10,8 @@
 
 pub mod coins;
 mod dessin;
+pub mod panneau;
+pub(super) mod panneau_dessin;
 pub mod rangee;
 
 use super::UiState;
@@ -31,6 +33,8 @@ pub struct Neuve {
     pub etroite: bool,
     /// Le nom du document, et s'il y a quelque chose à défaire (`suivre_l_interface_neuve`).
     pub nom: String,
+    /// Où il est rangé, en une phrase.
+    pub lieu: String,
     pub defaire: bool,
     /// La case de la rangée que la souris survole.
     pub survol: Option<usize>,

@@ -3,7 +3,7 @@
 use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use crate::ui::context_menu::{layout_context_menu, MenuAction, MenuRow};
-use crate::ui::neuve::rangee;
+use crate::ui::neuve::{panneau, rangee};
 use crate::ui::question::Suite;
 use crate::ui::{boutons, ActiveTool};
 use glucose_core::types::Annotation;
@@ -53,10 +53,20 @@ fn la_case(app: &GlucoseApp, mot: &str) -> (f32, f32) {
     (c.0 + c.2 / 2.0, c.1 + c.3 / 2.0)
 }
 
-/// Les entrées du menu ouvert, et où elles sont.
+/// Les entrées du menu ouvert, panneau ou liste, et où elles sont.
 fn menu(app: &GlucoseApp) -> Vec<(MenuAction, String, (f32, f32))> {
     let at = app.ui.context_menu_at.expect("un menu");
     let lequel = app.ui.onglets.menu.as_ref();
+    let milieu = |(x, y, w, h): (f32, f32, f32, f32)| (x + w / 2.0, y + h / 2.0);
+    if let Some(p) = panneau::placer(&app.store, &app.ui, lequel, ECRAN) {
+        let lignes = p.groupes.into_iter().flat_map(|g| g.lignes);
+        let lignes = lignes.map(|l| (l.action, format!("{} {}", l.mot, l.phrase), milieu(l.boite)));
+        let pied = p
+            .pied
+            .into_iter()
+            .map(|(a, mot, b)| (a, mot.to_string(), milieu(b)));
+        return lignes.chain(pied).collect();
+    }
     let kit = (&app.renderer.typography, &app.ui);
     let menu = layout_context_menu(&app.store, kit, (at, lequel), ECRAN, 1.0, false);
     let rangees = menu.expect("des entrées").rows.into_iter();
@@ -66,7 +76,7 @@ fn menu(app: &GlucoseApp) -> Vec<(MenuAction, String, (f32, f32))> {
             label,
             rect: (x, y, w, h),
             ..
-        } => Some((action, label.into_owned(), (x + w / 2.0, y + h / 2.0))),
+        } => Some((action, label.into_owned(), milieu((x, y, w, h)))),
         MenuRow::Separator { .. } => None,
     };
     rangees.filter_map(entree).collect()
@@ -183,8 +193,7 @@ fn neuve_708_tout_ce_que_portait_la_barre_se_retrouve() {
     for c in [
         Commande::TimeMachine,
         Commande::Reglages,
-        Commande::Exporter,
-        Commande::Palette,
+        Commande::OuvrirUnDocument,
     ] {
         assert!(
             lignes.iter().any(|(a, ..)| a.commande() == Some(c)),
@@ -208,21 +217,103 @@ fn neuve_708_tout_ce_que_portait_la_barre_se_retrouve() {
 #[test]
 fn neuve_708_le_menu_porte_les_tableaux() {
     let mut app = allumee();
-    toucher(&mut app, NOM);
-    choisir(&mut app, MenuAction::NouvelOnglet);
+    let ses_tableaux = |app: &mut GlucoseApp, action| {
+        app.ui.onglets.renomme = None;
+        toucher(app, NOM);
+        choisir(app, MenuAction::Tableaux);
+        choisir(app, action);
+    };
+    ses_tableaux(&mut app, MenuAction::NouvelOnglet);
     assert_eq!(app.store.onglets().count(), 2);
-    app.ui.onglets.renomme = None;
-    toucher(&mut app, NOM);
-    choisir(&mut app, MenuAction::AllerALOnglet(0));
+    ses_tableaux(&mut app, MenuAction::AllerALOnglet(0));
     assert_eq!(app.store.onglets().position(|o| o.2), Some(0));
-    toucher(&mut app, NOM);
-    choisir(&mut app, MenuAction::RenommerOnglet);
+    ses_tableaux(&mut app, MenuAction::RenommerOnglet);
     let renomme = app.ui.onglets.renomme.as_ref().map(|(id, _)| id.clone());
     assert_eq!(renomme, Some(app.store.project.active_board_id.clone()));
-    app.ui.onglets.renomme = None;
-    toucher(&mut app, NOM);
-    choisir(&mut app, MenuAction::SupprimerOnglet);
+    ses_tableaux(&mut app, MenuAction::SupprimerOnglet);
     assert_eq!(app.store.onglets().count(), 1);
+}
+
+/// **Un panneau se lit** : six lignes au plus, à la taille du doigt, dans l'écran, au PC, au téléphone debout et couché.
+#[test]
+fn neuve_708_le_panneau_tient_et_se_touche() {
+    use crate::ui::onglets::MenuDesOnglets as M;
+    for (l, h) in [
+        (1_440.0, 900.0),
+        (684.0, 560.0),
+        (360.0, 740.0),
+        (850.0, 393.0),
+    ] {
+        let mut app = allumee();
+        let typo = &app.renderer.typography;
+        crate::ui::neuve::decider(&mut app.ui, typo, &app.store, (l, h));
+        app.ui.marges.haut = if l < 684.0 { 30.0 } else { 0.0 };
+        let id = app.store.project.active_board_id.clone();
+        let p = panneau::placer(&app.store, &app.ui, Some(&M::Document(id)), (l, h));
+        let p = p.expect("le panneau");
+        let (x, y, w, haut) = p.boite;
+        assert!(x >= 0.0 && x + w <= l && y >= app.ui.marges.haut && y + haut <= h + 0.01);
+        let lignes: Vec<_> = p.groupes.iter().flat_map(|g| &g.lignes).collect();
+        assert!((5..=6).contains(&lignes.len()));
+        let mut bas = y;
+        for ligne in lignes {
+            let b = ligne.boite;
+            assert!(
+                b.3 >= 48.0 && b.1 >= bas && b.1 + b.3 <= y + haut,
+                "{} à {l}",
+                ligne.mot
+            );
+            assert_eq!(
+                panneau::sous(&p, (b.0 + 60.0, b.1 + 20.0)),
+                Some(Some(ligne.action))
+            );
+            bas = b.1 + b.3;
+        }
+        assert!(p
+            .pied
+            .iter()
+            .all(|b| b.2 .3 >= 48.0 && b.2 .1 >= bas - 0.01));
+        assert_eq!(
+            panneau::sous(&p, (x + w / 2.0, y + 10.0)),
+            Some(None),
+            "sa tête"
+        );
+    }
+}
+
+/// Quarante tableaux : le panneau reste dans l'écran, montre celui qu'on regarde, et ouvre la liste entière.
+#[test]
+fn neuve_708_quarante_tableaux_tiennent_dans_l_ecran() {
+    let mut app = allumee();
+    for n in 2..=40 {
+        app.store.add_board(format!("Tableau {n}"));
+    }
+    toucher(&mut app, NOM);
+    choisir(&mut app, MenuAction::Tableaux);
+    let p = panneau::placer(&app.store, &app.ui, app.ui.onglets.menu.as_ref(), ECRAN);
+    let p = p.expect("le panneau");
+    assert!(p.boite.1 + p.boite.3 <= ECRAN.1);
+    let ici: Vec<_> = p.groupes[0].lignes.iter().filter(|l| l.ici).collect();
+    let ouvert = app.store.onglets().position(|o| o.2).expect("un tableau");
+    assert_eq!(ici.len(), 1);
+    assert_eq!(ici[0].action, MenuAction::AllerALOnglet(ouvert));
+    choisir(&mut app, MenuAction::TousLesTableaux);
+    assert_eq!(menu(&app).len(), 40);
+}
+
+/// À côté, il se ferme, et le clic ne va pas plus loin ; sur sa tête, il reste.
+#[test]
+fn neuve_708_un_clic_a_cote_ferme_le_panneau() {
+    let mut app = allumee();
+    toucher(&mut app, NOM);
+    toucher(&mut app, (100.0, 60.0));
+    assert!(app.ui.context_menu_at.is_some(), "sa tête");
+    toucher(&mut app, (1_200.0, 400.0));
+    assert!(app.ui.context_menu_at.is_none());
+    assert_eq!(app.store.compte_de_la_selection(), 0, "rien n'a traversé");
+    toucher(&mut app, NOM);
+    toucher(&mut app, NOM);
+    assert!(app.ui.context_menu_at.is_none(), "le nom le referme");
 }
 
 /// Étroite, la bande n'a pas la place de la mise à jour : elle est en tête du menu.
@@ -240,9 +331,12 @@ fn neuve_708_etroite_la_mise_a_jour_est_dans_le_menu() {
     app.ui.neuve.as_mut().expect("allumée").etroite = true;
     assert!(!dans_la_bande(&app));
     app.ouvrir_le_menu_du_nom();
-    let entrees = menu(&app);
-    assert_eq!(entrees[0].0, MenuAction::MiseAJour);
-    assert!(entrees[0].1.contains("pas de réseau"));
+    let entrees = menu(&app).into_iter();
+    let maj = entrees
+        .filter(|e| e.0 == MenuAction::MiseAJour)
+        .last()
+        .expect("sa ligne");
+    assert!(maj.1.contains("pas de réseau"));
 }
 
 /// D'un geste, sans relancer : le menu rend l'ancienne, dont les boutons répondent aussitôt.
