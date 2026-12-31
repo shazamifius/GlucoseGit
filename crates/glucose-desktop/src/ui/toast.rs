@@ -4,6 +4,7 @@
 //! sites d'émission pour que cette règle ne se perde pas. Un bouton dont l'action n'existe
 //! pas est absent ou grisé (fiche 05 § 5.4) ; il n'annonce jamais ce qu'il ne fait pas.
 
+use super::outil::ActiveTool;
 use super::question::Rangee;
 use super::visible::Visible;
 use crate::portee::Portee;
@@ -81,6 +82,8 @@ pub enum Vie {
     /// **Ce qui se dit pendant que l'écran va se figer** : entier dès sa première image, la seule, et là jusqu'à ce que le travail
     /// le retire.
     PendantUnTravail,
+    /// **Le geste qu'un outil attend** (🐞 567) : là tant qu'il est en main. La main passe à travers.
+    TantQue(ActiveTool),
 }
 
 /// Deux messages en un : une phrase finie est suivie de la suivante, un simple membre de phrase d'un point-virgule.
@@ -166,7 +169,7 @@ impl Toast {
     pub fn is_expired(&self) -> bool {
         match self.vie {
             Vie::Passe(duree) => self.vu_depuis().is_some_and(|d| d >= duree),
-            Vie::JusquAuGeste | Vie::PendantUnTravail => false,
+            Vie::JusquAuGeste | Vie::PendantUnTravail | Vie::TantQue(_) => false,
         }
     }
 
@@ -258,6 +261,9 @@ impl super::UiState {
         typo: &Typography,
     ) -> Option<Trouve> {
         let t = self.current_toast.as_ref().filter(|t| t.se_voit())?;
+        if matches!(t.vie, Vie::TantQue(_)) {
+            return None;
+        }
         let (sur_lui, sur_bouton) = appui.map_or((false, false), |((x, y), ecran)| {
             let Some(pose) = self.pose_du_message(ecran, store, typo) else {
                 return (false, false);
@@ -281,6 +287,21 @@ impl super::UiState {
             (_, true) => Trouve::Message,
             _ => Trouve::Ailleurs,
         })
+    }
+
+    /// **Avant chaque image** : un message fini s'en va, et la place libre dit le geste qu'attend l'outil en main (🐞 567).
+    pub fn tenir_le_message(&mut self) {
+        let outil = self.active_tool;
+        self.current_toast.take_if(|t| match t.vie {
+            Vie::TantQue(sien) => sien != outil,
+            _ => t.is_expired(),
+        });
+        if let (None, Some(consigne)) = (&self.current_toast, outil.consigne()) {
+            self.current_toast = Some(Toast {
+                vie: Vie::TantQue(outil),
+                ..Toast::new(consigne)
+            });
+        }
     }
 
     /// **La main vient d'écrire** : elle a vu le rangement, et l'accepte. Son message part ; « Défaire le rangement » reste.

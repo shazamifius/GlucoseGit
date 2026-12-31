@@ -45,18 +45,23 @@ impl ActiveTool {
         }
     }
 
+    /// **Le geste qu'il attend**, dit tant qu'il est en main (🐞 567). La flèche seule en a un qui ne se devine pas : les
+    /// autres posent là où l'on touche.
+    pub fn consigne(self) -> Option<&'static str> {
+        (self == Self::Arrow).then_some("Glisse d'un texte à l'autre")
+    }
+
     /// Ce que cet outil vient de poser, dit à l'utilisateur — ou `None` pour ceux qui ne
-    /// posent rien.
+    /// posent rien, et pour la flèche, qui ne dit ce qu'elle relie qu'une fois lâchée (🐞 567).
     ///
     /// C'est l'outil qui le sait, donc c'est lui qui le dit. Chaque fabrique portait son
     /// propre message : quatre sites pour un seul événement, donc quatre formulations à
     /// tenir d'accord, et une de plus à chaque outil ajouté.
     pub fn creation_label(self) -> Option<&'static str> {
         match self {
-            Self::Select | Self::Pan => None,
+            Self::Select | Self::Pan | Self::Arrow => None,
             Self::Text => Some("Édition du texte"),
             Self::Sticky => Some("Édition du sticky"),
-            Self::Arrow => Some("Flèche ajoutée"),
             Self::Folder => Some("Dossier créé"),
             Self::Membrane => Some("Membrane créée"),
         }

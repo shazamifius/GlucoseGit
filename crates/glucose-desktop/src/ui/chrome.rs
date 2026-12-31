@@ -94,10 +94,8 @@ pub fn parcourir(
     mut recevoir: impl FnMut(Morceau<'_>),
 ) {
     super::arret::tenir(store, ui);
-    // Un message expiré s'en va avant de décider quoi que ce soit.
-    if ui.current_toast.as_ref().is_some_and(|t| t.is_expired()) {
-        ui.current_toast = None;
-    }
+    // Avant de décider quoi que ce soit.
+    ui.tenir_le_message();
     // Le mode référence : rien de permanent. Le toast et le menu, qui attendent une décision,
     // se posent après (`ui::decision`).
     if ui.sans_interface() {

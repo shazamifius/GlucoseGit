@@ -134,9 +134,9 @@
  },
  {
   "nom": "DOUBLE-149 — « Flèche ajoutée » reste sous la question",
-  "fichier": "crates/glucose-desktop/src/interactions/fleche_en_double.rs",
-  "avant": "        self.ui.current_toast = None;\n",
-  "apres": "",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "        if !self.demander_si_en_double(&board, &session.id) {\n",
+  "apres": "        self.annoncer_la_fleche(&board, &session.id);\n        if !self.demander_si_en_double(&board, &session.id) {\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

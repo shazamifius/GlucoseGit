@@ -236,8 +236,8 @@
  {
   "nom": "MESSAGE-100 à lire a encore une minuterie",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "            Vie::JusquAuGeste | Vie::PendantUnTravail => false,\n",
-  "apres": "            Vie::JusquAuGeste | Vie::PendantUnTravail => self.vu_depuis().is_some_and(|d| d.as_secs() > 2),\n",
+  "avant": "            Vie::JusquAuGeste | Vie::PendantUnTravail | Vie::TantQue(_) => false,\n",
+  "apres": "            Vie::JusquAuGeste | Vie::PendantUnTravail | Vie::TantQue(_) => self.vu_depuis().is_some_and(|d| d.as_secs() > 2),\n",
   "cmd": [
    "cargo",
    "test",

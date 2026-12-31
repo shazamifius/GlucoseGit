@@ -152,12 +152,36 @@ impl GlucoseApp {
     /// portait son propre message : quatre sites pour un seul événement. Puis la main revient
     /// à la sélection.
     fn annoncer_la_pose(&mut self) {
-        // Refusée, la pose a déjà sa phrase, qui dit pourquoi.
-        let refusee = self.store.rideau_retenu.is_some() || self.store.rideau_refuse.is_some();
-        if let Some(pose) = (self.ui.active_tool.creation_label()).filter(|_| !refusee) {
-            self.ui.show_toast(pose);
+        if let Some(pose) = self.ui.active_tool.creation_label() {
+            self.annoncer(pose);
         }
         self.ui.active_tool = ActiveTool::Select;
+    }
+
+    fn annoncer(&mut self, pose: &str) {
+        // Refusée, la pose a déjà sa phrase, qui dit pourquoi.
+        let refusee = self.store.rideau_retenu.is_some() || self.store.rideau_refuse.is_some();
+        if !refusee {
+            self.ui.show_toast(pose);
+        }
+    }
+
+    /// **Ce qu'une flèche lâchée relie vraiment** (🐞 567) : un bout tombé à côté se voyait mal, et se disait « ajoutée ».
+    fn annoncer_la_fleche(&mut self, board: &str, id: &str) {
+        let Some(Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        }) = self.store.project.annotation(board, id)
+        else {
+            return;
+        };
+        let dit = match (source_id.is_some(), target_id.is_some()) {
+            (true, true) => "Flèche ajoutée",
+            (false, false) => "Flèche posée, sans rien relier",
+            _ => "Flèche posée, un bout dans le vide",
+        };
+        self.annoncer(dit);
     }
 
     fn place_text_card(&mut self, wx: f64, wy: f64) {
@@ -318,8 +342,7 @@ impl GlucoseApp {
             self.store.cancel_live_edit();
             self.store.clear_selection();
             self.ui.active_tool = ActiveTool::Arrow;
-            // « Flèche ajoutée », annoncé à l'appui, mentirait.
-            self.ui.current_toast = None;
+            self.annoncer("Rien de relié : glisse d'un texte à l'autre");
             self.sonder();
             return;
         }
@@ -328,6 +351,7 @@ impl GlucoseApp {
             // Relié à un nœud du dedans, celui qui est posé sur le bord entre : le même geste (🐞 359).
             self.faire_entrer_par_la_fleche(&board, &session.id);
             self.store.end_live_edit();
+            self.annoncer_la_fleche(&board, &session.id);
             self.rechoisir_sa_source(&session);
         }
         self.sonder();

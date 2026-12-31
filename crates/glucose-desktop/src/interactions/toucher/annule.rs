@@ -47,10 +47,9 @@ impl GlucoseApp {
             self.store.cancel_live_edit();
         }
         if tracait {
-            // L'outil reste en main, comme pour un trait trop court ; « Flèche ajoutée » mentirait.
+            // L'outil reste en main, comme pour un trait trop court.
             self.store.clear_selection();
             self.ui.active_tool = crate::ui::ActiveTool::Arrow;
-            self.ui.current_toast = None;
         }
         // Ce qui n'attendait que le lever.
         self.ui.placement.trace = None;

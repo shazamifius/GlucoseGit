@@ -242,8 +242,8 @@
  {
   "nom": "250 — l'outil flèche se perd au clic",
   "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
-  "avant": "            self.ui.active_tool = ActiveTool::Arrow;\n            // «",
-  "apres": "            // «",
+  "avant": "            self.ui.active_tool = ActiveTool::Arrow;\n            self.annoncer(",
+  "apres": "            self.annoncer(",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -262,8 +262,8 @@
  {
   "nom": "250 — un clic dit « Flèche ajoutée »",
   "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
-  "avant": "mentirait.\n            self.ui.current_toast = None;",
-  "apres": "mentirait.",
+  "avant": "\"Rien de relié : glisse d'un texte à l'autre\"",
+  "apres": "\"Flèche ajoutée\"",
   "cmd": [
    "bash",
    "outils/borne.sh",

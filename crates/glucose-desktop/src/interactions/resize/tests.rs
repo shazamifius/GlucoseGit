@@ -1183,7 +1183,11 @@ fn test_draw_1_un_clic_sans_glisser_ne_pose_rien() {
         assert_eq!(app.store.undo_depth(), gestes, "rien à défaire");
         assert!(app.store.selected_annotation_ids.is_empty());
         assert_eq!(app.ui.active_tool, crate::ui::ActiveTool::Arrow);
-        assert!(app.ui.current_toast.is_none(), "rien n'est ajouté");
+        let dit = app.ui.toast_message().unwrap_or_default();
+        assert!(
+            dit.starts_with("Rien de relié"),
+            "rien n'est ajouté : {dit}"
+        );
     }
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
     drag_by(&mut app, 200.0, 90.0, 5);

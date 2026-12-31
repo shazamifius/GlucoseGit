@@ -63,6 +63,8 @@ pub struct Lancement {
     pub a_proposer: Option<Proposition>,
     /// Le dernier moment où le réseau a pu revenir (🐞 490).
     pub reseau: super::reseau::Reseau,
+    /// **Glucose s'est déjà ouvert sur cette machine** : la première fois, aucune question avant la feuille (fiche 681).
+    pub deja_ouvert: bool,
     /// La boîte noire qui voyage, et l'accord de cette machine (fiche 54).
     pub telemetrie: crate::telemetrie::Telemetrie,
     /// La porte des agents, et ce que l'utilisateur a accordé à chacun (fiche 75).

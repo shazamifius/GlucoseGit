@@ -288,6 +288,36 @@ fn question_560_un_rang_ne_veut_dire_qu_une_chose_sous_une_suite() {
     assert!(noms.is_empty(), "un rang, deux sens : {noms:#?}");
 }
 
+/// **La première ouverture ne demande rien** (fiche 681) ; la suivante pose la question du journal, « Non » aussi visible que « Oui ».
+#[test]
+fn accueil_681_le_journal_attend_la_deuxieme_ouverture() {
+    let d = Dossier::nouveau("accueil-681");
+    for deuxieme in [false, true] {
+        let mut app = GlucoseApp::new();
+        crate::demarrage::ouvrir_la_boite_noire(&mut app, &d);
+        let serveur = Some("http://127.0.0.1:9".to_string());
+        app.lancement.telemetrie = Telemetrie::habiter_avec(d.to_path_buf(), None, serveur);
+        app.demander_la_telemetrie();
+        assert_eq!(app.ui.question.is_some(), deuxieme);
+        let Some((q, _)) = &app.ui.question else {
+            continue;
+        };
+        let typo = &app.renderer.typography;
+        let p = crate::ui::question::placer(q, typo, (1080.0, 2400.0), 2.75);
+        let tailles: Vec<_> = (p.boutons.iter())
+            .map(|((_, _, l, h), mot, _)| (mot.as_str(), *l, *h))
+            .collect();
+        let [("Oui", l, h), ("Non", l2, h2)] = tailles[..] else {
+            panic!("{tailles:?}");
+        };
+        assert_eq!((l, h), (l2, h2));
+        assert!(
+            p.suite.is_none() && p.focus > 1,
+            "tout se lit, aucune n'est poussée"
+        );
+    }
+}
+
 /// **Le journal technique ne s'accorde pas d'une phrase finie par Entrée** (🐞 433) : la question s'ouvre avec la fenêtre. Choisie au
 /// clavier, « Oui » part ; et elle ne chasse pas une question déjà là.
 #[test]
@@ -295,6 +325,7 @@ fn accord_433_le_journal_attend_un_geste_voulu() {
     let d = Dossier::nouveau("accord-433");
     let serveur = Some("http://127.0.0.1:9".to_string());
     let mut app = GlucoseApp::new();
+    app.lancement.deja_ouvert = true;
     app.lancement.telemetrie = Telemetrie::habiter_avec(d.to_path_buf(), None, serveur);
     app.demander(Question::default(), Suite::NouveauDocument);
     app.demander_la_telemetrie();

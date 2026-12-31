@@ -7,7 +7,7 @@ part jamais. Le code est public : tout ce qui est écrit ici se vérifie.
 
 ## Le journal ne part pas sans ton accord
 
-Au premier lancement, Glucose te pose la question, une seule fois. Si tu réponds « non », le
+À sa deuxième ouverture, Glucose te pose la question, une seule fois. Si tu réponds « non », le
 journal reste sur ton appareil, et rien d'autre ne change. **Pour l'éteindre, à tout moment** : clic droit sur le canevas, **Journal technique…**, puis « non ».
 Plus rien ne part, et ce qui était parti s'efface.
 

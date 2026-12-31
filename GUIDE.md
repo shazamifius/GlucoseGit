@@ -74,7 +74,7 @@ posé, Glucose revient tout seul à l'outil de sélection.
 | **Main** | `H` ou `Espace` | rien : c'est l'outil pour se déplacer |
 | **Texte** | `T` | une carte de texte, prête à écrire |
 | **Note** | `N` | une note adhésive jaune, prête à écrire |
-| **Flèche** | `A` | une flèche : **un glisser la trace** là où vous voulez. Un simple clic ne pose rien |
+| **Flèche** | `A` | une flèche : **un glisser la trace**, d'un texte à l'autre ou là où vous voulez ; Glucose dit ce qu'elle relie. Un simple clic ne pose rien |
 | **Membrane** | `M` | un cadre en pointillés, nommé « Groupe » |
 | **Dossier** | bouton de la barre | un dossier, qui contient un tableau à lui |
 
