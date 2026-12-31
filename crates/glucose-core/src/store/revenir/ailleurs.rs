@@ -74,6 +74,7 @@ impl Store {
             largeurs_des_rideaux: _,
             temporal_filter: _,
             domaine_regarde: _,
+            allumes: _,
             histoire_de_la_vue: _,
             histoire_des_choix: _,
             fenetre_des_liens: _,
@@ -90,6 +91,7 @@ impl Store {
             // Se refont d'eux-mêmes, à la version neuve.
             bornes: _,
             groupe: _,
+            donnes: _,
         } = copie;
         garder_la_vue(&mut project, &mut self.project);
         std::mem::swap(&mut journal.main, &mut self.journal.main);

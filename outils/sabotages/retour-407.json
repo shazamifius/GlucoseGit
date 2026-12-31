@@ -428,5 +428,29 @@
    "--",
    "retour_407_un_retour"
   ]
+ },
+ {
+  "nom": "407 — le retour éteint le mot cherché",
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-core/src/store/revenir/ailleurs.rs",
+    "avant": "            allumes: _,\n",
+    "apres": "            allumes,\n"
+   },
+   {
+    "fichier": "crates/glucose-core/src/store/revenir/ailleurs.rs",
+    "avant": "        self.partage = partage;\n",
+    "apres": "        self.partage = partage;\n        self.allumes = allumes;\n"
+   }
+  ],
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "participation"
+  ]
  }
 ]

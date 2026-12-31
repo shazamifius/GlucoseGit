@@ -114,7 +114,11 @@ pub(super) fn revenir_des_deux_facons(
     let mut ailleurs = s.clone();
     let mut copie = ailleurs.copie_pour_un_retour();
     let rendu = copie.revenir_avec(garde(&manquees), relue.clone(), marque, true);
+    // Un mot qu'on allume pendant que la copie se joue reste allumé.
+    ailleurs.allumer(Some(["cherché".to_string()].into()));
     drop(ailleurs.prendre_le_retour(copie));
+    assert!(ailleurs.est_allume("cherché"), "le retour l'éteint");
+    ailleurs.allumer(None);
     let revenu = s.revenir_avec(garde(&manquees), relue, marque, true);
     assert_eq!(rendu, revenu, "joué sur une copie");
     le_meme_partout(&ailleurs, s);
