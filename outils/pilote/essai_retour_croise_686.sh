@@ -37,12 +37,19 @@ naitre() { demarrer "$1" "${1,,}0"; sleep 4; texte "$1" 1790 250 ne; sleep 2; "$
 naitre A & a=$!; naitre B & b=$!; naitre C & wait $a $b $!; sleep 1
 partager() { "$1" porte poser-texte "$2" >/dev/null; collaborer "$1" 0; sleep 1.5; "$1" touche Return; sleep 3; "$1" presse-lire > "$D/code-$1.txt"; "$1" touche Escape; }
 partager A premiere & a=$!; partager C seconde & wait $a $!
-rejoindre() { B presse-ecrire "$(cat "$D/code-$1.txt")"; collaborer B 1; sleep 1.5; B touche Return; sleep 1.5; B touche Return; sleep 1.5; B touche Tab; sleep 0.3; B touche Return; sleep 4; B touche Escape; sleep 0.5; }
+# La première fois, une question de plus : une seconde fois, y répondre appuierait sur « Quitter ».
+rejoindre() { B presse-ecrire "$(cat "$D/code-$1.txt")"; collaborer B 1; sleep 1.5; B touche Return; sleep 1.5; B touche Return; sleep 1.5
+  [ "$1" = A ] && { B touche Tab; sleep 0.3; B touche Return; }; sleep 4; B capture "$D/rejoint-$1.png" moitie; B touche Escape; sleep 0.5; }
+dedans() { python3 -I -c 'import json,sys; sys.exit(not json.load(open(sys.argv[1]))[sys.argv[2]]["dedans"])' "$D/b/state/glucose/canevas-partages.json" "$D/b/$1.glucose" 2>/dev/null; }
+dernier() { grep -q "/$1.glucose" "$D/b/state/glucose/brouillons/dernier-document.txt"; }
+# Ouvrir par la palette, redemandé tant qu'une fenêtre qui vient de naître n'a pas pris les touches.
+ouvrir() { for _ in 1 2 3 4; do B touche Escape; B ctrl o; sleep 1; B taper "$1"; sleep 0.7; B capture "$D/ouvrir-$1.png" moitie; B touche Return; sleep 1; dernier "$1" && return; done; }
 # La demande du nom tarde sur une machine occupée : on la refait tant que le fichier n'est pas né.
 nommer() { for _ in 1 2 3; do B presse-ecrire "$1"; B ctrl s; sleep 2.5; B ctrl a; B ctrl v; sleep 0.5; B touche Return; sleep 2; [ -e "$1" ] && return; B touche Escape; sleep 0.5; done; }
 rejoindre A; nommer "$D/b/premier.glucose"; juge "$(attendre porte "$D/b/premier.glucose" bp premiere)" "B a rejoint le canevas de A"
 B ctrl n; sleep 1.5; B touche Return; sleep 2
 rejoindre C; nommer "$D/b/second.glucose"; juge "$(attendre porte "$D/b/second.glucose" bs seconde)" "B a rejoint celui de C"
+for c in premier second; do juge "$(attendre dedans "$c")" "B se souvient d'être dans le $c"; done
 [ $faux = 0 ] || { B capture "$D/pas-jouee.png"; echo "Pas jouée : B n'a pas rejoint les deux"; exit 2; }
 B arreter
 
@@ -55,12 +62,12 @@ juge "$(attendre porte "$(sien a)" a "chezA$N")" "A a posé $N textes"; juge "$(
 u=glucose-croise-$PORT-$$; export -f B
 systemd-run --user --scope --quiet --unit "$u" bash -c "B demarrer '$D/b' '$D/b2' GLUCOSE_RELAIS=$RELAIS GLUCOSE_PERF=1 DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part" >/dev/null 2>&1
 systemctl --user set-property --runtime "$u.scope" CPUQuota="${PART:-60%}"
-B ctrl o; sleep 1; B taper premier; sleep 0.7; B capture "$D/ouvrir.png" moitie; B touche Return
+ouvrir premier
 noeuds "$D/b/second.glucose" pendant; pendant=$(grep -c chezC "$D/noeuds.pendant")
 juge "$([ "$pendant" -lt "$N" ] && echo oui)" "le second n'était pas encore revenu quand le premier s'est ouvert ($pendant sur $N)"
 juge "$(attendre porte "$D/b/premier.glucose" bp "chezA$N")" "le premier revient avec tout ce que A a fait"
 B capture "$D/premier.png" moitie; texte B 300 850 deB; juge "$(attendre porte "$(sien a)" a deB)" "A reçoit ce que B écrit ensuite"
-B ctrl o; sleep 1.5; B taper second; sleep 1; B touche Return
+ouvrir second
 juge "$(attendre porte "$D/b/second.glucose" bs "chezC$N")" "rouvert, le second a tout ce que C a fait"; sleep 4
 for c in "a bp premier" "c bs second"; do set -- $c; noeuds "$(sien "$1")" "$1"; noeuds "$D/b/$3.glucose" "$2"
   juge "$(diff "$D/noeuds.$1" "$D/noeuds.$2" > "$D/ecart-$3.txt" && echo oui)" "le $3 : les mêmes nœuds chez les deux"; done
