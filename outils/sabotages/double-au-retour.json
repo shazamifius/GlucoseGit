@@ -1,0 +1,182 @@
+[
+ {
+  "nom": "DOUBLE AU RETOUR — la salle garde sa copie du nœud rangé ici",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_projet.rs",
+  "avant": "    trois.une_seule_place(&mut f);\n",
+  "apres": "    let _ = &mut trois;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
+ },
+ {
+  "nom": "DOUBLE AU RETOUR — le singe ne voit pas le nœud en double",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_projet.rs",
+  "avant": "    trois.une_seule_place(&mut f);\n",
+  "apres": "    let _ = &mut trois;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "absence_610"
+  ]
+ },
+ {
+  "nom": "DOUBLE AU RETOUR — le nœud rangé perd ce que l'autre y a changé",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_ailleurs.rs",
+  "avant": "        *ici = fondu;\n",
+  "apres": "        let _ = fondu;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
+ },
+ {
+  "nom": "DOUBLE AU RETOUR — le nœud rangé prend la place qu'il a quittée",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_ailleurs.rs",
+  "avant": "        change.prendre_la_place_de(ici);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
+ },
+ {
+  "nom": "DOUBLE AU RETOUR — rangé à deux endroits, il vit deux fois",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_ailleurs.rs",
+  "avant": "                    retirer::<T>(self.ici.to_mut(), &d.ici, &d.nom);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
+ },
+ {
+  "nom": "DOUBLE AU RETOUR — rangé à deux endroits, mes mots se perdent",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_ailleurs.rs",
+  "avant": "                    f.conflits.push(d.nom);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
+ },
+ {
+  "nom": "DOUBLE AU RETOUR — un rangement dans un tableau retiré emporte la note",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_ailleurs.rs",
+  "avant": "(*avant != change && !parti)",
+  "apres": "(*avant != change || parti && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
+ },
+ {
+  "nom": "DOUBLE AU RETOUR — une flèche rangée vise un nœud resté dehors",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_ailleurs.rs",
+  "avant": "            (*source_id, *target_id) = noeuds;\n",
+  "apres": "            let _ = (source_id, target_id, noeuds);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
+ },
+ {
+  "nom": "DOUBLE 548 — un double d'avant se range sous son vieux nom",
+  "fichier": "crates/glucose-core/src/store/ranger.rs",
+  "avant": "        if !neufs.is_empty() {\n            bagage.renommer(&neufs);\n",
+  "apres": "        if !neufs.is_empty() {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_548"
+  ]
+ },
+ {
+  "nom": "DOUBLE 548 — deux appareils donnent deux noms neufs",
+  "fichier": "crates/glucose-core/src/store/ranger.rs",
+  "avant": "let mut neuf = format!(\"{id}-{board}\");",
+  "apres": "let mut neuf = format!(\"{id}-{}\", self.appareil);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_548"
+  ]
+ },
+ {
+  "nom": "DOUBLE 548 — la flèche du double vise l'autre bloc",
+  "fichier": "crates/glucose-core/src/store/ranger.rs",
+  "avant": "                suivre(source_id);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_548"
+  ]
+ },
+ {
+  "nom": "DOUBLE AU RETOUR — rangé au même endroit par les deux, il y est deux fois",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_ailleurs.rs",
+  "avant": "            T::de_mut(b).push(passe);\n",
+  "apres": "            let _ = (T::de_mut(b), passe);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
+ }
+]

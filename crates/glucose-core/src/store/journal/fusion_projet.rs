@@ -8,6 +8,7 @@
 //! Le point de vue et l'onglet regardé restent à chacun (ils ne partent jamais, PARTAGE-1).
 
 use super::fusion::{fondre_la_liste, fondre_la_valeur, FusionDeListe, FusionDeValeur};
+use super::fusion_ailleurs::Trois;
 use super::noms_morts::NomsMorts;
 use super::par_propriete::Lecture;
 use super::partage::{GestePartage, Nomme};
@@ -34,11 +35,16 @@ pub struct FusionDuDocument {
 /// **Fusionne le document d'ici avec celui de la salle**, depuis leur ancêtre commun.
 pub fn fondre_le_document(ancetre: &Project, ici: &Project, la_bas: &Project) -> FusionDuDocument {
     let mut f = FusionDuDocument {
-        projet: la_bas.clone(),
+        projet: Project::new(""),
         a_envoyer: Vec::new(),
         conflits: Vec::new(),
         croises: Vec::new(),
     };
+    let mut trois = Trois::de(ancetre, ici, la_bas);
+    trois.une_seule_place(&mut f);
+    let (ancetre, ici, la_bas): (&Project, &Project, &Project) =
+        (&trois.ancetre, &trois.ici, &trois.la_bas);
+    f.projet = la_bas.clone();
     let nom = fondre_la_valeur(&ancetre.name, &ici.name, &la_bas.name);
     f.projet.name = f.valeur(nom, "le nom du document", |whole| Edit::ProjectName {
         whole,

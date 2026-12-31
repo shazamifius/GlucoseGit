@@ -102,11 +102,46 @@ pub(super) fn ce_qui_s_est_perdu(r: &Rencontre, apres: &Project) -> Option<Strin
     }
     let juger = |ou: &(&str, &str)| {
         let de = |p| chercher(p, *ou);
-        let versions = [de(r.base), de(r.ici), de(&la_bas)];
+        let mut versions = [de(r.base), de(r.ici), de(&la_bas)];
+        match versions {
+            [None, Some(_), None] => {
+                versions = range_ici(r, &la_bas, ou.1).unwrap_or(versions);
+            }
+            // Rangé au même endroit par les deux : ce qu'il disait avant n'est un mot neuf de personne.
+            [None, Some(_), Some(_)] => {
+                versions[0] = tous(r.base).map(|(_, n)| n).find(|n| n.nom() == ou.1);
+            }
+            _ => {}
+        }
         un_noeud(versions, *ou, apres).map(|d| format!("« {} » : {d}", ou.1))
     };
     let faute = noms.iter().find_map(juger);
-    faute.or_else(|| un_noeud_de_trop(r, &la_bas, apres))
+    faute
+        .or_else(|| un_noeud_de_trop(r, &la_bas, apres))
+        .or_else(|| un_noeud_deux_fois(apres))
+}
+
+/// **Un nœud n'existe qu'une fois** (🐞 372) : rangé par l'un, changé par l'autre, il ne vit pas dans deux tableaux.
+fn un_noeud_deux_fois(apres: &Project) -> Option<String> {
+    let mut vus = BTreeSet::new();
+    let (_, double) = tous(apres).find(|(_, n)| !vus.insert(n.nom()))?;
+    Some(format!("« {} » vit deux fois", double.nom()))
+}
+
+/// **Rangé ici pendant l'absence** : ses trois versions, dites à la place qu'il a quittée. Rien si la salle n'en a rien changé, ou l'a
+/// supprimé : mon rangement reste. Rangé ailleurs par elle, il part d'ici.
+fn range_ici<'a>(
+    r: &Rencontre<'a>,
+    la_bas: &'a Project,
+    nom: &str,
+) -> Option<[Option<Noeud<'a>>; 3]> {
+    let de = |p| tous(p).find(|(_, n)| n.nom() == nom);
+    let ((quitte, avant), (_, ici), (la, change)) = (de(r.base)?, de(r.ici)?, de(la_bas)?);
+    let a_sa_place = la == quitte;
+    if a_sa_place && avant.ecart(change).is_none() {
+        return None;
+    }
+    Some([Some(avant), Some(ici), a_sa_place.then_some(change)])
 }
 
 /// **Un nœud que personne n'a posé** : seule ma version d'un nœud où la salle l'a emporté prend un nom neuf, et pour ses mots.

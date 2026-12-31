@@ -121,7 +121,17 @@ fn d_un_autre(base: &Project, graine: u64) -> Vec<(u64, GestePartage)> {
     (2..).zip(gestes).collect()
 }
 
-/// Pose, écrit, déplace, élargit ou retire, sous sa marque : ses mots ne ressemblent à aucun autre.
+/// Range ce nœud dans le dossier du tableau, ou dans un neuf s'il n'y en a pas.
+fn ranger(s: &mut Store, tableau: &str, id: &str) {
+    let dossier = (s.active_board()).and_then(|b| b.folders.first().map(|d| d.id.clone()));
+    let range = match dossier {
+        Some(d) => s.ranger_dans_un_dossier(tableau, &d, &[id]).map(drop),
+        None => (s.ranger_dans_un_dossier_neuf(tableau, "Rangé", &[id])).map(drop),
+    };
+    range.expect("le nœud se range");
+}
+
+/// Pose, écrit, déplace, élargit, range ou retire, sous sa marque : ses mots ne ressemblent à aucun autre.
 fn un_geste(s: &mut Store, h: &mut Hasard, (marque, n): (&str, usize)) {
     let Some(board) = s.active_board() else {
         return;
@@ -135,7 +145,7 @@ fn un_geste(s: &mut Store, h: &mut Hasard, (marque, n): (&str, usize)) {
     let photos: Vec<String> = board.images.iter().map(|i| i.id.clone()).collect();
     let (x, y) = (h.reel() * 1600.0 - 800.0, h.reel() * 1200.0 - 600.0);
     match (
-        h.sous(8),
+        h.sous(9),
         h.choisir(&textes).cloned(),
         h.choisir(&photos).cloned(),
     ) {
@@ -159,6 +169,7 @@ fn un_geste(s: &mut Store, h: &mut Hasard, (marque, n): (&str, usize)) {
                 *width = Some(200.0 + x.abs());
             }
         }),
+        (8, Some(id), _) => ranger(s, &tableau, &id),
         _ => s.add_annotation(
             &tableau,
             Annotation::text(

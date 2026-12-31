@@ -120,6 +120,11 @@ impl Salle {
 pub(super) fn depart() -> (Salle, Store, Store) {
     let mut p = Project::new("partagé");
     p.boards[0].images = vec![img("a", 0.0), img("b", 1.0), img("c", 2.0)];
+    depart_de(p)
+}
+
+/// Alice partage ce document ; Bob le rejoint.
+pub(super) fn depart_de(p: Project) -> (Salle, Store, Store) {
     let mut alice = Store::new("x");
     alice.appareil = "appareila7".into();
     alice.load_project(p);

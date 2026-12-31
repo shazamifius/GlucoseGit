@@ -1,14 +1,14 @@
 //! 🐞 370 : un geste qui déplace des nœuds et en retire un déplace les mêmes chez les autres.
 
 use super::retour_tests::{ferme, revenir};
-use super::tests::{depart, Salle};
+use super::tests::{depart, depart_de, Salle};
 use super::Envoi;
 use crate::geometry::Rect;
 use crate::store::journal::partage::EditionPartagee;
 use crate::store::mettre_en_ordre::EnOrdre;
 use crate::store::order::StackMove;
 use crate::store::Store;
-use crate::types::{Annotation, BoardImage, CanvasFolder};
+use crate::types::{Annotation, Board, BoardImage, CanvasFolder, Project};
 
 const T: &str = "main";
 
@@ -341,4 +341,110 @@ fn retour_596_a_deux_un_cadre_agrandi() {
         pareils(&mut salle, &mut alice, &mut bob, "le retour");
         assert_eq!(boite(&bob, "m"), m);
     }
+}
+
+/// Un document d'avant le 🐞 548 : la note « n » et la photo « p » vivent sur le tableau, et dans le dossier « d ». Sur le tableau, « n »
+/// répond à « r » ; dans le dossier, « z » vise « n ».
+fn des_doubles_d_avant() -> Project {
+    let fleche = |id: &str, de: &str, vers: &str| {
+        let mut f = Annotation::arrow(id, 0.0, 0.0, 9.0, 9.0);
+        if let Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        } = &mut f
+        {
+            (*source_id, *target_id) = (Some(de.into()), Some(vers.into()));
+        }
+        f
+    };
+    let mut p = Project::new("d'avant");
+    p.boards.push(Board::new("dedans", "Archives"));
+    let photo = BoardImage::new("p", 0.0, 600.0, 10.0, 10.0);
+    p.boards[0].id = T.into();
+    p.boards[0].folders = vec![CanvasFolder::new("d", "Archives", "dedans")];
+    p.boards[0].images = vec![photo.clone()];
+    p.boards[0].annotations = vec![
+        Annotation::text("n", 900.0, 0.0, "celle du tableau"),
+        Annotation::text("r", 900.0, 300.0, "r"),
+        fleche("f", "n", "r"),
+    ];
+    p.boards[1].images = vec![photo];
+    p.boards[1].annotations = vec![
+        Annotation::text("n", 0.0, 0.0, "celle du dossier"),
+        Annotation::text("z", 0.0, 300.0, "z"),
+        fleche("g", "z", "n"),
+    ];
+    p
+}
+
+/// Ce que dit la note au bout de cette flèche : sa source, ou sa cible.
+fn au_bout(s: &Store, fleche: &str, source: bool) -> String {
+    let b = s.project.boards.iter().find(|b| b.id == "dedans");
+    let b = b.expect("le dossier");
+    let Some(Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    }) = b.annotation(fleche)
+    else {
+        panic!("la flèche « {fleche} »");
+    };
+    let bout = if source { source_id } else { target_id };
+    let note = b.annotation(bout.as_deref().expect("un bout"));
+    note.and_then(Annotation::own_text).expect("une note")
+}
+
+/// **Un double d'avant se range sans que son nom y soit deux fois** : celui qui arrive en prend un neuf, chaque flèche suit la note
+/// qu'elle touchait, et `Ctrl+Z` rend tout.
+#[test]
+fn double_548_celui_qui_arrive_prend_un_nom_neuf_et_ses_fleches_le_suivent() {
+    let mut s = Store::new("seul");
+    s.load_project(des_doubles_d_avant());
+    let avant = s.project.clone();
+    let range = s.ranger_dans_un_dossier(T, "d", &["n", "r", "p"]);
+    assert!(range.is_ok());
+    assert_eq!(
+        noms_du_dossier(&s),
+        ["f", "g", "n", "n-main", "p", "p-main", "r", "z"]
+    );
+    assert_eq!(au_bout(&s, "f", true), "celle du tableau");
+    assert_eq!(au_bout(&s, "g", false), "celle du dossier");
+    assert!(s.undo());
+    assert_eq!(s.project, avant);
+}
+
+/// Les noms de tout ce que porte le dossier.
+fn noms_du_dossier(s: &Store) -> Vec<&str> {
+    let b = s.project.boards.iter().find(|b| b.id == "dedans");
+    let b = b.expect("le dossier");
+    let notes = b.annotations.iter().map(Annotation::id);
+    let mut noms: Vec<&str> = notes
+        .chain(b.images.iter().map(|i| i.id.as_str()))
+        .collect();
+    noms.sort_unstable();
+    noms
+}
+
+/// **Deux appareils le rangent en même temps** : le même nom neuf des deux côtés, donc pas de troisième bloc.
+#[test]
+fn double_548_deux_appareils_trouvent_le_meme_nom_neuf() {
+    let (mut salle, mut alice, mut bob) = depart_de(des_doubles_d_avant());
+    for s in [&mut alice, &mut bob] {
+        assert!(s.ranger_dans_un_dossier(T, "d", &["n", "r", "p"]).is_ok());
+    }
+    finir(&mut salle, &mut alice, &mut bob);
+    for s in [&alice, &bob] {
+        assert_eq!(
+            noms_du_dossier(s),
+            ["f", "g", "n", "n-main", "p", "p-main", "r", "z"]
+        );
+        assert_eq!(au_bout(s, "f", true), "celle du tableau");
+        assert_eq!(au_bout(s, "g", false), "celle du dossier");
+        assert!(
+            s.project.boards[0].annotations.is_empty(),
+            "rien ne reste dehors"
+        );
+    }
+    assert_eq!(alice.project.boards, bob.project.boards);
 }

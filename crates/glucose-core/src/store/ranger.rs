@@ -29,7 +29,7 @@ use super::journal::{Edit, Slot};
 use super::Store;
 use crate::geometry::Rect;
 use crate::types::{Annotation, Board, BoardImage, CanvasFolder};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// **Ce qu'un rangement a fait**, pour le dire à qui l'a demandé.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -222,15 +222,20 @@ impl Store {
         let decalage = b
             .and_then(|b| boite_de(b, &partent))
             .map_or((0.0, 0.0), |g| (px - g.left, py - g.top));
+        let neufs = self.noms_deja_la(board, &dest, &partent);
         let mut edits = Vec::new();
         let mut fait = Rangement {
             ouvre: dest.clone(),
             ..Rangement::default()
         };
-        let bagage = match self.project.boards.iter_mut().find(|b| b.id == board) {
+        let mut bagage = match self.project.boards.iter_mut().find(|b| b.id == board) {
             Some(b) => partir(b, dossier, (&partent, &sorts), &mut edits, &mut fait),
             None => Bagage::default(),
         };
+        if !neufs.is_empty() {
+            bagage.renommer(&neufs);
+            partent.extend(neufs.into_values());
+        }
         fait.ranges = bagage.annotations.len() + bagage.images.len() + bagage.dossiers.len();
         if let Some(d) = self.project.boards.iter_mut().find(|b| b.id == dest) {
             arriver(d, bagage, &partent, decalage, &mut edits);
@@ -246,6 +251,33 @@ impl Store {
         self.selected_image_ids.retain(|i| !partent.contains(i));
         self.selected_folder_ids.retain(|i| !partent.contains(i));
         Ok(fait)
+    }
+
+    /// **Un nom neuf pour chacun de ceux qui partent et dont le dossier porte déjà le nom** (🐞 548). Un canevas partagé d'avant a pu
+    /// laisser un bloc en double, sur deux tableaux ; rangé là où vit l'autre, le même nom y serait deux fois.
+    ///
+    /// **Le nom dit d'où il vient** : deux appareils qui font ce geste en même temps trouvent le même, et n'en font pas un troisième.
+    fn noms_deja_la(
+        &self,
+        board: &str,
+        dest: &str,
+        partent: &HashSet<String>,
+    ) -> HashMap<String, String> {
+        let Some(d) = self.project.boards.iter().find(|b| b.id == dest) else {
+            return HashMap::new();
+        };
+        let noms = (d.annotations.iter().map(Annotation::id))
+            .chain(d.images.iter().map(|i| i.id.as_str()))
+            .chain(d.folders.iter().map(|f| f.id.as_str()));
+        noms.filter(|id| partent.contains(*id))
+            .map(|id| {
+                let mut neuf = format!("{id}-{board}");
+                while self.id_exists(&neuf) {
+                    neuf.push_str("-bis");
+                }
+                (id.to_string(), neuf)
+            })
+            .collect()
     }
 
     /// **RANGER-2 — range ces nœuds dans un dossier neuf, nommé `nom`**, en un seul geste. Le
@@ -292,6 +324,41 @@ struct Bagage {
     annotations: Vec<Annotation>,
     images: Vec<BoardImage>,
     dossiers: Vec<CanvasFolder>,
+}
+
+impl Bagage {
+    /// Ceux-là changent de nom, et ce qui les nomme dans le bagage les suit : les bouts des flèches, les membranes.
+    fn renommer(&mut self, neufs: &HashMap<String, String>) {
+        let suivre = |id: &mut Option<String>| {
+            if let Some(neuf) = id.as_ref().and_then(|i| neufs.get(i)) {
+                *id = Some(neuf.clone());
+            }
+        };
+        for a in &mut self.annotations {
+            if let Some(neuf) = neufs.get(a.id()) {
+                a.set_id(neuf.clone());
+            }
+            let mut m = a.membrane_id().map(str::to_string);
+            suivre(&mut m);
+            a.set_membrane_id(m);
+            if let Annotation::Arrow {
+                source_id,
+                target_id,
+                ..
+            } = a
+            {
+                suivre(source_id);
+                suivre(target_id);
+            }
+        }
+        for i in &mut self.images {
+            suivre(&mut i.membrane_id);
+            i.id = neufs.get(&i.id).unwrap_or(&i.id).clone();
+        }
+        for f in &mut self.dossiers {
+            f.id = neufs.get(&f.id).unwrap_or(&f.id).clone();
+        }
+    }
 }
 
 /// **Le départ**, appliqué à mesure et consigné : les flèches qui visent le dossier d'abord (leurs

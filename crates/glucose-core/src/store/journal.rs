@@ -127,6 +127,7 @@ mod en_mots;
 pub use effets::{Effet, Touche};
 mod fondre;
 pub mod fusion;
+mod fusion_ailleurs;
 pub mod fusion_projet;
 mod mains;
 pub mod par_propriete;
