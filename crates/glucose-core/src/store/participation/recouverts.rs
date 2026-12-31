@@ -1,0 +1,133 @@
+//! **Deux personnes récrivent le même texte sans se voir : aucune version ne quitte l'écran** (🐞 566).
+//!
+//! Le texte se remplace entier, et l'ordre de la salle décide. Écrit sans réseau à la minute 2, il partait au retour et recouvrait
+//! celui qu'un autre avait écrit à la minute 9. L'autre lisait une phrase, celui qui revenait ne lisait rien, et le texte le plus
+//! récent n'était plus que dans la Time Machine. Glucose fermé puis rouvert, la même scène gardait les deux ([`crate::store::revenir`]).
+//!
+//! **Celui dont le texte l'emporte pose l'autre à côté**, au moment où la salle numérote sa lettre : tout ce qu'elle a mis avant est
+//! là, rien de ce qui viendra ne change plus ce que sa lettre a recouvert. Il le lit dans ce qu'elle a réellement fait : les mots
+//! qu'elle a trouvés ne sont pas ceux qu'il avait sous les yeux en écrivant. Lui seul le voit ainsi : la version ne se pose qu'une
+//! fois, par une lettre ordinaire que toutes les versions de Glucose jouent.
+
+use super::mes_mots::{mots, sont_neufs};
+use super::Participation;
+use crate::store::images::ECART_D_UNE_COPIE;
+use crate::store::journal::partage::{EditionPartagee, GestePartage};
+use crate::store::journal::{Edit, Main, Slot};
+use crate::store::Store;
+use crate::types::Annotation;
+use std::collections::HashSet;
+
+/// Ce qui commence le nom d'une version posée à côté : chacun la reconnaît en la recevant, et le lit.
+pub(in crate::store) const A_COTE: &str = "cote";
+
+/// Un texte qu'une de mes lettres a recouvert : son tableau, le nœud tel que l'autre l'avait laissé, et la main de ma lettre.
+pub(super) struct Recouvert {
+    tableau: String,
+    note: Annotation,
+    main: Main,
+}
+
+/// Ce que cette édition trouve dans une note et ce qu'elle y laisse.
+fn note(e: &EditionPartagee) -> Option<(&str, &Annotation, Option<&Annotation>)> {
+    let EditionPartagee::Telle(Edit::Annotation { board, slot }) = e else {
+        return None;
+    };
+    Some((board, slot.before.as_deref()?, slot.after.as_deref()))
+}
+
+/// Ces mots-là sont-ils déjà dans ceux-ci, d'un seul tenant ? Une copie n'apporterait rien.
+fn contient(ecrits: &Option<String>, la: &Option<String>) -> bool {
+    match (ecrits, la) {
+        (Some(ecrits), Some(la)) => ecrits.contains(la.trim()),
+        _ => false,
+    }
+}
+
+/// **Ce que ma lettre a recouvert** : voulue, elle changeait les mots que je lisais ; faite, elle en a trouvé d'autres.
+fn recouverts(voulue: &GestePartage, faite: &GestePartage, main: &Main) -> Vec<Recouvert> {
+    let mut vues = HashSet::new();
+    let mut trouves = Vec::new();
+    for (tableau, lue, ecrite) in voulue.editions.iter().filter_map(note) {
+        let est_un_texte = matches!(lue, Annotation::Text { .. } | Annotation::Sticky { .. });
+        let Some(ecrite) = ecrite.filter(|_| est_un_texte && vues.insert(lue.id())) else {
+            continue;
+        };
+        let (lus, ecrits) = (mots(lue), mots(ecrite));
+        let trouvee = (faite.editions.iter().filter_map(note)).find(|n| n.1.id() == lue.id());
+        let Some((_, trouvee, _)) = trouvee.filter(|_| lus != ecrits) else {
+            continue;
+        };
+        let la = mots(trouvee);
+        if sont_neufs(&la, &lus) && !contient(&ecrits, &la) {
+            trouves.push(Recouvert {
+                tableau: tableau.to_string(),
+                note: trouvee.clone(),
+                main: main.clone(),
+            });
+        }
+    }
+    trouves
+}
+
+impl Participation {
+    /// La plus ancienne de mes lettres revient de la salle : ce qu'elle a recouvert, qu'on ne saura plus ensuite.
+    pub(super) fn ce_qu_elle_recouvre(&self, nom: &str) -> Vec<Recouvert> {
+        let mienne = self.en_attente.iter().find(|(id, ..)| id == nom);
+        match (mienne, self.realises.get(nom)) {
+            (Some((_, main, Some(voulue), _)), Some(faite)) => recouverts(voulue, faite, main),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Une version posée à côté arrive de la salle : ce qu'il reste à dire.
+    pub(super) fn retenir_les_versions(&mut self, geste: &GestePartage) {
+        let posee = |e: &EditionPartagee| match e {
+            EditionPartagee::Telle(Edit::Annotation { slot, .. }) if slot.before.is_none() => {
+                let id = slot.after.as_deref()?.id();
+                let reste = id.strip_prefix(A_COTE)?;
+                reste.starts_with('-').then(|| id.to_string())
+            }
+            _ => None,
+        };
+        self.versions_a_cote
+            .extend(geste.editions.iter().filter_map(posee));
+    }
+}
+
+impl Store {
+    /// **Les pose à côté**, chacune sous un nom neuf, à droite de la place qu'elle avait. `Ctrl+Z` retire la version posée, et ne
+    /// touche pas au texte qui garde la place.
+    pub(super) fn poser_les_recouverts(&mut self, recouverts: Vec<Recouvert>) {
+        for Recouvert {
+            tableau,
+            mut note,
+            main,
+        } in recouverts
+        {
+            let Some(rang) = self.board(&tableau).map(|b| b.annotations.len()) else {
+                continue;
+            };
+            let nom = self.generate_id(A_COTE);
+            note.set_id(nom.clone());
+            note.translate(note.bounds().width + ECART_D_UNE_COPIE, 0.0);
+            let pose = EditionPartagee::Telle(Edit::Annotation {
+                board: tableau,
+                slot: Slot::inserted(rang, note),
+            });
+            let editions = vec![pose];
+            let geste = GestePartage { editions };
+            self.faire_de_la_salle_de(main, &geste);
+            if let Some(p) = self.partage.as_mut() {
+                // Un pas à lui ; ce qu'il avait défait peut encore se refaire.
+                p.defaire.push(geste.inverse().into());
+                p.sommet = None;
+                p.versions_a_cote.push(nom);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "recouverts_tests.rs"]
+mod tests;

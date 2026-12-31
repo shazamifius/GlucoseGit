@@ -122,6 +122,7 @@ impl Store {
         let (mut rencontres, mut change) = (Vec::new(), false);
         let (mut doubles, mut perimes, mut de_trop) = (Vec::new(), Vec::new(), Vec::new());
         let (mut refaites, mut emportes, mut non_lus) = (Vec::new(), Vec::new(), Vec::new());
+        let mut recouverts = Vec::new();
         let mut retires = Transaction::default();
         let dernieres = p.suites.dernieres_des_autres(&p.arrivees, &p.en_attente);
         let combien = combien.min(p.arrivees.len());
@@ -141,6 +142,7 @@ impl Store {
             ));
             emportes.extend(p.emportes.revenu(&a.id));
             de_trop.extend(p.etalements.revenu(&a.id, p.realises.get(&a.id)));
+            recouverts.extend(p.ce_qu_elle_recouvre(&a.id));
             // Le mien, revenu, reconnu par son nom et non par sa place (🐞 83, fiche 337).
             match p.en_attente.iter().position(|(id, ..)| *id == a.id) {
                 Some(0) => doubles.extend(p.revenue_en_tete(project, &a)),
@@ -172,6 +174,7 @@ impl Store {
         self.rendre_l_ecart(&emportes);
         self.reposer_mes_mots(non_lus, &choisis);
         self.ranger_mes_doubles(doubles);
+        self.poser_les_recouverts(recouverts);
         self.retirer_mes_rangements(perimes);
         self.retirer_mes_etalements(de_trop);
         self.refaire_mes_suites(refaites);
@@ -298,6 +301,7 @@ impl Participation {
             // Rien de ce qui arrive ne touche un tableau d'ici (PARTAGE-3, 🐞 137), ni un rideau repris.
             let (vivant, repris) = self.morts.lire(&a.geste);
             self.retenir_qui_reprend(&repris, projet);
+            self.retenir_les_versions(&vivant);
             let geste = ce_qui_arrive(&vivant, projet, moi);
             self.rangements.croiser(&geste);
             self.etalements.croiser(&geste);

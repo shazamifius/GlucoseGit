@@ -1,6 +1,8 @@
 //! Ce que le canevas partagé dit des gestes que la salle a sautés (🐞 83, fiche 337).
 
-use super::croisements::{ce_qui_est_revenu, ce_qui_est_supprime, ce_qui_n_a_pas_tenu};
+use super::croisements::{
+    ce_qui_est_a_cote, ce_qui_est_revenu, ce_qui_est_supprime, ce_qui_n_a_pas_tenu,
+};
 use super::CanevasPartage;
 use crate::app::GlucoseApp;
 use crate::ui::toast::Toast;
@@ -105,10 +107,11 @@ impl GlucoseApp {
     /// remplacés : elle se tait.
     pub(crate) fn dire_les_croisements(&mut self, mut croises: Vec<Croisement>, defaits: usize) {
         let p = self.store.partage.as_mut();
-        let (revenues, mots, mut perdus) = p.map_or_else(Default::default, |p| {
+        let (revenues, mots, mut perdus, a_cote) = p.map_or_else(Default::default, |p| {
             let portes = std::mem::take(&mut p.portes_reposees);
             let mots = std::mem::take(&mut p.mots_reposes);
-            (portes, mots, std::mem::take(&mut p.onglets_perdus))
+            let perdus = std::mem::take(&mut p.onglets_perdus);
+            (portes, mots, perdus, std::mem::take(&mut p.versions_a_cote))
         });
         // Remis entre-temps : il n'a manqué à personne.
         perdus.retain(|o| self.store.board(&o.id).is_none());
@@ -124,7 +127,9 @@ impl GlucoseApp {
         let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits, &self.ui.clavier);
         let rideaux = self.dire_les_rideaux();
         let (range, bouton) = self.dire_les_rangements_retires().unzip();
+        let a_cote = ce_qui_est_a_cote(&a_cote, &self.store.project);
         let phrases: Vec<String> = (porte.into_iter().chain(mots).chain(supprime).chain(reste))
+            .chain(a_cote)
             .chain(range)
             .chain(rideaux)
             .collect();

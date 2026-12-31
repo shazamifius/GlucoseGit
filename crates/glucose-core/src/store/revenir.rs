@@ -20,6 +20,7 @@ use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Main, Slot};
 use super::participation::mes_mots::{mots, sont_neufs};
+use super::participation::recouverts::A_COTE;
 use super::Store;
 use crate::types::{Annotation, Board, BoardImage, Project};
 pub use ecarts::Touches;
@@ -313,7 +314,7 @@ impl Store {
                     if let Annotation::Membrane { curtains, .. } = &mut note {
                         curtains.clear();
                     }
-                    note.set_id(self.generate_id("ann"));
+                    note.set_id(self.generate_id(A_COTE));
                     note.translate(note.bounds().width + ECART_D_UNE_COPIE, 0.0);
                     b.annotations.push(note.clone());
                     Edit::Annotation {

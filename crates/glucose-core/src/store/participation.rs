@@ -46,6 +46,7 @@ use pile::Pas;
 pub(super) mod portes;
 pub use portes::PortesVues;
 mod rangements;
+pub(super) mod recouverts;
 mod refus;
 mod suites;
 
@@ -157,6 +158,8 @@ pub struct Participation {
     pub mots_reposes: Vec<(String, Main)>,
     /// Et les onglets supprimés avec des mots à moi que l'autre n'avait pas lus (🐞 412).
     pub onglets_perdus: Vec<OngletPerdu>,
+    /// Les versions d'un texte récrit des deux côtés, posées à côté par moi ou par un autre (🐞 566). À lire une fois.
+    pub versions_a_cote: Vec<String>,
     partis: partis::Partis,
     /// Et mon dernier `Ctrl+Z` qui n'a rien trouvé à défaire.
     pub pas_perdu: Option<PasPerdu>,

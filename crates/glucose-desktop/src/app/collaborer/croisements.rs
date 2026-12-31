@@ -56,6 +56,27 @@ pub(super) fn ce_qui_n_a_pas_tenu(
     ))
 }
 
+/// **Un texte récrit des deux côtés sans se voir** (🐞 566) : les deux sont à l'écran. Qui l'emporte et qui est à côté lisent la même
+/// phrase, et celui qui regardait aussi. Retirée depuis, la version ne se dit pas.
+pub(super) fn ce_qui_est_a_cote(posees: &[String], projet: &Project) -> Option<String> {
+    let la = |id: &&String| (projet.boards.iter()).any(|b| b.annotation(id).is_some());
+    let posees: Vec<&String> = posees.iter().filter(la).collect();
+    match posees[..] {
+        [] => None,
+        [une] => {
+            let noeud = le_noeud(&du_noeud(projet, une));
+            let posee = if noeud.starts_with("la ") { "posée" } else { "posé" };
+            Some(format!(
+                "Un même texte a été changé des deux côtés, sans se voir. Rien n'est perdu : {noeud} est {posee} à côté."
+            ))
+        }
+        _ => Some(format!(
+            "{} textes ont été changés des deux côtés, sans se voir. Rien n'est perdu : l'autre version de chacun est posée à côté.",
+            posees.len()
+        )),
+    }
+}
+
 /// **Ce qui est revenu avec les mots d'ici** (🐞 410) : qui l'avait supprimé sans les avoir lus.
 pub(super) fn ce_qui_est_revenu(reposes: &[(String, Main)], projet: &Project) -> Option<String> {
     let mut par_qui: Vec<(String, Vec<&str>)> = Vec::new();

@@ -134,3 +134,20 @@ fn onglet_412_supprime_il_se_nomme_et_dit_ou_sont_les_mots() {
          « Bob » a supprimé le dossier « plus loin », où tu écrivais. Tes mots sont dans la Time Machine (Ctrl+H)."
     );
 }
+
+/// **La version posée à côté se dit** (🐞 566), par ses propres mots ; retirée depuis, non.
+#[test]
+fn recouvert_566_la_version_a_cote_se_dit() {
+    let p = projet();
+    assert_eq!(ce_qui_est_a_cote(&[], &p), None);
+    assert_eq!(ce_qui_est_a_cote(&["partie".into()], &p), None);
+    assert_eq!(
+        ce_qui_est_a_cote(&["t".into(), "partie".into()], &p).as_deref(),
+        Some(
+            "Un même texte a été changé des deux côtés, sans se voir. Rien n'est perdu : le texte « Les courses de la semaine \
+             proc… » est posé à côté."
+        )
+    );
+    let deux = ce_qui_est_a_cote(&["t".into(), "a".into()], &p).expect("une phrase");
+    assert!(deux.starts_with("2 textes ont été changés"), "{deux}");
+}
