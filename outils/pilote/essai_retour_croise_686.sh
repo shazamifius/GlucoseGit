@@ -44,7 +44,7 @@ dedans() { python3 -I -c 'import json,sys; sys.exit(not json.load(open(sys.argv[
 dernier() { grep -q "/$1.glucose" "$D/b/state/glucose/brouillons/dernier-document.txt"; }
 # Ouvrir par la palette, redemandé tant qu'une fenêtre qui vient de naître n'a pas pris les touches.
 # Ce que la salle envoie est retenu jusque-là : le retour du second et l'ouverture du premier partent au même instant.
-ouvrir() { for _ in 1 2 3 4; do B touche Escape; B ctrl o; sleep 1; B taper "$1"; sleep 0.7; B capture "$D/ouvrir-$1.png" moitie; rm -f "$D/retenir"; B touche Return; sleep 1; dernier "$1" && return; done; }
+ouvrir() { for _ in 1 2 3 4; do B touche Escape; B ctrl o; sleep 1; B taper "$1"; sleep 0.7; B capture "$D/ouvrir-$1.png" moitie; B touche Return; rm -f "$D/retenir"; sleep 1; dernier "$1" && return; done; }
 # La demande du nom tarde sur une machine occupée : on la refait tant que le fichier n'est pas né.
 nommer() { for _ in 1 2 3; do B presse-ecrire "$1"; B ctrl s; sleep 2.5; B ctrl a; B ctrl v; sleep 0.5; B touche Return; sleep 2; [ -e "$1" ] && return; B touche Escape; sleep 0.5; done; }
 rejoindre A; nommer "$D/b/premier.glucose"; juge "$(attendre porte "$D/b/premier.glucose" bp premiere)" "B a rejoint le canevas de A"
