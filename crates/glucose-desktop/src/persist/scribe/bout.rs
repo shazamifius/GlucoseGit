@@ -13,6 +13,7 @@ use glucose_core::persist::histoire::{self, nature, ouvrir::Tranche, Chaine, Ges
 use std::io::{Seek, SeekFrom, Write};
 #[cfg(test)]
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 
 /// La place d'un disque qu'on a débranché : il prend encore les octets en mémoire, et refuse de les pousser.
 #[cfg(test)]
@@ -198,6 +199,7 @@ impl Plume {
     pub(super) fn tout_est_pousse(&mut self) {
         self.poids.pousse();
         self.attente.pousse(self.point());
+        self.poussee.store(self.fin, Ordering::Release);
     }
 
     /// **Une image se lit dans le document une fois poussée**, jamais avant : ratée, sa tranche n'existerait plus, et sa

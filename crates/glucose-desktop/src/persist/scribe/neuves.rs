@@ -184,7 +184,7 @@ impl Dues {
     /// Sur le disque avant les gestes qui les posent : une coupure de courant ne garde pas ceux-ci sans celles-là.
     pub(super) fn pousser(&mut self) {
         if let (true, Some(f)) = (std::mem::take(&mut self.a_pousser), &self.fichier) {
-            let _ = f.sync_data();
+            let _ = crate::persist::pousser::son_contenu(f);
         }
     }
 

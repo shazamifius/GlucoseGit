@@ -62,7 +62,7 @@ use glucose_core::persist::histoire::{ouvrir::Tranche, Chaine, Geste, Saisie};
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -150,6 +150,8 @@ pub struct Scribe {
     /// Un changement ne s'écrit pas, et ce n'est pas le disque ([`chute`]).
     tombe: Arc<AtomicBool>,
     numero: remplace::Numero,
+    /// Jusqu'où le fichier est sur le disque.
+    poussee: Arc<AtomicU64>,
 }
 
 impl Scribe {
@@ -176,6 +178,7 @@ impl Scribe {
         let (nom, tombe) = (Arc::clone(&plume.nom), Arc::clone(&plume.tombe));
         plume.noter_son_numero();
         let numero = Arc::clone(&plume.numero);
+        let poussee = Arc::clone(&plume.poussee);
         let (e, a, b) = (
             Arc::clone(&erreur),
             Arc::clone(&attente),
@@ -198,6 +201,7 @@ impl Scribe {
             nom,
             tombe,
             numero,
+            poussee,
         })
     }
 
@@ -266,11 +270,13 @@ impl Scribe {
         self.repondre(attente)
     }
 
-    /// Attend que toute l'histoire y soit ; une image trop grosse pour la place peut attendre encore.
-    pub fn textes_ecrits(&self) -> Result<(), String> {
+    /// Attend que toute l'histoire y soit ; une image peut attendre encore. Rend jusqu'où lire le fichier : au-delà, il s'en écrit
+    /// peut-être une ([`super::relecture`]).
+    pub fn textes_ecrits(&self) -> Result<u64, String> {
         let (r, attente) = channel();
         self.envoyer(Ordre::Textes(r));
-        self.repondre(attente)
+        self.repondre(attente)?;
+        Ok(self.poussee.load(Ordering::Acquire))
     }
 
     fn repondre<T>(&self, attente: Receiver<Result<T, String>>) -> Result<T, String> {
@@ -389,6 +395,7 @@ struct Plume {
     nom: Arc<remplace::Nom>,
     tombe: Arc<AtomicBool>,
     numero: remplace::Numero,
+    poussee: Arc<AtomicU64>,
 }
 
 /// **La preuve que ce qui a été confié au fichier est sur le disque.** Seul
@@ -468,6 +475,7 @@ impl Plume {
             nom: Arc::default(),
             tombe: Arc::default(),
             numero: Arc::default(),
+            poussee: Arc::default(),
         })
     }
 

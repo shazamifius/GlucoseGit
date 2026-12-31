@@ -8,6 +8,7 @@ use crate::agents::json::Json;
 use crate::agents::{protocole, Demande};
 use crate::app::GlucoseApp;
 use crate::commandes::Commande;
+use crate::persist::relecture::Relecture;
 use crate::ui::toast::{ARevenir, Toast};
 use glucose_core::persist::histoire;
 use glucose_core::store::agents::Refus;
@@ -17,7 +18,6 @@ use glucose_core::store::mettre_en_ordre::{
     RANGEMENT_DEFAIT, RANGEMENT_REMIS,
 };
 use glucose_core::types::Board;
-use std::path::Path;
 use std::sync::mpsc;
 
 const ESSAIS: u8 = 3;
@@ -96,7 +96,7 @@ impl GlucoseApp {
             let _ = std::thread::Builder::new()
                 .name("glucose-ranger".into())
                 .spawn(move || {
-                    let savoir = avec_les_sortis(&copie, savoir, chemin.as_deref());
+                    let savoir = avec_les_sortis(&copie, savoir, chemin.as_ref());
                     let _ = envoi.send(calculer(&copie, &savoir, &voulues));
                     if let Some(proxy) = &reveil {
                         let _ = proxy.send_event(());
@@ -135,11 +135,11 @@ impl GlucoseApp {
         let chemin = self.l_histoire_prete();
         let tableau_lu = self.store.board(tableau)?;
         let savoir = self.store.savoir_ranger(tableau);
-        let savoir = avec_les_sortis(tableau_lu, savoir, chemin.as_deref());
+        let savoir = avec_les_sortis(tableau_lu, savoir, chemin.as_ref());
         calculer(tableau_lu, &savoir, dans)
     }
 
-    fn l_histoire_prete(&mut self) -> Option<std::path::PathBuf> {
+    fn l_histoire_prete(&mut self) -> Option<Relecture> {
         self.disque.ecriture.as_mut()?.pret_a_relire()
     }
 
@@ -392,11 +392,11 @@ impl GlucoseApp {
 
 /// **Ce qu'une main a sorti d'un fil exprès**, lu dans l'histoire — et seulement si un nœud est hors de sa colonne : elle se
 /// relit en entier.
-fn avec_les_sortis(tableau: &Board, mut savoir: Savoir, histoire: Option<&Path>) -> Savoir {
+fn avec_les_sortis(tableau: &Board, mut savoir: Savoir, histoire: Option<&Relecture>) -> Savoir {
     let dehors = hors_de_leur_fil(tableau, &savoir);
-    let lue = histoire.filter(|_| !dehors.is_empty()).and_then(|chemin| {
-        let mut fichier = std::fs::File::open(chemin).ok()?;
-        let o = histoire::ouvrir(&mut std::io::BufReader::new(&fichier)).ok()?;
+    let lue = histoire.filter(|_| !dehors.is_empty()).and_then(|la| {
+        let o = histoire::ouvrir(&mut la.ouvrir().ok()?).ok()?;
+        let mut fichier = std::fs::File::open(&la.chemin).ok()?;
         Some(sortis(&o, &dehors, |rang| {
             crate::agents::executer::temps::relire(&mut fichier, o.gestes[rang])
         }))

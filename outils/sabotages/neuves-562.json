@@ -193,5 +193,20 @@
    "--",
    "neuves_562"
   ]
+ },
+ {
+  "nom": "562 — l'histoire se relit jusqu'au bout du fichier, la moitié d'une photo comprise",
+  "fichier": "crates/glucose-desktop/src/persist/relecture.rs",
+  "avant": "        let fin = self.fin.min(fichier.metadata()?.len());\n",
+  "apres": "        let fin = self.fin.max(fichier.metadata()?.len());\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
  }
 ]

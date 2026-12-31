@@ -211,3 +211,36 @@ fn neuves_562_entre_deux_photos_et_tue_entre_les_deux() {
     abri::oublier(&frappe);
     assert!(!dues.exists() && !abri::quelque_chose_attend(&frappe));
 }
+
+/// **La moitié d'une photo au bout du fichier n'est pas une fin abîmée** : l'histoire se relit pendant qu'elle s'écrit, sur le
+/// fil de l'écran comme sur celui d'un rangement.
+#[cfg(unix)]
+#[test]
+fn neuves_562_l_histoire_se_relit_pendant_qu_une_photo_s_ecrit() {
+    use std::io::Write;
+    let (mut app, _d, chemin) = nomme("neuves-562-relire");
+    noter(&mut app, "avant", "écrit avant");
+    app.consigner();
+    let ecrits = app.lire_l_histoire().expect("elle se lit").gestes.len();
+    let mut fichier = std::fs::OpenOptions::new()
+        .append(true)
+        .open(&chemin)
+        .unwrap();
+    fichier.write_all(&[7; 5000]).unwrap();
+    assert!(
+        relu(&chemin).fin_ignoree > 0,
+        "vu d'ailleurs, une fin déchirée"
+    );
+    for quoi in ["prolongée", "relue entière"] {
+        let o = app.lire_l_histoire().expect("elle se lit");
+        assert_eq!((o.fin_ignoree, o.gestes.len()), (0, ecrits), "{quoi}");
+        app.disque.ecriture.as_mut().unwrap().oublier_l_histoire();
+    }
+    let la = app.disque.ecriture.as_mut().unwrap().pret_a_relire();
+    let o = histoire::ouvrir(&mut la.unwrap().ouvrir().unwrap()).unwrap();
+    assert_eq!(
+        (o.fin_ignoree, o.gestes.len()),
+        (0, ecrits),
+        "sur un autre fil"
+    );
+}

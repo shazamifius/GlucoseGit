@@ -50,6 +50,7 @@ mod poussees;
 pub mod pousser;
 pub mod recents;
 pub mod recuperation;
+pub mod relecture;
 pub mod reparer;
 pub mod reprise;
 pub mod scribe;

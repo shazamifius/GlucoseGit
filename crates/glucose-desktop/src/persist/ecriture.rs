@@ -496,9 +496,7 @@ impl Ecriture {
     /// écriture qui ne fait qu'ajouter ne laisse jamais).
     pub fn histoire(&mut self) -> Option<Arc<Ouvert>> {
         self.liberer();
-        self.scribe.textes_ecrits().ok()?;
-        let fichier = std::fs::File::open(&self.chemin).ok()?;
-        let mut r = std::io::BufReader::new(fichier);
+        let mut r = self.a_relire()?.ouvrir().ok()?;
         let prolongee = self.histoire.take().and_then(|mut o| {
             histoire::prolonger(&mut r, Arc::make_mut(&mut o)).ok()?;
             (o.fin_ignoree == 0).then_some(o)
@@ -520,6 +518,11 @@ impl Ecriture {
     #[cfg(test)]
     pub fn retenir(&self) -> std::sync::mpsc::Sender<()> {
         self.scribe.retenir()
+    }
+
+    #[cfg(test)]
+    pub fn oublier_l_histoire(&mut self) {
+        self.histoire = None;
     }
 
     /// **Confie ce fichier au scribe**, sans rien poser : l'épreuve le fait attendre où elle veut.

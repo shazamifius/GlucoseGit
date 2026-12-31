@@ -16,6 +16,7 @@
 //! saisie continue, elle est confiée de nouveau, accrochée après eux.
 
 use super::Ecriture;
+use crate::persist::relecture::Relecture;
 use crate::persist::scribe::Ordre;
 use glucose_core::persist::histoire::Geste;
 use glucose_core::store::journal::{Ecrit, Etiquette, Main, Transaction};
@@ -106,10 +107,17 @@ impl Ecriture {
     }
 
     /// **Le fichier, prêt à être relu sur un autre fil** : tout ce qui est fait y est.
-    pub fn pret_a_relire(&mut self) -> Option<std::path::PathBuf> {
+    pub fn pret_a_relire(&mut self) -> Option<Relecture> {
         self.liberer();
-        self.scribe.textes_ecrits().ok()?;
-        Some(self.chemin.clone())
+        self.a_relire()
+    }
+
+    /// Le fichier, jusqu'où le scribe a écrit tout ce qu'on lui a confié.
+    pub(super) fn a_relire(&self) -> Option<Relecture> {
+        Some(Relecture {
+            fin: self.scribe.textes_ecrits().ok()?,
+            chemin: self.chemin.clone(),
+        })
     }
 
     /// Une rectification d'un geste encore retenu attend qu'il s'écrive. Rend `false` si le rang
