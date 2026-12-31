@@ -62,8 +62,8 @@
  {
   "nom": "SAUTEES-83 la perte se défait ici (le geste disparaît sous ses yeux)",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "                let g = sans_ceux_des_autres(etat_present_de(&g, projet), appareil);\n",
-  "apres": "                if projet.name != \"\\u{1}\" {\n                    continue;\n                }\n                let g = sans_ceux_des_autres(etat_present_de(&g, projet), appareil);\n",
+  "avant": "            let g = sans_ceux_des_autres(etat_present_de(&g, projet), appareil);\n",
+  "apres": "            if projet.name != \"\\u{1}\" {\n                continue;\n            }\n            let g = sans_ceux_des_autres(etat_present_de(&g, projet), appareil);\n",
   "cmd": [
    "cargo",
    "test",
@@ -75,10 +75,10 @@
   ]
  },
  {
-  "nom": "SAUTEES-83 la perte repart sous son vieux nom, sans fin",
+  "nom": "SAUTEES-83 la perte repart sous son vieux nom",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "if premiere && !pose_un_tableau(&part) {",
-  "apres": "if (premiere || true) && !pose_un_tableau(&part) {",
+  "avant": "            let id = self.renommer(&id);\n",
+  "apres": "            let _ = self.renommer(&id);\n",
   "cmd": [
    "cargo",
    "test",

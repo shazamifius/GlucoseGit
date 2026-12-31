@@ -1,6 +1,6 @@
 //! **La file des lettres en attente** : ce qui attend son numéro de la salle, et comment elle se rejoue.
 
-use super::Envoi;
+use super::{Envoi, Participation};
 use crate::store::journal::noms_morts::NomsMorts;
 use crate::store::journal::partage::{
     emporter_les_fleches_orphelines, EditionPartagee, GestePartage, Rencontre,
@@ -13,15 +13,34 @@ use std::collections::{HashMap, VecDeque};
 /// **L'état présent de ce que ce geste touche, en geste** (🐞 83, fiche 337) : ce qui, appliqué là
 /// où il n'a jamais été, y pose ce qu'on voit ici. Défait sur une copie, le geste rend ce qu'il
 /// avait changé ; l'inverse de ce défait part de là où le geste n'était pas, et arrive ici.
+///
+/// **Dans un tableau qui n'est plus là**, l'état présent ne dit rien : un autre l'a retiré, et peut le rendre. Ce que le geste y
+/// voulait reste tel quel (🐞 421).
 pub(super) fn etat_present_de(geste: &GestePartage, projet: &Project) -> GestePartage {
+    let sans_tableau = |e: &EditionPartagee| {
+        let ou = ou_elle_ecrit(e);
+        ou.is_some_and(|t| projet.boards.iter().all(|b| b.id != t))
+    };
+    let (absentes, ici): (Vec<_>, Vec<_>) = geste.editions.iter().cloned().partition(sans_tableau);
     let mut copie = projet.clone();
-    let defait = geste.inverse().appliquer_sans_balai(&mut copie).realisee;
-    defait.a_partager(&copie).inverse()
+    let ici = GestePartage { editions: ici };
+    let defait = ici.inverse().appliquer_sans_balai(&mut copie).realisee;
+    let mut present = defait.a_partager(&copie).inverse();
+    present.editions.extend(absentes);
+    present
+}
+
+/// Le tableau où cette édition écrit ; absent si elle pose ou retire un tableau, ou touche le document.
+pub(super) fn ou_elle_ecrit(e: &EditionPartagee) -> Option<&str> {
+    match e {
+        EditionPartagee::Telle(e) => e.board_id(),
+        EditionPartagee::Deplacement(d) => Some(&d.board),
+    }
 }
 
 /// **Les tableaux que cette lettre retirait de chez les autres**, et qui ne sont plus ici : l'état présent n'en dit rien, et sans
 /// elle ils les garderaient.
-pub(super) fn retraits_en_squelette(part: GestePartage, projet: &Project) -> Vec<EditionPartagee> {
+pub(super) fn retraits_en_squelette(part: &GestePartage, projet: &Project) -> Vec<EditionPartagee> {
     let absent = |id: &str| !projet.boards.iter().any(|b| b.id == id);
     let retire = |e: &EditionPartagee| match e {
         EditionPartagee::Telle(Edit::Board { slot }) => {
@@ -29,15 +48,11 @@ pub(super) fn retraits_en_squelette(part: GestePartage, projet: &Project) -> Vec
         }
         _ => false,
     };
-    part.editions.into_iter().filter(retire).collect()
-}
-
-/// Cette lettre pose un tableau.
-pub(super) fn pose_un_tableau(part: &GestePartage) -> bool {
-    part.editions.iter().any(|e| match e {
-        EditionPartagee::Telle(Edit::Board { slot }) => slot.before.is_none(),
-        _ => false,
-    })
+    part.editions
+        .iter()
+        .filter(|e| retire(e))
+        .cloned()
+        .collect()
 }
 
 /// Une lettre en attente : son nom, sa main, ce qui s'en défait et s'en refait ici (absent s'il n'a rien
@@ -86,6 +101,18 @@ pub(super) fn rebaser(
     // Au bout, quel qu'ait été le chemin : aucune flèche ne reste sur un bout qui n'est plus là.
     emporter_les_fleches_orphelines(projet, &mut tx);
     (tx, chez_moi, les_miens)
+}
+
+impl Participation {
+    /// **Une de mes lettres repart sous un autre nom** : tout ce qui l'attendait par le sien la suit. Rend le neuf.
+    pub(super) fn renommer(&mut self, vieux: &str) -> String {
+        let neuf = self.nouvel_id();
+        self.rangements.renommer(vieux, &neuf);
+        self.etalements.renommer(vieux, &neuf);
+        self.suites.renommer(vieux, &neuf);
+        self.emportes.renommer(vieux, &neuf);
+        neuf
+    }
 }
 
 impl Store {

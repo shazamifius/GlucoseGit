@@ -1,5 +1,6 @@
 //! **Deux appareils étalent la même minimisée** (🐞 383) : ce qu'elle portait va à sa place une fois, pas deux.
 
+use super::super::sautees::perdre;
 use super::super::tests::{depart, Salle};
 use crate::geometry::Rect;
 use crate::store::journal::{Edit, Slot};
@@ -203,4 +204,29 @@ fn etaler_383_plusieurs_minimisees() {
     finir(&mut salle, &mut tous);
     assert_eq!((boites(&tous[0]), trois(&tous[0])), voulu);
     assert_eq!(trois(&tous[1]), voulu.1);
+}
+
+/// **Perdue en route, ma lettre repart sous un autre nom** (🐞 421) : ce qu'un autre a étalé avant elle ne se pousse pas deux fois.
+#[test]
+fn etaler_421_une_suppression_perdue_n_etale_pas_deux_fois() {
+    let (mut salle, mut tous) = scene();
+    tous[1].remove_annotations(T, &["m"]);
+    let voulu = boites(&tous[1]);
+    perdre(&mut salle, &mut tous[1]);
+    tous[0].remove_annotations(T, &["m"]);
+    salle.poster(&mut tous[0]);
+    finir(&mut salle, &mut tous);
+    assert_eq!(boites(&tous[0]), voulu);
+}
+
+#[test]
+fn etaler_421_un_etirement_perdu_n_etale_pas_deux_fois() {
+    let (mut salle, mut tous) = scene();
+    etirer(&mut tous[1]);
+    let voulu = boites(&tous[1]);
+    perdre(&mut salle, &mut tous[1]);
+    etirer(&mut tous[0]);
+    salle.poster(&mut tous[0]);
+    finir(&mut salle, &mut tous);
+    assert_eq!(boites(&tous[0]), voulu);
 }

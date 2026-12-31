@@ -57,7 +57,7 @@ use super::journal::{Ecrit, Etiquette, Main, Transaction};
 use super::Store;
 use crate::hash::{hex_of, sha256};
 use crate::types::Project;
-use file::{etat_present_de, pose_un_tableau, rebaser, retraits_en_squelette, EnAttente};
+use file::{etat_present_de, rebaser, retraits_en_squelette, EnAttente};
 use rangements::Rangements;
 pub use rangements::Retire;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -143,9 +143,6 @@ pub struct Participation {
     pub sans_la_regle: bool,
     /// Relié à la salle, et pas seulement participant ([`Store::relier_a_la_salle`]).
     pub(super) relie: bool,
-    /// Mes lettres que la salle a sautées, renvoyées une fois sous leur nom (🐞 83) : sautée encore,
-    /// l'état d'ici repart sous un nom neuf.
-    renvoyees: HashSet<String>,
     /// Ce qu'il reste à dire : mes lettres sautées qui repartent, puis celles que rien ne refait
     /// (la base).
     sautees_a_dire: (usize, usize),
@@ -266,9 +263,8 @@ impl Participation {
     /// **Mon geste revient, mais pas en tête** (🐞 83, fiche 337) : les `i` lettres d'avant, la
     /// salle ne les a jamais reçues — elle numérote dans l'ordre où elles arrivent, et une
     /// connexion les porte dans l'ordre où elles partent. Elles ne reviendront plus d'elles-mêmes :
-    /// les attendre en tête verrouillait la file jusqu'à la fermeture. Chacune repart une fois,
-    /// sous son nom, derrière ce qui est déjà parti (la salle ne dédoublonne pas, et n'en a aucune) ;
-    /// sautée encore, l'état d'ici repart, sous un nom neuf : rien ne se perd, ni ici ni ailleurs.
+    /// les attendre en tête verrouillait la file jusqu'à la fermeture. Chacune repart derrière ce qui
+    /// est déjà parti (la salle ne dédoublonne pas, et n'en a aucune), et dit l'état d'ici : rien ne se perd, ni ici ni ailleurs.
     /// Le canevas d'ici rejoue alors l'ordre que la salle
     /// donnera à tous : le mien revenu, la suite déjà partie, puis les renvoyées. Rend ce qui a
     /// été appliqué ; les rencontres de ce rejeu sont entre mes propres gestes : elles se taisent.
@@ -285,32 +281,21 @@ impl Participation {
         if let Some((.., part)) = &revenue {
             self.morts.apprendre(part);
         }
-        if let Some((id, ..)) = &revenue {
-            self.renvoyees.remove(id);
-        }
         for (id, main, geste, part) in sautees {
             let Some(g) = geste else {
                 // Une reprise perdue laisse le rideau ouvert (`reprendre`) ; la base, rien d'ici ne la refait.
                 self.sautees_a_dire.1 += usize::from(part.editions.is_empty());
                 continue;
             };
-            // Sautée une fois : elle repart sous son nom. Sautée encore, sans refus (un refus
-            // fait de ce Glucose un lecteur : `la_salle_refuse_d_ecrire`), c'est une panne :
-            // l'état d'ici reste, et repart comme un geste neuf, sous un nom neuf.
-            //
-            // Un tableau qu'elle pose repart ainsi dès la première fois : ce qu'on y a mis depuis est dans une lettre que
-            // la salle numérote avant lui, et n'y trouverait pas sa place.
-            let premiere = self.renvoyees.insert(id.clone());
-            let (id, g, part) = if premiere && !pose_un_tableau(&part) {
-                (id, g, part)
-            } else {
-                self.renvoyees.remove(&id);
-                let g = sans_ceux_des_autres(etat_present_de(&g, projet), appareil);
-                let ici = tableaux_d_ici(projet, None);
-                let mut neuve = pour_la_salle(&g, &ici, moi);
-                neuve.editions.extend(retraits_en_squelette(part, projet));
-                (self.nouvel_id(), pour_la_file(&g, &ici, moi), neuve)
-            };
+            // Elle passe désormais après mes gestes suivants : telle qu'écrite, elle déferait ce qu'ils ont changé depuis, un
+            // `Ctrl+Z` compris (🐞 421). Elle dit donc l'état d'ici. Un refus n'arrive pas là : `la_salle_refuse_d_ecrire`.
+            let g = sans_ceux_des_autres(etat_present_de(&g, projet), appareil);
+            let ici = tableaux_d_ici(projet, None);
+            let mut neuve = pour_la_salle(&g, &ici, moi);
+            (neuve.editions).extend(retraits_en_squelette(&part, projet));
+            // Sous un nom neuf : une longue lettre voyage en morceaux, et ceux de l'ancienne ont pu arriver.
+            let id = self.renommer(&id);
+            let (g, part) = (pour_la_file(&g, &ici, moi), neuve);
             self.sortants.push(Sortant {
                 id: id.clone(),
                 main: main.clone(),

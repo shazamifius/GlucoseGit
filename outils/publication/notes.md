@@ -28,6 +28,7 @@
 **À plusieurs**
 
 * **Votre dernier geste part avant la fermeture** : Glucose laisse deux secondes au plus au canevas partagé pour le recevoir.
+* **Une coupure du réseau ne fait plus revenir un ancien geste.** Un geste perdu en route repartait tel qu'il était : supprimer un bloc, faire `Ctrl+Z`, et il disparaissait quand même, chez tous. Un bloc écrit dans un onglet qu'un autre supprimait puis rendait pouvait aussi se perdre.
 * **Partager un second canevas n'efface plus le premier partage** : Glucose refuse, et le dit.
 
 **Les gestes**

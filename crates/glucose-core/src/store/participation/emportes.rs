@@ -414,6 +414,18 @@ impl Emportes {
         }
     }
 
+    /// Ma lettre repart sous un autre nom.
+    pub(super) fn renommer(&mut self, vieux: &str, neuf: &str) {
+        for e in &mut self.0 {
+            if e.retire == vieux {
+                e.retire = neuf.to_string();
+            }
+            if e.repose.as_deref() == Some(vieux) {
+                e.repose = Some(neuf.to_string());
+            }
+        }
+    }
+
     /// Cette lettre à moi revient numérotée : ce qu'elle reposait n'a plus rien à attendre après elle.
     pub(super) fn revenu(&mut self, lettre: &str) -> Vec<Emporte> {
         let la = |e: &mut Emporte| e.repose.as_deref() == Some(lettre);

@@ -8,7 +8,8 @@
 //! décale les rangs : un changement **sur place** d'une autre case, une translation qui ne la
 //! déplace pas. Elles commutent — l'ordre entre elles ne change pas le document. Une insertion,
 //! un retrait, un tout (l'ordre des tableaux, les zones…) arrêtent tout : les rangs ont pu bouger,
-//! la case d'après n'est peut-être plus celle d'avant (JRN-2).
+//! la case d'après n'est peut-être plus celle d'avant (JRN-2). **Rien de ce que porte un tableau
+//! ne passe par-dessus lui** : changé sur place, il remet ses nœuds tels qu'il les a (🐞 421).
 //!
 //! **Dans la pile seulement** (`additionner`), deux translations du même ensemble s'additionnent :
 //! le fichier le refuse — `(x + a) + b` n'est pas toujours `x + (a + b)`, et il doit rejouer l'écran
@@ -33,7 +34,7 @@ enum Liste {
     Preset,
 }
 
-/// Une case : sa liste, son tableau (vide pour une liste du projet), son rang.
+/// Une case : sa liste, son tableau (vide pour une liste du projet), son rang. Un tableau : son nom, sans rang.
 type Case = (Liste, String, usize);
 
 impl<T> Slot<T> {
@@ -70,7 +71,10 @@ impl Edit {
                 slot.index,
                 slot.sur_place(),
             ),
-            E::Board { slot } => (Liste::Board, "", slot.index, slot.sur_place()),
+            E::Board { slot } => {
+                let nom = slot.after.as_ref().map_or("", |b| b.id.as_str());
+                (Liste::Board, nom, 0, slot.sur_place())
+            }
             E::Domain { slot } => (Liste::Domain, "", slot.index, slot.sur_place()),
             E::Preset { slot } => (Liste::Preset, "", slot.index, slot.sur_place()),
             _ => return None,
@@ -101,6 +105,7 @@ impl Edit {
                     annotations.contains(&rang) || bouts.iter().any(|t| t.0 == rang)
                 }
                 Liste::Folder => folders.contains(&rang),
+                Liste::Board => true,
                 _ => false,
             }
     }
@@ -164,6 +169,9 @@ impl Transaction {
                 continue;
             };
             translations.retain(|&r| sortie[r].as_ref().is_some_and(|t| !t.deplace(&case)));
+            if case.0 == Liste::Board {
+                cases.retain(|(liste, board, _), _| *liste == Liste::Board || *board != case.1);
+            }
             let Some(rang) = cases.get(&case).copied() else {
                 cases.insert(case, sortie.len());
                 sortie.push(Some(edit));

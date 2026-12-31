@@ -185,6 +185,13 @@ impl Etalements {
         }
     }
 
+    /// Ma lettre repart sous un autre nom.
+    pub(super) fn renommer(&mut self, vieux: &str, neuf: &str) {
+        for r in self.0.iter_mut().filter(|r| r.lettre == vieux) {
+            r.lettre = neuf.to_string();
+        }
+    }
+
     /// Cette lettre à moi revient numérotée ; `pose` : ce qu'elle a vraiment fait ici. Rend ce qu'elle a étalé de trop.
     pub(super) fn revenu(&mut self, lettre: &str, pose: Option<&GestePartage>) -> Option<DeTrop> {
         let k = self.0.iter().position(|r| r.lettre == lettre)?;

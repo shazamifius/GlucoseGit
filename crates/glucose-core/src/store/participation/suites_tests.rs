@@ -1,6 +1,7 @@
 //! **Deux appareils rangent le même storyboard** (🐞 384) : aucune case ne se perd ni ne se double, chacune a sa place à elle, et ce qu'on y
 //! a écrit y reste.
 
+use super::super::sautees::perdre;
 use super::super::tests::{depart, Salle};
 use crate::hasard::Hasard;
 use crate::store::journal::partage::EditionPartagee;
@@ -362,4 +363,22 @@ fn storyboard_384_personne_ne_repare() {
         de_travers.iter().all(|n| *n > 0),
         "{de_travers:?} : personne ne devait réparer"
     );
+}
+
+/// **Perdue en route, ma lettre repart sous un autre nom** (🐞 421) : croisée, elle se refait encore sur la suite qu'un autre a laissée.
+#[test]
+fn storyboard_421_un_glisser_perdu_se_refait_sur_la_suite_de_l_autre() {
+    let (mut salle, mut tous, sb) = scene(2);
+    let mut voulu = noms(&tous[0], &sb);
+    glisser(&mut tous[1], &sb, (5, 0));
+    perdre(&mut salle, &mut tous[1]);
+    glisser(&mut tous[0], &sb, (0, 5));
+    salle.poster(&mut tous[0]);
+    finir(&mut salle, &mut tous);
+    droit(&tous[0], &sb, "perdu puis croisé");
+    let (c, prise) = (voulu.remove(0), voulu[4].clone());
+    voulu.insert(5, c);
+    voulu.retain(|c| *c != prise);
+    voulu.insert(0, prise);
+    assert_eq!(noms(&tous[0], &sb), voulu);
 }

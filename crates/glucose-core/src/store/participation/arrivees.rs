@@ -1,7 +1,7 @@
 //! **Ce qui arrive de la salle s'applique**, dans son ordre, et ce qu'on en retient.
 
 use super::emportes::UnInstant;
-use super::file::rebaser;
+use super::file::{ou_elle_ecrit, rebaser};
 use super::{doubles, portes, Arrivee, Croisement, Participation};
 use crate::store::interdit::DeQui;
 use crate::store::journal::partage::{EditionPartagee, GestePartage, Rencontre};
@@ -41,7 +41,6 @@ impl Participation {
         self.en_attente.pop_front();
         self.morts.apprendre(&a.geste);
         self.realises.remove(&a.id);
-        self.renvoyees.remove(&a.id);
         // À cet instant précis : ce que la salle a mis après lui n'est pas de son fait.
         doubles::fait_vivre_deux_fois(projet, &a.geste)
     }
@@ -237,8 +236,7 @@ impl Participation {
             EditionPartagee::Telle(Edit::Board { slot }) => {
                 slot.after.as_ref().map(|b| b.id.clone())
             }
-            EditionPartagee::Telle(e) => e.board_id().map(str::to_string),
-            EditionPartagee::Deplacement(d) => Some(d.board.clone()),
+            e => ou_elle_ecrit(e).map(str::to_string),
         };
         gestes
             .flat_map(|g| &g.editions)

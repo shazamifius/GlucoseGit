@@ -209,15 +209,15 @@ fn rideau_137_ce_qui_arrive_ne_touche_pas_un_tableau_d_ici() {
     assert!(tableau(&alice, &t), "son rideau est resté");
 }
 
-/// **Un rideau parti avant la règle se rapatrie au retour** (REVENIR) : son tableau prend un nom
-/// neuf, que la salle ne connaît pas ; l'ancien est retiré de chez Bob ; rien n'est perdu ici, et
-/// ce que Bob avait fait dans sa copie n'entre pas chez Alice.
-#[test]
-fn rideau_137_un_rideau_parti_se_rapatrie_au_retour() {
+/// La salle d'avant la règle a le tableau d'un rideau d'Alice, où Bob a écrit ; elle vient d'y revenir, et rien n'est encore parti.
+pub(super) fn un_rideau_rapatrie() -> (Salle, Store, Store, String) {
     let mut p = Project::new("partagé");
     p.boards[0]
         .annotations
         .push(Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0));
+    p.boards[0]
+        .images
+        .push(crate::types::BoardImage::new("a", 900.0, 0.0, 10.0, 10.0));
     let mut alice = Store::new("x");
     alice.load_project(p);
     alice.proprietaire = Some("Alice".into());
@@ -278,6 +278,15 @@ fn rideau_137_un_rideau_parti_se_rapatrie_au_retour() {
         .revenir_dans_la_salle(garde, retenu, "a7", true)
         .unwrap();
     assert_eq!(revenu.rapatries, 1);
+    (salle, alice, bob, t)
+}
+
+/// **Un rideau parti avant la règle se rapatrie au retour** (REVENIR) : son tableau prend un nom
+/// neuf, que la salle ne connaît pas ; l'ancien est retiré de chez Bob ; rien n'est perdu ici, et
+/// ce que Bob avait fait dans sa copie n'entre pas chez Alice.
+#[test]
+fn rideau_137_un_rideau_parti_se_rapatrie_au_retour() {
+    let (mut salle, mut alice, mut bob, t) = un_rideau_rapatrie();
     let neuf = alice.rideaux_de("m")[0].board_id.clone().unwrap();
     assert_ne!(neuf, t, "un nom neuf");
     assert!(!tableau(&alice, &t));

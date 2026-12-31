@@ -167,6 +167,13 @@ impl Rangements {
         }
     }
 
+    /// Ma lettre repart sous un autre nom.
+    pub(super) fn renommer(&mut self, vieux: &str, neuf: &str) {
+        for r in self.en_route.iter_mut().filter(|r| r.lettre == vieux) {
+            r.lettre = neuf.to_string();
+        }
+    }
+
     /// Cette lettre à moi revient numérotée. Était-ce un rangement, et l'a-t-on croisé ? Rend tout ce qui se retire, le dernier
     /// d'abord. `file` : mes lettres en attente, elle comprise ; `poses` : ce que chacune a vraiment fait ici.
     pub(super) fn revenu(

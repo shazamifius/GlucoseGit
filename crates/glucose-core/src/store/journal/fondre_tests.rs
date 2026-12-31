@@ -332,15 +332,15 @@ fn test_fondre_145_chaque_liste_se_rejoint_par_dessus_une_autre_case() {
         (planches(5), planches(6)),
     );
     assert_eq!(n, 2, "storyboard");
-    let tableau = |nom: &str| {
+    let tableau = |id: &str, nom: &str| {
         let mut t = Project::new("p").boards[0].clone();
-        t.name = nom.into();
+        (t.id, t.name) = (id.into(), nom.into());
         t
     };
     let n = en_sandwich(
         |slot| Edit::Board { slot },
-        ["a", "b", "c"].map(tableau),
-        (tableau("x"), tableau("y")),
+        ["a", "b", "c"].map(|nom| tableau("main", nom)),
+        (tableau("autre", "x"), tableau("autre", "y")),
     );
     assert_eq!(n, 2, "tableau");
     let domaine = |nom: &str| Domain {
@@ -453,4 +453,53 @@ fn mk_sticky(id: &str, text: &str) -> Annotation {
         mirror_of: None,
         temporal_anchor: None,
     }
+}
+
+/// **Un tableau changé porte tout ce qu'il contient** : rien de ce qu'on change dedans ne passe par-dessus (🐞 421, graine 7117 du
+/// singe long). Fondu quand même, le rejouer remettait le bloc où il était avant le premier changement.
+#[test]
+fn bug_421_ce_qui_change_dans_un_tableau_ne_passe_pas_par_dessus_lui() {
+    let tableau = |x: f64, nom: &str| {
+        let mut b = crate::types::Board::new("main", nom);
+        b.images = vec![image("i", x)];
+        b
+    };
+    let renomme = |x: f64, avant: &str, apres: &str| Edit::Board {
+        slot: Slot::changed(0, tableau(x, avant), tableau(x, apres)),
+    };
+    let mut depart = crate::types::Project::new("fondre");
+    depart.boards = vec![tableau(0.0, "Un")];
+    let rejouer = |edits: Vec<Edit>| {
+        let mut projet = depart.clone();
+        assert!(Transaction { edits }.apply(&mut projet));
+        projet.boards
+    };
+    let entre = vec![
+        change(0, 0.0, 5.0),
+        renomme(5.0, "Un", "Deux"),
+        change(0, 5.0, 9.0),
+    ];
+    assert_eq!(
+        rejouer(entre.clone()),
+        rejouer(fondre(entre)),
+        "le bloc autour du tableau"
+    );
+    let glisse = |x: f64| Edit::Translation {
+        board: "main".into(),
+        delta: (x, 0.0),
+        images: vec![0],
+        annotations: vec![],
+        folders: vec![],
+        bouts: vec![],
+    };
+    let entre = vec![glisse(3.0), renomme(3.0, "Un", "Deux"), glisse(4.0)];
+    let mut pile = Transaction {
+        edits: entre.clone(),
+    };
+    pile.fondre_les_pas();
+    assert_eq!(
+        rejouer(entre),
+        rejouer(pile.edits),
+        "le glisser autour du tableau"
+    );
 }

@@ -3,6 +3,7 @@
 use crate::hasard::Hasard;
 use crate::store::participation::rideau_retour::deux_tours;
 use crate::store::participation::rideau_singe::remonter;
+use crate::store::participation::sautees::perdre;
 use crate::store::participation::tests::{depart, Salle};
 use crate::store::Store;
 use crate::types::{Annotation, CanvasFolder, Grille, Texte};
@@ -375,3 +376,54 @@ fn emporte_17_au_hasard_supprimer_puis_se_reprendre_ne_change_rien() {
 
 #[path = "emportes_au_passe_tests.rs"]
 mod au_passe;
+
+/// **Perdues en route, ma suppression ou ma reprise repartent sous un autre nom** (🐞 421) : ce qu'elle a emporté revient encore.
+#[test]
+fn emporte_421_perdue_en_route_la_reprise_rend_ce_que_l_autre_ecrivait() {
+    for reprise_perdue in [false, true] {
+        let (mut salle, mut alice, mut bob, b) = avec_un_onglet();
+        assert!(bob.try_remove_board(&b).is_ok());
+        if reprise_perdue {
+            salle.poster(&mut bob);
+        } else {
+            perdre(&mut salle, &mut bob);
+        }
+        poser(&mut alice, &b, "neuf", "neuf");
+        recrire(&mut alice, &b, "un", "un, récrit");
+        salle.poster(&mut alice);
+        if reprise_perdue {
+            se_reprendre(&mut bob);
+            perdre(&mut salle, &mut bob);
+        } else {
+            salle.poster(&mut bob);
+            assert!(bob.undo() && bob.undo(), "le petit geste, puis l'onglet");
+        }
+        deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+        for (qui, s) in [("Alice", &alice), ("Bob", &bob)] {
+            assert_eq!(dits(s, "neuf"), ["neuf"], "{qui}, {reprise_perdue}");
+            assert_eq!(dits(s, "un"), ["un, récrit"], "{qui}, {reprise_perdue}");
+        }
+    }
+}
+
+/// **Ma reprise perdue puis arrivée, c'est fini** : ce que nous changeons ensuite va au dernier qui l'a dit, comme partout.
+#[test]
+fn emporte_421_une_reprise_perdue_puis_arrivee_n_attend_plus_rien() {
+    let (mut salle, mut alice, mut bob, b) = avec_un_onglet();
+    assert!(bob.try_remove_board(&b).is_ok());
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    se_reprendre(&mut bob);
+    perdre(&mut salle, &mut bob);
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    recrire(&mut alice, &b, "un", "d'Alice");
+    salle.poster(&mut alice);
+    recrire(&mut bob, &b, "un", "de Bob");
+    deux_tours(&mut salle, &mut [&mut alice, &mut bob]);
+    for (qui, s) in [("Alice", &alice), ("Bob", &bob)] {
+        assert_eq!(dits(s, "un"), ["de Bob"], "{qui}");
+    }
+    assert!(bob
+        .partage
+        .as_ref()
+        .is_some_and(|p| p.emportes.0.is_empty()));
+}

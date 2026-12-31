@@ -1,5 +1,6 @@
 //! **Un rangement ne vaut que pour ce qu'il a lu** (🐞 380) : croisé par un autre déplacement, il se retire tout entier.
 
+use super::super::sautees::perdre;
 use super::super::tests::{depart, Salle};
 use crate::geometry::Rect;
 use crate::store::journal::{Main, Placeur};
@@ -405,4 +406,18 @@ fn ranger_380_deux_eventails_ou_deux_tris_de_membranes_n_en_font_qu_un() {
     le_premier_reste(Placeur::Trier, (salle, tous), cadres, |s, alice| {
         s.ranger_les_membranes(T, &ids, if alice { 40.0 } else { 80.0 }, 3);
     });
+}
+
+/// **Perdu en route, un rangement repart sous un autre nom** (🐞 421) : croisé par celui d'un autre, il se retire encore.
+#[test]
+fn ranger_421_un_rangement_perdu_puis_croise_se_retire() {
+    let (mut salle, mut tous) = scene(2);
+    ranger(&mut tous[1], 12_000.0);
+    perdre(&mut salle, &mut tous[1]);
+    ranger(&mut tous[0], 9000.0);
+    let voulu = boites(&tous[0]);
+    salle.poster(&mut tous[0]);
+    finir(&mut salle, &mut tous);
+    assert_eq!(boites(&tous[0]), voulu, "celui d'Alice, et lui seul");
+    assert_eq!((dit(&tous[0]), dit(&tous[1])), ((0, false), (3, true)));
 }

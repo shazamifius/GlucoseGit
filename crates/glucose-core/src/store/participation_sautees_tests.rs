@@ -1,6 +1,6 @@
 //! 🐞 83 (fiche 337) : **une lettre que la salle saute ne verrouille plus la file**. La salle
 //! simulée ne reçoit pas une lettre du milieu : les retours qui suivent se reconnaissent par leur
-//! nom, la sautée repart une fois, et arrive chez l'autre ; sautée encore, elle est perdue et se dit.
+//! nom, la sautée repart en disant l'état d'ici, autant de fois qu'il faut, et arrive chez l'autre.
 
 use super::retour_tests::ecart::refuser;
 use super::tests::{depart, Salle};
@@ -15,6 +15,17 @@ fn x_de(s: &Store, id: &str) -> Option<f64> {
 
 fn attente(s: &Store) -> usize {
     s.partage.as_ref().map_or(0, Participation::en_attente)
+}
+
+/// **Ce que `qui` vient de faire se perd en route**, un petit geste à lui passe, et la lettre repart sous un nom neuf : elle est
+/// prête, pas encore partie. Ce que la salle numérote d'ici là passe avant elle.
+pub(super) fn perdre(salle: &mut Salle, qui: &mut Store) {
+    qui.partager_les_gestes();
+    assert_eq!(qui.prendre_les_sortants().len(), 1, "perdue");
+    qui.update_image(T, "a", |i| i.x += 1.0);
+    salle.poster(qui);
+    salle.livrer(qui);
+    assert_eq!(qui.prendre_les_sautees(), (1, 0), "elle repart");
 }
 
 /// Alice fait trois gestes sur trois photos ; la salle ne reçoit pas celui du milieu.
@@ -60,7 +71,7 @@ fn bug_83_une_lettre_sautee_repart_et_la_file_se_vide() {
 }
 
 /// **Sautée deux fois sans refus, c'est une panne : rien ne se perd**.
-/// Le geste reste ici, et l'état d'ici repart sous un nom neuf : il arrive chez Bob.
+/// Le geste reste ici, et repart encore, chaque fois sous un nom neuf : il arrive chez Bob.
 #[test]
 fn bug_83_une_lettre_sautee_deux_fois_reste_ici_et_arrive_ailleurs() {
     let (salle, mut alice, mut bob) = trois_gestes_dont_un_saute();
@@ -80,8 +91,8 @@ fn bug_83_une_lettre_sautee_deux_fois_reste_ici_et_arrive_ailleurs() {
     let noms: Vec<&str> = neufs.iter().map(|s| s.id.as_str()).collect();
     assert_eq!(
         noms,
-        ["a7-6"],
-        "sous un nom neuf, pas celui de la sautée (a7-3)"
+        ["a7-7"],
+        "sous un nom neuf, ni a7-3 ni celui de la première fois"
     );
     for s in neufs {
         let n = salle.lettres.len() as u64 + 1;
@@ -117,9 +128,8 @@ fn bug_83_un_refus_de_la_salle_defait_ici() {
 }
 
 /// **La renvoyée passe après ce qui est déjà parti, chez tous** : la sautée et un geste plus
-/// récent touchent la même photo. La salle aura la renvoyée en dernier ; le canevas d'ici rejoue
-/// cet ordre-là, pour finir comme celui de Bob — la limite dite (fiche 337) : une fois, la valeur
-/// plus ancienne revient, partout pareil.
+/// récent touchent la même photo. La salle aura la renvoyée en dernier : elle dit l'état d'ici, et la valeur plus ancienne ne
+/// revient pas (c'était la limite de la fiche 337, 🐞 421).
 #[test]
 fn bug_83_la_renvoyee_passe_apres_chez_tous() {
     let (mut salle, mut alice, mut bob) = depart();
@@ -139,8 +149,8 @@ fn bug_83_la_renvoyee_passe_apres_chez_tous() {
     salle.livrer(&mut bob);
     assert_eq!(
         x_de(&bob, "b"),
-        Some(10.0),
-        "la salle a la renvoyée en dernier"
+        Some(30.0),
+        "la renvoyée dit ce qu'on voit ici"
     );
     assert_eq!(
         alice.project.boards, bob.project.boards,
@@ -265,4 +275,92 @@ fn bug_311_un_onglet_retire_depuis_ne_revient_pas() {
     assert_eq!(dans_l_onglet(&alice, &onglet), None, "ici");
     assert_eq!(dans_l_onglet(&bob, &onglet), None, "chez Bob");
     assert_eq!(alice.project.boards, bob.project.boards);
+}
+
+/// **Le tableau n'est plus là quand la lettre se récrit** : perdue deux fois, elle disait un bloc dans un onglet qu'un autre venait
+/// de supprimer. L'état d'ici n'en disait plus rien : elle repartait vide, et l'onglet rendu revenait sans le bloc, partout.
+#[test]
+fn bug_421_perdue_deux_fois_dans_un_onglet_supprime_puis_rendu_elle_dit_encore_son_bloc() {
+    let (mut salle, mut alice, mut bob) = depart();
+    let onglet = alice.add_board("Neuf");
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    let bloc = crate::types::Annotation::text("n", 0.0, 0.0, "ce que j'ai écrit");
+    alice.add_annotation(&onglet, bloc);
+    alice.partager_les_gestes();
+    assert_eq!(alice.prendre_les_sortants().len(), 1, "perdue");
+    alice.update_image(T, "a", |i| i.x = 10.0);
+    salle.poster(&mut alice);
+    bob.try_remove_board(&onglet).expect("il en reste un");
+    salle.poster(&mut bob);
+    salle.livrer(&mut alice);
+    alice.partager_les_gestes();
+    assert_eq!(alice.prendre_les_sortants().len(), 1, "perdue encore");
+    alice.update_image(T, "a", |i| i.x = 20.0);
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    assert!(bob.undo(), "Bob rend l'onglet");
+    for _ in 0..2 {
+        salle.poster(&mut bob);
+        salle.poster(&mut alice);
+        salle.livrer(&mut alice);
+        salle.livrer(&mut bob);
+    }
+    for (qui, s) in [("Alice", &alice), ("Bob", &bob)] {
+        let mot = s.project.annotation(&onglet, "n");
+        let mot = mot.and_then(crate::types::Annotation::own_text);
+        assert_eq!(mot.as_deref(), Some("ce que j'ai écrit"), "chez {qui}");
+    }
+    assert_eq!(alice.project.boards, bob.project.boards);
+    assert_eq!(attente(&alice), 0);
+}
+
+/// Alice change ceci, puis s'en défait ; la salle ne reçoit que le `Ctrl+Z`. Rend ce que chacun a à la fin.
+fn perdu_puis_defait(geste: impl FnOnce(&mut Store)) -> (Store, Store) {
+    let (mut salle, mut alice, mut bob) = depart();
+    geste(&mut alice);
+    alice.partager_les_gestes();
+    assert!(alice.undo());
+    poster_sauf(&mut salle, &mut alice, 1);
+    for _ in 0..2 {
+        salle.livrer(&mut alice);
+        salle.poster(&mut alice);
+    }
+    salle.livrer(&mut bob);
+    assert_eq!(attente(&alice), 0, "la file s'est vidée");
+    assert_eq!(alice.project.boards, bob.project.boards);
+    (alice, bob)
+}
+
+/// **Une suppression perdue, puis `Ctrl+Z` : le bloc reste chez tous.** Repartie telle quelle, elle passait après le `Ctrl+Z` qui
+/// l'avait défaite, et retirait ce qu'il avait rendu.
+#[test]
+fn bug_421_une_suppression_perdue_puis_defaite_ne_retire_rien() {
+    let (alice, bob) = perdu_puis_defait(|a| a.remove_images(T, &["b"]));
+    assert_eq!(x_de(&alice, "b"), Some(1.0), "chez Alice");
+    assert_eq!(x_de(&bob, "b"), Some(1.0), "chez Bob");
+}
+
+/// **De même d'un bloc posé** : perdu, puis défait, il ne revient chez personne.
+#[test]
+fn bug_421_un_bloc_pose_perdu_puis_defait_ne_revient_pas() {
+    let photo = crate::types::BoardImage::new("neuve", 5.0, 0.0, 10.0, 10.0);
+    let (alice, bob) = perdu_puis_defait(|a| a.add_image(T, photo));
+    assert_eq!(x_de(&alice, "neuve"), None, "chez Alice");
+    assert_eq!(x_de(&bob, "neuve"), None, "chez Bob");
+}
+
+/// **Un rideau reparti d'ici, dont la lettre se perd** : elle retirait de chez Bob l'ancien tableau, que l'état d'ici ne dit pas. Elle
+/// le retire encore en repartant.
+#[test]
+fn bug_421_le_retrait_d_un_rideau_rapatrie_repart_aussi() {
+    let (mut salle, mut alice, mut bob, t) = super::rideaux::un_rideau_rapatrie();
+    let la = |s: &Store| s.project.boards.iter().any(|b| b.id == t);
+    assert!(la(&bob), "la copie d'avant");
+    perdre(&mut salle, &mut alice);
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    assert!(!la(&bob), "Bob n'a plus rien");
 }

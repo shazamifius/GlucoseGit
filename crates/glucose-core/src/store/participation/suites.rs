@@ -88,6 +88,13 @@ impl Suites {
         dernieres
     }
 
+    /// Ma lettre repart sous un autre nom.
+    pub(super) fn renommer(&mut self, vieux: &str, neuf: &str) {
+        for r in self.en_route.iter_mut().filter(|r| r.lettre == vieux) {
+            r.lettre = neuf.to_string();
+        }
+    }
+
     /// Cette lettre à moi revient numérotée. Croisée, elle se refait, et avec elle celles d'après qui touchent la même suite — sauf si
     /// un autre a touché cette suite après elle : c'est à lui.
     pub(super) fn revenu(
