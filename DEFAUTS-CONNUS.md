@@ -39,9 +39,13 @@ Chacun s'explique plus bas, avec le reste.
   réessaie tout seul. Si ses propres fichiers sont sur ce même disque, comme toujours au téléphone, fermer Glucose
   avant qu'il ait réussi perd ce qui attend.
   *En attendant* : libérez de la place d'abord. Sinon, copiez vos derniers textes dans une autre application.
-- **À deux sur le même texte au même moment, une seule version reste.** Dans un canevas partagé, l'autre personne
-  est prévenue à l'écran, et sa version reste dans la Time Machine (`Ctrl+H`). Deux textes différents ne se gênent pas.
-  *En attendant* : écrivez chacun dans le vôtre.
+- **À deux sur le même texte sans se voir, une version peut encore quitter l'écran.** Dans un canevas partagé, les deux
+  restent d'habitude, l'une à côté de l'autre. Mais rien ne se pose à côté si l'appareil dont le texte garde la place a une
+  version d'avant de Glucose, ou s'il s'arrête net à cet instant. De même pour le titre d'une membrane, le mot d'une flèche ou
+  une case de storyboard. *En attendant* : la version recouverte est dans la Time Machine (`Ctrl+H`).
+- **Une photo peut manquer si Glucose s'arrête net juste après l'avoir reçue.** Collée, ou partagée depuis une autre
+  application au téléphone. Son bloc reste et le dit ; tout ce que vous avez écrit ensuite est là. *En attendant* :
+  donnez-la-lui de nouveau.
 - **Un onglet supprimé pendant qu'une autre personne y écrit emporte ses mots.** Dans un canevas partagé, au même moment.
   Glucose lui dit qui l'a supprimé, et l'onglet ne revient pas tout seul. Un texte seul, lui, revient avec ses mots.
   *En attendant* : l'onglet s'ouvre dans sa Time Machine (`Ctrl+H`), tel qu'il était, et « Restaurer » le rend à tous.

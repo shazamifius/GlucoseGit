@@ -1,0 +1,137 @@
+[
+ {
+  "nom": "566 — rien ne se pose à côté",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "        self.poser_les_recouverts(recouverts);\n",
+  "apres": "        drop(recouverts);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "566 — les mots que j'avais lus se posent aussi",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": "sont_neufs(&la, &lus) && !contient",
+  "apres": "sont_neufs(&la, &None) && !contient",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "566 — les mots de l'autre déjà dans les miens se posent",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": "ecrits.contains(la.trim())",
+  "apres": "ecrits == la",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "566 — recolorer pose une copie",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": "trouvee.filter(|_| lus != ecrits)",
+  "apres": "trouvee.filter(|_| lus == ecrits || lus != ecrits)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "566 — la copie se pose sur le texte",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": "note.bounds().width + ECART_D_UNE_COPIE",
+  "apres": "0.0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "566 — Ctrl+Z ne connaît pas la copie",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": "                p.defaire.push(geste.inverse().into());\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "566 — celui qui pose ne le lit pas",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": "                p.versions_a_cote.push(nom);\n",
+  "apres": "                drop(nom);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "566 — celui qui la reçoit ne le lit pas",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "            self.retenir_les_versions(&vivant);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "566 — au retour, l'autre ne le lit pas",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "self.generate_id(A_COTE)",
+  "apres": "self.generate_id(\"ann\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ }
+]
