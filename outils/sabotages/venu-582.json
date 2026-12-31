@@ -1,0 +1,137 @@
+[
+ {
+  "nom": "582 — le passé commun n'apprend rien des lettres",
+  "fichier": "crates/glucose-core/src/store/revenir/venu.rs",
+  "avant": "    if editions.is_empty() {\n",
+  "apres": "    if editions.len() < usize::MAX {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recu_582"
+  ]
+ },
+ {
+  "nom": "582 — les champs reçus restent à moi",
+  "fichier": "crates/glucose-core/src/store/revenir/venu.rs",
+  "avant": "            *ancetre = T::fondre(ici, &sans, ancetre).0;\n",
+  "apres": "            let _ = sans;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recu_582"
+  ]
+ },
+ {
+  "nom": "582 — ce qui est né d'une lettre passe pour né ici",
+  "fichier": "crates/glucose-core/src/store/revenir/venu.rs",
+  "avant": "            if let Some(ne) = dits.ne_de_la_salle(&b.id, x) {",
+  "apres": "            if let Some(ne) = dits.ne_de_la_salle(&b.id, x).filter(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recu_582"
+  ]
+ },
+ {
+  "nom": "582 — ce que la salle a retiré passe pour retiré ici",
+  "fichier": "crates/glucose-core/src/store/revenir/venu.rs",
+  "avant": "                None => !dits.retire(a.nom()),",
+  "apres": "                None => true,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recu_582"
+  ]
+ },
+ {
+  "nom": "582 — un onglet venu de la salle passe pour né ici",
+  "fichier": "crates/glucose-core/src/store/revenir/venu.rs",
+  "avant": "                ancetre.boards.push(vide(pose));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recu_582"
+  ]
+ },
+ {
+  "nom": "582 — mes mots passent pour ceux de la salle",
+  "fichier": "crates/glucose-core/src/store/revenir/venu.rs",
+  "avant": "            let (sans, _) = T::fondre(ancetre, venu, ici);\n            *ancetre = T::fondre(ici, &sans, ancetre).0;\n",
+  "apres": "            let _ = venu;\n            *ancetre = ici.clone();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recu_582"
+  ]
+ },
+ {
+  "nom": "582 — né d'une lettre, sans regarder les mots d'ici",
+  "fichier": "crates/glucose-core/src/store/revenir/venu.rs",
+  "avant": "(poses.rfind(|x| !sont_neufs(&ici.mots(), &x.mots())))?",
+  "apres": "(poses.next_back())?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recu_582"
+  ]
+ },
+ {
+  "nom": "582 — la réponse du disque ne réveille pas",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/vie.rs",
+  "avant": "    if sans_attendre {\n        refus::reveiller();\n    }\n",
+  "apres": "    let _ = sans_attendre;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "derriere_582"
+  ]
+ },
+ {
+  "nom": "582 — ce qui vient pendant que le disque écrit attend un autre tour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "                    self.retenir_le_canevas_en_cours();\n                }\n",
+  "apres": "                    self.retenir_le_canevas_en_cours();\n                    return;\n                }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "derriere_582"
+  ]
+ }
+]

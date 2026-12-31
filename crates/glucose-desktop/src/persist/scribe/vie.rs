@@ -76,8 +76,14 @@ fn repondre(plume: &Plume, a: Attentes, textes: &Result<(), String>) {
     if textes.is_ok() && !a.is_empty() {
         plume.dire_jusqu_ou_lire();
     }
+    // Qui demande une synchronisation sans l'attendre dort peut-être : derrière une autre application, aucun tour ne viendrait lire la
+    // réponse, et Glucose tué là ne saurait pas ce qu'il avait reçu (🐞 582).
+    let sans_attendre = a.iter().any(|d| d.quoi == Attendu::Tout);
     for d in a {
         let _ = d.reponse.send(plume.attente.repondre(d.quoi, textes));
+    }
+    if sans_attendre {
+        refus::reveiller();
     }
 }
 

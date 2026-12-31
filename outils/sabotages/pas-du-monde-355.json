@@ -62,8 +62,8 @@
   {
     "nom": "PAS-355 — le passé commun garde ses décimales",
     "fichier": "crates/glucose-core/src/store/revenir.rs",
-    "avant": "        ancetre.garder_les_decimales_de(&self.project);\n",
-    "apres": "",
+    "avant": "        ancetre.garder_les_decimales_de(&self.project);\n        let repris",
+    "apres": "        let repris",
     "cmd": [
       "cargo",
       "test",

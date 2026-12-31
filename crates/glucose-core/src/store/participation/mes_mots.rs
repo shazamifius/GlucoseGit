@@ -109,7 +109,7 @@ impl Quoi {
 }
 
 /// Tout ce qui est écrit dans une case, sa description et ses champs.
-pub(super) fn mots_de_la_case(c: &StoryboardPanel) -> String {
+pub(in crate::store) fn mots_de_la_case(c: &StoryboardPanel) -> String {
     let mut lignes = vec![c.description.as_str()];
     lignes.extend(c.textes.iter().map(String::as_str));
     lignes.join("\n")

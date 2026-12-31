@@ -12,6 +12,7 @@
 * **Un texte peut changer de contour** : rond, carré, pointillé ou nu, à côté des couleurs. Un document qui en porte un ne s'ouvre plus avec une version d'avant la beta.55.
 * **Chercher trouve aussi un mot mal écrit**, montre vos notes avant celles des IA, et trouve ce que Glucose sait faire. Sa dernière ligne, « Allumer », éclaire tous les textes qui portent le mot.
 * **« 2 réponses »** vous dit qu'on a répondu à un de vos textes, et vous y mène.
+* **Un texte reçu pendant que Glucose était derrière une autre application ne revient plus en double sous votre nom.**
 * **Une photo partagée vers Glucose depuis le téléphone ne se perd plus** si Android le ferme avant qu'elle soit enregistrée : elle est là à l'ouverture suivante.
 * **Ce que vous choisissez part seul.** Exporter un texte en Markdown emportait tout le tableau. Exporter une membrane emporte tout ce qu'elle contient.
 * **`Ctrl+Z` dans un texte ne reprend que ce que vous venez d'écrire là.** Un seul effaçait aussi ce que vous aviez écrit plus loin.

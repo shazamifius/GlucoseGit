@@ -13,6 +13,7 @@ mod garde;
 mod relecture;
 mod rideaux;
 mod un_par_un;
+mod venu;
 
 use super::images::ECART_D_UNE_COPIE;
 use super::journal::fusion_projet::{fondre_le_document, sans_ancetre, FusionDuDocument};
@@ -150,6 +151,10 @@ impl Store {
         let ecarts = touches.map_or_else(Vec::new, |t| {
             ecarts::oublier_les_ecarts(&mut ancetre, &self.project, &t)
         });
+        // Après les écarts : ce qu'aucun geste n'a touché se compte là, venu ou non de la salle.
+        let venues = salle.gestes.iter().filter(|g| !relue.contient(g.0));
+        venu::apprendre_ce_qui_est_venu(&mut ancetre, &self.project, venues.map(|g| &g.1));
+        ancetre.garder_les_decimales_de(&self.project);
         let fusion = self.fondre_avec_les_rideaux(&ancetre, &la_bas);
         let versions = self.ce_qui_se_pose_a_cote(&fusion, &ancetre, &la_bas);
         let a_cote = versions.iter().map(|v| v.1.nom().to_string()).collect();
