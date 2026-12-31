@@ -159,7 +159,7 @@ fn bug_554_une_intention_rejouee_ne_double_pas() {
         if d_abord {
             assert!(arriver(photo(1)).is_none(), "l'entrée l'emporte");
         }
-        assert_eq!(reprendre(|_, _| None).len(), reprises);
+        assert_eq!(reprendre(|_, _| Suite::Ailleurs).a_livrer.len(), reprises);
         if !d_abord {
             assert!(arriver(photo(1)).is_none(), "déjà reprise");
         }
@@ -181,9 +181,54 @@ fn bug_554_l_entree_d_un_autre_document_l_attend() {
     marquer(&entree, "un autre", &["img-1".to_string()]).expect("sa marque");
     std::fs::write(dossier.join("0-abime.partage"), "image\tbeaucoup\t").expect("abîmée");
     a_l_essai(&dossier);
-    assert_eq!(reprendre(|_, _| None).len(), 0);
+    assert_eq!(reprendre(|_, _| Suite::Ailleurs).a_livrer.len(), 0);
     assert!(entree.exists());
-    assert_eq!(reprendre(|qui, _| Some(qui != "un autre")).len(), 1);
+    let absents = reprendre(|qui, _| match qui {
+        "un autre" => Suite::Absents,
+        _ => Suite::Ailleurs,
+    });
+    assert_eq!(absents.a_livrer.len(), 1);
+}
+
+/// Le nœud d'une image livrée sans fichier, écrit dans le document **sans ses octets** : ce que laisse Glucose tué entre les deux,
+/// depuis que les mots passent avant les photos (🐞 562).
+fn un_noeud_sans_son_image(app: &mut GlucoseApp) -> (String, String) {
+    let (id, cle) = ("photo-nue", "depot:1-0-photo.png");
+    let board = app.store.project.active_board_id.clone();
+    let mut image = glucose_core::types::BoardImage::new(id, 0.0, 0.0, 12.0, 9.0);
+    image.src = Some(cle.into());
+    app.store.add_image(&board, image);
+    (id.into(), cle.into())
+}
+
+/// 🐞 554 et 562 — **un nœud écrit ne suffit pas** : tant que son image n'est pas scellée dans le document, l'entrée reste ; et au
+/// lancement suivant, elle rend ses octets au nœud, sans en poser un second.
+#[test]
+fn bug_554_l_entree_attend_l_image_et_la_rend_a_son_noeud() {
+    let d = Dossier::nouveau("bug-554-562");
+    a_l_essai(&d.join(DOSSIER));
+    let mut app = application(&d);
+    app.save_to(d.join("vie.glucose"));
+    image_suivante(&mut app);
+    let numero = arriver(photo(9)).and_then(|p| p.numero).expect("un numéro");
+    let entree = en_route(numero).expect("son entrée");
+    let (noeud, cle) = un_noeud_sans_son_image(&mut app);
+    let combien = images(&app);
+    app.accuser_reception(entree.clone(), &[noeud]);
+    (0..3).for_each(|_| finir(&mut app));
+    assert!(entree.exists(), "écrit, mais sans son image");
+    let mut app = tuer(app, &d);
+    assert_eq!(images(&app), combien, "aucun en double");
+    finir(&mut app);
+    let vues: Vec<_> = (app.store.project.toutes_les_images())
+        .map(|i| (i.id.clone(), i.src.clone(), i.src.as_ref().map(|c| app.disque.objets.source(c))))
+        .collect();
+    assert!(app.disque.objets.est_scellee(&cle), "elle est revenue : {vues:?}");
+    assert_eq!(gardees(&d), 0, "plus rien n'attend");
+    // Un troisième lancement la lit dans le document.
+    let app = tuer(app, &d);
+    let lue = app.disque.objets.lire(&cle);
+    assert_eq!(lue, photo(9).recus.pop().map(|r| r.octets));
 }
 
 /// Un partage écrit se relit tel quel, ses deux images dans l'ordre.

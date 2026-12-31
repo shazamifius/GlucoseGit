@@ -4,13 +4,15 @@
 //! vivaient qu'en mémoire entre leur arrivée et leur pose dans le document : tué entre les deux, Glucose n'en savait plus rien.
 //!
 //! **Une entrée par partage**, dans `accueil/`, à côté des documents : ses octets, ou son lien, tels quels. Elle s'écrit d'un bloc
-//! avant que le partage aille plus loin, et ne s'efface qu'une fois ce qu'il a posé **écrit dans le document**. Au lancement
-//! suivant, ce qui reste se livre de nouveau.
+//! avant que le partage aille plus loin, et ne s'efface qu'une fois ce qu'il a posé **écrit dans le document, images comprises**. Au
+//! lancement suivant, ce qui reste se livre de nouveau.
 //!
 //! # Jamais deux fois
 //!
 //! * Glucose tué entre l'enregistrement et l'effacement : l'entrée porte alors le nom des nœuds posés ([`marquer`]). S'ils sont dans
-//!   le document, elle a fini.
+//!   le document avec leurs images, elle a fini.
+//! * **Tué entre le nœud et son image** : ce qu'on écrit passe avant les photos (🐞 562). Le nœud est là, sans ses octets : l'entrée
+//!   les lui rend ([`Suite::SansImages`]), sans rien poser de plus.
 //! * Android rejoue l'intention d'un partage interrompu : la même chose arrive alors que l'entrée est encore là. L'entrée l'emporte
 //!   ([`recevoir`]).
 
@@ -92,10 +94,30 @@ pub fn en_route(numero: u64) -> Option<PathBuf> {
     avec(|a| a.en_route.remove(&numero)).flatten()
 }
 
-/// **Ce qu'un lancement d'avant n'a pas fini.** `deja` dit si, dans le document ouvert, ces nœuds sont là ; rien, si ce n'est pas le
-/// leur. Rend les partages à livrer.
-pub fn reprendre(deja: impl Fn(&str, &[String]) -> Option<bool>) -> Vec<Partage> {
-    avec(|a| a.reprendre(deja)).unwrap_or_default()
+/// **Où en sont les nœuds d'une entrée**, dans le document ouvert.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Suite {
+    /// Un autre document les porte.
+    Ailleurs,
+    /// Rien n'est posé.
+    Absents,
+    /// Ils y sont, et il leur manque des octets.
+    SansImages,
+    Finis,
+}
+
+/// **Ce qu'un lancement d'avant n'a pas fini.**
+#[derive(Debug, Default)]
+pub struct Reste {
+    /// À livrer, comme s'ils venaient d'arriver.
+    pub a_livrer: Vec<Partage>,
+    /// Posés sans leurs images : l'entrée, ce qu'elle porte, et ses nœuds.
+    pub sans_images: Vec<(PathBuf, Partage, Vec<String>)>,
+}
+
+/// Ce qui reste, selon ce que le document ouvert dit de ces nœuds.
+pub fn reprendre(suite: impl Fn(&str, &[String]) -> Suite) -> Reste {
+    avec(|a| a.reprendre(suite)).unwrap_or_default()
 }
 
 /// Ce que devient un partage qu'on veut garder.
@@ -158,19 +180,25 @@ impl Accueil {
         }
     }
 
-    pub fn reprendre(&mut self, deja: impl Fn(&str, &[String]) -> Option<bool>) -> Vec<Partage> {
-        let mut a_livrer = Vec::new();
+    pub fn reprendre(&mut self, suite: impl Fn(&str, &[String]) -> Suite) -> Reste {
+        let mut reste = Reste::default();
         let mut livrees = Vec::new();
         for (chemin, _) in self.d_avant() {
             if !chemin.exists() {
                 continue;
             }
-            match marque(chemin).map(|(document, noeuds)| deja(&document, &noeuds)) {
-                Some(Some(true)) => effacer(chemin),
-                // Un autre document les porte : on verra quand il s'ouvrira.
-                Some(None) => {}
-                Some(Some(false)) | None => {
-                    livrees.extend(lire(chemin).map(|p| (chemin.clone(), p)))
+            let (document, noeuds) = marque(chemin).unwrap_or_default();
+            let ou = match noeuds.is_empty() {
+                true => Suite::Absents,
+                false => suite(&document, &noeuds),
+            };
+            match ou {
+                Suite::Finis => effacer(chemin),
+                // On verra quand il s'ouvrira.
+                Suite::Ailleurs => {}
+                Suite::Absents => livrees.extend(lire(chemin).map(|p| (chemin.clone(), p))),
+                Suite::SansImages => {
+                    (reste.sans_images).extend(lire(chemin).map(|p| (chemin.clone(), p, noeuds)))
                 }
             }
         }
@@ -182,9 +210,9 @@ impl Accueil {
                 ancienne.0 = PathBuf::new();
             }
             self.en_route.insert(numero, chemin);
-            a_livrer.push(partage);
+            reste.a_livrer.push(partage);
         }
-        a_livrer
+        reste
     }
 }
 
