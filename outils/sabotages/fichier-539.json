@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "une longueur menteuse fait relire sans fin",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+  "avant": "            None if r.trop() => break,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "enjamber"
+  ]
+ },
+ {
+  "nom": "rien ne s'enjambe plus dès la première",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
+  "avant": "    const LECTURES: u64 = 8;",
+  "apres": "    const LECTURES: u64 = 1;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "enjamber"
+  ]
+ },
+ {
+  "nom": "un nom qui remonte sort des partages",
+  "fichier": "crates/glucose-desktop/src/persist/partages.rs",
+  "avant": "        self.disque.partages.join(nom)\n",
+  "apres": "        let _ = nom;\n        self.disque.partages.join(brut)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_541"
+  ]
+ }
+]

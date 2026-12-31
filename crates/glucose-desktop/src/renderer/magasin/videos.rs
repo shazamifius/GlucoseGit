@@ -57,8 +57,15 @@ impl Magasin {
     /// **Une vidéo en lecture automatique est à l'écran** : elle joue seule, en boucle, le son
     /// coupé — sauf déjà lancée (arrêtée par ⏸, elle le reste), ou muette ici (elle ne s'est pas
     /// lue : la relancer à chaque image ne ferait que la rater encore).
+    ///
+    /// **Pas plus de front que la machine n'a d'ouvriers** (🐞 538) : chacune ouvre un décodeur du système et ses fils, et un
+    /// fichier reçu peut en montrer mille. Les autres gardent leur première image et leur ▶ ; une place se libère quand une
+    /// vidéo quitte l'écran, et la main n'est jamais comptée ([`Self::basculer_la_video`]).
     fn jouer_seule(&mut self, src: &str) {
         if self.videos.contains_key(src) || self.videos_muettes.contains(src) {
+            return;
+        }
+        if self.videos.len() >= crate::renderer::atelier::ouvriers() {
             return;
         }
         let (objets, reveil) = (self.atelier.objets(), self.reveil.clone());

@@ -30,12 +30,14 @@ impl GlucoseApp {
 
     /// **Où écrire ce qu'on va partager** sous ce nom : le dossier des partages, vidé de ce
     /// qu'il gardait du partage d'avant — sauf si des copies s'y écrivent encore (🐞 497).
-    pub(crate) fn a_partager(&self, nom: &str) -> PathBuf {
+    pub(crate) fn a_partager(&self, brut: &str) -> PathBuf {
         if self.disque.sortie.is_none() {
             let _ = std::fs::remove_dir_all(&self.disque.partages);
         }
         // Un dossier qui ne se crée pas, l'écriture le dira : c'est elle qui rend compte.
         let _ = std::fs::create_dir_all(&self.disque.partages);
+        // Un canevas venu d'ailleurs peut s'appeler `../autre` : le fichier s'écrirait hors des partages, et ne s'offrirait pas (🐞 541).
+        let nom = crate::plateforme::moisson::nom_sur(&brut.replace(['/', '\\', ':'], "-"));
         self.disque.partages.join(nom)
     }
 

@@ -22,6 +22,8 @@
 * **Une photo recadrée ne donne plus que ce que son cadre montre** : copiée, exportée, enregistrée ou regardée par une IA, elle partait entière. Votre document garde la photo entière, et qui l'ouvre peut rouvrir le cadre. Une vidéo recadrée part encore entière.
 * **Fermer attend un disque lent une seconde, puis vous demande** : réessayer, quitter quand même ou annuler. La fenêtre restait figée. Après « Ne pas enregistrer », plus rien ne s'écrit.
 * **Un document au nom très long** se duplique et se met de côté comme les autres.
+* **Un document qui porte cent vidéos** n'en lance plus qu'à peu près une par cœur de votre machine ; les autres attendent leur tour, ou votre clic.
+* **Un document très abîmé** ne fait plus attendre des heures à l'ouverture.
 * **La liste de vos documents ne se vide plus** quand le disque ne sait pas la lire.
 * **Un export arrêté n'écrit aucun fichier.**
 * **Deux Glucose lancés ensemble** n'ouvrent qu'une fenêtre.
@@ -32,6 +34,7 @@
 * **Une coupure du réseau ne fait plus revenir un ancien geste.** Un geste perdu en route repartait tel qu'il était : supprimer un bloc, faire `Ctrl+Z`, et il disparaissait quand même, chez tous. Un bloc écrit dans un onglet qu'un autre supprimait puis rendait pouvait aussi se perdre.
 * **Un bloc rangé pendant votre absence n'existe plus en double.** Vous le rangiez dans un dossier, un autre le changeait au même moment : au retour, il était aux deux endroits. Il est maintenant là où vous l'avez rangé, avec ce que l'autre a changé.
 * **`Ctrl+Z` rend un texte supprimé, même si une IA a écrit depuis.** À plusieurs, son nouveau texte pouvait reprendre le nom de l'ancien, et l'ancien ne revenait plus.
+* **Une IA et vous pouvez déplacer le même bloc en même temps** : les deux déplacements s'ajoutent, et `Ctrl+Z` n'annule que le vôtre. Un bloc que l'IA range dans une membrane part avec elle si vous la déplacez.
 * **Partager un second canevas n'efface plus le premier partage** : Glucose refuse, et le dit.
 
 **Les gestes**

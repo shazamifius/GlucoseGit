@@ -164,3 +164,24 @@ fn cadre_533_une_image_recadree_s_enregistre_comme_on_la_voit() {
     let ecrite = std::fs::read(&recus[0].0).expect("relue");
     assert_eq!(rien_de_cache(&ecrite), (40, 40));
 }
+
+/// 🐞 541 : **un canevas venu d'ailleurs ne fait pas écrire hors des partages**, quel que soit son nom ; un nom ordinaire reste le sien.
+#[test]
+fn partage_541_un_nom_qui_remonte_reste_dans_les_partages() {
+    let d = Dossier::nouveau("partage-nom");
+    let app = application(&d);
+    for nom in [
+        "../autre.png",
+        "/ailleurs.md",
+        "un/deux.svg",
+        "..\\autre.html",
+        "..",
+    ] {
+        let ou = app.a_partager(nom);
+        assert_eq!(ou.parent(), Some(app.disque.partages.as_path()), "{nom}");
+        assert_ne!(ou.file_name(), None, "{nom}");
+    }
+    assert!(app
+        .a_partager("Mon été 2026.png")
+        .ends_with("Mon été 2026.png"));
+}

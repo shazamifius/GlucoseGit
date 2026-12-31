@@ -168,3 +168,32 @@ fn enjamber_360_des_zeros_se_lisent_une_fois() {
         );
     }
 }
+
+/// **🐞 539 — des entrées qui mentent sur leur longueur ne font pas relire le fichier sans fin** : chacune se retrouve à un octet
+/// près, après avoir fait lire tout ce qu'elle annonçait. Quelques-unes se réparent encore ; au-delà, la suite est mise de côté.
+#[test]
+fn enjamber_539_des_longueurs_menteuses_ne_relisent_pas_sans_fin() {
+    let menteur = |combien: usize| {
+        let doc = histoire(true);
+        let mut chaine = super::ouvrir(&mut Cursor::new(&doc.octets[..]))
+            .expect("lu")
+            .chaine;
+        let mut octets = doc.octets;
+        for _ in 0..combien {
+            let debut = octets.len();
+            octets.extend_from_slice(&chaine.encadrer(nature::FACULTATIVE | 0x7F, b"rien"));
+            octets[debut + 6] ^= 1;
+        }
+        octets.resize(octets.len() + 70_000, 0);
+        let taille = octets.len() as u64;
+        let mut lecteur = Compte(Cursor::new(octets), 0);
+        let o = ouvrir(&mut lecteur).expect("le fichier s'ouvre");
+        assert_eq!(o.gestes.len(), 4, "les gestes d'avant sont là");
+        (o, lecteur.1 / taille)
+    };
+    let (o, _) = menteur(3);
+    assert_eq!(o.en_tetes_refaits.len(), 3, "trois se réparent");
+    let (o, lectures) = menteur(1000);
+    assert!(lectures < 16, "{lectures} fois le fichier");
+    assert!(o.fin_ignoree > 70_000, "la suite est mise de côté");
+}

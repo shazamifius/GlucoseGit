@@ -550,7 +550,7 @@ impl Atelier {
 /// retrouver en concurrence avec le décodage pour son propre temps — ce que seul l'ordre de
 /// passage garantit ([`crate::plateforme::priorite`]). Au moins un ouvrier, même
 /// sur une machine qui n'annonce qu'un cœur — sinon l'atelier ne décoderait jamais rien.
-fn ouvriers() -> usize {
+pub(crate) fn ouvriers() -> usize {
     std::thread::available_parallelism()
         .map(|n| n.get().saturating_sub(1))
         .unwrap_or(1)

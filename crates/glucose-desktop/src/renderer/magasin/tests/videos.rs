@@ -87,6 +87,45 @@ fn video_2_une_video_qui_ne_se_lit_pas_ici_ne_se_relance_pas() {
     }
 }
 
+/// **🐞 538 — un document plein de vidéos n'en lance pas plus que la machine n'a d'ouvriers** ; la main en lance toujours une
+/// de plus, et une place libérée sert à la suivante.
+#[test]
+fn bug_538_mille_videos_ne_se_lancent_pas_ensemble() {
+    let mut magasin = Magasin::nouveau();
+    let places = crate::renderer::atelier::ouvriers();
+    let videos: Vec<BoardImage> = (0..places + 3)
+        .map(|k| {
+            let mut img = video_partie(&mut magasin, &format!("video-538-{k}.mp4"));
+            img.video.lecture_auto = true;
+            img
+        })
+        .collect();
+    let joue = |m: &Magasin, v: &BoardImage| m.etat_video(v.src.as_deref().expect("src")).is_some();
+    for v in &videos {
+        magasin.reclamer_le_noeud(v);
+    }
+    let lancees = videos.iter().filter(|v| joue(&magasin, v)).count();
+    assert_eq!(lancees, places, "une par ouvrier, pas une de plus");
+    let (attend, a_la_main) = (&videos[places], &videos[places + 1]);
+    magasin.basculer_la_video(a_la_main.src.as_deref().expect("src"));
+    assert!(joue(&magasin, a_la_main), "la main n'est jamais refusée");
+    // Leurs fichiers sont partis : chaque fil finit, et rend sa place.
+    let depart = Instant::now();
+    while videos.iter().any(|v| joue(&magasin, v)) {
+        magasin.recolter();
+        assert!(
+            depart.elapsed() < Duration::from_secs(60),
+            "un fil ne finit pas"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    magasin.reclamer_le_noeud(attend);
+    assert!(
+        joue(&magasin, attend),
+        "la place libérée sert à la suivante"
+    );
+}
+
 /// AFFICHE-1 (fiche 195) — **Une vidéo à côté dont le fichier ne se lit pas ici montre son
 /// affiche** ; lisible, elle se montre elle-même ; sans affiche, son cadre dit le fichier perdu.
 #[test]

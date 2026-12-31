@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "🐞 538 — autant de vidéos que le document en montre",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/videos.rs",
+  "avant": "        if self.videos.len() >= crate::renderer::atelier::ouvriers() {\n",
+  "apres": "        if usize::MAX <= self.videos.len() {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_538"
+  ]
+ },
+ {
+  "nom": "🐞 538 — une de plus que la machine n'a d'ouvriers",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/videos.rs",
+  "avant": "        if self.videos.len() >= crate::renderer::atelier::ouvriers() {\n",
+  "apres": "        if self.videos.len() > crate::renderer::atelier::ouvriers() {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_538"
+  ]
+ },
+ {
+  "nom": "🐞 538 — une seule à la fois",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/videos.rs",
+  "avant": "        if self.videos.len() >= crate::renderer::atelier::ouvriers() {\n",
+  "apres": "        if !self.videos.is_empty() {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_538"
+  ]
+ }
+]

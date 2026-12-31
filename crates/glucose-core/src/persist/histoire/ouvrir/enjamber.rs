@@ -52,6 +52,42 @@ pub(super) enum Enjambee {
     Abimee(u8, u32, Chaine),
 }
 
+/// **Ce que la suite a déjà fait relire** (🐞 539). Un fichier fabriqué pour nuire annonce des entrées bien plus longues qu'elles ne
+/// sont : chacune faisait relire tout le reste pour avancer de quelques octets, et trente mégaoctets prenaient des heures.
+pub(super) struct Relu<'a, R> {
+    r: &'a mut R,
+    reste: u64,
+}
+
+impl<'a, R> Relu<'a, R> {
+    /// Une lecture, et de quoi enjamber au moins une fois n'importe quelle entrée : elle relit au plus six fois le fichier.
+    const LECTURES: u64 = 8;
+
+    pub(super) fn nouveau(r: &'a mut R, taille: u64) -> Self {
+        let reste = taille.saturating_mul(Self::LECTURES);
+        Self { r, reste }
+    }
+
+    /// Plus rien ne s'enjambe.
+    pub(super) fn trop(&self) -> bool {
+        self.reste == 0
+    }
+}
+
+impl<R: Read> Read for Relu<'_, R> {
+    fn read(&mut self, dans: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.r.read(dans)?;
+        self.reste = self.reste.saturating_sub(n as u64);
+        Ok(n)
+    }
+}
+
+impl<R: Seek> Seek for Relu<'_, R> {
+    fn seek(&mut self, ou: SeekFrom) -> std::io::Result<u64> {
+        self.r.seek(ou)
+    }
+}
+
 /// L'entrée à `pos` ne suit pas `chaine` : la retrouve, ou l'enjambe si sa suivante la
 /// confirme. `None` : rien ne la confirme — une fin déchirée, ou plus d'un octet abîmé dans sa
 /// longueur ; la suite reste mise de côté, rien de perdu.

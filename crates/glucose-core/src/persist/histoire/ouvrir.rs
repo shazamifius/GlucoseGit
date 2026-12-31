@@ -332,6 +332,8 @@ enum ARejouer {
 }
 
 /// Suit la chaîne jusqu'à sa fin. Rend ce qu'il faudra rejouer depuis le dernier instantané.
+///
+/// Trop relue pour s'enjamber, la suite est mise de côté, comme une fin déchirée ([`enjamber::Relu`]).
 fn lire_la_queue<R: Read + Seek>(
     r: &mut R,
     taille: u64,
@@ -339,10 +341,12 @@ fn lire_la_queue<R: Read + Seek>(
 ) -> CoreResult<Vec<ARejouer>> {
     let mut a_rejouer = Vec::new();
     let mut pos = o.fin;
+    let r = &mut enjamber::Relu::nouveau(r, taille);
     r.seek(SeekFrom::Start(pos)).map_err(io)?;
     loop {
         let lue = match entree_suivante(r, taille, pos, &mut o.chaine)? {
             Some((n, contenu, longueur)) => Enjambee::Entiere(n, contenu, longueur, o.chaine),
+            None if r.trop() => break,
             None => match enjamber::enjamber(r, taille, pos, o.chaine)? {
                 Some(enjambee) => {
                     enjamber::noter_l_en_tete(o, pos, &enjambee);
