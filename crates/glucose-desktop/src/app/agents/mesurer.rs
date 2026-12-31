@@ -17,6 +17,9 @@ pub(crate) struct Mesures {
     /// Une épreuve qui regarde la boucle tourner pendant la mesure ; les autres la laissent finir.
     #[cfg(test)]
     pub(crate) sans_attendre: bool,
+    /// Une épreuve tient la mesure en route aussi longtemps qu'il lui faut : un fil peut finir avant la ligne suivante.
+    #[cfg(test)]
+    pub(crate) retenues: bool,
 }
 
 impl GlucoseApp {
@@ -74,6 +77,10 @@ impl GlucoseApp {
         let Some(recu) = &mesures.en_route else {
             return true;
         };
+        #[cfg(test)]
+        if mesures.retenues {
+            return false;
+        }
         #[cfg(test)]
         let arrive = match mesures.sans_attendre {
             true => recu.try_recv(),

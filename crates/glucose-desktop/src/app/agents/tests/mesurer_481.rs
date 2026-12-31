@@ -41,6 +41,17 @@ fn de_longs_textes() -> (GlucoseApp, Boite) {
     (app, boite)
 }
 
+/// **La mesure reste en route** jusqu'à [`les_mesures_arrivent`] : ce qui se passe pendant ne dépend pas de la machine.
+fn les_mesures_se_font_attendre(app: &mut GlucoseApp) {
+    app.lancement.agents.mesures.retenues = true;
+}
+
+/// Le tour suivant attend la mesure, et la reçoit.
+fn les_mesures_arrivent(app: &mut GlucoseApp) {
+    let mesures = &mut app.lancement.agents.mesures;
+    (mesures.retenues, mesures.sans_attendre) = (false, false);
+}
+
 /// Fait tourner la boucle jusqu'à la réponse ; rend la réponse et le plus long de ses tours, en millisecondes.
 fn fini(app: &mut GlucoseApp, reponse: &Receiver<String>) -> (String, f64) {
     let (debut, mut pire) = (Instant::now(), 0.0_f64);
@@ -76,10 +87,12 @@ fn bug_481_elargir_75_longs_textes_ne_mesure_rien_sur_le_fil_de_l_image() {
     let (mut app, boite) = de_longs_textes();
     let gestes = app.store.undo_depth();
     let reponse = appeler(&boite, "nova", "glucose_deplacer", &elargir());
+    les_mesures_se_font_attendre(&mut app);
     app.suivre_les_agents();
     assert!(reponse.try_recv().is_err(), "il attend ses mesures");
     assert_eq!(app.store.undo_depth(), gestes, "et n'a rien écrit");
     assert_eq!(boite_de(&app, "t7").width, 240.0);
+    app.lancement.agents.mesures.retenues = false;
 
     let (_, pire) = fini(&mut app, &reponse);
     let (_, apres) = fini(&mut app, &appeler(&boite, "nova", "glucose_lire", "{}"));
@@ -121,11 +134,12 @@ fn bug_481_abandonne_pendant_la_mesure_il_ne_se_fait_pas() {
     let (mut app, boite) = de_longs_textes();
     let neuf = format!(r#"{{"id":"neuf","texte":"{}"}}"#, "Un mot. ".repeat(50));
     let _reponse = appeler(&boite, "nova", "glucose_poser_texte", &neuf);
+    les_mesures_se_font_attendre(&mut app);
     app.suivre_les_agents();
     let d = app.lancement.agents.attente.front().expect("il attend");
     let dit = d.sort.abandonner(&d.appel);
     assert!(dit.contains("Elle n'est pas faite"), "{dit}");
-    std::thread::sleep(Duration::from_millis(200));
+    les_mesures_arrivent(&mut app);
     app.suivre_les_agents();
     app.suivre_les_agents();
     assert!(!existe(&app, "neuf"), "posé à l'insu de l'IA");
@@ -137,9 +151,10 @@ fn bug_481_un_geste_ouvert_pendant_la_mesure_le_fait_attendre() {
     let (mut app, boite) = de_longs_textes();
     let neuf = format!(r#"{{"id":"neuf","texte":"{}"}}"#, "Un mot. ".repeat(50));
     let reponse = appeler(&boite, "nova", "glucose_poser_texte", &neuf);
+    les_mesures_se_font_attendre(&mut app);
     app.suivre_les_agents();
     app.store.begin_live_edit();
-    std::thread::sleep(Duration::from_millis(200));
+    les_mesures_arrivent(&mut app);
     app.suivre_les_agents();
     assert!(!existe(&app, "neuf") && reponse.try_recv().is_err());
     app.store.end_live_edit();
@@ -153,10 +168,11 @@ fn bug_481_un_autre_document_ouvert_pendant_la_mesure_ne_le_recoit_pas() {
     let (mut app, boite) = de_longs_textes();
     let neuf = format!(r#"{{"id":"neuf","texte":"{}"}}"#, "Un mot. ".repeat(50));
     let reponse = appeler(&boite, "nova", "glucose_poser_texte", &neuf);
+    les_mesures_se_font_attendre(&mut app);
     app.suivre_les_agents();
     assert!(reponse.try_recv().is_err(), "il attend sa mesure");
     app.quitter_le_document();
-    std::thread::sleep(Duration::from_millis(200));
+    les_mesures_arrivent(&mut app);
     app.suivre_les_agents();
     let dit = reponse.try_recv().expect("elle a sa réponse");
     assert!(
