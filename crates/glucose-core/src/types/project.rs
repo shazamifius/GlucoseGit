@@ -140,6 +140,12 @@ impl Project {
         self.boards.iter().flat_map(|b| &b.annotations)
     }
 
+    /// Les mêmes, chacune avec l'identifiant de son tableau.
+    pub fn annotations_et_leur_tableau(&self) -> impl Iterator<Item = (&str, &Annotation)> {
+        let tableaux = self.boards.iter();
+        tableaux.flat_map(|b| b.annotations.iter().map(move |a| (b.id.as_str(), a)))
+    }
+
     /// Le nombre d'annotations de tous les tableaux.
     pub fn nombre_d_annotations(&self) -> usize {
         self.boards.iter().map(|b| b.annotations.len()).sum()

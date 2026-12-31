@@ -1,9 +1,13 @@
 //! **Toutes les couleurs à la fois** (fiche 707) : autour d'un texte, ses sujets — les domaines du document, dans leur couleur. Deux
 //! au plus, chacun son côté du bord : un mélange ne se lit pas, l'œil n'en retrouve pas les deux couleurs une fois sur deux. Un
 //! texte qui ne parle nettement de rien reste presque éteint.
+//!
+//! **Un document sans domaines a quand même des sujets** : la famille de sens que l'IA de Glucose trouve à chaque texte. Une seule
+//! couleur alors, d'autant plus vive que l'IA est sûre.
 
 use super::tube::uni;
 use crate::renderer::domain::DomainTints;
+use crate::renderer::sens::SensDesTextes;
 use glucose_core::types::{Annotation, Board, DomainAssignment};
 use std::collections::HashMap;
 
@@ -15,17 +19,26 @@ const CALME: f64 = 0.8;
 /// Ce que les textes d'un tableau peuvent porter.
 pub(super) struct Sujets<'a> {
     teintes: &'a DomainTints,
+    familles: &'a SensDesTextes,
     /// Les sujets de chaque membrane, et la sienne : ils valent pour ce qu'elle contient (DOM-6).
     membranes: HashMap<&'a str, (&'a [DomainAssignment], Option<&'a str>)>,
 }
 
 impl<'a> Sujets<'a> {
-    pub(super) fn de(board: &'a Board, teintes: &'a DomainTints) -> Self {
-        let membranes = (board.annotations.iter())
+    pub(super) fn de(
+        board: &'a Board,
+        (teintes, familles): (&'a DomainTints, &'a SensDesTextes),
+    ) -> Self {
+        let membranes = (board.annotations_avec_rang())
+            .map(|(_, a)| a)
             .filter(|a| matches!(a, Annotation::Membrane { .. }))
             .map(|a| (a.id(), (a.domains(), a.membrane_id())))
             .collect();
-        Self { teintes, membranes }
+        Self {
+            teintes,
+            familles,
+            membranes,
+        }
     }
 
     /// Le poids de chaque sujet de ce texte : le sien, sinon celui de sa membrane, la plus proche d'abord.
@@ -56,7 +69,9 @@ impl<'a> Sujets<'a> {
     /// **Les quatre coins de ce texte** : le premier sujet à gauche, le second à droite.
     pub(super) fn autour(&self, ann: &Annotation) -> Option<[[f32; 4]; 4]> {
         let poids = self.poids(ann);
-        let &(premier, fort) = poids.first()?;
+        let Some(&(premier, fort)) = poids.first() else {
+            return self.famille(ann);
+        };
         let somme: f64 = poids.iter().map(|(_, p)| p).sum();
         // Net quand un sujet domine, pâle quand le texte se partage entre plusieurs.
         let carres: f64 = poids.iter().map(|(_, p)| p * p).sum();
@@ -66,5 +81,12 @@ impl<'a> Sujets<'a> {
         let a = couleur(premier)?;
         let b = second.map_or(Some(a), |(id, _)| couleur(id))?;
         Some([a, b, a, b])
+    }
+
+    /// La couleur de sa famille ; rien pour un texte dont l'IA ne dit rien.
+    fn famille(&self, ann: &Annotation) -> Option<[[f32; 4]; 4]> {
+        let couleur = self.familles.couleur_a_prendre(ann)?;
+        let surete = self.familles.lueur(ann).1;
+        Some([uni(couleur, CALME as f32 * surete); 4])
     }
 }

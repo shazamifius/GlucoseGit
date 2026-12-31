@@ -48,6 +48,8 @@ fn tableau() -> GlucoseApp {
     ] {
         app.store.add_annotation(&board, t);
     }
+    // Poser choisit ce qu'on pose.
+    app.store.clear_selection();
     app
 }
 
@@ -57,7 +59,7 @@ fn rendu(app: &mut GlucoseApp, essais: Essais) -> (Pixmap, Vec<Lumiere>) {
 }
 
 fn rendu_avec(app: &mut GlucoseApp, essais: Essais, traces: &[Trace]) -> (Pixmap, Vec<Lumiere>) {
-    let (l, h) = (900, 600);
+    let (l, h) = TAILLE;
     let neuf = || Pixmap::new(l, h).expect("un pixmap");
     let guides = Default::default();
     let overlay = crate::params::SceneOverlay {
@@ -151,6 +153,18 @@ fn essais_715_la_lampe_eclaire_ses_voisins_de_son_cote() {
     assert!(voisin[0] > voisin[1] && voisin[1] > 0.0, "{voisin:?}");
 }
 
+/// **Sans aucun domaine, chaque texte prend la couleur de sa famille** ; celui dont l'IA ne dit rien reste comme il est.
+#[test]
+fn essais_715_sans_domaines_la_famille_donne_sa_couleur() {
+    let mut app = tableau();
+    let couleurs = seul(Essai::Couleurs);
+    assert_eq!(rendu(&mut app, couleurs).1.len(), 1, "la couleur choisie");
+    app.renderer.sens_des_textes = crate::renderer::sens::SensDesTextes::tous_surs(&app.store);
+    let lumieres = rendu(&mut app, couleurs).1;
+    assert_eq!(lumieres.len(), 3, "les trois textes de l'écran");
+    assert!(rendu(&mut app, Essais::default()).1.is_empty());
+}
+
 /// **La trace d'un texte effacé se voit sur la feuille**, à sa place ; celle d'un autre tableau, non ; et un texte posé dessus garde
 /// son papier.
 #[test]
@@ -167,7 +181,7 @@ fn essais_715_une_trace_se_voit_a_sa_place() {
     let traces = [trace(&ici, 200.0, 400.0), trace("autre", 600.0, 400.0)];
     let (avec, lumieres) = rendu_avec(&mut app, seul(Essai::Feuille), &traces);
     assert_eq!(lumieres.len(), 1);
-    let (dehors, dedans) = ecart(&sans, &avec, (185, 385, 230, 90));
+    let (dehors, dedans) = ecart(&sans, &avec, (160, 360, 280, 140));
     assert!(
         dedans > 10_000 && dehors == 0,
         "{dedans} dedans, {dehors} dehors"

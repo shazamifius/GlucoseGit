@@ -70,6 +70,11 @@ fn lire(chemin: &Path, avant: Option<Box<Lue>>) -> Option<Box<Lue>> {
     Some(lue)
 }
 
+/// Les traces d'un fichier, telles qu'elles sont maintenant.
+pub(crate) fn traces_de(chemin: &Path) -> Vec<Trace> {
+    lire(chemin, None).map_or_else(Vec::new, |l| l.souvenir.traces(maintenant()))
+}
+
 impl GlucoseApp {
     /// À chaque tour de la boucle : ce que le fil a trouvé, et s'il faut le relancer.
     pub(super) fn suivre_la_feuille(&mut self) {

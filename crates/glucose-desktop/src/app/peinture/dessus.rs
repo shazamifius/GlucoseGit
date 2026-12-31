@@ -19,6 +19,7 @@ impl GlucoseApp {
             let souris = self.souris_dans_le_monde();
             return Dessus {
                 souris,
+                essais: self.ui.essais,
                 ..Dessus::default()
             };
         }
@@ -38,6 +39,7 @@ impl GlucoseApp {
             .concat(),
             non_lus: self.points_des_non_lus(),
             depot: self.boite_du_depot(),
+            essais: self.ui.essais,
         }
     }
 }
@@ -57,6 +59,8 @@ pub(super) struct Dessus {
     non_lus: Vec<(f32, f32, f32)>,
     /// Le dossier où lâcher range ce qu'on glisse (RANGER-2).
     depot: Option<glucose_core::geometry::Rect>,
+    /// Les essais allumés (fiche 715), sur le passé aussi : ils ne disent rien du présent.
+    essais: crate::essais::Essais,
 }
 
 impl Dessus {
@@ -82,6 +86,7 @@ impl Dessus {
             acces: &self.acces,
             non_lus: &self.non_lus,
             depot: self.depot,
+            essais: self.essais,
             ..SceneOverlay::sans_rien(self.guides(du_geste))
         }
     }

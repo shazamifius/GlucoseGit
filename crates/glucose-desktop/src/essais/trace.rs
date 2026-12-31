@@ -56,9 +56,9 @@ pub struct Souvenir {
 impl Souvenir {
     /// Les textes d'un document tel qu'il était à cet instant : son point de départ.
     pub fn partir_de(&mut self, projet: &glucose_core::types::Project, instant: i64) {
-        for b in &projet.boards {
-            for a in b.annotations.iter().filter(|a| est_un_texte(a)) {
-                self.naitre(&b.id, a.id(), instant);
+        for (tableau, a) in projet.annotations_et_leur_tableau() {
+            if est_un_texte(a) {
+                self.naitre(tableau, a.id(), instant);
             }
         }
     }

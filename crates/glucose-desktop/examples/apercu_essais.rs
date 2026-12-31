@@ -6,11 +6,13 @@
 //! ```
 //!
 //! `vues.txt`, une vue par ligne : `nom largeur hauteur densité x y échelle choisi`, où `(x, y)` est le milieu de l'écran dans le
-//! tableau, et `choisi` un nœud, ou `-`. Un neuvième mot, `fenetre+poudre`, ne montre que cet essai, avec ce grain. Une ligne `couleur <nœud> <#rrvvbb>` colore un texte de la copie, en mémoire seulement.
+//! tableau, et `choisi` un nœud, ou `-`. La fenêtre des essais elle-même se peint à la taille de chaque première vue. Un neuvième mot, `fenetre+poudre`, ne montre que cet essai, avec ce grain. Une ligne `couleur <nœud> <#rrvvbb>` colore un texte de la copie, en mémoire seulement.
 
 use glucose_core::persist::histoire;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, Project, Viewport};
+use glucose_desktop::bench;
+use glucose_desktop::essais::trace::Trace;
 use glucose_desktop::essais::{Essai, Essais};
 use glucose_desktop::params::{Pointer, SceneOverlay};
 use glucose_desktop::present::{banc_gpu, essais_gpu::EssaisGpu};
@@ -72,11 +74,28 @@ fn main() {
     }
     let mut store = Store::new("");
     store.load_project(projet);
+    let traces = bench::essais::traces_de(std::path::Path::new(document));
+    println!("{} traces", traces.len());
     let mut renderer = Renderer::new();
+    bench::essais::lire_le_sens(&mut renderer, &store);
     let mut ui = UiState::new();
     for vue in vues.lines().filter_map(vue) {
-        montrer(&mut store, (&mut renderer, &mut ui), &vue, dossier);
+        montrer(&mut store, (&mut renderer, &mut ui, &traces), &vue, dossier);
+        if vue.seulement.is_none() {
+            la_fenetre(&store, &vue, dossier);
+        }
     }
+}
+
+/// La fenêtre « Essais », deux allumés, par-dessus le tableau.
+fn la_fenetre(store: &Store, v: &Vue<'_>, dossier: &str) {
+    let allumes = (Essais::default().basculer(Essai::Fenetre)).basculer(Essai::Couleurs);
+    let question = bench::essais::fenetre(allumes);
+    let png = bench::capture_with(store, v.taille.0, v.taille.1, |ui| {
+        ui.scale_factor = v.densite;
+        ui.question = question;
+    });
+    std::fs::write(format!("{dossier}/{}-la-fenetre.png", v.nom), png).expect("l'image s'écrit");
 }
 
 fn colorer(projet: &mut Project, noeud: &str, couleur: &str) {
@@ -96,7 +115,7 @@ fn colorer(projet: &mut Project, noeud: &str, couleur: &str) {
 /// Une image sans essai, puis une par essai ; et ce que sa lumière coûte.
 fn montrer(
     store: &mut Store,
-    (renderer, ui): (&mut Renderer, &mut UiState),
+    (renderer, ui, traces): (&mut Renderer, &mut UiState, &[Trace]),
     v: &Vue<'_>,
     dossier: &str,
 ) {
@@ -127,8 +146,11 @@ fn montrer(
             Some(nom) if essais.un_seul() => nom,
             _ => "sans",
         };
+        renderer.theme = bench::essais::theme(essais.a(Essai::Papier));
+        let montrees = if essais.a(Essai::Feuille) { traces } else { &[] };
         let debut = Instant::now();
-        let (confie, dessous, dessus) = confier(store, (renderer, ui), v.taille, essais);
+        let (confie, dessous, dessus) =
+            confier(store, (renderer, ui), v.taille, (essais, montrees));
         let preparer = debut.elapsed().as_secs_f64() * 1e3;
         let Some((peripherique, file)) = banc_gpu::carte() else {
             return eprintln!("aucune carte graphique");
@@ -159,7 +181,7 @@ fn confier(
     store: &Store,
     (renderer, ui): (&mut Renderer, &mut UiState),
     (l, h): (u32, u32),
-    essais: Essais,
+    (essais, traces): (Essais, &[Trace]),
 ) -> (Confie, Pixmap, Pixmap) {
     let guides = Default::default();
     let mut image = || {
@@ -167,6 +189,7 @@ fn confier(
         let (mut dessous, mut dessus) = (neuf(), neuf());
         let overlay = SceneOverlay {
             essais,
+            traces,
             ..SceneOverlay::sans_rien(&guides)
         };
         let confie = renderer.rendre_les_couches(

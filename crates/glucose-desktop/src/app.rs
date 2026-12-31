@@ -18,7 +18,7 @@ mod ecran;
 mod essais_reglage;
 mod evenements;
 pub(crate) mod fenetre;
-mod feuille;
+pub(crate) mod feuille;
 mod fin;
 pub mod focus;
 mod gere;

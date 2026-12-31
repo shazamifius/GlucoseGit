@@ -68,7 +68,7 @@ fn compte(app: &GlucoseApp) -> (usize, usize) {
     (b.images.len(), textes.count())
 }
 
-/// **L'épreuve du chef.** Dix partages, le réseau coupé pour tous ; on revient : dix images, chacune à la place de son texte, qui
+/// **La nuit du 31/12.** Dix partages, le réseau coupé pour tous ; on revient : dix images, chacune à la place de son texte, qui
 /// n'était que la phrase de Pinterest.
 #[test]
 fn bug_545_dix_partages_coupes_dix_images_au_retour() {

@@ -178,12 +178,14 @@ impl GlucoseApp {
 
     /// Une image qui garde son fond le dit : trop grande pour la mémoire, ou son calcul n'a pas fini.
     fn dire_ce_qui_garde_son_fond(&mut self, d: &Detourage) {
-        if d.trop_grandes > 0 {
-            self.ui
-                .show_toast(trop_grandes_pour_detourer(d.trop_grandes));
-        }
-        if d.perdues > 0 {
-            self.ui.show_toast(calcul_mort(d.perdues));
+        let dits = [
+            (d.trop_grandes, trop_grandes_pour_detourer as fn(usize) -> String),
+            (d.perdues, calcul_mort),
+        ];
+        let dits = dits.into_iter().filter(|(n, _)| *n > 0);
+        let dit: Vec<String> = dits.map(|(n, dire)| dire(n)).collect();
+        if !dit.is_empty() {
+            self.ui.show_toast(dit.join(". "));
         }
     }
 

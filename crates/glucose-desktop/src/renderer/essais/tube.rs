@@ -81,7 +81,7 @@ pub(super) fn poser(essais: Essais, passe: &Passe<'_>, board: &Board, poses: &mu
         true => autour_de_l_ecran(passe, board),
         false => Vec::new(),
     };
-    let sujets = (essais.a(Essai::Couleurs)).then(|| Sujets::de(board, passe.kit.tints));
+    let sujets = (essais.a(Essai::Couleurs)).then(|| Sujets::de(board, (passe.kit.tints, passe.kit.sens)));
     let choisie = essais.a(Essai::Franche) || essais.a(Essai::Lampe);
     for ann in passe.pass.visibles_de(board).annotations() {
         if !matches!(ann, Annotation::Text { .. }) {

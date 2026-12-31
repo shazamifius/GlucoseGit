@@ -17,8 +17,8 @@
   {
     "nom": "546 : une image perdue ne se dit pas",
     "fichier": "crates/glucose-desktop/src/interactions/detourer.rs",
-    "avant": "        if d.perdues > 0 {",
-    "apres": "        if d.perdues > 9 {",
+    "avant": "            (d.perdues, calcul_mort),\n",
+    "apres": "",
     "cmd": [
       "cargo",
       "test",

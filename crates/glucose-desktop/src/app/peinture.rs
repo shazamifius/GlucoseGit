@@ -210,7 +210,6 @@ impl GlucoseApp {
             selection_box: self.selection_box.or(self.rectangle_trace_a_l_ecran()),
             editing: self.editing_session.as_ref(),
             arrivages: &arrivees,
-            essais: self.ui.essais,
             traces: &self.attentes.feuille.traces,
             ..dessus.scene(&self.active_guides)
         };
@@ -225,14 +224,13 @@ impl GlucoseApp {
             crate::perf::compteur("img_region", f64::from(fenetre.0) * f64::from(fenetre.1));
             self.ui.retenir_la_main_des_liens(&overlay);
         }
-        let echelle = self.ui.scale_factor;
         let scene = self.resolution.scene_reduite(reduit.as_mut());
         let chrome = Chrome {
+            echelle: self.ui.scale_factor,
             ui: &mut self.ui,
             dock_manager: &self.dock_manager,
             dock_cache: &self.dock_cache,
             pointer,
-            echelle,
         };
         match regions {
             Some(regions) => regions::repeindre(

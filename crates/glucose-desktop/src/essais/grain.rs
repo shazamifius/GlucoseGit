@@ -1,5 +1,5 @@
-//! **Le grain de la lumière, tel qu'on le choisit** (fiche 717) : quatre sortes, une force, une taille. Sa parole du 31/12 : *« je
-//! suis très difficile à satisfaire pour le grain »*. Ce qu'il en fait à l'écran est dans `renderer/essais/grain.rs`.
+//! **Le grain de la lumière, tel qu'on le choisit** (fiche 717) : quatre sortes, une force, une taille. Le goût seul en juge : il
+//! se règle donc ici, au lieu d'être fixé. Ce qu'il fait à l'écran est dans `renderer/essais/grain.rs`.
 
 /// D'où vient le grain, et ce qu'il fait à la lumière.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
