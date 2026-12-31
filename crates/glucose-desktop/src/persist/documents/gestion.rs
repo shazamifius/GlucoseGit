@@ -165,8 +165,8 @@ impl GlucoseApp {
     ) -> Result<Option<&'static str>, String> {
         if self.project_path.as_deref() != Some(chemin) {
             let frappe = crate::persist::scribe::chemin_de_saisie(&self.disque.brouillons, chemin);
-            if crate::persist::scribe::abri::chemin_des_textes(&frappe).exists() {
-                // Ce que son disque avait refusé l'attend sous ce nom-là.
+            if crate::persist::scribe::abri::quelque_chose_attend(&frappe) {
+                // Ce que son disque avait refusé, ou des photos, l'attendent sous ce nom-là.
                 return Err("des changements attendent d'y être écrits, ouvre-le d'abord".into());
             }
             crate::persist::atomic::renommer_sans_ecraser(chemin, cible)

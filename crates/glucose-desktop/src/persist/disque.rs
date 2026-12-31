@@ -594,6 +594,8 @@ mod intouchable_100_tests;
 #[cfg(test)]
 mod lot_tests;
 #[cfg(test)]
+mod neuves_562_tests;
+#[cfg(test)]
 #[path = "disque/noms_329_tests.rs"]
 mod noms_329_tests;
 #[cfg(test)]

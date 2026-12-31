@@ -17,7 +17,7 @@
 //!
 //! Une image qui arrive dans le document vient d'un fichier qu'on a déposé, d'un autre
 //! document, ou d'octets sans fichier — une image collée, que l'atelier encode et **promet**
-//! (COLLER-3). Le scribe lit ses octets — ou les attend, à leur place dans sa file —, calcule
+//! (COLLER-3). Le scribe lit ses octets, **après** tout ce qu'on écrit ([`neuves`], 🐞 562), calcule
 //! leur empreinte (15 ms pour 4,7 Mo : jamais sur le fil qui dessine), ajoute un **objet** si
 //! ces octets ne sont pas déjà dans le fichier, puis un **lien** de sa clé vers l'empreinte,
 //! et pose la tranche dans le registre des [`Objets`]. Dès lors l'image ne dépend plus de rien.
@@ -38,6 +38,7 @@ mod bout;
 pub(crate) mod chute;
 mod depart;
 mod frappe;
+pub(crate) mod neuves;
 mod octets;
 mod poids;
 mod refus;
@@ -129,7 +130,7 @@ pub enum Ordre {
 
 /// La poignée du fil d'écriture. Le lâcher attend que tout soit écrit et synchronisé.
 pub struct Scribe {
-    vers: Option<Sender<Ordre>>,
+    vers: Option<Arc<Sender<Vec<Ordre>>>>,
     fil: Option<JoinHandle<()>>,
     /// La dernière erreur d'écriture, que le fil qui dessine doit dire.
     erreur: Arc<Mutex<Option<String>>>,
@@ -167,6 +168,8 @@ impl Scribe {
         let a_reparer = plume.a_reparer.len();
         objets.porter(Some(plume.chemin.clone()));
         let (vers, recu) = channel();
+        let vers = Arc::new(vers);
+        plume.rappel = Arc::downgrade(&vers);
         let erreur = Arc::new(Mutex::new(None));
         let attente = Arc::new(AtomicUsize::new(0));
         let a_l_abri = Arc::new(AtomicBool::new(true));
@@ -241,8 +244,13 @@ impl Scribe {
     }
 
     pub fn envoyer(&self, ordre: Ordre) {
-        if let Some(v) = &self.vers {
-            let _ = v.send(ordre);
+        self.envoyer_la_suite(vec![ordre]);
+    }
+
+    /// **Une liste d'ordres, confiée d'un bloc** (🐞 407) : le scribe les prend un par un, dans l'ordre, chacun sous son filet.
+    pub fn envoyer_la_suite(&self, ordres: Vec<Ordre>) {
+        if let Some(v) = self.vers.as_ref().filter(|_| !ordres.is_empty()) {
+            let _ = v.send(ordres);
         }
     }
 
@@ -374,6 +382,8 @@ struct Plume {
     attente: Attente,
     poussee_ratee: bool,
     abri: abri::Abri,
+    dues: neuves::Dues,
+    rappel: neuves::Rappel,
     /// Quelque chose de nous s'est écrit ici depuis l'ouverture : regarder ne fait rien craindre ([`remplace`]).
     ecrit: bool,
     nom: Arc<remplace::Nom>,
@@ -452,6 +462,8 @@ impl Plume {
             attente: Attente::nouvelle(sur),
             poussee_ratee: false,
             abri: abri::Abri::default(),
+            dues: neuves::Dues::default(),
+            rappel: neuves::Rappel::new(),
             ecrit: false,
             nom: Arc::default(),
             tombe: Arc::default(),
@@ -472,16 +484,16 @@ impl Plume {
             | Ordre::Sceller { .. }
             | Ordre::Saisie(_)) => self.a_la_suite(ordre),
             Ordre::Synchroniser(r) => {
-                attentes.push((r, Attendu::Tout));
+                attentes.push(self.demande(r, Attendu::Tout));
                 Ok(())
             }
             Ordre::Enregistrer(r) => {
                 self.ecrit = true;
-                attentes.push((r, Attendu::Document));
+                attentes.push(self.demande(r, Attendu::Document));
                 Ok(())
             }
             Ordre::Textes(r) => {
-                attentes.push((r, Attendu::Textes));
+                attentes.push(self.demande(r, Attendu::Textes));
                 Ok(())
             }
             Ordre::Abandonner => {

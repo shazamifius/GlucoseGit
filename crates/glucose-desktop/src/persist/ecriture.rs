@@ -522,6 +522,15 @@ impl Ecriture {
         self.scribe.retenir()
     }
 
+    /// **Confie ce fichier au scribe**, sans rien poser : l'épreuve le fait attendre où elle veut.
+    #[cfg(test)]
+    pub fn confier_un_fichier(&self, cle: &str, fichier: &Path) {
+        self.scribe.envoyer(Ordre::Sceller {
+            cle: cle.to_string(),
+            octets: super::scribe::Octets::Chemin(fichier.to_path_buf()),
+        });
+    }
+
     /// **Les épreuves seules** : fait tomber le scribe à cet endroit, tant de fois (🐞 286).
     #[cfg(test)]
     pub fn faire_tomber(&self, ici: super::scribe::chute::Lieu, fois: usize) {

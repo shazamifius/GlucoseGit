@@ -305,8 +305,8 @@
   },
   {
     "nom": "Un lancement d'après ne reconnaît pas ses photos à l'abri",
-    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
-    "avant": "            self.retrouver_a_l_abri(&cle, &octets);\n",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+    "avant": "        self.retrouver_a_l_abri(&image.cle, &image.octets);\n",
     "apres": "",
     "cmd": [
       "bash",

@@ -19,6 +19,7 @@
 
 use super::bout::Point;
 use super::chute::{tenter, Chute, Remplace, NE_S_ECRIT_PAS};
+use super::neuves::Neuves;
 use super::octets::{lire_les_octets, poids, Octets};
 use super::{Ordre, Plume, Synchronise};
 use crate::persist::objets::Objets;
@@ -26,7 +27,7 @@ use crate::plateforme::Reveil;
 use glucose_core::persist::histoire::{nature, Chaine, Saisie};
 use std::collections::VecDeque;
 use std::sync::atomic::Ordering;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -58,7 +59,7 @@ pub(super) enum Refus {
 
 /// Ce que la file du scribe donne.
 pub(super) enum Venu {
-    Ordre(Ordre),
+    Ordres(Vec<Ordre>),
     /// Rien, mais il y a de quoi réessayer.
     Rien,
     /// Plus personne n'écrira.
@@ -75,6 +76,8 @@ pub(super) struct Image {
 pub(super) struct Attente {
     pub textes: VecDeque<Ordre>,
     pub photos: VecDeque<Image>,
+    /// Celles que le disque n'a pas encore vues ([`super::neuves`]).
+    pub neuves: Neuves,
     /// La saisie à garder une fois tout écrit, accrochée au point où elle est arrivée.
     pub saisie_due: Option<Option<(Chaine, Saisie)>>,
     /// Écrit depuis la dernière poussée réussie, les images neuves que le fichier y a gagnées, et où elle l'avait laissé.
@@ -112,6 +115,7 @@ impl Attente {
         Self {
             textes: VecDeque::new(),
             photos: VecDeque::new(),
+            neuves: Neuves::default(),
             saisie_due: None,
             depuis: Vec::new(),
             neufs: Vec::new(),
@@ -243,20 +247,34 @@ pub(super) enum Attendu {
     Tout,
 }
 
-/// Ceux qui attendent la fin d'un tour, et ce qu'il leur faut.
-pub(super) type Attentes = Vec<(Sender<Result<(), String>>, Attendu)>;
+/// Quelqu'un attend que le disque ait cela, images comprises jusqu'à ce rang ([`Neuves::passees`]) ; zéro, sans elles.
+pub(super) struct Demande {
+    pub reponse: Sender<Result<(), String>>,
+    pub quoi: Attendu,
+    pub rang: u64,
+}
+
+pub(super) type Attentes = Vec<Demande>;
 
 fn est_un_instantane(ordre: &Ordre) -> bool {
     matches!(ordre, Ordre::Entree { nature, .. } if *nature == nature::INSTANTANE)
 }
 
 impl Plume {
-    /// Le prochain ordre. Ce qui a été refusé se réessaie de lui-même : sans cela, le scribe dormait jusqu'au geste
+    /// Les prochains ordres. Ce qui a été refusé se réessaie de lui-même : sans cela, le scribe dormait jusqu'au geste
     /// suivant, et Glucose tué entre-temps perdait ce que le disque aurait pris.
-    pub(super) fn attendre(&self, recu: &Receiver<Ordre>) -> Venu {
+    /// `presse` : une image vient de s'écrire, le tour suivant la pousse.
+    pub(super) fn attendre(&self, recu: &Receiver<Vec<Ordre>>, presse: bool) -> Venu {
         let a = &self.attente;
+        if presse {
+            return match recu.try_recv() {
+                Ok(ordres) => Venu::Ordres(ordres),
+                Err(TryRecvError::Empty) => Venu::Rien,
+                Err(TryRecvError::Disconnected) => Venu::Fin,
+            };
+        }
         let pause = match (a.combien(), a.photos.len()) {
-            (0, _) => return recu.recv().map_or(Venu::Fin, Venu::Ordre),
+            (0, _) => return recu.recv().map_or(Venu::Fin, Venu::Ordres),
             (n, images) if n == images => a.prochaine.saturating_duration_since(Instant::now()),
             _ => RESSAI,
         };
@@ -265,7 +283,7 @@ impl Plume {
             .map(|fin| fin.saturating_duration_since(Instant::now()));
         let pause = pause.max(repos.unwrap_or_default());
         match recu.recv_timeout(pause) {
-            Ok(ordre) => Venu::Ordre(ordre),
+            Ok(ordres) => Venu::Ordres(ordres),
             Err(RecvTimeoutError::Timeout) => Venu::Rien,
             Err(RecvTimeoutError::Disconnected) => Venu::Fin,
         }
@@ -276,25 +294,8 @@ impl Plume {
     pub(super) fn a_la_suite(&mut self, ordre: Ordre) -> Result<(), String> {
         self.retenir_ce_qui_compte(&ordre);
         if let Ordre::Sceller { cle, octets } = ordre {
-            if self.attente.photos.iter().any(|p| p.cle == cle) {
-                return Ok(()); // La même, déjà en file.
-            }
-            self.retrouver_a_l_abri(&cle, &octets);
-            let image = Image { cle, octets };
-            return match self.sceller_une(&image) {
-                Ok(()) => {
-                    self.scellee(image);
-                    Ok(())
-                }
-                Err(Refus::Lui(e)) => Err(e),
-                Err(Refus::Disque(_)) => {
-                    if self.attente.photos.is_empty() {
-                        self.attente.reporter();
-                    }
-                    self.attente.photos.push_back(image);
-                    Ok(())
-                }
-            };
+            self.mettre_a_part(Image { cle, octets });
+            return Ok(());
         }
         let a = &mut self.attente;
         // De deux frappes à garder, la dernière dit tout.
@@ -380,7 +381,15 @@ impl Plume {
         }
     }
 
-    fn sceller_une(&mut self, image: &Image) -> Result<(), Refus> {
+    /// Le disque refuse cette image : elle attend, et n'arrête personne.
+    pub(super) fn refusee(&mut self, image: Image) {
+        if self.attente.photos.is_empty() {
+            self.attente.reporter();
+        }
+        self.attente.photos.push_back(image);
+    }
+
+    pub(super) fn sceller_une(&mut self, image: &Image) -> Result<(), Refus> {
         if self.poussee_ratee {
             return Err(Refus::Disque(self.attente.pourquoi()));
         }
@@ -407,7 +416,7 @@ impl Plume {
         fait
     }
 
-    fn scellee(&mut self, Image { cle, octets }: Image) {
+    pub(super) fn scellee(&mut self, Image { cle, octets }: Image) {
         self.attente.depuis.push(Ordre::Sceller { cle, octets });
     }
 
@@ -425,6 +434,7 @@ impl Plume {
         if self.rouvrir(objets).is_ok() {
             self.verifier_son_nom(objets);
         }
+        self.dues.pousser();
         self.ecrire_les_textes();
         if maintenant || self.attente.c_est_l_heure() {
             if !self.attente.photos.is_empty() {
@@ -438,6 +448,7 @@ impl Plume {
         }
         let fin = self.synchroniser();
         self.montrer_les_scellees(objets);
+        self.oublier_les_dues();
         let rangee = match (&fin, self.attente.saisie_due.take()) {
             // Celle qui fait tomber ne s'attend pas : la touche suivante la dira mieux.
             (Ok(jeton), Some(s)) => match tenter(|| self.garder(s.clone(), jeton)) {
@@ -523,5 +534,6 @@ impl Plume {
         self.attente.saisie_due = Some(None);
         self.attente.changee = true;
         self.abri.oublier_les_images();
+        self.dues.oublier(&self.fichier_de_saisie);
     }
 }

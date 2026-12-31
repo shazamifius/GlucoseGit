@@ -2,8 +2,8 @@
 //!
 //! Son PNG passait par le dossier temporaire du système, que le scribe relisait : deux fils se
 //! passaient un fichier (COLLER-2), et ces fichiers restaient pour toujours là où Windows fait
-//! son ménage. Ses octets sont désormais **promis** par l'atelier et attendus par le scribe, à
-//! leur place dans sa file.
+//! son ménage. Ses octets sont désormais **promis** par l'atelier au scribe, qui n'attend
+//! pas ce qu'on écrit après eux (🐞 562).
 
 use super::tests::{application, dossier, image_suivante};
 use crate::app::GlucoseApp;
@@ -36,11 +36,10 @@ fn coller(app: &mut GlucoseApp) -> String {
         .expect("une image collée")
 }
 
-/// **Scellée dès l'image suivante, avant le geste qui la pose** — quel que soit le temps que
-/// l'atelier met à l'encoder : le scribe l'attend. Dans le fichier, ses octets précèdent le
-/// geste ; et sa clé ne désigne aucun fichier.
+/// **Scellée quand on demande que tout soit écrit**, quel que soit le temps que l'atelier met à l'encoder. Dans le fichier,
+/// le geste qui la pose passe devant ses octets (🐞 562) ; et sa clé ne désigne aucun fichier.
 #[test]
-fn test_une_image_collee_se_scelle_avant_le_geste_qui_la_pose() {
+fn test_une_image_collee_se_scelle_apres_le_geste_qui_la_pose() {
     let d = dossier("coller-3-avant");
     let chemin = d.join("colle.glucose");
     let mut app = application(&d);
@@ -50,7 +49,7 @@ fn test_une_image_collee_se_scelle_avant_le_geste_qui_la_pose() {
     image_suivante(&mut app);
     assert!(
         app.disque.objets.est_scellee(&cle),
-        "le scribe a attendu la promesse"
+        "qui demande tout attend la promesse"
     );
     let octets = app.disque.objets.lire(&cle).expect("ses octets");
     let relue = image::load_from_memory(&octets).expect("un PNG").to_rgba8();
@@ -62,9 +61,8 @@ fn test_une_image_collee_se_scelle_avant_le_geste_qui_la_pose() {
     let objet = o.objets.get(empreinte).expect("son objet");
     let geste = o.gestes.first().expect("le geste qui la pose");
     assert!(
-        objet.offset < geste.tranche.offset,
-        "ses octets ({}) précèdent le geste ({}) : un arrêt entre les deux laisse un document \
-         sans elle, jamais une image sans octets",
+        geste.tranche.offset < objet.offset,
+        "ses octets ({}) passent après le geste ({}), que rien n'attend",
         objet.offset,
         geste.tranche.offset
     );

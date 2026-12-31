@@ -8,6 +8,7 @@
 //! [`crate::persist::ecriture::attente`] les rend.
 
 use super::chute::tenter;
+use super::neuves::chemin_des_dues;
 use super::octets::{lire_les_octets, poids, Octets};
 use super::{Ordre, Plume};
 use crate::persist::objets::lire_une_tranche;
@@ -155,6 +156,7 @@ impl Plume {
             return;
         }
         oublier(&self.fichier_de_saisie); // Celui du document que le nôtre vient de remplacer.
+        self.dues.suivre(avant, &self.fichier_de_saisie);
         if std::mem::take(&mut self.abri.textes) {
             self.abri.ancien = Some(chemin_des_textes(avant));
         }
@@ -212,9 +214,15 @@ fn ecrire_une_image(chemin: &Path, cle: &str, octets: &Octets) -> Option<Octets>
 /// **Ce document n'est plus** (supprimé, remplacé par un autre) : ce qu'il avait à l'abri n'entrera pas dans le suivant.
 pub fn oublier(frappe: &Path) {
     let _ = std::fs::remove_file(chemin_des_textes(frappe));
+    let _ = std::fs::remove_file(chemin_des_dues(frappe));
     for fichier in fichiers_des_images(frappe) {
         let _ = std::fs::remove_file(fichier);
     }
+}
+
+/// Quelque chose attend-il d'entrer dans ce document, sous ce nom-là ?
+pub fn quelque_chose_attend(frappe: &Path) -> bool {
+    chemin_des_textes(frappe).exists() || chemin_des_dues(frappe).exists()
 }
 
 /// **Les images que ce document a à l'abri** : leur clé, et d'où les relire. Leurs octets ne sont pas lus.

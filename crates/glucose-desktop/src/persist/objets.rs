@@ -77,17 +77,20 @@ pub enum Source {
 /// dossier que Windows peut vider.
 ///
 /// Les octets passent désormais de l'atelier au scribe **sans disque**, par cette promesse. Le
-/// scribe l'attend à sa place dans sa file, qui est aussi celle des gestes : l'image entre dans
-/// l'histoire **avant** le geste qui la pose, jamais sans ses octets. Un arrêt pendant
-/// l'encodage ne laisse ni l'image ni ce qui la suit — un document cohérent, et l'image encore
-/// dans le presse-papiers.
+/// scribe ne l'attend pas : ce qu'on écrit ensuite passe devant, et elle le réveille une fois
+/// tenue (🐞 562). Un arrêt pendant l'encodage laisse le nœud sans son image, encore dans le
+/// presse-papiers, et tout ce qui a été écrit après elle.
 pub struct Promesse {
     etat: Mutex<Etat>,
     tenue: Condvar,
 }
 
+/// Ce qu'on fait une fois une promesse tenue, ou abandonnée.
+type Suite = Box<dyn FnOnce() + Send>;
+
 enum Etat {
-    Attendue,
+    /// Et ce qu'il faut appeler quand elle ne le sera plus ([`Promesse::une_fois_la`]).
+    Attendue(Vec<Suite>),
     Tenue(Arc<Vec<u8>>),
     /// Celui qui avait promis a disparu sans tenir : on n'attend pas pour rien.
     Abandonnee,
@@ -101,7 +104,7 @@ impl Promesse {
     /// Une promesse, et la parole de celui qui la tiendra.
     pub fn nouvelle() -> (Arc<Self>, Parole) {
         let p = Arc::new(Self {
-            etat: Mutex::new(Etat::Attendue),
+            etat: Mutex::new(Etat::Attendue(Vec::new())),
             tenue: Condvar::new(),
         });
         (Arc::clone(&p), Parole(p))
@@ -111,13 +114,24 @@ impl Promesse {
     pub fn deja(&self) -> Option<Arc<Vec<u8>>> {
         match &*self.etat.lock().ok()? {
             Etat::Tenue(o) => Some(Arc::clone(o)),
-            Etat::Attendue | Etat::Abandonnee => None,
+            Etat::Attendue(_) | Etat::Abandonnee => None,
         }
     }
 
     /// Est-elle encore attendue — ni tenue, ni abandonnée ?
     pub fn attendue(&self) -> bool {
-        self.etat.lock().is_ok_and(|e| matches!(*e, Etat::Attendue))
+        self.etat
+            .lock()
+            .is_ok_and(|e| matches!(*e, Etat::Attendue(_)))
+    }
+
+    /// **Fait ceci une fois les octets là, ou la promesse abandonnée**, sur le fil qui la tient. Rien si c'est déjà fait.
+    pub fn une_fois_la(&self, suite: impl FnOnce() + Send + 'static) {
+        if let Ok(mut etat) = self.etat.lock() {
+            if let Etat::Attendue(suites) = &mut *etat {
+                suites.push(Box::new(suite));
+            }
+        }
     }
 
     /// Attend les octets. `None` si la promesse a été abandonnée.
@@ -127,18 +141,23 @@ impl Promesse {
             match &*etat {
                 Etat::Tenue(o) => return Some(Arc::clone(o)),
                 Etat::Abandonnee => return None,
-                Etat::Attendue => etat = self.tenue.wait(etat).ok()?,
+                Etat::Attendue(_) => etat = self.tenue.wait(etat).ok()?,
             }
         }
     }
 
     fn poser(&self, nouveau: Etat) {
+        let mut suites = Vec::new();
         if let Ok(mut etat) = self.etat.lock() {
-            if matches!(*etat, Etat::Attendue) {
+            if let Etat::Attendue(s) = &mut *etat {
+                suites = std::mem::take(s);
                 *etat = nouveau;
             }
         }
         self.tenue.notify_all();
+        for suite in suites {
+            suite();
+        }
     }
 }
 

@@ -17,28 +17,39 @@ impl super::Scribe {
 
 pub(super) fn vie(
     mut plume: Plume,
-    recu: &Receiver<Ordre>,
+    recu: &Receiver<Vec<Ordre>>,
     objets: &Arc<Objets>,
     (erreur, attente, a_l_abri): (&Mutex<Option<String>>, &AtomicUsize, &AtomicBool),
 ) {
+    let mut attentes = Attentes::new();
+    let (mut venus, mut presse) = (None, false);
     loop {
-        let mut ordre = match plume.attendre(recu) {
-            Venu::Ordre(o) => Some(o),
-            Venu::Rien => None,
-            Venu::Fin => break,
+        let mut ordres = match venus.take() {
+            Some(o) => Some(o),
+            None => match plume.attendre(recu, presse) {
+                Venu::Ordres(o) => Some(o),
+                Venu::Rien => None,
+                Venu::Fin => break,
+            },
         };
-        let mut attentes = Attentes::new();
-        while let Some(o) = ordre.take() {
-            if let Err(e) = tenter(|| plume.traiter(o, objets, &mut attentes))
-                .unwrap_or_else(|_| Err(SANS_SUITE.to_string()))
-            {
-                signaler(erreur, &e);
+        while let Some(suite) = ordres.take() {
+            for o in suite {
+                if let Err(e) = tenter(|| plume.traiter(o, objets, &mut attentes))
+                    .unwrap_or_else(|_| Err(SANS_SUITE.to_string()))
+                {
+                    signaler(erreur, &e);
+                }
             }
-            ordre = recu.try_recv().ok();
+            ordres = recu.try_recv().ok();
         }
+        // À qui les images qui le précèdent ont toutes eu leur tour, on répond au bout de celui-ci.
+        let neuves = &plume.attente.neuves;
+        let mures = attentes
+            .extract_if(.., |d| neuves.passees(d.rang))
+            .collect::<Attentes>();
         // Il demande si tout y est : ce qui pèse se réessaie maintenant, et une faute aussi.
-        let maintenant = (attentes.iter()).any(|(_, quoi)| *quoi != Attendu::Textes);
-        if !attentes.is_empty() {
+        let maintenant = mures.iter().any(|d| d.quoi != Attendu::Textes);
+        if !mures.is_empty() {
             plume.attente.lever_le_repos();
         }
         let lourd = maintenant || plume.attente.c_est_l_heure();
@@ -49,14 +60,22 @@ pub(super) fn vie(
         if attente.swap(combien, Ordering::Release) != combien || change {
             refus::reveiller();
         }
-        for (r, quoi) in attentes {
-            let _ = r.send(plume.attente.repondre(quoi, &textes));
-        }
+        repondre(&plume, mures, &textes);
+        // Les mots et la frappe y sont : aux images, jusqu'à ce que quelque chose arrive.
+        (venus, presse) = plume.entre_deux(recu, &attentes, |e| signaler(erreur, e));
     }
     // Une dernière chance, avant que Glucose ne se ferme.
     plume.attente.lever_le_repos();
-    let _ = plume.finir_sous_filet(objets, |_| {}, true);
+    plume.sceller_toutes();
+    let textes = plume.finir_sous_filet(objets, |_| {}, true);
     plume.s_abriter(true);
+    repondre(&plume, attentes, &textes);
+}
+
+fn repondre(plume: &Plume, a: Attentes, textes: &Result<(), String>) {
+    for d in a {
+        let _ = d.reponse.send(plume.attente.repondre(d.quoi, textes));
+    }
 }
 
 /// La dernière nouvelle du disque, que le fil qui dessine dira.

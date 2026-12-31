@@ -7,8 +7,7 @@ use std::sync::Arc;
 pub enum Octets {
     Chemin(PathBuf),
     Memoire(Arc<Vec<u8>>),
-    /// Des octets qu'on attend **ici**, à leur place dans la file : ce qui suit — le geste qui
-    /// pose l'image — ne s'écrit qu'après eux (COLLER-3).
+    /// Des octets que l'atelier encode (COLLER-3) : ils arriveront, et ce qui suit n'attend pas ([`super::neuves`]).
     Promis(Arc<super::super::objets::Promesse>),
     /// Une tranche d'un autre document, vérifiée par son empreinte (BOARDS-2).
     Tranche {
@@ -19,9 +18,8 @@ pub enum Octets {
     },
 }
 
-/// Les octets d'une image à sceller, d'où qu'ils viennent. Une promesse s'attend **ici** : le
-/// scribe ne passe à la suite de sa file — le geste qui pose l'image — qu'une fois ses octets
-/// tenus (COLLER-3).
+/// Les octets d'une image à sceller, d'où qu'ils viennent. Une promesse pas encore tenue s'attend **ici** : on n'y vient
+/// avec elle qu'en fermant ([`Plume::sceller_toutes`](super::Plume::sceller_toutes)).
 pub(super) fn lire_les_octets(cle: &str, octets: &Octets) -> Result<Arc<Vec<u8>>, String> {
     Ok(match octets {
         Octets::Memoire(o) => Arc::clone(o),

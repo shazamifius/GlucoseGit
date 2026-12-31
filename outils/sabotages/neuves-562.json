@@ -1,0 +1,197 @@
+[
+ {
+  "nom": "562 — une image promise arrête les suivantes",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "        let rang = self.file.iter().position(|(_, i)| la(i))?;\n",
+  "apres": "        let rang = self.file.iter().position(|(_, i)| la(i) | true)?;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — la promesse tenue ne réveille personne",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "                        let _ = vers.send(Vec::new());\n",
+  "apres": "                        drop(vers);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — rien ne passe entre deux photos",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "if let Ok(ordres) = recu.try_recv() {",
+  "apres": "if let (Ok(ordres), true) = (recu.try_recv(), une & !une) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — qui demande tout attend aussi les photos d'après",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "Attendu::Document | Attendu::Tout => self.attente.neuves.rang,",
+  "apres": "Attendu::Document | Attendu::Tout => u64::MAX,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — qui demande tout n'attend aucune photo",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "Attendu::Document | Attendu::Tout => self.attente.neuves.rang,",
+  "apres": "Attendu::Document | Attendu::Tout => 0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — fermer n'attend pas l'image promise",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/vie.rs",
+  "avant": "    plume.sceller_toutes();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — le fichier d'une photo ne se note pas",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "            self.a_pousser |= f.write_all(&ligne).is_ok();\n",
+  "apres": "            let _ = (f, &ligne);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — la photo notée ne revient pas",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/attente.rs",
+  "avant": "        self.reprendre_les_dues(ouvert, &chemin_de_saisie(saisies, &self.chemin), objets);\n",
+  "apres": "        let _ = Self::reprendre_les_dues;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — un autre fichier du même nom passe pour la photo posée",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "poids_et_date(fichier) == Some(*vu)",
+  "apres": "poids_et_date(fichier).is_some() | (vu.0 == 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — une fois tout entré, la note reste",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "            let _ = std::fs::remove_file(chemin_des_dues(frappe));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — une fin déchirée se lit quand même",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
+  "avant": "reste.split_at_checked(u32::from_le_bytes(*l) as usize)?;\n    if sha256(corps)[..8] != somme[..] {",
+  "apres": "reste.split_at_checked((u32::from_le_bytes(*l) as usize).min(reste.len()))?;\n    if somme[..] == [0; 8] {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — des photos attendent, et le document se renomme sans elles",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
+  "avant": "chemin_des_textes(frappe).exists() || chemin_des_dues(frappe).exists()",
+  "apres": "chemin_des_textes(frappe).exists()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ },
+ {
+  "nom": "562 — un document supprimé laisse ses photos au suivant",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/abri.rs",
+  "avant": "    let _ = std::fs::remove_file(chemin_des_dues(frappe));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuves_562"
+  ]
+ }
+]

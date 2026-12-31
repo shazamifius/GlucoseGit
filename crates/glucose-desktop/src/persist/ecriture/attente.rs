@@ -11,6 +11,7 @@ use crate::persist::frappe::illisible::Illisible;
 use crate::persist::objets::{Objets, Source};
 use crate::persist::recuperation;
 use crate::persist::scribe::abri::{chemin_des_textes, images_a_l_abri, lire_les_textes, Textes};
+use crate::persist::scribe::neuves::{chemin_des_dues, encore_dues};
 use crate::persist::scribe::{chemin_de_saisie, Octets, Ordre};
 use glucose_core::persist::histoire::{self, nature, Ouvert};
 use std::fs::File;
@@ -178,6 +179,22 @@ impl Ecriture {
             };
             objets.poser(&cle, source);
             self.confiees.insert(cle.clone());
+            self.scribe.envoyer(Ordre::Sceller { cle, octets });
+        }
+        self.reprendre_les_dues(ouvert, &chemin_de_saisie(saisies, &self.chemin), objets);
+    }
+
+    /// **Et les fichiers posés juste avant que Glucose ne soit tué** (🐞 562) : le nœud est là, sa photo n'a pas eu le temps.
+    fn reprendre_les_dues(&mut self, ouvert: &Ouvert, frappe: &Path, objets: &Objets) {
+        let mut dues = encore_dues(frappe);
+        dues.retain(|(cle, _)| !ouvert.liens.contains_key(cle) && !self.confiees.contains(cle));
+        if dues.is_empty() {
+            let _ = std::fs::remove_file(chemin_des_dues(frappe));
+        }
+        for (cle, fichier) in dues {
+            objets.poser(&cle, Source::Fichier(fichier.clone()));
+            self.confiees.insert(cle.clone());
+            let octets = Octets::Chemin(fichier);
             self.scribe.envoyer(Ordre::Sceller { cle, octets });
         }
     }
