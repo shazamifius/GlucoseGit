@@ -83,7 +83,7 @@ pub(in crate::renderer) fn annotations_en_svg(
         match ann {
             Annotation::Text { x, y, .. } => reglette(svg, (*x, *y), ann),
             Annotation::Sticky { x, y, .. } => {
-                sticky_en_svg(&ctx, ann, svg);
+                sticky_en_svg(&ctx, (ann, kit.defilement), svg);
                 reglette(svg, (*x, *y), ann);
             }
             Annotation::Arrow { predicate, .. } => {

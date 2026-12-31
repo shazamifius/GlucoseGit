@@ -28,7 +28,7 @@ use crate::interactions::video::Choix;
 use crate::interactions::zoom_clavier::Zoom;
 use crate::ui::UiState;
 use glucose_core::store::colonnes::ADisposer;
-use glucose_core::store::{Store, Voisine};
+use glucose_core::store::{StackMove, Store, Voisine};
 use glucose_core::types::Annotation;
 
 impl GlucoseApp {
@@ -189,7 +189,9 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
     let noeuds = !store.selected_image_ids.is_empty() || !store.selected_annotation_ids.is_empty();
     match commande {
         // Un dossier seul ne se copie, ne se duplique ni ne s'empile encore (DOSSIER-1).
-        C::Copier | C::Couper | C::Dupliquer | C::PremierPlan | C::ArrierePlan => noeuds,
+        C::Copier | C::Couper | C::Dupliquer => noeuds,
+        C::PremierPlan => change_l_ordre(store, StackMove::Front),
+        C::ArrierePlan => change_l_ordre(store, StackMove::Back),
         // Une zone de gabarit ou une case choisie se retire seule.
         C::Supprimer => {
             store.compte_de_la_selection() > 0
@@ -228,14 +230,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
             .iter()
             .any(|a| matches!(a, Annotation::Sticky { operator, .. } if *operator != voulu)),
         // Une couleur que tout ce qui est choisi porte déjà est sans objet, comme un opérateur.
-        C::Couleur(rang) => {
-            let voulue = match rang.map(crate::ui::couleurs::teinte) {
-                Some(None) => return false,
-                Some(teinte) => teinte,
-                None => None,
-            };
-            store.couleurs_choisies().iter().any(|c| *c != voulue)
-        }
+        C::Couleur(rang) => change_la_couleur(store, rang),
         C::RoueDeCouleur => !store.couleurs_choisies().is_empty(),
         _ => selon_les_photos(store, ui, commande),
     }
@@ -300,6 +295,22 @@ fn selon_le_document(store: &Store, ui: &UiState, commande: Commande) -> bool {
         // voit. Les autres sont rangées ailleurs par [`s_applique`].
         _ => false,
     }
+}
+
+/// Un nœud choisi porte-t-il une autre couleur que celle de ce rang (sans rang, celle par défaut) ?
+fn change_la_couleur(store: &Store, rang: Option<u8>) -> bool {
+    let voulue = match rang.map(crate::ui::couleurs::teinte) {
+        Some(None) => return false,
+        Some(teinte) => teinte,
+        None => None,
+    };
+    store.couleurs_choisies().iter().any(|c| *c != voulue)
+}
+
+/// Passer devant, ou derrière, changerait-il quelque chose à l'écran ? Une photo sous un texte y
+/// reste : le proposer mentirait (536, fiche 706).
+fn change_l_ordre(store: &Store, vers: StackMove) -> bool {
+    store.l_ordre_se_verrait(&store.project.active_board_id, vers)
 }
 
 /// Les vidéos du choix.

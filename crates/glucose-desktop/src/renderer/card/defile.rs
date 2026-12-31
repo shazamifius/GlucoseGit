@@ -310,7 +310,8 @@ pub(crate) fn hauteur_poussee(
 impl crate::renderer::Renderer {
     /// **La carte du texte `ann` telle qu'elle se montre**, en unités monde : coupée comme on la
     /// lit, ou comme on l'écrit si `edition` la tient (MODE-1), dans sa place ([`dans_sa_place`]).
-    /// `None` si ce n'est pas un texte. Les gestes la lisent ici — la molette, l'étiquette, le clic
+    /// Un post-it a la sienne ([`crate::renderer::note::serre`]). `None` si ce n'est ni l'un ni
+    /// l'autre. Les gestes la lisent ici — la molette, l'étiquette, le clic
     /// dans le texte, la frappe — : ce qu'ils visent est ce que le dessin montre.
     ///
     /// [`dans_sa_place`]: CardLayout::dans_sa_place
@@ -320,7 +321,8 @@ impl crate::renderer::Renderer {
         edition: Option<&TextEditSession>,
     ) -> Option<CardLayout> {
         let glucose_core::types::Annotation::Text { text, .. } = ann else {
-            return None;
+            let lus = (&self.typography, &self.defilement);
+            return crate::renderer::note::serre::papier_montre(lus, ann, edition);
         };
         let boite = ann.rect()?;
         let (corps, mode) = match edition.filter(|e| e.ann_id == ann.id()) {

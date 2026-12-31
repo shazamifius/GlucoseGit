@@ -1,0 +1,162 @@
+[
+  {
+    "nom": "536 — un post-it ne grandit plus",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee/papier.rs",
+    "avant": "        if voulue != rect && self",
+    "apres": "        if false && voulue != rect && self",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — réduit à la main, il grandit quand même",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee/papier.rs",
+    "avant": "        if serre {",
+    "apres": "        if serre && false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — un post-it n'oublie jamais ce que la frappe lui a donné",
+    "fichier": "crates/glucose-core/src/store/poussees/lire.rs",
+    "avant": "        let (Some(a @ (Annotation::Text { .. } | Annotation::Sticky { .. })), Some(b)) =",
+    "apres": "        let (Some(a @ Annotation::Text { .. }), Some(b)) =",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — un post-it serré montre toujours son début",
+    "fichier": "crates/glucose-desktop/src/renderer/note/serre.rs",
+    "avant": "Fenetre::dans(lignes, places, premiere)",
+    "apres": "Fenetre::dans(lignes, places, 0 * premiere)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — un post-it serré est coupé sans signe",
+    "fichier": "crates/glucose-desktop/src/renderer/note.rs",
+    "avant": "    crate::renderer::card::signe::poser(ctx, pixmap, at, &serre, paper.ink);",
+    "apres": "    let _ = &serre;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — l'export coupe un post-it sans signe",
+    "fichier": "crates/glucose-desktop/src/renderer/note/svg.rs",
+    "avant": "    crate::renderer::card::signe::en_vecteurs(ctx, svg, at, &papier, encre);",
+    "apres": "    let _ = &papier;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — le clic ignore le défilement d'un post-it",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/geometry.rs",
+    "avant": "remonte(STICKY_TEXT_ORIGIN)",
+    "apres": "STICKY_TEXT_ORIGIN",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — le curseur d'un post-it serré se perd",
+    "fichier": "crates/glucose-desktop/src/renderer/note.rs",
+    "avant": "du_curseur == Some(num)",
+    "apres": "du_curseur == Some(num + 1)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  }
+]

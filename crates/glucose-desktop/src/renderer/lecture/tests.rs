@@ -153,3 +153,25 @@ fn test_la_lecture_cache_les_prises_de_la_case_choisie() {
         "en lecture, la case seule"
     );
 }
+
+/// **536 — des sous-titres trop longs disent qu'ils continuent** (fiche 706) : la dernière ligne et son compte se centrent
+/// ensemble, donc laissent autant de vide des deux côtés. Sans le compte, tout penche à gauche.
+#[test]
+fn bug_536_des_sous_titres_coupes_portent_leur_compte() {
+    let (mut store, board) = document();
+    let id = crate::epreuve::les_cases(&store, &board)[1].id.clone();
+    let longue = "pluie ".repeat(2000);
+    store.ecrire_dans_la_case(&board, &id, Texte::Description, longue.trim());
+    let mut ui = UiState::new();
+    ui.lecture = Some(lecture((&store, &board), 1));
+    let image = rendre(&store, &mut ui);
+    // La dernière ligne, au-dessus de la marge du bas : la case finit à 855, sur toute la largeur.
+    let clairs: Vec<u32> = (0..ECRAN.0)
+        .filter(|&x| (826..844).any(|y| rgb(&image, (x, y)).0 > 150))
+        .collect();
+    let (gauche, droite) = (clairs[0], ECRAN.0 - 1 - clairs[clairs.len() - 1]);
+    assert!(
+        gauche.abs_diff(droite) <= 8,
+        "{gauche} à gauche, {droite} à droite"
+    );
+}

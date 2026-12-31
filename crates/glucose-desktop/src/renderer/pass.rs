@@ -270,8 +270,9 @@ fn dessiner_ce_qui_passe_au_dessus(
                 // image, sur les deux voies. C'est le meme mecanisme que COMPOSANT-1 et il
                 // n'a jamais ete applique -- ce compteur dira ce qu'il coute ici.
                 entieres += 1.0;
+                let premiere = sens.1.premiere_ligne(ann.id());
                 let presence = store.presence(ann.regard());
-                draw_sticky(ctx, pixmap, ann, selected, (editing, presence));
+                draw_sticky(ctx, pixmap, ann, selected, (editing, presence, premiere));
                 draw_node_gauge(
                     ctx,
                     pixmap,

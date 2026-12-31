@@ -280,18 +280,16 @@ fn systeme(c: Commande) -> bool {
 
 /// **La loi dit vrai** : sans elle — la fenêtre des liens fermée d'abord, puis le geste nu —, une
 /// commande qu'elle tait ne change rien, et une commande qu'elle offre change quelque chose ; et
-/// l'exécution, elle, refuse ce qu'elle tait. Sauf l'ordre, les colonnes et la relation d'une
-/// flèche, qui s'appliquent dès qu'ils ont un objet : un ordre ou une disposition déjà atteints
-/// ne se calculent qu'en les faisant, et une relation déjà portée reste offerte pour que son
+/// l'exécution, elle, refuse ce qu'elle tait. Sauf les colonnes et la relation d'une
+/// flèche, qui s'appliquent dès qu'elles ont un objet : une disposition déjà atteinte ne se
+/// calcule qu'en la faisant, et une relation déjà portée reste offerte pour que son
 /// chiffre ne vole pas au signet.
 #[test]
 fn test_applique_1_ce_qu_elle_offre_fait_quelque_chose_et_rien_d_autre() {
     let idempotentes = |c: Commande| {
         matches!(
             c,
-            Commande::PremierPlan
-                | Commande::ArrierePlan
-                | Commande::DisposerEnColonnes
+            Commande::DisposerEnColonnes
                 // Elle se calcule sur un fil : son effet vient plus tard.
                 | Commande::Ranger
                 | Commande::Relation(_)

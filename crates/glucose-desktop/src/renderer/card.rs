@@ -398,7 +398,7 @@ fn dessiner_le_contenu(
         }
     });
     if detail {
-        signe::poser(ctx, pixmap, at, layout);
+        signe::poser(ctx, pixmap, at, layout, ctx.theme.text_muted);
     }
 }
 

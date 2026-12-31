@@ -19,6 +19,7 @@ use glucose_core::types::Annotation;
 
 #[cfg(test)]
 mod banc_mur_tests;
+mod papier;
 #[cfg(test)]
 mod tests;
 
@@ -64,7 +65,8 @@ impl GlucoseApp {
         let place = noeud.and_then(Annotation::rect).map(|r| (r.left, r.top));
         let membrane = noeud.and_then(Annotation::membrane_id).map(str::to_owned);
         let depart = self.texte_au_document(&self.store.project.active_board_id, id);
-        let defilait = noeud.is_some_and(|n| self.renderer.defile_en_page(n));
+        let r = &self.renderer;
+        let defilait = noeud.is_some_and(|n| r.defile_en_page(n) || r.papier_serre(n));
         let p = &mut self.poussee;
         p.laisse.clone_from(&depart);
         (p.depart, p.place, p.membrane) = (depart, place, membrane);
@@ -148,7 +150,9 @@ impl GlucoseApp {
             _ => None,
         };
         let tenue = (self.poussee.defilait, plancher);
-        self.ecrire_la_hauteur(&tableau, id, &mut origines, tenue);
+        if !self.allonger_le_papier(&tableau, id, &mut origines, tenue) {
+            self.ecrire_la_hauteur(&tableau, id, &mut origines, tenue);
+        }
         let laissees = (origines.iter())
             .filter_map(|(qui, _)| Some((qui.clone(), self.boite_de(&tableau, qui)?)))
             .collect();

@@ -118,11 +118,24 @@ fn test_sur_une_selection_il_propose_les_gestes_de_selection() {
             MenuAction::PixelsNets,
             MenuAction::Gris,
             MenuAction::StoryboardDeLaSelection,
-            MenuAction::ToFront,
-            MenuAction::ToBack,
+            // Tout est choisi : rien ne passerait devant rien (fiche 706).
             MenuAction::Delete,
         ]
     );
+}
+
+/// **536 — l'ordre s'offre quand il se verrait** (fiche 706) : une photo sous une autre se met devant, pas derrière ;
+/// sous un texte seul, ni l'un ni l'autre.
+#[test]
+fn bug_536_l_ordre_ne_s_offre_que_s_il_se_verrait() {
+    let ordre = |images: usize, cartes: usize| {
+        let mut store = store_with(images, cartes, false);
+        store.set_selected_image_ids(vec!["i0".into()]);
+        let vues = actions(&menu(&store, (100.0, 100.0)));
+        [MenuAction::ToFront, MenuAction::ToBack].map(|a| vues.contains(&a))
+    };
+    assert_eq!(ordre(2, 0), [true, false]);
+    assert_eq!(ordre(1, 1), [false, false]);
 }
 
 /// **Une image qui a des octets se détoure** (DETOURER-1, fiche 121) ; sans octets — les images

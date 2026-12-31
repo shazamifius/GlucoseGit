@@ -126,6 +126,9 @@ impl GlucoseApp {
             sans_pixels,
             trop_grandes,
         ));
+        if changees > 0 {
+            self.dire_que_la_photo_reste_entiere(&board);
+        }
         self.sonder();
     }
 

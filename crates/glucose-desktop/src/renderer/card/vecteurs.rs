@@ -57,7 +57,7 @@ fn carte_en_formes<V: Vectoriel>(ctx: &Pass, card: TextCard, v: &mut V, gris: bo
         corps_en_vecteurs(ctx, v, at, &layout, &text, &card);
     }
     if ctx.scale.draws_detail() {
-        super::signe::en_vecteurs(ctx, v, at, &layout);
+        super::signe::en_vecteurs(ctx, v, at, &layout, ctx.theme.text_muted);
     }
 }
 

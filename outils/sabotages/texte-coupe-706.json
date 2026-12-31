@@ -1,0 +1,82 @@
+[
+  {
+    "nom": "536 — le compte oublie la ligne entamée",
+    "fichier": "crates/glucose-desktop/src/renderer/suite.rs",
+    "avant": "toutes - places + usize::from(entamee)",
+    "apres": "toutes - places + 0 * usize::from(entamee)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — le compte recouvre la dernière ligne",
+    "fichier": "crates/glucose-desktop/src/renderer/suite.rs",
+    "avant": "let reste = largeur - mesure(",
+    "apres": "let reste = largeur - 0.0 * mesure(",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — une description coupée ne le dit pas",
+    "fichier": "crates/glucose-desktop/src/renderer/storyboard.rs",
+    "avant": "if let Some(c) = montre.compte {",
+    "apres": "if let Some(c) = montre.compte.filter(|_| false) {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — un sous-titre coupé ne le dit pas",
+    "fichier": "crates/glucose-desktop/src/renderer/lecture.rs",
+    "avant": "if let Some(c) = montre.compte {",
+    "apres": "if let Some(c) = montre.compte.filter(|_| false) {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  }
+]

@@ -1,5 +1,7 @@
 //! Sélection courante (images, annotations, dossier). Aucune entrée d'undo (UNDO-1).
 
+use super::lot::relie_deux_du_lot;
+use super::membranes::Emport;
 use super::Store;
 use crate::types::Annotation;
 use std::collections::HashSet;
@@ -173,7 +175,8 @@ impl Store {
 
     /// **Une copie du document pour un export** (EXPORT-PNG-1) : sans histoire ni sélection,
     /// et, si `la_selection`, réduite sur le tableau actif à ce qui est choisi — images,
-    /// annotations, dossier. Elle prend le document en lecture : celui qu'on édite n'est jamais
+    /// annotations, dossier — et à ce que copier emporterait avec : le contenu d'une membrane, les
+    /// flèches entre deux nœuds du lot (536, fiche 706). Elle prend le document en lecture : celui qu'on édite n'est jamais
     /// touché.
     pub fn copie_a_exporter(&self, la_selection: bool) -> Store {
         let mut copie = Store::new(self.project.name.clone());
@@ -181,9 +184,10 @@ impl Store {
         copie.assets = self.assets.clone();
         if la_selection {
             if let Some(b) = copie.active_board_mut() {
-                b.images.retain(|i| self.selected_image_ids.contains(&i.id));
+                let e = Emport::de(b, &self.selected_image_ids, &self.selected_annotation_ids);
+                b.images.retain(|i| e.contient(&i.id));
                 b.annotations
-                    .retain(|a| self.selected_annotation_ids.contains(a.id()));
+                    .retain(|a| e.contient(a.id()) || relie_deux_du_lot(a, &e));
                 b.folders
                     .retain(|f| self.selected_folder_ids.contains(&f.id));
                 // Les cases d'un storyboard et les zones d'un gabarit ne se choisissent pas :

@@ -466,10 +466,25 @@ impl GlucoseApp {
         if session.moved {
             self.etirer_au_relachement(&session.target);
             self.store.end_live_edit();
+            self.apres_un_recadrage(&session);
         } else {
             self.store.cancel_live_edit();
         }
         self.active_guides = SnapGuides::default();
+    }
+
+    /// Un recadrage à la main vient de cacher une part de la photo : ce que les autres en gardent se dit.
+    fn apres_un_recadrage(&mut self, session: &ResizeSession) {
+        let board = self.store.project.active_board_id.clone();
+        let cadre = self
+            .store
+            .image(&board, session.target.id())
+            .map(|i| i.crop);
+        if session.geste == Geste::Recadrer
+            && cadre.is_some_and(|c| c != session.crop_start && !c.est_entier())
+        {
+            self.dire_que_la_photo_reste_entiere(&board);
+        }
     }
 
     /// `Échap` : le nœud reprend sa taille de départ, la pile d'undo n'en garde rien.

@@ -243,6 +243,8 @@ pub struct UiState {
     pub plus: Vec<glucose_core::plus::Plus>,
     /// Le geste que le menu a armé sur les photos choisies (fiche 654).
     pub geste_de_photo: Option<crate::interactions::geste_de_photo::Arme>,
+    /// On a déjà dit, depuis le lancement, qu'une photo recadrée reste entière chez les autres.
+    pub photo_entiere_dite: bool,
     /// Le script choisi a-t-il un ancien à montrer ? Lu sur ce poste à l'ouverture du menu (fiche 486).
     pub ancien_du_script: bool,
     pub script_a_son_fichier: bool,
@@ -371,6 +373,7 @@ impl UiState {
             coude_vise: None,
             plus: Vec::new(),
             geste_de_photo: None,
+            photo_entiere_dite: false,
             ancien_du_script: false,
             script_a_son_fichier: false,
             fenetre: fenetre::ModeDeFenetre::Normale,

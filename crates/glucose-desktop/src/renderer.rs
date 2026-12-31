@@ -111,6 +111,7 @@ pub mod scale;
 pub mod scene;
 pub mod sens;
 pub mod storyboard;
+mod suite;
 mod surface;
 pub mod svg;
 pub mod toile;

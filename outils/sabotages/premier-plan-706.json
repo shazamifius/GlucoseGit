@@ -1,0 +1,102 @@
+[
+  {
+    "nom": "536 — deux photos éloignées auraient un devant",
+    "fichier": "crates/glucose-core/src/store/order.rs",
+    "avant": "|a, b| a.bounds().overlaps(b.bounds())",
+    "apres": "|a, b| true || a.bounds().overlaps(b.bounds())",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — un texte passerait derrière une membrane",
+    "fichier": "crates/glucose-core/src/store/order.rs",
+    "avant": "couche(a) == couche(b)",
+    "apres": "(true || couche(a) == couche(b))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — l'ordre s'offre entre nœuds tous choisis",
+    "fichier": "crates/glucose-core/src/store/order.rs",
+    "avant": "se_croisent(a, b) && !choisi(b)",
+    "apres": "se_croisent(a, b)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — le menu offre l'ordre à tout nœud",
+    "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+    "avant": "C::PremierPlan => change_l_ordre(store, StackMove::Front)",
+    "apres": "C::PremierPlan => noeuds",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — le geste change un ordre qui ne se voit pas",
+    "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+    "avant": "self.store.l_ordre_se_verrait(&board, mv)",
+    "apres": "(true || self.store.l_ordre_se_verrait(&board, mv))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "applique_1"
+    ]
+  }
+]

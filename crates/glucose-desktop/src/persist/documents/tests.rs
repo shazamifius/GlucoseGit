@@ -26,10 +26,15 @@ impl Drop for Bac {
 #[test]
 fn test_le_premier_nom_libre() {
     let bac = Bac::neuf("noms");
-    assert_eq!(nom_libre(&bac.0), bac.0.join("Canevas 1.glucose"));
+    assert_eq!(
+        noms_libres(&bac.0).next(),
+        Some(bac.0.join("Canevas 1.glucose"))
+    );
     std::fs::write(bac.0.join("Canevas 1.glucose"), b"x").expect("écrire");
     std::fs::write(bac.0.join("Canevas 3.glucose"), b"x").expect("écrire");
-    assert_eq!(nom_libre(&bac.0), bac.0.join("Canevas 2.glucose"));
+    let premiers: Vec<_> = noms_libres(&bac.0).take(2).collect();
+    let attendus = ["Canevas 2.glucose", "Canevas 4.glucose"].map(|n| bac.0.join(n));
+    assert_eq!(premiers, attendus);
 }
 
 /// Glucose au téléphone, habitant ce dossier, avec un texte posé et jamais enregistré.
@@ -211,5 +216,70 @@ fn test_acces_1_au_telephone_importer_montre_les_autres_documents() {
         suite(&app),
         Some(crate::ui::question::Suite::Ajouter(vec![autre])),
         "l'autre, et pas celui qu'on regarde"
+    );
+}
+
+/// Fermé, puis rouvert par un autre Glucose, ce fichier porte-t-il le texte de [`telephone`] ?
+fn garde_le_texte(app: GlucoseApp, bac: &Bac, chemin: &Path) -> bool {
+    drop(app);
+    let mut relu = GlucoseApp::new();
+    relu.habiter(&bac.0);
+    relu.open_from(chemin.to_path_buf());
+    let board = relu.store.active_board().expect("un tableau");
+    board.annotations.iter().any(|a| a.id() == "t1")
+}
+
+/// **Un nom pris entre le regard et le geste passe au suivant** (DOCUMENTS-3) : le document d'un autre reste entier.
+#[test]
+fn ranger_693_un_nom_pris_entre_temps_n_est_pas_ecrase() {
+    for ne in [true, false] {
+        let bac = Bac::neuf(if ne { "pris-693" } else { "pris-693-sans" });
+        let mut app = telephone(&bac);
+        if !ne {
+            // Son brouillon n'a pas pu naître : il n'y a rien à déplacer.
+            app.disque.ecriture = None;
+        }
+        let [pris, libre] = ["Canevas 1.glucose", "Canevas 2.glucose"].map(|n| bac.0.join(n));
+        std::fs::write(&pris, b"le travail d'un autre").expect("écrire");
+        assert!(app.ranger_sous([pris.clone(), libre.clone()]), "né : {ne}");
+        let reste = std::fs::read(&pris).expect("il est là");
+        assert_eq!(reste, b"le travail d'un autre", "né : {ne}");
+        assert_eq!(app.project_path.as_deref(), Some(libre.as_path()));
+        assert!(garde_le_texte(app, &bac, &libre), "né : {ne}");
+    }
+}
+
+/// **Un raccourci vers un disque débranché est un nom pris** : `exists` dit non, et le rangement le remplaçait.
+#[cfg(unix)]
+#[test]
+fn ranger_693_un_raccourci_debranche_n_est_pas_ecrase() {
+    let bac = Bac::neuf("raccourci-693");
+    let mut app = telephone(&bac);
+    let documents = bac.0.join("documents");
+    std::fs::create_dir_all(&documents).expect("dossier");
+    let raccourci = documents.join("Canevas 1.glucose");
+    std::os::unix::fs::symlink(bac.0.join("debranche/x.glucose"), &raccourci).expect("raccourci");
+    assert!(app.ranger_dans_les_documents());
+    let reste = std::fs::symlink_metadata(&raccourci).expect("il est là");
+    assert!(reste.is_symlink(), "le raccourci n'a pas été remplacé");
+    assert!(garde_le_texte(
+        app,
+        &bac,
+        &documents.join("Canevas 2.glucose")
+    ));
+}
+
+/// **Un dossier qui refuse ne fait pas chercher un autre nom sans fin**, et le travail reste celui qu'on regarde.
+#[test]
+fn ranger_693_un_dossier_qui_refuse_garde_le_travail() {
+    let bac = Bac::neuf("refus-693");
+    let mut app = telephone(&bac);
+    std::fs::write(bac.0.join("documents"), b"un fichier a la place du dossier").expect("écrire");
+    assert!(!app.ranger_dans_les_documents());
+    assert!(app.is_dirty() && app.project_path.is_none());
+    let brouillon = app.disque.ecriture.as_ref().map(|e| e.chemin.clone());
+    assert!(
+        brouillon.is_some_and(|b| b.exists()),
+        "son brouillon est là"
     );
 }

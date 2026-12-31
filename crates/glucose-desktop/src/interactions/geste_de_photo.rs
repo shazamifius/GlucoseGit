@@ -11,6 +11,7 @@
 use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use crate::ui::UiState;
+use glucose_core::store::journal::reste_ici::{reste, tableaux_d_ici};
 use glucose_core::store::Store;
 
 /// Ce que le prochain glisser fait à la photo.
@@ -61,6 +62,19 @@ impl GlucoseApp {
             });
         }
         self.sonder();
+    }
+
+    /// **Recadrer cache, et ne retire rien** (fiche 706) : dans un canevas partagé, la photo part entière, avec
+    /// son cadre. Dit une fois par lancement, à la suite du message du geste ; jamais sur un rideau personnel,
+    /// qui ne part pas.
+    pub(crate) fn dire_que_la_photo_reste_entiere(&mut self, tableau: &str) {
+        let part = self.store.partage.is_some()
+            && !reste(tableau, &tableaux_d_ici(&self.store.project, None));
+        if part && !self.ui.photo_entiere_dite {
+            self.ui.photo_entiere_dite = true;
+            self.ui
+                .ajouter_au_toast("Les autres gardent la photo entière.");
+        }
     }
 
     /// **Tourne les photos choisies d'un quart de tour**, d'un seul geste annulable.
