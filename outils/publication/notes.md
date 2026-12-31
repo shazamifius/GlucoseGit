@@ -4,17 +4,11 @@
 
 **Ce qui change depuis la 2.0.4-beta.55** — revenir dans un canevas partagé ne fige plus Glucose, même après un mois d'absence.
 
-**Revenir dans un canevas partagé**
-
-* **Vous continuez pendant que le travail des autres arrive.** L'image restait figée le temps de tout rejouer : plus de dix secondes sur un appareil lent, après un mois très chargé. Glucose dit maintenant combien de gestes arrivent, et les pose d'un coup quand vous vous arrêtez un instant.
-* **Fermé, ou arrêté net, en plein retour, rien ne se perd** : il recommence à l'ouverture suivante.
-* **`Ctrl+Z` juste après un retour ne défait plus d'un coup tout ce que vous aviez fait sans réseau**, chez les autres aussi. Il défait vos gestes d'après ; ceux d'avant se retrouvent dans la Time Machine (`Ctrl+H`).
-* **Ce que montre un dossier supprimé reste**, tant qu'un autre dossier ouvre le même tableau.
-* **Un canevas partagé garde toujours un onglet.** Si chacun supprime le sien pendant que l'autre est parti, l'un des deux revient, avec tout ce qu'il contient, et Glucose le dit.
-
-**À deux sur le même texte**
-
-* **Un texte court ne se perd plus dans un long.** Vous écriviez « non », l'autre « annonce » : Glucose croyait vos mots déjà là, et ne posait pas votre version à côté. Seuls deux textes identiques n'ont plus de copie.
+* **Vous continuez pendant que le travail des autres arrive.** L'image restait figée, plus de dix secondes sur un appareil lent. Fermé ou arrêté net en plein retour, Glucose recommence sans rien perdre. Si vous écrivez sans arrêt, il vous dit qu'il attend une pause.
+* **Un bloc que l'autre a rangé pendant que vous y écriviez** est dans son dossier, avec vos mots. Ils revenaient en copie, dehors.
+* **« Non » ne se perd plus dans « annonce ».** Deux personnes récrivent le même texte sans se voir : les deux versions restent d'habitude, sauf si elles sont identiques.
+* **`Ctrl+Z` juste après un retour ne défait plus tout ce que vous aviez fait sans réseau**, chez les autres aussi : ces gestes-là se retrouvent dans la Time Machine (`Ctrl+H`).
+* **Un canevas partagé garde toujours un onglet**, même si chacun supprime le sien pendant que l'autre est parti.
 
 **Installer sur Mac, toujours à l'essai**
 

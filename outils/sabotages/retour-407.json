@@ -383,5 +383,50 @@
    "--",
    "collaborer"
   ]
+ },
+ {
+  "nom": "407 — un retour qui recommence ne dit pas ce qu'il attend",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "        self.dire_ce_qu_il_attend();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_407_un_retour"
+  ]
+ },
+ {
+  "nom": "407 — la pause se demande dès le premier tour",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "r.tours > 1",
+  "apres": "r.tours > 0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_407_un_retour"
+  ]
+ },
+ {
+  "nom": "407 — la pause prend la place d'un autre message",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "toast.filter(|t| t.message == avant)",
+  "apres": "toast.filter(|t| t.message == avant || !avant.is_empty())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_407_un_retour"
+  ]
  }
 ]

@@ -48,6 +48,9 @@ fn une_seconde_plus_tard(app: &mut GlucoseApp) {
 
 const CINQ: &str = "Tu reviens : 5 gestes des autres arrivent. Tu peux continuer.";
 
+const PAUSE: &str =
+    "Ton retour attend une pause dans ce document : 5 gestes des autres arriveront, et les tiens partiront.";
+
 /// Il revient, jusqu'au bout.
 pub(super) fn mener(app: &mut GlucoseApp) {
     let debut = std::time::Instant::now();
@@ -172,6 +175,36 @@ fn retour_407_un_geste_pendant_un_tour_en_fait_un_autre() {
     );
 }
 
+/// **Qui écrit sans s'arrêter l'apprend** (🐞 407) : son retour recommence à chaque geste, et les autres ne voient rien de lui. Un message
+/// venu entre-temps garde sa place, et le retour posé retire le sien.
+#[test]
+fn retour_407_un_retour_qui_recommence_dit_ce_qu_il_attend() {
+    let recommencer = |app: &mut GlucoseApp| {
+        let avant = tours(app);
+        ecrire(app, &format!("n{avant}"), "pendant");
+        while tours(app) == avant {
+            app.suivre_le_canevas_partage();
+        }
+        app.store.begin_live_edit();
+        app.revenir_une_fois_annonce();
+    };
+    let mut app = annonce(&dossier("retour-407-pause"), cinq_gestes);
+    app.suivre_le_canevas_partage();
+    app.store.begin_live_edit();
+    une_seconde_plus_tard(&mut app);
+    assert_eq!(app.ui.toast_message(), Some(CINQ), "un seul tour");
+    app.store.end_live_edit();
+    recommencer(&mut app);
+    assert_eq!(app.ui.toast_message(), Some(PAUSE));
+    app.ui.show_toast("autre chose");
+    app.store.end_live_edit();
+    recommencer(&mut app);
+    assert_eq!(app.ui.toast_message(), Some("autre chose"));
+    app.store.end_live_edit();
+    mener(&mut app);
+    assert_ne!(app.ui.toast_message(), Some(PAUSE));
+}
+
 /// 🐞 407 — **Glucose fermé au milieu d'un retour, puis rouvert** : rien ne manque, rien n'est en double.
 #[test]
 fn retour_407_ferme_au_milieu_puis_rouvert() {
@@ -293,7 +326,8 @@ fn retour_407_deux_cents_noeuds_d_une_ia_pendant_le_retour() {
         }
         assert_eq!(entree(&app), Some(Entree::Revient), "elle écrit encore");
         assert!(!app.canevas_a_jour(), "pas encore posé");
-        assert_eq!(app.ui.toast_message(), Some(CINQ));
+        let dit = if tours(&app) > 1 { PAUSE } else { CINQ };
+        assert_eq!(app.ui.toast_message(), Some(dit));
     }
     let avant = tours(&app);
     let mut apres = avant;

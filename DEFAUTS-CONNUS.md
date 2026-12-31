@@ -101,8 +101,9 @@ Chacun s'explique plus bas, avec le reste.
   au fichier.
   *En attendant* : mettez à jour tous vos appareils ensemble.
 - **Au retour dans un canevas partagé très chargé, ce que vous faites repousse l'arrivée des autres.** Glucose rejoue leur travail
-  pendant que vous continuez ; un geste de vous, et il recommence. Il lui faut un instant de calme, plus de dix secondes sur un
-  appareil lent après un mois très chargé. Fermé pendant ce temps, il ne perd rien.
+  pendant que vous continuez ; un geste de vous, et il recommence. Il lui faut un instant de calme : une seconde après un
+  mois très chargé, quatre ou cinq sur un appareil lent. Fermé pendant ce temps, il ne perd rien.
+  Tant que vous continuez, les autres ne voient pas ce que vous faites, et Glucose vous le dit.
   *En attendant* : arrêtez-vous le temps que son message disparaisse.
 - **Une très grande photo peut s'afficher moins nette.** Quand la mémoire de l'appareil ne la tient pas en entier, Glucose la
   montre en plus petit ; un WebP ou un JPEG « progressif » géant peut ne pas s'afficher du tout, et son cadre le dit.
