@@ -126,7 +126,7 @@ pub(crate) fn de(
             Some(Lumiere {
                 carte: forme(*boite),
                 unite,
-                grain: Reglage::pour(grain, unite, 1.0),
+                grain: Reglage::pour(grain, unite),
                 fond: [fond.red(), fond.green(), fond.blue()],
                 loi: loi.clone()?,
             })

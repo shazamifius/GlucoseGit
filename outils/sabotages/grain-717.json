@@ -2,8 +2,8 @@
   {
     "nom": "717 : le grain se colle à l'écran quand on zoome",
     "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
-    "avant": "v * PAR_GRAIN * PAS.powf(n)",
-    "apres": "v * PAR_GRAIN * unite / cote * PAS.powf(n - bas)",
+    "avant": "v * PAS.powf(n) / unite * FIN",
+    "apres": "v * PAS.powf(n - bas) * FIN",
     "cmd": [
       "cargo",
       "test",
@@ -17,8 +17,8 @@
   {
     "nom": "717 : le grain grossit avec le bloc",
     "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
-    "avant": "(unite / cote).log(PAS)",
-    "apres": "(1.0 / cote).log(PAS)",
+    "avant": "let niveau = unite.log(PAS);",
+    "apres": "let niveau = 0.0_f32;",
     "cmd": [
       "cargo",
       "test",
@@ -26,14 +26,14 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "essais_717_le_grain_garde_sa_taille"
+      "essais_726_un_grain_fait"
     ]
   },
   {
     "nom": "717 : le relais perd le contraste",
     "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
     "avant": "            parts: [relais.cos(), relais.sin()],",
-    "apres": "            parts: [1.0 - (niveau - bas), niveau - bas],",
+    "apres": "            parts: [1.0 - relais / FRAC_PI_2, relais / FRAC_PI_2],",
     "cmd": [
       "cargo",
       "test",
@@ -41,7 +41,7 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "essais_717_le_grain_garde_sa_taille"
+      "essais_726_un_grain_fait"
     ]
   },
   {

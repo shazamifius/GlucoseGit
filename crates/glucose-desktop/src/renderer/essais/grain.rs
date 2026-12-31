@@ -1,42 +1,45 @@
-//! **Le grain, à l'écran** (fiches 717 et 723). Mesuré dans ses images : il suit les couleurs du dégradé, un seul tirage fait les trois
-//! couleurs, deux points voisins se ressemblent un peu et deux points plus loin plus du tout.
+//! **Le grain, à l'écran** (fiches 717, 723, 726). Mesuré dans ses images : il suit les couleurs du dégradé, un seul tirage fait les
+//! trois couleurs, et deux points voisins ne se ressemblent pas.
 //!
-//! * **Il suit les couleurs** : chaque point lit la lumière quelques pixels à côté. Il ne peut donc en montrer aucune autre.
-//! * **Il est accroché au bloc, à taille constante** : une petite image de bruit, lue à deux échelles voisines, qui se relaient
-//!   selon le zoom. Collé à l'écran, il resterait en place comme une vitre sale ; collé au bloc seul, il grossirait.
-//! * **Il se compte en pixels vrais** : un grain et demi à peu près, sur un téléphone comme sur un bureau. En millimètres, il
-//!   faisait trois pixels de téléphone, et ses points se rejoignaient (fiche 723).
+//! * **Un grain, un point de l'écran, jamais plus**, à tout zoom, au téléphone comme au bureau. Chaque point de l'écran lit un seul
+//!   point de l'image de bruit, jamais un mélange de quatre : un mélange se voit comme un flou.
+//! * **Il suit les couleurs** : chaque point lit la lumière un peu à côté. Il ne peut donc en montrer aucune autre. Ce saut se compte
+//!   en unités du tableau, comme la lumière : le même mélange de couleurs à tout zoom, sur tout écran (fiche 731).
+//! * **Il est accroché au bloc** : l'image de bruit se lit à deux échelles voisines, qui se relaient selon le zoom. Collé à
+//!   l'écran, il resterait en place comme une vitre sale ; collé au bloc seul, il grossirait.
+//! * **Tout se compte en entiers**, depuis le pixel où le bloc commence : les deux voies lisent le même point, si loin qu'on soit du
+//!   bloc. Un compte qui déborde retombe juste, l'image se répétant tous les 512 points.
 //! * **Rien ne bouge quand rien ne bouge** : aucune horloge n'y entre.
 
 use crate::essais::grain::Grain;
 use std::f32::consts::FRAC_PI_2;
 use std::sync::OnceLock;
 
-/// Le côté de l'image de bruit, et combien de ses points font un grain.
+/// Le côté de l'image de bruit.
 pub(crate) const COTE: usize = 512;
-const PAR_GRAIN: f32 = 3.0;
-/// D'une échelle du relais à la suivante. Du simple au double, le grain grossissait de moitié entre deux relais.
+/// D'une échelle du relais à la suivante.
 const PAS: f32 = 1.25;
 /// De combien l'image de bruit tourne d'une échelle à la suivante : deux copies d'un même bruit, presque à la même taille,
 /// dessineraient sinon des tourbillons.
 const TOUR: f32 = 2.4;
-/// Le bruit est adouci sur le premier rayon, puis creusé du second : fin et net, jamais flou. En points de l'image.
-const FIN: f32 = 1.2;
-const LARGE: f32 = 2.4;
-const CREUX: f32 = 0.9;
+/// Combien d'entiers font un point de l'image.
+const FIN: f32 = 65_536.0;
+/// Le bruit est creusé sur ce rayon, en points : de cette part, chaque point s'écarte de ses voisins.
+const LARGE: f32 = 1.1;
+const CREUX: f32 = 0.6;
 /// Deux échelles voisines ne commencent pas au même endroit de l'image.
-const ECART: f32 = 37.0;
+const ECART: i32 = 37;
 /// Un octet va de `-PLEIN` à `PLEIN` écarts-types.
 pub(crate) const PLEIN: f32 = 4.0;
 
 /// **Le grain d'une lumière**, calculé une fois par image.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Reglage {
-    /// Comment chacune des deux échelles tourne et grossit : combien de points de bruit fait une unité du tableau, à droite et en bas.
-    axes: [[f32; 2]; 2],
+    /// De combien chacune des deux échelles avance dans l'image de bruit, par point d'écran, à droite et en bas.
+    axes: [[i32; 2]; 2],
     /// La part de chacune, et où la première commence dans l'image.
     parts: [f32; 2],
-    depart: f32,
+    depart: i32,
     /// Le saut, en unités du tableau ; la force ; et combien ce qui brûle la perd.
     pub(super) saut: f32,
     pub(super) force: f32,
@@ -44,52 +47,55 @@ pub(crate) struct Reglage {
 }
 
 impl Reglage {
-    /// Pour une lumière dont une unité fait tant de pixels, sur un écran de cette densité.
-    pub(crate) fn pour(choix: Grain, unite: f32, densite: f32) -> Self {
+    /// Pour une lumière dont une unité fait tant de pixels.
+    pub(crate) fn pour(choix: Grain, unite: f32) -> Self {
         let [saut, force, perte] = choix.sorte.loi();
-        // Un grain plus petit qu'un pixel scintillerait.
-        let cote = choix.cote().max(1.0);
-        let niveau = (unite / cote).log(PAS);
-        let bas = niveau.floor();
-        let relais = (niveau - bas) * FRAC_PI_2;
+        let niveau = unite.log(PAS);
+        // La première échelle avance d'un point au moins par point d'écran : aucun tirage n'en couvre deux.
+        let bas = niveau.floor() + 1.0;
+        let relais = (niveau + 1.0 - bas) * FRAC_PI_2;
         let axe = |n: f32| {
             let (s, c) = (TOUR * n).sin_cos();
-            [c, s].map(|v| v * PAR_GRAIN * PAS.powf(n))
+            [c, s].map(|v| (v * PAS.powf(n) / unite * FIN).round() as i32)
         };
         Self {
             axes: [axe(bas), axe(bas + 1.0)],
             // La somme de leurs carrés vaut un : le contraste ne change pas pendant le relais.
             parts: [relais.cos(), relais.sin()],
-            depart: (ECART * bas).rem_euclid(COTE as f32),
-            // De loin, la lumière est petite : le saut rapetisse avec elle.
-            saut: saut * choix.poids() * densite.min(unite) / unite,
+            depart: (ECART * bas as i32).rem_euclid(COTE as i32),
+            saut: saut * choix.poids(),
             force: force * choix.poids(),
             perte,
         }
     }
 
-    /// Le grain en ce point du bloc : de combien sauter, à droite et en bas, puis sa clarté. Trois gaussiennes d'écart-type un.
-    pub(super) fn en(&self, (x, y): (f32, f32)) -> [f32; 3] {
-        let lire = |[c, s]: [f32; 2], depart: f32| {
-            bruit().lire(x * c - y * s + depart, x * s + y * c + depart)
+    /// Le grain de ce point de l'écran, compté depuis celui où le bloc commence : de combien sauter, à droite et en bas, puis sa
+    /// clarté. Trois gaussiennes d'écart-type un.
+    pub(super) fn en(&self, (x, y): (i32, i32)) -> [f32; 3] {
+        // Le milieu du point : d'où le double, et un cran de plus au décalage.
+        let (x, y) = (2 * x + 1, 2 * y + 1);
+        let lire = |[c, s]: [i32; 2], depart: i32| {
+            let i = x.wrapping_mul(c).wrapping_sub(y.wrapping_mul(s)) >> 17;
+            let j = x.wrapping_mul(s).wrapping_add(y.wrapping_mul(c)) >> 17;
+            bruit().lire(i + depart, j + depart)
         };
         let gros = lire(self.axes[0], self.depart);
         let fin = lire(self.axes[1], self.depart + ECART);
         std::array::from_fn(|c| gros[c] * self.parts[0] + fin[c] * self.parts[1])
     }
 
-    /// Ce que le nuanceur lit : les deux échelles ; puis la première part et le reste.
+    /// Ce que le nuanceur lit : les deux échelles ; puis la première part et le reste. Ces entiers tiennent dans un flottant.
     pub(super) fn en_vecteurs(&self) -> [[f32; 4]; 2] {
         let [[a, b], [c, d]] = self.axes;
         [
-            [a, b, c, d],
+            [a, b, c, d].map(|v| v as f32),
             [self.parts[0], self.saut, self.force, self.perte],
         ]
     }
 
     /// Et la seconde part, puis le départ : ils se logent où une lumière avait de la place.
     pub(super) fn part_et_depart(&self) -> (f32, f32) {
-        (self.parts[1], self.depart)
+        (self.parts[1], self.depart as f32)
     }
 }
 
@@ -117,36 +123,22 @@ impl Bruit {
         Self(points.flat_map(|((r, v), b)| [*r, *v, *b, 255]).collect())
     }
 
-    /// Entre quatre points, comme le ferait la carte graphique.
-    fn lire(&self, x: f32, y: f32) -> [f32; 3] {
-        let (x, y) = (x - 0.5, y - 0.5);
-        let (i, j) = (x.floor(), y.floor());
-        let (u, v) = (x - i, y - j);
-        let rang = |t: f32| (t as i64).rem_euclid(COTE as i64) as usize;
-        let point = |i: f32, j: f32| 4 * (rang(j) * COTE + rang(i));
-        let quatre = [
-            (point(i, j), (1.0 - u) * (1.0 - v)),
-            (point(i + 1.0, j), u * (1.0 - v)),
-            (point(i, j + 1.0), (1.0 - u) * v),
-            (point(i + 1.0, j + 1.0), u * v),
-        ];
-        std::array::from_fn(|c| {
-            let somme: f32 = quatre
-                .iter()
-                .map(|(p, w)| f32::from(self.0[p + c]) * w)
-                .sum();
-            (somme / 127.5 - 1.0) * PLEIN
-        })
+    fn lire(&self, i: i32, j: i32) -> [f32; 3] {
+        let rang = |t: i32| t as usize & (COTE - 1);
+        let ici = 4 * (rang(j) * COTE + rang(i));
+        std::array::from_fn(|c| (f32::from(self.0[ici + c]) / 127.5 - 1.0) * PLEIN)
     }
 }
 
-/// Un bruit blanc, adouci, creusé, et ramené à un écart-type de un.
+/// Un bruit blanc, creusé, et ramené à un écart-type de un.
 fn tirage(canal: usize) -> Vec<u8> {
     let blanc: Vec<f32> = (0..COTE * COTE)
         .map(|i| gauss(brasser((i % COTE) as i32, (i / COTE + canal * COTE) as i32)))
         .collect();
-    let (fin, large) = (adoucir(&blanc, FIN), adoucir(&blanc, LARGE));
-    let creuse: Vec<f32> = fin.iter().zip(&large).map(|(f, l)| f - CREUX * l).collect();
+    let large = adoucir(&blanc, LARGE);
+    let creuse: Vec<f32> = (blanc.iter().zip(&large))
+        .map(|(b, l)| b - CREUX * l)
+        .collect();
     let variance = creuse.iter().map(|v| v * v).sum::<f32>() / creuse.len() as f32;
     let k = 127.5 / (PLEIN * variance.sqrt());
     creuse
@@ -203,14 +195,14 @@ pub(super) fn contre_les_bandes((x, y): (f32, f32)) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use super::super::{Fenetre, Loi, Lumiere};
     use super::*;
 
-    /// Le grain à cette échelle, lu au milieu des pixels d'un carré de 200, loin du coin du bloc.
-    fn champ(unite: f32, densite: f32) -> Vec<f32> {
-        let r = Reglage::pour(Grain::default(), unite, densite);
-        let pixel = |i: usize| (400 + i) as f32 + 0.5;
+    /// Le grain à cette échelle, dans un carré de 200 points, loin du coin du bloc.
+    fn champ(unite: f32) -> Vec<f32> {
+        let r = Reglage::pour(Grain::default(), unite);
         (0..200 * 200)
-            .map(|k| r.en((pixel(k % 200) / unite, pixel(k / 200) / unite))[2])
+            .map(|k| r.en((400 + k % 200, 400 + k / 200))[2])
             .collect()
     }
 
@@ -219,47 +211,96 @@ mod tests {
         somme(a, b) / (somme(a, a) * somme(b, b)).sqrt()
     }
 
-    /// **À tout zoom, la même matière** : son contraste ne bouge pas, deux voisins se ressemblent un peu, deux points plus loin
-    /// s'opposent un peu. Mesuré dans ses images : 0,28 à 0,41, puis −0,1 à −0,2. Au pixel d'un bureau comme d'un téléphone.
+    /// **À tout zoom, un grain fait un point de l'écran, jamais deux** : aucun tirage n'en couvre plus d'un, son contraste ne bouge
+    /// pas, et deux voisins ne se ressemblent pas. Dans ses images les plus nettes, 0,02 à 0,12.
     #[test]
-    fn essais_717_le_grain_garde_sa_taille_et_son_contraste() {
-        for (unite, densite) in [0.2, 0.31, 0.5, 0.7, 1.0, 1.4, 1.9, 2.6, 7.3]
-            .into_iter()
-            .flat_map(|u| [(u, 1.0), (u, 2.75)])
-        {
-            let g = champ(unite, densite);
-            let variance = g.iter().map(|v| v * v).sum::<f32>() / g.len() as f32;
-            assert!(
-                (0.8..1.1).contains(&variance.sqrt()),
-                "{unite} : {variance}"
-            );
+    fn essais_726_un_grain_fait_un_point_de_l_ecran() {
+        for unite in [0.2, 0.31, 0.5, 0.7, 1.0, 1.4, 1.9, 2.6, 7.3, 40.0] {
+            for [c, s] in Reglage::pour(Grain::default(), unite).axes {
+                let par_point = (c as f32).hypot(s as f32) / FIN;
+                assert!(
+                    (0.9999..1.5626).contains(&par_point),
+                    "{unite} : {par_point}"
+                );
+            }
+            let g = champ(unite);
+            let ecart = (g.iter().map(|v| v * v).sum::<f32>() / g.len() as f32).sqrt();
+            assert!((0.93..1.07).contains(&ecart), "{unite} : {ecart}");
             let voisins = accord(&g[..g.len() - 1], &g[1..]);
             let plus_loin = accord(&g[..g.len() - 2], &g[2..]);
-            assert!((0.28..0.41).contains(&voisins), "{unite} : {voisins}");
-            assert!((-0.2..-0.1).contains(&plus_loin), "{unite} : {plus_loin}");
+            assert!((-0.12..-0.02).contains(&voisins), "{unite} : {voisins}");
+            assert!(plus_loin.abs() < 0.05, "{unite} : {plus_loin}");
         }
     }
 
-    /// **Il ne bout pas** : pendant un zoom lent, au pixel d'un téléphone, un point du tableau garde son grain d'une image à la
-    /// suivante, même loin du coin du bloc.
+    /// **Il tient au tableau** : pendant un zoom lent, un point du tableau garde une part de son grain d'une image à la suivante, même
+    /// loin du coin du bloc. Un grain d'un point, relu au point d'à côté, ne peut pas en garder beaucoup ; collé à l'écran, il n'en
+    /// garderait rien.
     #[test]
     fn essais_717_le_grain_tient_au_tableau_pendant_un_zoom_lent() {
-        let densite = 2.6;
         let vu = |unite: f32| -> Vec<f32> {
-            let r = Reglage::pour(Grain::default(), unite, densite);
-            // Mille points fixes du tableau, chacun lu dans le pixel où il tombe.
-            let la = |t: f32| ((t * unite).floor() + 0.5) / unite;
-            (0..1000)
+            let r = Reglage::pour(Grain::default(), unite);
+            // Des points fixes du tableau, chacun lu dans le pixel où il tombe.
+            let la = |t: f32| (t * unite).floor() as i32;
+            (0..4000)
                 .map(|k| r.en((la(150.0 + 0.37 * k as f32), la(40.0 + 0.11 * k as f32)))[2])
                 .collect()
         };
-        let mut unite = densite * 0.7;
-        for _ in 0..200 {
-            let suivante = unite * 1.01;
+        let mut unite = 1.8;
+        for _ in 0..60 {
+            let suivante = unite * 1.004;
             let garde = accord(&vu(unite), &vu(suivante));
-            // Un grain d'un pixel et demi, relu au pixel d'à côté, ne peut pas garder plus.
-            assert!(garde > 0.7, "à {unite} : {garde}");
+            assert!(garde > 0.2, "à {unite} : {garde}");
             unite = suivante;
         }
+    }
+
+    /// **« Le fort »**, choisi entre quatre images (fiche 731), autour du même bloc, à la même échelle que son
+    /// image. D'un point à la moyenne de ses voisins, sa planche a 21 niveaux dans les clartés de 40 à 80, et 30 de 80 à 130.
+    #[test]
+    fn essais_731_le_grain_est_celui_de_la_planche() {
+        let (unite, cote) = (4.0, (244.0, 52.0));
+        let carte = glucose_core::membrane_forme::Arrondi::nouveau(
+            0.0,
+            0.0,
+            cote.0 * unite,
+            cote.1 * unite,
+            0.0,
+        );
+        let fenetre = Lumiere {
+            carte,
+            unite,
+            grain: Reglage::pour(Grain::default(), unite),
+            fond: [13.0 / 255.0; 3],
+            loi: Loi::Fenetre(Box::new(Fenetre::derriere(cote))),
+        };
+        // Sur la toile, comme l'écran la montre.
+        let clarte = |x: i32, y: i32| {
+            let [r, v, b, a] = fenetre.en((x as f32 + 0.5, y as f32 + 0.5));
+            (r + v + b) / 3.0 * 255.0 + 13.0 * (1.0 - a)
+        };
+        // La bande sous le bloc : elle va du plus vif au plus sombre.
+        let (large, haut) = (976, 300);
+        let vue: Vec<f32> = (0..large * haut)
+            .map(|k| clarte(k % large, 209 + k / large))
+            .collect();
+        let mut ecarts = [(0.0f32, 0u32); 2];
+        for y in (6..haut - 6).step_by(3) {
+            for x in (6..large - 6).step_by(3) {
+                let la = |dx: i32, dy: i32| vue[((y + dy) * large + x + dx) as usize];
+                let autour = (0..169).map(|k| la(k % 13 - 6, k / 13 - 6)).sum::<f32>() / 169.0;
+                let rang = match autour {
+                    a if (40.0..80.0).contains(&a) => 0,
+                    a if (80.0..130.0).contains(&a) => 1,
+                    _ => continue,
+                };
+                ecarts[rang].0 += (la(0, 0) - autour).powi(2);
+                ecarts[rang].1 += 1;
+            }
+        }
+        let [sombre, clair] = ecarts.map(|(somme, n)| (somme / n as f32).sqrt());
+        assert!(ecarts.iter().all(|(_, n)| *n > 1000), "{ecarts:?}");
+        assert!((17.0..26.0).contains(&sombre), "sombre : {sombre}");
+        assert!((25.0..36.0).contains(&clair), "clair : {clair}");
     }
 }

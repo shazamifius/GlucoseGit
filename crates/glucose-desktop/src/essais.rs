@@ -154,7 +154,6 @@ mod tests {
             for sorte in grain::Sorte::TOUTES {
                 essais.grain.sorte = sorte;
                 essais.grain.force = essais.grain.force.suivant();
-                essais.grain.taille = essais.grain.force.suivant();
                 assert_eq!(Essais::lire(&essais.ecrire()), essais);
             }
         }

@@ -1,9 +1,9 @@
 [
   {
-    "nom": "723 : le grain se compte de nouveau en millimètres",
+    "nom": "726 : un tirage couvre deux points",
     "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
-    "avant": "choix.cote().max(1.0)",
-    "apres": "(choix.cote() * densite).max(1.0)",
+    "avant": "niveau.floor() + 1.0;",
+    "apres": "niveau.floor();",
     "cmd": [
       "cargo",
       "test",
@@ -11,14 +11,14 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "essais_717_le_grain_garde_sa_taille"
+      "essais_726_un_grain_fait"
     ]
   },
   {
     "nom": "723 : le grain n'est plus creusé",
     "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
-    "avant": "const CREUX: f32 = 0.9;",
-    "apres": "const CREUX: f32 = 0.3;",
+    "avant": "const CREUX: f32 = 0.6;",
+    "apres": "const CREUX: f32 = -0.6;",
     "cmd": [
       "cargo",
       "test",
@@ -26,13 +26,13 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "essais_717_le_grain_garde_sa_taille"
+      "essais_726_un_grain_fait"
     ]
   },
   {
     "nom": "723 : la carte graphique lit une seule échelle",
     "fichier": "crates/glucose-desktop/src/present/essais_gpu/commun.wgsl",
-    "avant": "+ depart + 37.0;",
+    "avant": "+ depart + 37;",
     "apres": "+ depart;",
     "cmd": [
       "cargo",

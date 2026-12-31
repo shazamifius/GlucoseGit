@@ -1,5 +1,5 @@
-//! **Le grain de la lumière, tel qu'on le choisit** (fiche 717) : quatre sortes, une force, une taille. Le goût seul en juge : il
-//! se règle donc ici, au lieu d'être fixé. Ce qu'il fait à l'écran est dans `renderer/essais/grain.rs`.
+//! **Le grain de la lumière, tel qu'on le choisit** (fiche 717) : quatre sortes et une force. Le goût seul en juge : il se
+//! règle donc ici, au lieu d'être fixé. Sa taille, elle, ne se règle pas : un grain, un point de l'écran (fiche 726). Ce qu'il fait à l'écran est dans `renderer/essais/grain.rs`.
 
 /// D'où vient le grain, et ce qu'il fait à la lumière.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -34,14 +34,14 @@ impl Sorte {
         }
     }
 
-    /// De combien un point va chercher sa lumière à côté, en points d'écran ; combien sa clarté varie ; et combien ce qui brûle le
-    /// perd.
+    /// De combien un point va chercher sa lumière à côté, en unités du tableau ; combien sa clarté varie ; et combien ce qui brûle le
+    /// perd. *Franc* a été choisi entre quatre images (fiche 731) ; les autres se règlent autour de lui.
     pub(crate) fn loi(self) -> [f32; 3] {
         match self {
             Self::Pellicule => [0.0, 1.1, 0.7],
-            Self::Doux => [5.0, 0.28, 0.5],
-            Self::Franc => [8.5, 0.45, 0.5],
-            Self::Poudre => [17.0, 0.75, 0.5],
+            Self::Doux => [2.5, 0.35, 0.5],
+            Self::Franc => [3.75, 0.8, 0.5],
+            Self::Poudre => [9.0, 1.0, 0.5],
         }
     }
 }
@@ -74,7 +74,6 @@ impl Cran {
 pub struct Grain {
     pub sorte: Sorte,
     pub force: Cran,
-    pub taille: Cran,
 }
 
 impl Grain {
@@ -82,24 +81,14 @@ impl Grain {
         ["légère", "moyenne", "forte"][self.force as usize]
     }
 
-    pub fn dit_la_taille(self) -> &'static str {
-        ["fine", "moyenne", "grosse"][self.taille as usize]
-    }
-
     /// Ce que sa force multiplie.
     pub(crate) fn poids(self) -> f32 {
         [0.6, 1.0, 1.5][self.force as usize]
     }
 
-    /// Le côté d'un grain, en pixels vrais : celui du milieu est mesuré dans ses images (fiche 723).
-    pub(crate) fn cote(self) -> f32 {
-        [1.2, 1.6, 2.4][self.taille as usize]
-    }
-
-    /// Sa ligne dans le fichier : `grain franc 1 1`.
+    /// Sa ligne dans le fichier : `grain franc 1`.
     pub(super) fn ligne(self) -> String {
-        let (f, t) = (self.force as usize, self.taille as usize);
-        format!("grain {} {f} {t}\n", self.sorte.nom())
+        format!("grain {} {}\n", self.sorte.nom(), self.force as usize)
     }
 
     /// Ce que le fichier dit ; le nôtre s'il n'en dit rien.
@@ -113,7 +102,6 @@ impl Grain {
         Self {
             sorte: sorte.unwrap_or_default(),
             force: Cran::lire(mot(1)),
-            taille: Cran::lire(mot(2)),
         }
     }
 }

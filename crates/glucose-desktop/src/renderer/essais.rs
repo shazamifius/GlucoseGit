@@ -84,7 +84,9 @@ impl Lumiere {
             (y - self.carte.haut) / self.unite,
         );
         // Chaque point lit la lumière un peu à côté : le grain n'invente aucune couleur.
-        let [dx, dy, clarte] = self.grain.en(q);
+        let depuis = |v: f32, bord: f32| v.floor() as i32 - (bord + 0.5).floor() as i32;
+        let [dx, dy, clarte] =
+            (self.grain).en((depuis(x, self.carte.gauche), depuis(y, self.carte.haut)));
         let la = (q.0 + dx * self.grain.saut, q.1 + dy * self.grain.saut);
         let grain = (clarte, &self.grain);
         let mut couleur = match &self.loi {
@@ -190,11 +192,7 @@ pub(crate) fn lumieres(
         kit,
         pass,
         edition,
-        grain: grain::Reglage::pour(
-            essais.grain,
-            pass.echelle().world(1.0).max(1e-4),
-            pass.densite,
-        ),
+        grain: grain::Reglage::pour(essais.grain, pass.echelle().world(1.0).max(1e-4)),
     };
     if essais.a(Essai::Feuille) {
         trace::poser(&passe, board, overlay.traces, &mut poses);

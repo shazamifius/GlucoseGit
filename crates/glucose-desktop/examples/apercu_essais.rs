@@ -6,7 +6,7 @@
 //! ```
 //!
 //! `vues.txt`, une vue par ligne : `nom largeur hauteur densité x y échelle choisi`, où `(x, y)` est le milieu de l'écran dans le
-//! tableau, et `choisi` un nœud, ou `-`. La fenêtre des essais elle-même se peint à la taille de chaque première vue. Un neuvième mot, `fenetre+poudre`, ne montre que cet essai, avec ce grain ; `nu` met les textes à nu, `loin` y ajoute la lumière de loin, `mot:ranger` allume les textes qui portent ce mot, `neuve` met l'interface neuve, `sans-poignees` retire le cadre de ce qui est choisi, et la couche du dessus. Une ligne `couleur <nœud> <#rrvvbb>` colore un texte de la copie, en mémoire seulement.
+//! tableau, et `choisi` un nœud, ou `-`. La fenêtre des essais elle-même se peint à la taille de chaque première vue. Un neuvième mot, `fenetre+poudre`, ne montre que cet essai, avec ce grain ; `nu` met les textes à nu, `loin` y ajoute la lumière de loin, `mot:ranger` allume les textes qui portent ce mot, `neuve` met l'interface neuve, `sans-poignees` retire le cadre de ce qui est choisi, et la couche du dessus. Une ligne `couleur <nœud> <#rrvvbb>` colore un texte de la copie, et `texte <nœud> <x> <y> <mots>` en ajoute un, en mémoire seulement.
 
 use glucose_core::persist::histoire;
 use glucose_core::store::Store;
@@ -59,7 +59,7 @@ fn vue(ligne: &str) -> Option<Vue<'_>> {
 /// `fenetre+lampe+poudre` : ces essais, et ce grain.
 fn essais_dits(mots: &str) -> Essais {
     let dits: String = (mots.split('+'))
-        .map(|m| format!("{m}\ngrain {m} 1 1\n"))
+        .map(|m| format!("{m}\ngrain {m} 1\n"))
         .collect();
     let mut essais = Essais::lire(&dits);
     let mut grains = mots
@@ -78,6 +78,9 @@ fn main() {
     let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(&f)).expect("un document Glucose");
     let vues = std::fs::read_to_string(vues).expect("les vues");
     let mut projet = ouvert.projet;
+    for ligne in vues.lines().filter_map(|l| l.strip_prefix("texte ")) {
+        ajouter(&mut projet, ligne).expect("texte <nœud> <x> <y> <mots>");
+    }
     for ligne in vues.lines().filter_map(|l| l.strip_prefix("couleur ")) {
         if let Some((id, couleur)) = ligne.split_once(' ') {
             colorer(&mut projet, id, couleur);
@@ -121,6 +124,18 @@ fn la_fenetre(store: &Store, v: &Vue<'_>, dossier: &str) {
         }
     });
     std::fs::write(format!("{dossier}/{}-la-fenetre.png", v.nom), png).expect("l'image s'écrit");
+}
+
+/// `nœud x y mots` : un texte de plus sur le tableau actif de la copie, en mémoire seulement.
+fn ajouter(projet: &mut Project, ligne: &str) -> Option<()> {
+    let mut m = ligne.splitn(4, ' ');
+    let id = m.next()?;
+    let (x, y) = (m.next()?.parse().ok()?, m.next()?.parse().ok()?);
+    let texte = Annotation::text(id, x, y, m.next()?);
+    let actif = projet.active_board_id.clone();
+    let tableau = projet.boards.iter_mut().find(|b| b.id == actif)?;
+    tableau.annotations.push(texte);
+    Some(())
 }
 
 fn colorer(projet: &mut Project, noeud: &str, couleur: &str) {
@@ -224,6 +239,8 @@ fn confier(
     (essais, traces): (Essais, &[Trace]),
 ) -> (Confie, Pixmap, Pixmap) {
     let guides = Default::default();
+    // Comme l'application : l'interface et la scène portent les mêmes essais.
+    ui.essais = essais;
     let mut image = || {
         let neuf = || Pixmap::new(l, h).expect("un pixmap");
         let (mut dessous, mut dessus) = (neuf(), neuf());

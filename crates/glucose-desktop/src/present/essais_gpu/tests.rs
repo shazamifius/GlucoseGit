@@ -15,7 +15,7 @@ fn autour(loi: Loi, unite: f32, choix: Grain) -> Lumiere {
     Lumiere {
         carte: Arrondi::nouveau(210.3, 170.7, 244.0 * unite, 52.0 * unite, 32.0 * unite),
         unite,
-        grain: Reglage::pour(choix, unite, 1.0),
+        grain: Reglage::pour(choix, unite),
         fond: [FOND; 3],
         loi,
     }

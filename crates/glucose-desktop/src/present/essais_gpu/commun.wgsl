@@ -16,7 +16,6 @@ struct Ecran { taille: vec2<f32>, _r: vec2<f32> };
 @group(0) @binding(0) var<storage, read> lumieres: array<Lumiere>;
 @group(0) @binding(1) var<uniform> ecran: Ecran;
 @group(0) @binding(2) var bruit: texture_2d<f32>;
-@group(0) @binding(3) var entre_deux: sampler;
 
 struct Sortie {
     @builtin(position) position: vec4<f32>,
@@ -48,7 +47,7 @@ fn fs(e: Sortie) -> @location(0) vec4<f32> {
     let q = (p - carte.xy) / r.z;
     let cote = (carte.zw - carte.xy) / r.z;
     // Chaque point lit la lumiere un peu a cote : le grain n'invente aucune couleur.
-    let g = grain(i, q);
+    let g = grain(i, vec2<i32>(floor(p)) - vec2<i32>(floor(carte.xy + 0.5)));
     let la = q + g.xy * lumieres[i].grain.y;
     var couleur: vec4<f32>;
     if r.y > 1.5 {
@@ -67,14 +66,15 @@ fn fs(e: Sortie) -> @location(0) vec4<f32> {
     return couleur * (1.0 - clamp(0.5 - distance(carte, r.x, p), 0.0, 1.0));
 }
 
-// Le grain en ce point du bloc, lu a deux echelles qui se relaient : `grain::Reglage::en`.
-fn grain(i: u32, q: vec2<f32>) -> vec3<f32> {
-    let a = lumieres[i].relais;
-    let depart = lumieres[i].fond.w;
-    let la = vec2<f32>(q.x * a.x - q.y * a.y, q.x * a.y + q.y * a.x) + depart;
-    let ici = vec2<f32>(q.x * a.z - q.y * a.w, q.x * a.w + q.y * a.z) + depart + 37.0;
-    let gros = textureSampleLevel(bruit, entre_deux, la / 512.0, 0.0).rgb;
-    let fin = textureSampleLevel(bruit, entre_deux, ici / 512.0, 0.0).rgb;
+// Le grain de ce point de l'ecran, compte depuis celui ou le bloc commence : `grain::Reglage::en`, au bit pres.
+fn grain(i: u32, ici: vec2<i32>) -> vec3<f32> {
+    let a = vec4<i32>(lumieres[i].relais);
+    let depart = i32(lumieres[i].fond.w);
+    let p = 2 * ici + 1;
+    let la = (vec2<i32>(p.x * a.x - p.y * a.y, p.x * a.y + p.y * a.x) >> vec2<u32>(17u)) + depart;
+    let ou = (vec2<i32>(p.x * a.z - p.y * a.w, p.x * a.w + p.y * a.z) >> vec2<u32>(17u)) + depart + 37;
+    let gros = textureLoad(bruit, la & vec2<i32>(511), 0).rgb;
+    let fin = textureLoad(bruit, ou & vec2<i32>(511), 0).rgb;
     return ((gros * 2.0 - 1.0) * lumieres[i].grain.x + (fin * 2.0 - 1.0) * lumieres[i].reglage.w) * 4.0;
 }
 

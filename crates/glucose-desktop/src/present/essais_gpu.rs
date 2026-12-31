@@ -119,14 +119,6 @@ impl Outils {
         };
         let ecran = tampon(16, wgpu::BufferUsages::UNIFORM);
         let lumieres = tampon((capacite * OCTETS) as u64, wgpu::BufferUsages::STORAGE);
-        let entre_deux = peripherique.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("essais"),
-            address_mode_u: wgpu::AddressMode::Repeat,
-            address_mode_v: wgpu::AddressMode::Repeat,
-            mag_filter: wgpu::FilterMode::Linear,
-            min_filter: wgpu::FilterMode::Linear,
-            ..Default::default()
-        });
         let liaison = peripherique.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("essais"),
             layout: &pipeline.get_bind_group_layout(0),
@@ -142,10 +134,6 @@ impl Outils {
                 wgpu::BindGroupEntry {
                     binding: 2,
                     resource: wgpu::BindingResource::TextureView(&bruit),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::Sampler(&entre_deux),
                 },
             ],
         });

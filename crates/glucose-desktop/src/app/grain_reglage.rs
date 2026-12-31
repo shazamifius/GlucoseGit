@@ -1,5 +1,5 @@
-//! **« Le grain de la lumière… »** (fiche 717), depuis la fenêtre des essais : ses quatre sortes, chacune dans son image, sa force
-//! et sa taille. La fenêtre reste ouverte tant qu'on en change.
+//! **« Le grain de la lumière… »** (fiche 717), depuis la fenêtre des essais : ses quatre sortes, chacune dans son image, et sa
+//! force. La fenêtre reste ouverte tant qu'on en change.
 
 use crate::app::GlucoseApp;
 use crate::essais::grain::Sorte;
@@ -11,7 +11,6 @@ use crate::ui::question::{Question, Reponse, Suite};
 
 /// Après les quatre sortes, dont chacune répond son rang.
 const FORCE: Reponse = Reponse::Choix(10);
-const TAILLE: Reponse = Reponse::Choix(11);
 
 impl GlucoseApp {
     /// Sa fenêtre ; `evidence`, ce qu'on vient de changer : Entrée le change encore.
@@ -34,7 +33,6 @@ impl GlucoseApp {
             interrupteurs.push((Reponse::Choix(rang), interrupteur));
         }
         choix.push((format!("Force : {}", grain.dit_la_force()), FORCE));
-        choix.push((format!("Taille : {}", grain.dit_la_taille()), TAILLE));
         choix.push(("Retour aux essais".to_string(), Reponse::Non));
         let focus = choix.iter().position(|(_, r)| Some(*r) == evidence);
         let question = Question {
@@ -49,13 +47,12 @@ impl GlucoseApp {
         self.demander(question, Suite::Grain);
     }
 
-    /// Sa réponse : une seule sorte à la fois ; la force et la taille passent au cran suivant.
+    /// Sa réponse : une seule sorte à la fois ; la force passe au cran suivant.
     pub(crate) fn repondre_au_grain(&mut self, reponse: Reponse) {
         let mut essais = self.ui.essais;
         let grain = &mut essais.grain;
         match reponse {
             FORCE => grain.force = grain.force.suivant(),
-            TAILLE => grain.taille = grain.taille.suivant(),
             Reponse::Choix(rang) => match Sorte::TOUTES.get(rang) {
                 Some(sorte) => grain.sorte = *sorte,
                 None => return,
