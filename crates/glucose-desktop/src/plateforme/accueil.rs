@@ -144,7 +144,10 @@ impl Accueil {
             }
             return Garde::DejaLa;
         }
-        let nom = format!("{:016}-{numero}.{PARTAGE}", crate::boite_noire::sondes::maintenant_ms());
+        let nom = format!(
+            "{:016}-{numero}.{PARTAGE}",
+            crate::boite_noire::sondes::maintenant_ms()
+        );
         let chemin = self.dossier.clone().unwrap_or_default().join(nom);
         match ecrire(&chemin, partage) {
             Ok(()) => {
@@ -166,7 +169,9 @@ impl Accueil {
                 Some(Some(true)) => effacer(chemin),
                 // Un autre document les porte : on verra quand il s'ouvrira.
                 Some(None) => {}
-                Some(Some(false)) | None => livrees.extend(lire(chemin).map(|p| (chemin.clone(), p))),
+                Some(Some(false)) | None => {
+                    livrees.extend(lire(chemin).map(|p| (chemin.clone(), p)))
+                }
             }
         }
         for (chemin, mut partage) in livrees {
@@ -264,7 +269,9 @@ fn lire(chemin: &Path) -> Option<Partage> {
             .take(longueur as u64)
             .read_to_end(&mut octets)
             .ok()?;
-        partage.recus.extend(super::moisson::Recu::nouveau(&nom, octets));
+        partage
+            .recus
+            .extend(super::moisson::Recu::nouveau(&nom, octets));
     }
     Some(partage)
 }

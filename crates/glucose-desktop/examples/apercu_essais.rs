@@ -59,10 +59,10 @@ fn essais_dits(mots: &str) -> Essais {
         .map(|m| format!("{m}\ngrain {m} 1 1\n"))
         .collect();
     let mut essais = Essais::lire(&dits);
-    let grains = mots
+    let mut grains = mots
         .split('+')
         .map(|m| Essais::lire(&format!("grain {m} 1 1")).grain);
-    essais.grain = (grains.filter(|g| *g != Default::default()).last()).unwrap_or_default();
+    essais.grain = (grains.rfind(|g| *g != Default::default())).unwrap_or_default();
     essais
 }
 
@@ -87,7 +87,10 @@ fn main() {
     println!("{} traces ; les plus fortes :", traces.len());
     for t in traces.iter().rev().take(12) {
         let b = &t.boite;
-        println!("  {} ({:.0}, {:.0}) {:.0} x {:.0}, force {:.2}", t.tableau, b.left, b.top, b.width, b.height, t.force);
+        println!(
+            "  {} ({:.0}, {:.0}) {:.0} x {:.0}, force {:.2}",
+            t.tableau, b.left, b.top, b.width, b.height, t.force
+        );
     }
     let mut renderer = Renderer::new();
     bench::essais::lire_le_sens(&mut renderer, &store);
@@ -164,7 +167,11 @@ fn montrer(
         };
         renderer.theme = bench::essais::theme(essais.a(Essai::Papier));
         (renderer.theme.texte_nu, renderer.theme.lumiere_de_loin) = v.nu;
-        let montrees = if essais.a(Essai::Feuille) { traces } else { &[] };
+        let montrees = if essais.a(Essai::Feuille) {
+            traces
+        } else {
+            &[]
+        };
         let debut = Instant::now();
         let (confie, dessous, dessus) =
             confier(store, (renderer, ui), v.taille, (essais, montrees));

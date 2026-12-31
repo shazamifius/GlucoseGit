@@ -309,7 +309,9 @@ impl GlucoseApp {
             }
             Suite::CEstMoi { main, cherche } => self.repondre_si_c_est_moi((main, cherche), oui),
             Suite::PremierContour(voulu) => _ = oui && self.entourer(voulu),
-            Suite::Certificats | Suite::Essais | Suite::Grain => self.suivre_un_reglage(&suite, reponse),
+            Suite::Certificats | Suite::Essais | Suite::Grain => {
+                self.suivre_un_reglage(&suite, reponse)
+            }
             Suite::TexteDeloge(texte) => self.repondre_au_texte_deloge(texte, reponse),
             Suite::Canevas => self.repondre_au_canevas(reponse),
             Suite::Sujets => self.repondre_aux_sujets(reponse, champ),

@@ -71,5 +71,8 @@ fn bug_547_l_index_rend_le_meme_cosinus_au_bit_pres() {
             semblables += usize::from(attendu > 0.0);
         }
     }
-    assert!(semblables > 500, "{semblables} paires ont des bouts communs");
+    assert!(
+        semblables > 500,
+        "{semblables} paires ont des bouts communs"
+    );
 }

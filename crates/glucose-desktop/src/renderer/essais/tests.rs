@@ -177,7 +177,9 @@ fn essais_715_sans_domaines_la_famille_donne_sa_couleur() {
     app.store.clear_selection();
     let lumieres = rendu(&mut app, couleurs).1;
     assert_eq!(lumieres.len(), 2, "le rouge, et celui de la membrane");
-    assert!(lumieres.iter().any(|l| matches!(l.loi, Loi::Tube(c) if (c[0][3] - 0.48).abs() < 1e-6)));
+    assert!(lumieres
+        .iter()
+        .any(|l| matches!(l.loi, Loi::Tube(c) if (c[0][3] - 0.48).abs() < 1e-6)));
 }
 
 /// **La trace d'un texte effacé se voit sur la feuille**, à sa place ; celle d'un autre tableau, non ; et un texte posé dessus garde

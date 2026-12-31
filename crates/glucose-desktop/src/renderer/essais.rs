@@ -66,7 +66,12 @@ impl Lumiere {
         };
         let portee = portee + 3.0 * self.grain.saut;
         let b = self.carte.dilate(portee * self.unite);
-        [b.gauche.floor(), b.haut.floor(), b.droite.ceil(), b.bas.ceil()]
+        [
+            b.gauche.floor(),
+            b.haut.floor(),
+            b.droite.ceil(),
+            b.bas.ceil(),
+        ]
     }
 
     /// **Ce qu'elle pose en ce point**, prémultiplié.

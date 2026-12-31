@@ -147,7 +147,10 @@ impl Partages {
             .flat_map(|(texte, l)| l.iter().map(move |&(bout, poids)| (bout, texte, poids)))
             .collect();
         tous.sort_unstable_by_key(|&(bout, texte, _)| (bout, texte));
-        let mut suivants: Vec<_> = lettres.iter().map(|l| Vec::with_capacity(l.len())).collect();
+        let mut suivants: Vec<_> = lettres
+            .iter()
+            .map(|l| Vec::with_capacity(l.len()))
+            .collect();
         let mut debut = 0;
         for meme in tous.chunk_by(|a, b| a.0 == b.0) {
             let fin = debut + meme.len();

@@ -97,7 +97,12 @@ fn bug_554_dix_partages_tue_a_chaque_etape_dix_images_aucune_en_double() {
             2 => {
                 let entree = en_route(numero).expect("son entrée");
                 app.recevoir_le_depot(livraison(partage));
-                let nee = app.store.project.toutes_les_images().last().map(|i| i.id.clone());
+                let nee = app
+                    .store
+                    .project
+                    .toutes_les_images()
+                    .last()
+                    .map(|i| i.id.clone());
                 marquer(&entree, &app.store.identite, &[nee.expect("posée")]).expect("sa marque");
             }
             // Écrit dans le document, et tué avant d'effacer l'entrée.
@@ -130,10 +135,13 @@ fn bug_554_un_lien_que_glucose_n_a_pas_pose_revient() {
         ..Partage::default()
     });
     let app = tuer(app, &d);
-    let dits = app.store.active_board().expect("un tableau").annotations.iter();
-    let le_sien = |a: &&glucose_core::types::Annotation| {
-        matches!(a, glucose_core::types::Annotation::Text { text, .. } if text.contains("à garder"))
-    };
+    let dits = app
+        .store
+        .active_board()
+        .expect("un tableau")
+        .annotations
+        .iter();
+    let le_sien = |a: &&glucose_core::types::Annotation| matches!(a, glucose_core::types::Annotation::Text { text, .. } if text.contains("à garder"));
     assert_eq!(dits.filter(le_sien).count(), 1);
 }
 

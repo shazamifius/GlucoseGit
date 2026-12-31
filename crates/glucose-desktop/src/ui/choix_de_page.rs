@@ -120,9 +120,8 @@ impl PagePosee {
         let de_pinterest = |mots: &str| {
             mots.trim_end().ends_with('\u{1F4CC}') && mots.split_whitespace().count() <= 6
         };
-        let de_personne = |m: &&Mots| {
-            !(self.est_une_epingle() && (m.seuls.is_empty() || de_pinterest(&m.seuls)))
-        };
+        let de_personne =
+            |m: &&Mots| !(self.est_une_epingle() && (m.seuls.is_empty() || de_pinterest(&m.seuls)));
         Some(self.mots.as_ref().filter(de_personne)?.poses.clone())
     }
 

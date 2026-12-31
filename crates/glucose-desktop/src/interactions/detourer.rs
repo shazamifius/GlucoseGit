@@ -179,7 +179,10 @@ impl GlucoseApp {
     /// Une image qui garde son fond le dit : trop grande pour la mémoire, ou son calcul n'a pas fini.
     fn dire_ce_qui_garde_son_fond(&mut self, d: &Detourage) {
         let dits = [
-            (d.trop_grandes, trop_grandes_pour_detourer as fn(usize) -> String),
+            (
+                d.trop_grandes,
+                trop_grandes_pour_detourer as fn(usize) -> String,
+            ),
             (d.perdues, calcul_mort),
         ];
         let dits = dits.into_iter().filter(|(n, _)| *n > 0);

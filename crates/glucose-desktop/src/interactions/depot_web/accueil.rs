@@ -64,7 +64,9 @@ impl GlucoseApp {
             // Le disque refuse : le lancement suivant verra s'il y est.
             Ok(Err(_)) | Err(TryRecvError::Disconnected) => false,
         });
-        self.ce_qui_restait().into_iter().for_each(partage::recevoir);
+        self.ce_qui_restait()
+            .into_iter()
+            .for_each(partage::recevoir);
     }
 
     /// **Ce qu'un lancement d'avant n'a pas fini**, une fois par document ouvert.

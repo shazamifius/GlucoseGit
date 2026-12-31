@@ -166,7 +166,10 @@ fn luire(image: &mut Pixmap, unite: f32) {
         let (x, y) = ((rang % large) as f32 / unite, (rang / large) as f32 / unite);
         let mut somme = [0.0f32; 3];
         for ([g, h, l, t], couleur) in DE_LOIN {
-            let (dx, dy) = ((g - x).max(x - g - l).max(0.0), (h - y).max(y - h - t).max(0.0));
+            let (dx, dy) = (
+                (g - x).max(x - g - l).max(0.0),
+                (h - y).max(y - h - t).max(0.0),
+            );
             let loin = dx * dx + dy * dy;
             let recue = 0.7 * (-loin / 40.0).exp() + 0.3 * (-loin / 900.0).exp();
             (0..3).for_each(|i| somme[i] += couleur[i] * recue);
