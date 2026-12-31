@@ -57,7 +57,7 @@ impl GlucoseApp {
     /// derrière attend. L'appui retient la réponse pressée ; elle part au relâchement
     /// ([`Self::relacher_la_question`]).
     pub(crate) fn cliquer_la_question(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
-        let ecran = self.ui.ecran_visible((screen.width, screen.height)).cotes();
+        let ecran = self.ui.ecran_de_la_question((screen.width, screen.height));
         let Some((question, _)) = &mut self.ui.question else {
             return false;
         };
@@ -87,7 +87,7 @@ impl GlucoseApp {
     pub(crate) fn relacher_la_question(&mut self) -> bool {
         let (pointer, (largeur, hauteur)) = (self.pointer(), self.taille_de_la_fenetre());
         let screen = self.screen_frame(largeur, hauteur);
-        let ecran = self.ui.ecran_visible((screen.width, screen.height)).cotes();
+        let ecran = self.ui.ecran_de_la_question((screen.width, screen.height));
         let Some((question, _)) = &mut self.ui.question else {
             return false;
         };
@@ -243,7 +243,7 @@ impl GlucoseApp {
         let (question, _) = self.ui.question.as_ref()?;
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         let screen = self.screen_frame(largeur, hauteur);
-        let ecran = self.ui.ecran_visible((screen.width, screen.height)).cotes();
+        let ecran = self.ui.ecran_de_la_question((screen.width, screen.height));
         let placee = placer(question, &self.renderer.typography, ecran, screen.scale);
         match reponse_sous(&placee, x as f32, y as f32) {
             Some(Reponse::Choix(i)) => Some(i),

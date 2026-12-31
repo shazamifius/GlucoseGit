@@ -105,7 +105,7 @@ impl GlucoseApp {
         else {
             return;
         };
-        let ecran = self.ui.ecran_visible(self.taille_de_la_fenetre()).cotes();
+        let ecran = self.ui.ecran_de_la_question(self.taille_de_la_fenetre());
         let echelle = self.ui.scale_factor;
         let total = self.total_de_la_palette(avant);
         // Sous son titre entier, celui qu'elle porte ou non : la place ne dépend pas de ce qu'elle a déjà choisi, et rien ne tremble.
@@ -229,7 +229,7 @@ pub(super) mod tests {
             app.ui.marges.clavier = clavier;
             app.suivre_la_palette();
             let (q, _) = app.ui.question.as_ref().unwrap();
-            let ecran = app.ui.ecran_visible(app.taille_de_la_fenetre()).cotes();
+            let ecran = app.ui.ecran_de_la_question(app.taille_de_la_fenetre());
             let typo = &app.renderer.typography;
             let p = crate::ui::question::placer(q, typo, ecran, app.ui.scale_factor);
             assert_eq!(p.boutons.len(), q.choix.len(), "aucune cachée");
@@ -307,7 +307,7 @@ pub(super) mod tests {
                     assert!(vues > 0);
                     serrees += usize::from(app.etat_de_la_palette().unwrap().serree);
                     let (q, _) = app.ui.question.as_ref().unwrap();
-                    let ecran = app.ui.ecran_visible((w, h)).cotes();
+                    let ecran = app.ui.ecran_de_la_question((w, h));
                     let typo = &app.renderer.typography;
                     let p = crate::ui::question::placer(q, typo, ecran, app.ui.scale_factor);
                     use crate::ui::question::Reponse;

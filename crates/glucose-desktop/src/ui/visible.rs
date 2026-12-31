@@ -36,7 +36,7 @@ pub struct Visible {
 }
 
 impl Visible {
-    /// Largeur et hauteur seules, pour ce qui n'évite pas la minicarte (une question, le clavier).
+    /// Largeur et hauteur seules, pour ce qui n'évite pas la minicarte (le clavier).
     pub fn cotes(self) -> (f32, f32) {
         (self.w, self.h)
     }
@@ -113,5 +113,15 @@ impl UiState {
     #[inline]
     pub fn ecran_du_systeme(&self, (w, h): (f32, f32)) -> (f32, f32) {
         (w - self.marges.droite, h - self.marges.sous())
+    }
+
+    /// **L'écran où la question se place** : le sien. Une feuille qui monte du bas couvre les six mots et la frise ; leur
+    /// hauteur, comptée comme prise, laissait un vide sous elle et cachait des réponses (fiche 726).
+    pub fn ecran_de_la_question(&self, ecran: (f32, f32)) -> (f32, f32) {
+        let feuille = (self.question.as_ref()).is_some_and(|(q, _)| q.feuille.is_some());
+        match feuille {
+            true => self.ecran_du_systeme(ecran),
+            false => self.ecran_visible(ecran).cotes(),
+        }
     }
 }

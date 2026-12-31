@@ -224,9 +224,19 @@ mod tests {
         let phrase = |app: &mut GlucoseApp, mot: &str| {
             app.montrer_les_essais(None);
             let (q, _) = app.ui.question.as_ref().expect("la fenêtre des essais");
-            let rang = q.choix.iter().position(|(m, _)| m == mot).expect("sa rangée");
+            let rang = q
+                .choix
+                .iter()
+                .position(|(m, _)| m == mot)
+                .expect("sa rangée");
             let la = |(r, _): &&(Reponse, Interrupteur)| *r == q.choix[rang].1;
-            q.interrupteurs.iter().find(la).expect("elle bascule").1.phrase.clone()
+            q.interrupteurs
+                .iter()
+                .find(la)
+                .expect("elle bascule")
+                .1
+                .phrase
+                .clone()
         };
         let (lampe, couleurs) = (Essai::Lampe.dit(), Essai::Couleurs.dit());
         assert!(phrase(&mut app, lampe.0).starts_with("Choisis d'abord"));
@@ -253,6 +263,30 @@ mod tests {
             }
             assert_eq!(feuille(&app), Some(app.ui.header_height()));
         }
+    }
+
+    /// **La feuille couvre les six mots, et prend leur place** (fiche 726) : aucun essai ne se cache tant qu'une rangée tient encore
+    /// sous « Fermer ».
+    #[test]
+    fn essais_726_aucun_essai_ne_se_cache_au_dessus_d_un_vide() {
+        let mut app = GlucoseApp::new();
+        app.ui.scale_factor = 1.0;
+        app.ui.neuve.insert(Default::default()).etroite = true;
+        app.montrer_les_essais(None);
+        let ecran = (393.0, 873.0);
+        assert!(app.ui.sous() > 40.0, "les six mots prennent le bas");
+        let (q, _) = app.ui.question.as_ref().expect("ouverte");
+        let ici = app.ui.ecran_de_la_question(ecran);
+        let p = crate::ui::question::placer(q, &app.renderer.typography, ici, 1.0);
+        let hauteur = |(_, y, _, h): (f32, f32, f32, f32)| (y + h, h);
+        let (bas, _) = hauteur(p.boutons.last().expect("fermer").0);
+        let (_, un_essai) = hauteur(p.boutons[0].0);
+        assert!(p.boutons.len() < q.choix.len(), "tout ne tient pas");
+        assert!(
+            bas <= ecran.1 && ecran.1 - bas < un_essai,
+            "{bas} sur {}",
+            ecran.1
+        );
     }
 
     /// **« Revenir à l'aspect d'hier » reste sous les yeux**, à la même place, tout en haut comme tout en bas de la liste.

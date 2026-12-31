@@ -246,7 +246,7 @@ pub fn poser_une_part(
     }
     if let Some((q, _)) = &ui.question {
         let ecran = (pixmap.width() as f32, pixmap.height() as f32);
-        let ecran = ui.ecran_visible(ecran).cotes();
+        let ecran = ui.ecran_de_la_question(ecran);
         let placee = question::placer(q, kit.0, ecran, ui.scale_factor);
         let ou = (pointer.x, pointer.y);
         question::dessiner(pixmap, &placee, kit, ou, ui.scale_factor);

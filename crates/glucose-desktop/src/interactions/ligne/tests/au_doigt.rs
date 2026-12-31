@@ -201,7 +201,7 @@ fn copier_ailleurs(app: &mut GlucoseApp, texte: &str) {
 /// Le milieu du bouton « Coller » de la question, s'il se montre.
 fn bouton_de_la_question(app: &GlucoseApp) -> Option<(f64, f64)> {
     let (l, h) = app.taille_de_la_fenetre();
-    let ecran = app.ui.ecran_visible((l, h)).cotes();
+    let ecran = app.ui.ecran_de_la_question((l, h));
     let (question, _) = app.ui.question.as_ref()?;
     let typo = &app.renderer.typography;
     let (x, y, w, h) =

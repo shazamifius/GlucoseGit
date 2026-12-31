@@ -15,7 +15,7 @@ pub(crate) fn repondre(app: &mut GlucoseApp, r: Reponse) {
     let placee = crate::ui::question::placer(
         &question,
         &app.renderer.typography,
-        app.ui.ecran_visible((w, h)).cotes(),
+        app.ui.ecran_de_la_question((w, h)),
         app.ui.scale_factor,
     );
     let rangees = placee.boutons.iter().map(|(rangee, _, r)| (*rangee, *r));
