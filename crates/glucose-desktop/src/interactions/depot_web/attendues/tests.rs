@@ -179,6 +179,19 @@ fn bug_545_les_mots_qu_il_a_ecrits_restent() {
     assert_eq!(textes.as_deref(), Some("j'aime surtout le bas"));
 }
 
+/// **Un autre document ne cherche pas ce qui n'est pas à lui**, et n'en retient aucune page.
+#[test]
+fn bug_545_un_autre_document_ne_redemande_rien() {
+    let d = crate::epreuve::Dossier::nouveau("bug-545-autre");
+    let mut avant = app(|_| Err("coupée".into()), &d);
+    partager(&mut avant, "https://pin.it/abc", PHRASE);
+    attendre(&mut avant);
+    let mut autre = app(|a| Ok(page(&a[0], true)), &d);
+    attendre(&mut autre);
+    assert!(autre.ui.pages.is_empty(), "{:?}", autre.ui.pages);
+    assert_eq!(retenues(&d).len(), 1, "elle attend toujours son document");
+}
+
 /// Une image qui ne vient jamais finit par ne plus se redemander.
 #[test]
 fn bug_545_on_finit_par_y_renoncer() {

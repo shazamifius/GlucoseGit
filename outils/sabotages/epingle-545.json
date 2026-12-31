@@ -60,10 +60,10 @@
     ]
   },
   {
-    "nom": "545 : un texte retouché se remplace",
+    "nom": "545 : un autre document cherche ce qui n'est pas à lui",
     "fichier": "crates/glucose-desktop/src/interactions/depot_web/attendues.rs",
     "avant": "== Some(&a.pose);",
-    "apres": "== Some(&a.pose) || self.texte_pose(&a.board, &a.texte).is_some();",
+    "apres": "== Some(&a.pose) || true;",
     "cmd": [
       "cargo",
       "test",
@@ -71,7 +71,7 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "bug_545_les_mots"
+      "bug_545_un_autre_document"
     ]
   },
   {
